@@ -7,9 +7,9 @@
 // Only the address of the rules object is used; a plain stand-in type keeps the 67-slot vtable
 // out of the case.
 class CB3StageLogic { public: int pad[4]; };
-#define g_mode4D4BD8 IN_OBJECT(g_game, 0x2da38, CB3StageLogic *)  // 0x004D4BD8
+#define g_lapEliminatorLogic IN_OBJECT(g_game, 0x2da38, CB3StageLogic *)  // 0x004D4BD8
 CB3Game g_game;
-void *volatile harness_escape_race[] = {&g_game, &g_raceState, &g_mode4D4BD8};
+void *volatile harness_escape_race[] = {&g_game, &g_raceState, &g_lapEliminatorLogic};
 
 // 0x17310 CB3Game::IsCrashMode (this=EAX, ret AL): the mode is kept in ESI across its
 // virtual calls (as in harness/hud/hud_standins.h).

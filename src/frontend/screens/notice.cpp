@@ -42,7 +42,7 @@ inline float UnplacedConstants235(float r) { return r * krPopupWidth; }
 #include "game/raceobj.h"
 #include "core/textbank.h"
 
-#define g_fe_4D4248 IN_OBJECT(g_game, 0x2d0a8, int *)  // 0x004D4248 (g_frontEnd+0x240: the notice style of the last Show)
+#define g_movieNumber IN_OBJECT(g_game, 0x2d0a8, int *)  // 0x004D4248 (g_frontEnd+0x240: the notice style of the last Show)
 #define g_fe_4AED44 IN_OBJECT(g_game, 0x7ba4, signed char *)  // 0x004AED44 (g_game+0x7BA4)
 extern const float krBackgroundMenuExtentY;     // 0x0056FDE8 (background.cpp's copy of the screen height)
 
@@ -93,11 +93,11 @@ bool CB3PlayVideoPage::Show(int textId, int style, bool arg, float value)
 {
     SNoticeScreen *s = (SNoticeScreen *)this;
     SetCurrentScreen(this);
-    if (g_fe_4D4244 != 0x18 && g_fe_4D4244 != 1) {
+    if (g_movieState != 0x18 && g_movieState != 1) {
         g_frontEnd.CloseMovie();
         g_frontEnd.StopMovie();
     }
-    g_fe_4D4248 = style;
+    g_movieNumber = style;
     s->step = 0;
     s->needButton = arg;
     s->streaming = false;
@@ -187,12 +187,12 @@ void CB3PlayVideoPage::Update()
         s->step = 2;
         return;
     case 2:
-        if (g_fe_4D4239) {
+        if (g_movieFinished) {
             s->step = 3;
             return;
         }
         if (NoticeAccept() && s->needButton) {
-            int st = g_fe_4D4248;
+            int st = g_movieNumber;
             if (st != 0 && st != 1 && st != 2 && st != 3 && st != 4 && st != 5 && st != 6 && st != 7 && st != 8 && st != 9)
                 NoticeAcceptCue();
             s->step = 4;

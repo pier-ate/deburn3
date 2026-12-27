@@ -102,16 +102,16 @@ enum
 #include "vehicle/raceresults.h"
 #include "world/trackbloom.h"
 #include "cg1/unicode.h"
-#define g_audioGame40E120 IN_OBJECT(g_vehicleAudioMgr, 0, CAudioGame *)  // 0x0040E120
-#define g_raceMode4D5370 IN_OBJECT(g_game, 0x2e1d0, void **)  // 0x004D5370 (g_game's current mode)
+#define g_worldAudioMgr IN_OBJECT(g_vehicleAudioMgr, 0, CAudioGame *)  // 0x0040E120
+#define g_currentTask IN_OBJECT(g_game, 0x2e1d0, void **)  // 0x004D5370 (g_game's current mode)
 #define g_mode4D4290 IN_OBJECT(g_game, 0x2d0f0, char (*)[])  // 0x004D4290
 #include "core/textbank.h"                                      // g_textBank 0x004D532C
 #include "world/worldenv.h"
 #include "hud/hudwidget.h"
 #include "audio/audiogame.h"
 #include "world/trackbloom.h"
-#define g_audioGame40E120 IN_OBJECT(g_vehicleAudioMgr, 0, CAudioGame *)  // 0x0040E120
-#define g_flow4CFB20 IN_OBJECT(g_game, 0x28980, char (*)[])  // 0x004CFB20 (player flows, stride 0xC50)
+#define g_worldAudioMgr IN_OBJECT(g_vehicleAudioMgr, 0, CAudioGame *)  // 0x0040E120
+#define g_worldCameraManagers IN_OBJECT(g_game, 0x28980, char (*)[])  // 0x004CFB20 (player flows, stride 0xC50)
 #include "vehicle/surfaces.h"
 #include "camera/cameratuning.h"
 #include "world/texanim.h"
@@ -129,7 +129,7 @@ enum
 
 // FUNCTION: 0x001a98f0
 // Copies a wide-character name (15 characters at most, always terminated) into the manager.
-void EntityMgr_SetName(CB3World *mgr, const short *src)
+void SetRacerName(CB3World *mgr, const short *src)
 {
     short *dst = &Field<short>(mgr, kMgrName);
     short *end = dst + 15;
@@ -187,7 +187,7 @@ SVehicleFlags *SVehicleFlags::Func_1A9C40()
 extern D3DSurface *g_effectTarget;              // 0x004A1D04 (render/skydome.cpp)
 
 struct CVehicleBank;
-void __stdcall Func_110280(CVehicleBank *bank);         // 0x00110280 (src/vehicle/surfaces.cpp)
+void __stdcall ResetVehicleBank(CVehicleBank *bank);         // 0x00110280 (src/vehicle/surfaces.cpp)
 void BuildSkyDome(int pass);                         // 0x00032020 (src/render/skydome.cpp)
 extern CB3EffectsManager g_effectsManager;                                  // 0x005A9A00
 extern D3DVertexBuffer *g_effectVB;                     // 0x004A1CF8
@@ -251,7 +251,7 @@ void CB3World::Construct()
     Field<int>(m, 0x3C904) = 0;
     Field<int>(m, 0x3C908) = 0;
     Field<char>(m, 0x3C90C) = 0;
-    Func_110280((CVehicleBank *)(m + 0x3C910));
+    ResetVehicleBank((CVehicleBank *)(m + 0x3C910));
     ((CB3GameData *)(m + 0x1265C0))->Reset();
     IEntReset *ent = (IEntReset *)(m + 0x12B260);
     Field<int>(m, 0x128C74) = 0;
@@ -340,15 +340,15 @@ struct SCrashTableInit;
 struct SStreamCopy;
 struct CTrafficWorldView;
 bool __stdcall PrepareCrashDirector(SCrashTableInit *table);             // 0x0010C5F0
-bool Func_18CBC0(SStreamCopy *self);                            // 0x0018CBC0 (self=EAX)
+bool CopyWorldStreamIndex(SStreamCopy *self);                            // 0x0018CBC0 (self=EAX)
 bool ResetEntityTable(CVehicleBank *bank);                      // 0x00110420 (bank=EBX; returns true)
 void __stdcall UpdateTrafficSections(CTrafficWorldView *world, int a, int b);   // 0x001A28B0
 bool __stdcall PrepareEffectsManager(CB3EffectsManager *fx);                     // 0x0017EE00
-bool EntityMgr_LoadRaceFlow();                                  // 0x00167220
-bool EntityMgr_ResetPlayerFlow(void *flow);                     // 0x001674B0 (flow=ESI; playerflow.cpp; returns true)
-void EntityMgr_ComputeBounds(CB3World *mgr);                  // 0x001AB1A0
-#define g_racerNames4CFAD4 IN_OBJECT(g_game, 0x28934, short (*)[])  // 0x004CFAD4 (stride 0x24 bytes)
-#define g_flow4CFB20 IN_OBJECT(g_game, 0x28980, char (*)[])  // 0x004CFB20 (player flows, stride 0xC50)
+bool PrepareCameraBuffer();                                  // 0x00167220
+bool PreparePlayerCamera(void *flow);                     // 0x001674B0 (flow=ESI; playerflow.cpp; returns true)
+void SetUpTrackExtents(CB3World *mgr);                  // 0x001AB1A0
+#define g_racerNameTexts IN_OBJECT(g_game, 0x28934, short (*)[])  // 0x004CFAD4 (stride 0x24 bytes)
+#define g_worldCameraManagers IN_OBJECT(g_game, 0x28980, char (*)[])  // 0x004CFB20 (player flows, stride 0xC50)
 #define g_name57C398 IN_OBJECT(g_netSession, 0x9a18, char (*)[])  // 0x0057C398
 struct IFlowNotify { virtual void S0(); virtual void S1(); virtual void S2(); virtual void Notify(int a, int b) = 0; };
 struct IViewPrepare { virtual bool Prepare() = 0; };
@@ -371,12 +371,12 @@ struct SLoadCounter                     // CB3World +0x3C8E8 (placeholder names)
     char     m_24;
 };
 
-// FUNCTION: 0x001aa100 ?EntityMgr_LoadStep@@YG_NPAVCB3World@@@Z
+// FUNCTION: 0x001aa100 ?PrepareWorld@@YG_NPAVCB3World@@@Z
 // One step of loading a race's world; true when everything is loaded. CB3Game::Update calls it every frame (the state at
 // +0x144384 starts at 1) and runs the front end while it returns false. Without a track (id at +0x12B790) state 6 goes
 // straight to the end: that is how the front end uses it. The player count and table must be read as g_netSession's
 // members, and the track id must be tested at each use.
-bool __stdcall EntityMgr_LoadStep(CB3World *mgr)
+bool __stdcall PrepareWorld(CB3World *mgr)
 {
     CONV_ALIGN_NEED();
     char *m = (char *)mgr;
@@ -385,8 +385,8 @@ bool __stdcall EntityMgr_LoadStep(CB3World *mgr)
     int &state = Field<int>(m, 0x144384);
     switch (state) {
     case 1: case 0x17: case 0x18:
-        ((IFlowNotify *)g_flow4CFB20)->Notify(0xE, 0);
-        ((IFlowNotify *)(g_flow4CFB20 + 0xC50))->Notify(0xE, 0);
+        ((IFlowNotify *)g_worldCameraManagers)->Notify(0xE, 0);
+        ((IFlowNotify *)(g_worldCameraManagers + 0xC50))->Notify(0xE, 0);
         ((CRaceClock *)m)->Init();
         Field<int>(m, 0x12B7A0) = 0;
         state = 2;
@@ -397,7 +397,7 @@ bool __stdcall EntityMgr_LoadStep(CB3World *mgr)
             return false;
         state = 4;
     case 4:
-        if (!g_audioGame40E120.PrepareStep())
+        if (!g_worldAudioMgr.PrepareStep())
             return false;
         state = 5;
     case 5:
@@ -413,7 +413,7 @@ bool __stdcall EntityMgr_LoadStep(CB3World *mgr)
         state = 6;
     case 6:
         if (Field<CgsID>(m, 0x12B790) == 0) {
-            if (g_raceMode4D5370 != (void *)g_mode4D4290) {
+            if (g_currentTask != (void *)g_mode4D4290) {
                 char *a = m + 0x130790, *b = m + 0x132C00;
                 Field<char *>(m, 0x12B7AC) = b;
                 Field<char *>(m, 0x12B7A8) = a;
@@ -463,7 +463,7 @@ bool __stdcall EntityMgr_LoadStep(CB3World *mgr)
             return false;
         state = 0xE;
     case 0xE:
-        if (!EntityMgr_LoadRaceFlow())
+        if (!PrepareCameraBuffer())
             return false;
         state = 0xF;
     case 0xF:
@@ -485,7 +485,7 @@ bool __stdcall EntityMgr_LoadStep(CB3World *mgr)
         Field<char>(m, 0x12B164) = 0;
         state = 0x12;
     case 0x12:
-        if (!Func_18CBC0((SStreamCopy *)(m + 0x128C74)))
+        if (!CopyWorldStreamIndex((SStreamCopy *)(m + 0x128C74)))
             return false;
         state = 0x13;
     default:
@@ -517,14 +517,14 @@ finish:
         char *view = Field<char *>(m, 0x12B7A8 + i * 4);
         switch (Field<int>(view, 0x1920)) {
         case 0:
-            if (g_fe_5A3759)
+            if (g_onlineStage)
                 SetViewName(view, g_name57C398);
             else
-                EntityMgr_SetName((CB3World *)view, g_racerNames4CFAD4 + Field<int>(view, 0x27D0) * 0x12);
+                SetRacerName((CB3World *)view, g_racerNameTexts + Field<int>(view, 0x27D0) * 0x12);
             break;
         case 1: {
             // text ids 0x2FC.. (the bank's string table at +0x0C, 0xBF0 bytes in)
-            EntityMgr_SetName((CB3World *)view,
+            SetRacerName((CB3World *)view,
                               (const short *)g_textBank->strings[i - Field<int>(m, 0x12B7C0) + 0x2FC]);
             break;
         }
@@ -562,18 +562,18 @@ finish:
         Field<int>(m, 0x144344) = 0;
     if (Field<CgsID>(m, 0x12B790) != 0)
         for (int i = 0; i < Field<int>(m, 0x12B7C0); i++)
-            EntityMgr_ResetPlayerFlow(g_flow4CFB20 + i * 0xC50);
+            PreparePlayerCamera(g_worldCameraManagers + i * 0xC50);
     Field<int>(m, 0x12B7A4) = 0;
     for (int i = 0; i < Field<int>(m, 0x12B79C); i++)
         if (Field<int>(Field<char *>(m, 0x12B7A8 + i * 4), 0x16C8))
             Field<int>(m, 0x12B7A4)++;
-    EntityMgr_ComputeBounds(mgr);
+    SetUpTrackExtents(mgr);
     state = 0x17;
     return true;
 }
 void UpdateTrafficSystem(void *traffic);                       // 0x001A20F0
-void __stdcall EntityBankUpdate_110AF0(void *bank, float dt);   // 0x00110AF0
-void __stdcall FxUpdate_1839E0(CB3EffectsManager *fx);                  // 0x001839E0
+void __stdcall UpdateEntityPhysics(void *bank, float dt);   // 0x00110AF0
+void __stdcall FxUpdateContacts(CB3EffectsManager *fx);                  // 0x001839E0
 void FxContactsAddAll();                                        // 0x0017AAC0 (src/fx/crashrecorder.cpp)
 struct CRetireView;                                             // defined in vehicle/surfaces.cpp
 void RetireFinishedSlots(CRetireView *bank);                    // 0x00111850 (bank=ESI; vehicle/surfaces.cpp)
@@ -589,8 +589,8 @@ static __forceinline void EntityMgr_TouchPads(char player)
         if (*p)
             Field<float>(*p, 0x184) = g_timeNow;
 }
-void EntityMgr_Clock(CB3World *mgr);
-void EntityMgr_RetireLate(CB3World *mgr);
+void UpdateWorldTrack(CB3World *mgr);
+void RetireLateRacers(CB3World *mgr);
 
 // FUNCTION: 0x001aa720 ?Update@CB3World@@
 // The world's work for one frame: the clock, cars, traffic, effects and environment. While paused it only keeps the pads'
@@ -612,7 +612,7 @@ void CB3World::Update()
     if (!Field<CgsID>(m, 0x12B790))
         return;
     if (g_game.pausedBy == -1)
-        EntityMgr_Clock(this);
+        UpdateWorldTrack(this);
     if (Field<char>(m, 0x144331) || Field<char>(m, 0x144330))
         return;
     for (int i = 0; i < Field<int>(m, 0x12B79C); i++)
@@ -620,23 +620,23 @@ void CB3World::Update()
     UpdateRaceResults((CRaceResults *)(m + 0x126B50));
     UpdateTrafficSystem(m + 0x4DE0);
     ((CB3GameData *)(m + 0x1265C0))->Update();
-    EntityBankUpdate_110AF0(m + 0x3C910, Field<float>(m, 0x1C));
+    UpdateEntityPhysics(m + 0x3C910, Field<float>(m, 0x1C));
     g_effectsManager.EndUpdate();
     for (int i = 0; i < Field<int>(m, 0x12B79C); i++)
         Field<SFxCrashCarEx *>(m, 0x3C98C + i * 0x30)->UpdateEffects(&g_effectsManager);
     for (int i = 0; i < Field<int>(m, 0x12359C); i++)
         FxCrashUpdate(&g_effectsManager, Field<SFxCrashCar *>(m, 0x123490 + i * 4));
-    FxUpdate_1839E0(&g_effectsManager);
+    FxUpdateContacts(&g_effectsManager);
     g_effectsManager.Update();
     ((CB3CrashAnalyser *)(m + 0x128D10))->UpdateAnalysis(Field<float>(m, 0x1C));
     ((CB3CrashAnalyser *)(m + 0x129D60))->UpdateAnalysis(Field<float>(m, 0x1C));
     FxContactsAddAll();
     RetireFinishedSlots((CRetireView *)(m + 0x3C910));
-    EntityMgr_RetireLate(this);
+    RetireLateRacers(this);
 }
 
 // FUNCTION: 0x001aa920
-void EntityMgr_Clock(CB3World *mgr)
+void UpdateWorldTrack(CB3World *mgr)
 {
     bool ready = ((CWorldStream *)((char *)mgr + 0x12ADC8))->Follow();
     if (g_numLocalRacers == 2) {
@@ -664,11 +664,11 @@ extern int g_replayCameraBase;  // 0x0047A134
 extern int   g_raceCamStep;                                     // 0x0047A12C
 struct IEntRelease { virtual void v0(); virtual void v1(); virtual void Release(); };   // the entities at +0x12B7A8, slot 2
 
-// FUNCTION: 0x001aa990 EntityMgr_Release (CB3World::Release; mgr=EAX)
+// FUNCTION: 0x001aa990 ReleaseWorld (CB3World::Release; mgr=EAX)
 // Releases the world: stops the clock, releases the live entities and the environment; with a track loaded
 // also the player flows, the race camera data, the track bloom, the streams, the entity pools and traffic,
 // the lighting, the HUD and the game audio.
-void EntityMgr_Release(CB3World *mgr)
+void ReleaseWorld(CB3World *mgr)
 {
     char *m = (char *)mgr;
     Field<int>(m, 0x144384) = 0x18;
@@ -687,7 +687,7 @@ void EntityMgr_Release(CB3World *mgr)
     if (!(Field<int>(m, 0x12B794) | Field<int>(m, 0x12B790)))
         return;
     for (int i = 0; i < Field<int>(m, 0x12B7C0); i++)
-        CPlayerFlow_Stop((CB3PlayerCameraManager *)(g_flow4CFB20 + i * 0xC50));
+        CPlayerFlow_Stop((CB3PlayerCameraManager *)(g_worldCameraManagers + i * 0xC50));
     if (g_raceCamData47A134) {
         UnregisterCamTuning(g_raceCamData47A134 + 0x2C30);
         g_memoryManager.m_raceCameraData.busy = 2;
@@ -732,14 +732,14 @@ void EntityMgr_Release(CB3World *mgr)
     for (int i = 0; i < 6; i++)
         g_effectsManager.trails[i].m_ec = 0;
     g_hudManager.Shutdown();
-    g_audioGame40E120.Release();
+    g_worldAudioMgr.Release();
 }
 extern D3DSurface *g_effectSavedTarget;         // 0x004A1D08
 extern D3DSurface *g_effectSavedTarget;                             // 0x004A1D08
 
 // FUNCTION: 0x001aabd0
 // Frees the tuning slots and resets the effect render targets (this=ESI).
-void EntityMgr_ResetEffects(CB3World *mgr)
+void DestructWorld(CB3World *mgr)
 {
     for (int i = 0; i < 6; i++) {
         g_tuningBank.m_slots[i] = 0;
@@ -769,7 +769,7 @@ void EntityMgr_ResetEffects(CB3World *mgr)
 }
 
 // ---- 0x1AACB0: the race's entity list ----
-#define g_racerInfo4CFAD0 IN_OBJECT(g_game, 0x28930, char (*)[])  // 0x004CFAD0 (stride 0x24; the racer names are at +4)
+#define g_racerNameEntries IN_OBJECT(g_game, 0x28930, char (*)[])  // 0x004CFAD0 (stride 0x24; the racer names are at +4)
 
 struct SRaceEntityList                 // CB3World +0x12B79C
 {
@@ -785,7 +785,7 @@ struct SRaceEntityList                 // CB3World +0x12B79C
 // FUNCTION: 0x001aacb0
 // Fills the live entity list: numA player cars (+0x12B7D0, stride 0x27E0) then numB opponents (+0x130790,
 // stride 0x2470); in a network race one entry per session player (local car or a network car at +0x13BDC0).
-void __stdcall EntityMgr_StartRace(CB3World *mgr, int numB, int numOpponents, int numA)
+void __stdcall SetWorldCarNumbers(CB3World *mgr, int numB, int numOpponents, int numA)
 {
     char *m = (char *)mgr;
     SRaceEntityList &e = Field<SRaceEntityList>(m, 0x12B79C);
@@ -803,7 +803,7 @@ void __stdcall EntityMgr_StartRace(CB3World *mgr, int numB, int numOpponents, in
             } else {
                 char *local = m + 0x12B7D0;
                 e.list[i] = local;
-                Field<char *>(local, 0x2470) = g_racerInfo4CFAD0;
+                Field<char *>(local, 0x2470) = g_racerNameEntries;
             }
             e.list[i][0x19BC] = (char)i;
         }
@@ -812,7 +812,7 @@ void __stdcall EntityMgr_StartRace(CB3World *mgr, int numB, int numOpponents, in
         while (e.count < numB + numA) {
             if (e.numA < numA) {
                 e.list[e.count] = m + 0x12B7D0 + e.numA * 0x27E0;
-                Field<char *>(e.list[e.count], 0x2470) = g_racerInfo4CFAD0 + e.numA * 0x24;
+                Field<char *>(e.list[e.count], 0x2470) = g_racerNameEntries + e.numA * 0x24;
                 e.numA++;
             } else if (e.numB < numB) {
                 e.list[e.count] = m + 0x130790 + e.numB * 0x2470;
@@ -828,7 +828,7 @@ void __stdcall EntityMgr_StartRace(CB3World *mgr, int numB, int numOpponents, in
 }
 
 // FUNCTION: 0x001aae30
-void __stdcall EntityMgr_SetTrack(CB3World *mgr, CgsID track)
+void __stdcall SetWorldTrackID(CB3World *mgr, CgsID track)
 {
     Field<CgsID>(mgr, 0x12B790) = track;
     if (track != 0) {
@@ -860,12 +860,12 @@ struct SCarDrawSort { char *car; float dist; };
 struct SVec4Raw { int x, y, z, w; };   // dword-wise copy of the camera position (no SSE load)
 int __stdcall WorldSectionAt(CWorldStream *stream, const CVec4 *pos);
 
-// FUNCTION: 0x001aaf00 ?EntityMgr_RenderRaceCars@@YGXPAVCB3World@@HH@Z
+// FUNCTION: 0x001aaf00 ?RenderWorldRaceCars@@YGXPAVCB3World@@HH@Z
 // Draws the race cars for one view: picks the visible cars (the player's own car only while its flow can
 // continue), drops the ones in hidden world sections or not in view, sorts them by distance to the camera,
 // samples their section lighting and draws them with the model blur set up. `n = count` in the second loop's
 // increment must stay.
-void __stdcall EntityMgr_RenderRaceCars(CB3World *mgr, int player, int view)
+void __stdcall RenderWorldRaceCars(CB3World *mgr, int player, int view)
 {
     char *m = (char *)mgr;
     SCarDrawSort list[6];
@@ -942,7 +942,7 @@ void __stdcall EntityMgr_RenderRaceCars(CB3World *mgr, int player, int view)
 // Bounds of the track's AI points: the highest index used by the 0x12B778 segments (16 bytes each, a list of
 // ushort pairs at +0 and a count-1 at +0xC) bounds the points at +0x12B774 (16 bytes each). Min at +0x144360, max
 // at +0x144370, centre at +0x144350.
-void EntityMgr_ComputeBounds(CB3World *mgr)
+void SetUpTrackExtents(CB3World *mgr)
 {
     CONV_ALIGN16_OBJ();
     char *m = (char *)mgr;
@@ -987,10 +987,10 @@ void EntityMgr_ComputeBounds(CB3World *mgr)
 
 // FUNCTION: 0x001ab560
 // Late in a race (past 1800 s, 2400 s with the front-end flag) retires every racer that hasn't finished.
-void EntityMgr_RetireLate(CB3World *mgr)
+void RetireLateRacers(CB3World *mgr)
 {
     float limit = krRaceTimeLimit;
-    if (g_fe_5A3759)
+    if (g_onlineStage)
         limit = krLongRaceTimeLimit;
     if (!Field<bool>(mgr, 0x144333) && Field<float>(mgr, 0x20) > limit) {
         for (int i = 0; i < Field<int>(mgr, kMgrNumRacers); i++) {

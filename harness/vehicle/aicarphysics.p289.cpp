@@ -35,13 +35,13 @@ bool CRaceProgress::RacerAhead(CRaceProgress *y)       // esc564: a CRaceProgres
         return d < half;
     return d >= -half;
 }
-void __stdcall Func_105FC0(CPlayerCar *car, CNearResult *out, CRacer *nearest, float best);
+void __stdcall GradePlayerDistance(CPlayerCar *car, CNearResult *out, CRacer *nearest, float best);
 // A second call site for 0x105FC0 (its only game caller 0x105BD0 would otherwise inline it): result block and car
 // on the stack, racer in EAX, distance in XMM1.
 void CallNear105FC0(CPlayerCar *car, CRacer *nearest, float best)
 {
     CNearResult out;
-    Func_105FC0(car, &out, nearest, best);
+    GradePlayerDistance(car, &out, nearest, best);
     g_p289 = out.x + out.y + out.z + (int)out.a + (int)out.b;
 }
 

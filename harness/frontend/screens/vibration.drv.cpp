@@ -78,7 +78,7 @@ bool CB3BackgroundComponent::Open(int mode)
 }
 
 #define g_fe_559F8C IN_OBJECT(g_screenMgr, 0xbfc, char (*)[8])  // 0x00559F8C
-extern char g_fe_3EAFD8[];
+extern char g_vibrationTextIds[];
 #define g_onlineActivePlayer IN_OBJECT(g_game, 0x7ba5, signed char *)  // 0x004AED45
 
 // 0xEF170: this=ESI, header=EAX, centreX=XMM1, body on the stack (ret 4).
@@ -98,7 +98,7 @@ bool CB3VOptionsSelectComponent::OpenList(const SMenuHeader *header, float centr
 }
 static CB3MyBurnoutSettingsControllerPage g_screen;
 static volatile bool g_inX;
-void *volatile g_p22Escape[] = { g_fe_559F8C, &g_screen, g_fe_3EAFD8, &g_onlineActivePlayer,
+void *volatile g_p22Escape[] = { g_fe_559F8C, &g_screen, g_vibrationTextIds, &g_onlineActivePlayer,
                                  &g_textBank };   // esc417: the game re-reads g_textBank in the body loop
 
 extern "C" __declspec(dllexport) void HarnessEntry_screens_022()

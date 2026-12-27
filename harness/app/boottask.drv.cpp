@@ -17,7 +17,7 @@ void *volatile harness_escape_g_statusTable[] = { &g_memoryManager };
 volatile int g_sink;
 volatile float g_fsink;
 
-CBootTask g_bootTask;
+CCarViewer g_bootTask;
 CStageBase *volatile g_task = &g_bootTask;
 
 // Stand-ins for the other slots (their bodies are elsewhere in the original).

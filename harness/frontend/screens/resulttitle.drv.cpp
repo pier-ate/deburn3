@@ -26,8 +26,8 @@ char g_netSessionStorage[0x30E00];
 #pragma comment(linker, "/alternatename:?g_netSession@@3UCNetSession@@A=_g_netSessionStorage")
 CFrontEndRequest g_frontEndRequest;
 // esc329: re-escaped g_feFade.m_loading (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
-void *volatile g_be6cEscape[] = { &g_audioTime, &g_session, &g_frontEndRequest, &g_raceState, &g_block73B8A0,
-                                  &g_fe_5A3759, &g_feFade.m_screen, &g_feFade.m_startFlag, &g_feFade.m_phase, &g_feFade.m_timer, &g_netSession, &g_feFade.m_loading };
+void *volatile g_be6cEscape[] = { &g_audioTime, &g_session, &g_frontEndRequest, &g_raceState, &g_localFinishedScore,
+                                  &g_onlineStage, &g_feFade.m_screen, &g_feFade.m_startFlag, &g_feFade.m_phase, &g_feFade.m_timer, &g_netSession, &g_feFade.m_loading };
 
 void CB3EventFinishedPage::Release() {}
 CB3EventFinishedPage g_screen;

@@ -24,7 +24,7 @@ public:
 };
 
 
-#define g_fe_5A3749 IN_OBJECT(g_netSession, 0x30dc9, bool *)  // 0x005A3749
+#define g_netConnecting IN_OBJECT(g_netSession, 0x30dc9, bool *)  // 0x005A3749
 class CXNetLink;
 #ifndef OWN_g_xnetLink
 #define g_xnetLink IN_OBJECT(g_netSession, 0x92a8, class CXNetLink *)  // 0x0057BC28 (= g_netSession+0x92A8)

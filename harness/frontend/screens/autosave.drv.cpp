@@ -15,12 +15,12 @@
 #include "cg1/statemachine.h"
 
 extern struct CFeHelpText g_feHelp;  // 0x0046889C
-#define g_fe_46889C IN_OBJECT(g_feHelp, 0, CFeHelpText *)  // 0x0046889C
-void *volatile g_p19Escape[] = { &g_options, &g_feFade.m_strings.m_next, &g_fe_46889C, &g_textBank };
+#define g_singleHelp IN_OBJECT(g_feHelp, 0, CFeHelpText *)  // 0x0046889C
+void *volatile g_p19Escape[] = { &g_options, &g_feFade.m_strings.m_next, &g_singleHelp, &g_textBank };
 // Release's data (the game writes them elsewhere).
-#define g_fe_4D423D IN_OBJECT(g_game, 0x2d09d, char *)  // 0x004D423D
-// esc312: re-escaped g_fe_4D423D, g_fe_5A375A (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
-void *volatile g_slot1Escape[] = { &g_timeStep, &g_fe_4D423D, &g_fe_5A375A };
+#define g_saveFromStart IN_OBJECT(g_game, 0x2d09d, char *)  // 0x004D423D
+// esc312: re-escaped g_saveFromStart, g_onlineMenus (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
+void *volatile g_slot1Escape[] = { &g_timeStep, &g_saveFromStart, &g_onlineMenus };
 
 // Every callee of the original is an aligned (NEED) callee.
 void CFeFade::Reset() { ALIGN_NEED(); char *data = (char *)this; data[0] = 0; data[1] = 0; g_ssClob(); }
@@ -117,12 +117,12 @@ extern "C" __declspec(dllexport) void HarnessEntry2()
     g_screen.Restart();          // 0x6FD8B: this=EAX
 }
 
-void Screen_EnterState707E0(int state);
+void EnterAutoSaveState(int state);
 volatile int g_stateArg;
 extern "C" __declspec(dllexport) void HarnessEntry3()
 {
     ALIGN_PROVIDER();
-    Screen_EnterState707E0(g_stateArg);       // 0x70182: esi = state
+    EnterAutoSaveState(g_stateArg);       // 0x70182: esi = state
 }
 
 // OnSaveEvent (0x70400): this=ESI, key=ECX; the save-confirm flow's callees.

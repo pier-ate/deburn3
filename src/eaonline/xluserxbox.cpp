@@ -13,9 +13,9 @@ extern "C" {
 static int g_XlUserLastState = 0;
 static unsigned int g_XlUserLastTag = 0;
 
-// FUNCTION: 0x00210710 _XlUserFn_210710
+// FUNCTION: 0x00210710 _XlUserConnect
 // signs in with the account pCfg; state 4 = the account wants its pass code first
-static void XlUserFn_210710(XlUserRefT *pRef, void *pCfg)
+static void XlUserConnect(XlUserRefT *pRef, void *pCfg)
 {
     const char *pSrc;
     char *pDst;
@@ -107,7 +107,7 @@ void XlUserUpdate(XlUserRefT *pRef)
             }
             else
             {
-                XlUserFn_210710(pRef, pRef);
+                XlUserConnect(pRef, pRef);
             }
         }
     }
@@ -180,10 +180,10 @@ char *XlUserStatus(XlUserRefT *pRef, int iState)
     return pRef->aStatus;
 }
 
-// FUNCTION: 0x00210A80 _XlUserFn_210A80
+// FUNCTION: 0x00210A80 _XlUserAnswer
 // the answer to what the state iState asks: 3 = the chosen account (NETCFG), 4 = its pass code (PASSCODE). A wrong pass
 // code gives the message '-pin'
-int XlUserFn_210A80(XlUserRefT *pRef, int iState, const char *pRecord)
+int XlUserAnswer(XlUserRefT *pRef, int iState, const char *pRecord)
 {
     char *pCfg;
 
@@ -197,7 +197,7 @@ int XlUserFn_210A80(XlUserRefT *pRef, int iState, const char *pRecord)
         if (pCfg != 0)
         {
             TagFieldGetString(TagFieldFind(pRecord, "SERVICEID"), pRef->aServer, 16, "dev");
-            XlUserFn_210710(pRef, pCfg);
+            XlUserConnect(pRef, pCfg);
         }
         return 0;
     }
@@ -239,9 +239,9 @@ static const unsigned int _XlUser_aTags[9] =
     '-svc', '-upd', '-bsy', '-act', '-msg', '-inv', '-pin', '-dup', 0
 };
 
-// FUNCTION: 0x00210BB0 _XlUserFn_210BB0
+// FUNCTION: 0x00210BB0 _XlUserGetMessage
 // the message for the state iState, if that is the current one (the entry of the chosen user in states 1 and 2)
-XlUserEntryT *XlUserFn_210BB0(XlUserRefT *pRef, int iState)
+XlUserEntryT *XlUserGetMessage(XlUserRefT *pRef, int iState)
 {
     XlUserEntryT *pEntry = 0;
     unsigned int uIndex;
@@ -275,8 +275,8 @@ XlUserEntryT *XlUserFn_210BB0(XlUserRefT *pRef, int iState)
     return pEntry;
 }
 
-// FUNCTION: 0x00210C40 _XlUserFn_210C40
-int XlUserFn_210C40(XlUserRefT *pRef, XlUserEntryT *pEntry)
+// FUNCTION: 0x00210C40 _XlUserEntryIndex
+int XlUserEntryIndex(XlUserRefT *pRef, XlUserEntryT *pEntry)
 {
     return (int)(pEntry - pRef->pUsers);
 }

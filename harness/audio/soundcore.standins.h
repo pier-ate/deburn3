@@ -165,19 +165,19 @@ void CVoice::SetParams(const CSoundParams *params)
 #ifdef SOUNDCORE_MGR
 // ---- Manager-level callees (only for the CSoundMgr TUs).
 #ifndef SC_REAL_MGR_DATA        // the driver of vehicleaudiomgr.cpp, which has these two (q31x)
-float g_sfxVolumeScale, g_audio3EBFD0;
+float g_sfxVolumeScale, g_soundPitchScale;
 #endif
 #ifndef SC_REAL_GAIN_C          // the driver of trackaudio.cpp
 float g_sfxGainCScale;
 #endif
-float g_audio4A1EF0;
+float g_engineVolumeScale;
 __declspec(align(16)) char g_statusTableStorage[0x9F8];   // 0x003F9CC0 (tools/partmember.py)
 #pragma comment(linker, "/alternatename:?g_memoryManager@@3UCB3MemoryManagerXBox@@A=?g_statusTableStorage@@3PADA")
 void *volatile harness_escape_g_statusTable[] = { &g_memoryManager };
 // g_sfxGainCScale (0x3EC424, .data 0.3) is not escaped: the game never writes it or takes its address,
 // so VC may hoist its load above member stores; escaped, it re-homed 0x135740's XMM registers (esc38).
-void *volatile harness_escape_mgrglobals[] = {&g_sfxVolumeScale, &g_audio3EBFD0, &g_audioTime,
-    &g_timeStep, &g_audio4A1EF0, &g_audio4D53AC, &g_memoryManager.m_soundBanks.busy};
+void *volatile harness_escape_mgrglobals[] = {&g_sfxVolumeScale, &g_soundPitchScale, &g_audioTime,
+    &g_timeStep, &g_engineVolumeScale, &g_lastStepFrames, &g_memoryManager.m_soundBanks.busy};
 
 // RW audio side: cdecl, outside LTCG.
 extern "C" void AudioBeginFrame() { g_coreFp(); }

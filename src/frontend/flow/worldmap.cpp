@@ -41,7 +41,7 @@ inline float UnplacedConstants135(float r) { return r * krPopupWidth; }
 #include "cg1/cgsid.h"
 #include "cg1/statemachine.h"
 
-bool Func_1E5C0(SProfileRecord *record, int skip);     // 0x1E5C0 (profile.cpp)
+bool OtherRegionHasNewEvent(SProfileRecord *record, int skip);     // 0x1E5C0 (profile.cpp)
 // Places in the big objects.
 extern int   g_profileResets;           // 0x0044CFC0 (game/gameobj.cpp)
 #define g_eventDb4D1FE8_ ((char *)&g_game + 0x2AE48)        // 0x004D1FE8 (pointer to the event database)
@@ -199,7 +199,7 @@ void CB3CrashNavState::OnMessage(int msg, int a, int b, int c)
             return;
         }
         int sel = ER_(int, 0xE0);
-        if (b == (int)((char *)&g_menuFlow + 0x260) && !Func_1E5C0(profile, sel)) {
+        if (b == (int)((char *)&g_menuFlow + 0x260) && !OtherRegionHasNewEvent(profile, sel)) {
             g_screenMgr.m_crashNav.Prepare(sel, 1, 0);
         } else if (b == (int)((char *)&g_menuFlow + 0x138)) {
             if (*(int *)(self + 0x1C) != *(int *)g_fe44CFC0_) {

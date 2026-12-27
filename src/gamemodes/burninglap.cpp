@@ -73,7 +73,7 @@ static inline T &RawField(void *base, int off)
 {
     return *(T *)((char *)base + off);
 }
-float g_3C84A8[3] = { 100.0f, 80.0f, 70.0f };            // 0x003C84A8
+float g_lapMedalPercent[3] = { 100.0f, 80.0f, 70.0f };            // 0x003C84A8
 
 // FUNCTION: 0x00024750 ?Construct@CB3OfflineBurningLapLogic@@UAEXXZ
 void CB3OfflineBurningLapLogic::Construct()
@@ -135,8 +135,8 @@ void CModeSlots::OnQuit()
         flow1->Notify(0x11, 0);
         m_state = 2;
     }
-    g_752D30 = false;
-    if (!g_752D31 && !g_raceClock.m_running) {
+    g_raceClockHeld = false;
+    if (!g_racePaused && !g_raceClock.m_running) {
         g_raceClock.Update();
         g_raceClock.m_running = true;
     }
@@ -209,9 +209,9 @@ void CB3OfflineBurningLapLogic::OnRaceCarStartNewLap(CRacer *)
 void CB3OfflineBurningLapLogic::OnWorldPrepared()
 {
     CB3StageLogic::OnWorldPrepared();
-    g_3C84A8[0] = RawField<float>(g_735524, 0x3A8);
-    g_3C84A8[1] = RawField<float>(g_735524, 0x3A4);
-    g_3C84A8[2] = RawField<float>(g_735524, 0x3A0);
+    g_lapMedalPercent[0] = RawField<float>(g_currentEvent, 0x3A8);
+    g_lapMedalPercent[1] = RawField<float>(g_currentEvent, 0x3A4);
+    g_lapMedalPercent[2] = RawField<float>(g_currentEvent, 0x3A0);
     for (int i = 0; i < g_raceState.numLocal; i++) {
         CRacer *racer = &g_raceState.racerPool[i];
         CBoostBar &bar = racer->progress.boostBar;
@@ -222,7 +222,7 @@ void CB3OfflineBurningLapLogic::OnWorldPrepared()
         bar.m_multiplier = g_boostEarningMult[bar.m_30];
         bar.m_minFill = bar.m_rate * g_minBoostTime;
         if (session && *(void **)((char *)session + 0x1BC) == (void *)&g_game.series) {
-            RawField<float *>(racer, 0x114C) = g_3C84A8;
+            RawField<float *>(racer, 0x114C) = g_lapMedalPercent;
         } else {
             RawField<float *>(racer, 0x114C) = 0;
             if (!g_raceState.pointToPoint)

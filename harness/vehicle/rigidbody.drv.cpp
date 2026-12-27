@@ -57,7 +57,7 @@ extern "C" __declspec(dllexport) void HarnessEntry(CB3CollidingBody *car, const 
     car->ResetTarget();
     car->Arm((char)n, 0);
     car->Reset();
-    Func_106630(pc);
+    RemoveRollMomentum(pc);
     ProjectBox(g_boxA, g_axis, g_overlapOut, g_overlapOut + 1);   // 0x107FDx: lo/hi on the stack
     g_velOut = pc->VelocityAt(p);
     StopImmediately(pc);
@@ -97,7 +97,7 @@ const CVec4 *volatile g_in108240;
 CVec4 g_res108240;
 extern "C" __declspec(dllexport) void HarnessEntry4()
 {
-    Func_108240(g_boxLim, g_out6, &g_res108240, g_in108240);
+    SnapToBoxFace(g_boxLim, g_out6, &g_res108240, g_in108240);
 }
 
 // 0x109270: called from 0x1068A0 / 0x119F40 / 0x11A020 / 0x122500 with the slot pushed.
@@ -119,9 +119,9 @@ extern "C" __declspec(dllexport) void HarnessEntryBind(int part, CCarObject *car
 }
 
 // 0x106F20 (this=EAX; callers 0x12320A, 0x125A9B, 0x125B08).
-#define g_64ACE8 IN_OBJECT(g_world, 0x3c2e8, char (*)[0x10])  // 0x0064ACE8 (the random generator state a, b)
+#define g_crashActionDirector IN_OBJECT(g_world, 0x3c2e8, char (*)[0x10])  // 0x0064ACE8 (the random generator state a, b)
 float g_breakerRandScale;               // 0x0054F46C
-void *volatile harness_escape_box[] = { g_64ACE8, &g_breakerRandScale };
+void *volatile harness_escape_box[] = { g_crashActionDirector, &g_breakerRandScale };
 extern "C" __declspec(dllexport) void HarnessEntryBox(CCarView *v)
 {
     v->StartLoosePart();
@@ -129,7 +129,7 @@ extern "C" __declspec(dllexport) void HarnessEntryBox(CCarView *v)
 
 // 0x10A490: called from 0x113840 (HandleCarContact): carB=EDI, carA=ESI, five stack arguments, ret 0x14.
 struct CHitCar;
-float __stdcall Func_10A490(CHitCar *carB, CHitCar *carA, const CVec4 *point, const CVec4 *vel, const CVec4 *normal, int stamp, CVec4 *force);
+float __stdcall ContactImpulseBox(CHitCar *carB, CHitCar *carA, const CVec4 *point, const CVec4 *vel, const CVec4 *normal, int stamp, CVec4 *force);
 CHitCar *volatile g_hitB;
 CHitCar *volatile g_hitA;
 volatile int g_hitStamp;
@@ -142,7 +142,7 @@ extern "C" __declspec(dllexport) void HarnessEntry6()
     CVec4 vel;
     vel.v = g_dir->v;
     CVec4 force;
-    float strength = Func_10A490(g_hitB, g_hitA, &res->point, &vel, &res->normal, g_hitStamp, &force);
+    float strength = ContactImpulseBox(g_hitB, g_hitA, &res->point, &vel, &res->normal, g_hitStamp, &force);
     if (strength > 0.0f)
         g_pt->v = force.v;
 }

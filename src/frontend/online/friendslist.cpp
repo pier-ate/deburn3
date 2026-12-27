@@ -159,7 +159,7 @@ void CB3OnlineBuddiesMenuPage::Update()
 {
     if (g_feFade.m_phase != 5)
         return;
-    if (g_fe_57BD1C && (g_netSession.m_lobby.m_game->m_sysFlags & 0x80000)) {
+    if (g_inLobbyGame && (g_netSession.m_lobby.m_game->m_sysFlags & 0x80000)) {
         LeaveWithBackCue();
         return;
     }
@@ -1467,7 +1467,7 @@ bool LobbyGameInfoCb(bool ok, const char *name, int unused, int sessionId, int u
             strncpy(screen->m_hostName, name, 0x20);
             screen->m_userId = userId;
             screen->m_sessionId = sessionId;
-            if (g_fe_57BD1C) {
+            if (g_inLobbyGame) {
                 if (g_netSession.m_lobby.m_userId == userId) {
                     g_widgetMgr.m_messageBox.DoRelease();
                     screen->EnterBrowse();
@@ -1646,14 +1646,14 @@ void CB3OnlineBuddiesMenuPage::BuildFriendMenu(bool arg)
     bool canA = false;
     entry = BuddyApiFind(g_buddyClient.m_ref, m_name);
     if (entry) {
-        unsigned flags = BuddyRosterClearFlags(entry);
+        unsigned flags = BuddyRosterGetFlags(entry);
         if ((flags & 0x400000) && !(flags & 8))
             canA = true;
     }
     bool canB = false;
     entry = BuddyApiFind(g_buddyClient.m_ref, m_name);
     if (entry) {
-        unsigned flags = BuddyRosterClearFlags(entry);
+        unsigned flags = BuddyRosterGetFlags(entry);
         if ((flags & 0x20000) && !(flags & 8))
             canB = true;
     }

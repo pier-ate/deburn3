@@ -65,7 +65,7 @@ void *volatile g_smEsc;
 // Data owned by other TUs.
 CMusicPreset g_musicPreset;
 extern float g_sfxVolumeStep;
-float g_sfxScaleA = 1.0f, g_sfxScaleB = 0.85f;
+float g_djVolumeScale = 1.0f, g_identVolumeScale = 0.85f;
 extern const char *g_sfxBankPath;
 extern const char *g_sfxVolumeCfg;
 extern const char *g_sfxVolumeGroup;
@@ -76,7 +76,7 @@ bool CB3SoundListener::Reset(int player) { return player != 0; }
 void CAudioListener::Slot0() { g_smSink = 1; }
 void CAudioListener::Init(int i) { g_smSink = i; }
 void *volatile harness_escape_sm[] = {&g_memoryManager.m_soundVoices, &g_memoryManager.m_streamPool, &g_memoryManager.mode, &g_options,
-    &g_fileDevice, &g_musicPreset, &g_sfxScaleA, &g_sfxScaleB, g_soundEngineTable,
+    &g_fileDevice, &g_musicPreset, &g_djVolumeScale, &g_identVolumeScale, g_soundEngineTable,
     g_soundEngineTable2, &g_listenerCtl};
 
 // 0x18BB0 (game/locks.cpp), this=ECX id=EDX.

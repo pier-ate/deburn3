@@ -77,7 +77,7 @@ extern "C" int __stdcall XOnlineTitleUpdate(int arg);
 extern void SessionHelper_210CC0(int seq, int arg);
 
 extern struct CFeHelpText g_feHelp;  // 0x0046889C
-#define g_fe_46889C IN_OBJECT(g_feHelp, 0, CFeHelpText *)  // 0x0046889C
+#define g_singleHelp IN_OBJECT(g_feHelp, 0, CFeHelpText *)  // 0x0046889C
 
 // The fields of the screen Activate fills (CB3OnlineSignInPage keeps them as padding).
 struct CSignInScreenView
@@ -160,10 +160,10 @@ bool CB3OnlineSignInPage::Activate()
     g_widgetMgr.m_prompts.Prepare(0x105, 3);
     g_widgetMgr.m_promptBar.Refresh();
     const unsigned short *help = g_textBank->strings[0xA5];
-    g_fe_46889C.list.pos = 0;
-    g_fe_46889C.text = help;
-    g_fe_46889C.list.count = 1;
-    g_widgetMgr.m_helpBar.SetHelp(&g_fe_46889C, krPopupTop, &g_fe_46889C.list, 1);
+    g_singleHelp.list.pos = 0;
+    g_singleHelp.text = help;
+    g_singleHelp.list.count = 1;
+    g_widgetMgr.m_helpBar.SetHelp(&g_singleHelp, krPopupTop, &g_singleHelp.list, 1);
     view->m_error = -1;
     view->m_04 = false;
     view->m_36 = false;
@@ -400,8 +400,8 @@ void CB3OnlineSignInPage::UpdateAccountList()
     }
 }
 
-extern CVec2 g_fe_4A30F8;               // 0x004A30F8 (0, 0)
-extern CVec2 g_fe_4A30F0;               // 0x004A30F0 (0, 0)
+extern CVec2 g_signInWaitPanelPivot;               // 0x004A30F8 (0, 0)
+extern CVec2 g_passcodePanelPivot;               // 0x004A30F0 (0, 0)
 
 // The vector must be made in this helper, not in OnlineEnterWait itself: else functions further down (AddHint 0xD3F30,
 // AddFlagBoxHint 0xD45E0) take their parameters in other registers.
@@ -445,7 +445,7 @@ void OnlineEnterWait()
     g_widgetMgr.m_text.Raw<void *>(0x34) = 0;
     CFeSpriteSetup *panel = (CFeSpriteSetup *)g_feFade.m_texDict.Alloc(texture, g_widgetMgr.m_text.m_layer);
     g_widgetMgr.m_text.Raw<void *>(0x34) = panel;
-    panel->SetupPanelEx(&kPanelAnchor, &g_fe_4A30F8, &kPanelSize, 0x1b, 0);
+    panel->SetupPanelEx(&kPanelAnchor, &g_signInWaitPanelPivot, &kPanelSize, 0x1b, 0);
     g_widgetMgr.m_helpBar.SetText(g_textBank->strings[0x12], false, false, 80.0f);
     if (g_widgetMgr.m_heading.m_active)
         g_widgetMgr.m_heading.Release();
@@ -489,7 +489,7 @@ void CB3OnlineSignInPage::PollUserState()
         }
         return;
     case 3: {
-        int kind = XlUserFn_210C40(ref, XlUserFn_210BB0(ref, state));
+        int kind = XlUserEntryIndex(ref, XlUserGetMessage(ref, state));
         int group = OnlineMessageGroup(kind);
         m_error = group;
         if (group == 6) {
@@ -642,7 +642,7 @@ __declspec(noinline) void CB3OnlineSignInPage::ShowPasscode()
     g_widgetMgr.m_text.Raw<void *>(0x34) = 0;
     CFeSpriteSetup *panel = (CFeSpriteSetup *)g_feFade.m_texDict.Alloc(texture, g_widgetMgr.m_text.m_layer);
     g_widgetMgr.m_text.Raw<void *>(0x34) = panel;
-    panel->SetupPanelEx(&kErrorPanelAnchor, &g_fe_4A30F0, &kErrorPanelSize, 0x1b, 0);
+    panel->SetupPanelEx(&kErrorPanelAnchor, &g_passcodePanelPivot, &kErrorPanelSize, 0x1b, 0);
     if (g_widgetMgr.m_passCode.m_active) {
         g_feFade.m_texDict.Free(g_widgetMgr.m_passCode.m_layer, g_widgetMgr.m_passCode.m_panel);
         g_widgetMgr.m_passCode.m_panel = 0;
@@ -814,6 +814,6 @@ void CB3OnlineSignInPage::PollExitPrompt()
 SOnlineMessage g_onlineMessages[10] = {                  // 0x003EB0D0
     { 138, 9 }, { 4, 4 }, { 5, 2 }, { 6, 4 }, { 7, 7 }, { 8, 4 }, { 9, 2 }, { 142, 2 }, { 10, 2 }, { 11, 2 },
 };
-CVec2 g_fe_4A30F0(0.0f, 0.0f);                           // 0x004A30F0
-CVec2 g_fe_4A30F8(0.0f, 0.0f);                           // 0x004A30F8
+CVec2 g_passcodePanelPivot(0.0f, 0.0f);                           // 0x004A30F0
+CVec2 g_signInWaitPanelPivot(0.0f, 0.0f);                           // 0x004A30F8
 // ==== end of data ====

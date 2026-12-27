@@ -44,11 +44,11 @@ inline float UnplacedConstants202(float r) { return r * krPopupWidth; }
 enum { MENU_LEFT = 0, MENU_RIGHT = 1, MENU_UP = 2, MENU_DOWN = 3, MENU_ACCEPT = 4 };
 
 // Debug switches the menu writes (placeholders).
-extern bool g_debugSwitch_4A1D47;       // 0x004A1D47
-extern bool g_debugSwitch_4A1D48;       // 0x004A1D48
-extern bool g_debugSwitch_4A1D49;       // 0x004A1D49
-#define g_mode_4D4C28 IN_OBJECT(g_game, 0x2da88, char (*)[])  // 0x004D4C28 a game-mode rules object (CLink::mode)
-#define g_mode_4D4C74 IN_OBJECT(g_game, 0x2dad4, bool *)  // 0x004D4C74 (its +0x4C)
+extern bool g_showRacePosition;       // 0x004A1D47
+extern bool g_showLtMessages;       // 0x004A1D48
+extern bool g_showLtCrash;       // 0x004A1D49
+#define g_onlineCrashRulesMode IN_OBJECT(g_game, 0x2da88, char (*)[])  // 0x004D4C28 a game-mode rules object (CLink::mode)
+#define g_roadRageCanEnd IN_OBJECT(g_game, 0x2dad4, bool *)  // 0x004D4C74 (its +0x4C)
 #define g_73B2A8 IN_OBJECT(g_world, 0x12c8a8, int *)  // 0x0073B2A8 (non-zero: no action entry)
 
 // The event descriptors g_seriesTable points at (only the type is read here).
@@ -133,10 +133,10 @@ bool CB3InGameCheatPage::Activate()
     SetIntItem(m_finCash, "FIN. CASH", 0, 0, 0x7FFFFFFF, 1000);
     SetIntItem(m_finTakedowns, "FIN. TAKEDOWNS", 0, 0, 0x7FFFFFFF, 1);
     SetTimeItem(m_finTime, "FIN. TIME", 60.0f, 0.0f, 3600.0f, 1.0f);
-    SetBoolItem(m_roadRageInvincible, "R.RAGE INVINCIBLE", !g_mode_4D4C74);
-    SetBoolItem(m_showPosition, "SHOW POSITION", g_debugSwitch_4A1D47);
-    SetBoolItem(m_ltMessages, "LT. MESSAGES", g_debugSwitch_4A1D48);
-    SetBoolItem(m_ltCrash, "LT. CRASH", g_debugSwitch_4A1D49);
+    SetBoolItem(m_roadRageInvincible, "R.RAGE INVINCIBLE", !g_roadRageCanEnd);
+    SetBoolItem(m_showPosition, "SHOW POSITION", g_showRacePosition);
+    SetBoolItem(m_ltMessages, "LT. MESSAGES", g_showLtMessages);
+    SetBoolItem(m_ltCrash, "LT. CRASH", g_showLtCrash);
 
     m_numShown = 0;
     BuildList();
@@ -241,7 +241,7 @@ void CB3InGameCheatPage::BuildList()
                 break;
             }
         }
-        if (g_game.current && (void *)g_game.current->mode == g_mode_4D4C28 && m_numShown < 9)
+        if (g_game.current && (void *)g_game.current->mode == g_onlineCrashRulesMode && m_numShown < 9)
             m_shown[m_numShown++] = &m_roadRageInvincible;
     }
     if (m_numShown < 9)
@@ -268,7 +268,7 @@ void ForceCompletion(int screen)
         RACER0_AT(int, 0x111C) = menu->m_finScore.m_value;
         RACER0_AT(int, 0x1138) = menu->m_finTakedowns.m_value;
         g_raceState.racerPool[0].Retire(1);
-        *(short *)&g_block73B8A0 = (short)menu->m_finPosition.m_value;
+        *(short *)&g_localFinishedScore = (short)menu->m_finPosition.m_value;
         break;
     case 1:
         RACER0_AT(float, 0x110C) = menu->m_finTime.m_value;
@@ -278,7 +278,7 @@ void ForceCompletion(int screen)
             g_raceState.racerPool[0].Retire(5);
         else
             g_raceState.racerPool[0].Retire(2);
-        *(short *)&g_block73B8A0 = (short)menu->m_finPosition.m_value;
+        *(short *)&g_localFinishedScore = (short)menu->m_finPosition.m_value;
         break;
     // Types 2 and 5 copy nothing (the game's table is at 0x771B0).
     case 3: {
@@ -341,11 +341,11 @@ void ForceCompletion(int screen)
 // FUNCTION: 0x000771d0
 void CB3InGameCheatPage::Apply()
 {
-    if (g_game.current && (void *)g_game.current->mode == g_mode_4D4C28)
-        g_mode_4D4C74 = !m_roadRageInvincible.m_value;
-    g_debugSwitch_4A1D47 = m_showPosition.m_value;
-    g_debugSwitch_4A1D48 = m_ltMessages.m_value;
-    g_debugSwitch_4A1D49 = m_ltCrash.m_value;
+    if (g_game.current && (void *)g_game.current->mode == g_onlineCrashRulesMode)
+        g_roadRageCanEnd = !m_roadRageInvincible.m_value;
+    g_showRacePosition = m_showPosition.m_value;
+    g_showLtMessages = m_ltMessages.m_value;
+    g_showLtCrash = m_ltCrash.m_value;
 }
 
 // FUNCTION: 0x00077220
@@ -443,7 +443,7 @@ void CB3CheatFunctionItem::FormatText(int arg)
 }
 
 // ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
-bool g_debugSwitch_4A1D47 = false;                       // 0x004A1D47
-bool g_debugSwitch_4A1D48 = false;                       // 0x004A1D48
-bool g_debugSwitch_4A1D49 = false;                       // 0x004A1D49
+bool g_showRacePosition = false;                       // 0x004A1D47
+bool g_showLtMessages = false;                       // 0x004A1D48
+bool g_showLtCrash = false;                       // 0x004A1D49
 // ==== end of data ====

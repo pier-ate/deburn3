@@ -14,7 +14,7 @@ struct STourSetup
     int   m_0c;                         // +0x0C 0x463B1C
     int   index;                        // +0x10 0x463B20 the cls[] slot being picked (0x6DE50)
     int   m_14;                         // +0x14 0x463B24
-    int   m_18;                         // +0x18 0x463B28 (g_463B28 in symbols.csv: a handicap-ish scale read by 0x25AB0)
+    int   m_18;                         // +0x18 0x463B28 (g_startDamagePercent in symbols.csv: a handicap-ish scale read by 0x25AB0)
     int   cls[45];                      // +0x1C 0x463B2C
     CgsID tracks[10];                   // +0xD0 0x463BE0 the vehicle picked for each round
 };

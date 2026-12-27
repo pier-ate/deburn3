@@ -120,9 +120,9 @@ void __stdcall FormatRankField(int rank, unsigned short *dst, int column)
 // Profile / record helpers the results screen reads (profile.cpp, profile/records.cpp).
 struct SProfileRecord;
 struct SGameProgress;
-CgsID ProfileCar();                                 // 0x0001BD10 (the profile's favourite car)
-CgsID CarAOf(const SProfileRecord *profile);        // 0x0001BAB0
-CgsID CarBOf(const SProfileRecord *profile);        // 0x0001BBA0
+CgsID GetFavouriteVehicleID();                                 // 0x0001BD10 (the profile's favourite car)
+CgsID GetLongestOncomingVehicle(const SProfileRecord *profile);        // 0x0001BAB0
+CgsID GetLongestDriftVehicle(const SProfileRecord *profile);        // 0x0001BBA0
 struct SRecords; struct STrackRecords; struct SEventRecords;
 STrackRecords *__stdcall TrackRecords(SRecords *records, CgsID track);   // 0x0001EF80 (profile/records.cpp)
 SEventRecords *__stdcall EventRecords(SRecords *records, CgsID event);   // 0x0001EFB0
@@ -182,23 +182,23 @@ void CB3OnlineRecordsDisplayMenuPage::FillOwnRow()
         switch (RawAt<char>(this, 0xF04)) {
         case 0:
             FormatSignedCount(rankText, *(int *)((char *)g_profile + 0x40));
-            RawAt<CgsID>(this, 0xBA0) = ProfileCar();
+            RawAt<CgsID>(this, 0xBA0) = GetFavouriteVehicleID();
             break;
         case 1:
             FormatMoney(rankText, *(int *)((char *)g_profile + 0x44));
-            RawAt<CgsID>(this, 0xBA0) = ProfileCar();
+            RawAt<CgsID>(this, 0xBA0) = GetFavouriteVehicleID();
             break;
         case 2:
             FormatSignedCount(rankText, *(int *)((char *)g_profile + 0x200));
-            RawAt<CgsID>(this, 0xBA0) = ProfileCar();
+            RawAt<CgsID>(this, 0xBA0) = GetFavouriteVehicleID();
             break;
         case 3:
             FormatDistanceText(rankText, g_calculatedData.m_oncomingDistance);
-            RawAt<CgsID>(this, 0xBA0) = CarAOf(g_profile);
+            RawAt<CgsID>(this, 0xBA0) = GetLongestOncomingVehicle(g_profile);
             break;
         case 4:
             FormatDistanceText(rankText, g_calculatedData.m_driftDistance);
-            RawAt<CgsID>(this, 0xBA0) = CarBOf(g_profile);
+            RawAt<CgsID>(this, 0xBA0) = GetLongestDriftVehicle(g_profile);
             break;
         case 5:
             FormatSignedCount(rankText, *(int *)(TrackRec(this) + 0xA4));
@@ -409,7 +409,7 @@ void CB3OnlineRecordsDisplayMenuPage::ShowResultPrompt(int second)
 }
 
 extern int g_settingsCaptionIds[5];     // 0x003EB094
-#define g_fe_3EB098 g_settingsCaptionIds[1]     // 0x003EB098 the caption of the value column, set for each board
+#define g_rankingsValueCaptionId g_settingsCaptionIds[1]     // 0x003EB098 the caption of the value column, set for each board
 
 // FUNCTION: 0x000b0460 PrepareRecordsDisplayPage
 // Makes the leaderboard screen the current screen: the 7x5 text slots and the name buffer come from the
@@ -446,39 +446,39 @@ bool __stdcall PrepareRecordsDisplayPage(void *screen, int mode, CgsID vehicle)
     switch ((char)mode) {
     case 0:
         g_widgetMgr.m_heading.SetText(0xE, g_textBank->strings[0x287]);
-        g_fe_3EB098 = 0x2A2;
+        g_rankingsValueCaptionId = 0x2A2;
         break;
     case 1:
         g_widgetMgr.m_heading.SetText(0xE, g_textBank->strings[0x288]);
-        g_fe_3EB098 = 0x2A3;
+        g_rankingsValueCaptionId = 0x2A3;
         break;
     case 2:
         g_widgetMgr.m_heading.SetText(0xE, g_textBank->strings[0x28A]);
-        g_fe_3EB098 = 0x2A4;
+        g_rankingsValueCaptionId = 0x2A4;
         break;
     case 3:
         g_widgetMgr.m_heading.SetText(0xE, g_textBank->strings[0x28D]);
-        g_fe_3EB098 = 0x2A5;
+        g_rankingsValueCaptionId = 0x2A5;
         break;
     case 4:
         g_widgetMgr.m_heading.SetText(0xE, g_textBank->strings[0x28E]);
-        g_fe_3EB098 = 0x2A5;
+        g_rankingsValueCaptionId = 0x2A5;
         break;
     case 5:
         g_widgetMgr.m_heading.SetText(0xE, g_textBank->strings[0x292]);
-        g_fe_3EB098 = 0x2A8;
+        g_rankingsValueCaptionId = 0x2A8;
         break;
     case 6:
         g_widgetMgr.m_heading.SetText(0xE, g_textBank->strings[0x293]);
-        g_fe_3EB098 = 0x2A9;
+        g_rankingsValueCaptionId = 0x2A9;
         break;
     case 7:
         g_widgetMgr.m_heading.SetText(0xE, g_textBank->strings[0x29C]);
-        g_fe_3EB098 = 0x2A3;
+        g_rankingsValueCaptionId = 0x2A3;
         break;
     case 8:
         g_widgetMgr.m_heading.SetText(0xE, g_textBank->strings[0x29D]);
-        g_fe_3EB098 = 0x2A3;
+        g_rankingsValueCaptionId = 0x2A3;
         break;
     }
     g_widgetMgr.m_background.Open(0);

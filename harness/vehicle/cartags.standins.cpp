@@ -12,7 +12,7 @@ static int (*volatile g_clob)(int) = Sink;
 static volatile int g_sink, g_sink2;
 
 // 0x17DF50: state=EAX, car=ECX, caller-pop.
-int BreakerId(CBreakerState *state, int car)
+int CrashedCarValue(CBreakerState *state, int car)
 {
     g_sink = (int)state;
     g_sink2 = car;

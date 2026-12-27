@@ -1,4 +1,4 @@
-// Stand-ins for CBootTask::Render (0x134D0, src/app/boottask.cpp): the view/camera globals and the opaque
+// Stand-ins for CCarViewer::Render (0x134D0, src/app/boottask.cpp): the view/camera globals and the opaque
 // callees (non-LTCG library calls and the render module's helpers).
 #include <xtl.h>
 #include "common/pin.h"

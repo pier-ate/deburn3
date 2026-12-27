@@ -60,7 +60,7 @@ extern const float krRowPitch;  // 0x005718AC the row pitch
 extern const float krVSelectScrollArrowOffset;  // 0x0057190C
 extern const float krScrollBarClearance;  // 0x00571950
 extern const float krScrollListMenuExtentX;     // 0x005718C8 (scrollvselect.cpp's copy of the screen width)
-extern CVec2 g_fe_4A2ED0;               // 0x004A2ED0 (0, 0)
+extern CVec2 g_nameEntryPanelPivot;               // 0x004A2ED0 (0, 0)
 
 // A field of widget `w` by offset. Must be a macro, not CFeWidget::Raw<T>.
 #define WIDGET_AT(T, off) (*(T *)((char *)w + (off)))
@@ -323,10 +323,10 @@ bool CB3OnlineDupNameMenuPage::Activate(bool a, bool b)
     SlideBarHere(w, 0.0f);
 
     if (b)
-        ShowPromptBox(&g_widgetMgr.m_text, 3, &kCaptionPosition, &kCaptionPivot, &kPanelAnchor, &g_fe_4A2ED0, &kPanelSize,
+        ShowPromptBox(&g_widgetMgr.m_text, 3, &kCaptionPosition, &kCaptionPivot, &kPanelAnchor, &g_nameEntryPanelPivot, &kPanelSize,
                       g_textBank->strings[0x415], krMessageTextHeight);
     else
-        ShowPromptBox(&g_widgetMgr.m_text, 3, &kCaptionPosition, &kCaptionPivot, &kPanelAnchor, &g_fe_4A2ED0, &kPanelSize,
+        ShowPromptBox(&g_widgetMgr.m_text, 3, &kCaptionPosition, &kCaptionPivot, &kPanelAnchor, &g_nameEntryPanelPivot, &kPanelSize,
                       g_textBank->strings[0x3FB], krMessageTextHeight);
     m_state = 0;
     m_flag = a;
@@ -538,5 +538,5 @@ void CB3OnlineDupNameMenuPage::CloseCursor()
 
 // ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
 #include "core/startvalue.h"
-CVec2 g_fe_4A2ED0(0.0f, 0.0f);                           // 0x004A2ED0
+CVec2 g_nameEntryPanelPivot(0.0f, 0.0f);                           // 0x004A2ED0
 // ==== end of data ====

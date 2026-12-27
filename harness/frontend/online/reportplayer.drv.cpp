@@ -27,9 +27,9 @@ void *volatile harness_escape_g_graphicsManager[] = { &g_graphicsManager };
 
 void CB3OnlineFeedbackPage::Release() {}
 extern struct CFeHelpText g_feHelp;  // 0x0046889C
-#define g_fe_46889C IN_OBJECT(g_feHelp, 0, CFeHelpText *)  // 0x0046889C
+#define g_singleHelp IN_OBJECT(g_feHelp, 0, CFeHelpText *)  // 0x0046889C
 static volatile float g_pollF[2];
-void *volatile g_pollListEscape[] = { &g_fe_46889C };
+void *volatile g_pollListEscape[] = { &g_singleHelp };
 // 0xCA090 CB3HelpBarComponent::SetHelp: this=EAX, help=EBX, width=XMM0, list and b on the stack.
 bool CB3HelpBarComponent::SetHelp(const CFeHelpText *help, float width, CFeListPos *list, bool b)
 {

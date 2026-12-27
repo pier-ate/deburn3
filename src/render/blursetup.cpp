@@ -114,7 +114,7 @@ struct SMatrixRows
 };
 
 // FUNCTION: 0x000459c0
-// Fills the blur block of one player (called from EntityMgr_Prepare 0x1AE620); false = no blur. In the first 0.3 s after
+// Fills the blur block of one player (called from RenderWorldView 0x1AE620); false = no blur. In the first 0.3 s after
 // lastBoostTime the centre swings about the middle of the screen. After that, while a bit of the player's flow or the car's
 // own values ask for it, the centre is the point the camera moves towards, and the strength grows with its speed.
 bool BlurSetup(int player, SBlurParams *p)

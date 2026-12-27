@@ -59,7 +59,7 @@ static inline CVec4 MakeVec4(float x, float y, float z, float w)
     c.w = w;
     return c;
 }
-#define g_fe_4645C4 IN_OBJECT(g_carSlots, 0x5ac, void **)  // 0x004645C4
+#define g_globeHaloTexture IN_OBJECT(g_carSlots, 0x5ac, void **)  // 0x004645C4
 
 // FUNCTION: 0x000f2e70
 // Fills the globe's three vertex tables (up vector, direction, flat map position), one vertex per (row, column).
@@ -158,12 +158,12 @@ struct SGlobeParams
 };
 typedef char CheckSize_SGlobeParams[sizeof(SGlobeParams) == 0x18 ? 1 : -1];
 
-#define g_fe_4645B0 IN_OBJECT(g_carSlots, 0x598, void **)  // 0x004645B0 (g_carSlots + 0x598: the grid's texture)
-#define g_fe_4645B4 IN_OBJECT(g_carSlots, 0x59c, void **)  // 0x004645B4 (g_carSlots + 0x59C, mode 0)
-#define g_fe_4645BC IN_OBJECT(g_carSlots, 0x5a4, void **)  // 0x004645BC (g_carSlots + 0x5A4, mode 2)
-#define g_fe_4645C0 IN_OBJECT(g_carSlots, 0x5a8, void **)  // 0x004645C0 (g_carSlots + 0x5A8, mode 1)
-extern unsigned char g_fe_4A1D2B;       // 0x004A1D2B (textured pass flag)
-extern unsigned char g_fe_4A1D2C;       // 0x004A1D2C (grid pass flag)
+#define g_worldMapTexture IN_OBJECT(g_carSlots, 0x598, void **)  // 0x004645B0 (g_carSlots + 0x598: the grid's texture)
+#define g_usaTexture IN_OBJECT(g_carSlots, 0x59c, void **)  // 0x004645B4 (g_carSlots + 0x59C, mode 0)
+#define g_farEastTexture IN_OBJECT(g_carSlots, 0x5a4, void **)  // 0x004645BC (g_carSlots + 0x5A4, mode 2)
+#define g_europeTexture IN_OBJECT(g_carSlots, 0x5a8, void **)  // 0x004645C0 (g_carSlots + 0x5A8, mode 1)
+extern unsigned char g_globeTexturedPass;       // 0x004A1D2B (textured pass flag)
+extern unsigned char g_globeGridPass;       // 0x004A1D2C (grid pass flag)
 extern float g_debugQuadAlpha;          // 0x004A1D34
 void Present2D();                       // 0x001C6B30
 
@@ -267,7 +267,7 @@ static inline void DrawGlobeQuad()
     RwXbDrawWithState(6, 4, (int)mesh->quad, 0x20);
 }
 
-#define g_fe_4645C4 IN_OBJECT(g_carSlots, 0x5ac, void **)  // 0x004645C4
+#define g_globeHaloTexture IN_OBJECT(g_carSlots, 0x5ac, void **)  // 0x004645C4
 
 // DrawGlobeQuads' textured twin (0xF5D50): the quad around `where` is split into four quarters (half extents scaled by
 // 500 / where->z); when `angle` >= 180 the two left quarters are built through a rotation of (angle - 270) degrees
@@ -279,7 +279,7 @@ void DrawGlobeBackdrop(const CVec4 *where, unsigned colourArg, float angle)
     CVec2 size;
     scale = g_k3A2808 / where->z;
     size = g_graphicsManager.m_currentView->m_viewWindow;
-    BindDrawTexture(g_fe_4645C4);
+    BindDrawTexture(g_globeHaloTexture);
     unsigned colour = colourArg;
     SUvCorners uv;
     uv = MakeUvRect(0.001953125f, 0.001953125f, 0.9980469f, 0.9980469f);
@@ -495,7 +495,7 @@ void DrawGlobe(CFeSpriteDef *spr, void *ctxp)
 
     BindDrawTexture(0);
     RwXbSetRenderState(0x40, 0);
-    g_fe_4A1D2C = 1;
+    g_globeGridPass = 1;
     RwXbSetRenderState(0x97, 1);        // on for the globe's lines
     colC.a = 0x80;
     // The loops must share these two counters, declared before lineColour: i is the column in the three line loops and the
@@ -559,12 +559,12 @@ void DrawGlobe(CFeSpriteDef *spr, void *ctxp)
     }
 
     RwXbSetRenderState(0x40, 1);
-    g_fe_4A1D2C = 0;
+    g_globeGridPass = 0;
     RwXbSetRenderState(0x97, 0);
-    BindDrawTexture(g_fe_4645B0);
+    BindDrawTexture(g_worldMapTexture);
     count = 0;
     if (ctx->phase >= 0x80) {
-        g_fe_4A1D2B = 1;
+        g_globeTexturedPass = 1;
         RwXbSetRenderState(0x93, g_graphicsManager.m_rsDefault93);
         int rowLim;
         if (ctx->phase < 0xFF)
@@ -603,7 +603,7 @@ void DrawGlobe(CFeSpriteDef *spr, void *ctxp)
         // Three billboard strips (the sky, the ring, the clouds) of the up vectors, picked by `mode`: 16 columns each.
         switch (ctx->mode) {
         case 2:
-            BindDrawTexture(g_fe_4645BC);
+            BindDrawTexture(g_farEastTexture);
             for (j = 0; j < 16; j++) {
                 for (i = 0; i < 17; i++) {
                     float v = (float)(16 - i) * 0.0625f;
@@ -619,7 +619,7 @@ void DrawGlobe(CFeSpriteDef *spr, void *ctxp)
             }
             break;
         case 1:
-            BindDrawTexture(g_fe_4645C0);
+            BindDrawTexture(g_europeTexture);
             for (j = 0; j < 16; j++) {
                 for (i = 0; i < 9; i++) {
                     float v = (float)(8 - i) * 0.125f;
@@ -635,7 +635,7 @@ void DrawGlobe(CFeSpriteDef *spr, void *ctxp)
             }
             break;
         case 0:
-            BindDrawTexture(g_fe_4645B4);
+            BindDrawTexture(g_usaTexture);
             for (j = 0; j < 16; j++) {
                 for (i = 0; i < 9; i++) {
                     float v = (float)(8 - i) * 0.125f;
@@ -651,7 +651,7 @@ void DrawGlobe(CFeSpriteDef *spr, void *ctxp)
             }
             break;
         }
-        g_fe_4A1D2B = 0;
+        g_globeTexturedPass = 0;
         RwXbSetRenderState(0x93, 0);
     }
 
@@ -749,7 +749,7 @@ void DrawGlobeQuads(const CVec4 *where)
 
 // FUNCTION: 0x000f5d50 ?DrawGlobeBackdrop@@YAXPBUCVec4@@IM@Z
 // (its body stands further up)
-#define g_fe_4645C4 IN_OBJECT(g_carSlots, 0x5ac, void **)  // 0x004645C4 (g_carSlots + 0x5AC: the texture bound by BindDrawTexture)
+#define g_globeHaloTexture IN_OBJECT(g_carSlots, 0x5ac, void **)  // 0x004645C4 (g_carSlots + 0x5AC: the texture bound by BindDrawTexture)
 // The unit axes (core/vec4init.h).
 SVec4Init g_unitXData(1.0f, 0.0f, 0.0f, 0.0f);           // 0x00408F10
 SVec4Init g_unitYData(0.0f, 1.0f, 0.0f, 0.0f);           // 0x00408F20

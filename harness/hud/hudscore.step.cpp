@@ -1,4 +1,4 @@
-// Globals and stand-in callees for StepBarWidget 0x57040 (src/hud/hudscore.cpp).
+// Globals and stand-in callees for UpdateSmallMessage 0x57040 (src/hud/hudscore.cpp).
 #include "game/raceobj.h"
 #include "game/racers.h"
 #include "game/eventrequest.h"

@@ -58,9 +58,9 @@ const CgsID g_carIds[NUM_CARS] = { 0x5B55839B95EB4000ui64, 0x5B55839B96125000ui6
 // (0x44D1C4; its `total` fields were g_fe_44D1D0 .. g_fe_44D234 before), g_44D1BC, g_numGoalsDoneB, g_numGoalsDone,
 // g_profileCar, g_profileCompletion
 // esc329: re-escaped g_fe_463B78 (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
-// esc312: re-escaped g_tourTrack, g_profile, g_fe_463B00, g_tourEvent (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
-void *volatile harness_escape[] = { &g_onlineAlloc, &g_onlineFree, &g_fe_463B70,
-    &g_game, &g_raceState, &g_tourTrack, &g_profile, &g_fe_463B00, &g_tourEvent, &g_fe_463B78 };
+// esc312: re-escaped g_tourTrack, g_profile, g_onlineRaceType, g_tourEvent (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
+void *volatile harness_escape[] = { &g_onlineAlloc, &g_onlineFree, &g_onlineCarId,
+    &g_game, &g_raceState, &g_tourTrack, &g_profile, &g_onlineRaceType, &g_tourEvent, &g_fe_463B78 };
 
 // 0xB4B10: this=EAX.
 static __declspec(noinline) void CallB4B10(CB3OnlineUploadResultsPage *s) { s->SubmitRanking(); }

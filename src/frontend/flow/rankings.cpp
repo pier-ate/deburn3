@@ -33,15 +33,15 @@ inline float UnplacedConstants184(float r) { return r * krPopupWidth; }
 #include "net/netsession_min.h"
 
 // One handler per sub-state for the shown screen's results. `noinline` must stay.
-__declspec(noinline) bool FlowState108_6F760(int result);
-__declspec(noinline) bool FlowState108_6F700(int result, CB3OnlineRankingsState *state);
-__declspec(noinline) bool FlowState108_6F620(int result, CB3OnlineRankingsState *state);
-__declspec(noinline) bool FlowState108_6F690(int result, CB3OnlineRankingsState *state);
-__declspec(noinline) bool FlowState108_6F470(CB3OnlineRankingsState *state, int result);
-__declspec(noinline) bool FlowState108_6F500(int result, CB3OnlineRankingsState *state);
-__declspec(noinline) bool FlowState108_6F350(int result, CB3OnlineRankingsState *state);
-__declspec(noinline) bool FlowState108_6F590(int result, CB3OnlineRankingsState *state);
-__declspec(noinline) bool FlowState108_6F7A0(int result, CB3OnlineRankingsState *state);
+__declspec(noinline) bool RankingsErrorResult(int result);
+__declspec(noinline) bool RankingsTableResult(int result, CB3OnlineRankingsState *state);
+__declspec(noinline) bool RankingsTrackTableResult(int result, CB3OnlineRankingsState *state);
+__declspec(noinline) bool RankingsCrashTableResult(int result, CB3OnlineRankingsState *state);
+__declspec(noinline) bool RankingsChoiceResult(CB3OnlineRankingsState *state, int result);
+__declspec(noinline) bool RankingsTrackMenuResult(int result, CB3OnlineRankingsState *state);
+__declspec(noinline) bool RankingsMenuResult(int result, CB3OnlineRankingsState *state);
+__declspec(noinline) bool RankingsCrashMenuResult(int result, CB3OnlineRankingsState *state);
+__declspec(noinline) bool RankingsStatsResult(int result, CB3OnlineRankingsState *state);
 
 struct SFlowState108 : CState
 {
@@ -76,7 +76,7 @@ static inline CB3OnlineRankingsMenuPage *MenuScreen()
 
 // FUNCTION: 0x0006f350
 // The menu: entries 0..4 open a table of their own, entry 5 the choice of a track or crash event.
-bool FlowState108_6F350(int result, CB3OnlineRankingsState *state)
+bool RankingsMenuResult(int result, CB3OnlineRankingsState *state)
 {
     switch (result) {
     default:
@@ -119,7 +119,7 @@ bool FlowState108_6F350(int result, CB3OnlineRankingsState *state)
 
 // FUNCTION: 0x0006f470
 // The choice was made: opens the menu for the track (m_kind == 1) or for the crash event.
-bool FlowState108_6F470(CB3OnlineRankingsState *state, int result)
+bool RankingsChoiceResult(CB3OnlineRankingsState *state, int result)
 {
     switch (result) {
     case 0x24:
@@ -142,7 +142,7 @@ bool FlowState108_6F470(CB3OnlineRankingsState *state, int result)
 
 // FUNCTION: 0x0006f500
 // The track's menu of two entries: opens table 5 or 6 for the track.
-bool FlowState108_6F500(int result, CB3OnlineRankingsState *state)
+bool RankingsTrackMenuResult(int result, CB3OnlineRankingsState *state)
 {
     switch (result) {
     case 0x24:
@@ -165,7 +165,7 @@ bool FlowState108_6F500(int result, CB3OnlineRankingsState *state)
 
 // FUNCTION: 0x0006f590
 // The crash event's menu of two entries: opens table 7 or 8 for the event.
-bool FlowState108_6F590(int result, CB3OnlineRankingsState *state)
+bool RankingsCrashMenuResult(int result, CB3OnlineRankingsState *state)
 {
     switch (result) {
     case 3:
@@ -188,7 +188,7 @@ bool FlowState108_6F590(int result, CB3OnlineRankingsState *state)
 
 // FUNCTION: 0x0006f620
 // The table of a track: 0x2C shows the chosen player's statistics, 3 goes back to the track's menu.
-bool FlowState108_6F620(int result, CB3OnlineRankingsState *state)
+bool RankingsTrackTableResult(int result, CB3OnlineRankingsState *state)
 {
     switch (result) {
     case 0x2c:
@@ -209,7 +209,7 @@ bool FlowState108_6F620(int result, CB3OnlineRankingsState *state)
 
 // FUNCTION: 0x0006f690
 // The table of a crash event, as above.
-bool FlowState108_6F690(int result, CB3OnlineRankingsState *state)
+bool RankingsCrashTableResult(int result, CB3OnlineRankingsState *state)
 {
     switch (result) {
     case 0x2c:
@@ -230,7 +230,7 @@ bool FlowState108_6F690(int result, CB3OnlineRankingsState *state)
 
 // FUNCTION: 0x0006f700
 // A table opened from the first menu, as above.
-bool FlowState108_6F700(int result, CB3OnlineRankingsState *state)
+bool RankingsTableResult(int result, CB3OnlineRankingsState *state)
 {
     switch (result) {
     case 0x2c:
@@ -250,7 +250,7 @@ bool FlowState108_6F700(int result, CB3OnlineRankingsState *state)
 }
 
 // FUNCTION: 0x0006f760
-bool FlowState108_6F760(int result)
+bool RankingsErrorResult(int result)
 {
     if (result != 0x24) {
         g_menuFlow.SetState(kMenuStateOnlineMenu, 0);
@@ -262,7 +262,7 @@ bool FlowState108_6F760(int result)
 
 // FUNCTION: 0x0006f7a0
 // The statistics were closed: reopens the table they were called from.
-bool FlowState108_6F7A0(int result, CB3OnlineRankingsState *state)
+bool RankingsStatsResult(int result, CB3OnlineRankingsState *state)
 {
     if (result != 0x24) {
         View(state)->m_mode = View(state)->m_pick;
@@ -408,31 +408,31 @@ void CB3OnlineRankingsState::OnMessage(int msg, int a, int b, int c)
     case 5:
         switch (View(this)->m_mode) {
         case 0:
-            FlowState108_6F350(b, this);
+            RankingsMenuResult(b, this);
             return;
         case 1:
-            FlowState108_6F470(this, b);
+            RankingsChoiceResult(this, b);
             return;
         case 2:
-            FlowState108_6F500(b, this);
+            RankingsTrackMenuResult(b, this);
             return;
         case 3:
-            FlowState108_6F590(b, this);
+            RankingsCrashMenuResult(b, this);
             return;
         case 4:
-            FlowState108_6F700(b, this);
+            RankingsTableResult(b, this);
             return;
         case 5:
-            FlowState108_6F620(b, this);
+            RankingsTrackTableResult(b, this);
             return;
         case 6:
-            FlowState108_6F690(b, this);
+            RankingsCrashTableResult(b, this);
             return;
         case 7:
-            FlowState108_6F760(b);
+            RankingsErrorResult(b);
             return;
         case 8:
-            FlowState108_6F7A0(b, this);
+            RankingsStatsResult(b, this);
             return;
         }
         return;

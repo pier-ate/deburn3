@@ -28,9 +28,9 @@ extern const char *const g_onlineLocales[12] = {    // q18x: cg1/timer/timer.cpp
 static void (*volatile g_clob)();
 static volatile int g_sink[8];
 
-// 0x463B70/0x463B74 are one pair in the game's .data (HandleResult 0x6DAC0 indexes (&g_fe_463B70)[slot * 2 + 1]
+// 0x463B70/0x463B74 are one pair in the game's .data (HandleResult 0x6DAC0 indexes (&g_onlineCarId)[slot * 2 + 1]
 // as 0x463B74 + slot * 8): keep them adjacent here (grouped sections sort by the $ suffix).
-// esc88: 0x463B0C (g_fe_463B0C) .. 0x463BCF is one block in the game (src SLobbyRaceBlock view): lay the
+// esc88: 0x463B0C (g_numEventPlayers) .. 0x463BCF is one block in the game (src SLobbyRaceBlock view): lay the
 // count, the pairs and the race args out at the game's offsets (+0x64, +0xA4). Arrays are 8-aligned,
 // so the count sits at 4 mod 8 (the game's 0x463B0C too) behind one int of padding.
 #pragma data_seg(".hpair$a")
@@ -114,7 +114,7 @@ void CB3OnlineLobbyPage::Release() {}
 // Stand-ins for 0x6DE50 ShowLobbyCar's callees.
 static void *volatile g_scEsc[4];
 #include "gamemodes/modec.h"
-extern const int g_fe_38DF64[8]; extern const int g_fe_38DF64[];
+extern const int g_listClassOfCategory[8]; extern const int g_listClassOfCategory[];
 const int g_vehicleCategory[ONL_NUM_VEHICLE_CLASSES] = { 0 };
 // 0xFD660 CNetSession::IsGameOwner: this=ESI (kept), calls out.
 bool CNetSession::IsGameOwner() { g_clob(); g_sink[6] = m_numPlayers; g_sink[7] = m_localPlayerId; return m_isHost; }
@@ -155,7 +155,7 @@ bool __stdcall OpenCarShow(CCarShowView *screen, int shade, CgsID owner, bool is
 void *volatile g_ocsPin = (void *)&OpenCarShow;     // h11c: all ten arguments on the stack, as in the game (0x6DE50 -> 0)
 
 // ---- 0x6D100 (CB3OnlineGameCreateState::OnMessage) callees ----
-#define g_fe_564900 IN_OBJECT(g_screenMgr, 0xb570, unsigned char (*)[0x1000])  // 0x00564900
+#define g_gameOptionsScreen IN_OBJECT(g_screenMgr, 0xb570, unsigned char (*)[0x1000])  // 0x00564900
 extern "C" LobbyInfoT *LobbyApiGetInfo(LobbyApiRefT *lobby, int tag) { g_sink[0] = (int)lobby + tag; g_clob(); return (LobbyInfoT *)g_sink[1]; }
 void SetTitleKey(const char *key) { g_sink[2] = (int)key; g_clob(); }
 // 0x1B7AB0: this=ECX, id on the stack (ret 4).
@@ -206,7 +206,7 @@ bool __stdcall PrepareGameCreatePage(void *screen, void *request)
     return true;
 }
 // 0x995F0: request=EAX, screen and flag on the stack (ret 8).
-bool __stdcall OpenOnlineScreen995F0(void *request, void *screen, bool flag)
+bool __stdcall OpenOnlineGameOptions(void *request, void *screen, bool flag)
 {
     CONV_STACK(screen);
     CONV_STACK(flag);
@@ -342,11 +342,11 @@ extern "C" void BuddyApiPresence(BuddyApiRefT *ref, int state, int info, void *u
 PIN_FUNC(BuddyApiLogin);
 PIN_FUNC(BuddyApiPresence);
 // esc312: re-escaped g_feFade.m_screen (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
-void *volatile g_escape6D[] = { &g_sfx, &g_textBank, &g_feFade, &g_feFade, &g_fe_57BD1C, g_buddyClientStorage, &g_feFade.m_screen };
+void *volatile g_escape6D[] = { &g_sfx, &g_textBank, &g_feFade, &g_feFade, &g_inLobbyGame, g_buddyClientStorage, &g_feFade.m_screen };
 CB3OnlineLobbyState g_state590;
 
-// esc312: re-escaped g_fe_5A375A, g_tourTrack, g_fe_463B00, g_tourEvent (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
-void *volatile g_escape[] = { &g_screenMgrStorage, &g_netSessionStorage, &g_fe_463B70, &g_fe_463B74, g_tourRaceArgs, &g_tourSetup, &g_localPlayerKey, &g_fe_5A3759, g_fe_564900, &g_fe_463B0C, &g_fe_463C67, &g_fe_463AF0, &g_fe_5A375A, &g_tourTrack, &g_fe_463B00, &g_tourEvent };
+// esc312: re-escaped g_onlineMenus, g_tourTrack, g_onlineRaceType, g_tourEvent (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
+void *volatile g_escape[] = { &g_screenMgrStorage, &g_netSessionStorage, &g_onlineCarId, &g_onlineCarIdHi, g_tourRaceArgs, &g_tourSetup, &g_localPlayerKey, &g_onlineStage, g_gameOptionsScreen, &g_numEventPlayers, &g_fe_463C67, &g_eventState, &g_onlineMenus, &g_tourTrack, &g_onlineRaceType, &g_tourEvent };
 
 CLobbyFlowState g_state;
 CB3OnlineJoinGameState g_state144;

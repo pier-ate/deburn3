@@ -19,7 +19,7 @@ const CgsID g_carIds[NUM_CARS] = { 0x5B55839B95EB4000ui64, 0x5B55839B96125000ui6
 const int g_vehicleCategory[ONL_NUM_VEHICLE_CLASSES] = { 1 };
 
 // 0x1AACB0: mgr=EAX, numOpponents=ECX, numB=EDX, numA on the stack, ret 4.
-void __stdcall EntityMgr_StartRace(CB3World *mgr, int numB, int numOpponents, int numA)
+void __stdcall SetWorldCarNumbers(CB3World *mgr, int numB, int numOpponents, int numA)
 {
     CONV_STACK(numA);
     g_sinkA = (int)mgr;
@@ -30,7 +30,7 @@ void __stdcall EntityMgr_StartRace(CB3World *mgr, int numB, int numOpponents, in
 }
 
 // 0x1AAE30: this and the id on the stack, ret 0xC.
-void __stdcall EntityMgr_SetTrack(CB3World *mgr, CgsID track)
+void __stdcall SetWorldTrackID(CB3World *mgr, CgsID track)
 {
     CONV_STACK(mgr);
     CONV_STACK(track);

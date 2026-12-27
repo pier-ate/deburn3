@@ -39,39 +39,39 @@ const float krGraphicsScale = 0.75f;                                    // no re
 // The file's own constants, in the game's order.
 
 // The vertex shader declarations Construct passes to D3D: an array ends with 0xFFFFFFFF.
-const DWORD g_vsDecl387558[5] = { 0x20000000, 0x40320000, 0x40160002, 0x40220009, 0xFFFFFFFF }; // 0x00387558
-const DWORD g_vsDecl38756C[8] = {                        // 0x0038756C
+const DWORD g_vsDeclCar[5] = { 0x20000000, 0x40320000, 0x40160002, 0x40220009, 0xFFFFFFFF }; // 0x00387558
+const DWORD g_vsDeclCarSkinned[8] = {                        // 0x0038756C
     0x20000000, 0x40320000, 0x40160002, 0x40220009, 0x20000001, 0x40250004, 0x40440005, 0xFFFFFFFF,
 };
 const DWORD g_vsDecl38758C[6] = {                        // 0x0038758C
     0x20000000, 0x40320000, 0x40160002, 0x40400003, 0x40220009, 0xFFFFFFFF,
 };
-const DWORD g_vsDecl3875A4[6] = {                        // 0x003875A4
+const DWORD g_vsDeclTrack[6] = {                        // 0x003875A4
     0x20000000, 0x40320000, 0x50010000, 0x40400003, 0x40220009, 0xFFFFFFFF,
 };
-const DWORD g_vsDecl3875BC[6] = {                        // 0x003875BC
+const DWORD g_vsDeclTrackAdditive[6] = {                        // 0x003875BC
     0x20000000, 0x40320000, 0x50010000, 0x40400003, 0x50020000, 0xFFFFFFFF,
 };
 const DWORD g_vsDecl3875D4[5] = { 0x20000000, 0x40320000, 0x40160002, 0x40220009, 0xFFFFFFFF }; // 0x003875D4
 const DWORD g_vsDecl3875E8[4] = { 0x20000000, 0x40320000, 0x40220009, 0xFFFFFFFF };             // 0x003875E8
 const DWORD g_vsDecl3875F8[3] = { 0x20000000, 0x40320000, 0xFFFFFFFF };                         // 0x003875F8
-const DWORD g_vsDecl387604[4] = { 0x20000000, 0x40320000, 0x40220009, 0xFFFFFFFF };             // 0x00387604
-const DWORD g_vsDecl387614[6] = {                        // 0x00387614
+const DWORD g_vsDeclBlobShadow[4] = { 0x20000000, 0x40320000, 0x40220009, 0xFFFFFFFF };             // 0x00387604
+const DWORD g_vsDeclSkyDome[6] = {                        // 0x00387614
     0x20000000, 0x40320000, 0x40400003, 0x40220009, 0x4022000A, 0xFFFFFFFF,
 };
-const DWORD g_vsDecl38762C[5] = { 0x20000000, 0x40320000, 0x40400003, 0x40220009, 0xFFFFFFFF }; // 0x0038762C
-const DWORD g_vsDecl387640[6] = {                        // 0x00387640
+const DWORD g_vsDeclFlareB[5] = { 0x20000000, 0x40320000, 0x40400003, 0x40220009, 0xFFFFFFFF }; // 0x0038762C
+const DWORD g_vsDeclFlareA[6] = {                        // 0x00387640
     0x20000000, 0x40420000, 0x40400003, 0x40220009, 0x4022000A, 0xFFFFFFFF,
 };
-const DWORD g_vsDecl387658[7] = {                        // 0x00387658
+const DWORD g_vsDeclBloomBright[7] = {                        // 0x00387658
     0x20000000, 0x40220000, 0x40220009, 0x4022000A, 0x4022000B, 0x4022000C, 0xFFFFFFFF,
 };
-const DWORD g_vsDecl387674[6] = {                        // 0x00387674
+const DWORD g_vsDeclBloomBlur[6] = {                        // 0x00387674
     0x20000000, 0x40220000, 0x40220009, 0x4022000A, 0x4022000B, 0xFFFFFFFF,
 };
-const DWORD g_vsDecl38768C[5] = { 0x20000000, 0x40220000, 0x40220009, 0x4022000A, 0xFFFFFFFF }; // 0x0038768C
-const DWORD g_vsDecl3876A0[3] = { 0x20000000, 0x40320000, 0xFFFFFFFF };                         // 0x003876A0
-const DWORD g_vsDecl3876AC[6] = {                        // 0x003876AC
+const DWORD g_vsDeclComposite[5] = { 0x20000000, 0x40220000, 0x40220009, 0x4022000A, 0xFFFFFFFF }; // 0x0038768C
+const DWORD g_vsDeclShapeParticle[3] = { 0x20000000, 0x40320000, 0xFFFFFFFF };                         // 0x003876A0
+const DWORD g_vsDeclTrail[6] = {                        // 0x003876AC
     0x20000000, 0x40420000, 0x40400003, 0x40220009, 0x4022000A, 0xFFFFFFFF,
 };
 
@@ -187,60 +187,60 @@ void CGraphicsManager::Construct()
     CopyResourceImage(g_fontSmall.dict, g_fontSmall.size, block, true);
 
     InitBlurEffects(this);
-    GM_VS(g_vsDecl387558, g_vs3E7D58, 0x3D0);
-    GM_VS(g_vsDecl38756C, g_vs3E7F60, 0x3D4);
-    GM_PS(g_ps3E8288, 0x3D8);
-    GM_PS(g_ps3E8378, 0x3DC);
+    GM_VS(g_vsDeclCar, g_vsCarCode, 0x3D0);
+    GM_VS(g_vsDeclCarSkinned, g_vsCarSkinnedCode, 0x3D4);
+    GM_PS(g_psCarGlassDef, 0x3D8);
+    GM_PS(g_psCarGlassReflectionDef, 0x3DC);
     GM_PS(g_ps3E8468, 0x3E0);
     GM_PS(g_ps3E8648, 0x3E8);
     GM_PS(g_ps3E8738, 0x3EC);
     GM_PS(g_ps3E8558, 0x3E4);
-    GM_VS(g_vsDecl3875A4, g_vs3E8828, 0x3F0);
+    GM_VS(g_vsDeclTrack, g_vsTrackCode, 0x3F0);
     GM_VS(g_vsDecl38758C, g_vs3E88C0, 0x3F4);
     GM_VS(g_vsDecl38758C, g_vs3E89E8, 0x3F8);
-    GM_VS(g_vsDecl38758C, g_vs3E8B10, 0x3FC);
+    GM_VS(g_vsDecl38758C, g_vsTrackCameraTintCode, 0x3FC);
     GM_PS(g_ps3E8D08, 0x400);
     GM_PS(g_ps3E8DF8, 0x404);
     GM_PS(g_ps3E8EE8, 0x408);
     GM_PS(g_ps3E8FD8, 0x40C);
     GM_PS(g_ps3E90C8, 0x410);
-    GM_PS(g_ps3E91B8, 0x414);
+    GM_PS(g_psTrackCameraTintDef, 0x414);
     GM_VS(g_vsDecl3875D4, g_vs3E92A8, 0x420);
     GM_VS(g_vsDecl3875E8, g_vs3E9360, 0x424);
     GM_PS(g_ps3E93E8, 0x428);
     GM_PS(g_ps3E94D8, 0x42C);
     GM_PS(g_ps3E95C8, 0x430);
     GM_VS(g_vsDecl3875F8, g_vs3E96B8, 0x434);
-    GM_VS(g_vsDecl387604, g_vs3E9760, 0x438);
-    GM_PS(g_ps3E97D8, 0x43C);
+    GM_VS(g_vsDeclBlobShadow, g_vsBlobShadowCode, 0x438);
+    GM_PS(g_psBlobShadowDef, 0x43C);
     GM_PS(g_ps3E98C8, 0x440);
-    GM_VS(g_vsDecl3875A4, g_vs3EA338, 0x460);
-    GM_PS(g_ps3EA3E0, 0x464);
-    GM_VS(g_vsDecl3875A4, g_vs3EA4D0, 0x468);
+    GM_VS(g_vsDeclTrack, g_vsBlurCode, 0x460);
+    GM_PS(g_psBlurDef, 0x464);
+    GM_VS(g_vsDeclTrack, g_vs3EA4D0, 0x468);
     GM_PS(g_ps3EA588, 0x46C);
-    GM_VS(g_vsDecl3875BC, g_vs3EA678, 0x418);
-    GM_PS(g_ps3EA700, 0x41C);
-    GM_VS(g_vsDecl387614, g_vs3E99B8, 0x444);
-    GM_VS(g_vsDecl387614, g_vs3E9A50, 0x448);
-    GM_PS(g_ps3E9B08, 0x44C);
-    GM_VS(g_vsDecl387640, g_vs3E9D70, 0x458);
-    GM_PS(g_ps3E9DB8, 0x45C);
-    GM_VS(g_vsDecl38762C, g_vs3E9BF8, 0x450);
-    GM_PS(g_ps3E9C80, 0x454);
-    GM_PS(g_ps3E9EA8, 0x4A4);
-    GM_VS(g_vsDecl387658, g_vs3E9F98, 0x48C);
-    GM_VS(g_vsDecl387674, g_vs3E9FF0, 0x490);
-    GM_VS(g_vsDecl38768C, g_vs3EA034, 0x494);
-    GM_PS(g_ps3EA068, 0x498);
-    GM_PS(g_ps3EA158, 0x49C);
-    GM_PS(g_ps3EA248, 0x4A0);
-    GM_VS(g_vsDecl3876A0, g_vs3EA7F0, 0x470);
-    GM_PS(g_ps3EA868, 0x474);
-    GM_PS(g_ps3EA958, 0x478);
-    GM_PS(g_ps3EAA48, 0x480);
-    GM_VS(g_vsDecl3876AC, g_vs3EAB38, 0x47C);
-    GM_PS(g_ps3EAB90, 0x488);
-    GM_VS(g_vsDecl3875A4, g_vs3EAC80, 0x484);
+    GM_VS(g_vsDeclTrackAdditive, g_vsTrackAdditiveCode, 0x418);
+    GM_PS(g_psTrackAdditiveDef, 0x41C);
+    GM_VS(g_vsDeclSkyDome, g_vsSkyDomeCode, 0x444);
+    GM_VS(g_vsDeclSkyDome, g_vs3E9A50, 0x448);
+    GM_PS(g_psSkyDomeDef, 0x44C);
+    GM_VS(g_vsDeclFlareA, g_vsFlareACode, 0x458);
+    GM_PS(g_psFlareADef, 0x45C);
+    GM_VS(g_vsDeclFlareB, g_vsFlareBCode, 0x450);
+    GM_PS(g_psFlareBDef, 0x454);
+    GM_PS(g_psCompositeDef, 0x4A4);
+    GM_VS(g_vsDeclBloomBright, g_vsBloomBrightCode, 0x48C);
+    GM_VS(g_vsDeclBloomBlur, g_vsBloomBlurCode, 0x490);
+    GM_VS(g_vsDeclComposite, g_vsCompositeCode, 0x494);
+    GM_PS(g_psBloomBrightDef, 0x498);
+    GM_PS(g_psBloomBlurVDef, 0x49C);
+    GM_PS(g_psBloomBlurHDef, 0x4A0);
+    GM_VS(g_vsDeclShapeParticle, g_vsShapeParticleCode, 0x470);
+    GM_PS(g_psScreenBlurDef, 0x474);
+    GM_PS(g_psScreenBlur2Def, 0x478);
+    GM_PS(g_psTrailDef, 0x480);
+    GM_VS(g_vsDeclTrail, g_vsTrailCode, 0x47C);
+    GM_PS(g_psTrackScreenSpaceDef, 0x488);
+    GM_VS(g_vsDeclTrack, g_vsTrackScreenSpaceCode, 0x484);
 
     *GM_FIELD(0x9C4) = 0x900;
     *GM_FIELD(0x9BC) = 0;

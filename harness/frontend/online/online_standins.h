@@ -399,8 +399,8 @@ void CB3OnScreenKeyboardComponent::Show(bool show, int arg)
 #ifndef ONL_BUDDY
 #define ONL_BUDDY
 #endif
-#define g_fe_463B70 IN_OBJECT(g_eventRequest, 0x80, int *)  // 0x00463B70
-#define g_fe_463B74 IN_OBJECT(g_eventRequest, 0x84, int *)  // 0x00463B74
+#define g_onlineCarId IN_OBJECT(g_eventRequest, 0x80, int *)  // 0x00463B70
+#define g_onlineCarIdHi IN_OBJECT(g_eventRequest, 0x84, int *)  // 0x00463B74
 // 0xFD710 / 0xFD720 (netsession.cpp): taken by address only.
 void NetSessionLobbyCallbackA(void *session) { g_onlSink[26] = (int)session; g_onlClob(); }
 void NetSessionLobbyCallbackB(void *session) { g_onlSink[27] = (int)session; g_onlClob(); }

@@ -219,7 +219,7 @@ void __stdcall DrawHudCarTags(void *arg)
         int n = g_hudCarCount;
         for (int i = 0; i < n; i++) {
             CHudCar *car = g_hudCars[i];
-            int id = BreakerId(&g_breakerState, (int)car);
+            int id = CrashedCarValue(&g_breakerState, (int)car);
             if (!begun) {
                 begun = true;
                 HudBeginBatch();
@@ -597,7 +597,7 @@ void __stdcall DrawTagSprite(CVec4 *pos, void *tags, unsigned short *text, int a
             break;
         }
         // Fade out with the distance (the far limit is shorter in the 0x5A3759 mode) and very close up.
-        if (g_fe_5A3759) {
+        if (g_onlineStage) {
             if (krTagMaxZCrash < z)
                 return;
             if (krTagFadeZCrash < z)

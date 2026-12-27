@@ -82,13 +82,13 @@ const float krIconHelpFontHeightPixels = krCaptionTextSize;             // 0x005
 inline float UnplacedConstants287(float r) { return r * krArrowSheetU + r * krArrowSheetV + r * krPanelWidth + r * krHighlightY + r * krShortListY + r * krMedalSize + r * krIconWidth + r * krFadeInTime + r * krFadeOutTime + r * krSlideTime + r * krPulseTime; }
 
 extern const int g_carTextIds[];        // 0x0039FFB8 (.rdata: text id per car)
-extern CVec2 g_fe_406900, g_fe_406908, g_fe_406910, g_fe_406918, g_fe_406920, g_fe_406928, g_fe_406930;   // 0x00406900.. (arrow pivot / pos / size / uvs)
-extern CVec2 g_fe_4A3210;               // 0x004A3210 (uv0 of the arrows)
-extern CVec2 g_fe_406938;               // 0x00406938 (12, 24: arrow size)
-extern CVec2 g_fe_406940;               // 0x00406940 (0.3125, 0)
-extern CVec2 g_fe_406948;               // 0x00406948 (0.5, 0)
-extern CVec2 g_fe_406950;               // 0x00406950 (0.3125, 0.65625)
-extern CVec2 g_fe_406958;               // 0x00406958 (0.5, 0.65625)
+extern CVec2 g_carouselPivot, g_carouselUpArrowPosition, g_carouselDownArrowPosition, g_carouselArrowSize, g_carouselDownArrowUv1, g_carouselDownArrowUv0, g_carouselUpArrowUv1;   // 0x00406900.. (arrow pivot / pos / size / uvs)
+extern CVec2 g_carouselUpArrowUv0;               // 0x004A3210 (uv0 of the arrows)
+extern CVec2 g_carouselSideArrowSize;               // 0x00406938 (12, 24: arrow size)
+extern CVec2 g_carouselLeftArrowUv0;               // 0x00406940 (0.3125, 0)
+extern CVec2 g_carouselRightArrowUv0;               // 0x00406948 (0.5, 0)
+extern CVec2 g_carouselRightArrowUv1;               // 0x00406950 (0.3125, 0.65625)
+extern CVec2 g_carouselLeftArrowUv1;               // 0x00406958 (0.5, 0.65625)
 
 // FUNCTION: 0x000bca70
 // Position of a vehicle among the vehicles of its class (counting only the enabled ones when
@@ -153,7 +153,7 @@ int FeLobbyPageTextId(int page)
 
 // FUNCTION: 0x000bcf50
 // Lays out the name of the class and the two arrows beside it (only in mode 9, where the class can be changed).
-void __stdcall Func_BCF50(CB3CarouselComponent *w)
+void __stdcall LayoutClassName(CB3CarouselComponent *w)
 {
     CONV_STACK(w);
     CB3CarouselComponent *w_0 = w;
@@ -163,17 +163,17 @@ void __stdcall Func_BCF50(CB3CarouselComponent *w)
         {
             CVec2 pivot(1.0f, 0.5f);
             CVec2 pos(krArrowLastX, krIconCaptionIconCentreY);
-            w_0->Raw < CFeSprite * > (0x22C)->SetImage(&pos, &pivot, &g_fe_406938, &g_feFade.m_white, tex, &g_fe_406948, &g_fe_406950, 0);
+            w_0->Raw < CFeSprite * > (0x22C)->SetImage(&pos, &pivot, &g_carouselSideArrowSize, &g_feFade.m_white, tex, &g_carouselRightArrowUv0, &g_carouselRightArrowUv1, 0);
         }
         {
             CVec2 pivot(1.0f, 0.0f);
-            CVec2 pos(krArrowLastX - (g_fe_406938.x + krCaptionGap), krCaptionY);
+            CVec2 pos(krArrowLastX - (g_carouselSideArrowSize.x + krCaptionGap), krCaptionY);
             w_0->Raw < CFeSprite * > (0x218)->SetText(&pos, &pivot, &g_feFade.m_text, &g_feFade.m_text2, krCaptionTextSize, 1.5f, text, 0x21, FLT_MAX);
         }
         {
             CVec2 pivot(1.0f, 0.5f);
             CVec2 pos(w->Raw < CFeSprite * > (0x218)->pos.x - krCaptionGap, krIconCaptionIconCentreY);
-            w_0->Raw < CFeSprite * > (0x228)->SetImage(&pos, &pivot, &g_fe_406938, &g_feFade.m_white, tex, &g_fe_406940, &g_fe_406958, 0);
+            w_0->Raw < CFeSprite * > (0x228)->SetImage(&pos, &pivot, &g_carouselSideArrowSize, &g_feFade.m_white, tex, &g_carouselLeftArrowUv0, &g_carouselLeftArrowUv1, 0);
         }
     }
 }
@@ -293,7 +293,7 @@ bool CB3CarouselComponent::Prepare(int a, int sel, int mode, bool c)
     FillEntries(this);
     for (int i = 0; i < 2; i++)
         Raw<unsigned char>(0x14 + i * 12) = 0;
-    Func_BCBA0(this);
+    LayoutVisibleEntries(this);
     if (sel == 0) {
         if (Raw<int>(0x250) != 0)
             ((CCarouselView *)this)->SetColour(Raw<int>(0x250));
@@ -307,8 +307,8 @@ bool CB3CarouselComponent::Prepare(int a, int sel, int mode, bool c)
             Raw<CFeSprite *>(0x22C) = (CFeSprite *)g_feFade.m_texDict.Alloc(texture, m_layer + 3);
         }
         if (Raw<int>(0x260) == -1) {
-            Raw<CFeSprite *>(0x220)->SetImage(&g_fe_406908, &g_fe_406900, &g_fe_406918, &g_feFade.m_white, tex, &g_fe_4A3210, &g_fe_406930, 0);
-            Raw<CFeSprite *>(0x224)->SetImage(&g_fe_406910, &g_fe_406900, &g_fe_406918, &g_feFade.m_white, tex, &g_fe_406928, &g_fe_406920, 0);
+            Raw<CFeSprite *>(0x220)->SetImage(&g_carouselUpArrowPosition, &g_carouselPivot, &g_carouselArrowSize, &g_feFade.m_white, tex, &g_carouselUpArrowUv0, &g_carouselUpArrowUv1, 0);
+            Raw<CFeSprite *>(0x224)->SetImage(&g_carouselDownArrowPosition, &g_carouselPivot, &g_carouselArrowSize, &g_feFade.m_white, tex, &g_carouselDownArrowUv0, &g_carouselDownArrowUv1, 0);
         }
     }
     CFeSpriteDef *spr = (CFeSpriteDef *)FeAddChildInline((CGt2dFrame *)texture);
@@ -329,7 +329,7 @@ bool CB3CarouselComponent::Prepare(int a, int sel, int mode, bool c)
     if (Raw<int>(0x230) == 0) {
         if (m_mode == 9) {
             Raw<CFeSpriteDef *>(0x218) = g_feFade.m_texDict.Alloc(texture, m_layer + 2);
-            Func_BCF50(this);
+            LayoutClassName(this);
         }
         Raw<CFeSpriteDef *>(0x21C) = g_feFade.m_texDict.Alloc(texture, m_layer + 2);
         ShowCarName();
@@ -452,13 +452,13 @@ void CB3CarouselComponent::Update(int dt)
             m_stateTime = ft * g_k3A7F34 + m_stateTime;
         if (1.0f > m_stateTime) {
             FreeRowSprites();
-            Func_BCBA0(this);
+            LayoutVisibleEntries(this);
         } else {
             m_prevPos = m_pos;
             m_stateTime = 0.0f;
             m_state = 0;
             FreeRowSprites();
-            Func_BCBA0(this);
+            LayoutVisibleEntries(this);
             ShowCarName();
             UpdateArrowColours();
         }
@@ -468,7 +468,7 @@ void CB3CarouselComponent::Update(int dt)
         m_stateTime = ft * 5.0f + m_stateTime;
         if (1.0f > m_stateTime) {
             FreeRowSprites();
-            Func_BCBA0(this);
+            LayoutVisibleEntries(this);
         } else {
             Raw<int>(0x254) = m_page;
             m_pos = 0;
@@ -479,8 +479,8 @@ void CB3CarouselComponent::Update(int dt)
             FillEntries(this);
             for (int i = 0; i < 2; i++)
                 Raw<unsigned char>(0x14 + i * 12) = 0;
-            Func_BCBA0(this);
-            Func_BCF50(this);
+            LayoutVisibleEntries(this);
+            LayoutClassName(this);
             ShowCarName();
             UpdateArrowColours();
         }
@@ -748,7 +748,7 @@ void CB3CarouselComponent::BeginPageForward()
         m_pos = 0;
         FillEntries(this);
         FreeRowSprites();
-        Func_BCBA0(this);
+        LayoutVisibleEntries(this);
         m_state = 3;
         m_stateTime = 0.0f;
     }
@@ -765,7 +765,7 @@ void CB3CarouselComponent::BeginPageBack()
         m_pos = 0;
         FillEntries(this);
         FreeRowSprites();
-        Func_BCBA0(this);
+        LayoutVisibleEntries(this);
         m_state = 4;
         m_stateTime = 0.0f;
     }
@@ -1032,13 +1032,13 @@ static __forceinline void FeFillCarEntries(CB3CarouselComponent *w, SFeCarEntry 
 
 #ifndef HARNESS_STANDIN_BCBA0          // harness only: the CB3MyBurnoutRewardsHeadlinesPage case stands this function in
 #include "core/vec4init.h"
-extern SVec4Init g_fe_406960Data;  // 0x00406960 (0, 0, 0, 0.65) a locked car's tint
-#define g_fe_406960 ((const CVec4 &)g_fe_406960Data)
-extern SVec4Init g_fe_406970Data;  // 0x00406970 the lock glyph's colour
-#define g_fe_406970 ((const CVec4 &)g_fe_406970Data)
+extern SVec4Init g_lockedCarTintData;  // 0x00406960 (0, 0, 0, 0.65) a locked car's tint
+#define g_lockedCarTint ((const CVec4 &)g_lockedCarTintData)
+extern SVec4Init g_lockGlyphColourData;  // 0x00406970 the lock glyph's colour
+#define g_lockGlyphColour ((const CVec4 &)g_lockGlyphColourData)
 extern const unsigned short g_feLockGlyph[];    // 0x00395C34 L"?"
 
-// EntryPos and SetVehicleIcon must stay wrappers: direct calls from Func_BCBA0 change the registers of GetEntryPosition and
+// EntryPos and SetVehicleIcon must stay wrappers: direct calls from LayoutVisibleEntries change the registers of GetEntryPosition and
 // SetupVehicleIcon.
 static __forceinline CVec2 EntryPos(CB3CarouselComponent *w, int index)
 {
@@ -1047,19 +1047,19 @@ static __forceinline CVec2 EntryPos(CB3CarouselComponent *w, int index)
 // The position must be computed inside the argument list (0xBCE71), not through EntryPos.
 static __forceinline void SetIcon(CFeSpriteDef *spr, CB3CarouselComponent *w, int index, const CVec2 &size, int kind, const CVec4 &colour)
 {
-    spr->SetupIcon(&(const CVec2 &)w->GetEntryPosition(index), &g_fe_406900, &size, kind, index, &colour, false);
+    spr->SetupIcon(&(const CVec2 &)w->GetEntryPosition(index), &g_carouselPivot, &size, kind, index, &colour, false);
 }
 static __forceinline void SetVehicleIcon(CFeSpriteDef *spr, const CVec2 *anchor, const CVec4 *colour, int cls, int id,
                                          const CVec2 *size, bool flag)
 {
-    spr->SetupVehicleIcon(anchor, &g_fe_406900, colour, cls, size, id, flag);
+    spr->SetupVehicleIcon(anchor, &g_carouselPivot, colour, cls, size, id, flag);
 }
 
-// FUNCTION: 0x000bcba0 Func_BCBA0
+// FUNCTION: 0x000bcba0 LayoutVisibleEntries
 // Lays out the four visible entries around the cursor: per entry a sprite at
 // +0x1EC (layer + 1), plus for a locked car a "?" sprite at +0x1FC. Cars (kind 4) get the vehicle icon in
 // the car's palette (120 wide, 150 for the selected one); the other kinds their icon 60 wide.
-void __stdcall Func_BCBA0(CB3CarouselComponent *w)
+void __stdcall LayoutVisibleEntries(CB3CarouselComponent *w)
 {
     char *p = (char *)w;
     if (w->m_kind == 4 && *(int *)(p + 0x260) != -1)
@@ -1093,10 +1093,10 @@ void __stdcall Func_BCBA0(CB3CarouselComponent *w)
             int pal = (signed char)it->colour % Min(((unsigned char *)it->tex)[0x69], 6);
             CVec2 pos = EntryPos(w, idx);
             if (!it->drawUnlocked)
-                ((CFeSprite *)*lock)->SetText(&pos, &g_fe_406900, &g_fe_406970, &g_fe_406970, glyph * 0.5f, 1.5f, g_feLockGlyph, 0x21, FLT_MAX);
+                ((CFeSprite *)*lock)->SetText(&pos, &g_carouselPivot, &g_lockGlyphColour, &g_lockGlyphColour, glyph * 0.5f, 1.5f, g_feLockGlyph, 0x21, FLT_MAX);
             CVec4 colour;
             if (!it->drawUnlocked)
-                memcpy(&colour, &g_fe_406960, sizeof colour);   // must be memcpy
+                memcpy(&colour, &g_lockedCarTint, sizeof colour);   // must be memcpy
             else
                 colour = ((const CVec4 *)&g_feFade)[0x11];
             CVec2 size(h, glyph);
@@ -1132,18 +1132,18 @@ void __stdcall Func_BCBA0(CB3CarouselComponent *w)
 #include "core/startvalue.h"
 #include "core/vec4init.h"
 extern const unsigned short g_feLockGlyph[2] = { 63, 0 }; // 0x00395C34
-CVec2 g_fe_406900(0.5f, 0.5f);                           // 0x00406900
-CVec2 g_fe_406908(96.0f, 97.0f);                         // 0x00406908
-CVec2 g_fe_406910(96.0f, 367.0f);                        // 0x00406910
-CVec2 g_fe_406918(24.0f, 12.0f);                         // 0x00406918
-CVec2 g_fe_406920(0.3125f, 0.0f);                        // 0x00406920
-CVec2 g_fe_406928(0.0f, 0.34375f);                       // 0x00406928
-CVec2 g_fe_406930(0.3125f, 0.34375f);                    // 0x00406930
-CVec2 g_fe_406938(12.0f, 24.0f);                         // 0x00406938
-CVec2 g_fe_406940(0.3125f, 0.0f);                        // 0x00406940
-CVec2 g_fe_406948(0.5f, 0.0f);                           // 0x00406948
-CVec2 g_fe_406950(0.3125f, 0.65625f);                    // 0x00406950
-CVec2 g_fe_406958(0.5f, 0.65625f);                       // 0x00406958
-SVec4Init g_fe_406960Data(0.0f, 0.0f, 0.0f, 0.65f);      // 0x00406960
-SVec4Init g_fe_406970Data(0.65f, 0.65f, 0.65f, 1.0f);    // 0x00406970
-CVec2 g_fe_4A3210(0.0f, 0.0f);                           // 0x004A3210
+CVec2 g_carouselPivot(0.5f, 0.5f);                           // 0x00406900
+CVec2 g_carouselUpArrowPosition(96.0f, 97.0f);                         // 0x00406908
+CVec2 g_carouselDownArrowPosition(96.0f, 367.0f);                        // 0x00406910
+CVec2 g_carouselArrowSize(24.0f, 12.0f);                         // 0x00406918
+CVec2 g_carouselDownArrowUv1(0.3125f, 0.0f);                        // 0x00406920
+CVec2 g_carouselDownArrowUv0(0.0f, 0.34375f);                       // 0x00406928
+CVec2 g_carouselUpArrowUv1(0.3125f, 0.34375f);                    // 0x00406930
+CVec2 g_carouselSideArrowSize(12.0f, 24.0f);                         // 0x00406938
+CVec2 g_carouselLeftArrowUv0(0.3125f, 0.0f);                        // 0x00406940
+CVec2 g_carouselRightArrowUv0(0.5f, 0.0f);                           // 0x00406948
+CVec2 g_carouselRightArrowUv1(0.3125f, 0.65625f);                    // 0x00406950
+CVec2 g_carouselLeftArrowUv1(0.5f, 0.65625f);                       // 0x00406958
+SVec4Init g_lockedCarTintData(0.0f, 0.0f, 0.0f, 0.65f);      // 0x00406960
+SVec4Init g_lockGlyphColourData(0.65f, 0.65f, 0.65f, 1.0f);    // 0x00406970
+CVec2 g_carouselUpArrowUv0(0.0f, 0.0f);                           // 0x004A3210

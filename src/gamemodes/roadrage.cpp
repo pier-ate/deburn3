@@ -74,7 +74,7 @@ static inline T &RawField(void *base, int off)
     return *(T *)((char *)base + off);
 }
 
-#define g_463B28 IN_OBJECT(g_eventRequest, 0x38, int *)  // 0x00463B28 (the damage in percent a player's car starts with)
+#define g_startDamagePercent IN_OBJECT(g_eventRequest, 0x38, int *)  // 0x00463B28 (the damage in percent a player's car starts with)
 
 // A racer record seen through its vtable (the 0x27E0-byte records are polymorphic vehicle objects).
 struct CRacerVtView
@@ -105,7 +105,7 @@ static __forceinline int GmMax(int a, int b) { return Max(a, b); }
 
 // The start value of UpdatePlayingState's statics (their guard bits are at 0x754B84). Must stay a function, so that they are not constants.
 static inline float StaticIdentity(float v) { return v; }
-int g_3C84B4[3] = { 2, 4, 6 };                           // 0x003C84B4
+int g_roadRageMedalTakedowns[3] = { 2, 4, 6 };                           // 0x003C84B4
 
 // FUNCTION: 0x00025040 ?Prepare@CB3OfflineRoadRageLogic@@UAE_NXZ
 bool CB3OfflineRoadRageLogic::Prepare()
@@ -131,7 +131,7 @@ void CB3OfflineRoadRageLogic::Update()
         bool canStopMusic = true;
         g_sfxMixFlagsB |= 4;
         g_musicPlayer.m_fade = g_sfxScaleD;
-        g_musicFlag_40FBAE = true;
+        g_musicOn = true;
         if (prevMusicMode != 5) {
             g_musicPlayer.m_mode = 5;
             switch (prevMusicMode) {
@@ -192,7 +192,7 @@ void CB3OfflineRoadRageLogic::Update()
             m_state = 3;
             if (!g_noFrontEndReturn) {
                 g_game.current->owner->OnChallengeFinishDriving();
-                OnRaceFinished(g_463C78);
+                OnRaceFinished(g_raceRequest);
                 ChangeState(&g_menuFlow, 0x94413EA3518C496Cui64, 0);
             }
         } else {
@@ -216,7 +216,7 @@ void CB3OfflineRoadRageLogic::Update()
             m_48 = -1.0f;
             if (armed) {
                 g_menuFlow.SetState(0x94413E497BA7576Bui64, 0);
-                g_752D30 = true;
+                g_raceClockHeld = true;
                 if (g_raceClock.m_running) {
                     g_raceClock.Update();
                     g_raceClock.m_running = false;
@@ -413,7 +413,7 @@ void CB3OfflineRoadRageLogic::OnWorldPrepared()
                 g_raceState.numActiveRacers--;
         }
         if (racer->progress.kind == 0)
-            RawField < float > (racer, 0x16C4) = 1.0f - (float) g_463B28 * g_k3A7ED8;
+            RawField < float > (racer, 0x16C4) = 1.0f - (float) g_startDamagePercent * g_k3A7ED8;
         else
             RawField < float > (racer, 0x16C4) = 1.0f;
         if (racer->progress.kind == 1) {
@@ -434,10 +434,10 @@ void CB3OfflineRoadRageLogic::OnWorldPrepared()
     }
     int *tuning = 0;
     if (g_raceState.numLocal == 1) {
-        g_3C84B4[0] = (int) RawField < float > (g_735524, 0x3A8);
-        g_3C84B4[1] = (int) RawField < float > (g_735524, 0x3A4);
-        g_3C84B4[2] = (int) RawField < float > (g_735524, 0x3A0);
-        tuning = g_3C84B4;
+        g_roadRageMedalTakedowns[0] = (int) RawField < float > (g_currentEvent, 0x3A8);
+        g_roadRageMedalTakedowns[1] = (int) RawField < float > (g_currentEvent, 0x3A4);
+        g_roadRageMedalTakedowns[2] = (int) RawField < float > (g_currentEvent, 0x3A0);
+        tuning = g_roadRageMedalTakedowns;
     }
     for (int playerIdx = 0; playerIdx < g_raceState.numLocal; playerIdx++) {
         CRacer *localRacer = &g_raceState.racerPool[playerIdx];
@@ -459,7 +459,7 @@ void CB3OfflineRoadRageLogic::OnPlayerCarDeath(CRacer *racer)
     OnCarWrecked(racer, 0);
     int slot = racer->progress.slot;
     CSlotCar *car = g_slotCars[slot].car;
-    StartCrashOfRaceCar(&g_64ACE8, car, slot, 0, 0);
+    StartCrashOfRaceCar(&g_crashActionDirector, car, slot, 0, 0);
     car->FireAirRamWithDirection(10, 0.3f, RawField<char *>(car, 0x204) + 0x10);
     RawField<unsigned char>(RawField<void *>(car, 0xCC4), 0x1015) |= 0x18;
 }
@@ -496,7 +496,7 @@ void CB3OfflineRoadRageLogic::OnCarWrecked(CRacer *racer, CRacer *other)
                 racer->Retire(5);
             }
         }
-        g_60EA24 = 5;
+        g_timeScaleMode = 5;
         g_649B9E = 1;
     }
     if (other) {

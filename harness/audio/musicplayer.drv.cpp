@@ -19,14 +19,14 @@ char g_widgetMgrStorage[sizeof(CWidgetMgr)];
 #pragma comment(linker, "/alternatename:?g_widgetMgr@@3VCWidgetMgr@@A=_g_widgetMgrStorage")
 CB3Game g_game;
 // PrepareStep (0x153BE0): the race mode compared against two mode objects, the random scale and two volume scales.
-#define g_raceMode4D5370 IN_OBJECT(g_game, 0x2e1d0, void **)  // 0x004D5370
+#define g_currentTask IN_OBJECT(g_game, 0x2e1d0, void **)  // 0x004D5370
 extern "C" char g_specialStorage[sizeof(CLink)];    // 0x004D4798 g_special (CLink's virtuals stay undefined here)
 char g_specialStorage[sizeof(CLink)];
 #pragma comment(linker, "/alternatename:?g_special@@3VCLink@@A=_g_specialStorage")
 float g_breakerRandScale;   // the two volume scales are g_sfxScaleA/B (0x3EC928/C), musicplayer.standins.cpp
-void *volatile harness_escape_153be0[] = {&g_raceMode4D5370, &g_breakerRandScale};
+void *volatile harness_escape_153be0[] = {&g_currentTask, &g_breakerRandScale};
 
-// g_session as read by Func_1551E0 (0x1551E0): +0x1B8 an object with virtual slots 36/37, +0x1BC a record.
+// g_session as read by BuildEventDjBankPath (0x1551E0): +0x1B8 an object with virtual slots 36/37, +0x1BC a record.
 static int g_kindSel, g_subSel;
 static int __fastcall SessionKind(void *) { return g_kindSel; }
 static int __fastcall SessionSubKind(void *) { return g_subSel; }
@@ -51,7 +51,7 @@ extern "C" __declspec(dllexport) int HarnessEntry(CMusicPlayerImpl *p, CgsID tra
 {
     int r = 0;
     InitSession();
-    Func_1551E0(g_path);                // 0x15555c (path pushed)
+    BuildEventDjBankPath(g_path);                // 0x15555c (path pushed)
     if (p->IsStreamReady())               // 0x154EFF (this=EAX)
         r++;
     r += p->GetPlayTime();              // 0x154C3B

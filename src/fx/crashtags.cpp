@@ -46,7 +46,7 @@ static __forceinline int BreakerFindCarIdx(const CB3CrashScore *state, int car)
 // by their m_shares in the two-player crash game), up to each player's limit. The limits must stay locals.
 void BreakerAddHit(CB3CrashScore *state, char *car)
 {
-    if (!g_752D80)
+    if (!g_crashSceneActive)
         return;
     state->m_recentCars[state->m_recentHead] = (int)car;
     state->m_recentTimes[state->m_recentHead] = g_audioTime;

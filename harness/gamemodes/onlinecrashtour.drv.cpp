@@ -88,7 +88,7 @@ extern "C" __declspec(dllexport) int HarnessEntry(CB3StageLogic *mode, int a, in
     r += g_feFade.CloseScreen();
     return r;
 }
-void *volatile harness_escape[] = { &g_race2E1F0, &g_752D30, &g_752D31, &g_752D80 };
+void *volatile harness_escape[] = { &g_frameTimerMode, &g_raceClockHeld, &g_racePaused, &g_crashSceneActive };
 
 // ---- the driver of gamemodes_010.cpp until q2x (tools/filemerge.py) ----
 int g_sink;

@@ -20,7 +20,7 @@ struct CMgrStub { char pad[0x5AD0]; CB3EventSummaryComponent w; };
 extern CMgrStub g_mgr480;
 CMgrStub g_mgr480;
 
-CVec2 g_fe_407010(1.2f, 1.2f);
+CVec2 g_summaryTextScale(1.2f, 1.2f);
 float g_hudGridBottom, g_hudGridTop;
 CFeUVRect g_iconRects[16];
 // esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_hudGridBottom, g_hudGridTop

@@ -1,6 +1,6 @@
 // Stand-ins for 0xDAED0 (p488_fe): GetTrackInfo (0x1586F0, out=ESI, id on the stack, caller-pop),
 // CFeCamera::SetupScaled (0x1C58A0, this=ESI, size=ECX, scale=EDI, pivot=EBX, three stack args, ret 0xC),
-// the per-track value table (const data in the game), g_feCamera, g_audioTime, g_fe_4D4244.
+// the per-track value table (const data in the game), g_feCamera, g_audioTime, g_movieState.
 #include "core/inobject.h"
 #include "frontend/fecommon.h"
 #include "frontend/feicons.h"             // CFeSpriteDef, DrawFeCameraSprite (SetupScaled's real body)
@@ -17,9 +17,9 @@ float g_trackValuesStorage[NUM_TRACKS] = { 1.0f, 2.0f };
 #pragma comment(linker, "/alternatename:?g_trackValues@@3QBMB=_g_trackValuesStorage")
 
 #define g_audioTime IN_OBJECT(g_game, 0x7060, float *)  // 0x004AE200
-#define g_fe_4D4244 IN_OBJECT(g_game, 0x2d0a4, int *)  // 0x004D4244
-// esc312: re-escaped g_fe_4D4244 (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
-void *volatile g_drvEscapeDAED0b[] = { &g_feCamera, &g_audioTime, g_trackValuesStorage, &g_fe_4D4244 };
+#define g_movieState IN_OBJECT(g_game, 0x2d0a4, int *)  // 0x004D4244
+// esc312: re-escaped g_movieState (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
+void *volatile g_drvEscapeDAED0b[] = { &g_feCamera, &g_audioTime, g_trackValuesStorage, &g_movieState };
 
 // 0x1586F0: out=ESI (used twice after the call), id on the stack, caller-pop.
 // i6w: the real body (tracktables.cpp). 0xDB4E0 keeps its zero in XMM6 across it (480 -> 443); esc416 had found no

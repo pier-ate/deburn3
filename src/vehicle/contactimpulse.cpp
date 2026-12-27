@@ -40,11 +40,11 @@ static __forceinline CVec4 ImpactAngular(const CImpactBody *b, const CVec4 &r, c
     return Vec4Cross(w, r);
 }
 
-// FUNCTION: 0x0010f8d0 Func_10F8D0
+// FUNCTION: 0x0010f8d0 ContactImpulse2
 // Two-body version of 0x106720 (0x1220F0 is its other one-body form): the impulse along n between bodies a and b at the
 // contact points pa/pb for the closing velocity vel, with restitution e. Writes n * -|j| to out and returns j.
 // ca must be worked out in these steps, after cb, and the denominator in three statements.
-float __stdcall Func_10F8D0(CImpactBody *a, CImpactBody *b, const CVec4 *pa, const CVec4 *pb, const CVec4 *vel, const CVec4 *n, float e, CVec4 *out)
+float __stdcall ContactImpulse2(CImpactBody *a, CImpactBody *b, const CVec4 *pa, const CVec4 *pb, const CVec4 *vel, const CVec4 *n, float e, CVec4 *out)
 {
     CONV_STACK(n);
     float vn = n->Dot(*vel);

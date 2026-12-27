@@ -10,7 +10,7 @@
 // PortUnitsLanguage (partial overrides under port/src/ with `#define g_language (PortUnitsLanguage())`):
 //   hud/speedo.cpp        CB3HUDSpeedo::Init 0x59850 (the unit text) / Update 0x59BD0 (m/s x 2.2369 or x 3.6)
 //   hud/escapedistance.cpp        CB3HUDEscapeDistance 0x503E0 (the leader's distance to go: x 0.000621 miles, else km)
-//   hud/hudscore.cpp        StepBarWidget 0x57040 (distance left: miles or km) and its bar text 0x7DA / km
+//   hud/hudscore.cpp        UpdateSmallMessage 0x57040 (distance left: miles or km) and its bar text 0x7DA / km
 //   hud/scorelist.cpp        RefreshScoreList 0x58F80 (the score list's distance: miles or km)
 //   score/score_003.cpp    GetScoreMessageText 0x17A720 (score messages with a distance: feet x 3.28084, else metres)
 //   frontend/flow/formattext.cpp      FormatDistance 0x640B0 (feet or metres); FormatMoney there reads it too

@@ -61,8 +61,8 @@ bool CB3HelpBarComponent::SetHelp(const CFeHelpText *help, float width, CFeListP
     return true;
 }
 extern struct CFeHelpText g_feHelp;  // 0x0046889C
-#define g_fe_46889C IN_OBJECT(g_feHelp, 0, CFeHelpText *)  // 0x0046889C
-void *volatile g_xblEscape2[] = { &g_fe_46889C };
+#define g_singleHelp IN_OBJECT(g_feHelp, 0, CFeHelpText *)  // 0x0046889C
+void *volatile g_xblEscape2[] = { &g_singleHelp };
 // 0x1BA970 CLobbyClient::ConnectToServer: this=ECX, two stack arguments, ret 8; calls out.
 int CLobbyClient::ConnectToServer(const char *name, int port)
 {
@@ -93,10 +93,10 @@ extern "C" char g_xnetLinkStorage[0x100];
 char g_xnetLinkStorage[0x100];
 #pragma comment(linker, "/alternatename:?g_xnetLink@@3VCXNetLink@@A=_g_xnetLinkStorage")
 // esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_netClock
-// esc329: re-escaped g_fe_57BC38, g_fe_5A3749 (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
+// esc329: re-escaped g_fe_57BC38, g_netConnecting (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
 // f38y: the link's m_10 / m_14 (0x57BC38 / 0x57BC3C, once separate g_fe_ names) are read through g_xnetLink, whose
 // address the 0x1B7A40 stand-in keeps.
-void *volatile g_xblEscape[] = { &g_fe_5A3749 };
+void *volatile g_xblEscape[] = { &g_netConnecting };
 extern "C" void NetConnIdle() { g_onlClob(); }
 PIN_FUNC(NetConnIdle);
 // 0x1B9480 CLobbyClient::Prepare: this=ECX, six stack arguments, ret 0x18; calls out.

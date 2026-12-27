@@ -29,7 +29,7 @@ void *volatile g_a4Escape[] = { &g_widgetMgr.m_table.m_active, g_fe_56D810, &g_f
 struct CFeIconXform; struct CFeStyledCell; struct CFeTextCell;      // cell callback argument types (cg1/fenode.h)
 void DrawFeCellFitA(const CVec2 *pos, const CVec2 *limit, unsigned short *buf, const CFeIconXform *xf, CFeStyledCell *cell) { g_a4Sink[0] = 3; }
 
-// --- 0x89330 (Func_89330, p493_fe) callees and tables ---
+// --- 0x89330 (LayoutRaceBoard, p493_fe) callees and tables ---
 // 0x1C3750 / 0x1C4750 / 0x1C4850 (callbacks; only their addresses are stored).
 void DrawFeCellFitB(const CVec2 *pos, const CVec2 *limit, unsigned short *buf, const CFeIconXform *xf, CFeStyledCell *cell) { g_a4Sink[11] = 4; }
 void FeDrawCellText(CVec2 *out, int unused, CFeStyledCell *cell) { g_a4Sink[12] = 5; }

@@ -5,4 +5,4 @@ struct CAudioGame { char pad[0x2000]; };
 struct CRaceState { char pad[0x10000]; };
 struct SGameOptions { char pad[0x100]; };
 CB3EffectsManager g_effectsManager;     // 0x005A9A00
-float g_audio3EBFD0;                    // 0x003EBFD0
+float g_soundPitchScale;                    // 0x003EBFD0

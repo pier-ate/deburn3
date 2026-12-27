@@ -41,7 +41,7 @@ static volatile int g_e63Sink[8];
 CPromptButtons g_promptButtons[16];             // 0x003EBC98
 int            g_buttonTextIds[10];             // 0x003EBC5C
 // esc329: re-escaped g_feFade.m_inGameMenu (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
-void *volatile g_eecEsc5[] = { &g_fe_5A3740, &g_feFade.m_inGameMenu };  // written elsewhere in the game
+void *volatile g_eecEsc5[] = { &g_hostPlayerId, &g_feFade.m_inGameMenu };  // written elsewhere in the game
 // g_netSession (0x00572980) has virtual members: raw storage.
 extern "C" { char g_netSessionStorage[0x1000]; }
 #pragma comment(linker, "/alternatename:?g_netSession@@3UCNetSession@@A=_g_netSessionStorage")
@@ -104,8 +104,8 @@ void FormatInt(const int *value, UTF16 *dst, const UTF16 *fmt)
 static __declspec(noinline) void Call86D90Aligned()
 {
     ALIGN_PROVIDER();
-    Func_86D90(&g_screen);
-    Func_86E70(&g_screen);
+    BuildVoiceRow(&g_screen);
+    ToggleOnlinePresence(&g_screen);
 }
 extern "C" __declspec(dllexport) void HarnessEntry()
 {

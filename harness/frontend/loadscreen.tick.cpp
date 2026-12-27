@@ -10,8 +10,8 @@
 #include "common/conv.h"
 #include "render/graphicsmgr.h"
 
-#define g_fe_4D4244 IN_OBJECT(g_game, 0x2d0a4, int *)  // 0x004D4244
-#define g_fe_4D537C IN_OBJECT(g_game, 0x2e1dc, int *)  // 0x004D537C
+#define g_movieState IN_OBJECT(g_game, 0x2d0a4, int *)  // 0x004D4244
+#define g_pausedBy IN_OBJECT(g_game, 0x2e1dc, int *)  // 0x004D537C
 #define g_fe_559F8C IN_OBJECT(g_screenMgr, 0xbfc, char (*)[16])  // 0x00559F8C
 extern const float krFadeInSpeed, krScreenExitSlope;        // 0x00557868, 0x00557854 (frontend/fefade.cpp)
 CAppState g_app;
@@ -23,7 +23,7 @@ extern "C" char g_menuFlowStorage[0x1000];
 char g_menuFlowStorage[0x1000];
 #pragma comment(linker, "/alternatename:?g_menuFlow@@3VCB3MenuFlowFSM@@A=_g_menuFlowStorage")
 void *volatile g_tickEscape[] = { &g_graphicsManager.m_displayWidth, &g_graphicsManager.m_displayHeight, &g_graphicsManager.m_safeAreaLeft, &g_graphicsManager.m_safeAreaRight, &g_graphicsManager.m_safeAreaTop,
-    &g_fe_4D4244, &g_fe_4D537C, g_fe_559F8C, &g_timeStep, (void *)&krScreenExitSlope, (void *)&krFadeInSpeed,&g_app, &g_input,
+    &g_movieState, &g_pausedBy, g_fe_559F8C, &g_timeStep, (void *)&krScreenExitSlope, (void *)&krFadeInSpeed,&g_app, &g_input,
     g_widgetMgrStorage, g_menuFlowStorage };
 
 static void (*volatile g_tickClob)();

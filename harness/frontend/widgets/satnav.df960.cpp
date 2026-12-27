@@ -29,8 +29,8 @@ void *volatile g_dfEsc[] = { g_pickReverseStorage, g_pickTitleTextStorage, g_pic
                              g_pickKindModeStorage };
 
 struct CTexture;
-#define g_feTexture464504 IN_OBJECT(g_carSlots, 0x4ec, struct CTexture **)  // 0x00464504
-void *volatile g_dfEscTex[] = { &g_feTexture464504 };   // i1w: inside g_carSlots (+0x4EC), whose address the game takes
+#define g_goldTickTexture IN_OBJECT(g_carSlots, 0x4ec, struct CTexture **)  // 0x00464504
+void *volatile g_dfEscTex[] = { &g_goldTickTexture };   // i1w: inside g_carSlots (+0x4EC), whose address the game takes
 
 // 0x158610: cdecl, the id's two dwords on the stack.
 bool IsSpecialEvent(CgsID id)

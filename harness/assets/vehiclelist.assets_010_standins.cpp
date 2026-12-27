@@ -10,7 +10,7 @@ static void (*volatile g_fp)();
 static volatile int g_s1, g_s2;
 
 // 0x1E050: no arguments, returns an int; clobbers like a normal call.
-int Func_1E050()
+int HighestCrashEventRank()
 {
     g_fp();
     return g_s1;
@@ -18,10 +18,10 @@ int Func_1E050()
 
 // 0x1E2B0: three stack arguments, ret 0xC, no this: __stdcall.
 struct SProfileRecord;
-bool __stdcall Func_1E2B0(SProfileRecord *profile, int entry, int x)
+bool __stdcall IsNewCrashEvent(SProfileRecord *profile, int entry, int x)
 {
     g_fp();
     g_s2 = (int)profile + entry + x;
     return g_s2 != 0;
 }
-PIN_FUNC(Func_1E2B0);
+PIN_FUNC(IsNewCrashEvent);

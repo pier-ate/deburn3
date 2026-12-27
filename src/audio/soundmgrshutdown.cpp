@@ -9,7 +9,7 @@ bool CSoundMgr::Shutdown()
 {
     g_sfxVolumeScale = 0.0f;
     float gain = m_sfxVolume * (1.0f / 255.0f);
-    g_audio4A1EF0 = 0.0f;
+    g_engineVolumeScale = 0.0f;
     gain *= g_sfxVolumeScale;
     SetSfxGains(gain);
     int i;

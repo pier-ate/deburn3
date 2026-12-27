@@ -122,7 +122,7 @@ bool CScreenView0D78::Show(int code, int textId)
 }
 
 extern struct CFeHelpText g_feHelp;  // 0x0046889C
-#define g_fe_46889C IN_OBJECT(g_feHelp, 0, CFeHelpText *)  // 0x0046889C
+#define g_singleHelp IN_OBJECT(g_feHelp, 0, CFeHelpText *)  // 0x0046889C
 
 // Update must call FeStartScreenForward (0x63A80) through this helper: called directly, that function takes its
 // parameters in other registers.
@@ -146,10 +146,10 @@ void CB3ConfirmPage::Update()
         if (view->m_loadingShown) {
             g_widgetMgr.m_heading.Raw<short>(0x24) = 0xC1;
             const unsigned short *help = g_textBank->strings[0xC1];
-            g_fe_46889C.list.pos = 0;   // must be stored before the text
-            g_fe_46889C.text = help;
-            g_fe_46889C.list.count = 1;
-            g_widgetMgr.m_helpBar.SetHelp(&g_fe_46889C, krPopupTop, &g_fe_46889C.list, 0);
+            g_singleHelp.list.pos = 0;   // must be stored before the text
+            g_singleHelp.text = help;
+            g_singleHelp.list.count = 1;
+            g_widgetMgr.m_helpBar.SetHelp(&g_singleHelp, krPopupTop, &g_singleHelp.list, 0);
             g_widgetMgr.m_messageBox.DoRelease();
         } else {
             const unsigned short *const *strings = g_textBank->strings;

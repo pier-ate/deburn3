@@ -35,16 +35,16 @@ bool CAudioStream::Close() { bool r = m_inUse; g_ssClob(); return r; }
 #include "frontend/helpbar.h"
 // g_valueDB (0x004A1E94): moviegains.vdbptr.nogl.cpp
 extern struct CFeHelpText g_feHelp;  // 0x0046889C
-#define g_fe_46889C IN_OBJECT(g_feHelp, 0, CFeHelpText *)  // 0x0046889C
+#define g_singleHelp IN_OBJECT(g_feHelp, 0, CFeHelpText *)  // 0x0046889C
 const int g_carNameIds[NUM_CARS] = { 11, 12, 13 };      // 0x003A03F8
 extern const int g_carDescIds[NUM_CARS];
 const int g_carDescIds[NUM_CARS] ={ 21, 22, 23 };      // 0x003A0508
 float g_sfxVolumeScale = 1.0f;          // 0x3EBFCC
-float g_audio3EBFD0 = 1.0f;             // 0x3EBFD0
+float g_soundPitchScale = 1.0f;             // 0x3EBFD0
 extern "C" char g_soundMgrStorage[0x6B68];                  // 0x40B310 (has virtuals: raw storage)
 char g_soundMgrStorage[0x6B68];
 #pragma comment(linker, "/alternatename:?g_soundMgr@@3VCSoundMgr@@A=_g_soundMgrStorage")
-void *volatile g_unlockEscape[] = { &g_soundMgrStorage, &g_fe_46889C };
+void *volatile g_unlockEscape[] = { &g_soundMgrStorage, &g_singleHelp };
 struct CCarUnlockScreen { bool Show(CgsID car, int colour, int kind); };      // src/frontend/screens/moviegains.cpp
 
 // 0x1AEE20: flags=EAX, group=ECX, name=EDX, the rest on the stack (ret 0x18).

@@ -34,12 +34,12 @@ int GetCourse(int region, int entry)
     return g_dbSink[3];
 }
 // 0x1E050 (no arguments), 0x1E1A0 (best = ECX, callee-pop), 0x1E2B0 (three stack arguments, callee-pop).
-int Func_1E050()
+int HighestCrashEventRank()
 {
     g_dbClob();
     return g_dbSink[7];
 }
-bool __stdcall Func_1E1A0(int best, SProfileRecord *profile, int event)
+bool __stdcall IsNewRace(int best, SProfileRecord *profile, int event)
 {
     CONV_STACK(profile);
     CONV_STACK(event);
@@ -48,7 +48,7 @@ bool __stdcall Func_1E1A0(int best, SProfileRecord *profile, int event)
     g_dbSink[9] = (int)profile + event;
     return g_dbSink[10] != 0;
 }
-bool __stdcall Func_1E2B0(SProfileRecord *profile, int entry, int x)
+bool __stdcall IsNewCrashEvent(SProfileRecord *profile, int entry, int x)
 {
     CONV_STACK(profile);
     CONV_STACK(entry);
@@ -57,7 +57,7 @@ bool __stdcall Func_1E2B0(SProfileRecord *profile, int entry, int x)
     g_dbClob();
     return g_dbSink[12] != 0;
 }
-PIN_FUNC(Func_1E2B0);
+PIN_FUNC(IsNewCrashEvent);
 
 // Const tables of the game as raw storage (the lookups must stay loads).
 // (g_pickKindIdx / g_pickKindMode live in CB3SatNavComponent.df960.cpp.)
@@ -78,11 +78,11 @@ void DrawFeQuadIcon90(CFeQuad *quad, void *ctx) { ASM_OPAQUE(); g_dbSink[13] = (
 
 #include "render/texrect.h"
 extern const CTexRect kHelpRowArea(0.1f, 0.2f, 0.3f, 0.4f), kBottomFadeArea(0.5f, 0.6f, 0.7f, 0.8f);
-extern float g_fe4A1D60;
+extern float g_junctionChangeTime;
 
  
-CVec2 g_fe4131C0(144.0f, 108.0f);           // assets/vehiclelist.cpp's
-// esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_fe_57174C, g_fe_571688, g_fe_5716A0, g_fe_5715D0, g_fe_5715A4, g_fe_5715DC, g_fe_5715F4, g_fe_5716FC, g_fe_57157C, g_fe_57160C, g_fe_571774, g_fe_571580, g_fe_5715C0, g_fe4A1D60, g_fe_5715EC, g_fe_5716C4, g_fe_5716C0, g_fe_571628, g_fe_571634
+CVec2 g_satNavMovieSize(144.0f, 108.0f);           // assets/vehiclelist.cpp's
+// esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_fe_57174C, g_fe_571688, g_fe_5716A0, g_fe_5715D0, g_fe_5715A4, g_fe_5715DC, g_fe_5715F4, g_fe_5716FC, g_fe_57157C, g_fe_57160C, g_fe_571774, g_fe_571580, g_fe_5715C0, g_junctionChangeTime, g_fe_5715EC, g_fe_5716C4, g_fe_5716C0, g_fe_571628, g_fe_571634
 void *volatile g_dbEscData[] = {
     (void *)&kHelpRowArea, (void *)&kBottomFadeArea,
     /* esc284: g_fe4131C0/g_fe41A4A8 unescaped (game W0 A0) */

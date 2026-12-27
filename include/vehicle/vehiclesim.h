@@ -215,6 +215,6 @@ struct CBoxLimits
 };
 // 0x00108240 (box=ECX, out6=EDX, res and in on the stack, caller-pop, returns res): pushes the centre out along each
 // axis whose projection of `in` is beyond +-0.001, and writes the (lo, hi) pairs to out6.
-CVec4 *Func_108240(const CBoxLimits *box, float *out6, CVec4 *res, const CVec4 *in);
+CVec4 *SnapToBoxFace(const CBoxLimits *box, float *out6, CVec4 *res, const CVec4 *in);
 
 #endif

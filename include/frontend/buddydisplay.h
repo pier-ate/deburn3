@@ -94,9 +94,9 @@ public:
     char          m_E85[0xE90 - 0xE85];
 };
 
-extern CVec2 g_fe_406780;               // 0x00406780 (.data, 544.0, 272.0: the panel size)
-extern CVec2 g_fe_406788;               // 0x00406788 (.data, 536.0, 272.0: the table size)
-extern CVec2 g_fe_406790;               // 0x00406790 (.data, 48.0, 112.0: the root position)
+extern CVec2 g_buddyPanelSize;               // 0x00406780 (.data, 544.0, 272.0: the panel size)
+extern CVec2 g_buddyTableSize;               // 0x00406788 (.data, 536.0, 272.0: the table size)
+extern CVec2 g_buddyListPosition;               // 0x00406790 (.data, 48.0, 112.0: the root position)
 
 #define BUDDY_OFF(m) ((int)&((CB3BuddyDisplayComponent *)0)->m)
 typedef char CheckOff_BuddyHdrRow[BUDDY_OFF(m_hdrRow) == 0xE0 ? 1 : -1];

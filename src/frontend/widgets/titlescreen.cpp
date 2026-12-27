@@ -57,9 +57,9 @@ const float krCreditsGameLogoCentrePosY = krLayoutCentreY;              // 0x005
 #include "frontend/feicons.h"
 
 #include "core/vec4init.h"
-extern SVec4Init g_fe_4088D0Data;  // 0x004088D0 (the inner node's pos and size)
-#define g_fe_4088D0 ((CVec4 &)g_fe_4088D0Data)
-#define g_feTitleLogo4645D0 IN_OBJECT(g_carSlots, 0x5b8, CTexture **)  // 0x004645D0 (the BURNOUT 3 logo texture)
+extern SVec4Init g_titlePromptAreaData;  // 0x004088D0 (the inner node's pos and size)
+#define g_titlePromptArea ((CVec4 &)g_titlePromptAreaData)
+#define g_titleLogoTexture IN_OBJECT(g_carSlots, 0x5b8, CTexture **)  // 0x004645D0 (the BURNOUT 3 logo texture)
 #include "frontend/feiconuvs.h"          // g_iconRects: [11] (0x00557760) is the logo
 
 // CGt2dFrame::AddChild (0x1C1530), inline, in two parts: this one takes the memory for a new node under `parent`.
@@ -149,8 +149,8 @@ bool CB3TitleScreenComponent::Prepare()
     CGt2dFrame *contentNode = FeAddChildBlock((CGt2dFrame *)m_root0);
     m_root1 = (CFeSpriteDef *)contentNode;
     FeResetRect(m_root1);
-    m_root1->pos = ((const CVec2 *)&g_fe_4088D0)[0];
-    m_root1->size = ((const CVec2 *)&g_fe_4088D0)[1];
+    m_root1->pos = ((const CVec2 *)&g_titlePromptArea)[0];
+    m_root1->size = ((const CVec2 *)&g_titlePromptArea)[1];
     g_feFade.m_texDict.m_layers[m_layer + 1].m_clipNode = (int)m_root1;
     m_criterionText = g_feFade.m_texDict.Alloc((int)m_root0, m_layer);
     m_eaText = g_feFade.m_texDict.Alloc((int)m_root0, m_layer);
@@ -234,7 +234,7 @@ bool CB3TitleScreenComponent::Prepare()
         white.w = 1.0f;
         CVec2 pivot(0.5f, 0.5f);
         logoPos.y = krCreditsGameLogoCentrePosY;
-        ((CFeSprite *)m_logo)->SetImage(&logoPos, &pivot, &logoSize, &white, g_feTitleLogo4645D0, &g_iconRects[11].uv0,
+        ((CFeSprite *)m_logo)->SetImage(&logoPos, &pivot, &logoSize, &white, g_titleLogoTexture, &g_iconRects[11].uv0,
                                       &g_iconRects[11].uv1, 0);
     }
     *(float *)&m_openTime = g_audioTime;
@@ -314,7 +314,7 @@ void CB3TitleScreenComponent::PlacePrompt(float t)
 {
     CFeSpriteDef *s = m_promptText;
     CVec2 a;
-    a.y = g_fe_4088D0.w * t + krCameraNameY;        // 0x4088DC, the height of the inner node
+    a.y = g_titlePromptArea.w * t + krCameraNameY;        // 0x4088DC, the height of the inner node
     CVec2 half(s->size.x * 0.5f, s->size.y);
     CVec2 h2 = half;
     a.x = krNamePositionX;
@@ -323,4 +323,4 @@ void CB3TitleScreenComponent::PlacePrompt(float t)
 
 #include "core/startvalue.h"
 #include "core/vec4init.h"
-SVec4Init g_fe_4088D0Data(0.0f, 384.0f, 640.0f, 32.0f); // 0x004088D0
+SVec4Init g_titlePromptAreaData(0.0f, 384.0f, 640.0f, 32.0f); // 0x004088D0

@@ -91,7 +91,7 @@ void CAudioMgrBase::Pause() { g_fp(); g_sinkA = *(int *)this; }
 void CSoundMgr::DisableEffects() { g_fp(); g_sinkA = 4; }
 void CSoundMgr::UnpauseAll() { g_fp(); g_sinkA = 5; }   // 0x135710 this=ECX; esc356: `(int)this + 5` gives ECX (SAME), 0x16EF0 28 neutral
 // 0x1AABD0: this=ESI.
-void EntityMgr_ResetEffects(CB3World *mgr) { g_fp(); g_sinkA = *(int *)mgr; ((int *)mgr)[1] = 6; }
+void DestructWorld(CB3World *mgr) { g_fp(); g_sinkA = *(int *)mgr; ((int *)mgr)[1] = 6; }
 // 0xFCB30: this on the stack, ret 4.
 void CNetSession::Destruct() { CONV_STACK_THIS(); g_fp(); g_sinkA = 7; }
 // 0x13EF40: this=EAX; changes EBP in the game.

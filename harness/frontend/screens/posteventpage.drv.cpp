@@ -35,7 +35,7 @@ CPromptButtons g_promptButtons[10];      // q31x: frontend/widgets/promptbox.cpp
 int g_buttonTextIds[10];
 
 // The fields these functions read sit in objects whose addresses the game takes.
-void *volatile g_026Escape[] = { &g_fe_5A3759, &g_463C78, &g_textBank, g_netSessionStorage, &g_session};   // esc284: g_promptButtons unescaped (game W0 A0)
+void *volatile g_026Escape[] = { &g_onlineStage, &g_raceRequest, &g_textBank, g_netSessionStorage, &g_session};   // esc284: g_promptButtons unescaped (game W0 A0)
 
 // 0x8A730: this=EAX, player=EDI (used twice after the opaque call)
 void UpdateOnlineScreen(CB3OnlineCrashResultsPage *screen, COnlinePlayerInput *player)
@@ -93,7 +93,7 @@ bool CB3PromptsComponent::Prepare(unsigned __int64 ab, int c)
     return true;
 }
 // 0xE9C50: this on the stack, ret 4.
-void __stdcall Func_E9C50(CB3PostEventComponent *w)
+void __stdcall RefreshMissingResults(CB3PostEventComponent *w)
 {
     CONV_STACK(w);
     SS_ALIGNED_FRAME();
@@ -116,7 +116,7 @@ bool CB3PostEventComponent::PrepareSeriesStandings()
     return true;
 }
 // 0x61F20: table=EBX (read first; never written), saves ESI/EDI.
-void Func_61F20(char *table)
+void FillOnlineTeamResult(char *table)
 {
     if (table[0xDF] != 13)
         return;
@@ -176,9 +176,9 @@ CB3RaceResultsPage g_screenA4;
 
 // --- 0x87DE0 (CB3PostEventPage::Update) ---
 extern struct CFeHelpText g_feHelp;  // 0x0046889C
-#define g_fe_46889C IN_OBJECT(g_feHelp, 0, CFeHelpText *)  // 0x0046889C
+#define g_singleHelp IN_OBJECT(g_feHelp, 0, CFeHelpText *)  // 0x0046889C
 extern CFrontEndRequest g_frontEndRequest;
-void *volatile g_026Escape2[] = { &g_fe_46889C, &g_frontEndRequest, &g_game, &g_onlinePlayers, &g_onlineActivePlayer };
+void *volatile g_026Escape2[] = { &g_singleHelp, &g_frontEndRequest, &g_game, &g_onlinePlayers, &g_onlineActivePlayer };
 // 0xCA090 SetHelp: this=EAX, help=EBX (two longer-lived locals take ESI/EDI), width=XMM0, list and b on the stack.
 bool CB3HelpBarComponent::SetHelp(const CFeHelpText *help, float width, CFeListPos *list, bool b)
 {
@@ -241,7 +241,7 @@ bool CFeListPos::Next()
 }
 
 PIN_FUNC(CompareSortRecords);
-PIN_FUNC(Func_88230);
+PIN_FUNC(PollConfirmPrompt);
 
 // The callers of the mask update (0x87600 and the online flow) hold 8-aligned locals.
 void AlignedCaller1(unsigned __int64 mask)
@@ -271,11 +271,11 @@ extern "C" __declspec(dllexport) void HarnessEntry(const unsigned short *list, b
     CMaskScreenView *v = View(&g_screenMgr.m_postEvent);
     AlignedCaller1(mask);
     AlignedCaller2(mask);
-    Func_87830();
+    RefreshLateResults();
     InitCallers(v, list, a);
-    Func_88720();
-    Func_88170(v);
-    Func_88230(MaskViewArg(v));
+    LeavePostEventPage();
+    PollSelectPrompt(v);
+    PollConfirmPrompt(MaskViewArg(v));
     { static CB3PostEventPage *volatile s_vp = &g_screenMgr.m_postEvent; s_vp->Update(); }   // esc675: vtable-only (0x87DE0)
     v->UpdateAutoLeave();
     v->UpdateInput(&g_onlinePlayers[g_onlineActivePlayer]);
@@ -314,6 +314,6 @@ void CB3BackgroundComponent::Update()
     g_ssClob();
     m_fade += m_fadeTime;
 }
-// 0x89330 Func_89330: the real body (src/frontend/screens/posteventpage.cpp, p493_fe).
+// 0x89330 LayoutRaceBoard: the real body (src/frontend/screens/posteventpage.cpp, p493_fe).
 extern SOnlineBoardRow g_onlineBoard[];
 void *volatile g_026Escape3[] = { g_onlineBoard, &g_feFade.m_texDict.m_layers };

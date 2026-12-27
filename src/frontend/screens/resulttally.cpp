@@ -170,7 +170,7 @@ bool FlowsPaused();                     // 0x167DC0
 struct CB3EffectsManager;
 extern CB3EffectsManager g_effectsManager;                  // 0x005A9A00 (its head is a timer: value, limit, state)
 struct SModeTimer { float value; float limit; int state; };
-#define g_73B934 IN_OBJECT(g_world, 0x12cf34, unsigned char *)  // 0x0073B934 racer 0's takedown flags (g_raceState.racerPool[0] + 0x1764); racer 1's at +0x27E0
+#define g_localCrashPickups IN_OBJECT(g_world, 0x12cf34, unsigned char *)  // 0x0073B934 racer 0's takedown flags (g_raceState.racerPool[0] + 0x1764); racer 1's at +0x27E0
 
 // FUNCTION: 0x00072cc0 ?Update@CB3CrashAftermathPage@@UAEXXZ
 // Per-frame update of the results screen: a pad press skips ahead to the last rows; while waiting it
@@ -183,7 +183,7 @@ void CB3CrashAftermathPage::Update()
         rows->next = rows->count - 2;
         g_widgetMgr.m_aftermath.ResetTally();
         g_widgetMgr.m_aftermath.FreeRows();
-        int firstRow = g_73B938;
+        int firstRow = g_localCrashScore;
         rows->pos[0] = 0;
         g_widgetMgr.m_helpBar.SetAmount(firstRow, false);
         if (rows->splitScreen) {
@@ -209,7 +209,7 @@ void CB3CrashAftermathPage::Update()
         }
         if (timer->state == 1 && !(timer->value > timer->limit * 0.5f))
             return;
-        if (g_fe_5A3759) {
+        if (g_onlineStage) {
             rows->phase = 2;
             return;
         }
@@ -511,7 +511,7 @@ void CB3CrashAftermathPage::QueueTakedownRows(bool flag)
     unsigned char start = q->count;
     int most = 0;
     for (int p = 0; p < players; p++) {
-        const unsigned char &f = (&g_73B934)[p * 0x27e0];
+        const unsigned char &f = (&g_localCrashPickups)[p * 0x27e0];
         int n = 0;
         if (f & 1)
             n++;
@@ -529,9 +529,9 @@ void CB3CrashAftermathPage::QueueTakedownRows(bool flag)
         a = 0;
         unsigned char f;
         if (flag)
-            f = (i == 0) ? (&g_73B934)[0x27e0] : g_73B934;
+            f = (i == 0) ? (&g_localCrashPickups)[0x27e0] : g_localCrashPickups;
         else
-            f = (&g_73B934)[i * 0x27e0];
+            f = (&g_localCrashPickups)[i * 0x27e0];
         if (f & 2) {
             SetRowArg(this, i, a++, start, 5);
         }
@@ -562,10 +562,10 @@ void CB3CrashAftermathPage::QueueTakedownRows(bool flag)
         idxA = 0;
         idxB = 1;
     }
-    unsigned char flagsA = (&g_73B934)[idxA * 0x27e0];
+    unsigned char flagsA = (&g_localCrashPickups)[idxA * 0x27e0];
     unsigned char flagsB;
     if (q->splitScreen)
-        flagsB = (&g_73B934)[idxB * 0x27e0];
+        flagsB = (&g_localCrashPickups)[idxB * 0x27e0];
     else
         flagsB = 0;
     bool m = g_breakerState.m_cooperative;
@@ -582,19 +582,19 @@ void CB3CrashAftermathPage::QueueTakedownRows(bool flag)
             idxB = 1;
             idxA = 0;
         }
-        rb = RowArg(PickRow((&g_73B934)[idxB * 0x27e0], (&g_73B934)[idxA * 0x27e0], m));
+        rb = RowArg(PickRow((&g_localCrashPickups)[idxB * 0x27e0], (&g_localCrashPickups)[idxA * 0x27e0], m));
     }
     CB3StageLogic *mode = ((CLink *)g_session)->mode;     // must be read before the split-screen test (0x737A7)
     if (q->splitScreen && mode->IsCooperative()) {
         Kind(this)[q->count] = 0xB;
         if (ra == 0 && rb == 0) {
-            unsigned char f0 = (&g_73B934)[0];
+            unsigned char f0 = (&g_localCrashPickups)[0];
             Arg(this)[q->count] = (f0 & 1) ? 7 : (f0 & 4) ? 6 : (f0 & 2) ? 5 : 0;
             int value;
             if (!q->splitScreen) {
                 value = 0;
             } else {
-                unsigned char f1 = (&g_73B934)[0x27e0];
+                unsigned char f1 = (&g_localCrashPickups)[0x27e0];
                 value = (f1 & 1) ? 7 : (f1 & 4) ? 6 : (f1 & 2) ? 5 : 0;
             }
             Value(this)[q->count] = value;
@@ -665,7 +665,7 @@ void CB3CrashAftermathPage::QueueTwoPlayerRows(bool flag)
         Value(this)[q->count] = 0;
         q->count++;
     }
-    int mine = g_73B938;
+    int mine = g_localCrashScore;
     int other = g_73E118;
     Kind(this)[q->count] = 0x12;
     if (mine == other) {

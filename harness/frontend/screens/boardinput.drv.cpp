@@ -166,7 +166,7 @@ void CB3RoadRageResultsPage::Release() {}
 CB3RoadRageResultsPage g_screen;
 void (*volatile g_keepSize)(CVec2 *, int, SFeTextBox *) = FeTextBoxSize;
 void *volatile g_escape[] = { &g_onlineBoard, &g_widgetMgr.m_table.m_active, g_netSessionStorage, &g_session, &g_feFade.m_strings.m_next,
-                              g_fe_56D810, g_fe_467738, g_onlinePlayers, &g_fe_5A3759, &g_fe_5A375A, &g_textBank };
+                              g_fe_56D810, g_fe_467738, g_onlinePlayers, &g_onlineStage, &g_onlineMenus, &g_textBank };
 
 // Other callers of the aligned callees (the game's callers hold aligned frames too).
 __declspec(noinline) void AlignedCallerA(CB3RoadRageResultsPage *s, int n)
@@ -183,7 +183,7 @@ __declspec(noinline) void AlignedCallerB(CB3RoadRageResultsPage *s, int n)
 }
 __declspec(noinline) void CallBoardOpen(CB3RoadRageResultsPage *s, int n)
 {
-    Func_8B210(n, s);
+    PrepareRoadRageResultsPage(n, s);
 }
 // esc30: the aligned frame lives in its own helper so the ALIGN_UNTRUSTED_CALL below really is untrusted (esc29).
 __declspec(noinline) void AlignedHelper(CB3OnlineCrashResultsPage *s, int n, float v, UTF16 *dst, const SOnlineBoardRow *row)
@@ -219,5 +219,5 @@ void (*volatile g_keepDrawPrompt)(const CVec2 *, const CVec2 *, unsigned short *
 extern "C" __declspec(dllexport) void HarnessEntry(CB3OnlineCrashResultsPage *s, int n, float v, UTF16 *dst, const SOnlineBoardRow *row)
 {
     AlignedHelper(s, n, v, dst, row);
-    ALIGN_UNTRUSTED_CALL(Func_8B210(g_ssSink[3], &g_screen));
+    ALIGN_UNTRUSTED_CALL(PrepareRoadRageResultsPage(g_ssSink[3], &g_screen));
 }

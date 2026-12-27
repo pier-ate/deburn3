@@ -4,7 +4,7 @@ bool g_reqPause, g_reqPauseHold, g_reqPauseOff, g_reqPauseOn, g_reqPauseState, g
 int  g_420C60;
 // esc482: 0x165F0's globals that were still unresolved (all at 0x10000000 under /FORCE:UNRESOLVED).
 #include "core/inobject.h"
-#define g_feFlag555D5A IN_OBJECT(g_widgetMgr, 0x5e2a, bool *)  // 0x00555D5A
+#define g_padPromptActive IN_OBJECT(g_widgetMgr, 0x5e2a, bool *)  // 0x00555D5A
 class CViewCamera;
 float g_3EAD58 = -1.0f;
 char *g_slotData;

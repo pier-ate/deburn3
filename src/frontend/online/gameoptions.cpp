@@ -45,7 +45,7 @@
 #include "render/graphicsmgr.h"
 
 // The file's own constants, in the game's order. The names of the derived ones decide their order in memory: do not rename.
-extern const int g_fe_393758[5] = { 709, 712, 714, 710, 713 }; // 0x00393758
+extern const int g_raceTypeTextIds[5] = { 709, 712, 714, 710, 713 }; // 0x00393758
 extern const int g_categoryTextIds[9] = { 959, 958, 350, 351, 352, 353, 354, 355, 356 }; // 0x0039376C
 const float krHelpTextHeight = 26.0f;
 
@@ -131,12 +131,12 @@ static __forceinline void OpenScreenPickTail(CB3OnlineGameOptionsPage *screen)
 }
 CgsID PickRandomTrackB();
 CgsID __stdcall PickRandomTrackInRegion(int region);
-void __stdcall Func_9BF20(CB3OnlineGameOptionsPage *screen, CgsID id);
+void __stdcall SelectOnlineTrack(CB3OnlineGameOptionsPage *screen, CgsID id);
 
-// FUNCTION: 0x000995f0 ?OpenOnlineScreen995F0@@YG_NPAX0_N@Z
+// FUNCTION: 0x000995f0 ?OpenOnlineGameOptions@@YG_NPAX0_N@Z
 // Opens the options screen for the lobby game record `request`, whose earlier choices are selected again. `flag`
 // picks one of two captions and starts from random choices instead. Returns true.
-bool __stdcall OpenOnlineScreen995F0(void *request, void *screenArg, bool flag)
+bool __stdcall OpenOnlineGameOptions(void *request, void *screenArg, bool flag)
 {
     CB3OnlineGameOptionsPage *screen = (CB3OnlineGameOptionsPage *)screenArg;
     // SetCurrentScreen (frontend/screenmgr.h) written out: the title buffer is taken between its two halves. The four
@@ -235,7 +235,7 @@ bool __stdcall OpenOnlineScreen995F0(void *request, void *screenArg, bool flag)
                 if (screen->m_randomTrack)
                     *(CgsID *)&screen->m_pairs[0] = PickRandomTrackB();
                 else
-                    Func_9BF20(screen, OnlGameTrack(ONL_FLD(void *, screen, 0xF0)));
+                    SelectOnlineTrack(screen, OnlGameTrack(ONL_FLD(void *, screen, 0xF0)));
             } else if (screen->m_randomTrack) {
                 void *game = ONL_FLD(void *, screen, 0xF0);
                 int region = GetTrackRegion(FindTrackIndex(OnlGameTrack(game)));
@@ -253,7 +253,7 @@ bool __stdcall OpenOnlineScreen995F0(void *request, void *screenArg, bool flag)
                 }
                 g_widgetMgr.m_vOptionsSelect.SetItemEnabled(1, true);
             } else {
-                Func_9BF20(screen, OnlGameTrack(ONL_FLD(void *, screen, 0xF0)));
+                SelectOnlineTrack(screen, OnlGameTrack(ONL_FLD(void *, screen, 0xF0)));
             }
             OpenScreenPickTail(screen);
             break;
@@ -263,7 +263,7 @@ bool __stdcall OpenOnlineScreen995F0(void *request, void *screenArg, bool flag)
             if (screen->m_randomTrack)
                 *(CgsID *)((char *)screen + 0x218) = PickRandomCrashEvent();
             else
-                Func_9BF20(screen, OnlGameVehicle(ONL_FLD(void *, screen, 0xF0)));
+                SelectOnlineTrack(screen, OnlGameVehicle(ONL_FLD(void *, screen, 0xF0)));
             break;
         }
     }
@@ -442,9 +442,9 @@ void CB3OnlineGameOptionsPage::UpdateRoadRageMenu()
         ChangeTrackOption();
 }
 
-extern const int g_fe_393758[];         // 0x00393758 (.rdata: text ids of the page-0 options)
+extern const int g_raceTypeTextIds[];         // 0x00393758 (.rdata: text ids of the page-0 options)
 
-extern CVec2 g_fe_4A2F90;               // 0x004A2F90 (0, 0) the panel pivot
+extern CVec2 g_gameOptionsPanelPivot;               // 0x004A2F90 (0, 0) the panel pivot
 
 struct SMenuRange                       // a number item's range: its value goes from min to max
 {
@@ -728,7 +728,7 @@ void CB3OnlineGameOptionsPage::ChangeTrackOption()
         }
         CFeSpriteSetup *panel = (CFeSpriteSetup *)g_feFade.m_texDict.Alloc(root, g_widgetMgr.m_text.m_layer);
         g_widgetMgr.m_text.Raw<void *>(0x34) = panel;
-        panel->SetupPanelEx(&kHelpPanelAnchor, &g_fe_4A2F90, &kHelpPanelSize, 0x11b, 0);
+        panel->SetupPanelEx(&kHelpPanelAnchor, &g_gameOptionsPanelPivot, &kHelpPanelSize, 0x11b, 0);
         return;
     }
     unsigned __int64 flags = w.Raw<unsigned __int64>(0x10) | 0x10;    w.SetPrompts(flags, 3);
@@ -845,7 +845,7 @@ void CB3OnlineGameOptionsPage::ChangeCrashOption()
         }
         CFeSpriteSetup *panel = (CFeSpriteSetup *)g_feFade.m_texDict.Alloc(root, g_widgetMgr.m_text.m_layer);
         g_widgetMgr.m_text.Raw<void *>(0x34) = panel;
-        panel->SetupPanelEx(&kHelpPanelAnchor, &g_fe_4A2F90, &kHelpPanelSize, 0x11b, 0);
+        panel->SetupPanelEx(&kHelpPanelAnchor, &g_gameOptionsPanelPivot, &kHelpPanelSize, 0x11b, 0);
         return;
     }
     unsigned __int64 flags = w.Raw<unsigned __int64>(0x10) | 0x10;    w.SetPrompts(flags, 3);
@@ -1029,7 +1029,7 @@ void CB3OnlineGameOptionsPage::SetupRaceOptions()
         header->count = n;
     }
     SMenuBody *body = (SMenuBody *)(p + 8);
-    InitBodyChoice((SMenuBody *)(p + 8), g_textBank->strings[0x2b9], (void *)g_fe_393758, 5, 0, (int)(p + 0x98));
+    InitBodyChoice((SMenuBody *)(p + 8), g_textBank->strings[0x2b9], (void *)g_raceTypeTextIds, 5, 0, (int)(p + 0x98));
     InitBodyChoice((SMenuBody *)(p + 0x1c), g_textBank->strings[0x2ad], p + 0x10c, *(int *)(p + 0x11c), BodyDisabled((SMenuBody *)(p + 8), m_mode), 0);
     if (*(int *)(p + 0x210) > 1)
         InitBodyChoice((SMenuBody *)(p + 0x30), g_textBank->strings[0x2ba], p + 0x1c0, *(int *)(p + 0x210), BodyDisabled(body, m_mode), 0);
@@ -1123,7 +1123,7 @@ void CB3OnlineGameOptionsPage::SetupRoadRageOptions()
         header->count = n;
     }
     SMenuBody *body = (SMenuBody *)(p + 8);
-    InitBodyChoice((SMenuBody *)(p + 8), g_textBank->strings[0x2b9], (void *)g_fe_393758, 5, 0, (int)(p + 0x98));
+    InitBodyChoice((SMenuBody *)(p + 8), g_textBank->strings[0x2b9], (void *)g_raceTypeTextIds, 5, 0, (int)(p + 0x98));
     InitBodyChoice((SMenuBody *)(p + 0x1c), g_textBank->strings[0x2ad], p + 0x10c, *(int *)(p + 0x11c), BodyDisabled((SMenuBody *)(p + 8), m_mode), 0);
     if (*(int *)(p + 0x210) > 1)
         InitBodyChoice((SMenuBody *)(p + 0x30), g_textBank->strings[0x2ba], p + 0x1c0, *(int *)(p + 0x210), BodyDisabled(body, m_mode), 0);
@@ -1223,7 +1223,7 @@ void CB3OnlineGameOptionsPage::SetupCrashOptions()
         header->count = n;
     }
     SMenuBody *body = (SMenuBody *)(p + 8);
-    InitBodyChoice((SMenuBody *)(p + 8), g_textBank->strings[0x2b9], (void *)g_fe_393758, 5, 0, (int)(p + 0x98));
+    InitBodyChoice((SMenuBody *)(p + 8), g_textBank->strings[0x2b9], (void *)g_raceTypeTextIds, 5, 0, (int)(p + 0x98));
     InitBodyChoice((SMenuBody *)(p + 0x1c), g_textBank->strings[0x2bb], p + 0x548, *(int *)(p + 0x6e0), BodyDisabled((SMenuBody *)(p + 8), m_mode), 0);
     SMenuBody *body3 = (SMenuBody *)(p + 0x30);
     if (mode2) {
@@ -1291,11 +1291,11 @@ static __forceinline bool RowDisabled(const SMenuBody *b, int mode)
     return false;
 }
 
-// FUNCTION: 0x0009bf20 ?Func_9BF20@@YGXPAVCB3OnlineGameOptionsPage@@_K@Z
+// FUNCTION: 0x0009bf20 ?SelectOnlineTrack@@YGXPAVCB3OnlineGameOptionsPage@@_K@Z
 // Selects the screen's entries for one id. In modes 0/1 it is a track: finds the track's region (m_region), then
 // rebuilds the list of listed, open tracks of that region (ids at +0x120, text ids at +0x1c0, count at +0x210) and
 // selects the entry holding `id`. In the other modes it is an event, looked up in the table at +0x218 (count +0x6e0).
-void __stdcall Func_9BF20(CB3OnlineGameOptionsPage *screen, CgsID id)
+void __stdcall SelectOnlineTrack(CB3OnlineGameOptionsPage *screen, CgsID id)
 {
     char *p = (char *)screen;
     if (screen->m_mode != 0 && screen->m_mode != 1) {
@@ -1367,5 +1367,5 @@ void __stdcall Func_9BF20(CB3OnlineGameOptionsPage *screen, CgsID id)
 }
 
 // ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
-CVec2 g_fe_4A2F90(0.0f, 0.0f);                           // 0x004A2F90
+CVec2 g_gameOptionsPanelPivot(0.0f, 0.0f);                           // 0x004A2F90
 // ==== end of data ====

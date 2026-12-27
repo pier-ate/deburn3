@@ -105,7 +105,7 @@ struct CCarView
     void ClearTowing(bool hit, CCarDamageView *damage, char *player);
     };
 // 0x00125D70 (stdcall, car, flag, limit): is the car or (with flag) a wheel tilted past `limit`?
-bool __stdcall Func_125D70(CCarView *car, bool flag, float limit);
+bool __stdcall IsTouchingLevelSurface(CCarView *car, bool flag, float limit);
 // 0x00120AA0 (a=ECX, b=EAX): removes from each car's m_angMomentum the part along its matrix's first row (x1.5).
 void DampPitch(CCarView *a, CCarView *b);
 // 0x00120880 / 0x00120990 (a=ECX, b=EAX): same as DampPitch for matrix rows 1 (x2.0) and 2 (x1.5).
@@ -133,7 +133,7 @@ CMatrix LookAt(const CVec4 &fwd, const CVec4 &up);
 // 0x00125A50 is DetachPart (gamemodes/carparts.h).
 
 // 0x00104840 (aicarphysics.cpp; car=EDX).
-void __fastcall Func_104840(int unused, CPlayerCar *car);
+void __fastcall ClearContactState(int unused, CPlayerCar *car);
 // 0x001213C0 (car=EDX).
 void ResetForces(CCarView *car);
 // 0x00111340 (surfaces.cpp; same shape, returns the car).

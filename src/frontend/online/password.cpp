@@ -65,7 +65,7 @@ inline float UnplacedConstants255(float r) { return r * krPopupWidth; }
 
 #define g_fe_559F8C IN_OBJECT(g_screenMgr, 0xbfc, char (*)[])  // 0x00559F8C
 extern struct CFeHelpText g_feHelp;  // 0x0046889C
-#define g_fe_46889C IN_OBJECT(g_feHelp, 0, CFeHelpText *)  // 0x0046889C the single help entry
+#define g_singleHelp IN_OBJECT(g_feHelp, 0, CFeHelpText *)  // 0x0046889C the single help entry
 extern CVec2 g_feOpenPivot;                     // 0x004A2F70
 
 // A 64-bit id as the two dword parameters the lobby request carries it in. The id must be taken by value, the low half
@@ -114,10 +114,10 @@ bool __stdcall PrepareGameCreatePage(void *screen, void *MATCH_VOLATILE request)
                                       krBoxPixelWidth, 0x67, 0);
 
     const unsigned short *help = RawAt<unsigned short *>(screen, 4);
-    g_fe_46889C.list.pos = 0;
-    g_fe_46889C.text = help;
-    g_fe_46889C.list.count = 1;
-    g_widgetMgr.m_helpBar.SetHelp(&g_fe_46889C, krPopupTop, &g_fe_46889C.list, 1);
+    g_singleHelp.list.pos = 0;
+    g_singleHelp.text = help;
+    g_singleHelp.list.count = 1;
+    g_widgetMgr.m_helpBar.SetHelp(&g_singleHelp, krPopupTop, &g_singleHelp.list, 1);
 
     RawAt<char>(screen, 0x2C) = 0;
     g_netSession.ClearBufferedMessages();
@@ -204,8 +204,8 @@ void CB3OnlineGameCreatePage::Update()
             // Joins the lobby with the "password" request.
             SLobbyRequest request;
             request.slot = -1;
-            request.a = g_fe_463B70;
-            request.b = g_fe_463B74;
+            request.a = g_onlineCarId;
+            request.b = g_onlineCarIdHi;
             request.c = 0;
             request.password = "password";
             request.callbackA = NetSessionLobbyCallbackA;

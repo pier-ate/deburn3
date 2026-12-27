@@ -116,7 +116,7 @@ bool CB3CarouselComponent::Prepare(int a, int sel, int mode, bool c)
     g_sink[17] = (int)this + x;
     return true;
 }
-extern CVec2 g_fe_4A3210;
+extern CVec2 g_carouselUpArrowUv0;
 // 0x1C6850 CFeTexDict::Alloc: this=ECX, layer=EAX, parent on the stack (ret 4); calls out.
 CFeSpriteDef *CFeTexDict::Alloc(int parent, int layer)
 {
@@ -125,7 +125,7 @@ CFeSpriteDef *CFeTexDict::Alloc(int parent, int layer)
     g_clob();
     return (CFeSpriteDef *)g_sink[21];
 }
-void *volatile g_escapeBD180[] = { &g_feFade.m_texDict.m_textureId, &g_feFade.m_texDict.m_layers, (void *)&krSecondCaptionY,&g_fe_406900, &g_fe_406908, &g_fe_406910, &g_fe_406918, &g_fe_406920, &g_fe_406928, &g_fe_406930, &g_fe_4A3210 };
+void *volatile g_escapeBD180[] = { &g_feFade.m_texDict.m_textureId, &g_feFade.m_texDict.m_layers, (void *)&krSecondCaptionY,&g_carouselPivot, &g_carouselUpArrowPosition, &g_carouselDownArrowPosition, &g_carouselArrowSize, &g_carouselDownArrowUv1, &g_carouselDownArrowUv0, &g_carouselUpArrowUv1, &g_carouselUpArrowUv0 };
 // 0xD6320: this=EAX, a/index/c on the stack, mode=EBX (ret 0xC).
 bool CB3RewardImageComponent::ShowReward(int a, int index, int c, int mode)
 {
@@ -244,13 +244,13 @@ bool CIdList::Contains(CgsID id) { g_ac03cSink = (int)id - (int)this; g_ac03cFp(
 
 // p120_fe: externals of the lobby page/slot functions (never called by this TU).
 void __stdcall FillCarouselEntries(CB3CarouselComponent *w) { g_ac03cSink = (int)w; g_ac03cFp(); }
-// Func_BCF50: now defined in the included carousel.cpp (p229_fe); its externals (never called by this TU):
+// LayoutClassName: now defined in the included carousel.cpp (p229_fe); its externals (never called by this TU):
 extern float g_fe_57004C;  extern float g_fe_56FFC4;
 #include "track/texdict.h"
 CTexture *CTexDict::Find(const char *name) { g_ac03cSink = (int)name; g_ac03cFp(); return (CTexture *)g_ac03cSink; }
 void Draw2DSprite(CFeSprite *spr, void *ctx) { g_ac03cSink = (int)spr; g_ac03cFp(); }
 #include "frontend/widgets/fe_setimage.h"
-void __stdcall Func_BCBA0(CB3CarouselComponent *w) { g_ac03cSink = (int)w + 1; g_ac03cFp(); }
+void __stdcall LayoutVisibleEntries(CB3CarouselComponent *w) { g_ac03cSink = (int)w + 1; g_ac03cFp(); }
 // CCarouselView::SetColour (0xBE1B0): the real body, from src/frontend/widgets/carousel.cpp.
 int GetVehicleClass(CgsID id) { g_ac03cSink = (int)id; g_ac03cFp(); return g_ac03cSink; }
 int CIdList::CountOfClass(int cls) { g_ac03cSink = cls + (int)this; g_ac03cFp(); return g_ac03cSink; }

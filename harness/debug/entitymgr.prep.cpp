@@ -1,4 +1,4 @@
-// Callee stand-ins only EntityMgr_Prepare (0x1AE340) calls, batch p592_stand; the shared ones are in entitymgr.lobby.cpp. Each is
+// Callee stand-ins only RenderWorldView (0x1AE340) calls, batch p592_stand; the shared ones are in entitymgr.lobby.cpp. Each is
 // shaped to the registers the original's call sites load (the pack lists them: convprobe per callee). Callees defined in the
 // real src/debug/entitymgr.cpp (RenderStreamLit, RenderStream, DrawDebugBuffer, RenderRaceCars, RenderStreamDecals) are not stood in.
 // Only built with /DB3_PREPARE_CASE (python tools/harness.py <src + every harness/debug/entitymgr.*.cpp> --flags

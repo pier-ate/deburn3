@@ -89,7 +89,7 @@ void CB3BehaviourEffect::Update(CFlowPoseObj *obj, float dt)
     if (m_1C == 0) {
         m_0C = dt + m_0C;
     } else if (m_1C == 1) {
-        dt = (float)g_audio4D53AC * g_timeStep;
+        dt = (float)g_lastStepFrames * g_timeStep;
         m_0C = dt + m_0C;
     }
     if (m_mode != 2 && m_0C >= m_from) {

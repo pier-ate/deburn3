@@ -57,7 +57,7 @@ const float krByteToUnit = 0.003921569f;                                // 1 / 2
 inline float UnplacedConstants109(float r) { return r * krByteToUnit; }
 
 
-extern CB3HUDScoreList g_hudWidget3AB3C8;      // 0x003FDFF0
+extern CB3HUDScoreList g_scoreListWidget;      // 0x003FDFF0
 extern CB3HUDEscapeDistance  g_distanceWidget;       // 0x003FE410
 extern CB3HUDTimer     g_timerWidget;          // 0x003FDFA8
 // The widgets of the two players are separate globals, not arrays: other widgets lie between them.
@@ -204,7 +204,7 @@ CB3HUDTakedowns g_awardsWidget0;                         // 0x003FDE70
 CB3HUDCrashStyle g_crashBreaker0;                        // 0x003FDF10
 CB3HUDCrashTimer g_countdownWidget;                      // 0x003FDF70
 CB3HUDTimer g_timerWidget;                               // 0x003FDFA8
-CB3HUDScoreList g_hudWidget3AB3C8;                       // 0x003FDFF0
+CB3HUDScoreList g_scoreListWidget;                       // 0x003FDFF0
 CB3HUDPrimaryMessage g_strikeWidget0;                    // 0x003FE268
 CB3HUDEscapeDistance g_distanceWidget;                   // 0x003FE410
 CBlankWidget g_blankWidget;                              // 0x003FE460
@@ -226,7 +226,7 @@ CB3HUDCrashCombo g_popupBarWidget;                       // 0x003FF338
 // Prepares the score list and, in layout 9, the timer; once the race is finished the escape distance takes the timer's place.
 void __stdcall HudInitModeWidgets(CB3HUDManager *hud)
 {
-    g_hudWidget3AB3C8.Init();
+    g_scoreListWidget.Init();
     if (hud->m_174 == 9) {
         if (g_raceState.racerPool[0].progress.finished) {
             g_distanceWidget.m_active = false;
@@ -273,9 +273,9 @@ void CB3HUDManager::PrepareNormalComponents()
         break;
     case 9:
         g_barWidget0.Prepare(0, 1, 0, 0);
-        g_hudWidget3AB3C8.m_ready = false;     // +0x260
-        g_hudWidget3AB3C8.m_anchor0 = 1;
-        g_hudWidget3AB3C8.m_flags0 = 1;
+        g_scoreListWidget.m_ready = false;     // +0x260
+        g_scoreListWidget.m_anchor0 = 1;
+        g_scoreListWidget.m_flags0 = 1;
         g_boostWidget0.Init(3, 1, 0, true, false, &g_letterbox);
         g_speedWidget0.Init(0, 5, 1);
         g_blankWidget.Init(5, 1, 0);

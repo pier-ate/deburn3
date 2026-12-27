@@ -18,12 +18,12 @@
 void CB3BuddyReadMailComponent::UpdateFrame(int arg) { g_feClob(); }   // elsewhere in the TU
 CB3BuddyReadMailComponent g_widget;
 
-CVec2 g_fe_406850;
+CVec2 g_readMailPosition;
 
 extern CFeTextBoxParams g_fe_56FF58;
 // esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_fe_56FF78, g_fe_56FF00
 // esc312: re-escaped g_feFade.m_strings.m_next (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
-void *volatile g_escape508[] = { &g_feFade.m_texDict.m_textureId, /* esc284: g_fe_406850 unescaped (game W0 A0) */ &g_fe_56FF58, &g_feFade.m_selected, &g_feFade.m_strings.m_next };
+void *volatile g_escape508[] = { &g_feFade.m_texDict.m_textureId, /* esc284: g_readMailPosition unescaped (game W0 A0) */ &g_fe_56FF58, &g_feFade.m_selected, &g_feFade.m_strings.m_next };
 // esc690 (tools/escadd.py --each): g_textBank and g_graphicsManager.m_fontSmall escape as in the whole-program link (0xBC4F0
 // 263 -> 247 / 261 alone); g_graphicsManager.m_font must stay unescaped here (313).
 void *volatile g_esc508b[] = { &g_textBank, &g_graphicsManager.m_fontSmall, &g_graphicsManager.m_font };

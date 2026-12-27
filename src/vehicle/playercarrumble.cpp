@@ -323,7 +323,7 @@ public:
 };
 
 // Members of the game's big objects. Must be reached through the object: as globals of their own they change the code of 0x11D460.
-#define g_fe_5A3759 IN_OBJECT(g_netSession, 0x30dd9, bool *)    // 0x005A3759 (app/racetask.h)
+#define g_onlineStage IN_OBJECT(g_netSession, 0x30dd9, bool *)    // 0x005A3759 (app/racetask.h)
 #define g_modeA IN_OBJECT(g_game, 0x2de5c, char (*)[])          // 0x004D4FFC (app/racetask.h)
 #define g_modeB IN_OBJECT(g_game, 0x2ded0, char (*)[])          // 0x004D5070 (app/racetask.h)
 
@@ -1330,7 +1330,7 @@ void CPlayerCar::AdvanceSteps(int a, int steps)
 // Must stay a wrapper: a direct call from the functions below changes the registers of 0x10DCA0 and 0x10DD20.
 static __forceinline void CrashStartRacer(void *car, int slot, int zeroB, int zeroA)
 {
-    StartCrashOfRaceCar(g_64ACE8, (CSlotCar *)car, slot, zeroB, zeroA);
+    StartCrashOfRaceCar(g_crashActionDirector, (CSlotCar *)car, slot, zeroB, zeroA);
 }
 static inline float MvpSinPoly(float x)
 {
@@ -1933,8 +1933,8 @@ void CVehicle::UpdateSuspension(float dt)
     SuspensionStep(dt);
 }
 
-#define g_racerSlots73A1A8 IN_OBJECT(g_world, 0x12b7a8, char (*)[])       // 0x0073A1A8 racer pointers
-#define g_racerSlotObjs64B38C IN_OBJECT(g_world, 0x3c98c, char (*)[])     // 0x0064B38C g_racerSlots[i].m_object (stride 0x30)
+#define g_scoreRacers IN_OBJECT(g_world, 0x12b7a8, char (*)[])       // 0x0073A1A8 racer pointers
+#define g_racerSlotCars IN_OBJECT(g_world, 0x3c98c, char (*)[])     // 0x0064B38C g_racerSlots[i].m_object (stride 0x30)
 // The session mode's vtable as an interface with no definitions (slot 25 = +0x64: the scrape/contact event).
 struct CMvpModeSlots
 {
@@ -2129,9 +2129,9 @@ int CVehicle::DoDrivingWorldCollision()
                 racer = CarAt<char *>(c, 0x13F4);
                 int slot = CarAt<signed char>(racer, 0x19BC);
                 int other = CarAt<int>(racer, 0x1650);
-                char *o = other != -1 ? ((char **)g_racerSlots73A1A8)[other] : 0;
+                char *o = other != -1 ? ((char **)g_scoreRacers)[other] : 0;
                 if (o && (o[0x162E + slot] || o[0x1628 + slot])) {
-                    mode->S25(2, *(int *)(g_racerSlotObjs64B38C + CarAt<signed char>(o, 0x19BC) * 0x30), c, 1.0f);
+                    mode->S25(2, *(int *)(g_racerSlotCars + CarAt<signed char>(o, 0x19BC) * 0x30), c, 1.0f);
                     return acc.countSteep;
                 }
             }
@@ -2903,7 +2903,7 @@ void __stdcall ApplyDrivingForces(CVehicle *car, float dt)
             float lonF = slon * g;
             if (c[0x1446] && lonF > 0.0f) {
                 // Launch: the tyres pull harder (x4 in the two special session modes, else x8).
-                void *mode = g_fe_5A3759 ? *(void **)((char *)g_session + 0x1B8) : 0;
+                void *mode = g_onlineStage ? *(void **)((char *)g_session + 0x1B8) : 0;
                 if (mode && (mode == (void *)g_modeA || mode == (void *)g_modeB))
                     lonF *= krLaunchPullSpecial;
                 else
@@ -3231,7 +3231,7 @@ void CCarSlot9Base::StepPhysics(int arg)
     rec.surface = 0x26;
     rec.z8 = 0;
     rec.zC = 0;
-    StartCrashInline(g_64ACE8, (CSlotCar *)this, CarAt<signed char>(CarAt<char *>(this, 0x13F4), 0x19BC), 0, (int)&rec);
+    StartCrashInline(g_crashActionDirector, (CSlotCar *)this, CarAt<signed char>(CarAt<char *>(this, 0x13F4), 0x19BC), 0, (int)&rec);
     int finish = g_envSlotValue[CarAt<signed char>(CarAt<char *>(this, 0x13F4), 0x19BC)];
     if (finish == 2) {
         ((CSlotCar *)this)->FireAirRamWithDirection(0x10, 0.65f, (char *)m_matrix + 0x10);
@@ -3341,7 +3341,7 @@ void __fastcall CarGatherContacts(CVehicle *car)
     if (CarAt<char>(c, 0x1169))
         car->CollideWheels();
     if (CarAt<char>(c, 0x212))
-        HandleCrashingVehicleWorldCollision((CRecordTable *)g_64ACE8, car);
+        HandleCrashingVehicleWorldCollision((CRecordTable *)g_crashActionDirector, car);
 }
 
 // Must stay a wrapper (see the note at the declaration of CarGatherContacts above).
@@ -3360,7 +3360,7 @@ void CVehicle::CrashStep(float dt)
 {
     char *c = (char *)this;
     bool half = false;
-    if (g_fe_5A3759) {
+    if (g_onlineStage) {
         void *mode = *(void **)((char *)g_session + 0x1B8);
         if (mode && (mode == g_modeA || mode == g_modeB))
             half = true;

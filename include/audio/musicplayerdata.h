@@ -41,7 +41,7 @@ class CMusicPlayerImpl;
 void __stdcall LoadTrackBank(int *b, int *a, CgsID track, char *path, bool kind, bool flag);
 
 // 0x001551E0 (ret 4): builds the path of the track bank of the current event into `path`.
-void __stdcall Func_1551E0(char *path);
+void __stdcall BuildEventDjBankPath(char *path);
 
 
 // Path pieces (pointer tables in .data, 0x003EC8D8-0x003EC908).
@@ -50,7 +50,7 @@ extern const char *g_awdName;               // 0x003EC8D4
 extern const CgsID kIdentSound;        // 0x0039D468 (rdata)
 // Music volume scales (0x003EC928.., with g_sfxScaleA/B in input/options.h) and their defaults
 // (0x003EC938: pairs, CMusicPlayer::Init copies entries 0, 2, 4, 6).
-extern float g_sfxScaleC;                   // 0x003EC930 (0.455)
+extern float g_menuMusicFadeScale;                   // 0x003EC930 (0.455)
 extern float g_sfxScaleD;                   // 0x003EC934 (0.6)
 extern float g_sfxScaleDefaults[];          // 0x003EC938
 // Path pieces of the EATrax soundtrack files (0x1537C0: "%s%s%s%s" into CMusicPlayerImpl+0x4C4).

@@ -58,17 +58,17 @@ float g_breakerRandScale;
 void *volatile harness_escape_ta[] = {&g_trackAudio};
 
 extern int g_audio3EC42C;
-// g_valueDB, g_ambientFlag4A1DD0: trackaudio.vdbptr.nogl.cpp
-extern const char *g_cfg3EC32C;
-extern float g_audio3EC41C;  extern float g_audio3EC418;
-extern const char *g_trkGroup3EC3A4;
-extern const char *g_trkGroup3EC3A8;
-extern const char *g_trkGroup3EC3AC;
-extern const char *g_trkGroup3EC3B0;
-extern const char *g_trkGroup3EC3B4;
-extern const char *g_trkGroup3EC3B8;
-extern const char *g_trkGroup3EC3BC;
-extern const char *g_trkGroup3EC3C0;
+// g_valueDB, g_forceRadiatorSteam: trackaudio.vdbptr.nogl.cpp
+extern const char *g_payloadSoundCfg;
+extern float g_crashStreamScaleStart;  extern float g_crashStreamScale;
+extern const char *g_payloadBarrelGroup;
+extern const char *g_payloadCrateGroup;
+extern const char *g_payloadBoatGroup;
+extern const char *g_payloadHayBaleGroup;
+extern const char *g_payloadHayDrumGroup;
+extern const char *g_payloadCableDrumGroup;
+extern const char *g_payloadContainerGroup;
+extern const char *g_payloadLogGroup;
 void *volatile harness_escape_vdb[] = { 0 };
 // 0x3EC414 is only ever read in the game (initialised data): not escaped, so LTCG knows no call writes it and
 // callers keep it in a register across calls (EBP in 0x14D5F0/0x14D8A0) (esc32).
@@ -145,9 +145,9 @@ extern "C" __declspec(dllexport) void HarnessEntry(CTrackAudio *ta, CSoundMgr *m
     ((CSoundParams *)&ta->At<char>(0x7E8))->UpdateFade(&pos3, (CVoice **)&ta->At<char>(0x868),
                                                        g_worldTime, 1.0f, g_vol);   // 0x151AFC
 }
-extern unsigned g_audio3EC404;
-extern float g_audio3EC408;
-void *volatile harness_escape_ta2[] = {&g_audio3EC404};
+extern unsigned g_hornOdds;
+extern float g_hornLoopVolume;
+void *volatile harness_escape_ta2[] = {&g_hornOdds};
 
 // MakeSoundPath 0x1CC260: the original passes the name in ESI and dir/ext/out/p4 on the stack: it forwards
 // name straight to BuildLangDir 0x1CC130 (p4=EAX, name=ESI). Shaped like the real pair (src/auto/b3_cg1_audio_audioengine.cpp).

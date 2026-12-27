@@ -20,11 +20,11 @@ SGameProgress g_progress;
 CB3ProfileCalculatedData g_calculatedData;   // 0x0044CFC8 (o5x: its address is taken in the game: a store through a pointer may change it)
 void *volatile g_b1aEsc[] = { &g_profile, &g_progress, &g_calculatedData };
 
-// 0x1BD10 ProfileCar: no arguments, returns the car id in EDX:EAX.
-CgsID ProfileCar() { g_b1aClob(); return g_b1aCar; }
-// 0x1BAB0 / 0x1BBA0 CarAOf / CarBOf: profile=EAX.
-CgsID CarAOf(const SProfileRecord *profile) { g_b1aSink[0] = (int)profile; g_b1aClob(); return g_b1aCar; }
-CgsID CarBOf(const SProfileRecord *profile) { g_b1aSink[1] = (int)profile; g_b1aClob(); g_b1aSink[2] = 1; return g_b1aCar; }
+// 0x1BD10 GetFavouriteVehicleID: no arguments, returns the car id in EDX:EAX.
+CgsID GetFavouriteVehicleID() { g_b1aClob(); return g_b1aCar; }
+// 0x1BAB0 / 0x1BBA0 GetLongestOncomingVehicle / GetLongestDriftVehicle: profile=EAX.
+CgsID GetLongestOncomingVehicle(const SProfileRecord *profile) { g_b1aSink[0] = (int)profile; g_b1aClob(); return g_b1aCar; }
+CgsID GetLongestDriftVehicle(const SProfileRecord *profile) { g_b1aSink[1] = (int)profile; g_b1aClob(); g_b1aSink[2] = 1; return g_b1aCar; }
 // 0x1EF80 / 0x1EFB0 TrackRecords / EventRecords: records and a 64-bit id on the stack, ret 0xC.
 struct SRecords; struct STrackRecords; struct SEventRecords;
 STrackRecords *__stdcall TrackRecords(SRecords *records, CgsID track)

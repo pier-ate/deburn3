@@ -73,7 +73,7 @@ static inline bool ListPrev(CFeListPos *l)
 
 #include "profile/calculateddata.h"
 extern struct CFeHelpText g_feHelp;  // 0x0046889C
-#define g_fe_46889C IN_OBJECT(g_feHelp, 0, CFeHelpText *)  // 0x0046889C
+#define g_singleHelp IN_OBJECT(g_feHelp, 0, CFeHelpText *)  // 0x0046889C
 
 // FUNCTION: 0x0007be00
 // Makes the screen current, snapshots the profile, fills in its seven entries and lays the menu out.
@@ -121,10 +121,10 @@ bool CB3MyBurnoutPage::Activate()
     g_widgetMgr.m_prompts.Prepare(0x105, 3);
     g_widgetMgr.m_promptBar.Refresh();
     const unsigned short *help = g_textBank->strings[0xD8];
-    g_fe_46889C.list.pos = 0;
-    g_fe_46889C.text = help;
-    g_fe_46889C.list.count = 1;
-    g_widgetMgr.m_helpBar.SetHelp(&g_fe_46889C, krPopupTop, &g_fe_46889C.list, 0);
+    g_singleHelp.list.pos = 0;
+    g_singleHelp.text = help;
+    g_singleHelp.list.count = 1;
+    g_widgetMgr.m_helpBar.SetHelp(&g_singleHelp, krPopupTop, &g_singleHelp.list, 0);
     ShowPanel(m_selection);
     return true;
 }
@@ -201,8 +201,8 @@ typedef char CheckOffset_SStatsList[offsetof(SStatsView, list) == 0x6C0 ? 1 : -1
 
 extern CVec4F g_fe_4A2C70;              // 0x004A2C70 shadow colour
 // The picture row the widget at 0x556E00 (CB3ImageRowComponent::Setup) gets from 0x7CB90.
-extern CVec4F g_fe_403680;
-extern CVec2 g_fe_403660, g_fe_403668, g_fe_403670, g_fe_4A2C60, g_fe_403690;
+extern CVec4F g_driverPictureColour;
+extern CVec2 g_driverPicturePos, g_driverPicturePivot, g_driverPictureSize, g_driverPictureUV0, g_driverPictureUV1;
 #include "core/vec2init.h"
 extern SVec2Init g_fe_403698Data;  // 0x00403698 list size
 #define g_fe_403698 ((CVec2 &)g_fe_403698Data)
@@ -212,7 +212,7 @@ extern SVec2Init g_fe_4036D0Data[];  // 0x004036D0
 #define g_fe_4036D0 ((CVec2 *)g_fe_4036D0Data)
 extern SVec2Init g_fe_4036A8Data[];  // 0x004036A8
 #define g_fe_4036A8 ((CVec2 *)g_fe_4036A8Data)
-#define g_feTexture464634 IN_OBJECT(g_carSlots, 0x61c, CTexture **)  // 0x00464634
+#define g_driverIconsTexture IN_OBJECT(g_carSlots, 0x61c, CTexture **)  // 0x00464634
 struct CFeStyledCell;
 struct CFeIconXform; struct CFeStyledCell; struct CFeTextCell;      // cell callback argument types (cg1/fenode.h)
 void DrawFeCellFitB(const CVec2 *pos, const CVec2 *limit, unsigned short *buf, const CFeIconXform *xf, CFeStyledCell *cell);   // 0x1C3750
@@ -323,10 +323,10 @@ void CB3MyBurnoutPage::ShowStats(int sel)
                 } else if (col == 1) {
                     v->icons[row].cell.colour = g_feFade.m_white;
                     v->icons[row].cell.pivot = g_fe_4036A0;
-                    v->icons[row].cell.m_18 = g_fe_403668;
+                    v->icons[row].cell.m_18 = g_driverPicturePivot;
                     v->icons[row].cell.m_20 = g_fe_4036A8[row];
                     v->icons[row].cell.m_28 = g_fe_4036D0[row];
-                    v->icons[row].tex = g_feTexture464634;
+                    v->icons[row].tex = g_driverIconsTexture;
                     v->list.calls[row * 3 + col].draw = (void *)DrawFeIcon;
                     v->list.calls[row * 3 + col].text = (void *)FeDrawIconTextAt;
                     v->list.calls[row * 3 + col].cell = &v->icons[row].cell;
@@ -410,22 +410,22 @@ void CB3MyBurnoutPage::ShowPanel(int sel)
         return;
     case 3: {
         int id = 0x84;
-        g_widgetMgr.m_imageRow.Setup(&g_fe_403680.x, 1, &id, &g_fe_403660.x, &g_fe_403668.x, &g_fe_403670.x, &g_fe_4A2C60.x, &g_fe_403690.x);
+        g_widgetMgr.m_imageRow.Setup(&g_driverPictureColour.x, 1, &id, &g_driverPicturePos.x, &g_driverPicturePivot.x, &g_driverPictureSize.x, &g_driverPictureUV0.x, &g_driverPictureUV1.x);
         break;
     }
     case 4: {
         int id = 0x85;
-        g_widgetMgr.m_imageRow.Setup(&g_fe_403680.x, 1, &id, &g_fe_403660.x, &g_fe_403668.x, &g_fe_403670.x, &g_fe_4A2C60.x, &g_fe_403690.x);
+        g_widgetMgr.m_imageRow.Setup(&g_driverPictureColour.x, 1, &id, &g_driverPicturePos.x, &g_driverPicturePivot.x, &g_driverPictureSize.x, &g_driverPictureUV0.x, &g_driverPictureUV1.x);
         break;
     }
     case 5: {
         int id = 0x86;
-        g_widgetMgr.m_imageRow.Setup(&g_fe_403680.x, 1, &id, &g_fe_403660.x, &g_fe_403668.x, &g_fe_403670.x, &g_fe_4A2C60.x, &g_fe_403690.x);
+        g_widgetMgr.m_imageRow.Setup(&g_driverPictureColour.x, 1, &id, &g_driverPicturePos.x, &g_driverPicturePivot.x, &g_driverPictureSize.x, &g_driverPictureUV0.x, &g_driverPictureUV1.x);
         break;
     }
     case 2: {
         int id = 0x88;
-        g_widgetMgr.m_imageRow.Setup(&g_fe_403680.x, 1, &id, &g_fe_403660.x, &g_fe_403668.x, &g_fe_403670.x, &g_fe_4A2C60.x, &g_fe_403690.x);
+        g_widgetMgr.m_imageRow.Setup(&g_driverPictureColour.x, 1, &id, &g_driverPicturePos.x, &g_driverPicturePivot.x, &g_driverPictureSize.x, &g_driverPictureUV0.x, &g_driverPictureUV1.x);
         break;
     }
     }
@@ -455,11 +455,11 @@ void FormatTextArgs(const int *args, unsigned short *out, const unsigned short *
 
 // ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
 #include "core/vec2init.h"
-CVec2 g_fe_403660(450.0f, 215.0f);                       // 0x00403660
-CVec2 g_fe_403668(0.5f, 0.5f);                           // 0x00403668
-CVec2 g_fe_403670(240.0f, 272.0f);                       // 0x00403670 (0x403678: the gap in front of the 16-byte colour)
-CVec4F g_fe_403680(1.0f, 1.0f, 1.0f, 1.0f);              // 0x00403680
-CVec2 g_fe_403690(1.0f, 1.0f);                           // 0x00403690
+CVec2 g_driverPicturePos(450.0f, 215.0f);                       // 0x00403660
+CVec2 g_driverPicturePivot(0.5f, 0.5f);                           // 0x00403668
+CVec2 g_driverPictureSize(240.0f, 272.0f);                       // 0x00403670 (0x403678: the gap in front of the 16-byte colour)
+CVec4F g_driverPictureColour(1.0f, 1.0f, 1.0f, 1.0f);              // 0x00403680
+CVec2 g_driverPictureUV1(1.0f, 1.0f);                           // 0x00403690
 SVec2Init g_fe_403698Data(336.0f, 272.0f);               // 0x00403698
 SVec2Init g_fe_4036A0Data(48.0f, 60.8f);                 // 0x004036A0
 SVec2Init g_fe_4036A8Data[5] = {                         // 0x004036A8
@@ -468,6 +468,6 @@ SVec2Init g_fe_4036A8Data[5] = {                         // 0x004036A8
 SVec2Init g_fe_4036D0Data[5] = {                         // 0x004036D0
     SVec2Init(0.25f, 0.5f), SVec2Init(0.5f, 1.0f), SVec2Init(0.5f, 0.5f), SVec2Init(0.25f, 1.0f), SVec2Init(0.75f, 0.5f),
 };
-CVec2 g_fe_4A2C60(0.0f, 0.0f);                           // 0x004A2C60
+CVec2 g_driverPictureUV0(0.0f, 0.0f);                           // 0x004A2C60
 CVec4F g_fe_4A2C70(0.0f, 0.0f, 0.0f, 0.0f);              // 0x004A2C70
 // ==== end of data ====

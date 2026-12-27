@@ -8,7 +8,7 @@ static volatile int g_s449, g_in449a, g_in449b;
 
 
 // 0x17DB20: state=ESI, slot on the stack, ret 4.
-int __stdcall BreakerSlotShare(CBreakerState *state, int slot)
+int __stdcall CrashDamageOf(CBreakerState *state, int slot)
 {
     CONV_STACK(slot);
     g_fp449();
@@ -64,7 +64,7 @@ __declspec(noinline) int BreakerScale(int b, int a, int mode)
 }
 
 // 0x17DEB0: slot=EAX, state=EBX; returns AL.
-unsigned char BreakerPlayedCount(CBreakerState *state, int slot)
+unsigned char CarsCrashedBy(CBreakerState *state, int slot)
 {
     int a = g_in449a;
     int b = g_in449b;

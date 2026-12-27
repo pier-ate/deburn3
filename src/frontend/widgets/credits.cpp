@@ -99,7 +99,7 @@ static __forceinline void FeFreeNodeInline(CGt2dFrame *node)
 }
 
 #include "frontend/scrollbar.h"           // CFeSprite
-#define g_c518Clock IN_OBJECT(g_game, 0x2d094, unsigned int *)  // 0x004D4234 the time of the movie in milliseconds
+#define g_creditsMovieTime IN_OBJECT(g_game, 0x2d094, unsigned int *)  // 0x004D4234 the time of the movie in milliseconds
 
 // The lines: number of the text, and in `style` the kind (low byte: krHintTextHeights 0x396384, knHintColours 0x3963B4) and
 // flags: 0x100 / 0x200 a wide gap before / after the line, 0x400 two texts side by side, 0x1000 / 0x8000 slower / faster
@@ -280,7 +280,7 @@ void CB3CreditsComponent::UpdateScroll(int arg)
         if (d.endTimer <= 0.0f) {
             d.state = 2;
             d.endTimer = krFadeInTime;
-            g_widgetMgr.m_background.m_fadeTime = (float)g_c518Clock * 0.001f + krFadeInTime;
+            g_widgetMgr.m_background.m_fadeTime = (float)g_creditsMovieTime * 0.001f + krFadeInTime;
         }
         break;
     case 2: {

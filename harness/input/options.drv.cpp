@@ -10,7 +10,7 @@ extern char g_45B9B8;
 int   g_language;
 CGraphicsManager g_graphicsManager;     // 0x004D6170 (tools/partmember.py)
 void *volatile harness_escape_g_graphicsManager[] = { &g_graphicsManager };
-float g_sfxScaleA = 1.0f, g_sfxScaleB = 0.85f;
+float g_djVolumeScale = 1.0f, g_identVolumeScale = 0.85f;
 
 static CGameOptions *Options() { return (CGameOptions *)((char *)&g_game + 0x7000); }
 
@@ -26,6 +26,6 @@ extern "C" __declspec(dllexport) void HarnessEntry(int i)
 
 // Address-taken in the game (members of g_game and of the 0x411560 sound block; rule 7).
 void *volatile g_optEscapes[] = {
-    &g_viewModeA, &g_viewModeB, &g_sfxVolume, &g_sfxVolume2, &g_sfxLevelA, &g_sfxLevelB,
+    &g_viewModeA, &g_viewModeB, &g_musicPlayerVolume, &g_sfxVolume2, &g_djLineVolume, &g_identVolume,
     &g_soundMono, &g_sfxMixFlagsA, &g_sfxMixFlagsB, &g_graphicsManager.m_screenOffset.x, &g_graphicsManager.m_screenOffset.y,
 };

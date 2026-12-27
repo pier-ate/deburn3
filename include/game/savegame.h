@@ -175,7 +175,7 @@ extern SGameProgress   g_progress;      // 0x0044D680
 extern CSaveJob        g_saveJob;       // 0x0044CAA8 (the slot save job)
 extern SProfileRecord *g_profile;       // 0x0044CFBC (racestats.h's CGoalSet is a view of the record)
 
-// The profile record handed over by value in a one-member struct. Must be a struct: Func_1E180 0x1E180 never reads
+// The profile record handed over by value in a one-member struct. Must be a struct: HighestCrashEventGroup 0x1E180 never reads
 // its argument, and the linker drops an unread pointer but not an unread struct.
 struct SProfileArg
 {
@@ -187,6 +187,6 @@ static __forceinline SProfileArg ProfileArg(SProfileRecord *record)
     arg.record = record;
     return arg;
 }
-int __stdcall Func_1E180(SProfileArg unused);       // 0x1E180 (profile.cpp): the unlock-movie count
+int __stdcall HighestCrashEventGroup(SProfileArg unused);       // 0x1E180 (profile.cpp): the unlock-movie count
 
 #endif

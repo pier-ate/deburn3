@@ -117,7 +117,7 @@ void CGraphicsManager::RenderWater(int pass)
     RefreshViewBlock(this, target);
 }
 
-#define g_752D80 IN_OBJECT(g_world, 0x144380, bool *)  // 0x00752D80 (gamemodes/modec.h)
+#define g_crashSceneActive IN_OBJECT(g_world, 0x144380, bool *)  // 0x00752D80 (gamemodes/modec.h)
 bool g_blurEffectsOn = false;           // 0x004A1D28
 
 // RwXbSetStageState with the count read a second time to raise it, as the game has it in one place of CompositeView.
@@ -148,7 +148,7 @@ void CGraphicsManager::CompositeView(const float *view)
 {
     char *self = (char *)this;
     RestoreBackBuffer(this);
-    bool split = (void *)g_session == (void *)&g_game.crashSetup2P && !g_752D80;
+    bool split = (void *)g_session == (void *)&g_game.crashSetup2P && !g_crashSceneActive;
     g_rwXbStageTexture[0] = self + 0x890;
     RwXbSetStageState(0, 0, 3);
     CvStageState(0, 1, 3);
@@ -436,7 +436,7 @@ void __stdcall BuildTexProjMatrix(const CMatrix *cam, CGraphicsManager *gm, CMat
 void __stdcall SetCubeFaceView(SCubeProbe *probe, const CVec4 *pos, int face);
 
 // FUNCTION: 0x0003fa20 ?RenderEnvCube@@YGXPAVCGraphicsManager@@PBUCVec4@@H@Z
-// The race version of RenderLobbyCube (0x3FEE0), called per view by EntityMgr_Prepare 0x1AE340 with
+// The race version of RenderLobbyCube (0x3FEE0), called per view by RenderWorldView 0x1AE340 with
 // pos = racer + 0x12B810. When g_raceState+0x0C/+0x10 (0x73A190/94) are both zero only the back-buffer
 // target is restored. Otherwise it renders the six faces of the probe at gm+0x9D0 from `pos` raised by
 // 0.5 (see RenderLobbyCube for the block layout); each face draws the view's world stream with the
@@ -522,7 +522,7 @@ inline SViewBlock &SViewBlock::operator=(const SViewBlock &s)
 }
 struct CMeshRenderer;
 #define g_meshRenderer IN_OBJECT(g_world, 0x12adb0, CMeshRenderer *)  // 0x007397B0 (debug/entitymgr.cpp)
-void __stdcall EntityMgr_DrawMeshLists(CMeshRenderer *renderer, int mode);   // 0x1AD350
+void __stdcall DrawTrackMeshLists(CMeshRenderer *renderer, int mode);   // 0x1AD350
 typedef char CheckOff_SCubeView[offsetof(SCubeView, saved) == 0x6E0 && offsetof(SCubeView, x) == 0x990 &&
                                 offsetof(SCubeView, cubeCamera) == 0xA50 ? 1 : -1];
 void __stdcall BuildTexProjMatrix(const CMatrix *cam, CGraphicsManager *gm, CMatrix *out);
@@ -571,9 +571,9 @@ void __stdcall RenderLobbyCube(CGraphicsManager *gmObj, const CVec4 *pos)
         XGMatrixTranspose((XGMATRIX *)gm->view.viewProjT, (XGMATRIX *)gm->view.viewProj);
         BuildTexProjMatrix(&gm->cubeCamera, gmObj, &gm->view.texMatrix);
         D3DDevice_Clear(0, NULL, 0x83, 0, 1.0f, 0);
-        EntityMgr_DrawMeshLists(&g_meshRenderer, 0);
-        EntityMgr_DrawMeshLists(&g_meshRenderer, 1);
-        EntityMgr_DrawMeshLists(&g_meshRenderer, 2);
+        DrawTrackMeshLists(&g_meshRenderer, 0);
+        DrawTrackMeshLists(&g_meshRenderer, 1);
+        DrawTrackMeshLists(&g_meshRenderer, 2);
         if (g_environment.m_loaded) {
             float c[4];
             c[0] = 0.5f;

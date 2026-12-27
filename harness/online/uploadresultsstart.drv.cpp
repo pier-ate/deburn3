@@ -18,13 +18,13 @@ bool __stdcall FeStatsScreenStart(void *screen);
 
 CGraphicsManager g_graphicsManager;     // 0x004D6170 (tools/partmember.py)
 void *volatile harness_escape_g_graphicsManager[] = { &g_graphicsManager };
-extern CVec2 g_fe_4A3140;
+extern CVec2 g_statsPanelPivot;
 // g_menuFlow as raw storage: defining a CB3MenuFlowFSM would need its constructor and every flow vtable
 extern "C" char g_menuFlowStorage[0x970];
 char g_menuFlowStorage[0x970];
 #pragma comment(linker, "/alternatename:?g_menuFlow@@3VCB3MenuFlowFSM@@A=_g_menuFlowStorage")
 void *volatile g_s003Escape[] = { &g_widgetMgr.m_text.m_layer, &g_widgetMgr.m_text.m_active, &g_widgetMgr.m_text.Raw<void *>(0x30), &g_widgetMgr.m_text.Raw<void *>(0x34), &g_graphicsManager.m_font,
-                                  &g_menuFlow, &g_fe_4A3140 };
+                                  &g_menuFlow, &g_statsPanelPivot };
 static void DrawDummyA(CFeSpriteDef *spr, void *ctx) { g_ssSink[0] = (int)spr + (int)ctx; }
 static void DrawDummyB(CFeSpriteDef *spr, void *ctx) { g_ssSink[1] = (int)spr - (int)ctx; }
 static void DrawDummyC(CFeSpriteDef *spr, void *ctx) { g_ssSink[2] = (int)spr ^ (int)ctx; }

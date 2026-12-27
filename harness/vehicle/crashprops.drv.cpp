@@ -56,7 +56,7 @@ static __declspec(noinline) void VecCalls(CCrashProp *p, CCrashRecords *recs, in
 static __declspec(noinline) void BoxCall(CCrashRecords *recs)
 {
     CVec4 pt = g_vecOut;
-    Func_10D9E0(&pt, (const CVec4 *)recs, &g_zeroB, &g_zeroA);
+    FindBoxSide(&pt, (const CVec4 *)recs, &g_zeroB, &g_zeroA);
 }
 
 extern "C" __declspec(dllexport) void HarnessEntry(CCrashProp *p, CCrashRecords *recs, int idx, unsigned char b, ICrashSlotOwner *owner, CRecordTable *tbl)
@@ -118,7 +118,7 @@ extern "C" __declspec(dllexport) void HarnessEntry5(CRecordTable *tbl)
     UpdateCrashingRaceCar(g_idx10CD10, tbl, 0, g_dt10CD10);
 }
 
-// ---- p313_vehi: 0x10D490 (caller 0x10D1C0: eax=car, edi=mark, push dt, push rng) and 0x10E690 (caller 0x111CD0: esi=g_64ACE8) ----
+// ---- p313_vehi: 0x10D490 (caller 0x10D1C0: eax=car, edi=mark, push dt, push rng) and 0x10E690 (caller 0x111CD0: esi=g_crashActionDirector) ----
 extern float g_flowTune[];     // 0x0041A4B0
 #define g_trafficCarIds IN_OBJECT(g_world, 0x39170, CgsID (*)[64])  // 0x00647B70
 void *volatile harness_escape_p313[] = { g_trafficCarIds };
@@ -172,7 +172,7 @@ extern "C" __declspec(dllexport) void HarnessEntry9()
         g_sink = 3;
 }
 
-// ---- p409_vehi: 0x10D1C0 (caller 0x110ECB: push dt, push g_64ACE8) ----
+// ---- p409_vehi: 0x10D1C0 (caller 0x110ECB: push dt, push g_crashActionDirector) ----
 static volatile float g_dt10D1C0;
 extern "C" __declspec(dllexport) void HarnessEntry10(CRecordTable *tbl)
 {

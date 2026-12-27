@@ -42,7 +42,7 @@ inline float UnplacedConstants222(float r) { return r * krPopupWidth; }
 #include "game/raceobj.h"
 
 extern struct CFeHelpText g_feHelp;  // 0x0046889C
-#define g_fe_46889C IN_OBJECT(g_feHelp, 0, CFeHelpText *)  // 0x0046889C
+#define g_singleHelp IN_OBJECT(g_feHelp, 0, CFeHelpText *)  // 0x0046889C
 
 
 // This screen's member at +0x10 (the class has only m_data, from +4 on): the car's name has to be shown again.
@@ -108,10 +108,10 @@ void CB3MyBurnoutRewardsCarPage::ShowCarName()
         g_widgetMgr.m_helpBar.Release();
         int car = FindCarIndex(g_carousel.SlotCar(g_carousel.m_selected));
         int textId = car > -1 ? g_carNameIds[car] : 0x4EA;
-        g_fe_46889C.text = g_textBank->strings[textId];
-        g_fe_46889C.list.pos = 0;
-        g_fe_46889C.list.count = 1;
-        g_widgetMgr.m_helpBar.SetHelp(&g_fe_46889C, krPopupTop, &g_fe_46889C.list, 0);
+        g_singleHelp.text = g_textBank->strings[textId];
+        g_singleHelp.list.pos = 0;
+        g_singleHelp.list.count = 1;
+        g_widgetMgr.m_helpBar.SetHelp(&g_singleHelp, krPopupTop, &g_singleHelp.list, 0);
         Shown(this) = false;
     }
 }

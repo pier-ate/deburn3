@@ -972,7 +972,7 @@ void Draw2DTextBoxOutlineA(CFeSpriteDef *spr, CFeTextBoxCtx *ctx)
 }
 
 void FeDrawAnchoredRect(CFeSpriteDef *spr, void *ctx);      // 0x1C35B0 (draw callback, address taken)
-void FeSpriteFunc_1C4A60(CFeSpriteDef *spr);                // 0x1C4A60 (sprite=ESI)
+void MeasureSpriteGrid(CFeSpriteDef *spr);                // 0x1C4A60 (sprite=ESI)
 
 // FUNCTION: 0x001c32c0
 // Sets the sprite up as the grid `data` (SFeGridLayout) at anchor - pivot * size.
@@ -987,7 +987,7 @@ void CFeSpriteDef::SetupAnchoredRect(const void *data, const CVec2 *anchor, cons
     this->size = *size;
     this->colour = *colour;
     draw = FeDrawAnchoredRect;
-    FeSpriteFunc_1C4A60(this);
+    MeasureSpriteGrid(this);
 }
 
 // Laid-out text of a text sprite (kept at CFeSpriteDef +0x30): per-line and per-column metrics.
@@ -1543,7 +1543,7 @@ struct SFeMeasureGrid
 // Lays out the cells' sizes: every flexible row/column takes the largest cell it holds, the totals are
 // clamped to the grid's maximum (the last row/column gives way) and the sprite's size and position follow.
 // The grid pointer must be reached both through the reference and through the field itself: the game reads it again.
-void FeSpriteFunc_1C4A60(CFeSpriteDef *spr)
+void MeasureSpriteGrid(CFeSpriteDef *spr)
 {
     int r, c;
     SFeMeasureGrid *&grid = FE_GRID(spr);

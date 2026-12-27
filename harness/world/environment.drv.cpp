@@ -107,7 +107,7 @@ extern float g_flareGreenLift;
 extern "C" char g_playerFlowsStorage[0xC50 * 2];
 char g_playerFlowsStorage[0xC50 * 2];
 #pragma comment(linker, "/alternatename:?g_playerFlows@@3PAUCB3PlayerCameraManager@@A=_g_playerFlowsStorage")
-void *volatile harness_escape[] = { &g_environment, &g_screenFade, &g_audio4D53AC, &g_timeStep, &g_raceState, &g_graphicsManager, &g_playerFlowsStorage,
+void *volatile harness_escape[] = { &g_environment, &g_screenFade, &g_lastStepFrames, &g_timeStep, &g_raceState, &g_graphicsManager, &g_playerFlowsStorage,
                                     &g_memoryManager.m_menuEnvironment.busy, &g_memoryManager.m_environment[1].busy, &g_memoryManager.m_environment[0].busy };
 
 // 0x157630: this unused (ret 8), the id on the stack.

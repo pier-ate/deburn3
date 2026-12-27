@@ -35,7 +35,7 @@ __forceinline void FeSetPrompt(int prompt, const unsigned short *text, int style
         g_widgetMgr.m_messageBox.SetPromptTexts(prompt, fe_text_, fe_button1_, fe_button2_, style, flag);     \
     } while (0)
 
-#define g_fe_5A375A IN_OBJECT(g_netSession, 0x30dda, bool *)  // 0x005A375A cleared when leaving the online lobby
+#define g_onlineMenus IN_OBJECT(g_netSession, 0x30dda, bool *)  // 0x005A375A cleared when leaving the online lobby
 // 0x00567820 / 0x00567822 are g_menuFlow.m_state630.m_80 / m_82 (frontend/menuflow.h).
 #include "frontend/menuflow.h"
 
@@ -68,7 +68,7 @@ extern const char *const g_onlineLocales[];     // 0x003A69E8
 extern int g_language;                          // 0x0045B9BC
 
 // Session fields without names in net/netsession_min.h.
-#define g_fe_57BD1C IN_OBJECT(g_netSession, 0x939c, bool *)  // 0x0057BD1C lobby client +0x20: in a game
+#define g_inLobbyGame IN_OBJECT(g_netSession, 0x939c, bool *)  // 0x0057BD1C lobby client +0x20: in a game
 #define g_fe_57C390 IN_OBJECT(g_netSession, 0x9a10, unsigned char *)  // 0x0057C390 g_netSession+0x9A10 (a count)
 
 
@@ -89,9 +89,9 @@ struct SLobbyRequest                    // 0x28 bytes
     void      (*callbackB)(void *user); // +0x20
     void       *userB;                  // +0x24
 };
-#define g_fe_463B70 IN_OBJECT(g_eventRequest, 0x80, int *)  // 0x00463B70 (a pair of ints in .data)
-#define g_fe_463B74 IN_OBJECT(g_eventRequest, 0x84, int *)  // 0x00463B74
-// The session's callbacks for that request: second names of Func_FD710 and NotifyLobbyEvent (0xFD710, 0xFD720; netsession.cpp, which
+#define g_onlineCarId IN_OBJECT(g_eventRequest, 0x80, int *)  // 0x00463B70 (a pair of ints in .data)
+#define g_onlineCarIdHi IN_OBJECT(g_eventRequest, 0x84, int *)  // 0x00463B74
+// The session's callbacks for that request: second names of PlayerListChangedCallback and NotifyLobbyEvent (0xFD710, 0xFD720; netsession.cpp, which
 // ties them together with a linker alias). These second names must stay: with the real ones the compiler sees a circle of calls and passes the
 // parameters of many session functions differently.
 void NetSessionLobbyCallbackA(void *session);

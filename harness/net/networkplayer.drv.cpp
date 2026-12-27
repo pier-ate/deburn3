@@ -116,7 +116,7 @@ float AngleBetween(const CVec4 *a, const CVec4 *b);
 void MatrixAxisAngle(CMatrix *m, CVec4 *axis, float *angle, CVec4 *pos);
 
 // MatrixSlerp (0xFF830) is now defined in src (p269_net).
-void Func_FFDD0(int n, CMatrix *dst, const CMatrix *a, CVec4 *out, const CMatrix *src);
+void StepTransformBetween(int n, CMatrix *dst, const CMatrix *a, CVec4 *out, const CMatrix *src);
 
 // 0x103660 callees (not decompiled)
 #define g_netWorldMax IN_OBJECT(g_world, 0x144370, CVec4 *)    // 0x00752D70 g_netWorldMargin: defined in src/net/networkplayer.cpp (tools/datadefs.py)
@@ -127,7 +127,7 @@ static volatile float g_fa, g_fb, g_fc;
 #include <math.h>
 #include "game/raceobj.h"
 #include "race/flowrecord.h"
-bool __stdcall Func_101E10(CNetPlayer *p);
+bool __stdcall BandwidthIsAvailableForCrashingTraffic(CNetPlayer *p);
 static volatile double g_ceilBox;
 extern "C" double __cdecl ceil(double x) { g_ceilBox = x; g_fp(); return g_ceilBox; }
 void *volatile g_pinCeil = (void *)(double (__cdecl *)(double))&ceil;
@@ -207,8 +207,8 @@ int CNetSession::FindPlayerSlot(int id)
 }
 
 
-// 0x1B7160 NetPlayerAddSlot (online/netpeers, matching): the real body (player=EAX, in=ECX, out=EDX, ret 0x14).
-void __stdcall NetPlayerAddSlot(CNetPlayer *player, int id, CNetMsgHeader *in, CNetMsgHeader *out,
+// 0x1B7160 RegisterMessageType (online/netpeers, matching): the real body (player=EAX, in=ECX, out=EDX, ret 0x14).
+void __stdcall RegisterMessageType(CNetPlayer *player, int id, CNetMsgHeader *in, CNetMsgHeader *out,
                                 int size, int a, int b, int c)
 {
     CONV_STACK(id); CONV_STACK(size); CONV_STACK(a); CONV_STACK(b); CONV_STACK(c);
@@ -237,11 +237,11 @@ void HandleBlocks(CNetMsgBlocks *, int, CNetSession *) { g_hd[2]++; g_fp(); }
 void HandleStamp(int, CNetMsgHeader *, CNetSession *) { g_hd[3]++; g_fp(); }
 void HandleSnapBlock(CNetMsgData *, int, CNetSession *) { g_hd[4]++; g_fp(); }
 void HandleMark(int, CNetMsgHeader *, CNetSession *) { g_hd[5]++; g_fp(); }
-void HandlePeerList(CNetMsgPeers *, int, CNetSession *) { g_hd[6]++; g_fp(); }
+void HandleStartCountdown(CNetMsgPeers *, int, CNetSession *) { g_hd[6]++; g_fp(); }
 void HandleModeStamp(int, CNetMsgHeader *, CNetSession *) { g_hd[7]++; g_fp(); }
 void HandleModeValue(CNetMsgHeader *, int, CNetSession *) { g_hd[8]++; g_fp(); }
 struct CNetMsgJoin;
-void HandleJoinInfo(CNetMsgJoin *, int, CNetSession *) { g_hd[9]++; g_fp(); }
+void HandlePlayerResult(CNetMsgJoin *, int, CNetSession *) { g_hd[9]++; g_fp(); }
 void NullFunction() {}
 extern "C" int __cdecl sscanf(const char *s, const char *f, ...) { g_escape = s; g_escape = f; g_fp(); return g_sink; }
 PIN_FUNC(sscanf);
@@ -307,13 +307,13 @@ extern "C" __declspec(dllexport) void HarnessEntry(char *obj, CNetPlayer *p, CMs
     MatrixAxisAngle((CMatrix *)obj, (CVec4 *)h, (float *)(obj + 0x80), (CVec4 *)(obj + 0x40));
     g_sink += ((CPoseMatrix *)obj)->Unpack((SCarPoseMsg *)m, (char *)p, (float *)h, (float *)(obj + 0x100));
     p->UpdateReceive();
-    g_sink += Func_101E10(p);
+    g_sink += BandwidthIsAvailableForCrashingTraffic(p);
     p->ApplyRaceCarData((SCarPoseMsg *)m);
     for (int i = 0; i < g_netSession.m_numPlayers; i++)
         if (g_netSession.m_players[i])
             SendPlayerList(0, g_netSession.m_players[i]);
     g_sink += p->SendSnapshotStep(&g_snapshot, g_snapshot.data);
-    Func_FFDD0(*(int *)(obj + 8), (CMatrix *)p, (CMatrix *)h, (CVec4 *)m, (CMatrix *)obj);
+    StepTransformBetween(*(int *)(obj + 8), (CMatrix *)p, (CMatrix *)h, (CVec4 *)m, (CMatrix *)obj);
     p->ClearPendingMessages();
     p->Construct(s, *(int *)(obj + 0x10));
     ((CPoseMatrixFull *)obj)->PackFull((SCarFullMsg *)m, (CVec4 *)h, (CVec4 *)(obj + 0x100), (SByte3 *)(obj + 0x200), (SPoseTailPack *)p, s);

@@ -51,7 +51,7 @@ const CVec2 kScrollBarPivot(0.5f, 0.0f);                                // 0x004
 inline float UnplacedConstants260(float r) { return r * krPopupWidth; }
 
 extern struct CFeHelpText g_feHelp;  // 0x0046889C
-#define g_fe_46889C IN_OBJECT(g_feHelp, 0, CFeHelpText *)  // 0x0046889C (screens_C_vt_003ABE4C.cpp)
+#define g_singleHelp IN_OBJECT(g_feHelp, 0, CFeHelpText *)  // 0x0046889C (screens_C_vt_003ABE4C.cpp)
 char *SkipBlockHeader(char *text);              // 0x00104800 (vehicle/vehiclesim.h)
 
 
@@ -74,13 +74,13 @@ bool __stdcall OnlineTermsShow(CB3OnlineLoginToLobbyPageStorage *screen, const c
     g_widgetMgr.m_heading.SetText(0xe, g_textBank->strings[0x62]);
     g_widgetMgr.m_background.Open(0);
     const unsigned short *help = g_textBank->strings[0xA2];
-    g_fe_46889C.list.pos = 0;
-    g_fe_46889C.text = help;
-    g_fe_46889C.list.count = 1;
-    g_widgetMgr.m_helpBar.SetHelp(&g_fe_46889C, krPopupTop, &g_fe_46889C.list, 1);
+    g_singleHelp.list.pos = 0;
+    g_singleHelp.text = help;
+    g_singleHelp.list.count = 1;
+    g_widgetMgr.m_helpBar.SetHelp(&g_singleHelp, krPopupTop, &g_singleHelp.list, 1);
     g_widgetMgr.m_prompts.Prepare(0, 3);
     g_widgetMgr.m_promptBar.Refresh();
-    g_widgetMgr.m_text.ShowTextPanel(3, &kMessagePosition, &kMessagePivot, &kPanelAnchor, &g_fe_4A3000, &kPanelSize,
+    g_widgetMgr.m_text.ShowTextPanel(3, &kMessagePosition, &kMessagePivot, &kPanelAnchor, &g_termsPanelPivot, &kPanelSize,
                                       (int)g_textBank->strings[0xA3], krMessageTextHeight, true, krBoxPixelWidth, 0x67, 0);
     CB3OnlineLoginToLobbyPage *s = (CB3OnlineLoginToLobbyPage *)screen;
     s->m_flag = flag;
@@ -183,13 +183,13 @@ void CB3OnlineLoginToLobbyPage::Update()
 // Releases the download's buffers and the terms text.
 void CB3OnlineLoginToLobbyPage::FreeBuffers()
 {
-    if (g_fe_57C1C4) {
-        g_onlineFree(g_fe_57C1C4);
-        g_fe_57C1C4 = 0;
+    if (g_termsBuffer) {
+        g_onlineFree(g_termsBuffer);
+        g_termsBuffer = 0;
     }
-    if (g_fe_57C1B8) {
-        ProtoHttpDestroy(g_fe_57C1B8);
-        g_fe_57C1B8 = 0;
+    if (g_termsRequest) {
+        ProtoHttpDestroy(g_termsRequest);
+        g_termsRequest = 0;
     }
     if (m_text) {
         g_onlineFree(m_text);
@@ -207,12 +207,12 @@ void StartTosDownload()
     lobby->GetTosUrl(url, sizeof(url));
     if (url[0])
         source = url;
-    g_fe_57C1B8 = ProtoHttpCreate(0x2000);
+    g_termsRequest = ProtoHttpCreate(0x2000);
     lobby->m_webReceived = 0;
     lobby->m_webSize = 0;
     lobby->m_webPollsLeft = 0x708;
-    ProtoHttpGet(g_fe_57C1B8, source, 3);
-    g_fe_57C1C4 = 0;
+    ProtoHttpGet(g_termsRequest, source, 3);
+    g_termsBuffer = 0;
 }
 
 // FUNCTION: 0x000a5890 ?PollDownload@CB3OnlineLoginToLobbyPage@@
@@ -228,20 +228,20 @@ void CB3OnlineLoginToLobbyPage::PollDownload()
         g_widgetMgr.m_text.Release();
         FeSetPrompt(2, g_textBank->strings[g_netSession.ErrorTextId(LobbyTranslateError('down'))], 0xf, false);
     } else {
-        m_download = g_fe_57C1C4;
+        m_download = g_termsBuffer;
         char *text = SkipBlockHeader((char *)m_download);
         m_state = 0xa;
         m_text = g_onlineAlloc(length * 2 + 2, 0);
         Utf8ToUnicode(text, (unsigned short *)m_text, length + 1);
         ShowTermsText();
     }
-    if (g_fe_57C1C4) {
-        g_onlineFree(g_fe_57C1C4);
-        g_fe_57C1C4 = 0;
+    if (g_termsBuffer) {
+        g_onlineFree(g_termsBuffer);
+        g_termsBuffer = 0;
     }
-    if (g_fe_57C1B8) {
-        ProtoHttpDestroy(g_fe_57C1B8);
-        g_fe_57C1B8 = 0;
+    if (g_termsRequest) {
+        ProtoHttpDestroy(g_termsRequest);
+        g_termsRequest = 0;
     }
 }
 
@@ -273,7 +273,7 @@ void CB3OnlineLoginToLobbyPage::PollTermsText()
         m_state = 0;
         g_widgetMgr.m_pageText.Release();
         g_widgetMgr.m_scrollBar.Release();
-        g_widgetMgr.m_text.ShowTextPanel(3, &kMessagePosition, &kMessagePivot, &kPanelAnchor, &g_fe_4A3000, &kPanelSize,
+        g_widgetMgr.m_text.ShowTextPanel(3, &kMessagePosition, &kMessagePivot, &kPanelAnchor, &g_termsPanelPivot, &kPanelSize,
                                           (int)g_textBank->strings[0xA3], krMessageTextHeight, true, krBoxPixelWidth, 0x67, 0);
         int id = LobbySessionGetState(g_netSession.m_lobby.m_session);
         g_lobbyRecord[0] = 0;
@@ -358,7 +358,7 @@ void CB3OnlineLoginToLobbyPage::PollTermsPrompt()
     g_netSession.m_lobby.SendSpam(m_agreed, m_accepted);
     m_state = 0;
     g_widgetMgr.m_messageBox.DoRelease();
-    g_widgetMgr.m_text.ShowTextPanel(3, &kMessagePosition, &kMessagePivot, &kPanelAnchor, &g_fe_4A3000, &kPanelSize,
+    g_widgetMgr.m_text.ShowTextPanel(3, &kMessagePosition, &kMessagePivot, &kPanelAnchor, &g_termsPanelPivot, &kPanelSize,
                                       (int)g_textBank->strings[0xB4], krMessageTextHeight, true, krBoxPixelWidth, 0x67, 0);
 }
 
@@ -409,5 +409,5 @@ void CB3OnlineLoginToLobbyPage::PollDone()
 }
 
 // ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
-CVec2 g_fe_4A3000(0.0f, 0.0f);                           // 0x004A3000
+CVec2 g_termsPanelPivot(0.0f, 0.0f);                           // 0x004A3000
 // ==== end of data ====

@@ -182,7 +182,7 @@ static __forceinline void PostEventCashCue() { g_sfx.PlayCash(); }
 static __forceinline void PostEventCue1423C0() { g_sfx.PlayPointsMulti(); }
 static __forceinline void PostEventCue1421D0() { g_sfx.PlayPointsTotal(); }
 static __forceinline void PostEventCountdownCue(int step) { g_sfx.PlayCountdown(step); }
-#define g_feTexture464650 IN_OBJECT(g_carSlots, 0x638, struct CTexture **)  // 0x00464650
+#define g_pointsGlobeTexture IN_OBJECT(g_carSlots, 0x638, struct CTexture **)  // 0x00464650
 
 #include "core/vec2init.h"
 #include "core/vec4init.h"
@@ -273,7 +273,7 @@ void CB3PostEventComponent::Init()
 }
 
 struct CTexture;
-#define g_feTexture464634 IN_OBJECT(g_carSlots, 0x61c, struct CTexture **)  // 0x00464634
+#define g_driverIconsTexture IN_OBJECT(g_carSlots, 0x61c, struct CTexture **)  // 0x00464634
 struct CTexture;
 
 extern float g_hudGridBottom;            // 0x0054F374
@@ -650,7 +650,7 @@ void CB3PostEventComponent::AddImage(const CFeUVRect *uv, int index, int slot)
     CVec2 size(krIconWidth, krIconHeight);
     CVec2 pivot(0.5f, 0.5f);
     CVec2 pos(x, 0.0f);
-    spr->SetImage(&pos, &pivot, &size, &g_feFade.m_white, g_feTexture464634, &uv->uv0,
+    spr->SetImage(&pos, &pivot, &size, &g_feFade.m_white, g_driverIconsTexture, &uv->uv0,
                   &uv->uv1, 0);
 }
 
@@ -665,7 +665,7 @@ void CB3PostEventComponent::AddMainIcon(int index)
     CVec2 size(g_k395BE0, g_k395BE0);
     CVec2 pivot(0.0f, 0.5f);
     CVec2 pos(g_k3A7964, 0.0f);
-    spr->SetImage(&pos, &pivot, &size, &g_feFade.m_white, g_feTexture464650,
+    spr->SetImage(&pos, &pivot, &size, &g_feFade.m_white, g_pointsGlobeTexture,
                   &g_iconRects[0].uv0, &g_iconRects[0].uv1, 0);
     PostEventIntroCue();
 }
@@ -866,9 +866,9 @@ static __forceinline void PostDigits(UTF16 *p, unsigned n, UTF16 sep)
     IntToWStr(p, n, 1, sep);
 }
 
-#define g_fe_5A3759 IN_OBJECT(g_netSession, 0x30dd9, bool *)  // 0x005A3759
+#define g_onlineStage IN_OBJECT(g_netSession, 0x30dd9, bool *)  // 0x005A3759
 
-#define g_fe_5A3759 IN_OBJECT(g_netSession, 0x30dd9, bool *)  // 0x005A3759
+#define g_onlineStage IN_OBJECT(g_netSession, 0x30dd9, bool *)  // 0x005A3759
 
 struct SResultTable;
 bool HasResultFor(const SResultTable *table, int player);          // 0x1EB00
@@ -877,18 +877,18 @@ int FindCrashEventIndex(CgsID id);                                     // 0x1577
 bool NetAllPlayersFinished();                                       // 0xFEEE0
 void FormatDistance(UTF16 *out, float metres);                      // 0x640B0
 extern UTF16 g_minusSign;               // 0x003F7B0C
-extern UTF16 g_3EBDA0[];                // 0x003EBDA0 L"-" (no time)
+extern UTF16 g_noTimeText[];                // 0x003EBDA0 L"-" (no time)
 extern CgsID g_45B9B0;                  // 0x0045B9B0 the track of the race (FindTrackIndex)
 extern CgsID g_44D678;                  // 0x0044D678 the car of the race (FindCrashEventIndex)
 #define g_73E118 IN_OBJECT(g_world, 0x12f718, int *)  // 0x0073E118 money of the race (single player)
-#define g_5A3400 IN_OBJECT(g_netSession, 0x30a80, int *)  // 0x005A3400 net result records
-#define g_5A3180 IN_OBJECT(g_netSession, 0x30800, char (*)[])  // 0x005A3180 net result records (0x50 bytes, +0 id)
+#define g_numNetResults IN_OBJECT(g_netSession, 0x30a80, int *)  // 0x005A3400 net result records
+#define g_netResults IN_OBJECT(g_netSession, 0x30800, char (*)[])  // 0x005A3180 net result records (0x50 bytes, +0 id)
 
 static __forceinline char *NetRecordOf(int id)
 {
-    for (int i = 0; i < g_5A3400; i++)
-        if (id == *(int *)(g_5A3180 + i * 0x50))
-            return g_5A3180 + i * 0x50;
+    for (int i = 0; i < g_numNetResults; i++)
+        if (id == *(int *)(g_netResults + i * 0x50))
+            return g_netResults + i * 0x50;
     return 0;
 }
 // Whether `player` holds one of the table's five places.
@@ -909,7 +909,7 @@ CFeSpriteDef * __stdcall FeFindRowSource(int flag, int mode, bool *found)
 {
     CONV_EXPOSE(flag);                  // ONLY-MATCHING: the parameters are read from the stack
     unsigned short *result = 0;
-    bool net = g_fe_5A3759;
+    bool net = g_onlineStage;
     char *res;
     char *recA;
     char *recB = 0;
@@ -950,12 +950,12 @@ CFeSpriteDef * __stdcall FeFindRowSource(int flag, int mode, bool *found)
                 if (*(float *)(res + 0x3C) < FLT_MAX)
                     result = fe->AddTime(*(float *)(res + 0x3C));
                 else
-                    result = (unsigned short *)g_3EBDA0;
+                    result = (unsigned short *)g_noTimeText;
             } else if (recA) {
                 if (*(float *)(recA + 0x20) < FLT_MAX)
                     result = fe->AddTime(*(float *)(recA + 0x20));
                 else
-                    result = (unsigned short *)g_3EBDA0;
+                    result = (unsigned short *)g_noTimeText;
             }
             kind = 0;
             break;
@@ -1155,7 +1155,7 @@ bool CB3PostEventComponent::PrepareSeriesStandings()
     return true;
 }
 // ONLY-MATCHING: takes the address of these globals; the linker removes the array.
-__declspec(selectany) void *volatile g_linkEscapeFeWidgets[] = { &g_graphicsManager.m_font, (void *)&krLabelPlace, &g_fe_5A3759 };
+__declspec(selectany) void *volatile g_linkEscapeFeWidgets[] = { &g_graphicsManager.m_font, (void *)&krLabelPlace, &g_onlineStage };
 bool ShowRaceResults(CB3PostEventComponent *w);      // 0xE6780
 bool ShowResultStandings(CB3PostEventComponent *w);      // 0xE59A0
 
@@ -1236,7 +1236,7 @@ void __stdcall CB3PostEventComponent::SetupResultRow(int row, int slot, int race
 {
     SetRowTypeSplit(this, row, 6, 4);
     bool isRacer = true;
-    bool online = g_fe_5A3759;
+    bool online = g_onlineStage;
     SNetSlot *lobbySlot;            // not set for the local player (`isRacer`)
     if (online) {
         CB3StageLogic *mode = g_game.current->mode;
@@ -1312,7 +1312,7 @@ void __stdcall CB3PostEventComponent::SetupResultRow(int row, int slot, int race
 bool ShowResultStandings(CB3PostEventComponent *component)
 {
     component->Clear();
-    bool isOnline = g_fe_5A3759;
+    bool isOnline = g_onlineStage;
     int playerCount = g_netSession.m_numPlayers;
     if (!isOnline)
         playerCount = *((unsigned char *)&g_game + 0x2e183);
@@ -1410,7 +1410,7 @@ CFeSpriteDef * __stdcall FeFindRowSprite(int index, CB3PostEventComponent *w, un
     CONV_STACK(mode);
     CFeSpriteDef *result = 0;
     char *recB = 0;
-    bool net = g_fe_5A3759;
+    bool net = g_onlineStage;
     int t = index * 2 + 0xEC;
     unsigned short *tag = (unsigned short *)w + (t + mode);
     *tag = 0x400;
@@ -1919,7 +1919,7 @@ void CB3PostEventComponent::SetupValueRow(int type, int index, CFeSpriteDef *spr
     FeRowLabel(spr, this, index, 1, 1.0f, krLabelPlace);
 }
 
-extern CVec4F g_fe_4A3490;              // 0x004A3490
+extern CVec4F g_zeroRowColour;              // 0x004A3490
 
 // Must stay a wrapper: a direct call from AddCountingRow changes the registers of SetupValueRow and FeRowSetLabel (0xE4340).
 static __forceinline void FeRowSetup(CB3PostEventComponent *w, int type, int index, CFeSpriteDef *spr, int textIndex)
@@ -1940,8 +1940,8 @@ void CB3PostEventComponent::AddCountingRow(int a, int b, int index, int type, in
         AddTargetAchievedText(index, 3, 1);
         FeRowPromptText(this, index, 0.0f, 4, 0xbf5);
         CFeRowItem *item = &m_items[index];
-        item->m_sprites[3]->colour = g_fe_4A3490;
-        item->m_sprites[4]->colour = g_fe_4A3490;
+        item->m_sprites[3]->colour = g_zeroRowColour;
+        item->m_sprites[4]->colour = g_zeroRowColour;
     }
 }
 static __forceinline CGt2dFrame *FeAddChildInline(CGt2dFrame *parent)
@@ -2235,7 +2235,7 @@ bool CB3PostEventComponent::PrepareSummary(int mode)
     LayoutRows(n, m_numItems, krLowerRowsY, krResultRowsPitch, krLeftRowsLeftX);
     n = m_numItems;
     SetRowType(n, 5, 2);
-    m_items[n].m_bar->colour = g_fe_4A3490;
+    m_items[n].m_bar->colour = g_zeroRowColour;
     AddMainIcon(n);
     m_numItems++;
     LayoutRows(n, m_numItems, krRowEndIndent, 0.0f, krPulseRowOutAnchorX);
@@ -2252,10 +2252,10 @@ static __forceinline void FeCopyColour(CVec4 *d, const CVec4 *s) { *d = *s; }
 void FeRowSetNames(CB3PostEventComponent *w, int a, int index)
 {
     w->SetRowType(index, 2, a);
-    FeCopyColour(&w->m_items[index].m_bar->colour, &g_fe_4A3490);
+    FeCopyColour(&w->m_items[index].m_bar->colour, &g_zeroRowColour);
     const unsigned short *first = 0;
     const unsigned short *second;
-    if (g_fe_5A3759) {
+    if (g_onlineStage) {
         second = (const unsigned short *)((char *)&g_raceState.racerPool[0] + 0x1984);
         if (g_frontEndRequest.m_twoPlayers) {
             first = second;
@@ -3029,8 +3029,8 @@ void CB3PostEventComponent::UpdateSummary(int arg)
         } else {
             float s = ClampF(clock - cursor, 0.0f, kSummarySwapTime) * krSwapFactor;
             scale = MaxF(g_k3A69BC, s);
-            *(CVec4 *)(*(char **)(item + 0x10) + 0x10) = g_fe_4A3490;
-            *(CVec4 *)(*(char **)(item + 0x1C) + 0x10) = g_fe_4A3490;
+            *(CVec4 *)(*(char **)(item + 0x10) + 0x10) = g_zeroRowColour;
+            *(CVec4 *)(*(char **)(item + 0x1C) + 0x10) = g_zeroRowColour;
             *(CVec4 *)(*(char **)(item + 0x20) + 0x10) = g_feFade.m_white;
         }
         cursor += kSummarySwapTime;
@@ -3175,10 +3175,10 @@ void CB3PostEventComponent::Release()
 
 struct SFeRowCell { int row, col; };    // a value cell of the results table
 
-// FUNCTION: 0x000e9c50 ?Func_E9C50@@YGXPAVCB3PostEventComponent@@@Z
+// FUNCTION: 0x000e9c50 ?RefreshMissingResults@@YGXPAVCB3PostEventComponent@@@Z
 // Re-lays out the value text of every RACE RESULTS row that has none yet (tag word without 0x400):
 // FeFindRowSprite fills the tag (back to 0x400 once the row has a text), then FeRowUpdateText draws it.
-void __stdcall Func_E9C50(CB3PostEventComponent *w)
+void __stdcall RefreshMissingResults(CB3PostEventComponent *w)
 {
     if (w->m_active && w->m_page == 3) {
         SFeRowCell cell;                // ONLY-MATCHING: the column is a struct member
@@ -3201,4 +3201,4 @@ void __stdcall Func_E9C50(CB3PostEventComponent *w)
 #include "core/startvalue.h"
 #include "core/vec2init.h"
 #include "core/vec4init.h"
-CVec4F g_fe_4A3490(0.0f, 0.0f, 0.0f, 0.0f);              // 0x004A3490 the colour of the name rows and of a target that is reached
+CVec4F g_zeroRowColour(0.0f, 0.0f, 0.0f, 0.0f);              // 0x004A3490 the colour of the name rows and of a target that is reached

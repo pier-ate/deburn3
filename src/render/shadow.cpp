@@ -39,8 +39,8 @@ inline float UnplacedConstants82(float r) { return r * krHalfFrame; }
 unsigned char g_shadowFlag = 0;                          // 0x004A1D29
 unsigned char g_texturedFlag = 0;                        // 0x004A1D2A
 // The next two are set by DrawGlobe (frontend/render/fe3d.cpp) around its textured and its grid pass.
-unsigned char g_fe_4A1D2B = 0;                           // 0x004A1D2B
-unsigned char g_fe_4A1D2C = 0;                           // 0x004A1D2C
+unsigned char g_globeTexturedPass = 0;                           // 0x004A1D2B
+unsigned char g_globeGridPass = 0;                           // 0x004A1D2C
 int g_blendMode = 0;                                     // 0x004A1D30
 float g_debugQuadAlpha = 0.0f;                           // 0x004A1D34
 extern void         *g_rwBoundTexture;  // 0x0075DB70 (the cache RW keeps of the stage-0 texture)

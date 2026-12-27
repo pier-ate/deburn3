@@ -14,11 +14,11 @@ static volatile int g_suSink[16];
 static volatile float g_suFSink[4];
 static void *volatile g_suEsc[8];
 
-bool  g_fe_4A1D44;
+bool  g_showAllAwards;
 
 CFrontEndRequest g_frontEndRequest;
 extern const int kPlayText1[4] = { 0x6da, 0x6db, 0x6dc, 0x6dd };
-// esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_fe_571AFC, g_fe_4A1D44
+// esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_fe_571AFC, g_showAllAwards
 // esc312: re-escaped g_feFade.m_strings.m_next (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
 // h13w: g_textBank escapes in the whole-program link; without it 0xE9DA0's label loop loads it before the sprite store (6 -> 0)
 struct CTextBank;

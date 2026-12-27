@@ -15,10 +15,10 @@
 static int g_v02s;
 
 #ifndef HAVE_V02_GLOBALS
-#define g_73B8A8 IN_OBJECT(g_world, 0x12cea8, int *)  // 0x0073B8A8
+#define g_localFinishState IN_OBJECT(g_world, 0x12cea8, int *)  // 0x0073B8A8
 CEventRequest g_eventRequest;
 int g_netClock;
-void *volatile g_v02esc[] = { &g_musicPlayer, &g_hudHidden, &g_73B8A8, &g_noFrontEndReturn, g_onlinePlayers, &g_onlineActivePlayer, &g_raceState };
+void *volatile g_v02esc[] = { &g_musicPlayer, &g_hudHidden, &g_localFinishState, &g_noFrontEndReturn, g_onlinePlayers, &g_onlineActivePlayer, &g_raceState };
 #endif
 
 #ifndef HAVE_V02_FCE80
@@ -55,7 +55,7 @@ bool CModeCOnline::UpdateLaunch(bool a, bool b)       // this=ESI, a=AL (kept in
 // one address (tools/foldaudit.py FOLD/CALL/icf in 0x27DE0, 0x284E0, 0x2B690: e.g. BeginCountdownSync = Start = ResetNetworkTime).
 bool CModeCOnline::UpdateStartWait() { g_v02s = (int)this + 1; g_fp(); return g_v02s != 0; }
 void CModeCOnline::BeginCountdownSync() { g_v02s = (int)this + 2; g_fp(); }
-bool __stdcall Func_2A440(CModeCOnline *mode) { CONV_STACK(mode); g_v02s = (int)mode + 3; g_fp(); return g_v02s != 0; }
+bool __stdcall UpdateWaitInitCountdownClient(CModeCOnline *mode) { CONV_STACK(mode); g_v02s = (int)mode + 3; g_fp(); return g_v02s != 0; }
 bool CModeCOnline::UpdateWaitCountdown()                     // this=ESI
 {
     g_fp();
@@ -64,16 +64,16 @@ bool CModeCOnline::UpdateWaitCountdown()                     // this=ESI
     m_raceStartTime = (float)g_v02s;
     return false;
 }
-bool Func_2A5D0() { g_fp(); return g_v02s != 5; }   // esc359: the audit's ECX is the game's `push ecx` frame reserve; ALIGN_NEED + opening FCE80 call neutral (009/011/013), not kept
+bool UpdateRacing() { g_fp(); return g_v02s != 5; }   // esc359: the audit's ECX is the game's `push ecx` frame reserve; ALIGN_NEED + opening FCE80 call neutral (009/011/013), not kept
 void ReturnToFrontEndIfNeeded() { g_fp(); }
 bool CModeCOnline::QuitIfRequested() { g_v02s = (int)this + 4; g_fp(); return g_v02s != 0; }
-bool Func_2AB80() { g_fp(); return g_v02s != 6; }
+bool UpdateSyncResults() { g_fp(); return g_v02s != 6; }
 #endif
 #ifndef HAVE_V02_2A180
-bool __stdcall Func_2A180(CModeCOnline *mode) { CONV_STACK(mode); g_v02s = (int)mode + 8; g_fp(); return g_v02s != 0; }
+bool __stdcall UpdateWaitInitCountdownHost(CModeCOnline *mode) { CONV_STACK(mode); g_v02s = (int)mode + 8; g_fp(); return g_v02s != 0; }
 #endif
 #ifndef HAVE_REAL_2A720
-bool UpdateOnlineCrashResults() { g_fp(); return g_v02s != 7; }
+bool UpdateSendResults() { g_fp(); return g_v02s != 7; }
 #endif
 #ifndef HAVE_V02_RETIRE
 void CRacer::Retire(int reason) { CONV_STACK(reason); g_v02s = (int)this + 9; g_fp(); }
@@ -139,7 +139,7 @@ void CStateMachine::SetState(CgsID id, int arg)     // this and id on the stack,
 }
 #endif
 #ifdef NEED_V02_2AD10
-bool Func_2AD10(CB3OnlineTurnBasedCrashLogic *mode)                // mode=EBX
+bool UpdateSyncReplay(CB3OnlineTurnBasedCrashLogic *mode)                // mode=EBX
 {
     g_fp();
     g_v02s += mode->m_clearUpRequested;

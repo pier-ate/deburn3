@@ -528,7 +528,7 @@ bool CCarView::IsTouchingHorizontalSurface(bool flag)
 // FUNCTION: 0x00125d70
 // Whether the car's body (or, with `flag`, one of its wheels that is still on) touches a surface tilted by less than
 // `limit`.
-bool __stdcall Func_125D70(CCarView *car, bool flag, float limit)
+bool __stdcall IsTouchingLevelSurface(CCarView *car, bool flag, float limit)
 {
     if (car->m_touching && car->m_contactKind) {
         if (AngleBetween(&car->m_contactNormal, &g_vecUp) < limit)

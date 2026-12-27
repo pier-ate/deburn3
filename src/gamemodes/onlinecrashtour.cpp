@@ -82,8 +82,8 @@ bool CB3OnlineCompCrashLogic::Prepare()
     m_messageDelivered = false;
     m_state = 1;
     RwXbSetRenderState(0x7F, 0x80000001);
-    g_race2E1F0 = 2;
-    g_752D80 = true;
+    g_frameTimerMode = 2;
+    g_crashSceneActive = true;
     m_73 = false;
     CStateMachine &flow = g_playerFlows[0];
     flow.Notify(0xF, 0);
@@ -124,11 +124,11 @@ void CB3OnlineCompCrashLogic::Update()
         }
         break;
     case 3:
-        if (Func_2A180(this))
+        if (UpdateWaitInitCountdownHost(this))
             m_state = 5;
         break;
     case 4:
-        if (Func_2A440(this))
+        if (UpdateWaitInitCountdownClient(this))
             m_state = 5;
         break;
     case 5:
@@ -142,13 +142,13 @@ void CB3OnlineCompCrashLogic::Update()
         } else if (g_hudHidden) {
             m_hudWasHidden = true;
         }
-        if (Func_2A5D0()) {
+        if (UpdateRacing()) {
             if (!g_noFrontEndReturn) {
                 int out;
-                GetGameModeScore(g_netSession.m_localPlayerId, (const CModeQuery *)&g_block73B8A0, &out);
+                GetGameModeScore(g_netSession.m_localPlayerId, (const CModeQuery *)&g_localFinishedScore, &out);
                 ModeIface(this).IncrementTotalScore(out);
             }
-            if (g_73B8A8 == 1) {
+            if (g_localFinishState == 1) {
                 CStateMachine &flow = g_playerFlows[0];
                 flow.Notify(0x12, 0);
                 *((char *)&g_raceState.racerPool[0] + 0x27D9) = 1;
@@ -161,13 +161,13 @@ void CB3OnlineCompCrashLogic::Update()
         break;
     case 7:
         ClearOnlinePadShort();
-        if (UpdateOnlineCrashResults()) {
+        if (UpdateSendResults()) {
             m_73 = true;
             m_state = 9;
         }
         break;
     case 9:
-        if (Func_2AB80())
+        if (UpdateSyncResults())
             m_state = 10;
         break;
     case 10: {
@@ -239,9 +239,9 @@ void CModeCStates::Release()
 {
     m_state = 0;
     RwXbSetRenderState(0x7F, 0x80000001);
-    g_race2E1F0 = 1;
-    g_752D30 = false;
-    if (!g_752D31 && !g_raceClock.m_running) {
+    g_frameTimerMode = 1;
+    g_raceClockHeld = false;
+    if (!g_racePaused && !g_raceClock.m_running) {
         g_raceClock.Update();
         g_raceClock.m_running = true;
     }
@@ -311,7 +311,7 @@ void CB3OnlineCompCrashLogic::LeaveLobby()
 // owner, and either the lap target is reached or the mode is in its finish states (12, 13, 15).
 bool CB3OnlineCompCrashLogic::AllowRestartButton()
 {
-    if (LobbyIface().IsConnected() || g_5A3759) {
+    if (LobbyIface().IsConnected() || g_modeOnlineStage) {
         if (IsSessionHost(&LobbyIface())) {
             if (GetNumRoundsPlayed() >= g_game.current->GetLapCount())
                 return true;

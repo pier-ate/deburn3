@@ -49,7 +49,7 @@ typedef void (CB3EffectsManager::*PFN_1871E0)(SFxCar *);
 PFN_1871E0 volatile harness_pin_1871E0 = &CB3EffectsManager::DrawBoostFlameGlow;
 
 // 0x1871E0 (this=ECX, car on the stack, ret 4): the stand-in is gone, src/physics/corona.cpp has the real draft (p566).
-void __stdcall FxUpdate_1839E0(CB3EffectsManager *fx);                  // 0x1839E0 (fx=EBX and on the stack, ret 4)
+void __stdcall FxUpdateContacts(CB3EffectsManager *fx);                  // 0x1839E0 (fx=EBX and on the stack, ret 4)
 // 0x185360: the real draft is in src/physics/corona.cpp since p570 (the p551 stand-in is gone).
 struct SFxHitSlot { signed char type; char dead; char pad02[0x0A]; CCueCar *car; char pad10[0x20]; };
 struct SFxCueSlot { char pad00[0x24]; SFxHitSlot *a; SFxHitSlot *b; bool live; char pad2D[3]; };
@@ -161,7 +161,7 @@ static __declspec(noinline) void XmmBusy8()
     __asm xor ecx, ecx
 }
 // 0x180650: src=EAX, out=ECX.
-// FxSub17FB10 (0x17FB10) and SpawnCrashSmokeTrail (0x17FFF0) are the real bodies in src/physics/corona.cpp; their callees are in corona.fx17ff.cpp / here.
+// FxWheelLineSparks (0x17FB10) and SpawnCrashSmokeTrail (0x17FFF0) are the real bodies in src/physics/corona.cpp; their callees are in corona.fx17ff.cpp / here.
 // SpawnCrashSmokeTrail (0x17FFF0) is the real body in src/physics/corona.cpp (p333_phys); its callees are in corona.fx17ff.cpp.
 // 0x1820D0: kind=EAX, ten stack dwords, ret 0x28; realigns the stack.
 CVec4F g_vecZero4A3830(0.0f, 0.0f, 0.0f, 0.0f);     // 0x004A3830
@@ -229,7 +229,7 @@ CVec4F g_vecUp(0.0f, 1.0f, 0.0f, 0.0f); // 0x0040A8C0 (contactimpulse.cpp's)
 void *volatile g_p363_escape[] = { &g_fxJoltMode0, &g_fxJoltScale0, &g_fxJoltTime0 };
 static __declspec(noinline) void CallHit183EF0(const SFxHitSrcB *src, SFxRumbleCar *a, SFxRumbleCar *b)
 {
-    FxHit183EF0(src, a, &g_effectsManager, b);              // 0x183cae: eax = src, ebx = a, push b; push fx
+    FxHitCars(src, a, &g_effectsManager, b);              // 0x183cae: eax = src, ebx = a, push b; push fx
 }
 void *volatile harness_escape10[] = {&g_vecUp};
 CRandom g_rngA;
@@ -281,22 +281,22 @@ static __declspec(noinline) void CallPlacePos(SFxPlaceCar *car, const CVec4 *pos
 static void CallInit17EE00();
 static __declspec(noinline) void CallBurst1834E0(const CVec4 *end, const CVec4 *pos, const CVec4 *start, float count, const SFxPoints *pts, bool flag)
 {
-    FxBurst1834E0(&g_effectsManager, pos, start, &g_vecUp, count, count, pts, flag, end);   // 0x1840f6: push g_vecUp ... eax = end
+    FxBodyPartBurst(&g_effectsManager, pos, start, &g_vecUp, count, count, pts, flag, end);   // 0x1840f6: push g_vecUp ... eax = end
 }
 static void CallBurst(const CVec4 *d, const CVec4 *p, const CVec4 *v, float rate, float h, bool big);
 static void CallConstruct();
 // 0x183b4c: push ebx; mov ebx,[esp+0x1c]; call (fx=EBX, car on the stack).  0x183a16: push cue; push fx.
-static __declspec(noinline) void CallHitSparks(SCarBody *car) { FxHitSparks1868A0(&g_effectsManager, car); }
+static __declspec(noinline) void CallHitSparks(SCarBody *car) { FxScrapeSparks(&g_effectsManager, car); }
 static __declspec(noinline) void CallHitContact(CTrackCue *cue) { FxHitContact(&g_effectsManager, cue); }
 // 0x183ab5-ish: the type-4 hit slot case: push car; fx=EBX.
-static __declspec(noinline) void CallCar186030(CCueCar *car) { FxCar186030(&g_effectsManager, car); }
+static __declspec(noinline) void CallCar186030(CCueCar *car) { FxSlidingCar(&g_effectsManager, car); }
 // 0x183b8e: lea ecx,[esi-9] (req); push fx.
 SFxBurstReq g_burstReq;
 static __declspec(noinline) void CallBurst186E70(SFxBurstRec *rec, int slot)
 {
     g_burstReq.rec = rec;
     g_burstReq.slot = (signed char)slot;
-    FxBurst186E70(&g_effectsManager, &g_burstReq);
+    FxBurstRequest(&g_effectsManager, &g_burstReq);
 }
 extern "C" __declspec(dllexport) void HarnessEntry(SFxTimer *t, SFxCar *car, int view, SFxHitCar *hc, unsigned char *tbl, int arg, const CVec4 *a, const CVec4 *b, SFxGlowOwner *o, const RwV3d *pos, const CVec4 *vel, float size, SFxHitEnt *e, CVec4 *out)
 {
@@ -304,7 +304,7 @@ extern "C" __declspec(dllexport) void HarnessEntry(SFxTimer *t, SFxCar *car, int
     CallBurst186E70((SFxBurstRec *)a, arg);
     CallHitSparks((SCarBody *)hc);
     CallHitContact((CTrackCue *)a);
-    FxUpdate_1839E0(&g_effectsManager);                 // 0x1aa8cf: push 0x5a9a00 (fx on the stack and in EBX)
+    FxUpdateContacts(&g_effectsManager);                 // 0x1aa8cf: push 0x5a9a00 (fx on the stack and in EBX)
     CallCar186030((CCueCar *)hc);
     CallHit183EF0((const SFxHitSrcB *)a, (SFxRumbleCar *)hc, (SFxRumbleCar *)e);
     // FxHitEffects: its one call site is FxHitContact's (0x183cc1: eax = src, ecx = car, push e; push fx).
@@ -403,7 +403,7 @@ static __declspec(noinline) void CallBurst(const CVec4 *d, const CVec4 *p, const
 // esc442 tried: pos/this/vel passed straight to a noinline 3-pointer sink (to force EAX/ECX/EDX): the sink itself
 // gets only two scratch registers (third on the stack: R11, FxBurst holds CVec4 locals), 375 -> 379; the game's
 // 0x3C0D0 is in R11's exception cluster (esc19), so vel=EDX is not reachable from the stand-in.
-// esc499: now that FxBurst1834E0 calls it through an esc44 wrapper (FxAddShapeParticle), the stand-in is a
+// esc499: now that FxBodyPartBurst calls it through an esc44 wrapper (FxAddShapeParticle), the stand-in is a
 // copy of the real body (src/render/addshape.cpp), which gives the game's convention by construction.
 static const CVec4 kShapeColourScale = CVec4(_mm_setr_ps(0.5f, 0.5f, 0.5f, 0.0f));   // 0x3FBEE0
 void CShapeParticlePool::AddParticle(const CVec4 &colour, float size, float time, float height, const RwV3d &vel, const RwV3d &spin, const RwV3d &pos)

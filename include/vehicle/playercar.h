@@ -235,12 +235,12 @@ public:
     virtual bool PrepareCar(CPlayerInput *in);     // 0x11A8F0 (src/vehicle/playercarrumble.cpp)
 };
 
-void Func_106630(CPlayerCar *car);                                    // 0x106630 (car=EAX; src/vehicle/rigidbody.cpp): removes the component of m_angMomentum along the matrix row 2
+void RemoveRollMomentum(CPlayerCar *car);                                    // 0x106630 (car=EAX; src/vehicle/rigidbody.cpp): removes the component of m_angMomentum along the matrix row 2
 // 0x104840: sets reset flag 4 and clears the motion block at +0x160. Must stay here in the header, `noinline` and
 // with the unused first parameter (0x10F770, 0x18E6B0). Its address annotation is in src/vehicle/aicarphysics.cpp.
 #include <string.h>
 #include "vehicle/vtcar.h"
-inline __declspec(noinline) void __fastcall Func_104840(int, CPlayerCar *car)
+inline __declspec(noinline) void __fastcall ClearContactState(int, CPlayerCar *car)
 {
     CB3CollidingBody *v = (CB3CollidingBody *)car;
     car->m_flags1353 |= 4;
@@ -255,6 +255,6 @@ inline __declspec(noinline) void __fastcall Func_104840(int, CPlayerCar *car)
 struct SMat4 { CVec4 r[4]; };                   // as in src/net/networkplayer.cpp
 struct SMatHolder;
 void SetMasterMatrix(SMatHolder *h, const SMat4 *src);   // 0xFFBF0 (src=ECX, h=EDX); the car is a matrix holder
-void Func_FFDD0(int n, CMatrix *dst, const CMatrix *a, CVec4 *out, const CMatrix *src);   // 0xFFDD0 (src=EDI, dst=ESI, rest on the stack)
+void StepTransformBetween(int n, CMatrix *dst, const CMatrix *a, CVec4 *out, const CMatrix *src);   // 0xFFDD0 (src=EDI, dst=ESI, rest on the stack)
 
 #endif

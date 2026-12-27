@@ -25,8 +25,8 @@ extern "C" char g_menuFlowStorage[0x970];
 char g_menuFlowStorage[0x970];
 #pragma comment(linker, "/alternatename:?g_menuFlow@@3VCB3MenuFlowFSM@@A=_g_menuFlowStorage")
 // The fields of g_game and the screen manager are reached through pointers in the game.
-// esc329: re-escaped g_4D538C (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
-void *volatile g_flowEscape[] = { &g_game, &g_fe_5A3759, &g_fe_5A375A, &g_timeStep, &g_menuFlow, &g_netSession, &g_4D538C };
+// esc329: re-escaped g_worldReady (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
+void *volatile g_flowEscape[] = { &g_game, &g_onlineStage, &g_onlineMenus, &g_timeStep, &g_menuFlow, &g_netSession, &g_worldReady };
 
 // The shared leaf: every game function that reaches an aligned frame keeps the stack aligned.
 // 0x877D0: screen=EAX, mask on the stack, ret 8.
@@ -51,14 +51,14 @@ bool CB3ReplayPage::Prepare(bool flag)
 }
 // 0x6A130 is the real body in the src file (p454). Its callees (copied from posteventpage.drv.cpp):
 // 0xE9C50: this on the stack, ret 4.
-void __stdcall Func_E9C50(CB3PostEventComponent *w)
+void __stdcall RefreshMissingResults(CB3PostEventComponent *w)
 {
     CONV_STACK(w);
     g_onlClob();
     g_onlSink[4] = (int)w;
 }
 // 0x61F20: table=EBX (read first; never written), saves ESI/EDI.
-void Func_61F20(char *table)
+void FillOnlineTeamResult(char *table)
 {
     if (table[0xDF] != 13)
         return;
@@ -83,10 +83,10 @@ void ShowWinnerCaption(int value, CB3HeadingComponent *w)
     g_onlSink[13] += value;
 }
 // 0x87830: the real body (src/frontend/screens/posteventpage.cpp).
-void Func_87830()
+void RefreshLateResults()
 {
-    Func_E9C50(&g_widgetMgr.m_postEvent);
-    Func_61F20(g_463C78);
+    RefreshMissingResults(&g_widgetMgr.m_postEvent);
+    FillOnlineTeamResult(g_raceRequest);
     ShowWinnerCaption(g_frontEndRequest.m_titleStyle, &g_widgetMgr.m_heading);
 }
 extern "C" char g_widgetMgrStorage[sizeof(CWidgetMgr)];
@@ -126,7 +126,7 @@ bool __stdcall PrepareResultsPage(int mask, CB3RaceResultsPage *screen)
     g_onlSink[16] = (int)screen;
     return true;
 }
-bool __stdcall Func_8B210(int mask, CB3RoadRageResultsPage *screen)
+bool __stdcall PrepareRoadRageResultsPage(int mask, CB3RoadRageResultsPage *screen)
 {
     CONV_STACK(screen);
     g_onlSink[17] = mask;
@@ -181,8 +181,8 @@ void PackPeer(SPeerMsg *m, const SPeerRec *r)
 }
 extern const char g_cpuNames[][10];
 const char g_cpuNames[][10] = { "CPU 1", "CPU 2" };     // 0x39213C
-void *volatile g_drv6A480Esc[] = { &g_session, &g_localPlayerKey, &g_block73B8A0, &g_73B8A8, &g_raceState };
-// 0x6B130 Func_6B130: defined in src (the target).
+void *volatile g_drv6A480Esc[] = { &g_session, &g_localPlayerKey, &g_localFinishedScore, &g_localFinishState, &g_raceState };
+// 0x6B130 AddMissingPlayers: defined in src (the target).
 // 0x8A060: this=ESI (used twice after an opaque call), mask on the stack, ret 8.
 void CB3OnlineCrashResultsPage::SetMask(unsigned __int64 mask)
 {

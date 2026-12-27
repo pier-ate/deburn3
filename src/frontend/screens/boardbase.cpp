@@ -85,7 +85,7 @@ void CB3OnlineCrashResultsPage::SetMask(unsigned __int64 mask)
 extern char    g_fe_468678[];                           // 0x00468678
 extern const float krBoardTextScale;                    // 0x003925A4 1.4 (boardinput.cpp)
 extern CFeTextRecord g_fe_56D850;                       // 0x0056D850 the board's text record template
-#define g_fe_56D870 (*(SFeStyle *)&g_fe_56D850.m_colour)    // its style part, 0x56D870 (must not be an object of its own)
+#define g_boardTemplateStyle (*(SFeStyle *)&g_fe_56D850.m_colour)    // its style part, 0x56D870 (must not be an object of its own)
 extern CFeTextRecord g_fe_56D850;               // 0x0056D850 the record template
 
 // FUNCTION: 0x0008a0e0
@@ -122,13 +122,13 @@ void InitBoardLayout()
     g_fe_56D660.m_style = 1;
     g_fe_56D660.m_30 = 1;
 
-    g_fe_56D870.colour = g_feFade.m_selected;
-    g_fe_56D870.a = CVec2(0.5f, 0.5f);
-    g_fe_56D870.b = CVec2(krBoardTextScale, krBoardTextScale);
-    g_fe_56D870.size = g_k3A795C;
-    g_fe_56D870.font = g_graphicsManager.m_font;
-    g_fe_56D870.m_text = 0;
-    g_fe_56D870.m_style = 2;
+    g_boardTemplateStyle.colour = g_feFade.m_selected;
+    g_boardTemplateStyle.a = CVec2(0.5f, 0.5f);
+    g_boardTemplateStyle.b = CVec2(krBoardTextScale, krBoardTextScale);
+    g_boardTemplateStyle.size = g_k3A795C;
+    g_boardTemplateStyle.font = g_graphicsManager.m_font;
+    g_boardTemplateStyle.m_text = 0;
+    g_boardTemplateStyle.m_style = 2;
 
     grid->cells = g_fe_467980;
     grid->extra = &g_fe_467980[9];

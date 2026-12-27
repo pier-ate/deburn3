@@ -1,4 +1,4 @@
-// Non-LTCG CRT stand-in for Func_96FE0 0x96FE0 (src/frontend/online/crashboard.cpp): _snprintf 0x243816
+// Non-LTCG CRT stand-in for FillCrashBoardColumn 0x96FE0 (src/frontend/online/crashboard.cpp): _snprintf 0x243816
 // (cdecl, pointers escape, out-buffer written, clobbers).
 static const void *volatile g_sfEsc[2];
 static void (*volatile g_sfClob)();

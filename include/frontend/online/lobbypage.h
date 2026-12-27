@@ -72,9 +72,9 @@ struct SLobbyGameInfo
 // Tour/lobby settings the lobby screen fills in.
 #define g_tourEvent IN_OBJECT(g_eventRequest, 0x140, CgsID *)  // 0x00463C30
 #define g_tourTrack IN_OBJECT(g_eventRequest, 0xe8, CgsID *)  // 0x00463BD8
-#define g_fe_463B00 IN_OBJECT(g_eventRequest, 0x10, int *)  // 0x00463B00 the game's mode
-#define g_fe_463C65 IN_OBJECT(g_eventRequest, 0x175, bool *)  // 0x00463C65 ranked
-#define g_fe_4D4B34 IN_OBJECT(g_game, 0x2d994, int *)  // 0x004D4B34 set when the chosen track is available
+#define g_onlineRaceType IN_OBJECT(g_eventRequest, 0x10, int *)  // 0x00463B00 the game's mode
+#define g_redTeamInfiniteBoost IN_OBJECT(g_eventRequest, 0x175, bool *)  // 0x00463C65 ranked
+#define g_onlineNumLaps IN_OBJECT(g_game, 0x2d994, int *)  // 0x004D4B34 set when the chosen track is available
 
 void OnlineLoadGameInfo();              // 0xA3AA0
 
@@ -87,9 +87,9 @@ void OnlineCheckLobbyReady();           // 0xA19B0            // 0xA41B0
 bool OnPlayerListEvent(int id, char valid, CB3OnlineLobbyPage *screen);   // 0x9FA30 (callback, cdecl)
 bool OnPlayerName(const char *tag, const char *name);                           // 0x9F790 (callback, cdecl)
 #ifndef OWN_g_fe_5A3759
-#define g_fe_5A3759 IN_OBJECT(g_netSession, 0x30dd9, bool *)  // 0x005A3759
+#define g_onlineStage IN_OBJECT(g_netSession, 0x30dd9, bool *)  // 0x005A3759
 #else
-extern bool g_fe_5A3759;  // 0x005A3759
+extern bool g_onlineStage;  // 0x005A3759
 #endif
 // CB3TableSelectComponent's Release as the game inlines it: frees the widget's block on its layer.
 inline void FeReleaseBlockWidget(CB3TableSelectComponent &w)
@@ -112,8 +112,8 @@ inline unsigned char FePromptState() { return *((unsigned char *)&g_widgetMgr.m_
 __forceinline bool OnlineIsController()
 {
     CLobbyClient *lobby = &g_netSession.m_lobby;
-    if (lobby->AmIInGame() || g_fe_5A3759) {
-        if (g_fe_5A375A)
+    if (lobby->AmIInGame() || g_onlineStage) {
+        if (g_onlineMenus)
             return lobby->IsGameOwner();
         return g_netSession.m_hostPlayerId == g_netSession.m_localPlayerId;
     }
@@ -254,8 +254,8 @@ struct COnlinePlayerInput
 };
 #define g_onlinePlayers IN_OBJECT(g_game, 0x7584, COnlinePlayerInput (*)[])  // 0x004AE724
 #define g_onlineActivePlayer IN_OBJECT(g_game, 0x7ba5, signed char *)  // 0x004AED45
-#define g_fe_463B0C IN_OBJECT(g_eventRequest, 0x1c, int *)  // 0x00463B0C (the lobby screen's m_5000)
-#define g_fe_5A3740 IN_OBJECT(g_netSession, 0x30dc0, int *)  // 0x005A3740 (the lobby's host id)
+#define g_numEventPlayers IN_OBJECT(g_eventRequest, 0x1c, int *)  // 0x00463B0C (the lobby screen's m_5000)
+#define g_hostPlayerId IN_OBJECT(g_netSession, 0x30dc0, int *)  // 0x005A3740 (the lobby's host id)
 
 // Colours of the list rows (0x4054B0: normal, highlighted, own). The front end's item
 // colours are g_feFade.colour (0x557880), g_feFade.m_selected (+0x10) and g_feFade.m_highlight (+0x20).

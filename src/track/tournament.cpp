@@ -36,8 +36,8 @@
 #define g_tourEvent IN_OBJECT(g_eventRequest, 0x140, CgsID *)  // 0x00463C30
 #define g_tourTrack IN_OBJECT(g_eventRequest, 0xe8, CgsID *)  // 0x00463BD8
 #define g_tourPairs IN_OBJECT(g_eventRequest, 0x174, bool *)  // 0x00463C64
-#define g_fe_463B70 IN_OBJECT(g_eventRequest, 0x80, int *)  // 0x00463B70
-#define g_tourRaceIds IN_OBJECT(g_fe_463B70, 0, CgsID (*)[])  // 0x00463B70
+#define g_onlineCarId IN_OBJECT(g_eventRequest, 0x80, int *)  // 0x00463B70
+#define g_tourRaceIds IN_OBJECT(g_onlineCarId, 0, CgsID (*)[])  // 0x00463B70
 #define g_tourRaceArgs IN_OBJECT(g_eventRequest, 0xc0, int (*)[])  // 0x00463BB0
 
 // ONLY-MATCHING: nothing reads this variable, but without it the code of 0xB4B10 and 0xF31E0 changes in the whole-program link.

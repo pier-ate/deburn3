@@ -44,7 +44,7 @@
 #include "gamemodes/gamemode.h"           // CGameMode::IsCooperative
 #include "game/racers.h"                  // g_raceState
 #include "game/raceobj.h"                 // g_race
-#include "app/racetask.h"                 // g_735524, g_fe_5A3759
+#include "app/racetask.h"                 // g_currentEvent, g_onlineStage
 #include "render/graphicsmgr.h"
 #include "cg1/twod.h"                     // g_2dCorners
 
@@ -109,8 +109,8 @@ void CB3EventSummaryComponent::Init()
 }
 
 #include "core/vec2init.h"
-extern SVec2Init g_fe_407010Data;  // 0x00407010 (1.2, 1.2): for the scale of the row texts
-#define g_fe_407010 ((CVec2 &)g_fe_407010Data)
+extern SVec2Init g_summaryTextScaleData;  // 0x00407010 (1.2, 1.2): for the scale of the row texts
+#define g_summaryTextScale ((CVec2 &)g_summaryTextScaleData)
 // The tables of the three rows: gold, silver, bronze. The targets themselves are stored bronze first (kRacerOrder).
 static const signed char kRowIcon[4] = { 14, 15, 16, 0 };          // 0x396668
 static const signed char kRacerOrder[4] = { 2, 1, 0, 0 };          // 0x39666C
@@ -162,7 +162,7 @@ void CB3EventSummaryComponent::BuildRow(int index, const unsigned short *caption
         CVec2 anchor(krTextX, y);
         CFeSpriteDef *s = (CFeSpriteDef *)item->pair.a;
         s->SetupFontText(krTitleTextSize, g_graphicsManager.m_font, &anchor, &pivot, &g_feFade.m_caption, caption, g_2dTextDraw[2]);
-        *(CVec2 *)&s->textScale = g_fe_407010 / s->size;
+        *(CVec2 *)&s->textScale = g_summaryTextScale / s->size;
     }
     float gap = 8.0f;
     if (!wide)
@@ -174,7 +174,7 @@ void CB3EventSummaryComponent::BuildRow(int index, const unsigned short *caption
         CVec2 pivot(0.0f, 0.5f);
         CVec2 anchor(s->size.x + s->pos.x + gap + krLabelGap, y);
         t->SetupFontText(krRowTextSize, g_graphicsManager.m_font, &anchor, &pivot, &g_feFade.m_selected, value, g_2dTextDraw[2]);
-        *(CVec2 *)&t->textScale = g_fe_407010 / t->size;
+        *(CVec2 *)&t->textScale = g_summaryTextScale / t->size;
     }
 
     // the bar behind both texts
@@ -322,7 +322,7 @@ static __forceinline CFeSpriteDef *FeAllocInline(int parent, int layer)
     return spr;
 }
 
-#define g_463C60 IN_OBJECT(g_eventRequest, 0x170, unsigned char *)  // 0x00463C60
+#define g_takedownTarget IN_OBJECT(g_eventRequest, 0x170, unsigned char *)  // 0x00463C60
 
 // Writes v at dst, with a minus sign when it is negative.
 static __forceinline void FeWriteSigned(unsigned short *dst, int v)
@@ -454,9 +454,9 @@ bool CB3EventSummaryComponent::Show(int mode)
         g_vehicleModelSet.GetStats(&stats[2], &stats[1], &stats[0]);
         gm = *(CB3StageLogic **)((char *)g_session + 0x1B8);
         if (gm->IsCooperative())
-            count = *(int *)((char *)g_735524 + 0x3ac);
+            count = *(int *)((char *)g_currentEvent + 0x3ac);
         else
-            count = *(int *)((char *)g_735524 + 0x3ac);
+            count = *(int *)((char *)g_currentEvent + 0x3ac);
         m_rows = 3;
         for (i = 0; i < m_rows; i++) {
             unsigned short *buf = g_feFade.m_strings.m_next;
@@ -492,7 +492,7 @@ bool CB3EventSummaryComponent::Show(int mode)
         g_feFade.m_strings.m_next += len + 4;
         extra = 0;
         m_rows = 0;
-        FeFormatByteTextW(&g_463C60, dst, s);
+        FeFormatByteTextW(&g_takedownTarget, dst, s);
         FeSplitTitleText(dst, (unsigned short **)&text[0], (unsigned short **)&text[1]);
         break;
     }
@@ -512,7 +512,7 @@ bool CB3EventSummaryComponent::Show(int mode)
         m_rows = 0;
         text[0] = g_textBank->strings[0x25c8 / 4];
         text[1] = g_textBank->strings[0x25cc / 4];
-        count = *(int *)((char *)g_735524 + 0x3ac);
+        count = *(int *)((char *)g_currentEvent + 0x3ac);
         extra = g_feFade.m_strings.m_next;
         g_feFade.m_strings.m_next += 20;
         FormatInt(&count, extra, g_textBank->strings[0x308c / 4]);
@@ -523,7 +523,7 @@ bool CB3EventSummaryComponent::Show(int mode)
         m_rows = 0;
         text[0] = g_textBank->strings[0x25d0 / 4];
         text[1] = g_textBank->strings[0x25d4 / 4];
-        count = *(int *)((char *)g_735524 + 0x3ac);
+        count = *(int *)((char *)g_currentEvent + 0x3ac);
         extra = g_feFade.m_strings.m_next;
         g_feFade.m_strings.m_next += 20;
         FormatInt(&count, extra, g_textBank->strings[0x308c / 4]);
@@ -534,7 +534,7 @@ bool CB3EventSummaryComponent::Show(int mode)
         m_rows = 0;
         text[0] = g_textBank->strings[0x25d8 / 4];
         text[1] = g_textBank->strings[0x25dc / 4];
-        count = *(int *)((char *)g_735524 + 0x3ac);
+        count = *(int *)((char *)g_currentEvent + 0x3ac);
         extra = g_feFade.m_strings.m_next;
         g_feFade.m_strings.m_next += 20;
         FormatInt(&count, extra, g_textBank->strings[0x308c / 4]);
@@ -544,19 +544,19 @@ bool CB3EventSummaryComponent::Show(int mode)
     case 20: {
         m_rows = 0;
         int kind = *(unsigned char *)((char *)&g_game + 0x2e181);
-        if (g_fe_5A3759) {
+        if (g_onlineStage) {
             if ((*(CB3StageLogic **)((char *)g_session + 0x1B8))->IsCooperative())
-                count = *(int *)((char *)g_735524 + 0x3ac);
+                count = *(int *)((char *)g_currentEvent + 0x3ac);
             else
-                count = *(int *)((char *)g_735524 + 0x3ac);
+                count = *(int *)((char *)g_currentEvent + 0x3ac);
             text[0] = (const unsigned short *)((char *)&g_raceState + 0x19d0);
         } else {
             int id;
             if ((*(CB3StageLogic **)((char *)g_session + 0x1B8))->IsCooperative()) {
-                count = *(int *)((char *)g_735524 + 0x3ac);
+                count = *(int *)((char *)g_currentEvent + 0x3ac);
                 id = kind + 0x242;
             } else {
-                count = *(int *)((char *)g_735524 + 0x3ac);
+                count = *(int *)((char *)g_currentEvent + 0x3ac);
                 id = kind + 0x2f4;
             }
             text[0] = g_textBank->strings[id];
@@ -720,4 +720,4 @@ void FeFormatByteText(const unsigned char *value, unsigned short *dst, const uns
 }
 
 #include "core/vec2init.h"
-SVec2Init g_fe_407010Data(1.2f, 1.2f);           // 0x00407010
+SVec2Init g_summaryTextScaleData(1.2f, 1.2f);           // 0x00407010

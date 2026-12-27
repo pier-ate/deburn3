@@ -23,7 +23,7 @@ volatile int g_s4, g_s5, g_s6;
 float FloorF(float x);
 CgsID __stdcall FindVehicleIdByKey(int key);
 int __fastcall NextOpenCup(int cup, int unusedEdx, int unusedStack);
-void SelectEventOrVehicle(int level, SProfileRecord *record);
+void SetChallengeMedalPending(int level, SProfileRecord *record);
 // esc103: FindEvent 0x157E60 and FindCrashEventIndex 0x157720 only read tables (no calls, no stores), so they are
 // read-only lookups here too (an opaque g_fp() stand-in tells LTCG they write memory).
 CgsID g_esc103EventIds[8], g_esc103VehicleIds[100];
@@ -52,30 +52,30 @@ int FindCrashEventIndex(CgsID id)
     return -1;
 }
 PIN_FUNC(FindCrashEventIndex);
-int Func_1E050();
-bool __stdcall Func_1E2B0(SProfileRecord *profile, int entry, int x);
+int HighestCrashEventRank();
+bool __stdcall IsNewCrashEvent(SProfileRecord *profile, int entry, int x);
 // esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_trackOpenCount
 // esc329: re-escaped g_fe_463C08 (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
 void *volatile harness_escape[] = { &g_vehicleDb, &g_profileCopyB, &g_raceState, &g_fe_463C08 };
 void AddClamped(SProfileRecord *record, int amount);
 void UpdateCupFlags();
 bool AllGoalsDoneFor(int key);
-bool Func_1E5C0(SProfileRecord *record, int skip);
-CgsID SelectedTrackA();
-CgsID CarAOf(const SProfileRecord *record);
-CgsID SelectedTrackB();
-CgsID CarBOf(const SProfileRecord *record);
-void __stdcall ProfileAdd(int delta, SProfileRecord *profile, int a, int b);
+bool OtherRegionHasNewEvent(SProfileRecord *record, int skip);
+CgsID GetLongestOncomingTrack();
+CgsID GetLongestOncomingVehicle(const SProfileRecord *record);
+CgsID GetLongestDriftTrack();
+CgsID GetLongestDriftVehicle(const SProfileRecord *record);
+void __stdcall AddCrashDamage(int delta, SProfileRecord *profile, int a, int b);
 // q18x: the tables' own files are assets/vehiclelist.cpp, milestones.cpp, events.cpp and camera/regions.cpp; copies for this harness
 extern const signed char g_milestoneTrack[10] = { 0, 2, 4, 12, 14, 16, 18, 28, 30, 32 }; // 0x0039DE40
 extern const unsigned g_milestoneNeed[10] = { 2 };
 void MarkGoals(SProfileRecord *record, const unsigned *mask);
-CgsID ProfileCar();
+CgsID GetFavouriteVehicleID();
 void UpdateUnlockedCars(const SProfileRecord *record);
 void UpdateGoals(const SProfileRecord *record);
-void Profile_1C1D0(SProfileRecord *record);
-void Profile_1BFD0(SProfileRecord *record);
-void __stdcall Profile_1B820(int amount, SProfileRecord *record, CgsID car, CgsID track, bool flag);
+void LockEverything(SProfileRecord *record);
+void UnlockEverything(SProfileRecord *record);
+void __stdcall IncreaseTakeDownTotal(int amount, SProfileRecord *record, CgsID car, CgsID track, bool flag);
 
 extern const CgsID g_carIds[NUM_CARS] = { 1 };
 extern const CgsID g_trackVariants[NUM_TRACKS] = { 2 };
@@ -114,14 +114,14 @@ extern const int g_carRank[NUM_CARS] = { 1, 2, 3 };
 
 void __fastcall FSink2(int a, bool *b) { g_sink = a; g_s6 = (int)b; g_fp(); }
 PIN_FUNC(FSink2);
-// 0x1AF70 Profile_1AF70 is the real body now (src/profile/profile.cpp); it reads the text bank.
+// 0x1AF70 ResetProfileRecord is the real body now (src/profile/profile.cpp); it reads the text bank.
 #include "core/textbank.h"
 void *volatile g_escapeTextBank[] = { &g_textBank };
-// p557: Profile_1C340 / Profile_1D4C0 are the real (NONMATCHING) bodies now; pinned so ApplyProfile keeps calling them.
-void __stdcall Profile_1C340(SProfileRecord *r);
-void __stdcall Profile_1D4C0(SProfileRecord *r);
-PIN_FUNC(Profile_1C340);
-PIN_FUNC(Profile_1D4C0);
+// p557: EvaluateChallengeUnlocking / EvaluateMedals are the real (NONMATCHING) bodies now; pinned so ApplyProfile keeps calling them.
+void __stdcall EvaluateChallengeUnlocking(SProfileRecord *r);
+void __stdcall EvaluateMedals(SProfileRecord *r);
+PIN_FUNC(EvaluateChallengeUnlocking);
+PIN_FUNC(EvaluateMedals);
 
 extern "C" __declspec(naked) void _CIpow()
 {
@@ -187,28 +187,28 @@ void WINAPI GetSystemTime(SYSTEMTIME *t)
 }
 PIN_FUNC(GetSystemTime);
 volatile int g_skip;
-bool __stdcall Func_1E1A0(int best, SProfileRecord *profile, int event);
-bool __stdcall Func_1E4C0(bool flag, SProfileRecord *record, int region);
+bool __stdcall IsNewRace(int best, SProfileRecord *profile, int event);
+bool __stdcall RegionHasJustUnlockedEvent(bool flag, SProfileRecord *record, int region);
 CVehicle *FindEventVehicle(int event) { g_s4 = event; g_fp(); return (CVehicle *)g_s5; }
 PIN_FUNC(FindEventVehicle);
 CVehicleClass *FindEventClass(int event) { g_s6 = event; g_fp(); return (CVehicleClass *)g_s4; }
 PIN_FUNC(FindEventClass);
-PIN_FUNC(Func_1E180);
+PIN_FUNC(HighestCrashEventGroup);
 extern "C" __declspec(dllexport) void HarnessEntry(CgsID id)
 {
-    g_out = SelectedTrackA();
-    g_out = CarAOf(g_goalSetRec);
-    g_out = SelectedTrackB();
-    g_out = CarBOf(g_goalSetRec);
+    g_out = GetLongestOncomingTrack();
+    g_out = GetLongestOncomingVehicle(g_goalSetRec);
+    g_out = GetLongestDriftTrack();
+    g_out = GetLongestDriftVehicle(g_goalSetRec);
     MarkGoals(&g_rec, g_mask);
     if (g_goalSetRec->IsTrackOpen(id))
         g_sink = 1;
-    g_out = ProfileCar();
+    g_out = GetFavouriteVehicleID();
     UpdateUnlockedCars(g_goalSetRec);
     UpdateGoals(g_goalSetRec);
     ApplyProfile(g_goalSetRec);
     g_out = (int)FloorF((float)id);
-    g_sink = Func_1E180(ProfileArg(g_goalSetRec));
+    g_sink = HighestCrashEventGroup(ProfileArg(g_goalSetRec));
     ResetProfile(g_goalSetRec);
     AddClamped(g_goalSetRec, g_s4);
     UpdateCupFlags();
@@ -216,21 +216,21 @@ extern "C" __declspec(dllexport) void HarnessEntry(CgsID id)
     g_goalSetRec->UpdateLongestOncoming(*(volatile float *)&g_s4, g_out, g_out);
     g_goalSetRec->UpdateLongestDrift(*(volatile float *)&g_s5, g_out, g_out);
     g_goalSetRec->Stamp();
-    g_sink = Func_1E5C0(g_goalSetRec, g_skip);
-    g_sink = Func_1E1A0(g_s4, g_goalSetRec, g_s5);
-    g_sink = Func_1E4C0(g_s4 != 0, g_goalSetRec, g_s6);
-    g_sink = Func_1E4C0(g_s5 != 0, g_goalSetRec, 1);
-    g_sink = Func_1E4C0(g_s6 != 0, g_goalSetRec, 2);
+    g_sink = OtherRegionHasNewEvent(g_goalSetRec, g_skip);
+    g_sink = IsNewRace(g_s4, g_goalSetRec, g_s5);
+    g_sink = RegionHasJustUnlockedEvent(g_s4 != 0, g_goalSetRec, g_s6);
+    g_sink = RegionHasJustUnlockedEvent(g_s5 != 0, g_goalSetRec, 1);
+    g_sink = RegionHasJustUnlockedEvent(g_s6 != 0, g_goalSetRec, 2);
     g_out = FindVehicleIdByKey(g_skip);
     g_sink = NextOpenCup(g_s4, 0, g_s5);
-    SelectEventOrVehicle(g_skip, g_goalSetRec);
-    Profile_1BFD0(g_goalSetRec);
-    ProfileAdd(g_s4, g_goalSetRec, g_s5, g_s6);
+    SetChallengeMedalPending(g_skip, g_goalSetRec);
+    UnlockEverything(g_goalSetRec);
+    AddCrashDamage(g_s4, g_goalSetRec, g_s5, g_s6);
     g_raceStats.Record((const CRaceEvent *)g_goalSetRec, g_s5 != 0);
-    g_sink = Func_1E2B0(g_goalSetRec, g_s4, g_s5);
-    g_sink = Func_1E050();
-    Profile_1C1D0(g_goalSetRec);
+    g_sink = IsNewCrashEvent(g_goalSetRec, g_s4, g_s5);
+    g_sink = HighestCrashEventRank();
+    LockEverything(g_goalSetRec);
     g_sink = IsGoalMet((const CGoalSet *)g_goalSetRec, g_s4);
-    Profile_1B820(g_s4, g_goalSetRec, g_out, g_out, g_s5 != 0);
+    IncreaseTakeDownTotal(g_s4, g_goalSetRec, g_out, g_out, g_s5 != 0);
 }
 

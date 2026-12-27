@@ -72,7 +72,7 @@ bool CB3ReplaySymbolComponent::Prepare()
         CVec2 pivot(0.0f, 0.0f);
         CVec2 pos(30.0f, krTitleTextSize);
         ((CFeSprite *)m_iconA)->SetImage(&pos, &pivot, &size, &g_feFade.m_white,
-                                         g_feTexture46467C, &uv0, &uv1, 0);
+                                         g_circleTexture, &uv0, &uv1, 0);
     }
     {
         CVec2 pivot(0.5f, 0.5f);

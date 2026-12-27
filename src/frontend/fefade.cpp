@@ -214,8 +214,8 @@ void CFeFade::Reset()
     pool->m_next = pool->m_buf;
     memset(pool->m_buf, 0, sizeof(pool->m_buf));
 }
-#define g_fe_4D4244 IN_OBJECT(g_game, 0x2d0a4, int *)  // 0x004D4244 (include/frontend/femisc.h)
-#define g_fe_4D537C IN_OBJECT(g_game, 0x2e1dc, int *)  // 0x004D537C (g_game+0x2E1DC)
+#define g_movieState IN_OBJECT(g_game, 0x2d0a4, int *)  // 0x004D4244 (include/frontend/femisc.h)
+#define g_pausedBy IN_OBJECT(g_game, 0x2e1dc, int *)  // 0x004D537C (g_game+0x2E1DC)
 #define g_fe_559F8C IN_OBJECT(g_screenMgr, 0xbfc, char (*)[])  // 0x00559F8C
 #define g_input IN_OBJECT(g_game, 0x706c, CInput *)  // 0x004AE20C
 struct CFeScreenView { virtual void Tick(); };                          // the current screen (g_feFade+0x1F0), slot 0
@@ -321,7 +321,7 @@ void CFeFade::Update()
             break;
         }
         if (!c[0x19FD]) {
-            int mode = g_fe_4D4244;
+            int mode = g_movieState;
             if ((mode == 0x17 || mode == 0x18 || mode == 1) && done) {
                 Reset();
                 int a = *(int *)(c + 0x1E8);
@@ -341,12 +341,12 @@ void CFeFade::Update()
             FeTickPrompt(*(int *)&dt);
         }
         if (!g_input.ActivePadsConnected() && *(void **)(c + 0x1F0) != (void *)g_fe_559F8C && g_game.state != 4) {
-            if (!g_fe_5A3759) {
+            if (!g_onlineStage) {
                 if (!g_widgetMgr.m_controllerRemoved.m_active) {
                     g_widgetMgr.m_controllerRemoved.m_active = true;
                     g_widgetMgr.m_controllerRemoved.m_0B = false;
                 }
-                if (g_fe_4D537C == -1 && *(void **)(c + 0x1F0) == 0) {
+                if (g_pausedBy == -1 && *(void **)(c + 0x1F0) == 0) {
                     int id = *(int *)((char *)&g_onlinePlayers[g_onlineActivePlayer] + 4);
                     // 0x4D5380, not feLocalPlayer (0x4D537C), which is only tested above
                     g_game.pauseRequest = OnlinePlayerHasSlot(id);

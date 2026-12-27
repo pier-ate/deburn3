@@ -12,7 +12,7 @@ static void (*volatile g_cbClob)();
 static volatile int g_cbSink[16];
 
 SProfileRecord *g_profile;              // 0x44CFBC
-extern bool g_fe_4A1D46;                       // 0x4A1D46
+extern bool g_mapBackgroundPending;                       // 0x4A1D46
 
 // 0x158920 (cdecl, region on the stack)
 bool IsRegionAvailable(int region)
@@ -26,7 +26,7 @@ bool IsRegionAvailable(int region)
 PIN_FUNC(IsRegionAvailable);
 
 // 0x1E3D0 (flag=EAX, record=EBX, region on the stack, ret 4)
-bool __stdcall Func_1E3D0(bool flag, SProfileRecord *record, int region)
+bool __stdcall RegionHasNewEvent(bool flag, SProfileRecord *record, int region)
 {
     CONV_STACK(region);
     // Three values live across the calls (as loadscreen's stand-in) so `record` is homed in EBX, the

@@ -77,7 +77,7 @@ static __declspec(noinline) void LobbyCubeAligned()
     RenderLobbyCube(&g_graphicsManager, &zero);
 }
 
-// 0x3FA20: the caller 0x1AE340 (EntityMgr_Prepare) is a realign8 context and pushes (gm, racer+0x12B810, view).
+// 0x3FA20: the caller 0x1AE340 (RenderWorldView) is a realign8 context and pushes (gm, racer+0x12B810, view).
 static __declspec(noinline) void EnvCubeAligned(int view)
 {
     ALIGN_PROVIDER();

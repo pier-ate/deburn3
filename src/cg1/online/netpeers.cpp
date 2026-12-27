@@ -27,7 +27,7 @@ typedef void (*PFN_NetMsgHandler)(int isReliable, CNetMsgHeader *msg, int arg);
 void NetSendHook(const void *buf);             // 0x1B7450
 unsigned int IpFromString(const char *text);   // 0xFBDD0 (src/net/ipaddress.cpp)
 void IpToString(char *text, unsigned int ip);  // 0xFBE20 (src/net/ipaddress.cpp)
-void DispatchMsgSlot(CNetPlayer *player, CNetMsgHeader *msg);   // 0x1B7100
+void ReceiveAckOrNack(CNetPlayer *player, CNetMsgHeader *msg);   // 0x1B7100
 
 
 extern void (*g_netTypeHook)(int);              // 0x4A1EC0
@@ -53,7 +53,7 @@ int CXNetLink::SelectUser(const char *gamertag)
             config[0] = 0;
             TagFieldSetNumber(config, sizeof(config), "NETCFG", (int)(m_userRecords + i * 0x100));
             TagFieldSetString(config, sizeof(config), "SERVICEID", "prod");
-            XlUserFn_210A80(m_users, userState, config);
+            XlUserAnswer(m_users, userState, config);
             return 0;
         }
     }
@@ -72,7 +72,7 @@ bool CXNetLink::SendPassCode(const char *passcode)
             buf[0] = 0;
             TagFieldSetNumber(buf, sizeof(buf), "NETCFG", (int)(m_userRecords + i * 0x100));
             TagFieldSetString(buf, sizeof(buf), "PASSCODE", passcode);
-            XlUserFn_210A80(m_users, state, buf);
+            XlUserAnswer(m_users, state, buf);
             return true;
         }
     }
@@ -258,7 +258,7 @@ static __forceinline bool HasInSlot(CNetPlayer *player, int state)
             return true;
     return false;
 }
-void __stdcall NetPlayerAddSlot(CNetPlayer *player, int id, CNetMsgHeader *in, CNetMsgHeader *out, int size, int a, int b, int c);
+void __stdcall RegisterMessageType(CNetPlayer *player, int id, CNetMsgHeader *in, CNetMsgHeader *out, int size, int a, int b, int c);
 
 // FUNCTION: 0x001b6bf0
 void __stdcall NetPeerAssign(SPeerTable *table, int newId)
@@ -269,9 +269,9 @@ void __stdcall NetPeerAssign(SPeerTable *table, int newId)
     CNetPlayer *player = FindPlayerInline(session, newId);        // a missing player is dereferenced as is
     SPeerSlot *slot = table->Find(newId);                   // so is a missing peer slot
     if (!HasInSlot(player, 5))
-        NetPlayerAddSlot(player, 5, (CNetMsgHeader *)((char *)slot + 0x60), 0, 0x10, (int)NullFunction, 0, (int)table);
+        RegisterMessageType(player, 5, (CNetMsgHeader *)((char *)slot + 0x60), 0, 0x10, (int)NullFunction, 0, (int)table);
     if (!HasInSlot(player, 4))
-        NetPlayerAddSlot(player, 4, (CNetMsgHeader *)((char *)slot + 0x80), 0, 0x10, (int)OnPeerMsg, (int)PeerMsgSetFlag, (int)table);
+        RegisterMessageType(player, 4, (CNetMsgHeader *)((char *)slot + 0x80), 0, 0x10, (int)OnPeerMsg, (int)PeerMsgSetFlag, (int)table);
 }
 
 // FUNCTION: 0x001b6cd0
@@ -511,7 +511,7 @@ void CNetPlayer::ReceiveMessage(CNetMsgHeader *msg, int size)
 }
 
 // FUNCTION: 0x001b7100
-void DispatchMsgSlot(CNetPlayer *player, CNetMsgHeader *msg)
+void ReceiveAckOrNack(CNetPlayer *player, CNetMsgHeader *msg)
 {
     for (int i = 0; i < player->m_numMsgSlots; i++) {
         if (msg->type == player->m_outSlots[i].state) {
@@ -528,7 +528,7 @@ void DispatchMsgSlot(CNetPlayer *player, CNetMsgHeader *msg)
 }
 
 // FUNCTION: 0x001b7160
-void __stdcall NetPlayerAddSlot(CNetPlayer *player, int id, CNetMsgHeader *in, CNetMsgHeader *out,
+void __stdcall RegisterMessageType(CNetPlayer *player, int id, CNetMsgHeader *in, CNetMsgHeader *out,
                                 int size, int a, int b, int c)
 {
     SNetMsgSlot *inSlot = &player->m_inSlots[player->m_numMsgSlots];
@@ -548,9 +548,9 @@ void __stdcall NetPlayerAddSlot(CNetPlayer *player, int id, CNetMsgHeader *in, C
     player->m_numMsgSlots++;
 }
 
-// FUNCTION: 0x001b7240 ?NetPlayerRemoveSlot@@YAXPAUCNetPlayer@@H@Z
+// FUNCTION: 0x001b7240 ?UnRegisterMessageType@@YAXPAUCNetPlayer@@H@Z
 // Removes the message slot with the given id: resets its out message, moves the last slot into the hole.
-void NetPlayerRemoveSlot(CNetPlayer *player, int slotId)
+void UnRegisterMessageType(CNetPlayer *player, int slotId)
 {
     for (int i = 0; i < player->m_numMsgSlots; i++) {
         if (player->m_inSlots[i].state != slotId)
@@ -1006,7 +1006,7 @@ void CNetSession::ReceiveMessages()
         } else {
             CNetPlayer *ackedPlayer = FindPlayer(msg->ack);
             if (ackedPlayer)
-                DispatchMsgSlot(ackedPlayer, msg);
+                ReceiveAckOrNack(ackedPlayer, msg);
         }
     }
 }
@@ -1336,7 +1336,7 @@ void CNetClockSync::Start()
     CNetSession *session = *(CNetSession **)((char *)this + 0x40);
     CNetPlayer *player = FindPlayerInline(session, session->m_hostPlayerId);   // a missing player is dereferenced as is
     if (!HasInSlot(player, 1))
-        NetPlayerAddSlot(player, 1, &m_request.m_hdr, &m_reply.m_hdr, 0x20, 0, 0, 0);
+        RegisterMessageType(player, 1, &m_request.m_hdr, &m_reply.m_hdr, 0x20, 0, 0, 0);
     m_lastStamp = 0xFFFF;
     m_roundTripIndex = 0;
     m_replies = 0;
@@ -1362,7 +1362,7 @@ void SNetMsgPair::Unregister()
                 return;
             for (int j = 0; j < p->m_numMsgSlots; j++) {
                 if (p->m_inSlots[j].state == 1) {
-                    NetPlayerRemoveSlot(p, 1);
+                    UnRegisterMessageType(p, 1);
                     return;
                 }
             }

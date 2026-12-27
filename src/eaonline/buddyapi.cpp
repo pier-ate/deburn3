@@ -750,10 +750,10 @@ int BuddyApiSetPresence(BuddyApiT *pApi, int iPresence)
     return 0;
 }
 
-// FUNCTION: 0x002117A0 _BuddyRosterClearFlags
+// FUNCTION: 0x002117A0 _BuddyRosterGetFlags
 // the state of the game invite with this buddy (BUDDY_GAME_*); one that timed out is reported once, then forgotten.
-// (The SDK's header calls it BuddyRosterGetFlags.) pEntry->pRec must be read at both uses
-unsigned int BuddyRosterClearFlags(BuddyEntryT *pEntry)
+// The entry's game flags; a time-out clears them once it has been read. pEntry->pRec must be read at both uses
+unsigned int BuddyRosterGetFlags(BuddyEntryT *pEntry)
 {
     unsigned int uFlags = pEntry->pRec->uFlags & BUDDY_GAME_BITS;
 

@@ -84,7 +84,7 @@ static __forceinline void SoundScreenAlign16()
 
 // FUNCTION: 0x000828f0 ?Prepare@CB3MyBurnoutSettingsAudioPage@@
 // Opens the screen: lays out the option rows (in a replay or a two-player crash game one row, with
-// g_fe_5A3759 set two, else three), opens the header widgets, starts the speaker or effects test and shows
+// g_onlineStage set two, else three), opens the header widgets, starts the speaker or effects test and shows
 // the value of every row. `x` probably says that the screen was opened from the pause menu.
 // The walked `row` pointer and the locals `list`, `rows` and `shown` must stay.
 bool CB3MyBurnoutSettingsAudioPage::Prepare(bool x)
@@ -120,7 +120,7 @@ bool CB3MyBurnoutSettingsAudioPage::Prepare(bool x)
         v->m_body1.m_04 = 0;
         count = 2;
         *row++ = 1;
-        if (!g_fe_5A3759) {
+        if (!g_onlineStage) {
             v->m_mode = 2;
             v->m_body2.title = g_textBank->strings[0x9ED];
             v->m_body2.style = 2;
@@ -200,7 +200,7 @@ void CB3MyBurnoutSettingsAudioPage::Update()
     }
     if (g_feFade.m_phase != 5)
         return;
-    if (v->m_mode != 3 && !g_fe_5A3759)
+    if (v->m_mode != 3 && !g_onlineStage)
         who = (char)g_game.pausedBy;
     CPad *pad = &g_game.input.pads[g_game.input.padOfPlayer[who]];
 
@@ -221,8 +221,8 @@ void CB3MyBurnoutSettingsAudioPage::Update()
             beep = true;
             break;
         case 1:
-            if (g_audioVolumeA >= 5) {
-                g_audioVolumeA -= 5;
+            if (g_optionMusicVolume >= 5) {
+                g_optionMusicVolume -= 5;
                 beep = true;
             }
             break;
@@ -248,9 +248,9 @@ void CB3MyBurnoutSettingsAudioPage::Update()
             beep = true;
             break;
         case 1:
-            g_audioVolumeA += 5;
-            if (g_audioVolumeA > 100) {
-                g_audioVolumeA = 100;
+            g_optionMusicVolume += 5;
+            if (g_optionMusicVolume > 100) {
+                g_optionMusicVolume = 100;
                 break;
             }
             beep = true;
@@ -328,7 +328,7 @@ void CB3MyBurnoutSettingsAudioPage::ShowRowValue(int i)
         break;
     }
     case 1:
-        volume = g_audioVolumeA;
+        volume = g_optionMusicVolume;
         value = volume / 5;
         g_widgetMgr.m_vOptionsSelect.Items()[i].m_00[0xc] = (char)value;
         type = g_widgetMgr.m_vOptionsSelect.Items()[i].type;

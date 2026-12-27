@@ -76,7 +76,7 @@ bool CB3OnlineMenuPage::Activate()
     FeBuddySetLogin(&g_buddyClient, user, password, g_onlineLocales[g_language]);
     FeBuddyLogin(&g_buddyClient);
 
-    if (g_fe_57BD1C) {
+    if (g_inLobbyGame) {
         m_state = 0;
         g_netSession.ClearAllPlayers();
         g_netSession.m_lobby.LeaveGame();
@@ -146,7 +146,7 @@ bool CB3OnlineMenuPage::PollLeavePrompt()
 {
     int result = g_widgetMgr.m_messageBox.Poll(0, true);
     if (result == 4) {
-        g_fe_5A375A = false;
+        g_onlineMenus = false;
         g_netSession.Release();
         g_menuFlow.m_onlineLoginToLobby.m_gamertagCopied = false;
         g_menuFlow.m_onlineLoginToLobby.m_returnToLobby = false;

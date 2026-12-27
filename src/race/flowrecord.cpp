@@ -41,7 +41,7 @@
 #include "vehicle/netsnapshot.h"        // g_session
 #include "game/eventrequest.h"          // g_race.crashSetup2P
 #include "app/appstate.h"               // g_app
-#include "app/racetask.h"               // g_fe_5A3759
+#include "app/racetask.h"               // g_onlineStage
 #include "core/maths.h"
 #include <math.h>
 

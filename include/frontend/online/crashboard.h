@@ -32,7 +32,7 @@ struct SBoardStyle
 typedef char CheckSize_SBoardStyle[sizeof(SBoardStyle) == 0x40 ? 1 : -1];
 
 // 0x96FE0 lays one column of the board out (row in EAX, column on the stack, ret 4).
-void __stdcall Func_96FE0(int row, int column);
+void __stdcall FillCrashBoardColumn(int row, int column);
 
 class CB3OnlineCrashResultsPage : public CScreenItemI14
 {

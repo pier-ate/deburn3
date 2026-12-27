@@ -13,9 +13,9 @@ static const void *volatile g_a01Esc;
 static volatile int g_a01Sink[4];
 
 
-extern CVec2 g_fe_4A2FD8;
+extern CVec2 g_lobbyPopupPivot;
 void *volatile g_a01Escape[] = { &g_widgetMgr.m_table.m_active, &g_widgetMgr.m_tableSelect.m_layer, &g_widgetMgr.m_tableSelect.Raw<void *>(0x14),
-                                 &g_fe_4A2FD8 };
+                                 &g_lobbyPopupPivot };
 
 extern "C" {
 int BuddyRosterIsFriend(BuddyRosterT *e) { g_a01Esc = e; g_a01Clob(); return g_a01Sink[0]; }

@@ -22,14 +22,14 @@ bool FlowsPaused();
 int NoFlowActive();
 void CPlayerFlow_Stop(CB3PlayerCameraManager *f);
 // Tick 0x167940 globals (owned by other TUs).
-#define g_audio4D53AC IN_OBJECT(g_game, 0x2e20c, int *)  // 0x004D53AC
+#define g_lastStepFrames IN_OBJECT(g_game, 0x2e20c, int *)  // 0x004D53AC
 #include "camera/cameratuning.h"              // g_flow47A105
 float g_tickDt;
 // esc329: re-escaped g_flow47A105 (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
-void *volatile harness_escape_tick[] = { &g_audio4D53AC, &g_flow47A105 };
+void *volatile harness_escape_tick[] = { &g_lastStepFrames, &g_flow47A105 };
 char *g_flow47A134;                     // 0x0047A134
 
-// EntityMgr_LoadRaceFlow 0x167220: globals and callees owned by other TUs.
+// PrepareCameraBuffer 0x167220: globals and callees owned by other TUs.
 #include "game/locks.h"
 #include "camera/cameratuning.h"
 struct CRaceCamData;
@@ -42,7 +42,7 @@ extern bool g_raceAfterClip;          // 0x0047A130
 extern bool g_raceCam47A131;          // 0x0047A131
 extern bool g_replayCamera;           // 0x0047A132
 void *volatile harness_escape_cam[] = { &g_memoryManager.m_raceCameraData, &g_raceKfsLoad };
-bool EntityMgr_LoadRaceFlow();
+bool PrepareCameraBuffer();
 
 // CB3PlayerCameraStateCrashMode::OnMessage 0x167F50: callees owned by other TUs.
 #include "camera/flowblend.h"
@@ -246,10 +246,10 @@ void CB3CrashCameraDirector::Init(CB3PlayerCameraManager *flow)
     g_sink = (int)flow;
     g_fp();
 }
-bool EntityMgr_ResetPlayerFlow(void *flow);      // 0x1674B0 (flow=ESI): EntityMgr 0x1AA640 per flow
+bool PreparePlayerCamera(void *flow);      // 0x1674B0 (flow=ESI): EntityMgr 0x1AA640 per flow
 extern "C" __declspec(dllexport) void HarnessEntry(CB3PlayerCameraManager *flow, int idx)
 {
-    EntityMgr_ResetPlayerFlow(flow);
+    PreparePlayerCamera(flow);
     g_stateDummy.OnMessage(idx, (int)flow, idx + 1, idx + 2);
     g_stateDummy3Ptr->OnMessage(idx, (int)flow, idx + 1, idx + 2);
     flow->Setup(idx);
@@ -271,8 +271,8 @@ extern "C" __declspec(dllexport) void HarnessEntry(CB3PlayerCameraManager *flow,
     // 0x1717A / 0x1718C: lea esi, [edi + 0x28980]; push dt; call 0x167940
     g_playerFlows[0].Tick(g_raceFrameTime);
     g_playerFlows[1].Tick(g_tickDt);
-    // EntityMgr_LoadStep 0x1AA..: if (!EntityMgr_LoadRaceFlow()) ...
-    if (!EntityMgr_LoadRaceFlow())
+    // PrepareWorld 0x1AA..: if (!PrepareCameraBuffer()) ...
+    if (!PrepareCameraBuffer())
         g_sink = 5;
     g_raceStatePtr->OnMessage(idx, (int)flow, idx + 1, idx + 2);
 }

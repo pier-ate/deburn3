@@ -32,7 +32,7 @@ const float krReplayTimeScale = 0.5f;
 // Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
 inline float UnplacedConstants458(float r) { return r * krReplayTimeScale; }
 
-#define g_752D80 IN_OBJECT(g_world, 0x144380, bool *)  // 0x00752D80
+#define g_crashSceneActive IN_OBJECT(g_world, 0x144380, bool *)  // 0x00752D80
 extern bool g_replayCamera;             // 0x0047A132
 extern int  g_replayCameraBase;         // 0x0047A134
 
@@ -77,7 +77,7 @@ void CB3PlayerCameraStateIntro::OnMessage(int msg, int context, int a, int b)
         }
         break;
     case STATEMSG_UPDATE:
-        if (g_752D80 && g_replayCamera)
+        if (g_crashSceneActive && g_replayCamera)
             flow->m_camera.Update();
         break;
     case STATEMSG_LEAVE:
@@ -90,7 +90,7 @@ void CB3PlayerCameraStateIntro::OnMessage(int msg, int context, int a, int b)
 // Starts the replay camera when there is one, otherwise sub-state 2 (the normal view).
 void CB3PlayerCameraStateIntro::Begin(CB3PlayerCameraManager *flow)
 {
-    if (g_752D80 && g_replayCamera) {
+    if (g_crashSceneActive && g_replayCamera) {
         CFlowCamera camera;
         camera.target = g_replayCameraBase + 0x340;
         camera.time = 50;

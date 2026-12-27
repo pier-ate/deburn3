@@ -16,7 +16,7 @@ int BuddyRosterMsgCount(BuddyRosterT *e) { g_b560Esc[3] = e; g_b560Fp(); return 
 int BuddyRosterAskedUs(BuddyRosterT *e) { g_b560Esc[3] = e; g_b560Fp(); return g_b560R + 3; }
 int BuddyRosterIsAsked(BuddyRosterT *e) { g_b560Esc[3] = e; g_b560Fp(); return g_b560R + 4; }
 int BuddyRosterIsTemp(BuddyRosterT *e) { g_b560Esc[3] = e; g_b560Fp(); return g_b560R + 5; }
-unsigned BuddyRosterClearFlags(BuddyRosterT *e) { g_b560Esc[3] = e; g_b560Fp(); return (unsigned)g_b560R + 6; }
+unsigned BuddyRosterGetFlags(BuddyRosterT *e) { g_b560Esc[3] = e; g_b560Fp(); return (unsigned)g_b560R + 6; }
 int BuddyRosterHasMessage(BuddyRosterT *e) { g_b560Esc[3] = e; g_b560Fp(); return g_b560R + 7; }
 void BuddyRosterStatusText(BuddyRosterT *e, char *out) { g_b560Esc[3] = e; g_b560Esc[6] = out; g_b560Fp(); out[0] = (char)g_b560R; }
 }

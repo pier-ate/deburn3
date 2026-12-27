@@ -112,10 +112,10 @@ public:
     char              m_pad1943[0x1950 - 0x1943];   // (up to the next screen of g_screenMgr)
 };
 
-#define g_fe_463B70 IN_OBJECT(g_eventRequest, 0x80, int *)  // 0x00463B70
-#define g_lobbyServiceId IN_OBJECT(g_fe_463B70, 0, SOnlineServiceId *)  // 0x00463B70 the lobby service's 64-bit id
+#define g_onlineCarId IN_OBJECT(g_eventRequest, 0x80, int *)  // 0x00463B70
+#define g_lobbyServiceId IN_OBJECT(g_onlineCarId, 0, SOnlineServiceId *)  // 0x00463B70 the lobby service's 64-bit id
 struct CNetSession;
-bool Func_FD710(void *unused, CNetSession *session);    // 0x000FD710 (src/net/netsession.cpp; only its address is stored)
+bool PlayerListChangedCallback(void *unused, CNetSession *session);    // 0x000FD710 (src/net/netsession.cpp; only its address is stored)
 bool NotifyLobbyEvent(int value, CNetSession *session); // 0x000FD720 (src/net/netsession.cpp; only its address is stored)
 
 // Callbacks of the lobby library (cdecl; the screen is their user pointer).

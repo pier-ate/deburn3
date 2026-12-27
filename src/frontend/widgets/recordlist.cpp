@@ -45,7 +45,7 @@ const float krLineWidth      = 1.9f;
 #include "track/texdict.h"
 #include "cg1/cgsid.h"
 #include "vehicle/collisionhull.h"      // Vec4Min
-#include "frontend/fetitle.h"           // g_feTexture46468C
+#include "frontend/fetitle.h"           // g_medalTextures
 #include "frontend/screenmgr.h"         // g_feFade.m_phase
 #include "gamemodes/racestats.h"
 #include "profile/calculateddata.h"
@@ -170,7 +170,7 @@ void CB3TabbedDisplayComponent::Init()
     Raw<int>(0x58) = 0;
 }
 
-extern bool  g_fe_4A1D44;               // 0x004A1D44
+extern bool  g_showAllAwards;               // 0x004A1D44
 extern const int kPlayText1[];          // 0x0039FB50 text ids "EASY TAKEDOWNS", ADVANCED, EXPERT, CHAMPION
 
 // CGt2dFrame::AddChild (0x1C1530), inline: a new node under `parent`.
@@ -285,7 +285,7 @@ bool CB3TabbedDisplayComponent::Setup(int mode, int a, int b, int selected, int 
         Raw<CGt2dFrame *>(0xD4) = Raw<CGt2dFrame *>(0xD0)->AddChild();
         second = Raw<CGt2dFrame *>(0xD4);
         Raw<float>(0x100) = 0.0f;
-        Raw<char>(0x10D) = FindGoalSlot(&g_frontEndRequest, Raw<int>(0x64) * 5 - 1, Raw<int>(0x64), g_fe_4A1D44);
+        Raw<char>(0x10D) = FindGoalSlot(&g_frontEndRequest, Raw<int>(0x64) * 5 - 1, Raw<int>(0x64), g_showAllAwards);
         // fall through
     case 3:
         Raw<int>(0x60) = 4;
@@ -389,9 +389,9 @@ void CB3TabbedDisplayComponent::UpdateFrame(int arg)
                 } else {
                     if (hi >= old)
                         GoalPickCue();
-                    Raw<char>(0x10D) = FindGoalSlot(&g_frontEndRequest, Raw<char>(0x10D), Raw<int>(0x64), g_fe_4A1D44);
+                    Raw<char>(0x10D) = FindGoalSlot(&g_frontEndRequest, Raw<char>(0x10D), Raw<int>(0x64), g_showAllAwards);
                     CFeImageCtx *img = (CFeImageCtx *)((char *)bands[band].icon + 0x20);
-                    img->texture = g_feTexture46468C[3];
+                    img->texture = g_medalTextures[3];
                     img->palette = 0;
                     ((CFeSpriteDef **)this)[band * 3 + 0x21]->colour.v = g_feFade.m_colour30.v;
                     char cur = Raw<char>(0x10D);
@@ -403,7 +403,7 @@ void CB3TabbedDisplayComponent::UpdateFrame(int arg)
                             if (!g_calculatedData.m_targetMet[Raw<int>(0x64) * 5 + i])
                                 break;
                         }
-                        if (i < 5 && !g_fe_4A1D44) {
+                        if (i < 5 && !g_showAllAwards) {
                             Raw<float>(0x100) = -1.0f;
                         } else {
                             for (int k = 0; k < 5; k++)
@@ -1094,7 +1094,7 @@ void __stdcall BuildTargetList(int page, CB3TabbedDisplayComponent *w, int count
         int goal = i + page * 5;
         int arrow = g_calculatedData.m_targetMet[goal] ? 0x11 : 10;
         if (WAt<CGt2dFrame *>(w, 0xD4)) {
-            signed char slot = FindGoalSlot(&g_frontEndRequest, goal - 1, WAt<int>(w, 0x64), g_fe_4A1D44);
+            signed char slot = FindGoalSlot(&g_frontEndRequest, goal - 1, WAt<int>(w, 0x64), g_showAllAwards);
             if (slot == goal)
                 arrow = 10;
         }

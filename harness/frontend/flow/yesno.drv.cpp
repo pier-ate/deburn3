@@ -49,7 +49,7 @@ CFeFade g_feFade;                       // 0x00557880 (tools/partmember.py)
 void *volatile harness_escape_g_feFade[] = { &g_feFade };
 static volatile float s_movieSeconds;
 extern const float krIntroMovieSeconds = s_movieSeconds;     // q10x: filled at start-up, as in the game (screens/moviescreen.cpp)
-void *volatile g_escape7[] = { &g_textBank, &g_feFade.m_texDict.m_layers, &g_feFade, &g_feFade.m_screen, &g_feFade.m_loading, g_feLoaderStorage, &g_fe_4D4244, (void *)&krIntroMovieSeconds,g_widgetMgrStorage };
+void *volatile g_escape7[] = { &g_textBank, &g_feFade.m_texDict.m_layers, &g_feFade, &g_feFade.m_screen, &g_feFade.m_loading, g_feLoaderStorage, &g_movieState, (void *)&krIntroMovieSeconds,g_widgetMgrStorage };
 
 // 0x63670 CFeFade::Reset: this=EAX.
 void CFeFade::Reset() { g_s7[0] = (int)this; g_clob(); }

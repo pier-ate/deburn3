@@ -56,7 +56,7 @@ const float krModelFxHeight    = 1.2f;
 inline float UnplacedConstants477(float r) { return r * krModelFxHeight + r * krHalfFrame; }
 
 // FUNCTION: 0x0017c0f0
-void NetPlayersFlag4D9A(CNetSession *s)
+void NetSendCrashBreakerPickup(CNetSession *s)
 {
     for (int i = 0; i < s->m_numPlayers; i++) {
         char *p = (char *)s->m_players[i];
@@ -68,7 +68,7 @@ void NetPlayersFlag4D9A(CNetSession *s)
 }
 
 // FUNCTION: 0x0017c130
-void NetPlayersFlag4D9B(CNetSession *s)
+void NetSendScoreStealer(CNetSession *s)
 {
     for (int i = 0; i < s->m_numPlayers; i++) {
         char *p = (char *)s->m_players[i];
@@ -180,7 +180,7 @@ void CEnvSlot::Update(float time)
 #pragma inline_depth()
                 if ((int)((SEnvPoint *)m_rec)->kind == 4)
                     sphere.w = krEnvRadiusA;
-                else if (!(g_session && (void *)g_session == (void *)&g_game.crashSetup2P) && !g_fe_5A3759)
+                else if (!(g_session && (void *)g_session == (void *)&g_game.crashSetup2P) && !g_onlineStage)
                     sphere.w = krEnvRadiusB;
                 else
                     sphere.w = krEnvRadiusC;
@@ -214,13 +214,13 @@ void CEnvSlot::Update(float time)
                             int other;
                             if (flagA) {
                                 other = (i == 0);
-                                NetPlayersFlag4D9A(&g_netSession);
+                                NetSendCrashBreakerPickup(&g_netSession);
                             } else {
                                 other = i;
                             }
                             if (g_raceState.racers[other]->progress.kind == 0) {
                                 SEnvCar *oc = (SEnvCar *)g_slotCars[other].car;
-                                CrashStartCall(g_64ACE8, g_slotCars[other].car, other, 0, 0);
+                                CrashStartCall(g_crashActionDirector, g_slotCars[other].car, other, 0, 0);
                                 oc->V02(other, 0);
                                 oc->V08(1);
                                 *(float *)((char *)oc + 0x3a74) = g_worldTime;
@@ -269,10 +269,10 @@ void CEnvSlot::Update(float time)
                         if (*(unsigned char *)(car + 0x215) == 3)
                             return;
                         *((char *)&g_breakerState + 0x4fb) = 1;
-                        if (g_fe_5A3759) {
+                        if (g_onlineStage) {
                             ENV_AWARD(*(char **)(car + 0x13f4), 208);
                             g_sfx.PlaySteal();
-                            NetPlayersFlag4D9B(&g_netSession);
+                            NetSendScoreStealer(&g_netSession);
                         }
                         break;
                     }

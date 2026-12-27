@@ -98,7 +98,7 @@ void *Crt_2147A0(void *entry, int, int, int)
     return p;
 }
 void Crt_214820(void *p) { SocketLookupFree((SocketLookupT *)p); }                                  // 0x214820
-// on3: the peer lookups of NetPollLobbyPeer 0xFD9A0's link set-up (state 0 -> 1 -> 2), logged for tools/onlinetest.py
+// on3: the peer lookups of ProcessNATData 0xFD9A0's link set-up (state 0 -> 1 -> 2), logged for tools/onlinetest.py
 void Crt_214840(void *p, int ms, void *entry)
 {
     fprintf(stderr, "deburn3: online: peer lookup of '%s' (port %d)\n", entry ? (const char *)entry : "", ms);
@@ -126,7 +126,7 @@ void Crt_2425D0(void *) {}
 #pragma comment(linker, "/alternatename:_EaFn1D2238=_PortEaTick")                       // 0x1D2238
 #pragma comment(linker, "/alternatename:_LobbyApiSetPlayInfo=_LobbyApiRoomDecode")      // 0x216810
 // 0xFD710 / 0xFD720: the session's lobby callbacks (include/frontend/online/onlinefe.h) = netsession.cpp's bodies
-#pragma comment(linker, "/alternatename:?NetSessionLobbyCallbackA@@YAXPAX@Z=?Func_FD710@@YA_NPAXPAUCNetSession@@@Z")
+#pragma comment(linker, "/alternatename:?NetSessionLobbyCallbackA@@YAXPAX@Z=?PlayerListChangedCallback@@YA_NPAXPAUCNetSession@@@Z")
 #pragma comment(linker, "/alternatename:?NetSessionLobbyCallbackB@@YAXPAX@Z=?NotifyLobbyEvent@@YA_NHPAUCNetSession@@@Z")
 // 0x1BA500: the 'SPAM' request's callback is the login callback
 #pragma comment(linker, "/alternatename:?LobbyStateCallback@@YAXHHHPAVCLobbyClient@@@Z=?LobbyLoginCallback@@YAXHHHPAVCLobbyClient@@@Z")

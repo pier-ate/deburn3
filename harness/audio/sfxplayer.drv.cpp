@@ -33,9 +33,9 @@ const char *volatile g_bankOut;
 
 extern float g_boostLossVolume, g_boostGainVolume;
 #define g_engineDuckTime IN_OBJECT(g_vehicleAudioMgr, 0xc, float *)  // 0x0040E12C
-float g_audio3EBFD0 = 1.0f;
-extern float g_audio3EC22C;
-void *volatile harness_escape_take[] = {&g_audio3EC22C};
+float g_soundPitchScale = 1.0f;
+extern float g_takeFadeSeconds;
+void *volatile harness_escape_take[] = {&g_takeFadeSeconds};
 void *volatile harness_escape_ad188[] = {&g_sfx, &g_engineDuckTime, &g_worldTime, &g_boostLossVolume, &g_boostGainVolume};
 
 extern SStreamGroupDef g_streamGroupDefs[];     // q18x: src/audio/audiogame.cpp has it
@@ -63,9 +63,9 @@ void CVoice::Stop() { g_coreFp(); g_coreSink = m_id; g_coreFp(); g_coreSink = m_
 void CSfxPlayer::PlayCountdownTick10(float left) { CONV_STACK(left); int v = (int)left; g_coreFp(); g_coreSink = m_tickCount + v; g_coreFp(); g_coreSink = v + (int)m_busy; g_coreFp(); g_coreSink = v; }
 #define g_clockState IN_OBJECT(g_world, 0x18, int *)  // 0x0060EA18
 extern float g_streamNearDist;
-#define g_audioVolumeA IN_OBJECT(g_game, 0x7035, signed char *)  // 0x004AE1D5
+#define g_optionMusicVolume IN_OBJECT(g_game, 0x7035, signed char *)  // 0x004AE1D5
 CAudioGame *volatile g_audioPtr;
-void *volatile harness_escape_mask[] = {&g_session, &g_tracker, &g_frontEnd, &g_raceState, &g_localSlotA, &g_localCountA, g_feShowCars, &g_clockState, &g_752D30, &g_752D31, &g_audioVolumeA};
+void *volatile harness_escape_mask[] = {&g_session, &g_tracker, &g_frontEnd, &g_raceState, &g_localSlotA, &g_localCountA, g_feShowCars, &g_clockState, &g_raceClockHeld, &g_racePaused, &g_optionMusicVolume};
 
 // 0x54a9c: the caller (0x54700) is a realigning provider; PlayAward gets an aligned entry (R7d: its params stay on the stack).
 // esc59: 0x54700 realigns to 8 (`and esp,-8`), so the provider holds a double, not a CVec4: a 16-aligned
@@ -141,7 +141,7 @@ extern const CgsID kShuntSound;
 // ---- the driver of audio_005.cpp before the merge (tools/filemerge.py) ----
 extern "C" __declspec(dllexport) void HarnessEntry_audio_005()
 {
-    PlayMenuLoop();                     // 0x168483
+    PlayFlash();                     // 0x168483
     g_sink++;
 }
 // ---- the driver of audio_006.cpp before the merge (tools/filemerge.py) ----
@@ -171,7 +171,7 @@ extern "C" __declspec(dllexport) void HarnessEntry_audio_008(int k)
 }
 
 // ---- the driver of audio_009.cpp before the merge (tools/filemerge.py) ----
-extern const CgsID kStartSound;
+extern const CgsID kStaticLoopSound;
 void *volatile harness_escape2 = &g_audioRandom;
 extern "C" __declspec(dllexport) void HarnessEntry_audio_009(CSfxVoiceOwner *o)
 {

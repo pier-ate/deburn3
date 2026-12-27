@@ -71,8 +71,8 @@ wchar_t g_formatHourMins[] = L"%1 Hour %2 Mins";         // 0x003EBD1C
 wchar_t g_formatHoursMin[] = L"%1 Hours %2 Min";         // 0x003EBD3C
 wchar_t g_formatHoursMins[] = L"%1 Hours %2 Mins";       // 0x003EBD5C
 wchar_t g_textMedalsAwarded[] = L"Medals Awarded";       // 0x003EBD80
-extern UTF16 g_3EBDA0[];
-UTF16 g_3EBDA0[2] = { '-', 0 };                          // 0x003EBDA0 a time that is not there (postevent.cpp)
+extern UTF16 g_noTimeText[];
+UTF16 g_noTimeText[2] = { '-', 0 };                          // 0x003EBDA0 a time that is not there (postevent.cpp)
 
 // FUNCTION: 0x000cbde0
 // Opens the box of kind `prompt` with `text` and the usual texts for its answers.

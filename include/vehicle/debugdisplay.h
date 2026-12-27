@@ -85,6 +85,6 @@ struct CDebugDisplay
 void ResetDebugDisplay(CDebugDisplay *d);
 #include "core/vec4.h"
 extern CVec4 g_debugColour;             // 0x005A7F90 (xyz random per surface id)
-#define g_debugDisplay5A7F9C g_debugColour.w    // 0x005A7F9C (reset to 5/6)
+#define g_debugAlpha g_debugColour.w    // 0x005A7F9C (reset to 5/6)
 
 #endif

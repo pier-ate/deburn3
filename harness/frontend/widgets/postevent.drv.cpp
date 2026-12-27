@@ -31,7 +31,7 @@ extern const float g_k3A69BC = 0.05f;       // m28w: as in the whole-program lin
 
 // g_fe_57198C: defined in src/frontend/widgets/postevent.cpp (tools/datadefs.py)
 // g_fe_571A54: defined in src/frontend/widgets/postevent.cpp (tools/datadefs.py)
-#define g_fe_5A3759 IN_OBJECT(g_netSession, 0x30dd9, bool *)  // 0x005A3759
+#define g_onlineStage IN_OBJECT(g_netSession, 0x30dd9, bool *)  // 0x005A3759
 #define g_fe_74C144 IN_OBJECT(g_world, 0x13d744, unsigned short (*)[4])  // 0x0074C144
 CFrontEndRequest g_frontEndRequest;
 CFeTextScale g_feRowTextScale = { 1.2f, 1.2f };
@@ -56,15 +56,15 @@ void Draw2DTextOutlineA(CFeSpriteDef *spr, CFeTextCtx *ctx) { ASM_OPAQUE();   /*
 
 CB3Game g_game;
 #include "core/vec4init.h"
-extern CVec4F g_fe_4A3490;
-#define g_feTexture464650 IN_OBJECT(g_carSlots, 0x638, CTexture **)  // 0x00464650
-#define g_feTexture464634 IN_OBJECT(g_carSlots, 0x61c, CTexture **)  // 0x00464634
+extern CVec4F g_zeroRowColour;
+#define g_pointsGlobeTexture IN_OBJECT(g_carSlots, 0x638, CTexture **)  // 0x00464650
+#define g_driverIconsTexture IN_OBJECT(g_carSlots, 0x61c, CTexture **)  // 0x00464634
 CFeUVRect g_iconRects[16];
 // esc567 (tools/escprune.py): &g_hudGridBottom and &g_hudGridTop dropped from the escape array: 0xE5570 378 -> 370,
 // 0xE6320 182 -> 169, 0xE68F0 90 -> 82, no MATCH lost.
 // h6w: &g_fe_571A14 and &g_fe_5719C8 dropped together (nothing takes their address in the whole program):
 // 0xE68F0 45 -> 6, 0xE6320 81 -> 52, 0xE5570 209 -> 202, no MATCH lost.
-void *volatile g_escape500[] = { &g_feFade.m_texDict.m_textureId, &g_fe_5719D4, &g_fe_571A54, &g_feFade.m_widgets, &g_feFade.m_strings.m_next, &g_feFade.m_nextLayer, &g_feFade.m_phase, &g_graphicsManager.m_font, &g_textBank, &g_fe_5A3759, g_fe_74C144, &g_frontEndRequest,&g_feFade.m_selected, &g_feFade.m_caption, &g_feFade.m_white, &g_feRowColourDim, &g_feRowColourHot, &g_feRowColourDim2, &g_calculatedData, &g_profile, g_feIconSlotTextures, g_feIconFlags, &g_game, &g_raceState, &g_fe_4A3490, &g_sfx, &g_feTexture464634, &g_feTexture464650, g_iconRects };
+void *volatile g_escape500[] = { &g_feFade.m_texDict.m_textureId, &g_fe_5719D4, &g_fe_571A54, &g_feFade.m_widgets, &g_feFade.m_strings.m_next, &g_feFade.m_nextLayer, &g_feFade.m_phase, &g_graphicsManager.m_font, &g_textBank, &g_onlineStage, g_fe_74C144, &g_frontEndRequest,&g_feFade.m_selected, &g_feFade.m_caption, &g_feFade.m_white, &g_feRowColourDim, &g_feRowColourHot, &g_feRowColourDim2, &g_calculatedData, &g_profile, g_feIconSlotTextures, g_feIconFlags, &g_game, &g_raceState, &g_zeroRowColour, &g_sfx, &g_driverIconsTexture, &g_pointsGlobeTexture, g_iconRects };
 
 
 static void CallerA(int type, float f, int flag)
@@ -211,8 +211,8 @@ static __declspec(noinline) void AlignedHelper(int type, float f, int flag)
     ProviderE59A0();
     CallE7C40(f);
 }
-void __stdcall Func_E9C50(CB3PostEventComponent *w);   // 0xE9C50 (w on the stack, ret 4; include/frontend/posteventpage.h)
-static __declspec(noinline) void CallE9C50() { Func_E9C50(&g_w500); }
+void __stdcall RefreshMissingResults(CB3PostEventComponent *w);   // 0xE9C50 (w on the stack, ret 4; include/frontend/posteventpage.h)
+static __declspec(noinline) void CallE9C50() { RefreshMissingResults(&g_w500); }
 // The game's only caller of 0xE78B0 (0x76430) does not align for it, so 0xE6F60 below it realigns
 // (`and esp,-16`): call it outside the AlignedHelper chain.
 static __declspec(noinline) void CallE78B0(int type) { g_w500.PrepareSummary(type); }

@@ -110,18 +110,18 @@ extern "C" __declspec(dllexport) void HarnessEntry()
 CFeTextBoxParams g_feTextBoxParams;
 extern const float krPageScrollHeightInPixels;      // 0x0056ED58 (defined by the source)
 extern const CVec2 kScrollStart;                    // 0x0056ECD8 (defined by the source)
-extern CVec2 g_fe_4A3000;
+extern CVec2 g_termsPanelPivot;
 // krBoxPixelWidth (the box height ShowTextPanel gets by value) is not escaped (match_m21/m24).
-void *volatile g_onlTosEscape2[] = { &g_feTextBoxParams, (void *)&krPageScrollHeightInPixels, (void *)&kScrollStart,&g_fe_4A3000, &g_feFade.m_texDict.m_textureId, &g_graphicsManager.m_font };
+void *volatile g_onlTosEscape2[] = { &g_feTextBoxParams, (void *)&krPageScrollHeightInPixels, (void *)&kScrollStart,&g_termsPanelPivot, &g_feFade.m_texDict.m_textureId, &g_graphicsManager.m_font };
 CGraphicsManager g_graphicsManager;     // 0x004D6170 (tools/partmember.py)
 void *volatile harness_escape_g_graphicsManager[] = { &g_graphicsManager };
 
 #include "net/netvoice.h"
 // p346: OnlineTermsShow (0xA52F0) and its callees.
 extern struct CFeHelpText g_feHelp;  // 0x0046889C
-#define g_fe_46889C IN_OBJECT(g_feHelp, 0, CFeHelpText *)  // 0x0046889C
+#define g_singleHelp IN_OBJECT(g_feHelp, 0, CFeHelpText *)  // 0x0046889C
 // esc312: re-escaped g_feFade.m_strings.m_next (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
-void *volatile g_onlTosEscape3[] = { &g_fe_46889C, &g_feFade.m_strings.m_next };
+void *volatile g_onlTosEscape3[] = { &g_singleHelp, &g_feFade.m_strings.m_next };
 // 0xCA090 CB3HelpBarComponent::SetHelp: this=EAX, help=EBX (two longer-lived locals take ESI/EDI), width=XMM0, list and b on the stack.
 float g_onlTosF[1];
 bool CB3HelpBarComponent::SetHelp(const CFeHelpText *help, float width, CFeListPos *list, bool b)

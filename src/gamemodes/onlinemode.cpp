@@ -71,7 +71,7 @@ inline float UnplacedConstants50(float r) { return r * krSyncTimeout; }
 
 // ONLY-MATCHING: taking the addresses of these globals makes the compiler read them again after each store. The linker drops
 // this table.
-__declspec(selectany) void *volatile g_linkEscapeModeC[] = { &g_race2E1F0, &g_752D30, &g_752D31, &g_752D80, &g_memoryManager.mode };
+__declspec(selectany) void *volatile g_linkEscapeModeC[] = { &g_frameTimerMode, &g_raceClockHeld, &g_racePaused, &g_crashSceneActive, &g_memoryManager.mode };
 
 #include "frontend/frontendrequest.h"           // g_frontEndRequest
 extern class CB3MenuFlowFSM g_menuFlow;  // 0x00567170
@@ -117,7 +117,7 @@ static __forceinline void BarSetFull(CBoostBar &bar, bool full)
         BarTopUp(bar, bar.m_size);
 }
 
-// --- UpdateOnlineCrashResults (0x2A720): the online results step (views of objects whose types are not recovered) ---
+// --- UpdateSendResults (0x2A720): the online results step (views of objects whose types are not recovered) ---
 #include "fx/fxtypes.h"                 // BreakerKind / g_breakerState
 #include "game/savegame.h"              // g_profile, ApplyProfile
 
@@ -162,8 +162,8 @@ static const CgsID kFrontEndState030 = 0x94413EDB6B01A028ui64;
 // Every concrete mode's OnQuit calls it.
 void CModeCOnline::OnQuit()
 {
-    g_752D30 = false;
-    if (!g_752D31 && !g_raceClock.m_running) {
+    g_raceClockHeld = false;
+    if (!g_racePaused && !g_raceClock.m_running) {
         g_raceClock.Update();
         g_raceClock.m_running = true;
     }
@@ -268,13 +268,13 @@ bool CModeCOnline::OnRaceCarCollision(int eventKind, CCarEntity *carA, CCarEntit
     case 2:
         return ConfirmGrinding(carA->m_racer, carB->m_racer);
     case 3:
-        return Func_197D20(carA, carB, extra, 0);
+        return ConfirmTradePaint(carA, carB, extra, 0);
     case 4:
-        return Func_197D20(carA, carB, extra, 1);
+        return ConfirmTradePaint(carA, carB, extra, 1);
     case 5:
-        return Func_197BE0(carA, false, carB, extra);
+        return ConfirmSlam(carA, false, carB, extra);
     case 6:
-        return Func_197BE0(carA, true, carB, extra);
+        return ConfirmSlam(carA, true, carB, extra);
     default:
         return false;
     }
@@ -306,7 +306,7 @@ bool CModeCOnline::UpdateLaunch(bool request, bool finish)
     if (m_loadingTrack) {
         if (RaceFlag2E1EC()) {
             if (finish) {
-                g_752D30 = true;
+                g_raceClockHeld = true;
                 if (g_raceClock.m_running) {
                     g_raceClock.Update();
                     g_raceClock.m_running = false;
@@ -321,7 +321,7 @@ bool CModeCOnline::UpdateLaunch(bool request, bool finish)
     } else if (!request || *(short *)((char *)&g_game.input.pads[0] + 0x40 + g_game.input.padOfPlayer[0] * 0x188) != 0
                || (!g_race_4D0767 && !g_race_4D13B7)) {
         g_game.state = 4;
-        g_752D80 = RaceFlag2E1EC() = false;
+        g_crashSceneActive = RaceFlag2E1EC() = false;
         m_loadingTrack = true;
     }
     return false;
@@ -342,32 +342,32 @@ void CModeCOnline::BeginCountdownSync()
     g_netSession.UpdateHostKeepAlive(1);
 }
 
-// FUNCTION: 0x0002a180 ?Func_2A180@@YG_NPAVCModeCOnline@@@Z
+// FUNCTION: 0x0002a180 ?UpdateWaitInitCountdownHost@@YG_NPAVCModeCOnline@@@Z
 // Per-frame lobby step of an online group C mode: the host answers the clients' clock requests and a
 // client syncs to the host, the player list is checked, and once everyone said hello (or the wait
 // timed out) every player gets a start message with the common timeout. Returns whether to go on.
-bool __stdcall Func_2A180(CModeCOnline *mode)
+bool __stdcall UpdateWaitInitCountdownHost(CModeCOnline *mode)
 {
-    if ((LobbyIface().IsConnected() || g_5A3759) && IsSessionHost(&LobbyIface())) {
+    if ((LobbyIface().IsConnected() || g_modeOnlineStage) && IsSessionHost(&LobbyIface())) {
         unsigned short clock = g_netClock;
         if (clock == 0xFFFF) {
             clock = 0;
         }
-        ((CNetMsgPairTable *)((char *) & g_netSession + 0x30D90))->Reply(true, g_5A3718, clock);
+        ((CNetMsgPairTable *)((char *) & g_netSession + 0x30D90))->Reply(true, g_sessionClock, clock);
     } else {
         int clock = g_netClock;
         if ((unsigned short) clock == 0xFFFF) {
             clock = 0;
         }
-        ((CNetClockSync *)((char *) & g_netSession + 0x30D10))->Update(&g_5A3718, clock);
+        ((CNetClockSync *)((char *) & g_netSession + 0x30D10))->Update(&g_sessionClock, clock);
     }
     g_netSession.UpdateHostKeepAlive(1);
     int numPlayers = g_netSession.m_numPlayers;
     CONV_EXPOSE(numPlayers);            // ONLY-MATCHING
     int self = g_netSession.m_localPlayerId;
-    if (g_5A376C) {
-        int leader = g_5A3768;
-        mode->m_raceStartTime = g_5A3764;
+    if (g_netStartReceived) {
+        int leader = g_netStartOwner;
+        mode->m_raceStartTime = g_netStartTime;
         for (int i = 0; i < NET_MAX_PLAYERS; ++i) {
             if (g_netSession.m_rankOrder[i] == leader) {
                 goto waiting;
@@ -402,9 +402,9 @@ waiting :
         }
     }
     if (mode->IsRoadRage())
-        mode->m_raceStartTime = g_5A3718 + krVoteTime;
+        mode->m_raceStartTime = g_sessionClock + krVoteTime;
     else
-        mode->m_raceStartTime = g_5A3718 + krShortVoteTime;
+        mode->m_raceStartTime = g_sessionClock + krShortVoteTime;
     SPeerList start;                    // an empty id list: filled once here, copied member by member per player
     int *slot = start.ids;
     for (int k = 8; k != 0; k--)
@@ -438,32 +438,32 @@ waiting :
         msg->reliable = 1;
     }
     float when = mode->m_raceStartTime;
-    g_5A3768 = self;
-    g_5A3764 = when;
-    g_5A376C = true;
+    g_netStartOwner = self;
+    g_netStartTime = when;
+    g_netStartReceived = true;
     return true;
 }
 
-// FUNCTION: 0x0002a440 ?Func_2A440@@YG_NPAVCModeCOnline@@@Z
+// FUNCTION: 0x0002a440 ?UpdateWaitInitCountdownClient@@YG_NPAVCModeCOnline@@@Z
 // Per-frame online upkeep of a group C mode. Until the mode has flagged itself (m_helloSent) the host side
 // answers the clients' clock requests and a client syncs its clock to the host; then, when the clock
 // is stable and nothing has been heard for a second, the host is pinged once. Returns whether
 // the front end's flag is up and keeps m_raceStartTime in step with it.
-bool __stdcall Func_2A440(CModeCOnline *mode)
+bool __stdcall UpdateWaitInitCountdownClient(CModeCOnline *mode)
 {
     if (!mode->m_helloSent) {
-        if ((LobbyIface().IsConnected() || g_5A3759) && IsSessionHost(&LobbyIface())) {
+        if ((LobbyIface().IsConnected() || g_modeOnlineStage) && IsSessionHost(&LobbyIface())) {
             unsigned int clock = g_netClock;
             if ((unsigned short)clock == 0xFFFF) {
                 clock = 0;
             }
-            ((CNetMsgPairTable *)((char *)&g_netSession + 0x30D90))->Reply(true, g_5A3718, (unsigned short)clock);
+            ((CNetMsgPairTable *)((char *)&g_netSession + 0x30D90))->Reply(true, g_sessionClock, (unsigned short)clock);
         } else {
             unsigned short clock = g_netClock;
             if (clock == 0xFFFF) {
                 clock = 0;
             }
-            ((CNetClockSync *)((char *)&g_netSession + 0x30D10))->Update(&g_5A3718, clock);
+            ((CNetClockSync *)((char *)&g_netSession + 0x30D10))->Update(&g_sessionClock, clock);
         }
     }
     g_netSession.UpdateHostKeepAlive(1);
@@ -477,8 +477,8 @@ bool __stdcall Func_2A440(CModeCOnline *mode)
             }
         }
     }
-    if (g_5A376C) {
-        mode->m_raceStartTime = g_5A3764;
+    if (g_netStartReceived) {
+        mode->m_raceStartTime = g_netStartTime;
         return true;
     }
     mode->m_raceStartTime = -1.0f;
@@ -489,10 +489,10 @@ bool __stdcall Func_2A440(CModeCOnline *mode)
 bool CModeCOnline::UpdateWaitCountdown()
 {
     g_netSession.UpdateHostKeepAlive(0);
-    float t = g_5A376C ? g_5A3764 : -1.0f;
+    float t = g_netStartReceived ? g_netStartTime : -1.0f;
     if (t != m_raceStartTime)
         m_raceStartTime = t;
-    if (m_raceStartTime <= g_5A3718)
+    if (m_raceStartTime <= g_sessionClock)
         FeExitScreenWhenIdle();
     return false;
 }
@@ -517,12 +517,12 @@ struct SOnlineInputView
     char       pad08[0x184 - 8];
     float      lastActive;              // +0x184
 };
-#define g_screen5593E4 IN_OBJECT(g_screenMgr, 0x54, char (*)[])  // 0x005593E4 (a CB3PausePage screen; raw storage: it has virtuals)
+#define g_pausePageStorage IN_OBJECT(g_screenMgr, 0x54, char (*)[])  // 0x005593E4 (a CB3PausePage screen; raw storage: it has virtuals)
 
 // FUNCTION: 0x0002a5d0
 // Online lobby upkeep, once per frame: refresh every racer's score timer, wake the front end when
 // the active player moves a stick, and report whether every local racer has finished.
-bool Func_2A5D0()
+bool UpdateRacing()
 {
     CONV_ALIGN_NEED();
     g_netSession.UpdateHostKeepAlive(0);
@@ -548,7 +548,7 @@ bool Func_2A5D0()
         *((char *)&g_raceState.racerPool[0] + 0x19BD) = 0;
         g_game.input.SetRumbleEnabled(true);
         g_game.input.rumbleOff = true;
-        ((CB3PausePage *)g_screen5593E4)->Activate(true, true);
+        ((CB3PausePage *)g_pausePageStorage)->Activate(true, true);
     }
     bool allFinished = true;
     for (int localIdx = 0; localIdx < g_raceState.numLocal; localIdx++) {
@@ -560,7 +560,7 @@ bool Func_2A5D0()
     return false;
 }
 struct SProfileRecord;
-void __stdcall ProfileAdd(int delta, SProfileRecord *profile, int a, int b);   // 0x1B760 (include/frontend/loadscreen.h)
+void __stdcall AddCrashDamage(int delta, SProfileRecord *profile, int a, int b);   // 0x1B760 (include/frontend/loadscreen.h)
 void __stdcall RefreshMenuLists(CFrontEndRequest *req);                        // 0x62470 (include/frontend/loadscreen.h)
 struct SPeerMsg;
 struct SPeerRec;
@@ -654,19 +654,19 @@ static __forceinline int GmBreakerScale(int a, int mode, int b)
     return r;
 }
 
-// FUNCTION: 0x0002a720 ?UpdateOnlineCrashResults@@YA_NXZ
+// FUNCTION: 0x0002a720 ?UpdateSendResults@@YA_NXZ
 // The online results.
 // Stamps every player's peer message and ping clock, folds the local racer's Crash Breaker result into the lobby
 // slot (kind -> scale -> score deltas sent through the link), then applies the pending profile. Always returns true.
-bool UpdateOnlineCrashResults()
+bool UpdateSendResults()
 {
     g_netSession.UpdateHostKeepAlive(false);
     CGmLinkView *link = GmLink();
     int n = g_netSession.m_numPlayers;
     SPeerBuf msg;
-    PackPeer((SPeerMsg *)&msg, (const SPeerRec *)&g_block73B8A0);
+    PackPeer((SPeerMsg *)&msg, (const SPeerRec *)&g_localFinishedScore);
     int out;
-    link->Send(g_netSession.m_localPlayerId, &g_block73B8A0, &out);
+    link->Send(g_netSession.m_localPlayerId, &g_localFinishedScore, &out);
     msg.d[11] = out;                    // +0x2C: the send result
     msg.d[12] = link->Key();            // +0x30
     for (int i = 0; i < n; i++) {
@@ -689,7 +689,7 @@ bool UpdateOnlineCrashResults()
             *(unsigned char *)(p + 0xb78) = f;
         }
     }
-    CRacerEndBlock *eb = (CRacerEndBlock *)&g_block73B8A0;
+    CRacerEndBlock *eb = (CRacerEndBlock *)&g_localFinishedScore;
     if (eb->SwapStolenScores(true, &g_raceState.racerPool[0])) {
         // Must stay: the peer id read before the racer index, and the session read in place.
         int id = g_localPeerRef->id;
@@ -697,9 +697,9 @@ bool UpdateOnlineCrashResults()
         // ONLY-MATCHING: `other ? other : other`
         CRacerEndBlock *prog = (CRacerEndBlock *)((char *)g_raceState.racers[other ? other : other] + 0x16d0);
         SNetSlot *slot = FindPeerSlot(id);
-        int score[2] = { g_73B938, prog->crashTotal };     // the first racer's and the other one's
+        int score[2] = { g_localCrashScore, prog->crashTotal };     // the first racer's and the other one's
         slot->scoreChange += score[1] - score[0];
-        int old = g_73B938;
+        int old = g_localCrashScore;
         (*(CGmLinkView **)((char *)g_session + 0x1b8))->AddScore(-prog->crashTotal);
         GmLink()->AddScore(old);
         PackPeer((SPeerMsg *)&slot->m_14, (const SPeerRec *)prog);
@@ -728,10 +728,10 @@ bool UpdateOnlineCrashResults()
                 break;
             }
             POOL0(int, 0x175c) = m;
-            g_73B938 = GmBreakerScale(POOL0(int, 0x1754), m, POOL0(int, 0x1760));
+            g_localCrashScore = GmBreakerScale(POOL0(int, 0x1754), m, POOL0(int, 0x1760));
             slot->crashTotal = GmBreakerScale(slot->cashBonus, slot->crashMultiplier, slot->crashDamage);
             GmLink()->AddScore(slot->crashTotal);
-            GmLink()->AddScore(g_73B938);
+            GmLink()->AddScore(g_localCrashScore);
         }
     }
     if (GmLink()->Kind() == 4 || GmLink()->Kind() == 5) {
@@ -741,11 +741,11 @@ bool UpdateOnlineCrashResults()
             int a = *(int *)((char *)g_session + 8);
             int b = *(int *)((char *)g_session + 0xc);
             (void)m;
-            int v = GmLink()->Kind() == 5 ? slot->crashTotal + g_73B938 : g_73B938;
+            int v = GmLink()->Kind() == 5 ? slot->crashTotal + g_localCrashScore : g_localCrashScore;
             if (g_frontEndRequest.m_dirty) {
                 SProfileRecord *profile = g_profile;
                 g_frontEndRequest.m_dirty = false;
-                ProfileAdd(v, profile, a, b);
+                AddCrashDamage(v, profile, a, b);
                 ApplyProfile(profile);
                 RefreshMenuLists(&g_frontEndRequest);
             }
@@ -766,7 +766,7 @@ static __forceinline SNetSlot *FindSlotInline(int id)
 
 // FUNCTION: 0x0002ab80
 // True once every player seen in the last minute has a lobby slot; then the pending block is kept.
-bool Func_2AB80()
+bool UpdateSyncResults()
 {
     g_netSession.UpdateHostKeepAlive(0);
     bool ok = true;
@@ -779,7 +779,7 @@ bool Func_2AB80()
         }
     }
     if (ok) {
-        g_block565064 = g_block73B8A0;
+        g_keptFinishedScore = g_localFinishedScore;
         return true;
     }
     return false;
@@ -795,7 +795,7 @@ void CModeCOnline::PrepareToSyncReplay()
         m_replayPlayers[i] = -1;
     m_replayReceived = false;
     m_replayPlayers[0] = g_netSession.m_localPlayerId;
-    int best = g_73B938;
+    int best = g_localCrashScore;
     for (int i = 0; i < g_netSession.m_numPlayers; i++) {
         CNetPlayer *p = g_netSession.m_players[i];
         if (p) {
@@ -812,20 +812,20 @@ void CModeCOnline::PrepareToSyncReplay()
             }
         }
     }
-    g_752D30 = true;
+    g_raceClockHeld = true;
     if (g_raceClock.m_running) {
         g_raceClock.Update();
         g_raceClock.m_running = false;
     }
 }
 
-// FUNCTION: 0x0002ad10 ?Func_2AD10@@YA_NPAVCB3OnlineTurnBasedCrashLogic@@@Z
+// FUNCTION: 0x0002ad10 ?UpdateSyncReplay@@YA_NPAVCB3OnlineTurnBasedCrashLogic@@@Z
 // Online host/client snapshot hand-off. A client waits for the host's snapshot and
 // receives it; the host offers its snapshot to every player that has not got it yet. Returns
 // true when the snapshot was received (client) or every live player has been served (host).
 // The mode's +0x20 is the host's player id, +0x24 the eight ids already served, +0x48 a flag. The order of the statements must
 // stay, and the free slot must be stored through `m`.
-bool Func_2AD10(CB3OnlineTurnBasedCrashLogic *mode)
+bool UpdateSyncReplay(CB3OnlineTurnBasedCrashLogic *mode)
 {
     char *m = (char *)mode;
     g_netSession.UpdateHostKeepAlive(0);
@@ -952,8 +952,8 @@ void SyncSnapshotToSession()
             s->flags[i] = g_snapshot.hdr.racerFlag[i];
         }
     }
-    g_752D30 = false;
-    if (!g_752D31) {
+    g_raceClockHeld = false;
+    if (!g_racePaused) {
         if (!g_raceClock.m_running) {
             g_raceClock.Update();
             g_raceClock.m_running = true;
@@ -1042,7 +1042,7 @@ void MarkPlayersPending4()
 bool CModeCOnline::QuitIfRequested()
 {
     if (m_quitRequested) {
-        if (g_73B8A8 == 0) {
+        if (g_localFinishState == 0) {
             g_raceState.racerPool[0].Retire(2);
             OnRaceFinished(&g_frontEndRequest);
         }
@@ -1150,7 +1150,7 @@ int __stdcall PlaceByScoreF(float score, int playerId)
             }
         }
     }
-    entries[count].m_key = g_73B8AC;
+    entries[count].m_key = g_localFinishTime;
     entries[count].m_tie = g_netSession.m_localPlayerId;
     count++;
     qsort(entries, count, sizeof(SRankEntryF), (int (__cdecl *)(const void *, const void *))CompareRankEntriesF);

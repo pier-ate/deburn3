@@ -46,12 +46,12 @@ inline float UnplacedConstants196(float r) { return r * krPopupWidth; }
 #include "core/conv.h"
 
 extern struct CFeHelpText g_feHelp;  // 0x0046889C
-#define g_fe_46889C IN_OBJECT(g_feHelp, 0, CFeHelpText *)  // 0x0046889C
-extern bool g_fe_4A1D46;                // 0x004A1D46
+#define g_singleHelp IN_OBJECT(g_feHelp, 0, CFeHelpText *)  // 0x0046889C
+extern bool g_mapBackgroundPending;                // 0x004A1D46
 extern const unsigned short g_feBlankText[];    // 0x0038F358  L" "; must be an array, not a literal
 // 0x1E3D0: whether a vehicle (flag) or event of
 // the profile belongs to `region`; defined in src/profile/profile.cpp.
-bool __stdcall Func_1E3D0(bool flag, SProfileRecord *record, int region);
+bool __stdcall RegionHasNewEvent(bool flag, SProfileRecord *record, int region);
 
 // FUNCTION: 0x00074750
 // Sets the header (g_widgetMgr+0xA98) and the help text (+0xD08) for the page: `state` set shows a blank.
@@ -111,10 +111,10 @@ void CB3CrashNavPage::ShowTexts(bool state, bool title)
     if (g_widgetMgr.m_helpBar.m_active) {
         g_widgetMgr.m_helpBar.SetText(b, true, false, krPopupTop);
     } else {
-        g_fe_46889C.list.pos = 0;
-        g_fe_46889C.list.count = 1;
-        g_fe_46889C.text = b;
-        g_widgetMgr.m_helpBar.SetHelp(&g_fe_46889C, 80.0f, &g_fe_46889C.list, 0);
+        g_singleHelp.list.pos = 0;
+        g_singleHelp.list.count = 1;
+        g_singleHelp.text = b;
+        g_widgetMgr.m_helpBar.SetHelp(&g_singleHelp, 80.0f, &g_singleHelp.list, 0);
     }
 }
 
@@ -134,11 +134,11 @@ bool CB3CrashNavPage::Prepare(int a, int mode, int b)
     m_mapPrepared = false;
     m_regionMenuShown = false;
     m_textBlank = false;
-    g_fe_4A1D46 = false;
+    g_mapBackgroundPending = false;
     g_widgetMgr.m_background.Open(0);
     for (int i = 0; i < 3; i++) {
         bool locked = !IsRegionAvailable(i);
-        bool hasContent = Func_1E3D0(true, profile, i) || Func_1E3D0(false, profile, i);
+        bool hasContent = RegionHasNewEvent(true, profile, i) || RegionHasNewEvent(false, profile, i);
         SItem &item = m_items[i];
         item.text = g_textBank->strings[379 + i];
         item.locked = locked;
@@ -223,8 +223,8 @@ void CB3CrashNavPage::Update()
     m_region = g_widgetMgr.m_globe.m_region;
     switch (m_page) {
     case 0:
-        if (g_fe_4A1D46 && g_widgetMgr.m_background.Open(0))
-            g_fe_4A1D46 = false;
+        if (g_mapBackgroundPending && g_widgetMgr.m_background.Open(0))
+            g_mapBackgroundPending = false;
         if (g_soundMgr.m_musicMode != 1) {
             g_soundMgr.m_songChosen = 0;
             g_soundMgr.m_musicMode = 1;
@@ -285,7 +285,7 @@ void CB3CrashNavPage::Update()
             g_widgetMgr.m_prompts.SetPrompts(0x800000105ULL, 0);
             g_widgetMgr.m_background.m_active = false;
             g_widgetMgr.m_background.Close();
-            g_fe_4A1D46 = true;
+            g_mapBackgroundPending = true;
             ShowTexts(true, true);
             return;
         }
@@ -314,11 +314,11 @@ void CB3CrashNavPage::Update()
             return;
         }
     case 1:
-        if (g_fe_4A1D46) {
+        if (g_mapBackgroundPending) {
             FeFaderBegin(&g_widgetMgr.m_background, 4);
             g_widgetMgr.m_background.Start(0);
             g_widgetMgr.m_background.Update();
-            g_fe_4A1D46 = false;
+            g_mapBackgroundPending = false;
         }
         if (g_soundMgr.m_musicMode != 2) {
             g_soundMgr.m_songChosen = 0;
@@ -376,7 +376,7 @@ void CB3CrashNavPage::Update()
             g_widgetMgr.m_background.Close();
             g_frontEnd.CloseMovie();
             g_frontEnd.StopMovie();
-            g_fe_4A1D46 = true;
+            g_mapBackgroundPending = true;
             g_sfx.PlayGSweep();
             g_sfx.PlayBack();
             return;
@@ -467,8 +467,8 @@ void CB3CrashNavPage::Update()
     m_region = g_widgetMgr.m_globe.m_region;
     switch (m_page) {
     case 0:
-        if (g_fe_4A1D46 && g_widgetMgr.m_background.Open(0))
-            g_fe_4A1D46 = false;
+        if (g_mapBackgroundPending && g_widgetMgr.m_background.Open(0))
+            g_mapBackgroundPending = false;
         if (g_soundMgr.m_musicMode != 1) {
             g_soundMgr.m_songChosen = 0;
             g_soundMgr.m_musicMode = 1;
@@ -520,7 +520,7 @@ void CB3CrashNavPage::Update()
             g_widgetMgr.m_prompts.SetPrompts(0x800000105ULL, 0);
             g_widgetMgr.m_background.m_active = false;
             g_widgetMgr.m_background.Close();
-            g_fe_4A1D46 = true;
+            g_mapBackgroundPending = true;
             ShowTexts(false, true);
             return;
         }
@@ -548,7 +548,7 @@ void CB3CrashNavPage::Update()
             return;
         }
     case 1:
-        if (g_fe_4A1D46) {
+        if (g_mapBackgroundPending) {
             int lo = g_widgetMgr.m_background.m_layer + 1;
             int hi = g_widgetMgr.m_background.m_layer + 2;
             g_widgetMgr.m_background.m_loadingShown = g_feFade.m_loading;
@@ -562,7 +562,7 @@ void CB3CrashNavPage::Update()
             g_feFade.m_texDict.m_layers[lo].mode = 8;
             g_widgetMgr.m_background.Start(0);
             g_widgetMgr.m_background.Update();
-            g_fe_4A1D46 = false;
+            g_mapBackgroundPending = false;
         }
         if (g_soundMgr.m_musicMode != 2) {
             g_soundMgr.m_songChosen = 0;
@@ -632,7 +632,7 @@ void CB3CrashNavPage::Update()
             g_widgetMgr.m_background.Close();
             g_frontEnd.CloseMovie();
             g_frontEnd.StopMovie();
-            g_fe_4A1D46 = true;
+            g_mapBackgroundPending = true;
             g_sfx.PlayGSweep();
             g_sfx.PlayBack();
             return;
@@ -750,5 +750,5 @@ void CB3CrashNavPage::Release()
 
 // ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
 extern const unsigned short g_feBlankText[2] = { 32, 0 }; // 0x0038F358
-bool g_fe_4A1D46 = false;                                // 0x004A1D46
+bool g_mapBackgroundPending = false;                                // 0x004A1D46
 // ==== end of data ====

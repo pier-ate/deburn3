@@ -1,7 +1,7 @@
 // esc333: 0x871D0 Slot0's callees and globals were left undefined under /FORCE:UNRESOLVED (p559), so 15 callees
 // and 7 globals shared one address (tools/foldaudit.py FOLD/CALL/unres + FOLD/DATA/unres). Definitions:
 // - the music-player methods: harness/frontend/flow/noticechoice.music.cpp (game-shaped, also defines g_musicPlayer,
-//   g_musicFlag_40FBAE, g_sfxScaleC/D);
+//   g_musicOn, g_sfxScaleC/D);
 // - the other callees call out in the game, so opaque bodies with the game's `this` placement where it is a
 //   stack one (LoadMovie 0x14FB0, Open 0xB9620);
 // - the globals as plain definitions.

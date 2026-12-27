@@ -21,10 +21,10 @@ extern "C" void *AudioLoadDspImage(int a, const CDspImageDesc *desc, int b, int 
 extern int g_audioDevice;               // 0x003C1068
 
 extern float g_sfxVolumeScale;          // 0x003EBFCC
-extern float g_audio3EBFD0;             // 0x003EBFD0
+extern float g_soundPitchScale;             // 0x003EBFD0
 #define g_audioTime IN_OBJECT(g_game, 0x7060, float *)  // 0x004AE200 (also the pad activity timestamp)
-#define g_audio4D53AC IN_OBJECT(g_game, 0x2e20c, int *)  // 0x004D53AC
-extern float g_audio4A1EF0;             // 0x004A1EF0
+#define g_lastStepFrames IN_OBJECT(g_game, 0x2e20c, int *)  // 0x004D53AC
+extern float g_engineVolumeScale;             // 0x004A1EF0
 extern float g_sfxGainCScale;           // 0x003EC424 (0.3)
 #define g_timeStep IN_OBJECT(g_game, 0x705c, float *)  // 0x004AE1FC
 
@@ -111,8 +111,8 @@ public:
     {
         AudioBeginFrame();
         float volume = m_sfxVolume * (1.0f / 255.0f);
-        UpdateEngine(volume * g_sfxVolumeScale, g_audio3EBFD0, g_audioTime,
-                     (float)g_audio4D53AC * g_timeStep);
+        UpdateEngine(volume * g_sfxVolumeScale, g_soundPitchScale, g_audioTime,
+                     (float)g_lastStepFrames * g_timeStep);
         AudioEndFrame();
     }
 

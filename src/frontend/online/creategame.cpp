@@ -452,7 +452,7 @@ void CB3OnlineGameCreateOptionsPage::PollConfirm()
     }
 }
 
-extern CVec2 g_fe_4A2F50;               // 0x004A2F50 (0, 0)
+extern CVec2 g_createGameHelpPanelPivot;               // 0x004A2F50 (0, 0)
 
 // FUNCTION: 0x00098bc0 ?RefreshHelpText@CB3OnlineGameCreateOptionsPage@@
 // Rebuilds the help text and replaces the text box and its panel.
@@ -461,7 +461,7 @@ void CB3OnlineGameCreateOptionsPage::RefreshHelpText()
     BuildHelpText();
     if (g_widgetMgr.m_text.m_active)
         g_widgetMgr.m_text.ReleaseInline();
-    g_widgetMgr.m_text.ShowTextPanel(3, &kHelpPosition, &kHelpPivot, &kHelpPanelAnchor, &g_fe_4A2F50, &kHelpPanelSize,
+    g_widgetMgr.m_text.ShowTextPanel(3, &kHelpPosition, &kHelpPivot, &kHelpPanelAnchor, &g_createGameHelpPanelPivot, &kHelpPanelSize,
                                       (int)m_helpText, krHelpTextHeight, true, kHelpPanelSize.x - 16.0f, 3, 0);
 }
 
@@ -492,5 +492,5 @@ __declspec(noinline) void CB3OnlineGameCreateOptionsPage::BuildHelpText()
 }
 
 // ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
-CVec2 g_fe_4A2F50(0.0f, 0.0f);                           // 0x004A2F50
+CVec2 g_createGameHelpPanelPivot(0.0f, 0.0f);                           // 0x004A2F50
 // ==== end of data ====

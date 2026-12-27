@@ -16,7 +16,7 @@ extern const float g_k3A5600 = 0.8f;        // 0x003A5600 (rdataconst.h)
 
 CCarSlots g_carSlots;
 // esc329: re-escaped g_feFade.m_carSlotsWait (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
-void *volatile g_p19Escape[] = { &g_fe_463AF0, &g_carSlots, &g_feFade.m_carSlotsWait };
+void *volatile g_p19Escape[] = { &g_eventState, &g_carSlots, &g_feFade.m_carSlotsWait };
 
 // 0x62EE0: this=EDI, returns al.
 bool CCarSlots::UpdateLoadPicture()

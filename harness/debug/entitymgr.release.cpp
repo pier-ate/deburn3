@@ -1,4 +1,4 @@
-// Stand-ins and globals for EntityMgr_Release 0x1AA990 (src/debug/entitymgr.cpp), shaped to the
+// Stand-ins and globals for ReleaseWorld 0x1AA990 (src/debug/entitymgr.cpp), shaped to the
 // registers the original call sites load (0x1AA9A9..0x1AABB7).
 #include "core/inobject.h"
 #include "debug/entitymgr.h"
@@ -26,7 +26,7 @@ char g_hudStorage[0x400];
 #pragma comment(linker, "/alternatename:?g_hudManager@@3UCB3HUDManager@@A=_g_hudStorage")
 extern "C" char g_audioGameStorage[0x400];
 char g_audioGameStorage[0x400];
-#pragma comment(linker, "/alternatename:?g_audioGame40E120@@3UCAudioGame@@A=_g_audioGameStorage")
+#pragma comment(linker, "/alternatename:?g_worldAudioMgr@@3UCAudioGame@@A=_g_audioGameStorage")
 
 // 0x18BD60 CB3GameData::Shutdown: this=EAX.
 __declspec(noinline) void CB3GameData::Shutdown() { g_rs = (int)this; g_rfp(); }

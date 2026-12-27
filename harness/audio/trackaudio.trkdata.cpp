@@ -4,24 +4,24 @@
 #include "common/conv.h"
 #include "common/align.h"
 
-#define g_752D80 IN_OBJECT(g_world, 0x144380, bool *)  // 0x00752D80 (written by the game modes)
-void *volatile harness_escape_trk[] = { &g_752D80 };
+#define g_crashSceneActive IN_OBJECT(g_world, 0x144380, bool *)  // 0x00752D80 (written by the game modes)
+void *volatile harness_escape_trk[] = { &g_crashSceneActive };
 // The prop group names and the crash stream name: pointers the game only reads (not escaped).
-extern const char *g_trkPropGroup3EC388;
-extern const char *g_trkPropGroup3EC38C;
-extern const char *g_trkPropGroup3EC390;
-extern const char *g_trkPropGroup3EC394;
-extern const char *g_trkPropGroup3EC398;
-extern const char *g_trkPropGroup3EC39C;
-extern const char *g_trkPropGroup3EC3A0;
-extern const char *g_trkStreamName3EC3C8;
+extern const char *g_propConeGroup;
+extern const char *g_propCardBoxGroup;
+extern const char *g_propMetalBoxGroup;
+extern const char *g_propWoodBoxGroup;
+extern const char *g_propSignpostGroup;
+extern const char *g_propBarrierGroup;
+extern const char *g_propMetalBarrierGroup;
+extern const char *g_crash3StreamName;
 // Sound ids in .rdata (only their addresses are used here).
-extern const CgsID kTrkAlarmId39CB30;
-extern const CgsID kTrkSoundId39CB40;
-extern const CgsID kTrkSoundId39CB48;
-extern const CgsID kTrkSoundId39CB50;
-extern const CgsID kTrkSoundId39CB60;
-extern const CgsID kTrkLoopId39CB80;
+extern const CgsID kCrashHornSound;
+extern const CgsID kAtmosSound;
+extern const CgsID kCreakSound;
+extern const CgsID kCarFireSound;
+extern const CgsID kHeartSound;
+extern const CgsID kGlassDebrisSound;
 
 // 0x1C9C80 CSoundBankList::Load: this, name, flags and size on the stack, ret 0x10 (as in audio/trafficaudio's stand-in).
 static void (*volatile g_trkFp)();

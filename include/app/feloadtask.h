@@ -74,7 +74,7 @@ extern char g_feMovieName[];            // 0x00420C64 the formatted file name
 extern const char *g_feMovieGroup;      // 0x003C8388 "Sound/Front End"
 extern const char *g_feMovieCfg;        // 0x003C8384 "../export/ValueDB/Sound/Movie.cfg"
 extern float g_feMovieGain;             // 0x003C8380 (1.0)
-#define g_audioVolumeA IN_OBJECT(g_game, 0x7035, signed char *)  // 0x004AE1D5 (percent)
+#define g_optionMusicVolume IN_OBJECT(g_game, 0x7035, signed char *)  // 0x004AE1D5 (percent)
 #define g_audioVolumeB IN_OBJECT(g_game, 0x7034, signed char *)  // 0x004AE1D4 (percent)
 
 // Decompressed texture dictionary fix-up (0x14730, table in ESI): fixes up the table, then
@@ -82,7 +82,7 @@ extern float g_feMovieGain;             // 0x003C8380 (1.0)
 void FixupTextureTable(CPackedTable *table);    // 0x00014730
 
 class CB3World;
-void __stdcall EntityMgrSetLobbyCursor(CB3World *mgr, int cursor);   // 0x001AE6F0 (both on the stack, ret 8)
+void __stdcall RenderFrontEndWorld(CB3World *mgr, int cursor);   // 0x001AE6F0 (both on the stack, ret 8)
 
 
 #endif

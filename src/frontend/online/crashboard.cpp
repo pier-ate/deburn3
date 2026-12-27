@@ -159,17 +159,17 @@ int __cdecl CompareOnlineRows(const void *a, const void *b)
     }
 }
 
-void __stdcall Func_96BA0(CB3OnlineCrashResultsPage *screen);        // 0x96BA0
+void __stdcall LayoutCrashBoard(CB3OnlineCrashResultsPage *screen);        // 0x96BA0
 
 extern CFeTextRecord g_fe_56D850;               // 0x0056D850 (template)
 extern UTF16 g_fe_467A28[9][5][35];             // 0x00467A28
 extern CFeTextRecord g_fe_56C850[9][5];         // 0x0056C850
 // The caption uses a cell of the board.
-#define g_fe_56D250 (g_fe_56C850[6][2])         // 0x0056D250 (the caption's record)
-#define g_fe_4682E8 (g_fe_467A28[6][2])         // 0x004682E8 (the caption's text buffer)
+#define g_boardCaptionRecord (g_fe_56C850[6][2])         // 0x0056D250 (the caption's record)
+#define g_boardCaptionText (g_fe_467A28[6][2])         // 0x004682E8 (the caption's text buffer)
 struct SFeCellDraw { void *draw; void *xform; CFeTextRecord *record; };
 extern struct SFeStep g_fe_467760[][5];  // 0x00467760
-#define g_fe_4678E0 IN_OBJECT(g_fe_467760, 0x180, SFeCellDraw *)  // 0x004678E0
+#define g_boardCaptionDraw IN_OBJECT(g_fe_467760, 0x180, SFeCellDraw *)  // 0x004678E0
 struct CFeIconXform; struct CFeStyledCell; struct CFeTextCell;      // cell callback argument types (cg1/fenode.h)
 void DrawFeCellTextXformA(const CVec2 *pos, const CVec2 *offset, int unused, const CFeIconXform *xf, CFeStyledCell *cell);                    // 0x1C3DB0 (callback; only its address is stored)
 void FeDrawCellTextA(CVec2 *out, int unused, CFeStyledCell *cell);                         // 0x1C4850 (callback; only its address is stored)
@@ -180,10 +180,10 @@ extern CFeTextRecord g_fe_56C850[9][5];                         // 0x0056C850
 extern char g_fe_467738[16];                                    // 0x00467738
 void DrawFeCellFitA(const CVec2 *pos, const CVec2 *limit, unsigned short *buf, const CFeIconXform *xf, CFeStyledCell *cell);                                          // 0x1C3A80 (callback; only its address is stored)
 
-// FUNCTION: 0x00096ba0 ?Func_96BA0@@YGXPAVCB3OnlineCrashResultsPage@@@Z
+// FUNCTION: 0x00096ba0 ?LayoutCrashBoard@@YGXPAVCB3OnlineCrashResultsPage@@@Z
 // Lays the board's seven text rows out (a copy of the template record per row, its text id by row, the
 // cell and step tables), then places the board's panel (two layouts, by the totals flag) and refreshes it.
-void __stdcall Func_96BA0(CB3OnlineCrashResultsPage *screen)
+void __stdcall LayoutCrashBoard(CB3OnlineCrashResultsPage *screen)
 {
     InitBoardLayout();
     for (int i = 0; i < 7; i++)
@@ -362,7 +362,7 @@ static __forceinline void CopyBoardText(UTF16 *dst, const UTF16 *src, int n)
 
 #define BOARD_ROW_INT(r, off) (*(const int *)((const char *)&(r) + (off)))
 
-// Func_96FE0 and Refresh must call IntToWStr through this helper: called directly, it takes its parameters in other
+// FillCrashBoardColumn and Refresh must call IntToWStr through this helper: called directly, it takes its parameters in other
 // registers.
 static __forceinline void BoardDigits(UTF16 *p, unsigned n, UTF16 sep)
 {
@@ -380,11 +380,11 @@ static __forceinline void BoardNumber(UTF16 *dst, int value)
     BoardDigits(dst, value, g_thousandSep);
 }
 
-// FUNCTION: 0x00096fe0 ?Func_96FE0@@YGXHH@Z
+// FUNCTION: 0x00096fe0 ?FillCrashBoardColumn@@YGXHH@Z
 // Lays out column `column` of the board for seven rows: the player's name (a prompt-styled cell), then
 // the numbers (kills, ..., score) as fit-to-cell text records. An unused entry gets the placeholder text
 // (row 0) or an empty record.
-void __stdcall Func_96FE0(int row, int column)
+void __stdcall FillCrashBoardColumn(int row, int column)
 {
     // Must be the full path at every use, not a reference local.
 #define r g_onlineBoard[row]
@@ -477,7 +477,7 @@ void CB3OnlineCrashResultsPage::Refresh()
 {
     if (g_widgetMgr.m_table.m_active) {
         g_widgetMgr.m_table.DoRelease();
-        Func_96BA0(this);
+        LayoutCrashBoard(this);
     }
     int me;
     if (m_twoPlayers) {
@@ -492,24 +492,24 @@ void CB3OnlineCrashResultsPage::Refresh()
             }
         }
     }
-    Func_96FE0(me, 1);
+    FillCrashBoardColumn(me, 1);
     if (!m_twoPlayers)
         goto done;
-    Func_96FE0(1, 3);
+    FillCrashBoardColumn(1, 3);
     if (m_showTotal) {
         int total = 0;
         for (const SOnlineBoardRow *r = g_onlineBoard; (int)&r->m_score < (int)&g_onlineBoard[2].m_score; r++) {
             if (r->m_used)
                 total += r->m_score;
         }
-        UTF16 *dst = g_fe_4682E8;
+        UTF16 *dst = g_boardCaptionText;
         if (total < 0) {
-            g_fe_4682E8[0] = g_minusSign;
+            g_boardCaptionText[0] = g_minusSign;
             total = -total;
-            dst = g_fe_4682E8 + 1;
+            dst = g_boardCaptionText + 1;
         }
         BoardDigits(dst, total, g_thousandSep);
-        CFeTextRecord &rec = g_fe_56D250;
+        CFeTextRecord &rec = g_boardCaptionRecord;
         const CFeTextRecord &tmpl = g_fe_56D850;
         // The order and the types of the copies must stay.
         rec.m_00 = tmpl.m_00;
@@ -523,13 +523,13 @@ void CB3OnlineCrashResultsPage::Refresh()
         rec.m_scaleY = tmpl.m_scaleY;
         rec.m_font = tmpl.m_font;
         rec.m_style = tmpl.m_style;
-        rec.m_text = (const char *)g_fe_4682E8;
+        rec.m_text = (const char *)g_boardCaptionText;
         *(int *)&rec.m_pivotX = *(const int *)&centre.x;
         *(int *)&rec.m_pivotY = *(const int *)&centre.y;
         rec.m_colour = g_feFade.m_caption;
-        g_fe_4678E0.draw = (void *)DrawFeCellTextXformA;
-        g_fe_4678E0.record = &rec;
-        g_fe_4678E0.xform = (void *)FeDrawCellTextA;
+        g_boardCaptionDraw.draw = (void *)DrawFeCellTextXformA;
+        g_boardCaptionDraw.record = &rec;
+        g_boardCaptionDraw.xform = (void *)FeDrawCellTextA;
     } else if (g_onlineBoard[0].m_used && g_onlineBoard[1].m_used) {
         unsigned short *text = g_feFade.m_strings.m_next;
         const CPlayerKey *key = g_onlineBoard[0].m_player;

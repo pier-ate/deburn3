@@ -176,7 +176,7 @@ struct SFxBurstReq
     char         pad0B[5];
 };
 // 0x00186E70 (req=ECX, fx on the stack, ret 4). fx must be the first parameter: probably a member of the effects manager.
-void __stdcall FxBurst186E70(struct CB3EffectsManager *fx, SFxBurstReq *req);
+void __stdcall FxBurstRequest(struct CB3EffectsManager *fx, SFxBurstReq *req);
 // 0x17E600 is RandPointInRange (core/random.h; CRandom::PointInRange is its inline wrapper): rng=ECX, range on the
 // stack, return slot=EAX, ret 4.
 
@@ -292,7 +292,7 @@ typedef char CheckSize_SFxCrashCarEx[((char *)&((SFxCrashCarEx *)0)->slot - (cha
 // 0x180EE0 (racer=EAX, fx and pts on the stack, ret 8).
 void __stdcall SpawnDamageSteam(SFxCrashRacer *racer, CB3EffectsManager *fx, SFxPoints *pts);
 // 0x17FB10 and 0x17FFF0 (fx and car on the stack, ret 8).
-void __stdcall FxSub17FB10(CB3EffectsManager *fx, SFxCrashCarEx *car);
+void __stdcall FxWheelLineSparks(CB3EffectsManager *fx, SFxCrashCarEx *car);
 void __stdcall SpawnCrashSmokeTrail(CB3EffectsManager *fx, SFxCrashCarEx *car);
 
 // ---- 0x181610 (vehicle steam, per-point effect) ----
@@ -376,7 +376,7 @@ void __stdcall SpawnParticlesAlongLine(const CVec4 *tbl, int kind, CB3EffectsMan
                              float size, float h);
 
 // 0x1834E0 (end=EAX, fx/pos/start/dir/count/h/pts/flag on the stack, ret 0x20; callers 0x1840F6 0x184710 0x185CB4).
-void __stdcall FxBurst1834E0(CB3EffectsManager *fx, const CVec4 *pos, const CVec4 *start, const CVec4 *dir, float count,
+void __stdcall FxBodyPartBurst(CB3EffectsManager *fx, const CVec4 *pos, const CVec4 *start, const CVec4 *dir, float count,
                              float h, const SFxPoints *pts, bool flag, const CVec4 *end);
 
 // 0x17EE00 (fx on the stack, ret 4; CB3EffectsManager::Init): resets every pool, list and texture.
@@ -466,7 +466,7 @@ extern float g_rumbleCarVCarCarVCarJoltTimeS;  // 0x003C8470
 extern CVec4F g_fxHitShift;             // 0x00416190
 
 // 0x183EF0 (src=EAX, carA=EBX, fx and carB on the stack, ret 8; caller 0x183CAE): hit effects between two cars.
-void __stdcall FxHit183EF0(const SFxHitSrcB *src, SFxRumbleCar *carA, CB3EffectsManager *fx, SFxRumbleCar *carB);
+void __stdcall FxHitCars(const SFxHitSrcB *src, SFxRumbleCar *carA, CB3EffectsManager *fx, SFxRumbleCar *carB);
 
 // One 0x3A3BF8 entry (stride 0x10): the three colour targets of a surface kind.
 struct SFxSurfaceKind { float t0, t1, t2; signed char sel; unsigned char m_0d; char pad0e[2]; };
@@ -499,9 +499,9 @@ struct SFxFlameTune
 extern CB3EffectsManager g_effectsManager;
 #define g_fxEpoch (g_effectsManager.m_poolArg)
 // 0x1868A0 (fx=EBX, car on the stack, ret 4; caller 0x183B4C in 0x1839E0): scrape sparks under an upright car, hit spray.
-void __stdcall FxHitSparks1868A0(CB3EffectsManager *fx, SCarBody *car);
+void __stdcall FxScrapeSparks(CB3EffectsManager *fx, SCarBody *car);
 struct CCueCar;
-void __stdcall FxCar186030(CB3EffectsManager *fx, CCueCar *car);        // 0x186030 (fx=EBX, car on the stack, ret 4)
+void __stdcall FxSlidingCar(CB3EffectsManager *fx, CCueCar *car);        // 0x186030 (fx=EBX, car on the stack, ret 4)
 // 0x183BD0 (fx and cue on the stack, ret 8; caller 0x183A16 in 0x1839E0): the contact dispatcher.
 void __stdcall FxHitContact(CB3EffectsManager *fx, CTrackCue *cue);
 #endif

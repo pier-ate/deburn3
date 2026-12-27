@@ -79,14 +79,14 @@ static void *volatile g_psink0[4];
 void *volatile g_drvEscapeE12D0[] = { 0  };
 // 0xDAED0 / 0xDB4E0: this on the stack, ret 4, realign the stack. 0xDD9C0: this=EAX.
 // 0xDAED0 is the real body in src now; its externs:
-extern float g_fe4A1D5C;
+extern float g_junctionMovieStartTime;
 CVec2 g_fe57173C_4, g_fe57173C_14;
-extern bool g_fe4A1D6C;
-CVec2 g_fe4131C8[8];
-#define g_fe_4D4248 IN_OBJECT(g_game, 0x2d0a8, int *)  // 0x004D4248
-// esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_fe4A1D6C, g_fe4A1D5C
-// esc312: re-escaped g_fe_4D4248 (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
-void *volatile g_drvEscapeDAED0[] = { &g_fe57173C_4, &g_fe57173C_14, g_fe4131C8, &g_fe_4D4248 };
+extern bool g_junctionChanging;
+CVec2 g_satNavPanelOffsets[8];
+#define g_movieNumber IN_OBJECT(g_game, 0x2d0a8, int *)  // 0x004D4248
+// esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_junctionChanging, g_junctionMovieStartTime
+// esc312: re-escaped g_movieNumber (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
+void *volatile g_drvEscapeDAED0[] = { &g_fe57173C_4, &g_fe57173C_14, g_satNavPanelOffsets, &g_movieNumber };
 extern CB3SatNavComponent g_picker;
 static __declspec(noinline) void CallDAED0()
 {
@@ -108,8 +108,8 @@ static __declspec(noinline) void CallD8530(int i)
     g_picker.Prepare(1, i, 2);
 }
  
-extern void *g_fe4A1D58;
-// esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_fe4A1D58
+extern void *g_junctionMovieSprite;
+// esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_junctionMovieSprite
 void *volatile g_drvEscapeSfx[] = { &g_frontEnd, &g_feFade.m_progress, &g_feFade.m_phase, &g_feFade.m_texDict };
 // 0x154A0: this=EDI (kept), calls out.
 void CB3FrontEnd::CloseMovie()
@@ -177,11 +177,11 @@ void CSfxPlayer::Play(int channel, CgsID id, float volume, float pitch, bool loo
     g_sink[7] = (int)id + (int)volume + (int)pitch + loop + *(int *)&fade;
 }
 // 0x1C0520 SUiPanel::Init: the real body, satnav.uipanel.cpp (i4w).
-SPickList5 g_fe_419B90[4];
-SPickList2 g_fe_41A360[32];
+SPickList5 g_crashEventPaths[4];
+SPickList2 g_eventPaths[32];
 float g_fe_39F530[8];
 CCarSlots g_carSlots;
-void *volatile g_drvEscapeE1CA0[] = { &g_carSlots, g_fe_419B90, g_fe_41A360 };
+void *volatile g_drvEscapeE1CA0[] = { &g_carSlots, g_crashEventPaths, g_eventPaths };
 static __declspec(noinline) void CallE1CA0(float t)
 {
     CVec4 al;
@@ -207,16 +207,16 @@ static __declspec(noinline) void CallBars(float t)
 }
 
 // 0xE09F0 is the real function now (src). 0xDF960: this=EAX, holds an aligned frame.
-extern void *g_fe4A1D50;
-extern bool g_fe4A1D54;
+extern void *g_junctionMarkerSprite;
+extern bool g_eventListBuilt;
 // g_fe571668 not escaped (esc250): the game only writes it from its dynamic initialiser, never takes its address,
 // so 0xE1F10 loads it before its own +0x704 store.
 
-// esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_fe4A1D50
-// esc339: re-escaped g_fe4A1D54 (esc305 had un-escaped it as DIRECT-RW; escaped alone, harness --score all 0xD8530 1405 -> 1401,
-// nothing worse; with g_fe4A1D50 too it is 0xDAED0 456 -> 449 but 0xDB4E0 1409 -> 1437, see below)
-// esc336: kept un-escaped as a trade-off: escaping g_fe4A1D50 gives 0xDAED0 456 -> 449 but 0xDB4E0 1409 -> 1437.
-// i3w: g_fe4A1D54 is no longer escaped either: it does not escape in the whole-program link, and 0xD8530 scores 713 -> 689
+// esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_junctionMarkerSprite
+// esc339: re-escaped g_eventListBuilt (esc305 had un-escaped it as DIRECT-RW; escaped alone, harness --score all 0xD8530 1405 -> 1401,
+// nothing worse; with g_junctionMarkerSprite too it is 0xDAED0 456 -> 449 but 0xDB4E0 1409 -> 1437, see below)
+// esc336: kept un-escaped as a trade-off: escaping g_junctionMarkerSprite gives 0xDAED0 456 -> 449 but 0xDB4E0 1409 -> 1437.
+// i3w: g_eventListBuilt is no longer escaped either: it does not escape in the whole-program link, and 0xD8530 scores 713 -> 689
 // without the escape (nothing else in the TU changes).
 static __declspec(noinline) void CallE0740()
 {
@@ -250,8 +250,8 @@ short g_layoutBoxesStorage[96] = { 1, 2, 3 };
 void *volatile g_drvEscapeTables[] = { g_eventsStorage, g_eventGroupsStorage, g_layoutBoxesStorage };
 // c1x: GetEventTrack 0x1582D0 and GetTrackPoint 0x158790 are the real bodies (.d80e0.cpp, .camera002.cpp).
 // 0xE0740: this=EBX, holds an 8-aligned frame; 0xDC3E0: this=EDI, realigns the stack.
-extern float g_fe4A1D64;
-// esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_feLayoutRefW, g_fePickStart, g_fe571610, g_fe4A1D64, g_fe571778
+extern float g_entryViewTime;
+// esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_feLayoutRefW, g_fePickStart, g_fe571610, g_entryViewTime, g_fe571778
 void *volatile g_drvEscapeE0250[] = { 0  };
 // 0xDC3E0 is the real body in the src file now (p532_fe); the game's one caller is 0xE0CA0.
 static __declspec(noinline) void CallDC3E0()

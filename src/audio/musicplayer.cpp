@@ -77,7 +77,7 @@ struct SMusicSongs
 #define MP_RAW(T, off) (*(T *)((char *)this + (off)))
 
 #define g_numLocalRacers IN_OBJECT(g_world, 0x12b7c0, int *)  // 0x0073A1C0
-#define g_fe_5A3759 IN_OBJECT(g_netSession, 0x30dd9, bool *)  // 0x005A3759 (frontend/femode.h; app/racetask.h)
+#define g_onlineStage IN_OBJECT(g_netSession, 0x30dd9, bool *)  // 0x005A3759 (frontend/femode.h; app/racetask.h)
 
 // FUNCTION: 0x00152e00
 // Sets the music state up: the built-in "EATrax" soundtrack, shuffled play and nothing playing.
@@ -501,7 +501,7 @@ void CMusicPlayerImpl::OpenSong(int song)
             m_songTextState = 5;
             UpdateSongText();
         }
-        m_hideSongText = g_audioVolumeA <= 0;
+        m_hideSongText = g_optionMusicVolume <= 0;
     } else {
         m_stream.OpenSong(song);
         m_hideSongText = 1;
@@ -635,9 +635,9 @@ void CMusicPlayer::Init()
     p->ResetState();
     for (int i = 0; i < 0x26; i++)
         p->m_order[i] = (unsigned char)i;
-    g_sfxScaleA = g_sfxScaleDefaults[0];
-    g_sfxScaleB = g_sfxScaleDefaults[2];
-    g_sfxScaleC = g_sfxScaleDefaults[4];
+    g_djVolumeScale = g_sfxScaleDefaults[0];
+    g_identVolumeScale = g_sfxScaleDefaults[2];
+    g_menuMusicFadeScale = g_sfxScaleDefaults[4];
     g_sfxScaleD = g_sfxScaleDefaults[6];
     *(float *)((char *)this + 0x620) = 0.0f;
     *(float *)((char *)this + 0x628) = 0.0f;
@@ -649,7 +649,7 @@ template <class T> static __forceinline T &MP(CMusicPlayer *mp, int off) { retur
 // The music player's start step, polled by CB3FrontEnd::Start (state 9, a=0) and 0x13EC1D (a=5). State at +0x5F0:
 // 1/0x18/0x19 restart; 2 cue-bank load tail (unless the race mode is 0x4D4008); 4 stop/reset (unless 0x4D4798);
 // 6/0x17 pick a random start offset and restart the stream; 7 play; then (8+) apply the mode and the volume.
-#define g_raceMode4D5370 IN_OBJECT(g_game, 0x2e1d0, void **)  // 0x004D5370 (g_game's current mode)
+#define g_currentTask IN_OBJECT(g_game, 0x2e1d0, void **)  // 0x004D5370 (g_game's current mode)
 
 // FUNCTION: 0x00153e50
 // CMusicPlayer::Update (this=EAX): per-frame control: Start restarts the playlist, then the mode's step.
@@ -725,8 +725,8 @@ bool CMusicPlayer::Release()
     bool stopB = true;
     bool stopA = stopB;
     m_paused = 0;
-    m_fade = g_sfxScaleC;
-    *(MATCH_VOLATILE bool *)&g_musicFlag_40FBAE = false;   // ONLY-MATCHING form: m_mode must be read again after this store
+    m_fade = g_menuMusicFadeScale;
+    *(MATCH_VOLATILE bool *)&g_musicOn = false;   // ONLY-MATCHING form: m_mode must be read again after this store
     if (mode == m_mode)
         return true;
     m_mode = mode;
@@ -807,10 +807,10 @@ void CMusicPlayer::SetModeOol(int mode)
         if (mode == 4 || mode == 6)
             fade = g_sfxScaleD;
         else
-            fade = g_sfxScaleC;     // 0x3EC930
+            fade = g_menuMusicFadeScale;     // 0x3EC930
     }
     m_fade = fade;
-    g_musicFlag_40FBAE = (mode == 5 || mode == 6);
+    g_musicOn = (mode == 5 || mode == 6);
     if (mode == m_mode)
         return;
 
@@ -1028,7 +1028,7 @@ step:
 // cue and wait for the stream, 8 hand over once the stream runs; any other state is left alone.
 void CMusicPlayerImpl::UpdatePreRaceMusic()
 {
-    if (MP_RAW(bool, 0x62C) || g_numLocalRacers > 1 || g_fe_5A3759 || g_gameMode != 0) {
+    if (MP_RAW(bool, 0x62C) || g_numLocalRacers > 1 || g_onlineStage || g_gameMode != 0) {
         MP_RAW(int, 0x5F4) = 0xD;
     }
     switch (MP_RAW(int, 0x5F4)) {
@@ -1125,7 +1125,7 @@ void CMusicPlayerImpl::UpdateRaceMusic()
         ((CMusicPlayer *)this)->Stop();
         return;
     }
-    if (g_game.IsCrashMode() || g_fe_5A3759 || MP_RAW(bool, 0x62C) || g_gameMode != 0) {
+    if (g_game.IsCrashMode() || g_onlineStage || MP_RAW(bool, 0x62C) || g_gameMode != 0) {
         if (m_useStream)
             MP_RAW(unsigned char, 0x564) |= 2;
         else
@@ -1364,7 +1364,7 @@ void __stdcall LoadTrackBank(int *b, int *a, CgsID track, char *path, bool kind,
 // FUNCTION: 0x001551e0
 // Builds the bank path of the DJ cue for the current kind of event ("djmfo", "djmgp", "djmra", "djmel",
 // "djmrr", "djmbl", "djmcr"; none for the kinds that have no cue).
-void __stdcall Func_1551E0(char *path)
+void __stdcall BuildEventDjBankPath(char *path)
 {
     CONV_STACK(path);
     CSessionView *session = (CSessionView *)g_session;
@@ -1486,7 +1486,7 @@ void CMusicPlayerImpl::PickRaceDjBank(char *path, int *b, int *a)
         return;
     }
     if (pick == 0xF) {
-        Func_1551E0(path);
+        BuildEventDjBankPath(path);
         *b = 0;
         *a = 0;
         return;
@@ -1504,7 +1504,7 @@ void CMusicPlayerImpl::PickIntroDjBank(char *MATCH_VOLATILE path, int *b, int *a
         return;
     }
     if (g_rand4A1BE0.Int() & 1) {
-        Func_1551E0(path);
+        BuildEventDjBankPath(path);
         *b = 0;
         *a = 0;
         return;
@@ -1535,7 +1535,7 @@ extern float g_breakerRandScale;                // 0x0054F46C
 bool CMusicPlayer::PrepareStep(int a)
 {
     CMusicPlayer *mp = this;
-    void *mode = g_raceMode4D5370;
+    void *mode = g_currentTask;
     int &state = MP<int>(mp, 0x5F0);
     switch (state) {
     case 1: case 0x18: case 0x19:
@@ -1593,9 +1593,9 @@ bool CMusicPlayer::PrepareStep(int a)
     }
 apply:
     mp->SetModeOol(a);
-    float v = (float)g_audioVolumeA * g_k3A7ED8;
-    MP<float>(mp, 0x620) = g_sfxScaleA * v;
-    float v2 = g_sfxScaleB * v;
+    float v = (float)g_optionMusicVolume * g_k3A7ED8;
+    MP<float>(mp, 0x620) = g_djVolumeScale * v;
+    float v2 = g_identVolumeScale * v;
     MP<float>(mp, 0x0) = v;
     MP<float>(mp, 0xC) = v;
     MP<float>(mp, 0x628) = v2;
@@ -1640,9 +1640,9 @@ const char *g_bankDjRace = "djrace";                     // 0x003EC8E4
 const char *g_bankExt = ".xwb";                          // 0x003EC8E8
 const char *g_bankRegion[3] = { "DJUS", "DJEU", "DJAS" }; // 0x003EC8EC
 const char *g_bankLanguage[12] = { "E_", "E_", "J_", "G_", "F_", "S_", "I_", "E_", "E_", "E_", "E_", "E_" }; // 0x003EC8F8 by language
-float g_sfxScaleA = 1.0f;                                // 0x003EC928
-float g_sfxScaleB = 0.85f;                               // 0x003EC92C
-float g_sfxScaleC = 0.455f;                              // 0x003EC930
+float g_djVolumeScale = 1.0f;                                // 0x003EC928
+float g_identVolumeScale = 0.85f;                               // 0x003EC92C
+float g_menuMusicFadeScale = 0.455f;                              // 0x003EC930
 float g_sfxScaleD = 0.6f;                                // 0x003EC934
 float g_sfxScaleDefaults[9] = { 1.0f, 1.0f, 0.65f, 0.65f, 0.4f, 0.5f, 0.7f, 0.8f, 1.0f }; // 0x003EC938
 float g_musicCueVolume = 0.75f;                          // 0x003EC95C

@@ -35,7 +35,7 @@ inline float UnplacedConstants191(float r) { return r * krPopupWidth; }
 #include "frontend/menuflow.h"
 
 extern struct CFeHelpText g_feHelp;  // 0x0046889C
-#define g_fe_46889C IN_OBJECT(g_feHelp, 0, CFeHelpText *)  // 0x0046889C
+#define g_singleHelp IN_OBJECT(g_feHelp, 0, CFeHelpText *)  // 0x0046889C
 
 // FUNCTION: 0x000722c0 Open@CB3ChallengeInfoPage
 // Becomes the current screen. The title depends on the game mode (slot 13 of the mode object); for the
@@ -99,12 +99,12 @@ bool CB3ChallengeInfoPage::Open(bool canRestart, bool b)
         g_widgetMgr.m_prompts.Prepare(PromptMask(0, 0), 3);
     g_widgetMgr.m_promptBar.Refresh();
     g_widgetMgr.m_eventSummary.Show(mode);
-    if (g_fe_5A3759) {
+    if (g_onlineStage) {
         const unsigned short *help = g_textBank->strings[0x546];
-        g_fe_46889C.list.pos = 0;
-        g_fe_46889C.text = help;
-        g_fe_46889C.list.count = 1;
-        g_widgetMgr.m_helpBar.SetHelp(&g_fe_46889C, krPopupTop, &g_fe_46889C.list, 0);
+        g_singleHelp.list.pos = 0;
+        g_singleHelp.text = help;
+        g_singleHelp.list.count = 1;
+        g_widgetMgr.m_helpBar.SetHelp(&g_singleHelp, krPopupTop, &g_singleHelp.list, 0);
     }
     return true;
 }

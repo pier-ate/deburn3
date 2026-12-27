@@ -73,9 +73,9 @@ public:
 };
 
 // The message slots of a CNetPlayer (net/netsession_min.h); in the game probably members of that class.
-void __stdcall NetPlayerAddSlot(CNetPlayer *player, int id, CNetMsgHeader *in, CNetMsgHeader *out,
+void __stdcall RegisterMessageType(CNetPlayer *player, int id, CNetMsgHeader *in, CNetMsgHeader *out,
                                 int size, int a, int b, int c);    // 0x1B7160 (player=EAX, in=ECX, out=EDX; ret 0x14)
-void NetPlayerRemoveSlot(CNetPlayer *player, int id);              // 0x1B7240 (player=EAX, id=ECX)
+void UnRegisterMessageType(CNetPlayer *player, int id);              // 0x1B7240 (player=EAX, id=ECX)
 // 0x1B6D40 (index=EAX, session=EDX, id on the stack, ret 4)
 bool __stdcall NetPeerStampStale(int index, CNetSession *session, int id);
 

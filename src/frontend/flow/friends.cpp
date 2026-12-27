@@ -115,7 +115,7 @@ void CB3OnlineBuddiesState::OnMessage(int msg, int a, int b, int c)
             switch (s->m_sub) {
             case 0:
                 if (s->m_prev == kMenuStateOnlineLobby) {
-                    if (g_fe_57BD1C)
+                    if (g_inLobbyGame)
                         g_menuFlow.SetState(kMenuStateOnlineLobby, s->m_arg);
                     else
                         g_menuFlow.SetState(kMenuStateOnlineOpenLobby, s->m_arg);

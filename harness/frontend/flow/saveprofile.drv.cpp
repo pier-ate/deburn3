@@ -25,8 +25,8 @@ extern "C" int __cdecl _purecall() { return 0; }
 static void (*volatile g_clob)();
 static volatile int g_sink[24];
 
-#define g_fe_4D423D IN_OBJECT(g_game, 0x2d09d, bool *)  // 0x004D423D
-void *volatile g_escape1EC[] = { &g_fe_4D423D };
+#define g_saveFromStart IN_OBJECT(g_game, 0x2d09d, bool *)  // 0x004D423D
+void *volatile g_escape1EC[] = { &g_saveFromStart };
 
 // 0x64500 FlowPickNext: no arguments.
 __declspec(noinline) void FlowPickNext() { W4A_NEEDS_ALIGNED(); g_clob(); g_sink[0] = 1; g_clob(); }

@@ -16,6 +16,6 @@ struct CImpactBody
     CMatrix *m_matrix;                  // +0x204
 };
 
-float __stdcall Func_10F8D0(CImpactBody *a, CImpactBody *b, const CVec4 *pa, const CVec4 *pb, const CVec4 *vel, const CVec4 *n, float e, CVec4 *out);   // 0x0010F8D0
+float __stdcall ContactImpulse2(CImpactBody *a, CImpactBody *b, const CVec4 *pa, const CVec4 *pb, const CVec4 *vel, const CVec4 *n, float e, CVec4 *out);   // 0x0010F8D0
 
 #endif

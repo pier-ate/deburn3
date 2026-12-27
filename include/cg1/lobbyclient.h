@@ -186,7 +186,7 @@ public:
     // slot 4, 0x1B9480 (ret 0x18): opens the lobby connection with the session's two completion callbacks.
     virtual bool Prepare(int port, void (*cbA)(void *), void *userA, void (*cbB)(void *), void *userB,
                              int language);
-    virtual void Vfn05();               // slot 5, 0x1B9740
+    virtual void Release();               // slot 5, 0x1B9740
     virtual int  GetMemoryRequirements(int unused);  // slot 6, 0x1B9890 (always 0)
     virtual void SetMemoryBuffer(int a, int b) {} // slot 7: empty (0x24BA0, ret 8)
     virtual int  ConnectToServer(const char *name, int port);   // slot 8, 0x1BA970 (ret 8)
@@ -197,7 +197,7 @@ public:
     virtual void LeaveCurrentGame();         // slot 13, 0x1BAF70
     virtual int  EndGame() { return GetLobbyStatus(); }    // slot 14: GetLobbyStatus() through the table (0x1213A0)
     virtual int  ForAllGames(int first, int count, int unused, LobbyGameListCb cb, void *ctx);   // slot 15, 0x1BB040 (ret 0x14)
-    virtual void Vfn16();               // slot 16, 0x1BB690
+    virtual void GetNumPlayersInLobby();               // slot 16, 0x1BB690
     virtual int  GetPlayerInLobby(int index, PlayerListCb cb, void *ctx);  // slot 17, 0x1BB4B0 (ret 0xC): one list entry to cb
     virtual int  ForAllPlayersInLobby(int first, int last, LobbyPlayerListCb cb, void *ctx);   // slot 18, 0x1BB5B0 (ret 0x10)
     virtual void ForAllPlayers(int a, int id, int b, int max, PlayerCallback cb, void *ctx);   // slot 19, 0x1BB6B0 (ret 0x18): `cb` for each matching player

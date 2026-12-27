@@ -80,8 +80,8 @@ const CVec2 kWarningSize(128.0f, 128.0f);                               // 0x004
 
 // Never called: it only keeps constants in the file that the game's file has too.
 inline float UnplacedConstants284(float r) { return r * krBoxTop + r * krBoxHeight + r * krBoxLeft + r * krPictureHeight + r * krFadeStep + r * krFadeLimit; }
-#define g_fe_4D4248 IN_OBJECT(g_game, 0x2d0a8, int *)  // 0x004D4248 (g_frontEnd+0x240): number of the movie; 0x1A = the one behind the menus
-#define g_feTexture464718 IN_OBJECT(g_carSlots, 0x700, CTexture **)  // 0x00464718
+#define g_movieNumber IN_OBJECT(g_game, 0x2d0a8, int *)  // 0x004D4248 (g_frontEnd+0x240): number of the movie; 0x1A = the one behind the menus
+#define g_stillPictureTexture IN_OBJECT(g_carSlots, 0x700, CTexture **)  // 0x00464718
 
 // inline_depth(0) must stay: Open calls CVec4's operator= (0x116A0).
 #pragma inline_depth(0)
@@ -95,7 +95,7 @@ static __forceinline void CopyTint(CVec4 &dst, const CVec4 &src)
 // Opens the background: `mode` 0 = the menu movie, darkened, 1 = the same movie clear, 2 = a movie over the full screen,
 // 3 / 6 = black, 4 = the pattern alone, 5 = a still picture, 7 = nothing, 8 = as 4 while g_feFade.m_loading is set, 9 = bars and
 // a dark middle, 10 = the running movie until it darkens at m_fadeTime, 11 = the bars only (the car is drawn between
-// them). Each case must build its own vectors. g_fe_4D4244 == 0x17 means that the movie is running.
+// them). Each case must build its own vectors. g_movieState == 0x17 means that the movie is running.
 bool CB3BackgroundComponent::Open(int mode)
 {
     CONV_STACK_THIS();
@@ -125,9 +125,9 @@ bool CB3BackgroundComponent::Open(int mode)
     }
     case 1: {
         m_handle = (int)g_feFade.m_texDict.Alloc(texId, layer);
-        g_fe_4D4248 = 0x1A;
+        g_movieNumber = 0x1A;
         CopyTint(*(CVec4 *)((char *)this + 0x10), g_feFade.m_white);
-        if (g_fe_4D4244 == 0x17) {
+        if (g_movieState == 0x17) {
             CVec2 size(krMenuTotalWidth, krBoxHeight);
             CVec2 pivot(0.0f, 0.0f);
             CVec2 anchor(0.0f, 64.0f);
@@ -147,12 +147,12 @@ bool CB3BackgroundComponent::Open(int mode)
     }
     case 0: {
         m_handle = (int)g_feFade.m_texDict.Alloc(texId, layer);
-        if (g_fe_4D4248 != 0x1A) {
+        if (g_movieNumber != 0x1A) {
             g_frontEnd.CloseMovie();
-            g_fe_4D4248 = 0x1A;
+            g_movieNumber = 0x1A;
         }
         CopyTint(*(CVec4 *)((char *)this + 0x10), g_feFade.m_white);
-        if (g_fe_4D4244 == 0x17) {
+        if (g_movieState == 0x17) {
             CVec2 size(krMenuTotalWidth, krBoxHeight);
             CVec2 pivot(0.0f, 0.0f);
             CVec2 anchor(0.0f, 64.0f);
@@ -203,7 +203,7 @@ bool CB3BackgroundComponent::Open(int mode)
             CVec2 size(10.0f, 10.0f);
             CVec2 pivot(0.0f, 0.0f);
             CVec2 anchor(0.0f, 0.0f);
-            mark->SetImage(&anchor, &pivot, &size, &colour, g_feTexture464658, &g_iconRects[0].uv0, &g_iconRects[0].uv1, 0);   // from 0x5576B0
+            mark->SetImage(&anchor, &pivot, &size, &colour, g_backdropTexture, &g_iconRects[0].uv0, &g_iconRects[0].uv1, 0);   // from 0x5576B0
         }
         return true;
     }
@@ -213,7 +213,7 @@ bool CB3BackgroundComponent::Open(int mode)
         CVec2 size(krMenuTotalWidth, 384.0f);
         CVec2 pivot(0.0f, 0.0f);
         CVec2 anchor(0.0f, 64.0f);
-        spr->SetImage(&anchor, &pivot, &size, &g_feFade.m_white, g_feTexture464718, &g_iconRects[0].uv0,
+        spr->SetImage(&anchor, &pivot, &size, &g_feFade.m_white, g_stillPictureTexture, &g_iconRects[0].uv0,
                       &g_iconRects[0].uv1, 0);
         break;
     }
@@ -274,7 +274,7 @@ void CB3BackgroundComponent::Start(int mode)
     CVec2 size(krMenuTotalWidth, krLayoutSizeY);
     CVec2 pivot(0.0f, 0.0f);
     CVec2 pos(0.0f, 0.0f);
-    spr->SetImage(&pos, &pivot, &size, &colour, g_feTexture464658, &uv0, &uv1, 0);
+    spr->SetImage(&pos, &pivot, &size, &colour, g_backdropTexture, &uv0, &uv1, 0);
 }
 
 
@@ -282,7 +282,7 @@ void CB3BackgroundComponent::Start(int mode)
 static __forceinline void FadeImage(CFeSprite *s, float anchorY, const int *uv, const CVec4 &colour)
 {
     int *raw = (int *)s;
-    raw[0xC] = (int)g_feTexture464658;
+    raw[0xC] = (int)g_backdropTexture;
     raw[0xD] = 0;
     raw[8] = uv[0];
     raw[9] = uv[1];
@@ -365,7 +365,7 @@ void CB3BackgroundComponent::FadeTo(float target)
         CVec2 size(krMenuTotalWidth, krBoxSizeY);
         CVec2 pivot(0.0f, 0.0f);
         CVec2 pos(0.0f, krBoxY);
-        Raw<CFeSprite *>(0x34)->SetImage(&pos, &pivot, &size, &tint, g_feTexture464658, &kBackdropMiddleRect.uv0, &kBackdropMiddleRect.uv1, 0);
+        Raw<CFeSprite *>(0x34)->SetImage(&pos, &pivot, &size, &tint, g_backdropTexture, &kBackdropMiddleRect.uv0, &kBackdropMiddleRect.uv1, 0);
     }
     const CVec4 &cam = g_feFade.m_white;
     FadeImage(Raw<CFeSprite *>(0x24), 0.0f, (const int *)&kTitleRect, cam);
@@ -376,7 +376,7 @@ void CB3BackgroundComponent::FadeTo(float target)
 
 
 // FUNCTION: 0x000ba100 ?Update@CB3BackgroundComponent@@QAEXXZ
-// Lays the fine pattern (g_fe464660, +0x38) over the whole screen.
+// Lays the fine pattern (g_gridTexture, +0x38) over the whole screen.
 void CB3BackgroundComponent::Update()
 {
     int parent = g_feFade.m_texDict.m_textureId;
@@ -388,7 +388,7 @@ void CB3BackgroundComponent::Update()
     CVec2 size(krScrollPixelsX, krTileGridSizeY);
     CVec2 pivot(0.0f, 0.0f);
     CVec2 pos(0.0f, 0.0f);
-    spr->SetImage(&pos, &pivot, &size, &g_feFade.m_colourF0, g_fe464660, &uv0, &uv1, 0);
+    spr->SetImage(&pos, &pivot, &size, &g_feFade.m_colourF0, g_gridTexture, &uv0, &uv1, 0);
 }
 
 // CFeSprite::SetImage with references, so that the vectors need no names.
@@ -445,15 +445,15 @@ void CB3BackgroundComponent::FadePatternTo(float t)
         if (!Raw<CFeSprite *>(0x48))
             Raw<CFeSprite *>(0x48) = (CFeSprite *)g_feFade.m_texDict.Alloc(texId, layer);
         SetImageRef(Raw<CFeSprite *>(0x48), CVec2(0.0f, krBoxY), CVec2(0.0f, 0.0f), CVec2(width, krBoxSizeY),
-                    colour, g_fe464660, CVec2(base, base),
+                    colour, g_gridTexture, CVec2(base, base),
                     CVec2(right - krOneOverTilePixels, (krBoxSizeY + 16.0f) * 0.0625f - base));
         flag = t;
     }
     float uvRight = right - base;
     LoaderImage(Raw<CFeSprite *>(0x38), CVec2(0.0f, 0.0f), CVec2(0.0f, 0.0f), CVec2(width, krTitleBarHeight + 1.0f), g_feFade.m_colourF0,
-                g_fe464660, CVec2(base, base), CVec2(uvRight, krTitleBarHeight * 0.0625f - base));
+                g_gridTexture, CVec2(base, base), CVec2(uvRight, krTitleBarHeight * 0.0625f - base));
     LoaderImage(Raw<CFeSprite *>(0x44), CVec2(0.0f, krContentOuterHeight), CVec2(0.0f, 0.0f), CVec2(width, krTitleBarHeight), g_feFade.m_colourF0,
-                g_fe464660, CVec2(base, base), CVec2(uvRight, krTitleBarHeight * 0.0625f - base));
+                g_gridTexture, CVec2(base, base), CVec2(uvRight, krTitleBarHeight * 0.0625f - base));
     LoaderQuad(Raw<CFeSprite *>(0x3C), CVec2(0.0f, krBodyPosY + 1.0f), CVec2(0.0f, 0.0f), CVec2(width, krHelpBarRowHeight),
                g_feFade.m_colourF0, 1.0f, flag, CVec2(base, base), CVec2(uvRight, krHelpBarRowHeight * 0.0625f - base));
     LoaderQuad(Raw<CFeSprite *>(0x40), CVec2(0.0f, krContentHeight), CVec2(0.0f, 0.0f), CVec2(width, krHelpBarRowHeight), g_feFade.m_colourF0,
@@ -557,7 +557,7 @@ void CB3BackgroundComponent::UpdateFrame(int arg)
         f += dt;
         FadeTo((limit - 1.0f) * speed + 1.0f);
     }
-    if (m_movieBoxPending && m_movieStarted && m_movieLoaded && g_fe_4D4244 == 0x17) {
+    if (m_movieBoxPending && m_movieStarted && m_movieLoaded && g_movieState == 0x17) {
         SetupMovieBox((CFeSpriteDef *)m_handle, (const CVec4 *)((char *)this + 0x10));
         m_movieBoxPending = false;
     }

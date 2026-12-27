@@ -57,7 +57,7 @@ public:
     int   m_54;                         // 0x54 (copied from 0x46469C)
 };
 
-#include "frontend/fetextures.h"        // g_feTexture46469C
+#include "frontend/fetextures.h"        // g_lobbyIconsTexture
 extern const int g_awardNames[3];       // 0x00389B30 text ids of the award levels (awards.cpp)
 extern char  g_awardedAt[];             // 0x003AB3E8 " AWARDED AT " (.rdata)
 void HudDrawFontText(CHudSprite *spr, void *ctx);   // 0x001C5330 (via 0x3A7B88)

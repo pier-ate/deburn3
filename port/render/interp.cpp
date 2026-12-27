@@ -280,7 +280,7 @@ void XAddUiView(XList &l, UiView *v, int poolCount)
 
 // Which sprite views the frame draws: the race HUD's player views (CB3HUDManager::Render 0x536C0, g_hudManager
 // 0x54F900: players[i].view at +0x14 + i * 0x70, layoutMode +0x170) and the front end's sprites (the Update tail:
-// g_feFade.m_texDict 0x557A20, g_feFade.m_viewCamera pool records, while g_feFade.m_screen 0x557A70 or g_feFlag555D5A).
+// g_feFade.m_texDict 0x557A20, g_feFade.m_viewCamera pool records, while g_feFade.m_screen 0x557A70 or g_padPromptActive).
 void CaptureUi(XList &l, bool race)
 {
     static int s_ui = getenv("B3_INTERPUI") ? atoi(getenv("B3_INTERPUI")) : 1;   // 0: no 2D interpolation
@@ -757,7 +757,7 @@ char *World() { return (char *)&g_world; }
 bool SplitScreen() { return (char *)g_game.current == (char *)&g_game + 0x2D5F8; }
 bool RaceEligible()
 {
-    // (CB3Game::loading is set while a race runs: EntityMgr_LoadStep's "loaded" result, despite the name)
+    // (CB3Game::loading is set while a race runs: PrepareWorld's "loaded" result, despite the name)
     // The in-race pause menu (pausedBy = the pausing player, agent 34): the steps run the menu and freeze the
     // world, the render draws the frozen race and the menu's sprites; $B3_INTERPPAUSE=0 keeps it at 59.94 Hz
     static int s_pause = getenv("B3_INTERPPAUSE") ? atoi(getenv("B3_INTERPPAUSE")) : 1;
@@ -776,7 +776,7 @@ bool RaceEligible()
 // CB3Game::Update's case 5 like a race: per step the menu flow's message 4 and CFeFade::Update 0x636D0 (the
 // fade, the screen's Tick, the widgets' Slot0), the task's Update (CB3FrontEnd::Slot2 0x14C80: the movie, the
 // sub-objects) while running; then FrameService, CFrameTimer::Update, RenderCurrent = the task's Render
-// (FeLoaderSlot3 0x14D20: the clear and, on the car-pick screens, the lobby 3D pass EntityMgrSetLobbyCursor
+// (FeLoaderSlot3 0x14D20: the clear and, on the car-pick screens, the lobby 3D pass RenderFrontEndWorld
 // 0x1AE6F0) and the tail (the front-end sprites, the EA Trax panel, the Swap). So the timer hook sits between the
 // menus' update and their draw, and PortRenderOnlyFrame is their render half. (Agent 32's "mode 4" was the loading
 // arm; the menus run in mode 5.) Not while a local pause request is pending (pausedBy: the in-race pause).
@@ -1743,7 +1743,7 @@ static void StepLog(int minFrames, int maxFrames, int frames)
     static unsigned s_lastHc;
     static int s_key = -1;
     static unsigned long s_since;
-    int key = minFrames | maxFrames << 4 | frames << 8 | (g_race2E1ED ? 1 << 12 : 0) | (g_race2E1EE ? 1 << 13 : 0) |
+    int key = minFrames | maxFrames << 4 | frames << 8 | (g_frameSaverOn ? 1 << 12 : 0) | (g_screenSaverOn ? 1 << 13 : 0) |
               (g_hudHidden ? 1 << 14 : 0) | (int)(PortBlanksPerSwap() & 7) << 16 | ((int)g_game.mode & 15) << 20 |
               (*(int *)((char *)&g_game + 0x2E198) & 7) << 24;
     unsigned long f = PortFrameNumber();
@@ -1752,7 +1752,7 @@ static void StepLog(int minFrames, int maxFrames, int frames)
     if (key != s_key || (f >= s_a && f <= s_b && s_b)) {
         fprintf(stderr, "deburn3: steplog frame %lu (after %lu) timer(%d,%d)->%d req %d saver %d hud-hidden %d blanks %u "
                 "rs7f %08X mode %d steps %d time %.5f cam %08X%s car %08X%s tmode %d current +0x%X\n", f, f - s_since,
-                minFrames, maxFrames, frames, (int)g_race2E1ED, (int)g_race2E1EE, (int)g_hudHidden, PortBlanksPerSwap(),
+                minFrames, maxFrames, frames, (int)g_frameSaverOn, (int)g_screenSaverOn, (int)g_hudHidden, PortBlanksPerSwap(),
                 (unsigned)D3D__RenderState[0x7F], (int)g_game.mode, g_frameCount, (double)g_worldTime, hc,
                 camSame ? " same" : "", hm, carSame ? " same" : "", *(int *)((char *)&g_game + 0x2E198),
                 (unsigned)((char *)g_game.current - (char *)&g_game));
@@ -1795,7 +1795,7 @@ static void RngLog()
         {0x64ACE8, "r64ACE8"},   // g_random64ACE8
         {0x478A38, "r478A38"},   // g_random478A38
         {0x478A40, "r478A40"},   // g_random478A40
-        {0x40FBB8, "r40FBB8"},   // g_random40FBB8 (in g_soundMgr)
+        {0x40FBB8, "r40FBB8"},   // g_trafficSoundRandom (in g_soundMgr)
         {0x47A078, "r47A078"},   // g_rand47A078 (the DSP filters)
         {0x4A1BE0, "r4A1BE0"},   // g_rand4A1BE0 (the music shuffle, the sound player)
         {0x60E2F0, "fx"},        // g_fxRng (the effects)

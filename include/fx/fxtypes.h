@@ -36,10 +36,10 @@ int BreakerScale(int b, int a, int mode);           // 0x0017DCA0 (a=EAX, mode=E
 int BreakerKind(const CBreakerState *state, unsigned char a, unsigned char b);   // 0x0017DC40 (a=AL, b=CL, state=EDX)
 void BreakerHit(char *player, char *car, CBreakerState *state);                  // 0x0017DAB0 (player=EBX, car=EDI, state=ESI)
 void BreakerRefresh(CBreakerState *state);          // 0x0017E0C0 (state=EDI)
-int BreakerId(CBreakerState *state, int car);       // 0x0017DF50 (state=EAX, car=ECX); body in src/fx/crashcount.cpp
+int CrashedCarValue(CBreakerState *state, int car);       // 0x0017DF50 (state=EAX, car=ECX); body in src/fx/crashcount.cpp
 
-void NetPlayersFlag4D9A(CNetSession *s);            // 0x0017C0F0 (s=ESI)
-void NetPlayersFlag4D9B(CNetSession *s);            // 0x0017C130 (s=ESI)
+void NetSendCrashBreakerPickup(CNetSession *s);            // 0x0017C0F0 (s=ESI)
+void NetSendScoreStealer(CNetSession *s);            // 0x0017C130 (s=ESI)
 
 // 0x17AB50 owner: a list of up to 0x40 distinct values at +0x230.
 struct CFxList
@@ -162,8 +162,8 @@ struct SLaneKey { int lo, hi; };
 extern float    g_breakerRandScale;     // 0x0054F46C
 void BreakerAddCar(CBreakerState *state, char *car);                              // 0x0017D980 (state=EAX, car=EBX)
 void __stdcall BreakerAddTracked(CBreakerState *state, char *car, char *obj, bool hit);     // 0x0017DA40 (state=EAX, car=EDI, ret 8)
-int  __stdcall BreakerSlotShare(CBreakerState *state, int slot);                            // 0x0017DB20 (state=ESI, slot on the stack, ret 4)
-unsigned char BreakerPlayedCount(CBreakerState *state, int slot);                 // 0x0017DEB0 (slot=EAX, state=EBX)
+int  __stdcall CrashDamageOf(CBreakerState *state, int slot);                            // 0x0017DB20 (state=ESI, slot on the stack, ret 4)
+unsigned char CarsCrashedBy(CBreakerState *state, int slot);                 // 0x0017DEB0 (slot=EAX, state=EBX)
 
 int __stdcall CrashBreakersLeft(int slot, CBreakerState *state);   // 0x0017E030 (same as hud/crashbreakerwidget.h; slot=ESI)
 

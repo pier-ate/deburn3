@@ -363,7 +363,7 @@ bool CLobbyClient::Prepare(int port, void (*cbA)(void *), void *userA, void (*cb
 
 // FUNCTION: 0x001b9740
 // Slot 5: closes the lobby connection and everything hanging off it.
-void CLobbyClient::Vfn05()
+void CLobbyClient::Release()
 {
     CloseRankQuery();
     if (g_lobbyRecord) {
@@ -1438,7 +1438,7 @@ int CLobbyClient::ForAllPlayersInLobby(int first, int last, LobbyPlayerListCb cb
 
 // FUNCTION: 0x001bb690
 // Slot 16: refreshes the list and reads its size.
-void CLobbyClient::Vfn16()
+void CLobbyClient::GetNumPlayersInLobby()
 {
     LobbyListUpdate(m_playerList);
     LobbyListCount(m_playerList);

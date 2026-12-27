@@ -126,7 +126,7 @@ bool __stdcall PrepareEventPointsPage(CB3EventPointsPage *screen, int mode)
     return true;
 }
 // 0x1E5C0: record=EAX, skip=EDI.
-bool Func_1E5C0(SProfileRecord *record, int skip)
+bool OtherRegionHasNewEvent(SProfileRecord *record, int skip)
 {
     g_sbSink[27] = *(volatile int *)record;
     int v = g_sbSink[34];       // esc77: the later local takes ESI, skip keeps EDI
@@ -181,7 +181,7 @@ int NextList6(CFrontEndRequest *req, int cur, bool plain) { NEXTLIST_BODY(8) }
 int NextList4(CFrontEndRequest *req, int cur, bool plain) { NEXTLIST_BODY(12) }
 
 // 0x1E180 (profile.cpp): stdcall, the record on the stack, ret 4.
-int __stdcall Func_1E180(SProfileArg unused)      // esc692: the record in a one-member struct by value
+int __stdcall HighestCrashEventGroup(SProfileArg unused)      // esc692: the record in a one-member struct by value
 {
     g_sbSink[1] = (int)unused.record;
     g_sbClob();

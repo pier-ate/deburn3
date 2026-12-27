@@ -1,6 +1,6 @@
 // Callee stand-ins of CB3CrashNavState::OnMessage (0x66C40) with the game's conventions (esc480). Before, all of them
 // were unresolved (/FORCE:UNRESOLVED opaque cdecl calls): FindState this=EBX, FindEvent key=ESI (read-only, so
-// the caller keeps g_eventRequest+0x118 in EBP across it), SelectedId this=EAX, Func_1E5C0 record=EAX skip=EDI,
+// the caller keeps g_eventRequest+0x118 in EBP across it), SelectedId this=EAX, OtherRegionHasNewEvent record=EAX skip=EDI,
 // SetName this=EAX name=ECX, Prepare this and three arguments on the stack (ret 0x10).
 #include "frontend/flow.h"
 #include "frontend/menuflow.h"
@@ -66,7 +66,7 @@ CgsID CB3SatNavComponent::SelectedId()
 
 // 0x1E3D0 stand-in (flag=EAX, record=EBX, region on the stack, ret 4 in the game). esc606: the old form
 // (flag + region summed, record stored before one call) came out flag=AL, region=ECX, record on the stack,
-// so Func_1E5C0 took record direct in EDI (game: EAX copied to EBX, R3f). Three values live across two
+// so OtherRegionHasNewEvent took record direct in EDI (game: EAX copied to EBX, R3f). Three values live across two
 // calls, as loadscreen's and CB3CrashNavPage's stand-ins, home record in EBX.
 static __declspec(noinline) bool __stdcall Func_1E3D0_(bool flag, SProfileRecord *record, int region)
 {
@@ -80,7 +80,7 @@ static __declspec(noinline) bool __stdcall Func_1E3D0_(bool flag, SProfileRecord
     return ((int *)record)[1] != 0;
 }
 // 0x1E5C0 (record=EAX, skip=EDI): the real body (src/profile/profile.cpp).
-bool Func_1E5C0(SProfileRecord *record, int skip)
+bool OtherRegionHasNewEvent(SProfileRecord *record, int skip)
 {
     for (int i = 0; i < 3; i++) {
         if (i != skip) {

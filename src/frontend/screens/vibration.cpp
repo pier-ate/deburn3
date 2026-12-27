@@ -42,14 +42,14 @@ inline float UnplacedConstants228(float r) { return r * krPopupWidth; }
 #include "core/textbank.h"
 
 #define g_fe_559F8C IN_OBJECT(g_screenMgr, 0xbfc, char (*)[])  // 0x00559F8C
-extern char g_fe_3EAFD8[];              // 0x003EAFD8 the item records of the vibration menu
+extern char g_vibrationTextIds[];              // 0x003EAFD8 the item records of the vibration menu
 #define g_onlineActivePlayer IN_OBJECT(g_game, 0x7ba5, signed char *)  // 0x004AED45 (the first of a per-player array)
 extern const float krItemTextCentreX[9];  // 0x00572104 the scale per item type
 
 // The three fields every controller's entry sets first. The loop below must use this helper.
 static inline void SetPadMenuBody(SMenuBody *b, int style)
 {
-    b->items = g_fe_3EAFD8;
+    b->items = g_vibrationTextIds;
     b->style = style;
     b->kind = 4;
 }
@@ -83,7 +83,7 @@ bool CB3MyBurnoutSettingsControllerPage::Prepare(bool x)
             pad = (&g_onlineActivePlayer)[sel];
         player = pad;
         body[0].title = g_textBank->strings[player + 0xA8];
-        body[0].items = g_fe_3EAFD8;
+        body[0].items = g_vibrationTextIds;
         body[0].style = 2;
         body[0].kind = 4;
         body[0].m_disabled = 0;
@@ -142,7 +142,7 @@ bool CB3MyBurnoutSettingsControllerPage::Prepare(bool x)
 }
 
 // ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
-char g_fe_3EAFD8[8] = { -84, 0, 0, 0, -83, 0, 0, 0 };    // 0x003EAFD8
+char g_vibrationTextIds[8] = { -84, 0, 0, 0, -83, 0, 0, 0 };    // 0x003EAFD8
 // ==== end of data ====
 
 enum { MENU_LEFT = 0, MENU_RIGHT = 1, MENU_UP = 2, MENU_DOWN = 3, MENU_SELECT = 5, MENU_BACK = 6 };
@@ -156,7 +156,7 @@ void CB3MyBurnoutSettingsControllerPage::Update()
     if (g_feFade.m_phase != 5)
         return;
 
-    if (m_mode == 1 && !g_fe_5A3759)
+    if (m_mode == 1 && !g_onlineStage)
         player = (char)g_game.pausedBy;
     char padIndex = g_game.input.padOfPlayer[player];
     CPad *pad = &g_game.input.pads[padIndex];

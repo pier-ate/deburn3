@@ -19,8 +19,8 @@ static void *volatile g_acEsc[8];
 static CVec4 *volatile g_acV16;
 
 extern struct CFeHelpText g_feHelp;  // 0x0046889C
-#define g_fe_46889C IN_OBJECT(g_feHelp, 0, CFeHelpText *)  // 0x0046889C
-void *volatile g_acEscape[] = { &g_feFade.m_strings.m_next, &g_fe_46889C };
+#define g_singleHelp IN_OBJECT(g_feHelp, 0, CFeHelpText *)  // 0x0046889C
+void *volatile g_acEscape[] = { &g_feFade.m_strings.m_next, &g_singleHelp };
 
 // 0xC9240: this=ECX, style=EAX, text on the stack, ret 4 (EBP frame, 8-aligned).
 bool CB3HeadingComponent::SetText(int style, const unsigned short *text)

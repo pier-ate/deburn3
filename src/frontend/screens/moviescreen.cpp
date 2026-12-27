@@ -156,7 +156,7 @@ extern const int g_modeTextIdsOn0[];    // 0x0039DDF0
 extern const int g_modeTextIdsOn1[];    // 0x0039E8F8
 extern const int kPlayText5b[];         // 0x0039DE18 mode 5: the second text
 extern const unsigned g_milestoneNeed[10];  // 0x0039DE4C
-#define g_fe_4D4248 IN_OBJECT(g_game, 0x2d0a8, int *)  // 0x004D4248 (g_frontEnd+0x240: the notice style of the last Show)
+#define g_movieNumber IN_OBJECT(g_game, 0x2d0a8, int *)  // 0x004D4248 (g_frontEnd+0x240: the notice style of the last Show)
 
 // Restarts the full-screen fader (g_widgetMgr.m_background) in `style`; the same block as notice.cpp's
 // FeFaderBegin. The two layers must be read from g_widgetMgr.m_background, not through `fader`.
@@ -189,7 +189,7 @@ bool CMovieScreen::Play(int movie, int a, bool b)
     int  v;                             // the movie's number; unset for an `a` outside the cases, as in the game (0x7863B)
     SetCurrentScreen(this);
     m_keepMusic = false;
-    if (g_fe_4D4244 != 0x18 && g_fe_4D4244 != 1) {
+    if (g_movieState != 0x18 && g_movieState != 1) {
         g_frontEnd.CloseMovie();
         g_frontEnd.StopMovie();
     }
@@ -282,7 +282,7 @@ bool CMovieScreen::Play(int movie, int a, bool b)
     FeFaderBegin(w, 4);
     w->Start(0);
     w->Update();
-    g_fe_4D4248 = v;
+    g_movieNumber = v;
     if (b) {
         g_widgetMgr.m_prompts.Prepare(0x10, 3);
         m_skippable = true;

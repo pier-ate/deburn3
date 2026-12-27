@@ -539,7 +539,7 @@ void CGraphicsManager::SetSplitViews()
     *(int *)(self + 0x50) = 2;
 }
 
-#define g_fe_5A3749 IN_OBJECT(g_netSession, 0x30dc9, bool *)  // 0x005A3749
+#define g_netConnecting IN_OBJECT(g_netSession, 0x30dc9, bool *)  // 0x005A3749
 void DrawFeColouredQuad(const CVec2 *origin, const CVec2 *corners, int count, const CVec4 *colours); // 0x001C7EC0
 void Flush2D();                         // 0x001C69C0
 
@@ -594,7 +594,7 @@ void __stdcall RenderLoadingFrame(float progress)
 
     if (progress > 0.0f)
         s_loadingProgress = progress;
-    if (g_game.b2CE62 && !g_fe_5A3749)
+    if (g_game.b2CE62 && !g_netConnecting)
         g_game.input.Poll();
     D3DDevice_Clear(0, 0, 0xF3, 0, 1.0f, 0);
     g_graphicsManager.m_feClearedFlag = true;

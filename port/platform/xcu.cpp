@@ -84,7 +84,7 @@ static bool Construct(unsigned initialiser)
         }
         // the layout's +0x12B260 member is the Crash Breaker state (g_breakerState 0x739C60, vtable 0x3B122C):
         // entitymgr.h's placeholder CEntTypeA has one virtual, the game calls slot 1 (Init 0x17D790) through it
-        // (EntityMgr_LoadStep): give it the real class's port vtable (default-init: only the vptr is written)
+        // (PrepareWorld): give it the real class's port vtable (default-init: only the vptr is written)
         new (PortXbeAddress(0x739C60)) CB3CrashScore;
         return true;
     }

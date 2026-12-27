@@ -55,7 +55,7 @@ CVec4F g_boxClipMax(-1000.0f, -1000.0f, -1000.0f, 0.0f); // 0x0040A5F0
 
 // FUNCTION: 0x00106630
 // Takes the roll part (about the car's forward axis) out of its angular momentum. The row must be written out twice.
-void Func_106630(CPlayerCar *car)
+void RemoveRollMomentum(CPlayerCar *car)
 {
     float d = car->m_matrix->row[2].Dot(car->m_angMomentum);
     car->m_angMomentum -= car->m_matrix->row[2] * d;
@@ -331,7 +331,7 @@ void CB3CollidingBody::UpdateBodyPart(float dt)
         if (speed < g_k3A69C4 && sideSpeed < g_k3A69C4)
             m_angMomentum = g_vecZero4A3830;
         if (m_touching && sideSpeed < g_k3A69C4) {
-            Func_106630((CPlayerCar *)this);
+            RemoveRollMomentum((CPlayerCar *)this);
             CVec4 upComponent;
             upComponent = m_matrix->row[1] * m_matrix->row[1].Dot(m_angMomentum);
             m_angMomentum -= upComponent;
@@ -418,7 +418,7 @@ void CCarView::StartLoosePart()
     NormaliseLook(look);
     CVec4 vel = ((CPlayerCar *) part->m_ownerCar)->VelocityAt(&part->m_matrix->row[3]) * 1.0f;
     if (2 == part->m_partKind) {
-        CRandom &rng = *(CRandom *) g_64ACE8;
+        CRandom &rng = *(CRandom *) g_crashActionDirector;
         {
             CVec4 randomDir;
             randomDir.x = g_breakerRandScale * (float)(unsigned) rng.Int();
@@ -735,7 +735,7 @@ extern const float g_k3B1A54[];         // 0x003B1A54  -0.001f
 // FUNCTION: 0x00108240
 // Moves the box centre to the face/edge side of the box that point `in` lies on, per axis
 // (written to `res`), and fills `out6` with the (min, max) offsets of each axis' limit.
-CVec4 *Func_108240(const CBoxLimits *box, float *out6, CVec4 *res, const CVec4 *in)
+CVec4 *SnapToBoxFace(const CBoxLimits *box, float *out6, CVec4 *res, const CVec4 *in)
 {
     CONV_STACK(res);
     const __m128 axisX = box->m_frame.row[0].v;
@@ -906,7 +906,7 @@ bool BoxVsBox(const void *b, int c, const CMatrix *a, const void *s1, CVec4 *pt,
     float lim[6];
     {
         CVec4 res;                      // must be in a block of its own
-        p = *Func_108240((const CBoxLimits *)&boxB, lim, &res, &n);
+        p = *SnapToBoxFace((const CBoxLimits *)&boxB, lim, &res, &n);
     }
     CVec4 q;
     q = DeepestCorner((const COrientedBox *)&boxC, &(const CVec4 &)-n);

@@ -77,12 +77,12 @@ void *volatile g_goalEsc2[] = { &g_profile };
 // 0x7BDD0 FormatBankText: cdecl.
 void FormatBankText(unsigned short *out, ...) { g_ssSink[24] = (int)out; g_ssClob(); }
 PIN_FUNC(FormatBankText);
-// 0x1BD10 ProfileCar / 0x1BA90 / 0x1BB80: no arguments, return EDX:EAX; 0x1BAB0 / 0x1BBA0: record=EAX.
-CgsID ProfileCar() { g_ssClob(); return g_ssSink[25] | ((CgsID)g_ssSink[26] << 32); }
-CgsID SelectedTrackA() { g_ssClob(); return g_ssSink[27] | ((CgsID)g_ssSink[28] << 32); }
-CgsID SelectedTrackB() { g_ssClob(); return g_ssSink[29] | ((CgsID)g_ssSink[30] << 32); }
-CgsID CarAOf(const SProfileRecord *r) { g_ssSink[31] = (int)r; g_ssClob(); return g_ssSink[25]; }
-CgsID CarBOf(const SProfileRecord *r) { g_ssSink[31] = (int)r + 1; g_ssClob(); return g_ssSink[26]; }
+// 0x1BD10 GetFavouriteVehicleID / 0x1BA90 / 0x1BB80: no arguments, return EDX:EAX; 0x1BAB0 / 0x1BBA0: record=EAX.
+CgsID GetFavouriteVehicleID() { g_ssClob(); return g_ssSink[25] | ((CgsID)g_ssSink[26] << 32); }
+CgsID GetLongestOncomingTrack() { g_ssClob(); return g_ssSink[27] | ((CgsID)g_ssSink[28] << 32); }
+CgsID GetLongestDriftTrack() { g_ssClob(); return g_ssSink[29] | ((CgsID)g_ssSink[30] << 32); }
+CgsID GetLongestOncomingVehicle(const SProfileRecord *r) { g_ssSink[31] = (int)r; g_ssClob(); return g_ssSink[25]; }
+CgsID GetLongestDriftVehicle(const SProfileRecord *r) { g_ssSink[31] = (int)r + 1; g_ssClob(); return g_ssSink[26]; }
 // 0x158A60 FindCarIndex / 0x158640 FindTrackIndex: cdecl; 0x158680 GetTrackNameId: index=EAX.
 int FindCarIndex(CgsID id) { g_ssSink[23] = (int)id + (int)(id >> 32); g_ssClob(); return g_ssSink[22]; }
 int FindTrackIndex(CgsID id) { g_ssSink[22] = (int)id - (int)(id >> 32); g_ssClob(); return g_ssSink[23]; }

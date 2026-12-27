@@ -1,4 +1,4 @@
-// p483_mix: stand-ins for the callees of 0x110AF0 (EntityBankUpdate_110AF0) that no other surfaces file provides.
+// p483_mix: stand-ins for the callees of 0x110AF0 (UpdateEntityPhysics) that no other surfaces file provides.
 #include "common/pin.h"
 #include "core/conv.h"
 #include "vehicle/surfaces.h"

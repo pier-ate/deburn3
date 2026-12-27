@@ -69,7 +69,7 @@ CEnvironment g_environment;                              // 0x0060e040
 // A flash over the whole screen. Mode 1: white, up and down again; mode 2: bluish, at full strength at first, then fading out.
 void CScreenFade::Update()
 {
-    m_time += (float)g_audio4D53AC * g_timeStep;
+    m_time += (float)g_lastStepFrames * g_timeStep;
     if (m_mode == 1) {
         float x = m_time / m_duration;
         CVec4 colour;
@@ -379,7 +379,7 @@ static __forceinline void DrawEffectStripPass(int mode)
     EndEffectPass();
 }
 
-// The mirrored sky for the water: a sky strip, the sun flare, a second strip. EntityMgr_Prepare calls it while the 128x128
+// The mirrored sky for the water: a sky strip, the sun flare, a second strip. RenderWorldView calls it while the 128x128
 // reflection texture (CGraphicsManager::m_blurTextures[1]) is the render target; the water mask pass (SetBlurPassStates
 // 0x39D60) then samples that texture in screen space.
 // FUNCTION: 0x00189040

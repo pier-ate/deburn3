@@ -279,8 +279,8 @@ extern "C" __declspec(dllexport) int HarnessEntry(CLobbyClient *c, char *buf, ch
     if (c->RegisterChatMessageCallback(a, b)) r++;
     r += (int)c->GetCurrentLobbyName();
     if (c->AmIInGame()) r++;
-    c->Vfn05();
-    c->Vfn16();
+    c->Release();
+    c->GetNumPlayersInLobby();
     r += c->ForAllGames(a, b, 0, GameCb, buf);
     r += c->GetLobbyStatus();
     if (c->PollPlugState()) r++;

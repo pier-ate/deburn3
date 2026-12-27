@@ -98,14 +98,14 @@ const CVec4 g_vecX = CVec4(_mm_set_ps(0, 0, 0, 1));         // 0x003F8110
 const CVec4 g_vecY = CVec4(_mm_set_ps(0, 0, 1, 0));         // 0x003F8120
 const CVec4 g_vecZ = CVec4(_mm_set_ps(0, 1, 0, 0));         // 0x003F8130
 CVec4 g_vecOrigin;                      // 0x004A1F70
-extern float g_fe_3EB140[];          // 0x003EB140
+extern float g_unlockCameraAngles[];          // 0x003EB140
 // The real 0x340E0 is the out-of-line COMDAT copy of the Lerp asm (vec4.h's LerpCall since esc383; asm
 // naming its parameters; stack args, result slot in EAX). esc172: it must be a COMDAT (`inline
 // __declspec(noinline)`), so UpdateUnlockCamera assumes the full XMM clobber set (ltcg-conventions R8); a plain
 // definition lets LTCG see that only XMM0/XMM1 are written and case 3 keeps its zero in XMM2 (58 vs 28).
 CVec4 g_lerpOut;
 static __declspec(noinline) void EmitLerp() { g_lerpOut = LerpCall(g_vecX, g_vecY, 0.5f); }
-void *volatile g_escapeC0960[] = { &g_fe_3EB140, &g_vecOrigin };
+void *volatile g_escapeC0960[] = { &g_unlockCameraAngles, &g_vecOrigin };
 void CChildGroup::Init() {}
 void CChildGroup::Deactivate() {}
 bool CChildGroup::Activate() { return true; }

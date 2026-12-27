@@ -59,7 +59,7 @@ static inline SFlowState1A8 *View1A8(CB3OnlineGameCreateState *s)
     return static_cast<SFlowState1A8 *>(static_cast<CState *>(s));
 }
 
-#define g_fe_564900 IN_OBJECT(g_screenMgr, 0xb570, unsigned char (*)[])  // 0x00564900 the game-setup screen (g_screenMgr.m_sB570, CB3OnlineGameOptionsPageStorage)
+#define g_gameOptionsScreen IN_OBJECT(g_screenMgr, 0xb570, unsigned char (*)[])  // 0x00564900 the game-setup screen (g_screenMgr.m_sB570, CB3OnlineGameOptionsPageStorage)
 
 // A 64-bit id from its two halves (stored apart in the lobby records). Must be this union, not a shift.
 static __forceinline CgsID JoinId(unsigned lo, unsigned hi)
@@ -97,7 +97,7 @@ void CB3OnlineGameCreateState::OnMessage(int msg, int context, int a, int b)
                 g_menuFlow.SetState(kMenuStateOnlineLobby, 0);
                 break;
             case 1:
-                g_fe_463B00 = FieldAt<int>(req, 0x14);
+                g_onlineRaceType = FieldAt<int>(req, 0x14);
                 View1A8(this)->m_mode = 2;
                 g_tourTrack = JoinId(FieldAt<unsigned>(req, 0xC), FieldAt<unsigned>(req, 0x20));
                 g_tourEvent = JoinId(FieldAt<unsigned>(req, 0x24), FieldAt<unsigned>(req, 0x28));
@@ -105,9 +105,9 @@ void CB3OnlineGameCreateState::OnMessage(int msg, int context, int a, int b)
                 break;
             case 0:
                 View1A8(this)->m_mode = 1;
-                g_fe_564900[0x701] = 0;
-                g_fe_564900[0x702] = 0;
-                OpenOnlineScreen995F0(req, g_fe_564900, true);
+                g_gameOptionsScreen[0x701] = 0;
+                g_gameOptionsScreen[0x702] = 0;
+                OpenOnlineGameOptions(req, g_gameOptionsScreen, true);
                 break;
             }
             break;

@@ -1,4 +1,4 @@
-// p570_promote: data and callee stand-ins that FxCarEffects185360 (0x185360, src/physics/corona.cpp) needs now that it is
+// p570_promote: data and callee stand-ins that FxRacerEffects (0x185360, src/physics/corona.cpp) needs now that it is
 // harness-visible: the pad-rumble / skid tuning globals, 0x14D0F0 CTrackCar::PlayWorldContact and 0x179F30 CBoostBar::GetFlame.
 #include "core/inobject.h"
 #include "physics/corona.h"

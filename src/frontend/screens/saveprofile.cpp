@@ -135,7 +135,7 @@ void ShowPrompt6Off();
 void ShowHintForKind(int kind);         // 0x801D0
 void ScreenFinishLoadStep(SScreenState *s);     // 0x800C0
 void CheckSaveFlow();                   // 0x18AC0
-#define g_fe_4D423D IN_OBJECT(g_game, 0x2d09d, bool *)  // 0x004D423D
+#define g_saveFromStart IN_OBJECT(g_game, 0x2d09d, bool *)  // 0x004D423D
 
 // FUNCTION: 0x0007f1e0 ?Update@CB3MyBurnoutProfileSavePage@@UAEXXZ
 // Per-frame update: in step 0xE the keyboard; otherwise the message box's result (0..12; 9-11 are the three
@@ -230,7 +230,7 @@ void CB3MyBurnoutProfileSavePage::Update()
         case 2:
         case 4:
         case 13:
-            if (!g_fe_4D423D)
+            if (!g_saveFromStart)
                 goto back;
             s->sub = 0x10;
             if (g_widgetMgr.m_profileMessageBox.m_active)

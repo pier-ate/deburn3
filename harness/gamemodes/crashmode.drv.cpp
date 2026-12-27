@@ -51,9 +51,9 @@ char g_playerFlowsStorage[0xC50 * 2];
 static int g_sink9;
 void CStateMachine::Notify(int a, int b) { g_sink9 = a + b; }
 CB3Game g_game;
-// esc329: re-escaped g_4D538C (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
-// g_60EA24 escaped again (esc316): it is g_raceClock.m_newRate (CRaceClock +0x24), a field of an address-taken object.
-void *volatile harness_escape[] = { &g_timeStep, &g_game, &g_raceState, &g_752D80, &g_hudManager, g_slotCars, &g_60EA24, &g_4D538C };
+// esc329: re-escaped g_worldReady (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
+// g_timeScaleMode escaped again (esc316): it is g_raceClock.m_newRate (CRaceClock +0x24), a field of an address-taken object.
+void *volatile harness_escape[] = { &g_timeStep, &g_game, &g_raceState, &g_crashSceneActive, &g_hudManager, g_slotCars, &g_timeScaleMode, &g_worldReady };
 
 static void (*volatile g_fp)();
 static int g_sink;
@@ -72,13 +72,13 @@ void __stdcall SetRaceResult(const CRaceResult *result, CRaceProgress *progress)
 }
 
 // 0x197920 stand-in: progress=ECX, arg=EDX.
-void __fastcall Func_197920(CRaceProgress *progress, int arg)
+void __fastcall HandleNonFatalCollision(CRaceProgress *progress, int arg)
 {
     g_sink = (int)progress + arg;
     g_fp();
 }
 
-extern float g_audio3EBFD0;
+extern float g_soundPitchScale;
 
 // 0x197840: progress=ESI.
 void HandleCrashReset(CRaceProgress *progress)
@@ -129,9 +129,9 @@ void CB3HUD::SetState(int s)
 CGraphicsManager g_graphicsManager;
 __declspec(align(16)) char g_menuFlowStorage[0x4000];
 #pragma comment(linker, "/ALTERNATENAME:?g_menuFlow@@3VCB3MenuFlowFSM@@A=?g_menuFlowStorage@@3PADA")
-// esc329: re-escaped g_752D81 (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
+// esc329: re-escaped g_aftermathTint (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
 void *volatile harness_escape2[] = { &g_raceOver, &g_noFrontEndReturn, &g_worldTime, &g_onlineActivePlayer,
-                                     g_onlinePlayers, g_playerCars, &g_game.crashSetup2P, &g_graphicsManager, g_menuFlowStorage, &g_752D81 };
+                                     g_onlinePlayers, g_playerCars, &g_game.crashSetup2P, &g_graphicsManager, g_menuFlowStorage, &g_aftermathTint };
 static volatile float g_padv;
 
 // 0x146E0: this and the id on the stack, arg=EDI, ret 0xC.
@@ -192,7 +192,7 @@ bool ConfirmGrinding(CRacer *a, CRacer *b)
     return g_sink != 0;
 }
 // 0x197D20: a=EAX, b=EBX, two stack arguments (caller pops), returns AL.
-bool Func_197D20(CCarEntity *a, CCarEntity *b, int d, bool flag)
+bool ConfirmTradePaint(CCarEntity *a, CCarEntity *b, int d, bool flag)
 {
     CONV_STACK(d); CONV_STACK(flag);
     __asm xor esi, esi
@@ -205,7 +205,7 @@ bool Func_197D20(CCarEntity *a, CCarEntity *b, int d, bool flag)
     return g_sink != 0;
 }
 // 0x197BE0: flag=AL, a=ECX, b=EDI, d on the stack (caller pops), returns AL.
-bool Func_197BE0(CCarEntity *a, bool flag, CCarEntity *b, int d)
+bool ConfirmSlam(CCarEntity *a, bool flag, CCarEntity *b, int d)
 {
     CONV_STACK(d);
     __asm xor esi, esi
@@ -272,17 +272,17 @@ bool CB3Game::IsCrashMode()
         return true;
     return false;
 }
-extern float g_3C84A8[];
-extern int g_3C84B4[];
-#define g_463B28 IN_OBJECT(g_eventRequest, 0x38, int *)  // 0x00463B28
+extern float g_lapMedalPercent[];
+extern int g_roadRageMedalTakedowns[];
+#define g_startDamagePercent IN_OBJECT(g_eventRequest, 0x38, int *)  // 0x00463B28
 #include "core/vec4init.h"
 static volatile float s_kPartAxisY[4]; extern const CVec4F kPartAxisY(s_kPartAxisY[0], s_kPartAxisY[1], s_kPartAxisY[2], s_kPartAxisY[3]);
 CFeFade g_feFade;                       // 0x00557880 (tools/partmember.py)
 void *volatile harness_escape_g_feFade[] = { &g_feFade };
-// esc329: re-escaped g_752D30, g_40FC80, g_649B9E (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
-void *volatile harness_escape3[] = { &g_752D31, &g_raceClock, &g_735524, g_boostBarSizes,
-                                     g_boostEarningMult, g_boostRate, &g_minBoostTime, &g_takedownBoost, &g_64B30C, &g_session, g_roadRageTakedownPoints, g_3C84A8, g_3C84B4, &g_463B28, (void *)&kPartAxisY,
-                                     g_feShowCars, &g_feFade.m_screen, (void *)&g_timeNow, &g_carMgr, &g_752D30, &g_40FC80, &g_649B9E };
+// esc329: re-escaped g_raceClockHeld, g_40FC80, g_649B9E (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
+void *volatile harness_escape3[] = { &g_racePaused, &g_raceClock, &g_currentEvent, g_boostBarSizes,
+                                     g_boostEarningMult, g_boostRate, &g_minBoostTime, &g_takedownBoost, &g_64B30C, &g_session, g_roadRageTakedownPoints, g_lapMedalPercent, g_roadRageMedalTakedowns, &g_startDamagePercent, (void *)&kPartAxisY,
+                                     g_feShowCars, &g_feFade.m_screen, (void *)&g_timeNow, &g_carMgr, &g_raceClockHeld, &g_40FC80, &g_649B9E };
 
 // 0x1B4260: this in EBX, callee-pop (the real body)
 CState *CStateMachine::FindState(CgsID id)
@@ -345,7 +345,7 @@ CSlotCar *__stdcall InduceTrafficVehicleCrash(CCarMgr *mgr, CRacer *other, CRace
     return (CSlotCar *)g_sink2;
 }
 // 0x27700 / 0x276C0 need no pin: CModeSlots's own virtual Update/StartReplay (esc56).
-PIN_FUNC(Func_197920);
+PIN_FUNC(HandleNonFatalCollision);
 // 0x27670 needs no pin: CModeSlots's own virtual Prepare (p562).
 // 0x278B0 needs no pin: CModeSlotsBase's own virtual OnTakedown (esc680).
 
@@ -436,8 +436,8 @@ extern "C" __declspec(dllexport) void HarnessEntry(CB3OfflineBurningLapLogic *a,
 }
 
 // ---- p207_gm: callees of 0x24400 / 0x25500 ----
-#define g_463C60 IN_OBJECT(g_eventRequest, 0x170, unsigned char *)  // 0x00463C60
-void *volatile g_esc463C60[] = { &g_463C60 };   // the game sets the lap limit elsewhere
+#define g_takedownTarget IN_OBJECT(g_eventRequest, 0x170, unsigned char *)  // 0x00463C60
+void *volatile g_esc463C60[] = { &g_takedownTarget };   // the game sets the lap limit elsewhere
 // 0x241A0 (real body shape): racer=EDX, tail call of slot 3.
 void ResetCarDamage(CRacer *racer)
 {
@@ -463,5 +463,5 @@ void CVehicle::SetForwardSpeed(float t)
     g_t1204 = t;
     g_fp();                             // the game's 0x1204C0 calls out: not a leaf
 }
-void *volatile harness_escape4[] = { g_racerSlots, &g_463C60 };
+void *volatile harness_escape4[] = { g_racerSlots, &g_takedownTarget };
 

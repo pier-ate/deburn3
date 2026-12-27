@@ -14,7 +14,7 @@ CTexture      *g_2dTexture, *g_2dBoundTexture, *g_boostTexture;
 unsigned int   g_2dBatchCount;
 
 // esc441: escaped: the game re-reads it after the (leaf, this-writing) SetImage call in Rebuild 0x50A70.
-void *volatile g_escFeTexture464658 = &g_feTexture464658;
+void *volatile g_escFeTexture464658 = &g_backdropTexture;
 void *volatile g_escHudFont = &g_graphicsManager.m_font;               // h16d: written by another TU (0x50A70 reads it again)
 float g_titleRectFar = 1.0f;
 extern const CTexRect kTitleRect(0.0f, 0.0f, g_titleRectFar, g_titleRectFar);    // 0x0056FD98 (q15x: background.cpp's)

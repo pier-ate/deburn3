@@ -31,7 +31,7 @@ enum
 };
 
 // A peer id list: a peer, its clock time and up to eight ids (0x28 bytes). Sits in message payloads
-// at +0x10 and in CNetPlayer at +0xBE0 (HandlePeerList, 0xFDE90).
+// at +0x10 and in CNetPlayer at +0xBE0 (HandleStartCountdown, 0xFDE90).
 struct SPeerList
 {
     int   id;                   // +0x00

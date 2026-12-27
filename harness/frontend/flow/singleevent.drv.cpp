@@ -53,12 +53,12 @@ bool CB3SingleEventGameOptionsPage::Start(int mode)
 }
 
 // Tour-pick globals (owners elsewhere).
-#define g_fe_463C3C IN_OBJECT(g_eventRequest, 0x14c, int *)  // 0x00463C3C
-#define g_fe_463B08 IN_OBJECT(g_eventRequest, 0x18, int *)  // 0x00463B08
+#define g_requestWorldEnv IN_OBJECT(g_eventRequest, 0x14c, int *)  // 0x00463C3C
+#define g_requestNumOpponents IN_OBJECT(g_eventRequest, 0x18, int *)  // 0x00463B08
 #define g_fe_55BD84 IN_OBJECT(g_screenMgr, 0x29f4, int (*)[4])  // 0x0055BD84
-#define g_fe_55B6D8 IN_OBJECT(g_screenMgr, 0x2348, unsigned (*)[5])  // 0x0055B6D8
-void *volatile g_escTour[] = { &g_tourEvent, &g_tourTrack, &g_fe_463B08, &g_tourSetup,
-                               &g_fe_463C3C, g_fe_55BD84, g_fe_55B6D8, &g_gameSubMode };
+#define g_singleEventPick IN_OBJECT(g_screenMgr, 0x2348, unsigned (*)[5])  // 0x0055B6D8
+void *volatile g_escTour[] = { &g_tourEvent, &g_tourTrack, &g_requestNumOpponents, &g_tourSetup,
+                               &g_requestWorldEnv, g_fe_55BD84, g_singleEventPick, &g_gameSubMode };
 
 // 0x79FF0 (this=EDX): the real body.
 void CMenuScreen::Reset()

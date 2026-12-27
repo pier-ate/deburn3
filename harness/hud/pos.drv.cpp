@@ -15,12 +15,12 @@ CB3HUDManager           g_hudManager;                   // 0x0054F900
 
 // 0x1418A0 CSfxPlayer::PlayTimerTick: this=ESI, the volume on the stack (ret 4).
 static void (*volatile g_sfxClobber)();
-static volatile float g_sfxVolume;
+static volatile float g_musicPlayerVolume;
 void CSfxPlayer::PlayTimerTick(float volume)
 {
     CONV_STACK(volume);
     g_sfxClobber();
-    g_sfxVolume = volume;
+    g_musicPlayerVolume = volume;
     m_cooldown = 1;
     m_busy = 1;
 }

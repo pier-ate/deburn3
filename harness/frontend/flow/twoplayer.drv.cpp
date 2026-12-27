@@ -36,7 +36,7 @@ CFeFade g_feFade;                       // 0x00557880 (tools/partmember.py)
 void *volatile harness_escape_g_feFade[] = { &g_feFade };
 CFrontEndRequest g_frontEndRequest;
 extern unsigned short *g_fe_467730[];
-void *volatile g_escape[] = { &g_game, &g_feFade, &g_initialMenuState, &g_fe_463AFC, &g_frontEndRequest };
+void *volatile g_escape[] = { &g_game, &g_feFade, &g_initialMenuState, &g_twoPlayerMode, &g_frontEndRequest };
 
 // 0x86F70 stand-in (this in ECX, textId in EAX, the rest on the stack, ret 0xC); same shape as
 // flow/noticechoice's: the original has a 16-byte-aligned EBP frame.
@@ -178,8 +178,8 @@ CB3TitleScreenState g_state528;
 CB3TitleSequenceState g_state568;
 CB3TwoPlayerModeSelectState g_state100;
 #define g_fe_55C468 IN_OBJECT(g_screenMgr, 0x30d8, int *)  // 0x0055C468
-#define g_fe_55BDA0 IN_OBJECT(g_screenMgr, 0x2a10, unsigned (*)[5])  // 0x0055BDA0
-void *volatile g_escTour2[] = { &g_tourSetup, &g_fe_55C468, g_fe_55BDA0, &g_tourPairs,
+#define g_multiplayerPick IN_OBJECT(g_screenMgr, 0x2a10, unsigned (*)[5])  // 0x0055BDA0
+void *volatile g_escTour2[] = { &g_tourSetup, &g_fe_55C468, g_multiplayerPick, &g_tourPairs,
                                 &g_onlineActivePlayer, &g_netComms };
 static volatile CgsID g_sinkId;
 CgsID GetPickedCrashEvent(const SCrashEventPick *picker) { g_sinkId = picker->m_index; g_clob(); return g_sinkId; }
@@ -207,12 +207,12 @@ void CInput::ReleasePlayer(char player)
 }
 
 // Tour-pick globals and the five-item screen's neighbours (owners elsewhere).
-#define g_fe_463B08 IN_OBJECT(g_eventRequest, 0x18, int *)  // 0x00463B08
-#define g_fe_463C3C IN_OBJECT(g_eventRequest, 0x14c, int *)  // 0x00463C3C
+#define g_requestNumOpponents IN_OBJECT(g_eventRequest, 0x18, int *)  // 0x00463B08
+#define g_requestWorldEnv IN_OBJECT(g_eventRequest, 0x14c, int *)  // 0x00463C3C
 #define g_fe_55C44C IN_OBJECT(g_screenMgr, 0x30bc, int (*)[4])  // 0x0055C44C
 #define g_fe_559F70 IN_OBJECT(g_screenMgr, 0xbe0, int (*)[5])  // 0x00559F70
 #define g_fe_559F88 IN_OBJECT(g_screenMgr, 0xbf8, bool *)  // 0x00559F88
-void *volatile g_escTour[] = { &g_tourEvent, &g_tourTrack, &g_fe_463B08, &g_fe_463C3C, g_fe_55C44C,
+void *volatile g_escTour[] = { &g_tourEvent, &g_tourTrack, &g_requestNumOpponents, &g_requestWorldEnv, g_fe_55C44C,
                                g_fe_559F70, &g_fe_559F88 };
 
 // 0x79FF0 (this=EDX): the real body.
@@ -239,7 +239,7 @@ bool CB3MultiplayerModeSelectPage::Activate()
 }
 // 0x6B920 (CB3PostEventState::OnMessage) callees.
 // h18c: g_flowMessage escapes as well (0x6BC40), as in the whole-program link; g_language must not (h19c).
-void *volatile g_escOnMsg[] = { &g_fe_5A3759, &g_raceOver,
+void *volatile g_escOnMsg[] = { &g_onlineStage, &g_raceOver,
                                 &g_flowMessage };
 CB3PostEventState g_state240;
 CB3PreEventVideosState g_state4B8;

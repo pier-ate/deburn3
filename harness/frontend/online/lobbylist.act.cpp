@@ -25,8 +25,8 @@ char g_a8NetSessionStorage[0x30E00];
 #pragma comment(linker, "/alternatename:?g_netSession@@3UCNetSession@@A=_g_a8NetSessionStorage")
 void *volatile g_a8NetEsc = &g_a8NetSessionStorage;
 extern struct CFeHelpText g_feHelp;  // 0x0046889C
-#define g_fe_46889C IN_OBJECT(g_feHelp, 0, CFeHelpText *)  // 0x0046889C
-void *volatile g_a8Escape[] = { &g_feFade.m_strings.m_next, &g_fe_57BD1C, &g_fe_46889C };
+#define g_singleHelp IN_OBJECT(g_feHelp, 0, CFeHelpText *)  // 0x0046889C
+void *volatile g_a8Escape[] = { &g_feFade.m_strings.m_next, &g_inLobbyGame, &g_singleHelp };
 
 // 0xC9240: this=ECX, style=EAX, text on the stack, ret 4.
 bool CB3HeadingComponent::SetText(int style, const unsigned short *text)

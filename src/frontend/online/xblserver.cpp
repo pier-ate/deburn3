@@ -52,19 +52,19 @@ const CVec2 kPanelSize(513.0f, 113.0f);                                 // 0x004
 // Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
 inline float UnplacedConstants250(float r) { return r * krPopupWidth; }
 
-extern CVec2 g_fe_4A2F00;               // 0x004A2F00 (0, 0)
+extern CVec2 g_connectPanelPivot;               // 0x004A2F00 (0, 0)
 
 extern struct CFeHelpText g_feHelp;  // 0x0046889C
-#define g_fe_46889C IN_OBJECT(g_feHelp, 0, CFeHelpText *)  // 0x0046889C
+#define g_singleHelp IN_OBJECT(g_feHelp, 0, CFeHelpText *)  // 0x0046889C
 
 // The one-entry help box of this screen. SetHelp must be called through this helper: called directly, it takes its
 // parameters in other registers. The text must be stored after the list fields.
 static __forceinline void ShowHelpOne(const unsigned short *text)
 {
-    g_fe_46889C.list.pos = 0;
-    g_fe_46889C.list.count = 1;
-    g_fe_46889C.text = text;
-    g_widgetMgr.m_helpBar.SetHelp(&g_fe_46889C, krPopupTop, &g_fe_46889C.list, 1);
+    g_singleHelp.list.pos = 0;
+    g_singleHelp.list.count = 1;
+    g_singleHelp.text = text;
+    g_widgetMgr.m_helpBar.SetHelp(&g_singleHelp, krPopupTop, &g_singleHelp.list, 1);
 }
 
 // FUNCTION: 0x00095F10 ?Activate@CB3OnlineConnectingPage@@
@@ -88,7 +88,7 @@ bool CB3OnlineConnectingPage::Activate()
     m_state = 0;
     m_phase = 1;
     *(const unsigned short **)((char *)this + 8) = g_textBank->strings[0x69];
-    g_widgetMgr.m_text.ShowTextPanel(3, &kMessagePosition, &kMessagePivot, &kPanelAnchor, &g_fe_4A2F00, &kPanelSize,
+    g_widgetMgr.m_text.ShowTextPanel(3, &kMessagePosition, &kMessagePivot, &kPanelAnchor, &g_connectPanelPivot, &kPanelSize,
                                       (int)g_textBank->strings[0x69], krMessageTextHeight, true, krBoxPixelWidth, 0x67, 0);
     if (g_widgetMgr.m_helpBar.m_active) {
         g_widgetMgr.m_helpBar.SetText(*(const unsigned short **)((char *)this + 8), 0, 0, 80.0f);
@@ -116,7 +116,7 @@ bool CB3OnlineConnectingPage::Activate2()
     g_widgetMgr.m_heading.SetText(0xE, g_textBank->strings[0x65]);
     g_widgetMgr.m_background.Open(0);
     g_widgetMgr.m_promptBar.Refresh();
-    g_widgetMgr.m_text.ShowTextPanel(3, &kMessagePosition, &kMessagePivot, &kPanelAnchor, &g_fe_4A2F00, &kPanelSize,
+    g_widgetMgr.m_text.ShowTextPanel(3, &kMessagePosition, &kMessagePivot, &kPanelAnchor, &g_connectPanelPivot, &kPanelSize,
                                       (int)g_textBank->strings[0x66], krMessageTextHeight, true, krBoxPixelWidth, 0x67, 0);
     m_state = 1;
     StartConnect();
@@ -136,7 +136,7 @@ bool CB3OnlineConnectingPage::StartConnect()
         }
         g_widgetMgr.m_text.Raw<void *>(0x30) = 0;
     }
-    g_widgetMgr.m_text.ShowTextPanel(3, &kMessagePosition, &kMessagePivot, &kPanelAnchor, &g_fe_4A2F00, &kPanelSize,
+    g_widgetMgr.m_text.ShowTextPanel(3, &kMessagePosition, &kMessagePivot, &kPanelAnchor, &g_connectPanelPivot, &kPanelSize,
                                       (int)g_textBank->strings[0x69], krMessageTextHeight, true, krBoxPixelWidth, 0x67, 0);
     g_netSession.m_lobby.ConnectToServer(kLobbyServer, 0x5532);
     char user[100];
@@ -205,13 +205,13 @@ void CB3OnlineConnectingPage::PollAuth()
         case 1:
             return;
         case 2:
-            g_fe_5A3749 = false;
+            g_netConnecting = false;
             g_netSession.m_lobby.Prepare(0x4D2, NetSessionLobbyCallbackA, &g_netSession,
                                              NetSessionLobbyCallbackB, &g_netSession, g_language);
             m_phase = 2;
             return;
         case 3:
-            g_fe_5A3749 = false;
+            g_netConnecting = false;
             g_feFade.m_result = 0x14;
             g_feFade.m_startFlag = false;
             g_feFade.m_timer = g_feFadeDuration;
@@ -229,7 +229,7 @@ void CB3OnlineConnectingPage::PollAuth()
         PollLinkDrop();
         if (started) {
             m_phase = 3;
-            g_fe_5A3749 = false;
+            g_netConnecting = false;
             m_state = 1;
             StartConnect();
         }
@@ -264,5 +264,5 @@ void CB3OnlineConnectingPage::PollConnected()
 
 // ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
 #include "core/startvalue.h"
-CVec2 g_fe_4A2F00(0.0f, 0.0f);                           // 0x004A2F00
+CVec2 g_connectPanelPivot(0.0f, 0.0f);                           // 0x004A2F00
 // ==== end of data ====

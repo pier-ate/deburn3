@@ -29,17 +29,17 @@ void Flow_PickSubState(CB3PlayerCameraManager *flow)
 #include "camera/flowblend.h"      // CB3BehaviourEffect::Start 0x15B690
 #include "physics/corona.h"        // ArmTimer 0x188720
 #include "audio/audiogame.h"       // CAudioGame::StartTakeLoop 0x13F2C0
-#include "audio/ambientaudio.h"    // PlayMenuLoop 0x1419F0
+#include "audio/ambientaudio.h"    // PlayFlash 0x1419F0
 #include "game/racers.h"           // g_raceState.racers (0x73A1A8)
 #include "game/savegame.h"         // g_options (0x4AE1A0; +0x3D per-player view flag)
 
 extern CB3EffectsManager  g_effectsManager;                     // 0x005A9A00 (its head is a timer)
-#define g_audioGame40E120 IN_OBJECT(g_vehicleAudioMgr, 0, CAudioGame *)  // 0x0040E120
+#define g_worldAudioMgr IN_OBJECT(g_vehicleAudioMgr, 0, CAudioGame *)  // 0x0040E120
 #define g_camFlag1 IN_OBJECT(g_game, 0x2e21d, bool *)  // 0x004D53BD
 #define g_camFlag2 IN_OBJECT(g_game, 0x2e21e, bool *)  // 0x004D53BE
-extern float g_audio3EBFD0;                 // 0x003EBFD0
+extern float g_soundPitchScale;                 // 0x003EBFD0
 #define g_flow411E50 IN_OBJECT(g_soundMgr, 0x6b40, float *)  // 0x00411E50 (reset to 0 when the state is left)
-#define g_racerSlotObjs64B38C IN_OBJECT(g_world, 0x3c98c, char (*)[])  // 0x0064B38C g_racerSlots[i].m_object (stride 0x30)
+#define g_racerSlotCars IN_OBJECT(g_world, 0x3c98c, char (*)[])  // 0x0064B38C g_racerSlots[i].m_object (stride 0x30)
 
 static inline char *MvpFlowAt(CB3PlayerCameraManager *f, int ofs) { return (char *)f + ofs; }
 // Must be taken at each use, not into locals.
@@ -80,7 +80,7 @@ static __forceinline void BeginStartView(CB3PlayerCameraManager *flow)
 {
     MvpBlend(flow)->Start(1, 1);
     ArmTimer((SFxTimer *)&g_effectsManager);
-    PlayMenuLoop();
+    PlayFlash();
 }
 
 static __forceinline int MvpViewMode(CB3PlayerCameraManager *flow)
@@ -95,7 +95,7 @@ static __forceinline void MvpTakeView(CB3PlayerCameraStateInGame *self, CB3Playe
 {
     if (flow->TestFlag(0xF))
         flow->LeaveSubState(0xF);
-    g_audioGame40E120.StartTakeLoop();
+    g_worldAudioMgr.StartTakeLoop();
     self->m_slot = *(int *)b;
     int mode = MvpViewMode(flow);
     MvpChase(flow)->Setup(self->m_slot, setupMode);
@@ -121,7 +121,7 @@ void CB3PlayerCameraStateInGame::OnMessage(int msg, int context, int a, int b)
         return;
     case STATEMSG_UPDATE:
         if (m_phase == 2) {
-            float t = (float)g_audio4D53AC * g_timeStep + m_time;
+            float t = (float)g_lastStepFrames * g_timeStep + m_time;
             m_time = t;
             if (!flow->TestFlag(10) && m_step == 0) {
                 m_step = 1;
@@ -143,7 +143,7 @@ void CB3PlayerCameraStateInGame::OnMessage(int msg, int context, int a, int b)
         switch (a) {
         case 0x14: flow->SetState(0xBA38E82B9CC11F7Fui64, b); return;
         case 0x15:
-            flow->SetState(0xBA38E5FB73BF9888ui64, *(int *)(g_racerSlotObjs64B38C + flow->m_racer * 0x30));
+            flow->SetState(0xBA38E5FB73BF9888ui64, *(int *)(g_racerSlotCars + flow->m_racer * 0x30));
             return;
         case 7:
         if (g_feFade.m_inGameMenu)
@@ -195,7 +195,7 @@ void CB3PlayerCameraStateInGame::OnMessage(int msg, int context, int a, int b)
         return;
     case STATEMSG_LEAVE:                    // must be the last case
         g_flow411E50 = 0.0f;
-        g_audio3EBFD0 = 1.0f;
+        g_soundPitchScale = 1.0f;
         g_camFlag2 = true;
         return;
     }

@@ -1,7 +1,7 @@
 // What the game works out from a profile record (game/savegame.h): which cars, events and tracks are open, and the
 // counts the profile screens and the online ranking show. ApplyProfile 0x1BE60 fills it.
 // ONE object of 0x278 bytes in the game (0x0044CFC8; the PS2 build calls it gCalculatedData): 0x1B5C0 copies it whole and
-// its first 0x162 bytes once more. Must stay one object, for Profile_1C340, 0x1B3A0 and
+// its first 0x162 bytes once more. Must stay one object, for EvaluateChallengeUnlocking, 0x1B3A0 and
 // these copies.
 #ifndef PROFILE_CALCULATEDDATA_H
 #define PROFILE_CALCULATEDDATA_H

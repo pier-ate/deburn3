@@ -68,8 +68,8 @@ void CB3OnlineJoinGameState::OnMessage(int msg, int context, int a, int b)
     switch (msg) {
     case 3:
         View144(this)->m_mode = 0;
-        g_fe_463B70 = 0;
-        g_fe_463B74 = 0;
+        g_onlineCarId = 0;
+        g_onlineCarIdHi = 0;
         ((CB3OnlineJoinGamePage *)&g_screenMgr.m_onlineJoinGame)->Prepare(0, 0, 0, -1);
         break;
     case 5:
@@ -78,7 +78,7 @@ void CB3OnlineJoinGameState::OnMessage(int msg, int context, int a, int b)
             if (View144(this)->m_mode == 0) {
                 ((unsigned *)&g_tourTrack)[0] = FieldAt<unsigned>(scr, 8);
                 ((unsigned *)&g_tourTrack)[1] = FieldAt<unsigned>(scr, 0xC);
-                g_fe_463B00 = FieldAt<int>(scr, 0x34);
+                g_onlineRaceType = FieldAt<int>(scr, 0x34);
                 g_menuFlow.SetState(kMenuStateOnlineLobby, 0);
             }
             break;

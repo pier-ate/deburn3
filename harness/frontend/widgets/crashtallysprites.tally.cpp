@@ -30,12 +30,12 @@ CB3Game g_game;                        // 0x004A71A0
 // 0x00550C38: a class with virtuals, so raw storage aliased to the extern name (no vtable needed)
 extern "C" char g_wStorage550C38[sizeof(CB3HelpBarComponent)];
 char g_wStorage550C38[sizeof(CB3HelpBarComponent)];
-#pragma comment(linker, "/alternatename:?g_feWidget550C38@@3VCB3HelpBarComponent@@A=_g_wStorage550C38")
-#define g_feWidget550C38 IN_OBJECT(g_widgetMgr, 0xd08, CB3HelpBarComponent *)  // 0x00550C38
-// esc312: re-escaped g_feFade.m_strings.m_next, g_engineDuckTime, g_73B938 (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
-void *volatile g_escapeTally[] = { &g_game.crashSetup2P, &g_worldTime, &g_game, &g_feWidget550C38,
+#pragma comment(linker, "/alternatename:?g_helpBar@@3VCB3HelpBarComponent@@A=_g_wStorage550C38")
+#define g_helpBar IN_OBJECT(g_widgetMgr, 0xd08, CB3HelpBarComponent *)  // 0x00550C38
+// esc312: re-escaped g_feFade.m_strings.m_next, g_engineDuckTime, g_localCrashScore (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
+void *volatile g_escapeTally[] = { &g_game.crashSetup2P, &g_worldTime, &g_game, &g_helpBar,
                                    &g_textBank, &g_breakerState, &g_raceState,
-                                   &g_session, &g_feFade.m_strings.m_next, &g_engineDuckTime, &g_73B938 };
+                                   &g_session, &g_feFade.m_strings.m_next, &g_engineDuckTime, &g_localCrashScore };
 
 // The game's bodies (0x141F90 audio_008, 0x1417E0 / 0x140FE0 CB3SoundListener, matched): this=ESI, kept across
 // Play (esc255 from ddc: a faithful callee body instead of a sink).

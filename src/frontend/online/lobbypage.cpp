@@ -110,13 +110,13 @@ inline float UnplacedConstants258(float r) { return r * krMuteIconWidth + r * kr
 #include "frontend/scrollbar.h"         // CFeSprite, g_iconRects
 #include "frontend/screenmgr.h"         // g_feFade
 #include "hud/awardswidget.h"
-#include "frontend/fetextures.h"        // g_feTexture46469C
+#include "frontend/fetextures.h"        // g_lobbyIconsTexture
 #include "cg1/fenode.h"                 // SFeIconRect
 
 struct CFeStyledCell;
 void FeDrawCellText(CVec2 *out, int unused, CFeStyledCell *cell);      // 0x1C4750 (cdecl)
 #include "core/vec2init.h"
-extern CVec2 g_fe_4A2FD0;               // 0x004A2FD0
+extern CVec2 g_lobbyListPivot;               // 0x004A2FD0
 
 #define g_fe_559F8C IN_OBJECT(g_screenMgr, 0xbfc, char (*)[])  // 0x00559F8C
 
@@ -177,7 +177,7 @@ bool CB3OnlineLobbyPage::Open(int arg)
     g_widgetMgr.m_helpBar.Prepare();
     LayoutScreen();
     CLobbyClient *lobby = &g_netSession.m_lobby;
-    if ((lobby->AmIInGame() || g_fe_5A3759) && IsSessionHost(lobby))
+    if ((lobby->AmIInGame() || g_onlineStage) && IsSessionHost(lobby))
         g_widgetMgr.m_chatDisplay.Prepare(2);
     else
         g_widgetMgr.m_chatDisplay.Prepare(3);
@@ -198,9 +198,9 @@ bool CB3OnlineLobbyPage::Open(int arg)
     g_widgetMgr.m_heading.SetText(0xE, RawAt<UTF16 *>(this, 0x137C));
     RawAt<float>(this, 0x139C) = -1.0f;
     bool isHost;
-    if (!lobby->AmIInGame() && !g_fe_5A3759)
+    if (!lobby->AmIInGame() && !g_onlineStage)
         isHost = false;
-    else if (g_fe_5A375A)
+    else if (g_onlineMenus)
         isHost = lobby->IsGameOwner();
     else
         isHost = g_netSession.m_hostPlayerId == g_netSession.m_localPlayerId;
@@ -296,7 +296,7 @@ void CB3OnlineLobbyPage::Update()
             return;
         g_sfx.PlaySelect();
         g_widgetMgr.m_messageBox.DoRelease();
-        if (g_fe_57BD1C) {
+        if (g_inLobbyGame) {
             ShowRows();
             return;
         }
@@ -415,7 +415,7 @@ void CB3OnlineLobbyPage::Update()
             }
         }
         if (m_state != 0xF && lobby->GetLobbyStatus() == 2 &&
-            !CheckCarClassLimit(*(CgsID *)&g_fe_463B70, g_localPlayerKey.m_32)) {
+            !CheckCarClassLimit(*(CgsID *)&g_onlineCarId, g_localPlayerKey.m_32)) {
             m_state = 0xF;
             if (g_widgetMgr.m_messageBox.m_active)
                 g_widgetMgr.m_messageBox.DoRelease();
@@ -699,7 +699,7 @@ void CB3OnlineLobbyPage::ShowRows()
     if (g_widgetMgr.m_messageBox.m_active)
         g_widgetMgr.m_messageBox.DoRelease();
     g_widgetMgr.m_onScreenKeyboard.Show(false, 1);
-    g_widgetMgr.m_table.PrepareSplitBackground(&kListAnchor, &g_fe_4A2FD0, &kListSize, &At<char>(0x60));
+    g_widgetMgr.m_table.PrepareSplitBackground(&kListAnchor, &g_lobbyListPivot, &kListSize, &At<char>(0x60));
     char text[4];
     _snprintf(text, 3, "%d", (int)ceil(20.0));
     Utf8ToUnicode(text, m_title, 3);
@@ -726,7 +726,7 @@ void CB3OnlineLobbyPage::ShowRows()
 }
 
 // The pivot of the pop-up's panel.
-extern CVec2 g_fe_4A2FD8;                              // 0x004A2FD8 (0, 0)
+extern CVec2 g_lobbyPopupPivot;                              // 0x004A2FD8 (0, 0)
 
 // FUNCTION: 0x0009fe30 ?ShowLobbyMenu@CB3OnlineLobbyPage@@
 // Builds the pop-up menu of the lobby (state 0): closes the front end's other widgets, then lists the entries
@@ -757,7 +757,7 @@ void CB3OnlineLobbyPage::ShowLobbyMenu()
     m_count = 0;
     CLobbyClient *lobby = &g_netSession.m_lobby;
     CMenuItem *item;
-    if ((lobby->AmIInGame() || g_fe_5A3759) && IsSessionHost(lobby)) {
+    if ((lobby->AmIInGame() || g_onlineStage) && IsSessionHost(lobby)) {
         item = &m_items[m_count];
         item->text = g_textBank->strings[0x3A5];
         item->enabled = false;
@@ -771,7 +771,7 @@ void CB3OnlineLobbyPage::ShowLobbyMenu()
     item->highlight = false;
     m_ids[m_count] = 1;
     m_count++;
-    if ((lobby->AmIInGame() || g_fe_5A3759) && IsSessionHost(lobby)) {
+    if ((lobby->AmIInGame() || g_onlineStage) && IsSessionHost(lobby)) {
         item = &m_items[m_count];
         item->text = g_textBank->strings[0x39B];
         item->enabled = false;
@@ -821,7 +821,7 @@ void CB3OnlineLobbyPage::ShowLobbyMenu()
         panel = (CFeSpriteSetup *)g_feFade.m_texDict.Alloc(g_widgetMgr.m_vSelect.Raw<int>(0xA8), layer);
         g_widgetMgr.m_vSelect.Raw<CFeSpriteSetup *>(0x60) = panel;
     }
-    panel->SetupPanelEx(&kPopupAnchor, &g_fe_4A2FD8, &kPopupSize, 0x1F, 0);
+    panel->SetupPanelEx(&kPopupAnchor, &g_lobbyPopupPivot, &kPopupSize, 0x1F, 0);
 }
 
 // AddEntry as ShowPlayerMenu inlines it.
@@ -938,7 +938,7 @@ void CB3OnlineLobbyPage::ShowPlayerMenu()
         panel = (CFeSpriteSetup *)g_feFade.m_texDict.Alloc(g_widgetMgr.m_vSelect.Raw<int>(0xA8), layer);
         g_widgetMgr.m_vSelect.Raw<CFeSpriteSetup *>(0x60) = panel;
     }
-    panel->SetupPanelEx(&kPopupAnchor, &g_fe_4A2FD8, &kPopupSize, 0x1F, 0);
+    panel->SetupPanelEx(&kPopupAnchor, &g_lobbyPopupPivot, &kPopupSize, 0x1F, 0);
 }
 
 // Reports the player (its vtable slot 2: the lobby id) to the lobby with reason 3.
@@ -977,7 +977,7 @@ void CB3OnlineLobbyPage::UpdateNATData()
         }
     }
     CLobbyClient *lobby = &g_netSession.m_lobby;
-    if (!lobby->AmIInGame() && !g_fe_5A3759)
+    if (!lobby->AmIInGame() && !g_onlineStage)
         return;
     if (!IsSessionHost(lobby))
         return;
@@ -1378,7 +1378,7 @@ void CB3OnlineLobbyPage::UpdateLaunchGame()
 {
     COnlinePlayerInput *player = &g_onlinePlayers[g_onlineActivePlayer];
     CLobbyClient *lobby = &g_netSession.m_lobby;
-    if ((lobby->AmIInGame() || g_fe_5A3759) && IsSessionHost(lobby)) {
+    if ((lobby->AmIInGame() || g_onlineStage) && IsSessionHost(lobby)) {
         if (player->m_7C != 0 && At<char>(0x13A5) != 0 && At<char>(0x13A4) != 0 &&
             g_netSession.m_numPlayers > 1 && m_state != 0xC && m_state != 0xE && m_state != 0xD) {
             g_netSession.m_lobby.LockGame();
@@ -1387,9 +1387,9 @@ void CB3OnlineLobbyPage::UpdateLaunchGame()
     }
     if ((g_netSession.m_lobby.m_game->m_sysFlags & 0x80000) != 0 && m_state != 0xC &&
         m_state != 0xE && m_state != 0xD) {
-        g_fe_463B0C = At<int>(5000);
+        g_numEventPlayers = At<int>(5000);
         g_netSession.RebuildPlayerList();
-        g_fe_5A3740 = g_netSession.m_lobby.GetHostPlayerId();
+        g_hostPlayerId = g_netSession.m_lobby.GetHostPlayerId();
         OnlineLoadGameInfo();
         m_state = 0xB;
         if (g_widgetMgr.m_messageBox.m_active)
@@ -1522,7 +1522,7 @@ struct SOnlineCol
 };
 typedef void (*PFeColumnCb)(void *, void *);
 struct CFont;
-#define g_fe_464618 IN_OBJECT(g_carSlots, 0x600, int *)  // 0x00464618 (= g_carSlots+0x600)
+#define g_sentFriendRequestTexture IN_OBJECT(g_carSlots, 0x600, int *)  // 0x00464618 (= g_carSlots+0x600)
 
 // Copies an icon's UV rectangle. Must take the four CVec2 by reference: assigning or passing whole rectangles gives other
 // code in 0xA1AC0.
@@ -1654,7 +1654,7 @@ void CB3OnlineLobbyPage::LayoutScreen()
             CopyUV(RawAt<CFeUVRect>(this, 0x9F0), g_iconRects[2]);
         }
         RawAt<CVec4>(this, 0x890 + 0x40 * i) = g_feFade.colour;
-        RawAt<int>(this, 0x8C0 + 0x40 * i) = (int)g_feTexture46469C;
+        RawAt<int>(this, 0x8C0 + 0x40 * i) = (int)g_lobbyIconsTexture;
         RawAt<CVec2>(this, 0x8A8 + 0x40 * i) = CVec2(0.5f, 0.5f);
     }
 
@@ -1667,7 +1667,7 @@ void CB3OnlineLobbyPage::LayoutScreen()
     Utf8ToUnicode("?", RawAt<UTF16 *>(this, 0x1380), 2);
     RawAt<CVec2>(this, 0xEF0) = CVec2(krTitleIconWidth, krTitleIconHeight);
     RawAt<CVec4>(this, 0xEE0) = g_feFade.colour;
-    RawAt<int>(this, 0xF10) = (int)g_feTexture46469C;
+    RawAt<int>(this, 0xF10) = (int)g_lobbyIconsTexture;
     CopyUV(RawAt<CFeUVRect>(this, 0xF00), g_iconRects[8]);
     RawAt<CVec2>(this, 0xEF8) = CVec2(0.5f, 0.5f);
     RawAt<CVec4>(this, 0xEB0) = g_feFade.colour;
@@ -1695,27 +1695,27 @@ void CB3OnlineLobbyPage::LayoutScreen()
         VIEW->box[r].pivot = CVec2(0.5f, 0.5f);
         VIEW->icons[r].i[0].size = CVec2(13.0f, 15.0f);
         VIEW->icons[r].i[0].colour = g_feFade.colour;
-        VIEW->icons[r].i[0].tex = (void *)g_feTexture46469C;
+        VIEW->icons[r].i[0].tex = (void *)g_lobbyIconsTexture;
         CopyUV(VIEW->icons[r].i[0].uv, g_iconRects[5]);
         VIEW->icons[r].i[0].pivot = CVec2(0.5f, 0.5f);
         VIEW->icons[r].i[1].size = CVec2(10.0f, 16.0f);
         VIEW->icons[r].i[1].colour = g_feFade.colour;
-        VIEW->icons[r].i[1].tex = (void *)g_feTexture46469C;
+        VIEW->icons[r].i[1].tex = (void *)g_lobbyIconsTexture;
         CopyUV(VIEW->icons[r].i[1].uv, g_iconRects[6]);
         VIEW->icons[r].i[1].pivot = CVec2(0.5f, 0.5f);
         VIEW->icons[r].i[2].size = CVec2(21.0f, 16.0f);
         VIEW->icons[r].i[2].colour = g_feFade.colour;
-        VIEW->icons[r].i[2].tex = (void *)g_feTexture46469C;
+        VIEW->icons[r].i[2].tex = (void *)g_lobbyIconsTexture;
         CopyUV(VIEW->icons[r].i[2].uv, g_iconRects[4]);
         VIEW->icons[r].i[2].pivot = CVec2(0.5f, 0.5f);
         VIEW->arrow[r].size = CVec2(20.0f, 22.0f);
         VIEW->arrow[r].colour = g_feFade.m_white;
-        VIEW->arrow[r].tex = *(void **)&g_fe_464618;
+        VIEW->arrow[r].tex = *(void **)&g_sentFriendRequestTexture;
         CopyUV(VIEW->arrow[r].uv, g_iconRects[0]);
         VIEW->arrow[r].pivot = CVec2(0.5f, 0.5f);
         VIEW->bar[r].icon.size = CVec2(krBarIconWidth, krBarIconHeight);
         VIEW->bar[r].icon.colour = g_feFade.colour;
-        VIEW->bar[r].icon.tex = (void *)g_feTexture46469C;
+        VIEW->bar[r].icon.tex = (void *)g_lobbyIconsTexture;
         CopyUV(VIEW->bar[r].icon.uv, g_iconRects[7]);
         VIEW->bar[r].icon.pivot = CVec2(0.0f, 0.0f);
         VIEW->bar[r].pivot40 = CVec2(0.5f, 0.5f);
@@ -2459,14 +2459,14 @@ void OnlineLoadGameInfo()
     event.part[0] = info.m_eventLo;
     event.part[1] = info.m_eventHi;
     g_tourEvent = event.id;
-    g_fe_463B00 = info.m_mode;
+    g_onlineRaceType = info.m_mode;
     g_tourTrack = track.id;
-    g_fe_463C65 = info.m_redTeamInfiniteBoost == 1;
+    g_redTeamInfiniteBoost = info.m_redTeamInfiniteBoost == 1;
     if (g_game.trackList.IsEnabled(track.id) && (info.m_mode == 0 || info.m_mode == 1)) {
-        g_fe_4D4B34 = 1;
+        g_onlineNumLaps = 1;
         return;
     }
-    g_fe_4D4B34 = info.m_numLaps;
+    g_onlineNumLaps = info.m_numLaps;
 }
 
 // FUNCTION: 0x000a3b30 ?GetCarClass@CB3OnlineLobbyPage@@
@@ -2549,7 +2549,7 @@ extern const int g_optionTextIds[];         // 0x0039ED70 (.rdata: 36 text ids)
 // GetHostId (0x29B20) as the game inlines it here.
 static __forceinline int InlineHostId()
 {
-    if (g_fe_5A3759)
+    if (g_onlineStage)
         return g_netSession.m_hostPlayerId;
     CLobbyClient *lobby = &g_netSession.m_lobby;
     return lobby->GetHostPlayerId();
@@ -2680,7 +2680,7 @@ void CB3OnlineLobbyPage::BuildGameOptionsText()
 bool OnlineConfirmPressed()
 {
     CLobbyClient *lobby = &g_netSession.m_lobby;
-    if ((lobby->AmIInGame() || g_fe_5A3759) && IsSessionHost(lobby))
+    if ((lobby->AmIInGame() || g_onlineStage) && IsSessionHost(lobby))
         return g_game.input.MenuSelect(0);
     return g_game.input.MenuAccept(0);
 }
@@ -2710,7 +2710,7 @@ void OnlineArrowsDraw(const CVec2 *origin, const CVec2 *extent, int unused, cons
             ic.uv0 = g_iconRects[2].uv0;
             ic.colour.v = g_feFade.colour.v;
             ic.uv1 = g_iconRects[2].uv1;
-            ic.texture = g_feTexture46469C;
+            ic.texture = g_lobbyIconsTexture;
             ic.pivot = CVec2(0.0f, 0.5f);
             spr.SetImage(&at, &ic.pivot, &ic.size, &ic.colour, ic.texture, &ic.uv0, &ic.uv1, 0);
         }
@@ -2732,7 +2732,7 @@ void OnlineArrowsDraw(const CVec2 *origin, const CVec2 *extent, int unused, cons
             ic.uv0 = g_iconRects[3].uv0;
             ic.colour.v = g_feFade.colour.v;
             ic.uv1 = g_iconRects[3].uv1;
-            ic.texture = g_feTexture46469C;
+            ic.texture = g_lobbyIconsTexture;
             ic.pivot = CVec2(1.0f, 0.5f);
             spr.SetImage(&at, &ic.pivot, &ic.size, &ic.colour, ic.texture, &ic.uv0, &ic.uv1, 0);
         }
@@ -2810,6 +2810,6 @@ int CB3OnlineLobbyPage::FindEntry(int id)
 extern const int g_fe_modeTextIds[5] = { 709, 712, 714, 710, 713 }; // 0x00393A8C
 extern const int g_fe_limitTextIds[11] = { 3181, 958, 350, 351, 352, 353, 354, 355, 356, 357, 358 }; // 0x00393AA0
 int g_fe_4A1D4C = 0;                                     // 0x004A1D4C
-CVec2 g_fe_4A2FD0(0.0f, 0.0f);                           // 0x004A2FD0 (must be set by the constructor)
-CVec2 g_fe_4A2FD8(0.0f, 0.0f);                           // 0x004A2FD8
+CVec2 g_lobbyListPivot(0.0f, 0.0f);                           // 0x004A2FD0 (must be set by the constructor)
+CVec2 g_lobbyPopupPivot(0.0f, 0.0f);                           // 0x004A2FD8
 // ==== end of data ====

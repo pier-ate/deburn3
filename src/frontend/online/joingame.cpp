@@ -77,7 +77,7 @@ inline float UnplacedConstants257(float r) { return r * krHeadingIndent + r * kr
 
 #define g_fe_559F8C IN_OBJECT(g_screenMgr, 0xbfc, char (*)[])  // 0x00559F8C
 extern struct CFeHelpText g_feHelp;  // 0x0046889C
-#define g_fe_46889C IN_OBJECT(g_feHelp, 0, CFeHelpText *)  // 0x0046889C the single help entry
+#define g_singleHelp IN_OBJECT(g_feHelp, 0, CFeHelpText *)  // 0x0046889C the single help entry
 #include "core/vec2init.h"
 extern CVec2 g_feJoinPivot;                     // 0x004A2FB0
 
@@ -87,7 +87,7 @@ static __forceinline void BrowseListGames(int first, void *screen)
 {
     g_netSession.m_lobby.ForAllGames(first, 9, 0x3C, (LobbyGameListCb)OnlineListGameCb, screen);
 }
-#include "frontend/fetextures.h"        // g_feTexture46469C
+#include "frontend/fetextures.h"        // g_lobbyIconsTexture
 
 // FUNCTION: 0x0009c360 ?Prepare@CB3OnlineJoinGamePage@@
 // Opens the screen: allocates its text blocks, shows the title, the help bar and the text box with its panel. With a
@@ -133,10 +133,10 @@ bool CB3OnlineJoinGamePage::Prepare(const char *hostName, int roomId, const char
     LayoutTable();
 
     const unsigned short *help = g_textBank->strings[0x1BC / 4];
-    g_fe_46889C.list.pos = 0;
-    g_fe_46889C.text = help;
-    g_fe_46889C.list.count = 1;
-    g_widgetMgr.m_helpBar.SetHelp(&g_fe_46889C, krPopupTop, &g_fe_46889C.list, 1);
+    g_singleHelp.list.pos = 0;
+    g_singleHelp.text = help;
+    g_singleHelp.list.count = 1;
+    g_widgetMgr.m_helpBar.SetHelp(&g_singleHelp, krPopupTop, &g_singleHelp.list, 1);
 
     g_widgetMgr.m_text.ShowTextPanel(3, &kMessagePosition, &kMessagePivot, &kPanelAnchor, &g_feJoinPivot,
                                       &kPanelSize, (int)g_textBank->strings[0x1BC / 4], krMessageTextHeight, true,
@@ -645,8 +645,8 @@ bool CB3OnlineJoinGamePage::JoinEntry(int index)
     SLobbyRequest request;
     request.slot = *(int *)(e + 0x18AC);
     g_netSession.SetGameID(self[0x30 / 4]);
-    request.a = g_fe_463B70;
-    request.b = g_fe_463B74;
+    request.a = g_onlineCarId;
+    request.b = g_onlineCarIdHi;
     request.c = 0;
     request.name = e + 0x1880;
     request.password = (const char *)this + 0x15A4;
@@ -885,8 +885,8 @@ void CB3OnlineJoinGamePage::Update()
             int id = RawAt<int>(this, 0x1B10);
             request.slot = id;
             g_netSession.SetGameID(id);
-            request.a = g_fe_463B70;
-            request.b = g_fe_463B74;
+            request.a = g_onlineCarId;
+            request.b = g_onlineCarIdHi;
             request.c = 0;
             request.name = (const char *)this + 0x15C4;
             request.password = (const char *)this + 0x15A4;
@@ -1117,7 +1117,7 @@ void CB3OnlineJoinGamePage::LayoutTable()
                 if (i > 0) {
                     RawAt<CVec2>(&Bar(i - 1), 0x10) = CVec2(krArrowIconWidth, krArrowIconHeight);
                     Bar(i - 1).colour = g_feFade.colour;
-                    RawAt<int>(&Bar(i - 1), 0x30) = (int)g_feTexture46469C;
+                    RawAt<int>(&Bar(i - 1), 0x30) = (int)g_lobbyIconsTexture;
                     RawAt<SBarWords2>(&Bar(i - 1), 0x20) = *(const SBarWords2 *)&g_iconRects[9].uv0;
                     RawAt<SBarWords2>(&Bar(i - 1), 0x28) = *(const SBarWords2 *)&g_iconRects[9].uv1;
                     RawAt<CVec2>(&Bar(i - 1), 0x18) = CVec2(0.5f, 0.5f);

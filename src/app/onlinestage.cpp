@@ -95,8 +95,8 @@ bool CB3OnlineStage::Start()
         g_menuFlow.m_onlineLoginToLobby.m_uploadResults = true;
         g_menuFlow.m_onlineLoginToLobby.m_returnToLobby = true;
         g_initialMenuState = 0x94413E09C8514CA1ui64;
-        g_fe_5A3759 = true;
-        g_fe_5A375A = false;
+        g_onlineStage = true;
+        g_onlineMenus = false;
         bool noHost = false;
         for (int i = 0; i < g_netSession.m_numPlayers; i++) {
             CNetPlayer *player = g_netSession.m_players[i];
@@ -135,7 +135,7 @@ bool CB3OnlineStage::Start()
             BuddyApiPresence(g_buddyClient.m_ref, 5, g_buddyClient.m_presence, g_buddyClient.m_user, 0);
         }
         step = 7;
-        g_5A3718 = 0.0f;
+        g_sessionClock = 0.0f;
         goto dflt;
     case 7: case 8: case 9: case 10: case 11: case 12: case 13: case 14: case 15:
     case 16: case 17: case 18: case 19: case 20: case 21: case 22: case 23:
@@ -154,7 +154,7 @@ bool CB3OnlineStage::Start()
         g_hudManager.players[0].rectMax.x = g_hudSafeRight;
         g_hudManager.players[0].rectMax.y = g_hudSafeBottom;
         g_hudManager.layoutMode = 1;
-        g_40E128 = 1;
+        g_audioNumPlayers = 1;
         g_hudManager.m_174 = hudLayout;
         g_hudManager.players[1].rectMin.x = 0.0f;
         g_hudManager.players[1].rectMin.y = 0.0f;
@@ -180,10 +180,10 @@ void CB3OnlineStage::Update()
         g_hudManager.Update(g_timeStep);
         if (mode != (CTaskMode *)g_modeA && mode != (CTaskMode *)g_modeB) {
             if (g_hudHidden) {
-                if (!g_race2E1EE)
-                    g_race2E1ED = true;
-            } else if (g_race2E1EE) {
-                g_race2E1ED = false;
+                if (!g_screenSaverOn)
+                    g_frameSaverOn = true;
+            } else if (g_screenSaverOn) {
+                g_frameSaverOn = false;
             }
         }
     }
@@ -231,13 +231,13 @@ void CB3OnlineStage::Stop()
     CLobbyClient *lobby = &g_netSession.m_lobby;
     CNetMsgPairTable *pairTable = (CNetMsgPairTable *)((char *)&g_netSession + 0x30D90);
     SNetMsgPair *pair = (SNetMsgPair *)((char *)&g_netSession + 0x30D10);
-    if ((lobby->AmIInGame() || g_fe_5A3759) && IsSessionHost(lobby))
+    if ((lobby->AmIInGame() || g_onlineStage) && IsSessionHost(lobby))
         pairTable->UnregisterAll();
     else
         pair->Unregister();
     float now = g_audioTime;
-    g_fe_5A3759 = false;
-    g_fe_5A375A = true;
+    g_onlineStage = false;
+    g_onlineMenus = true;
     g_raceViewReset = true;
     g_raceStartTime = now;
     g_raceViewFlag = true;
@@ -245,7 +245,7 @@ void CB3OnlineStage::Stop()
     for (char *p = (char *)&g_netSession + 0xA034; (int)p < (int)&g_netSession + 0x30DB4; p += 0x4DB0)
         *p = 0;
     step = 0x18;
-    g_race2E1F0 = 1;
+    g_frameTimerMode = 1;
     FeBuddyLogin(&g_buddyClient);
     g_memoryManager.m_modeHold = 2;
 }

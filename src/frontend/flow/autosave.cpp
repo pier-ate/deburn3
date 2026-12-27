@@ -51,10 +51,10 @@ __declspec(noinline) void FlowPickNext()
 }
 
 // The load-confirm flow state's check byte and the screen state at g_screenMgr+0x3174+4.
-#define g_fe_4D423D IN_OBJECT(g_game, 0x2d09d, bool *)  // 0x004D423D (g_game+0x2D09D)
+#define g_saveFromStart IN_OBJECT(g_game, 0x2d09d, bool *)  // 0x004D423D (g_game+0x2D09D)
 extern CStateMachine g_memCardSlave;  // 0x003F9A30 (vtable 0x3AAE00)
 extern struct CFeHelpText g_feHelp;  // 0x0046889C
-#define g_fe_46889C IN_OBJECT(g_feHelp, 0, CFeHelpText *)  // 0x0046889C
+#define g_singleHelp IN_OBJECT(g_feHelp, 0, CFeHelpText *)  // 0x0046889C
 extern const unsigned short kFeBlankText[];             // 0x0038E8A8 (screens/autosave.cpp)
 static const CgsID kFlowMasterIdle   = 0x93CB4D00AA95607Fui64;    // g_memCardMaster
 static const CgsID kFlowSlaveIdle = 0x93D12267889D607Fui64;    // g_memCardSlave
@@ -75,10 +75,10 @@ static __forceinline void OpenSaveFlows()
         g_widgetMgr.m_profileMessageBox.Release();
     if (g_widgetMgr.m_helpBar.m_active)
         g_widgetMgr.m_helpBar.Release();
-    g_fe_46889C.list.pos = 0;
-    g_fe_46889C.list.count = 1;
-    g_fe_46889C.text = kFeBlankText;
-    g_widgetMgr.m_helpBar.SetHelp(&g_fe_46889C, 80.0f, &g_fe_46889C.list, 0);
+    g_singleHelp.list.pos = 0;
+    g_singleHelp.list.count = 1;
+    g_singleHelp.text = kFeBlankText;
+    g_widgetMgr.m_helpBar.SetHelp(&g_singleHelp, 80.0f, &g_singleHelp.list, 0);
     if (g_widgetMgr.m_prompts.m_active)
         g_widgetMgr.m_prompts.Release();
     g_widgetMgr.m_prompts.Prepare(0x108, 3);
@@ -95,7 +95,7 @@ void CB3AutoSaveState::OnMessage(int msg, int a, int b, int c)
     case STATEMSG_NOTIFY:
         switch (b) {
         case 2:
-            if (g_fe_4D423D) {
+            if (g_saveFromStart) {
                 g_menuFlow.SetState(kMenuStateMyBurnoutProfileSave, 0);
                 return;
             }

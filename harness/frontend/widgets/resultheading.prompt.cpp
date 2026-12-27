@@ -14,8 +14,8 @@ static volatile float g_promptSinkF;
 CFrontEndRequest g_frontEndRequest;
 float g_fe_570510; 
 #include "core/vec4init.h"
-extern CVec4F g_fe_4A32C0;
-void *volatile g_prompt4B0Esc[] = { &g_feFade.m_strings.m_next, &g_frontEndRequest, &g_fe_570510, &g_fe_4A32C0, &g_graphicsManager.m_font };
+extern CVec4F g_resultHeadingStartColour;
+void *volatile g_prompt4B0Esc[] = { &g_feFade.m_strings.m_next, &g_frontEndRequest, &g_fe_570510, &g_resultHeadingStartColour, &g_graphicsManager.m_font };
 
 // 0x5A920: dst=EAX, src=ECX, size and lastWord on the stack, caller-pop; a leaf.
 // esc282: the game's body is in widget_standins.h (FE_TITLETEXT_GAMEBODY, defined by the drv);

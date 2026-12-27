@@ -61,7 +61,7 @@ void CB3OnlineOptimatchState::OnMessage(int msg, int context, int a, int b)
                 return;
             case 0:
                 g_tourTrack = *(CgsID *)((char *)&g_screenMgr.m_onlineOptimatchMenu + 8);
-                g_fe_463B00 = *(int *)((char *)&g_screenMgr.m_onlineOptimatchMenu + 0x14);
+                g_onlineRaceType = *(int *)((char *)&g_screenMgr.m_onlineOptimatchMenu + 0x14);
                 g_menuFlow.SetState(0x94414018F8506AFEui64, 0);
                 return;
             }
@@ -107,8 +107,8 @@ void CB3OnlineOptimatchState::OnMessage(int msg, int context, int a, int b)
             return;
         }
         self->m_searchMode = b;
-        g_fe_463B70 = 0;
-        g_fe_463B74 = 0;
+        g_onlineCarId = 0;
+        g_onlineCarIdHi = 0;
         if (self->m_searchMode == 1) {
             Lobby().Activate(1, &self->m_filter);
             self->m_screen = 0;

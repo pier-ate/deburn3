@@ -59,7 +59,7 @@ typedef char CheckLayout_COnlineScreen3ABDF4[offsetof(CB3OnlineOpenLobbyPage, m_
 // Closes the arrows widget (g_widgetMgr+0xAC4) if open (0xA8B80, lobbyroom.cpp). Must stay inline.
 inline void CloseMenuWidget();
 
-void Func_A8BA0();                      // 0xA8BA0
+void CloseChatKeyboard();                      // 0xA8BA0
 
 // Closes the entry widgets (0xA8D70).
 void CloseEntryWidgets();

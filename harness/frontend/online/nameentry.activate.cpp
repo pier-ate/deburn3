@@ -179,7 +179,7 @@ void *volatile g_actEscape[] = { &g_widgetMgr.m_text.m_layer, &g_widgetMgr.m_tex
 #include "textpanel_stubs.h"
 void DrawFePanelEx(CFeSpriteDef *spr, void *ctx) { ASM_OPAQUE(); g_actSink[12] = (int)spr; }
 #include "../../../src/frontend/render/panelexsprite.cpp"
-extern CVec2 g_fe_4A2ED0;
+extern CVec2 g_nameEntryPanelPivot;
 void *volatile g_actEscape2[] = { &g_feFade.m_texDict };
 
 #include "common/leafclob.h"

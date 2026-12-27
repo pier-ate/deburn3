@@ -118,7 +118,7 @@ char *SkipBlockHeader(char *text)
 
 // FUNCTION: 0x00104840
 // An inline function of include/vehicle/playercar.h.
-HEADER_INLINE(void __fastcall Func_104840(int, CPlayerCar *car))
+HEADER_INLINE(void __fastcall ClearContactState(int, CPlayerCar *car))
 
 // One 0x1C-byte slot record at 0x478950 as 0x104890 sees it: a value eased towards/away from a
 // target over a duration (the CSlotRecord of slottables.h, named by use).
@@ -137,7 +137,7 @@ struct CSlotEase
 // Steps one slot ease: counts the hold timer down, then eases m_out in towards m_a with a smoothstep
 // over m_dur while m_on is set (switching to the ease-out when the time runs out), or linearly back
 // towards 0 over m_b otherwise.
-__declspec(noinline) void Func_104890(CSlotEase *s)
+__declspec(noinline) void StepRevEase(CSlotEase *s)
 {
     if (s->m_timer > 0.0f)
         s->m_timer -= g_frameTime;
@@ -287,7 +287,7 @@ void CAICarSlots::Update(int arg)
     if (!s->m_fullPhysics) {
         car->m_flags1353 |= 0x1b;
         int unused;
-        Func_104840(unused, car);
+        ClearContactState(unused, car);
     }
     if (((CRacerLink *)car->m_racer)->m_raceState == 0) {
         // Must call CVehicle's own members here and at SetVelocityRatios below, not the ones of playercar.h.
@@ -489,7 +489,7 @@ void __stdcall CPlayerCar::GetPreRaceDrivingControls(CPlayerCar *car)
             g_slotFlagA[slot]--;
         }
     }
-    Func_104890(&((CSlotEase *)g_slotRec)[((CRacerSlotView *)s->m_racer)->m_slot]);
+    StepRevEase(&((CSlotEase *)g_slotRec)[((CRacerSlotView *)s->m_racer)->m_slot]);
     SetSlotLevel(car, ((CSlotEase *)g_slotRec)[((CRacerSlotView *)s->m_racer)->m_slot].m_out);
 }
 
@@ -666,7 +666,7 @@ struct CAiCar
 
 // Backing out after getting stuck: reverse with the wheels turned away for as long as m_reverseTime runs, then stop and drive on
 // in first gear.
-static __forceinline void Countdown105340(CPlayerCar *self, CAiCar *c)
+static __forceinline void BackOutOfTrouble(CPlayerCar *self, CAiCar *c)
 {
         c->m_reverseTime -= g_frameTime;
         if (c->m_reverseTime <= 0.0f) {
@@ -712,7 +712,7 @@ void CPlayerCar::GetRacingDrivingControls()
     bool drifting = drv->m_2190 != 0 && drv->m_2189;
     bool revving = c->m_changeUpRpm <= (c->m_engineSpeed * 9.549296f);
     if (c->m_reverseTime != -1.0f) {
-        Countdown105340(this, c);
+        BackOutOfTrouble(this, c);
         return;
     }
     if (!(krLowThrottle > drv->m_speedSpread) || !(drv->m_desiredSpeed > 0.0f) || !((c->m_BC * 2.2369363f) < 5.0f)) {
@@ -906,7 +906,7 @@ void CPlayerCar::SetSpeedAlongRoad()
 {
     CCarAimState *a = (CCarAimState *)this;
     CCarAimView *g = (CCarAimView *)this;
-    if (!Func_125D70((CCarView *)this, true, 30.0f))
+    if (!IsTouchingLevelSurface((CCarView *)this, true, 30.0f))
         return;
     float speed = ((CCarDriverSpeed *)((CCarSlotState *)this)->m_racer)->m_matchedSpeed;
     CVec4 dir;
@@ -926,7 +926,7 @@ void CPlayerCar::SetSpeedAlongRoad()
 }
 // 0x105FC0's result record (the stack block it fills).
 struct CNearResult { float a; float b; bool x; bool y; bool z; };
-void __stdcall Func_105FC0(CPlayerCar *car, CNearResult *out, CRacer *nearest, float best);
+void __stdcall GradePlayerDistance(CPlayerCar *car, CNearResult *out, CRacer *nearest, float best);
 
 // What 0x105BD0 reads and writes of the car (this) and of the driver object at +0x1568.
 struct CNearCarView
@@ -997,7 +997,7 @@ static __forceinline void FollowNearest(CPlayerCar *car, CNearCarView *s, CNearR
     } else {
         s->m_streamSection = (signed char)0xFF;
     }
-    Func_105FC0(car, out, *nearest, *best);
+    GradePlayerDistance(car, out, *nearest, *best);
 }
 
 // FUNCTION: 0x00105bd0
@@ -1089,7 +1089,7 @@ static const float kNearBands[5] = { 0.0f, 0.1f, 0.4f, 0.5f, 1.0f };    // 0x003
 // Grades the squared distance to the nearest local racer against a range (140^2 or 125^2 by +0x1550): out->x when
 // inside it, out->a the ramp across the outer band (0.5-1.0 of the range), out->y inside 0.4, out->b/out->z the ramp
 // across 0.1-0.4.
-void __stdcall Func_105FC0(CPlayerCar *car, CNearResult *out, CRacer *nearest, float best)
+void __stdcall GradePlayerDistance(CPlayerCar *car, CNearResult *out, CRacer *nearest, float best)
 {
     CONV_STACK(car);
     CNearCarView *s = (CNearCarView *)car;

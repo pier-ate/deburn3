@@ -35,7 +35,7 @@ inline int RaceMessageId(const CRaceProgress *p) { return *(const int *)((const 
 inline bool &HudLetterboxFlag(CB3HUDManager *hud) { return *(bool *)((char *)hud + 0xE0); }
 
 // The texture drawn on the bars (0x00464658) and the unit UV rectangle (0x0056FD98 / 0x0056FDA0).
-#include "frontend/fetextures.h"            // g_feTexture464658 (0x00464658), an element of g_feArrowTexture
+#include "frontend/fetextures.h"            // g_backdropTexture (0x00464658), an element of g_feArrowTexture
 // Next, a constant of frontend/widgets/background.cpp.
 #include "render/texrect.h"
 extern const CTexRect kTitleRect;           // 0x0056FD98

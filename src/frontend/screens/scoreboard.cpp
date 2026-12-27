@@ -271,7 +271,7 @@ void __stdcall LayoutResultCells(CB3CrashResultsPage *screen)
 {
     InitBoardLayout();
     void *mode = *(void **)((char *)g_session + 0x1B8);
-    if (SessionBool(mode, 0x98) && !SessionBool(mode, 0xA0) && !g_fe_5A3759) {
+    if (SessionBool(mode, 0x98) && !SessionBool(mode, 0xA0) && !g_onlineStage) {
         *(int *)&g_fe_56D810[8] = *((unsigned char *)&g_game + 0x2E183) + 1;
     } else {
         int n = 0;

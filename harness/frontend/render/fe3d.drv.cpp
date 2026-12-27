@@ -46,11 +46,11 @@ RwUInt32 g_rwXbRenderStateDirty[168];   // 0x0075DB80
 RwUInt32 g_rwXbRenderStateList[168];    // 0x0075DE20
 RwInt32  g_rwXbRenderStateNumDirty;     // 0x0075DB60
 }
-#define g_fe_4645C0 IN_OBJECT(g_carSlots, 0x5a8, void **)  // 0x004645C0
-#define g_fe_4645BC IN_OBJECT(g_carSlots, 0x5a4, void **)  // 0x004645BC
-#define g_fe_4645B4 IN_OBJECT(g_carSlots, 0x59c, void **)  // 0x004645B4
-#define g_fe_4645B0 IN_OBJECT(g_carSlots, 0x598, void **)  // 0x004645B0
-unsigned char g_fe_4A1D2C;  unsigned char g_fe_4A1D2B;     // render/shadow.cpp's
+#define g_europeTexture IN_OBJECT(g_carSlots, 0x5a8, void **)  // 0x004645C0
+#define g_farEastTexture IN_OBJECT(g_carSlots, 0x5a4, void **)  // 0x004645BC
+#define g_usaTexture IN_OBJECT(g_carSlots, 0x59c, void **)  // 0x004645B4
+#define g_worldMapTexture IN_OBJECT(g_carSlots, 0x598, void **)  // 0x004645B0
+unsigned char g_globeGridPass;  unsigned char g_globeTexturedPass;     // render/shadow.cpp's
 float g_debugQuadAlpha;                 // 0x004A1D34
 CFeFade g_feFade;                       // 0x00557880 (tools/partmember.py)
 void *volatile harness_escape_g_feFade[] = { &g_feFade };
@@ -117,7 +117,7 @@ extern "C" void RwXbDrawWithState(int mode, int b, int a, int size)
     g_fp();
 }
 PIN_FUNC(RwXbDrawWithState);
-#define g_fe_4645C4 IN_OBJECT(g_carSlots, 0x5ac, void **)  // 0x004645C4
+#define g_globeHaloTexture IN_OBJECT(g_carSlots, 0x5ac, void **)  // 0x004645C4
 // DrawGlobeBackdrop (0xF5D50) has one call site, in DrawGlobe (0xF58EC: where=EDI, colour and angle pushed):
 // the driver doesn't call it, so the linker specialises it for that call. The same for DrawGlobeQuads (0xF59B0; its call
 // is at 0xF35C2, m63x / m68x).

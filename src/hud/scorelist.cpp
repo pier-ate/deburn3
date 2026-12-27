@@ -50,7 +50,7 @@ struct CFeSprite;
 struct CFeImageCtx;
 void Draw2DImage(CFeSprite *spr, CFeImageCtx *ctx);                    // 0x1C1A60 (image draw callback)
 extern int g_strikePipLayers[17];                                      // 0x004608F0 the HUD's icon textures
-#define g_fe_4608F4 ((void *)g_strikePipLayers[1])                     // 0x004608F4 icon texture
+#define g_strikePipTexture ((void *)g_strikePipLayers[1])                     // 0x004608F4 icon texture
 
 // A copy of CFeTexDict::Alloc 0x1C6850 to be expanded: the game expands it in Init and calls it from RefreshScoreList.
 static __forceinline CHudSprite *InitAllocSprite(CHudView *view, int pool, CHudSprite *parent)
@@ -310,7 +310,7 @@ void __stdcall RefreshScoreList(CB3HUDScoreList *w)
             }
             CHudSprite *icon = w->m_icons[slot];
             SHudImageCtx *ctx = (SHudImageCtx *)((char *)icon + 0x20);
-            ctx->texture = g_fe_4608F4;
+            ctx->texture = g_strikePipTexture;
             ctx->uv0 = CVec2(0.0f, 0.0f);
             ctx->uv1 = CVec2(1.0f, 1.0f);
             ctx->palette = 0;

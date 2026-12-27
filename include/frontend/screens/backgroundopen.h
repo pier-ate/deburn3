@@ -14,9 +14,9 @@
 #include "app/feloader.h"
 
 extern const float krBackgroundMenuExtentY;     // 0x0056FDE8 (background.cpp's copy of the screen height)
-#define g_fe_4D4248 IN_OBJECT(g_game, 0x2d0a8, int *)  // 0x004D4248 (g_frontEnd+0x240)
+#define g_movieNumber IN_OBJECT(g_game, 0x2d0a8, int *)  // 0x004D4248 (g_frontEnd+0x240)
 #include "frontend/scrollbar.h"         // g_iconRects 0x005576B0: [0] is the unit rectangle
-#define g_feTexture464718 IN_OBJECT(g_carSlots, 0x700, CTexture **)  // 0x00464718
+#define g_stillPictureTexture IN_OBJECT(g_carSlots, 0x700, CTexture **)  // 0x00464718
 
 static __forceinline bool OpenBackground(CB3BackgroundComponent *w, int mode)
 {
@@ -46,9 +46,9 @@ static __forceinline bool OpenBackground(CB3BackgroundComponent *w, int mode)
     }
     case 1: {
         w->m_handle = (int)g_feFade.m_texDict.Alloc(texId, layer);
-        g_fe_4D4248 = 0x1A;
+        g_movieNumber = 0x1A;
         tint = g_feFade.m_white;
-        if (g_fe_4D4244 == 0x17) {
+        if (g_movieState == 0x17) {
             CVec2 size(g_fe_56FD58, 352.0f);
             CVec2 pivot(0.0f, 0.0f);
             CVec2 anchor(0.0f, 64.0f);
@@ -68,12 +68,12 @@ static __forceinline bool OpenBackground(CB3BackgroundComponent *w, int mode)
     }
     case 0: {
         w->m_handle = (int)g_feFade.m_texDict.Alloc(texId, layer);
-        if (g_fe_4D4248 != 0x1A) {
+        if (g_movieNumber != 0x1A) {
             g_frontEnd.CloseMovie();
-            g_fe_4D4248 = 0x1A;
+            g_movieNumber = 0x1A;
         }
         tint = g_feFade.m_white;
-        if (g_fe_4D4244 == 0x17) {
+        if (g_movieState == 0x17) {
             CVec2 size(g_fe_56FD58, 352.0f);
             CVec2 pivot(0.0f, 0.0f);
             CVec2 anchor(0.0f, 64.0f);
@@ -124,7 +124,7 @@ static __forceinline bool OpenBackground(CB3BackgroundComponent *w, int mode)
             CVec2 size(10.0f, 10.0f);
             CVec2 pivot(0.0f, 0.0f);
             CVec2 anchor(0.0f, 0.0f);
-            mark->SetImage(&anchor, &pivot, &size, &colour, g_feTexture464658, &g_iconRects[0].uv0,
+            mark->SetImage(&anchor, &pivot, &size, &colour, g_backdropTexture, &g_iconRects[0].uv0,
                            &g_iconRects[0].uv1, 0);
         }
         return true;
@@ -135,7 +135,7 @@ static __forceinline bool OpenBackground(CB3BackgroundComponent *w, int mode)
         CVec2 size(g_fe_56FD58, 384.0f);
         CVec2 pivot(0.0f, 0.0f);
         CVec2 anchor(0.0f, 64.0f);
-        spr->SetImage(&anchor, &pivot, &size, &g_feFade.m_white, g_feTexture464718, &g_iconRects[0].uv0,
+        spr->SetImage(&anchor, &pivot, &size, &g_feFade.m_white, g_stillPictureTexture, &g_iconRects[0].uv0,
                       &g_iconRects[0].uv1, 0);
         break;
     }

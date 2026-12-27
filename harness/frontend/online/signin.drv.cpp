@@ -82,12 +82,12 @@ void FeStartScreenBack(CFeFade *fade, int result, bool flag)
 // Non-LTCG Live user helpers (cdecl): pointers escape, scratch registers clobbered.
 int XlUserGetState(XlUserRefT *r) { g_b34Ptr[3] = r; g_onlClob(); return g_onlSink[6]; }
 int XlUserGetError(XlUserRefT *r, int s) { g_b34Ptr[3] = r; g_onlClob(); return s + g_onlSink[7]; }
-int XlUserFn_210BB0(XlUserRefT *r, int s) { g_b34Ptr[3] = r; g_onlClob(); return s + g_onlSink[8]; }
-int XlUserFn_210C40(XlUserRefT *r, int v) { g_b34Ptr[3] = r; g_onlClob(); return v + g_onlSink[9]; }
+int XlUserGetMessage(XlUserRefT *r, int s) { g_b34Ptr[3] = r; g_onlClob(); return s + g_onlSink[8]; }
+int XlUserEntryIndex(XlUserRefT *r, int v) { g_b34Ptr[3] = r; g_onlClob(); return v + g_onlSink[9]; }
 PIN_FUNC(XlUserGetState);
 PIN_FUNC(XlUserGetError);
-PIN_FUNC(XlUserFn_210BB0);
-PIN_FUNC(XlUserFn_210C40);
+PIN_FUNC(XlUserGetMessage);
+PIN_FUNC(XlUserEntryIndex);
 // 0x3EB0D0: the message table (filled by a dynamic initialiser, or LTCG folds it).
 struct SOnlineMessage { int textId; int prompt; };
 extern SOnlineMessage g_onlineMessages[];

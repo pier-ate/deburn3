@@ -354,7 +354,7 @@ CB3Game *ConstructRaceObj(CB3Game *self)
             (reinterpret_cast<CPlayerFlowStorage *>(p + 0x28980 + i * 0xC50)->*ctor)();
     }
     reinterpret_cast<STask2CE68 *>(p + 0x2CE68)->STask2CE68::STask2CE68();
-    CONSTRUCT(0x2D0F0, CBootTask);              // with its CChildGroup at +0x1D0 (0x2D2C0)
+    CONSTRUCT(0x2D0F0, CCarViewer);              // with its CChildGroup at +0x1D0 (0x2D2C0)
     CONSTRUCT(0x2D430, CB3OnePlayerStage);
     CONSTRUCT(0x2D5F8, CB3TwoPlayerSplitScreenStage);
     CONSTRUCT(0x2D7C8, CB3OnlineStage);
@@ -629,9 +629,9 @@ void CB3Game::Init()
 
 // ---- The load state machine (LoadStep, 0x15F10) and the per-frame step (Update, 0x165F0) -----------------
 // What they use from files without a header (partly placeholder names).
-#define g_fe_5A3749 IN_OBJECT(g_netSession, 0x30dc9, bool *)  // 0x005A3749 (frontend/online/screens_xblserver.h)
+#define g_netConnecting IN_OBJECT(g_netSession, 0x30dc9, bool *)  // 0x005A3749 (frontend/online/screens_xblserver.h)
 extern float g_3EAD58;                  // 0x003EAD58 (render/graphicsmgr.cpp)
-#define g_feFlag555D5A IN_OBJECT(g_widgetMgr, 0x5e2a, bool *)  // 0x00555D5A (g_widgetMgr+0x5E2A)
+#define g_padPromptActive IN_OBJECT(g_widgetMgr, 0x5e2a, bool *)  // 0x00555D5A (g_widgetMgr+0x5E2A)
 extern char        *g_slotData;         // 0x003C838C (profile/profiles.cpp)
 // g_raceClock is the clock at the start of g_world (0x60EA00). This file uses both, so here the clock must be a view of
 // g_world, not a second extern name.
@@ -640,8 +640,8 @@ extern char        *g_slotData;         // 0x003C838C (profile/profiles.cpp)
 #define g_onlinePlayersTable IN_OBJECT(g_game, 0x7584, char (*)[])  // 0x004AE724 (stride 0x188)
 
 bool  WaitDiscReady(CB3Game *race);                // 0x00021790
-void  EntityMgr_Release(CB3World *mgr);           // 0x001AA990
-bool  __stdcall EntityMgr_LoadStep(CB3World *mgr); // 0x001AA100 (CB3World::Prepare)
+void  ReleaseWorld(CB3World *mgr);           // 0x001AA990
+bool  __stdcall PrepareWorld(CB3World *mgr); // 0x001AA100 (CB3World::Prepare)
 void  RwObjectRelease(int obj);                     // 0x001D9280
 void  RwCameraSetup(int gm, int a, int b);          // 0x001D9420
 void  RegisterScoreTuning();                        // 0x00190430 (src/score/score.cpp)
@@ -930,11 +930,11 @@ void CB3Game::Update()
         pausedBy = -1;
         pauseRequest = -1;
         resumeRequest = -1;
-        if (!g_fe_5A3749) {
+        if (!g_netConnecting) {
             input.StopRumble();
             input.Poll();
         }
-        EntityMgr_Release(&g_world);
+        ReleaseWorld(&g_world);
         loading = false;
         current->V04();
         current = reinterpret_cast<CLink *>(thing);
@@ -951,7 +951,7 @@ void CB3Game::Update()
         resumeRequest = -1;
         input.StopRumble();
         g_soundMgr.StopAll();
-        EntityMgr_Release(&g_world);
+        ReleaseWorld(&g_world);
         loading = false;
         *(reinterpret_cast<char *>(current) + 0x1C0) = 1;
         state = 11;
@@ -973,7 +973,7 @@ void CB3Game::Update()
         resumeRequest = -1;
         input.StopRumble();
         g_soundMgr.StopAll();
-        EntityMgr_Release(&g_world);
+        ReleaseWorld(&g_world);
         loading = false;
         *(reinterpret_cast<char *>(current) + 0x1C0) = 1;
         state = 9;
@@ -991,7 +991,7 @@ void CB3Game::Update()
         state = 4;
         mode = 4;
     case 4:
-        loading = EntityMgr_LoadStep(&g_world);
+        loading = PrepareWorld(&g_world);
         if (!loading) {
             g_frameCount++;
             g_netClock++;
@@ -1000,7 +1000,7 @@ void CB3Game::Update()
             g_feFade.m_loading = true;
             reinterpret_cast<CStateMachine *>(&g_menuFlow)->CStateMachine::Update();
             g_feFade.Update();
-            if (!g_fe_5A3749) {
+            if (!g_netConnecting) {
                 input.StopRumble();
                 input.Poll();
             }
@@ -1048,7 +1048,7 @@ void CB3Game::Update()
                     g_netClock++;
                     reinterpret_cast<CRaceClock *>(p + 0x7040)->Update();
                     g_raceClock.Update();
-                    if (!g_fe_5A3749)
+                    if (!g_netConnecting)
                         input.Poll();
                     // +0x28930 / +0x28954: the two players' pads; remember when each last pressed something
                     if (RaceField<CPad *>(this, 0x28930)->AnyButton())
@@ -1079,7 +1079,7 @@ void CB3Game::Update()
         }
     }
     g_graphicsManager.RenderWater(0);
-    if (g_feFade.m_screen || g_feFlag555D5A)
+    if (g_feFade.m_screen || g_padPromptActive)
         reinterpret_cast<CSpriteView *>(&g_feFade.m_texDict)->Render(0, (int)g_feFade.m_viewCamera);
     g_eaTraxDisplay.Render();
     RwObjectRelease(*reinterpret_cast<int *>(reinterpret_cast<char *>(g_graphicsManager.m_currentView) + 0x58));
@@ -1107,7 +1107,7 @@ void CB3Game::ShutdownRace()
     CSoundMgr *mgr = &g_soundMgr;
     mgr->DisableEffects();
     g_memoryManager.m_streamPool.busy = 2;
-    EntityMgr_ResetEffects(&g_world);
+    DestructWorld(&g_world);
     g_menuFlow.Shutdown();
     g_netSession.Destruct();
     quit = false;
@@ -1160,7 +1160,7 @@ bool CB3Game::StartTask()
 void CB3Game::UpdatePreSimulation()
 {
     // must stay: g_paused read at each test, not kept in a local
-    if (pausedBy < 0 && !g_752D31 && !g_752D30) {
+    if (pausedBy < 0 && !g_racePaused && !g_raceClockHeld) {
         if (g_game.worldRunning && g_paused) {
             if (!g_raceClock.m_running) {
                 g_raceClock.Update();
@@ -1390,7 +1390,7 @@ template <int SIZE> struct SCarSlot : SCarSlotView { char tail[SIZE - sizeof(SCa
 
 #define g_gameData IN_OBJECT(g_world, 0x1265c0, CB3GameData *)  // 0x00734FC0 (the same address as g_vehicleModelSet)
 // 0x1AACB0: clears the world's slot lists and counts the race's cars.
-void __stdcall EntityMgr_StartRace(CB3World *mgr, int numB, int numOpponents, int numA);
+void __stdcall SetWorldCarNumbers(CB3World *mgr, int numB, int numOpponents, int numA);
 
 // FindCarIndex (0x158A60) as the loops below expand it.
 static inline int FindCarIndexInline(CgsID id)
@@ -1424,7 +1424,7 @@ bool CTaskLink::Start()
     if (reset) {
         CRaceSetup *setup = (CRaceSetup *)this;
         SRaceSetupData *data = setup->Data();
-        EntityMgr_StartRace(&g_world, data->numB, data->numOpponents, data->numA);
+        SetWorldCarNumbers(&g_world, data->numB, data->numOpponents, data->numA);
         // must stay: the cars and colours read as the set-up's own members, not through `data`
         SCarSlot<0x27E0> *racers = (SCarSlot<0x27E0> *)g_raceState.racerPool;
         for (int i = 0; i < data->numA; i++)
@@ -1444,7 +1444,7 @@ bool CTaskLink::Start()
             *(CgsID *)((char *)&g_gameData + 0x558) = event;
             g_gameData.m_58A = true;
         }
-        EntityMgr_SetTrack(&g_world, data->track);
+        SetWorldTrackID(&g_world, data->track);
         float *view = (float *)((char *)&g_graphicsManager + 0x68);
         view[0] = 15.0f;
         view[1] = 30.0f;
@@ -1476,11 +1476,11 @@ int g_499E48;                                            // 0x00499E48 (in the g
 SThreadHandle g_threads[4];                              // 0x0049FA54 (in the game a later file holds it)
 CAppState g_app;                                        // 0x004A4B90
 #define g_textBank2 IN_OBJECT(g_game, 0x2e190, CTextBank **)  // 0x004D5330
-#define g_fe_4D537C IN_OBJECT(g_game, 0x2e1dc, int *)  // 0x004D537C
+#define g_pausedBy IN_OBJECT(g_game, 0x2e1dc, int *)  // 0x004D537C
 #define g_textBankBuffer IN_OBJECT(g_game, 0x2e1fc, void **)  // 0x004D539C
 #define g_headBankBuffer IN_OBJECT(g_game, 0x2e200, void **)  // 0x004D53A0
 #define g_raceFrameTime IN_OBJECT(g_game, 0x2e210, float *)  // 0x004D53B0
-#define g_4D53BC IN_OBJECT(g_game, 0x2e21c, char *)  // 0x004D53BC
+#define g_worldRunning IN_OBJECT(g_game, 0x2e21c, char *)  // 0x004D53BC
 #define g_camFlag1 IN_OBJECT(g_game, 0x2e21d, bool *)  // 0x004D53BD
 #define g_camFlag2 IN_OBJECT(g_game, 0x2e21e, bool *)  // 0x004D53BE
 #include "core/vec2.h"

@@ -64,4 +64,4 @@ void CShotTree::Cast(const CVec4 *seg, bool (*cb)(CShotPick *, float *), float *
 }
 
 CAppState g_app;                        // 0x004A4B90
-void *volatile g_tmEscape[] = { &g_fe_5A3759, &g_session, &g_game.crashSetup2P, &g_app };
+void *volatile g_tmEscape[] = { &g_onlineStage, &g_session, &g_game.crashSetup2P, &g_app };

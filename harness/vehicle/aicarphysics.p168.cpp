@@ -12,7 +12,7 @@ static void (*volatile g_p168fp)() = P168Sink;
 static volatile float g_p168a, g_p168b;
 
 // 0x125D70: three stack arguments, ret 0xC.
-bool __stdcall Func_125D70(CCarView *car, bool flag, float limit)
+bool __stdcall IsTouchingLevelSurface(CCarView *car, bool flag, float limit)
 {
     CONV_STACK(car);
     CONV_STACK(flag);

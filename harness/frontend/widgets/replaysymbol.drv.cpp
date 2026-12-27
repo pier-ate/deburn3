@@ -33,7 +33,7 @@ void Draw2DTextB(CFeSpriteDef *spr, CFeTextCtx *ctx) { ASM_OPAQUE(); g_slideSink
 // esc303: g_fe_571474/571450/571408/571464 are not escaped: the game only loads/stores them directly
 // (0xD5xxx and their .CRT$XCU initialisers), never takes their addresses.
 void *volatile g_escape598[] = { &g_feFade.m_texDict.m_textureId, &g_feFade.m_black,
-                                 &g_feTexture46467C, &g_session, &g_game.crashSetup2P, &g_textBank, &g_graphicsManager.m_font };
+                                 &g_circleTexture, &g_session, &g_game.crashSetup2P, &g_textBank, &g_graphicsManager.m_font };
 CB3ReplaySymbolComponent g_w598;
 
 // The original caller (0x89DC0, realign16 frame) calls Prepare with this=EBX.

@@ -112,9 +112,9 @@ void CB3OfflineLapEliminatorLogic::Update()
                         if (g_64B30C)
                             break;
                         int score = RawField<int>(progress, 0x98);
-                        int threshold0 = (int)RawField<float>(g_735524, 0x3A8);
-                        int threshold1 = (int)RawField<float>(g_735524, 0x3A4);
-                        int threshold2 = (int)RawField<float>(g_735524, 0x3A0);
+                        int threshold0 = (int)RawField<float>(g_currentEvent, 0x3A8);
+                        int threshold1 = (int)RawField<float>(g_currentEvent, 0x3A4);
+                        int threshold2 = (int)RawField<float>(g_currentEvent, 0x3A0);
                         if (score >= threshold2)
                             RawField<int>(progress, 0x78) = 2;
                         else if (score >= threshold1)
@@ -198,7 +198,7 @@ void CB3OfflineLapEliminatorLogic::EliminateRacer(CRacer *finisher)
     int slot = finisher->progress.slot;
     CSlotCar *car = g_slotCars[slot].car;
     if (!*((char *)finisher + 0x18FA)) {
-        StartCrashOfRaceCar(g_64ACE8, car, slot, 0, 0);
+        StartCrashOfRaceCar(g_crashActionDirector, car, slot, 0, 0);
         car->FireAirRamWithDirection(10, 0.4f, *(char **)((char *)car + 0x204) + 0x10);
         *(unsigned char *)(*(char **)((char *)car + 0xCC4) + 0x1015) |= 0x18;
     }

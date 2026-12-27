@@ -28,11 +28,11 @@ public:
     struct CRaceProgress *m_progress;   // +0xCC
     int          m_playerIdx;           // +0xD0 the local player (CB3HUDComponent::m_player is a char at +0x1C)
     int          m_shownTakedowns, m_lastSplit;            // +0xD4
-    int          m_heldPoints[2];             // +0xDC the two shown values (SetBarSlot)
+    int          m_heldPoints[2];             // +0xDC the two shown values (SetHeldPoints)
     int          m_heldTotal;               // +0xE4 their sum
     char         m_padE8[0x108 - 0xE8];
     int          m_shownPoints, m_targetPoints;          // +0x108
-    float        m_scoreTimeLeft;                 // +0x110 the slide position (SetBarSlot)
+    float        m_scoreTimeLeft;                 // +0x110 the slide position (SetHeldPoints)
     float        m_lastTakedownDelay;                 // +0x114
     float        m_finishCountdown;                 // +0x118
     bool         m_messageShown[5];              // +0x11C
@@ -75,12 +75,12 @@ struct CBarEntry : CBarGauge
 void __stdcall ShowBarEntry(const unsigned short *text, CBarEntry *e, class CB3HUDScore *owner, int type, float dt, bool fresh);
 
 // 0x000584F0: store a value in slot `idx` and restart the slide (value=ECX, idx=EDX, widget on the stack, ret 4).
-void __fastcall SetBarSlot(int idx, int value, CB3HUDScore *w);
+void __fastcall SetHeldPoints(int idx, int value, CB3HUDScore *w);
 
 // 0x000583B0: move the gauge's sprite to its slide position (gauge=EAX, widget=ECX).
 void PlaceBarGauge(CBarGauge *g, CB3HUDScore *w);
 
 // 0x00057040: the widget and dt on the stack (ret 8).
-void __stdcall StepBarWidget(CB3HUDScore *widget, float dt);
+void __stdcall UpdateSmallMessage(CB3HUDScore *widget, float dt);
 
 #endif

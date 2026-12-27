@@ -54,8 +54,8 @@ extern const float krStayTimes[5] = { 2.5f, 2.0f, 2.0f, -1.0f, -1.0f }; // how l
 static const float kLayoutFadeTime[5] = { 0.3f, 0.3f, 0.3f, 0.25f, 0.6f };
 extern const float krCarStayTimes[5] = { 2.5f, 2.0f, 2.0f, -1.0f, -1.0f }; // the same for mode 7
 static const unsigned char kLayoutLayer[5] = { 0, 0, 0, 1, 1 };
-extern const int g_fe395710[3][2] = { { 2871, 2872 }, { 2873, 2874 }, { 2875, 2876 } }; // 0x00395710 mode 3: invited to an event in the USA, Europe, the Far East
-extern const int g_fe395728[3] = { 3126, 3127, 3984 };   // 0x00395728 mode 8: Race Tour or Crash Tour completed
+extern const int g_tourInviteTexts[3][2] = { { 2871, 2872 }, { 2873, 2874 }, { 2875, 2876 } }; // 0x00395710 mode 3: invited to an event in the USA, Europe, the Far East
+extern const int g_tourCompletedTexts[3] = { 3126, 3127, 3984 };   // 0x00395728 mode 8: Race Tour or Crash Tour completed
 
 const CVec2 kTitlePosition(320.0f, 180.0f);                             // 0x004065A0
 const CVec2 kFirstLinePosition(320.0f, 220.0f);                         // 0x004065A8
@@ -72,8 +72,8 @@ const float krStartTimes[5] = { 1.0f, 1.5f, 1.5f, krLateSpan + 1.8f, krLateSpan 
 // in the code below and must stay so.
 inline float UnplacedConstants283(float r) { return r * krLineSpacing + r * krLateStart + r * krPopupWidth; }
 
-extern const int g_fe395710[][2];       // 0x395710
-extern const int g_fe395728[];          // 0x395728
+extern const int g_tourInviteTexts[][2];       // 0x395710
+extern const int g_tourCompletedTexts[];          // 0x395728
 extern const int g_carTextIds[];        // 0x39FFB8 text id per car index
 
 
@@ -134,7 +134,7 @@ bool CB3AwardTextComponent::Setup(int mode, int arg)
 // frame time as a float.
 void CB3AwardTextComponent::UpdateFrame(int arg)
 {
-    if (m_mode == 7 || g_fe_4D4244 == 0x17) {
+    if (m_mode == 7 || g_movieState == 0x17) {
         m_time += *(float *)&arg;
         Layout();
     }
@@ -252,8 +252,8 @@ void CB3AwardTextComponent::BuildTexts()
         v1 = 0xB34;
         break;
     case 3:                             // a special event
-        v0 = g_fe395710[Raw<int>(0x78)][0];
-        v1 = g_fe395710[Raw<int>(0x78)][1];
+        v0 = g_tourInviteTexts[Raw<int>(0x78)][0];
+        v1 = g_tourInviteTexts[Raw<int>(0x78)][1];
         break;
     case 4:                             // a postcard
         v0 = 0xB2F;
@@ -263,7 +263,7 @@ void CB3AwardTextComponent::BuildTexts()
         v0 = 0xB31;
         break;
     case 8:                             // a tour completed
-        v0 = g_fe395728[Raw<int>(0x78)];
+        v0 = g_tourCompletedTexts[Raw<int>(0x78)];
         break;
     case 7:                             // a car
         if (Raw<int>(0x78) > -1)

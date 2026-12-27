@@ -564,7 +564,7 @@ void CB3OnlineOpenLobbyPage::RestoreState()
 {
     if (m_state == STATE_1 || m_state == STATE_5) {
         m_state = m_returnState;
-        ::Func_A8BA0();
+        ::CloseChatKeyboard();
         if (m_state == STATE_MENU)
             ResetMenu();
         else if (m_state == STATE_PLAYERLIST)
@@ -619,7 +619,7 @@ void CB3OnlineOpenLobbyPage::ResetMenu()
     g_widgetMgr.m_vSelect.Setup(krMenuIndent, 240.0f, krMenuGapX, krMenuGapY, menuList, m_items, false, krItemExtentX, false);
     g_widgetMgr.m_prompts.Release();
     g_widgetMgr.m_prompts.Prepare(0x145, 3);
-    if (g_fe_57BD1C) {
+    if (g_inLobbyGame) {
         m_state = STATE_WAITING;
         g_netSession.ClearAllPlayers();
         g_netSession.m_lobby.LeaveGame();
@@ -633,7 +633,7 @@ extern const CVec2 kHelpTextSize;  // 0x00406C78
 
 // FUNCTION: 0x000a80f0 ?OpenChatKeyboard@CB3OnlineOpenLobbyPage@@QAEXXZ
 // Enters state 1, typing a chat line (the old state is kept in m_returnState): closes the menu, opens the keyboard and moves
-// the chat box to its place above it. Func_A8BA0 undoes this.
+// the chat box to its place above it. CloseChatKeyboard undoes this.
 void CB3OnlineOpenLobbyPage::OpenChatKeyboard()
 {
     m_returnState = m_state;
@@ -840,7 +840,7 @@ extern const CVec2 kPromptBoxPivot;
 
 // FUNCTION: 0x000a8ba0
 // Closes the keyboard and puts the chat box back in its normal place, with its frame (called from RestoreState).
-void Func_A8BA0()
+void CloseChatKeyboard()
 {
     g_widgetMgr.m_onScreenKeyboard.Show(false, 0);
     CB3ChatDisplayComponent &w = g_widgetMgr.m_chatDisplay;

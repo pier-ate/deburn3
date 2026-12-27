@@ -6,7 +6,7 @@ extern const signed char g_eventRank[kNumEvents] = { 1, 2 };
 extern const CgsID g_courses[kNumCourses + 2] = { 1, 2 };
 int g_courseEventCount[kNumCourses];
 static int g_assets011Sink[3];
-bool __stdcall Func_1E1A0(int best, SProfileRecord *profile, int event)
+bool __stdcall IsNewRace(int best, SProfileRecord *profile, int event)
 {
     g_assets011Sink[0] = best + event;
     g_assets011Sink[1] = (int)profile;

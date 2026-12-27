@@ -79,7 +79,7 @@ void CB3MoviePage::Update()
     }
 
     case 2:
-        if (!g_fe_4D4239) {
+        if (!g_movieFinished) {
             if (MovieAccept() && m_skippable) {
                 MovieSkipSound();
                 m_phase = 4;

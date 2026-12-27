@@ -12,7 +12,7 @@ static volatile int q_sink[16];
 static volatile int q_cnt;
 
 // 0x1B7240: player=EAX, id=ECX.
-void NetPlayerRemoveSlot(CNetPlayer *player, int id)
+void UnRegisterMessageType(CNetPlayer *player, int id)
 {
     // Leaves EAX (the player) alone, as the real body does: the caller reuses it for the second call.
     q_sink[4] = (int)player << id;                       // pins id in ECX

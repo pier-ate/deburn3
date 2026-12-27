@@ -65,7 +65,7 @@ const float krTextEndX = krBarWidth - 10.0f;                            // 0x005
 // Never called: it only keeps constants in the file that the game's file has too.
 inline float UnplacedConstants306(float r) { return r * krKeyGroupGap + r * krPopupWidth; }
 
-void FeSpriteFunc_1C4A60(CFeSpriteDef *spr);        // 0x1C4A60 (sprites.cpp)
+void MeasureSpriteGrid(CFeSpriteDef *spr);        // 0x1C4A60 (sprites.cpp)
 
 // These three must stay wrappers: direct calls change the registers of Prepare (0xCDAD0), MoveCursorRight (0xCFDE0) and
 // MoveCursorLeft (0xCFCC0).
@@ -126,7 +126,7 @@ void CB3OnScreenKeyboardComponent::Release()
         g_feFade.m_texDict.Free(m_layer + 1, m_tableSprite);
     m_panel = 0;
     m_tableSprite = 0;
-    g_fe_411C18 = true;
+    g_keyboardClosed = true;
 }
 
 // FUNCTION: 0x000cddd0 ?Show@CB3OnScreenKeyboardComponent@@QAEX_NH@Z
@@ -134,7 +134,7 @@ void CB3OnScreenKeyboardComponent::Release()
 // back that were there before (saved at +0x3210). `pageArg` != 0 puts it a little higher on the screen.
 void CB3OnScreenKeyboardComponent::Show(bool show, int pageArg)
 {
-    g_fe_411C18 = !show;
+    g_keyboardClosed = !show;
     if (show) {
         if (m_active)
             Release();
@@ -146,7 +146,7 @@ void CB3OnScreenKeyboardComponent::Show(bool show, int pageArg)
             Raw<void *>(0x35C) = (void *)DrawFeIcon;
             Raw<bool>(0x1FA1) = true;
         }
-        FeSpriteFunc_1C4A60(m_tableSprite);
+        MeasureSpriteGrid(m_tableSprite);
         CFeIdPair pageId = kFeKeyDone;
         m_page = pageId;
         HighlightKey(true, pageId);
@@ -484,7 +484,7 @@ void FeDrawScaledText(const CVec2 *pos, const SFeTextStyle *style, const CVec2 *
 }
 
 #include "core/vec4init.h"
-extern CVec4F g_fe_4A33A0;              // 0x004A33A0 (the "text cell" marker colour)
+extern CVec4F g_textCellColour;              // 0x004A33A0 (the "text cell" marker colour)
 void Draw2DStrip(const CVec4 *colour, const CVec2 *origin, const CVec2 *pts, int count);  // 0x1C7C90
 
 // FUNCTION: 0x000cf820
@@ -499,7 +499,7 @@ void FeDrawArrowCell(const CVec2 *pos, const CVec2 *size, int unused, const CFeI
     one.w = 1.0f;
     if (!cell->visible)
         return;
-    if (FeVec4Equal(cell->colour, g_fe_4A33A0))
+    if (FeVec4Equal(cell->colour, g_textCellColour))
         FeDrawScaledText(pos, (const SFeTextStyle *)xf, size, (const SFeScaledText *)cell);
     else
         DrawFeIconAnchored(xf, (const CFeImageBox *)cell, pos, size);
@@ -982,7 +982,7 @@ void FeKeyCellDraw(CVec2 *pos, CVec2 *size, int arg, CFeIconXform *xf, void *dat
     if (!cell->enabled)
         return;
     CFeImageBox *box = &cell->box;
-    if (FeVec4Equal(box->colour, g_fe_4A33A0))
+    if (FeVec4Equal(box->colour, g_textCellColour))
         FeDrawScaledText(pos, (const SFeTextStyle *)xf, size, (const SFeScaledText *)&cell->box);
     else
         DrawFeIconAnchored(xf, box, pos, size);
@@ -1046,13 +1046,13 @@ void CB3OnScreenKeyboardComponent::HighlightKey(bool highlight, CFeIdPair key)
         KeyCell(this, 31).text.m_colour = g_feFade.m_selected;
         KeyCell(this, 31).text.m_colour.w = 0.5f;
     } else if (key.type == 4 && key.index == 12) {
-        Raw<CFeArrowCell>(0x3000).colour = g_fe_4A33A0;
+        Raw<CFeArrowCell>(0x3000).colour = g_textCellColour;
         Raw<CFeArrowCell>(0x3000).tint = g_feFade.colour;
     } else if (key.type == 4 && key.index == 14) {
-        Raw<CFeArrowCell>(0x3040).colour = g_fe_4A33A0;
+        Raw<CFeArrowCell>(0x3040).colour = g_textCellColour;
         Raw<CFeArrowCell>(0x3040).tint = g_feFade.colour;
     } else {
-        KeyCell(this, key.type * 15 + key.index).box.colour = g_fe_4A33A0;
+        KeyCell(this, key.type * 15 + key.index).box.colour = g_textCellColour;
         KeyCell(this, key.type * 15 + key.index).text.m_colour = g_feFade.colour;
     }
     if (!Raw<char>(0x3080 + key.type * 15 + key.index))
@@ -1101,7 +1101,7 @@ static __forceinline bool KeyIs(const CFeIdPair &key, CFeIdPair o) { return key.
 // A cursor key (4,12) / (4,14): a text-style cell with a left or right arrow.
 static __forceinline void KbInitArrow(SKbLayout &k, int n, bool right)
 {
-    k.arrows[n].colour = g_fe_4A33A0;
+    k.arrows[n].colour = g_textCellColour;
     k.arrows[n].size = CVec2(29.0f, 29.0f);
     k.arrows[n].m_38 = 0;
     k.arrows[n].visible = true;
@@ -1206,7 +1206,7 @@ void CB3OnScreenKeyboardComponent::SetupTable()
             k.keys[KeyIndex(key)].cursorOffset = CVec2(-1.0f, -1.0f);
             k.keys[KeyIndex(key)].fixedSize = false;
             k.keys[KeyIndex(key)].offset = CVec2(0.0f, 0.0f);
-            k.keys[KeyIndex(key)].box.colour = g_fe_4A33A0;
+            k.keys[KeyIndex(key)].box.colour = g_textCellColour;
             k.keys[KeyIndex(key)].text.m_colour = g_feFade.colour;
             *(CVec2 *)&k.keys[KeyIndex(key)].text.m_pivotX = CVec2(0.5f, 0.5f);
             *(float *)&k.keys[KeyIndex(key)].text.m_height = 25.0f;
@@ -1266,4 +1266,4 @@ CVec2 g_feAtlasSize[4] = { CVec2(128.0f, 32.0f), CVec2(128.0f, 32.0f), CVec2(128
 SVec2Init g_feKbIconSizeData[4] = {                      // 0x00407A40
     SVec2Init(21.0f, 23.8f), SVec2Init(21.0f, 23.8f), SVec2Init(21.0f, 21.0f), SVec2Init(21.0f, 21.0f),
 };
-CVec4F g_fe_4A33A0(0.0f, 0.0f, 0.0f, 0.0f);              // 0x004A33A0
+CVec4F g_textCellColour(0.0f, 0.0f, 0.0f, 0.0f);              // 0x004A33A0

@@ -177,11 +177,11 @@ void __stdcall FormatTextNumber(UTF16 *dst, int textId, float value)
 
 // FUNCTION: 0x0008a730
 // The boards' shared per-frame update. While the board is
-// up (g_fe_5A3759) it runs the screen's state (0 and 4 take the player) and then the countdown;
+// up (g_onlineStage) it runs the screen's state (0 and 4 take the player) and then the countdown;
 // otherwise the pad's back / confirm / the 115 s timeout leave the screen (phase 3 or 4).
 void UpdateOnlineScreen(CB3OnlineCrashResultsPage *screen, COnlinePlayerInput *player)
 {
-    if (g_fe_5A3759) {
+    if (g_onlineStage) {
         switch (RawAt<int>(screen, 0x24)) {
         case 0:
             screen->UpdateInput(player);
@@ -426,7 +426,7 @@ void CB3OnlineCrashResultsPage::UpdateInput(const COnlinePlayerInput *player)
 void BoardShow2()
 {
     CLobbyClient *lobby = &g_netSession.m_lobby;
-    if ((lobby->AmIInGame() || g_fe_5A3759) && IsSessionHost(lobby))
+    if ((lobby->AmIInGame() || g_onlineStage) && IsSessionHost(lobby))
         MarkPlayersPending2();
     g_feFade.m_result = 0x41;
     g_feFade.m_startFlag = false;

@@ -9,7 +9,7 @@ extern const float g_k3A2928 = 100.0f;      // 0x003A2928 (rdataconst.h)
 #define FE_DEFINE_SCREEN_GLOBALS
 #include "../fe_standins.h"
 
-extern bool g_debugSwitch_4A1D49;  extern bool g_debugSwitch_4A1D48;  extern bool g_debugSwitch_4A1D47;
+extern bool g_showLtCrash;  extern bool g_showLtMessages;  extern bool g_showRacePosition;
 
 // The shared empty slot (0x20CD0) for the entries' unused slots.
 void CB3CheatFunctionItem::Decrease() {}

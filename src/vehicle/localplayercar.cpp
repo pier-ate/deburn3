@@ -182,7 +182,7 @@ public:
 };
 
 // Members of the game's big objects; must not be globals of their own.
-#define g_fe_5A3759 IN_OBJECT(g_netSession, 0x30dd9, bool *)    // 0x005A3759 (app/racetask.h)
+#define g_onlineStage IN_OBJECT(g_netSession, 0x30dd9, bool *)    // 0x005A3759 (app/racetask.h)
 #define g_hudShowIcon IN_OBJECT(g_game, 0x703c, bool *)         // 0x004AE1DC (hud/hudwidget.h)
 #define g_racers IN_OBJECT(g_world, 0x12b7d0, char (*)[])       // 0x0073A1D0 (0x27E0 bytes each)
 
@@ -326,7 +326,7 @@ struct CRumbleCarView
 // This file must start a crash (0x10DCA0) through this wrapper, or 0x10DCA0 and 0x10DD20 change.
 static __forceinline void CrashStartRacer(void *car, int slot, int zeroB, int zeroA)
 {
-    StartCrashOfRaceCar(g_64ACE8, (CSlotCar *)car, slot, zeroB, zeroA);
+    StartCrashOfRaceCar(g_crashActionDirector, (CSlotCar *)car, slot, zeroB, zeroA);
 }
 
 // The followed racer as the race progress block (racer +0x10D0) reaches it: +0xC8 of the block = racer +0x1198.
@@ -963,7 +963,7 @@ bool CVehicle::InitRacerSlot(void *racer)
     char *p = (char *)this;
     *(void **)(p + 0x1580) = racer;
     InitRacerSlotBase(racer);
-    EntityMgr_ClearBuffers(p + 0x1590);
+    ClearDebugTriBuffer(p + 0x1590);
     *(float *)(p + 0x3A70) = 1.0f;
     if (*(void **)(p + 0x1580))
         m_streamIndex = *(void **)(p + 0x1580) != g_racers;
@@ -983,13 +983,13 @@ bool CVehicle::InitRacerSlot(void *racer)
     return true;
 }
 
-// FUNCTION: 0x00117870 Mvp_PlayerCarUpdate_117870
+// FUNCTION: 0x00117870 PlayerCarUpdate
 // Slot 0: the player car's per-frame update: the wall gather 0x1AB820, the AI's or the player's driving step, slot 7,
 // then the pad rumble: the kerb jolt (a wheel on a rumble strip above 20 mph), the boost jolt / boost-start hold, and two
 // more jolt sets while a flag of the damage block is set. `arg` holds the bits of the frame time.
 // (The boost jolt passes the variable named "time" as the amount and the one named "amount" as the time, as the
 // original does. The odd and even wheels' kerb jolts, and &g_game.input at each call, must be written out.)
-void __fastcall Mvp_PlayerCarUpdate_117870(CPlayerCar *car, int, int arg)
+void __fastcall PlayerCarUpdate(CPlayerCar *car, int, int arg)
 {
     char *c = (char *)car;
     char *racer = CarAt<char *>(c, 0x1580);
@@ -1283,7 +1283,7 @@ void __stdcall GetCrashingDrivingControls(CCtlCarView *car)
         g_snapshot.packetsRead++;
     }
     bool music = false;
-    if (!g_fe_5A3759) {
+    if (!g_onlineStage) {
         music = true;
     } else if (((CCtlSessionView *)g_session)->m_mgr->GetOnlineGameModeType() == 3) {
         music = true;
@@ -1299,17 +1299,17 @@ void __stdcall GetCrashingDrivingControls(CCtlCarView *car)
         if (hold) {
             if (replay) {
                 if (car->m_lastBoost < 0.0f)
-                    g_60EA24 = 3;
+                    g_timeScaleMode = 3;
                 else
-                    g_60EA24 = 4;
+                    g_timeScaleMode = 4;
             } else {
-                g_60EA24 = 5;
+                g_timeScaleMode = 5;
             }
-            g_audio3EBFD0 = 0.75f;
+            g_soundPitchScale = 0.75f;
             car->slowMotion = 1;
         } else if (car->slowMotion) {
-            g_60EA24 = 1;
-            g_audio3EBFD0 = 1.0f;
+            g_timeScaleMode = 1;
+            g_soundPitchScale = 1.0f;
             car->slowMotion = 0;
         }
     }
@@ -1516,10 +1516,10 @@ void CVehicle::StopCrashingPlayer()
 {
     if (CarAt<char>(CarAt<void *>(this, 0x1580), 0x19BE)) {
         StopCrashing();
-        g_60EA24 = 1;
+        g_timeScaleMode = 1;
         void *ps = CarAt<void *>(this, 0xCC4);
         char *sub = &CarAt<char>(this, 0x3A80);
-        g_audio3EBFD0 = 1.0f;
+        g_soundPitchScale = 1.0f;
         *(CCarSimState *)ps = *(CCarSimState *)sub;     // 0x118E60
         for (int i = 0; i < CarAt<CDefTable *>(CarAt<char *>(this, 0xCC0), 0x40)->m_count; i++) {
             char *state = (char *)CarAt<void *>(this, 0xCC4) + 0x4B2 + i;
@@ -1554,7 +1554,7 @@ void CVehicle::ActivateCrashBreaker()
 
 // The local player's car: its virtual functions, written out (vehicle/cartables.h).
 extern const SLocalCarTable g_vtLocalCar = {                                        // 0x003B1160
-    CAR_FREE(Mvp_PlayerCarUpdate_117870), CAR_SLOT(CVehicle::ReleaseTuning), CAR_SLOT(CVehicle::StartCrashingPlayer), CAR_SLOT(CVehicle::StopCrashingPlayer),
+    CAR_FREE(PlayerCarUpdate), CAR_SLOT(CVehicle::ReleaseTuning), CAR_SLOT(CVehicle::StartCrashingPlayer), CAR_SLOT(CVehicle::StopCrashingPlayer),
     CAR_FREE(PlayerCar_GatherCrashContacts), CAR_SLOT(SVehicleFlags::Func_1A98D0), CAR_SLOT(CVehicle::InitRacerSlot),
     CAR_SLOT(CVehicle::MarkRacerFlag), CAR_SLOT(CVehicle::DoCrashBreaker), CAR_SLOT(CVehicle::GetDrivingControls) };
 

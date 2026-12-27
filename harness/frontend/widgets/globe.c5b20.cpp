@@ -22,12 +22,12 @@
 CB3Game       g_game;
 SProfileRecord *g_profile;
 struct CTexture;
-#define g_feTexture4645C8 IN_OBJECT(g_carSlots, 0x5b0, struct CTexture **)  // 0x004645C8
+#define g_completionIconsTexture IN_OBJECT(g_carSlots, 0x5b0, struct CTexture **)  // 0x004645C8
 struct CTexture;
-#define g_feTexture464504 IN_OBJECT(g_carSlots, 0x4ec, struct CTexture **)  // 0x00464504
+#define g_goldTickTexture IN_OBJECT(g_carSlots, 0x4ec, struct CTexture **)  // 0x00464504
 // esc312: re-escaped g_profile (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
-void *volatile g_escapeC5B20[] = { &g_feFade.m_white, &g_feFade, &g_feTexture4645C8,
-                                   &g_feTexture464504, &g_profile };
+void *volatile g_escapeC5B20[] = { &g_feFade.m_white, &g_feFade, &g_completionIconsTexture,
+                                   &g_goldTickTexture, &g_profile };
 
 void Draw2DImage(CFeSprite *spr, CFeImageCtx *ctx) { g_feSink[3] = (int)spr; }
 void FeDrawListBar(CFeSpriteDef *spr, void *ctx) { g_feSink[4] = (int)spr; }

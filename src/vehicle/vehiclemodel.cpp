@@ -607,7 +607,7 @@ CVec4 CB3PlayerCar::GetPosition()
 // FUNCTION: 0x0018cac0
 int CB3PlayerCar::GetSlice()
 {
-    if (m_watching && !g_752D80)
+    if (m_watching && !g_crashSceneActive)
         return m_retiredSlice;
     return m_slice;
 }
@@ -619,7 +619,7 @@ int RacerSection(CRacer *racer)
 {
     CRacerView *r = (CRacerView *)racer;
     if (r->m_watching) {
-        if (g_752D80)
+        if (g_crashSceneActive)
             return WorldSectionAt(&g_worldStreams[r->m_playerIndex], (const CVec4 *)(g_playerFlows[r->m_playerIndex].m_context + 0x30));
         return r->m_retiredSection;
     }
@@ -734,7 +734,7 @@ struct SStreamIndexView
 // FUNCTION: 0x0018cbc0
 // Makes the world-stream copy described above SStreamArena. In the original `a` is a CFeStreamBuffer (app/feloadtask.h)
 // whose destructor releases it again; here those second calls are written out by hand.
-bool Func_18CBC0(SStreamCopy *self)
+bool CopyWorldStreamIndex(SStreamCopy *self)
 {
     SStreamArena a;
     a.buf = 0;
@@ -1192,7 +1192,7 @@ void CB3RaceCar::Update()
     if (!m->m_active) {
         CPlayerCar *car = (CPlayerCar *)g_slotCars[m->m_slot].car;
         car->m_flags1353 |= 0x18;
-        Func_104840(0, car);
+        ClearContactState(0, car);
     }
     if (g_pickupState[5] > 0) {
         CKeyHandle *key = m->m_key;
@@ -1217,7 +1217,7 @@ void CB3RaceCar::Update()
             CPlayerCar *car = (CPlayerCar *)g_slotCars[m->m_slot].car;
             if (m->m_kind != 2) {
                 if (m->m_crashing) {
-                    StopRaceCarCrashing(*((signed char *)car + 0x218), (CCrashRecords *)g_64ACE8);
+                    StopRaceCarCrashing(*((signed char *)car + 0x218), (CCrashRecords *)g_crashActionDirector);
                 } else {
                     bool b = true;          // must stay an `if`, not `!= 0`
                     if (!m->m_controlsOn)
@@ -1762,7 +1762,7 @@ void CB3NetworkCar::OnSetActive(bool restart)
         return;
     }
     car->m_flags1353 |= 0x18;
-    Func_104840(0, car);
+    ClearContactState(0, car);
     m_driveStage = 3;
     StopImmediately(car);
 }

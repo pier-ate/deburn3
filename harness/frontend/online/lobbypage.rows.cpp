@@ -16,7 +16,7 @@ static CVec4 *volatile g_rowsAligned16;
 #define ROWS_ALIGNED_FRAME() CVec2 rows_v(1.0f, 2.0f); g_rowsAligned = &rows_v
 
 // The .data constants ShowRows passes by address (48.0 / 544.0 / 0.5 pairs) and the pop-up's metrics.
-extern CVec2 g_fe_4A2FD0;
+extern CVec2 g_lobbyListPivot;
 
 
 // 0xECA20 CB3TableComponent::PrepareSplitBackground: this and four pointers on the stack (ret 0x14), calls out.

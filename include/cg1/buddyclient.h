@@ -79,7 +79,7 @@ int  BuddyRosterAskedUs(BuddyRosterT *entry);                                   
 int  BuddyRosterIsAsked(BuddyRosterT *entry);                                                 // 0x211360
 int  BuddyRosterIsFriend(BuddyRosterT *entry);                                                 // 0x211390
 int  BuddyRosterIsTemp(BuddyRosterT *entry);                                                  // 0x211C80
-unsigned BuddyRosterClearFlags(BuddyRosterT *entry);                                              // 0x2117A0
+unsigned BuddyRosterGetFlags(BuddyRosterT *entry);                                              // 0x2117A0
 unsigned NetTime();                                                                             // 0x21C550
 int  TagFieldGetDate(const char *field, int *year, int *month, int *day, int *hour, int *minute,
                      int *second, unsigned now);                                                // 0x214710

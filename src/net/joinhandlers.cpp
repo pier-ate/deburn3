@@ -58,7 +58,7 @@ void HandleHello(CNetMsgHeader *msg, int unused, CNetSession *session)
 
 extern int g_netClock;                  // 0x004A1D84
 
-// --- HandleJoinInfo (0xFDBA0) -------------------------------------------------------------
+// --- HandlePlayerResult (0xFDBA0) -------------------------------------------------------------
 // A player joined the lobby: add a slot record for it and fold its race result into the local
 // score. Views of objects whose real types are not recovered yet.
 struct SPeerMsg;
@@ -120,19 +120,19 @@ static __forceinline void ModeMoveScore(int sub, int add)
     ModeAddScore(Mode(), add);
 }
 
-#define g_73B934 IN_OBJECT(g_world, 0x12cf34, unsigned char *)  // 0x0073B934 (inside racerPool[0])
+#define g_localCrashPickups IN_OBJECT(g_world, 0x12cf34, unsigned char *)  // 0x0073B934 (inside racerPool[0])
 #define g_73B924 IN_OBJECT(g_world, 0x12cf24, int *)  // 0x0073B924 / 0x0073B92C / 0x0073B930 (inside racerPool[0])
 #define g_73B92C IN_OBJECT(g_world, 0x12cf2c, int *)    // 0x0073B92C
 #define g_73B930 IN_OBJECT(g_world, 0x12cf30, int *)    // 0x0073B930
 #define RACER() ((CRacer *)p->m_race)
 
-// FUNCTION: 0x000fdba0 HandleJoinInfo
+// FUNCTION: 0x000fdba0 HandlePlayerResult
 // The results of a player arrive (probably of one who has finished a crash event): gives the player a slot, copies the message into the
 // record of the player's racer, adds up the score with its multiplier and, in the online crash modes, tells the profile.
 // Mode() must be read anew at each use, and `n` just before m_numSlots is counted up.
-void HandleJoinInfo(CNetMsgJoin *msg, int unused, CNetSession *session)
+void HandlePlayerResult(CNetMsgJoin *msg, int unused, CNetSession *session)
 {
-    if (!g_fe_5A3759)
+    if (!g_onlineStage)
         return;
     int id = msg->seq;
     SNetSlot *known = 0;
@@ -160,15 +160,15 @@ void HandleJoinInfo(CNetMsgJoin *msg, int unused, CNetSession *session)
         RACER()->Retire(ns->finishReason);
         if (((CRacerEndBlock *)((char *)RACER() + 0x16d0))->SwapStolenScores(false, RACER())) {
             CRacerEndBlock *e = (CRacerEndBlock *)((char *)RACER() + 0x16d0);
-            ns->scoreChange += e->crashTotal - g_73B938;
-            ModeMoveScore(e->crashTotal, g_73B938);
+            ns->scoreChange += e->crashTotal - g_localCrashScore;
+            ModeMoveScore(e->crashTotal, g_localCrashScore);
         }
         PackPeer((SPeerMsg *)&ns->m_14, (const SPeerRec *)((char *)RACER() + 0x16d0));
     }
     if (ModeKind(Mode()) == 5 && Mode()->m_72) {
-        if (g_73B8A8) {
+        if (g_localFinishState) {
             int v;
-            switch (BreakerKind(&g_breakerState, g_73B934, ns->crashPickups)) {
+            switch (BreakerKind(&g_breakerState, g_localCrashPickups, ns->crashPickups)) {
             case 4:
                 v = -2;
                 break;
@@ -186,11 +186,11 @@ void HandleJoinInfo(CNetMsgJoin *msg, int unused, CNetSession *session)
             g_73B92C = v;
             ns->crashMultiplier = v;
         scaled:
-            g_73B938 = BreakerScale(g_73B924, g_73B930, g_73B92C);
+            g_localCrashScore = BreakerScale(g_73B924, g_73B930, g_73B92C);
             ns->crashTotal = BreakerScale(ns->crashDamage, ns->cashBonus, ns->crashMultiplier);
         }
         ModeAddScore(Mode(), ns->crashTotal);
-        ModeAddScore(Mode(), g_73B938);
+        ModeAddScore(Mode(), g_localCrashScore);
     }
     if (ModeKind(Mode()) == 4 || ModeKind(Mode()) == 5) {
         bool flag = ModeKind(Mode()) == 4 ? Mode()->m_73 : Mode()->m_72;
@@ -198,9 +198,9 @@ void HandleJoinInfo(CNetMsgJoin *msg, int unused, CNetSession *session)
             int a = Sess()->m_08, b = Sess()->m_0c;
             int delta;
             if (ModeKind(Mode()) == 5)
-                delta = ns->crashTotal + g_73B938;
+                delta = ns->crashTotal + g_localCrashScore;
             else
-                delta = g_73B938;
+                delta = g_localCrashScore;
             // must be one call after the if
             ApplyPendingProfile(&g_frontEndRequest, delta, a, b);
         }
@@ -216,7 +216,7 @@ struct CNetMsgPeers : CNetMsgHeader
 // FUNCTION: 0x000fde90
 // A peer list arrived: remember it for every player that is not in
 // it, and if it is newer than the session's own clock drop back to the lobby menu.
-void HandlePeerList(CNetMsgPeers *msg, int unused, CNetSession *session)
+void HandleStartCountdown(CNetMsgPeers *msg, int unused, CNetSession *session)
 {
     // MATCH_VOLATILE: only form found for the unfolded compare (forms tried listed above the function).
     if (session->m_startReceived && session->m_sessionClock >= *(const MATCH_VOLATILE float *)&session->m_startTime)

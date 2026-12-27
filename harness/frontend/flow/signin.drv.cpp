@@ -24,7 +24,7 @@ char g_xnetLinkStorage[0x100];
 extern "C" int __cdecl _purecall() { return 0; }
 
 CB3Game g_game;
-void *volatile g_flowEscape[] = { &g_game, &g_fe_57BD1C, &g_xnetLink, &g_netSession, &g_screenMgr, &g_menuFlow };
+void *volatile g_flowEscape[] = { &g_game, &g_inLobbyGame, &g_xnetLink, &g_netSession, &g_screenMgr, &g_menuFlow };
 
 static void (*volatile g_clob)();
 static volatile int g_sink[16];

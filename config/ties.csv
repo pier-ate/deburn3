@@ -14,4 +14,4 @@ va,symbol,rule,note
 0xF31E0,?DrawGlobe@@,29<21,
 0x112E70,?VehicleTrafficResponse@@,5<1,
 0x1B64E0,?UpdateUsers@CXNetLink@@,1<2,its two resource names
-0x2BF270,?g_uiItems,startup assets/vehiclelist,start-up function of g_fe_419B90: &g_uiItems3EDE38 or 0x49B in EBP; symbol = first part of the names of its symbols (q36x)
+0x2BF270,?g_uiItems,startup assets/vehiclelist,start-up function of g_crashEventPaths: &g_uiItems3EDE38 or 0x49B in EBP; symbol = first part of the names of its symbols (q36x)

@@ -35,7 +35,7 @@ unsigned int   g_2dBatchCount;
 // g_hudManager: defined in src/hud/hudmanager.cpp (tools/datadefs.py)
 CGraphicsManager g_graphicsManager;     // 0x004D6170
 
-extern CB3HUDScoreList g_hudWidget3AB3C8;     // 0x003FDFF0
+extern CB3HUDScoreList g_scoreListWidget;     // 0x003FDFF0
 extern CB3HUDEscapeDistance g_distanceWidget;      // 0x003FE410
 extern CB3HUDTimer g_timerWidget;         // 0x003FDFA8
 extern CMessageWidget g_messageWidget1;  extern CMessageWidget g_messageWidget0;    // 0x003FE4B8, 0x003FF190
@@ -64,7 +64,7 @@ extern void __stdcall HudSetAllStates(CB3HUDManager *hud);
 extern void HudInitLayoutWidgetsA(CB3HUDManager *hud);
 extern void HudInitLayoutWidgetsB(CB3HUDManager *hud);
 
-CB3HUDComponent *g_widgets[4] = { &g_hudWidget3AB3C8, &g_distanceWidget, &g_timerWidget, &g_messageWidget0 };
+CB3HUDComponent *g_widgets[4] = { &g_scoreListWidget, &g_distanceWidget, &g_timerWidget, &g_messageWidget0 };
 float g_dt;
 CVec2 g_a, g_b;
 
@@ -102,12 +102,12 @@ extern "C" __declspec(dllexport) void HarnessEntry(int i)
 
 // 0x1418A0 CSfxPlayer::PlayTimerTick: this=ESI, the volume on the stack (ret 4).
 static void (*volatile g_sfxClobber)();
-static volatile float g_sfxVolume;
+static volatile float g_musicPlayerVolume;
 void CSfxPlayer::PlayTimerTick(float volume)
 {
     CONV_STACK(volume);
     g_sfxClobber();
-    g_sfxVolume = volume;
+    g_musicPlayerVolume = volume;
     m_cooldown = 1;
     m_busy = 1;
 }

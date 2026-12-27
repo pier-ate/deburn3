@@ -112,10 +112,10 @@ void CBuddyClient::SetLogin(const char *user, const char *password, const char *
 
 CB3OnlineMenuState g_state5B0;
 
-void __stdcall FlowState164_6EA50(int result, CB3OnlineMenuState *state);
-void __stdcall FlowState164_6EBA0(int result, CB3OnlineMenuState *state);
-void FlowState164_6EAC0(int result, CB3OnlineMenuState *state);
-void FlowState164_6E950(int result, CB3OnlineMenuState *state);
+void __stdcall OnlineMenuLobbiesResult(int result, CB3OnlineMenuState *state);
+void __stdcall OnlineMenuReportResult(int result, CB3OnlineMenuState *state);
+void OnlineMenuPlayersResult(int result, CB3OnlineMenuState *state);
+void OnlineMenuResult(int result, CB3OnlineMenuState *state);
 
 static __declspec(noinline) void ExtraCallerA(int b)
 {
@@ -136,12 +136,12 @@ extern "C" __declspec(dllexport) void HarnessEntry(int sel, int b)
 {
     CB3OnlineMenuState *s = &g_state5B0;
     switch (sel) {
-    case 0: FlowState164_6EA50(b, s); break;
-    case 1: FlowState164_6EBA0(b, s); break;
+    case 0: OnlineMenuLobbiesResult(b, s); break;
+    case 1: OnlineMenuReportResult(b, s); break;
     case 2: ExtraCallerA(b); break;
     case 3: ExtraCallerB(b); break;
-    case 4: FlowState164_6EAC0(b, s); break;
-    case 5: FlowState164_6E950(b, s); break;
+    case 4: OnlineMenuPlayersResult(b, s); break;
+    case 5: OnlineMenuResult(b, s); break;
     default: s->CB3OnlineMenuState::OnMessage(sel - 10, 0, b, 0); break;     // virtual: no direct callers
     }
 }

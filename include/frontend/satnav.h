@@ -171,8 +171,8 @@ struct SPickList5
     CVec2 Position() const { return CVec2((float)x, (float)y); }    // must be called anew at every use (0xDB4E0)
 };
 struct SPickList2 { struct SUiItem *items; int count; };
-extern SPickList5 g_fe_419B90[];        // 0x00419B90
-extern SPickList2 g_fe_41A360[];        // 0x0041A360
+extern SPickList5 g_crashEventPaths[];        // 0x00419B90
+extern SPickList2 g_eventPaths[];        // 0x0041A360
 extern float g_fe_39F530[];             // 0x0039F530 per track (const data in the game)
 
 typedef char CheckSize_C_vt_003AB4D0[sizeof(CB3SatNavComponent) == 0x9F0 ? 1 : -1];

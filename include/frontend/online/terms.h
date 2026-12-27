@@ -7,8 +7,8 @@
 #include "frontend/online/onlinescreens.h"
 #include "cg1/lobbyclient.h"
 
-#define g_fe_57C1C4 IN_OBJECT(g_netSession, 0x9844, void **)  // 0x0057C1C4 a buffer from the online library's allocator (g_onlineFree)
-#define g_fe_57C1B8 IN_OBJECT(g_netSession, 0x9838, ProtoHttpRefT **)  // 0x0057C1B8 the terms download
+#define g_termsBuffer IN_OBJECT(g_netSession, 0x9844, void **)  // 0x0057C1C4 a buffer from the online library's allocator (g_onlineFree)
+#define g_termsRequest IN_OBJECT(g_netSession, 0x9838, ProtoHttpRefT **)  // 0x0057C1B8 the terms download
 
 // The text-box parameter block at 0x571DA0 (written before each 0x1C2790 call).
 struct CFeTextBoxParams
@@ -21,7 +21,7 @@ struct CFeTextBoxParams
     short  b;                           // +0x16 -1
 };
 extern CFeTextBoxParams g_feTextBoxParams;      // 0x00571DA0
-extern CVec2 g_fe_4A3000;               // 0x004A3000 (0, 0)
+extern CVec2 g_termsPanelPivot;               // 0x004A3000 (0, 0)
 
 class CB3OnlineLoginToLobbyPage : public CScreen
 {

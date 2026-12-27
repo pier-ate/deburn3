@@ -52,7 +52,7 @@
 #include "vehicle/netsnapshot.h"          // g_session
 #include "game/eventrequest.h"           // g_tracker
 #include "app/feloader.h"                // g_feLoader
-#include "gamemodes/modec.h"             // g_localSlotA, g_752D30
+#include "gamemodes/modec.h"             // g_localSlotA, g_raceClockHeld
 #include "frontend/carview.h"            // g_feShowCars
 #include "net/netsession_min.h"         // g_menuFlow.m_current, g_netSession
 
@@ -61,8 +61,8 @@ const float krTakeDuckLevel   = 0.08f;
 const float krTakeLoopSeconds = 3.0f;
 
 // The length of the take loop's fade is a plain variable, so the point where it starts is worked out at start-up.
-float g_audio3EC22C = 2.0f;                                             // 0x003EC22C
-extern const float krTakeFade = krTakeLoopSeconds - g_audio3EC22C;      // 0x005A8558 1
+float g_takeFadeSeconds = 2.0f;                                             // 0x003EC22C
+extern const float krTakeFade = krTakeLoopSeconds - g_takeFadeSeconds;      // 0x005A8558 1
 
 // [track * 15 + group] for the twelve tracks. The last two tracks' rows, from 0x004198B8, take a volume from a
 // variable: they are filled at start-up (0x2BC0F0).
@@ -177,14 +177,14 @@ static __forceinline void MusicSetModeReread(CMusicPlayer *mp, int mode)
     if (mode == 5 || mode == 4 || mode == 6)
         fade = g_sfxScaleD;
     else
-        fade = g_sfxScaleC;
+        fade = g_menuMusicFadeScale;
     int old = mp->m_mode;
     bool restarted = false;
     bool stopB = true;
     bool stopA = stopB;
     mp->m_paused = (mode == 5);
     mp->m_fade = fade;
-    g_musicFlag_40FBAE = (mode == 5 || mode == 6);
+    g_musicOn = (mode == 5 || mode == 6);
     if (mp->m_mode == mode)
         return;
 
@@ -237,7 +237,7 @@ bool CAudioGame::PrepareStep()
     if (g_raceState.f10 | g_raceState.f0c) {
         *((unsigned char *)this + 0x3D3C) = 0;
         g_sfxVolumeScale = 0.0f;
-        g_audio4A1EF0 = 0.0f;
+        g_engineVolumeScale = 0.0f;
         // Must stay two statements.
         float vol = g_soundMgr.m_sfxVolume * (1.0f / 255.0f);
         g_soundMgr.SetSfxGains(vol * g_sfxVolumeScale);
@@ -263,7 +263,7 @@ bool CAudioGame::PrepareStep()
             return false;
         }
         ((CTrackAudio *)&m_trackAudio)->ReleaseCrashStreams();
-        if (g_game.IsCrashMode() && !g_752D80)
+        if (g_game.IsCrashMode() && !g_crashSceneActive)
             m_music.StopAll();
         m_prepareStage = 3;
     case 3:
@@ -321,7 +321,7 @@ bool CAudioGame::PrepareStep()
         m_prepareStage = 11;
     case 11:
         *(float *)&m_takeTime = 0.0f;   // a float: the take loop's timer
-        g_audio3EBFD0 = 1.0f;
+        g_soundPitchScale = 1.0f;
         if (run)
             g_game.IsCrashMode();
         m_prepareStage = 23;
@@ -375,7 +375,7 @@ void CVehicleAudioMgr::UpdateGameAudio()
     CONV_EXPOSE_BYTE(inSession);
     CONV_EXPOSE(reverb.lRoom);
     audio->m_sfx.Update();
-    if (g_4D538C && session) {
+    if (g_worldReady && session) {
         inSession = true;
         UpdateStreamGroupMask(audio);
     }
@@ -390,7 +390,7 @@ void CVehicleAudioMgr::UpdateGameAudio()
         g_sfxVolumeScale = scale;
         float vol = (float)g_soundMgr.m_sfxVolume * (1.0f / 255.0f);
         float gain = vol * scale;
-        g_audio4A1EF0 = scale;
+        g_engineVolumeScale = scale;
         g_soundMgr.m_sfxGain = gain;
         g_soundMgr.m_sfxGainB = gain * 0.85f;
         g_soundMgr.m_sfxGainC = gain * g_sfxGainCScale;
@@ -500,7 +500,7 @@ void CAudioGame::StartTakeLoop()
 
 // FUNCTION: 0x0013f3f0
 // Per frame while the take-loop timer (+0x3D30, seconds left) runs: sets the take loop's volume from a
-// smoothstep of the timer, ducks the global volume (g_audio3EBFD0) with a second smoothstep, counts the
+// smoothstep of the timer, ducks the global volume (g_soundPitchScale) with a second smoothstep, counts the
 // timer down and stops the handle once it is spent.
 void CAudioGame::UpdateTakeLoop()
 {
@@ -528,7 +528,7 @@ void CAudioGame::UpdateTakeLoop()
         }
         float v;
         if (*timer >= krTakeFade)
-            v = 1.0f - (*timer - krTakeFade) / g_audio3EC22C;
+            v = 1.0f - (*timer - krTakeFade) / g_takeFadeSeconds;
         else
             v = *timer / krTakeFade;
         float smooth = 0.0f;
@@ -538,8 +538,8 @@ void CAudioGame::UpdateTakeLoop()
             else
                 smooth = (3.0f - v * 2.0f) * v * v;
         }
-        g_audio3EBFD0 = LerpF(1.0f, krTakeDuckLevel, smooth);
-        *timer = *timer - (float)g_audio4D53AC * g_timeStep;
+        g_soundPitchScale = LerpF(1.0f, krTakeDuckLevel, smooth);
+        *timer = *timer - (float)g_lastStepFrames * g_timeStep;
     }
     if (m_takeVoice && ((CSoundHandle *)m_takeVoice)->IsActive() && *timer <= 0.0f) {
         ((CSoundHandle *)m_takeVoice)->Stop();
@@ -547,7 +547,7 @@ void CAudioGame::UpdateTakeLoop()
     }
 }
 
-#define g_audioVolumeA IN_OBJECT(g_game, 0x7035, signed char *)  // 0x004AE1D5 (percent)
+#define g_optionMusicVolume IN_OBJECT(g_game, 0x7035, signed char *)  // 0x004AE1D5 (percent)
 #define g_clockState IN_OBJECT(g_world, 0x18, int *)  // 0x0060EA18 (+0x18 of the entity manager; 1 = running)
 extern float g_streamNearDist;          // 0x003EC240 (.data, 10.0)
 
@@ -633,10 +633,10 @@ void __stdcall UpdateStreamGroupMask(CAudioGame *audio)
             a->m_mask |= 0x100;
         if (a->m_duckTime > g_worldTime)
             a->m_mask |= 0x200;
-        if (a->m_3d3d || g_752D31 || g_752D30)
+        if (a->m_3d3d || g_racePaused || g_raceClockHeld)
             a->m_mask = 0x800;
     }
-    if (a->m_streamObj && *(int *)(a->m_streamObj + 0x24) == 11 && g_audioVolumeA > 0)
+    if (a->m_streamObj && *(int *)(a->m_streamObj + 0x24) == 11 && g_optionMusicVolume > 0)
         a->m_mask |= 0x400;
     if (a->m_mask != oldMask)
         SelectStreamGroupLevels((SStreamGroupSet *)a);

@@ -81,7 +81,7 @@ static __forceinline void StartStep(SFlowState11C *s, int tag, int caption)
 {
     SetCurrentScreen(MOVIESCREEN);
     MovieScreenClearF();
-    if (g_fe_4D4244 != 0x18 && g_fe_4D4244 != 1) {
+    if (g_movieState != 0x18 && g_movieState != 1) {
         g_frontEnd.CloseMovie();
         g_frontEnd.StopMovie();
     }

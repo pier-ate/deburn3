@@ -363,7 +363,7 @@ class Gdb:
     def resume(self, eip, bps):
         """Continue; a breakpoint at EIP is lifted for one single step first (the stub would re-hit it).
         A step can stop without retiring the instruction (an interrupt taken first), leaving EIP on the
-        breakpoint: re-armed, it reported the same call twice (2026-10-13, EntityMgr_StartRace #1/#2 at
+        breakpoint: re-armed, it reported the same call twice (2026-10-13, SetWorldCarNumbers #1/#2 at
         5.9s with identical registers), so step until EIP moves (at most 4 tries)."""
         if eip in bps:
             self.bp(eip, False)
@@ -584,7 +584,7 @@ DEFAULT_ANCHORS = [                            # (map symbol in our build, origi
 # replayed on our build they are translated to our map symbols (screens: g_screenMgr + the same member offset).
 SCREENMGR_SYM = "?g_screenMgr@@3VCScreenMgr@@A"
 ORIG_ANCHOR_SYMS = {f"{o:#x}": s for s, o in DEFAULT_ANCHORS + [
-    ("?EntityMgr_ResetPlayerFlow@@YAXPAX@Z", 0x1674B0),         # race start (player-flow reset)
+    ("?PreparePlayerCamera@@YAXPAX@Z", 0x1674B0),         # race start (player-flow reset)
 ]}
 MACRO_HDD_BASE = os.path.join(XEMU_DIR, "hdd_macro_base.qcow2")   # pinned save state for macros (never written)
 MACRO_HDD_RUN = os.path.join(XEMU_DIR, "hdd_run.qcow2")           # per-run copy

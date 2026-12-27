@@ -36,9 +36,9 @@ bool __stdcall SubmitTrackResult(STrackRecords *tracks, int player, unsigned cha
 CgsID g_45B9B0;                                          // 0x0045B9B0
 CgsID g_44D678;                                          // 0x0044D678
 #define g_45B9B0 (*(int *)&g_45B9B0)
-#define g_45B9B4 (((int *)&g_45B9B0)[1])
+#define g_recordsTrackIdHi (((int *)&g_45B9B0)[1])
 #define g_44D678 (*(int *)&g_44D678)
-#define g_44D67C (((int *)&g_44D678)[1])
+#define g_recordsCrashEventIdHi (((int *)&g_44D678)[1])
 extern int g_44D670;                    // 0x0044D670
 
 // A wide result row (0x30 bytes) with its ranking value at +0x18.
@@ -114,7 +114,7 @@ void FillResultRow(SResultRowV *row, int player)
     int local = ((char *)g_raceState.racerPool + 0x19bc)[player * 0x27e0] == 0;
     CopyName(row->name, (const UTF16 *)((char *)g_raceState.racers[local] + 0x1984));
     SSessionView *session = (SSessionView *)g_session;
-    if (g_fe_5A3759) {
+    if (g_onlineStage) {
         CgsID id = session->pickedCar;
         row->colour = session->pickedColour;
         row->car = (char)FindCarIndex(id);
@@ -390,9 +390,9 @@ bool ResetRecords(SRecords *records)
     ResetTrackRecords(records);
     ResetEventRecords(records);
     g_45B9B0 = 0;
-    g_45B9B4 = 0;
+    g_recordsTrackIdHi = 0;
     g_44D678 = 0;
-    g_44D67C = 0;
+    g_recordsCrashEventIdHi = 0;
     g_44D670 = 3;
     return true;
 }
@@ -412,7 +412,7 @@ bool __stdcall SubmitRaceRecords(SRecords *records, int flags, bool twoPlayers)
     if (flags & 0x30) {
         CgsID id = *(CgsID *)(session + 0x70);
         g_44D678 = (int)id;
-        g_44D67C = (int)(id >> 32);
+        g_recordsCrashEventIdHi = (int)(id >> 32);
         SEventRecords *ev = &records->events[FindCrashEventIndex(id)];
         if (flags & 0x10) {
             g_44D670 = 1;
@@ -425,7 +425,7 @@ bool __stdcall SubmitRaceRecords(SRecords *records, int flags, bool twoPlayers)
         CgsID track = *(CgsID *)(session + 8);
         g_44D670 = 0;
         g_45B9B0 = (int)track;
-        g_45B9B4 = (int)(track >> 32);
+        g_recordsTrackIdHi = (int)(track >> 32);
         STrackRecords *tracks = &records->tracks[FindTrackIndex(track)];
         ranked = SubmitTrackResult(tracks, 0, (unsigned char)flags);
         if (twoPlayers)

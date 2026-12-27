@@ -48,29 +48,29 @@
 const float krCueRepeatTime     = 3.0f;
 const float krSoundRange40      = 40.0f;
 const CgsID kAirRamSound = 0x4ED677740EA40000ui64;  // the car alarm started at a place, 0x0039CB28
-const CgsID kTrkAlarmId39CB30 = 0xA3A389300F680000ui64;  // generic bank: +0x84C, the second car alarm, 0x0039CB30
+const CgsID kCrashHornSound = 0xA3A389300F680000ui64;  // generic bank: +0x84C, the second car alarm, 0x0039CB30
 const CgsID kRadiatorSteamSound = 0xB929D7BEAFAEFA00ui64;  // 0x0039CB38
-const CgsID kTrkSoundId39CB40 = 0x506B883E31600000ui64;  // track bank -> +0x848, 0x0039CB40
-const CgsID kTrkSoundId39CB48 = 0x5BBD7A38F6600000ui64;  // track bank -> +0x844, 0x0039CB48
-const CgsID kTrkSoundId39CB50 = 0x6BF0BC91E1000000ui64;  // track bank -> +0x858, "FIRE", 0x0039CB50
+const CgsID kAtmosSound = 0x506B883E31600000ui64;  // track bank -> +0x848, 0x0039CB40
+const CgsID kCreakSound = 0x5BBD7A38F6600000ui64;  // track bank -> +0x844, 0x0039CB48
+const CgsID kCarFireSound = 0x6BF0BC91E1000000ui64;  // track bank -> +0x858, "FIRE", 0x0039CB50
 const CgsID kKerbBounceSound = 0x8ACA4A6DD9FD3040ui64;  // 0x0039CB58
-const CgsID kTrkSoundId39CB60 = 0x76F072305A000000ui64;  // track bank -> +0x85C, 0x0039CB60
+const CgsID kHeartSound = 0x76F072305A000000ui64;  // track bank -> +0x85C, 0x0039CB60
 const CgsID kImpactWorldSound = 0x7DFA26669FBC1200ui64;  // 0x0039CB68
 const CgsID kImpactFatalSound = 0x7DFA266635D86140ui64;  // 0x0039CB70
 const CgsID kImpactNudgeSound = 0x7DFA266669AA26C0ui64;  // 0x0039CB78
-const CgsID kTrkLoopId39CB80 = 0x72231F8981A32F40ui64;  // track bank, looped -> +0x854, the scrape loop, 0x0039CB80
+const CgsID kGlassDebrisSound = 0x72231F8981A32F40ui64;  // track bank, looped -> +0x854, the scrape loop, 0x0039CB80
 const CgsID kGlassFrontSound = 0x72231F8BBB3BDC00ui64;  // 0x0039CB88
 const CgsID kGlassSidesSound = 0x72231F97E86ADBC0ui64;  // 0x0039CB90
 const CgsID kGlassWindscreenSound = 0x72231F9BBA8081C0ui64;  // 0x0039CB98
-const CgsID kLoudSoundId = 0x684B27D360000000ui64;  // the louder and the quieter cue are the same sound; the game has the id twice, 0x0039CBA0
-const CgsID kQuietSoundId = 0x684B27D360000000ui64;  // 0x0039CBA8
-const CgsID kCueSound1 = 0x5950A10FD8618A40ui64;  // 0x0039CBB0
-const CgsID kCueSound2 = 0x5950A10FD8889A40ui64;  // 0x0039CBB8
-const CgsID kCueSound3 = 0x5950A10FD86F3640ui64;  // 0x0039CBC0
-const CgsID kCueSound4 = 0x5950A10FD8964640ui64;  // 0x0039CBC8
-const CgsID kCueSound5 = 0x5950A10FD86D9380ui64;  // 0x0039CBD0
-const CgsID kCueSound6 = 0x5950A10FD894A380ui64;  // 0x0039CBD8
-const CgsID kFadeSoundId = 0x5950A10FDA1B4380ui64;  // 0x0039CBE0
+const CgsID kLoudExplosionSound = 0x684B27D360000000ui64;  // the louder and the quieter cue are the same sound; the game has the id twice, 0x0039CBA0
+const CgsID kQuietExplosionSound = 0x684B27D360000000ui64;  // 0x0039CBA8
+const CgsID kLargeDeformSound = 0x5950A10FD8618A40ui64;  // 0x0039CBB0
+const CgsID kSmallDeformSound = 0x5950A10FD8889A40ui64;  // 0x0039CBB8
+const CgsID kLargeRemoveSound = 0x5950A10FD86F3640ui64;  // 0x0039CBC0
+const CgsID kSmallRemoveSound = 0x5950A10FD8964640ui64;  // 0x0039CBC8
+const CgsID kLargeBodyPartSound = 0x5950A10FD86D9380ui64;  // 0x0039CBD0
+const CgsID kSmallBodyPartSound = 0x5950A10FD894A380ui64;  // 0x0039CBD8
+const CgsID kLooseWheelSound = 0x5950A10FDA1B4380ui64;  // 0x0039CBE0
 extern const CgsID kCarAlarm = 0x5950493B04D7AF00ui64;  // "CARALARMLP", 0x0039CBE8 (read by 0x151EC0 in caralarms.cpp)
 const float krTrackHalf         = 0.5f;
 const float krVolumeStep        = 0.01f;
@@ -80,7 +80,7 @@ extern const float g_k39CC00    = 0.85f;                 // 0x0039CC00 (the copy
 #define krPropVolumeShare g_k39CC00
 const float krSoundRange50      = 50.0f;
 const float krCarAlarmVolume    = 0.55f;
-static const CgsID kRockIdE[17] = {
+static const CgsID kCratePayloadSounds[17] = {
     0xCFC16BCBACFD55A6ui64, 0xCFC16BCBACFD55A6ui64,
     0x0000000000000000ui64, 0xCFC16BCBACFD55A6ui64,
     0xCFC16BCBACFD55A6ui64, 0xCFC16BCBACFD55A6ui64,
@@ -91,7 +91,7 @@ static const CgsID kRockIdE[17] = {
     0xCFC16BCBACFD55A6ui64, 0xCFC16BCBACFD55A6ui64,
     0xCFC16BCBACFD55A6ui64,
 };   // 0x0039CC10
-static const CgsID kRockIdB[17] = {
+static const CgsID kBarrelPayloadSounds[17] = {
     0xA04E303B8D1D0A00ui64, 0xA04E303B8D1D0A00ui64,
     0x0000000000000000ui64, 0x941C524F385610A6ui64,
     0xA04E303B8D1D0A00ui64, 0xA04E303B8D1D0A00ui64,
@@ -102,7 +102,7 @@ static const CgsID kRockIdB[17] = {
     0xA04E303B8D1D0A00ui64, 0xA04E303B8D1D0A00ui64,
     0xA04E303B8D1D0A00ui64,
 };   // 0x0039CC98
-static const CgsID kRockIdA[17] = {
+static const CgsID kBoatPayloadSounds[17] = {
     0x557852A3504B0A00ui64, 0x557852A3504B0A00ui64,
     0x557852A3504B0A00ui64, 0x0000000000000000ui64,
     0x0000000000000000ui64, 0x557852A3504B0A00ui64,
@@ -113,7 +113,7 @@ static const CgsID kRockIdA[17] = {
     0x0000000000000000ui64, 0x0000000000000000ui64,
     0x0000000000000000ui64,
 };   // 0x0039CD20
-static const CgsID kRockIdH[17] = {
+static const CgsID kLogPayloadSounds[17] = {
     0x0000000000000000ui64, 0x0000000000000000ui64,
     0xCFC16CD7C5E60A00ui64, 0x0000000000000000ui64,
     0x0000000000000000ui64, 0x0000000000000000ui64,
@@ -124,7 +124,7 @@ static const CgsID kRockIdH[17] = {
     0x0000000000000000ui64, 0x0000000000000000ui64,
     0x0000000000000000ui64,
 };   // 0x0039CDA8
-static const CgsID kRockIdF[17] = {
+static const CgsID kHayBalePayloadSounds[17] = {
     0x0000000000000000ui64, 0x0000000000000000ui64,
     0x767167278D650A00ui64, 0x0000000000000000ui64,
     0x0000000000000000ui64, 0x0000000000000000ui64,
@@ -135,7 +135,7 @@ static const CgsID kRockIdF[17] = {
     0x0000000000000000ui64, 0x0000000000000000ui64,
     0x0000000000000000ui64,
 };   // 0x0039CE30
-static const CgsID kRockIdG[17] = {
+static const CgsID kHayDrumPayloadSounds[17] = {
     0x0000000000000000ui64, 0x0000000000000000ui64,
     0x0000000000000000ui64, 0x0000000000000000ui64,
     0x0000000000000000ui64, 0x0000000000000000ui64,
@@ -146,7 +146,7 @@ static const CgsID kRockIdG[17] = {
     0x0000000000000000ui64, 0x0000000000000000ui64,
     0x0000000000000000ui64,
 };   // 0x0039CEB8
-static const CgsID kRockIdC[17] = {
+static const CgsID kCableDrumPayloadSounds[17] = {
     0x537E906654C18AA6ui64, 0x5941A311061CF700ui64,
     0x0000000000000000ui64, 0x5941A311061CF700ui64,
     0x5941A311061CF700ui64, 0x0000000000000000ui64,
@@ -157,7 +157,7 @@ static const CgsID kRockIdC[17] = {
     0xCFC16BCBACFD55A6ui64, 0xCFC16BCBACFD55A6ui64,
     0x5941A311061CF700ui64,
 };   // 0x0039CF40
-static const CgsID kRockIdD[17] = {
+static const CgsID kContainerPayloadSounds[17] = {
     0x0000000000000000ui64, 0x0000000000000000ui64,
     0x0000000000000000ui64, 0x5B568999817AD900ui64,
     0x5B568999817AD900ui64, 0x5B568999817AD900ui64,
@@ -199,7 +199,7 @@ inline float UnplacedConstants405(float r) { return r * krTrackHalf + r * krTrac
 
 // The file's own values. They stay in front of the code: that puts their strings where the game has them.
 const char *g_soundCrashCfg = "../export/ValueDB/Sound/Crash.cfg"; // 0x003EC328 (nothing reads it)
-const char *g_cfg3EC32C = "../export/ValueDB/Sound/Payload.cfg"; // 0x003EC32C
+const char *g_payloadSoundCfg = "../export/ValueDB/Sound/Payload.cfg"; // 0x003EC32C
 // Groups of crash sound tunables; nothing reads these 22, the code names its groups itself.
 const char *g_soundCrashGroups[22] = {                   // 0x003EC330
     "Sound", "Sound/Scrape/Low", "Sound/Scrape/High", "Sound/Scrape", "Sound/Crash", "Sound/Component/Glass",
@@ -208,33 +208,33 @@ const char *g_soundCrashGroups[22] = {                   // 0x003EC330
     "Sound/Prop/BodyPart/Large", "Sound/Prop/BodyPart/Small", "Sound/Prop/BodyPart/Wheel",
     "Sound/Particulate Glass/", "Sound/Kerb/", "Sound/Crash Extra/", "Sound/Explosion/",
 };
-const char *g_trkPropGroup3EC388 = "Sound/Prop/Cone/";   // 0x003EC388
-const char *g_trkPropGroup3EC38C = "Sound/Prop/Card Box/"; // 0x003EC38C
-const char *g_trkPropGroup3EC390 = "Sound/Prop/Metal Box/"; // 0x003EC390
-const char *g_trkPropGroup3EC394 = "Sound/Prop/Woodbox/"; // 0x003EC394
-const char *g_trkPropGroup3EC398 = "Sound/Prop/Signpost/"; // 0x003EC398
-const char *g_trkPropGroup3EC39C = "Sound/Prop/Barrier/"; // 0x003EC39C
-const char *g_trkPropGroup3EC3A0 = "Sound/Prop/Metal Barrier/"; // 0x003EC3A0
-const char *g_trkGroup3EC3A4 = "Sound/Prop/Barrel/";     // 0x003EC3A4
-const char *g_trkGroup3EC3A8 = "Sound/Prop/Crate/";      // 0x003EC3A8
-const char *g_trkGroup3EC3AC = "Sound/Prop/Boat/";       // 0x003EC3AC
-const char *g_trkGroup3EC3B0 = "Sound/Prop/Hay Bale/";   // 0x003EC3B0
-const char *g_trkGroup3EC3B4 = "Sound/Prop/Hay Drum/";   // 0x003EC3B4
-const char *g_trkGroup3EC3B8 = "Sound/Prop/Cable Drum/"; // 0x003EC3B8
-const char *g_trkGroup3EC3BC = "Sound/Prop/Container/";  // 0x003EC3BC
-const char *g_trkGroup3EC3C0 = "Sound/Prop/Log/";        // 0x003EC3C0
+const char *g_propConeGroup = "Sound/Prop/Cone/";   // 0x003EC388
+const char *g_propCardBoxGroup = "Sound/Prop/Card Box/"; // 0x003EC38C
+const char *g_propMetalBoxGroup = "Sound/Prop/Metal Box/"; // 0x003EC390
+const char *g_propWoodBoxGroup = "Sound/Prop/Woodbox/"; // 0x003EC394
+const char *g_propSignpostGroup = "Sound/Prop/Signpost/"; // 0x003EC398
+const char *g_propBarrierGroup = "Sound/Prop/Barrier/"; // 0x003EC39C
+const char *g_propMetalBarrierGroup = "Sound/Prop/Metal Barrier/"; // 0x003EC3A0
+const char *g_payloadBarrelGroup = "Sound/Prop/Barrel/";     // 0x003EC3A4
+const char *g_payloadCrateGroup = "Sound/Prop/Crate/";      // 0x003EC3A8
+const char *g_payloadBoatGroup = "Sound/Prop/Boat/";       // 0x003EC3AC
+const char *g_payloadHayBaleGroup = "Sound/Prop/Hay Bale/";   // 0x003EC3B0
+const char *g_payloadHayDrumGroup = "Sound/Prop/Hay Drum/";   // 0x003EC3B4
+const char *g_payloadCableDrumGroup = "Sound/Prop/Cable Drum/"; // 0x003EC3B8
+const char *g_payloadContainerGroup = "Sound/Prop/Container/";  // 0x003EC3BC
+const char *g_payloadLogGroup = "Sound/Prop/Log/";        // 0x003EC3C0
 const char *g_soundCrashStreamGroup = "Sound/Crash Stream/"; // 0x003EC3C4 (nothing reads it)
-const char *g_trkStreamName3EC3C8 = "crash3.rws";        // 0x003EC3C8
+const char *g_crash3StreamName = "crash3.rws";        // 0x003EC3C8
 float g_crashSoundTuning[14] = {                         // 0x003EC3CC (nothing reads them)
     1.0f, 7.0f, 15.0f, 0.8f, 7.0f, 35.0f, 2.0f, 0.01f, 0.99f, 0.01f, 15.0f, 0.01f, 0.3f, 0.5f,
 };
-unsigned int g_audio3EC404 = 12;                         // 0x003EC404
-float g_audio3EC408 = 0.48f;                             // 0x003EC408
-float g_audio3EC40C = 0.4f;                              // 0x003EC40C volume of the alarm loop
-float g_audio3EC410 = 0.8f;                              // 0x003EC410 volume of the track loops
+unsigned int g_hornOdds = 12;                         // 0x003EC404
+float g_hornLoopVolume = 0.48f;                             // 0x003EC408
+float g_radiatorSteamVolume = 0.4f;                              // 0x003EC40C volume of the alarm loop
+float g_carFireVolume = 0.8f;                              // 0x003EC410 volume of the track loops
 float g_trackAudioConeCos = 0.17364818f;                 // 0x003EC414
-float g_audio3EC418 = 0.7f;                              // 0x003EC418
-float g_audio3EC41C = 2.0f;                              // 0x003EC41C
+float g_crashStreamScale = 0.7f;                              // 0x003EC418
+float g_crashStreamScaleStart = 2.0f;                              // 0x003EC41C
 float g_audio3EC420 = 1.0f;                              // 0x003EC420 (nothing reads it)
 float g_sfxGainCScale = 0.3f;                            // 0x003EC424
 int g_audio3EC428 = 1;                                   // 0x003EC428
@@ -267,17 +267,17 @@ float CTrackAudio::Jitter(float amount)
 // Raw field access for the track-audio block (CAudioGame1150, the same object as g_trackAudio).
 template <class T> static inline T &Fld(CAudioGame1150 *p, int off) { return *(T *)((char *)p + off); }
 extern int g_audio3EC42C;               // 0x003EC42C (data, placeholder name): reset to 0 when still -1
-extern const char *g_trkGroup3EC3A4;   // 0x3EC3A4 (.data pointer to the value group name)
-extern const char *g_trkGroup3EC3A8;   // 0x3EC3A8 (.data pointer to the value group name)
-extern const char *g_trkGroup3EC3AC;   // 0x3EC3AC (.data pointer to the value group name)
-extern const char *g_trkGroup3EC3B0;   // 0x3EC3B0 (.data pointer to the value group name)
-extern const char *g_trkGroup3EC3B4;   // 0x3EC3B4 (.data pointer to the value group name)
-extern const char *g_trkGroup3EC3B8;   // 0x3EC3B8 (.data pointer to the value group name)
-extern const char *g_trkGroup3EC3BC;   // 0x3EC3BC (.data pointer to the value group name)
-extern const char *g_trkGroup3EC3C0;   // 0x3EC3C0 (.data pointer to the value group name)
-extern const char *g_cfg3EC32C;         // 0x003EC32C (.data pointer to the Sound/Tracks cfg path format)
-extern float g_audio3EC418;             // 0x003EC418 (.data float, placeholder name)
-extern float g_audio3EC41C;             // 0x003EC41C (.data float 2.0, placeholder name)
+extern const char *g_payloadBarrelGroup;   // 0x3EC3A4 (.data pointer to the value group name)
+extern const char *g_payloadCrateGroup;   // 0x3EC3A8 (.data pointer to the value group name)
+extern const char *g_payloadBoatGroup;   // 0x3EC3AC (.data pointer to the value group name)
+extern const char *g_payloadHayBaleGroup;   // 0x3EC3B0 (.data pointer to the value group name)
+extern const char *g_payloadHayDrumGroup;   // 0x3EC3B4 (.data pointer to the value group name)
+extern const char *g_payloadCableDrumGroup;   // 0x3EC3B8 (.data pointer to the value group name)
+extern const char *g_payloadContainerGroup;   // 0x3EC3BC (.data pointer to the value group name)
+extern const char *g_payloadLogGroup;   // 0x3EC3C0 (.data pointer to the value group name)
+extern const char *g_payloadSoundCfg;         // 0x003EC32C (.data pointer to the Sound/Tracks cfg path format)
+extern float g_crashStreamScale;             // 0x003EC418 (.data float, placeholder name)
+extern float g_crashStreamScaleStart;             // 0x003EC41C (.data float 2.0, placeholder name)
 
 // FUNCTION: 0x0014a710
 // Loads the track-audio block's tuning defaults (cue distances, volumes, pitch windows) and registers
@@ -452,39 +452,39 @@ void CAudioGame1150::LoadTuningDefaults()
     Fld<float>(this, 0x89C) = 1.0f;
     Fld<float>(this, 0x8A0) = 1.0f;
     Fld<float>(this, 0x594) = 5e+02f;
-    g_audio3EC418 = g_audio3EC41C;
-    g_valueDB->m_registry.RegisterFloat("Max Impulse", g_trkGroup3EC3A4, &Fld<float>(this, 0x730), g_cfg3EC32C, 0.0f, 0.0f, 0, 0);
-    g_valueDB->m_registry.RegisterFloat("Min Impulse", g_trkGroup3EC3A4, &Fld<float>(this, 0x734), g_cfg3EC32C, 0.0f, 0.0f, 0, 0);
-    g_valueDB->m_registry.RegisterFloat("Max Volume", g_trkGroup3EC3A4, &Fld<float>(this, 0x738), g_cfg3EC32C, 0.0f, 0.0f, 0, 0);
-    g_valueDB->m_registry.RegisterFloat("Min Volume", g_trkGroup3EC3A4, &Fld<float>(this, 0x73c), g_cfg3EC32C, 0.0f, 0.0f, 0, 0);
-    g_valueDB->m_registry.RegisterFloat("Max Impulse", g_trkGroup3EC3A8, &Fld<float>(this, 0x740), g_cfg3EC32C, 0.0f, 0.0f, 0, 0);
-    g_valueDB->m_registry.RegisterFloat("Min Impulse", g_trkGroup3EC3A8, &Fld<float>(this, 0x744), g_cfg3EC32C, 0.0f, 0.0f, 0, 0);
-    g_valueDB->m_registry.RegisterFloat("Max Volume", g_trkGroup3EC3A8, &Fld<float>(this, 0x748), g_cfg3EC32C, 0.0f, 0.0f, 0, 0);
-    g_valueDB->m_registry.RegisterFloat("Min Volume", g_trkGroup3EC3A8, &Fld<float>(this, 0x74c), g_cfg3EC32C, 0.0f, 0.0f, 0, 0);
-    g_valueDB->m_registry.RegisterFloat("Max Impulse", g_trkGroup3EC3AC, &Fld<float>(this, 0x750), g_cfg3EC32C, 0.0f, 0.0f, 0, 0);
-    g_valueDB->m_registry.RegisterFloat("Min Impulse", g_trkGroup3EC3AC, &Fld<float>(this, 0x754), g_cfg3EC32C, 0.0f, 0.0f, 0, 0);
-    g_valueDB->m_registry.RegisterFloat("Max Volume", g_trkGroup3EC3AC, &Fld<float>(this, 0x758), g_cfg3EC32C, 0.0f, 0.0f, 0, 0);
-    g_valueDB->m_registry.RegisterFloat("Min Volume", g_trkGroup3EC3AC, &Fld<float>(this, 0x75c), g_cfg3EC32C, 0.0f, 0.0f, 0, 0);
-    g_valueDB->m_registry.RegisterFloat("Max Impulse", g_trkGroup3EC3B0, &Fld<float>(this, 0x760), g_cfg3EC32C, 0.0f, 0.0f, 0, 0);
-    g_valueDB->m_registry.RegisterFloat("Min Impulse", g_trkGroup3EC3B0, &Fld<float>(this, 0x764), g_cfg3EC32C, 0.0f, 0.0f, 0, 0);
-    g_valueDB->m_registry.RegisterFloat("Max Volume", g_trkGroup3EC3B0, &Fld<float>(this, 0x768), g_cfg3EC32C, 0.0f, 0.0f, 0, 0);
-    g_valueDB->m_registry.RegisterFloat("Min Volume", g_trkGroup3EC3B0, &Fld<float>(this, 0x76c), g_cfg3EC32C, 0.0f, 0.0f, 0, 0);
-    g_valueDB->m_registry.RegisterFloat("Max Impulse", g_trkGroup3EC3B4, &Fld<float>(this, 0x770), g_cfg3EC32C, 0.0f, 0.0f, 0, 0);
-    g_valueDB->m_registry.RegisterFloat("Min Impulse", g_trkGroup3EC3B4, &Fld<float>(this, 0x774), g_cfg3EC32C, 0.0f, 0.0f, 0, 0);
-    g_valueDB->m_registry.RegisterFloat("Max Volume", g_trkGroup3EC3B4, &Fld<float>(this, 0x778), g_cfg3EC32C, 0.0f, 0.0f, 0, 0);
-    g_valueDB->m_registry.RegisterFloat("Min Volume", g_trkGroup3EC3B4, &Fld<float>(this, 0x77c), g_cfg3EC32C, 0.0f, 0.0f, 0, 0);
-    g_valueDB->m_registry.RegisterFloat("Max Impulse", g_trkGroup3EC3B8, &Fld<float>(this, 0x780), g_cfg3EC32C, 0.0f, 0.0f, 0, 0);
-    g_valueDB->m_registry.RegisterFloat("Min Impulse", g_trkGroup3EC3B8, &Fld<float>(this, 0x784), g_cfg3EC32C, 0.0f, 0.0f, 0, 0);
-    g_valueDB->m_registry.RegisterFloat("Max Volume", g_trkGroup3EC3B8, &Fld<float>(this, 0x788), g_cfg3EC32C, 0.0f, 0.0f, 0, 0);
-    g_valueDB->m_registry.RegisterFloat("Min Volume", g_trkGroup3EC3B8, &Fld<float>(this, 0x78c), g_cfg3EC32C, 0.0f, 0.0f, 0, 0);
-    g_valueDB->m_registry.RegisterFloat("Max Impulse", g_trkGroup3EC3BC, &Fld<float>(this, 0x790), g_cfg3EC32C, 0.0f, 0.0f, 0, 0);
-    g_valueDB->m_registry.RegisterFloat("Min Impulse", g_trkGroup3EC3BC, &Fld<float>(this, 0x794), g_cfg3EC32C, 0.0f, 0.0f, 0, 0);
-    g_valueDB->m_registry.RegisterFloat("Max Volume", g_trkGroup3EC3BC, &Fld<float>(this, 0x798), g_cfg3EC32C, 0.0f, 0.0f, 0, 0);
-    g_valueDB->m_registry.RegisterFloat("Min Volume", g_trkGroup3EC3BC, &Fld<float>(this, 0x79c), g_cfg3EC32C, 0.0f, 0.0f, 0, 0);
-    g_valueDB->m_registry.RegisterFloat("Max Impulse", g_trkGroup3EC3C0, &Fld<float>(this, 0x7a0), g_cfg3EC32C, 0.0f, 0.0f, 0, 0);
-    g_valueDB->m_registry.RegisterFloat("Min Impulse", g_trkGroup3EC3C0, &Fld<float>(this, 0x7a4), g_cfg3EC32C, 0.0f, 0.0f, 0, 0);
-    g_valueDB->m_registry.RegisterFloat("Max Volume", g_trkGroup3EC3C0, &Fld<float>(this, 0x7a8), g_cfg3EC32C, 0.0f, 0.0f, 0, 0);
-    g_valueDB->m_registry.RegisterFloat("Min Volume", g_trkGroup3EC3C0, &Fld<float>(this, 0x7ac), g_cfg3EC32C, 0.0f, 0.0f, 0, 0);
+    g_crashStreamScale = g_crashStreamScaleStart;
+    g_valueDB->m_registry.RegisterFloat("Max Impulse", g_payloadBarrelGroup, &Fld<float>(this, 0x730), g_payloadSoundCfg, 0.0f, 0.0f, 0, 0);
+    g_valueDB->m_registry.RegisterFloat("Min Impulse", g_payloadBarrelGroup, &Fld<float>(this, 0x734), g_payloadSoundCfg, 0.0f, 0.0f, 0, 0);
+    g_valueDB->m_registry.RegisterFloat("Max Volume", g_payloadBarrelGroup, &Fld<float>(this, 0x738), g_payloadSoundCfg, 0.0f, 0.0f, 0, 0);
+    g_valueDB->m_registry.RegisterFloat("Min Volume", g_payloadBarrelGroup, &Fld<float>(this, 0x73c), g_payloadSoundCfg, 0.0f, 0.0f, 0, 0);
+    g_valueDB->m_registry.RegisterFloat("Max Impulse", g_payloadCrateGroup, &Fld<float>(this, 0x740), g_payloadSoundCfg, 0.0f, 0.0f, 0, 0);
+    g_valueDB->m_registry.RegisterFloat("Min Impulse", g_payloadCrateGroup, &Fld<float>(this, 0x744), g_payloadSoundCfg, 0.0f, 0.0f, 0, 0);
+    g_valueDB->m_registry.RegisterFloat("Max Volume", g_payloadCrateGroup, &Fld<float>(this, 0x748), g_payloadSoundCfg, 0.0f, 0.0f, 0, 0);
+    g_valueDB->m_registry.RegisterFloat("Min Volume", g_payloadCrateGroup, &Fld<float>(this, 0x74c), g_payloadSoundCfg, 0.0f, 0.0f, 0, 0);
+    g_valueDB->m_registry.RegisterFloat("Max Impulse", g_payloadBoatGroup, &Fld<float>(this, 0x750), g_payloadSoundCfg, 0.0f, 0.0f, 0, 0);
+    g_valueDB->m_registry.RegisterFloat("Min Impulse", g_payloadBoatGroup, &Fld<float>(this, 0x754), g_payloadSoundCfg, 0.0f, 0.0f, 0, 0);
+    g_valueDB->m_registry.RegisterFloat("Max Volume", g_payloadBoatGroup, &Fld<float>(this, 0x758), g_payloadSoundCfg, 0.0f, 0.0f, 0, 0);
+    g_valueDB->m_registry.RegisterFloat("Min Volume", g_payloadBoatGroup, &Fld<float>(this, 0x75c), g_payloadSoundCfg, 0.0f, 0.0f, 0, 0);
+    g_valueDB->m_registry.RegisterFloat("Max Impulse", g_payloadHayBaleGroup, &Fld<float>(this, 0x760), g_payloadSoundCfg, 0.0f, 0.0f, 0, 0);
+    g_valueDB->m_registry.RegisterFloat("Min Impulse", g_payloadHayBaleGroup, &Fld<float>(this, 0x764), g_payloadSoundCfg, 0.0f, 0.0f, 0, 0);
+    g_valueDB->m_registry.RegisterFloat("Max Volume", g_payloadHayBaleGroup, &Fld<float>(this, 0x768), g_payloadSoundCfg, 0.0f, 0.0f, 0, 0);
+    g_valueDB->m_registry.RegisterFloat("Min Volume", g_payloadHayBaleGroup, &Fld<float>(this, 0x76c), g_payloadSoundCfg, 0.0f, 0.0f, 0, 0);
+    g_valueDB->m_registry.RegisterFloat("Max Impulse", g_payloadHayDrumGroup, &Fld<float>(this, 0x770), g_payloadSoundCfg, 0.0f, 0.0f, 0, 0);
+    g_valueDB->m_registry.RegisterFloat("Min Impulse", g_payloadHayDrumGroup, &Fld<float>(this, 0x774), g_payloadSoundCfg, 0.0f, 0.0f, 0, 0);
+    g_valueDB->m_registry.RegisterFloat("Max Volume", g_payloadHayDrumGroup, &Fld<float>(this, 0x778), g_payloadSoundCfg, 0.0f, 0.0f, 0, 0);
+    g_valueDB->m_registry.RegisterFloat("Min Volume", g_payloadHayDrumGroup, &Fld<float>(this, 0x77c), g_payloadSoundCfg, 0.0f, 0.0f, 0, 0);
+    g_valueDB->m_registry.RegisterFloat("Max Impulse", g_payloadCableDrumGroup, &Fld<float>(this, 0x780), g_payloadSoundCfg, 0.0f, 0.0f, 0, 0);
+    g_valueDB->m_registry.RegisterFloat("Min Impulse", g_payloadCableDrumGroup, &Fld<float>(this, 0x784), g_payloadSoundCfg, 0.0f, 0.0f, 0, 0);
+    g_valueDB->m_registry.RegisterFloat("Max Volume", g_payloadCableDrumGroup, &Fld<float>(this, 0x788), g_payloadSoundCfg, 0.0f, 0.0f, 0, 0);
+    g_valueDB->m_registry.RegisterFloat("Min Volume", g_payloadCableDrumGroup, &Fld<float>(this, 0x78c), g_payloadSoundCfg, 0.0f, 0.0f, 0, 0);
+    g_valueDB->m_registry.RegisterFloat("Max Impulse", g_payloadContainerGroup, &Fld<float>(this, 0x790), g_payloadSoundCfg, 0.0f, 0.0f, 0, 0);
+    g_valueDB->m_registry.RegisterFloat("Min Impulse", g_payloadContainerGroup, &Fld<float>(this, 0x794), g_payloadSoundCfg, 0.0f, 0.0f, 0, 0);
+    g_valueDB->m_registry.RegisterFloat("Max Volume", g_payloadContainerGroup, &Fld<float>(this, 0x798), g_payloadSoundCfg, 0.0f, 0.0f, 0, 0);
+    g_valueDB->m_registry.RegisterFloat("Min Volume", g_payloadContainerGroup, &Fld<float>(this, 0x79c), g_payloadSoundCfg, 0.0f, 0.0f, 0, 0);
+    g_valueDB->m_registry.RegisterFloat("Max Impulse", g_payloadLogGroup, &Fld<float>(this, 0x7a0), g_payloadSoundCfg, 0.0f, 0.0f, 0, 0);
+    g_valueDB->m_registry.RegisterFloat("Min Impulse", g_payloadLogGroup, &Fld<float>(this, 0x7a4), g_payloadSoundCfg, 0.0f, 0.0f, 0, 0);
+    g_valueDB->m_registry.RegisterFloat("Max Volume", g_payloadLogGroup, &Fld<float>(this, 0x7a8), g_payloadSoundCfg, 0.0f, 0.0f, 0, 0);
+    g_valueDB->m_registry.RegisterFloat("Min Volume", g_payloadLogGroup, &Fld<float>(this, 0x7ac), g_payloadSoundCfg, 0.0f, 0.0f, 0, 0);
 }
 
 // FUNCTION: 0x0014b3d0
@@ -546,21 +546,21 @@ void CAudioGame1150::Init()
         g_audio3EC42C = 0;
     }
 }
-#define g_752D80 IN_OBJECT(g_world, 0x144380, bool *)  // 0x00752D80
-extern const char *g_trkPropGroup3EC388;    // 0x003EC388 "Sound/Prop/Cone/"
-extern const char *g_trkPropGroup3EC38C;    // 0x003EC38C "Sound/Prop/Card Box/"
-extern const char *g_trkPropGroup3EC390;    // 0x003EC390 "Sound/Prop/Metal Box/"
-extern const char *g_trkPropGroup3EC394;    // 0x003EC394 "Sound/Prop/Woodbox/"
-extern const char *g_trkPropGroup3EC398;    // 0x003EC398 "Sound/Prop/Signpost/"
-extern const char *g_trkPropGroup3EC39C;    // 0x003EC39C "Sound/Prop/Barrier/"
-extern const char *g_trkPropGroup3EC3A0;    // 0x003EC3A0 "Sound/Prop/Metal Barrier/"
-extern const char *g_trkStreamName3EC3C8;   // 0x003EC3C8 "crash3.rws"
-extern const CgsID kTrkAlarmId39CB30;       // 0x0039CB30 (generic bank: +0x84C, the second car alarm)
-extern const CgsID kTrkSoundId39CB48;       // 0x0039CB48 (track bank -> +0x844)
-extern const CgsID kTrkSoundId39CB40;       // 0x0039CB40 (track bank -> +0x848)
-extern const CgsID kTrkSoundId39CB50;       // 0x0039CB50 (track bank -> +0x858)
-extern const CgsID kTrkSoundId39CB60;       // 0x0039CB60 (track bank -> +0x85C)
-extern const CgsID kTrkLoopId39CB80;        // 0x0039CB80 (track bank, looped -> +0x854, the scrape loop)
+#define g_crashSceneActive IN_OBJECT(g_world, 0x144380, bool *)  // 0x00752D80
+extern const char *g_propConeGroup;    // 0x003EC388 "Sound/Prop/Cone/"
+extern const char *g_propCardBoxGroup;    // 0x003EC38C "Sound/Prop/Card Box/"
+extern const char *g_propMetalBoxGroup;    // 0x003EC390 "Sound/Prop/Metal Box/"
+extern const char *g_propWoodBoxGroup;    // 0x003EC394 "Sound/Prop/Woodbox/"
+extern const char *g_propSignpostGroup;    // 0x003EC398 "Sound/Prop/Signpost/"
+extern const char *g_propBarrierGroup;    // 0x003EC39C "Sound/Prop/Barrier/"
+extern const char *g_propMetalBarrierGroup;    // 0x003EC3A0 "Sound/Prop/Metal Barrier/"
+extern const char *g_crash3StreamName;   // 0x003EC3C8 "crash3.rws"
+extern const CgsID kCrashHornSound;       // 0x0039CB30 (generic bank: +0x84C, the second car alarm)
+extern const CgsID kCreakSound;       // 0x0039CB48 (track bank -> +0x844)
+extern const CgsID kAtmosSound;       // 0x0039CB40 (track bank -> +0x848)
+extern const CgsID kCarFireSound;       // 0x0039CB50 (track bank -> +0x858)
+extern const CgsID kHeartSound;       // 0x0039CB60 (track bank -> +0x85C)
+extern const CgsID kGlassDebrisSound;        // 0x0039CB80 (track bank, looped -> +0x854, the scrape loop)
 
 // The game-mode rules object's type queries, slots 36/37 (the same view as sfxplayer.cpp's).
 class CTrkModeTypes
@@ -654,13 +654,13 @@ bool CAudioGame1150::Prepare()
         g_valueDB->m_registry.RegisterFloat("Min Impulse", grp, &Fld<float>(this, b + 0), cfg, 0.0f, 0.0f, 0, 0); \
         g_valueDB->m_registry.RegisterFloat("Max Volume", grp, &Fld<float>(this, b + 0xC), cfg, 0.0f, 0.0f, 0, 0); \
         g_valueDB->m_registry.RegisterFloat("Min Volume", grp, &Fld<float>(this, b + 8), cfg, 0.0f, 0.0f, 0, 0);
-        TRK_REG_GROUP(g_trkPropGroup3EC388, 0x1B0)
-        TRK_REG_GROUP(g_trkPropGroup3EC38C, 0x240)
-        TRK_REG_GROUP(g_trkPropGroup3EC390, 0x1E0)
-        TRK_REG_GROUP(g_trkPropGroup3EC394, 0x1C8)
-        TRK_REG_GROUP(g_trkPropGroup3EC398, 0x228)
-        TRK_REG_GROUP(g_trkPropGroup3EC39C, 0x1F8)
-        TRK_REG_GROUP(g_trkPropGroup3EC3A0, 0x210)
+        TRK_REG_GROUP(g_propConeGroup, 0x1B0)
+        TRK_REG_GROUP(g_propCardBoxGroup, 0x240)
+        TRK_REG_GROUP(g_propMetalBoxGroup, 0x1E0)
+        TRK_REG_GROUP(g_propWoodBoxGroup, 0x1C8)
+        TRK_REG_GROUP(g_propSignpostGroup, 0x228)
+        TRK_REG_GROUP(g_propBarrierGroup, 0x1F8)
+        TRK_REG_GROUP(g_propMetalBarrierGroup, 0x210)
 #undef TRK_REG_GROUP
         Fld<bool>(this, 0x8D8) = true;
         t->SelectTrackIndex();
@@ -687,11 +687,11 @@ bool CAudioGame1150::Prepare()
         Fld<bool>(this, 0x8CA) = false;
         for (int k = 0; k < 8; k++)
             Fld<char>(this, 0x514 + k) = 0;
-        Fld<CSound *>(this, 0x84C) = g_soundMgr.m_banks.FindSound(&kTrkAlarmId39CB30, 0);
-        Fld<CSound *>(this, 0x844) = FindBankSound(t->m_bank, &kTrkSoundId39CB48, 0);
-        Fld<CSound *>(this, 0x848) = FindBankSound(t->m_bank, &kTrkSoundId39CB40, 0);
-        Fld<CSound *>(this, 0x858) = FindBankSound(t->m_bank, &kTrkSoundId39CB50, 0);
-        Fld<CSound *>(this, 0x85C) = FindBankSound(t->m_bank, &kTrkSoundId39CB60, 0);
+        Fld<CSound *>(this, 0x84C) = g_soundMgr.m_banks.FindSound(&kCrashHornSound, 0);
+        Fld<CSound *>(this, 0x844) = FindBankSound(t->m_bank, &kCreakSound, 0);
+        Fld<CSound *>(this, 0x848) = FindBankSound(t->m_bank, &kAtmosSound, 0);
+        Fld<CSound *>(this, 0x858) = FindBankSound(t->m_bank, &kCarFireSound, 0);
+        Fld<CSound *>(this, 0x85C) = FindBankSound(t->m_bank, &kHeartSound, 0);
         TrkStopSfxVoice(Fld<CSfxVoice *>(this, 0x868));
         TrkStopSfxVoice(Fld<CSfxVoice *>(this, 0x860));
         TrkStopSfxVoice(Fld<CSfxVoice *>(this, 0x870));
@@ -712,10 +712,10 @@ bool CAudioGame1150::Prepare()
         Fld<bool>(this, 0x8D7) = false;
         for (int i = 0; i < 6; i++)
             ((CAmbientAudio *)&t->m_loops[i])->Reset();
-        Fld<CSound *>(this, 0x854) = FindBankSound(t->m_bank, &kTrkLoopId39CB80, 1);
+        Fld<CSound *>(this, 0x854) = FindBankSound(t->m_bank, &kGlassDebrisSound, 1);
         TrkStopSfxVoice(Fld<CSfxVoice *>(this, 0x864));
         Fld<int>(this, 0x864) = 0;
-        if (!g_752D80) {
+        if (!g_crashSceneActive) {
             if (g_raceState.numLocal == 1) {
                 CStreamVoice *s = Fld<CStreamVoice *>(this, 0x884);
                 if (!s)
@@ -777,7 +777,7 @@ bool CAudioGame1150::Prepare()
             Fld<CStreamVoice *>(this, 0x888) = ((CFeVoicePool *)&g_soundMgr.m_voicePool)->Acquire(0);
         }
         t->GetTrackSoundDir(&Fld<char>(this, 0x4E2));
-        strcat(&Fld<char>(this, 0x4E2), g_trkStreamName3EC3C8);
+        strcat(&Fld<char>(this, 0x4E2), g_crash3StreamName);
         Fld<int>(this, 0) = 3;
     }
 wait_stream:
@@ -1391,37 +1391,37 @@ void CTrackAudio::PlayPayloadHit(CCarEntity *car, float t)
     params.m_z = pos->z;
     switch (key) {
     case 0x55784E69E8000000ui64:
-        id = kRockIdA[(signed char)At<char>(0x8C1)];
+        id = kBoatPayloadSounds[(signed char)At<char>(0x8C1)];
         params.m_volume = ImpactVolume(t, At<SImpactWindow>(0x750));
         break;
     case 0x537E8FD3B1000000ui64:
-        id = kRockIdB[(signed char)At<char>(0x8C1)];
+        id = kBarrelPayloadSounds[(signed char)At<char>(0x8C1)];
         params.m_volume = ImpactVolume(t, At<SImpactWindow>(0x730));
         break;
     case 0x5970064FC9FA8000ui64:
-        id = kRockIdC[(signed char)At<char>(0x8C1)];
+        id = kCableDrumPayloadSounds[(signed char)At<char>(0x8C1)];
         params.m_volume = ImpactVolume(t, At<SImpactWindow>(0x780));
         break;
     case 0x5B568999817A5C00ui64:
-        id = kRockIdD[(signed char)At<char>(0x8C1)];
+        id = kContainerPayloadSounds[(signed char)At<char>(0x8C1)];
         params.m_volume = ImpactVolume(t, At<SImpactWindow>(0x790));
         break;
     case 0x5BBA30EB90C68000ui64:
-        id = kRockIdE[(signed char)At<char>(0x8C1)];
+        id = kCratePayloadSounds[(signed char)At<char>(0x8C1)];
         params.m_volume = ImpactVolume(t, At<SImpactWindow>(0x740));
         break;
     case 0x8FB24F74B8000000ui64:
-        id = kRockIdH[(signed char)At<char>(0x8C1)];
+        id = kLogPayloadSounds[(signed char)At<char>(0x8C1)];
         if (At<float>(0x7A4) >= t)
             return;
         params.m_volume = ImpactVolume(t, At<SImpactWindow>(0x7A0));
         break;
     case 0x76716724D9535000ui64:
-        id = kRockIdG[(signed char)At<char>(0x8C1)];
+        id = kHayDrumPayloadSounds[(signed char)At<char>(0x8C1)];
         params.m_volume = ImpactVolume(t, At<SImpactWindow>(0x770));
         break;
     case 0x76716724D92C4000ui64:
-        id = kRockIdF[(signed char)At<char>(0x8C1)];
+        id = kHayBalePayloadSounds[(signed char)At<char>(0x8C1)];
         params.m_volume = ImpactVolume(t, At<SImpactWindow>(0x760));
         break;
     }
@@ -1721,7 +1721,7 @@ void CTrackAudio::PlayLargePartDeform(const CVec4 *pos, float time)
     params.m_z = pos->z;
     params.m_volume = (At<float>(0x5EC) - At<float>(0x5E8)) * progress + At<float>(0x5E8);
     params.m_pitch = 1.0f;
-    params.m_sound = FindBankSound(At<void *>(0x880), &kCueSound1, 1);
+    params.m_sound = FindBankSound(At<void *>(0x880), &kLargeDeformSound, 1);
     float rateScale = Jitter(g_k3A69C4) * pitch;
     params.m_frequency = rateScale * (float)params.m_sound->m_data->m_sampleRate;
     params.m_priority = 3;
@@ -1752,7 +1752,7 @@ void CTrackAudio::PlaySmallPartDeform(const CVec4 *pos, float time)
     params.m_z = pos->z;
     params.m_volume = (At<float>(0x604) - At<float>(0x600)) * windowFrac + At<float>(0x600);
     params.m_pitch = 1.0f;
-    params.m_sound = FindBankSound(At<void *>(0x880), &kCueSound2, 1);
+    params.m_sound = FindBankSound(At<void *>(0x880), &kSmallDeformSound, 1);
     float rateScale = Jitter(g_k3A69C4) * pitch;
     params.m_frequency = rateScale * (float)params.m_sound->m_data->m_sampleRate;
     params.m_priority = 3;
@@ -2046,7 +2046,7 @@ void CTrackAudio::PlayLargePartRemove(const CVec4 *pos, float time)
     params.m_z = pos->z;
     params.m_volume = (At<float>(0x61C) - At<float>(0x618)) * fade + At<float>(0x618);
     params.m_pitch = 1.0f;
-    params.m_sound = FindBankSound(At<void *>(0x880), &kCueSound3, 1);
+    params.m_sound = FindBankSound(At<void *>(0x880), &kLargeRemoveSound, 1);
     float rateScale = Jitter(g_k3A69C4) * pitch;
     params.m_frequency = rateScale * (float)params.m_sound->m_data->m_sampleRate;
     if (g_game.IsCrashMode()) {
@@ -2082,7 +2082,7 @@ void CTrackAudio::PlaySmallPartRemove(const CVec4 *pos, float time)
     params.m_z = pos->z;
     params.m_volume = (At<float>(0x634) - At<float>(0x630)) * fade + At<float>(0x630);
     params.m_pitch = 1.0f;
-    params.m_sound = FindBankSound(At<void *>(0x880), &kCueSound4, 1);
+    params.m_sound = FindBankSound(At<void *>(0x880), &kSmallRemoveSound, 1);
     float rateScale = Jitter(g_k3A69C4) * pitch;
     params.m_frequency = rateScale * (float)params.m_sound->m_data->m_sampleRate;
     if (g_game.IsCrashMode()) {
@@ -2146,7 +2146,7 @@ void CTrackAudio::PlayLargeBodyPartHit(const CVec4 *pos, float time, char useAlt
     params.m_z = pos->z;
     params.m_volume = volume;
     params.m_pitch = 1.0f;
-    params.m_sound = FindBankSound(win->m_bank, &kCueSound5, 1);
+    params.m_sound = FindBankSound(win->m_bank, &kLargeBodyPartSound, 1);
     float jitter = Jitter(g_k3A69C4) * pitch;
     params.m_frequency = (float)params.m_sound->m_data->m_sampleRate * jitter;
     if (g_game.IsCrashMode()) {
@@ -2195,7 +2195,7 @@ void CTrackAudio::PlaySmallBodyPartHit(const CVec4 *pos, float time, char useAlt
     params.m_z = pos->z;
     params.m_volume = volume;
     params.m_pitch = 1.0f;
-    params.m_sound = FindBankSound(r->m_bank, &kCueSound6, 1);
+    params.m_sound = FindBankSound(r->m_bank, &kSmallBodyPartSound, 1);
     float jitter = Jitter(g_k3A69C4) * pitch;
     params.m_frequency = (float)params.m_sound->m_data->m_sampleRate * jitter;
     if (g_game.IsCrashMode()) {
@@ -2242,7 +2242,7 @@ void CTrackAudio::PlayWheelHit(bool useVolumeA, const CVec4 *pos, float time)
     params.m_z = pos->z;
     params.m_volume = volume;
     params.m_pitch = 1.0f;
-    params.m_sound = FindBankSound(fade->m_bank, &kFadeSoundId, 1);
+    params.m_sound = FindBankSound(fade->m_bank, &kLooseWheelSound, 1);
     float jitter = Jitter(g_k3A69C4) * pitch;
     params.m_frequency = (float)params.m_sound->m_data->m_sampleRate * jitter;
     if (!fade->m_8DF) {
@@ -2536,11 +2536,11 @@ void CTrackAudio::UpdateCrashStreams(bool active)
         if (!g_game.IsCrashMode()) {
             if (g_clockState != 1) {
                 ((CChannelLevels *) At < CStreamVoice * > (0x884))->m_level[0] = 0.0f;
-                // g_audio3EC418 starts as 0.7, but LoadTuningDefaults sets it to g_audio3EC41C = 2.0.
-                ((CChannelLevels *) At < CStreamVoice * > (0x884))->m_level[1] = At < float > (0x834) * g_audio3EC418;
+                // g_crashStreamScale starts as 0.7, but LoadTuningDefaults sets it to g_crashStreamScaleStart = 2.0.
+                ((CChannelLevels *) At < CStreamVoice * > (0x884))->m_level[1] = At < float > (0x834) * g_crashStreamScale;
                 At < bool > (0x8DF) = 1;
             } else {
-                ((CChannelLevels *) At < CStreamVoice * > (0x884))->m_level[0] = At < float > (0x834) * g_audio3EC418;
+                ((CChannelLevels *) At < CStreamVoice * > (0x884))->m_level[0] = At < float > (0x834) * g_crashStreamScale;
                 ((CChannelLevels *) At < CStreamVoice * > (0x884))->m_level[1] = 0.0f;
                 At < bool > (0x8DF) = 0;
             }
@@ -2574,7 +2574,7 @@ void CTrackAudio::UpdateCrashStreams(bool active)
             At < bool > (0x8DC) = 0;
         } else {
             float left = (At < float > (0x8B4) - g_worldTime) * 2.0f;
-            ((CChannelLevels *) At < CStreamVoice * > (0x884))->SetLevel(At < bool > (0x8C0), left * (At < float > (0x834) * g_audio3EC418));
+            ((CChannelLevels *) At < CStreamVoice * > (0x884))->SetLevel(At < bool > (0x8C0), left * (At < float > (0x834) * g_crashStreamScale));
         }
     }
     CStreamVoice *s = At < CStreamVoice * > (0x884);
@@ -2737,10 +2737,10 @@ void CTrackAudio::PlayExplosion(const CVec4 *pos)
     float volume;
     if (hudHidden) {
         g_engineDuckTime = g_worldTime + 0.75f;
-        sound = FindBankSound(At<void *>(0x880), &kLoudSoundId, 1);
+        sound = FindBankSound(At<void *>(0x880), &kLoudExplosionSound, 1);
         volume = 1.0f;
     } else {
-        sound = FindBankSound(At<void *>(0x880), &kQuietSoundId, 1);
+        sound = FindBankSound(At<void *>(0x880), &kQuietExplosionSound, 1);
         volume = 0.5f;
     }
     params.m_volume = volume;
@@ -2780,12 +2780,12 @@ __declspec(noinline) bool CTrackAudio::IsInListenerCone(int idx, const CVec4 *po
     return ClampedDotR(dir, d) > cosLimit ? 1 : 0;
 }
 
-extern unsigned int g_audio3EC404;                       // 0x003EC404
-extern float g_audio3EC408;             // 0x003EC408 (volume of the alarm loop)
+extern unsigned int g_hornOdds;                       // 0x003EC404
+extern float g_hornLoopVolume;             // 0x003EC408 (volume of the alarm loop)
 
 // FUNCTION: 0x00151990
 // Keeps the car-alarm loop voice (+0x868) running: while a local racer's car is flagged, it
-// randomly (one pick in g_audio3EC404, additive generator) starts the loop, then follows that
+// randomly (one pick in g_hornOdds, additive generator) starts the loop, then follows that
 // car's position and velocity and fades the voice; stops it when no local racer is flagged.
 void CTrackAudio::UpdateHornLoop()
 {
@@ -2807,9 +2807,9 @@ void CTrackAudio::UpdateHornLoop()
                 m_randA = (m_randA << 16) + (m_randA >> 16);
                 m_randA += m_randB;
                 m_randB += m_randA;
-                if ((unsigned)m_randA % g_audio3EC404 == 0) {
+                if ((unsigned)m_randA % g_hornOdds == 0) {
                     float startTime;
-                    StartLoop(&pos, m_hornSound, g_audio3EC408, (CSoundParams *)&At<char>(0x7E8),
+                    StartLoop(&pos, m_hornSound, g_hornLoopVolume, (CSoundParams *)&At<char>(0x7E8),
                                 (CVoice **)&At<char>(0x868), &startTime);
                     At<signed char>(0x8D3) = (signed char)racerIndex;
                     At<bool>(0x8D6) = true;
@@ -2823,15 +2823,15 @@ void CTrackAudio::UpdateHornLoop()
             At<float>(0x7F4) = vel.x;
             At<float>(0x7F8) = vel.y;
             At<float>(0x7FC) = vel.z;
-            ((CSoundParams *)&At<char>(0x7E8))->UpdateFade(&pos, (CVoice **)&At<char>(0x868), g_worldTime, 1.0f, g_audio3EC408);
+            ((CSoundParams *)&At<char>(0x7E8))->UpdateFade(&pos, (CVoice **)&At<char>(0x868), g_worldTime, 1.0f, g_hornLoopVolume);
         }
     }
     if (!flaggedCount)
         ReleaseVoice(At<CSfxVoice *>(0x868));
 }
 
-int g_ambientFlag4A1DD0 = 0;                             // 0x004A1DD0
-extern float g_audio3EC40C;             // 0x003EC40C (volume of the alarm loop; defined at the end of the file)
+int g_forceRadiatorSteam = 0;                             // 0x004A1DD0
+extern float g_radiatorSteamVolume;             // 0x003EC40C (volume of the alarm loop; defined at the end of the file)
 
 // FUNCTION: 0x00151b70
 // Like UpdateFireLoop for the second loop voice (+0x860): starts it for the first local racer whose
@@ -2849,12 +2849,12 @@ void CTrackAudio::UpdateRadiatorSteam()
         active = 0;
         pos.z = p.z;
         if (racer->m_info &&
-            (((racer->m_info->m_car->m_1016 & 0x0F) && racer->m_18FA) || g_ambientFlag4A1DD0)) {
+            (((racer->m_info->m_car->m_1016 & 0x0F) && racer->m_18FA) || g_forceRadiatorSteam)) {
             active = 1;
             if (!At<CVoice *>(0x860)) {
                 float startTime;
                 CSound *sound = At<CSound *>(0x840) = FindBankSound(At<void *>(0x880), &kRadiatorSteamSound, 1);
-                StartLoop(&pos, sound, g_audio3EC40C, (CSoundParams *)&At<char>(0x3E0),
+                StartLoop(&pos, sound, g_radiatorSteamVolume, (CSoundParams *)&At<char>(0x3E0),
                             (CVoice **)&At<char>(0x860), &startTime);
                 At<signed char>(0x8D2) = (signed char)i;
                 At<bool>(0x8D6) = active;
@@ -2864,7 +2864,7 @@ void CTrackAudio::UpdateRadiatorSteam()
                 At<float>(0x3EC) = vel.x;
                 At<float>(0x3F0) = vel.y;
                 At<float>(0x3F4) = vel.z;
-                ((CSoundParams *)&At<char>(0x3E0))->UpdateFade(&pos, (CVoice **)&At<char>(0x860), g_worldTime, 1.0f, g_audio3EC40C);
+                ((CSoundParams *)&At<char>(0x3E0))->UpdateFade(&pos, (CVoice **)&At<char>(0x860), g_worldTime, 1.0f, g_radiatorSteamVolume);
             }
         }
     }
@@ -2883,7 +2883,7 @@ void CTrackAudio::UpdateRadiatorSteam()
     }
 }
 
-extern float g_audio3EC410;             // 0x003EC410 (volume of the track loops; defined at the end of the file)
+extern float g_carFireVolume;             // 0x003EC410 (volume of the track loops; defined at the end of the file)
 
 // FUNCTION: 0x00151d30
 // Keeps the loop voice (+0x878) of the first local racer whose car state asks for it: starts it, moves it with
@@ -2903,7 +2903,7 @@ void CTrackAudio::UpdateFireLoop()
             active = 1;
             if (!At<CVoice *>(0x878)) {
                 float startTime;
-                StartLoop(&pos, At<CSound *>(0x858), g_audio3EC410, (CSoundParams *)&At<char>(0x428),
+                StartLoop(&pos, At<CSound *>(0x858), g_carFireVolume, (CSoundParams *)&At<char>(0x428),
                             (CVoice **)&At<char>(0x878), &startTime);
                 At<signed char>(0x8D5) = (signed char)i;
                 At<bool>(0x8D6) = active;
@@ -2913,7 +2913,7 @@ void CTrackAudio::UpdateFireLoop()
                 At<float>(0x434) = vel.x;
                 At<float>(0x438) = vel.y;
                 At<float>(0x43C) = vel.z;
-                ((CSoundParams *)&At<char>(0x428))->UpdateFade(&pos, (CVoice **)&At<char>(0x878), g_worldTime, 1.0f, g_audio3EC410);
+                ((CSoundParams *)&At<char>(0x428))->UpdateFade(&pos, (CVoice **)&At<char>(0x878), g_worldTime, 1.0f, g_carFireVolume);
             }
         }
     }

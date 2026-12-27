@@ -120,16 +120,16 @@ struct CPad;
 #define g_raceViewFlag IN_OBJECT(g_game, 0x28974, bool *)  // 0x004CFB14
 
 // Fields of g_game that CB3Game does not name.
-#define g_race2E1ED IN_OBJECT(g_game, 0x2e1ed, bool *)  // 0x004D538D
-#define g_race2E1EE IN_OBJECT(g_game, 0x2e1ee, bool *)  // 0x004D538E
-#define g_race2E1F0 IN_OBJECT(g_game, 0x2e1f0, int *)  // 0x004D5390
+#define g_frameSaverOn IN_OBJECT(g_game, 0x2e1ed, bool *)  // 0x004D538D
+#define g_screenSaverOn IN_OBJECT(g_game, 0x2e1ee, bool *)  // 0x004D538E
+#define g_frameTimerMode IN_OBJECT(g_game, 0x2e1f0, int *)  // 0x004D5390
 
-#define g_40E128 IN_OBJECT(g_vehicleAudioMgr, 0x8, int *)  // 0x0040E128
+#define g_audioNumPlayers IN_OBJECT(g_vehicleAudioMgr, 0x8, int *)  // 0x0040E128
 
 // Lap count source of the base GetLapCount.
 struct CLapSource { char pad[0x3B8]; int laps; };
 #define g_735520 IN_OBJECT(g_world, 0x126b20, int *)  // 0x00735520
-#define g_735524 IN_OBJECT(g_world, 0x126b24, CLapSource **)  // 0x00735524
+#define g_currentEvent IN_OBJECT(g_world, 0x126b24, CLapSource **)  // 0x00735524
 
 // The game-mode objects inside g_game whose HUD state the online task leaves alone.
 #ifndef OWN_g_modeA
@@ -189,9 +189,9 @@ void DrawRaceMessages(CRacer *racer);   // 0x0001A1E0 (racer=EAX; countdown and 
 
 
 #ifndef OWN_g_fe_5A3759
-#define g_fe_5A3759 IN_OBJECT(g_netSession, 0x30dd9, bool *)  // 0x005A3759 (frontend/femode.h)
+#define g_onlineStage IN_OBJECT(g_netSession, 0x30dd9, bool *)  // 0x005A3759 (frontend/femode.h)
 #else
-extern bool g_fe_5A3759;  // 0x005A3759
+extern bool g_onlineStage;  // 0x005A3759
 #endif
 
 #endif

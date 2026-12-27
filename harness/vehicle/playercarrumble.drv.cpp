@@ -46,14 +46,14 @@ CVec4       g_va, g_vb;
 CVehicleTuning *g_tuning;
 int         g_netStampLead8 = -1;           // 0x003EBDC0
 bool        g_netClockFlag;                 // 0x004A1D8C
-float g_audio3EBFD0 = 1.0f;                 // 0x003EBFD0
-// esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_audio3EBFD0
-// esc316: g_60EA24 escaped again: 0x60EA24 is g_raceClock.m_newRate (CRaceClock +0x24 at 0x60EA00), a field of an
+float g_soundPitchScale = 1.0f;                 // 0x003EBFD0
+// esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_soundPitchScale
+// esc316: g_timeScaleMode escaped again: 0x60EA24 is g_raceClock.m_newRate (CRaceClock +0x24 at 0x60EA00), a field of an
 // object whose address the game takes (the esc310 rule); un-escaped, 0x119C00 went 1 -> 9.
-void *volatile harness_escape_pcr[] = { &g_carMgr, &g_game, &g_session, &g_sfx, &g_netStampLead8, &g_netClockFlag, &g_60EA24 };
+void *volatile harness_escape_pcr[] = { &g_carMgr, &g_game, &g_session, &g_sfx, &g_netStampLead8, &g_netClockFlag, &g_timeScaleMode };
 // esc690 (tools/escadd.py --each, 121 symbols): g_frameTime escapes as in the whole-program link (0x11F890
 // 123 -> 91, 0x123FD0 1086 -> 1080, 0x11ECF0 786 -> 770, nothing lost). Must stay unescaped: g_k39B2B0,
-// g_k3A69B4, g_audio3EBFD0 (each loses a MATCH), g_contactLock (0x11BC60 17 -> 36).
+// g_k3A69B4, g_soundPitchScale (each loses a MATCH), g_contactLock (0x11BC60 17 -> 36).
 void *volatile g_escPcr690[] = { &g_frameTime };
 bool (*volatile g_contactCb)(CMeshItem *, CB3CollidingBody *) = PlayerContactCallback;     // virtual/callback (0x11BBE0)
 char g_racers[0x27E0 * 2];                  // 0x0073A1D0
@@ -157,12 +157,12 @@ extern "C" __declspec(dllexport) void HarnessEntry4b(CPlayerCar *car, int dtBits
 }
 
 // 0x117870 slot 0 of C_vt_003B1160 (virtual-only in the game): this=ECX, dt bits pushed (ret 4); p565 promoted draft.
-void __fastcall Mvp_PlayerCarUpdate_117870(CPlayerCar *car, int, int arg);
+void __fastcall PlayerCarUpdate(CPlayerCar *car, int, int arg);
 // w43b: with the real rumble tail LTCG picked its own convention (car in EDI, arg in EAX): pinned to the game's (this=ECX, arg pushed).
-void *volatile harness_pin_updatecar = (void *)&Mvp_PlayerCarUpdate_117870;   // (not PIN_FUNC: the name would contain the TARGET substring)
+void *volatile harness_pin_updatecar = (void *)&PlayerCarUpdate;   // (not PIN_FUNC: the name would contain the TARGET substring)
 extern "C" __declspec(dllexport) void HarnessEntry4c(CPlayerCar *car, int dtBits)
 {
-    Mvp_PlayerCarUpdate_117870(car, 0, dtBits);
+    PlayerCarUpdate(car, 0, dtBits);
 }
 
 // 0x11FFA0 (not decompiled) calls 0x1202A0: mov eax,esi; mov ecx,type.

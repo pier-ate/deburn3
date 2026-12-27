@@ -12,7 +12,7 @@ struct SBootFadeB;
 #include "cg1/childgroup.h"
 
 // The boot stage, vtable 0x3A9154.
-class CBootTask : public CStageBase
+class CCarViewer : public CStageBase
 {
 public:
     virtual void Reset();               // 0x00012760

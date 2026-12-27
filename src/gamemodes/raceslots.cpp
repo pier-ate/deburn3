@@ -142,7 +142,7 @@ bool CModeRaceSlots::Prepare()
 // FUNCTION: 0x00026d30 ?Update@CModeRaceSlots@@UAEXXZ
 // Slot 2 of 0x3A9048/0x3A9770/0x3A9FB8 (tail of 0x3A9D50's): the race mode's per-frame state machine, the
 // sibling of CB3OfflineRoadRageLogic::Update 0x25050 without its car-part/V67/AI-driver steps. State 1 (intro): music
-// mode 4, then on the armed frame the menu flow goes to the in-race state 0x94413E497BA7576B (g_752D30 set:
+// mode 4, then on the armed frame the menu flow goes to the in-race state 0x94413E497BA7576B (g_raceClockHeld set:
 // the loading overlay ends), the race clock restarts and racer timers are armed; afterwards state 2 once
 // g_worldTime passes racer 0's start time. State 2 (racing): music mode 5; when every local racer is out
 // (racer+0x134C == 3) state 3 and back to the front end, else a pad A press picks the local player.
@@ -158,7 +158,7 @@ void CModeRaceSlots::Update()
         bool canStopMusic = true;
         g_sfxMixFlagsB |= 4;
         g_musicPlayer.m_fade = g_sfxScaleD;
-        g_musicFlag_40FBAE = true;
+        g_musicOn = true;
         if (prevMusicMode != 5) {
             g_musicPlayer.m_mode = 5;
             switch (prevMusicMode) {
@@ -219,7 +219,7 @@ void CModeRaceSlots::Update()
             self->m_state = 3;
             if (!g_noFrontEndReturn) {
                 g_game.current->owner->OnChallengeFinishDriving();
-                OnRaceFinished(g_463C78);
+                OnRaceFinished(g_raceRequest);
                 ChangeState(&g_menuFlow, 0x94413EA3518C496Cui64, 0);
             }
         } else if (g_game.pausedBy == -1 && !g_noFrontEndReturn) {
@@ -239,7 +239,7 @@ void CModeRaceSlots::Update()
             self->m_48 = -1.0f;
             if (armed) {
                 g_menuFlow.SetState(0x94413E497BA7576Bui64, 0);
-                g_752D30 = true;
+                g_raceClockHeld = true;
                 if (g_raceClock.m_running) {
                     g_raceClock.Update();
                     g_raceClock.m_running = false;
@@ -345,7 +345,7 @@ void CModeRaceSlots::OnCrashStart(CRacer *racer, const CRaceResult *result)
 // FUNCTION: 0x000273d0
 void CB3StageLogic::OnNonFatalCollision(CRacer *racer, int arg)
 {
-    Func_197920(&racer->progress.opponent->progress, arg);
+    HandleNonFatalCollision(&racer->progress.opponent->progress, arg);
 }
 
 // FUNCTION: 0x000273f0 ?OnTakedown@CModeSlots@@UAEXPAUCRacer@@0@Z
@@ -394,20 +394,20 @@ bool CModeRaceSlots::OnRaceCarCollision(int kind, CCarEntity *carA, CCarEntity *
         passed = ConfirmGrinding(racerA->progress.opponent, racerB->progress.opponent);
         break;
     case 3:
-        passed = Func_197D20((CCarEntity *)racerA, (CCarEntity *)racerB, (int)extra, 0);
+        passed = ConfirmTradePaint((CCarEntity *)racerA, (CCarEntity *)racerB, (int)extra, 0);
         break;
     case 4:
-        passed = Func_197D20((CCarEntity *)racerA, (CCarEntity *)racerB, (int)extra, 1);
+        passed = ConfirmTradePaint((CCarEntity *)racerA, (CCarEntity *)racerB, (int)extra, 1);
         break;
     case 5:
-        passed = Func_197BE0((CCarEntity *)racerA, false, (CCarEntity *)racerB, (int)extra);
+        passed = ConfirmSlam((CCarEntity *)racerA, false, (CCarEntity *)racerB, (int)extra);
         if (racerB->progress.opponent->progress.kind == 0)
             bonusEligible = true;
         else
             m_45 = false;
         break;
     case 6:
-        passed = Func_197BE0((CCarEntity *)racerA, true, (CCarEntity *)racerB, (int)extra);
+        passed = ConfirmSlam((CCarEntity *)racerA, true, (CCarEntity *)racerB, (int)extra);
         if (racerB->progress.opponent->progress.kind == 0)
             bonusEligible = true;
         else

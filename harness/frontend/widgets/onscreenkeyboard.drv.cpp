@@ -13,8 +13,8 @@
 #include "render/graphicsmgr.h"
 #define FE_WIDGETMGR_STORAGE
 
-#define g_fe_411C18 IN_OBJECT(g_soundMgr, 0x6908, bool *)  // 0x00411C18
-void *volatile g_escape5A8 = &g_fe_411C18;
+#define g_keyboardClosed IN_OBJECT(g_soundMgr, 0x6908, bool *)  // 0x00411C18
+void *volatile g_escape5A8 = &g_keyboardClosed;
 CB3OnScreenKeyboardComponent g_w5A8;
 
 // 0x3973C4: the key ids (kFeKeyShift on) are defined in the TU.
@@ -98,7 +98,7 @@ void CFeSpriteDef::SetupAnchoredRect(const void *data, const CVec2 *anchor, cons
 #include "../../../src/frontend/render/panelexsprite.cpp"
 void DrawFePanelEx(CFeSpriteDef *spr, void *ctx) { ASM_OPAQUE(); g_feSink[10] = (int)spr + (int)ctx; }
 // 0x1C4A60 (sprite=ESI, caller-pop; 8-aligned frame).
-void FeSpriteFunc_1C4A60(CFeSpriteDef *spr)
+void MeasureSpriteGrid(CFeSpriteDef *spr)
 { ASM_OPAQUE();   /* esc35: original is opaque (asm, tools/standinaudit.py) */
     ALIGN_NEED();
     g_feClob();
@@ -140,8 +140,8 @@ void DrawFeIconAnchored(const CFeIconXform *xf, const CFeImageBox *icon, const C
 int g_flatColourShift;
 // esc676: Draw2DStrip = the real batch2d.cpp body (r2d6 case file).
 #include "core/vec4init.h"
-extern CVec4F g_fe_4A33A0;
-void *volatile g_escape4A33 = &g_fe_4A33A0;
+extern CVec4F g_textCellColour;
+void *volatile g_escape4A33 = &g_textCellColour;
 #include "frontend/fetextrecord.h"
 struct CFeStyledCell;
 extern const char g_feKbCursor[];

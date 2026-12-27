@@ -50,7 +50,7 @@ const float krRoomTextOffsetY = 275.0f - krWaitBoxOriginY;              // 0x005
 inline float UnplacedConstants259(float r) { return r * krPopupWidth; }
 
 extern struct CFeHelpText g_feHelp;  // 0x0046889C
-#define g_fe_46889C IN_OBJECT(g_feHelp, 0, CFeHelpText *)  // 0x0046889C
+#define g_singleHelp IN_OBJECT(g_feHelp, 0, CFeHelpText *)  // 0x0046889C
 
 // FUNCTION: 0x000a4900 ?Activate@CB3OnlineLobbySelectPage@@
 // Makes this the current screen: the row text buffers and title, then the list of the lobbies (a = -1), or
@@ -82,7 +82,7 @@ bool CB3OnlineLobbySelectPage::Activate(int a, bool c)
     g_widgetMgr.m_heading.SetText(0xE, g_textBank->strings[0x6C]);
     g_widgetMgr.m_background.Open(0);
     if (a == -1) {
-        CFeHelpText *help = &g_fe_46889C;
+        CFeHelpText *help = &g_singleHelp;
         const unsigned short *helpText = g_textBank->strings[0x6F];
         help->list.pos = 0;
         help->text = helpText;
@@ -105,7 +105,7 @@ bool CB3OnlineLobbySelectPage::Activate(int a, bool c)
     m_roomId = a;
     if (!c) {
         m_state = 0;
-        if (g_fe_57BD1C) {
+        if (g_inLobbyGame) {
             g_netSession.ClearAllPlayers();
             g_netSession.m_lobby.LeaveGame();
         }

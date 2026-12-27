@@ -105,7 +105,7 @@ extern "C" __declspec(dllexport) void HarnessEntry(CCarView *car, CBodyView *bod
     DetachPart(ent, part);                              // 0x12314F: esi = part
     car->ReleasePayload();                                 // 0x1121AF: edi = car
     g_sink = car->IsTouchingHorizontalSurface(flags != 0);              // 0x12335B: esi = car
-    g_sink = Func_125D70(car, true, 30.0f);             // 0x105AB1: push 30.0; push 1; push esi
+    g_sink = IsTouchingLevelSurface(car, true, 30.0f);             // 0x105AB1: push 30.0; push 1; push esi
     vt->Arm((char)part, flags);                         // 0x11FD34: ecx = obj
     car->DetachAll(true);                             // 0x11561A: push 1
     car->DetachAll(false);                            // 0x120860

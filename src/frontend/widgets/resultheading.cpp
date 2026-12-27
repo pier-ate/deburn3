@@ -109,7 +109,7 @@ static __forceinline void FeSetPos(CFeSpriteDef *n, float x, float y)
 }
 
 #include "core/vec4init.h"
-extern CVec4F g_fe_4A32C0;              // 0x004A32C0 invisible, the colour at the start
+extern CVec4F g_resultHeadingStartColour;              // 0x004A32C0 invisible, the colour at the start
 
 // FUNCTION: 0x000c4170 ?Prepare@CB3EventFinishedComponent@@QAE_NXZ
 // Opens the heading with the texts of g_frontEndRequest: m_heading and, below it, m_caption (either may be missing).
@@ -123,7 +123,7 @@ bool CB3EventFinishedComponent::Prepare()
     m_root = (CFeSpriteDef *)FeAddChildInline(parent);
     FeResetRect(m_root);
     FeSetPos(m_root, krTitleBannerPivotX, krBannerY);
-    m_root->colour = g_fe_4A32C0;
+    m_root->colour = g_resultHeadingStartColour;
     const unsigned short *text = g_frontEndRequest.m_heading;
     if (text) {
         int len = 0;
@@ -150,7 +150,7 @@ bool CB3EventFinishedComponent::Prepare()
         m_spriteB = g_feFade.m_texDict.Alloc((int)m_root, layer);
         CVec2 pivot(0.5f, 0.0f);
         CVec2 pos(0.0f, krSubtitleDrop);
-        ((CHudSprite *)m_spriteB)->SetPromptText(g_graphicsManager.m_font, &pos, &pivot, (const CVec4 *)&g_fe_4A32C0, g_frontEndRequest.m_headingStyle, 1, 0, krSubtitleTextSize, (const wchar_t *)dst, 0, FLT_MAX);
+        ((CHudSprite *)m_spriteB)->SetPromptText(g_graphicsManager.m_font, &pos, &pivot, (const CVec4 *)&g_resultHeadingStartColour, g_frontEndRequest.m_headingStyle, 1, 0, krSubtitleTextSize, (const wchar_t *)dst, 0, FLT_MAX);
     }
     return true;
 }
@@ -230,4 +230,4 @@ void CB3EventFinishedComponent::Release()
 }
 
 #include "core/startvalue.h"
-CVec4F g_fe_4A32C0(0.0f, 0.0f, 0.0f, 0.0f);              // 0x004A32C0 the constructor must stay
+CVec4F g_resultHeadingStartColour(0.0f, 0.0f, 0.0f, 0.0f);              // 0x004A32C0 the constructor must stay

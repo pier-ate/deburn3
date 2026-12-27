@@ -152,8 +152,8 @@ void CMusicStream::OpenSong(int song) { g_mpSink = song; g_mpFp(); g_mpSink = m_
 
 extern const char *g_eaTraxMatch;
 extern const char *g_eaTraxSuffix;  extern const char *g_eaTraxLow;  extern const char *g_eaTraxHigh;  extern const char *g_eaTraxExt;  extern const char *g_eaTraxDir;
-#define g_audioVolumeA IN_OBJECT(g_game, 0x7035, signed char *)  // 0x004AE1D5
-void *volatile harness_escape_ea[] = {&g_audioVolumeA};
+#define g_optionMusicVolume IN_OBJECT(g_game, 0x7035, signed char *)  // 0x004AE1D5
+void *volatile harness_escape_ea[] = {&g_optionMusicVolume};
 
 // 0x1B2C60 Utf8ToUnicode: dst=EAX, src=EDX (second argument of a pinned __fastcall sink), size on the stack.
 static void __fastcall Utf8Sink(int a, const char *src) { g_mpSink = *src + a; }
@@ -166,10 +166,10 @@ void Utf8ToUnicode(const char *src, UTF16 *dst, int size)
     g_mpFp();
     g_mpSink = size;
 }
-extern float g_sfxScaleDefaults[];  extern float g_sfxScaleD;  extern float g_sfxScaleC;  extern float g_sfxScaleB;  extern float g_sfxScaleA;
+extern float g_sfxScaleDefaults[];  extern float g_sfxScaleD;  extern float g_menuMusicFadeScale;  extern float g_identVolumeScale;  extern float g_djVolumeScale;
 // g_sfxScaleC/D are not escaped: the game never takes their address, so LTCG schedules their loads
 // across pointer stores (SetMode's fade in 0x153F80, match_m18)
-void *volatile harness_escape_sfx[] = {&g_sfxScaleA, &g_sfxScaleB};   // esc284: g_sfxScaleDefaults unescaped (game W0 A0)
+void *volatile harness_escape_sfx[] = {&g_djVolumeScale, &g_identVolumeScale};   // esc284: g_sfxScaleDefaults unescaped (game W0 A0)
 
 // 0x155720: this=EAX.
 void CMusicStream::Init() { g_mpSink = m_state; g_mpFp(); }
@@ -241,10 +241,10 @@ PIN_METHOD(CMusicStream, Update, PFN_MsUpdate);
 #define g_numLocalRacers IN_OBJECT(g_world, 0x12b7c0, int *)  // 0x73A1C0 (read by UpdateStream)
 
 // p237_aud: globals and callees of CMusicPlayerImpl::UpdatePreRaceMusic (0x154800).
-#define g_fe_5A3759 IN_OBJECT(g_netSession, 0x30dd9, bool *)  // 0x5A3759
+#define g_onlineStage IN_OBJECT(g_netSession, 0x30dd9, bool *)  // 0x5A3759
 #define g_gameMode IN_OBJECT(g_eventRequest, 0x4, int *)  // 0x463AF4
 // esc312: re-escaped g_gameMode (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
-void *volatile harness_escape_154800[] = {&g_fe_5A3759, &g_numLocalRacers, &g_gameMode };
+void *volatile harness_escape_154800[] = {&g_onlineStage, &g_numLocalRacers, &g_gameMode };
 #include "cg1/audioengine.h"
 // 0x1CC110: this=ECX (pinned). esc189: the matched leaf body (src/cg1/audio/audioengine.cpp) + LEAF_CLOBBER.
 #include "common/leafclob.h"

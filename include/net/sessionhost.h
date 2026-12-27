@@ -6,14 +6,14 @@
 #include "core/inobject.h"
 #include "net/netsession_min.h"
 
-#define g_fe_5A375A IN_OBJECT(g_netSession, 0x30dda, bool *)  // 0x005A375A (in a game; cleared when leaving the online lobby)
+#define g_onlineMenus IN_OBJECT(g_netSession, 0x30dda, bool *)  // 0x005A375A (in a game; cleared when leaving the online lobby)
 
 // `lobby` must stay a pointer (a CLobbyClient, or the game modes' CLobbyIface view of the same object), so that IsGameOwner is
 // called through the virtual table; the two returns must stay.
 template <class Lobby>
 __forceinline bool IsSessionHost(Lobby *lobby)
 {
-    if (g_fe_5A375A)
+    if (g_onlineMenus)
         return lobby->IsGameOwner();
     if (g_netSession.m_hostPlayerId == g_netSession.m_localPlayerId)
         return true;

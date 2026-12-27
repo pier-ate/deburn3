@@ -320,59 +320,59 @@ void __stdcall FormatRaceTime(float time, UTF16 *dst)
 }
 
 extern class CB3HUDPos g_positionWidget0;  // 0x003FD4A0
-#define g_hudWidget3FD4A0 IN_OBJECT(g_positionWidget0, 0, SHudWidgetHdr *)  // 0x003FD4A0
+#define g_positionWidgetHdr0 IN_OBJECT(g_positionWidget0, 0, SHudWidgetHdr *)  // 0x003FD4A0
 extern class CB3HUDLapTimer g_lapWidget0;  // 0x003FD4F8
-#define g_hudWidget3FD4F8 IN_OBJECT(g_lapWidget0, 0, SHudWidgetHdr *)  // 0x003FD4F8
+#define g_lapWidgetHdr0 IN_OBJECT(g_lapWidget0, 0, SHudWidgetHdr *)  // 0x003FD4F8
 extern class CB3HUDBoostBar g_boostWidget0;  // 0x003FD550
-#define g_hudWidget3FD550 IN_OBJECT(g_boostWidget0, 0, SHudWidgetHdr *)  // 0x003FD550
+#define g_boostWidgetHdr0 IN_OBJECT(g_boostWidget0, 0, SHudWidgetHdr *)  // 0x003FD550
 extern class CB3HUDScore g_barWidget0;  // 0x003FDC00
-#define g_hudWidget3FDC00 IN_OBJECT(g_barWidget0, 0, SHudWidgetHdr *)  // 0x003FDC00
+#define g_barWidgetHdr0 IN_OBJECT(g_barWidget0, 0, SHudWidgetHdr *)  // 0x003FDC00
 extern class CB3HUDSpeedo g_speedWidget0;  // 0x003FDD48
-#define g_hudWidget3FDD48 IN_OBJECT(g_speedWidget0, 0, SHudWidgetHdr *)  // 0x003FDD48
+#define g_speedWidgetHdr0 IN_OBJECT(g_speedWidget0, 0, SHudWidgetHdr *)  // 0x003FDD48
 extern class CTimeWidget g_timeWidget;  // 0x003FDD98
-#define g_hudWidget3FDD98 IN_OBJECT(g_timeWidget, 0, SHudWidgetHdr *)  // 0x003FDD98
+#define g_timeWidgetHdr IN_OBJECT(g_timeWidget, 0, SHudWidgetHdr *)  // 0x003FDD98
 extern class CB3HUDTakedowns g_awardsWidget0;  // 0x003FDE70
-#define g_hudWidget3FDE70 IN_OBJECT(g_awardsWidget0, 0, SHudWidgetHdr *)  // 0x003FDE70
+#define g_awardsWidgetHdr0 IN_OBJECT(g_awardsWidget0, 0, SHudWidgetHdr *)  // 0x003FDE70
 extern class CB3HUDCrashStyle g_crashBreaker0;  // 0x003FDF10
-#define g_hudWidget3FDF10 IN_OBJECT(g_crashBreaker0, 0, SHudWidgetHdr *)  // 0x003FDF10
+#define g_crashBreakerHdr0 IN_OBJECT(g_crashBreaker0, 0, SHudWidgetHdr *)  // 0x003FDF10
 extern class CB3HUDCrashTimer g_countdownWidget;  // 0x003FDF70
-#define g_hudWidget3FDF70 IN_OBJECT(g_countdownWidget, 0, SHudWidgetHdr *)  // 0x003FDF70
+#define g_countdownWidgetHdr IN_OBJECT(g_countdownWidget, 0, SHudWidgetHdr *)  // 0x003FDF70
 extern class CB3HUDTimer g_timerWidget;  // 0x003FDFA8
-#define g_hudWidget3FDFA8 IN_OBJECT(g_timerWidget, 0, SHudWidgetHdr *)  // 0x003FDFA8
-extern class CB3HUDScoreList g_hudWidget3AB3C8;  // 0x003FDFF0
-#define g_hudWidget3FDFF0 IN_OBJECT(g_hudWidget3AB3C8, 0, SHudWidgetHdr *)  // 0x003FDFF0
+#define g_timerWidgetHdr IN_OBJECT(g_timerWidget, 0, SHudWidgetHdr *)  // 0x003FDFA8
+extern class CB3HUDScoreList g_scoreListWidget;  // 0x003FDFF0
+#define g_scoreListWidgetHdr IN_OBJECT(g_scoreListWidget, 0, SHudWidgetHdr *)  // 0x003FDFF0
 extern class CB3HUDPrimaryMessage g_strikeWidget0;  // 0x003FE268
-#define g_hudWidget3FE268 IN_OBJECT(g_strikeWidget0, 0, SHudWidgetHdr *)  // 0x003FE268
+#define g_strikeWidgetHdr0 IN_OBJECT(g_strikeWidget0, 0, SHudWidgetHdr *)  // 0x003FE268
 extern class CB3HUDEscapeDistance g_distanceWidget;  // 0x003FE410
-#define g_hudWidget3FE410 IN_OBJECT(g_distanceWidget, 0, SHudWidgetHdr *)  // 0x003FE410
+#define g_distanceWidgetHdr IN_OBJECT(g_distanceWidget, 0, SHudWidgetHdr *)  // 0x003FE410
 extern class CBlankWidget g_blankWidget;  // 0x003FE460
-#define g_hudWidget3FE460 IN_OBJECT(g_blankWidget, 0, SHudWidgetHdr *)  // 0x003FE460
+#define g_blankWidgetHdr IN_OBJECT(g_blankWidget, 0, SHudWidgetHdr *)  // 0x003FE460
 extern class CMessageWidget g_messageWidget0;  // 0x003FE4B8
-#define g_hudWidget3FE4B8 IN_OBJECT(g_messageWidget0, 0, SHudWidgetHdr *)  // 0x003FE4B8
+#define g_messageWidgetHdr0 IN_OBJECT(g_messageWidget0, 0, SHudWidgetHdr *)  // 0x003FE4B8
 extern class CB3HUDPos g_positionWidget1;  // 0x003FE5F0
-#define g_hudWidget3FE5F0 IN_OBJECT(g_positionWidget1, 0, SHudWidgetHdr *)  // 0x003FE5F0
+#define g_positionWidgetHdr1 IN_OBJECT(g_positionWidget1, 0, SHudWidgetHdr *)  // 0x003FE5F0
 extern class CB3HUDLapTimer g_lapWidget1;  // 0x003FE648
-#define g_hudWidget3FE648 IN_OBJECT(g_lapWidget1, 0, SHudWidgetHdr *)  // 0x003FE648
+#define g_lapWidgetHdr1 IN_OBJECT(g_lapWidget1, 0, SHudWidgetHdr *)  // 0x003FE648
 extern class CB3HUDBoostBar g_boostWidget1;  // 0x003FE6A0
-#define g_hudWidget3FE6A0 IN_OBJECT(g_boostWidget1, 0, SHudWidgetHdr *)  // 0x003FE6A0
+#define g_boostWidgetHdr1 IN_OBJECT(g_boostWidget1, 0, SHudWidgetHdr *)  // 0x003FE6A0
 extern class CB3HUDScore g_barWidget1;  // 0x003FED50
-#define g_hudWidget3FED50 IN_OBJECT(g_barWidget1, 0, SHudWidgetHdr *)  // 0x003FED50
+#define g_barWidgetHdr1 IN_OBJECT(g_barWidget1, 0, SHudWidgetHdr *)  // 0x003FED50
 extern class CB3HUDSpeedo g_speedWidget1;  // 0x003FEE98
-#define g_hudWidget3FEE98 IN_OBJECT(g_speedWidget1, 0, SHudWidgetHdr *)  // 0x003FEE98
+#define g_speedWidgetHdr1 IN_OBJECT(g_speedWidget1, 0, SHudWidgetHdr *)  // 0x003FEE98
 extern class CB3HUDTakedowns g_awardsWidget1;  // 0x003FEEE8
-#define g_hudWidget3FEEE8 IN_OBJECT(g_awardsWidget1, 0, SHudWidgetHdr *)  // 0x003FEEE8
+#define g_awardsWidgetHdr1 IN_OBJECT(g_awardsWidget1, 0, SHudWidgetHdr *)  // 0x003FEEE8
 extern class CB3HUDCrashStyle g_crashBreaker1;  // 0x003FEF88
-#define g_hudWidget3FEF88 IN_OBJECT(g_crashBreaker1, 0, SHudWidgetHdr *)  // 0x003FEF88
+#define g_crashBreakerHdr1 IN_OBJECT(g_crashBreaker1, 0, SHudWidgetHdr *)  // 0x003FEF88
 extern class CB3HUDPrimaryMessage g_strikeWidget1;  // 0x003FEFE8
-#define g_hudWidget3FEFE8 IN_OBJECT(g_strikeWidget1, 0, SHudWidgetHdr *)  // 0x003FEFE8
+#define g_strikeWidgetHdr1 IN_OBJECT(g_strikeWidget1, 0, SHudWidgetHdr *)  // 0x003FEFE8
 extern class CMessageWidget g_messageWidget1;  // 0x003FF190
-#define g_hudWidget3FF190 IN_OBJECT(g_messageWidget1, 0, SHudWidgetHdr *)  // 0x003FF190
+#define g_messageWidgetHdr1 IN_OBJECT(g_messageWidget1, 0, SHudWidgetHdr *)  // 0x003FF190
 extern class CLetterboxWidget g_letterbox;  // 0x003FF2C8
-#define g_hudWidget3FF2C8 IN_OBJECT(g_letterbox, 0, SHudWidgetHdr *)  // 0x003FF2C8
+#define g_letterboxHdr IN_OBJECT(g_letterbox, 0, SHudWidgetHdr *)  // 0x003FF2C8
 extern class CB3HUDCrashCombo g_popupBarWidget;  // 0x003FF338
-#define g_hudWidget3FF338 IN_OBJECT(g_popupBarWidget, 0, SHudWidgetHdr *)  // 0x003FF338
+#define g_popupBarWidgetHdr IN_OBJECT(g_popupBarWidget, 0, SHudWidgetHdr *)  // 0x003FF338
 extern class CB3HUDLap g_buttonWidget;  // 0x003FF304
-#define g_hudWidget3FF304 IN_OBJECT(g_buttonWidget, 0, SHudWidgetHdr *)  // 0x003FF304
+#define g_buttonWidgetHdr IN_OBJECT(g_buttonWidget, 0, SHudWidgetHdr *)  // 0x003FF304
 
 // 0x003EAF28: the two sprite views' memory blocks (one per local player).
 extern void *g_hudViewMem[2];
@@ -411,60 +411,60 @@ void CB3HUDManager::Construct()
 {
     layoutMode = 0;
     m_174 = 0;
-    g_hudWidget3FD4A0.owner = this;
-    g_hudWidget3FD4A0.next = 0;
-    g_hudWidget3FD4F8.owner = this;
-    g_hudWidget3FD4F8.next = 0;
-    g_hudWidget3FD550.owner = this;
-    g_hudWidget3FD550.next = 0;
-    g_hudWidget3FDC00.owner = this;
-    g_hudWidget3FDC00.next = 0;
-    g_hudWidget3FDD48.owner = this;
-    g_hudWidget3FDD48.next = 0;
-    g_hudWidget3FDD98.owner = this;
-    g_hudWidget3FDD98.next = 0;
-    g_hudWidget3FDE70.owner = this;
-    g_hudWidget3FDE70.next = 0;
-    g_hudWidget3FDF10.owner = this;
-    g_hudWidget3FDF10.next = 0;
-    g_hudWidget3FDF70.owner = this;
-    g_hudWidget3FDF70.next = 0;
-    g_hudWidget3FDFA8.owner = this;
-    g_hudWidget3FDFA8.next = 0;
-    g_hudWidget3FDFF0.owner = this;
-    g_hudWidget3FDFF0.next = 0;
-    g_hudWidget3FE268.owner = this;
-    g_hudWidget3FE268.next = 0;
-    g_hudWidget3FE410.owner = this;
-    g_hudWidget3FE410.next = 0;
-    g_hudWidget3FE460.owner = this;
-    g_hudWidget3FE460.next = 0;
-    g_hudWidget3FE4B8.owner = this;
-    g_hudWidget3FE4B8.next = 0;
-    g_hudWidget3FE5F0.owner = this;
-    g_hudWidget3FE5F0.next = 0;
-    g_hudWidget3FE648.owner = this;
-    g_hudWidget3FE648.next = 0;
-    g_hudWidget3FE6A0.owner = this;
-    g_hudWidget3FE6A0.next = 0;
-    g_hudWidget3FED50.owner = this;
-    g_hudWidget3FED50.next = 0;
-    g_hudWidget3FEE98.owner = this;
-    g_hudWidget3FEE98.next = 0;
-    g_hudWidget3FEEE8.owner = this;
-    g_hudWidget3FEEE8.next = 0;
-    g_hudWidget3FEF88.owner = this;
-    g_hudWidget3FEF88.next = 0;
-    g_hudWidget3FEFE8.owner = this;
-    g_hudWidget3FEFE8.next = 0;
-    g_hudWidget3FF190.owner = this;
-    g_hudWidget3FF190.next = 0;
-    g_hudWidget3FF2C8.owner = this;
-    g_hudWidget3FF2C8.next = 0;
-    g_hudWidget3FF338.owner = this;
-    g_hudWidget3FF338.next = 0;
-    g_hudWidget3FF304.owner = this;
-    g_hudWidget3FF304.next = 0;
+    g_positionWidgetHdr0.owner = this;
+    g_positionWidgetHdr0.next = 0;
+    g_lapWidgetHdr0.owner = this;
+    g_lapWidgetHdr0.next = 0;
+    g_boostWidgetHdr0.owner = this;
+    g_boostWidgetHdr0.next = 0;
+    g_barWidgetHdr0.owner = this;
+    g_barWidgetHdr0.next = 0;
+    g_speedWidgetHdr0.owner = this;
+    g_speedWidgetHdr0.next = 0;
+    g_timeWidgetHdr.owner = this;
+    g_timeWidgetHdr.next = 0;
+    g_awardsWidgetHdr0.owner = this;
+    g_awardsWidgetHdr0.next = 0;
+    g_crashBreakerHdr0.owner = this;
+    g_crashBreakerHdr0.next = 0;
+    g_countdownWidgetHdr.owner = this;
+    g_countdownWidgetHdr.next = 0;
+    g_timerWidgetHdr.owner = this;
+    g_timerWidgetHdr.next = 0;
+    g_scoreListWidgetHdr.owner = this;
+    g_scoreListWidgetHdr.next = 0;
+    g_strikeWidgetHdr0.owner = this;
+    g_strikeWidgetHdr0.next = 0;
+    g_distanceWidgetHdr.owner = this;
+    g_distanceWidgetHdr.next = 0;
+    g_blankWidgetHdr.owner = this;
+    g_blankWidgetHdr.next = 0;
+    g_messageWidgetHdr0.owner = this;
+    g_messageWidgetHdr0.next = 0;
+    g_positionWidgetHdr1.owner = this;
+    g_positionWidgetHdr1.next = 0;
+    g_lapWidgetHdr1.owner = this;
+    g_lapWidgetHdr1.next = 0;
+    g_boostWidgetHdr1.owner = this;
+    g_boostWidgetHdr1.next = 0;
+    g_barWidgetHdr1.owner = this;
+    g_barWidgetHdr1.next = 0;
+    g_speedWidgetHdr1.owner = this;
+    g_speedWidgetHdr1.next = 0;
+    g_awardsWidgetHdr1.owner = this;
+    g_awardsWidgetHdr1.next = 0;
+    g_crashBreakerHdr1.owner = this;
+    g_crashBreakerHdr1.next = 0;
+    g_strikeWidgetHdr1.owner = this;
+    g_strikeWidgetHdr1.next = 0;
+    g_messageWidgetHdr1.owner = this;
+    g_messageWidgetHdr1.next = 0;
+    g_letterboxHdr.owner = this;
+    g_letterboxHdr.next = 0;
+    g_popupBarWidgetHdr.owner = this;
+    g_popupBarWidgetHdr.next = 0;
+    g_buttonWidgetHdr.owner = this;
+    g_buttonWidgetHdr.next = 0;
     int i = 0;
     do {
         players[i].player = i;

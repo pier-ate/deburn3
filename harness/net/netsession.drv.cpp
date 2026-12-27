@@ -28,15 +28,15 @@ static int CrtSink(const char *s) { return *s; }
 static int (*volatile g_crt)(const char *) = CrtSink;
 extern "C" int __cdecl sscanf(const char *s, const char *f, ...) { return g_crt(s) + g_crt(f); }
 PIN_FUNC(sscanf);
-bool Func_FD710(void *, CNetSession *);
-PIN_FUNC(Func_FD710);
+bool PlayerListChangedCallback(void *, CNetSession *);
+PIN_FUNC(PlayerListChangedCallback);
 
 #define g_activeScreen IN_OBJECT(g_game, 0x2e1d0, char **)  // 0x004D5370
 extern "C" char g_menuFlowStorage[0x970];         // g_menuFlow (m_current is the old g_netEventSink, esc132)
 char g_menuFlowStorage[0x970];
 #pragma comment(linker, "/alternatename:?g_menuFlow@@3VCB3MenuFlowFSM@@A=_g_menuFlowStorage")
 bool NotifyLobbyEvent(int value, CNetSession *session);
-void __stdcall NetPollLobbyPeer(CNetSession *sess);
+void __stdcall ProcessNATData(CNetSession *sess);
 void CNetSession::ClearAllPlayers() { g_fp(); g_sink = (int)this; g_fp(); g_sink += (int)this; }
 
 void CNetPlayer::SendCarPose() { CONV_STACK_THIS(); g_sink = (int)this; g_fp(); }
@@ -75,8 +75,8 @@ void *volatile g_netEsc[] = { (void *)&g_keWaitImp };
 void CXNetLink::Disconnect() { g_fp(); }
 
 // p425_net: the flags read by 0xFCD60 and the original vtable addresses written by 0xFC3D0.
-#define g_fe_5A3759 IN_OBJECT(g_netSession, 0x30dd9, bool *)  // 0x005A3759
-#define g_fe_5A375A IN_OBJECT(g_netSession, 0x30dda, bool *)  // 0x005A375A
+#define g_onlineStage IN_OBJECT(g_netSession, 0x30dd9, bool *)  // 0x005A3759
+#define g_onlineMenus IN_OBJECT(g_netSession, 0x30dda, bool *)  // 0x005A375A
 extern "C" {
 extern const void *const vtbl_3AC7CC[1] = { 0 };
 extern const void *const vtbl_3AC6F8[1] = { 0 };
@@ -118,7 +118,7 @@ extern "C" __declspec(dllexport) bool HarnessEntry(int *a, int *b, int n, CNetSe
         g_sink++;
     if (g_netSession.IsGameOwner())
         g_sink++;
-    NetPollLobbyPeer(sess);
+    ProcessNATData(sess);
     g_netSession.Construct();
     if (g_netSession.Prepare(1))
         g_sink++;

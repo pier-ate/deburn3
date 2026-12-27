@@ -305,7 +305,7 @@ struct CLoadWorld
 };
 struct CTrafficWorldView;
 void __stdcall StepLaneSpan(CTrafficWorldView *world, const CLaneSpan *span, int a, int b, int racer);
-#define g_752D80 IN_OBJECT(g_world, 0x144380, bool *)  // 0x00752D80
+#define g_crashSceneActive IN_OBJECT(g_world, 0x144380, bool *)  // 0x00752D80
 
 // FUNCTION: 0x001a3ae0
 // Hangs the arrays of the next section onto the world, one stage per call: lights, lane spans, node values, times, tables, lane
@@ -402,7 +402,7 @@ void __stdcall StepSectionLoad(CLoadWorld *world, float t)
             }
         } else {
             if ((int) world->m_section < world->m_data->numSections) {
-                if (world->m_scripted && g_752D80) {
+                if (world->m_scripted && g_crashSceneActive) {
                     world->m_nextSectionTime = 0.1f;
                 } else {
                     *(int *) & world->m_nextSectionTime = *(int *) & world->m_data->sections[world->m_section].carTime;

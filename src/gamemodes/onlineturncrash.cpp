@@ -133,7 +133,7 @@ void CB3OnlineTurnBasedCrashLogic::Update()
     if (m_state == 15) {
         return;
     }
-    if (Func_2AB80()) {
+    if (UpdateSyncResults()) {
         m_allResultsAreIn = true;
     }
     if (m_nextRoundOrdered) {
@@ -196,12 +196,12 @@ void CB3OnlineTurnBasedCrashLogic::Update()
         }
         break;
     case 3 :
-        if (Func_2A180(this)) {
+        if (UpdateWaitInitCountdownHost(this)) {
             m_state = 5;
         }
         break;
     case 4 :
-        if (Func_2A440(this)) {
+        if (UpdateWaitInitCountdownClient(this)) {
             m_state = 5;
         }
         break;
@@ -219,15 +219,15 @@ void CB3OnlineTurnBasedCrashLogic::Update()
             }
             // ONLY-MATCHING: both arms of ?: do the same.
             bool snapshotDone = g_noFrontEndReturn && (this ? g_snapshot.packetsRead : g_snapshot.packetsRead) + 4 >= g_snapshot.packetsWritten;
-            if (!Func_2A5D0() && !snapshotDone) {
+            if (!UpdateRacing() && !snapshotDone) {
                 QuitIfRequested();
                 return;
             }
             if (!g_noFrontEndReturn) {
-                GetGameModeScore(g_netSession.m_localPlayerId, (const CModeQuery *) & g_block73B8A0, &value);
+                GetGameModeScore(g_netSession.m_localPlayerId, (const CModeQuery *) & g_localFinishedScore, &value);
                 ModeIface(this).IncrementTotalScore(value);
             }
-            if (g_73B8A8 == 1) {
+            if (g_localFinishState == 1) {
                 CStateMachine &flow = g_playerFlows[0];
                 flow.Notify(0x12, 0);
                 *((char *) & g_raceState.racerPool[0] + 0x27D9) = 1;
@@ -238,7 +238,7 @@ void CB3OnlineTurnBasedCrashLogic::Update()
         }
     case 7 :
         ClearOnlinePadShort();
-        if (g_noFrontEndReturn || UpdateOnlineCrashResults()) {
+        if (g_noFrontEndReturn || UpdateSendResults()) {
             m_state = 9;
         }
         break;
@@ -250,7 +250,7 @@ void CB3OnlineTurnBasedCrashLogic::Update()
         m_clearUpRequested = false;
         break;
     case 10 :
-        if (Func_2AD10(this)) {
+        if (UpdateSyncReplay(this)) {
             SyncSnapshotToSession();
             m_state = 11;
             m_hudWasHidden = false;
@@ -337,8 +337,8 @@ void CB3OnlineTurnBasedCrashLogic::Release()
     CModeCRun::m_state = 0;
     m_64 = 0;
     m_state = 0;
-    g_752D30 = false;
-    if (!g_752D31 && !g_raceClock.m_running) {
+    g_raceClockHeld = false;
+    if (!g_racePaused && !g_raceClock.m_running) {
         g_raceClock.Update();
         g_raceClock.m_running = true;
     }
@@ -403,7 +403,7 @@ const UTF16 *CB3OnlineTurnBasedCrashLogic::GetResultsPageString()
         return g_textBank->strings[0x1518 / 4];
     }
     default:
-        if (!g_4D538C)
+        if (!g_worldReady)
             return g_textBank->strings[0x10A8 / 4];
         if (m_firstContinueDone) {
             CUtf8Text playerName;
@@ -488,8 +488,8 @@ void CB3OnlineTurnBasedCrashLogic::LeaveLobby()
 // owner, and the lap count has been reached or the mode is past state 13.
 bool CB3OnlineTurnBasedCrashLogic::AllowRestartButton()
 {
-    if (LobbyIface().IsConnected() || g_5A3759) {
-        if (g_fe_5A375A) {
+    if (LobbyIface().IsConnected() || g_modeOnlineStage) {
+        if (g_onlineMenus) {
             if (!LobbyIface().IsGameOwner())
                 return false;
         } else if (g_netSession.m_hostPlayerId != g_netSession.m_localPlayerId) {

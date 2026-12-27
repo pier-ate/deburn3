@@ -92,7 +92,7 @@ void FlowState17C_6ECC0(int result, CB3OnlineOpenConnectionState *state)
 
 // FUNCTION: 0x0006ed80
 // Result handler of sub-state 2, the event prompt.
-void FlowState17C_6ED80(int result)
+void ConnectEventPromptResult(int result)
 {
     switch (result) {
     case 3:
@@ -125,7 +125,7 @@ void CB3OnlineOpenConnectionState::OnMessage(int msg, int context, int a, int b)
             FlowState17C_6ECC0(a, this);
             break;
         case 2:
-            FlowState17C_6ED80(a);
+            ConnectEventPromptResult(a);
             break;
         case 3:
             return;     // this case must stay, with `return`

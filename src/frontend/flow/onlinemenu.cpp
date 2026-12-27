@@ -47,7 +47,7 @@ static inline SFlowState164 *View(CB3OnlineMenuState *s)
     return static_cast<SFlowState164 *>(static_cast<CState *>(s));
 }
 
-// A result of the statistics (sub-state 4). The same body as FlowState164_6EBA0: the linker folds the two into one at
+// A result of the statistics (sub-state 4). The same body as OnlineMenuReportResult: the linker folds the two into one at
 // 0x6EBA0. Keep the two bodies identical.
 void __stdcall FlowState164_Mode4(int result, CB3OnlineMenuState *state)
 {
@@ -68,10 +68,10 @@ static inline CB3OnlinePlayersMenuPage *FriendsScreen()
 {
     return reinterpret_cast<CB3OnlinePlayersMenuPage *>(&g_screenMgr.m_onlinePlayersMenu);
 }
-void __stdcall FlowState164_6EA50(int result, CB3OnlineMenuState *state);
-void __stdcall FlowState164_6EBA0(int result, CB3OnlineMenuState *state);
-void FlowState164_6EAC0(int result, CB3OnlineMenuState *state);
-void FlowState164_6E950(int result, CB3OnlineMenuState *state);
+void __stdcall OnlineMenuLobbiesResult(int result, CB3OnlineMenuState *state);
+void __stdcall OnlineMenuReportResult(int result, CB3OnlineMenuState *state);
+void OnlineMenuPlayersResult(int result, CB3OnlineMenuState *state);
+void OnlineMenuResult(int result, CB3OnlineMenuState *state);
 
 // FUNCTION: 0x0006e730 ?OnMessage@CB3OnlineMenuState@@
 // Entering from the friends list (kMenuStateOnlineBuddies) reopens the screen it was left in; entering from the lobby
@@ -121,19 +121,19 @@ void CB3OnlineMenuState::OnMessage(int msg, int a, int b, int c)
     case FLOW_MSG_RESULT:
         switch (self->m_mode) {
         case 1:
-            FlowState164_6EA50(b, this);
+            OnlineMenuLobbiesResult(b, this);
             return;
         case 2:
-            FlowState164_6EAC0(b, this);
+            OnlineMenuPlayersResult(b, this);
             return;
         case 3:
-            FlowState164_6EBA0(b, this);
+            OnlineMenuReportResult(b, this);
             return;
         case 4:
             FlowState164_Mode4(b, this);
             return;
         default:
-            FlowState164_6E950(b, this);
+            OnlineMenuResult(b, this);
             return;
         }
     }
@@ -141,7 +141,7 @@ void CB3OnlineMenuState::OnMessage(int msg, int a, int b, int c)
 
 // FUNCTION: 0x0006e950
 // A result of the menu (g_screenMgr+0x4BC0): 1 opens what the highlighted entry stands for.
-void FlowState164_6E950(int result, CB3OnlineMenuState *state)
+void OnlineMenuResult(int result, CB3OnlineMenuState *state)
 {
     switch (result) {
     case 0x24:
@@ -179,7 +179,7 @@ void FlowState164_6E950(int result, CB3OnlineMenuState *state)
 
 // FUNCTION: 0x0006ea50
 // A result of the list of lobbies: 1 goes into the chosen one.
-void __stdcall FlowState164_6EA50(int result, CB3OnlineMenuState *state)
+void __stdcall OnlineMenuLobbiesResult(int result, CB3OnlineMenuState *state)
 {
     CONV_STACK(state);      // ONLY-MATCHING
     switch (result) {
@@ -204,7 +204,7 @@ void __stdcall FlowState164_6EA50(int result, CB3OnlineMenuState *state)
 // FUNCTION: 0x0006eac0
 // A result of the list of players: 0x2A reports the chosen one, 0x2C shows their statistics, 0x1B and 0x1A are the
 // keyboard's (typed, left). Case 0x19 must stay, with `return`.
-void FlowState164_6EAC0(int result, CB3OnlineMenuState *state)
+void OnlineMenuPlayersResult(int result, CB3OnlineMenuState *state)
 {
     switch (result) {
     case 1:
@@ -237,7 +237,7 @@ void FlowState164_6EAC0(int result, CB3OnlineMenuState *state)
 
 // FUNCTION: 0x0006eba0
 // A result of the report screen (sub-state 3): back to the list of players.
-void __stdcall FlowState164_6EBA0(int result, CB3OnlineMenuState *state)
+void __stdcall OnlineMenuReportResult(int result, CB3OnlineMenuState *state)
 {
     CONV_STACK(state);      // ONLY-MATCHING
     switch (result) {

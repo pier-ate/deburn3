@@ -112,7 +112,7 @@ void ResetDebugDisplay(CDebugDisplay *d)
     d->b03 = false;
     d->showSkeletons = false;
     d->b05 = false;
-    g_debugDisplay5A7F9C = 5.0f / 6.0f;
+    g_debugAlpha = 5.0f / 6.0f;
 }
 
 #define COUNT_BIT(mask) { if ((mask) & bit) count++; bit <<= 1; }

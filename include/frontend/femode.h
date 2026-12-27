@@ -10,9 +10,9 @@
 inline CB3StageLogic *FeCurrentMode() { return g_game.current->mode; }
 
 #ifndef OWN_g_fe_5A3759
-#define g_fe_5A3759 IN_OBJECT(g_netSession, 0x30dd9, bool *)  // 0x005A3759
+#define g_onlineStage IN_OBJECT(g_netSession, 0x30dd9, bool *)  // 0x005A3759
 #else
-extern bool g_fe_5A3759;  // 0x005A3759
+extern bool g_onlineStage;  // 0x005A3759
 #endif
 
 #endif

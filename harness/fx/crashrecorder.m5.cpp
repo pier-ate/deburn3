@@ -14,7 +14,7 @@ void *volatile harness_escape_m5[] = { &g_frameTime };
 struct CCarView;
 
 // 0x125D70: three stack arguments, ret 0xC.
-bool __stdcall Func_125D70(CCarView *car, bool flag, float limit)
+bool __stdcall IsTouchingLevelSurface(CCarView *car, bool flag, float limit)
 {
     CONV_STACK(car);
     CONV_STACK(flag);

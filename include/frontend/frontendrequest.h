@@ -1,5 +1,5 @@
 // What the race that just ended hands to the results and award screens: texts, medals, rounds, what became open.
-// ONE object of 0x3A0 bytes in the game (0x00463C78, up to g_carSlots 0x00464018). ResetFrontEndRequest 0x61B20, Func_61BF0,
+// ONE object of 0x3A0 bytes in the game (0x00463C78, up to g_carSlots 0x00464018). ResetFrontEndRequest 0x61B20, ResetAwardState,
 // CacheSessionFlags and RefreshMenuLists 0x62470 reach +0x00..+0x39D through one pointer, OnRaceFinished fills it at the end of a race.
 // The flow states and widgets read the same bytes: never declare one of them as a global of its own.
 // Names follow the use; m_<offset> where the use does not tell.
@@ -74,7 +74,7 @@ struct CFrontEndRequest
     int  m_used[12];                    // +0x368 rows already shown per list (0xE66B0 subtracts them from m_count)
     int  m_regionMovie;                         // +0x398 the list the menu starts on (-1 = none)
     bool m_dirty;                       // +0x39C
-    bool m_awardsShown;                 // +0x39D the award flow has run (CB3FrontEnd::Reset sets it, Func_61BF0 clears)
+    bool m_awardsShown;                 // +0x39D the award flow has run (CB3FrontEnd::Reset sets it, ResetAwardState clears)
     char pad39E[2];
 };
 typedef char CheckSize_CFrontEndRequest[sizeof(CFrontEndRequest) == 0x3A0 ? 1 : -1];

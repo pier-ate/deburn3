@@ -58,7 +58,7 @@ const CVec2 kTallChatBoxPivot(0.0f, 1.0f);                              // 0x004
 const CVec2 kTallChatBoxSize(krMenuTotalWidth, 96.0f);                  // 0x00406CC0 640
 const float krLargeBoxFontScale = krTilePixels * 5.0f;                  // 0x005701FC 80
 const CVec2 kTallChatTextSize(krLargeBoxFontScale + 448.0f, 240.0f);    // 0x00406CC8 528
-void FeSpriteFunc_1C4A60(CFeSpriteDef *spr);    // 0x1C4A60
+void MeasureSpriteGrid(CFeSpriteDef *spr);    // 0x1C4A60
 
 struct CFont;
 // 0x001C1060: finds the part of `text` that fits into a row of width `scale`: from *cursor to *next.
@@ -313,7 +313,7 @@ bool CB3ChatDisplayComponent::PrepareWithoutStrings(int mode)
         *bufs(0, i) = 0x20;
         *bufs(1, i) = 0x20;
     }
-    FeSpriteFunc_1C4A60(m_tableSprite);
+    MeasureSpriteGrid(m_tableSprite);
     return true;
 }
 
@@ -331,7 +331,7 @@ void CB3ChatDisplayComponent::Release()
     m_root = 0;
 }
 
-void FeSpriteFunc_1C4A60(CFeSpriteDef *spr);    // 0x1C4A60
+void MeasureSpriteGrid(CFeSpriteDef *spr);    // 0x1C4A60
 
 // FUNCTION: 0x000c1ed0 ?AddNewMessage@CB3ChatDisplayComponent@@QAEXPBGPBD@Z
 // Adds a message at the bottom: `tag` (the name, with a colon behind it) and `text`. For each row that the text takes, all
@@ -358,7 +358,7 @@ void CB3ChatDisplayComponent::AddNewMessage(const unsigned short *text, const ch
                 _snprintf(tagText, 0x11, "%s:", tag);
                 Utf8ToUnicode(tagText, Raw<unsigned short *>(0x814), 0x11);
                 tagWritten = true;
-                FeSpriteFunc_1C4A60(m_tableSprite);
+                MeasureSpriteGrid(m_tableSprite);
                 wrapWidth = (Raw<float>(0x858) - (Raw<float>(0xB4) + Raw<float>(0xAC) + Raw<float>(0xA8))) * 0.04347826f;
                 rowsLeft = 9;
             } else {
@@ -376,7 +376,7 @@ void CB3ChatDisplayComponent::AddNewMessage(const unsigned short *text, const ch
                 break;
         }
         CheckTextLengths(rowsLeft - 1);
-        FeSpriteFunc_1C4A60(m_tableSprite);
+        MeasureSpriteGrid(m_tableSprite);
     }
 }
 

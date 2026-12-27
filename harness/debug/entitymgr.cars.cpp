@@ -1,4 +1,4 @@
-// Stand-ins and globals for EntityMgr_RenderRaceCars 0x1AAF00 (p435_mix): every callee gets the game's convention.
+// Stand-ins and globals for RenderWorldRaceCars 0x1AAF00 (p435_mix): every callee gets the game's convention.
 #include <stdlib.h>
 #include "core/conv.h"
 #include "common/align.h"

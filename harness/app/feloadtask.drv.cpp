@@ -41,12 +41,12 @@ void WINAPI D3DDevice_Clear(DWORD count, CONST D3DRECT *rects, DWORD flags, D3DC
 PIN_FUNC(D3DDevice_Clear);
 
 // 0x1AE6F0: this and cursor on the stack, ret 8.
-void __stdcall EntityMgrSetLobbyCursor(CB3World *mgr, int cursor)
+void __stdcall RenderFrontEndWorld(CB3World *mgr, int cursor)
 {
     g_sink = (int)mgr + cursor;
     g_fp();
 }
-PIN_FUNC(EntityMgrSetLobbyCursor);
+PIN_FUNC(RenderFrontEndWorld);
 
 // 0x1BEEF0: this=EAX.
 void CPackedTable::Fixup()

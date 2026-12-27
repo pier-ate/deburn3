@@ -19,13 +19,13 @@ int g_rsCount;                          // 0x0075DB60
 int g_rsList[0x100];                    // 0x0075DE20
 int g_rsQueuedTab[0x100];               // 0x0075DB80
 int g_rsValueTab[0x100];                // 0x0075D4A0
-#define g_trackBloom7397B0 IN_OBJECT(g_world, 0x12adb0, CTrackBloom *)  // 0x007397B0
+#define g_worldTrackBloom IN_OBJECT(g_world, 0x12adb0, CTrackBloom *)  // 0x007397B0
 CEnvironment g_environment;             // 0x0060E040
 extern "C" char g_netSessionStorage[sizeof(CNetSession)];
 char g_netSessionStorage[sizeof(CNetSession)];  // CNetSession has virtual members: raw storage
 #pragma comment(linker, "/alternatename:?g_netSession@@3UCNetSession@@A=_g_netSessionStorage")
 void *volatile harness_escape_stop[] = { &g_memoryManager.m_frontEndTextures, &g_memoryManager.m_moviePackets, &g_memoryManager.m_stageHeaders, &g_rsCount,
-                                         g_rsList, g_rsQueuedTab, g_rsValueTab, &g_trackBloom7397B0,
+                                         g_rsList, g_rsQueuedTab, g_rsValueTab, &g_worldTrackBloom,
                                          &g_memoryManager.m_modeHold, &g_environment, g_netSessionStorage };
 
 // Callees of CB3FrontEnd::Start (0x14860) that were left unresolved (all four resolved to one address,
@@ -37,7 +37,7 @@ PIN_FUNC(UpdateTrackBloom);
 // (the base's own virtual slot 1, esc681: no pin needed)
 bool CTaskLink::Start() { g_stFp(); g_st5 = (int)mode; g_stFp(); return g_st5 != 0; }
 // 0xFD710 / 0xFD720: cdecl lobby callbacks (only their addresses are taken by Start).
-bool Func_FD710(void *unused, CNetSession *session) { g_st3 = (int)unused + (int)session; g_stFp(); return true; }
+bool PlayerListChangedCallback(void *unused, CNetSession *session) { g_st3 = (int)unused + (int)session; g_stFp(); return true; }
 bool NotifyLobbyEvent(int value, CNetSession *session) { g_st4 = value + (int)session; g_stFp(); return g_st4 != 0; }
 
 // 0x19B110 ResetTrackBloom: bloom pushed, ret 4.
@@ -56,9 +56,9 @@ __declspec(noinline) void CEnvironment::ResetLighting()
 }
 
 // 0x1B9740 (CLobbyClient slot 5, called directly): this=ECX.
-void CLobbyClient::Vfn05() { g_st4 = (int)this; g_stFp(); }
+void CLobbyClient::Release() { g_st4 = (int)this; g_stFp(); }
 typedef void (CLobbyClient::*PFN_StLobbyV)();
-PIN_METHOD(CLobbyClient, Vfn05, PFN_StLobbyV);
+PIN_METHOD(CLobbyClient, Release, PFN_StLobbyV);
 
 // 0x61BF0: request=EAX (tail-jumped).
-__declspec(noinline) void Func_61BF0(CFrontEndRequest *request) { g_st5 = (int)request; g_stFp(); }
+__declspec(noinline) void ResetAwardState(CFrontEndRequest *request) { g_st5 = (int)request; g_stFp(); }

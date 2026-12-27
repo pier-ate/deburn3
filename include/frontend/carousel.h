@@ -50,8 +50,8 @@ public:
 
 #include "cg1/cgsid.h"
 void __stdcall FillCarouselEntries(CB3CarouselComponent *w);        // 0xBE250 (ret 4)
-void __stdcall Func_BCF50(CB3CarouselComponent *w);        // 0xBCF50 (ret 4)
-void __stdcall Func_BCBA0(CB3CarouselComponent *w);        // 0xBCBA0 (ret 4)
+void __stdcall LayoutClassName(CB3CarouselComponent *w);        // 0xBCF50 (ret 4)
+void __stdcall LayoutVisibleEntries(CB3CarouselComponent *w);        // 0xBCBA0 (ret 4)
 bool CarouselCarHasColours();                    // 0xBDF90
 int  FeVehicleIndexInClass(CgsID id, bool onlyEnabled);   // 0xBCA70 (cdecl): position among the class's (enabled) vehicles, -1 if absent
 int  FeLobbyPageTextId(int page);                   // 0xBCEF0 (page=EAX): text id of the page title

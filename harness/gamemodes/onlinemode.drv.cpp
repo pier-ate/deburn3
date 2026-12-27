@@ -54,7 +54,7 @@ static int g_sink13;
 static int g_sink14;
 extern unsigned char g_playerOrder[];
 extern int g_playerScore[];
-#define g_fe_5A375A IN_OBJECT(g_netSession, 0x30dda, bool *)  // 0x005A375A
+#define g_onlineMenus IN_OBJECT(g_netSession, 0x30dda, bool *)  // 0x005A375A
 int  g_rwXbRenderStateNumDirty;
 unsigned g_rwXbRenderState[168], g_rwXbRenderStateDirty[168], g_rwXbRenderStateList[168];
 
@@ -78,10 +78,10 @@ char g_frontEndFlowStorage[0x100];
 
 // r4_gm globals owned by other TUs.
 // The target loads these by D_ address (g_session 0x4D5370, the breaker scale 0x73B938): definitions under those names, escaped so LTCG keeps the loads.
-void *volatile g_d13Esc[] = { &g_session, &g_73B938 };
+void *volatile g_d13Esc[] = { &g_session, &g_localCrashScore };
 
 // Stand-ins
-#define g_fe_463C65 IN_OBJECT(g_eventRequest, 0x175, bool *)  // 0x00463C65
+#define g_redTeamInfiniteBoost IN_OBJECT(g_eventRequest, 0x175, bool *)  // 0x00463C65
 extern float g_minBoostTime;
 float g_takedownBoost = 720.0f;
 extern float g_boostBarSizes[4];
@@ -104,7 +104,7 @@ bool ConfirmGrinding(CRacer *a, CRacer *b)
     return g_sink13 != 0;
 }
 // 0x197D20: a=EAX, b=EBX, two stack arguments (caller pops), returns AL.
-bool Func_197D20(CCarEntity *a, CCarEntity *b, int d, bool flag)
+bool ConfirmTradePaint(CCarEntity *a, CCarEntity *b, int d, bool flag)
 {
     CONV_STACK(d); CONV_STACK(flag);
     __asm xor esi, esi
@@ -117,7 +117,7 @@ bool Func_197D20(CCarEntity *a, CCarEntity *b, int d, bool flag)
     return g_sink13 != 0;
 }
 // 0x197BE0: flag=AL, a=ECX, b=EDI, d on the stack (caller pops), returns AL.
-bool Func_197BE0(CCarEntity *a, bool flag, CCarEntity *b, int d)
+bool ConfirmSlam(CCarEntity *a, bool flag, CCarEntity *b, int d)
 {
     CONV_STACK(d);
     __asm xor esi, esi
@@ -391,11 +391,11 @@ CNetPlayer *CNetSession::FindPlayer(int id)
 #include "frontend/screenmgr.h"
 #include "frontend/online/lobbypage.h"
 #include "app/racetask.h"
-#define g_screen5593E4 IN_OBJECT(g_screenMgr, 0x54, char (*)[0x6c])  // 0x005593E4
+#define g_pausePageStorage IN_OBJECT(g_screenMgr, 0x54, char (*)[0x6c])  // 0x005593E4
 extern "C" char g_soundMgrStorage[0x6B68];
 char g_soundMgrStorage[0x6B68];
 #pragma comment(linker, "/alternatename:?g_soundMgr@@3VCSoundMgr@@A=_g_soundMgrStorage")
-void *volatile harness_escape4[] = { g_onlinePlayers, &g_onlineActivePlayer, &g_feFade.m_screen, g_screen5593E4, &g_soundMgrStorage };
+void *volatile harness_escape4[] = { g_onlinePlayers, &g_onlineActivePlayer, &g_feFade.m_screen, g_pausePageStorage, &g_soundMgrStorage };
 // 0x1935F0: progress=EAX (an aligned frame in the original).
 void ScoreUpdate(CRaceProgress *progress)
 {
@@ -426,7 +426,7 @@ bool CB3PausePage::Activate(bool a, bool instant)
 struct CFeedback { virtual void V0(); virtual void V1(); virtual void Enable(bool on); };
 void CInput::SetRumbleEnabled(bool on)
 {
-    ALIGN_NEED();   // esc676: not visible in the game's 0x1B57A0 (plain frame), but Func_2A5D0 needs it (0 -> 51 without)
+    ALIGN_NEED();   // esc676: not visible in the game's 0x1B57A0 (plain frame), but UpdateRacing needs it (0 -> 51 without)
     CFeedback **fb = (CFeedback **)active;
     if (on == rumbleEnabled)
         return;
@@ -454,7 +454,7 @@ extern "C" void __cdecl qsort(void *base, size_t n, size_t size, int (__cdecl *c
     g_sink13 += cmp(base, (char *)base + size);
 }
 PIN_FUNC(qsort);
-// h17c: no PIN_FUNC(Func_2A180): with the h16c body the pin only exchanged EBX / EBP (score 4); without it 0x2A180 matches.
+// h17c: no PIN_FUNC(UpdateWaitInitCountdownHost): with the h16c body the pin only exchanged EBX / EBP (score 4); without it 0x2A180 matches.
 
 #define HAVE_V02_GLOBALS
 #define HAVE_V02_FCE80
@@ -554,7 +554,7 @@ bool CNetPlayer::SendSnapshotStep(const CSnapshotBuffer *snap, const void *data)
 }
 bool CSnapshotBuffer::FillHeader() { int v = f60; g_fp(); g_sink13 = v; return g_sink13 != 0; }   // this=EAX
 CEventRequest g_eventRequest;
-// ---- UpdateOnlineCrashResults (0x2A720) callees and globals ----
+// ---- UpdateSendResults (0x2A720) callees and globals ----
 #define HAVE_REAL_2A720
 #include "fx/fxtypes.h"
 #include "game/savegame.h"
@@ -562,7 +562,7 @@ CEventRequest g_eventRequest;
 SProfileRecord *g_profile;
 struct SLocalPeerRef { char pad[8]; int id; };
 #define g_localPeerRef IN_OBJECT(g_world, 0x13d858, SLocalPeerRef **)  // 0x0074C258
-void *volatile harness_escape5[] = { &g_breakerState, &g_profile, &g_localPeerRef, &g_frontEndRequest, &g_netSession, &g_block73B8A0 };
+void *volatile harness_escape5[] = { &g_breakerState, &g_profile, &g_localPeerRef, &g_frontEndRequest, &g_netSession, &g_localFinishedScore };
 // 0x102B80: m=EAX, r=ECX, caller-pop.
 void PackPeer(struct SPeerMsg *m, const struct SPeerRec *r) { g_sink13 = *(const int *)m << (int)r; g_fp(); }
 // 0x198250: this=EDI, force/racer on the stack (ret 8).
@@ -582,7 +582,7 @@ bool CRacerEndBlock::SwapStolenScores(bool force, CRacer *racer)
     return g_sink13 != 0;
 }
 // 0x1B760: profile=ESI, delta=EDI, two stack args (ret 8).
-void __stdcall ProfileAdd(int delta, SProfileRecord *profile, int a, int b)
+void __stdcall AddCrashDamage(int delta, SProfileRecord *profile, int a, int b)
 {
     CONV_STACK(a);
     CONV_STACK(b);
@@ -604,7 +604,7 @@ void __stdcall RefreshMenuLists(CFrontEndRequest *req) { CONV_STACK(req); g_sink
 CB3HUDManager g_hudManager;
 void UpdateCarDamage() { ALIGN_NEED(); g_fp(); g_sink13 = 3; }                          // 0x23DE0: no arguments
 void __stdcall HudInitModeWidgets(CB3HUDManager *hud) { CONV_STACK(hud); ALIGN_NEED(); g_sink13 = (int)hud; g_fp(); }   // 0x52CE0 (ret 4)
-void *volatile harness_escape3[] = { &g_hudManager, &g_audioTime, &g_fe_463C65 };
+void *volatile harness_escape3[] = { &g_hudManager, &g_audioTime, &g_redTeamInfiniteBoost };
 
 // Overrides of 0x3A9EA0 / 0x3A98A0 that belong to other TUs.
 bool CB3OnlineCoOpCrashLogic::Prepare() { return true; }
@@ -626,11 +626,11 @@ bool (*volatile g_pReturnTrue)() = ModeReturnTrue;
 // ResetState (0x29B40) and 0x29BF0 are CModeCOnline's own V00/OnQuit overrides (esc56): virtual, so
 // thiscall without a pin.
 // Globals whose address the game takes (they alias the mode's own stores).
-void *volatile harness_escape[] = { &g_game, &g_race2E1F0, &g_752D30, &g_752D31, &g_752D80 };
+void *volatile harness_escape[] = { &g_game, &g_frameTimerMode, &g_raceClockHeld, &g_racePaused, &g_crashSceneActive };
 int  (*volatile g_pCompare)(const SRankEntry *, const SRankEntry *) = CompareRankEntries;
 int  (*volatile g_pCompareF)(const SRankEntryF *, const SRankEntryF *) = CompareRankEntriesF;
-void *volatile harness_escape2[] = { &g_5A3764, &g_5A3718, &g_5A3768, &g_5A376C, &g_73B8A8, &g_snapshot,
-                                     &g_memoryManager.mode, &g_73B938, g_menuFlowStorage, &g_minBoostTime, &g_takedownBoost, g_boostBarSizes,
+void *volatile harness_escape2[] = { &g_netStartTime, &g_sessionClock, &g_netStartOwner, &g_netStartReceived, &g_localFinishState, &g_snapshot,
+                                     &g_memoryManager.mode, &g_localCrashScore, g_menuFlowStorage, &g_minBoostTime, &g_takedownBoost, g_boostBarSizes,
                                      g_boostEarningMult, g_boostRate, &g_localPlayerKey };
 
 extern "C" __declspec(dllexport) int HarnessEntry(CB3StageLogic *mode, int a, int b, CRacer *racer, CCarEntity *car, CCarEntity *car2)
@@ -666,7 +666,7 @@ extern "C" __declspec(dllexport) int HarnessEntry(CB3StageLogic *mode, int a, in
     MarkPlayersPending4();
     ReceiveSnapshot();
     SyncSnapshotToSession();
-    r += Func_2AB80();
+    r += UpdateSyncResults();
     ReturnToFrontEndIfNeeded();
     g_mode98a0.Prepare();
     mode->OnPostCrashReset(car);                     // 0x29D30 is only reached through the vtable
@@ -682,11 +682,11 @@ extern "C" __declspec(dllexport) int HarnessEntry(CB3StageLogic *mode, int a, in
     r += on->UpdateLaunch(true, true);
     r += on->UpdateLaunch(false, true);
     on->PrepareToSyncReplay();
-    r += PlaceByScoreF(g_73B8AC, g_netSession.m_localPlayerId);
+    r += PlaceByScoreF(g_localFinishTime, g_netSession.m_localPlayerId);
     r += PlaceByScore(a, b);
-    r += Func_2A440((CModeCOnline *)mode);
-    r += Func_2A5D0();
-    r += UpdateOnlineCrashResults();
+    r += UpdateWaitInitCountdownClient((CModeCOnline *)mode);
+    r += UpdateRacing();
+    r += UpdateSendResults();
           r += (int)((CB3OnlineTurnBasedCrashLogic *)&g_mode98a0)->CB3OnlineTurnBasedCrashLogic::GetResultsPageString();
       return r;
 }

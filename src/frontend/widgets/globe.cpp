@@ -107,12 +107,12 @@ const CVec2 kPivotLeft(0.0f, 0.4f);                                     // 0x004
 inline float UnplacedConstants296(float r) { return r * krZoomStartTime + r * krZoomHalf + r * krFadeEndTime + r * krTurnEndTime + r * krTurnTime + r * krZoomValue03 + r * krZoomStart + r * krPictureFadeTime + r * krPictureStartTime + r * krZoomInTime + r * krZoomOutStart + r * krZoomOutTime + r * krPictureOutTime + r * krPictureEndTime + r * krTitleSize; }
 
 struct CTexture;
-#define g_feTexture4645C8 IN_OBJECT(g_carSlots, 0x5b0, struct CTexture **)  // 0x004645C8 (= g_carSlots+0x5B0)
+#define g_completionIconsTexture IN_OBJECT(g_carSlots, 0x5b0, struct CTexture **)  // 0x004645C8 (= g_carSlots+0x5B0)
 struct CTexture;
-#define g_feTexture464504 IN_OBJECT(g_carSlots, 0x4ec, struct CTexture **)  // 0x00464504 (= g_carSlots+0x4EC)
+#define g_goldTickTexture IN_OBJECT(g_carSlots, 0x4ec, struct CTexture **)  // 0x00464504 (= g_carSlots+0x4EC)
 // ONLY-MATCHING: never read. It makes the two addresses known outside, as they are in the game, which keeps the order of
 // the loads in 0xC5B20. The linker drops it.
-__declspec(selectany) void *volatile g_linkEscapeGlobe[] = { &g_feTexture4645C8, &g_feTexture464504 };
+__declspec(selectany) void *volatile g_linkEscapeGlobe[] = { &g_completionIconsTexture, &g_goldTickTexture };
 extern HudDrawFn g_hudFontTextDraw;             // 0x003A7B88
 void FeDrawListBar(CFeSpriteDef *spr, void *ctx);   // 0x000F9850
 
@@ -253,12 +253,12 @@ bool CB3GlobeComponent::Prepare(int sel)
         }
         CFeSpriteDef *spr = g_feFade.m_texDict.Alloc(parent, m_layer + 2);
         BLK[1] = spr;
-        FeIconSprite(spr, g_feTexture4645C8, uv0, uv1, kIcon1Pos, kIcon1Sz);
+        FeIconSprite(spr, g_completionIconsTexture, uv0, uv1, kIcon1Pos, kIcon1Sz);
     }
     if (!BLK[2]) {
         CFeSpriteDef *spr = g_feFade.m_texDict.Alloc(parent, m_layer + 2);
         BLK[2] = spr;
-        FeIconSprite(spr, g_feTexture464504, CVec2(0.0f, 0.0f), CVec2(1.0f, 1.0f), kIcon2Pos, kIcon2Sz);
+        FeIconSprite(spr, g_goldTickTexture, CVec2(0.0f, 0.0f), CVec2(1.0f, 1.0f), kIcon2Pos, kIcon2Sz);
     }
     if (!BLK[3]) {
         BLK[3] = g_feFade.m_texDict.Alloc(parent, m_layer + 2);
@@ -273,12 +273,12 @@ bool CB3GlobeComponent::Prepare(int sel)
     if (!BLK[5]) {
         CFeSpriteDef *spr = g_feFade.m_texDict.Alloc(parent, m_layer + 2);
         BLK[5] = spr;
-        FeIconSprite(spr, g_feTexture4645C8, kIconUV0, kIconUV1, kIcon5Pos, kIcon5Sz);
+        FeIconSprite(spr, g_completionIconsTexture, kIconUV0, kIconUV1, kIcon5Pos, kIcon5Sz);
     }
     if (!BLK[6]) {
         CFeSpriteDef *spr = g_feFade.m_texDict.Alloc(parent, m_layer + 2);
         BLK[6] = spr;
-        FeIconSprite(spr, g_feTexture464504, CVec2(0.0f, 0.0f), CVec2(1.0f, 1.0f), kIcon6Pos, kIcon6Sz);
+        FeIconSprite(spr, g_goldTickTexture, CVec2(0.0f, 0.0f), CVec2(1.0f, 1.0f), kIcon6Pos, kIcon6Sz);
     }
     if (!BLK[7]) {
         BLK[7] = g_feFade.m_texDict.Alloc(parent, m_layer + 2);
@@ -417,7 +417,7 @@ static __forceinline void TurnDoneStrip(CB3GlobeComponent *g)
             white.z = 1.0f;
             white.w = 0.0f;
             CVec2 pivot(0.5f, 0.5f);
-            ((CFeSprite *)g->m_blk[1])->SetImage(&kIcon1Pos, &pivot, &kIcon1Sz, &white, g_feTexture4645C8, &uv0, &uv1, 0);
+            ((CFeSprite *)g->m_blk[1])->SetImage(&kIcon1Pos, &pivot, &kIcon1Sz, &white, g_completionIconsTexture, &uv0, &uv1, 0);
         }
         if (g->m_blk[2]) {
             CVec4 white;
@@ -427,7 +427,7 @@ static __forceinline void TurnDoneStrip(CB3GlobeComponent *g)
             white.z = 1.0f;
             white.w = 0.0f;
             CVec2 pivot(0.5f, 0.5f);
-            ((CFeSprite *)g->m_blk[2])->SetImage(&kIcon2Pos, &pivot, &kIcon2Sz, &white, g_feTexture464504, &uv0, &uv1, 0);
+            ((CFeSprite *)g->m_blk[2])->SetImage(&kIcon2Pos, &pivot, &kIcon2Sz, &white, g_goldTickTexture, &uv0, &uv1, 0);
         }
         if (g->m_blk[3]) {
             char text[6];               // enough: the count is at most 173

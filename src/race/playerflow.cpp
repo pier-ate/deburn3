@@ -113,9 +113,9 @@ extern bool          g_replayCamera;  // 0x0047A132 the intro clip loaded
 static __forceinline void LoadRaceFlow_InitCamTuning(char *tuning) { InitCamTuning(tuning); }
 
 // FUNCTION: 0x00167220
-// The race camera load step (polled by EntityMgr_LoadStep): takes the camera data block, then loads the
+// The race camera load step (polled by PrepareWorld): takes the camera data block, then loads the
 // intro clip (Data\Intro.kfs) and the after clip (Data\After.kfs). Returns true when there is nothing to do.
-bool EntityMgr_LoadRaceFlow()
+bool PrepareCameraBuffer()
 {
     if (!g_raceCamData) {
         CRaceCamData *d = (CRaceCamData *)g_memoryManager.m_raceCameraData.TryAcquire(g_memoryManager.mode);
@@ -209,7 +209,7 @@ void CB3PlayerCameraManager::Setup(int index)
     ChangeState(this, 0xBA38E6DC828A38A1ui64, 0);
 }
 
-// A second name for g_replayCameraBase, which EntityMgr_ResetPlayerFlow (0x1674B0) must use. The linker line below gives
+// A second name for g_replayCameraBase, which PreparePlayerCamera (0x1674B0) must use. The linker line below gives
 // it that object's address; without it the camera keys would be read from the wrong place.
 extern char *g_flow47A134;      // 0x0047A134 (record table: per key +0x990 time, +0x9A4 flags, stride 0x20)
 #pragma comment(linker, "/alternatename:?g_flow47A134@@3PADA=?g_replayCameraBase@@3HA")
@@ -349,7 +349,7 @@ struct CFlowKeyState : CFlowState
     }
 };
 
-// CB3PlayerCameraManager (race/playerflow.h) with its sub-states as members. EntityMgr_ResetPlayerFlow must reach them as members.
+// CB3PlayerCameraManager (race/playerflow.h) with its sub-states as members. PreparePlayerCamera must reach them as members.
 struct CPlayerFlowMembers : CStateMachine
 {
     char             m_pad18[0x50 - 0x18];
@@ -422,7 +422,7 @@ __declspec(selectany) void *volatile g_linkEscapeFlowReset[] = { &g_flow47A104 }
 // Per-player race start (EntityMgr 0x1AA640 for each flow): clears the clocks, resets the sub-states, points the
 // camera-shot requests at the player's racer, wires the sub-state table m_states[0..19], starts the camera context
 // at +0x250 and makes it the view camera's target, then marks the sub-states live (+0xC44).
-bool EntityMgr_ResetPlayerFlow(void *flowp)
+bool PreparePlayerCamera(void *flowp)
 {
     CPlayerFlowMembers *flow = (CPlayerFlowMembers *)flowp;
     flow->m_timeNoSlowMo = 0.0f;
@@ -500,10 +500,10 @@ bool EntityMgr_ResetPlayerFlow(void *flowp)
     return true;
 }
 
-#define g_audio4D53AC IN_OBJECT(g_game, 0x2e20c, int *)  // 0x004D53AC (frame count of the last step)
+#define g_lastStepFrames IN_OBJECT(g_game, 0x2e20c, int *)  // 0x004D53AC (frame count of the last step)
 
 // Not read by anything, but these two must have their addresses taken for CB3PlayerCameraManager::Tick (0x167940).
-__declspec(selectany) void *volatile g_linkEscapeFlowTick[] = { &g_flow47A105, &g_audio4D53AC };
+__declspec(selectany) void *volatile g_linkEscapeFlowTick[] = { &g_flow47A105, &g_lastStepFrames };
 
 // Views of the virtual calls Tick makes (the shared headers don't declare these slots yet).
 struct CFlowStateTickView { virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3();
@@ -549,7 +549,7 @@ void CB3PlayerCameraManager::Tick(float dt)
         }
     }
     if (g_paused) {
-        *(float *)(p + 0xC2C) += (float)g_audio4D53AC * g_timeStep;
+        *(float *)(p + 0xC2C) += (float)g_lastStepFrames * g_timeStep;
         m_time += dt;
     }
 }

@@ -50,7 +50,7 @@ struct CCarMgr;
 #define g_carMgr IN_OBJECT(g_world, 0x3c910, CCarMgr *)  // 0x0064B310 (hud/racestate.h; only its address is used here)
 struct CRacerTimer { float timeLeft; char pad04[0x3C - 0x04]; };   // as in hud/countdownwidget.h
 #define g_racerTimers IN_OBJECT(g_world, 0x3c418, CRacerTimer (*)[])  // 0x0064AE18
-#define g_64ACE8 IN_OBJECT(g_world, 0x3c2e8, char (*)[])  // 0x0064ACE8 (gamemodes/offlinemodes.h)
+#define g_crashActionDirector IN_OBJECT(g_world, 0x3c2e8, char (*)[])  // 0x0064ACE8 (gamemodes/offlinemodes.h)
 void __stdcall ClearCrashingBodies(CEntityTable *table, int index);     // 0x00114D10 (surfaces.cpp)
 
 typedef char CheckOff_PlayerInput[offsetof(CPlayerInput, m_netPowerslide) == 0x1A28 && offsetof(CPlayerInput, m_netCrashed) == 0x1A24
@@ -172,7 +172,7 @@ bool __stdcall CPlayerCar::PrepareCorrection(CPlayerCar *car, CMatrix *out)
     CVec4 aligned;                      // not used, but must be here
     car->m_input->m_correctionSteps = 10;
     CPlayerInput *in = car->m_input;
-    Func_FFDD0(in->m_correctionSteps, &in->m_rotStep, &in->m_netMatrix, &in->m_posStep, car->m_matrix);
+    StepTransformBetween(in->m_correctionSteps, &in->m_rotStep, &in->m_netMatrix, &in->m_posStep, car->m_matrix);
     in = car->m_input;
     const CVec4 *v = &in->m_posStep;
     bool ok = true;
@@ -211,7 +211,7 @@ bool __stdcall CPlayerCar::PredictCorrection(CPlayerCar *car, int arg, CMatrix *
     out->row[2].v = cur->row[2].v;
     out->row[3].v = cur->row[3].v;
     car->m_input->m_correctionSteps = 10;
-    Func_FFDD0(car->m_input->m_correctionSteps, &car->m_input->m_rotStep, car->m_matrix, &car->m_input->m_posStep, &saved);
+    StepTransformBetween(car->m_input->m_correctionSteps, &car->m_input->m_rotStep, car->m_matrix, &car->m_input->m_posStep, &saved);
     const CVec4 &d = car->m_input->m_posStep;
     if (!(Abs(d.x) <= 5.0f))
         return false;
@@ -226,7 +226,7 @@ bool __stdcall CPlayerCar::PredictCorrection(CPlayerCar *car, int arg, CMatrix *
 // Update must call CSlotCar::StartRaceCarCrashing through this wrapper, or StartRaceCarCrashing changes.
 static __forceinline void CallSlotCarStep(CPlayerCar *car, int slot)
 {
-    ((CSlotCar *)car)->StartRaceCarCrashing(g_64ACE8, 0, slot, 0);
+    ((CSlotCar *)car)->StartRaceCarCrashing(g_crashActionDirector, 0, slot, 0);
 }
 
 // Per-frame update of a network car. m_fullUpdate says that a full state has arrived, m_shortUpdate a short one; m_netCrashed whether the car
@@ -355,11 +355,11 @@ void CNetworkCarSlots::ApplyInput()
     CPlayerCar *car = (CPlayerCar *)this;
     if (!car->m_racer->m_active) {
         car->m_flags1353 |= 3;
-        Func_104840(0, car);
+        ClearContactState(0, car);
     }
     if (!car->m_input->m_localPhysics) {
         car->m_flags1353 |= 3;
-        Func_104840(0, car);
+        ClearContactState(0, car);
     }
     if (car->m_racer->m_retired)
         car->m_flags1353 |= 2;

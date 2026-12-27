@@ -1,4 +1,4 @@
-// Stand-ins for HandleJoinInfo (0xFDBA0): the session's player lookup, the racer/score callees, the
+// Stand-ins for HandlePlayerResult (0xFDBA0): the session's player lookup, the racer/score callees, the
 // mode object behind g_session+0x1B8 and the globals the handler reads.
 #include "core/inobject.h"
 #include "common/pin.h"
@@ -14,17 +14,17 @@
 static void (*volatile g_joinFp)();
 volatile int g_joinSink, g_joinSink2;
 
-#define g_fe_5A3759 IN_OBJECT(g_netSession, 0x30dd9, bool *)  // 0x005A3759
-#define g_73B934 IN_OBJECT(g_world, 0x12cf34, unsigned char *)  // 0x0073B934
+#define g_onlineStage IN_OBJECT(g_netSession, 0x30dd9, bool *)  // 0x005A3759
+#define g_localCrashPickups IN_OBJECT(g_world, 0x12cf34, unsigned char *)  // 0x0073B934
 #define g_73B924 IN_OBJECT(g_world, 0x12cf24, int *)  // 0x0073B924
 #define g_73B92C IN_OBJECT(g_world, 0x12cf2c, int *)  // 0x0073B92C
 #define g_73B930 IN_OBJECT(g_world, 0x12cf30, int *)  // 0x0073B930
 CFrontEndRequest g_frontEndRequest;
 static char g_joinSessionStorage[0x1C8];
 // esc329: re-escaped g_73B92C (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
-// esc312: re-escaped g_73B938 (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
-void *volatile g_joinEscape[] = { &g_session, &g_73B8A8, &g_73B934, &g_73B924, &g_73B930,
-                                  &g_breakerState, &g_frontEndRequest, &g_fe_5A3759, &g_73B938, &g_73B92C };
+// esc312: re-escaped g_localCrashScore (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
+void *volatile g_joinEscape[] = { &g_session, &g_localFinishState, &g_localCrashPickups, &g_73B924, &g_73B930,
+                                  &g_breakerState, &g_frontEndRequest, &g_onlineStage, &g_localCrashScore, &g_73B92C };
 
 // 0x1B7E70 CNetSession::FindPlayer: this=EDI, id=EBX (the real body).
 CNetPlayer *CNetSession::FindPlayer(int id)
@@ -111,7 +111,7 @@ int BreakerScale(int b, int a, int mode)
 // esc399: the real body (src/frontend/loadscreen.cpp) with its callees' conventions (esc382).
 SProfileRecord *g_profile;
 // 0x1B760 (profile=ESI, delta=EDI, two stack args, ret 8).
-void __stdcall ProfileAdd(int delta, SProfileRecord *profile, int a, int b)
+void __stdcall AddCrashDamage(int delta, SProfileRecord *profile, int a, int b)
 {
     CONV_STACK(a); CONV_STACK(b);
     g_joinFp();
@@ -137,7 +137,7 @@ void __stdcall ApplyPendingProfile(CFrontEndRequest *req, int delta, int a, int 
     if (req->m_dirty) {
         req->m_dirty = false;
         SProfileRecord *profile = g_profile;
-        ProfileAdd(delta, profile, a, b);
+        AddCrashDamage(delta, profile, a, b);
         ApplyProfile(profile);
         RefreshMenuLists(req);
     }

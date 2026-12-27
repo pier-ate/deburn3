@@ -291,15 +291,15 @@ extern SPickList2 g_uiPaths419A20[46];
 SPickList2 g_uiPaths419A20[46] = {                       // 0x00419A20 paths on the navigation screen; no reader found
 #include "uipathlist.inc"
 };
-extern SPickList5 g_fe_419B90[kNumCrashEventIds];
-SPickList5 g_fe_419B90[kNumCrashEventIds] = {               // 0x00419B90 the marker's path to each vehicle (frontend/widgets/satnav.cpp)
+extern SPickList5 g_crashEventPaths[kNumCrashEventIds];
+SPickList5 g_crashEventPaths[kNumCrashEventIds] = {               // 0x00419B90 the marker's path to each vehicle (frontend/widgets/satnav.cpp)
 #include "vehiclepaths.inc"
 };
 #endif
 // Two objects of the vehicle picker (read in satnav.cpp only) that the game has among this file's constants.
 #include "core/vec2.h"
-CVec2 g_fe4131C0(144.0f, 108.0f);                        // 0x004131C0 the unit an entry is scaled with
-CVec2 g_fe4131C8[4] = {                                  // 0x004131C8 the panel's place per picker kind
+CVec2 g_satNavMovieSize(144.0f, 108.0f);                        // 0x004131C0 the unit an entry is scaled with
+CVec2 g_satNavPanelOffsets[4] = {                                  // 0x004131C8 the panel's place per picker kind
     CVec2(120.0f, 180.0f), CVec2(290.0f, 180.0f), CVec2(120.0f, 310.0f), CVec2(290.0f, 310.0f),
 };
 
@@ -429,21 +429,21 @@ static __forceinline int CompletedCount(SProfileRecord *profile, int entry)
     return ((signed char *)profile)[0x3CF + entry];
 }
 
-int  Func_1E050();                                              // 0x0001E050 (profile/profile)
-bool __stdcall Func_1E2B0(SProfileRecord *profile, int entry, int x); // 0x0001E2B0 (profile/profile)
+int  HighestCrashEventRank();                                              // 0x0001E050 (profile/profile)
+bool __stdcall IsNewCrashEvent(SProfileRecord *profile, int entry, int x); // 0x0001E2B0 (profile/profile)
 
 // FUNCTION: 0x00157b40 GetCourseStatus
 // Status of a course from the entries on it that are not locked: 0 none, 1 not done, 2 one is open (0x1E2B0), 4 done.
 int GetCourseStatus(int region, int course, SProfileRecord *profile)
 {
     int status = 0;
-    int x = Func_1E050();
+    int x = HighestCrashEventRank();
     for (int i = 0; i < kNumUnlockables; i++) {
         if (IsInRegionB(i, region)) {
             if (IsOnCourse(region, i, course)) {
                 if (!IsLocked(i)) {
                     if (!(CompletedCount(profile, i) > 0)) {
-                        bool open = Func_1E2B0(profile, i, x);
+                        bool open = IsNewCrashEvent(profile, i, x);
                         if (open) {
                             status = 2;
                         } else if (status != 2) {

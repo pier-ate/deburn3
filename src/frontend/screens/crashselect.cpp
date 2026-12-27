@@ -242,7 +242,7 @@ bool CB3CrashJunctionSelectPage::Start(bool flag, int a, int b, int c)
 
     if (a == -1) {
         if (g_gameMode == 2) {
-            if (g_fe_463AFC != 3)
+            if (g_twoPlayerMode != 3)
                 g_widgetMgr.m_heading.SetText(0xE, g_textBank->strings[0x534 / 4]);
             else
                 g_widgetMgr.m_heading.SetText(0xE, g_textBank->strings[0x538 / 4]);

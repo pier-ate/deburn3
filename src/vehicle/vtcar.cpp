@@ -193,7 +193,7 @@ static __forceinline CVec4 HitRotate(const CMat3 &m, const CVec4 &v)
 // The impulse between two bodies at a contact, as in 0x10F8D0, but the second body's inverse inertia is made here, from
 // the first car's box and orientation and the second body's mass. Returns j and writes n * -|j| to force. `stamp` holds the
 // bits of a float, the restitution.
-float __stdcall Func_10A490(CHitCar *carB, CHitCar *carA, const CVec4 *point, const CVec4 *vel, const CVec4 *normal, int stamp, CVec4 *force)
+float __stdcall ContactImpulseBox(CHitCar *carB, CHitCar *carA, const CVec4 *point, const CVec4 *vel, const CVec4 *normal, int stamp, CVec4 *force)
 {
     CHitBoxCar *a = (CHitBoxCar *)carA;
     CHitMassCar *b = (CHitMassCar *)carB;

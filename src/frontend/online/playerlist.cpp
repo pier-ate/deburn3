@@ -81,8 +81,8 @@ static __forceinline void SetListPos(CFeListPos *list, int pos, int count)
     list->count = count;
 }
 #include "core/vec2init.h"
-#define g_fe_464618 IN_OBJECT(g_carSlots, 0x600, int *)  // 0x00464618 (g_carSlots+0x600)
-#include "frontend/fetextures.h"        // g_feTexture46469C
+#define g_sentFriendRequestTexture IN_OBJECT(g_carSlots, 0x600, int *)  // 0x00464618 (g_carSlots+0x600)
+#include "frontend/fetextures.h"        // g_lobbyIconsTexture
 
 #include <stddef.h>
 
@@ -303,7 +303,7 @@ struct COnlineNavView
     short m_home;                       // +0x88
 };
 
-extern CVec2 g_fe_4A3088;               // 0x004A3088 panel pivot
+extern CVec2 g_playerMenuPanelPivot;               // 0x004A3088 panel pivot
 
 // One flag of the player in the friends library.
 template <int (*Test)(BuddyRosterT *)>
@@ -387,7 +387,7 @@ void CB3OnlinePlayersMenuPage::BuildMenu()
     list->pos = 0;
     g_widgetMgr.m_vSelect.Setup(krActionsXInPixels, krRoomActionMenuMiddleY, krMenuTextHeight, krMenuRowHeight, &m_menuList, m_items, true,
                               krMenuTotalWidth, false);
-    MenuBackPanel(g_widgetMgr.m_vSelect.m_layer)->SetupPanelEx(&kPanelAnchor, &g_fe_4A3088, &kPanelSize, 0x1f, 0);
+    MenuBackPanel(g_widgetMgr.m_vSelect.m_layer)->SetupPanelEx(&kPanelAnchor, &g_playerMenuPanelPivot, &kPanelSize, 0x1f, 0);
 }
 
 // FUNCTION: 0x000ac170 ?UpdatePlayerList@CB3OnlinePlayersMenuPage@@
@@ -836,7 +836,7 @@ void CB3OnlinePlayersMenuPage::LayoutTable()
         t->m_labelB[i].pivot = CVec2(1.0f, 0.0f);
         t->m_icons[i].size = CVec2(20.0f, 22.0f);
         t->m_icons[i].colour = g_feFade.colour;
-        t->m_icons[i].texture = g_fe_464618;
+        t->m_icons[i].texture = g_sentFriendRequestTexture;
         t->m_icons[i].uv.uv0 = g_iconRects[0].uv0;
         t->m_icons[i].uv.uv1 = g_iconRects[0].uv1;
         t->m_icons[i].pivot = CVec2(0.5f, 0.5f);
@@ -851,7 +851,7 @@ void CB3OnlinePlayersMenuPage::LayoutTable()
         white.w = 1.0f;
         t->m_arrow.colour = white;
     }
-    t->m_arrow.texture = (int)g_feTexture46469C;
+    t->m_arrow.texture = (int)g_lobbyIconsTexture;
     t->m_arrow.uv.uv0 = g_iconRects[4].uv0;
     t->m_arrow.uv.uv1 = g_iconRects[4].uv1;
     t->m_arrow.pivot = CVec2(0.0f, 0.5f);
@@ -983,5 +983,5 @@ void CB3OnlinePlayersMenuPage::AddItem(int value, bool enabled, int textId)
 #include "core/startvalue.h"
 #include "core/vec2init.h"
 CVec2 g_feTextBoxSize(0.0f, 0.0f);                       // 0x004A3080
-CVec2 g_fe_4A3088(0.0f, 0.0f);                           // 0x004A3088
+CVec2 g_playerMenuPanelPivot(0.0f, 0.0f);                           // 0x004A3088
 // ==== end of data ====

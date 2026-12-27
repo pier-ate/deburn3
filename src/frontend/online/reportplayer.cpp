@@ -49,7 +49,7 @@ const float krMenuSpan = krTitleBarPixels * krTitleBarRows;             // 0x005
 inline float UnplacedConstants253(float r) { return r * krPopupWidth; }
 
 extern struct CFeHelpText g_feHelp;  // 0x0046889C
-#define g_fe_46889C IN_OBJECT(g_feHelp, 0, CFeHelpText *)  // 0x0046889C
+#define g_singleHelp IN_OBJECT(g_feHelp, 0, CFeHelpText *)  // 0x0046889C
 
 // The text id of each report reason ({list text id, help text id} pairs, 0x3EB018).
 static int s_reasonIds[8][2] = { { 0x42e, 0x435 }, { 0x42f, 0x436 }, { 0x430, 0x437 }, { 0x431, 0x438 },
@@ -63,7 +63,7 @@ static __forceinline void SetListPosCount(CFeListPos *list, int pos, int count)
 }
 static __forceinline void ShowHelp(const unsigned short *text)
 {
-    CFeHelpText *h = &g_fe_46889C;
+    CFeHelpText *h = &g_singleHelp;
     h->text = text;
     SetListPosCount(&h->list, 0, 1);
     g_widgetMgr.m_helpBar.SetHelp(h, krPopupTop, &h->list, 0);
@@ -166,10 +166,10 @@ void CB3OnlineFeedbackPage::PollList()
         (g_game.input.MenuDown(0) && m_list.pos + 1 < m_list.count && (m_list.pos++, true))) {
         g_widgetMgr.m_helpBar.Release();
         const unsigned short *help = g_textBank->strings[s_reasonIds[m_list.pos][1]];
-        g_fe_46889C.list.pos = 0;
-        g_fe_46889C.text = help;
-        g_fe_46889C.list.count = 1;
-        g_widgetMgr.m_helpBar.SetHelp(&g_fe_46889C, 80.0f, &g_fe_46889C.list, 0);
+        g_singleHelp.list.pos = 0;
+        g_singleHelp.text = help;
+        g_singleHelp.list.count = 1;
+        g_widgetMgr.m_helpBar.SetHelp(&g_singleHelp, 80.0f, &g_singleHelp.list, 0);
         return;
     }
     if (g_game.input.MenuAccept(0)) {

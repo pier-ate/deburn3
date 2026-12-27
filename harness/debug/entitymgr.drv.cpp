@@ -32,8 +32,8 @@ void *volatile harness_escape_g_statusTable[] = { &g_memoryManager };
 int __stdcall WorldSectionAt(CWorldStream *stream, const CVec4 *pos);   // vehicle/vehiclesim.h declares it as char
 volatile int g_sink;
 struct SDebugTriBuffer;
-void __stdcall EntityMgr_DrawMeshLists(CMeshRenderer *renderer, int mode);   // 0x1AD350
-void __stdcall EntityMgr_AddDebugQuad(SDebugTriBuffer *buf, const CVec4 *colour0, const CVec4 *p1, const CVec4 *p2,
+void __stdcall DrawTrackMeshLists(CMeshRenderer *renderer, int mode);   // 0x1AD350
+void __stdcall AddDebugQuad(SDebugTriBuffer *buf, const CVec4 *colour0, const CVec4 *p1, const CVec4 *p2,
                                       const CVec4 *p3, const CVec4 *p4, const CVec4 *colour1,
                                       const CVec4 *colour2, const CVec4 *colour3);   // 0x1AB650
 extern D3DSurface *g_effectTarget, *g_effectSavedTarget;
@@ -46,7 +46,7 @@ CB3Game g_game;
 #define g_meshRenderer IN_OBJECT(g_world, 0x12adb0, CMeshRenderer *)  // 0x007397B0
 // esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_effectTarget
 void *volatile harness_escape[] = { &g_graphicsManager, &g_game.trackList, &g_game, &g_session,
-                                    &g_numLocalRacers, &g_hudHidden, &g_noFrontEndReturn, &g_fe_5A3759,
+                                    &g_numLocalRacers, &g_hudHidden, &g_noFrontEndReturn, &g_onlineStage,
                                     &g_streamIndex, &g_meshRenderer, &g_environment, &g_effectSavedTarget, g_entityMgrStorage };
 
 typedef int (SVehicleFlags::*PFN_Flags)();
@@ -58,12 +58,12 @@ PIN_METHOD(SVehicleFlags, Func_1A9C40, PFN_Self);
 PIN_FUNC(VehicleDistanceQSortCallback);
 PIN_FUNC(WorldSectionAt);
 
-// 0x1AACB0 EntityMgr_StartRace: called by CTaskLink::StartRace 0x17450 with the counts read from its data
+// 0x1AACB0 SetWorldCarNumbers: called by CTaskLink::StartRace 0x17450 with the counts read from its data
 // (numA [esi+0xA8] on the stack, numOpponents [esi+0xB0] in ECX, numB [esi+0xAC] in EDX).
-void __stdcall EntityMgr_StartRace(CB3World *mgr, int numB, int numOpponents, int numA);
-#define g_racerInfo4CFAD0 IN_OBJECT(g_game, 0x28930, char (*)[6 * 0x24])  // 0x004CFAD0
+void __stdcall SetWorldCarNumbers(CB3World *mgr, int numB, int numOpponents, int numA);
+#define g_racerNameEntries IN_OBJECT(g_game, 0x28930, char (*)[6 * 0x24])  // 0x004CFAD0
 CNetSession g_netSession;
-void *volatile harness_escapeStart[] = { g_racerInfo4CFAD0, &g_netSession };
+void *volatile harness_escapeStart[] = { g_racerNameEntries, &g_netSession };
 struct SStartRaceCounts { int pad[0x2A]; int numA, numB, numOpponents; };
 
 // m1l: BeginFrame 0x1AE2A0's callers in the game's order: first 0x134D0, whose stack is not 8-aligned at the call (Prepare
@@ -87,39 +87,39 @@ extern "C" __declspec(dllexport) void HarnessEntry(SVehicleFlags *v, CWorldStrea
 {
     CB3World *mgr = (CB3World *)g_entityMgrStorage;
     const SStartRaceCounts *counts = (const SStartRaceCounts *)task;
-    EntityMgr_StartRace(mgr, counts->numB, counts->numOpponents, counts->numA);
+    SetWorldCarNumbers(mgr, counts->numB, counts->numOpponents, counts->numA);
     g_sink = v->Func_1A98D0();
     // 0x1a98f0: eax=mgr, ecx=name
-    EntityMgr_SetName(mgr, name);
-    g_sink = EntityMgr_ClearBuffers(buf);
-    EntityMgr_Clock(mgr);
+    SetRacerName(mgr, name);
+    g_sink = ClearDebugTriBuffer(buf);
+    UpdateWorldTrack(mgr);
     g_sink = WorldSectionAt(ws, pos);
-    EntityMgr_RetireLate(mgr);
-    EntityMgr_RenderStream(task);
-    EntityMgr_SetTrack(mgr, id);
+    RetireLateRacers(mgr);
+    RenderBlurredSection(task);
+    SetWorldTrackID(mgr, id);
     new (g_entityMgrStorage) SEntityLayout;
     DrawLightChainA(ws, (int)name, (int)buf, g_sink != 0);
     DrawLightChainB(ws, (int)name, (int)buf, g_sink == 2);
-    EntityMgr_DrawDebugBuffer(mgr);
-    EntityMgr_RenderStreamLit(ws);                                      // 0x1ae45c: push edi (stream)
-    EntityMgr_RenderRaceCars(mgr, (int)(intptr_t)name, (int)(intptr_t)buf);   // 0x1ae49a: push ebx; push ebx; push edi
-    EntityMgr_ResetEffects(mgr);
+    DrawDebugTriBuffer(mgr);
+    RenderTrackStream(ws);                                      // 0x1ae45c: push edi (stream)
+    RenderWorldRaceCars(mgr, (int)(intptr_t)name, (int)(intptr_t)buf);   // 0x1ae49a: push ebx; push ebx; push edi
+    DestructWorld(mgr);
     WorldStream_CullBlocks(ws);
-    EntityMgr_DrawMeshLists(&g_meshRenderer, (int)(intptr_t)task);      // 0x40166: push mode; push g_meshRenderer
+    DrawTrackMeshLists(&g_meshRenderer, (int)(intptr_t)task);      // 0x40166: push mode; push g_meshRenderer
     // 0x1ada27: this=renderer on the stack, fov and the reflected list pushed, list=EDI
     g_meshRenderer.RenderWater(pos->x, (CMeshGroupList *)task, (CMeshGroupList *)buf);
     // 0x1ae1e5: table=EDI, numLinks/base/offs pushed
     ((SCrashPropTable *)buf)->Draw((char)(intptr_t)task, (short)(intptr_t)name, (const signed char *)pos);
     RenderStreamDecals(ws);                                             // 0x1ae4ae: push stream
     RenderStreamCube(ws);                                               // 0x3fcb4: push stream
-    EntityMgr_AddDebugQuad((SDebugTriBuffer *)buf, pos, pos + 1, pos + 2, pos + 3, pos + 4, pos + 5, pos + 6, pos + 7);   // 0x1abec2: ecx = colour, edi = buffer
+    AddDebugQuad((SDebugTriBuffer *)buf, pos, pos + 1, pos + 2, pos + 3, pos + 4, pos + 5, pos + 6, pos + 7);   // 0x1abec2: ecx = colour, edi = buffer
 }
 
-// 0x1AA990 EntityMgr_Release: mgr=EAX (callers 0x5E3xx in gameobj.cpp: mov eax, offset g_world; call).
-void EntityMgr_Release(CB3World *mgr);
+// 0x1AA990 ReleaseWorld: mgr=EAX (callers 0x5E3xx in gameobj.cpp: mov eax, offset g_world; call).
+void ReleaseWorld(CB3World *mgr);
 extern "C" __declspec(dllexport) void HarnessEntry2()
 {
-    EntityMgr_Release((CB3World *)g_entityMgrStorage);
+    ReleaseWorld((CB3World *)g_entityMgrStorage);
 }
 // 0x1A9C50: CB3Game::Init (0x15C6A) pushes &g_world (this on the stack, ret 4).
 extern "C" __declspec(dllexport) void HarnessEntry4()
@@ -139,11 +139,11 @@ extern "C" __declspec(dllexport) void HarnessEntry9()
 }
 // 0x1AA100 CB3World::Prepare: CB3Game::Update 0x16958 (push &g_world; call; test al,al).
 // esc163: Update 0x165F0 is aligned in the game, so the call comes from an aligned helper.
-bool __stdcall EntityMgr_LoadStep(CB3World *mgr);
+bool __stdcall PrepareWorld(CB3World *mgr);
 static __declspec(noinline) void FrameStepAligned()
 {
     ALIGN_PROVIDER();
-    g_sink = EntityMgr_LoadStep((CB3World *)g_entityMgrStorage);
+    g_sink = PrepareWorld((CB3World *)g_entityMgrStorage);
 }
 extern "C" __declspec(dllexport) void HarnessEntry5()
 {
@@ -168,14 +168,14 @@ extern "C" __declspec(dllexport) void HarnessEntry7(void *buf, int player)
 {
     ((SDebugWallBuffer *)buf)->GatherWalls(player);
 }
-// 0x1AE6F0 EntityMgrSetLobbyCursor: FeLoaderSlot3 0x14D20 pushes (cursor, &g_world); ret 8.
-void __stdcall EntityMgrSetLobbyCursor(CB3World *mgr, int cursor);
-PIN_FUNC(EntityMgrSetLobbyCursor);      // p592: keep the all-stack (ret 8) convention (unpinned, LTCG took mgr into ECX)
+// 0x1AE6F0 RenderFrontEndWorld: FeLoaderSlot3 0x14D20 pushes (cursor, &g_world); ret 8.
+void __stdcall RenderFrontEndWorld(CB3World *mgr, int cursor);
+PIN_FUNC(RenderFrontEndWorld);      // p592: keep the all-stack (ret 8) convention (unpinned, LTCG took mgr into ECX)
 extern "C" __declspec(dllexport) void HarnessEntry8(int cursor)
 {
-    EntityMgrSetLobbyCursor((CB3World *)g_entityMgrStorage, cursor);
+    RenderFrontEndWorld((CB3World *)g_entityMgrStorage, cursor);
 }
 extern "C" __declspec(dllexport) void HarnessEntry3()
 {
-    EntityMgr_Release((CB3World *)g_entityMgrStorage);
+    ReleaseWorld((CB3World *)g_entityMgrStorage);
 }

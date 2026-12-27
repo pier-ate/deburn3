@@ -326,7 +326,7 @@ void CB3CreateAccount2MenuPage::Update()
         if (length < 0) {
             s->m_termsArrived = 1;
         } else if (length > 0) {
-            s->m_termsUtf8 = (char *)g_fe_57C1C4;
+            s->m_termsUtf8 = (char *)g_termsBuffer;
             s->m_termsUtf8[length - 1] = 0;
             if (*s->m_termsUtf8 != 0) {
                 char *body = SkipBlockHeader(s->m_termsUtf8);
@@ -712,13 +712,13 @@ void CB3CreateAccount2MenuPage::Update()
 // Leaving: frees the downloaded terms and the HTTP connection.
 void CB3CreateAccount2MenuPage::Release()
 {
-    if (g_fe_57C1C4) {
-        g_onlineFree(g_fe_57C1C4);
-        g_fe_57C1C4 = 0;
+    if (g_termsBuffer) {
+        g_onlineFree(g_termsBuffer);
+        g_termsBuffer = 0;
     }
-    if (g_fe_57C1B8) {
-        ProtoHttpDestroy(g_fe_57C1B8);
-        g_fe_57C1B8 = 0;
+    if (g_termsRequest) {
+        ProtoHttpDestroy(g_termsRequest);
+        g_termsRequest = 0;
     }
     if (m_text)
         g_onlineFree(m_text);
@@ -770,12 +770,12 @@ void StartEaTosDownload()
     lobby->GetTosUrl(url, sizeof(url));
     if (url[0])
         source = url;
-    g_fe_57C1B8 = ProtoHttpCreate(0x2000);
+    g_termsRequest = ProtoHttpCreate(0x2000);
     lobby->m_webReceived = 0;
     lobby->m_webSize = 0;
     lobby->m_webPollsLeft = 0x708;
-    ProtoHttpGet(g_fe_57C1B8, source, 3);
-    g_fe_57C1C4 = 0;
+    ProtoHttpGet(g_termsRequest, source, 3);
+    g_termsBuffer = 0;
 }
 
 // The e-mail check's message box (text with the prompt's two buttons). Must stay two helpers, one with the text and one

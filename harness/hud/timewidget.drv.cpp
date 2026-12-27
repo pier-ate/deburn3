@@ -55,15 +55,15 @@ WIDGET(CB3HUDPrimaryMessage, 424, g_strikeWidget0); CB3HUDPrimaryMessage g_strik
 WIDGET(CMessageWidget, 312, g_messageWidget0); CMessageWidget g_messageWidget1;
 WIDGET(CB3HUDCrashTimer, 52, g_countdownWidget);
 WIDGET(CB3HUDTimer, 72, g_timerWidget);
-WIDGET(CB3HUDScoreList, 628, g_hudWidget3AB3C8);
+WIDGET(CB3HUDScoreList, 628, g_scoreListWidget);
 WIDGET(CB3HUDEscapeDistance, 76, g_distanceWidget);
 WIDGET(CBlankWidget, 88, g_blankWidget);
 WIDGET(CLetterboxWidget, 60, g_letterbox);
 WIDGET(CB3HUDLap, 52, g_buttonWidget);
 WIDGET(CB3HUDCrashCombo, 48, g_popupBarWidget);
-#define g_hudWidget3FD4A0 IN_OBJECT(g_positionWidget0, 0, SHudWidgetHdr *)  // 0x003FD4A0
+#define g_positionWidgetHdr0 IN_OBJECT(g_positionWidget0, 0, SHudWidgetHdr *)  // 0x003FD4A0
 extern void *g_hudViewMem[2];
-void *volatile g_hudEsc008[2] = { &g_hudWidget3FD4A0};
+void *volatile g_hudEsc008[2] = { &g_positionWidgetHdr0};
 CB3HUDManager g_hudObj;
 void HudResetSigns() { g_fp(); }                 // 0x4DA90 (src/hud/hudsigns.cpp): no arguments, caller-pop
 

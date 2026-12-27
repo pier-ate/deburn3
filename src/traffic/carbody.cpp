@@ -251,7 +251,7 @@ float __stdcall PartContactImpulse(CInertiaView *part, const CVec4 *n, const CVe
 }
 
 // FUNCTION: 0x00122500
-// First-time set-up of a car's physics body (at boot, from Func_110280 / ResetNetState): the shared
+// First-time set-up of a car's physics body (at boot, from ResetVehicleBank / ResetNetState): the shared
 // rumble head at +0x200, the body reset, six default wheels and the suspension defaults.
 // ONLY-MATCHING: the three BLOCK_BORDERs, the three volatile reads and the order of the stores must stay.
 void ConstructVehiclePhysics(CVehicle *car)

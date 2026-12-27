@@ -55,7 +55,7 @@ void CB3MainMenuState::OnMessage(int msg, int a, int b, int c)
             g_menuFlow.SetState(kMenuStateBootMemoryCard, 0);
         } else {
             g_game.input.ReleasePlayers();
-            g_fe_5A375A = false;
+            g_onlineMenus = false;
             *((bool *)&g_screenMgr + 8) = false;
             *((bool *)&g_screenMgr + 9) = false;
             *((bool *)&g_screenMgr + 10) = false;
@@ -122,7 +122,7 @@ void MainMenuNextPage(int c)
             slot0->SetName(g_profile->name);
         else
             slot0->SetName(g_textBank->strings[0x690 / 4]);
-        g_fe_5A375A = true;
+        g_onlineMenus = true;
         g_gameMode = 3;
         g_menuFlow.SetState(kMenuStateOnlineOpenConnection, 0);
         break;

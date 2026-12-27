@@ -21,14 +21,14 @@ void FormatOneString(UTF16 *dst, const UTF16 *fmt, const UTF16 *const *arg);
 void __fastcall FeSetScreenHeader(int mode, CgsID id);
 
 #define g_gameMode IN_OBJECT(g_eventRequest, 0x4, int *)  // 0x00463AF4
-#define g_fe_463AFC IN_OBJECT(g_eventRequest, 0xc, int *)  // 0x00463AFC
+#define g_twoPlayerMode IN_OBJECT(g_eventRequest, 0xc, int *)  // 0x00463AFC
 extern class CEventRequest g_eventRequest;  // 0x00463AF0
 #define g_fe_463C63 IN_OBJECT(g_eventRequest, 0x173, unsigned char *)  // 0x00463C63
 #define g_playerNames IN_OBJECT(g_game, 0x28934, UTF16 (*)[2][18])  // 0x004CFAD4
 // m18w: 0x463B20 is g_eventRequest.m_30, no global of its own (the game takes the request's address)
 CEventRequest g_eventRequest;
-// esc312: re-escaped g_feFade.m_strings.m_next, g_fe_463C63, g_fe_463AFC, g_gameMode (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
-void *volatile g_escapeHeader[] = { g_playerNames, &g_feFade.m_strings.m_next, &g_fe_463C63, &g_fe_463AFC, &g_gameMode, &g_eventRequest };
+// esc312: re-escaped g_feFade.m_strings.m_next, g_fe_463C63, g_twoPlayerMode, g_gameMode (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
+void *volatile g_escapeHeader[] = { g_playerNames, &g_feFade.m_strings.m_next, &g_fe_463C63, &g_twoPlayerMode, &g_gameMode, &g_eventRequest };
 // esc342: the screen state sits in the front-end object 0x557880 whose address the game takes
 // (escapeaudit ADDR-TAKEN); escaped per driver, not in screen_standins.h (trades between TUs).
 void *volatile g_esc342Fe[] = { &g_feFade.m_screen, &g_feFade.m_startFlag, &g_feFade.m_timer, &g_feFade.m_phase };

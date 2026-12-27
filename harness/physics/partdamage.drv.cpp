@@ -168,7 +168,7 @@ void *volatile harness_escape_box[] = {&g_partVerts, &g_frameTime};
 static __declspec(noinline) void CallBox()
 {
     SPartBoxPts *r = PartBoxFromVerts(&g_partVerts, &g_partBoxOut);     // 0x131764: eax = out, edx = 0x478a48
-    BuildHull128180((CPartHull *)&g_partVerts, (const CVec4 *)r);       // 0x131770: edx = the box, eax = 0x478a48
+    BuildPartHull((CPartHull *)&g_partVerts, (const CVec4 *)r);       // 0x131770: edx = the box, eax = 0x478a48
     g_sinkP = (int)r;
 }
 

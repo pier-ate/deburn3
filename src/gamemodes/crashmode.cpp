@@ -68,7 +68,7 @@ const float krNextStepDelay = 0.05f;
 const float krResultTime    = 3.0f;
 
 // ONLY-MATCHING: takes the addresses of these globals, so that the compiler reads them again after each call.
-__declspec(selectany) void *volatile g_linkEscapeModes007[] = { &g_60EA24, &g_raceOver, &g_752D81 };
+__declspec(selectany) void *volatile g_linkEscapeModes007[] = { &g_timeScaleMode, &g_raceOver, &g_aftermathTint };
 
 // FUNCTION: 0x00025fc0 ?Construct@CB3OfflineSingleCrashLogic@@UAEXXZ
 void CB3OfflineSingleCrashLogic::Construct() { m_finished51 = false; m_state = 0; }
@@ -89,7 +89,7 @@ bool CB3OfflineSingleCrashLogic::Prepare()
         return false;
     m_finished51 = false;
     if (!g_raceOver) {
-        g_752D80 = true;
+        g_crashSceneActive = true;
         CStateMachine *flow0 = &g_playerFlows[0];
         flow0->Notify(0xF, 0);
         CStateMachine *flow1 = &g_playerFlows[1];
@@ -97,7 +97,7 @@ bool CB3OfflineSingleCrashLogic::Prepare()
         m_state = 1;
         m_loadingTrack = false;
     }
-    g_752D81 = false;
+    g_aftermathTint = false;
     RawField<short>(this, 0x4C) = 0;
     RawField<short>(this, 0x4E) = 0;
     m_slowMotionArmed = false;
@@ -117,7 +117,7 @@ static __forceinline void SetMusicMode6()
 struct CB3EffectsManager;
 extern CB3EffectsManager g_effectsManager;                  // 0x005A9A00 (its head is a timer: value, limit, state)
 struct SModeTimer { float value; float limit; int state; };
-#define g_55A120 IN_OBJECT(g_screenMgr, 0xd90, char (*)[])  // 0x0055A120 (passed to 0x72A30)
+#define g_crashAftermathPage IN_OBJECT(g_screenMgr, 0xd90, char (*)[])  // 0x0055A120 (passed to 0x72A30)
 int  NoFlowActive();                    // 0x00167DF0
 void FeExitScreen();                    // 0x00073C60
 void NotifyLeader();                    // 0x00167EC0
@@ -142,7 +142,7 @@ void CB3OfflineSingleCrashLogic::Update()
     case 1:
         if (m_loadingTrack) {
             SetMusicMode6();
-            if (g_4D538C) {
+            if (g_worldReady) {
                 CStateMachine *flow0 = &g_playerFlows[0];
                 flow0->Notify(0xf, 0);
                 CStateMachine *flow1 = &g_playerFlows[1];
@@ -153,7 +153,7 @@ void CB3OfflineSingleCrashLogic::Update()
                 g_40FC80 = true;
                 if (g_game.Is390())
                     g_graphicsManager.SetSplitViews();
-                g_752D30 = true;
+                g_raceClockHeld = true;
                 if (g_raceClock.m_running) {
                     g_raceClock.Update();
                     g_raceClock.m_running = false;
@@ -194,13 +194,13 @@ void CB3OfflineSingleCrashLogic::Update()
         if (m_slowMotionArmed) {
             float t = g_worldTime - m_slowMotionStart;
             if (t > krShowDelay) {
-                g_60EA24 = 1;
-                g_audio3EBFD0 = 1.0f;
+                g_timeScaleMode = 1;
+                g_soundPitchScale = 1.0f;
                 m_slowMotionStart = -1.0f;
                 m_slowMotionArmed = false;
             } else if (t > 0.0f) {
-                g_60EA24 = 6;
-                g_audio3EBFD0 = 0.75f;
+                g_timeScaleMode = 6;
+                g_soundPitchScale = 0.75f;
             }
         }
         {
@@ -230,8 +230,8 @@ void CB3OfflineSingleCrashLogic::Update()
             if (finish) {
                 bool hidden = false;
                 if (m_slowMotionArmed) {
-                    g_60EA24 = 1;
-                    g_audio3EBFD0 = 1.0f;
+                    g_timeScaleMode = 1;
+                    g_soundPitchScale = 1.0f;
                     m_slowMotionStart = -1.0f;
                     m_slowMotionArmed = false;
                 }
@@ -242,28 +242,28 @@ void CB3OfflineSingleCrashLogic::Update()
                     }
                 }
                 if (hidden) {
-                    if (RawField<int>(&g_raceState.racerPool[0], 0x1758) < RawField<int>(g_735524, 0x3AC) - 2) {
+                    if (RawField<int>(&g_raceState.racerPool[0], 0x1758) < RawField<int>(g_currentEvent, 0x3AC) - 2) {
                         m_finished51 = true;
                         if (!g_noFrontEndReturn) {
                             g_game.current->owner->OnChallengeFinishDriving();
-                            OnRaceFinished(g_463C78);
+                            OnRaceFinished(g_raceRequest);
                             g_menuFlow.SetState(0x94413EA3518C496Cui64, 0);
                         }
                     } else {
                         g_hudManager.m_174 = 0;
                         g_hudManager.Setup();
                         m_state = 4;
-                        PrepareCrashAftermathPage(g_55A120);
+                        PrepareCrashAftermathPage(g_crashAftermathPage);
                         NotifyLeader();
                         BreakerRefresh(&g_breakerState);
-                        g_60EA24 = 1;
-                        g_audio3EBFD0 = 1.0f;
+                        g_timeScaleMode = 1;
+                        g_soundPitchScale = 1.0f;
                         m_slowMotionStart = -1.0f;
                         m_slowMotionArmed = false;
                         RawField<bool>(&g_game, 0x2E21D) = true;
                         if (!g_noFrontEndReturn) {
-                            g_752D80 = true;
-                            g_752D81 = true;
+                            g_crashSceneActive = true;
+                            g_aftermathTint = true;
                         }
                     }
                 } else {
@@ -323,8 +323,8 @@ void CB3OfflineSingleCrashLogic::OnQuit()
     flow0->Notify(0x11, 0);
     CStateMachine *flow1 = &g_playerFlows[1];
     flow1->Notify(0x11, 0);
-    g_752D30 = false;
-    if (!g_752D31 && !g_raceClock.m_running) {
+    g_raceClockHeld = false;
+    if (!g_racePaused && !g_raceClock.m_running) {
         g_raceClock.Update();
         g_raceClock.m_running = true;
     }
@@ -335,8 +335,8 @@ void CB3OfflineSingleCrashLogic::OnQuit()
 void CB3OfflineSingleCrashLogic::StartLoadingTrack()
 {
     g_game.state = 4;
-    g_4D538C = false;
-    g_752D80 = false;
+    g_worldReady = false;
+    g_crashSceneActive = false;
     m_loadingTrack = true;
 }
 
@@ -350,8 +350,8 @@ bool CB3OfflineSingleCrashLogic::ClearUpCrash(int id)
     int state = *(int *)((char *)racer + 0x16D8);
     if (state != 1 && state != 2)
         racer->Retire(6);
-    g_60EA24 = 1;
-    g_audio3EBFD0 = 1.0f;
+    g_timeScaleMode = 1;
+    g_soundPitchScale = 1.0f;
     m_slowMotionStart = -1.0f;
     m_slowMotionArmed = false;
     return false;
@@ -383,7 +383,7 @@ static __forceinline void KickSlotCar(CSlotCar *car)
 void CB3OfflineSingleCrashLogic::OnNonFatalCollision(CRacer *racer, int arg)
 {
     CRacer *other = (CRacer *)arg;          // slot 21 hands a racer over as an int
-    Func_197920(&racer->progress.opponent->progress, arg);
+    HandleNonFatalCollision(&racer->progress.opponent->progress, arg);
     unsigned char flags = RawField<unsigned char>(other, 0x174);
     if ((flags & 8) && !(flags & 2)) {
         unsigned char state = RawField<unsigned char>(racer, 0x1353) | 2;
@@ -460,11 +460,11 @@ void CB3OfflineSingleCrashLogic::EndEvent()
 #else
         mode->OnQuit();
 #endif
-        OnRaceFinished(&g_463C78);
+        OnRaceFinished(&g_raceRequest);
         g_menuFlow.SetState(kEventFinishedStateId, 0);
     }
     if (g_session && (void *)g_session == (void *)&g_game.crashSetup2P)
         g_graphicsManager.SetSplitViews();
-    g_752D80 = false;
-    g_752D81 = false;
+    g_crashSceneActive = false;
+    g_aftermathTint = false;
 }

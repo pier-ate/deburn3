@@ -140,15 +140,15 @@ void CB3OnlineRankingsMenuPage::Release() {}
 
 CB3OnlineRankingsState g_state6D8;
 
-bool FlowState108_6F760(int result);
-bool FlowState108_6F700(int result, CB3OnlineRankingsState *state);
-bool FlowState108_6F620(int result, CB3OnlineRankingsState *state);
-bool FlowState108_6F690(int result, CB3OnlineRankingsState *state);
-bool FlowState108_6F470(CB3OnlineRankingsState *state, int result);
-bool FlowState108_6F500(int result, CB3OnlineRankingsState *state);
-bool FlowState108_6F350(int result, CB3OnlineRankingsState *state);
-bool FlowState108_6F590(int result, CB3OnlineRankingsState *state);
-bool FlowState108_6F7A0(int result, CB3OnlineRankingsState *state);
+bool RankingsErrorResult(int result);
+bool RankingsTableResult(int result, CB3OnlineRankingsState *state);
+bool RankingsTrackTableResult(int result, CB3OnlineRankingsState *state);
+bool RankingsCrashTableResult(int result, CB3OnlineRankingsState *state);
+bool RankingsChoiceResult(CB3OnlineRankingsState *state, int result);
+bool RankingsTrackMenuResult(int result, CB3OnlineRankingsState *state);
+bool RankingsMenuResult(int result, CB3OnlineRankingsState *state);
+bool RankingsCrashMenuResult(int result, CB3OnlineRankingsState *state);
+bool RankingsStatsResult(int result, CB3OnlineRankingsState *state);
 
 static __declspec(noinline) void ExtraCallerA(int b)
 {
@@ -175,15 +175,15 @@ extern "C" __declspec(dllexport) int HarnessEntry(int sel, int b)
 {
     CB3OnlineRankingsState *s = &g_state6D8;
     switch (sel) {
-    case 0: return FlowState108_6F760(b);
-    case 1: return FlowState108_6F700(b, s);
-    case 2: return FlowState108_6F620(b, s);
-    case 3: return FlowState108_6F690(b, s);
-    case 4: return FlowState108_6F470(s, b);
-    case 5: return FlowState108_6F500(b, s);
-    case 8: return FlowState108_6F350(b, s);
-    case 9: return FlowState108_6F590(b, s);
-    case 10: return FlowState108_6F7A0(b, s);
+    case 0: return RankingsErrorResult(b);
+    case 1: return RankingsTableResult(b, s);
+    case 2: return RankingsTrackTableResult(b, s);
+    case 3: return RankingsCrashTableResult(b, s);
+    case 4: return RankingsChoiceResult(s, b);
+    case 5: return RankingsTrackMenuResult(b, s);
+    case 8: return RankingsMenuResult(b, s);
+    case 9: return RankingsCrashMenuResult(b, s);
+    case 10: return RankingsStatsResult(b, s);
     case 6: ExtraCallerA(b); break;
     case 7: ExtraCallerB(b); break;
     }

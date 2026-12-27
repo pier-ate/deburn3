@@ -157,7 +157,7 @@ template <class T> static inline T &FxRawAt(void *base, int off) { return *(T *)
 struct CModelFx;
 struct CCarView;
 struct CRaceResult;
-bool __stdcall Func_125D70(CCarView *car, bool flag, float limit);   // 0x125D70 (traffic/carview.h)
+bool __stdcall IsTouchingLevelSurface(CCarView *car, bool flag, float limit);   // 0x125D70 (traffic/carview.h)
 void CalculateCrashDescription(char *fx);                                         // 0x17BBC0 (end-of-crash score event)
 
 #define FXF(T, off) FxRawAt<T>(fx, off)
@@ -197,7 +197,7 @@ static inline bool FxSignsDiffer(float a, float b)
 
 // ---- the recorder ----
 struct CCarView;
-bool __stdcall Func_125D70(CCarView *car, bool flag, float limit);   // 0x125D70 (traffic/carview.h)
+bool __stdcall IsTouchingLevelSurface(CCarView *car, bool flag, float limit);   // 0x125D70 (traffic/carview.h)
 void CalculateCrashDescription(char *fx);             // 0x17BBC0 (end-of-crash score event)
 
 // FUNCTION: 0x0017a8b0
@@ -757,7 +757,7 @@ void SFxObj::UpdateAirTime()
 void FxTrackAir(char *fx)
 {
     SFxObj *o = (SFxObj *)fx;
-    bool air = !Func_125D70((CCarView *)o->m_car, true, 30.0f);
+    bool air = !IsTouchingLevelSurface((CCarView *)o->m_car, true, 30.0f);
     o->m_airborne = air;
     if (air) {
         // ONLY-MATCHING: volatile, so that the frame time is loaded before the field

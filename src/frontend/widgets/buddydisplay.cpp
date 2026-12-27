@@ -71,7 +71,7 @@ const float krSelectedBrightness = 1.2f;
 inline float UnplacedConstants285(float r) { return r * krTwoColumns; }
 
 #define g_buddyClient IN_OBJECT(g_netSession, 0x984c, CBuddyClient *)  // 0x0057C1CC
-void FeSpriteFunc_1C4A60(CFeSpriteDef *spr);    // 0x1C4A60
+void MeasureSpriteGrid(CFeSpriteDef *spr);    // 0x1C4A60
 struct CFeStyledCell;
 void DrawFeCellFitB(const CVec2 *pos, const CVec2 *limit, unsigned short *buf, const CFeIconXform *xf, CFeStyledCell *cell);   // 0x1C3750
 void FeDrawCellText(CVec2 *out, int unused, CFeStyledCell *cell);       // 0x1C4750
@@ -192,14 +192,14 @@ bool CB3BuddyDisplayComponent::Prepare(int arg)
     ResetSprite(root);
     m_root = root;
     ResetSprite(m_root);
-    m_root->pos = g_fe_406790;
+    m_root->pos = g_buddyListPosition;
 
     CFeSpriteDef *panel = g_feFade.m_texDict.Alloc((int)m_root, m_layer);
     m_panel = panel;
     {
         CVec2 anchor(0.0f, 0.0f);
         CVec2 pivot(0.0f, 0.0f);
-        const CVec2 *size = &g_fe_406780;
+        const CVec2 *size = &g_buddyPanelSize;
         CVec2 *inv = &panel->invSize;       // +0x20 to +0x2C must go through one pointer
         *inv = CVec2(1.0f / size->x, 1.0f / size->y);
         ((int *)inv)[2] = 0x1F;             // m_28: the panel's corner flags
@@ -214,7 +214,7 @@ bool CB3BuddyDisplayComponent::Prepare(int arg)
     {
         CVec2 listPivot(0.0f, 0.0f);
         CVec2 listAnchor(0.0f, krListAnchorY);
-        m_tableSprite->SetupAnchoredRect(&m_table, &listAnchor, &g_feFade.m_black, &listPivot, &g_fe_406788);
+        m_tableSprite->SetupAnchoredRect(&m_table, &listAnchor, &g_feFade.m_black, &listPivot, &g_buddyTableSize);
     }
 
     m_table.rowDims = &m_rowDims[0];
@@ -223,7 +223,7 @@ bool CB3BuddyDisplayComponent::Prepare(int arg)
     m_table.cols = 4;
     m_table.cells = &m_hdrRow;
     m_table.textEnd = m_textEnd;
-    m_table.size = g_fe_406788;
+    m_table.size = g_buddyTableSize;
     m_colDims[0].a = krIconColumnWidth;
     m_colDims[0].b = krIconColumnMargin;
     m_colDims[0].c = true;
@@ -277,7 +277,7 @@ bool CB3BuddyDisplayComponent::Prepare(int arg)
         m_icons[i].pivot = CVec2(0.5f, 0.5f);
         m_icons2[i].size = CVec2(krVoiceIconWidth, krVoiceIconHeight);
         m_icons2[i].colour = White();
-        m_icons2[i].texture = (int)g_feTexture46469C;
+        m_icons2[i].texture = (int)g_lobbyIconsTexture;
         m_icons2[i].uv0 = g_iconRects[4].uv0;
         m_icons2[i].uv1 = g_iconRects[4].uv1;
         m_icons2[i].pivot = CVec2(0.0f, 0.5f);
@@ -319,7 +319,7 @@ bool CB3BuddyDisplayComponent::Prepare(int arg)
     if (g_buddyClient.m_connected)
         RefreshPage(false);
     else
-        FeSpriteFunc_1C4A60(m_tableSprite);
+        MeasureSpriteGrid(m_tableSprite);
     i = m_scroll;
     if (i < BuddyApiRosterCount(g_buddyClient.m_ref)) {
         do {
@@ -383,7 +383,7 @@ void CB3BuddyDisplayComponent::UpdateFrame(int arg)
         bool hasInvite = false;
         e = BuddyApiFind(g_buddyClient.m_ref, name);
         if (e) {
-            unsigned f = BuddyRosterClearFlags(e);
+            unsigned f = BuddyRosterGetFlags(e);
             if ((f & 0x400000) && !(f & 8))
                 hasInvite = true;
         }
@@ -392,7 +392,7 @@ void CB3BuddyDisplayComponent::UpdateFrame(int arg)
         bool hasJoin = false;
         e = BuddyApiFind(g_buddyClient.m_ref, name);
         if (e) {
-            unsigned f = BuddyRosterClearFlags(e);
+            unsigned f = BuddyRosterGetFlags(e);
             if ((f & 0x20000) && !(f & 8))
                 hasJoin = true;
         }
@@ -620,7 +620,7 @@ void CB3BuddyDisplayComponent::RefreshPage(bool keepCursor)
         }
         PlaceCursorBar();
     }
-    FeSpriteFunc_1C4A60(m_tableSprite);
+    MeasureSpriteGrid(m_tableSprite);
 }
 
 // FUNCTION: 0x000bc2f0
@@ -677,7 +677,7 @@ void CB3BuddyDisplayComponent::PlaceCursorBar()
     anchor.x = 7.0f;
     CVec2 tmp;
     CVec2 size = *FeTextCharSize(m_tableSprite, &tmp, m_list.pos + 1);
-    size.x = g_fe_406788.x - 4.0f;
+    size.x = g_buddyTableSize.x - 4.0f;
     CVec2 pivot(0.0f, 0.0f);
     m_cursorBar->SetupText(&anchor, &pivot, &size, 0x20, 0.0f);
 }
@@ -698,8 +698,8 @@ bool CB3BuddyDisplayComponent::GetSelectedName(char *out)
     return err == 0;
 }
 
-CVec2 g_fe_406780(544.0f, 272.0f);                       // 0x00406780 size of the panel
-CVec2 g_fe_406788(536.0f, 272.0f);                       // 0x00406788 size of the table
-CVec2 g_fe_406790(48.0f, 112.0f);                        // 0x00406790 place of the list
+CVec2 g_buddyPanelSize(544.0f, 272.0f);                       // 0x00406780 size of the panel
+CVec2 g_buddyTableSize(536.0f, 272.0f);                       // 0x00406788 size of the table
+CVec2 g_buddyListPosition(48.0f, 112.0f);                        // 0x00406790 place of the list
 #include "core/vec4init.h"
 CVec4F g_unread4067A0(0.0f, 0.0f, 0.0f, 0.25f);          // 0x004067A0 a quarter black; nothing reads it

@@ -58,21 +58,21 @@ typedef char CheckOff_Mask_30[offsetof(CMaskScreenView, m_mask) == 0x30 ? 1 : -1
 inline CMaskScreenView *View(CB3PostEventPage *s) { return reinterpret_cast<CMaskScreenView *>(s); }
 
 // 0x87830 (no arguments): reset of the widgets of the screen.
-void Func_87830();
+void RefreshLateResults();
 
 // Functions of other files called from here.
 class CB3PostEventComponent;
-void __stdcall Func_E9C50(CB3PostEventComponent *w);            // 0xE9C50 (this on the stack, ret 4)
+void __stdcall RefreshMissingResults(CB3PostEventComponent *w);            // 0xE9C50 (this on the stack, ret 4)
 bool ShowRaceResults(CB3PostEventComponent *w);                      // 0xE6780 (this=EAX)
 bool ShowTotalWins(CB3PostEventComponent *w);                      // 0xE6B70 (this=EAX; returns true, result unused by the caller)
 // 0xE54F0 is the member CB3PostEventComponent::PrepareSeriesStandings (this=EDI).
 bool ShowResultStandings(CB3PostEventComponent *w);                      // 0xE59A0 (this=EAX)
-void Func_61F20(char *table);                           // 0x61F20 (table=EBX; src/frontend/loadscreen.cpp)
+void FillOnlineTeamResult(char *table);                           // 0x61F20 (table=EBX; src/frontend/loadscreen.cpp)
 void ShowWinnerCaption(int value, CB3HeadingComponent *w);   // 0xC8A60 (value=EBX, this=ESI)
 
-// The menu-state block at 0x463C78 (see offlinemodes.h g_463C78).
+// The menu-state block at 0x463C78 (see offlinemodes.h g_raceRequest).
 #include "frontend/frontendrequest.h"
-#define g_463C78 IN_OBJECT(g_frontEndRequest, 0, char (*)[])  // 0x00463C78
+#define g_raceRequest IN_OBJECT(g_frontEndRequest, 0, char (*)[])  // 0x00463C78
 
 // 0x892F0: sort comparator of two list records (a flag byte at +0x00, a float key at +0x08).
 struct SSortRecord
@@ -84,7 +84,7 @@ struct SSortRecord
 int __cdecl CompareSortRecords(const SSortRecord *a, const SSortRecord *b);
 
 // 0x88170 (this on the stack, ret 4): the prompt poll of the mask screen.
-void __stdcall Func_88170(CMaskScreenView *view);
+void __stdcall PollSelectPrompt(CMaskScreenView *view);
 
 // 0x88230 (the view on the stack, ret 4; the argument is unused). Must stay a one-member struct
 // by value: a plain unused parameter would be dropped.
@@ -98,9 +98,9 @@ static __forceinline SMaskViewArg MaskViewArg(CMaskScreenView *view)
     arg.view = view;
     return arg;
 }
-void __stdcall Func_88230(SMaskViewArg view);
+void __stdcall PollConfirmPrompt(SMaskViewArg view);
 
 // 0x88720: leaves the screen (phase 3), sound once.
-void Func_88720();
+void LeavePostEventPage();
 
 #endif

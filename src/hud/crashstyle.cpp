@@ -85,7 +85,7 @@ bool CB3HUDCrashStyle::Init(int player, int anchor, int flags)
     return true;
 }
 
-// Must stay a wrapper: direct calls from SetCount and Update change how BreakerPlayedCount 0x17DEB0 (called by
+// Must stay a wrapper: direct calls from SetCount and Update change how CarsCrashedBy 0x17DEB0 (called by
 // CrashBreakersLeft 0x17E030) takes its arguments.
 static __forceinline int HudBreakersLeft(int slot)
 {

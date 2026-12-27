@@ -58,7 +58,7 @@ void SetMasterMatrix(SMatHolder *h, const SMat4 *src)
 }
 
 // 0xFFDD0: src=EDI, dst=ESI, three stack args.
-void Func_FFDD0(int n, CMatrix *dst, const CMatrix *a, CVec4 *out, const CMatrix *src)
+void StepTransformBetween(int n, CMatrix *dst, const CMatrix *a, CVec4 *out, const CMatrix *src)
 {
     CONV_STACK(n);
     CONV_STACK(a);

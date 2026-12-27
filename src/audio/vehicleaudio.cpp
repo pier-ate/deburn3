@@ -42,7 +42,7 @@
 #include "game/racers.h"
 
 // The file's own constants, in the game's order.
-const CgsID kEngineSoundD = 0xA3A389300F680000ui64;  // "P1HORN", the player's horn, 0x0039BE18
+const CgsID kPlayerHornSound = 0xA3A389300F680000ui64;  // "P1HORN", the player's horn, 0x0039BE18
 const float krSpeedVolumeLow    = 0.0f;
 const float krSpeedVolumeHigh   = 0.85f;
 const float krSpeedPitchLow     = 0.0f;
@@ -261,7 +261,7 @@ bool CVehicleSound::Init(CgsID id, int c)
     self->m_id88 = -1;
     self->m_boostOutId = -1;
     self->m_boostSoundEnd = 0.0f;
-    self->m_hornSound = g_soundMgr.m_banks.FindSound(&kEngineSoundD, 0);
+    self->m_hornSound = g_soundMgr.m_banks.FindSound(&kPlayerHornSound, 0);
     if (!self->m_cfg)
         Load(id);
     return self->m_layers.Load();
@@ -328,7 +328,7 @@ struct CRacerUC
     char  pad1354[0x1920 - 0x1354];
     int   m_kind;                       // +0x1920
 };
-void VehicleAudioFunc137AF0(CRacer *racer, CVehicleAudio *va);
+void UpdateBoostSound(CRacer *racer, CVehicleAudio *va);
 
 // FUNCTION: 0x001372f0
 // Per-frame update shared by the player and AI engine sounds (this=ECX, racer on the stack): fades the
@@ -342,15 +342,15 @@ void CVehicleSound::Update(int a)
     if (1.0f > self->m_boostInGain)
         self->m_boostInGain += g_timeStep * g_k3A69B4;
     if (r->m_11EE) {
-        VehicleAudioFunc137460(self, racer);
-        VehicleAudioFunc137AF0(racer, self);
+        StartBoostSound(self, racer);
+        UpdateBoostSound(racer, self);
         self->m_boostSoundEnd = 0.0f;
     } else {
         if (self->m_boostSoundEnd == 0.0f)
             ((CRacerSound *)racer)->StopBoostSound(self);
         if (self->m_boostSoundEnd > g_worldTime) {
             if (self->m_boostLoopVoice)
-                VehicleAudioFunc137AF0(racer, self);
+                UpdateBoostSound(racer, self);
         } else {
             if (self->m_boostLoopVoice) {
                 CVoice *voice = (CVoice *)self->m_boostLoopVoice;
@@ -370,7 +370,7 @@ void CVehicleSound::Update(int a)
     if (r->m_kind == 0 && r->m_10C3) {
         if (Abs(r->m_1350 - g_worldTime) < g_k3A7ED8) {
             self->m_boostSoundEnd = g_worldTime + 1.2f;
-            VehicleAudioFunc137460(self, racer);
+            StartBoostSound(self, racer);
         }
     }
     if (!r->m_11EE)
@@ -392,7 +392,7 @@ struct CRacerStart
 
 // FUNCTION: 0x00137460
 // Starts the pair of looped voices of the timed sound (va and racer on the stack, ret 8).
-void __stdcall VehicleAudioFunc137460(CVehicleAudio *va, CRacer *racer)
+void __stdcall StartBoostSound(CVehicleAudio *va, CRacer *racer)
 {
     const CRacerStart *r = (const CRacerStart *)racer;
     if (va->m_boostLoopVoice)
@@ -420,7 +420,7 @@ void __stdcall VehicleAudioFunc137460(CVehicleAudio *va, CRacer *racer)
             return;
         ((CVoice *)va->m_boostFireVoice)->SetMixLevels(krLoopMixFrontLeft, krLoopMixFrontRight, krLoopMixCentre, krLoopMixSub, krLoopMixRearLeft, krLoopMixRearRight, 1);
     }
-    VehicleAudioFunc137600(racer, va);
+    PlayBoostIn(racer, va);
 }
 
 // Engine-sound ducking: the vehicle sounds stay quiet until this world time (0x0040E12C).
@@ -430,7 +430,7 @@ void __stdcall VehicleAudioFunc137460(CVehicleAudio *va, CRacer *racer)
 // The tail of 0x137460 (racer=EAX, va on the stack, ret 4): turns the racer's boost fill into the
 // volumes of the "BoostSml" / sound AC / "BoostBig" one-shot layers and plays each twice
 // (kind 0), or plays the AI boost-in sound once (kind 2).
-void __stdcall VehicleAudioFunc137600(CRacer *racer, CVehicleAudio *va)
+void __stdcall PlayBoostIn(CRacer *racer, CVehicleAudio *va)
 {
     const CRacerStart *r = (const CRacerStart *)racer;
     CSoundParams params;
@@ -564,7 +564,7 @@ struct CRacerBoostVol
 // FUNCTION: 0x00137af0
 // Moves the timed voice pair with the car and sets their volumes from the boost level
 // (racer=ECX, va=ESI; the stack frame is realigned for the 16-byte velocity copy).
-void VehicleAudioFunc137AF0(CRacer *racer, CVehicleAudio *va)
+void UpdateBoostSound(CRacer *racer, CVehicleAudio *va)
 {
     const CRacerBoostVol *r = (const CRacerBoostVol *)racer;
     if (!va->m_boostLoopVoice)

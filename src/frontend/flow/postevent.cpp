@@ -171,7 +171,7 @@ void CB3PostEventState::OnMessage(int msg, int a, int b, int c)
                 FlowStepA(self, b);
                 break;
             case 8:
-                if (g_game.IsCrashMode() && !g_fe_5A3759) {
+                if (g_game.IsCrashMode() && !g_onlineStage) {
                     m_asking = true;
                     FlowEndSequence();
                     return;

@@ -574,8 +574,8 @@ typedef char CheckSize_C_vt_003ABEE4[sizeof(CB3MyBurnoutPage) == 0x850 ? 1 : -1]
 struct COnlinePlayerInput;
 class CB3PausePage;
 void UpdatePauseMakeChoice(CB3PausePage *screen, COnlinePlayerInput *player);   // 0x863F0 (player=EAX, screen=ECX; screen must stay first)
-void Func_86D90(CB3PausePage *screen);   // 0x86D90 (screen=EAX): rebuilds the voice-mode menu
-void Func_86E70(CB3PausePage *screen);   // 0x86E70 (screen=EAX): toggles the buddy presence menu
+void BuildVoiceRow(CB3PausePage *screen);   // 0x86D90 (screen=EAX): rebuilds the voice-mode menu
+void ToggleOnlinePresence(CB3PausePage *screen);   // 0x86E70 (screen=EAX): toggles the buddy presence menu
 
 // The online menu inside a game: voice, friends and presence.
 class CB3PausePage : public CScreen

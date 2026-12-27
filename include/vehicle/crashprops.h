@@ -95,7 +95,7 @@ void HandleCrashingVehicleWorldCollision(CRecordTable *table, CVehicle *car);
 void __stdcall UpdateCrashingRaceCar(int index, CRecordTable *table, int unused, float dt);
 
 // 0x0010D9E0 (box=EAX, quadrant=EDX, edge=ESI, point on the stack, ret 4): where a point lies in a two-corner box.
-void __stdcall Func_10D9E0(const CVec4 *pt, const CVec4 *box, int *quadrant, int *edge);
+void __stdcall FindBoxSide(const CVec4 *pt, const CVec4 *box, int *quadrant, int *edge);
 
 // 0x10EC10's car view (src/vehicle/crashprops.cpp): +0x2424 the towed car, +0x2428 its flag.
 struct CSlotCar;
@@ -169,7 +169,7 @@ struct SCrashHit
     SCrashPartRef *m_a;                 // +0x24
     SCrashPartRef *m_b;                 // +0x28
 };
-// 0x0010E690 (rng=ESI, hit on the stack, ret 4; caller 0x111CD0 passes g_64ACE8): may flag the touching cars' parts
+// 0x0010E690 (rng=ESI, hit on the stack, ret 4; caller 0x111CD0 passes g_crashActionDirector): may flag the touching cars' parts
 // to break, start a breaking part, or hand the hit to SCrashCar::ExplodeVehicle.
 void __stdcall HandleCrashingVehicleVehicleCollision(CRandom *rng, SCrashHit *hit);
 

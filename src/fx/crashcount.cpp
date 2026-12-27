@@ -208,16 +208,16 @@ void BreakerHit(char *player, char *car, CBreakerState *state)
     }
 }
 
-// FUNCTION: 0x0017db20 ?BreakerSlotShare@@YGHPAUCBreakerState@@H@Z
+// FUNCTION: 0x0017db20 ?CrashDamageOf@@YGHPAUCBreakerState@@H@Z
 // The worth of all cars for one player. With m_battleScoring each car's worth is shared between the two players by their m_shares.
 // `(a > b) == 0` must stay.
-int __stdcall BreakerSlotShare(CBreakerState *state, int slot)
+int __stdcall CrashDamageOf(CBreakerState *state, int slot)
 {
     CONV_STACK(slot);
     int total = 0;
     for (int i = 0; i < state->m_numCars; i++) {
         {
-            int id = BreakerId(state, state->m_cars[i]);
+            int id = CrashedCarValue(state, state->m_cars[i]);
             if (id > 0) {
                 bool add = true;
                 if (BreakerFlag4F8(state)) {
@@ -333,7 +333,7 @@ void CBreakerState::ShareContact(char *car, float a, float b, char *other)
 }
 
 // FUNCTION: 0x0017deb0
-unsigned char BreakerPlayedCount(CBreakerState *state, int slot)
+unsigned char CarsCrashedBy(CBreakerState *state, int slot)
 {
     unsigned char n = 0;
     for (int i = 0; i < state->m_numCars; i++) {
@@ -356,8 +356,8 @@ static __forceinline int BreakerFindCarN(const CBreakerState *state, int car)
     return -1;
 }
 
-// FUNCTION: 0x0017df50 ?BreakerId@@YAHPAUCBreakerState@@H@Z
-int BreakerId(CBreakerState *state, int car)
+// FUNCTION: 0x0017df50 ?CrashedCarValue@@YAHPAUCBreakerState@@H@Z
+int CrashedCarValue(CBreakerState *state, int car)
 {
     int i = BreakerFindCarN(state, car);
     if (i == -1) {
@@ -386,7 +386,7 @@ int BreakerId(CBreakerState *state, int car)
 }
 
 // FUNCTION: 0x0017e030 ?CrashBreakersLeft@@
-// How many more cars have to crash before the player gets the crash breaker (g_735524+0x3AC is the event's number).
+// How many more cars have to crash before the player gets the crash breaker (g_currentEvent+0x3AC is the event's number).
 // The order of the parameters must stay.
 int __stdcall CrashBreakersLeft(int slot, CBreakerState *state)
 {
@@ -394,13 +394,13 @@ int __stdcall CrashBreakersLeft(int slot, CBreakerState *state)
     if (g_game.IsCrashMode() && !BreakerFlags(state)[slot]) {
         int left;
         if (state->m_cooperative) {
-            left = *(int *)((char *)g_735524 + 0x3ac) - state->m_numCars;
+            left = *(int *)((char *)g_currentEvent + 0x3ac) - state->m_numCars;
             if (*((char *)g_raceState.racers[0] + 0x18fa))
                 left++;
             if (*((char *)g_raceState.racers[1] + 0x18fa))
                 left++;
         } else {
-            left = *(int *)((char *)g_735524 + 0x3ac) - BreakerPlayedCount(state, slot);
+            left = *(int *)((char *)g_currentEvent + 0x3ac) - CarsCrashedBy(state, slot);
         }
         if (left >= 0)
             return left;
@@ -413,7 +413,7 @@ void BreakerRefresh(CBreakerState *state)
 {
     for (int i = 0; i < 0x42; i++) {
         if (state->m_cars[i])
-            state->m_carValues[i] = BreakerId(state, state->m_cars[i]);
+            state->m_carValues[i] = CrashedCarValue(state, state->m_cars[i]);
     }
     state->m_4a8 = false;
 }

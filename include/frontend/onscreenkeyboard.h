@@ -32,7 +32,7 @@ extern const CFeIdPair kFeKey2_11;      // 0x0039740C (2,11)
 // tint, the arrow offset and two flags). +0x10/+0x18 are the SFeScaledText / CFeImageBox view.
 struct CFeArrowCell
 {
-    CVec4 colour;                       // +0x00 compared against g_fe_4A33A0: equal = text cell
+    CVec4 colour;                       // +0x00 compared against g_textCellColour: equal = text cell
     CVec2 pivot;                        // +0x10
     CVec2 size;                         // +0x18
     CVec4 tint;                         // +0x20

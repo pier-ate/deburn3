@@ -171,7 +171,7 @@ void FlowState170_Mode2(int result, CB3OnlineLoginToLobbyState *state)
         if (s->m_uploadResults) {
             s->m_sub = 4;
             FeStatsScreenStart(&g_screenMgr.m_onlineUploadResults);
-        } else if (g_fe_57BD1C) {
+        } else if (g_inLobbyGame) {
             g_menuFlow.SetState(kMenuStateOnlineMenu, 1);
         } else {
             g_menuFlow.SetState(kMenuStateOnlineMenu, 0);
@@ -255,7 +255,7 @@ void FlowState170_Mode6(int result, CB3OnlineLoginToLobbyState *state)
     SFlowState170 *s = View(state);
     switch (result) {
     case 1:
-        if (g_fe_57BD1C && s->m_returnToLobby && !(g_netSession.m_lobby.m_game->m_sysFlags & 0x80000)) {
+        if (g_inLobbyGame && s->m_returnToLobby && !(g_netSession.m_lobby.m_game->m_sysFlags & 0x80000)) {
             s->m_returnToLobby = false;
             g_menuFlow.SetState(kMenuStateOnlineLobby, 1);
             return;

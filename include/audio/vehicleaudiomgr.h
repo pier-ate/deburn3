@@ -207,11 +207,11 @@ typedef char CheckSize_CVehicleAudio[sizeof(CVehicleAudio) == 0x1A0 ? 1 : -1];
 
 // Parts of CVehicleSound::Update.
 // 0x00137460 (va and racer on the stack, ret 8).
-void __stdcall VehicleAudioFunc137460(CVehicleAudio *va, CRacer *racer);
+void __stdcall StartBoostSound(CVehicleAudio *va, CRacer *racer);
 // 0x00137600 (racer=EAX, va on the stack, ret 4): the last part of 0x137460.
-void __stdcall VehicleAudioFunc137600(CRacer *racer, CVehicleAudio *va);
+void __stdcall PlayBoostIn(CRacer *racer, CVehicleAudio *va);
 // 0x00137AF0 (racer=ECX, va=ESI).
-void VehicleAudioFunc137AF0(CRacer *racer, CVehicleAudio *va);
+void UpdateBoostSound(CRacer *racer, CVehicleAudio *va);
 // 0x00137950 (this=ECX is the racer, va on the stack, ret 4).
 struct CRacerSound { void StopBoostSound(CVehicleAudio *va); };
 // Boost volumes registered with the ValueDB by CVehicleAudio::ResetState (0x136DA0).
@@ -336,7 +336,7 @@ struct CVehicleAudioSet
 struct CVehicleAudioMgr
 {
     char              m_pad0[8];
-    int               m_numListeners;                         // +0x08 (app/racetask.h's g_40E128)
+    int               m_numListeners;                         // +0x08 (app/racetask.h's g_audioNumPlayers)
     float             m_engineDuckTime;             // +0x0C the count cue may retrigger after this time (g_engineDuckTime)
     CVehicleAudioSet  m_set;                      // +0x10
     CVehicleSoundBank m_bank;                       // +0xC70

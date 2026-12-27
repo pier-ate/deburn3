@@ -675,7 +675,7 @@ void __stdcall PlaceVoice(SVoice *voice, const SEmitterPlace *place)
         ch->pitch = p->m_frequency;
     float f;
     if (!(ch->flags & 0x10))
-        f = ch->pitch * g_streamBaseVolume * level;
+        f = ch->pitch * g_streamBasePitch * level;
     else
         f = ch->pitch * level;
     RwSoundSetFrequency(ch->handleA, f);
@@ -712,7 +712,7 @@ void __stdcall PlaceVoice(SVoice *voice, const SEmitterPlace *place)
     }
     {
         if (!ch->noScale)
-            v = ch->gain * g_audio4A1EF0 * groupVol;
+            v = ch->gain * g_engineVolumeScale * groupVol;
         else
             v = ch->gain * groupVol;
         if (v < 0.0f)
@@ -728,7 +728,7 @@ void __stdcall PlaceVoice(SVoice *voice, const SEmitterPlace *place)
         ch->gain = p->m_volume;
     if (!gainSet) {
         if (!ch->noScale)
-            v = ch->gain * g_audio4A1EF0 * groupVol;
+            v = ch->gain * g_engineVolumeScale * groupVol;
         else
             v = ch->gain * groupVol;
         if (v < 0.0f)
@@ -754,13 +754,13 @@ void CPlayerChannel::Update()
             if (handleB)
                 RwSoundSetFrequency((int)handleB, master * pitch);
         } else {
-            RwSoundSetFrequency((int)handleA, g_streamBaseVolume * master * pitch);
+            RwSoundSetFrequency((int)handleA, g_streamBasePitch * master * pitch);
             if (handleB)
-                RwSoundSetFrequency((int)handleB, g_streamBaseVolume * master * pitch);
+                RwSoundSetFrequency((int)handleB, g_streamBasePitch * master * pitch);
         }
         float g = gain;
         if (!((unsigned char *)this)[0x33])
-            g = gain * g_audio4A1EF0;
+            g = gain * g_engineVolumeScale;
         g = g * vol;
         if (g < 0.0f)
             g = 0.0f;
@@ -797,7 +797,7 @@ void __stdcall StartChannel(CPlayerChannel *channel, const CSoundParams *params,
         ch->pitch = params->m_frequency;
     else
         ch->pitch = (float)*(unsigned int *)(((CSoundFormatHolder *)ch->sound)->m_src + 0x10);
-    float f = g_streamBaseVolume * ch->pitch * level;
+    float f = g_streamBasePitch * ch->pitch * level;
     RwSoundSetFrequency(ch->handleA, f);
     if (ch->handleB)
         RwSoundSetFrequency(ch->handleB, f);
@@ -810,7 +810,7 @@ void __stdcall StartChannel(CPlayerChannel *channel, const CSoundParams *params,
     if (ch->noScale)
         v = groupVol;
     else
-        v = g_audio4A1EF0 * groupVol;
+        v = g_engineVolumeScale * groupVol;
     v *= ch->gain;
     float clamped;
     if (v < 0.0f) {
@@ -1276,7 +1276,7 @@ void CStreamVoice::ApplyVolume()
 {
     if (RwStreamGetState(handle) == 6 || RwStreamGetState(handle) == 5) {
         char *self = (char *)this;
-        float base = (flags18D & 0x10) ? 1.0f : g_streamBaseVolume;
+        float base = (flags18D & 0x10) ? 1.0f : g_streamBasePitch;
         float groupVol = g_streamGroupLevels[m_streamGroup].volume;
         float master = g_streamGroupLevels[m_streamGroup].master;
         for (unsigned i = 0; i < *(unsigned *)(self + 0x190); i++) {
@@ -1780,7 +1780,7 @@ void CVoice::SetParams(const CSoundParams *params)
                 RwSoundSetParam(handle, 6, 1, out);
             }
         } else {
-            float base = g_streamBaseVolume;
+            float base = g_streamBasePitch;
             v->sound->m_78 = level * (v->m_20 * base);
             handle = v->sound->handle;
             if (handle) {
@@ -1794,7 +1794,7 @@ void CVoice::SetParams(const CSoundParams *params)
             v->volume = requested < 0.0f ? 0.0f : (requested > 1.0f ? 1.0f : requested);
         }
         if (!v->noScale)
-            out = v->volume * g_audio4A1EF0;
+            out = v->volume * g_engineVolumeScale;
         else
             out = v->volume;
         out *= groupVol;
@@ -1851,7 +1851,7 @@ void CVoice::Update(float d)
                 RwSoundSetParam(h, 6, 1, f);
             }
         } else {
-            float base = g_streamBaseVolume;
+            float base = g_streamBasePitch;
             v->sound->m_78 = master * (v->m_20 * base);
             h = v->sound->handle;
             if (h) {
@@ -1860,7 +1860,7 @@ void CVoice::Update(float d)
             }
         }
         if (!v->b3f)
-            f = v->m_1C * g_audio4A1EF0;
+            f = v->m_1C * g_engineVolumeScale;
         else
             f = v->m_1C;
         f *= volume;
@@ -2026,7 +2026,7 @@ void __stdcall StartVoice(CVoice *voice, const CSoundParams *params)
         v->frequency = params->m_frequency;
     else
         v->frequency = (float)v->cue->m_data->m_sampleRate;
-    level = g_streamBaseVolume * level;
+    level = g_streamBasePitch * level;
     level = level * v->frequency;
     if (level <= 1000.0f)
         level = 1000.0f;
@@ -2052,7 +2052,7 @@ void __stdcall StartVoice(CVoice *voice, const CSoundParams *params)
         else
             v->volume = 0.0f;
     }
-    float out = v->noScale ? groupVol * v->volume : g_audio4A1EF0 * groupVol * v->volume;
+    float out = v->noScale ? groupVol * v->volume : g_engineVolumeScale * groupVol * v->volume;
     SetSoundVolume(v, ClampLevel(out, 0.0f, 1.0f));
     if (params->m_minDistance == FLT_MIN) {
         v->sound->minDist = 10.0f;
@@ -2395,8 +2395,8 @@ void CSoundPlayer::Update(float b, float sfxVolume, float time, float d)
 {
     CONV_STACK(time);               // unused, but the original keeps the stack slot (ret 0xC)
     char *self = m_pad;
-    g_streamBaseVolume = b;
-    g_audio4A1EF0 = sfxVolume;
+    g_streamBasePitch = b;
+    g_engineVolumeScale = sfxVolume;
     *(unsigned *)(self + 0x2888) = 0;
     for (unsigned char i = 0; i < 16; i++) {
         CPlayerChannel *channel = (CPlayerChannel *)(self + 0x2304) + i;
@@ -2622,6 +2622,6 @@ CRandom g_rand4A1BE0;                                    // 0x004A1BE0
 SStreamGroupLevel g_streamGroupLevels[16];               // 0x004A1BE8
 CFeStreamBuffer *g_memHookOwner = 0;                     // 0x004A1ED8
 int g_channelSerial = 0;                                 // 0x004A1EE8
-float g_streamBaseVolume = 0.0f;                         // 0x004A1EEC
-float g_audio4A1EF0 = 0.0f;                              // 0x004A1EF0
+float g_streamBasePitch = 0.0f;                         // 0x004A1EEC
+float g_engineVolumeScale = 0.0f;                              // 0x004A1EF0
 // ==== end of data ====

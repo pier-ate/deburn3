@@ -1,4 +1,4 @@
-// Stand-ins for CBootTask::Update (0x12AC0, src/app/boottask.cpp): the out-of-line header-inline copies
+// Stand-ins for CCarViewer::Update (0x12AC0, src/app/boottask.cpp): the out-of-line header-inline copies
 // (Min, Max, QuatRight, QuatUp, Rotation, operator*, operator*=, GetQuat, Normalise: the game calls them out of
 // line from Update), ImpactVehicleDeform, CPartDyn::Update and the globals Update touches.
 #pragma inline_depth(0)

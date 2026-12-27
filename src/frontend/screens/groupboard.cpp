@@ -66,7 +66,7 @@ extern CFeTextRecord g_fe_56D850;               // 0x0056D850 the record templat
 // FUNCTION: 0x0008b210
 // Opens the board screen with the widget mask `mask`: empties the first six rows, sets the caption
 // and starts the fade-in.
-bool __stdcall Func_8B210(int mask, CB3RoadRageResultsPage *screen)
+bool __stdcall PrepareRoadRageResultsPage(int mask, CB3RoadRageResultsPage *screen)
 {
     CVec4 aligned16;                    // ONLY-MATCHING: not used, makes the stack frame 16-byte aligned
     ((CB3OnlineCrashResultsPage *)screen)->Open(mask);
@@ -373,7 +373,7 @@ typedef char CheckSize_SBoardIconSlot[sizeof(SBoardIconSlot) == 0x50 ? 1 : -1];
 extern UTF16 g_fe_467A28[9][5][35];             // 0x00467A28 (shared with 0x96FE0)
 extern SBoardIconSlot g_fe_56DB60[8];           // 0x0056DB60 the icon-strip contexts
 extern int g_strikePipLayers[17];               // 0x004608F0 the HUD's icon textures
-#define g_fe_4608F4 ((struct CTexture *)g_strikePipLayers[1])   // 0x004608F4 the icon texture
+#define g_strikePipTexture ((struct CTexture *)g_strikePipLayers[1])   // 0x004608F4 the icon texture
 void DrawFeCellFitB(const CVec2 *pos, const CVec2 *limit, unsigned short *buf, const CFeIconXform *xf, CFeStyledCell *cell);                          // 0x1C3750
 void __cdecl BoardIconStrip(const CVec2 *origin, const CVec2 *scale, int unused, const struct SBoardTint *tint,
                             const SBoardIconCtx *ctx);
@@ -473,7 +473,7 @@ void __stdcall BoardApply(bool flag)
                 g_fe_467760[idx][3].c = (int)&BOARD_CELLS[idx][3];
             } else {
                 g_fe_56DB60[idx - 1].count = Min_114E0(5, BOARD_ROWS[pos].count);
-                g_fe_56DB60[idx - 1].texture = g_fe_4608F4;
+                g_fe_56DB60[idx - 1].texture = g_strikePipTexture;
                 g_fe_56DB60[idx - 1].size = CVec2(28.0f, 28.0f);
                 g_fe_56DB60[idx - 1].colour = g_feFade.m_selected;
                 g_fe_56DB60[idx - 1].uv0 = CVec2(0.0f, 0.0f);

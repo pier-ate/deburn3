@@ -38,7 +38,7 @@ void CB3ChallengeInfoState::OnMessage(int msg, int a, int b, int c)
 
     case STATEMSG_ENTER: {
         CB3StageLogic *mode = FeCurrentMode();
-        if (!g_fe_5A3759 && !mode->CanRestart())
+        if (!g_onlineStage && !mode->CanRestart())
             g_screenMgr.m_challengeInfo.Open(false, true);
         else {
             bool canRestart = mode->CanRestart();

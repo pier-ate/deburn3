@@ -208,7 +208,7 @@ void SModeSlot::Activate()
         time = 0.0f;
         m_0d = false;
         m_0f = RawField<bool>(racer, 0x11EE);
-        g_60EA24 = 5;
+        g_timeScaleMode = 5;
         int slot = target->progress.slot;
         if (RawField<int>(racer, 0x1320) == -1)
             ((CStateMachine *)&g_playerFlows[player])->Notify(9, (int)&slot);
@@ -228,7 +228,7 @@ void SModeSlot::Release()
     void *car = g_slotCars[racer->progress.slot].car;
     if (RawField<int>(car, 0x1524) == 4)
         RawField<int>(car, 0x1524) = 0;
-    g_60EA24 = 1;
+    g_timeScaleMode = 1;
     armed = false;
     active = false;
     target = 0;
@@ -279,7 +279,7 @@ void SModeSlot::Update()
             RawField<int>(car, 0x1524) = 0;
     }
     SetAIControlled((CB3AICar *)racer, beforeEarlyEnd);
-    g_60EA24 = aiMode ? 5 : 1;
+    g_timeScaleMode = aiMode ? 5 : 1;
     if (!m_0d && time >= krShowTargetTime && targetSlot != -1) {
         ((CStateMachine *)&g_playerFlows[player])->Notify(10, (int)&targetSlot);
         g_hudManager.players[player].SetState(1);

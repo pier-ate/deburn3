@@ -205,9 +205,9 @@ void ApplyPauseRequests(CAppState *app)
 // 0x64490 (this=ESI)
 void CB3MenuFlowFSM::EnterFromGame() BODY_ESI(25, this)
 // 0x1AA990 (mgr=EAX)
-void EntityMgr_Release(CB3World *mgr) BODY_EAX(26, mgr)
+void ReleaseWorld(CB3World *mgr) BODY_EAX(26, mgr)
 // 0x1AA100 (mgr on the stack, ret 4)
-bool __stdcall EntityMgr_LoadStep(CB3World *mgr) { CONV_STACK(mgr); g_cS[27] = (int)mgr; g_cOp(); return g_cS[39] != 0; }
+bool __stdcall PrepareWorld(CB3World *mgr) { CONV_STACK(mgr); g_cS[27] = (int)mgr; g_cOp(); return g_cS[39] != 0; }
 // 0x21A50 (this=EDI)
 void CInput::Poll() BODY_EDI(28, this)
 // 0x2EB50 (this=ESI)

@@ -789,7 +789,7 @@ static void NetWatch();
 // The lost player list (pc-port-online.md "The lost player list (on3, cause found by on4)"). SendPlayerList 0x102610
 // posts a player's type 9 message (his link table, +0xC80) only when the table differs from the copy it last posted
 // (+0x540). Whenever a player's OPPARAM (his car pick, 'gset' USERPARAMS) or the player count changes in the game
-// record, CLobbyClient::PlayersChanged 0x1B98A0 fires the session's callback A (Func_FD710 -> RebuildPlayerList 0xFD6B0):
+// record, CLobbyClient::PlayersChanged 0x1B98A0 fires the session's callback A (PlayerListChangedCallback -> RebuildPlayerList 0xFD6B0):
 // CNetSession::ResetMessages resets every player's message headers, and the players are listed again, the same
 // records reused by RegisterPlayer 0x1B7D80 with their link state (3) and posted copy intact. A list posted before such
 // a reset and not yet sent is lost, and the table no longer changes, so it is never posted again. That is the

@@ -1,4 +1,4 @@
-// Callee stand-ins of OpenOnlineScreen995F0 (0x995F0, src/frontend/online/gameoptions.cpp): the caption widget's
+// Callee stand-ins of OpenOnlineGameOptions (0x995F0, src/frontend/online/gameoptions.cpp): the caption widget's
 // SetText (0xC9240), the header widget's Open (0xB9620), the cursor widget's Refresh (0xD3AF0), CFeFade::Reset
 // (0x63670) and the track table lookups (0x158640, 0x1586A0). Shapes of messagereply.state1.cpp.
 #include "frontend/online/gameoptions.h"

@@ -8,8 +8,8 @@
 #include "frontend/online/onlinescreens.h"
 #include "cg1/lobbyclient.h"
 
-#define g_fe_57C1C4 IN_OBJECT(g_netSession, 0x9844, void **)  // 0x0057C1C4 a buffer from the online library's allocator (g_onlineFree)
-#define g_fe_57C1B8 IN_OBJECT(g_netSession, 0x9838, ProtoHttpRefT **)  // 0x0057C1B8 the terms download
+#define g_termsBuffer IN_OBJECT(g_netSession, 0x9844, void **)  // 0x0057C1C4 a buffer from the online library's allocator (g_onlineFree)
+#define g_termsRequest IN_OBJECT(g_netSession, 0x9838, ProtoHttpRefT **)  // 0x0057C1B8 the terms download
 
 // The date being entered (the screen's +0xBC points at it).
 struct SEaDate

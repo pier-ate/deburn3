@@ -11,9 +11,9 @@ static volatile int g_tS[8];
 extern float g_carTrafficCrashMph;             // 0x003EBE44
 extern float g_carTrafficCrashMphRep;          // 0x003EBE48
 extern float g_carTrafficImpulseScale;         // 0x003EBE6C
-#define g_raceMode4D5370 IN_OBJECT(g_game, 0x2e1d0, void **)  // 0x004D5370
-// 0x0064ACE8 the crash record table: g_64ACE8, defined (and escaped) in surfaces.drv.cpp.
-void *volatile g_tEscape[] = { &g_raceMode4D5370 };   // esc284: CrashMph/CrashMphRep/ImpulseScale unescaped (game W0 A0)
+#define g_currentTask IN_OBJECT(g_game, 0x2e1d0, void **)  // 0x004D5370
+// 0x0064ACE8 the crash record table: g_crashActionDirector, defined (and escaped) in surfaces.drv.cpp.
+void *volatile g_tEscape[] = { &g_currentTask };   // esc284: CrashMph/CrashMphRep/ImpulseScale unescaped (game W0 A0)
 
 // 0x1205E0: this=EAX, impulse=EDI, point on the stack, ret 4: the real body, surfaces.impulse.cpp (w49r; the
 // g_tFp stand-in before it took the impulse in ECX: esc356 / w48a).

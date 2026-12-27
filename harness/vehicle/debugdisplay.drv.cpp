@@ -15,7 +15,7 @@
 #include "common/pin.h"
 #include "fx/fxtypes.h"
 
-// g_debugDisplay5A7F9C: defined in src/vehicle/debugdisplay.cpp (tools/datadefs.py)
+// g_debugAlpha: defined in src/vehicle/debugdisplay.cpp (tools/datadefs.py)
 int g_fxContactCount;                   // 0x00734FA0
 void DrawEntityBoxes();
 #define g_hudCarCount IN_OBJECT(g_world, 0x12359c, int *)  // 0x00731F9C

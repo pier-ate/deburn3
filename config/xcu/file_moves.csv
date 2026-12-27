@@ -19,7 +19,7 @@ va,name,from,to,row,confidence,kind
 0x011E50,HEADER_INLINE,src/core/vec4.cpp,src/app/boottask.cpp,2,low,inline copy
 0x011F10,HEADER_INLINE,src/core/vec4.cpp,src/app/boottask.cpp,2,low,inline copy
 0x013B20,FillInvalidIds,src/app/mathcopies.cpp,src/app/invalidids.cpp,3,low,split
-0x01E5C0,Func_1E5C0,src/profile/profile.cpp,src/profile/profile_r016.cpp,16,low,split
+0x01E5C0,OtherRegionHasNewEvent,src/profile/profile.cpp,src/profile/profile_r016.cpp,16,low,split
 0x01E5F0,FillRecordRow,src/profile/records.cpp,src/profile/recordrow.cpp,17,low,split
 0x01F6F0,MergeRecords,src/profile/records.cpp,src/profile/mergerecords.cpp,19,low,split
 0x020930,LoadTextBank,src/app/splitscreenstage.cpp,src/app/loadtextbank.cpp,22,low,split
@@ -111,7 +111,7 @@ va,name,from,to,row,confidence,kind
 0x104790,CNetComms::ForEachTalker,src/vehicle/aicarphysics.cpp,src/net/voicepeers.cpp,362,low,split
 0x104800,SkipBlockHeader,src/vehicle/aicarphysics.cpp,src/net/voicepeers.cpp,362,low,split
 0x106600,HEADER_INLINE,src/vehicle/getposition.cpp,src/vehicle/applyforce.cpp,364,low,inline copy
-0x106630,Func_106630,src/vehicle/rigidbody.cpp,src/vehicle/applyforce.cpp,364,low,split
+0x106630,RemoveRollMomentum,src/vehicle/rigidbody.cpp,src/vehicle/applyforce.cpp,364,low,split
 0x1066A0,CPlayerCar::VelocityAt,src/vehicle/rigidbody.cpp,src/vehicle/applyforce.cpp,364,low,inline copy
 0x106720,ContactImpulse,src/vehicle/rigidbody.cpp,src/vehicle/applyforce.cpp,364,low,inline copy
 0x1068A0,ConstructBodyPart,src/vehicle/rigidbody.cpp,src/vehicle/applyforce.cpp,364,low,split
@@ -300,7 +300,7 @@ va,name,from,to,row,confidence,kind
 0x1C4850,FeDrawCellTextA,src/cg1/render2d/sprites.cpp,src/cg1/render2d/celltext.cpp,563,low,split
 0x1C4950,FeTextCellSize,src/cg1/render2d/sprites.cpp,src/cg1/render2d/celltext.cpp,563,low,split
 0x1C4A00,FeDrawIconTextAt,src/cg1/render2d/sprites.cpp,src/cg1/render2d/celltext.cpp,563,low,split
-0x1C4A60,FeSpriteFunc_1C4A60,src/cg1/render2d/sprites.cpp,src/cg1/render2d/celltext.cpp,563,low,split
+0x1C4A60,MeasureSpriteGrid,src/cg1/render2d/sprites.cpp,src/cg1/render2d/celltext.cpp,563,low,split
 0x1C4EE0,CFeSpriteDef::SetupStyledTextB,src/cg1/render2d/sprites.cpp,src/cg1/render2d/celltext.cpp,563,low,split
 0x1C4F40,CFeSpriteDef::SetupCaptionTextB,src/cg1/render2d/sprites.cpp,src/cg1/render2d/celltext.cpp,563,low,split
 0x1C4FA0,FeTextRectsB,src/cg1/render2d/sprites.cpp,src/cg1/render2d/captiontext.cpp,564,low,split

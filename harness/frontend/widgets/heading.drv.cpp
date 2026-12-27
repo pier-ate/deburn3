@@ -81,7 +81,7 @@ void *volatile g_escScr[] = {g_feScr_559680,g_feScr_55A2A4,g_feScr_55A388,g_feSc
 CB3HeadingComponent g_widget;
 
 
-void *volatile g_esc490[] = { &g_feFade.m_white, &g_feFade.m_text, &g_feFade.m_text2, &g_sfx, g_feTexture46468C,
+void *volatile g_esc490[] = { &g_feFade.m_white, &g_feFade.m_text, &g_feFade.m_text2, &g_sfx, g_medalTextures,
                               &g_graphicsManager.m_font };
 C2DTexture *g_2dTexture;
 unsigned int g_2dBatchCount;
@@ -140,9 +140,9 @@ void __stdcall FeTitleApplyStyle(CB3HeadingComponent *w, int style);            
 extern "C" char g_netSessionStorage[0x31000];   // no vtable of CLobbyClient wanted
 char g_netSessionStorage[0x31000];
 #pragma comment(linker, "/alternatename:?g_netSession@@3UCNetSession@@A=_g_netSessionStorage")
-#define g_fe_5A3759 IN_OBJECT(g_netSession, 0x30dd9, bool *)  // 0x005A3759
+#define g_onlineStage IN_OBJECT(g_netSession, 0x30dd9, bool *)  // 0x005A3759
 // esc312: re-escaped g_feFade.m_strings.m_next (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
-void *volatile g_escApply[] = { &g_textBank, &g_netSession, &g_raceState, &g_fe_5A3759, &g_feFade.m_strings.m_next };
+void *volatile g_escApply[] = { &g_textBank, &g_netSession, &g_raceState, &g_onlineStage, &g_feFade.m_strings.m_next };
 
 extern "C" __declspec(dllexport) void HarnessEntry()
 {

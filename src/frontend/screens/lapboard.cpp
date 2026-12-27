@@ -81,7 +81,7 @@ void UpdateOnlineScreen(CB3OnlineCrashResultsPage *screen, COnlinePlayerInput *p
 #include "game/racers.h"                // g_raceState
 
 // 0x89330 lays the board out.
-void __stdcall Func_89330(CB3RaceResultsPage *screen);
+void __stdcall LayoutRaceBoard(CB3RaceResultsPage *screen);
 
 // One row of g_onlineBoard as the reset below writes it (SOnlineBoardRow keeps the rest as padding).
 struct SBoardRowReset
@@ -158,7 +158,7 @@ void DrawFeCellFitB(const CVec2 *pos, const CVec2 *limit, unsigned short *buf, c
 void FeDrawCellText(CVec2 *out, int unused, CFeStyledCell *cell);                                          // 0x1C4750 (callback; only its address is stored)
 void FeDrawCellTextA(CVec2 *out, int unused, CFeStyledCell *cell);                                         // 0x1C4850 (callback; only its address is stored)
 
-// The same copy for Func_89330; the two differ in order and in the types they copy by, and must.
+// The same copy for LayoutRaceBoard; the two differ in order and in the types they copy by, and must.
 static __forceinline void CopyCellRecordNA(CFeTextRecord &rec, const CFeTextRecord &tmpl)
 {
     CONV_ALIGN16_OBJ();
@@ -182,7 +182,7 @@ extern UTF16 g_fe_467A28[9][5][35];
 
 // FUNCTION: 0x00088890
 // Opens a leaderboard screen with the widget mask `mask`: clears the eight board rows, shows the
-// title text and starts the fade (Open 0x89FE0, then Func_89330 lays the screen out).
+// title text and starts the fade (Open 0x89FE0, then LayoutRaceBoard lays the screen out).
 bool __stdcall PrepareResultsPage(int mask, CB3RaceResultsPage *screen)
 {
     BoardAlign16();
@@ -228,7 +228,7 @@ bool __stdcall PrepareResultsPage(int mask, CB3RaceResultsPage *screen)
         fader.Start(0);
         fader.Update();
     }
-    Func_89330(screen);
+    LayoutRaceBoard(screen);
     return true;
 }
 
@@ -250,7 +250,7 @@ void CB3RaceResultsPage::AddRow(int arg)
     bool skip;
     if (g_widgetMgr.m_table.m_active) {
         g_widgetMgr.m_table.DoRelease();
-        Func_89330(this);
+        LayoutRaceBoard(this);
         skip = false;
     } else {
         skip = true;
@@ -357,10 +357,10 @@ int __cdecl CompareSortRecords(const SSortRecord *a, const SSortRecord *b)
     return 0;
 }
 
-// FUNCTION: 0x00089330 ?Func_89330@@YGXPAVCB3RaceResultsPage@@@Z
+// FUNCTION: 0x00089330 ?LayoutRaceBoard@@YGXPAVCB3RaceResultsPage@@@Z
 // Lays the board out: the cell sizes, the headings of the three number columns, the
 // rank labels in column 0 of the rows below and the panel (PrepareRowBackgrounds + FitToText).
-void __stdcall Func_89330(CB3RaceResultsPage *screen)
+void __stdcall LayoutRaceBoard(CB3RaceResultsPage *screen)
 {
     InitBoardLayout();
     g_fe_467980[0].a = 0.0f;

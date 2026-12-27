@@ -23,13 +23,13 @@ struct SVehicleFlags
     bool Func_1A98C0();                 // 0x1A98C0 (slot 5 of C_vt_003B1108 / C_vt_003B1120; m_216 == -1)
     SVehicleFlags *Func_1A9C40();       // 0x1A9C40 (returns this; a virtual, class unknown)
 };
-void  EntityMgr_SetName(CB3World *mgr, const short *src);        // 0x1A98F0 (mgr=EAX, src=ECX) 15-char wide name copy
-void  EntityMgr_Clock(CB3World *mgr);                            // 0x1AA920 (mgr=ESI) race clock start/stop
-void  EntityMgr_RetireLate(CB3World *mgr);                       // 0x1AB560 (mgr=EDI) retire racers past the time limit
-void  EntityMgr_RenderStream(void *task);                          // 0x1AE200 (task=ESI)
-void  __stdcall EntityMgr_SetTrack(CB3World *mgr, CgsID track);  // 0x1AAE30
+void  SetRacerName(CB3World *mgr, const short *src);        // 0x1A98F0 (mgr=EAX, src=ECX) 15-char wide name copy
+void  UpdateWorldTrack(CB3World *mgr);                            // 0x1AA920 (mgr=ESI) race clock start/stop
+void  RetireLateRacers(CB3World *mgr);                       // 0x1AB560 (mgr=EDI) retire racers past the time limit
+void  RenderBlurredSection(void *task);                          // 0x1AE200 (task=ESI)
+void  __stdcall SetWorldTrackID(CB3World *mgr, CgsID track);  // 0x1AAE30
 int   __cdecl   VehicleDistanceQSortCallback(const void *a, const void *b);     // 0x1AAEE0 sort callback (descending field +4)
-bool  EntityMgr_ClearBuffers(void *buf);                           // 0x1AB5F0 (buf=EDX)
+bool  ClearDebugTriBuffer(void *buf);                           // 0x1AB5F0 (buf=EDX)
 
 void EntityMgr_InitBuffers(void *p);        // 0x1A99F0 (p=EBX)
 // 0x1A9930, the constructor of the whole manager object: SEntityLayout in debug/entitylayout.h.
@@ -38,11 +38,11 @@ void EntityMgr_InitBuffers(void *p);        // 0x1A99F0 (p=EBX)
 class CWorldStream;
 void __stdcall DrawLightChainA(CWorldStream *ws, int a, int b, bool all);   // 0x1AD510
 void __stdcall DrawLightChainB(CWorldStream *ws, int a, int b, bool all);   // 0x1AD5E0
-void EntityMgr_DrawDebugBuffer(CB3World *mgr);                          // 0x1ACD20 (mgr=EAX)
-void EntityMgr_ResetEffects(CB3World *mgr);                             // 0x1AABD0 (mgr=ESI)
+void DrawDebugTriBuffer(CB3World *mgr);                          // 0x1ACD20 (mgr=EAX)
+void DestructWorld(CB3World *mgr);                             // 0x1AABD0 (mgr=ESI)
 void WorldStream_CullBlocks(void *self);                                  // 0x1AD6B0 (self=EAX)
-void __stdcall EntityMgr_RenderRaceCars(CB3World *mgr, int player, int view);   // 0x1AAF00 (stack, ret 0xC)
-void __stdcall EntityMgr_RenderStreamLit(CWorldStream *stream);           // 0x1AD7A0 (stack, ret 4)
+void __stdcall RenderWorldRaceCars(CB3World *mgr, int player, int view);   // 0x1AAF00 (stack, ret 0xC)
+void __stdcall RenderTrackStream(CWorldStream *stream);           // 0x1AD7A0 (stack, ret 4)
 
 // The track's sections, once for a face of the environment cube and once for the decals.
 class CWorldStream;

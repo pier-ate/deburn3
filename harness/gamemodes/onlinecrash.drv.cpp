@@ -55,7 +55,7 @@ extern "C" __declspec(dllexport) int HarnessEntry(CB3StageLogic *mode, int a, in
     r += mode->AllowRestartButton();
     return r;
 }
-void *volatile harness_escape[] = { &g_race2E1F0, &g_752D30, &g_752D31, &g_752D80 };
+void *volatile harness_escape[] = { &g_frameTimerMode, &g_raceClockHeld, &g_racePaused, &g_crashSceneActive };
 
 // ---- the driver of gamemodes_012.cpp before the merge (tools/filemerge.py) ----
 extern const float g_k3A7964 = 30.0f;   // 0x003A7964 (rdataconst.h)

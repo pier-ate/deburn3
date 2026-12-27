@@ -567,7 +567,7 @@ void CB3HeadingComponent::ShowMedal(int dir, int value)
             CVec2 pivot(0.0f, 0.0f);
             CVec2 anchor(krMenuTotalWidth, krArrowsRowY);
             ((CFeTitleSprite *)m_icon)->SetupArrow(&anchor, &pivot, &size, &g_feFade.m_white,
-                                                 g_feTexture46468C[dir], 0.0f);
+                                                 g_medalTextures[dir], 0.0f);
             HeadingMedalCue(dir);
         }
     store:
@@ -651,7 +651,7 @@ void __stdcall FeTitleApplyStyle(CB3HeadingComponent *w, int style)
     g_feFade.m_strings.m_next += 0x40;
     UTF16 buf[0x40];
     struct { UTF16 empty[0x1E]; const UTF16 *name; } s;
-    if (g_fe_5A3759) {
+    if (g_onlineStage) {
         if (style == 0) {
             const UTF16 *fmt = g_textBank->strings[752];
             s.empty[0] = 0;
@@ -749,7 +749,7 @@ bool __stdcall FeTitleSetStyle(CB3HeadingComponent *w, int style)
         CVec2 pv(0.0f, 0.0f);
         CVec2 at(krMenuTotalWidth, krArrowsRowY);
         ((CFeTitleSprite *)spr)->SetupArrow(&at, &pv, &size, &g_feFade.m_white,
-                                            g_feTexture46468C[w->Raw<signed char>(0x26)], 0.0f);
+                                            g_medalTextures[w->Raw<signed char>(0x26)], 0.0f);
         int medal = w->Raw<signed char>(0x26);
         w->Raw<char>(0x27) = 1;
         HeadingMedalCue(medal);
@@ -867,7 +867,7 @@ void CB3HeadingComponent::UpdateFrame(int arg)
             CVec2 pv(0.0f, 0.0f);
             CVec2 at(krLeftArrowX, krArrowsRowY);
             const CFeUVRect *uv = &g_iconRects[0];
-            CTexture *tex = g_feTexture46468C[Raw < signed char > (0x26)];
+            CTexture *tex = g_medalTextures[Raw < signed char > (0x26)];
             ((CFeSprite *) m_icon)->SetImage(&at, &pv, &size, &g_feFade.m_white, tex, &uv->uv0, &uv->uv1, 0);
             Raw < char > (0x27) = 0;
         }

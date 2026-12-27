@@ -26,13 +26,13 @@ extern const float g_k3A2928 = 100.0f;
 extern const float g_k3A7F34 = 10.0f;
 CB3HelpBarComponent g_w4C0;
 
-#define g_752D80 IN_OBJECT(g_world, 0x144380, bool *)  // 0x00752D80
+#define g_crashSceneActive IN_OBJECT(g_world, 0x144380, bool *)  // 0x00752D80
 extern struct CFeHelpText g_feHelp;  // 0x0046889C
-#define g_fe_46889C IN_OBJECT(g_feHelp, 0, CFeHelpText *)  // 0x0046889C
+#define g_singleHelp IN_OBJECT(g_feHelp, 0, CFeHelpText *)  // 0x0046889C
 float g_fe_570848, g_fe_570868, g_fe_57087C;  
 // esc312: re-escaped g_feFade.m_strings.m_next (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
-// h6w: &g_752D80 (tools/escadd.py: 0xCA8F0 57 -> 30, its score in the whole-program link).
-void *volatile g_escape4C0[] = { &g_feFade.m_texDict.m_textureId, &g_fe_46889C, /* not g_fe_570868: esc245, 0xC9870 */ &g_feFade.m_colour30, &g_graphicsManager.m_font, &g_feFade.m_strings.m_next, &g_752D80, &g_feFade.m_progress /* m45x: 0xCA8F0 */ };
+// h6w: &g_crashSceneActive (tools/escadd.py: 0xCA8F0 57 -> 30, its score in the whole-program link).
+void *volatile g_escape4C0[] = { &g_feFade.m_texDict.m_textureId, &g_singleHelp, /* not g_fe_570868: esc245, 0xC9870 */ &g_feFade.m_colour30, &g_graphicsManager.m_font, &g_feFade.m_strings.m_next, &g_crashSceneActive, &g_feFade.m_progress /* m45x: 0xCA8F0 */ };
 // 0xC9B00 line layout: now the real draft body in src/frontend/widgets/helpbar.cpp (p559).
 C2DTexture *g_2dTexture;
 unsigned int g_2dBatchCount;
@@ -98,7 +98,7 @@ static __declspec(noinline) void CallCA3A0() { g_w4C0.CrashScorePrepare(g_ca3a0T
 static void (*volatile g_callCA3A0)() = &CallCA3A0;
 
 static CFeSpriteDef g_helpSpr;
-static __declspec(noinline) void CallDrawHelp() { DrawHelpBox(&g_helpSpr, &g_fe_46889C); }
+static __declspec(noinline) void CallDrawHelp() { DrawHelpBox(&g_helpSpr, &g_singleHelp); }
 
 extern "C" __declspec(dllexport) void HarnessEntry(const unsigned short *text, bool a, bool b, float w)
 {

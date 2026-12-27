@@ -1,4 +1,4 @@
-// CBootTask (vtable 0x3A9154). Despite its name this is the developers' car viewer: a camera that the pad turns round one car,
+// CCarViewer (vtable 0x3A9154). Despite its name this is the developers' car viewer: a camera that the pad turns round one car,
 // whose wheels it spins and whose parts it swings and damages. include/app/boottask.h describes the class.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
@@ -240,7 +240,7 @@ float OnlinePadClamped25()
 }
 
 // FUNCTION: 0x00012760
-void CBootTask::Reset()
+void CCarViewer::Reset()
 {
     mode = 0;
     owner = 0;
@@ -279,7 +279,7 @@ struct SBootState
 
 // FUNCTION: 0x00012790
 // Starts the viewer once the mode has settled. The `return false` must stay the else arm.
-bool CBootTask::Start()
+bool CCarViewer::Start()
 {
     SBootState *d = (SBootState *)this;
     switch (d->m_step) {
@@ -356,7 +356,7 @@ struct SBootFadeB
 // FUNCTION: 0x00012930
 // The pad's input 0 swings all moving parts of the car (probably doors, bonnet and boot) out within half a
 // second, or back in. Not a fade of the screen: Update turns the parts by these angles.
-void CBootTask::UpdateMovingParts(SBootFadeA *a, SBootFadeB *b)
+void CCarViewer::UpdateMovingParts(SBootFadeA *a, SBootFadeB *b)
 {
     SBootState *d = (SBootState *)this;
     SBootFadeSrc *src = a->m_src;
@@ -435,7 +435,7 @@ struct SBootPadBits
     unsigned char m_0 : 1, m_1 : 1, m_axis19 : 1, m_axis16 : 1, m_axis18 : 1, m_axis21 : 1, m_axis20 : 1, m_axis17 : 1;
 };
 
-// FUNCTION: 0x00012ac0 ?Update@CBootTask@@UAEXXZ
+// FUNCTION: 0x00012ac0 ?Update@CCarViewer@@UAEXXZ
 // One frame of the car viewer. The pad turns the camera round the first racer's car (24, 25), zooms (27) and spins its
 // wheels (23); 14 shows the drawing of the car's body, 1 and 15 send a debris piece at the car from the camera's side and from
 // above (probably to see it take damage), 26 and 12 choose other parts and probably another paint, six more switch bits of the racer. 13 goes to the
@@ -444,7 +444,7 @@ struct SBootPadBits
 #define BtFloatAt(base, off) (*(float *)((char *)(base) + (off)))
 #define BtVecAt(base, off) (*(CVec4 *)((char *)(base) + (off)))
 #define BtMatAt(base, off) (*(CMatrix *)((char *)(base) + (off)))
-void CBootTask::Update()
+void CCarViewer::Update()
 {
     CVec4 pos;                          // the spawn point of both blocks (one variable, `dir` is one per block)
     SBootState *d = (SBootState *)this;
@@ -629,11 +629,11 @@ static __forceinline void BtBeginFrame()
     g_world.BeginFrame();
 }
 
-// FUNCTION: 0x000134d0 ?Render@CBootTask@@UAEXXZ
+// FUNCTION: 0x000134d0 ?Render@CCarViewer@@UAEXXZ
 // Clears the screen, starts the first racer's camera and, when the task's draw flag (+0x24D) is set, draws the
 // racer's debug overlay: through CPhysicsBody::DrawOverlay in mode 2, else 20 arrows (8 suspension axes + 12
 // wheel axes) drawn as one line list. Both loops must count the arrows with the one `n`.
-void CBootTask::Render()
+void CCarViewer::Render()
 {
     D3DDevice_Clear(0, NULL, 0xF3, 0, 1.0f, 0);
     g_graphicsManager.m_feClearedFlag = true;
@@ -712,7 +712,7 @@ void CBootTask::Render()
 }
 
 // FUNCTION: 0x00013ad0
-void CBootTask::Stop()
+void CCarViewer::Stop()
 {
     reset = true;
     if (owner)

@@ -223,8 +223,8 @@ void CB3HUDPrimaryMessage::Refresh()
     }
     int slot = m_progress->Combo()->m_awardValue;
     if (m_arg && slot) {
-        SetBarSlot(1, slot, (CB3HUDScore *)m_arg);
-        SetBarSlot(1, 0, (CB3HUDScore *)m_arg);
+        SetHeldPoints(1, slot, (CB3HUDScore *)m_arg);
+        SetHeldPoints(1, 0, (CB3HUDScore *)m_arg);
     } else
         slot = 0;
     CHudSprite *root = m_root;

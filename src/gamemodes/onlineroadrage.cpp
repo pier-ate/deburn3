@@ -128,7 +128,7 @@ static inline CSessionTaskView *SessionTask()
 bool CB3OnlineRoadRageRaceLogic::Prepare()
 {
     m_state = 1;
-    g_race2E1F0 = 2;
+    g_frameTimerMode = 2;
     for (int i = 0; i < 6; i++)
         m_carHealth[i] = g_k3A2928;
     m_numPursuersPlaced = 0;
@@ -167,11 +167,11 @@ void CB3OnlineRoadRageRaceLogic::Update()
         m_state = g_netSession.IsGameOwner() ? 3 : 4;
         return;
     case 3:
-        if (Func_2A180(this))
+        if (UpdateWaitInitCountdownHost(this))
             m_state = 5;
         return;
     case 4:
-        if (Func_2A440(this))
+        if (UpdateWaitInitCountdownClient(this))
             m_state = 5;
         return;
     case 5:
@@ -180,7 +180,7 @@ void CB3OnlineRoadRageRaceLogic::Update()
     case 6: {
         g_musicPlayer.SetModeOol(5);
         UpdateCarDamage();
-        if (Func_2A5D0()) {
+        if (UpdateRacing()) {
             CStateMachine &flow = g_playerFlows[0];
             flow.Notify(0x12, 0);
             *((char *)&g_raceState.racerPool[0] + 0x27D9) = 1;
@@ -194,9 +194,9 @@ void CB3OnlineRoadRageRaceLogic::Update()
         }
         if (anyFlagged) {
             if (g_raceState.racerPool[0].progress.finished) {
-                if (g_73B8A8 == 0)
+                if (g_localFinishState == 0)
                     g_raceState.racerPool[0].Retire(4);
-            } else if (g_73B8A8 == 0) {
+            } else if (g_localFinishState == 0) {
                 if (SessionTask()->Slot16()) {
                     *(int *)((char *)&g_raceState.racerPool[0] + 0x111C) += 1500;
                     *(int *)((char *)&g_raceState.racerPool[0] + 0x1188) += 1500;
@@ -221,7 +221,7 @@ void CB3OnlineRoadRageRaceLogic::Update()
         }
         if (allSettled) {
             if (g_raceState.racerPool[0].progress.finished) {
-                if (g_73B8A8 == 0) {
+                if (g_localFinishState == 0) {
                     bool noneAt4 = true;
                     for (int i = 0; i < g_raceState.numRacers; i++) {
                         CRacer *racer = g_raceState.racers[i];
@@ -236,7 +236,7 @@ void CB3OnlineRoadRageRaceLogic::Update()
                     }
                     g_raceState.racerPool[0].Retire(5);
                 }
-            } else if (g_73B8A8 == 0) {
+            } else if (g_localFinishState == 0) {
                 g_raceState.racerPool[0].Retire(4);
             }
         }
@@ -251,8 +251,8 @@ void CB3OnlineRoadRageRaceLogic::Update()
     }
     case 7:
         *(short *)&g_onlinePlayers[g_onlineActivePlayer].m_pad00[0x42] = 0;
-        if (UpdateOnlineCrashResults()) {
-            g_block565064 = g_block73B8A0;
+        if (UpdateSendResults()) {
+            g_keptFinishedScore = g_localFinishedScore;
             m_state = 8;
         }
         return;
@@ -461,7 +461,7 @@ void CB3OnlineRoadRageRaceLogic::OnWorldPrepared()
         if (key->m_32) {
             racer->progress.finished = true;
             racer->progress.numLaps = g_raceState.pointToPoint ? 1 : -1;
-            BarSetFull(racer->progress.boostBar, g_fe_463C65);
+            BarSetFull(racer->progress.boostBar, g_redTeamInfiniteBoost);
         } else {
             racer->progress.finished = false;
             racer->progress.startTimer = startTime;

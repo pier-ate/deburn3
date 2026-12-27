@@ -54,7 +54,7 @@ const float krSixTenths = 0.6f;         // must stand in front of layout.h; prob
 #include "game/eventrequest.h"
 #include "assets/vehicledb.h"
 #include "assets/events.h"
-#include "assets/trackregion.h"      // EventTrackRegion (Func_D6D20)
+#include "assets/trackregion.h"      // EventTrackRegion (BuildEventListEntry)
 #include "frontend/randomunlock.h"   // IsLocked
 #include "cg1/fenode.h"              // CFeNode (Release)
 #include "hud/hudwidget.h"           // CHudSprite::SetPromptText (PrepareTrackIcons)
@@ -506,7 +506,7 @@ void __stdcall FeSlotSlideFrom(const CVec2 *p, CPickSlot *slot, float u, bool fl
 
 bool IsOnCourse(int region, int entry, int course);   // 0x1579A0
 
-void __stdcall Func_D6D20(void *entry, float alpha, bool selected);   // 0xD6D20
+void __stdcall BuildEventListEntry(void *entry, float alpha, bool selected);   // 0xD6D20
 
 // The file has its own inline copies of CFeTexDict's Free and Alloc (0x1C6850); this pair is for Rebuild.
 static __forceinline void FreeEntryBlock(void *mem, int layer)
@@ -594,7 +594,7 @@ static __forceinline void FreeLayerBlockAtOffset(void *mem, int off)
 }
 
 void DrawFeMenuText(CFeSpriteDef *spr, void *ctx);      // 0x000F29B0
-extern bool  g_fe4A1D54;                // 0x004A1D54
+extern bool  g_eventListBuilt;                // 0x004A1D54
 
 // The picker widget (g_widgetMgr+0x70), reached by absolute address in the game.
 template <class T> static __forceinline T &PickerRaw(int offset)
@@ -684,17 +684,17 @@ static __forceinline bool NextEvent(CB3SatNavComponent &w, int &event)
     }
     return false;
 }
-extern bool  g_fe4A1D54;                        // 0x004A1D54
+extern bool  g_eventListBuilt;                        // 0x004A1D54
 
 struct CTexture;
-extern bool  g_fe4A1D54;                // 0x004A1D54 (a flag next to the texture-heap blocks)
+extern bool  g_eventListBuilt;                // 0x004A1D54 (a flag next to the texture-heap blocks)
 struct CTexture;
 
 // FUNCTION: 0x000d6d20
 // Builds the sprites of one list entry (the 0x10-byte record at `entryPtr`; its index is its offset
 // from the picker): finds the next event (or vehicle) to show, its status icon and label, sets the
 // icon, label and reward badge sprites; when nothing is left it frees the entry's sprites.
-void __stdcall Func_D6D20(void *entryPtr, float alpha, bool selected)
+void __stdcall BuildEventListEntry(void *entryPtr, float alpha, bool selected)
 {
     CB3SatNavComponent &w = g_widgetMgr.m_satNav;
     int *e = (int *)entryPtr;                       // [0] label, [1] icon, [2] badge, [3] event / vehicle index
@@ -759,7 +759,7 @@ void __stdcall Func_D6D20(void *entryPtr, float alpha, bool selected)
             e[3] = v;
             if (PickerRaw<char>(0x8E4) == 5) {
                 PickerRaw<int>(0x8DC)++;
-                if (!g_fe4A1D54) {
+                if (!g_eventListBuilt) {
                     (&w.ScrollMax())[PickerRaw<int>(0x8DC)] = v;
                     w.ScrollMax() = PickerRaw<int>(0x8DC);
                 }
@@ -1351,13 +1351,13 @@ extern const int g_pickKindMode[];              // 0x0039F978 (0x2F = the row li
 extern const int g_pickBgIcons[];               // 0x0039F7E8 per region: two rows of three backdrop icon indices
 #include "render/texrect.h"
 extern const CTexRect kHelpRowArea, kBottomFadeArea;   // 0x0056FDB0 / 0x0056FE08 (background.cpp)
-extern bool  g_fe4A1D6C;                        // 0x004A1D6C
-extern float g_fe4A1D64;                        // 0x004A1D64
-#define g_fe_4D4248 IN_OBJECT(g_game, 0x2d0a8, int *)  // 0x004D4248
+extern bool  g_junctionChanging;                        // 0x004A1D6C
+extern float g_entryViewTime;                        // 0x004A1D64
+#define g_movieNumber IN_OBJECT(g_game, 0x2d0a8, int *)  // 0x004D4248
 int GetCourse(int region, int entry);           // 0x00157A60
-bool __stdcall Func_1E1A0(int best, SProfileRecord *profile, int event);    // 0x0001E1A0
-bool __stdcall Func_1E2B0(SProfileRecord *profile, int entry, int x);       // 0x0001E2B0
-int  Func_1E050();                                                          // 0x0001E050
+bool __stdcall IsNewRace(int best, SProfileRecord *profile, int event);    // 0x0001E1A0
+bool __stdcall IsNewCrashEvent(SProfileRecord *profile, int entry, int x);       // 0x0001E2B0
+int  HighestCrashEventRank();                                                          // 0x0001E050
 
 // The first layout row of a region: the regions have 9, 12 and 7 rows.
 static __forceinline int PickRegionBase(int region)
@@ -1375,9 +1375,9 @@ static __forceinline void PickRefreshStatus(CB3SatNavComponent *w)
 {
     w->RefreshStatus();
 }
-extern float g_fe4A1D64;                // 0x004A1D64
-extern bool  g_fe4A1D6C;                // 0x004A1D6C
-#define g_fe_4D4248 IN_OBJECT(g_game, 0x2d0a8, int *)  // 0x004D4248 (g_game+0x2D0A8)
+extern float g_entryViewTime;                // 0x004A1D64
+extern bool  g_junctionChanging;                // 0x004A1D6C
+#define g_movieNumber IN_OBJECT(g_game, 0x2d0a8, int *)  // 0x004D4248 (g_game+0x2D0A8)
 extern const unsigned char g_pickKindIdx[];     // 0x0039F990 (per layout row: index into g_pickKindMode)
 extern const int           g_pickKindMode[];    // 0x0039F978 (0x2F = the row lists career events)
 
@@ -1403,7 +1403,7 @@ bool CB3SatNavComponent::Prepare(int kind, int sel, int b)
     int off = 0, o6 = 0, o14 = 0;               // byte offsets into the layer table; must be declared here
     bool anyVeh = false;
     bool anyEvent = false;
-    g_fe4A1D54 = false;
+    g_eventListBuilt = false;
     Flag8E8() = true;
     // Three zeros must be read back from the fields just cleared: it gives no code of its own, but the store into
     // m_regionIsVehicle below comes out differently without it.
@@ -1459,7 +1459,7 @@ bool CB3SatNavComponent::Prepare(int kind, int sel, int b)
                     CgsID track = GetEventTrack(EventFirstId(e));
                     if (m_region != TrackVariantRegion(track))
                         continue;
-                    if (!Func_1E1A0(best, profile, e))
+                    if (!IsNewRace(best, profile, e))
                         continue;
                     int region = m_region;
                     m_id = GetEventCourse(e, region ? region : region);     // ONLY-MATCHING: the arms are equal, the test
@@ -1476,7 +1476,7 @@ bool CB3SatNavComponent::Prepare(int kind, int sel, int b)
             tryVeh = true;
         }
         if (tryVeh) {
-            int best = Func_1E050();
+            int best = HighestCrashEventRank();
             for (int v = 0; v < kNumCrashEventIds; v++) {
                 char name[16];
                 CgsIDToString(g_crashEventIds[v], name);
@@ -1496,7 +1496,7 @@ bool CB3SatNavComponent::Prepare(int kind, int sel, int b)
                 default:
                     continue;
                 }
-                if (!Func_1E2B0(profile, v, best))
+                if (!IsNewCrashEvent(profile, v, best))
                     continue;
                 m_id = GetCourse(m_region, v);
                 int pos = IndexOfId(m_id);
@@ -1560,7 +1560,7 @@ bool CB3SatNavComponent::Prepare(int kind, int sel, int b)
     ((CFeHeapLayer *)((char *)g_feFade.m_texDict.m_layers + o6))->mode = 0x10;
     o14 = l14 * sizeof(CFeHeapLayer);
     ((CFeHeapLayer *)((char *)g_feFade.m_texDict.m_layers + o14))->mode = 8;
-    g_fe4A1D64 = 0.0f;
+    g_entryViewTime = 0.0f;
     CGt2dFrame *node = PickAddChild(root);
     Raw<CGt2dFrame *>(0x228) = node;
     {
@@ -1611,7 +1611,7 @@ bool CB3SatNavComponent::Prepare(int kind, int sel, int b)
         }
     }
     PickPlaceImage((SPickImage *)Raw<CFeSpriteDef *>(0x180), CVec2(0.0f, krContentOuterHeight), CVec2(0.0f, 0.0f), CVec2(krMenuTotalWidth, krTitleBarHeight),
-                   g_feFade.m_white, g_feTexture464658, kHelpRowArea.uv0, kHelpRowArea.uv1);
+                   g_feFade.m_white, g_backdropTexture, kHelpRowArea.uv0, kHelpRowArea.uv1);
     {
         SPickImage *quad = (SPickImage *)Raw<CFeSpriteDef *>(0x17C);
         ((float *)quad)[0xC] = 0.0f;                // the icon quad keeps two floats in +0x30 / +0x34 instead of a texture
@@ -1623,13 +1623,13 @@ bool CB3SatNavComponent::Prepare(int kind, int sel, int b)
     }
     Raw<CFeSpriteDef *>(0x188) = PickAllocAtOffset((int)root, o6);
     PickPlaceImageUvFirst((SPickImage *)Raw<CFeSpriteDef *>(0x188), CVec2(0.0f, 0.0f), CVec2(0.0f, 0.0f), CVec2(krScrollPixelsX, krTileGridSizeY), g_feFade.m_colourF0,
-                   g_fe464660, CVec2(krOneOverTilePixels, krOneOverTilePixels), CVec2(krBackdropColumns - krOneOverTilePixels, krTileMapCellsY - krOneOverTilePixels));
+                   g_gridTexture, CVec2(krOneOverTilePixels, krOneOverTilePixels), CVec2(krBackdropColumns - krOneOverTilePixels, krTileMapCellsY - krOneOverTilePixels));
     {
         // The track record of the starting row. ONLY-MATCHING: a byte offset, and equal arms on e.
         int e = m_id;
-        int off = (PickRegionBase(m_region) + (e ? e : e)) * sizeof(g_fe_41A360[0]);
-        Raw<SUiItemList>(0x294).m_items = ((SPickList2 *)((char *)g_fe_41A360 + off))->items;
-        Raw<SUiItemList>(0x294).m_count = ((SPickList2 *)((char *)g_fe_41A360 + off))->count;
+        int off = (PickRegionBase(m_region) + (e ? e : e)) * sizeof(g_eventPaths[0]);
+        Raw<SUiItemList>(0x294).m_items = ((SPickList2 *)((char *)g_eventPaths + off))->items;
+        Raw<SUiItemList>(0x294).m_count = ((SPickList2 *)((char *)g_eventPaths + off))->count;
         Raw<SUiItemList>(0x294).m_0c = 1.0f;
         Raw<SUiItemList>(0x294).m_08 = 10.0f;
         Raw<SUiPanel *>(0x22C) = (SUiPanel *)PickAlloc(Raw<int>(0x228), l5);
@@ -1697,9 +1697,9 @@ bool CB3SatNavComponent::Prepare(int kind, int sel, int b)
 }
 extern float g_fe4A1D68;                // 0x004A1D68
 
-// The loader's state words (g_fe_4D4244 = +0x23C and the flags at +0x240 / +0x232, all inside g_frontEnd).
+// The loader's state words (g_movieState = +0x23C and the flags at +0x240 / +0x232, all inside g_frontEnd).
 template <class T> static inline T &FeLoaderRaw(int offset) { return *(T *)((char *)&g_frontEnd + offset); }
-extern void *g_fe4A1D58;                // 0x004A1D58 (a block of the texture heap, layer + 8)
+extern void *g_junctionMovieSprite;                // 0x004A1D58 (a block of the texture heap, layer + 8)
 
 // FUNCTION: 0x000d9730 ?UpdateFrame@CB3SatNavComponent@@
 // Per-frame update (virtual slot 0; the argument is the frame time, a float in an int slot). Idle
@@ -1721,9 +1721,9 @@ void CB3SatNavComponent::UpdateFrame(int arg)
     case 4:
         FadeOutSlots(arg);
         if (FeLoaderRaw<int>(0x240) != 0x1A) {
-            if (g_fe4A1D58) {
-                g_feFade.m_texDict.Free(m_layer + 8, g_fe4A1D58);
-                g_fe4A1D58 = 0;
+            if (g_junctionMovieSprite) {
+                g_feFade.m_texDict.Free(m_layer + 8, g_junctionMovieSprite);
+                g_junctionMovieSprite = 0;
             }
             g_frontEnd.CloseMovie();
             g_frontEnd.StopMovie();
@@ -1749,11 +1749,11 @@ void CB3SatNavComponent::UpdateFrame(int arg)
     }
 }
 
-extern void *g_fe4A1D50;             // 0x004A1D50 (a block of the texture heap, layer + 8)
+extern void *g_junctionMarkerSprite;             // 0x004A1D50 (a block of the texture heap, layer + 8)
 extern void (*g_onlineFree)(void *mem);                // 0x007593D8
 extern CFeStreamBuffer *g_memHookOwner;                // 0x004A1ED8
 
-extern void *g_fe4A1D50;                // 0x004A1D50
+extern void *g_junctionMarkerSprite;                // 0x004A1D50
 
 // FUNCTION: 0x000d9860 ?Release@CB3SatNavComponent@@UAEXXZ
 // Virtual slot 1: frees every heap block of the picker (texture heap and sprite layers), then
@@ -1829,13 +1829,13 @@ void CB3SatNavComponent::Release()
             *p = 0;
         }
     }
-    if (g_fe4A1D50) {
-        FreeLayerBlock(g_fe4A1D50, l8);
-        g_fe4A1D50 = 0;
+    if (g_junctionMarkerSprite) {
+        FreeLayerBlock(g_junctionMarkerSprite, l8);
+        g_junctionMarkerSprite = 0;
     }
-    if (g_fe4A1D58) {
-        FreeLayerBlock(g_fe4A1D58, l8);
-        g_fe4A1D58 = 0;
+    if (g_junctionMovieSprite) {
+        FreeLayerBlock(g_junctionMovieSprite, l8);
+        g_junctionMovieSprite = 0;
     }
     if (Raw<void *>(0x1F0)) {
         FreeLayerBlock(Raw<void *>(0x1F0), l8);
@@ -2224,13 +2224,13 @@ void CB3SatNavComponent::UpdateTrackIcons()
 }
 
 extern CVec2 g_fe57173C_4, g_fe57173C_14;   // 0x00571740 / 0x00571750
-extern float g_fe4A1D5C;                // 0x004A1D5C (the audio clock when the picker panel opened)
-extern CVec2 g_fe4131C8[4];         // 0x004131C8 per picker kind: (120, 180)-style panel offset
+extern float g_junctionMovieStartTime;                // 0x004A1D5C (the audio clock when the picker panel opened)
+extern CVec2 g_satNavPanelOffsets[4];         // 0x004131C8 per picker kind: (120, 180)-style panel offset
 
 // Must stay a wrapper: a direct call from OpenEntryView or UpdateEntryView changes the registers of FeCameraSetupScaled (0x1C58A0).
 static __forceinline void SatNavSetupScaled(const CVec2 *anchor, const CVec2 *pivot, const CVec2 *size)
 {
-    FeCameraSetupScaled((CFeSpriteDef *)g_fe4A1D58, anchor, &g_feFade.m_white, pivot, size,
+    FeCameraSetupScaled((CFeSpriteDef *)g_junctionMovieSprite, anchor, &g_feFade.m_white, pivot, size,
                         &kEntryDoubleScale, &g_feCamera);
 }
 
@@ -2241,14 +2241,14 @@ static __forceinline void SatNavShowPreview(CB3SatNavComponent *w, SPickList5 *p
     CVec2 anchor2;
     anchor2 = box;
     CVec2 quot;
-    const CVec2 *unit = &g_fe4131C8[pl->moviePlace];
+    const CVec2 *unit = &g_satNavPanelOffsets[pl->moviePlace];
     quot = CVec2(unit->x / w->Raw<float>(0x18), unit->y / w->Raw<float>(0x1C));
     anchor2 += quot;
     // The game copies both pairs as CVec2s (integer moves).
     g_fe57173C_14 = anchor2;
     g_fe57173C_4 = pl->Position();
-    if (!g_fe4A1D58)
-        g_fe4A1D58 = g_feFade.m_texDict.Alloc(w->Raw<int>(0x228), l8);
+    if (!g_junctionMovieSprite)
+        g_junctionMovieSprite = g_feFade.m_texDict.Alloc(w->Raw<int>(0x228), l8);
     CVec2 zero(0.0f, 0.0f);
     CVec2 half(0.5f, 0.5f);
     SatNavSetupScaled(&anchor2, &half, &zero);
@@ -2282,29 +2282,29 @@ void CB3SatNavComponent::OpenEntryView()
     CVec2 pt;
     if (m_isCrashJunction) {
         int entry = Raw<int>((g_widgetMgr.m_satNav.m_sel + 11) << 4);
-        SPickList5 *pl = &g_fe_419B90[FindCrashEventIndex(g_crashEventIds[entry])];
+        SPickList5 *pl = &g_crashEventPaths[FindCrashEventIndex(g_crashEventIds[entry])];
         {
             pt = pl->Position();
             pt += GetLayoutBoxPosAt(region, pos);
-            if (!g_fe4A1D50)
-                g_fe4A1D50 = g_feFade.m_texDict.Alloc(Raw<int>(0x228), l8);
+            if (!g_junctionMarkerSprite)
+                g_junctionMarkerSprite = g_feFade.m_texDict.Alloc(Raw<int>(0x228), l8);
             CVec2 zero(0.0f, 0.0f);
             CVec2 half(0.5f, 0.5f);
-            ((CFeFlashSprite *)g_fe4A1D50)->Init(&pt, &half, &zero, &g_feFade.m_white, 0.0f, id,
+            ((CFeFlashSprite *)g_junctionMarkerSprite)->Init(&pt, &half, &zero, &g_feFade.m_white, 0.0f, id,
                                                   0x40, 0x40, -1);
         }
-        g_fe4A1D64 = 0.0f;
-        g_fe4A1D6C = false;
+        g_entryViewTime = 0.0f;
+        g_junctionChanging = false;
         g_frontEnd.CloseMovie();
         g_frontEnd.StopMovie();
         // A locked entry plays movie 0x80, any other its own (the game re-reads the selection here).
         if (!IsLocked(Raw<int>((g_widgetMgr.m_satNav.m_sel + 11) << 4)))
-            g_fe_4D4248 = pl->movie;
+            g_movieNumber = pl->movie;
         else
-            g_fe_4D4248 = 0x80;
+            g_movieNumber = 0x80;
         bool idle = false;              // must stay a loop on a flag
         while (!idle) {
-            if (g_fe_4D4244 == 0x17)
+            if (g_movieState == 0x17)
                 idle = true;
             else
                 WidgetStreamPoll();
@@ -2314,7 +2314,7 @@ void CB3SatNavComponent::OpenEntryView()
         float now = g_audioTime;            // must be read before the list is written
         Raw<SUiItemList>(0x294).m_items = pl->items;
         Raw<SUiItemList>(0x294).m_count = pl->count;
-        g_fe4A1D5C = now;
+        g_junctionMovieStartTime = now;
         Raw<SUiItemList>(0x294).m_0c = 1.0f;
         Raw<SUiItemList>(0x294).m_08 = 10.0f;
         SUiItemList *list = &Raw<SUiItemList>(0x294);
@@ -2371,22 +2371,22 @@ float FeBlend(float t, int step)
     return (c - lo) * krInvFadeStep;
 }
 
-extern float g_fe4A1D60;                // 0x004A1D60 (the audio clock when the new entry was picked)
-extern CVec2 g_fe4131C0;          // 0x004131C0 (144, 108)
+extern float g_junctionChangeTime;                // 0x004A1D60 (the audio clock when the new entry was picked)
+extern CVec2 g_satNavMovieSize;          // 0x004131C0 (144, 108)
 CVec2 Lerp(const CVec2 &a, const CVec2 &b, float t);    // 0x000485F0
 
 // The last two steps of the two zooms: the panel at the size `sc`. The unused reference must stay: it takes the whole choice
 // of the size (one long expression that assigns sc), which keeps the results of Lerp alive until the helper is done.
 static __forceinline void SatNavOutRest(CB3SatNavComponent *w, const CVec2 &sc, const CVec2 &)
 {
-    CVec2 size = sc * g_fe4131C0 / w->Raw<CVec2>(0x18);
+    CVec2 size = sc * g_satNavMovieSize / w->Raw<CVec2>(0x18);
     CVec2 half(0.5f, 0.5f);
     SatNavSetupScaled(&g_fe57173C_14, &half, &size);
 }
 
 static __forceinline void SatNavInRest(CB3SatNavComponent *w, const CVec2 &box, CVec2 &sc, const CVec2 &)
 {
-    sc = sc * g_fe4131C0;
+    sc = sc * g_satNavMovieSize;
     sc = sc / w->Raw<CVec2>(0x18);
     CVec2 half(0.5f, 0.5f);
     SatNavSetupScaled(&box, &half, &sc);
@@ -2396,14 +2396,14 @@ static __forceinline void SatNavInRest(CB3SatNavComponent *w, const CVec2 &box, 
 static __forceinline void SatNavOutDone(int mode, CVec2 &sc)
 {
     sc = CVec2(0.0f, 0.0f);
-    if (g_fe_4D4244 == 0x17) {
+    if (g_movieState == 0x17) {
         g_frontEnd.CloseMovie();
         g_frontEnd.StopMovie();
-        g_fe_4D4248 = mode;
+        g_movieNumber = mode;
     }
     bool idle = false;          // must stay a loop on a flag
     while (!idle) {
-        if (g_fe_4D4244 == 0x17)
+        if (g_movieState == 0x17)
             idle = true;
         else
             WidgetStreamPoll();
@@ -2414,18 +2414,18 @@ static __forceinline void SatNavOutDone(int mode, CVec2 &sc)
         c.y = 1.0f;
         c.z = 1.0f;
         c.w = 0.0f;
-        ((CFeFlashSprite *)g_fe4A1D50)->colour.v = c.v;
+        ((CFeFlashSprite *)g_junctionMarkerSprite)->colour.v = c.v;
     }
-    g_fe4A1D5C = g_audioTime;
-    g_fe4A1D64 = 0.0f;
-    g_fe4A1D6C = false;
+    g_junctionMovieStartTime = g_audioTime;
+    g_entryViewTime = 0.0f;
+    g_junctionChanging = false;
 }
 
 // ... and take the new entry's place (`at` = the layout call's result).
 static __forceinline CVec2 &SatNavArrive(CB3SatNavComponent *w, SPickList5 *pl, CVec2 &sc, CVec2 &box, const CVec2 &at)
 {
     CVec2 b = at;
-    b += g_fe4131C8[pl->moviePlace] / w->Raw<CVec2>(0x18);
+    b += g_satNavPanelOffsets[pl->moviePlace] / w->Raw<CVec2>(0x18);
     g_fe57173C_14 = b;
     g_fe57173C_4 = pl->Position();
     return sc;
@@ -2437,8 +2437,8 @@ static __forceinline void SatNavZoomIn(CB3SatNavComponent *w, SPickList5 *pl, co
                                        CVec2 &box)
 {
     box = at;
-    box += g_fe4131C8[pl->moviePlace] / w->Raw<CVec2>(0x18);
-    tt = g_audioTime - g_fe4A1D5C;
+    box += g_satNavPanelOffsets[pl->moviePlace] / w->Raw<CVec2>(0x18);
+    tt = g_audioTime - g_junctionMovieStartTime;
     // Hidden for half a second, then a line, a bar, the full picture, which stays.
     SatNavInRest(w, box, sc,
         tt < 0.5f ? (sc = CVec2(0.0f, 0.0f))
@@ -2448,14 +2448,14 @@ static __forceinline void SatNavZoomIn(CB3SatNavComponent *w, SPickList5 *pl, co
         : (sc = CVec2(1.0f, 1.0f)));
 }
 // The picker panel's state. The order and the written zeros must stay.
-void *g_fe4A1D50 = 0;                                    // 0x004A1D50
-bool g_fe4A1D54 = false;                                 // 0x004A1D54
-void *g_fe4A1D58 = 0;                                    // 0x004A1D58
-float g_fe4A1D5C = 0.0f;                                 // 0x004A1D5C
-float g_fe4A1D60 = 0.0f;                                 // 0x004A1D60
-float g_fe4A1D64 = 0.0f;                                 // 0x004A1D64
+void *g_junctionMarkerSprite = 0;                                    // 0x004A1D50
+bool g_eventListBuilt = false;                                 // 0x004A1D54
+void *g_junctionMovieSprite = 0;                                    // 0x004A1D58
+float g_junctionMovieStartTime = 0.0f;                                 // 0x004A1D5C
+float g_junctionChangeTime = 0.0f;                                 // 0x004A1D60
+float g_entryViewTime = 0.0f;                                 // 0x004A1D64
 float g_fe4A1D68 = 0.0f;                                 // 0x004A1D68
-bool g_fe4A1D6C = false;                                 // 0x004A1D6C
+bool g_junctionChanging = false;                                 // 0x004A1D6C
 
 // FUNCTION: 0x000db4e0 ?UpdateEntryView@CB3SatNavComponent@@QAEXXZ
 // Per-frame step of state 3. A vehicle page scales the point list panel in from the previous entry's
@@ -2476,7 +2476,7 @@ void CB3SatNavComponent::UpdateEntryView()
     CVec2 sc;
     if (m_isCrashJunction) {
         int entry = Raw<int>((g_widgetMgr.m_satNav.m_sel + 11) << 4);
-        SPickList5 *pl = &g_fe_419B90[FindCrashEventIndex(g_crashEventIds[entry])];
+        SPickList5 *pl = &g_crashEventPaths[FindCrashEventIndex(g_crashEventIds[entry])];
         CVec2 place;                // the entry's place on the map
         place = pl->Position();
         place += GetLayoutBoxPosAt(region, pos);
@@ -2485,20 +2485,20 @@ void CB3SatNavComponent::UpdateEntryView()
             mode = pl->movie;
         else
             mode = 0x80;
-        if (!g_fe4A1D50)
+        if (!g_junctionMarkerSprite)
             return;
         float tt;
         CVec2 box;
-        bool same = (g_fe_4D4248 == 0x1A || g_fe_4D4248 == mode) && g_fe57173C_4 == pl->Position();
-        if (!same && !g_fe4A1D6C) {
+        bool same = (g_movieNumber == 0x1A || g_movieNumber == mode) && g_fe57173C_4 == pl->Position();
+        if (!same && !g_junctionChanging) {
             Raw<char>(0x290) = 1;
-            g_fe4A1D6C = true;
-            g_fe4A1D60 = g_audioTime;
+            g_junctionChanging = true;
+            g_junctionChangeTime = g_audioTime;
             return;
         }
-        if (g_fe4A1D6C) {
+        if (g_junctionChanging) {
             // the panel zooms out towards the new entry
-            tt = g_audioTime - g_fe4A1D60;
+            tt = g_audioTime - g_junctionChangeTime;
             float T = krZoomInTime;
             if (Raw<SUiPanel *>(0x22C)) {
                 float k = MinF(tt / T, 1.0f);
@@ -2509,8 +2509,8 @@ void CB3SatNavComponent::UpdateEntryView()
                 c.w = 1.0f - k;
                 Raw<SUiPanel *>(0x22C)->m_color = c;
             }
-            FeBlend(g_fe4A1D64 - 0.5f, 0);
-            FePulseRect((CFeFlashSprite *)g_fe4A1D50, &g_fe57173C_4, &size, 1.0f - tt / T);
+            FeBlend(g_entryViewTime - 0.5f, 0);
+            FePulseRect((CFeFlashSprite *)g_junctionMarkerSprite, &g_fe57173C_4, &size, 1.0f - tt / T);
             // The lower bound must be tested in every arm.
             SatNavOutRest(this, sc,
                 tt < 0.5f ? (sc = CVec2(1.0f, 1.0f))
@@ -2521,23 +2521,23 @@ void CB3SatNavComponent::UpdateEntryView()
             return;
         }
         // steady state: the panel zooms in at the entry
-        if (g_fe_4D4244 == 0x17) {
+        if (g_movieState == 0x17) {
             SatNavZoomIn(this, pl, GetLayoutBoxPosAt(region, pos), sc, tt, box);
         } else {
-            if (g_fe4A1D58) {
-                g_feFade.m_texDict.Free(l8, g_fe4A1D58);
-                g_fe4A1D58 = 0;
+            if (g_junctionMovieSprite) {
+                g_feFade.m_texDict.Free(l8, g_junctionMovieSprite);
+                g_junctionMovieSprite = 0;
             }
         }
         if (!(tt >= 0.5f))
             return;
         sc = CVec2(kEntrySize.x, kEntrySize.y) * g_k3A69B4;
         CVec2 half(0.5f, 0.5f);
-        ((CFeFlashSprite *)g_fe4A1D50)->Init(&place, &half, &sc, &g_feFade.m_white, 0.0f, id, 0x40, 0x40,
+        ((CFeFlashSprite *)g_junctionMarkerSprite)->Init(&place, &half, &sc, &g_feFade.m_white, 0.0f, id, 0x40, 0x40,
                                              0xFF);
-        float tt2 = FeBlend(g_fe4A1D64 - 0.5f, 0);
+        float tt2 = FeBlend(g_entryViewTime - 0.5f, 0);
         CVec2 pt2 = pl->Position();
-        FePulseRect((CFeFlashSprite *)g_fe4A1D50, &pt2, &size, tt2);
+        FePulseRect((CFeFlashSprite *)g_junctionMarkerSprite, &pt2, &size, tt2);
         if (Raw<char>(0x290)) {
             Raw<SUiItemList>(0x294).m_items = pl->items;
             Raw<SUiItemList>(0x294).m_count = pl->count;
@@ -2617,8 +2617,8 @@ void CB3SatNavComponent::UpdateEntryView()
         CgsID tr = GetEventTrack(firstId);
         int index = m_id;
         int off = (PickRegionBase(m_region) + index) * sizeof(SPickList2);      // must stay a byte offset
-        Raw<SUiItemList>(0x294).m_items = ((SPickList2 *)((char *)g_fe_41A360 + off))->items;
-        Raw<SUiItemList>(0x294).m_count = ((SPickList2 *)((char *)g_fe_41A360 + off))->count;
+        Raw<SUiItemList>(0x294).m_items = ((SPickList2 *)((char *)g_eventPaths + off))->items;
+        Raw<SUiItemList>(0x294).m_count = ((SPickList2 *)((char *)g_eventPaths + off))->count;
         Raw<SUiItemList>(0x294).m_08 = 10.0f;
         Raw<SUiItemList>(0x294).m_0c = 1.0f;
         CVec4 tint;
@@ -2631,7 +2631,7 @@ void CB3SatNavComponent::UpdateEntryView()
         Raw<SUiPanel *>(0x22C)->Init(&origin, &scale, &tint, g_fe_39F530[FindTrackIndex(tr)] * g_k3A69B4, *(int *)((char *)&g_carSlots + 0x5BC), &Raw<SUiItemList>(0x294));
         Raw<char>(0x290) = 0;
     }
-    float t64 = g_fe4A1D64;
+    float t64 = g_entryViewTime;
     CFeFlashSprite **slot = &Raw<CFeFlashSprite *>(0x1F0);
     CVec2 *row = &Raw<CVec2>(0x2D8);
     if (t64 <= 0.5f) {
@@ -2739,10 +2739,10 @@ void CB3SatNavComponent::OpenEventList()
             e[0] = g_feFade.m_texDict.Alloc(Active(), l13);
         if (!e[1])
             e[1] = g_feFade.m_texDict.Alloc(Active(), l13);
-        Func_D6D20(e, 0.0f, 0);
+        BuildEventListEntry(e, 0.0f, 0);
     }
     Raw<char>(0x8E7) = 1;
-    g_fe4A1D54 = true;
+    g_eventListBuilt = true;
     // the last open entry that is not finished yet, else the last open one below status 3, else the first
     int found = -1;
     int sel;
@@ -2846,9 +2846,9 @@ void CB3SatNavComponent::OpenEventList()
     ((CFeSprite *)Raw<CFeSpriteDef *>(0x230))->Place(CVec2(0.0f, 0.0f), CVec2(1.0f, 0.0f), CVec2(16.0f, krListEdgeShadeHeight), kEdgeShade, Draw2DSprite);
     ((CFeSprite *)Raw<CFeSpriteDef *>(0x234))->Place(CVec2(0.0f, 0.0f), CVec2(1.0f, 0.0f), CVec2(2.0f, krListEdgeLineHeight), g_feFade.m_panelA, Draw2DSprite);
     PickPlaceImage((SPickImage *)Raw<CFeSpriteDef *>(0x238), CVec2(0.0f, 0.0f), CVec2(0.0f, 0.0f), CVec2(krListColumnWidth, krListColumnHeight),
-                   g_feFade.m_white, g_feTexture464658, CVec2(krListPictureLeftU, 0.0f), CVec2(krListPictureRightU, krListPictureBottomV));
+                   g_feFade.m_white, g_backdropTexture, CVec2(krListPictureLeftU, 0.0f), CVec2(krListPictureRightU, krListPictureBottomV));
     PickPlaceImageUvFirst((SPickImage *)Raw<CFeSpriteDef *>(0x23C), CVec2(0.0f, 0.0f), CVec2(0.0f, 0.0f), CVec2(krListColumnWidth, krListColumnHeight), g_feFade.m_colourF0,
-                   g_fe464660, CVec2(krOneOverTilePixels, krOneOverTilePixels), CVec2(krListTileColumns - krOneOverTilePixels, krListTileRows - krOneOverTilePixels));
+                   g_gridTexture, CVec2(krOneOverTilePixels, krOneOverTilePixels), CVec2(krListTileColumns - krOneOverTilePixels, krListTileRows - krOneOverTilePixels));
     // The text must be read into a local first.
     const unsigned short *title = g_textBank->strings[g_pickTitleText[m_pos + LayoutBase(g_screenMgr.m_crashNav.m_region)]];     // 0x55A078, the region the picker was opened for
     PickSetText((CFeSprite *)Raw<CFeSpriteDef *>(0x244), CVec2(krListColumnWidth * 0.5f, 78.0f), CVec2(0.5f, 0.0f), 24.0f, title);
@@ -2910,7 +2910,7 @@ void CB3SatNavComponent::Rebuild()
             e[0] = AllocEntryBlock(layerA, Active());
         if (!e[1])
             e[1] = AllocEntryBlock(layerA, Active());
-        Func_D6D20(e, 0.0f, 0);
+        BuildEventListEntry(e, 0.0f, 0);
     }
     Raw<char>(0x8E7) = 1;
     for (i = 6; i < Count(); i++) {
@@ -2974,7 +2974,7 @@ void CB3SatNavComponent::UpdateBars(float t)
         float hi = krEntryStaggerTime + lo;
         float c = ClampF(t, lo, hi);
         float f = (c - lo) * krInvEntryStaggerTime;
-        Func_D6D20(EntryRaw(i), (1.0f - f) * krEntrySlideWidth, 0);
+        BuildEventListEntry(EntryRaw(i), (1.0f - f) * krEntrySlideWidth, 0);
     }
     Field700() = 0;
     PlaceBar(t);
@@ -2988,10 +2988,10 @@ void CB3SatNavComponent::UpdateListCursor(float dt)
     signed char &cur = *(signed char *)&m_shownEntry;
     if (m_sel != cur) {
         if (cur >= 0)
-            Func_D6D20(EntryRaw(cur), 0.0f, 0);
+            BuildEventListEntry(EntryRaw(cur), 0.0f, 0);
         signed char sel = (signed char)m_sel;
         cur = sel;
-        Func_D6D20(EntryRaw(sel), 0.0f, 1);
+        BuildEventListEntry(EntryRaw(sel), 0.0f, 1);
         PlaceBar(1.0f);
         if (!g_sfx.m_verticalStarted) {
             g_sfx.m_verticalStarted = true;
@@ -3203,7 +3203,7 @@ void CB3SatNavComponent::OpenIntro()
     CVec2 size(640.0f, 640.0f);
     FeEndViewQuad(quad, uv0, uv1, anchor, size);
     Raw<float>(0x704) = 0.0f;
-    g_fe4A1D64 = 0.0f;
+    g_entryViewTime = 0.0f;
     Raw<float>(0x9B0) = 0.0f;
     Raw<int>(0x21C) = 0;
     UpdateIntro(0.0f);
@@ -3554,8 +3554,8 @@ void CB3SatNavComponent::EndIntro()
     Raw<float>(0x704) = 0.0f;
     Raw<float>(0x9B0) = 0.0f;
 }
-#define g_feTexture464514 IN_OBJECT(g_carSlots, 0x4fc, struct CTexture **)  // 0x00464514 (g_carSlots+0x4FC)
-#define g_feTexture464504 IN_OBJECT(g_carSlots, 0x4ec, struct CTexture **)  // 0x00464504 (g_carSlots+0x4EC)
+#define g_winCarIconTexture IN_OBJECT(g_carSlots, 0x4fc, struct CTexture **)  // 0x00464514 (g_carSlots+0x4FC)
+#define g_goldTickTexture IN_OBJECT(g_carSlots, 0x4ec, struct CTexture **)  // 0x00464504 (g_carSlots+0x4EC)
 
 // The profile's status byte of an event (3 for the id -1, "no event").
 static __forceinline int EventStatusOf(const signed char *profile, int id)
@@ -3688,13 +3688,13 @@ void CB3SatNavComponent::BuildSlots()
         CVec2 uv1(1.0f, 1.0f);
         CVec2 uv0(0.0f, 0.0f);
         CVec2 size(28.0f, 28.0f);
-        icon->SetImage(&zero, &zero, &size, &g_feFade.m_white, g_feTexture464504, &uv0, &uv1, 0);
+        icon->SetImage(&zero, &zero, &size, &g_feFade.m_white, g_goldTickTexture, &uv0, &uv1, 0);
     } else {
         icon = (CFeSprite *)slot2[0];
         CVec2 uv0(0.0f, 0.0f);
         CVec2 uv1(1.0f, 1.0f);
         CVec2 size(47.0f, 23.5f);
-        icon->SetImage(&zero, &zero, &size, &g_feFade.m_white, g_feTexture464514, &uv0, &uv1, 0);
+        icon->SetImage(&zero, &zero, &size, &g_feFade.m_white, g_winCarIconTexture, &uv0, &uv1, 0);
     }
     }
     float w = Raw<CFeSpriteDef *>(0x40)->size.x / Raw<CFeSpriteDef *>(0x228)->size.x;
@@ -3875,7 +3875,7 @@ void CB3SatNavComponent::BuildEventSlots()
         CVec2 uv0(0.0f, 0.0f);
         CVec2 uv1(1.0f, 1.0f);
         CVec2 size(47.0f, 23.5f);
-        ((CFeSprite *)badge)->SetImage(&zero, &zero, &size, &g_feFade.m_white, g_feTexture464514,
+        ((CFeSprite *)badge)->SetImage(&zero, &zero, &size, &g_feFade.m_white, g_winCarIconTexture,
                                        &uv0, &uv1, 0);
     }
 }
@@ -3960,7 +3960,7 @@ void CB3SatNavComponent::OpenLocation()
     off->y = ny;
     Raw<char>(0x8E4) = 5;
     Raw<float>(0x704) = 0.0f;
-    g_fe4A1D64 = 0.0f;
+    g_entryViewTime = 0.0f;
     Raw<int>(0x9B4) = 0;
     Raw<int>(0x9B8) = 0;
     OpenEventList();
@@ -3998,14 +3998,14 @@ void CB3SatNavComponent::LeaveLocation()
     if (act)
         PickStoreActive(act, (krPanelShownX - krPanelHiddenX) + krPanelHiddenX);
     SfxPlayInline(g_sfx.m_channelB, 0xE137FC2324D40000ui64, 0.24f, 1.0f, false, 0.0f);
-    g_fe4A1D54 = false;
-    if (g_fe4A1D50) {
-        g_feFade.m_texDict.Free(layer, g_fe4A1D50);
-        g_fe4A1D50 = 0;
+    g_eventListBuilt = false;
+    if (g_junctionMarkerSprite) {
+        g_feFade.m_texDict.Free(layer, g_junctionMarkerSprite);
+        g_junctionMarkerSprite = 0;
     }
-    if (g_fe4A1D58) {
-        g_feFade.m_texDict.Free(layer, g_fe4A1D58);
-        g_fe4A1D58 = 0;
+    if (g_junctionMovieSprite) {
+        g_feFade.m_texDict.Free(layer, g_junctionMovieSprite);
+        g_junctionMovieSprite = 0;
     }
     if (Raw<void *>(0x1F0)) {
         FreeSlotBlock(Raw<void *>(0x1F0), layer);
@@ -4317,15 +4317,15 @@ void CB3SatNavComponent::UpdateTrackOutline(float dt)
     SUiItemList *list;
     // each arm must store the count itself, through `this`
     if (m_isCrashJunction && m_viewState == 3) {
-        SPickList5 *pl = &g_fe_419B90[FindCrashEventIndex(g_crashEventIds[m_entries[g_widgetMgr.m_satNav.m_sel].index])];
+        SPickList5 *pl = &g_crashEventPaths[FindCrashEventIndex(g_crashEventIds[m_entries[g_widgetMgr.m_satNav.m_sel].index])];
         list = (SUiItemList *)((char *)this + 0x294);
         list->m_items = pl->items;
         ((SUiItemList *)((char *)this + 0x294))->m_count = pl->count;
     } else {
         int off = (PickRegionBase(m_region) + id) * sizeof(SPickList2);
         list = (SUiItemList *)((char *)this + 0x294);
-        list->m_items = ((SPickList2 *)((char *)g_fe_41A360 + off))->items;
-        ((SUiItemList *)((char *)this + 0x294))->m_count = ((SPickList2 *)((char *)g_fe_41A360 + off))->count;
+        list->m_items = ((SPickList2 *)((char *)g_eventPaths + off))->items;
+        ((SUiItemList *)((char *)this + 0x294))->m_count = ((SPickList2 *)((char *)g_eventPaths + off))->count;
     }
     // these must go through `this` too, not through `list`
     ((SUiItemList *)((char *)this + 0x294))->m_0c = 1.0f;
@@ -4418,7 +4418,7 @@ void CB3SatNavComponent::Update(float dt)
         break;
     case 3:
         Raw<float>(0x704) = Raw<float>(0x704) + dt;
-        g_fe4A1D64 = g_fe4A1D64 + dt;
+        g_entryViewTime = g_entryViewTime + dt;
         UpdateEntryView();
         if (!m_isCrashJunction)
             PickE0250(this, dt);

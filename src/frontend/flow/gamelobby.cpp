@@ -64,11 +64,11 @@ struct SLobbyRaceBlock
     int m_ids[8][2];                    // +0x64 0x463B70 a CgsID per player
     int m_raceArgs[8];                  // +0xA4 0x463BB0
 };
-#define g_lobbyRace (*(SLobbyRaceBlock *)&g_fe_463B0C)
+#define g_lobbyRace (*(SLobbyRaceBlock *)&g_numEventPlayers)
 
-#define g_fe_564900 IN_OBJECT(g_screenMgr, 0xb570, unsigned char (*)[])  // 0x00564900 the game-setup screen (g_screenMgr.m_sB570, CB3OnlineGameOptionsPageStorage)
+#define g_gameOptionsScreen IN_OBJECT(g_screenMgr, 0xb570, unsigned char (*)[])  // 0x00564900 the game-setup screen (g_screenMgr.m_sB570, CB3OnlineGameOptionsPageStorage)
 
-extern const int g_fe_38DF64[8] = { 0, 1, 2, 3, 4, 5, 6, 9 }; // 0x0038DF64 vehicle class -> list class
+extern const int g_listClassOfCategory[8] = { 0, 1, 2, 3, 4, 5, 6, 9 }; // 0x0038DF64 vehicle class -> list class
 // A 64-bit id from its two halves (stored apart in the lobby records). Must go through the union.
 static __forceinline CgsID JoinId(unsigned lo, unsigned hi)
 {
@@ -174,7 +174,7 @@ void CB3OnlineLobbyState::OnMessage(int msg, int a, int b, int c)
     case STATEMSG_ENTER:
         {
             FieldAt<int>(&g_sfx, 0x70) = g_netSession.m_numPlayers;
-            if (!g_fe_57BD1C) {
+            if (!g_inLobbyGame) {
                 // 0x463B70 / 74, must go through g_lobbyRace here and below
                 g_lobbyRace.m_ids[0][0] = 0;
                 g_lobbyRace.m_ids[0][1] = 0;
@@ -189,7 +189,7 @@ void CB3OnlineLobbyState::OnMessage(int msg, int a, int b, int c)
                 if (_stricmp(g_netSession.m_lobby.m_game->m_owner, g_netSession.m_lobby.m_userName) != 0
                     || prev->m_id != kMenuStateOnlineLoginToLobby) {
                     OpenJoinedGame(st, scr, info);
-                } else if (g_fe_564900[0x701] == 0 && g_fe_564900[0x702] == 0) {
+                } else if (g_gameOptionsScreen[0x701] == 0 && g_gameOptionsScreen[0x702] == 0) {
                     OpenJoinedGame(st, scr, info);
                 } else {
                     CgsID track;
@@ -198,7 +198,7 @@ void CB3OnlineLobbyState::OnMessage(int msg, int a, int b, int c)
                         info.m_eventLo = (unsigned)ev;
                         info.m_eventHi = (unsigned)(ev >> 32);
                         track = GetEventTrack(ev);
-                    } else if (g_fe_564900[0x701] != 0) {
+                    } else if (g_gameOptionsScreen[0x701] != 0) {
                         track = PickRandomTrackB();
                     } else {
                         CgsID cur;
@@ -240,7 +240,7 @@ void CB3OnlineLobbyState::OnMessage(int msg, int a, int b, int c)
         break;
 
     case STATEMSG_UPDATE:
-        if (st->m_done != 1 && g_fe_57BD1C && (g_netSession.m_lobby.m_game->m_sysFlags & 0x80000) != 0) {
+        if (st->m_done != 1 && g_inLobbyGame && (g_netSession.m_lobby.m_game->m_sysFlags & 0x80000) != 0) {
             st->m_done = 1;
             g_feFade.CloseScreen();
             g_netSession.m_lobby.GetGameParams((SLobbyGameParams *)&scr->At<char>(0x131C));
@@ -274,13 +274,13 @@ void CLobbyFlowState::ApplyHostResult(int result)
         } else {
             m_done = 1;
             void *staged = &g_screenMgr.m_carSelect;
-            g_fe_463B70 = FieldAt<int>(staged, 8);
-            g_fe_463B74 = FieldAt<int>(staged, 0xC);
+            g_onlineCarId = FieldAt<int>(staged, 8);
+            g_onlineCarIdHi = FieldAt<int>(staged, 0xC);
             g_tourRaceArgs[0] = FieldAt<int>(staged, 0x28);
             SLobbyGameParams *p = (SLobbyGameParams *)&scr->At<char>(0x131C);
             g_netSession.m_lobby.GetGameParams(p);
-            p->m_params[0] = g_fe_463B70;
-            p->m_params[1] = g_fe_463B74;
+            p->m_params[0] = g_onlineCarId;
+            p->m_params[1] = g_onlineCarIdHi;
             ((char *)&p->m_params[2])[3] = 0;
             p->m_params[2] |= (g_tourRaceArgs[0] << 24) | 1;
             scr->At<char>(0x13A8) = 1;
@@ -313,8 +313,8 @@ void CLobbyFlowState::HandleResult(int result)
         bool found = false;
         g_netSession.m_lobby.GetGameInfo(&info);
         int mode = info.m_mode;
-        g_fe_463B0C = g_netSession.m_numPlayers;
-        for (int i = 0; i < g_fe_463B0C; i++) {
+        g_numEventPlayers = g_netSession.m_numPlayers;
+        for (int i = 0; i < g_numEventPlayers; i++) {
             CNetPlayer *player = g_netSession.m_players[i];
             if (player == 0) {
                 found = true;
@@ -342,7 +342,7 @@ void CLobbyFlowState::HandleResult(int result)
         lobby->GetLobbyStatus();
         g_fe_463C67 = true;
         g_netSession.ClearPendingMessages(true);
-        ((CEventRequest *)&g_fe_463AF0)->Start();
+        ((CEventRequest *)&g_eventState)->Start();
         break;
     }
     case 30:
@@ -360,7 +360,7 @@ void CLobbyFlowState::HandleResult(int result)
         break;
     case 35:
         m_done = 2;
-        OpenOnlineScreen995F0(&LobbyScreen()->At<char>(0x12E0), g_fe_564900, false);
+        OpenOnlineGameOptions(&LobbyScreen()->At<char>(0x12E0), g_gameOptionsScreen, false);
         break;
     case 36:
         g_menuFlow.SetState(kMenuStateOnlineBuddies, 0);
@@ -392,7 +392,7 @@ void CLobbyFlowState::ApplyResult(int result)
                 scr->Open(scr->At<int>(0x12E0));
             }
         } else {
-            g_fe_463B00 = scr->At<int>(0x12F4);
+            g_onlineRaceType = scr->At<int>(0x12F4);
             g_tourTrack = JoinId(scr->At<unsigned>(0x12EC), scr->At<unsigned>(0x1300));
             g_tourEvent = JoinId(scr->At<unsigned>(0x1304), scr->At<unsigned>(0x1308));
             m_done = 1;
@@ -407,8 +407,8 @@ void CLobbyFlowState::ApplyResult(int result)
 void LobbyFlowStartGame(int result)
 {
     if (result >= 0 && result <= 2) {
-        g_fe_463B70 = 0;
-        g_fe_463B74 = 0;
+        g_onlineCarId = 0;
+        g_onlineCarIdHi = 0;
         g_menuFlow.SetState(kMenuStateOnlineOpenLobby, 0);
     }
 }
@@ -434,7 +434,7 @@ void CLobbyFlowState::ShowLobbyCar()
     } else if (sel == 1) {
         if (!g_netSession.IsGameOwner()) {
             int id;
-            if (g_fe_5A3759)
+            if (g_onlineStage)
                 id = g_netSession.m_hostPlayerId;
             else
                 id = lobby->GetHostPlayerId();
@@ -456,16 +456,16 @@ void CLobbyFlowState::ShowLobbyCar()
         cls = sel - 2;
     }
     m_done = 0;
-    g_tourSetup.cls[g_tourSetup.index] = g_fe_38DF64[cls];
+    g_tourSetup.cls[g_tourSetup.index] = g_listClassOfCategory[cls];
     CgsID owner;
     bool isTeam;
-    if ((lobby->AmIInGame() || g_fe_5A3759) && IsSessionHost(lobby))
+    if ((lobby->AmIInGame() || g_onlineStage) && IsSessionHost(lobby))
         goto none;
     if (cls != 7) {
         for (int i = 0; i < ONL_NUM_VEHICLE_CLASSES; i++)
             if (g_vehicleCategory[i] == cls && g_calculatedData.m_carUnlocked[i])
                 goto none;
-        owner = g_vehicleList.GetNthOfClass(g_fe_38DF64[cls], 0);
+        owner = g_vehicleList.GetNthOfClass(g_listClassOfCategory[cls], 0);
         goto show;
     }
 none:
@@ -477,7 +477,7 @@ show:
         isTeam = false;
     CarShow().m_phase = 0;
     // The flag: the first player's car id (0x463B70, 64 bits) is set.
-    ::OpenCarShow(&CarShow(), g_fe_38DF64[cls], owner, isTeam, 1, *(CgsID *)&g_fe_463B70 != 0, 0, 0);
+    ::OpenCarShow(&CarShow(), g_listClassOfCategory[cls], owner, isTeam, 1, *(CgsID *)&g_onlineCarId != 0, 0, 0);
 }
 
 // FUNCTION: 0x0006e060

@@ -34,7 +34,7 @@ struct CChoiceViewFull
 // declares void.
 bool __stdcall ChoiceViewShow(CChoiceView *self, int mode);
 // 0x89C70 (this=EAX): lays the choice screen out.
-void Func_89C70(CChoiceView *self);
+void LayoutChoicePage(CChoiceView *self);
 
 // 0x89DC0 is CB3ReplayPage::Prepare (screenmgr.h): this on the stack, flag=AL, ret 4, returns true.
 // afterrace.h has ScreenRefresh(bool, CB3ReplayPage *) for it.
@@ -86,7 +86,7 @@ struct CExtrasListView
 // it void.
 bool __stdcall PrepareExtrasPage(CExtrasList *list);
 // 0x816D0 (page=ESI): rebuilds the icon row of the extras screen for a list entry 0..4.
-void Func_816D0(int page);
+void ShowExtrasPicture(int page);
 
 
 // ---- CB3OnlineOptimatchOptionsPage (0xAB320-0xAB848): the game-filter options screen (g_screenMgr+0xAEA0) ----

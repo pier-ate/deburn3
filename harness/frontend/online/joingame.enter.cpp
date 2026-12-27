@@ -25,14 +25,14 @@ static CVec4 *volatile g_e7V16;
 #define g_fe_559F8C IN_OBJECT(g_screenMgr, 0xbfc, char (*)[4])  // 0x00559F8C
 CFeTextBoxParams g_feTextBoxParams;
 extern struct CFeHelpText g_feHelp;  // 0x0046889C
-#define g_fe_46889C IN_OBJECT(g_feHelp, 0, CFeHelpText *)  // 0x0046889C
+#define g_singleHelp IN_OBJECT(g_feHelp, 0, CFeHelpText *)  // 0x0046889C
 extern "C" char g_menuFlowStorage[0x970];
 char g_menuFlowStorage[0x970];
 #pragma comment(linker, "/alternatename:?g_menuFlow@@3VCB3MenuFlowFSM@@A=_g_menuFlowStorage")
-CVec2 g_fe_4A30F8;
+CVec2 g_signInWaitPanelPivot;
 // esc312: re-escaped g_feFade.m_strings.m_next (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
 void *volatile g_e7Escape[] = { g_fe_559F8C, &g_feFade.m_texDict.m_textureId, &g_graphicsManager.m_font, &g_feTextBoxParams,
-                                &g_fe_46889C, g_menuFlowStorage, &g_feFade.m_strings.m_next };
+                                &g_singleHelp, g_menuFlowStorage, &g_feFade.m_strings.m_next };
 
 // 0xC9240: this=ECX, style=EAX, text on the stack, ret 4 (EBP frame, 8-aligned).
 bool CB3HeadingComponent::SetText(int style, const unsigned short *text)

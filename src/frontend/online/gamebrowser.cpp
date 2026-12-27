@@ -77,7 +77,7 @@ const CVec2 kScrollBarPivot(0.5f, 0.0f);                                // 0x004
 inline float UnplacedConstants264(float r) { return r * krHeadingIndent + r * krPopupHeight + r * krPopupWidth; }
 
 extern const int g_onlineRowTexts[];            // 0x00394158 text ids of the table's captions
-#include "frontend/fetextures.h"                // g_feTexture46469C
+#include "frontend/fetextures.h"                // g_lobbyIconsTexture
 
 // FUNCTION: 0x000a9560 ?IsBelowLimit@CB3OnlineOptimatchMenuPage@@
 // Whether the game in a row still has room. Must be `extern inline`: it decides Update's code around the call.
@@ -89,9 +89,9 @@ extern inline __declspec(noinline) bool CB3OnlineOptimatchMenuPage::IsBelowLimit
 // FUNCTION: 0x000a9590 ?Activate@CB3OnlineOptimatchMenuPage@@
 // (Body below, behind its declarations.)
 extern struct CFeHelpText g_feHelp;  // 0x0046889C
-#define g_fe_46889C IN_OBJECT(g_feHelp, 0, CFeHelpText *)  // 0x0046889C
+#define g_singleHelp IN_OBJECT(g_feHelp, 0, CFeHelpText *)  // 0x0046889C
 void OnlineInitTable(CB3OnlineOptimatchMenuPage *screen);      // 0xAAD00 (defined below)
-extern CVec2 g_fe_4A3050;              // 0x004A3050 (0, 0)
+extern CVec2 g_gameBrowserPanelPivot;              // 0x004A3050 (0, 0)
 
 
 // Opens the screen: allocates row text buffers from the front end's text heap, sets up the widgets and the
@@ -131,11 +131,11 @@ __declspec(noinline) bool CB3OnlineOptimatchMenuPage::Activate(int mode, void *f
     g_widgetMgr.m_onScreenKeyboard.Func_CD7F0();
     OnlineInitTable(this);
     const unsigned short *helpText = g_textBank->strings[0x6F];
-    g_fe_46889C.list.pos = 0;
-    g_fe_46889C.text = helpText;
-    g_fe_46889C.list.count = 1;
-    g_widgetMgr.m_helpBar.SetHelp(&g_fe_46889C, krPopupTop, &g_fe_46889C.list, 1);
-    g_widgetMgr.m_text.ShowTextPanel(3, &kMessagePosition, &kMessagePivot, &kPanelAnchor, &g_fe_4A3050,
+    g_singleHelp.list.pos = 0;
+    g_singleHelp.text = helpText;
+    g_singleHelp.list.count = 1;
+    g_widgetMgr.m_helpBar.SetHelp(&g_singleHelp, krPopupTop, &g_singleHelp.list, 1);
+    g_widgetMgr.m_text.ShowTextPanel(3, &kMessagePosition, &kMessagePivot, &kPanelAnchor, &g_gameBrowserPanelPivot,
                                       &kPanelSize, (int)g_textBank->strings[0x6F], krMessageTextHeight, true,
                                       krTextExtentX, 0x67, 0);
     m_state = 0;
@@ -367,7 +367,7 @@ bool CB3OnlineOptimatchMenuPage::ShowResults()
         }
         if (g_widgetMgr.m_scrollBar.m_active)
             g_widgetMgr.m_scrollBar.Release();
-        g_widgetMgr.m_text.ShowTextPanel(3, &kMessagePosition, &kMessagePivot, &kPanelAnchor, &g_fe_4A3050,
+        g_widgetMgr.m_text.ShowTextPanel(3, &kMessagePosition, &kMessagePivot, &kPanelAnchor, &g_gameBrowserPanelPivot,
                                           &kPanelSize, (int)g_textBank->strings[0x74], krMessageTextHeight, false, 0.0f, 0, 0);
         CFeWidget *prompt = &g_widgetMgr.m_prompts;
         if (prompt->m_active)
@@ -491,7 +491,7 @@ bool CB3OnlineOptimatchMenuPage::SelectRow(int row)
     m_joinUserB = &g_netSession;
     m_4c = 0;
     m_joinPassword = "";
-    m_joinCallbackA = (void (*)())Func_FD710;
+    m_joinCallbackA = (void (*)())PlayerListChangedCallback;
     m_joinCallbackB = (void (*)())NotifyLobbyEvent;
     return true;
 }
@@ -526,7 +526,7 @@ bool CB3OnlineOptimatchMenuPage::ShowJoinProgress(int row)
     nameStr.name = nameStr.buf;
     WStrFormat1(text, format, nameStr.name ? nameStr.name : nameStr.empty);
     g_widgetMgr.m_helpBar.SetText(JoinText(), false, false, 80.0f);
-    g_widgetMgr.m_text.ShowTextPanel(3, &kMessagePosition, &kMessagePivot, &kPanelAnchor, &g_fe_4A3050,
+    g_widgetMgr.m_text.ShowTextPanel(3, &kMessagePosition, &kMessagePivot, &kPanelAnchor, &g_gameBrowserPanelPivot,
                                       &kPanelSize, (int)JoinText(), krMessageTextHeight, true, krTextExtentX, 0x67, 0);
     return true;
 }
@@ -558,7 +558,7 @@ static __forceinline void JoinShowTextPanel(const unsigned short *text)
     g_widgetMgr.m_text.Raw<void *>(0x34) = 0;
     CFeSpriteSetup *panel = (CFeSpriteSetup *)g_feFade.m_texDict.Alloc(texture, g_widgetMgr.m_text.m_layer);
     g_widgetMgr.m_text.Raw<CFeSpriteSetup *>(0x34) = panel;
-    panel->SetupPanelEx(&kPanelAnchor, &g_fe_4A3050, &kPanelSize, 0x1b, 0);
+    panel->SetupPanelEx(&kPanelAnchor, &g_gameBrowserPanelPivot, &kPanelSize, 0x1b, 0);
 }
 
 // Update's sound calls.
@@ -843,7 +843,7 @@ void OnlineInitTable(CB3OnlineOptimatchMenuPage *screen)
                 if (row > 0) {
                     *(CVec2 *)(TableBar(screen, row - 1) + 0x10) = CVec2(krArrowIconWidth, krArrowIconHeight);
                     *(CVec4 *)TableBar(screen, row - 1) = *(CVec4 *)&g_feFade;
-                    *(int *)(TableBar(screen, row - 1) + 0x30) = (int)g_feTexture46469C;
+                    *(int *)(TableBar(screen, row - 1) + 0x30) = (int)g_lobbyIconsTexture;
                     *(SOnlineWords2 *)(TableBar(screen, row - 1) + 0x20) = *(const SOnlineWords2 *)&g_iconRects[9].uv0;
                     *(SOnlineWords2 *)(TableBar(screen, row - 1) + 0x28) = *(const SOnlineWords2 *)&g_iconRects[9].uv1;
                     *(CVec2 *)(TableBar(screen, row - 1) + 0x18) = CVec2(0.5f, 0.5f);
@@ -958,5 +958,5 @@ void CB3OnlineOptimatchMenuPage::SetRowCount(int cur, int max, int row)
 extern const int g_onlineRowTexts[16] = {                // 0x00394158 11 car categories, then ([11 + col]) the table's captions
     914, 913, 350, 351, 352, 353, 354, 355, 356, 357, 358, 3984, 907, 908, 910, 911,
 };
-CVec2 g_fe_4A3050(0.0f, 0.0f);                           // 0x004A3050
+CVec2 g_gameBrowserPanelPivot(0.0f, 0.0f);                           // 0x004A3050
 // ==== end of data ====

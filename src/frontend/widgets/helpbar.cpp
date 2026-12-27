@@ -231,15 +231,15 @@ int FeHelpLayoutLine(CVec2 *scale, CVec2 *pos, const unsigned short **text, CFeS
 }
 
 extern struct CFeHelpText g_feHelp;  // 0x0046889C
-#define g_fe_46889C IN_OBJECT(g_feHelp, 0, CFeHelpText *)  // 0x0046889C the single help entry
+#define g_singleHelp IN_OBJECT(g_feHelp, 0, CFeHelpText *)  // 0x0046889C the single help entry
 
 // FUNCTION: 0x000c9f10
 void CB3HelpBarComponent::SetHelpOne(const unsigned short *text, bool b, float width)
 {
-    g_fe_46889C.text = text;
-    g_fe_46889C.list.pos = 0;
-    g_fe_46889C.list.count = 1;
-    SetHelp(&g_fe_46889C, width, &g_fe_46889C.list, b);
+    g_singleHelp.text = text;
+    g_singleHelp.list.pos = 0;
+    g_singleHelp.list.count = 1;
+    SetHelp(&g_singleHelp, width, &g_singleHelp.list, b);
 }
 
 // CGt2dFrame::AddChild (0x1C1530), inline: a new node under `parent`. The game's copies set the members in different
@@ -662,7 +662,7 @@ void CB3HelpBarComponent::SetAmount(int pos, bool last)
     }
 }
 
-#define g_752D80 IN_OBJECT(g_world, 0x144380, bool *)  // 0x00752D80
+#define g_crashSceneActive IN_OBJECT(g_world, 0x144380, bool *)  // 0x00752D80
 
 // The pulse of the two amounts. UpdateFrame must use these arrays as members.
 struct SHelpBarView
@@ -723,7 +723,7 @@ void CB3HelpBarComponent::UpdateFrame(int arg)
         float half = krHelpSlideDuration;
         SHelpBarView *v = (SHelpBarView *)this;
         for (int i = 0; i < 2; i++) {
-            if (!v->pulsing[i] || !g_752D80)
+            if (!v->pulsing[i] || !g_crashSceneActive)
                 continue;
             float t = g_audioTime - v->pulseStart[i];
             if (t > krFadeInShare) {
@@ -790,12 +790,12 @@ void CB3HelpBarComponent::UpdateFrame(int arg)
 // Changes the help text of the open bar; without a text the bar stays empty.
 void CB3HelpBarComponent::SetText(const unsigned short *text, bool a, bool b, float width)
 {
-    g_fe_46889C.list.pos = 0;
-    g_fe_46889C.list.count = 1;
-    g_fe_46889C.text = text;
+    g_singleHelp.list.pos = 0;
+    g_singleHelp.list.count = 1;
+    g_singleHelp.text = text;
     int tex = g_feFade.m_texDict.m_textureId;
-    Raw<CFeListPos *>(0xc) = &g_fe_46889C.list;
-    Raw<CFeHelpText *>(0x10) = &g_fe_46889C;
+    Raw<CFeListPos *>(0xc) = &g_singleHelp.list;
+    Raw<CFeHelpText *>(0x10) = &g_singleHelp;
     Raw<bool>(0x6d) = false;
     Raw<float>(0x50) = width;
     if (m_sprites[0]) {

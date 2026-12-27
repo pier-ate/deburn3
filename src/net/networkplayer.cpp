@@ -64,7 +64,7 @@ extern const unsigned char kSpinBits[4]     = { 8, 8, 8, 0 };     // 0x0039A5D8
 const float krNetSteps = 255.0f / (2.0f * krPi);                        // 0x005A3900 40.5845 angle to the byte of a packed pose
 const float krByteStep = 1.0f / krNetSteps;                             // 0x005A3964 0.0246399 and back
 
-// 0x005A3760: the lobby clock base (the front end's g_fe_5A375A+0x6 in onlinefe.h; a dword here).
+// 0x005A3760: the lobby clock base (the front end's g_onlineMenus+0x6 in onlinefe.h; a dword here).
 #define g_netClockBase IN_OBJECT(g_netSession, 0x30de0, int *)  // 0x005A3760
 unsigned short SeqDiff(unsigned short a, unsigned short b, unsigned short window);   // 0xFBE60 (ipaddress.cpp)
 
@@ -502,12 +502,12 @@ inline void SMatPair::Init()
     blend = 0;
 }
 
-void Func_FFDD0(int n, CMatrix *dst, const CMatrix *a, CVec4 *out, const CMatrix *src);
+void StepTransformBetween(int n, CMatrix *dst, const CMatrix *a, CVec4 *out, const CMatrix *src);
 
-// FUNCTION: 0x000ffdd0 Func_FFDD0
+// FUNCTION: 0x000ffdd0 StepTransformBetween
 // Builds the per-step transform towards matrix `a`: dst = normalised(src) * a, out = (a.pos -
 // src.pos) / n, then dst = slerp(identity, dst, 1 / n).
-void Func_FFDD0(int n, CMatrix *dst, const CMatrix *a, CVec4 *out, const CMatrix *src)
+void StepTransformBetween(int n, CMatrix *dst, const CMatrix *a, CVec4 *out, const CMatrix *src)
 {
     CMatrix m;
     m.row[0].v = src->row[0].v;
@@ -774,7 +774,7 @@ bool CB3NetworkPlayer::Vfn00(const char *addr, int a28, int a4, int playerId, CN
     for (int slot = 0; slot < self->m_numMsgSlots; slot++)
         if (self->m_inSlots[slot].state == 6)
             goto haveSlot;
-    NetPlayerAddSlot(self, 6, NET_MSG_AT_P(self, 0x5c0), 0, 0x10, (int)NullFunction, (int)HandleFD7D0, (int)&g_netSession);
+    RegisterMessageType(self, 6, NET_MSG_AT_P(self, 0x5c0), 0, 0x10, (int)NullFunction, (int)HandleFD7D0, (int)&g_netSession);
 haveSlot:
     strncpy(m_addr, addr, sizeof(m_addr));
     int a, b, c, d;
@@ -987,11 +987,11 @@ void HandleBlocks(CNetMsgBlocks *msg, int unused, CNetSession *session);
 void HandleStamp(int unused, CNetMsgHeader *msg, CNetSession *session);
 void HandleSnapBlock(CNetMsgData *msg, int unused, CNetSession *session);
 void HandleMark(int unused, CNetMsgHeader *msg, CNetSession *session);
-void HandlePeerList(CNetMsgPeers *msg, int unused, CNetSession *session);
+void HandleStartCountdown(CNetMsgPeers *msg, int unused, CNetSession *session);
 void HandleModeStamp(int unused, CNetMsgHeader *msg, CNetSession *session);
 void HandleModeValue(CNetMsgHeader *msg, int unused, CNetSession *session);
 struct CNetMsgJoin;
-void HandleJoinInfo(CNetMsgJoin *msg, int unused, CNetSession *session);       // 0xFDBA0 (snapshothandlers.cpp)
+void HandlePlayerResult(CNetMsgJoin *msg, int unused, CNetSession *session);       // 0xFDBA0 (snapshothandlers.cpp)
 
 // FUNCTION: 0x00100cd0 ?RegisterMessages@CNetPlayer@@
 // Installs the player's in/out message slot pairs (id, size, handlers) in the original's order.
@@ -999,22 +999,22 @@ void CNetPlayer::RegisterMessages()
 {
     void *joinPeer = *(void **)((char *)this + 0x1654);
     if (joinPeer) {
-        NetPlayerAddSlot(this, 3, NET_MSG_AT(0x1740), 0, 0x20, (int)JoinPacketCallback, 0, (int)joinPeer);
-        NetPlayerAddSlot(this, 2, NET_MSG_AT(0x1660), NET_MSG_AT(0x16d0), 0x70, 0, 0, 0);
+        RegisterMessageType(this, 3, NET_MSG_AT(0x1740), 0, 0x20, (int)JoinPacketCallback, 0, (int)joinPeer);
+        RegisterMessageType(this, 2, NET_MSG_AT(0x1660), NET_MSG_AT(0x16d0), 0x70, 0, 0, 0);
     }
-    NetPlayerAddSlot(this, 8, NET_MSG_AT(0x6f8), NET_MSG_AT(0x938), 0x240, 0, 0, 0);
-    NetPlayerAddSlot(this, 0xb, NET_MSG_AT(0xbd0), 0, 0x38, (int)HandlePeerList, 0, (int)&g_netSession);
-    NetPlayerAddSlot(this, 0xa, NET_MSG_AT(0xbc0), 0, 0x10, (int)HandleHello, 0, (int)&g_netSession);
-    NetPlayerAddSlot(this, 0xc, NET_MSG_AT(0xb78), 0, 0x48, (int)HandleJoinInfo, 0, (int)&g_netSession);
-    NetPlayerAddSlot(this, 0xd, NET_MSG_AT(0xc08), NET_MSG_AT(0xc1c), 0x14, 0, 0, 0);
-    NetPlayerAddSlot(this, 0xe, NET_MSG_AT(0xc30), NET_MSG_AT(0xc44), 0x14, 0, 0, 0);
-    NetPlayerAddSlot(this, 9, NET_MSG_AT(0xc80), 0, 0x50, (int)HandleBlocks, 0, (int)&g_netSession);
-    NetPlayerAddSlot(this, 0x11, NET_MSG_AT(0xc58), NET_MSG_AT(0xc6c), 0x14, 0, 0, 0);
-    NetPlayerAddSlot(this, 0xf, NET_MSG_AT(0xcd0), NET_MSG_AT(0xce4), 0x14, 0, 0, 0);
-    NetPlayerAddSlot(this, 0x10, NET_MSG_AT(0xcf8), NET_MSG_AT(0xd2c), 0x34, 0, 0, 0);
-    NetPlayerAddSlot(this, 0x12, NET_MSG_AT(0xd60), 0, 0x70, (int)HandleFE100, (int)HandleMark, (int)&g_netSession);
-    NetPlayerAddSlot(this, 0x13, NET_MSG_AT(0xe40), 0, 0x400, (int)HandleSnapBlock, (int)HandleStamp, (int)&g_netSession);
-    NetPlayerAddSlot(this, 0x14, NET_MSG_AT(0x1640), 0, 0x14, (int)HandleModeValue, (int)HandleModeStamp, (int)&g_netSession);
+    RegisterMessageType(this, 8, NET_MSG_AT(0x6f8), NET_MSG_AT(0x938), 0x240, 0, 0, 0);
+    RegisterMessageType(this, 0xb, NET_MSG_AT(0xbd0), 0, 0x38, (int)HandleStartCountdown, 0, (int)&g_netSession);
+    RegisterMessageType(this, 0xa, NET_MSG_AT(0xbc0), 0, 0x10, (int)HandleHello, 0, (int)&g_netSession);
+    RegisterMessageType(this, 0xc, NET_MSG_AT(0xb78), 0, 0x48, (int)HandlePlayerResult, 0, (int)&g_netSession);
+    RegisterMessageType(this, 0xd, NET_MSG_AT(0xc08), NET_MSG_AT(0xc1c), 0x14, 0, 0, 0);
+    RegisterMessageType(this, 0xe, NET_MSG_AT(0xc30), NET_MSG_AT(0xc44), 0x14, 0, 0, 0);
+    RegisterMessageType(this, 9, NET_MSG_AT(0xc80), 0, 0x50, (int)HandleBlocks, 0, (int)&g_netSession);
+    RegisterMessageType(this, 0x11, NET_MSG_AT(0xc58), NET_MSG_AT(0xc6c), 0x14, 0, 0, 0);
+    RegisterMessageType(this, 0xf, NET_MSG_AT(0xcd0), NET_MSG_AT(0xce4), 0x14, 0, 0, 0);
+    RegisterMessageType(this, 0x10, NET_MSG_AT(0xcf8), NET_MSG_AT(0xd2c), 0x34, 0, 0, 0);
+    RegisterMessageType(this, 0x12, NET_MSG_AT(0xd60), 0, 0x70, (int)HandleFE100, (int)HandleMark, (int)&g_netSession);
+    RegisterMessageType(this, 0x13, NET_MSG_AT(0xe40), 0, 0x400, (int)HandleSnapBlock, (int)HandleStamp, (int)&g_netSession);
+    RegisterMessageType(this, 0x14, NET_MSG_AT(0x1640), 0, 0x14, (int)HandleModeValue, (int)HandleModeStamp, (int)&g_netSession);
 }
 
 // FUNCTION: 0x00100e80
@@ -1371,7 +1371,7 @@ void __stdcall ApplyCarPose(int n, CNetPlayer *p, SRingEntry *e)
     ((SMatPair *)(b + 0x3b70))[*(int *)(b + 0x4d70)] = pair;
     SMatPair *ring = (SMatPair *)(b + 0x3b70) + *(int *)(b + 0x4d70);
     *(int *)(b + 0x4d70) += 1;
-    Func_FFDD0(*(short *)(b + 0x6ea), (CMatrix *)&ring->b, (CMatrix *)&ring->a, &ring->z[2], *(CMatrix **)(car + 0x204));
+    StepTransformBetween(*(short *)(b + 0x6ea), (CMatrix *)&ring->b, (CMatrix *)&ring->a, &ring->z[2], *(CMatrix **)(car + 0x204));
     unsigned char &moving = ring->blend;     // 1 = blend towards the pose, 0 = snap to it
     moving = 1;
     if (!(Abs(ring->z[2].x) <= 5.0f && Abs(ring->z[2].y) <= 5.0f && Abs(ring->z[2].z) <= 5.0f))
@@ -1444,7 +1444,7 @@ void CNetPlayer::ApplyBufferedUpdate(SRingEntry *e)
         if (g_trafficSystem.m_freeDrivers[(unsigned)id >> 5] & (1 << (id % 32))) {
             CEntitySlot *slot = (CEntitySlot *)g_trafficDrivers[id].m_16c;
             if (slot && slot->type == 4)
-                ((SCrashCar *)slot->obj)->ExplodeVehicle(0, (int)g_64ACE8, 0.0f, true);
+                ((SCrashCar *)slot->obj)->ExplodeVehicle(0, (int)g_crashActionDirector, 0.0f, true);
         }
     }
 }
@@ -1504,7 +1504,7 @@ static __forceinline void CopyRows(SMat4 &d, const SMat4 &s)
 // byte, makes its matrix the car's master and current matrix; then while the catch-up count at
 // +0x4D74 is positive, blends every flagged entry's step transform into its car's master matrix
 // (orthonormalised, translation moved by the entry's step) and drops the count by one.
-void __stdcall Func_1019B0(CNetPlayer *p)
+void __stdcall StickValuesIntoCrashingTrafficPhysics(CNetPlayer *p)
 {
     SPoseRingView *v = (SPoseRingView *)p;
     if (v->m_pending) {
@@ -1578,7 +1578,7 @@ void CNetPlayer::UpdateReceive()
                 ApplyBufferedUpdate(e);
             RemoveEntry(ring, e);
         }
-        Func_1019B0(this);
+        StickValuesIntoCrashingTrafficPhysics(this);
         unsigned short last = *(unsigned short *)(b + 0x4d84);
         if (last != 0xffff) {
             unsigned short now = (unsigned short)g_netClock;
@@ -1625,7 +1625,7 @@ static __forceinline int FreeSlotOf(CNetSession *s)
 // free session slot, works out the minimum number of ticks between two sends from the bandwidth
 // budget (10240 shared by the players, minus 76 bytes of overhead at the player's rate, per 22 bytes per
 // car); false when the last send (+0x6E8) is more recent than that.
-bool __stdcall Func_101E10(CNetPlayer *p)
+bool __stdcall BandwidthIsAvailableForCrashingTraffic(CNetPlayer *p)
 {
     int hits = 0;
     if (g_hudCarCount == 0)
@@ -1769,7 +1769,7 @@ void CNetPlayer::SendCarPose()
     unsigned extra = stamp;
     if ((unsigned short)extra == 0xffff)
         extra = 0;
-    bool gate = NRAW(unsigned char, car, 0x210) && Func_101E10(this);
+    bool gate = NRAW(unsigned char, car, 0x210) && BandwidthIsAvailableForCrashingTraffic(this);
     SPoseTailPack tail;
     switch (((CTaskMode *)*(void **)((char *)g_session + 0x1b8))->ReplayType()) {
     case 0:
@@ -2115,7 +2115,7 @@ void __stdcall DealWithShuntsAndSlams(CNetPlayer *p, SPoseTail *tail)
         if (tail->m_18) {
             CLocalSlot *a = g_localCountA > 0 ? &g_localSlotA : 0;
             int idx = g_raceState.racerPool[0].progress.slot;
-            CrashStartCall(g_64ACE8, (CSlotCar *)a, idx, 0, 0);
+            CrashStartCall(g_crashActionDirector, (CSlotCar *)a, idx, 0, 0);
             ((CNetVObj *)a)->S02(idx, 0);
             ((CNetVObj *)a)->S08(1);
             *(float *)((char *)a + 0x3a74) = g_worldTime;
@@ -2179,11 +2179,11 @@ void __stdcall DealWithShuntsAndSlams(CNetPlayer *p, SPoseTail *tail)
 
 // FUNCTION: 0x00102b50
 // Clears the player's byte at +0x4B0 and dword at +0x4F0 (only after the front end left the
-// lobby, g_fe_5A375A). No direct callers.
+// lobby, g_onlineMenus). No direct callers.
 void ClearPlayerFlag4B0(CNetPlayer *p)
 {
-#define g_fe_5A375A IN_OBJECT(g_netSession, 0x30dda, bool *)  // 0x005A375A
-    if (g_fe_5A375A) {
+#define g_onlineMenus IN_OBJECT(g_netSession, 0x30dda, bool *)  // 0x005A375A
+    if (g_onlineMenus) {
         unsigned char *b = (unsigned char *)p + 0x4b0;
         if (*b) {
             *b = 0;

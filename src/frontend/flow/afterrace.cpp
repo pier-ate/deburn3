@@ -98,11 +98,11 @@ struct SPeerMsgWords
 };
 #define VSLOT(obj, n) ((void **)*(void ***)(obj))[n]
 
-// The body of Func_87830 (reset of the results widgets). Must stay a copy here.
+// The body of RefreshLateResults (reset of the results widgets). Must stay a copy here.
 static __forceinline void ResetResultWidgets()
 {
-    Func_E9C50(&g_widgetMgr.m_postEvent);
-    Func_61F20(g_463C78);
+    RefreshMissingResults(&g_widgetMgr.m_postEvent);
+    FillOnlineTeamResult(g_raceRequest);
     ShowWinnerCaption(g_frontEndRequest.m_titleStyle, &g_widgetMgr.m_heading);
 }
 
@@ -119,7 +119,7 @@ static __forceinline SNetSlot *FindSlotOf(CNetPlayer *player)
 
 // FUNCTION: 0x0006a130 ?AddRaceTimesToSecondResultsPage@CB3OnlineEndOfRaceState@@
 // Posts the session's peers to the results widgets once each (m_20 + n = the per-player "sent"
-// byte). value set: the local player's record (g_block73B8A0), else the race's racers followed by
+// byte). value set: the local player's record (g_localFinishedScore), else the race's racers followed by
 // the session's player slots. The sibling 0x6A480 posts to a screen object instead.
 // ONLY-MATCHING: the player loops, one in each arm, count in the parameter `value`; the second racer arm reads
 // the racer's kind again; each racer arm has its own tail.
@@ -147,14 +147,14 @@ void CB3OnlineEndOfRaceState::AddRaceTimesToSecondResultsPage(CB3PostEventPage *
     int msg[14];
     if ((char)value) {
         int local = *(signed char *)((char *)&g_raceState + 0x1A08);
-        if (g_73B8A8 && !SENT(local)) {
+        if (g_localFinishState && !SENT(local)) {
             int out;
-            net->Send(g_netSession.m_localPlayerId, &g_block73B8A0, &out);
+            net->Send(g_netSession.m_localPlayerId, &g_localFinishedScore, &out);
             net->Key();
-            Func_87830();
+            RefreshLateResults();
             SENT(local) = 1;
         }
-        POST_SLOT_PEERS(&g_block73B8A0)
+        POST_SLOT_PEERS(&g_localFinishedScore)
     } else {
         int numRacers = g_raceState.numRacers;
         for (int i = 0; i < numRacers; i++) {
@@ -204,10 +204,10 @@ __declspec(noinline) void CB3OnlineEndOfRaceState::AddRaceTimes(void *screen, bo
     const void *blk;
     if (flag) {
         int local = *(signed char *)((char *)&g_raceState + 0x1A08);
-        if (g_73B8A8 && !m_sent[local]) {
+        if (g_localFinishState && !m_sent[local]) {
             int out1;
-            PackPeer((SPeerMsg *)msg, (const SPeerRec *)&g_block73B8A0);
-            net->Send(g_netSession.m_localPlayerId, &g_block73B8A0, &out1);
+            PackPeer((SPeerMsg *)msg, (const SPeerRec *)&g_localFinishedScore);
+            net->Send(g_netSession.m_localPlayerId, &g_localFinishedScore, &out1);
             msg[13] = (int)&g_localPlayerKey;
             msg[11] = out1;
             msg[12] = net->Key();
@@ -222,7 +222,7 @@ __declspec(noinline) void CB3OnlineEndOfRaceState::AddRaceTimes(void *screen, bo
             if (slot && slot->hasResult && !slot->resultShown) {
                 *(SPeerMsgWords *)msg = *(SPeerMsgWords *)((char *)slot + 0x14);
                 msg[13] = (int)(&slot->id + 1);
-                net->Send(slot->id, &g_block73B8A0, &out);
+                net->Send(slot->id, &g_localFinishedScore, &out);
                 ((CPeerScreenView *)screen)->Post(msg);
                 slot->resultShown = 1;
             }
@@ -437,7 +437,7 @@ static __forceinline void ShowMask(CB3OnlineEndOfRaceState *self, CFlowModeView 
     ScreenSetMask(&g_screenMgr.m_postEvent, mask);
     self->AddRaceTimesToSecondResultsPage(&g_screenMgr.m_postEvent, mode->IsTurnBased());
 }
-void Func_6B130();
+void AddMissingPlayers();
 
 // FUNCTION: 0x0006ac10 ?Enter1@CB3OnlineEndOfRaceState@@
 // Starts the online step in its second form: clears the per-player flags and opens the screen the
@@ -459,14 +459,14 @@ void CB3OnlineEndOfRaceState::Enter1()
     case 2: {
         m_mode = 1;
         CLobbyClient *lobby = &g_netSession.m_lobby;
-        if ((lobby->AmIInGame() || g_fe_5A3759) && g_fe_5A375A)
+        if ((lobby->AmIInGame() || g_onlineStage) && g_onlineMenus)
             lobby->IsGameOwner();
-        Func_8B210(0x220000, &g_screenMgr.m_roadRageResults);
+        PrepareRoadRageResultsPage(0x220000, &g_screenMgr.m_roadRageResults);
         AddRaceTimes(&g_screenMgr.m_roadRageResults, (char *)mode == (char *)&g_game + 0x2df44);
         break;
     }
     case 3:
-        Func_6B130();
+        AddMissingPlayers();
         m_mode = 1;
         statusMask = StatusMaskB(mode);
         ShowMask(this, mode, statusMask);
@@ -650,7 +650,7 @@ static __forceinline SNetSlot *FindSlotInline(int id)
 
 // FUNCTION: 0x0006b130
 // Adds a lobby slot (id, name, flags set, +0x40/+0x44 = -1) for every connected player that has none.
-void Func_6B130()
+void AddMissingPlayers()
 {
     int n = g_netSession.m_numPlayers;
     for (int i = 0; i < n; i++) {
@@ -674,7 +674,7 @@ void Func_6B130()
 unsigned __int64 FlowLobbyMask()
 {
     CLobbyClient *lobby = &g_netSession.m_lobby;
-    if ((lobby->AmIInGame() || g_fe_5A3759) && g_fe_5A375A)
+    if ((lobby->AmIInGame() || g_onlineStage) && g_onlineMenus)
         lobby->IsGameOwner();
     return 0x220000;
 }
@@ -686,7 +686,7 @@ unsigned __int64 CB3OnlineEndOfRaceState::StatusMaskA(CFlowModeView *mode)
     unsigned __int64 result;
     switch (m_mode) {
     case 0:
-        if (g_4D538C && NetAllPlayersFinished())
+        if (g_worldReady && NetAllPlayersFinished())
             result = 0x10;
         else
             result = 0;
@@ -706,13 +706,13 @@ unsigned __int64 CB3OnlineEndOfRaceState::StatusMaskA(CFlowModeView *mode)
 }
 
 // FUNCTION: 0x0006b2d0 ?StatusMaskB@CB3OnlineEndOfRaceState@@
-// The same for replay type 3; no prompts while g_4D538C is clear.
+// The same for replay type 3; no prompts while g_worldReady is clear.
 unsigned __int64 CB3OnlineEndOfRaceState::StatusMaskB(CFlowModeView *mode)
 {
     unsigned __int64 result;
     switch (m_mode) {
     case 0:
-        if (!g_4D538C)
+        if (!g_worldReady)
             result = 0;
         else if (mode->AllResultsAreIn())
             result = 0x40010;
@@ -720,7 +720,7 @@ unsigned __int64 CB3OnlineEndOfRaceState::StatusMaskB(CFlowModeView *mode)
             result = 0x40000;
         break;
     case 1:
-        if (!g_4D538C)
+        if (!g_worldReady)
             result = 0;
         else if (mode->AllowRestartButton()) {
             if (mode->GetNumRoundsPlayed() >= g_game.current->GetLapCount())

@@ -91,7 +91,7 @@ void CB3OnePlayerStage::Reset()
 // Starts the race and sets up the HUD for one player; false while it is not ready. The flag `raceStarted` must stay.
 bool CB3OnePlayerStage::Start()
 {
-    g_fe_5A3759 = false;
+    g_onlineStage = false;
     bool raceStarted = false;
     if (g_memoryManager.m_modeHold <= 0) {
         if (g_memoryManager.mode != 1)
@@ -114,13 +114,13 @@ bool CB3OnePlayerStage::Start()
     g_hudManager.players[0].rectMax.y = g_hudSafeBottom;
     g_hudManager.m_174 = layout;
     g_hudManager.layoutMode = 1;
-    g_40E128 = 1;
+    g_audioNumPlayers = 1;
     g_hudManager.players[1].rectMin.x = 0.0f;
     g_hudManager.players[1].rectMin.y = 0.0f;
     g_hudManager.players[1].rectMax.x = 0.0f;
     g_hudManager.players[1].rectMax.y = 0.0f;
     g_initialMenuState = 0x94413FC035B0F871ui64;
-    g_race2E1F0 = 0;
+    g_frameTimerMode = 0;
     return true;
 }
 
@@ -135,13 +135,13 @@ void CB3OnePlayerStage::Update()
         if (mode->WantsExit())
             g_game.state = 12;
         if (g_hudHidden) {
-            if (!g_race2E1EE) {
-                g_race2E1F0 = 0;
-                g_race2E1ED = true;
+            if (!g_screenSaverOn) {
+                g_frameTimerMode = 0;
+                g_frameSaverOn = true;
             }
-        } else if (g_race2E1EE) {
-            g_race2E1F0 = 1;
-            g_race2E1ED = false;
+        } else if (g_screenSaverOn) {
+            g_frameTimerMode = 1;
+            g_frameSaverOn = false;
         }
     }
     g_hudManager.Update(g_timeStep);
@@ -361,11 +361,11 @@ void CB3OnePlayerStage::Stop()
     float now = g_timeNow;
     g_raceViewReset = true;
     g_raceViewFlag = true;
-    g_race2E1F0 = 1;
+    g_frameTimerMode = 1;
     g_raceOver = false;
     g_raceStartTime = now;
     g_raceStartTime2 = now;
-    g_race2E1ED = false;
+    g_frameSaverOn = false;
     g_memoryManager.m_modeHold = 2;
 }
 
@@ -384,6 +384,6 @@ int CTaskLink::GetLapCount()
 {
     int laps = 0;
     if (g_735520)
-        laps = g_735524->laps;
+        laps = g_currentEvent->laps;
     return laps;
 }

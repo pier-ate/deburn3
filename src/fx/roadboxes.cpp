@@ -164,7 +164,7 @@ void CModelFx2::Update(int texture)
 {
     CONV_STACK(texture);
     CONV_ALIGN16_OBJ();
-    if (g_752D81)
+    if (g_aftermathTint)
         return;
     SModelFx2Data *fx = (SModelFx2Data *)this;
     SModelFxVert v[6];

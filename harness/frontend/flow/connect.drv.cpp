@@ -24,7 +24,7 @@ char g_xnetLinkStorage[0x100];
 extern "C" int __cdecl _purecall() { return 0; }
 
 CB3Game g_game;
-void *volatile g_flowEscape[] = { &g_game, &g_fe_57BD1C, &g_xnetLink, &g_netSession, &g_screenMgr, &g_menuFlow };
+void *volatile g_flowEscape[] = { &g_game, &g_inLobbyGame, &g_xnetLink, &g_netSession, &g_screenMgr, &g_menuFlow };
 
 static void (*volatile g_clob)();
 static volatile int g_sink[16];
@@ -77,7 +77,7 @@ static __declspec(noinline) void ExtraCallerB(int b)
     FlowState17C_ShowEventPrompt(&g_state610);
     g_sink[6] = b + 2;
 }
-void FlowState17C_6ED80(int result);
+void ConnectEventPromptResult(int result);
 void FlowState17C_6ECC0(int result, CB3OnlineOpenConnectionState *state);
 
 extern "C" __declspec(dllexport) void HarnessEntry(int sel, int b)
@@ -85,7 +85,7 @@ extern "C" __declspec(dllexport) void HarnessEntry(int sel, int b)
     CB3OnlineOpenConnectionState *s = &g_state610;
     switch (sel) {
     case 0: FlowState17C_6EC60(b, s); break;
-    case 1: FlowState17C_6ED80(b); break;
+    case 1: ConnectEventPromptResult(b); break;
     case 2: ExtraCallerA(b); break;
     case 3: ExtraCallerB(b); break;
     case 4: FlowState17C_6ECC0(b, s); break;

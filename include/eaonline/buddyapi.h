@@ -171,7 +171,7 @@ void BuddyApiNotifyReady(BuddyApiT *pApi);                              // 0x210
 int BuddyApiUnmute(BuddyApiT *pApi, const char *pName, BuddyApiCallbackT pCb, void *pUser); // 0x211D70
 int BuddyRosterCompare(int iCtxA, int iCtxB, BuddyRecT *pA, BuddyRecT *pB);                  // 0x211B40
 int BuddyApiAnswerFriend(BuddyApiT *pApi, const char *pName, int iAnswer, BuddyApiCallbackT pCb, void *pUser); // 0x211E70
-unsigned int BuddyRosterClearFlags(BuddyEntryT *pEntry);               // 0x2117A0 (game header: BuddyRosterGetFlags; returns the masked flags)
+unsigned int BuddyRosterGetFlags(BuddyEntryT *pEntry);               // 0x2117A0 (game header: BuddyRosterGetFlags; returns the masked flags)
 void BuddyApiSetDebug(BuddyApiT *pApi, int iLevel, void *pCb);          // 0x2111F0
 int BuddyApiSetMsgCallback(BuddyApiT *pApi, BuddyApiCallbackT pCb, void *pUser);   // 0x211280
 int BuddyApiSetEventCallback(BuddyApiT *pApi, BuddyApiCallbackT pCb, void *pUser); // 0x2112B0

@@ -281,7 +281,7 @@ extern "C" int  Rw20C280(int voice);                                   // 0x0020
 extern "C" int  Rw1FA7D0(int dst, int size);                           // 0x001FA7D0
 struct SStreamGroupLevel { float master; float volume; };
 extern SStreamGroupLevel g_streamGroupLevels[];                        // 0x004A1BE8 (volume overlaps g_streamGroupVolumes[].m_volume)
-extern float g_streamBaseVolume;                                       // 0x004A1EEC (stream volume when flag 0x10 of +0x18D is clear)
+extern float g_streamBasePitch;                                       // 0x004A1EEC (stream volume when flag 0x10 of +0x18D is clear)
 
 
 // ---- more of RenderWare Audio ----

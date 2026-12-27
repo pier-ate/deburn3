@@ -16,7 +16,7 @@ struct CTaskView
 };
 
 // 0x00197920. Probably a CRaceProgress member in the game; __fastcall passes the arguments the same way.
-void __fastcall Func_197920(CRaceProgress *progress, int arg);
+void __fastcall HandleNonFatalCollision(CRaceProgress *progress, int arg);
 
 // One of the two per-player trigger slots (0x10 bytes) of the modes at +0x20.
 struct SModeSlot
@@ -34,10 +34,10 @@ struct SModeSlot
     void Update();                  // 0x00027AD0 (this=ESI; per-frame slot update)
 };
 
-#define g_60EA24 IN_OBJECT(g_world, 0x24, int *)  // 0x0060EA24
-#define g_64ACE8 IN_OBJECT(g_world, 0x3c2e8, char (*)[])  // 0x0064ACE8 (passed to 0x10DCA0)
+#define g_timeScaleMode IN_OBJECT(g_world, 0x24, int *)  // 0x0060EA24
+#define g_crashActionDirector IN_OBJECT(g_world, 0x3c2e8, char (*)[])  // 0x0064ACE8 (passed to 0x10DCA0)
 extern struct CFrontEndRequest g_frontEndRequest;  // 0x00463C78
-#define g_463C78 IN_OBJECT(g_frontEndRequest, 0, char (*)[])  // 0x00463C78 (passed to 0x61FC0)
+#define g_raceRequest IN_OBJECT(g_frontEndRequest, 0, char (*)[])  // 0x00463C78 (passed to 0x61FC0)
 struct CSlotCar;
 // 0x0010DCA0 (two zero ints in ESI/EDI, three stack arguments, ret 0xC; src/vehicle/crashprops.cpp).
 void __stdcall StartCrashOfRaceCar(void *table, CSlotCar *car, int slot, int zeroB, int zeroA);   // zeroA=ESI, zeroB=EDI
@@ -49,11 +49,11 @@ static __forceinline void CrashStartCall(void *table, void *car, int slot, int z
 }
 // 0x00061FC0 (one stack argument, ret 4; src/frontend/loadscreen.cpp).
 void __stdcall OnRaceFinished(const void *request);
-#define g_752D81 IN_OBJECT(g_world, 0x144381, bool *)  // 0x00752D81 (cleared when a crash event starts)
+#define g_aftermathTint IN_OBJECT(g_world, 0x144381, bool *)  // 0x00752D81 (cleared when a crash event starts)
 #include "core/vec4init.h"
 extern const CVec4F kPartAxisY;  // 0x0040ADF0 (0,1,0,0)
-extern int   g_3C84B4[3];                // 0x003C84B4 (2/4/6; 0x25AB0 overwrites them with the lap source's tuning, truncated)
-extern float g_3C84A8[3];               // 0x003C84A8 (100/80/70; the lap source's +0x3A8/+0x3A4/+0x3A0 are copied in by 0x24A40)
+extern int   g_roadRageMedalTakedowns[3];                // 0x003C84B4 (2/4/6; 0x25AB0 overwrites them with the lap source's tuning, truncated)
+extern float g_lapMedalPercent[3];               // 0x003C84A8 (100/80/70; the lap source's +0x3A8/+0x3A4/+0x3A0 are copied in by 0x24A40)
 struct CCarMgr;
 // 0x00111750 (g_carMgr=ESI, racer=EBX, two stack arguments: other, 0): returns the slot car.
 CSlotCar *__stdcall InduceTrafficVehicleCrash(CCarMgr *mgr, CRacer *other, CRacer *racer, int zero);

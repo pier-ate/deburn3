@@ -145,10 +145,10 @@ void ResetRumbleSlot(CRumbleSlot *s)
 }
 void CVehicleTuning::SetDefaults() { m_gearReverse = 0.0f; m_gearNeutral = 0.0f; }
 struct CVehicleBank;
-void __stdcall Func_110280(CVehicleBank *bank);
+void __stdcall ResetVehicleBank(CVehicleBank *bank);
 extern "C" __declspec(dllexport) void HarnessEntry10(CVehicleBank *bank)
 {
-    Func_110280(bank);                      // 0x1A9DCC: lea eax,[ebx+0x3C910]; push eax
+    ResetVehicleBank(bank);                      // 0x1A9DCC: lea eax,[ebx+0x3C910]; push eax
 }
 void __stdcall ClearCrashingBodies(CEntityTable *mgr, int index);
 #pragma inline_depth(0)
@@ -204,13 +204,13 @@ extern "C" __declspec(dllexport) void HarnessEntry4(CProximityTable *t)
     BuildNearLists(t);
 }
 // 0x110AF0: bank and dt pushed (caller 0x1AA85A: lea eax,[ebp+0x3C910]; push edx; push eax).
-void __stdcall EntityBankUpdate_110AF0(void *bank, float dt);
+void __stdcall UpdateEntityPhysics(void *bank, float dt);
 // h3c: not pinned. A pinned (address-taken) target has no aligned entry; the game's only caller is aligned, which keeps
 // both arguments on the stack and gives the frame its pad dword (0x224).
 extern "C" __declspec(dllexport) void HarnessEntry50(char *base, float dt)
 {
     ALIGN_PROVIDER();
-    EntityBankUpdate_110AF0(base + 0x3C910, dt);
+    UpdateEntityPhysics(base + 0x3C910, dt);
 }
 extern "C" __declspec(dllexport) void HarnessEntry2(CB3TrafficVehicle *drv)
 {
@@ -256,7 +256,7 @@ extern "C" __declspec(dllexport) void HarnessEntry12()
 
 // 0x10F8D0: a=ECX, b=EAX, six stack arguments (callers 0x112618, 0x113F78, 0x1211F4).
 struct CImpactBody;
-float __stdcall Func_10F8D0(CImpactBody *a, CImpactBody *b, const CVec4 *pa, const CVec4 *pb, const CVec4 *vel, const CVec4 *n, float e, CVec4 *out);
+float __stdcall ContactImpulse2(CImpactBody *a, CImpactBody *b, const CVec4 *pa, const CVec4 *pb, const CVec4 *vel, const CVec4 *n, float e, CVec4 *out);
 CImpactBody *volatile g_impA, *volatile g_impB;
 const CVec4 *volatile g_impP, *volatile g_impV, *volatile g_impN;
 CVec4 *volatile g_impOut;
@@ -264,7 +264,7 @@ float g_impE;                               // 0x003EBE3C
 float g_impResult;
 extern "C" __declspec(dllexport) void HarnessEntry13()
 {
-    g_impResult = Func_10F8D0(g_impA, g_impB, g_impP, g_impP, g_impV, g_impN, g_impE, g_impOut);
+    g_impResult = ContactImpulse2(g_impA, g_impB, g_impP, g_impP, g_impV, g_impN, g_impE, g_impOut);
 }
 
 // ---- p227_veh: callees and call site of 0x1135E0 (caller 0x111D86: push pair; push world) ----
@@ -326,7 +326,7 @@ extern "C" __declspec(dllexport) void HarnessEntry16(CEntitySlot *s)
 }
 
 // ---- callees of 0x114910 ----
-void *volatile harness_escape_114910[] = { &g_trafficFrozen, &g_trafficSystem, g_64ACE8, &g_breakerState, &g_session };
+void *volatile harness_escape_114910[] = { &g_trafficFrozen, &g_trafficSystem, g_crashActionDirector, &g_breakerState, &g_session };
 struct CPoolCar;
 // 0x120BA0 InitCrashRecord is the real body now (src/vehicle/surfaces.cpp, p552); its callees:
 // 0x120EC0 CopySnapshot (src=ECX, dst=EAX in the game): the real body (src/traffic/trafficwreck.cpp).

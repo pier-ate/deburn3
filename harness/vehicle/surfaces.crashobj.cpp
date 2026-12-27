@@ -17,7 +17,7 @@ class CB3CollidingBody;
 void SetCarMatrix(CB3CollidingBody *car, const CMatrix *m);   // 0x10A440 (stand-in in surfaces.drv.cpp)
 #include "../../src/assets/hull.cpp"            // CHull::MakeBox 0x156510 (matching) as the real callee
 
-#define g_64ACE8 IN_OBJECT(g_world, 0x3c2e8, char (*)[])  // 0x0064ACE8 (surfaces.drv.cpp)
+#define g_crashActionDirector IN_OBJECT(g_world, 0x3c2e8, char (*)[])  // 0x0064ACE8 (surfaces.drv.cpp)
 #define g_worldTime IN_OBJECT(g_world, 0x20, float *)  // 0x0060EA20 (surfaces.p525.cpp)
 extern float g_breakerRandScale;        // 0x0054F46C (surfaces.p525.cpp)
 
@@ -123,7 +123,7 @@ bool CCrashObj::Init(const CMatrix *model, const float *boxVec, unsigned *cue)
     buf->m_head = 0;
     buf->m_lo = (char *)buf + 0x10;
     buf->m_hi = (char *)buf + 0x310;
-    CRandom &rng = *(CRandom *)g_64ACE8;
+    CRandom &rng = *(CRandom *)g_crashActionDirector;
     CVec4 vel;
     vel.x = (float)(unsigned)rng.Int() * g_breakerRandScale;
     vel.x -= 0.5f;

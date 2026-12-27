@@ -6,5 +6,5 @@ CB3StageLogic g_teamCrashLogic;               // 0x004D4CF4
 CB3StageLogic g_crashRules2P;             // 0x004D4DA4
 int         g_envSlotValue[8];          // 0x007353E8
 // m15v: the same for the two racer tables DoDrivingWorldCollision 0x11AEF0 reads
-char        g_racerSlots73A1A8[8 * 4];      // 0x0073A1A8
-char        g_racerSlotObjs64B38C[8 * 0x30]; // 0x0064B38C
+char        g_scoreRacers[8 * 4];      // 0x0073A1A8
+char        g_racerSlotCars[8 * 0x30]; // 0x0064B38C

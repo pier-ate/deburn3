@@ -53,12 +53,12 @@ CGt2dFrame *CGt2dFrame::AddChild()
 
 // Prepare's data (the game's other writers make their addresses escape).
 float g_fe_571F38; float g_fe_571F2C; float g_fe_571F24; float g_fe_571EC4; 
-CVec4      g_fe_4088D0;                 // 0x004088D0
-#define g_feTitleLogo4645D0 IN_OBJECT(g_carSlots, 0x5b8, CTexture **)  // 0x004645D0
+CVec4      g_titlePromptArea;                 // 0x004088D0
+#define g_titleLogoTexture IN_OBJECT(g_carSlots, 0x5b8, CTexture **)  // 0x004645D0
 #include "frontend/feiconuvs.h"
 CFeUVRect  g_iconRects[21];             // [11] = 0x00557760
 void *volatile g_escapeEE710[] = { &g_textBank, &g_feFade, &g_fe_571EC4, &g_fe_571F2C,
-                                   &g_fe_571F24, &g_fe_571F38, &g_fe_4088D0, &g_feTitleLogo4645D0, g_iconRects,
+                                   &g_fe_571F24, &g_fe_571F38, &g_titlePromptArea, &g_titleLogoTexture, g_iconRects,
                                    &g_graphicsManager.m_font };
 
 CB3TitleScreenComponent g_widget;

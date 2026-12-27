@@ -43,7 +43,7 @@ inline float UnplacedConstants278(float r) { return r * krPopupHeight + r * krPo
 
 // FUNCTION: 0x000b4b10 ?SubmitRanking@CB3OnlineUploadResultsPage@@QAEXXZ
 // Collects the result of the finished game and the player's career into a record of named fields and submits it. Which
-// fields it has depends on the mode (g_fe_463B00): 0 and 1 races, 2 a crash event, 3 crash without a record, 4 a crash
+// fields it has depends on the mode (g_onlineRaceType): 0 and 1 races, 2 a crash event, 3 crash without a record, 4 a crash
 // event as a team of two.
 void CB3OnlineUploadResultsPage::SubmitRanking()
 {
@@ -53,14 +53,14 @@ void CB3OnlineUploadResultsPage::SubmitRanking()
     memset(results, 0, 0x428);
     results[0] = 0;
     TagFieldSetString(results, 0x428, "SKU", "BURNOUT3");
-    if (g_fe_463B00 != 0 && g_fe_463B00 != 1) {
+    if (g_onlineRaceType != 0 && g_onlineRaceType != 1) {
         TagFieldSetNumber(results, 0x428, "POINTS", 0);
         int crash = 0;
-        if (g_fe_463B00 == 3)
+        if (g_onlineRaceType == 3)
             crash = *(int *)((char *)&g_game + 0x2df38);
-        else if (g_fe_463B00 == 2)
+        else if (g_onlineRaceType == 2)
             crash = *(int *)((char *)&g_game + 0x2dec4);
-        else if (g_fe_463B00 == 4)
+        else if (g_onlineRaceType == 4)
             crash = *(int *)((char *)&g_game + 0x2dfb4);
         TagFieldSetNumber(results, 0x428, "CRASHDAMAGE", crash);
     } else {
@@ -85,7 +85,7 @@ void CB3OnlineUploadResultsPage::SubmitRanking()
         idx = 0;
     TagFieldSetNumber(results, 0x428, "ONCOMINGTRACK", idx);
     TagFieldSetNumber(results, 0x428, "DRIFT", (int)*(float *)((char *)this + 0x68));
-    idx = FindCarIndex(*(CgsID *)&g_fe_463B70);
+    idx = FindCarIndex(*(CgsID *)&g_onlineCarId);
     if (idx == -1)
         idx = 0;
     TagFieldSetNumber(results, 0x428, "DRIFTCAR", idx);
@@ -101,33 +101,33 @@ void CB3OnlineUploadResultsPage::SubmitRanking()
     TagFieldSetNumber(results, 0x428, "COMPLETED", 0xad);
     TagFieldSetNumber(results, 0x428, "MISC", 0);
     TagFieldSetNumber(results, 0x428, "DISC", 0);
-    if (g_fe_463B00 == 0 || g_fe_463B00 == 1) {
+    if (g_onlineRaceType == 0 || g_onlineRaceType == 1) {
         TagFieldSetNumber(results, 0x428, "RTRACK", FindTrackIndex(g_tourTrack));
         // the best lap; must be read from its field at each use, without a local
         if (*(float *)((char *)this + 0x40) != 3.40282347e+38f && *(float *)((char *)this + 0x40) != 0.0f) {
             TagFieldSetNumber(results, 0x428, "RLAPTIME", (int)(*(float *)((char *)this + 0x40) * 1000.0f));
-            TagFieldSetNumber(results, 0x428, "RLAPVEH", FindCarIndex(*(CgsID *)&g_fe_463B70));
+            TagFieldSetNumber(results, 0x428, "RLAPVEH", FindCarIndex(*(CgsID *)&g_onlineCarId));
         }
         int dist;
         if ((dist = *(int *)((char *)this + 0x6c)) > 0) {
             TagFieldSetNumber(results, 0x428, "RSURVDIST", dist);
-            TagFieldSetNumber(results, 0x428, "RSURVDISTVEH", FindCarIndex(*(CgsID *)&g_fe_463B70));
+            TagFieldSetNumber(results, 0x428, "RSURVDISTVEH", FindCarIndex(*(CgsID *)&g_onlineCarId));
         }
         TagFieldSetNumber(results, 0x428, "RACEEXTRA", 0);
-    } else if (g_fe_463B00 != 3) {
+    } else if (g_onlineRaceType != 3) {
         TagFieldSetNumber(results, 0x428, "CTRACK", FindCrashEventIndex(g_tourEvent));
-        if (g_fe_463B00 == 2) {
+        if (g_onlineRaceType == 2) {
             TagFieldSetNumber(results, 0x428, "CD", *(int *)((char *)this + 0x50));
-            TagFieldSetNumber(results, 0x428, "CDVEH", FindCarIndex(*(CgsID *)&g_fe_463B70));
+            TagFieldSetNumber(results, 0x428, "CDVEH", FindCarIndex(*(CgsID *)&g_onlineCarId));
             TagFieldSetNumber(results, 0x428, "DCD", 0);
             TagFieldSetNumber(results, 0x428, "DCDP1VEH", 0);
             TagFieldSetNumber(results, 0x428, "DCDP2VEH", 0);
             TagFieldSetString(results, 0x428, "DCDP2NAME", "");
-        } else if (g_fe_463B00 == 4) {
+        } else if (g_onlineRaceType == 4) {
             TagFieldSetNumber(results, 0x428, "CD", 0);
             TagFieldSetNumber(results, 0x428, "CDVEH", 0);
             TagFieldSetNumber(results, 0x428, "DCD", *(int *)((char *)this + 0x50));
-            TagFieldSetNumber(results, 0x428, "DCDP1VEH", FindCarIndex(*(CgsID *)&g_fe_463B70));
+            TagFieldSetNumber(results, 0x428, "DCDP1VEH", FindCarIndex(*(CgsID *)&g_onlineCarId));
             TagFieldSetNumber(results, 0x428, "DCDP2VEH", FindCarIndex(g_fe_463B78));
             UnicodeToUtf8((const UTF16 *)((char *)g_raceState.racers[1] + 0x1984), name, 9);
             TagFieldSetString(results, 0x428, "DCDP2NAME", name);

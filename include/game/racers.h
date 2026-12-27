@@ -50,7 +50,7 @@ struct CRaceProgress
     char      pad5F8[0x5FC - 0x5F8];
     float     distanceOffset;           // 0x5FC
     char      pad600[0x698 - 0x600];
-    int       score;                    // 0x698 (racer+0x1768; racerPool[0]'s = g_73B938) event points
+    int       score;                    // 0x698 (racer+0x1768; racerPool[0]'s = g_localCrashScore) event points
     char      pad69C[0x850 - 0x69C];
     int       kind;                     // 0x850 (racer+0x1920) 0 = human player?, 2 = AI-controlled
     char      pad854[0x8A0 - 0x854];

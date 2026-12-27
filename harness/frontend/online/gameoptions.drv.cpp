@@ -15,7 +15,7 @@
 #include "../../../src/assets/vehiclelist.cpp"
 const CgsID g_trackVariants[kNumTrackVariants] = { 3, 4 };
 void *volatile g_escapeECC[] = { &g_game.trackList, &g_feRandom };
-bool __stdcall OpenOnlineScreen995F0(void *request, void *screen, bool flag);
+bool __stdcall OpenOnlineGameOptions(void *request, void *screen, bool flag);
 char g_eccGame[0x30];                  // the lobby game record handed to 0x995F0
 void *volatile g_escapeGame[] = { g_eccGame };
 CgsID PickRandomTrackB();
@@ -72,14 +72,14 @@ void CB3OnlineGameOptionsPage::Release() {}
 extern "C" char g_widgetMgrStorage[0x7640];
 char g_widgetMgrStorage[0x7640];
 #pragma comment(linker, "/alternatename:?g_widgetMgr@@3VCWidgetMgr@@A=_g_widgetMgrStorage")
-extern CVec2 g_fe_4A2F90;
+extern CVec2 g_gameOptionsPanelPivot;
 CGraphicsManager g_graphicsManager;     // 0x004D6170 (tools/partmember.py)
 void *volatile harness_escape_g_graphicsManager[] = { &g_graphicsManager };
 CFeTextBoxParams g_feTextBoxParams;
 static volatile float s_krItemTextCentreX[9]; extern const float krItemTextCentreX[9] = { s_krItemTextCentreX[0], s_krItemTextCentreX[1], s_krItemTextCentreX[2], s_krItemTextCentreX[3], s_krItemTextCentreX[4], s_krItemTextCentreX[5], s_krItemTextCentreX[6], s_krItemTextCentreX[7], s_krItemTextCentreX[8] };
-extern const int g_fe_393758[4];
-extern const int g_fe_393758[];
-void *volatile g_eccEsc2[] = { &g_widgetMgr.m_text.m_layer, &g_widgetMgr.m_text.m_active, &g_widgetMgr.m_text.Raw<void *>(0x30), &g_widgetMgr.m_text.Raw<void *>(0x34), &g_fe_4A2F90, &g_graphicsManager.m_font, &g_feFade.m_texDict,
+extern const int g_raceTypeTextIds[4];
+extern const int g_raceTypeTextIds[];
+void *volatile g_eccEsc2[] = { &g_widgetMgr.m_text.m_layer, &g_widgetMgr.m_text.m_active, &g_widgetMgr.m_text.Raw<void *>(0x30), &g_widgetMgr.m_text.Raw<void *>(0x34), &g_gameOptionsPanelPivot, &g_graphicsManager.m_font, &g_feFade.m_texDict,
                                &g_feTextBoxParams, &g_feFade.m_texDict.m_textureId, &g_sfx, &g_textBank };
 CgsID PickRandomCrashEvent() { CgsID id = g_eccSh; return id; }
 struct CEccPinned { void Touch(); };
@@ -241,6 +241,6 @@ extern "C" __declspec(dllexport) void HarnessEntry()
     s->Update();
     g_pickOutB = PickRandomTrackB();
     g_pickOutB = PickRandomTrackInRegion(g_screenECC.m_mode);
-    Func_9BF20(&g_screenECC, g_pickOutB);
-    OpenOnlineScreen995F0(g_eccGame, &g_screenECC, g_eccSink[0] != 0);
+    SelectOnlineTrack(&g_screenECC, g_pickOutB);
+    OpenOnlineGameOptions(g_eccGame, &g_screenECC, g_eccSink[0] != 0);
 }

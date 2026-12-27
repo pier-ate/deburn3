@@ -1,4 +1,4 @@
-// p434_mix: stand-ins for 0xFD830 (NetPollLobbyPeer): the lobby list lookup, the player address setter,
+// p434_mix: stand-ins for 0xFD830 (ProcessNATData): the lobby list lookup, the player address setter,
 // the voice peer connect and the globals it reads. i3n: the lookup and the connect are the real bodies
 // (110 -> 59; the opaque ones took `this` in other registers).
 #include "core/conv.h"

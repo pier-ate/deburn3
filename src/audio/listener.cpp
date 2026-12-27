@@ -51,7 +51,7 @@
 #include "vehicle/netsnapshot.h"          // g_session
 #include "game/eventrequest.h"           // g_tracker
 #include "app/feloader.h"                // g_feLoader
-#include "gamemodes/modec.h"             // g_localSlotA, g_752D30
+#include "gamemodes/modec.h"             // g_localSlotA, g_raceClockHeld
 #include "frontend/carview.h"            // g_feShowCars
 #include "net/netsession_min.h"         // g_menuFlow.m_current, g_netSession
 
@@ -113,7 +113,7 @@ public:
 // Camera-flow state ids that drive the listener from the flow's pose.
 static const CgsID kFlowIdA = 0xBA38E6DCF8C737FFui64;           // "S_PCINTRO___"
 static const CgsID kFlowIdB = 0xBA38E82B9CC11F7Fui64;           // "S_PCREPLAY__"
-static const CgsID kFlowIdC = 0xBA38E7C8878337FFui64;           // "S_PCOUTRO___"
+static const CgsID kCameraStateOutro = 0xBA38E7C8878337FFui64;           // "S_PCOUTRO___"
 static const CgsID kCameraStateCrashMode = 0xBA38E5FB73BF9888ui64;           // "S_PCCRASHMOD"
 static const CgsID kCameraStateCrash = 0xBA38E5FB73BFF1FFui64;           // "S_PCCRASH___"
 static const CgsID kNoStateId = 0x6D6123044330FCCFui64;        // "FSM_NOSTATE_"
@@ -129,7 +129,7 @@ static const CgsID kNoStateId = 0x6D6123044330FCCFui64;        // "FSM_NOSTATE_"
 void CB3SoundListener::Update()
 {
     CB3PlayerCameraManager *flow = m_flow;
-    if (!flow || !g_4D538C || !*(const unsigned __int64 *)&g_raceState.f0c)
+    if (!flow || !g_worldReady || !*(const unsigned __int64 *)&g_raceState.f0c)
         return;
     CState *state = flow->m_current;
     CgsID id;
@@ -138,7 +138,7 @@ void CB3SoundListener::Update()
         id = kNoStateId;
     } else {
         id = state->m_id;
-        if (id == kFlowIdA || id == kFlowIdB || id == kFlowIdC)
+        if (id == kFlowIdA || id == kFlowIdB || id == kCameraStateOutro)
             pose = true;
         else if (id == kCameraStateCrashMode) {
             if (g_game.IsCrashMode())
@@ -150,13 +150,13 @@ void CB3SoundListener::Update()
     CMatrix local;
     CMatrix *m;
     float time;
-    if (pose || g_752D80) {
+    if (pose || g_crashSceneActive) {
         local = FLOW_QUAT(flow).ToMatrix();
         m = &local;
         pos.v = _mm_sub_ps(FLOW_POS(flow).v, local.row[2].v);
         m_0c = true;
         time = m_flow->m_time;
-        if (id == kFlowIdC && ((CSessionSlots *)*(void **)((char *)g_session + 0x1B8))->IsSet()) {
+        if (id == kCameraStateOutro && ((CSessionSlots *)*(void **)((char *)g_session + 0x1B8))->IsSet()) {
             pos.y = m_18 + pos.y;
             if (krListenerMaxHeight > pos.y)
                 m_18 = m_18 + 1.0f;

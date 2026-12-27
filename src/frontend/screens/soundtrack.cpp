@@ -52,7 +52,7 @@ extern const int g_songChoiceTextIds[4];        // 0x00391840 (.rdata, text ids 
 extern UTF16 g_lineBreak[2];                    // 0x003EAFE0 (.data, the line break)
 int SongFlagsToChoice(unsigned flags);
 void C_vt_003ABED4_Layout(CB3MyBurnoutSettingsEATraxPage *screen);   // 0x837F0
-void __stdcall Func_84570(CB3MyBurnoutSettingsEATraxPage *screen);   // 0x84570 (defined below)
+void __stdcall FillSongRows(CB3MyBurnoutSettingsEATraxPage *screen);   // 0x84570 (defined below)
 
 static __forceinline void ResetSoundtrackFader()
 {
@@ -230,9 +230,9 @@ static __forceinline CVec4 SongZero()
     zero.w = 0.0f;
     return zero;
 }
-void __stdcall Func_84570(CB3MyBurnoutSettingsEATraxPage *screen);
+void __stdcall FillSongRows(CB3MyBurnoutSettingsEATraxPage *screen);
 
-void __stdcall Func_84570(CB3MyBurnoutSettingsEATraxPage *screen);      // 0x84570
+void __stdcall FillSongRows(CB3MyBurnoutSettingsEATraxPage *screen);      // 0x84570
 
 // FUNCTION: 0x000837f0
 // Lays the song list out: three visible songs, the middle one selected (see the note above SSongLabel).
@@ -335,7 +335,7 @@ void C_vt_003ABED4_Layout(CB3MyBurnoutSettingsEATraxPage *s)
     CVec2 origin(0.0f, 0.0f);
     CVec2 corner(40.0f, 128.0f);
     g_widgetMgr.m_table.PrepareRowBackgrounds(&corner, &box, 0, &origin, true, &v->table, v->cells[3]);
-    Func_84570(s);
+    FillSongRows(s);
 }
 
 void ApplySongOptions();                                     // 0x84DD0
@@ -397,7 +397,7 @@ void CB3MyBurnoutSettingsEATraxPage::Update()
             if (m_song > 0) {
                 m_song--;
                 RestartSongPreview(this, m_song);
-                Func_84570(this);
+                FillSongRows(this);
             }
             return;
         }
@@ -405,7 +405,7 @@ void CB3MyBurnoutSettingsEATraxPage::Update()
             if ((unsigned)m_song < ((CMusicPreset *)m_preset)->count - 1) {
                 m_song++;
                 RestartSongPreview(this, m_song);
-                Func_84570(this);
+                FillSongRows(this);
             }
             return;
         }
@@ -427,7 +427,7 @@ void CB3MyBurnoutSettingsEATraxPage::Update()
                     c = 0;
             } while (!SetSongChoice(m_song, c));
         }
-        Func_84570(this);
+        FillSongRows(this);
         return;
     }
     g_feFade.m_phase = 3;
@@ -451,7 +451,7 @@ static __forceinline int SongChoiceInline(unsigned flags)
     return 3;
 }
 
-// Func_84570 must call IntToWStr through this helper: called directly, IntToWStr takes its parameters in other
+// FillSongRows must call IntToWStr through this helper: called directly, IntToWStr takes its parameters in other
 // registers.
 static __forceinline void SongNumberDigits(UTF16 *p, unsigned n)
 {
@@ -485,7 +485,7 @@ static __forceinline void ClearSongRow(char *base, int i)
 // Refreshes the three visible rows of the soundtrack list (the selected song m_song and its
 // neighbours): the row number, the "album/title/artist" lines, the second line with the song's
 // menu/race setting, and the row colour fading out with the distance from the selected row.
-__declspec(noinline) void __stdcall Func_84570(CB3MyBurnoutSettingsEATraxPage *screen)
+__declspec(noinline) void __stdcall FillSongRows(CB3MyBurnoutSettingsEATraxPage *screen)
 {
     char *base = (char *)screen;
     for (int i = 0; i < 3; i++) {
@@ -675,7 +675,7 @@ void __stdcall NextSoundtrack(CB3MyBurnoutSettingsEATraxPage *screen)
             g_widgetMgr.m_prompts.Prepare(0x3000010A, style);
         }
     }
-    Func_84570(screen);
+    FillSongRows(screen);
 }
 
 // FUNCTION: 0x00084cf0

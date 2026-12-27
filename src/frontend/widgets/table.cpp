@@ -47,7 +47,7 @@ const float krRowIconHeight = 12.0f;
 #include "track/texdict.h"
 #include "cg1/cgsid.h"
 #include "vehicle/collisionhull.h"      // Vec4Min
-#include "frontend/fetitle.h"           // g_feTexture46468C
+#include "frontend/fetitle.h"           // g_medalTextures
 #include "frontend/screenmgr.h"         // g_feFade.m_phase
 #include "gamemodes/racestats.h"
 #include "profile/calculateddata.h"
@@ -464,7 +464,7 @@ void DrawFeIconRow(const CVec2 *pos, const CVec2 *size, int a, int b, CFeIconRow
         cur.pos.x = cur.pos.x - row->spacing - krRowIconGap;
     }
 }
-void FeSpriteFunc_1C4A60(CFeSpriteDef *spr);        // 0x1C4A60
+void MeasureSpriteGrid(CFeSpriteDef *spr);        // 0x1C4A60
 
 // FUNCTION: 0x000ed680
 // The fixed size of one icon of a row (pairs with DrawFeIconRow 0xED530).
@@ -487,7 +487,7 @@ CVec2 SizeFeIconBox(void *text, CFeIconBox *box)
 void CB3TableComponent::FitToText()
 {
     CONV_STACK_THIS();
-    FeSpriteFunc_1C4A60((CFeSpriteDef *)m_text);
+    MeasureSpriteGrid((CFeSpriteDef *)m_text);
     unsigned flags = m_flags;
     if (flags & 1) {
         if (flags & 2) {

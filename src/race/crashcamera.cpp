@@ -44,7 +44,7 @@ const float krFlowSpeedScale = 2.0f;
 #include "vehicle/netsnapshot.h"        // g_session
 #include "game/eventrequest.h"          // g_race.crashSetup2P
 #include "app/appstate.h"               // g_app
-#include "app/racetask.h"               // g_fe_5A3759
+#include "app/racetask.h"               // g_onlineStage
 #include "core/maths.h"
 #include <math.h>
 
@@ -583,7 +583,7 @@ void CB3CrashCameraDirector::UpdateCrashMode(float dt)
     CB3ChildBody *best;
     bool flag = true;
     void *mode = *(void **)((char *)g_session + 0x1B8);
-    if (g_fe_5A3759) {
+    if (g_onlineStage) {
         if (FlowSessionInt(mode, 0x94) != 3) {
             flag = false;
             goto noted;

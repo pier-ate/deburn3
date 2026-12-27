@@ -9,8 +9,8 @@
 
 
 // Data read by 0xB8BC0 (the function itself is real source now).
-extern const int g_fe395710[][2];
-extern const int g_fe395728[];
+extern const int g_tourInviteTexts[][2];
+extern const int g_tourCompletedTexts[];
 extern const int g_carTextIds[8] = { 1, 2, 3, 4, 5, 6, 7, 8 };
 CB3AwardTextComponent g_w478;
 

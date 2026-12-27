@@ -47,14 +47,14 @@ int FindCarIndex(CgsID id)
 extern const int g_carTextIds[NUM_CARS] = { 0x611, 0x612 };   // sized as camera/cartables.h declares it
 float g_fe_57005C; float g_fe_570014; 
 float g_fe_57004C; 
-extern CVec2 g_fe_406938, g_fe_406940, g_fe_406948, g_fe_406950, g_fe_406958;
+extern CVec2 g_carouselSideArrowSize, g_carouselLeftArrowUv0, g_carouselRightArrowUv0, g_carouselRightArrowUv1, g_carouselLeftArrowUv1;
 // 0xFB810 CFeSpriteSetup::SetupBar: the real body gives the real convention.
 void DrawFeBar(CFeSpriteDef *spr, void *ctx) { g_feSink[7] = (int)spr; }
 #define B3_NET005_DRAWFEBAR_STANDIN 1
 #include "../../../src/frontend/render/barsprite.cpp"
 
-extern CVec2 g_fe_406900, g_fe_406908, g_fe_406910, g_fe_406918, g_fe_406920, g_fe_406928, g_fe_406930;
-extern CVec2 g_fe_4A3210;
+extern CVec2 g_carouselPivot, g_carouselUpArrowPosition, g_carouselDownArrowPosition, g_carouselArrowSize, g_carouselDownArrowUv1, g_carouselDownArrowUv0, g_carouselUpArrowUv1;
+extern CVec2 g_carouselUpArrowUv0;
 // esc690: _stricmp is in carousel.stricmp.nogl.cpp (was a naked /GL leaf here; neutral for this TU's scores).
 extern "C" int __cdecl _stricmp(const char *a, const char *b);
 #include "track/texdict.h"
@@ -70,7 +70,7 @@ CTexture *CTexDict::Find(const char *name)
 void Draw2DSprite(CFeSprite *spr, void *ctx) { g_feSink[7] = (int)spr; }
 #include "frontend/widgets/fe_setimage.h"
 // esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_fe_56FFCC, g_fe_570064, g_fe_56FFD8
-void *volatile g_escapeB[] = { &g_textBank, &g_fe_570014, &g_fe_57005C, &g_fe_57004C, &g_feFade.m_white, &g_feTextures, &g_fe_406938, &g_fe_406940, &g_fe_406948, &g_fe_406950, &g_fe_406958, &g_fe_406900, &g_fe_406908, &g_fe_406910, &g_fe_406918, &g_fe_406920, &g_fe_406928, &g_fe_406930, &g_fe_4A3210 };
+void *volatile g_escapeB[] = { &g_textBank, &g_fe_570014, &g_fe_57005C, &g_fe_57004C, &g_feFade.m_white, &g_feTextures, &g_carouselSideArrowSize, &g_carouselLeftArrowUv0, &g_carouselRightArrowUv0, &g_carouselRightArrowUv1, &g_carouselLeftArrowUv1, &g_carouselPivot, &g_carouselUpArrowPosition, &g_carouselDownArrowPosition, &g_carouselArrowSize, &g_carouselDownArrowUv1, &g_carouselDownArrowUv0, &g_carouselUpArrowUv1, &g_carouselUpArrowUv0 };
 void CFeSprite::SetText(const CVec2 *pos, const CVec2 *pivot, const CVec4 *colour, const CVec4 *colour2, float height, float scale, const unsigned short *text, unsigned char flags, float maxWidth)
 {
     ALIGN_NEED();
@@ -113,13 +113,13 @@ extern "C" __declspec(dllexport) int HarnessEntry(CFeWidget *w, int dt)
     g_carousel.SetColour((char)dt);
     x->Init();
     x->UpdateArrowColours();
-    // 0xBDD90 is reached through Func_BCBA0 (BeginPageForward below), its only caller in the game: a direct
+    // 0xBDD90 is reached through LayoutVisibleEntries (BeginPageForward below), its only caller in the game: a direct
     // call from here re-homed its index (EDX) on the stack (esc265, from ddc's driver).
     BD0D0Caller(x);
     x->FreeRowSprites();
     x->CB3CarouselComponent::Release();
     x->BeginStepBack();
-    Func_BCF50(x);
+    LayoutClassName(x);
     r += FeLobbyPageTextId(dt);
     CgsID id = ((CgsID)r << 32) | (unsigned)dt;
     if (FeVehicleAvailable(id)) r += 16;

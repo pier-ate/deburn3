@@ -77,7 +77,7 @@ class CB3StageLogic;
 #define g_burningLapLogic IN_OBJECT(g_game, 0x2d9ec, CB3StageLogic *)  // 0x004D4B8C
 #define g_roadRageLogic IN_OBJECT(g_game, 0x2da88, CB3StageLogic *)  // 0x004D4C28
 #define g_singleCrashLogic IN_OBJECT(g_game, 0x2dafc, CB3StageLogic *)  // 0x004D4C9C
-#define g_mode4D4BD8 IN_OBJECT(g_game, 0x2da38, CB3StageLogic *)  // 0x004D4BD8 the single race's second rules object
+#define g_lapEliminatorLogic IN_OBJECT(g_game, 0x2da38, CB3StageLogic *)  // 0x004D4BD8 the single race's second rules object
 #define g_race2PLogic IN_OBJECT(g_game, 0x2dcb4, CB3StageLogic *)  // 0x004D4E54
 #define g_roadRage2PLogic IN_OBJECT(g_game, 0x2dd00, CB3StageLogic *)  // 0x004D4EA0
 #define g_teamCrashLogic IN_OBJECT(g_game, 0x2db54, CB3StageLogic *)  // 0x004D4CF4
@@ -426,7 +426,7 @@ CRaceSetup *__stdcall SetupSingleRace(CEventRequest *request, int stage)
         data->numB = (StageTable(request)[0]->f30 != 8) ? 5 : 1;
         break;
     case 1:
-        g_crashSetup1P.m_mode = &g_mode4D4BD8;
+        g_crashSetup1P.m_mode = &g_lapEliminatorLogic;
         data->numB = 5;
         break;
     case 3:

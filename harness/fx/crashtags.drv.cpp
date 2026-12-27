@@ -21,7 +21,7 @@ unsigned int g_2dBatchCount;
 // p419_mix: BreakerAddHit (0x17E150) globals.
 CB3CrashScore g_breakerObj;
 char         g_hitCar[0x10];
-void *volatile harness_escape[] = { &g_breakerObj, g_breakerTotals, &g_raceState, &g_752D80, &g_audioTime, &g_session, &g_game.crashSetup2P };
+void *volatile harness_escape[] = { &g_breakerObj, g_breakerTotals, &g_raceState, &g_crashSceneActive, &g_audioTime, &g_session, &g_game.crashSetup2P };
 
 static void (*volatile g_opaque)();
 static volatile int g_sink;

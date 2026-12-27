@@ -70,4 +70,4 @@ void ArmTimer(SFxTimer *t)
     }
 }
 // 0x1419F0: no params.
-void PlayMenuLoop() { g_u98Clob(); g_u98Sink[13] = 1; }
+void PlayFlash() { g_u98Clob(); g_u98Sink[13] = 1; }

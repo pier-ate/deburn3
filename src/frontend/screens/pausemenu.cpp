@@ -245,7 +245,7 @@ bool CB3PausePage::Activate(bool a, bool instant)
     FeFaderBegin(&g_widgetMgr.m_background, 7);
     v->m_state = 6;
     if (v->m_local) {
-        Func_86D90(this);
+        BuildVoiceRow(this);
         v->m_voiceMode = g_netComms.m_voiceModeWanted;
         v->m_headset = g_netComms.HasHeadset();
     }
@@ -306,8 +306,8 @@ static __forceinline void ExitMenuPrompt(const unsigned short **strings, const u
     g_widgetMgr.m_messageBox.SetPromptTexts(7, text, button1, button2, 5, false);
     g_sfx.PlaySelect();
 }
-void Func_86D90(CB3PausePage *screen);
-void Func_86E70(CB3PausePage *screen);
+void BuildVoiceRow(CB3PausePage *screen);
+void ToggleOnlinePresence(CB3PausePage *screen);
 
 // FUNCTION: 0x000863f0
 // The menu's input while no prompt is open (state 6). On accept it runs the row's action (leave, change
@@ -334,7 +334,7 @@ void UpdatePauseMakeChoice(CB3PausePage *screen, COnlinePlayerInput *player)
                 return;
             case 4:
                 s->m_state = 0;
-                if (g_fe_5A3740 == g_netSession.m_localPlayerId) {
+                if (g_hostPlayerId == g_netSession.m_localPlayerId) {
                     strings = g_textBank->strings;
                     ExitMenuPrompt(strings, strings[0x3504 / 4]);
                 } else {
@@ -359,7 +359,7 @@ void UpdatePauseMakeChoice(CB3PausePage *screen, COnlinePlayerInput *player)
                 g_netComms.CycleVoiceMode();
                 return;
             case 6:
-                Func_86E70(screen);
+                ToggleOnlinePresence(screen);
                 return;
             case 3:
                 s->m_left = true;
@@ -449,7 +449,7 @@ void UpdatePauseMakeChoice(CB3PausePage *screen, COnlinePlayerInput *player)
                 goto padCheck;
         }
     rebuild:
-        Func_86D90(screen);
+        BuildVoiceRow(screen);
         s->m_voiceMode = g_netComms.m_voiceModeWanted;
         s->m_headset = !g_netComms.m_voip ? false : (bool)(((unsigned)VoipLocal(g_netComms.m_voip) >> 6) & 1);
     }
@@ -675,7 +675,7 @@ struct CVoiceMenuView
 // Rebuilds the sixth row of the menu with the next voice mode's caption (headset / speakers / off;
 // headset is skipped without a headset) and lays the list out again, keeping the cursor.
 // The last store of `pos` must go through view->m_list, not `list`.
-void Func_86D90(CB3PausePage *screen)
+void BuildVoiceRow(CB3PausePage *screen)
 {
     CVoiceMenuView *view = (CVoiceMenuView *)screen;
     int pos = view->m_list.pos;
@@ -710,7 +710,7 @@ void Func_86D90(CB3PausePage *screen)
 // FUNCTION: 0x00086e70
 // Toggles the buddy client between online and offline presence, captions the seventh row accordingly and
 // lays the list out again, keeping the cursor. The last store of `pos` must go through view->m_list.
-void Func_86E70(CB3PausePage *screen)
+void ToggleOnlinePresence(CB3PausePage *screen)
 {
     CVoiceMenuView *view = (CVoiceMenuView *) screen;
     CFeListPos *list = &view->m_list;

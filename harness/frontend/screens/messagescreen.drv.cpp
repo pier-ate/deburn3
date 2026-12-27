@@ -65,8 +65,8 @@ extern "C" __declspec(dllexport) bool HarnessEntry(int a, int b)
 
 // ---- the driver of C_vt_003ABEDC.cpp until q2x (tools/filemerge.py) ----
 extern struct CFeHelpText g_feHelp;  // 0x0046889C
-#define g_fe_46889C IN_OBJECT(g_feHelp, 0, CFeHelpText *)  // 0x0046889C
-void *volatile g_edcEsc[] = { &g_fe_46889C, &g_textBank };   // esc284: g_promptButtons unescaped (game W0 A0)
+#define g_singleHelp IN_OBJECT(g_feHelp, 0, CFeHelpText *)  // 0x0046889C
+void *volatile g_edcEsc[] = { &g_singleHelp, &g_textBank };   // esc284: g_promptButtons unescaped (game W0 A0)
 
 // 0xCCC90 (this=ECX).
 void CB3MessageBoxComponent::DoRelease() { ALIGN_NEED(); ((CSsPinned *)this)->Touch(); g_ssSink[5] = 1; }

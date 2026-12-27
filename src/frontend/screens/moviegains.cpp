@@ -41,7 +41,7 @@ inline float UnplacedConstants189(float r) { return r * krPopupWidth; }
 #include "core/valuedb.h"
 #include "core/textbank.h"
 extern struct CFeHelpText g_feHelp;  // 0x0046889C
-#define g_fe_46889C IN_OBJECT(g_feHelp, 0, CFeHelpText *)  // 0x0046889C (the single help entry)
+#define g_singleHelp IN_OBJECT(g_feHelp, 0, CFeHelpText *)  // 0x0046889C (the single help entry)
 
 // This screen's members: the two streams it plays (+4, +8).
 struct CMovieGainsView
@@ -93,8 +93,8 @@ static __forceinline void SetMusicMode(int mode)
     int old = p.m_mode;
     bool restarted = false;
     p.m_paused = 0;
-    p.m_fade = g_sfxScaleC;     // the music fade global (0x3EC930; written at 0x153BA5)
-    g_musicFlag_40FBAE = false;
+    p.m_fade = g_menuMusicFadeScale;     // the music fade global (0x3EC930; written at 0x153BA5)
+    g_musicOn = false;
     if (old == mode)
         return;
 
@@ -147,7 +147,7 @@ struct SMovieGainData
     const char *group;                  // 0x3EAF54
 };
 SMovieGainData s_movieGainData = { "ovid\\movie.xwb", 0.5f, 0.5f, "../export/ValueDB/Sound/Movie.cfg", "Sound/Front End" };  // 0x3EAF44
-bool g_feGainsRegistered = false;       // 0x004A1D45 (g_fe_4A1D44+1: the two gains are registered once)
+bool g_feGainsRegistered = false;       // 0x004A1D45 (g_showAllAwards+1: the two gains are registered once)
 
 extern const int g_carDescIds[NUM_CARS];    // 0x003A0508 (per car, the text bank id of its description)
 #define g_fe_559F8C IN_OBJECT(g_screenMgr, 0xbfc, char (*)[])  // 0x00559F8C
@@ -224,10 +224,10 @@ bool CCarUnlockScreen::Show(CgsID car, int colour, int kind)
     g_widgetMgr.m_background.FadePatternTo(-1.0f);
 
     const unsigned short *help = g_textBank->strings[nameId];   // must stay a local
-    g_fe_46889C.list.pos = 0;
-    g_fe_46889C.text = help;
-    g_fe_46889C.list.count = 1;
-    g_widgetMgr.m_helpBar.SetHelp(&g_fe_46889C, krPopupTop, &g_fe_46889C.list, 0);
+    g_singleHelp.list.pos = 0;
+    g_singleHelp.text = help;
+    g_singleHelp.list.count = 1;
+    g_widgetMgr.m_helpBar.SetHelp(&g_singleHelp, krPopupTop, &g_singleHelp.list, 0);
     g_widgetMgr.m_prompts.Prepare(0, 3);
     g_widgetMgr.m_promptBar.Refresh();
     return true;

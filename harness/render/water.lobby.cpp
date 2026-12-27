@@ -51,12 +51,12 @@ void CEnvironment::SpawnFlareB() { g_lbSink = (int)this; g_lbFp(); }
 
 // 0x1AD350 (stdcall, ret 8).
 struct CMeshRenderer { char pad[0x100]; };
-void __stdcall EntityMgr_DrawMeshLists(CMeshRenderer *renderer, int mode)
+void __stdcall DrawTrackMeshLists(CMeshRenderer *renderer, int mode)
 {
     g_lbSink = (int)renderer + mode;
     g_lbFp();
 }
-PIN_FUNC(EntityMgr_DrawMeshLists);
+PIN_FUNC(DrawTrackMeshLists);
 
 // 0x1AF280 BuildFrustumPlanes: cam=ECX, offset=EDX, out/window/near/far on the stack (caller-pop).
 // esc677: the real body, from water.geometry.cpp (harness/cg1/math/geometry_real.h), instead of the esc355

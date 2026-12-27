@@ -212,13 +212,13 @@ extern int g_rsCount;                       // 0x0075DB60
 extern int g_rsList[];                      // 0x0075DE20
 extern int g_rsQueuedTab[];                 // 0x0075DB80 + id * 4
 extern int g_rsValueTab[];                  // 0x0075D4A0 + id * 4
-#define g_trackBloom7397B0 IN_OBJECT(g_world, 0x12adb0, CTrackBloom *)  // 0x007397B0
+#define g_worldTrackBloom IN_OBJECT(g_world, 0x12adb0, CTrackBloom *)  // 0x007397B0
 
 #define g_loadQueue IN_OBJECT(g_game, 0x7c3c, CLoadQueue *)  // 0x004AEDDC (g_game+0x7C3C)
 #define g_raceW4AED89 IN_OBJECT(g_game, 0x7be9, unsigned short *)  // 0x004AED89 (g_game+0x7BE9, two bytes set to 1)
-extern float g_sfxScaleC;                   // 0x003EC930
+extern float g_menuMusicFadeScale;                   // 0x003EC930
 extern int g_language;                      // 0x0045B9BC
-bool Func_FD710(void *unused, CNetSession *session);   // 0x000FD710 (cdecl lobby callback)
+bool PlayerListChangedCallback(void *unused, CNetSession *session);   // 0x000FD710 (cdecl lobby callback)
 bool NotifyLobbyEvent(int value, CNetSession *session); // 0x000FD720
 
 // CMusicPlayer::SetMode (audio/musicplayer.h) once more for Start alone. ONLY-MATCHING: it must read m_mode through a
@@ -239,10 +239,10 @@ static __forceinline void MusicSetModeFwd(CMusicPlayer &m, int mode)
         if (mode == 4 || mode == 6)
             fade = g_sfxScaleD;
         else
-            fade = g_sfxScaleC;
+            fade = g_menuMusicFadeScale;
     }
     m.m_fade = fade;
-    g_musicFlag_40FBAE = (mode == 5 || mode == 6);
+    g_musicOn = (mode == 5 || mode == 6);
     if (old == mode)
         return;
 
@@ -344,7 +344,7 @@ bool CB3FrontEnd::Start()
             return false;
         state = 8;
     case 8:
-        if (!UpdateTrackBloom(&g_trackBloom7397B0))
+        if (!UpdateTrackBloom(&g_worldTrackBloom))
             return false;
         state = 9;
     case 9:
@@ -362,14 +362,14 @@ bool CB3FrontEnd::Start()
         break;
     }
     if (((char *)&g_netSession)[0x92E8])
-        g_netSession.m_lobby.Prepare(0x4D2, (void (*)(void *))Func_FD710, &g_netSession,
+        g_netSession.m_lobby.Prepare(0x4D2, (void (*)(void *))PlayerListChangedCallback, &g_netSession,
                                          (void (*)(void *))NotifyLobbyEvent, &g_netSession, g_language);
     if (*(int *)&g_netSession == 0x17)
         g_netSession.ClearAllPlayers();
     ((CStateMachine *)&g_menuFlow)->SetState(*(CgsID *)(c + 0x248), 0);
     ((CTaskLink *)this)->CTaskLink::Start();
-    g_race2E1F0 = 1;
-    g_race2E1ED = false;
+    g_frameTimerMode = 1;
+    g_frameSaverOn = false;
     if (!g_rsQueuedTab[0x7F]) {
         g_rsQueuedTab[0x7F] = 1;
         g_rsList[g_rsCount] = 0x7F;
@@ -414,7 +414,7 @@ void CB3FrontEnd::Render()
     if (g_feFade.m_screen == &g_screenMgr.m_carSelect || g_feFade.m_screen == &g_screenMgr.m_myBurnoutRewardsCar ||
         g_feFade.m_screen == &g_screenMgr.m_carAward ||
         (g_feFade.m_screen == &g_screenMgr.m_awardPresentation && g_screenMgr.m_awardPresentation.m_flag))
-        EntityMgrSetLobbyCursor(&g_world, g_widgetMgr.m_carView.m_slotB);
+        RenderFrontEndWorld(&g_world, g_widgetMgr.m_carView.m_slotB);
 }
 
 // FUNCTION: 0x00014d80
@@ -432,7 +432,7 @@ void CB3FrontEnd::Stop()
     *(int *)(c + 0x25C) = 0;
     d->m_buffer.Release();
     if (((char *)&g_netSession)[0x92E8])
-        g_netSession.m_lobby.Vfn05();
+        g_netSession.m_lobby.Release();
     g_memoryManager.m_frontEndTextures.busy = 2;
     *(int *)(c + 0x1C8) = 0;
     c[0x261] = 0;
@@ -440,7 +440,7 @@ void CB3FrontEnd::Stop()
     *(int *)(c + 0x1CC) = 0;
     c[0x262] = 0;
     g_environment.ResetLighting();
-    ResetTrackBloom(&g_trackBloom7397B0);
+    ResetTrackBloom(&g_worldTrackBloom);
     if (!g_rsQueuedTab[0x7F]) {     // RwXbSetRenderState's order (rw/rwcore.h)
         g_rsQueuedTab[0x7F] = 1;
         g_rsList[g_rsCount] = 0x7F;
@@ -464,7 +464,7 @@ void CB3FrontEnd::Stop()
     *(int *)(c + 0x238) = 0x18;
     *(int *)((char *)&g_game + 0x2E0C0) = 0;     // 0x4D5260
     *(int *)((char *)&g_game + 0x2E0C4) = 0;     // 0x4D5264
-    Func_61BF0(&g_frontEndRequest);
+    ResetAwardState(&g_frontEndRequest);
 }
 
 // The voice's volume (CStreamVoice +0x15C; the owner's header doesn't name it).
@@ -511,7 +511,7 @@ bool CB3FrontEnd::LoadMovie()
                     return false;
             }
         }
-        float a = (float)g_audioVolumeA * 0.01f;
+        float a = (float)g_optionMusicVolume * 0.01f;
         float b = (float)g_audioVolumeB * 0.01f;
         if (a > b) {
             if (d->m_stream) {

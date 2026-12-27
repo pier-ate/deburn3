@@ -14,4 +14,4 @@ extern float g_maxCrashWaitTimeNoSlam;  extern float g_rubbingBoost;  extern flo
 extern float g_slamBoost;  extern float g_distanceMedals;  extern float g_grindMinTime;  extern float g_psycheOutMinDistance;  extern float g_propHitChainTime;  extern float g_doubleRevengeWindow;
 extern int g_superSlamPoints[];  extern int g_slamPoints[];  extern int g_nearMissAwards[];  extern int g_rubbingAwards[];  extern int g_roadRageTakedownPoints[];
 extern int g_nearMissPoints;  extern int g_crashEscapePoints;  extern int g_rubbingPoints;  extern int g_lapLeadPoints;  extern int g_lapAwardPointsB;  extern int g_lapAwardPointsA;
-extern int g_score4A1E2C;
+extern int g_noMercyPoints;

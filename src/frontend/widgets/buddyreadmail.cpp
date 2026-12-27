@@ -40,8 +40,8 @@ const float krMessageTextSize = 24.0f;
 
 const float krHintTextCentreLineX = krMenuCentreX;                      // 0x0056FF78 320
 const float krHintY = krTilePixels * 17.0f;                             // 0x0056FF00 272
-extern SVec2Init g_fe_406850Data;  // 0x00406850 the upper left corner (288, 112)
-#define g_fe_406850 ((CVec2 &)g_fe_406850Data)
+extern SVec2Init g_readMailPositionData;  // 0x00406850 the upper left corner (288, 112)
+#define g_readMailPosition ((CVec2 &)g_readMailPositionData)
 extern CFeTextBoxParams g_fe_56FF58;    // 0x0056FF58 how the text is set
 
 // CGt2dFrame::AddChild (0x1C1530), inline: a new node under `parent`.
@@ -98,7 +98,7 @@ bool CB3BuddyReadMailComponent::Prepare(const char *a, const char *b, const char
     unsigned short *p2 = g_feFade.m_strings.m_next;
     g_feFade.m_strings.m_next += 200;
     Raw<unsigned short *>(0x14) = p2;
-    Raw<CVec2>(0x18) = g_fe_406850;
+    Raw<CVec2>(0x18) = g_readMailPosition;
     Raw<CVec2>(0x20) = CVec2(0.0f, 0.0f);   // the panel's pivot
     Raw<CVec2>(0x28) = CVec2(w, krHintY);
     m_root = (CFeSpriteDef *)FeAddChildInline(parent);
@@ -201,5 +201,5 @@ void CB3BuddyReadMailComponent::Release()
 
 #include "core/startvalue.h"
 #include "core/vec2init.h"
-SVec2Init g_fe_406850Data(288.0f, 112.0f);       // 0x00406850
+SVec2Init g_readMailPositionData(288.0f, 112.0f);       // 0x00406850
 CFeTextBoxParams g_fe_56FF58;                            // 0x0056FF58

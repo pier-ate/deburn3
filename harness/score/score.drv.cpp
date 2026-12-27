@@ -54,12 +54,12 @@ void *volatile harness_escape_slam[] = { g_playerFlowsStorage, g_boostBarSizes }
 PIN_FUNC(ScoreLapEvent);
 PIN_FUNC(TradingPaintImpl);
 // UpdateTakeDownStats 0x197430 is real (src); its data:
-#define g_scoreRacerCount73A19C IN_OBJECT(g_world, 0x12b79c, int *)  // 0x0073A19C
+#define g_scoreNumRacers IN_OBJECT(g_world, 0x12b79c, int *)  // 0x0073A19C
 extern float g_takedownContactMin;
 // the game reloads these after stores through the progress/racer pointers (address-taken there)
 // (h6a: also g_worldTime and the racer count at 0x73A188, ScoreUpdate 0x1935F0)
-#define g_scoreRacerCount73A188 IN_OBJECT(g_world, 0x12b788, int *)  // 0x0073A188
-void *volatile harness_escape_takedown[] = { &g_takedownContactMin, &g_scoreRacerCount73A19C, &g_worldTime, &g_scoreRacerCount73A188 };
+#define g_scoreNumSplits IN_OBJECT(g_world, 0x12b788, int *)  // 0x0073A188
+void *volatile harness_escape_takedown[] = { &g_takedownContactMin, &g_scoreNumRacers, &g_worldTime, &g_scoreNumSplits };
 // 0x17ABB0: result = EDI, effect = ESI (never written, used twice after the call).
 void FxBeginResult(const CRaceResult *result, void *effect)
 {
@@ -79,14 +79,14 @@ float TruncateTimeToHundredths(float t);
 void HandlePropHit(CRaceProgress *p);
 void ScoreComboPostB(CScoreCombo *combo);
 void ScoreComboPostC(CScoreCombo *combo);
-void __fastcall Func_197920(CRaceProgress *progress, int arg);
+void __fastcall HandleNonFatalCollision(CRaceProgress *progress, int arg);
 void ProgressStartLap(CRaceProgress *p);
 extern float g_maxCrashWaitTime;
 extern float g_propHitBoost;
 extern int g_propHitPoints;
 extern int g_youWereLuckyPoints;
 extern int g_takedownDeniedPoints;
-PIN_FUNC(Func_197920);
+PIN_FUNC(HandleNonFatalCollision);
 
 // ---- p107_score ----
 #include "app/racetask.h"
@@ -98,7 +98,7 @@ void HandleCrashReset(CRaceProgress *p);
 void ScoreWindowAwards(CRaceProgress *p);
 bool __fastcall RaceProgressAhead(const CRaceProgress *b, const CRaceProgress *a);
 bool ConfirmGrinding(CRacer *a, CRacer *b);
-void *volatile harness_escape_p107[] = { &g_session, &g_64B30C, &g_735524, g_positionPoints };
+void *volatile harness_escape_p107[] = { &g_session, &g_64B30C, &g_currentEvent, g_positionPoints };
 
 // ---- p113_score ----
 extern float g_grindBoostRate;         // 0x3F75CC (p131; below g_frameTime like the original)
@@ -126,8 +126,8 @@ void __stdcall CalculateScoreForTakedowns(CRaceProgress *p);
 void Func_197260(CRaceProgress *p);
 // SMeetArg: score/scoreprogress.h (esc688)
 int CarsMeeting(CCarEntity *b, CCarEntity *a, SMeetArg arg);
-bool Func_197BE0(CCarEntity *a, bool flag, CCarEntity *b, int d);
-bool Func_197D20(CCarEntity *a, CCarEntity *b, int d, bool flag);
+bool ConfirmSlam(CCarEntity *a, bool flag, CCarEntity *b, int d);
+bool ConfirmTradePaint(CCarEntity *a, CCarEntity *b, int d, bool flag);
 
 // ---- m17: CalculateScoreForAir 0x196940 ----
 void CalculateScoreForAir(CRaceProgress *p, float dt);
@@ -189,7 +189,7 @@ void *volatile harness_escape_p226[] = { &g_oncomingMinSpeed, &g_oncomingMinDist
 
 // ---- m19: DetectAndScoreTailgating 0x1959A0 ----
 #include "ai/aituning.h"
-#define g_racerSlotObjs64B38C IN_OBJECT(g_world, 0x3c98c, char (*)[8 * 0x30])  // 0x0064B38C
+#define g_racerSlotCars IN_OBJECT(g_world, 0x3c98c, char (*)[8 * 0x30])  // 0x0064B38C
 extern float g_tailgateMaxDistance;
 extern float g_tailgateConeAngle;
 extern float g_tailgateBoostRate;
@@ -204,7 +204,7 @@ extern inline __declspec(noinline) float CRandom::Float()   // w24a: the real le
 }
 void DetectAndScoreTailgating(CRaceProgress *p);
 // esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_nextFlashPattern
-void *volatile harness_escape_m19[] = { g_racerSlotObjs64B38C, &g_tailgateMaxDistance, &g_tailgateConeAngle, &g_tailgateBoostRate, &g_tailgateMinTime, &g_aiRandom };
+void *volatile harness_escape_m19[] = { g_racerSlotCars, &g_tailgateMaxDistance, &g_tailgateConeAngle, &g_tailgateBoostRate, &g_tailgateMinTime, &g_aiRandom };
 
 void UnregisterScoreTuning();                   // 0x192320 (src/score/score.cpp)
 void RegisterScoreTuning();                     // 0x190430 (src/score/score.cpp; registers the score tuning)
@@ -220,9 +220,9 @@ extern float g_nearMissChainTime;           // 0x3F73D0, defined in score.p510.c
 extern float g_nearTrafficMargin;       // defined in score.p510.cpp
 #define g_nearTraffic IN_OBJECT(g_world, 0x3b08e, unsigned char (*)[6][8])  // 0x00649A8E
 #define g_numNearTraffic IN_OBJECT(g_world, 0x3b13c, unsigned char (*)[6])  // 0x00649B3C
-#define g_mvpProx64B310 IN_OBJECT(g_world, 0x3c910, unsigned char (*)[0x70])  // 0x0064B310
+#define g_nearTrafficLists IN_OBJECT(g_world, 0x3c910, unsigned char (*)[0x70])  // 0x0064B310
 #define g_mvpFlowCars731E90 IN_OBJECT(g_world, 0x123490, char *(*)[256])  // 0x00731E90
-void *volatile harness_escape_nm[] = { &g_nearMissChainTime, g_nearTraffic, g_numNearTraffic, g_mvpProx64B310,
+void *volatile harness_escape_nm[] = { &g_nearMissChainTime, g_nearTraffic, g_numNearTraffic, g_nearTrafficLists,
                                        g_mvpFlowCars731E90, &g_nearTrafficMargin };
 bool DetectNormalNearMiss(char *p, char *tc);   // 0x195DD0 (progress=EAX, traffic driver=ECX)
 void DetectAndScoreNearMiss(char *p);       // 0x194EE0 (progress=ESI)
@@ -245,10 +245,10 @@ extern "C" __declspec(dllexport) void HarnessEntryNearMiss2(char *p)
 void CRacer::Retire(int reason) { CONV_STACK(reason); g_sinkS = (int)this; g_sinkS = reason; g_fp(); }
 extern "C" char g_mode4D4BD8Storage[0x100];     // 0x004D4BD8 (only its address is compared; CB3StageLogic has virtuals)
 char g_mode4D4BD8Storage[0x100];
-#pragma comment(linker, "/alternatename:?g_mode4D4BD8@@3VCB3StageLogic@@A=_g_mode4D4BD8Storage")
+#pragma comment(linker, "/alternatename:?g_lapEliminatorLogic@@3VCB3StageLogic@@A=_g_mode4D4BD8Storage")
 void *volatile harness_escape_p555[] = { &g_timeStep };
-#define g_mvpSlotCars64B380 IN_OBJECT(g_world, 0x3c980, char (*)[0x30 * 8])  // 0x0064B380
-void *volatile harness_escape_nearmiss[] = { g_mvpSlotCars64B380 };
+#define g_racerSlotRecords IN_OBJECT(g_world, 0x3c980, char (*)[0x30 * 8])  // 0x0064B380
+void *volatile harness_escape_nearmiss[] = { g_racerSlotRecords };
 
 // p566: 0x1935F0 ScoreUpdate (progress=EAX), promoted out of B3_MVP; its callees without stand-ins are unresolved.
 void ScoreUpdate(CRaceProgress *progress);
@@ -300,7 +300,7 @@ extern "C" __declspec(dllexport) float HarnessEntry(CRacer *a, CRacer *b, int k)
     if (k == 51) HandlePropHit(&a->progress);
     if (k == 52) ScoreComboPostB((CScoreCombo *)((char *)a + 0x124));
     if (k == 53) ScoreComboPostC((CScoreCombo *)((char *)a + 0x124));
-    if (k == 54) Func_197920(&a->progress.opponent->progress, (int)b);
+    if (k == 54) HandleNonFatalCollision(&a->progress.opponent->progress, (int)b);
     if (k == 55) ProgressStartLap(&a->progress);
     if (k == 60) ScorePositionAwards(&a->progress);
     if (k == 61) HandleCrashReset(&a->progress);
@@ -324,8 +324,8 @@ extern "C" __declspec(dllexport) float HarnessEntry(CRacer *a, CRacer *b, int k)
     if (k == 94) DetectAndScoreTailgating(&a->progress);
     if (k == 95) DetectAndScoreTailgating(&b->progress);
     if (k == 82) { SMeetArg m = { slot }; r += CarsMeeting((CCarEntity *)b, (CCarEntity *)a, m); }
-    if (k == 83 && Func_197BE0((CCarEntity *)a, slot != 0, (CCarEntity *)b, slot)) r += 10;
-    if (k == 84 && Func_197D20((CCarEntity *)a, (CCarEntity *)b, slot, k != 0)) r += 11;
+    if (k == 83 && ConfirmSlam((CCarEntity *)a, slot != 0, (CCarEntity *)b, slot)) r += 10;
+    if (k == 84 && ConfirmTradePaint((CCarEntity *)a, (CCarEntity *)b, slot, k != 0)) r += 11;
     if (k == 85) { if (((CRacerEndBlock *)((char *)&g_raceState.racerPool[0] + 0x16D0))->SwapStolenScores(true, &g_raceState.racerPool[0])) r += 12; }
     if (k == 86) ProgressReplayHook(&a->progress);
     switch (k) {

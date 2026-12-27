@@ -51,8 +51,8 @@ UTF16 g_thousandSep = ',';
 CFeTextRecord g_fe_56D850;
 extern CFeTextRecord g_fe_56C850[9][5];
 extern UTF16 g_fe_467A28[9][5][35];
-struct SFeCellDraw { void *draw; void *xform; CFeTextRecord *record; } g_fe_4678E0;
-// esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_fe_4678E0
+struct SFeCellDraw { void *draw; void *xform; CFeTextRecord *record; } g_boardCaptionDraw;
+// esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_boardCaptionDraw
 // esc312: re-escaped g_feFade.m_strings.m_next (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
 void *volatile g_rfEscape2[] = { &g_fe_56D850, &g_fe_56C850[6][2], g_fe_467A28[6][2],&g_localPlayerKey, &g_feFade.m_caption,
                                  &g_widgetMgr.m_table.m_active, &g_widgetMgr.m_text.m_layer, &g_widgetMgr.m_text.Raw<void *>(0x30), &g_widgetMgr.m_text.Raw<void *>(0x34), &g_feFade.m_strings.m_next };

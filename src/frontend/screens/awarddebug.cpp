@@ -77,9 +77,9 @@ bool CB3MyBurnoutDevelopmentPage::Activate()
 }
 extern unsigned g_dnasError;            // 0x004A1D88 (next to g_netClock)
 
-extern bool g_fe_4A1D44;                // 0x004A1D44 (the HUD flag next to g_hudMaxPools)
-void Profile_1BFD0(SProfileRecord *record);     // 0x0001BFD0: unlock everything
-void Profile_1C1D0(SProfileRecord *record);     // 0x0001C1D0: fresh profile
+extern bool g_showAllAwards;                // 0x004A1D44 (the HUD flag next to g_hudMaxPools)
+void UnlockEverything(SProfileRecord *record);     // 0x0001BFD0: unlock everything
+void LockEverything(SProfileRecord *record);     // 0x0001C1D0: fresh profile
 void RaiseGoalCounter(int goal);
 
 // 16-bit input words of a player's pad block that the debug menu reads (+0x10 left, +0x1C right,
@@ -136,19 +136,19 @@ void CB3MyBurnoutDevelopmentPage::Update()
         m_startPos = m_list.pos;
         switch (m_list.pos) {
         case 0 :
-            Profile_1BFD0(g_profile);
+            UnlockEverything(g_profile);
             StartForward(2, false);
             break;
         case 1 :
-            Profile_1C1D0(g_profile);
+            LockEverything(g_profile);
             StartForward(2, false);
             break;
         case 2 :
-            g_fe_4A1D44 = true;
+            g_showAllAwards = true;
             StartForward(2, false);
             break;
         case 3 :
-            g_fe_4A1D44 = true;
+            g_showAllAwards = true;
             StartForward(2, false);
             break;
         case 6 :

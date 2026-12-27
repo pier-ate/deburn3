@@ -54,7 +54,7 @@ CFeUVRect g_iconRects[9];               // 0x5576B0 (icon sheet UVs; escaped so 
 struct CFont;
 CGraphicsManager g_graphicsManager;     // 0x004D6170 (tools/partmember.py)
 void *volatile harness_escape_g_graphicsManager[] = { &g_graphicsManager };
-#define g_fe_464618 IN_OBJECT(g_carSlots, 0x600, int *)  // 0x00464618 (g_carSlots+0x600)
+#define g_sentFriendRequestTexture IN_OBJECT(g_carSlots, 0x600, int *)  // 0x00464618 (g_carSlots+0x600)
 void *volatile g_onlEscIcon[] = { g_feArrowTexture, g_iconRects, &g_feFade, &g_graphicsManager.m_fontSmall };   // w34a: &g_graphicsManager.m_fontSmall (the game reloads [0x4D6188] per label)
 CB3OnlineLobbyPage g_screenLobby;
 // 0xCDDD0 CB3OnScreenKeyboardComponent::Show: this=ECX, show=AL, arg on the stack, ret 4.

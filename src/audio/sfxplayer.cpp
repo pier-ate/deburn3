@@ -53,7 +53,7 @@
 #include "vehicle/netsnapshot.h"          // g_session
 #include "game/eventrequest.h"           // g_tracker
 #include "app/feloader.h"                // g_feLoader
-#include "gamemodes/modec.h"             // g_localSlotA, g_752D30
+#include "gamemodes/modec.h"             // g_localSlotA, g_raceClockHeld
 #include "frontend/carview.h"            // g_feShowCars
 #include "net/netsession_min.h"         // g_menuFlow.m_current, g_netSession
 #include "audio/soundparams.h"
@@ -63,7 +63,7 @@ const CgsID kBoostLossSound = 0x5585572C7804B600ui64;  // "BOOSTLOSS", 0x0039C31
 const CgsID kBoostGainSound = 0x558557275C523400ui64;  // "BOOSTGAIN", 0x0039C318
 const CgsID kSfxTestL = 0xB7326F5B16F58000ui64;  // "SFXTESTL", 0x0039C320
 const CgsID kSfxTestR = 0xB7326F5B17DFE000ui64;  // "SFXTESTR", 0x0039C328
-const CgsID kStartSound = 0xB9268EAB22FDC000ui64;  // "STATICLP", 0x0039C330
+const CgsID kStaticLoopSound = 0xB9268EAB22FDC000ui64;  // "STATICLP", 0x0039C330
 const CgsID kBoostLoop = 0x5585572C77658800ui64;  // "BOOSTLOOP", 0x0039C338
 const CgsID kFire = 0x6BF0BC91E1000000ui64;  // "FIRE", 0x0039C340
 const CgsID kIntroL = 0xA8BC4BF8DD0E6000ui64;  // "P_INTRO_L", 0x0039C348
@@ -224,10 +224,10 @@ bool CSfxPlayer::LoadBanks(bool inGame)
     return true;
 }
 
-#define g_mode_4D4C28 IN_OBJECT(g_game, 0x2da88, char (*)[])  // 0x004D4C28 a game-mode rules object (CLink::mode)
+#define g_onlineCrashRulesMode IN_OBJECT(g_game, 0x2da88, char (*)[])  // 0x004D4C28 a game-mode rules object (CLink::mode)
 
 
-#define g_mode_4D4C28 IN_OBJECT(g_game, 0x2da88, char (*)[])  // 0x004D4C28 a game-mode rules object (CLink::mode)
+#define g_onlineCrashRulesMode IN_OBJECT(g_game, 0x2da88, char (*)[])  // 0x004D4C28 a game-mode rules object (CLink::mode)
 
 // FUNCTION: 0x001401f0
 // Per-frame tick of the cue player: counts every cue's cooldown down, plays
@@ -236,7 +236,7 @@ bool CSfxPlayer::LoadBanks(bool inGame)
 void CSfxPlayer::Update()
 {
     g_rand4A1BE0.Int();
-    if (g_session && *(char **)((char *)g_session + 0x1B8) == g_mode_4D4C28)
+    if (g_session && *(char **)((char *)g_session + 0x1B8) == g_onlineCrashRulesMode)
         PlayCountdownTick10(g_raceState.racerPool[0].progress.startTimer - g_raceState.racerPool[0].progress.time);
     int &cooldownA = m_cooldown;
     int &cooldownB = *(int *)pad54;         // +0x54
@@ -411,7 +411,7 @@ void CSfxPlayer::PlayAward(int kind, int award, int extra)
                 level = 3;
             else if (award == 0xA6 || award == 0xA2)
                 level = 4;
-            if (g_session && g_game.Is370() && *(char **)((char *)g_session + 0x1B8) == g_mode_4D4C28) {
+            if (g_session && g_game.Is370() && *(char **)((char *)g_session + 0x1B8) == g_onlineCrashRulesMode) {
                 int *other = *(int **)((char *)&g_raceState.racerPool[0] + 0x1150);
                 d = *(int *)((char *)&g_raceState.racerPool[0] + 0x1138) - other[2];
                 if (d > 0) {
@@ -846,7 +846,7 @@ void CSfxPlayer::PlaySpeedUp()
 
 // FUNCTION: 0x001419f0
 // Plays the "FLASH" sound. The id must be declared in front of the parameters.
-void PlayMenuLoop()
+void PlayFlash()
 {
     CgsID id = 0x6C51001C37800000ui64;
     CSoundParams params;
@@ -966,7 +966,7 @@ void CSfxVoiceOwner::PlayStart()
     if (voice)
         return;
     CSoundParams params;
-    params.m_sound = FindBankSound(bank, &kStartSound, 0);
+    params.m_sound = FindBankSound(bank, &kStaticLoopSound, 0);
     if (params.m_sound) {
         params.m_volume = 0.25f;        // 0x3B1730
         params.m_frequency = (float)params.m_sound->m_data->m_sampleRate;

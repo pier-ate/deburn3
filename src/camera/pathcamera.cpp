@@ -63,7 +63,7 @@ bool CB3BehaviourAftermath::Prepare(CCamOut *out)
     if (m_fixed) {
         SReplayCamKey *keys = (SReplayCamKey *)(g_replayCameraBase + 0x994);
         if ((keys->flags & 0x80000000) == 0x80000000) {
-            // Walks the keys' y members, 0x20 bytes apart, as EntityMgr_LoadRaceFlow (0x167220) does.
+            // Walks the keys' y members, 0x20 bytes apart, as PrepareCameraBuffer (0x167220) does.
             const float *src = &keys->y;
             do {
                 CVec4 t;

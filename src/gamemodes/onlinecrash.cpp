@@ -53,8 +53,8 @@ bool CB3OnlineCoOpCrashLogic::Prepare()
     m_restartOrdered = false;
     m_state = 1;
     RwXbSetRenderState(0x7F, 0x80000001);
-    g_race2E1F0 = 2;
-    g_752D80 = true;
+    g_frameTimerMode = 2;
+    g_crashSceneActive = true;
     m_72 = false;
     CStateMachine &flow = g_playerFlows[0];
     flow.Notify(0xF, 0);
@@ -94,11 +94,11 @@ void CB3OnlineCoOpCrashLogic::Update()
         }
         break;
     case 3:
-        if (Func_2A180(this))
+        if (UpdateWaitInitCountdownHost(this))
             m_state = 5;
         break;
     case 4:
-        if (Func_2A440(this))
+        if (UpdateWaitInitCountdownClient(this))
             m_state = 5;
         break;
     case 5:
@@ -112,8 +112,8 @@ void CB3OnlineCoOpCrashLogic::Update()
         } else if (g_hudHidden) {
             m_hudWasHidden = true;
         }
-        if (Func_2A5D0()) {
-            if (g_73B8A8 == 1) {
+        if (UpdateRacing()) {
+            if (g_localFinishState == 1) {
                 CStateMachine &flow = g_playerFlows[0];
                 flow.Notify(0x12, 0);
                 *((char *)&g_raceState.racerPool[0] + 0x27D9) = 1;
@@ -126,13 +126,13 @@ void CB3OnlineCoOpCrashLogic::Update()
         break;
     case 7:
         ClearOnlinePadShort();
-        if (UpdateOnlineCrashResults()) {
+        if (UpdateSendResults()) {
             m_72 = true;
             m_state = 8;
         }
         break;
     case 8:
-        if (Func_2AB80())
+        if (UpdateSyncResults())
             m_state = 10;
         break;
     case 10:
@@ -232,7 +232,7 @@ void CB3OnlineCoOpCrashLogic::LeaveLobby()
 // FUNCTION: 0x000288a0
 bool CB3OnlineCoOpCrashLogic::AllowRestartButton()
 {
-    if (LobbyIface().IsConnected() || g_5A3759) {
+    if (LobbyIface().IsConnected() || g_modeOnlineStage) {
         if (IsSessionHost(&LobbyIface()) && m_state >= 10 && m_state <= 12)
             return true;
     }

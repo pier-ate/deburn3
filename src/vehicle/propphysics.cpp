@@ -641,7 +641,7 @@ bool CCrashObj::Init(const CMatrix *model, const float *vec, unsigned *cue)
     p->m_head = 0;
     p->m_lo = (char *)p + 0x10;
     p->m_hi = (char *)p + 0x310;
-    CRandom &rng = *(CRandom *)g_64ACE8;
+    CRandom &rng = *(CRandom *)g_crashActionDirector;
     CVec4 vel;
     vel.x = (float)(unsigned)rng.Int() * g_breakerRandScale;
     vel.x -= 0.5f;

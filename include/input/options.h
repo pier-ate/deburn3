@@ -39,12 +39,12 @@ extern int   g_language;                // 0x0045B9BC (also declared in hud/hudw
 #define g_viewModeB IN_OBJECT(g_game, 0x2a20c, int *)  // 0x004D13AC 2 or 5
 
 // The same for the sound: fields of the sound manager (audio/soundmgr.h).
-#define g_sfxVolume IN_OBJECT(g_soundMgr, 0x62d8, float *)  // 0x004115E8
+#define g_musicPlayerVolume IN_OBJECT(g_soundMgr, 0x62d8, float *)  // 0x004115E8
 #define g_sfxVolume2 IN_OBJECT(g_soundMgr, 0x62e4, float *)  // 0x004115F4
-#define g_sfxLevelA IN_OBJECT(g_soundMgr, 0x68f8, float *)  // 0x00411C08 = g_sfxScaleA * volume
-#define g_sfxLevelB IN_OBJECT(g_soundMgr, 0x6900, float *)  // 0x00411C10 = g_sfxScaleB * volume
-extern float g_sfxScaleA;               // 0x003EC928 (1.0)
-extern float g_sfxScaleB;               // 0x003EC92C (0.85)
+#define g_djLineVolume IN_OBJECT(g_soundMgr, 0x68f8, float *)  // 0x00411C08 = g_djVolumeScale * volume
+#define g_identVolume IN_OBJECT(g_soundMgr, 0x6900, float *)  // 0x00411C10 = g_identVolumeScale * volume
+extern float g_djVolumeScale;               // 0x003EC928 (1.0)
+extern float g_identVolumeScale;               // 0x003EC92C (0.85)
 #define g_soundMono IN_OBJECT(g_soundMgr, 0x6904, bool *)  // 0x00411C14
 #define g_sfxAltMixer IN_OBJECT(g_soundMgr, 0x6810, bool *)  // 0x00411B20
 #define g_sfxMixFlagsB IN_OBJECT(g_soundMgr, 0x683c, unsigned char *)  // 0x00411B4C bit 1 = mono

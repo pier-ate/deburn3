@@ -54,7 +54,7 @@ static void (*volatile g_ldClob)();
 static void *volatile g_ldSink;
 
 // 0x1B760 (profile=ESI, delta=EDI, two stack args, ret 8).
-void __stdcall ProfileAdd(int delta, SProfileRecord *profile, int a, int b)
+void __stdcall AddCrashDamage(int delta, SProfileRecord *profile, int a, int b)
 {
     CONV_STACK(a); CONV_STACK(b);
     g_ldClob();
@@ -87,7 +87,7 @@ int __fastcall NextOpenCup(int cup, int unusedEdx, int unusedStack)
 }
 // 0x1E3D0 / 0x1E4C0 (flag=EAX, record=EBX, region on the stack, ret 4).
 int g_ldA, g_ldB, g_ldC, g_ldD;
-bool __stdcall Func_1E3D0(bool flag, SProfileRecord *record, int region)
+bool __stdcall RegionHasNewEvent(bool flag, SProfileRecord *record, int region)
 {
     CONV_STACK(region);
     g_ldSink = (void *)(flag + 0);
@@ -99,7 +99,7 @@ bool __stdcall Func_1E3D0(bool flag, SProfileRecord *record, int region)
     g_ldA = x - 1; g_ldB = y - 2;
     return ((int *)record)[1] != 0;
 }
-bool __stdcall Func_1E4C0(bool flag, SProfileRecord *record, int region)
+bool __stdcall RegionHasJustUnlockedEvent(bool flag, SProfileRecord *record, int region)
 {
     CONV_STACK(region);
     g_ldSink = (void *)(flag + 4);
@@ -121,7 +121,7 @@ void CSfxPlayer::Play(int channel, CgsID id, float volume, float pitch, bool loo
     g_ldSink = (void *)((int)id + (int)volume + (int)pitch + loop + *(int *)&fade);
 }
 
-void *volatile g_ldEscape[] = { &g_textBank, &g_sfx, &g_game, &g_block73B8A0, &g_73B8A8, &g_onlinePlayers, &g_feFadeDuration, &g_feFade, &g_frontEndRequest, &g_slots, &g_raceState, &g_progress, &g_lsBlock, &g_special, &g_carSlots, &g_feFade, &g_fe_557870, &g_fe_5592C8, &g_modeA, &g_fe_5A3759, &g_feTextures, &g_hudTextures, &g_breakerState };
+void *volatile g_ldEscape[] = { &g_textBank, &g_sfx, &g_game, &g_localFinishedScore, &g_localFinishState, &g_onlinePlayers, &g_feFadeDuration, &g_feFade, &g_frontEndRequest, &g_slots, &g_raceState, &g_progress, &g_lsBlock, &g_special, &g_carSlots, &g_feFade, &g_fe_557870, &g_fe_5592C8, &g_modeA, &g_onlineStage, &g_feTextures, &g_hudTextures, &g_breakerState };
 PIN_FUNC(LoadHudSlotTextures);
 extern const UTF16 *g_text;
 const UTF16 *g_text;
@@ -189,7 +189,7 @@ extern "C" __declspec(dllexport) void HarnessEntry(int a, int b)
     FillGrandPrixResults(&g_lsBlock);
     FillFaceOffResults(&g_lsBlock);
     ResetFrontEndRequest(&g_frontEndRequest);
-    Func_61BF0(&g_frontEndRequest);
+    ResetAwardState(&g_frontEndRequest);
     FeStartScreenForward(&g_feFade, a, b != 0);
     FeStartScreenBack(&g_feFade, a, b != 0);
     FillEliminatorResults(&g_lsBlock);
@@ -197,7 +197,7 @@ extern "C" __declspec(dllexport) void HarnessEntry(int a, int b)
     FillTwoPlayerRoadRageResults(&g_lsBlock);
     g_out[7] = FindGoalSlot(&g_frontEndRequest, a, b, g_hudPlainMode);
     ResetCarSlots(&g_frontEndRequest);
-    Func_61F20((char *)&g_frontEndRequest);
+    FillOnlineTeamResult((char *)&g_frontEndRequest);
     g_frontEndRequest.CacheSessionFlags();
     Call63590();
     Call636D0();

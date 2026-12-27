@@ -68,7 +68,7 @@ bool CB3PausePage::Activate(bool a, bool instant)
     v->m_list.count = (unsigned short)(n + 1);
     s_pcRow = n - 1;
     v->m_list.pos = (unsigned short)(!instant && cursor <= n ? cursor : 0);
-    // lay the list out again with the new row (Func_86D90 0x86D90 does the same for the lobby's voice row)
+    // lay the list out again with the new row (BuildVoiceRow 0x86D90 does the same for the lobby's voice row)
     g_widgetMgr.m_vSelect.Release();
     g_widgetMgr.m_vSelect.Setup(84.0f, 240.0f, 30.0f, 40.0f, &v->m_list, v->m_items, false, krScreenWidth, false);
     return result;

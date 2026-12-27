@@ -2,8 +2,8 @@ address,name,evidence
 0x003EC970,g_audio3EC970,k3x: not address-taken (one load and one store in the image; both in 0x13E980); sublink on ltcgfull_i23 without its export: 0x13E980 30 -> 0
 0x003EC24C,g_audio3EC24C,k3x: not address-taken (one compare and one store; both in 0x13E980); same sublink as g_audio3EC970
 0x003EC240,g_streamNearDist,"p9x: one load in the image (0x13F728), never address-taken. Exported, 0x13F610 goes 0 -> 38 (relink p9x_2; tools/escadd.py gives the same 38 in the harness)"
-0x003EC410,g_audio3EC410,wave i (i1a): only loaded in the game (never address-taken); deny relink on ltcgfull_i1: 0x151D30 27 -> 10 / 0x151B70 39 -> 10 and the same total as the null relink (3812)
-0x003EC40C,g_audio3EC40C,wave i (i1a): same relink as g_audio3EC410
+0x003EC410,g_carFireVolume,wave i (i1a): only loaded in the game (never address-taken); deny relink on ltcgfull_i1: 0x151D30 27 -> 10 / 0x151B70 39 -> 10 and the same total as the null relink (3812)
+0x003EC40C,g_radiatorSteamVolume,wave i (i1a): same relink as g_carFireVolume
 0x004A1D14,g_fxListNext,m22p: not address-taken (one load and one store in 0x17E8A0); relink m22p_2 on ltcgfull_i18 without its export: +1 -0 (0x17E8A0)
 0x0054F46C,g_breakerRandScale,g4: not address-taken (128 fmul and one store). Alone neutral (relink g4_1 on ltcgfull_i18: 0 gained 0 lost); with audio/trafficaudio's g_linkEscapeBreakerRand and traffic/trafficwreck's ReadValue(const T &) gone (relink g4_4): +0x183140 +0x184BE0 -0x1A6070
 0x004A1C74,g_reqPauseOn,esc14: escaping it loses 0x13F10 in ltcgfull (0x4A1Bxx-0x4A1Fxx: likely function-local or explicitly zero-initialised statics)
@@ -24,16 +24,16 @@ address,name,evidence
 0x00557838,g_feFadeDuration,esc14: 0x7BC60 0x85590 (one of 0x557838/A68/A6C, 0x411560)
 0x00411560,g_sfx,esc14: 0x7BC60 0x85590
 0x003F7278,g_3F7278,esc14: 0x165460 CB3CrashCameraDirector::Init (escaping it moves its load below the two this-> stores)
-0x003EC930,g_sfxScaleC,esc639: 0x715F0 CB3CarAwardPage::Release (esc632 made SetMusicMode read it; escaping it moves the movss below the byte stores; harnesses keep it unescaped)
+0x003EC930,g_menuMusicFadeScale,esc639: 0x715F0 CB3CarAwardPage::Release (esc632 made SetMusicMode read it; escaping it moves the movss below the byte stores; harnesses keep it unescaped)
 0x00499D20,g_trafficHornCycle,esc639 batch: read by 0x1a8c90 0x1a9360 0x1a9600 (gained with DATADEFS_ESCAPE=all; whole batch measured together)
-0x004A1EEC,g_streamBaseVolume,esc639 batch: 0x1cc3e0 0x1cc700 0x1cd620
-0x004A1EF0,g_audio4A1EF0,esc639 batch: 0x1cc3e0 0x1cc700 0x1cd620
+0x004A1EEC,g_streamBasePitch,esc639 batch: 0x1cc3e0 0x1cc700 0x1cd620
+0x004A1EF0,g_engineVolumeScale,esc639 batch: 0x1cc3e0 0x1cc700 0x1cd620
 0x00570848,g_fe_570848,esc639 batch: 0xc9870 0xc9f50 0xca090
 0x00570868,g_fe_570868,esc639 batch: 0xc9870 0xc9f50 0xca090
 0x0057087C,g_fe_57087C,esc639 batch: 0xc9870 0xc9f50 0xca090
 0x0057198C,g_fe_57198C,esc639 batch: 0xe6b70 0xe78b0
 0x003EBDC0,g_netStampLead8,esc639 batch: 0x110280
-0x003EBFD0,g_audio3EBFD0,esc639 batch: 0x269d0
+0x003EBFD0,g_soundPitchScale,esc639 batch: 0x269d0
 0x003EBFD4,g_sfxVolumeCfg,esc639 batch: 0x135040
 0x003EBFD8,g_sfxVolumeGroup,esc639 batch: 0x135040
 0x003EC438,g_eaTraxDir,esc639 batch: 0x153390
@@ -69,7 +69,7 @@ address,name,evidence
 0x004A1D40,g_hudMaxPools,esc639 batch: 0x53de0
 0x004A1D8C,g_netClockFlag,esc639 batch: 0x110280
 0x004A1F70,g_vecOrigin,esc639 batch: 0x1a8c90
-0x004A3490,g_fe_4A3490,esc639 batch: 0xe78b0
+0x004A3490,g_zeroRowColour,esc639 batch: 0xe78b0
 0x0054F374,g_hudGridBottom,esc639 batch: 0x51c70
 0x0054F394,g_hudGridTop,esc639 batch: 0x51c70
 0x0054F8F0,g_hudViewHeight,esc639 batch: 0x53700

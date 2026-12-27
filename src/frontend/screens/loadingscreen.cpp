@@ -43,7 +43,7 @@ inline float UnplacedConstants204(float r) { return r * krPopupWidth; }
 #include <stdlib.h>
 
 void __stdcall RenderLoadingFrame(float t);         // 0x0002F650 (radialblur.cpp)
-void Func_77BC0();                                  // 0x00077BC0
+void ShowLoadPicture();                                  // 0x00077BC0
 
 extern const float krBackgroundMenuExtentY;         // 0x0056FDE8 (background.cpp's copy of the screen height)
 
@@ -80,7 +80,7 @@ static __forceinline void ShowLoadBackdrop(CB3BackgroundComponent *w, bool backd
 
 // FUNCTION: 0x000778d0 ?Activate@CB3LoadingScreenPage@@QAE_NXZ
 // Becomes the current screen and sets up the loading overlay for the front-end's load mode
-// (g_fe_463AF0): 0 only picks the race music, 1/3 show the fader with a backdrop, 2 also starts the
+// (g_eventState): 0 only picks the race music, 1/3 show the fader with a backdrop, 2 also starts the
 // wait for the next picture. The locals `current` and `mode` must stay.
 bool CB3LoadingScreenPage::Activate()
 {
@@ -91,7 +91,7 @@ bool CB3LoadingScreenPage::Activate()
         g_feFade.m_loading = false;
     }
     g_feFade.m_screen = this;
-    int mode = g_fe_463AF0;
+    int mode = g_eventState;
     g_feFade.m_startFlag = false;
     g_feFade.m_timer = 0.0f;
     g_feFade.m_phase = 2;
@@ -124,10 +124,10 @@ void CB3LoadingScreenPage::Update()
     if (g_feFade.m_carSlotsWait) {
         if (g_carSlots.UpdateLoadPicture()) {
             g_feFade.m_carSlotsWait = false;
-            Func_77BC0();
+            ShowLoadPicture();
         }
     }
-    if (g_fe_463AF0 == 0) {
+    if (g_eventState == 0) {
         int count = *(int *)((char *)&g_game + 0x2D0A0);
         float f = (float)count * 0.142857149f;
         f = f * g_k3A69B4;
@@ -153,7 +153,7 @@ static const int kTextIdsCars[13] = { 0x8D4, 0x94C, 0x958, 0x95B, 0x937, 0x93A, 
 // Starts the loading overlay: shows the fader with the loaded picture and its hint text; the picture's name
 // begins with GNRL (general), CARS or another kind and a number. m_textureId must be read before the layers,
 // these from g_widgetMgr.m_background and not through `w`, and m_handle set before `pos`.
-void Func_77BC0()
+void ShowLoadPicture()
 {
     int kind = 0;
     CB3BackgroundComponent *w = &g_widgetMgr.m_background;

@@ -95,7 +95,7 @@ extern "C" __declspec(dllexport) int HarnessEntry(int index)
 
 // ---- 0x9D490's callees ----
 bool g_titleKeySet;
-void *volatile g_escapeJoin[] = { &g_graphicsManager.m_pal50 /* i8o: the game reads it again after each call */, &g_titleKeySet, &g_fe_463B70, &g_fe_463B74 };
+void *volatile g_escapeJoin[] = { &g_graphicsManager.m_pal50 /* i8o: the game reads it again after each call */, &g_titleKeySet, &g_onlineCarId, &g_onlineCarIdHi };
 // 0xFD710 / 0xFD720 (netsession.cpp): taken by address only.
 void NetSessionLobbyCallbackA(void *session) { g_onlSink[26] = (int)session; g_onlClob(); }
 void NetSessionLobbyCallbackB(void *session) { g_onlSink[27] = (int)session; g_onlClob(); }

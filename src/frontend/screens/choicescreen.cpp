@@ -66,7 +66,7 @@ bool __stdcall ChoiceViewShow(CChoiceView *self, int mode)
     view->m_page = mode;
     if (mode == 0)
         view->m_openRow = mode;
-    Func_89C70(self);
+    LayoutChoicePage(self);
     return true;
 }
 
@@ -149,7 +149,7 @@ void CB3RecordsSelectPage::Update()
                 view->m_openRow = 0;
                 view->m_firstChoice = view->m_choiceA;
                 view->m_page = 1;
-                Func_89C70((CChoiceView *)this);
+                LayoutChoicePage((CChoiceView *)this);
                 break;
             }
         } else {
@@ -178,7 +178,7 @@ void CB3RecordsSelectPage::Update()
                     view->m_page = 0;
                     break;
                 }
-                Func_89C70((CChoiceView *)this);
+                LayoutChoicePage((CChoiceView *)this);
                 break;
             case 0:
                 g_feFade.m_result = 3;
@@ -211,7 +211,7 @@ typedef char CheckSize_CChoiceLayoutView[sizeof(CChoiceLayoutView) == 0x70 ? 1 :
 // Lays the choice screen out: fills the three item texts for the shown page, builds the vertical
 // menu and sets the title, or leaves the new title id for the title widget when it is still up.
 // (Update 0x89A20 jumps to it at 0x89B34/0x89B48/0x89B5D.)
-void Func_89C70(CChoiceView *self)
+void LayoutChoicePage(CChoiceView *self)
 {
     CChoiceLayoutView *view = (CChoiceLayoutView *)self;
     if (g_widgetMgr.m_vSelect.m_active)

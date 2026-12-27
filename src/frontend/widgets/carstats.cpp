@@ -493,7 +493,7 @@ void CB3CarViewComponent::UpdateTurntable(int dt)
     g_invViewWidth = 1.0f / g_viewCamera.m_viewWindow.x;
 }
 
-extern float g_fe_3EB140[3];            // 0x003EB140: 145, 185, 145 (camera swing angles)
+extern float g_unlockCameraAngles[3];            // 0x003EB140: 145, 185, 145 (camera swing angles)
 
 // FUNCTION: 0x000c0960
 // The camera of the unlock screens. m_shot is the shot, m_shotTime its clock: 0 waits for the car, 1 moves across its front, 2
@@ -511,7 +511,7 @@ void CB3CarViewComponent::UpdateUnlockCamera(int dt)
     switch (m_shot) {
     case 0: {
         float t = m_shotTime * 0.33333334f;
-        cam = CMatrix::Rotation(kTurnAxis, g_fe_3EB140[0]);
+        cam = CMatrix::Rotation(kTurnAxis, g_unlockCameraAngles[0]);
         cam.row[3] = LerpCall(kSwingStart, kSwingEnd, t);
         if (!m_flashing) {
             if (t > 1.0f && m_slotB != -1) {
@@ -537,7 +537,7 @@ void CB3CarViewComponent::UpdateUnlockCamera(int dt)
         float m = MinF(h * krFrontDistancePerHeight, lim);
         float y = m + bz;
         float k = h * krFrontHeightShare;
-        cam = CMatrix::Rotation(cam.row[1], (g_fe_3EB140[2] - g_fe_3EB140[1]) * u + g_fe_3EB140[1]);
+        cam = CMatrix::Rotation(cam.row[1], (g_unlockCameraAngles[2] - g_unlockCameraAngles[1]) * u + g_unlockCameraAngles[1]);
         CMatrix r2;
         r2 = CMatrix::Rotation(cam.row[0], -5.0f);
         CMatrix r = cam * r2;
@@ -760,4 +760,4 @@ void CB3CarViewComponent::Release()
 
 #include "core/vec2init.h"
 #include "core/vec4init.h"
-float g_fe_3EB140[3] = { 145.0f, 185.0f, 145.0f };       // 0x003EB140
+float g_unlockCameraAngles[3] = { 145.0f, 185.0f, 145.0f };       // 0x003EB140

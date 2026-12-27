@@ -19,9 +19,9 @@
 #include "core/textbank.h"
 
 extern struct CFeHelpText g_feHelp;  // 0x0046889C
-#define g_fe_46889C IN_OBJECT(g_feHelp, 0, CFeHelpText *)  // 0x0046889C
+#define g_singleHelp IN_OBJECT(g_feHelp, 0, CFeHelpText *)  // 0x0046889C
 extern const unsigned short g_feBlankText[];     // 0x38F358
-void *volatile g_74750Escape[] = { &g_fe_46889C };
+void *volatile g_74750Escape[] = { &g_singleHelp };
 
 // 0xE2840 IsSelectedLocked (this=ECX).
 bool CB3SatNavComponent::IsSelectedLocked()

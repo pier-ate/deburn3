@@ -259,7 +259,7 @@ void CInput::GetPads(CPad *out[kNumPads], char player)
     }
 }
 
-#define g_752D80 IN_OBJECT(g_world, 0x144380, bool *)  // 0x00752D80
+#define g_crashSceneActive IN_OBJECT(g_world, 0x144380, bool *)  // 0x00752D80
 
 // FUNCTION: 0x00017c50
 // Runs the two motors of one player for a frame. Returns true when an output changed (the
@@ -276,7 +276,7 @@ bool CInput::UpdateRumble(char player)
             CRacer *racer = &g_raceState.racerPool[player];
             if (racer && (racer->progress.out || racer->progress.state == 3))
                 stop[player] = true;
-            if (g_752D80 || g_noFrontEndReturn || racer->progress.state == 0)
+            if (g_crashSceneActive || g_noFrontEndReturn || racer->progress.state == 0)
                 stop[player] = true;
         } else
             stop[player] = true;

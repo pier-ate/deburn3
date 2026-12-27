@@ -67,10 +67,10 @@ void CGameOptions::Apply()
 void CGameOptions::ApplySound()
 {
     g_soundMgr.SetSfxVolume(sfxVolume * g_k3A7ED8);
-    g_sfxVolume = musicVolume * g_k3A7ED8;
-    g_sfxVolume2 = g_sfxVolume;
-    g_sfxLevelA = g_sfxScaleA * g_sfxVolume;
-    g_sfxLevelB = g_sfxScaleB * g_sfxVolume;
+    g_musicPlayerVolume = musicVolume * g_k3A7ED8;
+    g_sfxVolume2 = g_musicPlayerVolume;
+    g_djLineVolume = g_djVolumeScale * g_musicPlayerVolume;
+    g_identVolume = g_identVolumeScale * g_musicPlayerVolume;
     if (stereo) {
         g_soundMono = false;
         if (g_sfxAltMixer)

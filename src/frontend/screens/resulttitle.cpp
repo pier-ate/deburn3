@@ -100,7 +100,7 @@ void CB3EventFinishedPage::ShowResult()
         view->m_leaveTime = g_audioTime + krTwoPlayerWaitSeconds;
         return;
     }
-    if (g_fe_5A3759)
+    if (g_onlineStage)
         view->m_leaveTime = g_audioTime + krOnlineWaitSeconds;
     else
         view->m_leaveTime = -1.0f;
@@ -159,9 +159,9 @@ void CB3EventFinishedPage::Update()
             return;
         // ONLY-MATCHING: volatile
         CModeIface *MATCH_VOLATILE mode = *(CModeIface **)((char *)g_session + 0x1B8);
-        short place = (short)PlaceByScoreF(g_73B8AC, g_netSession.m_localPlayerId) + 1;
+        short place = (short)PlaceByScoreF(g_localFinishTime, g_netSession.m_localPlayerId) + 1;
         g_raceState.racerPool[0].progress.rank = place;
-        *(short *)&g_block73B8A0 = place;
+        *(short *)&g_localFinishedScore = place;
         OnRaceFinished(&g_frontEndRequest);
         ShowResult();
         view->m_commitTime = -1.0f;

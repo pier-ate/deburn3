@@ -47,7 +47,7 @@ extern const CgsID g_events[kNumEvents] = {             // 0x0039DF38 id, or the
 extern const int g_eventKinds[kNumEvents] = {           // 0x0039E180 EventKindText
 #include "eventkinds.inc"
 };
-extern const char g_eventSelectable[kNumEvents] = {     // 0x0039E2A8 profile/profile.cpp Profile_1C9D0
+extern const char g_eventSelectable[kNumEvents] = {     // 0x0039E2A8 profile/profile.cpp EvaluateTrackUnlocking
 #include "eventselectable.inc"
 };
 extern const signed char g_eventRank[kNumEvents] = {     // 0x0039E2F8
@@ -98,8 +98,8 @@ extern const CgsID g_bonusEvents[] = {                  // 0x0039E828
 #include "bonusevents.inc"
 };
 // The marker's path to each event on the satellite navigation screen (frontend/widgets/satnav.cpp).
-extern SPickList2 g_fe_41A360[28];
-SPickList2 g_fe_41A360[28] = {                          // 0x0041A360
+extern SPickList2 g_eventPaths[28];
+SPickList2 g_eventPaths[28] = {                          // 0x0041A360
 #include "eventpaths.inc"
 };
 #endif
@@ -345,7 +345,7 @@ static __forceinline int EventResult(SProfileRecord *profile, int event)
 }
 
 struct SProfileRecord;
-bool __stdcall Func_1E1A0(int best, SProfileRecord *profile, int event);    // 0x0001E1A0 (profile/profile)
+bool __stdcall IsNewRace(int best, SProfileRecord *profile, int event);    // 0x0001E1A0 (profile/profile)
 
 // FUNCTION: 0x00158400
 // The state of a course on the map, from its unlocked events: 0 none, 1 one is open or can still be improved, 2 one that 0x1E1A0
@@ -364,7 +364,7 @@ int GetRegionCourseStatus(int region, int course, SProfileRecord *profile)
             if (!(EventResult(profile, e) > 0)) {
                 if (GetEventType(e) == 2)
                     status = 3;
-                else if (Func_1E1A0(best, profile, e))
+                else if (IsNewRace(best, profile, e))
                     status = 2;
                 else if (status != 2 && status != 3)
                     status = 1;

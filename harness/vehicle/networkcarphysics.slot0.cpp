@@ -21,12 +21,12 @@ void __stdcall ClearCrashingBodies(CEntityTable *table, int index)
     g_s0fp();
 }
 #define g_racerTimers IN_OBJECT(g_world, 0x3c418, CRacerTimer (*)[8])  // 0x0064AE18
-#define g_64ACE8 IN_OBJECT(g_world, 0x3c2e8, char (*)[0x100])  // 0x0064ACE8
+#define g_crashActionDirector IN_OBJECT(g_world, 0x3c2e8, char (*)[0x100])  // 0x0064ACE8
 // g_carMgr (0x0064B310) holds polymorphic cars: raw storage.
 extern "C" char g_carMgrStorage0[0xE6C90];
 char g_carMgrStorage0[0xE6C90];
 #pragma comment(linker, "/alternatename:?g_carMgr@@3UCCarMgr@@A=_g_carMgrStorage0")
-void *volatile harness_escape_slot0[] = { g_racerTimers, g_64ACE8, g_carMgrStorage0 };
+void *volatile harness_escape_slot0[] = { g_racerTimers, g_crashActionDirector, g_carMgrStorage0 };
 
 // 0x10DD20 (this=EBX, zeroA=EAX, slot=ECX, table and zeroB on the stack, ret 8): esc15 recipe.
 static int g_rdArr[8];

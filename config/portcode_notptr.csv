@@ -6,6 +6,6 @@ site,target,note
 0x00374464,0x00200010,the ctype word table 0x374360.. (0x00100010 0x00200010)
 0x0076BD9C,0x00200010,DOLBY DSP image (DSP code words, not x86 pointers)
 0x0076BC68,0x00219A00,DOLBY DSP image (DSP code words, not x86 pointers)
-0x003EA370,0x002C8000,vertex shader microcode g_vs3EA338+0x38 (`mov r12.z c[100].x`); 0x2C8000 is a .CRT$XCU initialiser body
+0x003EA370,0x002C8000,vertex shader microcode g_vsBlurCode+0x38 (`mov r12.z c[100].x`); 0x2C8000 is a .CRT$XCU initialiser body
 0x003A8294,0x00040310,NV2A push-buffer method words g_pushWords3A8280 (0x00040310 = one word to method 0x310)
 0x003CCAD8,0x0021B100,16-byte numeric records 0x3CCA80.. ({0xFFFF0000 0x55555555 lo hi}); 0x21B100 is only called directly

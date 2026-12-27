@@ -281,8 +281,8 @@ extern "C" __declspec(dllexport) void HarnessEntryDraw(CModelDrawView *m)
 
 // 0x18CBC0: lea eax,[ebp+0x128c74]; call (this-like block in EAX); result tested (test al,al).
 struct SStreamCopy;
-bool Func_18CBC0(SStreamCopy *self);
+bool CopyWorldStreamIndex(SStreamCopy *self);
 extern "C" __declspec(dllexport) void HarnessEntryArena(SStreamCopy *self)
 {
-    g_sink = Func_18CBC0(self);
+    g_sink = CopyWorldStreamIndex(self);
 }

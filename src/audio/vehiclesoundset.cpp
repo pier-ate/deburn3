@@ -95,7 +95,7 @@ extern bool g_ambTuningRegistered;      // 0x004A1DCC
 static inline void SoundCurveSetDefaults(CSoundCurve *c)
 {
     c->m_pitchBase = 0.5f;
-    if (g_752D80)
+    if (g_crashSceneActive)
         c->m_maxDistance = g_k3A2808;            // 500.0f; must be the named constant
     else
         c->m_maxDistance = 50.0f;
@@ -110,13 +110,13 @@ static inline void SoundCurveSetDefaults(CSoundCurve *c)
 }
 
 // Tuning constants of VehicleSlotEngineStep (.data at 0x003EC308..0x003EC324).
-extern float g_slotStepScale;           // 0x003EC308 2.0
-extern float g_slotStepGain;            // 0x003EC310 250
-extern float g_slotStepLoFrac;          // 0x003EC314 0.3
-extern float g_slotStepHiFrac;          // 0x003EC318 0.8
-extern float g_slotStepBlend;           // 0x003EC31C 0.5
-extern float g_slotStepPeriodMin;       // 0x003EC320 10
-extern float g_slotStepPeriodMax;       // 0x003EC324 40
+extern float g_offroadSaturationTime;           // 0x003EC308 2.0
+extern float g_offroadMaxAmplitude;            // 0x003EC310 250
+extern float g_offroadStartSpeed;          // 0x003EC314 0.3
+extern float g_offroadEndSpeed;          // 0x003EC318 0.8
+extern float g_offroadLerpTime;           // 0x003EC31C 0.5
+extern float g_offroadPeriodMin;       // 0x003EC320 10
+extern float g_offroadPeriodMax;       // 0x003EC324 40
 
 // Sound/Esm value-DB registration state (.data). The two ids are lazily reset from -1.
 extern const char *g_esmCfgPath;        // 0x003EC2DC "../export/ValueDB/Sound/Esm.cfg"
@@ -128,8 +128,8 @@ extern float g_esmAirSatTime;           // 0x003EC2FC
 extern float g_esmAirSatScalar;         // 0x003EC300
 extern float g_esmLandModTime;          // 0x003EC304
 extern float g_esmOffroadPeriod;        // 0x003EC30C
-extern float g_slotStepScale, g_slotStepGain, g_slotStepLoFrac, g_slotStepHiFrac, g_slotStepBlend,
-             g_slotStepPeriodMin, g_slotStepPeriodMax;
+extern float g_offroadSaturationTime, g_offroadMaxAmplitude, g_offroadStartSpeed, g_offroadEndSpeed, g_offroadLerpTime,
+             g_offroadPeriodMin, g_offroadPeriodMax;
 
 // FUNCTION: 0x00148c10 ?Init@CWaveBank@@QAEXXZ
 void CWaveBank::Init()
@@ -156,20 +156,20 @@ void CWaveBank::Init()
     g_valueDB->m_registry.RegisterFloat("Time Till Full Air Saturation", g_esmGroup, &g_esmAirSatTime, g_esmCfgPath, 0.0f, 0.0f, 0, 0);
     g_valueDB->m_registry.RegisterFloat("Full Air Saturation Scalar", g_esmGroup, &g_esmAirSatScalar, g_esmCfgPath, 0.0f, 0.0f, 0, 0);
     g_valueDB->m_registry.RegisterFloat("Time to modulate on landing", g_esmGroup, &g_esmLandModTime, g_esmCfgPath, 0.0f, 0.0f, 0, 0);
-    g_valueDB->m_registry.RegisterFloat("Time Till Full Offroad Saturation", g_esmGroup, &g_slotStepScale, g_esmCfgPath, 0.0f, 0.0f, 0, 0);
+    g_valueDB->m_registry.RegisterFloat("Time Till Full Offroad Saturation", g_esmGroup, &g_offroadSaturationTime, g_esmCfgPath, 0.0f, 0.0f, 0, 0);
     g_valueDB->m_registry.RegisterFloat("Offroad Oscillator period", g_esmGroup, &g_esmOffroadPeriod, g_esmCfgPath, 0.0f, 0.0f, 0, 0);
-    g_valueDB->m_registry.RegisterFloat("Offroad Max Amplitude", g_esmGroup, &g_slotStepGain, g_esmCfgPath, 0.0f, 0.0f, 0, 0);
-    g_valueDB->m_registry.RegisterFloat("Offroad Modulation Start Speed (percent of top)", g_esmGroup, &g_slotStepLoFrac, g_esmCfgPath, 0.0f, 0.0f, 0, 0);
-    g_valueDB->m_registry.RegisterFloat("Offroad Modulation End Speed (percent of top)", g_esmGroup, &g_slotStepHiFrac, g_esmCfgPath, 0.0f, 0.0f, 0, 0);
-    g_valueDB->m_registry.RegisterFloat("Offroad Modulation Period Min", g_esmGroup, &g_slotStepPeriodMin, g_esmCfgPath, 0.0f, 0.0f, 0, 0);
-    g_valueDB->m_registry.RegisterFloat("Offroad Modulation Period Max", g_esmGroup, &g_slotStepPeriodMax, g_esmCfgPath, 0.0f, 0.0f, 0, 0);
-    g_valueDB->m_registry.RegisterFloat("Offroad Lerp time", g_esmGroup, &g_slotStepBlend, g_esmCfgPath, 0.0f, 0.0f, 0, 0);
+    g_valueDB->m_registry.RegisterFloat("Offroad Max Amplitude", g_esmGroup, &g_offroadMaxAmplitude, g_esmCfgPath, 0.0f, 0.0f, 0, 0);
+    g_valueDB->m_registry.RegisterFloat("Offroad Modulation Start Speed (percent of top)", g_esmGroup, &g_offroadStartSpeed, g_esmCfgPath, 0.0f, 0.0f, 0, 0);
+    g_valueDB->m_registry.RegisterFloat("Offroad Modulation End Speed (percent of top)", g_esmGroup, &g_offroadEndSpeed, g_esmCfgPath, 0.0f, 0.0f, 0, 0);
+    g_valueDB->m_registry.RegisterFloat("Offroad Modulation Period Min", g_esmGroup, &g_offroadPeriodMin, g_esmCfgPath, 0.0f, 0.0f, 0, 0);
+    g_valueDB->m_registry.RegisterFloat("Offroad Modulation Period Max", g_esmGroup, &g_offroadPeriodMax, g_esmCfgPath, 0.0f, 0.0f, 0, 0);
+    g_valueDB->m_registry.RegisterFloat("Offroad Lerp time", g_esmGroup, &g_offroadLerpTime, g_esmCfgPath, 0.0f, 0.0f, 0, 0);
     g_esmRegistered = true;
 }
-#define g_racerModels73A1A8 IN_OBJECT(g_world, 0x12b7a8, char *(*)[])  // 0x0073A1A8 per racer slot: the car model view (+0x50 the loaded model data)
+#define g_racerModelTable IN_OBJECT(g_world, 0x12b7a8, char *(*)[])  // 0x0073A1A8 per racer slot: the car model view (+0x50 the loaded model data)
 extern CRandom g_rand4A1BE0;            // 0x004A1BE0
 void GetVehicleModelPath(CgsID id, bool high, char *out);
-// LoadSet reads the offroad tuning CWaveBank::Init registers (g_slotStepBlend 0x3EC31C, g_slotStepPeriodMin/Max
+// LoadSet reads the offroad tuning CWaveBank::Init registers (g_offroadLerpTime 0x3EC31C, g_slotStepPeriodMin/Max
 // 0x3EC320/0x3EC324).
 
 // FUNCTION: 0x00148ee0
@@ -184,9 +184,9 @@ bool CVehicleSoundSet::LoadSet(char kind, CgsID id, int c)
     switch (*(int *)(s + 0x38)) {
     case 0:
         if (*(bool *)(s + 0x5E))
-            *(int *)(s + 0x34) = *(int *)(*(char **)(g_racerModels73A1A8[c] + 0x50) + 0x16DC);
+            *(int *)(s + 0x34) = *(int *)(*(char **)(g_racerModelTable[c] + 0x50) + 0x16DC);
         else
-            *(int *)(s + 0x34) = *(int *)(*(char **)(g_racerModels73A1A8[c] + 0x50) + 0x16E0);
+            *(int *)(s + 0x34) = *(int *)(*(char **)(g_racerModelTable[c] + 0x50) + 0x16E0);
         *(int *)(s + 0x38) = 2;
     // fall through
     case 2:
@@ -206,11 +206,11 @@ bool CVehicleSoundSet::LoadSet(char kind, CgsID id, int c)
         *(float *)(s + 0x48) = 0.0f;
         *(float *)(s + 0x4C) = 0.0f;
         *(float *)(s + 0x40) = 0.0f;
-        *(float *)(s + 0x58) = g_slotStepBlend;
+        *(float *)(s + 0x58) = g_offroadLerpTime;
         float r = (float)g_rand4A1BE0.Int() * g_breakerRandScale;
-        *(float *)(s + 0x50) = r * (g_slotStepPeriodMax - g_slotStepPeriodMin) + g_slotStepPeriodMin + 0.001f;
+        *(float *)(s + 0x50) = r * (g_offroadPeriodMax - g_offroadPeriodMin) + g_offroadPeriodMin + 0.001f;
         r = (float)g_rand4A1BE0.Int() * g_breakerRandScale;
-        *(float *)(s + 0x54) = r * (g_slotStepPeriodMax - g_slotStepPeriodMin) + g_slotStepPeriodMin + 0.001f;
+        *(float *)(s + 0x54) = r * (g_offroadPeriodMax - g_offroadPeriodMin) + g_offroadPeriodMin + 0.001f;
         s[0x5C] = 0;
         s[0x61] = 0;
         break;
@@ -306,33 +306,33 @@ void VehicleSlotEngineStep(CEngineAudioParams *params, CVoiceJitter *slot, CEngi
         st->m_blend = st->m_blend - g_frameTime;
         st->m_level = st->m_level + g_frameTime;
     } else {
-        st->m_blend = g_slotStepBlend;
+        st->m_blend = g_offroadLerpTime;
         st->m_level = 0.0f;
     }
-    float lo = car->m_limit * g_slotStepLoFrac;
-    float hi = car->m_limit * g_slotStepHiFrac;
+    float lo = car->m_limit * g_offroadStartSpeed;
+    float hi = car->m_limit * g_offroadEndSpeed;
     float mph = car->m_speed * g_k38994C;
     float c = ClampF(mph, lo, hi);
     float range = hi - lo;
     float t = 0.0f;
     if (!IsNearZero(range))
         t = c / range;
-    float level = MinF(g_slotStepScale, st->m_level);
+    float level = MinF(g_offroadSaturationTime, st->m_level);
     st->m_level = level;
-    float w = level / g_slotStepScale * t;
+    float w = level / g_offroadSaturationTime * t;
     float sinPrev = Sin(frame / st->m_prevPeriod);
     float sinCur = Sin(frame / st->m_period);
     float wob;
     if (st->m_blend > 0.0f) {
-        wob = (1.0f - st->m_blend / g_slotStepBlend) * (sinCur - sinPrev) + sinPrev;
+        wob = (1.0f - st->m_blend / g_offroadLerpTime) * (sinCur - sinPrev) + sinPrev;
     } else {
         wob = sinCur;
         st->m_prevPeriod = st->m_period;
-        st->m_blend = g_slotStepBlend;
+        st->m_blend = g_offroadLerpTime;
         float rnd = (float)(unsigned)g_rand4A1BE0.Int() * g_breakerRandScale;
-        st->m_period = rnd * (g_slotStepPeriodMax - g_slotStepPeriodMin) + g_slotStepPeriodMin;
+        st->m_period = rnd * (g_offroadPeriodMax - g_offroadPeriodMin) + g_offroadPeriodMin;
     }
-    float gw = g_slotStepGain * w;
+    float gw = g_offroadMaxAmplitude * w;
     params->rpm = gw * wob + params->rpm;
 }
 
@@ -645,13 +645,13 @@ extern int g_esmId2;
 extern float g_esmAirSatTime;
 extern float g_esmAirSatScalar;
 extern float g_esmLandModTime;
-extern float g_slotStepScale;
+extern float g_offroadSaturationTime;
 extern float g_esmOffroadPeriod;
-extern float g_slotStepGain;
-extern float g_slotStepLoFrac;
-extern float g_slotStepHiFrac;
-extern float g_slotStepBlend;
-extern float g_slotStepPeriodMin;
-extern float g_slotStepPeriodMax;
+extern float g_offroadMaxAmplitude;
+extern float g_offroadStartSpeed;
+extern float g_offroadEndSpeed;
+extern float g_offroadLerpTime;
+extern float g_offroadPeriodMin;
+extern float g_offroadPeriodMax;
 extern bool g_ambTuningRegistered;
 extern bool g_esmRegistered;

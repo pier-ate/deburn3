@@ -70,7 +70,7 @@ inline float UnplacedConstants122(float r) { return r * krPopupWidth; }
 
 // ONLY-MATCHING: takes these addresses, so that the compiler reads the globals again after stores through pointers. The
 // linker drops the array.
-__declspec(selectany) void *volatile g_linkEscapeSession[] = { &g_session, &g_textBank, &g_73B8A8 };
+__declspec(selectany) void *volatile g_linkEscapeSession[] = { &g_session, &g_textBank, &g_localFinishState };
 
 #include "app/appstate.h"
 #include "frontend/menuflow.h"
@@ -390,7 +390,7 @@ void FillCrashResults(CFrontEndRequest *block)
         }
     }
 }
-void Func_61F20(char *table);
+void FillOnlineTeamResult(char *table);
 
 // FUNCTION: 0x00060f60
 // Result layout of the versus/online block: how the local score compares with the other side picks the
@@ -415,7 +415,7 @@ void FillTwoPlayerCrashResults(CFrontEndRequest *block)
     } else {
         opponentPool = (char *)&g_raceState.racerPool[1] + 0x16D0;
         if (!block->m_teams) {
-            int myScore = g_73B938;
+            int myScore = g_localCrashScore;
             int theirScore = *(int *)((char *)&g_raceState.racerPool[1] + 0x1768);
             if (myScore > theirScore) {
                 block->m_wins[0] = 1;
@@ -442,14 +442,14 @@ void FillTwoPlayerCrashResults(CFrontEndRequest *block)
     if (block->m_online) {
         if (!block->m_moreRounds) {
             block->m_titleStyle = 0xD;
-            Func_61F20((char *)block);
+            FillOnlineTeamResult((char *)block);
         }
     } else {
         int theirScore = *(int *)(opponentPool + 0x98);
-        if (g_73B938 > theirScore)
+        if (g_localCrashScore > theirScore)
             block->m_titleStyle = 0xB;
         else
-            block->m_titleStyle = (g_73B938 < theirScore) ? 12 : 10;
+            block->m_titleStyle = (g_localCrashScore < theirScore) ? 12 : 10;
     }
     int flags = block->m_statRows;
     block->m_statRows = flags | 0x80;
@@ -528,15 +528,15 @@ void FillGrandPrixResults(CFrontEndRequest *block)
     block->m_moreRounds = block->m_round < block->m_numRounds;
     block->m_recordRows = 0xD;
     int headingId;
-    if (*(short *)&g_block73B8A0 == 6) {
+    if (*(short *)&g_localFinishedScore == 6) {
         headingId = 0x324;
         block->m_headingStyle = 4;
     } else {
         headingId = 0x34A;
         block->m_headingStyle = 1;
     }
-    int place = *(short *)&g_block73B8A0;
-    int titleId = g_73B8A8;
+    int place = *(short *)&g_localFinishedScore;
+    int titleId = g_localFinishState;
     int captionId = place + 0x34E;
     if (titleId == 2)
         titleId = 0x257;
@@ -583,7 +583,7 @@ void FillGrandPrixResults(CFrontEndRequest *block)
 
 // FUNCTION: 0x00061370
 // Layout and texts for a series event of type 8, a race with only a winner and a loser: they depend on the finishing
-// place (g_block73B8A0's first word). Must stay a switch, although it has one case.
+// place (g_localFinishedScore's first word). Must stay a switch, although it has one case.
 void FillFaceOffResults(CFrontEndRequest *block)
 {
     block->m_recordRows = 13;
@@ -593,7 +593,7 @@ void FillFaceOffResults(CFrontEndRequest *block)
     if (sess)
         block->m_E0 = sess[0x78];
     int t0, t1, t2;
-    switch (*(short *)&g_block73B8A0) {
+    switch (*(short *)&g_localFinishedScore) {
     case 1:
         t0 = 0x32A; t1 = 0x32C; t2 = 0x32E;
         block->m_headingStyle = 1;
@@ -613,7 +613,7 @@ void FillFaceOffResults(CFrontEndRequest *block)
 
 // FUNCTION: 0x00061420
 // Sets up the result screen layout for the lobby/online outcome: picks the title, heading and
-// caption text ids and the mode by the lobby state (g_73B8A8 2/3) or by the finishing place in g_block73B8A0.
+// caption text ids and the mode by the lobby state (g_localFinishState 2/3) or by the finishing place in g_localFinishedScore.
 void FillRaceResults(CFrontEndRequest *block)
 {
     block->m_recordRows = 0xD;
@@ -622,20 +622,20 @@ void FillRaceResults(CFrontEndRequest *block)
     int titleId;
     int headingId;
     int captionId;
-    if (g_73B8A8 == 2) {
+    if (g_localFinishState == 2) {
         headingId = 0x257;
         block->m_medal = 3;
         captionId = 0x318;
         block->m_headingStyle = 4;
         titleId = headingId;
-    } else if (g_73B8A8 == 3) {
+    } else if (g_localFinishState == 3) {
         headingId = 0x345;
         block->m_medal = 3;
         captionId = 0x318;
         block->m_headingStyle = 4;
         titleId = headingId;
     } else {
-        short place = *(short *)&g_block73B8A0;
+        short place = *(short *)&g_localFinishedScore;
         switch (place) {
         case 1:
             headingId = 0x321;
@@ -663,9 +663,9 @@ void FillRaceResults(CFrontEndRequest *block)
         }
         if (!block->m_inSeries) {
             block->m_medal = 3;
-            captionId = *(short *)&g_block73B8A0 + 0x318;
+            captionId = *(short *)&g_localFinishedScore + 0x318;
         }
-        titleId = *(short *)&g_block73B8A0 + 0x30C;
+        titleId = *(short *)&g_localFinishedScore + 0x30C;
         if (titleId >= 0xF90)
             goto skipTitle;
     }
@@ -705,7 +705,7 @@ static __forceinline void FormatCaption(const UTF16 *text, const UTF16 *fmt, UTF
 
 // FUNCTION: 0x000615d0
 // Sets up the result screen layout for an online Road Rage: the three texts and the mode
-// by how the race ended (g_73B8A8) and whether every racer has finished; the 0x359 caption is a format
+// by how the race ended (g_localFinishState) and whether every racer has finished; the 0x359 caption is a format
 // string filled with a racer's name. Each arm at the end must call FormatCaption itself.
 void FillOnlineRoadRageResults(CFrontEndRequest *block)
 {
@@ -714,13 +714,13 @@ void FillOnlineRoadRageResults(CFrontEndRequest *block)
     bool flagA = false;
     bool flagB = false;
     int first, second, third;
-    if (g_73B8A8 == 2) {
+    if (g_localFinishState == 2) {
         second = 0x257;
         block->m_medal = 3;
         third = 0xF90;
         block->m_headingStyle = 4;
         first = second;
-    } else if (g_73B8A8 == 3) {
+    } else if (g_localFinishState == 3) {
         second = 0x345;
         block->m_medal = 3;
         third = 0x318;
@@ -740,14 +740,14 @@ void FillOnlineRoadRageResults(CFrontEndRequest *block)
                 i++;
             }
         }
-        if ((g_73B8A8 == 1) && (*(bool *)((char *) & g_raceState.racerPool[0] + 0x1770))) {
+        if ((g_localFinishState == 1) && (*(bool *)((char *) & g_raceState.racerPool[0] + 0x1770))) {
             block->m_headingStyle = 4;
             first = 0x36F;
             second = 0x359;
             third = 0xF90;
             flagB = true;
-        } else if (!(g_73B8A8 == 4 && !(*(bool *)((char *) & g_raceState.racerPool[0] + 0x1770)) && !allDone)) {
-            switch (g_73B8A8) {
+        } else if (!(g_localFinishState == 4 && !(*(bool *)((char *) & g_raceState.racerPool[0] + 0x1770)) && !allDone)) {
+            switch (g_localFinishState) {
             case 1 :
                 flagA = false;
                 break;
@@ -800,7 +800,7 @@ void FillOnlineRoadRageResults(CFrontEndRequest *block)
 
 // FUNCTION: 0x000617d0
 // Fills the request with the result layout of a Road Rage: the first text by how the race
-// ended (g_73B8A8); then, for a ranked result (m_inSeries), heading/caption/mode by the player's rank,
+// ended (g_localFinishState); then, for a ranked result (m_inSeries), heading/caption/mode by the player's rank,
 // otherwise by whether the race value beats the track record.
 void FillRoadRageResults(CFrontEndRequest *block)
 {
@@ -811,7 +811,7 @@ void FillRoadRageResults(CFrontEndRequest *block)
     block->m_pointRows[2] = false;
     block->m_pointRows[3] = false;
     int firstTextId;
-    switch (g_73B8A8) {
+    switch (g_localFinishState) {
     case 4:
     case 5:
         firstTextId = 0x330;
@@ -1010,7 +1010,7 @@ void ResetFrontEndRequest(CFrontEndRequest *request)
 // FUNCTION: 0x00061bf0
 // Resets the request's per-session state (only when the reset flag at +0x39D is set): the two
 // seven-entry tables, the profile counters, the -1 list heads and the twelve "unlocked" slots.
-void Func_61BF0(CFrontEndRequest *request)
+void ResetAwardState(CFrontEndRequest *request)
 {
     if (!request->m_awardsShown)
         return;
@@ -1130,7 +1130,7 @@ void __stdcall ApplyPendingProfile(CFrontEndRequest *req, int delta, int a, int 
     if (req->m_dirty) {
         req->m_dirty = false;
         SProfileRecord *profile = g_profile;
-        ProfileAdd(delta, profile, a, b);
+        AddCrashDamage(delta, profile, a, b);
         ApplyProfile(profile);
         RefreshMenuLists(req);
     }
@@ -1153,7 +1153,7 @@ void CFrontEndRequest::CacheSessionFlags()
     CB3StageLogic *mode = *(CB3StageLogic **)((char *)g_session + 0x1B8);
     m_inSeries = *(void **)((char *)g_session + 0x1BC) == (void *)&g_game.series;
     m_twoPlayers = ((g_session && (void *)g_session == (void *)&g_special) || mode->IsCooperative() || mode->IsCrashBattle()) ? 1 : 0;
-    m_online = g_fe_5A3759;
+    m_online = g_onlineStage;
     m_onlinePending = m_online;
     bool b;
     if (!g_session)
@@ -1173,7 +1173,7 @@ void CFrontEndRequest::CacheSessionFlags()
 // FUNCTION: 0x00061f20
 // Net game: when the table's state byte is 0xD and its flags are set, the state becomes 0xB, 10 or
 // 12 by comparing the local racer's counter with the last known player's slot. `table` is the request.
-void Func_61F20(char *table)
+void FillOnlineTeamResult(char *table)
 {
     if (table[0xDF] == 0xD && table[0xD8] && !table[0xD7] && table[0xD5]) {
         int id = -1;
@@ -1184,10 +1184,10 @@ void Func_61F20(char *table)
         SNetSlot *slot = g_netSession.FindSlot(id);
         if (slot && *((char *)*(void **)((char *)g_session + 0x1B8) + 0x73)) {
             int other = *(int *)((char *)slot + 0x40);
-            if (g_73B938 > other)
+            if (g_localCrashScore > other)
                 table[0xDF] = 0xB;
             else
-                table[0xDF] = (g_73B938 < other) ? 12 : 10;
+                table[0xDF] = (g_localCrashScore < other) ? 12 : 10;
         }
     }
 }
@@ -1195,8 +1195,8 @@ void Func_61F20(char *table)
 // ---- The end-of-race request (race finish, then results screen) ----
 struct SRecords;
 bool __stdcall SubmitRaceRecords(SRecords *records, int flags, bool twoPlayers);       // 0x1EE80 (profile/records)
-void SelectEventOrVehicle(int level, SProfileRecord *record);                          // 0x1DFC0 (profile/profile)
-void __stdcall Profile_1B820(int amount, SProfileRecord *record, CgsID car, CgsID track, bool flag);  // 0x1B820
+void SetChallengeMedalPending(int level, SProfileRecord *record);                          // 0x1DFC0 (profile/profile)
+void __stdcall IncreaseTakeDownTotal(int amount, SProfileRecord *record, CgsID car, CgsID track, bool flag);  // 0x1B820
 void AddClamped(SProfileRecord *record, int amount);                                   // 0x1B6F0
 void MarkGoals(SProfileRecord *record, const unsigned *mask);                          // 0x1BC90
 extern int g_44D670;                    // 0x0044D670 (SubmitRaceRecords' result code)
@@ -1289,7 +1289,7 @@ void __stdcall OnRaceFinished(const void *request)
             level = 0;
             break;
         }
-        SelectEventOrVehicle(level, g_profile);
+        SetChallengeMedalPending(level, g_profile);
     }
     SProfileRecord *prof = g_profile;
     char *p = (char *)prof;
@@ -1307,7 +1307,7 @@ void __stdcall OnRaceFinished(const void *request)
             if (req->m_online && req->m_twoPlayers)
                 req->m_dirty = true;
             else
-                ProfileAdd(*(int *)(res + 0x98), prof, (int)track, (int)(track >> 32));
+                AddCrashDamage(*(int *)(res + 0x98), prof, (int)track, (int)(track >> 32));
             if (req->m_online)
                 ++*(int *)(p + 0x338);
             else
@@ -1326,7 +1326,7 @@ void __stdcall OnRaceFinished(const void *request)
                 ++*(int *)(p + 0x334);
             else
                 ++*(int *)(p + 0x33C);
-            Profile_1B820(*(int *)(res + 0x68), prof, car, track, req->m_online);
+            IncreaseTakeDownTotal(*(int *)(res + 0x68), prof, car, track, req->m_online);
             prof->UpdateLongestOncoming(*(float *)(res + 0x5C), car, track);
             AddClamped(prof, *(int *)(res + 0x4C));
             MarkGoals(prof, (const unsigned *)res);
@@ -1356,8 +1356,8 @@ void __stdcall OnRaceFinished(const void *request)
 // The menu lists: what g_calculatedData has open and g_profileCopyB, its copy from before the race, has not.
 #define g_tourRaceArgs IN_OBJECT(g_eventRequest, 0xc0, int (*)[])  // 0x00463BB0 (src/track/tournament.cpp)
 int __fastcall NextOpenCup(int cup, int unusedEdx, int unusedStack);    // 0x1BDB0 (profile.cpp)
-bool __stdcall Func_1E3D0(bool flag, SProfileRecord *record, int region);   // 0x1E3D0 (profile.cpp)
-bool __stdcall Func_1E4C0(bool flag, SProfileRecord *record, int region);   // 0x1E4C0 (profile.cpp)
+bool __stdcall RegionHasNewEvent(bool flag, SProfileRecord *record, int region);   // 0x1E3D0 (profile.cpp)
+bool __stdcall RegionHasJustUnlockedEvent(bool flag, SProfileRecord *record, int region);   // 0x1E4C0 (profile.cpp)
 
 // The first index after `cur` set in the first table but not in the second (-1 = none).
 static __forceinline int NextUnset(const bool *a, const bool *b, int n, int cur)
@@ -1435,16 +1435,16 @@ void __stdcall RefreshMenuLists(CFrontEndRequest *request)
     request->m_regionMovie = -1;
     int currentRegion = g_tourRaceArgs[8];
     for (int region = 0; region < 3; region++) {
-        if (region != currentRegion && Func_1E3D0(IsPlain(profile), profile, region)) {
-            if (currentRegion != 0 && Func_1E4C0(IsPlain(profile), profile, 0)) {
+        if (region != currentRegion && RegionHasNewEvent(IsPlain(profile), profile, region)) {
+            if (currentRegion != 0 && RegionHasJustUnlockedEvent(IsPlain(profile), profile, 0)) {
                 request->m_regionMovie = 0;
                 return;
             }
-            if (currentRegion != 1 && Func_1E4C0(IsPlain(profile), profile, 1)) {
+            if (currentRegion != 1 && RegionHasJustUnlockedEvent(IsPlain(profile), profile, 1)) {
                 request->m_regionMovie = 1;
                 return;
             }
-            if (currentRegion != 2 && Func_1E4C0(IsPlain(profile), profile, 2))
+            if (currentRegion != 2 && RegionHasJustUnlockedEvent(IsPlain(profile), profile, 2))
                 request->m_regionMovie = 2;
             return;
         }

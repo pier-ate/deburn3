@@ -83,7 +83,7 @@ struct CPartFx
 extern int g_partPairTable[];           // 0x003EBF8C (part -> paired part)
 
 // 0x1293D0 (part=EDX, ECX unused, fx and v on the stack, ret 8).
-void __stdcall Func_1293D0(int part, CPartFx *fx, const CVec4 *v);
+void __stdcall AimPartAt(int part, CPartFx *fx, const CVec4 *v);
 
 // 0x1280C0 (this=EDI, a=ECX, b=EDX, c and d on the stack, ret 8): view of an object whose +4 holds
 // a block with the point array at +8.
@@ -236,7 +236,7 @@ struct SPartBoxPts { CVec4 c[12]; };                           // twelve points:
 SPartBoxPts *PartBoxFromVerts(const SPartVertRef *src, SPartBoxPts *box);
 
 // 0x128180 (hull=EAX, src=EDX, caller-pop): fills the twelve-point hull block at hull->m_arr.
-void BuildHull128180(CPartHull *hull, const CVec4 *src);
+void BuildPartHull(CPartHull *hull, const CVec4 *src);
 
 // 0x130C80: probes the part box corners against the collision mesh (this=EDX, eighteen stack pointers, ret 0x48).
 struct SPartBoxCorners                  // the box block at this+0x14

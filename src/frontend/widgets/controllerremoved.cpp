@@ -109,8 +109,8 @@ void CB3ControllerRemovedComponent::Reset()
 }
 
 #include "core/vec2init.h"
-extern SVec2Init g_fe_406E10Data;  // 0x00406E10 how far the frame reaches beyond the text (6, 6)
-#define g_fe_406E10 ((CVec2 &)g_fe_406E10Data)
+extern SVec2Init g_controllerMessageMarginData;  // 0x00406E10 how far the frame reaches beyond the text (6, 6)
+#define g_controllerMessageMargin ((CVec2 &)g_controllerMessageMarginData)
 
 // Must stay a wrapper: a direct call of FormatInt (0x589E0) from CreateEntry changes the registers of WStrFormat (0x1B2FF0).
 static __forceinline void EntryFormatInt(const int *value, UTF16 *dst, const UTF16 *fmt)
@@ -155,7 +155,7 @@ void CB3ControllerRemovedComponent::CreateEntry(unsigned char slot, char car)
     black.y = 0.0f;
     black.z = 0.0f;
     black.w = 1.0f;
-    const CVec2 &pad = g_fe_406E10;
+    const CVec2 &pad = g_controllerMessageMargin;
     // m_label[slot] must be read at each use
     CVec2 size = m_label[slot]->size + pad * 2.0f;
     m_frame[slot]->Place(m_label[slot]->pos - pad, CVec2(0.0f, 0.0f), size, black, Draw2DSprite);
@@ -191,4 +191,4 @@ void CB3ControllerRemovedComponent::MakeBackdrop()
 
 #include "core/startvalue.h"
 #include "core/vec2init.h"
-SVec2Init g_fe_406E10Data(6.0f, 6.0f);           // 0x00406E10
+SVec2Init g_controllerMessageMarginData(6.0f, 6.0f);           // 0x00406E10

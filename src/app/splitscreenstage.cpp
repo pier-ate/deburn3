@@ -76,7 +76,7 @@ void CB3TwoPlayerSplitScreenStage::Reset()
 // Starts the race: a pad for each player, two views (one while a replay is shown) and the HUD for two. False while not ready.
 bool CB3TwoPlayerSplitScreenStage::Start()
 {
-    g_fe_5A3759 = false;
+    g_onlineStage = false;
     bool started = false;
     if (g_memoryManager.m_modeHold <= 0) {
         if (g_memoryManager.mode != 2)
@@ -101,10 +101,10 @@ bool CB3TwoPlayerSplitScreenStage::Start()
         g_graphicsManager.SetSplitViews();
     g_hudManager.m_174 = mode->HudLayout();
     g_hudManager.SetViews(2);
-    g_40E128 = 2;
+    g_audioNumPlayers = 2;
     g_initialMenuState = 0x94413FC035B0F871ui64;
-    g_race2E1ED = true;
-    g_race2E1F0 = 0;
+    g_frameSaverOn = true;
+    g_frameTimerMode = 0;
     return true;
 }
 

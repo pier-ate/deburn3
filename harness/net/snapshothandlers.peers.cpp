@@ -1,4 +1,4 @@
-// Stand-ins for HandlePeerList (0xFDE90) and the join handler (0xFDBA0): the front-end flow state
+// Stand-ins for HandleStartCountdown (0xFDE90) and the join handler (0xFDBA0): the front-end flow state
 // machine (real SetState), the front-end globals and the race/mode objects.
 #include "common/pin.h"
 #include "common/conv.h"

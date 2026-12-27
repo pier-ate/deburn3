@@ -122,7 +122,7 @@ struct CTrackAudio
 };
 
 #define g_trackAudio IN_OBJECT(g_soundMgr, 0x3f60, CTrackAudio *)  // 0x0040F270
-extern float g_audio3EC410;                 // 0x003EC410 (0.8f: volume of the track loops)
+extern float g_carFireVolume;                 // 0x003EC410 (0.8f: volume of the track loops)
 
 // A voice that plays a stream from disc; CTrackAudio +0x884/+0x888 are the two for crashes.
 struct CStreamVoice

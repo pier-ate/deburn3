@@ -360,7 +360,7 @@ static const int kVariantMode0[3]  = { 0, 1, 3 };       // 0x3900E0
 static const int kVariantMode1[2]  = { 0, 1 };          // 0x3900EC
 static const int kVariantMode23[1] = { 2 };             // 0x3900F4
 
-template <class T> static inline T &At79590(void *base, int offset) { return *(T *)((char *)base + offset); }
+template <class T> static inline T &PageAt(void *base, int offset) { return *(T *)((char *)base + offset); }
 
 // FUNCTION: 0x00079590 ?UpdateScroll@CB3MultiplayerGameOptionsPage@@
 // Left/right on the selected row of the event-setup screen: changes the
@@ -370,7 +370,7 @@ void CB3MultiplayerGameOptionsPage::UpdateScroll()
 {
     CONV_STACK_THIS();
     void *p = this;
-    int mode = At79590<int>(p, 0x20);
+    int mode = PageAt<int>(p, 0x20);
     int *cur;
     int hi;
     int lo;
@@ -378,35 +378,35 @@ void CB3MultiplayerGameOptionsPage::UpdateScroll()
     switch (mode) {
     case 2:
     case 3:
-        variant = kVariantMode23[At79590<unsigned short>(p, 0x24)];
+        variant = kVariantMode23[PageAt<unsigned short>(p, 0x24)];
         break;
     default:
-        variant = kVariantMode0[At79590<unsigned short>(p, 0x24)];
+        variant = kVariantMode0[PageAt<unsigned short>(p, 0x24)];
         break;
     case 1:
-        variant = kVariantMode1[At79590<unsigned short>(p, 0x24)];
+        variant = kVariantMode1[PageAt<unsigned short>(p, 0x24)];
         break;
     }
 
     switch (variant) {
     default:
-        hi = At79590<int>(p, 0xEC);
-        cur = &At79590<int>(p, 0x6B4);
+        hi = PageAt<int>(p, 0xEC);
+        cur = &PageAt<int>(p, 0x6B4);
         lo = 0;
         break;
     case 3:
-        cur = &At79590<int>(p, 0x6C0);
-        lo = At79590<unsigned short>(p, 0xC8);
-        hi = At79590<unsigned short>(p, 0xCA) + 1;
+        cur = &PageAt<int>(p, 0x6C0);
+        lo = PageAt<unsigned short>(p, 0xC8);
+        hi = PageAt<unsigned short>(p, 0xCA) + 1;
         break;
     case 2:
-        hi = At79590<int>(p, 0x6B0);
-        cur = &At79590<int>(p, 0x6BC);
+        hi = PageAt<int>(p, 0x6B0);
+        cur = &PageAt<int>(p, 0x6BC);
         lo = 0;
         break;
     case 1:
-        hi = At79590<int>(p, 0x1E0);
-        cur = &At79590<int>(p, 0x6B8);
+        hi = PageAt<int>(p, 0x1E0);
+        cur = &PageAt<int>(p, 0x6B8);
         lo = 0;
         break;
     }
@@ -431,21 +431,21 @@ void CB3MultiplayerGameOptionsPage::UpdateScroll()
     if (*cur == old)
         return;
 
-    int row = At79590<unsigned short>(p, 0x24);
+    int row = PageAt<unsigned short>(p, 0x24);
     unsigned char type = g_widgetMgr.m_vOptionsSelect.Items()[row].type;
     if (type != 0 && type != 6)
         g_widgetMgr.m_vOptionsSelect.SetItem(row, *cur, krItemTextCentreX[type]);
     if (variant != 0)
         return;
 
-    if (At79590<int>(p, 0x6B4) == 0) {
-        At79590<CgsID>(p, 0xF0) = PickRandomTrackA();
-        At79590<int>(p, 0x1E0) = 1;
+    if (PageAt<int>(p, 0x6B4) == 0) {
+        PageAt<CgsID>(p, 0xF0) = PickRandomTrackA();
+        PageAt<int>(p, 0x1E0) = 1;
     } else {
         SProfileRecord *profile = g_profile;
-        int region = At79590<int>(p, 0xCC + At79590<int>(p, 0x6B4) * 4);
-        At79590<CgsID>(p, 0xF0) = PickRandomTrackAInRegion(region);
-        At79590<int>(p, 0x1E0) = 1;
+        int region = PageAt<int>(p, 0xCC + PageAt<int>(p, 0x6B4) * 4);
+        PageAt<CgsID>(p, 0xF0) = PickRandomTrackAInRegion(region);
+        PageAt<int>(p, 0x1E0) = 1;
         for (int i = 0; i < g_game.trackList.count; i++) {
             CgsID id = g_game.trackList.ids[i];
             char name[CGSID_MAX_CHARS + 1];
@@ -458,19 +458,19 @@ void CB3MultiplayerGameOptionsPage::UpdateScroll()
                 continue;
             if (g_game.trackList.GetRegion(id) != region)
                 continue;
-            At79590<CgsID>(p, 0xF0 + At79590<int>(p, 0x1E0) * 8) = id;
+            PageAt<CgsID>(p, 0xF0 + PageAt<int>(p, 0x1E0) * 8) = id;
             int index = FindTrackIndex(id);
-            At79590<int>(p, 0x190 + At79590<int>(p, 0x1E0) * 4) = index > -1 ? g_optionTextIds[index] : 0x4E9;
-            At79590<int>(p, 0x1E0)++;
+            PageAt<int>(p, 0x190 + PageAt<int>(p, 0x1E0) * 4) = index > -1 ? g_optionTextIds[index] : 0x4E9;
+            PageAt<int>(p, 0x1E0)++;
         }
     }
-    At79590<int>(p, 0x6B8) = 0;
-    mode = At79590<int>(p, 0x20);
+    PageAt<int>(p, 0x6B8) = 0;
+    mode = PageAt<int>(p, 0x20);
     if (mode >= 0 && mode <= 1) {
-        g_widgetMgr.m_vOptionsSelect.SetItemEnabled(1, At79590<int>(p, 0x1E0) > 1);
+        g_widgetMgr.m_vOptionsSelect.SetItemEnabled(1, PageAt<int>(p, 0x1E0) > 1);
         type = g_widgetMgr.m_vOptionsSelect.Items()[1].type;
         if (type != 0 && type != 6)
-            g_widgetMgr.m_vOptionsSelect.SetItem(1, At79590<int>(p, 0x6B8), krItemTextCentreX[type]);
+            g_widgetMgr.m_vOptionsSelect.SetItem(1, PageAt<int>(p, 0x6B8), krItemTextCentreX[type]);
     }
 }
 

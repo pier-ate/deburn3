@@ -571,7 +571,7 @@ void __stdcall UpdateCrashingTraffic(CFlowCarView *car, CFlowMark *mark, CRandom
 // FUNCTION: 0x0010d9e0
 // Where a contact point (in the car's space) lies on the car's box, seen from above: the side (*quadrant: 0 = +z, 1 = -z,
 // 2 = -x, 3 = +x) and the corner (*edge: 1 to 4, 0 = no corner).
-void __stdcall Func_10D9E0(const CVec4 *pt, const CVec4 *box, int *quadrant, int *edge)
+void __stdcall FindBoxSide(const CVec4 *pt, const CVec4 *box, int *quadrant, int *edge)
 {
     CVec4 dead;
     float u = (pt->x - box[1].x) / (box->x - box[1].x);
@@ -693,14 +693,14 @@ struct IMvpCrashFlow
     virtual void Slot3(int what, void *arg);
 };
 
-// One racer slot's crash record in the crash table (g_64ACE8 + 0x110 + slot * 0x3C).
+// One racer slot's crash record in the crash table (g_crashActionDirector + 0x110 + slot * 0x3C).
 struct SMvpCrashRec
 {
     int   quadrant;     // +0x00 0..3 from the signs of the two local contact z
     int   kind;         // +0x04 crash kind: 1..10 car pairs, 0xB wall, 0xC another slot's record
-    int   quadA;        // +0x08 Func_10D9E0 of the own box
+    int   quadA;        // +0x08 FindBoxSide of the own box
     int   edgeA;        // +0x0C
-    int   quadB;        // +0x10 Func_10D9E0 of the other box
+    int   quadB;        // +0x10 FindBoxSide of the other box
     int   edgeB;        // +0x14
     char  side;         // +0x18 hit at 45..135 degrees to the other's heading
     char  hard;         // +0x19 the other is of type 3/4/5/8/11
@@ -783,8 +783,8 @@ void CSlotCar::StartRaceCarCrashing(void *table, int zeroB, int slot, int zeroA)
 #pragma inline_depth()
             }
             boxB = CrashAt<const CVec4 *>(CrashAt<char *>(pair, 0x28), 8);
-            Func_10D9E0(&la, CrashAt<const CVec4 *>(CrashAt<char *>((char *)zeroB, 0x24), 8), &rec->quadA, &rec->edgeA);
-            Func_10D9E0(&lb, boxB, &rec->quadB, &rec->edgeB);
+            FindBoxSide(&la, CrashAt<const CVec4 *>(CrashAt<char *>((char *)zeroB, 0x24), 8), &rec->quadA, &rec->edgeA);
+            FindBoxSide(&lb, boxB, &rec->quadB, &rec->edgeB);
             rec->side = 0;
             if (la.z > 0.0f) {
                 float ang = AngleBetween(fwd, fwdB);
@@ -1143,7 +1143,7 @@ void __stdcall HandleCrashingVehicleVehicleCollision(CRandom *rng, SCrashHit *hi
                 CrashStartPart(dyn, &box.hi, rng, rel.z);
                 if (!g_game.IsCrashMode())
                     return;
-                if (g_fe_5A3759)
+                if (g_onlineStage)
                     return;
                 oth->m_boostTime = g_worldTime;
                 return;
@@ -1169,7 +1169,7 @@ void SCrashCar::ExplodeVehicle(const CPartVec3 *vel, int unused, float limit, bo
         DoCrashBreakerBlast((CCarMgr *)&g_carMgr, (CCarView *)this, 1, 0);
         if (!noNet)
             g_netSession.SendExplodedTraffic(m_2429);
-        if (g_fe_5A3759) {
+        if (g_onlineStage) {
             buf = kPartAxisY;
             ((CSlotCar *)this)->FireAirRamWithDirection(0x10, 0.5f, &buf);
         } else if (limit > ((const float *)vel)[2] * krSideHitShare) {

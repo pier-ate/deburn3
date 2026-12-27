@@ -32,10 +32,10 @@
 #include "assets/events.h"
 
 // Members of the event request and of the screens, by their place.
-#define g_fe_463B08 IN_OBJECT(g_eventRequest, 0x18, int *)  // 0x00463B08
-#define g_fe_463C3C IN_OBJECT(g_eventRequest, 0x14c, int *)  // 0x00463C3C (g_tourEvent + 0xC)
+#define g_requestNumOpponents IN_OBJECT(g_eventRequest, 0x18, int *)  // 0x00463B08
+#define g_requestWorldEnv IN_OBJECT(g_eventRequest, 0x14c, int *)  // 0x00463C3C (g_tourEvent + 0xC)
 #define g_fe_55BD84 IN_OBJECT(g_screenMgr, 0x29f4, int (*)[4])  // 0x0055BD84
-#define g_fe_55B6D8 IN_OBJECT(g_screenMgr, 0x2348, unsigned (*)[5])  // 0x0055B6D8 saved tour pick: track lo/hi, event lo/hi, +0x10
+#define g_singleEventPick IN_OBJECT(g_screenMgr, 0x2348, unsigned (*)[5])  // 0x0055B6D8 saved tour pick: track lo/hi, event lo/hi, +0x10
 
 // FUNCTION: 0x00069e40 ?OnMessage@CB3OnePlayerModeSelectState@@UAEXHHHH@Z
 // m_data[0] is the step: 0 the menu of the kinds of event, 1 the screen for choosing the event. When that is done the
@@ -65,15 +65,15 @@ void CB3OnePlayerModeSelectState::OnMessage(int msg, int a, int b, int c)
                     CgsID event = GetPickedCrashEvent((const SCrashEventPick *)&g_screenMgr.m_crashJunctionSelect);
                     g_tourTrack = GetEventTrack(event);
                     g_tourEvent = event;
-                    g_fe_463B08 = 0;
+                    g_requestNumOpponents = 0;
                 } else {
-                    ((unsigned *)&g_tourTrack)[0] = g_fe_55B6D8[0];
-                    ((unsigned *)&g_tourTrack)[1] = g_fe_55B6D8[1];
-                    ((unsigned *)&g_tourEvent)[0] = g_fe_55B6D8[2];
-                    ((unsigned *)&g_tourEvent)[1] = g_fe_55B6D8[3];
-                    g_fe_463B08 = g_fe_55B6D8[4];
+                    ((unsigned *)&g_tourTrack)[0] = g_singleEventPick[0];
+                    ((unsigned *)&g_tourTrack)[1] = g_singleEventPick[1];
+                    ((unsigned *)&g_tourEvent)[0] = g_singleEventPick[2];
+                    ((unsigned *)&g_tourEvent)[1] = g_singleEventPick[3];
+                    g_requestNumOpponents = g_singleEventPick[4];
                 }
-                g_fe_463C3C = 0;
+                g_requestWorldEnv = 0;
                 g_tourSetup.index = 0;
                 g_tourSetup.cls[0] = 9;
                 g_menuFlow.SetState(kMenuStateCarSelect, 0);
@@ -112,8 +112,8 @@ void CB3OnePlayerModeSelectState::ResetPick()
     g_tourSetup.index = 0;
     g_tourTrack = 0;
     g_tourEvent = 0;
-    g_fe_463B08 = 5;
-    g_fe_463C3C = 0;
+    g_requestNumOpponents = 5;
+    g_requestWorldEnv = 0;
     g_fe_55BD84[0] = 0;
     g_fe_55BD84[1] = 0;
     g_fe_55BD84[2] = 0;

@@ -158,10 +158,10 @@ void __stdcall ScreenSetMask(CB3PostEventPage *screen, unsigned __int64 mask)
 }
 
 // FUNCTION: 0x00087830
-void Func_87830()
+void RefreshLateResults()
 {
-    Func_E9C50(&g_widgetMgr.m_postEvent);
-    Func_61F20(g_463C78);
+    RefreshMissingResults(&g_widgetMgr.m_postEvent);
+    FillOnlineTeamResult(g_raceRequest);
     ShowWinnerCaption(g_frontEndRequest.m_titleStyle, &g_widgetMgr.m_heading);
 }
 
@@ -171,7 +171,7 @@ void CMaskScreenView::RefreshButtons()
 {
     CONV_ALIGN_NEED();                  // must stay: its callers 0x877D0, 0x87600 and 0x87790 align the stack for it
     unsigned __int64 mask = 0;
-    if (g_fe_5A3759) {
+    if (g_onlineStage) {
         if (g_widgetMgr.m_vSelect.m_active) {
             mask = 4;
             if (m_listCount > 1)
@@ -382,7 +382,7 @@ bool CMaskScreenView::PromptCountdownStart()
 
 // The pick-list help text of the screen (0x46889C, one entry).
 extern struct CFeHelpText g_feHelp;  // 0x0046889C
-#define g_fe_46889C IN_OBJECT(g_feHelp, 0, CFeHelpText *)  // 0x0046889C
+#define g_singleHelp IN_OBJECT(g_feHelp, 0, CFeHelpText *)  // 0x0046889C
 
 // Must be a helper: the `ready || m_loadingShown` value is then made once and stored once.
 static __forceinline void SetW0D80Flag(bool b) { RawAt<bool>(&g_widgetMgr.m_prompts, 0xAC) = b; }
@@ -406,10 +406,10 @@ void CB3PostEventPage::Update()
             RawAt<short>(&g_widgetMgr.m_heading, 0x24) = 0xC1;
             bank = g_textBank->strings;
             const unsigned short *help = g_textBank->strings[0xC1];
-            g_fe_46889C.list.pos = 0;
-            g_fe_46889C.text = help;
-            g_fe_46889C.list.count = 1;
-            g_widgetMgr.m_helpBar.SetHelp(&g_fe_46889C, krPopupTop, &g_fe_46889C.list, 0);
+            g_singleHelp.list.pos = 0;
+            g_singleHelp.text = help;
+            g_singleHelp.list.count = 1;
+            g_widgetMgr.m_helpBar.SetHelp(&g_singleHelp, krPopupTop, &g_singleHelp.list, 0);
         } else {
             RawAt<int>(&g_widgetMgr.m_heading, 0x20) = view->m_caption;
             g_widgetMgr.m_helpBar.Release();
@@ -453,18 +453,18 @@ void CB3PostEventPage::Update()
 // In the back branch the two reads and the four stores must keep their order.
 void CMaskScreenView::UpdateInput(COnlinePlayerInput *player)
 {
-    if (g_fe_5A3759) {
+    if (g_onlineStage) {
         switch (m_promptKind) {
         case 0:
             UpdateResults(player);
             UpdateAutoLeave();
             return;
         case 1:
-            Func_88170(this);
+            PollSelectPrompt(this);
             UpdateAutoLeave();
             return;
         case 2:
-            Func_88230(MaskViewArg(this));
+            PollConfirmPrompt(MaskViewArg(this));
             UpdateAutoLeave();
             return;
         case 3:
@@ -504,14 +504,14 @@ void CMaskScreenView::UpdateInput(COnlinePlayerInput *player)
         PlayFeStartSound();
     }
 }
-void Func_88720();
+void LeavePostEventPage();
 
 // FUNCTION: 0x00088170
 // The "select" prompt: answer 5 goes back to the results, answer 4 leaves.
-void __stdcall Func_88170(CMaskScreenView *view)
+void __stdcall PollSelectPrompt(CMaskScreenView *view)
 {
     if (RawAt<char>(RawAt<void *>(g_session, 0x1B8), 0x5D))
-        Func_88720();
+        LeavePostEventPage();
     if (g_widgetMgr.m_messageBox.Poll(0, true) == 5) {
         view->m_promptKind = 0;
         g_widgetMgr.m_messageBox.DoRelease();
@@ -524,18 +524,18 @@ void __stdcall Func_88170(CMaskScreenView *view)
         PlayFeStartSound();
     }
 }
-void Func_88720();
+void LeavePostEventPage();
 
 // FUNCTION: 0x00088230
-// The "confirm" prompt (`view` is not used): leaves (Func_88720) when
+// The "confirm" prompt (`view` is not used): leaves (LeavePostEventPage) when
 // the session flag is set or everyone finished; answer 5 goes to phase 4 (back sound), answer 4
 // to phase 3 (start sound).
-void __stdcall Func_88230(SMaskViewArg view)
+void __stdcall PollConfirmPrompt(SMaskViewArg view)
 {
     if (RawAt<char>(RawAt<void *>(g_session, 0x1B8), 0x5D))
-        Func_88720();
+        LeavePostEventPage();
     if (NetAllPlayersFinished())
-        Func_88720();
+        LeavePostEventPage();
     if (g_widgetMgr.m_messageBox.Poll(0, true) == 5) {
         g_feFade.m_result = 0x45;
         g_feFade.m_startFlag = false;
@@ -550,11 +550,11 @@ void __stdcall Func_88230(SMaskViewArg view)
         PlayFeStartSound();
     }
 }
-void Func_88720();
+void LeavePostEventPage();
 
 // FUNCTION: 0x00088380
 // The countdown prompt: answer 1 leaves for phase 3 (state 0x45); otherwise the timer runs down
-// and the screen is left (Func_88720) when it expires or every player finished, else the
+// and the screen is left (LeavePostEventPage) when it expires or every player finished, else the
 // remaining time is formatted into the prompt text.
 void CMaskScreenView::PromptCountdown()
 {
@@ -573,7 +573,7 @@ void CMaskScreenView::PromptCountdown()
     float left = *timer - g_timeStep;
     *timer = left;
     if (left < 0.0f || NetAllPlayersFinished()) {
-        Func_88720();
+        LeavePostEventPage();
         return;
     }
     FormatTextNumber((UTF16 *)m_countdownText, 0x126, left);
@@ -583,7 +583,7 @@ void CMaskScreenView::PromptCountdown()
     else
         prompt->SetText((const unsigned short *)m_countdownText);
 }
-void Func_88720();
+void LeavePostEventPage();
 
 // FUNCTION: 0x00088490 ?UpdateResults@CMaskScreenView@@
 // The results prompt of the mask screen: the status mask says which button was pressed. Bit
@@ -604,7 +604,7 @@ void CMaskScreenView::UpdateResults(COnlinePlayerInput *player)
             PlayFeStartSound();
         } else if (b) {
             if (NetAllPlayersFinished()) {
-                Func_88720();
+                LeavePostEventPage();
             } else {
                 g_feFade.m_result = 0x43;
                 g_feFade.m_startFlag = false;
@@ -621,11 +621,11 @@ void CMaskScreenView::UpdateResults(COnlinePlayerInput *player)
         }
     }
     if (RawAt<char>(RawAt<void *>(g_session, 0x1B8), 0x5D))
-        Func_88720();
+        LeavePostEventPage();
     if (m_canAccept && RawAt<unsigned short>(player, 0x40)) {
         if (c) {
             if (NetAllPlayersFinished()) {
-                Func_88720();
+                LeavePostEventPage();
                 return;
             }
             g_feFade.m_result = 0x43;
@@ -647,7 +647,7 @@ void CMaskScreenView::UpdateResults(COnlinePlayerInput *player)
 // FUNCTION: 0x00088720
 // Leaves the screen: the session mode (slot 37 = 5) or the game owner flags the players, then the
 // fade-out phase starts and the confirm jingle plays once.
-void Func_88720()
+void LeavePostEventPage()
 {
     CModeIface *mode = *(CModeIface **)((char *)g_session + 0x1B8);
     if (mode->GetOnlineGameModeType() == 5 || g_netSession.IsGameOwner())
@@ -668,7 +668,7 @@ void CMaskScreenView::UpdateAutoLeave()
     m_finishedTime += g_timeStep;
     if (m_finishedTime > 115.0f) {                // must be a plain number
         if ((m_mask & 0x200000ui64) == 0x200000ui64) {
-            Func_88720();
+            LeavePostEventPage();
             return;
         }
         if (m_canAccept) {

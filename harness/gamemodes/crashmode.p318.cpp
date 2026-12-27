@@ -13,8 +13,8 @@ static volatile int g_sink318;
 
 struct CB3EffectsManager { char pad[0x20]; };
 CB3EffectsManager g_effectsManager;                         // 0x005A9A00
-#define g_55A120 IN_OBJECT(g_screenMgr, 0xd90, char (*)[16])  // 0x0055A120
-void *volatile g_p318Esc[] = { &g_effectsManager, g_55A120, &g_hudHidden, &g_breakerState };
+#define g_crashAftermathPage IN_OBJECT(g_screenMgr, 0xd90, char (*)[16])  // 0x0055A120
+void *volatile g_p318Esc[] = { &g_effectsManager, g_crashAftermathPage, &g_hudHidden, &g_breakerState };
 
 // 0x17390 (real body shape): this=EAX, returns AL.
 CLink *volatile g_special318;
@@ -32,9 +32,9 @@ void FeExitScreen() { g_fp318(); }
 void NotifyLeader() { g_sinkB318 = 1; g_fp318(); }
 void ReturnToFrontEnd() { g_sinkC318 = 2; g_fp318(); }
 // 0x17E0C0: state=EDI.
-// esc359: the real body over a BreakerId(EAX, ECX) stand-in gives EDI (audit SAME) but 0x26050 399 -> 403: not kept.
-// w49h: the real body (src/fx/crashcount.cpp) over a BreakerId stand-in (state=EAX, car=ECX).
-int BreakerId(CBreakerState *state, int car)
+// esc359: the real body over a CrashedCarValue(EAX, ECX) stand-in gives EDI (audit SAME) but 0x26050 399 -> 403: not kept.
+// w49h: the real body (src/fx/crashcount.cpp) over a CrashedCarValue stand-in (state=EAX, car=ECX).
+int CrashedCarValue(CBreakerState *state, int car)
 {
     g_sink318 = (int)state;
     g_fp318();
@@ -45,7 +45,7 @@ void BreakerRefresh(CBreakerState *state)
 {
     for (int i = 0; i < 0x42; i++) {
         if (state->m_cars[i])
-            state->m_carValues[i] = BreakerId(state, state->m_cars[i]);
+            state->m_carValues[i] = CrashedCarValue(state, state->m_cars[i]);
     }
     state->m_4a8 = false;
 }

@@ -30,7 +30,7 @@ char g_netStorage[0x31000];
 #define g_netSession (*(CNetSession *)g_netStorage)
 char g_player[0x20000];
 char g_car[0x2000];
-void *volatile harness_escape[] = { &g_game, &g_raceState, &g_735524, g_trafficVehicleIds, g_laneValues, g_breakerIdBase, &g_breakerRandScale, &g_breakerState, g_netStorage, g_player, g_car, g_slotCars, g_envSlotValue, &g_envChannel, &g_envA, &g_envB, &g_session, &g_vtObj };
+void *volatile harness_escape[] = { &g_game, &g_raceState, &g_currentEvent, g_trafficVehicleIds, g_laneValues, g_breakerIdBase, &g_breakerRandScale, &g_breakerState, g_netStorage, g_player, g_car, g_slotCars, g_envSlotValue, &g_envChannel, &g_envA, &g_envB, &g_session, &g_vtObj };
 
 // 0x17310 CB3Game::IsCrashMode stand-in: this=EAX, ret AL.
 bool CB3Game::IsCrashMode()
@@ -76,9 +76,9 @@ extern "C" __declspec(dllexport) void HarnessEntry(int i, unsigned char a, unsig
     // 0x11214B: mov ecx,car; mov eax,&g_breakerState; push other; push b; push a; call
     g_breakerState.ShareContact(g_car + i, g_envA, g_envB, g_player);
     g_sink += g_vtp->Prepare();    // vtable slot 1 (this=ECX)
-    NetPlayersFlag4D9A(&g_netSession);
+    NetSendCrashBreakerPickup(&g_netSession);
     g_opaque();
-    NetPlayersFlag4D9B(&g_netSession);
+    NetSendScoreStealer(&g_netSession);
     // 0x112187: ebx = player, edi = car, esi = state
     BreakerHit(g_player, g_car + i, &g_breakerState);
     g_sink = g_breakerState.AwardTotal(i);
@@ -86,10 +86,10 @@ extern "C" __declspec(dllexport) void HarnessEntry(int i, unsigned char a, unsig
     g_sink += BreakerScale(g_scaleB, g_scaleA, g_scaleMode);
     g_breakerState.AddAward(i, g_sink);
     BreakerRefresh(&g_breakerState);
-    g_sink += BreakerId(&g_breakerState, (int)g_car);
+    g_sink += CrashedCarValue(&g_breakerState, (int)g_car);
     BreakerAddCar(&g_breakerState, g_car + i);
     BreakerAddTracked(&g_breakerState, g_car + i, g_player, a != 0);
-    g_sink += BreakerSlotShare(&g_breakerState, i);
-    g_sink += BreakerPlayedCount(&g_breakerState, i);
+    g_sink += CrashDamageOf(&g_breakerState, i);
+    g_sink += CarsCrashedBy(&g_breakerState, i);
     g_sink += CrashBreakersLeft(i, &g_breakerState);
 }

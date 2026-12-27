@@ -23,7 +23,7 @@ inline CUnlockMenuView &UnlockMenu() { return *(CUnlockMenuView *)&g_screenMgr.m
 // write it.
 struct CEventView
 {
-    int    m_state;                     // +0x00 (flow.h's g_fe_463AF0)
+    int    m_state;                     // +0x00 (flow.h's g_eventState)
     int    m_mode;                      // +0x04 0..4
     int    m_rules[3];                  // +0x08
     char   pad14[0x24 - 0x14];

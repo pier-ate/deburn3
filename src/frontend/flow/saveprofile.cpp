@@ -30,7 +30,7 @@
 #include "gamemodes/savestate.h"        // g_memCardMaster
 #include "core/conv.h"
 
-#define g_fe_4D423D IN_OBJECT(g_game, 0x2d09d, bool *)  // 0x004D423D (g_game+0x2D09D)
+#define g_saveFromStart IN_OBJECT(g_game, 0x2d09d, bool *)  // 0x004D423D (g_game+0x2D09D)
 void FlowPickNext();                    // 0x64500 (awards.cpp)
 
 // FUNCTION: 0x00068d00 ?OnMessage@CB3MyBurnoutProfileSaveState@@UAEXHHHH@Z
@@ -46,8 +46,8 @@ void CB3MyBurnoutProfileSaveState::OnMessage(int msg, int a, int b, int c)
     case FLOW_MSG_RESULT:
         switch (b) {
         case 3:
-            if (g_fe_4D423D) {
-                g_fe_4D423D = false;
+            if (g_saveFromStart) {
+                g_saveFromStart = false;
                 FlowPickNext();
                 return;
             }

@@ -120,7 +120,7 @@ void RegisterTuning(CVehicleTuning *record, CVehicle *car)
 }
 
 // 0x1AB5F0 (buf=EDX): copy of the matched src/debug/entitymgr.cpp body.
-bool EntityMgr_ClearBuffers(void *buf)
+bool ClearDebugTriBuffer(void *buf)
 {
     char *b = (char *)buf;
     *(int *)(b + 0x24C0) = 0;

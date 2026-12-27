@@ -24,7 +24,7 @@ struct SCarSlotTextures
 };
 
 // 0x1B760 (profile=ESI, delta=EDI, two stack args, ret 8).
-void __stdcall ProfileAdd(int delta, SProfileRecord *profile, int a, int b);
+void __stdcall AddCrashDamage(int delta, SProfileRecord *profile, int a, int b);
 // 0x62470 (ret 4): rebuilds the menu lists of the request block.
 void __stdcall RefreshMenuLists(CFrontEndRequest *req);
 
@@ -69,11 +69,11 @@ void FeStartScreenForward(CFeFade *fade, int result, bool flag);       // 0x63A8
                                     // 0x61570
 
 void ResetCarSlots(CFrontEndRequest *req);            // 0x62B40 (req=EAX)
-void Func_61F20(char *table);                              // 0x61F20 (table=EBX)
+void FillOnlineTeamResult(char *table);                              // 0x61F20 (table=EBX)
 int __stdcall FindCarOfClass(CFrontEndRequest *req, bool plain, int cls, int cur);   // 0x62A60 (plain=AL, req=EBX, cls=EDI, cur on the stack)
 
 void FillFaceOffResults(CFrontEndRequest *block);                          // 0x61370 (block=EAX)
-void Func_61BF0(CFrontEndRequest *request);                        // 0x61BF0 (request=EAX)
+void ResetAwardState(CFrontEndRequest *request);                        // 0x61BF0 (request=EAX)
 void ResetFrontEndRequest(CFrontEndRequest *request);              // 0x61B20 (request=EAX)
 
 #endif

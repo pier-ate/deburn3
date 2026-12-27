@@ -3,7 +3,7 @@
 #include "common/pin.h"
 
 #include "common/soundmgrstorage.h"
-float g_sfxVolumeScale, g_audio3EBFD0;
+float g_sfxVolumeScale, g_soundPitchScale;
 volatile int g_sink;
 
 // RW-side frame calls: plain cdecl, outside LTCG, so they clobber EAX/ECX/EDX. The call through

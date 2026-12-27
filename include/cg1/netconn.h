@@ -28,9 +28,9 @@ const char  *XlUserStatus(XlUserRefT *ref, int state);             // 0x2109F0
 int          XlUserGetError(XlUserRefT *ref, int state);              // 0x210C60
 void         XlUserSetState(XlUserRefT *ref, int state);              // 0x210C80
 int          XlUserGetState(XlUserRefT *ref);                         // 0x210CB0
-int          XlUserFn_210BB0(XlUserRefT *ref, int state);             // 0x210BB0
-int          XlUserFn_210C40(XlUserRefT *ref, int value);             // 0x210C40 (returns the error kind)
-int          XlUserFn_210A80(XlUserRefT *ref, int state, const char *record);   // 0x210A80 (sets the user's record)
+int          XlUserGetMessage(XlUserRefT *ref, int state);             // 0x210BB0
+int          XlUserEntryIndex(XlUserRefT *ref, int value);             // 0x210C40 (returns the error kind)
+int          XlUserAnswer(XlUserRefT *ref, int state, const char *record);   // 0x210A80 (sets the user's record)
 int          XlUserGetLanguage(char *buf, int size);                  // 0x210D80
 
 const char  *TagFieldFind(const char *record, const char *tag);       // 0x2134B0

@@ -44,8 +44,8 @@ const float krSoundOptionScale = 0.889f;
 // The file's own values. Must stand in front of the code: that puts their texts where the game has them.
 const char *g_sfxBankPath = "sound\\generic.awd";        // 0x003EBFC8
 float g_sfxVolumeScale = 1.0f;                           // 0x003EBFCC
-extern float g_audio3EBFD0;
-float g_audio3EBFD0 = 1.0f;                              // 0x003EBFD0
+extern float g_soundPitchScale;
+float g_soundPitchScale = 1.0f;                              // 0x003EBFD0
 const char *g_sfxVolumeCfg = "../export/ValueDB/Sound/Voice.cfg"; // 0x003EBFD4
 const char *g_sfxVolumeGroup = "Sound/Voice";            // 0x003EBFD8
 int g_soundEngineTable[33] = {                           // 0x003EBFE0
@@ -189,17 +189,17 @@ bool CSoundMgr::Start()
 }
 
 extern const float g_sfxScaleBc;
-#pragma comment(linker, "/alternatename:?g_sfxScaleBc@@3MB=?g_sfxScaleB@@3MA")
+#pragma comment(linker, "/alternatename:?g_sfxScaleBc@@3MB=?g_identVolumeScale@@3MA")
 
 // FUNCTION: 0x00135350 ?ApplyOptions@CSoundMgr@@QAEXPBUCGameOptions@@@Z
 // Applies the player's sound options: volumes, mono or stereo and the mixer. Must stay: g_sfxScaleBc, a second,
-// const name of g_sfxScaleB, and the volatile stores.
+// const name of g_identVolumeScale, and the volatile stores.
 void CSoundMgr::ApplyOptions(const CGameOptions *options)
 {
     struct Mix
     {
         char  pad00[0x62D8];
-        float volume;                   // +0x62D8 (g_sfxVolume)
+        float volume;                   // +0x62D8 (g_musicPlayerVolume)
         char  pad62DC[8];
         float volume2;                  // +0x62E4 (g_sfxVolume2)
         char  pad62E8[0x63A4 - 0x62E8];
@@ -223,7 +223,7 @@ void CSoundMgr::ApplyOptions(const CGameOptions *options)
         SetSfxVolume(options->sfxVolume * g_sfxVolumeStep * krSoundOptionScale);
         volume = options->musicVolume * g_sfxVolumeStep;
     }
-    mix->levelA = g_sfxScaleA * volume;
+    mix->levelA = g_djVolumeScale * volume;
     // ONLY-MATCHING form: with plain stores the levelB product is worked out in front of them.
     MATCH_VOLATILE float *volumes = &mix->volume;
     volumes[0] = volume;

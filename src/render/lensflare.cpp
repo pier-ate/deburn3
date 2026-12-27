@@ -62,7 +62,7 @@ extern const float g_k395BE0;  // 0x00395BE0
 #include "core/ftoi.h"                      // FloatToInt (DrawLightTrails' colour packing)
 #include "vehicle/collisionhull.h"          // Vec4Min (DrawLightTrails' 255 clamp)
 #include "core/normaliseone.h"
-#define g_752D81 IN_OBJECT(g_world, 0x144381, bool *)  // 0x00752D81 (gamemodes/offlinemodes.h; a blue screen tint when set)
+#define g_aftermathTint IN_OBJECT(g_world, 0x144381, bool *)  // 0x00752D81 (gamemodes/offlinemodes.h; a blue screen tint when set)
 
 // ---- 0x38200 / 0x367C0: the particle trails (CTrail, fx+0x39DD0 x6; trail 0 takes the wall-scrape points
 // of FxBurst182CB0 through CTrail::AddPoint 0x365D0) ----
@@ -425,7 +425,7 @@ static __forceinline void FlareCorners(CFlareVertex *v, float x0, float y0, floa
 
 // FUNCTION: 0x00033740
 // Draws the sun's flare and its 12 ghosts (the coloured spots on the line through the screen's centre), called from
-// EntityMgr_Prepare 0x1AE5F7. The strength is FlushFlareA's visible part of the sun, less where the sun leaves the screen; the
+// RenderWorldView 0x1AE5F7. The strength is FlushFlareA's visible part of the sun, less where the sun leaves the screen; the
 // ghosts flicker at random with the world's time.
 void FlushFlareC()
 {
@@ -581,8 +581,8 @@ void FlushFlareB()
 static bool s_trailSparksOn;            // 0x0045D192
 static int  s_trailView;                // 0x0045D198
 #define g_raceFrameTime IN_OBJECT(g_game, 0x2e210, float *)  // 0x004D53B0 (g_game+0x2E210)
-#define g_fe_4D537C IN_OBJECT(g_game, 0x2e1dc, int *)  // 0x004D537C
-#define g_4D53BC IN_OBJECT(g_game, 0x2e21c, char *)  // 0x004D53BC (g_game+0x2E21C)
+#define g_pausedBy IN_OBJECT(g_game, 0x2e1dc, int *)  // 0x004D537C
+#define g_worldRunning IN_OBJECT(g_game, 0x2e21c, char *)  // 0x004D53BC (g_game+0x2E21C)
 #define g_flowFlagsC20 IN_OBJECT(g_game, 0x295a0, unsigned char (*)[])  // 0x004D0740 (g_game+0x295A0 = g_playerFlows[n]+0xC20): per view 0xC50 bytes
 extern const CVec4 g_549280;            // 0x00549280 (just before g_trailCamHist; dotted with the camera's third row)
 void BeginTrailParticles(int view, bool sparksOn)
@@ -600,7 +600,7 @@ void BeginTrailParticles(int view, bool sparksOn)
     (void)facing;
     s_trailSparksOn = sparksOn;
     s_trailView = view;
-    if (g_fe_4D537C != -1) {
+    if (g_pausedBy != -1) {
         if (*(unsigned __int64 *)(g_flowFlagsC20 + view * 0xC50) & 1) {
             for (int i = 0; i < 18; i++) {
                 CVec4 *r = g_trailCamHist[view][i].row;
@@ -638,7 +638,7 @@ void BeginTrailParticles(int view, bool sparksOn)
         g_trailCamHist[view][0].row[2].v = c2;
         g_trailCamHist[view][0].row[3].v = c3;
         g_trailCamHist[view][0].time = now;
-        if (!g_4D53BC || !g_paused) {
+        if (!g_worldRunning || !g_paused) {
             float half = dt * 0.5f;
             for (int i = 1; i < 18; i++)
                 g_trailCamHist[view][i].time -= half;
@@ -890,7 +890,7 @@ static __forceinline float PlayerFlashTime(int view)
 // FUNCTION: 0x0017f7e0 CoronaFxDraw
 // Draws all effects of one view after CB3EffectsManager::Render: sparks (only in the crash state), the 24 car light streaks,
 // the shape particles, the particle trails, then full-screen tints: a short flash after the player's car started one, and blue
-// while g_752D81 is set.
+// while g_aftermathTint is set.
 void __stdcall CoronaFxDraw(CB3EffectsManager *fx, int view)
 {
     char *f = (char *)fx;
@@ -947,7 +947,7 @@ void __stdcall CoronaFxDraw(CB3EffectsManager *fx, int view)
             }
         }
     }
-    if (g_752D81) {
+    if (g_aftermathTint) {
         CVec4 col;
         col.x = 0.0f;
         col.y = 0.0f;

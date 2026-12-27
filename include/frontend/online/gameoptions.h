@@ -75,5 +75,5 @@ public:
     char m_pad703[0x708 - 0x703];       // (up to the next screen of g_screenMgr)
     bool ItemLocked(int i) const { return ((const char *)this)[0x16 + i * 20] != 0; }
 };
-void __stdcall Func_9BF20(CB3OnlineGameOptionsPage *screen, CgsID id);   // 0x9BF20 (ret 0xC; id as two stack dwords)
+void __stdcall SelectOnlineTrack(CB3OnlineGameOptionsPage *screen, CgsID id);   // 0x9BF20 (ret 0xC; id as two stack dwords)
 #endif

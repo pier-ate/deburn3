@@ -16,8 +16,8 @@ struct CNetMsgBlocks : CNetMsgHeader
 };
 
 struct CNetMsgPeers : CNetMsgHeader { SPeerList list; };
-void HandlePeerList(CNetMsgPeers *msg, int unused, CNetSession *session);
-void (*volatile g_peerHandler)(CNetMsgPeers *, int, CNetSession *) = HandlePeerList;
+void HandleStartCountdown(CNetMsgPeers *msg, int unused, CNetSession *session);
+void (*volatile g_peerHandler)(CNetMsgPeers *, int, CNetSession *) = HandleStartCountdown;
 void HandleHello(CNetMsgHeader *msg, int unused, CNetSession *session);
 void HandleBlocks(CNetMsgBlocks *msg, int unused, CNetSession *session);
 void HandleStamp(int unused, CNetMsgHeader *msg, CNetSession *session);
@@ -37,8 +37,8 @@ void (*volatile g_handlers[])(CNetMsgHeader *, int, CNetSession *) = {
 void (*volatile g_stampHandler)(int, CNetMsgHeader *, CNetSession *) = HandleStamp;
 void (*volatile g_markHandler)(int, CNetMsgHeader *, CNetSession *) = HandleMark;
 struct CNetMsgJoin;
-void HandleJoinInfo(CNetMsgJoin *msg, int unused, CNetSession *session);
-void (*volatile g_joinHandler)(CNetMsgJoin *, int, CNetSession *) = HandleJoinInfo;
+void HandlePlayerResult(CNetMsgJoin *msg, int unused, CNetSession *session);
+void (*volatile g_joinHandler)(CNetMsgJoin *, int, CNetSession *) = HandlePlayerResult;
 void (*volatile g_snapHandler)(CNetMsgData *, int, CNetSession *) = HandleSnapBlock;
 
 extern "C" __declspec(dllexport) void HarnessEntry(CNetMsgBlocks *m, CNetSession *s)

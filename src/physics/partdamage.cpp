@@ -275,12 +275,12 @@ struct SHullBlock
 // One triangle: the three corner indices at byte offset `base` of the index list.
 #define HULL_TRI(base, a, b, c) { t = HULL_BLK->idx; t += base; t[0] = a; t[1] = b; t[2] = c; }
 
-// FUNCTION: 0x00128180 ?BuildHull128180@@YAXPAUCPartHull@@PBUCVec4@@@Z
+// FUNCTION: 0x00128180 ?BuildPartHull@@YAXPAUCPartHull@@PBUCVec4@@@Z
 // Builds the twelve-point hull from the source points: copies them, writes the twenty triangle
 // corner triples (two pairs depend on which diagonal of a quad is convex, tested with
 // CPartHull::IsPointInFront), then the plane of each triangle and its edge list. The triangle writes must stay
 // as they are, also the corners written in both arms.
-void BuildHull128180(CPartHull *hull, const CVec4 *src)
+void BuildPartHull(CPartHull *hull, const CVec4 *src)
 {
     for (int i = 0; i < 12; i++)
         HULL_BLK->pts[i] = src[i];
@@ -883,10 +883,10 @@ void CPartFx::MovePartClamped(int part, const CVec4 *dir, float t, const CVec4 *
     SetPartMatrix(part, &m);
 }
 
-// FUNCTION: 0x001293d0 ?Func_1293D0@@YGXHPAUCPartFx@@PBUCVec4@@@Z
+// FUNCTION: 0x001293d0 ?AimPartAt@@YGXHPAUCPartFx@@PBUCVec4@@@Z
 // Re-aims part `part`'s pose matrix (mats[0x1C + part]) so its row 2 points from the part's origin
 // (row 3) at v, keeping the up row (row 1) and the original row lengths. origin must be read before up.
-void __stdcall Func_1293D0(int part, CPartFx *fx, const CVec4 *v)
+void __stdcall AimPartAt(int part, CPartFx *fx, const CVec4 *v)
 {
     CONV_STACK(fx); CONV_STACK(v);
     char *pose = (char *)fx->m_pose;
@@ -2627,7 +2627,7 @@ void CPartFx::AimAtPartner(int part)
     diff = Vec4Sub(pose->mats[g_partPairTable[part] + 0x1C].row[3], pose->mats[part + 0x1C].row[3]);
     float d = diff.Dot(n);
     n = Vec4Sub(pose->mats[g_partPairTable[part] + 0x1C].row[3], n * d);
-    Func_1293D0(part, this, &n);
+    AimPartAt(part, this, &n);
 }
 
 // FUNCTION: 0x0012e450
@@ -3535,7 +3535,7 @@ void __stdcall PartMeshRefit(CPartBoxProbe *probe, SPartRefitHull *hull, const C
     g_partVerts.mesh = hull;
     PartBoxFit(&g_partVerts, &box, probe->m_s);
     SPartBoxPts *r = PartBoxFromVerts(&g_partVerts, &box);
-    BuildHull128180((CPartHull *)&g_partVerts, (const CVec4 *)r);
+    BuildPartHull((CPartHull *)&g_partVerts, (const CVec4 *)r);
 }
 
 // ==== data this file owns, in the original's order ====

@@ -80,7 +80,7 @@ static inline T &RawField(void *base, int off)
 #define g_64B30C IN_OBJECT(g_world, 0x3c90c, bool *)  // 0x0064B30C
 void ProgressReplayHook(CRaceProgress *p);      // 0x198390
 
-#define g_463C60 IN_OBJECT(g_eventRequest, 0x170, unsigned char *)  // 0x00463C60
+#define g_takedownTarget IN_OBJECT(g_eventRequest, 0x170, unsigned char *)  // 0x00463C60
 
 // The racer `r` is done for the local player: tell the mode, remember its position/car, mark its
 // progress as finished (state 3) and, outside replays, copy the progress block to +0x16D0.
@@ -98,9 +98,9 @@ static __forceinline void FinishLocalRacer(CRacer *r, int kind)
         if (g_64B30C)
             return;
         int v = RawField<int>(p, 0x98);
-        int t0 = (int)RawField<float>(g_735524, 0x3A8);
-        int t1 = (int)RawField<float>(g_735524, 0x3A4);
-        int t2 = (int)RawField<float>(g_735524, 0x3A0);
+        int t0 = (int)RawField<float>(g_currentEvent, 0x3A8);
+        int t1 = (int)RawField<float>(g_currentEvent, 0x3A4);
+        int t2 = (int)RawField<float>(g_currentEvent, 0x3A0);
         if (v >= t2)
             RawField<int>(p, 0x78) = 2;
         else if (v >= t1)
@@ -131,7 +131,7 @@ void CB3Offline2PRoadRageLogic::UpdatePlayingState()
         CRacer *r = &g_raceState.racerPool[i];
         racers[i] = r;
         laps[i] = RawField<int>(r, 0x1138);
-        reached[i] = laps[i] >= g_463C60;
+        reached[i] = laps[i] >= g_takedownTarget;
         if (reached[i])
             anyReached = true;
         absent[i] = RawField<int>(r, 0x16C8) == 0;

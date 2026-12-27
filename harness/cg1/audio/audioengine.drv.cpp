@@ -60,8 +60,8 @@ PIN_FUNC(RwStreamCmd_1F9310);
 PIN_FUNC(RwStreamSetState);
 // 0x1CA270 CListenerSet::Find is not pinned (esc659): as a member LTCG gives the game's pos=ECX, this=EDX by itself.
 // p96_aud: out-of-LTCG stream calls (0x1CBA60 / 0x1CBBC0 now live in src).
-extern float g_streamBaseVolume;
-extern float g_audio4A1EF0;
+extern float g_streamBasePitch;
+extern float g_engineVolumeScale;
 extern "C" void RwStreamSetVoiceLevel(int h, SRwVoiceLevel *q) { g_cs3 = h; g_esc = q; g_fp(); }
 extern "C" void RwStreamSetVolume(int h, float v) { g_cs3 = h; g_cs3 = (int)v; g_fp(); }
 extern "C" void RwStreamRequest(int h, SRwStreamRequest *r) { g_cs3 = h; g_esc = r; g_esc = r->query; g_fp(); }

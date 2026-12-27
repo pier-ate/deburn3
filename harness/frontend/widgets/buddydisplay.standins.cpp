@@ -17,8 +17,8 @@ static void *volatile g_s560Esc[8];
 
 CB3Game g_game;
 #define g_buddyClient IN_OBJECT(g_netSession, 0x984c, CBuddyClient *)  // 0x0057C1CC
-extern CVec2 g_fe_406788;
-void *volatile g_s560Globals[] = { &g_game, &g_sfx, &g_buddyClient, &g_fe_406788 };
+extern CVec2 g_buddyTableSize;
+void *volatile g_s560Globals[] = { &g_game, &g_sfx, &g_buddyClient, &g_buddyTableSize };
 
 static void __fastcall MenuSink560(int a, int b) { g_s560Sink[20] = a + b; g_s560Clob(); }
 PIN_FUNC(MenuSink560);
@@ -66,7 +66,7 @@ PIN_FUNC(Utf8Sink560);
 #define UTF8_REAL_XMM_CLOBBER
 #include "cg1/string/utf8_real.h"     // esc186: the real leaf body (was Utf8Sink560 + g_s560Clob)
 // 0x1C4A60 (sprite=ESI, 8-aligned frame).
-void FeSpriteFunc_1C4A60(CFeSpriteDef *spr) { ALIGN_NEED(); g_s560Clob(); spr->m_28 = 0; g_s560Clob(); spr->m_2C = 0; }
+void MeasureSpriteGrid(CFeSpriteDef *spr) { ALIGN_NEED(); g_s560Clob(); spr->m_28 = 0; g_s560Clob(); spr->m_2C = 0; }
 
 
 // Callees and globals of Prepare (0xBAB00) and Slot0 (0xBB320).
@@ -75,11 +75,11 @@ void FeSpriteFunc_1C4A60(CFeSpriteDef *spr) { ALIGN_NEED(); g_s560Clob(); spr->m
 #include "net/fesprites.h"
 #include "frontend/scrollbar.h"
 #include "game/eventrequest.h"
-extern CVec2 g_fe_406780, g_fe_406790;
+extern CVec2 g_buddyPanelSize, g_buddyListPosition;
 CFeUVRect g_iconRects[8];                                   // 0x5576B0
 CCarSlots g_carSlots;                                       // 0x464018
 void *volatile g_s560Esc3[] = { &g_feFade.m_white, &g_feFade.m_black, g_iconRects, g_feArrowTexture, &g_graphicsManager.m_fontSmall, &g_carSlots,
-                                /* esc284: g_fe_406780 unescaped (game W0 A0) */ &g_fe_406790 };
+                                /* esc284: g_buddyPanelSize unescaped (game W0 A0) */ &g_buddyListPosition };
 // 0x1C32C0: this on the stack, size=EAX, pivot=ECX, then data, anchor, colour on the stack (ret 0x10).
 void CFeSpriteDef::SetupAnchoredRect(const void *data, const CVec2 *anchor, const CVec4 *colour, const CVec2 *pivot, const CVec2 *size)
 {

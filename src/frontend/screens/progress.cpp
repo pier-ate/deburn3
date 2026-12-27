@@ -38,7 +38,7 @@ inline float UnplacedConstants220(float r) { return r * krPopupWidth; }
 #include "frontend/medalprogress.h"
 
 extern struct CFeHelpText g_feHelp;  // 0x0046889C
-#define g_fe_46889C IN_OBJECT(g_feHelp, 0, CFeHelpText *)  // 0x0046889C the single help entry
+#define g_singleHelp IN_OBJECT(g_feHelp, 0, CFeHelpText *)  // 0x0046889C the single help entry
 
 // The screen's data past the vptr: the cursor (+4, only its low word reaches the list), the list
 // position (+8: pos, count) and the four menu entries (+0xC).
@@ -92,10 +92,10 @@ bool CB3MyBurnoutProgressPage::Show()
     g_widgetMgr.m_background.Open(0);
     g_widgetMgr.m_promptBar.Refresh();
     const unsigned short *help = g_textBank->strings[0x6EF];
-    g_fe_46889C.list.pos = 0;
-    g_fe_46889C.text = help;
-    g_fe_46889C.list.count = 1;
-    g_widgetMgr.m_helpBar.SetHelp(&g_fe_46889C, krPopupTop, &g_fe_46889C.list, 0);
+    g_singleHelp.list.pos = 0;
+    g_singleHelp.text = help;
+    g_singleHelp.list.count = 1;
+    g_widgetMgr.m_helpBar.SetHelp(&g_singleHelp, krPopupTop, &g_singleHelp.list, 0);
     g_widgetMgr.m_progress.Open(1);
     int sel = v->selection;
     switch (sel) {

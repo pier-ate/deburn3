@@ -25,7 +25,7 @@ void __stdcall RestartSongPreview(CB3MyBurnoutSettingsEATraxPage *screen, int so
 void __stdcall SelectSoundtrack(int index, CB3MyBurnoutSettingsEATraxPage *screen);
 void __stdcall ApplySoundtrackFlags(CB3MyBurnoutSettingsEATraxPage *screen);
 void __stdcall NextSoundtrack(CB3MyBurnoutSettingsEATraxPage *screen);
-void __stdcall Func_84570(CB3MyBurnoutSettingsEATraxPage *screen);
+void __stdcall FillSongRows(CB3MyBurnoutSettingsEATraxPage *screen);
 void C_vt_003ABED4_Layout(CB3MyBurnoutSettingsEATraxPage *screen);
 volatile int g_drvSink;
 
@@ -68,7 +68,7 @@ extern "C" __declspec(dllexport) void HarnessEntry()
     g_activateCaller();
     C_vt_003ABED4_Layout(&g_screen);                    // second call site: keeps the single-caller layout out of line
     ALIGN_UNTRUSTED_CALL(NextSoundtrack(&g_screen));   // 0x84ba0: no direct callers
-    Func_84570(&g_screen);                              // 0x837F0: push esi
+    FillSongRows(&g_screen);                              // 0x837F0: push esi
     ApplySongOptions();
     ApplySoundtrackFlags(&g_screen);
     RestartSongPreview(&g_screen, g_screen.m_soundtrack);

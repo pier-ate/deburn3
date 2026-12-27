@@ -88,7 +88,7 @@ struct CFlowMessage
 
 extern int g_language;                  // 0x0045B9BC
 extern class CEventRequest g_eventRequest;  // 0x00463AF0
-#define g_fe_463AF0 IN_OBJECT(g_eventRequest, 0, int *)  // 0x00463AF0 (3 = the race ended with a result to show?)
+#define g_eventState IN_OBJECT(g_eventRequest, 0, int *)  // 0x00463AF0 (3 = the race ended with a result to show?)
 
 // CStateMachine::Update (0x15570, vtable slot 2) for the flow states, where the game has it inlined
 // on g_memCardMaster.

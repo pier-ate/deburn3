@@ -172,8 +172,8 @@ CNetSession::CNetSession()
 // Constructed by the start-up function 0x2B7CD0.
 CNetSession g_netSession;                                // 0x00572980
 
-extern char g_netBufA468928[0x8000];               // 0x00468928 (the 8 player records' buffer; 0x1B7460)
-extern char g_netBufB470928[0x8000];                // 0x00470928 (the Xbox Live link's buffer)
+extern char g_playerMsgBuffer[0x8000];               // 0x00468928 (the 8 player records' buffer; 0x1B7460)
+extern char g_linkRecvBuffer[0x8000];                // 0x00470928 (the Xbox Live link's buffer)
 extern void (*g_netTypeHook)(int);                  // 0x004A1EC0
 bool IsReliableMsgType(int type);                   // 0x000FED70
 bool LeaveOnlineSession(int unused, CNetSession *session);  // 0x000FE5F0
@@ -187,7 +187,7 @@ void CNetSession::Construct()
     self[0x30DCB] = 0;
     CXNetLink *link = (CXNetLink *)(self + 0x92A8);
     link->Reset();
-    link->m_recvBuf = g_netBufB470928;
+    link->m_recvBuf = g_linkRecvBuffer;
     link->m_08 = 0x8000;
     link->m_recvSize = 0x400;
     CNetPlayer **playerRing = (CNetPlayer **)(self + 0x307E0);
@@ -197,7 +197,7 @@ void CNetSession::Construct()
         *playerRing++ = (CNetPlayer *)playerRec;
         playerRec += 0x4DB0;
     }
-    ConstructManager((const int *)(self + 0x307E0), (int)g_netBufA468928, 0x8000, 0x400, 8);
+    ConstructManager((const int *)(self + 0x307E0), (int)g_playerMsgBuffer, 0x8000, 0x400, 8);
     CLobbyClient *lobby = &m_lobby;
     lobby->Construct(8);
     ((SNetMsgPair *)(self + 0x30D10))->Init(this);
@@ -307,7 +307,7 @@ static __forceinline int NetClockDelta(unsigned a, unsigned b)
 float g_net478928;                                       // 0x00478928
 float g_net468924;                                       // 0x00468924
 #define g_timeStep IN_OBJECT(g_game, 0x705c, float *)  // 0x004AE1FC (frame time, seconds)
-void __stdcall NetPollLobbyPeer(CNetSession *sess);     // 0x000FD830 (below)
+void __stdcall ProcessNATData(CNetSession *sess);     // 0x000FD830 (below)
 extern "C" void BuddyApiUpdate(BuddyApiRefT *ref);                  // 0x00211690 (EA buddy API)
 extern "C" void BuddyApiSetPresence(BuddyApiRefT *ref, int presence);   // 0x00211750 (EA buddy API, cdecl; stores into the roster entry)
 #define g_buddyClient IN_OBJECT(g_netSession, 0x984c, CBuddyClient *)  // 0x0057C1CC (the session's buddy client, named directly)
@@ -394,7 +394,7 @@ void CNetSession::Update()
                 BuddyApiSetPresence(g_buddyClient.m_ref, hs);
         }
     }
-    NetPollLobbyPeer(this);
+    ProcessNATData(this);
 }
 
 // FUNCTION: 0x000fc990
@@ -480,7 +480,7 @@ void CNetSession::Release()
         buddy->m_ref = 0;
     }
     CLobbyClient *lobby = &m_lobby;
-    lobby->Vfn05();
+    lobby->Release();
     ((CNetTransport *)(base + 0x92A8))->Disconnect();
     *(int *)(base + 0x30E08) = 0;
     *(int *)(base + 0x30E0C) = 0;
@@ -500,8 +500,8 @@ void CNetSession::Destruct()
         player->m_numMsgSlots = 0;
         *(int *)((char *)player + 0xC) = 0;
         if (pending) {
-            NetPlayerRemoveSlot(player, 3);
-            NetPlayerRemoveSlot(player, 2);
+            UnRegisterMessageType(player, 3);
+            UnRegisterMessageType(player, 2);
         }
     }
     DestructManager();
@@ -601,7 +601,7 @@ bool CNetSession::IsLastRanked()
     return false;
 }
 
-#define g_fe_5A3759 IN_OBJECT(g_netSession, 0x30dd9, bool *)  // 0x005A3759
+#define g_onlineStage IN_OBJECT(g_netSession, 0x30dd9, bool *)  // 0x005A3759
 
 // FUNCTION: 0x000fcd60
 // Host change: stamps the clock, re-registers the pair table (or restarts the sync) around
@@ -614,11 +614,11 @@ void CNetSession::SetNewHost(int newHostId)
     m_hostHeardStamp = clockStamp;
     CLobbyClient *lobby = &g_netSession.m_lobby;
     char *base = (char *)&g_netSession;
-    if ((lobby->AmIInGame() || g_fe_5A3759) && IsSessionHost(lobby))
+    if ((lobby->AmIInGame() || g_onlineStage) && IsSessionHost(lobby))
         ((CNetMsgPairTable *)(base + 0x30D90))->UnregisterAll();
     else
         ((SNetMsgPair *)(base + 0x30D10))->Unregister();
-    int oldHostId = g_fe_5A3759 ? g_netSession.m_hostPlayerId : lobby->GetHostPlayerId();
+    int oldHostId = g_onlineStage ? g_netSession.m_hostPlayerId : lobby->GetHostPlayerId();
     m_hostPlayerId = newHostId;
     char *screen = g_activeScreen;                      // 0x4D5370, also named g_session (CSnapSession *)
     if (screen) {                                       // (reloaded after the host-id store: escaped in the driver)
@@ -626,7 +626,7 @@ void CNetSession::SetNewHost(int newHostId)
         if (listener)
             ((SListenerSlot32View *)listener)->HostChanged(oldHostId, newHostId);
     }
-    if ((lobby->AmIInGame() || g_fe_5A3759) && IsSessionHost(lobby))
+    if ((lobby->AmIInGame() || g_onlineStage) && IsSessionHost(lobby))
         ((CNetMsgPairTable *)(base + 0x30D90))->RegisterAll();
     else
         ((CNetClockSync *)(base + 0x30D10))->Start();
@@ -821,7 +821,7 @@ bool LobbyPlayerCallback(const char *name, int id, bool joined, int v4, int v5, 
 
 #ifdef B3_WHOLE_PROGRAM
 // The online screens name the two lobby callbacks NetSessionLobbyCallbackA / B (frontend/online/onlinefe.h says why).
-#pragma comment(linker, "/alternatename:?NetSessionLobbyCallbackA@@YAXPAX@Z=?Func_FD710@@YA_NPAXPAUCNetSession@@@Z")
+#pragma comment(linker, "/alternatename:?NetSessionLobbyCallbackA@@YAXPAX@Z=?PlayerListChangedCallback@@YA_NPAXPAUCNetSession@@@Z")
 #pragma comment(linker, "/alternatename:?NetSessionLobbyCallbackB@@YAXPAX@Z=?NotifyLobbyEvent@@YA_NHPAUCNetSession@@@Z")
 // Two EA library functions with empty bodies, folded onto 0x20CD0 (app/paddriving.cpp).
 #pragma comment(linker, "/alternatename:?Crt_NullSub20CD0@@YAXPAX@Z=?NullFunction@@YAXXZ")
@@ -922,7 +922,7 @@ void CNetSession::RebuildPlayerList()
 
 // FUNCTION: 0x000fd710
 // Lobby callback (cdecl; the user pointer is the session): restarts the player listening.
-bool Func_FD710(void *, CNetSession *session)
+bool PlayerListChangedCallback(void *, CNetSession *session)
 {
     session->RebuildPlayerList();
     return true;
@@ -963,7 +963,7 @@ int __cdecl Crt_214910(void *blk, int *outA, int *outB);        // 0x00214910
 void __cdecl Crt_214840(void *blk, int ms, void *entry);        // 0x00214840
 void __cdecl Crt_NullSub20CD0(void *blk);                       // 0x00020CD0 (ICF'd empty function)
 #define g_audioTime IN_OBJECT(g_game, 0x7060, float *)  // 0x004AE200
-#define g_fe_57BD1C IN_OBJECT(g_netSession, 0x939c, bool *)  // 0x0057BD1C lobby client +0x20: in a game
+#define g_inLobbyGame IN_OBJECT(g_netSession, 0x939c, bool *)  // 0x0057BD1C lobby client +0x20: in a game
 
 // The player record's address part (the SetAddress body is src/net/ipaddress.cpp's).
 struct CNetPlayerAddr
@@ -986,7 +986,7 @@ static __forceinline void QueueReliableMsg(CNetMsgHeader *m, char type)
     m->flags |= NETMSG_PENDING;
 }
 
-// FUNCTION: 0x000fd830 NetPollLobbyPeer
+// FUNCTION: 0x000fd830 ProcessNATData
 // (The message header must be filled by the inline helper, and the 15 s test must read `dt < 15.0f`.)
 // Lobby peer sync, once a frame: while no voice peer is being resolved it
 // looks for a player still at state 0 (+0x4F0), asks the lobby's list entry for it through the
@@ -1019,14 +1019,14 @@ void CNetSession::ResetNATStatusData()
     }
 }
 void NullFunction();
-void __stdcall NetPollLobbyPeer(CNetSession *sess)
+void __stdcall ProcessNATData(CNetSession *sess)
 {
     float now = g_padTime;
     int outA, outB;
     if (sess->m_lobbyAddressParsed == 0)
         return;
     if (*(void **)((char *)sess + 0x30E1C) == 0) {
-        if (!g_fe_57BD1C)
+        if (!g_inLobbyGame)
             return;
         CLobbyClient *l = &sess->m_lobby;
         int hostId = l->GetHostPlayerId();
@@ -1084,18 +1084,18 @@ void __stdcall NetPollLobbyPeer(CNetSession *sess)
 }
 
 // ==== data this file owns (values and order from the XBE) ====
-char g_netBufA468928[0x8000];                            // 0x00468928
-char g_netBufB470928[0x8000];                            // 0x00470928
+char g_playerMsgBuffer[0x8000];                            // 0x00468928
+char g_linkRecvBuffer[0x8000];                            // 0x00470928
 int g_netClock = 0;                                      // 0x004A1D84 (game/gameobj.cpp counts it)
 extern unsigned g_dnasError;
 unsigned g_dnasError = 0;                                // 0x004A1D88 (frontend/screens/awarddebug.cpp shows it)
-#define g_5A3180 IN_OBJECT(g_netSession, 0x30800, char (*)[640])  // 0x005A3180
-#define g_5A3400 IN_OBJECT(g_netSession, 0x30a80, int *)  // 0x005A3400
-#define g_5A3718 IN_OBJECT(g_netSession, 0x30d98, float *)  // 0x005A3718
-#define g_fe_5A3740 IN_OBJECT(g_netSession, 0x30dc0, int *)  // 0x005A3740
-#define g_fe_5A3749 IN_OBJECT(g_netSession, 0x30dc9, bool *)  // 0x005A3749
+#define g_netResults IN_OBJECT(g_netSession, 0x30800, char (*)[640])  // 0x005A3180
+#define g_numNetResults IN_OBJECT(g_netSession, 0x30a80, int *)  // 0x005A3400
+#define g_sessionClock IN_OBJECT(g_netSession, 0x30d98, float *)  // 0x005A3718
+#define g_hostPlayerId IN_OBJECT(g_netSession, 0x30dc0, int *)  // 0x005A3740
+#define g_netConnecting IN_OBJECT(g_netSession, 0x30dc9, bool *)  // 0x005A3749
 #define g_netClockBase IN_OBJECT(g_netSession, 0x30de0, int *)  // 0x005A3760
-#define g_5A3764 IN_OBJECT(g_netSession, 0x30de4, float *)  // 0x005A3764
-#define g_5A3768 IN_OBJECT(g_netSession, 0x30de8, int *)  // 0x005A3768
-#define g_5A376C IN_OBJECT(g_netSession, 0x30dec, bool *)  // 0x005A376C
+#define g_netStartTime IN_OBJECT(g_netSession, 0x30de4, float *)  // 0x005A3764
+#define g_netStartOwner IN_OBJECT(g_netSession, 0x30de8, int *)  // 0x005A3768
+#define g_netStartReceived IN_OBJECT(g_netSession, 0x30dec, bool *)  // 0x005A376C
 // ==== end of data ====

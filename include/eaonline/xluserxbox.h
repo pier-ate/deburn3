@@ -9,7 +9,7 @@ extern "C" {
 #endif
 
 #include "eaonline/onlinemessage.h"
-typedef OnlineMessageT XlUserEntryT;    // the "users" given to XlUserCreate are the sign-in messages; XlUserFn_210C40 = the number of one
+typedef OnlineMessageT XlUserEntryT;    // the "users" given to XlUserCreate are the sign-in messages; XlUserEntryIndex = the number of one
 
 typedef struct XlUserRefT       // 0x17C4 bytes, allocated by XlUserCreate
 {
@@ -34,9 +34,9 @@ XlUserRefT *XlUserCreate(XlUserEntryT *pUsers);                   // 0x210940
 void XlUserDestroy(XlUserRefT *pRef);                             // 0x2109B0
 char *XlUserStatus(XlUserRefT *pRef, int iState);                 // 0x2109F0 (status record text)
 void XlUserUpdate(XlUserRefT *pRef);                              // 0x2107B0 (NetConn idle callback)
-int  XlUserFn_210A80(XlUserRefT *pRef, int iState, const char *pRecord);   // 0x210A80
-XlUserEntryT *XlUserFn_210BB0(XlUserRefT *pRef, int iState);      // 0x210BB0
-int  XlUserFn_210C40(XlUserRefT *pRef, XlUserEntryT *pEntry);   // 0x210C40 (index of pEntry in the table)
+int  XlUserAnswer(XlUserRefT *pRef, int iState, const char *pRecord);   // 0x210A80
+XlUserEntryT *XlUserGetMessage(XlUserRefT *pRef, int iState);      // 0x210BB0
+int  XlUserEntryIndex(XlUserRefT *pRef, XlUserEntryT *pEntry);   // 0x210C40 (index of pEntry in the table)
 int  XlUserGetError(XlUserRefT *pRef, int iState);              // 0x210C60 (4 unless iState is the current one)
 void XlUserSetState(XlUserRefT *pRef, int iState);              // 0x210C80
 int  XlUserGetState(XlUserRefT *pRef);                          // 0x210CB0

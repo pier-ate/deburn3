@@ -6,7 +6,7 @@
 #include "frontend/feicons.h"           // CFeSpriteDef
 #include "core/vec2.h"
 
-#include "frontend/fetextures.h"        // g_feTexture46468C: one texture per arrow direction
+#include "frontend/fetextures.h"        // g_medalTextures: one texture per arrow direction
 
 // The two sprite draw callbacks.
 void FeArrowDraw(CFeSpriteDef *spr, void *ctx);         // 0xC7CF0

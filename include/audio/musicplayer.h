@@ -9,8 +9,8 @@
 // m_mode must stay MATCH_VOLATILE in every file; where the game does not read the mode again after storing it, use
 // SetModeForwarded.
 
-#define g_musicFlag_40FBAE IN_OBJECT(g_soundMgr, 0x489e, bool *)  // 0x0040FBAE
-extern float g_sfxScaleC;               // 0x003EC930 (0.455, .data: the normal music fade)
+#define g_musicOn IN_OBJECT(g_soundMgr, 0x489e, bool *)  // 0x0040FBAE
+extern float g_menuMusicFadeScale;               // 0x003EC930 (0.455, .data: the normal music fade)
 extern float g_sfxScaleD;               // 0x003EC934 (0.6, .data: the fast fade, modes 4/5/6)
 
 struct CMusicPreset;                    // audio/musicpreset.h
@@ -74,10 +74,10 @@ public:
             if (mode == 4 || mode == 6)
                 fade = g_sfxScaleD;
             else
-                fade = g_sfxScaleC;
+                fade = g_menuMusicFadeScale;
         }
         m_fade = fade;
-        g_musicFlag_40FBAE = (mode == 5 || mode == 6);
+        g_musicOn = (mode == 5 || mode == 6);
         if (kReread ? *(int *)&this->m_mode == mode : old == mode)
             return;
 

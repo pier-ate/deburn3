@@ -24,7 +24,7 @@
 #include "core/consts/layout.h"
 #include <math.h>
 #include "frontend/online/newsandterms.h"
-#include "frontend/online/terms.h"                     // g_fe_57C1C4
+#include "frontend/online/terms.h"                     // g_termsBuffer
 #include "frontend/fecommon.h"
 #include "frontend/screenmgr.h"
 #include "game/raceobj.h"
@@ -103,7 +103,7 @@ static __forceinline bool PollTextDownload(CB3OnlineNewsMenuPage *s, bool skipHe
         text = g_textBank->strings[0x3CB];
     } else {
         char *&buffer = s->m_text;
-        buffer = (char *)g_fe_57C1C4;
+        buffer = (char *)g_termsBuffer;
         *(buffer + length - 1) = 0;
         if (*s->m_text == 0) {
             text = g_textBank->strings[0x3CB];

@@ -245,7 +245,7 @@ bool CBuddyClient::HasGameInvites()
     int i = 0;
     for (BuddyRosterT *entry = BuddyApiGetRoster(m_ref, i); entry;
          entry = BuddyApiGetRoster(m_ref, ++i)) {
-        unsigned flags = BuddyRosterClearFlags(entry);
+        unsigned flags = BuddyRosterGetFlags(entry);
         if ((flags & 0x400000) && !(flags & 8))
             return true;
     }

@@ -39,8 +39,8 @@ inline float UnplacedConstants230(float r) { return r * krPopupWidth; }
 
 extern const float krItemTextCentreX[9];  // 0x00572104 the scale per item type
 #define g_hudShowIcon IN_OBJECT(g_game, 0x703c, bool *)  // 0x004AE1DC
-extern int   g_fe_3EAFE4[];             // 0x003EAFE4 the item records of the first menu
-extern int   g_fe_3EAFEC[];             // 0x003EAFEC and of the second
+extern int   g_onOffTextIds[];             // 0x003EAFE4 the item records of the first menu
+extern int   g_manualAutomaticTextIds[];             // 0x003EAFEC and of the second
 
 enum { MENU_LEFT = 0, MENU_RIGHT = 1, MENU_UP = 2, MENU_DOWN = 3, MENU_SELECT = 4, MENU_BACK = 6 };
 
@@ -68,14 +68,14 @@ bool CB3MyBurnoutSettingsGameplayPage::Prepare()
     l->count = 2;
     SMenuBody *body = &v->m_body0;
     body->title = g_textBank->strings[2430];        // +0x25F8
-    body->items = g_fe_3EAFE4;
+    body->items = g_onOffTextIds;
     body->style = 2;
     body->kind = 4;
     body->m_disabled = 0;
     body->m_choiceDisabled = 0;
     body->m_04 = 0;
     v->m_body1.title = g_textBank->strings[2431];   // +0x25FC
-    v->m_body1.items = g_fe_3EAFEC;
+    v->m_body1.items = g_manualAutomaticTextIds;
     v->m_body1.style = 2;
     v->m_body1.kind = 4;
     v->m_body1.m_disabled = 0;
@@ -168,6 +168,6 @@ void CB3MyBurnoutSettingsGameplayPage::Update()
 }
 
 // ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
-int g_fe_3EAFE4[2] = { 395, 394 };                       // 0x003EAFE4
-int g_fe_3EAFEC[2] = { 2433, 2432 };                     // 0x003EAFEC
+int g_onOffTextIds[2] = { 395, 394 };                       // 0x003EAFE4
+int g_manualAutomaticTextIds[2] = { 2433, 2432 };                     // 0x003EAFEC
 // ==== end of data ====

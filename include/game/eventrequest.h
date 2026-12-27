@@ -18,7 +18,7 @@ struct SCarId
 };
 
 // What the player chose in the menus. One object of 0x178 bytes; Reset 0x5E6C0 clears it. The front end's names for its parts
-// (g_gameMode, g_gameSubMode, g_tourSetup, g_tourTrack, g_tourEvent, g_tourPairs, g_fe_463B70, g_flowMessage, ..) are IN_OBJECT
+// (g_gameMode, g_gameSubMode, g_tourSetup, g_tourTrack, g_tourEvent, g_tourPairs, g_onlineCarId, g_flowMessage, ..) are IN_OBJECT
 // macros in the headers of their users: never define them as globals of their own.
 class CEventRequest
 {
@@ -26,7 +26,7 @@ public:
     void Start();                       // 0x5E8C0 (this=EAX)
     bool Reset();                       // 0x5E6C0 (returns true; the one caller ignores it) (this=ECX; clears the request to its defaults)
 
-    int   m_state;                      // +0x00 (2 = started; flow.h's g_fe_463AF0)
+    int   m_state;                      // +0x00 (2 = started; flow.h's g_eventState)
     int   m_mode;                       // +0x04 0..4 (netsnapshot.h's g_gameMode 0x463AF4)
     int   m_rules[3];                   // +0x08 per-mode rule (the team modes test 2, 3 and 4)
     int   m_used;                       // +0x14
@@ -45,7 +45,7 @@ public:
     int   m_11C[4];                     // +0x11C
     int   m_seriesTable[5];             // +0x12C (series.h's g_seriesTable)
     CgsID m_firstEvent;                 // +0x140 (g_tourEvent)
-    char  pad148[0x171 - 0x148];        // +0x14C WorldEnvValue(), +0x158 flow.h's g_flowMessage, +0x170 the lap count (g_463C60, 10 by default)
+    char  pad148[0x171 - 0x148];        // +0x14C WorldEnvValue(), +0x158 flow.h's g_flowMessage, +0x170 the lap count (g_takedownTarget, 10 by default)
     bool  m_171;                        // +0x171
     char  pad172[0x174 - 0x172];
     bool  m_twoPlayers;                 // +0x174 a second local player

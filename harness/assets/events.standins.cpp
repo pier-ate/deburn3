@@ -12,7 +12,7 @@ static volatile int g_s;
 
 // 0x1E1A0: best=ECX, profile and event on the stack, callee-pop.
 struct SProfileRecord;
-bool __stdcall Func_1E1A0(int best, SProfileRecord *profile, int event)
+bool __stdcall IsNewRace(int best, SProfileRecord *profile, int event)
 {
     CONV_STACK(profile);
     CONV_STACK(event);

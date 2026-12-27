@@ -21,7 +21,7 @@ CGraphicsManager g_graphicsManager;     // 0x004D6170 (tools/partmember.py)
 void *volatile harness_escape_g_graphicsManager[] = { &g_graphicsManager };
 CFeTextBoxParams g_feTextBoxParams;
 extern float g_fe_570394;
-CVec2 g_fe_406E10;
+CVec2 g_controllerMessageMargin;
 // esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_fe_570394
 void *volatile g_escB[] = { &g_textBank, &g_graphicsManager.m_font };
 

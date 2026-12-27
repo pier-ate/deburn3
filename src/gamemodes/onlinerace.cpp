@@ -79,7 +79,7 @@ void CModeCRun::OnGameOwnerChanged(int, int selected)
 bool CB3OnlineSingleRaceLogic::Prepare()
 {
     m_state = 1;
-    g_race2E1F0 = 2;
+    g_frameTimerMode = 2;
     CStateMachine &flow = g_playerFlows[0];
     flow.Notify(0xF, 0);
     m_numCrashes[0] = 0;
@@ -113,11 +113,11 @@ void CB3OnlineSingleRaceLogic::Update()
         m_state = g_netSession.IsGameOwner() ? MODE_STATE_SYNC_OWNER : MODE_STATE_SYNC_GUEST;
         return;
     case MODE_STATE_SYNC_OWNER:
-        if (Func_2A180(this))
+        if (UpdateWaitInitCountdownHost(this))
             m_state = MODE_STATE_LOBBY_IDLE;
         return;
     case MODE_STATE_SYNC_GUEST:
-        if (Func_2A440(this))
+        if (UpdateWaitInitCountdownClient(this))
             m_state = MODE_STATE_LOBBY_IDLE;
         return;
     case MODE_STATE_LOBBY_IDLE:
@@ -125,7 +125,7 @@ void CB3OnlineSingleRaceLogic::Update()
         return;
     case MODE_STATE_RACING:
         g_musicPlayer.SetModeOol(5);
-        if (Func_2A5D0()) {
+        if (UpdateRacing()) {
             CStateMachine &playerFlow = g_playerFlows[0];
             playerFlow.Notify(0x12, 0);
             *((char *)&g_raceState.racerPool[0] + 0x27D9) = 1;
@@ -137,8 +137,8 @@ void CB3OnlineSingleRaceLogic::Update()
         return;
     case MODE_STATE_FRONT_END_READY:
         *(short *)&g_onlinePlayers[g_onlineActivePlayer].m_pad00[0x42] = 0;
-        if (UpdateOnlineCrashResults()) {
-            g_block565064 = g_block73B8A0;
+        if (UpdateSendResults()) {
+            g_keptFinishedScore = g_localFinishedScore;
             m_state = MODE_STATE_DONE;
         }
         return;
@@ -149,9 +149,9 @@ void CB3OnlineSingleRaceLogic::Update()
 void CModeCStated::Release()
 {
     m_state = 0;
-    g_race2E1F0 = 1;
-    g_752D30 = false;
-    if (!g_752D31 && !g_raceClock.m_running) {
+    g_frameTimerMode = 1;
+    g_raceClockHeld = false;
+    if (!g_racePaused && !g_raceClock.m_running) {
         g_raceClock.Update();
         g_raceClock.m_running = true;
     }

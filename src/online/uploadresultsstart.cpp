@@ -46,7 +46,7 @@ static CVec2 s_textPivot  = CVec2(0.5f, 0.5f);          // 0x4060F8
 static CVec2 s_panelAnchor = CVec2(64.0f, 112.0f);      // 0x406100
 static CVec2 s_panelSize  = CVec2(513.0f, 113.0f);      // 0x406108
 CFeHelpText g_feHelp;                                   // 0x0046889C (one help line)
-extern CVec2 g_fe_4A3140;                               // 0x004A3140 (pivot (0, 0))
+extern CVec2 g_statsPanelPivot;                               // 0x004A3140 (pivot (0, 0))
 
 // CFeSpriteDef::SetupStyledTextB (0x1C4EE0) as the game expands it here: the text, then textScale = scale / size.
 static __forceinline void SetupStyledTextInline(CFeSpriteDef *sprite, float height, int style, const unsigned short *text,
@@ -103,7 +103,7 @@ bool __stdcall FeStatsScreenStart(void *screen)
     g_feHelp.text = help;
     g_feHelp.list.count = 1;
     g_widgetMgr.m_helpBar.SetHelp(&g_feHelp, krPopupTop, &g_feHelp.list, 1);
-    ShowCaptionPanel(&g_widgetMgr.m_text, 3, &s_textAnchor, &s_textPivot, &s_panelAnchor, &g_fe_4A3140, &s_panelSize,
+    ShowCaptionPanel(&g_widgetMgr.m_text, 3, &s_textAnchor, &s_textPivot, &s_panelAnchor, &g_statsPanelPivot, &s_panelSize,
                      g_textBank->strings[0x4DB], krStatsTextHeight);
     *((bool *)&g_menuFlow + 0x6B1) = false;
     *(int *)((char *)screen + 0xCC) = 0;
@@ -111,5 +111,5 @@ bool __stdcall FeStatsScreenStart(void *screen)
 }
 
 // ==== data this file owns (values and order from the XBE) ====
-CVec2 g_fe_4A3140(0.0f, 0.0f);                           // 0x004A3140
+CVec2 g_statsPanelPivot(0.0f, 0.0f);                           // 0x004A3140
 // ==== end of data ====

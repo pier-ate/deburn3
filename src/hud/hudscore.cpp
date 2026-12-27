@@ -41,7 +41,7 @@
 #include "gamemodes/gamemode.h"
 #include "net/netsession_min.h"
 #include "score/combo.h"
-#include "frontend/femode.h"            // g_fe_5A3759
+#include "frontend/femode.h"            // g_onlineStage
 #include "render/graphicsmgr.h"
 #include <xmmintrin.h>
 #include "hud/strikeout.h"
@@ -258,13 +258,13 @@ struct SShortText
     UTF16 *heap;
 };
 
-// ---- StepBarWidget 0x57040 helpers --------------------------------------------------------------------
+// ---- UpdateSmallMessage 0x57040 helpers --------------------------------------------------------------------
 // CRaceProgress fields that are addressed by offset here: +0x68 the value compared with the rank targets, +0x74 a rank index,
 // +0x80 the rank targets, +0x124 the combo, +0x2CC a start time (probably of the lap), +0x2DC split of this lap,
 // +0x2E0 splits per lap - 1, +0x2E8 the times of the last 8 splits, +0x500 a time, +0x608.
 template <class T> static __forceinline T &PField(const void *base, int off) { return *(T *)((char *)base + off); }
 
-#define g_463C60 IN_OBJECT(g_eventRequest, 0x170, unsigned char *)  // 0x00463C60 compared with progress+0x68 (0x24400)
+#define g_takedownTarget IN_OBJECT(g_eventRequest, 0x170, unsigned char *)  // 0x00463C60 compared with progress+0x68 (0x24400)
 #define g_singleRaceLogic IN_OBJECT(g_game, 0x2d9a0, CB3StageLogic *)  // 0x004D4B40
 #define g_roadRageLogic IN_OBJECT(g_game, 0x2da88, CB3StageLogic *)  // 0x004D4C28
 #define g_roadRage2PLogic IN_OBJECT(g_game, 0x2dd00, CB3StageLogic *)  // 0x004D4EA0
@@ -326,12 +326,12 @@ static __forceinline float SplitPos(CRaceProgress *p)
 void FormatInt(const int *value, UTF16 *dst, const UTF16 *fmt);
 void FormatIntUnit(const int *value, UTF16 *dst, const UTF16 *fmt, const UTF16 **unit);
 
-// FUNCTION: 0x00057040 ?StepBarWidget@@YGXPAVCB3HUDScore@@M@Z
+// FUNCTION: 0x00057040 ?UpdateSmallMessage@@YGXPAVCB3HUDScore@@M@Z
 // Per-frame step of the message line under the race HUD: picks the message of the frame (gap to the next rival, rank reached,
 // boost low, bonus, distance to go, countdown), shows it and plays its sound.
 // Must stay: `#pragma inline_depth(0)` around Post and Max only (the game calls these two), RaceLength in both arms of each
 // point-to-point test, and `entry` declared before `fresh`.
-void __stdcall StepBarWidget(CB3HUDScore *widget, float dt)
+void __stdcall UpdateSmallMessage(CB3HUDScore *widget, float dt)
 {
     UTF16 buf[64];
     const UTF16 *unitText;
@@ -495,7 +495,7 @@ afterRank:
         }
     }
 
-    if (g_game.current->mode == &g_roadRage2PLogic && PField<int>(widget->m_progress, 0x68) == g_463C60 - 1) {
+    if (g_game.current->mode == &g_roadRage2PLogic && PField<int>(widget->m_progress, 0x68) == g_takedownTarget - 1) {
         if (widget->m_lastTakedownDelay == 0.0f)
             widget->m_lastTakedownDelay = krLowBoostTime;
         else {
@@ -583,7 +583,7 @@ afterRank:
         widget->m_racersLeft = n;
     }
 
-    if (g_fe_5A3759) {
+    if (g_onlineStage) {
         allDone = true;
         for (int i = 0; i < g_netSession.m_numPlayers; i++) {
             if (g_netSession.m_players[i] && !g_netSession.m_players[i]->m_dropped) {
@@ -855,7 +855,7 @@ void __stdcall ShowBarEntry(const UTF16 *text, CBarEntry *e, CB3HUDScore *owner,
 // FUNCTION: 0x00058380 ?Update@CB3HUDScore@@UAEXM@Z
 void CB3HUDScore::Update(float dt)
 {
-    StepBarWidget(this, dt);
+    UpdateSmallMessage(this, dt);
     UpdateScoreObject(dt);
 }
 
@@ -886,7 +886,7 @@ void PlaceBarGauge(CBarGauge *g, CB3HUDScore *w)
 
 // FUNCTION: 0x000584f0
 // Changes one of the two amounts that the counter holds back, and fades the counter in or keeps it on the screen.
-void __fastcall SetBarSlot(int idx, int value, CB3HUDScore *w)
+void __fastcall SetHeldPoints(int idx, int value, CB3HUDScore *w)
 {
     CONV_STACK(w);
     if (w->m_on && w->m_heldPoints[idx] != value) {

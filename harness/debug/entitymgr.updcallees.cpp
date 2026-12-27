@@ -59,7 +59,7 @@ void CB3CrashAnalyser::UpdateAnalysis(float dt)                     // 0x164FB0 
     g_ucFp();
 }
 void RetireFinishedSlots(CRetireView *bank) { USE_ESI(bank, 11); }  // 0x111850 (ESI)
-void __stdcall FxUpdate_1839E0(CB3EffectsManager *fx)       // 0x1839E0
+void __stdcall FxUpdateContacts(CB3EffectsManager *fx)       // 0x1839E0
 {
     CONV_STACK(fx);
     g_uc[12] = (int)fx;
@@ -72,7 +72,7 @@ void __stdcall UpdateRaceResults(CRaceResults *r)           // 0x18E890
     g_uc[14] = (int)r;
     g_ucFp();
 }
-void __stdcall EntityBankUpdate_110AF0(void *bank, float dt)    // 0x110AF0 (bank, dt on the stack)
+void __stdcall UpdateEntityPhysics(void *bank, float dt)    // 0x110AF0 (bank, dt on the stack)
 {
     CONV_STACK(bank);
     CONV_STACK(dt);

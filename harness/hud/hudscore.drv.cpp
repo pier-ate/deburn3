@@ -62,7 +62,7 @@ PIN_FUNC(sprintf);
 void CB3HUDComponent::UpdateTransition(float t, bool fadeIn, int a, int b) { g_hudSink = a + b; }
 void CB3HUDComponent::StartTransition(bool on, int state, int prevState) { g_hudSink = state; }
 
-// StepBarWidget 0x57040 is the real function now (src/hud/hudscore.cpp); its stand-in callees and globals are in
+// UpdateSmallMessage 0x57040 is the real function now (src/hud/hudscore.cpp); its stand-in callees and globals are in
 // hudscore.step.cpp. CB3HUDScore::Update (0x58380) calls it.
 CB3HUDScore g_barWidget;
 
@@ -76,7 +76,7 @@ extern "C" __declspec(dllexport) void HarnessEntry(const int *v, UTF16 *d, const
     // 0x5798d
     FormatIntUnit(v, d, f, u);
     g_barWidget.Update(dt);             // 0x58380 only through the vtable
-    SetBarSlot(1, v[0], &g_barWidget);  // 0x584F0 from 0x54A1F (idx = 1, value)
+    SetHeldPoints(1, v[0], &g_barWidget);  // 0x584F0 from 0x54A1F (idx = 1, value)
     ALIGN_PROVIDER();                   // 0x57FA0 (the caller of 0x583B0) has an `and esp,-8` frame
     PlaceBarGauge(&g_barGauge, &g_barWidget);
     ShowBarEntry((const UTF16 *)d, &g_barEntry, &g_barWidget, (int)v[1], dt, v[2] != 0);   // 0x57DFB

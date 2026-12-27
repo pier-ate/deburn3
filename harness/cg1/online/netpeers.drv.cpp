@@ -20,7 +20,7 @@ void *volatile harness_escape[] = { g_netSessionStorage };
 // CRT (non-LTCG).
 extern "C" char *strncpy(char *d, const char *s, size_t n) { ESC(d); ESC(s); g_clob(); d[0] = *s; return d; }
 PIN_FUNC(strncpy);
-void DispatchMsgSlot(CNetPlayer *player, CNetMsgHeader *msg);
+void ReceiveAckOrNack(CNetPlayer *player, CNetMsgHeader *msg);
 
 // 0x992EF / 0x9DB0B: `mov ecx, 0x572980; call; cmp eax,-1; jle`.
 extern "C" __declspec(dllexport) int HarnessFreeSlot()
@@ -98,7 +98,7 @@ extern "C" __declspec(dllexport) int HarnessClose(char *obj)
 // 0x1B80AA: `mov ebx,ebp; mov esi,eax; call`.
 extern "C" __declspec(dllexport) void HarnessDispatch(CNetMsgHeader *msg, CNetPlayer *p)
 {
-    DispatchMsgSlot(p, msg);
+    ReceiveAckOrNack(p, msg);
 }
 // 0x1024AF: `mov edi,this; call`.
 extern "C" __declspec(dllexport) void HarnessPlayerClear(CNetPlayer *p)
@@ -226,11 +226,11 @@ extern "C" __declspec(dllexport) void HarnessQueueMsg(CNetSession *s, int key, c
 extern "C" {
 int XlUserGetState(XlUserRefT *r) { ESC(r); g_clob(); return g_sink[3]; }
 int XlUserGetError(XlUserRefT *r, int s) { ESC(r); g_clob(); return s + g_sink[4]; }
-int XlUserFn_210A80(XlUserRefT *r, int s, const char *rec) { ESC(r); ESC(rec); g_clob(); return s + g_sink[5]; }
+int XlUserAnswer(XlUserRefT *r, int s, const char *rec) { ESC(r); ESC(rec); g_clob(); return s + g_sink[5]; }
 int TagFieldSetNumber(char *buf, int size, const char *tag, int v) { ESC(buf); ESC(tag); g_clob(); buf[0] = (char)v; return size; }
 int TagFieldSetString(char *buf, int size, const char *tag, const char *v) { ESC(buf); ESC(tag); ESC(v); g_clob(); buf[1] = *v; return size; }
 }
-PIN_FUNC(XlUserGetState); PIN_FUNC(XlUserGetError); PIN_FUNC(XlUserFn_210A80);
+PIN_FUNC(XlUserGetState); PIN_FUNC(XlUserGetError); PIN_FUNC(XlUserAnswer);
 PIN_FUNC(TagFieldSetNumber); PIN_FUNC(TagFieldSetString);
 // 0xB43D3 (CB3OnlineSignInPage::UpdatePasscode): `lea eax,[edi+0x384]; push eax; push g_xnetLink; call`.
 extern "C" __declspec(dllexport) bool HarnessLinkConfig(CXNetLink *link, const char *passcode)

@@ -212,7 +212,7 @@ void CB3LoadingBarComponent::Release()
 void CB3LoadingBarComponent::UpdateFrame(int arg)
 {
     float dt = *(float *)&arg;
-    if (g_race2E1EE)
+    if (g_screenSaverOn)
         dt *= 2.0f;
     switch (m_step) {
     case 0: {

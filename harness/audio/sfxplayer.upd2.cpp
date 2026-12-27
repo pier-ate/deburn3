@@ -9,7 +9,7 @@
 
 static void (*volatile g_u2Fp)();
 volatile int g_u2Sink;
-void *volatile harness_escape_u2[] = {&g_752D80, &g_audioTime, g_slotCars};
+void *volatile harness_escape_u2[] = {&g_crashSceneActive, &g_audioTime, g_slotCars};
 
 static __forceinline void U2Right(float *f)
 {

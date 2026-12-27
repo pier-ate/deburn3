@@ -70,7 +70,7 @@ inline float UnplacedConstants267(float r) { return r * krPopupWidth; }
 
 #define g_fe_559F8C IN_OBJECT(g_screenMgr, 0xbfc, char (*)[])  // 0x00559F8C
 extern struct CFeHelpText g_feHelp;  // 0x0046889C
-#define g_fe_46889C IN_OBJECT(g_feHelp, 0, CFeHelpText *)  // 0x0046889C the single help entry
+#define g_singleHelp IN_OBJECT(g_feHelp, 0, CFeHelpText *)  // 0x0046889C the single help entry
 
 // The part of the screen that the menu uses.
 struct SListMenuView
@@ -137,10 +137,10 @@ bool __stdcall OnlineListOpenOn(void *screen, const char *name)
     g_widgetMgr.m_promptBar.Refresh();
 
     const unsigned short *help = g_textBank->strings[0x360 / 4];
-    g_fe_46889C.list.pos = 0;
-    g_fe_46889C.text = help;
-    g_fe_46889C.list.count = 1;
-    g_widgetMgr.m_helpBar.SetHelp(&g_fe_46889C, krPopupTop, &g_fe_46889C.list, 0);
+    g_singleHelp.list.pos = 0;
+    g_singleHelp.text = help;
+    g_singleHelp.list.count = 1;
+    g_widgetMgr.m_helpBar.SetHelp(&g_singleHelp, krPopupTop, &g_singleHelp.list, 0);
 
     const unsigned short *const *strings = g_textBank->strings;
     const unsigned short *prompt = g_textBank->strings[0x2624 / 4];

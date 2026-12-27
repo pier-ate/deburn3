@@ -59,7 +59,7 @@ const float krListImageHalfWidth = krPhotoSpan * 0.5f;                  // 0x005
 inline float UnplacedConstants224(float r) { return r * krPopupWidth; }
 
 extern struct CFeHelpText g_feHelp;  // 0x0046889C
-#define g_fe_46889C IN_OBJECT(g_feHelp, 0, CFeHelpText *)  // 0x0046889C
+#define g_singleHelp IN_OBJECT(g_feHelp, 0, CFeHelpText *)  // 0x0046889C
 
 // FUNCTION: 0x000813b0 ?PrepareExtrasPage@@YG_NPAUCExtrasList@@@Z
 // Opens the screen with the cursor on its current entry: five text rows, the title, the fader and the help line.
@@ -103,11 +103,11 @@ bool __stdcall PrepareExtrasPage(CExtrasList *list)
     g_widgetMgr.m_prompts.Prepare(0x105, 3);
     g_widgetMgr.m_promptBar.Refresh();
     const unsigned short *helpText = g_textBank->strings[1776];
-    g_fe_46889C.list.pos = 0;
-    g_fe_46889C.text = helpText;
-    g_fe_46889C.list.count = 1;
-    g_widgetMgr.m_helpBar.SetHelp(&g_fe_46889C, krPopupTop, &g_fe_46889C.list, 0);
-    Func_816D0(view->m_cursor);
+    g_singleHelp.list.pos = 0;
+    g_singleHelp.text = helpText;
+    g_singleHelp.list.count = 1;
+    g_widgetMgr.m_helpBar.SetHelp(&g_singleHelp, krPopupTop, &g_singleHelp.list, 0);
+    ShowExtrasPicture(view->m_cursor);
     return true;
 }
 
@@ -143,13 +143,13 @@ void CB3MyBurnoutRewardsPage::Update()
             return;
         }
         listView->m_cursor = listView->m_list.pos;
-        Func_816D0(listView->m_cursor);
+        ShowExtrasPicture(listView->m_cursor);
     }
 }
 
 // FUNCTION: 0x000816d0
 // Rebuilds the icon row of the extras screen for a list entry (0..4): one icon, whose id is 0x89..0x8D.
-void Func_816D0(int entry)
+void ShowExtrasPicture(int entry)
 {
     if (g_widgetMgr.m_imageRow.m_active)
         g_widgetMgr.m_imageRow.Release();

@@ -191,11 +191,11 @@ extern const int g_carTextIds[];        // 0x0039FFB8
 
 // "n of m" for one region: the entries above level 0, and all of them.
 static __forceinline int RegionDone(const SRegionCount &r) { return r.byLevel[1] + r.byLevel[2] + r.byLevel[3]; }
-CgsID ProfileCar();                     // 0x0001BD10
-CgsID SelectedTrackA();                 // 0x0001BA90
-CgsID SelectedTrackB();                 // 0x0001BB80
-CgsID CarAOf(const SProfileRecord *r);  // 0x0001BAB0
-CgsID CarBOf(const SProfileRecord *r);  // 0x0001BBA0
+CgsID GetFavouriteVehicleID();                     // 0x0001BD10
+CgsID GetLongestOncomingTrack();                 // 0x0001BA90
+CgsID GetLongestDriftTrack();                 // 0x0001BB80
+CgsID GetLongestOncomingVehicle(const SProfileRecord *r);  // 0x0001BAB0
+CgsID GetLongestDriftVehicle(const SProfileRecord *r);  // 0x0001BBA0
 
 // Writes a signed number.
 #define FormatSigned(out_, value_)                                                      do {                                                                                    UTF16 *o_ = (out_);                                                                 int    v_ = (value_);                                                               if (v_ < 0) {                                                                           v_ = -v_;                                                                           *o_++ = g_minusSign;                                                                    }                                                                                   IntToWStr(o_, v_, 1, g_thousandSep);                                            } while (0)
@@ -269,7 +269,7 @@ bool FormatGoalText(int goal, int mode, UTF16 *out)
         FormatBankText(out, RegionDone(g_calculatedData.m_medals[2]), g_calculatedData.m_medals[2].total);
         return true;
     case 19: {
-        CgsID id = ProfileCar();
+        CgsID id = GetFavouriteVehicleID();
         if (id == 0)
             id = 0x5B55839B95EB4000ui64;
         int car = FindCarIndex(id);
@@ -290,14 +290,14 @@ bool FormatGoalText(int goal, int mode, UTF16 *out)
         return true;
     case 21:
         if (g_calculatedData.m_oncomingDistance > 0.0f) {
-            text = GoalBankText(GetTrackNameId(FindTrackIndex(SelectedTrackA())));
+            text = GoalBankText(GetTrackNameId(FindTrackIndex(GetLongestOncomingTrack())));
             break;
         }
         WStrCopy(out, kNoGoalText);
         return true;
     case 22:
         if (g_calculatedData.m_oncomingDistance > 0.0f) {
-            CgsID id = CarAOf(g_profile);
+            CgsID id = GetLongestOncomingVehicle(g_profile);
             if (id != 0) {
                 int car = FindCarIndex(id);
                 if (car != -1) {
@@ -318,14 +318,14 @@ bool FormatGoalText(int goal, int mode, UTF16 *out)
         return true;
     case 24:
         if (g_calculatedData.m_driftDistance > 0.0f) {
-            text = GoalBankText(GetTrackNameId(FindTrackIndex(SelectedTrackB())));
+            text = GoalBankText(GetTrackNameId(FindTrackIndex(GetLongestDriftTrack())));
             break;
         }
         WStrCopy(out, kNoGoalText);
         return true;
     case 25:
         if (g_calculatedData.m_driftDistance > 0.0f) {
-            CgsID id = CarBOf(g_profile);
+            CgsID id = GetLongestDriftVehicle(g_profile);
             if (id != 0) {
                 int car = FindCarIndex(id);
                 if (car != -1) {
@@ -502,7 +502,7 @@ void __stdcall RefreshGoalTexts(CB3MyBurnoutRewardsStatsPage *screen)
 
 #define g_fe_559F8C IN_OBJECT(g_screenMgr, 0xbfc, char (*)[])  // 0x00559F8C
 extern struct CFeHelpText g_feHelp;  // 0x0046889C
-#define g_fe_46889C IN_OBJECT(g_feHelp, 0, CFeHelpText *)  // 0x0046889C
+#define g_singleHelp IN_OBJECT(g_feHelp, 0, CFeHelpText *)  // 0x0046889C
 
 // Show must call SetHelp through this helper, with the text stored last.
 static __forceinline void ExtrasSetHelp(CFeHelpText *help, const unsigned short *text, float width)
@@ -584,7 +584,7 @@ bool CExtrasSlide::Show()
     }
     m_movie = 0;
     g_widgetMgr.m_imageRow.Setup(&colours[0].x, 4, ids, positions, pivots, sizes, zeros, uvs);
-    ExtrasSetHelp(&g_fe_46889C, g_textBank->strings[0xC29], 80.0f);
+    ExtrasSetHelp(&g_singleHelp, g_textBank->strings[0xC29], 80.0f);
     return true;
 }
 

@@ -24,7 +24,7 @@
 #pragma comment(linker, "/alternatename:?g_netSession@@3UCNetSession@@A=?g_netStorage@@3PADA")
 
 CEnvSlot g_envSlot;
-void *volatile harness_escape_envslot[] = { &g_sfx, g_64ACE8, &g_fe_5A3759, &g_worldTime, &g_game.crashSetup2P, &g_envSlot };
+void *volatile harness_escape_envslot[] = { &g_sfx, g_crashActionDirector, &g_onlineStage, &g_worldTime, &g_game.crashSetup2P, &g_envSlot };
 
 static void (*volatile g_esOp)();
 static volatile int g_esSink;

@@ -21,7 +21,7 @@ char g_screenMgrStorage[0xDD70];
 extern "C" int __cdecl _purecall() { return 0; }
 
 CB3Game g_game;
-void *volatile g_escState[] = { &g_game, &g_fe_5A375A, &g_audioTime, g_screenMgrStorage };
+void *volatile g_escState[] = { &g_game, &g_onlineMenus, &g_audioTime, g_screenMgrStorage };
 
 static void (*volatile g_clob)();
 static volatile int g_sink[8];

@@ -51,7 +51,7 @@ struct STowHitch
     char         m_mode;                // +0x16BC
 };
 struct CImpactBody;
-float __stdcall Func_10F8D0(CImpactBody *a, CImpactBody *b, const CVec4 *pa, const CVec4 *pb, const CVec4 *vel,
+float __stdcall ContactImpulse2(CImpactBody *a, CImpactBody *b, const CVec4 *pa, const CVec4 *pb, const CVec4 *vel,
                             const CVec4 *n, float e, CVec4 *out);   // 0x0010F8D0 (contactimpulse.cpp)
 
 // The probe vectors are 16-byte aligned 3-vectors (HitAtBoxPoint reads them as CVec4s), as in vehicledamage.cpp.
@@ -144,14 +144,14 @@ void __fastcall PoolCarUpdate(CCarView *self, int, float dt)
     if (car[0x242C] && (signed char)car[0x216] == -1) {
         car[0x242C] = 0;
         car[0x1353] |= 3;
-        Func_104840(0, (CPlayerCar *)car);
+        ClearContactState(0, (CPlayerCar *)car);
     } else if (!car[0x242C] && (signed char)car[0x216] != -1) {
         car[0x242C] = 1;
         ResetForces(self);
     }
     if (!car[0x242C]) {
         car[0x1353] |= 3;
-        Func_104840(0, (CPlayerCar *)car);
+        ClearContactState(0, (CPlayerCar *)car);
     }
     if (!car[0x242C])
         return;
@@ -214,7 +214,7 @@ void __fastcall PoolCarUpdate(CCarView *self, int, float dt)
             n.Normalise();
             CVec4 closing;
             closing.v = _mm_sub_ps(vb.v, va.v);
-            Func_10F8D0((CImpactBody *)self, (CImpactBody *)other, &pa, &pb, &closing, &n, 0.0f, &j);
+            ContactImpulse2((CImpactBody *)self, (CImpactBody *)other, &pa, &pb, &closing, &n, 0.0f, &j);
             j.v = (-j).v;
             j.y = 0.0f;
             diff *= 0.5f;
@@ -277,7 +277,7 @@ void ResetForces(CCarView *car)
     car->m_force[4].v = _mm_setzero_ps();
     if (!was) {
         car->m_1353 |= 3;
-        Func_104840(0, (CPlayerCar *)car);
+        ClearContactState(0, (CPlayerCar *)car);
     }
 }
 

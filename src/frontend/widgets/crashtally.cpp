@@ -58,7 +58,7 @@ const float krLargePointStep  = 20000.0f;
 #include "frontend/fetext.h"            // FormatMoney
 #include "frontend/loadscreen.h"        // FormatWithText
 #include "frontend/helpbar.h"
-#include "gamemodes/modec.h"            // g_73B938
+#include "gamemodes/modec.h"            // g_localCrashScore
 #include "core/rdataconst.h"            // g_k3B1684
 #include "render/graphicsmgr.h"
 
@@ -266,7 +266,7 @@ const char *g_tallyTextureNames[8] = {                   // 0x003EB120
     "HUD_crash_skull", "HUD_crash_stealer",
 };
 
-#define g_feWidget550C38 IN_OBJECT(g_widgetMgr, 0xd08, CB3HelpBarComponent *)  // 0x00550C38 = g_widgetMgr.m_w0D08
+#define g_helpBar IN_OBJECT(g_widgetMgr, 0xd08, CB3HelpBarComponent *)  // 0x00550C38 = g_widgetMgr.m_w0D08
 #define g_engineDuckTime IN_OBJECT(g_vehicleAudioMgr, 0xc, float *)  // 0x0040E12C
 
 // The animation of an icon, at +0x20 of its sprite (see DrawTallySprite in crashtallysprites.cpp).
@@ -476,7 +476,7 @@ void __stdcall TallyStartRow(int type, CB3AftermathComponent *w, int arg, int ex
             int idx = breakerFlag ? side.player == 0 : side.player;
             int count = ((int *)&w->m_a4[0xcc - 0xa4])[idx];
             if (count > 0)
-                g_feWidget550C38.SetAmount(*(int *)((char *)&g_raceState.racerPool[side.player] + 0x1754) + count, idx == 1);
+                g_helpBar.SetAmount(*(int *)((char *)&g_raceState.racerPool[side.player] + 0x1754) + count, idx == 1);
         }
         CFeTallyObj *t = TallyOf(w);
         if (g_session && (void *)g_session == (void *)&g_game.crashSetup2P) {
@@ -573,14 +573,14 @@ void __stdcall TallyStartRow(int type, CB3AftermathComponent *w, int arg, int ex
     case 13: {
         if (breakerFlag) {
             if (arg)
-                g_feWidget550C38.SetAmount(*(int *)((char *)&g_raceState.racerPool[1] + 0x1768), false);
+                g_helpBar.SetAmount(*(int *)((char *)&g_raceState.racerPool[1] + 0x1768), false);
             if (extra)
-                g_feWidget550C38.SetAmount(g_73B938, true);
+                g_helpBar.SetAmount(g_localCrashScore, true);
         } else {
             if (arg)
-                g_feWidget550C38.SetAmount(g_73B938, false);
+                g_helpBar.SetAmount(g_localCrashScore, false);
             if (g_game.Is390() && extra)
-                g_feWidget550C38.SetAmount(*(int *)((char *)&g_raceState.racerPool[1] + 0x1768), true);
+                g_helpBar.SetAmount(*(int *)((char *)&g_raceState.racerPool[1] + 0x1768), true);
         }
         CFeTallyObj *t = TallyOf(w);
         TallySetParent(t, t->m_layerW);
@@ -604,7 +604,7 @@ void __stdcall TallyStartRow(int type, CB3AftermathComponent *w, int arg, int ex
         g_sfx.PlayTallySwoosh(1.0f, 1.0f);
         return;
     case 16:
-        g_feWidget550C38.SwapAmounts();
+        g_helpBar.SwapAmounts();
         g_sfx.PlayTallySwoosh(1.0f, 1.0f);
         g_sfx.PlaySteal();
         return;
@@ -659,11 +659,11 @@ void __stdcall TallyStartRow(int type, CB3AftermathComponent *w, int arg, int ex
     }
     case 19:
         FeTallySetMode(TallyOf(w), TallyLayer(w), g_textBank->strings[0xb78 / 4], 0, 0, 0, 0);
-        TallyShowPoints(w, g_73B938);
+        TallyShowPoints(w, g_localCrashScore);
         return;
     case 20:
         FeTallySetMode(TallyOf(w), TallyLayer(w), g_textBank->strings[0xbbc / 4], 0, 0, 0, 0);
-        TallyShowPoints(w, g_73B938 + *(int *)((char *)&g_raceState.racerPool[1] + 0x1768));
+        TallyShowPoints(w, g_localCrashScore + *(int *)((char *)&g_raceState.racerPool[1] + 0x1768));
         return;
     default:
         return;

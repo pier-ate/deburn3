@@ -1,5 +1,5 @@
-// The paths the marker of the satellite navigation screen follows: one per crash junction (g_fe_419B90, assets/vehiclelist.cpp) and one per
-// event (g_fe_41A360, assets/events.cpp). The arrays themselves are in assets/events.cpp (core/uipaths*.inc). The structs are the ones of
+// The paths the marker of the satellite navigation screen follows: one per crash junction (g_crashEventPaths, assets/vehiclelist.cpp) and one per
+// event (g_eventPaths, assets/events.cpp). The arrays themselves are in assets/events.cpp (core/uipaths*.inc). The structs are the ones of
 // frontend/satnav.h under the same names, for the files that define the tables; do not include both headers.
 #ifndef ASSETS_UIPATHS_H
 #define ASSETS_UIPATHS_H

@@ -38,7 +38,7 @@ SOnlineBoardRow g_onlineBoard[8];
 UTF16 g_fe_467A28[9][5][35];
 int g_strikePipLayers[17];
 UTF16 g_minusSign = '-';
-// esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_fe_4608F4
+// esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_strikePipTexture
 void *volatile g_p30Escape2[] = { g_fe_467A28, &g_feFade.m_caption,&g_feFade.m_selected };
 // 0x1B2C60 Utf8ToUnicode: dst=EAX, src=EDX, size on the stack.
 // w49q: the real 0x1B2C60 body, plain (not COMDAT): LTCG then knows it writes only EAX/ECX/EDX and memory through dst,
@@ -267,7 +267,7 @@ void UpdateOnlineScreen(CB3OnlineCrashResultsPage *screen, COnlinePlayerInput *p
 extern CB3RoadRageResultsPage g_screen;
 void (*volatile g_keepSize)(CVec2 *, int, SFeTextBox *) = FeTextBoxSize;
 void *volatile g_escape[] = { &g_onlineBoard, &g_widgetMgr.m_table.m_active, g_netSessionStorage, &g_session, &g_feFade.m_strings.m_next,
-                              g_fe_56D810, g_fe_467738, g_onlinePlayers, &g_fe_5A3759, &g_fe_5A375A, &g_textBank };
+                              g_fe_56D810, g_fe_467738, g_onlinePlayers, &g_onlineStage, &g_onlineMenus, &g_textBank };
 
 // Other callers of the aligned callees (the game's callers hold aligned frames too).
 __declspec(noinline) void AlignedCallerA(CB3RoadRageResultsPage *s, int n)
@@ -284,7 +284,7 @@ __declspec(noinline) void AlignedCallerB(CB3RoadRageResultsPage *s, int n)
 }
 __declspec(noinline) void CallBoardOpen(CB3RoadRageResultsPage *s, int n)
 {
-    Func_8B210(n, s);
+    PrepareRoadRageResultsPage(n, s);
 }
 // esc30: the aligned frame lives in its own helper so the ALIGN_UNTRUSTED_CALL below really is untrusted (esc29).
 __declspec(noinline) void AlignedHelper(CB3OnlineCrashResultsPage *s, int n, float v, UTF16 *dst, const SOnlineBoardRow *row)
@@ -320,5 +320,5 @@ void (*volatile g_keepDrawPrompt)(const CVec2 *, const CVec2 *, unsigned short *
 extern "C" __declspec(dllexport) void HarnessEntry_C_vt_003ABF04_8B210(CB3OnlineCrashResultsPage *s, int n, float v, UTF16 *dst, const SOnlineBoardRow *row)
 {
     AlignedHelper(s, n, v, dst, row);
-    ALIGN_UNTRUSTED_CALL(Func_8B210(g_ssSink[3], &g_screen));
+    ALIGN_UNTRUSTED_CALL(PrepareRoadRageResultsPage(g_ssSink[3], &g_screen));
 }

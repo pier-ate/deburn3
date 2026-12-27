@@ -98,7 +98,7 @@ void SProfileRecord::UpdateLongestDrift(float value, CgsID car, CgsID track)
 }
 
 // 0x1B820 (stdcall per src declaration), 0x1DFC0 (level=EBX, record=ESI), 0x1EE80 (stdcall): opaque.
-void __stdcall Profile_1B820(int amount, SProfileRecord *record, CgsID car, CgsID track, bool flag)
+void __stdcall IncreaseTakeDownTotal(int amount, SProfileRecord *record, CgsID car, CgsID track, bool flag)
 {
     // esc356: game amount=ESI, record=EDI, car/track/flag on the stack (ret 0x14)
     CONV_STACK(car);
@@ -111,7 +111,7 @@ void __stdcall Profile_1B820(int amount, SProfileRecord *record, CgsID car, CgsI
     g_lpOp();
     g_lpSink[0] += amount + (int)record;
 }
-void SelectEventOrVehicle(int level, SProfileRecord *record)
+void SetChallengeMedalPending(int level, SProfileRecord *record)
 {
     // esc356: game level=EBX, record=ESI. This esc77 recipe-5 loop puts both on the stack in our build (not the
     // game's registers), yet 0x61FC0 scores 185 with it vs 203 with the old EAX/ECX body; with record also used

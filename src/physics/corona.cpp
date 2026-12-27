@@ -771,10 +771,10 @@ struct SFxLineFx
     char     flags[1];                  // +0x64588 (one byte per point, passed on by address)
 };
 
-// FUNCTION: 0x0017fb10 FxSub17FB10
+// FUNCTION: 0x0017fb10 FxWheelLineSparks
 // Sparks along the lines a car's wheels sweep this frame: three anchors transformed by the car matrix for
 // the car in state 1, else one per listed point.
-void __stdcall FxSub17FB10(CB3EffectsManager *fxArg, SFxCrashCarEx *carArg)
+void __stdcall FxWheelLineSparks(CB3EffectsManager *fxArg, SFxCrashCarEx *carArg)
 {
     // Must have no CONV_STACK on the parameters.
     SFxLineFx *fx = (SFxLineFx *)fxArg;
@@ -966,7 +966,7 @@ void SFxCrashCarEx::UpdateEffects(CB3EffectsManager *fx)
         SpawnDamageSteam(racer, fx, &pts);
     // racer->m_16c4 < 0.1f (0x3A69C4); must be the intrinsic compare, not a plain `<`.
     if (_mm_comigt_ss(_mm_set_ss(g_k3A69C4), _mm_set_ss(racer->m_16c4))) {
-        FxSub17FB10(fx, this);
+        FxWheelLineSparks(fx, this);
         SpawnCrashSmokeTrail(fx, this);
     }
 }
@@ -2033,7 +2033,7 @@ void __stdcall SpawnParticlesAlongLine(const CVec4 *tbl, int kind, CB3EffectsMan
     }
 }
 
-// FxBurst1834E0 must call AddParticle (0x3C0D0) through this wrapper.
+// FxBodyPartBurst must call AddParticle (0x3C0D0) through this wrapper.
 static __forceinline void FxAddShapeParticle(CShapeParticlePool *pool, const CVec4 &colour, float size,
                                              float time, float height, const RwV3d &spin,
                                              const RwV3d &vel, const RwV3d &pos)
@@ -2041,10 +2041,10 @@ static __forceinline void FxAddShapeParticle(CShapeParticlePool *pool, const CVe
     pool->AddParticle(colour, size, time, height, vel, spin, pos);
 }
 
-// FUNCTION: 0x001834e0 ?FxBurst1834E0@@YGXPAUCB3EffectsManager@@PBUCVec4@@11MMPBUSFxPoints@@_N1@Z
+// FUNCTION: 0x001834e0 ?FxBodyPartBurst@@YGXPAUCB3EffectsManager@@PBUCVec4@@11MMPBUSFxPoints@@_N1@Z
 // A burst along the segment start..end: four steam puffs, a glass-style spray, then `count` shape
 // particles whose positions are spread along the segment and pushed out of the plane of `dir`.
-void __stdcall FxBurst1834E0(CB3EffectsManager *fx, const CVec4 *pos, const CVec4 *MATCH_VOLATILE start,
+void __stdcall FxBodyPartBurst(CB3EffectsManager *fx, const CVec4 *pos, const CVec4 *MATCH_VOLATILE start,
                              const CVec4 *dir, float count, float h, const SFxPoints *pts, bool flag, const CVec4 *end)
 {
     // `start` must stay MATCH_VOLATILE: the game reads it from the stack at every use.
@@ -2131,18 +2131,18 @@ struct SFxCueSlot { char pad00[0x24]; SFxHitSlot *a; SFxHitSlot *b; bool live; c
 #define g_fxHitSlots IN_OBJECT(g_world, 0x3c980, SFxHitSlot (*)[])  // 0x0064B380
 #define g_numEntities IN_OBJECT(g_world, 0x59480, int *)  // 0x00667E80
 #define g_fxBurstReqs IN_OBJECT(g_world, 0x1265c0, SFxBurstReq (*)[20])  // 0x00734FC0
-void __stdcall FxCarEffects185360(CCueCar *car, CB3EffectsManager *fx, bool player);   // 0x185360
+void __stdcall FxRacerEffects(CCueCar *car, CB3EffectsManager *fx, bool player);   // 0x185360
 void FxTrailSparks(CB3EffectsManager *fx, SFxTrailCar *car);
-void __stdcall FxHitSparks1868A0(CB3EffectsManager *fxArg, SCarBody *car);
+void __stdcall FxScrapeSparks(CB3EffectsManager *fxArg, SCarBody *car);
 void __stdcall FxHitContact(CB3EffectsManager *fx, CTrackCue *cue);
-void __stdcall FxCar186030(CB3EffectsManager *fxArg, CCueCar *carArg);
-void __stdcall FxBurst186E70(CB3EffectsManager *fx, SFxBurstReq *req);
+void __stdcall FxSlidingCar(CB3EffectsManager *fxArg, CCueCar *carArg);
+void __stdcall FxBurstRequest(CB3EffectsManager *fx, SFxBurstReq *req);
 
-// FUNCTION: 0x001839e0 ?FxUpdate_1839E0@@YGXPAUCB3EffectsManager@@@Z
+// FUNCTION: 0x001839e0 ?FxUpdateContacts@@YGXPAUCB3EffectsManager@@@Z
 // Contact cues -> FxHitContact; every live car slot of kind 0..2/4/6/7 with
 // car+0x198 set -> its effect by kind (7 also gets the cue sound and the scrape sparks; 7 always the
 // trail sparks); then the pending burst requests.
-void __stdcall FxUpdate_1839E0(CB3EffectsManager *fx)
+void __stdcall FxUpdateContacts(CB3EffectsManager *fx)
 {
     CONV_STACK(fx);
     SFxCueSlot *c = g_fxCueSlots;
@@ -2159,14 +2159,14 @@ void __stdcall FxUpdate_1839E0(CB3EffectsManager *fx)
             if (*(int *)((char *)car + 0x198)) {
                 switch (s->type) {
                 case 2:
-                    FxCarEffects185360(car, fx, true);
+                    FxRacerEffects(car, fx, true);
                     break;
                 case 0:
                 case 1:
-                    FxCarEffects185360(car, fx, false);
+                    FxRacerEffects(car, fx, false);
                     break;
                 case 4:
-                    FxCar186030(fx, car);
+                    FxSlidingCar(fx, car);
                     break;
                 case 6:
                     ((SFxHitCar *)car)->HitSound(fx, CueKind(car));
@@ -2181,7 +2181,7 @@ void __stdcall FxUpdate_1839E0(CB3EffectsManager *fx)
                         g_trackAudio.PlayPayloadHit((CCarEntity *)car, car->m_194);
                     else
                         g_trackAudio.PlayBodyPartHit(1, car->m_2B8, &car->m_matrix->row[3], car->m_194);
-                    FxHitSparks1868A0(fx, (SCarBody *)car);
+                    FxScrapeSparks(fx, (SCarBody *)car);
                     break;
                 }
                 }
@@ -2195,7 +2195,7 @@ void __stdcall FxUpdate_1839E0(CB3EffectsManager *fx)
     int left = 20;
     do {
         if (req->pending) {
-            FxBurst186E70(fx, req);
+            FxBurstRequest(fx, req);
             req->pending = false;
         }
         req++;
@@ -2236,9 +2236,9 @@ static __forceinline void HitCarSound(CCueCar *car, const float &t)
 }
 
 // FxHitContact must call the hit effects through these two wrappers.
-static __forceinline void CallFxHit183EF0(const SFxHitSrcB *src, SFxRumbleCar *carA, CB3EffectsManager *fx, SFxRumbleCar *carB)
+static __forceinline void CallFxHitCars(const SFxHitSrcB *src, SFxRumbleCar *carA, CB3EffectsManager *fx, SFxRumbleCar *carB)
 {
-    FxHit183EF0(src, carA, fx, carB);
+    FxHitCars(src, carA, fx, carB);
 }
 static __forceinline void CallFxHitEffects(const SFxHitSrc *src, SFxRumbleCar *car, CB3EffectsManager *fx, SFxHitEnt *e)
 {
@@ -2266,7 +2266,7 @@ void __stdcall FxImpact(SFxImpCar *car, void *arg, const CPlayerCar *car2, const
 
 // FUNCTION: 0x00183bd0 ?FxHitContact@@YGXPAUCB3EffectsManager@@PAUCTrackCue@@@Z
 // Picks the lower-kind emitter of a contact as primary and spawns the effect for the pair: kinds 0..2 with
-// 0..2 (FxHit183EF0), with 3/4 (FxHitEffects), with 6 (FxImpact), with 7 (a spray at the contact);
+// 0..2 (FxHitCars), with 3/4 (FxHitEffects), with 6 (FxImpact), with 7 (a spray at the contact);
 // primary kind 6 with a car (7) only plays the cue sound. Every path then updates the track audio cue.
 void __stdcall FxHitContact(CB3EffectsManager *fx, CTrackCue *cue)
 {
@@ -2306,7 +2306,7 @@ void __stdcall FxHitContact(CB3EffectsManager *fx, CTrackCue *cue)
         case 2:
             if (*(char *)(*(char **)((char *)s->m_car + 0x13F4) + 0x18FB) != 0)
                 return;
-            CallFxHit183EF0((const SFxHitSrcB *)cue, (SFxRumbleCar *)pc, fx, (SFxRumbleCar *)s->m_car);
+            CallFxHitCars((const SFxHitSrcB *)cue, (SFxRumbleCar *)pc, fx, (SFxRumbleCar *)s->m_car);
             break;
         case 3:
         case 4:
@@ -2392,10 +2392,10 @@ static __forceinline void FxHitRumble0(float amount, int playerId)
     FxJolt(g_fxJoltMode0, playerId, amount * g_fxJoltScale0, g_fxJoltTime0, 0.0f, g_fxJoltFade0, 1);
 }
 
-// FUNCTION: 0x00183ef0 ?FxHit183EF0@@YGXPBUSFxHitSrcB@@PAUSFxRumbleCar@@PAUCB3EffectsManager@@1@Z
+// FUNCTION: 0x00183ef0 ?FxHitCars@@YGXPBUSFxHitSrcB@@PAUSFxRumbleCar@@PAUCB3EffectsManager@@1@Z
 // Sparks, steam and rumble for a contact between two cars: like FxHitEffects (0x184590) but the
 // height of the contact is averaged over both cars and both racers get a jolt along the relative velocity.
-void __stdcall FxHit183EF0(const SFxHitSrcB *src, SFxRumbleCar *carA, CB3EffectsManager *fx, SFxRumbleCar *carB)
+void __stdcall FxHitCars(const SFxHitSrcB *src, SFxRumbleCar *carA, CB3EffectsManager *fx, SFxRumbleCar *carB)
 {
     CVec4 p;
     p = src->pos;
@@ -2455,7 +2455,7 @@ void __stdcall FxHit183EF0(const SFxHitSrcB *src, SFxRumbleCar *carA, CB3Effects
             else
                 h = (hB + hA) * 0.5f;
             if (n != 0)
-                FxBurst1834E0(fx, &p, &vel1, &g_vecUp, (float)n, h, &pts, hit, &vel2);
+                FxBodyPartBurst(fx, &p, &vel1, &g_vecUp, (float)n, h, &pts, hit, &vel2);
             if (k > 0.0f)
                 FxSpawnSteam(2, fx, &p, &vel1, &vel2, k, &pts, 1.0f, 0, false, true);
         }
@@ -2549,7 +2549,7 @@ void __stdcall FxHitEffects(SFxRumbleCar *car, const SFxHitSrc *src, CB3EffectsM
         SFxPoints pts;
         FxPoints180650((const float *)(car->def + 0x5C), &pts);
         if (n != 0)
-            FxBurst1834E0(fx, &p, &vel1, &g_vecUp, (float)n, h, &pts, hit, &vel2);
+            FxBodyPartBurst(fx, &p, &vel1, &g_vecUp, (float)n, h, &pts, hit, &vel2);
         if (k > 0.0f)
             FxSpawnSteam(2, fx, &p, &vel1, &vel2, k, &pts, 1.0f, 0, false, true);
     }
@@ -2824,11 +2824,11 @@ static __forceinline void FxCarWorldRumble(float amount, int player)
            0.0f, g_rumbleCarVWorldCarVWorldFadeTimeS, 1);
 }
 
-// FUNCTION: 0x00185360 FxCarEffects185360
+// FUNCTION: 0x00185360 FxRacerEffects
 // A racer's per-frame effects (player: kind 2; false for kinds 0/1): the scrape trail (scrape manager), surface
 // smoke/dust along the car's path (SpawnSparksAlongLine kinds 2/3/4/surface), the glass spray when sliding hard,
 // 0x187E40, the scrape-spark burst by car+0x194, the car audio step and (player) the side-jolt pad rumble.
-void __stdcall FxCarEffects185360(CCueCar *carArg, CB3EffectsManager *fx, bool player)
+void __stdcall FxRacerEffects(CCueCar *carArg, CB3EffectsManager *fx, bool player)
 {
     static float g_fxSkidStep = 1.0f;           // 0x0041A528 (.data): max distance between skid points
     static float g_fxRumbleRoll = 20.0f;        // 0x0041A524
@@ -2947,7 +2947,7 @@ void __stdcall FxCarEffects185360(CCueCar *carArg, CB3EffectsManager *fx, bool p
     }
     ((SFxHitCar *)car)->SpawnBodyScrapeSparks((int)fx, &g_fxBodySpeeds);   // 0x60E010
     if (count)
-        FxBurst1834E0(fx, &A, &vel, &U, (float)count, h, &pts, flag, &vel);
+        FxBodyPartBurst(fx, &A, &vel, &U, (float)count, h, &pts, flag, &vel);
 #ifndef ESC546_X1
     ((CTrackCar *)car)->PlayWorldContact(&g_trackAudio, t);
 #endif
@@ -2978,11 +2978,11 @@ static __forceinline float FxRandAt(CRandom &rng)
     return (float)(unsigned)rng.a * g_breakerRandScale;
 }
 
-// FUNCTION: 0x00186030 ?FxCar186030@@YGXPAUCB3EffectsManager@@PAUCCueCar@@@Z
+// FUNCTION: 0x00186030 ?FxSlidingCar@@YGXPAUCB3EffectsManager@@PAUCCueCar@@@Z
 // A car sliding on its roof/side: a scrape point on the ground
 // (when fast and upright), the spark / smoke / dust streaks along the movement (kinds 0, then 4 or 3),
 // the glass spray when it is hit from above hard (car+0x194 > 3500), then the body sparks and the cue sound.
-void __stdcall FxCar186030(CB3EffectsManager *fxArg, CCueCar *carArg)
+void __stdcall FxSlidingCar(CB3EffectsManager *fxArg, CCueCar *carArg)
 {
     SCarBody *car = (SCarBody *)carArg;
     char *f = (char *)fxArg;
@@ -3072,11 +3072,11 @@ struct SFxHitPose { CVec4 pos; CVec4 up; char pad20[0x40]; };   // the 0x60 byte
 typedef char CheckSize_SFxHitPose[sizeof(SFxHitPose) == 0x60 ? 1 : -1];
 
 
-// FUNCTION: 0x001868a0 ?FxHitSparks1868A0@@YGXPAUCB3EffectsManager@@PAUSCarBody@@@Z
+// FUNCTION: 0x001868a0 ?FxScrapeSparks@@YGXPAUCB3EffectsManager@@PAUSCarBody@@@Z
 // Scrape sparks: while the car sits roughly upright (its up row within 30 degrees of vertical) a scrape
 // point is laid at the car's position, nudged by a random offset; then, depending on the car's contact
 // state, the hit spray and steam are spawned when the car is hit hard from above.
-void __stdcall FxHitSparks1868A0(CB3EffectsManager *fxArg, SCarBody *car)
+void __stdcall FxScrapeSparks(CB3EffectsManager *fxArg, SCarBody *car)
 {
     SFxTrailFx *fx = (SFxTrailFx *)fxArg;
     {
@@ -3204,9 +3204,9 @@ void __stdcall FxCrashSparks(SFxFlashCar *car, CB3EffectsManager *fx, const CVec
 struct SFxBurstList { char *base; int count; int next; int pad0C; float lastTime; };
 struct SFxBurstSet { SFxBurstList lists[4]; int head; char pad54[0xF0 - 0x54]; };
 
-// FUNCTION: 0x00186e70 ?FxBurst186E70@@YGXPAUCB3EffectsManager@@PAUSFxBurstReq@@@Z
+// FUNCTION: 0x00186e70 ?FxBurstRequest@@YGXPAUCB3EffectsManager@@PAUSFxBurstReq@@@Z
 // The particles of one burst request, at the record's position, with a velocity taken from the car's.
-void __stdcall FxBurst186E70(CB3EffectsManager *fx, SFxBurstReq *req)
+void __stdcall FxBurstRequest(CB3EffectsManager *fx, SFxBurstReq *req)
 {
     CVec4 pos = req->rec->pos;
     int k;

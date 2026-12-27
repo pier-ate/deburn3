@@ -13,7 +13,7 @@ int g_slotSink;
 void *volatile g_slotA;
 void *volatile g_slotB;
 void *volatile g_slotC;
-void __stdcall NetPlayerAddSlot(CNetPlayer *player, int id, CNetMsgHeader *in, CNetMsgHeader *out,
+void __stdcall RegisterMessageType(CNetPlayer *player, int id, CNetMsgHeader *in, CNetMsgHeader *out,
                                 int size, int a, int b, int c)
 {
     CONV_STACK(id); CONV_STACK(size); CONV_STACK(a); CONV_STACK(b); CONV_STACK(c);
@@ -23,7 +23,7 @@ void __stdcall NetPlayerAddSlot(CNetPlayer *player, int id, CNetMsgHeader *in, C
     g_fp();
     g_slotSink = id + size + a + b + c;
 }
-void NetPlayerRemoveSlot(CNetPlayer *player, int id)
+void UnRegisterMessageType(CNetPlayer *player, int id)
 {
     g_slotA = player;
     g_slotSink = id;

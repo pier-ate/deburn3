@@ -36,7 +36,7 @@ const float krHornShare        = 0.7f;
 const float krHornLimitScale   = 1.25f;
 const float krEngineStepPeriod = 40.0f;
 const CgsID kTrainSound = 0xBEADEA07CF400000ui64;  // 0x0039C770
-const CgsID kSqueakSoundB = 0xB8C9123D315C0000ui64;  // 0x0039C778
+const CgsID kTrainSqueakSound = 0xB8C9123D315C0000ui64;  // 0x0039C778
 extern const unsigned char g_ambHornTable[160] = {       // 0x0039C780
     6, 2, 8, 3, 8, 2, 43, 30, 6, 2, 8, 3, 8, 2, 43, 30, 6, 2, 16, 2, 28, 1, 0, 1, 6, 2, 16, 2, 28, 1, 0, 1, 6, 2, 8, 2,
     20, 3, 46, 20, 6, 2, 8, 2, 20, 3, 46, 20, 9, 5, 11, 2, 8, 16, 45, 28, 9, 5, 11, 2, 8, 16, 45, 28, 16, 3, 7, 5, 70,
@@ -196,12 +196,12 @@ void CAmbientLoop::Update()
         if (r->m_28) {
             r->m_28--;
             if (r->m_28 == 0)
-                r->m_2c = g_random40FBB8.Int() % 30 + 30;
+                r->m_2c = g_trafficSoundRandom.Int() % 30 + 30;
         }
         if (r->m_2c) {
             r->m_2c--;
             if (r->m_2c == 0)
-                r->m_28 = g_random40FBB8.Int() % 30 + 30;
+                r->m_28 = g_trafficSoundRandom.Int() % 30 + 30;
         }
     } else {
         // StopVoice (0x142C80), expanded here
@@ -368,7 +368,7 @@ void __stdcall AmbientLoopStartSkid(CAmbientLoop *loop)
     params.m_looped = true;
     params.m_volume = 0.0f;
     r->m_24 = 0.0f;
-    r->m_28 = g_random40FBB8.Int() % 30 + 30;
+    r->m_28 = g_trafficSoundRandom.Int() % 30 + 30;
     r->m_2c = 0;
     int kind = *(int *)(r->owner + 0x2420);
     CSound *snd;
@@ -413,7 +413,7 @@ void CAmbientLoop::UpdateSkid()
     params.m_x = pos[0];
     params.m_y = pos[1];
     params.m_z = pos[2];
-    g_random40FBB8.Int();
+    g_trafficSoundRandom.Int();
     float level = r->m_34;
     if (r->m_2c)
         level -= g_k3A69BC;
@@ -812,7 +812,7 @@ static __forceinline void AmbSlotMeasure(SAmbVoice *v, CVec4 *velocity, const CV
     // The volume by distance; the whoosh multiplies it by the kind's own level (0x146953).
     base = (AMB_F(0x160) - AMB_F(0x15C)) * c + AMB_F(0x15C);
     v->pitch = (AMB_F(0x14C) - AMB_F(0x148)) * c + AMB_F(0x148);
-    float newPitch = ((float)(g_random40FBB8.Int() % 2000) * 0.0001f - 0.1f + v->pitch) * lerpA;
+    float newPitch = ((float)(g_trafficSoundRandom.Int() % 2000) * 0.0001f - 0.1f + v->pitch) * lerpA;
     v->pitch = newPitch;
     v->pitchRate = -(AMB_F(0x150) / newPitch * AMB_DIST) - AMB_F(0x154) * 0.5f;
     v->prevClosing = v->closing;
@@ -984,7 +984,7 @@ void CAmbientSlot::InitTuning()
 static inline void SoundCurveSetDefaults(CSoundCurve *c)
 {
     c->m_pitchBase = 0.5f;
-    if (g_752D80)
+    if (g_crashSceneActive)
         c->m_maxDistance = g_k3A2808;            // 500.0f; must stay the named constant
     else
         c->m_maxDistance = 50.0f;
@@ -1148,7 +1148,7 @@ void CAmbientSlot::UpdateSlot(float level)
                     AmbientSlotStartHorn(this);
                     r->m_126 = 1;
                     r->m_12a = 0;
-                    r->m_12b = (char)(SND_MOD((unsigned)((CRandomGen *)&g_random40FBB8)->Next(), (unsigned)(SndI(0x1CC) - SndI(0x1C4))) + SndI(0x1C4));
+                    r->m_12b = (char)(SND_MOD((unsigned)((CRandomGen *)&g_trafficSoundRandom)->Next(), (unsigned)(SndI(0x1CC) - SndI(0x1C4))) + SndI(0x1C4));
                 }
             }
         } else {
@@ -1178,7 +1178,7 @@ void CAmbientSlot::UpdateSlot(float level)
                             r->m_12a = g_ambHornTable[r->m_128 * 16 + r->m_127];
                             r->m_127 = (signed char)((signed char)(r->m_127 + 1) % 16);
                         } else
-                            r->m_12a = (char)(SND_MOD((unsigned)((CRandomGen *)&g_random40FBB8)->Next(), (unsigned)(SndI(0x1C8) - SndI(0x1C0))) + SndI(0x1C0));
+                            r->m_12a = (char)(SND_MOD((unsigned)((CRandomGen *)&g_trafficSoundRandom)->Next(), (unsigned)(SndI(0x1C8) - SndI(0x1C0))) + SndI(0x1C0));
                     }
                 } else {
                     r->m_12a--;
@@ -1202,7 +1202,7 @@ void CAmbientSlot::UpdateSlot(float level)
                             r->m_12b = g_ambHornTable[r->m_128 * 16 + r->m_127];
                             r->m_127 = (signed char)((signed char)(r->m_127 + 1) % 16);
                         } else
-                            r->m_12b = (char)(SND_MOD((unsigned)((CRandomGen *)&g_random40FBB8)->Next(), (unsigned)(SndI(0x1CC) - SndI(0x1C4))) + SndI(0x1C4));
+                            r->m_12b = (char)(SND_MOD((unsigned)((CRandomGen *)&g_trafficSoundRandom)->Next(), (unsigned)(SndI(0x1CC) - SndI(0x1C4))) + SndI(0x1C4));
                     }
                 }
             }
@@ -1220,17 +1220,17 @@ void CAmbientSlot::UpdateSlot(float level)
             UpdateRailVoice(r->soundD0, g_ambRailsVolume, r->m_108, r->voiceB);
         if (!r->voiceA) {
             if (!r->m_129 && (r->m_114 & 4)) {
-                r->m_100 = g_random40FBB8.Float() * g_ambSqueakPitchRange + g_ambSqueakBasePitch;
-                float vol = g_random40FBB8.Float() * g_ambSqueakVolumeRange + g_ambSqueakBaseVolume;
+                r->m_100 = g_trafficSoundRandom.Float() * g_ambSqueakPitchRange + g_ambSqueakBasePitch;
+                float vol = g_trafficSoundRandom.Float() * g_ambSqueakVolumeRange + g_ambSqueakBaseVolume;
                 r->m_104 = vol;
                 AmbientPlayAt(r->soundCC, this, vol, g_ambMaxDistance, g_ambMinDistance, r->m_100, &r->voiceA);
                 r->m_118 = r->voiceA->m_id;
-                r->m_129 = (char)((unsigned)((CRandomGen *)&g_random40FBB8)->Next() % (unsigned)g_ambSqueakLengthVar + g_ambSqueakLength);
+                r->m_129 = (char)((unsigned)((CRandomGen *)&g_trafficSoundRandom)->Next() % (unsigned)g_ambSqueakLengthVar + g_ambSqueakLength);
             }
         } else if (!r->m_129) {
             r->voiceA->Stop();
             r->voiceA = 0;
-            r->m_129 = (char)((unsigned)((CRandomGen *)&g_random40FBB8)->Next() % (unsigned)g_ambSqueakGapVar + g_ambSqueakGap);
+            r->m_129 = (char)((unsigned)((CRandomGen *)&g_trafficSoundRandom)->Next() % (unsigned)g_ambSqueakGapVar + g_ambSqueakGap);
         } else
             UpdateRailVoice(r->soundCC, r->m_104, r->m_100, r->voiceA);
         r->m_129--;
@@ -1309,19 +1309,19 @@ void AssignAmbientSlot(CAmbientSlot *slot, CB3TrafficVehicle *driver, int carId,
     sprintf(name, "cartar0%i", rand() % 5 + 1);
     r->m_114 = 0;
     r->m_12c = (char)racer;
-    unsigned rate = g_random40FBB8.Int() % 10;
+    unsigned rate = g_trafficSoundRandom.Int() % 10;
     r->m_127 = false;
     r->m_128 = (unsigned char)rate;
-    if ((g_random40FBB8.Int() & 1) == 0)
+    if ((g_trafficSoundRandom.Int() & 1) == 0)
         r->m_114 |= 0x20;
-    if (g_random40FBB8.Int() % 100 < 60)
+    if (g_trafficSoundRandom.Int() % 100 < 60)
         r->m_114 |= 0x10;
     r->m_114 |= 8;
     r->m_12b = false;
     r->m_12a = false;
-    r->m_ec = (float)(unsigned)g_random40FBB8.Int() * g_breakerRandScale;
+    r->m_ec = (float)(unsigned)g_trafficSoundRandom.Int() * g_breakerRandScale;
     r->m_ec = r->m_ec * SM_AMB(0x4950) * 2.0f + (1.0f - SM_AMB(0x4950));
-    r->m_f0 = (float)(unsigned)g_random40FBB8.Int() * g_breakerRandScale + 0.5f;
+    r->m_f0 = (float)(unsigned)g_trafficSoundRandom.Int() * g_breakerRandScale + 0.5f;
     r->m_f0 = r->m_f0 * SM_AMB(0x4948);
     switch (r->m_120) {
     case 5:
@@ -1378,8 +1378,8 @@ void AssignAmbientSlot(CAmbientSlot *slot, CB3TrafficVehicle *driver, int carId,
         r->m_10c = g_ambRailsVolume;
         r->m_108 = 1.0f;
         r->soundD0 = g_soundMgr.m_banks.FindSound(&kTrainSound, 0);
-        r->soundCC = g_soundMgr.m_banks.FindSound(&kSqueakSoundB, 0);
-        r->m_129 = (unsigned char)(g_random40FBB8.Int() % g_ambSqueakGap);
+        r->soundCC = g_soundMgr.m_banks.FindSound(&kTrainSqueakSound, 0);
+        r->m_129 = (unsigned char)(g_trafficSoundRandom.Int() % g_ambSqueakGap);
         r->m_114 &= ~7;
         if (g_activeAmbientSlots % 3 == 0)
             r->m_114 |= 7;
@@ -1466,7 +1466,7 @@ void __stdcall AmbientSlotStartA(CAmbientSlot *slot)
     params.m_sound = sound;
     params.m_looped = true;
     params.m_priority = 8;
-    if (g_752D80)
+    if (g_crashSceneActive)
         params.m_maxDistance = g_k3A2808;
     params.m_voice = r->m_110 * 100 % 0xFD2;
     CVoice *v = g_soundMgr.m_player.Play(&params);
@@ -1487,7 +1487,7 @@ void __stdcall AmbientSlotStartB(CAmbientSlot *slot)
     params.m_sound = sound;
     params.m_priority = 8;
     params.m_looped = true;
-    if (g_752D80)
+    if (g_crashSceneActive)
         params.m_maxDistance = g_k3A2808;
     params.m_voice = r->m_110 * 100 % 0xF6E;
     CVoice *v = g_soundMgr.m_player.Play(&params);
@@ -1600,7 +1600,7 @@ void CAmbientSlot::UpdateParams(float rateMul, float volMul)
     params.m_z = r->pos.z;
     params.m_volume = r->volume * volMul;
     params.m_frequency = (float)r->sound->m_data->m_sampleRate * r->rate * rateMul;
-    if (g_752D80)
+    if (g_crashSceneActive)
         params.m_maxDistance = g_k3A2808;
     r->voice->SetParams(&params);
 }
@@ -1638,7 +1638,7 @@ void __stdcall AmbientPlayAt(CSound *sound, const CAmbientSlot *car, float volum
     params.m_frequency = (float)sound->m_data->m_sampleRate * rate;
     params.m_looped = true;
     params.m_priority = 8;
-    if (g_752D80)
+    if (g_crashSceneActive)
         params.m_maxDistance = maxDistance * 10.0f;
     *out = g_soundMgr.m_player.Play(&params);
 }
@@ -1749,13 +1749,13 @@ void CAmbientSlot::UpdateDoppler(float *pitchOut, float *gainOut, float curveGai
 }
 
 // Tuning constants of VehicleSlotEngineStep (.data at 0x003EC308..0x003EC324).
-extern float g_slotStepScale;           // 0x003EC308 2.0
-extern float g_slotStepGain;            // 0x003EC310 250
-extern float g_slotStepLoFrac;          // 0x003EC314 0.3
-extern float g_slotStepHiFrac;          // 0x003EC318 0.8
-extern float g_slotStepBlend;           // 0x003EC31C 0.5
-extern float g_slotStepPeriodMin;       // 0x003EC320 10
-extern float g_slotStepPeriodMax;       // 0x003EC324 40
+extern float g_offroadSaturationTime;           // 0x003EC308 2.0
+extern float g_offroadMaxAmplitude;            // 0x003EC310 250
+extern float g_offroadStartSpeed;          // 0x003EC314 0.3
+extern float g_offroadEndSpeed;          // 0x003EC318 0.8
+extern float g_offroadLerpTime;           // 0x003EC31C 0.5
+extern float g_offroadPeriodMin;       // 0x003EC320 10
+extern float g_offroadPeriodMax;       // 0x003EC324 40
 
 // Sound/Esm value-DB registration state (.data). The two ids are lazily reset from -1.
 extern const char *g_esmCfgPath;        // 0x003EC2DC "../export/ValueDB/Sound/Esm.cfg"
@@ -1767,8 +1767,8 @@ extern float g_esmAirSatTime;           // 0x003EC2FC
 extern float g_esmAirSatScalar;         // 0x003EC300
 extern float g_esmLandModTime;          // 0x003EC304
 extern float g_esmOffroadPeriod;        // 0x003EC30C
-extern float g_slotStepScale, g_slotStepGain, g_slotStepLoFrac, g_slotStepHiFrac, g_slotStepBlend,
-             g_slotStepPeriodMin, g_slotStepPeriodMax;
+extern float g_offroadSaturationTime, g_offroadMaxAmplitude, g_offroadStartSpeed, g_offroadEndSpeed, g_offroadLerpTime,
+             g_offroadPeriodMin, g_offroadPeriodMax;
 
 // The racer-pool player car pointer (0x0073C610) and the CRT rand it feeds the front-end rev display with.
 struct CCarEntity;
@@ -1810,14 +1810,14 @@ float g_3EC2F8 = 0.5f;                                   // 0x003EC2F8 (nothing 
 float g_esmAirSatTime = 0.5f;                            // 0x003EC2FC
 float g_esmAirSatScalar = 1.08f;                         // 0x003EC300
 float g_esmLandModTime = 1.0f;                           // 0x003EC304
-float g_slotStepScale = 2.0f;                            // 0x003EC308
+float g_offroadSaturationTime = 2.0f;                            // 0x003EC308
 float g_esmOffroadPeriod = 1.2f;                         // 0x003EC30C
-float g_slotStepGain = 250.0f;                           // 0x003EC310
-float g_slotStepLoFrac = 0.3f;                           // 0x003EC314
-float g_slotStepHiFrac = 0.8f;                           // 0x003EC318
-float g_slotStepBlend = 0.5f;                            // 0x003EC31C
-float g_slotStepPeriodMin = 10.0f;                       // 0x003EC320
-float g_slotStepPeriodMax = 40.0f;                       // 0x003EC324
+float g_offroadMaxAmplitude = 250.0f;                           // 0x003EC310
+float g_offroadStartSpeed = 0.3f;                           // 0x003EC314
+float g_offroadEndSpeed = 0.8f;                           // 0x003EC318
+float g_offroadLerpTime = 0.5f;                            // 0x003EC31C
+float g_offroadPeriodMin = 10.0f;                       // 0x003EC320
+float g_offroadPeriodMax = 40.0f;                       // 0x003EC324
 float g_pitchCurveGainA[4];                              // 0x0047A034
 float g_pitchCurveGainB[4];                              // 0x0047A044
 float g_pitchCurveSpeed[4];                              // 0x0047A054

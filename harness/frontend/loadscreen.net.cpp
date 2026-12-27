@@ -7,7 +7,7 @@
 extern "C" char g_netSessionStorage[0x30E00];
 char g_netSessionStorage[0x30E00];
 #pragma comment(linker, "/alternatename:?g_netSession@@3UCNetSession@@A=_g_netSessionStorage")
-void *volatile g_lsNetEscape[] = { g_netSessionStorage, &g_session, &g_73B938 };
+void *volatile g_lsNetEscape[] = { g_netSessionStorage, &g_session, &g_localCrashScore };
 
 // 0xFE590: this=ESI, id=EDI (the real body).
 SNetSlot *CNetSession::FindSlot(int id)

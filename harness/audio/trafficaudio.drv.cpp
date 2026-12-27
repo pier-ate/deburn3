@@ -35,9 +35,9 @@ static void (*volatile g_slotFp)();
 static volatile int g_slotSink;
 extern const CgsID kFallbackSound;
 extern const CgsID kFallbackSound;
-#define g_752D80 IN_OBJECT(g_world, 0x144380, bool *)  // 0x00752D80
+#define g_crashSceneActive IN_OBJECT(g_world, 0x144380, bool *)  // 0x00752D80
 extern int g_activeAmbientSlots;
-void *volatile harness_escape_slot[] = { &g_752D80, &g_voiceRecords, &g_freeVoiceList, &g_numFreeVoices};
+void *volatile harness_escape_slot[] = { &g_crashSceneActive, &g_voiceRecords, &g_freeVoiceList, &g_numFreeVoices};
 static char g_bankObjStorage[0xC8];
 static CVehicleSoundBank *volatile g_bankObj;
 #define g_trafficRacerDist IN_OBJECT(g_world, 0x39234, float (*)[6][254])  // 0x00647C34
@@ -48,19 +48,19 @@ extern float g_voiceJitterBase;
 extern float g_voiceJitterAmp;
 CRandom g_rand4A1BE0;
 // 0x148EE0 CVehicleSoundSet::Load's data.
-#define g_racerModels73A1A8 IN_OBJECT(g_world, 0x12b7a8, char *(*)[8])  // 0x0073A1A8
+#define g_racerModelTable IN_OBJECT(g_world, 0x12b7a8, char *(*)[8])  // 0x0073A1A8
 // esc644: it reads g_slotStepBlend/PeriodMin/PeriodMax (defined and escaped below, harness_escape_step), once the
 // alias names g_vehSnd*.
-void *volatile harness_escape_load[] = { g_racerModels73A1A8 };
+void *volatile harness_escape_load[] = { g_racerModelTable };
 // esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_breakerRandScale
-void *volatile harness_escape_jitter[] = {&g_frameCount, &g_frameTime, &g_voiceJitterAmp, &g_voiceJitterPeriod, &g_voiceJitterBase, &g_rand4A1BE0, &g_random40FBB8, &g_slotCars, &g_trafficRacerDist};
+void *volatile harness_escape_jitter[] = {&g_frameCount, &g_frameTime, &g_voiceJitterAmp, &g_voiceJitterPeriod, &g_voiceJitterBase, &g_rand4A1BE0, &g_trafficSoundRandom, &g_slotCars, &g_trafficRacerDist};
 extern const char *g_esmGroup;  extern const char *g_esmCfgPath;
 extern int g_esmId2;  extern int g_esmId1;
 extern bool g_esmRegistered;
 extern float g_esmOffroadPeriod;  extern float g_esmLandModTime;  extern float g_esmAirSatTime;  extern float g_esmAirSatScalar;
 void *volatile harness_escape_esm[] = {&g_esmCfgPath, &g_esmGroup, &g_esmRegistered, &g_esmAirSatTime, &g_esmAirSatScalar, &g_esmLandModTime, &g_esmOffroadPeriod};
-extern float g_slotStepScale;  extern float g_slotStepPeriodMin;  extern float g_slotStepPeriodMax;  extern float g_slotStepLoFrac;  extern float g_slotStepHiFrac;  extern float g_slotStepGain;  extern float g_slotStepBlend;
-void *volatile harness_escape_step[] = {&g_slotStepScale, &g_slotStepGain, &g_slotStepLoFrac, &g_slotStepHiFrac, &g_slotStepBlend, &g_slotStepPeriodMin, &g_slotStepPeriodMax};
+extern float g_offroadSaturationTime;  extern float g_offroadPeriodMin;  extern float g_offroadPeriodMax;  extern float g_offroadStartSpeed;  extern float g_offroadEndSpeed;  extern float g_offroadMaxAmplitude;  extern float g_offroadLerpTime;
+void *volatile harness_escape_step[] = {&g_offroadSaturationTime, &g_offroadMaxAmplitude, &g_offroadStartSpeed, &g_offroadEndSpeed, &g_offroadLerpTime, &g_offroadPeriodMin, &g_offroadPeriodMax};
 extern float g_ambSqueakVolumeRange;  extern float g_ambSqueakPitchRange;  extern float g_ambSqueakBaseVolume;  extern float g_ambSqueakBasePitch;  extern float g_ambRailsVolume;  extern float g_ambPitchGainStep;  extern float g_ambMinPitchGain;  extern float g_ambMinDistance;  extern float g_ambMaxPitchGain;  extern float g_ambMaxDistance;
 extern int g_ambSqueakLengthVar;  extern int g_ambSqueakLength;  extern int g_ambSqueakGapVar;  extern int g_ambSqueakGap;
 extern const char *g_ambGroup;  extern const char *g_ambCfgPath;

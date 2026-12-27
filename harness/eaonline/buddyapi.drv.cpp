@@ -29,7 +29,7 @@ extern "C" __declspec(dllexport) void HarnessEntry()
     BuddyApiDisconnect(&g_eaApi);
     BuddyApiNotifyReady(&g_eaApi);
     BuddyApiUnmute(&g_eaApi, "a", 0, 0);
-    BuddyRosterClearFlags(&g_eaEntry);
+    BuddyRosterGetFlags(&g_eaEntry);
     BuddyApiAnswerFriend(&g_eaApi, "a", 1, 0, 0);
     BuddyRosterCompare(0, 0, g_eaEntry.pRec, g_eaEntry.pRec);
     BuddyApiSetDebug(&g_eaApi, 1, 0);

@@ -12,13 +12,13 @@
 static void (*volatile g_s0Clob)();
 static volatile int g_s0Sink[8];
 float g_feFadeDuration;
-bool g_fe_4A1D44;
+bool g_showAllAwards;
 CB3Game g_game;                 // 0x004A71A0 (Slot0 reads g_game.input.m_b38)
 void *volatile g_s0Escape[] = { &g_onlinePlayers, &g_onlineActivePlayer, &g_feFade.m_pad, &g_feFade.m_result,
-                                &g_feFadeDuration, &g_fe_4A1D44, &g_sfx, &g_game };
+                                &g_feFadeDuration, &g_showAllAwards, &g_sfx, &g_game };
 
 // 0x1BFD0: record=EAX (kept), calls out.
-void Profile_1BFD0(SProfileRecord *record)
+void UnlockEverything(SProfileRecord *record)
 {
     ASM_OPAQUE();
     g_s0Sink[0] = (int)record;
@@ -27,7 +27,7 @@ void Profile_1BFD0(SProfileRecord *record)
 // 0x1C1D0: record=EDX.
 static void __fastcall S0Sink(int a, SProfileRecord *rec) { g_s0Sink[2] = a + (int)rec; g_s0Clob(); }
 PIN_FUNC(S0Sink);
-void Profile_1C1D0(SProfileRecord *record)
+void LockEverything(SProfileRecord *record)
 {
     S0Sink(0, record);
 }

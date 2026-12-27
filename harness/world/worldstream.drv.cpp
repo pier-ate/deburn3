@@ -35,11 +35,11 @@ void CLink::V05() {}
 int  CLink::GetLapCount() { return 0; }
 // 0x18CAF0 (racer=EAX): the section of a racer's stream position
 // h5p: the game's body and its callee 0x1AD4A0 only read memory, so Follow keeps m_owner in a register across the call.
-#define g_752D80 IN_OBJECT(g_world, 0x144380, bool *)  // 0x00752D80
+#define g_crashSceneActive IN_OBJECT(g_world, 0x144380, bool *)  // 0x00752D80
 char g_flowPool[0xC50 * 3];             // 0x004CFD70
 int  g_numLocalSlots;                   // 0x00731F90
 char g_localSlotPool[0x4AD0 * 2];       // 0x00667E90
-void *volatile g_racerSectionEscapes[] = {&g_752D80, g_flowPool, &g_numLocalSlots, g_localSlotPool};
+void *volatile g_racerSectionEscapes[] = {&g_crashSceneActive, g_flowPool, &g_numLocalSlots, g_localSlotPool};
 // 0x1AD4A0
 int __stdcall WorldSectionAt(CWorldStream *stream, const CVec4 *pos)
 {
@@ -67,7 +67,7 @@ int RacerSection(CRacer *racer)
     char *r = (char *)racer;
     int index = *(int *)(r + 0x27D0);
     if (r[0x27D9]) {
-        if (g_752D80)
+        if (g_crashSceneActive)
             return WorldSectionAt(&g_streams[index], (const CVec4 *)(g_flowPool + index * 0xC50 + 0x30));
         return *(int *)(r + 0x18F4);
     }

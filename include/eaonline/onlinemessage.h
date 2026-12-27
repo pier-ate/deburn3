@@ -14,7 +14,7 @@ typedef struct OnlineMessageT       // 16 bytes
     const char *pHint;          // the second sentence, "" = none
 } OnlineMessageT;
 
-// By the reason XlUserFn_210BB0 finds: the NetConn status '-svc' '-upd' '-bsy' '-act' '-msg' '-inv' '-pin' '-dup', [8] when the accounts cannot be read.
+// By the reason XlUserGetMessage finds: the NetConn status '-svc' '-upd' '-bsy' '-act' '-msg' '-inv' '-pin' '-dup', [8] when the accounts cannot be read.
 extern const OnlineMessageT XlUserDefaultConfig[9];     // 0x36EEE8
 // The lobby's own errors; the session keeps the pointer (LobbySessionT +0x08), nothing in the game reads it back.
 extern const OnlineMessageT LobbySessionMessages[14];   // 0x36F228

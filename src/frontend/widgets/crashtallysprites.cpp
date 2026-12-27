@@ -44,7 +44,7 @@
 #include "frontend/fetext.h"            // FormatMoney
 #include "frontend/loadscreen.h"        // FormatWithText
 #include "frontend/helpbar.h"
-#include "gamemodes/modec.h"            // g_73B938
+#include "gamemodes/modec.h"            // g_localCrashScore
 #include "core/rdataconst.h"            // g_k3B1684
 #include "render/graphicsmgr.h"
 

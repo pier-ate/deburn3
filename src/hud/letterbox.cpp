@@ -96,7 +96,7 @@ void CLetterboxWidget::Rebuild(int mode)
             white.z = 1.0f;
             white.w = 1.0f;
             CVec2 pivot(0.0f, 0.0f);
-            m_topBar->SetImage(&kTopBarPosition, &pivot, &kTopPanelSize, &white, g_feTexture464658, &kTitleRect.uv0,
+            m_topBar->SetImage(&kTopBarPosition, &pivot, &kTopPanelSize, &white, g_backdropTexture, &kTitleRect.uv0,
                                &kTitleRect.uv1, 0);
         }
         {
@@ -105,7 +105,7 @@ void CLetterboxWidget::Rebuild(int mode)
             white.z = 1.0f;
             white.w = 1.0f;
             CVec2 pivot(0.0f, 0.0f);
-            m_bottomBar->SetImage(&kBottomBarPosition, &pivot, &kBottomBarWidthAndHeight, &white, g_feTexture464658,
+            m_bottomBar->SetImage(&kBottomBarPosition, &pivot, &kBottomBarWidthAndHeight, &white, g_backdropTexture,
                                   &kTitleRect.uv0, &kTitleRect.uv1, 0);
         }
         int id = RaceMessageId(m_progress);
