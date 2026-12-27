@@ -762,8 +762,7 @@ rwaringbuffer rwastreamparse rwaifsound rwaifstreamsource rwaifwavesource`. 11 o
 - **Failure exits:** `if (!x) { .. return NULL; }` twice, not one `if (a && b)` or `||`, for class open functions (`0x209910`; `0x1FB960`).
 - **A bug kept as it is:** a mixer block is 0x10 bytes larger for each input buffer than its tables (`0x208A30`); sound pan goes out undivided (`0x1FC3A0`).
 
-Still open, one function in each file: `0x1FFB10` (a dead `xor edi, edi`), `0x1FBE70` (four sizes added one after another, where ours merges
-`n * 0x18 + n * 4`), `0x208A30` (base and index of one store exchanged), `0x209BF0` (the address made before the name is loaded, one loop of nine).
+One function in each of the other four files was still open after this round. All four match now: `0x1FBE70` and `0x208A30` (rwaF), `0x1FFB10` and `0x209BF0` (rwaL).
 
 ## Rules from the objects and waves (rwaA)
 
@@ -884,7 +883,7 @@ read before it is set. Neither was taken over.
 
 **Open** (9 functions, each with a note in the source): one instruction or operand in `0x204720` and `0x205560`; registers in `0x206F50`;
 `0x206600`, `0x206D30`, `0x206E80` and `0x2051F0` have the wrong frame or registers. `0x205D80` and `0x2068B0` were written once and not worked on, so
-the order of their declarations is the first thing to try. `0x24D910`, `0x20E010` and `0x20F030` are solved in the next section, six of the others in
+the order of their declarations is the first thing to try. `0x24D910`, `0x20E010` and `0x20F030` are solved in the next section, seven of the others in
 "Rules from the converters, second round (rwaJ)".
 
 ## Rules from three audio files that hung on one function each (rwaI)
@@ -1029,7 +1028,7 @@ a call therefore means `size = GetSize(.., size)`.
 
 ## Rules from the converters, second round (rwaJ)
 
-`convert/rwaconvert.c`, six of its nine open functions. Each rule names the function it was seen in; most rest on one function.
+`convert/rwaconvert.c`, seven of its nine open functions (26 of 28 match). Each rule names the function it was seen in; most rest on one function.
 
 **1. Integer sums are ordered by variable number, the highest first.** A variable gets its number when the code first mentions it, not where it is
 declared, and the sum's result takes over the first operand's register. `IMAEncodeSample` (`0x206F50`) wanted `value - (step >> 1) + difference`. That
@@ -1061,15 +1060,19 @@ other form of the loop had moved those 13 rows (about 60,000 variants). To see t
 **8. A loaded local pins its register against the ones around it.** In `VAGDecode` (`0x206E80`, open) the filter's number is in EDI because the shift is already
 in ECX: the shift is computed between or in front of the two table reads.
 
+**9. `add r,-2` is `left = count - 2`, `sub r,2` is `count -= 2`.** In `GameCubeEncode` (`0x205D80`, 2,174 bytes) this one line took the search from 149 rows to
+the match. `left = numSamples - 2` stands in front of both passes, so `numSamples` itself stays unchanged and the difference gets a stack slot of its own. The
+steps before it: rule 5, the target in a local that is set before `from`, and `from = data + channel` written twice (320 rows to 149).
+
 **A trace on a template sees both versions.** `rwtrace.py --choice` finds a function by the start of its name. If the template includes the source file, rename the
 source's version to something with another beginning (`#define VAGDecode SrcVagDec`), or the trace shows the wrong one.
 
-**Open:** `0x206E80`, `0x2051F0`, `0x205D80`; the notes are in the source.
+**Open:** `0x206E80` and `0x2051F0`; the notes are in the source.
 
 ## Rules from the last functions of nearly complete files (rwaF)
 
 `xbox/rwavoice.c` (`0x20B610`, `0x20BEB0`, `0x20D130`), `core/rwasoundmgr.c` (`0x1FBE70`), `stream/rwamixer.c` (`0x208A30`) and `src/pipe/p2/p2dep.c` (`0x1ECB20`) are
-complete. `0x1FFB10` (1 row) and `0x209BF0` (7 rows) stay open; their notes say what is known.
+complete. `0x1FFB10` (1 row) and `0x209BF0` (7 rows) stayed open in this round; rwaL solved both (below).
 
 **1. Base and index of an address follow a number modulo 4, and the cause can stand far above.** In `0x208A30` one store had `[ecx+eax+4]` for `[eax+ecx+4]`. About 25,000
 forms of that store changed nothing. `rwtrace.py --operands` gave `t#19a > [t#184+0] > 4`: a load through temporary N has the key (N mod 4) * 4000h + 8, a temporary M
@@ -1099,6 +1102,34 @@ the top of the function it conflicts with too much (106 rows).
 `PanAngle` as an inline function; with a macro the code was the same and 17 constants stood elsewhere.
 
 **Trap.** In a template a helper between the `// FUNCTION:` line and the function takes the address. Then the tool measures the helper.
+
+## Rules from the last functions of two stream files (rwaL)
+
+`stream/rwawavequeue.c` (`0x1FFB10`) and `stream/rwastreamparse.c` (`0x209BF0`) are complete. In both, the cause stood in front of the row that differed, and
+thousands of forms of the code at that row had changed nothing.
+
+**1. A constant that is loaded again behind a loop, though nothing there needs it, tells about the code in front of the loop.** `0x1FFB10` has `xor edi, edi` at
+`0x1FFC6B`. The constant 0 is one value from the top of the function to the end. The loop needs its register, so 0 is loaded again at each exit of the loop. The
+compiler keeps such a value only if it has more stores than loads:
+
+- A store counts when it goes to memory: a field, or a local that lives on the stack (`result`, `silent`). A compare counts nothing, and neither does an assignment to
+  a local that has a register.
+- A load counts once for the first one and once for each exit of the loop, here 1 + 3.
+
+With `if (!(flags & SILENT) || numCopied == numVoices) { numCopied = 0; }` it was 4 against 4 and the value was dropped. With `if (..) { numCopied = 0; } else if (..)
+{ numCopied = 0; }` it is 5 against 4, and the function matches. The two stores become one instruction after the registers are given out, so the rest of the code is the
+same in both forms. The nested form (`if (flags & SILENT) { if (..) .. } else ..`) gives the same code. So count the stores of the constant, and look for an `||` that
+can be an `else if`. `docs/RULES.md` (esc50) has this count for the game's code; new here is what the exits of a loop cost.
+
+To see the count, set breakpoints with `rwtrace.Job.run`. The value's balance is at +0x40 of its structure. `0x10782680`: a use (ESI the value, EBP the instruction, EAX
+what it counts). `0x1078280F` and `0x10784C21`: a load (EBP the value, ESI the instruction). `0x10782A5E`: EBP is the value that gets its register next. The balance goes up
+by one later when a local that takes the constant is moved to the stack.
+
+**2. `T *p = &list[i];` and `list[i].x` written out differ by one step of the scratch ring, and that may show only in the next loop.** With the pointer, the address is made
+by an addition in the pointer's own register, and `list` takes no step. Written out, it is a `lea` from a temporary that takes one (EAX, ECX, EDX in turn). In `0x209BF0`
+that step gives EAX in the loop over the uuids, so this loop has the same code in both forms, and only the loop over the names behind it differs (7 rows). Both loops had to
+be written out together; each alone left 7 rows. The loops over `substreamSizes` and `cues` do need the pointer; where it is declared makes no difference (4 of 108 variants
+match).
 
 ## The rest, in four packages
 

@@ -33,6 +33,8 @@ typedef struct WaveQueueFree {
     RwaVoice       *voice;              /* +0x08 */
 } WaveQueueFree;                        /* 0x0C */
 
+/* used by stream/rwawavesource.c only; it is defined here because it lies between the data of core/rwatype.c and core/rwalength.c, as this file does */
+// GLOBAL: 0x003C202C
 RwaNodePins _rwaWaveSourcePins = {1, NULL, 0, 0x20, 0};
 
 // GLOBAL: 0x0041C5C0
@@ -573,11 +575,6 @@ void _rwaWaveQueueDestroyVoices(RwaNode *node, RwaObjectFreeFn freeFn, void *dat
 }
 
 // FUNCTION: 0x001FFB10
-// NONMATCHING: one instruction: the game clears EDI once more behind the loop, where nothing needs it. Tried: for / while / do, all orders of
-// the loop's two exits, ?: for the two wraps, scopes of the locals, rwperm (dp, 3 minutes), 17,000 combinations with one zero more (737 codes).
-// It is the constant 0 that lives across the loop: `wave` has EDI in it, so 0 is loaded again at the loop's end, like `index` in front of it.
-// Here that piece is dropped because nothing behind the loop is worth a register for it. No change of ranks (rwtrace.py --keys) brings it back,
-// so the source has one use of 0 more behind the loop, which leaves no code.
 RwBool _rwaWaveQueueFill(RwaWaveSource *source)
 {
     RwBool result = FALSE;
@@ -616,7 +613,11 @@ RwBool _rwaWaveQueueFill(RwaWaveSource *source)
             before--;
             input->position = &source->buffers[before].position;
             source->silentBuffer = before;
-            if (!(source->flags & rwaWAVESOURCEFLAGSILENT) || source->numCopied == source->numVoices) {
+            /* ONLY-MATCHING: both branches are the same, and the code is that of one test with ||. But the compiler counts two stores of 0,
+               and only with both does the 0 keep its register across the loop below, as in the game */
+            if (!(source->flags & rwaWAVESOURCEFLAGSILENT)) {
+                source->numCopied = 0;
+            } else if (source->numCopied == source->numVoices) {
                 source->numCopied = 0;
             }
             result = FALSE;

@@ -13,17 +13,11 @@
     ((RWSRCGLOBAL(stringFuncs).vecStrlen(name) + _rwaMemoryAlignment) & ~(_rwaMemoryAlignment - 1))
 
 // FUNCTION: 0x00209BF0
-// NONMATCHING: 7 rows, all in the loop of the segments' names: the game loads header->segments into ECX and makes the segment's address
-// (lea eax,[ebx+ecx]) before it loads the name, here the name is loaded first; the size of the name is then in ECX instead of EDX. Tried: the
-// segment, its id or its name in a local, sums and indexes, every scope of the counters, rwperm (mix, 2 x 3 minutes), 32,000 combinations of
-// these with inline helpers and other forms of the loops in front. It is not the order of the operands (the running offset stands first in
-// both): the game keeps the address as a value of its own and loads through it, here the load of the name takes the sum into its operand.
 RwaStreamHeader *_rwaStreamHeaderParse(RwaStreamHeader *header)
 {
-    RwUInt8          *memory = (RwUInt8 *)(header + 1);
-    RwaStreamSegment *segment;
-    RwUInt32          size;
-    RwUInt32          i;
+    RwUInt8 *memory = (RwUInt8 *)(header + 1);
+    RwUInt32 size;
+    RwUInt32 i;
 
     if (header->id.uuid) {
         RwaUniqueIDSetUUID(&header->id, (RwUUID *)memory);
@@ -38,52 +32,52 @@ RwaStreamHeader *_rwaStreamHeaderParse(RwaStreamHeader *header)
     memory += header->numSegments * sizeof(RwaStreamSegment);
     size = header->numSubstreams * sizeof(RwUInt32);
     for (i = 0; i < header->numSegments; i++) {
-        segment = &header->segments[i];
+        RwaStreamSegment *segment = &header->segments[i];
+
         if (segment->substreamSizes) {
             segment->substreamSizes = (RwUInt32 *)memory;
             memory += size;
         }
     }
     for (i = 0; i < header->numSegments; i++) {
-        segment = &header->segments[i];
-        if (segment->id.uuid) {
-            RwaUniqueIDSetUUID(&segment->id, (RwUUID *)memory);
+        if (header->segments[i].id.uuid) {
+            RwaUniqueIDSetUUID(&header->segments[i].id, (RwUUID *)memory);
             memory += sizeof(RwUUID);
         }
     }
     for (i = 0; i < header->numSegments; i++) {
-        segment = &header->segments[i];
-        if (segment->id.name) {
-            RwaUniqueIDSetName(&segment->id, (RwChar *)memory);
+        if (header->segments[i].id.name) {
+            RwaUniqueIDSetName(&header->segments[i].id, (RwChar *)memory);
             memory += NAMESIZE((RwChar *)memory);
         }
     }
 
     for (i = 0; i < header->numSegments; i++) {
-        segment = &header->segments[i];
+        RwaStreamSegment *segment = &header->segments[i];
+
         if (segment->cues) {
             segment->cues = (RwaStreamCue *)memory;
             memory += segment->numCues * sizeof(RwaStreamCue);
         }
     }
     for (i = 0; i < header->numSegments; i++) {
-        RwaStreamSegment *cueSegment = &header->segments[i];
+        RwaStreamSegment *segment = &header->segments[i];
         RwUInt32          j;
 
-        for (j = 0; j < cueSegment->numCues; j++) {
-            if (cueSegment->cues[j].id.uuid) {
-                RwaUniqueIDSetUUID(&cueSegment->cues[j].id, (RwUUID *)memory);
+        for (j = 0; j < segment->numCues; j++) {
+            if (segment->cues[j].id.uuid) {
+                RwaUniqueIDSetUUID(&segment->cues[j].id, (RwUUID *)memory);
                 memory += sizeof(RwUUID);
             }
         }
     }
     for (i = 0; i < header->numSegments; i++) {
-        RwaStreamSegment *cueSegment = &header->segments[i];
+        RwaStreamSegment *segment = &header->segments[i];
         RwUInt32          j;
 
-        for (j = 0; j < cueSegment->numCues; j++) {
-            if (cueSegment->cues[j].id.name) {
-                RwaUniqueIDSetName(&cueSegment->cues[j].id, (RwChar *)memory);
+        for (j = 0; j < segment->numCues; j++) {
+            if (segment->cues[j].id.name) {
+                RwaUniqueIDSetName(&segment->cues[j].id, (RwChar *)memory);
                 memory += NAMESIZE((RwChar *)memory);
             }
         }
