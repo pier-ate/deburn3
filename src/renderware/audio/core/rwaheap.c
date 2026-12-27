@@ -27,36 +27,31 @@ RwBool _rwaHeapOpen(void)
 }
 
 // FUNCTION: 0x001FE590
-// NONMATCHING: 137 bytes for 139, 56 rows: the same operations and jumps, but nearly every value in another register. place ranks too high:
-// it takes eax first, in the game ecx after a temporary; `rwtrace.py --keys place-100` leaves 28 rows. Tried: the search as a function that
-// returns the place, the test of one entry as a function, cur->size and cur->next with and without a local, about 450 forms (rwaA).
 void *_rwaHeapPageAlloc(RwaHeapPage *page, RwUInt32 size, RwUInt32 alignment)
 {
     RwaHeapEntry *cur = page->first;
     RwaHeapEntry *entry;
-    RwUInt32      needed = size + sizeof(RwaHeapEntry);
+    void         *mem = NULL;
 
     /* the first place behind an entry where the next one is far enough away */
     do {
-        RwaHeapEntry *next = cur->next;
-
-        if ((RwUInt32)next - cur->size - (RwUInt32)cur - sizeof(RwaHeapEntry) >= needed) {
+        if ((RwUInt32)cur->next - cur->size - (RwUInt32)cur - sizeof(RwaHeapEntry) >= size + sizeof(RwaHeapEntry)) {
             RwUInt32 end = (RwUInt32)cur + cur->size;
             RwUInt32 place = ((end + 2 * sizeof(RwaHeapEntry) + alignment - 1) & ~(alignment - 1)) - sizeof(RwaHeapEntry);
 
-            if (place + needed <= (RwUInt32)next && place >= end + sizeof(RwaHeapEntry)) {
+            if (place + size + sizeof(RwaHeapEntry) <= (RwUInt32)cur->next && place >= end + sizeof(RwaHeapEntry)) {
                 entry = (RwaHeapEntry *)place;
                 goto found;
             }
         }
-        cur = next;
+        cur = cur->next;
     } while (cur != page->end);
     entry = NULL;
 
 found:
     if (entry) {
-        entry->prev = cur;
         entry->next = cur->next;
+        entry->prev = cur;
         if (entry->next != page->end) {
             entry->next->prev = entry;
         }
@@ -64,9 +59,9 @@ found:
             entry->prev->next = entry;
         }
         entry->size = size;
-        return entry + 1;
+        mem = entry + 1;
     }
-    return NULL;
+    return mem;
 }
 
 // FUNCTION: 0x001FE620

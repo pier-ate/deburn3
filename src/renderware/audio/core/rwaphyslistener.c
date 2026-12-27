@@ -76,7 +76,6 @@ RwBool _rwaPhysListenerClassClose(void)
 }
 
 // FUNCTION: 0x001F7AF0
-// NONMATCHING: 6 rows, scheduling only: where the last three stores and a pop stand among the x87 instructions (rwa1)
 static RwaObject *PhysListenerConstruct(RwaObject *object, RwaObject *parent, void *params, RwaObjectAllocFn alloc, void *data)
 {
     RwaPhysListener *listener = (RwaPhysListener *)object;
@@ -118,9 +117,7 @@ void _rwaPhysListenerHear(RwaPhysListener *listener, RwaSoundPlace *place, RwaSo
     RwV3d  direction;
     RwReal distance, value;     /* one variable for two purposes, or its place in the frame is another */
 
-    direction.x = place->position.x - listener->position.x;
-    direction.y = place->position.y - listener->position.y;
-    direction.z = place->position.z - listener->position.z;
+    RwV3dSubMacro(&direction, &place->position, &listener->position);
     _rwaV3dLength(&distance, &direction);
 
     if (what & rwaHEARDOPPLER) {
@@ -130,10 +127,8 @@ void _rwaPhysListenerHear(RwaPhysListener *listener, RwaSoundPlace *place, RwaSo
             RwReal speed, sound;
 
             RwV3dNormalize(&unit, &direction);
-            velocity.x = place->velocity.x - listener->velocity.x;
-            velocity.y = place->velocity.y - listener->velocity.y;
-            velocity.z = place->velocity.z - listener->velocity.z;
-            speed = RwaV3dDotProduct(&unit, &velocity) * listener->dopplerFactor;
+            RwV3dSubMacro(&velocity, &place->velocity, &listener->velocity);
+            speed = RwV3dDotProductMacro(&unit, &velocity) * listener->dopplerFactor;
             if (speed > HEARMAXSPEED) {
                 speed = HEARMAXSPEED;
             } else if (speed < -HEARMAXSPEED) {
@@ -174,22 +169,20 @@ void _rwaPhysListenerHear(RwaPhysListener *listener, RwaSoundPlace *place, RwaSo
             RwV3dNormalize(&direction, &direction);
         }
 
-        heard->right = 0.5f - RwaV3dDotProduct(&direction, &listener->right) * 0.5f;
+        heard->right = 0.5f - RwV3dDotProductMacro(&direction, &listener->right) * 0.5f;
         heard->right = heard->right < 0.0f ? 0.0f : heard->right > 1.0f ? 1.0f : heard->right;
-        heard->front = 0.5f - RwaV3dDotProduct(&direction, &listener->at) * 0.5f;
+        heard->front = 0.5f - RwV3dDotProductMacro(&direction, &listener->at) * 0.5f;
         heard->front = heard->front < 0.0f ? 0.0f : heard->front > 1.0f ? 1.0f : heard->front;
 
-        value = RwaV3dDotProduct(&direction, &listener->at);
+        value = RwV3dDotProductMacro(&direction, &listener->at);
         if (value > 1.0f) {
             value = 1.0f;
         } else if (value < -1.0f) {
             value = -1.0f;
         }
         heard->angle = acosf(value);
-        side.x = direction.y * listener->at.z - direction.z * listener->at.y;
-        side.y = direction.z * listener->at.x - direction.x * listener->at.z;
-        side.z = direction.x * listener->at.y - direction.y * listener->at.x;
-        if (RwaV3dDotProduct(&side, &listener->up) > 0.0f) {
+        RwaV3dCrossProduct(&side, &direction, &listener->at);
+        if (RwV3dDotProductMacro(&side, &listener->up) > 0.0f) {
             heard->angle = HEARTWOPI - heard->angle;
         }
 
@@ -265,14 +258,12 @@ static void *PhysListenerGetMatrix(RwaObject *object, RwInt32 index, void *value
 }
 
 // FUNCTION: 0x001F80B0
-// NONMATCHING: 4 rows, scheduling only: the same as ListenerSetUp in rwalistener.c, what was tried is said there (rwa1)
 static void *PhysListenerSetUp(RwaObject *object, RwInt32 index, void *value)
 {
     RwaPhysListener *listener = (RwaPhysListener *)object;
-    RwV3d           *up = &listener->up;
 
-    *up = *(const RwV3d *)value;
-    RwaV3dCrossProductLocals(&listener->right, &listener->up, &listener->at);
+    listener->up = *(const RwV3d *)value;
+    RwaV3dCrossProduct(&listener->right, &listener->up, &listener->at);
     listener->dirty |= rwaLISTENERDIRTYUP;
     return object;
 }
@@ -285,14 +276,12 @@ static void *PhysListenerGetUp(RwaObject *object, RwInt32 index, void *value)
 }
 
 // FUNCTION: 0x001F8130
-// NONMATCHING: 12 rows, order of factors and scheduling; see ListenerSetUp in rwalistener.c (rwa1)
 static void *PhysListenerSetAt(RwaObject *object, RwInt32 index, void *value)
 {
     RwaPhysListener *listener = (RwaPhysListener *)object;
-    RwV3d           *at = &listener->at;
 
-    *at = *(const RwV3d *)value;
-    RwaV3dCrossProductLocals(&listener->right, &listener->up, &listener->at);
+    listener->at = *(const RwV3d *)value;
+    RwaV3dCrossProduct(&listener->right, &listener->up, &listener->at);
     listener->dirty |= rwaLISTENERDIRTYAT;
     return object;
 }

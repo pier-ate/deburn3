@@ -147,15 +147,12 @@ static void *ListenerGetMatrix(RwaObject *object, RwInt32 index, void *value)
 }
 
 // FUNCTION: 0x001F73C0
-// NONMATCHING: 4 rows, scheduling only: the game has two loads (up.z, at.x) one row later, behind a pop and the store of dirty (rwa1)
-// Tried: the cross product as macro, inline function, with brackets, every order of the factors, locals, pointers to the vectors.
 static void *ListenerSetUp(RwaObject *object, RwInt32 index, void *value)
 {
     RwaListener *listener = (RwaListener *)object;
-    RwV3d       *up = &listener->up;
 
-    *up = *(const RwV3d *)value;
-    RwaV3dCrossProductLocals(&listener->right, &listener->up, &listener->at);
+    listener->up = *(const RwV3d *)value;
+    RwaV3dCrossProduct(&listener->right, &listener->up, &listener->at);
     listener->dirty |= rwaLISTENERDIRTYUP;
     return object;
 }
@@ -168,15 +165,12 @@ void *_rwaListenerGetUp(RwaObject *object, RwInt32 index, void *value)
 }
 
 // FUNCTION: 0x001F7440
-// NONMATCHING: 12 rows, order of factors and scheduling; see ListenerSetUp (rwa1). Tried: nine forms of the product (macros, inline functions,
-// a vector for the result), the copy through a pointer or the member, dirty before or behind it, 270 forms; 20 sets of compiler flags (rwaA).
 static void *ListenerSetAt(RwaObject *object, RwInt32 index, void *value)
 {
     RwaListener *listener = (RwaListener *)object;
-    RwV3d       *at = &listener->at;
 
-    *at = *(const RwV3d *)value;
-    RwaV3dCrossProductLocals(&listener->right, &listener->up, &listener->at);
+    listener->at = *(const RwV3d *)value;
+    RwaV3dCrossProduct(&listener->right, &listener->up, &listener->at);
     listener->dirty |= rwaLISTENERDIRTYAT;
     return object;
 }

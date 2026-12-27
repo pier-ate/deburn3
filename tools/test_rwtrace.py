@@ -8,6 +8,7 @@ import repo_paths  # noqa: E402
 import rwtrace as T  # noqa: E402
 
 LIGHTS, FORMATS = "world/pipe/p2/xbox/xblights.c", "world/pipe/p2/xbox/xbvtxfmt.c"
+LISTENER, WAVE = "audio/core/rwalistener.c", "audio/core/rwawave.c"
 
 
 class Text(unittest.TestCase):
@@ -61,6 +62,34 @@ class Compiler(unittest.TestCase):
         text = open(j.src, encoding="utf-8").read().splitlines()
         line = next(i for i, s in enumerate(text, 1) if i > j.line0 and "if (positions != NULL)" in s)
         self.assertTrue(any(x.startswith("line %d " % line) and "positions" in x for x in T.code(j, 1)))
+
+    def test_ranks_and_slots(self):
+        """0x1FAE90: size is split and does not show in --colour under its own number; piece never shares a slot with what lives round it"""
+        import regorder
+        j = self.job(WAVE, "0x1FAE90")
+        got = T.all_ranks(regorder.trace(j.command(), "_" + j.name, limit=100), j.line0)
+        rank = [int(x.split("rank")[1].split()[0]) for x in got]
+        self.assertEqual(rank, sorted(rank, reverse=True))
+        size = next(x for x in got if x.startswith("size/"))
+        self.assertEqual(size.split("pos")[1].split()[1], "-")
+        self.assertEqual(len(size.split("read")[1].split("  ")[0].split()), 3)              # for the memory, the test, the call
+        slots = T.slots(j)
+        self.assertTrue(any(x.startswith("piece ") and "28 bytes" in x and "write" in x.split("lives with")[1] for x in slots), slots)
+        self.assertIn("slot of 4 bytes: wave write", " | ".join("slot of 4 bytes: " + " ".join(sorted(x.split(": ")[1].split())) for x in slots if x.startswith("slot of 4")))
+
+    def test_sched_and_operands(self):
+        """0x1F73C0: the model gives the compiler's order for every region; the first product's factors are sorted by number"""
+        import schedorder
+        j = self.job(LISTENER, "0x1F73C0")
+        t = T.sched(j)
+        a, b, c, d = schedorder.check(t)
+        self.assertTrue(b and a == b and c >= d - 1, (a, b, c, d))
+        self.assertEqual(t["game"], {})                                                      # it matches, so no row differs
+        ops = [x for x in T.operands(j) if " *    " in x]
+        self.assertGreaterEqual(len(ops), 6)                                                 # six products, sorted by more than one pass
+        for x in ops:
+            keys = [int(k.split()[0], 16) for k in x.split(" *    ")[1].split("  >  ")]
+            self.assertEqual(keys, sorted(keys, reverse=True))
 
 
 if __name__ == "__main__":

@@ -30,21 +30,12 @@ static RwInt16 sqrttab[256] = {
 
 // RWMATCH-FLAGS: /O2 /Ob1 /G6
 // FUNCTION: 0x001FFE00
-// NONMATCHING: 119 bytes for 127, 10 rows: the game copies z, as an integer, to v's place and squares it there; here z stays on the x87
-// stack. y and x share one variable there too (the second load takes the place of the first).
-// Tried: the structure copied as a whole or by members, z as an array, a union or a member, one variable for all three, brackets, the
-// squares and their sum as inline functions of one, three or a vector (260 forms, none under 12), rwperm.py 150 s (rwaA).
 void _rwaV3dLength(RwReal *length, const RwV3d *v)
 {
     RwUInt32 *num = (RwUInt32 *)length;
     RwInt16   e;
-    RwReal    value, z, sum;
 
-    value = v->y;
-    sum = value * value;
-    value = v->x;
-    z = v->z;
-    *length = (sum + (value * value)) + (z * z);
+    *length = RwV3dDotProductMacro(v, v);
     if (*length != 0.0f) {
         e = (RwInt16)((*num >> 23) - 127);
         *num &= 0x7FFFFF;

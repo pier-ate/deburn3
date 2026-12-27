@@ -65,8 +65,6 @@ void RwaListenerSetCurrent(RwaListener *listener)
 }
 
 // FUNCTION: 0x001F7840
-// NONMATCHING: the size is right, 16 rows, scheduling only: the copy of place->at begins a few instructions earlier in the game, before the
-// last products of the velocity. Tried: the order of the factors and of the variables, copies by members and through a pointer (rwaA).
 static void ListenerTransform(RwaListener *listener, RwaSoundPlace *place)
 {
     RwV3d right;
@@ -79,19 +77,19 @@ static void ListenerTransform(RwaListener *listener, RwaSoundPlace *place)
     RwV3dNormalize(&at, &listener->at);
 
     RwV3dSubMacro(&in, &place->position, &listener->position);
-    place->position.x = RwaV3dDotProduct(&right, &in);
-    place->position.y = RwaV3dDotProduct(&up, &in);
-    place->position.z = RwaV3dDotProduct(&at, &in);
+    place->position.x = RwV3dDotProductMacro(&right, &in);
+    place->position.y = RwV3dDotProductMacro(&up, &in);
+    place->position.z = RwV3dDotProductMacro(&at, &in);
 
     RwV3dSubMacro(&in, &place->velocity, &listener->velocity);
-    place->velocity.x = RwaV3dDotProduct(&right, &in);
-    place->velocity.y = RwaV3dDotProduct(&up, &in);
-    place->velocity.z = RwaV3dDotProduct(&at, &in);
+    place->velocity.x = RwV3dDotProductMacro(&right, &in);
+    place->velocity.y = RwV3dDotProductMacro(&up, &in);
+    place->velocity.z = RwV3dDotProductMacro(&at, &in);
 
     in = place->at;
-    place->at.x = RwaV3dDotProduct(&right, &in);
-    place->at.y = RwaV3dDotProduct(&up, &in);
-    place->at.z = RwaV3dDotProduct(&at, &in);
+    place->at.x = RwV3dDotProductMacro(&right, &in);
+    place->at.y = RwV3dDotProductMacro(&up, &in);
+    place->at.z = RwV3dDotProductMacro(&at, &in);
 }
 
 /* Without a listener in the list the NULL is used all the same. */
@@ -115,7 +113,7 @@ void _rwaListenerFindNearest(RwaPhysListener *physListener, void *data, RwaSound
             RwReal       distance;
 
             RwV3dSubMacro(&diff, &listener->position, &place->position);
-            distance = RwaV3dDotProduct(&diff, &diff);
+            distance = RwV3dDotProductMacro(&diff, &diff);
             if (distanceCallBack) {
                 distance += distanceCallBack(data, listener);
             }

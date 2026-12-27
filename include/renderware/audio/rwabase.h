@@ -244,25 +244,21 @@ RwUInt8  _rwaLowestBit(RwUInt32 value);
 // GLOBAL: 0x003C0848
 extern RwInt8 _rwaBitCount[256];
 
-/* the largest power of two that divides x, as a macro over a function: it calls it for every place where the value stands */
-/* o = a x b in the two spellings the listeners need: with every product in brackets (the constructors), and through three locals (the
-   functions that set one vector) */
+/* o = a x b. One spelling for all seven functions that use it (rwalistener.c, rwaphyslistener.c). Every pair of brackets around a float operation
+   counts: it is a step of its own for the compiler, though it leaves no code (docs/research/renderware-matching.md, "rwaH"), so this macro says
+   how many the library's had: two around a product, one around the difference. */
 #define RwaV3dCrossProduct(o, a, b)                                                     \
-    ((o)->x = ((a)->y * (b)->z) - ((a)->z * (b)->y),                                    \
-     (o)->y = ((a)->z * (b)->x) - ((a)->x * (b)->z),                                    \
-     (o)->z = ((a)->x * (b)->y) - ((a)->y * (b)->x))
-#define RwaV3dCrossProductLocals(o, a, b)                                               \
-    {                                                                                   \
-        RwReal x, y, z;                                                                 \
-        x = (a)->y * (b)->z - (a)->z * (b)->y;                                          \
-        y = (a)->z * (b)->x - (a)->x * (b)->z;                                          \
-        z = (a)->x * (b)->y - (a)->y * (b)->x;                                          \
-        (o)->x = x;                                                                     \
-        (o)->y = y;                                                                     \
-        (o)->z = z;                                                                     \
-    }
+    do {                                                                                \
+        (o)->x = (((a)->y * (b)->z));                                                   \
+        (o)->x = ((o)->x - (((a)->z * (b)->y)));                                        \
+        (o)->y = (((a)->z * (b)->x));                                                   \
+        (o)->y = ((o)->y - (((a)->x * (b)->z)));                                        \
+        (o)->z = (((a)->x * (b)->y));                                                   \
+        (o)->z = ((o)->z - (((a)->y * (b)->x)));                                        \
+    } while (0)
 
-#define rwaALIGNOF(x)       ((RwUInt16)(1 << _rwaLowestBit(x)) ? (RwUInt16)(1 << _rwaLowestBit(x)) : 1)
+/* the largest power of two that divides x, as a macro over a function: it calls it for every place where the value stands */
+#define rwaALIGNOF(x)      ((RwUInt16)(1 << _rwaLowestBit(x)) ? (RwUInt16)(1 << _rwaLowestBit(x)) : 1)
 #define rwaLOG2_16(x)       (((x) & 0xFF00) ? _rwaBitCount[(x) >> 8] + 7 : _rwaBitCount[(x)] - 1)
 #define rwaLOG2(x)          (((x) & 0xFFFF0000) ? rwaLOG2_16((x) >> 16) + 16 : rwaLOG2_16(x))
 

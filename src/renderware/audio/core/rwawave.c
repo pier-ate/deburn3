@@ -276,16 +276,13 @@ RwaWave *RwaWaveCreate(RwaWaveClass *waveClass, void *params, const RwaWaveForma
 }
 
 // FUNCTION: 0x001FAE90
-// NONMATCHING: 7 rows: data and size stand in ecx and eax for the call of write, here the other way round; one more register further on.
-// In the game size has eax before data gets a register, so size had a register of its own there; here it is only a temporary (rwtrace.py).
-// Tried: copies of the parameters, a result of its own, names for class, size, data and flags, write as an inline function, the forms of the
-// waiting loop, rwperm.py twice; write declared last: 9 to 7 (rwaA).
 RwaWave *RwaWaveConvert(RwaWave *wave, RwUInt32 position, void *data, RwUInt32 size)
 {
     RwaWaveFormat *format = &wave->format;
     RwaWaveFormat *target = &wave->targetFormat;
     RwaWaveFormat  piece;
     void          *converted = NULL;
+    RwUInt32       offset;
     RwaWave *(*write)(RwaWave *, RwUInt32, const void *, RwUInt32) = wave->waveClass->write;
 
     if (!write) {
@@ -293,7 +290,7 @@ RwaWave *RwaWaveConvert(RwaWave *wave, RwUInt32 position, void *data, RwUInt32 s
     }
     if (!RwaWaveFormatEquals(format, target)) {
         piece = *format;
-        position = _rwaConvertGetOffset(&piece, data, position, target);
+        offset = _rwaConvertGetOffset(&piece, data, position, target);
         piece.dataSize = size;
         size = _rwaConvertGetSize(&piece, data, target);
         converted = RwaMallocAligned(size, rwMEMHINTDUR_EVENT | rwaID_WAVE);
@@ -305,10 +302,19 @@ RwaWave *RwaWaveConvert(RwaWave *wave, RwUInt32 position, void *data, RwUInt32 s
             return NULL;
         }
         data = converted;
+    } else {
+        offset = position;
     }
-    lastWave = wave;
-    lastPosition = position;
-    wave = write(wave, position, data, size);
+    /* ONLY-MATCHING: both branches are the same and the test leaves no code, but it is a second use of size behind the conversion, and that
+       is what gives size a register of its own (eax) before data gets one. What the original tested here is not known. */
+    if (size > offset) {
+        lastPosition = offset;
+        lastWave = wave;
+    } else {
+        lastPosition = offset;
+        lastWave = wave;
+    }
+    wave = write(wave, offset, data, size);
     wave->flags |= rwaWAVEFLAGHASDATA;
     if (converted) {
         while (_rwaWaveIsBusy(wave)) {

@@ -103,6 +103,10 @@ python tools/rwmatch.py --data <file>         # the file's variables: address, c
 python tools/rwvary.py build/x/copy.c 0x1D8FA0 --show    # try {{one<|>another}} spellings of a copy
 python tools/rwperm.py src/renderware/<file>.c 0x1DD7F0 --time 150 --gen dp   # the source permuter; writes to build/rwperm/ only
 python tools/rwtrace.py <file> 0x1F34F0 --colour   # why this register, why this load: the compiler's own decisions ("rw3d"; tests: tools/test_rwtrace.py)
+python tools/rwtrace.py <file> 0x1F73C0 --sched    # why this order of instructions; --operands: why this factor first; --ranks: every value before the
+                                              # first register is given, also those --colour never shows; --slots: what lives together on the stack ("rwaH")
+python tools/rwbatch.py build/x/t.c --all --top 30     # every combination of {{one<|>two}} in a template, thousands of forms a second; several functions
+                                              # that share a macro can stand in one template, the score is their sum ("rwaH"; tests: tools/test_rwbatch.py)
 ```
 
 The comparison masks the four bytes of each relocation and then checks its target: a function or variable must be the one the game
@@ -812,7 +816,7 @@ result to cl (`_rwaStrnicmp` `0x1FE420`; a variable for the character computes i
 Byte pointers do not.
 
 **Floats without SSE.** `((ax*bx) + (ay*by)) + (az*bz)`, every term in brackets, makes the x87 code start with y. Without the brackets it
-starts with x (`0x1F79B0`; macro `RwaV3dDotProduct`). A value stored, compared and stored again is
+starts with x (`0x1F79B0`; it is RenderWare's own `RwV3dDotProductMacro`, see "rwaH"). A value stored, compared and stored again is
 `m = expression; m = m < 0 ? 0 : m > 1 ? 1 : m;`; written with `if` it stores constants (`_rwaPhysListenerHear` `0x1F7BC0`).
 
 **Two values in one stack slot can be one variable.** In `0x1F7BC0` (928 bytes) the scaled distance of one block and the cosine of a later
@@ -838,9 +842,7 @@ mark by `rwvary.py`. Look at the message of at least one 9999 row before calling
 flags (`/G5` `/GB` `/G7`, `/Op`, `/Oa`, `/Ow`, `/Ox`, `/Ob2`, `/Oy-`, `/arch:SSE` and others): no open function matched with any of them, and
 the sets that change the code at all lose functions that match.
 
-**Open** (10 functions of the package, each with a note in the source): registers in `0x1FE590` (the rank of one value, see its note),
-`0x1FE900` and `0x1FAE90` (7 rows), and the x87 functions `0x1F7840`, `0x1FFE00`, `0x1F73C0`, `0x1F7440`, `0x1F7AF0`, `0x1F80B0` and
-`0x1F8130`, which apart from `0x1FFE00` differ in scheduling and the order of factors only.
+The ten functions that were left open here are solved in "Rules from the last open functions of audio's core (rwaH)".
 
 ## Rules from the converters and Xbox waves (rwaD)
 
@@ -966,6 +968,63 @@ or one; `0x2011B0` does not free its list of converter classes when it succeeds;
 `0x1F9170` copies a segment's name but leaves the pointer at the caller's.
 
 **Open** (8, each with a note in the source): `0x1F90F0`, `0x2010E0`, `0x2011B0`, `0x201B60`, `0x202700`, `0x202FC0`, `0x203610`, `0x203910`.
+
+## Rules from the last open functions of audio's core (rwaH)
+
+Ten functions, each of which held up its file: `0x1F73C0`, `0x1F7440`, `0x1F7840`, `0x1F7AF0`, `0x1F80B0`, `0x1F8130`, `0x1FFE00` (x87 code), `0x1FE590`,
+`0x1FE900`, `0x1FAE90` (registers). All ten match, and with them every file of `audio/core/` is complete. One needs an `ONLY-MATCHING` form.
+
+**1. A pair of brackets is also a step for the scheduler.** "rw3b", rule 1, says that each pair around a float operation adds one to the count that decides the
+order of factors. `rwtrace.py --sched` shows why, and two more effects. In the intermediate code a pair of brackets is a move of its own (`op 269` in the listing).
+It leaves no instruction, but
+- it takes a place in a cycle, so what waits for it comes one cycle later;
+- it counts among the 81 steps after which the scheduler begins a new region, and nothing is moved across that border.
+
+`0x1F7840` had the second kind of error. The game's code shows where its second region ends, and up to there ours had 30 of the 162 steps too few: 5 for each of
+six dot products. RenderWare's `RwV3dDotProductMacro` has ten pairs of brackets where our own macro had five. With RenderWare's it matches.
+Sign: the rows that differ are the same instructions in another order, and they stand near one or two places in the function.
+
+**2. Use RenderWare's own macros in audio code too, and change all of a function's macros together.** In `0x1F7BC0` the dot product alone made more rows wrong. With
+`RwV3dSubMacro` and the cross product replaced as well, it was right. `0x1FFE00` is `*length = RwV3dDotProductMacro(v, v);`: twelve spellings with single brackets left
+12 to 15 rows.
+
+**3. The audio library has a cross product of its own, in two steps.** `o->x = ((a->y * b->z)); o->x = (o->x - ((a->z * b->y)));`, two pairs around a product and one
+around the difference (`RwaV3dCrossProduct` in `rwabase.h`). Seven functions use it. Of 6,144 spellings as one expression none matched the two setters and the two
+constructors `0x1F71B0` and `0x1F7AF0` together; of 1,200 in two steps this one did. It does not help the two camera functions with a cross product, `0x1D7D90` and `0x1D8A80` (128 variants).
+Put all functions that share a macro into one `rwbatch.py` template: a spelling that matches only some of them is not the library's.
+
+**4. A result variable keeps the others out of eax.** `void *mem = NULL; .. mem = entry + 1; .. return mem;` in place of `return entry + 1; .. return NULL;` took
+`0x1FE590` from 56 rows to 9. The variable lives through the whole function and wants eax, because it is returned. Values that live at the same time
+count that wish as a cost and take ecx, edx, esi. Sign: ours gives eax to the first long-lived value, the game leaves eax to short ones.
+`--colour` shows it as `cost eax:2`. Changing a rank with `--keys` had repaired only half of the rows.
+
+**5. A name can cost a register as well.** What was left of `0x1FE590` was two names too many. The game reads `cur->next` again at every place, and it computes
+`size + sizeof(RwaHeapEntry)` both times. A local `next` is loaded while `cur` is still in use, so it cannot take over its register; the local `needed` turned
+the two registers of one `lea` round. This is the reverse of "rw3d", rule 4. If a form has the right values in the wrong registers, also try it without the names.
+
+**6. Look for the function's twin first.** `0x1FE900` is RenderWare Graphics' `_rwFreeListAllocReal` (`0x1E0A10`) line by line, with one byte more per block. It
+matched at the first attempt. Before that it stood at 51 rows with two inline functions that had been invented for it. Audio repeats the algorithms of
+the graphics half for free lists and linked lists.
+
+**7. A value with a register but only one use had another use.** In `0x1FAE90` the game loads `size` for a call into eax and `data` into ecx. Ours had it the other
+way round, 7 rows. `size` lives in memory at that point. A value that is read there once gains nothing from a register and gets a scratch one (EAX, ECX, EDX in
+turn) after all others. The next scratch register behind the call was ecx in the game and edx in ours. So in the game `size` had not taken a scratch register. It had one
+of its own, given out before `data`'s, and there must have been a second use whose code is gone. A test with two equal branches is such a use:
+
+```c
+if (size > offset) { lastPosition = offset; lastWave = wave; } else { lastPosition = offset; lastWave = wave; }
+```
+
+The branches are joined and the test is deleted only after registers are given out. The form is marked `ONLY-MATCHING`; what the original tested is not known.
+Everything else tried for a second use is removed earlier and changed nothing: copies of `size` in one branch or in both, also with another type, its address passed to an
+inlined function, `size = c ? size : size`, equal branches that hold only such a copy, a maximum or minimum of `size` and `offset` that nobody reads, and an empty `if`.
+The branches must hold stores to memory. A template with nine places and
+thirteen conditions (468 forms, one second) showed which place and which two values count.
+
+**8. A result stored in a parameter's place is that parameter.** A local may use a stack parameter's place only if the two never live together. By the lists of
+`rwtrace.py --slots`, a local that is written in the same block in which the parameter is read for the last time counts as living together with it. So
+`newSize = GetSize(.., size)` did not get the place of `size`. It took another parameter's, and the next local made the frame 4 bytes larger. `mov [size], eax` behind such
+a call therefore means `size = GetSize(.., size)`.
 
 ## The rest, in four packages
 

@@ -90,8 +90,6 @@ void             _rwaListenerFindNearest(RwaPhysListener *physListener, void *da
 // EXTERN: 0x001F7BC0
 void             _rwaPhysListenerHear(RwaPhysListener *listener, RwaSoundPlace *place, RwaSoundHeard *heard, RwUInt32 numSpeakers,
                                       RwUInt32 what);
-/* as RwV3dDotProductMacro, but with every term in brackets, which the compiler adds in another order */
-#define RwaV3dDotProduct(a, b) ((((a)->x * (b)->x) + ((a)->y * (b)->y)) + ((a)->z * (b)->z))
 /* with 7 bits of precision */
 // EXTERN: 0x001FFE00
 void             _rwaV3dLength(RwReal *length, const RwV3d *v);
