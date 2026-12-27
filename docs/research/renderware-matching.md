@@ -190,6 +190,57 @@ form found.
 
 **DIFF with `0 rows` in `--show`** was such a jump: the same instruction with another target. Compare the bytes.
 
+## Rules from the Xbox driver (rw2c)
+
+Seven files written from the disassembly (`src/renderware/driver/xbox/`: `xbcache xbrendst xbraster xbdevice xbmemory xb2drend xbsprite`),
+99 of 101 functions match. The driver's structures are in `xbdriver.h`, the state caches in `rwxbox.h`, the public enums in `rwrender.h`.
+
+**D3D in this code**
+- The driver is plain C against `d3d8.h` and `d3d8.lib`: the calls go to `D3DDevice_*`, `D3DTexture_*`, `D3DResource_*`. The header's C
+  forms (`IDirect3DTexture8_GetSurfaceLevel(tex, 0, &surface)`) expand to those calls. Both forms call the same function, but the header's
+  form takes one more temporary register, which moves the later choice of EAX, ECX and EDX (`0x1E74C0`).
+- The header's `Create..` functions return `D3D_OK` or `E_OUTOFMEMORY` after a test for NULL, and VC does not fold that with `FAILED()`.
+  The game tests the pointer itself: `IDirect3DDevice8_CreateCubeTexture(.., &p); if (!p)` (`0x1DC940`, `0x1DCB00`).
+- `result != D3D_OK` gives `je`/`jne`, `FAILED(result)` gives `jge`/`jl`.
+- `xgraphics.h` leaves out `XGSetPaletteHeader` unless `_XBOX` is defined. Without the prototype it is taken for `__cdecl`, and the
+  only sign is a missing `add esp` (`0x1DC9B0`).
+- Vertices in the push buffer are written through the push pointer itself, `((Vertex *)push)[n].x = ..`, then `push += size`. A vertex
+  pointer of its own gives another register (`0x1E6EB0`, `0x1DDB40`).
+- The copy with `movntq` in `0x1E6490` (at `0x1E64C5`) is inline assembly in the original; its 16-aligned locals give `and esp,-16`.
+- A float passed as a state's value is `*(const RwUInt32 *)&value`.
+
+**Parameter order of a static function, once more.** `_rwXbRasterLock` (`0x1DBDE0`) kept its flags on the stack instead of in EDI in hundreds
+of forms of its own body. With `flags` as the last parameter of the static `lockLevel` (`0x1DBD90`) it matched at once. `lockLevel` matches with either
+order, so a match of the callee does not prove its parameter order: try the orders when a caller only differs in where a value lives.
+
+**Branches and returns**
+- `if (n)` in front of a counted loop with only one test in the code: `if (n) { i = 0; do { .. } while (i < n); }`.
+- `break` in a case and one `return TRUE` behind the switch, or `return TRUE` in the case, decides which cases share the last
+  `mov eax,1` and where registers are saved (`0x1E7790`: all `break`; `0x1DE3C0`: a mixture). `mov eax,1` at the top of a big switch is
+  `RwBool result = TRUE;` with `return result;` (`0x1DA760`).
+- Cases with equal bodies, each written out, keep their own targets in the compare tree (`0x1D7180`).
+- `if (f & A) x = 8; else if (f & B) x = 8;` keeps two tests; `(f & A) || (f & B)` is folded into one test of both bits in some places
+  and not in others (`0x1DC3C0` against `0x1DC9B0`, `0x1DCDC0`). With `(byte << 8)` read into a local first, the pair stays (`0x1DCDC0`).
+- One `return` behind an `if`/`else` is copied into both arms by the compiler (`0x1E44E0`). An expression that stands in both arms and is
+  hoisted is not the same as one in front of them (`0x1D9D40`, `0x1E3BD0`).
+- In `0x1E41B0` the `return NULL` stays inside the loop only as `for (;;) { if (!x) { ..; continue; .. return NULL; } break; }`.
+
+**Order and registers**
+- `cmp reg,[mem]` is `if (param != cache.x)`, `cmp [mem],reg` is `if (cache.x != param)`.
+- `x = -(a * b)` and `x = 0.0f - a * b` order the operands of `mulss` differently (`0x1DD910`).
+- In a block of member copies the loads do not follow the statements. The stores do (`0x1DD670`).
+- `size = 0;` as a statement behind a call, or as an initialiser in front of it, decides whether the arguments 0 of that call are
+  `push 0` or a zeroed register (`0x1DC760`).
+- `width = a >> i; if (!width) ..; height = b >> i; if (!height) ..` differs from computing both first (`0x1DC760`).
+- A plugin offset read into a local in front of a test moves its load in front of the test (`0x1DD7F0`).
+- `&raster->width` in a local, read as `[0]` and `[1]`, moved the load of `raster` in front of that of the next parameter (`0x1DCED0`).
+  It is the only form found for that, not a proven original.
+- `static` variables whose address is never taken are not read again after a store through a pointer; public ones are.
+- Small public functions earlier in the file are inlined with `/Ob2`; for a middle-sized one the depth of the call decides (`0x1E3F70`).
+
+**An error of the original.** The function that fills the engine's table (`0x1DE190`) tests `standards->nStandard < numFunctions`, the first
+entry's number, where the loop's own entry was meant. The source keeps it.
+
 ## 3.6 for Xbox against 3.7 for GameCube
 
 | | 3.6 Xbox | 3.7 GameCube |

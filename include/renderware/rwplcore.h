@@ -81,7 +81,9 @@ typedef struct RwError {
 #define E_RW_NOTINITED           ((RwInt32)0x80000001)      /* (guessed names from here on) open before init */
 #define E_RW_INVIMAGEDEPTH       ((RwInt32)0x80000009)      /* no way to treat an image of this depth */
 #define E_RW_IMAGESIZE           ((RwInt32)0x8000000A)      /* image and mask differ in size */
-#define E_RW_STRINGTOOLONG       ((RwInt32)0x8000001E)      /* arguments: the string, the size, the last index, the character there */
+#define E_RW_INVRASTERDEPTH      ((RwInt32)0x8000000C)      /* no pixels of this size .. */
+#define E_RW_INVRASTERFORMAT     ((RwInt32)0x8000000D)      /* .. or of this format */
+#define E_RW_STRINGTOOLONG      ((RwInt32)0x8000001E)      /* arguments: the string, the size, the last index, the character there */
 #define E_RW_DEVICEERROR         ((RwInt32)0x00000018)    /* a device request failed; its number is the argument */
 #define E_RW_INVNORMALISE        ((RwInt32)0x00000019)      /* a vector without length has no direction */
 
@@ -250,10 +252,11 @@ RwBool _rwStringOpen(void);
 typedef struct RwV2d { RwReal x, y; } RwV2d;
 typedef struct RwV3d { RwReal x, y, z; } RwV3d;
 
+/* the brackets around the products are not idle: the compiler orders bracketed terms of a sum otherwise (0x001DFF10) */
 #define RwV3dScaleMacro(o, a, s)                                                        \
-    ((o)->x = (a)->x * (s), (o)->y = (a)->y * (s), (o)->z = (a)->z * (s))
+    ((o)->x = ((a)->x * (s)), (o)->y = ((a)->y * (s)), (o)->z = ((a)->z * (s)))
 #define RwV3dIncrementScaledMacro(o, a, s)                                              \
-    ((o)->x += (a)->x * (s), (o)->y += (a)->y * (s), (o)->z += (a)->z * (s))
+    ((o)->x += ((a)->x * (s)), (o)->y += ((a)->y * (s)), (o)->z += ((a)->z * (s)))
 #define RwV3dAddMacro(o, a, b)                                                          \
     ((o)->x = (a)->x + (b)->x, (o)->y = (a)->y + (b)->y, (o)->z = (a)->z + (b)->z)
 #define RwV3dSubMacro(o, a, b)                                                          \

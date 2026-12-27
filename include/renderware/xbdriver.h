@@ -106,6 +106,10 @@ typedef struct RwXbRasterExt {
 extern RwInt32 _RwXbRasterExtOffset;
 #define RWXBRASTEREXT(raster) RWPLUGINOFFSET(RwXbRasterExt, raster, _RwXbRasterExtOffset)
 
+RwBool   _rwXbRasterSetFormat(RwRaster *raster, RwInt32 flags);
+RwBool   _rwXbRasterCreateTexture(RwRaster *raster, D3DFORMAT format, RwInt32 numLevels);
+RwBool   _rwXbRasterCreateCubeTexture(RwRaster *raster, D3DFORMAT format, RwInt32 numLevels);
+RwUInt32 _rwXbRasterGetLevelSize(RwRaster *raster, RwUInt8 level);
 RwBool _rwXbRasterPluginAttach(void);
 RwBool _rwXbRasterOpen(void);
 void   _rwXbRasterClose(void);
@@ -159,6 +163,11 @@ RwBool _rwXbRasterClear(void *pOut, void *pInOut, RwInt32 nIn);
 RwBool _rwXbSetRasterContext(void *pOut, void *pInOut, RwInt32 nIn);
 
 /* ---- pixels and images (xbconvrt.c), native textures (xbtexdic.c) --------------------------------------------------- */
+
+/* a pixel or a palette's entry in memory (D3DCOLOR as bytes) */
+typedef struct RwXbColor {
+    RwUInt8 blue, green, red, alpha;
+} RwXbColor;
 
 RwBool _rwXbRGBToPixel(void *pOut, void *pInOut, RwInt32 nIn);
 RwBool _rwXbPixelToRGB(void *pOut, void *pInOut, RwInt32 nIn);
