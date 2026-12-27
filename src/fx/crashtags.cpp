@@ -99,7 +99,7 @@ struct CHudCar
     void DrawTag(int idx, void *tags, int money, float scale, bool flag);   // 0x0018EF10
 };
 #define g_tagText IN_OBJECT(g_world, 0x126b50, char (*)[])  // 0x00735550 (text/tag block handed to DrawTag)
-struct CTagViewRaw { char pad[0x68]; SFxCarVecs *m_pos; };    // CViewCamera: +0x68 -> object with a position at +0x30
+struct CTagViewRaw { char pad[0x68]; CMatrix *m_matrix; };    // CViewCamera: its world matrix
 
 // FUNCTION: 0x0017e2f0 ?Draw@CRacerTags@@QAE_NXZ
 // Draws the amounts from 100 on, the farthest car first; true if there was one. Must stay: m_recentCars[k] read twice, and
@@ -110,13 +110,13 @@ bool CRacerTags::Draw()
     CTagEntry ents[0x42];               // one per tracked car (m_cars[0x42]); the game's frame is sized for 0x42
     float now = g_audioTime;
     CVec4 viewPos;
-    viewPos = ((CTagViewRaw *)g_graphicsManager.m_currentView)->m_pos->v30;
+    viewPos = ((CTagViewRaw *)g_graphicsManager.m_currentView)->m_matrix->row[3];
     int n = 0;
     bool drew = false;
     for (int k = 0; k < 8; k++) {
         if (s->m_recentCars[k]) {
             SFxCar *car = (SFxCar *)s->m_recentCars[k];
-            CVec4 carPos = car->m_vecs->v30;
+            CVec4 carPos = car->m_matrix->row[3];
             CVec4 d;
             d.v = _mm_sub_ps(carPos.v, viewPos.v);
             int idx = BreakerFindCarIdx(s, (int)car);

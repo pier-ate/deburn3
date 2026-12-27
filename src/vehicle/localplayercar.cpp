@@ -1616,5 +1616,5 @@ void CVehicle::DoCrashBreaker(int arg)
         }
     }
     if ((char) arg == 0)
-        g_breakerState.m_numCashBonuses[slot + 4] = 1;
+        g_breakerState.m_breakerUsed[slot] = 1;
 }

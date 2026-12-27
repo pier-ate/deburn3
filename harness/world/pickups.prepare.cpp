@@ -95,7 +95,7 @@ CTexture *CTexDict::Find(const char *name)
 bool CEnvChannel::Setup(const char *rec)
 {
     ALIGN_NEED();
-    *(const char *volatile *)&m_points[0x60] = rec;
+    *(const char *volatile *)&m_rec = rec;
     g_pfp();
     return true;
 }

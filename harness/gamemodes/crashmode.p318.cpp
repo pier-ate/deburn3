@@ -47,7 +47,7 @@ void BreakerRefresh(CBreakerState *state)
         if (state->m_cars[i])
             state->m_carValues[i] = CrashedCarValue(state, state->m_cars[i]);
     }
-    state->m_4a8 = false;
+    state->m_recentHead = 0;
 }
 // 0x72A30: one stack argument, ret 4, realigns.
 bool __stdcall PrepareCrashAftermathPage(void *screen)

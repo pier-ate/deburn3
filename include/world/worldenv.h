@@ -4,6 +4,8 @@
 #ifndef WORLD_WORLDENV_H
 #define WORLD_WORLDENV_H
 
+#include "core/vec4.h"
+
 // The reader of the event data's file (only slot 7 is used here).
 class CEnvFile
 {
@@ -18,11 +20,32 @@ public:
     virtual int  Poll();                // slot 7
 };
 
+// What a pickup gives.
+enum EPickupKind
+{
+    PICKUP_BOOST = 0,
+    PICKUP_CASH_1 = 1,                  // three sizes of cash bonus
+    PICKUP_CASH_2 = 2,
+    PICKUP_CASH_3 = 3,
+    PICKUP_HEARTBREAKER = 4,
+    PICKUP_MULTIPLIER_1 = 5,
+    PICKUP_MULTIPLIER_2 = 6,
+    PICKUP_CRASHBREAKER = 7,
+    PICKUP_STEAL = 8                    // takes the other player's score
+};
+
+// A pickup of the event's file.
+struct SEnvPoint
+{
+    CVec4         pos;                  // +0x00
+    unsigned char kind;                 // +0x10 EPickupKind
+};
+
 // A pickup on the road in crash mode: Update tests whether a car drives through it and gives the award.
 struct CEnvSlot                         // 0x10 bytes
 {
-    int  m_rec;
-    int  m_takenTime;
+    SEnvPoint *m_rec;
+    float m_takenTime;
     char m_taken;
     char m_09;
     char m_takenBy;                          // reset to -1
@@ -31,12 +54,22 @@ struct CEnvSlot                         // 0x10 bytes
     void Update(float time);            // 0x0017C170 (this and time on the stack, ret 8)
 };
 
-// A box of six corner points round an object on the road, by the kind of the object; Update finds the nearest one to each
+// A crash ramp of the event's file (0x50 bytes).
+struct CEnvTarget
+{
+    CVec4 row0;                         // +0x00
+    CVec4 row1;                         // +0x10
+    CVec4 row2;                         // +0x20
+    CVec4 pos;                          // +0x30
+    int   kind;                         // +0x40 0 small, 1 large, 2 and 3 higher on one side than on the other
+};
+
+// A box of six corner points round a crash ramp, by the kind of the ramp; Update finds the nearest one to each
 // racer's car (src/fx/roadboxes.cpp).
 struct CEnvChannel                      // 0x70 bytes
 {
-    char m_points[0x60];
-    int  m_rec;
+    CVec4 m_points[6];
+    const CEnvTarget *m_rec;
     char m_64[0x0C];
 
     void Update(float *a, float *b, int numRacers);    // 0x0017D0F0 (this EAX, ret 0xC)

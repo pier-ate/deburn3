@@ -4,6 +4,9 @@
 
 struct CNetSession;
 
+// The multiplier pickups a player took in a crash (CBreakerState::m_multiplierPickups).
+enum EMultiplierPickup { MULTIPLIER_HEARTBREAKER = 0, MULTIPLIER_1 = 1, MULTIPLIER_2 = 2 };
+
 // The Crash Breaker state object at 0x739C60 (also declared opaque in hud/crashbreakerwidget.h).
 // Indexed by a "slot" (a racer index 0..4 or a tracked car 0..0x41).
 struct CBreakerState
@@ -14,14 +17,21 @@ struct CBreakerState
     int            m_cars[0x42];            // +0x018 tracked cars
     int            m_carValues[0x42];             // +0x120 (filled by 0x17DF50)
     float          m_shares[2][0x42];        // +0x228
-    int            m_cashBonuses[5][5];          // +0x438 per slot, up to 5 award kinds
-    char           pad49c[0x4a8 - 0x49c];
-    bool           m_4a8;                   // +0x4A8
-    char           pad4a9[6];
+    int            m_cashBonuses[2][5];     // +0x438 per player, up to 5 (9: none)
+    int            m_460[2];                // +0x460
+    int            m_recentCars[8];         // +0x468 ring of the last eight hits
+    float          m_recentTimes[8];        // +0x488
+    unsigned char  m_recentHead;            // +0x4A8
+    bool           m_multiplierPickups[2][3];   // +0x4A9 per player, by EMultiplierPickup
     unsigned char  m_numCars;               // +0x4AF
     bool           m_hit[0x42];             // +0x4B0
-    unsigned char  m_numCashBonuses[8];          // +0x4F2 per slot
-    bool           m_cooperative;                   // +0x4FA
+    unsigned char  m_numCashBonuses[2];     // +0x4F2 per player
+    unsigned char  m_breakerGiven[2];       // +0x4F4 per player: CrashBreakersLeft has nothing left to count
+    unsigned char  m_breakerUsed[2];        // +0x4F6 per player
+    bool           m_battleScoring;         // +0x4F8 the rules of the game mode (CB3CrashScore::Prepare)
+    bool           m_crashBattle;           // +0x4F9
+    bool           m_cooperative;           // +0x4FA
+    bool           m_scoreStealer;          // +0x4FB
 
     void AddAward(int slot, int kind);              // 0x0017DCF0 (this=ECX, slot=EAX, ret 4)
     int  AwardTotal(int slot);                      // 0x0017DBE0 (this=ECX, slot=EAX)
@@ -84,17 +94,18 @@ extern const int g_fxMsgTable[];    // 0x003B03C0
 #include "core/matrix.h"
 
 struct SFxEnt;
-struct SFxCarData { char pad[0x204]; struct SFxCarVecs *vecs; };
-struct SFxCarVecs { char pad[0x30]; CVec4 v30; };
-struct SFxCar                                    // the car an effects object follows
+struct SFxCar                                   // the car an effects object follows
 {
     char    pad000[0x70];
     CMatrix m_invMatrix;            // +0x70
     CVec4   m_velocity;             // +0xB0
     char    padc0[0xd0 - 0xc0];
     CVec4   m_angVelocity;          // +0xD0
-    char    pade0[0x204 - 0xe0];
-    SFxCarVecs *m_vecs;             // +0x204
+    char    pade0[0x1d0 - 0xe0];
+    CVec4   m_boxMax;               // +0x1D0
+    CVec4   m_boxMin;               // +0x1E0
+    char    pad1f0[0x204 - 0x1f0];
+    CMatrix *m_matrix;              // +0x204 (row 3: the position)
     char    pad208[0x20e - 0x208];
     bool    m_atRest;               // +0x20E
     char    pad20f[0x215 - 0x20f];
@@ -103,10 +114,16 @@ struct SFxCar                                    // the car an effects object fo
     signed char m_slot;             // +0x218
     char    pad219[0xcc4 - 0x219];
     struct SCarDamage *m_damage;    // +0xCC4 (physics/cardamage.h)
-    char    padcc8[0x1540 - 0xcc8];
+    char    padcc8[0x13f4 - 0xcc8];
+    struct CRacer *m_racer;         // +0x13F4 (game/racers.h)
+    char    pad13f8[0x1540 - 0x13f8];
     char    m_1540;                 // +0x1540
     char    pad1541[0x2420 - 0x1541];
     int     m_trafficKind;          // +0x2420 traffic cars only
+    char    pad2424[0x3a74 - 0x2424];
+    float   m_lastBoost;            // +0x3A74 racers' cars only
+    char    pad3a78[0x4ac4 - 0x3a78];
+    bool    m_autoBoost;            // +0x4AC4 racers' cars only: boosts without the button
 };
 
 // The recorder of one crash (racer+0x2480): the events of the crash for the messages on the screen, and the tallies from which

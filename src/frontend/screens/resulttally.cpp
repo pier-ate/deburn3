@@ -417,7 +417,7 @@ void CB3CrashAftermathPage::QueueCrashBreakerRows()
         for (int award = 0; award < maxAwards; award++) {
             switch (g_breakerState.m_cashBonuses[slot][award]) {
             case 1 :
-                if (!shownBonus && g_breakerState.m_numCashBonuses[slot + 4]) {
+                if (!shownBonus && g_breakerState.m_breakerUsed[slot]) {
                     Arg(this)[column + detailStart + award] = Arg(this)[column + headerStart + award] = 4;
                     shownBonus = true;
                 } else {

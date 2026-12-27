@@ -126,8 +126,14 @@ struct CPad;
 
 #define g_audioNumPlayers IN_OBJECT(g_vehicleAudioMgr, 0x8, int *)  // 0x0040E128
 
-// Lap count source of the base GetLapCount.
-struct CLapSource { char pad[0x3B8]; int laps; };
+// The data of the event being played (its file's block): the lap count for the base GetLapCount.
+struct CLapSource
+{
+    char pad[0x3AC];
+    int  crashesForBreaker;             // +0x3AC cars to crash before the player gets the crash breaker
+    char pad3B0[0x3B8 - 0x3B0];
+    int  laps;                          // +0x3B8
+};
 #define g_735520 IN_OBJECT(g_world, 0x126b20, int *)  // 0x00735520
 #define g_currentEvent IN_OBJECT(g_world, 0x126b24, CLapSource **)  // 0x00735524
 

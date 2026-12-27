@@ -343,9 +343,9 @@ void FxBeginResult(const CRaceResult *result, void *effect)
     o->m_active = true;
     o->m_takenDown = FxRawAt<char>(owner, 0x15D6);
     o->m_startTime = g_worldTime;
-    o->m_startPos = o->m_car->m_vecs->v30;
-    o->m_lastPos = o->m_car->m_vecs->v30;
-    o->m_slideStart = o->m_car->m_vecs->v30;
+    o->m_startPos = o->m_car->m_matrix->row[3];
+    o->m_lastPos = o->m_car->m_matrix->row[3];
+    o->m_slideStart = o->m_car->m_matrix->row[3];
     o->m_slideOrientation = 1;
     o->m_takedownResult = false;
     o->m_otherModel = 0;
@@ -491,7 +491,7 @@ void FxTrackAir(char *fx);
 void UpdateCrashCombo(char *fx)
 {
     SFxObj *o = (SFxObj *)fx;
-    o->m_orientation = ((SFxObj *)o->m_car->m_vecs)->ClassifyOrientation();
+    o->m_orientation = ((SFxObj *)o->m_car->m_matrix)->ClassifyOrientation();
     FxTrackAir(fx);
     o->UpdateSlideState();
     UpdateComboSpins(fx);
@@ -513,7 +513,7 @@ void UpdateCrashCombo(char *fx)
         o->m_endTime = g_worldTime;
         CalculateCrashDescription(fx);
     }
-    o->m_lastPos = o->m_car->m_vecs->v30;
+    o->m_lastPos = o->m_car->m_matrix->row[3];
 }
 
 // FUNCTION: 0x0017b030 ?FlushItems@SFxObj@@QAEXXZ
@@ -621,7 +621,7 @@ void UpdateComboSpins(char *fx)
                 break;
             }
             case 1: {
-                float ang = AngleBetween(&((CMatrix *)o->m_car->m_vecs)->row[1], &g_vecUp);
+                float ang = AngleBetween(&o->m_car->m_matrix->row[1], &g_vecUp);
                 if (ang > krCrashFxSideAngle && ang > 130.0f)
                     FxAddRecord(fx, 0, 9, o->m_halfTurns[1], 0.0f);
                 else if (o->m_airborne) {
@@ -663,7 +663,7 @@ void UpdateComboSpins(char *fx)
 void UpdateComboSkids(char *fx)
 {
     SFxObj *o = (SFxObj *)fx;
-#define FX_CARPOS (o->m_car->m_vecs->v30)
+#define FX_CARPOS (o->m_car->m_matrix->row[3])
     if (o->m_sliding) {
     if (o->m_endRequested || o->m_slideEnded || o->m_orientation != o->m_slideOrientation || o->m_itemsLeft != 0) {
         o->m_slideStart = FX_CARPOS;
@@ -779,7 +779,7 @@ void FxTrackAir(char *fx)
 void SFxObj::UpdateSlideState()
 {
     if (m_landed) {
-        _mm_store_ps((float *)&m_slideStart, m_car->m_vecs->v30.v);
+        _mm_store_ps((float *)&m_slideStart, m_car->m_matrix->row[3].v);
         m_slideEnded = false;
         m_sliding = false;
         m_slideOrientation = m_orientation;
