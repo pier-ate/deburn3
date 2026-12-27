@@ -26,7 +26,7 @@ struct STableTrack                      // 0xC bytes: one row or one column
 {
     float gap;                          // +0x00 in front of it
     float size;                         // +0x04 its height or width
-    bool  m_08;                         // +0x08 always false here
+    bool  m_08;                         // +0x08 true only for the captions' row of the leaderboards
 };
 
 struct STable                           // 0x20 bytes

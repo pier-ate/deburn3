@@ -123,12 +123,12 @@ struct SGameProgress;
 CgsID GetFavouriteVehicleID();                                 // 0x0001BD10 (the profile's favourite car)
 CgsID GetLongestOncomingVehicle(const SProfileRecord *profile);        // 0x0001BAB0
 CgsID GetLongestDriftVehicle(const SProfileRecord *profile);        // 0x0001BBA0
-struct SRecords; struct STrackRecords; struct SEventRecords;
+#include "profile/records.h"
 STrackRecords *__stdcall TrackRecords(SRecords *records, CgsID track);   // 0x0001EF80 (profile/records.cpp)
 SEventRecords *__stdcall EventRecords(SRecords *records, CgsID event);   // 0x0001EFB0
-// The record of the track/event id at this+0xEE8, read as raw bytes here.
-static __forceinline char *TrackRec(void *self) { return (char *)TrackRecords((SRecords *)&g_progress, RawAt<CgsID>(self, 0xEE8)); }
-static __forceinline char *EventRec(void *self) { return (char *)EventRecords((SRecords *)&g_progress, RawAt<CgsID>(self, 0xEE8)); }
+// The player's own records of a board's track or crash junction.
+static __forceinline STrackRecords *TrackRec(CB3OnlineRecordsDisplayMenuPage *s) { return TrackRecords((SRecords *)&g_progress, s->m_key); }
+static __forceinline SEventRecords *EventRec(CB3OnlineRecordsDisplayMenuPage *s) { return EventRecords((SRecords *)&g_progress, s->m_key); }
 #include "profile/calculateddata.h"
 struct CFeIconXform; struct CFeStyledCell; struct CFeTextCell;      // cell callback argument types (cg1/fenode.h)
 void DrawFeCellFitB(const CVec2 *pos, const CVec2 *limit, unsigned short *buf, const CFeIconXform *xf, CFeStyledCell *cell);                              // 0x001C3750 (a draw callback)
@@ -151,88 +151,87 @@ void CB3OnlineRecordsDisplayMenuPage::FillOwnRow()
 {
     CLobbyClient *lobby = &g_netSession.m_lobby;
     int ownEntry = lobby->FindOwnRankEntry();
-    unsigned short *rankText = RawAt<unsigned short *>(this, 0xB14);
+    unsigned short *rankText = m_texts[ROW_OWN][COL_VALUE];
     char field[0x20];
     if (ownEntry != -1) {
         int entry = lobby->FindOwnRankEntry();
         if (entry != -1 && entry >= 0 && entry < RankQueryCount(lobby->m_rankQuery))
             RankQueryGetField(lobby->m_rankQuery, 0, entry, field, 0x20);
-        Utf8ToUnicode(field, RawAt<unsigned short *>(this, 0xB10), 0x20);
-        FormatRankField(ownEntry, rankText, RawAt<char>(this, 0xF04));
-        RawAt<int>(this, 0xBA0) = 0;
-        RawAt<int>(this, 0xBA4) = 0;
+        Utf8ToUnicode(field, m_texts[ROW_OWN][COL_POSITION], 0x20);
+        FormatRankField(ownEntry, rankText, m_board);
+        m_carIcons[ROW_OWN].id = 0;
         entry = lobby->FindOwnRankEntry();
         if (entry != -1 && entry >= 0 && entry < RankQueryCount(lobby->m_rankQuery)) {
             if (RankQueryGetField(lobby->m_rankQuery, 3, entry, field, 0x20)) {
                 int carIndex = atoi(field);
                 if (carIndex >= 0 && carIndex < 0x43)
-                    RawAt<CgsID>(this, 0xBA0) = GetCarId(carIndex);
+                    m_carIcons[ROW_OWN].id = GetCarId(carIndex);
             }
         }
-        if (RawAt<char>(this, 0xF04) == 3)
+        if (m_board == BOARD_ONCOMING)
             lobby->GetRankField(5, ownEntry, field, 0x20);
-        else if (RawAt<char>(this, 0xF04) == 8)
+        else if (m_board == BOARD_TEAM_CRUSH)
             lobby->GetRankField(6, ownEntry, field, 0x20);
         else
             lobby->GetRankField(4, ownEntry, field, 0x20);
-        Utf8ToUnicode(field, RawAt<unsigned short *>(this, 0xB1C), 0x20);
+        Utf8ToUnicode(field, m_texts[ROW_OWN][COL_COUNTRY], 0x20);
     } else {
-        Utf8ToUnicode("-", RawAt<unsigned short *>(this, 0xB10), 0x20);
-        Utf8ToUnicode("-", RawAt<unsigned short *>(this, 0xB1C), 0x20);
-        switch (RawAt<char>(this, 0xF04)) {
-        case 0:
+        Utf8ToUnicode("-", m_texts[ROW_OWN][COL_POSITION], 0x20);
+        Utf8ToUnicode("-", m_texts[ROW_OWN][COL_COUNTRY], 0x20);
+        switch (m_board) {
+        case BOARD_TOP_DRIVERS:
             FormatSignedCount(rankText, *(int *)((char *)g_profile + 0x40));
-            RawAt<CgsID>(this, 0xBA0) = GetFavouriteVehicleID();
+            m_carIcons[ROW_OWN].id = GetFavouriteVehicleID();
             break;
-        case 1:
+        case BOARD_CRASH_MASTERS:
             FormatMoney(rankText, *(int *)((char *)g_profile + 0x44));
-            RawAt<CgsID>(this, 0xBA0) = GetFavouriteVehicleID();
+            m_carIcons[ROW_OWN].id = GetFavouriteVehicleID();
             break;
-        case 2:
+        case BOARD_ONLINE_TAKEDOWNS:
             FormatSignedCount(rankText, *(int *)((char *)g_profile + 0x200));
-            RawAt<CgsID>(this, 0xBA0) = GetFavouriteVehicleID();
+            m_carIcons[ROW_OWN].id = GetFavouriteVehicleID();
             break;
-        case 3:
+        case BOARD_ONCOMING:
             FormatDistanceText(rankText, g_calculatedData.m_oncomingDistance);
-            RawAt<CgsID>(this, 0xBA0) = GetLongestOncomingVehicle(g_profile);
+            m_carIcons[ROW_OWN].id = GetLongestOncomingVehicle(g_profile);
             break;
-        case 4:
+        case BOARD_DRIFT:
             FormatDistanceText(rankText, g_calculatedData.m_driftDistance);
-            RawAt<CgsID>(this, 0xBA0) = GetLongestDriftVehicle(g_profile);
+            m_carIcons[ROW_OWN].id = GetLongestDriftVehicle(g_profile);
             break;
-        case 5:
-            FormatSignedCount(rankText, *(int *)(TrackRec(this) + 0xA4));
-            RawAt<CgsID>(this, 0xBA0) = GetCarId(*(unsigned char *)(TrackRec(this) + 0x9E));
+        case BOARD_TRACK_TAKEDOWNS:
+            FormatSignedCount(rankText, TrackRec(this)->tables[1].rows[0].value);
+            m_carIcons[ROW_OWN].id = GetCarId((unsigned char)TrackRec(this)->tables[1].rows[0].car);
             break;
-        case 6:
-            FormatTime(rankText, *(float *)(TrackRec(this) + 0x18));
-            RawAt<CgsID>(this, 0xBA0) = GetCarId(*(unsigned char *)(TrackRec(this) + 0x12));
+        case BOARD_LAP_TIME:
+            FormatTime(rankText, *(float *)&TrackRec(this)->tables[0].rows[0].value);
+            m_carIcons[ROW_OWN].id = GetCarId((unsigned char)TrackRec(this)->tables[0].rows[0].car);
             break;
-        case 7:
-            FormatMoney(rankText, *(int *)(EventRec(this) + 0x18));
-            RawAt<CgsID>(this, 0xBA0) = GetCarId(*(unsigned char *)(EventRec(this) + 0x12));
+        case BOARD_CRASH:
+            FormatMoney(rankText, EventRec(this)->times.rows[0].value);
+            m_carIcons[ROW_OWN].id = GetCarId((unsigned char)EventRec(this)->times.rows[0].car);
             break;
-        case 8:
-            FormatMoney(rankText, *(int *)(EventRec(this) + 0xA4));
-            RawAt<CgsID>(this, 0xBA0) = GetCarId(*(unsigned char *)(EventRec(this) + 0x9E));
+        case BOARD_TEAM_CRUSH:
+            FormatMoney(rankText, EventRec(this)->results.rows[0].value);
+            m_carIcons[ROW_OWN].id = GetCarId((unsigned char)EventRec(this)->results.rows[0].car);
             break;
         }
     }
-    if (RawAt<CgsID>(this, 0xBA0) != 0) {
-        RawAt<void *>(this, 0xD68) = (void *)DrawFeIconBox;
-        RawAt<void *>(this, 0xD6C) = (void *)SizeFeIconBox;
+    if (m_carIcons[ROW_OWN].id != 0) {
+        m_cells[ROW_OWN][COL_CAR].draw = (PTableCellCb)DrawFeIconBox;
+        m_cells[ROW_OWN][COL_CAR].measure = (PTableCellCb)SizeFeIconBox;
     } else {
-        RawAt<void *>(this, 0xD68) = 0;
-        RawAt<void *>(this, 0xD6C) = 0;
+        m_cells[ROW_OWN][COL_CAR].draw = 0;
+        m_cells[ROW_OWN][COL_CAR].measure = 0;
     }
-    RawAt<void *>(this, 0xD50) = (void *)DrawFeCellFitB;
-    RawAt<void *>(this, 0xD54) = (void *)FeDrawCellText;
-    RawAt<void *>(this, 0xD38) = (void *)DrawFeCellFitB;
-    RawAt<void *>(this, 0xD3C) = (void *)FeDrawCellText;
-    RawAt<void *>(this, 0xD44) = (void *)DrawFeCellFitB;
-    RawAt<void *>(this, 0xD48) = (void *)FeDrawCellText;
-    RawAt<void *>(this, 0xD5C) = (void *)DrawFeCellFitB;
-    RawAt<void *>(this, 0xD60) = (void *)FeDrawCellText;
+    m_cells[ROW_OWN][COL_NAME].draw = (PTableCellCb)DrawFeCellFitB;
+    m_cells[ROW_OWN][COL_NAME].measure = (PTableCellCb)FeDrawCellText;
+    m_cells[ROW_OWN][COL_POSITION].draw = (PTableCellCb)DrawFeCellFitB;
+    m_cells[ROW_OWN][COL_POSITION].measure = (PTableCellCb)FeDrawCellText;
+    m_cells[ROW_OWN][COL_VALUE].draw = (PTableCellCb)DrawFeCellFitB;
+    m_cells[ROW_OWN][COL_VALUE].measure = (PTableCellCb)FeDrawCellText;
+    m_cells[ROW_OWN][COL_COUNTRY].draw = (PTableCellCb)DrawFeCellFitB;
+    m_cells[ROW_OWN][COL_COUNTRY].measure = (PTableCellCb)FeDrawCellText;
 }
 
 
@@ -243,38 +242,6 @@ static __forceinline void FormatRankFieldW(int rank, unsigned short *dst, int co
     FormatRankField(rank, dst, column);
 }
 
-
-// The leaderboard's grid as SetupRankingData fills it: row 0 is the player's own, row 1 the captions, 2 to 6 the visible ranks (offsets
-// from the screen object, the arrays BuildTable sets up below).
-struct SRankCell                        // 0x50 bytes
-{
-    char  pad00[0x20];
-    CVec4 colour;                       // +0x20
-    char  pad30[0x20];
-};
-struct SRankIcon                        // 0x20 bytes
-{
-    CgsID carId;                        // +0x00
-    int   m_08;                         // +0x08
-    char  pad0C[0x14];
-};
-struct SRankCellDraw                    // 0x0C bytes
-{
-    void *draw;                         // +0x00
-    void *size;                         // +0x04
-    int   m_08;                         // +0x08
-};
-struct SRankTable
-{
-    char            pad000[0x20];
-    SRankCell       cells[7][5];        // +0x020
-    unsigned short *texts[7][5];        // +0xB10
-    char            padB9C[4];
-    SRankIcon       icons[7];           // +0xBA0
-    char            padC80[0xD38 - 0xC80];
-    SRankCellDraw   draws[7][5];        // +0xD38
-};
-
 // FUNCTION: 0x000b1ea0 ?SetupRankingData@@YG_NPAVCB3OnlineRecordsDisplayMenuPage@@H@Z
 // Fills the visible leaderboard rows (at most five) from rank entry `first`: per row the cell colours,
 // the five cell texts, the draw callbacks and the car icon. With no entries it shows the failure
@@ -282,9 +249,8 @@ struct SRankTable
 // The grid must be indexed [row][col] with the variable, even where the column is known.
 bool __stdcall SetupRankingData(CB3OnlineRecordsDisplayMenuPage *screen, int first)
 {
-    char *self = (char *)screen;
     if (RankQueryCount(g_netSession.m_lobby.m_rankQuery) <= 0) {
-        screen->m_phase = 5;
+        screen->m_phase = CB3OnlineRecordsDisplayMenuPage::PHASE_FAILED;
         g_netSession.m_lobby.m_failed = false;
         g_netSession.m_lobby.m_busy = false;
         g_netSession.m_lobby.m_aborted = true;
@@ -302,64 +268,63 @@ bool __stdcall SetupRankingData(CB3OnlineRecordsDisplayMenuPage *screen, int fir
         return false;
     }
     int shown = Min(5, RankQueryCount(g_netSession.m_lobby.m_rankQuery));
-    SRankTable *table = (SRankTable *)self;
     {
-        for (int row = 2; row < shown + 2; row++, first++) {
-            SRankIcon *icon = &table->icons[row];
-            for (int col = 0; col < 5; col++) {
+        for (int row = CB3OnlineRecordsDisplayMenuPage::ROW_FIRST_RANK; row < shown + CB3OnlineRecordsDisplayMenuPage::ROW_FIRST_RANK; row++, first++) {
+            SOnlineCarIcon *icon = &screen->m_carIcons[row];
+            for (int col = 0; col < CB3OnlineRecordsDisplayMenuPage::COLS; col++) {
                 char field[0x20];
-                if (col == 0) {
+                if (col == CB3OnlineRecordsDisplayMenuPage::COL_POSITION) {
                     if (first >= 0 && first < RankQueryCount(g_netSession.m_lobby.m_rankQuery))
                         RankQueryGetField(g_netSession.m_lobby.m_rankQuery, 0, first, field, 0x20);
                     if (strcmp(field, "-") == 0) {
-                        table->cells[row][0].colour = g_feFade.m_highlight;
-                        table->cells[row][1].colour = g_feFade.m_highlight;
-                        table->cells[row][2].colour = g_feFade.m_highlight;
-                        table->cells[row][3].colour = g_feFade.m_highlight;
-                        table->cells[row][4].colour = g_feFade.m_highlight;
+                        screen->m_labels[row][0].colour = g_feFade.m_highlight;
+                        screen->m_labels[row][1].colour = g_feFade.m_highlight;
+                        screen->m_labels[row][2].colour = g_feFade.m_highlight;
+                        screen->m_labels[row][3].colour = g_feFade.m_highlight;
+                        screen->m_labels[row][4].colour = g_feFade.m_highlight;
                     } else {
-                        table->cells[row][0].colour = g_feFade.colour;
-                        table->cells[row][1].colour = g_feFade.colour;
-                        table->cells[row][2].colour = g_feFade.colour;
-                        table->cells[row][3].colour = g_feFade.colour;
-                        table->cells[row][4].colour = g_feFade.colour;
+                        screen->m_labels[row][0].colour = g_feFade.colour;
+                        screen->m_labels[row][1].colour = g_feFade.colour;
+                        screen->m_labels[row][2].colour = g_feFade.colour;
+                        screen->m_labels[row][3].colour = g_feFade.colour;
+                        screen->m_labels[row][4].colour = g_feFade.colour;
                     }
-                    Utf8ToUnicode(field, table->texts[row][col], 0x20);
-                    table->draws[row][col].draw = (void *)DrawFeCellFitB;
-                    table->draws[row][col].size = (void *)FeDrawCellText;
-                } else if (col == 1) {
-                    FormatRankFieldW(first, table->texts[row][col], RawAt<char>(self, 0xF04));
-                    table->draws[row][col].draw = (void *)DrawFeCellFitB;
-                    table->draws[row][col].size = (void *)FeDrawCellText;
-                } else if (col == 2) {
+                    Utf8ToUnicode(field, screen->m_texts[row][col], 0x20);
+                    screen->m_cells[row][col].draw = (PTableCellCb)DrawFeCellFitB;
+                    screen->m_cells[row][col].measure = (PTableCellCb)FeDrawCellText;
+                } else if (col == CB3OnlineRecordsDisplayMenuPage::COL_VALUE) {
+                    FormatRankFieldW(first, screen->m_texts[row][col], screen->m_board);
+                    screen->m_cells[row][col].draw = (PTableCellCb)DrawFeCellFitB;
+                    screen->m_cells[row][col].measure = (PTableCellCb)FeDrawCellText;
+                } else if (col == CB3OnlineRecordsDisplayMenuPage::COL_NAME) {
                     if (first >= 0 && first < RankQueryCount(g_netSession.m_lobby.m_rankQuery))
                         RankQueryGetField(g_netSession.m_lobby.m_rankQuery, -3, first, field, 0x20);
-                    Utf8ToUnicode(field, table->texts[row][col], 0x20);
-                    table->draws[row][col].draw = (void *)DrawFeCellFitB;
-                    table->draws[row][col].size = (void *)FeDrawCellText;
-                } else if (col == 3) {
-                    if (RawAt<char>(self, 0xF04) == 3) {
+                    Utf8ToUnicode(field, screen->m_texts[row][col], 0x20);
+                    screen->m_cells[row][col].draw = (PTableCellCb)DrawFeCellFitB;
+                    screen->m_cells[row][col].measure = (PTableCellCb)FeDrawCellText;
+                } else if (col == CB3OnlineRecordsDisplayMenuPage::COL_COUNTRY) {
+                    if (screen->m_board == CB3OnlineRecordsDisplayMenuPage::BOARD_ONCOMING) {
                         if (first >= 0 && first < RankQueryCount(g_netSession.m_lobby.m_rankQuery))
                             RankQueryGetField(g_netSession.m_lobby.m_rankQuery, 5, first, field, 0x20);
-                    } else if (RawAt<char>(self, 0xF04) == 8) {
+                    } else if (screen->m_board == CB3OnlineRecordsDisplayMenuPage::BOARD_TEAM_CRUSH) {
                         g_netSession.m_lobby.GetRankField(6, first, field, 0x20);
                     } else {
                         g_netSession.m_lobby.GetRankField(4, first, field, 0x20);
                     }
-                    Utf8ToUnicode(field, table->texts[row][col], 0x20);
-                    table->draws[row][col].draw = (void *)DrawFeCellFitB;
-                    table->draws[row][col].size = (void *)FeDrawCellText;
-                } else if (col == 4) {
-                    icon->m_08 = 0;
-                    table->draws[row][col].draw = 0;
-                    table->draws[row][col].size = 0;
+                    Utf8ToUnicode(field, screen->m_texts[row][col], 0x20);
+                    screen->m_cells[row][col].draw = (PTableCellCb)DrawFeCellFitB;
+                    screen->m_cells[row][col].measure = (PTableCellCb)FeDrawCellText;
+                } else if (col == CB3OnlineRecordsDisplayMenuPage::COL_CAR) {
+                    icon->colour = 0;
+                    screen->m_cells[row][col].draw = 0;
+                    screen->m_cells[row][col].measure = 0;
                     if (first >= 0 && first < RankQueryCount(g_netSession.m_lobby.m_rankQuery)) {
                         if (RankQueryGetField(g_netSession.m_lobby.m_rankQuery, 3, first, field, 0x20)) {
                             int id = atoi(field);
                             if (id >= 0 && id < 0x43) {
-                                icon->carId = GetCarId(id);
-                                table->draws[row][col].draw = (void *)DrawFeIconBox;
-                                table->draws[row][col].size = (void *)SizeFeIconBox;
+                                icon->id = GetCarId(id);
+                                screen->m_cells[row][col].draw = (PTableCellCb)DrawFeIconBox;
+                                screen->m_cells[row][col].measure = (PTableCellCb)SizeFeIconBox;
                             }
                         }
                     }
@@ -368,7 +333,7 @@ bool __stdcall SetupRankingData(CB3OnlineRecordsDisplayMenuPage *screen, int fir
         }
     }
     g_widgetMgr.m_table.FitToText();
-    CFeListPos *view = (CFeListPos *)(self + 0xEDC);
+    CFeListPos *view = &screen->m_view;
     unsigned short pos = view->pos;
     view->count = shown;
     if (pos >= shown)
@@ -396,7 +361,7 @@ bool __stdcall SetupRankingData(CB3OnlineRecordsDisplayMenuPage *screen, int fir
 // FeSetPrompt must be called in each arm.
 void CB3OnlineRecordsDisplayMenuPage::ShowResultPrompt(int second)
 {
-    m_phase = 5;
+    m_phase = PHASE_FAILED;
     g_netSession.m_lobby.m_failed = false;
     g_netSession.m_lobby.m_busy = false;
     g_netSession.m_lobby.m_aborted = true;
@@ -421,7 +386,6 @@ bool __stdcall PrepareRecordsDisplayPage(void *screen, int mode, CgsID vehicle)
     CONV_STACK(mode);
     CONV_STACK(vehicle);
     CB3OnlineRecordsDisplayMenuPage *settingsScreen = (CB3OnlineRecordsDisplayMenuPage *)screen;
-    char *base = (char *)screen;
     if (g_feFade.m_screen == &g_screenMgr.m_loadingScreen) {
         g_feFade.Reset();
         g_feFade.m_loading = false;
@@ -430,9 +394,9 @@ bool __stdcall PrepareRecordsDisplayPage(void *screen, int mode, CgsID vehicle)
     g_feFade.m_startFlag = false;
     g_feFade.m_timer = 0.0f;
     g_feFade.m_phase = 2;
-    unsigned short **textSlots = (unsigned short **)(base + 0xB10);
-    for (char row = 0; row < 7; row++) {
-        for (char col = 0; col < 5; col++) {
+    unsigned short **textSlots = settingsScreen->m_texts[0];
+    for (char row = 0; row < CB3OnlineRecordsDisplayMenuPage::ROWS; row++) {
+        for (char col = 0; col < CB3OnlineRecordsDisplayMenuPage::COLS; col++) {
             unsigned short *text = g_feFade.m_strings.m_next;
             g_feFade.m_strings.m_next += 0x20;
             textSlots[row * 5 + col] = text;
@@ -440,43 +404,44 @@ bool __stdcall PrepareRecordsDisplayPage(void *screen, int mode, CgsID vehicle)
     }
     unsigned short *nameBuffer = g_feFade.m_strings.m_next;
     g_feFade.m_strings.m_next += 0x20;
-    *(unsigned short **)(base + 0xC80) = nameBuffer;
-    Utf8ToUnicode(g_netSession.m_lobby.m_userName, *(unsigned short **)(base + 0xB18), 0x20);
-    base[0xF04] = (char)mode;
+    settingsScreen->m_workText = nameBuffer;
+    Utf8ToUnicode(g_netSession.m_lobby.m_userName,
+                  settingsScreen->m_texts[CB3OnlineRecordsDisplayMenuPage::ROW_OWN][CB3OnlineRecordsDisplayMenuPage::COL_NAME], 0x20);
+    settingsScreen->m_board = (char)mode;
     switch ((char)mode) {
-    case 0:
+    case CB3OnlineRecordsDisplayMenuPage::BOARD_TOP_DRIVERS:
         g_widgetMgr.m_heading.SetText(0xE, g_textBank->strings[0x287]);
         g_rankingsValueCaptionId = 0x2A2;
         break;
-    case 1:
+    case CB3OnlineRecordsDisplayMenuPage::BOARD_CRASH_MASTERS:
         g_widgetMgr.m_heading.SetText(0xE, g_textBank->strings[0x288]);
         g_rankingsValueCaptionId = 0x2A3;
         break;
-    case 2:
+    case CB3OnlineRecordsDisplayMenuPage::BOARD_ONLINE_TAKEDOWNS:
         g_widgetMgr.m_heading.SetText(0xE, g_textBank->strings[0x28A]);
         g_rankingsValueCaptionId = 0x2A4;
         break;
-    case 3:
+    case CB3OnlineRecordsDisplayMenuPage::BOARD_ONCOMING:
         g_widgetMgr.m_heading.SetText(0xE, g_textBank->strings[0x28D]);
         g_rankingsValueCaptionId = 0x2A5;
         break;
-    case 4:
+    case CB3OnlineRecordsDisplayMenuPage::BOARD_DRIFT:
         g_widgetMgr.m_heading.SetText(0xE, g_textBank->strings[0x28E]);
         g_rankingsValueCaptionId = 0x2A5;
         break;
-    case 5:
+    case CB3OnlineRecordsDisplayMenuPage::BOARD_TRACK_TAKEDOWNS:
         g_widgetMgr.m_heading.SetText(0xE, g_textBank->strings[0x292]);
         g_rankingsValueCaptionId = 0x2A8;
         break;
-    case 6:
+    case CB3OnlineRecordsDisplayMenuPage::BOARD_LAP_TIME:
         g_widgetMgr.m_heading.SetText(0xE, g_textBank->strings[0x293]);
         g_rankingsValueCaptionId = 0x2A9;
         break;
-    case 7:
+    case CB3OnlineRecordsDisplayMenuPage::BOARD_CRASH:
         g_widgetMgr.m_heading.SetText(0xE, g_textBank->strings[0x29C]);
         g_rankingsValueCaptionId = 0x2A3;
         break;
-    case 8:
+    case CB3OnlineRecordsDisplayMenuPage::BOARD_TEAM_CRUSH:
         g_widgetMgr.m_heading.SetText(0xE, g_textBank->strings[0x29D]);
         g_rankingsValueCaptionId = 0x2A3;
         break;
@@ -485,18 +450,16 @@ bool __stdcall PrepareRecordsDisplayPage(void *screen, int mode, CgsID vehicle)
     g_widgetMgr.m_prompts.Prepare(0x145, 3);
     g_widgetMgr.m_promptBar.Refresh();
     settingsScreen->BuildTable();
-    *(int *)(base + 0xEE8) = (int)vehicle;
-    *(int *)(base + 0xEF0) = 0;
-    *(int *)(base + 0xF00) = 1;
-    *(int *)(base + 0xEEC) = (int)(vehicle >> 32);
+    settingsScreen->m_first = 0;
+    settingsScreen->m_total = 1;
+    settingsScreen->m_key = vehicle;
     settingsScreen->OpenMenu();
     return true;
 }
 
 // FUNCTION: 0x000b06f0 ?OpenMenu@CB3OnlineRecordsDisplayMenuPage@@
-// The screen's first step, also returned to: closes whatever widgets are open, clears the text slots
-// ([7][5] grid; the +0xD38 block holds 3-int cells per grid entry) and opens the menu that asks what to show
-// (the third entry, friends, only when the buddy list is not empty).
+// The screen's first step, also returned to: closes whatever widgets are open, clears the text slots and the cars'
+// cells and opens the menu that asks what to show (the third entry, friends, only when the buddy list is not empty).
 void CB3OnlineRecordsDisplayMenuPage::OpenMenu()
 {
     if (g_widgetMgr.m_table.m_active)
@@ -515,44 +478,41 @@ void CB3OnlineRecordsDisplayMenuPage::OpenMenu()
     if (g_widgetMgr.m_vSelect.m_active)
         g_widgetMgr.m_vSelect.Release();
 
-    char *self = (char *)this;
-    *(int *)(self + 0xF00) = 1;
+    m_total = 1;
     int row = 0;
     do {
         int col = 0;
         do {
-            if (row != 0 || col != 2)
-                *((unsigned short **)self)[0x2C4 + row * 5 + col] = 0;
-            if (col == 4) {
-                ((int (*)[5][3])(self + 0xD38))[row][col][0] = 0;
-                ((int (*)[5][3])(self + 0xD38))[row][col][1] = 0;
+            if (row != ROW_OWN || col != COL_NAME)
+                *m_texts[row][col] = 0;
+            if (col == COL_CAR) {
+                m_cells[row][col].draw = 0;
+                m_cells[row][col].measure = 0;
             }
             col++;
-        } while (col < 5);
+        } while (col < COLS);
         row++;
-    } while (row < 7);
-#define MENU_ITEM(i) ((CMenuItem *)(self + 0xF0C))[i]
-    MENU_ITEM(0).text = g_textBank->strings[0x9D0];
-    MENU_ITEM(0).enabled = false;
-    MENU_ITEM(0).highlight = false;
-    MENU_ITEM(1).text = g_textBank->strings[0x9D1];
-    MENU_ITEM(1).enabled = false;
-    MENU_ITEM(1).highlight = false;
+    } while (row < ROWS);
+    m_menu[PAGE_OWN].text = g_textBank->strings[0x9D0];
+    m_menu[PAGE_OWN].enabled = false;
+    m_menu[PAGE_OWN].highlight = false;
+    m_menu[PAGE_TOP_100].text = g_textBank->strings[0x9D1];
+    m_menu[PAGE_TOP_100].enabled = false;
+    m_menu[PAGE_TOP_100].highlight = false;
     CFeListPos *menuList;
     if (g_buddyClient.m_connected && BuddyApiRosterCount(g_buddyClient.m_ref) > 0) {
-        MENU_ITEM(2).text = g_textBank->strings[0x99];
-        MENU_ITEM(2).enabled = false;
-        MENU_ITEM(2).highlight = false;
-        menuList = (CFeListPos *)(self + 0xF06);
+        m_menu[PAGE_FRIENDS].text = g_textBank->strings[0x99];
+        m_menu[PAGE_FRIENDS].enabled = false;
+        m_menu[PAGE_FRIENDS].highlight = false;
+        menuList = &m_page;
         menuList->count = 3;
     } else {
-        menuList = (CFeListPos *)(self + 0xF06);
+        menuList = &m_page;
         menuList->count = 2;
     }
     menuList->pos = 0;
-    m_phase = 0;
-    g_widgetMgr.m_vSelect.Setup(84.0f, 240.0f, 30.0f, 40.0f, menuList, (CMenuItem *)(self + 0xF0C), false, krMenuTotalWidth, false);
-#undef MENU_ITEM
+    m_phase = PHASE_MENU;
+    g_widgetMgr.m_vSelect.Setup(84.0f, 240.0f, 30.0f, 40.0f, menuList, m_menu, false, krMenuTotalWidth, false);
 }
 
 // FUNCTION: 0x000b08a0 ?SetupTableData@CB3OnlineRecordsDisplayMenuPage@@
@@ -579,18 +539,18 @@ void CB3OnlineRecordsDisplayMenuPage::SetupTableData()
     CVec2 boxAlign(krBoardSizeX, krTableSizeY);
     CVec2 boxPos(0.0f, 0.0f);
     CVec2 boxSize(krTableLeft, krResultTableTopEdge);
-    g_widgetMgr.m_table.PrepareSplitBackground(&boxSize, &boxPos, &boxAlign, (char *)this + 0xC88);
+    g_widgetMgr.m_table.PrepareSplitBackground(&boxSize, &boxPos, &boxAlign, &m_table);
 
     float listHeight = krScrollBarHeightInPixels;
-    CFeListPos *visibleRange = (CFeListPos *)((char *)this + 0xEDC);
+    CFeListPos *visibleRange = &m_view;
     visibleRange->pos = 0;
-    visibleRange->count = 5;
-    CFeListPos *entryList = (CFeListPos *)((char *)this + 0xEE0);
-    int entryTotal = *(MATCH_VOLATILE int *)((char *)this + 0xF00);   // ONLY-MATCHING: volatile
+    visibleRange->count = SHOWN_RANKS;
+    CFeListPos *entryList = &m_list;
+    int entryTotal = *(MATCH_VOLATILE int *)&m_total;   // ONLY-MATCHING: volatile
     entryList->count = entryTotal;
     entryList->pos = 0;
     g_widgetMgr.m_scrollBar.Init(&kScrollBarAnchor, &kScrollBarPivot, entryList, listHeight);
-    m_phase = 1;
+    m_phase = PHASE_WAIT_LOBBY;
 
     const unsigned short *const *strings = g_textBank->strings;
     const unsigned short *promptText = strings[0x4D8];
@@ -617,21 +577,21 @@ void CB3OnlineRecordsDisplayMenuPage::RequestRows()
     case 2: {
         FillOwnRow();
         char board = m_board;
-        if (board == 5 || board == 6)
+        if (board == BOARD_TRACK_TAKEDOWNS || board == BOARD_LAP_TIME)
             index = FindTrackIndex(m_key);
-        else if (board == 7 || board == 8)
+        else if (board == BOARD_CRASH || board == BOARD_TEAM_CRUSH)
             index = FindCrashEventIndex(m_key);
-        if (m_page == 0) {
+        if (m_page.pos == PAGE_OWN) {
             if (g_netSession.m_lobby.RequestRankTop(0, g_rankBoardIds[board], index, -1) != 1)
-                m_phase = 3;
+                m_phase = PHASE_WAIT_RANKS;
             else
                 ShowResultPrompt(0);
-        } else if (m_page == 1 || !g_buddyClient.m_connected) {
+        } else if (m_page.pos == PAGE_TOP_100|| !g_buddyClient.m_connected) {
             if (g_netSession.m_lobby.RequestRankRange(1, g_rankBoardIds[board], index, 0, -1) != 1)
-                m_phase = 3;
+                m_phase = PHASE_WAIT_RANKS;
             else
                 ShowResultPrompt(0);
-        } else if (m_page == 2) {
+        } else if (m_page.pos == PAGE_FRIENDS) {
             char names[100][16];
             const char *list[100];
             int i, count;
@@ -647,7 +607,7 @@ void CB3OnlineRecordsDisplayMenuPage::RequestRows()
                 }
             }
             if (g_netSession.m_lobby.RequestRankUsers(2, g_rankBoardIds[m_board], index, 0, list, count) != 1)
-                m_phase = 3;
+                m_phase = PHASE_WAIT_RANKS;
             else
                 ShowResultPrompt(0);
         } else {
@@ -656,7 +616,7 @@ void CB3OnlineRecordsDisplayMenuPage::RequestRows()
         break;
     }
     case 1:
-        m_phase = 5;
+        m_phase = PHASE_FAILED;
         g_netSession.m_lobby.m_failed = false;
         g_netSession.m_lobby.m_busy = false;
         g_netSession.m_lobby.m_aborted = true;
@@ -677,19 +637,19 @@ void CB3OnlineRecordsDisplayMenuPage::RequestOwnRank()
     int entryIndex = 0;
     switch (lobby->GetLobbyStatus()) {
     case 2: {
-        char boardType = *((char *)this + 0xF04);
-        if (boardType == 5 || boardType == 6)
-            entryIndex = FindTrackIndex(*(CgsID *)((char *)this + 0xEE8));
-        else if (boardType == 7 || boardType == 8)
-            entryIndex = FindCrashEventIndex(*(CgsID *)((char *)this + 0xEE8));
+        char boardType = m_board;
+        if (boardType == BOARD_TRACK_TAKEDOWNS || boardType == BOARD_LAP_TIME)
+            entryIndex = FindTrackIndex(m_key);
+        else if (boardType == BOARD_CRASH || boardType == BOARD_TEAM_CRUSH)
+            entryIndex = FindCrashEventIndex(m_key);
         if (g_netSession.m_lobby.RequestRankSelf(0, g_rankBoardIds[boardType], entryIndex) != 1)
-            m_phase = 2;
+            m_phase = PHASE_WAIT_OWN_RANK;
         else
             ShowResultPrompt(0);
         break;
     }
     case 1:
-        m_phase = 5;
+        m_phase = PHASE_FAILED;
         g_netSession.m_lobby.m_failed = false;
         g_netSession.m_lobby.m_busy = false;
         g_netSession.m_lobby.m_aborted = true;
@@ -710,11 +670,11 @@ void CB3OnlineRecordsDisplayMenuPage::UpdateWaitRanks()
     switch (lobby->GetLobbyStatus()) {
     case 2 :
         {
-            CFeListPos *view = (CFeListPos *)(((char *) this) + 0xEDC);
-            CFeListPos *list = (CFeListPos *)(((char *) this) + 0xEE0);
-            int *first = (int *)(((char *) this) + 0xEF0);
+            CFeListPos *view = &m_view;
+            CFeListPos *list = &m_list;
+            int *first = &m_first;
             int own = g_netSession.m_lobby.FindOwnRankEntry();
-            if ((*(unsigned short *)(((char *) this) + 0xF06) != 0) || (-1 == own) || (RankQueryCount(g_netSession.m_lobby.m_rankQuery) <= 5)) {
+            if ((m_page.pos != PAGE_OWN) || (-1 == own) || (RankQueryCount(g_netSession.m_lobby.m_rankQuery) <= 5)) {
                 *first = 0;
             } else {
                 *first = own - 2;
@@ -730,10 +690,10 @@ void CB3OnlineRecordsDisplayMenuPage::UpdateWaitRanks()
                 view->count = 5;
             }
             if (SetupRankingData(this, *first)) {
-                m_phase = 4;
-                *(int *)(((char *) this) + 0xEFC) = *(int *)(((char *) this) + 0xEF8) = RankQueryFunc_21AD80(g_netSession.m_lobby.m_rankQuery, 0, -0x5B);
-                int rows = Max(*(int *)(((char *) this) + 0xF00), RankQueryCount(g_netSession.m_lobby.m_rankQuery) + *(int *)(((char *) this) + 0xEF8));
-                // The store and the reads must go through `list` (+0x20 = 0xF00, +0x18 = 0xEF8, +0x10 = 0xEF0).
+                m_phase = PHASE_BROWSING;
+                m_startCopy = m_start = RankQueryFunc_21AD80(g_netSession.m_lobby.m_rankQuery, 0, -0x5B);
+                int rows = Max(m_total, RankQueryCount(g_netSession.m_lobby.m_rankQuery) + m_start);
+                // The store and the reads must go through `list` (+0x20 = m_total, +0x18 = m_start, +0x10 = m_first).
                 *(int *)((char *)list + 0x20) = rows;
                 list->pos = (unsigned short)(*(unsigned short *)((char *)list + 0x18) + *(unsigned short *)((char *)list + 0x10));
                 list->count = rows;
@@ -745,7 +705,7 @@ void CB3OnlineRecordsDisplayMenuPage::UpdateWaitRanks()
         }
     case 1 :
         {
-            m_phase = 5;
+            m_phase = PHASE_FAILED;
             g_netSession.m_lobby.m_busy = g_netSession.m_lobby.m_failed = false;    // m_failed must be stored first
             g_netSession.m_lobby.m_aborted = true;
             if (g_widgetMgr.m_messageBox.m_active) {
@@ -772,8 +732,8 @@ void CB3OnlineRecordsDisplayMenuPage::UpdateWaitRanks()
 // the selection.
 void CB3OnlineRecordsDisplayMenuPage::UpdateMenu()
 {
-    unsigned short *selectedIndex = (unsigned short *)((char *)this + 0xf06);
-    unsigned short *entryCount = (unsigned short *)((char *)this + 0xf08);
+    unsigned short *selectedIndex = &m_page.pos;
+    unsigned short *entryCount = &m_page.count;
     if (g_game.input.MenuAccept(0)) {
         SetupTableData();
         return;
@@ -833,7 +793,7 @@ void CB3OnlineRecordsDisplayMenuPage::UpdateNormal()
         g_feFade.m_result = 0x2C;
         g_feFade.m_startFlag = false;
         g_feFade.m_timer = g_feFadeDuration;
-        g_feFade.m_phase = 3;
+        g_feFade.m_phase = PHASE_WAIT_RANKS;
         if (!g_sfx.m_started) {
             g_sfx.m_started = true;
             if (g_sfx.m_enabled)
@@ -930,37 +890,6 @@ void CB3OnlineRecordsDisplayMenuPage::UpdateNormal()
     }
 }
 
-// The leaderboard's table once more (7 rows of 5 cells), as BuildTable (0xB1660) sets it up: the cells at +0x20, their text pointers at +0xB10, the per-row records at
-// +0xBA0, the column tables at +0xCA8 / +0xCFC and the draw records at +0xD38 (35 each, row * 5 + column).
-struct SSettingsCell                    // 0x50 bytes
-{
-    char                   m_00[0x20];
-    CVec4                  colour;      // +0x20
-    CVec2                  pivot;       // +0x30
-    char                   m_38[8];
-    float                  textSize;    // +0x40
-    CFont                 *font;        // +0x44
-    const unsigned short  *text;        // +0x48
-    int                    style;
-};
-struct SSettingsRow                     // 0x20 bytes
-{
-    char  m_00[0x10];
-    CVec2 pivot;                        // +0x10
-    CVec2 size;                         // +0x18
-};
-struct SSettingsColumn                  // 0xC bytes
-{
-    float x, y;
-    bool  flag;
-    char  pad[3];
-};
-struct SSettingsDraw                    // 0xC bytes (cf. SOnlineCell)
-{
-    void (*draw)();
-    void (*drawText)();
-    void *data;
-};
 void DrawFeCellFitB(const CVec2 *pos, const CVec2 *limit, unsigned short *buf, const CFeIconXform *xf, CFeStyledCell *cell);                  // 0x001C3750
 void FeDrawCellText(CVec2 *out, int unused, CFeStyledCell *cell);                  // 0x001C4750
 extern int g_settingsCaptionIds[5];     // 0x003EB094 (.data: text ids of the five column captions)
@@ -971,77 +900,70 @@ extern int g_settingsCaptionIds[5];     // 0x003EB094 (.data: text ids of the fi
 // The first loop must index the cells in full, the second must use the local `first`.
 void CB3OnlineRecordsDisplayMenuPage::BuildTable()
 {
-    char *s = (char *) this;
-#define cells ((SSettingsCell *)(s + 0x20))
-#define texts ((const unsigned short **)(s + 0xB10))
-#define rows ((SSettingsRow *)(s + 0xBA0))
-#define colsA ((SSettingsColumn *)(s + 0xCA8))
-#define colsB ((SSettingsColumn *)(s + 0xCFC))
-#define draws ((SSettingsDraw *)(s + 0xD38))
-    *(int *)(s + 0xC90) = 7;                            // rows
-    *(int *)(s + 0xC94) = 5;                            // columns
-    *(SSettingsColumn **)(s + 0xC98) = colsA;
-    *(SSettingsColumn **)(s + 0xC9C) = colsB;
-    *(SSettingsDraw **)(s + 0xCA0) = draws;
-    *(int *)(s + 0xCA4) = *(int *)(s + 0xC80);
-    *(CVec2 *)(s + 0xC88) = CVec2(-1.0f, -1.0f);
-    colsB[0].x = krTopMargin;
-    colsB[0].y = 55.0f;
-    colsB[0].flag = false;
-    colsB[1].x = krRowGap;
-    colsB[1].y = 140.0f;
-    colsB[1].flag = false;
-    colsB[2].x = krSectionGap;
-    colsB[2].y = 149.0f;
-    colsB[2].flag = false;
-    colsB[3].x = krRowGap;
-    colsB[3].y = 80.0f;
-    colsB[3].flag = false;
-    colsB[4].x = krRowGap;
-    colsB[4].y = 64.0f;
-    colsB[4].flag = false;
-    colsA[0].x = krFirstColumnLeft;
-    colsA[0].y = krHeadingTextHeight;
-    colsA[0].flag = false;
-    colsA[1].x = krRankColumnGap;
-    colsA[1].y = krRowTextHeight;
-    colsA[1].flag = true;
-    colsA[2].x = krNameColumnGap;
-    colsA[2].y = krRowTextHeight;
-    colsA[2].flag = false;
-    colsA[3].x = krValueColumnGap;
-    colsA[3].y = krRowTextHeight;
-    colsA[3].flag = false;
-    colsA[4].x = krValueColumnGap;
-    colsA[4].y = krRowTextHeight;
-    colsA[4].flag = false;
-    colsA[5].x = krValueColumnGap;
-    colsA[5].y = krRowTextHeight;
-    colsA[5].flag = false;
-    colsA[6].x = krValueColumnGap;
-    colsA[6].y = krRowTextHeight;
-    colsA[6].flag = false;
+    m_table.numRows = ROWS;
+    m_table.numCols = COLS;
+    m_table.rows = m_rowTracks;
+    m_table.cols = m_colTracks;
+    m_table.cells = m_cells[0];
+    m_table.workText = m_workText;
+    m_table.m_00 = CVec2(-1.0f, -1.0f);
+    m_colTracks[COL_POSITION].gap = krTopMargin;
+    m_colTracks[COL_POSITION].size = 55.0f;
+    m_colTracks[COL_POSITION].m_08 = false;
+    m_colTracks[COL_VALUE].gap = krRowGap;
+    m_colTracks[COL_VALUE].size = 140.0f;
+    m_colTracks[COL_VALUE].m_08 = false;
+    m_colTracks[COL_NAME].gap = krSectionGap;
+    m_colTracks[COL_NAME].size = 149.0f;
+    m_colTracks[COL_NAME].m_08 = false;
+    m_colTracks[COL_COUNTRY].gap = krRowGap;
+    m_colTracks[COL_COUNTRY].size = 80.0f;
+    m_colTracks[COL_COUNTRY].m_08 = false;
+    m_colTracks[COL_CAR].gap = krRowGap;
+    m_colTracks[COL_CAR].size = 64.0f;
+    m_colTracks[COL_CAR].m_08 = false;
+    m_rowTracks[ROW_OWN].gap = krFirstColumnLeft;
+    m_rowTracks[ROW_OWN].size = krHeadingTextHeight;
+    m_rowTracks[ROW_OWN].m_08 = false;
+    m_rowTracks[ROW_CAPTIONS].gap = krRankColumnGap;
+    m_rowTracks[ROW_CAPTIONS].size = krRowTextHeight;
+    m_rowTracks[ROW_CAPTIONS].m_08 = true;
+    m_rowTracks[2].gap = krNameColumnGap;
+    m_rowTracks[2].size = krRowTextHeight;
+    m_rowTracks[2].m_08 = false;
+    m_rowTracks[3].gap = krValueColumnGap;
+    m_rowTracks[3].size = krRowTextHeight;
+    m_rowTracks[3].m_08 = false;
+    m_rowTracks[4].gap = krValueColumnGap;
+    m_rowTracks[4].size = krRowTextHeight;
+    m_rowTracks[4].m_08 = false;
+    m_rowTracks[5].gap = krValueColumnGap;
+    m_rowTracks[5].size = krRowTextHeight;
+    m_rowTracks[5].m_08 = false;
+    m_rowTracks[6].gap = krValueColumnGap;
+    m_rowTracks[6].size = krRowTextHeight;
+    m_rowTracks[6].m_08 = false;
     int i;
-    for (i = 0; i < 7; i++) {
-        rows[i].size = CVec2(64.0f, krRowTextHeight);
-        rows[i].pivot = CVec2(0.5f, 0.5f);
-        for (int j = 0; j < 5; j++) {
-            if (i == 1) {
-                cells[i * 5 + j].colour = g_feFade.m_text;
-                cells[i * 5 + j].text = g_textBank->strings[g_settingsCaptionIds[j]];
+    for (i = 0; i < ROWS; i++) {
+        m_carIcons[i].size = CVec2(64.0f, krRowTextHeight);
+        m_carIcons[i].pivot = CVec2(0.5f, 0.5f);
+        for (int j = 0; j < COLS; j++) {
+            if (i == ROW_CAPTIONS) {
+                Label(i * 5 + j).colour = g_feFade.m_text;
+                Label(i * 5 + j).text = g_textBank->strings[g_settingsCaptionIds[j]];
             } else {
-                cells[i * 5 + j].colour = g_feFade.colour;
-                cells[i * 5 + j].text = texts[i * 5 + j];
+                Label(i * 5 + j).colour = g_feFade.colour;
+                Label(i * 5 + j).text = m_texts[0][i * 5 + j];
             }
-            cells[i * 5 + j].textSize = krHeadingTextHeight;
-            cells[i * 5 + j].font = g_graphicsManager.m_fontSmall;
-            cells[i * 5 + j].style = 0;
-            if (j == 1) {
-                cells[i * 5 + j].pivot = CVec2(1.0f, 0.0f);
-            } else if (j == 4) {
-                cells[i * 5 + j].pivot = CVec2(0.5f, 0.0f);
+            Label(i * 5 + j).height = krHeadingTextHeight;
+            Label(i * 5 + j).font = g_graphicsManager.m_fontSmall;
+            Label(i * 5 + j).style = 0;
+            if (j == COL_VALUE) {
+                Label(i * 5 + j).pivot = CVec2(1.0f, 0.0f);
+            } else if (j == COL_CAR) {
+                Label(i * 5 + j).pivot = CVec2(0.5f, 0.0f);
             } else {
-                cells[i * 5 + j].pivot = CVec2(0.0f, 0.0f);
+                Label(i * 5 + j).pivot = CVec2(0.0f, 0.0f);
             }
         }
     }
@@ -1050,32 +972,26 @@ void CB3OnlineRecordsDisplayMenuPage::BuildTable()
         int j = 0;
         int first = i * 5;
         do {
-            if (i != 1) {
-                if (j == 4) {
-                    draws[j + first].draw = 0;
-                    draws[j + first].drawText = 0;
-                    draws[j + first].data = &rows[i];
+            if (i != ROW_CAPTIONS) {
+                if (j == COL_CAR) {
+                    Cell(j + first).draw = 0;
+                    Cell(j + first).measure = 0;
+                    Cell(j + first).record = &m_carIcons[i];
                 } else {
-                    draws[j + first].draw = 0;
-                    draws[j + first].drawText = 0;
-                    draws[j + first].data = &cells[j + first];
+                    Cell(j + first).draw = 0;
+                    Cell(j + first).measure = 0;
+                    Cell(j + first).record = &Label(j + first);
                 }
             } else {
-                draws[j + first].draw = (void (*)())DrawFeCellFitB;
-                draws[j + first].data = &cells[j + first];
-                draws[j + first].drawText = (void (*)())FeDrawCellText;
+                Cell(j + first).draw = (PTableCellCb)DrawFeCellFitB;
+                Cell(j + first).record = &Label(j + first);
+                Cell(j + first).measure = (PTableCellCb)FeDrawCellText;
             }
             j++;
-        } while (j < 5);
+        } while (j < COLS);
         i++;
-    } while (i < 7);
+    } while (i < ROWS);
 }
-#undef cells
-#undef texts
-#undef rows
-#undef colsA
-#undef colsB
-#undef draws
 
 // FUNCTION: 0x000b0a30 ?Update@CB3OnlineRecordsDisplayMenuPage@@
 // The screen's update: one step per phase (0 menu, 1 to 3 waiting for the server, 4 browsing, 5 failure prompt).
@@ -1084,22 +1000,22 @@ void CB3OnlineRecordsDisplayMenuPage::Update()
     if (g_feFade.m_phase != 5)
         return;
     switch (m_phase) {
-    case 0:
+    case PHASE_MENU:
         UpdateMenu();
         return;
-    case 1:
+    case PHASE_WAIT_LOBBY:
         RequestOwnRank();
         return;
-    case 2:
+    case PHASE_WAIT_OWN_RANK:
         RequestRows();
         return;
-    case 3:
+    case PHASE_WAIT_RANKS:
         UpdateWaitRanks();
         return;
-    case 4:
+    case PHASE_BROWSING:
         UpdateNormal();
         return;
-    case 5:
+    case PHASE_FAILED:
         PollBack();
         return;
     }
@@ -1111,7 +1027,7 @@ void CB3OnlineRecordsDisplayMenuPage::PollBack()
 {
     CB3MessageBoxComponent *w = &g_widgetMgr.m_messageBox;
     if (w->Poll(0, true) == 0) {
-        if (m_phase == 0) {
+        if (m_phase == PHASE_MENU) {
             g_feFade.m_result = 3;
             g_feFade.m_startFlag = false;
             g_feFade.m_timer = g_feFadeDuration;
