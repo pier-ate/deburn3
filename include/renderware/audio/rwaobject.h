@@ -217,6 +217,8 @@ struct RwaClass {
 /* the root of all classes */
 // GLOBAL: 0x00764134
 extern RwaClass *_rwaRootClass;
+// GLOBAL: 0x003C113C
+extern RwUUID _rwaRootClassUUID;
 
 // EXTERN: 0x001F8520
 RwaClass *RwaClassSetInterface(RwaClass *cls, RwaInterface *interfaceDef);

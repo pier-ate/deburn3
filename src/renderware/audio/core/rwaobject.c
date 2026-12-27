@@ -31,6 +31,10 @@ static RwaObject *rootObject = 0;
 // GLOBAL: 0x0041B480
 static RwBool objectsOpen = 0;
 
+/* only rwaclass.c uses it, but its place, in front of rwawavedict.c's data, is not that file's */
+// GLOBAL: 0x003C113C
+RwUUID _rwaRootClassUUID = {0x55AD338C, 0x145E, 0x457E, {0xA7, 0x5B, 0x1F, 0x55, 0xDD, 0x97, 0xB7, 0xEF}};
+
 // FUNCTION: 0x001F5AD0
 static RwaObject *RootObjectAlloc(RwaClass *cls, void *data, void *params, RwUInt32 size)
 {

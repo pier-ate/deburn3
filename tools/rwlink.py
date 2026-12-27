@@ -409,7 +409,7 @@ def agree(placed):
             if other is not None and n not in home:
                 name, i = other.symbol_at(va)[0], next((i for i, a in other.at.items() if a == va), None)
                 s = other.obj.secs[i - 1] if i else None
-                said = any(kind == "EXTERN" and a == va and m == rwmatch.plain(n) for kind, a, m in p.f.all_ann + other.f.all_ann)
+                said = any(kind == "EXTERN" and a == va and m == rwmatch.plain(n) for q in [p] + placed for kind, a, m in q.f.all_ann)
                 if name and s and s["ch"] & 0x20 and (said or not s["relocs"] and len(s["body"]) <= 16):
                     # `return 1` and the like: the linker made one function of several (0x1E8760); or the source says so with `// EXTERN:` (0x1F09B0)
                     p.alias[n] = name

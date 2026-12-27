@@ -30,9 +30,6 @@ static RwBool classesOpen = 0;
 // GLOBAL: 0x0041B6BC
 static RwBool creatingRoot = 0;
 
-// GLOBAL: 0x003C113C
-static RwUUID rootClassUUID = {0x55AD338C, 0x145E, 0x457E, {0xA7, 0x5B, 0x1F, 0x55, 0xDD, 0x97, 0xB7, 0xEF}};
-
 // GLOBAL: 0x00764134
 RwaClass *_rwaRootClass;
 
@@ -506,7 +503,7 @@ RwBool _rwaClassOpen(void)
                 classesOpen = TRUE;
                 _rwaRootClass = RwaClassCreate(NULL, 0, &rootClass, NULL, NULL, rwMEMHINTDUR_GLOBAL | rwaID_CLASS);
                 if (_rwaRootClass) {
-                    RwaClassSetID(_rwaRootClass, &rootClassUUID, NULL);
+                    RwaClassSetID(_rwaRootClass, &_rwaRootClassUUID, NULL);
                     _rwaRootClass->objectsPerBlock = 1;
                     creatingRoot = FALSE;
                     return TRUE;

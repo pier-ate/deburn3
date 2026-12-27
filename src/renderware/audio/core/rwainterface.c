@@ -40,6 +40,15 @@ RwBool _rwaInterfaceOpenAll(const InterfaceOpenFn *functions, RwUInt32 num)
     return TRUE;
 }
 
+/* the linker kept rwawavedict.c's equal RwaWaveDictSetID for it */
+// EXTERN: 0x001F64C0
+RwaUniqueID *RwaInterfaceSetID(RwaUniqueID *object, const RwUUID *uuid, RwChar *name)
+{
+    RwaUniqueIDSetUUID(object, uuid);
+    RwaUniqueIDSetName(object, name);
+    return object;
+}
+
 // FUNCTION: 0x001FD330
 RwBool RwaImplementationRelease(RwaImplementation *implementation)
 {
