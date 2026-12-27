@@ -42,6 +42,7 @@ import sys
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import repo_paths  # noqa: E402
+import rwstatus  # noqa: E402
 GAME = (0x11000, 0x1CF05E)  # keep in sync with tools/progress.py
 TEXT = (0x11000, 0x2CC200)
 EA = (0x210710, 0x2276EA)   # EA online SDK (CLAUDE.md: 0x210710-0x2276E9)
@@ -403,6 +404,16 @@ def steps(b, st):
     return out
 
 
+def rw_text(st):
+    """What has to happen with RenderWare: how much of it matches (tools/rwstatus.py), and whether any of that is in the final file."""
+    rows = rwstatus.load()
+    if not rows:
+        return "extracted from the original"
+    m, t = sum(r[1] for r in rows if r[4] == "MATCH"), sum(r[1] for r in rows)
+    text = f"being decompiled: {m / 1024:,.0f} of {t / 1024:,.0f} KB match on their own"
+    return text + ("" if st["parts"].get("RenderWare", {}).get("done") else ", not in the final file yet")
+
+
 def left_rows(st):
     """[(what, bytes, state colour key, what has to happen)]: everything that is not finished, in work order."""
     p = st["parts"]
@@ -420,7 +431,7 @@ def left_rows(st):
             ("Xbox libraries", n(XBOX_LIBS, "todo", "wrong"), "todo", "real library files, not in the right position"),
             ("Xbox libraries", n(XBOX_LIBS, "copied"), "copied", "a version of the files that our Xbox SDK does not have"),
             ("Library data", n("Library data", "todo", "copied", "wrong"), "copied", "belongs to library versions we do not have"),
-            ("RenderWare", n("RenderWare", "todo", "copied", "wrong"), "copied", "extracted from the original; no plan to decompile it"),
+            ("RenderWare", n("RenderWare", "todo", "copied", "wrong"), "copied", rw_text(st)),
             ("Title pictures", n("Title pictures", "todo", "copied", "wrong"), "copied", "artwork, stays a copy")]
     return [r for r in rows if r[1]]
 
@@ -431,7 +442,7 @@ def _esc(s):
 
 def block_groups(b):
     """{panel: {block label: {status: bytes}}} for the block map."""
-    panels = {k: {} for k in ("game", "fe", "cg", "ea", "lib")}
+    panels = {k: {} for k in ("game", "fe", "cg", "ea", "rw", "lib")}
 
     def add(panel, label, key, n):
         c = panels[panel].setdefault(label, {})
@@ -451,13 +462,17 @@ def block_groups(b):
         base = os.path.basename(tu or "")
         label = next((lbl for p, lbl in EA_GROUPS if base.startswith(p)), "Not started" if not tu else "Other")
         add("ea", label, b["ea_status"][va], sz)
+    for label, c in rwstatus.counts(b.get("rw") or []).items():
+        for k, sz in c.items():
+            add("rw", label, k, sz)
     xdk = {}
     for s, e, g, lib, obj in b["regions"]:
         if s < GAME[1] or g in ("ea", "pad") or obj == "padding":
             continue
         n = min(e, TEXT[1]) - s
         if g == "rw":
-            add("lib", "RenderWare 3.6", "lib", n)
+            if not b.get("rw"):             # (2026-12-27) with tools/rwstatus.py's file RenderWare has a panel of its own
+                add("lib", "RenderWare 3.6", "lib", n)
         elif g == "crt":
             add("lib", "C runtime", "lib", n)
         elif g == "init":
@@ -648,7 +663,7 @@ def svg_blocks(b, today, full_legend=False):
         laid.append([0, 0, inner, h, "Game code", "game", placed])
         y = h + GAP
     lower = [p for p in [("Frontend and menus", "fe"), ("Criterion engine library", "cg"), ("EA online SDK", "ea"),
-                         ("Original libraries and generated code", "lib")] if panels[p[1]]]
+                         ("RenderWare 3.6", "rw"), ("Original libraries and generated code", "lib")] if panels[p[1]]]
 
     def columns_for(assign, frac):
         x, ends, cols = 0, [], []
@@ -874,8 +889,17 @@ def html_page(b, today):
         items.append([va, va + b["game"][va], b["status"][va], b["tu_of"].get(va, "(none)") + (f"  [{raw}]" if raw and raw != "MATCH" else ""), nm])
     # name is item[5] for the tooltip, TU/info item[4]; reorder to [s,e,key,label,info,name]
     items = [[s, e, k, "", info, nm] for s, e, k, info, nm in items]
+    rw = {r[0]: r for r in b.get("rw") or []}
+    for va, sz, f, nm, state in rw.values():
+        items.append([va, va + sz, state, "", f"RenderWare {f}", nm])
     for s, e, g, lib, obj in b["regions"]:
-        if s >= GAME[1]:
+        if g == "rw" and rw and s >= GAME[1]:       # only what lies between its functions
+            at = s
+            for va in sorted(v for v in rw if s <= v < e) + [e]:
+                if va > at:
+                    items.append([at, va, g, "", "RenderWare: between functions", ""])
+                at = max(at, va + (rw[va][1] if va in rw else 0))
+        elif s >= GAME[1]:
             items.append([s, min(e, TEXT[1]), g, "", (lib + " " + obj).strip() or ALL[g][0], ""])
     items.sort()
     css_l = ";".join(f"--{k}:{l}" for k, _, _, l in STATUS + KINDS)
@@ -949,6 +973,7 @@ def generate(svg_path=None, html_path=None, quiet=False, style="blocks"):
     svg_path = svg_path or os.path.join(ROOT, "docs", "images", "progress.svg")
     html_path = html_path or os.path.join(ROOT, "build", "progress", "progress_map.html")
     b = build()
+    b["rw"] = rwstatus.load()
     b["file_status"] = load_file_status()       # not for replayed or backfilled maps: it speaks of the present only
     today = datetime.date.today().isoformat()
     svg_text = svg(b, today, style)
