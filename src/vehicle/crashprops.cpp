@@ -409,7 +409,7 @@ void __stdcall UpdateCrashDirector(CRecordTable *table, float dt)
                         if (!((&tbl->rec[i])->f[1] < 2.0f) || (!((&tbl->rec[i])->f[2] > 0.0f) && !(car->vel.w > 5.0f) && !(CVec4(car->angVel).Length() > 1.0f))) {
                             if (racer->progress.kind == 0) {
                                 *((char *)table + 0xD) = 1;
-                                *((char *)&g_trackAudio + 0x8DD) = 1;
+                                g_trackAudio.m_8dd = true;
                             }
                         } else {
                             (&tbl->rec[i])->f[1] += 1.0f;

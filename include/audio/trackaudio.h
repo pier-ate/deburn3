@@ -3,19 +3,13 @@
 #ifndef AUDIO_TRACKAUDIO_H
 #define AUDIO_TRACKAUDIO_H
 
+#include <stddef.h>
 #include "core/inobject.h"
+#include "core/matrix.h"
 #include "audio/layeredloop.h"
 #include "vehicle/carentity.h"
 
 enum { kMaxCarAlarms = 4 };
-
-// A listener pose of the track audio object (0x40 bytes apart at CTrackAudio +0x270).
-struct CListener
-{
-    CVec4 dir;                          // +0x00
-    CVec4 pos;                          // +0x10
-    char  pad20[0x20];
-};
 
 // A world sound cue (0x30 bytes): a position, a time and two emitter references (0x14E960 picks the
 // sound by their types).
@@ -47,26 +41,212 @@ struct CTrackCue
 };
 #define g_cueTable IN_OBJECT(g_world, 0x128c7c, const unsigned char **)  // 0x0073767C
 
+// The sound of a prop that is hit: the volume goes from the first to the second as the impulse goes from min to max.
+struct CTrackCueRec                     // 0x18 bytes
+{
+    CgsID id;                           // +0x00
+    float minImpulse, maxImpulse;       // +0x08
+    float minVolume, maxVolume;         // +0x10
+};
+enum EPropSound                         // index in CTrackAudio::m_propSounds
+{
+    PROPSOUND_CONE          = 1,
+    PROPSOUND_WOOD_BOX      = 2,
+    PROPSOUND_METAL_BOX     = 3,
+    PROPSOUND_BARRIER       = 4,
+    PROPSOUND_METAL_BARRIER = 5,
+    PROPSOUND_SIGNPOST      = 6,
+    PROPSOUND_CARD_BOX      = 7
+};
+
+// The range of a cue: nothing plays below min; from min to max the volume and the pitch go from their first to their
+// second value. What is measured (an impulse, a depth, a speed) differs from cue to cue.
+struct SCueWindow                       // 0x18 bytes
+{
+    float min, max;                     // +0x00
+    float minVolume, maxVolume;         // +0x08
+    float minPitch, maxPitch;           // +0x10
+};
+// The same with two factors on the volume, for the parts that fall off a car.
+struct SPartCueWindow                   // 0x20 bytes
+{
+    float min, max;                     // +0x00
+    float minVolume, maxVolume;         // +0x08
+    float minPitch, maxPitch;           // +0x10
+    float flaggedVolume, plainVolume;   // +0x18 the caller's flag picks one
+};
+
+// The payload sounds' tuning ("Max/Min Impulse", "Max/Min Volume", registered by LoadTuningDefaults): the volume fades
+// between the two volumes as the impulse goes from min to max.
+struct SImpactWindow
+{
+    float maxImpulse, minImpulse;
+    float maxVolume, minVolume;
+};
+enum EPayloadSound                      // index in CTrackAudio::m_payloads
+{
+    PAYLOAD_BARREL     = 0,
+    PAYLOAD_CRATE      = 1,
+    PAYLOAD_BOAT       = 2,
+    PAYLOAD_HAY_BALE   = 3,
+    PAYLOAD_HAY_DRUM   = 4,
+    PAYLOAD_CABLE_DRUM = 5,
+    PAYLOAD_CONTAINER  = 6,
+    PAYLOAD_LOG        = 7
+};
+
+struct CStreamVoice;
+
 // The sounds of the world around the player: crashes, scrapes, crash streams, car alarms and the track's ambience.
+// The m_...Cooldown bytes count frames down; a cue does not start again before its own is zero.
 struct CTrackAudio
 {
-    char          pad000[0x10];
+    int           m_prepareState;           // +0x000 of Prepare (0x14B600); 0x17 ready, 0x18 released
+    char          pad004[0x10 - 0x04];
     CLayeredLoop  m_loops[6];               // +0x010 (updated by 0x14C930)
-    char          pad190[0x520 - 0x190];
+    CTrackCueRec  m_propSounds[8];          // +0x190 EPropSound; the first is not set
+    CMatrix       m_listenerMatrix[2];      // +0x250 the cameras of the local players
+    char          m_bankPath[0x3E0 - 0x2D0];    // +0x2D0
+    char          m_steamParams[0x48];      // +0x3E0 CSoundParams of the radiator steam
+    char          m_fireParams[0x48];       // +0x428 CSoundParams of the fire
+    char          m_tuningPath[0x40];       // +0x470 "../export/ValueDB/Sound/Tracks/<track>.cfg"
+    char          m_crashStreamPath[0x4E2 - 0x4B0];     // +0x4B0 "tracks\crash<n>.rws"
+    char          m_crash3StreamPath[0x514 - 0x4E2];    // +0x4E2 "tracks\us\c1_v1\crash3.rws"
+    unsigned char m_propCooldown[8];        // +0x514 EPropSound
+    char          pad51C[0x520 - 0x51C];
     int           m_randA;                  // +0x520 alarm sound picker (additive generator)
     int           m_randB;                  // +0x524
-    char          pad528[0x84C - 0x528];
+    // Tuning of the two layers of a CLayeredLoop (layeredloop.cpp reads these as globals of its own).
+    float         m_loopFadeInEnd[2];       // +0x528
+    float         m_loopFadeInStart[2];     // +0x530
+    float         m_loopBendEnd[2];         // +0x538
+    float         m_loopBendStart[2];       // +0x540
+    float         m_loopPitchMax[2];        // +0x548
+    float         m_loopPitchMin[2];        // +0x550
+    float         m_loopGainMax[2];         // +0x558
+    float         m_loopGainMin[2];         // +0x560
+    float         m_loopFadeOutGain[2];     // +0x568
+    float         m_loopFadeInGain[2];      // +0x570
+    char          pad578[0x594 - 0x578];
+    float         m_594;                    // +0x594
+    // The three glass cues, each a window as in SCueWindow.
+    float         m_glassFrontMin, m_glassWindscreenMin, m_glassSidesMin;                           // +0x598
+    float         m_glassFrontMax, m_glassWindscreenMax, m_glassSidesMax;                           // +0x5A4
+    float         m_glassFrontMinVolume, m_glassWindscreenMinVolume, m_glassSidesMinVolume;         // +0x5B0
+    float         m_glassFrontMaxVolume, m_glassWindscreenMaxVolume, m_glassSidesMaxVolume;         // +0x5BC
+    float         m_glassFrontMinPitch, m_glassWindscreenMinPitch, m_glassSidesMinPitch;            // +0x5C8
+    float         m_glassFrontMaxPitch, m_glassWindscreenMaxPitch, m_glassSidesMaxPitch;            // +0x5D4
+    SCueWindow    m_largeDeform;            // +0x5E0
+    SCueWindow    m_smallDeform;            // +0x5F8
+    SCueWindow    m_largeRemove;            // +0x610
+    SCueWindow    m_smallRemove;            // +0x628
+    SPartCueWindow m_largeBodyPart;         // +0x640
+    SPartCueWindow m_smallBodyPart;         // +0x660
+    SPartCueWindow m_looseWheel;            // +0x680
+    SCueWindow    m_worldNudge;             // +0x6A0
+    SCueWindow    m_trafficWorldHit;        // +0x6B8
+    SCueWindow    m_carNudge;               // +0x6D0
+    SCueWindow    m_worldCrash;             // +0x6E8
+    SCueWindow    m_carCrash;               // +0x700
+    SCueWindow    m_718;                    // +0x718 (this file only sets it)
+    SImpactWindow m_payloads[8];            // +0x730 EPayloadSound
+    float         m_propVolumeSpread;       // +0x7B0 the largest random share taken off a prop's volume
+    char          pad7B4[0x7B8 - 0x7B4];
+    float         m_crashCopyPitchA;        // +0x7B8 of the two copies that follow a car crash
+    char          pad7BC[0x7C0 - 0x7BC];
+    float         m_crashCopyPitchB;        // +0x7C0
+    float         m_7c4, m_7c8;             // +0x7C4
+    float         m_glassDebrisVolume;      // +0x7CC
+    char          pad7D0[0x7D4 - 0x7D0];
+    int           m_glassDebrisVoiceId;     // +0x7D4
+    float         m_glassDebrisMaxVolume;   // +0x7D8
+    float         m_glassDebrisFadeIn;      // +0x7DC added per frame
+    float         m_glassDebrisDecay;       // +0x7E0 factor per frame after the largest volume
+    float         m_glassDebrisFadeOut;     // +0x7E4 taken off per frame
+    char          m_hornParams[0x48];       // +0x7E8 CSoundParams of the horn
+    char          pad830[0x834 - 0x830];
+    float         m_crashStreamVolume;      // +0x834
+    float         m_crashModeStreamVolume;  // +0x838
+    float         m_crash3StreamVolume;     // +0x83C
+    CSound       *m_radiatorSteamSound;     // +0x840
+    CSound       *m_creakSound;             // +0x844
+    CSound       *m_atmosSound;             // +0x848
     CSound       *m_hornSound;            // +0x84C the second car alarm
-    char          pad850[0x864 - 0x850];
+    char          pad850[0x854 - 0x850];
+    CSound       *m_glassDebrisSound;       // +0x854
+    CSound       *m_carFireSound;           // +0x858
+    CSound       *m_heartSound;             // +0x85C
+    CVoice       *m_radiatorSteamVoice;     // +0x860
     CVoice       *m_glassDebrisVoice;               // +0x864
-    char          pad868[0x880 - 0x868];
+    CVoice       *m_hornVoice;              // +0x868
+    CVoice       *m_86c, *m_870;            // +0x86C voices that nothing in this file starts
+    CVoice       *m_airRamVoice;            // +0x874
+    CVoice       *m_carFireVoice;           // +0x878
+    CVoice       *m_heartbeatVoice;         // +0x87C
     void         *m_bank;                   // +0x880 per-track bank
-    char          pad884[0x8EC - 0x884];
+    CStreamVoice *m_crashStream;            // +0x884 crash<n>.rws
+    CStreamVoice *m_crash3Stream;           // +0x888 crash3.rws
+    char          pad88C[0x890 - 0x88C];
+    unsigned char m_crashStreamCount;       // +0x890 picks one of the 20 common crash streams
+    unsigned char m_crashRestartCount;      // +0x891 every fifth stream is one of the track's own
+    unsigned char m_trackStreamCount;       // +0x892 picks one of the track's two
+    char          pad893;
+    float         m_894;                    // +0x894 set to the time at the load
+    float         m_898;                    // +0x898
+    float         m_airRamMinVolume;        // +0x89C
+    float         m_airRamMaxVolume;        // +0x8A0
+    float         m_crashStreamLevel;       // +0x8A4 fades the crash stream in a crash event
+    float         m_playerSpeed;            // +0x8A8 set by the player's engine sounds (0x149730's file)
+    int           m_airRamVoiceId;          // +0x8AC
+    float         m_fadeOutStart;           // +0x8B0 of the crash stream
+    float         m_fadeOutEnd;             // +0x8B4
+    char          pad8B8[0x8C0 - 0x8B8];
+    bool          m_fadeOutChannel;         // +0x8C0 which of the stream's two levels fades out
+    signed char   m_trackIndex;             // +0x8C1 set by SelectTrackIndex
+    unsigned char m_crashCopyCooldown;      // +0x8C2
+    unsigned char m_largePartCooldown;      // +0x8C3
+    unsigned char m_smallPartCooldown;      // +0x8C4
+    unsigned char m_8c5;                    // +0x8C5
+    unsigned char m_glassCooldown;          // +0x8C6
+    unsigned char m_carHitCooldown;         // +0x8C7
+    unsigned char m_worldHitCooldown;       // +0x8C8
+    unsigned char m_trafficHitCooldown;     // +0x8C9
+    unsigned char m_payloadCooldown;        // +0x8CA
+    unsigned char m_glassFrontCooldown;     // +0x8CB
+    unsigned char m_glassSidesCooldown;     // +0x8CC
+    unsigned char m_glassWindscreenCooldown;    // +0x8CD
+    unsigned char m_largeBodyPartCooldown;  // +0x8CE
+    unsigned char m_smallBodyPartCooldown;  // +0x8CF
+    unsigned char m_looseWheelCooldown;     // +0x8D0
+    signed char   m_glassDebrisRacer;       // +0x8D1 the local racer each loop follows
+    signed char   m_radiatorSteamRacer;     // +0x8D2
+    signed char   m_hornRacer;              // +0x8D3
+    char          pad8D4;
+    signed char   m_carFireRacer;           // +0x8D5
+    bool          m_loopStarted;            // +0x8D6 horn, steam, fire or air ram
+    bool          m_8d7;                    // +0x8D7
+    bool          m_tuningRegistered;       // +0x8D8 the prop values are in the value database
+    bool          m_glassDebrisPeaked;      // +0x8D9
+    bool          m_hornSkipped;            // +0x8DA this crash gets no horn
+    bool          m_crashStreamOpen;        // +0x8DB
+    bool          m_crashStreamStarted;     // +0x8DC
+    bool          m_8dd;                    // +0x8DD keeps the crash stream from being heard (set by crashprops.cpp)
+    bool          m_crashStreamFading;      // +0x8DE
+    bool          m_clockNotNormal;         // +0x8DF g_clockState is not 1: most cues do not start
+    bool          m_crashStreamPlaying;     // +0x8E0
+    bool          m_bankLoading;            // +0x8E1
+    bool          m_crash3StreamPending;    // +0x8E2 open, not yet playing
+    bool          m_8e3;                    // +0x8E3
+    bool          m_heartbeatStarted;       // +0x8E4
+    char          pad8E5[3];
+    float         m_heartbeatTime;          // +0x8E8
     CVec3f        m_alarmPos[kMaxCarAlarms];        // +0x8EC
     CVoice       *m_alarmVoices[kMaxCarAlarms];     // +0x91C
     CCarEntity   *m_alarmCars[kMaxCarAlarms];       // +0x92C
     unsigned char m_alarmTick;              // +0x93C
     unsigned char m_numAlarms;              // +0x93D
+    bool          m_93e;                    // +0x93E
+    char          pad93F;
 
     float Jitter(float amount);             // 0x0014A6B0 (this=EAX, amount on the stack, ret 4)
     void StopGlassDebris();                    // 0x00150620 (this=EDI)
@@ -95,8 +275,6 @@ struct CTrackAudio
     void StartLoop(const CVec3f *pos, CSound *sound, float volume, CSoundParams *params,
                      CVoice **voiceOut, float *timeOut);        // pos=EAX, sound=ECX, this on the stack, ret 0x14
     void PlayPartRemove(int type, const CVec4 *pos, float t);      // this=EAX, type=ECX, ret 8
-    // A field by its offset, for those that have no name above.
-    template <class T> T &At(int offset) { return *(T *)((char *)this + offset); }
     void PlayGlassFront(const CVec4 *pos, float t, bool zero);      // this=EAX, ret 0xC
     void PlayGlassWindscreen(const CVec4 *pos, void *x, bool flag);      // this=EAX, ret 0xC
     void PlayGlassSides(const CVec4 *pos, void *x, bool zero);      // this=EAX, ret 0xC
@@ -120,6 +298,9 @@ struct CTrackAudio
     void PlayPayloadHit(CCarEntity *car, float t);                  // 0x14DDF0 this=EAX, car on the stack, t=XMM0, ret 4
     void PlayTrafficWorldHit(CCarEntity *car);                          // 0x14D2C0 this=ECX, car=EAX: one-shot crash cue at the car
 };
+typedef char CTrackAudio_offset_check[offsetof(CTrackAudio, m_bank) == 0x880 && offsetof(CTrackAudio, m_alarmPos) == 0x8EC
+                                      && offsetof(CTrackAudio, m_payloads) == 0x730
+                                      && sizeof(CTrackAudio) == 0x940 ? 1 : -1];
 
 #define g_trackAudio IN_OBJECT(g_soundMgr, 0x3f60, CTrackAudio *)  // 0x0040F270
 extern float g_carFireVolume;                 // 0x003EC410 (0.8f: volume of the track loops)

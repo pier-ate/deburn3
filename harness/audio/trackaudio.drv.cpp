@@ -127,13 +127,13 @@ extern "C" __declspec(dllexport) void HarnessEntry(CTrackAudio *ta, CSoundMgr *m
     ta->ReleaseCrashStreams();                                      // 0x13EC56: lea edi,[ebp+0x1150]
     ((CAudioGame1150 *)ta)->Init();                         // 0x13E99B: lea esi,[ebx+0x1150]
     g_sinkI += ((CAudioGame1150 *)ta)->Prepare();       // 0x13EE69: lea eax,[ebp+0x1150]; push eax
-    ta->GetTrackSoundDir(&ta->At<char>(0x4E2));                   // 0x14C40A: lea edi,[ebp+0x4e2]; mov eax,edi
+    ta->GetTrackSoundDir(ta->m_crash3StreamPath);                   // 0x14C40A: lea edi,[ebp+0x4e2]; mov eax,edi
     g_trackAudio.StartHeartbeat();                             // 0x136657: push 0x40F270
     g_sinkI += ta->IsInListenerCone(0, &car->m_matrix->row[3], 0.8660254f);    // 0x150D72: xor eax,eax; mov ecx,ebx
     CVec3f pos3 = {g_sinkF, g_sinkF, t};
     float startTime;
-    ta->StartLoop(&pos3, ta->m_hornSound, g_vol, (CSoundParams *)&ta->At<char>(0x7E8),
-                    (CVoice **)&ta->At<char>(0x868), &startTime);       // 0x151A77
+    ta->StartLoop(&pos3, ta->m_hornSound, g_vol, (CSoundParams *)ta->m_hornParams,
+                    &ta->m_hornVoice, &startTime);       // 0x151A77
     g_trackAudio.PlayExplosion(&car->m_matrix->row[3]);        // 0x18AB39: push pos; push 0x40F270
     g_trackAudio.PlayAirRam(&pos3, t, type != 0);          // 0x125367: lea eax,[esp+0x18]; cl = flag; push g_trackAudio
     PlayAtCaller(car, t);
@@ -142,7 +142,7 @@ extern "C" __declspec(dllexport) void HarnessEntry(CTrackAudio *ta, CSoundMgr *m
     CueCaller(car, t);
     ta->Update();                                           // 0x13F0CB: lea ebx,[edi+0x1150]
     ta->StartCrashStream(&car->m_matrix->row[3]);                // 0x14D20B: lea eax,[esp+0x10]; ebx = this
-    ((CSoundParams *)&ta->At<char>(0x7E8))->UpdateFade(&pos3, (CVoice **)&ta->At<char>(0x868),
+    ((CSoundParams *)ta->m_hornParams)->UpdateFade(&pos3, &ta->m_hornVoice,
                                                        g_worldTime, 1.0f, g_vol);   // 0x151AFC
 }
 extern unsigned g_hornOdds;
