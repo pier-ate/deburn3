@@ -59,6 +59,7 @@ const float krStartCountdown  = 3.0f;
 #include "audio/musicplayerdata.h"
 #include "input/options.h"
 #include "fx/fxtypes.h"
+#include "traffic/trafficcar.h"
 #include "core/conv.h"
 #include <string.h>
 
@@ -72,13 +73,6 @@ __declspec(selectany) void *volatile g_linkEscapeModes007[] = { &g_timeScaleMode
 
 // FUNCTION: 0x00025fc0 ?Construct@CB3OfflineSingleCrashLogic@@UAEXXZ
 void CB3OfflineSingleCrashLogic::Construct() { m_finished51 = false; m_state = 0; }
-
-// Raw field access for CRacer / CPlayerCar offsets that have no name yet.
-template <class T>
-static inline T &RawField(void *base, int off)
-{
-    return *(T *)((char *)base + off);
-}
 
 static const unsigned __int64 kEventFinishedStateId = 0x94413EA3518C496Cui64;   // app/splitscreenstage.cpp's name
 
@@ -98,13 +92,13 @@ bool CB3OfflineSingleCrashLogic::Prepare()
         m_loadingTrack = false;
     }
     g_aftermathTint = false;
-    RawField<short>(this, 0x4C) = 0;
-    RawField<short>(this, 0x4E) = 0;
+    m_numCrashes[0] = 0;
+    m_numCrashes[1] = 0;
     m_slowMotionArmed = false;
     m_slowMotionStart = -1.0f;
-    RawField<float>(this, 0x48) = -1.0f;
-    RawField<char>(&g_graphicsManager, 0x63) = 0;
-    RawField<bool>(this, 0x53) = false;
+    m_finishTime = -1.0f;
+    g_graphicsManager.m_hudOn = 0;
+    m_introStarted = false;
     return true;
 }
 
@@ -178,8 +172,8 @@ void CB3OfflineSingleCrashLogic::Update()
         break;
     case 2:
         SetMusicMode6();
-        if (!RawField<bool>(&g_graphicsManager, 0x63))
-            RawField<bool>(&g_graphicsManager, 0x63) = true;
+        if (!g_graphicsManager.m_hudOn)
+            g_graphicsManager.m_hudOn = true;
         break;
     case 3:
         SetMusicMode6();
@@ -187,8 +181,8 @@ void CB3OfflineSingleCrashLogic::Update()
         if (i < numRacers) {
             do {
                 CRacer *r = g_raceState.racers[i];
-                if (RawField<float>(r, 0x1350) < 0.0f)
-                    RawField<float>(r, 0x1350) = krStartCountdown;
+                if (r->progress.startTime < 0.0f)
+                    r->progress.startTime = krStartCountdown;
             } while (++i < numRacers);
         }
         if (m_slowMotionArmed) {
@@ -208,11 +202,11 @@ void CB3OfflineSingleCrashLogic::Update()
             for (int i = 0; i < g_raceState.numLocal; i++) {
                 CRacer *r = &g_raceState.racerPool[i];
                 CStateMachine *flow = &g_playerFlows[i];
-                if (!RawField<bool>(r, 0x18FA) && RawField<int>(r, 0x134C) == 3) {
+                if (!r->progress.crashing && r->progress.state == RACESTATE_FINISHED) {
                     flow->Notify(0x12, 0);
-                    RawField<char>(r, 0x27D9) = 1;
+                    r->progress.watching = true;
                 }
-                if (RawField<int>(r, 0x134C) != 3)
+                if (r->progress.state != RACESTATE_FINISHED)
                     allDone = false;
             }
             bool finish = allDone;
@@ -242,7 +236,7 @@ void CB3OfflineSingleCrashLogic::Update()
                     }
                 }
                 if (hidden) {
-                    if (RawField<int>(&g_raceState.racerPool[0], 0x1758) < RawField<int>(g_currentEvent, 0x3AC) - 2) {
+                    if (g_raceState.racerPool[0].progress.finalScore.carsCrashed < g_currentEvent->crashBreakerCars - 2) {
                         m_finished51 = true;
                         if (!g_noFrontEndReturn) {
                             g_game.current->owner->OnChallengeFinishDriving();
@@ -260,7 +254,7 @@ void CB3OfflineSingleCrashLogic::Update()
                         g_soundPitchScale = 1.0f;
                         m_slowMotionStart = -1.0f;
                         m_slowMotionArmed = false;
-                        RawField<bool>(&g_game, 0x2E21D) = true;
+                        g_game.stopWorldRequest = true;
                         if (!g_noFrontEndReturn) {
                             g_crashSceneActive = true;
                             g_aftermathTint = true;
@@ -274,7 +268,7 @@ void CB3OfflineSingleCrashLogic::Update()
                 for (char p = 0; p < 2; p++) {
                     if ((&g_raceViewReset)[p * 0x24]) {
                         if (g_game.input.ButtonAPressed(true, p))
-                            RawField<int>(&g_game, 0x2E1E0) = p;
+                            g_game.pauseRequest = p;
                     }
                 }
             }
@@ -347,9 +341,9 @@ int CB3OfflineSingleCrashLogic::GetHUDType() { return 10; }
 bool CB3OfflineSingleCrashLogic::ClearUpCrash(int id)
 {
     CRacer *racer = g_raceState.racers[id];
-    int state = *(int *)((char *)racer + 0x16D8);
-    if (state != 1 && state != 2)
-        racer->Retire(6);
+    int reason = racer->progress.finalScore.finishReason;
+    if (reason != FINISH_FINISHED && reason != FINISH_OUT)
+        racer->Retire(FINISH_CRASHED);
     g_timeScaleMode = 1;
     g_soundPitchScale = 1.0f;
     m_slowMotionStart = -1.0f;
@@ -375,22 +369,24 @@ static __forceinline void KickSlotCar(CSlotCar *car)
     CVec4 dir;
     dir = kPartAxisY;
     car->FireAirRamWithDirection(0x10, 0.5f, &dir);
-    car->FireAirRamWithDirection(0x80, 1.6f, RawField<char *>(car, 0x204) + 0x20);
+    car->FireAirRamWithDirection(0x80, 1.6f, &((CCarEntity *)car)->m_matrix->row[2]);
 }
 
 // FUNCTION: 0x00026a70 ?OnNonFatalCollision@CB3OfflineSingleCrashLogic@@UAEXPAUCRacer@@H@Z
-// Slot 21: the other car's flags say it was hit hard; flag the racer and kick the slot car.
+// Slot 21: a car has hit a traffic vehicle without crashing. If the vehicle's flags say so (8, and not a trailer), it is made to
+// crash and thrown up. `racer` is really the car (CCarEntity), and `arg` the vehicle, handed over as an int.
 void CB3OfflineSingleCrashLogic::OnNonFatalCollision(CRacer *racer, int arg)
 {
-    CRacer *other = (CRacer *)arg;          // slot 21 hands a racer over as an int
-    HandleNonFatalCollision(&((CCarEntity *)racer)->m_racer->progress, arg);
-    unsigned char flags = RawField<unsigned char>(other, 0x174);
+    CB3TrafficVehicle *vehicle = (CB3TrafficVehicle *)arg;
+    CCarEntity *hitter = (CCarEntity *)racer;
+    HandleNonFatalCollision(&hitter->m_racer->progress, arg);
+    unsigned char flags = vehicle->m_flags;
     if ((flags & 8) && !(flags & 2)) {
-        unsigned char state = RawField<unsigned char>(racer, 0x1353) | 2;
-        RawField<bool>(racer, 0x153F) = true;
-        RawField<unsigned char>(racer, 0x1353) = state;
-        RawField<float>(racer, 0x1538) = g_worldTime;
-        CSlotCar *car = InduceTrafficVehicleCrash(&g_carMgr, other, racer, 0);
+        unsigned char state = hitter->m_flags1353 | 2;
+        hitter->m_153F = true;
+        hitter->m_flags1353 = state;
+        hitter->m_153FTime = g_worldTime;
+        CSlotCar *car = InduceTrafficVehicleCrash(&g_carMgr, (CRacer *)vehicle, racer, 0);
         KickSlotCar(car);
         m_slowMotionStart = g_worldTime + krNextStepDelay;
         m_slowMotionArmed = true;
@@ -420,7 +416,7 @@ void CB3OfflineSingleCrashLogic::OnTakedown(CRacer *a, CRacer *b) { CModeSlotsBa
 void CB3OfflineSingleCrashLogic::OnCrashStart(CRacer *racer, const CRaceResult *result)
 {
     SetRaceResult(result, &((CCarEntity *)racer)->m_racer->progress);
-    m_numCrashes[((CCarEntity *)racer)->m_racer->progress.slot] = RacerPoints(((CCarEntity *)racer)->m_racer);
+    m_numCrashes[((CCarEntity *)racer)->m_racer->progress.slot] = ((CCarEntity *)racer)->m_racer->progress.roadNode;
 }
 
 // FUNCTION: 0x00026ba0 ?OnRaceCarCollision@CB3OfflineSingleCrashLogic@@UAE_NHPAUCCarEntity@@0H@Z
@@ -429,7 +425,7 @@ bool CB3OfflineSingleCrashLogic::OnRaceCarCollision(int, CCarEntity *, CCarEntit
 // FUNCTION: 0x00026bb0 ?GetGameModeScore@CB3OfflineSingleCrashLogic@@UAEXHPBUCModeQuery@@PAH@Z
 void CB3OfflineSingleCrashLogic::GetGameModeScore(int, const CModeQuery *query, int *out)
 {
-    *out = *(const int *)((const char *)query + 0x84);
+    *out = query->crashDamage;
 }
 
 // FUNCTION: 0x00026bd0
@@ -452,13 +448,14 @@ void CB3OfflineSingleCrashLogic::EndEvent()
     bool paused = g_noFrontEndReturn;
     if (!paused) {
         void *session = (void *)g_session;
-        CB3StageLogic *mode = *(CB3StageLogic **)((char *)session + 0x1BC);
+        CTask *owner = ((CLink *)session)->owner;
 #if defined(_M_IX86) && defined(_MSC_VER) && _MSC_VER < 1400
-        // ONLY-MATCHING: mode->OnQuit() (slot 7) through the vtable, with an argument that the callee does not read.
-        typedef void (__fastcall *QuitFn)(CB3StageLogic *mode, void *unused);
-        (*(QuitFn **)mode)[7](mode, session);
+        // ONLY-MATCHING: owner->OnChallengeFinishDriving() (slot 7) through the vtable, with an argument that the callee does not
+        // read.
+        typedef void (__fastcall *FinishFn)(CTask *owner, void *unused);
+        (*(FinishFn **)owner)[7](owner, session);
 #else
-        mode->OnQuit();
+        owner->OnChallengeFinishDriving();
 #endif
         OnRaceFinished(&g_raceRequest);
         g_menuFlow.SetState(kEventFinishedStateId, 0);

@@ -86,16 +86,7 @@ public:
 };
 inline CLobbyIface &LobbyIface() { return reinterpret_cast<CLobbyIface &>(g_netSession.m_lobby); }
 
-
-// The racer's flag at +0x15D6 and pointer at +0x15DC (0x28FF0: a target for the boost drain).
-inline bool  RacerHasTarget(CRacer *racer) { return *((char *)racer + 0x15D6) != 0; }
-inline int   RacerTarget(CRacer *racer) { return *(int *)((char *)racer + 0x15DC); }
-
-// A racer's 16-bit value at +0x18C8 (copied into the mode's per-player table by 0x2BFE0).
-inline short &RacerPoints(CRacer *racer) { return *(short *)((char *)racer + 0x18C8); }
-// The racer's pointer at +0x1348 (an effect object; tested by 0x29D10 and 0x28FF0).
-inline void *&RacerEffect(CRacer *racer) { return *(void **)((char *)racer + 0x1348); }
-void UpdateComboCollidingPairs(void *effect);        // 0x0017ACE0 (effect=EAX)
+void UpdateComboCollidingPairs(void *effect);        // 0x0017ACE0 (effect=EAX: CRaceProgress::crashRecorder)
 
 bool ModeReturnTrue();                  // 0x00029800 (ICF'd `return true` override)
 
@@ -129,16 +120,14 @@ int CompareRankEntriesF(const SRankEntryF *a, const SRankEntryF *b);   // 0x0002
 
 #define g_netStartReceived IN_OBJECT(g_netSession, 0x30dec, bool *)  // 0x005A376C
 #define g_netStartTime IN_OBJECT(g_netSession, 0x30de4, float *)  // 0x005A3764
+#define g_netClockSync IN_OBJECT(g_netSession, 0x30d10, class CNetClockSync *)  // 0x005A3690 (cg1/netclock.h)
+#define g_netMsgPairs IN_OBJECT(g_netSession, 0x30d90, class CNetMsgPairTable *)  // 0x005A3710 (cg1/netclock.h)
 #define g_sessionClock IN_OBJECT(g_netSession, 0x30d98, float *)  // 0x005A3718
 #define g_netStartOwner IN_OBJECT(g_netSession, 0x30de8, int *)  // 0x005A3768 (player id the lobby step last handled)
 void FeExitScreenWhenIdle();            // 0x00072480 (frontend/screens/screens_003.cpp)
 #define g_localFinishState IN_OBJECT(g_world, 0x12cea8, int *)  // 0x0073B8A8 (inside racerPool[0]: +0x16D8)
 #define g_noFrontEndReturn IN_OBJECT(g_world, 0x144333, bool *)  // 0x00752D33 (game/input.h)
 #include "frontend/menuflow.h"          // 0x00567822 is g_menuFlow.m_state630.m_82
-
-// Racer fields touched by 0x29780 (racer+0x111C and +0x1188: two running totals).
-inline int &RacerTotalA(CRacer *racer) { return *(int *)((char *)racer + 0x111C); }
-inline int &RacerTotalB(CRacer *racer) { return *(int *)((char *)racer + 0x1188); }
 
 // Per-player send-control block of the network player record (0x2B100): byte flags at +0x1640
 // (bit 0 pending, bit 1 resend), +0x1642/+0x1643/+0x1650 bytes, a stamp at +0x164C.

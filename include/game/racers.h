@@ -49,7 +49,7 @@ struct CRaceProgress : public CB3FinishedScore
     struct SFxObj *crashRecorder;       // 0x278 (racer+0x1348) the recorder of the crash (fx/fxtypes.h), or 0
     int       state;                    // 0x27C (racer+0x134C) ERaceState
     float     startTime;                // 0x280 (racer+0x1350) world time of the start, < 0 not set
-    float     m284;                     // 0x284 set to -1, no reader known
+    float     m284;                     // 0x284 (racer+0x1354) -1; in the online road rage the time that is left
     float     cleanDistance;            // 0x288 metres moved while not crashing
     float     lapStart;                 // 0x28C distance at the start of the lap, -1 if none
     const CScoreGateRef *startGate;     // 0x290 the gate that begins the first lap, or 0
@@ -178,8 +178,8 @@ struct CRaceProgress : public CB3FinishedScore
     int       slice;                    // 0x800 (racer+0x18D0) the split of the road under the car, < 0 off the road
     char      pad804[0x810 - 0x804];
     float     roadDirection[4];         // 0x810 (racer+0x18E0)
-    int       retiredSlice;             // 0x820 (racer+0x18F0)
-    int       m824;                     // 0x824
+    int       retiredSlice;             // 0x820 (racer+0x18F0) `slice` when the race ended for the racer
+    int       retiredSection;           // 0x824 (racer+0x18F4) its car's m_streamSlot then
     bool      m828;                     // 0x828 (racer+0x18F8)
     char      pad829;
     bool      crashing;                 // 0x82A (racer+0x18FA)
@@ -195,7 +195,8 @@ struct CRaceProgress : public CB3FinishedScore
     bool      active;                   // 0x8D8 (racer+0x19A8)
     char      pad8D9[0x8EC - 0x8D9];
     char      slot;                     // 0x8EC (racer+0x19BC) index into g_racerSlots (signed)
-    char      pad8ED[0x900 - 0x8ED];
+    char      m8ED;                     // 0x8ED (racer+0x19BD) cleared when a player opens the pause page online
+    char      pad8EE[0x900 - 0x8EE];
     float     lastDriveDir[4];          // 0x900 (racer+0x19D0)
     char      pad910[0x930 - 0x910];
     char      planner[0x9C8 - 0x930];   // 0x930 (racer+0x1A00) the start of the AI's planner (Planner())
@@ -209,9 +210,13 @@ struct CRaceProgress : public CB3FinishedScore
     float     maxAggression;            // 0x1324 (racer+0x23F4)
     char      pad1328[0x133C - 0x1328];
     float     m133C;                    // 0x133C (racer+0x240C) an AI car's: race time five seconds after it was taken down
-    char      pad1340[0x1370 - 0x1340];
+    char      pad1340[0x1347 - 0x1340];
+    bool      m1347;                    // 0x1347 (racer+0x2417) set in every frame of a takedown that is being shown (SModeSlot::Update)
+    char      pad1348[0x1370 - 0x1348];
     CCarEntity *car;                    // 0x1370 (racer+0x2440)
-    char      pad1374[0x1700 - 0x1374];
+    char      pad1374[0x138D - 0x1374];
+    bool      m138D;                    // 0x138D (racer+0x245D) the same; cleared when the showing ends
+    char      pad138E[0x1700 - 0x138E];
     int       playerIndex;              // 0x1700 (racer+0x27D0) local player index (indexes
                                         //        g_playerFlows; the game modes test it == 0)
     char      pad1704[0x1708 - 0x1704];
@@ -276,7 +281,9 @@ struct CRacer                           // 0x27E0 bytes
     float         speed;                // 0x0064 metres per second
     char          pad0068;
     char          snapFlag;             // 0x0069 sent in the net snapshot
-    char          pad006A[0x10C0 - 0x6A];
+    char          pad006A[0x520 - 0x6A];
+    float         ground[4];            // 0x0520 the road under the car: its normal and the height over it (Ground())
+    char          pad0530[0x10C0 - 0x530];
     bool          airborne;             // 0x10C0
     char          pad10C1;
     bool          drifting;             // 0x10C2
@@ -288,6 +295,7 @@ struct CRacer                           // 0x27E0 bytes
     __forceinline CVec4 &Right() { return *(CVec4 *)&matrix[0]; }          // +0x10
     __forceinline CVec4 &At() { return *(CVec4 *)&matrix[8]; }             // +0x30
     __forceinline CVec4 &Position() { return *(CVec4 *)&matrix[12]; }      // +0x40
+    __forceinline CVec4 &Ground() { return *(CVec4 *)ground; }              // +0x520
 };
 typedef char CheckSize_CRacer[sizeof(CRacer) == 0x27E0 ? 1 : -1];
 
@@ -306,8 +314,11 @@ enum { kMaxRacers = 6 };
 struct CAIDriverSlot
 {
     char pad0000[0x23F8];
-    int  m_23F8;                        // +0x23F8 (0x25850 sets 2 when a racer is released)
+    int  difficultyType;                // +0x23F8 0..2; Road Rage sets 2 when a player is back from a crash
     char pad23FC[0x2470 - 0x23FC];
+
+    // The part that a driver shares with a racer (everything before the end of this object).
+    CRacer *Racer() { return (CRacer *)this; }
 };
 
 // The race in progress, at 0x0073A184: the track's splits and the racers.

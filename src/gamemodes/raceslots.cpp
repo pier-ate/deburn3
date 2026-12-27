@@ -60,13 +60,6 @@ const float krStartCountdown = 4.5f;
 #include "core/conv.h"
 #include <string.h>
 
-// Raw field access for CRacer / CPlayerCar offsets that have no name yet.
-template <class T>
-static inline T &RawField(void *base, int off)
-{
-    return *(T *)((char *)base + off);
-}
-
 // Loads the tuning of a boost level into the bar. Must stay a helper for both arms of OnCrashStart.
 static __forceinline void SetBoostBarLevel(CBoostBar *b, int level)
 {
@@ -105,8 +98,8 @@ static __forceinline void ArmRacerTimers(float rCountdown)
 {
     for (int i = 0; i < g_raceState.numRacers; i++) {
         CRacer *r = g_raceState.racers[i];
-        if (RawField<float>(r, 0x1350) < 0.0f)
-            RawField<float>(r, 0x1350) = rCountdown;
+        if (r->progress.startTime < 0.0f)
+            r->progress.startTime = rCountdown;
     }
 }
 
@@ -207,10 +200,10 @@ void CModeRaceSlots::Update()
         bool allFinished = true;
         for (int i = 0; i < g_raceState.numLocal; i++) {
             CStateMachine *flow = &g_playerFlows[i];
-            char *done = &RawField<char>(&g_raceState.racerPool[i], 0x27D9);
-            if (RawField<int>(&g_raceState.racerPool[i], 0x134C) == 3) {
+            bool *watching = &g_raceState.racerPool[i].progress.watching;
+            if (g_raceState.racerPool[i].progress.state == RACESTATE_FINISHED) {
                 flow->Notify(0x12, 0);
-                *done = 1;
+                *watching = true;
             } else {
                 allFinished = false;
             }
@@ -226,7 +219,7 @@ void CModeRaceSlots::Update()
             for (char pad = 0; pad < 2; pad++) {
                 if ((&g_raceViewReset)[pad * 0x24]) {
                     if (g_game.input.ButtonAPressed(true, pad))
-                        RawField<int>(&g_game, 0x2E1E0) = pad;
+                        g_game.pauseRequest = pad;
                 }
             }
         }
@@ -250,7 +243,7 @@ void CModeRaceSlots::Update()
                     ArmRacerTimers(krStartCountdown);
                 }
             } else if (self->CanRestart()) {
-                if (g_worldTime > RawField<float>(&g_raceState.racerPool[0], 0x1350))
+                if (g_worldTime > g_raceState.racerPool[0].progress.startTime)
                     self->m_state = 2;
             }
         }
@@ -263,7 +256,7 @@ void CModeRaceSlots::Update()
 // FUNCTION: 0x00027170
 int CB3OfflineSingleRaceLogic::GetTitleType()
 {
-    CTaskView *owner = *(CTaskView **)((char *)g_session + 0x1BC);
+    CTaskView *owner = (CTaskView *)((CLink *)g_session)->owner;
     if (owner) {
         switch (owner->m_state) {
         case 0:

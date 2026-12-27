@@ -11,6 +11,10 @@ enum EFinishReason
 {
     FINISH_NONE     = 0,                // still racing
     FINISH_FINISHED = 1,                // crossed the line
+    FINISH_OUT      = 2,                // the time was up, or put out of an eliminator
+    FINISH_LOST     = 4,                // Road Rage: the car is wrecked without a medal, or the other side has won
+    FINISH_WON      = 5,                // the last one left, or enough takedowns
+    FINISH_CRASHED  = 6,                // a crash event is over
 };
 
 // CB3FinishedScore::lapTimeMedal, takedownMedal and crashMedal.

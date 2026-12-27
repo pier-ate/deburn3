@@ -284,7 +284,7 @@ void ResetCarDamage(CRacer *racer)
 // Slot 57 of most modes.
 void CB3StageLogic::GetGameModeScore(int unused, const CModeQuery *query, int *out)
 {
-    *out = query->m_value;
+    *out = query->points;
 }
 
 // Game-mode rule objects inside g_game whose races don't count towards the goals.

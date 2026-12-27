@@ -67,12 +67,6 @@ const float krEventTimeLimit = 300.0f;
 // Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
 inline float UnplacedConstants38(float r) { return r * krStartCountdown; }
 
-// Raw field access for CRacer / CPlayerCar offsets that have no name yet.
-template <class T>
-static inline T &RawField(void *base, int off)
-{
-    return *(T *)((char *)base + off);
-}
 float g_lapMedalPercent[3] = { 100.0f, 80.0f, 70.0f };            // 0x003C84A8
 
 // FUNCTION: 0x00024750 ?Construct@CB3OfflineBurningLapLogic@@UAEXXZ
@@ -192,13 +186,13 @@ bool CB3OfflineBurningLapLogic::OnRaceCarCollision(int, CCarEntity *, CCarEntity
 // Outside a series, the drive ends after 1500 seconds.
 void CB3OfflineBurningLapLogic::OnRaceCarStartNewLap(CRacer *)
 {
-    if (g_session && *(void **)((char *)g_session + 0x1BC) == (void *)&g_game.series)
+    if (g_session && ((CLink *)g_session)->owner == (CTask *)&g_game.series)
         return;
     if (krEventTimeLimit > 1800.0f - g_worldTime) {
         for (int i = 0; i < g_raceState.numLocal; i++) {
             CRacer *racer = &g_raceState.racerPool[i];
-            if (RawField<int>(racer, 0x10D8) == 0)
-                racer->Retire(1);
+            if (racer->progress.finishReason == FINISH_NONE)
+                racer->Retire(FINISH_FINISHED);
         }
     }
 }
@@ -209,9 +203,9 @@ void CB3OfflineBurningLapLogic::OnRaceCarStartNewLap(CRacer *)
 void CB3OfflineBurningLapLogic::OnWorldPrepared()
 {
     CB3StageLogic::OnWorldPrepared();
-    g_lapMedalPercent[0] = RawField<float>(g_currentEvent, 0x3A8);
-    g_lapMedalPercent[1] = RawField<float>(g_currentEvent, 0x3A4);
-    g_lapMedalPercent[2] = RawField<float>(g_currentEvent, 0x3A0);
+    g_lapMedalPercent[MEDAL_BRONZE] = g_currentEvent->bronzeTarget;
+    g_lapMedalPercent[MEDAL_SILVER] = g_currentEvent->silverTarget;
+    g_lapMedalPercent[MEDAL_GOLD] = g_currentEvent->goldTarget;
     for (int i = 0; i < g_raceState.numLocal; i++) {
         CRacer *racer = &g_raceState.racerPool[i];
         CBoostBar &bar = racer->progress.boostBar;
@@ -221,12 +215,12 @@ void CB3OfflineBurningLapLogic::OnWorldPrepared()
         bar.m_rate = g_boostRate[bar.m_30];
         bar.m_multiplier = g_boostEarningMult[bar.m_30];
         bar.m_minFill = bar.m_rate * g_minBoostTime;
-        if (session && *(void **)((char *)session + 0x1BC) == (void *)&g_game.series) {
-            RawField<float *>(racer, 0x114C) = g_lapMedalPercent;
+        if (session && ((CLink *)session)->owner == (CTask *)&g_game.series) {
+            racer->progress.lapTimeTargets = g_lapMedalPercent;
         } else {
-            RawField<float *>(racer, 0x114C) = 0;
+            racer->progress.lapTimeTargets = 0;
             if (!g_raceState.pointToPoint)
-                RawField<int>(racer, 0x1394) = 0;
+                racer->progress.numLaps = 0;
         }
     }
 }

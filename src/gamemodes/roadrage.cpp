@@ -59,6 +59,7 @@ const float krStartCountdown = 4.5f;
 #include "audio/musicplayerdata.h"
 #include "input/options.h"
 #include "fx/fxtypes.h"
+#include "physics/cardamage.h"
 #include "core/conv.h"
 #include <string.h>
 
@@ -66,13 +67,6 @@ const float krStartCountdown = 4.5f;
 const float krGapBehindWarning = 140.0f;
 const float krGapAheadWarning  = 160.0f;
 const float krEventTime        = 180.0f;
-
-// Raw field access for CRacer / CPlayerCar offsets that have no name yet.
-template <class T>
-static inline T &RawField(void *base, int off)
-{
-    return *(T *)((char *)base + off);
-}
 
 #define g_startDamagePercent IN_OBJECT(g_eventRequest, 0x38, int *)  // 0x00463B28 (the damage in percent a player's car starts with)
 
@@ -91,8 +85,8 @@ static __forceinline void ArmRacerTimers(float rCountdown)
 {
     for (int i = 0; i < g_raceState.numRacers; i++) {
         CRacer *r = g_raceState.racers[i];
-        if (RawField<float>(r, 0x1350) < 0.0f)
-            RawField<float>(r, 0x1350) = rCountdown;
+        if (r->progress.startTime < 0.0f)
+            r->progress.startTime = rCountdown;
     }
 }
 
@@ -180,10 +174,10 @@ void CB3OfflineRoadRageLogic::Update()
         bool allFinished = true;
         for (int i = 0; i < g_raceState.numLocal; i++) {
             CStateMachine *flow = &g_playerFlows[i];
-            char *done = &RawField<char>(&g_raceState.racerPool[i], 0x27D9);
-            if (RawField<int>(&g_raceState.racerPool[i], 0x134C) == 3) {
+            bool *watching = &g_raceState.racerPool[i].progress.watching;
+            if (g_raceState.racerPool[i].progress.state == RACESTATE_FINISHED) {
                 flow->Notify(0x12, 0);
-                *done = 1;
+                *watching = true;
             } else {
                 allFinished = false;
             }
@@ -202,7 +196,7 @@ void CB3OfflineRoadRageLogic::Update()
                 for (char pad = 0; pad < 2; pad++) {
                     if ((&g_raceViewReset)[pad * 0x24]) {
                         if (g_game.input.ButtonAPressed(true, pad))
-                            RawField<int>(&g_game, 0x2E1E0) = pad;
+                            g_game.pauseRequest = pad;
                     }
                 }
             }
@@ -227,7 +221,7 @@ void CB3OfflineRoadRageLogic::Update()
                     ArmRacerTimers(krStartCountdown);
                 }
             } else if (CanRestart()) {
-                if (g_worldTime > RawField<float>(&g_raceState.racerPool[0], 0x1350))
+                if (g_worldTime > g_raceState.racerPool[0].progress.startTime)
                     m_state = 2;
             }
         }
@@ -237,9 +231,9 @@ void CB3OfflineRoadRageLogic::Update()
         ScoreUpdate(&g_raceState.racers[i]->progress);
     for (int i = 0; i < g_raceState.numRemote; i++) {
         CAIDriverSlot *driver = &g_raceState.aiDrivers[i];
-        if (g_raceState.pointToPoint && RawField<int>(driver, 0x18D0) >= g_raceState.numSplits - 20 &&
-            RawField<char>(driver, 0x19A8)) {
-            RawField<char>(driver, 0x19A8) = 0;
+        if (g_raceState.pointToPoint && driver->Racer()->progress.slice >= g_raceState.numSplits - 20 &&
+            driver->Racer()->progress.active) {
+            driver->Racer()->progress.active = false;
             ((CRacerVtView *)driver)->Slot8(false);
         }
     }
@@ -248,33 +242,33 @@ void CB3OfflineRoadRageLogic::Update()
 // FUNCTION: 0x00025500 ?UpdatePlayingState@CB3OfflineRoadRageLogic@@UAEXXZ
 // Slot 67, per frame, the rivals (AI racers) that are not out: a rival that has fallen too far behind or got too far ahead of
 // its target player is put 30 track points in front of or behind that player with a whole car and some speed (at most every 4
-// seconds, timers at this+0x50); one that has not started yet is put in front of the player once its staggered start time passes.
+// seconds); one that has not started yet is put in front of the player once its staggered start time passes.
 void CB3OfflineRoadRageLogic::UpdatePlayingState()
 {
     for (int i = 0; i < g_raceState.numRemote; i++) {
         CRacer *racer = (CRacer *)&g_raceState.aiDrivers[i];
-        void **pcar = &RawField < void * > (racer, 0x2440);
-        if (!RawField < char > (racer, 0x18FA)) {
-            CRacer *target = g_raceState.numLocal == 0 ? 0 : &g_raceState.racerPool[RawField < signed char > (*pcar, 0x1554)];
-            if (!g_raceState.pointToPoint || RawField < int > (target, 0x18D0) < g_raceState.numSplits - 0x1E) {
-                if (RawField < char > (racer, 0x19A8)) {
-                    if (RawField < float > (this, 0x50 + RawField < signed char > (racer, 0x19BC) * 4) < g_worldTime) {
-                        float gap = RawField < float > (racer, 0x18A4 + RawField < signed char > (target, 0x19BC) * 4);
-                        if ((!*pcar || !RawField < char > (*pcar, 0x1550)) && RawField < int > (*pcar, 0x1558) == 3 && gap > krGapBehindWarning) {
-                            if (!g_raceState.pointToPoint || RawField < int > (target, 0x18D0) + 0x1E < g_raceState.numSplits - 0x19) {
-                                ResetCarInSlice(RawField < int > (target, 0x18D0) + 0x1E, RawField < void * > (RawField < void * > (target, 0x2440), 0x204), racer);
+        CCarEntity **pcar = &racer->progress.car;
+        if (!racer->progress.crashing) {
+            CRacer *target = g_raceState.numLocal == 0 ? 0 : &g_raceState.racerPool[(*pcar)->m_comparedPlayer];
+            if (!g_raceState.pointToPoint || target->progress.slice < g_raceState.numSplits - 0x1E) {
+                if (racer->progress.active) {
+                    if (m_nextResetTime[racer->progress.slot] < g_worldTime) {
+                        float gap = racer->progress.gaps[target->progress.slot];
+                        if ((!*pcar || !(*pcar)->m_fullPhysics) && (*pcar)->m_playerPlace == 3 && gap > krGapBehindWarning) {
+                            if (!g_raceState.pointToPoint || target->progress.slice + 0x1E < g_raceState.numSplits - 0x19) {
+                                ResetCarInSlice(target->progress.slice + 0x1E, target->progress.car->m_matrix, racer);
                                 ResetCarDamage(racer);
                                 static float s0 = StaticIdentity(13.4112f);
                                 ((CVehicle *) *pcar)->SetForwardSpeed(s0);
-                                RawField < float > (this, 0x50 + RawField < signed char > (racer, 0x19BC) * 4) = g_worldTime + 4.0f;
+                                m_nextResetTime[racer->progress.slot] = g_worldTime + 4.0f;
                             }
-                        } else if ((!*pcar || !RawField < char > (*pcar, 0x1550)) && RawField < int > (*pcar, 0x1558) == 2 && gap < -krGapAheadWarning) {
-                            if (!g_raceState.pointToPoint || RawField < int > (target, 0x18D0) - 0x1E > 0) {
-                                ResetCarInSlice(RawField < int > (target, 0x18D0) - 0x1E, RawField < void * > (RawField < void * > (target, 0x2440), 0x204), racer);
+                        } else if ((!*pcar || !(*pcar)->m_fullPhysics) && (*pcar)->m_playerPlace == 2 && gap < -krGapAheadWarning) {
+                            if (!g_raceState.pointToPoint || target->progress.slice - 0x1E > 0) {
+                                ResetCarInSlice(target->progress.slice - 0x1E, target->progress.car->m_matrix, racer);
                                 ResetCarDamage(racer);
                                 static float s1 = StaticIdentity(44.704f);
                                 ((CVehicle *) *pcar)->SetForwardSpeed(s1);
-                                RawField < float > (this, 0x50 + RawField < signed char > (racer, 0x19BC) * 4) = g_worldTime + 4.0f;
+                                m_nextResetTime[racer->progress.slot] = g_worldTime + 4.0f;
                             }
                         }
                     }
@@ -284,26 +278,26 @@ void CB3OfflineRoadRageLogic::UpdatePlayingState()
                         startTimePassed = g_worldTime > i * 5.0f;
                     else
                         startTimePassed = g_worldTime > (i / 2) * 5.0f;
-                    if (RawField < int > (racer, 0x16C8) == 0) {
+                    if (racer->progress.livesLeft == 0) {
                         if (startTimePassed) {
-                            ResetCarInSlice(RawField < int > (target, 0x18D0) + 0x1E, RawField < void * > (RawField < void * > (target, 0x2440), 0x204), racer);
-                            bool wasZero = RawField < int > (racer, 0x16C8) == 0;
-                            RawField < int > (racer, 0x16C8) = 1;
+                            ResetCarInSlice(target->progress.slice + 0x1E, target->progress.car->m_matrix, racer);
+                            bool wasZero = racer->progress.livesLeft == 0;
+                            racer->progress.livesLeft = 1;
                             if (wasZero != false) {
                                 if (wasZero)
                                     g_raceState.numActiveRacers++;
                                 else
                                     g_raceState.numActiveRacers--;
                             }
-                            RawField < float > (racer, 0x16C4) = 1.0f;
-                            ((CRacerSlotObject *) g_slotCars[RawField < signed char > (racer, 0x19BC)].car)->OnBoostRefilled();
-                            if (RawField < char > (racer, 0x19A8) != 1) {
-                                RawField < char > (racer, 0x19A8) = 1;
+                            racer->progress.boost = 1.0f;
+                            ((CRacerSlotObject *) g_slotCars[racer->progress.slot].car)->OnBoostRefilled();
+                            if (racer->progress.active != true) {
+                                racer->progress.active = true;
                                 ((CRacerVtView *) racer)->Slot8(true);
                             }
                             static float s2 = StaticIdentity(13.4112f);
                             ((CVehicle *) *pcar)->SetForwardSpeed(s2);
-                            RawField < float > (this, 0x50 + RawField < signed char > (racer, 0x19BC) * 4) = g_worldTime + 4.0f;
+                            m_nextResetTime[racer->progress.slot] = g_worldTime + 4.0f;
                         }
                     }
                 }
@@ -317,20 +311,20 @@ void CB3OfflineRoadRageLogic::UpdatePlayingState()
 void CB3OfflineRoadRageLogic::OnPreCrashReset(CCarEntity *car)
 {
     CRacer *racer = car->m_racer;
-    if (RawField<bool>(racer, 0x15D6) && RawField<int>(racer, 0x15DC))
-        DamageRaceCar(racer, RawField<int>(racer, 0x15DC), 7);
+    if (racer->progress.takenDown && racer->progress.takenDownBy)
+        DamageRaceCar(racer, (int)racer->progress.takenDownBy, 7);
     else
         DamageRaceCar(racer, 0, 8);
-    if (RawField<int>(racer, 0x16C8) && racer->progress.boost == 0.0f && racer->progress.kind == 0)
+    if (racer->progress.livesLeft && racer->progress.boost == 0.0f && racer->progress.kind == 0)
         OnCarWrecked(racer, 0);
-    if (RacerEffect(car->m_racer))
-        UpdateComboCollidingPairs(RacerEffect(car->m_racer));
+    if (car->m_racer->progress.crashRecorder)
+        UpdateComboCollidingPairs(car->m_racer->progress.crashRecorder);
     if (racer->progress.kind == 0) {
-        char &flag = RawField<char>(this, racer->progress.playerIndex + 0x68);
+        char &flag = m_68[racer->progress.playerIndex];
         if (flag) {
             flag = 0;
             for (int i = 0; i < g_raceState.numRemote; i++)
-                g_raceState.aiDrivers[i].m_23F8 = 2;
+                g_raceState.aiDrivers[i].difficultyType = 2;
         }
     }
 }
@@ -338,7 +332,7 @@ void CB3OfflineRoadRageLogic::OnPreCrashReset(CCarEntity *car)
 // FUNCTION: 0x00025930
 int CB3OfflineRoadRageLogic::GetTitleType()
 {
-    CTaskView *owner = *(CTaskView **)((char *)g_session + 0x1BC);
+    CTaskView *owner = (CTaskView *)((CLink *)g_session)->owner;
     if (owner) {
         switch (owner->m_state) {
         case 0:
@@ -386,8 +380,8 @@ bool CB3OfflineRoadRageLogic::OnRaceCarCollision(int kind, CCarEntity *racerA, C
 void CB3OfflineRoadRageLogic::OnTakedown(CRacer *a, CRacer *b)
 {
     CModeSlots::OnTakedown(a, b);
-    if (RawField<bool>(b, 0x11F1) && b->progress.kind == 0)
-        RawField<char>(this, 0x68 + b->progress.playerIndex) = 1;
+    if (b->progress.boostBar.m_55 && b->progress.kind == 0)
+        m_68[b->progress.playerIndex] = 1;
     if (a->progress.kind == 1 && b->progress.kind == 0)
         OnCarWrecked(a, b);
     if (a->progress.kind == 0 && 0.3f > a->progress.boost)
@@ -396,14 +390,14 @@ void CB3OfflineRoadRageLogic::OnTakedown(CRacer *a, CRacer *b)
 
 // FUNCTION: 0x00025ab0 ?OnWorldPrepared@CB3OfflineRoadRageLogic@@UAEXXZ
 // Race-start reset (shared with 0x3A9B18): every car is whole (a player's less the damage carried over), the rivals wait, a
-// single player gets the medal targets and 180 seconds, and the per-player flag/state arrays at +0x68/+0x6C are cleared.
+// single player gets the medal targets and 180 seconds, and the players' flags and shown medals are cleared.
 void CB3OfflineRoadRageLogic::OnWorldPrepared()
 {
     CB3StageLogic::OnWorldPrepared();
     for (int racerIdx = 0; racerIdx < g_raceState.numRacers; racerIdx++) {
         CRacer *racer = g_raceState.racers[racerIdx];
-        bool wasInactive = (RawField < int > (racer, 0x16C8)) == 0;
-        RawField < int > (racer, 0x16C8) = 1;
+        bool wasInactive = racer->progress.livesLeft == 0;
+        racer->progress.livesLeft = 1;
         if (wasInactive != false) {
             if (wasInactive)
                 g_raceState.numActiveRacers++;
@@ -411,16 +405,16 @@ void CB3OfflineRoadRageLogic::OnWorldPrepared()
                 g_raceState.numActiveRacers--;
         }
         if (racer->progress.kind == 0)
-            RawField < float > (racer, 0x16C4) = 1.0f - (float) g_startDamagePercent * g_k3A7ED8;
+            racer->progress.boost = 1.0f - (float) g_startDamagePercent * g_k3A7ED8;
         else
-            RawField < float > (racer, 0x16C4) = 1.0f;
+            racer->progress.boost = 1.0f;
         if (racer->progress.kind == 1) {
-            if (RawField < char > (racer, 0x19A8)) {
-                RawField < char > (racer, 0x19A8) = 0;
+            if (racer->progress.active) {
+                racer->progress.active = false;
                 ((CRacerVtView *)racer)->Slot8(false);
             }
-            bool wasInactive2 = (RawField < int > (racer, 0x16C8)) == 0;
-            RawField < int > (racer, 0x16C8) = 0;
+            bool wasInactive2 = racer->progress.livesLeft == 0;
+            racer->progress.livesLeft = 0;
             if (wasInactive2 != true) {
                 if (wasInactive2)
                     g_raceState.numActiveRacers++;
@@ -428,26 +422,26 @@ void CB3OfflineRoadRageLogic::OnWorldPrepared()
                     g_raceState.numActiveRacers--;
             }
         }
-        RawField < float > (this, 0x50 + racerIdx * 4) = 0.0f;
+        m_nextResetTime[racerIdx] = 0.0f;
     }
-    int *tuning = 0;
+    int *targets = 0;
     if (g_raceState.numLocal == 1) {
-        g_roadRageMedalTakedowns[0] = (int) RawField < float > (g_currentEvent, 0x3A8);
-        g_roadRageMedalTakedowns[1] = (int) RawField < float > (g_currentEvent, 0x3A4);
-        g_roadRageMedalTakedowns[2] = (int) RawField < float > (g_currentEvent, 0x3A0);
-        tuning = g_roadRageMedalTakedowns;
+        g_roadRageMedalTakedowns[MEDAL_BRONZE] = (int) g_currentEvent->bronzeTarget;
+        g_roadRageMedalTakedowns[MEDAL_SILVER] = (int) g_currentEvent->silverTarget;
+        g_roadRageMedalTakedowns[MEDAL_GOLD] = (int) g_currentEvent->goldTarget;
+        targets = g_roadRageMedalTakedowns;
     }
     for (int playerIdx = 0; playerIdx < g_raceState.numLocal; playerIdx++) {
         CRacer *localRacer = &g_raceState.racerPool[playerIdx];
-        RawField < int > (localRacer, 0x1340) = 0x87;
-        RawField < char > (this, 0x68 + playerIdx) = 0;
+        localRacer->progress.combo.m_14C = 0x87;
+        m_68[playerIdx] = 0;
         if (g_session) {
-            if (*(void * *)((char *)g_session + 0x1BC) == (void *)& g_game.series) {
-                RawField < int * > (localRacer, 0x1150) = tuning;
-                RawField < float > (localRacer, 0x13A0) = krEventTime;
+            if (((CLink *)g_session)->owner == (CTask *)& g_game.series) {
+                localRacer->progress.takedownTargets = targets;
+                localRacer->progress.startTimer = krEventTime;
             }
         }
-        RawField < int > (this, 0x6C + playerIdx * 4) = 4;
+        m_shownMedal[playerIdx] = MEDAL_NONE;
     }
 }
 
@@ -458,111 +452,112 @@ void CB3OfflineRoadRageLogic::OnPlayerCarDeath(CRacer *racer)
     int slot = racer->progress.slot;
     CSlotCar *car = g_slotCars[slot].car;
     StartCrashOfRaceCar(&g_crashActionDirector, car, slot, 0, 0);
-    car->FireAirRamWithDirection(10, 0.3f, RawField<char *>(car, 0x204) + 0x10);
-    RawField<unsigned char>(RawField<void *>(car, 0xCC4), 0x1015) |= 0x18;
+    car->FireAirRamWithDirection(10, 0.3f, &((CCarEntity *)car)->m_matrix->row[1]);
+    ((CCarEntity *)car)->m_damage->pending |= 0x18;
 }
+
 // FUNCTION: 0x00025cc0 ?OnCarWrecked@CB3OfflineRoadRageLogic@@QAEXPAUCRacer@@0@Z
 // A racer's car is wrecked: it is counted out of the active racers; a player retires (which ends the mode), and the opponent's
-// counter +0x113C goes up. A player who is that opponent then collects the points for the medal they are working towards.
+// carsWrecked goes up. A player who is that opponent then collects the points for the medal they are working towards.
 void CB3OfflineRoadRageLogic::OnCarWrecked(CRacer *racer, CRacer *other)
 {
-    int active = (*(int *)((char *)(racer) + (0x16C8)));
-    if (active != -1) {
-        if (active > 0) {
-            (*(int *)((char *)(racer) + (0x16C8))) = --active;
-            if (active == 0) {
+    int lives = racer->progress.livesLeft;
+    if (lives != -1) {
+        if (lives > 0) {
+            racer->progress.livesLeft = --lives;
+            if (lives == 0) {
                 g_raceState.numActiveRacers--;
             }
         }
     }
-    (*(float *)((char *)(racer) + (0x16C4))) -= 1.0f;
-    if ((*(float *)((char *)(racer) + (0x16C4))) < 0.0f) {
-        (*(float *)(((char *)(racer)) + (0x16C4))) = 0.0f;
+    racer->progress.boost -= 1.0f;
+    if (racer->progress.boost < 0.0f) {
+        racer->progress.boost = 0.0f;
     }
-    if ((*(int *)((char *)(racer) + (0x16C8))) != 0) {
-        (*(float *)((char *)(racer) + (0x16C4))) = 1.0f;
+    if (racer->progress.livesLeft != 0) {
+        racer->progress.boost = 1.0f;
         return;
     }
     if (racer->progress.kind == 0) {
         if (!m_playerCanBeWrecked) {
             return;
         }
-        if ((*(int *)((char *)(racer) + (0x10D8))) == 0) {
-            if (4 == (*(int *)((char *)(racer) + (0x1144)))) {
-                racer->Retire(4);
+        if (racer->progress.finishReason == FINISH_NONE) {
+            if (MEDAL_NONE == racer->progress.takedownMedal) {
+                racer->Retire(FINISH_LOST);
             } else {
-                racer->Retire(5);
+                racer->Retire(FINISH_WON);
             }
         }
         g_timeScaleMode = 5;
         g_649B9E = 1;
     }
     if (other) {
-        (*(int *)((char *)(other) + (0x113C)))++;
+        other->progress.carsWrecked++;
     }
     for (int i = 0; i < g_raceState.numLocal; i++) {
         CRacer *r = &g_raceState.racerPool[i];
-        if ((*(int *)((char *)r + 0x16C8)) == 0) {
+        if (r->progress.livesLeft == 0) {
             continue;
         } else if (other != r) {
             continue;
         }
-        int *points = (int *)((char *)r + 0x117C);
-        void *tuning = (*(void * *)((char *)r + 0x1150));
+        int *takedownPoints = &r->progress.takedownPoints;
+        const int *targets = r->progress.takedownTargets;
         int amount = 0;
-        if (tuning) {
+        if (targets) {
             int step;
-            switch ((*(int *)((char *)r + 0x1144))) {
-            case 0 :
+            switch (r->progress.takedownMedal) {
+            case MEDAL_BRONZE :
                 step = 1;
                 break;
-            case 1 :
+            case MEDAL_SILVER :
                 step = 2;
                 break;
-            case 2 :
-                step = GmMin((*(int *)((char *)r + 0x1138)) - (*(int *)((8) + (char *)(tuning))) + 3, 7);
+            case MEDAL_GOLD :
+                step = GmMin(r->progress.takedowns - targets[MEDAL_GOLD] + 3, 7);
                 break;
             default :
                 step = 0;
                 break;
             }
-            CB3StageLogic *mode = (CB3StageLogic *) * (void * *)((char *) g_session + 0x1B8);
+            CB3StageLogic *mode = ((CLink *)g_session)->mode;
             amount = g_roadRageTakedownPoints[step];
             if (mode->GetScoreModeFlags() & 2) {
                 int d = (int)(float) amount;
-                (*(int *)((char *)r + 0x111C)) += d;
-                *points += d;
+                r->progress.points += d;
+                *takedownPoints += d;
             }
-            int *last = (int *)((char *)(this) + (0x6C + i * 4));
+            int *shown = &m_shownMedal[i];
             // The same racer as r. Must stay looked up again.
             CRacer *local = &g_raceState.racerPool[i];
-            if (*last != (*(int *)((char *)local + 0x1144))) {
-                *last = (*(int *)((char *)local + 0x1144));
-                ((CScoreCombo *)((char *)local + 0x11F4))->PostAward((*(int *)((char *)local + 0x1144)), 0);
+            if (*shown != local->progress.takedownMedal) {
+                *shown = local->progress.takedownMedal;
+                local->progress.combo.PostAward(local->progress.takedownMedal, 0);
             }
         }
-        bool seen = (*(bool *)((char *)r + 0x1205));
+        bool forced = r->progress.combo.m_forced;
         if (g_game.IsCrashMode()) {
             continue;
         }
-        if ((*(int *)((char *)r + 0x1324)) > 0x85) {
-            if (((CB3StageLogic *) * (void * *)((char *) g_session + 0x1B8))->GetScoreModeFlags() & 2) {
-                (*(int *)((char *)r + 0x1328)) = Max(amount, (*(int *)((char *)r + 0x1328)));
+        if (r->progress.combo.m_award > 0x85) {
+            if (((CLink *)g_session)->mode->GetScoreModeFlags() & 2) {
+                r->progress.combo.m_awardValue = Max(amount, r->progress.combo.m_awardValue);
             }
         } else {
-            (*(bool *)((char *)r + 0x1205)) = seen;
-            if (*(char *)((char *)(*(CRacer **)((char *)r + 0x133C)) + (0x18FA))) {
-                if (!seen) {
+            r->progress.combo.m_forced = forced;
+            if (r->progress.combo.m_racer->progress.crashing) {
+                if (!forced) {
                     continue;
                 }
             }
-            if (!(((CB3StageLogic *) * (void * *)((char *) g_session + 0x1B8))->GetScoreModeFlags() & 2)) {
+            if (!(((CLink *)g_session)->mode->GetScoreModeFlags() & 2)) {
                 amount = 0;
             }
-            (*(int *)((char *)r + 0x1324)) = 0x85;
-            (*(int *)((char *)r + 0x1328)) = Max(amount, (*(int *)((char *)r + 0x1328)));
-            (*(int *)((char *)r + 0x132C)) = (*(int *)((char *)(*(CRacer **)((char *)r + 0x133C)) + (0x10DC)));
-            (*(bool *)((char *)r + 0x1204)) = true;
+            r->progress.combo.m_award = 0x85;
+            r->progress.combo.m_awardValue = Max(amount, r->progress.combo.m_awardValue);
+            *(int *)&r->progress.combo.m_awardTime = *(int *)&r->progress.combo.m_racer->progress.time;
+            r->progress.combo.m_showAward = true;
         }
     }
 }
@@ -573,8 +568,8 @@ bool CB3OfflineRoadRageLogic::ClearUpCrash(int id)
     if (m_playerCanBeWrecked) {
         for (int i = 0; i < g_raceState.numLocal; i++) {
             CRacer *racer = &g_raceState.racerPool[i];
-            if (racer && RawField<signed char>(RawField<void *>(racer, 0x2440), 0x218) == id) {
-                if (racer->progress.boost == 0.0f || RawField<int>(racer, 0x16C8) == 0)
+            if (racer && racer->progress.car->m_slot == id) {
+                if (racer->progress.boost == 0.0f || racer->progress.livesLeft == 0)
                     return false;
             }
         }
@@ -585,5 +580,5 @@ bool CB3OfflineRoadRageLogic::ClearUpCrash(int id)
 // FUNCTION: 0x00025fb0 ?GetGameModeScore@CB3OfflineRoadRageLogic@@UAEXHPBUCModeQuery@@PAH@Z
 void CB3OfflineRoadRageLogic::GetGameModeScore(int, const CModeQuery *query, int *out)
 {
-    *out = *(const int *)((const char *)query + 0x68);
+    *out = query->takedowns;
 }

@@ -30,7 +30,8 @@ struct SGameOptions
     char  pad32[0x39 - 0x32];
     signed char m_39;                   // +0x39 (0x4AE1D9) sound-options toggle 0/1 (CB3MyBurnoutSettingsAudioPage, signed compares)
     bool  customSoundtrack;                         // +0x3A (0x4AE1DA) custom soundtrack on (CB3MyBurnoutSettingsEATraxPage)
-    char  pad3B[0x3D - 0x3B];
+    bool  takedownCamera;               // +0x3B (0x4AE1DB) show the car that the player has taken down
+    char  pad3C;
     bool  flag3D;                       // +0x3D (0x4AE1DD) picks mode 2 or 5 for 0x4D075C
     bool  flag3E;                       // +0x3E (0x4AE1DE) picks mode 2 or 5 for 0x4D13AC
     bool  autosave;                     // +0x3F (0x4AE1DF) autosave on (the NEW PROFILE screen 0x7CF30 clears it)

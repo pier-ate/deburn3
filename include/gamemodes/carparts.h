@@ -3,7 +3,7 @@
 // A car entity (include/vehicle/carentity.h) holds, at +0xCC0, its vehicle definition, whose +0x40
 // is the part layout (a part count and one type id per part), and at +0xCC4 its damage state (one
 // state byte per part, and an effects object at +0x300). Only the fields the game modes read are
-// named. These are views over fixed offsets: CCarEntity itself isn't extended here.
+// named. These are views of SCarDefinition, SCarPartModel, SCarDamage and SCarPartFx (physics/cardamage.h).
 #ifndef GAMEMODES_CARPARTS_H
 #define GAMEMODES_CARPARTS_H
 
@@ -67,9 +67,9 @@ inline bool IsStructuralPart(int type)
 // 0x00125A50 (part index in ESI, car on the stack, ret 4): tear a detached part off.
 void __stdcall DetachPart(CCarEntity *car, int part);
 
-inline bool CarPartsLocked(CCarEntity *car) { return *((char *)car + 0x210) != 0; }   // +0x210
-inline CCarDef    *CarDef(CCarEntity *car)    { return *(CCarDef **)((char *)car + 0xCC0); }
-inline CCarDamage *CarDamage(CCarEntity *car) { return *(CCarDamage **)((char *)car + 0xCC4); }
-inline CPartEffects *CarEffects(CCarEntity *car) { return (CPartEffects *)((char *)CarDamage(car) + 0x300); }
+inline bool CarPartsLocked(CCarEntity *car) { return car->m_crashed != 0; }
+inline CCarDef    *CarDef(CCarEntity *car)    { return (CCarDef *)car->m_def; }
+inline CCarDamage *CarDamage(CCarEntity *car) { return (CCarDamage *)car->m_damage; }
+inline CPartEffects *CarEffects(CCarEntity *car) { return (CPartEffects *)CarDamage(car)->m_effects; }
 
 #endif

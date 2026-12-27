@@ -242,7 +242,8 @@ struct COnlinePlayerInput
     short m_down;                         // +0x34 down
     char  m_pad36[0x40 - 0x36];
     short m_accept;                         // +0x40 accept (0xAE320)
-    char  m_pad42[0x58 - 0x42];
+    short m_acceptHeld;                     // +0x42 the same input is down
+    char  m_pad44[0x58 - 0x44];
     short m_back;                         // +0x58 (0xA0BF0: the kick prompt request)
     char  m_pad5a[0x72 - 0x5a];
     short m_72;                         // +0x72 (cleared when the screen reads it, 0x9FA60)

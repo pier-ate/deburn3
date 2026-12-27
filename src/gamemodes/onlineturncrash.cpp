@@ -56,11 +56,11 @@ const float krStartCountdown = 30.0f;
 // Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
 inline float UnplacedConstants51(float r) { return r * krStartCountdown; }
 
-// The online pad record's short at +0x42 (g_onlinePlayers[active], stride 0x188), cleared on entry to the
-// "front end ready" state of the online state machines.
+// The accept button of the active online player counts as released: on entry to the "front end ready" state of the online state
+// machines.
 static __forceinline void ClearOnlinePadShort()
 {
-    *(short *)((char *)&g_onlinePlayers[g_onlineActivePlayer] + 0x42) = 0;
+    g_onlinePlayers[g_onlineActivePlayer].m_acceptHeld = 0;
 }
 #include "frontend/frontendrequest.h"           // g_frontEndRequest
 extern class CB3MenuFlowFSM g_menuFlow;  // 0x00567170
@@ -165,7 +165,7 @@ void CB3OnlineTurnBasedCrashLogic::Update()
                 for (int i = 0; i < n; i++) {
                     CNetPlayer *p = g_netSession.m_players[i];
                     if (p) {
-                        ((CNetMsgCarEvent *)((char *) p + 0x1640))->Post(8);
+                        ((CNetMsgCarEvent *)&p->m_modeMsg)->Post(8);
                     }
                 }
                 m_state = 12;
@@ -212,7 +212,7 @@ void CB3OnlineTurnBasedCrashLogic::Update()
         {
             if (m_hudWasHidden) {
                 if (m_clearUpRequested) {
-                    g_raceState.racerPool[0].Retire(6);
+                    g_raceState.racerPool[0].Retire(FINISH_CRASHED);
                 }
             } else if (g_hudHidden) {
                 m_hudWasHidden = true;
@@ -230,7 +230,7 @@ void CB3OnlineTurnBasedCrashLogic::Update()
             if (g_localFinishState == 1) {
                 CStateMachine &flow = g_playerFlows[0];
                 flow.Notify(0x12, 0);
-                *((char *) & g_raceState.racerPool[0] + 0x27D9) = 1;
+                g_raceState.racerPool[0].progress.watching = true;
             }
             ReturnToFrontEndIfNeeded();
             m_state = 7;
@@ -389,12 +389,12 @@ const UTF16 *CB3OnlineTurnBasedCrashLogic::GetResultsPageString()
         CNetPlayer *player = g_netSession.FindPlayer(m_replayPlayers[0]);
         bool allReady;
         if (player) {
-            allReady = *(bool *)((char *)player + 0x4F8);
+            allReady = (bool &)player->m_snapHeaderReceived;
         } else {
             allReady = true;
             for (int i = 0; i < g_netSession.m_numPlayers; i++) {
                 CNetPlayer *other = g_netSession.m_players[i];
-                if (other && !*((char *)other + 0x4F5))
+                if (other && !other->m_snapHeaderAcked)
                     allReady = false;
             }
         }
@@ -510,7 +510,7 @@ bool CB3OnlineTurnBasedCrashLogic::AllowRestartButton()
 // FUNCTION: 0x0002bf70
 void CModeCRacing::GetGameModeScore(int, const CModeQuery *query, int *out)
 {
-    *out = query->m_98;
+    *out = query->crashTotal;
 }
 
 // FUNCTION: 0x0002bf90
@@ -534,7 +534,7 @@ void CB3OnlineTurnBasedCrashLogic::ClearFlags()
 void CModeCRacing::OnCrashStart(CRacer *racer, const CRaceResult *result)
 {
     SetRaceResult(result, &((CCarEntity *)racer)->m_racer->progress);
-    m_numCrashes[((CCarEntity *)racer)->m_racer->progress.slot] = RacerPoints(((CCarEntity *)racer)->m_racer);
+    m_numCrashes[((CCarEntity *)racer)->m_racer->progress.slot] = ((CCarEntity *)racer)->m_racer->progress.roadNode;
 }
 
 // FUNCTION: 0x0002c020

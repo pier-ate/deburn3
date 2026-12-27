@@ -53,15 +53,9 @@
 #include "audio/musicplayerdata.h"
 #include "input/options.h"
 #include "fx/fxtypes.h"
+#include "physics/cardamage.h"
 #include "core/conv.h"
 #include <string.h>
-
-// Raw field access for CRacer / CPlayerCar offsets that have no name yet.
-template <class T>
-static inline T &RawField(void *base, int off)
-{
-    return *(T *)((char *)base + off);
-}
 
 // A racer record seen through its vtable (the 0x27E0-byte records are polymorphic vehicle objects).
 struct CRacerVtView
@@ -78,54 +72,54 @@ void ProgressReplayHook(CRaceProgress *p);      // 0x198390
 
 // FUNCTION: 0x00024bb0 ?Update@CB3OfflineLapEliminatorLogic@@UAEXXZ
 // Slot 2: an AI racer that is out is taken off the road; when only one racer is left (numActiveRacers counts all that still
-// race), that racer has won (state 3, result 5), and the result is copied to +0x16D0. Then the shared 0x26D30.
+// race), that racer has won, and the score is copied to finalScore. Then the shared 0x26D30.
 void CB3OfflineLapEliminatorLogic::Update()
 {
     for (int i = 0; i < g_raceState.numRacers; i++) {
         CRacer *racer = g_raceState.racers[i];
-        if (RawField<int>(racer, 0x10D8) == 2 && !RawField<char>(racer, 0x18FA) && RawField<char>(racer, 0x19A8) &&
-            RawField<int>(racer, 0x1920) == 1) {
-            RawField<char>(racer, 0x19A8) = 0;
+        if (racer->progress.finishReason == FINISH_OUT && !racer->progress.crashing && racer->progress.active &&
+            racer->progress.kind == RACERKIND_AI) {
+            racer->progress.active = false;
             ((CRacerVtView *)racer)->Slot8(false);
         }
     }
     if (g_raceState.numActiveRacers == 1) {
         for (int i = 0; i < g_raceState.numRacers; i++) {
             CRacer *racer = g_raceState.racers[i];
-            if (RawField<int>(racer, 0x134C) != 2)
+            if (racer->progress.state != RACESTATE_RACING)
                 continue;
-            ((CB3StageLogic *)*(void **)((char *)g_session + 0x1B8))->OnRaceCarFinished(racer, 5);
-            RawField<int>(racer, 0x18F0) = RawField<int>(racer, 0x18D0);
-            RawField<int>(racer, 0x18F4) = RawField<signed char>(g_slotCars[racer->progress.slot].car, 0x216);
+            ((CLink *)g_session)->mode->OnRaceCarFinished(racer, FINISH_WON);
+            racer->progress.retiredSlice = racer->progress.slice;
+            racer->progress.retiredSection = ((CCarEntity *)g_slotCars[racer->progress.slot].car)->m_streamSlot;
             CRaceProgress *progress = &racer->progress;
-            RawField<int>(progress, 8) = 5;
-            RawField<int>(progress, 0x27C) = 3;
+            progress->finishReason = FINISH_WON;
+            progress->state = RACESTATE_FINISHED;
             if (g_session) {
-                CB3StageLogic *mode = *(CB3StageLogic **)((char *)g_session + 0x1B8);
+                CB3StageLogic *mode = ((CLink *)g_session)->mode;
                 if (mode && (mode->GetOfflineGameModeType() == 6 || mode->GetOnlineGameModeType() == 3 || mode->GetOnlineGameModeType() == 4 || mode->GetOnlineGameModeType() == 5)) {
                     if (!g_64B30C)
                         ProgressReplayHook(progress);
                 }
                 if (g_session) {
-                    mode = *(CB3StageLogic **)((char *)g_session + 0x1B8);
+                    mode = ((CLink *)g_session)->mode;
                     if (mode && (mode->GetOfflineGameModeType() == 6 || mode->GetOnlineGameModeType() == 3 || mode->GetOnlineGameModeType() == 4 || mode->GetOnlineGameModeType() == 5)) {
                         if (g_64B30C)
                             break;
-                        int score = RawField<int>(progress, 0x98);
-                        int threshold0 = (int)RawField<float>(g_currentEvent, 0x3A8);
-                        int threshold1 = (int)RawField<float>(g_currentEvent, 0x3A4);
-                        int threshold2 = (int)RawField<float>(g_currentEvent, 0x3A0);
-                        if (score >= threshold2)
-                            RawField<int>(progress, 0x78) = 2;
-                        else if (score >= threshold1)
-                            RawField<int>(progress, 0x78) = 1;
+                        int score = progress->crashTotal;
+                        int bronze = (int)g_currentEvent->bronzeTarget;
+                        int silver = (int)g_currentEvent->silverTarget;
+                        int gold = (int)g_currentEvent->goldTarget;
+                        if (score >= gold)
+                            progress->crashMedal = MEDAL_GOLD;
+                        else if (score >= silver)
+                            progress->crashMedal = MEDAL_SILVER;
                         else
-                            RawField<int>(progress, 0x78) = score >= threshold0 ? 0 : 4;
+                            progress->crashMedal = score >= bronze ? MEDAL_BRONZE : MEDAL_NONE;
                     }
                 }
             }
             if (!g_64B30C)
-                memcpy(&RawField<char>(racer, 0x16D0), progress, 200);
+                memcpy(&racer->progress.finalScore, progress, sizeof(CB3FinishedScore));
             break;
         }
     }
@@ -136,22 +130,22 @@ void CB3OfflineLapEliminatorLogic::Update()
 void CB3OfflineLapEliminatorLogic::OnWorldPrepared()
 {
     CB3StageLogic::OnWorldPrepared();
-    m_4c = 0;
+    m_numEliminated = 0;
     for (int i = 0; i < g_raceState.numRacers; i++)
-        *(int *)((char *)g_raceState.racers[i] + 0x1394) = g_raceState.numRacers - 1;
+        g_raceState.racers[i]->progress.numLaps = g_raceState.numRacers - 1;
 }
 
 // FUNCTION: 0x00024e30 ?OnRaceCarStartNewLap@CB3OfflineLapEliminatorLogic@@UAEXPAUCRacer@@@Z
 // A racer has finished a lap. If exactly one racer still has fewer laps than all others, that one is out.
 void CB3OfflineLapEliminatorLogic::OnRaceCarStartNewLap(CRacer *racer)
 {
-    if (RawField<int>(racer, 0x10D8) != 2) {
+    if (racer->progress.finishReason != FINISH_OUT) {
         int count = 0;
         int best = -1;
         int bestLap = 0x7FFFFFFF;
         for (int i = 0; i < g_raceState.numRacers; i++) {
             CRacer *r = g_raceState.racers[i];
-            if (RawField<char>(r, 0x19A8)) {
+            if (r->progress.active) {
                 int lap = r->progress.lap;
                 if (lap < bestLap) {
                     count = 1;
@@ -172,23 +166,21 @@ void CB3OfflineLapEliminatorLogic::OnRaceCarStartNewLap(CRacer *racer)
 // FUNCTION: 0x00024ee0
 bool CB3OfflineLapEliminatorLogic::ClearUpCrash(int id)
 {
-    // racerPool[0].progress + 8 (0x73B2A8) is not a named field yet.
-    if (*(signed char *)((char *)g_playerCar + 0x218) == id
-        && *(int *)((char *)&g_raceState.racerPool[0].progress + 8) == 2)
+    if (g_playerCar->m_slot == id && g_raceState.racerPool[0].progress.finishReason == FINISH_OUT)
         return false;
     return true;
 }
 
 #pragma inline_depth(0)
 // FUNCTION: 0x00024f10
-// Puts a racer out of the race: it gets the next number (m_4c), retires, and its car is thrown off the road. The other players
+// Puts a racer out of the race: it gets the next number, retires, and its car is thrown off the road. The other players
 // see a message with the number of racers left.
 void CB3OfflineLapEliminatorLogic::EliminateRacer(CRacer *finisher)
 {
-    *(short *)((char *)finisher + 0x10D2) = (short)++m_4c;
-    finisher->Retire(2);
-    bool wasZero = *(int *)((char *)finisher + 0x16C8) == 0;
-    *(int *)((char *)finisher + 0x16C8) = 0;
+    finisher->progress.eliminationOrder = (short)++m_numEliminated;
+    finisher->Retire(FINISH_OUT);
+    bool wasZero = finisher->progress.livesLeft == 0;
+    finisher->progress.livesLeft = 0;
     if (wasZero != true) {
         if (wasZero)
             g_raceState.numActiveRacers++;
@@ -197,19 +189,19 @@ void CB3OfflineLapEliminatorLogic::EliminateRacer(CRacer *finisher)
     }
     int slot = finisher->progress.slot;
     CSlotCar *car = g_slotCars[slot].car;
-    if (!*((char *)finisher + 0x18FA)) {
+    if (!finisher->progress.crashing) {
         StartCrashOfRaceCar(g_crashActionDirector, car, slot, 0, 0);
-        car->FireAirRamWithDirection(10, 0.4f, *(char **)((char *)car + 0x204) + 0x10);
-        *(unsigned char *)(*(char **)((char *)car + 0xCC4) + 0x1015) |= 0x18;
+        car->FireAirRamWithDirection(10, 0.4f, &((CCarEntity *)car)->m_matrix->row[1]);
+        ((CCarEntity *)car)->m_damage->pending |= 0x18;
     }
     if (finisher->progress.kind == 0)
         g_649B9E = 1;
     for (int i = 0; i < g_raceState.numLocal; i++) {
         CRacer *other = &g_raceState.racerPool[i];
-        if (other && *((char *)other + 0x19A8) && other != finisher) {
+        if (other && other->progress.active && other != finisher) {
             int place = 5 - g_raceState.numActiveRacers;
             if (place >= 0 && place < 4)
-                ((CScoreCombo *)((char *)other + 0x11F4))->Post(0x89 + place, 0, -1, false);
+                other->progress.combo.Post(0x89 + place, 0, -1, false);
         }
     }
 }

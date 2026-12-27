@@ -47,9 +47,11 @@ public:
     bool        m_viewHasWorld;                 // +0x054
     char        _pad055[0x5D - 0x55];
     unsigned char m_trafficDrawOn;              // +0x05D
-    char        _pad05E[0x62 - 0x5E];
+    char        _pad05E[1];
+    unsigned char m_5f;                         // +0x05F the shadows under the cars are drawn (DrawBlobShadows)
+    char        _pad060[0x62 - 0x60];
     bool        m_feViewPasses;                 // +0x062
-    char        _pad063[1];
+    unsigned char m_hudOn;                      // +0x063 the display in a race
     unsigned char m_coronaPassOn;               // +0x064 corona / fx pass enabled
     char        _pad065[0x74 - 0x65];
     float       m_trafficLodFar;                // +0x074
@@ -87,7 +89,9 @@ public:
     float       m_shadowConst[4];               // +0x5C0
     char        _pad5D0[0x600 - 0x5D0];
     DWORD       m_viewport[4];                  // +0x600 x, y, width, height of the view (0x3E520)
-    char        _pad610[0x680 - 0x610];
+    char        _pad610[0x660 - 0x610];
+    float       m_eye[4];                       // +0x660 the place of the camera
+    char        _pad670[0x680 - 0x670];
     char        m_viewFrustum[0x860 - 0x680];   // +0x680 a CFrustumPlanes (cg1/frustum.h) and more
     D3DSurface *m_savedRenderTarget;            // +0x860
     D3DSurface *m_savedDepthStencil;            // +0x864

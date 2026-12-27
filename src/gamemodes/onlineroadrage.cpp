@@ -104,8 +104,9 @@ struct CSessionSlot6View
     virtual int  Slot06();
 };
 
-// The racer's total at +0x117C (0x296C0; +0x111C is RacerTotalA).
-inline int &RacerTotalC(CRacer *racer) { return *(int *)((char *)racer + 0x117C); }
+// ONLY-MATCHING: `total` by reference, for the additions in OnTakedown and OnRaceCarFinished.
+static __forceinline void AddPoints(int &total, int points) { total += points; }
+
 #include "fx/fxtypes.h"                 // BreakerKind / g_breakerState
 #include "game/savegame.h"              // g_profile, ApplyProfile
 
@@ -121,7 +122,7 @@ struct CSessionTaskView
 
 static inline CSessionTaskView *SessionTask()
 {
-    return *(CSessionTaskView **)((char *)g_session + 0x1B8);
+    return (CSessionTaskView *)((CLink *)g_session)->mode;
 }
 
 // FUNCTION: 0x00028950
@@ -183,25 +184,25 @@ void CB3OnlineRoadRageRaceLogic::Update()
         if (UpdateRacing()) {
             CStateMachine &flow = g_playerFlows[0];
             flow.Notify(0x12, 0);
-            *((char *)&g_raceState.racerPool[0] + 0x27D9) = 1;
+            g_raceState.racerPool[0].progress.watching = true;
             ReturnToFrontEndIfNeeded();
             m_state = 7;
         }
         bool anyFlagged = false;
         for (int i = 0; i < g_raceState.numRacers; i++) {
-            if (*((char *)g_raceState.racers[i] + 0x1172))
+            if (g_raceState.racers[i]->progress.playerFinished)
                 anyFlagged = true;
         }
         if (anyFlagged) {
             if (g_raceState.racerPool[0].progress.finished) {
                 if (g_localFinishState == 0)
-                    g_raceState.racerPool[0].Retire(4);
+                    g_raceState.racerPool[0].Retire(FINISH_LOST);
             } else if (g_localFinishState == 0) {
                 if (SessionTask()->Slot16()) {
-                    *(int *)((char *)&g_raceState.racerPool[0] + 0x111C) += 1500;
-                    *(int *)((char *)&g_raceState.racerPool[0] + 0x1188) += 1500;
+                    g_raceState.racerPool[0].progress.points += 1500;
+                    g_raceState.racerPool[0].progress.drivingPoints += 1500;
                 }
-                g_raceState.racerPool[0].Retire(5);
+                g_raceState.racerPool[0].Retire(FINISH_WON);
             }
         }
         bool allSettled = true;
@@ -213,44 +214,44 @@ void CB3OnlineRoadRageRaceLogic::Update()
             bool notDisabled = true;
             if (kind == 2 && racer->progress.time > g_k3A7F34)
                 notDisabled = !racer->progress.ai->disabled;
-            bool atPlace = *(int *)((char *)racer + 0x16D8) == 2;
+            bool isOut = racer->progress.finalScore.finishReason == FINISH_OUT;
             if (notDisabled && !racer->progress.retired) {
-                if (!(kind == 2 && racer->progress.ai->disabled) && !atPlace)
+                if (!(kind == 2 && racer->progress.ai->disabled) && !isOut)
                     allSettled = false;
             }
         }
         if (allSettled) {
             if (g_raceState.racerPool[0].progress.finished) {
                 if (g_localFinishState == 0) {
-                    bool noneAt4 = true;
+                    bool noneLost = true;
                     for (int i = 0; i < g_raceState.numRacers; i++) {
                         CRacer *racer = g_raceState.racers[i];
-                        if (!*((char *)racer + 0x1770) && *(int *)((char *)racer + 0x16D8) == 4)
-                            noneAt4 = false;
+                        if (!racer->progress.finalScore.finished &&
+                            racer->progress.finalScore.finishReason == FINISH_LOST)
+                            noneLost = false;
                     }
-                    if (!noneAt4) {
+                    if (!noneLost) {
                         if (SessionTask()->Slot16()) {
-                            *(int *)((char *)&g_raceState.racerPool[0] + 0x111C) += 1000;
-                            *(int *)((char *)&g_raceState.racerPool[0] + 0x1180) += 1000;
+                            g_raceState.racerPool[0].progress.points += 1000;
+                            g_raceState.racerPool[0].progress.attackPoints += 1000;
                         }
                     }
-                    g_raceState.racerPool[0].Retire(5);
+                    g_raceState.racerPool[0].Retire(FINISH_WON);
                 }
             } else if (g_localFinishState == 0) {
-                g_raceState.racerPool[0].Retire(4);
+                g_raceState.racerPool[0].Retire(FINISH_LOST);
             }
         }
         if (!g_raceState.racerPool[0].progress.finished) {
             float raceTime = g_raceState.racerPool[0].progress.time;
             if (raceTime > 2.0f)
-                *(float *)((char *)&g_raceState.racerPool[0] + 0x1354) =
-                    g_raceState.racerPool[0].progress.startTimer - raceTime;
+                g_raceState.racerPool[0].progress.m284 = g_raceState.racerPool[0].progress.startTimer - raceTime;
         }
         QuitIfRequested();
         return;
     }
     case 7:
-        *(short *)&g_onlinePlayers[g_onlineActivePlayer].m_pad00[0x42] = 0;
+        g_onlinePlayers[g_onlineActivePlayer].m_acceptHeld = 0;
         if (UpdateSendResults()) {
             g_keptFinishedScore = g_localFinishedScore;
             m_state = 8;
@@ -319,23 +320,22 @@ bool CB3OnlineRoadRageRaceLogic::OnRaceCarCollision(int kind, CCarEntity *a, CCa
 #pragma inline_depth(0)
 // FUNCTION: 0x00028f10
 // Slot 29: a racer's car is wrecked. The racer retires and, unless a more important one is up, gets message 0x86.
-// ONLY-MATCHING: Max (0x11510) must be called here, not inlined, hence the pragma and the fields by their offsets.
+// ONLY-MATCHING: Max (0x11510) must be called here, not inlined, hence the pragma and the steps of CScoreCombo::Post written out.
 void CB3OnlineRoadRageRaceLogic::OnPlayerCarDeath(CRacer *racer)
 {
-    char *r = (char *)racer;
     if (!racer->progress.retired) {
         racer->progress.retired = true;
         if (!g_game.IsCrashMode()) {
-            if (*(int *)(r + 0x1324) > 0x86) {
+            if (racer->progress.combo.m_award > 0x86) {
                 if (g_game.current->mode->GetScoreModeFlags())
-                    *(int *)(r + 0x1328) = Max(0, *(int *)(r + 0x1328));
+                    racer->progress.combo.m_awardValue = Max(0, racer->progress.combo.m_awardValue);
             } else {
-                *(bool *)(r + 0x1205) = true;
+                racer->progress.combo.m_forced = true;
                 g_game.current->mode->GetScoreModeFlags();
-                *(int *)(r + 0x1324) = 0x86;
-                *(int *)(r + 0x1328) = Max(0, *(int *)(r + 0x1328));
-                *(int *)(r + 0x132C) = *(int *)&(*(CRacer **)(r + 0x133C))->progress.time;
-                *(bool *)(r + 0x1204) = true;
+                racer->progress.combo.m_award = 0x86;
+                racer->progress.combo.m_awardValue = Max(0, racer->progress.combo.m_awardValue);
+                *(int *)&racer->progress.combo.m_awardTime = *(int *)&racer->progress.combo.m_racer->progress.time;
+                racer->progress.combo.m_showAward = true;
             }
         }
     }
@@ -354,16 +354,16 @@ void CB3OnlineRoadRageRaceLogic::OnNetworkCarDeath(CRacer *racer)
 void CB3OnlineRoadRageRaceLogic::OnPreCrashReset(CCarEntity *car)
 {
     CRacer *racer = car->m_racer;
-    if (RacerHasTarget(racer) && RacerTarget(racer))
-        DamageRaceCar(racer, RacerTarget(racer), 7);
+    if (racer->progress.takenDown && racer->progress.takenDownBy)
+        DamageRaceCar(racer, (int)racer->progress.takenDownBy, 7);
     else
         DamageRaceCar(racer, 0, 8);
     racer = car->m_racer;
     if (racer->progress.kind == 0 && !racer->progress.finished && racer->progress.boost == 0.0f)
         ModeIface(this).OnSlot29(racer);
-    void *effect = RacerEffect(car->m_racer);
-    if (effect)
-        UpdateComboCollidingPairs(effect);
+    void *recorder = car->m_racer->progress.crashRecorder;
+    if (recorder)
+        UpdateComboCollidingPairs(recorder);
 }
 
 // FUNCTION: 0x00029080 ?OnPostCrashReset@CB3OnlineRoadRageRaceLogic@@UAEXPAUCCarEntity@@@Z
@@ -486,22 +486,21 @@ void CB3OnlineRoadRageRaceLogic::OnTakedown(CRacer *a, CRacer *b)
     }
     if (!a->progress.finished && b->progress.finished) {
         if (g_game.current->mode->GetScoreModeFlags()) {
-            RacerTotalA(b) += 2000;
-            RacerTotalC(b) += 2000;
+            AddPoints(b->progress.points, 2000);
+            AddPoints(b->progress.takedownPoints, 2000);
         }
     }
     CModeCOnline::OnTakedown(a, b);
 }
 
 // FUNCTION: 0x00029780
-// Slot 31: event 1 for a human racer who has not finished
-// and a mode that scores awards adds a 3000 bonus to two of the racer's totals.
+// Slot 31: a player of the racing team who has crossed the line gets 3000 driving points.
 void CB3OnlineRoadRageRaceLogic::OnRaceCarFinished(CRacer *racer, int event)
 {
-    if (racer->progress.kind == 0 && event == 1 && !racer->progress.finished) {
+    if (racer->progress.kind == 0 && event == FINISH_FINISHED && !racer->progress.finished) {
         if (g_game.current->mode->GetScoreModeFlags()) {
-            RacerTotalA(racer) += 3000;
-            RacerTotalB(racer) += 3000;
+            AddPoints(racer->progress.points, 3000);
+            AddPoints(racer->progress.drivingPoints, 3000);
         }
     }
 }
@@ -544,7 +543,7 @@ int CB3OnlineRoadRageRaceLogic::AssignStartPositionIndex(int value)
     if (racer->progress.kind != 2)
         key = &g_localPlayerKey;
     else
-        key = reinterpret_cast<const CPlayerKey *>((char *)racer->progress.ai + 0x4B8);
+        key = (const CPlayerKey *)((CNetPlayer *)racer->progress.ai)->Name4B8();
     if (key->m_32)
         return order[5 - m_numPursuersPlaced++];
     return order[m_numRunnersPlaced++];

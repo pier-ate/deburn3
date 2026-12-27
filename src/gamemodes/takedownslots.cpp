@@ -69,30 +69,23 @@ const float krIdleTimeout     = 300.0f;
 // Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
 inline float UnplacedConstants44(float r) { return r * krAiDriveTime + r * krSlotReleaseTime; }
 
-// Raw field access for CRacer / CPlayerCar offsets that have no name yet.
-template <class T>
-static inline T &RawField(void *base, int off)
-{
-    return *(T *)((char *)base + off);
-}
-
 // SetAIControlled 0x18CB60 (src/vehicle/vehiclemodel.cpp) for Release, which calls it with on = false.
 // ONLY-MATCHING: the arm for `on` never runs, but must stay.
-static __forceinline void SetModelOutInline(CB3AICar *self, bool on)
+static __forceinline void SetModelOutInline(CRacer *racer, bool on)
 {
-    if (on == RawField<bool>(self, 0x27D8))
+    if (on == racer->progress.out)
         return;
-    RawField<bool>(self, 0x27D8) = on;
+    racer->progress.out = on;
     if (on) {
-        self->m_lastDriveDir = CVec4(_mm_setzero_ps());
-        self->m_planner.Reset();
+        ((CB3AICar *)racer)->m_lastDriveDir = CVec4(_mm_setzero_ps());
+        ((CB3AICar *)racer)->m_planner.Reset();
         return;
     }
-    void *car = RawField<void *>(self, 0x2440);
-    RawField<float>(car, 0x1534) = 1.0f;
-    car = RawField<void *>(self, 0x2440);
-    if (RawField<int>(car, 0x1524) == 4)
-        RawField<int>(car, 0x1524) = 0;
+    CCarEntity *car = racer->progress.car;
+    car->m_1534 = 1.0f;
+    car = racer->progress.car;
+    if (car->m_powerslide == 4)
+        car->m_powerslide = 0;
 }
 
 // A frame's idle time of the pads a player may use (CInput::IdleTime, 0x181C0, inlined).
@@ -165,7 +158,7 @@ void CModeSlotsBase::UpdateCameras()
         bool paused = g_noFrontEndReturn;
         CPad *pad = (CPad *)&g_onlinePlayers[(&g_onlineActivePlayer)[(char)i]];
         if (!paused) {
-            if (RawField<unsigned char>(&g_playerCars[i], 0x13FC) & 0x10) {
+            if (g_playerCars[i].buttons & 0x10) {
                 if (!m_takedownCameras[i].armed) {
                     CStateMachine *flow = &g_playerFlows[i];
                     flow->Notify(8, 0);
@@ -190,7 +183,7 @@ void CModeSlotsBase::OnTakedown(CRacer *a, CRacer *b)
     RecordGoals((const CRaceEvent *)a, b);
     if (b->progress.kind == 0) {
         int player = b->progress.playerIndex;
-        if (a && *((char *)&g_options + 0x3B) && UseTakedownCamera(b, a)) {      // 0x004AE1DB
+        if (a && g_options.takedownCamera && UseTakedownCamera(b, a)) {
             if (m_takedownCameras[player].Check())
                 m_takedownCameras[player].Activate();
         }
@@ -202,15 +195,15 @@ void SModeSlot::Activate()
 {
     CRacer *racer = &g_raceState.racerPool[player];
     if (!active) {
-        target = RawField<CRacer *>(racer, 0x15A4);
+        target = racer->progress.lastTakedown;
         active = true;
         armed = true;
         time = 0.0f;
         m_0d = false;
-        m_0f = RawField<bool>(racer, 0x11EE);
+        m_0f = racer->progress.boostBar.m_boosting;
         g_timeScaleMode = 5;
         int slot = target->progress.slot;
-        if (RawField<int>(racer, 0x1320) == -1)
+        if (racer->progress.combo.m_signature == -1)
             ((CStateMachine *)&g_playerFlows[player])->Notify(9, (int)&slot);
         else
             ((CStateMachine *)&g_playerFlows[player])->Notify(0xB, (int)&slot);
@@ -223,11 +216,11 @@ void SModeSlot::Activate()
 void SModeSlot::Release()
 {
     CRacer *racer = &g_raceState.racerPool[player];
-    RawField<char>(racer, 0x245D) = 0;
-    SetModelOutInline((CB3AICar *)racer, false);
-    void *car = g_slotCars[racer->progress.slot].car;
-    if (RawField<int>(car, 0x1524) == 4)
-        RawField<int>(car, 0x1524) = 0;
+    racer->progress.m138D = false;
+    SetModelOutInline(racer, false);
+    CCarEntity *car = (CCarEntity *)g_slotCars[racer->progress.slot].car;
+    if (car->m_powerslide == 4)
+        car->m_powerslide = 0;
     g_timeScaleMode = 1;
     armed = false;
     active = false;
@@ -240,9 +233,9 @@ void SModeSlot::Release()
 bool SModeSlot::Check()
 {
     CRacer *racer = &g_raceState.racerPool[player];
-    CRacer *t = RawField<CRacer *>(racer, 0x15A4);
-    if (t && RawField<char>(t, 0x18FA) && !RawField<char>(racer, 0x18FA) && !active && t != target) {
-        float d = t->progress.time - RawField<float>(t, 0x140C);
+    CRacer *t = racer->progress.lastTakedown;
+    if (t && t->progress.crashing && !racer->progress.crashing && !active && t != target) {
+        float d = t->progress.time - t->progress.crashTime;
         if (d >= 0.0f && d <= krTriggerMaxAge)
             return true;
     }
@@ -259,7 +252,7 @@ void SModeSlot::Update()
         return;
     time = g_timeStep + time;
     CRacer *racer = &g_raceState.racerPool[player];
-    if (RawField<int>(racer, 0x134C) == 3 || RawField<bool>(racer, 0x18FA)) {
+    if (racer->progress.state == RACESTATE_FINISHED || racer->progress.crashing) {
         Release();
         return;
     }
@@ -273,10 +266,10 @@ void SModeSlot::Update()
     bool beforeWindowEnd = time < krSlotWindowTime;
     bool beforeEarlyEnd = krEarlyEndTime > time;
     bool aiMode = krEarlyEndTime > time;
-    if (RawField<bool>(racer, 0x27D8) && !beforeEarlyEnd) {
-        void *car = g_slotCars[racer->progress.slot].car;
-        if (RawField<int>(car, 0x1524) == 4)
-            RawField<int>(car, 0x1524) = 0;
+    if (racer->progress.out && !beforeEarlyEnd) {
+        CCarEntity *car = (CCarEntity *)g_slotCars[racer->progress.slot].car;
+        if (car->m_powerslide == 4)
+            car->m_powerslide = 0;
     }
     SetAIControlled((CB3AICar *)racer, beforeEarlyEnd);
     g_timeScaleMode = aiMode ? 5 : 1;
@@ -288,11 +281,11 @@ void SModeSlot::Update()
     if (armed && time >= krShowTargetTime && targetSlot != -1)
         armed = false;
     if (beforeEarlyEnd) {
-        if (m_0f && !RawField<bool>(racer, 0x11F1))
-            RawField<char>(racer, 0x2417) = 1;
-        RawField<bool>(racer, 0x245D) = beforeWindowEnd;
+        if (m_0f && !racer->progress.boostBar.m_55)
+            racer->progress.m1347 = true;
+        racer->progress.m138D = beforeWindowEnd;
     } else if (beforeWindowEnd) {
-        void *car = g_slotCars[racer->progress.slot].car;
-        RawField<unsigned char>(car, 0x1353) |= 0x18;
+        CCarEntity *car = (CCarEntity *)g_slotCars[racer->progress.slot].car;
+        car->m_flags1353 |= 0x18;
     }
 }

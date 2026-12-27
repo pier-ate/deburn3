@@ -80,7 +80,7 @@ void HandleMark(int unused, CNetMsgHeader *msg, CNetSession *session)
             }
             CNetPlayer *player = session->m_players[i];
             if (player)
-                player->pad4f5 = 1;
+                player->m_snapHeaderAcked = 1;
         }
     }
 }
