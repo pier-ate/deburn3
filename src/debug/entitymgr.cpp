@@ -527,7 +527,7 @@ SWallSection g_wallSections[2] = {      // 0x003F7660
 // neither their names nor their parameters are known. BuildWalls names 0x3F76B8 only as the end of its loop.
 typedef void (*DebugHook)();
 extern void NullFunction();
-static int HookReturnsZero() { return 0; }
+int HookReturnsZero() { return 0; }     // not static: the linker's /ORDER can name only public functions, and this copy can be the one it keeps
 #define HOOK_ZERO ((DebugHook)HookReturnsZero)
 DebugHook g_debugHooks[18] = {          // 0x003F76B0
     NullFunction, NullFunction, NullFunction, NullFunction, NullFunction, NullFunction, NullFunction, NullFunction, NullFunction,
