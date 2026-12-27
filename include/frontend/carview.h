@@ -11,13 +11,20 @@
 #include "core/vec4.h"
 #include "core/defs.h"             // CgsID
 
-// One showroom car (5 x 0x2470 bytes at 0x73F190; only a virtual at slot 2 and a flag are known).
+// One showroom car (5 x 0x2470 bytes at 0x73F190; a vehicle model: matrix at +0x10 with the position at +0x40, lights at
+// +0x6C, height of the front and rear axle at +0x560 / +0x568).
 struct CFeShowCar
 {
     void **vtbl;                        // +0x00 (slot 2, +8: release; called as thiscall)
-    char   m_04[0x65];
-    unsigned char flag;                 // +0x69
-    char   m_6a[0x2470 - 0x6a];
+    char   m_04[0x50 - 0x4];
+    char  *m_model;                     // +0x50 model data, its box at +0xE80
+    char   m_54[0x69 - 0x54];
+    unsigned char flag;                 // +0x69 the colour
+    char   m_6a[0x1970 - 0x6a];
+    int    m_carId[2];                  // +0x1970 a CgsID in two halves (-1: none)
+    char   m_1978[0x1980 - 0x1978];
+    int    m_category;                  // +0x1980 g_vehicleCategory of the car
+    char   m_1984[0x2470 - 0x1984];
 };
 #define g_feShowCars IN_OBJECT(g_world, 0x130790, CFeShowCar (*)[])  // 0x0073F190
 // The show cars are the AI drivers of a race: game/racers.h g_raceState.aiDrivers[5], table 0x3B1204.

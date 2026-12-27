@@ -238,14 +238,14 @@ bool CB3CarViewComponent::Prepare(bool flash, char m90)
     m_slotA = -1;
     m_slotB = -1;
     (*(CVec4 *)m_70).v = _mm_setzero_ps();
-    *(int *)((char *)&g_feShowCars[0] + 0x1970) = -1;
-    *(int *)((char *)&g_feShowCars[0] + 0x1974) = -1;
+    g_feShowCars[0].m_carId[0] = -1;
+    g_feShowCars[0].m_carId[1] = -1;
     int idx = FindCarIndex(-1);
-    *(int *)((char *)&g_feShowCars[0] + 0x1980) = idx == -1 ? 0 : g_vehicleCategory[idx];
-    *(int *)((char *)&g_feShowCars[1] + 0x1970) = -1;
-    *(int *)((char *)&g_feShowCars[1] + 0x1974) = -1;
+    g_feShowCars[0].m_category = idx == -1 ? 0 : g_vehicleCategory[idx];
+    g_feShowCars[1].m_carId[0] = -1;
+    g_feShowCars[1].m_carId[1] = -1;
     idx = FindCarIndex(-1);
-    *(int *)((char *)&g_feShowCars[1] + 0x1980) = idx == -1 ? 0 : g_vehicleCategory[idx];
+    g_feShowCars[1].m_category = idx == -1 ? 0 : g_vehicleCategory[idx];
     m_vehicle = 0;
     m_loadStep = 0;
     m_noiseState = 0;
@@ -304,7 +304,7 @@ void __stdcall RegisterVehicleValues(CB3CarViewComponent *MATCH_VOLATILE widget,
 {
     char name[16];
     char cfg[0x100];
-    CgsIDToString(*(CgsID *)((char *)&g_feShowCars[slot] + 0x1970), name);
+    CgsIDToString(*(CgsID *)g_feShowCars[slot].m_carId, name);
     char *p = name + 11;
     while (*p == ' ' && p >= name)
         *p-- = 0;
@@ -321,11 +321,8 @@ void CB3CarViewComponent::UnregisterValues(int slot)
     UnregisterValue(&m_phys[slot][1]);
 }
 
-// A show car (0x2470 bytes, from 0x73F190 on; a vehicle model): matrix at +0x10 with the position at +0x40, model data at
-// +0x50, lights at +0x6C, height of the front and rear axle at +0x560 / +0x568, car id at +0x1970. CFeShowCar names only
-// the vtable and the flag.
 static __forceinline char *ShowCar(int slot) { return (char *)&g_feShowCars[slot]; }
-static __forceinline CgsID ShowCarId(int slot) { return *(CgsID *)(ShowCar(slot) + 0x1970); }
+static __forceinline CgsID ShowCarId(int slot) { return *(CgsID *)g_feShowCars[slot].m_carId; }
 static __forceinline void ShowCarReset(int slot)
 {
     ((CB3PlayerCar *)ShowCar(slot))->SetCar(~(CgsID)0);
@@ -530,7 +527,7 @@ void CB3CarViewComponent::UpdateUnlockCamera(int dt)
     case 1: {
         CVec4 a, c;
         float u = m_shotTime * krSwingRate;
-        float *b = (float *)(*(char **)(ShowCar(m_slotB) + 0x50) + 0xE80);
+        float *b = (float *)(g_feShowCars[m_slotB].m_model + 0xE80);
         float h = b[1] - b[5];
         float bz = b[2];
         float lim = krFarthestDistance;
@@ -558,7 +555,7 @@ void CB3CarViewComponent::UpdateUnlockCamera(int dt)
     case 2: {
         CVec4 a, c;
         float u = m_shotTime * krSwingRate;
-        float *b = (float *)(*(char **)(ShowCar(m_slotB) + 0x50) + 0xE80);
+        float *b = (float *)(g_feShowCars[m_slotB].m_model + 0xE80);
         float h = b[1] - b[5];
         float bz = b[6];
         float lim = krFarthestDistance;
@@ -586,7 +583,7 @@ void CB3CarViewComponent::UpdateUnlockCamera(int dt)
     case 3: {
         CVec4 a, c;
         float u = m_shotTime * 0.5f;
-        float *b = (float *)(*(char **)(ShowCar(m_slotB) + 0x50) + 0xE80);
+        float *b = (float *)(g_feShowCars[m_slotB].m_model + 0xE80);
         float h = b[1] - b[5];
         float bx = b[0];
         float lim = 6.5f;
@@ -608,7 +605,7 @@ void CB3CarViewComponent::UpdateUnlockCamera(int dt)
         break;
     }
     case 4: {
-        float *b = (float *)(*(char **)(ShowCar(m_slotB) + 0x50) + 0xE80);
+        float *b = (float *)(g_feShowCars[m_slotB].m_model + 0xE80);
         m_cameraAngle = m_cameraAngle - ft * krSpinSpeed;
         if (m_cameraAngle > 360.0f)
             m_cameraAngle = m_cameraAngle - 360.0f;

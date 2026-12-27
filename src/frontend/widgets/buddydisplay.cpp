@@ -99,17 +99,27 @@ static inline void ResetSprite(CFeSpriteDef *s)
     s->size.y = 1.0f;
     SetWhite(s->colour);
 }
-// A picture for the state of a friend (textures at g_carSlots+0x5F0 to 0x60C).
-static inline int CarSlotIcon(int offset) { return *(int *)((char *)&g_carSlots + offset); }
+// The pictures for the state of a friend, in g_feIconTextures.
+enum
+{
+    BUDDY_ICON_PENDING = 124,
+    BUDDY_ICON_INVITED = 125,
+    BUDDY_ICON_JOIN = 126,
+    BUDDY_ICON_MESSAGE = 127,
+    BUDDY_ICON_BLOCKED = 128,
+    BUDDY_ICON_ONLINE = 130,
+    BUDDY_ICON_INVITE = 131,
+};
+static inline int BuddyIcon(int icon) { return (int)g_feIconTextures[icon]; }
 // Gives entry i the picture `icon`. Each statement must look the row up again.
 static __forceinline void SetBuddyIconAt(CB3BuddyDisplayComponent *w, int i, int icon)
 {
     w->m_icons[i - w->m_scroll].size = CVec2(krBuddyIconWidth, krBuddyIconHeight);
     w->m_icons[i - w->m_scroll].uv0 = g_iconRects[0].uv0;
     w->m_icons[i - w->m_scroll].uv1 = g_iconRects[0].uv1;
-    if (icon == 0x5FC)
+    if (icon == BUDDY_ICON_MESSAGE)
         w->m_icons[i - w->m_scroll].pivot = CVec2(0.0f, 0.5f);
-    w->m_icons[i - w->m_scroll].texture = CarSlotIcon(icon);
+    w->m_icons[i - w->m_scroll].texture = BuddyIcon(icon);
 }
 // WStrCmp (0x1B3150), inline, with the same results. RefreshPage needs it in this form: a do-while loop that steps `a` and
 // reaches `b` by its distance.
@@ -271,7 +281,7 @@ bool CB3BuddyDisplayComponent::Prepare(int arg)
     for (i = 0; i < 9; i++) {
         m_icons[i].size = CVec2(krBuddyIconWidth, krBuddyIconHeight);
         m_icons[i].colour = White();
-        m_icons[i].texture = CarSlotIcon(0x5FC);
+        m_icons[i].texture = BuddyIcon(BUDDY_ICON_MESSAGE);
         m_icons[i].uv0 = g_iconRects[0].uv0;
         m_icons[i].uv1 = g_iconRects[0].uv1;
         m_icons[i].pivot = CVec2(0.5f, 0.5f);
@@ -408,7 +418,7 @@ void CB3BuddyDisplayComponent::UpdateFrame(int arg)
         else
             m_rows[i - m_scroll].cell[1].draw = 0;
         if (hasInvite) {
-            SetBuddyIconAt(this, i, 0x60C);
+            SetBuddyIconAt(this, i, BUDDY_ICON_INVITE);
         } else {
             int msgs;
             e = BuddyApiFind(g_buddyClient.m_ref, name);
@@ -417,18 +427,18 @@ void CB3BuddyDisplayComponent::UpdateFrame(int arg)
             else
                 msgs = BuddyRosterMsgCount(e);
             if (msgs > 0) {
-                SetBuddyIconAt(this, i, 0x5FC);
+                SetBuddyIconAt(this, i, BUDDY_ICON_MESSAGE);
                 newMsg = true;
             } else if (hasJoin) {
-                SetBuddyIconAt(this, i, 0x5F8);
+                SetBuddyIconAt(this, i, BUDDY_ICON_JOIN);
             } else if (pending) {
-                SetBuddyIconAt(this, i, 0x5F0);
+                SetBuddyIconAt(this, i, BUDDY_ICON_PENDING);
             } else if (invited) {
-                SetBuddyIconAt(this, i, 0x5F4);
+                SetBuddyIconAt(this, i, BUDDY_ICON_INVITED);
             } else if (blocked) {
-                SetBuddyIconAt(this, i, 0x600);
+                SetBuddyIconAt(this, i, BUDDY_ICON_BLOCKED);
             } else if (state == 1 && !inGame) {
-                SetBuddyIconAt(this, i, 0x608);
+                SetBuddyIconAt(this, i, BUDDY_ICON_ONLINE);
             } else {
                 m_rows[i - m_scroll].cell[0].draw = 0;
             }
