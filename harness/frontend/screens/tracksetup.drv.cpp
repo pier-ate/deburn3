@@ -179,7 +179,7 @@ extern "C" __declspec(dllexport) void HarnessEntry(unsigned short count)
     g_s0F8.ShowMenuTwoCols(count);
     g_s0F8.ShowMenuOneCol(0);
     g_pickOut = PickRandomTrackA();
-    g_pickOut = PickRandomTrackAInRegion(g_s0F8.Mode());
+    g_pickOut = PickRandomTrackAInRegion(g_s0F8.m_state);
     g_s0F8.Update();
     g_items[0].InitChoice(0x3DB, g_choices, 12, 0, 0);
     g_items[1].InitRange(&g_range, 0x3DC, 0, 0);

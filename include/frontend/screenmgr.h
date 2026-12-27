@@ -5,7 +5,10 @@
 #ifndef FRONTEND_SCREENMGR_H
 #define FRONTEND_SCREENMGR_H
 
+#include <stddef.h>                     // offsetof
+#include "core/defs.h"                  // CgsID
 #include "frontend/felist.h"
+#include "frontend/menuoption.h"        // COption
 
 // The base of the screens. Update is the update of each frame, Release closes the screen.
 class CScreen
@@ -646,8 +649,50 @@ private:
     char m_data[0x18];
 };
 
+// The layout shared by the two event set-up screens (CB3SingleEventGameOptionsPage, CB3MultiplayerGameOptionsPage): the
+// player picks a region, a track and the number of opponents, or a crash event. "Random" is the first entry of the
+// region, track and event lists.
+class CEventOptionsScreen : public CScreen
+{
+public:
+    // Which value a row of the menu changes.
+    enum ERow { ROW_REGION, ROW_TRACK, ROW_CRASH_EVENT, ROW_OPPONENTS };
+
+    // The values of m_state.
+    enum EState { STATE_MENU, STATE_SCROLL };
+
+    // The result, read by the flow state that opened the screen.
+    CgsID          m_trackId;           // +0x08
+    CgsID          m_crashEventId;      // +0x10 0 = not a crash event
+    int            m_numOpponents;      // +0x18
+
+    int            m_1c;
+    int            m_mode;             // +0x20 the kind of event: decides the rows of the menu
+    CFeListPos     m_cursor;            // +0x24 the selected row and the number of rows
+    COption        m_options[8];        // +0x28 the rows
+    unsigned short m_minOpponents;      // +0xC8 the bounds of the opponents' row (a COptionRange)
+    unsigned short m_maxOpponents;      // +0xCA
+    int            m_regions[4];        // +0xCC ERegion; [0] = REGION_NONE, "random"
+    int            m_regionTexts[4];    // +0xDC
+    int            m_numRegions;        // +0xEC
+    CgsID          m_tracks[20];        // +0xF0 those of the chosen region
+    int            m_trackTexts[20];    // +0x190
+    int            m_numTracks;         // +0x1E0
+    CgsID          m_crashEvents[102];  // +0x1E8
+    int            m_crashEventTexts[102];  // +0x518
+    int            m_numCrashEvents;    // +0x6B0
+    int            m_region;            // +0x6B4 the chosen entry of each list
+    int            m_track;             // +0x6B8
+    int            m_crashEvent;        // +0x6BC
+    int            m_opponents;         // +0x6C0
+    int            m_state;             // +0x6C4 EState
+};
+typedef char CheckLayout_CEventOptionsScreen[sizeof(CEventOptionsScreen) == 0x6C8 &&
+                                             offsetof(CEventOptionsScreen, m_crashEvents) == 0x1E8 &&
+                                             offsetof(CEventOptionsScreen, m_region) == 0x6B4 ? 1 : -1];
+
 // size <= 0x6c8
-class CB3SingleEventGameOptionsPage : public CScreen
+class CB3SingleEventGameOptionsPage : public CEventOptionsScreen
 {
 public:
     void Update();
@@ -659,8 +704,6 @@ public:
     void ShowMenuTwo(unsigned short count); // 0x8D490 (this=EDI, count on the stack, ret 4): two bodies, columns 2
     void ShowMenuMode2(unsigned short count);   // the same code for mode 2, at 0x8D490
     void ShowMenuThree(unsigned short count);   // 0x8D330 (this=EDI, count on the stack, ret 4): three bodies, columns 3
-private:
-    char m_data[0x6c4];
 };
 
 // size <= 0x13b0
@@ -1274,7 +1317,7 @@ private:
 };
 
 // size <= 0x6c8
-class CB3MultiplayerGameOptionsPage : public CScreen
+class CB3MultiplayerGameOptionsPage : public CEventOptionsScreen
 {
 public:
     void Update();
@@ -1284,10 +1327,6 @@ public:
     void ShowMenuTwoCols(unsigned short count);   // 0x79A00 (this=EDI, count on the stack, ret 4): two columns, 2 items
     void ShowMenuThreeCols(unsigned short count); // 0x79880 (this=EDI, count on the stack, ret 4): three columns, 3 items
     void ShowMenuOneCol(unsigned short count);    // 0x79B20 (this=EDI, count on the stack, ret 4): one column, 1 item (modes 2 and 3)
-    int  Mode() const { return m_mode; }   // +0x6C4 (0 or 1 while the screen is idle)
-private:
-    char m_data[0x6c0];
-    int  m_mode;
 };
 
 #include "core/vec4.h"
