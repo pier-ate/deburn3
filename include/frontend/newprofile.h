@@ -18,15 +18,9 @@ void FeProfileMenuKey(CB3MyBurnoutProfileCreateNewPage *screen, int key);
 // 0x7D8B0 (mode=EDI, screen=ESI): opens the prompt for a state.
 void FeProfileMenuSetup(int mode, CB3MyBurnoutProfileCreateNewPage *screen);
 
-// Field view of CB3MyBurnoutProfileLoadPage (g_screenMgr+0x17D8).
-struct SSimpleScreenView
-{
-    void           *vtable;             // +0x00
-    int             state;              // +0x04
-    unsigned short *text;               // +0x08 text buffer (0x100 characters)
-};
-
-// 0x7E0D0 (screen=ESI; called with g_screenMgr.m_s17D8 from 0x68980): the save-delete screen's start.
+// 0x7E0D0 (screen=ESI; called with g_screenMgr.m_myBurnoutProfileLoad from 0x68980): opens the LOAD PROFILE screen.
 bool PrepareProfileLoadPage(CB3MyBurnoutProfileLoadPage *screen);
+// 0x7E660 (src/frontend/screens/choicebox.cpp): hands an event of the save system to the LOAD PROFILE screen.
+void SaveMenuKey(CB3MyBurnoutProfileLoadPage *s, int key);
 
 #endif

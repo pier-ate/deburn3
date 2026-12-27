@@ -238,7 +238,7 @@ bool CB3CarStatsComponent::Open(bool b)
     return true;
 }
 void CFeFade::Reset() { g_ssSink[48] = (int)this; g_ssClob(); }
-extern "C" __declspec(dllexport) void HarnessEntryOpen(CCarShowView *s, int shade, CgsID owner, bool a, bool b, bool c,
+extern "C" __declspec(dllexport) void HarnessEntryOpen(CB3CarSelectPage *s, int shade, CgsID owner, bool a, bool b, bool c,
                                                        CgsID car, int colour)
 {
     OpenCarShow(s, shade, owner, a, b, c, car, colour);

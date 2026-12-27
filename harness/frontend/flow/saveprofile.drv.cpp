@@ -31,7 +31,7 @@ void *volatile g_escape1EC[] = { &g_saveFromStart };
 // 0x64500 FlowPickNext: no arguments.
 __declspec(noinline) void FlowPickNext() { W4A_NEEDS_ALIGNED(); g_clob(); g_sink[0] = 1; g_clob(); }
 // 0x7FC60 NameEntryKey: key=EAX, s=ECX.
-void NameEntryKey(SNameEntryFlow *s, int key)
+void NameEntryKey(CB3MyBurnoutProfileSavePage *s, int key)
 {
     g_sink[1] = key;
     g_sink[2] <<= (int)s;
@@ -39,7 +39,7 @@ void NameEntryKey(SNameEntryFlow *s, int key)
     g_clob();
 }
 // 0x7FFE0 ConfirmNameEntry: s=ESI (kept).
-void ConfirmNameEntry(SNameEntryFlow *s)
+void ConfirmNameEntry(CB3MyBurnoutProfileSavePage *s)
 {
     W4A_NEEDS_ALIGNED();
     g_clob();
@@ -48,14 +48,14 @@ void ConfirmNameEntry(SNameEntryFlow *s)
     g_sink[4] = (int)s;
 }
 // 0x800C0 ScreenFinishLoadStep: s=EAX.
-void ScreenFinishLoadStep(SScreenState *s)
+void ScreenFinishLoadStep(CB3MyBurnoutProfileSavePage *s)
 {
     g_sink[5] = (int)s;
     W4A_NEEDS_ALIGNED();
     g_clob();
 }
 // 0x7F040 OpenNameEntry: s=ESI (kept).
-bool OpenNameEntry(SNameEntryFlow *s)
+bool OpenNameEntry(CB3MyBurnoutProfileSavePage *s)
 {
     W4A_NEEDS_ALIGNED();
     g_clob();
@@ -64,7 +64,7 @@ bool OpenNameEntry(SNameEntryFlow *s)
     return g_sink[7] != (int)s;
 }
 // 0x7F9D0 ShowSaveMessage: s=ESI, kind=EDI (both kept across the calls).
-void ShowSaveMessage(SNameEntryFlow *s, int kind)
+void ShowSaveMessage(CB3MyBurnoutProfileSavePage *s, int kind)
 {
     W4A_NEEDS_ALIGNED();
     g_clob();

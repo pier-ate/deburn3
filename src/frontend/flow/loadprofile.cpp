@@ -32,11 +32,6 @@
 #include "core/textbank.h"
 #include "core/conv.h"
 
-#define g_race_2D09C IN_OBJECT(g_game, 0x2d09c, bool *)  // 0x004D423C (g_game+0x2D09C: profile reset pending)
-
-struct SScreenState;
-void SaveMenuKey(SScreenState *s, int key);     // 0x7E660 (screens/choicebox.cpp)
-
 // FUNCTION: 0x00068980 ?OnMessage@CB3MyBurnoutProfileLoadState@@UAEXHHHH@Z
 // Enter: opens the screen. Update: runs the save system. Results: 3 = back (to state 0x338, or 0x4F0 after a
 // profile reset), 4 = on to state 0xC0 (clears the reset flag), then as event 0x31 (no `break`), 0x2E..0x3A = events
@@ -44,18 +39,18 @@ void SaveMenuKey(SScreenState *s, int key);     // 0x7E660 (screens/choicebox.cp
 // The order of the cases must stay, and in case 0x30 `return` for 1/4/5/8 but `break` for 3/6/7.
 void CB3MyBurnoutProfileLoadState::OnMessage(int msg, int a, int b, int c)
 {
-    SScreenState *screen = (SScreenState *)&g_screenMgr.m_myBurnoutProfileLoad;
+    CB3MyBurnoutProfileLoadPage *screen = &g_screenMgr.m_myBurnoutProfileLoad;
     switch (msg) {
     case FLOW_MSG_RESULT:
         switch (b) {
         case 3:
-            if (!g_race_2D09C)
+            if (!g_frontEnd.m_profileResetPending)
                 g_menuFlow.SetState(kMenuStateMyBurnoutProfile, 0);
             else
                 g_menuFlow.SetState(kMenuStateBootMemoryCard, 0);
             break;
         case 4:
-            g_race_2D09C = false;
+            g_frontEnd.m_profileResetPending = false;
             g_menuFlow.SetState(kMenuStateMainMenu, 0);
         case 0x31:
             SaveMenuKey(screen, 0x31);

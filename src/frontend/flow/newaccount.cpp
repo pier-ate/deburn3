@@ -32,32 +32,6 @@
 #include "frontend/online/nameentry.h"
 #include "audio/musicplayerdata.h"
 
-struct SFlowState154 : CState
-{
-    int           m_month;                 // +0x18 (set to 1 on entry: SEaAccount's first words)
-    int           m_day;                 // +0x1C
-    int           m_year;                 // +0x20 0x7C8
-    char          m_name[0x20];         // +0x24 account name
-    char          m_password[0x20];     // +0x44
-    char          m_email[0x80];        // +0x64
-    char          m_country[3];         // +0xE4 e.g. "us"
-    char          m_language[3];        // +0xE7 e.g. "en"
-    char          m_spamA;                 // +0xEA
-    char          m_spamB;                 // +0xEB
-    char          m_male;                 // +0xEC
-    char          m_ed;                 // +0xED
-    char          m_pad_ee[2];
-    char          m_created;                 // +0xF0 account was created
-    char          m_pad_f1[3];
-    int           m_screen;                 // +0xF4 which of the three screens is up
-};
-typedef char CheckSize_SFlowState154[sizeof(SFlowState154) == 0xF8 ? 1 : -1];
-
-static inline SFlowState154 *View(CB3OnlineCreateAccountState *s)
-{
-    return static_cast<SFlowState154 *>(static_cast<CState *>(s));
-}
-
 // The screen slots of g_screenMgr hold the opaque C_vt_* types; these are the account screen views.
 #define FORMSCREEN  (reinterpret_cast<CB3CreateAccount1MenuPage *>(&g_screenMgr.m_createAccount1Menu))    // 0x564284
 #define DOBSCREEN   (reinterpret_cast<CB3CreateAccount2MenuPage *>(&g_screenMgr.m_createAccount2Menu))    // 0x564350
@@ -68,7 +42,7 @@ static inline SFlowState154 *View(CB3OnlineCreateAccountState *s)
 // screen (b); s->m_screen is that screen. A finished account's name and password are copied for the sign-in.
 void CB3OnlineCreateAccountState::OnMessage(int msg, int a, int b, int c)
 {
-    SFlowState154 *s = View(this);
+    CB3OnlineCreateAccountState *s = this;
     switch (msg) {
     case STATEMSG_NOTIFY:
         switch (b) {
@@ -88,7 +62,7 @@ void CB3OnlineCreateAccountState::OnMessage(int msg, int a, int b, int c)
                 {
                     s->m_created = 1;
                     const char *p = s->m_name;
-                    char *dst = (char *)&g_menuFlow + 0x648;
+                    char *dst = g_menuFlow.m_onlineLoginToLobby.m_name;
                     char ch;
                     do {
                         ch = *p;
@@ -96,7 +70,7 @@ void CB3OnlineCreateAccountState::OnMessage(int msg, int a, int b, int c)
                         p++;
                         dst++;
                     } while (ch != 0);
-                    dst = (char *)&g_menuFlow + 0x67A;
+                    dst = g_menuFlow.m_onlineLoginToLobby.m_password;
                     p = s->m_password;
                     do {
                         ch = *p;

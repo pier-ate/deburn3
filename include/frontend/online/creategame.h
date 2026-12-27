@@ -4,6 +4,7 @@
 #define FRONTEND_ONLINE_CREATEGAME_H
 
 #include "frontend/online/onlinescreens.h"
+#include "frontend/online/lobbypage.h"  // SLobbyGameInfo
 #include "frontend/menudesc.h"
 
 class CB3OnlineGameCreateOptionsPage : public CScreen
@@ -22,12 +23,9 @@ public:
     void RefreshHelpText();                  // 0x98BC0 (this EAX): rebuilds the help text and its box
     void BuildHelpText();               // 0x98D20 (this ESI): joins the key-hint strings into m_helpText
 
-    const char *m_initialName;                   // +0x04 the name to edit (UTF-8; 0 = the lobby name), set by the caller
-    const char *m_initialPassword;                   // +0x08 the password to edit (UTF-8; 0 = none)
-    int  m_initialNumPlayers;                          // +0x0C initial value of the page-3 list (m_numPlayers)
-    char m_pad10[0x20 - 0x10];
-    int  m_initialInvite;                          // +0x20 initial value of the page-2 list (m_invite, low byte)
-    char m_pad24[0x40 - 0x24];
+    // +0x04 the game being made. The screen starts from its name (UTF-8; 0 = the player's name), password (0 = none), number of
+    // players and m_invite, and writes them back when it is accepted.
+    SLobbyGameInfo m_game;
     unsigned short m_row;                // +0x40 the keyboard page (2: list at m_invite, 3: list at m_numPlayers)
     unsigned short m_numRows;                // +0x42 (header columns)
     SMenuBody m_bodies[4];                  // +0x44 the four menu bodies handed to CB3VOptionsSelectComponent::OpenList

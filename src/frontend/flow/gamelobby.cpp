@@ -66,7 +66,7 @@ struct SLobbyRaceBlock
 };
 #define g_lobbyRace (*(SLobbyRaceBlock *)&g_numEventPlayers)
 
-#define g_gameOptionsScreen IN_OBJECT(g_screenMgr, 0xb570, unsigned char (*)[])  // 0x00564900 the game-setup screen (g_screenMgr.m_sB570, CB3OnlineGameOptionsPageStorage)
+#define g_gameOptionsScreen (*(CB3OnlineGameOptionsPage *)&g_screenMgr.m_onlineGameOptions)     // 0x00564900 the game-setup screen
 
 extern const int g_listClassOfCategory[8] = { 0, 1, 2, 3, 4, 5, 6, 9 }; // 0x0038DF64 vehicle class -> list class
 // A 64-bit id from its two halves (stored apart in the lobby records). Must go through the union.
@@ -90,9 +90,9 @@ void CLobbyFlowState::RejoinResult(int result)
         SLobbyGameInfo &info = w.info;
         CB3OnlineLobbyPage *scr = LobbyScreen();
         g_netSession.m_lobby.GetGameInfo(&info);
-        g_netSession.m_lobby.GetGameParams((SLobbyGameParams *)&scr->At<char>(0x131C));
-        scr->At<unsigned>(0x1330) |= 1;
-        scr->At<char>(0x13A8) = 1;
+        g_netSession.m_lobby.GetGameParams(&scr->m_params);
+        scr->m_params.m_params[2] |= CB3OnlineLobbyPage::PARAM_IN_LOBBY;
+        scr->m_paramsChanged = true;
         m_done = 1;
         scr->Open((int)info.m_name);
         break;
@@ -106,9 +106,9 @@ CgsID __stdcall PickRandomTrackInRegion(int region);    // 0x9ADB0
 // Opens the lobby screen on the joined game's parameters. OnMessage must have it in each of its three arms.
 static __forceinline void OpenJoinedGame(CLobbyFlowState *st, CB3OnlineLobbyPage *scr, const SLobbyGameInfo &info)
 {
-    g_netSession.m_lobby.GetGameParams((SLobbyGameParams *)&scr->At<char>(0x131C));
-    scr->At<unsigned>(0x1330) |= 1;
-    scr->At<char>(0x13A8) = 1;
+    g_netSession.m_lobby.GetGameParams(&scr->m_params);
+    scr->m_params.m_params[2] |= CB3OnlineLobbyPage::PARAM_IN_LOBBY;
+    scr->m_paramsChanged = true;
     st->m_done = 1;
     scr->Open((int)info.m_name);
 }
@@ -189,16 +189,16 @@ void CB3OnlineLobbyState::OnMessage(int msg, int a, int b, int c)
                 if (_stricmp(g_netSession.m_lobby.m_game->m_owner, g_netSession.m_lobby.m_userName) != 0
                     || prev->m_id != kMenuStateOnlineLoginToLobby) {
                     OpenJoinedGame(st, scr, info);
-                } else if (g_gameOptionsScreen[0x701] == 0 && g_gameOptionsScreen[0x702] == 0) {
+                } else if (!g_gameOptionsScreen.m_randomRegion && !g_gameOptionsScreen.m_randomTrack) {
                     OpenJoinedGame(st, scr, info);
                 } else {
                     CgsID track;
-                    if (info.m_mode >= 2 && info.m_mode <= 4) {
+                    if (info.m_mode >= CB3OnlineGameOptionsPage::MODE_TEAM_CRUSH && info.m_mode <= CB3OnlineGameOptionsPage::MODE_PARTY_CRASH) {
                         CgsID ev = PickRandomCrashEvent();
                         info.m_eventLo = (unsigned)ev;
                         info.m_eventHi = (unsigned)(ev >> 32);
                         track = GetEventTrack(ev);
-                    } else if (g_gameOptionsScreen[0x701] != 0) {
+                    } else if (g_gameOptionsScreen.m_randomRegion) {
                         track = PickRandomTrackB();
                     } else {
                         CgsID cur;
@@ -208,21 +208,21 @@ void CB3OnlineLobbyState::OnMessage(int msg, int a, int b, int c)
                     }
                     info.m_trackLo = (unsigned)track;
                     info.m_trackHi = (unsigned)(track >> 32);
-                    SLobbyGameInfo &rec = scr->At<SLobbyGameInfo>(0x12E0);
+                    SLobbyGameInfo &rec = scr->m_gameInfo;
                     rec = info;
                     g_tourTrack = JoinId(rec.m_trackLo, rec.m_trackHi);
                     g_tourEvent = JoinId(rec.m_eventLo, rec.m_eventHi);
                     scr->Open((int)rec.m_name);
-                    scr->At<char>(8) = 1;
+                    scr->m_gameInfoChanged = true;
                     st->m_done = 1;
                 }
             } else if (prev->m_id == kMenuStateOnlineBuddies && *(CgsID *)g_lobbyRace.m_ids[0] != 0) {
                 OpenJoinedGame(st, scr, info);
             } else {
-                scr->At<int>(0x1394) = (unsigned char)info.m_1b[2];
-                scr->At<int>(0x1398) = (unsigned char)info.m_18[1];
+                scr->m_seriesLock = (unsigned char)info.m_seriesLock;
+                scr->m_redTeamSeriesLock = (unsigned char)info.m_redTeamSeriesLock;
                 st->m_done = 0;
-                scr->At<char>(9) = 1;
+                scr->m_chooseTeam = true;
                 st->ShowLobbyCar();
             }
             CUtf8Text name;
@@ -243,9 +243,9 @@ void CB3OnlineLobbyState::OnMessage(int msg, int a, int b, int c)
         if (st->m_done != 1 && g_inLobbyGame && (g_netSession.m_lobby.m_game->m_sysFlags & 0x80000) != 0) {
             st->m_done = 1;
             g_feFade.CloseScreen();
-            g_netSession.m_lobby.GetGameParams((SLobbyGameParams *)&scr->At<char>(0x131C));
-            scr->At<unsigned>(0x1330) |= 1;
-            scr->At<char>(0x13A8) = 1;
+            g_netSession.m_lobby.GetGameParams(&scr->m_params);
+            scr->m_params.m_params[2] |= CB3OnlineLobbyPage::PARAM_IN_LOBBY;
+            scr->m_paramsChanged = true;
             SLobbyGameInfo info;
             g_netSession.m_lobby.GetGameInfo(&info);
             scr->Open((int)info.m_name);
@@ -263,9 +263,9 @@ void CLobbyFlowState::ApplyHostResult(int result)
     if (result >= 0) {
         if (result > 2) {
             if (result == 3) {
-                g_netSession.m_lobby.GetGameParams((SLobbyGameParams *)&scr->At<char>(0x131C));
-                scr->At<unsigned>(0x1330) |= 1;
-                scr->At<char>(0x13A8) = 1;
+                g_netSession.m_lobby.GetGameParams(&scr->m_params);
+                scr->m_params.m_params[2] |= CB3OnlineLobbyPage::PARAM_IN_LOBBY;
+                scr->m_paramsChanged = true;
                 SLobbyGameInfo info;
                 g_netSession.m_lobby.GetGameInfo(&info);
                 scr->Open((int)info.m_name);
@@ -273,17 +273,17 @@ void CLobbyFlowState::ApplyHostResult(int result)
             }
         } else {
             m_done = 1;
-            void *staged = &g_screenMgr.m_carSelect;
-            g_onlineCarId = FieldAt<int>(staged, 8);
-            g_onlineCarIdHi = FieldAt<int>(staged, 0xC);
-            g_tourRaceArgs[0] = FieldAt<int>(staged, 0x28);
-            SLobbyGameParams *p = (SLobbyGameParams *)&scr->At<char>(0x131C);
+            CB3CarSelectPage *staged = &g_screenMgr.m_carSelect;
+            g_onlineCarId = ((SCarId &)staged->m_car).lo;
+            g_onlineCarIdHi = ((SCarId &)staged->m_car).hi;
+            g_tourRaceArgs[0] = staged->m_colour;
+            SLobbyGameParams *p = &scr->m_params;
             g_netSession.m_lobby.GetGameParams(p);
             p->m_params[0] = g_onlineCarId;
             p->m_params[1] = g_onlineCarIdHi;
             ((char *)&p->m_params[2])[3] = 0;
             p->m_params[2] |= (g_tourRaceArgs[0] << 24) | 1;
-            scr->At<char>(0x13A8) = 1;
+            scr->m_paramsChanged = true;
             SLobbyGameInfo info;
             g_netSession.m_lobby.GetGameInfo(&info);
             scr->Open((int)info.m_name);
@@ -360,18 +360,18 @@ void CLobbyFlowState::HandleResult(int result)
         break;
     case 35:
         m_done = 2;
-        OpenOnlineGameOptions(&LobbyScreen()->At<char>(0x12E0), g_gameOptionsScreen, false);
+        OpenOnlineGameOptions(&LobbyScreen()->m_gameInfo, &g_gameOptionsScreen, false);
         break;
     case 36:
         g_menuFlow.SetState(kMenuStateOnlineBuddies, 0);
         break;
     case 42:
         m_done = 4;
-        ((CB3OnlineFeedbackPage *)&g_screenMgr.m_onlineFeedback)->Activate((const unsigned short *)&LobbyScreen()->At<char>(0x50), 0);
+        ((CB3OnlineFeedbackPage *)&g_screenMgr.m_onlineFeedback)->Activate((const unsigned short *)LobbyScreen()->m_playerName, 0);
         break;
     case 44:
         m_done = 4;
-        OnlineListOpenOn(&g_screenMgr.m_onlinePlayerStats, &LobbyScreen()->At<char>(0x50));
+        OnlineListOpenOn(&g_screenMgr.m_onlinePlayerStats, LobbyScreen()->m_playerName);
         break;
     }
 }
@@ -386,18 +386,18 @@ void CLobbyFlowState::ApplyResult(int result)
         if (result > 2) {
             if (result == 3) {
                 m_done = 1;
-                g_netSession.m_lobby.GetGameParams((SLobbyGameParams *)&scr->At<char>(0x131C));
-                scr->At<unsigned>(0x1330) |= 1;
-                scr->At<char>(0x13A8) = 1;
-                scr->Open(scr->At<int>(0x12E0));
+                g_netSession.m_lobby.GetGameParams(&scr->m_params);
+                scr->m_params.m_params[2] |= CB3OnlineLobbyPage::PARAM_IN_LOBBY;
+                scr->m_paramsChanged = true;
+                scr->Open((int)scr->m_gameInfo.m_name);
             }
         } else {
-            g_onlineRaceType = scr->At<int>(0x12F4);
-            g_tourTrack = JoinId(scr->At<unsigned>(0x12EC), scr->At<unsigned>(0x1300));
-            g_tourEvent = JoinId(scr->At<unsigned>(0x1304), scr->At<unsigned>(0x1308));
+            g_onlineRaceType = scr->m_gameInfo.m_mode;
+            g_tourTrack = JoinId(scr->m_gameInfo.m_trackLo, scr->m_gameInfo.m_trackHi);
+            g_tourEvent = JoinId(scr->m_gameInfo.m_eventLo, scr->m_gameInfo.m_eventHi);
             m_done = 1;
-            scr->Open(scr->At<int>(0x12E0));
-            scr->At<char>(8) = 1;
+            scr->Open((int)scr->m_gameInfo.m_name);
+            scr->m_gameInfoChanged = true;
         }
     }
 }
@@ -426,9 +426,9 @@ void CLobbyFlowState::ShowLobbyCar()
     CLobbyClient *lobby = &g_netSession.m_lobby;
     int sel;
     if (info.m_mode == 1 && g_localPlayerKey.m_32)
-        sel = ((unsigned char *)&info)[0x19];
+        sel = (unsigned char)info.m_redTeamSeriesLock;
     else
-        sel = ((unsigned char *)&info)[0x1D];
+        sel = (unsigned char)info.m_seriesLock;
     if (sel == 0) {
         cls = 7;
     } else if (sel == 1) {
@@ -444,7 +444,7 @@ void CLobbyFlowState::ShowLobbyCar()
                     cls = g_vehicleCategory[FindCarIndex(car)];
             } else {
                 CNetPlayer *player = g_netSession.FindPlayer(g_netSession.GetHostId());
-                CgsID car = *(CgsID *)((char *)player + 0x4D8);
+                CgsID car = OnlinePlayerVehicle(player);
                 if (car)
                     cls = g_vehicleCategory[FindCarIndex(car)];
             }
@@ -475,7 +475,7 @@ show:
         isTeam = true;
     else
         isTeam = false;
-    CarShow().m_phase = 0;
+    CarShow().m_player = 0;
     // The flag: the first player's car id (0x463B70, 64 bits) is set.
     ::OpenCarShow(&CarShow(), g_listClassOfCategory[cls], owner, isTeam, 1, *(CgsID *)&g_onlineCarId != 0, 0, 0);
 }
@@ -492,9 +492,9 @@ void CLobbyFlowState::JoinResult(int result)
         SLobbyGameInfo &info = w.info;
         CB3OnlineLobbyPage *scr = LobbyScreen();
         g_netSession.m_lobby.GetGameInfo(&info);
-        g_netSession.m_lobby.GetGameParams((SLobbyGameParams *)&scr->At<char>(0x131C));
-        scr->At<unsigned>(0x1330) |= 1;
-        scr->At<char>(0x13A8) = 1;
+        g_netSession.m_lobby.GetGameParams(&scr->m_params);
+        scr->m_params.m_params[2] |= CB3OnlineLobbyPage::PARAM_IN_LOBBY;
+        scr->m_paramsChanged = true;
         m_done = 1;
         scr->Open((int)info.m_name);
         break;

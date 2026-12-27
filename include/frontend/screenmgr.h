@@ -5,7 +5,11 @@
 #ifndef FRONTEND_SCREENMGR_H
 #define FRONTEND_SCREENMGR_H
 
+#include <stddef.h>                     // offsetof
+#include "core/defs.h"                  // CgsID
+#include "core/vec2.h"
 #include "frontend/felist.h"
+#include "frontend/menuoption.h"        // COption
 
 // The base of the screens. Update is the update of each frame, Release closes the screen.
 class CScreen
@@ -36,6 +40,38 @@ public:
     virtual void AddRow(int arg) = 0;
     virtual void ReplaceRow(int arg) = 0;
 };
+
+// What the four online result boards share (screens/boardbase.cpp and boardinput.cpp, where the functions are members of
+// CB3OnlineCrashResultsPage): the place of the table, the button prompts and the state.
+class CResultBoardPage : public CScreenItemI14
+{
+public:
+    // The values of m_state.
+    enum EState
+    {
+        STATE_BOARD,                    // 0 the board is up
+        STATE_ASK_QUIT,                 // 1 "are you sure you want to quit?"
+        STATE_ASK_LEAVE,                // 2 "not all racers have finished"
+        STATE_COUNTDOWN,                // 3 "leaving in .. seconds"
+        STATE_WAIT_OTHERS               // 4 "waiting for other players"
+    };
+
+    // +0x04: padding (CVec2 is 8-byte aligned)
+    CVec2            m_anchor;          // +0x08 of the table
+    CVec2            m_pivot;           // +0x10
+    CVec2            m_size;            // +0x18
+    bool             m_canGoBack;       // +0x20 m_buttons has one of the back buttons
+    bool             m_canAccept;       // +0x21 .. of the accept buttons
+    char             m_pad22[2];
+    int              m_state;           // +0x24 EState
+    float            m_shownTime;       // +0x28 how long the board has been up; it leaves by itself after 115 s
+    float            m_countdown;       // +0x2C the seconds left in STATE_COUNTDOWN
+    unsigned short  *m_countdownText;   // +0x30 128 characters
+    // +0x34: padding
+    unsigned __int64 m_buttons;         // +0x38 the prompts shown (CB3PromptsComponent::Prepare)
+};
+typedef char CheckLayout_CResultBoardPage[sizeof(CResultBoardPage) == 0x40 && offsetof(CResultBoardPage, m_anchor) == 8 &&
+                                          offsetof(CResultBoardPage, m_state) == 0x24 && offsetof(CResultBoardPage, m_buttons) == 0x38 ? 1 : -1];
 
 // The base of the entries of the debug menu.
 class CScreenItemI15
@@ -283,15 +319,61 @@ private:
     char m_data[0x390];
 };
 
+// What the screen after an event consists of; CB3PostEventPage adds the two virtual functions.
+struct CMaskScreenView : public CScreen
+{
+    // The values of m_promptKind.
+    enum EPromptKind
+    {
+        PROMPT_NONE,                    // 0 the results are up
+        PROMPT_QUIT,                    // 1 "are you sure you want to quit?"
+        PROMPT_LEAVE,                   // 2 "not all racers have finished"
+        PROMPT_COUNTDOWN                // 3 "leaving in .. seconds"
+    };
+
+    CFeListPos            m_list;           // +0x04 the menu's cursor and count
+    CMenuItem             m_items[4];       // +0x08
+    const unsigned short *m_caption;        // +0x28 the title's text; 0 = none
+    signed char           m_results[4];     // +0x2C the result (CFeFade::m_result) of each menu item
+    unsigned __int64      m_mask;           // +0x30 the prompts shown (CB3PromptsComponent::Prepare)
+    int                   m_promptKind;     // +0x38 EPromptKind
+    float                 m_finishedTime;   // +0x3C how long all players have been finished
+    float                 m_countdown;      // +0x40 the seconds left in PROMPT_COUNTDOWN
+    unsigned short       *m_countdownText;  // +0x44 128 characters
+    bool                  m_loadingShown;   // +0x48
+    bool                  m_canGoBack;      // +0x49 m_mask has one of the back buttons
+    bool                  m_canAccept;      // +0x4A .. of the accept buttons
+    bool                  m_lastPage;       // +0x4B
+    bool                  m_backKeepsMenus; // +0x4C
+    bool                  m_medalPending;   // +0x4D
+
+    void RefreshButtons();              // 0x87860 (this=EAX)
+    // 0x87900 (this=EBX, a=AL, list=ECX, id on the stack, ret 4).
+    void Init(bool a, const unsigned short *list, int id);
+    // 0x87600 (this=EDI, one stack argument, ret 4).
+    void BuildMenu(bool flag);
+    // 0x87AD0 / 0x87B40 / 0x87BA0 / 0x87C30 / 0x87CB0 (this=EAX).
+    bool OpenResults(const unsigned short *list, bool a);    // list=ECX, a on the stack, ret 4
+    bool OpenStats(const unsigned short *list, bool a);    // list=ECX, a on the stack, ret 4
+    bool OpenTotals(bool a, const unsigned short *list);    // both on the stack, ret 8
+    bool PromptConfirm();               // 0x87C30
+    bool PromptSelect();                // 0x87CB0
+    void PromptCountdown();             // 0x88380 (this=EAX): counts the prompt down; ends it when everyone finished
+    void UpdateAutoLeave();                  // 0x887C0 (this=ESI): the countdown (115 s) ends the screen
+    void UpdateInput(struct COnlinePlayerInput *player);   // 0x87F40 (this=EDI, player on the stack, ret 4)
+    void UpdateResults(struct COnlinePlayerInput *player);   // 0x88490 (this=ESI, player on the stack, ret 4)
+    bool PromptCountdownStart();                  // 0x87D30 (this=EAX)
+};
+typedef char CheckLayout_CMaskScreenView[sizeof(CMaskScreenView) == 0x50 && offsetof(CMaskScreenView, m_caption) == 0x28 &&
+                                         offsetof(CMaskScreenView, m_mask) == 0x30 ? 1 : -1];
+
 // size <= 0x50
-// The screen after an event: results and statistics (its members: frontend/posteventpage.h).
-class CB3PostEventPage : public CScreen
+// The screen after an event: results and statistics.
+class CB3PostEventPage : public CMaskScreenView
 {
 public:
     void Update();
     void Release();
-private:
-    char m_data[0x4c];
 };
 
 // size <= 0xc
@@ -313,9 +395,12 @@ public:
     bool Activate();                    // 0x6FCF0 (this=ESI)
     void Restart();                  // 0x709E0 (this=EAX)
     void OnSaveEvent(int key);           // 0x70400 (this=ESI, key=ECX: 0x2E..0x3C of the save-confirm flow)
-private:
-    char m_data[0xc];
+
+    int   m_state;                      // +0x04 the step: 0 asks for autosave, 2 loads, ... (Update)
+    float m_stateTime;                  // +0x08 seconds since the step began
+    unsigned short *m_text;             // +0x0C 0x100 characters
 };
+typedef char CheckSize_CB3AutoSavePage[sizeof(CB3AutoSavePage) == 0x10 ? 1 : -1];
 
 // size <= 0xf0
 class CB3OnlineGameCreateOptionsPageStorage : public CScreen
@@ -427,15 +512,13 @@ private:
 
 // size <= 0x40
 // The results board of an online event with lap times.
-class CB3RaceResultsPage : public CScreenItemI14
+class CB3RaceResultsPage : public CResultBoardPage
 {
 public:
     void Update();
     void Release();
     void AddRow(int arg);
     void ReplaceRow(int arg);
-private:
-    char m_data[0x3c];
 };
 
 // size <= 0x730
@@ -447,9 +530,12 @@ public:
     void Release();
     bool Show();                        // 0x818F0 (this in EAX): becomes the current screen
     bool BuildGoalList();                  // 0x82010 (this ESI)
-private:
-    char m_data[0x72c];
+
+    char m_list[0x71C];                 // +0x004 the list's cells and texts (SGoalScreenView, driverdetails.cpp)
+    int  m_firstRow;                    // +0x720 the first goal shown
+    char m_pad724[0x730 - 0x724];
 };
+typedef char CheckSize_CB3MyBurnoutRewardsStatsPage[sizeof(CB3MyBurnoutRewardsStatsPage) == 0x730 ? 1 : -1];
 // 0x82290: refreshes the five visible goal names and texts of a CB3MyBurnoutRewardsStatsPage (screen on the
 // stack, ret 4).
 void __stdcall RefreshGoalTexts(CB3MyBurnoutRewardsStatsPage *screen);
@@ -516,8 +602,14 @@ public:
     void Release();
     bool Activate();                    // 0x83500 (this=EBX, no stack arguments; returns true)
 
-    char m_04[0x938 - 0x04];
-    int  m_song;                         // +0x938 (cleared on entry; the song previewed)
+    unsigned short m_rowNumber[3][3];   // +0x004 the texts of the three rows shown: the song's number,
+    char m_pad16[0x110 - 0x16];
+    unsigned short m_rowText[3][0x80];  // +0x110 its album, title and artist,
+    char m_pad410[0x580 - 0x410];
+    unsigned short m_rowChoice[3][0x20];    // +0x580 and where it may play
+    char m_pad640[0x92C - 0x640];
+    struct CFeSprite *m_rowSprites[3];  // +0x92C
+    int  m_song;                        // +0x938 (cleared on entry; the song previewed)
     int  m_soundtrack;                         // +0x93C option values, cleared by state CB3MyBurnoutSettingsEATraxState
     int  m_940;                         // +0x940
     char m_944[0x95C - 0x944];
@@ -592,9 +684,15 @@ class CB3MyBurnoutProfileCreateNewPage : public CScreen
 public:
     void Update();
     void Release();
-private:
-    char m_data[0x20];
+
+    int             m_state;            // +0x04
+    int             m_slot;             // +0x08 the chosen save slot (0-2; -1 at the start)
+    unsigned short *m_text;             // +0x0C buffer for a message (0x100 characters)
+    unsigned short *m_rows[3];          // +0x10 (0x12 characters each)
+    int             m_oldAutosave;      // +0x1C g_options.autosave before the save
+    float           m_messageTime;      // +0x20 seconds the "saving" message has been shown
 };
+typedef char CheckSize_ProfileCreateNewPage[sizeof(CB3MyBurnoutProfileCreateNewPage) == 0x24 ? 1 : -1];
 
 // size <= 0x10
 // Attract/intro movie screen (g_screenMgr+0x37E4): slot 0 is its per-frame update.
@@ -617,15 +715,13 @@ typedef char CheckSize_C_vt_003ABEFC[sizeof(CB3MoviePage) == 0x10 ? 1 : -1];
 
 // size <= 0x40
 // The results board of an online race in two groups.
-class CB3RoadRageResultsPage : public CScreenItemI14
+class CB3RoadRageResultsPage : public CResultBoardPage
 {
 public:
     void Update();
     void Release();
     void AddRow(int arg);
     void ReplaceRow(int arg);
-private:
-    char m_data[0x3c];
 };
 
 // size <= 0x1c
@@ -634,12 +730,57 @@ class CB3TitleScreenPage : public CScreen
 public:
     void Update();
     void Release();
-private:
-    char m_data[0x18];
+
+    char  m_pad04[0x14 - 0x04];
+    int   m_state;                      // +0x14 1: the prompt about a pending Xbox Live invitation is up
+    float m_startTime;                  // +0x18 g_audioTime when the screen opened
 };
+typedef char CheckSize_CB3TitleScreenPage[sizeof(CB3TitleScreenPage) == 0x1C ? 1 : -1];
+
+// The layout shared by the two event set-up screens (CB3SingleEventGameOptionsPage, CB3MultiplayerGameOptionsPage): the
+// player picks a region, a track and the number of opponents, or a crash event. "Random" is the first entry of the
+// region, track and event lists.
+class CEventOptionsScreen : public CScreen
+{
+public:
+    // Which value a row of the menu changes.
+    enum ERow { ROW_REGION, ROW_TRACK, ROW_CRASH_EVENT, ROW_OPPONENTS };
+
+    // The values of m_state.
+    enum EState { STATE_MENU, STATE_SCROLL };
+
+    // The result, read by the flow state that opened the screen.
+    CgsID          m_trackId;           // +0x08
+    CgsID          m_crashEventId;      // +0x10 0 = not a crash event
+    int            m_numOpponents;      // +0x18
+
+    int            m_1c;
+    int            m_mode;             // +0x20 the kind of event: decides the rows of the menu
+    CFeListPos     m_cursor;            // +0x24 the selected row and the number of rows
+    COption        m_options[8];        // +0x28 the rows
+    unsigned short m_minOpponents;      // +0xC8 the bounds of the opponents' row (a COptionRange)
+    unsigned short m_maxOpponents;      // +0xCA
+    int            m_regions[4];        // +0xCC ERegion; [0] = REGION_NONE, "random"
+    int            m_regionTexts[4];    // +0xDC
+    int            m_numRegions;        // +0xEC
+    CgsID          m_tracks[20];        // +0xF0 those of the chosen region
+    int            m_trackTexts[20];    // +0x190
+    int            m_numTracks;         // +0x1E0
+    CgsID          m_crashEvents[102];  // +0x1E8
+    int            m_crashEventTexts[102];  // +0x518
+    int            m_numCrashEvents;    // +0x6B0
+    int            m_region;            // +0x6B4 the chosen entry of each list
+    int            m_track;             // +0x6B8
+    int            m_crashEvent;        // +0x6BC
+    int            m_opponents;         // +0x6C0
+    int            m_state;             // +0x6C4 EState
+};
+typedef char CheckLayout_CEventOptionsScreen[sizeof(CEventOptionsScreen) == 0x6C8 &&
+                                             offsetof(CEventOptionsScreen, m_crashEvents) == 0x1E8 &&
+                                             offsetof(CEventOptionsScreen, m_region) == 0x6B4 ? 1 : -1];
 
 // size <= 0x6c8
-class CB3SingleEventGameOptionsPage : public CScreen
+class CB3SingleEventGameOptionsPage : public CEventOptionsScreen
 {
 public:
     void Update();
@@ -651,8 +792,6 @@ public:
     void ShowMenuTwo(unsigned short count); // 0x8D490 (this=EDI, count on the stack, ret 4): two bodies, columns 2
     void ShowMenuMode2(unsigned short count);   // the same code for mode 2, at 0x8D490
     void ShowMenuThree(unsigned short count);   // 0x8D330 (this=EDI, count on the stack, ret 4): three bodies, columns 3
-private:
-    char m_data[0x6c4];
 };
 
 // size <= 0x13b0
@@ -705,9 +844,17 @@ class CB3MyBurnoutProfileSavePage : public CScreen
 public:
     void Update();
     void Release();
-private:
-    char m_data[0x24];
+
+    bool            m_askFirst;         // +0x04 ask first, and switch autosave on when it has worked
+    char            pad05[3];
+    int             m_step;             // +0x08
+    int             m_slot;             // +0x0C the chosen slot (0-2)
+    unsigned short *m_text;             // +0x10 buffer for a message (0x100 characters)
+    unsigned short *m_rows[3];          // +0x14 (0x12 characters each)
+    int             m_oldAutosave;      // +0x20 g_options.autosave before the save
+    float           m_messageTime;      // +0x24 seconds the "saving" message has been shown
 };
+typedef char CheckSize_ProfileSavePage[sizeof(CB3MyBurnoutProfileSavePage) == 0x28 ? 1 : -1];
 
 // size <= 0x18
 class CB3MyBurnoutRewardsCarPage : public CScreen
@@ -715,10 +862,14 @@ class CB3MyBurnoutRewardsCarPage : public CScreen
 public:
     void Update();
     void Release();
-    void ShowCarName();                  // 0x80FF0 (this=ESI): shows the selected car's name once the lobby is idle
-private:
-    char m_data[0x14];
+    void ShowCarName();                  // 0x80FF0 (this=ESI): shows the selected car's name once the row stands still
+
+    int  m_numCars;                     // +0x04 cars in the row; none: Update does nothing
+    int  m_08, m_0C;                    // +0x08 cleared by Show
+    bool m_showName;                    // +0x10 the car's name has to be shown again
+    char m_pad11[0x18 - 0x11];
 };
+typedef char CheckSize_CB3MyBurnoutRewardsCarPage[sizeof(CB3MyBurnoutRewardsCarPage) == 0x18 ? 1 : -1];
 
 // size <= 0x70
 class CB3RecordsSelectPage : public CScreen
@@ -791,9 +942,11 @@ class CB3MyBurnoutRecordsPage : public CScreen
 public:
     void Update();
     void Release();
-private:
-    char m_data[0x8];
+
+    int  m_kind;                        // +0x04 what the records are of: 0 tracks, 1 and 2 vehicles
+    int  m_index;                       // +0x08 the entry it was opened on
 };
+typedef char CheckSize_CB3MyBurnoutRecordsPage[sizeof(CB3MyBurnoutRecordsPage) == 0xC ? 1 : -1];
 
 // size <= 0x84
 // The debug unlock menu ("Unlock All" / "Lock All" / "Show All Race Awards").
@@ -816,7 +969,7 @@ typedef char CheckSize_C_vt_003ABFBC[sizeof(CB3MyBurnoutDevelopmentPage) == 0x84
 
 // size <= 0x48
 // The score board of an online event.
-class CB3CrashResultsPage : public CScreenItemI14
+class CB3CrashResultsPage : public CResultBoardPage
 {
 public:
     void Update();
@@ -824,7 +977,8 @@ public:
     void AddRow(int arg);
     void ReplaceRow(int arg);
 private:
-    char m_data[0x44];
+    const unsigned short *m_shownTitle; // +0x40 as in CB3OnlineCrashResultsPage, whose Update this class shares
+    char m_pad44[4];
 };
 
 // size <= 0x58
@@ -882,20 +1036,29 @@ public:
     void Release();
     bool PollPrompt();                  // 0x780D0 (tail-called by Update phase 0; ignores this)
     bool UpdateMenu();                  // 0x78160 (this EAX; Update phase 1; returns true)
-private:
-    char m_data[0x50];
+
+    int        m_entry;                 // +0x04 the picked entry, and the one to start on
+    bool       m_disabled[5];           // +0x08 per entry: it can't be picked
+    int        m_state;                 // +0x10 0: a message is shown, 1: the menu
+    CFeListPos m_list;                  // +0x14
+    CMenuItem  m_items[5];              // +0x18 WORLD TOUR, SINGLE EVENT, MULTIPLAYER, XBOX LIVE, DRIVER DETAILS
+    const unsigned short *m_helpTexts[5];   // +0x40 (handed to the help bar as a CFeHelpText)
 };
+typedef char CheckSize_CB3MainMenuPage[sizeof(CB3MainMenuPage) == 0x54 ? 1 : -1];
 
 // size <= 0x10
-// The movie / music volume screen.
+// The car-unlock screen: the new car in the showroom (src/frontend/screens/moviegains.cpp).
 class CB3CarAwardPage : public CScreen
 {
 public:
     void Update();
     void Release();
-private:
-    char m_data[0xc];
+
+    class CAudioStream *m_stream;       // +0x04 plays once the intro is over (volume "Movie Gain")
+    class CAudioStream *m_introStream;  // +0x08 plays during the camera's intro (volume "Intro Gain")
+    int m_streamsInit;                  // +0x0C 999 once the two pointers have been cleared
 };
+typedef char CheckSize_CB3CarAwardPage[sizeof(CB3CarAwardPage) == 0x10 ? 1 : -1];
 
 // size <= 0x4
 class C_vt_003ABFFC : public CScreen
@@ -984,9 +1147,11 @@ public:
     bool Show(int mode);                // 0x81090 (this and mode on the stack, ret 8; was CExtrasMode::Show)
     void SetCollection(int mode);          // 0x812A0 (this=ECX, mode=EAX): stores the mode, sets the title text
     void ShowEntry(int index);         // 0x81320 (this=EAX, index=ESI): shows the list entry's text
-private:
-    char m_data[0xc];
+
+    int  m_collection;                  // +0x04 which collection is shown (0..2)
+    char m_pad08[0x10 - 0x08];
 };
+typedef char CheckSize_CB3MyBurnoutRewardsHeadlinesPage[sizeof(CB3MyBurnoutRewardsHeadlinesPage) == 0x10 ? 1 : -1];
 
 // size <= 0x38
 // The car selection: a carousel of cars, the car on its stage and its stats.
@@ -996,10 +1161,21 @@ public:
     void Update();
     void Release();
     void RefreshPrompts();                  // 0x720B0 (this=EAX): refreshes the lobby prompt overlay's flags
-    char  m_04[0x10 - 0x04];
-    unsigned __int64 m_id;                        // +0x10 (0 = none)
-    char  m_18[0x35 - 0x18];
-    bool  m_35;                         // +0x35 the help text is stale
+
+    enum { CLASS_ALL = 9 };             // m_class: the cars of all classes
+
+    int   m_04;                         // not used by the code that is known
+    CgsID m_car;                        // +0x08 the car chosen (0 = none)
+    CgsID m_onlyCar;                    // +0x10 only this car can be chosen (0 = any): the car of a lobby slot
+    int   m_player;                     // +0x18 local player who chooses (0 or 1)
+    int   m_class;                      // +0x1C car class to choose from
+    int   m_shownClass;                 // +0x20 class and place in it of the car last chosen: where the carousel starts
+    int   m_shownIndex;                 // +0x24
+    int   m_colour;                     // +0x28 colour of m_car
+    int   m_prompts;                    // +0x2C the prompts the screen opened with
+    int   m_numCars;                    // +0x30 cars in the carousel's page (0 = none: only back works)
+    bool  m_canGoBack;                  // +0x34
+    bool  m_helpStale;                  // +0x35 the help text is stale
     char  m_36[2];
 };
 typedef char CheckSize_C_vt_003AC044[sizeof(CB3CarSelectPage) == 0x38 ? 1 : -1];
@@ -1136,15 +1312,17 @@ private:
 };
 
 // size <= 0xc
-// Asks whether to delete a saved profile.
+// The LOAD PROFILE screen.
 class CB3MyBurnoutProfileLoadPage : public CScreen
 {
 public:
     void Update();
     void Release();
-private:
-    char m_data[0x8];
+
+    int             m_state;            // +0x04
+    unsigned short *m_text;             // +0x08 buffer for a message (0x100 characters)
 };
+typedef char CheckSize_ProfileLoadPage[sizeof(CB3MyBurnoutProfileLoadPage) == 0xC ? 1 : -1];
 
 // size <= 0x54
 class CB3OnlineOptimatchOptionsPage : public CScreen
@@ -1240,9 +1418,32 @@ public:
     void LayoutRows(int a);             // 0x85880 (this EAX, a on the stack, ret 4)
     void UpdateMenu();                  // 0x85AC0 (this EDI)
     void UpdateScroll();                  // 0x85DB0 (this ESI)
-private:
-    char m_data[0xb8];
+
+    // The result, read by the flow state (flow/crashtour.cpp) when the screen is left.
+    int            m_coop;              // +0x04 1: in pairs, 0: everyone alone
+    int            m_changeCars;        // +0x08 0: the car type picked first is kept
+    unsigned char  m_carsPerRound;      // +0x0C
+    unsigned char  m_rounds;            // +0x0D the number of rounds
+    bool           m_random;            // +0x0E the junctions are drawn at random
+
+    CFeListPos     m_list;              // +0x10 the selected row and the number of rows
+    COption        m_options[5];        // +0x14 PARTY TYPE, PLAYERS, ROUNDS, LOCK CAR TYPE, RANDOM JUNCTIONS
+    unsigned short m_minPlayers;        // +0x78 the bounds of the players' row (a COptionRange)
+    unsigned short m_maxPlayers;        // +0x7A
+    unsigned short m_minRounds;         // +0x7C those of the rounds' row
+    unsigned short m_maxRounds;         // +0x7E
+    unsigned short m_coopPlayersText[3][3];     // +0x80 the players' numbers of the co-op game, as text
+    unsigned short *m_coopPlayersTexts[3];      // +0x94
+    int            m_typeChoice;        // +0xA0 the chosen value of each row
+    int            m_lockChoice;        // +0xA4
+    int            m_playersChoice;     // +0xA8
+    int            m_roundsChoice;      // +0xAC
+    int            m_randomChoice;      // +0xB0
+    int            m_state;             // +0xB4
+    bool           m_severalPads;       // +0xB8
 };
+typedef char CheckSize_CB3PartyCrashSetupPage[sizeof(CB3PartyCrashSetupPage) == 0xBC &&
+                                              offsetof(CB3PartyCrashSetupPage, m_typeChoice) == 0xA0 ? 1 : -1];
 
 // size <= 0x10
 // The memory-card / save prompt.
@@ -1266,7 +1467,7 @@ private:
 };
 
 // size <= 0x6c8
-class CB3MultiplayerGameOptionsPage : public CScreen
+class CB3MultiplayerGameOptionsPage : public CEventOptionsScreen
 {
 public:
     void Update();
@@ -1276,10 +1477,6 @@ public:
     void ShowMenuTwoCols(unsigned short count);   // 0x79A00 (this=EDI, count on the stack, ret 4): two columns, 2 items
     void ShowMenuThreeCols(unsigned short count); // 0x79880 (this=EDI, count on the stack, ret 4): three columns, 3 items
     void ShowMenuOneCol(unsigned short count);    // 0x79B20 (this=EDI, count on the stack, ret 4): one column, 1 item (modes 2 and 3)
-    int  Mode() const { return m_mode; }   // +0x6C4 (0 or 1 while the screen is idle)
-private:
-    char m_data[0x6c0];
-    int  m_mode;
 };
 
 #include "core/vec4.h"

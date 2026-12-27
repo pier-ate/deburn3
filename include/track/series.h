@@ -13,12 +13,16 @@ struct CSeriesStage                     // 0x20 bytes
 {
     CgsID track;                        // +0x00
     CgsID event;                        // +0x08
-    char  pad10[0x10];
+    char  pad10[4];
+    int   kind;                         // +0x14 6 = a crash event
+    char  pad18[8];
 };
 
 struct CSeriesInfo
 {
-    char          pad00[0x30];
+    CgsID         id;                   // +0x00
+    int           type;                 // +0x08 how many names the id is made of (0x66C40)
+    char          pad0C[0x30 - 0x0C];
     int           kind;                 // +0x30 (2 = points series)
     CSeriesStage *stages;               // +0x34
     int           numStages;            // +0x38

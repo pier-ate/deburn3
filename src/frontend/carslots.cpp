@@ -228,7 +228,7 @@ int NextList5(CFrontEndRequest *req, int cur, bool plain)
 
 // FUNCTION: 0x00062a60
 // The car after `cur` whose class is `cls` (or any class when cls is 0 or 0xF); -1 = none.
-// `plain` set: scan every car; otherwise the request's car list (+0x1F8, count +0x363).
+// `plain` set: scan every car; otherwise the request's car list.
 int __stdcall FindCarOfClass(CFrontEndRequest *req, bool plain, int cls, int cur)
 {
     CONV_STACK(cur);        // ONLY-MATCHING
@@ -239,16 +239,16 @@ int __stdcall FindCarOfClass(CFrontEndRequest *req, bool plain, int cls, int cur
                 return i;
         }
     } else {
-        int n = *(signed char *)((char *)req + 0x363);
+        int n = req->m_count[7];
         int j = 0;
         if (j < n) {
-            const int *p = (const int *)((char *)req + 0x1F8);
+            const int *p = req->m_list7;
             do {
                 int v = *p;
                 if (v != -1 && v > cur) {
                     int c = (v < NUM_CARS) ? g_carClass[v] : 0;
                     if (c == cls || cls == 0xF || cls == 0)
-                        return ((const int *)((char *)req + 0x1F8))[j];
+                        return req->m_list7[j];
                 }
                 j++; p++;
             } while (j < n);
@@ -268,47 +268,23 @@ void FormatWithText(UTF16 *dst, const UTF16 *fmt, const CUniText &text)
     WStrFormat(dst, fmt, t.str ? t.str : t.empty, 0, 0, 0);
 }
 
-struct SMenuSelectTail
-{
-    char pad[0x6B4];
-    int  m_loadStep;
-    int  m_pictureStep;
-    int  m_a[8];                        // +0x6BC
-    int  m_b[8];                        // +0x6DC
-    int  m_table;
-    int  m_image;
-    int  m_file;
-    bool m_numEntries;
-    unsigned char m_cur;
-};
-
 // FUNCTION: 0x00062b40
-// Resets the state of the slots. The parameter's type is wrong: it is the car slots block (g_carSlots; +0x6B4 is the step
-// of LoadDirectory, +0x6B8 that of UpdateLoadPicture).
-void ResetCarSlots(CFrontEndRequest *req)
+// Resets the state of the slots.
+void ResetCarSlots(CCarSlots *slots)
 {
-    SMenuSelectTail *t = (SMenuSelectTail *)req;
     for (int i = 0; i < 8; i++) {
-        t->m_a[i] = 0;
-        t->m_b[i] = 0;
+        slots->m_tex[i] = 0;
+        slots->m_colour[i] = 0;
     }
-    t->m_numEntries = false;
-    t->m_table = 0;
-    t->m_file = 0;
-    t->m_loadStep = 1;
-    t->m_pictureStep = 0;
-    t->m_cur = 0xFF;
+    slots->m_numEntries = 0;
+    slots->m_table = 0;
+    slots->m_file = 0;
+    slots->m_loadStep = 1;
+    slots->m_pictureStep = 0;
+    slots->m_cur = -1;
 }
 
 extern const char kLoadScreenFile[] = "Data\\LoadScrn.bin";     // 0x0038A26C (must be an array)
-
-// One entry of the LoadScrn.bin directory at the start of the slots block (16 bytes each).
-struct SLoadScrnEntry
-{
-    int m_00, m_04;
-    int m_size;                        // +0x08 bytes to read
-    int m_offset;                       // +0x0C file offset (before the 0x800 header)
-};
 
 // The status locks that hand out the slot textures' buffers (0x003F9D34..0x003F9DB4; the one at
 // 0x003F9DB4 is held while the LoadScrn.bin directory is copied out).
@@ -319,7 +295,6 @@ struct SLoadScrnEntry
 // buffer for each slot texture. Returns true once everything is held.
 bool CCarSlots::LoadDirectory()
 {
-    SLoadScrnEntry *entries = (SLoadScrnEntry *)this;
     if (m_file) {
         switch (m_file->Poll()) {
         case 0:
@@ -332,27 +307,27 @@ bool CCarSlots::LoadDirectory()
         if (!m_table)
             return false;
     }
-    switch (*(int *)((char *)this + 0x6B4)) {
+    switch (m_loadStep) {
     case 1:
     case 2:
         m_file = g_fileDevice->OpenFile(kLoadScreenFile, 0x11);
         if (m_file)
-            *(int *)((char *)this + 0x6B4) = 3;
+            m_loadStep = 3;
         return false;
     case 3:
         m_file->Read(m_table, 0x800);
-        *(int *)((char *)this + 0x6B4) = 4;
+        m_loadStep = 4;
         return false;
     case 4: {
         char *image = (char *)m_table;
         m_numEntries = *image;
         SLoadScrnEntry *directory = (SLoadScrnEntry *)(image + 8);
         for (int entry = 0; entry < m_numEntries; entry++)
-            entries[entry] = directory[entry];
+            m_directory[entry] = directory[entry];
         m_file->Close();
         m_file = 0;
         g_memoryManager.m_loadingScreen[8].busy = 2;
-        *(int *)((char *)this + 0x6B4) = 5;
+        m_loadStep = 5;
     }
     // fall through
     case 5:
@@ -363,7 +338,7 @@ bool CCarSlots::LoadDirectory()
                     break;
             }
         }
-        *(int *)((char *)this + 0x6B4) = 0x17;
+        m_loadStep = 0x17;
         return true;
     case 0x17:
         return true;
@@ -394,7 +369,7 @@ bool CCarSlots::Set(int index, SCarId car, int colour)
     char *end = texName + 11;
     while (*end == ' ' && end >= texName)
         *end-- = 0;
-    if (!m_tex[index] || strcmp((const char *)m_tex[index] + 0x48, texName) != 0)
+    if (!m_tex[index] || strcmp(m_tex[index]->m_name, texName) != 0)
     {
         CPackedTexture *srcTex = (CPackedTexture *)g_feTextures->Find(texName);
         CPackedTexture *dstTex = m_tex[index];
@@ -413,7 +388,6 @@ bool CCarSlots::Set(int index, SCarId car, int colour)
 // entry, read it, then fix up the table. Returns true once the image is ready.
 bool CCarSlots::UpdateLoadPicture()
 {
-    SLoadScrnEntry *entries = (SLoadScrnEntry *)this;
     if (m_file) {
         switch (m_file->Poll()) {
         case 0:
@@ -421,11 +395,11 @@ bool CCarSlots::UpdateLoadPicture()
             return false;
         }
     }
-    switch (*(int *)((char *)this + 0x6B8)) {
+    switch (m_pictureStep) {
     case 0: // open the file
         m_file = g_fileDevice->OpenFile(kLoadScreenFile, 0x11);
         if (m_file)
-            *(int *)((char *)this + 0x6B8) = 1;
+            m_pictureStep = 1;
         return false;
     case 1: // pick the next entry (random start) and seek to it
         if (m_cur == -1)
@@ -433,12 +407,12 @@ bool CCarSlots::UpdateLoadPicture()
         m_cur++;
         if (m_cur == m_numEntries)
             m_cur = 0;
-        m_file->Seek((__int64)(entries[m_cur].m_offset + 0x800), 0);
-        *(int *)((char *)this + 0x6B8) = 2;
+        m_file->Seek((__int64)(m_directory[m_cur].m_offset + 0x800), 0);
+        m_pictureStep = 2;
         return false;
     case 2: // read the entry's data
-        m_file->Read(m_table, entries[m_cur].m_size);
-        *(int *)((char *)this + 0x6B8) = 3;
+        m_file->Read(m_table, m_directory[m_cur].m_size);
+        m_pictureStep = 3;
         return false;
     case 3: { // close, fix up textures, publish the image
         m_file->Close();
@@ -446,7 +420,7 @@ bool CCarSlots::UpdateLoadPicture()
         m_file = 0;
         FixupTextureTable(table);
         m_image = table->m_entries[0].m_data;
-        *(int *)((char *)this + 0x6B8) = 0;
+        m_pictureStep = 0;
         return true;
     }
     }

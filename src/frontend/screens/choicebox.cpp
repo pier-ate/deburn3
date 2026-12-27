@@ -47,14 +47,6 @@ inline float UnplacedConstants217(float r) { return r * krPopupWidth; }
 #include "frontend/online/signin.h"                     // FeStartScreenBack (0x63B00)
 #include "audio/soundmgr.h"
 
-// The screen objects touched below (two state words after the vtable).
-struct SScreenState
-{
-    void *vtbl;
-    int   state;                        // +0x04
-    int   sub;                          // +0x08
-};
-
 // A UTF-16 argument for WStrFormat: a short inline buffer and an optional string that replaces it.
 struct SNumberArg
 {
@@ -66,37 +58,36 @@ void ShowPrompt6On();                                                       // 0
 void FormatUnsigned(const unsigned *value, UTF16 *dst, const UTF16 *fmt);   // 0x7E900
 
 // FUNCTION: 0x0007e660
-// An event of the save system (`key`, not a key press) for the screen at 0x55AB68, whose `sub` is the buffer for
-// its message: each state shows its message and prompts and moves on. In state 2 the events 0x30 and 0x32 must
-// each have an arm of their own.
-void SaveMenuKey(SScreenState *s, int key)
+// An event of the save system (`key`, not a key press) for the LOAD PROFILE screen (0x55AB68): each state shows its
+// message and prompts and moves on. In state 2 the events 0x30 and 0x32 must each have an arm of their own.
+void SaveMenuKey(CB3MyBurnoutProfileLoadPage *s, int key)
 {
-    switch (s->state) {
+    switch (s->m_state) {
     case 1:
         switch (key) {
         case 0x2E:
             ShowPrompt6On();
-            s->state = 4;
+            s->m_state = 4;
             return;
         case 0x2F:
             ShowPrompt6On();
-            s->state = 4;
+            s->m_state = 4;
             return;
         case 0x32:
             ShowPrompt6On();
-            s->state = 4;
+            s->m_state = 4;
             return;
         case 0x37:
             ShowPrompt6On();
-            s->state = 4;
+            s->m_state = 4;
             return;
         case 0x38:
             ShowPrompt6On();
-            s->state = 4;
+            s->m_state = 4;
             return;
         case 0x39:
             ShowPrompt6On();
-            s->state = 4;
+            s->m_state = 4;
             return;
         case 0x3A:
             if (g_widgetMgr.m_profileMessageBox.m_active)
@@ -105,7 +96,7 @@ void SaveMenuKey(SScreenState *s, int key)
             if (g_widgetMgr.m_prompts.m_active)
                 g_widgetMgr.m_prompts.Release();
             g_widgetMgr.m_prompts.Prepare(0x109, 3);
-            s->state = 8;
+            s->m_state = 8;
             return;
         case 0x36:
             if (g_saveDevice.m_error != 1) {
@@ -115,38 +106,38 @@ void SaveMenuKey(SScreenState *s, int key)
                 if (g_widgetMgr.m_prompts.m_active)
                     g_widgetMgr.m_prompts.Release();
                 g_widgetMgr.m_prompts.Prepare(0x109, 3);
-                s->state = 8;
+                s->m_state = 8;
                 return;
             }
             if (g_widgetMgr.m_profileMessageBox.m_active)
                 g_widgetMgr.m_profileMessageBox.Release();
             {
                 unsigned bytes = g_saveJob.m_bytes;
-                FormatUnsigned(&bytes, (UTF16 *)s->sub, g_textBank->strings[0x84]);
+                FormatUnsigned(&bytes, s->m_text, g_textBank->strings[0x84]);
             }
-            g_widgetMgr.m_profileMessageBox.Open(false, 2, (const UTF16 *)s->sub, 0, 0);
+            g_widgetMgr.m_profileMessageBox.Open(false, 2, s->m_text, 0, 0);
             if (g_widgetMgr.m_prompts.m_active)
                 g_widgetMgr.m_prompts.Release();
             g_widgetMgr.m_prompts.Prepare(0x11, 3);
-            s->state = 2;
+            s->m_state = 2;
             return;
         case 0x33:
             if (g_widgetMgr.m_profileMessageBox.m_active)
                 g_widgetMgr.m_profileMessageBox.Release();
-            s->state = 8;
+            s->m_state = 8;
             return;
         case 0x31:
             if (g_widgetMgr.m_profileMessageBox.m_active)
                 g_widgetMgr.m_profileMessageBox.Release();
             {
                 unsigned bytes = g_saveJob.m_bytes;
-                FormatUnsigned(&bytes, (UTF16 *)s->sub, g_textBank->strings[0x84]);
+                FormatUnsigned(&bytes, s->m_text, g_textBank->strings[0x84]);
             }
-            g_widgetMgr.m_profileMessageBox.Open(false, 2, (const UTF16 *)s->sub, 0, 0);
+            g_widgetMgr.m_profileMessageBox.Open(false, 2, s->m_text, 0, 0);
             if (g_widgetMgr.m_prompts.m_active)
                 g_widgetMgr.m_prompts.Release();
             g_widgetMgr.m_prompts.Prepare(0x11, 3);
-            s->state = 2;
+            s->m_state = 2;
             return;
         }
         return;
@@ -158,7 +149,7 @@ void SaveMenuKey(SScreenState *s, int key)
             g_widgetMgr.m_profileMessageBox.Open(false, 0, g_textBank->strings[0x8C1], 0, 0);
             if (g_widgetMgr.m_prompts.m_active)
                 g_widgetMgr.m_prompts.Release();
-            s->state = 1;
+            s->m_state = 1;
             StartLoad();
             return;
         case 0x32:
@@ -167,7 +158,7 @@ void SaveMenuKey(SScreenState *s, int key)
             g_widgetMgr.m_profileMessageBox.Open(false, 0, g_textBank->strings[0x8C1], 0, 0);
             if (g_widgetMgr.m_prompts.m_active)
                 g_widgetMgr.m_prompts.Release();
-            s->state = 1;
+            s->m_state = 1;
             StartLoad();
             return;
         }
@@ -179,13 +170,13 @@ void SaveMenuKey(SScreenState *s, int key)
                 g_widgetMgr.m_profileMessageBox.Release();
             {
                 unsigned bytes = g_saveJob.m_bytes;
-                FormatUnsigned(&bytes, (UTF16 *)s->sub, g_textBank->strings[0x84]);
+                FormatUnsigned(&bytes, s->m_text, g_textBank->strings[0x84]);
             }
-            g_widgetMgr.m_profileMessageBox.Open(false, 2, (const UTF16 *)s->sub, 0, 0);
+            g_widgetMgr.m_profileMessageBox.Open(false, 2, s->m_text, 0, 0);
             if (g_widgetMgr.m_prompts.m_active)
                 g_widgetMgr.m_prompts.Release();
             g_widgetMgr.m_prompts.Prepare(0x11, 3);
-            s->state = 2;
+            s->m_state = 2;
         }
         return;
     }

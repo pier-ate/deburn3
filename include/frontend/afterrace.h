@@ -39,9 +39,6 @@ public:
     virtual void AssignStartPositionIndex();
     virtual bool AllResultsAreIn();              // slot 61 (+0xF4)
     virtual int  GetNumRoundsPlayed();              // slot 62 (+0xF8): compared with the lap count
-
-    char pad004[0x73 - 4];
-    bool m_flag73;                      // +0x73
 };
 
 // The class CB3OnlineEndOfRaceState itself lives in menuflow.h (it is a member of CB3MenuFlowFSM).

@@ -5,14 +5,29 @@
 
 #include "frontend/online/onlinescreens.h"
 
-// One row of the table at 0x004686C0 (eight of them, 0x38 bytes each).
+// One row of the table at 0x004686C0 (eight of them, 0x38 bytes each): a player's result, for every online mode. The
+// names are those of the columns that show the values.
 struct SOnlineBoardRow
 {
-    char m_used;                        // +0x00 nonzero when the row holds an entry
-    char m_pad01[0x2c - 0x01];
-    int  m_score;                       // +0x2C
-    char m_pad30[4];
-    const struct CPlayerKey *m_player;  // +0x34 the entry's player (compared with &g_localPlayerKey)
+    char  m_used;                       // +0x00 nonzero when the row holds an entry
+    char  m_showTakedowns;              // +0x01 road rage: the takedowns as a strip of icons instead of a status
+    char  m_eliminated;                 // +0x02 road rage: "eliminated", else "survived"
+    char  m_showTime;                   // +0x03 road rage: the time instead
+    int   m_04;                         // +0x04
+    float m_time;                       // +0x08 the total time
+    float m_bestLap;                    // +0x0C
+    int   m_takedowns;                  // +0x10
+    int   m_14;                         // +0x14 road rage: decides between equal takedowns and scores, lowest first
+    int   m_crashScore;                 // +0x18
+    int   m_numTotaled;                 // +0x1C the vehicles totaled
+    int   m_multiplier;                 // +0x20 negative = 0.5
+    int   m_bonus;                      // +0x24
+    char  m_28;                         // +0x28
+    char  m_29;                         // +0x29
+    char  m_pad2a[2];
+    int   m_score;                      // +0x2C the total score
+    int   m_eventScore;                 // +0x30 the event results' score, negative = "out"
+    const struct CPlayerKey *m_player;  // +0x34 the entry's player (compared with &g_localPlayerKey); it starts with the name
 };
 typedef char CheckSize_SOnlineBoardRow[sizeof(SOnlineBoardRow) == 0x38 ? 1 : -1];
 extern SOnlineBoardRow g_onlineBoard[8];    // 0x004686C0
@@ -23,18 +38,21 @@ int __cdecl CompareOnlineRows(const void *a, const void *b);        // 0x96B60
 // The board's name-cell style (0x0056D660 is the template, 0x0056D6B0 holds one copy per column, 0x40 bytes apart).
 struct SBoardStyle
 {
-    CVec4 colour;                       // +0x00
-    float m_pivotX, m_pivotY, m_scaleX, m_scaleY, m_height, m_font;
+    CVec4                 colour;       // +0x00
+    CVec2                 pivot;        // +0x10
+    CVec2                 scale;        // +0x18
+    float                 height;       // +0x20 (also the width scale)
+    struct CFont         *font;         // +0x24
     const unsigned short *text;         // +0x28
-    float m_2c, m_30;
-    char  m_pad34[0x40 - 0x34];
+    int                   style;        // +0x2C
+    int                   m_30;         // +0x30 the fifth argument of CHudSprite::SetPromptText
 };
 typedef char CheckSize_SBoardStyle[sizeof(SBoardStyle) == 0x40 ? 1 : -1];
 
 // 0x96FE0 lays one column of the board out (row in EAX, column on the stack, ret 4).
 void __stdcall FillCrashBoardColumn(int row, int column);
 
-class CB3OnlineCrashResultsPage : public CScreenItemI14
+class CB3OnlineCrashResultsPage : public CResultBoardPage
 {
 public:
     void Update();                       // 0x96A90 (C_vt_003AC084.cpp)
@@ -54,8 +72,9 @@ public:
     void PollCountdown();               // 0x8AB50 (this EAX): answer 1 accepts, else counts the timer down
     void UpdateAutoLeave();                  // 0x8B0B0 (this ESI): the countdown (115 s) ends the screen
     void PollPrompts();                 // 0x8A940 (this EAX): the board's two prompts (answer 5 re-opens the mask, 4 leaves)
-    char m_pad04[0x48 - 0x04];
-    bool m_showTotal;                          // +0x48 (Refresh shows the total in the caption when set)
+    const unsigned short *m_shownTitle; // +0x40 the title text that is up (CB3StageLogic::GetResultsPageString)
+    char m_pad44[0x48 - 0x44];
+    bool m_showTotal;                         // +0x48 (Refresh shows the total in the caption when set)
     bool m_twoPlayers;                          // +0x49 (Refresh highlights the local player's row when set)
     char m_pad4A[0x50 - 0x4A];
 };

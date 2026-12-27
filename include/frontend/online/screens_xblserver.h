@@ -20,8 +20,10 @@ public:
 
     char m_state;                       // +0x04 (0: authenticating, 1: connected)
     char m_phase;                       // +0x05
-    char m_pad06[0xc - 0x06];           // (up to the next screen of g_screenMgr)
+    char m_pad06[2];
+    const unsigned short *m_text;       // +0x08 the help bar's text
 };
+typedef char CheckSize_CB3OnlineConnectingPage[sizeof(CB3OnlineConnectingPage) == 0xC ? 1 : -1];
 
 
 #define g_netConnecting IN_OBJECT(g_netSession, 0x30dc9, bool *)  // 0x005A3749

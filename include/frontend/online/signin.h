@@ -32,7 +32,9 @@ public:
     char m_pad118[0x17C - 0x118];
     CMenuItem m_items[42];              // +0x17C the sign-in menu: two fixed entries, then one per user
     CFeListPos m_list;                  // +0x2CC
-    unsigned short *m_texts[42];        // +0x2D0 the users' names as UTF-16
+    unsigned short *m_texts[40];        // +0x2D0 the users' names as UTF-16
+    unsigned short *m_promptText;       // +0x370 the texts of the messages
+    int  m_account;                     // +0x374 the chosen user
     int  m_passcodeFailures;                         // +0x378 retry count
     int  m_exitResult;                         // +0x37C the screen result to leave with
     int  m_exitAction;                         // +0x380 the exit action (0/1: launch the dashboard, 2: log off)

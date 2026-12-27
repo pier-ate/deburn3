@@ -31,16 +31,6 @@
 #include "game/raceobj.h"
 #include "core/conv.h"
 
-struct SFlowState17C : CState
-{
-    int m_mode;                         // +0x18
-};
-
-static inline SFlowState17C *View(CB3OnlineOpenConnectionState *s)
-{
-    return static_cast<SFlowState17C *>(static_cast<CState *>(s));
-}
-
 // 0xFE760: the text id for an event of the lobby link.
 int LobbyEventTextId(int kind);
 void FlowState17C_ShowEventPrompt(CB3OnlineOpenConnectionState *state);
@@ -85,7 +75,7 @@ void FlowState17C_6ECC0(int result, CB3OnlineOpenConnectionState *state)
         break;
     case 0x29:
         g_xnetLink.CXNetLink::Disconnect();
-        View(state)->m_mode = 0;
+        state->m_mode = 0;
         break;
     }
 }
@@ -117,7 +107,7 @@ void CB3OnlineOpenConnectionState::OnMessage(int msg, int context, int a, int b)
 {
     switch (msg) {
     case 5:
-        switch (View(this)->m_mode) {
+        switch (m_mode) {
         case 0:
             FlowState17C_6EC60(a, this);
             break;
@@ -141,7 +131,7 @@ void CB3OnlineOpenConnectionState::OnMessage(int msg, int context, int a, int b)
 // Sub-state 2: shows the lobby event prompt (a retry prompt for the link-state events 3..5).
 void FlowState17C_ShowEventPrompt(CB3OnlineOpenConnectionState *state)
 {
-    View(state)->m_mode = 2;
+    state->m_mode = 2;
     int kind = g_xnetLink.m_18;
     if (kind != 4 && kind != 3 && kind != 5) {
         g_screenMgr.m_error.Show(0x65, LobbyEventTextId(kind), 2);

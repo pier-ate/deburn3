@@ -45,9 +45,6 @@ extern struct CFeHelpText g_feHelp;  // 0x0046889C
 #define g_singleHelp IN_OBJECT(g_feHelp, 0, CFeHelpText *)  // 0x0046889C
 
 
-// This screen's member at +0x10 (the class has only m_data, from +4 on): the car's name has to be shown again.
-static inline bool &Shown(CB3MyBurnoutRewardsCarPage *s) { return *(bool *)((char *)s + 0x10); }
-
 // FUNCTION: 0x00080de0
 // The per-frame update: back leaves, the pad moves the selection (step / page) and the
 // selected car (when its slot is usable) goes to the car-stats widget.
@@ -63,7 +60,7 @@ void CB3MyBurnoutRewardsCarPage::Update()
         PlayFeStartSound();
         return;
     }
-    if (*(int *)((char *)this + 4) <= 0)
+    if (m_numCars <= 0)
         return;
     ShowCarName();
     int sel = -1;
@@ -101,10 +98,10 @@ void CB3MyBurnoutRewardsCarPage::Update()
 void CB3MyBurnoutRewardsCarPage::ShowCarName()
 {
     if (g_carousel.m_state != 0) {
-        Shown(this) = true;
+        m_showName = true;
         return;
     }
-    if (Shown(this)) {
+    if (m_showName) {
         g_widgetMgr.m_helpBar.Release();
         int car = FindCarIndex(g_carousel.SlotCar(g_carousel.m_selected));
         int textId = car > -1 ? g_carNameIds[car] : 0x4EA;
@@ -112,6 +109,6 @@ void CB3MyBurnoutRewardsCarPage::ShowCarName()
         g_singleHelp.list.pos = 0;
         g_singleHelp.list.count = 1;
         g_widgetMgr.m_helpBar.SetHelp(&g_singleHelp, krPopupTop, &g_singleHelp.list, 0);
-        Shown(this) = false;
+        m_showName = false;
     }
 }

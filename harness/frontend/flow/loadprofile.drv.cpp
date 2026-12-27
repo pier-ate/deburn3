@@ -30,9 +30,8 @@ static volatile int g_sink[16];
 #define g_race_2D09C IN_OBJECT(g_game, 0x2d09c, bool *)  // 0x004D423C
 void *volatile g_escape200[] = { &g_race_2D09C, &g_textBank };
 
-struct SScreenState;
 // 0x7E660 SaveMenuKey: s=ESI (kept), key=ECX.
-void SaveMenuKey(SScreenState *s, int key)
+void SaveMenuKey(CB3MyBurnoutProfileLoadPage *s, int key)
 {
     W4A_NEEDS_ALIGNED();
     g_sink[0] = key;

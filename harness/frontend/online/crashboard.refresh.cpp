@@ -132,14 +132,10 @@ extern inline __declspec(noinline) CFeTextRecord &CFeTextRecord::operator=(const
 {
     m_00 = o.m_00;
     m_10 = o.m_10;
-    m_14 = o.m_14;
     m_18 = o.m_18;
-    m_1c = o.m_1c;
     m_colour = o.m_colour;
-    m_pivotX = o.m_pivotX;
-    m_pivotY = o.m_pivotY;
-    m_scaleX = o.m_scaleX;
-    m_scaleY = o.m_scaleY;
+    m_pivot = o.m_pivot;
+    m_scale = o.m_scale;
     m_height = o.m_height;
     m_font = o.m_font;
     m_text = o.m_text;

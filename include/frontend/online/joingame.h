@@ -1,57 +1,57 @@
 // The online screen CB3OnlineJoinGamePageStorage (src/frontend/online/joingame.cpp, 0x9C330-0x9EA20): a list of games in the
-// lobby that the player can join. Two tables of nine 0x48-byte entries (m_listA at +0x15F8, m_listB at
-// +0x1880) drawn as rows of five cells (0x3C bytes) with 0x190-byte labels.
+// lobby that the player can join. Two tables of nine 0x48-byte entries (m_listA, m_listB) drawn as rows of five cells.
 #ifndef FRONTEND_ONLINE_JOINGAME_H
 #define FRONTEND_ONLINE_JOINGAME_H
 
 #include "frontend/online/onlinescreens.h"
+#include "frontend/online/onlinetable.h"
+#include "frontend/felist.h"            // CFeListPos
 #include "cg1/unicode.h"
 #include "cg1/fenode.h"                 // FeDrawIconTextAt (0x1C4A00)
 #include "frontend/fedraw.h"            // DrawFeIcon (0x1C4320)
 
 #include "net/netsession_min.h"                // 0x004D617E (a region/language flag the list filter reads)
 
-struct SOnlineListEntry2                // 0x48 bytes
-{
-    char name[0x20];                    // +0x00
-    int  gameMode;
-    int  cur;                           // +0x24
-    int  max;                           // +0x28
-    int  gameId;
-    int  carClass;                          // +0x30 (-1 when unused)
-    unsigned char flags;                // +0x34 (1 and 4: unusable; 0x10: only when g_graphicsManager.m_pal50, 0x20: only when not)
-    unsigned char valid;                // +0x35
-    char m_36[0x48 - 0x36];
-};
-typedef char CheckSize_SOnlineListEntry2[sizeof(SOnlineListEntry2) == 0x48 ? 1 : -1];
-
-// Column 0's icon callbacks are DrawFeIcon (0x1C4320, frontend/fedraw.h) and FeDrawIconTextAt
-// (0x1C4A00, cg1/fenode.h).
-// The other cells use DrawFeCellFitB (0x1C3750) and FeDrawCellText (0x1C4750), cg1/fenode.h.
-struct SOnlineCell                     // 0xC bytes
-{
-    void (*draw)();                     // +0x00
-    void (*drawText)();                 // +0x04
-    void *data;                         // +0x08
-};
-struct SOnlineLabel                     // 0x50 bytes
-{
-    CVec4 colour;                       // +0x00
-    char  m_10[0x28 - 0x10];
-    const unsigned short *text;         // +0x28
-    char  m_2c[0x50 - 0x2c];
-};
-struct SOnlineBar                       // 0x40 bytes: a highlight bar behind a row
-{
-    CVec4 colour;                       // +0x00
-    char  m_10[0x40 - 0x10];
-};
 extern const int g_onlineRowTexts2[];   // 0x003938C4 text ids of the table's captions
 extern const int g_onlineColCaptions[]; // 0x003938F0 text ids of the five-column table's header row (by column; [0] unused)
+
+// One game of the lobby list, as the callback 0x9C910 appends it to the screen's first table.
+struct SOnlineListEntry1                // 0x48 bytes
+{
+    CgsID id;                           // +0x00 the track's id
+    int   m_crashEventLo;                         // +0x08
+    int   m_crashEventHi;                         // +0x0C
+    char name[0x20];                    // +0x10
+    int  m_kind;                          // +0x30
+    int  m_numPlayers;                          // +0x34 (the largest value seen)
+    int  m_maxPlayers;                          // +0x38
+    int  m_gameId;                          // +0x3C
+    int  m_carClass;                          // +0x40 (-1 when unused)
+    unsigned char m_flags;                 // +0x44 1 and 4: unusable; 2: needs a password; 0x10: only when g_graphicsManager.m_pal50, 0x20: only when not
+    unsigned char valid;                // +0x45
+    char m_46[2];
+};
+typedef char CheckSize_SOnlineListEntry1[sizeof(SOnlineListEntry1) == 0x48 ? 1 : -1];
 
 class CB3OnlineJoinGamePage : public CScreen
 {
 public:
+    enum { ROWS = 9, COLS = 5 };        // the games shown at a time; the table has one more row for the captions
+
+    // The columns of the table.
+    enum EColumn { COL_LOCK, COL_NAME, COL_MODE, COL_CAR_CLASS, COL_PLAYERS };
+
+    // The values of m_state.
+    enum EState
+    {
+        STATE_BROWSING,                 // 0 the list is up
+        STATE_JOINING,                  // 1 waits for the lobby's answer
+        STATE_NO_GAMES,                 // 2 none found: asks again every 60 frames
+        STATE_MOVING_TO_ROOM,           // 3 moves to the room of the game that was chosen elsewhere, then joins it
+        STATE_ERROR,                    // 4 an error prompt is up
+        STATE_PASSWORD                  // 5 the on-screen keyboard is up for the password
+    };
+
     void Update();                       // 0x9DDD0
     void Release();                       // 0x20CD0 (the shared empty function)
     void ShowLobbyError(int code);      // 0x9C790 (this EAX, code ECX): closes the widgets, prompts the error
@@ -67,39 +67,44 @@ public:
     bool JoinEntry(int index);          // 0x9D490 (this ECX, index EAX): joins the lobby game of list entry `index`
     bool UpdateList();                  // 0x9CB60 (this on the stack, ret 4): per-frame refresh of the game list (rebuilds the rows when the lobby delivered new entries)
 
-    // The table's cells, labels and bars; cells and labels are indexed row * 5 + column.
-    SOnlineCell  &Cell(int i)  { return ((SOnlineCell *)((char *)this + 0x134C))[i]; }
-    SOnlineLabel &Label(int i) { return ((SOnlineLabel *)((char *)this + 0x60))[i]; }
-    SOnlineBar   &Bar(int i)   { return ((SOnlineBar *)((char *)this + 0xFE0))[i]; }
+    // The table's cells and texts by row * 5 + column. Must be indexed with one number: that is how the game counts here.
+    STableCell    &Cell(int i)  { return m_cells[0][i]; }
+    CFeStyledCell &Label(int i) { return m_labels[0][i]; }
 
-    char              m_pad04[0x1224 - 0x04];
-    unsigned short   *m_rowText[9];     // +0x1224
-    char              m_pad1248[0x1880 - 0x1248];
-    SOnlineListEntry2 m_listB[9];       // +0x1880
+    CgsID             m_trackId;        // +0x08 of the game being joined
+    char              m_joinName[0x20]; // +0x10 its name
+    int               m_joinGameId;     // +0x30
+    int               m_joinMode;       // +0x34
+    CFeStyledCell     m_labels[1 + ROWS][COLS];     // +0x40 the texts of the cells
+    SOnlineIconCtx    m_lockIcons[ROWS];            // +0xFE0 the icon of a game with a password
+    char              m_pad1220[4];
+    UTF16            *m_rowText[ROWS];              // +0x1224 "players/most players"
+    UTF16            *m_nameTexts[1 + ROWS];        // +0x1248 by row of the table (that of the captions is not used)
+    UTF16            *m_workText;       // +0x1270
+    UTF16            *m_joiningText;    // +0x1274 "joining <game>"
+    STable            m_table;          // +0x1278
+    STableTrack       m_rowTracks[1 + ROWS];        // +0x1298
+    STableTrack       m_colTracks[COLS];            // +0x1310
+    STableCell        m_cells[1 + ROWS][COLS];      // +0x134C row 0 = the captions
+    char              m_password[0x20]; // +0x15A4
+    char              m_hostName[0x20]; // +0x15C4 the game chosen on another screen ("" = none)
+    SOnlineListEntry1 m_listA[ROWS];    // +0x15E8 filled by the lobby callback
+    SOnlineListEntry1 m_listB[ROWS];    // +0x1870 the entries shown
+    CFeListPos        m_cursor;         // +0x1AF8
+    CFeListPos        m_scroll;         // +0x1AFC the cursor's place in the whole result list, for the scroll bar
+    int               m_ticks;          // +0x1B00 frames since the lobby was asked
+    int               m_first;          // +0x1B04 number of the first game shown
     int               m_count;          // +0x1B08 number of entries
-    char              m_pad1b0c[0x1b15 - 0x1b0c];
-    char              m_state;          // +0x1B15
-    char              m_pad1b16[0x1b20 - 0x1b16];   // (up to the next screen of g_screenMgr)
+    int               m_numShown;       // +0x1B0C
+    int               m_hostGameId;     // +0x1B10 the game chosen on another screen
+    bool              m_listChanged;    // +0x1B14 the callback has filled m_listA
+    char              m_state;          // +0x1B15 EState
 };
-
-// One game of the lobby list the callback 0x9C910 appends to the screen's first table (nine 0x48-byte
-// entries from +0x15E8, the count at +0x1B08; m_listB's sibling).
-struct SOnlineListEntry1
-{
-    CgsID id;                           // +0x00 the track's id
-    int   m_crashEventLo;                         // +0x08
-    int   m_crashEventHi;                         // +0x0C
-    char name[0x20];                    // +0x10
-    int  m_kind;                          // +0x30
-    int  m_numPlayers;                          // +0x34 (the largest value seen)
-    int  m_maxPlayers;                          // +0x38
-    int  m_gameId;                          // +0x3C
-    int  m_carClass;                          // +0x40
-    unsigned char m_flags;                 // +0x44
-    unsigned char valid;                // +0x45
-    char m_46[2];
-};
-typedef char CheckSize_SOnlineListEntry1[sizeof(SOnlineListEntry1) == 0x48 ? 1 : -1];
+typedef char CheckSize_CB3OnlineJoinGamePage[sizeof(CB3OnlineJoinGamePage) == 0x1B20 ? 1 : -1];
+typedef char CheckLayout_CB3OnlineJoinGamePage[offsetof(CB3OnlineJoinGamePage, m_lockIcons) == 0xFE0 &&
+                                               offsetof(CB3OnlineJoinGamePage, m_table) == 0x1278 &&
+                                               offsetof(CB3OnlineJoinGamePage, m_listA) == 0x15E8 &&
+                                               offsetof(CB3OnlineJoinGamePage, m_state) == 0x1B15 ? 1 : -1];
 
 // 0x9C910: the game-list callback (LobbyGameListCb layout, cdecl, `user` = the screen): adds one lobby
 // game of the "fles" kind to the screen's table. Always returns true (keeps the walk going).

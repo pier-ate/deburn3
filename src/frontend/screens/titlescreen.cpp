@@ -112,8 +112,8 @@ bool __stdcall PrepareTitleScreenPage(CB3TitleScreenPage *screen)
     g_widgetMgr.m_helpBar.Prepare();
     g_widgetMgr.m_promptBar.Refresh();
     g_musicPlayer.SetModeForwarded(0);
-    *(int *)((char *)screen + 0x14) = 0;
-    *(float *)((char *)screen + 0x18) = g_audioTime;
+    screen->m_state = 0;
+    screen->m_startTime = g_audioTime;
     return true;
 }
 
@@ -125,8 +125,8 @@ void CB3TitleScreenPage::Update()
 {
     if (g_feFade.m_phase != 5)
         return;
-    int *state = (int *)((char *)this + 0x14);
-    float *startTime = (float *)((char *)this + 0x18);
+    int *state = &m_state;
+    float *startTime = &m_startTime;
     if (g_game.input.IdleTime(-1) > krAttractIdleSeconds) {
         g_feFade.m_result = 5;
         g_feFade.m_startFlag = true;

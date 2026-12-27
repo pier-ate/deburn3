@@ -110,7 +110,7 @@ bool CB3MyBurnoutRewardsStatsPage::Show()
     g_widgetMgr.m_prompts.Prepare(0x103, 3);
     g_widgetMgr.m_promptBar.Refresh();
     g_widgetMgr.m_heading.SetText(14, g_textBank->strings[0x1B5]);
-    *(int *)&m_data[0x71C] = 0;
+    m_firstRow = 0;
     BuildGoalList();
     return true;
 }
@@ -162,7 +162,7 @@ void CB3MyBurnoutRewardsStatsPage::Update()
         PlayFeStartSound();
         return;
     }
-    int *firstRow = (int *)&m_data[0x71C];
+    int *firstRow = &m_firstRow;
     if (g_game.input.MenuUp(0)) {
         if (*firstRow > 0) {
             --*firstRow;
@@ -479,12 +479,11 @@ static __forceinline void GoalRowClear(UTF16 *desc, UTF16 *name)
 // Fills the five visible rows. The goal's name goes into the left cells (`desc`), its value into the right ones (`name`).
 void __stdcall RefreshGoalTexts(CB3MyBurnoutRewardsStatsPage *screen)
 {
-    char   *base  = (char *)screen;
     int     row   = 0;
-    UTF16  *name  = (UTF16 *)(base + 4);
-    UTF16  *desc  = (UTF16 *)(base + 0x2C0);
+    UTF16  *name  = ((SGoalScreenView *)screen)->names[0];
+    UTF16  *desc  = ((SGoalScreenView *)screen)->descs[0];
     for (; row < 5; row++, name += 30, desc += 44) {
-        int goal = *(int *)(base + 0x720) + row;
+        int goal = screen->m_firstRow + row;
         if (goal < 0 || goal >= 30) {
             GoalRowClear(desc, name);
         } else {
@@ -500,7 +499,6 @@ void __stdcall RefreshGoalTexts(CB3MyBurnoutRewardsStatsPage *screen)
     }
 }
 
-#define g_fe_559F8C IN_OBJECT(g_screenMgr, 0xbfc, char (*)[])  // 0x00559F8C
 extern struct CFeHelpText g_feHelp;  // 0x0046889C
 #define g_singleHelp IN_OBJECT(g_feHelp, 0, CFeHelpText *)  // 0x0046889C
 
@@ -557,7 +555,7 @@ bool CExtrasSlide::Show()
     zeros[4] = 0.0f; zeros[5] = 0.0f; zeros[6] = 0.0f; zeros[7] = 0.0f;
     uvs[0] = 0.25f; uvs[1] = 0.5f; uvs[2] = 0.25f; uvs[3] = 0.5f;
     uvs[4] = 0.25f; uvs[5] = 0.5f; uvs[6] = 0.25f; uvs[7] = 0.5f;
-    if (g_feFade.m_screen == (void *)g_fe_559F8C) {
+    if (g_feFade.m_screen == &g_screenMgr.m_loadingScreen) {
         g_feFade.Reset();
         g_feFade.m_loading = false;
     }

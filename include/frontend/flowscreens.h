@@ -31,7 +31,7 @@ struct CEventView
     char   pad28[0x30 - 0x28];
     int    m_slot;                      // +0x30 the car slot being picked
     char   pad34[0x3C - 0x34];
-    int    m_shade[8];                  // +0x3C per-slot shade/colour choice
+    int    m_carClasses[8];             // +0x3C the class each slot's car is picked from
     char   pad5C[0x80 - 0x5C];
     CgsID  m_cars[8];                   // +0x80 (+0x78 is read as m_cars[-1])
     int    m_colours[8];                // +0xC0
@@ -39,20 +39,11 @@ struct CEventView
 inline CEventView &EventView() { return *(CEventView *)&g_eventRequest; }
 
 
-// The screen at g_screenMgr+0x2B8 (CB3CarSelectPage, the car-selection view). 0x717B0 is its method that shows a car for a slot: this and nine arguments
-// on the stack, ret 0x28.
-struct CCarShowView
-{
-    void *vptr;                         // +0x00
-    char  pad04[0x14];
-    int   m_phase;                      // +0x18 0 or 1 (which side of a pair the slot is on)
-    char  pad1C[0x38 - 0x1C];
-};
-inline CCarShowView &CarShow() { return *(CCarShowView *)&g_screenMgr.m_carSelect; }
-// 0x717B0 (as CB3CarSelectPage::Show): shade of the slot, the owner id (0 = none) and whether it is a
-// team event, a flag, a constant 1, then the car and its colour. Returns true; both callers
-// ignore it.
-bool __stdcall OpenCarShow(CCarShowView *screen, int shade, CgsID owner, bool isTeam, bool flag, bool one,
+inline CB3CarSelectPage &CarShow() { return g_screenMgr.m_carSelect; }
+// 0x717B0, really a method of CB3CarSelectPage (all on the stack, ret 0x28): the class to choose from, the only car that can
+// be chosen (0 = any), whether it is a team event, a flag, whether back works, then the car to start at and its
+// colour. Returns true; both callers ignore it.
+bool __stdcall OpenCarShow(CB3CarSelectPage *screen, int shade, CgsID owner, bool isTeam, bool flag, bool one,
                            CgsID car, int colour);
 
 // 0x463C08: the lobby slot the front end is looking at (an id and a type; 2 = a player).
@@ -82,13 +73,7 @@ inline void CChoiceView::Show(int mode) { ChoiceViewShow(this, mode); }
 
 // The screen at g_screenMgr+0xFF8 (CB3MyBurnoutRecordsPage). 0x80730 opens it for two choices (this on the
 // stack, ret 4; a=EAX, b=EBX).
-struct CDetailView
-{
-    void *vptr;                         // +0x00
-    char  pad04[8];
-};
-inline CDetailView &DetailScreen() { return *(CDetailView *)&g_screenMgr.m_myBurnoutRecords; }
-bool __stdcall OpenDetail(CDetailView *screen, int a, int b);   // 0x00080730 (returns true)
+bool __stdcall OpenDetail(CB3MyBurnoutRecordsPage *screen, int a, int b);   // 0x00080730 (returns true)
 
 
 // ---- screens of the 0x1030..0x1090 group (the extras menu, 0x692B0) ------------------------------

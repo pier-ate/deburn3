@@ -47,15 +47,13 @@ const float krBoardColumnWidth = 140.0f;
 // Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
 inline float UnplacedConstants240(float r) { return r * krBoardColumnWidth + r * krPopupWidth; }
 
-static inline int RowKey(const SOnlineBoardRow &row) { return *(const int *)&row.m_pad30[4]; }
-
 // FUNCTION: 0x0008a2f0
-// Replaces the board row that has the same key as the row `arg` points to.
+// Replaces the board row that has the same player as the row `arg` points to.
 void CB3RoadRageResultsPage::ReplaceRow(int arg)
 {
     const SOnlineBoardRow *row = (const SOnlineBoardRow *)arg;
     for (int i = 0; i < 8; i++) {
-        if (g_onlineBoard[i].m_used && RowKey(g_onlineBoard[i]) == RowKey(*row)) {
+        if (g_onlineBoard[i].m_used && g_onlineBoard[i].m_player == row->m_player) {
             g_onlineBoard[i] = *row;
             g_onlineBoard[i].m_used = 1;
             return;

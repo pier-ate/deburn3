@@ -265,8 +265,8 @@ bool CFeListPos::Next()
 static void __fastcall RestartSink(int a, int b) { g_sink[4] = a + b; g_clob(); }
 PIN_FUNC(RestartSink);
 void CB3ChampionshipChallenge::Restart(bool undo) { g_sink[5] = undo; RestartSink(0, (int)this); }
-CFlowSel1C4 g_sel1;
-CFlowSel1D4 g_sel2;
+CB3PostEventState g_sel1;
+CB3TwoPlayerModeSelectState g_sel2;
 
 // Stand-ins for 0x6B920 / 0x6C410 (the callers).
 extern "C" __declspec(dllexport) void HarnessEntry(int msg, int b, int code, bool a, int c)

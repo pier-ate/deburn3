@@ -39,12 +39,12 @@ inline float UnplacedConstants233(float r) { return r * krPopupWidth; }
 template <class T> static inline T &At(void *base, int offset) { return *(T *)((char *)base + offset); }
 
 // The page's choice tables.
-static const int kModeValues[2] = { 0, 1 };             // 0x391C8C cursor 0
-static const int kModeTextIds[2] = { 0x2B8, 0x2B7 };    // 0x391C94
-static const int kSecondValues[2] = { 0, 1 };           // 0x391C9C cursor 1
-static const int kThirdTextIds[2] = { 0x1A0, 0x1A1 };   // 0x391CA4 row 3
-static const int kFourthTextIds[2] = { 0x1A0, 0x1A1 };  // 0x391CAC row 4
-static const int kValues[3] = { 4, 6, 8 };       // 0x391CB4
+static const int kModeValues[2] = { 0, 1 };             // 0x391C8C m_coop by m_typeChoice
+static const int kModeTextIds[2] = { 0x2B8, 0x2B7 };    // 0x391C94 SOLO, CO-OP
+static const int kSecondValues[2] = { 0, 1 };           // 0x391C9C m_changeCars by m_lockChoice
+static const int kThirdTextIds[2] = { 0x1A0, 0x1A1 };   // 0x391CA4 YES, NO (LOCK CAR TYPE)
+static const int kFourthTextIds[2] = { 0x1A0, 0x1A1 };  // 0x391CAC YES, NO (RANDOM JUNCTIONS)
+static const int kValues[3] = { 4, 6, 8 };       // 0x391CB4 the numbers of players of the co-op game
 
 // FUNCTION: 0x00085700 ?Activate@CB3PartyCrashSetupPage@@
 // Activation (called from the flow state at 0x6B590): formats the three numbers,
@@ -55,7 +55,7 @@ bool CB3PartyCrashSetupPage::Activate()
 
     for (int i = 0; i < 3; i++) {
         int value = kValues[i];
-        UTF16 *text = &At<UTF16>(this, 0x80 + i * 6);
+        UTF16 *text = m_coopPlayersText[i];
         UTF16 *dst = text;
         if (value < 0) {
             UTF16 sign = g_minusSign;
@@ -63,7 +63,7 @@ bool CB3PartyCrashSetupPage::Activate()
             *dst++ = sign;
         }
         IntToWStr(dst, value, 0, 0);
-        At<UTF16 *>(this, 0x94 + i * 4) = text;
+        m_coopPlayersTexts[i] = text;
     }
 
     char active = 0;
@@ -71,19 +71,19 @@ bool CB3PartyCrashSetupPage::Activate()
     for (int n = 4; n != 0; n--, pad++)
         if (pad->device->port != -1)
             active++;
-    At<bool>(this, 0xB8) = active > 1;
+    m_severalPads = active > 1;
 
-    At<unsigned short>(this, 0x78) = 2;
-    At<unsigned short>(this, 0x7A) = 8;
-    At<unsigned short>(this, 0x7C) = 1;
-    At<unsigned short>(this, 0x7E) = 5;
+    m_minPlayers = 2;
+    m_maxPlayers = 8;
+    m_minRounds = 1;
+    m_maxRounds = 5;
 
     g_widgetMgr.m_heading.SetText(0xE, g_textBank->strings[0x14F]);
     LayoutRows(0);
     g_widgetMgr.m_background.Open(0);
     g_widgetMgr.m_prompts.Prepare(0x111, 3);
     g_widgetMgr.m_promptBar.Refresh();
-    At<int>(this, 0xB4) = 0;
+    m_state = 0;
     return true;
 }
 
@@ -95,7 +95,7 @@ void CB3PartyCrashSetupPage::Update()
     if (g_feFade.m_phase != 5)
         return;
 
-    switch (At<int>(this, 0xB4)) {
+    switch (m_state) {
     case 0:
         UpdateMenu();
         break;
@@ -107,28 +107,7 @@ void CB3PartyCrashSetupPage::Update()
 
 extern const float krItemTextCentreX[9];  // 0x00572104 the scale per item type
 
-// This screen's members: the five-row option menu description and its three value choices.
-struct CScreen0E0View
-{
-    void           *vptr;               // +0x00
-    int             m_mode;             // +0x04 chosen mode (g_fe_391C8C[cursor 0])
-    int             m_04b;              // +0x08 g_fe_391C8C[cursor 1 + 4]
-    char            m_carsPerRound;               // +0x0C
-    char            m_rounds;               // +0x0D cursor 3
-    bool            m_random;               // +0x0E cursor 4 == 0
-    char            m_0f;
-    SMenuHeader     m_header;           // +0x10 count = the selected row, columns = 5
-    SMenuBody       m_body[5];          // +0x14 stride 0x14
-    unsigned short  m_range[4];         // +0x78 {lo, hi, lo2, hi2}
-    UTF16           m_text[9];          // +0x80
-    UTF16          *m_ptrs[3];          // +0x94
-    int             m_cursor[5];        // +0xA0 current value of rows 0, 3, 1, 2, 4 (see below)
-    int             m_state;            // +0xB4
-    bool            m_multi;            // +0xB8
-};
-typedef char CheckSize_CScreen0E0View[sizeof(CScreen0E0View) == 0xBC ? 1 : -1];
-
-static __forceinline void SetRowItem(CScreen0E0View *v, int row, int on)
+static __forceinline void SetRowItem(int row, int on)
 {
     unsigned char type = g_widgetMgr.m_vOptionsSelect.Items()[row].type;
     if (type != 0 && type != 6)
@@ -139,73 +118,73 @@ static __forceinline void SetRowItem(CScreen0E0View *v, int row, int on)
 // Lays out the five rows of the screen, hands them to the options widget and sets each row's value.
 void CB3PartyCrashSetupPage::LayoutRows(int a)
 {
-    CScreen0E0View *v = (CScreen0E0View *)this;
-    v->m_header.count = a;
-    SMenuHeader *header = &v->m_header;
-    header->columns = 5;
-    SMenuBody *body = &v->m_body[0];
-    body->title = g_textBank->strings[0x2B6];
-    body->items = (void *)kModeTextIds;
-    body->style = 2;
-    body->kind = 4;
-    body->m_disabled = 0;
-    body->m_choiceDisabled = 0;
-    body->m_04 = 0;
+    m_list.pos = a;
+    CFeListPos *list = &m_list;
+    list->count = 5;
+    COption *row = &m_options[0];
+    row->label = g_textBank->strings[0x2B6];
+    row->m_choices = kModeTextIds;
+    row->count = 2;
+    row->kind = OPTION_CHOICE;
+    row->m_disabled = 0;
+    row->m_choiceDisabled = 0;
+    row->m_04 = 0;
 
-    body = &v->m_body[2];
-    body->title = g_textBank->strings[0x2BD];
-    unsigned short *range = &v->m_range[2];
-    body->items = range;
-    body->style = (unsigned char)(range[1] - range[0]);
-    body->kind = 5;
-    body->m_disabled = 0;
-    body->m_choiceDisabled = 0;
-    body->m_04 = 0;
+    row = &m_options[2];
+    row->label = g_textBank->strings[0x2BD];
+    COptionRange *range = (COptionRange *)&m_minRounds;
+    row->m_choices = range;
+    row->count = (char)(range->max - range->min);
+    row->kind = OPTION_RANGE;
+    row->m_disabled = 0;
+    row->m_choiceDisabled = 0;
+    row->m_04 = 0;
 
-    body = &v->m_body[3];
-    body->title = g_textBank->strings[0x9A7];
-    body->items = (void *)kThirdTextIds;
-    body->style = 2;
-    body->kind = 4;
-    body->m_disabled = 0;
-    body->m_choiceDisabled = 0;
-    body->m_04 = 0;
+    row = &m_options[3];
+    row->label = g_textBank->strings[0x9A7];
+    row->m_choices = kThirdTextIds;
+    row->count = 2;
+    row->kind = OPTION_CHOICE;
+    row->m_disabled = 0;
+    row->m_choiceDisabled = 0;
+    row->m_04 = 0;
 
-    body = &v->m_body[4];
-    body->title = g_textBank->strings[0xB25];
-    body->items = (void *)kFourthTextIds;
-    body->style = 2;
-    body->kind = 4;
-    body->m_disabled = 0;
-    body->m_choiceDisabled = 0;
-    body->m_04 = 0;
+    row = &m_options[4];
+    row->label = g_textBank->strings[0xB25];
+    row->m_choices = kFourthTextIds;
+    row->count = 2;
+    row->kind = OPTION_CHOICE;
+    row->m_disabled = 0;
+    row->m_choiceDisabled = 0;
+    row->m_04 = 0;
 
-    body = &v->m_body[1];
-    if (kModeValues[v->m_cursor[0]] == 1) {
-        body->title = g_textBank->strings[0x2AF];
-        body->items = v->m_ptrs;
-        body->style = 3;
-        body->kind = 3;
+    row = &m_options[1];
+    if (kModeValues[m_typeChoice] == 1) {
+        row->label = g_textBank->strings[0x2AF];
+        row->m_choices = m_coopPlayersTexts;
+        row->count = 3;
+        row->kind = 3;                  // a list of texts
     } else {
-        body->title = g_textBank->strings[0x2AF];
-        range = &v->m_range[0];
-        body->items = range;
-        body->style = (unsigned char)(range[1] - range[0]);
-        body->kind = 5;
+        row->label = g_textBank->strings[0x2AF];
+        range = (COptionRange *)&m_minPlayers;
+        row->m_choices = range;
+        row->count = (char)(range->max - range->min);
+        row->kind = OPTION_RANGE;
     }
-    body->m_disabled = 0;
+    row->m_disabled = 0;
     // ONLY-MATCHING: this one store must go through a pointer of its own.
-    SMenuBody *row1 = &v->m_body[1];
+    COption *row1 = &m_options[1];
     row1->m_choiceDisabled = 0;
-    body->m_04 = 0;
+    row->m_04 = 0;
 
-    g_widgetMgr.m_vOptionsSelect.OpenList(header, 240.0f, &v->m_body[0]);
-    SetRowItem(v, 0, v->m_cursor[0]);
-    SetRowItem(v, 1, v->m_cursor[2]);
-    SetRowItem(v, 2, v->m_cursor[3]);
-    SetRowItem(v, 3, v->m_cursor[1]);
-    SetRowItem(v, 4, v->m_cursor[4]);
-    g_widgetMgr.m_vOptionsSelect.SetItemEnabled(0, v->m_multi);
+    // the widget has its own names for the same two records
+    g_widgetMgr.m_vOptionsSelect.OpenList((const SMenuHeader *)list, 240.0f, (const SMenuBody *)&m_options[0]);
+    SetRowItem(0, m_typeChoice);
+    SetRowItem(1, m_playersChoice);
+    SetRowItem(2, m_roundsChoice);
+    SetRowItem(3, m_lockChoice);
+    SetRowItem(4, m_randomChoice);
+    g_widgetMgr.m_vOptionsSelect.SetItemEnabled(0, m_severalPads);
 }
 
 // FUNCTION: 0x00085AC0 ?UpdateMenu@CB3PartyCrashSetupPage@@QAEXXZ
@@ -214,7 +193,6 @@ void CB3PartyCrashSetupPage::LayoutRows(int a)
 void CB3PartyCrashSetupPage::UpdateMenu()
 {
     CONV_ALIGN_NEED();
-    CScreen0E0View *v = (CScreen0E0View *)this;
 
     char active = 0;
     CPad *pad = g_game.input.pads;
@@ -222,27 +200,27 @@ void CB3PartyCrashSetupPage::UpdateMenu()
         if (pad->device->port != -1)
             active++;
     bool multi = active > 1;
-    if (multi != v->m_multi) {
-        v->m_multi = multi;
+    if (multi != m_severalPads) {
+        m_severalPads = multi;
         if (!multi) {
-            v->m_cursor[0] = 0;
-            v->m_cursor[2] = v->m_range[0];
+            m_typeChoice = 0;
+            m_playersChoice = m_minPlayers;
         }
-        if (At<bool>(&g_widgetMgr.m_vOptionsSelect, 0xA))
+        if (g_widgetMgr.m_vOptionsSelect.m_active)
             g_widgetMgr.m_vOptionsSelect.Release();
-        LayoutRows(v->m_header.count);
+        LayoutRows(m_list.pos);
         return;
     }
 
     if (g_game.input.MenuAccept(0)) {
-        v->m_mode = kModeValues[v->m_cursor[0]];
-        v->m_04b = kSecondValues[v->m_cursor[1]];
-        v->m_rounds = (char)v->m_cursor[3];
-        v->m_random = !v->m_cursor[4];
-        if (kModeValues[v->m_cursor[0]] == 1)
-            v->m_carsPerRound = (char)kValues[v->m_cursor[2]];    // 0x391CB4
+        m_coop = kModeValues[m_typeChoice];
+        m_changeCars = kSecondValues[m_lockChoice];
+        m_rounds = (char)m_roundsChoice;
+        m_random = !m_randomChoice;
+        if (kModeValues[m_typeChoice] == 1)
+            m_carsPerRound = (char)kValues[m_playersChoice];    // 0x391CB4
         else
-            v->m_carsPerRound = (char)v->m_cursor[2];
+            m_carsPerRound = (char)m_playersChoice;
         g_feFade.m_pad = g_game.input.m_b38;
         g_feFade.m_result = 0;
         g_feFade.m_startFlag = false;
@@ -261,7 +239,7 @@ void CB3PartyCrashSetupPage::UpdateMenu()
     }
     CFeListPos *list;
     if (g_game.input.MenuUp(0)) {
-        list = (CFeListPos *)&v->m_header;
+        list = &m_list;
         unsigned short p = list->pos;
         if (p) {
             list->pos = p - 1;
@@ -269,11 +247,11 @@ void CB3PartyCrashSetupPage::UpdateMenu()
         }
     }
     if (g_game.input.MenuDown(0)) {
-        list = (CFeListPos *)&v->m_header;
+        list = &m_list;
         if (!list->Next())
             goto lr;
 moved:
-        if (v->m_body[list->pos].m_disabled) {
+        if (m_options[list->pos].m_disabled) {
             g_widgetMgr.m_prompts.SetPrompts(At<unsigned __int64>(&g_widgetMgr.m_prompts, 0x10) & ~4ULL, 3);
             g_sfx.PlayVertical();
         } else {
@@ -292,42 +270,41 @@ lr:
 void CB3PartyCrashSetupPage::UpdateScroll()
 {
     CONV_ALIGN_NEED();
-    CScreen0E0View *v = (CScreen0E0View *)this;
     int *cursor;
     int lo;
     int hi;
 
-    int state = v->m_header.count;
+    int state = m_list.pos;
     switch (state) {
     case 0:
-        if (!v->m_multi)
+        if (!m_severalPads)
             return;
-        cursor = &v->m_cursor[0];
+        cursor = &m_typeChoice;
         lo = 0;
         hi = 2;
         break;
     case 1:
-        cursor = &v->m_cursor[2];
-        if (kModeValues[v->m_cursor[0]] == 1) {
+        cursor = &m_playersChoice;
+        if (kModeValues[m_typeChoice] == 1) {
             lo = 0;
             hi = 3;
         } else {
-            lo = v->m_range[0];
-            hi = v->m_range[1] + 1;
+            lo = m_minPlayers;
+            hi = m_maxPlayers + 1;
         }
         break;
     case 2:
-        cursor = &v->m_cursor[3];
-        lo = v->m_range[2];
-        hi = v->m_range[3] + 1;
+        cursor = &m_roundsChoice;
+        lo = m_minRounds;
+        hi = m_maxRounds + 1;
         break;
     case 3:
-        cursor = &v->m_cursor[1];
+        cursor = &m_lockChoice;
         lo = 0;
         hi = 2;
         break;
     case 4:
-        cursor = &v->m_cursor[4];
+        cursor = &m_randomChoice;
         lo = 0;
         hi = 2;
         break;
@@ -350,14 +327,14 @@ void CB3PartyCrashSetupPage::UpdateScroll()
             *cursor = lo;
     }
 
-    SetRowItem(v, v->m_header.count, *cursor);
+    SetRowItem(m_list.pos, *cursor);
     if (state == 0) {
-        if (kModeValues[v->m_cursor[0]] == 1)
-            v->m_cursor[2] = 0;
+        if (kModeValues[m_typeChoice] == 1)
+            m_playersChoice = 0;
         else
-            v->m_cursor[2] = v->m_range[0];
+            m_playersChoice = m_minPlayers;
         if (g_widgetMgr.m_vOptionsSelect.m_active)
             g_widgetMgr.m_vOptionsSelect.Release();
-        LayoutRows(v->m_header.count);
+        LayoutRows(m_list.pos);
     }
 }

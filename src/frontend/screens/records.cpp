@@ -42,12 +42,6 @@ inline float UnplacedConstants221(float r) { return r * krPopupWidth; }
 #include "gamemodes/modec.h"
 #include "core/textbank.h"
 
-#define g_fe_559F8C IN_OBJECT(g_screenMgr, 0xbfc, char (*)[])  // 0x00559F8C
-
-// The detail screen's two stored choices (+0x04 mode, +0x08 index into the list).
-static inline int &DetailMode(CDetailView *s) { return ((int *)s)[1]; }
-static inline int &DetailIndex(CDetailView *s) { return ((int *)s)[2]; }
-
 // Sets the preview widget up for the id the list widget has selected (tracks, vehicles or nothing).
 static __forceinline void PickSetup(int first)
 {
@@ -77,15 +71,15 @@ static __forceinline void PickSetup(int first)
 // FUNCTION: 0x00080730 OpenDetail
 // Opens the detail screen for a choice: mode 0 = tracks, 1 and 2 = vehicles. Fills the list widget
 // with the id picked in the list widget (tracks, vehicles or nothing) and shows its caption.
-bool __stdcall OpenDetail(CDetailView *screen, int a, int b)
+bool __stdcall OpenDetail(CB3MyBurnoutRecordsPage *screen, int a, int b)
 {
     SetCurrentScreen(screen);
     int style = 12;
     g_widgetMgr.m_background.Open(0);
     g_widgetMgr.m_promptBar.Refresh();
     g_widgetMgr.m_hSelect.Init(a, b, 0);
-    DetailMode(screen) = a;
-    DetailIndex(screen) = b;
+    screen->m_kind = a;
+    screen->m_index = b;
     switch (a) {
     case 1:
         g_widgetMgr.m_heading.SetText(0xE, g_textBank->strings[0xA40 / 4]);
@@ -110,7 +104,7 @@ bool __stdcall OpenDetail(CDetailView *screen, int a, int b)
     SWidgetCopy pick = *(SWidgetCopy *)&g_widgetMgr.m_tabbedDisplay;
     if (pick.m_active)
         g_widgetMgr.m_tabbedDisplay.Release();
-    switch (DetailMode(screen)) {
+    switch (screen->m_kind) {
     case 2:
         PickSetup(2);
         return true;
@@ -129,7 +123,7 @@ bool __stdcall OpenDetail(CDetailView *screen, int a, int b)
 
 // FUNCTION: 0x000809d0 ?Update@CB3MyBurnoutRecordsPage@@UAEXXZ
 // Per-frame update (phase 5 only): back leaves, left/right step the selector and rebuild the list
-// for the screen's mode (+0x04), up/down move the list's highlight.
+// for the screen's kind, up/down move the list's highlight.
 void CB3MyBurnoutRecordsPage::Update()
 {
     if (g_feFade.m_phase != 5)
@@ -168,7 +162,7 @@ void CB3MyBurnoutRecordsPage::Update()
             g_widgetMgr.m_tabbedDisplay.SelectNext();
         return;
     }
-    switch (RawAt<int>(this, 4)) {
+    switch (m_kind) {
     case 2:
         g_widgetMgr.m_tabbedDisplay.Setup(2, (int)id, (int)(id >> 32), RawAt<int>(&g_widgetMgr.m_tabbedDisplay, 0x64), 0, 0);
         break;
@@ -196,17 +190,8 @@ static __forceinline void CreditsFillList()
     g_widgetMgr.m_carousel.PrepareCarSelect(0, 9, -1, 0, true, true, 0);
 }
 
-// The fields of CB3MyBurnoutRewardsCarPage that Show writes.
-struct CExtrasCreditsState
-{
-    void *vptr;                         // +0x00
-    int   m_pageBase;                   // +0x04 first entry of the shown page
-    int   m_08, m_0C;
-    bool  m_10;                         // +0x10
-};
-
-// The first entry of the lobby list's shown page: +0x24C in the in-race states, +0x248 (the count) otherwise.
-static __forceinline int CreditsPageBase()
+// The number of cars in the row: of the second list (+0x24C) while the row turns to it, else of the first (+0x248).
+static __forceinline int CreditsNumCars()
 {
     if (g_carousel.m_234 == 4 && (g_carousel.m_state == 3 || g_carousel.m_state == 4))
         return RawAt<int>(&g_carousel, 0x24C);
@@ -231,7 +216,7 @@ static __forceinline void CreditsSetCar(CgsID car, int index)
 // becomes the current screen, shows the title and the row of cars and puts the selected one on show.
 bool CRewardsCarView::Show()
 {
-    CExtrasCreditsState *s = (CExtrasCreditsState *)this;
+    CB3MyBurnoutRewardsCarPage *s = (CB3MyBurnoutRewardsCarPage *)this;
     // SetCurrentScreen(this), written out: the backdrop's layer must be read in the middle of it.
     if (g_feFade.m_screen == &g_screenMgr.m_loadingScreen) {
         g_feFade.Reset();
@@ -265,8 +250,8 @@ bool CRewardsCarView::Show()
     CreditsFillList();
     g_widgetMgr.m_carView.Prepare(false, true);     // 0xBFCB0: opens the showroom view
     g_widgetMgr.m_helpBar.Prepare();
-    s->m_10 = true;
-    s->m_pageBase = CreditsPageBase();
+    s->m_showName = true;
+    s->m_numCars = CreditsNumCars();
     int sel = g_carousel.m_selected;
     CgsID car = g_carousel.SlotCar(sel);
     if (car != 0)

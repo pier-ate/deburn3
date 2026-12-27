@@ -38,8 +38,8 @@ void MainMenuNextPage(int c);                                 // 0x00067B40, bel
 bool __stdcall PrepareMainMenuPage(CScreenMgr *mgr);             // 0x00077DC0 (screens/mainmenu.cpp): opens the main menu; returns true
 
 // FUNCTION: 0x00067a90
-// On enter, stamps the time and either goes on to state +0x4F0 (g_game+0x2D09C set: the profile was reset) or
-// releases the pads, clears the screen manager's flags and opens the main menu.
+// On enter, stamps the time and either goes on to the memory card check (the profile was reset) or
+// releases the pads, enables all the entries and opens the main menu.
 void CB3MainMenuState::OnMessage(int msg, int a, int b, int c)
 {
     switch (msg) {
@@ -49,31 +49,31 @@ void CB3MainMenuState::OnMessage(int msg, int a, int b, int c)
         break;
 
     case FLOW_MSG_ENTER:
-        *(float *)m_data = g_audioTime;
+        m_shownTime = g_audioTime;
         g_game.input.MarkActive(-1);
-        if (*(bool *)((char *)&g_game + 0x2D09C)) {
+        if (g_frontEnd.m_profileResetPending) {
             g_menuFlow.SetState(kMenuStateBootMemoryCard, 0);
         } else {
             g_game.input.ReleasePlayers();
             g_onlineMenus = false;
-            *((bool *)&g_screenMgr + 8) = false;
-            *((bool *)&g_screenMgr + 9) = false;
-            *((bool *)&g_screenMgr + 10) = false;
-            *((bool *)&g_screenMgr + 11) = false;
-            *((bool *)&g_screenMgr + 12) = false;
+            g_screenMgr.m_mainMenu.m_disabled[0] = false;
+            g_screenMgr.m_mainMenu.m_disabled[1] = false;
+            g_screenMgr.m_mainMenu.m_disabled[2] = false;
+            g_screenMgr.m_mainMenu.m_disabled[3] = false;
+            g_screenMgr.m_mainMenu.m_disabled[4] = false;
             PrepareMainMenuPage(&g_screenMgr);
         }
         break;
 
     case FLOW_MSG_INIT:
-        *(int *)((char *)&g_screenMgr + 4) = 0;
+        g_screenMgr.m_mainMenu.m_entry = 0;
         break;
     }
 }
 
 // FUNCTION: 0x00067b40
 // An entry of the main menu was chosen on pad c: names the player (both players in entry 2) from the profile or by
-// the default text, sets the game mode and goes to the entry's flow state. g_screenMgr+4 is the entry's number:
+// the default text, sets the game mode and goes to the entry's flow state. The entries:
 // 0 world tour, 1 single event, 2 two players, 3 online, 4 driver details.
 void MainMenuNextPage(int c)
 {
@@ -82,7 +82,7 @@ void MainMenuNextPage(int c)
     g_onlineActivePlayer = (signed char) c;
     if (g_netComms.m_voip != 0)
         VoipControl(g_netComms.m_voip, 0x706F7274, c);
-    switch (*(int *)((char *)& g_screenMgr + 4)) {
+    switch (g_screenMgr.m_mainMenu.m_entry) {
     case 0 :
         if (g_profile != 0)
             slot0->SetName(g_profile->name);

@@ -51,51 +51,26 @@ const CVec2 kPictureSize(350.0f, 280.0f);                               // 0x004
 // Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
 inline float UnplacedConstants219(float r) { return r * krPopupWidth; }
 
-// The screen objects touched below (two state words after the vtable).
-struct SScreenState
-{
-    void *vtbl;
-    int   state;                        // +0x04
-    int   sub;                          // +0x08
-};
-
-
-// The name typed on the on-screen keyboard (0x553F44, owned by widgetmgr.cpp).
-
-// The save screen's fields (the object at 0x55AB74).
-struct SNameEntryFlow
-{
-    void   *vtbl;
-    bool    m_askFirst;                       // +0x04 ask first, and switch autosave on when it has worked
-    char    pad05[3];
-    int     sub;                        // +0x08 the step
-    int     slot;                       // +0x0C the chosen slot (0-2)
-    unsigned short *text;               // +0x10 (g_feFade.m_strings.m_next block, 0x100 characters)
-    unsigned short *rows[3];            // +0x14 (blocks of 0x12 characters)
-    int     m_oldAutosave;                       // +0x20 the previous g_options+0x3F (autosave)
-    float   m_messageTime;                       // +0x24 seconds the "saving" message has been shown
-};
-
 // 0x7F040: opens the screen (keyboard and message box widgets).
-bool OpenNameEntry(SNameEntryFlow *s);
+bool OpenNameEntry(CB3MyBurnoutProfileSavePage *s);
 
 // 0x7FFE0: the typed name is confirmed; stores it and starts saving.
-void ConfirmNameEntry(SNameEntryFlow *s);
+void ConfirmNameEntry(CB3MyBurnoutProfileSavePage *s);
 
 // 0x80270: hides the button prompts.
 void HideHintWidget();
 
 // FUNCTION: 0x0007f040
 // Becomes the current screen: asks first (m_askFirst), or looks for the saved games at once.
-bool OpenNameEntry(SNameEntryFlow *s)
+bool OpenNameEntry(CB3MyBurnoutProfileSavePage *s)
 {
     SetCurrentScreen(s);
     g_widgetMgr.m_background.Open(1);
     g_widgetMgr.m_promptBar.Refresh();
     unsigned short *text = g_feFade.m_strings.m_next;
     g_feFade.m_strings.m_next += 0x100;
-    s->text = text;
-    unsigned short **row = s->rows;
+    s->m_text = text;
+    unsigned short **row = s->m_rows;
     int n = 3;
     do {
         unsigned short *r = g_feFade.m_strings.m_next;
@@ -108,7 +83,7 @@ bool OpenNameEntry(SNameEntryFlow *s)
         g_widgetMgr.m_heading.SetText(0xE, g_textBank->strings[0x193]);
     s->m_messageTime = 0.0f;
     if (s->m_askFirst) {
-        s->sub = 0xF;
+        s->m_step = 0xF;
         if (g_widgetMgr.m_profileMessageBox.m_active)
             g_widgetMgr.m_profileMessageBox.Release();
         g_widgetMgr.m_profileMessageBox.Open(false, 1, g_textBank->strings[0xC00], 1, 0);
@@ -118,7 +93,7 @@ bool OpenNameEntry(SNameEntryFlow *s)
         g_widgetMgr.m_onScreenKeyboard.Func_CD7F0();
         return true;
     }
-    s->sub = 0;
+    s->m_step = 0;
     if (g_widgetMgr.m_profileMessageBox.m_active)
         g_widgetMgr.m_profileMessageBox.Release();
     g_widgetMgr.m_profileMessageBox.Open(false, 0, g_textBank->strings[0x8C1], 0, 0);
@@ -128,12 +103,12 @@ bool OpenNameEntry(SNameEntryFlow *s)
     g_widgetMgr.m_onScreenKeyboard.Func_CD7F0();
     return true;
 }
-void ShowSaveMessage(SNameEntryFlow *s, int kind);
+void ShowSaveMessage(CB3MyBurnoutProfileSavePage *s, int kind);
 
 // 0x80170: replaces the message box with prompt 6 (style off).
 void ShowPrompt6Off();
 void ShowHintForKind(int kind);         // 0x801D0
-void ScreenFinishLoadStep(SScreenState *s);     // 0x800C0
+void ScreenFinishLoadStep(CB3MyBurnoutProfileSavePage *s);     // 0x800C0
 void CheckSaveFlow();                   // 0x18AC0
 #define g_saveFromStart IN_OBJECT(g_game, 0x2d09d, bool *)  // 0x004D423D
 
@@ -143,10 +118,10 @@ void CheckSaveFlow();                   // 0x18AC0
 // The gotos, the arms written out twice, and the differences between results 9, 10 and 11 must stay.
 void CB3MyBurnoutProfileSavePage::Update()
 {
-    SNameEntryFlow *s = (SNameEntryFlow *)this;
+    CB3MyBurnoutProfileSavePage *s = this;
     if (g_feFade.m_phase != 5)
         return;
-    if (s->sub == 0xE) {
+    if (s->m_step == 0xE) {
         if (g_game.input.MenuLeft(0)) {
             g_widgetMgr.m_onScreenKeyboard.SelectNextLeft();
             g_sfx.Play(g_sfx.m_channelB, 0x880224A458A40000ui64, 0.3f, 1.0f, false, 0.0f);
@@ -210,16 +185,16 @@ void CB3MyBurnoutProfileSavePage::Update()
         }
         if (g_game.input.MenuBack(0)) {
             g_sfx.PlayKbDelete();
-            ScreenFinishLoadStep((SScreenState *)s);
+            ScreenFinishLoadStep(s);
         }
         return;
     }
     switch (g_widgetMgr.m_profileMessageBox.GetAnswer(0, true)) {
     case 12:
-        switch (s->sub) {
+        switch (s->m_step) {
         case 9:
         case 12:
-            s->sub = 0;
+            s->m_step = 0;
             if (g_widgetMgr.m_profileMessageBox.m_active)
                 g_widgetMgr.m_profileMessageBox.Release();
             g_widgetMgr.m_profileMessageBox.Open(false, 0, g_textBank->strings[0x8C1], 0, 0);
@@ -232,7 +207,7 @@ void CB3MyBurnoutProfileSavePage::Update()
         case 13:
             if (!g_saveFromStart)
                 goto back;
-            s->sub = 0x10;
+            s->m_step = 0x10;
             if (g_widgetMgr.m_profileMessageBox.m_active)
                 g_widgetMgr.m_profileMessageBox.Release();
             g_widgetMgr.m_profileMessageBox.Open(false, 1, g_textBank->strings[0x8BC], 1, 0);
@@ -241,7 +216,7 @@ void CB3MyBurnoutProfileSavePage::Update()
             g_widgetMgr.m_prompts.Prepare(0x108, 3);
             break;
         case 17:
-            s->sub = 0x10;
+            s->m_step = 0x10;
             if (g_widgetMgr.m_profileMessageBox.m_active)
                 g_widgetMgr.m_profileMessageBox.Release();
             g_widgetMgr.m_profileMessageBox.Open(false, 1, g_textBank->strings[0x8BC], 1, 0);
@@ -255,9 +230,9 @@ void CB3MyBurnoutProfileSavePage::Update()
         }
         break;
     case 0:
-        switch (s->sub) {
+        switch (s->m_step) {
         case 9:
-            s->sub = 10;
+            s->m_step = 10;
             if (g_widgetMgr.m_profileMessageBox.m_active)
                 g_widgetMgr.m_profileMessageBox.Release();
             CheckSaveFlow();
@@ -265,7 +240,7 @@ void CB3MyBurnoutProfileSavePage::Update()
             break;
         case 12:
         have:
-            s->sub = 0xE;
+            s->m_step = 0xE;
             if (g_widgetMgr.m_profileMessageBox.m_active)
                 g_widgetMgr.m_profileMessageBox.Release();
             g_widgetMgr.m_onScreenKeyboard.Show(true, 0);
@@ -295,7 +270,7 @@ void CB3MyBurnoutProfileSavePage::Update()
         case 15:
             g_sfx.PlaySelect();
         close:
-            s->sub = 0;
+            s->m_step = 0;
             ShowSaveMessage(s, 0);
             StartPreSaveCheck();
             break;
@@ -304,13 +279,13 @@ void CB3MyBurnoutProfileSavePage::Update()
         }
         break;
     case 1:
-        switch (s->sub) {
+        switch (s->m_step) {
         case 9:
         case 12:
             goto close;
         case 16:
             if (g_options.autosave) {
-                s->sub = 0x11;
+                s->m_step = 0x11;
                 if (g_widgetMgr.m_profileMessageBox.m_active)
                     g_widgetMgr.m_profileMessageBox.Release();
                 g_widgetMgr.m_profileMessageBox.OpenTextId(0x8BD, 1, 1, false, 0);
@@ -322,13 +297,13 @@ void CB3MyBurnoutProfileSavePage::Update()
             FeStartScreenBack(&g_feFade, 3, false);
             break;
         case 17:
-            s->sub = 0x10;
+            s->m_step = 0x10;
             ShowSaveMessage(s, 14);
             break;
         }
         break;
     case 2:
-        switch (s->sub) {
+        switch (s->m_step) {
         case 7:
             FeStartScreenForward(&g_feFade, 3, false);
             break;
@@ -336,7 +311,7 @@ void CB3MyBurnoutProfileSavePage::Update()
             g_saveDevice.SelectUnit(8);
         unit:
             ShowSaveMessage(s, 0);
-            s->sub = 0;
+            s->m_step = 0;
             StartPreSaveCheck();
             g_sfx.PlaySelect();
             break;
@@ -348,31 +323,31 @@ void CB3MyBurnoutProfileSavePage::Update()
         }
         break;
     case 3:
-        if (s->sub == 0xD) {
-            s->sub = 0;
+        if (s->m_step == 0xD) {
+            s->m_step = 0;
             ShowSaveMessage(s, 0);
             StartPreSaveCheck();
         }
         break;
     case 9:
-        if (s->sub == 4) {
+        if (s->m_step == 4) {
             if (g_saveGame.m_slots[0].profile.empty) {
-                s->slot = 0;
+                s->m_slot = 0;
                 goto have;
             } else {
-                s->slot = 0;
-                s->sub = 0xC;
+                s->m_slot = 0;
+                s->m_step = 0xC;
                 ShowSaveMessage(s, 10);
                 g_sfx.PlaySelect();
             }
         }
         break;
     case 10:
-        if (s->sub == 4) {
+        if (s->m_step == 4) {
             bool empty = g_saveGame.m_slots[1].profile.empty;
-            s->slot = 1;
+            s->m_slot = 1;
             if (!empty) {
-                s->sub = 0xC;
+                s->m_step = 0xC;
                 ShowSaveMessage(s, 10);
                 break;
             }
@@ -380,11 +355,11 @@ void CB3MyBurnoutProfileSavePage::Update()
         }
         break;
     case 11:
-        if (s->sub == 4) {
+        if (s->m_step == 4) {
             bool empty = g_saveGame.m_slots[2].profile.empty;
-            s->slot = 2;
+            s->m_slot = 2;
             if (empty) {
-                s->sub = 0xE;
+                s->m_step = 0xE;
                 if (g_widgetMgr.m_profileMessageBox.m_active)
                     g_widgetMgr.m_profileMessageBox.Release();
                 g_widgetMgr.m_onScreenKeyboard.Show(true, 0);
@@ -396,20 +371,20 @@ void CB3MyBurnoutProfileSavePage::Update()
                     g_widgetMgr.m_prompts.Release();
                 g_widgetMgr.m_prompts.Prepare(0x105, 0xF);
             } else {
-                s->sub = 0xC;
+                s->m_step = 0xC;
                 ShowSaveMessage(s, 10);
             }
         }
         break;
     }
-    switch (s->sub) {
+    switch (s->m_step) {
     case 5:                             // ONLY-MATCHING: volatile, here and below
         s->m_messageTime = *(MATCH_VOLATILE float *)&g_timeStep + s->m_messageTime;
         break;
     case 6:
         s->m_messageTime = *(MATCH_VOLATILE float *)&g_timeStep + s->m_messageTime;
         if (s->m_messageTime > krMessageHoldSeconds) {
-            s->sub = 7;
+            s->m_step = 7;
             s->m_messageTime = 0.0f;
             if (s->m_askFirst)
                 g_options.autosave = true;
@@ -429,7 +404,7 @@ void CB3BootMemoryCardPage::Release()
 // FUNCTION: 0x0007f9d0
 // Shows the message box (and hint) for save-flow `kind` (0..15): the text from the text bank, the
 // space shortfall formatted in for kind 2; most kinds end with the hint at 0x109.
-void ShowSaveMessage(SNameEntryFlow *s, int kind)
+void ShowSaveMessage(CB3MyBurnoutProfileSavePage *s, int kind)
 {
     if (g_widgetMgr.m_profileMessageBox.m_active)
         g_widgetMgr.m_profileMessageBox.Release();
@@ -464,8 +439,8 @@ void ShowSaveMessage(SNameEntryFlow *s, int kind)
     case 2: {
         g_saveJob.m_clustersFree = g_saveDevice.m_freeClusters;
         int missing = g_saveJob.m_clustersNeeded - g_saveDevice.m_freeClusters;
-        FormatInt(&missing, s->text, g_textBank->strings[0x85]);
-        g_widgetMgr.m_profileMessageBox.Open(false, 1, s->text, 1, 0);
+        FormatInt(&missing, s->m_text, g_textBank->strings[0x85]);
+        g_widgetMgr.m_profileMessageBox.Open(false, 1, s->m_text, 1, 0);
         break;
     }
     case 11:
@@ -494,46 +469,46 @@ void ShowSaveMessage(SNameEntryFlow *s, int kind)
 // FUNCTION: 0x0007fc60
 // An event of the save system (`key`, not a key press): each step shows the message and the prompts that belong
 // to it and moves on.
-void NameEntryKey(SNameEntryFlow *s, int key)
+void NameEntryKey(CB3MyBurnoutProfileSavePage *s, int key)
 {
-    switch (s->sub) {
+    switch (s->m_step) {
     case 0:
         switch (key) {
         case 0x31:
-            s->sub = 1;
+            s->m_step = 1;
             if (g_widgetMgr.m_profileMessageBox.m_active) {
                 g_widgetMgr.m_profileMessageBox.Release();
             }
             break;
         case 0x2E:
             ShowPrompt6Off();
-            s->sub = 4;
+            s->m_step = 4;
             break;
         case 0x32:
-            s->sub = 4;
+            s->m_step = 4;
             ShowPrompt6Off();
             break;
         case 0x37:
-            s->sub = 4;
+            s->m_step = 4;
             ShowPrompt6Off();
             break;
         case 0x38:
-            s->sub = 4;
+            s->m_step = 4;
             ShowPrompt6Off();
             break;
         case 0x39:
-            s->sub = 4;
+            s->m_step = 4;
             ShowPrompt6Off();
             break;
         case 0x2F: {
-            s->sub = 2;
+            s->m_step = 2;
             if (g_widgetMgr.m_profileMessageBox.m_active) {
                 g_widgetMgr.m_profileMessageBox.Release();
             }
             g_saveJob.m_clustersFree = g_saveDevice.m_freeClusters;
             int missing = g_saveJob.m_clustersNeeded - g_saveDevice.m_freeClusters;
-            FormatInt(&missing, s->text, g_textBank->strings[0x85]);
-            g_widgetMgr.m_profileMessageBox.Open(false, 1, s->text, 1, 0);
+            FormatInt(&missing, s->m_text, g_textBank->strings[0x85]);
+            g_widgetMgr.m_profileMessageBox.Open(false, 1, s->m_text, 1, 0);
             if (g_widgetMgr.m_prompts.m_active) {
                 g_widgetMgr.m_prompts.Release();
             }
@@ -549,19 +524,19 @@ void NameEntryKey(SNameEntryFlow *s, int key)
                 g_widgetMgr.m_prompts.Release();
             }
             g_widgetMgr.m_prompts.Prepare(0x109, 3);
-            s->sub = 0xD;
+            s->m_step = 0xD;
             break;
         case 0x33:
             if (g_widgetMgr.m_profileMessageBox.m_active) {
                 g_widgetMgr.m_profileMessageBox.Release();
             }
-            s->sub = 0xD;
+            s->m_step = 0xD;
             break;
         }
         break;
     case 4:
         if (key == 0x31) {
-            s->sub = 1;
+            s->m_step = 1;
             if (g_widgetMgr.m_profileMessageBox.m_active) {
                 g_widgetMgr.m_profileMessageBox.Release();
             }
@@ -570,12 +545,12 @@ void NameEntryKey(SNameEntryFlow *s, int key)
     case 1:
         switch (key) {
         case 0x32:
-            s->sub = 0;
+            s->m_step = 0;
             ShowSaveMessage(s, 0);
             StartPreSaveCheck();
             break;
         case 0x30:
-            s->sub = 0;
+            s->m_step = 0;
             if (g_widgetMgr.m_profileMessageBox.m_active) {
                 g_widgetMgr.m_profileMessageBox.Release();
             }
@@ -588,17 +563,17 @@ void NameEntryKey(SNameEntryFlow *s, int key)
     case 5:
         switch (key) {
         case 0x35:
-            s->sub = 6;
+            s->m_step = 6;
             break;
         case 0x34:
-            s->sub = 8;
+            s->m_step = 8;
             if (s->m_askFirst) {
                 g_options.autosave = *(bool *)&s->m_oldAutosave;
             }
             ShowSaveMessage(s, 6);
             break;
         case 0x32:
-            s->sub = 9;
+            s->m_step = 9;
             if (g_widgetMgr.m_profileMessageBox.m_active) {
                 g_widgetMgr.m_profileMessageBox.Release();
             }
@@ -608,20 +583,20 @@ void NameEntryKey(SNameEntryFlow *s, int key)
     case 10:
         switch (key) {
         case 0x3C:
-            s->sub = 5;
+            s->m_step = 5;
             s->m_messageTime = 0.0f;
             ShowSaveMessage(s, 4);
             SwitchSaveFlow();
             break;
         case 0x3B:
-            s->sub = 0xB;
+            s->m_step = 0xB;
             ShowSaveMessage(s, 9);
             break;
         }
         break;
     case 2:
         if (key == 0x31) {
-            s->sub = 1;
+            s->m_step = 1;
             if (g_widgetMgr.m_profileMessageBox.m_active) {
                 g_widgetMgr.m_profileMessageBox.Release();
             }
@@ -629,7 +604,7 @@ void NameEntryKey(SNameEntryFlow *s, int key)
         break;
     case 9:
         if (key == 0x31) {
-            s->sub = 1;
+            s->m_step = 1;
             if (g_widgetMgr.m_profileMessageBox.m_active) {
                 g_widgetMgr.m_profileMessageBox.Release();
             }
@@ -637,7 +612,7 @@ void NameEntryKey(SNameEntryFlow *s, int key)
         break;
     case 12:
         if (key == 0x31) {
-            s->sub = 1;
+            s->m_step = 1;
             if (g_widgetMgr.m_profileMessageBox.m_active) {
                 g_widgetMgr.m_profileMessageBox.Release();
             }
@@ -645,7 +620,7 @@ void NameEntryKey(SNameEntryFlow *s, int key)
         break;
     case 13:
         if (key == 0x31) {
-            s->sub = 1;
+            s->m_step = 1;
             if (g_widgetMgr.m_profileMessageBox.m_active) {
                 g_widgetMgr.m_profileMessageBox.Release();
             }
@@ -653,7 +628,7 @@ void NameEntryKey(SNameEntryFlow *s, int key)
         break;
     case 14:
         if (key == 0x31) {
-            s->sub = 1;
+            s->m_step = 1;
             ShowSaveMessage(s, 1);
             g_widgetMgr.m_onScreenKeyboard.Show(false, 0);
         }
@@ -663,22 +638,22 @@ void NameEntryKey(SNameEntryFlow *s, int key)
 
 // FUNCTION: 0x0007ffe0
 // The name was typed: stores it in the profile and starts saving into the chosen slot.
-void ConfirmNameEntry(SNameEntryFlow *s)
+void ConfirmNameEntry(CB3MyBurnoutProfileSavePage *s)
 {
-    if (s->sub == 0xE) {
+    if (s->m_step == 0xE) {
         unsigned length = 0;
         while (g_widgetMgr.m_onScreenKeyboard.Raw<const unsigned short *>(0x30D4)[length] != 0)
             length++;
         if (length != 0) {
             if (g_widgetMgr.m_onScreenKeyboard.Raw<const unsigned short *>(0x30D4))
                 WStrNCpy(g_profile->name, g_widgetMgr.m_onScreenKeyboard.Raw<const unsigned short *>(0x30D4), 9);
-            s->sub = 5;
+            s->m_step = 5;
             s->m_messageTime = 0.0f;
             if (s->m_askFirst) {
                 s->m_oldAutosave = (signed char)g_options.autosave;
                 g_options.autosave = 1;
             }
-            g_saveJob.StartSlot(s->slot, g_profile->name, 0);
+            g_saveJob.StartSlot(s->m_slot, g_profile->name, 0);
             g_widgetMgr.m_onScreenKeyboard.Show(false, 0);
             if (g_widgetMgr.m_profileMessageBox.m_active)
                 g_widgetMgr.m_profileMessageBox.Release();
@@ -692,11 +667,11 @@ void ConfirmNameEntry(SNameEntryFlow *s)
 // FUNCTION: 0x000800c0
 // The keyboard (step 0xE) was left: back to step 0, which looks for the saved games again; plays the "back" sound
 // and hides the keyboard (g_widgetMgr+0xF40).
-void ScreenFinishLoadStep(SScreenState *s)
+void ScreenFinishLoadStep(CB3MyBurnoutProfileSavePage *s)
 {
-    if (s->sub != 0xE)
+    if (s->m_step != 0xE)
         return;
-    s->sub = 0;
+    s->m_step = 0;
     if (g_widgetMgr.m_profileMessageBox.m_active)
         g_widgetMgr.m_profileMessageBox.Release();
     g_widgetMgr.m_profileMessageBox.Open(false, 0, g_textBank->strings[0x8C1], 0, 0);

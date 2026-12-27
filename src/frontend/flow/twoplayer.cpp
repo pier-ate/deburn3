@@ -44,28 +44,21 @@ inline float UnplacedConstants172(float r) { return r * krPopupWidth; }
 #include "core/conv.h"
 #include "frontend/felist.h"
 #include "track/series.h"
+#include "game/eventrequest.h"
 
-// Members of the event request and of the screens, by their place.
-#define g_requestNumOpponents IN_OBJECT(g_eventRequest, 0x18, int *)  // 0x00463B08
-#define g_requestWorldEnv IN_OBJECT(g_eventRequest, 0x14c, int *)  // 0x00463C3C (g_tourEvent + 0xC)
-#define g_fe_55C44C IN_OBJECT(g_screenMgr, 0x30bc, int (*)[4])  // 0x0055C44C
-#define g_fe_559F70 IN_OBJECT(g_screenMgr, 0xbe0, int (*)[5])  // 0x00559F70
-#define g_fe_559F88 IN_OBJECT(g_screenMgr, 0xbf8, bool *)  // 0x00559F88
-#define g_fe_55C468 IN_OBJECT(g_screenMgr, 0x30d8, int *)  // 0x0055C468
-#define g_multiplayerPick IN_OBJECT(g_screenMgr, 0x2a10, unsigned (*)[5])  // 0x0055BDA0 saved tour pick: track lo/hi, event lo/hi, +0x10
 bool __stdcall NameEntryActivate(void *screen);   // 0x7A4F0 (screens_013.cpp)
-void __stdcall NameEntryActivateFlow(CFlowSel1D4 *self);   // 0x6C700 (below)
+void __stdcall NameEntryActivateFlow(CB3TwoPlayerModeSelectState *self);   // 0x6C700 (below)
 
-void FlowStepDEnter(CFlowSel1D4 *self);   // FlowStepD's twin, below
+void FlowStepDEnter(CB3TwoPlayerModeSelectState *self);   // FlowStepD's twin, below
 
 // FUNCTION: 0x0006c410 ?OnMessage@CB3TwoPlayerModeSelectState@@UAEXHHHH@Z
 // Entering the state opens the menu of the kinds of game (or, coming back with c = 3, the screen for choosing the
-// event); results come from that menu, from the event screens and from the keyboard for the names. m_18 is the
-// step: 0 the names, 1 the menu, 2 the event. The enter arm must call FlowStepDEnter, not FlowStepD (0x6C5EE).
+// event); results come from that menu, from the event screens and from the keyboard for the names.
+// m_step: 0 the names, 1 the menu, 2 the event. The enter arm must call FlowStepDEnter, not FlowStepD (0x6C5EE).
 void CB3TwoPlayerModeSelectState::OnMessage(int msg, int a, int b, int c)
 {
     CONV_ALIGN_NEED();                  // ONLY-MATCHING
-    CFlowSel1D4 *self = (CFlowSel1D4 *)this;
+    CB3TwoPlayerModeSelectState *self = this;
     switch (msg) {
     case FLOW_MSG_ENTER:
         if (c != 3) {
@@ -78,7 +71,7 @@ void CB3TwoPlayerModeSelectState::OnMessage(int msg, int a, int b, int c)
     case FLOW_MSG_RESULT:
         switch (b) {
         case 0:
-            switch (self->m_18) {
+            switch (self->m_step) {
             case 0:
                 FlowStepD(self);
                 return;
@@ -87,15 +80,13 @@ void CB3TwoPlayerModeSelectState::OnMessage(int msg, int a, int b, int c)
                     CgsID event = GetPickedCrashEvent((const SCrashEventPick *)&g_screenMgr.m_crashJunctionSelect);
                     g_tourTrack = GetEventTrack(event);
                     g_tourEvent = event;
-                    g_requestNumOpponents = 0;
-                    g_requestWorldEnv = 0;
+                    g_eventRequest.m_numOpponents = 0;
+                    g_eventRequest.m_worldEnv = 0;
                 } else {
-                    ((unsigned *)&g_tourTrack)[0] = g_multiplayerPick[0];
-                    ((unsigned *)&g_tourTrack)[1] = g_multiplayerPick[1];
-                    ((unsigned *)&g_tourEvent)[0] = g_multiplayerPick[2];
-                    ((unsigned *)&g_tourEvent)[1] = g_multiplayerPick[3];
-                    g_requestNumOpponents = g_multiplayerPick[4];
-                    g_requestWorldEnv = 0;
+                    g_tourTrack = g_screenMgr.m_multiplayerGameOptions.m_trackId;
+                    g_tourEvent = g_screenMgr.m_multiplayerGameOptions.m_crashEventId;
+                    g_eventRequest.m_numOpponents = g_screenMgr.m_multiplayerGameOptions.m_numOpponents;
+                    g_eventRequest.m_worldEnv = 0;
                 }
                 g_tourSetup.index = 0;
                 g_tourSetup.cls[0] = 9;
@@ -106,7 +97,7 @@ void CB3TwoPlayerModeSelectState::OnMessage(int msg, int a, int b, int c)
                 g_game.input.m_b3b[0] = 1;
                 g_onlineActivePlayer = (signed char)c;
                 g_netComms.SetVoicePort(c);
-                switch (g_fe_55C468) {
+                switch (g_screenMgr.m_multiplayerModeSelect.m_cursor) {
                 case 1:
                     g_twoPlayerMode = 1;
                     break;
@@ -134,7 +125,7 @@ void CB3TwoPlayerModeSelectState::OnMessage(int msg, int a, int b, int c)
             }
             break;
         case 3:
-            switch (self->m_18) {
+            switch (self->m_step) {
             case 0:
             case 2:
                 FlowStepD(self);
@@ -147,11 +138,11 @@ void CB3TwoPlayerModeSelectState::OnMessage(int msg, int a, int b, int c)
         case 0x19:
             return;
         case 0x1b:
-            if (self->m_18 == 0)
+            if (self->m_step == 0)
                 g_screenMgr.m_multiplayerNames.StoreName();
             break;
         case 0x1a:
-            if (self->m_18 == 0)
+            if (self->m_step == 0)
                 g_screenMgr.m_multiplayerNames.HideKeyboard();
             break;
         case 0x3e:
@@ -164,35 +155,35 @@ void CB3TwoPlayerModeSelectState::OnMessage(int msg, int a, int b, int c)
 
 // FUNCTION: 0x0006c700
 // Opens the screen for the two players' names (g_screenMgr+0x3194) and goes back to step 0.
-void __stdcall NameEntryActivateFlow(CFlowSel1D4 *self)
+void __stdcall NameEntryActivateFlow(CB3TwoPlayerModeSelectState *self)
 {
     NameEntryActivate(&g_screenMgr.m_multiplayerNames);
-    self->m_18 = 0;
+    self->m_step = 0;
 }
 
 // FUNCTION: 0x0006c720
 // Clears the tour pick and refills the five-item screen CB3MultiplayerModeSelectPage (g_screenMgr+0x30D0) for the
 // current front-end mode, then opens it.
-void FlowStepD(CFlowSel1D4 *self)
+void FlowStepD(CB3TwoPlayerModeSelectState *self)
 {
-    self->m_18 = 1;
+    self->m_step = 1;
     g_tourSetup.index = 0;
     g_tourTrack = 0;
     g_tourEvent = 0;
-    g_requestNumOpponents = 4;
-    g_requestWorldEnv = 0;
-    g_fe_55C44C[0] = 0;
-    g_fe_55C44C[1] = 0;
-    g_fe_55C44C[2] = 0;
-    g_fe_55C44C[3] = 4;
+    g_eventRequest.m_numOpponents = 4;
+    g_eventRequest.m_worldEnv = 0;
+    g_screenMgr.m_multiplayerGameOptions.m_region = 0;
+    g_screenMgr.m_multiplayerGameOptions.m_track = 0;
+    g_screenMgr.m_multiplayerGameOptions.m_crashEvent = 0;
+    g_screenMgr.m_multiplayerGameOptions.m_opponents = 4;
     CB3MultiplayerModeSelectPage *s = &g_screenMgr.m_multiplayerModeSelect;
     s->Reset();
-    g_fe_559F70[0] = 0;
-    g_fe_559F70[1] = 0;
-    g_fe_559F70[2] = 2;
-    g_fe_559F70[3] = 1;
-    g_fe_559F70[4] = 0;
-    g_fe_559F88 = true;
+    g_screenMgr.m_partyCrashSetup.m_typeChoice = 0;
+    g_screenMgr.m_partyCrashSetup.m_lockChoice = 0;
+    g_screenMgr.m_partyCrashSetup.m_playersChoice = 2;
+    g_screenMgr.m_partyCrashSetup.m_roundsChoice = 1;
+    g_screenMgr.m_partyCrashSetup.m_randomChoice = 0;
+    g_screenMgr.m_partyCrashSetup.m_severalPads = true;
     s->m_count = 5;
     s->m_titleId = 0x149;
     s->m_textIds[0] = 0x14A;
@@ -236,26 +227,26 @@ void FlowStepD(CFlowSel1D4 *self)
 
 // The same body as FlowStepD, called on FLOW_MSG_ENTER only: the linker folds the two into one at 0x6C720 (as
 // FlowState130_PromptResult2 0x6F0C0 and FlowState164_Mode4 0x6EBA0). Keep the two bodies identical.
-void FlowStepDEnter(CFlowSel1D4 *self)
+void FlowStepDEnter(CB3TwoPlayerModeSelectState *self)
 {
-    self->m_18 = 1;
+    self->m_step = 1;
     g_tourSetup.index = 0;
     g_tourTrack = 0;
     g_tourEvent = 0;
-    g_requestNumOpponents = 4;
-    g_requestWorldEnv = 0;
-    g_fe_55C44C[0] = 0;
-    g_fe_55C44C[1] = 0;
-    g_fe_55C44C[2] = 0;
-    g_fe_55C44C[3] = 4;
+    g_eventRequest.m_numOpponents = 4;
+    g_eventRequest.m_worldEnv = 0;
+    g_screenMgr.m_multiplayerGameOptions.m_region = 0;
+    g_screenMgr.m_multiplayerGameOptions.m_track = 0;
+    g_screenMgr.m_multiplayerGameOptions.m_crashEvent = 0;
+    g_screenMgr.m_multiplayerGameOptions.m_opponents = 4;
     CB3MultiplayerModeSelectPage *s = &g_screenMgr.m_multiplayerModeSelect;
     s->Reset();
-    g_fe_559F70[0] = 0;
-    g_fe_559F70[1] = 0;
-    g_fe_559F70[2] = 2;
-    g_fe_559F70[3] = 1;
-    g_fe_559F70[4] = 0;
-    g_fe_559F88 = true;
+    g_screenMgr.m_partyCrashSetup.m_typeChoice = 0;
+    g_screenMgr.m_partyCrashSetup.m_lockChoice = 0;
+    g_screenMgr.m_partyCrashSetup.m_playersChoice = 2;
+    g_screenMgr.m_partyCrashSetup.m_roundsChoice = 1;
+    g_screenMgr.m_partyCrashSetup.m_randomChoice = 0;
+    g_screenMgr.m_partyCrashSetup.m_severalPads = true;
     s->m_count = 5;
     s->m_titleId = 0x149;
     s->m_textIds[0] = 0x14A;
@@ -299,7 +290,7 @@ void FlowStepDEnter(CFlowSel1D4 *self)
 
 // FUNCTION: 0x0006c8b0
 // Step 2: opens the screen for choosing the event that fits the kind of game (kind 4 has a flow state of its own).
-void FlowStepC(CFlowSel1D4 *self)
+void FlowStepC(CB3TwoPlayerModeSelectState *self)
 {
     switch (g_twoPlayerMode) {
     case 4:
@@ -307,11 +298,11 @@ void FlowStepC(CFlowSel1D4 *self)
         return;
     case 2:
     case 3:
-        self->m_18 = 2;
+        self->m_step = 2;
         g_screenMgr.m_crashJunctionSelect.Start(true, -1, 0, 0);
         return;
     }
-    self->m_18 = 2;
+    self->m_step = 2;
     Screen2A08().Prepare(g_twoPlayerMode);
 }
 

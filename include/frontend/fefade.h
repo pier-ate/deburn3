@@ -87,7 +87,21 @@ class CFeWidget;
 // The front end's shared state (see the top of the file).
 struct CFeFade
 {
-    CVec4 colour;                       // +0x000 the normal item colour
+    enum { NUM_COLOURS = 26 };          // colour .. m_caption2
+
+    // The values of m_phase.
+    enum EPhase
+    {
+        PHASE_START,                    // 0 the slower fade in (0.4 s), before PHASE_FADE_IN
+        PHASE_END,                      // 1 the slower fade out, after a forward or back fade with m_startFlag
+        PHASE_FADE_IN,                  // 2
+        PHASE_FORWARD,                  // 3 fades out, to the next screen
+        PHASE_BACK,                     // 4 fades out, to the screen before
+        PHASE_SHOWN,                    // 5 the screen is up and takes input
+        PHASE_NONE                      // 6 no screen
+    };
+
+    CVec4 colour;                      // +0x000 the normal item colour
     CVec4 m_selected;                   // +0x010 the selected item
     CVec4 m_highlight;                  // +0x020
     CVec4 m_colour30;                   // +0x030
@@ -108,12 +122,12 @@ struct CFeFade
     CVec4 m_caption;                    // +0x180
     CVec4 m_caption2;                   // +0x190
     CFeTexDict     m_texDict;           // +0x1A0 the sprite view
-    void          *m_viewCamera;        // +0x1D0 passed to CSpriteView::Render (0x557A50; meaning not proven)
+    int            m_numPools;          // +0x1D0 of the sprite view (CSpriteView::numPools)
     int            m_nextLayer;         // +0x1D4 next free layer number (bumped by 5)
     CFeWidget     *m_widgets;           // +0x1D8 list of registered widgets
     float          m_timer;             // +0x1DC of the running phase
     float          m_progress;          // +0x1E0 screen transition progress, 0..1
-    int            m_phase;             // +0x1E4 0..6 (3 = forward fade, 4 = back fade, 6 = none)
+    int            m_phase;             // +0x1E4 EPhase
     int            m_result;            // +0x1E8 what the fade leads to (FeStartScreenForward / Back)
     int            m_pad;               // +0x1EC the pad that started it (g_game.input.m_b38)
     void          *m_screen;            // +0x1F0 the current screen

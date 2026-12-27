@@ -76,8 +76,6 @@ CgsID PickRandomTrackA();
 CgsID __stdcall PickRandomTrackAInRegion(int region);
 extern const int g_optionTextIds[];     // 0x0039ED70 (.rdata: 36 text ids)
 
-// CScreenView2A08 is another view of the same object, g_screenMgr.m_s2A08.
-#define g_fe_559F8C IN_OBJECT(g_screenMgr, 0xbfc, char (*)[])  // 0x00559F8C a front-end screen object
 
 // CIdList::IsEnabled (0x1575A0) on the track list, as an inline copy.
 static __forceinline bool TrackListEnabled(CgsID id)
@@ -141,12 +139,12 @@ CgsID __stdcall PickRandomTrackAInRegion(int region);
 // Sets the screen up; `value` is the mode: lists the unlocked crash events, the regions (US, EU, AS) that have a track to
 // offer and the tracks of the chosen region, then builds the menu for the mode. "Random" (text 0x2CB) is the first
 // entry of each list. Each of the two track loops must have its own counter.
+// CScreenView2A08 is another view of the same object, g_screenMgr.m_multiplayerGameOptions.
 bool CScreenView2A08::Prepare(int value)
 {
-    char *p = (char *)this;
-#define F(T, off) (*(T *)(p + (off)))
-    F(int, 0x20) = value;
-    if (g_feFade.m_screen == g_fe_559F8C) {
+    CB3MultiplayerGameOptionsPage *screen = (CB3MultiplayerGameOptionsPage *)this;
+    screen->m_mode = value;
+    if (g_feFade.m_screen == &g_screenMgr.m_loadingScreen) {
         g_feFade.Reset();
         g_feFade.m_loading = false;
     }
@@ -154,30 +152,30 @@ bool CScreenView2A08::Prepare(int value)
     g_feFade.m_startFlag = false;
     g_feFade.m_timer = 0.0f;
     g_feFade.m_phase = 2;
-    F(short, 0xC8) = 0;
-    F(short, 0xCA) = 4;
-    if (F(int, 0x6C0) > 4)
-        F(int, 0x6C0) = 4;
-    F(int, 0x518) = 0x2CB;
-    F(CgsID, 0x1E8) = PickRandomCrashEvent();
-    F(int, 0x6B0) = 1;
+    screen->m_minOpponents = 0;
+    screen->m_maxOpponents = 4;
+    if (screen->m_opponents > 4)
+        screen->m_opponents = 4;
+    screen->m_crashEventTexts[0] = 0x2CB;
+    screen->m_crashEvents[0] = PickRandomCrashEvent();
+    screen->m_numCrashEvents = 1;
     int i = 0;
     do {        // must stay a do-while
         if (!IsLocked(i)) {
-            F(CgsID, 0x1E8 + F(int, 0x6B0) * 8) = g_crashEventIds[i];
+            screen->m_crashEvents[screen->m_numCrashEvents] = g_crashEventIds[i];
             int text = i + 0x5AD;
             if (i < 0)
                 text = 0x47B;
-            F(int, 0x518 + F(int, 0x6B0) * 4) = text;
-            F(int, 0x6B0)++;
+            screen->m_crashEventTexts[screen->m_numCrashEvents] = text;
+            screen->m_numCrashEvents++;
         }
         i++;
     } while (i < 100);
-    if (F(int, 0x6BC) >= F(int, 0x6B0))
-        F(int, 0x6BC) = 0;
-    F(int, 0xCC) = 3;
-    F(int, 0xDC) = 0x2CB;
-    F(int, 0xEC) = 1;
+    if (screen->m_crashEvent >= screen->m_numCrashEvents)
+        screen->m_crashEvent = 0;
+    screen->m_regions[0] = REGION_NONE;
+    screen->m_regionTexts[0] = 0x2CB;
+    screen->m_numRegions = 1;
     int region;
     for (region = 0; region < 3; region++) {
         for (int t = 0; t < g_game.trackList.count; t++) {
@@ -185,36 +183,36 @@ bool CScreenView2A08::Prepare(int value)
             if (!TrackAvailableInl(id))
                 continue;
             if (TrackIdRegion13(id) == region) {
-                F(int, 0xCC + F(int, 0xEC) * 4) = region;
+                screen->m_regions[screen->m_numRegions] = region;
                 int text;
                 switch (region) {
-                case 0:  text = 0x2CC; break;
-                case 1:  text = 0x2CD; break;
-                case 2:  text = 0x2CE; break;
-                default: text = 0;     break;
+                case REGION_US: text = 0x2CC; break;
+                case REGION_EU: text = 0x2CD; break;
+                case REGION_AS: text = 0x2CE; break;
+                default:        text = 0;     break;
                 }
-                F(int, 0xDC + F(int, 0xEC) * 4) = text;
-                F(int, 0xEC)++;
+                screen->m_regionTexts[screen->m_numRegions] = text;
+                screen->m_numRegions++;
                 break;
             }
         }
     }
-    if (F(int, 0x6B4) >= F(int, 0xEC))
-        F(int, 0x6B4) = 0;
-    F(int, 0x190) = 0x2CB;
-    if (F(int, 0x6B4) == 0) {
-        F(CgsID, 0xF0) = PickRandomTrackA();
-        F(int, 0x1E0) = 1;
+    if (screen->m_region >= screen->m_numRegions)
+        screen->m_region = 0;
+    screen->m_trackTexts[0] = 0x2CB;
+    if (screen->m_region == 0) {
+        screen->m_tracks[0] = PickRandomTrackA();
+        screen->m_numTracks = 1;
     } else {
-        region = F(int, 0xCC + F(int, 0x6B4) * 4);
-        F(CgsID, 0xF0) = PickRandomTrackAInRegion(region);
-        F(int, 0x1E0) = 1;
+        region = screen->m_regions[screen->m_region];
+        screen->m_tracks[0] = PickRandomTrackAInRegion(region);
+        screen->m_numTracks = 1;
         for (int t = 0; t < g_game.trackList.count; t++) {
             CgsID id = g_game.trackList.ids[t];
             if (!TrackAvailableInl(id))
                 continue;
             if (TrackIdRegion13(id) == region) {
-                F(CgsID, 0xF0 + F(int, 0x1E0) * 8) = id;
+                screen->m_tracks[screen->m_numTracks] = id;
                 int v = -1;
                 for (int j = 0; j < kNumTrackVariants; j++) {
                     if (g_trackVariants[j] == id) {
@@ -222,15 +220,14 @@ bool CScreenView2A08::Prepare(int value)
                         break;
                     }
                 }
-                F(int, 0x190 + F(int, 0x1E0) * 4) = v > -1 ? g_optionTextIds[v] : 0x4E9;
-                F(int, 0x1E0)++;
+                screen->m_trackTexts[screen->m_numTracks] = v > -1 ? g_optionTextIds[v] : 0x4E9;
+                screen->m_numTracks++;
             }
         }
     }
-    if (F(int, 0x6B8) >= F(int, 0x1E0))
-        F(int, 0x6B8) = 0;
-    CB3MultiplayerGameOptionsPage *screen = (CB3MultiplayerGameOptionsPage *)this;
-    switch (F(int, 0x20)) {
+    if (screen->m_track >= screen->m_numTracks)
+        screen->m_track = 0;
+    switch (screen->m_mode) {
     case 2:
     case 3:
         screen->ShowMenuOneCol(0);
@@ -245,22 +242,21 @@ bool CScreenView2A08::Prepare(int value)
     g_widgetMgr.m_background.Open(0);
     g_widgetMgr.m_prompts.Prepare(0x111, 3);
     g_widgetMgr.m_promptBar.Refresh();
-    F(int, 0x6C4) = 0;
+    screen->m_state = CEventOptionsScreen::STATE_MENU;
     return true;
-#undef F
 }
 
 // FUNCTION: 0x00079320
-// Slot 0: while the screen is idle, run the mode's update (0 and 1 are the two modes).
+// Slot 0: while the screen is idle, run the state's update.
 void CB3MultiplayerGameOptionsPage::Update()
 {
     CONV_ALIGN_NEED();      // ONLY-MATCHING
     if (g_feFade.m_phase == 5) {
-        switch (m_mode) {
-        case 0:
+        switch (m_state) {
+        case STATE_MENU:
             UpdateMenu();
             break;
-        case 1:
+        case STATE_SCROLL:
             UpdateScroll();
             break;
         }
@@ -268,24 +264,21 @@ void CB3MultiplayerGameOptionsPage::Update()
 }
 
 // FUNCTION: 0x00079360 ?UpdateMenu@CB3MultiplayerGameOptionsPage@@
-// Mode 0 of the screen: accept picks the highlighted entry (an event list for modes 2
-// and 3, a plain list otherwise) and leaves with a sound, back leaves with the back sound, up/down
-// move the selection (+0x24 of the +0x26 entries) and left/right call the other handler.
+// State 0 of the screen: accept picks the chosen entry (a crash event for modes 2
+// and 3, a track otherwise) and leaves with a sound, back leaves with the back sound, up/down
+// move the selection and left/right change the row's value.
 void CB3MultiplayerGameOptionsPage::UpdateMenu()
 {
-    char *p = (char *)this;
     if (g_game.input.MenuAccept(0)) {
-        int mode = *(int *)(p + 0x20);
+        int mode = m_mode;
         if (mode >= 2 && mode <= 3) {
-            CgsID *event = (CgsID *)(p + 0x10);
-            *event = *(CgsID *)(p + 0x1E8 + *(int *)(p + 0x6BC) * 8);
-            *(CgsID *)(p + 0x08) = GetEventTrack(*event);
-            *(int *)(p + 0x18) = 0;
+            m_crashEventId = m_crashEvents[m_crashEvent];
+            m_trackId = GetEventTrack(m_crashEventId);
+            m_numOpponents = 0;
         } else {
-            int sel = *(int *)(p + 0x6B8);
-            *(CgsID *)(p + 0x08) = *(CgsID *)(p + 0xF0 + sel * 8);
-            *(CgsID *)(p + 0x10) = 0;
-            *(int *)(p + 0x18) = *(int *)(p + 0x6C0);
+            m_trackId = m_tracks[m_track];
+            m_crashEventId = 0;
+            m_numOpponents = m_opponents;
         }
         g_feFade.m_pad = g_game.input.m_b38;
         g_feFade.m_result = 0;
@@ -315,8 +308,8 @@ void CB3MultiplayerGameOptionsPage::UpdateMenu()
         }
         return;
     }
-    unsigned short *selected = (unsigned short *)(p + 0x24);
-    unsigned short *count = (unsigned short *)(p + 0x26);
+    unsigned short *selected = &m_cursor.pos;
+    unsigned short *count = &m_cursor.count;
     if (g_game.input.MenuUp(0) && *selected != 0) {
         (*selected)--;
         g_sfx.PlayVertical();
@@ -356,11 +349,10 @@ static __forceinline void InitRangeInl(COption *o, const COptionRange *range, co
     o->m_04 = 0;
 }
 
+// The rows (CEventOptionsScreen::ERow) of the menu by mode.
 static const int kVariantMode0[3]  = { 0, 1, 3 };       // 0x3900E0
 static const int kVariantMode1[2]  = { 0, 1 };          // 0x3900EC
 static const int kVariantMode23[1] = { 2 };             // 0x3900F4
-
-template <class T> static inline T &PageAt(void *base, int offset) { return *(T *)((char *)base + offset); }
 
 // FUNCTION: 0x00079590 ?UpdateScroll@CB3MultiplayerGameOptionsPage@@
 // Left/right on the selected row of the event-setup screen: changes the
@@ -369,8 +361,7 @@ template <class T> static inline T &PageAt(void *base, int offset) { return *(T 
 void CB3MultiplayerGameOptionsPage::UpdateScroll()
 {
     CONV_STACK_THIS();
-    void *p = this;
-    int mode = PageAt<int>(p, 0x20);
+    int mode = m_mode;
     int *cur;
     int hi;
     int lo;
@@ -378,35 +369,35 @@ void CB3MultiplayerGameOptionsPage::UpdateScroll()
     switch (mode) {
     case 2:
     case 3:
-        variant = kVariantMode23[PageAt<unsigned short>(p, 0x24)];
+        variant = kVariantMode23[m_cursor.pos];
         break;
     default:
-        variant = kVariantMode0[PageAt<unsigned short>(p, 0x24)];
+        variant = kVariantMode0[m_cursor.pos];
         break;
     case 1:
-        variant = kVariantMode1[PageAt<unsigned short>(p, 0x24)];
+        variant = kVariantMode1[m_cursor.pos];
         break;
     }
 
     switch (variant) {
     default:
-        hi = PageAt<int>(p, 0xEC);
-        cur = &PageAt<int>(p, 0x6B4);
+        hi = m_numRegions;
+        cur = &m_region;
         lo = 0;
         break;
-    case 3:
-        cur = &PageAt<int>(p, 0x6C0);
-        lo = PageAt<unsigned short>(p, 0xC8);
-        hi = PageAt<unsigned short>(p, 0xCA) + 1;
+    case ROW_OPPONENTS:
+        cur = &m_opponents;
+        lo = m_minOpponents;
+        hi = m_maxOpponents + 1;
         break;
-    case 2:
-        hi = PageAt<int>(p, 0x6B0);
-        cur = &PageAt<int>(p, 0x6BC);
+    case ROW_CRASH_EVENT:
+        hi = m_numCrashEvents;
+        cur = &m_crashEvent;
         lo = 0;
         break;
-    case 1:
-        hi = PageAt<int>(p, 0x1E0);
-        cur = &PageAt<int>(p, 0x6B8);
+    case ROW_TRACK:
+        hi = m_numTracks;
+        cur = &m_track;
         lo = 0;
         break;
     }
@@ -431,21 +422,21 @@ void CB3MultiplayerGameOptionsPage::UpdateScroll()
     if (*cur == old)
         return;
 
-    int row = PageAt<unsigned short>(p, 0x24);
+    int row = m_cursor.pos;
     unsigned char type = g_widgetMgr.m_vOptionsSelect.Items()[row].type;
     if (type != 0 && type != 6)
         g_widgetMgr.m_vOptionsSelect.SetItem(row, *cur, krItemTextCentreX[type]);
-    if (variant != 0)
+    if (variant != ROW_REGION)
         return;
 
-    if (PageAt<int>(p, 0x6B4) == 0) {
-        PageAt<CgsID>(p, 0xF0) = PickRandomTrackA();
-        PageAt<int>(p, 0x1E0) = 1;
+    if (m_region == 0) {
+        m_tracks[0] = PickRandomTrackA();
+        m_numTracks = 1;
     } else {
         SProfileRecord *profile = g_profile;
-        int region = PageAt<int>(p, 0xCC + PageAt<int>(p, 0x6B4) * 4);
-        PageAt<CgsID>(p, 0xF0) = PickRandomTrackAInRegion(region);
-        PageAt<int>(p, 0x1E0) = 1;
+        int region = m_regions[m_region];
+        m_tracks[0] = PickRandomTrackAInRegion(region);
+        m_numTracks = 1;
         for (int i = 0; i < g_game.trackList.count; i++) {
             CgsID id = g_game.trackList.ids[i];
             char name[CGSID_MAX_CHARS + 1];
@@ -458,20 +449,26 @@ void CB3MultiplayerGameOptionsPage::UpdateScroll()
                 continue;
             if (g_game.trackList.GetRegion(id) != region)
                 continue;
-            PageAt<CgsID>(p, 0xF0 + PageAt<int>(p, 0x1E0) * 8) = id;
+            m_tracks[m_numTracks] = id;
             int index = FindTrackIndex(id);
-            PageAt<int>(p, 0x190 + PageAt<int>(p, 0x1E0) * 4) = index > -1 ? g_optionTextIds[index] : 0x4E9;
-            PageAt<int>(p, 0x1E0)++;
+            m_trackTexts[m_numTracks] = index > -1 ? g_optionTextIds[index] : 0x4E9;
+            m_numTracks++;
         }
     }
-    PageAt<int>(p, 0x6B8) = 0;
-    mode = PageAt<int>(p, 0x20);
+    m_track = 0;
+    mode = m_mode;
     if (mode >= 0 && mode <= 1) {
-        g_widgetMgr.m_vOptionsSelect.SetItemEnabled(1, PageAt<int>(p, 0x1E0) > 1);
+        g_widgetMgr.m_vOptionsSelect.SetItemEnabled(1, m_numTracks > 1);
         type = g_widgetMgr.m_vOptionsSelect.Items()[1].type;
         if (type != 0 && type != 6)
-            g_widgetMgr.m_vOptionsSelect.SetItem(1, PageAt<int>(p, 0x6B8), krItemTextCentreX[type]);
+            g_widgetMgr.m_vOptionsSelect.SetItem(1, m_track, krItemTextCentreX[type]);
     }
+}
+
+// Opens the menu (the widget has its own names for the same two records). The menu builders must keep both in locals.
+static __forceinline void OpenOptions(const CFeListPos *list, const COption *rows)
+{
+    g_widgetMgr.m_vOptionsSelect.OpenList((const SMenuHeader *)list, g_k398CC0, (const SMenuBody *)rows);
 }
 
 // FUNCTION: 0x00079880
@@ -480,35 +477,28 @@ void CB3MultiplayerGameOptionsPage::UpdateScroll()
 void CB3MultiplayerGameOptionsPage::ShowMenuThreeCols(unsigned short count)
 {
     CONV_STACK(count);
-    char *p = (char *)this;
     g_widgetMgr.m_heading.SetText(0xE, g_textBank->strings[0x14A]);
-    SMenuHeader *header = (SMenuHeader *)(p + 0x24);
-    header->count = count;
-    header->columns = 3;
-    InitChoiceInl((COption *)(p + 0x28), g_textBank->strings[685], p + 0xdc, (char)p[0xec], 0, 0);
-    COption *o2 = (COption *)(p + 0x3c);
-    int style2 = *(int *)(p + 0x1e0);
-    if (style2 > 1)
-        InitChoiceInl(o2, g_textBank->strings[698], p + 0x190, (char)style2, 0, 0);
+    CFeListPos *list = &m_cursor;
+    list->pos = count;
+    list->count = 3;
+    COption *rows = m_options;
+    InitChoiceInl(rows, g_textBank->strings[685], m_regionTexts, (char)m_numRegions, 0, 0);
+    int numTracks = m_numTracks;
+    if (numTracks > 1)
+        InitChoiceInl(&m_options[1], g_textBank->strings[698], m_trackTexts, (char)numTracks, 0, 0);
     else
-        InitChoiceInl(o2, g_textBank->strings[698], p + 0x190, (char)style2, 1, 0);
-    InitRangeInl((COption *)(p + 0x50), (const COptionRange *)(p + 0xc8), g_textBank->strings[0x2B3], 0, 0);
-    g_widgetMgr.m_vOptionsSelect.OpenList(header, g_k398CC0,(const SMenuBody *)(p + 0x28));
+        InitChoiceInl(&m_options[1], g_textBank->strings[698], m_trackTexts, (char)numTracks, 1, 0);
+    InitRangeInl(&m_options[2], (const COptionRange *)&m_minOpponents, g_textBank->strings[0x2B3], 0, 0);
+    OpenOptions(list, rows);
     unsigned char type = g_widgetMgr.m_vOptionsSelect.Items()[0].type;
-    if (type != 0 && type != 6) {
-        int on = *(int *)(p + 0x6b4);
-        g_widgetMgr.m_vOptionsSelect.SetItem(0, on, krItemTextCentreX[type]);
-    }
+    if (type != 0 && type != 6)
+        g_widgetMgr.m_vOptionsSelect.SetItem(0, m_region, krItemTextCentreX[type]);
     type = g_widgetMgr.m_vOptionsSelect.Items()[1].type;
-    if (type != 0 && type != 6) {
-        int on = *(int *)(p + 0x6b8);
-        g_widgetMgr.m_vOptionsSelect.SetItem(1, on, krItemTextCentreX[type]);
-    }
+    if (type != 0 && type != 6)
+        g_widgetMgr.m_vOptionsSelect.SetItem(1, m_track, krItemTextCentreX[type]);
     type = g_widgetMgr.m_vOptionsSelect.Items()[2].type;
-    if (type != 0 && type != 6) {
-        int on = *(int *)(p + 0x6c0);
-        g_widgetMgr.m_vOptionsSelect.SetItem(2, on, krItemTextCentreX[type]);
-    }
+    if (type != 0 && type != 6)
+        g_widgetMgr.m_vOptionsSelect.SetItem(2, m_opponents, krItemTextCentreX[type]);
 }
 
 // FUNCTION: 0x00079a00
@@ -516,29 +506,24 @@ void CB3MultiplayerGameOptionsPage::ShowMenuThreeCols(unsigned short count)
 void CB3MultiplayerGameOptionsPage::ShowMenuTwoCols(unsigned short count)
 {
     CONV_STACK(count);
-    char *p = (char *)this;
     g_widgetMgr.m_heading.SetText(0xE, g_textBank->strings[0x14B]);
-    SMenuHeader *header = (SMenuHeader *)(p + 0x24);
-    header->count = count;
-    header->columns = 2;
-    InitChoiceInl((COption *)(p + 0x28), g_textBank->strings[685], p + 0xdc, (char)p[0xec], 0, 0);
-    COption *o2 = (COption *)(p + 0x3c);
-    int style2 = *(int *)(p + 0x1e0);
-    if (style2 > 1)
-        InitChoiceInl(o2, g_textBank->strings[698], p + 0x190, (char)style2, 0, 0);
+    CFeListPos *list = &m_cursor;
+    list->pos = count;
+    list->count = 2;
+    COption *rows = m_options;
+    InitChoiceInl(rows, g_textBank->strings[685], m_regionTexts, (char)m_numRegions, 0, 0);
+    int numTracks = m_numTracks;
+    if (numTracks > 1)
+        InitChoiceInl(&m_options[1], g_textBank->strings[698], m_trackTexts, (char)numTracks, 0, 0);
     else
-        InitChoiceInl(o2, g_textBank->strings[698], p + 0x190, (char)style2, 1, 0);
-    g_widgetMgr.m_vOptionsSelect.OpenList(header, g_k398CC0,(const SMenuBody *)(p + 0x28));
+        InitChoiceInl(&m_options[1], g_textBank->strings[698], m_trackTexts, (char)numTracks, 1, 0);
+    OpenOptions(list, rows);
     unsigned char type = g_widgetMgr.m_vOptionsSelect.Items()[0].type;
-    if (type != 0 && type != 6) {
-        int on = *(int *)(p + 0x6b4);
-        g_widgetMgr.m_vOptionsSelect.SetItem(0, on, krItemTextCentreX[type]);
-    }
+    if (type != 0 && type != 6)
+        g_widgetMgr.m_vOptionsSelect.SetItem(0, m_region, krItemTextCentreX[type]);
     type = g_widgetMgr.m_vOptionsSelect.Items()[1].type;
-    if (type != 0 && type != 6) {
-        int on = *(int *)(p + 0x6b8);
-        g_widgetMgr.m_vOptionsSelect.SetItem(1, on, krItemTextCentreX[type]);
-    }
+    if (type != 0 && type != 6)
+        g_widgetMgr.m_vOptionsSelect.SetItem(1, m_track, krItemTextCentreX[type]);
 }
 
 // FUNCTION: 0x00079b20
@@ -547,8 +532,7 @@ void CB3MultiplayerGameOptionsPage::ShowMenuTwoCols(unsigned short count)
 void CB3MultiplayerGameOptionsPage::ShowMenuOneCol(unsigned short count)
 {
     CONV_STACK(count);
-    char *p = (char *)this;
-    switch (*(int *)(p + 0x20)) {
+    switch (m_mode) {
     case 2:
         goto plain;
     case 3:
@@ -559,16 +543,15 @@ void CB3MultiplayerGameOptionsPage::ShowMenuOneCol(unsigned short count)
         g_widgetMgr.m_heading.SetText(0xE, g_textBank->strings[0x14D]);
         break;
     }
-    SMenuHeader *header = (SMenuHeader *)(p + 0x24);
-    header->count = count;
-    header->columns = 1;
-    InitChoiceInl((COption *)(p + 0x28), g_textBank->strings[0x2BB], p + 0x518, p[0x6b0], 0, 0);
-    g_widgetMgr.m_vOptionsSelect.OpenList(header, g_k398CC0,(const SMenuBody *)(p + 0x28));
+    CFeListPos *list = &m_cursor;
+    list->pos = count;
+    list->count = 1;
+    COption *rows = m_options;
+    InitChoiceInl(rows, g_textBank->strings[0x2BB], m_crashEventTexts, (char)m_numCrashEvents, 0, 0);
+    OpenOptions(list, rows);
     unsigned char type = g_widgetMgr.m_vOptionsSelect.Items()[0].type;
-    if (type != 0 && type != 6) {
-        int on = *(int *)(p + 0x6bc);
-        g_widgetMgr.m_vOptionsSelect.SetItem(0, on, krItemTextCentreX[type]);
-    }
+    if (type != 0 && type != 6)
+        g_widgetMgr.m_vOptionsSelect.SetItem(0, m_crashEvent, krItemTextCentreX[type]);
 }
 
 // FUNCTION: 0x00079bf0

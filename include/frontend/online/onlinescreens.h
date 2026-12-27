@@ -100,7 +100,9 @@ public:
     void Release();                       // 0x20CD0 (the shared empty function)
     void ShowLobbyError(int code);      // 0x99130 (this EAX, code on the stack, ret 4)
 
-    char m_pad04[0x2c - 0x04];
+    unsigned short *m_text;             // +0x04 "creating game" with the game's name (0x40 characters)
+    char m_pad08[4];
+    char m_gameName[0x20];              // +0x0C
     char m_state;                       // +0x2C
     char m_pad2d[0x34 - 0x2d];          // (up to the next screen of g_screenMgr)
 };

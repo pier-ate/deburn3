@@ -40,6 +40,7 @@ const float krArrowIconHeight = 14.0f;
 #include "frontend/feicons.h"
 #include "frontend/screenmgr.h"
 #include "frontend/online/onlinefe.h"
+#include "frontend/online/lobbypage.h"      // LobbyInfoT
 #include "frontend/online/terms.h"
 #include "net/fesprites.h"
 #include "frontend/fesprite.h"
@@ -104,14 +105,14 @@ __declspec(noinline) bool CB3OnlineOptimatchMenuPage::Activate(int mode, void *f
     for (int row = 0; row < 9; row++) {
         unsigned short *nameText = g_feFade.m_strings.m_next;
         g_feFade.m_strings.m_next += 0x20;
-        m_rowTextB[row] = nameText;
+        m_nameTexts[1 + row] = nameText;
         unsigned short *cellText = g_feFade.m_strings.m_next;
         g_feFade.m_strings.m_next += 6;
         m_rowText[row] = cellText;
     }
-    unsigned short *scratchText = g_feFade.m_strings.m_next;
+    unsigned short *workText = g_feFade.m_strings.m_next;
     g_feFade.m_strings.m_next += 0x20;
-    m_scratchText = scratchText;
+    m_workText = workText;
     const unsigned short *joinCaption = g_textBank->strings[0x72];
     int captionLen = 0;
     while (joinCaption[captionLen] != 0)
@@ -138,12 +139,12 @@ __declspec(noinline) bool CB3OnlineOptimatchMenuPage::Activate(int mode, void *f
     g_widgetMgr.m_text.ShowTextPanel(3, &kMessagePosition, &kMessagePivot, &kPanelAnchor, &g_gameBrowserPanelPivot,
                                       &kPanelSize, (int)g_textBank->strings[0x6F], krMessageTextHeight, true,
                                       krTextExtentX, 0x67, 0);
-    m_state = 0;
-    m_sel = 0;
-    m_selCount = 1;
+    m_state = STATE_SEARCHING;
+    m_cursor.pos = 0;
+    m_cursor.count = 1;
     m_count = 0;
     SOnlineGameEntry *entry = m_entries;
-    for (int i = 0; i < 9; i++, entry++) {
+    for (int i = 0; i < ROWS; i++, entry++) {
         entry->m_gameId = -1;
         sprintf(entry->name, "");
         entry->m_trackLo = 0;
@@ -157,8 +158,7 @@ __declspec(noinline) bool CB3OnlineOptimatchMenuPage::Activate(int mode, void *f
         entry->m_carClass = -1;
     }
     g_netSession.m_lobby.StartListGames(500, -1, false, (void *)OnlineListGames, (int)this);
-    const char *selfInfo = (const char *)LobbyApiGetInfo(g_netSession.m_lobby.m_lobby, 'self');
-    m_distance = *(const unsigned *)(selfInfo + 0x24);
+    m_distance = LobbyApiGetInfo(g_netSession.m_lobby.m_lobby, 'self')->m_ping;
     m_1938 = 0;
     m_done = false;
     m_cur = 0;
@@ -171,7 +171,7 @@ __declspec(noinline) bool CB3OnlineOptimatchMenuPage::Activate(int mode, void *f
 // the lobby error for `errorCode` as a prompt.
 void CB3OnlineOptimatchMenuPage::ShowLobbyError(int errorCode)
 {
-    m_state = 3;
+    m_state = STATE_ERROR;
     if (g_widgetMgr.m_table.m_active)
         g_widgetMgr.m_table.DoRelease();
     if (g_widgetMgr.m_tableSelect.m_active) {
@@ -353,7 +353,7 @@ bool CB3OnlineOptimatchMenuPage::ShowResults()
 {
     CONV_STACK_THIS();
     if (m_count == 0) {
-        m_state = 2;
+        m_state = STATE_NO_GAMES;
         if (g_widgetMgr.m_text.m_active)
             g_widgetMgr.m_text.Release();
         if (g_widgetMgr.m_table.m_active)
@@ -377,66 +377,66 @@ bool CB3OnlineOptimatchMenuPage::ShowResults()
     }
     if (m_mode == 1)
         return true;
-    m_state = 1;
+    m_state = STATE_BROWSING;
     if (g_widgetMgr.m_text.m_active) {
         g_widgetMgr.m_text.Release();
         CVec2 size(krGameListExtentX, krResultGamesExtentY);
         CVec2 pivot(0.0f, 0.0f);
         CVec2 anchor(krListPosX, krGamesY);
-        g_widgetMgr.m_table.Prepare(true, &anchor, &pivot, &size, (char *)this + 0x1578, false);
+        g_widgetMgr.m_table.Prepare(true, &anchor, &pivot, &size, &m_table, false);
         g_widgetMgr.m_tableSelect.m_active = true;
         g_widgetMgr.m_tableSelect.m_0B = false;
-        g_widgetMgr.m_tableSelect.Raw<CFeListPos *>(0x0C) = (CFeListPos *)&m_sel;
+        g_widgetMgr.m_tableSelect.Raw<CFeListPos *>(0x0C) = &m_cursor;
         g_widgetMgr.m_tableSelect.Raw<int>(0x18) = -1;
         g_widgetMgr.m_tableSelect.Raw<int>(0x1C) = 1;
         g_widgetMgr.m_tableSelect.Raw<void *>(0x10) = g_widgetMgr.m_table.m_text;
         g_widgetMgr.m_table.FitToText();
-        g_widgetMgr.m_scrollBar.Init(&kScrollPosition, &kScrollBarPivot, (CFeListPos *)&m_sel, krSessionScrollHeight);
+        g_widgetMgr.m_scrollBar.Init(&kScrollPosition, &kScrollBarPivot, &m_cursor, krSessionScrollHeight);
     }
     qsort(m_entries, m_count, sizeof(SOnlineGameEntry), CompareGameEntries);
     int i;
     for (i = 0; i < m_count; i++) {
-        Utf8ToUnicode(m_entries[i].name, m_rowTextB[i], 0x20);
+        Utf8ToUnicode(m_entries[i].name, m_nameTexts[1 + i], 0x20);
         ResultsRowHeader(this, i, m_entries[i].m_gameMode);
         ResultsRowLabel(this, i, m_entries[i].m_carClass);
         ResultsRowCount(this, m_entries[i].players, m_entries[i].maxPlayers, i);
     }
-    for (; i < 9; i++) {
-        Row(i + 1).cell[0].draw = 0;
-        Row(i + 1).cell[0].drawText = 0;
-        Utf8ToUnicode("", m_rowTextB[i], 0x20);
-        Label((i + 1) * 5 + 2).text = 0;
-        Row(i + 1).cell[2].draw = 0;
-        Row(i + 1).cell[2].drawText = 0;
-        Row(i + 1).cell[3].drawText = 0;
-        Row(i + 1).cell[3].draw = 0;
-        Row(i + 1).cell[4].draw = 0;
-        Row(i + 1).cell[4].drawText = 0;
+    for (; i < ROWS; i++) {
+        m_cells[i + 1][COL_LOCK].draw = 0;
+        m_cells[i + 1][COL_LOCK].measure = 0;
+        Utf8ToUnicode("", m_nameTexts[1 + i], 0x20);
+        Label((i + 1) * 5 + COL_MODE).text = 0;
+        m_cells[i + 1][COL_MODE].draw = 0;
+        m_cells[i + 1][COL_MODE].measure = 0;
+        m_cells[i + 1][COL_CAR_CLASS].measure = 0;
+        m_cells[i + 1][COL_CAR_CLASS].draw = 0;
+        m_cells[i + 1][COL_PLAYERS].draw = 0;
+        m_cells[i + 1][COL_PLAYERS].measure = 0;
     }
     g_widgetMgr.m_table.FitToText();
-    unsigned short s = m_sel;
+    unsigned short s = m_cursor.pos;
     int old = s;
     int count = m_count;
-    m_selCount = count;
+    m_cursor.count = count;
     if (old >= count)
         s = count - 1;
-    m_sel = s;
+    m_cursor.pos = s;
     if (old != -1) {
         int k = 0;
         // ONLY-MATCHING: `labels` is set twice to the same address, the second time by a ternary with equal arms.
-        char *labels = (char *)this + 0x4F0;    // Label(5).colour, row 1
-        int row = old * 0x190;                  // byte offset of the row's five labels
-        labels = count ? (char *)this + 0x4F0 : (char *)this + 0x4F0;
+        char *labels = (char *)&m_labels[1][0].colour;
+        int row = old * sizeof(m_labels[0]);
+        labels = count ? (char *)&m_labels[1][0].colour : (char *)&m_labels[1][0].colour;
         do {
-            *(CVec4 *)(labels + row + k * 0x50) = g_feFade.colour;    // Label((old + 1) * 5 + k).colour
-            *(CVec4 *)Label((m_sel + 1) * 5 + k).colour = g_feFade.m_selected;
+            *(CVec4 *)(labels + row + k * sizeof(CFeStyledCell)) = g_feFade.colour;     // Label((old + 1) * 5 + k).colour
+            Label((m_cursor.pos + 1) * 5 + k).colour = g_feFade.m_selected;
             k++;
-        } while (k < 5);
-        *(CVec4 *)((char *)this + 0x12E0 + old * 0x40) = g_feFade.colour;
-        *(CVec4 *)((char *)this + 0x12E0 + m_sel * 0x40) = g_feFade.m_selected;
+        } while (k < COLS);
+        m_lockIcons[old].colour = g_feFade.colour;
+        m_lockIcons[m_cursor.pos].colour = g_feFade.m_selected;
     }
     CFeWidget *prompt = &g_widgetMgr.m_prompts;
-    if (m_entries[m_sel].players < m_entries[m_sel].maxPlayers) {
+    if (m_entries[m_cursor.pos].players < m_entries[m_cursor.pos].maxPlayers) {
         if (prompt->m_active)
             prompt->Release();
         ResultsPrompt(0x145, 3);
@@ -471,8 +471,8 @@ int __cdecl CompareGameEntries(const void *pa, const void *pb)
 }
 
 // FUNCTION: 0x000aa240 ?SelectRow@CB3OnlineOptimatchMenuPage@@
-// Copies row `row`'s session into the join request block (m_trackLo..m_joinUserB) and points the request at
-// the net session. False if the row is past the sessions found.
+// Takes row `row`'s session as the chosen game and fills m_request, the request to join it. False if the row is past
+// the sessions found.
 bool CB3OnlineOptimatchMenuPage::SelectRow(int row)
 {
     if (row >= m_count)
@@ -483,27 +483,27 @@ bool CB3OnlineOptimatchMenuPage::SelectRow(int row)
     m_gameId = m_entries[row].m_gameId;
     m_gameMode = m_entries[row].m_gameMode;
     strncpy(m_name, m_entries[row].name, 0x20);
-    m_joinSlot = m_entries[row].m_gameId;
+    m_request.slot = m_entries[row].m_gameId;
     g_netSession.SetGameID(m_gameId);
-    m_serviceId = g_lobbyServiceId;
-    m_joinName = m_entries[row].name;
-    m_joinUserA = &g_netSession;
-    m_joinUserB = &g_netSession;
-    m_4c = 0;
-    m_joinPassword = "";
-    m_joinCallbackA = (void (*)())PlayerListChangedCallback;
-    m_joinCallbackB = (void (*)())NotifyLobbyEvent;
+    *(SOnlineServiceId *)&m_request.a = g_lobbyServiceId;
+    m_request.name = m_entries[row].name;
+    m_request.userA = &g_netSession;
+    m_request.userB = &g_netSession;
+    m_request.c = 0;
+    m_request.password = "";
+    m_request.callbackA = (void (*)(void *))PlayerListChangedCallback;
+    m_request.callbackB = (void (*)(void *))NotifyLobbyEvent;
     return true;
 }
 
 // FUNCTION: 0x000aa2f0 ?ShowJoinProgress@CB3OnlineOptimatchMenuPage@@
 // Selects the row's session, closes the front end's text widgets and shows the "joining <name>"
-// text box with its panel (state 7).
+// text box with its panel.
 bool CB3OnlineOptimatchMenuPage::ShowJoinProgress(int row)
 {
     if (!SelectRow(row))
         return false;
-    m_state = 7;
+    m_state = STATE_JOIN_CHOSEN;
     if (g_widgetMgr.m_table.m_active)
         g_widgetMgr.m_table.DoRelease();
     if (g_widgetMgr.m_tableSelect.m_active) {
@@ -521,18 +521,18 @@ bool CB3OnlineOptimatchMenuPage::ShowJoinProgress(int row)
     struct { UTF16 empty[0x1E]; UTF16 *name; UTF16 buf[0x20]; } nameStr;
     Utf8ToUnicode(m_name, nameStr.buf, 0x20);
     const UTF16 *format = g_textBank->strings[0x72];
-    UTF16 *text = JoinText();
+    UTF16 *text = m_statusText;
     nameStr.empty[0] = 0;
     nameStr.name = nameStr.buf;
     WStrFormat1(text, format, nameStr.name ? nameStr.name : nameStr.empty);
-    g_widgetMgr.m_helpBar.SetText(JoinText(), false, false, 80.0f);
+    g_widgetMgr.m_helpBar.SetText(m_statusText,false, false, 80.0f);
     g_widgetMgr.m_text.ShowTextPanel(3, &kMessagePosition, &kMessagePivot, &kPanelAnchor, &g_gameBrowserPanelPivot,
-                                      &kPanelSize, (int)JoinText(), krMessageTextHeight, true, krTextExtentX, 0x67, 0);
+                                      &kPanelSize, (int)m_statusText,krMessageTextHeight, true, krTextExtentX, 0x67, 0);
     return true;
 }
 
 // The room id the lobby flow shows (g_menuFlow+0x6AC = 0x56781C).
-static __forceinline unsigned &MenuFlowRoom() { return *(unsigned *)((char *)&g_menuFlow + 0x6AC); }
+static __forceinline unsigned &MenuFlowRoom() { return *(unsigned *)&g_menuFlow.m_onlineLoginToLobby.m_message; }
 
 // Update, too, must make some of its calls through helpers (here and below): called directly, functions further down
 // take their parameters in other registers.
@@ -582,15 +582,14 @@ static __forceinline void JoinSfxJoined() { g_sfx.PlayJoinedGame(); }
 
 // FUNCTION: 0x000aa4d0 ?Update@CB3OnlineOptimatchMenuPage@@
 // Per-frame update of the game browser (virtual slot 0): runs only in screen phase 5 and dispatches on the
-// state: 0 waits for the query, 1 is the table (select, join, back, move), 2 the buddy prompt, 3 the
-// "searching" box, 4/6 the room selection replies, 5 the join reply, 7 and 8 the room lookups.
+// state (EState).
 void CB3OnlineOptimatchMenuPage::Update()
 {
     if (g_feFade.m_phase != 5)
         return;
     CLobbyClient *lobby = &g_netSession.m_lobby;       // the status query is a virtual call
     switch (m_state) {
-    case 0:
+    case STATE_SEARCHING:
         switch (lobby->GetLobbyStatus()) {
         case 1: {
             int code = g_netSession.m_lobby.m_resultCount;
@@ -605,11 +604,11 @@ void CB3OnlineOptimatchMenuPage::Update()
             return;
         }
         return;
-    case 1: {
-        int prev = m_sel;
-        CFeListPos *list = (CFeListPos *)&m_sel;
+    case STATE_BROWSING: {
+        int prev = m_cursor.pos;
+        CFeListPos *list = &m_cursor;
         if (m_count > 0 && g_game.input.MenuAccept(0)) {
-            int row = m_sel;
+            int row = m_cursor.pos;
             if (!IsBelowLimit(row))
                 return;
             JoinProgress(this, row);
@@ -640,20 +639,20 @@ void CB3OnlineOptimatchMenuPage::Update()
         }
         if (!((g_game.input.MenuUp(0) && list->Prev()) || (g_game.input.MenuDown(0) && list->Next())))
             return;
-        if (IsBelowLimit(m_sel))
+        if (IsBelowLimit(m_cursor.pos))
             g_widgetMgr.m_prompts.SetPrompts(0x145, 3);
         else
             g_widgetMgr.m_prompts.SetPrompts(0x141, 3);
-        for (int k = 0; k < 5; k++) {
-            *(CVec4 *)Label((prev + 1) * 5 + k).colour = g_feFade.colour;
-            *(CVec4 *)Label((m_sel + 1) * 5 + k).colour = g_feFade.m_selected;
+        for (int k = 0; k < COLS; k++) {
+            Label((prev + 1) * 5 + k).colour = g_feFade.colour;
+            Label((m_cursor.pos + 1) * 5 + k).colour = g_feFade.m_selected;
         }
-        *(CVec4 *)((char *)this + 0x12E0 + prev * 0x40) = g_feFade.colour;
-        *(CVec4 *)((char *)this + 0x12E0 + m_sel * 0x40) = g_feFade.m_selected;
+        m_lockIcons[prev].colour = g_feFade.colour;
+        m_lockIcons[m_cursor.pos].colour = g_feFade.m_selected;
         JoinSfxMove();
         return;
     }
-    case 2:
+    case STATE_NO_GAMES:
         switch (lobby->GetLobbyStatus()) {
         case 1: {
             int code = g_netSession.m_lobby.m_resultCount;
@@ -686,36 +685,36 @@ void CB3OnlineOptimatchMenuPage::Update()
             m_roomListDone = 0;
             m_idCount = 0;
             g_netSession.m_lobby.ForAllLobbys((CLobbyClient::BuddyListCb)OnlineListAddId, this);
-            m_state = 8;
+            m_state = STATE_LISTING_ROOMS;
             return;
         }
         return;
-    case 8:
+    case STATE_LISTING_ROOMS:
         if (!m_roomListDone)
             return;
         m_roomIndex = 0;
         m_roomId = m_ids[m_roomIndex];
         g_netSession.m_lobby.SelectRoom(m_roomId);
         MenuFlowRoom() = m_roomId;
-        m_state = 6;
+        m_state = STATE_TRYING_ROOMS;
         return;
-    case 3: {
+    case STATE_ERROR: {
         if (g_widgetMgr.m_messageBox.Poll(0, true))
             return;
-        m_state = 1;
+        m_state = STATE_BROWSING;
         g_widgetMgr.m_messageBox.DoRelease();
         g_widgetMgr.m_helpBar.SetText(g_textBank->strings[0x6F], false, false, 80.0f);
         JoinShowTextPanel(g_textBank->strings[0x6F]);
         return;
     }
-    case 7:
+    case STATE_JOIN_CHOSEN:
         if (lobby->GetLobbyStatus() != 2)
             return;
         g_netSession.m_lobby.SelectRoom(m_roomId);
         MenuFlowRoom() = m_roomId;
-        m_state = 4;
+        m_state = STATE_ENTERING_ROOM;
         return;
-    case 5:
+    case STATE_JOINING:
         switch (lobby->GetLobbyStatus()) {
         case 0:
             return;
@@ -742,13 +741,13 @@ void CB3OnlineOptimatchMenuPage::Update()
         }
         }
         return;
-    case 4:
-    case 6:
+    case STATE_ENTERING_ROOM:
+    case STATE_TRYING_ROOMS:
         switch (lobby->GetLobbyStatus()) {
         case 0:
             return;
         case 2:
-            if (m_state == 6) {
+            if (m_state == STATE_TRYING_ROOMS) {
                 g_feFade.m_result = 0x2D;
             startTail:
                 g_feFade.m_startFlag = false;
@@ -761,12 +760,12 @@ void CB3OnlineOptimatchMenuPage::Update()
             g_netSession.ClearBufferedMessages();
             g_titleKeySet = false;
             g_netSession.ResetNATStatusData();
-            g_netSession.m_lobby.Join((const SLobbyRequest *)&m_joinSlot);
-            m_state = 5;
+            g_netSession.m_lobby.Join(&m_request);
+            m_state = STATE_JOINING;
             return;
         case 1: {
             m_roomIndex++;
-            if (m_state == 6 && m_idCount > m_roomIndex) {
+            if (m_state == STATE_TRYING_ROOMS &&m_idCount > m_roomIndex) {
                 m_roomId = m_ids[m_roomIndex];
                 g_netSession.m_lobby.SelectRoom(m_roomId);
                 MenuFlowRoom() = m_roomId;
@@ -784,11 +783,8 @@ void CB3OnlineOptimatchMenuPage::Update()
     }
 }
 
-#include "frontend/feiconuvs.h"                 // g_iconRects: [9] (0x00557740) is the picture of the rows' bars
-struct SOnlineColumn { float a, b; bool flag; };   // 0xC bytes: the column geometry records at +0x1598 / +0x1610
+#include "frontend/feiconuvs.h"                 // g_iconRects: [9] (0x00557740) is the lock
 struct SOnlineWords2 { int w[2]; };     // 8-byte halves of g_iconRects[9] (the game copies them as two integer struct copies)
-// The highlight bar of table row i (0x40 bytes each from +0x12E0; the rows' cells point at them).
-static inline char *TableBar(CB3OnlineOptimatchMenuPage *s, int i) { return (char *)s + 0x12E0 + i * 0x40; }
 
 // FUNCTION: 0x000aad00 ?OnlineInitTable@@YAXPAVCB3OnlineOptimatchMenuPage@@@Z
 // Sets up the table's column geometry and its 10 x 5 grid of labels and cells: row 0 is the
@@ -796,96 +792,87 @@ static inline char *TableBar(CB3OnlineOptimatchMenuPage *s, int i) { return (cha
 // row's text slots and the draw callbacks.
 void OnlineInitTable(CB3OnlineOptimatchMenuPage *screen)
 {
-    char *base = (char *)screen;
-#define OF(off) (*(float *)(base + (off)))
-#define OP(off) (*(void **)(base + (off)))
-    *(int *)(base + 0x1580) = 10;
-    *(int *)(base + 0x1584) = 5;
-    OP(0x1588) = base + 0x1598;
-    OP(0x158C) = base + 0x1610;
-    OP(0x1590) = base + 0x164C;
-    OP(0x1594) = OP(0x1570);
-    *(CVec2 *)(base + 0x1578) = CVec2(-1.0f, -1.0f);
-    OF(0x1610) = 7.0f;
-    OF(0x1614) = krArrowIconWidth;
-    base[0x1618] = 0;
-    OF(0x161C) = 5.0f;
-    OF(0x1620) = 238.0f;
-    base[0x1624] = 0;
-    OF(0x1628) = 10.0f;
-    OF(0x162C) = 105.0f;
-    base[0x1630] = 0;
-    OF(0x1634) = 5.0f;
-    OF(0x1638) = 78.0f;
-    base[0x163C] = 0;
-    OF(0x1640) = 5.0f;
-    OF(0x1644) = 70.0f;
-    base[0x1648] = 0;
-    OF(0x1598) = 5.0f;
-    OF(0x159C) = krTableTextHeight;
-    base[0x15A0] = 0;
-    OF(0x15A4) = 0.0f;
-    OF(0x15A8) = krTableTextHeight;
-    base[0x15AC] = 0;
-    {
-        char *column = base + 0x15B4;
-        int remaining = 8;
-        do {
-            *(float *)(column - 4) = krColumnGap;
-            *(float *)column = krTableTextHeight;
-            *(unsigned char *)(column + 4) = 0;
-            column += 12;
-        } while (--remaining != 0);
+    typedef CB3OnlineOptimatchMenuPage P;
+    screen->m_table.numRows = 1 + P::ROWS;
+    screen->m_table.numCols = P::COLS;
+    screen->m_table.rows = screen->m_rowTracks;
+    screen->m_table.cols = screen->m_colTracks;
+    screen->m_table.cells = screen->m_cells[0];
+    screen->m_table.workText = screen->m_workText;
+    screen->m_table.m_00 = CVec2(-1.0f, -1.0f);
+    screen->m_colTracks[P::COL_LOCK].gap = 7.0f;
+    screen->m_colTracks[P::COL_LOCK].size = krArrowIconWidth;
+    screen->m_colTracks[P::COL_LOCK].m_08 = false;
+    screen->m_colTracks[P::COL_NAME].gap = 5.0f;
+    screen->m_colTracks[P::COL_NAME].size = 238.0f;
+    screen->m_colTracks[P::COL_NAME].m_08 = false;
+    screen->m_colTracks[P::COL_MODE].gap = 10.0f;
+    screen->m_colTracks[P::COL_MODE].size = 105.0f;
+    screen->m_colTracks[P::COL_MODE].m_08 = false;
+    screen->m_colTracks[P::COL_CAR_CLASS].gap = 5.0f;
+    screen->m_colTracks[P::COL_CAR_CLASS].size = 78.0f;
+    screen->m_colTracks[P::COL_CAR_CLASS].m_08 = false;
+    screen->m_colTracks[P::COL_PLAYERS].gap = 5.0f;
+    screen->m_colTracks[P::COL_PLAYERS].size = 70.0f;
+    screen->m_colTracks[P::COL_PLAYERS].m_08 = false;
+    screen->m_rowTracks[0].gap = 5.0f;
+    screen->m_rowTracks[0].size = krTableTextHeight;
+    screen->m_rowTracks[0].m_08 = false;
+    screen->m_rowTracks[1].gap = 0.0f;
+    screen->m_rowTracks[1].size = krTableTextHeight;
+    screen->m_rowTracks[1].m_08 = false;
+    for (int k = 2; k < 1 + P::ROWS; k++) {
+        screen->m_rowTracks[k].gap = krColumnGap;
+        screen->m_rowTracks[k].size = krTableTextHeight;
+        screen->m_rowTracks[k].m_08 = false;
     }
-    for (int row = 0; row < 10; row++) {
-        for (int col = 0; col < 5; col++) {
-            if (col == 0) {
+    for (int row = 0; row < 1 + P::ROWS; row++) {
+        for (int col = 0; col < P::COLS; col++) {
+            if (col == P::COL_LOCK) {
                 if (row > 0) {
-                    *(CVec2 *)(TableBar(screen, row - 1) + 0x10) = CVec2(krArrowIconWidth, krArrowIconHeight);
-                    *(CVec4 *)TableBar(screen, row - 1) = *(CVec4 *)&g_feFade;
-                    *(int *)(TableBar(screen, row - 1) + 0x30) = (int)g_lobbyIconsTexture;
-                    *(SOnlineWords2 *)(TableBar(screen, row - 1) + 0x20) = *(const SOnlineWords2 *)&g_iconRects[9].uv0;
-                    *(SOnlineWords2 *)(TableBar(screen, row - 1) + 0x28) = *(const SOnlineWords2 *)&g_iconRects[9].uv1;
-                    *(CVec2 *)(TableBar(screen, row - 1) + 0x18) = CVec2(0.5f, 0.5f);
-                    screen->Cell(row * 5 + col).data = TableBar(screen, row - 1);
+                    screen->m_lockIcons[row - 1].size = CVec2(krArrowIconWidth, krArrowIconHeight);
+                    screen->m_lockIcons[row - 1].colour = g_feFade.colour;
+                    screen->m_lockIcons[row - 1].texture = (CTexture *)g_lobbyIconsTexture;
+                    *(SOnlineWords2 *)&screen->m_lockIcons[row - 1].uv0 = *(const SOnlineWords2 *)&g_iconRects[9].uv0;
+                    *(SOnlineWords2 *)&screen->m_lockIcons[row - 1].uv1 = *(const SOnlineWords2 *)&g_iconRects[9].uv1;
+                    screen->m_lockIcons[row - 1].pivot = CVec2(0.5f, 0.5f);
+                    screen->Cell(row * 5 + col).record = &screen->m_lockIcons[row - 1];
                 }
                 screen->Cell(row * 5 + col).draw = 0;
-                screen->Cell(row * 5 + col).drawText = 0;
+                screen->Cell(row * 5 + col).measure = 0;
                 continue;
             }
             if (row == 0) {
-                *(CVec4 *)screen->Label(row * 5 + col).colour = g_feFade.m_text;
+                screen->Label(row * 5 + col).colour = g_feFade.m_text;
                 screen->Label(row * 5 + col).text = g_textBank->strings[g_onlineRowTexts[11 + col]];
-                screen->Cell(row * 5 + col).draw = (void (*)())DrawFeCellFitB;
-                screen->Cell(row * 5 + col).drawText = (void (*)())FeDrawCellText;
+                screen->Cell(row * 5 + col).draw = (PTableCellCb)DrawFeCellFitB;
+                screen->Cell(row * 5 + col).measure = (PTableCellCb)FeDrawCellText;
             } else {
-                *(CVec4 *)screen->Label(row * 5 + col).colour = *(CVec4 *)&g_feFade;
-                if (col == 1) {
-                    screen->Label(row * 5 + col).text = *(const unsigned short **)(base + 0x1548 + row * 4);
-                    screen->Cell(row * 5 + col).draw = (void (*)())DrawFeCellFitB;
-                    screen->Cell(row * 5 + col).drawText = (void (*)())FeDrawCellText;
-                } else if (col == 4) {
-                    screen->Label(row * 5 + col).text = *(const unsigned short **)(base + 0x1520 + row * 4);
-                    screen->Cell(row * 5 + col).draw = (void (*)())DrawFeCellFitB;
-                    screen->Cell(row * 5 + col).drawText = (void (*)())FeDrawCellText;
+                screen->Label(row * 5 + col).colour = g_feFade.colour;
+                if (col == P::COL_NAME) {
+                    screen->Label(row * 5 + col).text = screen->m_nameTexts[row];
+                    screen->Cell(row * 5 + col).draw = (PTableCellCb)DrawFeCellFitB;
+                    screen->Cell(row * 5 + col).measure = (PTableCellCb)FeDrawCellText;
+                } else if (col == P::COL_PLAYERS) {
+                    screen->Label(row * 5 + col).text = screen->m_rowText[row - 1];
+                    screen->Cell(row * 5 + col).draw = (PTableCellCb)DrawFeCellFitB;
+                    screen->Cell(row * 5 + col).measure = (PTableCellCb)FeDrawCellText;
                 } else {
                     screen->Label(row * 5 + col).text = 0;
                     screen->Cell(row * 5 + col).draw = 0;
-                    screen->Cell(row * 5 + col).drawText = 0;
+                    screen->Cell(row * 5 + col).measure = 0;
                 }
             }
-            if (col == 4)
-                *(CVec2 *)(screen->Label(row * 5 + col).m_10) = CVec2(0.5f, krFirstColumnLeft);
+            if (col == P::COL_PLAYERS)
+                screen->Label(row * 5 + col).pivot = CVec2(0.5f, krFirstColumnLeft);
             else
-                *(CVec2 *)(screen->Label(row * 5 + col).m_10) = CVec2(0.0f, 0.0f);
-            *(float *)(&screen->Label(row * 5 + col).m_10[0x10]) = krTableTextHeight;
-            *(CFont **)(&screen->Label(row * 5 + col).m_10[0x14]) = g_graphicsManager.m_fontSmall;
-            *(int *)(&screen->Label(row * 5 + col).m_2c[0]) = 0;
-            screen->Cell(row * 5 + col).data = (char *)&screen->Label(row * 5 + col) - 0x20;
+                screen->Label(row * 5 + col).pivot = CVec2(0.0f, 0.0f);
+            screen->Label(row * 5 + col).height = krTableTextHeight;
+            screen->Label(row * 5 + col).font = g_graphicsManager.m_fontSmall;
+            screen->Label(row * 5 + col).style = 0;
+            screen->Cell(row * 5 + col).record = &screen->Label(row * 5 + col);
         }
     }
-#undef OF
-#undef OP
 }
 
 // FUNCTION: 0x000ab130 ?SetRowHeader@CB3OnlineOptimatchMenuPage@@
@@ -893,8 +880,8 @@ void OnlineInitTable(CB3OnlineOptimatchMenuPage *screen)
 // (kind 5 clears the text and the draw callbacks too).
 void CB3OnlineOptimatchMenuPage::SetRowHeader(int row, int headerKind)
 {
-    Cell(row * 5 + 7).drawText = (void (*)())FeDrawCellText;
-    Cell(row * 5 + 7).draw = (void (*)())DrawFeCellFitB;
+    Cell(row * 5 + 7).measure = (PTableCellCb)FeDrawCellText;
+    Cell(row * 5 + 7).draw = (PTableCellCb)DrawFeCellFitB;
     switch (headerKind) {
     case 0:
         Label(row * 5 + 7).text = g_textBank->strings[0x2c5];
@@ -914,11 +901,11 @@ void CB3OnlineOptimatchMenuPage::SetRowHeader(int row, int headerKind)
     case 5:
         Label(row * 5 + 7).text = 0;
         Cell(row * 5 + 7).draw = 0;
-        Cell(row * 5 + 7).drawText = 0;
+        Cell(row * 5 + 7).measure = 0;
         break;
     default:
         Cell(row * 5 + 7).draw = 0;
-        Cell(row * 5 + 7).drawText = 0;
+        Cell(row * 5 + 7).measure = 0;
         break;
     }
 }
@@ -928,13 +915,13 @@ void CB3OnlineOptimatchMenuPage::SetRowHeader(int row, int headerKind)
 void CB3OnlineOptimatchMenuPage::SetRowLabel(int row, int textIndex)
 {
     if (textIndex == -1) {
-        Cell(row * 5 + 8).drawText = 0;
+        Cell(row * 5 + 8).measure = 0;
         Cell(row * 5 + 8).draw = 0;
         return;
     }
     Label(row * 5 + 8).text = g_textBank->strings[g_onlineRowTexts[textIndex]];
-    Cell(row * 5 + 8).drawText = (void (*)())FeDrawCellText;
-    Cell(row * 5 + 8).draw = (void (*)())DrawFeCellFitB;
+    Cell(row * 5 + 8).measure = (PTableCellCb)FeDrawCellText;
+    Cell(row * 5 + 8).draw = (PTableCellCb)DrawFeCellFitB;
 }
 
 // FUNCTION: 0x000ab2a0 ?SetRowCount@CB3OnlineOptimatchMenuPage@@
@@ -943,14 +930,14 @@ void CB3OnlineOptimatchMenuPage::SetRowCount(int cur, int max, int row)
 {
     if (cur == -1) {
         Cell(row * 5 + 9).draw = 0;
-        Cell(row * 5 + 9).drawText = 0;
+        Cell(row * 5 + 9).measure = 0;
         return;
     }
     char text[8];
     _snprintf(text, 6, "%d/%d", cur, max);
     Utf8ToUnicode(text, m_rowText[row], 6);
-    Cell(row * 5 + 9).draw = (void (*)())DrawFeCellFitB;
-    Cell(row * 5 + 9).drawText = (void (*)())FeDrawCellText;
+    Cell(row * 5 + 9).draw = (PTableCellCb)DrawFeCellFitB;
+    Cell(row * 5 + 9).measure = (PTableCellCb)FeDrawCellText;
 }
 
 // ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====

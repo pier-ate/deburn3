@@ -550,7 +550,7 @@ void CB3Game::Init()
     g_idBlock[7] = 0;
     g_idBlock[8] = 0;
     g_idBlock[10] = 0;
-    ResetCarSlots(reinterpret_cast<CFrontEndRequest *>(&g_carSlots));
+    ResetCarSlots(&g_carSlots);
     textBank = 0;
     headBank = 0;
     reinterpret_cast<CLoadQueue *>(p + 0x7C3C)->Init();
@@ -1080,7 +1080,7 @@ void CB3Game::Update()
     }
     g_graphicsManager.RenderWater(0);
     if (g_feFade.m_screen || g_padPromptActive)
-        reinterpret_cast<CSpriteView *>(&g_feFade.m_texDict)->Render(0, (int)g_feFade.m_viewCamera);
+        reinterpret_cast<CSpriteView *>(&g_feFade.m_texDict)->Render(0, g_feFade.m_numPools);
     g_eaTraxDisplay.Render();
     RwObjectRelease(*reinterpret_cast<int *>(reinterpret_cast<char *>(g_graphicsManager.m_currentView) + 0x58));
     g_graphicsManager.m_currentView = 0;

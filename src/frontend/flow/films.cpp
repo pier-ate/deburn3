@@ -38,17 +38,8 @@ struct SClassMenu;
 bool PrepareVideosPage(SClassMenu *screen);            // 0x7B970 (filmmenu.cpp)
 extern const float krIntroMovieSeconds;                 // 0x0056B0F4 (510 frames; screens/moviescreen.cpp)
 
-struct SFlowState11C : CState
-{
-    char m_done;                        // +0x18 set once a film was started
-};
-
-template <class T> static inline T &FieldAt(void *p, int off) { return *(T *)((char *)p + off); }
-
-// Screen 0x55CB74 (g_screenMgr.m_movie, a CMovieScreen): +4 dword, +8 float, +0xC..+0xF flags.
 #define MOVIESCREEN     (&g_screenMgr.m_movie)
 #define CLASSMENU       (reinterpret_cast<SClassMenu *>(&g_screenMgr.m_myBurnoutExtras))     // 0x55A328
-#define g_fe_55a330     FieldAt<int>(&g_screenMgr.m_myBurnoutExtras, 8)                      // 0x55A330 the entry of the menu
 
 // Restarts the full-screen fader (g_widgetMgr.m_background) in `style` on its two heap layers: the block every
 // movie/notice screen opens with (see screens notice.cpp).
@@ -72,12 +63,12 @@ static __forceinline int FeFaderBegin(CB3BackgroundComponent *w, char style)
 
 static inline void MovieScreenClearF()
 {
-    FieldAt<char>(MOVIESCREEN, 0xF) = 0;
+    MOVIESCREEN->m_keepMusic = false;
 }
 
 // Starts one of the five films with a title (film 0x1B..0x1F, title text 0xCA5..0xCA9): makes the movie screen
 // current, stops the loader's movie, sets up the front-end widgets and the title.
-static __forceinline void StartStep(SFlowState11C *s, int tag, int caption)
+static __forceinline void StartStep(CB3MyBurnoutExtrasState *s, int tag, int caption)
 {
     SetCurrentScreen(MOVIESCREEN);
     MovieScreenClearF();
@@ -85,31 +76,31 @@ static __forceinline void StartStep(SFlowState11C *s, int tag, int caption)
         g_frontEnd.CloseMovie();
         g_frontEnd.StopMovie();
     }
-    FieldAt<float>(MOVIESCREEN, 8) = krIntroMovieSeconds;
+    MOVIESCREEN->m_fadeTime = krIntroMovieSeconds;
     CB3BackgroundComponent *w = &g_widgetMgr.m_background;
     FeFaderBegin(w, 4);
     w->Start(0);
     w->Update();
-    FieldAt<int>(&g_game, 0x2D0A8) = tag;                                           // 0x4D4248
+    g_frontEnd.m_movieNumber = tag;
     g_widgetMgr.m_prompts.Prepare(0x10, 3);
-    FieldAt<char>(MOVIESCREEN, 0xE) = 1;
-    if (FieldAt<char>(MOVIESCREEN, 0xF) != 0)
+    MOVIESCREEN->m_skippable = true;
+    if (MOVIESCREEN->m_keepMusic)
         g_widgetMgr.m_credits.Prepare(true);
     g_widgetMgr.m_heading.SetText(5, g_textBank->strings[caption]);
     g_widgetMgr.m_promptBar.Refresh();
-    FieldAt<int>(MOVIESCREEN, 4) = 0;
-    FieldAt<char>(MOVIESCREEN, 0xC) = 0;
-    FieldAt<char>(MOVIESCREEN, 0xD) = 0;
+    MOVIESCREEN->m_phase = 0;
+    MOVIESCREEN->m_streamReady = false;
+    MOVIESCREEN->m_movieReady = false;
     s->m_done = 1;
 }
 
 // FUNCTION: 0x00067eb0 ?OnMessage@CB3MyBurnoutExtrasState@@
-// msg 3 (enter) opens the menu on its first entry; msg 5 with result 0/2 starts the chosen film (g_fe_55a330: 0..4
+// msg 3 (enter) opens the menu on its first entry; msg 5 with result 0/2 starts the chosen film (the menu's m_result: 0..4
 // the five with a title, 5..7 movie 0/1/2), result 3 goes back to the driver details. A result that arrives while
 // a film is running reopens the menu.
 void CB3MyBurnoutExtrasState::OnMessage(int msg, int a, int b, int c)
 {
-    SFlowState11C *s = static_cast<SFlowState11C *>(static_cast<CState *>(this));
+    CB3MyBurnoutExtrasState *s = this;
     CMovieScreen *movie = reinterpret_cast<CMovieScreen *>(MOVIESCREEN);
     switch (msg) {
     case FLOW_MSG_RESULT:
@@ -123,7 +114,7 @@ void CB3MyBurnoutExtrasState::OnMessage(int msg, int a, int b, int c)
         case 2:
             if (s->m_done != 0)
                 goto Menu;
-            switch (g_fe_55a330) {
+            switch (g_screenMgr.m_myBurnoutExtras.m_result) {
             case 0:
                 StartStep(s, 0x1B, 0xCA5);
                 break;
@@ -160,7 +151,7 @@ void CB3MyBurnoutExtrasState::OnMessage(int msg, int a, int b, int c)
         break;
 
     case FLOW_MSG_ENTER:
-        g_fe_55a330 = 0;
+        g_screenMgr.m_myBurnoutExtras.m_result = 0;
 Menu:
         PrepareVideosPage(CLASSMENU);
         s->m_done = 0;

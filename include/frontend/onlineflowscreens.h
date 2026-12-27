@@ -5,19 +5,45 @@
 
 #include "frontend/flow.h"
 #include "frontend/online/onlinescreens.h"
+#include "frontend/felist.h"            // CFeListPos
+#include "frontend/menuoption.h"        // COption
 
-// g_screenMgr+0xC9C0 (CB3OnlineSelectTrackPageStorage, 0xB2520): the lobby selection screen. Only the head is known.
+// g_screenMgr+0xC9C0 (CB3OnlineSelectTrackPageStorage): the online records screen picks a track of one of the three
+// regions or a crash event. The members of CB3OnlineSelectTrackPage (frontend/online/rankingchoice.h).
 class COnlineScreenSelection : public CScreen
 {
 public:
-    void Update();
-    void Release();
+    // The rows of the menu; m_kind is the row that was accepted (a track or an event).
+    enum ERow { ROW_REGION, ROW_TRACK, ROW_CRASH_EVENT, ROWS };
+
     bool Prepare();                  // 0xB2520 (this ESI, no stack arguments; returns true)
 
-    int    m_kind;                        // +0x04 1: the first vehicle is the host's
-    CgsID  m_track;                        // +0x08 vehicle shown for the first choice
-    CgsID  m_crashEvent;                        // +0x10 vehicle shown for the second choice
+    // The result, read by the flow state that opened the screen.
+    int         m_kind;                 // +0x04 ERow
+    CgsID       m_track;                // +0x08 also set for an event: its track
+    CgsID       m_crashEvent;           // +0x10
+
+    CFeListPos  m_cursor;               // +0x18 the selected row and the number of rows
+    COption     m_options[ROWS];        // +0x1C the rows
+    int         m_regions[4];           // +0x58 ERegion
+    int         m_regionTexts[4];       // +0x68
+    int         m_numRegions;           // +0x78
+    CgsID       m_tracks[20];           // +0x80 those of the chosen region
+    int         m_trackTexts[20];       // +0x120
+    int         m_numTracks;            // +0x170
+    CgsID       m_crashEvents[102];     // +0x178
+    int         m_crashEventTexts[102]; // +0x4A8
+    int         m_numCrashEvents;       // +0x640
+    int         m_region;               // +0x644 the chosen entry of each list
+    int         m_trackChoice;          // +0x648
+    int         m_crashEventChoice;     // +0x64C
+    int         m_state;                // +0x650
+    char        m_pad654[0x660 - 0x654];    // (up to the next screen of g_screenMgr)
 };
+typedef char CheckLayout_COnlineScreenSelection[sizeof(COnlineScreenSelection) == 0x660 &&
+                                                offsetof(COnlineScreenSelection, m_regions) == 0x58 &&
+                                                offsetof(COnlineScreenSelection, m_crashEvents) == 0x178 &&
+                                                offsetof(COnlineScreenSelection, m_region) == 0x644 ? 1 : -1];
 
 // g_screenMgr+0x6E20 (0xB4650, a sibling of CB3OnlineCrashRecordsMenuPage::Activate): same shape, this in EAX.
 class CB3OnlineTrackRecordsMenuPage : public CScreen

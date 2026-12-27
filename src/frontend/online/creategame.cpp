@@ -81,7 +81,7 @@ static inline void SetMenuRange(SMenuBody *body, const unsigned short *title, un
 
 // FUNCTION: 0x00098050 ?Activate@CB3OnlineGameCreateOptionsPage@@
 // Makes this the current screen: text buffers, title widgets, then the four menu entries (name,
-// password, two lists) filled from the values the caller left in the screen (m_04, m_initialPassword, m_initialNumPlayers, m_initialInvite).
+// password, two lists) filled from the values the caller left in m_game.
 bool CB3OnlineGameCreateOptionsPage::Activate()
 {
     if (g_feFade.m_screen == &g_screenMgr.m_loadingScreen) {
@@ -127,18 +127,18 @@ bool CB3OnlineGameCreateOptionsPage::Activate()
     g_widgetMgr.m_prompts.Prepare(0x111, 3);
     g_widgetMgr.m_promptBar.Refresh();
     g_widgetMgr.m_onScreenKeyboard.Func_CD7F0();
-    m_invite = m_initialInvite & 0xFF;
+    m_invite = m_game.m_word1c & 0xFF;
     m_minPlayers = 2;
     m_maxPlayers = 8;
     m_state = 0;
-    m_numPlayers = m_initialNumPlayers;
-    if (m_initialName == 0) {
+    m_numPlayers = m_game.m_maxPlayers;
+    if (m_game.m_name == 0) {
         strncpy(m_nameUtf8, 0x9704 + (const char *) & g_netSession, 0x20);
     } else {
-        strncpy(m_nameUtf8, m_initialName, 0x20);
+        strncpy(m_nameUtf8, m_game.m_name, 0x20);
     }
-    if (m_initialPassword) {
-        strncpy(m_passwordUtf8, m_initialPassword, 0x11);
+    if (m_game.m_password) {
+        strncpy(m_passwordUtf8, m_game.m_password, 0x11);
     } else {
         m_passwordUtf8[0] = 0;
     }
@@ -213,10 +213,10 @@ void CB3OnlineGameCreateOptionsPage::UpdateMenu()
 {
     CB3OnScreenKeyboardComponent &w = g_widgetMgr.m_onScreenKeyboard;
     if (g_game.input.MenuAccept(0)) {
-        m_initialName = m_nameUtf8;
-        m_initialPassword = m_passwordUtf8;
-        m_initialNumPlayers = m_numPlayers;
-        ClearLowByteThenOr(&m_initialInvite, m_invite);
+        m_game.m_name = m_nameUtf8;
+        m_game.m_password = m_passwordUtf8;
+        m_game.m_maxPlayers = m_numPlayers;
+        ClearLowByteThenOr(&m_game.m_word1c, m_invite);
         g_feFade.m_pad = g_game.input.m_b38;
         g_feFade.m_result = 1;
         g_feFade.m_startFlag = false;

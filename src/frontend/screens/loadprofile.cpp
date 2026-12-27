@@ -49,7 +49,7 @@ inline float UnplacedConstants216(float r) { return r * krPopupWidth; }
 // autosave question.
 void FeProfileNameEntered(CB3MyBurnoutProfileCreateNewPage *screen)
 {
-    int &state = *(int *)((char *)screen + 4);
+    int &state = screen->m_state;
     if (state != 0x11)
         return;
     const UTF16 *name = g_widgetMgr.m_onScreenKeyboard.Raw<const UTF16 *>(0x30D4);
@@ -71,10 +71,10 @@ void FeProfileNameEntered(CB3MyBurnoutProfileCreateNewPage *screen)
 // in state 0x11 it either leaves the screen (profile reset) or goes back to the normal state 1.
 void FeProfileNameConfirm(CB3MyBurnoutProfileCreateNewPage *screen)
 {
-    int &state = *(int *)((char *)screen + 4);
+    int &state = screen->m_state;
     if (state != 0x11)
         return;
-    if (*(bool *)((char *)&g_game + 0x2D09C)) {
+    if (g_frontEnd.m_profileResetPending) {
         g_feFade.m_result = 3;
         g_feFade.m_phase = 3;
         g_feFade.m_startFlag = false;
@@ -94,10 +94,9 @@ void FeProfileNameConfirm(CB3MyBurnoutProfileCreateNewPage *screen)
 
 // FUNCTION: 0x0007e0d0
 // Opens the LOAD PROFILE screen (called with g_screenMgr.m_s17D8 from 0x68980): makes it current and
-// opens its widgets, in state 0 (asks first) or 1 (g_game+0x2D09C set: looks for the profiles at once).
+// opens its widgets, in state 0 (asks first) or 1 (the profile was reset: looks for the profiles at once).
 bool PrepareProfileLoadPage(CB3MyBurnoutProfileLoadPage *screen)
 {
-    SSimpleScreenView *view = (SSimpleScreenView *)screen;
     if (g_feFade.m_screen == &g_screenMgr.m_loadingScreen) {
         g_feFade.Reset();
         g_feFade.m_loading = false;
@@ -110,9 +109,9 @@ bool PrepareProfileLoadPage(CB3MyBurnoutProfileLoadPage *screen)
     g_widgetMgr.m_heading.SetText(0xE, g_textBank->strings[0x192]);
     unsigned short *text = g_feFade.m_strings.m_next;
     g_feFade.m_strings.m_next += 0x100;
-    view->text = text;
-    if (!*(bool *)((char *)&g_game + 0x2D09C)) {
-        view->state = 0;
+    screen->m_text = text;
+    if (!g_frontEnd.m_profileResetPending) {
+        screen->m_state = 0;
         if (g_widgetMgr.m_profileMessageBox.m_active)
             g_widgetMgr.m_profileMessageBox.Release();
         g_widgetMgr.m_profileMessageBox.Open(false, 1, g_textBank->strings[0x8C4], 1, 0);
@@ -122,7 +121,7 @@ bool PrepareProfileLoadPage(CB3MyBurnoutProfileLoadPage *screen)
         g_widgetMgr.m_promptBar.Refresh();
         return true;
     }
-    view->state = 1;
+    screen->m_state = 1;
     if (g_widgetMgr.m_profileMessageBox.m_active)
         g_widgetMgr.m_profileMessageBox.Release();
     g_widgetMgr.m_profileMessageBox.Open(false, 0, g_textBank->strings[0x8C1], 0, 0);
@@ -185,7 +184,7 @@ void CB3MyBurnoutProfileLoadPage::Update()
 {
     if (g_feFade.m_phase != 5)
         return;
-    int &state = *(int *)((char *)this + 4);
+    int &state = m_state;
     int choice = g_widgetMgr.m_profileMessageBox.GetAnswer(0, true);
     switch (choice) {
     case 12:
@@ -227,7 +226,7 @@ void CB3MyBurnoutProfileLoadPage::Update()
             FeLoadProfileExit(3);
             break;
         case 6:
-            if (*(bool *)((char *)&g_game + 0x2D09C))
+            if (g_frontEnd.m_profileResetPending)
                 FeLoadProfileExit(4);
             else
                 FeLoadProfileExit(3);

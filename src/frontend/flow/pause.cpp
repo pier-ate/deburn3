@@ -38,7 +38,7 @@
 #include "frontend/toursetup.h"
 
 // FUNCTION: 0x0006b5b0 ?OnMessage@CB3PauseState@@UAEXHHHH@Z
-// ENTER opens the pause menu (without its slide-in when coming from state +0x400 or +0xA8); RESULT handles its
+// ENTER opens the pause menu (without its slide-in when coming from the options or the cheats); RESULT handles its
 // choices: 6 go on, 7 start again, 8 start the stage of the series again, 11 leave for the front-end, 0x4C and
 // 0x4D the option screens.
 void CB3PauseState::OnMessage(int msg, int a, int b, int c)
@@ -50,14 +50,14 @@ void CB3PauseState::OnMessage(int msg, int a, int b, int c)
             g_menuFlow.SetState(kMenuStateGame, 0);
             break;
         case 8:
-            if (*(void **)((char *)g_session + 0x1BC) == (void *)&g_game.series
+            if ((void *)g_game.current->owner == (void *)&g_game.series
                 && ((CB3ChampionshipChallenge *)&g_game.series)->m_info->kind == 2) {
                 ((CB3ChampionshipChallenge *)&g_game.series)->LoadStage(g_game.series.stage);
                 break;
             }
             // fall through
         case 7: {
-            CTask *task = g_session ? *(CTask **)((char *)g_session + 0x1BC) : 0;
+            CTask *task = g_game.current ? g_game.current->owner : 0;
             if (task) {
                 task->OnChallengeRestart();
                 break;
@@ -70,7 +70,7 @@ void CB3PauseState::OnMessage(int msg, int a, int b, int c)
         case 11:
             g_frontEndRequest.CacheSessionFlags();
             g_menuFlow.SetState(kMenuStateLoading, 0);
-            g_initialMenuState = 0x94413E09C8514CA1ui64;
+            g_initialMenuState = kMenuStateAutoSave;
             g_game.Set2f0(&g_frontEnd);
             if (g_game.IsCrashMode())
                 *((char *)&g_graphicsManager + 0x63) = 1;
@@ -88,7 +88,7 @@ void CB3PauseState::OnMessage(int msg, int a, int b, int c)
 
     case FLOW_MSG_ENTER: {
         bool instant = true;
-        if (b == (int)&g_menuFlow + 0x400 || b == (int)&g_menuFlow + 0xA8)
+        if (b == (int)&g_menuFlow.m_myBurnoutSettingsDetail || b == (int)&g_menuFlow.m_inGameCheat)
             instant = false;
         g_screenMgr.m_pause.Activate(false, instant);
         break;

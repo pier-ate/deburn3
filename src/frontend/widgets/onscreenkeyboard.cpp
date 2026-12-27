@@ -810,13 +810,13 @@ void CB3OnScreenKeyboardComponent::SetupKeys(unsigned char shifted, bool symbols
         m_keys[4 * COLUMNS + 13].text.m_colour.w = 0.25f;
     }
     if (symbols)
-        m_keys[3 * COLUMNS + 1].text.m_text = (const char *)g_textBank->strings[0x276];
+        m_keys[3 * COLUMNS + 1].text.m_text = g_textBank->strings[0x276];
     else
-        m_keys[3 * COLUMNS + 1].text.m_text = (const char *)g_textBank->strings[0x278];
+        m_keys[3 * COLUMNS + 1].text.m_text = g_textBank->strings[0x278];
     if (accents)
-        m_keys[4 * COLUMNS + 1].text.m_text = (const char *)g_textBank->strings[0x276];
+        m_keys[4 * COLUMNS + 1].text.m_text = g_textBank->strings[0x276];
     else
-        m_keys[4 * COLUMNS + 1].text.m_text = (const char *)g_textBank->strings[0x277];
+        m_keys[4 * COLUMNS + 1].text.m_text = g_textBank->strings[0x277];
 }
 
 // After a typed key: shift (m_shift) goes off again, unless the symbols are shown (m_symbols).
@@ -960,7 +960,7 @@ void FeKeyCellDraw(CVec2 *pos, CVec2 *size, int arg, CFeIconXform *xf, void *dat
         CFeTextRecord rec;
         rec = cell->text;
         UTF16 cursor[2];
-        rec.m_text = (const char *)cursor;
+        rec.m_text = cursor;
         Utf8ToUnicode("|", cursor, 2);                  // 0x003AC6C8
         DrawFeCellFitB(&p, size, (unsigned short *)arg, xf, (CFeStyledCell *)&rec);
     }
@@ -1149,20 +1149,20 @@ void CB3OnScreenKeyboardComponent::SetupTable()
             k.m_keys[KeyIndex(key)].offset = CVec2(0.0f, 0.0f);
             k.m_keys[KeyIndex(key)].box.colour = g_textCellColour;
             k.m_keys[KeyIndex(key)].text.m_colour = g_feFade.colour;
-            *(CVec2 *)&k.m_keys[KeyIndex(key)].text.m_pivotX = CVec2(0.5f, 0.5f);
-            *(float *)&k.m_keys[KeyIndex(key)].text.m_height = 25.0f;
-            k.m_keys[KeyIndex(key)].text.m_font = (int)g_graphicsManager.m_fontSmall;
+            k.m_keys[KeyIndex(key)].text.m_pivot = CVec2(0.5f, 0.5f);
+            k.m_keys[KeyIndex(key)].text.m_height = 25.0f;
+            k.m_keys[KeyIndex(key)].text.m_font = g_graphicsManager.m_fontSmall;
             k.m_keys[KeyIndex(key)].text.m_style = 0;
-            k.m_keys[KeyIndex(key)].text.m_text = (const char *)k.m_labels[KeyIndex(key)];
+            k.m_keys[KeyIndex(key)].text.m_text = k.m_labels[KeyIndex(key)];
             if (key.index == 1) {
                 if (key.type == 0) {
                     // the text field
-                    *(float *)&k.m_keys[KeyIndex(key)].text.m_height = 29.0f;
-                    *(CVec2 *)&k.m_keys[KeyIndex(key)].text.m_pivotX = CVec2(0.0f, 0.5f);
+                    k.m_keys[KeyIndex(key)].text.m_height = 29.0f;
+                    k.m_keys[KeyIndex(key)].text.m_pivot = CVec2(0.0f, 0.5f);
                     k.m_keys[KeyIndex(key)].box.size = CVec2(516.0f, 29.0f);
                     k.m_keys[KeyIndex(key)].fixedSize = true;
                     k.m_keys[KeyIndex(key)].offset = CVec2(5.0f, -1.0f);
-                    k.m_keys[KeyIndex(key)].text.m_text = (const char *)k.m_shownText;
+                    k.m_keys[KeyIndex(key)].text.m_text = k.m_shownText;
                 } else {
                     k.m_keys[KeyIndex(key)].box.size = CVec2(76.0f, 29.0f);
                 }
@@ -1180,13 +1180,13 @@ void CB3OnScreenKeyboardComponent::SetupTable()
             }
         }
     }
-    k.m_keys[1 * 15 + 1].text.m_text = (const char *)g_textBank->strings[0x9D0 / 4];      // Shift
-    k.m_keys[2 * 15 + 1].text.m_text = (const char *)g_textBank->strings[0x9D4 / 4];      // Caps Lock
-    k.m_keys[3 * 15 + 1].text.m_text = (const char *)g_textBank->strings[0x9E0 / 4];      // Symbols
-    k.m_keys[4 * 15 + 1].text.m_text = (const char *)g_textBank->strings[0x9DC / 4];      // Accents
-    k.m_keys[3 * 15 + 9].text.m_text = (const char *)g_textBank->strings[0x9F0 / 4];      // Backspace
-    k.m_keys[4 * 15 + 2].text.m_text = (const char *)g_textBank->strings[0x9EC / 4];      // Space
-    k.m_keys[4 * 15 + 8].text.m_text = (const char *)g_textBank->strings[0x9F4 / 4];      // Done
+    k.m_keys[1 * 15 + 1].text.m_text = g_textBank->strings[0x9D0 / 4];      // Shift
+    k.m_keys[2 * 15 + 1].text.m_text = g_textBank->strings[0x9D4 / 4];      // Caps Lock
+    k.m_keys[3 * 15 + 1].text.m_text = g_textBank->strings[0x9E0 / 4];      // Symbols
+    k.m_keys[4 * 15 + 1].text.m_text = g_textBank->strings[0x9DC / 4];      // Accents
+    k.m_keys[3 * 15 + 9].text.m_text = g_textBank->strings[0x9F0 / 4];      // Backspace
+    k.m_keys[4 * 15 + 2].text.m_text = g_textBank->strings[0x9EC / 4];      // Space
+    k.m_keys[4 * 15 + 8].text.m_text = g_textBank->strings[0x9F4 / 4];      // Done
 }
 
 #include "core/startvalue.h"

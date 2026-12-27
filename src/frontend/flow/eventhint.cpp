@@ -79,41 +79,32 @@ static __forceinline int TotalMedals(int kind)
     return n;
 }
 
-// The hint state's own bytes (CB3PreEventVideosState +0x18).
-struct SHintFlags
-{
-    bool show;      // +0x18 the hint is on screen
-    bool seenB;     // +0x19 the "982" hint was shown
-    bool seenA;     // +0x1A the "983" hint was shown
-};
-
 // FUNCTION: 0x0006bc40 ?OnMessage@CB3PreEventVideosState@@
 // State at g_menuFlow+0x4B8, entered when an event starts: while the profile has no medal for that kind of event it
 // shows a hint message once (0x86F70) and waits for it; otherwise, and when the message is closed, it starts the
 // event (CEventRequest::Start). The order of the cases and of the stores to the flags must stay.
 void CB3PreEventVideosState::OnMessage(int msg, int a, int b, int c)
 {
-    SHintFlags *flags = (SHintFlags *)m_data;
     switch (msg) {
     case 0:
-        flags->seenB = false;
-        flags->seenA = false;
+        m_racesHintSeen = false;
+        m_crashHintSeen = false;
         return;
     case 3: {
         if (g_gameMode == 4) {
             g_eventRequest.Start();
             return;
         }
-        bool kindA = g_gameMode == 0 ? *(int *)((char *)g_seriesTable[0] + 0x14) == 6 : g_gameSubMode == 3;
-        flags->show = false;
-        if (kindA) {
+        bool crashEvent = g_gameMode == 0 ? g_eventRequest.m_stages[0]->kind == 6 : g_gameSubMode == 3;
+        m_showing = false;
+        if (crashEvent) {
             int medals = TotalMedals(1);
             g_flowMessage.textId = 0x983;
             g_flowMessage.value = krShortMovieSeconds;
             if (medals == 0) {
-                bool first = !flags->seenA;
-                flags->seenA = true;
-                flags->show = first;
+                bool first = !m_crashHintSeen;
+                m_crashHintSeen = true;
+                m_showing = first;
                 switch (g_language) {   // cases in the game's order (jump table 0x6C0FC)
                 case 10: g_flowMessage.style = 0x0A; break;
                 case 11: g_flowMessage.style = 0x11; break;
@@ -130,9 +121,9 @@ void CB3PreEventVideosState::OnMessage(int msg, int a, int b, int c)
             g_flowMessage.textId = 0x982;
             g_flowMessage.value = krLongMovieLength;
             if (medals == 0) {
-                bool first = !flags->seenB;
-                flags->seenB = true;
-                flags->show = first;
+                bool first = !m_racesHintSeen;
+                m_racesHintSeen = true;
+                m_showing = first;
                 switch (g_language) {   // jump table 0x6C124
                 case 10: g_flowMessage.style = 0x12; break;
                 case 11: g_flowMessage.style = 0x19; break;
@@ -145,7 +136,7 @@ void CB3PreEventVideosState::OnMessage(int msg, int a, int b, int c)
                 }
             }
         }
-        if (flags->show) {
+        if (m_showing) {
             g_musicPlayer.SetMode(3);
             g_screenMgr.m_playVideo.Show(g_flowMessage.textId, g_flowMessage.style, false, g_flowMessage.value);
             return;
@@ -161,7 +152,7 @@ void CB3PreEventVideosState::OnMessage(int msg, int a, int b, int c)
         }
         return;
     case 2:
-        if (flags->show)
+        if (m_showing)
             g_musicPlayer.SetMode(1);
         return;
     default:

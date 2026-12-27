@@ -63,20 +63,19 @@ bool CB3MainMenuPage::PollPrompt()
 }
 
 // FUNCTION: 0x00078160 ?UpdateMenu@CB3MainMenuPage@@QAE_NXZ
-// Phase-5 menu of the entry list at +0x14 (position) / +0x16 (count): accept picks an enabled entry,
-// up/down move the position.
+// Accept picks the selected entry (if it may be picked; the first time a warning is shown for XBOX LIVE), up / down
+// move the selection.
 bool CB3MainMenuPage::UpdateMenu()
 {
-    char *self = (char *)this;
     if (g_game.input.MenuAccept(0)) {
-        unsigned pos = *(unsigned short *)(self + 0x14);
-        if (self[0x1C + pos * 8] != 0)
+        unsigned pos = m_list.pos;
+        if (m_items[pos].enabled)       // here a set flag means "can't be picked"
             return true;
-        *(int *)(self + 4) = pos;
+        m_entry = pos;
         bool *netFlag = (bool *)((char *)&g_netSession + 0x9A55);
         if (pos == 3 && !*netFlag) {
             *netFlag = true;
-            *(int *)(self + 0x10) = 0;
+            m_state = 0;
             const unsigned short **strings = g_textBank->strings;
             const unsigned short *text = strings[0x3E20 / 4];
             const unsigned short *button1 = 0;
@@ -99,16 +98,16 @@ bool CB3MainMenuPage::UpdateMenu()
         return true;
     }
     if (g_game.input.MenuUp(0)) {
-        unsigned short pos = *(unsigned short *)(self + 0x14);
+        unsigned short pos = m_list.pos;
         if (pos != 0) {
-            *(unsigned short *)(self + 0x14) = pos - 1;
+            m_list.pos = pos - 1;
             return true;
         }
     }
     if (g_game.input.MenuDown(0)) {
-        unsigned short pos = *(unsigned short *)(self + 0x14);
-        if (pos + 1 < *(unsigned short *)(self + 0x16))
-            *(unsigned short *)(self + 0x14) = pos + 1;
+        unsigned short pos = m_list.pos;
+        if (pos + 1 < m_list.count)
+            m_list.pos = pos + 1;
     }
     return true;
 }
@@ -118,7 +117,7 @@ bool CB3MainMenuPage::UpdateMenu()
 void CB3MainMenuPage::Update()
 {
     if (g_feFade.m_phase == 5) {
-        switch (*(int *)&m_data[0xC]) {
+        switch (m_state) {
         case 0:
             PollPrompt();
             return;

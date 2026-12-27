@@ -72,7 +72,7 @@
 
 // FUNCTION: 0x000627b0
 // The goal slot after `cur` whose goal car key is `key` (or key 4 = any); -1 = none.
-// `plain` set: scan the whole goal table instead of the request's slot list (+0xE4, count +0x35C).
+// `plain` set: scan the whole goal table instead of the request's list of takedown targets.
 int __stdcall FindGoalSlot(CFrontEndRequest *req, int cur, int key, bool plain)
 {
     CONV_STACK(req); CONV_STACK(cur);       // ONLY-MATCHING
@@ -81,14 +81,14 @@ int __stdcall FindGoalSlot(CFrontEndRequest *req, int cur, int key, bool plain)
             if (g_goalCarTable[i] == key || key == 4)
                 return i;
     } else {
-        int n = *(signed char *)((char *)req + 0x35C);
+        int n = req->m_count[0];
         int i = 0;
         if (i < n) {
-            const int *p = (const int *)((char *)req + 0xE4);
+            const int *p = req->m_listA;
             do {
                 int v = *p;
                 if (v != -1 && v > cur && (g_goalCarTable[v] == key || key == 4))
-                    return ((const int *)((char *)req + 0xE4))[i];
+                    return req->m_listA[i];
                 i++; p++;
             } while (i < n);
         }

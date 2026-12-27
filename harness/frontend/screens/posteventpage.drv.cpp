@@ -35,7 +35,7 @@ CPromptButtons g_promptButtons[10];      // q31x: frontend/widgets/promptbox.cpp
 int g_buttonTextIds[10];
 
 // The fields these functions read sit in objects whose addresses the game takes.
-void *volatile g_026Escape[] = { &g_onlineStage, &g_raceRequest, &g_textBank, g_netSessionStorage, &g_session};   // esc284: g_promptButtons unescaped (game W0 A0)
+void *volatile g_026Escape[] = { &g_onlineStage, &g_frontEndRequest, &g_textBank, g_netSessionStorage, &g_session};   // esc284: g_promptButtons unescaped (game W0 A0)
 
 // 0x8A730: this=EAX, player=EDI (used twice after the opaque call)
 void UpdateOnlineScreen(CB3OnlineCrashResultsPage *screen, COnlinePlayerInput *player)
@@ -115,17 +115,17 @@ bool CB3PostEventComponent::PrepareSeriesStandings()
     p[1] += (int)w;
     return true;
 }
-// 0x61F20: table=EBX (read first; never written), saves ESI/EDI.
-void FillOnlineTeamResult(char *table)
+// 0x61F20: request=EBX (read first; never written), saves ESI/EDI.
+void FillOnlineTeamResult(CFrontEndRequest *request)
 {
-    if (table[0xDF] != 13)
+    if (request->m_titleStyle != 13)
         return;
     __asm xor esi, esi
     __asm xor edi, edi
     g_ssClob();
-    g_ssSink[10] = table[0xD8];
+    g_ssSink[10] = request->m_crashEvent;
     g_ssClob2();
-    g_ssSink[11] = table[0xD5];
+    g_ssSink[11] = request->m_twoPlayers;
 }
 // 0xC8A60: value=EBX, this=ESI.
 void ShowWinnerCaption(int value, CB3HeadingComponent *w)

@@ -143,7 +143,7 @@ CgsID CIdList::GetNthOfClass(int cls, int n)
     return ((CgsID)g_sink[5] << 32) | (unsigned)g_sink[6];
 }
 // 0x717B0: ten stack dwords, ret 0x28.
-bool __stdcall OpenCarShow(CCarShowView *screen, int shade, CgsID owner, bool isTeam, bool flag, bool one,
+bool __stdcall OpenCarShow(CB3CarSelectPage *screen, int shade, CgsID owner, bool isTeam, bool flag, bool one,
                            CgsID car, int colour)
 {
     CONV_STACK(screen);   // esc363: the game pushes screen too (ten dwords, ret 0x28); unpinned it went to EAX

@@ -57,7 +57,6 @@ inline float UnplacedConstants215(float r) { return r * krPopupWidth; }
 // clears the profile and opens the name keyboard (state 0x11).
 bool FeProfileScreenStart(CB3MyBurnoutProfileCreateNewPage *screen)
 {
-    SProfileScreenView *view = (SProfileScreenView *)screen;
     if (g_feFade.m_screen == &g_screenMgr.m_loadingScreen) {
         g_feFade.Reset();
         g_feFade.m_loading = false;
@@ -72,18 +71,18 @@ bool FeProfileScreenStart(CB3MyBurnoutProfileCreateNewPage *screen)
     g_widgetMgr.m_onScreenKeyboard.Func_CD7F0();
     unsigned short *text = g_feFade.m_strings.m_next;
     g_feFade.m_strings.m_next += 0x100;
-    view->text = text;
-    unsigned short **row = view->rows;
+    screen->m_text = text;
+    unsigned short **row = screen->m_rows;
     char n = 3;
     do {
         unsigned short *r = g_feFade.m_strings.m_next;
         g_feFade.m_strings.m_next += 0x12;
         *row++ = r;
     } while (--n);
-    view->m_08 = -1;
-    view->m_20 = 0.0f;
-    if (!*(bool *)((char *)&g_game + 0x2D09C)) {
-        view->state = 1;
+    screen->m_slot = -1;
+    screen->m_messageTime = 0.0f;
+    if (!g_frontEnd.m_profileResetPending) {
+        screen->m_state = 1;
         if (g_widgetMgr.m_profileMessageBox.m_active)
             g_widgetMgr.m_profileMessageBox.Release();
         g_widgetMgr.m_profileMessageBox.Open(false, 1, g_textBank->strings[0x8C4], 1, 0);
@@ -93,7 +92,7 @@ bool FeProfileScreenStart(CB3MyBurnoutProfileCreateNewPage *screen)
         return true;
     }
     ResetProfile(g_profile);
-    view->state = 0x11;
+    screen->m_state = 0x11;
     if (g_widgetMgr.m_profileMessageBox.m_active)
         g_widgetMgr.m_profileMessageBox.Release();
     g_widgetMgr.m_onScreenKeyboard.Show(true, 0);
@@ -130,8 +129,8 @@ static __forceinline void FeProfileShowKeyboard(int &state)
 // Moves the screen to a new state with its timer cleared and opens that state's prompt.
 static __forceinline void FeProfileEnterState(CB3MyBurnoutProfileCreateNewPage *screen, int mode, int newState)
 {
-    *(int *)((char *)screen + 4) = newState;
-    *(float *)((char *)screen + 0x20) = 0.0f;
+    screen->m_state = newState;
+    screen->m_messageTime = 0.0f;
     FeProfileMenuSetup(mode, screen);
 }
 __declspec(noinline) void FeProfileMenuSetup(int mode, CB3MyBurnoutProfileCreateNewPage *screen);
@@ -146,10 +145,10 @@ void CB3MyBurnoutProfileCreateNewPage::Update()
 {
     if (g_feFade.m_phase != 5)
         return;
-    int &state = *(int *)((char *)this + 4);
-    int &slot = *(int *)((char *)this + 8);
-    int &savedAutosave = *(int *)((char *)this + 0x1C);
-    float &timer = *(float *)((char *)this + 0x20);
+    int &state = m_state;
+    int &slot = m_slot;
+    int &savedAutosave = m_oldAutosave;
+    float &timer = m_messageTime;
     CB3OnScreenKeyboardComponent &kb = g_widgetMgr.m_onScreenKeyboard;
     if (state == 0x11) {
         if (g_game.input.MenuLeft(0)) {
@@ -272,7 +271,7 @@ void CB3MyBurnoutProfileCreateNewPage::Update()
             g_options.autosave = false;
             g_feFade.m_startFlag = false;
             g_feFade.m_timer = g_feFadeDuration;
-            if (*(bool *)((char *)&g_game + 0x2D09C)) {
+            if (g_frontEnd.m_profileResetPending) {
                 g_feFade.m_result = 4;
                 g_feFade.m_phase = 3;
                 PlayFeStartSound();
@@ -326,7 +325,7 @@ void CB3MyBurnoutProfileCreateNewPage::Update()
     case 2:
         switch (state) {
         case 8:
-            if (*(bool *)((char *)&g_game + 0x2D09C))
+            if (g_frontEnd.m_profileResetPending)
                 FeStartScreenForward(&g_feFade, 4, false);
             else
                 FeStartScreenBack(&g_feFade, 3, false);
@@ -406,10 +405,10 @@ void CB3MyBurnoutProfileCreateNewPage::Update()
     switch (state) {
     // The sums must not use the reference `timer`.
     case 6:
-        *(float *)((char *)this + 0x20) = g_timeStep + *(float *)((char *)this + 0x20);
+        m_messageTime = g_timeStep + m_messageTime;
         break;
     case 7:
-        *(float *)((char *)this + 0x20) = g_timeStep + *(float *)((char *)this + 0x20);
+        m_messageTime = g_timeStep + m_messageTime;
         if (timer > krStateHoldSeconds)
             FeProfileEnterState(this, 4, 8);
         break;
@@ -432,7 +431,7 @@ void ShowPrompt6Off();                  // 0x00080170 (screens/saveprofile)
 // Shows the message box and the button help for one of the 16 modes.
 __declspec(noinline) void FeProfileMenuSetup(int mode, CB3MyBurnoutProfileCreateNewPage *screen)
 {
-    int &state = *(int *)((char *)screen + 4);
+    int &state = screen->m_state;
     if (g_widgetMgr.m_profileMessageBox.m_active)
         g_widgetMgr.m_profileMessageBox.Release();
     int value;
@@ -458,8 +457,8 @@ __declspec(noinline) void FeProfileMenuSetup(int mode, CB3MyBurnoutProfileCreate
         if (g_widgetMgr.m_prompts.m_active)
             g_widgetMgr.m_prompts.Release();
         g_widgetMgr.m_prompts.Prepare(0x10, 3);
-        *((char *)&g_menuFlow + 0x4D1) = 0;
-        *((char *)&g_menuFlow + 0x4D2) = 0;
+        g_menuFlow.m_preEventVideos.m_racesHintSeen = false;
+        g_menuFlow.m_preEventVideos.m_crashHintSeen = false;
         return;
     case 5:
         g_widgetMgr.m_profileMessageBox.Open(false, 2, g_textBank->strings[0x22B8 / 4], 0, 0);
@@ -473,8 +472,8 @@ __declspec(noinline) void FeProfileMenuSetup(int mode, CB3MyBurnoutProfileCreate
     case 9:
         g_saveJob.m_clustersFree = g_saveDevice.m_freeClusters;
         value = g_saveJob.m_clustersNeeded - g_saveJob.m_clustersFree;
-        FormatInt(&value, *(UTF16 **)((char *)screen + 0xC), g_textBank->strings[0x214 / 4]);
-        g_widgetMgr.m_profileMessageBox.Open(false, 1, *(const unsigned short **)((char *)screen + 0xC), 1, 0);
+        FormatInt(&value, screen->m_text, g_textBank->strings[0x214 / 4]);
+        g_widgetMgr.m_profileMessageBox.Open(false, 1, screen->m_text, 1, 0);
         if (g_widgetMgr.m_prompts.m_active)
             g_widgetMgr.m_prompts.Release();
         g_widgetMgr.m_prompts.Prepare(0x109, 3);
@@ -508,7 +507,7 @@ __declspec(noinline) void FeProfileMenuSetup(int mode, CB3MyBurnoutProfileCreate
 // opens its message. The arms must end in `break`, not `return`, and equal arms must stay separate.
 void FeProfileMenuKey(CB3MyBurnoutProfileCreateNewPage *screen, int key)
 {
-    int &state = *(int *)((char *)screen + 4);
+    int &state = screen->m_state;
     int mode = 0x10;
     switch (state) {
     case 0:
@@ -539,8 +538,8 @@ void FeProfileMenuKey(CB3MyBurnoutProfileCreateNewPage *screen, int key)
                 g_widgetMgr.m_profileMessageBox.Release();
             g_saveJob.m_clustersFree = g_saveDevice.m_freeClusters;
             int missing = g_saveJob.m_clustersNeeded - g_saveDevice.m_freeClusters;
-            FormatInt(&missing, *(UTF16 **)((char *)screen + 0xC), g_textBank->strings[0x85]);
-            g_widgetMgr.m_profileMessageBox.Open(false, 1, *(UTF16 **)((char *)screen + 0xC), 1, 0);
+            FormatInt(&missing, screen->m_text, g_textBank->strings[0x85]);
+            g_widgetMgr.m_profileMessageBox.Open(false, 1, screen->m_text, 1, 0);
             if (g_widgetMgr.m_prompts.m_active)
                 g_widgetMgr.m_prompts.Release();
             g_widgetMgr.m_prompts.Prepare(0x109, 3);
@@ -591,8 +590,8 @@ void FeProfileMenuKey(CB3MyBurnoutProfileCreateNewPage *screen, int key)
             break;
         case 0x34: {
             // must not go through the reference `state`
-            *(int *)((char *)screen + 4) = 9;
-            ((char *)&g_options)[0x3F] = *((char *)screen + 0x1C);
+            screen->m_state = 9;
+            g_options.autosave = *(bool *)&screen->m_oldAutosave;
             mode = 5;
             FeProfileMenuSetup(mode, screen);
             break;
@@ -613,9 +612,9 @@ void FeProfileMenuKey(CB3MyBurnoutProfileCreateNewPage *screen, int key)
             SwitchSaveFlow();
             break;
         case 0x3B: {
-            char slot = *((char *)screen + 0x1C);
+            bool autosave = *(bool *)&screen->m_oldAutosave;
             state = 0xF;
-            ((char *)&g_options)[0x3F] = slot;
+            g_options.autosave = autosave;
             mode = 0xC;
             FeProfileMenuSetup(mode, screen);
             break;

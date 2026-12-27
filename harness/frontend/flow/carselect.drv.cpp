@@ -42,7 +42,7 @@ bool IsTeamEvent()
 // 0x717B0 (CB3CarSelectPage::Show): this and nine arguments on the stack, ret 0x28.
 // esc394: the header declares isTeam/flag/one as bool now (the old int declaration made our call site
 // widen both with movzx; an alternatename to a bool-typed body could not undo that).
-bool __stdcall OpenCarShow(CCarShowView *screen, int shade, CgsID owner, bool isTeam, bool flag, bool one,
+bool __stdcall OpenCarShow(CB3CarSelectPage *screen, int shade, CgsID owner, bool isTeam, bool flag, bool one,
                            CgsID car, int colour)
 {
     CONV_STACK(screen); CONV_STACK(shade); CONV_STACK(owner); CONV_STACK(isTeam);

@@ -60,7 +60,7 @@ bool CB3OnlineReadMailMenuPage::Activate()
     BuddyRosterT *entry;
     {
         tmp7 = g_buddyClient.m_ref;
-        entry = BuddyApiFind(tmp7, (char *)&g_menuFlow + 0x71E);
+        entry = BuddyApiFind(tmp7, g_menuFlow.m_onlineBuddies.m_name);
     }
     if (entry) {
         single = (BuddyRosterKind(entry) == 1);
@@ -99,8 +99,8 @@ bool CB3OnlineReadMailMenuPage::Activate()
         m_items[3].highlight = false;
     }
     g_widgetMgr.m_vSelect.Setup(krMenuIndent, 240.0f, krMenuGapX, krMenuGapY, &m_list, m_items, false, 172.0f, false);
-    g_widgetMgr.m_buddyReadMail.Prepare((char *)&g_menuFlow + 0x71E, (char *)&g_menuFlow + 0x7F6,
-                                   (char *)&g_menuFlow + 0x72E);
+    g_widgetMgr.m_buddyReadMail.Prepare(g_menuFlow.m_onlineBuddies.m_name, g_menuFlow.m_onlineBuddies.m_date,
+                                   g_menuFlow.m_onlineBuddies.m_text);
     m_state = 0;
     return true;
 }
@@ -375,11 +375,11 @@ void CB3OnlineReadMailMenuPage::PollMutePrompt()
         g_buddyClient.m_F0Done = OnlineSetLeavePrompt;
         g_buddyClient.m_F0User = this;
         int error = BuddyTranslateError(BuddyApiMute(g_buddyClient.m_ref,
-                                                            (char *)&g_menuFlow + 0x71E,
+                                                            g_menuFlow.m_onlineBuddies.m_name,
                                                             BuddyF0Callback, &g_buddyClient));
         g_widgetMgr.m_messageBox.DoRelease();
         if (error == 0) {
-            BuddyRosterT *entry = BuddyApiFind(g_buddyClient.m_ref, (char *)&g_menuFlow + 0x71E);
+            BuddyRosterT *entry = BuddyApiFind(g_buddyClient.m_ref, g_menuFlow.m_onlineBuddies.m_name);
             if (entry)
                 BuddyRosterSetMark(entry, error);
             FeSetPrompt(0, g_textBank->strings[0x48], 0xF, false);

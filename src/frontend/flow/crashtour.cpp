@@ -38,19 +38,7 @@
 #define g_tourPairs IN_OBJECT(g_eventRequest, 0x174, bool *)  // 0x00463C64
 
 #include "frontend/toursetup.h"
-extern class CEventRequest g_eventRequest;  // 0x00463AF0
-#define g_fe_463C63 IN_OBJECT(g_eventRequest, 0x173, bool *)  // 0x00463C63
-
-// The tour setup screen CB3PartyCrashSetupPage (g_screenMgr+0xB40, 0x559ED0): its first fields.
-struct CTourSetupView
-{
-    void *vtbl;                         // +0x00
-    int   m_04;                         // +0x04
-    int   m_08;                         // +0x08
-    unsigned char m_carsPerRound;                 // +0x0C
-    unsigned char m_rounds;                 // +0x0D the number of rounds
-    bool  m_random;                     // +0x0E the crash events are drawn at random
-};
+#include "game/eventrequest.h"
 
 // Shows the screen for choosing the crash event of round `index`.
 static __forceinline void ShowTourRound(int index)
@@ -64,7 +52,7 @@ static __forceinline void ShowTourRound(int index)
 // message 3 with c = 3 (back from the car select) returns to the last round's choice.
 void CB3PartyCrashSetupState::OnMessage(int msg, int a, int b, int c)
 {
-    CTourSetupView *setup = (CTourSetupView *)&g_screenMgr.m_partyCrashSetup;
+    CB3PartyCrashSetupPage *setup = &g_screenMgr.m_partyCrashSetup;
     switch (msg) {
     case 3:
         if (c == 3 && !setup->m_random) {
@@ -91,8 +79,8 @@ void CB3PartyCrashSetupState::OnMessage(int msg, int a, int b, int c)
             }
             g_tourSetup.cars = setup->m_carsPerRound;
             g_tourSetup.rounds = setup->m_rounds;
-            g_fe_463C63 = setup->m_08 == 0;
-            g_tourPairs = setup->m_04 != 0;
+            g_eventRequest.m_sameCar = setup->m_changeCars == 0;
+            g_tourPairs = setup->m_coop != 0;
             for (int i = 0; i < g_tourSetup.cars; i++)
                 g_tourSetup.cls[i] = 9;
             if (setup->m_random) {

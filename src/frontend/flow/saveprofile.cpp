@@ -41,7 +41,7 @@ void FlowPickNext();                    // 0x64500 (awards.cpp)
 void CB3MyBurnoutProfileSaveState::OnMessage(int msg, int a, int b, int c)
 {
     // The screen at +0x17E4 (0x55AB74, read at 0x68DC4), not its neighbour at +0x17D8 (0x55AB68).
-    SNameEntryFlow *flow = (SNameEntryFlow *)&g_screenMgr.m_myBurnoutProfileSave;
+    CB3MyBurnoutProfileSavePage *flow = &g_screenMgr.m_myBurnoutProfileSave;
     switch (msg) {
     case FLOW_MSG_RESULT:
         switch (b) {
@@ -57,20 +57,20 @@ void CB3MyBurnoutProfileSaveState::OnMessage(int msg, int a, int b, int c)
             CONV_ALIGN_NEED();      // ONLY-MATCHING
             return;
         case 0x31:
-            switch (flow->sub) {
+            switch (flow->m_step) {
             case 0: case 2: case 4: case 12:
-                flow->sub = 1;
+                flow->m_step = 1;
                 if (g_widgetMgr.m_profileMessageBox.m_active)
                     g_widgetMgr.m_profileMessageBox.Release();
                 return;
             case 1: case 5: case 10:
                 return;
             case 9: case 13:
-                flow->sub = 1;
+                flow->m_step = 1;
                 ShowSaveMessage(flow, 1);
                 return;
             case 14:
-                flow->sub = 1;
+                flow->m_step = 1;
                 ShowSaveMessage(flow, 1);
                 g_widgetMgr.m_onScreenKeyboard.Show(false, 0);
                 return;
@@ -93,7 +93,7 @@ void CB3MyBurnoutProfileSaveState::OnMessage(int msg, int a, int b, int c)
             ConfirmNameEntry(flow);
             return;
         case 0x1A:
-            ScreenFinishLoadStep((SScreenState *)flow);
+            ScreenFinishLoadStep(flow);
             return;
         case 0x33: NameEntryKey(flow, 0x33); return;
         }

@@ -45,9 +45,6 @@ extern struct CFeHelpText g_feHelp;  // 0x0046889C
 #define g_singleHelp IN_OBJECT(g_feHelp, 0, CFeHelpText *)  // 0x0046889C
 extern const unsigned short kFeBlankText[] = L"  ";     // 0x0038E8A8 (flow/autosave.cpp reads it too)
 
-// The screen's +0xC member: this screen's slice of the shared text heap (0x100 characters).
-static inline unsigned short *&TextSlice(CB3AutoSavePage *s) { return *(unsigned short **)((char *)s + 0xC); }
-
 // Back to the autosave question (the load-confirm prompt with the 0x8BC text): EnterAutoSaveState(6)'s body, inline.
 __forceinline void AutosaveBackToAsk()
 {
@@ -90,7 +87,7 @@ bool CB3AutoSavePage::Activate()
     g_widgetMgr.m_promptBar.Refresh();
     unsigned short *slice = g_feFade.m_strings.m_next;
     g_feFade.m_strings.m_next += 0x100;
-    TextSlice(this) = slice;
+    m_text = slice;
     Restart();
     return true;
 }
@@ -109,8 +106,8 @@ static __forceinline void LeaveScreen(bool flag)
 // The step-1/3/9 reset: back to step 0 with the 'save failed, continue?' box (text 0x8BC).
 static inline void AutosaveBackToAsk(CB3AutoSavePage *s)
 {
-    *(int *)((char *)s + 4) = 0;
-    *(float *)((char *)s + 8) = 0.0f;
+    s->m_state = 0;
+    s->m_stateTime = 0.0f;
     if (g_widgetMgr.m_profileMessageBox.m_active)
         g_widgetMgr.m_profileMessageBox.Release();
     if (g_widgetMgr.m_helpBar.m_active)
@@ -144,7 +141,7 @@ extern CStateMachine g_memCardSlave;  // 0x003F9A30 (vtable 0x3AAE00)
 // to the next step and rebuilds the help/message widgets for it.
 void CB3AutoSavePage::OnSaveEvent(int key)
 {
-    int *step = (int *)((char *)this + 4);
+    int *step = &m_state;
     switch (*step) {
     case 6:
         switch (key) {
@@ -229,7 +226,7 @@ void CB3AutoSavePage::OnSaveEvent(int key)
                 g_widgetMgr.m_helpBar.Release();
             g_widgetMgr.m_helpBar.SetHelpOne(g_textBank->strings[0x19F], 0, 80.0f);
             g_saveJob.StartSlot(*(int *)&g_saveJob, 0, 0);
-            *(float *)((char *)this + 8) = 0.0f;
+            m_stateTime = 0.0f;
             return;
         }
         return;
@@ -303,9 +300,9 @@ void EnterAutoSaveState(int subState)
 void CB3AutoSavePage::Restart()
 {
     const int kStateAsk = 0, kStateLoading = 2;
-    *(float *)((char *)this + 8) = 0.0f;     // state timer
+    m_stateTime = 0.0f;
     if (g_options.autosave) {
-        *(int *)((char *)this + 4) = kStateLoading;  // state
+        m_state = kStateLoading;
         if (g_widgetMgr.m_profileMessageBox.m_active)
             g_widgetMgr.m_profileMessageBox.Release();
         if (g_widgetMgr.m_helpBar.m_active)
@@ -319,7 +316,7 @@ void CB3AutoSavePage::Restart()
             g_widgetMgr.m_prompts.Release();
         StartPreSaveCheck();
     } else {
-        *(int *)((char *)this + 4) = kStateAsk;
+        m_state = kStateAsk;
         if (g_widgetMgr.m_profileMessageBox.m_active)
             g_widgetMgr.m_profileMessageBox.Release();
         if (g_widgetMgr.m_helpBar.m_active)
