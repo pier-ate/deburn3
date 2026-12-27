@@ -39,7 +39,7 @@ void CB3CrashIntroState::OnMessage(int msg, int a, int b, int c)
     case STATEMSG_NOTIFY:
         switch (b) {
         case 2: {
-            CModeIface *mode = *(CModeIface **)((char *)g_session + 0x1B8);
+            CModeIface *mode = (CModeIface *)g_session->m_mode;
             mode->StartLoadingTrack();
             break;
         }

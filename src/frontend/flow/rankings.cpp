@@ -31,6 +31,7 @@
 inline float UnplacedConstants184(float r) { return r * krPopupWidth; }
 #include "frontend/onlineflowscreens.h"
 #include "net/netsession_min.h"
+#include "frontend/online/rankings.h"
 
 // One handler per sub-state for the shown screen's results. `noinline` must stay.
 __declspec(noinline) bool RankingsErrorResult(int result);
@@ -182,7 +183,7 @@ bool RankingsTrackTableResult(int result, CB3OnlineRankingsState *state)
     switch (result) {
     case 0x2c:
         state->m_pick = 5;
-        OnlineListOpenOn(&g_screenMgr.m_onlinePlayerStats, (char *)&g_screenMgr.m_onlineRecordsDisplayMenu + 4);
+        OnlineListOpenOn(&g_screenMgr.m_onlinePlayerStats, reinterpret_cast<CB3OnlineRecordsDisplayMenuPage *>(&g_screenMgr.m_onlineRecordsDisplayMenu)->m_name);
         state->m_mode = 8;
         return true;
     case 0x24:
@@ -203,7 +204,7 @@ bool RankingsCrashTableResult(int result, CB3OnlineRankingsState *state)
     switch (result) {
     case 0x2c:
         state->m_pick = 6;
-        OnlineListOpenOn(&g_screenMgr.m_onlinePlayerStats, (char *)&g_screenMgr.m_onlineRecordsDisplayMenu + 4);
+        OnlineListOpenOn(&g_screenMgr.m_onlinePlayerStats, reinterpret_cast<CB3OnlineRecordsDisplayMenuPage *>(&g_screenMgr.m_onlineRecordsDisplayMenu)->m_name);
         state->m_mode = 8;
         return true;
     case 0x24:
@@ -224,7 +225,7 @@ bool RankingsTableResult(int result, CB3OnlineRankingsState *state)
     switch (result) {
     case 0x2c:
         state->m_pick = 4;
-        OnlineListOpenOn(&g_screenMgr.m_onlinePlayerStats, (char *)&g_screenMgr.m_onlineRecordsDisplayMenu + 4);
+        OnlineListOpenOn(&g_screenMgr.m_onlinePlayerStats, reinterpret_cast<CB3OnlineRecordsDisplayMenuPage *>(&g_screenMgr.m_onlineRecordsDisplayMenu)->m_name);
         state->m_mode = 8;
         return true;
     case 0x24:
@@ -373,7 +374,7 @@ void CB3OnlineRankingsState::OnMessage(int msg, int a, int b, int c)
                 return;
             }
             case 8:
-                OnlineListOpenOn(&g_screenMgr.m_onlinePlayerStats, (char *)&g_screenMgr.m_onlineRecordsDisplayMenu + 4);
+                OnlineListOpenOn(&g_screenMgr.m_onlinePlayerStats, reinterpret_cast<CB3OnlineRecordsDisplayMenuPage *>(&g_screenMgr.m_onlineRecordsDisplayMenu)->m_name);
                 return;
             case 7:
                 return;

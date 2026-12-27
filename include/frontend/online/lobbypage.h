@@ -315,7 +315,6 @@ struct CNetMsgVoiceState : CNetMsgHeader
     unsigned char state;        // +0x10
     void Post(unsigned char st);    // 0xFBD90 (this=EAX, st=DL)
 };
-template <class T> inline T &PlayerAt(CNetPlayer *p, int offset) { return *(T *)((char *)p + offset); }
 
 // The vehicle a network player chose (+0x4D8).
 inline CgsID OnlinePlayerVehicle(CNetPlayer *p) { return *(CgsID *)&p->m_lobbyInfo.vehicleIdLow; }

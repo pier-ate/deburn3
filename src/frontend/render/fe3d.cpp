@@ -231,7 +231,7 @@ static __forceinline void Flush2DInline(unsigned pending)
 
 static __forceinline void FlushGlobeStrip(int prim, int count)
 {
-    D3DDevice_SetVertexShaderConstant4(0x70, (char *)&g_graphicsManager + 0x5C0);
+    D3DDevice_SetVertexShaderConstant4(0x70, g_graphicsManager.m_viewProjTransposed);
     RwXbDrawWithState(prim, count, (int)g_globeMesh->quad, 0x20);
 }
 
@@ -263,7 +263,7 @@ static __forceinline void SetBackdropVertex(int i, const CVec4 &p, unsigned colo
 static inline void DrawGlobeQuad()
 {
     CGlobeMesh *const mesh = g_globeMesh;
-    D3DDevice_SetVertexShaderConstant4(0x70, (char *)&g_graphicsManager + 0x5C0);
+    D3DDevice_SetVertexShaderConstant4(0x70, g_graphicsManager.m_viewProjTransposed);
     RwXbDrawWithState(6, 4, (int)mesh->quad, 0x20);
 }
 

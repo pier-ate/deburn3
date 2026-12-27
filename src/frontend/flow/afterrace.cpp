@@ -97,6 +97,8 @@ struct SPeerMsgWords
     int w[14];
 };
 #define VSLOT(obj, n) ((void **)*(void ***)(obj))[n]
+class CB3OnlineTurnBasedCrashLogic;
+#define g_onlineTurnCrash IN_OBJECT(g_game, 0x2df44, CB3OnlineTurnBasedCrashLogic *)    // 0x004D50E4
 
 // The body of RefreshLateResults (reset of the results widgets). Must stay a copy here.
 static __forceinline void ResetResultWidgets()
@@ -157,14 +159,14 @@ void CB3OnlineEndOfRaceState::AddRaceTimesToSecondResultsPage(CB3PostEventPage *
         int numRacers = g_raceState.numRacers;
         for (int i = 0; i < numRacers; i++) {
             CRacer *racer = g_raceState.racers[i];
-            char *peer = (char *)racer + 0x16D0;
-            bool has = *(int *)(peer + 0x08) != 0;
+            CRacerEndBlock *peer = &racer->progress.finalScore;
+            bool has = peer->finishReason != 0;
             int kind = racer->progress.kind;
             blk = peer;
             if (kind == 0 && has && !m_sent[i]) {
                 int outA;
-                if (*(float *)(peer + 0x3C) > 10000.0f)
-                    *(int *)(peer + 0x3C) = *(int *)(peer + 0x0C);
+                if (peer->bestLapTime > 10000.0f)
+                    *(int *)&peer->bestLapTime = *(int *)&peer->time;   // copied as a word
                 PackPeer((SPeerMsg *)msg, (const SPeerRec *)peer);
                 net->GetGameModeScore(g_netSession.m_localPlayerId, peer, &outA);
                 msg[13] = (int)&g_localPlayerKey;
@@ -217,7 +219,7 @@ __declspec(noinline) void CB3OnlineEndOfRaceState::AddRaceTimes(void *screen, bo
                 continue;
             SNetSlot *slot = FindSlotOf(pl);
             if (slot && slot->hasResult && !slot->resultShown) {
-                *(SPeerMsgWords *)msg = *(SPeerMsgWords *)((char *)slot + 0x14);
+                *(SPeerMsgWords *)msg = *(SPeerMsgWords *)&slot->m_14;
                 msg[13] = (int)(&slot->id + 1);
                 net->GetGameModeScore(slot->id, &g_localFinishedScore, &out);
                 ((CPeerScreenView *)screen)->Post(msg);
@@ -228,13 +230,13 @@ __declspec(noinline) void CB3OnlineEndOfRaceState::AddRaceTimes(void *screen, bo
         int numRacers = g_raceState.numRacers;
         for (int i = 0; i < numRacers; i++) {
             CRacer *racer = g_raceState.racers[i];
-            char *peer = (char *)racer + 0x16D0;
+            CRacerEndBlock *peer = &racer->progress.finalScore;
             blk = peer;
-            bool has = *(int *)(peer + 0x08) != 0;
+            bool has = peer->finishReason != 0;
             int kind = racer->progress.kind;
             if (kind == 0 && has && m_sent[i] == 0) {
-                if (*(float *)(peer + 0x3C) > 10000.0f)
-                    *(int *)(peer + 0x3C) = *(int *)(peer + 0x0C);
+                if (peer->bestLapTime > 10000.0f)
+                    *(int *)&peer->bestLapTime = *(int *)&peer->time;   // copied as a word
                 PackPeer((SPeerMsg *)msg, (const SPeerRec *)peer);
                 net->GetGameModeScore(g_netSession.m_localPlayerId, peer, &out);
                 msg[13] = (int)&g_localPlayerKey;
@@ -259,7 +261,7 @@ __declspec(noinline) void CB3OnlineEndOfRaceState::AddRaceTimes(void *screen, bo
                 continue;
             SNetSlot *slot = FindSlotOf(pl);
             if (slot && slot->hasResult && !slot->resultShown) {
-                *(SPeerMsgWords *)msg = *(SPeerMsgWords *)((char *)slot + 0x14);
+                *(SPeerMsgWords *)msg = *(SPeerMsgWords *)&slot->m_14;
                 msg[13] = (int)(&slot->id + 1);
                 net->GetGameModeScore(slot->id, blk, &out);
                 ((CPeerScreenView *)screen)->Post(msg);
@@ -361,7 +363,7 @@ void CB3OnlineEndOfRaceState::UpdateResultScreen()
         break;
     case 2:
         ((CB3OnlineCrashResultsPage *)&g_screenMgr.m_roadRageResults)->SetMask(FlowLobbyMask());
-        AddRaceTimes(&g_screenMgr.m_roadRageResults, (char *)flowMode == (char *)&g_game + 0x2df44);
+        AddRaceTimes(&g_screenMgr.m_roadRageResults, (CB3OnlineTurnBasedCrashLogic *)flowMode == &g_onlineTurnCrash);
         break;
     case 3:
         ScreenSetMask(&g_screenMgr.m_postEvent, StatusMaskB(flowMode));
@@ -459,7 +461,7 @@ void CB3OnlineEndOfRaceState::Enter1()
         if ((lobby->AmIInGame() || g_onlineStage) && g_onlineMenus)
             lobby->IsGameOwner();
         PrepareRoadRageResultsPage(0x220000, &g_screenMgr.m_roadRageResults);
-        AddRaceTimes(&g_screenMgr.m_roadRageResults, (char *)mode == (char *)&g_game + 0x2df44);
+        AddRaceTimes(&g_screenMgr.m_roadRageResults, (CB3OnlineTurnBasedCrashLogic *)mode == &g_onlineTurnCrash);
         break;
     }
     case 3:

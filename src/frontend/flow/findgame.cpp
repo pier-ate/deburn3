@@ -60,8 +60,8 @@ void CB3OnlineOptimatchState::OnMessage(int msg, int context, int a, int b)
                 Lobby().Activate(self->m_searchMode, &self->m_filter);
                 return;
             case 0:
-                g_tourTrack = *(CgsID *)((char *)&g_screenMgr.m_onlineOptimatchMenu + 8);
-                g_onlineRaceType = *(int *)((char *)&g_screenMgr.m_onlineOptimatchMenu + 0x14);
+                g_tourTrack = *(CgsID *)&Lobby().m_trackLo;
+                g_onlineRaceType = Lobby().m_gameMode;
                 g_menuFlow.SetState(0x94414018F8506AFEui64, 0);
                 return;
             }

@@ -318,20 +318,20 @@ void CLobbyFlowState::HandleResult(int result)
             CNetPlayer *player = g_netSession.m_players[i];
             if (player == 0) {
                 found = true;
-                g_lobbyRace.m_ids[0][0] = *(int *)((char *)&g_netSession + 0x9A38);
-                g_lobbyRace.m_ids[0][1] = *(int *)((char *)&g_netSession + 0x9A3C);
+                g_lobbyRace.m_ids[0][0] = g_netSession.m_localPlayer.vehicleIdLow;
+                g_lobbyRace.m_ids[0][1] = g_netSession.m_localPlayer.vehicleIdHigh;
                 if (mode == 1)
                     g_lobbyRace.m_raceArgs[0] = g_localPlayerKey.m_onRedTeam ? 6 : 7;
                 else
-                    g_lobbyRace.m_raceArgs[0] = *(int *)((char *)&g_netSession + 0x9A40);
+                    g_lobbyRace.m_raceArgs[0] = g_netSession.m_localPlayer.flagsHigh;
             } else {
                 int slot = found ? i : i + 1;
-                g_lobbyRace.m_ids[slot][0] = PlayerAt<int>(player, 0x4D8);
-                g_lobbyRace.m_ids[slot][1] = PlayerAt<int>(player, 0x4DC);
+                g_lobbyRace.m_ids[slot][0] = player->m_lobbyInfo.vehicleIdLow;
+                g_lobbyRace.m_ids[slot][1] = player->m_lobbyInfo.vehicleIdHigh;
                 if (mode == 1)
-                    g_lobbyRace.m_raceArgs[slot] = PlayerAt<char>(player, 0x4EA) ? 6 : 7;
+                    g_lobbyRace.m_raceArgs[slot] = player->m_lobbyInfo.flag2 ? 6 : 7;
                 else
-                    g_lobbyRace.m_raceArgs[slot] = PlayerAt<int>(player, 0x4E0);
+                    g_lobbyRace.m_raceArgs[slot] = player->m_lobbyInfo.flagsHigh;
             }
         }
         LobbyApiDestroySession(g_netSession.m_lobby.m_session);
@@ -439,7 +439,7 @@ void CLobbyFlowState::ShowLobbyCar()
             else
                 id = lobby->GetHostPlayerId();
             if (id < 0) {
-                CgsID car = *(CgsID *)((char *)lobby + 0x6BC);
+                CgsID car = *(CgsID *)&g_netSession.m_localPlayer.vehicleIdLow;
                 if (car)
                     cls = g_vehicleCategory[FindCarIndex(car)];
             } else {

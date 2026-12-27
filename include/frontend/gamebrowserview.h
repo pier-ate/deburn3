@@ -11,6 +11,9 @@ class CB3OnlineOptimatchMenuPage
 {
 public:
     bool Activate(int mode, void *filter);      // 0xA9590 (this on the stack, ret 0xC)
+
+    int m_pad00[2];
+    int m_trackLo, m_trackHi, m_gameId, m_gameMode;     // +0x08 of the chosen game, as in the class itself
 };
 #endif
 typedef CB3OnlineOptimatchMenuPage CLobbyScreenView;

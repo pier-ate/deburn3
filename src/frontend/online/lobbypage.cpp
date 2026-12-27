@@ -634,13 +634,13 @@ void CB3OnlineLobbyPage::UpdateVoIP()
     for (int i = 0; i < count; i++) {
         CNetPlayer *player = g_netSession.m_players[i];
         if (player != 0) {
-            unsigned char &flags = PlayerAt<unsigned char>(player, 0xC6C);
+            unsigned char &flags = player->m_msg11In.flags;
             if (flags & 1) {
-                unsigned char voice = PlayerAt<unsigned char>(player, 0xC7C);
+                unsigned char voice = player->m_msg11InData[0];         // CNetMsgVoiceState::state
                 flags &= 0xFE;
-                PlayerAt<unsigned char>(player, 0x4E8) = voice;
+                player->m_lobbyInfo.style = voice;
             }
-            if (PlayerAt<char>(player, 0x4B0) != 0 && g_timeNow - m_voiceSentTime >= krRefreshDelay) {
+            if (player->m_live && g_timeNow - m_voiceSentTime >= krRefreshDelay) {
                 unsigned char state = 0;
                 bool post = true;
                 switch (g_netComms.GetVoiceIcon()) {
@@ -663,7 +663,7 @@ void CB3OnlineLobbyPage::UpdateVoIP()
                     break;
                 }
                 if (post)
-                    PlayerAt<CNetMsgVoiceState>(player, 0xC58).Post(state);
+                    ((CNetMsgVoiceState *)&player->m_msg11)->Post(state);
                 // Must be a volatile store: it keeps `posted` in memory, as in the game.
                 *(MATCH_VOLATILE bool *)&posted = true;
             }
@@ -992,7 +992,7 @@ void CB3OnlineLobbyPage::UpdateNATData()
             int k;
             if (b == 0) {
                 for (k = 0; k < 8; k++) {
-                    if ((PlayerAt<int[8]>(a, 0x500)[k] == a->id && PlayerAt<int[8]>(a, 0x520)[k] == 4) ||
+                    if ((a->m_peerIds[k] == a->id && a->m_peerStates[k] == 4) ||
                         (a->m_blockA[k] == g_netSession.m_localPlayerId && a->m_blockB[k] == 4)) {
                         k = -1;
                         break;
@@ -1176,7 +1176,7 @@ void CB3OnlineLobbyPage::UpdateSelectPlayerPageMode()
         CNetPlayer *player = g_netSession.m_players[m_cursor.pos + m_top];
         g_sfx.PlaySelect();
         if (player)
-            strncpy(m_playerName, &PlayerAt<char>(player, 0x4B8), 0x10);
+            strncpy(m_playerName, player->m_lobbyInfo.name, 0x10);
         else
             strncpy(m_playerName, (const char *)&g_localPlayerKey, 0x10);
         ShowPlayerMenu();

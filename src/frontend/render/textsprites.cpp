@@ -111,7 +111,7 @@ void CFeSprite::SetText(const CVec2 *pos, const CVec2 *pivot, const CVec4 *colou
         c.w = colour->w;
     }
     Place(*pos, *pivot, CVec2(sx, height), c, fn);
-    SFeTextTail *t = (SFeTextTail *)((char *)this + 0x20);
+    SFeTextTail *t = (SFeTextTail *)context;
     t->text = text;
     float *inv = &t->invX;              // the (1 / width, 1 / height) pair; must be stored through one pointer
     inv[0] = 1.0f / sx;
