@@ -30,33 +30,45 @@ public:
     int   m_mode;                       // +0x04 0..4 (netsnapshot.h's g_gameMode 0x463AF4)
     int   m_rules[3];                   // +0x08 per-mode rule (the team modes test 2, 3 and 4)
     int   m_used;                       // +0x14
-    char  pad18[0x24 - 0x18];
+    int   m_numOpponents;               // +0x18 (race modes: second-team cars)
+    int   m_numPlayers;                 // +0x1C (online)
+    int   m_20;                         // +0x20
     int   m_numCars;                    // +0x24
-    char  pad28[0x30 - 0x28];
-    int   m_30;                         // +0x30 the player slot (0/1) being shown (0x463B20)
-    char  pad34[0x80 - 0x34];
+    int   m_numEvents;                  // +0x28 (team crash)
+    int   m_2C;                         // +0x2C
+    int   m_slot;                       // +0x30 the car slot being picked (0x463B20)
+    int   m_34;                         // +0x34
+    int   m_startDamage;                // +0x38 the damage in percent a player's car starts with (g_startDamagePercent)
+    int   m_carClasses[kMaxEventCars];  // +0x3C the class each slot's car is picked from
+    int   m_5C[8];                      // +0x5C
+    char  pad7C[0x80 - 0x7C];
     SCarId m_cars[kMaxEventCars];       // +0x80
     int   m_colours[kMaxEventCars];     // +0xC0
-    // Used by the team-crash and online set-ups (0x5FB20, 0x5FD30). +0x1C and +0x28 are counts inside the pads above.
-    char  padE0[0xE8 - 0xE0];
+    // Used by the team-crash and online set-ups (0x5FB20, 0x5FD30).
+    int   m_region;                     // +0xE0 the region shown on the World Tour map
+    int   m_E4;                         // +0xE4
     CgsID m_track;                      // +0xE8 track of the first event
-    CgsID m_events[5];                  // +0xF0 the crash events in order (count at +0x28)
-    void *m_lobbySlot;                  // +0x118 (also flowscreens.h's g_fe_463C08 and series.h's g_seriesInfo)
+    CgsID m_events[5];                  // +0xF0 the crash events in order (m_numEvents)
+    struct CSeriesInfo *m_series;       // +0x118 the event picked on the map (series.h's g_seriesInfo, flowscreens.h's g_fe_463C08)
     int   m_11C[4];                     // +0x11C
-    int   m_seriesTable[5];             // +0x12C (series.h's g_seriesTable)
+    struct CSeriesStage *m_stages[5];   // +0x12C its stages (series.h's g_seriesTable)
     CgsID m_firstEvent;                 // +0x140 (g_tourEvent)
-    char  pad148[0x171 - 0x148];        // +0x14C WorldEnvValue(), +0x158 flow.h's g_flowMessage, +0x170 the lap count (g_takedownTarget, 10 by default)
+    int   m_148;                        // +0x148
+    int   m_worldEnv;                   // +0x14C (CB3GameData::Configure's value)
+    char  pad150[0x170 - 0x150];        // +0x158 flow.h's g_flowMessage
+    unsigned char m_takedownTarget;     // +0x170 10 by default (g_takedownTarget)
     bool  m_171;                        // +0x171
-    char  pad172[0x174 - 0x172];
+    bool  m_172;                        // +0x172
+    bool  m_sameCar;                    // +0x173 team crash: the car picked first is used in all rounds
     bool  m_twoPlayers;                 // +0x174 a second local player
-    char  pad175[0x176 - 0x175];
+    bool  m_redTeamInfiniteBoost;       // +0x175
     bool  m_176;                        // +0x176 set when a language is picked (0x463C66)
     bool  m_177;                        // +0x177 (online: the mode's slot 51 is called once)
 
-    int  &NumPlayers() { return *(int *)(pad18 + (0x1C - 0x18)); }   // +0x1C (online)
-    int  &NumEvents() { return *(int *)pad28; }                       // +0x28 (team crash)
-    int  &NumOpponents() { return *(int *)pad18; }                    // +0x18 (race modes: second-team cars)
-    int  &WorldEnvValue() { return *(int *)(pad148 + 4); }            // +0x14C (CB3GameData::Configure's value)
+    int  &NumPlayers() { return m_numPlayers; }
+    int  &NumEvents() { return m_numEvents; }
+    int  &NumOpponents() { return m_numOpponents; }
+    int  &WorldEnvValue() { return m_worldEnv; }
 };
 typedef char CheckSize_CEventRequest[sizeof(CEventRequest) == 0x178 ? 1 : -1];
 

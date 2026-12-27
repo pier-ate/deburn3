@@ -1009,9 +1009,15 @@ public:
     void Release();
     bool PollPrompt();                  // 0x780D0 (tail-called by Update phase 0; ignores this)
     bool UpdateMenu();                  // 0x78160 (this EAX; Update phase 1; returns true)
-private:
-    char m_data[0x50];
+
+    int        m_entry;                 // +0x04 the picked entry, and the one to start on
+    bool       m_disabled[5];           // +0x08 per entry: it can't be picked
+    int        m_state;                 // +0x10 0: a message is shown, 1: the menu
+    CFeListPos m_list;                  // +0x14
+    CMenuItem  m_items[5];              // +0x18 WORLD TOUR, SINGLE EVENT, MULTIPLAYER, XBOX LIVE, DRIVER DETAILS
+    const unsigned short *m_helpTexts[5];   // +0x40 (handed to the help bar as a CFeHelpText)
 };
+typedef char CheckSize_CB3MainMenuPage[sizeof(CB3MainMenuPage) == 0x54 ? 1 : -1];
 
 // size <= 0x10
 // The movie / music volume screen.
@@ -1378,9 +1384,32 @@ public:
     void LayoutRows(int a);             // 0x85880 (this EAX, a on the stack, ret 4)
     void UpdateMenu();                  // 0x85AC0 (this EDI)
     void UpdateScroll();                  // 0x85DB0 (this ESI)
-private:
-    char m_data[0xb8];
+
+    // The result, read by the flow state (flow/crashtour.cpp) when the screen is left.
+    int            m_coop;              // +0x04 1: in pairs, 0: everyone alone
+    int            m_changeCars;        // +0x08 0: the car type picked first is kept
+    unsigned char  m_carsPerRound;      // +0x0C
+    unsigned char  m_rounds;            // +0x0D the number of rounds
+    bool           m_random;            // +0x0E the junctions are drawn at random
+
+    CFeListPos     m_list;              // +0x10 the selected row and the number of rows
+    COption        m_options[5];        // +0x14 PARTY TYPE, PLAYERS, ROUNDS, LOCK CAR TYPE, RANDOM JUNCTIONS
+    unsigned short m_minPlayers;        // +0x78 the bounds of the players' row (a COptionRange)
+    unsigned short m_maxPlayers;        // +0x7A
+    unsigned short m_minRounds;         // +0x7C those of the rounds' row
+    unsigned short m_maxRounds;         // +0x7E
+    unsigned short m_coopPlayersText[3][3];     // +0x80 the players' numbers of the co-op game, as text
+    unsigned short *m_coopPlayersTexts[3];      // +0x94
+    int            m_typeChoice;        // +0xA0 the chosen value of each row
+    int            m_lockChoice;        // +0xA4
+    int            m_playersChoice;     // +0xA8
+    int            m_roundsChoice;      // +0xAC
+    int            m_randomChoice;      // +0xB0
+    int            m_state;             // +0xB4
+    bool           m_severalPads;       // +0xB8
 };
+typedef char CheckSize_CB3PartyCrashSetupPage[sizeof(CB3PartyCrashSetupPage) == 0xBC &&
+                                              offsetof(CB3PartyCrashSetupPage, m_typeChoice) == 0xA0 ? 1 : -1];
 
 // size <= 0x10
 // The memory-card / save prompt.

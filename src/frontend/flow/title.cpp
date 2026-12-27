@@ -44,7 +44,7 @@ void CB3TitleScreenState::OnMessage(int msg, int a, int b, int c)
 {
     switch (msg) {
     case FLOW_MSG_ENTER:
-        *(float *)m_data = g_audioTime;
+        m_shownTime = g_audioTime;
         PrepareTitleScreenPage(&g_screenMgr.m_titleScreen);
         return;
     case FLOW_MSG_RESULT:

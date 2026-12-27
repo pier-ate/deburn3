@@ -47,15 +47,6 @@
 #include "camera/tracktables.h"             // GetTrackRegion
 #include "frontend/randomunlock.h"          // PickRandomCrashEvent
 
-struct SFlowState144 : CState
-{
-    int m_mode;                         // +0x18
-};
-static inline SFlowState144 *View144(CB3OnlineJoinGameState *s)
-{
-    return static_cast<SFlowState144 *>(static_cast<CState *>(s));
-}
-
 // FUNCTION: 0x0006d360 ?OnMessage@CB3OnlineJoinGameState@@
 // The state's message handler: msg 3 opens the list, msg 5 maps a result of the screen (a) to the next state (1: into
 // the lobby of the chosen game) or to the keyboard for the game's password (0x1B typed, 0x1A left).
@@ -65,7 +56,7 @@ void CB3OnlineJoinGameState::OnMessage(int msg, int context, int a, int b)
     CB3OnlineJoinGamePage *scr = (CB3OnlineJoinGamePage *)&g_screenMgr.m_onlineJoinGame;
     switch (msg) {
     case 3:
-        View144(this)->m_mode = 0;
+        m_mode = 0;
         g_onlineCarId = 0;
         g_onlineCarIdHi = 0;
         ((CB3OnlineJoinGamePage *)&g_screenMgr.m_onlineJoinGame)->Prepare(0, 0, 0, -1);
@@ -73,14 +64,14 @@ void CB3OnlineJoinGameState::OnMessage(int msg, int context, int a, int b)
     case 5:
         switch (a) {
         case 1:
-            if (View144(this)->m_mode == 0) {
+            if (m_mode == 0) {
                 g_tourTrack = scr->m_trackId;
                 g_onlineRaceType = scr->m_joinMode;
                 g_menuFlow.SetState(kMenuStateOnlineLobby, 0);
             }
             break;
         case 3:
-            if (View144(this)->m_mode != 0)
+            if (m_mode != 0)
                 break;
             // fall through
         case 0x18:

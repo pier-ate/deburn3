@@ -48,15 +48,6 @@
 #include "camera/tracktables.h"             // GetTrackRegion
 #include "frontend/randomunlock.h"          // PickRandomCrashEvent
 
-struct SFlowState1A8 : CState
-{
-    int m_mode;                         // +0x18
-};
-static inline SFlowState1A8 *View1A8(CB3OnlineGameCreateState *s)
-{
-    return static_cast<SFlowState1A8 *>(static_cast<CState *>(s));
-}
-
 #define g_gameOptionsScreen (*(CB3OnlineGameOptionsPage *)&g_screenMgr.m_onlineGameOptions)     // 0x00564900 the game-setup screen
 
 // A 64-bit id from its two halves (stored apart in the lobby records). Must be this union, not a shift.
@@ -84,7 +75,7 @@ void CB3OnlineGameCreateState::OnMessage(int msg, int context, int a, int b)
         case 0:
         case 1:
         case 2:
-            switch (View1A8(this)->m_mode) {
+            switch (m_mode) {
             case 2:
                 g_netSession.SetGameID(g_netSession.m_lobby.m_userId);
                 g_netSession.ClearBufferedMessages();
@@ -96,13 +87,13 @@ void CB3OnlineGameCreateState::OnMessage(int msg, int context, int a, int b)
                 break;
             case 1:
                 g_onlineRaceType = game->m_mode;
-                View1A8(this)->m_mode = 2;
+                m_mode = 2;
                 g_tourTrack = JoinId(game->m_trackLo, game->m_trackHi);
                 g_tourEvent = JoinId(game->m_eventLo, game->m_eventHi);
                 PrepareGameCreatePage(&g_screenMgr.m_onlineGameCreate, game);
                 break;
             case 0:
-                View1A8(this)->m_mode = 1;
+                m_mode = 1;
                 g_gameOptionsScreen.m_randomRegion = false;
                 g_gameOptionsScreen.m_randomTrack = false;
                 OpenOnlineGameOptions(game, &g_gameOptionsScreen, true);
@@ -110,23 +101,23 @@ void CB3OnlineGameCreateState::OnMessage(int msg, int context, int a, int b)
             }
             break;
         case 3:
-            switch (View1A8(this)->m_mode) {
+            switch (m_mode) {
             case 0:
             case 2:
                 g_menuFlow.SetState(kMenuStateOnlineOpenLobby, 0);
                 break;
             case 1:
-                View1A8(this)->m_mode = 0;
+                m_mode = 0;
                 kbd->Activate();
                 break;
             }
             break;
         case 0x1B:
-            if (View1A8(this)->m_mode == 0)
+            if (m_mode == 0)
                 kbd->OnKeyboardDone();
             break;
         case 0x1A:
-            if (View1A8(this)->m_mode == 0)
+            if (m_mode == 0)
                 kbd->ClearResult();
             break;
         case 0x19:
@@ -134,7 +125,7 @@ void CB3OnlineGameCreateState::OnMessage(int msg, int context, int a, int b)
         }
         break;
     case 3:
-        View1A8(this)->m_mode = 0;
+        m_mode = 0;
         g_netSession.ClearAllPlayers();
         g_netSession.ResetNATStatusData();
         kbd->Activate();

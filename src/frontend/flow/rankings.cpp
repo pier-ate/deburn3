@@ -43,17 +43,6 @@ __declspec(noinline) bool RankingsMenuResult(int result, CB3OnlineRankingsState 
 __declspec(noinline) bool RankingsCrashMenuResult(int result, CB3OnlineRankingsState *state);
 __declspec(noinline) bool RankingsStatsResult(int result, CB3OnlineRankingsState *state);
 
-struct SFlowState108 : CState
-{
-    char m_mode;                        // +0x18
-    char m_pick;                        // +0x19
-};
-
-static inline SFlowState108 *View(CB3OnlineRankingsState *s)
-{
-    return static_cast<SFlowState108 *>(static_cast<CState *>(s));
-}
-
 static inline COnlineScreenSelection *SelectionScreen()
 {
     return reinterpret_cast<COnlineScreenSelection *>(&g_screenMgr.m_onlineSelectTrack);
@@ -83,27 +72,27 @@ bool RankingsMenuResult(int result, CB3OnlineRankingsState *state)
         switch (MenuScreen()->m_list.pos) {
         case 0:
             PrepareRecordsDisplayPage(&g_screenMgr.m_onlineRecordsDisplayMenu, 0, 0);
-            View(state)->m_mode = 4;
+            state->m_mode = 4;
             return true;
         case 1:
             PrepareRecordsDisplayPage(&g_screenMgr.m_onlineRecordsDisplayMenu, 1, 0);
-            View(state)->m_mode = 4;
+            state->m_mode = 4;
             return true;
         case 2:
             PrepareRecordsDisplayPage(&g_screenMgr.m_onlineRecordsDisplayMenu, 2, 0);
-            View(state)->m_mode = 4;
+            state->m_mode = 4;
             return true;
         case 3:
             PrepareRecordsDisplayPage(&g_screenMgr.m_onlineRecordsDisplayMenu, 3, 0);
-            View(state)->m_mode = 4;
+            state->m_mode = 4;
             return true;
         case 4:
             PrepareRecordsDisplayPage(&g_screenMgr.m_onlineRecordsDisplayMenu, 4, 0);
-            View(state)->m_mode = 4;
+            state->m_mode = 4;
             return true;
         case 5:
             SelectionScreen()->Prepare();
-            View(state)->m_mode = 1;
+            state->m_mode = 1;
             return true;
         }
         break;
@@ -126,16 +115,16 @@ bool RankingsChoiceResult(CB3OnlineRankingsState *state, int result)
         g_menuFlow.SetState(kMenuStateOnlineBuddies, 1);
         return true;
     case 3:
-        View(state)->m_mode = 0;
+        state->m_mode = 0;
         reinterpret_cast<CB3OnlineRankingsMenuPage *>(&g_screenMgr.m_onlineRankingsMenu)->Activate();
         return true;
     }
     if (SelectionScreen()->m_kind == COnlineScreenSelection::ROW_TRACK) {
-        View(state)->m_mode = 2;
+        state->m_mode = 2;
         reinterpret_cast<CB3OnlineTrackRecordsMenuPage *>(&g_screenMgr.m_onlineCrashRecordsMenu)->Open(SelectionScreen()->m_track);
         return true;
     }
-    View(state)->m_mode = 3;
+    state->m_mode = 3;
     reinterpret_cast<CB3OnlineCrashRecordsMenuPage *>(&g_screenMgr.m_onlineTrackRecordsMenu)->Activate(SelectionScreen()->m_crashEvent);
     return true;
 }
@@ -150,7 +139,7 @@ bool RankingsTrackMenuResult(int result, CB3OnlineRankingsState *state)
         return true;
     case 3:
         SelectionScreen()->Prepare();
-        View(state)->m_mode = 1;
+        state->m_mode = 1;
         return true;
     }
     int p = VehicleScreenA()->m_list.pos - 1;
@@ -159,7 +148,7 @@ bool RankingsTrackMenuResult(int result, CB3OnlineRankingsState *state)
         PrepareRecordsDisplayPage(&g_screenMgr.m_onlineRecordsDisplayMenu, 5, v);
     else
         PrepareRecordsDisplayPage(&g_screenMgr.m_onlineRecordsDisplayMenu, 6, v);
-    View(state)->m_mode = 5;
+    state->m_mode = 5;
     return true;
 }
 
@@ -170,7 +159,7 @@ bool RankingsCrashMenuResult(int result, CB3OnlineRankingsState *state)
     switch (result) {
     case 3:
         SelectionScreen()->Prepare();
-        View(state)->m_mode = 1;
+        state->m_mode = 1;
         return true;
     case 0x24:
         g_menuFlow.SetState(kMenuStateOnlineBuddies, 1);
@@ -182,7 +171,7 @@ bool RankingsCrashMenuResult(int result, CB3OnlineRankingsState *state)
         PrepareRecordsDisplayPage(&g_screenMgr.m_onlineRecordsDisplayMenu, 7, v);
     else
         PrepareRecordsDisplayPage(&g_screenMgr.m_onlineRecordsDisplayMenu, 8, v);
-    View(state)->m_mode = 6;
+    state->m_mode = 6;
     return true;
 }
 
@@ -192,15 +181,15 @@ bool RankingsTrackTableResult(int result, CB3OnlineRankingsState *state)
 {
     switch (result) {
     case 0x2c:
-        View(state)->m_pick = 5;
+        state->m_pick = 5;
         OnlineListOpenOn(&g_screenMgr.m_onlinePlayerStats, (char *)&g_screenMgr.m_onlineRecordsDisplayMenu + 4);
-        View(state)->m_mode = 8;
+        state->m_mode = 8;
         return true;
     case 0x24:
         g_menuFlow.SetState(kMenuStateOnlineBuddies, 1);
         return true;
     case 3:
-        View(state)->m_mode = 2;
+        state->m_mode = 2;
         reinterpret_cast<CB3OnlineTrackRecordsMenuPage *>(&g_screenMgr.m_onlineCrashRecordsMenu)->Open(SelectionScreen()->m_track);
         break;
     }
@@ -213,15 +202,15 @@ bool RankingsCrashTableResult(int result, CB3OnlineRankingsState *state)
 {
     switch (result) {
     case 0x2c:
-        View(state)->m_pick = 6;
+        state->m_pick = 6;
         OnlineListOpenOn(&g_screenMgr.m_onlinePlayerStats, (char *)&g_screenMgr.m_onlineRecordsDisplayMenu + 4);
-        View(state)->m_mode = 8;
+        state->m_mode = 8;
         return true;
     case 0x24:
         g_menuFlow.SetState(kMenuStateOnlineBuddies, 1);
         return true;
     case 3:
-        View(state)->m_mode = 3;
+        state->m_mode = 3;
         reinterpret_cast<CB3OnlineCrashRecordsMenuPage *>(&g_screenMgr.m_onlineTrackRecordsMenu)->Activate(SelectionScreen()->m_crashEvent);
         break;
     }
@@ -234,15 +223,15 @@ bool RankingsTableResult(int result, CB3OnlineRankingsState *state)
 {
     switch (result) {
     case 0x2c:
-        View(state)->m_pick = 4;
+        state->m_pick = 4;
         OnlineListOpenOn(&g_screenMgr.m_onlinePlayerStats, (char *)&g_screenMgr.m_onlineRecordsDisplayMenu + 4);
-        View(state)->m_mode = 8;
+        state->m_mode = 8;
         return true;
     case 0x24:
         g_menuFlow.SetState(kMenuStateOnlineBuddies, 1);
         return true;
     case 3:
-        View(state)->m_mode = 0;
+        state->m_mode = 0;
         reinterpret_cast<CB3OnlineRankingsMenuPage *>(&g_screenMgr.m_onlineRankingsMenu)->Activate();
         break;
     }
@@ -265,8 +254,8 @@ bool RankingsErrorResult(int result)
 bool RankingsStatsResult(int result, CB3OnlineRankingsState *state)
 {
     if (result != 0x24) {
-        View(state)->m_mode = View(state)->m_pick;
-        switch (View(state)->m_pick) {
+        state->m_mode = state->m_pick;
+        switch (state->m_pick) {
         case 6: {
             CgsID v = SelectionScreen()->m_crashEvent;
             switch (VehicleScreenB()->m_list.pos) {
@@ -325,13 +314,13 @@ void CB3OnlineRankingsState::OnMessage(int msg, int a, int b, int c)
 {
     switch (msg) {
     case 0:
-        View(this)->m_mode = 0;
+        m_mode = 0;
         return;
     case 3:
         if (*(const CgsID *)(b + 8) == kMenuStateOnlineBuddies) {
             if (!g_netSession.m_lobby.OpenRankQuery("PS2.en"))
                 goto error;
-            switch (View(this)->m_mode) {
+            switch (m_mode) {
             case 1:
                 SelectionScreen()->Prepare();
                 return;
@@ -394,11 +383,11 @@ void CB3OnlineRankingsState::OnMessage(int msg, int a, int b, int c)
         }
         if (!g_netSession.m_lobby.OpenRankQuery("PS2.en")) {
         error:
-            View(this)->m_mode = 7;
+            m_mode = 7;
             g_screenMgr.m_error.Show(0x81, 0x44F, 2);
             return;
         }
-        View(this)->m_mode = 0;
+        m_mode = 0;
     activate:
         MenuScreen()->Activate();
         return;
@@ -406,7 +395,7 @@ void CB3OnlineRankingsState::OnMessage(int msg, int a, int b, int c)
         g_netSession.m_lobby.CloseRankQuery();
         return;
     case 5:
-        switch (View(this)->m_mode) {
+        switch (m_mode) {
         case 0:
             RankingsMenuResult(b, this);
             return;

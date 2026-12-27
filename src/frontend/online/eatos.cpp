@@ -148,7 +148,7 @@ bool __stdcall EaDobShow(CB3CreateAccount2MenuPage *screen)
     g_widgetMgr.m_background.Open(0);
     g_widgetMgr.m_prompts.Prepare(0x101, 3);
     g_widgetMgr.m_promptBar.Refresh();
-    s->date = (SEaDate *)((char *)&g_menuFlow + 0x848);
+    s->date = (SEaDate *)&g_menuFlow.m_onlineCreateAccount.m_month;
     s->date->email[0] = 0;
     s->count = 0;
     s->columns = 9;

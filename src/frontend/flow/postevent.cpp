@@ -51,9 +51,9 @@ static const unsigned char kSeq508[] = { 0, 3, 0, 0 };          // 0x0038D508
 
 // FUNCTION: 0x0006b7a0
 // Asks whether to do what `code` says (7, 8: again; 11: leave); the text also depends on the kind of event.
-void FlowStepA(CFlowSel1C4 *self, int code)
+void FlowStepA(CB3PostEventState *self, int code)
 {
-    self->m_1c = true;
+    self->m_asking = true;
     int textId;
     switch (code) {
     case 11:
@@ -78,9 +78,9 @@ void FlowStepA(CFlowSel1C4 *self, int code)
 // FUNCTION: 0x0006b830
 // Opens page `code` of the post-event screen (0-2); 3 ends the sequence: on to the next round, or out of the race
 // back to the front-end.
-void __stdcall FlowStepB(CFlowSel1C4 *self, bool a, signed char code)
+void __stdcall FlowStepB(CB3PostEventState *self, bool a, signed char code)
 {
-    self->m_1c = false;
+    self->m_asking = false;
     switch (code) {
     case 0:
         View(&g_screenMgr.m_postEvent)->OpenStats((const unsigned short *)g_fe_467730, a);
@@ -93,7 +93,7 @@ void __stdcall FlowStepB(CFlowSel1C4 *self, bool a, signed char code)
         return;
     }
     if (g_frontEndRequest.m_crashParty) {
-        ((CTask *)*(void **)((char *)g_session + 0x1BC))->OnEndOfChallenge();
+        g_game.current->owner->OnEndOfChallenge();
         return;
     }
     if (g_frontEndRequest.m_grandPrix && g_frontEndRequest.m_moreRounds) {
@@ -101,7 +101,7 @@ void __stdcall FlowStepB(CFlowSel1C4 *self, bool a, signed char code)
         return;
     }
     g_menuFlow.SetState(kMenuStateLoading, 0);
-    g_initialMenuState = 0x94413E09C8514CA1ui64;
+    g_initialMenuState = kMenuStateAutoSave;
     if (g_game.mode == 5) {
         g_game.thing = &g_frontEnd;
         g_game.state = 6;
@@ -111,8 +111,8 @@ void __stdcall FlowStepB(CFlowSel1C4 *self, bool a, signed char code)
 // The end of a sequence: the running task's slot 6 if there is one, else back to the state at +0x18.
 static __forceinline void FlowEndSequence()
 {
-    if (g_session) {
-        CTask *task = *(CTask **)((char *)g_session + 0x1BC);
+    if (g_game.current) {
+        CTask *task = g_game.current->owner;
         if (task) {
             task->OnChallengeRestart();
             return;
@@ -129,7 +129,6 @@ static __forceinline void FlowEndSequence()
 // ends in `break` must not end in `return`.
 void CB3PostEventState::OnMessage(int msg, int a, int b, int c)
 {
-    CFlowSel1C4 *self = (CFlowSel1C4 *)this;
     CFeListPos *list = (CFeListPos *)g_fe_467730;
     switch (msg) {
     case FLOW_MSG_RESULT:
@@ -137,7 +136,7 @@ void CB3PostEventState::OnMessage(int msg, int a, int b, int c)
             switch (b) {
             case 11:
                 g_menuFlow.SetState(kMenuStateLoading, 0);
-                g_initialMenuState = 0x94413E09C8514CA1ui64;
+                g_initialMenuState = kMenuStateAutoSave;
                 g_game.Set2f0(&g_frontEnd);
                 break;
             case 8:
@@ -151,7 +150,7 @@ void CB3PostEventState::OnMessage(int msg, int a, int b, int c)
                 break;
             case 3:
             case 4:
-                FlowStepB(self, false, m_sequence[list->pos]);
+                FlowStepB(this, false, m_sequence[list->pos]);
                 break;
             }
         } else {
@@ -163,12 +162,12 @@ void CB3PostEventState::OnMessage(int msg, int a, int b, int c)
                     code = m_sequence[list->pos];
                 else
                     code = 3;
-                FlowStepB(self, false, code);
+                FlowStepB(this, false, code);
                 break;
             }
             case 7:
             case 11:
-                FlowStepA(self, b);
+                FlowStepA(this, b);
                 break;
             case 8:
                 if (g_game.IsCrashMode() && !g_onlineStage) {
@@ -176,7 +175,7 @@ void CB3PostEventState::OnMessage(int msg, int a, int b, int c)
                     FlowEndSequence();
                     return;
                 }
-                FlowStepA(self, b);
+                FlowStepA(this, b);
                 break;
             case 3:
                 if (list->pos != 0) {
@@ -185,13 +184,13 @@ void CB3PostEventState::OnMessage(int msg, int a, int b, int c)
                     g_menuFlow.SetState(kMenuStateReplay, 0);
                     return;
                 }
-                FlowStepB(self, false, m_sequence[list->pos]);
+                FlowStepB(this, false, m_sequence[list->pos]);
                 break;
             }
         }
         return;
     case FLOW_MSG_ENTER: {
-        bool fromMessage = b == (int)((char *)&g_menuFlow + 0x228);
+        bool fromMessage = b == (int)&g_menuFlow.m_replay;
         m_sequence = 0;
         m_asking = false;
         if (g_frontEndRequest.m_crashParty) {
@@ -219,7 +218,7 @@ void CB3PostEventState::OnMessage(int msg, int a, int b, int c)
             n++;
         list->count = n;
         list->pos = 0;
-        FlowStepB(self, fromMessage, m_sequence[0]);
+        FlowStepB(this, fromMessage, m_sequence[0]);
         return;
     }
     case STATEMSG_INIT:

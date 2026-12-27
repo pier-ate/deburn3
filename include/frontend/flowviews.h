@@ -12,11 +12,6 @@
 
 extern unsigned short *g_fe_467730[2]; // 0x00467730 (slot 1 = the popup's text block; the array is also the prompt list)
 
-// The state CB3PostEventState (+0x240) seen as data: a flag byte at +0x1C.
-struct CFlowSel1C4 { char pad[0x1C]; bool m_1c; };
-// The state CB3TwoPlayerModeSelectState (+0x100): a mode byte at +0x18.
-struct CFlowSel1D4 { char pad[0x18]; char m_18; };
-
 // 0x72600 (this=EBX, two stack arguments, ret 8): the message screen g_screenMgr.m_confirm.
 struct CScreenView0D78
 {
@@ -56,10 +51,10 @@ struct CSeriesNextView { void Slot5(); void Restart(bool undo); };   // Restart:
 
 // flow/twoplayer helpers: 0x6B7A0 (self=EAX, code=ECX), 0x6B830 (self=EAX, a=ECX, code on the stack),
 // 0x6C8B0 (self=ECX).
-void FlowStepA(CFlowSel1C4 *self, int code);
-void __stdcall FlowStepB(CFlowSel1C4 *self, bool a, signed char code);
-void FlowStepC(CFlowSel1D4 *self);
-void FlowStepD(CFlowSel1D4 *self);      // 0x6C720 (self=EAX)
+void FlowStepA(CB3PostEventState *self, int code);
+void __stdcall FlowStepB(CB3PostEventState *self, bool a, signed char code);
+void FlowStepC(CB3TwoPlayerModeSelectState *self);
+void FlowStepD(CB3TwoPlayerModeSelectState *self);      // 0x6C720 (self=EAX)
 
 // 0x7B6C0 (awarddebug.cpp): a counter the debug menu steps by a signed amount, this=EDI, one stack argument.
 struct CAwardCounter

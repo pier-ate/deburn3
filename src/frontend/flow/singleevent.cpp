@@ -31,14 +31,10 @@
 #include "frontend/online/lobbypage.h"
 #include "assets/events.h"
 
-// Members of the event request and of the screens, by their place.
-#define g_requestNumOpponents IN_OBJECT(g_eventRequest, 0x18, int *)  // 0x00463B08
-#define g_requestWorldEnv IN_OBJECT(g_eventRequest, 0x14c, int *)  // 0x00463C3C (g_tourEvent + 0xC)
-#define g_fe_55BD84 IN_OBJECT(g_screenMgr, 0x29f4, int (*)[4])  // 0x0055BD84
-#define g_singleEventPick IN_OBJECT(g_screenMgr, 0x2348, unsigned (*)[5])  // 0x0055B6D8 saved tour pick: track lo/hi, event lo/hi, +0x10
+#include "game/eventrequest.h"
 
 // FUNCTION: 0x00069e40 ?OnMessage@CB3OnePlayerModeSelectState@@UAEXHHHH@Z
-// m_data[0] is the step: 0 the menu of the kinds of event, 1 the screen for choosing the event. When that is done the
+// m_step: 0 the menu of the kinds of event, 1 the screen for choosing the event. When that is done the
 // choice is copied to the event request and the car select (kMenuStateCarSelect) follows.
 void CB3OnePlayerModeSelectState::OnMessage(int msg, int a, int b, int c)
 {
@@ -54,26 +50,24 @@ void CB3OnePlayerModeSelectState::OnMessage(int msg, int a, int b, int c)
     case FLOW_MSG_RESULT:
         switch (b) {
         case 3:
-            if (m_data[0])
+            if (m_step)
                 ResetPick();
             else
                 g_menuFlow.SetState(kMenuStateMainMenu, 0);
             break;
         case 0: {
-            if (m_data[0]) {
+            if (m_step) {
                 if (g_gameSubMode == 3) {
                     CgsID event = GetPickedCrashEvent((const SCrashEventPick *)&g_screenMgr.m_crashJunctionSelect);
                     g_tourTrack = GetEventTrack(event);
                     g_tourEvent = event;
-                    g_requestNumOpponents = 0;
+                    g_eventRequest.m_numOpponents = 0;
                 } else {
-                    ((unsigned *)&g_tourTrack)[0] = g_singleEventPick[0];
-                    ((unsigned *)&g_tourTrack)[1] = g_singleEventPick[1];
-                    ((unsigned *)&g_tourEvent)[0] = g_singleEventPick[2];
-                    ((unsigned *)&g_tourEvent)[1] = g_singleEventPick[3];
-                    g_requestNumOpponents = g_singleEventPick[4];
+                    g_tourTrack = g_screenMgr.m_singleEventGameOptions.m_trackId;
+                    g_tourEvent = g_screenMgr.m_singleEventGameOptions.m_crashEventId;
+                    g_eventRequest.m_numOpponents = g_screenMgr.m_singleEventGameOptions.m_numOpponents;
                 }
-                g_requestWorldEnv = 0;
+                g_eventRequest.m_worldEnv = 0;
                 g_tourSetup.index = 0;
                 g_tourSetup.cls[0] = 9;
                 g_menuFlow.SetState(kMenuStateCarSelect, 0);
@@ -108,16 +102,16 @@ void CB3OnePlayerModeSelectState::OnMessage(int msg, int a, int b, int c)
 // current sub-mode, then opens it.
 void CB3OnePlayerModeSelectState::ResetPick()
 {
-    m_data[0] = 0;
+    m_step = 0;
     g_tourSetup.index = 0;
     g_tourTrack = 0;
     g_tourEvent = 0;
-    g_requestNumOpponents = 5;
-    g_requestWorldEnv = 0;
-    g_fe_55BD84[0] = 0;
-    g_fe_55BD84[1] = 0;
-    g_fe_55BD84[2] = 0;
-    g_fe_55BD84[3] = 5;
+    g_eventRequest.m_numOpponents = 5;
+    g_eventRequest.m_worldEnv = 0;
+    g_screenMgr.m_singleEventGameOptions.m_region = 0;
+    g_screenMgr.m_singleEventGameOptions.m_track = 0;
+    g_screenMgr.m_singleEventGameOptions.m_crashEvent = 0;
+    g_screenMgr.m_singleEventGameOptions.m_opponents = 5;
     CB3GenericVSelectPage *s = &g_screenMgr.m_genericVSelect;
     s->Reset();
     s->m_count = 4;
@@ -151,7 +145,7 @@ void CB3OnePlayerModeSelectState::ResetPick()
 // Step 1: opens the screen for choosing the event, crash events (sub-mode 3) or the others.
 void CB3OnePlayerModeSelectState::Finish()
 {
-    m_data[0] = 1;
+    m_step = 1;
     if (g_gameSubMode == 3)
         g_screenMgr.m_crashJunctionSelect.Start(true, -1, 0, 0);
     else

@@ -55,7 +55,6 @@ struct SWStrArg
 #define g_gameMode IN_OBJECT(g_eventRequest, 0x4, int *)  // 0x00463AF4
 #define g_twoPlayerMode IN_OBJECT(g_eventRequest, 0xc, int *)  // 0x00463AFC
 extern class CEventRequest g_eventRequest;  // 0x00463AF0
-#define g_fe_463C63 IN_OBJECT(g_eventRequest, 0x173, unsigned char *)  // 0x00463C63
 #define g_playerNames IN_OBJECT(g_game, 0x28934, UTF16 (*)[][18])  // 0x004CFAD4 (g_game+0x28934), 0x24 bytes per player
 void FormatOneString(UTF16 *dst, const UTF16 *fmt, const UTF16 *const *arg);   // 0x72290 (below)
 // Update 0x71AF0 and OpenCarShow 0x717B0 must make their calls through these helpers: called directly, functions
@@ -331,10 +330,10 @@ void __fastcall FeSetScreenHeader(int mode, CgsID id)
     }
     case 2:
         if (g_twoPlayerMode == 4) {
-            if (g_fe_463C63) {
+            if (g_eventRequest.m_sameCar) {
                 g_widgetMgr.m_heading.SetText(0xE, g_textBank->strings[0x16A]);    // "SELECT CAR"
             } else {
-                const UTF16 *arg = g_textBank->strings[0x2F4 + g_eventRequest.m_30];
+                const UTF16 *arg = g_textBank->strings[0x2F4 + g_eventRequest.m_slot];
                 const UTF16 *fmt = g_textBank->strings[0x9CE];
                 UTF16 *dst = g_feFade.m_strings.m_next;
                 g_feFade.m_strings.m_next += 0x29;
@@ -347,7 +346,7 @@ void __fastcall FeSetScreenHeader(int mode, CgsID id)
             g_feFade.m_strings.m_next += 0x29;
             SWStrArg a;
             a.buf[0] = 0;
-            a.text = g_playerNames[g_eventRequest.m_30 % 2];
+            a.text = g_playerNames[g_eventRequest.m_slot % 2];
             WStrFormat(dst, fmt, a.text ? a.text : a.buf, 0, 0, 0);
             g_widgetMgr.m_heading.SetText(0xE, dst);
         }

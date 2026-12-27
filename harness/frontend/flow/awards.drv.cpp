@@ -88,9 +88,8 @@ void CB3PromptsComponent::UpdateFrame(int arg) {}
 // esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_showAllAwards
 void *volatile g_flowEscape[] = { &g_profileCopyB, &g_frontEndRequest };
 
-struct CFlowCtx2D { char pad00[0x2D]; bool m_toMainMenu; int m_2dPad; int m_2dPad2; };
 void FlowPickNext();
-void FlowRequestState(CFlowCtx2D *ctx);
+void FlowRequestState(CB3AwardPresentationState *state);
 
 // (q10x) The movie screen's tables and lengths (screens/moviescreen.cpp); the lengths are filled at start-up, as in the game.
 extern const int kPlayMovieB[5] = { 0x1B, 0x1C, 0x1D, 0x1E, 0x1F };
@@ -102,12 +101,12 @@ static volatile float s_movieSeconds[2];
 extern const float krEventMovieSeconds = s_movieSeconds[0];
 extern const float krIntroMovieSeconds = s_movieSeconds[1];
 
-extern "C" __declspec(dllexport) void HarnessEntry(CFlowCtx2D *ctx)
+extern "C" __declspec(dllexport) void HarnessEntry(CB3AwardPresentationState *state, const int *args)
 {
     FlowPickNext();
-    FlowRequestState(ctx);
+    FlowRequestState(state);
     CState *st = &g_state260;
-    st->OnMessage((int)ctx->m_2dPad, 0, (int)ctx->m_2dPad2, 0);
+    st->OnMessage(args[0], 0, args[1], 0);
     CState *st2 = &g_state4D8;
-    st2->OnMessage((int)ctx->m_2dPad, 0, (int)ctx->m_2dPad2, 0);
+    st2->OnMessage(args[0], 0, args[1], 0);
 }

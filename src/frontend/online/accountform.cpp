@@ -150,7 +150,7 @@ bool __stdcall EaFormShow(CB3CreateAccount1MenuPage *screen, bool flag)
     g_widgetMgr.m_background.Open(0);
     g_widgetMgr.m_prompts.Prepare(0x101, 3);
     g_widgetMgr.m_promptBar.Refresh();
-    s->account = (SEaAccount *)((char *)&g_menuFlow + 0x848);
+    s->account = (SEaAccount *)&g_menuFlow.m_onlineCreateAccount.m_month;
     g_widgetMgr.m_heading.SetText(0xE, g_textBank->strings[0x3CD]);
     s->confirm[0] = 0;
     Utf8ToUnicode(s->account->name, s->text[0], 0x20);

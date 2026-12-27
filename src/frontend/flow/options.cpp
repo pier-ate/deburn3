@@ -30,26 +30,14 @@
 #include "game/savegame.h"
 #include "input/options.h"
 
-struct SFlowState174 : CState
-{
-    SGameOptions m_options;             // +0x18
-    bool         m_fromPause;            // +0x58
-};
-
-static inline SFlowState174 *View(CB3MyBurnoutSettingsDetailState *s)
-{
-    return static_cast<SFlowState174 *>(static_cast<CState *>(s));
-}
-
 // FUNCTION: 0x00069460
 void CB3MyBurnoutSettingsDetailState::OnMessage(int msg, int a, int b, int c)
 {
-    SFlowState174 *s = View(this);
     switch (msg) {
     case FLOW_MSG_RESULT:
         switch (b) {
         case 1:
-            if (s->m_fromPause)
+            if (m_fromPause)
                 g_menuFlow.SetState(kMenuStatePause, 0);
             else
                 g_menuFlow.SetState(kMenuStateMyBurnoutSettings, 0);
@@ -60,16 +48,16 @@ void CB3MyBurnoutSettingsDetailState::OnMessage(int msg, int a, int b, int c)
                 g_game.resumeRequest = g_game.pausedBy;
             break;
         case 3:
-            if (s->m_fromPause)
+            if (m_fromPause)
                 g_menuFlow.SetState(kMenuStatePause, 0);
             else
                 g_menuFlow.SetState(kMenuStateMyBurnoutSettings, 0);
             // fall through
         case 0x4A:
-            g_options = s->m_options;
+            g_options = *(SGameOptions *)m_oldOptions;
             // fall through
         case 0x4B:
-            if (s->m_fromPause)
+            if (m_fromPause)
                 ((CGameOptions *)&g_options)->ApplySound();
             else
                 ((CGameOptions *)&g_options)->Apply();
@@ -78,17 +66,17 @@ void CB3MyBurnoutSettingsDetailState::OnMessage(int msg, int a, int b, int c)
         break;
 
     case FLOW_MSG_ENTER: {
-        bool fromMain = (b == (int)&g_menuFlow + 0x90);
-        s->m_fromPause = fromMain;
-        if (fromMain)
+        bool fromPause = (b == (int)&g_menuFlow.m_pause);
+        m_fromPause = fromPause;
+        if (fromPause)
             g_feFade.m_inGameMenu = true;
-        s->m_options = g_options;
+        *(SGameOptions *)m_oldOptions = g_options;
         switch (c) {
         case 3:
-            g_screenMgr.m_myBurnoutSettingsController.Prepare(s->m_fromPause);
+            g_screenMgr.m_myBurnoutSettingsController.Prepare(m_fromPause);
             break;
         case 1:
-            g_screenMgr.m_myBurnoutSettingsAudio.Prepare(s->m_fromPause);
+            g_screenMgr.m_myBurnoutSettingsAudio.Prepare(m_fromPause);
             break;
         case 0:
             g_screenMgr.m_myBurnoutSettingsGameplay.Prepare();

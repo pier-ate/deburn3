@@ -256,7 +256,7 @@ bool CB3OnlineDupNameMenuPage::Activate(bool a, bool b)
     m_name = p;
     if (a) {
         g_widgetMgr.m_heading.SetText(0xE, g_textBank->strings[0x3DA]);
-        Utf8ToUnicode((const char *)&g_menuFlow + 0x854, m_name, 0x20);
+        Utf8ToUnicode(g_menuFlow.m_onlineCreateAccount.m_name, m_name, 0x20);
     } else {
         g_widgetMgr.m_heading.SetText(0xE, g_textBank->strings[0x40B]);
     }

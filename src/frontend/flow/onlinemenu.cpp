@@ -37,16 +37,6 @@
 #include "frontend/online/lobbylist.h"
 #define OnlineListOpen(s, a, b) ((CB3OnlineLobbySelectPage *)(void *)(s))->Activate((a), (b) != 0)
 
-struct SFlowState164 : CState
-{
-    int m_mode;                         // +0x18
-};
-
-static inline SFlowState164 *View(CB3OnlineMenuState *s)
-{
-    return static_cast<SFlowState164 *>(static_cast<CState *>(s));
-}
-
 // A result of the statistics (sub-state 4). The same body as OnlineMenuReportResult: the linker folds the two into one at
 // 0x6EBA0. Keep the two bodies identical.
 void __stdcall FlowState164_Mode4(int result, CB3OnlineMenuState *state)
@@ -58,7 +48,7 @@ void __stdcall FlowState164_Mode4(int result, CB3OnlineMenuState *state)
         break;
     case 1:
     case 3:
-        View(state)->m_mode = 2;
+        state->m_mode = 2;
         OnlineFriendsActivate(&g_screenMgr.m_onlinePlayersMenu);
         break;
     }
@@ -79,15 +69,14 @@ void OnlineMenuResult(int result, CB3OnlineMenuState *state);
 // the handler of the shown screen.
 void CB3OnlineMenuState::OnMessage(int msg, int a, int b, int c)
 {
-    SFlowState164 *self = View(this);
     switch (msg) {
     case FLOW_MSG_INIT:
-        self->m_mode = 0;
+        m_mode = 0;
         return;
     case FLOW_MSG_ENTER: {
         CgsID from = reinterpret_cast<CState *>(b)->m_id;
         if (from == kMenuStateOnlineBuddies) {
-            switch (self->m_mode) {
+            switch (m_mode) {
             case 1:
                 OnlineListOpen(&g_screenMgr.m_onlineLobbySelect, -1, 0);
                 return;
@@ -103,7 +92,7 @@ void CB3OnlineMenuState::OnMessage(int msg, int a, int b, int c)
                 return;
             }
         } else if (from == kMenuStateOnlineOpenLobby) {
-            self->m_mode = 1;
+            m_mode = 1;
             OnlineListOpen(&g_screenMgr.m_onlineLobbySelect, -1, 0);
             char user[104];
             char password[104];
@@ -113,13 +102,13 @@ void CB3OnlineMenuState::OnMessage(int msg, int a, int b, int c)
             FeBuddyLogin(&g_buddyClient);
             return;
         } else {
-            self->m_mode = 0;
+            m_mode = 0;
         }
         reinterpret_cast<CB3OnlineMenuPage *>(&g_screenMgr.m_onlineMenu)->Activate();
         return;
     }
     case FLOW_MSG_RESULT:
-        switch (self->m_mode) {
+        switch (m_mode) {
         case 1:
             OnlineMenuLobbiesResult(b, this);
             return;
@@ -159,7 +148,7 @@ void OnlineMenuResult(int result, CB3OnlineMenuState *state)
             g_menuFlow.SetState(kMenuStateOnlineOptimatch, 0);
             break;
         case 2:
-            View(state)->m_mode = 1;
+            state->m_mode = 1;
             OnlineListOpen(&g_screenMgr.m_onlineLobbySelect, -1, 0);
             break;
         case 4:
@@ -169,7 +158,7 @@ void OnlineMenuResult(int result, CB3OnlineMenuState *state)
             g_menuFlow.SetState(kMenuStateOnlineRankings, 0);
             break;
         case 5:
-            View(state)->m_mode = 2;
+            state->m_mode = 2;
             OnlineFriendsActivate(&g_screenMgr.m_onlinePlayersMenu);
             break;
         }
@@ -187,14 +176,14 @@ void __stdcall OnlineMenuLobbiesResult(int result, CB3OnlineMenuState *state)
         g_menuFlow.SetState(kMenuStateOnlineBuddies, 1);
         break;
     case 3:
-        View(state)->m_mode = 0;
+        state->m_mode = 0;
         reinterpret_cast<CB3OnlineMenuPage *>(&g_screenMgr.m_onlineMenu)->Activate();
         break;
     case 1:
     {
         // The chosen lobby is remembered in the flow and also passed on to the next state.
         int value = *reinterpret_cast<int *>(reinterpret_cast<char *>(&g_screenMgr.m_onlineLobbySelect) + 4);
-        *reinterpret_cast<int *>(reinterpret_cast<char *>(&g_menuFlow) + 0x6AC) = value;
+        g_menuFlow.m_onlineLoginToLobby.m_message = value;
         g_menuFlow.SetState(kMenuStateOnlineOpenLobby, value);
         break;
     }
@@ -209,19 +198,19 @@ void OnlineMenuPlayersResult(int result, CB3OnlineMenuState *state)
     switch (result) {
     case 1:
     case 3:
-        View(state)->m_mode = 0;
+        state->m_mode = 0;
         reinterpret_cast<CB3OnlineMenuPage *>(&g_screenMgr.m_onlineMenu)->Activate();
         break;
     case 0x24:
         g_menuFlow.SetState(kMenuStateOnlineBuddies, 1);
         break;
     case 0x2a:
-        View(state)->m_mode = 3;
+        state->m_mode = 3;
         reinterpret_cast<CB3OnlineFeedbackPage *>(&g_screenMgr.m_onlineFeedback)
             ->Activate(reinterpret_cast<const unsigned short *>(FriendsScreen()->m_name), 0);
         break;
     case 0x2c:
-        View(state)->m_mode = 4;
+        state->m_mode = 4;
         OnlineListOpenOn(&g_screenMgr.m_onlinePlayerStats, FriendsScreen()->m_name);
         break;
     case 0x1b:
@@ -246,7 +235,7 @@ void __stdcall OnlineMenuReportResult(int result, CB3OnlineMenuState *state)
         break;
     case 1:
     case 3:
-        View(state)->m_mode = 2;
+        state->m_mode = 2;
         OnlineFriendsActivate(&g_screenMgr.m_onlinePlayersMenu);
         break;
     }

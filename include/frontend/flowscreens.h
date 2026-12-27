@@ -31,7 +31,7 @@ struct CEventView
     char   pad28[0x30 - 0x28];
     int    m_slot;                      // +0x30 the car slot being picked
     char   pad34[0x3C - 0x34];
-    int    m_shade[8];                  // +0x3C per-slot shade/colour choice
+    int    m_carClasses[8];             // +0x3C the class each slot's car is picked from
     char   pad5C[0x80 - 0x5C];
     CgsID  m_cars[8];                   // +0x80 (+0x78 is read as m_cars[-1])
     int    m_colours[8];                // +0xC0

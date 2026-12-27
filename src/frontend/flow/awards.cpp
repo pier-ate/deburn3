@@ -36,13 +36,6 @@
 #include "vehicle/netsnapshot.h"
 #include <string.h>
 
-// The state (CFlowAwardView below) as FlowRequestState reads it.
-struct CFlowCtx2D
-{
-    char pad00[0x2D];
-    bool m_toMainMenu;                          // +0x2D
-};
-
 #include "app/feloader.h"
 #include "camera/cartables.h"
 #include "core/conv.h"
@@ -63,9 +56,9 @@ struct CFlowCtx2D
 
 // FUNCTION: 0x00064920
 // Leaves the award state for the menu state that fits the event: the series, the online menu, two players or one.
-void FlowRequestState(CFlowCtx2D *ctx)
+void FlowRequestState(CB3AwardPresentationState *state)
 {
-    if (ctx->m_toMainMenu) {
+    if (state->m_toMainMenu) {
         g_menuFlow.SetState(kMenuStateMainMenu, 0);
         return;
     }
@@ -85,21 +78,6 @@ void FlowRequestState(CFlowCtx2D *ctx)
     g_menuFlow.SetState(kMenuStateTwoPlayerModeSelect, 0x3D);
 }
 
-// The state's own fields (CB3AwardPresentationState keeps them as padding behind CState): a three-way mode and
-// the step counter of each mode.
-struct CFlowAwardView
-{
-    char pad00[0x18];
-    int  m_mode;                        // +0x18 which step machine runs: 0 = A, 1 = B, 2 = C
-    int  m_stepA;                       // +0x1C
-    int  m_stepB;                       // +0x20
-    int  m_stepC;                       // +0x24
-    int  m_item;                          // +0x28
-    char m_groupShown;                          // +0x2C
-    bool m_toMainMenu;                          // +0x2D
-    bool m_done;                          // +0x2E the screens finished
-};
-
 // Flags the state polls (not yet in a header).
 extern bool g_showAllAwards;                // 0x004A1D44
 #define g_raceSetupPlayer IN_OBJECT(g_game, 0x2d0cb, char *)  // 0x004D426B
@@ -110,15 +88,15 @@ void __stdcall FlowStepB(CB3AwardPresentationState *state);     // 0x655A0 (swit
 void __stdcall FlowStepC(CB3AwardPresentationState *state);     // 0x65BF0 (switch on m_stepC)
 
 // FUNCTION: 0x000649e0 ?OnMessage@CB3AwardPresentationState@@UAEXHHHH@Z
-// The race-award flow state (g_menuFlow+0x260). Entering it (from the awards, +0x948, or from any
+// The race-award flow state (g_menuFlow+0x260). Entering it (from the server-disconnect state, +0x948, or from any
 // other state) picks which step machine runs; a finished one applies the profile and moves on.
 // The ENTER arm must use if / else around FlowRequestState, no `return`.
 void CB3AwardPresentationState::OnMessage(int msg, int a, int b, int c)
 {
-    CFlowAwardView *s = (CFlowAwardView *)this;
+    CB3AwardPresentationState *s = this;
     switch (msg) {
     case STATEMSG_ENTER:
-        if (b == (int)&g_menuFlow + 0x948) {
+        if (b == (int)&g_menuFlow.m_serverDisconnect) {
             if (g_frontEndRequest.m_awardsShown) {
                 g_menuFlow.SetState(kMenuStateMainMenu, 0);
                 return;
@@ -129,7 +107,7 @@ void CB3AwardPresentationState::OnMessage(int msg, int a, int b, int c)
         }
         g_frontEndRequest.m_awardsShown = true;
         if (!g_frontEndRequest.m_countsForProfile) {
-            FlowRequestState((CFlowCtx2D *)this);
+            FlowRequestState(this);
         } else {
             if (g_frontEndRequest.m_crashEvent || g_frontEndRequest.m_onlineCrashDone)
                 s->m_mode = 2;
@@ -195,7 +173,7 @@ void CB3AwardPresentationState::OnMessage(int msg, int a, int b, int c)
                 if (g_raceSetupPlayer > 0)
                     g_eventRequest.Start();
                 else
-                    FlowRequestState((CFlowCtx2D *)this);
+                    FlowRequestState(this);
             }
             break;
         }
@@ -389,7 +367,7 @@ static __forceinline void FlowStartMovie(int movie, int text, float fadeTime, bo
 void __stdcall FlowStepA(CB3AwardPresentationState *state)
 {
     CONV_STACK(state);
-    CFlowAwardView *s = (CFlowAwardView *)state;
+    CB3AwardPresentationState *s = state;
     CFrontEndRequest *req = &g_frontEndRequest;
     CCarUnlockScreen *unlock = (CCarUnlockScreen *)((char *)&g_screenMgr + 0x37D0);
     int i;
@@ -505,10 +483,10 @@ void __stdcall FlowStepA(CB3AwardPresentationState *state)
         s->m_stepA = 0x13;
     }
     case 0x13:
-        if (s->m_item == -1 && OtherRegionHasNewEvent(g_profile, *(int *)((char *)&g_eventRequest + 0xE0))
+        if (s->m_item == -1 && OtherRegionHasNewEvent(g_profile, g_eventRequest.m_region)
             && req->m_regionMovie != -1) {
             s->m_item = req->m_regionMovie;
-            FlowBMovie(((CFlowAwardView *)state)->m_item, 9);     // must be read back through `state`
+            FlowBMovie(state->m_item, 9);     // must be read back through `state`
             return;
         }
         break;
@@ -532,7 +510,7 @@ static __forceinline int FindCar(CFrontEndRequest *req, bool plain, int cls, int
 void __stdcall FlowStepB(CB3AwardPresentationState *state)
 {
     CONV_STACK(state);
-    CFlowAwardView *s = (CFlowAwardView *)state;
+    CB3AwardPresentationState *s = state;
     CFrontEndRequest *req = &g_frontEndRequest;
     CCarUnlockScreen *unlock = (CCarUnlockScreen *)((char *)&g_screenMgr + 0x37D0);
     int i;
@@ -591,10 +569,10 @@ void __stdcall FlowStepB(CB3AwardPresentationState *state)
         s->m_stepB = 11;
     }
     case 11:
-        if (s->m_item == -1 && OtherRegionHasNewEvent(g_profile, *(int *)((char *)&g_eventRequest + 0xE0))
+        if (s->m_item == -1 && OtherRegionHasNewEvent(g_profile, g_eventRequest.m_region)
             && req->m_regionMovie != -1) {
             s->m_item = req->m_regionMovie;
-            FlowBMovie(((CFlowAwardView *)state)->m_item, 9);     // must be read back through `state`
+            FlowBMovie(state->m_item, 9);     // must be read back through `state`
             return;
         }
         break;
@@ -626,7 +604,7 @@ static __forceinline void FlowCTitle()
 void __stdcall FlowStepC(CB3AwardPresentationState *state)
 {
     CONV_STACK(state);
-    CFlowAwardView *s = (CFlowAwardView *)state;
+    CB3AwardPresentationState *s = state;
     CFrontEndRequest *req = &g_frontEndRequest;
     CCarUnlockScreen *unlock = (CCarUnlockScreen *)((char *)&g_screenMgr + 0x37D0);
     int i;
@@ -666,7 +644,7 @@ void __stdcall FlowStepC(CB3AwardPresentationState *state)
         s->m_stepC = 8;
     case 8: {
         SProfileRecord *profile = g_profile;
-        if (s->m_item == -1 && OtherRegionHasNewEvent(profile, *(int *)((char *)&g_eventRequest + 0xE0))
+        if (s->m_item == -1 && OtherRegionHasNewEvent(profile, g_eventRequest.m_region)
             && req->m_regionMovie != -1) {
             if ((s->m_item = req->m_regionMovie) == 0) {
                 int last = s->m_item = HighestCrashEventGroup(ProfileArg(profile)) - 1;

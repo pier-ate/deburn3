@@ -31,11 +31,6 @@
 #include "frontend/online/reportplayer.h"
 #include "frontend/onlineflowscreens.h"
 
-struct SFlowState130 : CState
-{
-    int m_mode;                         // +0x18
-};
-
 // 0x6EF70: a result of the lobby screen.
 void FlowState130_Mode0Result(int result, CB3OnlineOpenLobbyState *state);
 
@@ -46,7 +41,7 @@ void __stdcall FlowState130_PromptResult2(int result, CB3OnlineOpenLobbyState *s
     switch (result) {
     case 1:
     case 3:
-        static_cast<SFlowState130 *>(static_cast<CState *>(state))->m_mode = 0;
+        state->m_mode = 0;
         g_screenBDF4.Open();
         break;
     }
@@ -58,7 +53,6 @@ void __stdcall FlowState130_PromptResult(int result, CB3OnlineOpenLobbyState *st
 // Enter: opens the lobby screen, or goes to the awards first when an online event has just ended.
 void CB3OnlineOpenLobbyState::OnMessage(int msg, int a, int b, int c)
 {
-    SFlowState130 *self = static_cast<SFlowState130 *>(static_cast<CState *>(this));
     switch (msg) {
     case FLOW_MSG_ENTER:
         // 0x463D4B, read at 0x6EF32
@@ -66,12 +60,12 @@ void CB3OnlineOpenLobbyState::OnMessage(int msg, int a, int b, int c)
             g_menuFlow.SetState(kMenuStateAwardPresentation, 0);
             return;
         }
-        self->m_mode = 0;
+        m_mode = 0;
         g_screenBDF4.Open();
         break;
 
     case FLOW_MSG_RESULT:
-        switch (self->m_mode) {
+        switch (m_mode) {
         case 0:
             FlowState130_Mode0Result(b, this);
             break;
@@ -91,7 +85,6 @@ void CB3OnlineOpenLobbyState::OnMessage(int msg, int a, int b, int c)
 // or opens one of the prompts (modes 1 and 2).
 void FlowState130_Mode0Result(int result, CB3OnlineOpenLobbyState *state)
 {
-    SFlowState130 *self = static_cast<SFlowState130 *>(static_cast<CState *>(state));
     switch (result) {
     case 1:
         switch (g_screenBDF4.m_list.pos) {
@@ -119,12 +112,12 @@ void FlowState130_Mode0Result(int result, CB3OnlineOpenLobbyState *state)
         g_menuFlow.SetState(kMenuStateOnlineBuddies, 0);
         break;
     case 42:
-        self->m_mode = 1;
+        state->m_mode = 1;
         reinterpret_cast<CB3OnlineFeedbackPage *>(&g_screenMgr.m_onlineFeedback)
             ->Activate(reinterpret_cast<const unsigned short *>(g_screenBDF4.m_name), 2);
         break;
     case 44:
-        self->m_mode = 2;
+        state->m_mode = 2;
         OnlineListOpenOn(&g_screenMgr.m_onlinePlayerStats, g_screenBDF4.m_name);
         break;
     }
@@ -138,7 +131,7 @@ void __stdcall FlowState130_PromptResult(int result, CB3OnlineOpenLobbyState *st
     switch (result) {
     case 1:
     case 3:
-        static_cast<SFlowState130 *>(static_cast<CState *>(state))->m_mode = 0;
+        state->m_mode = 0;
         g_screenBDF4.Open();
         break;
     }

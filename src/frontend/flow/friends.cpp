@@ -40,22 +40,6 @@ inline float UnplacedConstants173(float r) { return r * krPopupWidth; }
 #include "frontend/online/lobbylist.h"
 #include "cg1/buddyclient.h"
 
-struct SFlowState1CC : CState
-{
-    CgsID         m_prev;               // +0x18 id of the state that was left (restored on the "back" result)
-    int           m_arg;                 // +0x20 SetState's arg of the entry
-    unsigned char m_sub;                // +0x24 sub-state
-    unsigned char m_returnSub;                 // +0x25 sub-state to return to
-    char          m_name[0x10];         // +0x26 the selected buddy's name
-    char          m_text[0xC8];         // +0x36 the message text
-    char          m_date[0x12];         // +0xFE the message date
-};
-
-static inline SFlowState1CC *View(CB3OnlineBuddiesState *s)
-{
-    return static_cast<SFlowState1CC *>(static_cast<CState *>(s));
-}
-
 // The screen slots of g_screenMgr hold the opaque C_vt_* types; these are the online screen views.
 #define LOBBY       (reinterpret_cast<CB3OnlineBuddiesMenuPage *>(&g_screenMgr.m_onlineBuddiesMenu))
 #define MSGSCREEN   (reinterpret_cast<CB3OnlineReadMailMenuPage *>(&g_screenMgr.m_onlineReadMailMenu))
@@ -68,7 +52,7 @@ static inline SFlowState1CC *View(CB3OnlineBuddiesState *s)
 // friends list, 1 the message, 2 the friend's game, 3 the lobbies, 4 the statistics, 5 the report.
 void CB3OnlineBuddiesState::OnMessage(int msg, int a, int b, int c)
 {
-    SFlowState1CC *s = View(this);
+    CB3OnlineBuddiesState *s = this;
     switch (msg) {
     case STATEMSG_NOTIFY:
         switch (b) {

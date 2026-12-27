@@ -532,7 +532,7 @@ bool CB3OnlineOptimatchMenuPage::ShowJoinProgress(int row)
 }
 
 // The room id the lobby flow shows (g_menuFlow+0x6AC = 0x56781C).
-static __forceinline unsigned &MenuFlowRoom() { return *(unsigned *)((char *)&g_menuFlow + 0x6AC); }
+static __forceinline unsigned &MenuFlowRoom() { return *(unsigned *)&g_menuFlow.m_onlineLoginToLobby.m_message; }
 
 // Update, too, must make some of its calls through helpers (here and below): called directly, functions further down
 // take their parameters in other registers.

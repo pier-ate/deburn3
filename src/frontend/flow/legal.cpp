@@ -47,10 +47,9 @@ static __forceinline int NoticeStyle(int language)
 // the notice's second page once (style 9), then moves on to state +0x568.
 void CB3LogoVideosState::OnMessage(int msg, int a, int b, int c)
 {
-    bool &secondPage = *(bool *)(m_data + 4);   // +0x1C
     switch (msg) {
     case FLOW_MSG_ENTER: {
-        secondPage = true;
+        m_secondPage = true;
         g_musicPlayer.SetMode(0);
         g_screenMgr.m_playVideo.Show(0xF90, NoticeStyle(g_language), false, 1000.0f);
         break;
@@ -59,8 +58,8 @@ void CB3LogoVideosState::OnMessage(int msg, int a, int b, int c)
         switch (b) {
         case 0:
         case 2:
-            if (secondPage) {
-                secondPage = false;
+            if (m_secondPage) {
+                m_secondPage = false;
                 g_screenMgr.m_playVideo.Show(0xF90, 9, true, 1000.0f);
                 return;
             }
