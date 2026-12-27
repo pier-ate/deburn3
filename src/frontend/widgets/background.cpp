@@ -126,12 +126,12 @@ bool CB3BackgroundComponent::Open(int mode)
     case 1: {
         m_handle = (int)g_feFade.m_texDict.Alloc(texId, layer);
         g_movieNumber = 0x1A;
-        CopyTint(*(CVec4 *)((char *)this + 0x10), g_feFade.m_white);
+        CopyTint(m_movieColour, g_feFade.m_white);
         if (g_movieState == 0x17) {
             CVec2 size(krMenuTotalWidth, krBoxHeight);
             CVec2 pivot(0.0f, 0.0f);
             CVec2 anchor(0.0f, 64.0f);
-            FeCameraSetup((CFeSpriteDef *)m_handle, &anchor, (CVec4 *)((char *)this + 0x10), &pivot, &size, &g_feCamera);
+            FeCameraSetup((CFeSpriteDef *)m_handle, &anchor, &m_movieColour, &pivot, &size, &g_feCamera);
         } else {
             m_movieStarted = false;
             m_movieLoaded = false;
@@ -151,12 +151,12 @@ bool CB3BackgroundComponent::Open(int mode)
             g_frontEnd.CloseMovie();
             g_movieNumber = 0x1A;
         }
-        CopyTint(*(CVec4 *)((char *)this + 0x10), g_feFade.m_white);
+        CopyTint(m_movieColour, g_feFade.m_white);
         if (g_movieState == 0x17) {
             CVec2 size(krMenuTotalWidth, krBoxHeight);
             CVec2 pivot(0.0f, 0.0f);
             CVec2 anchor(0.0f, 64.0f);
-            FeCameraSetup((CFeSpriteDef *)m_handle, &anchor, (CVec4 *)((char *)this + 0x10), &pivot, &size, &g_feCamera);
+            FeCameraSetup((CFeSpriteDef *)m_handle, &anchor, &m_movieColour, &pivot, &size, &g_feCamera);
         } else {
             m_movieStarted = false;
             m_movieLoaded = false;
@@ -192,7 +192,7 @@ bool CB3BackgroundComponent::Open(int mode)
             FeCameraSetup((CFeSpriteDef *)m_handle, &anchor, &g_feFade.m_white, &pivot, &size, &g_feCamera);
         }
         CFeSprite *mark = (CFeSprite *)g_feFade.m_texDict.Alloc(texId, l2);
-        *(CFeSprite **)((char *)this + 0x38) = mark;
+        m_pattern[0] = (CFeSpriteDef *)mark;
         {
             // a sprite one cannot see (alpha 0); must be a block of its own
             CVec4 colour;
@@ -239,7 +239,7 @@ bool CB3BackgroundComponent::Open(int mode)
         return true;
     case 11:
         m_handle = 0;
-        CopyTint(*(CVec4 *)((char *)this + 0x10), g_feFade.m_white);
+        CopyTint(m_movieColour, g_feFade.m_white);
         break;
     }
     FadeTo(-1.0f);
@@ -248,7 +248,7 @@ bool CB3BackgroundComponent::Open(int mode)
 }
 
 // FUNCTION: 0x000b9c30
-// Covers the whole screen with the tiled background picture (+0x24), half transparent when `mode` is set. The statements
+// Covers the whole screen with the tiled background picture, half transparent when `mode` is set. The statements
 // that change nothing must stay.
 void CB3BackgroundComponent::Start(int mode)
 {
@@ -261,7 +261,7 @@ void CB3BackgroundComponent::Start(int mode)
     {
         tmp5 = tmp5;
         {
-            Raw < CFeSprite * > (0x24) = spr;
+            m_borders[0] = (CFeSpriteDef *)spr;
             if ((char) mode)
                 base = kHalfWhite;
             else
@@ -345,43 +345,43 @@ static __forceinline void FadeIcon(CFeSprite *s, float anchorY, float f0, float 
 }
 
 // FUNCTION: 0x000b9d10 ?FadeTo@CB3BackgroundComponent@@QAEXM@Z
-// Lays out the bars (+0x24, +0x30), their soft edges (+0x28, +0x2C) and the picture over the movie between them (+0x34),
+// Lays out the bars (m_borders[0], [3]), their soft edges ([1], [2]) and the picture over the movie between them ([4]),
 // which covers it by `target` (0..1). With target < 0 the picture is left alone and the edges fade to nothing.
 void CB3BackgroundComponent::FadeTo(float target)
 {
     int layer = m_layer + 1;
     int texId = g_feFade.m_texDict.m_textureId;
-    if (!Raw<CFeSprite *>(0x24)) {
+    if (!m_borders[0]) {
         for (int i = 0; i < 4; i++)
-            Raw<CFeSprite *>(0x24 + i * 4) = (CFeSprite *)g_feFade.m_texDict.Alloc(texId, layer);
+            m_borders[i] = g_feFade.m_texDict.Alloc(texId, layer);
     }
     if (target < 0.0f) {
         target = 0.0f;
     } else {
         CVec4 tint = g_feFade.m_white;
         tint.w = target;
-        if (!Raw<CFeSprite *>(0x34))
-            Raw<CFeSprite *>(0x34) = (CFeSprite *)g_feFade.m_texDict.Alloc(texId, layer);
+        if (!m_borders[4])
+            m_borders[4] = g_feFade.m_texDict.Alloc(texId, layer);
         CVec2 size(krMenuTotalWidth, krBoxSizeY);
         CVec2 pivot(0.0f, 0.0f);
         CVec2 pos(0.0f, krBoxY);
-        Raw<CFeSprite *>(0x34)->SetImage(&pos, &pivot, &size, &tint, g_backdropTexture, &kBackdropMiddleRect.uv0, &kBackdropMiddleRect.uv1, 0);
+        ((CFeSprite *)m_borders[4])->SetImage(&pos, &pivot, &size, &tint, g_backdropTexture, &kBackdropMiddleRect.uv0, &kBackdropMiddleRect.uv1, 0);
     }
     const CVec4 &cam = g_feFade.m_white;
-    FadeImage(Raw<CFeSprite *>(0x24), 0.0f, (const int *)&kTitleRect, cam);
-    FadeImage(Raw<CFeSprite *>(0x30), krContentOuterHeight, (const int *)&kHelpRowArea, cam);
-    float h = FadeIconSized(Raw<CFeSprite *>(0x28), krBodyPosY, 1.0f, target, (const int *)&kFadeUpperShadeRegion, cam);
-    FadeIconSized(h, Raw<CFeSprite *>(0x2C), krContentHeight, target, 1.0f, (const int *)&kBottomFadeArea, cam);
+    FadeImage((CFeSprite *)m_borders[0], 0.0f, (const int *)&kTitleRect, cam);
+    FadeImage((CFeSprite *)m_borders[3], krContentOuterHeight, (const int *)&kHelpRowArea, cam);
+    float h = FadeIconSized((CFeSprite *)m_borders[1], krBodyPosY, 1.0f, target, (const int *)&kFadeUpperShadeRegion, cam);
+    FadeIconSized(h, (CFeSprite *)m_borders[2], krContentHeight, target, 1.0f, (const int *)&kBottomFadeArea, cam);
 }
 
 
 // FUNCTION: 0x000ba100 ?Update@CB3BackgroundComponent@@QAEXXZ
-// Lays the fine pattern (g_gridTexture, +0x38) over the whole screen.
+// Lays the fine pattern (g_gridTexture) over the whole screen.
 void CB3BackgroundComponent::Update()
 {
     int parent = g_feFade.m_texDict.m_textureId;
     CFeSprite *spr = (CFeSprite *)g_feFade.m_texDict.Alloc(parent, m_layer + 2);
-    Raw<CFeSprite *>(0x38) = spr;
+    m_pattern[0] = (CFeSpriteDef *)spr;
     float base = krOneOverTilePixels;
     CVec2 uv0(base, base);
     CVec2 uv1(krBackdropColumns - base, krTileMapCellsY - base);
@@ -422,15 +422,15 @@ static __forceinline void LoaderQuad(CFeSprite *s, const CVec2 &pos, const CVec2
 }
 
 // FUNCTION: 0x000ba1c0 ?FadePatternTo@CB3BackgroundComponent@@QAEXM@Z
-// The same for the fine pattern as FadeTo for the picture: on the bars (+0x38, +0x44), on their soft edges (+0x3C, +0x40)
-// and, with t >= 0, between them with alpha t (+0x48). All callers pass -1, among them OpenCarShow (0x717B0).
+// The same for the fine pattern as FadeTo for the picture: on the bars, on their soft edges and, with t >= 0,
+// between them with alpha t. All callers pass -1, among them OpenCarShow (0x717B0).
 void CB3BackgroundComponent::FadePatternTo(float t)
 {
     int layer = m_layer + 2;
     int texId = g_feFade.m_texDict.m_textureId;
-    if (!Raw<CFeSprite *>(0x38)) {
+    if (!m_pattern[0]) {
         for (int i = 0; i < 4; i++)
-            Raw<CFeSprite *>(0x38 + i * 4) = (CFeSprite *)g_feFade.m_texDict.Alloc(texId, layer);
+            m_pattern[i] = g_feFade.m_texDict.Alloc(texId, layer);
     }
     // ONLY-MATCHING: `base` is a local, but one use below must read the constant itself
     float base = krOneOverTilePixels;
@@ -442,21 +442,21 @@ void CB3BackgroundComponent::FadePatternTo(float t)
     } else {
         CVec4 colour = g_feFade.m_colourF0;
         colour.w = t;
-        if (!Raw<CFeSprite *>(0x48))
-            Raw<CFeSprite *>(0x48) = (CFeSprite *)g_feFade.m_texDict.Alloc(texId, layer);
-        SetImageRef(Raw<CFeSprite *>(0x48), CVec2(0.0f, krBoxY), CVec2(0.0f, 0.0f), CVec2(width, krBoxSizeY),
+        if (!m_pattern[4])
+            m_pattern[4] = g_feFade.m_texDict.Alloc(texId, layer);
+        SetImageRef((CFeSprite *)m_pattern[4], CVec2(0.0f, krBoxY), CVec2(0.0f, 0.0f), CVec2(width, krBoxSizeY),
                     colour, g_gridTexture, CVec2(base, base),
                     CVec2(right - krOneOverTilePixels, (krBoxSizeY + 16.0f) * 0.0625f - base));
         flag = t;
     }
     float uvRight = right - base;
-    LoaderImage(Raw<CFeSprite *>(0x38), CVec2(0.0f, 0.0f), CVec2(0.0f, 0.0f), CVec2(width, krTitleBarHeight + 1.0f), g_feFade.m_colourF0,
+    LoaderImage((CFeSprite *)m_pattern[0], CVec2(0.0f, 0.0f), CVec2(0.0f, 0.0f), CVec2(width, krTitleBarHeight + 1.0f), g_feFade.m_colourF0,
                 g_gridTexture, CVec2(base, base), CVec2(uvRight, krTitleBarHeight * 0.0625f - base));
-    LoaderImage(Raw<CFeSprite *>(0x44), CVec2(0.0f, krContentOuterHeight), CVec2(0.0f, 0.0f), CVec2(width, krTitleBarHeight), g_feFade.m_colourF0,
+    LoaderImage((CFeSprite *)m_pattern[3], CVec2(0.0f, krContentOuterHeight), CVec2(0.0f, 0.0f), CVec2(width, krTitleBarHeight), g_feFade.m_colourF0,
                 g_gridTexture, CVec2(base, base), CVec2(uvRight, krTitleBarHeight * 0.0625f - base));
-    LoaderQuad(Raw<CFeSprite *>(0x3C), CVec2(0.0f, krBodyPosY + 1.0f), CVec2(0.0f, 0.0f), CVec2(width, krHelpBarRowHeight),
+    LoaderQuad((CFeSprite *)m_pattern[1], CVec2(0.0f, krBodyPosY + 1.0f), CVec2(0.0f, 0.0f), CVec2(width, krHelpBarRowHeight),
                g_feFade.m_colourF0, 1.0f, flag, CVec2(base, base), CVec2(uvRight, krHelpBarRowHeight * 0.0625f - base));
-    LoaderQuad(Raw<CFeSprite *>(0x40), CVec2(0.0f, krContentHeight), CVec2(0.0f, 0.0f), CVec2(width, krHelpBarRowHeight), g_feFade.m_colourF0,
+    LoaderQuad((CFeSprite *)m_pattern[2], CVec2(0.0f, krContentHeight), CVec2(0.0f, 0.0f), CVec2(width, krHelpBarRowHeight), g_feFade.m_colourF0,
                flag, 1.0f, CVec2(base, base), CVec2(uvRight, krHelpBarRowHeight * 0.0625f - base));
 }
 
@@ -505,9 +505,9 @@ void CB3BackgroundComponent::UpdateFrame(int arg)
         // fall through
     case 1:
         limit = 0.0f;
-        if (m_fade < 0.0f && Raw<void *>(0x34)) {
-            g_feFade.m_texDict.Free(m_layer + 1, Raw<void *>(0x34));
-            Raw<void *>(0x34) = 0;
+        if (m_fade < 0.0f && m_borders[4]) {
+            g_feFade.m_texDict.Free(m_layer + 1, m_borders[4]);
+            m_borders[4] = 0;
         }
         break;
     case 0:
@@ -558,7 +558,7 @@ void CB3BackgroundComponent::UpdateFrame(int arg)
         FadeTo((limit - 1.0f) * speed + 1.0f);
     }
     if (m_movieBoxPending && m_movieStarted && m_movieLoaded && g_movieState == 0x17) {
-        SetupMovieBox((CFeSpriteDef *)m_handle, (const CVec4 *)((char *)this + 0x10));
+        SetupMovieBox((CFeSpriteDef *)m_handle, &m_movieColour);
         m_movieBoxPending = false;
     }
 }
@@ -571,8 +571,8 @@ void CB3BackgroundComponent::Release()
 }
 
 // FUNCTION: 0x000ba990
-// Takes the background off the screen: frees the movie or picture (+0x20), four single sprites, and the five sprites each
-// of FadeTo (+0x24) and of FadePatternTo (+0x38).
+// Takes the background off the screen: frees the movie or picture, four single sprites, and the five sprites each
+// of FadeTo and of FadePatternTo.
 void CB3BackgroundComponent::Close()
 {
     int layer = m_layer;
@@ -584,19 +584,15 @@ void CB3BackgroundComponent::Close()
     m_movieBoxPending = false;
     m_movieStarted = true;
     m_movieLoaded = true;
-    char *self = (char *)this;
     if (m_handle) { g_feFade.m_texDict.Free(layer, (void *)m_handle); m_handle = 0; }
-    void *&buf4c = *(void **)(self + 0x4C);
-    if (buf4c) { g_feFade.m_texDict.Free(layerPlus3, buf4c); buf4c = 0; }
-    void *&buf58 = *(void **)(self + 0x58);
-    if (buf58) { g_feFade.m_texDict.Free(layerPlus4, buf58); buf58 = 0; }
-    void *&buf50 = *(void **)(self + 0x50);
-    if (buf50) { g_feFade.m_texDict.Free(layerPlus5, buf50); buf50 = 0; }
-    void *&buf54 = *(void **)(self + 0x54);
-    if (buf54) { g_feFade.m_texDict.Free(layerPlus4, buf54); buf54 = 0; }
-    void **slotBuf = (void **)(self + 0x38);
+    if (m_4c[0]) { g_feFade.m_texDict.Free(layerPlus3, m_4c[0]); m_4c[0] = 0; }
+    if (m_4c[3]) { g_feFade.m_texDict.Free(layerPlus4, m_4c[3]); m_4c[3] = 0; }
+    if (m_4c[1]) { g_feFade.m_texDict.Free(layerPlus5, m_4c[1]); m_4c[1] = 0; }
+    if (m_4c[2]) { g_feFade.m_texDict.Free(layerPlus4, m_4c[2]); m_4c[2] = 0; }
+    CFeSpriteDef **slotBuf = m_pattern;
     int remaining = 5;
     do {
+        // slotBuf[-5] is the same entry of m_borders
         if (slotBuf[-5]) { g_feFade.m_texDict.FreeInline(slotBuf[-5], layerPlus1); slotBuf[-5] = 0; }
         if (slotBuf[0]) { g_feFade.m_texDict.FreeInline(slotBuf[0], layerPlus2); slotBuf[0] = 0; }
         slotBuf++;

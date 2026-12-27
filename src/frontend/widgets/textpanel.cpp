@@ -44,7 +44,7 @@ bool CB3TextComponent::ShowPanelText(int flags, const CVec2 *textPos, const CVec
     int root = g_feFade.m_texDict.m_textureId;
     bool ok = ShowText(mode, textPos, textPivot, (const unsigned short *)text, height, unused, a9, a10);
     CFeSpriteSetup *panel = (CFeSpriteSetup *)g_feFade.m_texDict.Alloc(root, m_layer);
-    Raw<CFeSpriteSetup *>(0x34) = panel;
+    m_panel = panel;
     panel->SetupPanelEx(anchor, pivot, size, flags | 0x18, 0);
     return ok;
 }
@@ -66,21 +66,21 @@ bool CB3TextComponent::ShowText(bool mode, const CVec2 *textPos, const CVec2 *te
         g_feTextBoxParams.a = -1;
         g_feTextBoxParams.b = -1;
         CFeSpriteDef *spr = g_feFade.m_texDict.Alloc(root, m_layer + 1);
-        Raw<CFeSpriteDef *>(0x30) = spr;
+        m_text = spr;
         spr->SetupTextBox(a8, textPos, textPivot, &g_feFade, text,
                           &g_feTextBoxParams, a9, 0);
     } else if ((char)a10) {
         CFeSpriteDef *spr = g_feFade.m_texDict.Alloc(root, m_layer + 1);
-        Raw<CFeSpriteDef *>(0x30) = spr;
+        m_text = spr;
         ((CHudSprite *)spr)->SetPromptText(g_graphicsManager.m_font, textPos, textPivot, &g_feFade.m_white, 1, 0, 0, height, (const wchar_t *)text, 0, FLT_MAX);
     } else {
         CFeSpriteDef *spr = g_feFade.m_texDict.Alloc(root, m_layer + 1);
-        Raw<CFeSpriteDef *>(0x30) = spr;
+        m_text = spr;
         spr->SetupFontText(height, g_graphicsManager.m_font, textPos, textPivot, &g_feFade.colour, text, g_2dTextDrawB[1]);
         CVec2 ts(2.0f / spr->size.x, 2.0f / spr->size.y);
         spr->textScale = *(CFeTextScale *)&ts;
     }
-    Raw<void *>(0x34) = 0;
+    m_panel = 0;
     return true;
 }
 
@@ -94,37 +94,37 @@ bool CB3TextComponent::ShowCaption(const CVec2 *anchor, const CVec2 *pivot, int 
         m_active = true;
         m_0B = false;
     }
-    if (!Raw<CFeSpriteDef *>(0x30))
-        Raw<CFeSpriteDef *>(0x30) = g_feFade.m_texDict.Alloc(root, m_layer + 1);
+    if (!m_text)
+        m_text = g_feFade.m_texDict.Alloc(root, m_layer + 1);
     CVec4 colour;
     colour.x = 0.0f;
     colour.y = 0.0f;
     colour.z = 0.0f;
     colour.w = 1.0f;
-    Raw<CVec4>(0x10) = colour;
-    CFeSpriteDef *spr = Raw<CFeSpriteDef *>(0x30);
-    Raw<CVec2>(0x20) = CVec2(3.0f, 3.0f);
-    Raw<CVec2>(0x28) = CVec2(1.0f, 1.0f);
+    m_shadowColour = colour;
+    CFeSpriteDef *spr = m_text;
+    m_shadowDistance = CVec2(3.0f, 3.0f);
+    m_shadowScale = CVec2(1.0f, 1.0f);
     spr->SetupFontText(height, g_graphicsManager.m_font, anchor, pivot, &g_feFade.colour, g_textBank->strings[textId], DrawFeCaptionText);
     CVec2 ts(1.0f / spr->size.x, 1.0f / spr->size.y);
     spr->textScale = *(CFeTextScale *)&ts;
-    *(int *)&spr->m_2C = (int)&Raw<char>(0x10);
-    Raw<void *>(0x34) = 0;
+    *(int *)&spr->m_2C = (int)&m_shadowColour;
+    m_panel = 0;
     return true;
 }
 
 // FUNCTION: 0x000edd80
 void CB3TextComponent::Release()
 {
-    void *a = Raw<void *>(0x30);
+    CFeSpriteDef *text = m_text;
     m_active = false;
-    g_feFade.m_texDict.Free(m_layer + 1, a);
-    void *b = Raw<void *>(0x34);
-    if (b) {
-        g_feFade.m_texDict.Free(m_layer, b);
-        Raw<void *>(0x34) = 0;
+    g_feFade.m_texDict.Free(m_layer + 1, text);
+    CFeSpriteDef *panel = m_panel;
+    if (panel) {
+        g_feFade.m_texDict.Free(m_layer, panel);
+        m_panel = 0;
     }
-    Raw<void *>(0x30) = 0;
+    m_text = 0;
 }
 
 CFeTextBoxParams g_feTextBoxParams;                      // 0x00571DA0

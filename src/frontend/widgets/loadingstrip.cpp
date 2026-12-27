@@ -153,7 +153,7 @@ bool CB3LoadingBarComponent::Prepare(int arg)
             CVec2 imgSize(krIconWidth, krIconHeight);
             CVec2 imgPos(iconX, textY);
             ((CFeSprite *)m_picture)->SetImage(&imgPos, &kHalfPivot, &imgSize, &c1,
-                                          *(CTexture **)((char *)&g_carSlots + 0x6A4), &g_iconRects[0].uv0,
+                                          g_feArrowTexture[26], &g_iconRects[0].uv0,
                                           &g_iconRects[0].uv1, 0);
         }
         {
@@ -162,7 +162,7 @@ bool CB3LoadingBarComponent::Prepare(int arg)
             CVec2 imgSize(krIconWidth, krIconHeight);
             CVec2 imgPos(krMenuTotalWidth - iconX, textY);
             ((CFeSprite *)m_mirrorPicture)->SetImage(&imgPos, &kHalfPivot, &imgSize, &c1,
-                                          *(CTexture **)((char *)&g_carSlots + 0x6A4), &uvB, &uvA, 0);
+                                          g_feArrowTexture[26], &uvB, &uvA, 0);
         }
     }
     return true;
@@ -272,14 +272,14 @@ void CB3LoadingBarComponent::UpdateFrame(int arg)
         if (m_place == 0) {
             CVec2 sz(krPictureWidth, krPictureHeight);
             CFeImageCtx *img = (CFeImageCtx *)&m_picture->invSize;
-            img->texture = *(CTexture **)((char *)&g_carSlots + 0x6A8);        // 0x4646C0
+            img->texture = g_feArrowTexture[27];     // 0x4646C0
             img->palette = 0;
             m_picture->size = sz;
         } else if (m_place < 0) {
             m_place = 3;
             CVec2 sz(krIconWidth, krIconHeight);
             CFeImageCtx *img = (CFeImageCtx *)&m_picture->invSize;
-            img->texture = *(CTexture **)((char *)&g_carSlots + 0x6A4);        // 0x4646BC
+            img->texture = g_feArrowTexture[26];     // 0x4646BC
             img->palette = 0;
             m_picture->size = sz;
         }

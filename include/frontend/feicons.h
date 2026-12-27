@@ -36,6 +36,7 @@ struct C2DColour;
 
 // A front-end sprite record as the set-up helpers fill it (0xF9240, 0xF9320, 0xF9C00).
 struct CFont;                           // the bitmap font (include/render/eatrax.h)
+struct CGt2dFrame;                      // a node of the sprite tree (feheap.h)
 struct CFeSpriteDef;
 struct CFeTextScale { float x, y; };   // a CVec2 without constructors, for the union below
 typedef void (*PFN_FeSpriteDraw)(CFeSpriteDef *spr, void *ctx);
@@ -62,8 +63,11 @@ struct CFeSpriteDef
         };
         CFeTextScale textScale;         // +0x30 (text sprites from the widgets: 2 / size)
     };
-    char             m_38[0x3C - 0x38];
-    PFN_FeSpriteDraw draw;              // +0x3C
+    union {
+        char                m_38[0x3C - 0x38];
+        CGt2dFrame         *node;     // +0x38 the node it hangs on
+    };
+    PFN_FeSpriteDraw draw;             // +0x3C
 
     // 0xF9C00 (render/boxsprite): this on the stack, size=ECX, pivot=EDX, anchor=ESI, ret 0xC.
     // The pointers must stay before a and b.

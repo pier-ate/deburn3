@@ -95,13 +95,6 @@ struct SWStrArg
     const UTF16 *Get() { return text ? text : buf; }
 };
 
-// One entry of the widget's item table (+0x10, 8 bytes each).
-struct SMenuItem
-{
-    const unsigned short *text;
-    bool                  highlighted;  // greyed: it can't be chosen
-    bool                  m_05;
-};
 #include "profile/calculateddata.h"
 
 // FUNCTION: 0x000d0860 ?OpenTextId@CB3ProfileMessageBoxComponent@@
@@ -148,7 +141,7 @@ static __forceinline CFeSpriteDef *MsgBoxAlloc(int parent, int layer)
 {
     CFeBlock *block = MsgBoxMoveBlock(&g_feFade.m_texDict.m_layers[layer].blocks);
     CFeSpriteDef *spr = (CFeSpriteDef *)(block + 1);
-    *(int *)spr->m_38 = parent;
+    spr->node = (CGt2dFrame *)parent;
     return spr;
 }
 
@@ -177,23 +170,23 @@ static __forceinline void MsgBoxFontText(CFeSpriteDef *spr, CFont *font, const C
 // this file: the functions can't call these helpers.
 static __forceinline void MsgBoxItemLabel(CB3ProfileMessageBoxComponent *self, bool flag, int index, float x)
 {
-    float y = self->Raw<CVec2 *>(0x88)->y + self->Raw<float>(0xF4) + 15.0f;
+    float y = self->m_panel->pos.y + self->m_itemsTop + 15.0f;
     y += (float)index * 32.0f;
     int style = (flag != 0);
-    if (self->Raw<bool>(0x6C) && self->Raw<SMenuItem>(0x10 + index * 8).highlighted)
+    if (self->m_showGreyed && self->m_items[index].enabled)
         style = 2;
     float height;
     if (flag) {
-        self->Raw<float>(0x64) = 0.0f;
+        self->m_pulseTime = 0.0f;
         height = krMenuGapY;
     } else {
         height = g_k3A7964;
     }
-    CFeSpriteDef *spr = self->Raw<CFeSpriteDef *>(0x38 + index * 4);
+    CFeSpriteDef *spr = self->m_labels[index];
     CVec2 pivot(0.5f, 0.5f);
     CVec2 anchor(x, y);
     MsgBoxFontText(spr, g_graphicsManager.m_font, &anchor, &pivot, &(&g_feFade.colour)[style],
-                   self->Raw<SMenuItem>(0x10 + index * 8).text, DrawFeMenuText, height);
+                   self->m_items[index].text, DrawFeMenuText, height);
     CVec2 inv(1.0f / spr->size.x, 1.0f / spr->size.y);
     *(CVec2 *)&spr->textScale = inv;
     spr->m_2C = -1.0f;
@@ -201,19 +194,19 @@ static __forceinline void MsgBoxItemLabel(CB3ProfileMessageBoxComponent *self, b
 
 static __forceinline void MsgBoxSelBar(CB3ProfileMessageBoxComponent *self, float t)
 {
-    CFeSpriteDef *sel = self->Raw<CFeSpriteDef *>(0x38 + self->Raw<unsigned short>(0x0C) * 4);
+    CFeSpriteDef *sel = self->m_labels[self->m_list.pos];
     float x = ((sel->size.x + krBoxBarBoxHeightPixels) - krMenuTotalWidth) * t + krMenuTotalWidth;
     CVec2 pivot(0.0f, 0.5f);
-    float y = self->Raw<CVec2 *>(0x88)->y + self->Raw<float>(0xF4) + 15.0f;
-    y += (float)self->Raw<unsigned short>(0x0C) * 32.0f;
+    float y = self->m_panel->pos.y + self->m_itemsTop + 15.0f;
+    y += (float)self->m_list.pos * 32.0f;
     CVec2 anchor(0.0f, y);
-    ((CFeSpriteSetup *)self->Raw<CFeSpriteDef *>(0x4C))->SetupBar(&anchor, &pivot, krMenuTotalWidth, ((krMenuTotalWidth - x) + krBoxBarBoxHeightPixels * 0.5f) * 0.5f, x, &g_feFade.m_white);
+    ((CFeSpriteSetup *)self->m_bar)->SetupBar(&anchor, &pivot, krMenuTotalWidth, ((krMenuTotalWidth - x) + krBoxBarBoxHeightPixels * 0.5f) * 0.5f, x, &g_feFade.m_white);
 }
 
 // FUNCTION: 0x000d0890 ?Open@CB3ProfileMessageBoxComponent@@
-// Opens the box. Mode (+0x90): 0 = text only, 1 = YES / NO, 2 = CONTINUE, 3 = CONTINUE / RETRY, 4 = LOAD / NEW PROFILE,
+// Opens the box. The modes: 0 = text only, 1 = YES / NO, 2 = CONTINUE, 3 = CONTINUE / RETRY, 4 = LOAD / NEW PROFILE,
 // 5 = LOAD / SAVE / AUTOSAVE / NEW PROFILE without a text, 6 = the save slots. `sel` is the first choice, `flag` makes
-// greyed choices look greyed. The panel goes to +0x88, the text to +0x8C, the labels to +0x38.., the bar to +0x4C.
+// greyed choices look greyed.
 bool CB3ProfileMessageBoxComponent::Open(bool flag, int mode, const unsigned short *text, int sel, bool wide)
 {
     CONV_STACK(mode);
@@ -224,54 +217,54 @@ bool CB3ProfileMessageBoxComponent::Open(bool flag, int mode, const unsigned sho
     m_0B = false;
     int parent = g_feFade.m_texDict.m_textureId;
     int panelFlags = 0x1B;
-    Raw<char>(0x90) = (char)mode;
-    Raw<bool>(0x6C) = flag;
-    Raw<float>(0xF4) = 0.0f;
-    Raw<CFeSpriteDef *>(0x88) = g_feFade.m_texDict.Alloc(parent, m_layer);
-    if (Raw<char>(0x90) != 5)
-        Raw<CFeSpriteDef *>(0x8C) = g_feFade.m_texDict.Alloc(parent, m_layer + 1);
-    if (Raw<char>(0x90) == 6) {
+    m_mode = (char)mode;
+    m_showGreyed = flag;
+    m_itemsTop = 0.0f;
+    m_panel = g_feFade.m_texDict.Alloc(parent, m_layer);
+    if (m_mode != 5)
+        m_text = g_feFade.m_texDict.Alloc(parent, m_layer + 1);
+    if (m_mode == 6) {
         unsigned short *t = g_feFade.m_strings.m_next;
         g_feFade.m_strings.m_next += 0x20;
-        Raw<unsigned short *>(0x5DC) = t;
+        m_textBuffer = t;
     }
-    Raw<CVec2>(0x70) = CVec2(0.0f, 0.0f);
-    Raw<CFont *>(0x80) = g_graphicsManager.m_font;
-    Raw<float>(0x7C) = 1.0f;
-    Raw<float>(0x78) = g_k3A7964;
-    Raw<short>(0x84) = -1;
-    Raw<short>(0x86) = -1;
+    m_textParams.offset = CVec2(0.0f, 0.0f);
+    m_textParams.font = g_graphicsManager.m_font;
+    m_textParams.scale = 1.0f;
+    m_textParams.size = g_k3A7964;
+    m_textParams.a = -1;
+    m_textParams.b = -1;
     for (int i = 0; i < 5; i++)
-        Raw<CFeSpriteDef *>(0x38 + i * 4) = 0;
+        m_labels[i] = 0;
     int count = MsgBoxFillItems(this, (unsigned)sel);
-    Raw<int>(0x50) = -1;
-    Raw<float>(0x64) = -1.0f;
+    m_shownItem = -1;
+    m_pulseTime = -1.0f;
     CVec2 size;
     size = PanelSize(text, count);
     if (wide)
         panelFlags = 0x11B;
     CVec2 pivot(0.5f, 0.5f);
-    ((CFeSpriteSetup *)Raw<CFeSpriteDef *>(0x88))->SetupPanelEx(&kScreenCentre, &pivot, &size, panelFlags, 0);
+    ((CFeSpriteSetup *)m_panel)->SetupPanelEx(&kScreenCentre, &pivot, &size, panelFlags, 0);
     for (int i = 0; i < count; i++) {
-        Raw<CFeSpriteDef *>(0x38 + i * 4) = MsgBoxAlloc(parent, m_layer + 1);
+        m_labels[i] = MsgBoxAlloc(parent, m_layer + 1);
         MsgBoxItemLabel(this, false, i, 320.0f);
     }
-    if (Raw<char>(0x90) != 5) {
-        if (Raw<char>(0x90) != 6) {
+    if (m_mode != 5) {
+        if (m_mode != 6) {
             CVec2 tpivot;                   // the order of these four must stay
             tpivot.y = 0.0f;
             CVec2 tpos;
             tpivot.x = 0.5f;
             tpos.x = 320.0f;
-            tpos.y = Raw<CFeSpriteDef *>(0x88)->pos.y + krBoxStatGap;
-            Raw<CFeSpriteDef *>(0x8C)->SetupTextBox(krMessageTotalWidth, &tpos, &tpivot, &g_feFade, text, &Raw<char>(0x70), 3, 0);
+            tpos.y = m_panel->pos.y + krBoxStatGap;
+            m_text->SetupTextBox(krMessageTotalWidth, &tpos, &tpivot, &g_feFade, text, &m_textParams, 3, 0);
         }
     }
-    if (Raw<char>(0x90) == 6)
-        ShowSaveSlot(Raw<int>(0x68));
-    Raw<CFeSpriteDef *>(0x4C) = 0;
+    if (m_mode == 6)
+        ShowSaveSlot(m_saveSlot);
+    m_bar = 0;
     if (count > 0) {
-        Raw<CFeSpriteDef *>(0x4C) = MsgBoxAlloc(parent, m_layer + 1);
+        m_bar = MsgBoxAlloc(parent, m_layer + 1);
         MsgBoxSelBar(this, 0.0f);
     }
     return true;
@@ -300,9 +293,9 @@ static __forceinline void MsgBoxCentreX(CFeSpriteDef *s, CVec2 &p)
 void CB3ProfileMessageBoxComponent::UpdateFrame(int arg)
 {
     float dt = *(float *)&arg;
-    if (!Raw<char>(0x90))
+    if (!m_mode)
         return;
-    const int n = Raw<unsigned short>(0x0E);
+    const int n = m_list.count;
     if (n == 0)
         return;
     int i;
@@ -316,7 +309,7 @@ void CB3ProfileMessageBoxComponent::UpdateFrame(int arg)
             float rate = krSlideRateInPixels;
             float start = (float)i * step;
             float v = ClampF(t, start, start + slide);
-            CFeSpriteDef *spr = Raw<CFeSpriteDef *>(0x38 + i * 4);
+            CFeSpriteDef *spr = m_labels[i];
             p = spr->pos;
             p.x = (320.0f - (1.0f - (v - start) * rate) * 400.0f) - spr->size.x * 0.5f;
             spr->pos = p;
@@ -325,36 +318,36 @@ void CB3ProfileMessageBoxComponent::UpdateFrame(int arg)
         return;
     }
     case 5: {
-        int cur = Raw<unsigned short>(0x0C);
-        if (cur != Raw<int>(0x50)) {
-            if (Raw<int>(0x50) < 0) {
+        int cur = m_list.pos;
+        if (cur != m_shownItem) {
+            if (m_shownItem < 0) {
                 for (i = 0; i < n; i++)
-                    MsgBoxCentreX(Raw<CFeSpriteDef *>(0x38 + i * 4), p);
+                    MsgBoxCentreX(m_labels[i], p);
             } else {
-                LayoutLabel(false, Raw<int>(0x50), 320.0f);
+                LayoutLabel(false, m_shownItem, 320.0f);
             }
             g_sfx.PlayVertical();
-            Raw<int>(0x50) = Raw<unsigned short>(0x0C);
-            LayoutLabel(true, Raw<int>(0x50), 320.0f);
+            m_shownItem = m_list.pos;
+            LayoutLabel(true, m_shownItem, 320.0f);
             MoveBar(1.0f);
         }
-        if (Raw<float>(0x64) < 0.0f)
+        if (m_pulseTime < 0.0f)
             return;
-        Raw<float>(0x64) += dt;
-        float v = MsgBoxPulse(Raw<float>(0x64));
-        Raw<CFeSpriteDef *>(0x38 + Raw<int>(0x50) * 4)->m_2C = v;
+        m_pulseTime += dt;
+        float v = MsgBoxPulse(m_pulseTime);
+        m_labels[m_shownItem]->m_2C = v;
         return;
     }
     case 3:
     case 4: {
         float t = g_feFade.m_progress;
-        int sel = g_feFade.m_phase == 3 ? (int)Raw<unsigned short>(0x0C) : -1;
-        if (Raw<int>(0x50) >= 0) {
-            Raw<int>(0x50) = -1;
+        int sel = g_feFade.m_phase == 3 ? (int)m_list.pos : -1;
+        if (m_shownItem >= 0) {
+            m_shownItem = -1;
             for (i = 0; i < n; i++) {
                 if (i == sel) {
                     LayoutLabel(true, i, 320.0f);
-                    Raw<CFeSpriteDef *>(0x38 + i * 4)->m_2C = -1.0f;
+                    m_labels[i]->m_2C = -1.0f;
                 } else {
                     LayoutLabel(false, i, 320.0f);
                 }
@@ -371,17 +364,17 @@ void CB3ProfileMessageBoxComponent::UpdateFrame(int arg)
         for (i = 0; i < n; i++) {
             if (i == sel) {
                 // the pulse value +0x2C, which must go through the label's draw data (+0x20)
-                float *drawData = (float *)&Raw<CFeSpriteDef *>(0x38 + i * 4)->invSize;
+                float *drawData = (float *)&m_labels[i]->invSize;
                 if (pulse < 0.0f)
                     drawData[3] = -1.0f;
                 else
                     drawData[3] = pulse + 2.0f;
             } else {
-                CVec4 c = Raw<CFeSpriteDef *>(0x38 + i * 4)->colour;
-                if (Raw<bool>(0x6C) && Raw<bool>(0x14 + i * 8))
+                CVec4 c = m_labels[i]->colour;
+                if (m_showGreyed && m_items[i].enabled)
                     c = g_feFade.m_highlight;
                 c.w = a;
-                Raw<CFeSpriteDef *>(0x38 + i * 4)->colour = c;
+                m_labels[i]->colour = c;
             }
         }
         MoveBar(t);
@@ -398,37 +391,37 @@ void CB3ProfileMessageBoxComponent::Release()
 {
     CONV_ALIGN_NEED();
     m_active = false;
-    g_feFade.m_texDict.Free(m_layer, Raw<void *>(0x88));
-    if (Raw<char>(0x90) != 5)
-        g_feFade.m_texDict.Free(m_layer + 1, Raw<void *>(0x8C));
-    if (Raw<void *>(0x4C)) {
-        g_feFade.m_texDict.Free(m_layer + 1, Raw<void *>(0x4C));
-        Raw<void *>(0x4C) = 0;
+    g_feFade.m_texDict.Free(m_layer, m_panel);
+    if (m_mode != 5)
+        g_feFade.m_texDict.Free(m_layer + 1, m_text);
+    if (m_bar) {
+        g_feFade.m_texDict.Free(m_layer + 1, m_bar);
+        m_bar = 0;
     }
-    if (Raw<void *>(0x38)) {
-        g_feFade.m_texDict.FreeInline(Raw<void *>(0x38), m_layer + 1);
-        Raw<void *>(0x38) = 0;
+    if (m_labels[0]) {
+        g_feFade.m_texDict.FreeInline(m_labels[0], m_layer + 1);
+        m_labels[0] = 0;
     }
-    if (Raw<void *>(0x3C)) {
-        g_feFade.m_texDict.FreeInline(Raw<void *>(0x3C), m_layer + 1);
-        Raw<void *>(0x3C) = 0;
+    if (m_labels[1]) {
+        g_feFade.m_texDict.FreeInline(m_labels[1], m_layer + 1);
+        m_labels[1] = 0;
     }
-    if (Raw<void *>(0x40)) {
-        g_feFade.m_texDict.FreeInline(Raw<void *>(0x40), m_layer + 1);
-        Raw<void *>(0x40) = 0;
+    if (m_labels[2]) {
+        g_feFade.m_texDict.FreeInline(m_labels[2], m_layer + 1);
+        m_labels[2] = 0;
     }
-    if (Raw<void *>(0x44)) {
-        g_feFade.m_texDict.FreeInline(Raw<void *>(0x44), m_layer + 1);
-        Raw<void *>(0x44) = 0;
+    if (m_labels[3]) {
+        g_feFade.m_texDict.FreeInline(m_labels[3], m_layer + 1);
+        m_labels[3] = 0;
     }
-    if (Raw<void *>(0x48)) {
-        g_feFade.m_texDict.FreeInline(Raw<void *>(0x48), m_layer + 1);
-        Raw<void *>(0x48) = 0;
+    if (m_labels[4]) {
+        g_feFade.m_texDict.FreeInline(m_labels[4], m_layer + 1);
+        m_labels[4] = 0;
     }
     if (g_widgetMgr.m_table.m_active)
         g_widgetMgr.m_table.DoRelease();
-    Raw<void *>(0x88) = 0;
-    Raw<void *>(0x8C) = 0;
+    m_panel = 0;
+    m_text = 0;
 }
 
 // FUNCTION: 0x000d1660
@@ -438,12 +431,12 @@ void CB3ProfileMessageBoxComponent::Release()
 int CB3ProfileMessageBoxComponent::GetAnswer(int a, bool b)
 {
     char player = (char)a;
-    if (!m_active || !Raw<char>(0x90))
+    if (!m_active || !m_mode)
         return 13;
-    unsigned short &cur = Raw<unsigned short>(0xC);
+    unsigned short &cur = m_list.pos;
     if (g_game.input.MenuUp(player) && cur != 0) {
         cur = cur - 1;
-    } else if (g_game.input.MenuDown(player) && cur + 1 < Raw<unsigned short>(0xE)) {
+    } else if (g_game.input.MenuDown(player) && cur + 1 < m_list.count) {
         cur = cur + 1;
     } else {
         if (g_game.input.MenuBack(player))
@@ -456,7 +449,7 @@ int CB3ProfileMessageBoxComponent::GetAnswer(int a, bool b)
         if (!ok)
             return 13;
         int idx = cur;
-        switch (Raw<signed char>(0x90)) {
+        switch (m_mode) {
         case 1:
             switch (idx) {
             case 0: return 0;
@@ -488,7 +481,7 @@ int CB3ProfileMessageBoxComponent::GetAnswer(int a, bool b)
             }
             break;
         case 6:
-            if (Raw<bool>(0x14 + idx * 8))
+            if (m_items[idx].enabled)
                 break;
             switch (idx) {
             case 0: return 9;
@@ -499,7 +492,7 @@ int CB3ProfileMessageBoxComponent::GetAnswer(int a, bool b)
         }
         return 13;
     }
-    if (Raw<signed char>(0x90) == 6)
+    if (m_mode == 6)
         ShowSaveSlot(cur);
     return 13;
 }
@@ -509,22 +502,22 @@ int CB3ProfileMessageBoxComponent::GetAnswer(int a, bool b)
 // Must stay written out, though it is the body of MsgBoxItemLabel.
 void CB3ProfileMessageBoxComponent::LayoutLabel(bool flag, int index, float x)
 {
-    float y = Raw<CVec2 *>(0x88)->y + Raw<float>(0xF4) + 15.0f;
+    float y = m_panel->pos.y + m_itemsTop + 15.0f;
     y += (float)index * 32.0f;
     int style = (flag != 0);
-    if (Raw<bool>(0x6C) && Raw<SMenuItem>(0x10 + index * 8).highlighted)
+    if (m_showGreyed && m_items[index].enabled)
         style = 2;
     float height;
     if (flag) {
-        Raw<float>(0x64) = 0.0f;
+        m_pulseTime = 0.0f;
         height = 40.0f;
     } else {
         height = g_k3A7964;
     }
-    CFeSpriteDef *spr = Raw<CFeSpriteDef *>(0x38 + index * 4);
+    CFeSpriteDef *spr = m_labels[index];
     CVec2 pivot(0.5f, 0.5f);
     CVec2 anchor(x, y);
-    spr->SetupFontText(height, g_graphicsManager.m_font, &anchor, &pivot, &(&g_feFade.colour)[style], Raw<SMenuItem>(0x10 + index * 8).text, DrawFeMenuText);
+    spr->SetupFontText(height, g_graphicsManager.m_font, &anchor, &pivot, &(&g_feFade.colour)[style], m_items[index].text, DrawFeMenuText);
     CVec2 inv(1.0f / spr->size.x, 1.0f / spr->size.y);
     *(CVec2 *)&spr->textScale = inv;
     spr->m_2C = -1.0f;
@@ -535,26 +528,25 @@ void CB3ProfileMessageBoxComponent::LayoutLabel(bool flag, int index, float x)
 // Must stay written out, though it is the body of MsgBoxSelBar.
 void CB3ProfileMessageBoxComponent::MoveBar(float t)
 {
-    CFeSpriteDef *sel = Raw<CFeSpriteDef *>(0x38 + Raw<unsigned short>(0x0C) * 4);
+    CFeSpriteDef *sel = m_labels[m_list.pos];
     float x = ((sel->size.x + krBoxBarBoxHeightPixels) - krMenuTotalWidth) * t + krMenuTotalWidth;
     CVec2 pivot(0.0f, 0.5f);
-    float y = Raw<CVec2 *>(0x88)->y + Raw<float>(0xF4) + 15.0f;
-    y += (float)Raw<unsigned short>(0x0C) * 32.0f;
+    float y = m_panel->pos.y + m_itemsTop + 15.0f;
+    y += (float)m_list.pos * 32.0f;
     CVec2 anchor(0.0f, y);
-    ((CFeSpriteSetup *)Raw<CFeSpriteDef *>(0x4C))->SetupBar(&anchor, &pivot, krMenuTotalWidth, ((krMenuTotalWidth - x) + krBoxBarBoxHeightPixels * 0.5f) * 0.5f, x, &g_feFade.m_white);
+    ((CFeSpriteSetup *)m_bar)->SetupBar(&anchor, &pivot, krMenuTotalWidth, ((krMenuTotalWidth - x) + krBoxBarBoxHeightPixels * 0.5f) * 0.5f, x, &g_feFade.m_white);
 }
 
-// The list position pair {cursor, count}.
-static __forceinline void SetListPos(unsigned short *pos, int cur, int count)
+static __forceinline void SetListPos(CFeListPos &list, int cur, int count)
 {
-    pos[1] = (unsigned short)count;
-    pos[0] = (unsigned short)cur;
+    list.count = (unsigned short)count;
+    list.pos = (unsigned short)cur;
 }
 
 // FUNCTION: 0x000d19f0 ?FillItems@CB3ProfileMessageBoxComponent@@QAEHI@Z
-// Fills the item table (+0x10, 8 bytes per item) for the box's mode (+0x90): the button labels,
+// Fills m_items for the box's mode: the button labels,
 // or, for the save-slot lists (mode 6), one entry per slot. Returns the item count (0 when the
-// widget has no mode); the initial selection `sel` is clamped to the item count and stored at +0x0C.
+// widget has no mode); the initial selection `sel` is clamped to the item count and stored in m_list.
 // In mode 6 the cursor starts on the newest save; damaged slots are greyed, on the first screen (loading) empty ones too,
 // on the others (saving) empty ones that don't fit on the hard disk. The label must be formatted in every arm.
 int CB3ProfileMessageBoxComponent::FillItems(unsigned sel)
@@ -564,35 +556,35 @@ int CB3ProfileMessageBoxComponent::FillItems(unsigned sel)
     int cur = 0;
     int n;
     int i = 0;
-    switch (Raw<char>(0x90)) {
+    switch (m_mode) {
     case 1:
         count = 2;
         cur = 1;
         if (sel <= 1)
             cur = sel;
-        Raw<SMenuItem>(0x10).text = g_textBank->strings[0x680 / 4];
-        Raw<SMenuItem>(0x10).highlighted = false;
-        Raw<SMenuItem>(0x10).m_05 = false;
-        Raw<SMenuItem>(0x18).text = g_textBank->strings[0x684 / 4];
-        Raw<SMenuItem>(0x18).highlighted = false;
-        Raw<SMenuItem>(0x18).m_05 = false;
+        m_items[0].text = g_textBank->strings[0x680 / 4];
+        m_items[0].enabled = false;
+        m_items[0].highlight = false;
+        m_items[1].text = g_textBank->strings[0x684 / 4];
+        m_items[1].enabled = false;
+        m_items[1].highlight = false;
         break;
     case 2:
-        Raw<SMenuItem>(0x10).text = g_textBank->strings[0x6a0 / 4];
-        Raw<SMenuItem>(0x10).highlighted = false;
-        Raw<SMenuItem>(0x10).m_05 = false;
+        m_items[0].text = g_textBank->strings[0x6a0 / 4];
+        m_items[0].enabled = false;
+        m_items[0].highlight = false;
         break;
     case 3:
         count = 2;
         cur = 1;
         if (sel <= 1)
             cur = sel;
-        Raw<SMenuItem>(0x10).text = g_textBank->strings[0x6a0 / 4];
-        Raw<SMenuItem>(0x10).highlighted = false;
-        Raw<SMenuItem>(0x10).m_05 = false;
-        Raw<SMenuItem>(0x18).text = g_textBank->strings[0x6b4 / 4];
-        Raw<SMenuItem>(0x18).highlighted = false;
-        Raw<SMenuItem>(0x18).m_05 = false;
+        m_items[0].text = g_textBank->strings[0x6a0 / 4];
+        m_items[0].enabled = false;
+        m_items[0].highlight = false;
+        m_items[1].text = g_textBank->strings[0x6b4 / 4];
+        m_items[1].enabled = false;
+        m_items[1].highlight = false;
         break;
     case 4:
         count = 2;
@@ -601,49 +593,49 @@ int CB3ProfileMessageBoxComponent::FillItems(unsigned sel)
             cur = sel;
         if (g_feFade.m_screen == &g_screenMgr.m_bootMemoryCard) {
             int saves = g_saveDevice.CountSaves(0);
-            Raw<SMenuItem>(0x10).text = g_textBank->strings[0x648 / 4];
-            Raw<SMenuItem>(0x10).highlighted = !saves;
-            Raw<SMenuItem>(0x10).m_05 = false;
+            m_items[0].text = g_textBank->strings[0x648 / 4];
+            m_items[0].enabled = !saves;
+            m_items[0].highlight = false;
             if (!saves)
                 cur = 1;
         } else {
-            Raw<SMenuItem>(0x10).text = g_textBank->strings[0x648 / 4];
-            Raw<SMenuItem>(0x10).highlighted = false;
-            Raw<SMenuItem>(0x10).m_05 = false;
+            m_items[0].text = g_textBank->strings[0x648 / 4];
+            m_items[0].enabled = false;
+            m_items[0].highlight = false;
         }
-        Raw<SMenuItem>(0x18).text = g_textBank->strings[0x65c / 4];
-        Raw<SMenuItem>(0x18).highlighted = false;
-        Raw<SMenuItem>(0x18).m_05 = false;
+        m_items[1].text = g_textBank->strings[0x65c / 4];
+        m_items[1].enabled = false;
+        m_items[1].highlight = false;
         break;
     case 5:
         count = 4;
         cur = 3;
         if (sel <= 3)
             cur = sel;
-        Raw<SMenuItem>(0x10).text = g_textBank->strings[0x648 / 4];
-        Raw<SMenuItem>(0x10).highlighted = false;
-        Raw<SMenuItem>(0x10).m_05 = false;
-        Raw<SMenuItem>(0x18).text = g_textBank->strings[0x64c / 4];
-        Raw<SMenuItem>(0x18).highlighted = false;
-        Raw<SMenuItem>(0x18).m_05 = false;
+        m_items[0].text = g_textBank->strings[0x648 / 4];
+        m_items[0].enabled = false;
+        m_items[0].highlight = false;
+        m_items[1].text = g_textBank->strings[0x64c / 4];
+        m_items[1].enabled = false;
+        m_items[1].highlight = false;
         if (((const char *)&g_options)[0x3F])       // must stay a store per arm
-            Raw<SMenuItem>(0x20).text = g_textBank->strings[0x654 / 4];
+            m_items[2].text = g_textBank->strings[0x654 / 4];
         else
-            Raw<SMenuItem>(0x20).text = g_textBank->strings[0x658 / 4];
-        Raw<SMenuItem>(0x20).highlighted = false;
-        Raw<SMenuItem>(0x20).m_05 = false;
-        Raw<SMenuItem>(0x28).text = g_textBank->strings[0x65c / 4];
-        Raw<SMenuItem>(0x28).highlighted = false;
-        Raw<SMenuItem>(0x28).m_05 = false;
+            m_items[2].text = g_textBank->strings[0x658 / 4];
+        m_items[2].enabled = false;
+        m_items[2].highlight = false;
+        m_items[3].text = g_textBank->strings[0x65c / 4];
+        m_items[3].enabled = false;
+        m_items[3].highlight = false;
         break;
     case 6: {
         count = 3;
-        cur = Raw<int>(0x68) = NewestSaveSlot();
+        cur = m_saveSlot = NewestSaveSlot();
         const SProfileRecord *profiles[kNumSaveSlots];
         if (g_feFade.m_screen == &g_screenMgr.m_myBurnoutProfileLoad) {
             for (i = 0; i < kNumSaveSlots; i++) {
-                SMenuItem &item = Raw<SMenuItem>(0x10 + i * 8);
-                UTF16 *label = (UTF16 *)&Raw<char>(0x92 + i * 0x20);
+                CMenuItem &item = m_items[i];
+                UTF16 *label = m_slotNames[i];
                 bool ok;
                 SSaveSlot &slot = g_saveGame.m_slots[i];
                 profiles[i] = &slot.profile;
@@ -660,15 +652,15 @@ int CB3ProfileMessageBoxComponent::FillItems(unsigned sel)
                     FormatInt(&n, label, g_textBank->strings[0x2690 / 4]);
                 }
                 item.text = label;
-                item.highlighted = ok;
-                item.m_05 = false;
+                item.enabled = ok;
+                item.highlight = false;
             }
         } else if (g_feFade.m_screen == &g_screenMgr.m_myBurnoutProfileSave || g_feFade.m_screen == &g_screenMgr.m_myBurnoutProfileCreateNew) {
             for (i = 0; i < kNumSaveSlots; i++) {
                 SSaveSlot &slot = g_saveGame.m_slots[i];
                 profiles[i] = &slot.profile;
-                SMenuItem &item = Raw<SMenuItem>(0x10 + i * 8);
-                UTF16 *label = (UTF16 *)&Raw<char>(0x92 + i * 0x20);
+                CMenuItem &item = m_items[i];
+                UTF16 *label = m_slotNames[i];
                 bool ok = false;
                 if (slot.profile.empty) {       // this arm must stay first
                     if (g_saveDevice.m_freeClusters < g_saveJob.m_clustersNeeded) {
@@ -687,20 +679,20 @@ int CB3ProfileMessageBoxComponent::FillItems(unsigned sel)
                     FormatInt(&n, label, g_textBank->strings[0x2690 / 4]);
                 }
                 item.text = label;
-                item.highlighted = ok;
-                item.m_05 = false;
+                item.enabled = ok;
+                item.highlight = false;
             }
         }
         break;
     }
     }
-    SetListPos(&Raw<unsigned short>(0x0C), cur, count);
-    return Raw<char>(0x90) ? count : 0;
+    SetListPos(m_list, cur, count);
+    return m_mode ? count : 0;
 }
 
 // FUNCTION: 0x000d1e10 ?PanelSize@CB3ProfileMessageBoxComponent@@QAE?AUCVec2@@PBGH@Z
 // The size of the panel for `n` items: the text is laid out once to learn its height, and the place where the items begin
-// is kept at +0xF4. ONLY-MATCHING: the parentheses, the split sums and `boxOff`.
+// is kept in m_itemsTop. ONLY-MATCHING: the parentheses, the split sums and `boxOff`.
 CVec2 CB3ProfileMessageBoxComponent::PanelSize(const unsigned short *text, int n)
 {
     CONV_STACK(n);
@@ -708,20 +700,20 @@ CVec2 CB3ProfileMessageBoxComponent::PanelSize(const unsigned short *text, int n
     result.x = kUpperBoxSize.x;
     float y;
     unsigned long boxOff;               // must be declared here
-    switch (Raw<char>(0x90)) {
+    switch (m_mode) {
     case 0: {
         CVec4 colour;
         colour.x = 0.0f; colour.y = 0.0f; colour.z = 0.0f; colour.w = 0.0f;
         CVec2 pivot(0.5f, 0.5f);
         CVec2 pos(0.0f, 0.0f);
         boxOff = 0x8C;
-        Raw<CFeSpriteDef *>(0x8C)->SetupTextBox(krMessageTotalWidth, &pos, &pivot, (const CFeFade *)&colour, text, &Raw<char>(0x70), 3, 0);
+        m_text->SetupTextBox(krMessageTotalWidth, &pos, &pivot, (const CFeFade *)&colour, text, &m_textParams, 3, 0);
         y = (krBoxStatGap * 2.0f) + Raw<CFeSpriteDef *>(boxOff)->size.y;
-        Raw<float>(0xF4) = y;
+        m_itemsTop = y;
         break;
     }
     case 5: {
-        Raw<float>(0xF4) = y = krBoxStatGap;     // must be one statement
+        m_itemsTop = y = krBoxStatGap;     // must be one statement
         float k = (float)(n - 1);
         y += 40.0f;
         y += k * g_k3A7964;
@@ -736,7 +728,7 @@ CVec2 CB3ProfileMessageBoxComponent::PanelSize(const unsigned short *text, int n
         y += k * g_k3A7964;
         y += k * 2.0f;
         y += f;
-        Raw<float>(0xF4) = f;
+        m_itemsTop = f;
         break;
     }
     default: {
@@ -744,13 +736,13 @@ CVec2 CB3ProfileMessageBoxComponent::PanelSize(const unsigned short *text, int n
         colour.x = 0.0f; colour.y = 0.0f; colour.z = 0.0f; colour.w = 0.0f;
         CVec2 pivot(0.5f, 0.5f);
         CVec2 pos(0.0f, 0.0f);
-        Raw<CFeSpriteDef *>(0x8C)->SetupTextBox(krMessageTotalWidth, &pos, &pivot, (const CFeFade *)&colour, text, &Raw<char>(0x70), 3, 0);
-        float f = (krBoxStatGap * 2.0f) + Raw<CFeSpriteDef *>(0x8C)->size.y;
+        m_text->SetupTextBox(krMessageTotalWidth, &pos, &pivot, (const CFeFade *)&colour, text, &m_textParams, 3, 0);
+        float f = (krBoxStatGap * 2.0f) + m_text->size.y;
         y = krBoxStatGap + 40.0f;
         y += (n - 1) * g_k3A7964;
         y += 2.0f * (n - 1);
         y += f;
-        Raw<float>(0xF4) = f;
+        m_itemsTop = f;
         break;
     }
     }
@@ -760,66 +752,12 @@ CVec2 CB3ProfileMessageBoxComponent::PanelSize(const unsigned short *text, int n
 void FormatThreeNumbers(const unsigned *a, UTF16 *dst, const UTF16 *fmt, const unsigned *b, const unsigned *c);
 void FormatTwoNumbers(const unsigned *a, UTF16 *dst, const UTF16 *fmt, const unsigned *b);
 
-// A table cell as the statistics build it (CFeStyledCell of sprites.cpp, 0x50 bytes).
-struct SStatCell
-{
-    char                  m_pad[0x20];
-    CVec4                 colour;
-    CVec2                 pivot;
-    CVec2                 scale;
-    float                 height;
-    CFont                *font;
-    const unsigned short *text;
-    unsigned int          style;
-};
-// The table's draw record of one cell, and one row's label / value pair (+0x16C, five rows).
-struct SStatCellRec
-{
-    void *draw, *drawText, *data;
-};
-struct SStatCellPair
-{
-    SStatCellRec label, value;
-};
 struct CFeIconXform;
-struct CFeStyledCell;
 void DrawFeCellFitB(const CVec2 *pos, const CVec2 *limit, unsigned short *buf, const CFeIconXform *xf, CFeStyledCell *cell);   // 0x001C3750
 void FeDrawCellText(CVec2 *out, int unused, CFeStyledCell *cell);                                                              // 0x001C4750
 
 struct SPlainVec2 { float x, y; };      // a CVec2 without the 8-byte alignment
 struct SPlainVec4 { float x, y, z, w; };
-
-// One column/row descriptor of the stat table (12 bytes: offset, extent, flag).
-struct SStatLine
-{
-    float         offset;
-    float         extent;
-    unsigned char flag;
-};
-
-// The statistics table inside CB3ProfileMessageBoxComponent (+0xF8..+0x5E0), as ShowSaveSlot fills it.
-struct SStatTable
-{
-    CVec2         maxSize;              // +0xF8 (-1 = unlimited)
-    int           rows, cols;           // +0x100
-    SStatLine    *rowLine;              // +0x108
-    SStatLine    *colLine;              // +0x10C
-    SStatCellRec *cells;                // +0x110
-    int           arg;                  // +0x114
-};
-struct SStatView
-{
-    char          m_00[0xF8];
-    SStatTable    table;                // +0xF8
-    SStatLine     rowLine[5];           // +0x118
-    SStatLine     colLine[2];           // +0x154
-    SStatCellRec  cells[5][2];          // +0x16C [row][label / value]
-    char          m_1e4[0x1F0 - 0x1E4];
-    SStatCell     text[2][5];           // +0x1F0 [label / value][row]
-    char          m_510[0x5DC - 0x510];
-    int           textBuffer;                // +0x5DC
-};
-typedef char CheckLayout_SStatView[(int)&((SStatView *)0)->cells == 0x16C && (int)&((SStatView *)0)->text == 0x1F0 && (int)&((SStatView *)0)->textBuffer == 0x5DC ? 1 : -1];
 
 // These three must stay wrappers: direct calls from ShowSaveSlot change the registers of WStrFormat and IntToWStr.
 static __forceinline void FormatThreeNumbersW(const unsigned *a, UTF16 *dst, const UTF16 *fmt, const unsigned *b,
@@ -844,7 +782,7 @@ static __forceinline CFeSpriteDef *AllocInline(int parent, CFeHeapLayer *layer)
 {
     CFeBlock *block = MsgBoxMoveBlock(&layer->blocks);
     CFeSpriteDef *spr = (CFeSpriteDef *)(block + 1);
-    *(int *)spr->m_38 = parent;
+    spr->node = (CGt2dFrame *)parent;
     return spr;
 }
 
@@ -866,19 +804,19 @@ static __forceinline void PanelBehindTable(CB3TableComponent &t, bool panel, con
 {
     t.m_active = true;
     t.m_0B = false;
-    t.m_flags = panel ? 1 : 0;
+    t.m_flags = panel ? CB3TableComponent::PANEL : 0;
     if (panelBox)
-        t.m_flags |= 2;
-    t.Raw<int>(0x1C) = 0;
+        t.m_flags |= CB3TableComponent::PANEL_FITS_TEXT;
+    t.m_headingPanel = 0;
     int root = g_feFade.m_texDict.m_textureId;
     CFeSpriteDef *text = AllocInline(root, g_feFade.m_texDict.m_layers + t.m_layer + 1);
     t.m_text = text;
     text->SetupAnchoredRect(data, anchor, &g_feFade.m_black, pivot, size);
-    if (t.m_flags & 1) {
+    if (t.m_flags & CB3TableComponent::PANEL) {
         CFeSpriteSetup *back = (CFeSpriteSetup *)AllocInline(root, g_feFade.m_texDict.m_layers + t.m_layer);
-        t.m_panel = (int)back;
-        if (t.m_flags & 2)
-            SetupPanelExInline(back, anchor, pivot, &((CFeSpriteDef *)t.m_text)->size, 0x1F, 0);
+        t.m_panel = back;
+        if (t.m_flags & CB3TableComponent::PANEL_FITS_TEXT)
+            SetupPanelExInline(back, anchor, pivot, &t.m_text->size, 0x1F, 0);
         else
             SetupPanelExInline(back, anchor, pivot, size, 0x1F, 0);
     }
@@ -897,15 +835,15 @@ void CB3ProfileMessageBoxComponent::ShowSaveSlot(int pos)
     CVec4 selected;
     selected.v = g_feFade.m_selected.v;
     SProfileRecord *rec = &g_saveGame.m_slots[pos].profile;
-#define D2020_CENTRE_Y (Raw<float>(0xF4) * 0.5f + Raw<CFeSpriteDef *>(0x88)->pos.y)
+#define D2020_CENTRE_Y (m_itemsTop * 0.5f + m_panel->pos.y)
 
     // The line of text in the box. Must stay a macro, and the pairs must not be CVec2.
 #define D2020_MESSAGE(fade, id)                                                                                    \
     do {                                                                                                           \
         SPlainVec2 pivot = { 0.5f, 0.5f };                                                                         \
         SPlainVec2 at = { 320.0f, D2020_CENTRE_Y };                                                                \
-        Raw<CFeSpriteDef *>(0x8C)->SetupTextBox(krMessageTotalWidth, (const CVec2 *)&at, (const CVec2 *)&pivot, (fade),   \
-                                                g_textBank->strings[(id) / 4], &Raw<char>(0x70), 3, 0);          \
+        m_text->SetupTextBox(krMessageTotalWidth, (const CVec2 *)&at, (const CVec2 *)&pivot, (fade),   \
+                                                g_textBank->strings[(id) / 4], &m_textParams, 3, 0);          \
     } while (0)
     if (g_feFade.m_screen == &g_screenMgr.m_myBurnoutProfileLoad) {
         if (rec->empty) {
@@ -932,14 +870,13 @@ void CB3ProfileMessageBoxComponent::ShowSaveSlot(int pos)
 
     // Statistics: the (invisible) title line first, then the table.
     D2020_MESSAGE((const CFeFade *)&hidden, 0x22C4);
-    SStatView *v = (SStatView *)this;
-    v->table.rowLine = v->rowLine;
-    v->table.colLine = v->colLine;
-    v->table.cells = v->cells[0];
-    v->table.arg = v->textBuffer;
-    v->table.maxSize = CVec2(-1.0f, -1.0f);
-    v->table.rows = 5;
-    v->table.cols = 2;
+    m_grid.rowMetrics = m_rowMetrics;
+    m_grid.colMetrics = m_colMetrics;
+    m_grid.cells = m_gridCells[0];
+    m_grid.textBuffer = m_textBuffer;
+    m_grid.maxSize = CVec2(-1.0f, -1.0f);
+    m_grid.rows = 5;
+    m_grid.cols = 2;
 
     CDateTime date;
     unsigned stamp = rec->timestamp;
@@ -948,15 +885,15 @@ void CB3ProfileMessageBoxComponent::ShowSaveSlot(int pos)
     date.ToLocalTime();
 
     float rowHeight = (float)kStatSize;
-    // The {offset, extent, flag} of each row and column. The loops must walk a pointer to `extent`.
-    float *line = &Raw<SStatLine>(0x118).extent;
+    // The {gap, size, flexible} of each row and column. The loops must walk a pointer to `size`.
+    float *line = &m_rowMetrics[0].size;
     for (int n = 5; n > 0; n--) {
         line[-1] = 0.0f;
         line[0] = rowHeight;
         *(char *)&line[1] = 0;
         line += 3;
     }
-    float *column = &Raw<SStatLine>(0x154).extent;
+    float *column = &m_colMetrics[0].size;
     for (int m = 0; m < 2; m++) {
         column[-1] = 0.0f;
         column[0] = 200.0f;
@@ -964,26 +901,26 @@ void CB3ProfileMessageBoxComponent::ShowSaveSlot(int pos)
         column += 3;
     }
 
-    Raw<const unsigned short *>(0x514) = g_textBank->strings[0x2830 / 4];
-    Raw<const unsigned short *>(0x518) = g_textBank->strings[0x2834 / 4];
-    Raw<const unsigned short *>(0x51C) = g_textBank->strings[0x2838 / 4];
-    Raw<const unsigned short *>(0x520) = g_textBank->strings[0x12F4 / 4];
-    Raw<const unsigned short *>(0x524) = g_textBank->strings[0x2840 / 4];
+    m_labelTexts[0] = g_textBank->strings[0x2830 / 4];
+    m_labelTexts[1] = g_textBank->strings[0x2834 / 4];
+    m_labelTexts[2] = g_textBank->strings[0x2838 / 4];
+    m_labelTexts[3] = g_textBank->strings[0x12F4 / 4];
+    m_labelTexts[4] = g_textBank->strings[0x2840 / 4];
 
     // Name; date of save as month/day/year.
-    Raw<const unsigned short *>(0x528) = rec->name;
+    m_valueTexts[0] = rec->name;
     unsigned month = date.m_month;
     unsigned day = date.m_day;
     unsigned year = date.m_year;
-    UTF16 *dateText = &Raw<UTF16>(0x53C);
+    UTF16 *dateText = m_dateText;
     FormatThreeNumbersW(&month, dateText, g_textBank->strings[0x2844 / 4], &day, &year);
-    Raw<const unsigned short *>(0x52C) = dateText;
+    m_valueTexts[1] = dateText;
 
     // Playing time as hours and minutes, singular or plural. Must stay one call per form.
     unsigned seconds = (unsigned)rec->playTime;
     unsigned hours = seconds / 3600;
     unsigned minutes = (seconds % 3600) / 60;
-    UTF16 *timeText = &Raw<UTF16>(0x564);
+    UTF16 *timeText = m_timeText;
     if (hours == 1) {
         if (minutes == 1)
             FormatTwoNumbersW(&hours, timeText, g_textBank->strings[0x2848 / 4], &minutes);
@@ -995,47 +932,50 @@ void CB3ProfileMessageBoxComponent::ShowSaveSlot(int pos)
         else
             FormatTwoNumbersW(&hours, timeText, g_textBank->strings[0x2854 / 4], &minutes);
     }
-    Raw<const unsigned short *>(0x530) = timeText;
+    m_valueTexts[2] = timeText;
 
     // Events unlocked and gold medals come from the live tables of the applied profile.
     ApplyProfile(rec);
     int events = g_calculatedData.NumAllEventsUnlocked();
-    UTF16 *out = &Raw<UTF16>(0x58C);
+    UTF16 *out = m_eventsText;
     if (events < 0) {
         events = -events;
         *out++ = g_minusSign;
     }
     MsgBoxDigits(out, events, g_thousandSep);
-    Raw<const unsigned short *>(0x534) = &Raw<UTF16>(0x58C);
+    m_valueTexts[3] = m_eventsText;
     int medals = g_calculatedData.m_numGold;
-    out = &Raw<UTF16>(0x5B4);
+    out = m_medalsText;
     if (medals < 0) {
         medals = -medals;
         *out++ = g_minusSign;
     }
     MsgBoxDigits(out, medals, 0);          // the game passes 0 here (no thousands separator for the medal count)
-    Raw<const unsigned short *>(0x538) = &Raw<UTF16>(0x5B4);
+    m_valueTexts[4] = m_medalsText;
 
-    // Five label/value cell pairs and their draw records (label at +0x1F0, value at +0x380).
+    // Five label/value cell pairs and their draw records. The colours must be written through
+    // pointers.
     for (int i = 0; i < 5; i++) {
-        v->text[0][i].pivot = kStatLabelPivot;
-        v->text[0][i].colour.v = selected.v;
-        v->text[0][i].text = Raw<const unsigned short *>(0x514 + i * 4);
-        v->text[0][i].height = 24.0f;
-        v->text[0][i].font = g_graphicsManager.m_font;
-        v->text[0][i].style = 0;
-        v->text[1][i].pivot = kStatValuePivot;
-        v->text[1][i].colour.v = selected.v;
-        v->text[1][i].text = Raw<const unsigned short *>(0x528 + i * 4);
-        v->text[1][i].height = 24.0f;
-        v->text[1][i].font = g_graphicsManager.m_font;
-        v->text[1][i].style = 0;
-        v->cells[i][0].draw = (void *)DrawFeCellFitB;
-        v->cells[i][0].drawText = (void *)FeDrawCellText;
-        v->cells[i][0].data = &v->text[0][i];
-        v->cells[i][1].draw = (void *)DrawFeCellFitB;
-        v->cells[i][1].drawText = (void *)FeDrawCellText;
-        v->cells[i][1].data = &v->text[1][i];
+        m_cells[0][i].pivot = kStatLabelPivot;
+        CVec4 *labelColour = &m_cells[0][i].colour;
+        labelColour->v = selected.v;
+        m_cells[0][i].text = m_labelTexts[i];
+        m_cells[0][i].height = 24.0f;
+        m_cells[0][i].font = g_graphicsManager.m_font;
+        m_cells[0][i].style = 0;
+        m_cells[1][i].pivot = kStatValuePivot;
+        CVec4 *valueColour = &m_cells[1][i].colour;
+        valueColour->v = selected.v;
+        m_cells[1][i].text = m_valueTexts[i];
+        m_cells[1][i].height = 24.0f;
+        m_cells[1][i].font = g_graphicsManager.m_font;
+        m_cells[1][i].style = 0;
+        m_gridCells[i][0].draw = (void *)DrawFeCellFitB;
+        m_gridCells[i][0].measure = (void *)FeDrawCellText;
+        m_gridCells[i][0].data = &m_cells[0][i];
+        m_gridCells[i][1].draw = (void *)DrawFeCellFitB;
+        m_gridCells[i][1].measure = (void *)FeDrawCellText;
+        m_gridCells[i][1].data = &m_cells[1][i];
     }
 
     // The panel behind the table: 400 x (5 rows), centred on the box.
@@ -1043,7 +983,7 @@ void CB3ProfileMessageBoxComponent::ShowSaveSlot(int pos)
     SPlainVec2 pivot = { 0.5f, 0.5f };
     SPlainVec2 anchor = { 320.0f, D2020_CENTRE_Y };
     PanelBehindTable(g_widgetMgr.m_table, false, (const CVec2 *)&anchor, (const CVec2 *)&pivot, (const CVec2 *)&size,
-                     &Raw<char>(0xF8), true);
+                     &m_grid, true);
     g_widgetMgr.m_table.FitToText();
 }
 

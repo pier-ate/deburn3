@@ -69,52 +69,16 @@ const float krShowDuration = krFontScaleY;                              // 0x005
 // numbers in the code below and must stay so.
 inline float UnplacedConstants327(float r) { return r * krSlideDistance + r * krFullAlpha + r * krNoTime + r * krPopupWidth; }
 
-// CB3VSelectComponent as Init uses it.
-struct C558Init
-{
-    char  m_00[0x14];
-    void *sprites[2][9];                // +0x14
-    char  m_5C[0xC4 - 0x5C];
-    float slideTime;                         // +0xC4
-};
-
 // FUNCTION: 0x000f0df0
 void CB3VSelectComponent::Init()
 {
     Register(4);
-    C558Init *d = (C558Init *)this;
     for (int i = 0; i < 9; i++) {
-        d->sprites[0][i] = 0;
-        d->sprites[1][i] = 0;
+        m_labels[i] = 0;
+        m_newLabels[i] = 0;
     }
-    d->slideTime = -1.0f;
+    m_slideTime = -1.0f;
 }
-
-// The layout of m_data (the object starts at +0x0C).
-struct C558Data
-{
-    CFeListPos   *list;                 // +0x0C
-    CMenuItem    *items;                // +0x10
-    CFeSpriteDef *sprites[18];          // +0x14 the nine lines, then their "NEW" labels
-    CFeSpriteSetup *bar;                // +0x5C
-    CFeSpriteDef *m_60;                 // +0x60 (layer)
-    char          newText[0xA8 - 0x64];
-    CFeSpriteDef *root;                 // +0xA8
-    float         hiddenX;                 // +0xAC
-    float         itemH;                // +0xB0
-    float         selectedHeight;                 // +0xB4 height of the selected item
-    float         y;                    // +0xB8
-    float         width;                // +0xBC
-    float         maxTextWidth;
-    float         slideTime;                 // +0xC4
-    float         pulseTime;                 // +0xC8
-    float         glowTime;                 // +0xCC (glow timer)
-    bool          glowFading;                 // +0xD0 (glow direction)
-    bool          fromRight;                 // +0xD1 (items slide in from the right: Setup's `flag`)
-    bool          slidingOut;                 // +0xD2
-    bool          keepSelected;                 // +0xD3
-    bool          centred;              // +0xD4
-};
 
 void DrawFeMenuText(CFeSpriteDef *spr, void *ctx);      // 0x000F29B0
 
@@ -130,12 +94,11 @@ void CB3VSelectComponent::SetupDefault(CFeListPos *list, CMenuItem *items, float
 void CB3VSelectComponent::RefreshItem(int index, bool selected, float width)
 {
     CONV_STACK_THIS();
-    C558Data &d = *(C558Data *)m_data;
     CVec2 pivot(0.0f, 0.5f);
-    float y = (d.itemH + krItemGap) * (float)index + d.y;
+    float y = (m_itemHeight + krItemGap) * (float)index + m_y;
     int style;
     float height;
-    if (d.items[index].enabled) {
+    if (m_items[index].enabled) {
         style = 2;
     } else if (selected) {
         style = 1;
@@ -143,30 +106,30 @@ void CB3VSelectComponent::RefreshItem(int index, bool selected, float width)
         style = 0;
     }
     if (selected) {
-        height = d.selectedHeight;
-        d.pulseTime = 0.0f;
+        height = m_selectedHeight;
+        m_pulseTime = 0.0f;
     } else {
-        height = d.itemH;
+        height = m_itemHeight;
     }
     CFont *font = g_graphicsManager.m_font;
-    const unsigned short *text = d.items[index].text;
+    const unsigned short *text = m_items[index].text;
     float w = HudFontTextWidth(font, text);
-    if (w * height > d.maxTextWidth)
-        height = d.maxTextWidth / w;
-    if (d.centred)
+    if (w * height > m_maxTextWidth)
+        height = m_maxTextWidth / w;
+    if (m_centred)
         pivot.x = 0.5f;
-    CFeSpriteDef *spr = d.sprites[index];
+    CFeSpriteDef *spr = m_labels[index];
     CVec2 anchor(width, y);
     spr->SetupFontText(height, g_graphicsManager.m_font, &anchor, &pivot, &(&g_feFade.colour)[style], text, DrawFeMenuText);
     CVec2 inv(1.0f / spr->size.x, 1.0f / spr->size.y);
     *(CVec2 *)&spr->textScale = inv;
     spr->m_2C = -1.0f;
-    if (d.sprites[9 + index]) {
-        wchar_t *buf = (wchar_t *)d.newText;
+    if (m_newLabels[index]) {
+        wchar_t *buf = (wchar_t *)m_newText;
         FormatTitleText(buf, (const wchar_t *)g_textBank->strings[0xF4], 0x20, false);
         CVec2 pivot2(0.5f, 1.15f);
         CVec2 pos(width, y);
-        ((CHudSprite *)d.sprites[9 + index])->SetPromptText(g_graphicsManager.m_font, &pos, &pivot2, &g_feFade.m_white, 1, 2, 0, d.itemH * 0.75f, buf, 0, FLT_MAX);
+        ((CHudSprite *)m_newLabels[index])->SetPromptText(g_graphicsManager.m_font, &pos, &pivot2, &g_feFade.m_white, 1, 2, 0, m_itemHeight * 0.75f, buf, 0, FLT_MAX);
     }
 }
 
@@ -175,21 +138,20 @@ void CB3VSelectComponent::RefreshItem(int index, bool selected, float width)
 // The order of the variables must stay.
 void CB3VSelectComponent::MoveBar(float t)
 {
-    C558Data &d = *(C558Data *)m_data;
-    int idx = d.list->pos;
-    CFeSpriteDef *item = d.sprites[idx];
+    int idx = m_list->pos;
+    CFeSpriteDef *item = m_labels[idx];
     float top = item->size.x + krSelectCursorPaddingPixels;
-    float base = d.width * 2.0f + krMenuTotalWidth;
+    float base = m_x * 2.0f + krMenuTotalWidth;
     float half = 0.0f;
     t = (top - base) * t + base;
     float diff = t - top;
     float width = diff + krBarTravel;
     float x = diff * -0.5f;
-    if (d.centred)
+    if (m_centred)
         half = item->size.x * 0.5f;
     CVec2 pivot(0.0f, 0.5f);
-    CVec2 anchor(x - half, (d.itemH + krItemGap) * (float)idx + d.y);
-    d.bar->SetupBar(&anchor, &pivot, width, d.width, t, &g_feFade.m_white);
+    CVec2 anchor(x - half, (m_itemHeight + krItemGap) * (float)idx + m_y);
+    ((CFeSpriteSetup *)m_bar)->SetupBar(&anchor, &pivot, width, m_x, t, &g_feFade.m_white);
 }
 
 // FeFreeRootSprite (0x1C1610), inline: frees a node's children, then the node itself from its parent's list.
@@ -216,7 +178,6 @@ static __forceinline void FreeRootInline(CGt2dFrame *node)
 // Slot 1: closes the menu: frees the lines, their "NEW" labels, the bar and the root node.
 void CB3VSelectComponent::Release()
 {
-    C558Data &d = *(C558Data *)m_data;
     int layer = m_layer;
     m_active = false;                   // must stand here
     int textLayer = layer + 1;
@@ -224,47 +185,45 @@ void CB3VSelectComponent::Release()
     int l3 = layer + 3;
     int i = 0;
     do {
-        if (d.sprites[i + 9]) {
-            g_feFade.m_texDict.FreeInline(d.sprites[i + 9], l3);
-            d.sprites[i + 9] = 0;
+        if (m_newLabels[i]) {
+            g_feFade.m_texDict.FreeInline(m_newLabels[i], l3);
+            m_newLabels[i] = 0;
         }
-        if (!d.sprites[i])
+        if (!m_labels[i])
             break;                      // the list ends at the first item without a sprite (0xF1E31 -> 0xF1E99)
-        g_feFade.m_texDict.FreeInline(d.sprites[i], l2);
-        d.sprites[i] = 0;
+        g_feFade.m_texDict.FreeInline(m_labels[i], l2);
+        m_labels[i] = 0;
         i++;
     } while (i < 9);
-    if (d.m_60) {
-        g_feFade.m_texDict.FreeInline(d.m_60, layer);
-        d.m_60 = 0;
+    if (m_panel) {
+        g_feFade.m_texDict.FreeInline(m_panel, layer);
+        m_panel = 0;
     }
     // the game does not test the bar for null (0xF1EE8)
-    g_feFade.m_texDict.FreeInline(d.bar, textLayer);
-    d.bar = 0;
-    FreeRootInline((CGt2dFrame *)d.root);
-    d.root = 0;
+    g_feFade.m_texDict.FreeInline(m_bar, textLayer);
+    m_bar = 0;
+    FreeRootInline((CGt2dFrame *)m_root);
+    m_root = 0;
 }
 
 // FUNCTION: 0x000f1f90
 void CB3VSelectComponent::SetItemDisabled(int index, bool disabled)
 {
-    C558Data &d = *(C558Data *)m_data;
-    d.items[index].enabled = !disabled;
-    RefreshItem(index, *(int *)(m_data + 0x98) == index, d.width);
+    m_items[index].enabled = !disabled;
+    RefreshItem(index, m_shown == index, m_x);
 }
 
 // FUNCTION: 0x000f1fc0
 // Slides the menu out (`a`; with `b` the selected line stays and fades) or in again, while the screen stays open.
 void CB3VSelectComponent::StartSlide(bool a, bool b)
 {
-    C558Data &d = *(C558Data *)m_data;
-    if (d.slideTime < 0.0f)
-        d.slideTime = 0.0f;
-    d.slidingOut = a;
-    d.keepSelected = b;
+    if (m_slideTime < 0.0f)
+        m_slideTime = 0.0f;
+    m_slidingOut = a;
+    m_keepSelected = b;
     if (!a) {
-        for (int i = 0; i < d.list->count; i++)
-            RefreshItem(i, false, d.hiddenX);
+        for (int i = 0; i < m_list->count; i++)
+            RefreshItem(i, false, m_hiddenX);
     }
 }
 
@@ -312,30 +271,28 @@ static __forceinline CGt2dFrame *FrameAddChild(CGt2dFrame *f)
 bool CB3VSelectComponent::Setup(float x, float y, float itemH, float gap, CFeListPos *list,
                           CMenuItem *items, bool b1C, float width, bool flag)
 {
-    // must be a macro, not a reference
-#define d (*(C558Data *)m_data)
-    m_active = true;                    // these two must come first
+    m_active = true;                   // these two must come first
     m_0B = false;
     int layer = m_layer;
     int l2 = layer + 2;
     int l3 = layer + 3;
     int textLayer = layer + 1;
-    *(float *)(m_data + 0xCC - 0x0C) = 0.4f;
-    d.maxTextWidth = width;
-    *(bool *)(m_data + 0xD0 - 0x0C) = false;
-    *(bool *)(m_data + 0xD1 - 0x0C) = flag;
-    d.width = x;
-    d.hiddenX = flag ? x + 320.0f : x - 320.0f;
-    d.pulseTime = -1.0f;
-    d.itemH = itemH;
-    d.list = list;
-    d.items = items;
-    *(int *)(m_data + 0xA4 - 0x0C) = -1;
-    d.selectedHeight = gap;
+    m_glowTime = 0.4f;
+    m_maxTextWidth = width;
+    m_glowFading = false;
+    m_fromRight = flag;
+    m_x = x;
+    m_hiddenX = flag ? x + 320.0f : x - 320.0f;
+    m_pulseTime = -1.0f;
+    m_itemHeight = itemH;
+    m_list = list;
+    m_items = items;
+    m_shown = -1;
+    m_selectedHeight = gap;
     CGt2dFrame *root = FrameAddChild((CGt2dFrame *)g_feFade.m_texDict.m_textureId);
-    d.root = (CFeSpriteDef *)root;
+    m_root = (CFeSpriteDef *)root;
     // must go through the member, not `root`
-    CGt2dFrame *r = (CGt2dFrame *)d.root;
+    CGt2dFrame *r = (CGt2dFrame *)m_root;
     r->pos.x = 0.0f;
     r->pos.y = 0.0f;
     r->size.x = 1.0f;
@@ -344,28 +301,27 @@ bool CB3VSelectComponent::Setup(float x, float y, float itemH, float gap, CFeLis
     r->colour.y = 1.0f;
     r->colour.z = 1.0f;
     r->colour.w = 1.0f;
-    d.y = y - ((float)d.list->count - 1.0f) * (d.itemH + krItemGap) * 0.5f;
-    for (int i = 0; i < d.list->count; i++) {
-        d.sprites[i] = g_feFade.m_texDict.Alloc((int)d.root, l2);
-        CFeSpriteDef *&title = d.sprites[9 + i];
+    m_y = y - ((float)m_list->count - 1.0f) * (m_itemHeight + krItemGap) * 0.5f;
+    for (int i = 0; i < m_list->count; i++) {
+        m_labels[i] = g_feFade.m_texDict.Alloc((int)m_root, l2);
+        CFeSpriteDef *&title = m_newLabels[i];
         CFeSpriteDef *old = title;      // must be read before the test
-        if (d.items[i].highlight && !old) {
-            title = g_feFade.m_texDict.Alloc((int)d.root, l3);
+        if (m_items[i].highlight && !old) {
+            title = g_feFade.m_texDict.Alloc((int)m_root, l3);
         } else if (old) {
             g_feFade.m_texDict.FreeInline(old, l2);    // the game frees it in layer+2 and keeps the pointer
         }
-        RefreshItem(i, false, d.hiddenX);
+        RefreshItem(i, false, m_hiddenX);
     }
-    d.bar = (CFeSpriteSetup *)g_feFade.m_texDict.Alloc((int)d.root, textLayer);
+    m_bar = g_feFade.m_texDict.Alloc((int)m_root, textLayer);
     MoveBar(0.0f);
-    d.centred = b1C;
-    d.m_60 = 0;
-    d.slidingOut = true;
-    d.keepSelected = true;
-    d.slideTime = -1.0f;
+    m_centred = b1C;
+    m_panel = 0;
+    m_slidingOut = true;
+    m_keepSelected = true;
+    m_slideTime = -1.0f;
     return true;
 }
-#undef d
 
 #include "audio/sfxplayer.h"
 
@@ -386,23 +342,22 @@ static __forceinline void C558PlaceTitle(CFeSpriteDef **title)
 }
 
 // The items other than `keep` move together to the side by (1 - t) * 320; `keep` fades and flashes.
-static __forceinline void C558SlideOut(CB3VSelectComponent *w, C558Data &d, const float &t, int keep, bool fadeTitle,
-                                       CVec2 &p)
+static __forceinline void C558SlideOut(CB3VSelectComponent *w, const float &t, int keep, bool fadeTitle, CVec2 &p)
 {
     float u = t;
-    if (*(int *)((char *)&d + 0x98) >= 0) {
-        *(int *)((char *)&d + 0x98) = -1;
+    if (w->m_shown >= 0) {
+        w->m_shown = -1;
         int i = 0;
-        if (i < d.list->count) {
+        if (i < w->m_list->count) {
             do {
                 if (i == keep) {
-                    w->RefreshItem(i, true, d.width);
-                    d.sprites[i]->m_2C = -1.0f;
+                    w->RefreshItem(i, true, w->m_x);
+                    w->m_labels[i]->m_2C = -1.0f;
                 } else {
-                    w->RefreshItem(i, false, d.width);
+                    w->RefreshItem(i, false, w->m_x);
                 }
                 i++;
-            } while (i < d.list->count);
+            } while (i < w->m_list->count);
             // ONLY-MATCHING: the same value again (volatile, equal arms)
             u = (int)w > 0 ? *(MATCH_VOLATILE const float *)&t : *(MATCH_VOLATILE const float *)&t;
         }
@@ -417,18 +372,18 @@ static __forceinline void C558SlideOut(CB3VSelectComponent *w, C558Data &d, cons
     }
     float x;
     const float off = 1.0f - u;
-    if (d.fromRight)
-        x = off * 320.0f + d.width;
+    if (w->m_fromRight)
+        x = off * 320.0f + w->m_x;
     else
-        x = d.width - off * 320.0f;
+        x = w->m_x - off * 320.0f;
     int i = 0;
-    if (d.list->count > 0) {
-        CFeSpriteDef **title = &d.sprites[9];
+    if (w->m_list->count > 0) {
+        CFeSpriteDef **title = w->m_newLabels;
         do {
             if (i != keep) {
                 CFeSpriteDef *s = title[-9];
                 p = s->pos;
-                if (d.centred && !fadeTitle)
+                if (w->m_centred && !fadeTitle)
                     p.x = x - s->size.x * 0.5f;
                 else
                     p.x = x;
@@ -437,17 +392,17 @@ static __forceinline void C558SlideOut(CB3VSelectComponent *w, C558Data &d, cons
             }
             i++;
             title++;
-        } while (i < d.list->count);
+        } while (i < w->m_list->count);
     }
     if (keep >= 0) {
-        CVec4 *colour = &d.sprites[keep]->colour;
+        CVec4 *colour = &w->m_labels[keep]->colour;
         CVec4 c = *colour;
         c.w = alpha;
         *colour = c;
         // the flash value +0x2C, which must go through the sprite's draw data (+0x20, 0xF1658)
-        float *drawData = (float *)&d.sprites[keep]->invSize;
+        float *drawData = (float *)&w->m_labels[keep]->invSize;
         drawData[3] = flash < 0.0f ? -1.0f : flash + 2.0f;
-        CFeSpriteDef *t2 = d.sprites[9 + keep];
+        CFeSpriteDef *t2 = w->m_newLabels[keep];
         if (fadeTitle && t2)
             t2->colour = c;
     }
@@ -462,46 +417,45 @@ void CB3VSelectComponent::UpdateFrame(int arg)
 {
     float dt = *(float *)&arg;
     CVec2 tmp;          // must be one variable for the function
-#define d (*(C558Data *)m_data)
-    if (d.slideTime >= 0.0f)
-        d.slideTime = dt + d.slideTime;
-    if (d.slidingOut) {
-        if (d.slideTime >= krShowDuration)
-            d.slideTime = krShowDuration;
-    } else if (d.slideTime >= krShowDuration) {
-        d.slideTime = -1.0f;
+    if (m_slideTime >= 0.0f)
+        m_slideTime = dt + m_slideTime;
+    if (m_slidingOut) {
+        if (m_slideTime >= krShowDuration)
+            m_slideTime = krShowDuration;
+    } else if (m_slideTime >= krShowDuration) {
+        m_slideTime = -1.0f;
     }
-    if (d.slideTime >= 0.0f) {
+    if (m_slideTime >= 0.0f) {
         // sliding out (0xF14A1), else in
-        if (d.slidingOut) {
-            float t = (krShowDuration - d.slideTime) / krShowDuration;
-            int keep = d.keepSelected ? (int)d.list->pos : -1;
-            C558SlideOut(this, d, t, keep, true, tmp);
+        if (m_slidingOut) {
+            float t = (krShowDuration - m_slideTime) / krShowDuration;
+            int keep = m_keepSelected ? (int)m_list->pos : -1;
+            C558SlideOut(this, t, keep, true, tmp);
             MoveBar(t);
             return;
         }
         {
-            float t = d.slideTime / krShowDuration;
-            int n = d.list->count;
+            float t = m_slideTime / krShowDuration;
+            int n = m_list->count;
             float step = 0.9f / (float)n;
             int i = 0;
             if (n > 0) {
                 do {
                     // must be indexed, with the title first
-                    CFeSpriteDef *&title = d.sprites[9 + i];
+                    CFeSpriteDef *&title = m_newLabels[i];
                     const float off = (float)i * step;
                     const float v = ClampF(t, off, krItemWindow + off);
                     float x = 1.0f - (v - off) * krInvItemSpan;
-                    CFeSpriteDef *s = d.sprites[i];
+                    CFeSpriteDef *s = m_labels[i];
                     CVec2 p = s->pos;
-                    if (d.fromRight)
-                        p.x = x * 320.0f + d.width;
+                    if (m_fromRight)
+                        p.x = x * 320.0f + m_x;
                     else
-                        p.x = d.width - x * 320.0f;
+                        p.x = m_x - x * 320.0f;
                     s->pos = p;
                     C558PlaceTitle(&title);
                     i++;
-                } while (i < d.list->count);
+                } while (i < m_list->count);
             }
             MoveBar(t);
             return;
@@ -510,29 +464,29 @@ void CB3VSelectComponent::UpdateFrame(int arg)
     switch (g_feFade.m_phase) {
     case 2: {
         // The items slide in from the side, one after another (t: 0..1 of the whole slide).
-        int n = d.list->count;
+        int n = m_list->count;
         float step = 0.9f / (float)n;
         float t = g_feFade.m_progress;
         float half = 0.0f;
         int i = 0;
         if (n > 0) {
             do {
-                CFeSpriteDef *&title = d.sprites[9 + i];
+                CFeSpriteDef *&title = m_newLabels[i];
                 float off = (float)i * step;
                 float v = ClampF(t, off, off + krItemWindow);
-                CFeSpriteDef *s = d.sprites[i];
+                CFeSpriteDef *s = m_labels[i];
                 float x = 1.0f - (v - off) * krInvItemSpan;
                 tmp = s->pos;
-                if (d.centred)
+                if (m_centred)
                     half = s->size.x * 0.5f;
-                if (d.fromRight)
-                    tmp.x = x * 320.0f + d.width - half;
+                if (m_fromRight)
+                    tmp.x = x * 320.0f + m_x - half;
                 else
-                    tmp.x = d.width - x * 320.0f - half;
+                    tmp.x = m_x - x * 320.0f - half;
                 s->pos = tmp;
                 C558PlaceTitle(&title);
                 i++;
-            } while (i < d.list->count);
+            } while (i < m_list->count);
         }
         MoveBar(t);
         return;
@@ -541,76 +495,75 @@ void CB3VSelectComponent::UpdateFrame(int arg)
     case 5: {
         CVec4 glow = g_feFade.m_white;      // the root's colour, alpha set below
         float a;
-        a = d.glowTime;
-        if (d.glowFading) {
+        a = m_glowTime;
+        if (m_glowFading) {
             a -= dt;
-            d.glowTime = a;
+            m_glowTime = a;
             if (a <= 0.0f) {
                 a = 0.0f;
-                d.glowTime = a;
+                m_glowTime = a;
             } else {
                 a *= krInvFontScaleX;
             }
         } else {
             a += dt;
-            d.glowTime = a;
+            m_glowTime = a;
             if (a >= 0.4f) {
                 a = 1.0f;
-                d.glowTime = 0.4f;
+                m_glowTime = 0.4f;
             } else {
                 a *= krInvFontScaleX;
             }
         }
         glow.w = a;
-        d.root->colour = glow;
-        int &sel = *(int *)(m_data + 0xA4 - 0x0C);
-        if ((int)d.list->pos != sel) {
+        m_root->colour = glow;
+        int &sel = m_shown;
+        if ((int)m_list->pos != sel) {
             if (sel < 0) {
                 int i = 0;
-                if (d.list->count > 0) {
-                    CFeSpriteDef **title = &d.sprites[9];
+                if (m_list->count > 0) {
+                    CFeSpriteDef **title = m_newLabels;
                     do {
                         CFeSpriteDef *s = title[-9];
                         tmp = s->pos;
-                        if (d.centred)
-                            tmp.x = d.width - s->size.x * 0.5f;
+                        if (m_centred)
+                            tmp.x = m_x - s->size.x * 0.5f;
                         else
-                            tmp.x = d.width;
+                            tmp.x = m_x;
                         s->pos = tmp;
                         C558PlaceTitle(title);
                         i++;
                         title++;
-                    } while (i < d.list->count);
+                    } while (i < m_list->count);
                 }
             } else {
-                RefreshItem(sel, false, d.width);
+                RefreshItem(sel, false, m_x);
             }
             g_sfx.PlayVertical();
-            const float width = d.width;
-            sel = d.list->pos;
+            const float width = m_x;
+            sel = m_list->pos;
             RefreshItem(sel, true, width);
             MoveBar(1.0f);
             // ONLY-MATCHING: dt again (volatile, equal arms)
             dt = (int)this > 0 ? *(MATCH_VOLATILE float *)&arg : *(MATCH_VOLATILE float *)&arg;
         }
-        if (d.pulseTime < 0.0f)
+        if (m_pulseTime < 0.0f)
             return;
-        d.pulseTime = dt + d.pulseTime;
-        float flash = d.pulseTime;           // must be a local
-        d.sprites[sel]->m_2C = flash < 0.4f ? flash * krInvFontScaleY : -1.0f;
+        m_pulseTime = dt + m_pulseTime;
+        float flash = m_pulseTime;           // must be a local
+        m_labels[sel]->m_2C = flash < 0.4f ? flash * krInvFontScaleY : -1.0f;
         return;
     }
     case 3:
     case 4: {
         float progress = g_feFade.m_progress;
-        int keep = g_feFade.m_phase == 3 ? (int)d.list->pos : -1;
-        C558SlideOut(this, d, progress, keep, false, tmp);
+        int keep = g_feFade.m_phase == 3 ? (int)m_list->pos : -1;
+        C558SlideOut(this, progress, keep, false, tmp);
         MoveBar(progress);
         return;
     }
     }
 }
-#undef d
 
 // The same without `flag` (used by modeselect.cpp).
 void CB3VSelectComponent::Setup(float x, float y, float itemH, float gap, short *cursor, CMenuItem *items, bool flag,

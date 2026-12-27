@@ -176,7 +176,7 @@ void CB3MyBurnoutSettingsControllerPage::Update()
         else
             slot = m_cursor;
         g_game.padSwitch[slot] = !g_game.padSwitch[slot];
-        unsigned char type = ((unsigned char *)g_widgetMgr.m_vOptionsSelect.m_body)[m_cursor * 0x14 + 0xD];
+        unsigned char type = g_widgetMgr.m_vOptionsSelect.Items()[m_cursor].type;
         if (type != 0 && type != 6)
             g_widgetMgr.m_vOptionsSelect.SetItem(m_cursor, (int)!g_game.padSwitch[slot], krItemTextCentreX[type]);
         g_sfx.PlayVertical();

@@ -44,35 +44,35 @@ inline bool CB3TextComponent::BuildText(bool mode, const CVec2 *textPos, const C
         g_feTextBoxParams.a = -1;
         g_feTextBoxParams.b = -1;
         // Must go through the member, not a local pointer.
-        Raw<CFeSpriteDef *>(0x30) = g_feFade.m_texDict.Alloc(root, m_layer + 1);
-        Raw<CFeSpriteDef *>(0x30)->SetupTextBox(a8, textPos, textPivot, &g_feFade, text,
+        m_text = g_feFade.m_texDict.Alloc(root, m_layer + 1);
+        m_text->SetupTextBox(a8, textPos, textPivot, &g_feFade, text,
                           &g_feTextBoxParams, a9, 0);
     } else if ((char)a10) {
         CFeSpriteDef *spr = g_feFade.m_texDict.Alloc(root, m_layer + 1);
-        Raw<CFeSpriteDef *>(0x30) = spr;
+        m_text = spr;
         ((CHudSprite *)spr)->SetPromptText(g_graphicsManager.m_font, textPos, textPivot, &g_feFade.m_white, 1, 0, 0, height, (const wchar_t *)text, 0, FLT_MAX);
     } else {
         // Must be stored first and read back from the member.
-        Raw<CFeSpriteDef *>(0x30) = g_feFade.m_texDict.Alloc(root, m_layer + 1);
-        SetupStyledTextInline(Raw<CFeSpriteDef *>(0x30), height, 1, text, CVec2(2.0f, 2.0f), textPos, textPivot,
+        m_text = g_feFade.m_texDict.Alloc(root, m_layer + 1);
+        SetupStyledTextInline(m_text, height, 1, text, CVec2(2.0f, 2.0f), textPos, textPivot,
                               &g_feFade.colour, g_graphicsManager.m_font);
     }
-    Raw<void *>(0x34) = 0;
+    m_panel = 0;
     return true;
 }
 
 // The same as Release 0xEDD80 (textpanel.cpp): frees the text and the panel.
 inline void CB3TextComponent::ReleaseInline()
 {
-    void *a = Raw<void *>(0x30);
+    CFeSpriteDef *text = m_text;
     m_active = false;
-    g_feFade.m_texDict.Free(m_layer + 1, a);
-    void *b = Raw<void *>(0x34);
-    if (b) {
-        g_feFade.m_texDict.Free(m_layer, b);
-        Raw<void *>(0x34) = 0;
+    g_feFade.m_texDict.Free(m_layer + 1, text);
+    CFeSpriteDef *panel = m_panel;
+    if (panel) {
+        g_feFade.m_texDict.Free(m_layer, panel);
+        m_panel = 0;
     }
-    Raw<void *>(0x30) = 0;
+    m_text = 0;
 }
 
 inline bool CB3TextComponent::ShowTextPanel(int flags, const CVec2 *textPos, const CVec2 *textPivot,
@@ -82,7 +82,7 @@ inline bool CB3TextComponent::ShowTextPanel(int flags, const CVec2 *textPos, con
     int root = g_feFade.m_texDict.m_textureId;
     bool ok = BuildText(mode, textPos, textPivot, (const unsigned short *)text, height, unused, a9, a10);
     CFeSpriteSetup *panel = (CFeSpriteSetup *)g_feFade.m_texDict.Alloc(root, m_layer);
-    Raw<CFeSpriteSetup *>(0x34) = panel;
+    m_panel = panel;
     panel->SetupPanelEx(anchor, pivot, size, flags | 0x18, 0);
     return ok;
 }

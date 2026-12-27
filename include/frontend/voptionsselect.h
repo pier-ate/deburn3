@@ -4,14 +4,27 @@
 #define FRONTEND_VOPTIONSSELECT_H
 
 #include "frontend/feheap.h"
+#include "frontend/felist.h"
 
-struct CItem4C8                         // an entry of the menu at CB3VOptionsSelectComponent::m_body
+struct CFeSpriteDef;
+
+// A row of the menu: what the screens fill in as an SMenuBody (menudesc.h).
+struct COptionsItem
 {
-    char          m_00[0x0D];
-    unsigned char type;                 // +0x0D 0 = action, 6 = separator, 7/8 = no colour
-    bool          disabled;             // +0x0E
-    char          m_0F[0x14 - 0x0F];
+    const unsigned short *label;        // +0x00
+    unsigned short       *shortened;    // +0x04 room for a value text that is too long, or 0
+    union                               // +0x08 the texts of the values, by type
+    {
+        const unsigned short        *text;      // 1, 2
+        const unsigned short *const *texts;     // 3
+        const int                   *textIds;   // 4
+    };
+    unsigned char         value;        // +0x0C
+    unsigned char         type;         // +0x0D 0 = action, 5 = number, 6 = yes / no, 7 = volume, 8 = balance
+    bool                  disabled;     // +0x0E
+    char                  m_0F[0x14 - 0x0F];
 };
+typedef char CheckSize_COptionsItem[sizeof(COptionsItem) == 0x14 ? 1 : -1];
 
 class CB3VOptionsSelectComponent : public CFeWidget
 {
@@ -44,20 +57,26 @@ public:
     // item, frees) the two arrow sprites at m_leftArrow/m_rightArrow beside the item; this=EAX, item on the
     // stack, x=XMM5, ret 4.
     void UpdateArrows(int item, float x);
-    // The item records at m_body (0x14 bytes each).
-    struct CItem4C8 *Items() const { return (struct CItem4C8 *)m_body; }
+    COptionsItem *Items() const { return m_items; }
 
-
-    int   m_header;
-    int   m_body;
-    void *m_lists[4][9];                // +0x14
-    int   m_leftArrow;
-    int   m_rightArrow;
-    void *m_extra[9];                   // +0xAC
-    int   m_bar;
-    int   m_valueNode;
-    int   m_root;
-    char  m_DC[0xF0 - 0xDC];
+    CFeListPos    *m_list;              // +0x0C the selected row and the number of rows (the screen's SMenuHeader)
+    COptionsItem  *m_items;             // +0x10
+    CFeSpriteDef  *m_labels[9];         // +0x14 (layer + 1)
+    CFeSpriteDef  *m_boxes[9];          // +0x38 behind the values (layer + 2)
+    CFeSpriteDef  *m_values[9];         // +0x5C (layer + 3)
+    CFeSpriteDef  *m_levels[9];         // +0x80 the notches of a volume or balance (layer + 4)
+    CFeSpriteDef  *m_leftArrow;         // +0xA4 beside the value of the selected row
+    CFeSpriteDef  *m_rightArrow;        // +0xA8
+    unsigned short *m_numbers[9];       // +0xAC the texts of the numbers (type 5)
+    CFeSpriteDef  *m_bar;               // +0xD0 behind the selected row
+    CFeSpriteDef  *m_valueNode;         // +0xD4 root node of the value texts
+    CFeSpriteDef  *m_root;              // +0xD8 root node of everything else
+    int            m_shown;             // +0xDC the row shown as selected, or -1
+    float          m_flashTime;         // +0xE0 the label's flash after a move, 0 to 0.4 (-1 = none)
+    float          m_top;               // +0xE4 the height of row 0
+    float          m_arrowTime;         // +0xE8 the arrows move out and back, 0.4 s each way
+    float          m_arrowDirection;    // +0xEC 1 or -1
 };
+typedef char CheckSize_CB3VOptionsSelectComponent[sizeof(CB3VOptionsSelectComponent) == 0xF0 ? 1 : -1];
 
 #endif

@@ -71,12 +71,12 @@ bool __stdcall PrepareEventPointsPage(CB3EventPointsPage *screen, int mode)
 // Accept first hurries the widget to its end, and leaves the screen once it is there.
 void CB3EventPointsPage::Update()
 {
-    bool b = g_widgetMgr.m_postEvent.m_active && !g_widgetMgr.m_postEvent.m_1c8[0x3C];
+    bool b = g_widgetMgr.m_postEvent.m_active && !g_widgetMgr.m_postEvent.m_finished;
     g_widgetMgr.m_prompts.Raw<bool>(0xAC) = b;
     if (g_feFade.m_phase == 5) {
         if (b) {
             if (g_game.input.MenuAccept(0))
-                *(float *)&g_widgetMgr.m_postEvent.m_clock = krPopupWidth;
+                g_widgetMgr.m_postEvent.m_clock = krPopupWidth;
         } else if (g_game.input.MenuAccept(0)) {
             BeginScreenExit(false);
         }

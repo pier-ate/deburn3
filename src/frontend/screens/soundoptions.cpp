@@ -330,13 +330,13 @@ void CB3MyBurnoutSettingsAudioPage::ShowRowValue(int i)
     case 1:
         volume = g_optionMusicVolume;
         value = volume / 5;
-        g_widgetMgr.m_vOptionsSelect.Items()[i].m_00[0xc] = (char)value;
+        g_widgetMgr.m_vOptionsSelect.Items()[i].value = (unsigned char)value;
         type = g_widgetMgr.m_vOptionsSelect.Items()[i].type;
         break;
     case 0:
         volume = g_audioVolumeB;
         value = volume / 5;
-        g_widgetMgr.m_vOptionsSelect.Items()[i].m_00[0xc] = (char)value;
+        g_widgetMgr.m_vOptionsSelect.Items()[i].value = (unsigned char)value;
         type = g_widgetMgr.m_vOptionsSelect.Items()[i].type;
         break;
     default:

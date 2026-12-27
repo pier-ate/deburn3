@@ -78,22 +78,22 @@ void CB3ConnectionAnimationComponent::Init()
     g_feFade.m_nextLayer += 2;
     m_next = g_feFade.m_widgets;
     g_feFade.m_widgets = this;
-    Raw<CVec4>(0x70) = MakeColour(0.0f, 0.0f, 0.0f, 0.5f);
-    Raw<CVec4>(0x80) = MakeColour(0.6f, 0.6f, 0.6f, 1.0f);
-    Raw<CVec4>(0x90) = MakeColour(krDimShade, krDimShade, krDimShade, 1.0f);
-    Raw<CVec4>(0xa0) = MakeColour(krDimShade, krDimShade, krDimShade, 1.0f);
-    Raw<CVec4>(0xb0) = MakeColour(krDimShade, krDimShade, krDimShade, 1.0f);
-    Raw<CVec4>(0xc0) = MakeColour(0.6f, 0.6f, 0.6f, 1.0f);
-    Raw<CVec4>(0xd0) = MakeColour(0.6f, 0.6f, 0.6f, 0.5f);
-    Raw<float>(0xe0) = 0.0f;
-    Raw<int>(0x60) = 0;
-    Raw<int>(0x64) = -1;
-    Raw<int>(0x68) = -2;
-    Raw<int>(0x6c) = -3;
-    Raw<int>(0x50) = 0;
-    Raw<int>(0x54) = -1;
-    Raw<int>(0x58) = -2;
-    Raw<int>(0x5c) = -3;
+    m_colours[0] = MakeColour(0.0f, 0.0f, 0.0f, 0.5f);
+    m_colours[1] = MakeColour(0.6f, 0.6f, 0.6f, 1.0f);
+    m_colours[2] = MakeColour(krDimShade, krDimShade, krDimShade, 1.0f);
+    m_colours[3] = MakeColour(krDimShade, krDimShade, krDimShade, 1.0f);
+    m_colours[4] = MakeColour(krDimShade, krDimShade, krDimShade, 1.0f);
+    m_colours[5] = MakeColour(0.6f, 0.6f, 0.6f, 1.0f);
+    m_colours[6] = MakeColour(0.6f, 0.6f, 0.6f, 0.5f);
+    m_time = 0.0f;
+    m_startState[0] = 0;
+    m_startState[1] = -1;
+    m_startState[2] = -2;
+    m_startState[3] = -3;
+    m_blockState[0] = 0;
+    m_blockState[1] = -1;
+    m_blockState[2] = -2;
+    m_blockState[3] = -3;
 }
 
 static __forceinline void SetZero4(CVec4 &c)
@@ -120,7 +120,7 @@ static __forceinline int MaxOutOfLine(int a, const int &b)
     return Max(a, b);
 }
 #pragma inline_depth()
-// Must take a reference: with a plain `st == 1` the compiler works out FE_B8_COL(st) below, which the game does not.
+// Must take a reference: with a plain `st == 1` the compiler works out m_colours[st] below, which the game does not.
 static __forceinline bool IsLerpState(const int &s)
 {
     return s == 1;
@@ -130,9 +130,6 @@ static __forceinline bool IsLerpState(const int &s)
 // Slot 0: every 0.2 s each block goes on by one state (0 dark, 1 to 4 lit and fading, 5 and 6 the flash of all blocks at the
 // end); in between the colours blend. A block is a pair of sprites (+0x10 on), with a second pair over it for the flash
 // (+0x30 on). The loops must stay as they are.
-#define FE_B8_STATE     ((int *)((char *)this + 0x50))
-#define FE_B8_COL(k)    (((CVec4 *)((char *)this + 0x70))[k])
-#define FE_B8_TIMER     (*(float *)((char *)this + 0xe0))
 #pragma inline_depth(0)
 #pragma inline_depth()
 void CB3ConnectionAnimationComponent::UpdateFrame(int arg)
@@ -140,87 +137,84 @@ void CB3ConnectionAnimationComponent::UpdateFrame(int arg)
     if (g_feFade.m_phase != 5)
         return;
     CVec4 zero;
-    FE_B8_TIMER += g_timeStep;
-    if (FE_B8_TIMER > krStepTime) {
-        int *sp = FE_B8_STATE;
-        CFeSpriteDef **pp = (CFeSpriteDef **)((char *)this + 0x14);
+    m_time += g_timeStep;
+    if (m_time > krStepTime) {
+        int *sp = m_blockState;
+        CFeSpriteDef **pp = &m_sprites[2];
         for (int n = 4; n != 0; n--, sp++, pp += 2) {
             ++*sp;
-            if (FE_B8_STATE[0] == 5) {
-                FE_B8_STATE[1] = 5;
-                FE_B8_STATE[2] = 5;
-                FE_B8_STATE[3] = 5;
+            if (m_blockState[0] == 5) {
+                m_blockState[1] = 5;
+                m_blockState[2] = 5;
+                m_blockState[3] = 5;
             }
             if (*sp == 7)
                 *sp = sp[4];
             switch (MaxOutOfLine(0, *sp)) {
             case 0:
-                pp[-1]->colour = FE_B8_COL(0);
-                pp[0]->colour = FE_B8_COL(0);
+                pp[-1]->colour = m_colours[0];
+                pp[0]->colour = m_colours[0];
                 SetZero4(zero);
                 pp[7]->colour = zero;
                 pp[8]->colour = Zero4();
                 break;
             case 1:
-                pp[-1]->colour = FE_B8_COL(1);
-                pp[0]->colour = FE_B8_COL(1);
+                pp[-1]->colour = m_colours[1];
+                pp[0]->colour = m_colours[1];
                 break;
             case 2:
-                pp[-1]->colour = FE_B8_COL(2);
-                pp[0]->colour = FE_B8_COL(2);
+                pp[-1]->colour = m_colours[2];
+                pp[0]->colour = m_colours[2];
                 break;
             case 3:
-                pp[-1]->colour = FE_B8_COL(3);
-                pp[0]->colour = FE_B8_COL(3);
+                pp[-1]->colour = m_colours[3];
+                pp[0]->colour = m_colours[3];
                 break;
             case 4:
-                pp[-1]->colour = FE_B8_COL(4);
-                pp[0]->colour = FE_B8_COL(4);
+                pp[-1]->colour = m_colours[4];
+                pp[0]->colour = m_colours[4];
                 break;
             case 5:
-                pp[-1]->colour = FE_B8_COL(0);
-                pp[0]->colour = FE_B8_COL(0);
-                pp[7]->colour = FE_B8_COL(5);
-                pp[8]->colour = FE_B8_COL(5);
+                pp[-1]->colour = m_colours[0];
+                pp[0]->colour = m_colours[0];
+                pp[7]->colour = m_colours[5];
+                pp[8]->colour = m_colours[5];
                 break;
             case 6:
-                pp[7]->colour = FE_B8_COL(6);
-                pp[8]->colour = FE_B8_COL(6);
+                pp[7]->colour = m_colours[6];
+                pp[8]->colour = m_colours[6];
                 break;
             }
         }
-        FE_B8_TIMER = 0.0f;
+        m_time = 0.0f;
     } else {
-        CFeSpriteDef **pp = (CFeSpriteDef **)((char *)this + 0x14);
+        CFeSpriteDef **pp = &m_sprites[2];
         for (int i = 0; i < 4; i++, pp += 2) {
-            int st = FE_B8_STATE[i];
-            if (IsLerpState(FE_B8_STATE[i])) {
-                CVec4 c = Lerp(FE_B8_COL(st), FE_B8_COL(st + 1), FE_B8_TIMER * 5.0f);
+            int st = m_blockState[i];
+            if (IsLerpState(m_blockState[i])) {
+                CVec4 c = Lerp(m_colours[st], m_colours[st + 1], m_time * 5.0f);
                 pp[-1]->colour = c;
                 pp[0]->colour = c;
             }
         }
-        if (FE_B8_STATE[0] == 5) {
-            pp = (CFeSpriteDef **)((char *)this + 0x34);
+        if (m_blockState[0] == 5) {
+            pp = &m_sprites[10];
             for (int i = 0; i < 4; i++, pp += 2) {
-                CVec4 c = Lerp(FE_B8_COL(FE_B8_STATE[i]), FE_B8_COL(FE_B8_STATE[i] + 1), FE_B8_TIMER * 5.0f);
+                CVec4 c = Lerp(m_colours[m_blockState[i]], m_colours[m_blockState[i] + 1], m_time * 5.0f);
                 pp[-1]->colour = c;
                 pp[0]->colour = c;
             }
-        } else if (FE_B8_STATE[0] == 6) {
+        } else if (m_blockState[0] == 6) {
             for (int i = 0; i < 4; i++) {
-                CFeSpriteDef **pp = (CFeSpriteDef **)((char *)this + 0x34) + i * 2;
+                CFeSpriteDef **pp = &m_sprites[10] + i * 2;
                 SetZero4(zero);
-                CVec4 c = Lerp(FE_B8_COL(FE_B8_STATE[i]), zero, FE_B8_TIMER * 5.0f);
+                CVec4 c = Lerp(m_colours[m_blockState[i]], zero, m_time * 5.0f);
                 pp[-1]->colour = c;
                 pp[0]->colour = c;
             }
         }
     }
 }
-#undef FE_B8_STATE
-#undef FE_B8_COL
-#undef FE_B8_TIMER
 
 
 // FUNCTION: 0x000c28b0 ?Release@CB3ConnectionAnimationComponent@@UAEXXZ
@@ -228,7 +222,7 @@ void CB3ConnectionAnimationComponent::UpdateFrame(int arg)
 // before m_active is set and freed with Free, not FreeInline.
 void CB3ConnectionAnimationComponent::Release()
 {
-    void **spr = (void **)((char *)this + 0x0c);
+    CFeSpriteDef **spr = m_sprites;
     void *first = spr[0];
     m_active = false;
     g_feFade.m_texDict.Free(m_layer, first);

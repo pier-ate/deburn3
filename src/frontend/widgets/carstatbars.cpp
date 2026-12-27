@@ -78,7 +78,7 @@ inline float UnplacedConstants288(float r) { return r * krCursorValue205 + r * k
 int CCarouselView::SlotIndex(int slot)
 {
     if (m_state != 3 && m_state != 4) {
-        CFeLobbyRow *e = (CFeLobbyRow *)((char *)this + slot * 12);
+        CFeLobbyRow *e = (CFeLobbyRow *)((char *)this + slot * 12);     // ONLY-MATCHING: not &m_entries[slot]
         int n = 0;
         if (e->player)
             n = e->player->count;

@@ -57,15 +57,15 @@ bool CB3TableComponent::Prepare(bool panel, const CVec2 *anchor, const CVec2 *pi
         m_flags = 1;
     if (panelBox)
         m_flags |= 2;
-    Raw<int>(0x1C) = 0;
+    m_headingPanel = 0;
     CFeSpriteDef *text = g_feFade.m_texDict.Alloc(root, m_layer + 1);
     m_text = text;
     text->SetupAnchoredRect(data, anchor, &g_feFade.m_black, pivot, size);
     if (m_flags & 1) {
         CFeSpriteSetup *back = (CFeSpriteSetup *)g_feFade.m_texDict.Alloc(root, m_layer);
-        m_panel = (int)back;
+        m_panel = back;
         if (m_flags & 2)
-            back->SetupPanelEx(anchor, pivot, &((CFeSpriteDef *)m_text)->size, 0x1F, 0);
+            back->SetupPanelEx(anchor, pivot, &m_text->size, 0x1F, 0);
         else
             back->SetupPanelEx(anchor, pivot, size, 0x1F, 0);
     }

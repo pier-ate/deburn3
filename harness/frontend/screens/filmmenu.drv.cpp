@@ -48,7 +48,7 @@ bool CB3VSelectComponent::Setup(float x, float y, float itemH, float gap, CFeLis
     g_feSink[3] = 1 << flag;
     g_feSink[5] = (int)this;
     g_clob();
-    m_data[0] = (char)g_feSink[4];
+    *(char *)&m_list = (char)g_feSink[4];
     g_feSink[0] = (int)(x + y + itemH + gap + width);
     g_feSink[1] = *cursor;
     g_feSink[2] = (int)items;

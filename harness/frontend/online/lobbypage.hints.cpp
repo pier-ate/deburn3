@@ -39,18 +39,17 @@ bool CB3PromptsComponent::Prepare(unsigned __int64 ab, int c)
     ALIGN_NEED();       // esc163: NEED in the game (its plain callers 0x70400/0x70ED0 pad for it)
     HnFast(0, c);       // esc213: c in EDX (2nd arg of a pinned __fastcall sink); `g_hnSink[6] = c` built c=EAX
     g_hnClob();
-    g_hnSink[7] = a + b + m_data[0];
+    g_hnSink[7] = a + b + m_0c[0];
     return true;
 }
 
 // 0xF1F90 CB3VSelectComponent::SetItemDisabled: this=EAX, disabled=CL, index=EDX.
-// esc213: the matched body (src/frontend/widgets/vselect.cpp) with raw offsets; the old sink
+// esc213: the matched body (src/frontend/widgets/vselect.cpp); the old sink
 // stand-in built index on the stack, callee-pop (standinaudit DIFF).
 void CB3VSelectComponent::SetItemDisabled(int index, bool disabled)
 {
-    char *items = *(char **)(m_data + 4);                       // +0x10
-    items[index * 8 + 4] = !disabled;
-    RefreshItem(index, *(int *)(m_data + 0x98) == index, *(float *)(m_data + 0xB0));
+    m_items[index].enabled = !disabled;
+    RefreshItem(index, m_shown == index, m_x);
 }
 
 // 0xF1160 CB3VSelectComponent::RefreshItem: this and index on the stack, selected=CL, width=XMM5, ret 8.

@@ -63,21 +63,6 @@ const CVec2 kViewEnd(krMenuTotalWidth, krLayoutSizeY - krPromptBarHeight); // 0x
 // Never called: it only keeps constants in the file that the game's file has too.
 inline float UnplacedConstants293(float r) { return r * krLongestText + r * krFullFade; }
 
-// The layout of m_data (the object starts at +0x0C).
-struct C518Data
-{
-    CFeSpriteDef *sprites[32];          // +0x0C
-    CFeSpriteDef *current;              // +0x8C
-    CGt2dFrame      *root;                 // +0x90
-    int           nextLine;                 // the next line of the table, -1 = no more
-    unsigned int  counter;              // +0x98 lines so far
-    float         timeToNextLine;                 // seconds until the next line
-    float         endTimer;                 // +0xA0 the clock of the end, -1 = not running
-    float         value;                // +0xA4 speed in pixels per second
-    float         target;               // +0xA8 the speed it changes to
-    int           state;                // +0xAC 0 scrolling, 1 waiting, 2 fading out, 3 done
-};
-
 // FeFreeRootSprite (0x1C1610), inline: frees a node's children, then the node itself from its parent's list.
 static __forceinline void FeFreeNodeInline(CGt2dFrame *node)
 {
@@ -150,27 +135,26 @@ static __forceinline CGt2dFrame *FeAddChildInline(CGt2dFrame *parent)
 }
 
 // FUNCTION: 0x000c3370
-// Opens the credits at their first line, or at the fourth when `startInState3` is set (the name is wrong: it sets nextLine,
+// Opens the credits at their first line, or at the fourth when `startInState3` is set (the name is wrong: it sets m_nextLine,
 // not the state). They are cut off by a node over the movie's picture (0x406EC0 to 0x570410).
 bool CB3CreditsComponent::Prepare(bool startInState3)
 {
-    // C518Data's members, but they must be reached from `this`, not through a C518Data reference.
     m_active = true;
     m_0B = false;
     CGt2dFrame *parent = (CGt2dFrame *)g_feFade.m_texDict.m_textureId;
-    *(float *)((char *)this + 0xA0) = -1.0f;    // endTimer
-    *(float *)((char *)this + 0x9C) = 0.0f;     // timeToNextLine
-    *(int *)((char *)this + 0x94) = 0;          // nextLine
-    *(int *)((char *)this + 0x98) = 0;          // counter
-    *(int *)((char *)this + 0x8C) = 0;          // current
-    *(int *)((char *)this + 0xAC) = 0;          // state
-    *(float *)((char *)this + 0xA4) = krLowTarget;    // value
-    *(float *)((char *)this + 0xA8) = krLowTarget;    // target
+    m_endTime = -1.0f;
+    m_lineTime = 0.0f;
+    m_nextLine = 0;
+    m_counter = 0;
+    m_current = 0;
+    m_state = 0;
+    m_speed = krLowTarget;
+    m_targetSpeed = krLowTarget;
     if (startInState3)
-        *(int *)((char *)this + 0x94) = 3;
+        m_nextLine = 3;
     for (int i = 0; i < 32; i++)
-        ((CFeSpriteDef **)((char *)this + 0x0C))[i] = 0;
-    CGt2dFrame *&rootRef = *(CGt2dFrame **)((char *)this + 0x90);
+        m_sprites[i] = 0;
+    CGt2dFrame *&rootRef = m_root;
     rootRef = FeAddChildInline(parent);
     CGt2dFrame *node = rootRef;
     node->pos.x = 0.0f;
@@ -196,15 +180,15 @@ void CB3CreditsComponent::UpdateFrame(int arg)
 {
     float dt = *(float *)& arg;
     UpdateScroll(arg);
-    if ((*(C518Data *)m_data).value != (*(C518Data *)m_data).target) {
+    if (m_speed != m_targetSpeed) {
         union { float f; unsigned int u; } s;
-        s.f = (*(C518Data *)m_data).target - (*(C518Data *)m_data).value;
+        s.f = m_targetSpeed - m_speed;
         s.u = (s.u & 0xbf800000) | 0x3f800000;
         dt = s.f * dt;
-        if (Abs(dt) > Abs((*(C518Data *)m_data).target - (*(C518Data *)m_data).value))
-            (*(C518Data *)m_data).value = (*(C518Data *)m_data).target;
+        if (Abs(dt) > Abs(m_targetSpeed - m_speed))
+            m_speed = m_targetSpeed;
         else
-            (*(C518Data *)m_data).value = dt + (*(C518Data *)m_data).value;
+            m_speed = dt + m_speed;
     }
 }
 
@@ -212,9 +196,8 @@ void CB3CreditsComponent::UpdateFrame(int arg)
 // Slot 1: closes the credits.
 void CB3CreditsComponent::Release()
 {
-    C518Data &d = *(C518Data *)m_data;
     m_active = false;
-    CFeSpriteDef **p = d.sprites;
+    CFeSpriteDef **p = m_sprites;
     int n = 32;
     do {
         if (*p) {
@@ -223,7 +206,7 @@ void CB3CreditsComponent::Release()
         }
         p++;
     } while (--n);
-    CGt2dFrame *&rootRef = *(CGt2dFrame **)((char *)this + 0x90);
+    CGt2dFrame *&rootRef = m_root;
     FeFreeNodeInline(rootRef);
     rootRef = 0;
 }
@@ -248,51 +231,50 @@ static __forceinline void C518UpdateTarget(CB3CreditsComponent *w)
 // FUNCTION: 0x000c36f0 ?UpdateScroll@CB3CreditsComponent@@QAEXH@Z
 // The credits' frame. State 0 scrolls the lines up and adds the next one when it is due; after the last line has had time
 // to come up, state 1 holds the picture for 3 s, state 2 fades the lines (and has the movie darkened: m_fadeTime of the
-// background) and state 3 is the end. `arg` holds a float. The sprites must be read from `this` + 0x0C, not m_data.
+// background) and state 3 is the end. `arg` holds a float.
 void CB3CreditsComponent::UpdateScroll(int arg)
 {
-    C518Data &d = *(C518Data *)m_data;
     float dt = *(float *)&arg;
-    switch ((unsigned int)d.state) {
+    switch ((unsigned int)m_state) {
     case 0:
-        if (d.endTimer != -1.0f) {
-            d.endTimer -= dt;
-            if (d.endTimer < 0.0f) {
-                d.state = 1;
-                d.endTimer = krShowTime;
+        if (m_endTime != -1.0f) {
+            m_endTime -= dt;
+            if (m_endTime < 0.0f) {
+                m_state = 1;
+                m_endTime = krShowTime;
             }
         }
-        if (d.timeToNextLine > 0.0f) {
-            d.timeToNextLine -= dt;
-            if (d.timeToNextLine <= 0.0f)
-                d.timeToNextLine = 0.0f;
+        if (m_lineTime > 0.0f) {
+            m_lineTime -= dt;
+            if (m_lineTime <= 0.0f)
+                m_lineTime = 0.0f;
         } else {
             C518UpdateTarget(this);
         }
         {
-            float step = d.value * dt;
+            float step = m_speed * dt;
             for (int i = 0; i < 32; i++)
-                C518ScrollSprite(((CFeSprite **)((char *)this + 0x0C))[i], step);
+                C518ScrollSprite((CFeSprite *)m_sprites[i], step);
         }
         break;
     case 1:
-        d.endTimer -= dt;
-        if (d.endTimer <= 0.0f) {
-            d.state = 2;
-            d.endTimer = krFadeInTime;
+        m_endTime -= dt;
+        if (m_endTime <= 0.0f) {
+            m_state = 2;
+            m_endTime = krFadeInTime;
             g_widgetMgr.m_background.m_fadeTime = (float)g_creditsMovieTime * 0.001f + krFadeInTime;
         }
         break;
     case 2: {
-        d.endTimer -= dt;
-        float alpha = d.endTimer;
+        m_endTime -= dt;
+        float alpha = m_endTime;
         if (alpha <= 0.0f) {
-            d.endTimer = krFadeOutTime;
-            d.state = 3;
+            m_endTime = krFadeOutTime;
+            m_state = 3;
             alpha = 0.0f;
         }
         for (int i = 0; i < 32; i++) {
-            CFeSprite *s = ((CFeSprite **)((char *)this + 0x0C))[i];
+            CFeSpriteDef *s = m_sprites[i];
             if (s) {
                 CVec4 c = s->colour;
                 c.w = alpha;
@@ -302,9 +284,9 @@ void CB3CreditsComponent::UpdateScroll(int arg)
         break;
     }
     case 3:
-        d.endTimer -= dt;
-        if (d.endTimer < 0.0f)
-            d.endTimer = 0.0f;
+        m_endTime -= dt;
+        if (m_endTime < 0.0f)
+            m_endTime = 0.0f;
         break;
     }
 }
@@ -312,21 +294,19 @@ void CB3CreditsComponent::UpdateScroll(int arg)
 // FUNCTION: 0x000c3c70
 bool CB3CreditsComponent::IsDone()
 {
-    C518Data &d = *(C518Data *)m_data;
-    return d.state == 3 && d.endTimer == 0.0f;
+    return m_state == 3 && m_endTime == 0.0f;
 }
 
 // FUNCTION: 0x000c3ca0
 // Takes the next of the 32 sprites for a new line; the line it showed is long out of sight.
 void CB3CreditsComponent::NextSprite()
 {
-    C518Data &d = *(C518Data *)m_data;
     int tex = g_feFade.m_texDict.m_textureId;  // must be read here
-    int slot = (int)d.counter % 32;
-    d.counter++;
-    if (!d.sprites[slot])
-        d.sprites[slot] = g_feFade.m_texDict.Alloc(tex, m_layer);
-    d.current = d.sprites[slot];
+    int slot = (int)m_counter % 32;
+    m_counter++;
+    if (!m_sprites[slot])
+        m_sprites[slot] = g_feFade.m_texDict.Alloc(tex, m_layer);
+    m_current = m_sprites[slot];
 }
 
 // FUNCTION: 0x000c3d00
@@ -335,26 +315,25 @@ void CB3CreditsComponent::NextSprite()
 void __stdcall AddNextCreditsLine(CB3CreditsComponent *w)
 {
     CONV_STACK_ASM(w);      // ONLY-MATCHING: passes w on the stack
-    C518Data &d = *(C518Data *)((char *)w + 0xC);
-    int i = d.nextLine;
+    int i = w->m_nextLine;
     if (i != -1) {
         unsigned short style = g_c518Table[i].style;
         unsigned kind = style & 0xFF;
         CGt2dFrame *a = w->Func_C3E90(style, g_c518Table[i].id);
         float h = krHintTextHeights[kind] * krTextHeightShare;
-        i = d.nextLine;
+        i = w->m_nextLine;
         if (i != -1) {
             if (style & 0x8000) {
-                d.target = krHighTarget;
+                w->m_targetSpeed = krHighTarget;
             } else if (style & 0x1000) {
-                d.target = krLowTarget;
+                w->m_targetSpeed = krLowTarget;
             }
             if (style & 0x400) {
                 style = g_c518Table[i].style;
                 int id = g_c518Table[i].id;
                 FeCentreNodes(a, w->Func_C3E90(style, id));
             }
-            i = d.nextLine;
+            i = w->m_nextLine;
             if (i != -1) {
                 unsigned short next = g_c518Table[i].style;
                 unsigned long k = next & 0xFF;
@@ -380,7 +359,7 @@ void __stdcall AddNextCreditsLine(CB3CreditsComponent *w)
         if (style & 0x2000) {
             h = krHintTextHeights[kind] * krTextHeightShare + h;
         }
-        d.timeToNextLine = h / d.value;
+        w->m_lineTime = h / w->m_speed;
     }
 }
 
@@ -394,7 +373,6 @@ static __forceinline const CVec2 *TempVec2(const CVec2 &v) { return &v; }
 // are texts with effects. After the last line it sets the clock that ends the credits.
 CGt2dFrame *CB3CreditsComponent::Func_C3E90(unsigned short style, int id)
 {
-    C518Data &d = *(C518Data *)m_data;
     CGt2dFrame *ret = 0;
     int kind = style & 0xFF;
     if (id != 0xF90) {
@@ -402,28 +380,28 @@ CGt2dFrame *CB3CreditsComponent::Func_C3E90(unsigned short style, int id)
         if (kind == 8 || kind == 9) {
             float h = krHintTextHeights[kind];
             void **strings = (void **)g_textBank->strings;
-            ((CHudSprite *)d.current)->SetPromptText(g_graphicsManager.m_font, TempVec2(CVec2(krMenuTotalWidth * 0.5f, kViewEnd.y)), TempVec2(CVec2(0.5f, 0.0f)), &g_feFade.m_white, 1, 1, 0, h, (const wchar_t *)strings[id], 0, FLT_MAX);
+            ((CHudSprite *)m_current)->SetPromptText(g_graphicsManager.m_font, TempVec2(CVec2(krMenuTotalWidth * 0.5f, kViewEnd.y)), TempVec2(CVec2(0.5f, 0.0f)), &g_feFade.m_white, 1, 1, 0, h, (const wchar_t *)strings[id], 0, FLT_MAX);
         } else {
-            CFeSpriteDef *spr = d.current;
+            CFeSpriteDef *spr = m_current;
             CVec2 pivot(0.5f, 0.0f);
             CVec2 anchor(krMenuTotalWidth * 0.5f, kViewEnd.y);
             spr->SetupFontText(krHintTextHeights[kind], g_graphicsManager.m_font, &anchor, &pivot, &((CVec4 *)&g_feFade)[knHintColours[kind]], g_textBank->strings[id], g_2dTextDraw[2]);
             CVec2 ts(2.0f / spr->size.x, 2.0f / spr->size.y);
             spr->textScale = *(CFeTextScale *)&ts;
         }
-        ret = (CGt2dFrame *)d.current;
+        ret = (CGt2dFrame *)m_current;
     } else if (kind == 10) {
         NextSprite();
         CVec2 size(400.0f, 100.0f);
         CVec2 pivot(0.5f, 0.0f);
         CVec2 pos(krMenuTotalWidth * 0.5f, kViewEnd.y);
-        ((CFeSprite *)d.current)->SetImage(&pos, &pivot, &size, &g_feFade.m_white,
+        ((CFeSprite *)m_current)->SetImage(&pos, &pivot, &size, &g_feFade.m_white,
                                            g_fe_46465C, &g_iconRects[0].uv0, &g_iconRects[0].uv1, 0);
-        ret = (CGt2dFrame *)d.current;
+        ret = (CGt2dFrame *)m_current;
     }
-    if (++d.nextLine >= 0x2C2) {
-        d.nextLine = -1;
-        d.endTimer = krFadeDistance / d.value;
+    if (++m_nextLine >= 0x2C2) {
+        m_nextLine = -1;
+        m_endTime = krFadeDistance / m_speed;
     }
     return ret;
 }

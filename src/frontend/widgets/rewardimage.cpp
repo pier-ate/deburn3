@@ -78,14 +78,14 @@ const unsigned short *ModeTextOn(int index, int mode)
 }
 
 // FUNCTION: 0x000d61e0
-// The text while the player does not have it. In mode 0 that is one of the texts made by BuildMilestoneTexts (+0x18). For
+// The text while the player does not have it. In mode 0 that is one of the texts made by BuildMilestoneTexts. For
 // other modes the result has no meaning; the code at the end must stay.
 const unsigned short * __stdcall ModeTextOff(int index, int mode, CB3RewardImageComponent *widget)
 {
     CONV_STACK(widget);
     switch (mode) {
     case 0 :
-        return ((const unsigned short * const *)((char *)widget + 0x18))[index];
+        return widget->m_milestoneTexts[index];
     case 1 :
         return g_textBank->strings[g_modeTextIdsOff1[index]];
     case 2 :
@@ -104,12 +104,12 @@ const unsigned short * __stdcall ModeTextOff(int index, int mode, CB3RewardImage
 // follow the ten of g_modeTextIdsOn0. Does nothing if they are there already.
 void CB3RewardImageComponent::BuildMilestoneTexts()
 {
-    const unsigned short **slots = (const unsigned short **)((char *)this + 0x18);
+    const unsigned short **slots = m_milestoneTexts;
     if (*slots)
         return;
     UTF16 *text = g_feFade.m_strings.m_next;
     g_feFade.m_strings.m_next += 0x400;
-    *(UTF16 **)((char *)this + 0x14) = text;
+    m_milestoneBuffer = text;
     for (int i = 0; i < 10; i++, slots++) {
         *slots = text;
         int textId = g_modeTextIdsOn0[10 + i];
@@ -151,8 +151,8 @@ bool CB3RewardImageComponent::ShowReward(int a, int index, int c, int mode)
         pos.y = krTitleY;
     }
     CONV_EXPOSE(index);                 // must stay: the game reads `index` from memory each time (0xD638C, 0xD64F4)
-    int *icon = (int *)GetFeIcon(index, mode);
-    CVec2 size((float)icon[0x38 / 4], (float)icon[0x3C / 4]);
+    C2DTexture *icon = GetFeIcon(index, mode);
+    CVec2 size((float)icon->width, (float)icon->height);
     m_image = g_feFade.m_texDict.Alloc(tex, m_layer);
     CVec4 colour;
     if (m_text) {

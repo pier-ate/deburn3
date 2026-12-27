@@ -70,7 +70,7 @@ void CB3TableComponent::FitToText()
     CVec4 al;
     al.x = 1.0f;
     g_rfEsc[1] = &al;
-    g_rfSink[3] = m_panel;
+    g_rfSink[3] = (int)m_panel;
     g_rfClob();
 }
 // 0x96FE0: stdcall (ret 4), realigns the frame; takes the row in EAX. (0x96BA0 is real source now.)

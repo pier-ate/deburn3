@@ -684,7 +684,7 @@ void CB3OnlineOpenLobbyPage::ShowPlayerList()
     text->SetupAnchoredRect(m_pad58, &kListAnchor, &g_feFade.m_black, &zero, &kListSize);
     if (box.m_flags & 1) {
         CFeSpriteSetup *back = (CFeSpriteSetup *)g_feFade.m_texDict.Alloc(root, box.m_layer);
-        box.m_panel = (int)back;
+        box.m_panel = back;
         if (box.m_flags & 2)
             back->SetupPanelEx(&kListAnchor, &zero, &((CFeSpriteDef *)box.m_text)->size, 0x1F, 0);
         else

@@ -506,7 +506,7 @@ void ShowWinnerCaption(int newState, CB3HeadingComponent *heading)
 {
     if (!heading->m_active) {
         return;
-    } else if (!heading->m_active || heading->Raw < signed char > (0x26) != 13)
+    } else if (!heading->m_active || heading->m_style != 13)
         return;
     int style;
     switch (newState) {
@@ -524,7 +524,7 @@ void ShowWinnerCaption(int newState, CB3HeadingComponent *heading)
     }
     FeTitleApplyStyleW(heading, style);
     CFeSpriteDef *backdrop = heading->m_text;
-    heading->Raw < signed char > (0x26) = newState;
+    heading->m_style = newState;
     if (backdrop) {
         CVec2 size = backdrop->size;
         float maxWidth = krPanelTextRightA - (heading->m_icon->size.x + heading->m_icon->pos.x) - krTextHeadingIndent;
@@ -553,7 +553,7 @@ static __forceinline void HeadingMedalCue(int medal)
 // Shows the medal `dir` (0-2; 3 = none) in a heading opened with style 3, and changes the title to the text `value`.
 void CB3HeadingComponent::ShowMedal(int dir, int value)
 {
-    if (m_active && Raw<signed char>(0x26) == 3) {
+    if (m_active && m_style == 3) {
         if (dir < 0)
             return;
         if (dir > 2) {
@@ -561,7 +561,7 @@ void CB3HeadingComponent::ShowMedal(int dir, int value)
                 goto store;
             return;
         } else {
-            Raw<unsigned char>(0x28) = 1;
+            m_medalRolling = true;
             m_icon = g_feFade.m_texDict.Alloc(g_feFade.m_texDict.m_textureId, m_layer + 2);
             CVec2 size(krArrowSize, krArrowSize);
             CVec2 pivot(0.0f, 0.0f);
@@ -571,8 +571,8 @@ void CB3HeadingComponent::ShowMedal(int dir, int value)
             HeadingMedalCue(dir);
         }
     store:
-        Raw<signed char>(0x26) = (signed char)dir;
-        Raw<short>(0x24) = (short)value;
+        m_style = (signed char)dir;
+        m_newTextId = (short)value;
     }
 }
 
@@ -705,13 +705,13 @@ bool __stdcall FeTitleSetStyle(CB3HeadingComponent *w, int style)
     w->m_active = true;
     w->m_0B = false;
     int tex = g_feFade.m_texDict.m_textureId;
-    w->Raw<unsigned char>(0x26) = (unsigned char)style;
+    w->m_style = (signed char)style;
     int layer = w->m_layer;
-    w->Raw<short>(0x24) = 0xF90;
-    w->Raw<int>(0x20) = 0;
-    w->Raw<float>(0x1C) = -1.0f;
-    w->Raw<char>(0x27) = 0;
-    w->Raw<char>(0x28) = 0;
+    w->m_newTextId = 0xF90;
+    w->m_newText = 0;
+    w->m_slideTime = -1.0f;
+    w->m_medalToPlace = false;
+    w->m_medalRolling = false;
     w->m_text = 0;
     w->m_backdrop = g_feFade.m_texDict.Alloc(tex, layer);
     float extra = 0.0f;
@@ -749,9 +749,9 @@ bool __stdcall FeTitleSetStyle(CB3HeadingComponent *w, int style)
         CVec2 pv(0.0f, 0.0f);
         CVec2 at(krMenuTotalWidth, krArrowsRowY);
         ((CFeTitleSprite *)spr)->SetupArrow(&at, &pv, &size, &g_feFade.m_white,
-                                            g_medalTextures[w->Raw<signed char>(0x26)], 0.0f);
-        int medal = w->Raw<signed char>(0x26);
-        w->Raw<char>(0x27) = 1;
+                                            g_medalTextures[w->m_style], 0.0f);
+        int medal = w->m_style;
+        w->m_medalToPlace = true;
         HeadingMedalCue(medal);
         break;
     }
@@ -812,7 +812,7 @@ void __stdcall FeTitleLayoutText(CB3HeadingComponent *w, const unsigned short *t
     float width = HudFontTextWidth(g_graphicsManager.m_font, text);
     float right = krPanelTextRightA;
     float room = right;
-    if (w->Raw<signed char>(0x26) < 3) {
+    if (w->m_style < 3) {
         room = right - krPanelHeight;
     } else if (w->m_icon) {
         room = right - (w->m_icon->size.x + w->m_icon->pos.x) - krTextHeadingIndent;
@@ -830,7 +830,7 @@ void __stdcall FeTitleLayoutText(CB3HeadingComponent *w, const unsigned short *t
 extern const float g_k3A2928;  // 0x003A2928
 
 // Steps the timer and hands the flag back. Must stay a helper: the flag has to be read before the step.
-static __forceinline char StepTitleTimer(char flag, float &timer, float dt)
+static __forceinline bool StepTitleTimer(bool flag, float &timer, float dt)
 {
     timer += dt;
     return flag;
@@ -847,7 +847,7 @@ void CB3HeadingComponent::UpdateFrame(int arg)
     float dt = *(float *) & arg;
     switch (g_feFade.m_phase) {
     case 2 :
-        if (Raw < signed char > (0x26) < 3) {
+        if (m_style < 3) {
             slide = g_feFade.m_progress;
         }
         k = g_feFade.m_progress;
@@ -855,62 +855,62 @@ void CB3HeadingComponent::UpdateFrame(int arg)
     case 3 :
     case 4 :
         k = g_feFade.m_progress;
-        if (Raw < signed char > (0x26) < 3) {
+        if (m_style < 3) {
             CVec4 c = m_icon->colour;
             c.w = k;
             m_icon->colour = c;
         }
         goto place;
     case 5 :
-        if (Raw < char > (0x27)) {
+        if (m_medalToPlace) {
             CVec2 size(krArrowSize, krArrowSize);
             CVec2 pv(0.0f, 0.0f);
             CVec2 at(krLeftArrowX, krArrowsRowY);
             const CFeUVRect *uv = &g_iconRects[0];
-            CTexture *tex = g_medalTextures[Raw < signed char > (0x26)];
+            CTexture *tex = g_medalTextures[m_style];
             ((CFeSprite *) m_icon)->SetImage(&at, &pv, &size, &g_feFade.m_white, tex, &uv->uv0, &uv->uv1, 0);
-            Raw < char > (0x27) = 0;
+            m_medalToPlace = false;
         }
         if (!m_textNode) {
             return;
         }
-        if (Raw < float > (0x1c) < 0.0f) {
-            if (Raw < short > (0x24) < 0xF90 || Raw < int > (0x20) != 0) {
-                Raw < float > (0x1c) = 0.4f;
+        if (m_slideTime < 0.0f) {
+            if (m_newTextId < 0xF90 || m_newText != 0) {
+                m_slideTime = 0.4f;
             }
         }
         {
-            float v = Raw < float > (0x1c);
+            float v = m_slideTime;
             if (!(v >= 0.0f)) {
                 goto place;
             }
-            if (Raw < short > (0x24) >= 0xF90 && Raw < int > (0x20) == 0) {
-                float &timer = Raw < float > (0x1c);    // must be a reference
-                if (StepTitleTimer(Raw < char > (0x28), timer, dt)) {
-                    slide = Raw < float > (0x1c) * krInvFontScaleX;
+            if (m_newTextId >= 0xF90 && m_newText == 0) {
+                float &timer = m_slideTime;    // must be a reference
+                if (StepTitleTimer(m_medalRolling, timer, dt)) {
+                    slide = m_slideTime * krInvFontScaleX;
                 }
                 if (timer > 0.4f) {
-                    Raw < float > (0x1c) = -1.0f;
-                    Raw < char > (0x28) = 0;
+                    m_slideTime = -1.0f;
+                    m_medalRolling = false;
                     goto apply;
                 }
             } else {
-                float t = Raw < float > (0x1c) - dt;
-                Raw < float > (0x1c) = t;
+                float t = m_slideTime - dt;
+                m_slideTime = t;
                 if (t < 0.0f) {
-                    short id = Raw < short > (0x24);
+                    short id = m_newTextId;
                     if (id < 0xF90) {
                         FeTitleLayoutText(this, (const unsigned short *) g_textBank->strings[id]);
                     } else {
-                        FeTitleLayoutText(this, ((const unsigned short *) Raw < int > (0x20)));
+                        FeTitleLayoutText(this, m_newText);
                     }
-                    Raw < short > (0x24) = 0xF90;
-                    Raw < int > (0x20) = 0;
-                    Raw < float > (0x1c) = 0.0f;
+                    m_newTextId = 0xF90;
+                    m_newText = 0;
+                    m_slideTime = 0.0f;
                 }
             }
         }
-        k = krInvFontScaleX * Raw < float > (0x1c);
+        k = krInvFontScaleX * m_slideTime;
         goto apply;
     case 0 :
     case 1 :
@@ -921,8 +921,8 @@ void CB3HeadingComponent::UpdateFrame(int arg)
 apply :
     if (slide >= 0.0f) {
         float f = krArrowSlideDistanceB * slide;
-        *(float *)((char *) m_icon + 0x24) = (krArrowSlideDistanceB - f) * krArrowRollFactorInPixels;
-        *(CVec2 *) m_icon = CVec2(krArrowX + f, krArrowsRowY);
+        m_icon->invSize.y = (krArrowSlideDistanceB - f) * krArrowRollFactorInPixels;
+        m_icon->pos = CVec2(krArrowX + f, krArrowsRowY);
         CVec4 c = m_icon->colour;
         c.w = slide;
         m_icon->colour = c;
@@ -930,20 +930,20 @@ apply :
 place :
     if (m_textNode) {
         float x;
-        if (m_icon && !Raw < char > (0x28)) {
+        if (m_icon && !m_medalRolling) {
             x = (krPanelX - (krPanelX - (m_icon->size.x + m_icon->pos.x)) * k);
         } else {
             x = (krPanelX - krNameInnerFarX * k);
         }
-        *(CVec2 *) m_textNode = CVec2(x, 0.0f);
+        m_textNode->pos = CVec2(x, 0.0f);
     }
     return;
 slideOut :
     {
         float f = *(MATCH_VOLATILE float *) &g_feFade.m_progress * krBarTitleSlidePixels;     // ONLY-MATCHING: volatile
-        *(CVec2 *) m_backdrop = CVec2(0.0f, krBarTitleOutY + f);
-        if (Raw < signed char > (0x26) == 4) {
-            *(CVec2 *) m_icon = CVec2(30.0f, krOutNameTopY + f);
+        m_backdrop->pos = CVec2(0.0f, krBarTitleOutY + f);
+        if (m_style == 4) {
+            m_icon->pos = CVec2(30.0f, krOutNameTopY + f);
         }
     }
 }

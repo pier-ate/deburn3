@@ -32,11 +32,32 @@ public:
     // 0xCA3A0 (this=EBX, two texts on the stack, ret 8): the two-line prompt box (second text optional).
     bool CrashScorePrepare(const unsigned short *text, const unsigned short *text2);
 
-    char          m_0C[0x14 - 0x0C];
-    CFeSpriteDef *m_sprites[4];         // +0x14 on layer m_layer (freed 0, 1, 3, 2)
+    enum Mode
+    {
+        MODE_HELP = 0,                  // the help text of the selected entry, scrolling
+        MODE_ONE_AMOUNT = 1,            // a label with an amount of money
+        MODE_TWO_AMOUNTS = 2,           // the same on both sides
+        MODE_LINE = 3                   // one plain line of text
+    };
+
+    CFeListPos   *m_list;               // +0x0C which entry is selected
+    const unsigned short *const *m_texts;   // +0x10 the help text of each entry
+    CFeSpriteDef *m_sprites[4];         // +0x14 the text, or left label, left amount, right amount, right label
     CFeSpriteDef *m_root;               // +0x24 root node (layer m_layer's m_0C)
-    char          m_28[0x78 - 0x28];
+    CVec2         m_baseSize[2];        // +0x28 the two amounts' rest size
+    CVec2         m_basePos[2];         // +0x38 and rest position
+    unsigned short *m_amountTexts[2];   // +0x48
+    float         m_gap;                // +0x50 the gap before a help text repeats
+    float         m_pulseStart[2];      // +0x54 g_audioTime when the amount was set
+    float         m_swapFrom[2];        // +0x5C the two amounts' x at the start of SwapAmounts' slide
+    float         m_swapTo[2];          // +0x64 and at its end
+    bool          m_swapping;           // +0x6C
+    signed char   m_shown;              // +0x6D the entry whose text is shown, -1 = none yet
+    unsigned char m_mode;               // +0x6E (Mode)
+    bool          m_pulsing[2];         // +0x6F
+    char          m_71[0x78 - 0x71];
 };
+typedef char CheckSize_CB3HelpBarComponent[sizeof(CB3HelpBarComponent) == 0x78 ? 1 : -1];
 
 
 // The help box sprite's draw callback (0x000C9990) and what it uses.

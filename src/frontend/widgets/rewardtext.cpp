@@ -41,6 +41,7 @@
 #include "core/rdataconst.h"            // g_k3A1248 (pi/180)
 #include "render/graphicsmgr.h"
 #include "cg1/twod.h"                   // g_2dCorners
+#include "frontend/widgetmgr.h"         // CB3BackgroundComponent (Init)
 
 // The file's own constants, in the game's order. The names of the derived ones must stay: they decide the order in memory.
 const float krTitleTextSize    = 40.0f;
@@ -86,11 +87,11 @@ bool CB3AwardTextComponent::Setup(int mode, int arg)
     m_active = true;
     m_0B = false;
     m_time = 0.0f;
-    Raw<int>(0x78) = arg;
+    m_which = arg;
     for (int i = 0; i < 5; i++)
-        m_20[i] = 0;                // must be a loop
+        m_played[i] = false;        // must be a loop
     const float *d = krStartTimes;
-    float *c = &Raw<float>(0x48);   // five start times, from +0x5C on how long each stays; must go through a pointer
+    float *c = m_startTime;         // c[5] on is m_stayTime; must go through one pointer
     if (m_mode == 7) {
         const float *e = krCarStartTimes;       // mode 7
         c[0] = e[0];
@@ -105,7 +106,7 @@ bool CB3AwardTextComponent::Setup(int mode, int arg)
         c[9] = -1.0f;
         float t = krTotalWindow;
         c[4] = last;
-        Raw<float>(0x74) = t;
+        m_length = t;
         BuildTexts();
         return true;
     }
@@ -119,7 +120,7 @@ bool CB3AwardTextComponent::Setup(int mode, int arg)
     c[8] = -1.0f;
     c[4] = d[4];
     c[9] = -1.0f;
-    Raw<float>(0x74) = krFullLength;
+    m_length = krFullLength;
     if (m_mode == 3 || m_mode == 11 || m_mode == 10 || m_mode == 9) {
         c[0] += 4.0f;
         c[1] += 4.0f;
@@ -252,8 +253,8 @@ void CB3AwardTextComponent::BuildTexts()
         v1 = 0xB34;
         break;
     case 3:                             // a special event
-        v0 = g_tourInviteTexts[Raw<int>(0x78)][0];
-        v1 = g_tourInviteTexts[Raw<int>(0x78)][1];
+        v0 = g_tourInviteTexts[m_which][0];
+        v1 = g_tourInviteTexts[m_which][1];
         break;
     case 4:                             // a postcard
         v0 = 0xB2F;
@@ -263,21 +264,21 @@ void CB3AwardTextComponent::BuildTexts()
         v0 = 0xB31;
         break;
     case 8:                             // a tour completed
-        v0 = g_tourCompletedTexts[Raw<int>(0x78)];
+        v0 = g_tourCompletedTexts[m_which];
         break;
     case 7:                             // a car
-        if (Raw<int>(0x78) > -1)
-            v2 = g_carTextIds[Raw<int>(0x78)];
+        if (m_which > -1)
+            v2 = g_carTextIds[m_which];
         else
             v2 = 0x4EA;
         v0 = 0xB35;
         v1 = 0xB36;
         break;
     case 11:                            // a lap of the Crash Tour
-        if (Raw<int>(0x78) == 3)
+        if (m_which == 3)
             v0 = 0xC9F;
         else
-            v0 = Raw<int>(0x78) * 2 + 0xC30;
+            v0 = m_which * 2 + 0xC30;
         v1 = v0 + 1;
         break;
     case 9:
@@ -296,8 +297,8 @@ void CB3AwardTextComponent::BuildTexts()
     }
     PromptTextRef((CHudSprite *)m_sprites[1], (const wchar_t *)g_textBank->strings[v0], kFirstLinePosition, CVec2(0.5f, 0.5f),
                   0, krLineTextSize);
-    Raw<CVec2>(0x28) = m_sprites[1]->pos;
-    Raw<CVec2>(0x38) = m_sprites[1]->size;
+    m_linePosition[0] = m_sprites[1]->pos;
+    m_lineSize[0] = m_sprites[1]->size;
     if (v1 != 0xF90) {
         CFeSpriteDef *spr = g_feFade.m_texDict.Alloc(root, m_layer);
         m_sprites[2] = spr;
@@ -307,8 +308,8 @@ void CB3AwardTextComponent::BuildTexts()
         // ONLY-MATCHING: equal arms
         PromptTextRef((CHudSprite *)spr,
                       (const wchar_t *)(root ? g_textBank->strings[v1] : g_textBank->strings[v1]), pos, pivot, 0, krLineTextSize);
-        Raw<CVec2>(0x30) = m_sprites[2]->pos;
-        Raw<CVec2>(0x40) = m_sprites[2]->size;
+        m_linePosition[1] = m_sprites[2]->pos;
+        m_lineSize[1] = m_sprites[2]->size;
     }
     if (v2 != 0xF90) {
         m_sprites[4] = g_feFade.m_texDict.Alloc(root, m_layer + 1);
@@ -347,21 +348,6 @@ static inline CVec2 ScaleVec2(float s, const CVec2 &v)
     return r;
 }
 
-// The members that Layout uses, from `this` on. Texts: 0 "CONGRATULATIONS", 1 and 2 the lines, 3 "UNLOCKED!", 4 the car.
-struct SLayout478
-{
-    char           hdr[0x0C];
-    CFeSpriteDef  *spr[5];              // +0x0C
-    unsigned char  played[5];           // +0x20 its sound has been played
-    char           pad25[3];
-    CVec2          pos[2];              // +0x28 base position of elements 1 and 2
-    CVec2          size[2];             // +0x38 base size of elements 1 and 2
-    float          start[5];            // +0x48 when the element starts fading in
-    float          end[5];              // +0x5C how long after that it starts fading out (-1 = never)
-    float          time;                // +0x70
-};
-typedef char CheckLayout478Time[offsetof(SLayout478, time) == 0x70 ? 1 : -1];
-
 // The sounds of a line and of the car's name. Must stay wrappers: direct calls from Layout change the registers of
 // FindSound (0x1C9E50).
 static __forceinline void LayoutCueA()
@@ -379,65 +365,65 @@ static __forceinline void LayoutCueB()
 // be read anew at every use.
 void CB3AwardTextComponent::Layout()
 {
-    SLayout478 *v = (SLayout478 *)this;
     for (int i = 0; i < 5; i++) {
-        if (!v->spr[i])
+        if (!m_sprites[i])
             continue;
-        if (v->start[i] > v->time)
+        if (m_startTime[i] > m_time)
             continue;
         g_feFade.m_texDict.m_layers[kLayoutLayer[i] + m_layer].mode = 0;
-        float t = ClampF((v->time - v->start[i]) / kLayoutFadeTime[i], 0.0f, 1.0f);
+        float t = ClampF((m_time - m_startTime[i]) / kLayoutFadeTime[i], 0.0f, 1.0f);
         float inv = 1.0f - t;
-        CVec4 c = v->spr[i]->colour;
+        CVec4 c = m_sprites[i]->colour;
         c.w = 1.0f;
         if (i == 3)
             c.w = 1.0f - inv;
-        v->spr[i]->colour = c;
+        m_sprites[i]->colour = c;
         switch (i) {
         case 0:
         case 3:
-            v->spr[i]->m_2C = krMessageBlinkScale * inv;
-            if (!v->played[i]) {
+            m_sprites[i]->m_2C = krMessageBlinkScale * inv;
+            if (!m_played[i]) {
                 SfxPlayInline(g_sfx.m_channelB, 0xB9A33E7654300000ui64, 0.7f, 1.0f, false, 0.0f);
-                v->played[i] = 1;
+                m_played[i] = true;
             }
             break;
         case 1:
         case 2: {
             // The game multiplies by 360 first, then by pi/180 (0xB930F): the inner parentheses must stay.
             // ONLY-MATCHING: volatile
-            float s = (Sin(((v->time - (*(const MATCH_VOLATILE float *)&v->start[i] + kLayoutFadeTime[i])) * 360.0f) *
+            float s = (Sin(((m_time - (*(const MATCH_VOLATILE float *)&m_startTime[i] + kLayoutFadeTime[i])) * 360.0f) *
                            g_k3A1248) * 0.05f + 1.0f) *
                           (1.0f - inv) + 0.001f;
-            CVec2 ns = ScaleVec2(s, v->size[i - 1]);
-            CVec2 h = (ns - v->size[i - 1]) * 0.5f;
-            v->spr[i]->pos = v->pos[i - 1] - h;
-            v->spr[i]->size = ns;
-            if (!v->played[i]) {
+            CB3AwardTextComponent *v = this;    // must stay: with the member itself the product is turned round
+            CVec2 ns = ScaleVec2(s, v->m_lineSize[i - 1]);
+            CVec2 h = (ns - v->m_lineSize[i - 1]) * 0.5f;
+            m_sprites[i]->pos = m_linePosition[i - 1] - h;
+            m_sprites[i]->size = ns;
+            if (!m_played[i]) {
                 LayoutCueA();
-                v->played[i] = 1;
+                m_played[i] = true;
             }
             break;
         }
         case 4:
-            if (!v->played[4]) {
+            if (!m_played[4]) {
                 LayoutCueB();
-                v->played[4] = 1;
+                m_played[4] = true;
             }
-            *((unsigned char *)v->spr[i] + 0x37) = (unsigned char)(inv * 255.0f + 0.5f);
+            *((unsigned char *)m_sprites[i] + 0x37) = (unsigned char)(inv * 255.0f + 0.5f);
             break;
         }
-        if (v->end[i] != -1.0f) {
-            float end = v->end[i] + v->start[i];
-            if (v->time > end) {
-                float t2 = ClampF((v->time - end) * 2.0f, 0.0f, 1.0f);
+        if (m_stayTime[i] != -1.0f) {
+            float end = m_stayTime[i] + m_startTime[i];
+            if (m_time > end) {
+                float t2 = ClampF((m_time - end) * 2.0f, 0.0f, 1.0f);
                 float inv2 = 1.0f - t2;
                 if (inv2 == 0.0f) {
                     g_feFade.m_texDict.m_layers[kLayoutLayer[i] + m_layer].mode = 1;
                 } else {
                     CVec4 c2 = g_feFade.m_white;
                     c2.w = inv2;
-                    v->spr[i]->colour = c2;
+                    m_sprites[i]->colour = c2;
                 }
             }
         }
@@ -446,21 +432,21 @@ void CB3AwardTextComponent::Layout()
 
 // FUNCTION: 0x000b95b0
 // In truth the Init of the background (CB3BackgroundComponent, background.cpp): 0x60570 calls it for the widget at
-// g_widgetMgr+0, and the members are the background's: two rows of five sprites (+0x24, +0x38), the movie's sprite (+0x20),
-// m_65 to m_67.
+// g_widgetMgr+0, and the members are the background's.
 void CB3AwardTextComponent::Init()
 {
+    CB3BackgroundComponent *background = (CB3BackgroundComponent *)this;
     Register(6);
-    Raw<int>(0x20) = 0;
-    Raw<int>(0x4C) = 0;
-    Raw<int>(0x50) = 0;
-    Raw<int>(0x54) = 0;
-    Raw<int>(0x58) = 0;
-    Raw<bool>(0x65) = false;
-    Raw<bool>(0x66) = Raw<bool>(0x67) = true;
+    background->m_handle = 0;
+    background->m_4c[0] = 0;
+    background->m_4c[1] = 0;
+    background->m_4c[2] = 0;
+    background->m_4c[3] = 0;
+    background->m_movieBoxPending = false;
+    background->m_movieLoaded = background->m_movieStarted = true;
     for (int i = 0; i < 5; i++) {           // must be a loop
-        Raw<int>(0x24 + i * 4) = 0;
-        Raw<int>(0x38 + i * 4) = 0;
+        background->m_borders[i] = 0;
+        background->m_pattern[i] = 0;
     }
 }
 

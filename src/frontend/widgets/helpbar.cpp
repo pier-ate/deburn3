@@ -503,7 +503,7 @@ bool CB3HelpBarComponent::Prepare()
     m_0B = false;
     CGt2dFrame *root = (CGt2dFrame *)g_feFade.m_texDict.m_textureId;
     m_sprites[0] = 0;
-    Raw<bool>(0x6E) = false;
+    m_mode = MODE_HELP;
     m_root = (CFeSpriteDef *)FeAddChildInlineG(root);
     float x = krHelpMidX;
     FeResetRect(m_root);
@@ -522,7 +522,7 @@ bool CB3HelpBarComponent::SetHelp(const CFeHelpText *help, float width, CFeListP
     m_active = true;
     m_0B = false;
     int tex = g_feFade.m_texDict.m_textureId;
-    Raw<float>(0x50) = width;
+    m_gap = width;
     m_sprites[0] = g_feFade.m_texDict.Alloc(tex, m_layer);
     m_root = (CFeSpriteDef *)FeAddChildInlineF((CGt2dFrame *)tex);
     FeResetRect(m_root);
@@ -530,11 +530,11 @@ bool CB3HelpBarComponent::SetHelp(const CFeHelpText *help, float width, CFeListP
     m_root->pos = CVec2(krHelpMidX - w * krHalf, krHelpBarBaseY - 14.0f);
     m_root->size = CVec2(w, krHelpTextSize);
     g_feFade.m_texDict.m_layers[m_layer].m_clipNode = (int)m_root;
-    Raw<CFeListPos *>(0xc) = list;
-    Raw<const CFeHelpText *>(0x10) = help;
-    Raw<signed char>(0x6d) = -1;
-    Raw<bool>(0x6e) = false;
-    ((CFeHelpBox *)m_sprites[0])->Setup(help->text, true, b, Raw<float>(0x50));
+    m_list = list;
+    m_texts = &help->text;
+    m_shown = -1;
+    m_mode = MODE_HELP;
+    ((CFeHelpBox *)m_sprites[0])->Setup(help->text, true, b, m_gap);
     return true;
 }
 
@@ -552,10 +552,10 @@ bool CB3HelpBarComponent::AwardPrepare(const unsigned short *text)
     m_root->pos = CVec2(krHelpMidX - krHelpBarSizeX * krHalf, krHelpBarBaseY - 14.0f);
     m_root->size = CVec2(krHelpBarSizeX, krHelpTextSize);
     g_feFade.m_texDict.m_layers[m_layer].m_clipNode = (int)m_root;
-    Raw<int>(0xc) = 0;
-    Raw<int>(0x10) = 0;
-    Raw<signed char>(0x6d) = -1;
-    Raw<signed char>(0x6e) = 3;
+    m_list = 0;
+    m_texts = 0;
+    m_shown = -1;
+    m_mode = MODE_LINE;
     {
         CVec2 pivot(0.5f, 0.5f);
         CVec2 pos(krHelpMidX, krHelpBarBaseY);
@@ -574,10 +574,10 @@ bool CB3HelpBarComponent::CrashScorePrepare(const unsigned short *text, const un
     m_0B = false;
     unsigned short *t0 = g_feFade.m_strings.m_next;
     g_feFade.m_strings.m_next += 16;                 // must be `+=`
-    Raw<unsigned short *>(0x48) = t0;
+    m_amountTexts[0] = t0;
     unsigned short *t1 = g_feFade.m_strings.m_next;
     g_feFade.m_strings.m_next += 16;
-    Raw<unsigned short *>(0x4c) = t1;
+    m_amountTexts[1] = t1;
     bool two = text2 != 0;
     m_sprites[0] = g_feFade.m_texDict.Alloc(tex, m_layer);
     m_sprites[1] = g_feFade.m_texDict.Alloc(tex, m_layer);
@@ -592,10 +592,10 @@ bool CB3HelpBarComponent::CrashScorePrepare(const unsigned short *text, const un
     m_root->pos = CVec2(px - w * krHalf, krHelpBarBaseY - 14.0f);
     m_root->size = CVec2(w, krHelpTextSize);
     g_feFade.m_texDict.m_layers[m_layer].m_clipNode = (int)m_root;
-    Raw<int>(0xc) = 0;
-    Raw<int>(0x10) = 0;
-    Raw<signed char>(0x6d) = -1;
-    Raw<signed char>(0x6e) = (two != 0) + 1;
+    m_list = 0;
+    m_texts = 0;
+    m_shown = -1;
+    m_mode = (two != 0) + MODE_ONE_AMOUNT;
     CVec4 colour = Lerp(g_hudManager.colourLo, g_hudManager.colourHi, 0.25f);
     CVec4 colour2;
     colour2 = g_hudManager.colourHi;
@@ -612,14 +612,14 @@ bool CB3HelpBarComponent::CrashScorePrepare(const unsigned short *text, const un
         SetAmount(0, true);
     }
     for (int i = 0; i < 2; i++) {
-        Raw<float>(0x54 + i * 4) = -1.0f;
-        Raw<char>(0x6f + i) = 0;
+        m_pulseStart[i] = -1.0f;
+        m_pulsing[i] = false;
     }
-    Raw<float>(0x5c) = 0.0f;
-    Raw<float>(0x60) = 0.0f;
-    Raw<float>(0x64) = 0.0f;
-    Raw<float>(0x68) = 0.0f;
-    Raw<char>(0x6c) = 0;
+    m_swapFrom[0] = 0.0f;
+    m_swapFrom[1] = 0.0f;
+    m_swapTo[0] = 0.0f;
+    m_swapTo[1] = 0.0f;
+    m_swapping = false;
     return true;
 }
 
@@ -635,7 +635,7 @@ void CB3HelpBarComponent::SetAmount(int pos, bool last)
     CONV_STACK_THIS();
     CONV_STACK(pos);
     CONV_STACK(last);
-    UTF16 *text = last ? Raw<UTF16 *>(0x4C) : Raw<UTF16 *>(0x48);
+    UTF16 *text = last ? m_amountTexts[1] : m_amountTexts[0];
     CVec4 base;
     base = g_hudManager.colourLo;
     CVec4 colour = Lerp(g_hudManager.colourLo, g_hudManager.colourHi, 0.75f);
@@ -648,35 +648,21 @@ void CB3HelpBarComponent::SetAmount(int pos, bool last)
     if (last) {
         CVec2 at(m_sprites[3]->pos.x - g_k3A7950, krHelpBarBaseY);
         ((CFeSprite *)m_sprites[2])->SetText(&at, &s_pivotRight, &base, &colour, krPromptMargin, krHelpTextStretch, text, 1, FLT_MAX);
-        Raw<bool>(0x70) = true;
-        Raw<float>(0x58) = g_audioTime;
-        Raw<CVec2>(0x30) = m_sprites[2]->size;
-        Raw<CVec2>(0x40) = m_sprites[2]->pos;
+        m_pulsing[1] = true;
+        m_pulseStart[1] = g_audioTime;
+        m_baseSize[1] = m_sprites[2]->size;
+        m_basePos[1] = m_sprites[2]->pos;
     } else {
         CVec2 at(m_sprites[0]->size.x + m_sprites[0]->pos.x + g_k3A7950, krHelpBarBaseY);
         ((CFeSprite *)m_sprites[1])->SetText(&at, &s_pivotLeft, &base, &colour, 30.0f, krHelpTextStretch, text, 1, FLT_MAX);
-        Raw<bool>(0x6F) = true;
-        Raw<float>(0x54) = g_audioTime;
-        Raw<CVec2>(0x28) = m_sprites[1]->size;
-        Raw<CVec2>(0x38) = m_sprites[1]->pos;
+        m_pulsing[0] = true;
+        m_pulseStart[0] = g_audioTime;
+        m_baseSize[0] = m_sprites[1]->size;
+        m_basePos[0] = m_sprites[1]->pos;
     }
 }
 
 #define g_crashSceneActive IN_OBJECT(g_world, 0x144380, bool *)  // 0x00752D80
-
-// The pulse of the two amounts. UpdateFrame must use these arrays as members.
-struct SHelpBarView
-{
-    char          m_00[0x14];
-    CFeSpriteDef *sprites[4];           // +0x14 left label, left amount, right amount, right label
-    CFeSpriteDef *root;                 // +0x24
-    CVec2         baseSize[2];          // +0x28 the two amounts' rest size
-    CVec2         basePos[2];           // +0x38 and rest position
-    char          m_48[0x54 - 0x48];
-    float         pulseStart[2];        // +0x54 g_audioTime when the amount was set
-    char          m_5c[0x6f - 0x5c];
-    bool          pulsing[2];           // +0x6F
-};
 
 // Slides a sprite up into the bar during the screen's opening: `t` = 0 is 32 pixels below its place, 1 is at it.
 // `p` must be the caller's, and the sprite must be read through `slot` but written through `s`.
@@ -692,13 +678,13 @@ static __forceinline void HelpDropY(CFeSpriteDef *const &slot, float t, CVec2 &p
 // Scrolls the help text on, or sets the new one when another entry is selected.
 static __forceinline void HelpScrollText(CB3HelpBarComponent *c, float dt)
 {
-    const unsigned short *cur = (const unsigned short *)c->Raw<CFeListPos *>(0xc);
-    int shown = c->Raw<signed char>(0x6d);
+    const unsigned short *cur = (const unsigned short *)c->m_list;
+    int shown = c->m_shown;
     if (shown != (int)*cur) {
         signed char idx = (signed char)*cur;
-        c->Raw<signed char>(0x6d) = idx;
-        const unsigned short *const *texts = c->Raw<const unsigned short *const *>(0x10);
-        ((CFeHelpBox *)c->m_sprites[0])->Setup(texts[idx], false, false, c->Raw<float>(0x50));
+        c->m_shown = idx;
+        const unsigned short *const *texts = c->m_texts;
+        ((CFeHelpBox *)c->m_sprites[0])->Setup(texts[idx], false, false, c->m_gap);
     } else {
         CFeSpriteDef *b = c->m_sprites[0];
         CVec2 *scroll = &b->invSize;
@@ -721,50 +707,50 @@ void CB3HelpBarComponent::UpdateFrame(int arg)
         if (g_feFade.m_phase != 5)
             return;
         float half = krHelpSlideDuration;
-        SHelpBarView *v = (SHelpBarView *)this;
+        CB3HelpBarComponent *v = this;  // the pulse must go through a pointer
         for (int i = 0; i < 2; i++) {
-            if (!v->pulsing[i] || !g_crashSceneActive)
+            if (!v->m_pulsing[i] || !g_crashSceneActive)
                 continue;
-            float t = g_audioTime - v->pulseStart[i];
+            float t = g_audioTime - v->m_pulseStart[i];
             if (t > krFadeInShare) {
-                v->pulsing[i] = false;
-                v->sprites[1 + i]->size = v->baseSize[i];
-                v->sprites[1 + i]->pos = v->basePos[i];
+                v->m_pulsing[i] = false;
+                v->m_sprites[1 + i]->size = v->m_baseSize[i];
+                v->m_sprites[1 + i]->pos = v->m_basePos[i];
             } else {
                 float k;
                 if (half < t)
                     k = (half - (t - half)) * krHalf;
                 else
                     k = t * krHalf;
-                CVec2 g = v->baseSize[i] * k;
-                v->sprites[1 + i]->size = g + v->baseSize[i];
-                v->sprites[1 + i]->pos = v->basePos[i] + CVec2(g.x * -0.5f, g.y * -0.5f);
+                CVec2 g = v->m_baseSize[i] * k;
+                v->m_sprites[1 + i]->size = g + v->m_baseSize[i];
+                v->m_sprites[1 + i]->pos = v->m_basePos[i] + CVec2(g.x * -0.5f, g.y * -0.5f);
             }
         }
-        if (Raw<bool>(0x6c)) {
+        if (m_swapping) {
             // the positions must go through a copy
             CFeSpriteDef *s = m_sprites[1];
             p = s->pos;
-            if (p.x >= Raw<float>(0x64)) {
-                p.x = Raw<float>(0x64);
+            if (p.x >= m_swapTo[0]) {
+                p.x = m_swapTo[0];
                 s->pos = p;
-                Raw<bool>(0x6c) = false;
+                m_swapping = false;
             } else {
-                p.x = (Raw<float>(0x64) - Raw<float>(0x5c)) / (1.0f / *(float *)&arg) + p.x;
+                p.x = (m_swapTo[0] - m_swapFrom[0]) / (1.0f / *(float *)&arg) + p.x;
                 s->pos = p;
             }
             s = m_sprites[2];
             p = s->pos;
-            if (Raw<float>(0x68) >= p.x) {
-                p.x = Raw<float>(0x68);
+            if (m_swapTo[1] >= p.x) {
+                p.x = m_swapTo[1];
                 s->pos = p;
-                Raw<bool>(0x6c) = false;
+                m_swapping = false;
             } else {
-                p.x = p.x - (Raw<float>(0x60) - Raw<float>(0x68)) / (1.0f / *(float *)&arg);
+                p.x = p.x - (m_swapFrom[1] - m_swapTo[1]) / (1.0f / *(float *)&arg);
                 s->pos = p;
             }
         }
-        if (Raw<unsigned char>(0x6e) != 0)
+        if (m_mode != MODE_HELP)
             return;
         HelpDropY(m_sprites[0], 1.0f, p);
         HelpScrollText(this, *(float *)&arg);
@@ -772,15 +758,15 @@ void CB3HelpBarComponent::UpdateFrame(int arg)
         // this arm must stand last, and the mode must be read again for each test
         float t = g_feFade.m_progress;
         HelpDropY(box, t, p);
-        if (Raw<unsigned char>(0x6e) == 1 || Raw<unsigned char>(0x6e) == 2) {
+        if (m_mode == MODE_ONE_AMOUNT || m_mode == MODE_TWO_AMOUNTS) {
             CFeSpriteDef *left = m_sprites[1];      // must be a local
             HelpDropY(left, t, p);
         }
-        if (Raw<unsigned char>(0x6e) == 2) {
+        if (m_mode == MODE_TWO_AMOUNTS) {
             HelpDropY(m_sprites[3], t, p);
             HelpDropY(m_sprites[2], t, p);
         }
-        if (Raw<unsigned char>(0x6e) != 0)
+        if (m_mode != MODE_HELP)
             return;
         HelpScrollText(this, *(float *)&arg);
     }
@@ -794,10 +780,10 @@ void CB3HelpBarComponent::SetText(const unsigned short *text, bool a, bool b, fl
     g_singleHelp.list.count = 1;
     g_singleHelp.text = text;
     int tex = g_feFade.m_texDict.m_textureId;
-    Raw<CFeListPos *>(0xc) = &g_singleHelp.list;
-    Raw<CFeHelpText *>(0x10) = &g_singleHelp;
-    Raw<bool>(0x6d) = false;
-    Raw<float>(0x50) = width;
+    m_list = &g_singleHelp.list;
+    m_texts = &g_singleHelp.text;
+    m_shown = 0;
+    m_gap = width;
     if (m_sprites[0]) {
         g_feFade.m_texDict.Free(m_layer, m_sprites[0]);
         m_sprites[0] = 0;
@@ -805,7 +791,7 @@ void CB3HelpBarComponent::SetText(const unsigned short *text, bool a, bool b, fl
     if (text) {
         CFeSpriteDef *spr = g_feFade.m_texDict.Alloc(tex, m_layer);
         m_sprites[0] = spr;
-        ((CFeHelpBox *)spr)->Setup(Raw<CFeHelpText *>(0x10)->text, a, b, Raw<float>(0x50));
+        ((CFeHelpBox *)spr)->Setup(*m_texts, a, b, m_gap);
     }
 }
 
@@ -838,15 +824,15 @@ void CB3HelpBarComponent::Release()
 }
 
 // FUNCTION: 0x000cae20
-// Starts the slide in which the two amounts change places: from the present positions (+0x5C, +0x60) to the place before
-// the right label (+0x64) and behind the left one (+0x68).
+// Starts the slide in which the two amounts change places: from the present positions to the place before
+// the right label and behind the left one.
 void CB3HelpBarComponent::SwapAmounts()
 {
-    Raw<float>(0x5c) = m_sprites[1]->pos.x;
-    Raw<float>(0x60) = m_sprites[2]->pos.x;
-    Raw<float>(0x64) = m_sprites[3]->pos.x - m_sprites[1]->size.x - g_k3A7950;
-    Raw<float>(0x68) = m_sprites[0]->size.x + m_sprites[0]->pos.x + g_k3A7950;
-    Raw<bool>(0x6c) = true;
+    m_swapFrom[0] = m_sprites[1]->pos.x;
+    m_swapFrom[1] = m_sprites[2]->pos.x;
+    m_swapTo[0] = m_sprites[3]->pos.x - m_sprites[1]->size.x - g_k3A7950;
+    m_swapTo[1] = m_sprites[0]->size.x + m_sprites[0]->pos.x + g_k3A7950;
+    m_swapping = true;
 }
 
 #include "core/startvalue.h"

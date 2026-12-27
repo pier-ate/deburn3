@@ -185,7 +185,7 @@ void CB3EventFinishedComponent::Animate(int dt)
     {
         CVec4 colour = g_feFade.m_white;
         float scale = 1.0f;
-        if (g_widgetMgr.m_postEvent.m_active && g_widgetMgr.m_postEvent.m_1c8[0x3c])
+        if (g_widgetMgr.m_postEvent.m_active && g_widgetMgr.m_postEvent.m_finished)
             m_time = krBannerTime;
         else
             m_time = *(float *)&dt + m_time;

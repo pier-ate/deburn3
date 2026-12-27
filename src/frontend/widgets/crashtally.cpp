@@ -187,7 +187,6 @@ static __forceinline void FreeRowSprite(CFeSprite *&slot, int layer)
 // `n0` and `layer` must be used twice as they are.
 bool CB3AftermathComponent::Open()
 {
-    char *self = (char *)this;
     int row;
     m_active = true;
     m_0B = false;
@@ -195,26 +194,26 @@ bool CB3AftermathComponent::Open()
     ((CFeTallyObj *)&m_tally)->Init(&g_feFade.m_texDict, layer + 1, layer);
     CGt2dFrame *root = (CGt2dFrame *)g_feFade.m_texDict.m_textureId;
     CGt2dFrame *n0 = FeAddChildInline(root);
-    *(CGt2dFrame **)(self + 0x70) = n0;
+    m_root = n0;
     FeSetPos(n0, krTallyX, 170.0f);     // krTallyY, which must stand here as a number
-    FeSetSize(*(CGt2dFrame **)(self + 0x70), krTallyScale, krTallyScale);
+    FeSetSize(m_root, krTallyScale, krTallyScale);
     CGt2dFrame *n1 = FeAddChildInline(root);
-    *(CGt2dFrame **)(self + 0x74) = n1;
+    m_rowNodes[0] = n1;
     FeSetPos(n1, krLeftMarkerX, krMarkerY);
-    FeSetSize(*(CGt2dFrame **)(self + 0x74), 1.0f, 1.0f);
-    *(CGt2dFrame **)(self + 0x78) = n0 = FeAddChildInline(root);
+    FeSetSize(m_rowNodes[0], 1.0f, 1.0f);
+    m_rowNodes[1] = n0 = FeAddChildInline(root);
     FeSetPos(n0, krRightMarkerX, krMarkerY);
-    FeSetSize(*(CGt2dFrame **)(self + 0x78), 1.0f, 1.0f);
+    FeSetSize(m_rowNodes[1], 1.0f, 1.0f);
     for (int i = 0; i < 8; i++)
-        ((CTexture **)(self + 0xA4))[i] = g_hudTextures->Find(g_tallyTextureNames[i]);
+        m_textures[i] = g_hudTextures->Find(g_tallyTextureNames[i]);
     for (row = 0; row < 2; row++) {
-        ((int *)(self + 0xC4))[row] = 0;
-        ((int *)(self + 0xCC))[row] = 0;
+        m_numIcons[row] = 0;
+        m_bonusPoints[row] = 0;
         for (layer = 0; layer < 5; layer++)
             m_rows[row][layer] = 0;
     }
-    *(float *)(self + 0xD4) = 0.0f;
-    *(int *)(self + 0xDC) = -1;
+    m_stepStart = 0.0f;
+    m_countedIcon = -1;
     return true;
 }
 
@@ -238,10 +237,9 @@ void CB3AftermathComponent::UpdateFrame(int arg)
 // Slot 1: closes the tally: frees the three nodes, both rows of small icons and the big texts and icons.
 void CB3AftermathComponent::Release()
 {
-    char *self = (char *)this;
     int layer = m_layer;
-    FeFreeRootSprite(*(CFeSpriteDef **)(self + 0x70));
-    CGt2dFrame **nodes = (CGt2dFrame **)(self + 0x74);
+    FeFreeRootSprite((CFeSpriteDef *)m_root);
+    CGt2dFrame **nodes = m_rowNodes;
     for (int row = 0; row < 2; nodes++, row++) {
         FeFreeNodeInline(*nodes);
         if (m_rows[row][0]) { FreeRowSprite(m_rows[row][0], layer); }
@@ -269,25 +267,10 @@ const char *g_tallyTextureNames[8] = {                   // 0x003EB120
 #define g_helpBar IN_OBJECT(g_widgetMgr, 0xd08, CB3HelpBarComponent *)  // 0x00550C38 = g_widgetMgr.m_w0D08
 #define g_engineDuckTime IN_OBJECT(g_vehicleAudioMgr, 0xc, float *)  // 0x0040E12C
 
-// The animation of an icon, at +0x20 of its sprite (see DrawTallySprite in crashtallysprites.cpp).
-struct STallyAnim
-{
-    char          pad00[8];
-    float         time;                 // +0x28 of the sprite
-    unsigned char state;                // +0x2C
-    unsigned char flags : 1;            // +0x2D bit 0: with the strikeout ring
-};
-struct STallySpriteState
-{
-    char          pad00[0x20];
-    STallyAnim    anim;                 // +0x20
-};
-
-
 // Starts the icon's animation `state` from the beginning.
 static __forceinline void RestartSprite(CFeSprite *spr, unsigned char state)
 {
-    STallySpriteState *s = (STallySpriteState *)spr;
+    STallySprite *s = (STallySprite *)spr;
     if (s) {
         s->anim.state = state;
         s->anim.time = 0.0f;
@@ -402,7 +385,7 @@ static __forceinline void TallyShowPoints(CB3AftermathComponent *w, int points)
 void __stdcall FeTallySetMode(CFeTallyObj *t, int parent, const wchar_t *text, const wchar_t *text2, int mode, int inv, int inv2);
 
 // FUNCTION: 0x000b5d80 ?TallyStartRow@@
-// Starts step `type` of the tally: notes the start time (+0xD4) and the duration (+0xD8), shows the texts and icons of
+// Starts step `type` of the tally: notes the start time and the duration, shows the texts and icons of
 // the step and plays its sound. `arg` and `extra` come from the queue of the caller (0x72FE0): mostly the bonuses of
 // player 1 and 2. Steps: 3 adds two small icons, 4 / 5 count the points of a bonus, 6 pays them into the money bar,
 // 9 to 13 the multipliers, 14 to 16 a stolen score, 17 the medal, 18 who won, 19 / 20 the total; 0, 7, 8 are banners.
@@ -416,8 +399,8 @@ void __stdcall TallyStartRow(int type, CB3AftermathComponent *w, int arg, int ex
     const wchar_t *textL = 0;
 #endif
 
-    *(float *)&w->m_a4[0xd4 - 0xa4] = g_audioTime;          // +0xD4 start time
-    *(float *)&w->m_a4[0xd8 - 0xa4] = s_rowDuration[type];  // +0xD8 duration
+    w->m_stepStart = g_audioTime;
+    w->m_stepDuration = s_rowDuration[type];
     switch (type) {
     case 0:
         FeTallySetMode(TallyOf(w), TallyLayer(w), g_textBank->strings[0x229c / 4], 0, 0, 0, 0);
@@ -434,15 +417,15 @@ void __stdcall TallyStartRow(int type, CB3AftermathComponent *w, int arg, int ex
         int parent = t->m_layerW;
         TallySetParent(t, parent);
         TallyShowCentre(t, parent, text);
-        int row = ++*(int *)&w->m_a4[0xdc - 0xa4];
-        STallyAnim *anim = &((STallySpriteState *)w->m_rows[0][row])->anim;   // the game does not test for null here
+        int row = ++w->m_countedIcon;
+        STallyAnim *anim = &((STallySprite *)w->m_rows[0][row])->anim;   // the game does not test for null here
         anim->state = 0x18;
         anim->time = 0.0f;
         g_sfx.PlayCashBonus();
         return;
     }
     case 5: {
-        int *score = (int *)&w->m_a4[0xcc - 0xa4];
+        int *score = w->m_bonusPoints;
         const wchar_t *textR;
         if (arg || score[0] > 0) {
             textL = (const wchar_t *)g_feFade.m_strings.m_next;
@@ -462,7 +445,7 @@ void __stdcall TallyStartRow(int type, CB3AftermathComponent *w, int arg, int ex
         int parent = t->m_layerW;
         TallySetParent(t, parent);
         TallyShowPair(t, parent, textL, textR);
-        int &rowIdx = *(int *)&w->m_a4[0xdc - 0xa4];
+        int &rowIdx = w->m_countedIcon;
         rowIdx++;
         for (int k = 0; k < 10; k += 5)
             RestartSprite(w->m_rows[0][rowIdx + k], 0x18);
@@ -474,7 +457,7 @@ void __stdcall TallyStartRow(int type, CB3AftermathComponent *w, int arg, int ex
         STallySide side;
         for (side.player = 0; side.player < 2; side.player++) {
             int idx = breakerFlag ? side.player == 0 : side.player;
-            int count = ((int *)&w->m_a4[0xcc - 0xa4])[idx];
+            int count = w->m_bonusPoints[idx];
             if (count > 0)
                 g_helpBar.SetAmount(*(int *)((char *)&g_raceState.racerPool[side.player] + 0x1754) + count, idx == 1);
         }
@@ -546,10 +529,10 @@ void __stdcall TallyStartRow(int type, CB3AftermathComponent *w, int arg, int ex
                 } while (++i < 2);
             } else {
                 do {
-                    STallySpriteState *s = (STallySpriteState *)t->m_extra[i];
+                    STallySprite *s = (STallySprite *)t->m_extra[i];
                     if (s) {
                         s->anim.state = 0x21;
-                        s->anim.flags = 1;
+                        s->anim.ringed = 1;
                         s->anim.time = 0.0f;
                     }
                 } while (++i < 2);
@@ -559,10 +542,10 @@ void __stdcall TallyStartRow(int type, CB3AftermathComponent *w, int arg, int ex
             TallySetParent(t, t->m_layerW);
             int i = 0;
             do {
-                STallySpriteState *s = (STallySpriteState *)t->m_extra[i];
+                STallySprite *s = (STallySprite *)t->m_extra[i];
                 if (s) {
                     s->anim.state = 0x21;
-                    s->anim.flags = 1;
+                    s->anim.ringed = 1;
                     s->anim.time = 0.0f;
                 }
             } while (++i < 2);
@@ -573,14 +556,14 @@ void __stdcall TallyStartRow(int type, CB3AftermathComponent *w, int arg, int ex
     case 13: {
         if (breakerFlag) {
             if (arg)
-                g_helpBar.SetAmount(*(int *)((char *)&g_raceState.racerPool[1] + 0x1768), false);
+                g_helpBar.SetAmount(g_raceState.racerPool[1].progress.score, false);
             if (extra)
                 g_helpBar.SetAmount(g_localCrashScore, true);
         } else {
             if (arg)
                 g_helpBar.SetAmount(g_localCrashScore, false);
             if (g_game.Is390() && extra)
-                g_helpBar.SetAmount(*(int *)((char *)&g_raceState.racerPool[1] + 0x1768), true);
+                g_helpBar.SetAmount(g_raceState.racerPool[1].progress.score, true);
         }
         CFeTallyObj *t = TallyOf(w);
         TallySetParent(t, t->m_layerW);
@@ -588,7 +571,7 @@ void __stdcall TallyStartRow(int type, CB3AftermathComponent *w, int arg, int ex
         do {
             RestartSprite((CFeSprite *)t->m_extra[i], 1);
         } while (++i < 2);
-        int &rowIdx = *(int *)&w->m_a4[0xdc - 0xa4];
+        int &rowIdx = w->m_countedIcon;
         rowIdx++;
         for (int k = 0; k < 10; k += 5)
             RestartSprite(w->m_rows[0][rowIdx + k], 0x18);
@@ -596,7 +579,7 @@ void __stdcall TallyStartRow(int type, CB3AftermathComponent *w, int arg, int ex
     }
     case 14:
         FeTallySetMode(TallyOf(w), TallyLayer(w), g_textBank->strings[0x261c / 4], 0, 0xc,
-                       *(int *)&w->m_a4[0xc0 - 0xa4], 0);
+                       (int)w->m_textures[7], 0);
         g_sfx.PlaySteal();
         return;
     case 15:
@@ -663,7 +646,7 @@ void __stdcall TallyStartRow(int type, CB3AftermathComponent *w, int arg, int ex
         return;
     case 20:
         FeTallySetMode(TallyOf(w), TallyLayer(w), g_textBank->strings[0xbbc / 4], 0, 0, 0, 0);
-        TallyShowPoints(w, g_localCrashScore + *(int *)((char *)&g_raceState.racerPool[1] + 0x1768));
+        TallyShowPoints(w, g_localCrashScore + g_raceState.racerPool[1].progress.score);
         return;
     default:
         return;
@@ -674,7 +657,7 @@ void __stdcall TallyStartRow(int type, CB3AftermathComponent *w, int arg, int ex
 // Takes the big texts and icons off the screen and zeroes the clock.
 void CB3AftermathComponent::ResetTally()
 {
-    *(float *)&m_a4[0xd4 - 0xa4] = 0.0f;
+    m_stepStart = 0.0f;
     CFeTallyObj *t = (CFeTallyObj *)&m_tally;
     if (t->m_bannerText) {
         t->m_dict->Free(t->m_layerA, t->m_bannerText);
@@ -749,18 +732,18 @@ void CB3AftermathComponent::AddTallyRow(bool first, int count, int points)
     CB3AftermathComponent *const self = this;
     int n, col, sign;
     if (first) {
-        n = *(int *)((char *)self + 0xc4);
+        n = self->m_numIcons[0];
         col = 0;
         sign = n;
-        *(int *)((char *)self + 0xc4) = n + 1;
+        self->m_numIcons[0] = n + 1;
     } else {
-        n = *(int *)((char *)self + 0xc8);
+        n = self->m_numIcons[1];
         col = 1;
         sign = -n;
-        *(int *)((char *)self + 0xc8) = n + 1;
+        self->m_numIcons[1] = n + 1;
     }
-    int parent = *(int *)((char *)self + 0x74 + col * 4);
-    int layer = *(short *)((char *)self + 8);
+    int parent = (int)self->m_rowNodes[col];
+    int layer = self->m_layer;
     CVec2 size(krRowIconSize, krRowIconSize);
     CVec2 pivot(0.0f, 0.0f);
     CVec2 anchor((float)sign * 40.0f, 0.0f);
@@ -769,24 +752,24 @@ void CB3AftermathComponent::AddTallyRow(bool first, int count, int points)
     CFeSpriteDef *spr = dict->Alloc(parent, layer);
     *slot = (CFeSprite *)spr;
     SetupTallySprite(spr, &anchor, &pivot, &size, count, points);
-    char *tail = (char *)*slot + 0x20;
-    *(tail + 0xc) = 6;
-    *(float *)(tail + 8) = 0.0f;
+    STallyAnim *anim = &((STallySprite *)*slot)->anim;
+    anim->state = 6;
+    anim->time = 0.0f;
 }
 
 // FUNCTION: 0x000b6dc0
-// The texture of bonus `mode` (1-7; +0xA4, filled by Open), despite the name.
+// The texture of bonus `mode` (1-7), despite the name.
 int CB3AftermathComponent::GetCount(int mode)
 {
-    int *counts = (int *)((char *)this + 0xa4);
+    int *textures = (int *)m_textures;
     switch (mode) {
-    case 1: return counts[0];
-    case 2: return counts[1];
-    case 3: return counts[2];
-    case 4: return counts[3];
-    case 5: return counts[4];
-    case 6: return counts[5];
-    case 7: return counts[6];
+    case 1: return textures[0];
+    case 2: return textures[1];
+    case 3: return textures[2];
+    case 4: return textures[3];
+    case 5: return textures[4];
+    case 6: return textures[5];
+    case 7: return textures[6];
     default: return 0;
     }
 }
@@ -815,10 +798,10 @@ int FeTallyPoints(int mode)
 }
 
 // FUNCTION: 0x000b6e70
-// Adds the points of bonus `mode` to the bonus total of player `idx` (+0xCC) and returns the total.
+// Adds the points of bonus `mode` to the bonus total of player `idx` and returns the total.
 int CB3AftermathComponent::AddPoints(int mode, int idx)
 {
-    int *score = (int *)((char *)this + 0xcc) + idx;
+    int *score = &m_bonusPoints[idx];
     switch (mode) {
     case 2:
         *score += 10000;

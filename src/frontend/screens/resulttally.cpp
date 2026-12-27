@@ -284,7 +284,7 @@ bool CB3CrashAftermathPage::StartNextRow()
     CRowQueue *q = Q(this);
     if (q->count) {
         // The order of the two terms must stay.
-        float t = *(float *)((char *)&g_widgetMgr.m_aftermath + 0xD4) + *(float *)((char *)&g_widgetMgr.m_aftermath + 0xD8);
+        float t = g_widgetMgr.m_aftermath.m_stepStart + g_widgetMgr.m_aftermath.m_stepDuration;
         if (g_audioTime > t) {
             unsigned char i = q->next;
             if (i >= q->count) {

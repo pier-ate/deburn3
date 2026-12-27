@@ -76,7 +76,7 @@ void CB3TableComponent::FitToText()
     CVec4 al;
     al.x = 1.0f;
     g_a4Esc[1] = &al;
-    g_a4Sink[5] = m_panel;
+    g_a4Sink[5] = (int)m_panel;
     g_a4Clob();
 }
 // 0x63FD0 FormatTime: seconds=XMM0, out on the stack.

@@ -264,14 +264,14 @@ void CB3OnlineGameCreateOptionsPage::UpdateMenu()
             m_state = 1;
             w.Show(true, 0);
             w.SetAllowableCharacters(0x282);
-            *(int *)&w.m_320C[0] = 0x20;
+            w.m_maxLength = 0x20;
             w.SetTextUtf8(m_nameUtf8, true);
             break;
         case 1:
             m_state = 2;
             w.Show(true, 0);
             w.SetAllowableCharacters(0xC43);
-            *(int *)&w.m_320C[0] = 0x11;
+            w.m_maxLength = 0x11;
             w.SetTextUtf8(m_passwordUtf8, false);
             break;
         default:

@@ -14,6 +14,24 @@ struct CFeSpriteDef;
 extern const CVec4F kTallyWhite;        // 0x004064F0 (1, 1, 1, 1 in .data; crashtallysprites.cpp)
 
 void DrawTallySprite(CFeSpriteDef *spr, void *ctx);   // 0xB6F90 (draw callback)
+// The animation of a tally icon, at +0x20 of its sprite: what DrawTallySprite gets as its context.
+struct STallyAnim
+{
+    CTexture     *texture;              // +0x00
+    int           number;               // +0x04 the number that rises from it (-1: "1/2", 0: none)
+    float         time;                 // +0x08
+    unsigned char state;                // +0x0C effect bits, see DrawTallySprite
+    union {
+        unsigned char flags;            // +0x0D
+        unsigned char ringed : 1;       // bit 0: with the strikeout ring
+    };
+};
+struct STallySprite
+{
+    char          pad00[0x20];
+    STallyAnim    anim;                 // +0x20
+};
+typedef char CheckSize_STallySprite[sizeof(STallySprite) == 0x30 ? 1 : -1];
 int FeTallyPoints(int mode);
 // 0xB6BB0 (modeA=EAX, modeB=EBX, w=EDI; caller-pop): adds a tally row per non-zero mode and plays the cues.
 void FeTallyAwardRows(int modeA, int modeB, CB3AftermathComponent *w);            // 0xB6E20 (mode=EAX)

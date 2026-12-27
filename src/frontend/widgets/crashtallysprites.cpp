@@ -91,35 +91,10 @@ const float krRowShadowScale = krShrunkScale * 0.05f;                   // 0x005
 // numbers in the code below and must stay so.
 inline float UnplacedConstants282(float r) { return r * krHalf + r * krColumnOffset + r * krCountY + r * krLowestY + r * krFullAlpha + r * krSlideTime + r * krStampHalf + r * krBounceHalf + r * krFlashRate + r * krFlashTop + r * krSwellHeight + r * krLargeScale + r * krShakeEnd + r * krSquashEnd + r * krSwellEnd + r * krDropEnd + r * krSwingRate + r * krBounceTop + r * krDropDepth + r * krDropRange + r * krNormalScale; }
 
-// The animation of an icon, at +0x20 of its sprite.
-struct STallyAnim
-{
-    char          pad00[8];
-    float         time;                 // +0x28 of the sprite
-    unsigned char state;                // +0x2C
-    unsigned char flags : 1;            // +0x2D bit 0
-};
-struct STallySpriteState
-{
-    char          pad00[0x20];
-    STallyAnim    anim;                 // +0x20
-};
-typedef char CheckOffset_STallyAnim_state[sizeof(STallySpriteState) == 0x30 ? 1 : -1];
-// The same block as CFeTallySprite::Setup (0xB6ED0) fills it.
-struct STallyData
-{
-    int           x;                    // +0x20 the texture
-    int           y;                    // +0x24 the number
-    float         time;                 // +0x28
-    unsigned char state;                // +0x2C
-    unsigned char flags;                // +0x2D
-};
-
-
 // Starts the icon's animation `state` (the effect bits of DrawTallySprite) from the beginning.
 static __forceinline void RestartSprite(CFeSprite *spr, unsigned char state)
 {
-    STallySpriteState *s = (STallySpriteState *)spr;
+    STallySprite *s = (STallySprite *)spr;
     if (s) {
         s->anim.state = state;
         s->anim.time = 0.0f;
@@ -213,25 +188,16 @@ void CFeTallySprite::Setup(const CVec2 *anchor, const CVec2 *pivot, const CVec2 
     colour = white;
     draw = DrawTallySprite;
     // must all go through one pointer
-    STallyData *d = (STallyData *)&invSize;
-    d->x = invX;
-    d->y = invY;
+    STallyAnim *d = (STallyAnim *)&invSize;
+    d->texture = (CTexture *)invX;
+    d->number = invY;
     d->time = 0.0f;
     d->state = 0;
     d->flags = 0;
 }
 
-// The tally icon's animation (draw callback 0xB6F90). The context holds the texture, a number, the phase t (0 to 1) and
-// the effect bits: 1 glow grows, 2 and 4 squash the quad with cos(), 8 swell, 0x10 slide up and show
-// the number, 0x20 shrink the ring, 0x40 fade out.
-struct STallyFx
-{
-    CTexture     *texture;              // +0x00
-    int           number;               // +0x04 (-1: "1/2")
-    float         t;                    // +0x08
-    unsigned char bits;                 // +0x0C
-    unsigned char ring;                 // +0x0D (bit 0: draw the strikeout ring)
-};
+// The effect bits of a tally icon's animation (STallyAnim::state): 1 glow grows, 2 and 4 squash the quad with cos(),
+// 8 swell, 0x10 slide up and show the number, 0x20 shrink the ring, 0x40 fade out.
 struct SDrawRect { CVec2 lo, hi; };
 // The bitmap font as eatrax.h's CFont/CFontGlyph (that header clashes with hudwidget.h's CFont here).
 struct SFontGlyph
@@ -292,13 +258,13 @@ static __forceinline CVec2 AddFirst(const CVec2 &a, const CVec2 &b)
 // The split sums and products and the many locals must stay as they are.
 void DrawTallySprite(CFeSpriteDef *spr, void *ctx)
 {
-    const STallyFx *fx = (const STallyFx *)ctx;
+    const STallyAnim *fx = (const STallyAnim *)ctx;
     CONV_EXPOSE(ctx);                   // ONLY-MATCHING
-    float t = fx->t;
+    float t = fx->time;
     bool glowOn = false;
-    bool ringOn = fx->ring & 1;
+    bool ringOn = fx->ringed;
     bool textOn = false;
-    unsigned char bits = fx->bits;
+    unsigned char bits = fx->state;
     CVec2 half = spr->size * 0.5f;
     CVec2 ctr = half;
     CVec2 sc = ctr;
@@ -409,7 +375,7 @@ void DrawTallySprite(CFeSpriteDef *spr, void *ctx)
         UTF16 buf[10];
         CONV_EXPOSE(buf);
         CVec2 *cp = g_2dCorners;
-        int number = ((const STallyFx *)ctx)->number;
+        int number = ((const STallyAnim *)ctx)->number;
         CVec2 *up = g_2dUVs;
         UTF16 c;
         if (number == -1) {
@@ -592,10 +558,10 @@ void __stdcall FeTallySetMode(CFeTallyObj *t, int parent, const wchar_t *text, c
             } while (++i < 2);
         } else {
             do {
-                STallySpriteState *s = (STallySpriteState *)t->m_extra[i];
+                STallySprite *s = (STallySprite *)t->m_extra[i];
                 if (s) {
                     s->anim.state = 0x21;
-                    s->anim.flags = 1;
+                    s->anim.ringed = 1;
                     s->anim.time = 0.0f;
                 }
             } while (++i < 2);
@@ -673,7 +639,7 @@ void CFeTally::Update(float dt)
         t->m_sprite[i]->pos = grow + pos;
     }
     for (short i = 0; i < 2; i++) {
-        STallySpriteState *e = (STallySpriteState *)t->m_extra[i];
+        STallySprite *e = (STallySprite *)t->m_extra[i];
         if (e)
             e->anim.time += dt;
     }
@@ -683,7 +649,7 @@ void CFeTally::Update(float dt)
         if (p.y >= 255.0f) {
             p.y = 255.0f;
             s->pos = p;
-            STallyAnim *tail = &((STallySpriteState *)t->m_extra[0])->anim;
+            STallyAnim *tail = &((STallySprite *)t->m_extra[0])->anim;
             tail->state = 2;
             tail->time = 0.0f;
             t->m_dropping = 0;
@@ -820,9 +786,9 @@ void CFeTallyObj::Rebuild(int parent, int inv)
     CFeTexDict *dict = m_dict;
     m_extra[0] = dict->Alloc(parent, layer);
     SetupTallySprite(m_extra[0], &anchor, &pivot, &size, inv, 0);
-    char *tail = (char *)m_extra[0] + 0x20;
-    *(tail + 0xc) = 2;
-    *(float *)(tail + 8) = 0.0f;
+    STallyAnim *anim = &((STallySprite *)m_extra[0])->anim;
+    anim->state = 2;
+    anim->time = 0.0f;
 }
 
 // FUNCTION: 0x000b8730 ?RebuildPair@CFeTallyObj@@QAEXHHH@Z
@@ -840,9 +806,9 @@ void CFeTallyObj::RebuildPair(int invLeft, int parent, int invRight)
         CVec2 anchor(-120.0f, 55.0f);
         m_extra[0] = m_dict->Alloc(parent, m_layerB);
         SetupTallySprite(m_extra[0], &anchor, &pivot, &size, invLeft, 0);
-        char *tail = (char *)m_extra[0] + 0x20;
-        *(tail + 0xc) = 2;
-        *(float *)(tail + 8) = 0.0f;
+        STallyAnim *anim = &((STallySprite *)m_extra[0])->anim;
+        anim->state = 2;
+        anim->time = 0.0f;
     }
     if (invRight) {
         if (m_extra[1]) {
@@ -854,9 +820,9 @@ void CFeTallyObj::RebuildPair(int invLeft, int parent, int invRight)
         CVec2 anchor(120.0f, 55.0f);
         m_extra[1] = m_dict->Alloc(parent, m_layerB);
         SetupTallySprite(m_extra[1], &anchor, &pivot, &size, invRight, 0);
-        char *tail = (char *)m_extra[1] + 0x20;
-        *(tail + 0xc) = 2;
-        *(float *)(tail + 8) = 0.0f;
+        STallyAnim *anim = &((STallySprite *)m_extra[1])->anim;
+        anim->state = 2;
+        anim->time = 0.0f;
     }
 }
 
