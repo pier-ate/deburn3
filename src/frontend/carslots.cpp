@@ -1,5 +1,5 @@
-// carslots. Part of loadscreen.cpp until q2x (tools/filesplit.py; the evidence is in
-// config/xcu/row_functions.csv).
+// The front-end's shared textures (g_carSlots): eight slots for car pictures, the loading screen's picture out of
+// Data\LoadScrn.bin, and the icons. Also the lists of the results request (g_frontEndRequest) that name what is new.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -28,7 +28,7 @@ extern const float krIconSizes[14][2] = {
 
 // The front-end icon sheet, filled by the file's last start-up function (0x269CC0).
 #include "frontend/feiconuvs.h"
-CFeUVRect g_iconRects[21] = {                          // 0x005576B0 (from core/zerodata.cpp, q10x)
+CFeUVRect g_iconRects[21] = {                          // 0x005576B0
     CFeUVRect(0.0f,         0.0f,        1.0f,         1.0f),
     CFeUVRect(0.015625f,    0.59375f,    0.34375f,     0.9375f),
     CFeUVRect(0.390625f,    0.59375f,    0.53125f,     0.9375f),
@@ -115,7 +115,7 @@ int NextList0(CFrontEndRequest *req, int cur, bool plain)
             if (req->m_list0[i] > cur)
                 return req->m_list0[i];
     }
-    return -1;      // one shared `return -1` (see ltcg-matching.md "Shared return tail")
+    return -1;      // must stay one shared return
 }
 
 // FUNCTION: 0x00062880
@@ -133,7 +133,7 @@ int NextList1(CFrontEndRequest *req, int cur, bool plain)
             if (req->m_list1[i] == cur)
                 return req->m_list1[i + 1];
     }
-    return -1;      // one shared `return -1` (see ltcg-matching.md "Shared return tail")
+    return -1;      // must stay one shared return
 }
 
 // FUNCTION: 0x000628d0
@@ -151,7 +151,7 @@ int NextList2(CFrontEndRequest *req, int cur, bool plain)
             if (req->m_list2[i] == cur)
                 return req->m_list2[i + 1];
     }
-    return -1;      // one shared `return -1` (see ltcg-matching.md "Shared return tail")
+    return -1;      // must stay one shared return
 }
 
 // FUNCTION: 0x00062920
@@ -169,7 +169,7 @@ int NextList3(CFrontEndRequest *req, int cur, bool plain)
             if (req->m_list3[i] == cur)
                 return req->m_list3[i + 1];
     }
-    return -1;      // one shared `return -1` (see ltcg-matching.md "Shared return tail")
+    return -1;      // must stay one shared return
 }
 
 // FUNCTION: 0x00062970
@@ -187,7 +187,7 @@ int NextList6(CFrontEndRequest *req, int cur, bool plain)
             if (req->m_list6[i] == cur)
                 return req->m_list6[i + 1];
     }
-    return -1;      // one shared `return -1` (see ltcg-matching.md "Shared return tail")
+    return -1;      // must stay one shared return
 }
 
 // FUNCTION: 0x000629c0
@@ -205,7 +205,7 @@ int NextList4(CFrontEndRequest *req, int cur, bool plain)
             if (req->m_list4[i] == cur)
                 return req->m_list4[i + 1];
     }
-    return -1;      // one shared `return -1` (see ltcg-matching.md "Shared return tail")
+    return -1;      // must stay one shared return
 }
 
 // FUNCTION: 0x00062a10
@@ -223,7 +223,7 @@ int NextList5(CFrontEndRequest *req, int cur, bool plain)
             if (req->m_list5[i] == cur)
                 return req->m_list5[i + 1];
     }
-    return -1;      // one shared `return -1` (see ltcg-matching.md "Shared return tail")
+    return -1;      // must stay one shared return
 }
 
 // FUNCTION: 0x00062a60
@@ -231,7 +231,7 @@ int NextList5(CFrontEndRequest *req, int cur, bool plain)
 // `plain` set: scan every car; otherwise the request's car list (+0x1F8, count +0x363).
 int __stdcall FindCarOfClass(CFrontEndRequest *req, bool plain, int cls, int cur)
 {
-    CONV_STACK(cur);
+    CONV_STACK(cur);        // ONLY-MATCHING
     if (plain) {
         for (int i = cur + 1; i < NUM_CARS; i++) {
             int c = (i == -1 || i >= NUM_CARS) ? 0 : g_carClass[i];
@@ -261,7 +261,7 @@ int __stdcall FindCarOfClass(CFrontEndRequest *req, bool plain, int cls, int cur
 // Expands `fmt` with the text (an empty string when null) into dst.
 void FormatWithText(UTF16 *dst, const UTF16 *fmt, const CUniText &text)
 {
-    CONV_STACK(dst);
+    CONV_STACK(dst);        // ONLY-MATCHING
     struct { UTF16 empty[0x1E]; const UTF16 *str; } t;
     t.empty[0] = 0;
     t.str = text.text;
@@ -283,7 +283,8 @@ struct SMenuSelectTail
 };
 
 // FUNCTION: 0x00062b40
-// Resets the menu selection state at the tail of the request block (this = EAX).
+// Resets the state of the slots. The parameter's type is wrong: it is the car slots block (g_carSlots; +0x6B4 is the step
+// of Func_62BD0, +0x6B8 that of Func_62EE0).
 void ResetMenuSelection(CFrontEndRequest *req)
 {
     SMenuSelectTail *t = (SMenuSelectTail *)req;
@@ -299,7 +300,7 @@ void ResetMenuSelection(CFrontEndRequest *req)
     t->m_709 = 0xFF;
 }
 
-extern const char kLoadScreenFile[] = "Data\\LoadScrn.bin";     // 0x0038A26C (p5x: a constant array in the game)
+extern const char kLoadScreenFile[] = "Data\\LoadScrn.bin";     // 0x0038A26C (must be an array)
 
 // One entry of the LoadScrn.bin directory at the start of the slots block (16 bytes each).
 struct SLoadScrnEntry
@@ -313,7 +314,7 @@ struct SLoadScrnEntry
 // 0x003F9DB4 is held while the LoadScrn.bin directory is copied out).
 
 // FUNCTION: 0x00062bd0
-// Steps the load of the LoadScrn.bin directory and the slot buffers (this = EDI): grab the table
+// Steps the load of the LoadScrn.bin directory and the slot buffers: grab the table
 // buffer, open the file, read its header, copy the directory into the slots block, then grab a
 // buffer for each slot texture. Returns true once everything is held.
 bool CCarSlots::Func_62BD0()
@@ -480,4 +481,4 @@ extern const char *const g_hudSlotTexNames[kNumHudSlotTextures] = { // 0x0038A4C
     "hud_sign_exclam", "HUD_Sign_Flame", "HUD_Signs_TD", "HUD_Sign_Crash", "sign_tip", "cross", "cup", "LOADCAR2",
     "LOADCAR1", "FE_Element01", "Arrow",
 };
-CCarSlots g_carSlots;                                    // 0x00464018 (q33x: from game/gameobj.cpp)
+CCarSlots g_carSlots;                                    // 0x00464018

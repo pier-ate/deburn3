@@ -1,6 +1,5 @@
-// The debug/cheat menu screen C_vt_003ABF74 (g_screenMgr+0xC0) and its entry classes
-// (config/tu_split.csv tu 197, 0x76A10-0x77430, .CRT$XCU segment 189: headers H1 H2 H3 H5 H4 H6).
-// The TU really starts at 0x769F0 (C_vt_003ABF74::Activate; 0x76A10 is inside it).
+// The debug menu titled "CHEATS" (C_vt_003ABF74, g_screenMgr+0xC0) and its four kinds of entry: a function, a number, a
+// time and a yes/no switch.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -24,7 +23,7 @@
 #include "core/consts/distances.h"
 #include "core/consts/layout.h"
 
-// The file's own constants, in the game's order: the tables and texts further down, or none (row 202 of config/xcu/header_profiles.csv).
+// The file's own constants, in the game's order: the title further down.
 
 // Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
 inline float UnplacedConstants202(float r) { return r * krPopupWidth; }
@@ -61,9 +60,8 @@ struct CFeEventDef
 
 extern void ForceCompletion(int screen);        // 0x00076FD0 (the action entry's handler)
 
-// CB3BackgroundComponent::Open (mode 7), expanded: the fader block written through a reference local with the
-// layer numbers read as two member reads (esc326 rule, the 0x8B210/0x74C60 form); its deleted 16-byte object
-// gives the caller's `and esp,-16` frame (esc328).
+// CB3BackgroundComponent::Open (mode 7), written out. The two layers must be read from g_widgetMgr.m_w0000, not
+// through `fader`.
 static __forceinline void FeFaderOpen7()
 {
     CONV_ALIGN16_OBJ();
@@ -81,7 +79,7 @@ static __forceinline void FeFaderOpen7()
     g_feFade.m_texDict.m_layers[lo].mode = 8;
 }
 
-// Fill in one menu entry each (inlined; the store order name, value, min, max, step decides the caller's code).
+// Fill in one menu entry each. Activate must use these helpers, and the order of the stores must stay.
 static __forceinline void SetFuncItem(C_vt_003ABF24 &item, const char *name, void (*func)(int), int arg)
 {
     item.m_name = name;
@@ -113,21 +111,17 @@ static __forceinline void SetBoolItem(C_vt_003AC01C &item, const char *name, boo
     item.m_value = value;
 }
 
-// The int parameter keeps the count a dword read, as in the game (0x76B94).
+// `count` must be an int.
 static __forceinline void InitList(CFeListPos &list, int count)
 {
     list.pos = 0;
     list.count = count;
 }
 
-extern const wchar_t kCheatsTitle[] = L"CHEATS";    // 0x0038F9D8 (p5x: a constant array in the game)
+extern const wchar_t kCheatsTitle[] = L"CHEATS";    // 0x0038F9D8
 
 // FUNCTION: 0x000769f0
-// h4l 100 -> MATCH: the entries are filled in by inlined setters (each argument is evaluated before the entry's first
-// store); the same stores written out here, in any order, scored 94-108. The `and esp,-16` frame needs the W callees
-// of harness/frontend/screens/screens_010.activate.cpp (esc649) and FeFaderOpen7's dead object (esc328).
-// NOTE: config/tu_split.csv lists this function as 0x1F bytes (0x769F0..0x76A10, cut by the
-// 0x76A10 "start"); it really runs to 0x76C86. Becomes the current screen, fills in the entries'
+// Becomes the current screen, fills in the entries'
 // names and limits, lays the list out and opens the plain backdrop.
 bool C_vt_003ABF74::Activate()
 {
@@ -223,8 +217,7 @@ void C_vt_003ABF74::BuildList()
 {
     if (g_game.current) {
         if (g_game.current->owner == (CTask *)&g_game.series) {
-            // (AddItem written out by hand here and below: the game inlines it only at these
-            // five places, and BuildList relies on the out-of-line copy's clobbers.)
+            // AddItem must be written out here and at the four places below, and called at the others.
             if (!g_73B2A8 && m_numShown < 9)
                 m_shown[m_numShown++] = &m_item04;
             switch (((CFeEventDef *)g_seriesTable[g_game.series.stage])->type) {
@@ -262,11 +255,10 @@ void C_vt_003ABF74::BuildList()
 // The local racer's result block inside g_raceState.racerPool[0] (placeholder: the fields have no names yet).
 #define RACER0_AT(T, off) (*(T *)((char *)&g_raceState.racerPool[0] + (off)))
 
-// FUNCTION: 0x00076fd0 (h2l MATCH 76 -> 0: case 3 without locals: thresholds, takedowns and rank read from the racer's
-// fields at every use (the game's ESI / EDX / ECX and `push ecx` for Retire follow), Retire called in both arms; case 4
-// with `thresholds[--i] >= time`. SUPERSEDED history: the notes' cases 2/3 are today's cases 3/4 (switchcheck.py fix); w26c 119 -> 76: case 2 reads the thresholds pointer first, then the 0x111C / 0x1138 stores, a second read of m_item5C.m_value into a local (the game's second 0x1138 store and the loop compare use the same register), `thresholds[--i]` in a do/while (3 -> 0, index [eax*4-4], no strength reduction: the earlier `thresholds[i - 1]; i--` and `for (i = 2; i >= 0; ..)` forms were pointer-walked / counted from 2), Retire's argument as `arg = 5; if (rank == 4) arg = rank;`; left: thresholds in EDX/value in ESI where the game has ESI/EDX (+ the `push ebp` before the second store), the game's `push ecx` / `push 5` arms tail-merging into one call (ours selects the argument in EAX and calls); case 3 unchanged. esc397 128 -> 119, behaviour fix: case 1 also stores the entered position into g_block73B8A0 after Retire (the game's case 1 pushes 5/2 and jumps into case 0's call + store tail at 0x77019), which also gives `menu` in ESI in cases 0/1 (now the same instructions). Left: case 2 reads the threshold pointer before the 0x111C store in the game; the game's Retire(rank == 4 ? .. : 5) pushes ECX in the ==4 arm and 5 in the other (ours setne/add, or `push 4` with an if/else), and the threshold loops index [esi+eax*4-4] where ours walk a pointer; tried: do-while pointer, for i=2..0, for i=3..1 with i-1, extra dead menu read; esc397: thresholds read between the 0x111C and 0x1138 stores (no change), if/else Retire(rank)/Retire(5) (push 4, 119))
-// DebugMenuAction ("FORCE COMPLETION"): copies the entered results (time, score, takedowns, position,
+// FUNCTION: 0x00076fd0
+// "FORCE COMPLETION": copies the entered results (time, score, takedowns, position,
 // cash) into the local racer's result block, according to the event type, and ends the race.
+// Case 3 must read the racer's fields again at every use, without locals.
 void ForceCompletion(int screen)
 {
     C_vt_003ABF74 *menu = (C_vt_003ABF74 *)screen;
@@ -286,12 +278,9 @@ void ForceCompletion(int screen)
             g_raceState.racerPool[0].Retire(5);
         else
             g_raceState.racerPool[0].Retire(2);
-        // esc397 behaviour fix: the game stores the entered position here too (case 1's Retire
-        // calls jump into case 0's call + store tail at 0x77019).
         *(short *)&g_block73B8A0 = (short)menu->m_item14.m_value;
         break;
-    // switchcheck.py behaviour fix: the takedown and time arms are cases 3 and 4 (table 0x771B0: 3 -> 0x77063,
-    // 4 -> 0x770CA; 2 and 5 go to the join 0x77145 with nothing done); they were cases 2 and 3.
+    // Types 2 and 5 copy nothing (the game's table is at 0x771B0).
     case 3: {
         RACER0_AT(int, 0x111C) = menu->m_item2C.m_value;
         RACER0_AT(int, 0x1138) = menu->m_item5C.m_value;

@@ -1,5 +1,5 @@
-// C_vt_003AC004: the game's source file of row 226 of config/xcu/header_profiles.csv. Part of screens_021.cpp until q2x (tools/filesplit.py; the evidence is in
-// config/xcu/row_functions.csv).
+// The screen for choosing one of four groups of goals (C_vt_003AC004); a group can be entered when all its five goals
+// are met.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -42,7 +42,7 @@
 #include "frontend/C_vt_003ABEE4.h"
 #include "core/assign.h"
 
-// The file's own constants, in the game's order (row 226 of config/xcu/header_profiles.csv). The names of the derived ones decide the .bss order (tools/ownconsts.py fit).
+// The file's own constants, in the game's order.
 const float krPortraitWidthPixels  = 256.0f;
 const float krPortraitHeightPixels = 128.0f;
 
@@ -68,12 +68,12 @@ static __forceinline bool GroupGoalsMet(int group)
 }
 
 // FUNCTION: 0x000826f0 ?Slot0@C_vt_003AC004@@UAEXXZ
-// (esc242: matches with decompdecomp's body.)
 // Goal group chooser's per-frame input (only while the front end is in phase 5): up/down
 // changes the group, accept/back leaves the screen, back in phase 1 returns to phase 0.
+// The local `zero` must stay.
 void C_vt_003AC004::Slot0()
 {
-    CONV_ALIGN_NEED();
+    CONV_ALIGN_NEED();      // ONLY-MATCHING
     SGroupScreen *screen = static_cast<SGroupScreen *>(static_cast<CScreen *>(this));
     if (g_feFade.m_phase != 5)
         return;

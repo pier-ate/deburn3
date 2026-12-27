@@ -1,5 +1,4 @@
-// Front-end screen C_vt_003ABF4C (g_screenMgr+0x37E0) (config/tu_split.csv tu 194,
-// 0x76430-0x765E0: headers H1 H2 H3 H5 H4 H6).
+// A screen after an event in one of three modes (C_vt_003ABF4C, g_screenMgr+0x37E0; widget CB3PostEventComponent).
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -31,7 +30,7 @@
 // widget at g_widgetMgr+0x6620.
 bool __stdcall Func_76430(C_vt_003ABF4C *screen, int mode)
 {
-    CONV_STACK(screen);
+    CONV_STACK(screen);     // ONLY-MATCHING, both
     CONV_STACK(mode);
     if (g_feFade.m_screen == &g_screenMgr.m_s0BFC) {
         g_feFade.Reset();
@@ -69,6 +68,7 @@ bool __stdcall Func_76430(C_vt_003ABF4C *screen, int mode)
 }
 
 // FUNCTION: 0x00076500
+// Accept first hurries the widget to its end, and leaves the screen once it is there.
 void C_vt_003ABF4C::Slot0()
 {
     bool b = g_widgetMgr.m_w6620.m_active && !g_widgetMgr.m_w6620.m_1c8[0x3C];

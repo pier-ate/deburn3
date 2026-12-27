@@ -1,5 +1,4 @@
-// Front-end screen C_vt_003AC064 (g_screenMgr+0xD88): its activation (config/tu_split.csv tu 175,
-// 0x70B40-0x70BEF, .CRT$XCU segment 155..182: headers H1 H2 H3 H5 H4 H6 H7).
+// A screen of one page with one of four titles (C_vt_003AC064, g_screenMgr+0xD88).
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -23,7 +22,7 @@
 #include "core/consts/distances.h"
 #include "core/consts/layout.h"
 
-// The file's own constants, in the game's order: the tables and texts further down, or none (row 187 of config/xcu/header_profiles.csv).
+// The file's own constants, in the game's order: the table further down.
 
 // Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
 inline float UnplacedConstants187(float r) { return r * krPopupWidth; }
@@ -31,7 +30,7 @@ inline float UnplacedConstants187(float r) { return r * krPopupWidth; }
 #include "frontend/widgetmgr.h"
 
 // FUNCTION: 0x00070b40
-// Matches with the SetCurrentScreen globals escaped in the driver (the game takes their addresses).
+// Becomes the current screen and shows page `index` (0..3) with its title.
 bool C_vt_003AC064::Show(int index)
 {
     SetCurrentScreen(this);

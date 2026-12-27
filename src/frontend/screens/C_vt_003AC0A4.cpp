@@ -1,7 +1,5 @@
-// Front-end screen C_vt_003AC0A4 (g_screenMgr+0xD90) (config/tu_split.csv tu 185, 0x72CC0-0x73AE0,
-// .CRT$XCU segment 178: headers H1 H2 H3 H5 H4 H6). Not yet decompiled: 0x72CC0, 0x73060, 0x732E0,
-// 0x73490 and the rest. A results screen that queues rows (kind/argument/value triples) and plays
-// them out through the tally widget g_widgetMgr+0x6468.
+// The results screen that counts up what an event earned (g_screenMgr+0xD90), for one player or two on one console:
+// it queues rows (kind / argument / value triples) and plays them out through the tally widget g_widgetMgr+0x6468.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -44,13 +42,12 @@
 #include "game/eventrequest.h"
 #include "core/textbank.h"
 
-// The file's own constants, in the game's order (row 193 of config/xcu/header_profiles.csv). The names of the derived ones decide the .bss order (tools/ownconsts.py fit).
+// The file's own constants, in the game's order.
 const float krRowRevealSeconds = 0.25f;
 
 // Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
 inline float UnplacedConstants193(float r) { return r * krPopupWidth; }
 
-// ---- screens_005.cpp until q2x (tools/filemerge.py) ----
 // Slot 38 of the session's mode object (g_session + 0x1B8) read as a bool; the 38 dummies place it.
 struct CModeBoolView38
 {
@@ -58,12 +55,11 @@ struct CModeBoolView38
     virtual bool Slot38();
 };
 
-// Restarts the full-screen fader in `style` on its two heap layers (same block as C_vt_003AC06C.cpp). The
-// original's helper held a 16-byte object the optimiser deleted: kept in a helper that calls nothing, the dead
-// CVec4 realigns the caller (`and esp,-16`) without moving the callees' parameters (match_m22 / M32).
+// Restarts the full-screen fader in `style` on its two layers. The layers must be read from g_widgetMgr.m_w0000, not
+// through `w`.
 static __forceinline int FeFaderBegin(CB3BackgroundComponent *w, char style)
 {
-    CONV_ALIGN16_OBJ();
+    CONV_ALIGN16_OBJ();     // ONLY-MATCHING: 16-aligns the caller's stack
     int layer = g_widgetMgr.m_w0000.m_layer;
     int lo = g_widgetMgr.m_w0000.m_layer + 1;
     int hi = g_widgetMgr.m_w0000.m_layer + 2;
@@ -79,11 +75,10 @@ static __forceinline int FeFaderBegin(CB3BackgroundComponent *w, char style)
     return layer;
 }
 
-// FUNCTION: 0x00072a30 Func_72A30 (matches with the ddc src/driver (esc239: the driver passes &g_screenMgr.m_s0D90 as the game's caller does, and escapes g_feFlag_55927D); earlier notes: esc188 276 -> 161: the Func_CA3A0 stand-in gave this=ECX (game EBX); two locals live across its clobbers now take ESI/EDI and `this` arrives in EBX, which brings back the game's split EBX zero web. Left: register homes after the session test (game `cmp al,bl`, a zero in EBX across the vcall). Earlier note, one attempt only: logic follows the disassembly, but the frame/register homes differ (game and esp,-16 with push ecx, ours and esp,-16 with EBX/EBP pushes and the session test first) and the 16-aligned callee stand-ins/Slot38 vcall are untuned; tried: single compile)
+// FUNCTION: 0x00072a30 Func_72A30
 // Makes the results screen (g_screenMgr.m_s0D90) current (phase 2), opens the fader and the prompt
-// widgets, shows the two-line caption for the local result and clears the row queue
-// (layout: C_vt_003AC0A4.cpp CRowQueue).
-// Enters the two-player-aware frontend screen: resets fade/state, starts the fader, sets the title text and clears the per-player rows.
+// widgets, shows the caption for the local result (a second one in split screen) and clears the row
+// queue (fields: CRowQueue below).
 bool __stdcall Func_72A30(void *screen)
 {
     char *screenBytes = (char *)screen;
@@ -144,13 +139,11 @@ bool __stdcall Func_72A30(void *screen)
     screenBytes[0x174] = 0;
     return true;
 }
-// ---- end of it ----
 
 #define g_73E118 IN_OBJECT(g_world, 0x12f718, int *)  // 0x0073E118
 
-// Where the private m_data of C_vt_003AC0A4 keeps its fields.
-// MERGE ITEM: replace C_vt_003AC0A4::m_data[0x178] with these members.
-// The queue length and the playout index sit at +0x174/+0x175, and the split-screen flag at +0x178.
+// The fields behind C_vt_003AC0A4's raw m_data; the three row columns in front of them are reached through Kind, Arg and
+// Value below.
 struct CRowQueue
 {
     char pad000[0x160];
@@ -265,6 +258,7 @@ void C_vt_003AC0A4::Slot0()
 }
 
 // FUNCTION: 0x00072f50
+// Counts each player's shown number up towards its target, at a pace that depends on what is left.
 void C_vt_003AC0A4::Slot2()
 {
     CRowQueue *q = Q(this);
@@ -284,11 +278,12 @@ void C_vt_003AC0A4::Slot2()
 }
 
 // FUNCTION: 0x00072fe0
+// Starts the next queued row once the last one's time is over; true when all have been shown.
 bool C_vt_003AC0A4::Func_72FE0()
 {
     CRowQueue *q = Q(this);
     if (q->count) {
-        // b3x: +0xD8 is loaded first (0x72FEB), +0xD4 added: a last sum loads its operands in source order
+        // The order of the two terms must stay.
         float t = *(float *)((char *)&g_widgetMgr.m_w6468 + 0xD4) + *(float *)((char *)&g_widgetMgr.m_w6468 + 0xD8);
         if (g_audioTime > t) {
             unsigned char i = q->next;
@@ -386,7 +381,6 @@ void C_vt_003AC0A4::Func_73060()
 }
 
 // FUNCTION: 0x000732e0 ?Func_732E0@C_vt_003AC0A4@@QAEXXZ
-// (matched in the ddc project; the earlier best was 2, the two spill reloads after the inner award loop swapped)
 // Queues the crash-breaker award rows: one header row per award of the player with the most awards
 // (kind 3), then as many rows (kind 4, or 5 in split screen), whose arguments are each player's
 // award kinds (player 0 in the arg column, player 1 in the value column).
@@ -480,7 +474,7 @@ static __forceinline int RowArg(int pick)
     return 0;
 }
 
-// One player's row entry `a` (a byte in the game: movzx at every use): kind / argument / value.
+// One player's row entry `a` (must be a byte): kind / argument / value.
 static __forceinline void SetRowArg(void *s, int i, unsigned char a, int start, int v)
 {
     Arg(s)[a + start + i * 29] = v;
@@ -500,17 +494,9 @@ static __forceinline void SetRowAll(void *s, unsigned char a, int start, int kin
 }
 
 // FUNCTION: 0x00073490 ?Func_73490@C_vt_003AC0A4@@QAEX_N@Z
-// (k3s 35 -> MATCH: `unsigned char a` and the SetRowArg(.., 7) call written in both arms of the split-screen test. VC merges the
-// two calls after counting their uses, which keeps i in EDX; with one call after the test the byte counter alone is 239, the
-// two calls with an int counter 25. History of the older drafts: i3s 142 -> 106: the entry number is a byte passed to
-// inlined row setters with an unsigned char parameter (the game's movzx per use), the mode read before the split-screen
-// test (~3,000 forms climbed). Left: with `a` itself unsigned the game's `movzx edi,al` appears but every home turns (239-252);
-// one register row in the first arm, `inc al` one block early. h13d 148 -> 142: the flag byte read through a reference, the maximum as ?: (~790 forms climbed). h10d 168 -> 148: `most` set after the player count, `any` right
-// before the second loop, the breaker flag read last, a walked flag pointer. h8d 312 -> 168: the player indices picked again in
-// the split-screen arm (-> 245 alone), PickRow on bytes, the flag bytes in locals, rb in if / else, the first loop
-// indexed. Left: the game keeps rowKind in EBP and spills players; `most = 0` is stored after players there. w50f 392 -> 312 (338 vs 344 insns; `bool any = false; int most = 0;` declared FIRST in the function (before the splitScreen if/else) gives the game's frame slots [esp+0xf] any / [esp+0x10] most / [esp+0x14] players: declared before loop 2 (353) or before the max loop (327-340) the slots and homes differ, and `bool any; ... any = false;` later is 353 again); `Kind[a + start] = q->splitScreen ? 0xA : 9` is an if/else of two stores (the ternary made setne/add), and idxA/idxB are one if/else assigning both (the ternaries made setne/sete): the second half now has the game's branch shapes; the pointer-walked first loop keeps start in BL as the game. Tried w50f: start declared first (404), most declared first (366), `m` read at each PickRow call (370), the first loop indexed (388, zero register ebx hoisted), `char any`. Still: the game keeps players in EAX (spilled to [esp+0x14], most [esp+0x10]), rowKind in EBP, any in [esp+0xf] and start in EBX through loop 2; ours has players EDX, rowKind EAX, start in BL plus a spill copy at [esp+0xf], `most = 0` through a zero register (the game stores the immediate) and any in DL. Earlier note: the game keeps rowKind in EBP and spills players/most/any, with start in EBX after the first loop; ours keeps players in EBX, spills rowKind and start, and emits cmovg for the max; the logic, branch shapes and constants agree; tried: players/rowKind as setne vs if/else, start declared first vs after the max loop, == 2 compare in PickRow)
 // Queues the takedown rows (flags 1/2/4 of each player's racer, swapped when `flag`), then the rows
 // that name the winning combinations (kinds 0xB, 3, 0xC, 0xD).
+// The equal SetRowArg calls in both arms of the split-screen test must stay.
 void C_vt_003AC0A4::Func_73490(bool flag)
 {
     CRowQueue *q = Q(this);
@@ -598,7 +584,7 @@ void C_vt_003AC0A4::Func_73490(bool flag)
         }
         rb = RowArg(PickRow((&g_73B934)[idxB * 0x27e0], (&g_73B934)[idxA * 0x27e0], m));
     }
-    CB3GameMode *mode = ((CLink *)g_session)->mode;     // read before the split-screen test, as the game (0x737A7)
+    CB3GameMode *mode = ((CLink *)g_session)->mode;     // must be read before the split-screen test (0x737A7)
     if (q->splitScreen && mode->V39()) {
         Kind(this)[q->count] = 0xB;
         if (ra == 0 && rb == 0) {
@@ -635,6 +621,7 @@ void C_vt_003AC0A4::Func_73490(bool flag)
 }
 
 // FUNCTION: 0x00073950
+// Queues the closing row of a series event (kind 0x11), by the first racer's result; none for result 4.
 void C_vt_003AC0A4::Func_73950()
 {
     CRowQueue *q = Q(this);
@@ -659,9 +646,8 @@ void C_vt_003AC0A4::Func_73950()
 }
 
 // FUNCTION: 0x000739f0
-// esc294: the three-way choice is written as three arms that each store Arg and Value; cl
-// tail-merges the stores into one block with the value in ECX (`mov ecx,8; jg; mov ecx,9` after
-// the shared compare). One `v` variable assigned in the arms hoisted `mov 8` above the jne (19).
+// Queues the closing rows of a two-player event: the last one (kind 0x12) says which of the two earned
+// more, or that they are level. Each of the three arms must store Arg and Value itself.
 void C_vt_003AC0A4::Func_739F0(bool flag)
 {
     CRowQueue *q = Q(this);

@@ -1,5 +1,4 @@
-// Menu-flow state C_vt_003AC110 (g_menuFlow+0x1E0) (config/tu_split.csv tu 128,
-// 0x66C00-0x672C0, .CRT$XCU segment 121: headers H1 H2 H3 H5 H4 H6 H7).
+// Menu-flow state of the screen with a crash event's name before it starts (C_vt_003AC110, g_menuFlow+0x1E0).
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -29,8 +28,7 @@
 #include "vehicle/netsnapshot.h"
 
 // FUNCTION: 0x00066c00
-// Shows the vehicle-name screen (g_screenMgr+0xC14) on enter; its result 2 is forwarded to the
-// session mode (slot 6).
+// Shows the screen (g_screenMgr+0xC14) on enter; its result 2 is forwarded to the game mode (slot 6).
 void C_vt_003AC110::OnMessage(int msg, int a, int b, int c)
 {
     switch (msg) {

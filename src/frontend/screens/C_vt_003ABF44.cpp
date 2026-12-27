@@ -1,4 +1,5 @@
-// Front-end screen C_vt_003ABF44 (g_screenMgr+0x1004) (config/tu_split.csv, 0x80290-0x80730).
+// The screen C_vt_003ABF44 (g_screenMgr+0x1004): a menu of four entries; the first three only show their page in the widget
+// g_widgetMgr+0x6548, the last one leads on.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -22,7 +23,7 @@
 #include "core/consts/distances.h"
 #include "core/consts/layout.h"
 
-// The file's own constants, in the game's order: the tables and texts further down, or none (row 220 of config/xcu/header_profiles.csv).
+// The file's own constants, in the game's order: none.
 
 // Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
 inline float UnplacedConstants220(float r) { return r * krPopupWidth; }
@@ -41,7 +42,6 @@ extern struct CFeHelpText g_feHelp;  // 0x0046889C
 
 // The screen's data past the vptr: the cursor (+4, only its low word reaches the list), the list
 // position (+8: pos, count) and the four menu entries (+0xC).
-// MERGE ITEM: replace C_vt_003ABF44::m_data with these (size 0x2C).
 struct SScreenBF44View
 {
     int          vptr;
@@ -50,7 +50,7 @@ struct SScreenBF44View
     CMenuItem    items[4];              // +0x0C
 };
 
-// The first half of Show: becomes current and fills in the menu (an inlined helper in the original).
+// The first half of Show: becomes current and fills in the menu. `items` must be used for entry 0 and in the call.
 static __forceinline void ShowBuildMenu(C_vt_003ABF44 *screen)
 {
     SScreenBF44View *v = (SScreenBF44View *)screen;
@@ -76,14 +76,14 @@ static __forceinline void ShowBuildMenu(C_vt_003ABF44 *screen)
     g_widgetMgr.m_w0AC4.Setup(84.0f, 240.0f, 30.0f, 40.0f, &v->list, items, false, krScreenWidth, false);
 }
 
-// FUNCTION: 0x00080290 (f7d 13 -> MATCH: the menu array through an `items` local, used for item 0's stores and as Setup's argument (the f6c lever of 0x7B970): the game's late &list EDX / &items ECX leas and the CX selection copy; history: esc340: 53 -> 13 by escaping g_feCurrentScreen/g_feFlag_55927F/g_feScreenTimer/g_feScreenPhase in the driver (escapeaudit: address-taken / field of g_feObject); without the escapes LTCG sank the four global stores below the menu-item stores; left: scratch tie, the game builds &list in EDX late and &items in ECX (ours ECX early, EDX), and the selection copy temp CX vs DX; tried esc340: a named CFeListPos *list for the pos/count stores and the Setup arg (13, no change); earlier: CONV_STACK_THIS, inlined build-menu helper, int zero for the flag store, help-string local hoisted (70), no help local (68), switch on a copied int selection; best score 13)
+// FUNCTION: 0x00080290
 // Makes this the current screen: builds the four-entry menu with its caption and help line, opens the
 // grid panel and shows the page for the cursor.
 bool C_vt_003ABF44::Show()
 {
-    CONV_STACK_THIS();
+    CONV_STACK_THIS();      // ONLY-MATCHING
     SScreenBF44View *v = (SScreenBF44View *)this;
-    if (g_feFade.m_screen == &g_screenMgr.m_s0BFC) {   // BEHAVIOUR FIX (b2x): 0x80297 compares with 0x559F8C, not this screen (0x55A394)
+    if (g_feFade.m_screen == &g_screenMgr.m_s0BFC) {   // the loading screen (0x559F8C), not this one (0x55A394)
         g_feFade.Reset();
         g_feFade.m_19fd = false;
     }
@@ -128,7 +128,7 @@ bool C_vt_003ABF44::Show()
 // The online player record's input words read by Slot0 (placeholder names).
 static inline unsigned short PadWord(COnlinePlayerInput *p, int off) { return *(unsigned short *)((char *)p + off); }
 
-// FUNCTION: 0x000804d0 ?Slot0@C_vt_003ABF44@@UAEXXZ (MATCH: list.pos-- / ++ in place, `int selected = list.pos`, break out of the switch to the shared Func_806D0; ddcb4)
+// FUNCTION: 0x000804d0 ?Slot0@C_vt_003ABF44@@UAEXXZ
 // Per-frame input of the menu: back leaves (phase 4), up/down move the cursor (re-laying out the grid
 // panel), accept on the last entry continues (phase 3).
 void C_vt_003ABF44::Slot0()

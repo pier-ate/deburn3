@@ -1,5 +1,4 @@
-// Front-end screens (config/tu_split.csv tu 244, 0x8D740-0x8DC60: headers H1 H2 H3 H5 H4 H6).
-// Func_8D790's SetMode(0) skips the m_mode == 4 test (esc421): CMusicPlayer::SetModeForwarded (g1).
+// The title screen (C_vt_003ABF14): waits for the A button, and leaves by itself after 90 s without input.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -35,7 +34,7 @@
 #include "audio/musicplayer.h"
 #include "frontend/online/screens_C_vt_003ABF34.h"      // g_onlinePlayers
 
-// The file's own constants, in the game's order (row 245 of config/xcu/header_profiles.csv). The names of the derived ones decide the .bss order (tools/ownconsts.py fit).
+// The file's own constants, in the game's order.
 const float krAttractIdleSeconds = 90.0f;
 const float krAcceptDelaySeconds = 2.0f;
 
@@ -44,7 +43,7 @@ inline float UnplacedConstants245(float r) { return r * krPopupWidth; }
 
 // FUNCTION: 0x0008d760
 // Reads and clears the link's pending flag at +0xC6; true when both +0xC5 and the pending flag
-// were set. this=EAX, one caller (0x8DB83, g_xnetLink).
+// were set. One caller (0x8DB83, g_xnetLink).
 int XNetLinkTakePending(CXNetLink *link)
 {
     bool pending = link->m_liveC6;
@@ -57,26 +56,22 @@ int XNetLinkTakePending(CXNetLink *link)
 extern const float krBarTitleSlidePixels;  // 0x005707B0
 extern const float krBarTitleOutY;  // 0x005707EC
 
-// The title sprite's set-up through a wrapper with no aligned object (esc44: keeps SetupFull's three
-// register params, this=EAX/pivot=ECX/anchor=EDX, under the caller's CVec2 locals, R11).
+// Func_8D790 must call SetupFull and Func_EE710 through these two helpers: called directly, they take their parameters
+// in other registers.
 static __forceinline void SplashSetupFullW(CFeSpriteDef *spr, const CVec2 *anchor, const CVec2 *pivot)
 {
     ((CFeTitleSprite *)spr)->SetupFull(anchor, pivot);
 }
 
-// The same for C_vt_003AB510::Func_EE710 (this=EBX, esc57).
 static __forceinline bool SplashRealignW(C_vt_003AB510 *w)
 {
     return w->Func_EE710();
 }
 
 // FUNCTION: 0x0008d790 ?Func_8D790@@YG_NPAVC_vt_003ABF14@@@Z
-// (esc421 199 -> MATCH: `char` loop counters keep both player loops as runtime loops (CInput::GetPads'
-// form; an int counter unrolls and folds the array away); SetupFull through the esc44 wrapper (R11);
-// behaviour fix: the (0, y) vector is the ANCHOR (EDX) and (0, 0) the PIVOT (ECX), the draft had them
-// swapped; the inlined SetMode(0) forwards the stored mode: SetModeForwarded.)
-// Starts the splash screen: makes it the current screen (phase 0), stamps the online players with the
-// clock, sets up the title backdrop sprite, opens the front-end widgets and drops the music to mode 0.
+// Opens the title screen: makes it the current screen (phase 0), stamps the four pads' idle clocks,
+// sets up the title backdrop sprite, opens the front-end widgets and drops the music to mode 0.
+// The loop counters must be char.
 bool __stdcall Func_8D790(C_vt_003ABF14 *screen)
 {
     if (g_feFade.m_screen == &g_screenMgr.m_s0BFC) {
@@ -123,9 +118,7 @@ bool __stdcall Func_8D790(C_vt_003ABF14 *screen)
 }
 
 // FUNCTION: 0x0008da30 ?Slot0@C_vt_003ABF14@@
-// (sv67_09/esc139: the old residual, `or al,0xff` before `mov ebx,1`, was ButtonAPressed's declaration
-// order; it matches with (bool edge, char player), R9.)
-// Idle splash screen (phase 5 only): after 90 s without input it leaves with the back cue; in
+// The title screen's update (phase 5 only): after 90 s without input it leaves with the back cue; in
 // state 0 accept (any pad, edge) after a 2 s delay either asks the link prompt (a pending link
 // event) or leaves forward; in state 1 accept does the forward exit directly.
 void C_vt_003ABF14::Slot0()

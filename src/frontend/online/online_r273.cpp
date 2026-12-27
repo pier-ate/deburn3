@@ -1,5 +1,5 @@
-// online_r273: the game's source file of row 273 of config/xcu/header_profiles.csv. Nothing but its constants and their start-up functions (0x29E740 on)
-// is left of it in the game (q25x; the folder is that of its neighbours, the names of its own constants are ours).
+// A source file of which only the constants and their start-up functions (0x29E740 on) are left in the game. The names of
+// its own constants are ours; the folder is that of its neighbours.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -26,12 +26,12 @@
 #include "core/startvalue.h"
 #include "core/vec2.h"
 
-// Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file (q37x).
+// Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
 inline float UnplacedConstants273(float r) { return r * krListWidth + r * krPopupWidth; }
 
 const float krPanelSpan = StartValue(384.0f);                           // 0x0056F6C4
 const CVec2 kUpperPanelCentre(krMenuTotalWidth * 0.5f, 168.0f);         // 0x00405F70
-extern const CVec2 kUpperPanelPivot(0.5f, 0.5f);                        // 0x00405F78 (q38x: these six; nothing reads them)
+extern const CVec2 kUpperPanelPivot(0.5f, 0.5f);                        // 0x00405F78 nothing reads the six `extern` ones
 extern const CVec2 kUpperPanelAnchor(64.0f, 112.0f);                    // 0x00405F80
 extern const CVec2 kUpperPanelSize(513.0f, 113.0f);                     // 0x00405F88
 const CVec2 kLowerPanelCentre(krMenuTotalWidth * 0.5f, 368.0f);         // 0x00405F90

@@ -1,5 +1,5 @@
-// The on-screen keyboard screen C_vt_003ABE54 (config/tu_split.csv tu 253, 0x98050-0x98E80,
-// .CRT$XCU segment 241: headers H1 H2 H3 H5 H4 H6 H7).
+// The online screen that makes a game (C_vt_003ABE54): its name and password, typed on the on-screen keyboard, a choice
+// of four and the number of players (2 to 8), with a help text below.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -39,7 +39,7 @@
 #include "net/fesprites.h"
 #include "core/conv.h"
 
-// The file's own constants, in the game's order (row 254 of config/xcu/header_profiles.csv). The names of the derived ones decide the .bss order (tools/ownconsts.py fit).
+// The file's own constants, in the game's order. The names of the derived ones decide their order in memory: do not rename.
 extern const int kInviteChoiceTextIds[4] = { 0x3C0, 0x3C1, 0x3C2, 0x3C3 };   // 0x00393524
 const float krHelpTextHeight = 26.0f;
 
@@ -53,8 +53,7 @@ inline float UnplacedConstants254(float r) { return r * krPopupWidth; }
 
 extern const float krItemTextCentreX[9];  // 0x00572104 the scale per item type
 
-// A menu body's fields in the order InitAction (0x7A4B0) stores a COption's (the same helper as
-// screens_013's: Activate's four bodies are written in exactly this store order).
+// One menu entry's fields; the order of the stores must stay.
 static inline void SetMenuBody(SMenuBody *body, const unsigned short *title, void *items, unsigned char style,
                                unsigned char kind)
 {
@@ -67,8 +66,7 @@ static inline void SetMenuBody(SMenuBody *body, const unsigned short *title, voi
     body->m_04 = 0;
 }
 
-// A list body over a [min, max] pair of shorts: its style is the span, read back through the stored
-// items pointer (the game loads min/max only after the items store).
+// An entry over a [min, max] pair of shorts: its style is the span, which must be read through the stored pointer.
 static inline void SetMenuRange(SMenuBody *body, const unsigned short *title, unsigned short *range, unsigned char kind)
 {
     body->title = title;
@@ -82,7 +80,7 @@ static inline void SetMenuRange(SMenuBody *body, const unsigned short *title, un
 }
 
 // FUNCTION: 0x00098050 ?Activate@COnlineScreen3ABE54@@
-// Makes the keyboard screen current: text buffers, title widgets, then the four menu pages (name,
+// Makes this the current screen: text buffers, title widgets, then the four menu entries (name,
 // password, two lists) filled from the values the caller left in the screen (m_04, m_08, m_0c, m_20).
 bool COnlineScreen3ABE54::Activate()
 {
@@ -153,7 +151,7 @@ bool COnlineScreen3ABE54::Activate()
     m_44[0].m_04 = (int) m_a0;
     SetMenuBody(&m_44[1], g_textBank->strings[0x3BA], m_9c, 1, 2);
     m_44[1].m_04 = (int) m_a4;
-    SetMenuBody(&m_44[2], g_textBank->strings[0x3BB], (void *)kInviteChoiceTextIds, 4, 4);   // q10x: was the bare address 0x393524
+    SetMenuBody(&m_44[2], g_textBank->strings[0x3BB], (void *)kInviteChoiceTextIds, 4, 4);   // 0x393524
     SetMenuRange(&m_44[3], g_textBank->strings[0x3BC], &m_94, 5);
     g_widgetMgr.m_w0B9C.Func_EF170(header, 240.0f, &m_44[0]);
     unsigned char type = g_widgetMgr.m_w0B9C.Items()[2].type;
@@ -173,7 +171,7 @@ bool COnlineScreen3ABE54::Activate()
 }
 
 // FUNCTION: 0x00098370 ?Slot0@COnlineScreen3ABE54@@
-// Each state has its own call (the compiler merges the twins); shared case labels left `this` in ECX.
+// Each state must have its own call, also where two are the same.
 void COnlineScreen3ABE54::Slot0()
 {
     if (g_feFade.m_phase == 5) {
@@ -200,7 +198,7 @@ void COnlineScreen3ABE54::Slot0()
     }
 }
 
-// esc79: the game reads `bits` before the byte store that could overwrite it (an inlined helper's argument).
+// Must be a helper: `bits` is read before the byte store.
 static __forceinline void ClearLowByteThenOr(int *dst, int bits)
 {
     *(char *)dst = 0;
@@ -208,10 +206,9 @@ static __forceinline void ClearLowByteThenOr(int *dst, int bits)
 }
 
 // FUNCTION: 0x000983e0 ?Func_983E0@COnlineScreen3ABE54@@
-// Accept stores written m_04, m_08, m_0c then the m_20 helper (the scheduler moves m_0c first);
-// MenuDown compares `m_40 + 1 < m_42` with no page local (a local swapped ECX/EDX).
-// State 0 of Slot0: accept opens the screen result, back leaves, up/down move the keyboard page,
-// left/right (or anything else) open the keyboard widget on the name or password page.
+// State 0 of Slot0: accept hands the values back and leaves, back leaves, up/down move between the entries,
+// left/right open the keyboard for the name or the password, or change the list entries.
+// The down arm must not have a local for m_40 as the up arm has.
 void COnlineScreen3ABE54::Func_983E0()
 {
     CB3OnScreenKeyboardComponent &w = g_widgetMgr.m_w0F40;
@@ -286,8 +283,7 @@ void COnlineScreen3ABE54::Func_983E0()
 
 // FUNCTION: 0x00098680 ?Func_98680@COnlineScreen3ABE54@@
 // The keyboard widget's navigation by the pads and the menu buttons (states 1 and 2 of Slot0).
-// MATCH: one if / else-if chain with the Play call written in each arm (no returns in the arms, no goto).
-// Tried and worse: goto play/closed/right labels (155, 79), a bool closed flag (171).
+// Must stay one if / else-if chain with the sound's call written in each arm.
 void COnlineScreen3ABE54::Func_98680()
 {
     CONV_STACK_THIS();
@@ -353,8 +349,8 @@ void COnlineScreen3ABE54::Func_98680()
 }
 
 // FUNCTION: 0x000988d0 ?Func_988D0@COnlineScreen3ABE54@@
-// Left/right on the keyboard's list pages (state 3: page 2 list, 4: page 3 list): moves the cursor
-// with wrap-around, plays the vertical-move cue and refreshes the item.
+// Left/right on the two list entries (2: the choice of four, 3: the number of players): moves the cursor
+// with wrap-around, plays the vertical-move cue and refreshes the item and the help text.
 void COnlineScreen3ABE54::Func_988D0()
 {
     int *cursor;
@@ -397,16 +393,13 @@ void COnlineScreen3ABE54::Func_988D0()
     }
 }
 
-// The keyboard widget's typed text (m_w0F40 + 0x30D4 = 0x553F44). The game re-reads it at every use
-// (esc177): a `name` local took EDI and pushed `this` to the stack.
+// The keyboard widget's typed text (m_w0F40 + 0x30D4 = 0x553F44). It must be read again at every use.
 #define KBD_TEXT (g_widgetMgr.m_w0F40.Raw<const UTF16 *>(0x30D4))
 
-// esc177: this=EDI once the typed text is re-read at every use; the EBX zero register (and the frame's
-// spare dword) comes from five zero stores before tail merging (m_e0 = 0 on each of the three paths);
-// the item's type is read straight off the item array (no item pointer); FeSetPrompt for the prompt.
 // FUNCTION: 0x000989f0 ?Func_989F0@COnlineScreen3ABE54@@QAEXXZ
 // Takes what was typed in the keyboard widget: page 0 is the name (copied as UTF-16 and UTF-8), page 1
 // the password (4..17 characters, else a prompt asks again). Then refreshes the page's menu item.
+// Each path must have its own `m_e0 = 0`.
 void COnlineScreen3ABE54::Func_989F0()
 {
     char utf8[0x20];
@@ -462,9 +455,6 @@ void COnlineScreen3ABE54::PollConfirm()
 extern CVec2 g_fe_4A2F50;               // 0x004A2F50 (0, 0)
 
 // FUNCTION: 0x00098bc0 ?Func_98BC0@COnlineScreen3ABE54@@
-// (esc151: MATCH from BuildText calling SetupTextBox through the member (frontend/textpanel.h; the sprite then
-// takes ESI and text/texture EDI/EBX, no EBX zero) and the panel anchor/size statics the right way round:
-// anchor 0x405180 (64,304) in ESI, size 0x405188 (512,96) in ECX, height = size.x - 16)
 // Rebuilds the help text and replaces the text box and its panel.
 void COnlineScreen3ABE54::Func_98BC0()
 {
@@ -476,7 +466,8 @@ void COnlineScreen3ABE54::Func_98BC0()
 }
 
 // FUNCTION: 0x00098d20 ?BuildHelpText@COnlineScreen3ABE54@@
-// Joins the key-hint strings, each followed by ", ", into the help text buffer.
+// Joins texts that depend on the number of players (up to 6, exactly 2), with ", " between them, into the help text
+// buffer; probably the game modes that number allows.
 __declspec(noinline) void COnlineScreen3ABE54::BuildHelpText()
 {
     *m_a8 = 0;

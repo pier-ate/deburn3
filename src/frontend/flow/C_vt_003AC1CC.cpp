@@ -1,7 +1,5 @@
-// Menu-flow state C_vt_003AC1CC (g_menuFlow+0x6F8) (config/tu_split.csv tu 163, 0x6C920-0x6CC60,
-// .CRT$XCU segment 156: headers H1 H2 H3 H5 H4 H6 H7). The online "buddy message" flow: shows the
-// lobby screen C_vt_003ABF94 and, depending on what it reports, the message / report / list
-// sub-screens. +0x24 is the sub-state, +0x25 the state that follows state 4.
+// Menu-flow state of the friends list (C_vt_003AC1CC, g_menuFlow+0x6F8): the list (C_vt_003ABF94) and the screens
+// opened from it: a message, a report, the friend's game, lobby and statistics.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -26,7 +24,7 @@
 #include "core/consts/layout.h"
 #include "core/consts/highlightfade.h"
 
-// The file's own constants, in the game's order: the tables and texts further down, or none (row 173 of config/xcu/header_profiles.csv).
+// The file's own constants, in the game's order: none.
 
 // Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
 inline float UnplacedConstants173(float r) { return r * krPopupWidth; }
@@ -66,8 +64,8 @@ static inline SFlowState1CC *View(C_vt_003AC1CC *s)
 #define LISTSCREEN  (reinterpret_cast<COnlineScreen3AC08C *>(&g_screenMgr.m_s7D70))
 
 // FUNCTION: 0x0006c920
-// OnMessage (slot 0, ret 0x10). msg 3 = enter (b = previous state, c = SetState's arg), msg 5 = a
-// result of the shown sub-screen (b).
+// msg 3 = enter (b = previous state, c = SetState's arg), msg 5 = a result of the shown screen (b). Sub-state: 0 the
+// friends list, 1 the message, 2 the friend's game, 3 the lobbies, 4 the statistics, 5 the report.
 void C_vt_003AC1CC::OnMessage(int msg, int a, int b, int c)
 {
     SFlowState1CC *s = View(this);
@@ -181,7 +179,7 @@ void C_vt_003AC1CC::OnMessage(int msg, int a, int b, int c)
             break;
 
         case 0x19:
-            return;                 // q24x: `return`, for the entry of its own the case has in the game's jump table
+            return;                 // must stay, with `return`: the game's jump table has an entry for it
         }
         break;
 

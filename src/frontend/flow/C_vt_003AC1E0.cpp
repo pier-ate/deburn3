@@ -1,5 +1,4 @@
-// Menu-flow state C_vt_003AC1E0 (g_menuFlow+0x508) (config/tu_split.csv tu 133, 0x67880-0x67A90,
-// .CRT$XCU segment 126: headers H1 H2 H3 H5 H4 H6 H7). The legal/language notice before the intro movies.
+// Menu-flow state of the legal notice before the intro movies (C_vt_003AC1E0, g_menuFlow+0x508).
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -27,10 +26,10 @@
 #include "frontend/screenmgr.h"
 #include "audio/musicplayer.h"
 
-// The notice's screen style for a language (inlined).
+// The notice's screen style for a language.
 static __forceinline int NoticeStyle(int language)
 {
-    switch (language) {                // case bodies in the game's code order
+    switch (language) {                // the order of the cases must stay
     case 10: return 1;
     case 11: return 8;
     case 5:  return 7;
@@ -43,8 +42,7 @@ static __forceinline int NoticeStyle(int language)
 }
 
 // FUNCTION: 0x00067880
-// (matched in m18 by the general SetMode body in audio/musicplayer.h; the old 5-copy SetMode hoisted the 3 into ESI)
-// Enter: stops the front-end music (the inlined CMusicPlayer::SetMode(0)) and shows the notice screen
+// Enter: stops the front-end music and shows the notice screen
 // (g_screenMgr+0x37F8, text 0xF90) in the style of the current language. A screen result of 0 or 2 shows
 // the notice's second page once (style 9), then moves on to state +0x568.
 void C_vt_003AC1E0::OnMessage(int msg, int a, int b, int c)

@@ -1,5 +1,4 @@
-// Menu screen C_vt_003ABE1C activation (config/tu_split.csv tu 195, 0x765E0-0x76740,
-// .CRT$XCU segment 188: headers H1 H2 H3 H5 H4 H6).
+// A menu screen that its flow state fills in (C_vt_003ABE1C). Entries can be for one controller only.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -23,7 +22,7 @@
 #include "core/consts/distances.h"
 #include "core/consts/layout.h"
 
-// The file's own constants, in the game's order: the tables and texts further down, or none (row 201 of config/xcu/header_profiles.csv).
+// The file's own constants, in the game's order: none.
 
 // Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
 inline float UnplacedConstants201(float r) { return r * krPopupWidth; }
@@ -33,8 +32,8 @@ inline float UnplacedConstants201(float r) { return r * krPopupWidth; }
 #include "frontend/fescreen.h"
 
 // FUNCTION: 0x000765e0
-// Activates this menu screen: counts connected pads, builds the item list (enabled flags and texts), then sets up the list widget, title and refreshes the screen widgets.
-// Called (this in EAX) by the flow states after they set m_cursor (e.g. 0x6A0A0).
+// Becomes the current screen: counts the connected pads, fills in the entries (`enabled` really means locked), then
+// sets up the list, the title and the prompts. Called by the flow states after they set m_cursor (e.g. 0x6A0A0).
 bool C_vt_003ABE1C::Activate()
 {
     SetCurrentScreen(this);
@@ -64,12 +63,10 @@ bool C_vt_003ABE1C::Activate()
     return true;
 }
 
-// ---- cheats.cpp until q2x (tools/filemerge.py) ----
 // FUNCTION: 0x00076740 ?Slot0@C_vt_003ABE1C@@UAEXXZ
-// (from the Ghidra pseudo-C (mvploop10); the shape of C_vt_003ABE2C::Slot1 0x7A1C0 without its pad-20 exit)
-// Slot 0, the per-frame update: re-enables the multi-pad items when the pad count changes, then in phase 5
-// handles accept (leave forward with m_cursor = the item; `enabled` is really a disabled flag), back and
-// up/down.
+// The per-frame update (as C_vt_003ABE2C::Slot1 0x7A1C0, without the exit for pad 20): re-enables the multi-pad items
+// when the pad count changes, then in phase 5 handles accept (leave forward with m_cursor = the item; `enabled` is
+// really a disabled flag), back and up/down.
 void C_vt_003ABE1C::Slot0()
 {
     char active = 0;

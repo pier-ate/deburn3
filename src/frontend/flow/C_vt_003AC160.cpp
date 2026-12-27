@@ -1,5 +1,4 @@
-// C_vt_003AC160: the game's source file of row 141 of config/xcu/header_profiles.csv. Part of flow_005.cpp until q2x (tools/filesplit.py; the evidence is in
-// config/xcu/row_functions.csv).
+// Menu-flow state of the loading screen (C_vt_003AC160).
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"

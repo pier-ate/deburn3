@@ -1,5 +1,4 @@
-// C_vt_003AC118: the game's source file of row 166 of config/xcu/header_profiles.csv. Part of flow_014.cpp until q2x (tools/filesplit.py; the evidence is in
-// config/xcu/row_functions.csv).
+// Menu-flow state of the pause menu (C_vt_003AC118).
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -39,9 +38,9 @@
 #include "frontend/toursetup.h"
 
 // FUNCTION: 0x0006b5b0 ?OnMessage@C_vt_003AC118@@UAEXHHHH@Z
-// The front-end state shown while the race screens are up: ENTER opens the pause screen
-// (without its slide-in when coming from state +0x400 or +0xA8) and RESULT handles the pause
-// menu's choices (restart, quit to the lobby, ...).
+// ENTER opens the pause menu (without its slide-in when coming from state +0x400 or +0xA8); RESULT handles its
+// choices: 6 go on, 7 start again, 8 start the stage of the series again, 11 leave for the front-end, 0x4C and
+// 0x4D the option screens.
 void C_vt_003AC118::OnMessage(int msg, int a, int b, int c)
 {
     switch (msg) {

@@ -1,4 +1,4 @@
-// Menu-flow state C_vt_003AC1F0 (g_menuFlow+0xE0) (config/tu_split.csv tu 156, 0x69E40-0x6A130).
+// Menu-flow state of a single event for one player (C_vt_003AC1F0, g_menuFlow+0xE0): the kind of event, then the event.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -31,16 +31,18 @@
 #include "frontend/online/screens_C_vt_003ABF34.h"
 #include "assets/events.h"
 
-// Placeholder tour-pick globals (.data; owners elsewhere).
+// Members of the event request and of the screens, by their place.
 #define g_fe_463B08 IN_OBJECT(g_eventRequest, 0x18, int *)  // 0x00463B08
 #define g_fe_463C3C IN_OBJECT(g_eventRequest, 0x14c, int *)  // 0x00463C3C (g_tourEvent + 0xC)
 #define g_fe_55BD84 IN_OBJECT(g_screenMgr, 0x29f4, int (*)[4])  // 0x0055BD84
 #define g_fe_55B6D8 IN_OBJECT(g_screenMgr, 0x2348, unsigned (*)[5])  // 0x0055B6D8 saved tour pick: track lo/hi, event lo/hi, +0x10
 
 // FUNCTION: 0x00069e40 ?OnMessage@C_vt_003AC1F0@@UAEXHHHH@Z
+// m_data[0] is the step: 0 the menu of the kinds of event, 1 the screen for choosing the event. When that is done the
+// choice is copied to the event request and the car select (kState_120) follows.
 void C_vt_003AC1F0::OnMessage(int msg, int a, int b, int c)
 {
-    CONV_ALIGN_NEED();                  // the game's frame is realigned (`and esp,-8`); cause not found
+    CONV_ALIGN_NEED();                  // ONLY-MATCHING
     switch (msg) {
     case FLOW_MSG_ENTER:
         if (c != 3)
@@ -103,7 +105,7 @@ void C_vt_003AC1F0::OnMessage(int msg, int a, int b, int c)
 
 // FUNCTION: 0x00069ff0
 // Clears the tour pick and refills the four-item screen C_vt_003ABE1C (g_screenMgr+0x214) for the
-// current sub-mode, then opens it (this=EAX).
+// current sub-mode, then opens it.
 void C_vt_003AC1F0::ResetPick()
 {
     m_data[0] = 0;
@@ -146,9 +148,7 @@ void C_vt_003AC1F0::ResetPick()
 }
 
 // FUNCTION: 0x0006a100 ?Finish@C_vt_003AC1F0@@QAEXXZ
-// (esc158: the entry `push esi` comes from the stack-alignment frame: both Start callees are aligned in the
-// game (alignscan), so Finish keeps one fixed aligned frame and saves ESI at entry; the driver's stand-ins
-// now carry ALIGN_NEED. Without it c2 shrink-wraps the push into the else arm, score 11.)
+// Step 1: opens the screen for choosing the event, crash events (sub-mode 3) or the others.
 void C_vt_003AC1F0::Finish()
 {
     m_data[0] = 1;

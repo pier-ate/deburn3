@@ -1,6 +1,5 @@
-// Front-end screens C_vt_003ABE5C, C_vt_003ABF54 and C_vt_003AC09C (config/tu_split.csv tu 216,
-// 0x7E660-0x80290, .CRT$XCU segment 200..207: headers H1 H2 H3 H5 H4 H6). The TU also holds the
-// folded Slot1 of C_vt_003AC0E8 (0x7F9C0), whose own methods are at 0x70BF0.
+// The screen that saves the profile (C_vt_003ABF54): choose one of three slots, type a name on the on-screen keyboard,
+// save. "NameEntry" in the names means this screen.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -43,7 +42,7 @@
 #include "frontend/online/screens_C_vt_003ABE34.h"      // FeStartScreenBack (0x63B00)
 #include "audio/soundmgr.h"
 
-// The file's own constants, in the game's order (row 219 of config/xcu/header_profiles.csv). The names of the derived ones decide the .bss order (tools/ownconsts.py fit).
+// The file's own constants, in the game's order.
 const float krMessageHoldSeconds = 1.0f;
 
 const CVec2 kPicturePosition(250.0f, 100.0f);                           // 0x00403A40
@@ -63,30 +62,31 @@ struct SScreenState
 
 // The name typed on the on-screen keyboard (0x553F44, owned by widgetmgr.cpp).
 
-// The save-flow object at 0x55AB74 (0x7FFE0's this).
+// The save screen's fields (the object at 0x55AB74).
 struct SNameEntryFlow
 {
     void   *vtbl;
-    bool    m_04;                       // +0x04
+    bool    m_04;                       // +0x04 ask first, and switch autosave on when it has worked
     char    pad05[3];
-    int     sub;                        // +0x08
-    int     slot;                       // +0x0C
+    int     sub;                        // +0x08 the step
+    int     slot;                       // +0x0C the chosen slot (0-2)
     unsigned short *text;               // +0x10 (g_feFade.m_strings.m_next block, 0x100 characters)
     unsigned short *rows[3];            // +0x14 (blocks of 0x12 characters)
-    int     m_20;                       // +0x20 the previous g_options+0x3F
-    float   m_24;                       // +0x24
+    int     m_20;                       // +0x20 the previous g_options+0x3F (autosave)
+    float   m_24;                       // +0x24 seconds the "saving" message has been shown
 };
 
-// 0x7F040 (this=ESI): opens the name-entry screen (keyboard and message box widgets).
+// 0x7F040: opens the screen (keyboard and message box widgets).
 bool OpenNameEntry(SNameEntryFlow *s);
 
-// 0x7FFE0 (this=ESI): the typed name is confirmed; stores it and starts saving.
+// 0x7FFE0: the typed name is confirmed; stores it and starts saving.
 void ConfirmNameEntry(SNameEntryFlow *s);
 
-// 0x80270: hides the hint widget again (tail jump to its Release).
+// 0x80270: hides the button prompts.
 void HideHintWidget();
 
 // FUNCTION: 0x0007f040
+// Becomes the current screen: asks first (m_04), or looks for the saved games at once.
 bool OpenNameEntry(SNameEntryFlow *s)
 {
     SetCurrentScreen(s);
@@ -133,18 +133,14 @@ void ShowSaveMessage(SNameEntryFlow *s, int kind);
 // 0x80170: replaces the message box with prompt 6 (style off).
 void ShowPrompt6Off();
 void ShowHintForKind(int kind);         // 0x801D0
-void ScreenFinishLoadStep(SScreenState *s);     // 0x800C0 (s=EAX)
+void ScreenFinishLoadStep(SScreenState *s);     // 0x800C0
 void CheckSaveFlow();                   // 0x18AC0
 #define g_fe_4D423D IN_OBJECT(g_game, 0x2d09d, bool *)  // 0x004D423D
 
 // FUNCTION: 0x0007f1e0 ?Slot0@C_vt_003ABF54@@UAEXXZ
-// g5: the two volatile reads of g_timeStep keep the game's load order (global first, M5) now that Func_CF2E0 takes the
-// page by value; 38 other forms of the sums and the call leave 1 or 2 of them swapped (6-12).
-// i3s 87 -> MATCH: the shared keyboard block stands in result 0 case 12 and once more in full in result 11; result 10
-// tests `!empty` first and leaves with `break`; result 9 stores the slot in each arm, so the test comes first.
-// Older attempts (h4l 93 -> 87: the state is stored before m_24 in case 6. Tried: results 9-11 through one inlined ChooseSlot / PickSlot helper with `empty` as its argument (100-346), full copies of the keyboard block in some or all arms (133-346), the keyboard through a reference (105), `empty` read first in result 9 (106). f33a 93 unchanged, 12 layouts of results 9-11: the game's order is head 10, test, keyboard block, `jmp end`, head 11 (`jmp test`), then the shared "slot in use" block falling into the end; ours head 10, `jmp test`, head 11, test. Finding: result 11 written as a FULL copy of result 10 with NO `empty` variable (`s->slot = 2; if (slots[2].empty) {..} else {..}`) still gives `mov al,[empty]` + one merged `cmp al,bl` test, so the game's AL is VC's own cross-jump temporary, not evidence of a source variable (but VC then keeps result 11's copy and moves head 10 in front of it: 150 / 151; with the keyboard block also copied into result 9 and result 0 case 12: 169, into one of them: 267 / 286). The "in use" block as a label after result 11 (switch end, inside result 11's if, or between the cases) with `if (!empty) goto full`: 161 (VC copies the test into result 11); result 11 testing itself: 140 / 159. Not kept. Also open: the game loads g_timeStep first in both `m_24` sums, result 9's slot store after the compare, `mov ecx,this` before `mov al,1` / `push` at the keyboard calls. t10 96 -> 93 (harness/frontend/screens/screens_019.kb.cpp: the Func_D0860 stand-in had textId on the stack, ret 0x14; the game has it in EDX, ret 0x10: a first call `D0860Regs(0, textId)` to a PIN_FUNC'd __fastcall sink homes it in EDX); w32e 96 unchanged: the remaining rows are 1-byte jump-displacement ripples from ONE layout difference: the game lays result 9/10's `have` block out right after the shared `test`, then result 11's block (`cmp sub,4; jne; mov al,[slot2 empty]; mov [ebp+0xc],2; jmp test`, 0x7F683), then the shared else block (0x7F69A); ours puts result 11's block BEFORE `test` and result 10's `jmp`s over it; written with case 11 before case 10 (label `test:` in case 10, goto from case 11): 155 (result 10's block moves before the test instead), reverted; also textId EDX at 0xD0860 (esc537/esc590 class); esc537: the Func_D0860 stand-in (screens_019.kb.cpp) with the text looked up into a local first: textId still pushed (96); without its four CONV_STACKs two args go to EAX/ECX and textId still not EDX (104); both reverted; esc420 193 -> 96: the shared tails the game keeps at their first copy are written out in full in the later arms (result 3's close tail 193 -> 164, result 2 case 13's FeStartScreenBack 164 -> 100: a goto makes one block that ours places after its last user; a full copy is cross-jumped to the first copy as in the game), Func_D0860 stand-in = the game's wrapper body (this=EBX) 100 -> 96 (textId still on the stack/EAX, game EDX). Left: result 11 jumps back to result 10's test in the game; ours lays the test after result 11 (full test+have+else copy in result 11: 153; `if (empty) goto have;` + else copy: 310); s->m_24 add operand order (swapping the source operands: no change). Before esc420: block layout only: frame, state-0xE cue handler and results 12/0 match instruction for instruction; the game keeps the first copy of the shared tails (0x7F691 close block in result 0 case 15, 0x7F7E0 keyboard block in result 10) and jumps back to them from the later arms, ours emits the one merged copy after the last user; tried: goto labels into result 0 case 15 and result 10, fallthrough case 16 into 15)
-// Slot 0 of C_vt_003ABF54 (the save-flow screen, also the object at 0x55AB74): in state 0xE the
-// keyboard page menu; otherwise the message box's result (0..12) moves the save flow on.
+// Per-frame update: in step 0xE the keyboard; otherwise the message box's result (0..12; 9-11 are the three
+// slots) moves the screen on, and the "saving" message stays for at least krMessageHoldSeconds.
+// The gotos, the arms written out twice, and the differences between results 9, 10 and 11 must stay.
 void C_vt_003ABF54::Slot0()
 {
     SNameEntryFlow *s = (SNameEntryFlow *)this;
@@ -407,7 +403,7 @@ void C_vt_003ABF54::Slot0()
         break;
     }
     switch (s->sub) {
-    case 5:
+    case 5:                             // ONLY-MATCHING: volatile, here and below
         s->m_24 = *(MATCH_VOLATILE float *)&g_timeStep + s->m_24;
         break;
     case 6:
@@ -424,15 +420,13 @@ void C_vt_003ABF54::Slot0()
 }
 
 // FUNCTION: 0x0007f9c0
-// Slot 1 of C_vt_003AC0E8 (vtable 0x3AC0E8): just resets the save flows (a tail jump).
+// Slot 1 of another screen (vtable 0x3AC0E8, screen at 0x70BF0): just resets the save flows.
 void C_vt_003AC0E8::Slot1()
 {
     ResetSaveFlows();
 }
 
 // FUNCTION: 0x0007f9d0
-// (matched in esc88 once the harness Release 0xD5AD0 stand-in became a leaf that never writes ECX:
-// case 5 pushes the hint widget address from ECX kept across the call.)
 // Shows the message box (and hint) for save-flow `kind` (0..15): the text from the text bank, the
 // space shortfall formatted in for kind 2; most kinds end with the hint at 0x109.
 void ShowSaveMessage(SNameEntryFlow *s, int kind)
@@ -498,8 +492,8 @@ void ShowSaveMessage(SNameEntryFlow *s, int kind)
 }
 
 // FUNCTION: 0x0007fc60
-// Key handling of the name-entry save flow (s = the object at 0x55AB74, s->sub = its state): each
-// state shows its message box and hint for the key and moves to the next state.
+// An event of the save system (`key`, not a key press): each step shows the message and the prompts that belong
+// to it and moves on.
 void NameEntryKey(SNameEntryFlow *s, int key)
 {
     switch (s->sub) {
@@ -668,7 +662,7 @@ void NameEntryKey(SNameEntryFlow *s, int key)
 }
 
 // FUNCTION: 0x0007ffe0
-// (formerly not matching: formerly not matching only the callee-saved EBX push: the game pushes ebx at entry, we shrink-wrap it after the strlen loop; tried: early returns, nested ifs, WStrLen with a typed local)
+// The name was typed: stores it in the profile and starts saving into the chosen slot.
 void ConfirmNameEntry(SNameEntryFlow *s)
 {
     if (s->sub == 0xE) {
@@ -696,8 +690,8 @@ void ConfirmNameEntry(SNameEntryFlow *s)
 }
 
 // FUNCTION: 0x000800c0
-// When the sub-state reaches 0xE: back to 0, shows the title box and starts the load, plays the
-// "back" cue once and hides the widget at g_widgetMgr+0xF40.
+// The keyboard (step 0xE) was left: back to step 0, which looks for the saved games again; plays the "back" sound
+// and hides the keyboard (g_widgetMgr+0xF40).
 void ScreenFinishLoadStep(SScreenState *s)
 {
     if (s->sub != 0xE)
@@ -719,7 +713,7 @@ void ScreenFinishLoadStep(SScreenState *s)
 }
 
 // FUNCTION: 0x00080170
-// Same as 0x7E8A0 with the style off.
+// Shows the choice of the three slots. Same as 0x7E8A0, but with false as the first argument.
 void ShowPrompt6Off()
 {
     if (g_widgetMgr.m_w68F0.m_active)
@@ -754,7 +748,7 @@ void ShowHintForKind(int kind)
 }
 
 // FUNCTION: 0x00080270
-// Hides the hint widget again (tail jump to its Release).
+// Hides the button prompts.
 void HideHintWidget()
 {
     if (g_widgetMgr.m_w0D80.m_active)

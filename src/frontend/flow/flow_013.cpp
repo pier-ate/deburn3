@@ -1,5 +1,4 @@
-// Menu-flow states C_vt_003AC158 and C_vt_003AC140 (config/tu_split.csv tu 155,
-// 0x698E0-0x69E40, .CRT$XCU segment 148: headers H1 H2 H3 H5 H4 H6 H7).
+// Menu-flow state of a choice between two notices, each in a picture per language (C_vt_003AC158).
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -27,7 +26,8 @@
 #include "audio/musicplayer.h"
 
 // FUNCTION: 0x000698e0
-// State at g_menuFlow+0x478: a two-item choice on screen 0x3ABFE4 (g_screenMgr+0x2324).
+// State at g_menuFlow+0x478: a two-item choice on screen 0x3ABFE4 (g_screenMgr+0x2324). The chosen notice is put
+// into g_flowMessage and shown by state +0x490 (C_vt_003AC140). The order of the languages must stay.
 void C_vt_003AC158::OnMessage(int msg, int a, int b, int c)
 {
     switch (msg) {

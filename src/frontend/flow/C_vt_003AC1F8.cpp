@@ -1,5 +1,4 @@
-// Menu-flow state C_vt_003AC1F8 (g_menuFlow+0x4F0) (config/tu_split.csv tu 125, 0x66310-0x6648B,
-// .CRT$XCU segment 118: headers H1 H2 H3 H5 H4 H6 H7).
+// Menu-flow state of the search for saved games at the start (C_vt_003AC1F8, g_menuFlow+0x4F0).
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -29,7 +28,8 @@
 #include "gamemodes/savestate.h"        // g_saveFlow
 
 // FUNCTION: 0x00066310
-// The memory-card popup (g_screenMgr+0x3184) while the save flow runs.
+// Shows the screen at g_screenMgr+0x3184 while the save system runs and hands it the save system's events (0x2E on).
+// Leaves for state 0x350 or 0x398, by the button.
 void C_vt_003AC1F8::OnMessage(int msg, int a, int b, int c)
 {
     switch (msg) {
@@ -64,7 +64,7 @@ void C_vt_003AC1F8::OnMessage(int msg, int a, int b, int c)
                 return;
             }
             break;
-        case 0x30:                  // q24x: named and without effect: the game's jump table has an entry of its own for these four (with `break` it has not)
+        case 0x30:                  // these four must stay, with `return`: the game's jump table has an entry for them
         case 0x31:
         case 0x32:
         case 0x36:

@@ -1,5 +1,4 @@
-// Front-end screens (config/tu_split.csv tu 200, 0x77DC0-0x780D0, .CRT$XCU segment 192). One
-// function: the main menu's start.
+// The opening of the main menu.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -23,7 +22,7 @@
 #include "core/consts/distances.h"
 #include "core/consts/layout.h"
 
-// The file's own constants, in the game's order: the tables and texts further down, or none (row 205 of config/xcu/header_profiles.csv).
+// The file's own constants, in the game's order: none.
 
 // Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
 inline float UnplacedConstants205(float r) { return r * krPopupWidth; }
@@ -54,19 +53,14 @@ struct SMainMenuView
 
 #define g_fe_57BD1E IN_OBJECT(g_netSession, 0x939e, bool *)  // 0x0057BD1E (tested here only; nothing in the XBE writes it by address)
 
-// FUNCTION: 0x00077dc0 (h2l MATCH 23 -> 0: the dead `mov al,[0x57BD1E]` before Func_D4700's pushes is an if / else whose
-// two arms are the same call: the arms are merged after code generation, which deletes the test and the branch but not
-// the load. Volatile reads, empty class arguments, ternaries and `if (x) {}` do not give it (23-47). Older steps: the
-// list fields through a `CFeListPos *list` local (esc377 83), bool return and a `CMenuItem *it` per item (esc535 56), each
-// item's text and enabled flag read into locals before the two stores (f9d 23).)
+// FUNCTION: 0x00077dc0
 // Starts the main menu (SELECT OPTION: BURNOUT 3 WORLD TOUR / SINGLE EVENT / MULTIPLAYER /
-// XBOX LIVE / DRIVER DETAILS; mgr on the stack, ret 4): makes it the current screen in phase 2,
-// fills the five items (texts 0xD0, 0xD1, 0xD2, 0x90, 0xD3) and their help lines (0xD4..0xD8),
-// lays out the menu, the title (text 0xC9), the help bar and the scroll text, stops the front-end
-// movie and puts the music back to mode 1.
+// XBOX LIVE / DRIVER DETAILS): makes it the current screen, fills the five items (texts 0xD0, 0xD1,
+// 0xD2, 0x90, 0xD3) and their help lines (0xD4..0xD8), lays out the menu, the title (text 0xC9), the
+// help bar and the scroll text, stops the front-end movie and puts the music back to mode 1.
 bool __stdcall Func_77DC0(CScreenMgr *mgr)
 {
-    CONV_STACK(mgr);
+    CONV_STACK(mgr);        // ONLY-MATCHING
     SMainMenuView *v = (SMainMenuView *)mgr;
     if (g_feFade.m_screen == &g_screenMgr.m_s0BFC) {
         g_feFade.Reset();
@@ -76,8 +70,7 @@ bool __stdcall Func_77DC0(CScreenMgr *mgr)
     g_feFade.m_startFlag = false;
     g_feFade.m_phase = 2;
     g_feFade.m_timer = 0.0f;
-    // Straight-line in the game: the text bank pointer is reloaded for every string (the stores alias it).
-// esc535: each item filled through its own `CMenuItem *it` (the game's text store comes before the enabled byte).
+    // Must stay written out item by item, each with these three locals.
 #define MAIN_MENU_ITEM(i, str) { \
     CMenuItem *it = &v->items[i]; \
     const unsigned short *text = g_textBank->strings[str]; \
@@ -103,7 +96,7 @@ bool __stdcall Func_77DC0(CScreenMgr *mgr)
     g_widgetMgr.m_w0A98.SetText(4, g_textBank->strings[0x324 / 4]);
     g_widgetMgr.m_w0000.Open(1);
     g_widgetMgr.m_w0D08.SetHelp((const CFeHelpText *)v->help, krPopupTop, &v->list, 0);
-    // Both arms show the same prompts in the retail build; the flag is still read (0x77F6F).
+    // Both arms show the same prompts, but the game still reads the flag (0x77F6F): must stay.
     if (g_fe_57BD1E)
         g_widgetMgr.m_w0D80.Func_D4700(0x104, 3);
     else

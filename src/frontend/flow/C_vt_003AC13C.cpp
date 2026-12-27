@@ -1,5 +1,5 @@
-// C_vt_003AC13C: the game's source file of row 135 of config/xcu/header_profiles.csv. Part of flow_004.cpp until q2x (tools/filesplit.py; the evidence is in
-// config/xcu/row_functions.csv).
+// The menu flow's world tour map state (C_vt_003AC13C, g_menuFlow+0x1A8): opens the map screen and turns the event picked
+// there into the event request.
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
 #include "core/consts/worldaxes.h"
@@ -23,7 +23,7 @@
 #include "core/consts/layout.h"
 #include "core/consts/highlightfade.h"
 
-// The file's own constants, in the game's order: the tables and texts further down, or none (row 135 of config/xcu/header_profiles.csv).
+// The file's own constants, in the game's order: none.
 
 // Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
 inline float UnplacedConstants135(float r) { return r * krPopupWidth; }
@@ -42,7 +42,7 @@ inline float UnplacedConstants135(float r) { return r * krPopupWidth; }
 #include "cg1/statemachine.h"
 
 bool Func_1E5C0(SProfileRecord *record, int skip);     // 0x1E5C0 (profile_001.cpp)
-// q17x: places in the big objects (they were objects of their own, which nothing else wrote or read).
+// Places in the big objects.
 extern int   g_profileResets;           // 0x0044CFC0 (game/gameobj.cpp)
 #define g_eventDb4D1FE8_ ((char *)&g_game + 0x2AE48)        // 0x004D1FE8 (pointer to the event database)
 #define g_fe550886_      ((char *)&g_widgetMgr + 0x956)     // 0x00550886 (bool: online / link play)
@@ -55,8 +55,7 @@ extern int   g_profileResets;           // 0x0044CFC0 (game/gameobj.cpp)
 #define ER_(T, off) (*(T *)((char *)&g_eventRequest + (off)))
 #define SCR_(T, off) (*(T *)((char *)&g_screenMgr.m_s0CE0 + (off)))
 
-// Event kind (g_eventRequest+0x3C) from the event-class id. esc480: a 64-bit switch (the game's binary
-// compare tree at 0x66E38 / 0x66F3B, expanded in both callers).
+// Event kind (g_eventRequest+0x3C) from the event-class id.
 static __forceinline int EventKindOf(CgsID id)
 {
     switch (id) {
@@ -69,7 +68,7 @@ static __forceinline int EventKindOf(CgsID id)
     return 0;
 }
 
-// CStateMachine::FindState (0x1B4260) expanded: the online arm of 0x66C40 has the search inline (0x67087).
+// CStateMachine::FindState (0x1B4260), written out; only the online arm below must use this one.
 static __forceinline CState *FindStateInline(CStateMachine *sm, CgsID id)
 {
     for (const CStateEntry *e = sm->m_table; e->m_id != 0; e++) {
@@ -96,26 +95,13 @@ static __forceinline void EnterState(CStateMachine *sm, CState *next, int arg)
 }
 
 // FUNCTION: 0x00066c40 ?OnMessage@C_vt_003AC13C@@UAEXHHHH@Z
-// h10c 34 -> 0: storage for the harness globals (34 -> 20), the state change written whole in every arm (VC merges the
-// tails: 20 -> 10), the ENTER mode set by if / else instead of a conditional expression (10 -> 0).
-// Older history (esc606 53 -> 34: the Func_1E3D0 stand-in in
-// flow_004.callees.cpp now has the game's convention (flag=EAX, record=EBX, region on the stack), so Func_1E5C0 takes
-// record in EAX copied to EBX (R3f) and ENTER's profile/sel land in EBX/EDI as in the game; left: 12 scratch-register
-// rows (EAX/ECX/EDX picks after CgsIDToString and in the ENTER arms' Func_74940 set-ups; permuter 700 s: none);
-// w30b (read only, 34): all 12 rows are EAX/ECX/EDX picks and in two of the three groups ours is shifted one register
-// against the game (game ECX,EDX where ours EAX,ECX after the second CgsIDToString; game ecx=global/eax=sete where ours
-// edx/ecx in the ENTER arm's Func_74940 set-up: ours never uses EAX there although nothing of ours lives in it);
-// f5d (read only, 34): the three sites are not one rotation (id2's halves game ECX,EDX / ours EAX,ECX; the online
-// arm's sel + mode game ECX,EAX / ours EDX,ECX; the +0x1C compare and +0x18 reload game EDX,EAX / ours EAX,ECX);
-// f42a (read only, 34): fullscore's FULL-BETTER 20 is the same 12 rows scored by the whole-program scorer
-// (dllcmp --game --mask on build/ltcgfull_f41 lists the identical register rows): not a harness-context gap.
-// older: draft from the disassembly (mvploop14b); harness-visible since p563; esc480: arms in jump-table order (NOTIFY first, ENTER last; table 0x67254: 2, 0, 3, 0x49), the online flag re-read per use, g_eventRequest+0x118 re-read in the track loop, EventKindOf a 64-bit switch, FindState called in the id1==0 / id2==0 arms and inline in the online arm with ONE shared EnterState tail, while the both-ids arm has its own full ChangeState (the game's duplicate tail with `mov ecx,ebx`, 0x67026), callee stand-ins with the game's conventions (harness/frontend/flow/flow_004.callees.cpp): 1232 -> 53; left: ENTER has profile/sel in EDI/EBX vs the game's EBX/EDI (the Func_1E5C0 stand-in takes record in EBX, the game's in EAX copied to EBX: R3f, needs a Func_1E3D0 stand-in with record=EBX), the ER_(0x3C)=2 store reuses the 2 of `+8 = 2`, CgsIDToString arg regs; best score 53)
 // The event-select state (g_menuFlow+0x1A8, screen g_screenMgr+0xCE0). ENTER: puts the profile name on view slot 0
 // and shows the event list (its mode depends on the state it came from). No UPDATE arm. Results: 0 = an event was
 // picked: find it in the event database (by the list's selected id), record it and its tracks in g_eventRequest
 // (+0x118 entry, +0x12C track pointers, +0xE8/+0x140 the first track key) and go to state 0x9441407ECBC88C0F (or
 // 0x94414036C5AD5E97 when g_fe550886); 2 = refresh the list; 3 = back (state 0xC0); 0x49 = remember the list
 // position and go to state 0x94413FD6EF6E02D9.
+// Each arm must have its own whole state change, and the flags and pointers must be read again at each use.
 void C_vt_003AC13C::OnMessage(int msg, int a, int b, int c)
 {
     char *self = (char *)this;
@@ -131,11 +117,8 @@ void C_vt_003AC13C::OnMessage(int msg, int a, int b, int c)
             CgsID want = g_widgetMgr.m_w0070.SelectedId();
             char *db = *(char **)g_eventDb4D1FE8_;
             int i, k, j;                        // k, j unset when the list is empty (the game reads i's slot)
-            // k2x: the bound in the condition here too. As a named local it is numbered beside i, and the two reloads at the
-            // latch then follow the symbols in front of the file (tools/padscan.py: right at 41 of 64 pads, now at 58)
+            // The bounds of the two outer loops must stand in their conditions, without a local.
             for (i = 0; i < *(int *)(db + 8); i++) {
-                // matching (i3s): the bound in the condition, no local: the outer latch's two reloads then keep the
-                // game's order in the whole-program link too (`mov edi,[esp+0x14]; mov edx,[esp+0x38]` 0x66D38)
                 for (k = 0; k < *(int *)(*(char **)(db + 4) + i * 8 + 4); k++) {
                     char *grp = *(char **)(*(char **)(db + 4) + i * 8) + 0x10 + k * 0x18;
                     int nitems = *(int *)(grp + 4);
@@ -170,16 +153,16 @@ void C_vt_003AC13C::OnMessage(int msg, int a, int b, int c)
                     ChangeState(&g_menuFlow, 0x9441407ECBC88C0Fui64, 0);
                     return;
                 } else {
-                    char buf[20];                   // the game's frame is 0x24 (buf at esp+0x20)
+                    char buf[20];                   // must have 20 bytes
                     CgsIDToString(id1, buf);
-                    CgsIDToString(id2, buf + 4);    // the game writes the second id 4 bytes in (its buffers overlap)
+                    CgsIDToString(id2, buf + 4);    // over the first name from its fifth character on
                     CgsID id = CgsIDFromString(buf);
                     *(int *)(ER_(char *, 0x118) + 8) = 2;
                     *(CgsID *)ER_(char *, 0x118) = id;
                     ER_(int, 0x3C) = EventKindOf(id1);
                     ER_(CgsID, 0x80) = id;
                     ER_(int, 0x30) = 0;
-                    ChangeState(&g_menuFlow, 0x9441407ECBC88C0Fui64, 0);   // own copy of the tail (0x67026)
+                    ChangeState(&g_menuFlow, 0x9441407ECBC88C0Fui64, 0);
                     return;
                 }
             } else {

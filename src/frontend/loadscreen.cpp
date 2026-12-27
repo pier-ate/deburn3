@@ -1,5 +1,6 @@
-// Front-end load screen / menu-selection TU (config/tu_split.csv tu 119, 0x60570-0x63B80).
-// Placeholder names.
+// From the end of a race to the front-end: fills in the request (CFrontEndRequest, g_frontEndRequest) with the result
+// screen's texts and rows per game mode, credits the race to the profile and lists what is newly unlocked.
+// Also the manager of the front-end's widgets (CWidgetMgr) and their set-up.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -23,7 +24,7 @@
 #include "core/consts/distances.h"
 #include "core/consts/layout.h"
 
-// The file's own constants, in the game's order: the tables and texts further down, or none (row 122 of config/xcu/header_profiles.csv).
+// The file's own constants, in the game's order: none.
 
 // Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
 inline float UnplacedConstants122(float r) { return r * krPopupWidth; }
@@ -67,32 +68,27 @@ inline float UnplacedConstants122(float r) { return r * krPopupWidth; }
 #include "render/graphicsmgr.h"
 #include "gamemodes/statustable_aae48.h"
 
-// Link-only (RULES p572): the game reloads g_session after stores through pointers and never takes its address; the
-// harness escapes it, but in the final link it is a plain extern whose loads LTCG hoists. /OPT:REF drops the array.
+// ONLY-MATCHING: takes these addresses, so that the compiler reads the globals again after stores through pointers. The
+// linker drops the array.
 __declspec(selectany) void *volatile g_linkEscapeSession[] = { &g_session, &g_textBank, &g_73B8A8 };
 
 #include "app/appstate.h"
 #include "frontend/menuflow.h"
 
-// p566: Func_60570 below is harness-visible (the B3_MVP guard is gone).
 #include "cg1/twod.h"
 #include "frontend/feicons.h"
 #include "frontend/widgetmgr.h"
 #include "core/vec4init.h"
 
-// (CFeFade::Func_63050 below is harness-visible since p561; Func_60570 since p566)
 #include "cg1/twod.h"
 #include "frontend/feicons.h"
 #include "frontend/widgetmgr.h"
 
-// ---- widgetmgr.cpp before the merge (tools/filemerge.py) ----
 #ifndef B3_MVP
-CWidgetMgr g_widgetMgr;                 // 0x0054FF30, constructed by this TU's .CRT$XCU segment 109
+CWidgetMgr g_widgetMgr;                 // 0x0054FF30
 #else
-// MVP boot build (tools/mvplink.py): g_widgetMgr stays in the original .data blob, where it is 16-aligned like the
-// original (0x54FF30). The widget Inits store CVec4 members with movaps (CB3ConnectionAnimationComponent::Init 0xC2360 at +0x4B70);
-// the src-defined copy landed 8 mod 16 (even with __declspec(align(16)) on the definition) and faulted with #GP
-// (mvp_loop round 6). The constructor runs on the blob storage instead, as for g_menuFlow.
+// Playable test build: g_widgetMgr stays where the original has it (0x54FF30), because it must be 16-aligned: the
+// widgets' Inits store CVec4 members with movaps (0xC2360 at +0x4B70). Only the constructor runs here.
 #include <new>
 static struct SWidgetMgrMvpInit
 {
@@ -101,13 +97,13 @@ static struct SWidgetMgrMvpInit
 #endif
 
 // FUNCTION: 0x000603a0 ??0CWidgetMgr@@
-// Only installs the member vtables; called from the dynamic initialiser 0x269510 (this in EAX).
+// Only installs the member vtables; called from the dynamic initialiser 0x269510.
 CWidgetMgr::CWidgetMgr()
 {
 }
 
-// p5x: the widgets' empty virtuals. The game's vtable slots hold 0x249B0, the `ret 4` to which the linker folded every empty member with one
-// argument (CB3GameMode::NopArg), and 0x20CD0 (`ret`); they stand here, where the vtables are written, as the screens' in screenmgr.cpp.
+// The widgets' empty virtuals. In the game the linker folded all empty functions into 0x249B0 (one argument) and
+// 0x20CD0 (none), so which file they were in is not known.
 void C_vt_003AB498::Slot0(int) {}
 void CB3TableComponent::Slot0(int) {}
 void C_vt_003AB4B8::Release() {}
@@ -130,7 +126,6 @@ void C_vt_003AB5C8::Slot0(int) {}
 // 0x55495C, 0x554968..0x554994, 0x555994..0x5559A4, 0x556094, 0x55609E) are gone: the code reads them as
 // members (docs/research/final-link.md "esc71").
 // ==== end datadefs ====
-// ---- end of it ----
 
 extern char g_feViewMem464730[];               // 0x00464730 (the front-end sprite view's memory)
 extern const CVec4F kColourScale;  // 0x003FFE70 (1/255, 1/255, 1/255, 1)
@@ -150,10 +145,9 @@ static __forceinline void FeRegisterWidget(char *w, int layers)
 extern char g_feViewMem464730[];               // 0x00464730 (the front-end sprite view's memory)
 #define g_fe559668 IN_OBJECT(g_screenMgr, 0x2d8, int *)  // 0x00559668
 #define g_fe55966C IN_OBJECT(g_screenMgr, 0x2dc, int *)  // 0x0055966C
-void Func_60570(CWidgetMgr *mgr);              // 0x00060570 (MVP draft above, unresolved in the harness)
+void Func_60570(CWidgetMgr *mgr);              // 0x00060570
 
 // FUNCTION: 0x00060570 Func_60570
-// (mgr=EDI; matched in the ddc project.)
 // Initialises the 45 front-end widgets of g_widgetMgr: each one is linked into g_feFade.m_widgets (0x557A58) with its run of
 // sprite layers from g_feFade.m_nextLayer (0x557A54), either by its own Init or inline here, and its handles are cleared.
 // Without it every widget has layer 0 and CFeFade::Reset (0x63670) finds no widget to release.
@@ -588,9 +582,8 @@ void Func_611F0(CFrontEndRequest *block)
 }
 
 // FUNCTION: 0x00061370
-// esc78: `movsx ecx,[mode]; dec ecx; je` is a one-case switch (the switch temp takes ECX); every if form put it in EDX.
-// Layout and caption ids for the two-player screen: the pair of text ids depends on the mode
-// (g_block73B8A0's first word) and the session flag is copied when a session exists.
+// Layout and texts for a series event of type 8, a race with only a winner and a loser: they depend on the finishing
+// place (g_block73B8A0's first word). Must stay a switch, although it has one case.
 void Func_61370(CFrontEndRequest *block)
 {
     block->m_recordRows = 13;
@@ -710,13 +703,10 @@ static __forceinline void FormatCaption(const UTF16 *text, const UTF16 *fmt, UTF
     WStrFormat(dst, fmt, t.str ? t.str : t.empty, 0, 0, 0);
 }
 
-// FUNCTION: 0x000615d0 (h5p 60 -> MATCH: each arm calls the same inline, FormatCaption, which owns the text struct. History: esc170 135 -> 104: one WStrFormat call per flagB arm, each with its own fmt local (the game pushes the flagB arm's args itself and jumps into the shared `lea edi; xor ebx,ebx; push edi; call` tail; one shared fmt local 136, dst local 150); WStrFormat's arg4 is already EBX here, and the WStrFormat1 wrapper changes nothing (104). Left: ours keeps fmt in EBX (game EBP, saved at entry; ours saves EBP only around the racer loop), so the game's 3 pushes vs our 2 shift every [esp] slot by 4; the flagA switch's block layout (game: `done` in CL, case 5 tail-duplicated into the 0x357/0x35A arm) differs; tried: `char *r` outside the loop, fmt declared at the top (both 104). Earlier: orig keeps ebp (pushed at entry) for the format string and edx for the lobby state; tried: fmt local per arm / hoisted / direct m_heading; esc381 91 -> 60: per-arm calls again on top of the later fixes (the shared call had drifted back in): a fmt local in both arms 60, block->m_heading read inline in the flagB arm 62, in both arms 69; the arms' args, the tail and the flag/switch layout now agree. Left: fmt in EBX where the game has EBP (saved at entry with EBX, so every [esp] is 4 off); no change from fmt declared at block or function scope (60), allDone as int 80; esc383: flagB arms swapped (`if (!flagB)` first) 99)
-// f9d (read only): our build also uses EBP for the racer loop's `[r+0x16D8]` load but saves it around the loop
-// (`push ebp` after the `jle`, `pop ebp` at the loop exit), because nothing else lives in EBP; the game saves EBP at
-// entry because fmt lives there too. So the one open point is fmt's home (EBX free in both at that point).
-// Sets up the result screen layout for the lobby outcome (block = ESI): the three texts and the mode
-// by the lobby state (g_73B8A8) and whether every racer has finished; the 0x359 caption is a format
-// string filled with a racer's info block.
+// FUNCTION: 0x000615d0
+// Sets up the result screen layout for an online Road Rage: the three texts and the mode
+// by how the race ended (g_73B8A8) and whether every racer has finished; the 0x359 caption is a format
+// string filled with a racer's name. Each arm at the end must call FormatCaption itself.
 void Func_615D0(CFrontEndRequest *block)
 {
     block->m_recordRows = 0xE;
@@ -809,8 +799,8 @@ void Func_615D0(CFrontEndRequest *block)
 }
 
 // FUNCTION: 0x000617d0
-// Fills a load-screen block with the race result layout (block = ESI): the first text by the lobby
-// state (g_73B8A8); then, for a ranked result (m_inSeries), heading/caption/mode by the player's rank,
+// Fills the request with the result layout of a Road Rage: the first text by how the race
+// ended (g_73B8A8); then, for a ranked result (m_inSeries), heading/caption/mode by the player's rank,
 // otherwise by whether the race value beats the track record.
 void Func_617D0(CFrontEndRequest *block)
 {
@@ -939,7 +929,7 @@ void Func_61A20(CFrontEndRequest *block)
     block->m_recordRows = 13;
     block->m_statRows = 14;
     block->m_statsTextId = 0x9B0;
-    // volatile: keeps the original's 16-bit loads (plain reads widen to dword loads)
+    // ONLY-MATCHING: volatile keeps the 16-bit loads
     MATCH_VOLATILE short *pa = (MATCH_VOLATILE short *)((char *)&g_raceState.racerPool[0] + 0x16D0);
     MATCH_VOLATILE short *pb = (MATCH_VOLATILE short *)((char *)&g_raceState.racerPool[1] + 0x16D0);
     short a = *pa, b = *pb;
@@ -978,7 +968,7 @@ void Func_61AA0(CFrontEndRequest *block)
 }
 
 // FUNCTION: 0x00061b20
-// Resets the menu-selection block to its start-up values (request=EAX).
+// Resets the request to its start-up values.
 void ResetFrontEndRequest(CFrontEndRequest *request)
 {
     request->m_title = 0;
@@ -1133,7 +1123,7 @@ void Func_61CF0(bool fromRace, CFrontEndRequest *block)
 
 
 // FUNCTION: 0x00061e00
-// Applies a pending profile change (this = the request block in EBX).
+// Credits an online crash event to the profile, if that is still to be done (m_dirty).
 void __stdcall ApplyPendingProfile(CFrontEndRequest *req, int delta, int a, int b)
 {
     CONV_STACK(a);
@@ -1157,7 +1147,7 @@ static inline bool IsTeamModeSession_61E40()
 }
 
 // FUNCTION: 0x00061e40
-// Caches session-dependent flags in the request block (this=ESI).
+// Caches session-dependent flags in the request block.
 void CFrontEndRequest::Func_61E40()
 {
     CB3GameMode *mode = *(CB3GameMode **)((char *)g_session + 0x1B8);
@@ -1182,7 +1172,7 @@ void CFrontEndRequest::Func_61E40()
 
 // FUNCTION: 0x00061f20
 // Net game: when the table's state byte is 0xD and its flags are set, the state becomes 0xB, 10 or
-// 12 by comparing the local racer's counter with the last known player's slot (table = EBX).
+// 12 by comparing the local racer's counter with the last known player's slot. `table` is the request.
 void Func_61F20(char *table)
 {
     if (table[0xDF] == 0xD && table[0xD8] && !table[0xD7] && table[0xD5]) {
@@ -1202,7 +1192,7 @@ void Func_61F20(char *table)
     }
 }
 
-// ---- mvp_loop52: the end-of-race request (race finish -> results screen) ----
+// ---- The end-of-race request (race finish, then results screen) ----
 struct SRecords;
 bool __stdcall SubmitRaceRecords(SRecords *records, int flags, bool twoPlayers);       // 0x1EE80 (profile_002)
 void SelectEventOrVehicle(int level, SProfileRecord *record);                          // 0x1DFC0 (profile_001)
@@ -1216,13 +1206,11 @@ extern int g_44D670;                    // 0x0044D670 (SubmitRaceRecords' result
 void __stdcall RefreshMenuLists(CFrontEndRequest *request);
 
 // FUNCTION: 0x00061fc0
-// (w25b 126 -> MATCH: the track is one CgsID read once and handed to ProfileAdd as its two halves, declared before
-// `before`; Func_61CF0's flag is read as a bool; earlier: esc607 SubmitRaceRecords stand-in conventions, esc518 level
-// switch, bool flag reads)
 // The race is over (C_vt_003A9D50::Func_26D30 and the other mode slot-2 bodies, request = g_frontEndRequest):
 // resets the request block, picks the results layout by the mode's kind (slot 12) and the block's flags,
 // submits the race to the records, and (unless the race is the special link or a no-goals mode) credits the
 // finished race (racerPool[0]'s result copy at +0x16D0) to the profile, then rebuilds the menu lists.
+// `track` must be declared before `before`.
 void __stdcall Func_61FC0(const void *request)
 {
     CFrontEndRequest *req = (CFrontEndRequest *)request;

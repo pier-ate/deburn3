@@ -1,5 +1,4 @@
-// C_vt_003AC134: the game's source file of row 145 of config/xcu/header_profiles.csv. Part of flow_006.cpp until q2x (tools/filesplit.py; the evidence is in
-// config/xcu/row_functions.csv).
+// Menu-flow state of the debug unlock menu (C_vt_003AC134).
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -29,9 +28,8 @@
 #include "gamemodes/savestate.h"        // g_saveFlow
 
 // FUNCTION: 0x00067d80
-// (match: the choice==2 case carries its own SetState+return, which stops the compiler tail-merging the 138 calls)
 // The debug unlock menu (C_vt_003ABFBC, g_screenMgr+0xF14). Choices 2 and 3 open the race-award
-// views (state +0x260); anything else, or "back", returns to +0x138.
+// views (state +0x260); anything else, or "back", returns to +0x138. Choice 2 must have its own SetState and return.
 void C_vt_003AC134::OnMessage(int msg, int a, int b, int c)
 {
     switch (msg) {

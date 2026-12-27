@@ -1,5 +1,5 @@
-// C_vt_003AC0B0: the game's source file of row 216 of config/xcu/header_profiles.csv. Part of screens_017.cpp until q2x (tools/filesplit.py; the evidence is in
-// config/xcu/row_functions.csv).
+// The LOAD PROFILE screen (C_vt_003AC0B0), and the two functions that end the typing of a new profile's name
+// (screen C_vt_003ABEF4).
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -23,7 +23,7 @@
 #include "core/consts/distances.h"
 #include "core/consts/layout.h"
 
-// The file's own constants, in the game's order: the tables and texts further down, or none (row 216 of config/xcu/header_profiles.csv).
+// The file's own constants, in the game's order: none.
 
 // Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
 inline float UnplacedConstants216(float r) { return r * krPopupWidth; }
@@ -44,7 +44,9 @@ inline float UnplacedConstants216(float r) { return r * krPopupWidth; }
 #include "frontend/menuflow.h"
 #include <string.h>
 
-// FUNCTION: 0x0007dee0 (harness MATCH since p386; old note: the original pushes ebx right after the first compare (before the jne); ours pushes it only around the Func_D0890 call; everything else matches; tried: nested ifs, early returns, box reference local, ebx stand-in shapes)
+// FUNCTION: 0x0007dee0
+// The keyboard was closed with a name (state 0x11): stores it in the profile, unless it is empty, and asks the
+// autosave question.
 void FeProfileNameEntered(C_vt_003ABEF4 *screen)
 {
     int &state = *(int *)((char *)screen + 4);
@@ -65,7 +67,7 @@ void FeProfileNameEntered(C_vt_003ABEF4 *screen)
 }
 
 // FUNCTION: 0x0007dfa0
-// Confirm on the profile-name screen (screen=EAX, called with g_screenMgr.m_s1810 from 0x68620):
+// The keyboard was closed without a name, probably (called with g_screenMgr.m_s1810 from 0x68620):
 // in state 0x11 it either leaves the screen (profile reset) or goes back to the normal state 1.
 void FeProfileNameConfirm(C_vt_003ABEF4 *screen)
 {
@@ -91,8 +93,8 @@ void FeProfileNameConfirm(C_vt_003ABEF4 *screen)
 }
 
 // FUNCTION: 0x0007e0d0
-// Starts the save-delete screen (screen=ESI; called with g_screenMgr.m_s17D8 from 0x68980): makes
-// it current, opens its widgets, in state 0 (normal) or 1 (g_game+0x2D09C set: starts the delete).
+// Opens the LOAD PROFILE screen (called with g_screenMgr.m_s17D8 from 0x68980): makes it current and
+// opens its widgets, in state 0 (asks first) or 1 (g_game+0x2D09C set: looks for the profiles at once).
 bool FeDeleteScreenStart(C_vt_003AC0B0 *screen)
 {
     SSimpleScreenView *view = (SSimpleScreenView *)screen;
@@ -134,7 +136,7 @@ bool FeDeleteScreenStart(C_vt_003AC0B0 *screen)
 #include "audio/sfxplayer.h"
 #include "frontend/loadscreen.h"                    // FeStartScreenForward (0x63A80)
 #include "audio/sfxplayer.h"
-void __stdcall LoadGame(int slot, int *loaded);     // 0x18910 (savegame.cpp; slot=ESI under LTCG)
+void __stdcall LoadGame(int slot, int *loaded);     // 0x18910 (savegame.cpp)
 
 // Shows the "loading" message box and starts the slave delete/load flow (states 0, 8, 9 below).
 static __forceinline void FeLoadProfileBusy(int &state)
@@ -175,8 +177,7 @@ static __forceinline void FeLoadProfileSlot(int &state, int slot)
 }
 
 // FUNCTION: 0x0007e230 ?Slot0@C_vt_003AC0B0@@
-// Per-frame update of the LOAD PROFILE screen (vtable 0x3AC0B0 slot 0, this=ECX; menu-flow state
-// C_vt_003AC200), only in front-end phase 5: polls the message box and acts on the choice.
+// Per-frame update of the LOAD PROFILE screen (menu-flow state C_vt_003AC200), only in front-end phase 5: polls the message box and acts on the choice.
 // 9..11 = profile slot 0..2 (in state 4: LoadGame, "profile loaded" box, state 6); 0/3/4 in states
 // 0/8/9 restart the load flow; 1/2 leave forward (2 in state 6: result 4 after a profile reset);
 // 12 = B leaves back.
@@ -249,7 +250,7 @@ void C_vt_003AC0B0::Slot0()
     }
 }
 
-// (q38x) As in C_vt_003AC0E8.cpp: nothing reads them.
+// Nothing reads these two (C_vt_003AC0E8.cpp has the same pair).
 #include "core/vec2.h"
 CVec2 g_unread403850(250.0f, 100.0f);                    // 0x00403850
 CVec2 g_unread403858(350.0f, 280.0f);                    // 0x00403858

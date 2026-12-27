@@ -1,9 +1,5 @@
-// Front-end screen C_vt_003AC0D8 (g_screenMgr+0xCE0) (config/tu_split.csv tu 190, 0x74750-0x755DF,
-// .CRT$XCU segment 183: headers H1 H2 H3 H5 H4 H6). 0x74750 and 0x74940 are its helpers, Slot0
-// (0x74C60, 2412 bytes) is the main update. 0x755D0 is Slot1, the 5-byte tail of the TU.
-// 0x74940's inlined SetMode(1) jumps from the default/m_state==1 paths straight past the `m_mode == 4`
-// test: the compiler forwarded the just-stored m_mode, which it can't with the header's volatile field
-// (CMusicPlayer::SetModeForwarded).
+// The world tour map (C_vt_003AC0D8, g_screenMgr+0xCE0): the globe with the three regions, then a region's places, then
+// the events of a place.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -27,7 +23,7 @@
 #include "core/consts/distances.h"
 #include "core/consts/layout.h"
 
-// The file's own constants, in the game's order: the tables and texts further down, or none (row 196 of config/xcu/header_profiles.csv).
+// The file's own constants, in the game's order: the blank text further down.
 
 // Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
 inline float UnplacedConstants196(float r) { return r * krPopupWidth; }
@@ -52,12 +48,12 @@ inline float UnplacedConstants196(float r) { return r * krPopupWidth; }
 extern struct CFeHelpText g_feHelp;  // 0x0046889C
 #define g_fe_46889C IN_OBJECT(g_feHelp, 0, CFeHelpText *)  // 0x0046889C
 extern bool g_fe_4A1D46;                // 0x004A1D46
-extern const unsigned short g_feBlankText[];    // 0x0038F358  L" " (an object: a literal scores 5 in 0x74750, esc245)
-// 0x1E3D0 (flag=EAX, record=EBX, region on the stack, ret 4): whether a vehicle (flag) or event of
+extern const unsigned short g_feBlankText[];    // 0x0038F358  L" "; must be an array, not a literal
+// 0x1E3D0: whether a vehicle (flag) or event of
 // the profile belongs to `region`; defined in src/profile/profile_001.cpp.
 bool __stdcall Func_1E3D0(bool flag, SProfileRecord *record, int region);
 
-// FUNCTION: 0x00074750 (esc245: the blank text is the .rdata object g_feBlankText, stored help-then-title; the driver pins IsSelectedLocked and gives SetText a loop, as ddc's)
+// FUNCTION: 0x00074750
 // Sets the header (g_widgetMgr+0xA98) and the help text (+0xD08) for the page: `state` set shows a blank.
 void C_vt_003AC0D8::Func_74750(bool state, bool title)
 {
@@ -123,9 +119,7 @@ void C_vt_003AC0D8::Func_74750(bool state, bool title)
 }
 
 // FUNCTION: 0x00074940
-// Matches with a plain m_mode (SetModeForwarded), the harness's Func_1E3D0 taking record in EBX
-// (that freed EBX for the zero) and the item written through a reference (it biases the loop pointer
-// to +0x1D as the game does).
+// Must use SetModeForwarded and write the item through a reference.
 // Activates the page screen: resets the fade, plays the click, starts the menu music, lists the
 // three regions (name, locked, has content), then opens the picker for `mode` (0 = region list,
 // 1 = vehicles, 4/other = events) and the course panel.
@@ -185,11 +179,7 @@ bool C_vt_003AC0D8::Func_74940(int a, int mode, int b)
     return true;
 }
 
-// Slot0 is compiled only into the MVP link: the harness driver (harness/frontend/screens/C_vt_003AC0D8.*) has a
-// Slot0 stand-in and none of the ~25 callees below (input, sfx, widgets), so enabling it needs those
-// stand-ins first; the body has not been compared yet either (see the NONMATCHING note).
-// (f42o) The music mode 0x411BE4 and the flag 0x411C15 are CSoundMgr members (+0x68D4 / +0x6905): as externs of
-// their own nothing escaped them in the whole-program link and the load was hoisted over the m_0C store (f42m).
+// g_soundMgr.m_musicMode is 0x411BE4, g_soundMgr.m_6905 0x411C15.
 
 // Starts the fade-out to the next screen: `code` goes to g_feFade.m_result, the confirming pad is remembered
 // when `pad` is set (Slot0's exits).
@@ -203,8 +193,8 @@ static __forceinline void LeaveScreen(int code, bool pad)
 }
 
 // Restarts the full-screen fader (g_widgetMgr.m_w0000) in `style` on its two heap layers: the block every
-// movie/notice screen opens with (see C_vt_003AC06C.cpp). The original's helper held a 16-byte object the
-// optimiser deleted, so its callers realign `and esp,-16` (core/conv.h).
+// movie/notice screen opens with (see C_vt_003AC06C.cpp). The two layers must be read from g_widgetMgr.m_w0000, not
+// through `fader`.
 static __forceinline void FeFaderBegin(CB3BackgroundComponent *w, char style)
 {
     CONV_ALIGN16_OBJ();
@@ -223,17 +213,10 @@ static __forceinline void FeFaderBegin(CB3BackgroundComponent *w, char style)
 }
 
 // FUNCTION: 0x00074c60 ?Slot0@C_vt_003AC0D8@@UAEXXZ
-// (history: esc251 decompdecomp's live body (Func_74750's first argument inverted at every call site vs the first
-// transcription, exits written with PlayFeBackSound/PlayFeStartSound, g_profile stored to a MATCH_VOLATILE slot) and its
-// Slot0 callee stand-ins (harness .slot0.cpp, SS_F0EA0); esc326 MATCH, three fixes: g_soundMgr.m_musicMode (g_soundMgr+0x68D4)
-// escaped again in the driver (esc305 had un-escaped it: 11 -> 19), FeFaderBegin writes the fader through a reference
-// local with the layers read from g_widgetMgr.m_w0000 (the `add ecx,2` right after the lea, as 0x8B210), and the
-// three widget Release stand-ins defined (unresolved, they shared one address: the last 4))
 // The page screen's per-frame update: page 0 (region list), 1 (vehicle picker), 2/4 (event picker).
 void C_vt_003AC0D8::Slot0()
 {
-    // MATCH_VOLATILE: the game stores g_profile into its one frame slot at entry and never reads it back
-    // (a plain local, an address-taken one and a pinned one are all optimised away).
+    // ONLY-MATCHING: the game stores g_profile here and never reads it; without volatile the store goes away.
     SProfileRecord *MATCH_VOLATILE profile = g_profile;
     if (g_feFade.m_phase != 5)
         return;
@@ -476,7 +459,7 @@ void C_vt_003AC0D8::Slot0()
     }
 }
 
-#if 0   // esc251: the first transcription (Func_74750 arguments guessed the other way round), kept for reference
+#if 0   // an earlier, wrong version of Slot0 (Func_74750's first argument the other way round); not compiled
 void C_vt_003AC0D8::Slot0()
 {
     if (g_feFade.m_phase != 5)

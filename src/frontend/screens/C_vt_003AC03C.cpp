@@ -1,6 +1,5 @@
-// Front-end screen C_vt_003AC03C (g_screenMgr+0x1090) (config/tu_split.csv tu 221, 0x81090-0x813B0,
-// .CRT$XCU segment 210: headers H1 H2 H3 H5 H4 H6). Not yet decompiled: Slot0/Slot1 (0x81140...).
-// The "extras" mode screen: m_mode (+4) picks the title (three strings) and the lobby list shown.
+// A screen of the driver details that shows one of three collections as a row of pictures with a text
+// (C_vt_003AC03C, g_screenMgr+0x1090). m_mode (+4) says which. g_feLobby is that row, not a lobby.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -24,7 +23,7 @@
 #include "core/consts/distances.h"
 #include "core/consts/layout.h"
 
-// The file's own constants, in the game's order: the tables and texts further down, or none (row 223 of config/xcu/header_profiles.csv).
+// The file's own constants, in the game's order: none.
 
 // Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
 inline float UnplacedConstants223(float r) { return r * krPopupWidth; }
@@ -38,19 +37,18 @@ inline float UnplacedConstants223(float r) { return r * krPopupWidth; }
 #include "audio/sfxplayer.h"
 #include "game/raceobj.h"
 
-// This screen's +4 member (the private m_data of C_vt_003AC03C starts there).
-// MERGE ITEM: name it in the class (int m_mode).
+// This screen's member at +4 (the class has only m_data there).
 static inline int &Mode(C_vt_003AC03C *s) { return *(int *)((char *)s + 4); }
 
-// 0xD6160 / 0xD61E0 (C_vt_003AB570.cpp, not decompiled): the text for list entry `index` in `mode`.
-// index=EAX, mode=ECX; the second also takes the widget on the stack (ret 4).
+// 0xD6160 / 0xD61E0 (C_vt_003AB570.cpp): the text for entry `index` in `mode`, when it is won / not won yet.
 const unsigned short *ModeTextOn(int index, int mode);
 const unsigned short * __stdcall ModeTextOff(int index, int mode, C_vt_003AB570 *widget);
 
 // FUNCTION: 0x00081090
+// Becomes the current screen and shows the first entry of the collection `mode`.
 bool C_vt_003AC03C::Show(int mode)
 {
-    CONV_STACK_THIS();
+    CONV_STACK_THIS();      // ONLY-MATCHING, both
     CONV_STACK(mode);
     if (g_feFade.m_screen == &g_screenMgr.m_s0BFC) {
         g_feFade.Reset();
@@ -70,8 +68,8 @@ bool C_vt_003AC03C::Show(int mode)
     return true;
 }
 
-// FUNCTION: 0x00081140 ?Slot0@C_vt_003AC03C@@UAEXXZ (esc674 MATCH 91 -> 0, harness only: the driver /EXPORTs this vtable-only function (as ltcgfull does) and is linked before the TU (HARNESS-ORDER: drv-first), Play's ALIGN_NEED dropped: neither this nor Func_81320 realigns; history: body identical, only the frame: ours gets push ebp/and esp,-8 when Func_81320 is kept aligned in the harness; without that Slot0 matches but Func_81320 loses its pad; tried: ALIGN_NEED on Play/Func_141400/MenuSink/Release stand-ins, UNTRUSTED_CALL, noinline helper; esc375: without Play's ALIGN_NEED this MATCHes and 0x81320 realigns itself (20), so our link aligns a callee only when every caller does (the game's 0x81320 is aligned via Show while Slot0 is not); a vtable-free driver (storage alias, qualified direct call) gives this frame but this=ESI direct (28); a harness-only problem, the src body is right)
-// Per-frame update (phase 5 only): back leaves, up/down step the lobby list by one entry.
+// FUNCTION: 0x00081140 ?Slot0@C_vt_003AC03C@@UAEXXZ
+// Per-frame update (phase 5 only): back leaves, up/down step the row by one entry.
 void C_vt_003AC03C::Slot0()
 {
     if (g_feFade.m_phase != 5)
@@ -117,6 +115,7 @@ void C_vt_003AC03C::Slot1()
 }
 
 // FUNCTION: 0x000812a0
+// Sets the collection and its title.
 void C_vt_003AC03C::Func_812A0(int mode)
 {
     Mode(this) = mode;
@@ -134,6 +133,7 @@ void C_vt_003AC03C::Func_812A0(int mode)
 }
 
 // FUNCTION: 0x00081320
+// Shows the picture and the text of entry `index`; both depend on the entry's flag (probably: already won).
 void C_vt_003AC03C::Func_81320(int index)
 {
     unsigned char flag;

@@ -1,5 +1,5 @@
-// Terms-of-service text screen C_vt_003ABFA4 (g_screenMgr+0x9518) (config/tu_split.csv tu 263,
-// 0xA66A0-0xA6EE0, .CRT$XCU segment 249: headers H1 H2 H3 H5 H4 H6).
+// The screen for reading one of two texts that are downloaded (COnlineScreen3ABFA4, g_screenMgr+0x9518): the second one
+// is EA's terms of service; the first is probably the news.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -31,12 +31,12 @@
 #include "audio/sfxplayer.h"
 #include "cg1/unicode.h"
 
-// The file's own constants, in the game's order (row 262 of config/xcu/header_profiles.csv). The names of the derived ones decide the .bss order (tools/ownconsts.py fit).
+// The file's own constants, in the game's order. The names of the derived ones decide their order in memory: do not rename.
 const CVec2 kNewsAnchor(48.0f, 96.0f);                                  // 0x004057B0
 const CVec2 kNewsSize(544.0f, 224.0f);                                  // 0x004057B8
 const CVec2 kScrollBarPivot(0.5f, 0.0f);                                // 0x004057C0
 const float krNewsRowTop = krTilePixels * 23.0f;                        // 0x0056EE24 368
-// One object of two compiler numbers stands here in the game (ownconsts.py: hidden objects); a zero vector leaves nothing in .data. Its name is a guess.
+// The game has an object here that leaves nothing in the image; a zero vector fits. Its name is a guess.
 const CVec2 kListPivot(0.0f, 0.0f);
 const CVec2 kListStart(kNewsAnchor.x + kNewsSize.x + 8.0f, kNewsAnchor.y); // 0x0056EE18 600 96
 const float krScrollHeight = kNewsSize.y;                               // 0x0056EE44 224
@@ -61,7 +61,7 @@ static __forceinline void StartBackOut()
 }
 
 // Back out of a running download: the same steps, but the text is freed together with the cue. Returns false when the
-// cue had been played already: the caller then frees the text.
+// cue had been played already: the caller then frees the text. Must stay in this form.
 static __forceinline bool CancelDownload()
 {
     g_feFade.m_startFlag = false;
@@ -89,9 +89,9 @@ static __forceinline void ReopenTextBox(COnlineScreen3ABFA4 *s, const unsigned s
     s->m_view.count = rows;
 }
 
-// One poll of the text download (states 2 and 3, expanded twice). Only the second text (state 3, the EA terms)
-// starts with a block header that is skipped; the first one (state 2) is converted as it is. Returns true once the
-// download is over (the caller frees the text).
+// One poll of the text download (states 2 and 3). Only the second text (state 3, the EA terms) starts with a block
+// header that is skipped; the first one (state 2) is converted as it is. Returns true once the download is over (the
+// caller frees the text). Both arms must convert the text themselves.
 static __forceinline bool PollTextDownload(COnlineScreen3ABFA4 *s, bool skipHeader)
 {
     CLobbyClient *lobby = &g_netSession.m_lobby;
@@ -131,14 +131,11 @@ static __forceinline bool PollTextDownload(COnlineScreen3ABFA4 *s, bool skipHead
 void StartTextDownload();
 
 // FUNCTION: 0x000a66a0 ?Activate@COnlineScreen3ABFA4@@
-// (esc244, ddc: CONV_STACK_THIS, the line count / scroll height / view pointer locals before Init, and the driver's
-// ONL_SETUP_F0EA0_NEED + ONL_OPEN_NEED (0xD0150 and 0xB9620 hold aligned locals: W callees, so Activate realigns
-// as a provider). History while it differed: esc188 115 -> 91: the Setup 0xD0150 stand-in now gets this=EDI, pos=EBX as the game (a busier local takes ESI), which splits the EBX zero web like the game's, and the Init 0xE2880 stand-in takes C_vt_003AC0C0's matched form; left: the frame below (CONV_ALIGN_NEED in the Setup/Init stand-ins and ONL_ALIGNED_CALLEE in the driver did not bring it). Earlier: the game has an `and esp,-8` EBP frame with an unused 4-byte local, so `this` stays at [ebp+8] and ESI/EBX allocation shifts; same unexplained frame as 0x73AE0/0x7E960/0x85170; tried: dead CVec2 local (removed with the frame), double temp for ceil, named struct)
-// Called by the online flow state 0x6EC49 (this on the stack): shows the text box and the
-// "accept / decline" menu, and starts the download.
+// Called by the online flow state at 0x6EC49: shows the text box and the menu for choosing one of the two texts,
+// and starts the download of the first. The locals in front of Init must stay.
 bool COnlineScreen3ABFA4::Activate()
 {
-    CONV_STACK_THIS();
+    CONV_STACK_THIS();      // ONLY-MATCHING
     SetCurrentScreen(this);
     m_wide = 0;
     m_text = 0;
@@ -168,11 +165,9 @@ bool COnlineScreen3ABFA4::Activate()
 }
 
 // FUNCTION: 0x000a6820 ?Slot0@COnlineScreen3ABFA4@@UAEXXZ
-// i1o 87 -> MATCH: whole conversion per arm in the poll, the cue's played arm frees the text itself, the other one shares the
-// poll's free (PollTextDownload returns bool), the view position through a pointer. (History: w56b 91 -> 87: scroll up/down `int pos = m_view.pos; unsigned short rows = NumRows(); m_view.pos = pos -/+ 1; m_view.count = rows` stores pos (+0x18) before count (+0x1A) as the game; tried: `s->m_text = g_fe_57C1C4; s->m_text[length-1] = 0` gives the game's `mov edx,ecx` copy but after the store and `[eax+edx-1]` (93, kept the named buffer local); the remaining diff is the cross-jumped poll copies (the game's state-3 copy jumps into state 2's negative-length block +0x420 and empty-text block +0x44a, and keeps its own `call [alloc]`); w34b 137 -> 91 (skeleton 27 -> 14, insns 406 -> 411 of 413): state 3 only skips the block header (state 2 converts the text as downloaded: SkipBlockHeader is called only in the second copy, behaviour fix), scroll up/down through `int pos = m_view.pos; count = NumRows(); pos = pos -/+ 1` (the game loads the old pos with movzx before the call; `unsigned short` gives `mov si,[..]`), box re-open `rows = NumRows(); pos = 0; count = rows` (pos stored after the call) but the poll's own order count then pos; left: the two poll copies are not cross-jumped like the game's (its state-3 copy jumps into state 2's negative-length block +0x420 and empty-text block +0x44a; ours keeps its own negative block and our state-2 alloc call is shared), buffer pointer copy `mov edx,ecx` before the terminator store, register homes. Older: 384 diff lines; frame (and esp,-8, ebp pushed twice), switch table, call order and callee conventions agree, register homes differ: the game keeps constant 1 in EBX (state store, both items[].enabled byte stores, second RefreshItem index) and loads Selected() once into EBP, ours uses immediates and ESI/ECX; same unexplained frame as Activate 0xA66A0; tried: one transcription, stand-in conventions fixed (Func_D5DA0 this=ESI, RefreshItem width XMM5))
-// Slot 0 (phase 5 only), by state: 0 reading (accept moves the cursor to the answer menu, up/down
-// switch between the two texts), 1 answer menu (up/down scroll the text, back returns to reading),
-// 2 and 3 waiting for the download of the first / second text.
+// Per-frame update (phase 5 only), by state: 0 the menu (up/down switch between the two texts, accept goes
+// into the text), 1 reading (up/down scroll the text, back returns to the menu), 2 and 3 waiting for the
+// download of the first / second text. When scrolling, `pos` and `rows` must be read first and stored after.
 void COnlineScreen3ABFA4::Slot0()
 {
     if (g_feFade.m_phase != 5)
@@ -277,7 +272,7 @@ backOut:
 }
 
 // FUNCTION: 0x000a6df0
-// Slot 1: frees the downloaded text (CLobbyClient::FreeWebText inlined), the transfer and the
+// Leaving the screen: frees the downloaded text (CLobbyClient::FreeWebText written out), the transfer and the
 // UTF-16 copy.
 void COnlineScreen3ABFA4::Slot1()
 {
@@ -297,7 +292,8 @@ void COnlineScreen3ABFA4::Slot1()
 }
 
 // FUNCTION: 0x000a6e50
-// Starts downloading the terms text: from the URL in the lobby configuration, or the default.
+// Starts downloading the first text: from the URL in the lobby configuration, or the default (a test address of
+// EA's, also in the original).
 void StartTextDownload()
 {
     char url[0x100] = "";

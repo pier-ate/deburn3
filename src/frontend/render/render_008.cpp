@@ -1,5 +1,5 @@
-// Front-end quad draw callbacks (config/tu_split.csv tu 341, 0xF9650-0xF9C00, .CRT$XCU segment
-// 322: headers H1 H2 H3 H5 H4).
+// Draw callbacks of two front-end sprites: a textured quad with a vertical fade, and the row bar of a list (a strip with
+// two end caps).
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -31,7 +31,7 @@ const float krTabRightWidth = 17.0f;
 #include "cg1/twod.h"
 #include "frontend/fefade.h"
 
-// The file's own constants, in the game's order (row 336 of config/xcu/header_profiles.csv). The names of the derived ones decide the .bss order (tools/ownconsts.py fit).
+// The file's own constants, in the game's order. The names of the derived ones decide their order in memory: do not rename.
 const float krTabBorder           = 2.0f;
 const float krTabTextureWidth     = 64.0f;
 const float krWideTabTextureWidth = 128.0f;
@@ -77,10 +77,7 @@ void DrawFeQuadIcon92(CFeQuad *quad, void *ctx)
 // FUNCTION: 0x000f96f0
 // The resolved rectangle (pos, size, colour at +0x10) as a 4-point strip with the uv rectangle of ctx
 // (uv0, uv1) and a vertical alpha ramp: the top edge's alpha is scaled by ctx a0, the bottom's by a1.
-// esc60: the corners are CVec2 copies (pts[0] = pos, pts[3] = size + pos, the other two member-wise from
-// those), as the game's GPR dword copies show. Written as float scalars (x0, y0, x1, y1) the body needs no
-// integer temporaries and LTCG gives quad=ECX / ctx=EAX, the reverse of the game, costing the two callers
-// above their MATCH. The scale vectors are block-scoped temporaries sharing one slot (game: [esp]).
+// The corners must be CVec2 copies, not float scalars, and the two scale vectors must stay in their blocks.
 void DrawFeQuad(CFeQuad *quad, void *ctx)
 {
     struct SQuad { CVec2 pos; CVec2 size; CVec4 colour; };
@@ -121,10 +118,7 @@ void DrawFeQuad(CFeQuad *quad, void *ctx)
     Draw2DColouredVerts(&origin, pts, 4, uvs, colours);
 }
 
-// The tab panel's data (esc220; only DrawFeTabPanel reads them, placeholder names). Separate CVec2
-// globals in definition order: the zero ones are in .bss (0x4A35E0..), the others in .data (0x409300..).
-// Per size: the texture size, then the uv corners of the left cap (top-left, bottom-right), the middle
-// (bottom, top: only .x of the bottom one is used as u) and the right cap (bottom, top).
+// The bar's two textures. Its uv corners are the constants above, per size: left cap, middle, right cap.
 #define g_feTabTexLarge IN_OBJECT(g_carSlots, 0x5b4, C2DTexture **)  // 0x004645CC (g_carSlots+0x5B4)
 #define g_feTabTexSmall IN_OBJECT(g_carSlots, 0x6ac, C2DTexture **)  // 0x004646C4 (g_carSlots+0x6AC)
 #include "core/vec2init.h"
@@ -152,27 +146,17 @@ static __forceinline void SetFeTabUVs(CVec2 *uv, const CVec2 &capTL, const CVec2
         SetFeTabColumn(&uv[8], midB.x, midB.y, midT.y);
 }
 
-// FUNCTION: 0x000f9850 (j1b 6 -> 0: both arms of the tint test set edge and centre; VC moves the shared product above the branch
-// and loads the global first. Older notes: h10d 40 -> 6: the middle's width is written out in both sums, no `mid` local. esc220: frame, flow, uv/colour/texture code match; differs in the x-column
-// registers (left in XMM2 not XMM3; x3 computed in x2's register so pts[4].x/[5].x are stored early, the game
-// computes x3 in mid's register and stores pts[6].x/[7].x early) and the wide colour/sprite colour load order;
-// tried: x1..x4 locals (108), pts fields (69), running x, x2/x3 locals, commuted adds, top/bottom/x/y locals,
-// mid declared early, ternary centre, colour local/reference, *= forms, left/right ternaries; found: the uv
-// columns as one forceinline helper with an if on flags&1 (185 -> 108) and Set2DTexture in both arms of an
-// if/else instead of a ternary argument (cmov -> the game's branch, 69 -> 40); best score 40)
-// f9d: 13 more forms, none below 40: `pts[4].x + mid` in either or both sums, `mid + pts[5].x`, `mid +=` running
-// forms, left/right declared or assigned in the other order, a `bottom` local, mid as four statements (all 40);
-// pts[6].x before pts[5] (56), mid before pts[2] (65), all x then all y (86), `q->colour * wide` (56), `edge *=`
-// (114). The x6 add direction (game: mid's register is the destination) does not follow the source operand order.
+// FUNCTION: 0x000f9850
 // The list widget's row bar (the sprite draw callback C_vt_003AB520::Select 0xEAA10 and 0xC5E55 store at
 // +0x3C) as one 10-vertex strip: a left cap, a middle stretched over two columns, a right cap.
 // ctx flags: 4 = the large size (caps 49/22 wide, other texture and uvs), 2 = the middle columns get the
 // g_feFade.m_panelA tint (else the edge tint), 1 = draw the right cap (else the middle's uvs continue).
+// The middle's width must be written out in both sums.
 void FeDrawListBar(CFeSpriteDef *spr, void *ctx)
 {
     const CFeSpriteDef *q = spr;
     unsigned int flags = *(const unsigned int *)ctx;
-    // matching: both arms set both colours; the shared product moves above the branch with the game's load order
+    // Both arms must set both colours.
     CVec4 edge, centre;
     if (flags & 2) {
         edge = g_feFade.m_panelWide * q->colour;
@@ -238,5 +222,4 @@ void FeDrawListBar(CFeSpriteDef *spr, void *ctx)
 // ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
 #include "core/startvalue.h"
 #include "core/vec2init.h"
-// (p9x) one start-up part each; the order fits both blocks, 0x409308.. (a part that is not 0) and 0x4A35E0.. (the constant part is 0)
 // ==== end of data ====

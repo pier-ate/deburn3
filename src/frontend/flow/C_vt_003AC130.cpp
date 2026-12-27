@@ -1,6 +1,5 @@
-// Menu-flow state C_vt_003AC130 (g_menuFlow+0x928) (config/tu_split.csv tu 170, 0x6EEE0-0x6F0E0,
-// .CRT$XCU segment 163: headers H1 H2 H3 H5 H4 H6 H7). Drives the online lobby menu screen
-// (g_screenBDF4); m_data[0] (+0x18) is the sub-state of the screen.
+// Menu-flow state of being in an online lobby (C_vt_003AC130, g_menuFlow+0x928; screen g_screenBDF4). +0x18 says which
+// screen is shown: 0 the lobby, 1 a report, 2 a player's statistics.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -37,13 +36,13 @@ struct SFlowState130 : CState
     int m_mode;                         // +0x18
 };
 
-// 0x6EF70: this=ECX, result code=EAX; handles result code in mode 0.
+// 0x6EF70: a result of the lobby screen.
 void FlowState130_Mode0Result(int result, C_vt_003AC130 *state);
 
-// Same body as PromptResult, written twice in the source (the linker folds them into 0x6F0C0).
+// The same body as PromptResult: the linker folds the two into one at 0x6F0C0. Keep the two bodies identical.
 void __stdcall FlowState130_PromptResult2(int result, C_vt_003AC130 *state)
 {
-    CONV_STACK(state);
+    CONV_STACK(state);      // ONLY-MATCHING
     switch (result) {
     case 1:
     case 3:
@@ -56,12 +55,13 @@ void FlowState130_Mode0Result(int result, C_vt_003AC130 *state);
 void __stdcall FlowState130_PromptResult(int result, C_vt_003AC130 *state);
 
 // FUNCTION: 0x0006eee0
+// Enter: opens the lobby screen, or goes to the awards first when an online event has just ended.
 void C_vt_003AC130::OnMessage(int msg, int a, int b, int c)
 {
     SFlowState130 *self = static_cast<SFlowState130 *>(static_cast<CState *>(this));
     switch (msg) {
     case FLOW_MSG_ENTER:
-        // q17x: 0x6EF32 reads 0x463D4B. It was written as byte 0x12F of g_seriesTable, which lies in another object of ours.
+        // 0x463D4B, read at 0x6EF32
         if (g_frontEndRequest.m_onlinePending) {
             g_menuFlow.SetState(kState_260, 0);
             return;
@@ -131,11 +131,10 @@ void FlowState130_Mode0Result(int result, C_vt_003AC130 *state)
 }
 
 // FUNCTION: 0x0006f0c0
-// Result handler for the modes 1 and 2: the prompt closes, back to the menu (code 1 or 3).
-// result=EAX, state on the stack (ret 4).
+// A result of the report screen, and with its twin above of the statistics: back to the lobby (code 1 or 3).
 void __stdcall FlowState130_PromptResult(int result, C_vt_003AC130 *state)
 {
-    CONV_STACK(state);
+    CONV_STACK(state);      // ONLY-MATCHING
     switch (result) {
     case 1:
     case 3:

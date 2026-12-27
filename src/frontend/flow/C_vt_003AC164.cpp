@@ -1,6 +1,5 @@
-// Menu-flow state C_vt_003AC164 (g_menuFlow+0x5B0) (config/tu_split.csv tu 167, 0x6E730-0x6EBF0,
-// .CRT$XCU segment 160: headers H1 H2 H3 H5 H4 H6 H7). Result handlers of the online sub-screens
-// the state shows; +0x18 is the sub-state. OnMessage (0x6E730) is not decompiled yet.
+// Menu-flow state of the online main menu and what is opened from it (C_vt_003AC164, g_menuFlow+0x5B0). +0x18 says which
+// screen is shown: 0 the menu, 1 the lobbies, 2 the list of players, 3 a report, 4 a player's statistics.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -34,8 +33,7 @@
 #include "cg1/unicode.h"
 #include "core/textbank.h"
 
-// 0xA4900 is COnlineScreen3AC08C::Activate (this, a and c on the stack, ret 0xC); esc54: called as the
-// member in every build (the stdcall OnlineListOpen view was an alias in the final link).
+// Opens the list of lobbies (0xA4900).
 #include "frontend/online/screens_C_vt_003AC08C.h"
 #define OnlineListOpen(s, a, b) ((COnlineScreen3AC08C *)(void *)(s))->Activate((a), (b) != 0)
 
@@ -49,11 +47,11 @@ static inline SFlowState164 *View(C_vt_003AC164 *s)
     return static_cast<SFlowState164 *>(static_cast<CState *>(s));
 }
 
-// Result handler of the mode 4 (list) sub-screen: same body as FlowState164_6EBA0, so the
-// linker's identical-COMDAT folding gives both the address 0x6EBA0 (no address of its own).
+// A result of the statistics (sub-state 4). The same body as FlowState164_6EBA0: the linker folds the two into one at
+// 0x6EBA0. Keep the two bodies identical.
 void __stdcall FlowState164_Mode4(int result, C_vt_003AC164 *state)
 {
-    CONV_STACK(state);
+    CONV_STACK(state);      // ONLY-MATCHING
     switch (result) {
     case 0x24:
         g_menuFlow.SetState(kState_6F8, 1);
@@ -76,10 +74,9 @@ void FlowState164_6EAC0(int result, C_vt_003AC164 *state);
 void FlowState164_6E950(int result, C_vt_003AC164 *state);
 
 // FUNCTION: 0x0006e730 ?OnMessage@C_vt_003AC164@@
-// The two identical `push ecx; call 0x6EBA0` blocks are two different handlers folded by the linker.
-// The online hub state: entering it from the lobby state (kState_6F8) reopens the sub-screen of the
-// sub-state it was left in, entering it from kState_928 (the card / profile state) starts the buddy
-// login and opens the list screen; sub-screen results go to the handlers above.
+// Entering from the friends list (kState_6F8) reopens the screen it was left in; entering from the lobby
+// (kState_928) logs the friends' client in and opens the list of lobbies; otherwise the menu opens. Results go to
+// the handler of the shown screen.
 void C_vt_003AC164::OnMessage(int msg, int a, int b, int c)
 {
     SFlowState164 *self = View(this);
@@ -143,8 +140,7 @@ void C_vt_003AC164::OnMessage(int msg, int a, int b, int c)
 }
 
 // FUNCTION: 0x0006e950
-// Result handler of the list screens: result=EAX, state=ECX (caller-pops). Result 1 acts on the
-// highlighted entry of the first screen (g_screenMgr+0x4BC0).
+// A result of the menu (g_screenMgr+0x4BC0): 1 opens what the highlighted entry stands for.
 void FlowState164_6E950(int result, C_vt_003AC164 *state)
 {
     switch (result) {
@@ -182,10 +178,10 @@ void FlowState164_6E950(int result, C_vt_003AC164 *state)
 }
 
 // FUNCTION: 0x0006ea50
-// Result handler: result=EAX, state on the stack (ret 4).
+// A result of the list of lobbies: 1 goes into the chosen one.
 void __stdcall FlowState164_6EA50(int result, C_vt_003AC164 *state)
 {
-    CONV_STACK(state);
+    CONV_STACK(state);      // ONLY-MATCHING
     switch (result) {
     case 0x24:
         g_menuFlow.SetState(kState_6F8, 1);
@@ -196,7 +192,7 @@ void __stdcall FlowState164_6EA50(int result, C_vt_003AC164 *state)
         break;
     case 1:
     {
-        // The loaded value is both remembered in the flow and passed as SetState's argument (EDI).
+        // The chosen lobby is remembered in the flow and also passed on to the next state.
         int value = *reinterpret_cast<int *>(reinterpret_cast<char *>(&g_screenMgr.m_s7D70) + 4);
         *reinterpret_cast<int *>(reinterpret_cast<char *>(&g_menuFlow) + 0x6AC) = value;
         g_menuFlow.SetState(kState_928, value);
@@ -206,7 +202,8 @@ void __stdcall FlowState164_6EA50(int result, C_vt_003AC164 *state)
 }
 
 // FUNCTION: 0x0006eac0
-// Result handler of the friends/report sub-screens: result=EAX, state=ECX (caller-pops).
+// A result of the list of players: 0x2A reports the chosen one, 0x2C shows their statistics, 0x1B and 0x1A are the
+// keyboard's (typed, left). Case 0x19 must stay, with `return`.
 void FlowState164_6EAC0(int result, C_vt_003AC164 *state)
 {
     switch (result) {
@@ -239,10 +236,10 @@ void FlowState164_6EAC0(int result, C_vt_003AC164 *state)
 }
 
 // FUNCTION: 0x0006eba0
-// Result handler: result=EAX, state on the stack (ret 4).
+// A result of the report screen (sub-state 3): back to the list of players.
 void __stdcall FlowState164_6EBA0(int result, C_vt_003AC164 *state)
 {
-    CONV_STACK(state);
+    CONV_STACK(state);      // ONLY-MATCHING
     switch (result) {
     case 0x24:
         g_menuFlow.SetState(kState_6F8, 1);

@@ -1,5 +1,4 @@
-// Front-end screen C_vt_003ABE24 (config/tu_split.csv tu 209, 0x7B730-0x7B970, .CRT$XCU segment 199:
-// headers H1 H2 H3 H5 H4 H6). A message screen: title text, a button prompt bar and the shared widget.
+// A screen that asks one yes/no question (C_vt_003ABE24; title text 0xBE3, question 0x8C4).
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -23,7 +22,7 @@
 #include "core/consts/distances.h"
 #include "core/consts/layout.h"
 
-// The file's own constants, in the game's order: the tables and texts further down, or none (row 212 of config/xcu/header_profiles.csv).
+// The file's own constants, in the game's order: the two vectors at the end.
 
 // Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
 inline float UnplacedConstants212(float r) { return r * krPopupWidth; }
@@ -37,7 +36,7 @@ void ShowPromptBar();
 // FUNCTION: 0x0007b730
 bool C_vt_003ABE24::Activate()
 {
-    CONV_STACK_THIS();
+    CONV_STACK_THIS();      // ONLY-MATCHING
     if (g_feFade.m_screen == &g_screenMgr.m_s0BFC) {
         g_feFade.Reset();
         g_feFade.m_19fd = false;
@@ -63,11 +62,8 @@ static __forceinline void BackOut()
 }
 
 // FUNCTION: 0x0007b7c0 ?Slot0@C_vt_003ABE24@@
-// esc375: matches with the back-out tail written twice (default arm and case 5) through the BackOut inline:
-// constant registers are counted before identical tails merge, so the two copies give the game's EBX=0 / EDI=4
-// (three copies, one per arm, don't merge: 87). Earlier notes: (constant registers only; the game holds 0 in EBX and 4 in EDI across the whole body (cmp byte [m_started],bl; push ebx; sub eax,edi; mov [phase],edi), ours uses immediates and test al,al; branch layout and call set-ups match once the answer switch has case 4 / default / case 5 in that order; tried: if-chain with ||, switch with fall-through default, header inline helpers PlayFeStartSound/PlayFeBackSound; Poll stand-in may differ in its clobber set from the real 0xCD2A0 (real callee not linked))
 // The per-frame poll: while the prompt is up (phase 5), prompt answer 4 (accept) leaves the screen
-// with the start jingle, 5 or the back button leaves it with the back cue.
+// with the start jingle, 5 or the back button leaves it with the back cue. BackOut must stay twice.
 void C_vt_003ABE24::Slot0()
 {
     if (g_feFade.m_phase == 5) {
@@ -93,7 +89,7 @@ void C_vt_003ABE24::Slot0()
 
 // FUNCTION: 0x0007b8d0
 // Rebuilds the prompt bar (prompt 7, style 5) with the two button names and shows the panel.
-void ShowPromptBar()     // not static: the final link's /ORDER needs the name, LNK4037
+void ShowPromptBar()     // must not be static: the linker's order file names it
 {
     if (g_widgetMgr.m_w68F0.m_active)
         g_widgetMgr.m_w68F0.Release();
@@ -111,7 +107,7 @@ void ShowPromptBar()     // not static: the final link's /ORDER needs the name, 
     g_widgetMgr.m_w0D80.Func_D4700(0x109, 3);
 }
 
-// (q38x) As in C_vt_003AC0E8.cpp: nothing reads them.
+// Nothing reads these two, in the game either.
 #include "core/vec2.h"
 CVec2 g_unread403510(250.0f, 100.0f);                    // 0x00403510
 CVec2 g_unread403518(350.0f, 280.0f);                    // 0x00403518

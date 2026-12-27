@@ -1,5 +1,4 @@
-// Front-end screen C_vt_003AC014 (config/tu_split.csv tu 199, 0x778D0-0x77DC0, .CRT$XCU segment 191:
-// headers H1 H2 H3 H5 H4 H6). Not yet decompiled here: Activate (0x778D0).
+// The loading screen (C_vt_003AC014): one of the pictures of Data\LoadScrn.bin with a hint that belongs to it.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -23,7 +22,7 @@
 #include "core/consts/distances.h"
 #include "core/consts/layout.h"
 
-// The file's own constants, in the game's order: the tables and texts further down, or none (row 204 of config/xcu/header_profiles.csv).
+// The file's own constants, in the game's order: the tables further down.
 
 // Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
 inline float UnplacedConstants204(float r) { return r * krPopupWidth; }
@@ -43,16 +42,13 @@ inline float UnplacedConstants204(float r) { return r * krPopupWidth; }
 #include <string.h>
 #include <stdlib.h>
 
-void __stdcall RenderLoadingFrame(float t);         // 0x0002F650 (radialblur.cpp; ret 4)
+void __stdcall RenderLoadingFrame(float t);         // 0x0002F650 (radialblur.cpp)
 void Func_77BC0();                                  // 0x00077BC0
 
 extern const float krBackgroundMenuExtentY;         // 0x0056FDE8 (C_vt_003AB4F0.cpp's copy of the screen height)
 
-// Gives the caller its `and esp,-16` frame without a 16-byte object in the caller's own body (conv.h
-// CONV_ALIGN16_OBJ; R11 / esc43). esc684: with a `CVec4 dead` and CVec2 rectangle locals in Activate itself,
-// Func_CB5F0 0xCB5F0 lost its this=EBX in the whole program (Activate is one of its two callers; the other,
-// C_vt_003AC06C::Show 0x86F70, already had this form). The rectangle is three plain float pairs for the
-// same reason.
+// ONLY-MATCHING: 16-aligns Activate's stack. Must stay a helper, and the rectangle below must be float pairs, not CVec2:
+// otherwise Func_CB5F0 (0xCB5F0) takes its parameters in other registers.
 static __forceinline void FeAlign16Frame()
 {
     CONV_ALIGN16_OBJ();
@@ -83,16 +79,12 @@ static __forceinline void ShowLoadBackdrop(CB3BackgroundComponent *w, bool backd
 }
 
 // FUNCTION: 0x000778d0 ?Activate@C_vt_003AC014@@QAE_NXZ
-// (h14d 60 -> MATCH: the driver links the real Func_CB5F0, harness/frontend/screens/C_vt_003AC014.cb5f0.cpp. h13d 122 -> 60, and
-// 108 -> 0 in the whole-program link (build/relink/h13d), so the rest is the driver's (Func_CB5F0's stand-in takes this in ESI,
-// the real one in EBX). m_0B stored before m_active scores 50 here but 12 there: not kept. Both arms are one inlined helper that takes the backdrop flag, the layer array is read again for the second mode store, the current screen
-// and the load mode are read into locals first (~2,600 forms climbed). Older: esc684: 122 unchanged in the harness with the 16-aligned frame from FeAlign16Frame and float-pair rectangles (the whole-program form, see above); the game keeps zero in EBX (xor ebx,ebx at entry, bl stores, push ebx) and loads g_feTextureId (ESI) / g_feHeapLayers (EDI) up front; ours puts `true` in EBX and loads them later; frame is and esp,-16 but sub 0x18 vs 0x24; same cause as Func_77BC0; tried: return in case 0, texId/layers locals, zero local, dead CVec4. esc394 (122, frame now 0x24 as the game): the convention verdict flags Func_CB5F0 0xCB5F0 (game this=EBX, ours ESI): ours keeps `true` in EBX live to the final `mov al,bl`, so EBX is not free for the callee's `this`; the game's EBX is the zero, dead after `push ebx`; the C_vt_003AC06C.drv.cpp stand-in shape (16-aligned array, two values across the clobbers) left it at ESI; the game also reloads g_feFade.m_texDict.m_layers for the second mode store (no `layers` local) but loads it up front in case 1; w59a probes (build/agent_w59a/q4.cpp, same structure compiled alone): the `mov ebx,1` is a constant-1 web that wins EBX against the zero web as soon as one arm has >= 3 byte stores of 1 (case 1: [55927D], m_active, m_64) plus `return true`; with only 2 of the 3 constant (a probe with one store from a variable) or 4 zero byte stores in the entry block the zero web forms (xor ebx,ebx, bl stores); the game has all 3 one-stores and still the zero web, so its zero count or the one-stores' blocks differ in a way the source does not show yet)
 // Becomes the current screen and sets up the loading overlay for the front-end's load mode
-// (g_fe_463AF0): 0 only picks the race music, 1/3 show the fader with a backdrop, 2 also arms the
-// car-slot wait.
+// (g_fe_463AF0): 0 only picks the race music, 1/3 show the fader with a backdrop, 2 also starts the
+// wait for the next picture. The locals `current` and `mode` must stay.
 bool C_vt_003AC014::Activate()
 {
-    CONV_STACK_THIS();
+    CONV_STACK_THIS();      // ONLY-MATCHING
     void *current = g_feFade.m_screen;
     if (current == &g_screenMgr.m_s0BFC) {
         g_feFade.Reset();
@@ -125,10 +117,10 @@ bool C_vt_003AC014::Activate()
 }
 
 // FUNCTION: 0x00077b20
-// Per-frame update: applies waiting car slots, draws the loading frame, frees the entry widget.
+// Per-frame update: shows the picture once it has been read, draws the loading frame, frees the entry widget.
 void C_vt_003AC014::Slot0()
 {
-    CONV_STACK_THIS();
+    CONV_STACK_THIS();      // ONLY-MATCHING
     if (g_feFade.m_carSlotsWait) {
         if (g_carSlots.Func_62EE0()) {
             g_feFade.m_carSlotsWait = false;
@@ -148,21 +140,19 @@ void C_vt_003AC014::Slot0()
         g_widgetMgr.m_w5E20.Reset();
 }
 
-// 0xEDDC0 (widgets_011 range, not decompiled): sets the car-select row widget's detail from (kind, textId).
+// 0xEDDC0: sets the widget's detail text from (kind, textId).
 bool __stdcall Func_EDDC0(C_vt_003AB548 *w, int kind, int textId);
 
-// Text ids by the number after "CARS" / the other prefixes in the loaded car's name. q10x: the other prefixes count from 1 (the
-// game's base address is one entry in front of the table, where krPopupWidth, 600.0f, stands: not an id).
+// Hint text ids by the number after "CARS" (from 0) / after the other prefixes (from 1) in the picture's name.
 // 0x0038FC00 kTextIdsA, 0x0038FC1C kTextIdsCars
 static const int kTextIdsA[7] = { 0x8CE,0x8CF, 0x8CD, 0x8D0, 0x8D1, 0x8D3, 0x8D2 };
 static const int kTextIdsCars[13] = { 0x8D4, 0x94C, 0x958, 0x95B, 0x937, 0x93A, 0x946, 0x940, 0x92E,
                                       0x931, 0x943, 0x925, 0x928 };
 
 // FUNCTION: 0x00077bc0
-// esc113: matched with the fader block in the esc112 form (layer, layer+1, layer+2 each read through
-// g_widgetMgr.m_w0000, in that order, 36 -> 23), m_textureId read before them (23 -> 6) and m_handle stored
-// before the pos vector is built (6 -> 0).
-// Starts the loading overlay: shows the fader with the loaded car's image and its hint text.
+// Starts the loading overlay: shows the fader with the loaded picture and its hint text; the picture's name
+// begins with GNRL (general), CARS or another kind and a number. m_textureId must be read before the layers,
+// these from g_widgetMgr.m_w0000 and not through `w`, and m_handle set before `pos`.
 void Func_77BC0()
 {
     int kind = 0;
@@ -183,7 +173,7 @@ void Func_77BC0()
     g_feFade.m_texDict.m_layers[hi].mode = 0x10;
     g_feFade.m_texDict.m_layers[lo].mode = 8;
     CFeSprite *spr = (CFeSprite *)g_feFade.m_texDict.Alloc(root, layer);
-    CVec4 tint;                         // dead: only gives the game's 16-aligned frame
+    CVec4 tint;                         // ONLY-MATCHING: unused, 16-aligns the stack
     tint = g_feFade.m_white;
     CVec2 size(g_fe_56FD58, 384.0f);
     CVec2 pivot(0.0f, 0.0f);

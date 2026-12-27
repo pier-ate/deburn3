@@ -1,5 +1,4 @@
-// Online menu screen C_vt_003ABDEC (g_screenMgr+0x6DBC) (config/tu_split.csv tu 270,
-// 0xAF4D0-0xAF7A1, .CRT$XCU segment 255: headers H1 H2 H3 H5 H4 H6).
+// The menu of the online rankings, six entries (COnlineScreen3ABDEC, g_screenMgr+0x6DBC).
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -23,7 +22,7 @@
 #include "core/consts/distances.h"
 #include "core/consts/layout.h"
 
-// The file's own constants, in the game's order: the tables and texts further down, or none (row 268 of config/xcu/header_profiles.csv).
+// The file's own constants, in the game's order: none.
 
 // Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
 inline float UnplacedConstants268(float r) { return r * krPopupWidth; }
@@ -31,7 +30,7 @@ inline float UnplacedConstants268(float r) { return r * krPopupWidth; }
 #include "frontend/widgetmgr.h"
 
 // FUNCTION: 0x000af4d0 ?Activate@COnlineScreen3ABDEC@@
-// Called (this on the stack) by the online flow states 0x6F4E8, 0x6F751 and 0x6FB37.
+// Called by the online flow states at 0x6F4E8, 0x6F751 and 0x6FB37.
 bool COnlineScreen3ABDEC::Activate()
 {
     SetCurrentScreen(this);
@@ -44,7 +43,7 @@ bool COnlineScreen3ABDEC::Activate()
     m_list.count = 6;
     m_items[0].text = g_textBank->strings[0x287];
     m_items[0].enabled = false;
-    CMenuItem *items = m_items;         // (a named copy of the array pointer gives the game's `lea ecx,[ebp+4]` order)
+    CMenuItem *items = m_items;         // must stay, here and only for this entry
     items[1].text = g_textBank->strings[0x288];
     items[1].enabled = false;
     m_items[2].text = g_textBank->strings[0x28A];

@@ -1,5 +1,5 @@
-// fefade. Part of loadscreen.cpp until q2x (tools/filesplit.py; the evidence is in
-// config/xcu/row_functions.csv).
+// The front-end itself (CFeFade, g_feFade): its colours and memory, the change from one screen to the next with a fade,
+// and the per-frame update of the current screen and the widgets.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -72,7 +72,7 @@
 #include "frontend/feicons.h"
 #include "frontend/widgetmgr.h"
 
-// The file's own constants, in the game's order (row 125 of config/xcu/header_profiles.csv). The names of the derived ones decide the .bss order (tools/ownconsts.py fit).
+// The file's own constants, in the game's order. The names of the derived ones decide their order in memory: do not rename.
 #include "core/vec4init.h"
 const float krScreenRestartTime = 0.4f;
 const float krByteToUnit        = 0.003921569f;
@@ -91,7 +91,7 @@ extern char g_feViewMem464730[];               // 0x00464730 (the front-end spri
 extern char g_feViewMem464730[];               // 0x00464730 (the front-end sprite view's memory)
 #define g_fe559668 IN_OBJECT(g_screenMgr, 0x2d8, int *)  // 0x00559668
 #define g_fe55966C IN_OBJECT(g_screenMgr, 0x2dc, int *)  // 0x0055966C
-void Func_60570(CWidgetMgr *mgr);              // 0x00060570 (MVP draft above, unresolved in the harness)
+void Func_60570(CWidgetMgr *mgr);              // 0x00060570
 void ResetFrontEndRequest(CFrontEndRequest *request);
 void __stdcall LoadHudSlotTextures(SCarSlotTextures *slots);
 
@@ -103,22 +103,17 @@ static inline void SetColour(CVec4 &c, float r, float g, float b, float a)
     c.w = a;
 }
 
-// g21: the __m128 product lives in an inline helper. Written in Func_63050's own body it is an aligned
-// temporary there (deleted, no `and esp`), and that takes EBX away as a parameter register from everything
-// below the function in the whole-program link (esc57): CPool::Init 0x1BEF30 through InitSpriteView.
+// Func_63050 must multiply through this helper: written there directly, CPool::Init (0x1BEF30) takes its parameters in
+// other registers.
 static inline void MulColour(CVec4 &c, const CVec4 &scale)
 {
     c.v = _mm_mul_ps(c.v, scale.v);
 }
 
-// g22: g_fe559668 / g_fe55966C (written here only, never read in the image) are exported in the whole-program
-// link (config/data_cppescape.csv), as the harness driver escapes them: with unescaped globals the epilogue's
-// `pop edi` rises above the four tail stores (score 8); escaped, it stays below the two global stores as in the
-// game (relink g22_a: MATCH, 0 lost).
 // FUNCTION: 0x00063050 ?Func_63050@CFeFade@@
-// (matched esc293 with InitSpriteView declared `__stdcall (nodeCount, totalSize, ...)`, unpinned. History: score 2: only the InitSpriteView ECX/EDX set-up order; esc268: MATCH in a scratch harness with InitSpriteView declared `__stdcall (nodeCount, totalSize, view, numPools, layers, mem)` (unpinned, body homing totalSize=ECX, nodeCount=EDX): the game sets ECX up first at all 3 call sites (0x15C85, 0x52849, 0x63062), i.e. totalSize is declared after nodeCount; waits on the twod.h/render2d_006 declaration change)
-// Front-end start-up (this = g_feFade 0x557880, ESI): the sprite view at +0x1A0, the 26 front-end
+// Front-end start-up (this = g_feFade 0x557880): the sprite view at +0x1A0, the 26 front-end
 // colours (0..255 RGB, scaled to 0..1 by 0x3FFE70), the glyph UVs and the widget manager.
+// g_fe559668 / g_fe55966C are only ever written, here.
 void CFeFade::Func_63050()
 {
     char *c = (char *)this;
@@ -169,8 +164,7 @@ void CFeFade::Func_63050()
 bool HudLoadSignTextures();             // 0x4DD00 (src/hud/hudsigns.cpp; the result is unused here)
 
 // FUNCTION: 0x00063590
-// Resets the front-end sprite view and root node scale, reloads the HUD slot textures and the
-// request block (this=ESI).
+// Resets the front-end sprite view and root node scale, reloads the HUD slot textures and the request block.
 bool CFeFade::Func_63590()
 {
     char *c = (char *)this;
@@ -202,7 +196,7 @@ bool CFeFade::Func_63590()
 }
 
 // FUNCTION: 0x00063670 ?Reset@CFeFade@@
-// Resets the front-end object at 0x557880 (this=EAX): releases the current screen and every
+// Resets the front-end object at 0x557880: releases the current screen and every
 // active widget, then clears the transient string pool at +0x1F8 (CFeStringPool, m_next at +0x1800).
 void CFeFade::Reset()
 {
@@ -226,16 +220,14 @@ void CFeFade::Reset()
 #define g_input IN_OBJECT(g_game, 0x706c, CInput *)  // 0x004AE20C
 struct CFeScreenView { virtual void Tick(); };                          // the current screen (g_feFade+0x1F0), slot 0
 
-// esc568: Func_636D0's CVec2 `scale` realigns its frame in our whole-program link (`and esp,-8`, the game has a
-// plain EBP frame), and an aligned caller takes the register params away from everything below it (esc57/esc65):
-// CStateMachine::SetState lost EDI and FindState EBX in ltcgfull, costing SetState's 28 callers. A call written in
-// a forceinline helper carries no aligned context (esc500), so the SetState call goes through this one.
+// Func_636D0 must call CStateMachine::SetState through this helper: called directly, SetState and FindState take their
+// parameters in other registers.
 static __forceinline void FeFadeEnterMenu(CgsID menu)
 {
     ((CStateMachine *)&g_menuFlow)->SetState(menu, 0);
 }
 
-// The same for the prompt widget's tick (C_vt_003AB4B8::Slot0 0xC2DF0 -> FreeEntry 0xC3260 lost EBX).
+// The same for the prompt widget's tick (C_vt_003AB4B8::Slot0 0xC2DF0, which calls FreeEntry 0xC3260).
 static __forceinline void FeTickPrompt(int dt)
 {
     g_widgetMgr.m_w5E20.Slot0(dt);
@@ -249,24 +241,11 @@ static __forceinline int OnlinePlayerHasSlot(int player)
     return 0;
 }
 
-// FUNCTION: 0x000636d0 ?Func_636D0@CFeFade@@QAEXXZ (h5p 44 -> MATCH: width and height as floats before dt, both scale
-// products in the CVec2 constructor (44 -> 20); the online test as an int inline with two returns (20 -> 2); the hold
-// time read in the compare and again into its local in the else arm (2 -> 0). History: esc556: 304 -> 44: CVec2 scale copy (EBP frame
-// back, CONV_ALIGN_NEED dropped), the fade arms read and write `timer` through the reference (`timer = dt + timer;
-// if (timer >= k) ..; alpha = timer * g`: the game's `addss xmm0,[timer]` / `mulss xmm0,[g]`; a `float t` local
-// made g the destination), hold time read once per case 2, `done = false` inside the paused test, the fade-out
-// tests as `timer <= 0` (alpha = 0 first), the !g_fe_5A3759 arm first. Left: the game loads dt at the top into
-// XMM0 (scale in XMM1) and gives dt its own slot (frame 0x10); dt read at the top in any position before the scale
-// store gives the frame but puts dt in XMM1 (118-128), so dt is read after the scale store (frame 8, 44); also
-// `mov eax,ecx; mov [0x4D5380],eax` (int/bool locals: no change). Older note: structure and prologue (EBP frame, CVec2 scale) agree; differs in the fade switch codegen: game keeps dt in XMM0 and the 0.4/hold-time constants in XMM1/XMM2 with `addss xmm0,[timer]`, ours loads timer first; `xor cl,cl` (done flag) hoisted to entry in ours vs after the g_app test in the game; case 2 compare shape; tried: raw CFeFade::Reset call, CVec2 scale local)
-// f9d: dt read at the top (any position; scale through the CVec2 constructor arguments or one expression; a `step`
-// copy for the fade arms; the bits read once into an int for the two tick calls) always gives the game's frame
-// (0x10) with dt in XMM1 and the scale temps in XMM0, the reverse of the game (118). The game pushes dt for the tick
-// calls as `mov ebx,[ebp-4]` / `mov eax,[ebp-4]; push`, but a float-typed virtual view for Slot0 is worse (130/135).
-// A named bool for the 0x4D5380 store: 55.
-// Per-frame front-end update (this=ESI=g_feFade): scales the root node to the safe area, advances the
-// fade state machine (+0x1E4: 0 fade-in, 1 fade-out, 2 hold, 3/4 fade to the caller's result, 5/6 idle), then
-// ticks the screen and the registered widgets.
+// FUNCTION: 0x000636d0 ?Func_636D0@CFeFade@@QAEXXZ
+// Per-frame front-end update: scales the root node to the safe area, advances the
+// fade state machine (+0x1E4: 0 fade-in, 1 fade-out, 2 fade-in of the screen itself, 3/4 fade to the caller's result,
+// 5/6 idle), hands a finished screen's result to the menu flow, then ticks the screen and the registered widgets.
+// ONLY-MATCHING: the order of the reads at the top and the two reads of g_feFadeDuration in case 2.
 void CFeFade::Func_636D0()
 {
     char *c = (char *)this;
@@ -369,8 +348,7 @@ void CFeFade::Func_636D0()
                 }
                 if (g_fe_4D537C == -1 && *(void **)(c + 0x1F0) == 0) {
                     int id = *(int *)((char *)&g_onlinePlayers[g_onlineActivePlayer] + 4);
-                    // esc391 BEHAVIOUR FIX: the game stores to 0x4D5380 (g_game.fe2E1E0, mov [0x4D5380],eax at
-                    // 0x63A18), not feLocalPlayer (0x4D537C, which it only tests above); was g_game.feLocalPlayer
+                    // 0x4D5380, not feLocalPlayer (0x4D537C), which is only tested above
                     g_game.fe2E1E0 = OnlinePlayerHasSlot(id);
                 }
             } else {
@@ -434,5 +412,5 @@ void FeStartScreenBack(CFeFade *fade, int result, bool flag)
 
 // ==== data this file owns (from loadscreen.cpp, q10x) ====
 char g_feViewMem464730[12288];                           // 0x00464730
-CFeFade g_feFade;                                        // 0x00557880 (p8x: one object of 0x1A00 bytes, 31 globals before)
+CFeFade g_feFade;                                        // 0x00557880 (0x1A00 bytes)
 // ==== end of data ====

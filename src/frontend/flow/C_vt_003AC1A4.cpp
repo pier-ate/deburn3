@@ -1,5 +1,4 @@
-// C_vt_003AC1A4: the game's source file of row 171 of config/xcu/header_profiles.csv. Part of flow_018.cpp until q2x (tools/filesplit.py; the evidence is in
-// config/xcu/row_functions.csv).
+// Menu-flow state of a message after the title screen (C_vt_003AC1A4, text 0xF90).
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"

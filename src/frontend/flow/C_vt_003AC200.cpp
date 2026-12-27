@@ -1,6 +1,5 @@
-// Menu-flow state C_vt_003AC200 (g_menuFlow+0x350) (config/tu_split.csv tu 138, 0x68980-0x68C50): the
-// save-delete prompt (g_screenMgr.m_s17D8, C_vt_003AC0B0) that SELECT OPTION leads to when a profile is
-// already on the disk.
+// Menu-flow state of loading a profile (C_vt_003AC200, g_menuFlow+0x350; screen C_vt_003AC0B0, g_screenMgr.m_s17D8). The
+// names with "delete" are probably wrong.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -36,16 +35,13 @@
 #define g_race_2D09C IN_OBJECT(g_game, 0x2d09c, bool *)  // 0x004D423C (g_game+0x2D09C: profile reset pending)
 
 struct SScreenState;
-void SaveMenuKey(SScreenState *s, int key);     // 0x7E660 (s=ESI, key=ECX; screens_019.cpp)
+void SaveMenuKey(SScreenState *s, int key);     // 0x7E660 (screens/C_vt_003ABE5C.cpp)
 
 // FUNCTION: 0x00068980 ?OnMessage@C_vt_003AC200@@UAEXHHHH@Z
-// p605_like: the prompt-state switch (byte table over states 1..8, {end, delete, end}) needs three distinct
-// arms: states 1/4/5/8 `return`, 3/6/7 a dead store then `break` (1/4/5/8 `break` collapsed the table to
-// 2..7); the D0890 stand-in must read its flag first so CL carries it (it had gone to the stack).
-// Enter: starts the delete prompt. Update: runs the save flow's current state. Results: 3 = back (to state
-// 0x338, or 0x4F0 after a profile reset), 4 = on to state 0xC0 (clears the reset flag) and key 0x31,
-// 0x2E..0x3A = prompt keys (SaveMenuKey), 0x30 in prompt state 2 closes the message box and starts the
-// delete (StartDelete 0x18790). Case bodies are in the game's code order.
+// Enter: opens the screen. Update: runs the save system. Results: 3 = back (to state 0x338, or 0x4F0 after a
+// profile reset), 4 = on to state 0xC0 (clears the reset flag), then as event 0x31 (no `break`), 0x2E..0x3A = events
+// of the save system (SaveMenuKey); 0x30 in the screen's state 2 changes the message and calls StartDelete (0x18790).
+// The order of the cases must stay, and in case 0x30 `return` for 1/4/5/8 but `break` for 3/6/7.
 void C_vt_003AC200::OnMessage(int msg, int a, int b, int c)
 {
     SScreenState *screen = (SScreenState *)&g_screenMgr.m_s17D8;
@@ -65,7 +61,7 @@ void C_vt_003AC200::OnMessage(int msg, int a, int b, int c)
             SaveMenuKey(screen, 0x31);
             break;
         case 0x30:
-            // byte table 0x68C44 (states 1..8: 0 1 2 0 0 2 2 0) -> jump table 0x68C38: only state 2 acts.
+            // only state 2 acts (the game's tables 0x68C44 and 0x68C38)
             switch (*(int *)((char *)&g_screenMgr.m_s17D8 + 4)) {
             case 1: case 4: case 5: case 8:
                 return;

@@ -1,8 +1,6 @@
-// Menu-flow state C_vt_003AC154 (g_menuFlow+0x830) (config/tu_split.csv tu 164, 0x6CC60-0x6D100,
-// .CRT$XCU segment 157: headers H1 H2 H3 H5 H4 H6 H7). The online account-creation flow: the EA
-// terms-of-service screens (date of birth 0x564350, account form 0x564284, name entry 0x564438).
-// The account record that the screens edit sits at +0x18 of the state (EaFormShow/EaDobShow take
-// g_menuFlow+0x848).
+// Menu-flow state of making an EA account (C_vt_003AC154, g_menuFlow+0x830): the account form (0x564284), the details with
+// the date of birth (0x564350) and the entry of the name (0x564438). The account record they edit is at +0x18 of the
+// state (g_menuFlow+0x848).
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -66,8 +64,8 @@ static inline SFlowState154 *View(C_vt_003AC154 *s)
 #define NAMESCREEN  (reinterpret_cast<COnlineScreen3ABFAC *>(&g_screenMgr.m_sB0A8))    // 0x564438
 
 // FUNCTION: 0x0006cc60
-// OnMessage (slot 0, ret 0x10). msg 3 = enter (sets the locale codes from g_language and opens the
-// form), msg 5 = a result of the shown screen (b), dispatched on the screen in s->m_f4.
+// msg 3 = enter (sets the country and language codes from g_language and opens the form), msg 5 = a result of the shown
+// screen (b); s->m_f4 is that screen. A finished account's name and password are copied for the sign-in.
 void C_vt_003AC154::OnMessage(int msg, int a, int b, int c)
 {
     SFlowState154 *s = View(this);

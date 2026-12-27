@@ -1,6 +1,5 @@
-// Front-end screen C_vt_003ABE2C (g_screenMgr+0x30D0): its activation (config/tu_split.csv tu 204,
-// 0x7A030-0x7A1BF, .CRT$XCU segment 195: headers H1 H2 H3 H5 H4 H6). The same body as
-// C_vt_003ABE1C::Activate (screens_009) plus the sprite set-up at the end.
+// A menu screen whose entries may need more than one controller (C_vt_003ABE2C, g_screenMgr+0x30D0); it also shows the
+// two teams' crash totals when there are any. Its Activate is that of C_vt_003ABE1C (screens_009) with those added.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -24,7 +23,7 @@
 #include "core/consts/distances.h"
 #include "core/consts/layout.h"
 
-// The file's own constants, in the game's order: the tables and texts further down, or none (row 208 of config/xcu/header_profiles.csv).
+// The file's own constants, in the game's order: none.
 
 // Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
 inline float UnplacedConstants208(float r) { return r * krPopupWidth; }
@@ -34,11 +33,11 @@ inline float UnplacedConstants208(float r) { return r * krPopupWidth; }
 
 extern const CVec2 kBarBox;  // 0x00407888 (480, 32)
 extern const CVec2 kBarPos;  // 0x00570D40 (0, 0)
-// The two team-crash tally numbers (0x004D4960): game/teamcrashtally.h (f42h: was `extern int g_fe_4D4960[2]`).
+// The two team-crash tally numbers (0x004D4960): game/teamcrashtally.h.
 
 // FUNCTION: 0x0007a030
-// (esc244, ddc body: the item pointer and the list-position locals; the driver's SS_CD350_SCRATCH stand-in,
-// escapes and ALIGN_PROVIDER. Setup's a (origin) is ECX and b (extent) EAX: 0xCD350 stores ECX at +0x28.)
+// Counts the controllers, fills in the entries (those for several players are off with one controller), and lays the
+// menu, title and prompts out.
 bool C_vt_003ABE2C::Activate()
 {
     SetCurrentScreen(this);
@@ -70,7 +69,7 @@ bool C_vt_003ABE2C::Activate()
     g_widgetMgr.m_w0A7C.Refresh();
     for (int i = 0; i < 2; i++) {
         if (TeamCrashTally().m_numbers[i] > 0) {
-            g_widgetMgr.m_w6828.Setup((const CVec2f *)&kBarPos, (const CVec2f *)&kBarBox);   // extent (480,32) (q3x)
+            g_widgetMgr.m_w6828.Setup((const CVec2f *)&kBarPos, (const CVec2f *)&kBarBox);   // extent (480,32)
             return true;
         }
     }
@@ -82,12 +81,11 @@ bool C_vt_003ABE2C::Activate()
 // address order; .bss in predicted name-hash order (docs/research/bss-order.md).
 // ==== end datadefs ====
 
-// ---- C_vt_003ABE2C.cpp until q2x (tools/filemerge.py) ----
 enum { PAD_BUTTON_MENU20 = 20 };        // menu repeat slot 20: pad+0x100
 
 // FUNCTION: 0x0007a1c0
 // Re-enables the items that depend on the number of pads when a pad is plugged in or out, then
-// handles the menu input while idle. b3x: slot 0 of the game's vtable 0x3ABE2C (it was named Slot1); slot 1 is the empty 0x20CD0.
+// handles the menu input while idle.
 void C_vt_003ABE2C::Slot0()
 {
     char active = 0;

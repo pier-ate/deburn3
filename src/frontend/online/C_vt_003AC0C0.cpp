@@ -1,5 +1,5 @@
-// Online terms-of-service screen C_vt_003AC0C0 (config/tu_split.csv tu 260, 0xA52F0-0xA6140,
-// .CRT$XCU segment 247: headers H1 H2 H3 H5 H4 H6).
+// The online sign-in screen with the terms of service (C_vt_003AC0C0): logs in to the lobby and, when the server asks for
+// it, downloads the terms, shows them and reports the answers.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -32,12 +32,12 @@
 #include "net/netvoice.h"
 #include "frontend/textpanel.h"
 
-// The file's own constants, in the game's order (row 260 of config/xcu/header_profiles.csv). The names of the derived ones decide the .bss order (tools/ownconsts.py fit).
+// The file's own constants, in the game's order. The names of the derived ones decide their order in memory: do not rename.
 const float krMessageTextHeight = 32.0f;
 
 const float krTermsButtonFullWidth = krListWidth;                       // 0x0056ED5C 384
 const CVec2 kMessagePosition(krMenuTotalWidth * 0.5f, 168.0f);          // 0x00405630 320
-const CVec2 kMessagePivot(0.5f, 0.5f);                                  // 0x00405638 (q38x: in the order of the addresses)
+const CVec2 kMessagePivot(0.5f, 0.5f);                                  // 0x00405638
 const CVec2 kPanelAnchor(64.0f, 112.0f);                                // 0x00405640
 const CVec2 kPanelSize(513.0f, 113.0f);                                 // 0x00405648
 extern const float krBoxPixelWidth = 512.0f - krTilePixels;             // 0x0056ECCC 496
@@ -56,10 +56,6 @@ char *SkipBlockHeader(char *text);              // 0x00104800 (vehicle/vehiclesi
 
 
 // FUNCTION: 0x000a52f0 ?OnlineTermsShow@@YG_NPAVC_vt_003AC0C0@@PBD1_N@Z
-// (esc374 89 -> MATCH: the driver's SetHelp stand-in now stores width to a float sink first so it
-// arrives in XMM0 as in the game (89 -> 80); the text heap is read into a local and stored to m_04
-// after the screen globals (80 -> 14); the tail stores follow the game's order flag, name, state,
-// tag (14 -> 0). Earlier: esc188 driver alignment helper, esc153 Login stand-in this=ECX.)
 // Opens the terms-of-service screen for a persona: resets the front-end transition state, sets up
 // the entry widgets (title, help text, text box and panel) and logs in to the lobby.
 bool __stdcall OnlineTermsShow(C_vt_003AC0C0 *screen, const char *name, const char *tag, bool flag)
@@ -220,9 +216,8 @@ void StartTosDownload()
 }
 
 // FUNCTION: 0x000a5890 ?PollDownload@COnlineScreen3AC0C0@@
-// esc125: SkipBlockHeader reads the buffer back from m_download (just stored): the forwarded value is
-// its own web, hence the game's `mov edx,[g]; mov eax,edx; mov [edi+18h],edx` copy (22 -> MATCH).
 // The terms text download: nothing yet, failed (a prompt) or done (convert it and show it).
+// SkipBlockHeader must take the buffer from m_download.
 void COnlineScreen3AC0C0::PollDownload()
 {
     int length = g_netSession.m_lobby.ReceiveWebText();
@@ -250,7 +245,7 @@ void COnlineScreen3AC0C0::PollDownload()
     }
 }
 
-// FUNCTION: 0x000a59a0 ?ShowTermsText@COnlineScreen3AC0C0@@ (esc49: Init 0xE2880 declared (pivot, list, ...) so list is set up first, like the game; the Init stand-in dereferences list, which keeps it in EAX. esc45: rows computed before the list stores through one `list` pointer, no direct PollDownload call from the aligned HarnessEntry)
+// FUNCTION: 0x000a59a0 ?ShowTermsText@COnlineScreen3AC0C0@@
 // The text arrived: close the entry widget, lay the text out in the text box and add the scroll bar.
 void COnlineScreen3AC0C0::ShowTermsText()
 {
@@ -319,7 +314,8 @@ void COnlineScreen3AC0C0::ShowLoadFailedPrompt()
 }
 
 // FUNCTION: 0x000a5e30 ?PollAccept@COnlineScreen3AC0C0@@
-// The accept / decline prompt: 4 accepts, 5 declines.
+// The first of two yes / no questions (4 = yes, 5 = no); the lobby gets both answers through SendSpam, so they are
+// probably about advertising mail.
 void COnlineScreen3AC0C0::PollAccept()
 {
     switch (g_widgetMgr.m_w0E70.Poll(0, true)) {
@@ -335,22 +331,20 @@ void COnlineScreen3AC0C0::PollAccept()
 }
 
 // FUNCTION: 0x000a5e70 ?ShowDeclinePrompt@COnlineScreen3AC0C0@@
+// Asks the second question.
 void COnlineScreen3AC0C0::ShowDeclinePrompt()
 {
     m_state = 0xc;
     if (g_widgetMgr.m_w0E70.m_active)
         g_widgetMgr.m_w0E70.Func_CCC90();
-    FE_SET_PROMPT_DIRECT(7, g_textBank->strings[0xB3], 5, false);   // pads for SetPromptTexts (esc97)
+    FE_SET_PROMPT_DIRECT(7, g_textBank->strings[0xB3], 5, false);   // must be this macro, not FeSetPrompt
 }
 
 // FUNCTION: 0x000a5ee0 ?PollTermsPrompt@COnlineScreen3AC0C0@@
-// (esc151: MATCH once BuildText (frontend/textpanel.h) calls SetupTextBox through the member m_30 instead of a
-// sprite local: the sprite web then takes ESI and text/texture EDI/EBX as in the game)
-// The accept / decline answer: report it to the lobby, then replace the entry widget by the text box
-// and its panel again.
+// The second answer: reports both to the lobby, then shows the text box and its panel again.
 void COnlineScreen3AC0C0::PollTermsPrompt()
 {
-    CONV_STACK_THIS();      // esc692: this on the stack, ret 4 (EAX and caller-pop in the whole-program link)
+    CONV_STACK_THIS();      // ONLY-MATCHING
     switch (g_widgetMgr.m_w0E70.Poll(0, true)) {
     case 4:
         m_accepted = 1;
@@ -395,7 +389,7 @@ void COnlineScreen3AC0C0::HandleLobbyStatus()
 // FUNCTION: 0x000a60c0 ?PollDone@COnlineScreen3AC0C0@@
 void COnlineScreen3AC0C0::PollDone()
 {
-    // Two identical cases (the game compares 4 and 5 with sub/dec, not a range check).
+    // Must stay two equal cases.
     switch (g_widgetMgr.m_w0E70.Poll(0, true)) {
     case 4:
         g_feFade.m_result = 0x13;

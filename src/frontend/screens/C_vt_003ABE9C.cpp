@@ -1,5 +1,4 @@
-// Front-end screen C_vt_003ABE9C (g_screenMgr+0x1030, the extras list) (config/tu_split.csv tu 222,
-// 0x813B0-0x817D0: headers H1 H2 H3 H5 H4 H6).
+// The menu of five kinds of extras, with a picture for each (C_vt_003ABE9C, g_screenMgr+0x1030).
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -29,10 +28,10 @@
 #include "core/textbank.h"
 #include "core/conv.h"
 
-// The file's own constants, in the game's order (row 224 of config/xcu/header_profiles.csv). The names of the derived ones decide the .bss order (tools/ownconsts.py fit).
+// The file's own constants, in the game's order. The names of the derived ones decide their order in memory: do not rename.
 #include "core/vec4init.h"
 
-// Seven objects of two compiler numbers each stand in this block in the game that leave nothing in .data (ownconsts.py: hidden objects): zero vectors, names guessed.
+// The game has seven objects in this block that leave nothing in the image; zero vectors fit. Their names are guesses.
 const CVec2 kIconPivot(0.0f, 0.0f);
 const float krIconTotalWidth = krTilePixels * 4.0f;                     // 0x0056BCD4 64
 const float krIconHeight = krTilePixels * 4.0f;                         // 0x0056BCB0 64
@@ -63,11 +62,11 @@ extern struct CFeHelpText g_feHelp;  // 0x0046889C
 #define g_fe_46889C IN_OBJECT(g_feHelp, 0, CFeHelpText *)  // 0x0046889C
 
 // FUNCTION: 0x000813b0 ?ExtrasListOpen@@YG_NPAUCExtrasList@@@Z
-// (formerly not matching:  same instructions; the list/items Setup LEAs: game list=ECX early and items=EAX late, ours both early with EAX/ECX swapped, and the last item's two flag stores land after the pushes; tried: list/items locals at the top or mid-way, list stores moved late, forceinline Setup wrapper, help store order, no cursor cast; suspect: scheduling/regalloc tie also seen in look-alike 0x85170; best score 28 with the driver's own SetHelp stand-in this=EAX help=EBX; the help block matches since esc142's help-text local)
-// Opens the extras list screen with the cursor on its current entry: five text rows, the title, the fader and the help line.
+// Opens the screen with the cursor on its current entry: five text rows, the title, the fader and the help line.
+// The locals firstItem, thirdItem, lastItem and helpText must stay.
 bool __stdcall ExtrasListOpen(CExtrasList *list)
 {
-    CONV_STACK(list);
+    CONV_STACK(list);       // ONLY-MATCHING
     CExtrasListView *view = (CExtrasListView *) list;
     if (&g_screenMgr.m_s0BFC == g_feFade.m_screen) {
         g_feFade.Reset();

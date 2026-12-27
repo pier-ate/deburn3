@@ -1,5 +1,4 @@
-// Front-end menu flow TU (config/tu_split.csv tu 122, 0x64230-0x64490, .CRT$XCU segment 115).
-// Owns g_menuFlow, the state machine that drives the front-end menus.
+// g_menuFlow, the state machine that drives the front-end's menus: one state for each group of screens.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -24,14 +23,10 @@
 #include "frontend/menuflow.h"
 
 #ifndef B3_MVP
-CMenuFlow g_menuFlow;                   // 0x00567170, constructed by this TU's .CRT$XCU segment 115
+CMenuFlow g_menuFlow;                   // 0x00567170
 #else
-// MVP boot build (tools/mvplink.py): g_menuFlow stays in the original .data blob. It was a hull: g_netEventSink
-// (0x567174 = m_current), g_netEventArg (0x567178 = m_context), g_fe_567820 and g_fe_567822 (m_state630.m_80/m_82)
-// were declared globals inside it (all members since esc132). With a src-defined g_menuFlow, SetState updated m_current in src storage while every
-// `g_netEventSink->OnEvent(...)` read the never-set blob copy (null), so the per-frame message 4 (gameobj.cpp) and
-// the screen result message 5 (CFeFade::Func_636D0) were never delivered (mvp_loop round 5).
-// The constructor (our compiled one, as for the src-defined object) runs on the blob storage instead.
+// Playable test build: g_menuFlow stays where the original has it, because original code also reads its fields
+// (0x567174 m_current, 0x567178 m_context, 0x567820 and 0x567822 m_state630.m_80/m_82). Our constructor runs there.
 #include <new>
 static struct SMenuFlowMvpInit
 {
@@ -105,14 +100,13 @@ const CStateEntry CMenuFlow::ms_states[] =
 };
 
 // FUNCTION: 0x00064230 ??0CMenuFlow@@
-// Only installs the vtables; called from the dynamic initialiser 0x26B320 (this in EAX).
+// Only installs the vtables; called from the dynamic initialiser 0x26B320.
 CMenuFlow::CMenuFlow()
 {
 }
 
 // FUNCTION: 0x00064470
-// Slot 0 override: a tail jump to the base. (tools/harness.py does not stop disassembling at a
-// tail jmp, so it reports "differs"; it matches with tail-call-aware end detection.)
+// Slot 0 override: clears m_968, then the base.
 void CMenuFlow::Init(int context, const CStateEntry *table, CStateClock *clock)
 {
     m_968 = 0;

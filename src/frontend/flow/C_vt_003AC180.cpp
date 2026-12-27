@@ -1,6 +1,5 @@
-// Menu-flow state C_vt_003AC180 (g_menuFlow+0x808; config/tu_split.csv tu 171, 0x6F0E0-0x6F350:
-// headers H1 H2 H3 H5 H4 H6 H7). Drives the game-filter options screen (g_screenMgr.m_sAEA0) in
-// front of the lobby list (g_screenMgr.m_s9550).
+// Menu-flow state of looking for an online game (C_vt_003AC180, g_menuFlow+0x808): the screen with the wishes for the
+// game (g_screenMgr.m_sAEA0), then the list of games found (g_screenMgr.m_s9550). In mode 1 the wishes are skipped.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -35,8 +34,8 @@
 
 static inline CLobbyScreenView &Lobby() { return *(CLobbyScreenView *)&g_screenMgr.m_s9550; }
 
-// The state's data: the sub-state (0 = waiting for the screen result, 1 = the filter screen is up),
-// the mode it was entered with and the filter record the options screen edits.
+// The state's data: the sub-state (0 = the list of games is up, 1 = the filter screen), the mode it was entered with
+// and the filter record the filter screen edits.
 struct SFlowState180 : CState
 {
     int          m_18;                  // +0x18
@@ -46,10 +45,10 @@ struct SFlowState180 : CState
 
 // FUNCTION: 0x0006f0e0 ?OnMessage@C_vt_003AC180@@UAEXHHHH@Z
 // Message 5 carries the result code of the screen in `a`; message 3 the entry (mode in `b`) or a
-// return from the lobby list; message 0 starts at sub-state 1.
+// return from the friends list (its id is tested as two halves); message 0 starts at sub-state 1.
 void C_vt_003AC180::OnMessage(int msg, int context, int a, int b)
 {
-    CONV_ALIGN_NEED();
+    CONV_ALIGN_NEED();      // ONLY-MATCHING
     SFlowState180 *self = static_cast<SFlowState180 *>(static_cast<CState *>(this));
     switch (msg) {
     case 5:

@@ -1,5 +1,5 @@
-// Online screen C_vt_003AC0F0 (config/tu_split.csv tu 267, 0xAB850-0xADFE0, .CRT$XCU segment 253:
-// headers H1 H2 H3 H5 H4 H6).
+// The online screen with a list of up to ten other players (C_vt_003AC0F0) and a menu of what can be done with one:
+// ask to be a friend, send a message, mute, statistics, feedback.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -49,7 +49,7 @@ const float krTableTextHeight = 24.0f;
 #include "game/input.h"
 #include "render/graphicsmgr.h"
 
-// The file's own constants, in the game's order (row 266 of config/xcu/header_profiles.csv). The names of the derived ones decide the .bss order (tools/ownconsts.py fit).
+// The file's own constants, in the game's order. The names of the derived ones decide their order in memory: do not rename.
 const float krMenuTextHeight    = 26.0f;
 const float krMenuRowHeight     = 34.0f;
 const float krColumnGap         = 1.0f;
@@ -81,16 +81,13 @@ static __forceinline void SetListPos(CFeListPos *list, int pos, int count)
     list->count = count;
 }
 #include "core/vec2init.h"
-#define g_fe_464618 IN_OBJECT(g_carSlots, 0x600, int *)  // 0x00464618 (= g_carSlots+0x600; TODO(merge): a member of g_carSlots)
+#define g_fe_464618 IN_OBJECT(g_carSlots, 0x600, int *)  // 0x00464618 (g_carSlots+0x600)
 #include "frontend/fetextures.h"        // g_feTexture46469C
 
-// (Func_ACB90's notes while it differed: 711 (w34a, was 1463; skeleton 564 -> 131: the table's records as named fields of a view struct SOnlineTable3AC0F0 over the screen instead of RawAt offsets and a rows/cols pointer (the game stores [esi+disp], never a base register); the four UV dwords copied per CVec2 member (a CFeUVRect assignment made a `lea ecx` copy); the cell grid indexed [row][col] per use with the col 0/1 Find+test inside their arms and drawText stored first for rows >= 1 (the game's grid loop now agrees structurally); the driver escapes &g_graphicsManager.m_fontSmall (the game reloads [0x4D6188] for every label: 1203 -> 711). Left: store order of the prologue (game: cell/ext pointers interleaved with the column extents 7/10/10/464 first), stack slots (game frame 0x38, five CVec2 temp pairs; ours 0x28), the bool the game stores to [esp+0x17] after `BuddyRosterIsAsked(e) == 1` (dec/neg/sbb/inc, then jne), xmm register homes). Earlier: the game loads the constants (24, 1, 21, 7, 10, 464) into xmm0-xmm6 up front, writes the row/column extents and every label/icon in one interleaved run; tried: rolled vs unrolled row extents, title position written twice)
 #include <stddef.h>
 
-// FUNCTION: 0x000ab850?OnlineFriendsActivate@@YA_NPAX@Z (MATCH i9o, 8 -> 0: SetListPos, position first, the count an int
-// parameter. Older: f38u (all 8 or worse): the count read through a bit-field view (signed 8, unsigned 18), an enum cast, a bool view, a wchar_t cast, `& 0xFFFF`, pos + count as one dword store 11; w54b:`list` at the top / first local 8, count direct on self + list for pos 8 (the 16-bit `movzx cx` stays), pos and count both direct 16 (`mov eax,esi` moves above the count store, so the count takes ECX), pos direct + list late 14; the g_textBank load rotation (game ECX/EDX/EAX, ours EDX/EAX/ECX) follows the count's register; only the count load/store register (game movzx eax,byte + mov [..+0xca6],ax; ours movzx cx,byte + cx) and the g_textBank load registers after CloseWidgets (game ecx/edx/eax, ours edx/eax/ecx); tried: a CFeListPos* local (fixed the mov eax,esi placement, 16->8), int/unsigned int/unsigned short count locals, pos-first order (worse), an int-param forceinline ResetListPos helper (same), a non-constant return in the Func_CD7F0 stand-in (same); esc274: an int-returning count getter (same), &g_textBank escaped (same), g_fe_57C390 unescaped (62); in both spots ours avoids the register the next call pins (EAX for CloseWidgets' this, EAX/ECX for SetText) and the game does not; suspect: register preference, maybe a SetText stand-in convention detail; esc324: a second driver call site like the game's tail jump 0x6EA28 (callsiteaudit: game 2 sites, ours 1) = same 8; the game's own SetText call sites rotate the textbank load registers (edx/eax/ecx, ecx/edx/eax, eax/ecx/edx) by context, so class: regalloc tie; esc576: `& 0xFF`, `(unsigned int)` / `(short)` casts, an int local (all 8: every form gives a 16-bit `movzx cx` where the game has a 32-bit `movzx eax`), a ternary (23), permuter 500 s mix (8); best score 8)
-// Makes the friends screen the current one: text buffers for the persona list, the title widgets
-// and the first screen state (this=EAX, no stack arguments).
+// FUNCTION: 0x000ab850?OnlineFriendsActivate@@YA_NPAX@Z
+// Makes this the current screen: text buffers for the list of players, the title widgets and the first state.
 bool OnlineFriendsActivate(void *screen)
 {
     COnlineScreen3AC0F0 *self = (COnlineScreen3AC0F0 *)screen;
@@ -209,10 +206,9 @@ struct COnlineMenuKeys
 };
 
 // FUNCTION: 0x000abb90 ?Func_ABB90@COnlineScreen3AC0F0@@QAEXXZ
-// State 3 (the page menu): back returns to the menu (state 1), the d-pad moves the page cursor,
-// accept selects, and the page buttons of the active player (or of any pad, page 4) switch pages.
-// One if/else-if chain with no returns (esc108): the CE080 and CE140 arms' identical cue tails then
-// merge at the CE080 copy, as in the game (early returns put the shared tail after the CE140 arm).
+// State 3, the keyboard for a message: back returns to the menu (state 1), the d-pad moves its cursor,
+// accept presses the key, and the page buttons of the active player (or of any pad, page 4) switch pages.
+// Must be one if / else if chain without returns in the arms.
 void COnlineScreen3AC0F0::Func_ABB90()
 {
     COnlineMenuKeys *in = (COnlineMenuKeys *)&g_onlinePlayers[g_onlineActivePlayer];
@@ -309,7 +305,7 @@ struct COnlineNavView
 
 extern CVec2 g_fe_4A3088;               // 0x004A3088 panel pivot
 
-// One buddy-roster flag of the persona (the game inlines the lookup + test at every use).
+// One flag of the player in the friends library.
 template <int (*Test)(BuddyRosterT *)>
 static __forceinline bool RosterFlag(const char *name)
 {
@@ -319,7 +315,7 @@ static __forceinline bool RosterFlag(const char *name)
     return Test(e) == 1;
 }
 
-// COnlineScreen3AC0F0::AddItem inlined (the game calls it out of line only for the first entry).
+// COnlineScreen3AC0F0::AddItem written out: only the first entry must be a call of it.
 static __forceinline void AddItemInline(COnlineScreen3AC0F0 *s, int value, bool enabled, int textId)
 {
     CMenuItem *item = &s->m_items[s->m_numItems];
@@ -330,8 +326,7 @@ static __forceinline void AddItemInline(COnlineScreen3AC0F0 *s, int value, bool 
     s->m_numItems++;
 }
 
-// The same for an entry whose flag is the negated argument. The negation belongs in here: written at the call,
-// next to the test of the same flag, the compiler folds it to a constant; the game computes it (0xABFDE).
+// The same for an entry whose flag is the negated argument. The negation must stay in here, not at the call.
 static __forceinline void AddItemWhenOffline(COnlineScreen3AC0F0 *s, int value, bool online, int textId)
 {
     CMenuItem *item = &s->m_items[s->m_numItems];
@@ -342,7 +337,7 @@ static __forceinline void AddItemWhenOffline(COnlineScreen3AC0F0 *s, int value, 
     s->m_numItems++;
 }
 
-// The menu widget's backing panel, made on first use (the layer is read before the test, so it is an argument).
+// The menu widget's backing panel, made on first use. The layer must be an argument.
 static __forceinline CFeSpriteSetup *MenuBackPanel(int layer)
 {
     if (!g_widgetMgr.m_w0AC4.Raw<CFeSpriteSetup *>(0x60))
@@ -351,9 +346,9 @@ static __forceinline CFeSpriteSetup *MenuBackPanel(int layer)
 }
 
 // FUNCTION: 0x000abe10 ?BuildMenu@COnlineScreen3AC0F0@@
-// (k2o 22 -> MATCH: item 2's flag is negated inside the inlined helper, and its test reads the global itself, not a local)
-// Closes the widgets and builds the persona menu from what the buddy list reports (pending, invited,
-// blocked, flagged), then lays it out with the vertical menu widget and a backing panel.
+// Closes the widgets and builds the menu for the player from what the friends library says (pending = is a friend,
+// flagged = is muted, invited = asked us, blocked = was asked), then lays it out with the vertical menu widget and a
+// backing panel.
 void COnlineScreen3AC0F0::BuildMenu()
 {
     m_state = STATE_MENU;
@@ -382,7 +377,7 @@ void COnlineScreen3AC0F0::BuildMenu()
         AddItemInline(this, 1, false, 0x25);
     }
     if (g_buddyClient.m_connected && pending)
-        AddItemWhenOffline(this, 2, g_buddyClient.m_connected, 0x1c);   // always disabled here
+        AddItemWhenOffline(this, 2, g_buddyClient.m_connected, 0x1c);   // connected, so never greyed out
     AddItemInline(this, 3, false, 0x4f);
     if (!flagged && g_buddyClient.m_connected)
         AddItemInline(this, 4, false, 0x1f);
@@ -396,8 +391,8 @@ void COnlineScreen3AC0F0::BuildMenu()
 }
 
 // FUNCTION: 0x000ac170 ?Func_AC170@COnlineScreen3AC0F0@@
-// State 0: the persona list. Up/down move the cursor (CSfxPlayer's vertical cue is expanded at
-// both sites), accept copies the persona's name and builds the menu, back/home leave the screen.
+// State 0: the list of players. Up/down move the cursor, accept copies the player's name and builds the menu,
+// back/home leave the screen.
 void COnlineScreen3AC0F0::Func_AC170()
 {
     COnlineNavView *nav = (COnlineNavView *)&g_onlinePlayers[g_onlineActivePlayer];
@@ -527,10 +522,8 @@ void COnlineScreen3AC0F0::PollTab2()
 void PromptCallbackB(char flag, void *user);
 
 // FUNCTION: 0x000ac760 ?Func_AC760@COnlineScreen3AC0F0@@
-// Both prompts are written again inside the blocked arm with their own return (as 0x94860); the
-// outer failure prompt then becomes the game's `mov ecx; jmp` stub.
-// State 7 (a lobby prompt is up): accepting it tries to block the buddy, back/other keys return to
-// the menu. The start-cue helper of CSfxPlayer is expanded here (0x141440's body).
+// State 7, the prompt about a player we asked to be a friend: yes sends answer 2 (probably takes the request back),
+// back/other keys return to the menu. The repeated prompts must stay written out.
 void COnlineScreen3AC0F0::Func_AC760()
 {
     int result = g_widgetMgr.m_w0E70.Poll(0, true);
@@ -613,9 +606,8 @@ void PromptCallbackB(char flag, void *user)
 }
 
 // FUNCTION: 0x000ac9a0 ?Func_AC9A0@COnlineScreen3AC0F0@@
-// State 5 (a request prompt is up): accepting it sends the request for the persona (the result
-// prompt is shown by the buddy callback), back/other keys return to the menu. The start-cue helper
-// of CSfxPlayer is expanded in the accept arm.
+// State 5, "mute this player?": yes sends the request (its callback shows the result), back/other keys return to the
+// menu.
 void COnlineScreen3AC0F0::Func_AC9A0()
 {
     int result = g_widgetMgr.m_w0E70.Poll(0, !OnlineIsController());
@@ -667,7 +659,7 @@ void COnlineScreen3AC0F0::Func_AC9A0()
 }
 
 // The cell callbacks DrawFeCellFitB (0x001C3750) and FeDrawCellText (0x001C4750): cg1/fenode.h.
-extern "C" int BuddyRosterHasMessage(BuddyRosterT *entry);     // 0x211460 (placeholder name; non-LTCG, caller-pop)
+extern "C" int BuddyRosterHasMessage(BuddyRosterT *entry);     // 0x211460 (its name is a guess)
 struct CFont;
 #define g_fe_57C2F0 IN_OBJECT(g_netSession, 0x9970, char (*)[])  // 0x0057C2F0 the friends' names, 16 bytes each (g_buddyClient+0x124)
 
@@ -738,8 +730,8 @@ typedef char CheckOffset_SOnlineTable3AC0F0_cells[offsetof(SOnlineTable3AC0F0, m
 typedef char CheckOffset_SOnlineTable3AC0F0_labelA[offsetof(SOnlineTable3AC0F0, m_labelA) == 0x300 ? 1 : -1];
 typedef char CheckOffset_SOnlineTable3AC0F0_names[offsetof(SOnlineTable3AC0F0, m_names) == 0xCF4 ? 1 : -1];
 typedef char CheckOffset_SOnlineTable3AC0F0_d44[offsetof(SOnlineTable3AC0F0, m_d44) == 0xD44 ? 1 : -1];
-// Whether the named friend has blocked us (0 = the flag is set, 5 = no such friend; the same shape as
-// CBuddyClient::IsMuted 0x1BDD50).
+// Whether the named player was asked to be a friend. Returns 0, or 5 when the library does not know the player (as
+// CBuddyClient::IsMuted, 0x1BDD50).
 static __forceinline int FriendIsBlocked3AC0F0(const char *name, bool *out)
 {
     BuddyRosterT *entry = BuddyApiFind(g_buddyClient.m_ref, name);
@@ -751,13 +743,10 @@ static __forceinline int FriendIsBlocked3AC0F0(const char *name, bool *out)
     return 0;
 }
 // FUNCTION: 0x000acb90 ?Func_ACB90@COnlineScreen3AC0F0@@QAEXXZ
-// i7o 666 -> MATCH: the view struct starts at `this`; the header stores in the order found by an order search on the head
-// alone; m_4c before text; each cell through m_cells[row].m_col[col] with draw before drawText and the data store AFTER the
-// if (VC copies it into both arms); row 0 as `row == 0 && col == n` tests in one else-if chain; the blocked flag through an
-// out pointer (its unread stack store).
 // Lays the 11 x 4 table out: the row and column extents, the title and caption labels, ten rows of
 // two labels and an icon, the arrow icon, and the 11 x 4 grid of cell callbacks (row 0 is the header;
-// rows 1.. show the friend's icons when the buddy library knows the name).
+// rows 1.. show the player's icons when the friends library knows the name).
+// ONLY-MATCHING: the order of the statements and the form of the tests must stay.
 void COnlineScreen3AC0F0::Func_ACB90()
 {
     SOnlineTable3AC0F0 *t = (SOnlineTable3AC0F0 *)this;
@@ -783,7 +772,7 @@ void COnlineScreen3AC0F0::Func_ACB90()
     t->m_rows[0].b = krTableTextHeight;
     t->m_rows[0].a = 0.0f;
     t->m_rows[0].flag = false;
-    // written out: through a setter (SetAxis) VC fills the rows in another order (194 against 96)
+    // must be written out, no loop or setter
     t->m_rows[1].a = 1.0f;
     t->m_rows[1].b = krTableTextHeight;
     t->m_rows[1].flag = false;
@@ -852,7 +841,7 @@ void COnlineScreen3AC0F0::Func_ACB90()
         t->m_icons[i].uv.uv1 = g_iconRects[0].uv1;
         t->m_icons[i].pivot = CVec2(0.5f, 0.5f);
     }
-    // The arrow icon (white, pivot on its left edge: 0xADA59..0xADA76 and 0xADAB1..0xADAD1; found by i3n).
+    // The arrow icon: white, with its pivot on the left edge.
     t->m_arrow.size = CVec2(krArrowIconWidth, krArrowIconHeight);
     {
         CVec4 white;
@@ -956,7 +945,7 @@ void COnlineScreen3AC0F0::Func_ADD60()
 }
 
 // FUNCTION: 0x000adee0 ?ResumeFromState3@COnlineScreen3AC0F0@@
-// State 3 goes back to the menu and shows the g_widgetMgr+0xF40 widget.
+// State 3 goes back to the menu and closes the keyboard (g_widgetMgr+0xF40).
 void COnlineScreen3AC0F0::ResumeFromState3()
 {
     if (m_state == STATE_3) {
@@ -966,8 +955,7 @@ void COnlineScreen3AC0F0::ResumeFromState3()
 }
 
 // FUNCTION: 0x000adf10 ?PromptCallbackA@@YAXDPAX@Z
-// Completion callback of a lobby request (cdecl, passed by address): shows its result as a prompt.
-// One FeSetPrompt per branch: the inlined copies are tail-merged (esc8).
+// The answer to a friend request: shows its result as a prompt. Each branch must make its own FeSetPrompt call.
 void PromptCallbackA(char flag, void *user)
 {
     if (flag) {
@@ -980,7 +968,7 @@ void PromptCallbackA(char flag, void *user)
 }
 
 // FUNCTION: 0x000adf90 ?AddItem@COnlineScreen3AC0F0@@
-// Appends an entry (this EAX, textId ESI, value and enabled flag on the stack).
+// Appends an entry to the menu.
 void COnlineScreen3AC0F0::AddItem(int value, bool enabled, int textId)
 {
     CMenuItem *item = &m_items[m_numItems];
@@ -994,6 +982,6 @@ void COnlineScreen3AC0F0::AddItem(int value, bool enabled, int textId)
 // ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
 #include "core/startvalue.h"
 #include "core/vec2init.h"
-CVec2 g_feTextBoxSize(0.0f, 0.0f);                       // 0x004A3080 (q33x: from core/zerodata.cpp)
+CVec2 g_feTextBoxSize(0.0f, 0.0f);                       // 0x004A3080
 CVec2 g_fe_4A3088(0.0f, 0.0f);                           // 0x004A3088
 // ==== end of data ====

@@ -1,5 +1,4 @@
-// Menu-flow handlers of the TU config/tu_split.csv tu 158 (0x6B380-0x6B7A0, .CRT$XCU segment 151:
-// headers H1 H2 H3 H5 H4 H6 H7). Only C_vt_003AC118::OnMessage (+0x90) is decompiled so far.
+// Menu-flow state of setting up a crash tour on one console (C_vt_003AC16C): the options, then one crash event per round.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -42,7 +41,7 @@
 extern class CEventRequest g_eventRequest;  // 0x00463AF0
 #define g_fe_463C63 IN_OBJECT(g_eventRequest, 0x173, bool *)  // 0x00463C63
 
-// The tour setup screen C_vt_003AC0E0 (g_screenMgr+0xB40, 0x559ED0): the first fields (placeholder view).
+// The tour setup screen C_vt_003AC0E0 (g_screenMgr+0xB40, 0x559ED0): its first fields.
 struct CTourSetupView
 {
     void *vtbl;                         // +0x00
@@ -50,10 +49,10 @@ struct CTourSetupView
     int   m_08;                         // +0x08
     unsigned char m_0c;                 // +0x0C
     unsigned char m_0d;                 // +0x0D the number of rounds
-    bool  m_random;                     // +0x0E the vehicles are drawn at random
+    bool  m_random;                     // +0x0E the crash events are drawn at random
 };
 
-// Shows the car-select screen for round `index`.
+// Shows the screen for choosing the crash event of round `index`.
 static __forceinline void ShowTourRound(int index)
 {
     const unsigned *id = (const unsigned *)&g_tourSetup.tracks[index];
@@ -61,8 +60,8 @@ static __forceinline void ShowTourRound(int index)
 }
 
 // FUNCTION: 0x0006b380 ?OnMessage@C_vt_003AC16C@@UAEXHHHH@Z
-// The tour vehicle-pick state: the setup page's accept moves on to picking one vehicle per round (message 5:
-// accept / back), message 3 steps back a round.
+// The options' accept draws the events at random or moves on to choosing one per round (message 5: accept / back);
+// message 3 with c = 3 (back from the car select) returns to the last round's choice.
 void C_vt_003AC16C::OnMessage(int msg, int a, int b, int c)
 {
     CTourSetupView *setup = (CTourSetupView *)&g_screenMgr.m_s0B40;

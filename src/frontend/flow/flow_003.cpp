@@ -1,5 +1,5 @@
-// Menu-flow helpers (config/tu_split.csv tu 124, 0x64500-0x66310, .CRT$XCU segment 117:
-// headers H1 H2 H3 H5 H4 H6 H7). Only the leading helpers are decompiled so far.
+// The menu flow's award state (C_vt_003AC15C): after an event it shows, one after the other, what was won: movies,
+// unlocked cars, Burnout points, goals.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -27,7 +27,7 @@
 #include "frontend/flow.h"
 #include "frontend/screens_026.h"
 #include "frontend/flowscreens.h"
-#include "frontend/loadscreen.h"        // g_frontEndRequest (p3x: its bytes were 14 globals here)
+#include "frontend/loadscreen.h"        // g_frontEndRequest
 #include "frontend/online/screens_C_vt_003ABECC.h"      // g_calculatedData
 #include "game/eventrequest.h"
 #include "game/savegame.h"
@@ -36,7 +36,7 @@
 #include "vehicle/netsnapshot.h"
 #include <string.h>
 
-// The object at 0x64920's EAX (flag at +0x2D); the type is not known yet.
+// The state (CFlowAwardView below) as FlowRequestState reads it.
 struct CFlowCtx2D
 {
     char pad00[0x2D];
@@ -53,7 +53,6 @@ struct CFlowCtx2D
 #include "frontend/widgetmgr.h"
 #include "frontend/feheap.h"
 
-// MVP draft (round 65), harness-visible since p568: FlowStepA and the inlined movie-screen activation.
 #include "app/feloader.h"
 #include "camera/cartables.h"
 #include "core/textbank.h"
@@ -63,6 +62,7 @@ struct CFlowCtx2D
 #include "frontend/widgetmgr.h"
 
 // FUNCTION: 0x00064920
+// Leaves the award state for the menu state that fits the event: the series, the online menu, two players or one.
 void FlowRequestState(CFlowCtx2D *ctx)
 {
     if (ctx->m_2d) {
@@ -104,16 +104,15 @@ struct CFlowAwardView
 extern bool g_fe_4A1D44;                // 0x004A1D44
 #define g_raceSetupPlayer IN_OBJECT(g_game, 0x2d0cb, char *)  // 0x004D426B
 
-// The three step machines (FlowStepB/C not decompiled yet; each realigns the stack to 16).
+// The three step machines.
 void __stdcall FlowStepA(C_vt_003AC15C *state);     // 0x64BD0 (switch on m_stepA)
 void __stdcall FlowStepB(C_vt_003AC15C *state);     // 0x655A0 (switch on m_stepB)
 void __stdcall FlowStepC(C_vt_003AC15C *state);     // 0x65BF0 (switch on m_stepC)
 
 // FUNCTION: 0x000649e0 ?OnMessage@C_vt_003AC15C@@UAEXHHHH@Z
-// esc106: the ENTER arm's FlowRequestState copy is an if/else arm falling to the end (no `return`), like the
-// NOTIFY copy, so the two merge at the NOTIFY one (laid out first); with `return` ours kept the ENTER copy.
 // The race-award flow state (g_menuFlow+0x260). Entering it (from the awards, +0x948, or from any
 // other state) picks which step machine runs; a finished one applies the profile and moves on.
+// The ENTER arm must use if / else around FlowRequestState, no `return`.
 void C_vt_003AC15C::OnMessage(int msg, int a, int b, int c)
 {
     CFlowAwardView *s = (CFlowAwardView *)this;
@@ -204,24 +203,23 @@ void C_vt_003AC15C::OnMessage(int msg, int a, int b, int c)
     }
 }
 
-bool Func_1E5C0(SProfileRecord *record, int skip);     // 0x1E5C0 (record=EAX, skip=EDI; profile_001.cpp)
+bool Func_1E5C0(SProfileRecord *record, int skip);     // 0x1E5C0 (profile_001.cpp)
 
 // The unlock movies FlowStepA/FlowStepB start themselves (case 0); .rdata tables indexed by the list entry.
-// (q10x: they and the movies' lengths belong to the movie screen, screens/C_vt_003ABFEC.cpp)
+// They and the movies' lengths belong to the movie screen, screens/C_vt_003ABFEC.cpp.
 extern const int kPlayMovieA[3];        // 0x0038FF98
 extern const int kPlayTextA[3];         // 0x0038FFA4 (0x547 / 0xF90: no title text)
 extern const int kPlayHelpA[3];         // 0x0038FFB0
 extern const float krEventMovieSeconds; // 0x0056B0E8 (300 frames)
 
-// The car-unlock screen at g_screenMgr+0x37D0 (0x55CB60): 0x71000 (this=EAX; car id, colour byte and kind on
-// the stack). Defined in src/frontend/screens/moviegains.cpp (p465_mix); returns true.
+// The car-unlock screen at g_screenMgr+0x37D0 (0x55CB60): Show is 0x71000, defined in
+// src/frontend/screens/moviegains.cpp; returns true.
 struct CCarUnlockScreen
 {
     bool Show(CgsID car, int colour, int kind);
 };
 
-// The movie-screen activation FlowStepB inlines twice (cases 0 and 11). setupMode < 0: no
-// C_vt_003AB478::Setup call; help NULL: no help line.
+// The first part of opening the movie screen: makes it current and stops a movie that runs.
 static __forceinline void FlowBBegin()
 {
     C_vt_003ABEFC &scr = g_screenMgr.m_s37E4;
@@ -232,11 +230,11 @@ static __forceinline void FlowBBegin()
         g_frontEnd.Func_154A0();
         g_frontEnd.StopMovie();
     }
-    scr.m_fadeTime = krEventMovieSeconds;       // read here, after the loader calls (p495_mix: passing it in hoisted the load)
+    scr.m_fadeTime = krEventMovieSeconds;       // must be read here, not passed in
 }
 
-// The fader widget block, call-free; the game's function realigns its stack (`and esp,-16`) although it holds
-// no vector, so a dead 16-byte object lives here (R11 / match_m22: not in the body's own scope).
+// Sets the background fader up for a movie. ONLY-MATCHING: the unused 16-byte object must stand here, not in the
+// callers.
 static __forceinline void FlowBFaderSetup()
 {
     CONV_ALIGN16_OBJ();
@@ -280,8 +278,7 @@ static __forceinline void FlowBTitle(int text)
 }
 
 // CMovieScreen::Play (0x782F0) for the two kinds the step machines show themselves: 8 = the unlock movies, 9 = the
-// profile's list. The kind is a constant at every call; the switch it leaves behind keeps `v` a value of its own
-// (h10c: the game's early `lea edi,[esi+0x23]` in FlowStepA / B / C).
+// profile's list. The kind is a constant at every call; the switch must stay all the same.
 static __forceinline void FlowBMovie(int movie, int kind)
 {
     int text = 0x547;                   // no title text
@@ -314,7 +311,7 @@ static __forceinline void FlowBMovie(int movie, int kind)
     FlowBTitle(text);
 }
 
-// (q10x) The movie screen's tables and lengths, defined in screens/C_vt_003ABFEC.cpp.
+// The movie screen's tables and lengths, defined in screens/C_vt_003ABFEC.cpp.
 extern const int kPlayMovieB[5];        // 0x0038FE70
 extern const int kPlayTextB[5];         // 0x0038FE84
 extern const float krIntroMovieSeconds; // 0x0056B0F4 (510 frames)
@@ -333,10 +330,8 @@ static __forceinline void FlowABeginB()
     scr.m_fadeTime = krIntroMovieSeconds;
 }
 
-// The movie-screen activation FlowStepA inlines three times (cases 0, 1, 0x13; CMovieScreen::Play 0x782F0 has
-// the same body). setupMode < 0: no C_vt_003AB478::Setup call; help NULL: no help line.
-// esc251: FlowStepA now spells it out with FlowBBegin/FlowABeginB + FlowBFader + FlowBTitle (decompdecomp's body);
-// this one-call form is kept as the readable summary.
+// The whole opening of the movie screen in one piece (CMovieScreen::Play 0x782F0 has the same body). Not used: a
+// readable summary of the parts above. setupMode < 0: no C_vt_003AB478::Setup call; help NULL: no help line.
 static __forceinline void FlowStartMovie(int movie, int text, float fadeTime, bool keepMusic, const unsigned short *help,
                            int setupMode, int setupArg)
 {
@@ -387,7 +382,6 @@ static __forceinline void FlowStartMovie(int movie, int text, float fadeTime, bo
 }
 
 // FUNCTION: 0x00064bd0 ?FlowStepA@@YGXPAVC_vt_003AC15C@@@Z
-// h10c 15 -> 0 with FlowBMovie, as FlowStepB. Older history (esc579: 15, the FlowStepB idx/ESI split residue, see its note; esc251: 1364 -> 15 with decompdecomp's body (CONV_STACK(state), FlowBBegin/FlowABeginB + FlowBFader + FlowBTitle spelt out instead of FlowStartMovie, unlock->Show per case, the 0x10 loop with cur/n locals) and its stand-ins (.standins.cpp: FindGoalSlot/NextList0/1/5/C_vt_003AC064::Show; .stepb.cpp FindCarOfClass + SetHelpOne XmmBusy6); left: case 0x13's idx takes EBX where the game uses ESI. Origin: MVP draft round 65; stdcall(state), ret 4, `and esp,-16` frame, jump table 0x65550)
 // The award step machine (mode 0 of C_vt_003AC15C): each call shows the next post-race screen and returns; a
 // step whose list is empty falls through to the next. 0/1: unlock movies; 2..7, 9, 0xB, 0xD, 0xF, 0x11: the
 // car of a class the race unlocked (0x71000); 8, 0xE, 0x12: movie screen Play; 0xA: BURNOUT POINTS, 0xC:
@@ -514,7 +508,7 @@ void __stdcall FlowStepA(C_vt_003AC15C *state)
         if (s->m_28 == -1 && Func_1E5C0(g_profile, *(int *)((char *)&g_eventRequest + 0xE0))
             && req->m_398 != -1) {
             s->m_28 = req->m_398;
-            FlowBMovie(((CFlowAwardView *)state)->m_28, 9);     // read back through the parameter: its own register
+            FlowBMovie(((CFlowAwardView *)state)->m_28, 9);     // must be read back through `state`
             return;
         }
         break;
@@ -524,34 +518,13 @@ void __stdcall FlowStepA(C_vt_003AC15C *state)
     s->m_2e = true;
 }
 
-// FindCarOfClass has req in EBX: call it through a forceinline wrapper that holds no aligned object (esc44), so the
-// aligned step machines keep the game's register for req.
+// FindCarOfClass under a shorter name (not used).
 static __forceinline int FindCar(CFrontEndRequest *req, bool plain, int cls, int cur)
 {
     return FindCarOfClass(req, plain, cls, cur);
 }
 
 // FUNCTION: 0x000655a0 ?FlowStepB@@YGXPAVC_vt_003AC15C@@@Z
-// h10c 15 -> 0: the last case is an inlined copy of CMovieScreen::Play (0x782F0) with a constant kind (FlowBMovie), and
-// the list entry is read back through the parameter. Older history (esc579: 15 kept (same residue in FlowStepA/C); the game gives idx ESI and splits it at Start's this=ESI with `lea edi,[esi+0x23]`; tried split/re-read of the m_28 store (41/15), ternary, arg declared first, `&& s`, movie local, `idx += 0x23`, by-reference fader param, arg before FlowBBegin (34), block copy (43); permuter 417 variants 15; ltcg-matching.md "esc579"; esc251: 278 -> 15 with decompdecomp's body (unlock->Show per case instead of a shared goto tail, FindCarOfClass called directly, text/movie locals, the 0x13 idx/arg pair) and its stand-ins (FindCarOfClass/SetHelpOne in .stepb.cpp, .standins.cpp); left: the last case's idx takes EBX where the game uses ESI (arg EBX), same as FlowStepA/C; tried m = 1 - idx (keeping idx as arg): 43; esc288: arg as the live-across variable with idx the copy (43), a separate movie variable (43). It is one choice: the game's idx in ESI must leave ESI before Start (this=ESI), hence its early `lea edi,[esi+0x23]`; ours keeps idx in EBX (s's register, dead after the m_28 store) and adds 0x23 late)
-// f4d: 15 kept, 26 more forms on FlowStepC's copy of the block (same residue in all three). The optimiser canonicalises
-// every source spelling of `movie = idx + 0x23` to one IL: the add is sunk past Start/Update to the store (ours:
-// `add ebx,0x23` after the calls), so idx is live across Start (this=ESI) and cannot have ESI. Identical code (15) from:
-// idx as the function's `i` (FlowStepC already has it), a function-scope `movie` (and `setup`) shared with case 0, the
-// fader block written out with a named `int movie` before it, a `const int &` fader parameter (temporary or named
-// local), an `int &` flip helper, `(unsigned)` sum, `if (arg < 2) i = 1 - arg`, and `i` killed after the sum (`i = arg`
-// / `i = 0`, Setup(9, i)). Worse: arg copied before FlowBBegin 33, arg read from m_28 with idx the copy 50, flip on a
-// `movie` copy with idx passed to Setup 50, a returning flip helper / ternary 66, two-armed `movie =` 64. So the game's
-// early `lea edi,[esi+0x23]` is not reachable by renaming or re-scoping the three values; what keeps the sum out of
-// the store in the game's IL is unknown (case 0's `movie` is a table load, which cannot sink, and matches).
-// f38l (15, unchanged; FlowStepA / FlowStepC not rebuilt, same block): a block boundary between the sum and the store
-// was tested as a test of a fader field FlowBFaderSetup has just stored around Start(0) (m_active, m_0B, m_style,
-// m_68, also around Start + Update): the test is not folded, 81-143 (build/agent_f38l/s655a0_a.py).
-// The prologue now agrees (stdcall with the state on the stack via CONV_STACK, `and esp,-16` frame from a dead CVec4 in the call-free
-// fader block FlowBFaderSetup, jump table, switch of 12 cases). Still differs: the stand-in NextList6/3/2 (harness/frontend/flow/
-// flow_003.stepb.cpp) gets req=EDI/cur=ESI where the game has req=ESI/cur=EDI (use counts swapped in three variants), the case-0
-// movie block is scheduled differently (the game keeps the setup flag in BL and the -1.0 constant in XMM6; ours spills the flag to
-// the stack), and the globals are loaded in another order. Not yet compared past the case-0 block.
 // The award step machine of mode 1 (C_vt_003AC15C): each call shows the next post-race screen and
 // returns; a step whose list is empty falls through to the next. 0: unlock movies; 1..5, 7, 9: the car
 // of a class the race unlocked (0x71000); 6, 10: movie screen Play; 8: BURNOUT POINTS; 11: the profile's
@@ -621,7 +594,7 @@ void __stdcall FlowStepB(C_vt_003AC15C *state)
         if (s->m_28 == -1 && Func_1E5C0(g_profile, *(int *)((char *)&g_eventRequest + 0xE0))
             && req->m_398 != -1) {
             s->m_28 = req->m_398;
-            FlowBMovie(((CFlowAwardView *)state)->m_28, 9);     // read back through the parameter: its own register
+            FlowBMovie(((CFlowAwardView *)state)->m_28, 9);     // must be read back through `state`
             return;
         }
         break;
@@ -647,7 +620,6 @@ static __forceinline void FlowCTitle()
 }
 
 // FUNCTION: 0x00065bf0 ?FlowStepC@@YGXPAVC_vt_003AC15C@@@Z
-// h10c 15 -> 0 with FlowBMovie, as FlowStepB. Older history (esc579: 15, the FlowStepB idx/ESI split residue, see its note; esc251: 245 -> 15 with decompdecomp's body and stand-ins (see FlowStepB); older note: structure, jump table and every call agree; registers differ: the NextList6 result is kept in EDI where the game uses ESI, the case-0 setup flag lives on the stack instead of BL, and FindCarOfClass (stand-in) gets req=EDI/cls=ECX instead of req=EBX/cls=EDI; tried: NextList stand-in use counts (req ESI/cur EDI now right), FindCarOfClass forceinline wrapper, reading g_feMovieFadeA inside FlowBBegin (fixed the hoisted load), FindCarOfClass stand-in use counts)
 // The award step machine of mode 2 (C_vt_003AC15C): like FlowStepB with a shorter list of cars (classes 9, 8,
 // 0xA, 0xE), the BURNOUT POINTS screen (mode 2) and the movie screen of NextList4, then the profile's last
 // unlock movie (list entry 0 counts the profile's movies).

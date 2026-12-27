@@ -1,7 +1,6 @@
-// Menu-flow state C_vt_003AC108 (g_menuFlow+0x6D8) (config/tu_split.csv tu 172, 0x6F350-0x6FC90,
-// .CRT$XCU segment 165: headers H1 H2 H3 H5 H4 H6 H7). The online vehicle-pick flow: +0x18 is
-// the sub-state of the screen being shown, +0x19 the pick being made. These are the per-sub-state
-// result handlers called from OnMessage (0x6F900, not decompiled yet).
+// Menu-flow state of the online rankings (C_vt_003AC108, g_menuFlow+0x6D8). +0x18 says which screen is shown: 0 the menu,
+// 1 the choice of a track or crash event, 2 and 3 the menu for that track or event, 4 to 6 the table opened from 0, 2
+// or 3, 7 an error message, 8 a player's statistics; +0x19 is the table to go back to from 8.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -26,14 +25,14 @@
 #include "core/consts/layout.h"
 #include "core/consts/highlightfade.h"
 
-// The file's own constants, in the game's order: the tables and texts further down, or none (row 184 of config/xcu/header_profiles.csv).
+// The file's own constants, in the game's order: none.
 
 // Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
 inline float UnplacedConstants184(float r) { return r * krPopupWidth; }
 #include "frontend/flow_p15.h"
 #include "net/netsession_min.h"
 
-// The per-sub-state handlers below stay out of line in the game (called from OnMessage only).
+// One handler per sub-state for the shown screen's results. `noinline` must stay.
 __declspec(noinline) bool FlowState108_6F760(int result);
 __declspec(noinline) bool FlowState108_6F700(int result, C_vt_003AC108 *state);
 __declspec(noinline) bool FlowState108_6F620(int result, C_vt_003AC108 *state);
@@ -76,6 +75,7 @@ static inline COnlineScreen3ABDEC *MenuScreen()
 }
 
 // FUNCTION: 0x0006f350
+// The menu: entries 0..4 open a table of their own, entry 5 the choice of a track or crash event.
 bool FlowState108_6F350(int result, C_vt_003AC108 *state)
 {
     switch (result) {
@@ -118,6 +118,7 @@ bool FlowState108_6F350(int result, C_vt_003AC108 *state)
 }
 
 // FUNCTION: 0x0006f470
+// The choice was made: opens the menu for the track (m_04 == 1) or for the crash event.
 bool FlowState108_6F470(C_vt_003AC108 *state, int result)
 {
     switch (result) {
@@ -140,6 +141,7 @@ bool FlowState108_6F470(C_vt_003AC108 *state, int result)
 }
 
 // FUNCTION: 0x0006f500
+// The track's menu of two entries: opens table 5 or 6 for the track.
 bool FlowState108_6F500(int result, C_vt_003AC108 *state)
 {
     switch (result) {
@@ -162,6 +164,7 @@ bool FlowState108_6F500(int result, C_vt_003AC108 *state)
 }
 
 // FUNCTION: 0x0006f590
+// The crash event's menu of two entries: opens table 7 or 8 for the event.
 bool FlowState108_6F590(int result, C_vt_003AC108 *state)
 {
     switch (result) {
@@ -184,6 +187,7 @@ bool FlowState108_6F590(int result, C_vt_003AC108 *state)
 }
 
 // FUNCTION: 0x0006f620
+// The table of a track: 0x2C shows the chosen player's statistics, 3 goes back to the track's menu.
 bool FlowState108_6F620(int result, C_vt_003AC108 *state)
 {
     switch (result) {
@@ -204,6 +208,7 @@ bool FlowState108_6F620(int result, C_vt_003AC108 *state)
 }
 
 // FUNCTION: 0x0006f690
+// The table of a crash event, as above.
 bool FlowState108_6F690(int result, C_vt_003AC108 *state)
 {
     switch (result) {
@@ -224,6 +229,7 @@ bool FlowState108_6F690(int result, C_vt_003AC108 *state)
 }
 
 // FUNCTION: 0x0006f700
+// A table opened from the first menu, as above.
 bool FlowState108_6F700(int result, C_vt_003AC108 *state)
 {
     switch (result) {
@@ -255,6 +261,7 @@ bool FlowState108_6F760(int result)
 }
 
 // FUNCTION: 0x0006f7a0
+// The statistics were closed: reopens the table they were called from.
 bool FlowState108_6F7A0(int result, C_vt_003AC108 *state)
 {
     if (result != 0x24) {

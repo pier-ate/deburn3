@@ -1,5 +1,5 @@
-// Award debug menu helpers (config/tu_split.csv, 0x7ADF0-0x7B730). Only the counter step is
-// decompiled so far.
+// A debug menu left in the game (C_vt_003ABFBC): unlocks or locks everything, shows all awards, and changes the points,
+// the money and single goals of the profile.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -23,7 +23,7 @@
 #include "core/consts/distances.h"
 #include "core/consts/layout.h"
 
-// The file's own constants, in the game's order: the tables and texts further down, or none (row 211 of config/xcu/header_profiles.csv).
+// The file's own constants, in the game's order: none.
 
 // Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
 inline float UnplacedConstants211(float r) { return r * krPopupWidth; }
@@ -78,16 +78,16 @@ bool C_vt_003ABFBC::Activate()
 extern unsigned g_dnasError;            // 0x004A1D88 (next to g_netClock)
 
 extern bool g_fe_4A1D44;                // 0x004A1D44 (the HUD flag next to g_hudMaxPools)
-void Profile_1BFD0(SProfileRecord *record);     // 0x0001BFD0 (record=EAX): unlock everything
-void Profile_1C1D0(SProfileRecord *record);     // 0x0001C1D0 (record=EDX): fresh profile
+void Profile_1BFD0(SProfileRecord *record);     // 0x0001BFD0: unlock everything
+void Profile_1C1D0(SProfileRecord *record);     // 0x0001C1D0: fresh profile
 void RaiseGoalCounter(int goal);
 
 // 16-bit input words of a player's pad block that the debug menu reads (+0x10 left, +0x1C right,
 // +0x40 accept, +0x58 back; +0x28 up and +0x34 down are in COnlinePlayerInput).
 static __forceinline short PadWord(COnlinePlayerInput *in, int offset) { return *(short *)((char *)in + offset); }
 
-// FeStartScreenForward (0x63A80) and FeStartScreenBack (0x63B00) inlined with a constant result:
-// the fade phase and timer restart, and the start/back cue played once.
+// The same as FeStartScreenForward (0x63A80) and FeStartScreenBack (0x63B00), but expanded here: leave the screen with
+// a result, and play the start or back sound once.
 static __forceinline void StartForward(int result, bool flag)
 {
     float restart = g_feFadeDuration;
@@ -123,7 +123,6 @@ static __forceinline void StartBack(int result, bool flag)
 }
 
 // FUNCTION: 0x0007af50 ?Slot0@C_vt_003ABFBC@@UAEXXZ
-// (case 7's `profile` local copy of g_profile gives the game's load order: profile into EAX before m_0C.)
 // Per-frame input of the debug unlock menu: accept runs the chosen row (unlock/lock all, show the
 // award screens, step a goal), back leaves, up/down move the cursor and left/right change the
 // value of the row (two profile counters, the goal index, the mode index, the DNAS error).
@@ -158,7 +157,7 @@ void C_vt_003ABFBC::Slot0()
             break;
         case 7 :
             {
-                SProfileRecord *profile = g_profile;
+                SProfileRecord *profile = g_profile;    // must stay
                 profile->goalDone[m_0C] = !profile->goalDone[m_0C];
                 BuildItems();
                 break;
@@ -272,7 +271,7 @@ extern const int g_goalTargets[20];     // 0x0039FC00
 // FUNCTION: 0x0007b4d0 ?RaiseGoalCounter@@YAXH@Z
 // Debug unlock of one goal: raises the profile counter the goal tests to at least its target
 // (unless the saved goal flag is already set), re-applies the profile and refreshes the copy.
-#pragma inline_depth(0)             // the game calls Max (0x11510) out of line here
+#pragma inline_depth(0)             // must stay: Max (0x11510) is a call here
 void RaiseGoalCounter(int goal)
 {
     SProfileRecord *rec = g_profile;

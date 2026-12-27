@@ -1,6 +1,4 @@
-// Front-end screen C_vt_003AC04C (g_screenMgr+0x2210?), a two-item options menu (config/tu_split.csv tu 228,
-// 0x84E20-0x85170: headers H1 H2 H3 H5 H4 H6). Func_84E20 is its activation (this in EAX), Slot0 (0x84F90)
-// the idle input. The range's tail (0x85170) belongs to the next screen.
+// An options menu with two on/off rows (C_vt_003AC04C), the second one for an icon of the in-race display.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -24,7 +22,7 @@
 #include "core/consts/distances.h"
 #include "core/consts/layout.h"
 
-// The file's own constants, in the game's order: the tables and texts further down, or none (row 230 of config/xcu/header_profiles.csv).
+// The file's own constants, in the game's order: the tables further down.
 
 // Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
 inline float UnplacedConstants230(float r) { return r * krPopupWidth; }
@@ -59,9 +57,8 @@ struct CMenuScreenView
 };
 
 // FUNCTION: 0x00084e20
-// Activation (this in EAX): lays out the two menus and sets the first two items from the options.
-// esc78: the cursor pair is written through a CFeListPos pointer; `v->m_list.pos/count` let the scheduler
-// put the +6 store (the constant 2 already in EDX) first.
+// Opens the screen: lays out the two rows and shows their values from the options.
+// The cursor pair must be written through the pointer `l`.
 bool C_vt_003AC04C::Func_84E20()
 {
     CMenuScreenView *v = (CMenuScreenView *)this;
@@ -99,8 +96,6 @@ bool C_vt_003AC04C::Func_84E20()
 }
 
 // FUNCTION: 0x00084f90
-// (esc599 26 -> MATCH: the accept arm writes g_feFade.m_result before g_feFade.m_pad, BeginScreenExit's order;
-// esc259 140 -> 26: ddc's body, nested ifs per pad test, the back-sound body written out in the back arm)
 // Idle input: up/down move the cursor, left/right flip the option under it, accept and back leave.
 void C_vt_003AC04C::Slot0()
 {
@@ -124,9 +119,7 @@ void C_vt_003AC04C::Slot0()
     if (!pad->menu.rep[MENU_LEFT].pressed) {
         if (!pad->menu.rep[MENU_RIGHT].pressed) {
             if (pad->menu.rep[MENU_SELECT].pressed) {
-                // esc599: 557A68 before 557A6C in source (BeginScreenExit's order); the scheduler still
-                // stores 557A6C first, but the m_b38 value now takes ECX like the game (A3 mov [abs],eax
-                // was one byte short)
+                // m_result must be set before m_pad.
                 g_feFade.m_result = 1;
                 g_feFade.m_pad = g_game.input.m_b38;
                 g_feFade.m_startFlag = false;

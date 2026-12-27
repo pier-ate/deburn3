@@ -1,5 +1,5 @@
-// Front-end screen C_vt_003ABFF4 (g_screenMgr+0x37D0), the movie / music-gain screen
-// (config/tu_split.csv, 0x71000-0x717B0: headers H1 H2 H3 H5 H4 H6). Slot0 (0x714A0) and Slot1 (0x715F0).
+// The car-unlock screen (C_vt_003ABFF4, g_screenMgr+0x37D0): the new car turning in the showroom, with its name, its
+// description and two sound streams, an intro and the sound under the car.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -23,7 +23,7 @@
 #include "core/consts/distances.h"
 #include "core/consts/layout.h"
 
-// The file's own constants, in the game's order: the tables and texts further down, or none (row 189 of config/xcu/header_profiles.csv).
+// The file's own constants, in the game's order: none.
 
 // Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
 inline float UnplacedConstants189(float r) { return r * krPopupWidth; }
@@ -64,8 +64,8 @@ static __forceinline void FreeStream(CAudioStream *stream)
     }
 }
 
-// CMusicPlayer::SetMode (audio/musicplayer.h) with the default of the switch leaving at once: here the
-// game's jump table sends old modes 0 and > 5 straight to the end (MERGE ITEM: add `default: return;`).
+// CMusicPlayer::SetMode (audio/musicplayer.h) with the default of the switch leaving at once: here old modes 0
+// and > 5 go straight to the end.
 static __forceinline bool StopMusicTrack(bool &restarted)
 {
     CMusicPlayer &p = g_musicPlayer;
@@ -93,7 +93,7 @@ static __forceinline void SetMusicMode(int mode)
     int old = p.m_mode;
     bool restarted = false;
     p.m_paused = 0;
-    p.m_fade = g_sfxScaleC;     // esc632: the music fade global (game movss [0x3EC930]; written at 0x153BA5), not 0.455f
+    p.m_fade = g_sfxScaleC;     // the music fade global (0x3EC930; written at 0x153BA5)
     g_musicFlag_40FBAE = false;
     if (old == mode)
         return;
@@ -116,7 +116,7 @@ static __forceinline void SetMusicMode(int mode)
 }
 
 // The car-unlock screen (this = C_vt_003ABFF4 at g_screenMgr+0x37D0 = 0x55CB60): Show is not a vtable slot.
-// FlowStepA (flow_003.cpp) declares the same one-method view. The original returns true (mov al,1).
+// FlowStepA (flow_003.cpp) declares the same one-method view.
 struct CCarUnlockScreen
 {
     bool Show(CgsID car, int colour, int kind);
@@ -131,10 +131,8 @@ struct CCarUnlockView
     int            m_0c;                // +0x0C 999 once the streams are (re)allocated
 };
 
-// A call-free helper for the CVec4 copy: the aligned temporary of operator= stays out of Show's own body
-// (R11/esc43: it re-homes the EBX `this` of Stop 0x153310 and others onto the stack).
-// The game calls CVec4::operator= (0x116A0) out of line here: inline_depth(0) inside the helper keeps the
-// operator a call while the helper itself inlines (esc254 from ddc; as ClearRow's OnlineCopyColour).
+// ONLY-MATCHING: Show must copy the colour through this helper, and CVec4::operator= (0x116A0) must stay a call here,
+// which the pragma ensures.
 #pragma inline_depth(0)
 static inline void CopyVec4(CVec4 &dst, const CVec4 &src) { dst = src; }
 #pragma inline_depth()
@@ -155,11 +153,6 @@ extern const int g_carDescIds[NUM_CARS];    // 0x003A0508 (per car, the text ban
 #define g_fe_559F8C IN_OBJECT(g_screenMgr, 0xbfc, char (*)[])  // 0x00559F8C
 
 // FUNCTION: 0x00071000 ?Show@CCarUnlockScreen@@QAE_N_KHH@Z
-// (esc254 from ddc 128 -> 19: CopyVec4 under #pragma inline_depth(0) gives the game's out-of-line CVec4::operator=
-// 0x116A0 call and its sub esp,0x14 frame, nameId as a ternary, lo/hi read before the widget stores; esc328 19 -> MATCH,
-// harness stand-ins only: Setup 0xB8850 in the esc127 store form (eax/ecx/edx, caller-pop), Func_BFCB0 with two
-// locals in ESI/EDI so `this` arrives in EBX, Func_BA1C0 using `this` twice (it went to the stack) and the
-// AudioBeginFrame/AudioEndFrame stand-ins given distinct bodies (they folded into one address))
 // Shows the car-unlock screen: registers the movie gains once, switches the music to mode 3 and stops it,
 // starts both unlock streams (intro bank song 1, movie bank song 0x21), then sets up the showroom car view
 // (m_w60C0), the name help line, the description text and the fader.
@@ -226,11 +219,11 @@ bool CCarUnlockScreen::Show(CgsID car, int colour, int kind)
     g_feFade.m_texDict.m_layers[hi].mode = 0x10;
     g_feFade.m_texDict.m_layers[lo].mode = 8;
     g_widgetMgr.m_w0000.m_handle = 0;
-    CopyVec4(At<CVec4>(&g_widgetMgr.m_w0000, 0x10), g_feFade.m_white);   // 0x54FF40 (the game calls CVec4::operator= 0x116A0 out of line here)
+    CopyVec4(At<CVec4>(&g_widgetMgr.m_w0000, 0x10), g_feFade.m_white);   // 0x54FF40
     g_widgetMgr.m_w0000.FadeTo(-1.0f);
     g_widgetMgr.m_w0000.Func_BA1C0(-1.0f);
 
-    const unsigned short *help = g_textBank->strings[nameId];   // esc142 help-bar form
+    const unsigned short *help = g_textBank->strings[nameId];   // must stay a local
     g_fe_46889C.list.pos = 0;
     g_fe_46889C.text = help;
     g_fe_46889C.list.count = 1;
@@ -241,6 +234,8 @@ bool CCarUnlockScreen::Show(CgsID car, int colour, int kind)
 }
 
 // FUNCTION: 0x000714a0
+// Per-frame update: plays the second stream while m_w60C0.m_0c is 0 and the first one after that; once the
+// texts have run their time it shows the accept prompt, and accept leaves.
 void C_vt_003ABFF4::Slot0()
 {
     CMovieGainsView *v = (CMovieGainsView *)this;

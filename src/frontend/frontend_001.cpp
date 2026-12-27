@@ -1,4 +1,4 @@
-// Front-end car picker (config/tu_split.csv tu 115, 0x5FFD0-0x603A0; no .CRT$XCU segment).
+// Drawing the opponents' cars and colours at random for an event.
 #include "frontend/eventcars.h"
 #include "assets/idlist.h"
 #include "camera/cartables.h"
@@ -9,11 +9,10 @@
 static const CgsID kHspcCarA = 0x790798FBA1192600ui64;
 static const CgsID kHspcCarB = 0x790798FBA11A2000ui64;
 
-// g_carIds[0]: the game folds the out-of-range fallback to this immediate (its table is a visible const);
-// in the final link the table is opaque data, so the literal is spelled out (p587).
+// g_carIds[0]. Must be written as a number, not read from the table.
 static const CgsID kFirstCarId = 0x5B55839B95EB4000ui64;
 
-// The same scan as CIdList::Contains, written out by the game (the real one is called once, below).
+// The same as CIdList::Contains; must stay a function of its own (the real one is called once, below).
 static __forceinline bool InVehicleList(CgsID id)
 {
     for (int i = 0; i < g_vehicleList.count; i++) {
@@ -24,8 +23,8 @@ static __forceinline bool InVehicleList(CgsID id)
 }
 
 // FUNCTION: 0x0005ffd0
-// `again` is only ever set by branches (`if (shade != start) again = true;`), so the loop test is threaded into
-// plain jumps; `again = shade != start` materialises setne/test and also moved i to EBP (esc49_setcc).
+// Fills the free places with cars of class `cls`; two of the same car get different colours, as far as there are
+// enough. `again` must be set by an `if`, not by an assignment of the comparison.
 void CEventCars::PickRandomCars(int cls)
 {
     int i;
@@ -59,7 +58,8 @@ void CEventCars::PickRandomCars(int cls)
 }
 
 // FUNCTION: 0x00060120
-// The RNG step is written out (FeRandInt) as separate statements: that gives the game's load order.
+// A random car of class `cls` that is unlocked and not used three times yet; when there is none, the second pass takes
+// locked ones too.
 CgsID CEventCars::PickCar(int cls)
 {
     CgsID picks[20];

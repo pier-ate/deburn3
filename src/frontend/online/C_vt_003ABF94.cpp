@@ -1,5 +1,5 @@
-// The online lobby screen C_vt_003ABF94 (config/tu_split.csv tu 247, 0x92160-0x95F10, .CRT$XCU
-// segment 236: headers H1 H2 H3 H5 H4 H6 H7).
+// The online friends list (C_vt_003ABF94): the list itself, the menu of what can be done with one friend, the keyboard for
+// messages and for adding a friend by name, and the prompts of each request.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -32,7 +32,7 @@
 #include "cg1/buddyclient.h"
 #include "gamemodes/modetext.h"         // FormatWithText, CUtf8Text (0x932B0)
 
-// The file's own constants, in the game's order (row 249 of config/xcu/header_profiles.csv). The names of the derived ones decide the .bss order (tools/ownconsts.py fit).
+// The file's own constants, in the game's order. The names of the derived ones decide their order in memory: do not rename.
 const CVec2 kScrollBarAnchor(600.0f, 112.0f);                           // 0x00404DF0
 const CVec2 kScrollBarPivot(0.5f, 0.0f);                                // 0x00404DF8
 const float krBrowseScrollSpanY = krTilePixels * 17.0f;                 // 0x0056E4C0 272
@@ -67,12 +67,10 @@ inline void COnlineScreen3ABF94::AddEntry(int textId, int value, bool enabled)
     m_numEntries++;
 }
 
-// The list's scroll bar height. g2: was 0 here; the game's initialiser 0x295D60 loads .rdata 0x3B2070.
-
 // FUNCTION: 0x000921a0 ?Activate@COnlineScreen3ABF94@@
 // Makes this the current screen: the text buffers, the title widgets and the list, then either
-// shows the sign-in-less prompt and connects to the buddy server (when not connected yet) or
-// just browses.
+// shows the "connecting" prompt and connects to the buddy server (when not connected yet) or
+// just shows the list.
 bool COnlineScreen3ABF94::Activate()
 {
     if (g_feFade.m_screen == &g_screenMgr.m_s0BFC) {
@@ -134,8 +132,7 @@ bool COnlineScreen3ABF94::Activate()
 
 int LobbyErrorTextId(int code);                 // 0x000FECE0 (code=EAX; net_014.cpp)
 
-// Leaves the screen with the back cue (phase 4): the same four stores and the once-only cue
-// as 0x83270's, inlined in three places of Slot0 (the compiler merges the copies).
+// Leaves the screen with the back sound (phase 4).
 static __forceinline void LeaveWithBackCue()
 {
     g_feFade.m_result = 3;
@@ -145,7 +142,7 @@ static __forceinline void LeaveWithBackCue()
     PlayFeBackSound();
 }
 
-// State 0x13. The game's Slot0 keeps two separate arms that both call 0x93890: two equal functions the linker folded.
+// State 0x13. The original had this second function equal to PollDialog4: the linker folded both into 0x93890.
 void COnlineScreen3ABF94::PollDialog19()
 {
     if (g_widgetMgr.m_w0E70.Poll(0, true) == 0) {
@@ -155,10 +152,9 @@ void COnlineScreen3ABF94::PollDialog19()
 }
 
 // FUNCTION: 0x000923f0 ?Slot0@COnlineScreen3ABF94@@
-// i1o 226 -> MATCH: `break` (not `return`) after the back cue of cases 0 and 1 keeps the top copy of the cue where the
-// game has it; case 19 calls a twin of PollDialog4.
-// The screen's per-frame update: the lobby kick-out, the buddy-server reconnect and the roster
-// list size, then the per-state input polling (a jump table over m_state).
+// The screen's per-frame update: leaves when the lobby's game starts, reconnects to the buddy server, takes the size of
+// the list, then polls the input of the current state.
+// Cases 0 and 1 must end with `break`, not `return`.
 void COnlineScreen3ABF94::Slot0()
 {
     if (g_feFade.m_phase != 5)
@@ -229,7 +225,7 @@ void COnlineScreen3ABF94::Slot0()
         break;
     case 5:
         {
-            CLobbyClient *lobby = &g_netSession.m_lobby;    // `call [eax+0xc]`: through the vtable
+            CLobbyClient *lobby = &g_netSession.m_lobby;    // must be called through a pointer (a virtual call)
             int status = lobby->GetRequestStatus();
             if (status <= 0 || status > 2)
                 return;
@@ -369,10 +365,9 @@ void COnlineScreen3ABF94::Slot0()
 }
 
 // FUNCTION: 0x00092b30 ?PollNameEntry@COnlineScreen3ABF94@@
-// (`return` after state 9 and `break` after state 7 decide which CloseBusyDialog copy survives; both arms of the
-// name test start with the same two stores.)
-// States 9, 7 and 6: the name typed into the 0xF40 widget is added as a buddy (9), sent as a message (7)
-// or copied into the entry (6).
+// The keyboard was confirmed. State 9: looks the typed name up, to add it as a friend; 7: sends the text as a message;
+// 6: takes it as the password of the game to join.
+// The `return` of state 9 and the `break` of state 7 must stay, and so must the equal stores of both arms of the name test.
 void COnlineScreen3ABF94::PollNameEntry()
 {
     switch (m_state) {
@@ -445,8 +440,7 @@ void COnlineScreen3ABF94::PollNameEntry()
 }
 
 // FUNCTION: 0x00092e70 ?CloseBusyDialog@COnlineScreen3ABF94@@
-// Each case has its own copy of the close: the compiler tail-merges them into one block, and the
-// merged block keeps the game's `mov ecx; xor al,al; push 0` argument order (shared labels don't).
+// Closes the keyboard without using the text. Each case must have its own copy.
 void COnlineScreen3ABF94::CloseBusyDialog()
 {
     switch (m_state) {
@@ -462,11 +456,11 @@ void COnlineScreen3ABF94::CloseBusyDialog()
 }
 
 // FUNCTION: 0x00092ea0 ?PollRosterList@COnlineScreen3ABF94@@
-// The roster list: the pad's list keys re-open the prompt overlay for the selected buddy, accept opens
-// the buddy actions, back plays the cue and the two extra pad buttons toggle the presence / open the pages.
+// The friends list: moving in it refreshes the button help, accept opens the menu for the selected friend, back leaves,
+// one more button switches between online and appearing offline, another opens the keyboard to add a friend.
 void COnlineScreen3ABF94::PollRosterList()
 {
-    // The two pad arrays are separate scopes (a shared one moves `name` in the frame: R-frame, p397).
+    // The two pad arrays must stay in scopes of their own.
     char name[16];
     if (g_widgetMgr.m_w4BF0.Func_BC2F0()) {
         g_widgetMgr.m_w4BF0.Func_BC490(name);
@@ -557,7 +551,7 @@ void COnlineScreen3ABF94::PollRosterList()
 }
 
 // FUNCTION: 0x000931b0 ?PollBrowseInput@COnlineScreen3ABF94@@
-// (formerly not matching: formerly not matching: `this` now arrives directly in EDI like the game (esc29: driver). Left: the game keeps ESI (MenuAccept\'s this) saved to every exit, ours shrink-wraps it (`pop esi` right after the MenuAccept test); ltcg-matching.md "does *not* shrink-wrap", unsolved; tried a named `CInput *in` local)
+// The menu for the selected friend: accept runs the entry, back returns to the list, up / down move.
 void COnlineScreen3ABF94::PollBrowseInput()
 {
     if (g_game.input.MenuAccept(0) && !m_entries[m_pos].enabled) {
@@ -587,22 +581,15 @@ bool LobbyGameInfoCb(bool ok, const char *name, int unused, int sessionId, int u
 void LobbyPromptCb6(bool ok, void *user);
 void LobbyPromptCb7(bool ok, COnlineScreen3ABF94 *screen);
 
-// The text by value: the game copies the pointer onto its own stack slot before the call (0x93484).
+// The text must come in by value.
 static __forceinline void FormatPresence(CUtf8Text presence, unsigned short *out, const unsigned short *format)
 {
     FormatWithText(presence, out, format);
 }
 
-// FUNCTION: 0x000932b0 ?Func_932B0@COnlineScreen3ABF94@@QAEXXZ (k2o 6 -> MATCH: the harness's FormatWithText stand-in no longer keeps the name's address; the link had 0 already. i8o 97 -> 6:FeSetPrompt per case instead of two hand-made shared tails (VC merges them itself), FormatPresence by value. Left: one scheduling pair before FormatWithText (`mov eax,[esp+0x10]` one row early). History: w56a 153 -> 97, instruction count now 378 vs 380: case 7's text is a named local loaded before the button loads (`text = strings[0x250 / 4]`: the game hoists it into EDI before the button indexes), promptA's `button2 = 0` declared before `button1 = 0` (the game's `xor ecx` before `xor edx`; case 7's and promptB's keep button1 first), the presence name as ONE `CUtf8Text name` whose `.text` GetPresence fills (frame 8 as the game, was 0x10 with a separate pointer local + copy); left: the game copies name.text through EAX onto itself (`mov eax,[esp+0x10] ... mov [esp+0x10],eax`, 2 rows; a COnlineName / CUtf8Text(name) temporary goes to a new slot = frame 0x10, 153), promptB's text lands in ECX and the button index in EDI (game EDI / ESI; promptA already matches), the zero of case 6 in EAX (game EBX), and the m_name `lea` pushes pick EDX/ECX/EAX in another order; promptB's `button2`-first order made no difference (152); esc389 BEHAVIOUR FIX: the third prompt's buttons are g_promptButtons[7] (0x3EBCD0, the game also reads [2] 0x3EBCA8 and [0] 0x3EBC98), not [4])
-// Real extent 0x932B0-0x93845 (the start list's false start at 0x93500 lies inside it). The
-// accept action of the browse list: switch on the selected entry's value (17-entry jump table at
-// 0x93848; 6 and 16 share an arm) that starts the matching buddy/lobby request and opens its
-// prompt. Structure, callee order, constants and case order follow the game; differs (311 diff
-// lines): the game keeps this in EDI with a frame of 8 (ours EBX, 0x10), and the callee stand-ins
-// harness/frontend/online/C_vt_003ABF94.p520.cpp are not yet shaped like the originals (the
-// CBuddyList IsJoinable/GetPresence stand-ins get this on the stack / EDX instead of ECX, SetPrompt's
-// prompt arrives in EAX instead of ESI), which shifts every case. Tried: one pass of stand-in
-// tuning (shift-count `this`, prompt used after two calls); not yet tried: gotos vs per-case tails.
+// FUNCTION: 0x000932b0 ?Func_932B0@COnlineScreen3ABF94@@QAEXXZ
+// Runs the selected entry of a friend's menu: starts the friends or lobby request that belongs to its value and opens
+// its prompt.
 void COnlineScreen3ABF94::Func_932B0()
 {
     bool joinable;
@@ -734,11 +721,11 @@ void COnlineScreen3ABF94::Func_932B0()
         m_state = 0xE;
         if (g_widgetMgr.m_w0E70.m_active)
             g_widgetMgr.m_w0E70.Func_CCC90();
-        {   // FeSetPrompt written out, the second button first (the game's `xor ecx` / `xor edx` order in the kept copy)
+        {   // FeSetPrompt written out; button2 must be declared first
             const unsigned short *text = g_textBank->strings[0x10C / 4];
             const unsigned short *button2 = 0;
             const unsigned short *button1 = 0;
-            if (g_promptButtons[7].first <= 9)        // esc389: the game reads 0x3EBCD0 = [7] (prompt 7)
+            if (g_promptButtons[7].first <= 9)
                 button1 = g_textBank->strings[g_buttonTextIds[g_promptButtons[7].first]];
             if (g_promptButtons[7].second <= 9)
                 button2 = g_textBank->strings[g_buttonTextIds[g_promptButtons[7].second]];
@@ -758,10 +745,7 @@ void COnlineScreen3ABF94::PollDialog4()
 }
 
 // FUNCTION: 0x000938c0 ?PollPageInput@COnlineScreen3ABF94@@
-// The three Play tails (CE080/CE140/CE200 arms) merge at the first copy: one if / else if chain with no
-// `return` in the arms (esc108 rule; esc109, was 59 with returns + goto).
-// The page list's navigation of the 0xF40 widget by the pads and the menu buttons; back closes the
-// busy dialog.
+// State 7: the keyboard for a message; back closes it. Must be one if / else if chain without `return` in the arms.
 void COnlineScreen3ABF94::PollPageInput()
 {
     CONV_STACK_THIS();
@@ -840,9 +824,9 @@ void COnlineScreen3ABF94::PollDialog8()
 }
 
 // FUNCTION: 0x00093b60 ?PollDialog10@COnlineScreen3ABF94@@
-// State 0xA: once the typed name is confirmed it is matched (ignoring case) against the roster and
-// the answer is asked; accepting it moves on to state 3, else the list is shown again. In the other
-// states the page list is steered by the menu keys.
+// State 0xA: once the server has looked the typed name up, it is matched (ignoring case) against the friends list and
+// a prompt says whether it was found; then the menu for that player opens, or the list is shown again. State 9: the
+// keyboard for the name.
 void COnlineScreen3ABF94::PollDialog10()
 {
     CONV_STACK_THIS();
@@ -953,10 +937,9 @@ void COnlineScreen3ABF94::PollDialog10()
 }
 
 // FUNCTION: 0x00093f40 ?PollBuddyPrompt@COnlineScreen3ABF94@@
-// Original bug kept: when no request is started, case 0 tests r uninitialised (the game reads
-// the dead stack slot that pending shared, `mov eax,[esp+0x1c]`).
-// The buddy action prompts (sub state in m_pad0f0): the answer to the first prompt starts an
-// uninvite / remove / invite request, each follow-up prompt chains the next request, 4 shows the result.
+// Removing a friend, in steps (SubState): a yes to the prompt starts an unmute, remove or remove-friend request, each
+// answer starts the next one that applies, 4 shows the result.
+// Original bug kept: when no request is started, case 0 tests r uninitialised.
 void COnlineScreen3ABF94::PollBuddyPrompt()
 {
     CONV_STACK_THIS();
@@ -1069,6 +1052,7 @@ void COnlineScreen3ABF94::PollBuddyPrompt()
 }
 
 // FUNCTION: 0x000942b0 ?PollMarkPrompt@COnlineScreen3ABF94@@
+// State 12, "mute this player?": yes sends the request.
 void COnlineScreen3ABF94::PollMarkPrompt()
 {
     int result = g_widgetMgr.m_w0E70.Poll(0, true);
@@ -1117,6 +1101,7 @@ void COnlineScreen3ABF94::PollMarkPrompt()
 }
 
 // FUNCTION: 0x000944b0 ?PollUninvitePrompt@COnlineScreen3ABF94@@
+// State 13, "unmute this player?": yes sends the request.
 void COnlineScreen3ABF94::PollUninvitePrompt()
 {
     int result = g_widgetMgr.m_w0E70.Poll(0, true);
@@ -1142,7 +1127,7 @@ void COnlineScreen3ABF94::PollUninvitePrompt()
                 FeSetPrompt(0, g_textBank->strings[0xc2c], 0xF, false);
                 return;
             }
-            g_widgetMgr.m_w0E70.Func_CCC90();   // own copy: the game hoists its `mov ecx` above the error test
+            g_widgetMgr.m_w0E70.Func_CCC90();   // must have its own copy
             FeSetPrompt(2, g_textBank->strings[0xc2e], 0, false);
             return;
         }
@@ -1162,6 +1147,7 @@ void COnlineScreen3ABF94::PollUninvitePrompt()
 }
 
 // FUNCTION: 0x00094690 ?PollBlockPrompt@COnlineScreen3ABF94@@
+// State 14, the prompt about a player we asked to be a friend: yes sends answer 2 (probably takes the request back).
 void COnlineScreen3ABF94::PollBlockPrompt()
 {
     int result = g_widgetMgr.m_w0E70.Poll(0, true);
@@ -1188,7 +1174,7 @@ void COnlineScreen3ABF94::PollBlockPrompt()
                     FeSetPrompt(0, g_textBank->strings[0x44], 0xF, false);
                     return;
                 }
-                g_widgetMgr.m_w0E70.Func_CCC90();   // own copy: the game hoists its `mov ecx` above the error test
+                g_widgetMgr.m_w0E70.Func_CCC90();   // must have its own copy
                 FeSetPrompt(2, g_textBank->strings[0x46], 0, false);
                 return;
             }
@@ -1209,6 +1195,7 @@ void COnlineScreen3ABF94::PollBlockPrompt()
 }
 
 // FUNCTION: 0x00094860 ?PollInvitePrompt0@COnlineScreen3ABF94@@
+// States 15-17 answer a player who asked us to be a friend: this one sends answer 0, the next two 1 and 3.
 void COnlineScreen3ABF94::PollInvitePrompt0()
 {
     int result = g_widgetMgr.m_w0E70.Poll(0, true);
@@ -1235,7 +1222,7 @@ void COnlineScreen3ABF94::PollInvitePrompt0()
                     FeSetPrompt(0, g_textBank->strings[0x38], 0xF, false);
                     return;
                 }
-                g_widgetMgr.m_w0E70.Func_CCC90();   // own copy: the game hoists its `mov ecx` above the error test
+                g_widgetMgr.m_w0E70.Func_CCC90();   // must have its own copy
                 FeSetPrompt(2, g_textBank->strings[0x3a], 0, false);
                 return;
             }
@@ -1282,7 +1269,7 @@ void COnlineScreen3ABF94::PollInvitePrompt1()
                     FeSetPrompt(0, g_textBank->strings[0x3c], 0xF, false);
                     return;
                 }
-                g_widgetMgr.m_w0E70.Func_CCC90();   // own copy: the game hoists its `mov ecx` above the error test
+                g_widgetMgr.m_w0E70.Func_CCC90();   // must have its own copy
                 FeSetPrompt(2, g_textBank->strings[0x3e], 0, false);
                 return;
             }
@@ -1329,7 +1316,7 @@ void COnlineScreen3ABF94::PollInvitePrompt2()
                     FeSetPrompt(0, g_textBank->strings[0x40], 0xF, false);
                     return;
                 }
-                g_widgetMgr.m_w0E70.Func_CCC90();   // own copy: the game hoists its `mov ecx` above the error test
+                g_widgetMgr.m_w0E70.Func_CCC90();   // must have its own copy
                 FeSetPrompt(2, g_textBank->strings[0x42], 0, false);
                 return;
             }
@@ -1373,9 +1360,8 @@ void LobbyPromptCb2(bool ok, COnlineScreen3ABF94 *screen)
     }
 }
 
-// The result prompts of lobby requests: leave the previous dialog and ask `ok ? yes : no`.
-// Each branch makes its own FeSetPrompt call; the compiler tail-merges the two inlined copies, which gives the
-// game's register choice in the shared tail (esc8; one call after the if/else does not match).
+// The callbacks of the requests: close the "please wait" prompt and say whether it worked.
+// Each branch must make its own FeSetPrompt call.
 // FUNCTION: 0x00094e90 ?LobbyPromptCb0@@YAX_NPAX@Z
 void LobbyPromptCb0(bool ok, void *user)
 {
@@ -1448,9 +1434,9 @@ void LobbyPromptCb5(bool ok, void *user)
     }
 }
 
-// FUNCTION: 0x00095190 ?LobbyGameInfoCb@@YA_N_NPBDHHH0IPAVCOnlineScreen3ABF94@@@Z (MATCH m13s, 39 -> 0: `if (!ok) {..} if (ok) {..}` instead of a goto to the prompt, plus `goto session`; each alone 39 / 237. History, i1o 117 -> 39: one whole FeSetPrompt call per region text, the start sound's first arm returns itself, the timer read into a local before the stores; left: the 0xB27 load stands at the function's end in the game, ours after the userId block, and EAX/ECX/EDX one step off from the first bank load; block at the end / inline test / early exits: 39 to 399; esc421 202 -> 117: the region test is ONE shared block reached from both alt arms (`if (alt) { if (pal) goto regionOk; } else if (!pal) goto regionOk;` then CCC90 + `text = alt ? B28 : B27`): the game re-tests alt (bl) after CCC90, so alt is not constant in that block, and alt is computed into EBX at entry again; tried `alt ? !pal : pal` (172, sete), `(alt && !pal) || (!alt && pal)` and goto-into-else-if (225), the block written per arm with an inline text helper (229: alt folds per arm), FeSetPrompt called in the region block (165); left: the game's region block also carries the prompt tail's first loads (strings, button id, two zero registers) and jumps into the shared tail after them (cross-jump), the B27 load at the function end; earlier: the game has no frame (no push ebp/and esp, flags/ok read straight from [esp+N], bl=flags bit 4, edi holds the prompt text into one shared SetPromptTexts tail); ours becomes an `and esp,-8` provider (ebp frame, push ecx) because the shared ONL_ALIGNED_CALLEE stand-ins (CCC90, CDDD0, EnterBrowse) make >= 4 W callees, so everything shifts; tried: ternary/nested-if/goto-to-shared-prompt shapes; hk2_04: alt as bool/unsigned char/int (int 223 worse, bool 202), alt declared inside the userId arm, text=0 init, int 0 stores for the bool fields: all 202; suspect: the game keeps flags (alt) in EBX from entry and uses immediate zeros, ours CSEs a zero into EBX and sinks alt into the userId arm; best score 202)
-// The lobby's answer for a game lookup: shows an error prompt, or stores the host and session ids in
-// the screen and moves it to its next state.
+// FUNCTION: 0x00095190 ?LobbyGameInfoCb@@YA_N_NPBDHHH0IPAVCOnlineScreen3ABF94@@@Z
+// The lobby's answer to "where is this friend playing": shows an error prompt, or keeps the host and session ids and
+// joins the game, after asking for its password when it has one. ONLY-MATCHING: the gotos and the second test of `ok`.
 bool LobbyGameInfoCb(bool ok, const char *name, int unused, int sessionId, int userId, bool flagB,
                      unsigned flags, COnlineScreen3ABF94 *screen)
 {
@@ -1460,7 +1446,7 @@ bool LobbyGameInfoCb(bool ok, const char *name, int unused, int sessionId, int u
         g_netSession.m_lobby.m_busy = false;
         g_netSession.m_lobby.m_aborted = true;
     }
-    if (ok) {                                   // not an `else`: the second test puts the error prompt in front (m13s)
+    if (ok) {                                   // must not be an `else`
         if (userId == 0)
             goto session;
         if (alt) {
@@ -1548,7 +1534,7 @@ void COnlineScreen3ABF94::EnterBrowse()
     unsigned __int64 flags = PromptMask(0x105, 6);
     if (g_buddyClient.m_state != BUDDYSTATE_6)
         flags = PromptMask(0x105, 5);
-    CFeWidget *prompt = &g_widgetMgr.m_w0D80;  // released through the vtable (`call [edx+4]`)
+    CFeWidget *prompt = &g_widgetMgr.m_w0D80;  // must be released through a pointer (a virtual call)
     if (g_widgetMgr.m_w0D80.m_active)
         prompt->Release();
     g_widgetMgr.m_w0D80.Func_D4700(flags, 3);
@@ -1563,7 +1549,7 @@ extern const float krVSelectScrollArrowOffset;  // 0x0057190C
 extern const float krScrollBarClearance;  // 0x00571950
 extern const float krScrollListMenuExtentX;     // 0x005718C8 (C_vt_003AB588.cpp's copy of the screen width)
 
-// AddEntry expanded in place (the game inlines it at some sites and calls 0x92160 at others).
+// AddEntry written out: the menu below must use it at some places and call AddEntry at others.
 static __forceinline void AddEntryHere(COnlineScreen3ABF94 *s, int textId, int value)
 {
     COnlineScreen3ABF94::SEntry *entry = &s->m_entries[s->m_numEntries];
@@ -1616,9 +1602,10 @@ static __forceinline void SlideBarHere(CB3ScrollVSelectComponent *w, float t)
     bar->SetupBar(&anchor, &pivot, diff + 640.0f, a, t, &g_feFade.m_white);
 }
 
-// FUNCTION: 0x00095510 ?Func_95510@COnlineScreen3ABF94@@QAEX_N@Z (MATCH i8o, 262 -> 0, with one behaviour fix (the down arrow's y): the list set-up in the form of the solved Activate 0x90FC0 (row layer, no pitch / zero locals, SetImageHere by reference), the first arrow colour assigned after `y`; harness: Func_E3140 writes XMM0-3 only, a second SetupBar site. History: w56a 396 -> 329: the row sprite stores through `CFeSpriteDef **rowSprites = &w->Raw<..>(0x14)` + `rowSprites[i]` (the game's `[esi*4 + 0x550BD0]` indexed store; `Raw<>(0x14 + i*4)` strength-reduces to `add edi,4`: 362 -> 329; the loop still hoists layer+1 into EDI where the game recomputes it from its spilled layer [esp+0x18]), the up arrow's y in a `float y` computed before the colour test, as CB3ScrollVSelectComponent::Setup 0xE2D80 (the game: cvtsi2ss..subss before `jne`); left: the game keeps each arrow colour in a stack CVec4 ([esp+0x30], movaps in both arms) where ours holds it in XMM4 (the same open issue as Setup 0xE2D80 / Activate 0x90FC0: the game holds ~8 XMM values there), which also puts the CVec2 temps in fresh slots (frame +0xC: the game shares them with the dead byte locals); the row loop is `[esi*4 + 0x550BD0]` indexed in the game, ours strength-reduces to `add edi,4` (rowSprites[i] as in ABFAC is untried here); tried w56a: size/pivot declared before the colour block (370), `pitch` loaded before the width stores (389); earlier: the roster-entry half (calls, branch layout, AddEntry call/expand split) agrees with the game; left: byte-local frame offsets (-0xC), the final m_numEntries increment through a register, and the inlined list-widget Setup block (hoisted constant loads and store order of the widget fields, SetImage expanded with folded size*pivot through CVec2 stack temps); tried: inline AddEntry (fixed the repeated mov eax,edi), invited/blocked order, StoreEntryHere + shared increment, GetBuddyState real-body stand-in)
-// Rebuilds the roster list for the buddy named m_name: which actions apply to it (invite, block,
-// join, ...) become entries, then the list widget (g_widgetMgr+0xC8C) is set up over them.
+// FUNCTION: 0x00095510 ?Func_95510@COnlineScreen3ABF94@@QAEX_N@Z
+// Builds the menu for the friend named m_name: which actions apply (messages, invite, join, mute, remove, answer a
+// request, ...) become entries, then the list widget (g_widgetMgr+0xC8C) is set up over them. `arg`: the player was just
+// found by name. The mix of AddEntry, AddEntryHere and StoreEntryHere and the order in the set-up must stay.
 void COnlineScreen3ABF94::Func_95510(bool arg)
 {
     if (g_widgetMgr.m_w0D80.m_active) {
@@ -1765,7 +1752,7 @@ void COnlineScreen3ABF94::Func_95510(bool arg)
                  CVec2(17.0f, 9.0f), &colour, g_feArrowTexture[0], &g_iconRects[13].uv0, &g_iconRects[13].uv1, 0);
     CVec4 colour2;
     colour2 = g_feFade.colour;
-    // The down arrow sits below the last row: no `* 0.0f` here (0x95C99: mulss pitch; addss [+0x40]; addss [0x57190C]).
+    // The down arrow sits below the last row: no `* 0.0f` as for the up arrow.
     float y2 = (float)(w->Raw<char>(0x58) - 1) * krRowPitch + w->Raw<float>(0x40);
     y2 += krVSelectScrollArrowOffset;
     if (w->Raw<CFeListPos *>(0xC)->pos == w->Raw<CFeListPos *>(0xC)->count - 1)

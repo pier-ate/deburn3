@@ -1,5 +1,5 @@
-// The online prompt screen C_vt_003ABE14 (g_screenMgr+0x6DF4) (config/tu_split.csv tu 271,
-// 0xAF7B0-0xB0460, .CRT$XCU segment 256: headers H1 H2 H3 H5 H4 H6).
+// The screen of a message from another player (COnlineScreen3ABE14, g_screenMgr+0x6DF4): answer it on the keyboard, mute
+// the sender, report them (result 0x26) or leave. The sender's name and the text are in g_menuFlow.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -23,7 +23,7 @@
 #include "core/consts/distances.h"
 #include "core/consts/layout.h"
 
-// The file's own constants, in the game's order: the tables and texts further down, or none (row 269 of config/xcu/header_profiles.csv).
+// The file's own constants, in the game's order: none.
 
 // Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
 inline float UnplacedConstants269(float r) { return r * krPopupWidth; }
@@ -43,11 +43,11 @@ inline float UnplacedConstants269(float r) { return r * krPopupWidth; }
 #include "frontend/screenmgr.h"
 
 // FUNCTION: 0x000af7b0 ?Activate@COnlineScreen3ABE14@@
-// Makes the screen current and builds the prompt: the title, the widgets, and a one- or
-// four-button menu (one when the selected buddy's row is of kind 1).
+// Makes the screen current: the title, the message, and a menu of four entries, or of one (leave) when the
+// sender's roster entry is of kind 1. The odd temporaries in both arms must stay.
 bool COnlineScreen3ABE14::Activate()
 {
-    CONV_STACK_THIS();
+    CONV_STACK_THIS();      // ONLY-MATCHING
     BuddyApiRefT *tmp7;
     CMenuItem *tmp5;
     SetCurrentScreen(this);
@@ -135,8 +135,8 @@ void COnlineScreen3ABE14::Slot0()
 void OnlineShowPrompt(bool online, int index, int mode, void *user);
 
 // FUNCTION: 0x000af9e0
-// Name entered (this=EBX, called by the flow with g_screenMgr+0x6DF4): in state 1 sends the text
-// to the selected buddy, then waits on the prompt (state 5); an empty text goes back to state 0.
+// The answer was typed (called by the flow): in state 1 sends the text to the selected player, then waits on
+// the prompt (state 5); an empty text goes back to state 0.
 void COnlineScreen3ABE14::SendEnteredText()
 {
     switch (m_state) {
@@ -194,10 +194,8 @@ void COnlineScreen3ABE14::CancelWait()
 }
 
 // FUNCTION: 0x000afc00
-// Shows prompt 2 with one of three titles and clears the row flag of `index` in the buddy list if it is
-// on screen. esc296: one FeSetPrompt call per branch arm: the compiler merges the three calls and hoists
-// their common head (the first button id load and button2's zero) above the branches, which no single
-// call after a text variable reproduces (score 20); the merged call keeps the entry pad.
+// The message was sent, or not (callback of BuddyApiSendText): says so and clears the row flag of `index` in the
+// friends list if it is on screen. Each arm must keep its own FeSetPrompt call.
 void OnlineShowPrompt(bool online, int index, int mode, void *user)
 {
     if (g_widgetMgr.m_w0E70.m_active)
@@ -215,9 +213,9 @@ void OnlineShowPrompt(bool online, int index, int mode, void *user)
 }
 
 // FUNCTION: 0x000afcd0 ?State0@COnlineScreen3ABE14@@
-// State 0 (the menu is shown): accept runs the highlighted entry (1 opens the page list, 0 and 2
-// ask a two-button question, 3 leaves the screen); back asks the leave question; up/down move
-// the cursor.
+// State 0, the menu: accept runs the highlighted entry (0 asks whether to leave, 1 opens the keyboard, 2 asks
+// whether to mute the sender, 3 goes to the report screen); back asks the leave question; up/down move the
+// cursor.
 void COnlineScreen3ABE14::State0()
 {
     if (g_game.input.MenuAccept(0)) {
@@ -277,13 +275,11 @@ void COnlineScreen3ABE14::State0()
 }
 
 // FUNCTION: 0x000aff30 ?State1@COnlineScreen3ABE14@@
-// Layout: the pad-hit arm returns inside its loop; Right..Back form one else-if chain with no
-// returns, so the hit arm's Play+return tail is IL-different from the chain's and cross-jumped late.
-// State 1 (the page list is shown): navigation of the 0xF40 widget by the pads and the menu
-// buttons, back returns to state 0.
+// State 1, the keyboard (widget 0xF40): its input; back returns to state 0. Left must be this loop, and the rest
+// one else-if chain without `return` in its arms.
 void COnlineScreen3ABE14::State1()
 {
-    CONV_STACK_THIS();
+    CONV_STACK_THIS();      // ONLY-MATCHING
     CB3OnScreenKeyboardComponent &w = g_widgetMgr.m_w0F40;
     CPad *pads[kNumPads];
     g_game.input.GetPads(pads, 0);
@@ -359,8 +355,7 @@ void COnlineScreen3ABE14::PollAccept()
 }
 
 // FUNCTION: 0x000b01f0 ?OnlineSetLeavePrompt@@YAX_NPAX@Z
-// A callback (its address is stored in the lobby handler slot 0x57C2BC by 0xB0270): the two-button
-// prompt 2 with one of two titles.
+// The sender was muted, or not (callback of BuddyApiMute; 0xB0270 stores it at 0x57C2BC): says so.
 void OnlineSetLeavePrompt(bool variant, void *user)
 {
     g_widgetMgr.m_w0E70.Func_CCC90();
@@ -371,8 +366,8 @@ void OnlineSetLeavePrompt(bool variant, void *user)
 }
 
 // FUNCTION: 0x000b0270
-// State 4: the prompt was answered; sends the request for the selected buddy (name at
-// g_menuFlow+0x71E) and shows the matching two-button prompt, or goes back on cancel.
+// State 4, the mute question: yes mutes the sender (name at g_menuFlow+0x71E) and waits for the answer (state 2),
+// no goes back to the menu.
 void COnlineScreen3ABE14::State4()
 {
     switch (g_widgetMgr.m_w0E70.Poll(0, true)) {
@@ -402,8 +397,7 @@ void COnlineScreen3ABE14::State4()
 }
 
 // FUNCTION: 0x000b03b0 ?State3@COnlineScreen3ABE14@@
-// Not NEED (Poll, CCC90 and Play hold no aligned object), so Slot0 does not align for it: EDI is saved around the
-// Poll call only and case 1 reloads the widget address for CCC90 (esc96).
+// State 3, the leave question: yes leaves the screen, no goes back to the menu.
 void COnlineScreen3ABE14::State3()
 {
     switch (g_widgetMgr.m_w0E70.Poll(0, true)) {

@@ -1,5 +1,4 @@
-// Front-end screen C_vt_003ABFE4 (g_screenMgr+0x2324): its activation (config/tu_split.csv, 0x85440-0x85590).
-// A two-entry pick list; the entry in +4 is the starting cursor.
+// The screen C_vt_003ABFE4 (g_screenMgr+0x2324): a menu of two entries. m_selection is the entry chosen last.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -33,7 +32,7 @@
 #include "frontend/C_vt_003AB4C8.h"
 #include "core/conv.h"
 
-// The file's own constants, in the game's order (row 232 of config/xcu/header_profiles.csv). The names of the derived ones decide the .bss order (tools/ownconsts.py fit).
+// The file's own constants, in the game's order. The names of the derived ones decide their order in memory: do not rename.
 const float krIconSpan = krTilePixels * 7.0f;                           // 0x0056C258 112
 const float krHalfIconSizeX = krIconSpan * 0.5f;                        // 0x0056C234 56
 
@@ -55,9 +54,8 @@ struct CPickView
 };
 
 // FUNCTION: 0x00085440
-// esc141: count stored through its own pointer (keeps it after pos), width copied as int bits (a float
-// local was also stored to the realigned frame slot), help text read into a local before the pos store.
-// Called (this in EAX) by C_vt_003AC158::OnMessage (0x69B35).
+// Becomes the current screen and builds the menu. Called by C_vt_003AC158::OnMessage (0x69B35).
+// ONLY-MATCHING: the count set through a pointer of its own, the width copied as an int.
 bool C_vt_003ABFE4::Activate()
 {
     CPickView *v = (CPickView *)this;
@@ -70,7 +68,6 @@ bool C_vt_003ABFE4::Activate()
     items->enabled = false;
     items->highlight = false;
     v->m_item1.text = g_textBank->strings[2435];      // +0x260C
-    // The width is copied as its bits: a float local here gets a dead store to the frame slot.
     int widthBits = *(int *)&krMenuTotalWidth;
     v->m_item1.enabled = false;
     v->m_item1.highlight = false;
@@ -91,7 +88,6 @@ bool C_vt_003ABFE4::Activate()
 #include "core/startvalue.h"
 // ==== end of data ====
 
-// ---- from screens_024.cpp (tools/filemerge.py --move) ----
 enum { MENU_UP = 2, MENU_DOWN = 3, MENU_ACCEPT = 4, MENU_BACK = 6 };
 
 // FUNCTION: 0x00085590

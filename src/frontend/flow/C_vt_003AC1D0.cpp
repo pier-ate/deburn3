@@ -1,5 +1,4 @@
-// Menu-flow state C_vt_003AC1D0 (g_menuFlow+0x2E8) (config/tu_split.csv tu 142,
-// 0x69160-0x691CF, .CRT$XCU segment 135: headers H1 H2 H3 H5 H4 H6 H7).
+// Menu-flow state of the choice in front of the driver's records (C_vt_003AC1D0, g_menuFlow+0x2E8).
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"

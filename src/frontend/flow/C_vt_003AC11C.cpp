@@ -1,5 +1,4 @@
-// C_vt_003AC11C: the game's source file of row 147 of config/xcu/header_profiles.csv. Part of flow_007.cpp until q2x (tools/filesplit.py; the evidence is in
-// config/xcu/row_functions.csv).
+// Menu-flow state of the menu of films (C_vt_003AC11C): the menu C_vt_003ABEC4 and the film chosen in it.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -35,14 +34,13 @@
 #include "frontend/widgetmgr.h"
 #include "frontend/flowscreens.h"
 
-// ---- 0x67EB0 C_vt_003AC11C::OnMessage: the movie / intro-screen step state ----
 struct SClassMenu;
 bool OpenClassMenu7B970(SClassMenu *screen);            // 0x7B970 (screens_015.cpp)
 extern const float krIntroMovieSeconds;                 // 0x0056B0F4 (510 frames; screens/C_vt_003ABFEC.cpp)
 
 struct SFlowState11C : CState
 {
-    char m_done;                        // +0x18 set once a step was started
+    char m_done;                        // +0x18 set once a film was started
 };
 
 template <class T> static inline T &FieldAt(void *p, int off) { return *(T *)((char *)p + off); }
@@ -50,14 +48,13 @@ template <class T> static inline T &FieldAt(void *p, int off) { return *(T *)((c
 // Screen 0x55CB74 (g_screenMgr.m_s37E4, a CMovieScreen): +4 dword, +8 float, +0xC..+0xF flags.
 #define MOVIESCREEN     (&g_screenMgr.m_s37E4)
 #define CLASSMENU       (reinterpret_cast<SClassMenu *>(&g_screenMgr.m_s0F98))     // 0x55A328
-#define g_fe_55a330     FieldAt<int>(&g_screenMgr.m_s0F98, 8)                      // 0x55A330 selects the step
+#define g_fe_55a330     FieldAt<int>(&g_screenMgr.m_s0F98, 8)                      // 0x55A330 the entry of the menu
 
 // Restarts the full-screen fader (g_widgetMgr.m_w0000) in `style` on its two heap layers: the block every
-// movie/notice screen opens with (see screens C_vt_003AC06C.cpp). The original's helper held a 16-byte
-// object the optimiser deleted, so its callers realign `and esp,-16`; it calls nothing (core/conv.h).
+// movie/notice screen opens with (see screens C_vt_003AC06C.cpp).
 static __forceinline int FeFaderBegin(CB3BackgroundComponent *w, char style)
 {
-    CONV_ALIGN16_OBJ();
+    CONV_ALIGN16_OBJ();     // ONLY-MATCHING: 16-aligns the caller's stack
     int layer = g_widgetMgr.m_w0000.m_layer;
     int l1 = g_widgetMgr.m_w0000.m_layer + 1;
     int l2 = g_widgetMgr.m_w0000.m_layer + 2;
@@ -78,8 +75,8 @@ static inline void MovieScreenClearF()
     FieldAt<char>(MOVIESCREEN, 0xF) = 0;
 }
 
-// One step screen (inlined five times, tag 0x1B..0x1F, caption string 0xCA5..0xCA9): makes the movie
-// screen current, stops the loader's movie, sets up the front-end widgets and the caption.
+// Starts one of the five films with a title (film 0x1B..0x1F, title text 0xCA5..0xCA9): makes the movie screen
+// current, stops the loader's movie, sets up the front-end widgets and the title.
 static __forceinline void StartStep(SFlowState11C *s, int tag, int caption)
 {
     SetCurrentScreen(MOVIESCREEN);
@@ -107,10 +104,9 @@ static __forceinline void StartStep(SFlowState11C *s, int tag, int caption)
 }
 
 // FUNCTION: 0x00067eb0 ?OnMessage@C_vt_003AC11C@@
-// (the `and esp,-16` frame comes from FeFaderBegin's deleted 16-byte object, inlined in each StartStep)
-// msg 3 (enter) clears the step and opens the class menu; msg 5 with result 0/2 starts the next step
-// screen (g_fe_55a330: 0..4 the five caption screens, 5..7 play movie 0/1/2), result 3 goes on to the
-// next state. A result that arrives while a step is running reopens the menu.
+// msg 3 (enter) opens the menu on its first entry; msg 5 with result 0/2 starts the chosen film (g_fe_55a330: 0..4
+// the five with a title, 5..7 movie 0/1/2), result 3 goes back to the driver details. A result that arrives while
+// a film is running reopens the menu.
 void C_vt_003AC11C::OnMessage(int msg, int a, int b, int c)
 {
     SFlowState11C *s = static_cast<SFlowState11C *>(static_cast<CState *>(this));

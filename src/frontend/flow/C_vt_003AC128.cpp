@@ -1,6 +1,4 @@
-// Menu-flow state C_vt_003AC128 (g_menuFlow+0x6C0) (config/tu_split.csv tu 168, .CRT$XCU
-// segment 161: headers H1 H2 H3 H5 H4 H6 H7). The TU starts at 0x6EBF0: 0x6EBE0 is the tail
-// of 0x6EBA0 (split correction).
+// Menu-flow state of the screen with the downloaded texts (C_vt_003AC128, g_menuFlow+0x6C0).
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -34,7 +32,7 @@ void C_vt_003AC128::OnMessage(int msg, int a, int b, int c)
 {
     switch (msg) {
     case FLOW_MSG_ENTER:
-        reinterpret_cast<COnlineScreen3ABFA4 *>(&g_screenMgr.m_s9518)->Activate();     // 0xA66A0 (p5x: under its own name)
+        reinterpret_cast<COnlineScreen3ABFA4 *>(&g_screenMgr.m_s9518)->Activate();     // 0xA66A0
         break;
 
     case FLOW_MSG_RESULT:

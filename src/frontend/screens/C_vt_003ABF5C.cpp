@@ -1,5 +1,4 @@
-// Front-end screen C_vt_003ABF5C (config/tu_split.csv tu 220, 0x80DE0-0x81090, .CRT$XCU segment 209:
-// headers H1 H2 H3 H5 H4 H6). Not yet decompiled here: Slot0/Slot1 (0x80DE0...).
+// The extras screen with all cars in a row (C_vt_003ABF5C). g_feLobby is that row, not a lobby.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -23,7 +22,7 @@
 #include "core/consts/distances.h"
 #include "core/consts/layout.h"
 
-// The file's own constants, in the game's order: the tables and texts further down, or none (row 222 of config/xcu/header_profiles.csv).
+// The file's own constants, in the game's order: none.
 
 // Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
 inline float UnplacedConstants222(float r) { return r * krPopupWidth; }
@@ -46,12 +45,11 @@ extern struct CFeHelpText g_feHelp;  // 0x0046889C
 #define g_fe_46889C IN_OBJECT(g_feHelp, 0, CFeHelpText *)  // 0x0046889C
 
 
-// This screen's +0x10 member (the private m_data of C_vt_003ABF5C starts at +4).
-// MERGE ITEM: name it in the class (bool m_shown).
+// This screen's member at +0x10 (the class has only m_data, from +4 on): the car's name has to be shown again.
 static inline bool &Shown(C_vt_003ABF5C *s) { return *(bool *)((char *)s + 0x10); }
 
 // FUNCTION: 0x00080de0
-// The car-pick screen's update: back leaves, the pad moves the selection (step / page) and the
+// The per-frame update: back leaves, the pad moves the selection (step / page) and the
 // selected car (when its slot is usable) goes to the car-stats widget.
 void C_vt_003ABF5C::Slot0()
 {
@@ -99,7 +97,7 @@ void C_vt_003ABF5C::Slot0()
 }
 
 // FUNCTION: 0x00080ff0
-// While the lobby is idle, shows the selected car's name as the help text (once per change).
+// While the row stands still, shows the selected car's name as the help text (once per change).
 void C_vt_003ABF5C::Func_80FF0()
 {
     if (g_feLobby.m_state != 0) {

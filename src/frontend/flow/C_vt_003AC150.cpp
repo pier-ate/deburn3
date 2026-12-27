@@ -1,5 +1,5 @@
-// Menu-flow state C_vt_003AC150 (g_menuFlow+0x178) (config/tu_split.csv tu: 0x6A130-0x6B380,
-// .CRT$XCU segment: headers H1 H2 H3 H5 H4 H6 H7). The online results step.
+// Menu-flow state of the time after a race (C_vt_003AC150, g_menuFlow+0x178): opens the result screens, hands them each
+// racer's and online player's result as it arrives, and leads on or back to the front-end.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -40,7 +40,7 @@
 #include "gamemodes/modec.h"
 #include "vehicle/netsnapshot.h"
 
-// The file's own constants, in the game's order (row 164 of config/xcu/header_profiles.csv). The names of the derived ones decide the .bss order (tools/ownconsts.py fit).
+// The file's own constants, in the game's order.
 const float krPlayersReadyWaitSeconds = 60.0f;
 const float krResultsWaitSeconds      = 120.0f;
 
@@ -56,7 +56,7 @@ public:
     int  m_id;                              // +0x08
 };
 
-// The packed peer message for the session's player objects (0x102B80; msg EAX, record ECX).
+// The packed peer message for the session's player objects (0x102B80).
 struct SPeerMsg;
 struct SPeerRec;
 void PackPeer(SPeerMsg *m, const SPeerRec *r);
@@ -64,7 +64,7 @@ extern const char g_cpuNames[][10];             // 0x0039213C ("CPU 1" ...; stri
 
 typedef void (__fastcall *PFN_SessionSend)(void *self, int unused, int id, const void *block, int *out);   // slot 57
 typedef int  (__fastcall *PFN_SessionKey)(void *self, int unused);                                         // slot 58
-// The session's network link (g_session+0x1B8) with the two slots 0x6A130 uses typed (thiscall, ret 0xC / plain).
+// The game mode object (g_session+0x1B8), here called the network link, with the two slots 0x6A130 uses.
 class CSessionLinkView
 {
 public:
@@ -84,7 +84,7 @@ public:
     virtual int  Key();                                         // slot 58 (+0xE8)
 };
 typedef void (__fastcall *PFN_ScreenPost)(void *self, int unused, const void *msg);                        // slot 2
-// The results screen 0x6A480 posts to: slot 2 takes one packed peer message (thiscall, ret 4).
+// The results screen 0x6A480 posts to: slot 2 takes one packed peer message.
 class CPeerScreenView
 {
 public:
@@ -98,7 +98,7 @@ struct SPeerMsgWords
 };
 #define VSLOT(obj, n) ((void **)*(void ***)(obj))[n]
 
-// The body of Func_87830 (reset of the results widgets) as the game expands it inside 0x6A130.
+// The body of Func_87830 (reset of the results widgets). Must stay a copy here.
 static __forceinline void ResetResultWidgets()
 {
     Func_E9C50(&g_widgetMgr.m_w6620);
@@ -106,8 +106,7 @@ static __forceinline void ResetResultWidgets()
     Func_C8A60(g_frontEndRequest.m_titleStyle, &g_widgetMgr.m_w0A98);
 }
 
-// The session slot that belongs to a player, 0 if it has none. An inline with its own `id` local: the callers'
-// player loops then keep numSlots in EDX and the id in ECX, as the game does.
+// The session slot that belongs to a player, 0 if it has none. Must stay this helper, with its own `id` local.
 static __forceinline SNetSlot *FindSlotOf(CNetPlayer *player)
 {
     int id = player->id;
@@ -118,32 +117,12 @@ static __forceinline SNetSlot *FindSlotOf(CNetPlayer *player)
     return 0;
 }
 
-// FUNCTION: 0x0006a130 ?Func_6A130@C_vt_003AC150@@ (k2s 8 -> MATCH: the player loops count in `value`, the first `out`
-// declared in the block of its call. Before: h15c 15 -> 8 (driver: PackPeer's real body); left: two stack slots exchanged, 330 climbed forms. h10c: 15 after 150 forms (scopes, pins, the slot loop as an inline).
-// h5p 27 -> 15: the slot search is the inline FindSlotOf(pl) (numSlots / id registers); the i / out2 slots and the
-// msg[11] store are left. ~900 more forms (message fill through inlines, i and out2 at other scopes, without the
-// value / screen pins) stay at 15.)
-// f10d 61 -> 27: the second arm tests the racer's kind field again (`racer->kind == 1`, a re-read)
-// instead of the `kind` local: with the local VC knows kind == 0 on the first arm's failure paths and threads
-// them to the latch; with the re-read it keeps the game's `cmp eax,1` re-test and compares the SENT byte
-// against AL. That removes (1) below. Left at 27: the player loops' numSlots/id in EDX/ECX (ours ECX/EDX),
-// i spilled to this's home 0x5c with out2 in 0x1c / value's 0x64 (game i -> 0x64, out2 -> 0x5c in both
-// loops), and msg[11] stored before Key's vtable load (game after). Tried f10d: AssignRef on the msg[11]
-// stores (no change), out2 at function scope (46, frame 0x4c).
-// esc415 186 -> 61: each racer arm carries its own Key/Reset/SENT tail (the game tail-merges
-// them; one shared tail after the if-chain with `continue` gave net=EBP/this=EDI everywhere, 186).
-// Left: (1) ours threads the kind-0 arm's has/SENT failures straight to the latch, the game re-tests
-// kind == 1 (cmp eax,1), so its SENT test compares against AL (kind, known 0) with this in EDX;
-// (2) the player loops spill i to this's home [esp+0x5c] and out2 to a new 0x1c / value's 0x64 slot,
-// the game i -> value's 0x64, out2 -> this's 0x5c. Tried esc415: one function-scope `out` for every
-// Send (199), out2 at function scope (79), arm B's `has` written as the load (80), the same two-tail
-// form in 0x6A480 (97 -> 161). Older tries: net view class with real vcalls, per-arm second loop,
-// SENT macro, stand-ins without W4A, plain noinline caller.
+// FUNCTION: 0x0006a130 ?Func_6A130@C_vt_003AC150@@
 // Posts the session's peers to the results widgets once each (m_20 + n = the per-player "sent"
 // byte). value set: the local player's record (g_block73B8A0), else the race's racers followed by
 // the session's player slots. The sibling 0x6A480 posts to a screen object instead.
-// The second loop is written out in both arms (the game does not merge them).
-// matching (k2s): the player loops count in the `value` parameter, whose test is over by then (its slot [esp+0x64]).
+// ONLY-MATCHING: the player loops, one in each arm, count in the parameter `value`; the second racer arm reads
+// the racer's kind again; each racer arm has its own tail.
 #define SENT(n) (*((unsigned char *)this + 0x20 + (n)))
 #define POST_SLOT_PEERS(BLK)                                                                    \
     for (value = 0; value < g_netSession.m_numPlayers; value++) {                               \
@@ -160,7 +139,7 @@ static __forceinline SNetSlot *FindSlotOf(CNetPlayer *player)
     }
 void C_vt_003AC150::Func_6A130(C_vt_003ABE3C *screen, int value)
 {
-    CONV_STACK_THIS();
+    CONV_STACK_THIS();      // ONLY-MATCHING, all three
     CONV_STACK(screen);
     CONV_STACK(value);
     CSessionLinkView *net = *(CSessionLinkView **)((char *)g_session + 0x1B8);
@@ -212,13 +191,13 @@ void C_vt_003AC150::Func_6A130(C_vt_003ABE3C *screen, int value)
 #undef POST_SLOT_PEERS
 #undef SENT
 
-// FUNCTION: 0x0006a480 ?Func_6A480@C_vt_003AC150@@ (h5p 90 -> MATCH: the slot search is the inline FindSlotOf(pl), each racer arm has its own msg / Key / Post / sent tail (the compiler merges them), blk is set before has and kind, the sent byte is compared with `== 0`, no pins on screen and flag. History: f10d 97 -> 90: the second arm re-reads the racer's kind field as in 0x6A130, so the first arm's failures reach the game's `cmp eax,1` re-test instead of the latch; ours then tests the sent byte as `cmp [..],al` where the game has `mov dl,[..]; test dl,dl` (the EAX/ECX/EDX rotation is off from the player loops on: numRacers EAX in the game, EDX ours); the first test re-read instead (90) and both re-read (88, but memory compares) are not kept; AssignRef on msg[11]: no change. esc397 129 -> 97:the racer loop's msg[11] store is one statement after the kind 0 / kind 1 arms (`sent` local; the game tail-merges it at the join). Left: the player loops keep i in ESI (ours EDI) and the slot search n/slot in EBP, id in ECX (ours EAX/ECX/EDX rotated); at each Post the game loads screen's vtable before the msg[12] store; the kind 0 arm's `sent` is EDX in the game (ours EAX). Tried esc397: FindSlotInline (early-return form) for the slot search: 148, 135 with `id` read first (the numSlots bound moves to ESI): reverted)
+// FUNCTION: 0x0006a480 ?Func_6A480@C_vt_003AC150@@
 // Posts the peers of the online session to the results screen once each: every player slot that
 // is ready and not yet sent, and (flag clear) the racers of the race. m_20 + n is the per-player
-// "sent" byte.
+// "sent" byte. As in 0x6A130, each racer arm must have its own tail and the second one read the kind again.
 __declspec(noinline) void C_vt_003AC150::Func_6A480(void *screen, bool flag)
 {
-    CONV_STACK_THIS();
+    CONV_STACK_THIS();      // ONLY-MATCHING
     CSessionLinkView *net = *(CSessionLinkView **)((char *)g_session + 0x1B8);
     int msg[14];
     int out;
@@ -297,7 +276,7 @@ void FlowStartStep(int kind, C_vt_003AC150 *self);
 // FUNCTION: 0x0006a7c0 ?OnMessage@C_vt_003AC150@@
 // Lobby flow state: on enter clears the per-slot sent flags and timer, on notify dispatches the
 // button/result by mode, on update ticks the session screen for the current mode.
-// (the m_sent byte loop is needed: memset(&m_20,0,8) went through lea ecx,[edi+0x20] and missed.)
+// Here and below m_sent must be cleared in a loop, not with memset.
 void C_vt_003AC150::OnMessage(int msg, int context, int a, int b)
 {
     switch (msg) {
@@ -359,8 +338,7 @@ void C_vt_003AC150::UpdateSessionScreen()
     }
 }
 
-// Slot 38 read as the byte the 0x6A480 screen takes: the game pushes the result without a bool conversion
-// (CFlowModeView declares it returning int).
+// Slot 38 as a bool, for 0x6A480 (CFlowModeView declares it returning int). Must stay a view of its own.
 struct CFlowModeBoolView
 {
     virtual void V00(); virtual void V01(); virtual void V02(); virtual void V03(); virtual void V04(); virtual void V05(); virtual void V06(); virtual void V07(); virtual void V08(); virtual void V09(); virtual void V10(); virtual void V11(); virtual void V12(); virtual void V13(); virtual void V14(); virtual void V15(); virtual void V16(); virtual void V17(); virtual void V18(); virtual void V19(); virtual void V20(); virtual void V21(); virtual void V22(); virtual void V23(); virtual void V24(); virtual void V25(); virtual void V26(); virtual void V27(); virtual void V28(); virtual void V29(); virtual void V30(); virtual void V31(); virtual void V32(); virtual void V33(); virtual void V34(); virtual void V35(); virtual void V36(); virtual void V37();
@@ -412,15 +390,6 @@ void C_vt_003AC150::Func_6A970()
 }
 
 // FUNCTION: 0x0006aac0 ?Enter0@C_vt_003AC150@@
-// h10c 17 -> 0: f38l's form (the byte loop of Enter1 / OnMessage, and cases 0 and 2 with an arm each, as Enter1 has
-// them). Older history (the m_20/m_24 zero stores use ECX (xor ecx,ecx before push esi) and EBX is cleared later (xor ebx,ebx after the slot count load); ours shares one zero in EBX and clears it first, which shifts everything after; case bodies and call set-ups look the same; tried: m_20 = m_24 = 0, stores after the loop; p64: one u64 zero store, a forceinline ClearStepFlags helper (both identical to before). In the game the zero is defined before the esi load (eax still holds g_session, so ECX is picked) and the loop counter takes EAX later; ours defines it after the load; sv1_01 also tried: int i=0 hoist (17), stores before the mode load (33), m_24 first (17), memset 8 bytes and a zeroed 8-byte struct copy (both DO give the game's separate ECX zero, but then the m_20/m_24 stores no longer count toward the EBX zero register: EBX, its push and the push-ecx pad vanish, 103-115); suspect: the zero is a separate web in the game (a value the IL does not see as the literal 0 until late), likely a shared inline helper (same block in OnMessage, Enter1, Func_6AE80); esc222: m_20/m_24 are m_sent[8], and the 8-step byte loop that matched OnMessage/Enter1/Func_6AE80 gives here the game's ECX zero for the two stores but no EBX zero at all (every later 0 an immediate, the push-ecx pad gone: 92); the same with the slot loop/mode load reordered (121), `int zero` for the later zeros (92), returns per case (92); the int stores kept: 17; esc291: the game's `push ecx` has no [esp] use: it is the R7b parity pad that follows the EBX push (push ebx + push esi + ret = 12), so pad and EBX vanish together; the byte loop reproduces the game's first 0x16 bytes exactly but the zero-register heuristic then no longer fires (cmp ecx,ebx -> test ecx,ecx, every later 0 an immediate: 92); the game must count one more zero use somewhere or the 8 byte stores toward EBX; best score 17)
-// f38l (17, source unchanged): the EBX zero needs FOUR dword zero stores counted before identical arms merge. The
-// 8-step byte loop (Enter1's form, the game's ECX zero) leaves three (`m_mode = 0` in cases 0/2, 3, 4): 92. The byte
-// loop plus `case 0:` and `case 2:` as two separate arms, each `Activate(); m_mode = 0; break;` (as Enter1 has two
-// arms for the same cases), scores 0 with no other function of the TU changed (build/agent_f38l/s6aac0_b.py c1).
-// Not applied: two identical arms are a form the batch policy excludes; coordinator's call. No other fourth store
-// found: a dead `unsigned __int64 statusMask = 0` (with or without the StatusMaskA/B results assigned) 92, a `bool` /
-// `int` zero local for the later zeros 92, loop forms (while, do-while, shared counter, slot pointer) 92-100.
 // Starts the online results step: clears the per-player flags and opens the screen the mode's
 // replay type calls for (0 and 2: the commit screen; 3, 4 and 5: the status mask screen).
 void C_vt_003AC150::Enter0()
@@ -431,7 +400,7 @@ void C_vt_003AC150::Enter0()
     for (int i = 0; i < g_netSession.m_numSlots; i++)
         g_netSession.m_slots[i].m_4D = 0;
     switch (mode->ReplayType()) {
-    case 0:                             // an arm each, as in Enter1; VC merges the two after counting the zero stores
+    case 0:                             // cases 0 and 2 must have an arm each
         g_screenMgr.m_s0D10.Activate();
         m_mode = 0;
         break;
@@ -473,7 +442,6 @@ void Func_6B130();
 // FUNCTION: 0x0006ac10 ?Enter1@C_vt_003AC150@@
 // Starts the online step in its second form: clears the per-player flags and opens the screen the
 // session mode's type calls for (0: the first prompt, 2: the lobby screen, 3 and 4: the status mask).
-// (m_sent[8] cleared by an 8-step byte loop, which the compiler turns into two dword stores.)
 void C_vt_003AC150::Enter1()
 {
     CFlowModeView *mode = (CFlowModeView *)g_game.current->mode;
@@ -524,6 +492,7 @@ void C_vt_003AC150::AdvanceMode()
 }
 
 // FUNCTION: 0x0006ade0 ?Tick@C_vt_003AC150@@
+// The time limits in replay type 3: 60 s for the other players to finish, then 120 s on the results.
 void C_vt_003AC150::Tick()
 {
     m_timer = g_timeStep + m_timer;
@@ -669,7 +638,7 @@ void FlowStartStep(int kind, C_vt_003AC150 *self)
     }
 }
 
-// CNetSession::FindSlot (0x0FE590) as inlined into 0x6B130.
+// CNetSession::FindSlot (0x0FE590), inline.
 static __forceinline SNetSlot *FindSlotInline(int id)
 {
     for (int j = 0; j < g_netSession.m_numSlots; j++) {
@@ -680,8 +649,7 @@ static __forceinline SNetSlot *FindSlotInline(int id)
 }
 
 // FUNCTION: 0x0006b130
-// Adds a lobby slot (id, name, flags set, +0x40/+0x44 = -1) for every connected player that has none
-// (CNetSession::FindSlot inlined).
+// Adds a lobby slot (id, name, flags set, +0x40/+0x44 = -1) for every connected player that has none.
 void Func_6B130()
 {
     int n = g_netSession.m_numPlayers;
@@ -712,9 +680,7 @@ unsigned __int64 FlowLobbyMask()
 }
 
 // FUNCTION: 0x0006b240 ?StatusMaskA@C_vt_003AC150@@
-// (Matches with a result variable and break per case, case 0 first; from the ddc project.)
-// The status mask shown for the current step. The game falls off the switch for any other m_mode
-// and returns the 8-byte stack slot unset.
+// The button prompts shown for the current step. For any other m_mode the result is unset, in the original too.
 unsigned __int64 C_vt_003AC150::StatusMaskA(CFlowModeView *mode)
 {
     unsigned __int64 result;
@@ -740,8 +706,7 @@ unsigned __int64 C_vt_003AC150::StatusMaskA(CFlowModeView *mode)
 }
 
 // FUNCTION: 0x0006b2d0 ?StatusMaskB@C_vt_003AC150@@
-// (esc343: matches in StatusMaskA's form: one result variable assigned in an if/else-if chain per
-// case, break, case 0 first; the flag test is the first arm of each chain, not an early return.)
+// The same for replay type 3; no prompts while g_4D538C is clear.
 unsigned __int64 C_vt_003AC150::StatusMaskB(CFlowModeView *mode)
 {
     unsigned __int64 result;

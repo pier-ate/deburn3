@@ -1,5 +1,4 @@
-// CScreen::MakeCurrent (config/tu_split.csv tu 173, 0x6FC90-0x6FCE2, .CRT$XCU segment 166:
-// headers H1 H2 H3 H5 H4 H6 H7).
+// Making a screen of the front end the shown one.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -24,7 +23,7 @@
 #include "frontend/screenmgr.h"
 
 // FUNCTION: 0x0006fc90
-// Callers 0x85F86 and 0x8790F (screens' activation, this pushed from EBX).
+// Restarts the fade for this screen; `instant` starts it in phase 0. Called at 0x85F86 and 0x8790F.
 bool CScreen::MakeCurrent(bool instant)
 {
     if (g_feFade.m_screen == &g_screenMgr.m_s0BFC) {

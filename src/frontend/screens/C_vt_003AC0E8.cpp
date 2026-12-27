@@ -1,5 +1,5 @@
-// Popup screen C_vt_003AC0E8 (g_screenMgr+0x3184, 0x55C514): the memory-card / save prompt
-// (config/tu_split.csv, 0x70BF0-0x71000). Start (0x70ED0) is not decompiled yet.
+// The screen shown while the saved games are looked for at the start (C_vt_003AC0E8, g_screenMgr+0x3184, 0x55C514). When
+// there is too little space it offers to go to the console's dashboard to free some.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -23,7 +23,7 @@
 #include "core/consts/distances.h"
 #include "core/consts/layout.h"
 
-// The file's own constants, in the game's order: the tables and texts further down, or none (row 188 of config/xcu/header_profiles.csv).
+// The file's own constants, in the game's order: the two vectors at the end.
 
 // Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
 inline float UnplacedConstants188(float r) { return r * krPopupWidth; }
@@ -41,8 +41,6 @@ inline float UnplacedConstants188(float r) { return r * krPopupWidth; }
 void StopSaveFlow();                            // 0x00018810 (src/game/savegame.cpp)
 
 // FUNCTION: 0x00070bf0 ?Show@CPopupView@@QAE_NXZ
-// (formerly not matching: formerly not matching: the body matches except the game pushes EDI at entry, before the g_feFade.m_screen test; ours pushes it after the Reset arm (shrink-wrapped); tried: manual SetCurrentScreen x2 orders, Refresh via local pointer, three Reset stand-ins (asm xor esi/edi, two live locals)
-// Returns true (al = 1).
 // Opens the prompt: the first page, with the number of saves found on the selected unit.
 bool CPopupView::Show()
 {
@@ -130,6 +128,7 @@ void C_vt_003AC0E8::Slot0()
 }
 
 // FUNCTION: 0x00070e60
+// An event of the save system while the search runs: 0x2F too little space, 0x2E, 0x37 and 0x3A the search is over.
 void CPopupView::Notify(int id)
 {
     if (m_result == 0) {
@@ -151,8 +150,8 @@ void CPopupView::Notify(int id)
 }
 
 // FUNCTION: 0x00070ed0 ?Start@CPopupView@@QAEXXZ
-// Shows the current prompt text for m_result (0/1 the question, 2 and 3 the results, 4 the
-// not-enough-space message with the missing amount) in the big prompt widget.
+// Shows the message for m_result in the message box: 0 and 1 the search, 2 its result, 3 too little space with the
+// missing number of blocks, 4 the question before the dashboard is started.
 void CPopupView::Start()
 {
     if (g_widgetMgr.m_w68F0.m_active)
@@ -189,7 +188,7 @@ void CPopupView::Start()
     }
 }
 
-// (q38x) A place and a size that three more screens of the game have too; nothing reads them.
+// A place and a size that three more screens of the game have too; nothing reads them.
 #include "core/vec2.h"
 CVec2 g_unread4025F0(250.0f, 100.0f);                    // 0x004025F0
 CVec2 g_unread4025F8(350.0f, 280.0f);                    // 0x004025F8

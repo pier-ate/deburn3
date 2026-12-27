@@ -1,5 +1,4 @@
-// C_vt_003AC09C: the game's source file of row 218 of config/xcu/header_profiles.csv. Part of screens_019.cpp until q2x (tools/filesplit.py; the evidence is in
-// config/xcu/row_functions.csv).
+// The screen for changing the profile's name on the on-screen keyboard (C_vt_003AC09C).
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -23,7 +22,7 @@
 #include "core/consts/distances.h"
 #include "core/consts/layout.h"
 
-// The file's own constants, in the game's order: the tables and texts further down, or none (row 218 of config/xcu/header_profiles.csv).
+// The file's own constants, in the game's order: none.
 
 // Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
 inline float UnplacedConstants218(float r) { return r * krPopupWidth; }
@@ -69,10 +68,8 @@ bool C_vt_003AC09C::Show()
 }
 
 // FUNCTION: 0x0007ec80 ?Slot0@C_vt_003AC09C@@UAEXXZ
-// The game merges the left/right cue tails at the FIRST copy (the CE140 arm jumps back): one if / else if
-// chain with no `return` in the arms (esc108 rule; esc109).
-// The page menu of the name-entry keyboard (screen phase 5): the d-pad moves the page cursor,
-// accept selects, the page buttons switch pages and back leaves the screen.
+// The keyboard's input (screen phase 5): the d-pad moves the cursor, accept types, the page buttons switch
+// pages and back leaves the screen. Must stay one if / else if chain without `return` in its arms.
 void C_vt_003AC09C::Slot0()
 {
     if (g_feFade.m_phase != 5)

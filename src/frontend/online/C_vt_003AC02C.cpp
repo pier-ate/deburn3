@@ -1,5 +1,5 @@
-// C_vt_003AC02C: the game's source file of row 246 of config/xcu/header_profiles.csv. Part of eatos.cpp until q2x (tools/filesplit.py; the evidence is in
-// config/xcu/row_functions.csv).
+// The form for an EA account (COnlineScreen3AC02C): name, password, its confirmation, e-mail address and two yes/no
+// answers. `flag` marks an account that exists already: its name can't be changed.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -23,7 +23,7 @@
 #include "core/consts/distances.h"
 #include "core/consts/layout.h"
 
-// The file's own constants, in the game's order: the tables and texts further down, or none (row 246 of config/xcu/header_profiles.csv).
+// The file's own constants, in the game's order: none.
 
 // Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
 inline float UnplacedConstants246(float r) { return r * krPopupWidth; }
@@ -51,7 +51,7 @@ inline float UnplacedConstants246(float r) { return r * krPopupWidth; }
 
 extern const float krItemTextCentreX[9];  // 0x00572104 the scale per item type
 
-// Layout of the second terms screen (COnlineScreen3AC02C) as 0x8DCA0 fills it.
+// The form's fields.
 struct SEaFormView
 {
     char           m_00[4];
@@ -109,8 +109,8 @@ void SEaEntry::Init(int textId, char flag, int v)
 }
 
 // FUNCTION: 0x0008dca0
-// Makes the second terms (account form) screen current: text buffers for the name, the masked password
-// and confirmation and the e-mail, then the form's menu.
+// Makes the form the current screen: text buffers for the name, the masked password and confirmation and the
+// e-mail, then the form's menu.
 bool __stdcall EaFormShow(COnlineScreen3AC02C *screen, bool flag)
 {
     SEaFormView *s = (SEaFormView *)screen;
@@ -190,21 +190,19 @@ bool __stdcall EaFormShow(COnlineScreen3AC02C *screen, bool flag)
             g_widgetMgr.m_w0B9C.SetItem(5, on, krItemTextCentreX[6]);
         }
     }
-    g_widgetMgr.m_w0B9C.SetItemEnabled(6, screen->IsFormValid());   // CheckForm, expanded here
+    g_widgetMgr.m_w0B9C.SetItemEnabled(6, screen->IsFormValid());   // CheckForm, written out
     s->state = 0;
     g_widgetMgr.m_w0F40.Func_CD7F0();
     return true;
 }
 
 // FUNCTION: 0x0008e0c0 ?Slot0@COnlineScreen3AC02C@@UAEXXZ
-// (esc67: matches once Func_D5DA0 takes the mask as one unsigned __int64 (`*d | 4` loads lo then hi). The harness
-// needs config/function_starts_vtable_agent.csv without the false start 0x8E800 or its window stops at the jump table.)
 // Per-frame update in phase 5 for the account form. State 0: the form's list (up/down move, left/right
 // edit the entry under the cursor, accept on the last entry leaves, back goes back); 1: the keyboard
-// (as the lobby name screen's); 2: the error prompt; 3: waits for the account request. this = EBP.
+// (as the lobby name screen's); 2: the error prompt; 3: waits for the account request.
 void COnlineScreen3AC02C::Slot0()
 {
-    CONV_ALIGN_NEED();                  // the original realigns (`and esp,-8`) with no local of its own
+    CONV_ALIGN_NEED();                  // ONLY-MATCHING
     SEaFormView *s = (SEaFormView *)this;
     if (g_feFade.m_phase != 5)
         return;
@@ -377,7 +375,7 @@ void COnlineScreen3AC02C::Slot0()
         return;
     }
     case 3:
-        CLobbyClient *lobby = &g_netSession.m_lobby;    // a virtual call (slot 3), not devirtualised
+        CLobbyClient *lobby = &g_netSession.m_lobby;    // must stay a pointer: the call below stays virtual
         switch (lobby->GetRequestStatus()) {
         case 0:
             return;
@@ -419,11 +417,9 @@ void COnlineScreen3AC02C::Slot0()
 }
 
 // FUNCTION: 0x0008e8d0 ?Func_8E8D0@COnlineScreen3AC02C@@
-// j1o 10 -> MATCH: cases 1 and 2 each end in their own SetItemEnabled + return instead of `goto check`. VC merges the
-// copies backwards, so the call's ESI / EDI set-up comes out in the game's order, and the prompt text moves to EDI.
-// (Older: i8o 142 -> 10: BadEntry expanded per error, CheckForm and return in each arm instead of one hand-made tail (VC merges them as the game does). Left: the length failures' text / button index in EDI / EBP (ours swapped), ESI / EDI set-up order before the last SetItemEnabled. History: ~116 of ~446 lines differ: the game keeps ONE prompt tail (text in EBP) at the last-char e-mail copy with the strchr-failure copy after the ret jumping back into it; ours merges the tail at the last copy and keeps text in ECX, and the length-fail tail uses EDI/EBP swapped; tried: goto prompt with break/badmail label, g_fe_550E8C escape (fixed the store order))
 // The typed text was accepted: stores it in the field the form is on (0 name, 1 password, 2 its
 // confirmation, 3 e-mail) and checks it. A bad entry shows a message; otherwise the form can go on.
+// Every error must end in its own check and return.
 void COnlineScreen3AC02C::Func_8E8D0()
 {
     SEaFormView *s = (SEaFormView *)this;
@@ -468,7 +464,7 @@ void COnlineScreen3AC02C::Func_8E8D0()
             return;
         }
         BadEntry(s, 0x3D6);
-        g_widgetMgr.m_w0B9C.SetItemEnabled(6, IsFormValid());   // CheckForm, expanded here
+        g_widgetMgr.m_w0B9C.SetItemEnabled(6, IsFormValid());   // CheckForm, written out
         return;
     }
     case 2: {
@@ -493,7 +489,7 @@ void COnlineScreen3AC02C::Func_8E8D0()
             return;
         }
         BadEntry(s, 0x3D6);
-        g_widgetMgr.m_w0B9C.SetItemEnabled(6, IsFormValid());   // CheckForm, expanded here
+        g_widgetMgr.m_w0B9C.SetItemEnabled(6, IsFormValid());   // CheckForm, written out
         return;
     }
     case 3: {
@@ -522,7 +518,7 @@ void COnlineScreen3AC02C::Func_8E8D0()
 ok:
     s->state = 0;
     g_widgetMgr.m_w0F40.Func_CDDD0(false, 0);
-    g_widgetMgr.m_w0B9C.SetItemEnabled(6, IsFormValid());       // CheckForm, expanded here
+    g_widgetMgr.m_w0B9C.SetItemEnabled(6, IsFormValid());       // CheckForm, written out
 }
 
 // FUNCTION: 0x0008eec0 ?FinishForm@COnlineScreen3AC02C@@

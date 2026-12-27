@@ -1,5 +1,5 @@
-// C_vt_003AC120: the game's source file of row 168 of config/xcu/header_profiles.csv. Part of flow_018.cpp until q2x (tools/filesplit.py; the evidence is in
-// config/xcu/row_functions.csv).
+// Menu-flow state between the choice of an event and its start (C_vt_003AC120): shows a hint before the first event of a
+// kind.
 #include "core/consts/barrier.h"
 #include "core/consts/frametime.h"
 #include "core/consts/units.h"
@@ -44,8 +44,8 @@
 #include "game/eventrequest.h"
 #include "profile/calculateddata.h"
 
-// One tally of a region (0 US, 1 EU, 2 Asia); kind 0 = events, 1 = vehicles. The switch folds away, but its result
-// variable keeps every value in a register of its own.
+// The medals of one level in a region (0 US, 1 EU, 2 Asia); kind 0 = races, 1 = crash events. Must stay a switch with
+// the variable `n`.
 static __forceinline int MedalCount(int region, int kind, int level)
 {
     int n;
@@ -63,11 +63,11 @@ static __forceinline void AddRegionMedals(int &n, int region, int kind)
     n += MedalCount(region, kind, 2);
     n += MedalCount(region, kind, 3);
 }
-// All medals of one kind; the game reads US, Asia, EU (0x6BC9A, 0x6BD9A).
+// All medals of one kind. The order US, Asia, EU must stay (0x6BC9A, 0x6BD9A), and the exchange in the first arm.
 static __forceinline int TotalMedals(int kind)
 {
     int n = 0;
-    if (kind == 1) {    // g1: the vehicle tally's first two operands the other way round (loads 0x44D1DC, 0x44D1E0)
+    if (kind == 1) {    // level 2 before level 1 (0x44D1DC, 0x44D1E0)
         n += MedalCount(0, kind, 2);
         n += MedalCount(0, kind, 1);
         n += MedalCount(0, kind, 3);
@@ -88,13 +88,9 @@ struct SHintFlags
 };
 
 // FUNCTION: 0x0006bc40 ?OnMessage@C_vt_003AC120@@
-// Matching (h19c): the tallies are read through an inline getter with a switch and a result local (all nine load through
-// registers and add in source order; a plain indexed getter gives 96), one `n +=` per tally; the "first time" value sits
-// in a bool local, stored after the seen flag (the other order leaves `sete dl`). Arms in the game's order 0, 3, 5, 2 with
-// Start() called in case 3 and case 5; language cases in jump-table order.
-// State at g_menuFlow+0x4B8, entered when an event starts: the first time a kind of event is played
-// (the profile counters are all 0) it shows a hint message (0x86F70) and waits for it; otherwise, and
-// when the message is closed, it starts the event (CEventRequest::Start).
+// State at g_menuFlow+0x4B8, entered when an event starts: while the profile has no medal for that kind of event it
+// shows a hint message once (0x86F70) and waits for it; otherwise, and when the message is closed, it starts the
+// event (CEventRequest::Start). The order of the cases and of the stores to the flags must stay.
 void C_vt_003AC120::OnMessage(int msg, int a, int b, int c)
 {
     SHintFlags *flags = (SHintFlags *)m_data;
@@ -118,7 +114,7 @@ void C_vt_003AC120::OnMessage(int msg, int a, int b, int c)
                 bool first = !flags->seenA;
                 flags->seenA = true;
                 flags->show = first;
-                switch (g_language) {   // cases in the game's arm order (jump table 0x6C0FC)
+                switch (g_language) {   // cases in the game's order (jump table 0x6C0FC)
                 case 10: g_flowMessage.style = 0x0A; break;
                 case 11: g_flowMessage.style = 0x11; break;
                 case 5:  g_flowMessage.style = 0x10; break;
@@ -158,7 +154,7 @@ void C_vt_003AC120::OnMessage(int msg, int a, int b, int c)
         return;
     }
     case 5:
-        switch (b) {   // `sub eax,0; je; sub eax,2; jne` (0x6BFB1)
+        switch (b) {   // the message was closed (0x6BFB1)
         case 0:
         case 2:
             g_eventRequest.Start();

@@ -1,5 +1,5 @@
-// Front-end car-select screen TU (config/tu_split.csv tu 189, 0x73CE0-0x74750; headers
-// H1 H2 H3 H5 H4 H6). Placeholder names.
+// The screen that picks one of the 100 crash junctions from a list ("1. <name>" ...), used by multiplayer crash modes.
+// The code calls the junctions "vehicles" (g_vehicleIds, GetPickedVehicle).
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -23,7 +23,7 @@
 #include "core/consts/distances.h"
 #include "core/consts/layout.h"
 
-// The file's own constants, in the game's order: the tables and texts further down, or none (row 195 of config/xcu/header_profiles.csv).
+// The file's own constants, in the game's order: none.
 
 // Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
 inline float UnplacedConstants195(float r) { return r * krPopupWidth; }
@@ -47,24 +47,20 @@ inline float UnplacedConstants195(float r) { return r * krPopupWidth; }
 #include "frontend/C_vt_003AB5D8.h"       // g_iconRects, g_feArrowTexture
 #include "frontend/fesprite.h"          // Draw2DImage
 
-// ---- screens_007.cpp until q2x (tools/filemerge.py) ----
 // FUNCTION: 0x00073c60
-// Called from the game-mode code at 0x2628C.
+// Leaves the current screen; called by the game modes.
 void FeExitScreen()
 {
     BeginScreenExit(true);
 }
-// ---- end of it ----
 
 
-UTF16 *__fastcall FormatVehicleSlotText(int unused, int index);   // 0x00074680 (index=EDX)
+UTF16 *__fastcall FormatVehicleSlotText(int unused, int index);   // 0x00074680
 #define g_fe_559F8C IN_OBJECT(g_screenMgr, 0xbfc, char (*)[])  // 0x00559F8C
 
-// esc483: Start expands CB3ScrollVSelectComponent::Setup 0xE2D80 completely, with the sprite Allocs
-// (0x1C1580 free-list take), CFeSprite::SetImage, MoveBar(0) and CFeSpriteSetup::SetupBar 0xFB810 all
-// inline; the only call left is Func_E3140 per row. The copies below follow src/frontend/widgets/
-// C_vt_003AB588.cpp (Setup, SetupSetImage, SlideBar) and SetupBar; the inlined width reads 0x56A8CC where
-// the out-of-line Setup reads 0x571890.
+// Start contains the whole set-up of the scrolling menu (CB3ScrollVSelectComponent::Setup 0xE2D80, with the sprite
+// allocation 0x1C1580 and SetupBar 0xFB810) as inlined code. The Start... helpers below are those functions written
+// out again; see src/frontend/widgets/C_vt_003AB588.cpp for the originals.
 extern const float krLeftMenuArrowPositionX;  // 0x005718E0
 extern const float krLeftRowX;  // 0x0057191C
 extern const float krMenuLeftBarMidY;  // 0x00571970
@@ -75,7 +71,7 @@ extern const float krRowPitch;  // 0x005718AC the row pitch
 
 static __forceinline CFeBlock *StartTakeBlock(CFeHeapLayer *l)
 {
-    // matching (i3s): the heap through the layer, the used list through its own pointer
+    // The heap must be reached through the layer, the used list through a pointer of its own.
     CFeBlock *block = l->blocks.heap->freeList;
     if (!block)
         return 0;
@@ -94,8 +90,7 @@ static __forceinline CFeBlock *StartTakeBlock(CFeHeapLayer *l)
     return block;
 }
 
-// m26w: the layer comes as its byte offset in the layer table (layer * sizeof(CFeHeapLayer)): once the caller turns its
-// variable into the offset in place, the table is the base of the address as in the game (31 -> 25)
+// `offset` is the layer's byte offset in the layer table; must be so.
 static __forceinline CFeSpriteDef *StartNewSprite(int parent, int offset)
 {
     CFeBlock *block = StartTakeBlock((CFeHeapLayer *)((char *)g_feFade.m_texDict.m_layers + offset));
@@ -130,9 +125,9 @@ static __forceinline void StartSetupBar(CFeSpriteSetup *bar, const CVec2 *anchor
                                         float width, float a, float b, const CVec4 *colour)
 {
     CVec2 size(width, g_barHeight);
-    // matching (m38x, 25 -> 2): equal arms; the compare leaves no code, but `a` gets its register before the bar height
+    // ONLY-MATCHING: the ternary decides nothing, both arms are the same.
     bar->invSize = CVec2(a > b ? 1.0f / size.x : 1.0f / size.x, 1.0f / size.y);
-    float *range = (float *)&bar->m_28;     // matching (i5s, 60 -> 37): both ends through one pointer
+    float *range = (float *)&bar->m_28;     // both ends must go through one pointer
     range[0] = a;
     range[1] = b;
     bar->pos = *anchor - size * *pivot;
@@ -153,7 +148,7 @@ static __forceinline void StartSlideBar(CB3ScrollVSelectComponent *w, float t)
     float diff = slid - top;
     CVec2 pivot(0.0f, 0.5f);
     CVec2 anchor(diff * -0.5f, (float)idx * krRowPitch + w->Raw<float>(0x40));
-    float gain = w->Raw<MATCH_VOLATILE float>(0x4C);     // matching (k4s, 37 -> 31): loaded before +0x44
+    float gain = w->Raw<MATCH_VOLATILE float>(0x4C);     // ONLY-MATCHING: volatile, so it is loaded before +0x44
     float a = w->Raw<float>(0x44) - gain * rowTop;
     StartSetupBar(((CFeSpriteSetup *)w->Raw<void *>(0x38)), &anchor, &pivot, 640.0f + diff, a, slid, &g_feFade.m_white);
 }
@@ -173,8 +168,7 @@ static __forceinline void StartScrollSetup(CB3ScrollVSelectComponent *w, CFeList
     w->Raw<char>(0x58) = 7;
     w->Raw<CFeListPos *>(0xC) = list;
     w->Raw<CMenuItem *>(0x10) = items;
-    // esc632 behaviour fix: true here, unlike Setup 0xE2D80's false (the game's Start stores
-    // `mov byte ptr [0x550c16], 1` at 0x73F7B, w = 0x550BBC, before the Func_E3140 row loop, which reads it).
+    // true here, unlike in Setup 0xE2D80 itself; Func_E3140 below reads it.
     w->Raw<bool>(0x5A) = true;
     w->Raw<char>(0x59) = 3;
     w->Raw<int>(0x3C) = -1;
@@ -184,7 +178,7 @@ static __forceinline void StartScrollSetup(CB3ScrollVSelectComponent *w, CFeList
         w->Raw<CFeSpriteDef *>(0x14 + i * 4) = StartNewSprite(tex, layer1 * sizeof(CFeHeapLayer));
         w->Func_E3140(i);
     }
-    layer *= sizeof(CFeHeapLayer);          // m26w: from here on the byte offset
+    layer *= sizeof(CFeHeapLayer);          // from here on the byte offset
     w->Raw<CFeSpriteDef *>(0x30) = StartNewSprite(tex, layer);
     w->Raw<CFeSpriteDef *>(0x34) = StartNewSprite(tex, layer);
     float y = (float)(w->Raw<char>(0x58) - 1) * krRowPitch * slide + w->Raw<float>(0x40) - krVSelectScrollArrowOffset;
@@ -212,25 +206,10 @@ static __forceinline void SetItem(C_vt_003ABEBC::Item *item, const UTF16 *text, 
     item->locked = locked;
 }
 
-// FUNCTION: 0x00073ce0 ?Start@C_vt_003ABEBC@@QAE_N_NHHH@Z (m38x 25 -> MATCH, 69 builds: the zero and the pitch follow from the bar's tail: `a` had to be coloured before g_barHeight, one more use in equal arms does it (StartSetupBar, 25 -> 2); three never-run bar slides in front are the symbols that turn the row loop's two addresses (2 -> 0). HISTORY: m35x 25 unchanged, 12 builds: dead reads of the table, the offset or the pitch 25, the row offset in front of the loop under two names 145. m31w 25 unchanged, 22 builds: 190 to 640 more symbols (rule 211, 66 to 221 dead locals) turn the row loop's two addresses: 23, so an inlined layer of the original is missing; nothing turns XMM4 / XMM5 (names, zero and pitch declared, read or used otherwise 25-107). m26w 31 -> 25, 30 builds: `layer` becomes the byte offset in place after the row loop; left: the row loop's two addresses (`layer1` in place is folded into layer * 16 + 16, 145) and pitch / zero in each other's XMM5 / XMM4 (slide as a parameter, literal, re-read, declared earlier: 25-54). m22w 31 unchanged, 17 builds: never-run StartNewSprite / StartSlideBar / StartScrollSetup in front and the layer offsets as locals in four orders, all 31. k4s 37 -> 31: volatile read of the bar's gain fixes
-// the tail; left: XMM4/XMM5 exchanged between the zero and the pitch, the index order in the four block takes. i3s 127 -> 60: the early pop after sprintf is the
-// NEXT callee's aligned entry (Utf8ToUnicode holds an 8-aligned object: ALIGN_NEED in the driver, 116; the whole-program
-// link scored 116 already); the row entry through SetItem, the taken block's heap / used list through two pointers, the
-// bar's vectors in MoveBar's order (60). Left: [edx+eax+4] index order in the four block takes (9 address forms, no
-// change) and the bar tail (gain kept in a register, 21 forms no change). i2d 127 unchanged, 33 forms: the game pops sprintf's arguments at once, no form of the call does that here. h15d 127 unchanged, 12 forms (gain / a products, index order, locked / text order): the game cleans the stack right after sprintf here and in 0x57040 only, cause unknown. h11d 326 -> 127: the menu set-up in the form of the matched Setup 0xE2D80 (SetImage takes its vectors by const reference, MoveBar as its own inline), the list through StartSetList, items by index, driver escapes &g_feArrowTexture. Left: `add esp,0xc` right after sprintf, the bar tail's XMM homes. Older: w52i: returns bool true as the game (`mov al,1` at 0x74441 before the epilogue; callers 0x6A11C / 0x6B3EC / 0x6B469 / 0x6B557 / 0x6C8F5 ignore AL, 0x6A11C is `call; pop esi; ret`), return type in the decorated name; w52d 571 -> 456 (insns 460 vs 466): StartSetImage takes pivot and size as FOUR FLOATS (CVec2 is align(8): by-value C2719) and builds its CVec2s inside, instead of const CVec2 * to the caller's locals: the pointer form kept both locals in stack memory (+0x28/+0x2c temps) where the game folds the (17,9)/(0.5,0.5) constants into XMM; scalar `pos` gave the same code (left as a pointer). Left: sprintf pop (`add esp,0xc` before push 0x1e), the zero register EDI/EBX in the Alloc compares (`cmp ecx,edi` vs ours `test`), index slot [esp+0x14] (game) vs [esp+0x10], XMM numbering/scheduling in the bar tail. w49u 602 -> 571: the `t.empty[0] = 0` store dropped (the game stores only t.str = 0 before sprintf; Utf8ToUnicode writes the terminator); no effect: the real Utf8ToUnicode leaf in the driver, PIN_FUNC(sprintf) as screens_019's driver, a named `nil` pointer for the Alloc compares (const-folded), count stored before pos (597, worse); left: the game pops sprintf's 12 bytes at once (`add esp,0xc` before `push 0x1e`) while ours defers it to one `add esp,0x10` after Utf8ToUnicode (lea offsets +0xC), the zero register EDI in the Alloc compares (ours keeps (layer+1)*16 in EDI, the game in [esp+0x18]). w23d: returning bool (header screenmgr.h `bool Start(..)` + 3 driver stand-ins in flow_014/flow_018/C_vt_003AC1F0) 602 -> 598 only; an uninitialised first argument for FormatVehicleSlotText(dummy, i) loads ECX from a slot (607); the zero register: the game uses EDI (xor edi,edi) for the Alloc compares after `this` is spilled; older: esc483 1476 -> 603: Setup 0xE2D80 expanded through the TU-local StartScrollSetup copy (Allocs, SetImage, MoveBar(0), SetupBar all inline, Func_E3140 the only call; conv now SAME), one SetText per title arm with g_textBank in a local (the game tail-merges the calls), IsLocked, `index` is the one counter from the start, the id compared as two dwords; left: the ECX the game leaves unset for FormatVehicleSlotText's dummy (ours xor ecx), tex spilled/layer in EBX vs ours swapped, the game's 0 register (EDI) in the Alloc compares, SetImage size stores +0xC before +8, MoveBar's t=0 read from .rdata while slide is XMM4; the trailing `mov al, 1` suggests Start returns bool (0x6A121 caller tail); id (b, c) is really one CgsID param (callers push a 64-bit pair))
-// w61b 452 -> 397 (insns 467 vs 466): (1) StartScrollSetup keeps `int layer1 = layer + 1` as its own local for the row
-// Allocs: VC otherwise folds (layer + 1) * 16 into layer * 16 + 16 and holds layer * 16 in EDI, which pushed the zero
-// register into EBX across the whole function (the game keeps `layer` in EBX, shifts layer1 per use and re-zeroes EDI
-// inside each inlined Alloc): 452 -> 433; (2) harness: Func_E3140's stand-in clobbers only XMM0-3/ECX/EDX (the game's
-// body writes no more: xmmclobber.py) through a call-free noinline __asm helper instead of the opaque g_ssClob(), so the
-// pitch and zero stay in XMM across the row loop as the game's: 433 -> 409 (a store through an unknown pointer in the
-// stand-in turned its `this` into ECX: conv DIFF); (3) harness: PIN_FUNC(FormatVehicleSlotText) dropped, the real body is
-// in the TU and LTCG gives it EDX only (conv SAME) with no `xor ecx,ecx`: 409 -> 397. Left: sprintf pop (`add esp,0xc`
-// before `push 0x1e`), tex in ECX (game) vs EDX, XMM numbering of pitch/zero (game XMM5/XMM4, ours XMM7), the arrow
-// images' CVec2 temp stores and the size constants' load positions.
-// Opens the car-select screen: the 100 vehicle slots (plus the optional "any" row) with their
-// texts and lock flags, the title ("Select a car" or "Car n"), the menu bar and the prompts.
-// `flag` adds the "any" row first; `id` (b, c) is the vehicle that gets the cursor.
+// FUNCTION: 0x00073ce0 ?Start@C_vt_003ABEBC@@QAE_N_NHHH@Z
+// Opens the screen: the 100 junctions (after an optional "random" row) with their texts and lock flags, the title
+// (one of three, or with the number a + 1 in it), the menu bar and the prompts.
+// `flag` adds the "random" row; (b, c) are the halves of the id that gets the cursor.
 bool C_vt_003ABEBC::Start(bool flag, int a, int b, int c)
 {
     if (g_feFade.m_screen == (void *)g_fe_559F8C) {
@@ -283,13 +262,10 @@ bool C_vt_003ABEBC::Start(bool flag, int a, int b, int c)
         WStrFormat(buf, fmt, t.str ? t.str : t.empty, 0, 0, 0);
         g_widgetMgr.m_w0A98.SetText(0xE, buf);
     }
-    // esc483 behaviour fix: the game sets the list position/count before the menu set-up (0x73EB9..0x73EF1:
-    // pos = the picked entry, count = rows written); the draft passed m_list unset.
     StartSetList(&m_list, m_04, index);
     StartScrollSetup(&g_widgetMgr.m_w0C8C, &m_list, (CMenuItem *)&m_items[0], g_feFade.m_texDict.m_textureId);
 #if defined(_M_IX86) && _MSC_VER < 1400
-    // matching (m38x, moved here by o4x, 2 -> 0): never run and no code; 2 or 3 slides behind the set-up give the row loop's layer offset a
-    // symbol number that puts the layer table first in the sum (rule 211). In front of it they also move `layer` itself (0 -> 6).
+    // ONLY-MATCHING: never run and leaves no code, but decides the order of a sum above. Must stand behind the set-up.
     if (0) {
         StartSlideBar(&g_widgetMgr.m_w0C8C, 0.0f);
         StartSlideBar(&g_widgetMgr.m_w0C8C, 0.0f);
@@ -302,9 +278,8 @@ bool C_vt_003ABEBC::Start(bool flag, int a, int b, int c)
 }
 
 // FUNCTION: 0x00074450
-// (esc67: matches once Func_D5DA0 takes the mask as one unsigned __int64: the lo-then-hi loads follow from the u64 local)
-// Car-select screen update (virtual slot 0): while idle, Accept picks the entry (when it isn't locked),
-// Back leaves, Up/Down move the cursor; the prompt overlay then shows the entry's lock state.
+// The screen's update (virtual slot 0): while idle, Accept picks the entry (when it isn't locked),
+// Back leaves, Up/Down move the cursor; the prompt bar shows the select button only for an unlocked entry.
 void C_vt_003ABEBC::Slot0()
 {
     if (g_feFade.m_phase != 5)
@@ -351,7 +326,7 @@ void C_vt_003ABEBC::Slot0()
 }
 
 // FUNCTION: 0x00074640
-// The vehicle the screen has picked; entry 0 of the random list is "any unlocked vehicle".
+// The junction the screen has picked; entry 0 of a list with a "random" row is any unlocked one.
 CgsID GetPickedVehicle(const SVehiclePick *picker)
 {
     if (picker->m_random) {
@@ -362,7 +337,7 @@ CgsID GetPickedVehicle(const SVehiclePick *picker)
     return g_vehicleIds[picker->m_index];
 }
 
-// Takes `count` characters from the front-end text heap (inline in FormatVehicleSlotText; ddc's form).
+// Takes `count` characters from the front-end text heap.
 static __forceinline UTF16 *AllocFeText(int count)
 {
     UTF16 *p = g_feFade.m_strings.m_next;
@@ -370,9 +345,9 @@ static __forceinline UTF16 *AllocFeText(int count)
     return p;
 }
 
-// FUNCTION: 0x00074680 (index arrives in EDX via a __fastcall dummy first param: PIN_FUNC in the driver; esc245: ddc's AllocFeText/WStrLen form)
+// FUNCTION: 0x00074680
 // Builds "<[-]index + 1>. <name>" in the front-end text heap and returns it; the name is text 0x5AD +
-// index (0x47B for a negative index).
+// index (0x47B for a negative index). The unused parameter must stay.
 UTF16 *__fastcall FormatVehicleSlotText(int unused, int index)
 {
     const UTF16 *name = g_textBank->strings[index >= 0 ? index + 0x5AD : 0x47B];

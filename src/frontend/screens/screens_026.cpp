@@ -1,5 +1,5 @@
-// Front-end screen g_screenMgr.m_s0D28 (C_vt_003ABE3C) and neighbours (config/tu_split.csv tu 235,
-// 0x87600-0x89950). Only the small helpers are decompiled so far.
+// The screen after an event (C_vt_003ABE3C, g_screenMgr.m_s0D28): results and statistics, with a small menu (next
+// round, retry, quit ...) or, online, prompts and a countdown until everybody has finished.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -52,11 +52,11 @@
 #include "cg1/wstring.h"
 #include "cg1/unicode.h"
 
-// The file's own constants, in the game's order (row 236 of config/xcu/header_profiles.csv). The names of the derived ones decide the .bss order (tools/ownconsts.py fit).
+// The file's own constants, in the game's order.
 const float krHintTextTop        = 340.0f;
 const float krSessionWaitSeconds = 115.0f;
 
-// Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file (q37x).
+// Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
 inline float UnplacedConstants236(float r) { return r * krSessionWaitSeconds; }
 
 
@@ -74,8 +74,7 @@ static __forceinline void SetPromptBar(int textId, int style)
     g_widgetMgr.m_w0E70.SetPromptTexts(7, text, button1, button2, style, false);
 }
 
-// One prompt-list row: text, not enabled, not highlighted (esc545: through this setter the induction pointer is the
-// game's EDI+0xD and the constant 8 is no longer hoisted into EBX).
+// One row of the menu: text, not enabled, not highlighted. Must be a helper.
 static __forceinline void SetMaskItem(CMenuItem *it, const unsigned short *text)
 {
     it->text = text;
@@ -88,10 +87,9 @@ static __forceinline void SetMaskItem(CMenuItem *it, const unsigned short *text)
 #include "game/racers.h"                // g_raceState
 
 // FUNCTION: 0x00087600
-// Rebuilds the prompt list from the rows the front end shows (g_frontEndRequest+0x24 bits 1, 2,
-// 4 and 8: one list entry each) and re-lays out the vertical menu (the help bar decides its place).
-// h1l: an if / else with SetMaskItem in each arm (a `?:` argument put count and the text in each other's register, 55);
-// no local for the item array (esc409).
+// Rebuilds the menu from the rows the game asked for (g_frontEndRequest+0x24 bits 1, 2, 4 and 8: one entry each, with
+// its result code in m_pad2c) and places it; `flag` puts it lower and narrower, under the event's figures.
+// Must be an if / else with SetMaskItem in each arm.
 void CMaskScreenView::Func_87600(bool flag)
 {
     if (!m_4b)
@@ -99,7 +97,7 @@ void CMaskScreenView::Func_87600(bool flag)
 
     int count = 0;
     for (unsigned bit = 1; bit < 0x10; bit <<= 1) {
-        switch (g_frontEndRequest.m_promptRows & bit) {  // esc389: 0x463C9C (+0x24), not +0x1C
+        switch (g_frontEndRequest.m_promptRows & bit) {  // 0x463C9C (+0x24)
         case 0:
             continue;
         case 1:
@@ -147,7 +145,7 @@ void CMaskScreenView::Func_87600(bool flag)
 }
 
 // FUNCTION: 0x000877d0 ScreenSetMask
-// (esc5: the dead push ecx/pop ecx is the R7b alignment pad for RefreshButtons, see CONV_ALIGN_NEED there)
+// Sets which pad buttons the screen offers, and shows them in the prompt bar.
 void __stdcall ScreenSetMask(C_vt_003ABE3C *screen, unsigned __int64 mask)
 {
     CMaskScreenView *s = View(screen);
@@ -168,9 +166,10 @@ void Func_87830()
 }
 
 // FUNCTION: 0x00087860
+// Works out the prompt bar's buttons from the screen's state and opens the bar anew.
 void CMaskScreenView::RefreshButtons()
 {
-    CONV_ALIGN_NEED();                  // 0x877D0/0x87600/0x87790 keep esp aligned for this call (R7b)
+    CONV_ALIGN_NEED();                  // must stay: its callers 0x877D0, 0x87600 and 0x87790 align the stack for it
     unsigned __int64 mask = 0;
     if (g_fe_5A3759) {
         if (g_widgetMgr.m_w0AC4.m_active) {
@@ -200,23 +199,20 @@ void CMaskScreenView::RefreshButtons()
     g_widgetMgr.m_w0D80.Func_D4700(mask, 3);
 }
 
-// esc682 (esc568 wrapper; tools/hubscan.py depth-2 culprit of WStrFormat 0x1B2FF0's EBX): Init called
-// FormatTextArgs 0x7CC90 directly.
+// Init must call FormatTextArgs through this helper: called directly, functions further down take their parameters in
+// other registers.
 static __forceinline void MaskCaptionText(const int *args, unsigned short *out, const unsigned short *fmt,
                                           const int *rest)
 {
     FormatTextArgs(args, out, fmt, rest);
 }
 
-// FUNCTION: 0x00087900 (match_m20: m_49 branch = `else if (flag) {49=1; 4c=1} else {49=0; 4c=1}` (if/else inside one arm gave setne), caption bump allocation through a local; esc112: the fader block's lo/hi member reads)
-// The dead CVec4 gives the game's realign16 frame (alignscan: provider, entry not aligned); without it the
-// callers 0x87AD0/0x87B40/0x87BA0 pad and Init's this moves from EBX to the stack (R7d/esc43).
-// (0xC8F10 FeTitleSetStyle (frontend/widgetmgr.h) sets the caption style without a text.)
+// FUNCTION: 0x00087900
 // Opens the screen: `list` is the (position, count) pair of the menu list (null: none), `id` the
 // text id of the caption (>= 0xF90: no text).
 void CMaskScreenView::Init(bool a, const unsigned short *list, int id)
 {
-    { CVec4 align16; (void)align16; }
+    { CVec4 align16; (void)align16; }   // ONLY-MATCHING: makes the stack frame 16-byte aligned
     ((CScreen *)this)->MakeCurrent(a);
     m_48 = false;
     m_3c = 0.0f;
@@ -261,7 +257,7 @@ void CMaskScreenView::Init(bool a, const unsigned short *list, int id)
 
     CB3BackgroundComponent &fader = g_widgetMgr.m_w0000;
     fader.m_active = true;
-    // esc112: the layer numbers are separate member reads, +1 first, here after the m_active store (the game's order).
+    // Two separate reads, here and in this order.
     int lo = g_widgetMgr.m_w0000.m_layer + 1;
     int hi = g_widgetMgr.m_w0000.m_layer + 2;
     fader.m_64 = g_feFade.m_19fd;
@@ -295,6 +291,7 @@ void CMaskScreenView::Init(bool a, const unsigned short *list, int id)
 }
 
 // FUNCTION: 0x00087ad0
+// Opens the screen as the result page.
 bool CMaskScreenView::Func_87AD0(const unsigned short *list, bool a)
 {
     Init(a, list, g_frontEndRequest.m_resultTextId);
@@ -309,6 +306,7 @@ bool CMaskScreenView::Func_87AD0(const unsigned short *list, bool a)
 }
 
 // FUNCTION: 0x00087b40
+// Opens the screen as the statistics page, with the menu.
 bool CMaskScreenView::Func_87B40(const unsigned short *list, bool a)
 {
     Init(a, list, g_frontEndRequest.m_statsTextId);
@@ -386,15 +384,16 @@ bool CMaskScreenView::Func_87D30()
 extern struct CFeHelpText g_feHelp;  // 0x0046889C
 #define g_fe_46889C IN_OBJECT(g_feHelp, 0, CFeHelpText *)  // 0x0046889C
 
-// esc538: the flag goes through a setter so the `ready || m_48` value is materialised (AL) and stored once.
+// Must be a helper: the `ready || m_48` value is then made once and stored once.
 static __forceinline void SetW0D80Flag(bool b) { RawAt<bool>(&g_widgetMgr.m_w0D80, 0xAC) = b; }
 
-// FUNCTION: 0x00087de0 (history: was NONMATCHING; w3b permuter 28 -> 0: a dead `bank = g_textBank->strings` read at the top of the help arm (the game keeps the bank pointer in a register before the text pick) and the text store after list.pos; older notes: esc538 100 -> 28: the w0D80 flag store goes through a forceinline bool setter (SetW0D80Flag), so `ready || m_48` is materialised in AL and stored once; with that the zero constant lives in ECX only up to SetHelp and later tests are `mov al; test al,al` as the game (the zero register was a consequence of the per-path constant stores); the driver's SetArrow stand-in now takes this in EBX (two longer-lived locals, conv SAME; 100 -> 92 on its own). Left: the else arm loads m_28 into ECX (game EAX, then `mov ecx,this` before the store) and the m_48 copy after the join uses DL (game CL): 1 byte longer (`mov [abs],ecx` vs `a3`); tried esc538: m_28 through a local (28), a Release stand-in with a real store through this (it then takes ESI). esc387 115 -> 100 with a BEHAVIOUR FIX: the arrow switch reads 0x463D40 (g_frontEndRequest+0xC8), not m_1c (+0x1C); SetArrow's value is an int (the game pushes the full dword at +0x18); `ready = a && !b; w0D80.AC = ready || m_48;` (the game's shared `mov al,1` store; if/else arms 118, a char `!= 0` setne 121); help text stored before list.pos (game order). Left: ours stores the constant per path instead of one `mov [m],al`, and the zero register. Earlier: the `and esp,-8` frame, call set-ups and branch layout match; the game holds the zero constant in ECX only up to the SetHelp call and tests later bytes with `mov al,[m]; test al,al` / immediate 0, ours keeps zero in EBX for the whole body (cmp [m],bl; mov [edi+4d],bl; sub eax,ebx); tried: if/else vs `ready || m_48`, bool local init-false, stand-ins with ALIGN_NEED on SetHelp/SetArrow/Release)
-// Per frame while the screen runs (phase 5): shows or hides the help text when the status flag
-// changes, then (nobody on the pick list) resets the arrow and updates the active online player.
+// FUNCTION: 0x00087de0
+// Per frame while the screen runs (phase 5): shows or hides the help text when the status flag changes. While the
+// results are still being shown, accept hurries them on; after that the title's medal is set once and the screen
+// takes the active player's input.
 void C_vt_003ABE3C::Slot0()
 {
-    const unsigned short **bank;        // dead: only its load shapes the schedule (permuter new_var)
+    const unsigned short **bank;        // ONLY-MATCHING: set but never used
     CONV_ALIGN_NEED();
     CMaskScreenView *view = (CMaskScreenView *)this;
     bool ready = g_widgetMgr.m_w6620.m_active && !RawAt<bool>(&g_widgetMgr.m_w6620, 0x204);
@@ -406,7 +405,7 @@ void C_vt_003ABE3C::Slot0()
         if (view->m_48) {
             RawAt<short>(&g_widgetMgr.m_w0A98, 0x24) = 0xC1;
             bank = g_textBank->strings;
-            const unsigned short *help = g_textBank->strings[0xC1];   // esc142 help-bar form
+            const unsigned short *help = g_textBank->strings[0xC1];
             g_fe_46889C.list.pos = 0;
             g_fe_46889C.text = help;
             g_fe_46889C.list.count = 1;
@@ -426,7 +425,7 @@ void C_vt_003ABE3C::Slot0()
     }
     if (view->m_4d) {
         int dir;
-        switch (g_frontEndRequest.m_seriesMedal) {  // esc387: 0x463D40 (+0xC8), not +0x1C
+        switch (g_frontEndRequest.m_seriesMedal) {  // 0x463D40 (+0xC8)
         case 0:
             dir = 0;
             break;
@@ -446,11 +445,12 @@ void C_vt_003ABE3C::Slot0()
     view->Func_87F40(&g_onlinePlayers[g_onlineActivePlayer]);
 }
 
-// FUNCTION: 0x00087f40 ?Func_87F40@CMaskScreenView@@ (h6d 25 -> MATCH: the back arm's four stores once, before PlayFeBackSound(), with the timer read into its local before the flag and the stores in the order 557A68, timer, phase, flag. History: esc627: still 25;the game stores flag/557A68/timer/phase before the m_backStarted jne (both arms share them), but the stores written once before PlayFeBackSound() give 38 (flag, 3, timer, phase order) / 44 (phase first), and only the flag store hoisted above the test 38: the per-arm form stays best; esc259 38 -> 25 with ddc's body; earlier: only load scheduling: the game loads `mov al,[edi+4c]` / `movsx edx,[b38]` before the sound-flag test and the timer xmm0 after it, and indexes the signed bytes with ECX (ours EDX, shifting the jcc offsets by 1); ours loads the timer first; tried: BeginScreenExit helper vs open-coded stores with the pad in a local, CFeListPos pos index, 557A6C last, store order of flag/557A68, sv31_06: open-coded exit with g_onlinePlayers[4] for b38 and 557A6C stored last (38, same), 557A68 before the flag in the back arm (43); suspect: register preference, ours gives m_4c ECX and b38 EAX so the sfx-flag load is scheduled first; best score 38)
-// Per-frame input of the mask screen. With the session flag set the prompt of the screen's kind
+// FUNCTION: 0x00087f40 ?Func_87F40@CMaskScreenView@@
+// Per-frame input of the screen. With the online flag set the prompt of the screen's kind
 // (m_38: 0 results, 1 select, 2 confirm, 3 countdown) is polled; otherwise back leaves (when the
-// mask allows it), and with the button bar showing the pad moves the selection (+4 of the
-// signed bytes at +0x2C) or confirms, without it accept starts the fade-out.
+// mask allows it), and with the menu showing the pad moves the selection or confirms it (its result code
+// is one of the signed bytes at +0x2C), without it accept starts the fade-out.
+// In the back branch the two reads and the four stores must keep their order.
 void CMaskScreenView::Func_87F40(COnlinePlayerInput *player)
 {
     if (g_fe_5A3759) {
@@ -507,6 +507,7 @@ void CMaskScreenView::Func_87F40(COnlinePlayerInput *player)
 void Func_88720();
 
 // FUNCTION: 0x00088170
+// The "select" prompt: answer 5 goes back to the results, answer 4 leaves.
 void __stdcall Func_88170(CMaskScreenView *view)
 {
     if (RawAt<char>(RawAt<void *>(g_session, 0x1B8), 0x5D))
@@ -526,7 +527,7 @@ void __stdcall Func_88170(CMaskScreenView *view)
 void Func_88720();
 
 // FUNCTION: 0x00088230
-// The mask screen's prompt poll (stdcall, the view argument is unused): leaves (Func_88720) when
+// The "confirm" prompt (`view` is not used): leaves (Func_88720) when
 // the session flag is set or everyone finished; answer 5 goes to phase 4 (back sound), answer 4
 // to phase 3 (start sound).
 void __stdcall Func_88230(SMaskViewArg view)
@@ -551,13 +552,13 @@ void __stdcall Func_88230(SMaskViewArg view)
 }
 void Func_88720();
 
-// FUNCTION: 0x00088380 (CONV_ALIGN_NEED(): the alignment pad of its caller 0x87F40 needs this callee to hold an 8-aligned object; MATCH with it)
+// FUNCTION: 0x00088380
 // The countdown prompt: answer 1 leaves for phase 3 (state 0x45); otherwise the timer runs down
 // and the screen is left (Func_88720) when it expires or every player finished, else the
 // remaining time is formatted into the prompt text.
 void CMaskScreenView::PromptCountdown()
 {
-    CONV_ALIGN_NEED();
+    CONV_ALIGN_NEED();                  // must stay: the caller 0x87F40 aligns the stack for it
     if (g_widgetMgr.m_w0E70.Poll(0, true) == 1) {
         MarkPlayersPending4();
         g_widgetMgr.m_w0E70.Func_CCC90();
@@ -645,7 +646,7 @@ void CMaskScreenView::Func_88490(COnlinePlayerInput *player)
 
 // FUNCTION: 0x00088720
 // Leaves the screen: the session mode (slot 37 = 5) or the game owner flags the players, then the
-// fade-out phase starts and the confirm jingle plays once (PlayFeStartSound inlined).
+// fade-out phase starts and the confirm jingle plays once.
 void Func_88720()
 {
     CModeIface *mode = *(CModeIface **)((char *)g_session + 0x1B8);
@@ -659,12 +660,13 @@ void Func_88720()
 }
 
 // FUNCTION: 0x000887c0
+// Leaves the screen by itself 115 seconds after all players have finished.
 void CMaskScreenView::Func_887C0()
 {
     if (!NetAllPlayersFinished())
         return;
     m_3c += g_timeStep;
-    if (m_3c > 115.0f) {                // q33x: a plain number: 0x3A1234 is C_vt_003A975C.cpp's krShotFovWidest
+    if (m_3c > 115.0f) {                // must be a plain number
         if ((m_mask & 0x200000ui64) == 0x200000ui64) {
             Func_88720();
             return;
@@ -680,7 +682,7 @@ void CMaskScreenView::Func_887C0()
     }
 }
 
-// One row of g_onlineBoard as the reset below writes it (SOnlineBoardRow keeps the rest as padding).
+// One row of g_onlineBoard (SOnlineBoardRow keeps the rest as padding).
 struct SBoardRowReset
 {
     char  m_used, m_b1, m_b2, m_b3;     // +0x00
@@ -694,12 +696,11 @@ struct SBoardRowReset
 typedef char CheckSize_SBoardRowReset[sizeof(SBoardRowReset) == sizeof(SOnlineBoardRow) ? 1 : -1];
 extern UTF16 g_fe_467A28[9][5][35];                             // 0x00467A28
 
-// Layout constants of the leaderboard (the cell widths/heights are game data at 0x3EAFF4, the four
-// screen-rect floats are file-statics of this TU's data).
-extern float g_boardCellSizes[9];  // 0x003EAFF4 (b6x: a table of its own, not g_fe_3EAFEC's [2]-[10])
+// Layout constants of the online score table.
+extern float g_boardCellSizes[9];  // 0x003EAFF4
 extern const float krBoardAnchorX; extern const float krTableHeight; extern const float krBoardTop; extern const float krPanelSpan;  // 0x0056C570, 0x0056C59C, 0x0056C5BC, 0x0056C5C4
 
 // ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
 #include "core/startvalue.h"
-float g_boardCellSizes[9] = { 15.0f, 170.0f, 100.0f, 110.0f, 115.0f, 5.0f, 5.0f, 5.0f, 5.0f }; // 0x003EAFF4 (q25x: with krSessionWaitSeconds the rest becomes start-up code)
+float g_boardCellSizes[9] = { 15.0f, 170.0f, 100.0f, 110.0f, 115.0f, 5.0f, 5.0f, 5.0f, 5.0f }; // 0x003EAFF4 must be plain numbers
 // ==== end of data ====

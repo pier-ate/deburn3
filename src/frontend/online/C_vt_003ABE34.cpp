@@ -1,6 +1,5 @@
-// The Xbox Live sign-in / account screen C_vt_003ABE34 (config/tu_split.csv tu 274,
-// 0xB2FA0-0xB4650 (the first 0x10 bytes are the tail of 0xB2E50), .CRT$XCU segment 259: headers
-// H1 H2 H3 H5 H4 H6 H7).
+// The Xbox Live sign-in screen (C_vt_003ABE34): choose an account, type its passcode with the pad, wait for the
+// sign-in, and the messages when it fails.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -45,12 +44,12 @@
 #include "frontend/feheap.h"
 #include "render/graphicsmgr.h"
 
-// The file's own constants, in the game's order (row 272 of config/xcu/header_profiles.csv). The names of the derived ones decide the .bss order (tools/ownconsts.py fit).
+// The file's own constants, in the game's order. The names of the derived ones decide their order in memory: do not rename.
 const float krErrorTextHeight   = 32.0f;
 const float krMessageTextHeight = 32.0f;
 
 const CVec2 kErrorPosition(krMenuTotalWidth * 0.5f, 168.0f);            // 0x00405E90 320
-const CVec2 kErrorPivot(0.5f, 0.5f);                                    // 0x00405E98 (q38x: in the order of the addresses)
+const CVec2 kErrorPivot(0.5f, 0.5f);                                    // 0x00405E98
 const CVec2 kErrorPanelAnchor(64.0f, 112.0f);                           // 0x00405EA0
 const CVec2 kErrorPanelSize(513.0f, 225.0f);                            // 0x00405EA8
 const CVec2 kMessagePosition(krMenuTotalWidth * 0.5f, 168.0f);          // 0x00405EB0 320
@@ -62,9 +61,8 @@ const CVec2 kPanelSize(513.0f, 113.0f);                                 // 0x004
 // Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
 inline float UnplacedConstants272(float r) { return r * krPopupWidth; }
 
-// Link-only escape (p572, esc229 linkctx.py kind 2): the online/front-end harnesses escape these (fe_standins.h,
-// online_globals.h drivers); the game reloads them after pointer stores. /OPT:REF drops the array.
-// Not g_feFadeDuration: escaping it cost 8 front-end functions (its load scheduled later: finallink_esc229).
+// ONLY-MATCHING: these addresses must be taken somewhere, so that the two members are read again after other stores. The
+// linker drops the array.
 __declspec(selectany) void *volatile g_linkEscapeOnlineFe[] = { &g_feFade.m_startFlag, &g_feFade.m_result };
 #include "frontend/feicons.h"
 #include "frontend/online/onlinefe.h"
@@ -74,7 +72,7 @@ __declspec(selectany) void *volatile g_linkEscapeOnlineFe[] = { &g_feFade.m_star
 #include <string.h>
 #include <xtl.h>                        // XLaunchNewImageA, LAUNCH_DATA (Xbox-specific)
 
-// 0x31AAD1 (XONLINE library): shuts the online session down; 0x210CC0: the game's session helper.
+// 0x31AAD1 (XONLINE library): starts the download of a title update; 0x210CC0: the game's session helper.
 extern "C" int __stdcall XOnlineTitleUpdate(int arg);
 extern void SessionHelper_210CC0(int seq, int arg);
 
@@ -97,8 +95,7 @@ struct CSignInScreenView
     int             m_378;              // +0x378
 };
 
-// The sign-in list's fields (0xB34F0). Members rather than `(char *)this + N` pointers: the game addresses
-// the items as [this+0x17C] and only forms the pointer for the Setup call.
+// The sign-in list's fields. Func_B34F0 must reach them as members.
 struct CSignInListView
 {
     void           *m_vptr;             // +0x00
@@ -111,6 +108,7 @@ struct CSignInListView
 };
 
 // FUNCTION: 0x000b2fb0 ?OnlineMessageGroup@@
+// The message (entry of g_onlineMessages) for a kind of sign-in error.
 int OnlineMessageGroup(unsigned kind)
 {
     switch (kind) {
@@ -136,8 +134,6 @@ int OnlineMessageGroup(unsigned kind)
 }
 
 // FUNCTION: 0x000b3020 ?Activate@COnlineScreen3ABE34@@
-// esc143: the help text read into a local first (esc141 help-bar form); the harness calls this unaligned
-// with the this=EAX/help=EBX SetHelp stand-in (SS_CA090_HELPEBX).
 // Makes this the current screen: text buffers, the title widgets and help line, then either
 // continues the connection (a session message is pending) or shows the sign-in text, and plays the
 // front-end cue once.
@@ -194,6 +190,8 @@ bool COnlineScreen3ABE34::Activate()
 }
 
 // FUNCTION: 0x000b31d0 ?Slot0@COnlineScreen3ABE34@@UAEXXZ
+// The screen's update, by state: 0 session starts, 1 account list, 2 waiting for the sign-in (leaves after 720
+// updates), 3 passcode, 4 a prompt that goes back to the list, 5 error message, 6 "really leave?" prompt.
 void COnlineScreen3ABE34::Slot0()
 {
     if (g_feFade.m_phase != 5)
@@ -242,10 +240,10 @@ void COnlineScreen3ABE34::Slot0()
 }
 
 // FUNCTION: 0x000b3340 ?Func_B3340@COnlineScreen3ABE34@@
-// i1o 148 -> MATCH: real members instead of byte-offset locals, the list pointer set in each arm after the count. (History: w56b: named walking pointers `t++, it++` in the user loop (the game's loop adds 4 / 8 to esi / edi) 148 -> 162 (121 insns vs the game's 116), reverted; structure/callees/order right; register homes differ: the game keeps this=ESI (reloaded once from the stack), users count via EBX, EBP=1 hoisted at entry and shared by m_110 and list->count, and walks texts/items by pointer (esi/edi) in the user loop with the item[0]/[1] stores after the branch; ours this=EBX/users=EBP and index loops; tried: one build only, structure from the disassembly; esc404 (ours now this=EBP, the game ESI with the constant 1 hoisted into EBP for m_110 and the else arm's list->count): `int n = users->m_count` + list pointer assigned per arm + texts[i] read at both uses + text-then-enabled item stores (157), item[0]/[1] stores in game order text/enabled/text/enabled alone (151); kept the original (148))
 // Starts the sign-in list: closes the open widgets, makes sure the Live user is in state 2 (not 3),
-// fetches the signed-in users into +0x6C and builds the menu (two fixed entries then one per user,
+// fetches the accounts into +0x6C and builds the menu (two fixed entries then one per account,
 // texts at +0x2D0, items at +0x17C, the list position at +0x2CC) before showing it.
+// `list` must be set in each arm.
 void COnlineScreen3ABE34::Func_B3340()
 {
     if (g_widgetMgr.m_w0A98.m_active) {
@@ -299,11 +297,10 @@ int  OnlineReadPadChar();
 void OnlineEnterWait();
 
 // FUNCTION: 0x000b34f0 ?Func_B34F0@COnlineScreen3ABE34@@
-// Matches through CSignInListView members (names read this-relative, the count through `users`), items by
-// reference, the request flags read before the stores, and g_textBank escaped in the harness driver.
-// The sign-in list's state (this on the stack): rebuilds the list from the signed-in users while
-// they change, then up/down move the cursor, accept picks the entry (a user: starts selecting
-// that user; the first two: the exit prompt) and back leaves the screen.
+// The sign-in list's state: rebuilds the list when the
+// accounts change, then up/down move the cursor, accept picks the entry (an account: starts signing it
+// in; the first two: the prompt before leaving for the dashboard) and back leaves the screen.
+// The names must be read through `v`, the count through `users`, and `flags` before the stores.
 void COnlineScreen3ABE34::Func_B34F0()
 {
     CSignInListView *v = (CSignInListView *)this;
@@ -406,18 +403,14 @@ void COnlineScreen3ABE34::Func_B34F0()
 extern CVec2 g_fe_4A30F8;               // 0x004A30F8 (0, 0)
 extern CVec2 g_fe_4A30F0;               // 0x004A30F0 (0, 0)
 
-// esc602: the CVec2 temporary in a call-free inline helper (as ClearTextBoxOffset below, R11). Written in
-// OnlineEnterWait's body it made OnlineEnterWait an aligned-class caller of Func_D4700, and AddHint 0xD3F30 /
-// Func_D45E0 0xD45E0 lost their EBX `this` for the whole program (keep-ddmin + stub search: this object, this
-// function; sublink with the helper: both EBX = game).
+// The vector must be made in this helper, not in OnlineEnterWait itself: else functions further down (AddHint 0xD3F30,
+// Func_D45E0 0xD45E0) take their parameters in other registers.
 static __forceinline void WaitTextBoxOffset()
 {
     g_feTextBoxParams.offset = CVec2(0.0f, 0.0f);
 }
 
 // FUNCTION: 0x000b3840 ?OnlineEnterWait@@YAXXZ
-// (esc151: MATCH with SetupTextBox called through the member m_30 (as BuildText in frontend/textpanel.h) and
-// the harness g_widgetMgr storage covering m_w7634 (online_standins.h: it overlapped g_fe_56F598))
 // Leaves the open prompts and the passcode widget for the waiting state: replaces the help text
 // box and its panel, and shows the wait text (0x12) with the title bar (0x76).
 void OnlineEnterWait()
@@ -433,8 +426,7 @@ void OnlineEnterWait()
         }
         g_widgetMgr.m_w4A30.Raw<void *>(0x30) = 0;
     }
-    // esc121: ShowTextPanel (frontend/textpanel.h) written out: the panel's texture read, then BuildText's
-    // own read (`root`) and its store order.
+    // ShowTextPanel (frontend/textpanel.h) written out; the texture must be read twice (`texture`, `root`).
     const unsigned short *text = g_textBank->strings[0x12];
     int texture = g_feFade.m_texDict.m_textureId;
     g_widgetMgr.m_w4A30.m_active = true;
@@ -446,7 +438,7 @@ void OnlineEnterWait()
     g_feTextBoxParams.size = krMessageTextHeight;
     g_feTextBoxParams.a = -1;
     g_feTextBoxParams.b = -1;
-    // esc151: the sprite stays the member (store, then call through the member), as in BuildText.
+    // Must be stored and then called through the member, no local.
     g_widgetMgr.m_w4A30.Raw<CFeSpriteDef *>(0x30) = g_feFade.m_texDict.Alloc(root, g_widgetMgr.m_w4A30.m_layer + 1);
     g_widgetMgr.m_w4A30.Raw<CFeSpriteDef *>(0x30)->SetupTextBox(krMessageBoxPixelWidth, &kMessagePosition, &kMessagePivot, &g_feFade,
                                                                  text, &g_feTextBoxParams, 3, 0);
@@ -478,10 +470,8 @@ struct SOnlineMessage { int textId; int prompt; };
 extern SOnlineMessage g_onlineMessages[];   // 0x003EB0D0
 
 // FUNCTION: 0x000b3a80 ?PollUserState@COnlineScreen3ABE34@@
-// esc126: MATCH with the OnlineScreenAccept() helper (source order 557A68, 55927F, 557A6C); the game emits the
-// 557A6C store first anyway, so the emitted store order is not the source order (hand-inlined 6C-first: 23).
-// Polls the Live user: when signed in (state 5) it leaves for the screen phase and plays the cue,
-// on an error it shows that error's message prompt (this=EBX).
+// Polls the Live user: when signed in (state 5) it leaves for the next screen, when a passcode is wanted (state 4) it
+// opens that, on an error it shows that error's message (after the third wrong passcode another one).
 void COnlineScreen3ABE34::PollUserState()
 {
     XlUserRefT *ref = (XlUserRefT *)RawAt<void *>(&g_netSession, 0x9344);
@@ -523,9 +513,8 @@ void COnlineScreen3ABE34::PollUserState()
 }
 
 // FUNCTION: 0x000b3c40 ?Func_B3C40@COnlineScreen3ABE34@@
-// The message prompt's result (this=ESI), by the message group at +0x114: confirming or backing out
-// leaves with the stored result and the exit action for the group, retrying (4/1/5) selects the
-// Live user again, and the back result of the other groups plays the back sound.
+// The error message was answered, by the message at +0x114: accept asks whether to leave for the group's exit
+// action, or signs in again, or types the passcode again; back leaves the screen.
 void COnlineScreen3ABE34::Func_B3C40()
 {
     int r = g_widgetMgr.m_w0E70.Poll(0, true);
@@ -601,7 +590,7 @@ void COnlineScreen3ABE34::Func_B3C40()
     }
 }
 
-// The aligned CVec2 lives in a helper that calls nothing, so it doesn't limit the callees below Func_B3E70 (R11).
+// The same for Func_B3E70.
 static __forceinline void ClearTextBoxOffset()
 {
     CVec2 offset(0.0f, 0.0f);
@@ -609,12 +598,6 @@ static __forceinline void ClearTextBoxOffset()
 }
 
 // FUNCTION: 0x000b3e70 ?Func_B3E70@COnlineScreen3ABE34@@
-// Matched by permuter_tier2_1104, tidied by tools1104b (which restored size = 32.0f: the permuter's -1 matched only
-// because the harness masks the float pool address; the game stores .rdata 0x3B17C8 = 32.0). What the permuter
-// changed from the score-89 version (esc157-170: a function-wide EBX zero): no bool locals for the m_active tests,
-// no `int root` copy (the text-box Alloc reads m_textureId itself), `a = b = -1` written separately is the same.
-// Kept from before: the struct local { empty[0x1E]; name } (esc155: the name spill to [ebp-0x18]), the call-free
-// ClearTextBoxOffset helper (R11), noinline + CONV_STACK_THIS (the two callers keep calling it, ret 4).
 // Shows the passcode entry for the chosen account: formats the prompt text with the account's name, puts
 // it in the text box with its panel (like OnlineEnterWait), resets the passcode to "0000" and enters state 3.
 __declspec(noinline) void COnlineScreen3ABE34::Func_B3E70()
@@ -624,7 +607,7 @@ __declspec(noinline) void COnlineScreen3ABE34::Func_B3E70()
     const unsigned short *format = g_textBank->strings[12];
     const unsigned short *title = g_textBank->strings[13];
     unsigned short *buffer = view->m_370;
-    struct { unsigned short empty[0x1E]; const unsigned short *name; } s;   // [ebp-0x54], name [ebp-0x18]
+    struct { unsigned short empty[0x1E]; const unsigned short *name; } s;   // must be one struct
     s.empty[0] = 0;
     s.name = view->m_texts[view->m_374];
     WStrFormat(buffer, format, s.name ? s.name : s.empty, 0, 0, 0);
@@ -676,8 +659,7 @@ __declspec(noinline) void COnlineScreen3ABE34::Func_B3E70()
     m_110 = 3;
 }
 
-// 0xB4100's pad scan, expanded eight times: the pad list of every pad (CInput::GetPads with
-// player -1, inlined) and whether any of them has the menu repeat slot pressed.
+// True when any pad has the menu repeat slot `slot` pressed (0xB4100 uses it eight times).
 static __forceinline bool AnyPadPressed(int slot)
 {
     CPad *list[kNumPads];
@@ -718,8 +700,6 @@ int OnlineReadPadChar()
 }
 
 // FUNCTION: 0x000b4350 ?Func_B4350@COnlineScreen3ABE34@@
-// (esc84: MATCH once the 0xD5AD0 Release stand-in is a leaf that reads `this` as a shift count: the game
-// pushes ECX after the call because the real leaf never writes ECX.)
 // Passcode entry (state 3): appends the typed pad character (shown as `*`), accepts the four-character
 // code with A (sends it, state 2), and removes the last character / leaves with B.
 void COnlineScreen3ABE34::Func_B4350()
@@ -775,7 +755,7 @@ back:
 }
 
 // FUNCTION: 0x000b44d0 ?Func_B44D0@COnlineScreen3ABE34@@
-// Starts the lobby connection once the session is up, then continues the sign-in (this ESI).
+// Starts the lobby connection once the session is up, then opens the sign-in list.
 void COnlineScreen3ABE34::Func_B44D0()
 {
     if (g_netSession.Func_FC5D0(1) == 1) {
@@ -787,7 +767,7 @@ void COnlineScreen3ABE34::Func_B44D0()
 }
 
 // FUNCTION: 0x000b4520 ?OnlineShowBackPrompt@@
-// Pads (`push ecx`) because it calls SetPromptTexts (W) directly: the written-out prompt form (esc97).
+// Shows the prompt before leaving (accept / back), see PollExitPrompt. Must use FE_SET_PROMPT_DIRECT, not FeSetPrompt.
 void OnlineShowBackPrompt()
 {
     if (g_widgetMgr.m_w0E70.m_active)
@@ -796,9 +776,8 @@ void OnlineShowBackPrompt()
 }
 
 // FUNCTION: 0x000b4590 ?PollExitPrompt@COnlineScreen3ABE34@@
-// (m31: matched by shaping the 0x63B00 stand-in like the real body (fade fields stored, result<3 test) and calling PollExitPrompt from the unaligned HarnessEntry, not from the aligned helper (R11 sent the byte flag to the stack))
-// Polls the exit prompt: confirming (4) runs the screen's exit action (reboot into the dashboard
-// or log off), 5 leaves the screen with the stored result.
+// Polls the exit prompt: confirming (4) runs the screen's exit action (restart into one of two pages of the
+// dashboard, or fetch the title update ...), 5 leaves the screen with the stored result.
 void COnlineScreen3ABE34::PollExitPrompt()
 {
     int r = g_widgetMgr.m_w0E70.Poll(0, true);

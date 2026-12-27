@@ -1,7 +1,5 @@
-// Name-entry screen C_vt_003ABFDC (g_screenMgr+0x3194), part 1 (config/tu_split.csv tu 207,
-// 0x7A6C0-0x7ADEF, .CRT$XCU segment 197: headers H1 H2 H3 H5 H4 H6). The text typed on the
-// on-screen keyboard (widget g_widgetMgr+0xF40) lives in the buffer at 0x553F44. Not yet
-// decompiled: Slot0 (0x7A6C0, 1220 bytes), 0x7AC40 (C_vt_003AC05C::Activate) and 0x7AD30.
+// The screen for the names of two players at one console (C_vt_003ABFDC, g_screenMgr+0x3194). The text typed on the
+// on-screen keyboard (widget g_widgetMgr+0xF40) lives in the buffer at 0x553F44.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -25,7 +23,7 @@
 #include "core/consts/distances.h"
 #include "core/consts/layout.h"
 
-// The file's own constants, in the game's order: the tables and texts further down, or none (row 209 of config/xcu/header_profiles.csv).
+// The file's own constants, in the game's order: none.
 
 // Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
 inline float UnplacedConstants209(float r) { return r * krPopupWidth; }
@@ -48,7 +46,6 @@ inline float UnplacedConstants209(float r) { return r * krPopupWidth; }
 #include "frontend/menudesc.h"
 #include "frontend/online/screens_C_vt_003ABF04.h"     // g_feFade.m_strings.m_next
 
-// ---- screens_013.cpp until q2x (tools/filemerge.py) ----
 #define g_playerNames IN_OBJECT(g_game, 0x28934, UTF16 (*)[][18])  // 0x004CFAD4 (g_game+0x28934), 0x24 bytes per player
 
 // The fields NameEntryActivate fills in the screen at g_screenMgr+0x3194 (C_vt_003ABFDC): three menu
@@ -62,7 +59,7 @@ struct CNameEntryView
     char            m_4c;               // +0x4C keyboard shown
 };
 
-// The copy WStrNCpy (0x1B2E20) does, inlined without its address-taken size.
+// The copy WStrNCpy (0x1B2E20) does. Must stay this helper.
 static __forceinline void CopyName(UTF16 *dst, const UTF16 *src, int size)
 {
     UTF16 *last = dst + size - 1;
@@ -87,7 +84,7 @@ void COption::InitAction(int textId, char b, int c)
     m_04 = 0;
 }
 
-// A menu body's fields in the order InitAction (0x7A4B0) stores a COption's.
+// Fills a menu body. Must stay in this order.
 static inline void SetMenuBody(SMenuBody *body, const unsigned short *title, void *items, unsigned char style,
                                unsigned char kind)
 {
@@ -101,10 +98,6 @@ static inline void SetMenuBody(SMenuBody *body, const unsigned short *title, voi
 }
 
 // FUNCTION: 0x0007a4f0 ?NameEntryActivate@@YG_NPAX@Z
-// esc168: the header is written through a pointer made from the raw screen pointer plus 0x48 (the look-alike
-// ShowMenu functions' `header = (SMenuHeader *)(p + 0x18)` form). Through view->header the compiler proves the
-// two word stores can't alias view->name[0] and hoists that load above them (6 operands); through `&view->header`
-// as a local it changes more (31).
 // Makes the name entry screen (g_screenMgr+0x3194) the current one: allocates the two name
 // buffers, fills them with the first two player names and sets up the three-body menu.
 bool __stdcall NameEntryActivate(void *screen)
@@ -132,7 +125,7 @@ bool __stdcall NameEntryActivate(void *screen)
     g_widgetMgr.m_w0A7C.Refresh();
     CopyName(view->name[0], g_playerNames[0], 9);
     CopyName(view->name[1], g_playerNames[1], 9);
-    SMenuHeader *header = (SMenuHeader *)((char *)screen + 0x48);   // view->header
+    SMenuHeader *header = (SMenuHeader *)((char *)screen + 0x48);   // view->header; ONLY-MATCHING: through `screen`
     header->count = 0;
     header->columns = 3;
     SetMenuBody(&view->body[0], g_textBank->strings[420], view->name[0], 1, 1);
@@ -143,20 +136,19 @@ bool __stdcall NameEntryActivate(void *screen)
     g_widgetMgr.m_w0F40.Func_CD7F0();
     return true;
 }
-// ---- end of it ----
 
 enum { NAME_CAPACITY = 9 };
 
 #define g_viewSlots IN_OBJECT(g_game, 0x28930, CViewSlot (*)[2])  // 0x004CFAD0 (stride 0x24)
 
 // FUNCTION: 0x0007a6c0
-// (history: was NONMATCHING; dds1: fieldMoved merge of the Up/Down arms plus the SetText stand-in's shift-count use; the first 230 lines match (frame via CONV_ALIGN_NEED, keyboard arms, Up arm); the Down arm's `Func_141400(); return` is cross-jumped into the tail of the Up arm's block (`jne` back to its `mov eax,g_sfx`) where the game keeps its own copy with its own epilogue, shifting the rest by 12 bytes; tried: && vs nested ifs, if/else-if chain over Up/Down/rest (same 63), CONV_ALIGN_OBJ (wrong frame: ebp not allocatable), movzx byte switch; untested: bool flag `moved = Next(); if (moved)`, copy local in the Up arm, goto to a shared end label, two ICF-folded sound functions; suspect: the two arms' tails differed at IL level in the original; best score 63)
 // Slot 0 (phase 5): drives the on-screen keyboard (widget g_widgetMgr+0xF40) while it is up,
 // else the two name fields: up/down choose the field, accept starts editing it (or, on the last
 // one, copies the names into the view slots and the profile and leaves), back leaves.
+// `fieldMoved` must stay.
 void C_vt_003ABFDC::Slot0()
 {
-    CONV_ALIGN_NEED();
+    CONV_ALIGN_NEED();      // ONLY-MATCHING
     if (g_feFade.m_phase != 5)
         return;
     CB3OnScreenKeyboardComponent &w = g_widgetMgr.m_w0F40;

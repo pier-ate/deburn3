@@ -1,5 +1,5 @@
-// EA account terms and date-of-birth screens (config/tu_split.csv tu 245, 0x8DC60-0x90FC0,
-// .CRT$XCU segment 234: headers H1 H2 H3 H5 H4 H6).
+// The screen on which a new EA account is made (COnlineScreen3ABF3C): date of birth, gender, country, language, the terms
+// of service (downloaded) and, for children, a parent's e-mail address.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -44,7 +44,7 @@
 #include "audio/sfxplayer.h"
 #include "frontend/C_vt_003AB5A8.h"
 
-// The file's own constants, in the game's order (row 247 of config/xcu/header_profiles.csv). The names of the derived ones decide the .bss order (tools/ownconsts.py fit).
+// The file's own constants, in the game's order. The names of the derived ones decide their order in memory: do not rename.
 extern const CVec2 kMessagePosition(krMenuTotalWidth * 0.5f, 184.0f);   // 0x00404C50 320
 const CVec2 kMessagePivot(0.5f, 0.5f);                                  // 0x00404C58
 const CVec2 kPanelAnchor(64.0f, 112.0f);                                // 0x00404C60
@@ -78,7 +78,7 @@ static const int s_countryIds[11]= { 0x3e2, 0x3e3, 0x3e4, 0x3e5, 0x3e6, 0x3e7, 0
 static const char s_countryCodes[11][3] = { "us", "uk", "nl", "fr", "de", "it", "ja", "ko", "pt", "es", "sv" };
 static const int s_languageIds[10] = { 0x3ee, 0x3ef, 0x3f0, 0x3f1, 0x3f2, 0x3f3, 0x3f4, 0x3f5, 0x3f6, 0x3f7 };
 static const char s_languageCodes[10][3] = { "nl", "en", "fr", "de", "it", "ja", "ko", "pt", "es", "sv" };
-static const unsigned s_daysOfMonth[12] = { 31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31 };    // 0x00392CF8 (q10x: twelve, by month - 1)
+static const unsigned s_daysOfMonth[12] = { 31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31 };    // 0x00392CF8 by month - 1
 static const int s_monthIds[12] = { 0x3ff, 0x400, 0x401, 0x402, 0x403, 0x404, 0x405, 0x406, 0x407, 0x408, 0x409, 0x40a };
 static const int s_dayIds[2] = { 0x3df, 0x3e0 };
 
@@ -122,9 +122,9 @@ static __forceinline void FillRangeBody(SMenuBody *b, const unsigned short *titl
 
 
 // FUNCTION: 0x0008f080
-// The day/year bodies go through the FillRangeBody helper; open-coded they schedule the leas differently.
-// Makes the date-of-birth screen current and fills its menu: month, day, year, country, language
-// (preselected from the codes in the account record) and the two flags.
+// Makes the date-of-birth screen current and fills its menu: month, day, year, gender, country, language
+// (preselected from the codes in the account record), the terms, the consent and the last row. The day and
+// year rows must be filled through FillRangeBody.
 bool __stdcall EaDobShow(COnlineScreen3ABF3C *screen)
 {
     SEaDobView *s = (SEaDobView *)screen;
@@ -288,8 +288,7 @@ static __forceinline void RebuildDobMenu(SEaDobScreen *s)
 
 // Registers the entered account (the date-of-birth screen's accept): the birth date as YYYYMMDD, the
 // gender letter, the country and language codes and the two opt-in flags.
-// The caller passes the record and the two strings: they are locals of Slot0 itself (as locals of this helper
-// they share the pads array's slots).
+// The record and the two strings must be locals of Slot0, not of this helper.
 static __forceinline void RegisterEaAccount(SEaDobScreen *s, SLobbyAccount &account, char *born, char *gender, bool withParent)
 {
     SEaDate *d = s->date;
@@ -312,15 +311,13 @@ static __forceinline void RegisterEaAccount(SEaDobScreen *s, SLobbyAccount &acco
 }
 
 // FUNCTION: 0x0008f580 ?Slot0@COnlineScreen3ABF3C@@UAEXXZ
-// i7o 640 -> MATCH: the stand-ins of its callees repaired first (the game's registers for the box's Setup, the scroll bar's Init
-// and the Release calls; the real COption bodies; NumRows calls ceil), then the record and its two strings as locals here.
 // Per-frame update of the date-of-birth screen in phase 5. First the terms download is polled; then by
 // state: 0 the date list (up/down move, left/right edit the entry, accept on the last row creates the
 // account or opens the terms), 1 the keyboard, 2 waits for the account request, 3 the error prompt,
-// 4 waits for the terms, 5 shows them, 6 the parent's e-mail list. this = EBP.
+// 4 waits for the terms, 5 shows them, 6 the parent's e-mail list.
 void COnlineScreen3ABF3C::Slot0()
 {
-    CONV_ALIGN_NEED();                  // the original realigns (`and esp,-8`) with no local of its own
+    CONV_ALIGN_NEED();                  // ONLY-MATCHING
     SEaDobScreen *s = (SEaDobScreen *)this;
     if (g_feFade.m_phase != 5)
         return;
@@ -483,7 +480,7 @@ void COnlineScreen3ABF3C::Slot0()
         }
         return;
     case 2: {
-        CLobbyClient *lobby = &g_netSession.m_lobby;    // a virtual call (slot 3), not devirtualised
+        CLobbyClient *lobby = &g_netSession.m_lobby;    // must stay a pointer: the call below stays virtual
         switch (lobby->GetRequestStatus()) {
         case 0:
             return;
@@ -628,7 +625,7 @@ void COnlineScreen3ABF3C::Slot0()
             RebuildDobMenu(s);
             g_widgetMgr.m_w4A30.Release();
             s->state = 0;
-            break;                      // not return: decides which of the two equal tails (case 3's) VC keeps
+            break;                      // must be break, not return
         }
         if (g_game.input.MenuLeft(0) || g_game.input.MenuRight(0)) {
             if (s->list.pos != 0)
@@ -712,6 +709,7 @@ void COnlineScreen3ABF3C::Slot0()
 }
 
 // FUNCTION: 0x00090a80 ?Slot1@COnlineScreen3ABF3C@@
+// Leaving: frees the downloaded terms and the HTTP connection.
 void COnlineScreen3ABF3C::Slot1()
 {
     if (g_fe_57C1C4) {
@@ -780,8 +778,8 @@ void StartEaTosDownload()
     g_fe_57C1C4 = 0;
 }
 
-// The e-mail check's message box (text with the prompt's two buttons); 0x90C50 expands it in three arms,
-// one of them reading the text by id inside (esc253, from ddc).
+// The e-mail check's message box (text with the prompt's two buttons). Must stay two helpers, one with the text and one
+// with its number.
 static __forceinline void ShowEmailPrompt(const unsigned short *text)
 {
     const unsigned short *const *strings = g_textBank->strings;
@@ -808,19 +806,8 @@ static __forceinline void ShowEmailPromptId(int id)
 }
 
 // FUNCTION: 0x00090c50 ?Func_90C50@COnlineScreen3ABF3C@@
-// j1o 11 -> MATCH: every arm ends in its own SetItemEnabled(1, IsEmailValid()) + return instead of one after the ifs. VC
-// merges the copies backwards: the call's ESI / EDI set-up and the prompt's EDI / EBX are then the game's.
-// (Older, answered by that: w54b: the game's arms 1 and 2 are one text web (EDI in both: `mov edi,[eax+0xf60]` / `[eax+0xf64]` then a shared tail at 0x90E4D, button indices in EBX) while arm 3 (own expansion) has the index in EDI, text in EBX; a probe with a shared `const unsigned short *text` assigned in arms 1 and 2 and one ShowEmailPrompt(text) after them (valid path through a goto, not applied) still gave text EBX (51: the phi does not raise the web's rank); score 11 (esc253, was 49): ddc's if/else-if arms with ShowEmailPrompt/ShowEmailPromptId helpers; left: text EBX vs game EDI and the button index register swapped (ddc 11 too); button2-first in the helper 13; esc276: FeSetPrompt / FE_SET_PROMPT_DIRECT in all three arms, a `bool ok` local for the tail: all 11 (note the tail loads ESI before EDI=1, CheckEmail 0x90F00 the other way round). Older note: differs only in register allocation: shared prompt tail has text in EBX/button idx in EDI (game: EDI/EBX), strchr args in EAX (game EDX); tried: CheckEmail call vs expanded, text local shared vs duplicated, goto layouts, button2 declared before button1 in the tail (51 -> 49); suspect: the prompt arms are separate copies merged late, or FeSetPrompt-style helper expansion; best score 49)
 // The e-mail was typed: copies it into the date record and checks it. Too short, no '.' or '@', or ending
-// in one of them shows a message; otherwise the form can go on.
-// esc326 class: register tie (text EBX/EDI and the button index swapped; the tail's ESI-before-EDI set-up of
-// SetItemEnabled follows from it: CheckEmail 0x90F00 sets EDI first, as the esc293 rule says); skip class.
-// f38w (11, unchanged): the arm form does not reach the code at all: a function-scope `text` assigned per arm, a
-// per-arm text local, a strings local, ShowEmailPromptId(id) in all three arms, ShowEmailPrompt(text) in all three
-// and an `int id` local all build the same 11. Arm 3 differs from arms 1 and 2 in the game by more than registers
-// (first-button load before the strings load, `push 2` before the this set-up), which ours reproduces from context
-// alone, so arms 1 and 2 are probably ONE expansion in the game (text a two-definition value: EDI, taken before the
-// button index); one shared ShowEmailPrompt(text) after the arms still has text in EBX here (51, needs a goto).
+// in one of them shows a message; otherwise the form can go on. Every arm must end in its own check and return.
 void COnlineScreen3ABF3C::Func_90C50()
 {
     if (m_state != 1)
@@ -830,7 +817,7 @@ void COnlineScreen3ABF3C::Func_90C50()
     UnicodeToUtf8(g_widgetMgr.m_w0F40.Raw<const unsigned short *>(0x30D4), m_date->email, 0x40);
     WStrNCpy(m_typed, g_widgetMgr.m_w0F40.Raw<const unsigned short *>(0x30D4), 0x40);
     {
-        // SetItemOn(0, false), expanded in the game's copy
+        // SetItemOn(0, false), written out
         unsigned char type = g_widgetMgr.m_w0B9C.Items()[0].type;
         if (type != 0 && type != 6)
             g_widgetMgr.m_w0B9C.SetItem(0, false, krItemTextCentreX[type]);
@@ -840,7 +827,7 @@ void COnlineScreen3ABF3C::Func_90C50()
         m_dd = 3;
         g_widgetMgr.m_w0F40.Func_CDDD0(false, 0);
         ShowEmailPrompt(g_textBank->strings[0x3D8]);
-        g_widgetMgr.m_w0B9C.SetItemEnabled(1, IsEmailValid());      // CheckEmail, expanded in each arm
+        g_widgetMgr.m_w0B9C.SetItemEnabled(1, IsEmailValid());      // CheckEmail, written out
         return;
     } else if (strchr(m_date->email, '.') && strchr(m_date->email, '@')) {
         if (m_date->email[strlen(m_date->email) - 1] != '.' && m_date->email[strlen(m_date->email) - 1] != '@') {
@@ -868,6 +855,7 @@ void COnlineScreen3ABF3C::Func_90C50()
 }
 
 // FUNCTION: 0x00090eb0 ?FinishEmail@COnlineScreen3ABF3C@@
+// The keyboard was left without accepting: back to the parent's e-mail list.
 void COnlineScreen3ABF3C::FinishEmail()
 {
     if (m_state == 1) {
@@ -879,6 +867,7 @@ void COnlineScreen3ABF3C::FinishEmail()
 }
 
 // FUNCTION: 0x00090f00 ?CheckEmail@COnlineScreen3ABF3C@@
+// Opens the list's second row only when the address is valid.
 void COnlineScreen3ABF3C::CheckEmail()
 {
     g_widgetMgr.m_w0B9C.SetItemEnabled(1, IsEmailValid());

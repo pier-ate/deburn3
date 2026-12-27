@@ -1,5 +1,6 @@
-// An online settings screen C_vt_003ABF9C (config/tu_split.csv tu 272, 0xB0460-0xB2520, .CRT$XCU
-// segment 257: headers H1 H2 H3 H5 H4 H6 H7).
+// The online leaderboard screen: one of nine boards (cash, takedowns, distances, records per track and per crash
+// junction ...), shown from the top, around the player's own rank or for the player's friends, five ranks at a time.
+// Some names in the code still call it a "settings" screen.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -48,7 +49,7 @@
 
 #include "core/vec2init.h"
 
-// The file's own constants, in the game's order (row 270 of config/xcu/header_profiles.csv). The names of the derived ones decide the .bss order (tools/ownconsts.py fit).
+// The file's own constants, in the game's order. The names of the derived ones decide their order in memory: do not rename.
 const float krFirstColumnLeft   = 0.0f;
 const float krHeadingIndent     = 0.0f;
 const float krRowTextHeight     = 32.0f;
@@ -70,7 +71,7 @@ const CVec2 kScrollBarPivot(0.5f, 0.0f);                                // 0x004
 
 // Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
 inline float UnplacedConstants270(float r) { return r * krHeadingIndent + r * krPopupWidth; }
-extern int g_rankBoardIds[];            // 0x003EB0A8 (.data: leaderboard column per phase 0..8)
+extern int g_rankBoardIds[];            // 0x003EB0A8 the server's board number for each board 0..8
 
 // FUNCTION: 0x000b23f0
 // Formats column `column` of leaderboard entry `rank` into dst: the field text is a plain number
@@ -120,8 +121,8 @@ void __stdcall FormatRankField(int rank, unsigned short *dst, int column)
 struct SProfileRecord;
 struct SGameProgress;
 CgsID ProfileCar();                                 // 0x0001BD10 (the profile's favourite car)
-CgsID CarAOf(const SProfileRecord *profile);        // 0x0001BAB0 (profile=EAX; profile_001.cpp)
-CgsID CarBOf(const SProfileRecord *profile);        // 0x0001BBA0 (profile=EAX)
+CgsID CarAOf(const SProfileRecord *profile);        // 0x0001BAB0
+CgsID CarBOf(const SProfileRecord *profile);        // 0x0001BBA0
 struct SRecords; struct STrackRecords; struct SEventRecords;
 STrackRecords *__stdcall TrackRecords(SRecords *records, CgsID track);   // 0x0001EF80 (profile_002.cpp)
 SEventRecords *__stdcall EventRecords(SRecords *records, CgsID event);   // 0x0001EFB0
@@ -133,7 +134,7 @@ struct CFeIconXform; struct CFeStyledCell; struct CFeTextCell;      // cell call
 void DrawFeCellFitB(const CVec2 *pos, const CVec2 *limit, unsigned short *buf, const CFeIconXform *xf, CFeStyledCell *cell);                              // 0x001C3750 (a draw callback)
 void FeDrawCellText(CVec2 *out, int unused, CFeStyledCell *cell);                              // 0x001C4750 (a draw callback)
 
-// The sign and digits of a signed count (inlined in 0xB1A70 for each of the three count cases).
+// The sign and digits of a signed count.
 static __forceinline void FormatSignedCount(unsigned short *dst, int value)
 {
     if (value < 0) {
@@ -144,8 +145,8 @@ static __forceinline void FormatSignedCount(unsigned short *dst, int value)
 }
 
 // FUNCTION: 0x000b1a70 ?Func_B1A70@COnlineScreen3ABF9C@@QAEXXZ
-// (matched in the ddc project: own rank entry read first, FormatSignedCount stores the minus after the negate)
-// Fills the results screen's own leaderboard row (name, rank text, favourite car and cell callbacks): from this player's leaderboard entry when there is one, else from the saved profile / records for the selected board.
+// Fills the player's own row at the top (rank, value, car and cell callbacks): from the player's leaderboard entry
+// when there is one, else from the saved profile and records.
 void COnlineScreen3ABF9C::Func_B1A70()
 {
     CLobbyClient *lobby = &g_netSession.m_lobby;
@@ -235,16 +236,16 @@ void COnlineScreen3ABF9C::Func_B1A70()
 }
 
 
-// esc44 wrapper (esc72): Func_B1EA0 realigns its frame (CVec4 colour stores); a direct call from it into
-// FormatRankField -> FormatTime -> FormatArgs -> WStrFormat takes EBX (WStrFormat's arg4) away in the whole program.
+// Func_B1EA0 must call FormatRankField through this helper: called directly, functions further down take their
+// parameters in other registers.
 static __forceinline void FormatRankFieldW(int rank, unsigned short *dst, int column)
 {
     FormatRankField(rank, dst, column);
 }
 
 
-// The leaderboard's grid as Func_B1EA0 fills it: rows 0 and 1 are the header, 2 to 6 the visible ranks (offsets from the screen object, the
-// arrays Func_B1660 sets up below; placeholder names).
+// The leaderboard's grid as Func_B1EA0 fills it: row 0 is the player's own, row 1 the captions, 2 to 6 the visible ranks (offsets
+// from the screen object, the arrays Func_B1660 sets up below).
 struct SRankCell                        // 0x50 bytes
 {
     char  pad00[0x20];
@@ -274,12 +275,11 @@ struct SRankTable
     SRankCellDraw   draws[7][5];        // +0xD38
 };
 
-// FUNCTION: 0x000b1ea0 ?Func_B1EA0@@YG_NPAVCOnlineScreen3ABF9C@@H@Z (m48x 14 -> MATCH, plain C++, 11 builds: the grid indexed [row][col] with the
-// column variable, whose value each arm knows; with constant columns or row pointers the rows' addresses are stepped in another order.)
-// The row counter starts at 2 and `first` steps in the loop header (esc385). The list position is stored in both cases (k2o).
+// FUNCTION: 0x000b1ea0 ?Func_B1EA0@@YG_NPAVCOnlineScreen3ABF9C@@H@Z
 // Fills the visible leaderboard rows (at most five) from rank entry `first`: per row the cell colours,
 // the five cell texts, the draw callbacks and the car icon. With no entries it shows the failure
 // prompt and returns false; otherwise it clamps the list view and (re)opens the list widget.
+// The grid must be indexed [row][col] with the variable, even where the column is known.
 bool __stdcall Func_B1EA0(COnlineScreen3ABF9C *screen, int first)
 {
     char *self = (char *)screen;
@@ -372,8 +372,8 @@ bool __stdcall Func_B1EA0(COnlineScreen3ABF9C *screen, int first)
     unsigned short pos = view->pos;
     view->count = shown;
     if (pos >= shown)
-        pos = view->pos - 1;            // re-read: `pos--` gives `add eax,0xffff`, the game has `dec eax` (k2o)
-    view->pos = pos;                    // stored in both cases, as in the game
+        pos = view->pos - 1;            // must be read again, not `pos--`
+    view->pos = pos;
     if (g_widgetMgr.m_w4A10.m_active) {
         void *block = g_widgetMgr.m_w4A10.Raw<void *>(0x14);
         g_widgetMgr.m_w4A10.m_active = false;
@@ -392,7 +392,8 @@ bool __stdcall Func_B1EA0(COnlineScreen3ABF9C *screen, int first)
 }
 
 // FUNCTION: 0x000b2350 ?ShowResultPrompt@COnlineScreen3ABF9C@@
-// One FeSetPrompt per arm: the inlined copies are tail-merged at the join (esc8).
+// Shows one of two failure texts as a prompt (0: the request failed, else: no entries) and waits for "back".
+// FeSetPrompt must be called in each arm.
 void COnlineScreen3ABF9C::ShowResultPrompt(int second)
 {
     m_phase = 5;
@@ -408,11 +409,12 @@ void COnlineScreen3ABF9C::ShowResultPrompt(int second)
 }
 
 extern int g_settingsCaptionIds[5];     // 0x003EB094
-#define g_fe_3EB098 g_settingsCaptionIds[1]     // 0x003EB098 (b6x: an entry of the caption table): the help text id of the open settings page
+#define g_fe_3EB098 g_settingsCaptionIds[1]     // 0x003EB098 the caption of the value column, set for each board
 
 // FUNCTION: 0x000b0460 OnlineSettingsOpen
-// Makes the settings screen the current screen: the 7x5 text slots and the name buffer come from the
-// text heap, the title text and help id are picked by `mode` (0..8), then the first menu is built.
+// Makes the leaderboard screen the current screen: the 7x5 text slots and the name buffer come from the
+// text heap, the title text and the value column's caption are picked by the board `mode` (0..8), then the first
+// menu is built. `vehicle` is the board's track or crash junction, where it has one.
 bool __stdcall OnlineSettingsOpen(void *screen, int mode, CgsID vehicle)
 {
     CONV_STACK(screen);
@@ -492,9 +494,9 @@ bool __stdcall OnlineSettingsOpen(void *screen, int mode, CgsID vehicle)
 }
 
 // FUNCTION: 0x000b06f0 ?Func_B06F0@COnlineScreen3ABF9C@@
-// Opening step of the online screen: closes whatever widgets are open, clears the per-phase
-// text slots ([7][5] grid; the +0xD38 block holds 3-int cells per grid entry), builds the
-// three-entry menu (the third only when the buddy roster is non-empty) and lays it out.
+// The screen's first step, also returned to: closes whatever widgets are open, clears the text slots
+// ([7][5] grid; the +0xD38 block holds 3-int cells per grid entry) and opens the menu that asks what to show
+// (the third entry, friends, only when the buddy list is not empty).
 void COnlineScreen3ABF9C::Func_B06F0()
 {
     if (g_widgetMgr.m_w49D0.m_active)
@@ -554,9 +556,8 @@ void COnlineScreen3ABF9C::Func_B06F0()
 }
 
 // FUNCTION: 0x000b08a0 ?Func_B08A0@COnlineScreen3ABF9C@@
-// Phase 0 -> 1: closes whatever widgets are open, lays out the text box and the scroll list, and
-// shows the first prompt (this=EAX).
-// (The volatile read of +0xF00 reproduces the original's full dword load narrowed only at the store.)
+// From phase 0 to 1: closes whatever widgets are open, lays out the table and its scroll bar, and
+// shows the "please wait" prompt.
 void COnlineScreen3ABF9C::Func_B08A0()
 {
     if (g_widgetMgr.m_w49D0.m_active)
@@ -585,7 +586,7 @@ void COnlineScreen3ABF9C::Func_B08A0()
     visibleRange->pos = 0;
     visibleRange->count = 5;
     CFeListPos *entryList = (CFeListPos *)((char *)this + 0xEE0);
-    int entryTotal = *(MATCH_VOLATILE int *)((char *)this + 0xF00);   // MATCH_VOLATILE: only form found (plain loses 0xB08A0)
+    int entryTotal = *(MATCH_VOLATILE int *)((char *)this + 0xF00);   // ONLY-MATCHING: volatile
     entryList->count = entryTotal;
     entryList->pos = 0;
     g_widgetMgr.m_w6078.Init(&kScrollBarAnchor, &kScrollBarPivot, entryList, listHeight);
@@ -604,11 +605,10 @@ void COnlineScreen3ABF9C::Func_B08A0()
 
 // FUNCTION: 0x000b0ac0 ?Func_B0AC0@COnlineScreen3ABF9C@@QAEXXZ
 // Phase 2 (waiting for the lobby): when the request has finished, asks for the leaderboard rows
-// of the current board (phases 5/6 key it by track, 7/8 by vehicle): the top, a range, or (page 2
-// with a buddy list) the buddies with a pending invite; moves on to phase 3, or shows the result
-// prompt when the request fails (or on a page above 2). this is on the stack.
-// n15x: each arm tests its own request (as in 0xB0D20) and `i` stands in front of `count`: that gives `this` the uses it
-// needs to be placed first, and with it the registers of count and of the names.
+// of the current board (boards 5/6 are per track, 7/8 per crash junction): the top, a range, or (page 2
+// with a buddy list) the friends of the buddy list (`pending` is IsFriend's answer); moves on to phase 3, or shows the failure
+// prompt when the request fails (or on a page above 2).
+// Each arm must test its own request, and `i` must be declared before `count`.
 void COnlineScreen3ABF9C::Func_B0AC0()
 {
     CLobbyClient *lobby = &g_netSession.m_lobby;
@@ -669,8 +669,8 @@ void COnlineScreen3ABF9C::Func_B0AC0()
 
 // FUNCTION: 0x000b0d20 ?Func_B0D20@COnlineScreen3ABF9C@@
 // Phase 1 (waiting for the lobby): when the request has finished, asks for the player's own
-// rank on the board of the current phase (phases 5/6 key it by track, 7/8 by vehicle) and moves
-// on; a failed request shows the result prompt.
+// rank on the current board (boards 5/6 are per track, 7/8 per crash junction) and moves
+// on; a failed request shows the failure prompt.
 void COnlineScreen3ABF9C::Func_B0D20()
 {
     CLobbyClient *lobby = &g_netSession.m_lobby;
@@ -701,8 +701,6 @@ void COnlineScreen3ABF9C::Func_B0D20()
 }
 
 // FUNCTION: 0x000b0e50 ?Func_B0E50@COnlineScreen3ABF9C@@
-// (esc317: matched once the F00 store and the EF8/EF0 reads all go through the one `list` pointer; through
-// raw `this` casts the add operands came out EF0 first, through mixed bases the reads moved after the store.)
 // Phase 3 (waiting for the rank list): a failed request shows the result prompt; a finished one
 // centres the view on the player's own rank (when on the first page), loads the rows and opens the
 // list.
@@ -735,8 +733,7 @@ void COnlineScreen3ABF9C::Func_B0E50()
                 m_phase = 4;
                 *(int *)(((char *) this) + 0xEFC) = *(int *)(((char *) this) + 0xEF8) = RankQueryFunc_21AD80(g_netSession.m_lobby.m_rankQuery, 0, -0x5B);
                 int rows = Max(*(int *)(((char *) this) + 0xF00), RankQueryCount(g_netSession.m_lobby.m_rankQuery) + *(int *)(((char *) this) + 0xEF8));
-                // Store and reads go through `list` (+0x20 = 0xF00, +0x18 = 0xEF8, +0x10 = 0xEF0): one base
-                // pointer lets the reads be scheduled before the store (esc317).
+                // The store and the reads must go through `list` (+0x20 = 0xF00, +0x18 = 0xEF8, +0x10 = 0xEF0).
                 *(int *)((char *)list + 0x20) = rows;
                 list->pos = (unsigned short)(*(unsigned short *)((char *)list + 0x18) + *(unsigned short *)((char *)list + 0x10));
                 list->count = rows;
@@ -749,7 +746,7 @@ void COnlineScreen3ABF9C::Func_B0E50()
     case 1 :
         {
             m_phase = 5;
-            g_netSession.m_lobby.m_busy = g_netSession.m_lobby.m_failed = false;    // b3x: 0xB1002 stores m_failed first
+            g_netSession.m_lobby.m_busy = g_netSession.m_lobby.m_failed = false;    // m_failed must be stored first
             g_netSession.m_lobby.m_aborted = true;
             if (g_widgetMgr.m_w0E70.m_active) {
                 g_widgetMgr.m_w0E70.Func_CCC90();
@@ -757,7 +754,7 @@ void COnlineScreen3ABF9C::Func_B0E50()
             const unsigned short *text = g_textBank->strings[0x4D9];
             const unsigned short *button1 = 0;
             const unsigned short *button2 = 0;
-            // Prompt 2's buttons (0x3EBCA8/0x3EBCAC; esc317 fixed [0], which read the wrong prompt).
+            // Prompt 2's buttons (0x3EBCA8/0x3EBCAC).
             if (g_promptButtons[2].first <= 9) {
                 button1 = g_textBank->strings[g_buttonTextIds[g_promptButtons[2].first]];
             }
@@ -771,8 +768,8 @@ void COnlineScreen3ABF9C::Func_B0E50()
 }
 
 // FUNCTION: 0x000b1080 ?Func_B1080@COnlineScreen3ABF9C@@QAEXXZ
-// List input phase: accept advances, back / the 0x10 button leaves with a sound, up/down move
-// the selection through the entries.
+// Phase 0 (the menu): accept starts the query, back / the 0x10 button leaves with a sound, up/down move
+// the selection.
 void COnlineScreen3ABF9C::Func_B1080()
 {
     unsigned short *selectedIndex = (unsigned short *)((char *)this + 0xf06);
@@ -823,12 +820,10 @@ static __forceinline void SetListPos(CFeListPos *list, int pos, int count)
 }
 
 // FUNCTION: 0x000b1190 ?Func_B1190@COnlineScreen3ABF9C@@
-// i1o 128 -> MATCH: real members, both list positions set through one inline SetListPos (it makes the count an int
-// read), the reload + list + sound tail written whole in every arm (no goto), the row counts of the last key in
-// locals. (History: w34b: the game's reload tail is a duplicated call sequence merged by cross-jumping (each branch `push eax` = the new first, then jmp to the shared `push edi; call B1EA0`); a forceinline ReloadRankRows(this) at the four goto sites does not cross-jump (insns 262, 187); FeListPrev with a `moved` flag: no change; 128 at HEAD. Older: structure/branches/callee conventions match; the list-row store tails differ: the game re-reads view->pos from memory after the inlined Prev decrement (add dx,[edc]) and loads w[f00] as a dword between the adds, ours forwards the stored pos and loads a word; the Down branch keeps &view in EBX not ESI; esc398 tried: the real out-of-line Prev 0xCBDA0 (ONL_LIST_PREV in the driver + view->Prev(): the harness calls it instead of inlining, 171), `int count = total;` before the Up store (re-reads view->pos as the game but adds pos first and stores count first, 129; the sum as `(start + first) + pos`, a short/ushort partial-sum local and `pos + (start + first)` all 129); tried: view pointer local vs macro, FeListPrev forceinline, total int/short, rows local before pos)
 // Phase 4 (browsing the rank list): accept stores the highlighted entry and leaves, back returns
 // to the start phase, the 0x10 button leaves with a sound, up/down/page keys move the view and
 // refill the rows (Func_B1EA0) when it scrolls past the first or last row.
+// The equal ends of the branches must be written out in each.
 void COnlineScreen3ABF9C::Func_B1190()
 {
     if (g_game.input.MenuAccept(0)) {
@@ -935,15 +930,14 @@ void COnlineScreen3ABF9C::Func_B1190()
     }
 }
 
-// The settings table of the screen (0x7 rows of 5 cells), laid out from the member offsets of
-// Func_B1660 (0xB1660): the cells at +0x20, their text pointers at +0xB10, the per-row records at
+// The leaderboard's table once more (7 rows of 5 cells), as Func_B1660 (0xB1660) sets it up: the cells at +0x20, their text pointers at +0xB10, the per-row records at
 // +0xBA0, the column tables at +0xCA8 / +0xCFC and the draw records at +0xD38 (35 each, row * 5 + column).
 struct SSettingsCell                    // 0x50 bytes
 {
     char                   m_00[0x20];
     CVec4                  colour;      // +0x20
     CVec2                  pivot;       // +0x30
-    char                   m_38[8];     // i4o: was missing, so the four members below sat 8 bytes too low
+    char                   m_38[8];
     float                  textSize;    // +0x40
     CFont                 *font;        // +0x44
     const unsigned short  *text;        // +0x48
@@ -971,9 +965,10 @@ void DrawFeCellFitB(const CVec2 *pos, const CVec2 *limit, unsigned short *buf, c
 void FeDrawCellText(CVec2 *out, int unused, CFeStyledCell *cell);                  // 0x001C4750
 extern int g_settingsCaptionIds[5];     // 0x003EB094 (.data: text ids of the five column captions)
 
-// FUNCTION: 0x000b1660 ?Func_B1660@COnlineScreen3ABF9C@@ (k2o 7 -> MATCH: the head's stores in plain order, sizes and pointers first, then x, y, flag column by column. History: i4o 224 -> 7,instruction count equal: SSettingsCell lacked 8 bytes (behaviour bug: text size, font and text were stored 8 bytes too low), the row vectors are CVec2 temporaries in the loop, the second nest names `first = i * 5` after j, the head's store order from an order search. Left: three head stores (+0xC90, +0xC98, colsB[4].flag) in rotated places. Older: w55c 408 -> 224: the first nest writes `cells[i * 5 + j].f` directly (the game keeps no `cell` pointer / `idx` local there: every store recomputes `lea edx,[esi+ecx]; lea edx,[edx+edx*4]; shl edx,4`; a named `cell`/`idx` made VC keep a pointer register and fold differently) and tests j == 1 before j == 4 (game order); the SECOND nest stays on a named `idx` (direct expressions there: 238, hoisted-store order draw,drawText,data / j == 4 first: 226-229). Left (224): the head stores of the column tables are a permutation (game groups colsB/colsA by hoisted XMM0-4 and keeps i spilled at [esp+0x10] from the zero register EDI), the second nest hoists `draw = 0` above the j == 4 test and folds idx once (game: per-arm, j=4 folded: `lea edx,[ecx+ecx*2+0x35a]`); older: frame, loop structure (rolled) and cell/draw record stores match in shape; the head differs: the game keeps zero in EDX/EDI (byte flag stores `mov [..],dl`, `mov [esp+0x10],edi`) and hoists -1/140/64/0/26 into XMM0-4 once, ours reloads constants per store and uses immediates; the store order of the column tables is a permutation; tried: int/char loop counters (int unrolls fully), do-while loops, pointer locals vs macros (locals spill this out of EAX), explicit flag stores)
-// Builds the settings table: column widths and offsets, the colour / text / font of every cell (row 1
+// FUNCTION: 0x000b1660 ?Func_B1660@COnlineScreen3ABF9C@@
+// Builds the table: column widths and offsets, the colour / text / font of every cell (row 1
 // holds the captions) and the draw callbacks of every cell record.
+// The first loop must index the cells in full, the second must use the local `first`.
 void COnlineScreen3ABF9C::Func_B1660()
 {
     char *s = (char *) this;
@@ -1083,6 +1078,7 @@ void COnlineScreen3ABF9C::Func_B1660()
 #undef draws
 
 // FUNCTION: 0x000b0a30 ?Slot0@COnlineScreen3ABF9C@@
+// The screen's update: one step per phase (0 menu, 1 to 3 waiting for the server, 4 browsing, 5 failure prompt).
 void COnlineScreen3ABF9C::Slot0()
 {
     if (g_feFade.m_phase != 5)
@@ -1109,7 +1105,8 @@ void COnlineScreen3ABF9C::Slot0()
     }
 }
 
-// FUNCTION: 0x000b15a0 ?PollBack@COnlineScreen3ABF9C@@ (MATCH i9o in a fresh harness build and in the link, source unchanged. Older, at 19: the game keeps `pop edi` at every exit (no shrink-wrap hoist above the first jne); we hoist it after the Poll test; tried: early return, nested if, if/else order, local result, phase-first, ternary channel, sv58: switch on the result, widget pointer local, g_sfx pointer local, phase copy, back flag, goto exit, do-while 0, r kept to the Play arg; suspect: esc23 lazy-save placement, possibly the Poll stand-in shape or the direct driver call instead of via Slot0 (esc159: dropping the driver's direct call, leaving Slot0 as the only site as in the game (0xB0A92), changes nothing); best score 19)
+// FUNCTION: 0x000b15a0 ?PollBack@COnlineScreen3ABF9C@@
+// Phase 5: when the failure prompt is answered, goes back to the menu.
 void COnlineScreen3ABF9C::PollBack()
 {
     C_vt_003AB5A0 *w = &g_widgetMgr.m_w0E70;

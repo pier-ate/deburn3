@@ -1,5 +1,4 @@
-// Menu-flow state C_vt_003AC124 (g_menuFlow+0x1C8) (config/tu_split.csv tu 127,
-// 0x66B70-0x66BFE, .CRT$XCU segment 120: headers H1 H2 H3 H5 H4 H6 H7).
+// Menu-flow state of the title shown at the start of an event (C_vt_003AC124, g_menuFlow+0x1C8).
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -26,11 +25,9 @@
 #include "frontend/flow.h"
 #include "frontend/femode.h"
 
-// 0x722C0 is C_vt_003AC054::Open (screenmgr.h), called directly (esc54: was OpenPauseMenu, an alias).
-
 // FUNCTION: 0x00066b70
-// The in-game pause/results menu state: shows screen C_vt_003AC054 (g_screenMgr+0xC0C) and
-// forwards its "quit" result to the game mode.
+// Shows the event title screen C_vt_003AC054 (g_screenMgr+0xC0C; its Open is 0x722C0) and forwards its result 2 to
+// the game mode.
 void C_vt_003AC124::OnMessage(int msg, int a, int b, int c)
 {
     switch (msg) {

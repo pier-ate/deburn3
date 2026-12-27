@@ -1,5 +1,5 @@
-// C_vt_003ABE5C: the game's source file of row 217 of config/xcu/header_profiles.csv. Part of screens_019.cpp until q2x (tools/filesplit.py; the evidence is in
-// config/xcu/row_functions.csv).
+// A screen that only shows a choice in the message box (C_vt_003ABE5C); also how the screen at 0x55AB68
+// (C_vt_003AC0B0.cpp, loading a profile) answers the save system, and FormatUnsigned.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -23,7 +23,7 @@
 #include "core/consts/distances.h"
 #include "core/consts/layout.h"
 
-// The file's own constants, in the game's order: the tables and texts further down, or none (row 217 of config/xcu/header_profiles.csv).
+// The file's own constants, in the game's order: none.
 
 // Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
 inline float UnplacedConstants217(float r) { return r * krPopupWidth; }
@@ -62,13 +62,13 @@ struct SNumberArg
     const UTF16 *text;
 };
 
-void ShowPrompt6On();                                                       // 0x7E900, below (q2x: address order)
-void FormatUnsigned(const unsigned *value, UTF16 *dst, const UTF16 *fmt);   // 0x7E960
+void ShowPrompt6On();                                                       // 0x7E8A0
+void FormatUnsigned(const unsigned *value, UTF16 *dst, const UTF16 *fmt);   // 0x7E900
 
 // FUNCTION: 0x0007e660
-// (state 2: keys 0x30/0x32 are two full case bodies the compiler tail-merges; one shared body schedules the call set-up differently)
-// Key handling of the save-delete prompt flow (s = the object at 0x55AB68, s->sub = its message
-// buffer): each state shows its message box and hint, and advances to the next state.
+// An event of the save system (`key`, not a key press) for the screen at 0x55AB68, whose `sub` is the buffer for
+// its message: each state shows its message and prompts and moves on. In state 2 the events 0x30 and 0x32 must
+// each have an arm of their own.
 void SaveMenuKey(SScreenState *s, int key)
 {
     switch (s->state) {
@@ -192,7 +192,7 @@ void SaveMenuKey(SScreenState *s, int key)
 }
 
 // FUNCTION: 0x0007e8a0
-// Replaces the message box with prompt 6 (style on) and puts the hint widget back to 0x105.
+// Replaces the message box with the choice of the save slots and sets the button prompts that belong to it.
 void ShowPrompt6On()
 {
     if (g_widgetMgr.m_w68F0.m_active)

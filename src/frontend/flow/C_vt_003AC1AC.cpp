@@ -1,5 +1,4 @@
-// Menu-flow state C_vt_003AC1AC (g_menuFlow+0x3C8) (config/tu_split.csv tu 148, 0x696D0-0x69753,
-// .CRT$XCU segment 141: headers H1 H2 H3 H5 H4 H6 H7).
+// Menu-flow state of the menu of options: display, sound, vibration, songs (C_vt_003AC1AC, g_menuFlow+0x3C8).
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -40,7 +39,7 @@ void C_vt_003AC1AC::OnMessage(int msg, int a, int b, int c)
         break;
 
     case FLOW_MSG_RESULT: {
-        int item = g_screenMgr.m_s1834.m_cursor;          // the cursor, read before the result is tested
+        int item = g_screenMgr.m_s1834.m_cursor;          // must be read before the result is tested
         switch (b) {
         case 0:
             if (item == 3)

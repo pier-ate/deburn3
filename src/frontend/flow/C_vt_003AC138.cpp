@@ -1,6 +1,5 @@
-// Menu-flow state C_vt_003AC138 (g_menuFlow+0x318) (config/tu_split.csv tu 145, 0x692B0-0x69460,
-// .CRT$XCU segment 138: headers H1 H2 H3 H5 H4 H6 H7). The extras menu: a list screen, and a
-// sub-screen / movie for the chosen entry; m_phase says which one is open.
+// Menu-flow state of the extras (C_vt_003AC138, g_menuFlow+0x318): the menu, and a screen or film for the chosen entry;
+// m_phase says which one is open.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -29,8 +28,7 @@
 #include "core/conv.h"
 
 // FUNCTION: 0x000692b0
-// The `push ebp; and esp,-8; push ecx` frame comes from the callees: 0x813B0 and 0x81090 reach a
-// function with an 8-aligned local (harness/frontend/flow/w4a_align.h).
+// ExtrasList().Close() (0x813B0) opens the menu, in spite of its name.
 void C_vt_003AC138::OnMessage(int msg, int a, int b, int c)
 {
     switch (msg) {
@@ -61,11 +59,10 @@ void C_vt_003AC138::OnMessage(int msg, int a, int b, int c)
 
 // FUNCTION: 0x00069340
 // A result from the list: "accept" opens the entry's screen, "back" returns to state +0x138.
-// One shared `m_phase = 1` after the switch: `this` is used once after a call, so it stays in its
-// stack slot; the compiler tail-duplicates the store into each case.
+// `m_phase = 1` must stand once, after the switch.
 void C_vt_003AC138::ResultMenu(int b)
 {
-    CONV_STACK_THIS();                  // the game keeps `this` in its stack slot
+    CONV_STACK_THIS();                  // ONLY-MATCHING
     if (b != 0) {
         if (b != 3)
             return;
@@ -93,7 +90,7 @@ void C_vt_003AC138::ResultMenu(int b)
 }
 
 // FUNCTION: 0x000693f0
-// (esc5: the push ecx pad is R7b alignment mode, already reproduced by the W4A stand-ins; the game's `sub/je` tests are a switch with case 3 first)
+// A result of the entry's screen: back to the menu, or (entry 0) plays the chosen film. Case 3 must stand first.
 void C_vt_003AC138::ResultSub(int b)
 {
     switch (b) {
@@ -112,7 +109,7 @@ void C_vt_003AC138::ResultSub(int b)
 }
 
 // FUNCTION: 0x00069440
-// (esc5: `cmp eax,3; jg` is `b <= 3`; the push ecx pad is R7b alignment mode)
+// The film is over: back to the entry's screen. The odd form of the test must stay.
 void C_vt_003AC138::ResultMovie(int b)
 {
     if (b == 0 || (b > 1 && b <= 3)) {

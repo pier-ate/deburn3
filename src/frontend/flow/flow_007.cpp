@@ -1,4 +1,4 @@
-// Menu-flow state C_vt_003AC104 (g_menuFlow+0x2B0) (config/tu_split.csv, 0x67E50-0x68620).
+// Menu-flow state of a yes/no question (C_vt_003AC104, g_menuFlow+0x2B0).
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"

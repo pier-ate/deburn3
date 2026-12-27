@@ -1,5 +1,5 @@
-// The online lobby menu object at 0x564490 (config/tu_split.csv tu 264, 0xA6EE0-0xA9560,
-// .CRT$XCU segment 250: headers H1 H2 H3 H5 H4 H6 H7).
+// The online lobby room (screen object at 0x564490): its menu, the chat with its keyboard, the list of players in the
+// room and what can be done with one of them (ask as a friend, send a message, mute ...).
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -44,7 +44,7 @@
 #include "core/conv.h"
 #include "render/graphicsmgr.h"
 
-// The file's own constants, in the game's order (row 263 of config/xcu/header_profiles.csv). The names of the derived ones decide the .bss order (tools/ownconsts.py fit).
+// The file's own constants, in the game's order. The names of the derived ones decide their order in memory: do not rename.
 const float krListIndent = 8.0f;
 
 const CVec2 kListAnchor(32.0f, 128.0f);                                 // 0x00405870
@@ -58,8 +58,7 @@ const float krItemExtentX = krTilePixels * 12.0f;                       // 0x005
 inline float UnplacedConstants263(float r) { return r * krPopupWidth; }
 
 
-// The lobby's name callback, in a helper of its own as in C_vt_003ABF34.cpp: Open has an aligned entry, and with the address
-// taken in Open itself OnPlayerName 0x9F790 pads its frame by 4 in the whole-program link.
+// Sets the lobby's name callback. ONLY-MATCHING: must be a helper of its own, or OnPlayerName 0x9F790 changes.
 static __forceinline void SetNameCallback(void *screen)
 {
     g_netSession.m_lobby.m_buddyCb[0] = (int)OnPlayerName;
@@ -68,8 +67,6 @@ static __forceinline void SetNameCallback(void *screen)
 #include "core/vec2init.h"
 
 // FUNCTION: 0x000a6ee0 ?Open@COnlineScreen3ABDF4@@QAE_NXZ
-// (esc126: HarnessOpen calls Open after ALIGN_PROVIDER(), the game's caller 0x6EEE0 being realign8; `wide` is [100];
-// esc128: the last register, Func_A86D0's this in EAX, came from addressing A86D0's tables from `this`.)
 // Becomes the current screen: reserves the row texts, shows the lobby's name and the page widgets,
 // resets the menu and (unless the buddy client is in state 6) logs the player in to the buddy service
 // under the lobby name.
@@ -173,9 +170,8 @@ void COnlineScreen3ABDF4::Slot0()
 }
 
 // FUNCTION: 0x000a71e0 ?UpdateMenu@COnlineScreen3ABDF4@@
-// States 0 and 9: the main menu (this EAX). Accept runs the selected entry, back asks to leave.
-// Cases 0 and 1 each carry the whole accept tail: the duplicated zero stores (counted before the
-// identical tails are merged) are what give the game its constant zero in EBX (esc50).
+// States 0 and 9: the main menu. Accept runs the selected entry, back leaves the lobby.
+// Cases 0 and 1 must each carry the whole tail.
 void COnlineScreen3ABDF4::UpdateMenu()
 {
     if (m_state == STATE_WAITING) {
@@ -231,8 +227,8 @@ void COnlineScreen3ABDF4::UpdateMenu()
 }
 
 // FUNCTION: 0x000a7410 ?Func_A7410@COnlineScreen3ABDF4@@QAEXXZ
-// State 1 (the page list is shown, first view): navigation of the 0xF40 widget by the pads and the menu
-// buttons; back (any pad's sixth repeat) restores the saved state; the sixteenth button leaves the screen.
+// State 1, typing a chat line: moves over the on-screen keyboard and presses its keys; back (any pad's sixth repeat)
+// restores the saved state, MenuPressed10 leaves the screen.
 void COnlineScreen3ABDF4::Func_A7410()
 {
     CONV_STACK_THIS();
@@ -323,7 +319,7 @@ void COnlineScreen3ABDF4::Func_A7410()
 }
 bool OnlineMenuNameCallback(const char *name, int a1, int a2, int a3, int a4, int a5, int a6, int a7, COnlineScreen3ABDF4 *menu);
 
-// CFeListPos::Next 0xCBDC0 as LTCG expanded it here.
+// CFeListPos::Next 0xCBDC0, inlined here.
 static inline bool ListNextInline(CFeListPos *l)
 {
     if (l->pos + 1 >= l->count)
@@ -332,8 +328,7 @@ static inline bool ListNextInline(CFeListPos *l)
     return true;
 }
 
-// CFeListPos::SetCount as LTCG expanded it here; returns the clamped position, which the caller adds to the
-// scroll (the game adds the register: mov dx,cx; add dx,[m_scroll]).
+// CFeListPos::SetCount, inlined here; returns the clamped position.
 static inline unsigned short ListSetCountInline(CFeListPos *l, int n)
 {
     unsigned short p = l->pos;
@@ -344,26 +339,15 @@ static inline unsigned short ListSetCountInline(CFeListPos *l, int n)
     return p;
 }
 
-// esc593 (esc577's sublink fix): Func_A76D0's frame is aligned in the game too (its by-value CVec4 colour copy
-// temporaries), but its two direct CSfxPlayer::Play calls carried that aligned context down to FindSound
-// 0x1C9E50, which lost its EBX id in the whole program (keep-ddmin culprit on the C_vt_003AD188 path). Called
-// through this forceinline wrapper the path keeps EBX (esc575: wrap the calls, not the game's own objects).
+// Func_A76D0 must play its sound through this helper: called directly, functions further down (FindSound 0x1C9E50) take
+// their parameters in other registers.
 static __forceinline void LobbyBackSound(bool loud)
 {
     g_sfx.Play(0, 0xB701A7E2A9E00000ui64, 0.4f, 1.0f, loud, 0.0f);
 }
 
-// m10l (3): pos, scroll, top or shown copied out with memcpy 3-20; 7 forms.
-// m12l (3): 16 forms of the clamp written out here 11-21 (the same 16 on 0xA3460, which parts at the same place: 2-16).
-// m17s (19 forms, 3 holds): equal arms on the count or position stores 3; on the colour copy, prompt flags or scroll read 34-79.
-// FUNCTION: 0x000a76d0 ?Func_A76D0@COnlineScreen3ABDF4@@QAEXXZ (MATCH m39x 3 -> 0, computed with tools/regorder.py --blocks: the block behind the clamp cut at `flags` lowers the key of `top` (80 -> 40) below that of `shown` and `cur`, both live past the sum. History: esc257:ddc's form, m_24/m_26 written through a CFeListPos view pointer with top = pos + scroll read after SetCount and the prompts widget in a local, 16 -> 3; left: the sum in AX where the game uses DX (regalloc only); view->pos vs m_24 = top same 3; esc128 tried before: q = p; q += scroll, short add, int p, a sum local; esc576: top from ListSetCountInline's return value (8; 35 stored directly), view declared before SetCount, scroll + pos (3), permuter 600 s mix (3); best score 3)
-// m13l (3, unchanged): the game keeps `shown` (EAX) busy at `mov dx,cx`. Equal arms on the pos load, on shown and on the
-// clamped cursor (0xA3460's form) 3-96: they take DX only with the clamp's own registers changed (16-23).
-// f38t (3, unchanged): ListSetCountInline with the count store after the pos store 12 (the m_2a store leaves the
-// cmp/jl pair, the sum stays in AX). Same idiom as 0xA0BF0's tail (scroll bar pos = cursor + scroll).
-// f38w (3, unchanged): the view written by an inline setter (pos + scroll, total) with unsigned short / int
-// parameters 3; `shown` reused for the Style index (to keep EAX busy over the sum) 3.
-// State 2 (the game list): refreshes the nine rows from the lobby list, then handles the pads: up/down
+// FUNCTION: 0x000a76d0 ?Func_A76D0@COnlineScreen3ABDF4@@QAEXXZ
+// State 2 (the list of players): refreshes the nine rows from the lobby list, then handles the pads: up/down
 // move the cursor (scrolling at the ends), accept asks for the picked name, back returns to the menu.
 void COnlineScreen3ABDF4::Func_A76D0()
 {
@@ -386,8 +370,7 @@ void COnlineScreen3ABDF4::Func_A76D0()
     view->count = (unsigned short)total;
     view->pos = top;
     CB3PromptsComponent *pr = &g_widgetMgr.m_w0D80;
-    // m39x: only for the match. All arms are equal and leave no code; the two tests keep `cur` (CX) and `shown` (EAX) busy
-    // past the sum above, so `top` takes DX as in the original (0xA7797).
+    // ONLY-MATCHING: all arms are equal, the tests mean nothing.
     unsigned __int64 flags = cur > (unsigned short)shown
         ? (cur ? pr->Raw<unsigned __int64>(0x10) | 4 : pr->Raw<unsigned __int64>(0x10) | 4)
         : (cur ? pr->Raw<unsigned __int64>(0x10) | 4 : pr->Raw<unsigned __int64>(0x10) | 4);
@@ -456,9 +439,8 @@ done:
 }
 
 // FUNCTION: 0x000a7a00 ?Func_A7A00@COnlineScreen3ABDF4@@QAEXXZ
-// (dds1: matches with ddc's body + g_graphicsManager.m_fontSmall escape; history: was NONMATCHING the game pushes ebx/ebp/esi/edi at entry and keeps zero in EBX and the constant 3 in EBP (flagsB loaded into EBP first, then mov ebp,3 reused for the three D4700 style args and the phase store); ours uses immediates, flagsB in EBX and no constant registers; switch table/case structure, callee conventions and the sound block follow the disassembly; tried: Release stand-in clobbering EAX/EDX (made it keep flags in callee-saved regs), named kPromptStyle constant)
-// State 0 (the main menu): shows the hints of the picked item, and on accept runs it (join a game,
-// the chat page, the add-buddy page, ...); back leaves, up/down move the cursor.
+// State 3 (the menu of the picked player): greys the accept hint for a disabled item, and on accept runs it (ask as a
+// friend, write a message, mute, ...; the player's own row has another first item); back returns to the list of players.
 void COnlineScreen3ABDF4::Func_A7A00()
 {
     unsigned __int64 hintFlags = g_widgetMgr.m_w0D80.Raw<unsigned __int64>(0x10);
@@ -593,6 +575,7 @@ void COnlineScreen3ABDF4::RestoreState()
 }
 
 // FUNCTION: 0x000a7fa0 ?LeaveState@COnlineScreen3ABDF4@@
+// Closes what the current state shows and opens the chat keyboard (Func_A80F0).
 void COnlineScreen3ABDF4::LeaveState()
 {
     char s = m_state;
@@ -619,11 +602,11 @@ static __forceinline void SetMenuItem(CMenuItem *item, const unsigned short *tex
     item->highlight = false;
 }
 
-// FUNCTION: 0x000a7ff0 ?ResetMenu@COnlineScreen3ABDF4@@ (MATCH with the SetMenuItem __forceinline helper, ddcb4)
-// Back to the four-entry main menu (this EDI); leaves any lobby game still open.
+// FUNCTION: 0x000a7ff0 ?ResetMenu@COnlineScreen3ABDF4@@
+// Back to the four-entry main menu; leaves any lobby game still open.
 void COnlineScreen3ABDF4::ResetMenu()
 {
-    CONV_ALIGN_NEED();      // W in the game: PollLeavePrompt 0xA8E60 pads for it (esc97)
+    CONV_ALIGN_NEED();      // ONLY-MATCHING
     m_state = STATE_MENU;
     SetMenuItem(&m_items[0], g_textBank->strings[0x417], false);
     SetMenuItem(&m_items[1], g_textBank->strings[0x416], false);
@@ -643,14 +626,14 @@ void COnlineScreen3ABDF4::ResetMenu()
     }
 }
 
-extern const CVec2 kHelpBoxPosition;  // 0x00406C60 (placeholder names: the help box layout, 0xA80F0)
+extern const CVec2 kHelpBoxPosition;  // 0x00406C60 where the chat box stands while the keyboard is open
 extern const CVec2 kHelpBoxPivot;  // 0x00406C68
 extern const CVec2 kHelpBoxSize;  // 0x00406C70
 extern const CVec2 kHelpTextSize;  // 0x00406C78
 
 // FUNCTION: 0x000a80f0 ?Func_A80F0@COnlineScreen3ABDF4@@QAEXXZ
-// Enters state 1 (remembering the old state in m_45c): closes the arrows widget and builds the
-// framed help text box with the prompt hint (this EAX). The box is laid out like Func_A8BA0's.
+// Enters state 1, typing a chat line (the old state is kept in m_45c): closes the menu, opens the keyboard and moves
+// the chat box to its place above it. Func_A8BA0 undoes this.
 void COnlineScreen3ABDF4::Func_A80F0()
 {
     m_45c = m_state;
@@ -658,7 +641,7 @@ void COnlineScreen3ABDF4::Func_A80F0()
     CloseMenuWidget();
     g_widgetMgr.m_w0F40.Func_CDDD0(true, 0);
     g_widgetMgr.m_w0F40.m_3208 = 0x27E;
-    g_widgetMgr.m_w0F40.Func_CED80B(g_widgetMgr.m_w0F40.m_19 ^ g_widgetMgr.m_w0F40.m_18,    // b3x: m_19 first (0xA812B)
+    g_widgetMgr.m_w0F40.Func_CED80B(g_widgetMgr.m_w0F40.m_19 ^ g_widgetMgr.m_w0F40.m_18,    // m_19 must stand first
                                     g_widgetMgr.m_w0F40.m_1A, g_widgetMgr.m_w0F40.m_1B);
     g_widgetMgr.m_w0D80.Release();
     g_widgetMgr.m_w0D80.Func_D4700(0x40000144, 0xF);
@@ -682,13 +665,9 @@ void COnlineScreen3ABDF4::Func_A80F0()
     w.Func_C21F0(9);
 }
 
-// Layout data of the game list (pairs of floats in .data 0x405870..0x405880).
-
 // FUNCTION: 0x000a8330 ?Func_A8330@COnlineScreen3ABDF4@@QAEXXZ
-// (esc139: the old residual, mov eax,size before lea ecx,pivot, was SetupAnchoredRect's declaration
-// order; it matches with the (pivot, size) declaration, R9.)
-// Opens the game list (state 2): a framed text box with a background panel, the scroll bar and
-// the page hint, and clears the nine row styles to the fade colour (this EDI).
+// Opens the list of players (state 2): a framed table with a background panel, the scroll bar and
+// the button hints, and sets the nine row styles to the normal colour. The layout is at 0x405870..0x405880.
 void COnlineScreen3ABDF4::Func_A8330()
 {
     CVec2 zero(0.0f, 0.0f);
@@ -736,8 +715,8 @@ void COnlineScreen3ABDF4::Func_A8330()
 }
 
 // FUNCTION: 0x000a84a0 ?Func_A84A0@COnlineScreen3ABDF4@@QAEXXZ
-// State 3: rebuilds the buddy-name menu for the picked name. The roster entry's pending / online /
-// invited / blocked flags choose which of the five rows are greyed out (this EDI).
+// State 3: builds the menu for the picked player. The buddy list tells which of the five rows are greyed out
+// (`pending` = is a friend, `online` = is muted, `invited` = asked us, `blocked` = was asked by us).
 void COnlineScreen3ABDF4::Func_A84A0()
 {
     CONV_ALIGN_NEED();
@@ -808,11 +787,9 @@ struct SMenuStyle                                           // 0x50
 };
 
 // FUNCTION: 0x000a86d0 ?Func_A86D0@COnlineScreen3ABDF4@@QAEXXZ
-// i4o 75 -> MATCH: the nine records are one `for` loop that VC unrolls (written out by a macro, rows 3-8 stored `style`
-// first), m_4c before text, and the header stores in an order found by an order search.
-// (older notes; w56b (not changed, 75): rows 0-2 of the unrolled records already agree with the game; rows 3-8 emit the cell-fn `style` store (+0x11c, +0x14c ..) first where the game stores m_4c, fit, text, style, and the head loads m_454 into ECX with the two CVec2 temp words in EDX/ECX where the game pushes ESI first and uses it for all three; frame 0x14 vs 8, the 9 unrolled style/callback records are interleaved differently (game: colour copy, floats via [esp+8]/[esp+0xc] temps, table words in between) and the column tables are written in another order; behaviour is the same; esc128: every table addressed from `this` (no cols/extra/fns/styles pointer locals) gives this=EAX as in the game (was EDX, which cost the caller 0xA6EE0 its MATCH) and 483 -> 407; pointer locals for cols/extra/fns only: 480)
-// Fills the menu's row styles: every row gets the normal colour, the small font and its text slot; the
-// column tables start at 8 / 26 (and 216 for the extra column).
+// Sets up the table of the player list: every row gets the normal colour, the small font and its text slot; the
+// rows are 26 high, the one column is 216 wide.
+// Every table must be addressed from `this`, no pointer locals.
 void COnlineScreen3ABDF4::Func_A86D0()
 {
     RawAt<SMenuCol *>(this, 0x68) = &RawAt<SMenuCol>(this, 0x78);
@@ -856,14 +833,13 @@ inline void CloseMenuWidget()
         g_widgetMgr.m_w0AC4.Release();
 }
 
-// Layout of the prompt help box (placeholder names; .data 0x406C80, 0x406C88, 0x4A3270).
+// Where the chat box stands without the keyboard (0x406C80, 0x406C88, 0x4A3270).
 extern const CVec2 kPromptBoxPosition;
 extern const CVec2 kPromptBoxSize;
 extern const CVec2 kPromptBoxPivot;
 
-// FUNCTION: 0x000a8ba0 (MATCH: spritePos local, y += 2, root loaded into a local, then the pos store; ddcb4)
-// Sets up the help text box after a pop-up state (called from RestoreState): hides the prompt
-// widget, copies the layout into the text widget g_widgetMgr+0x4160 and builds its frame sprites.
+// FUNCTION: 0x000a8ba0
+// Closes the keyboard and puts the chat box back in its normal place, with its frame (called from RestoreState).
 void Func_A8BA0()
 {
     g_widgetMgr.m_w0F40.Func_CDDD0(false, 0);
@@ -933,8 +909,9 @@ void COnlineScreen3ABDF4::PollLeavePrompt()
     }
 }
 
-// FUNCTION: 0x000a8ea0 ?PollLobbyRequest@COnlineScreen3ABDF4@@ (MATCH with the Play tail written in each case, ddcb4)
+// FUNCTION: 0x000a8ea0 ?PollLobbyRequest@COnlineScreen3ABDF4@@
 // State 8 (waiting for the lobby while leaving): any answer backs out of the screen.
+// The equal ends must be written in each case.
 void COnlineScreen3ABDF4::PollLobbyRequest()
 {
     CLobbyClient *lobby = &g_netSession.m_lobby;
@@ -975,7 +952,7 @@ void COnlineScreen3ABDF4::PollLobbyRequest()
 void OnlinePromptCallbackB(char flag, void *user);
 
 // FUNCTION: 0x000a8f80 ?Func_A8F80@COnlineScreen3ABDF4@@QAEXXZ
-// State 7: the "add buddy" prompt was answered. Accept (4) sends the request for the picked name
+// State 7: the "mute this player?" prompt. Accept (4) sends the request for the picked name
 // and shows the matching result prompt; 5 goes back to state 3; 0 (cancel) leaves for the main menu.
 void COnlineScreen3ABDF4::Func_A8F80()
 {
@@ -1025,10 +1002,8 @@ void COnlineScreen3ABDF4::Func_A8F80()
 }
 
 // FUNCTION: 0x000a9120 ?Func_A9120@COnlineScreen3ABDF4@@QAEXXZ
-// (esc253, from ddc: back arm inside the pad loop and an if/else-if chain for the rest; the previous body had
-// lost the back arm's code entirely.)
-// State 5 (the page list is shown): navigation of the 0xF40 widget by the pads and the menu buttons;
-// back (any pad's sixth repeat) returns to the main menu.
+// State 5, typing a message to the picked player: moves over the on-screen keyboard and presses its keys;
+// back (any pad's sixth repeat) returns to the player's menu.
 void COnlineScreen3ABDF4::Func_A9120()
 {
     CONV_STACK_THIS();

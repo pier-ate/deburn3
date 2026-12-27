@@ -1,5 +1,4 @@
-// Front-end screen C_vt_003AC0C8 (a four-row list menu; config/tu_split.csv tu 229, 0x85170-0x85440:
-// headers H1 H2 H3 H5 H4 H6).
+// A menu screen of four entries (C_vt_003AC0C8).
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -23,7 +22,7 @@
 #include "core/consts/distances.h"
 #include "core/consts/layout.h"
 
-// The file's own constants, in the game's order: the tables and texts further down, or none (row 231 of config/xcu/header_profiles.csv).
+// The file's own constants, in the game's order: none.
 
 // Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
 inline float UnplacedConstants231(float r) { return r * krPopupWidth; }
@@ -40,11 +39,12 @@ struct CListScreenView
     CMenuItem   m_items[4];             // +0x08
 };
 
-// FUNCTION: 0x00085170 ?Activate@C_vt_003AC0C8@@ (w20d 15 -> 4 -> MATCH: it returns bool (the game's `mov al,1`); the body is in the shape of the matched twin 0x85440 (screens_023.cpp): the count through its own `unsigned short *`, a local `items` pointer, `&view->m_list` at the Setup call: that moves both Setup pointer LEAs late as the game has them; earlier tried (no effect): list/items locals taken early, direct this->m_cursor stores, view->m_list stores)
-// Becomes the current screen, fills in the four rows, lays the list out and opens the fader.
+// FUNCTION: 0x00085170 ?Activate@C_vt_003AC0C8@@
+// Becomes the current screen, fills in the four rows, lays the list out and opens the fader. The pointers `count`
+// and `items` must stay (as in 0x85440, screens_023.cpp).
 bool C_vt_003AC0C8::Activate()
 {
-    CONV_ALIGN_NEED();
+    CONV_ALIGN_NEED();      // ONLY-MATCHING
     CListScreenView *view = (CListScreenView *)this;
     SetCurrentScreen(this);
     view->m_list.pos = 0;

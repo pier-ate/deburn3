@@ -1,5 +1,4 @@
-// C_vt_003AC140: the game's source file of row 162 of config/xcu/header_profiles.csv. Part of flow_013.cpp until q2x (tools/filesplit.py; the evidence is in
-// config/xcu/row_functions.csv).
+// Menu-flow state that shows one message and goes back (C_vt_003AC140).
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"

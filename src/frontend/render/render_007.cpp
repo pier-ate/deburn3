@@ -1,5 +1,4 @@
-// Front-end icon helpers (config/tu_split.csv tu 340, 0xF9170-0xF9650, .CRT$XCU segment 321:
-// headers H1 H2 H3 H5 H4).
+// The icon sprite of the front-end: which texture belongs to an icon number or a car, setting the sprite up, drawing it.
 #include "core/maths.h"
 #include "core/rdataconst.h"
 #include "assets/idlist.h"
@@ -9,7 +8,7 @@
 #include "frontend/fesprite.h"
 
 // FUNCTION: 0x000f9170
-// The icon texture named after the n-th vehicle of class `cls` (n=EAX, cls on the stack).
+// The icon texture named after the n-th vehicle of class `cls`.
 C2DTexture *GetVehicleIcon(int n, int cls)
 {
     if (n == -1)
@@ -26,8 +25,7 @@ C2DTexture *GetVehicleIcon(int n, int cls)
 }
 
 // FUNCTION: 0x000f91d0
-// The default case reads `index` uninitialised (`mov eax,[esp]` from the push ecx slot); the
-// game has no kind above 3.
+// The texture of icon `id` of a kind (0-3). For another kind `index` is unset, in the original too.
 C2DTexture *GetFeIcon(int id, int kind)
 {
     if (id == -1)
@@ -43,7 +41,7 @@ C2DTexture *GetFeIcon(int id, int kind)
 }
 
 // FUNCTION: 0x000f9240
-// Callers 0xBCE89, 0xD659C.
+// Sets the sprite up as an icon; `pivot` is the part of the size that lies before `anchor`. Callers 0xBCE89, 0xD659C.
 void CFeSpriteDef::SetupIcon(const CVec2 *anchor, const CVec2 *pivot, const CVec2 *size, int kind, int id, const CVec4 *colour, bool flag)
 {
     this->kind = (unsigned char)kind;
@@ -59,9 +57,7 @@ void CFeSpriteDef::SetupIcon(const CVec2 *anchor, const CVec2 *pivot, const CVec
 }
 
 // FUNCTION: 0x000f9320
-// (id=EBX direct, ret 0x14: esc10 R7d. The pos.x store lands before the pos.y spill only with the `off` local
-// and 1.0 read from the incomplete array g_k3B168C[] (ddc project's form; esc240): literal 1.0f scores 8.)
-// Callers 0xBCDC8. size=EDI, id=EBX (kept as a byte at +0x30), this=ESI.
+// The same for the icon of a car (class `cls`, number `id`). The local `off` must stay. Caller 0xBCDC8.
 void CFeSpriteDef::SetupVehicleIcon(const CVec2 *anchor, const CVec2 *pivot, const CVec4 *colour, int cls, const CVec2 *size, int id, bool flag)
 {
     mode = 0;
@@ -75,20 +71,19 @@ void CFeSpriteDef::SetupVehicleIcon(const CVec2 *anchor, const CVec2 *pivot, con
     pos = *anchor - off;
     this->size = *size;
     this->colour = *colour;
-    float one = g_k3B168C[0];           // the pool's 1.0f through an incomplete array (a literal moves the pos.x store)
+    float one = g_k3B168C[0];           // 1.0f; ONLY-MATCHING: not a literal
     draw = DrawFeIconSprite;
     invSize = CVec2(one, one) / this->size;
 }
 
-// The strip's origin is an expression temporary in the game (w50i: by-reference parameter, then the address).
+// Draws a strip. `origin` must be taken by reference here.
 static __forceinline void IconStrip(const CVec4 *colour, const CVec2 &origin, const CVec2 *pts, int count,
                                     const CVec2 *uvs)
 {
     Draw2DTexturedStrip(colour, &origin, pts, count, uvs);
 }
 
-// The icon's rotation (twin of 0xC7CF0's helper). Built field by field and returned by value: constructor
-// temporaries get slots of their own.
+// The icon's rotation. Must be built field by field and returned by value.
 static __forceinline CMatrix2D IconRotation(float angle)
 {
     float s = Sin(angle);
@@ -103,7 +98,7 @@ static __forceinline CMatrix2D IconRotation(float angle)
     return r;
 }
 
-// Binds the texture with one of its palettes. The index is widened before the flush test, as in the game.
+// Binds the texture with one of its palettes. The local `n` must stay.
 static __forceinline void SetIconTexture(C2DTexture *tex, signed char pal)
 {
     if (pal == 0) {
@@ -119,7 +114,6 @@ static __forceinline void SetIconTexture(C2DTexture *tex, signed char pal)
 }
 
 // FUNCTION: 0x000f9410
-// h8p 117 -> 0. TransformPoints 0x48090 is an `extern inline` COMDAT (render_024.cpp), so the zero is re-xored after the call.
 // Draw callback: a (possibly rotated) textured quad centred in the sprite rectangle.
 void DrawFeIconSprite(CFeSpriteDef *spr, void *ctx)
 {

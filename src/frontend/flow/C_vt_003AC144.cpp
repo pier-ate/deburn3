@@ -1,5 +1,4 @@
-// C_vt_003AC144: the game's source file of row 176 of config/xcu/header_profiles.csv. Part of flow_019.cpp until q2x (tools/filesplit.py; the evidence is in
-// config/xcu/row_functions.csv).
+// Menu-flow state of the list of games to join (C_vt_003AC144; screen C_vt_003ABE7C).
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -25,7 +24,7 @@
 #include "core/consts/highlightfade.h"
 #include "core/inobject.h"
 #include "frontend/toursetup.h"
-#include "net/sessionhost.h"         // IsSessionHost (esc41)
+#include "net/sessionhost.h"         // IsSessionHost
 #include "frontend/online/lobbyflow.h"
 #include "core/conv.h"
 #include <string.h>
@@ -60,11 +59,11 @@ static inline SFlowState144 *View144(C_vt_003AC144 *s)
 }
 
 // FUNCTION: 0x0006d360 ?OnMessage@C_vt_003AC144@@
-// Message handler of the lobby-result state: msg 3 resets the sub-state and the lobby screen's dialog,
-// msg 5 maps a result code (a) to the next state or a dialog action.
+// The state's message handler: msg 3 opens the list, msg 5 maps a result of the screen (a) to the next state (1: into
+// the lobby of the chosen game) or to the keyboard for the game's password (0x1B typed, 0x1A left).
 void C_vt_003AC144::OnMessage(int msg, int context, int a, int b)
 {
-    CONV_ALIGN_NEED();      // the original holds an 8-aligned temporary here (deleted)
+    CONV_ALIGN_NEED();      // ONLY-MATCHING
     COnlineScreen3ABE7C *scr = (COnlineScreen3ABE7C *)&g_screenMgr.m_s4D20;
     switch (msg) {
     case 3:

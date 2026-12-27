@@ -1,4 +1,5 @@
-// Front-end screens (config/tu_split.csv tu 236, 0x89950-0x89FE0: headers H1 H2 H3 H5 H4 H6).
+// Two front-end screens: a two-page choice of three entries each (C_vt_003ABF7C, g_screenMgr+0x3294) and a plain screen
+// with the game mode's text line (C_vt_003ABE0C).
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -22,7 +23,7 @@
 #include "core/consts/distances.h"
 #include "core/consts/layout.h"
 
-// The file's own constants, in the game's order (row 238 of config/xcu/header_profiles.csv): the one picture of the choice screen (q22x).
+// The file's own constants, in the game's order: the one picture of the choice screen.
 #include "core/vec2.h"
 #include "core/vec4init.h"
 const CVec2 kPicturePosition(450.0f, 215.0f);                           // 0x00404670
@@ -43,11 +44,11 @@ inline float UnplacedConstants238(float r) { return r * krPopupWidth; }
 #include "frontend/online/screens_C_vt_003ABF34.h"
 
 // FUNCTION: 0x00089950 ?ChoiceViewShow@@YG_NPAUCChoiceView@@H@Z
-// CChoiceView::Show: this=ESI, mode on the stack. Becomes the current screen and shows the icon row;
-// remembers the mode (a non-zero mode keeps the second choice).
+// Becomes the current screen and shows its picture; `mode` is the page to open with (page 0 starts with
+// the first row highlighted).
 bool __stdcall ChoiceViewShow(CChoiceView *self, int mode)
 {
-    CONV_STACK(mode);
+    CONV_STACK(mode);       // ONLY-MATCHING
     CChoiceViewFull *view = (CChoiceViewFull *)self;
     if (g_feFade.m_screen == &g_screenMgr.m_s0BFC) {
         g_feFade.Reset();
@@ -105,11 +106,7 @@ static inline bool ChoiceListNext(CFeListPos *l)
 // FUNCTION: 0x00089a20 ?Slot0@C_vt_003ABF7C@@UAEXXZ
 // Choice screen update: accept confirms the highlighted row (page 0 stores the first choice and moves
 // to page 1, page 1 stores the second and leaves), up/down move the highlight, back returns to page 0
-// or leaves.
-// (f3c: the up and down moves share ONE `m_68 = m_0c; return` tail behind `up && Prev() || down && Next()`;
-// the compiler duplicates the tail per arm, and only then forwards the stored row into the reload, which
-// puts `movzx edx, dx` after the store. With one tail per arm the down move's movzx came before the store
-// in a fresh register (7, worked by esc324/esc573 as a regalloc tie).)
+// or leaves. The up and down moves must share one `if`.
 void C_vt_003ABF7C::Slot0()
 {
     CChoiceSlotView *view = (CChoiceSlotView *)this;
@@ -211,10 +208,9 @@ struct CChoiceLayoutView
 typedef char CheckSize_CChoiceLayoutView[sizeof(CChoiceLayoutView) == 0x70 ? 1 : -1];
 
 // FUNCTION: 0x00089c70
-// Lays the choice screen out (this=EAX): fills the three item texts for the shown page, builds the vertical
+// Lays the choice screen out: fills the three item texts for the shown page, builds the vertical
 // menu and sets the title, or leaves the new title id for the title widget when it is still up.
-// (A real function: Slot0 0x89A20 tail-jumps to it at 0x89B34/0x89B48/0x89B5D and ChoiceViewShow calls it;
-// tools/falsestarts.py had folded it into Slot0.)
+// (Slot0 0x89A20 jumps to it at 0x89B34/0x89B48/0x89B5D.)
 void Func_89C70(CChoiceView *self)
 {
     CChoiceLayoutView *view = (CChoiceLayoutView *)self;
@@ -269,28 +265,20 @@ void Func_89C70(CChoiceView *self)
         g_widgetMgr.m_w0A98.SetText(0xE, g_textBank->strings[title]);
 }
 
-// Func_89DC0's fader block's dead 16-byte object (the `and esp,-16` frame) in a call-free inline helper, not the
-// body's own scope: in the body it limits the callees below (R11) and Func_D5DD0's EBX `this` went to the stack.
+// ONLY-MATCHING: 16-aligns Func_89DC0's stack. Must stay a helper: in the function itself it changes the registers
+// Func_D5DD0 takes its parameters in.
 static __forceinline void FeFaderAlign89DC0()
 {
     CONV_ALIGN16_OBJ();
 }
 
 // FUNCTION: 0x00089dc0 ?Func_89DC0@C_vt_003ABE0C@@QAE_N_N@Z
-// h4l 21 -> MATCH: the whole screen-state block (SetCurrentScreen's four stores) in front of the fader block, not in the
-// order the scheduler left it in the game, together with the m_04 store behind the if (either change alone: 21 / 28).
-// History before the match: esc328 24 -> 21: the dead CVec4 moved from the body into a call-free inline helper (R11) and Func_D5DD0's stand-in in the P23_D5DD0_EBX form now takes this in EBX directly as the game; left: the game keeps `view` in ESI and re-reads it from [ebp+8] after D4700, ours keeps it in EDI; m_04 store after the if with D5DD0 in EBX: 28 (still worse); esc304: Func_D5DD0's stand-in with the game's body shape (P23_D5DD0_SHAPE: member stores, three Allocs, an escaped CVec2) takes this in a register like the game, 24 -> 22, but ESI where the game has EBX; giving the stand-in ESI/EDI-param calls (the game's SetupFontText/SetImage) moves it to EDI and then the stack; with this in a register the m_04 store after the if (the game's place) scores 29: the game keeps `view` in ESI and reloads it after Start/Update, which needs D5DD0's this in EBX first; esc257: ddc's `view->m_04 = 0` before the help-line test (the game stores it after the two calls; sunk by the compiler) 31 -> 24 (ddc 22): this now in EDI loaded once, the game ESI and reloaded after D4700. Before: the screen pointer lives in EDI (the game: ESI, reloaded after the 0xD4700 call, `this` of Start/Update) and a few scratch registers (layer in ECX/EDX swapped) follow from that; frame, call order and store order match; tried: dead CVec4 for `and esp,-16`, escaped globals for the store order, member vs __stdcall free function, no `screen` copy local (same 43), no dead CVec4 (58: frame not aligned, this in EBP), `layer+1+1` index; suspect: live-range split of the stack `this` around the Start/Update ESI calls, maybe SetCurrentScreen inline + phase=0 / an inlined fader Open helper (untested); esc113: fader lo/hi reads through the global at the top (esc112 rule) fix the fader block, 43 -> 31; what is left is the `this` register (ESI in the game, EDI reloaded in ours))
-// f7d (21, unchanged): CONV_STACK_THIS is not what puts `this` on the stack here (without it: same code for the
-// m_04-after-the-if forms, 28; 48 for the current form), the driver's constant `this` push does. With m_04 after the if
-// (the game's place) VC reloads `this` from [ebp+8] as the game does, but picks ECX at entry, EDI from the global
-// store (clobbered by Refresh's EDI, so reloaded before the m_04 store) where the game holds ESI from entry across
-// Reset and reloads once after D4700 (ESI is Start's `this`): a register choice, ESI vs EDI. Forms tried on top of
-// it: `this` cast at each use, a view local only after D4700, a second local `again` after D4700: all 28.
 // Makes the screen current and opens the front-end fader in mode 8 (CB3BackgroundComponent::Open expanded),
-// with the help line when `flag` is set.
+// with the help line when `flag` is set. The screen-state stores must come before the fader's, and the layers
+// must be read from g_widgetMgr.m_w0000, not through `fader`.
 bool C_vt_003ABE0C::Func_89DC0(bool flag)
 {
-    CONV_STACK_THIS();
+    CONV_STACK_THIS();      // ONLY-MATCHING
     FeFaderAlign89DC0();
     CScreenView0C *view = (CScreenView0C *)this;
     view->m_08 = flag;
@@ -342,7 +330,7 @@ void C_vt_003ABE0C::Slot0()
             const unsigned short *text = obj->Text();
             if (view->m_04 != text) {
                 view->m_04 = text;
-                g_widgetMgr.m_w0D08.SetText(text, 1, 0, 140.0f);        // q33x: a plain number: 0x395D54 is C_vt_003AB578.cpp's constant
+                g_widgetMgr.m_w0D08.SetText(text, 1, 0, 140.0f);        // must be a plain number
             }
         }
     }

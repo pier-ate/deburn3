@@ -1,7 +1,6 @@
-// Menu-flow state C_vt_003AC170 (g_menuFlow+0x630) (config/tu_split.csv tu 166, 0x6E0C0-0x6E730,
-// .CRT$XCU segment 159: headers H1 H2 H3 H5 H4 H6 H7). The Xbox Live sign-in flow: m_88 is the
-// sub-state; OnMessage (0x6E4C0, not decompiled yet) dispatches a result code to one of the
-// per-sub-state handlers below (jump table at 0x6E660).
+// The menu flow's Xbox Live sign-in state (C_vt_003AC170, g_menuFlow+0x630): m_88 is the sub-state; OnMessage hands a
+// screen's result code to one of the handlers below (jump table at 0x6E660). The handlers' numbers follow their
+// addresses, not the sub-states.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -55,16 +54,14 @@ static inline SFlowState170 *View(C_vt_003AC170 *s)
     return static_cast<SFlowState170 *>(static_cast<CState *>(s));
 }
 
-// Not decompiled yet; stand-ins in the harness.
-// 0xA52F0: terms screen show (screen, name, tag, flag), all on the stack, ret 0x10.
+// 0xA52F0: terms screen show (screen, name, tag, flag).
 bool __stdcall OnlineTermsShow(C_vt_003AC0C0 *screen, const char *name, const char *tag, bool flag);
-// 0xA4900: list screen open (screen, a, b), all on the stack, ret 0xC: COnlineScreen3AC08C::Activate,
-// called as the member in every build (esc54; the stdcall OnlineListOpen view was a final-link alias).
+// 0xA4900: list screen open (screen, a, b).
 #include "frontend/online/screens_C_vt_003AC08C.h"
 #define OnlineListOpen(s, a, b) ((COnlineScreen3AC08C *)(void *)(s))->Activate((a), (b) != 0)
-// 0xB4770: stats screen start (screen on the stack, ret 4).
+// 0xB4770: stats screen start.
 bool __stdcall FeStatsScreenStart(void *screen);
-// 0xFE760: lobby event text id (kind in EAX).
+// 0xFE760: lobby event text id.
 int LobbyEventTextId(int kind);
 
 static inline COnlineScreen3ABE34 *SignInScreen()
@@ -80,7 +77,7 @@ void FlowState170_ShowEventPrompt(C_vt_003AC170 *state);
 void FlowState170_ShowLobbyError(C_vt_003AC170 *state);
 
 // FUNCTION: 0x0006e0c0
-// Sub-state 0.
+// Sub-state 0, connecting: on to the terms screen, an error, or back.
 void FlowState170_Mode0(int result, C_vt_003AC170 *state)
 {
     SFlowState170 *s = View(state);
@@ -122,7 +119,7 @@ void FlowState170_Mode0(int result, C_vt_003AC170 *state)
 }
 
 // FUNCTION: 0x0006e1b0
-// Sub-state 1: result=EAX, state on the stack (ret 4).
+// Sub-state 1, the sign-in screen: connect (or go to the state that asks for a name first), or back.
 void __stdcall FlowState170_Mode1(int result, C_vt_003AC170 *state)
 {
     CONV_STACK(state);
@@ -142,7 +139,7 @@ void __stdcall FlowState170_Mode1(int result, C_vt_003AC170 *state)
 }
 
 // FUNCTION: 0x0006e220
-// Sub-state 2: result=EAX, state=ECX.
+// Sub-state 2, the terms screen: 0x17 back to the main menu, 0x16 show why the login failed, 0x13 logged in.
 void FlowState170_Mode2(int result, C_vt_003AC170 *state)
 {
     SFlowState170 *s = View(state);
@@ -184,7 +181,7 @@ void FlowState170_Mode2(int result, C_vt_003AC170 *state)
 }
 
 // FUNCTION: 0x0006e340
-// Sub-state 3: result=EAX, state=ECX.
+// Sub-state 3, the message about a failed login: back to the sign-in screen.
 void FlowState170_Mode3(int result, C_vt_003AC170 *state)
 {
     SFlowState170 *s = View(state);
@@ -213,16 +210,13 @@ static inline bool FlowState170_LinkDown()
 }
 
 // FUNCTION: 0x0006e370
-// ddc port (MATCH 11/11): case 1 as an if/else with both arms calling Func_FC9F0 first, volatile int* compares.
-// (formerly NONMATCHING score 1: default `jne` lands on the case-3 ret copy, game's on the final ret; tried: inline bool helper with returns + switch fallthrough (63 -> 1), return/break per arm, default: break, if/else in case 1 (7), if/else-if form (79), duplicated case-3 body with return (7), goto into case 3 (1), guard return (22), switch default return (20), plain-read helper (20); suspect: which identical ret copy the default edge picks; best score 1)
-// The m_18 chain is an inlined bool helper with per-test returns (esc23). The helper reads the field as volatile: with a plain read the
-// game's reload per compare is lost and the score is 20 (hk1_01).
-// Sub-state 4.
+// Sub-state 6, the link error prompt. For the link states 3 to 6 accept leaves the game (probably for the dashboard),
+// otherwise it goes back. Both arms of case 1 must call Func_FC9F0 themselves.
 void FlowState170_Mode4(int result)
 {
     switch (result) {
     case 1: {
-        MATCH_VOLATILE int *kind = &g_xnetLink.m_18;    // ddc: a volatile read per compare is the only form that matches
+        MATCH_VOLATILE int *kind = &g_xnetLink.m_18;    // ONLY-MATCHING: read again for each compare
         if (!(*kind == 4 || *kind == 6 || *kind == 3 || *kind == 5)) {
             g_netSession.Func_FC9F0();
             g_menuFlow.SetState(kState_610, 0);
@@ -241,7 +235,7 @@ void FlowState170_Mode4(int result)
 }
 
 // FUNCTION: 0x0006e3e0
-// Sub-state 7 (b2x: jump table 0x6E660).
+// Sub-state 7, the lobby error message.
 void FlowState170_Mode5(int result)
 {
     switch (result) {
@@ -255,9 +249,7 @@ void FlowState170_Mode5(int result)
 }
 
 // FUNCTION: 0x0006e410
-// (esc158: the entry `push edi` is the aligned frame: OnlineListOpen 0xA4900 is aligned in the game, so its
-// stand-in carries W4A_NEEDS_ALIGNED and Mode6 keeps the save at entry; without it, score 12.)
-// Sub-state 4 (b2x: jump table 0x6E660): result=EAX, state=ECX.
+// Sub-state 4, the screen started by FeStatsScreenStart: on to a waiting game or to the list screen.
 void FlowState170_Mode6(int result, C_vt_003AC170 *state)
 {
     SFlowState170 *s = View(state);
@@ -275,7 +267,7 @@ void FlowState170_Mode6(int result, C_vt_003AC170 *state)
 }
 
 // FUNCTION: 0x0006e480
-// Sub-state 5 (b2x: jump table 0x6E660).
+// Sub-state 5, the list screen.
 void FlowState170_Mode7(int result)
 {
     switch (result) {
@@ -291,11 +283,6 @@ void FlowState170_Mode7(int result)
 #define g_fe_55FC44 IN_OBJECT(g_screenMgr, 0x68b4, char *)  // 0x55FC44 cleared when the flow starts
 
 // FUNCTION: 0x0006e4c0 ?OnMessage@C_vt_003AC170@@UAEXHHHH@Z
-// The server byte (0x57BC68) is read through a volatile lvalue into a local before the state test:
-// the game loads it into AL between `cmp [0x572980],0x17` and the jne (sv51_03).
-// The game saves ECX+EBX at entry (a dead 4-byte slot plus EBX, because it calls the 0x96120
-// Activate2 with this=EBX: `mov ebx,0x55fbd0`). Dispatch, jump table order
-// (cases 0,1,2,3,6,7,4,5), the three case-3 arms and the msg-0 stores follow the game's order.
 // The state's message handler (slot 0). msg 0 resets the flow flags, msg 3 (`a` = the state being
 // left for) picks the first sub-state, msg 5 (`a` = the result code) dispatches to the handler of
 // the current sub-state (jump table 0x6E660).
@@ -322,7 +309,7 @@ void C_vt_003AC170::OnMessage(int msg, int context, int a, int b)
             g_menuFlow.SetState(kState_5B0, 0);
             return;
         } else {
-            char srv = reinterpret_cast<MATCH_VOLATILE char *>(&g_netSession)[0x92E8];   // MATCH_VOLATILE: only form found (plain loses 0x6E4C0)
+            char srv = reinterpret_cast<MATCH_VOLATILE char *>(&g_netSession)[0x92E8];   // 0x57BC68; ONLY-MATCHING: volatile
             if (g_netSession.m_state0 == 0x17 && srv) {
                 s->m_88 = 0;
                 ServerScreen()->Activate2();
@@ -339,9 +326,7 @@ void C_vt_003AC170::OnMessage(int msg, int context, int a, int b)
         case 1: FlowState170_Mode1(a, this); break;
         case 2: FlowState170_Mode2(a, this); break;
         case 3: FlowState170_Mode3(a, this); break;
-        // BEHAVIOUR FIX (b2x): the arms called the wrong handlers (the harness masks call targets). Jump table 0x6E660:
-        // 6 -> 0x6E544 calls 0x6E370, 7 -> 0x6E555 calls 0x6E3E0, 4 -> 0x6E566 calls 0x6E410, 5 -> 0x6E577 calls 0x6E480.
-        // The functions keep their old names (they are numbered by address, not by sub-state).
+        // 6, 7, 4, 5 call 0x6E370, 0x6E3E0, 0x6E410, 0x6E480; this order must stay.
         case 6: FlowState170_Mode4(a); break;
         case 7: FlowState170_Mode5(a); break;
         case 4: FlowState170_Mode6(a, this); break;

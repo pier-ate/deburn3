@@ -1,5 +1,5 @@
-// Online screen C_vt_003ABE84 (config/tu_split.csv tu 273, 0xB2520-0xB2FB0, .CRT$XCU segment 258:
-// headers H1 H2 H3 H5 H4 H6).
+// The online screen for choosing a place to play (COnlineScreen3ABE84): a track of one of the three regions, or a
+// crash event.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -23,7 +23,7 @@
 #include "core/consts/distances.h"
 #include "core/consts/layout.h"
 
-// The file's own constants, in the game's order: the tables and texts further down, or none (row 271 of config/xcu/header_profiles.csv).
+// The file's own constants, in the game's order: none.
 
 // Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
 inline float UnplacedConstants271(float r) { return r * krPopupWidth; }
@@ -48,7 +48,8 @@ extern const float krItemTextCentreX[9];  // 0x00572104 the scale per item type
 
 #include "frontend/flow_p15.h"          // COnlineScreenSelection
 
-// The selection screen's lists (g_screenMgr+0xC9C0, the same object as COnlineScreen3ABE84).
+// The selection screen's lists (g_screenMgr+0xC9C0, the same object as COnlineScreen3ABE84). The "vehicles" are the
+// crash events: their texts are the events' names (0x5AD on).
 struct SSelectionView
 {
     char  m_00[0x58];
@@ -69,7 +70,7 @@ struct SSelectionView
     int   state;                        // +0x650
 };
 
-// TrackIdRegion (trackregion.h) with the 13-byte name buffer: the game's frame is 0x18 with it, 0x20 with name[16].
+// TrackIdRegion (trackregion.h), but with a buffer of 13 bytes; that size must stay.
 static __forceinline int TrackIdRegion13(CgsID id)
 {
     char name[13];
@@ -84,8 +85,8 @@ static __forceinline int TrackIdRegion13(CgsID id)
 }
 
 // FUNCTION: 0x000b2520
-// Entering the lobby's selection screen: lists the vehicles, one entry per region that has tracks
-// and the tracks of the chosen region, then shows the menu.
+// Becomes the current screen: lists the crash events, one entry per region that has tracks and the tracks of the
+// chosen region, then shows the menu.
 bool COnlineScreenSelection::Func_B2520()
 {
     if (g_feFade.m_screen == &g_screenMgr.m_s0BFC) {
@@ -163,7 +164,6 @@ bool COnlineScreenSelection::Func_B2520()
 }
 
 // FUNCTION: 0x000b2820 ?Slot0@COnlineScreen3ABE84@@
-// (formerly not matching: formerly not matching the game keeps push ebp/and esp,-8 (alignment mode) in Slot0; our LTCG build gives no frame although callees hold aligned CVec2 locals and the driver calls Slot0 through CScreen*; the switch/branches otherwise match; tried: aligned frames in both callees, CScreen* virtual call, this EDI stand-in)
 void COnlineScreen3ABE84::Slot0()
 {
     if (g_feFade.m_phase == 5) {
@@ -179,12 +179,10 @@ void COnlineScreen3ABE84::Slot0()
 }
 
 // FUNCTION: 0x000b2860 ?Func_B2860@COnlineScreen3ABE84@@QAEXXZ
-// (esc253, from ddc: CgsID copies, the stored +0x10 id passed to GetEventTrack, timer locals, the +0x14 store
-// through a pointer copy, and the two back paths written differently so they are not tail-merged.)
-// Slot 0's case 0: the options menu's input. Accept on an enabled column 1/2 stores the chosen value
-// (columns 1 and 2 index the tables at +0x80 and +0x178) and leaves the screen (phase 3, confirm
-// jingle); back / MenuPressed10 leave with phase 4 and the back jingle; up/down move the highlighted
-// column and refresh the description widget's flag; left/right change the column's value (0xB2B90).
+// The menu's input. Accept on an enabled row stores the choice (row 1 a track, table +0x80; row 2 a crash event,
+// table +0x178) and leaves the screen; back and MenuPressed10 leave too; up/down move the cursor and switch the
+// accept prompt; left/right change the row's value (0xB2B90).
+// The locals `timer` and `eventId` must stay, and the two ways back must be written differently.
 void COnlineScreen3ABE84::Func_B2860()
 {
     char *p = (char *)this;
@@ -230,7 +228,7 @@ void COnlineScreen3ABE84::Func_B2860()
         g_feFade.m_startFlag = false;
         g_feFade.m_timer = g_feFadeDuration;
         g_feFade.m_phase = 4;
-        // PlayFeBackSound with the channel test inverted: keeps this copy apart from the 0x24 one below.
+        // PlayFeBackSound with the channel test inverted: must stay, it keeps this copy apart from the one below.
         if (!g_sfx.m_backStarted) {
             g_sfx.m_backStarted = true;
             if (!g_sfx.m_enabled)
@@ -275,12 +273,11 @@ moved:
 }
 
 // FUNCTION: 0x000b2b90 ?Func_B2B90@COnlineScreen3ABE84@@QAEXXZ
-// Column navigation of the options screen: left/right changes the highlighted value of the active column
-// (m_cols == 1/2 pick the other two value lists; any other value is the region column, which rebuilds the
-// track list for the new region).
+// Left/right: changes the value of the row under the cursor (1 track, 2 crash event, else the region, which
+// also rebuilds the list of tracks).
 void COnlineScreen3ABE84::Func_B2B90()
 {
-    CONV_STACK_THIS();
+    CONV_STACK_THIS();      // ONLY-MATCHING
     char *p = (char *)this;
     int column = *(unsigned short *)(p + 0x18);
     int limit;
@@ -379,13 +376,11 @@ static __forceinline void InitBodyChoice(SMenuBody *b, const unsigned short *tit
 }
 
 // FUNCTION: 0x000b2e50 ?ShowMenu@COnlineScreen3ABE84@@
-// Bodies 2 and 3 get a whole inlined InitChoice per arm (m_0e 0 or 1): that keeps the game's jle diamonds
-// (a single conditional m_0e store is if-converted to setle: esc49_setcc).
-// Sets the three-column options menu up from this screen's item tables and switches the first
-// three items to the values the screen holds.
+// Sets the menu of three rows up from this screen's lists and switches them to the values the screen holds. A row
+// without values is locked (m_0e). Both arms must fill the whole row.
 void COnlineScreen3ABE84::ShowMenu(unsigned short count)
 {
-    CONV_STACK(count);
+    CONV_STACK(count);      // ONLY-MATCHING
     char *p = (char *)this;
     SMenuHeader *header = (SMenuHeader *)(p + 0x18);
     header->count = count;

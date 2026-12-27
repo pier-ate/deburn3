@@ -1,5 +1,5 @@
-// render_003 (config/tu_split.csv tu 335, 0xF29B0-0xF2E70): the draw callback of the message-box item
-// labels (CB3MessageBoxComponent::Func_D1830 installs it through SetupFontText).
+// The draw callback of the message box's entries (CB3MessageBoxComponent::Func_D1830 installs it through
+// SetupFontText).
 #include "core/consts/barrier.h"
 #include "core/consts/allmaths.h"
 #include "core/consts/worldaxes.h"
@@ -13,7 +13,7 @@
 #include "frontend/fesprite.h"
 #include "render/eatrax.h"
 
-// The file's own constants, in the game's order (row 330 of config/xcu/header_profiles.csv). The names of the derived ones decide the .bss order (tools/ownconsts.py fit).
+// The file's own constants, in the game's order.
 #include "core/vec4init.h"
 const float krPulseAlpha  = 0.8f;
 const float krPulseStart  = 2.0f;                                       // from here on the text pulses, below it is smeared
@@ -33,10 +33,8 @@ static __forceinline void SetTextColour(CVec4 *colour, float r, float g, float b
     colour->w = a;
 }
 
-// h13b 198 -> MATCH: the shadow's offset is bound to a const reference and the ring offset `o` built before the draw binds
-// its texture (-64); the two black colours go through one inlined by-value setter (the game's register copy of w at 0xF2A03,
-// -28); the pulse's vertical offset is `-1.0f * 0.0f` in the source (a plain -0.0f folds into the 0.0f register, -30); a
-// separate colour local per branch instead of the shared `dc`; the products as CVec2 operators.
+// These must stay: `shadowOffset` a const reference with `o` built before the draw, SetTextColour for both black colours
+// (0xF2A03), `-1.0f * 0.0f`, and a colour local per branch.
 // FUNCTION: 0x000f29b0 DrawFeMenuText
 // ctx = the text fields at +0x20 (font, text, 1/width, m_2C, textScale). Draws a drop shadow (3x the
 // text scale), a four-way black outline and the text; then, with m_2C (+0x2C) >= 0, the selection

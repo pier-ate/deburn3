@@ -1,5 +1,4 @@
-// Menu-flow states C_vt_003AC168 (g_menuFlow+0x460) and C_vt_003AC134 (+0x3B0)
-// (config/tu_split.csv tu 135, 0x67D10-0x67E4F, .CRT$XCU segment 128: headers H1 H2 H3 H5 H4 H6 H7).
+// Menu-flow state of the question whether to switch autosave off (C_vt_003AC168, g_menuFlow+0x460).
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -29,7 +28,7 @@
 #include "gamemodes/savestate.h"        // g_saveFlow
 
 // FUNCTION: 0x00067d10
-// Screen C_vt_003AC05C (g_screenMgr+0x2320) while the save flow runs; "accept" goes to +0x338.
+// Screen C_vt_003AC05C (g_screenMgr+0x2320) while the save system runs; result 1 goes to +0x338.
 void C_vt_003AC168::OnMessage(int msg, int a, int b, int c)
 {
     switch (msg) {

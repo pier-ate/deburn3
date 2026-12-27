@@ -1,9 +1,7 @@
-// Menu-flow state C_vt_003AC174 (g_menuFlow+0x400) (config/tu_split.csv tu 146, 0x69460-0x69660,
-// .CRT$XCU segment 139: headers H1 H2 H3 H5 H4 H6 H7). The options screen flow: on entry it
-// takes a working copy of g_options (+0x18, 0x40 bytes); the screens edit it live and the
-// result codes either keep it (3, 0x4A: copy back into g_options, then apply) or only re-apply
-// the stored options (0x4B). +0x58 says whether the options were entered from the main menu
-// (state +0x90) or from the pause menu.
+// Menu-flow state of the option screens (C_vt_003AC174, g_menuFlow+0x400). On entry it keeps a copy of g_options (+0x18);
+// the screens change g_options directly. Results 3 and 0x4A put the copy back and apply it, 0x4B only applies the
+// options as they are, 1 keeps the change. +0x58: opened from the pause menu (state +0x90), not from the driver
+// details; the name m_fromMain is wrong.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"

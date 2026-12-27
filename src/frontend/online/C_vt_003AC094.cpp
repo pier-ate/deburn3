@@ -1,5 +1,5 @@
-// Online option-list screen C_vt_003AC094 (config/tu_split.csv tu 269, 0xAE320-0xAF4D0,
-// .CRT$XCU segment 254: headers H1 H2 H3 H5 H4 H6).
+// The statistics of another online player (class C_vt_003AC094): fetched from the server, a summary of six values with
+// the favourite car, and the whole list of fifteen to scroll through. Names with "option" mean these values.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -55,10 +55,10 @@
 #include "cg1/unicode.h"
 #include "cg1/lobbyclient.h"
 
-// The file's own constants, in the game's order (row 267 of config/xcu/header_profiles.csv). The names of the derived ones decide the .bss order (tools/ownconsts.py fit).
+// The file's own constants, in the game's order. The names of the derived ones decide their order in memory: do not rename.
 const float krCellTextHeight  = 20.0f;
 const float krTitleTextHeight = 20.0f;
-extern const wchar_t kNoOptionText[] = L"---";  // 0x00394570 (p5x: a constant array in the game)
+extern const wchar_t kNoOptionText[] = L"---";  // 0x00394570
 
 const float krRowFade = krFadeLevel * (2.0f / 3.0f);                    // 0x0056F230 0.233333
 const float krIconSpan = krTilePixels * 7.0f;                           // 0x0056F208 112
@@ -68,12 +68,11 @@ const float krValueRise = krTilePixels * 1.5f;                          // 0x005
 // Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
 inline float UnplacedConstants267(float r) { return r * krPopupWidth; }
 
-// ---- online_005.cpp until q2x (tools/filemerge.py) ----
 #define g_fe_559F8C IN_OBJECT(g_screenMgr, 0xbfc, char (*)[])  // 0x00559F8C
 extern struct CFeHelpText g_feHelp;  // 0x0046889C
 #define g_fe_46889C IN_OBJECT(g_feHelp, 0, CFeHelpText *)  // 0x0046889C the single help entry
 
-// The part of the lobby list screen that the menu uses.
+// The part of the screen that the menu uses.
 struct SListMenuView
 {
     char       pad[0xC04];
@@ -83,13 +82,8 @@ struct SListMenuView
 typedef char CheckSize_SListMenuView[sizeof(SListMenuView) == 0xC18 ? 1 : -1];
 
 // FUNCTION: 0x000adfe0 ?OnlineListOpenOn@@YG_NPAXPBD@Z
-// esc141: the help text read into a local before the pos store (84 -> 52). esc143: the tracker tail tests
-// the request status itself (`int status = 1; ... status = GetRequestStatus(); if (status == 1)`): one
-// shared epilogue after the state=3 block as the game; a bool `started` gave a second epilogue (52) or a
-// setcc (30).
-// Opens the menu of the lobby list screen `screen` ("Searching" panel, one menu item, help bar and
-// prompt buttons) for the lobby name `name`, then asks the lobby tracker to start; the prompt
-// changes once the request is accepted.
+// Opens the screen for the player `name`: menu of two entries, help bar, button hints and a "please wait" prompt, and
+// asks the server for the player's values; the prompt becomes an error message when that fails at once.
 bool __stdcall OnlineListOpenOn(void *screen, const char *name)
 {
     if (g_feFade.m_screen == (void *)g_fe_559F8C) {
@@ -159,7 +153,7 @@ bool __stdcall OnlineListOpenOn(void *screen, const char *name)
     g_widgetMgr.m_w0E70.SetPromptTexts(0, prompt, button1, button2, 0xF, false);
 
     RawAt<char>(screen, 0xC1C) = 0;
-    int status = 1;                         // started unless the request is pending
+    int status = 1;                         // 1 = failed
     if (LobbyTrackerGetRows(g_netSession.m_lobby.m_4b0) > 0) {
         if (LobbyTrackerSetColumn(g_netSession.m_lobby.m_4b0, 0, name) == 0) {
             CLobbyClient *lobby = &g_netSession.m_lobby;
@@ -194,32 +188,28 @@ bool __stdcall OnlineListOpenOn(void *screen, const char *name)
     }
     return true;
 }
-// ---- end of it ----
 
 // The caption text ids (0x3EB058, initialised data).
 static int s_captionIds[15] = { 0x4b0, 0x4b1, 0x4b4, 0x4ba, 0x4bc, 0x4be, 0x4bf, 0x4c5,
                                 0x4c6, 0x4c7, 0x4ca, 0x4cc, 0x4cf, 0x4d5, 0x4d7 };
 
 extern const int g_carTextIds[];        // 0x0039FFB8 (.rdata: text id per car)
-extern const int g_optionTextIds[];     // 0x0039ED70 (.rdata: 36 text ids)
+extern const int g_optionTextIds[];     // 0x0039ED70 (.rdata: text id per track, 36)
 
-// esc600: IntToWStr written in an inline candidate. The aligned Func_AE800 called it directly through
-// FORMAT_SIGNED, which took IntToWStr's dst out of EAX for the whole program (sublink string_001 + this TU; the
-// game keeps EAX). Same rule as worldtime's RaceMsgDigits (esc598); harness scores unchanged.
+// The functions below must call IntToWStr through this helper: called directly, IntToWStr takes its parameters in other
+// registers.
 static __forceinline void StatDigits(UTF16 *p, unsigned n)
 {
     IntToWStr(p, n, 1, g_thousandSep);
 }
 
-// Formats a signed number with the thousands separator (the game shares this tail between the cases).
-// A macro (a helper function was tried too).
+// Formats a signed number with the thousands separator.
 #define FORMAT_SIGNED(dst, val)                     do {                                                UTF16 *p_ = (dst);                              int v_ = (val);                                 if (v_ < 0) {                                       v_ = -v_;                                       *p_++ = g_minusSign;                        }                                               StatDigits(p_, v_);        } while (0)
 
 // FUNCTION: 0x000ae320 ?Slot0@COnlineScreen3AC094@@UAEXXZ
-// SetupDefault (0xF0E70) is declared (list, items, width): the game sets items=ECX up before list=EDX.
-// The list screen's update (this = ECX, virtual slot 0), by the screen state at +0xC1C: 0 reads the
-// 16 option values from the lobby tracker (or fails to the prompt), 3 waits for the prompt, 1 asks
-// the kick question and 2 browses the list (back / up / down).
+// The screen's update, by its state at +0xC1C: 0 waits for the player's
+// 16 values from the server (or fails to the prompt), 3 waits for the prompt, 1 is the menu beside the summary
+// (whole list / leave for the next screen) and 2 browses the whole list (back / up / down).
 void COnlineScreen3AC094::Slot0()
 {
     if (g_feFade.m_phase != 5)
@@ -350,24 +340,16 @@ void DrawFeCellFitB(const CVec2 *pos, const CVec2 *limit, unsigned short *buf, c
 void FeDrawCellText(CVec2 *out, int unused, CFeStyledCell *cell);      // 0x1C4750 (cdecl)
 void DrawFeCellTextFit(const CVec2 *pos, const CVec2 *limit, unsigned short *buf, const CFeIconXform *xf, CFeTextCell *cell);               // 0x1C4030 (address only: the title row's draw callback)
 
-// esc682 (esc568 wrapper; tools/hubscan.py depth-2 culprit of WStrFormat 0x1B2FF0's EBX): the aligned Func_AE800
-// called FormatTextArgs 0x7CC90 directly.
+// The same for FormatTextArgs 0x7CC90, called by Func_AE800. total and rest must come in by value.
 static __forceinline void StatTotalText(int total, unsigned short *out, const unsigned short *fmt, int rest)
 {
     FormatTextArgs(&total, out, fmt, &rest);
 }
 
 // FUNCTION: 0x000ae800 ?Func_AE800@COnlineScreen3AC094@@QAEXXZ
-// i4o 194 -> MATCH: a block of its own from the title mark to the icon (the name buffer then shares the slots of the CVec2
-// temporaries before and after it), the header stores in the original's order, the row records written in full, and
-// g_feTextures escaped in the harness (the game loads it only after the icon's stores).
-// w55c 274 -> 194 (and Func_AEE30 123 -> 57): the harness FormatMoney / IntToWStr stand-ins were opaque (g_ecClob),
-// so g_minusSign / g_thousandSep were reloaded per site; both are now call-free leaves (IntToWStr the real body via
-// common/inttowstr_leaf.h INTTOWSTR_REAL_BODY) and the game's SI/DI hoist appears. FORMAT_SIGNED negates before
-// the minus-sign store (the game's `neg ecx; mov [eax],si`). StatTotalText takes total/rest by value (the
-// game's late `mov [esp+..],0xAD` just before the call).
-// (this=EBX) Fills the six caption/value texts of the options screen, builds its six-row list layout
-// (the title row shows the selected car's name and icon) and opens the text box over it.
+// Fills the six caption/value texts of the summary (favourite car, name, score, money, takedowns, events), builds
+// its six-row table (the first row shows the car's picture) and opens the table widget over it.
+// The part from the title mark to the icon must stay a block of its own.
 void COnlineScreen3AC094::Func_AE800()
 {
     m_c1c = 1;
@@ -489,15 +471,13 @@ void COnlineScreen3AC094::Func_AE800()
     }
 }
 
-// esc602: FormatDistanceText/FormatCountText (both reach IntToWStr) called through inline candidates. Together with
-// screens_021 (their home) this object took IntToWStr 0x1B2EF0's dst out of EAX (keep-ddmin pair C_vt_003AC094 +
-// screens_021); with these wrappers the sublink gives IntToWStr eax ecx (= game). Same rule as StatDigits above.
+// The same for the calls of Func_AEE30 (all of them reach IntToWStr 0x1B2EF0 or WStrFormat).
 static __forceinline void OptDistance(UTF16 *d, float m) { FormatDistanceText(d, m); }
 static __forceinline void OptCount(UTF16 *d, int v) { FormatCountText(d, v); }
 static __forceinline void OptMoney(UTF16 *d, int v) { FormatMoney(d, v); }
 static __forceinline void OptBankText(UTF16 *d, int a, int b) { FormatBankText(d, a, b); }
 
-// A signed number with the thousands separator (the function form of FORMAT_SIGNED).
+// A signed number with the thousands separator. Func_AEE30 must use this function, Func_AE800 the macro.
 static __forceinline void SignedText(UTF16 *dst, int value)
 {
     if (value < 0) {
@@ -519,12 +499,9 @@ static __forceinline int CarTextId(int car)
 }
 
 // FUNCTION: 0x000aee30
-// j1o 57 -> MATCH: the signed numbers through an inline function, not the macro, with GetCarId's real body in the harness
-// (57 -> 23: this = EAX, index = ECX); the text ids of cases 9 and 11 through the inline `x > -1 ? table[x] : unknown`
-// of case 7, whose own test folds away (the bank is then loaded first: 1); WStrNCpy's real body in the harness (0).
-// (Older, answered by that: i1o 57 unchanged: 14 parameter orders / static forms (57-108), the real GetCarId and WStrNCpy bodies, text locals, an unsigned switch. Older: structure and every case body match except register roles: with IntToWStr's real convention (value=ECX) we get this=ECX/index=EAX (game this=EAX/index=ECX) and the bank/table loads of cases 9, 11 are ordered bank-first; with a value=EDX stand-in the roles matched; tried: macro vs forceinline helper, unsigned value, bank local, inline_depth(0) for the out-of-line WStrCpy; esc351: every copy is the plain WStrCopy (0x1B2DF0; the game cross-jumps the caption copy into case 7's call and all "--" fallbacks into one `mov ecx,L"--"` block, which needs one callee symbol: mixing the header-inline WStrCpy COMDAT and WStrCopy kept them apart) 149 -> 123; left: the this/index role swap and case 6 (m_34) cross-jumped into case 13's sign tail (the game keeps case 6 separate: `mov dx,[minus]; neg ecx; mov [esi],dx` vs case 13 `mov ax,..; mov [esi],ax; neg ecx`); case 6 with neg-before-store is the same code (123))
-// Writes the text of option `index` into dst: with flag 0 its caption, otherwise its current value
-// (this = EAX, index = ECX under LTCG).
+// Writes the text of value `index` into dst: with flag 0 its caption, otherwise the value. "---" stands for a
+// distance, car or track the player has not got. Every copy must be WStrCopy, the text ids of cases 9 and 11 must go
+// through the inline functions above.
 bool COnlineScreen3AC094::Func_AEE30(int index, UTF16 *dst, int flag)
 {
     if (flag == 0) {
@@ -571,7 +548,7 @@ bool COnlineScreen3AC094::Func_AEE30(int index, UTF16 *dst, int flag)
             text = g_textBank->strings[textId];
         }
         if (!text)
-            text = kNoOptionText;   // esc391 BEHAVIOUR FIX: the game's fallback is "---" (0x394570, mov ecx at 0xAEF3D), was "--"
+            text = kNoOptionText;
         WStrCopy(dst, text);
         break;
     }
@@ -627,12 +604,9 @@ void DrawFeCellFitB(const CVec2 *pos, const CVec2 *limit, unsigned short *buf, c
 void FeDrawCellText(CVec2 *out, int unused, CFeStyledCell *cell);      // 0x1C4750 (cdecl)
 
 // FUNCTION: 0x000af090 ?Func_AF090@COnlineScreen3AC094@@QAE_NXZ
-// i4o 42 -> MATCH: the cell pivots are CVec2 temporaries inside the row loop (VC stores the constant pair once in front of
-// the loop, which had looked like function-scope locals), the box vectors have a block of their own (all three sets
-// share the slots +0x18 / +0x20 / +0x28), and the (-1, -1) pair is built before m_1c is set and copied after it.
-// (this=ESI)
-// Builds the list layout (seven item records, the footer and the seven rows of two styled cells),
-// shows the scrolling text box (g_widgetMgr+0x49D0) over it and fills the rows.
+// Opens the whole list: builds the table of seven rows with caption and value (the middle one selected, the others
+// fading), shows the table widget (g_widgetMgr+0x49D0) over it and fills the rows.
+// `start` must be made before m_1c is set and copied after it.
 bool COnlineScreen3AC094::Func_AF090()
 {
     m_c1c = 2;
@@ -698,7 +672,7 @@ bool COnlineScreen3AC094::Func_AF090()
     return true;
 }
 
-// Writes the caption of option `index`, or "?" when the text is missing (what Func_AEE30 does with flag 0).
+// Writes the caption of value `index`, or "?" when the text is missing (what Func_AEE30 does with flag 0).
 static __forceinline void OptionCaption(int index, UTF16 *dst)
 {
     const UTF16 *text = g_textBank->strings[s_captionIds[index]];
@@ -710,14 +684,10 @@ static __forceinline void OptionCaption(int index, UTF16 *dst)
     }
 }
 
-// esc682: stubloop on WStrFormat 0x1B2FF0's EBX named UpdateList -> Func_AEE30. Wrapping that call fixed the
-// sublink but cost both functions (123 -> 138, 28 -> 38); wrapping Func_AEE30's FormatMoney / FormatBankText
-// calls (OptMoney / OptBankText) fixed it with both scores unchanged.
 // FUNCTION: 0x000af380 ?UpdateList@COnlineScreen3AC094@@
-// j1o 28 -> MATCH: the caption is an inlined helper (1); `index` is declared before `sp`, which decides base and index of
-// the `lea ecx,[eax+edi-3]` (0; ~45 forms of the sum itself did not move it). (Older, answered by that: the game's strength-reduced base pointer is the sprite array (+0xBE4, text at -0x384, other at -0x5D8) and its WStrCpy copy uses the dst-src offset form; ours bases on m_text and walks both; game also reloads `this` from [ebp+8] after the textbank load (ebx reused); tried: baseline, sprite local first, three pointer walks (sp/tp/op), sprite-only walk, sprite pointer per row (&m_sprites[i]), index as i+m_index-3; CONV_STACK_THIS on the baseline and sprite-walk forms (tie / 122); best score 74; esc348: 74 -> 28 with a `dst = m_text[i]` local read before the text test (the game loads it once before `je`; gives the dst-src offset WStrCpy loop) and `*sp` in the clear branch too (the sprite array becomes the strength-reduced base, +0xBE4); left: register roles only, the call to Func_AEE30 (game index=EAX from EBX, ours ECX) follows 0xAEE30's own this/index swap (see its note), so fix 0xAEE30's convention first)
-// Fills the seven rows around the selected caption: the text, and a colour that fades with the
+// Fills the seven rows around the selected value: the texts, and a colour that fades with the
 // distance from the middle row; rows outside the list are cleared.
+// `index` must be declared before `sp`.
 void COnlineScreen3AC094::UpdateList()
 {
     CONV_STACK_THIS();

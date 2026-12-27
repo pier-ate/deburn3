@@ -1,5 +1,4 @@
-// C_vt_003ABF84. Part of C_vt_003ABF04.cpp until q2x (tools/filesplit.py; the evidence is in
-// config/xcu/row_functions.csv).
+// The base of the online result boards (COnlineScreen3ABF84): opening, button prompts, table layout, adding a row.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -23,11 +22,11 @@
 #include "core/consts/distances.h"
 #include "core/consts/layout.h"
 
-// The file's own constants, in the game's order: the tables and texts further down, or none (row 239 of config/xcu/header_profiles.csv).
+// The file's own constants, in the game's order: none.
 
 // Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
 inline float UnplacedConstants239(float r) { return r * krPopupWidth; }
-#include "net/sessionhost.h"         // IsSessionHost (esc41)
+#include "net/sessionhost.h"         // IsSessionHost
 #include "frontend/online/screens_C_vt_003ABF04.h"
 #include <stdlib.h>
 #include "core/conv.h"
@@ -48,7 +47,7 @@ inline float UnplacedConstants239(float r) { return r * krPopupWidth; }
 #include "render/graphicsmgr.h"
 
 // FUNCTION: 0x00089fe0
-// Becomes the current screen with the widget mask `flags` and a fresh text block.
+// Becomes the current screen with the button prompts `flags` and a fresh text block.
 bool COnlineScreen3ABF84::Open(unsigned flags)
 {
     RawAt<float>(this, 0x28) = 0.0f;
@@ -64,7 +63,7 @@ bool COnlineScreen3ABF84::Open(unsigned flags)
 }
 
 // FUNCTION: 0x0008a060
-// Sets the 64-bit widget mask: refreshes the two flags derived from it and the shared widget.
+// Sets the 64-bit mask of button prompts: refreshes the two flags derived from it and the prompt bar.
 void COnlineScreen3ABF84::SetMask(unsigned __int64 mask)
 {
     unsigned lo = (unsigned)mask;
@@ -86,7 +85,7 @@ void COnlineScreen3ABF84::SetMask(unsigned __int64 mask)
 extern char    g_fe_468678[];                           // 0x00468678
 extern const float krBoardTextScale;                    // 0x003925A4 1.4 (C_vt_003ABF04.cpp)
 extern CFeTextRecord g_fe_56D850;                       // 0x0056D850 the board's text record template
-#define g_fe_56D870 (*(SFeStyle *)&g_fe_56D850.m_20)    // its style part, 0x56D870 (m15w: one object, not two)
+#define g_fe_56D870 (*(SFeStyle *)&g_fe_56D850.m_20)    // its style part, 0x56D870 (must not be an object of its own)
 extern CFeTextRecord g_fe_56D850;               // 0x0056D850 the record template
 
 // FUNCTION: 0x0008a0e0

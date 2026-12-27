@@ -1,6 +1,5 @@
-// Front-end screen C_vt_003AC054 (g_screenMgr+0xC0C): opening the pause menu (config/tu_split.csv
-// tu 178, 0x722C0-0x72447 plus its jump table, .CRT$XCU segment 171: headers H1 H2 H3 H5 H4 H6).
-// The screen's update (0x72500) is in C_vt_003AC054.cpp.
+// The screen that names the kind of event, or the crash event, and shows the panel for it (C_vt_003AC054,
+// g_screenMgr+0xC0C); probably the one before the start.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -24,7 +23,7 @@
 #include "core/consts/distances.h"
 #include "core/consts/layout.h"
 
-// The file's own constants, in the game's order: the tables and texts further down, or none (row 191 of config/xcu/header_profiles.csv).
+// The file's own constants, in the game's order: none.
 
 // Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
 inline float UnplacedConstants191(float r) { return r * krPopupWidth; }
@@ -38,8 +37,9 @@ inline float UnplacedConstants191(float r) { return r * krPopupWidth; }
 extern struct CFeHelpText g_feHelp;  // 0x0046889C
 #define g_fe_46889C IN_OBJECT(g_feHelp, 0, CFeHelpText *)  // 0x0046889C
 
-// FUNCTION: 0x000722c0 Open@C_vt_003AC054  (esc674 MATCH 13 -> 0, harness only: the real FindVehicleIndex 0x157720 loop in the driver instead of the SS_FINDVEHICLE leaf model; history: game takes this=ECX and canRestart=AL (copied to BL); harness this=EAX, canRestart direct; remaining: vehicle pair loaded into EAX/ESI vs game EAX=[+0x74], ECX=[+0x70], and the text/help register order; tried: case 4/5 labels swapped (0xFD/0xFC, from the jump table), if/else for index<0 (score 43), CgsID local (worse), ternary on the mask vs if/else on m_04 (0x10 vs 0: score 20, kept); suspect: convention/register homes; esc297 20 -> 19: the Show 0xC4AC0 stand-in (SS_C4AC0) read `this` after its clobber call, so it took this=ESI; with this dead before the call it takes EAX as the game; left: the CgsID pair (ours reuses ESI=link for the high half, which forces the low half to load first; the game keeps ESI and loads high, low into EAX, ECX) and the text-bank load registers; best score 19)
-// The title shown depends on the game mode (slot 13 of the mode object).
+// FUNCTION: 0x000722c0 Open@C_vt_003AC054
+// Becomes the current screen. The title depends on the game mode (slot 13 of the mode object); for the
+// crash modes it is the name of the crash event (texts from 0x549).
 bool C_vt_003AC054::Open(bool canRestart, bool b)
 {
     CLink *link = g_game.current;
@@ -64,8 +64,8 @@ bool C_vt_003AC054::Open(bool canRestart, bool b)
     case 3:
         text = 0xFB;
         break;
-    case 5:                 // the byte table 0x72468[5 - 1] = 4 -> 0x72360 (0xFD); case 4 -> 0x72367 (0xFC):
-        text = 0xFD;        // switchcheck.py (the harness masks the tables: 4 -> 0xFD / 5 -> 0xFC matched too)
+    case 5:                 // 5 -> 0xFD and 4 -> 0xFC is right (the game's byte table 0x72468)
+        text = 0xFD;
         break;
     case 4:
         text = 0xFC;
@@ -109,7 +109,6 @@ bool C_vt_003AC054::Open(bool canRestart, bool b)
     return true;
 }
 
-// ---- screens_003.cpp until q2x (tools/filemerge.py) ----
 // FUNCTION: 0x00072480
 // Called from the game-mode code at 0x2A5C2: leave once the current screen is idle (phase 5).
 void FeExitScreenWhenIdle()
@@ -118,10 +117,9 @@ void FeExitScreenWhenIdle()
         BeginScreenExit(true);
 }
 
-// ---- C_vt_003AC054.cpp until q2x (tools/filemerge.py) ----
 // FUNCTION: 0x00072500
-// While idle: after three seconds in the menu state, a restartable menu resets the front end;
-// a closable one leaves on pad 0's confirm, or pad 1's while the special mode is running.
+// While idle: with m_05 the front-end is reset after three seconds in the flow's state; with m_04 pad 0's
+// confirm closes the screen, or pad 1's while g_special is running.
 void C_vt_003AC054::Slot0()
 {
     if (g_feFade.m_phase == 5) {

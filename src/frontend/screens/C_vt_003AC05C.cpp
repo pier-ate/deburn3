@@ -1,5 +1,4 @@
-// C_vt_003AC05C: the game's source file of row 210 of config/xcu/header_profiles.csv. Part of screens_014.cpp until q2x (tools/filesplit.py; the evidence is in
-// config/xcu/row_functions.csv).
+// The screen that asks whether to switch autosave off (C_vt_003AC05C).
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -23,7 +22,7 @@
 #include "core/consts/distances.h"
 #include "core/consts/layout.h"
 
-// The file's own constants, in the game's order: the tables and texts further down, or none (row 210 of config/xcu/header_profiles.csv).
+// The file's own constants, in the game's order: the two vectors at the end.
 
 // Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
 inline float UnplacedConstants210(float r) { return r * krPopupWidth; }
@@ -41,7 +40,7 @@ inline float UnplacedConstants210(float r) { return r * krPopupWidth; }
 #include "game/raceobj.h"
 
 // FUNCTION: 0x0007ac40
-// Opens the name entry screen: the message box with the title text and the hint widget.
+// Becomes the current screen: the title, the message box with the question and the button prompts.
 bool C_vt_003AC05C::Activate()
 {
     SetCurrentScreen(this);
@@ -58,8 +57,8 @@ bool C_vt_003AC05C::Activate()
 }
 
 // FUNCTION: 0x0007ad30
-// Slot 0: once the message box answers (phase 5), leaves the screen and plays the start cue.
-// Each case arm carries the whole exit tail (merged by the compiler); the duplicated 1-uses put 1 in EBX.
+// Per-frame update: leaves the screen when the message box has been answered; answer 0 switches autosave off.
+// Each arm must keep its own way out.
 void C_vt_003AC05C::Slot0()
 {
     if (g_feFade.m_phase != 5)
@@ -88,7 +87,7 @@ void C_vt_003AC05C::Slot0()
     }
 }
 
-// (q38x) As in C_vt_003AC0E8.cpp: nothing reads them.
+// Nothing reads these two, in the game either.
 #include "core/vec2.h"
 CVec2 g_unread4033C0(250.0f, 100.0f);                    // 0x004033C0
 CVec2 g_unread4033C8(350.0f, 280.0f);                    // 0x004033C8

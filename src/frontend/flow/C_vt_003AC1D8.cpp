@@ -1,5 +1,4 @@
-// C_vt_003AC1D8: the game's source file of row 169 of config/xcu/header_profiles.csv. Part of flow_018.cpp until q2x (tools/filesplit.py; the evidence is in
-// config/xcu/row_functions.csv).
+// Menu-flow state that only shows the screen at g_screenMgr+0xD1C (C_vt_003AC1D8, g_menuFlow+0x228).
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"

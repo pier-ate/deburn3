@@ -1,6 +1,4 @@
-// Menu-flow states C_vt_003AC100 (g_menuFlow+0xA8), C_vt_003AC1B4 (+0x548) and C_vt_003AC160
-// (+0x18) (config/tu_split.csv tu 132, 0x67760-0x67879, .CRT$XCU segment 125: headers H1 H2 H3
-// H5 H4 H6 H7).
+// Menu-flow state of the debug/cheat menu (C_vt_003AC100, g_menuFlow+0xA8).
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"

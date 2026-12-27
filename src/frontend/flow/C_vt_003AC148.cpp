@@ -1,5 +1,5 @@
-// Menu-flow state C_vt_003AC148 (g_menuFlow+0x30) (config/tu_split.csv tu 131, 0x67420-0x67760,
-// .CRT$XCU segment 124: headers H1 H2 H3 H5 H4 H6 H7). Not yet decompiled: 0x674A0.
+// Menu-flow state while an event is being played (C_vt_003AC148, g_menuFlow+0x30): the pause menu's results and the
+// option screens opened from it. The copy of the options from before a change is kept at +0x18.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -38,14 +38,11 @@
 #include "app/feloader.h"
 #include "vehicle/netsnapshot.h"
 
-// 0x674A0: the dialog's result handler; self=EAX, code=ECX.
+// 0x674A0: the pause menu's result handler.
 void FlowOptionsResult(C_vt_003AC148 *self, int code);
 
 // FUNCTION: 0x00067420
-// (esc311: matches again once 0x674A0's CVec2 sits in a call-free forceinline helper: a CVec2 in
-// 0x674A0's own body re-homed the shared callees' register params - SetState's EDI arg, FindState's
-// EBX this - on the stack, and this function then tail-jumped into SetState.)
-// Sub-state at +0x58: 0 = waiting for the options dialog's result, 1 = result handled through slot 1.
+// Sub-state at +0x58: 0 = the pause menu's results, 1 = those of an option screen (Slot1).
 void C_vt_003AC148::OnMessage(int msg, int a, int b, int c)
 {
     int &subState = *(int *)((char *)this + 0x58);
@@ -72,21 +69,12 @@ void C_vt_003AC148::OnMessage(int msg, int a, int b, int c)
     }
 }
 
+// ONLY-MATCHING: 8-aligns the caller's stack. Must stay a helper.
 static __forceinline void FlowAlignObj() { CONV_ALIGN_OBJ(); }
 
 // FUNCTION: 0x000674a0
-// esc515 15 -> MATCH: the driver's 0x82FC0 stand-in ends with a call to a noinline EDI-param callee (the game's
-// `mov edi,0x5509AC; call 0xD3AF0`), so it writes EDI and takes this in EAX like the game.
-// History (was NONMATCHING frame/alignment): the game has an and esp,-8 frame (push ecx, ebx saved; the switch dispatch runs after the pushes) and our build has no frame; CONV_ALIGN_OBJ() in a call-free forceinline helper (esc311: 204 -> 180; directly in the body it scored 196 but re-homed SetState/FindState's register params on the stack and cost 0x67420 its match) does not realign it; tried: CONV_ALIGN_NEED() at top (204), CONV_ALIGN_NEED() in each W arm (204, worse), ALIGN_NEED in driver stand-ins for 0x828F0/0x82FC0 (no change); suspect: provider count is 3 (self + 0x828F0 + 0x82FC0), needs a 4th W callee (0x146E0 SetState is ALIGNED in alignscan, not tested as W); best score 196; esc513: frame back, 15, see below)
-// esc504: the driver's 0x828F0 stand-in now takes this in EBX as the game (two locals across its calls take ESI/EDI):
-// 174 -> 145. Tried: CONV_ALIGN_OBJ() in the body with the two SetState calls through a forceinline wrapper (172:
-// still no `and esp,-8`, and 0x828F0's EBX this re-homed again). Left: the frame, and g_raceMusicId's two halves
-// stored high first (game low first).
-// esc513 145 -> 15: the frame came from the driver's 0x828F0 stand-in using W4A_NEEDS_ALIGNED() (escaping CVec2 + shared
-// aligned leaf) instead of ALIGN_NEED(); FlowAlignObj() is still needed (without it 145: two W are enough, self + 0x828F0).
-// Then the case 76/77 arms before case 65 (the game's block order) and one g_raceMusicId store before the mode test
-// (low half first). Left: 0x82FC0's stand-in takes this in ESI where the game passes EAX (its own frame copies it to EDI).
-// Result of the options dialog (code = the button / message id).
+// A result of the pause menu: 6 go on (also after the player retired), 9 retire (then on to the results), 11 leave the
+// event for the front-end, 76 and 77 the sound and vibration options. The cases must stay in this order.
 void FlowOptionsResult(C_vt_003AC148 *self, int code)
 {
     FlowAlignObj();
@@ -126,8 +114,7 @@ void FlowOptionsResult(C_vt_003AC148 *self, int code)
         g_screenMgr.m_s22C0.Func_82FC0(true);
         break;
 
-    case 64:    // the crash results' fade code (0x72D92); the byte table 0x67620[64 - 6] = 3 (65 was a draft slip the
-                // harness can't see: the index table is data after the function; the PC port froze after Crash totals)
+    case 64:    // the crash results' way out (0x72D92); 64 is right (the game's byte table 0x67620)
         if (g_session && *(CB3GameMode **)((char *)g_session + 0x1B8)) {
             if ((*(CB3GameMode **)((char *)g_session + 0x1B8))->V36() == 6)
                 ((C_vt_003A9170 *)*(CB3GameMode **)((char *)g_session + 0x1B8))->Func_26C20();
@@ -137,6 +124,8 @@ void FlowOptionsResult(C_vt_003AC148 *self, int code)
 }
 
 // FUNCTION: 0x00067670
+// A result of an option screen: 1 keep the change, 3 take it back (both return to the pause menu), 6 go on with
+// the event; 0x4A and 0x4B only bring the sound in line with the old or the new options.
 void C_vt_003AC148::Slot1(int msg, int a, int b, int c)
 {
     int &subState = *(int *)((char *)this + 0x58);

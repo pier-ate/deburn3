@@ -1,7 +1,6 @@
-// Front-end screen C_vt_003ABFB4 (config/tu_split.csv tu 219, 0x809D0-0x80DE0, no .CRT$XCU
-// segment; g_screenMgr+0xFF8): a menu with a < name > selector (the C_vt_003AB568 widget at
-// g_widgetMgr+0x6EF0) that cycles through tracks or vehicles, and a list widget (+0x5B58) that is
-// rebuilt for the shown entry.
+// The detail screen (g_screenMgr+0xFF8): a < name > selector (the C_vt_003AB568 widget at g_widgetMgr+0x6EF0) that steps
+// through tracks or crash events, and a list widget (+0x5B58) that is rebuilt for the shown entry. Also the opening of
+// the extras menu's car viewer (CExtrasCredits).
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -25,7 +24,7 @@
 #include "core/consts/distances.h"
 #include "core/consts/layout.h"
 
-// The file's own constants, in the game's order: the tables and texts further down, or none (row 221 of config/xcu/header_profiles.csv).
+// The file's own constants, in the game's order: none.
 
 // Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
 inline float UnplacedConstants221(float r) { return r * krPopupWidth; }
@@ -43,11 +42,9 @@ inline float UnplacedConstants221(float r) { return r * krPopupWidth; }
 #include "gamemodes/modec.h"
 #include "core/textbank.h"
 
-// ---- screens_020.cpp until q2x (tools/filemerge.py) ----
 #define g_fe_559F8C IN_OBJECT(g_screenMgr, 0xbfc, char (*)[])  // 0x00559F8C
 
 // The detail screen's two stored choices (+0x04 mode, +0x08 index into the list).
-// MERGE ITEM: name them in CDetailView (flowscreens.h).
 static inline int &DetailMode(CDetailView *s) { return ((int *)s)[1]; }
 static inline int &DetailIndex(CDetailView *s) { return ((int *)s)[2]; }
 
@@ -102,9 +99,7 @@ bool __stdcall OpenDetail(CDetailView *screen, int a, int b)
         break;
     }
     g_widgetMgr.m_w0D80.Func_D4700(0x101, style);
-    // matching: the flag is read from a by-value copy of the pick widget (the copy itself is optimised
-    // away); reading g_widgetMgr.m_w5B58.m_active directly, or into a bool local, scores 11 (screen and
-    // a swap their home registers)
+    // ONLY-MATCHING: the flag must be read from a copy of the widget
     C_vt_003AB520 pick = g_widgetMgr.m_w5B58;
     if (pick.m_active != 0)
         g_widgetMgr.m_w5B58.Release();
@@ -121,10 +116,8 @@ bool __stdcall OpenDetail(CDetailView *screen, int a, int b)
     }
     return true;
 }
-// ---- end of it ----
 
-// m8w (as C_vt_003AC044.cpp, esc694): g_feLobby 0x5560F0 IS g_widgetMgr.m_w61C0. Show uses both views, and two extern
-// names are two objects in the whole-program link, so the lobby view goes through the widget manager here.
+// g_feLobby (0x5560F0) is g_widgetMgr.m_w61C0, the row of cars. Must not be a second extern name here.
 #define g_feLobby (*(CFeLobby *)&g_widgetMgr.m_w61C0)
 
 // FUNCTION: 0x000809d0 ?Slot0@C_vt_003ABFB4@@UAEXXZ
@@ -182,15 +175,15 @@ void C_vt_003ABFB4::Slot0()
 }
 
 // FUNCTION: 0x00080BB0 ?Slot1@C_vt_003ABFB4@@UAEXXZ
-// Releases the list widget again if it is active (tail jump to its Release).
+// Releases the list widget if it is still active.
 void C_vt_003ABFB4::Slot1()
 {
     if (g_widgetMgr.m_w5B58.m_active)
         g_widgetMgr.m_w5B58.Release();
 }
 
-// esc66 (esc44 wrapper): called straight from Show's aligned body, Func_BD5E0 0xBD5E0's callee
-// CIdList::CountOfClass 0x1574A0 lost EBX in the final link (tools/ebxhunt.py).
+// Show must call Func_BD5E0 (0xBD5E0) through this helper: called directly, CIdList::CountOfClass (0x1574A0) below it
+// takes its parameters in other registers.
 static __forceinline void CreditsFillList()
 {
     g_widgetMgr.m_w61C0.Func_BD5E0(0, 9, -1, 0, true, true, 0);
@@ -213,7 +206,7 @@ static __forceinline int CreditsPageBase()
     return RawAt<int>(&g_feLobby, 0x248);
 }
 
-// The game calls CVec4's operator= (0x116A0) out of line here.
+// ONLY-MATCHING: CVec4::operator= (0x116A0) must stay a call here.
 #pragma inline_depth(0)
 static __forceinline void CreditsCopyTint(CVec4 &dst, const CVec4 &src) { dst = src; }
 #pragma inline_depth()
@@ -227,21 +220,12 @@ static __forceinline void CreditsSetCar(CgsID car, int index)
 }
 
 // FUNCTION: 0x00080BD0 ?Show@CExtrasCredits@@
-// m8w 16 -> MATCH: a BLOCK_BORDER BEHIND the two mode stores (alone 8): the stores sank because the block ran on to the
-// next call; with the layer read behind the current-screen store (0x89DC0's order) and `hi` in equal arms: 0.
-// History before the match (m2c 16 unchanged: the 0x55927F and phase
-// stores volatile with m_active or m_0B volatile 6, only `shl ecx,4` then stands one row off; not kept. i1d first harness build 159 -> 16: SetCurrentScreen,
-// operator= out of line, the page base and the car set-up as inlined helpers. Left: the clears of 0x55927F and the phase
-// store stand among the widget's stores in ours, in front of them in the game. k2s 16 kept, about 60 forms: every order
-// of SetCurrentScreen's stores, AssignRef on any of them or on the widget's, an inlined open helper: all 16; the shared
-// OpenBackground (backgroundopen.h) 52, the layer read later or once 39-84. k4s, not kept: the 0x55927F, phase and
-// m_active stores all volatile 6 (then only `shl ecx,4` stands one row late), any two of them 8, one 16)
-// The credits screen of the extras menu (g_screenMgr+0x1078, 0x55A408): becomes the current screen, shows
-// the title and lobby widgets and fills in the selected lobby slot's car.
+// Opens the extras menu's car viewer (g_screenMgr+0x1078, 0x55A408; not the credits, as the name says):
+// becomes the current screen, shows the title and the row of cars and puts the selected one on show.
 bool CExtrasCredits::Show()
 {
     CExtrasCreditsState *s = (CExtrasCreditsState *)this;
-    // SetCurrentScreen(this), written out: the backdrop's layer is read in the middle of it.
+    // SetCurrentScreen(this), written out: the backdrop's layer must be read in the middle of it.
     if (g_feFade.m_screen == &g_screenMgr.m_s0BFC) {
         g_feFade.Reset();
         g_feFade.m_19fd = false;
@@ -249,7 +233,7 @@ bool CExtrasCredits::Show()
     g_feFade.m_screen = this;
     int layer = g_widgetMgr.m_w0000.m_layer;
     int lo = layer + 1;
-    int hi = lo ? layer + 2 : layer + 2;        // matching: the equal arms emit nothing (`add ecx,2` one row up)
+    int hi = lo ? layer + 2 : layer + 2;        // ONLY-MATCHING: the equal arms
     g_feFade.m_startFlag = false;
     g_feFade.m_timer = 0.0f;
     g_feFade.m_phase = 2;
@@ -263,7 +247,7 @@ bool CExtrasCredits::Show()
     g_widgetMgr.m_w0000.m_68 = false;
     g_feFade.m_texDict.m_layers[hi].mode = 0x10;
     g_feFade.m_texDict.m_layers[lo].mode = 8;
-    BLOCK_BORDER(b80bd0)        // matching: no instruction; the screen's stores above keep their place in front of the backdrop's
+    BLOCK_BORDER(b80bd0)        // ONLY-MATCHING: keeps the screen's stores above in front of the backdrop's
     g_widgetMgr.m_w0000.m_handle = 0;
     CreditsCopyTint(RawAt<CVec4>(&g_widgetMgr.m_w0000, 0x10), g_feFade.m_white);
     g_widgetMgr.m_w0000.FadeTo(-1.0f);
@@ -272,7 +256,7 @@ bool CExtrasCredits::Show()
     g_widgetMgr.m_w0A7C.Refresh();
     g_widgetMgr.m_w0A98.SetText(0xE, g_textBank->strings[0x1B3]);
     CreditsFillList();
-    g_widgetMgr.m_w60C0.Func_BFCB0(false, true);     // 0xBFCB0 (ebx=this, al, cl): name unknown
+    g_widgetMgr.m_w60C0.Func_BFCB0(false, true);     // 0xBFCB0: opens the showroom view
     g_widgetMgr.m_w0D08.Func_C9F50();
     s->m_10 = true;
     s->m_pageBase = CreditsPageBase();

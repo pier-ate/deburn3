@@ -1,5 +1,5 @@
-// Online friends list C_vt_003ABE7C (config/tu_split.csv tu 257, 0x9C330-0x9EA20, .CRT$XCU segment
-// 244: headers H1 H2 H3 H5 H4 H6).
+// The online list of games to join (COnlineScreen3ABE7C): asks the lobby for the games, shows them nine at a time, and
+// joins the chosen one, with a password if it needs one.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -51,7 +51,7 @@ const float krArrowIconHeight = 14.0f;
 #include "frontend/textpanel.h"
 #include "render/graphicsmgr.h"
 
-// The file's own constants, in the game's order (row 257 of config/xcu/header_profiles.csv). The names of the derived ones decide the .bss order (tools/ownconsts.py fit).
+// The file's own constants, in the game's order. The names of the derived ones decide their order in memory: do not rename.
 const float krFirstColumnLeft   = 0.0f;
 const float krHeadingIndent     = 0.0f;
 const float krColumnGap         = 1.0f;
@@ -64,7 +64,7 @@ const float krTablePixelWidth = krTilePixels * 34.0f;                   // 0x005
 const float krTableFullHeight = krTilePixels * 16.0f;                   // 0x0056EA4C 256
 const CVec2 kMessagePosition(krMenuTotalWidth * 0.5f, 168.0f);          // 0x004053B0 320
 const float krTextSpan = 512.0f - krTilePixels;                         // 0x0056EA84 496
-const CVec2 kScrollBarOriginPixels(krListX + krTablePixelWidth + 8.0f, krGameListAnchorYInPixels); // 0x0056EA90 600 112 (q28x: the second term is loaded first, 0x298D00)
+const CVec2 kScrollBarOriginPixels(krListX + krTablePixelWidth + 8.0f, krGameListAnchorYInPixels); // 0x0056EA90 600 112
 const float krSessionScrollTrackFullHeight = krTableFullHeight;         // 0x0056EACC 256
 const CVec2 kMessagePivot(0.5f, 0.5f);                                  // 0x004053B8
 extern const CVec2 kPanelAnchor(64.0f, 112.0f);                         // 0x004053C0
@@ -81,31 +81,18 @@ extern struct CFeHelpText g_feHelp;  // 0x0046889C
 #include "core/vec2init.h"
 extern CVec2 g_feJoinPivot;                     // 0x004A2FB0
 
-// Requests the next page of the game list. Func_9C360 and UpdateList hold aligned CVec2/CVec4 objects of their own;
-// a call written in an inline helper carries no aligned context (esc500), so ListGamesRange's LobbyParseInts
-// 0x1B8EF0 keeps its EBX parameter in the whole-program link (esc570).
+// Asks the lobby for nine games from number `first`. Must be called through this helper: called directly it changes how
+// LobbyParseInts 0x1B8EF0 takes its parameters.
 static __forceinline void BrowseListGames(int first, void *screen)
 {
     g_netSession.m_lobby.ListGamesRange(first, 9, 0x3C, (LobbyGameListCb)OnlineListGameCb, screen);
 }
 #include "frontend/fetextures.h"        // g_feTexture46469C
 
-// m4p (10): AssignRef on the clears 10-26, hand-written copy loops 21-103; 17 forms.
-// m14l (10): the second entry or its name in a local at five places 10; destinations in locals 41, the clear path first 311.
-// m10l (10): equal arms / references on the copied names, loop heads, volatile page stores 10-126; 18 forms.
-// FUNCTION: 0x0009c360 ?Func_9C360@COnlineScreen3ABE7C@@ (m17s 10 -> 0: the name copies written out with a renamed walker, and a.m_3C stored
-// through b, the base of the stores in front (55 forms). Older: esc252 140 -> 10 (ddc's form): the title length as an index loop `while (title[len] != 0) len++;` before `text = g_feFade.m_strings.m_next; g_feFade.m_strings.m_next += len + 0x20;` (the heap load now follows the loop), strcpy to `(char *)this + off`, and the two tables as one list (b = list[n + 9], a = list[n] declared after b's stores); left: the strcpy intrinsic's address operand order ([eax+esi] vs [esi+eax]) and one push placement before the 0x243215 call (ddc 10 too; esc278: strcpy to &RawAt<char> or to a named dst local, `a` declared next to `b`, a named b.name local: all 10); esc153 181 -> 173 from the by-reference ShowTextPanel height; esc177 173 -> 141: the two name copies are the strcpy intrinsic (`sub ecx,eax; lea esi,[ecx+0x15C4]` pointer-difference loop), and the SelectRoom stand-in now uses this. Left: the text-heap pointer is loaded before the title WStrLen loop (game: after it, EAX; moving the load after the loop, as a statement or via an inline allocator, strength-reduces the loop to a pointer walk, 169); Func_9E160 gets this in ECX (game EAX; that callee is unmatched); the tail reloads this into EAX not EDI. Earlier: the game keeps this in ESI and a zero in EBX for the whole body; tried: do-while pointer walk (rolled the loop), CONV_STACK_THIS; best score 141)
-// m13l (10, unchanged): other strcpy forms, equal arms, title loops 10-126.
-// Opens the friends list (the "join friend" screen): allocates the screen's text blocks, shows the
-// title, the help bar and the text box with its panel; remembers the host and room names of a game
-// being joined and asks the lobby to move to its room, or else clears both tables and asks the
-// lobby for the list of games.
-// f38u (all 10): the second sprintf's `push edx` stays below the b-entry stores with both entry clears as inline
-// helpers, either one alone, the b tail stores as an inline, `a` declared first, a name-pointer local, and the
-// b tail stores + `a.m_3C = 0` as one inline or one comma statement.
-// esc326 class: SIB base/index order of the strcpy copy loop (esc316 skip class; the game's other three strcpy
-// loops at 0x6CD06/0x14B6C0/0x1D2B5B have ours' order) + one push scheduled late; a hand-written `*d++ = *s++`
-// loop compiles to the same 10, an explicit `s[diff]` / `*(char *)(diff + (int)s)` difference loop 22.
+// FUNCTION: 0x0009c360 ?Func_9C360@COnlineScreen3ABE7C@@
+// Opens the screen: allocates its text blocks, shows the title, the help bar and the text box with its panel. With a
+// host name (a game already chosen, e.g. a friend's) it remembers the names and asks the lobby to move to its room;
+// else it clears both tables and asks the lobby for the list of games.
 bool COnlineScreen3ABE7C::Func_9C360(const char *hostName, int roomId, const char *roomName, int value)
 {
     CONV_STACK_THIS();
@@ -151,7 +138,6 @@ bool COnlineScreen3ABE7C::Func_9C360(const char *hostName, int roomId, const cha
     g_fe_46889C.list.count = 1;
     g_widgetMgr.m_w0D08.SetHelp(&g_fe_46889C, krPopupTop, &g_fe_46889C.list, 1);
 
-    // esc121: the header-inline ShowTextPanel (frontend/textpanel.h).
     g_widgetMgr.m_w4A30.ShowTextPanel(3, &kMessagePosition, &kMessagePivot, &kPanelAnchor, &g_feJoinPivot,
                                       &kPanelSize, (int)g_textBank->strings[0x1BC / 4], krMessageTextHeight, true,
                                       krTextSpan, 0x67, 0);
@@ -161,8 +147,7 @@ bool COnlineScreen3ABE7C::Func_9C360(const char *hostName, int roomId, const cha
         RawAt<int>(this, 0x1B10) = value;
         RawAt<char>(this, 0x1B15) = 3;
 #if defined(_M_IX86) && _MSC_VER < 1400
-        // matching (m17s): the two copies written out; the walker under a second name (equal arms) is numbered behind the
-        // distance, which gives the game's `[s + off]`. The equal arms on `diff` keep the game's sub / lea pair apart.
+        // ONLY-MATCHING: the two strcpy of the #else written out; the ternaries have equal arms and do nothing.
         {
             const char *s = hostName;
             int diff = (char *)this - s;
@@ -227,7 +212,7 @@ bool COnlineScreen3ABE7C::Func_9C360(const char *hostName, int roomId, const cha
         b.m_44 = 0;
         b.m_40 = -1;
         SOnlineListEntry1 &a = list[n];
-        (&b - 9)->m_3C = 0;         // a.m_3C (m17s: reached from b, like the stores in front; the push then moves up as in the game)
+        (&b - 9)->m_3C = 0;         // a.m_3C; must be reached from b
         sprintf(a.name, "");
         a.m_34 = -1;
         a.m_38 = -1;
@@ -279,13 +264,10 @@ void COnlineScreen3ABE7C::ShowLobbyError(int code)
 }
 
 // FUNCTION: 0x0009c910
-// m14s 16 -> MATCH: m12l's form (pair as one 8-byte copy, `k = m_count * 9` as index) lacked only the `lea` of the store's
-// address. The address in a local that the store uses in two arms, with the address itself in the condition, keeps it; no `?:`
-// in its initialiser, which brings the `add esp,0xC` in front of it. Earlier notes: docs/research/batches/m9l.md, m12l.md.
 // Lobby game-list callback (cdecl; `screen` = the user pointer): for a game of kind 4 (the low three
 // bits of `kind`) on a known track, appends an entry to the screen's first table. The entry is usable
-// (valid) unless its value is too far from the lobby's "fles" value for the difficulty class (g & 0xFF:
-// 1, 2, 3 = 1000, 2000, 5000).
+// (valid) unless its value (probably the host's rating) is too far from the player's own (the lobby's "self" record) for
+// the game's limit (g & 0xFF: 1, 2, 3 = 1000, 2000, 5000; other values: no limit).
 bool OnlineListGameCb(const char *name, int id, int idLo, int value, int c, int players, int d, int e,
                       unsigned char kind, unsigned int g, int idHi, int i, int j, int flags,
                       COnlineScreen3ABE7C *screen)
@@ -331,16 +313,16 @@ bool OnlineListGameCb(const char *name, int id, int idLo, int value, int c, int 
     strncpy(list[screen->m_count].name, name, 0x20);
     list[screen->m_count].id = track.q;
 #if defined(_M_IX86) && defined(_MSC_VER) && _MSC_VER < 1400
-    // m14s, only for the match; the #else says what it does. i and j are neighbouring stack parameters here.
+    // ONLY-MATCHING; the #else says what it does. i and j are neighbouring stack parameters here.
     struct SPair { int a, b; };
     struct SRow { SPair pair; char pad[0x40]; };
-    int pl = *(MATCH_VOLATILE int *)&players;                       // loads players in front of the pair
-    ((SRow *)screen)[screen->m_count + 0x4E].pair = *(SPair *)&i;   // both words pass through EAX
-    int k = screen->m_count * 9;                                    // one index for load and address (EAX)
+    int pl = *(MATCH_VOLATILE int *)&players;
+    ((SRow *)screen)[screen->m_count + 0x4E].pair = *(SPair *)&i;
+    int k = screen->m_count * 9;
     int old = *(int *)((char *)screen + k * 8 + 0x161C);
     int *mx = (int *)((char *)screen + k * 8 + 0x161C);
-    BLOCK_BORDER(listMax)                                           // keeps the address in front of the compare
-    if ((int)mx > pl) {                                             // equal arms: the address stays in a register
+    BLOCK_BORDER(listMax)
+    if ((int)mx > pl) {                                             // equal arms: decides nothing
         if (pl >= old)
             *mx = pl;
     } else {
@@ -363,8 +345,8 @@ bool OnlineListGameCb(const char *name, int id, int idLo, int value, int c, int 
 }
 
 // FUNCTION: 0x0009cb10 ?IsEntryJoinable@COnlineScreen3ABE7C@@
-// An entry can be joined if it has room, is not blocked or full-flagged, is valid, and matches the
-// region flag the entry's 0x10 / 0x20 bits ask for.
+// An entry can be joined if it has room, has neither flag 1 nor 4, is valid, and its console runs at the same rate as
+// this one (flag 0x10: PAL 50 Hz, 0x20: not).
 int COnlineScreen3ABE7C::IsEntryJoinable(int index)
 {
     if (m_listB[index].cur < m_listB[index].max && (m_listB[index].flags & 5) == 0 && m_listB[index].valid) {
@@ -376,8 +358,6 @@ int COnlineScreen3ABE7C::IsEntryJoinable(int index)
     return 0;
 }
 
-// Owners unknown (placeholders): the join screen's layout constants (floats and vectors in .data).
-
 // The pair the scroll markers read (+0x1AFC): the selection's place in the whole result list, and the list's length.
 struct SJoinScroll
 {
@@ -386,8 +366,8 @@ struct SJoinScroll
 };
 struct SOnlineLabelRow { SOnlineLabel c[5]; };              // 0x190 bytes
 
-// The join screen's tables and counters as UpdateList (0x9CB60) uses them. Typed members, not RawAt<T>: VC then knows
-// that a store into one table does not change another one and moves loads across it, as the game does (i8o).
+// The join screen's tables and counters as UpdateList (0x9CB60) uses them. Must be typed members, not RawAt<T>: the
+// compiler then knows that a store into one table does not change another one.
 struct SJoinView
 {
     char              m_pad00[0x1F0];
@@ -405,8 +385,8 @@ struct SJoinView
 typedef char CheckOffset_SJoinView[offsetof(SJoinView, ticks) == 0x1B00 ? 1 : -1];
 #define JOIN_VIEW ((SJoinView *)this)
 
-// IsEntryJoinable's test (0x9CB10) expanded in UpdateList. Every field goes through the full table path: an entry
-// reference kept its address in a register (i6o).
+// IsEntryJoinable's test (0x9CB10) expanded in UpdateList. Every field must go through the full table path, not through
+// a reference to the entry.
 static __forceinline int EntryJoinable(const COnlineScreen3ABE7C *s, int index)
 {
     if (s->m_listB[index].cur < s->m_listB[index].max && (s->m_listB[index].flags & 5) == 0 && s->m_listB[index].valid) {
@@ -424,17 +404,14 @@ static __forceinline int LobbyTotalGames()
     return LobbyRequestGetId(g_netSession.m_lobby.m_request);
 }
 
-// SetRowLabel (0x9E740) through a wrapper without aligned objects (esc43/esc44): called from UpdateList's
-// aligned frame it would otherwise take `this` on the stack and lose its match.
+// UpdateList must call SetRowLabel (0x9E740) through this: called directly it takes `this` on the stack.
 static __forceinline void UpdateListSetRowLabel(COnlineScreen3ABE7C *s, int row, int textIndex)
 {
     s->SetRowLabel(row, textIndex);
 }
 
-// esc602: UpdateList and Slot0 (both realign16 in both binaries) call Func_D4700 / Func_D5DA0 through inline
-// candidates. Written directly, the calls took AddHint 0xD3F30 / Func_D45E0 0xD45E0's EBX `this` away for the
-// whole program (keep-ddmin round 3 named this object; no single stubbed function fixed it, the two wraps together
-// did). esc568's rule; the twin screen C_vt_003ABE74 needed it in ShowResults.
+// The button hints at the bottom of the screen. UpdateList and Slot0 must call through these helpers: called directly
+// they change how 0xD3F30 and 0xD45E0 take `this` in the whole program.
 static __forceinline void ListPrompt(unsigned __int64 flags, int c)
 {
     g_widgetMgr.m_w0D80.Func_D4700(flags, c);
@@ -450,8 +427,7 @@ static __forceinline void ListCaptionText(CFeSpriteDef *sprite, float height, in
                                           const CVec2 &scale, const CVec2 *anchor, const CVec2 *pivot,
                                           const CVec4 *colour, CFont *font)
 {
-    // m3p: the equal arms leave no instruction. The test is one more use of `sprite`, which then gets EDI for the whole
-    // block; without it the constant 0 keeps EDI and the sprite is spilled (score 106).
+    // ONLY-MATCHING: `sprite ? font : font` leaves no instruction; as one more use of `sprite` it gives it a register.
     sprite->SetupFontText(height, sprite ? font : font, anchor, pivot, colour, text, g_2dTextDrawB[style]);
     CVec2 ts(scale.x / sprite->size.x, scale.y / sprite->size.y);
     sprite->textScale = *(CFeTextScale *)&ts;
@@ -480,7 +456,6 @@ static __forceinline void ListCaptionPanel(C_vt_003AB550 *w, int flags, const CV
 }
 
 // FUNCTION: 0x0009cb60 ?UpdateList@COnlineScreen3ABE7C@@QAE_NXZ
-// (m3p 55 -> MATCH: the "no games" text is ShowTextPanel's caption arm, with one equal-arm argument in ListCaptionText)
 // Per-frame refresh of the game list: once the lobby request has delivered its entries (the
 // callback 0x9C910 filled the first table), copies them to the second table, rebuilds the rows,
 // colours them by whether they can be joined, moves the selection highlight and the scroll
@@ -604,7 +579,7 @@ bool COnlineScreen3ABE7C::UpdateList()
         RawAt<SJoinScroll>(this, 0x1AFC).Set(RawAt<unsigned short>(this, 0x1AF8) + RawAt<int>(this, 0x1B04), LobbyTotalGames());
     if (oldPos != -1) {
         int k = 0;
-        do {                            // a `for` over five labels is unrolled
+        do {                            // must be a do-while: a `for` is unrolled
             if (EntryJoinable(this, oldPos))
                 JOIN_VIEW->label[oldPos].c[k].colour = g_feFade.colour;
             else
@@ -692,13 +667,8 @@ static __forceinline void JoinFormat(UTF16 *dst, const UTF16 *fmt, const UTF16 *
     FormatWithText(dst, fmt, text);
 }
 
-// esc66 (esc44 wrapper): called straight from Slot0's aligned body, FormatWithText 0x62B00's callee WStrFormat
-// 0x1B2FF0 lost EBX in the final link (tools/ebxhunt.py).
-// esc575: Slot0 is an aligned holder (the by-value CVec4 copy temporaries of its colour stores, esc570), so every
-// sound call written directly in it carried the aligned context down to FindSound 0x1C9E50, which lost its EBX param
-// in the whole-program link (ltcgfull sublink audioengine + C_vt_003AD188 + C_vt_003ABE7C). The g_sfx calls go through
-// these forceinline helpers (esc500/esc568: a call written in an inline candidate carries none). Moving the colour
-// copies into a helper instead also fixed FindSound but shrank Slot0's frame by 0x10 (harness 109 -> 230).
+// Slot0 must make its sound calls (and the text formatting above) through helpers: called directly they change how
+// FindSound 0x1C9E50 and WStrFormat 0x1B2FF0 take their parameters in the whole program.
 static __forceinline void BrowseSfxPlay(int ch, CgsID id, float vol, float pitch, bool loop, float fade)
 {
     g_sfx.Play(ch, id, vol, pitch, loop, fade);
@@ -710,7 +680,7 @@ static __forceinline void BrowseSfx141440() { g_sfx.Func_141440(); }
 static __forceinline void BrowseSfx141480() { g_sfx.Func_141480(); }
 static __forceinline void BrowseSfxJoined() { g_sfx.PlayJoinedGame(); }
 
-// The CVec2 temporary of Slot0's written-out ShowTextPanel, out of Slot0's body as in C_vt_003ABE74 (esc570).
+// The text box parameters of Slot0's written-out ShowTextPanel. Must stay a helper.
 static __forceinline void BrowseTextBoxParams()
 {
     g_feTextBoxParams.offset = CVec2(0.0f, 0.0f);
@@ -721,34 +691,11 @@ static __forceinline void BrowseTextBoxParams()
     g_feTextBoxParams.b = -1;
 }
 
-// FUNCTION: 0x0009d580 ?Slot0@COnlineScreen3ABE7C@@ (MATCH k2o, also in the link: 0x62B00 takes (dst, fmt, text), 2 -> 0. History: i8a / i8o 109 -> 8: `fmt` as `X ? X : 0`; best score 109 (95 with the old opaque 0x1B81B0 stand-in); esc151: the text box in the join-result arm calls SetupTextBox through m_30 as BuildText does, 144 -> 140)
-// k2o 8 -> 2: the harness's Join stand-in reads the request instead of keeping it.
-// esc410 (140 -> 109): the GetPads loops as `bool pressed = false; if (p) pressed = .. != 0; if (pressed)` (the
-// game's setne/test, as C_vt_003ABE14), 140 -> 97; the help text as one SetText call per arm (the game's three
-// arms load into EAX/ECX/EDX and share the push tail), 97 -> 95; 0x1B81B0's stand-in a pinned (this=ECX) leaf that
-// keeps ECX (the game's `mov edi,ecx` after the call) plus JoinEntry's request store order a,b,c,name,password.
-// Left: the FormatWithText load order (as 0x9E880, its +2 bytes shift every jump), `oldPos` in EAX vs EDX, and the
-// request.b store one slot early. Tried here: ternary SetText argument (same), cursor declared before oldPos (same),
-// store orders a,b,password,c,name (117) and the original a,password,b,c,name (121 with the pinned stand-in).
+// FUNCTION: 0x0009d580 ?Slot0@COnlineScreen3ABE7C@@
 // Per-frame update of the online game list screen (vtable slot 0). Only runs in front-end phase 5.
-// m_state: 0 browsing the list, 1 waiting for the join result, 2 closing (after "back"),
-// 3 starts the join (password entered), 4 the search text box, 5 the password dialog.
-// Shared tails: the lobby error (cases 1 and 3) and the two ways out of the screen (state 0's
-// "back" and state 2's) are goto labels.
-// NONMATCHING: frame, convention, case order and every call sequence agree (295 of 798 diff lines left,
-// most of them displacement-only after the first real difference). What differs: (1) the FormatWithText
-// argument load order (same as 0x9E880); (2) the text-box parameter block stores in case 4 (game: offset.y,
-// a, b, offset.x, scale, font, size; ours another order) and texture/box homes (game EBX/ESI, ours ESI/EDI);
-// (3) case 3 loads g_fe_463B74 early (ECX) and the stand-in of 0x1B81B0 keeps ECX in the game
-// (`mov edi,ecx`); (4) scheduling of the m_b38 / m_started loads in case 1; (5) padding before the GetPads
-// hk2_20 (score 140, no change): the game's GetPads loops test `p->menu.rep[14].pressed` as setne al/test al
-// (a bool from `pressed != 0`, as in C_vt_003ABE14.cpp:216), ours cmp/jne; the join arm loads fmt before this+0x1274
-// in the game (ours loads dst first). Untried: `bool hit = p->menu.rep[14].pressed != 0` inside the null test.
-// loops (`lea esp,[esp]` vs `mov edi,edi`).
-// tried: bool IsEntryJoinable (loses its own match, `mov al,1`), (char) casts at the call sites (kept);
-// function-scope request/name locals (frame 0x84 -> 0x94, kept); text select as nested ifs vs the
-// IsEntryJoinable-style condition (the latter kept); Up/Down as separate returns vs one shared highlight tail
-// (shared kept); do/while colour loop; request store orders.
+// m_state: 0 browsing the list, 1 waiting for the join result, 2 no games found (asks again every 60 frames), 3 waiting
+// for the move to the chosen game's room and then joining it, 4 an error prompt is up, 5 the password keyboard.
+// The locals `request` and `name` must be declared at the top.
 void COnlineScreen3ABE7C::Slot0()
 {
     SLobbyRequest request;
@@ -1011,16 +958,14 @@ void COnlineScreen3ABE7C::Slot0()
             g_widgetMgr.m_w4A30.Release();
         {
             g_widgetMgr.m_w0D08.SetText(g_textBank->strings[0x1BC / 4], false, false, 80.0f);
-            // esc121: ShowTextPanel (frontend/textpanel.h) written out: the panel's texture read, then
-            // BuildText's own read (`root`) and its store order.
-            // (the header inline itself is declined in this large function: a call, 326)
+            // ShowTextPanel (frontend/textpanel.h) written out: in this large function the inline would stay a call.
             const UTF16 *boxText = g_textBank->strings[0x1BC / 4];
             int texture = g_feFade.m_texDict.m_textureId;
             g_widgetMgr.m_w4A30.m_active = true;
             g_widgetMgr.m_w4A30.m_0B = false;
             int root = g_feFade.m_texDict.m_textureId;
             BrowseTextBoxParams();
-            // esc151: through the member, as in BuildText.
+            // Must be stored and used through the member.
             g_widgetMgr.m_w4A30.Raw<CFeSpriteDef *>(0x30) = g_feFade.m_texDict.Alloc(root, g_widgetMgr.m_w4A30.m_layer + 1);
             g_widgetMgr.m_w4A30.Raw<CFeSpriteDef *>(0x30)->SetupTextBox(krTextSpan, &kMessagePosition,
                                                                          &kMessagePivot, &g_feFade, boxText,
@@ -1127,12 +1072,9 @@ typedef char CheckSize_SOnlineGrid[sizeof(SOnlineGrid) == 0x134C - 0x1270 ? 1 : 
 struct SBarWords2 { int w[2]; };
 
 // FUNCTION: 0x0009e160
-// esc273: matched by writing the j==2/3 arm's Label.text = 0 first (moves the zero's xor ahead of the
-// cell index lea); the header row reads g_onlineColCaptions (0x3938F0), not g_onlineRowTexts2.
-// Earlier fixes: entry block in ddc's sequential store order, cell index `i * 5 + j` at every use,
-// Bar(i - 1) per statement, g_fe_557740 as two 8-byte integer struct copies, rowData[2].x/.w = 10/105.
 // Lays the five-column table out: the column and row tables, then for each of the ten rows the
-// cells, labels and bars (row 0 is the caption row; column 0 holds the row's highlight bar).
+// cells, labels and bars (row 0 is the caption row; column 0 holds the row's icon, shown for a game with a password).
+// Cell(i * 5 + j), Label(..) and Bar(i - 1) must be written out at every use, not kept in a local.
 void COnlineScreen3ABE7C::Func_9E160()
 {
     SOnlineGrid *grid = (SOnlineGrid *)((char *)this + 0x1270);
@@ -1201,7 +1143,7 @@ void COnlineScreen3ABE7C::Func_9E160()
                     Cell(i * 5 + j).draw = (void (*)())DrawFeCellFitB;
                     Cell(i * 5 + j).drawText = (void (*)())FeDrawCellText;
                 } else {
-                    Label(i * 5 + j).text = 0;      // esc273: first in source (the game still stores Cell.draw first)
+                    Label(i * 5 + j).text = 0;      // must come first
                     Cell(i * 5 + j).draw = 0;
                     Cell(i * 5 + j).drawText = 0;
                 }
@@ -1317,7 +1259,7 @@ void COnlineScreen3ABE7C::SetRowCount(int cur, int row, int max)
 }
 
 
-// FUNCTION: 0x0009e880 ?Func_9E880@COnlineScreen3ABE7C@@ (MATCH k2o, also in the link: 0x62B00 takes (dst, fmt, text), called through JoinFormat. History: w54b: the text array and name as one local struct (text first 14, name first 18), fmt before the store and dst inline in the call 27; the load of this+0x1274 is still hoisted above the text[0] store (the game keeps it after: an address-taken stack slot store the game's load cannot pass); only the FormatWithText arg load order: the game loads the text bank/fmt chain, stores text[0], then loads this+0x1274 and pushes it after the add esp; ours loads this+0x1274 first; tried: fmt local, dst local, array assigned vs initialised, inline fmt; esc84: fmt local before an assigned array (worse, 18 rows), __forceinline FormatJoinText(screen, fmt, name) helper (same 6 rows); sv51_09: `const UTF16 *t = name; F(&t,..)` and forceinline (name,fmt,dst)/(dst,text,fmt) wrappers all 14; wrapper (dst,text,name,fmt) storing text[0] inside loads the chain first but the store goes after the push (27); suspect: scheduler tie, maybe an accessor/inline on the dst member; best score 14)
+// FUNCTION: 0x0009e880 ?Func_9E880@COnlineScreen3ABE7C@@
 // Confirms the typed password (state 5): joins the entry, then swaps the dialog for the "joining"
 // message (the typed name formatted into the text, plus a panel behind it).
 void COnlineScreen3ABE7C::Func_9E880()

@@ -1,5 +1,5 @@
-// Front-end screen C_vt_003ABEE4 (g_screenMgr+0x2F0) and its text helpers (config/tu_split.csv tu 212,
-// 0x7BDD0-0x7CD40). Only the formatting wrapper is decompiled so far.
+// The driver details menu (C_vt_003ABEE4, g_screenMgr+0x2F0): seven entries; beside the menu it shows the profile's
+// totals, what has been collected, or a picture for the selected entry.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -42,16 +42,17 @@
 #include <string.h>
 #include "render/graphicsmgr.h"
 
-// The file's own constants, in the game's order (row 214 of config/xcu/header_profiles.csv). The names of the derived ones decide the .bss order (tools/ownconsts.py fit).
+// The file's own constants, in the game's order.
 const float krStatTextHeight       = 20.0f;
 const float krPortraitWidthPixels  = 256.0f;
 const float krPortraitHeightPixels = 128.0f;
 
 // Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
-// (q8x) Those with a comment or a place in the code above stand there as numbers: the name would change the order of its instructions.
+// Some of them stand in the code as plain numbers and must stay so.
 inline float UnplacedConstants214(float r) { return r * krStatTextHeight + r * krPortraitWidthPixels + r * krPortraitHeightPixels + r * krPopupWidth; }
 
 // FUNCTION: 0x0007bdd0
+// Writes "a of b" (text 0x3B5) for the two integers that follow `out`.
 void FormatBankText(unsigned short *out, ...)
 {
     const int *args = reinterpret_cast<const int *>(&out + 1);
@@ -74,7 +75,7 @@ static inline bool ListPrev(CFeListPos *l)
 extern struct CFeHelpText g_feHelp;  // 0x0046889C
 #define g_fe_46889C IN_OBJECT(g_feHelp, 0, CFeHelpText *)  // 0x0046889C
 
-// FUNCTION: 0x0007be00 (f7d 52 -> MATCH: all seven entries through their own CMenuItem pointers (items, second .. seventh; 1 pointer 51, 3: 42, 5: 35, 6: 27, 7: 9) and the help string read into a local stored between list.pos and list.count (0x80290's form; 9 -> MATCH). History: esc404 149 -> 52: the game's frame is `and esp,-8` (a provider, alignscan realign8+pad): the driver now reaches Activate through ALIGN_UNTRUSTED_CALL so it is not AE in the harness either; that gave the game's prologue, this=EBX from [ebp+8], immediate zero stores (no xor ebx,ebx zero register) and the tail. Left: scheduling only: the game computes lea ecx,&m_list / lea eax,m_items between item[1]/item[2] stores and pushes &m_list after the item[5] stores, ours swaps the two lea registers and pushes earlier. Before: body and stores follow the game but the game loads `this` (EBX) only after the Reset block and interleaves the Setup argument pushes and the lea of the list/items among the item stores, while ours loads it first and keeps the pushes after the items; the final SetHelp/Func_7CB90 tail also reuses EBX differently; tried: SS_ stand-ins with R7B, escaped globals, named class members instead of a view pointer (fixed the zero-in-EBX), CONV_STACK_THIS before/after SetCurrentScreen)
+// FUNCTION: 0x0007be00
 // Makes the screen current, snapshots the profile, fills in its seven entries and lays the menu out.
 bool C_vt_003ABEE4::Activate()
 {
@@ -84,8 +85,7 @@ bool C_vt_003ABEE4::Activate()
     memcpy(&g_profileCopyB, &g_calculatedData, sizeof(SProfileUnlocks));
     m_list.pos = m_selection;
     m_list.count = 7;
-    // Every entry through its own CMenuItem pointer (f7d; 0x7B970's lever): each pointer local moves the
-    // Setup call's &m_list / items leas and pushes one entry later, and all seven give the game's order.
+    // Every entry must be written through a pointer of its own.
     CMenuItem *items = m_items;
     items->text = g_textBank->strings[0x1AF];
     items->enabled = false;
@@ -129,17 +129,9 @@ bool C_vt_003ABEE4::Activate()
     return true;
 }
 
-// FUNCTION: 0x0007c060 (MATCH since m22w, 15 -> 0: up and down share one body behind an `||`, plain C++; history: m18w 15 unchanged, 20 builds: equal arms on `(int)l > 0` give the per-arm lea, but in EAX / ECX and without the shared zero 87-134; separate ifs with the down arm right 23. m9w 15 unchanged, 23 forms: a list pointer per arm with borders inside the arms, equal arms on five values, volatile reads and stores of the position 20-34. m8w 15 unchanged, 12 forms: the list pointer set inside each test with equal arms 20-111, a BLOCK_BORDER before the tests 20 / 21. h17d 15 unchanged, 18 forms: direction and select helpers, ListPrev through a pointer / reference / int, separate ifs. esc257: ddc's `CFeListPos *l = EntryList(this)` before both tests (ListPrev(l), l->Next(), the up arm re-reads EntryList(this)->pos) 20 -> 15 (= ddc): ESI now holds the list, but formed once before the test where the game forms it inside each arm. Before: only the up arm: the game keeps the list pointer in ESI (lea esi,[edi+80Ch] after the push esi, then [esi] load/store, selection=esi) where ours addresses [edi+80Ch] directly; with a pointer local we get lea eax,[ecx-1] instead of dec ecx; everything else matches; tried: ListPrev inline, comma-local, pre-decrement, arm-local pointers, harness inline CFeListPos::Prev, ushort temp, sv57_09: shared else-block pointer local 21, arm-local `if (l->pos) m_selection = --l->pos; return;` 23, `ListPrev(list = ...)` 23, real member m_list 20, ListPrev if/else form 20; esc125: ListPrev with a pos value local 20, a derived-struct inline member Prev 20, `(l = EntryList(this))->pos != 0` in the && test 23; suspect: allocator materialises the pointer only with some IL shape not yet found, maybe an inlined header Prev with a different body; best score 20; esc286 on the 15 form: no shared local (EntryList(this) in each test) 20, nested `if (up) { l = ...; if (ListPrev(l)) {...; return;} }` 23, `ListPrev(l = EntryList(this))` / `(l = EntryList(this))->Next()` 23: an arm-local pointer is always folded into [edi+80Ch] addressing, so the game's per-arm lea esi looks like a shared local sunk into both arms)
-// f7d (15, unchanged): the game's up arm returns on its own and the down test follows it (`if (up && prev) {..;
-// return;} if (down && next) {..}` is the same code as the else-if). Two separate ifs with an arm-local `l` each and
-// `m_selection = l->pos` (pos-- in place, ListPrev(l), an `unsigned short *pos`): 23; an int `pos` local written
-// back: 30; the shared `l` with `m_selection = l->pos` in both arms: 21.
-// f38l (15, unchanged): six more arm-local forms (up arm nested with its own `l`, the down arm with its own `l` or
-// EntryList(this) twice, an int / unsigned short `pos` value, one function-scope `l` assigned in both tests) 23-30;
-// both arms setting m_selection with one Func_7CB90 call after them 55 (build/agent_f38l/s7c060_a.py). The game's
-// lea version is the smaller code (lea 6 + 3 + 3 bytes against 7 + 7), ours never forms it for two accesses.
+// FUNCTION: 0x0007c060
 // While idle: accept leaves through the fade-out (phase 3), back leaves (phase 4), up/down move the
-// selection and rebuild the icon.
+// selection and rebuild the panel beside the menu.
 void C_vt_003ABEE4::Slot0()
 {
     if (g_feFade.m_phase != 5)
@@ -160,8 +152,7 @@ void C_vt_003ABEE4::Slot0()
         g_feFade.m_phase = 4;
         PlayFeBackSound();
     } else {
-        // m22w: one body behind an `||`, the list pointer set in each operand and used in the body (15 -> 0): VC copies the
-        // body into both paths and forms the pointer in each (0x7C1C1, 0x7C1EA).
+        // Up and down must share this one body, with `l` set inside each test.
         CFeListPos *l;
         if ((P23Raw<short>(player, 0x28) && ListPrev(l = EntryList(this))) ||
             (P23Raw<short>(player, 0x34) && (l = EntryList(this))->Next())) {
@@ -209,7 +200,7 @@ struct SStatsView                                                    // the scre
 typedef char CheckOffset_SStatsList[offsetof(SStatsView, list) == 0x6C0 ? 1 : -1];
 
 extern CVec4F g_fe_4A2C70;              // 0x004A2C70 shadow colour
-// p174_fe: the icon row the widget at 0x556E00 (C_vt_003AB5B0::Setup) gets from 0x7CB90 (q33x: vectors, from the header)
+// The picture row the widget at 0x556E00 (C_vt_003AB5B0::Setup) gets from 0x7CB90.
 extern CVec4F g_fe_403680;
 extern CVec2 g_fe_403660, g_fe_403668, g_fe_403670, g_fe_4A2C60, g_fe_403690;
 #include "core/vec2init.h"
@@ -228,7 +219,7 @@ void DrawFeCellFitB(const CVec2 *pos, const CVec2 *limit, unsigned short *buf, c
 void FeDrawCellText(CVec2 *out, int unused, CFeStyledCell *cell);      // 0x1C4750 (cdecl)
 bool AllGoalsDoneFor(int key);          // 0x1D010 (key=ECX)
 
-// FormatBankText (0x7BDD0) expanded: the game calls FormatTextArgs directly with a local pair.
+// FormatBankText (0x7BDD0) written out. It must pass the addresses of its own parameters; `args` is not used.
 static __forceinline void FormatPairAt(int *args, UTF16 *out, int a, int b)
 {
     FormatTextArgs(&a, out, g_textBank->strings[0x3B5], &b);
@@ -236,7 +227,7 @@ static __forceinline void FormatPairAt(int *args, UTF16 *out, int a, int b)
 
 static __forceinline void InitStatsList(SStatsView *v)
 {
-    // every field through v->list (an `SStatsList *l` local made the list a base register; esc197)
+    // every field must be reached through v->list, no pointer to it
     v->list.items = v->list.itemArr;
     v->list.colItems = v->list.colArr;
     v->list.rows = 5;
@@ -270,15 +261,14 @@ static __forceinline void ShowStatsList(SStatsView *v)
     g_widgetMgr.m_w49D0.Func_ECB60(&anchor, &g_fe_403698, 0, &pivot, true, &v->list, (char *)v + 0x7F4);
 }
 
-// esc526 (esc501): IntToWStr through a forwarding wrapper, so the aligned 0x7C210 is not its direct caller
-// (R11 had sent dst to the stack; the game passes it in EAX).
+// 0x7C210 must call IntToWStr through this helper: called directly, IntToWStr takes its parameters elsewhere.
 static __forceinline UTF16 *StatsIntToWStr(UTF16 *dst, unsigned value, int minDigits, UTF16 separator)
 {
     return IntToWStr(dst, value, minDigits, separator);
 }
 
-// Writes a signed number: the minus sign, then the digits of its magnitude. A function (h17d): the value is evaluated
-// before the destination, which gives the game's load order of row 3's sum.
+// Writes a signed number: the minus sign, then the digits of its magnitude. Must be a function, not a
+// macro.
 static __forceinline void FormatStat(UTF16 *dst, int value, UTF16 separator)
 {
     if (value < 0) {
@@ -289,15 +279,13 @@ static __forceinline void FormatStat(UTF16 *dst, int value, UTF16 separator)
 }
 
 // FUNCTION: 0x0007c210 ?Func_7C210@C_vt_003ABEE4@@QAEXH@Z
-// h17d 25 -> MATCH: FormatStat as an inlined function (25 -> 12), and the callbacks as ONE array of 15 indexed
-// row * 3 + column like the cells, not rowTab[row].col[column] (12 -> 0; the third arm then takes the first arm's
-// plain store order). Earlier notes: (h14d 68 -> 25: InitStatsList in plain element order (x, y, flag of one item after the other). Left: the third arm's font store against its draw store (~200 orders of both cell arms: 25 at best), the load order of g_44D14C in row 3's sum (either operand order, a local, an inlined total: no change), a jmp over loop padding. h11d 352 -> 68:one ShowStatsList after the switch with `default: return;` (the game's arms share that tail; it also gives the zero register), InitStatsList's stores in the game's order, the value negated before the minus sign is stored. Left: XMM homes of colArr's floats, font load. Older: w52d 524 -> 354, insns 547 = game: (1) FormatPairAt hands FormatTextArgs the ADDRESSES OF ITS OWN PARAMS (&a, &b) instead of an `int pair[2]` local: the inlined varargs-style arg temps share slots with spills like the game's [esp+0x20] (524 -> 500); (2) case 0's col loop picks `text` into a local FIRST in each arm (before the pivot store) and stores .text after .colour (the game loads label[row]/text[row] into EDI at the arm head: 450 -> 360); (3) `cells[row * 3 + col].colour` in the `if (col == 1)` arm instead of `row * 3 + 1` (the constant-column form made a third strength-reduced pointer IV: 466 -> 450); (4) case 1's col-0 arm reads `name = v->label[row]` before the pivot store, col-2 arm stores style after draw (494 -> 466); (5) one function-scope `row` for all three row loops (slot [esp+0xc] shared: 360 -> 354). Left: the game's zero register EBX in case 1 (`xor ebx,ebx` after the (-1,-1) store: flag stores `mov [..],bl`, `cmp edi,ebx` for col == 0, `cmp eax,ebx` for rows) where ours keeps &list in EBX and uses immediates/`test`; &list spill [esp+0x24] vs ours [esp+0x20]; xmm numbering; InitStatsList store scheduling. Earlier: esc197 886 -> 535: InitStatsList and the case 0/1 row loops now address everything through v->list / v->cells[row * 3 + col] / v->list.rowTab[row].col[col] at every use (the l/c/k pointer locals made the list a base register and kept col from folding per arm); the block layout of the case 1 loop still differs (the game walks v->label with a stack-spilled pointer, row*3 in EAX); earlier notes: first drafts, 5 compiles: frame, switch order, FormatTextArgs/IntToWStr/FormatMoney/ECB60 calls and constants are in the game's shape, but the game has this in ESI and g_profile in EDI (loaded at entry) where ours has them swapped, the args pair of the inlined FormatBankText at [esp+0x20] (ours +0x28), and the game's row/column loops use a different strength reduction (running cell offsets 0xF0/0x24/4/0x20 spilled to the stack, eax += 3 per row) and keep the cell-pointer fill of case 0 as a third loop; tried: named view pointer vs (cast of this) macro, rec local vs direct g_profile, pair at function scope vs inline block, real AllGoalsDoneFor stand-in; not tried: per-row pointer walks; esc526 535 -> 524: IntToWStr through the StatsIntToWStr forwarder (dst EAX, conv SAME))
-// Fills the five label/value rows of the stats list for entry `sel` (this=ECX, sel=EAX): 0 is the
-// profile summary (score, ..., money), 1 the goals list with a car icon in the middle column; then
-// shows the list (g_widgetMgr+0x49D0).
+// Fills the five label/value rows of the stats list for entry `sel`: 0 is the
+// profile summary (percent complete, events, score, takedowns, money), 1 what has been collected (cars, signature
+// takedowns, headlines ...) with an icon in the middle column; then shows the list (g_widgetMgr+0x49D0).
+// Cells and calls must be indexed as row * 3 + col at every use, and one `row` must serve all loops.
 void C_vt_003ABEE4::Func_7C210(int sel)
 {
-#define v ((SStatsView *)this)          // no named copy of `this` (it changes the register homes)
+#define v ((SStatsView *)this)          // must not be a local variable
     SProfileRecord *rec = g_profile;
     int pair[2];
     int row;
@@ -319,7 +307,6 @@ void C_vt_003ABEE4::Func_7C210(int sel)
         v->label[4] = g_textBank->strings[0xBD9];
         FormatPair(v->text[4], g_calculatedData.m_numHeadlines, 10);
         InitStatsList(v);
-        // cells and calls indexed at every use (no c/k/l pointer locals: the game folds col per arm)
         for (row = 0; row < v->list.rows; row++) {
             for (int col = 0; col < v->list.cols; col++) {
                 if (col == 0) {
@@ -407,8 +394,8 @@ void C_vt_003ABEE4::Func_7C210(int sel)
 }
 
 // FUNCTION: 0x0007cb90
-// Rebuilds the icon of the screen for entry `sel` (0..7): closes the two widgets and, for the entries
-// that show an icon (2..5), sets up the icon row; 0, 1 and 7 go to the screen's own refresh (0x7C210).
+// Rebuilds the panel beside the menu for entry `sel` (0..7): closes the two widgets and, for the entries
+// that show a picture (2..5), sets that up; 0, 1 and 7 go to the stats list (0x7C210).
 void C_vt_003ABEE4::Func_7CB90(int sel)
 {
     if (g_widgetMgr.m_w49D0.m_active)
@@ -468,7 +455,7 @@ void FormatTextArgs(const int *args, unsigned short *out, const unsigned short *
 
 // ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
 #include "core/vec2init.h"
-CVec2 g_fe_403660(450.0f, 215.0f);                       // 0x00403660 (q33x: these six are vectors: they lie in the vectors' blocks)
+CVec2 g_fe_403660(450.0f, 215.0f);                       // 0x00403660
 CVec2 g_fe_403668(0.5f, 0.5f);                           // 0x00403668
 CVec2 g_fe_403670(240.0f, 272.0f);                       // 0x00403670 (0x403678: the gap in front of the 16-byte colour)
 CVec4F g_fe_403680(1.0f, 1.0f, 1.0f, 1.0f);              // 0x00403680

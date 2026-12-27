@@ -1,5 +1,5 @@
-// Online front-end screens' shared helpers (config/tu_split.csv tu 239, 0x89FE0-0x8BD20: headers
-// H1 H2 H3 H4 H5 H6). C_vt_003ABF04 itself is slots 0..3 at 0x88CC0/0x20CD0/0x8B300/0x8A2F0.
+// What the online result boards share: the text cells of the table, and the input, prompts and countdown that end the
+// screen (COnlineScreen3ABF84). The board C_vt_003ABF04 itself is in screens_030.cpp.
 #include "core/consts/barrier.h"
 #include "core/consts/frametime.h"
 #include "core/consts/units.h"
@@ -22,7 +22,7 @@
 #include "core/consts/screen.h"
 #include "core/consts/distances.h"
 #include "core/consts/layout.h"
-#include "net/sessionhost.h"         // IsSessionHost (esc41)
+#include "net/sessionhost.h"         // IsSessionHost
 #include "frontend/online/screens_C_vt_003ABF04.h"
 #include <stdlib.h>
 #include "core/conv.h"
@@ -42,7 +42,7 @@
 #include "vehicle/collisionhull.h"      // Vec4Min
 #include "render/graphicsmgr.h"
 
-// The file's own constants, in the game's order (row 241 of config/xcu/header_profiles.csv). The names of the derived ones decide the .bss order (tools/ownconsts.py fit).
+// The file's own constants, in the game's order.
 extern const float krBoardTextScale = 1.4f;                        // 0x003925A4 InitBoardLayout (0x8A0E0, C_vt_003ABF84.cpp)
 const float krBoardTextHeight   = 25.0f;
 extern const unsigned short kEllipsisText[2] = { 0x2026, 0 };      // 0x003925AC DrawPromptText's cut mark
@@ -53,9 +53,8 @@ inline float UnplacedConstants241(float r) { return r * krBoardTextHeight + r * 
 // g_fe_467760 0x00467760 (SFeStep[9][5]): frontend/online/screens_C_vt_003ABF04.h
 extern char    g_fe_468678[];                           // 0x00468678
 
-// Link-only (RULES p572, esc227): COnlineScreen3ABF84::Open 0x89FE0 keeps its two member stores ahead of the
-// g_feFade.m_strings.m_next bump (the game treats the heap pointer as possibly aliasing the screen); every online-screen
-// harness escapes g_feFade.m_strings.m_next, in the final link LTCG sank the stores past it. /OPT:REF drops the array.
+// ONLY-MATCHING: not used by anything; COnlineScreen3ABF84::Open (0x89FE0) needs the address taken here. It leaves
+// nothing in the image.
 __declspec(selectany) void *volatile g_linkEscapeFeTextHeap[] = { &g_feFade.m_strings.m_next };
 extern CFeTextRecord g_fe_56D850;                       // 0x0056D850 the board's text record template
 extern CFeTextRecord g_fe_56D850;               // 0x0056D850 the record template
@@ -66,7 +65,7 @@ extern CFeTextRecord g_fe_56D850;               // 0x0056D850 the record templat
 SFeGrid g_feBoardGrid;                                   // 0x0056d810 (0x8A0E0 writes +0x10..+0x1C)
 // ==== end datadefs ====
 
-// A text item of an on-screen prompt (the 0x38-byte block 0x8A610 and 0x8A340 read); placeholder name.
+// The text cell DrawPromptText draws (0x38 bytes; FeTextBoxSize reads the same block as SFeTextBox).
 struct SPromptText
 {
     CVec4                 colour;       // 0x00
@@ -96,9 +95,9 @@ struct SPromptQuad
     CVec4 colour;
 };
 
-// FUNCTION: 0x0008a340 ?DrawPromptText@@YAXPBUCVec2@@0PAGPBUSPromptOwner@@PBUSPromptText@@@Z (MATCH with the SPromptQuad + Vec4Min form, ddcb4; the cut mark is the .rdata string L"\x2026")
-// Draws a prompt text: when `buf` is given the text is copied there and cut (and "& " appended)
-// until it fits `maxSize->x`; then it is laid out by SetPromptText and drawn through the
+// FUNCTION: 0x0008a340 ?DrawPromptText@@YAXPBUCVec2@@0PAGPBUSPromptOwner@@PBUSPromptText@@@Z
+// Draws a table cell's text: when `buf` is given the text is copied there and cut until it fits `maxSize->x`
+// with "..." (one character) behind it; then it is laid out by SetPromptText and drawn through the
 // resulting sprite's own draw callback in the owner's space.
 void DrawPromptText(const CVec2 *anchor, const CVec2 *maxSize, unsigned short *buf,
                     const SPromptOwner *owner, const SPromptText *item)
@@ -177,7 +176,7 @@ void __stdcall FormatTextNumber(UTF16 *dst, int textId, float value)
 }
 
 // FUNCTION: 0x0008a730
-// The online screens' shared per-frame update (screen = EAX, player = EDI). While the board is
+// The boards' shared per-frame update. While the board is
 // up (g_fe_5A3759) it runs the screen's state (0 and 4 take the player) and then the countdown;
 // otherwise the pad's back / confirm / the 115 s timeout leave the screen (phase 3 or 4).
 void UpdateOnlineScreen(COnlineScreen3ABF84 *screen, COnlinePlayerInput *player)
@@ -221,7 +220,7 @@ void UpdateOnlineScreen(COnlineScreen3ABF84 *screen, COnlinePlayerInput *player)
     }
     float t = RawAt<float>(screen, 0x28) + g_timeStep;
     RawAt<float>(screen, 0x28) = t;
-    if (t > 115.0f) {                   // q33x: a plain number: 0x3A1234 is C_vt_003A975C.cpp's krShotFovWidest
+    if (t > 115.0f) {                   // krPromptScrollDelay's value; must be a plain number
         int player0 = g_game.input.m_b38;
         g_feFade.m_result = 1;
         g_feFade.m_startFlag = false;
@@ -303,7 +302,7 @@ void COnlineScreen3ABF84::PollPromptsReady()
 }
 void BoardShow2();
 
-// FUNCTION: 0x0008ab50 (esc561 MATCH 8 -> 0: Func_ECB60 declared (a, c, b, d, ..): the register param b (ECX) after the stack param c, so c's lea avoids ECX and the later scratch picks follow; history: 8 regalloc only: scratch regs rotated at three call set-ups, game lea edx this+8 / eax=left,ecx=text for FormatTextNumber / edx=text for SetPrompt, ours ecx / edx,eax / ecx; tried: pointer locals in 5 orders, locals before the stores, widget pointer local, char *p args, inline &RawAt args, no answer local, else-arm countdown, -= form, text local, split ||, ECB60 stand-in use order: all 8 or worse; suspect: register tie-break from harness stand-in clobbers or caller context, the game's PollPrompts 0x8A940 uses yet another order for the same block; esc324: the driver's direct call removed (game 1 call site, ours 2) = same 8; MarkPlayersPending4's opaque stand-in (game: leaf) is tail-called here, so its clobbers cannot matter; class: regalloc tie; best score 8)
+// FUNCTION: 0x0008ab50
 // The countdown: answer 1 re-opens the mask and flags the players, else the timer runs down and
 // the screen is left when it expires or everyone is ready; otherwise the remaining time is
 // formatted into the prompt.
@@ -458,8 +457,8 @@ void COnlineScreen3ABF84::Func_8B0B0()
     }
 }
 
-// FUNCTION: 0x0008b180 (esc561 MATCH 2 -> 0: Func_ECB60 declared (a, c, b, d, ..), see 0x8AB50; history: two instructions: the lea of this+8 goes through ECX/push ECX where the game uses EDX; tried: pointer locals in all orders incl. the matched PollPrompts c/d/b shape and b,d,c, inline &RawAt args, (char*)this+k and unsigned arithmetic, a self alias, a CB3TableComponent ref local, stand-in use order, one __int64 zero store, int vs unsigned stores, the shared block as a static __forceinline helper (same 2), ECB60 stand-in with an aligned CVec2 frame (4, lost 2 MATCHes); suspect: register tie-break from the real callees' clobber sets (real CCC90/ECB60 not linked), same in PollCountdown 0x8AB50; best score 2)
-// Clears the detail text box of the screen when the player pressed back.
+// FUNCTION: 0x0008b180
+// State 4, the prompt for a player who does not own the game: its button closes it and shows the table again.
 void COnlineScreen3ABF84::ResetDetail(const COnlinePlayerInput *player)
 {
     if (RawAt<char>(RawAt<void *>(g_session, 0x1B8), 0x5D))
@@ -481,7 +480,7 @@ void COnlineScreen3ABF84::ResetDetail(const COnlinePlayerInput *player)
 
 // ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
 char g_fe_467738[16];                                    // 0x00467738
-CFeTextRecord g_fe_56C850[9][5];                         // 0x0056C850 (q33x: this and g_fe_56D660 from core/zerodata.cpp)
+CFeTextRecord g_fe_56C850[9][5];                         // 0x0056C850
 SFeStyle g_fe_56D660;                                    // 0x0056D660
 SBoardStyle g_fe_56D6B0[5];                              // 0x0056D6B0
 CFeTextRecord g_fe_56D850;                               // 0x0056D850

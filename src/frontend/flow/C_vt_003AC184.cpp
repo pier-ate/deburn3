@@ -1,5 +1,4 @@
-// Menu-flow state C_vt_003AC184 (g_menuFlow+0x3E0) (config/tu_split.csv tu 147, 0x69660-0x696C4,
-// .CRT$XCU segment 140: headers H1 H2 H3 H5 H4 H6 H7).
+// Menu-flow state of the choice of the songs (C_vt_003AC184, g_menuFlow+0x3E0).
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -46,7 +45,7 @@ void C_vt_003AC184::OnMessage(int msg, int a, int b, int c)
         case 1:
             g_menuFlow.SetState(kState_3C8, 0);
             break;
-        case 3:     // written out separately: the push edi is hoisted above both tests
+        case 3:     // must stay an arm of its own
             g_menuFlow.SetState(kState_3C8, 0);
             break;
         }

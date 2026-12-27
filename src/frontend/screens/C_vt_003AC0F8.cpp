@@ -1,7 +1,6 @@
-// Front-end screen C_vt_003AC0F8 (g_screenMgr+0x2A08) and the option-entry initialisers its menus
-// share (config/tu_split.csv tu 203, 0x78D50-0x7A02F; no .CRT$XCU segment). The screen's Slot0
-// is at 0x79320. Not yet decompiled here: 0x78DD0 (1360 bytes), 0x79360, 0x79590, 0x79720,
-// 0x79880, 0x79A00, 0x79B20, 0x79BF0, 0x79DB0, 0x79FF0.
+// An event set-up screen (C_vt_003AC0F8, g_screenMgr+0x2A08): region, track and a number, or a crash event, much like
+// C_vt_003ABF1C but with another choice of tracks. Also the initialisers of menu options, two random picks of a track,
+// and CMenuScreen::Reset.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -25,7 +24,7 @@
 #include "core/consts/distances.h"
 #include "core/consts/layout.h"
 
-// The file's own constants, in the game's order: the tables and texts further down, or none (row 207 of config/xcu/header_profiles.csv).
+// The file's own constants, in the game's order: the tables further down.
 
 // Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
 inline float UnplacedConstants207(float r) { return r * krPopupWidth; }
@@ -77,8 +76,7 @@ CgsID PickRandomTrackA();
 CgsID __stdcall PickRandomTrackAInRegion(int region);
 extern const int g_optionTextIds[];     // 0x0039ED70 (.rdata: 36 text ids)
 
-// ---- 0x78DD0 (placed here: it uses the helpers above). The screen g_screenMgr.m_s2A08 (the "view"
-// CScreenView2A08 in p17_fe.h is the game's own name for this object; callers are in flow_018).
+// CScreenView2A08 is another view of the same object, g_screenMgr.m_s2A08.
 #define g_fe_559F8C IN_OBJECT(g_screenMgr, 0xbfc, char (*)[])  // 0x00559F8C a front-end screen object
 
 // CIdList::IsEnabled (0x1575A0) on the track list, as an inline copy.
@@ -91,8 +89,8 @@ static __forceinline bool TrackListEnabled(CgsID id)
     return true;
 }
 
-// TrackAvailable with CIdList::IsEnabled / Find and FindTrackIndex written out, as 0x78DD0 has them inlined
-// (esc251: decompdecomp's form).
+// TrackAvailable with CIdList::IsEnabled / Find and FindTrackIndex written out; 0x78DD0 must use this one. The name
+// buffer must have 13 bytes, here and in the next function.
 static __forceinline bool TrackAvailableInl(CgsID id)
 {
     char name[13];                      // 12 characters and the terminator
@@ -107,7 +105,7 @@ static __forceinline bool TrackAvailableInl(CgsID id)
     return variant == -1 || g_calculatedData.m_trackOpen[variant];
 }
 
-// TrackIdRegion (assets/trackregion.h) with the 13-byte name buffer: the header's name[16] makes 0x78DD0's frame 8 bigger.
+// TrackIdRegion (assets/trackregion.h) with a 13-byte name buffer.
 static __forceinline int TrackIdRegion13(CgsID id)
 {
     char name[13];
@@ -140,33 +138,9 @@ CgsID PickRandomTrackA();
 CgsID __stdcall PickRandomTrackAInRegion(int region);
 
 // FUNCTION: 0x00078dd0 ?Func_78DD0@CScreenView2A08@@QAE_NH@Z
-// h15d 17 -> 0: both inlined name buffers are 13 bytes (15; one alone changes nothing), and each track loop has its own
-// counter (0). The older notes' "8 bytes that follow the convention" were the buffers' rounding.
-// (Older history: esc629: the unused frame dword comes from the
-// first (vehicle) do-while: without the loop the frame is the game's 0x28, and dropping only the `text` store (one register
-// less in the loop) also gives 0x28, while every text form (ternary, if/else, inline Txt helper, no i<0 arm) and a
-// two-dword CgsID copy keep 0x30: a spill home reserved under register pressure and never used, so the source differs in
-// what the loop keeps live (0 in ESI, 1 in EDX, 0x2CB in EDI across it), not in the loop body; esc582: 17, the unused dword is at
-// [esp+0xc] (frame +0); the CgsIDToString/PickRandomTrackA DIFF conv lines are probe noise (same bodies); no change
-// from a `mode` copy, an outer CgsID id, no screen local; text as a ternary / if-else 26, switch stores 100, v as an
-// if 78; replacing TrackListEnabled / IdListIndexOf / TrackIndexOf by calls keeps the 17 slot rows; permuter 600 s; esc251: 610 -> 17 with decompdecomp's body (TrackAvailableInl: CIdList::IsEnabled/Find and the variant search written out; FindTrackIndex as an inline j loop; region/t declared once for both loops; the text id as an if) and the driver escaping g_feFade.m_screen/55927F/timer/phase (41 without it). esc291: only the frame is left: the game's 0x28 frame (3 pushes) holds region at +0x0, t at +0x4 and the two 16-byte name buffers at +0x8/+0x18 (four inlined CgsIDToString buffers share them); ours is 0x30 with an unused dword at +0x0 (region +0x8, buffers +0xC/+0x1C, then 4 bytes of rounding): some 4-byte local keeps a slot it never uses; no change from region/t declaration order or placement (top, after i, for-scoped region), a `CgsID *pid` copy, `const CgsID &id` (187), no id local (142), for-scoped t (25). Older note: logic follows the disassembly; this arrives on the stack (the game has this=EBX direct, value=EAX, no `and esp`) so the whole frame and every home differ; tried: unrolled for vs do-while (rolled, 651 -> 615 diff lines), TrackAvailable forceinline helper)
-// esc669: 17, no change: the vehicle loop's counter shared with `region` or with `t` (one variable for both
-// loops), and `text` as one function-scope variable for both loops (alone or with either sharing): identical code.
-// f4d: 17 kept (58 variants). Two separate facts about the frame. (1) Slot ORDER: the game has region at +0 and t at
-// +4; ours has t at +4 and region at +8. With one block-scoped counter per track loop (`for (int t1 ..)` in the
-// region loop, `for (int t2 ..)` in the else arm, either or both) the two counters share one slot BEHIND region
-// (region +4, t +8), the game's relative order; scored 25 only because all rows then sit 4 higher, so the function-
-// scope `t` stays until (2) is solved. (2) The extra 8 bytes (dword at +0, 4 at the top): esc629's "0x28" variants (no
-// vehicle loop, no text store, no id copy) are NOT the game's frame: each also changes the convention to `this` on the
-// stack (`push ebx; mov ebx,[esp+0x30]`, ret 4), 4 pushes + 0x28. Every variant that keeps this=EBX has 0x30: text
-// before the copy, IsLocked written out, continue form, list-Add member helper (68), SId2 struct / memcpy / local
-// CgsID copy, `this` instead of `p`, no `screen` local, a `mode` copy, other constants at each store after the loop
-// (the 0 / 1 / 0x2CB register constants are not it), no region loop, no else arm, no switch, no variant search, the
-// driver passing a global like the game's caller 0x6C8B0. So the 8 bytes follow the register-`this` convention
-// itself, not a local of this body. Untested (needs p17_fe.h + flow_018): the function as a non-member / static
-// member taking the view pointer.
-// Sets the screen up (this=EBX, value=EAX = the mode): lists the unlocked cars, one random track per
-// region (US, EU, AS) and the tracks of the chosen region, then builds the menu for the mode.
+// Sets the screen up; `value` is the mode: lists the unlocked crash events, the regions (US, EU, AS) that have a track to
+// offer and the tracks of the chosen region, then builds the menu for the mode. "Random" (text 0x2CB) is the first
+// entry of each list. Each of the two track loops must have its own counter.
 bool CScreenView2A08::Func_78DD0(int value)
 {
     char *p = (char *)this;
@@ -188,7 +162,7 @@ bool CScreenView2A08::Func_78DD0(int value)
     F(CgsID, 0x1E8) = PickRandomUnlocked();
     F(int, 0x6B0) = 1;
     int i = 0;
-    do {        // rolled in the game (a do-while keeps the loop from unrolling)
+    do {        // must stay a do-while
         if (!IsLocked(i)) {
             F(CgsID, 0x1E8 + F(int, 0x6B0) * 8) = g_vehicleIds[i];
             int text = i + 0x5AD;
@@ -280,7 +254,7 @@ bool CScreenView2A08::Func_78DD0(int value)
 // Slot 0: while the screen is idle, run the mode's update (0 and 1 are the two modes).
 void C_vt_003AC0F8::Slot0()
 {
-    CONV_ALIGN_NEED();
+    CONV_ALIGN_NEED();      // ONLY-MATCHING
     if (g_feFade.m_phase == 5) {
         switch (m_mode) {
         case 0:
@@ -294,7 +268,7 @@ void C_vt_003AC0F8::Slot0()
 }
 
 // FUNCTION: 0x00079360 ?Func_79360@C_vt_003AC0F8@@
-// Mode 0 of the screen (this=EDI): accept picks the highlighted entry (an event list for modes 2
+// Mode 0 of the screen: accept picks the highlighted entry (an event list for modes 2
 // and 3, a plain list otherwise) and leaves with a sound, back leaves with the back sound, up/down
 // move the selection (+0x24 of the +0x26 entries) and left/right call the other handler.
 void C_vt_003AC0F8::Func_79360()
@@ -389,10 +363,9 @@ static const int kVariantMode23[1] = { 2 };             // 0x3900F4
 template <class T> static inline T &At79590(void *base, int offset) { return *(T *)((char *)base + offset); }
 
 // FUNCTION: 0x00079590 ?Func_79590@C_vt_003AC0F8@@
-// The `profile` local must come before `region`: IsTrackOpen never uses its `this`, so the game keeps only a dead
-// load and spill of g_profile in front of the random pick (h2l / h4l).
-// Left/right on the selected row of the event-setup screen (this on the stack, ret 4): changes the
-// row's value (wrapping), refreshes its item and, for the track row, rebuilds the track list.
+// Left/right on the selected row of the event-setup screen: changes the
+// row's value (wrapping), refreshes its item and, for the region row, rebuilds the track list.
+// The `profile` local must come before `region`.
 void C_vt_003AC0F8::Func_79590()
 {
     CONV_STACK_THIS();
@@ -502,8 +475,7 @@ void C_vt_003AC0F8::Func_79590()
 }
 
 // FUNCTION: 0x00079880
-// The second option is initialised by a whole InitChoice in each arm (m_0e 0 or 1): that keeps the game's
-// jle diamond; a single conditional m_0e store is if-converted to setle (esc49_setcc).
+// The second option must get a whole InitChoiceInl in each arm, although only m_0e differs.
 // Sets the three-column options menu up (header, three options) and applies the three items' values.
 void C_vt_003AC0F8::ShowMenuThreeCols(unsigned short count)
 {
@@ -623,7 +595,7 @@ CgsID PickRandomTrackA()
             count++;
     }
     int pick = g_feRandom.Int() % count;
-    count = 0;      // the pick counter reuses count: two variables would swap its stack slot with i (esc46)
+    count = 0;      // must be the same variable again
     for (i = 0; i < g_game.trackList.count; i++) {
         id = g_game.trackList.ids[i];
         CgsIDToString(id, nameB);
@@ -656,12 +628,9 @@ CgsID PickRandomTrackA()
     return id;
 }
 
-// The region of a track id (CIdList::GetRegion 0x157630, first letter of its name) is TrackIdRegion in
-// assets/trackregion.h (esc167 replaced this TU's private copy).
-
 // FUNCTION: 0x00079db0
 // Same as PickRandomTrackA but only counts/picks tracks of the given region.
-// Callers 0x790E4, 0x79732. Returns the id in EDX:EAX (this-less, ret 4).
+// Callers 0x790E4, 0x79732.
 CgsID __stdcall PickRandomTrackAInRegion(int region)
 {
     CgsID id;
@@ -685,7 +654,7 @@ CgsID __stdcall PickRandomTrackAInRegion(int region)
         }
     }
     int pick = g_feRandom.Int() % count;
-    count = 0;      // the pick counter reuses count: two variables would swap its stack slot with i (esc46)
+    count = 0;      // must be the same variable again
     for (i = 0; i < g_game.trackList.count; i++) {
         id = g_game.trackList.ids[i];
         if (TrackIdRegion(id) == region) {

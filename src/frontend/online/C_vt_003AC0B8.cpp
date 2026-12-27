@@ -1,5 +1,4 @@
-// Front-end screen C_vt_003AC0B8 (g_screenMgr+0xAEA0, the game-filter options) (config/tu_split.csv
-// tu 266, 0xAB320-0xAB850: headers H1 H2 H3 H5 H4 H6 H7).
+// The screen for what kind of online game to look for (C_vt_003AC0B8, g_screenMgr+0xAEA0): three rows of choices.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -24,7 +23,7 @@
 #include "core/consts/layout.h"
 #include "core/consts/highlightfade.h"
 
-// The file's own constants, in the game's order: the tables and texts further down, or none (row 265 of config/xcu/header_profiles.csv).
+// The file's own constants, in the game's order: the tables further down.
 
 // Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
 inline float UnplacedConstants265(float r) { return r * krPopupWidth; }
@@ -48,7 +47,7 @@ static const int kRowValues2[11] = { 0, 1, 2, 3, 4, 5, 6, 7, 9, 10, 11 };       
 // Opens the screen with the three rows set to the values of `filter`.
 bool C_vt_003AC0B8::Func_AB320(const SLobbyFilter *filter)
 {
-    CONV_STACK_THIS();
+    CONV_STACK_THIS();      // ONLY-MATCHING, both
     CONV_STACK(filter);
     CScreenView0B8 *view = (CScreenView0B8 *)this;
     if (g_feFade.m_screen == &g_screenMgr.m_s0BFC) {

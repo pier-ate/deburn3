@@ -1,5 +1,5 @@
-// Online game browser C_vt_003ABE74 (config/tu_split.csv tu 265, 0xA9560-0xAB320, .CRT$XCU
-// segment 251: headers H1 H2 H3 H5 H4 H6 H7).
+// The online game browser: asks the lobby server for games, shows the nine best ones as a table and joins the chosen
+// one. Also used to join the best game found without asking (mode 1).
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -53,7 +53,7 @@ const float krArrowIconHeight = 14.0f;
 #include "frontend/felist.h"
 #include "frontend/textpanel.h"
 
-// The file's own constants, in the game's order (row 264 of config/xcu/header_profiles.csv). The names of the derived ones decide the .bss order (tools/ownconsts.py fit).
+// The file's own constants, in the game's order. The names of the derived ones decide their order in memory: do not rename.
 const float krFirstColumnLeft   = 0.0f;
 const float krHeadingIndent     = 0.0f;
 const float krColumnGap         = 1.0f;
@@ -66,7 +66,7 @@ const float krGameListExtentX = krTilePixels * 34.0f;                   // 0x005
 const float krResultGamesExtentY = krTilePixels * 16.0f;                // 0x0056F018 256
 const CVec2 kMessagePosition(krMenuTotalWidth * 0.5f, 168.0f);          // 0x00405930 320
 extern const float krTextExtentX = 512.0f - krTilePixels;               // 0x0056F024 496
-const CVec2 kScrollPosition(krListPosX + krGameListExtentX + 8.0f, krGamesY); // 0x0056EFD8 600 112 (q28x: the second term is loaded first, 0x29B860)
+const CVec2 kScrollPosition(krListPosX + krGameListExtentX + 8.0f, krGamesY); // 0x0056EFD8 600 112
 const float krSessionScrollHeight = krResultGamesExtentY;               // 0x0056EFF0 256
 const CVec2 kMessagePivot(0.5f, 0.5f);                                  // 0x00405938
 const CVec2 kPanelAnchor(64.0f, 112.0f);                                // 0x00405940
@@ -80,32 +80,22 @@ extern const int g_onlineRowTexts[];            // 0x00394158 text ids of the ta
 #include "frontend/fetextures.h"                // g_feTexture46469C
 
 // FUNCTION: 0x000a9560 ?IsBelowLimit@COnlineScreen3ABE74@@
-// k3o: `extern inline` (a COMDAT): Slot0 0xAA4D0 reloads ECX after the call although the function never writes it.
+// Whether the game in a row still has room. Must be `extern inline`: it decides Slot0's code around the call.
 extern inline __declspec(noinline) bool COnlineScreen3ABE74::IsBelowLimit(int row)
 {
     return m_entries[row].players < m_entries[row].maxPlayers;
 }
 
 // FUNCTION: 0x000a9590 ?Activate@COnlineScreen3ABE74@@
-// (formerly not matching: )
-// NONMATCHING score 89 (esc188: 193 -> 187 `this` on the stack (CONV_STACK_THIS; mode/filter follow it),
-// -> 99 driver caller with a dead double instead of the ONL_ALIGNED_FRAME CVec2 (it re-homed SetHelp's help=EBX,
-// which hides the game's split EBX zero web: `xor ebx,ebx` per arm of the SetCurrentScreen head), -> 89 the
-// title read through one `strings` local. Left: mode/filter loaded into ECX/EAX swapped; the ShowTextPanel
-// float-pair temporaries at [ebp-8]/[ebp-4] in another order; the entry loop walks &e->m_20 (+0x80) where the
-// game walks e (+0x60). Tried: `m_mode == 1` (same), CONV_STACK(mode) / CONV_STACK_ASM(mode) (same or worse).
-// esc153 was 201 -> 193 by the by-reference ShowTextPanel height and the real WStrFormat.) Body written from
-// the whole disassembly.
-// Opens the lobby game list: makes the screen current, allocates the row text buffers, lays out the
-// help box, the title text box and its panel, clears the nine entries and starts the game-list query.
+// (Body below, behind its declarations.)
 extern struct CFeHelpText g_feHelp;  // 0x0046889C
 #define g_fe_46889C IN_OBJECT(g_feHelp, 0, CFeHelpText *)  // 0x0046889C
 void OnlineInitTable(COnlineScreen3ABE74 *screen);      // 0xAAD00 (defined below)
 extern CVec2 g_fe_4A3050;              // 0x004A3050 (0, 0)
 
 
-// Opens the online "join game" screen: allocates row text buffers from the frontend text heap,
-// sets up widgets and help text, clears the game entry list and starts listing lobby games.
+// Opens the screen: allocates row text buffers from the front end's text heap, sets up the widgets and the
+// "searching" text box, clears the nine entries and starts the game-list query.
 __declspec(noinline) bool COnlineScreen3ABE74::Activate(int mode, void *filter)
 {
     CONV_STACK_THIS();
@@ -178,7 +168,7 @@ __declspec(noinline) bool COnlineScreen3ABE74::Activate(int mode, void *filter)
 
 // FUNCTION: 0x000a98e0 ?ShowLobbyError@COnlineScreen3ABE74@@
 // Switches to the error state, closes the screen's open widgets (freeing their textures) and shows
-// the lobby error for `errorCode` as a prompt (this in EAX, code on the stack).
+// the lobby error for `errorCode` as a prompt.
 void COnlineScreen3ABE74::ShowLobbyError(int errorCode)
 {
     m_state = 3;
@@ -202,7 +192,7 @@ void COnlineScreen3ABE74::ShowLobbyError(int errorCode)
     }
     if (g_widgetMgr.m_w0E70.m_active)
         g_widgetMgr.m_w0E70.Func_CCC90();
-    FE_SET_PROMPT_DIRECT(2, g_textBank->strings[g_netSession.ErrorTextId(errorCode)], 0, false);   // pads for SetPromptTexts (esc97)
+    FE_SET_PROMPT_DIRECT(2, g_textBank->strings[g_netSession.ErrorTextId(errorCode)], 0, false);
 }
 
 // FUNCTION: 0x000a99f0 ?OnlineListGames@@YA_NHPAVCOnlineScreen3ABE74@@@Z
@@ -244,18 +234,11 @@ union SOnlineTrackRef
     SOnlineTrackWords w;
 };
 
-// FUNCTION: 0x000a9a90 ?OnlineAddGame@@YA_NPBDHHIHHHHHHHHHEPAVCOnlineScreen3ABE74@@@Z MATCH
-// MATCH (m1p 16 -> 0): the tenth entry's address behind a ternary with equal arms (16 -> 11), then the replaced entry
-// as two full member paths instead of a slot pointer (11 -> 0; without the ternary that form had not helped).
-// Before (i5o 217 -> 16): the parameters are the lobby client's fifteen scalars, not a struct by value;
-// `(kind >> 24) & 0xFF` on a signed word keeps the format's byte load separate from the group's dword load
-// (`kind >> 24` on an unsigned one shares it: 151); track id and m_28 are one 12-byte record copied whole.
-// Left: the replaced entry's address, game `lea eax,[edx+ebp]; cmp [eax+0x90],-1; lea edi,[eax+0x60]`, ours
-// folds both offsets, and the register rotation in front of it. Tried: 16 entry forms (pointer, reference,
-// helper, cast base + 0x50 * n), 5 compare forms; k2o: 31 pairs of a slot form and a compare form, none below 16.
+// FUNCTION: 0x000a9a90 ?OnlineAddGame@@YA_NPBDHHIHHHHHHHHHEPAVCOnlineScreen3ABE74@@@Z
 // Callback of the game-list query: filters one found session (video format, distance class, full, flags,
 // the filter) and inserts it into the table, keeping the tenth slot as the "worst" for the sort.
 // Returns false once the join progress is shown (stop listing), true to continue.
+// `kind` must be signed for the shift, the entry written as full member paths.
 bool OnlineAddGame(const char *name, int id, int trackLo, unsigned value, int level, int players,
                    int maxPlayers, int m_44, int kind, int cls, int trackHi, int m_28, int m_2c,
                    unsigned char flags, COnlineScreen3ABE74 *screen)
@@ -331,8 +314,7 @@ bool OnlineAddGame(const char *name, int id, int trackLo, unsigned value, int le
     e.distance = diff;
     e.m_44 = m_44;
     e.m_48 = (cls >> 8) & 0xFF;
-    // m1p: the ternary decides nothing (equal arms, an address only) and leaves no instruction; it turns the
-    // EAX / ECX / EDX rotation to the original's.
+    // ONLY-MATCHING: the ternary decides nothing, both arms are the same.
     if (screen->m_cur == 9 &&
         CompareGameEntries(&e, screen ? &screen->m_entries[9] : &screen->m_entries[9]) >= 0)
         return true;
@@ -349,41 +331,21 @@ bool OnlineAddGame(const char *name, int id, int trackLo, unsigned value, int le
 }
 
 
-// esc44_parked: ShowResults realigns its frame (CVec4 colour copies); called directly from it, the
-// SetRow* callees lost their register `this` (ltcg-matching.md esc43 rule 4). Reached through forceinline
-// wrappers holding no aligned object, they keep it.
+// ShowResults must make these calls through helpers of their own: called directly, the called functions take their
+// parameters in other registers.
 static __forceinline void ResultsRowHeader(COnlineScreen3ABE74 *s, int row, int kind) { s->SetRowHeader(row, kind); }
 static __forceinline void ResultsRowLabel(COnlineScreen3ABE74 *s, int row, int text) { s->SetRowLabel(row, text); }
 static __forceinline void ResultsRowCount(COnlineScreen3ABE74 *s, int cur, int max, int row)
 {
     s->SetRowCount(cur, max, row);
 }
-// esc602: ShowResults (realign16 in both binaries) calls Func_D4700 through an inline candidate. Written directly,
-// the calls took AddHint 0xD3F30 / Func_D45E0 0xD45E0's EBX `this` away for the whole program (keep-ddmin round 2
-// named this object, stubbing named ShowResults; sublink with the wrapper: both EBX = game). esc568's rule.
 static __forceinline void ResultsPrompt(unsigned __int64 flags, int c)
 {
     g_widgetMgr.m_w0D80.Func_D4700(flags, c);
 }
 
-#pragma inline_depth(1)     // the wrappers inline; SetRowHeader/Label/Count stay out of line as in the game
-// FUNCTION: 0x000a9d10 ?ShowResults@COnlineScreen3ABE74@@ m17s 3 -> 0: m13l's equal arms on the label address (1), and the same address
-// formed once in front of the row's product, which turns the base / index order of the lea. Older: m10l 12 -> 3: the row's offset after k.
-// i9o 93 -> 19: the "no games" box is
-// ShowTextPanel's caption arm (textpanel.h, the sprite re-read from its member), and the list set-up stand-in 0xE2880
-// uses the list first. Left: a scratch-register rotation from the colour loop on; 45 forms, none below 19.
-// m4p 19 -> 12: the old row's number in a local before the colour loop; the rotation behind it is gone. Left: the loop's set-up
-// is `lea eax,[edi+1]; imul` (game `mov edx,edi; imul`, displacement 0x4f0 for 0x360). 42 forms.
-// k2o (19, unchanged): 28 forms of the position clamp (an inline SetCount: 23 at best).
-// w55b 374 -> 93: (1) the five-row colour
-// loop is a do-while (VC 7.1 fully unrolled the `for (k < 5)` form, the game's loop is rolled: 374 -> 274);
-// (2) harness stand-ins in C_vt_003ABE74.results.cpp now have the game's conventions: SetupFontText 0x1C1B20
-// this=ESI font=EAX height=XMM2 ret 0x14 (the stub took only the font in EAX, ours had no pushes: 274 -> 244; a
-// CVec2-local body cost 0xAA2F0 its MATCH, scalar stores do not) and Func_ED090 0xED090 first=ECX this=EDI (the
-// `keep` web must outweigh `this`: 244 -> 114); (3) `int count = m_count;` read once for m_selCount / the clamp, as
-// the game loads the dword once (114 -> 93). Left: the game copies the font-text sprite pointer ESI -> EDI before
-// the SetupFontText call and reads the size through EDI (so the texture id goes to a stack slot), and
-// scratch-register rotations that follow; `Raw<CFeSpriteDef *>(0x30)->` re-read and a named copy gave identical code)
+#pragma inline_depth(1)     // must stay: the helpers above are inlined, SetRowHeader/Label/Count are not
+// FUNCTION: 0x000a9d10 ?ShowResults@COnlineScreen3ABE74@@
 // Called when the game-list query has results to show. With none it shows the "no games" text box and
 // state 2; otherwise (unless the screen is in mode 1) it sorts the entries, fills the nine rows,
 // opens the list and scroll bar, highlights the selected row and prompts "join" or "full".
@@ -461,10 +423,9 @@ bool COnlineScreen3ABE74::ShowResults()
     m_sel = s;
     if (old != -1) {
         int k = 0;
-        // matching (m17s): formed twice. The first one, in front of `row`, gives the address its number (`[row + this]`); the
-        // second, in two equal arms, keeps `count` in EAX over the row's product, which then takes EDX as in the game.
+        // ONLY-MATCHING: `labels` is set twice to the same address, the second time by a ternary with equal arms.
         char *labels = (char *)this + 0x4F0;    // Label(5).colour, row 1
-        int row = old * 0x190;                  // m10l: byte offset of the row's five labels, after k (12 -> 3)
+        int row = old * 0x190;                  // byte offset of the row's five labels
         labels = count ? (char *)this + 0x4F0 : (char *)this + 0x4F0;
         do {
             *(CVec4 *)(labels + row + k * 0x50) = g_feFade.colour;    // Label((old + 1) * 5 + k).colour
@@ -556,7 +517,7 @@ bool COnlineScreen3ABE74::ShowJoinProgress(int row)
         g_widgetMgr.m_w4A30.Release();
     if (g_widgetMgr.m_w6078.m_active)
         g_widgetMgr.m_w6078.Release();
-    // Aggregate whose address escapes: the game keeps its member stores (frame 0x8C).
+    // Must be one struct.
     struct { UTF16 empty[0x1E]; UTF16 *name; UTF16 buf[0x20]; } nameStr;
     Utf8ToUnicode(m_name, nameStr.buf, 0x20);
     const UTF16 *format = g_textBank->strings[0x72];
@@ -573,13 +534,12 @@ bool COnlineScreen3ABE74::ShowJoinProgress(int row)
 // The room id the lobby flow shows (g_menuFlow+0x6AC = 0x56781C).
 static __forceinline unsigned &MenuFlowRoom() { return *(unsigned *)((char *)&g_menuFlow + 0x6AC); }
 
-// esc66 (esc44 wrapper): called straight from Slot0's aligned body, ShowJoinProgress 0xAA2F0's callee
-// WStrFormat 0x1B2FF0 lost EBX in the final link (tools/ebxhunt.py).
+// Slot0, too, must make some of its calls through helpers (here and below): called directly, functions further down
+// take their parameters in other registers.
 static __forceinline bool JoinProgress(COnlineScreen3ABE74 *s, int row) { return s->ShowJoinProgress(row); }
 static __forceinline bool RowBelowLimit(COnlineScreen3ABE74 *s, int row) { return s->IsBelowLimit(row); }
 
-// Slot0 case 3's text box and panel on m_w4A30: BuildText(mode=true) + the panel of ShowTextPanel, expanded as the
-// game does (esc570, esc500: a helper, so that its CVec2 temporary is not an aligned object of Slot0 itself).
+// The text box and panel of Slot0's state 3: ShowTextPanel written out.
 static __forceinline void JoinShowTextPanel(const unsigned short *text)
 {
     int texture = g_feFade.m_texDict.m_textureId;
@@ -601,14 +561,12 @@ static __forceinline void JoinShowTextPanel(const unsigned short *text)
     panel->SetupPanelEx(&kPanelAnchor, &g_fe_4A3050, &kPanelSize, 0x1b, 0);
 }
 
-// Slot0 aligns its frame (CVec4::operator= returns by value), so its direct calls into the sound code took EBX away
-// from CSoundBankList::FindSound 0x1C9E50 and its 12 callers in the whole-program link (esc568's rule). The calls go
-// through these wrappers, which hold no aligned object (k1o; relink: 0 lost).
+// Slot0's sound calls.
 static __forceinline void JoinSfxPlay(int channel, CgsID id, float volume, float pitch, bool loop, float fade)
 {
     g_sfx.Play(channel, id, volume, pitch, loop, fade);
 }
-// PlayFeBackSound (frontend/fescreen.h) through the wrapper.
+// PlayFeBackSound (frontend/fescreen.h) through that helper.
 static __forceinline void JoinPlayBack()
 {
     if (!g_sfx.m_backStarted) {
@@ -622,11 +580,7 @@ static __forceinline void JoinPlayBack()
 static __forceinline void JoinSfxMove() { g_sfx.Func_141400(); }
 static __forceinline void JoinSfxJoined() { g_sfx.PlayJoinedGame(); }
 
-// FUNCTION: 0x000aa4d0 ?Slot0@COnlineScreen3ABE74@@ (k3o MATCH 186 -> 0: IsBelowLimit a COMDAT, the three back
-// tails kept apart / shared as in the game: see case 1 and case 2)
-// k1o (327 -> 186): plain `*(CVec4 *)dst = colour` copies in case 1 (the game's out-of-line CVec4::operator= calls,
-// frame 0x34) with every direct g_sfx call of Slot0 through a Join* wrapper; without the wrappers the copies cost
-// 13 audio MATCHes in the link (FindSound 0x1C9E50 loses EBX, esc568's rule).
+// FUNCTION: 0x000aa4d0 ?Slot0@COnlineScreen3ABE74@@
 // Per-frame update of the game browser (virtual slot 0): runs only in screen phase 5 and dispatches on the
 // state: 0 waits for the query, 1 is the table (select, join, back, move), 2 the buddy prompt, 3 the
 // "searching" box, 4/6 the room selection replies, 5 the join reply, 7 and 8 the room lookups.
@@ -678,7 +632,7 @@ void COnlineScreen3ABE74::Slot0()
                 g_sfx.m_backStarted = true;
                 if (g_sfx.m_enabled) {
                     JoinSfxPlay(g_sfx.m_channelA, 0x53706B33CF000000ui64, 0.2f, 1.0f, true, 0.0f);
-                    return;             // k3o: the arm's own return lets the compiler share this tail with MenuBack's
+                    return;             // must stay, though there is nothing left to skip
                 }
                 JoinSfxPlay(g_sfx.m_channelB, 0x53706B33CF000000ui64, 0.2f, 1.0f, false, 0.0f);
             }
@@ -720,8 +674,7 @@ void COnlineScreen3ABE74::Slot0()
             g_feFade.m_phase = 4;
             if (!g_sfx.m_backStarted) {
                 g_sfx.m_backStarted = true;
-                // k3o: MATCH_VOLATILE keeps these two arms apart from case 1's; read plainly, the compiler merges
-                // the equal arms of the two cases (186; about 60 other forms of the arms merge too).
+                // ONLY-MATCHING: the volatile reads stop the compiler from merging these calls with case 1's.
                 if (g_sfx.m_enabled)
                     JoinSfxPlay(*(MATCH_VOLATILE int *)&g_sfx.m_channelA, 0x53706B33CF000000ui64, 0.2f, 1.0f, true, 0.0f);
                 else
@@ -767,7 +720,6 @@ void COnlineScreen3ABE74::Slot0()
         case 0:
             return;
         case 2:
-            // BEHAVIOUR FIX (b2x): the byte at +0x05 (0xAAAA9 reads 0x572985), as in the other online pages; was m_active (+0x04)
             if (!g_netSession.IsOnlineFlag5())
                 return;
             if (!(g_netSession.FindFreeSlot() > -1))
@@ -839,8 +791,7 @@ struct SOnlineWords2 { int w[2]; };     // 8-byte halves of g_iconRects[9] (the 
 static inline char *TableBar(COnlineScreen3ABE74 *s, int i) { return (char *)s + 0x12E0 + i * 0x40; }
 
 // FUNCTION: 0x000aad00 ?OnlineInitTable@@YAXPAVCOnlineScreen3ABE74@@@Z
-// (formerly not matching:  esc197 452 -> 76: only the entry block's schedule (the game loads 238/-1/24/11 into XMM1/0/3/2 and materialises the 0.0f in XMM1 after the 70.0f store; ours loads 238 in XMM0, hoists xorps xmm1 to the top and rotates every single-use constant through XMM0) and the `xor edi,edi` / `lea` order in the k==2/3 arm differ; same as Func_9E160 0x9E160; fixed: column loop with an array index, not a `c` pointer local (that unrolled it), 1.0f not 5.0f, cell index written as `j * 5 + k` at every use (an `r` local before the k branches kept k from folding per arm), bar addressed through TableBar() per statement and g_fe_557740 copied as two 8-byte integer structs; tried (hk4_23, all 76 or worse): entry store order with the neg CVec2 copied early / late / first (80), constants as early 11/24 stores (88), named const float locals (76), float locals for neg split 1578/157C (76); column loop as a rolled do-while (76, same as the counted for); suspect: the game keeps 238/-1/24/11 live in XMM1/XMM0/XMM3/XMM2 across the entry block, ours reloads one constant at a time (regalloc of hoisted constants, esc48-style); best score 76)
-// Sets up the table's column geometry and its 10 x 5 grid of labels and cells (this=EAX): row 0 is the
+// Sets up the table's column geometry and its 10 x 5 grid of labels and cells: row 0 is the
 // caption row (text ids from g_onlineRowTexts), the other rows get the item colour, a pointer into the
 // row's text slots and the draw callbacks.
 void OnlineInitTable(COnlineScreen3ABE74 *screen)
@@ -938,8 +889,8 @@ void OnlineInitTable(COnlineScreen3ABE74 *screen)
 }
 
 // FUNCTION: 0x000ab130 ?SetRowHeader@COnlineScreen3ABE74@@
-// Sets the caption of the third cell of a table row (this EDX, row EAX, headerKind ECX): one of five
-// texts from the text bank, or nothing (kind 5 clears the text and the draw callbacks too).
+// Sets the third cell of a table row, the game's race type: one of five texts from the text bank, or nothing
+// (kind 5 clears the text and the draw callbacks too).
 void COnlineScreen3ABE74::SetRowHeader(int row, int headerKind)
 {
     Cell(row * 5 + 7).drawText = (void (*)())FeDrawCellText;
@@ -973,6 +924,7 @@ void COnlineScreen3ABE74::SetRowHeader(int row, int headerKind)
 }
 
 // FUNCTION: 0x000ab240 ?SetRowLabel@COnlineScreen3ABE74@@
+// Sets the fourth cell of a table row, the game's car category; -1 clears it.
 void COnlineScreen3ABE74::SetRowLabel(int row, int textIndex)
 {
     if (textIndex == -1) {
@@ -1003,7 +955,7 @@ void COnlineScreen3ABE74::SetRowCount(int cur, int max, int row)
 
 // ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
 #include "core/startvalue.h"
-extern const int g_onlineRowTexts[16] = {                // 0x00394158 (q3x: 16, not 11: the caption row 0xAAD00 reads [11 + col])
+extern const int g_onlineRowTexts[16] = {                // 0x00394158 11 car categories, then ([11 + col]) the table's captions
     914, 913, 350, 351, 352, 353, 354, 355, 356, 357, 358, 3984, 907, 908, 910, 911,
 };
 CVec2 g_fe_4A3050(0.0f, 0.0f);                           // 0x004A3050

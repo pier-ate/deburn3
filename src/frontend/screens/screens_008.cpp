@@ -1,8 +1,5 @@
-// Front-end screens, results list helpers (config/tu_split.csv tu 191, 0x755E0-0x75E9A,
-// .CRT$XCU segment 184: headers H1 H2 H3 H5 H4 H6). 0x755E0 builds the results table (not yet
-// decompiled); 0x75950 is the operator= of a 0x50-byte text record
-// (frontend/fetextrecord.h; callers in three TUs), 0x759F0 the table's layout (not yet decompiled).
-#define OWN_g_textBank            // (b6x) config/inobject_keep.txt
+// The score board of an online event (class C_vt_003ABFC4): one row per player, name and score, best score first.
+#define OWN_g_textBank            // must stay
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -43,7 +40,7 @@
 #include <stdlib.h>
 #include <stdio.h>
 
-// The file's own constants, in the game's order (row 197 of config/xcu/header_profiles.csv). The names of the derived ones decide the .bss order (tools/ownconsts.py fit).
+// The file's own constants, in the game's order. The names of the derived ones decide their order in memory: do not rename.
 const float krCellGap           = 7.0f;
 const float krNameColumnWidth   = 200.0f;
 const float krPlaceColumnWidth  = 50.0f;
@@ -53,7 +50,7 @@ const float krFirstColumnIndent = 40.0f;
 const float krTableEndMargin    = 20.0f;
 const float krShortColumnWidth  = 140.0f;
 
-// One object of two compiler numbers stands here in the game (ownconsts.py: hidden objects); a zero vector leaves nothing in .data. Its name is a guess.
+// The game has an object here that leaves nothing in the image; a zero vector fits. Its name is a guess.
 const CVec2 kResultsPivot(0.0f, 0.0f);
 const float krTableTotalWidth = krFirstColumnIndent + krNameColumnWidth + krColumnGap + krPlaceColumnWidth + krColumnGap + krScoreColumnWidth + krTableEndMargin; // 0x0056AA74 520
 const float krTableHeight = (krListBottom - krListTop) - 20.0f;         // 0x0056AA6C 305
@@ -77,16 +74,12 @@ struct CFeIconXform; struct CFeStyledCell; struct CFeTextCell;      // cell call
 void DrawFeCellFitB(const CVec2 *pos, const CVec2 *limit, unsigned short *buf, const CFeIconXform *xf, CFeStyledCell *cell);                  // 0x1C3750
 void FeDrawCellText(CVec2 *out, int unused, CFeStyledCell *cell);                  // 0x1C4750
 // g_fe_467760 0x00467760 (SFeStep[9][5], the board's cell callbacks): frontend/online/screens_C_vt_003ABF04.h
-// (esc491: was `SCellCb g_fe_467760[]` here, a third mangling in the full link).
-// The board's cell texts, 9 rows x 5 cells x 35 characters; row 0 is the header row. f40b: the score cell's
-// text 0x467AB4 is g_fe_467A28[0][2] (it had its own extern name: two objects for one in the full link).
+// The board's cell texts, 9 rows x 5 cells x 35 characters; row 0 is the header row (0x467AB4 is its score cell).
 extern UTF16 g_fe_467A28[9][5][35];     // 0x00467A28
 
 // The results board's per-row cell tables: five cells of {draw, text size, record} per row in g_fe_467760
 // (screens_C_vt_003ABF04.h), their text buffers (35 characters) in g_fe_467A28 and the records at 0x56C850.
-// Row 0 is the header row in all three, so board row r uses row r + 1. f40b: Slot2 0x755E0 used to index
-// row-1 views at 0x46779C / 0x467B86 with `n - 1`; with the real 9-row tables indexed `[n]` the three
-// loop walkers are created in the game's order (4 -> MATCH), and the two extra names for the grids are gone.
+// Row 0 is the header row in all three, so board row r uses row r + 1.
 extern CFeTextRecord g_fe_56C850[9][5]; // 0x0056C850
 extern CFeTextRecord g_fe_56D850;       // 0x0056D850 the text record template
 void DrawFeCellFitB(const CVec2 *pos, const CVec2 *limit, unsigned short *buf, const CFeIconXform *xf, CFeStyledCell *cell);                  // 0x1C3750
@@ -95,9 +88,7 @@ void DrawFeCellFitA(const CVec2 *pos, const CVec2 *limit, unsigned short *buf, c
 void FeDrawCellTextA(CVec2 *out, int unused, CFeStyledCell *cell);                 // 0x1C4850
 void __stdcall LayoutResultCells(C_vt_003ABFC4 *screen);    // 0x759F0 (screen on the stack, ret 4)
 
-// operator= of CFeTextRecord, inlined here (the game calls it out of line elsewhere).
-// Slot2 copies +0x10/+0x18/+0x30 as CVec2 pairs (dword moves) and +0x40 as a float (movss), so the
-// pairs are copied through CVec2 views here (esc251, decompdecomp's form).
+// The copy of a CFeTextRecord, inlined. The pairs at +0x10/+0x18/+0x30 must be copied as CVec2, +0x40 as a float.
 static __forceinline void CopyTextRecord(CFeTextRecord *d, const CFeTextRecord *o)
 {
     d->m_00 = o->m_00;
@@ -113,9 +104,7 @@ static __forceinline void CopyTextRecord(CFeTextRecord *d, const CFeTextRecord *
     d->m_4c = o->m_4c;
 }
 
-// esc600: IntToWStr written in an inline candidate. The aligned Slot2 0x755E0 called it directly, which took its dst
-// out of EAX for the whole program (sublink string_001 + this TU; the game keeps EAX). Same rule as worldtime's
-// RaceMsgDigits (esc598); harness scores unchanged.
+// Slot2 must call IntToWStr through this helper: called directly, IntToWStr takes its parameters in other registers.
 static __forceinline void BoardScoreDigits(UTF16 *p, unsigned n)
 {
     IntToWStr(p, n, 0, g_thousandSep);
@@ -124,15 +113,9 @@ int CompareResultEntries(const void *pa, const void *pb);
 void __stdcall LayoutResultCells(C_vt_003ABFC4 *screen);
 
 // FUNCTION: 0x000755e0 ?Slot2@C_vt_003ABFC4@@UAEXH@Z
-// f40b 31 -> MATCH in two steps. (1) 31 -> 4, harness: the driver's opaque IntToWStr stand-in replaced by the real
-// body as an `extern inline` COMDAT (as string_001.cpp defines it, esc514): the score is loaded into EAX and copied
-// to ECX after the separator push, as in the whole-program link. The same body as a plain (non-inline) function
-// scored 136. (2) 4 -> MATCH, source: the cell and text tables are the 9-row grids g_fe_467760 / g_fe_467A28
-// indexed `[n]` like the records, not row-1 views indexed `[n - 1]`; that is what orders the three loop walkers'
-// pre-header loads (cells, texts, records). esc251: CResultEntry view, the template's m_text set before the copy,
-// CVec2 size stored as a pair; Slot2 pinned (vtable slot), _snprintf in a .nogl.cpp.
-// Adds a row to the results board, re-sorts it and rebuilds the first and third cell of every
+// Takes in a change of the board (ApplyDecrease), re-sorts it and rebuilds the first and third cell of every
 // row (name or "Pending", and the score or the "no score" text) with the board's text styles.
+// All three tables must be indexed with the same `[n]`.
 void C_vt_003ABFC4::Slot2(int arg)
 {
     ((COnlineScreen3ABF84 *)this)->ApplyDecrease(arg);
@@ -197,8 +180,8 @@ void C_vt_003ABFC4::Slot2(int arg)
 }
 
 // FUNCTION: 0x00075950 ??4CFeTextRecord@@
-// The three callers (0x759F0 here, 0x96FE0, 0xCF5F9) all call it. A COMDAT in the game (i6o: 0x96FE0 keeps no register
-// over the call although this leaf leaves EAX alone), so it is inline there with every expansion refused.
+// The three callers (0x759F0 here, 0x96FE0, 0xCF5F9) all call it.
+// ONLY-MATCHING: extern inline together with noinline (the game's callers treat it as an inline that was not expanded).
 extern inline __declspec(noinline) CFeTextRecord &CFeTextRecord::operator=(const CFeTextRecord &o)
 {
     m_00 = o.m_00;
@@ -268,8 +251,8 @@ static __forceinline int SessionInt(void *obj, int offset)
     return (*(PFN_SessionInt *)(*(char **)obj + offset))(obj);
 }
 
-// esc682 (esc568 wrappers; tools/hubscan.py depth-2 culprit of WStrFormat 0x1B2FF0's EBX): LayoutResultCells
-// called FormatInt 0x589E0 and FormatWithText 0x2C080 directly.
+// LayoutResultCells must call FormatInt 0x589E0 and FormatWithText 0x2C080 through these helpers: called directly,
+// functions further down take their parameters in other registers.
 static __forceinline void ResultScoreText(const int &score, UTF16 *dst, const UTF16 *fmt)
 {
     FormatInt(&score, dst, fmt);
@@ -280,45 +263,10 @@ static __forceinline void ResultNameText(const CUtf8Text &name, UTF16 *dst, cons
     FormatWithText(name, dst, fmt);
 }
 
-// FUNCTION: 0x000759f0 (m13w 27 -> MATCH, 35 forms: the count stored in each arm, the session's table read before the score is stored, the score
-// read back volatile in equal arms on `(int)mode > 0`; m15w: the link's 21 came from 0x56D890 as a global of its own; it is
-// g_fe_56D850.m_40, an object whose address is taken). Older: m3c 27 unchanged, 35 forms: the first score taken in equal arms on `screen` gives all 194 instructions with ESI / EDI
-// swapped (35). The link's 41 is the same rows, plus the place of one cell store / constant load pair and the scratch rotation going on for
-// one more call: not a separate source problem. m1c 43 -> 27, ~105 forms: the score's first store volatile in place of CONV_EXPOSE(score), the name's
-// format read in the call. Left: the count in EAX (game ECX, one step of the scratch rotation from there to the first score call)
-// and `cmp [slot],eax` for the game's load + `cmp ecx,eax`. That compare matches with `int limit = SessionInt(..)` first and `first`
-// read volatile from the score in both arms of an if (194 of 194 instructions, no missing one), but mode / session then swap ESI / EDI: 35. i3s 43 unchanged, ~450 climbed forms. Best 36 in the harness (no CONV_EXPOSE(score),
-// no session local, the name's format read in the call), not kept: it scores 50 in the whole-program link where this one
-// scores 41, and the game's score is memory-resident as here. i2d 43 unchanged, 19 forms (count stored late 46). h10d 55 -> 43: the name's format string is read before the name is set. h7d 55 unchanged (41 in the whole-program link: the score's slot is shared there): ~375 forms of
-// the count, the compares, the cell store order and the session read; the real FormatInt / Func_ECB60 bodies (95). h4l 55 unchanged, 24 forms: the count as an inlined function with a return per arm
-// (55, with the + 1 outside 73), stored in each arm 111, as a ?: 55; the compare through a by-value helper, by reference
-// or with best / current locals 68; zero before size 70. h2l 79 -> 55: Func_ECB60's parameter order (79 -> 73); the score reaches FormatInt by
-// reference (71); the count stored first, then each cell's y before its x (63: the constant loads interleave as in the
-// game); the last three vectors in a block of their own, in the order size, zero, box (55: the frame's slots are shared as
-// in the game). Left: the count is built in EAX (game ECX), `cmp [slot],eax` for the game's load + `cmp ecx,eax`, and
-// zero / box in each other's slot (zero shares the score's slot in the game). Tried: a helper for the count (no change)
-// or for the score cell (96), `n` or the count as the loop's own counter (137), a `best` local (70), the compare turned
-// round (59), other orders (57) and other names (no change) for the three vectors, no CONV_EXPOSE (110).
-// f43k 134 -> 79: CONV_EXPOSE(score), the score lives in [esp+0x18] (the memory-resident form the notes below describe); w27a 178 -> 134: SResultStyle's +0x10/+0x18/+0x2C pairs are CVec2 and +0x24
-// an int (the game copies them as dwords, +0x20 as a float, and builds +0x10 through a CVec2 temporary; the
-// frame is the game's 0x24 now), the name arm stores text before the pivot and the callbacks a, c, b; g_session
-// read into a local before the score (game: EDI, loaded at 0x75A75); BEHAVIOUR FIX: Func_ECB60 gets
-// (&box, &size, &zero), not (&zero, &size, &box) (game c = &[0x20] = the box metrics, d = &[0x18] = zero); the
-// score goes to FormatInt through a by-value wrapper parameter (its copy shares the CVec2 temporaries' slot).
-// Left: ours keeps the score in EBX and loads `screen` late; the game homes `screen` in EBX at entry and keeps
-// the score only in its slot (`mov [esp+0x18],eax; call; mov ecx,[esp+0x18]; cmp ecx,eax`), the slot shared
-// with the name, the CVec2 temporaries and `zero`. Diagnostic (not kept, unfaithful: the game's FormatInt only
-// reads *value): with a FormatInt stand-in that keeps its pointer and `ResultScoreText(&score)` the score is
-// memory-resident, EBX/ESI/EDI are the game's and the score is 77 (left: score slot +0xC for +0x18,
-// `cmp [slot],eax`). Tried: a one-member struct for the score (no change), the format call written in both
-// arms (385), no __stdcall (plain cdecl, caller-pop: Slot2 31 -> 43), a `best` local (no change).
-// esc473 361 -> 178: the score is re-read only on the `score < session`
-// path and an unused board slot jumps straight to the format with the first read (game 0x75CC1 `je 0x75B58`),
-// written as `if (<) re-read; else if (used) goto withName;` with the name arm last behind `if (0)`, which
-// also gives the game's arm order; the m_30/m_34 pair as a CVec2 temporary (esc451). Tried: a showScore bool
-// and a `?:` condition (both keep a sete bool, 355/359). Left: the first score read kept in EDI and copied to
-// its slot (the game stores the call result straight to [esp+0x18]), the frame 8 smaller than the game's, the
-// g_session reload hoisted above the 0x467980 stores. Before: 148 of ~290 diff lines; the calls, prologue, vcalls and callee conventions agree; differs: the game lays the main (FormatInt) arm right after the score test and puts the FormatWithText arm last, ours has them swapped; the player count is built in ECX and the g_session reload hoisted above the 0x467980 stores; the cell stores are scheduled differently (game: 40.0/200.0/50.0/5.0/22.0 loads interleaved); tried: one attempt only (|| form with the main arm first))
+// FUNCTION: 0x000759f0
+// Lays the board out: the number of rows, the column widths and gaps, the panel, and the header's last cell. That cell
+// shows the score to beat, or the leader's name once the first row has reached it.
+// The arm order (the name arm last, behind `if (0)`) and the store order of the columns must stay.
 void __stdcall LayoutResultCells(C_vt_003ABFC4 *screen)
 {
     InitBoardLayout();
@@ -341,16 +289,14 @@ void __stdcall LayoutResultCells(C_vt_003ABFC4 *screen)
     g_fe_467980[10].a = krColumnGap;
     g_fe_467980[11].b = krScoreColumnWidth;
     g_fe_467980[11].a = krColumnGap;
-    *(float *)&g_fe_56D850.m_40 = 22.0f;        // m15w: 0x56D890 is the text record template's +0x40 (its height)
-    // esc473: the score is read again only when it is below the session's (game 0x75B4A); with the board
-    // slot unused the game goes straight to the format (0x75CC1 `je 0x75B58`) with the first read.
+    *(float *)&g_fe_56D850.m_40 = 22.0f;        // 0x56D890, the text height
+    // The score is asked for a second time only when it is below the limit.
     void *session = g_session;
     {
         int score;
         int got = SessionInt(mode, 0xF8);
-        // matching (m13w): the session's function table is read before the score is stored (0x75B33 / 0x75B37), and the
-        // score is read back from its slot once (volatile, 0x75B3E). Both arms are the same read: the condition only counts
-        // as one more use of `mode`, which puts mode in ESI and session in EDI.
+        // ONLY-MATCHING: the function table is read before the score is stored, and the score is read back (volatile) in
+        // two equal arms; the condition means nothing.
         char *table = *(char **)session;
         score = got;
         int limit = (*(PFN_SessionInt *)(table + 0x18))(session);
@@ -369,7 +315,6 @@ void __stdcall LayoutResultCells(C_vt_003ABFC4 *screen)
         g_fe_56D850.m_text = (const char *)g_fe_467A28[0][2];
         g_fe_56C850[0][2] = g_fe_56D850;
         g_fe_56C850[0][2].m_20 = g_feFade.m_selected;
-        // (game 0x75B9F: the pair goes through a CVec2 temporary, `movss [t]; mov r,[t]` copy-outs: esc451)
         *(CVec2 *)&g_fe_56C850[0][2].m_30 = CVec2(1.0f, 0.5f);
         g_fe_467760[0][2].a = (int)DrawFeCellFitB;
         g_fe_467760[0][2].b = (int)FeDrawCellText;

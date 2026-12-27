@@ -1,5 +1,4 @@
-// CMenuFlow::EnterFromGame (config/tu_split.csv tu 123, 0x64490-0x644F7, .CRT$XCU segment 116:
-// headers H1 H2 H3 H5 H4 H6 H7).
+// The menu flow's first state when an event is over or the game comes back to the menus.
 #include "frontend/flow.h"
 
 // FUNCTION: 0x00064490

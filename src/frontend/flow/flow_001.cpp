@@ -1,5 +1,4 @@
-// Front-end text formatting helpers (config/tu_split.csv tu 121, 0x63F50-0x6422B,
-// .CRT$XCU segment 114: headers H1 H2 H3 H5 H4).
+// Texts for the screens: money, times and distances in the way of the language, and texts with places to fill in.
 #include "core/consts/barrier.h"
 #include "core/consts/randomfloat.h"
 #include "core/consts/units.h"
@@ -23,7 +22,7 @@
 #include "frontend/fetext.h"
 #include "core/rdataconst.h"
 
-// The file's own constants, in the game's order (row 127 of config/xcu/header_profiles.csv). The names of the derived ones decide the .bss order (tools/ownconsts.py fit).
+// The file's own constants, in the game's order.
 const float krSecondsPerMinute = 60.0f;
 
 // Negative values get the language's minus sign in front.

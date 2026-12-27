@@ -1,4 +1,5 @@
-// Menu-flow helpers (config/tu_split.csv, 0x6D100-0x6E0C0: headers H1 H2 H3 H5 H4 H6 H7).
+// The menu flow's state for an online game's lobby (C_vt_003AC1E4, fields in CLobbyFlowState): the lobby page, the car
+// choice, the game options and the players' cards, and the start of the race.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -24,7 +25,7 @@
 #include "core/consts/highlightfade.h"
 #include "core/inobject.h"
 #include "frontend/toursetup.h"
-#include "net/sessionhost.h"         // IsSessionHost (esc41)
+#include "net/sessionhost.h"         // IsSessionHost
 #include "frontend/online/lobbyflow.h"
 #include "core/conv.h"
 #include <string.h>
@@ -53,10 +54,9 @@ template <class T> static inline T &FieldAt(void *p, int off) { return *(T *)((c
 
 #define g_tourRaceArgs IN_OBJECT(g_eventRequest, 0xc0, int (*)[])  // 0x00463BB0 (src/track/C_vt_003AA0F8.cpp)
 
-// The online race block 0x463B0C-0x463BCF as the game addresses it: the player count, then one CgsID
-// (two ints) and one race argument per player. The game treats it as one object: HandleResult
-// (0x6DAC0) reloads the player count after every per-player store. A view of a part of g_eventRequest
-// (+0x1C: NumPlayers, m_cars at +0x80, m_colours at +0xC0; o4x).
+// The part of g_eventRequest at 0x463B0C-0x463BCF that says who drives what: the player count, then one car id
+// (two ints) and one colour per player (NumPlayers at +0x1C, m_cars at +0x80, m_colours at +0xC0 there).
+// It must be reached as this one object: HandleResult (0x6DAC0) reads the count again after every store.
 struct SLobbyRaceBlock
 {
     int m_numPlayers;                   // +0x00 0x463B0C
@@ -69,8 +69,7 @@ struct SLobbyRaceBlock
 #define g_fe_564900 IN_OBJECT(g_screenMgr, 0xb570, unsigned char (*)[])  // 0x00564900 the game-setup screen (g_screenMgr.m_sB570, C_vt_003ABECC)
 
 extern const int g_fe_38DF64[8] = { 0, 1, 2, 3, 4, 5, 6, 9 }; // 0x0038DF64 vehicle class -> list class
-// A 64-bit id from its two halves (stored apart in the lobby records). The union form matters: a shift / or composes
-// the value in registers, dword stores into the target schedule differently (0x6D100 22 -> 0).
+// A 64-bit id from its two halves (stored apart in the lobby records). Must go through the union.
 static __forceinline CgsID JoinId(unsigned lo, unsigned hi)
 {
     union { CgsID id; unsigned half[2]; } r;
@@ -79,9 +78,8 @@ static __forceinline CgsID JoinId(unsigned lo, unsigned hi)
     return r.id;
 }
 
-// A second function with JoinResult's body: OnMessage's case 5 calls it (the game keeps the case 4 and
-// case 5 blocks apart, so their calls were different functions), and the linker's identical-code folding
-// gave both the one address 0x6E060.
+// A second function with JoinResult's body, called for sub-state 5. The original had two as well: the linker folded them
+// into the one at 0x6E060.
 void CLobbyFlowState::RejoinResult(int result)
 {
     CONV_STACK_THIS();
@@ -105,7 +103,7 @@ void CLobbyFlowState::RejoinResult(int result)
 CgsID PickRandomTrackB();                               // 0x9AC40 (C_vt_003ABECC)
 CgsID __stdcall PickRandomTrackInRegion(int region);    // 0x9ADB0
 
-// Opens the lobby screen on the joined game's parameters. OnMessage expands it in three arms; VC merges two of them.
+// Opens the lobby screen on the joined game's parameters. OnMessage must have it in each of its three arms.
 static __forceinline void OpenJoinedGame(CLobbyFlowState *st, CB3OnlineLobbyPage *scr, const SLobbyGameInfo &info)
 {
     g_netSession.m_lobby.GetGameParams((SLobbyGameParams *)&scr->At<char>(0x131C));
@@ -115,25 +113,21 @@ static __forceinline void OpenJoinedGame(CLobbyFlowState *st, CB3OnlineLobbyPage
     scr->Open((int)info.m_name);
 }
 
-// The text by value: the game reads the text bank before it stores the name on its stack slot (0x6D8BF).
+// The name must come in by value.
 static __forceinline void FormatUserName(CUtf8Text name, UTF16 *dst, const UTF16 *fmt)
 {
     FormatWithText(name, dst, fmt);
 }
 
-// FUNCTION: 0x0006d4c0 ?OnMessage@C_vt_003AC1E4@@ (k2s 79 -> MATCH: the joined-game block written in each of its three
-// arms, both ids through JoinId, the name by value. h15c: 79, about 1,000 climbed forms (with both arms storing +0x13A8
-// before m_done the arms merge as in the game, but the scratch registers rotate from +0x27F: 114); h12c: 80 holds, 366 climbed forms; h11c 122 -> 80: `prev` is the CState pointer, its id read at each
-// compare (the game's `cmp [esi+8]`); both g_tourEvent words stored before Open; the 64-bit id tested as `!= 0`. Left: ApplyResult's
-// this in ECX (game EDX), EAX / ECX / EDX rotations, Joined's split load/or/store. esc420 193 -> 122: the c==2 arm ends in its own `return;` (143 -> 122: the game keeps the c==0 copy of Show(0x44F) and jumps back from c==2; without the return both arms are one block placed at c==2);case 5 calls RejoinResult, a second function with JoinResult's body (the game keeps the case 4 and 5 blocks apart; the linker folded the callees) 193 -> 156; the Joined block's m_done/0x13A8 stores written in the other order so it no longer merges whole with the first arm 156 -> 143 (the game cross-jumps only the tail from the 0x13A8 store; ours now keeps two full copies; either block reordered scores the same). Left: the game's Joined does load/or/store around the push where ours does `or [mem],1`; prev in ESI vs EAX in the kState compares; ApplyResult's this in ECX (game EDX; it is NONMATCHING in this TU). Tried for the c chain: goto into the c==0 arm (same), switch (jump table, worse). Before:
-// frame (and esp,-8, sub esp,0x1dc) and dispatch match; the game merges the c==2 Show(0x44F) into the c==0 block (je back), ours keeps a second copy; the lobby-record stores/loads schedule differs around GetGameParams (game: push before mov ecx; or [mem],1 directly in the first arm), all stand-in conventions read the same; tried: CONV_ALIGN_NEED, text[92]->[100] (frame size), CgsID without 64-bit compose, unsigned char info bytes)
-// Message handler of the online lobby-flow state: msg 5 forwards a screen result (b) to the handler of
-// the sub-state in the byte at +0x18 (CLobbyFlowState); msg 3 (enter) opens the lobby screen for the
-// game that was joined (or re-shows its car pick) and logs the buddy client in; msg 4 (update) opens it
-// once the lobby game turns system-owned.
+// FUNCTION: 0x0006d4c0 ?OnMessage@C_vt_003AC1E4@@
+// Message handler of the state. NOTIFY: result 0x28 means the game is gone, a message says why (c); any other result (b)
+// goes to the handler of the open screen, m_done (+0x18). ENTER: opens the lobby screen for the
+// game that was joined (picking a new random track or crash junction when that is set, after a race the player's own
+// game), or its car choice, and logs the buddy client in. UPDATE: opens the lobby screen once flag 0x80000 of the game
+// is set. The `return` of the c == 2 arm must stay.
 void C_vt_003AC1E4::OnMessage(int msg, int a, int b, int c)
 {
-    CONV_ALIGN_NEED();      // the original holds an 8-aligned temporary here (deleted)
+    CONV_ALIGN_NEED();      // ONLY-MATCHING
     CLobbyFlowState *st = reinterpret_cast<CLobbyFlowState *>(this);
     CB3OnlineLobbyPage *scr = LobbyScreen();
     switch (msg) {
@@ -181,7 +175,7 @@ void C_vt_003AC1E4::OnMessage(int msg, int a, int b, int c)
         {
             FieldAt<int>(&g_sfx, 0x70) = g_netSession.m_numPlayers;
             if (!g_fe_57BD1C) {
-                // the pair 0x463B70 / 74, through the block's one name here and below (esc696)
+                // 0x463B70 / 74, must go through g_lobbyRace here and below
                 g_lobbyRace.m_ids[0][0] = 0;
                 g_lobbyRace.m_ids[0][1] = 0;
                 g_netSession.Func_1B7CC0();
@@ -248,7 +242,7 @@ void C_vt_003AC1E4::OnMessage(int msg, int a, int b, int c)
     case STATEMSG_UPDATE:
         if (st->m_done != 1 && g_fe_57BD1C && (g_netSession.m_lobby.m_game->m_sysFlags & 0x80000) != 0) {
             st->m_done = 1;
-            g_feFade.CloseScreen();        // g_feFade: one object, one name in this function
+            g_feFade.CloseScreen();
             g_netSession.m_lobby.GetGameParams((SLobbyGameParams *)&scr->At<char>(0x131C));
             scr->At<unsigned>(0x1330) |= 1;
             scr->At<char>(0x13A8) = 1;
@@ -261,12 +255,8 @@ void C_vt_003AC1E4::OnMessage(int msg, int a, int b, int c)
 }
 
 // FUNCTION: 0x0006d9c0 ?ApplyHostResult@CLobbyFlowState@@
-// esc168: the three staged copies are written b70, b74, tourRaceArgs: c2 emits the last of the three
-// independent global copies first (written tourRaceArgs first, the game's order came out b74, tour, b70:
-// score 12, address mapping only). esc158: push ebx at entry (Open stand-in ALIGN_NEED: the game's frame
-// is aligned) and a plain `SLobbyGameInfo info` (frame 0x40).
-// Applies a hosted-lobby request's result: 0..2 takes the staged settings, 3 reads the game parameters;
-// both then open the lobby screen.
+// The car choice has ended: 0..2 takes the chosen car and colour into the player's lobby parameters, 3 (back) keeps
+// the old ones; both then open the lobby screen.
 void CLobbyFlowState::ApplyHostResult(int result)
 {
     CB3OnlineLobbyPage *scr = LobbyScreen();
@@ -304,15 +294,11 @@ void CLobbyFlowState::ApplyHostResult(int result)
 #define g_fe_463C67 IN_OBJECT(g_eventRequest, 0x177, bool *)  // 0x00463C67
 
 // FUNCTION: 0x0006dac0 ?HandleResult@CLobbyFlowState@@
-// (esc84: standalone `info` then `bool found` gives the game's frame. esc88: the per-player stores go
-// through the SLobbyRaceBlock view of 0x463B0C, so the loop bound reloads the count after each store.)
-// Acts on a result code of the lobby screen (this=EAX, result=ECX): 0..2 collects the lobby's players
-// into the tour tables and leaves the lobby, the rest open the next screen or state.
+// Acts on a result code of the lobby screen: 0..2 collects the players' cars and colours
+// into the event request, leaves the lobby server and starts the race; the rest open the next screen or state.
+// m_ids[0] / m_raceArgs[0] are this console's player; every access must go through g_lobbyRace.
 void CLobbyFlowState::HandleResult(int result)
 {
-    // esc696: every access of the block goes through the one g_lobbyRace view (m_ids[0] = g_fe_463B70/74,
-    // m_raceArgs = g_tourRaceArgs): two names for one game object in one function are two objects in the
-    // whole-program link (esc694 rule 2).
     switch (result) {
     case 29:
         g_lobbyRace.m_ids[0][0] = 0;
@@ -374,7 +360,6 @@ void CLobbyFlowState::HandleResult(int result)
         break;
     case 35:
         m_done = 2;
-        // BEHAVIOUR FIX (b2x): the page's game record is at +0x12E0 (0x6DCAC passes 0x55DE80), not +0x1270
         OpenOnlineScreen995F0(&LobbyScreen()->At<char>(0x12E0), g_fe_564900, false);
         break;
     case 36:
@@ -391,8 +376,9 @@ void CLobbyFlowState::HandleResult(int result)
     }
 }
 
-// FUNCTION: 0x0006dd70 (h15c 21 -> 0: both ids through JoinId, which also moves `this` to EDX. Before: this arrives in ECX not EDX, so the m_done store is scheduled before the GetGameParams arg setup and push ebx is shrink-wrapped; tried: swapped params, dummy param, member, store order, asm clobber stand-in, > 2 / == 3 order, sv59_08: no copy local, lobby/params pointer locals (28), extra folded scr param (67); suspect: something live in ECX across the m_done store in the original arm 3; best score 28; esc298 at 21: removing the driver's extra direct g_state.ApplyResult call (the game has one site, in 0x6D4C0) changes nothing; m_done stored after GetGameParams (39))
-// Applies a lobby request's result: 0..2 copies the tour settings, 3 reads the game parameters.
+// FUNCTION: 0x0006dd70
+// The game options screen has ended: 0..2 takes the changed settings over, 3 (back) reads the game's old parameters;
+// both then open the lobby screen.
 void CLobbyFlowState::ApplyResult(int result)
 {
     CB3OnlineLobbyPage *scr = LobbyScreen();
@@ -417,7 +403,7 @@ void CLobbyFlowState::ApplyResult(int result)
 }
 
 // FUNCTION: 0x0006de20
-// Starts the hosted game when the result is 0..2.
+// The "game is gone" message was answered (0..2): goes back to the online menu state.
 void LobbyFlowStartGame(int result)
 {
     if (result >= 0 && result <= 2) {
@@ -429,10 +415,9 @@ void LobbyFlowStartGame(int result)
 
 
 // FUNCTION: 0x0006de50 ?ShowLobbyCar@CLobbyFlowState@@
-// h11c 217 -> 0. Driver: the GetGameInfo stand-in kept its `out` pointer (CONV_STACK(out)), which the real body does not, so
-// info.m_mode got a second home; OpenCarShow takes all ten arguments on the stack. Source: one `lobby` pointer, info.m_mode read
-// at each use, the car lookup whole in each arm, the 64-bit id tested in the argument itself.
-// Picks the vehicle class the lobby game uses (the host's, or ours) and opens the car-show screen on it.
+// Picks the vehicle class the lobby game uses (any = 7, the host's, or a fixed one) and opens the car select screen on
+// it; when none of the class is unlocked, its first car is offered.
+// The car lookup must be written whole in each arm.
 void CLobbyFlowState::ShowLobbyCar()
 {
     SLobbyGameInfo info;
@@ -496,7 +481,7 @@ show:
 }
 
 // FUNCTION: 0x0006e060
-// Joins the lobby game: reads its info and parameters, then opens the lobby screen.
+// A player's card or statistics screen has ended: reads the game's info and parameters, then opens the lobby screen.
 void CLobbyFlowState::JoinResult(int result)
 {
     CONV_STACK_THIS();

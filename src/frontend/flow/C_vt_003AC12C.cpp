@@ -1,6 +1,4 @@
-// Menu-flow state C_vt_003AC12C (g_menuFlow+0xC0) (config/tu_split.csv tu 134, 0x67A90-0x67D10,
-// .CRT$XCU segment 127: headers H1 H2 H3 H5 H4 H6 H7). p20_fe: the state's message handler
-// (the helper at 0x67B40 and the rest of the TU are not decompiled yet).
+// Menu-flow state of the main menu (C_vt_003AC12C, g_menuFlow+0xC0).
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -36,12 +34,12 @@
 #include "app/racetask.h"
 #include "frontend/online/screens_C_vt_003ABF34.h"
 
-void Func_67B40(int c);                                 // 0x00067B40 (c in EAX; same TU)
-bool __stdcall Func_77DC0(CScreenMgr *mgr);             // 0x00077DC0 (screens_011; mgr on the stack, ret 4; returns true)
+void Func_67B40(int c);                                 // 0x00067B40, below
+bool __stdcall Func_77DC0(CScreenMgr *mgr);             // 0x00077DC0 (screens_011.cpp): opens the main menu; returns true
 
 // FUNCTION: 0x00067a90
-// Slot 0: on enter, stamps the time and either goes on to state +0x4F0 (g_game+0x2D09C set) or
-// releases the pads and clears the screen manager's flags.
+// On enter, stamps the time and either goes on to state +0x4F0 (g_game+0x2D09C set: the profile was reset) or
+// releases the pads, clears the screen manager's flags and opens the main menu.
 void C_vt_003AC12C::OnMessage(int msg, int a, int b, int c)
 {
     switch (msg) {
@@ -74,9 +72,9 @@ void C_vt_003AC12C::OnMessage(int msg, int a, int b, int c)
 }
 
 // FUNCTION: 0x00067b40
-// The result handler: a screen's result code picks the player (c = the active online player),
-// names the two view slots from the profile (or the default text) and starts the matching flow
-// state for the game mode (g_screenMgr+4 = the screen the result came from).
+// An entry of the main menu was chosen on pad c: names the player (both players in entry 2) from the profile or by
+// the default text, sets the game mode and goes to the entry's flow state. g_screenMgr+4 is the entry's number:
+// 0 world tour, 1 single event, 2 two players, 3 online, 4 driver details.
 void Func_67B40(int c)
 {
     CViewSlot *slot0 = (CViewSlot *)& g_racePad;
@@ -113,8 +111,7 @@ void Func_67B40(int c)
                 name2 = g_textBank->strings[0x694 / 4];
             }
             ((CViewSlot *)& g_racePad2)->SetName(name2);
-            // esc62: the two tally numbers cleared, 0x4D4960 first (f42h: through game/teamcrashtally.h's view,
-            // was `*(int *)((char *)&g_game + 0x2D7C4) = *(int *)((char *)&g_game + 0x2D7C0) = 0`)
+            // both players' totals; number 0 (0x4D4960) must be cleared first
             TeamCrashTally().m_numbers[1] = TeamCrashTally().m_numbers[0] = 0;
             g_gameMode = 2;
             g_menuFlow.SetState(kState_100, 0);

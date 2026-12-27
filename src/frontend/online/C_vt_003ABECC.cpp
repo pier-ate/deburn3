@@ -1,4 +1,5 @@
-// Online screen C_vt_003ABECC (config/tu_split.csv tu 256, 0x99510-0x9C330; no .CRT$XCU segment).
+// The online game's options screen: race type, region, track (or event), number of players and the allowed car
+// categories. The host sets a game up with it; the same screen is opened to search for games.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -43,7 +44,7 @@
 #include "assets/trackregion.h"         // TrackIdRegion
 #include "render/graphicsmgr.h"
 
-// The file's own constants, in the game's order (row 256 of config/xcu/header_profiles.csv). The names of the derived ones decide the .bss order (tools/ownconsts.py fit).
+// The file's own constants, in the game's order. The names of the derived ones decide their order in memory: do not rename.
 extern const int g_fe_393758[5] = { 709, 712, 714, 710, 713 }; // 0x00393758
 extern const int g_categoryTextIds[9] = { 959, 958, 350, 351, 352, 353, 354, 355, 356 }; // 0x0039376C
 const float krHelpTextHeight = 26.0f;
@@ -133,15 +134,13 @@ CgsID __stdcall PickRandomTrackInRegion(int region);
 void __stdcall Func_9BF20(COnlineScreen3ABECC *screen, CgsID id);
 
 // FUNCTION: 0x000995f0 ?OpenOnlineScreen995F0@@YG_NPAX0_N@Z
-// i2o 292 -> MATCH: `break` (not `return true`) after the two pick tails and the last Func_9BF20 call, the region search as a
-// plain for loop with the hit inside, both ids built from their two dwords, the screen globals stored through references.
-// Opens the online game-setup screen for the lobby game record `request` (EAX); `screen` and `flag` are on the
-// stack (ret 8). flag: host / join caption and result code. Returns true.
+// Opens the options screen for the lobby game record `request`, whose earlier choices are selected again. `flag`
+// picks one of two captions and starts from random choices instead. Returns true.
 bool __stdcall OpenOnlineScreen995F0(void *request, void *screenArg, bool flag)
 {
     COnlineScreen3ABECC *screen = (COnlineScreen3ABECC *)screenArg;
-    // SetCurrentScreen (frontend/screenmgr.h) written out: the title buffer is taken between its two halves, and the
-    // four stores go through references, which keeps them in this order in front of the title store (i2o).
+    // SetCurrentScreen (frontend/screenmgr.h) written out: the title buffer is taken between its two halves. The four
+    // stores must go through references.
     if (g_feFade.m_screen == &g_screenMgr.m_s0BFC) {
         g_feFade.Reset();
         g_feFade.m_19fd = false;
@@ -272,6 +271,7 @@ bool __stdcall OpenOnlineScreen995F0(void *request, void *screenArg, bool flag)
 }
 
 // FUNCTION: 0x00099b20 ?Slot0@COnlineScreen3ABECC@@
+// The screen's update: hands the pad to the input routine for the current race type.
 void COnlineScreen3ABECC::Slot0()
 {
     if (g_feFade.m_phase == 5) {
@@ -295,10 +295,9 @@ void COnlineScreen3ABECC::Slot0()
 }
 
 // FUNCTION: 0x00099b90 ?Func_99B90@COnlineScreen3ABECC@@
-// The accept tail is written out with the g_feFade.m_pad store after the timer/phase stores (OnlineScreenAccept's
-// order gives the store before them); same in 0x9A0D0.
 // Option list input (mode 0): accept stores the choice into the output block and fades out, back
-// leaves, up/down move the cursor, left/right open the value picker 0x9A3A0.
+// leaves, up/down move the cursor, left/right change the value (0x9A3A0).
+// The accept part is OnlineScreenAccept written out: g_feFade.m_pad must be stored last. Same in 0x9A0D0.
 void COnlineScreen3ABECC::Func_99B90()
 {
     if (g_game.input.MenuAccept(0)) {
@@ -342,10 +341,8 @@ void COnlineScreen3ABECC::Func_99B90()
 }
 
 // FUNCTION: 0x00099e20 ?Func_99E20@COnlineScreen3ABECC@@
-// The pair copy goes through a COptionPair ev local + COptionSink *sink local; the timer store in the
-// accept tail through a float* local (esc138).
-// Option list input (the other modes): like 0x99B90, but the accept stores a second pair table and the
-// event track of the picked entry; left/right open the picker 0x9A8D0.
+// Option list input (modes 2-4): like 0x99B90, but the accept stores the picked event and that event's
+// track; left/right change the value (0x9A8D0). The locals `ev` and `sink` must stay.
 void COnlineScreen3ABECC::Func_99E20()
 {
     if (g_game.input.MenuAccept(0)) {
@@ -364,8 +361,7 @@ void COnlineScreen3ABECC::Func_99E20()
             m_sink->OrHi(m_6f0);
             m_sink->OrMid(m_optionIds[m_6f4]);
             m_sink->OrLang(g_language);
-            // OnlineScreenAccept written out, the timer stored through a pointer local: that keeps
-            // the g_feFadeDuration load below OrMid's byte store (esc138).
+            // OnlineScreenAccept written out: the timer must be stored through a pointer.
             float *timer = &g_feFade.m_timer;
             g_feFade.m_result = 1;
             g_feFade.m_startFlag = false;
@@ -448,17 +444,14 @@ void COnlineScreen3ABECC::Func_9A0D0()
 
 extern const int g_fe_393758[];         // 0x00393758 (.rdata: text ids of the page-0 options)
 
-// Whether item `mode` of a menu body is flagged disabled (inlined at each use).
-// esc153: the game passes 0x405300 as the panel anchor (ESI) and 0x405308 as its size (ECX), box height =
-// size.x - 16 (the same pair as 0x98BC0's 0x405180/0x405188).
-extern CVec2 g_fe_4A2F90;               // 0x004A2F90 (0, 0) the panel pivot (esc153: not 0x4A3000)
+extern CVec2 g_fe_4A2F90;               // 0x004A2F90 (0, 0) the panel pivot
 
 struct SMenuRange                       // a number item's range: its value goes from min to max
 {
     char min, step, max;
 };
 
-// COption::InitChoice (0x78D50) as the game inlines it into the menu builders (cf. C_vt_003ABF1C).
+// COption::InitChoice (0x78D50) as the game inlines it into the menu builders.
 static __forceinline void InitBodyChoice(SMenuBody *b, const unsigned short *title, void *items, unsigned char style, unsigned char disabled, int choices)
 {
     b->title = title;
@@ -482,6 +475,7 @@ static __forceinline void InitBodyRange(SMenuBody *b, const SMenuRange *range, c
     b->m_04 = 0;
 }
 
+// Whether choice `mode` of a menu body is flagged disabled.
 static __forceinline char BodyDisabled(const SMenuBody *b, int mode)
 {
     if (b->m_10 && mode >= 0 && mode <= b->style)
@@ -489,8 +483,7 @@ static __forceinline char BodyDisabled(const SMenuBody *b, int mode)
     return 0;
 }
 
-// The same test with the table (and the mode) in locals: only the base / index order of the last load differs
-// (i2o, Func_9B530 4 -> MATCH).
+// The same test with the table (and below also the mode) in locals. Func_9B530 needs all three forms.
 static __forceinline char BodyDisabledT(const SMenuBody *b, int mode)
 {
     const char *table = (const char *)b->m_10;
@@ -508,7 +501,7 @@ static __forceinline char BodyDisabledTM(const SMenuBody *b, int mode)
     return 0;
 }
 
-// InitBodyChoice with an int count (the dword load of m_count in the game).
+// InitBodyChoice with an int count.
 static __forceinline void InitBodyChoiceN(SMenuBody *b, const unsigned short *title, void *items, int count, unsigned char disabled, int choices)
 {
     b->title = title;
@@ -555,14 +548,9 @@ static __forceinline bool TrackIsOpen(CgsID id)
 
 extern const int g_optionTextIds[];     // 0x0039ED70 (.rdata: 36 text ids)
 
-// esc575: Func_9A3A0 and Func_9A8D0 sit under aligned callers; their direct g_sfx calls carried the aligned context
-// down to FindSound 0x1C9E50 (EBX param lost in the whole-program link; ltcgfull sublink audioengine + C_vt_003AD188 +
-// C_vt_003ABECC). A call written in a forceinline helper carries none (esc500).
+// These two statements must stand in helpers of their own: written straight into Func_9A3A0 / Func_9A8D0 they change
+// the code of functions called further down.
 static __forceinline void OptionsSfx141440() { g_sfx.Func_141440(); }
-// esc602: the CVec2 temporary in a call-free inline helper (R11). Written in Func_9A3A0/Func_9A8D0's bodies it made
-// them aligned-class callers of Func_D5DA0, and AddHint 0xD3F30 / Func_D45E0 0xD45E0 lost their EBX `this` for the
-// whole program (keep-ddmin round 4 named this object; sublink with the helper: both EBX = game). Same as
-// OnlineEnterWait's WaitTextBoxOffset (C_vt_003ABE34).
 static __forceinline void PanelTextBoxOffset() { g_feTextBoxParams.offset = CVec2(0.0f, 0.0f); }
 
 extern const int g_optionTextIds[];     // 0x0039ED70 (.rdata: 36 text ids)
@@ -570,11 +558,10 @@ CgsID PickRandomTrackB();
 CgsID __stdcall PickRandomTrackInRegion(int region);
 
 // FUNCTION: 0x0009a3a0 ?Func_9A3A0@COnlineScreen3ABECC@@
-// The `profile` local comes before `region`, as in 0x79590: IsTrackOpen never uses its `this`, so only a dead load and
-// spill of g_profile is left of it (h2l / h4l).
-// Left/right on one option column of page 1 (the column picked by m_list.pos, seven of them): steps the
-// value with wrap-around, redraws the item and, on the first two columns, rebuilds the dependent track
-// list, then shows the matching description text box and the select/disabled hint.
+// Left/right on one option of the track page (the row picked by m_list.pos, seven of them): steps the
+// value with wrap-around, redraws the item and, on the first two rows, rebuilds the dependent track
+// list. For a race type that cannot be chosen it shows the text box saying so and takes the select hint away.
+// The `profile` local must come before `region`.
 void COnlineScreen3ABECC::Func_9A3A0()
 {
     int *sel;
@@ -719,10 +706,8 @@ void COnlineScreen3ABECC::Func_9A3A0()
     if (BodyDisabled((const SMenuBody *)((char *)this + 8), *sel)) {
         unsigned __int64 flags = w.Raw<unsigned __int64>(0x10) & ~0x10ULL;        w.Func_D5DA0(flags, 3);
         int textId = (*sel == 0 || *sel == 1) ? 0x2d0 : 0x2cf;
-        // ShowTextPanel (frontend/textpanel.h) written out: the header inline is declined here (esc153: called
-        // out of line, 186 vs 223 instructions).
-        // esc153: the texture is read twice (ShowTextPanel's root for the panel, BuildText's for the box): the
-        // copy `mov ebx,ecx` keeps the panel's in EBX and the text takes EDI.
+        // ShowTextPanel (frontend/textpanel.h) written out, as the compiler would not inline it here. The texture id
+        // must be read twice: `root` for the panel, `texture` for the text.
         const unsigned short *text = g_textBank->strings[textId];
         float height = kHelpPanelSize.x - 16.0f;
         int root = g_feFade.m_texDict.m_textureId;
@@ -751,12 +736,8 @@ void COnlineScreen3ABECC::Func_9A3A0()
 CgsID PickRandomTrackB();
 
 // FUNCTION: 0x0009a8d0 ?Func_9A8D0@COnlineScreen3ABECC@@
-// (esc153: MATCH from the written-out ShowTextPanel reading the texture twice (root for the panel, then BuildText's
-// own read for the box: `mov ecx,[tex]; mov ebx,ecx`), SetupTextBox through the m_30 member, the anchor/size
-// statics swapped to the game's 0x405300 anchor / 0x405308 size, pivot 0x4A2F90, and case 2 taking sel first)
-// Left/right on one option column (the page picked by m_list.pos): steps the value with wrap-around,
-// redraws the item and (on the first column) re-rolls the dependent pair, then shows the matching
-// description text box and the select/disabled hint.
+// Left/right on one option of the event page (modes 2-4, four rows): as Func_9A3A0, but on the second row the
+// value 0 ("random") rolls a new random event.
 void COnlineScreen3ABECC::Func_9A8D0()
 {
     int *sel;
@@ -843,8 +824,7 @@ void COnlineScreen3ABECC::Func_9A8D0()
     if (BodyDisabled((const SMenuBody *)((char *)this + 8), *sel)) {
         unsigned __int64 flags = w.Raw<unsigned __int64>(0x10) & ~0x10ULL;        w.Func_D5DA0(flags, 3);
         int textId = (*sel == 0 || *sel == 1) ? 0x2d0 : 0x2cf;
-        // ShowTextPanel (frontend/textpanel.h) written out: the header inline is declined here (esc153: called
-        // out of line, 186 vs 223 instructions).
+        // ShowTextPanel written out, as in Func_9A3A0.
         const unsigned short *text = g_textBank->strings[textId];
         float height = kHelpPanelSize.x - 16.0f;
         int root = g_feFade.m_texDict.m_textureId;
@@ -874,7 +854,6 @@ void COnlineScreen3ABECC::Func_9A8D0()
 // FUNCTION: 0x0009ac40
 // Picks a random track id among the listed tracks that are in the list and open in the profile
 // (the same selection as PickRandomTrackA 0x79BF0, without the enabled/name filters).
-// Callers 0x6D801, 0x8CB6F, 0x8D1CE, 0x99714, 0x9985B, 0x99947 ... Returns the id in EDX:EAX.
 CgsID PickRandomTrackB()
 {
     CgsID id;
@@ -930,12 +909,8 @@ CgsID PickRandomTrackB()
     return id;
 }
 
-// The region of a track id (CIdList::GetRegion 0x157630, first letter of its name) is TrackIdRegion in
-// assets/trackregion.h (esc167 replaced this TU's private copy).
-
 // FUNCTION: 0x0009adb0
 // Same as PickRandomTrackB but only counts/picks tracks of the given region.
-// Callers 0x6D820, 0x8CB9B, 0x8D1FA, 0x99981, 0x9A61C. Returns the id in EDX:EAX (this-less, ret 4).
 CgsID __stdcall PickRandomTrackInRegion(int region)
 {
     CgsID id;
@@ -996,11 +971,11 @@ CgsID __stdcall PickRandomTrackInRegion(int region)
 }
 
 // FUNCTION: 0x0009afe0 ?Func_9AFE0@COnlineScreen3ABECC@@
-// i2o 76 -> MATCH: the row and body 0 are read through one base (m_list / p + 8) and written through another (header /
-// body), so VC neither drops the unchanged row's store nor forwards the stored style; SetItemEnabled once per arm.
-// Rebuilds the five-column option menu of the track page (mode 0 of the first column): the region list
-// (one entry per region that has an open track, at +0xFC / +0x10C, count +0x11C), the header and the five
-// bodies, then redraws the item values and sets the hint. Called from 0x995F0, 0x9A8D0 and 0x9AA39.
+// Rebuilds the five-row option menu of the track page (mode 0): the region list (one entry per region that
+// has an open track, at +0xFC / +0x10C, count +0x11C), the header and the five bodies, then redraws the item
+// values and sets the hint.
+// The row and body 0 must be written through one pointer (`p + 8`) and read through another (`body`), here and in
+// the two builders below.
 void COnlineScreen3ABECC::Func_9AFE0()
 {
     CONV_STACK_THIS();
@@ -1108,11 +1083,8 @@ void COnlineScreen3ABECC::Func_9AFE0()
 }
 
 // FUNCTION: 0x0009b530 ?Func_9B530@COnlineScreen3ABECC@@
-// i2o 131 -> MATCH: the ID search and the open test through the inlined list helpers (the zero then takes ESI and the
-// loops re-read count), row 0 written through `p + 8` and read back through `body` (no forwarding of its style), the column
-// count stored in both arms of the clamp (keeps 7 in ECX), SetItemEnabled once per arm.
-// Rebuilds the seven-column option menu of the track page (region list as in 0x9AFE0, then the header and
-// the seven bodies, the item values and the hint). Called from 0x995F0, 0x9A3A0 and 0x9A8D0.
+// Rebuilds the seven-row option menu of the track page (mode 1; region list as in 0x9AFE0, then the header and
+// the seven bodies, the item values and the hint). The column count must be stored in both arms.
 void COnlineScreen3ABECC::Func_9B530()
 {
     char *p = (char *)this;
@@ -1219,10 +1191,9 @@ void COnlineScreen3ABECC::Func_9B530()
 }
 
 // FUNCTION: 0x0009bba0 ?Func_9BBA0@COnlineScreen3ABECC@@
-// i2o 121 -> MATCH: the bodies as in 0x9AFE0, the column count stored in both arms of the row clamp (that third use
-// keeps the 4 in ECX), the vehicle id copied as one CgsID.
-// Rebuilds the four-column option menu of the vehicle page (modes 2-4): the unlocked-vehicle table, the
+// Rebuilds the four-row option menu of the event page (modes 2-4): the table of unlocked events, the
 // header and the four bodies, then redraws the item values and sets the hint for the current mode.
+// The column count must be stored in both arms.
 void COnlineScreen3ABECC::Func_9BBA0()
 {
     char *p = (char *)this;
@@ -1320,20 +1291,10 @@ static __forceinline bool RowDisabled(const SMenuBody *b, int mode)
     return false;
 }
 
-// m4p (2): id compare helpers, equal arms and loop heads, 19 forms, 2-45.
-// m10l (2): the id copied out with memcpy, whole or by halves 2; compared as two ints 45; operands swapped 44; 8 forms.
-// m17s (14 forms, 2 holds): dead sums and compares of the id, the id through equal arms 2; volatile halves 46-94.
-// FUNCTION: 0x0009bf20 ?Func_9BF20@@YGXPAVCOnlineScreen3ABECC@@_K@Z (MATCH m50x 2 -> 0, 30 builds: a volatile read of the id's low half in the region loop, see there. The rest is history. i2o 214 -> 2: every search through the inlined list helpers, bottom-tested track loop, bool table. Left: before the last loop the game loads id's low half (EBX) first, ours the high half (EDI); 100 compare / helper forms neutral. Before that, w34b:the game's tail is CIdList::IsEnabled expanded (`return enabled[i] != 0` in the find loop, `return true` when absent: setne al / test al,al / je, no `idx < 0` test); writing it that way (forceinline helper or a bool flag) gives the tail's shape but moves the zero into EBX and the track loop's i/count into registers: 214 -> 258, reverted; `list[i]` instead of the walked pointer in the first loop 233. Older: esc424: the harness's conv DIFF on CgsIDToString 0x1AECC0 (ours regs[edx ebx edi]) is a false positive: our real body reads EDX/EBX after __aulldvrm, which returns the remainder in EBX:ECX; not a stand-in lever. In the track loop the game loads tid (esi/ebx) before the count and does not pad the inner find loop's head (ours: count first, `jmp` over a pad into the loop). Older: path-2 loop: the game loads count first and computes the pair pointer after the id loads, and the track loop's count reload / loop entry differ (ours hoists the count load and jumps into the find loop); tried: pointer walks, CgsID compare, hoisted tid/i, guard+do-while (worse))
-// m13l (2, unchanged): left is the load of id's high half two rows early. Copies of id by halves / memcpy, inline compare
-// helpers, const references, nested equal arms 2; a volatile low half swaps EBX / EDI (6), a shifted key 63.
-// w55b (214 unchanged; its score is mostly branch-offset rows): `g_game.trackList.Find(tid) < 0` for the find loop
-// calls CIdList::Find out of line (331, the game expands the loop); the head difference of the track loop is that
-// ours keeps i/count in registers across the back edge (jumps into the loop after the reloads) where the game
-// reloads both from [esp+0x2c] / [0x4d3004] at the loop head.
-// Selects the screen's entries for one track id: in modes 0/1 the region slot (m_6e8) that matches the track's
-// region, then rebuilds the list of listed, open tracks of that region (pairs at +0x120, text ids at +0x1c0,
-// count at +0x210) and re-selects the entry holding `id`; in the other modes it only finds `id` in the pair table
-// at +0x218 (count +0x6e0). Callers 0x99a0e, 0x99acd (OpenOnlineScreen995F0), ret 0xc.
+// FUNCTION: 0x0009bf20 ?Func_9BF20@@YGXPAVCOnlineScreen3ABECC@@_K@Z
+// Selects the screen's entries for one id. In modes 0/1 it is a track: finds the track's region (m_6e8), then
+// rebuilds the list of listed, open tracks of that region (ids at +0x120, text ids at +0x1c0, count at +0x210) and
+// selects the entry holding `id`. In the other modes it is an event, looked up in the table at +0x218 (count +0x6e0).
 void __stdcall Func_9BF20(COnlineScreen3ABECC *screen, CgsID id)
 {
     char *p = (char *)screen;
@@ -1350,8 +1311,7 @@ void __stdcall Func_9BF20(COnlineScreen3ABECC *screen, CgsID id)
         return;
     }
     for (int k = 0; k < 4; k++) {
-        // m50x: only needed for the match: the id's low half read from memory in every round. The last part of the function then loads that half
-        // for itself and only the high half is split off this loop's value, which puts the low half first in front of the last loop.
+        // ONLY-MATCHING: the id's low half is read from memory in every round.
         union { struct { unsigned lo, hi; } half; CgsID id; } key;
         key.half.lo = *(MATCH_VOLATILE unsigned *)&id;
         key.half.hi = ((unsigned *)&id)[1];
@@ -1365,8 +1325,7 @@ void __stdcall Func_9BF20(COnlineScreen3ABECC *screen, CgsID id)
     }
     int region = *(int *)(p + 0xfc + screen->m_6e8 * 4);
     *(int *)(p + 0x210) = 1;
-    // The game's loop is bottom-tested with both the index and the count reloaded at its head (i2o: a `for` keeps them
-    // in registers across the back edge).
+    // Must be a do-while, not a `for`.
     int track = 0;
     if (g_game.trackList.count > 0) {
         do {

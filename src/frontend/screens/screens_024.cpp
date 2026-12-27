@@ -1,5 +1,5 @@
-// Front-end screens C_vt_003ABFE4 (g_screenMgr+0x2324) and C_vt_003AC0E0 (g_screenMgr+0xB40)
-// (config/tu_split.csv tu 231, 0x85590-0x85F70, .CRT$XCU segment 220: headers H1 H2 H3 H5 H4 H6).
+// The settings screen of a game for several players on one console (C_vt_003AC0E0, g_screenMgr+0xB40; probably the crash
+// party): five rows with a value each.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -23,7 +23,7 @@
 #include "core/consts/distances.h"
 #include "core/consts/layout.h"
 
-// The file's own constants, in the game's order: the tables and texts further down, or none (row 233 of config/xcu/header_profiles.csv).
+// The file's own constants, in the game's order: the tables further down.
 
 // Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
 inline float UnplacedConstants233(float r) { return r * krPopupWidth; }
@@ -38,7 +38,7 @@ inline float UnplacedConstants233(float r) { return r * krPopupWidth; }
 
 template <class T> static inline T &At(void *base, int offset) { return *(T *)((char *)base + offset); }
 
-// The page's choice tables (q10x: one array of ten in core/gamedata.cpp until now).
+// The page's choice tables.
 static const int kModeValues[2] = { 0, 1 };             // 0x391C8C cursor 0
 static const int kModeTextIds[2] = { 0x2B8, 0x2B7 };    // 0x391C94
 static const int kSecondValues[2] = { 0, 1 };           // 0x391C9C cursor 1
@@ -47,9 +47,7 @@ static const int kFourthTextIds[2] = { 0x1A0, 0x1A1 };  // 0x391CAC row 4
 static const int kValues[3] = { 4, 6, 8 };       // 0x391CB4
 
 // FUNCTION: 0x00085700 ?Activate@C_vt_003AC0E0@@
-// esc160: the entry pushes need an aligned entry (SS_R7B NEED stand-ins + a provider caller in the driver, as
-// the game's 0x6B380 pads for it); then the indexed loop gives the game's edi/ebp/esi order.
-// Activation (this in EBX; called from the flow state at 0x6B590): formats the three numbers,
+// Activation (called from the flow state at 0x6B590): formats the three numbers,
 // counts the connected pads and opens the title and widgets.
 bool C_vt_003AC0E0::Activate()
 {
@@ -138,8 +136,6 @@ static __forceinline void SetRowItem(CScreen0E0View *v, int row, int on)
 }
 
 // FUNCTION: 0x00085880 ?Func_85880@C_vt_003AC0E0@@QAEXH@Z
-// (esc581: MATCH from permuter --gen mix, reduced to one change: body[1].m_10 stored through a named `row1`
-// pointer local. History: esc122 tried: the three body[1] stores in each arm (15), a `first` body pointer (74), a widget pointer local (28), `body - 1` (99), EF170 stand-in reading body[1].m_04 (46/80: moves its header to ECX); only the call set-up of Func_EF170: the game stores body[1].m_0e/m_10 before `push ecx; mov eax,ebp; mov esi,widget` and m_04 after; ours sets up all three args first, then the three stores. esc117 fixed the entry (this=EAX copied to EDI, header EBP, a on the stack, ret 4; was this on the stack, 96 -> 15): SetItemEnabled is (item, on), and a is an int; tried for the tail: m_04 stored first (16), g_k398CC0 for the 240.0f literal (15), ALIGN_NEED in the EF170 stand-in (15); suspect: the scheduler's view of the EF170 call sequence (stand-in effects); best score 15)
 // Lays out the five rows of the screen, hands them to the options widget and sets each row's value.
 void C_vt_003AC0E0::Func_85880(int a)
 {
@@ -198,8 +194,7 @@ void C_vt_003AC0E0::Func_85880(int a)
         body->kind = 5;
     }
     body->m_0e = 0;
-    // matching (esc581): the m_10 store through its own pointer to the row keeps the m_0e/m_10 stores ahead
-    // of the Func_EF170 argument set-up, as in the game (through `body`: 15).
+    // ONLY-MATCHING: this one store must go through a pointer of its own.
     SMenuBody *row1 = &v->m_body[1];
     row1->m_10 = 0;
     body->m_04 = 0;
@@ -214,7 +209,6 @@ void C_vt_003AC0E0::Func_85880(int a)
 }
 
 // FUNCTION: 0x00085AC0 ?Func_85AC0@C_vt_003AC0E0@@QAEXXZ
-// (esc117: matched once 0x85880's entry was fixed: SetItemEnabled(item, on) + int a.)
 // Idle input of the row list: tracks the pad count, accept/back leave the screen, up/down move the
 // highlighted row, left/right change its value.
 void C_vt_003AC0E0::Func_85AC0()
@@ -246,7 +240,7 @@ void C_vt_003AC0E0::Func_85AC0()
         v->m_0d = (char)v->m_cursor[3];
         v->m_0e = !v->m_cursor[4];
         if (kModeValues[v->m_cursor[0]] == 1)
-            v->m_0c = (char)kValues[v->m_cursor[2]];    // q3x: 0x85B95 reads 0x391CB4; `g_fe_391C8C[.. + 10]` is behind that table
+            v->m_0c = (char)kValues[v->m_cursor[2]];    // 0x391CB4
         else
             v->m_0c = (char)v->m_cursor[2];
         g_feFade.m_pad = g_game.input.m_b38;
@@ -294,7 +288,6 @@ lr:
 }
 
 // FUNCTION: 0x00085db0 ?Func_85DB0@C_vt_003AC0E0@@QAEXXZ
-// (esc117: matched once 0x85880's entry was fixed; the movzx push of count comes from Func_85880(int a).)
 // Left/right on the selected row changes its value (wrapping); on the first row it rebuilds the layout.
 void C_vt_003AC0E0::Func_85DB0()
 {

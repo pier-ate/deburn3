@@ -1,5 +1,4 @@
-// Menu-flow state C_vt_003AC1C0 (g_menuFlow+0x398) (config/tu_split.csv tu 137, 0x68620-0x68980): the
-// profile screen (g_screenMgr.m_s1810, C_vt_003ABEF4) after SELECT OPTION -> NEW PROFILE.
+// Menu-flow state of making a new profile (C_vt_003AC1C0, g_menuFlow+0x398; screen C_vt_003ABEF4, g_screenMgr.m_s1810).
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -34,10 +33,9 @@
 #define g_race_2D09C IN_OBJECT(g_game, 0x2d09c, bool *)  // 0x004D423C (g_game+0x2D09C: profile reset pending)
 
 // FUNCTION: 0x00068620 ?OnMessage@C_vt_003AC1C0@@UAEXHHHH@Z
-// Enter: starts the profile screen. Update: runs the save flow's current state. Results: 3 = back (to state
-// 0x338, or 0x4F0 after a profile reset), 4 = on to state 0xC0 (clears the reset flag), 0x1A / 0x1B = the
-// name entry confirmed / entered, 0x2E..0x3C = profile-menu keys, 0x31 also closes the message box.
-// The case order follows the game's code layout (the key cases are one call each, in the game's order).
+// Enter: starts the profile screen. Update: runs the save system. Results: 3 = back (to state 0x338, or 0x4F0 after
+// a profile reset), 4 = on to state 0xC0 (clears the reset flag), 0x1A / 0x1B = the keyboard was left / the name
+// typed, 0x2E..0x3C = events of the save system; 0x31 also closes the message box. The order of the cases must stay.
 void C_vt_003AC1C0::OnMessage(int msg, int a, int b, int c)
 {
     C_vt_003ABEF4 *screen = &g_screenMgr.m_s1810;
@@ -66,8 +64,8 @@ void C_vt_003AC1C0::OnMessage(int msg, int a, int b, int c)
                 view->state = 2;
                 FeProfileMenuSetup(2, screen);
                 return;
-            // q4x: cases that do nothing, here and 0x19 below: the game's jump tables have an entry of their own for them
-            // (0x68958, 0x688CC), which makes the function 16 bytes longer
+            // These do nothing but must stay, as 0x19 below: the game's jump tables (0x68958, 0x688CC) have an entry
+            // for them.
             case 2: case 6: case 0xE:
                 return;
             }

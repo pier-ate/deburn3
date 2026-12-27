@@ -1,6 +1,5 @@
-// Front-end screen C_vt_003ABDE4 (g_screenMgr+0xF0C) (config/tu_split.csv tu 192, 0x75EA0-0x75FEB
-// plus its jump tables, .CRT$XCU segment 185: headers H1 H2 H3 H5 H4 H6). 0x75F40 is not a
-// function: it is inside 0x75EA0 (split correction).
+// The screen for a message or question with buttons (C_vt_003ABDE4, g_screenMgr+0xF0C). 0x75F40 is not a function of its
+// own: it is inside 0x75EA0.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -24,7 +23,7 @@
 #include "core/consts/distances.h"
 #include "core/consts/layout.h"
 
-// The file's own constants, in the game's order: the tables and texts further down, or none (row 198 of config/xcu/header_profiles.csv).
+// The file's own constants, in the game's order: none.
 
 // Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
 inline float UnplacedConstants198(float r) { return r * krPopupWidth; }
@@ -48,12 +47,6 @@ inline float UnplacedConstants198(float r) { return r * krPopupWidth; }
 #include <stdio.h>
 #include "core/startvalue.h"
 
-// ---- from screens_008.cpp (tools/filemerge.py --move) ----
-// Front-end screens, results list helpers (config/tu_split.csv tu 191, 0x755E0-0x75E9A,
-// .CRT$XCU segment 184: headers H1 H2 H3 H5 H4 H6). 0x755E0 builds the results table (not yet
-// decompiled); 0x75950 is the operator= of a 0x50-byte text record
-// (frontend/fetextrecord.h; callers in three TUs), 0x759F0 the table's layout (not yet decompiled).
-
 enum
 {
     TEXT_PROMPT_BUTTON1 = 0x8B,
@@ -62,11 +55,10 @@ enum
 };
 
 // FUNCTION: 0x00075db0 ?Show@C_vt_003ABDE4@@
-// (p590: the dead CVec2 of CONV_ALIGN_OBJ gives the game's `push ebp; mov ebp,esp` frame without `and esp`, so messageId takes EBX and ret is 8)
 // The message screen (g_screenMgr+0xF0C) used by the flow states for errors and confirmations.
 bool C_vt_003ABDE4::Show(int titleId, int messageId, int prompt)
 {
-    CONV_ALIGN_OBJ();
+    CONV_ALIGN_OBJ();       // ONLY-MATCHING
     SetCurrentScreen(this);
     g_widgetMgr.m_w0000.Open(0);
     g_widgetMgr.m_w0D80.Func_D4700(8, 3);
@@ -80,7 +72,6 @@ bool C_vt_003ABDE4::Show(int titleId, int messageId, int prompt)
         g_widgetMgr.m_w0E70.SetPrompt(prompt, g_textBank->strings[messageId], 0xF, false);
     return true;
 }
-// ---- end of it ----
 
 // FUNCTION: 0x00075ea0
 // A yes/no prompt: confirming starts the fade-out (phase 3), backing out the "back" fade (4).

@@ -1,5 +1,4 @@
-// goalslot. Part of loadscreen.cpp until q2x (tools/filesplit.py; the evidence is in
-// config/xcu/row_functions.csv).
+// Finding the next goal for a car class, among all goals or among those a finished event has met.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -76,7 +75,7 @@
 // `plain` set: scan the whole goal table instead of the request's slot list (+0xE4, count +0x35C).
 int __stdcall FindGoalSlot(CFrontEndRequest *req, int cur, int key, bool plain)
 {
-    CONV_STACK(req); CONV_STACK(cur);
+    CONV_STACK(req); CONV_STACK(cur);       // ONLY-MATCHING
     if (plain) {
         for (int i = cur + 1; i < 20; i++)
             if (g_goalCarTable[i] == key || key == 4)

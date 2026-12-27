@@ -1,7 +1,5 @@
-// Menu-flow state C_vt_003AC1EC (g_menuFlow+0x368) (config/tu_split.csv tu 140, 0x68D00-0x69060, .CRT$XCU
-// segment 133: headers H1 H2 H3 H5 H4 H6 H7). Vtable 0x3AC1EC slot 0 is 0x68D00: the OnMessage that the MVP
-// play session trapped as va=? (bugs 14/15). This state is the name-entry (profile creation) prompt: it
-// drives the flow object at 0x55AB74 (g_screenMgr.m_s17E4) through its key states.
+// Menu-flow state of saving a profile under a name (C_vt_003AC1EC, g_menuFlow+0x368; screen at 0x55AB74,
+// g_screenMgr.m_s17E4).
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -36,14 +34,13 @@
 void FlowPickNext();                    // 0x64500 (flow_003.cpp)
 
 // FUNCTION: 0x00068d00 ?OnMessage@C_vt_003AC1EC@@UAEXHHHH@Z
-// Enter: opens the name entry (the flag = c != 0). Update: runs the save flow's current state. Results: 3 =
-// back (to the next flow state, or 0x338), 0x1A/0x1B = finish the load / confirm the name, 0x2E..0x3C = the
-// keys, forwarded to NameEntryKey, 0x31 in sub-states 0/2/4/12 closes the message box, 9/13/14 show message 1.
-// Case bodies are in the game's code order; case 0x19 held dead code (jump table entry, as in 0x68C50).
+// Enter: opens the screen (its flag = c != 0). Update: runs the save system. Results: 3 = back (to the next flow
+// state, or 0x338), 0x1A/0x1B = the keyboard was left / the name typed, 0x2E..0x3C = events of the save system,
+// handed to NameEntryKey; 0x31 in sub-states 0/2/4/12 closes the message box, in 9/13/14 shows message 1.
+// The order of the cases and case 0x19 must stay (as in 0x68C50).
 void C_vt_003AC1EC::OnMessage(int msg, int a, int b, int c)
 {
-    // b3x: 0x68DC4 `mov esi, 0x55AB74` = the name-entry page at +0x17E4; ours passed +0x17D8 (0x55AB68), the save-delete
-    // page of state 0x3AC200, so creating a profile opened and drove the wrong menu page.
+    // The screen at +0x17E4 (0x55AB74, read at 0x68DC4), not its neighbour at +0x17D8 (0x55AB68).
     SNameEntryFlow *flow = (SNameEntryFlow *)&g_screenMgr.m_s17E4;
     switch (msg) {
     case FLOW_MSG_RESULT:
@@ -57,7 +54,7 @@ void C_vt_003AC1EC::OnMessage(int msg, int a, int b, int c)
             g_menuFlow.SetState(kState_338, 0);
             return;
         case 0x19:
-            CONV_ALIGN_NEED();
+            CONV_ALIGN_NEED();      // ONLY-MATCHING
             return;
         case 0x31:
             switch (flow->sub) {

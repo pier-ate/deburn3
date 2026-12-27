@@ -1,5 +1,5 @@
-// Front-end screen C_vt_003ABE4C (config/tu_split.csv tu 174, 0x6FCF0-0x70B40, .CRT$XCU segment 167:
-// headers H1 H2 H3 H5 H4 H6 H7). Slot 0 = 0x6FDA0; slot 1 is the shared 0x7F9C0.
+// The autosave screen, between the race results and the front-end: saves the profile, or asks whether to go on without
+// saving. Its second virtual is the shared ResetSaveFlows (0x7F9C0).
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -31,7 +31,7 @@
 #include "gamemodes/savestate.h"
 #include "cg1/statemachine.h"
 
-// The file's own constants, in the game's order (row 186 of config/xcu/header_profiles.csv). The names of the derived ones decide the .bss order (tools/ownconsts.py fit).
+// The file's own constants, in the game's order. The names of the derived ones decide their order in memory: do not rename.
 const float krSavedMessageSeconds = 1.0f;
 const float krLeaveDelaySeconds   = 3.0f;
 
@@ -43,10 +43,9 @@ inline float UnplacedConstants186(float r) { return r * krPopupWidth; }
 
 extern struct CFeHelpText g_feHelp;  // 0x0046889C
 #define g_fe_46889C IN_OBJECT(g_feHelp, 0, CFeHelpText *)  // 0x0046889C
-extern const unsigned short kFeBlankText[] = L"  ";     // 0x0038E8A8 (q37x: the last of the file's constants; C_vt_003AC10C.cpp reads it too)
+extern const unsigned short kFeBlankText[] = L"  ";     // 0x0038E8A8 (C_vt_003AC10C.cpp reads it too)
 
 // The screen's +0xC member: this screen's slice of the shared text heap (0x100 characters).
-// MERGE ITEM: name it in the class (unsigned short *m_text).
 static inline unsigned short *&TextSlice(C_vt_003ABE4C *s) { return *(unsigned short **)((char *)s + 0xC); }
 
 // Back to the autosave question (the load-confirm prompt with the 0x8BC text): Screen_EnterState707E0(6)'s body, inline.
@@ -66,12 +65,12 @@ __forceinline void AutosaveBackToAsk()
     g_widgetMgr.m_w0D80.Func_D4700(0x108, 3);
 }
 
-// ---- (p564: harness-visible) mvp_loop55: the autosave screen's update (race results CONTINUE -> AUTOSAVE -> front end) ----
 #include "frontend/fescreen.h"          // BeginScreenExit
 #include "game/input.h"                 // g_timeStep
 
 // FUNCTION: 0x0006fcf0
-// The SetText call is written in each arm; the compiler tail-merges the two calls.
+// Opens the screen: heading, a slice of the text heap, and the first step (Func_709E0). SetText must be called in each
+// arm.
 bool C_vt_003ABE4C::Activate()
 {
     if (g_feFade.m_screen == &g_screenMgr.m_s0BFC) {
@@ -95,8 +94,7 @@ bool C_vt_003ABE4C::Activate()
     Func_709E0();
     return true;
 }
-// This screen's own exit (w27d: 325 -> 24): the same stores as BeginScreenExit, but the pad index is
-// written last (the game's order in every inlined copy here; the shared helper stores it before the timer).
+// This screen's own exit: the same stores as BeginScreenExit, but the pad index must be written last.
 static __forceinline void LeaveScreen(bool flag)
 {
     g_feFade.m_result = 2;
@@ -127,11 +125,11 @@ static inline void AutosaveBackToAsk(C_vt_003ABE4C *s)
     g_widgetMgr.m_w0D80.Func_D4700(0x108, 3);
 }
 
-// b3x: slot 0 of the game's vtable 0x3ABE4C (it was named Slot1); slot 1 is the shared 0x7F9C0 (ResetSaveFlows).
-// FUNCTION: 0x0006fda0 ?Slot0@C_vt_003ABE4C@@ (f14 24 -> MATCH: the timer is read and written as the member `view->m_timer` (`view->m_timer += g_timeStep; if (view->m_timer > 3.0f)`), with no `float *timer = &view->m_timer` local: the four sums then load g_timeStep first as the game does (`movss xmm0,[g_timeStep]; addss xmm0,[this+8]`). The sum AND its compare must both go through the member: member everywhere except the four sum/compare pairs, or the pointer local everywhere, stay 24; a block-scope pointer per sum 18; raw `*(float *)((char *)this + 8)` 24; inline helpers (pointer, reference, member Advance, FrameTime()) 24; a `dt` local at the top 88. w27d 325 -> 24 levers: this screen's own LeaveScreen (pad index stored LAST, unlike the shared BeginScreenExit), the blank text in the 0x10 arm, and the result-1 steps 1 and 3 as two arms with the same body (the second copy's uses make the blank-text constant win edi over 2))
+// FUNCTION: 0x0006fda0 ?Slot0@C_vt_003ABE4C@@
 // Per-frame update while the screen is shown (phase 5): step 0x10 (device not ready) waits for the save
 // device, then starts the save flows; otherwise the message box's result (0..3) drives the steps, and the
-// timed steps (0/8: leave after 3 s in an online game, 6: count, 7: 1 s then step 8) run.
+// timed steps (0/8: leave after 3 s in an online game, 6: count, 7: 1 s then step 8) run. The body is at the
+// end of the file; there the timer must be used as `view->m_timer`, and steps 1 and 3 must keep their equal arms.
 struct CAutosaveView
 {
     void *m_vtbl;
@@ -142,8 +140,6 @@ struct CAutosaveView
 extern CStateMachine g_saveFlowMaster;  // 0x003F9A30 (vtable 0x3AAE00)
 
 // FUNCTION: 0x00070400 ?Func_70400@C_vt_003ABE4C@@QAEXH@Z
-// (esc242, from decompdecomp: the body is unchanged; it matches with ddc's driver: a larger SetState
-// stand-in (a loop before the arg store), plus the Slot1 callees Func_D1660 / BeginScreenExit (SS_PLAY).)
 // Key handler of the save-confirm screen (this+4 = its step: 2 asks, 3 saves, 6 reports): moves the screen
 // to the next step and rebuilds the help/message widgets for it.
 void C_vt_003ABE4C::Func_70400(int key)
@@ -243,10 +239,8 @@ void C_vt_003ABE4C::Func_70400(int key)
 void Screen_EnterState707E0(int state);
 
 // FUNCTION: 0x000707e0
-// (esc146: matches once SetHelpOne/SetHelp take `b` as bool, the game's `xor cl,cl`; the textBank
-// register order came from the driver stand-in taking b on the stack, fixed by a shift-count use of b.)
 // Enters sub-state `subState` of the load-confirm screen: tears down the message box, help line and the
-// widget at +0xD80, then rebuilds them for that state. The state is passed in ESI by both callers.
+// widget at +0xD80, then rebuilds them for that state.
 void Screen_EnterState707E0(int subState)
 {
     if (g_widgetMgr.m_w68F0.m_active)

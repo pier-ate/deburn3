@@ -1,5 +1,4 @@
-// screens_r240. Part of C_vt_003ABF04.cpp until q2x (tools/filesplit.py; the evidence is in
-// config/xcu/row_functions.csv).
+// The online result boards: replacing the row of a player who is on the board already.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -22,7 +21,7 @@
 #include "core/consts/fardistance.h"
 #include "core/consts/distances.h"
 #include "core/consts/layout.h"
-#include "net/sessionhost.h"         // IsSessionHost (esc41)
+#include "net/sessionhost.h"         // IsSessionHost
 #include "frontend/online/screens_C_vt_003ABF04.h"
 #include <stdlib.h>
 #include "core/conv.h"
@@ -42,7 +41,7 @@
 #include "vehicle/collisionhull.h"      // Vec4Min
 #include "render/graphicsmgr.h"
 
-// The file's own constants, in the game's order (row 240 of config/xcu/header_profiles.csv). The names of the derived ones decide the .bss order (tools/ownconsts.py fit).
+// The file's own constants, in the game's order.
 const float krBoardColumnWidth = 140.0f;
 
 // Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
@@ -51,7 +50,7 @@ inline float UnplacedConstants240(float r) { return r * krBoardColumnWidth + r *
 static inline int RowKey(const SOnlineBoardRow &row) { return *(const int *)&row.m_pad30[4]; }
 
 // FUNCTION: 0x0008a2f0
-// Slot 3 (this unused): replaces the board row that has the same key as `arg`.
+// Replaces the board row that has the same key as the row `arg` points to.
 void C_vt_003ABF04::Slot3(int arg)
 {
     const SOnlineBoardRow *row = (const SOnlineBoardRow *)arg;

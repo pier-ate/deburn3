@@ -1,5 +1,5 @@
-// render_r335: the game's source file of row 335 of config/xcu/header_profiles.csv, so far only its header constants with their start-up functions
-// (0x2B5CC0 on). Its function 0xF91D0 still stands in render_007.cpp (q25x; config/xcu/row_functions.csv, evidence low).
+// A source file of which only the headers' constants and their start-up functions (0x2B5CC0 on) stand here. Its function
+// may be 0xF91D0 (in render_007.cpp); the evidence is weak.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"

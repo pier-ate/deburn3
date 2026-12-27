@@ -1,5 +1,5 @@
-// Online list screen C_vt_003AC08C (config/tu_split.csv tu 259, 0xA4900-0xA52F0, .CRT$XCU segment
-// 246: headers H1 H2 H3 H5 H4 H6).
+// The list of online lobbies to choose from (COnlineScreen3AC08C). Opened with a lobby's number it only goes there.
+// "Buddies" and "room" in the names mean the lobbies.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -40,7 +40,7 @@
 #include "game/raceobj.h"
 #include <string.h>
 
-// The file's own constants, in the game's order (row 259 of config/xcu/header_profiles.csv). The names of the derived ones decide the .bss order (tools/ownconsts.py fit).
+// The file's own constants, in the game's order. The names of the derived ones decide their order in memory: do not rename.
 const float krBoxMidX = krMenuPageCentreX;                              // 0x0056EC3C 320
 const float krWaitBoxOriginY = krLayoutCentreY;                         // 0x0056EC18 240
 const float krInviteBoxWidth = 610.0f - krBoxMidX;                      // 0x0056EC1C 290
@@ -53,13 +53,11 @@ extern struct CFeHelpText g_feHelp;  // 0x0046889C
 #define g_fe_46889C IN_OBJECT(g_feHelp, 0, CFeHelpText *)  // 0x0046889C
 
 // FUNCTION: 0x000a4900 ?Activate@COnlineScreen3AC08C@@
-// (esc114: ListBuddies is virtual in the game, so the stand-in is pinned with PIN_METHOD and keeps this=ECX
-// (36 -> 27); the help text read into a local before the pos store, the list pointer after the state stores.)
-// Makes this the current screen: the row text buffers and title, then either lists the buddies
-// (room id -1: the Xbox Live friends), or shows the leave prompt / selects room `a`.
+// Makes this the current screen: the row text buffers and title, then the list of the lobbies (a = -1), or
+// the way to lobby `a`: at once (c set) or after leaving the game that is running.
 bool COnlineScreen3AC08C::Activate(int a, bool c)
 {
-    CONV_STACK_THIS();
+    CONV_STACK_THIS();      // ONLY-MATCHING
     SetCurrentScreen(this);
     if (!g_sfx.m_verticalStarted) {
         g_sfx.m_verticalStarted = true;
@@ -136,9 +134,7 @@ bool COnlineScreen3AC08C::Activate(int a, bool c)
 }
 
 // FUNCTION: 0x000a4bc0 ?OnlineListEntryCb@@YA_NHPBDHH_NPAX@Z
-// esc134: m_pos/m_last are stored through a CFeListPos pointer local; the game then reloads m_filled for m_count
-// and the ==100 test (the stores may alias it), which plain member stores do not.
-// ListBuddies callback: appends one entry; stops (false) when the list is full.
+// ListBuddies callback: appends one entry; stops (false) when the list is full. The pointer `l` must stay.
 bool OnlineListEntryCb(int id, const char *name, int a, int b, bool last, void *ctx)
 {
     COnlineScreen3AC08C *s = (COnlineScreen3AC08C *)ctx;
@@ -179,12 +175,13 @@ static __forceinline void OnlineListLobbyFailed(COnlineScreen3AC08C *s)
     FeSetPrompt(2, g_textBank->strings[g_netSession.ErrorTextId(g_netSession.m_lobby.m_resultCount)], 0, false);
 }
 
-// FUNCTION: 0x000a4cb0 ?Slot0@COnlineScreen3AC08C@@ (MATCH i8o, 198 -> 0: CONV_ALIGN_NEED() together with `break` after case 0's failure (all three copies then merge their tails), g_fe_557A6C stored last in case 2. History: w56b: the three failure copies of OnlineListLobbyFailed with `const unsigned short **strings = g_textBank->strings;` first (the game loads the strings pointer before the resultCount read) 198 -> 604 (the constants move: ebx = 3 instead of 0), with CONV_ALIGN_NEED() self 607 (CONV_ALIGN_NEED alone 296: structure 385 vs 384 insns, the case-0 failure copy stays inline instead of jumping to +0x449); ListBuddies stand-in this=ECX is neutral again; the game is a realign8 provider (and esp,-8 + EBP frame, pushes ebx/ebp/esi/edi); no self macro gives no and esp (198), CONV_ALIGN_NEED() self gives the game's prologue but tail moved (296); CONV_ALIGN_OBJ() is dead-stripped (620); the stand-ins SelectRoom and ListBuddies in C_vt_003AC08C.act.cpp now carry ALIGN_NEED() (W callees, alignscan A); the game's case-0 failure block jumps to the tail of the case-2 copy (strings pointer loaded before the resultCount read, so the three prompt copies merge there) while ours reloads strings after ErrorTextId and inlines it; tried: case 0 as break vs return (return matches the sub-eax,ebx chain), strings/bank locals hoisted above the flag stores (worse: constants move to EBX); suspect: provider realign needs more W callee stand-ins (Func_CCC90, Poll, Release, Func_D4700 are shared stand-ins) and the tail merge; best score 198)
-// Per-frame update by m_state: 0 waits for the room request, 1 shows the buddy list (up/down,
-// accept selects a room, back leaves), 2 waits for the room selection, 3 the failure prompt.
+// FUNCTION: 0x000a4cb0 ?Slot0@COnlineScreen3AC08C@@
+// Per-frame update by m_state: 0 waits until the game is left, 1 shows the list (up/down, accept selects a
+// lobby, back leaves), 2 waits for the way into the lobby, 3 the failure prompt. Case 0's failure must end
+// in `break`, and case 2 must set m_pad last.
 void COnlineScreen3AC08C::Slot0()
 {
-    CONV_ALIGN_NEED();
+    CONV_ALIGN_NEED();      // ONLY-MATCHING
     if (g_feFade.m_phase != 5)
         return;
     CLobbyClient *lobby = &g_netSession.m_lobby;
