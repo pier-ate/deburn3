@@ -1100,15 +1100,15 @@ extern float g_trackAudioConeCos;       // 0x003EC414 (data, placeholder name): 
 
 // FUNCTION: 0x0014d2c0
 // Plays one of two crash-cue variants (picked by the additive generator) at the car once its window
-// m_6B8..m_6BC has opened (car+0x194 is the cue time). The state byte +0x8C9 holds a
-// random 20..39 retrigger delay; the voice gets the highest priority.
+// (m_trafficWorldHit) has opened (car+0x194 is how hard the hit was). m_trafficHitCooldown gets a
+// random delay of 20..39 frames; the voice gets the highest priority.
 void CTrackAudio::PlayTrafficWorldHit(CCarEntity *car)
 {
     if (m_clockNotNormal)
         return;
     if (m_trafficHitCooldown)
         return;
-    float cueTime = *(float *)((char *)car + 0x194);
+    float cueTime = ((CCueCar *)car)->m_194;
     if (m_trafficWorldHit.min > cueTime)
         return;
     CVec4 carPos = car->m_matrix->row[3];
@@ -1178,7 +1178,7 @@ void CTrackAudio::PlayGlassSideOrWindscreen(CCarEntity *car)
 #define g_hudHidden IN_OBJECT(g_world, 0x12d0ca, bool *)  // 0x0073BACA (the first racer's byte; stride 0x27E0)
 
 // FUNCTION: 0x0014d5f0 ?PlayGlassFront@CTrackAudio@@QAEXPBUCVec4@@M_N@Z
-// Plays the third HUD-hidden cue (window m_598..m_5A4, state byte +0x8CB, sound 0x72231F8BBB3BDC00) at
+// Plays the third HUD-hidden cue (window and cooldown in the m_glassFront.. members, sound 0x72231F8BBB3BDC00) at
 // worldPos; cueTime places it in the window. Unlike its twins 0x14D8A0/0x14DB50 it has no re-trigger
 // flag: lowPriority picks the priority.
 void CTrackAudio::PlayGlassFront(const CVec4 *worldPos, float cueTime, bool lowPriority)
@@ -1223,7 +1223,7 @@ void CTrackAudio::PlayGlassFront(const CVec4 *worldPos, float cueTime, bool lowP
 }
 
 // FUNCTION: 0x0014d8a0
-// Plays the HUD-hidden one-shot cue (window m_5A0..m_5AC, state byte +0x8CC = 30, sound 0x72231F97E86ADBC0), twin of 0x14DB50.
+// Plays the HUD-hidden one-shot cue (the m_glassSides.. members, cooldown 30 frames, sound 0x72231F97E86ADBC0), twin of 0x14DB50.
 // Only while some local racer's HUD is hidden; `force` overrides an already active cue. The time arrives as a float's bits in `timeBits`.
 void CTrackAudio::PlayGlassSides(const CVec4 *pos, void *timeBits, bool force)
 {
@@ -1269,7 +1269,7 @@ void CTrackAudio::PlayGlassSides(const CVec4 *pos, void *timeBits, bool force)
 
 // FUNCTION: 0x0014db50
 // Starts the one-shot HUD-hidden cue sound at `pos` (sound 0x72231F9BBA8081C0): needs a local racer with the HUD
-// hidden; `timeBits` carries the time as a float's bits. Fades volume and pitch along the window m_59C..m_5A8;
+// hidden; `timeBits` carries the time as a float's bits. Fades volume and pitch along the window in the m_glassWindscreen.. members;
 // in a replay it is quieter but reaches farther, and only plays when a local racer's listener faces pos.
 void CTrackAudio::PlayGlassWindscreen(const CVec4 *pos, void *timeBits, bool forced)
 {
@@ -1661,7 +1661,7 @@ void CTrackAudio::PlayLargePartDeform(const CVec4 *pos, float time)
 
 // FUNCTION: 0x0014ecb0
 // Starts the one-shot track sound (the pitch-shifted cue) at `pos` when its time window
-// (m_5F8..m_5FC) has opened: volume and pitch are interpolated across the window. In a replay
+// (m_smallDeform) has opened: volume and pitch are interpolated across the window. In a replay
 // it only plays when a local racer's listener faces the position, quieter but farther.
 void CTrackAudio::PlaySmallPartDeform(const CVec4 *pos, float time)
 {
@@ -1742,8 +1742,8 @@ void CTrackAudio::PlayWorldNudge(const CVec4 *pos, float time)
 }
 
 // FUNCTION: 0x0014f130 ?PlayWorldCrash@CTrackAudio@@QAEXPBUCVec4@@M_N@Z
-// Starts the one-shot cue of the window m_6E8..m_6EC (state byte +0x8C8 = 20) and drops the voice at +0x87C when
-// +0x8E4 is set; twice as loud when +0x8DF is set, farther but quieter in a replay. `lowPriority` picks the priority.
+// Starts the one-shot cue of the window m_worldCrash (m_worldHitCooldown = 20) and drops m_heartbeatVoice when
+// m_heartbeatStarted is set; twice as loud when m_clockNotNormal is set, farther but quieter in a replay. `lowPriority` picks the priority.
 void CTrackAudio::PlayWorldCrash(const CVec4 *pos, float time, bool lowPriority)
 {
     if (m_worldCrash.min > time)
@@ -1791,9 +1791,9 @@ void CTrackAudio::PlayWorldCrash(const CVec4 *pos, float time, bool lowPriority)
 }
 
 // FUNCTION: 0x0014f3e0
-// Starts the one-shot cue sound of the time window m_6D0..m_6D4 once `time` has reached it (the state byte
-// +0x8C7 is then set to 20 + a random 0..19). Volume and pitch are faded along the window, volume is doubled
-// when +0x8DF is set. In a replay it only plays where a local racer's listener faces `pos`, quieter but farther.
+// Starts the one-shot cue sound of the window m_carNudge once `time` has reached it (m_carHitCooldown
+// is then set to 20 + a random 0..19). Volume and pitch are faded along the window, volume is doubled
+// when m_clockNotNormal is set. In a replay it only plays where a local racer's listener faces `pos`, quieter but farther.
 void CTrackAudio::PlayCarNudge(const CVec4 *pos, float time)
 {
     if (m_carNudge.min > time)
@@ -1838,9 +1838,9 @@ void CTrackAudio::PlayCarNudge(const CVec4 *pos, float time)
 }
 
 // FUNCTION: 0x0014f690
-// Starts the one-shot cue of the window m_700..m_704 (state byte +0x8C7 = 20), fading volume and pitch along
-// the window; louder when +0x8DF is set; in a replay it plays only where a local racer's listener faces pos
-// (farther, quieter). Unless the +0x8C2 counter runs, two jittered copies follow (pitch scales +0x7B8 and +0x7C0),
+// Starts the one-shot cue of the window m_carCrash (m_carHitCooldown = 20), fading volume and pitch along
+// the window; louder when m_clockNotNormal is set; in a replay it plays only where a local racer's listener faces pos
+// (farther, quieter). Unless m_crashCopyCooldown runs, two jittered copies follow (m_crashCopyPitchA and ..B),
 // each moved in x and z by up to 2 m. Their offsets must stay one operation per statement, with the generator written out.
 void CTrackAudio::PlayCarCrash(const CVec4 *pos, float t)
 {

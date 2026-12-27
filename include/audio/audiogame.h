@@ -8,6 +8,7 @@
 
 #include "audio/sfxplayer.h"
 #include "audio/musicplayer.h"
+#include "camera/enginedsp.h"
 
 struct CVehicleAudioSet;                // audio/vehicleaudiomgr.h
 
@@ -39,8 +40,8 @@ struct CAudioGame1A90
 // The whole object.
 struct CAudioGame
 {
-    char               m_pad00[4];
-    int                m_prepareStage;            // +0x04 (1 after Init)
+    unsigned int       m_groupMask;               // +0x00 what goes on in the race, a bit each: sets the volumes of the stream groups (0x13F610)
+    int                m_prepareStage;           // +0x04 (1 after Init)
     int                m_numListeners;            // +0x08 (1 after Init)
     float              m_duckTime;      // +0x0C (0x0040E12C, CB3SoundListener's g_engineDuckTime)
     char               m_vehicles[0xC68 - 0x10];   // +0x10 CVehicleAudioSet (Init 0x137F50, this=EDI)
@@ -51,11 +52,16 @@ struct CAudioGame
     float              m_lastProximityTime;          // +0x34C0
     float              m_nextProximityTime;          // +0x34C4
     CMusicPlayer       m_music;         // +0x34C8 (g_musicPlayer, 0x004115E8)
-    char               m_pad3AC4[0x3D28 - 0x34C8 - sizeof(CMusicPlayer)];
-    int                m_trackBank;          // +0x3D28
-    int                m_gameBank;          // +0x3D2C
-    int                m_takeTime;          // +0x3D30
-    int                m_takeVoice;          // +0x3D34
+    char               m_pad3AC4[0x3B00 - 0x34C8 - sizeof(CMusicPlayer)];
+    CEngineDsp         m_engineDsp;     // +0x3B00 (g_engineDsp, 0x00411C20)
+    char               m_pad3CA8[0x3D28 - 0x3CA8];
+    void              *m_trackBank;     // +0x3D28 the sounds of the track
+    void              *m_gameBank;      // +0x3D2C the sounds of the game mode
+    float              m_takeTime;      // +0x3D30 seconds left of the "take" loop
+    CVoice            *m_takeVoice;     // +0x3D34 and its voice
+    int                m_3D38;          // +0x3D38 only cleared
+    unsigned char      m_fadeInStep;    // +0x3D3C the effects come in over ten frames; 11 = done
+    bool               m_quiet;         // +0x3D3D only the group of 0x800 is heard
 
     CVehicleAudioSet *Vehicles() { return (CVehicleAudioSet *)m_vehicles; }
 

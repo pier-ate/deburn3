@@ -235,16 +235,7 @@ extern float g_voiceJitterAmp;          // 0x003EC2EC
 extern float g_voiceJitterPeriod;       // 0x003EC2F0
 extern float g_voiceJitterBase;         // 0x003EC2F4
 struct CRacer;
-// Per-voice jitter record of a vehicle sound set (state+0x40 level, +0x5C and +0x61 flag bytes).
-struct CVoiceJitter
-{
-    char          pad00[0x40];
-    float         m_level;              // +0x40
-    char          pad44[0x5C - 0x44];
-    unsigned char m_carCounter;         // +0x5C copy of the car's counter at +0x14C8
-    char          pad5D[0x61 - 0x5D];
-    unsigned char m_racerFlag;          // +0x61 copy of the racer's byte at +0x11EE
-};
+struct CVoiceJitter;                    // audio/vehicleaudiomgr.h's CVehicleSoundSet
 // 0x00149150 (racer=EDI, state=ECX, acc=EBX; called from 0x149730 and 0x14A0D0).
 void AccumulateVoiceJitter(CVoiceJitter *state, float *acc, CRacer *racer);
 struct CEngineAudioSource;

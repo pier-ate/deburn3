@@ -47,52 +47,37 @@ extern unsigned int g_dspJitterRange;                    // 0x003EC434
 
 // Creates the effect (filter slot) `index` on the effects object: default parameters (everything
 // at full scale but the drive), the parameter records pushed to the DSP, then the DSP voice and its
-// reverb-style send. Returns the voice handle. Fields past +0x50 are reached through a local view
-// (CDspFilter is padded to 0x54 in SDspFilterSlot). The pushed value must stay a local of its own, not a member of
+// reverb-style send. Returns the voice handle. The pushed value must stay a local of its own, not a member of
 // a struct with `p`.
 // FUNCTION: 0x00152800 ?Create@SDspFilterSlot@@
 int SDspFilterSlot::Create(int index, void *effects, int id, int idArg)
 {
-    struct SView {
-        char     pad[0x4C];
-        int      m_4c;                  // +0x4C 0x100
-        unsigned m_sampleRate;          // +0x50 48000
-        int      kind;                  // +0x54 the slot's index (1 or 2)
-        unsigned count;                 // +0x58
-        unsigned period;                // +0x5C
-        int      handle;                // +0x60 the effects object
-        int      voice;                 // +0x64
-        int      m_68;                  // +0x68
-        int      m_6c;                  // +0x6C
-        int      m_70;                  // +0x70
-    };
-    SView *v = (SView *)this;
     int dsp = (int)effects;
-    v->kind = index;
-    v->handle = dsp;
-    v->m_4c = 0x100;
-    v->m_sampleRate = 48000;
-    m_driveFixed = m_filter.ToFixed(0.125f);
+    m_index = index;
+    m_effects = dsp;
+    m_filter.m_4C = 0x100;
+    m_filter.m_sampleRate = 48000;
+    m_filter.m_driveFixed = m_filter.ToFixed(0.125f);
     m_filter.m_gainA = m_filter.ToFixed(1.0f);
     m_filter.m_gainB = m_filter.ToFixed(1.0f);
-    m_mix = 1.0f;
-    m_mixFixed = m_filter.ToFixed(1.0f);
+    m_filter.m_mix = 1.0f;
+    m_filter.m_mixFixed = m_filter.ToFixed(1.0f);
     for (int i = 0; i < 13; i++)
         m_filter.m_param[i] = m_filter.ToFixed(1.0f);
     int value;
     SDspParam p;
     p.data = &value;
-    p.mode = v->kind;
+    p.mode = m_index;
     p.size = 4;
     value = (idArg + 0x60) << 5;
     p.id = 0x14;
-    RwDspPushParam(v->handle, &p);
+    RwDspPushParam(m_effects, &p);
     value = (id + 0x60) << 5;
     p.id = 0x18;
-    RwDspPushParam(v->handle, &p);
+    RwDspPushParam(m_effects, &p);
     value = m_filter.ToFixed(1.0f);
     p.id = 0x3C;
-    RwDspPushParam(v->handle, &p);
+    RwDspPushParam(m_effects, &p);
     m_filter.Commit();
     int desc[5];
     desc[0] = 0x1420007;
@@ -100,20 +85,20 @@ int SDspFilterSlot::Create(int index, void *effects, int id, int idArg)
     desc[3] = 0;
     ((float *)desc)[4] = 0.5f;
     desc[2] = id;
-    v->voice = Rw20B450(dsp, desc, 4, 0, 0);
-    Rw20BC60(v->voice, 50.0f);
-    Rw20BC40(v->voice, 10.0f);
-    RwDspSetValueF(v->voice, 1.0f);
-    v->m_68 = Rw1F6370(1, 1);
-    v->m_70 = Rw1F63B0(v->m_68, 0, 0x15);
-    v->m_6c = Rw1F5AA0(v->m_68);
-    Rw20C2D0((void *)v->voice, v->m_6c);
-    RwVoiceSetChannelLevel((void *)v->m_6c, v->m_70, 1.0f);
-    v->period = g_dspJitterBase;
-    v->count = 0;
+    m_voice = Rw20B450(dsp, desc, 4, 0, 0);
+    Rw20BC60(m_voice, 50.0f);
+    Rw20BC40(m_voice, 10.0f);
+    RwDspSetValueF(m_voice, 1.0f);
+    m_mixer = Rw1F6370(1, 1);
+    m_channel = Rw1F63B0(m_mixer, 0, 0x15);
+    m_levels = Rw1F5AA0(m_mixer);
+    Rw20C2D0((void *)m_voice, m_levels);
+    RwVoiceSetChannelLevel((void *)m_levels, m_channel, 1.0f);
+    m_period = g_dspJitterBase;
+    m_count = 0;
     g_rand47A078.b = 0x2B9D6F8;
     g_rand47A078.a = 0xFD462907;
-    return v->voice;
+    return m_voice;
 }
 
 // FUNCTION: 0x00152b00 ?ToFixed@CDspFilter@@
@@ -163,51 +148,43 @@ static __forceinline void Push(int handle, SDspParam *p, int *slot, int id, int 
 }
 
 // FUNCTION: 0x00152cc0
-// Pushes the filter parameters to the DSP every m_5c-th call. Fields past +0x50 are
-// reached through a local view (CDspFilter is padded to 0x54 in SDspFilterSlot).
+// Pushes the filter parameters to the DSP every m_period-th call. The filter is the first member of a SDspFilterSlot.
 // ONLY-MATCHING form: the volatile reads of two values and one handle, where the game loads the value first.
 void CDspFilter::Commit()
 {
-    struct SView {
-        char     pad[0x54];
-        int      kind;
-        unsigned count;
-        unsigned period;
-        int      handle;
-    };
-    SView *v = (SView *)this;
+    SDspFilterSlot *v = (SDspFilterSlot *)this;
     if (m_mode != 1)
         return;
-    if (v->kind != 1 && v->kind != 2)
+    if (v->m_index != 1 && v->m_index != 2)
         return;
     struct { int value; SDspParam p; } b;
     b.p.data = &b.value;
-    b.p.mode = v->kind;
+    b.p.mode = v->m_index;
     b.p.size = 4;
-    unsigned phase = v->count % v->period;
+    unsigned phase = v->m_count % v->m_period;
     if (phase == 0) {
         b.value = *(MATCH_VOLATILE int *)&m_param[4];   // MATCH_VOLATILE: see above
         b.p.id = 0x20;
-        RwDspPushParam(v->handle, &b.p);
+        RwDspPushParam(v->m_effects, &b.p);
         b.value = m_gainA;
         b.p.id = 0x24;
-        RwDspPushParam(v->handle, &b.p);
+        RwDspPushParam(v->m_effects, &b.p);
         b.value = m_gainB;
         b.p.id = 0x28;
-        RwDspPushParam(v->handle, &b.p);
+        RwDspPushParam(v->m_effects, &b.p);
         b.value = *(MATCH_VOLATILE int *)&m_param[0];   // MATCH_VOLATILE: see above
         b.p.id = 0x2C;
-        RwDspPushParam(*(MATCH_VOLATILE int *)&v->handle, &b.p);
-        b.value = *(int *)((char *)this + 0x44);
+        RwDspPushParam(*(MATCH_VOLATILE int *)&v->m_effects, &b.p);
+        b.value = m_driveFixed;
         b.p.id = 0x34;
-        RwDspPushParam(v->handle, &b.p);
+        RwDspPushParam(v->m_effects, &b.p);
         b.value = m_param[3];
         b.p.id = 0x1C;
-        RwDspPushParam(v->handle, &b.p);
-        v->period = g_dspJitterBase;
-        v->period += g_rand47A078.Int() % g_dspJitterRange;
+        RwDspPushParam(v->m_effects, &b.p);
+        v->m_period = g_dspJitterBase;
+        v->m_period += g_rand47A078.Int() % g_dspJitterRange;
     }
-    v->count++;
+    v->m_count++;
 }
 
 // ==== data this file owns (values and order from the XBE) ====

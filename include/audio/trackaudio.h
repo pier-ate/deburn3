@@ -308,13 +308,26 @@ extern float g_carFireVolume;                 // 0x003EC410 (0.8f: volume of the
 // A voice that plays a stream from disc; CTrackAudio +0x884/+0x888 are the two for crashes.
 struct CStreamVoice
 {
-    char          pad000[0x16C];
+    char          m_path[0x100];        // +0x000 the file it plays
+    char          pad100[0x130 - 0x100];
+    void         *m_table;              // +0x130 a record of 0x38 bytes for each piece of the memory it reads into
+    int           m_134;                // +0x134
+    int           m_memorySize;         // +0x138
+    int           m_numPieces;          // +0x13C
+    int           m_numVoices;          // +0x140
+    int           m_mixers[2];          // +0x144 RenderWare Audio's objects behind m_voices
+    int           m_voices[2];          // +0x14C
+    int           m_outs[2];            // +0x154
+    float         m_levels[2];          // +0x15C volumes of the stream's voices
+    char          pad164[0x16C - 0x164];
     int           handle;               // +0x16C RenderWare audio stream handle
     int           state;                // +0x170 4 and 5 = stopping, 6 = faded out
-    char          pad174[0x18C - 0x174];
+    int           m_channels[6];        // +0x174 left and right in front, left and right behind, centre, low frequency
     unsigned char m_streamGroup;                // +0x18C
     unsigned char flags18D;             // +0x18D bit 4
-    char          pad18E[0x195 - 0x18E];
+    char          pad18E[0x190 - 0x18E];
+    int           m_numLevels;          // +0x190 of m_levels
+    bool          m_open;               // +0x194
     char          m_195;                // +0x195
     char          m_196;                // +0x196
     bool Close();                // 0x1CB900 (this=ESI) returns true

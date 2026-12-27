@@ -65,7 +65,13 @@ struct CSound3D
 // A wheel of a car.
 struct SSlotCarWheel
 {
-    char     pad00[0xB3];
+    char     pad00[0x50];
+    float    radius;                    // +0x50
+    char     pad54[0x5C - 0x54];
+    float    spin;                      // +0x5C radians a second
+    char     pad60[0x78 - 0x60];
+    int      surfaceKind;               // +0x78 index of g_wheelSlipScale
+    char     pad7C[0xB3 - 0x7C];
     bool     touching;                  // +0xB3 it is on the ground
     char     padB4[0xC0 - 0xB4];
 };

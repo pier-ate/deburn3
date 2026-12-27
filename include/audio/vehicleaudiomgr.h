@@ -5,6 +5,7 @@
 #ifndef AUDIO_VEHICLEAUDIOMGR_H
 #define AUDIO_VEHICLEAUDIOMGR_H
 
+#include <stddef.h>
 #include "core/inobject.h"
 #include "core/defs.h"                  // CgsID
 #include "audio/enginedecel.h"       // CEngineDecel
@@ -30,6 +31,9 @@ struct CBankHandle
 };
 
 struct CEngineAudioSource;              // audio/engineaudio.h (the racer)
+struct CEngineSoundCfg;                 // audio/enginesoundcfg.h
+struct CPlayerChannel;                  // cg1/audioengine.h
+struct CSfxVoice;
 
 // The common base of the sets of recorded engine sounds, each from a wave dictionary of one car.
 class CVehicleSoundSet
@@ -46,10 +50,37 @@ public:
 
     bool Load(char kind, CgsID id, int c) { return CVehicleSoundSet::LoadSet(kind, id, c); }     // 0x00148EE0
 
-    char         m_pad04[0x30 - 4];
+    // +0x04: the compiler leaves 4 bytes free here, because of m_id
+    float        m_prevParams[7];       // +0x08 last frame's CEngineAudioParams
+    char         m_pad24[4];
+    CgsID        m_id;                  // +0x28 the car
     CBankHandle *m_bank;                // +0x30 the bank this set plays from
-    char         m_pad34[0x5D - 0x34];
+    CEngineSoundCfg *m_cfg;             // +0x34 how the car's engine sound is mixed
+    int          m_loadState;           // +0x38 ESoundSetState
+    char         m_pad3C[4];
+    float        m_shiftShakeTime;      // +0x40 how long the engine note still shakes after a change to a higher gear (0x149150)
+    float        m_44;                  // +0x44 only cleared
+    float        m_revClock;            // +0x48 time in the engine sound of the paused game
+    float        m_offroadTime;         // +0x4C how long two wheels have been off the road (0x149270)
+    float        m_offroadPeriod;       // +0x50 period of the shake that gives
+    float        m_offroadPrevPeriod;   // +0x54 the one before, blended out
+    float        m_offroadBlend;        // +0x58 time left of the blend
+    unsigned char m_gear;               // +0x5C of the car, last frame
     bool         m_inUse;               // +0x5D taken by a vehicle sound
+    bool         m_isHighDetail;        // +0x5E the bank with more recordings
+    bool         m_started;             // +0x5F
+    bool         m_60;                  // +0x60 the sound is not updated
+    unsigned char m_boosting;           // +0x61 copy of the racer's boost flag (+0x11EE)
+};
+typedef char CheckLayout_CVehicleSoundSet[sizeof(CVehicleSoundSet) == 0x68 && offsetof(CVehicleSoundSet, m_bank) == 0x30 ? 1 : -1];
+
+enum ESoundSetState                     // CVehicleSoundSet::m_loadState
+{
+    SOUND_SET_FREE     = 0,
+    SOUND_SET_LOADING  = 2,             // the bank
+    SOUND_SET_BANK_IN  = 3,
+    SOUND_SET_LOADED   = 4,
+    SOUND_SET_READY    = 5              // with its voices
 };
 
 struct CRacer;
@@ -252,7 +283,9 @@ public:
     char               pad0C[4];
     CEngineLayers      m_layers;                    // +0x10
     void              *m_cfg;                       // +0x70 ValueDB block
-    char               pad74[0xC7 - 0x74];
+    char               pad74[0xC0 - 0x74];
+    int                m_player;                    // +0xC0 index in the manager's list
+    char               padC4[0xC7 - 0xC4];
     bool               m_registered;                // +0xC7
     char               m_cfgPath[0x148 - 0xC8];     // +0xC8
     int                m_idleFrames;                // +0x148 frames the car has been idle
@@ -274,8 +307,12 @@ public:
     virtual void Start();                            // 0x149B30
     virtual void Stop();                         // 0x149CC0
 
-    char m_data[0xC8 - 0x60];
+    CPlayerChannel *m_channels[4];      // +0x68 for the layers of the kind LAYER_CHANNEL
+    char            m_pad78[0x98 - 0x78];
+    CSfxVoice      *m_voice;            // +0x98 for the one of the kind LAYER_VOICE
+    float           m_curve[11];        // +0x9C audio/trafficaudio.h's CSoundCurve
 };
+typedef char CheckSize_CVehicleSoundBank[sizeof(CVehicleSoundBank) == 0xC8 ? 1 : -1];
 
 // One of the five sound sets that cars take while they need them.
 class CVehicleSoundSlot : public CVehicleSoundSet  // vtable 0x3AD190
@@ -288,7 +325,10 @@ public:
     virtual void Start();                            // 0x14A2D0
     virtual void Stop();                         // 0x14A3E0
 
-    char m_pad60[0xC8 - 0x60];
+    CSfxVoice *m_voices[4];                                      // +0x68 one per layer
+    char m_pad78[0x98 - 0x78];
+    CSfxVoice *m_secondVoices[4];                                // +0x98 a second set, when m_hasSecondVoices
+    char m_padA8[0xC8 - 0xA8];
     bool m_hasSecondVoices;                                      // +0xC8 (cleared by CVehicleSoundBanks::Init 0x14A490)
     char m_padC9[0xD0 - 0xC9];
 };
@@ -322,8 +362,8 @@ extern const CgsID g_engineSoundIds[];          // 0x0039BBF8 (8 bytes each, ind
 struct CVehicleAudioSet
 {
     CEngineSurfaceCurves m_curves[2];               // +0x000 (0x40E130, 0x40E220): wheels 0/1 and 2/3 of UpdateEngine
-    char            m_pad1E0[8];
-    signed char     m_row[0x28];                    // +0x1E8 (0x40E318) surface row per wheel kind
+    float           m_whooshPitch[2];               // +0x1E0 (0x40E310) per local player: the whoosh of the scenery is this plus 1 high
+    signed char     m_row[0x28];                   // +0x1E8 (0x40E318) surface row per wheel kind
     CVehicleAudio   m_player[2];                    // +0x210, stride 0x1A0
     CVehicleAudioAI m_ai[5];                        // +0x550, stride 0x168
     char            m_pad1[0xC60 - 0xC58];

@@ -235,7 +235,7 @@ bool CAudioGame::PrepareStep()
     CONV_STACK_THIS();
     bool run;
     if (g_raceState.f10 | g_raceState.f0c) {
-        *((unsigned char *)this + 0x3D3C) = 0;
+        m_fadeInStep = 0;
         g_sfxVolumeScale = 0.0f;
         g_engineVolumeScale = 0.0f;
         // Must stay two statements.
@@ -248,13 +248,13 @@ bool CAudioGame::PrepareStep()
         run = false;
     }
     m_duckTime = 0.0f;
-    *((unsigned char *)this + 0x3D3D) = 0;
+    m_quiet = false;
     g_reverbRoomApplied = -10001;
     switch (m_prepareStage) {
     case 23:
     case 24:
     case 1:
-        if (run && *(int *)((char *)&m_music + 0x5F0) != 23 && !m_music.PrepareStep(5))
+        if (run && ((CMusicPlayerImpl *)&m_music)->m_prepareState != 23 && !m_music.PrepareStep(5))
             return false;
         m_prepareStage = 2;
     case 2:
@@ -284,12 +284,12 @@ bool CAudioGame::PrepareStep()
             strncat(dir, "v1", 2);
             strcat(dir, "\\");
             sprintf(path, "%ssound.awd", dir);
-            m_trackBank = (int)g_soundMgr.m_banks.Load(path, 1, 0x1000);
+            m_trackBank = g_soundMgr.m_banks.Load(path, 1, 0x1000);
             if (!m_trackBank)
                 return false;
         }
         if (run && !m_gameBank) {
-            m_gameBank = (int)g_soundMgr.m_banks.Load(GetGameBankName(), 1, 0x1000);
+            m_gameBank = g_soundMgr.m_banks.Load(GetGameBankName(), 1, 0x1000);
             if (!m_gameBank)
                 return false;
         }
@@ -297,7 +297,7 @@ bool CAudioGame::PrepareStep()
     case 5:
         if (run)
             g_soundMgr.StopAll();
-        *(int *)((char *)this + 0x3D38) = 0;
+        m_3D38 = 0;
         g_soundMgr.m_listeners.SetCount(m_numListeners);
         m_prepareStage = 6;
     case 6:
@@ -320,7 +320,7 @@ bool CAudioGame::PrepareStep()
             return false;
         m_prepareStage = 11;
     case 11:
-        *(float *)&m_takeTime = 0.0f;   // a float: the take loop's timer
+        m_takeTime = 0.0f;
         g_soundPitchScale = 1.0f;
         if (run)
             g_game.IsCrashMode();
@@ -384,7 +384,7 @@ void CVehicleAudioMgr::UpdateGameAudio()
     audio->m_music.Update();
     if (!inSession)
         return;
-    unsigned char *fade = (unsigned char *)audio + 0x3D3C;
+    unsigned char *fade = &audio->m_fadeInStep;
     if (*fade <= 10) {
         float scale = (float)*fade * 0.1f;
         g_sfxVolumeScale = scale;
@@ -407,14 +407,15 @@ void CVehicleAudioMgr::UpdateGameAudio()
         audio->m_ambientAudio.Update();
         UpdateRacerSounds(audio->Vehicles());
         ((CTrackAudio *)&audio->m_trackAudio)->Update();
-        ((CProximityAudio *)((char *)audio + 0x34C0))->Update();
-        char *dsp = (char *)audio + 0x3B00;
-        *(int *)(dsp + 0x1A4) = g_raceState.racerPool[0].progress.slot;
-        *dsp = 1;
-        ((CEngineDsp *)dsp)->Update();
+        ((CProximityAudio *)&audio->m_lastProximityTime)->Update();
+        CEngineDsp *dsp = &audio->m_engineDsp;
+        dsp->m_carSlot = g_raceState.racerPool[0].progress.slot;
+        dsp->m_active = true;
+        dsp->Update();
         for (int i = 0; i < g_raceState.numLocal; i++) {
-            char *car = *(char **)((char *)&g_raceState + 0x248C + i * 0x27E0);
-            if (car && (*(unsigned short *)(car + 0x1160) & 0x200)) {
+            // the car of racerPool[i] (+0x2440)
+            CSlotCar *car = *(CSlotCar **)((char *)&g_raceState + 0x248C + i * 0x27E0);
+            if (car && (car->surface & 0x200)) {
                 reverb.lRoom = -2500;
                 break;
             }
@@ -423,7 +424,7 @@ void CVehicleAudioMgr::UpdateGameAudio()
         audio->UpdateTakeLoop();
     } else {
         reverb.lRoom = -10000;
-        *((char *)audio + 0x3B00) = 0;
+        audio->m_engineDsp.m_active = false;
     }
     int room = g_reverbRoom;            // must be read once only
     int diff = reverb.lRoom - room;
@@ -453,11 +454,11 @@ void CAudioGame::Release()
     g_audioStreamPool.StopAll();
     AudioEndFrame();
     if (m_trackBank) {
-        g_soundMgr.m_banks.Unload((void *)m_trackBank);
+        g_soundMgr.m_banks.Unload(m_trackBank);
         m_trackBank = 0;
     }
     if (m_gameBank) {
-        g_soundMgr.m_banks.Unload((void *)m_gameBank);
+        g_soundMgr.m_banks.Unload(m_gameBank);
         m_gameBank = 0;
     }
     m_trackAudio.Release();
@@ -473,12 +474,12 @@ void CAudioGame::Release()
     m_music.Release();
     g_soundMgr.m_listeners.m_count = 0;
     m_prepareStage = 0x18;
-    *((char *)this + 0x3D3D) = 0;                  // TODO(header): CAudioGame::m_3d3d
+    m_quiet = false;
 }
 
 // FUNCTION: 0x0013f2c0
 // Restarts the looped "take" cue (the takedown camera's) at half volume in the front-end bank list,
-// stopping the previous voice; the +0x3D30 timer is set to three seconds.
+// stopping the previous voice; m_takeTime is set to three seconds.
 void CAudioGame::StartTakeLoop()
 {
     CSoundParams params;
@@ -494,17 +495,17 @@ void CAudioGame::StartTakeLoop()
         m_takeVoice = 0;
     }
     params.m_priority = 1;
-    m_takeVoice = (int)g_soundMgr.m_player.PlayLooped(&params);
-    *(float *)&m_takeTime = krTakeLoopSeconds;
+    m_takeVoice = g_soundMgr.m_player.PlayLooped(&params);
+    m_takeTime = krTakeLoopSeconds;
 }
 
 // FUNCTION: 0x0013f3f0
-// Per frame while the take-loop timer (+0x3D30, seconds left) runs: sets the take loop's volume from a
+// Per frame while the take-loop timer (m_takeTime, seconds left) runs: sets the take loop's volume from a
 // smoothstep of the timer, ducks the global volume (g_soundPitchScale) with a second smoothstep, counts the
 // timer down and stops the handle once it is spent.
 void CAudioGame::UpdateTakeLoop()
 {
-    float *timer = (float *)&m_takeTime;
+    float *timer = &m_takeTime;
     if (*timer > 0.0f) {
         if (m_takeVoice && ((CSoundHandle *)m_takeVoice)->IsActive()) {
             CgsSoundParams params;
@@ -571,50 +572,40 @@ void __stdcall UpdateStreamGroupMask(CAudioGame *audio)
         char          pad19bd[0x27E0 - 0x19BD];
     };
     struct LocalView { char pad00[0x210]; unsigned char m_210; char pad211[0x4AD0 - 0x211]; };
-    struct AudioView
-    {
-        unsigned int m_mask;
-        char         pad04[8];
-        float        m_duckTime;
-        char         pad10[0x3AA8 - 0x10];
-        char        *m_streamObj;
-        char         pad3aac[0x3D3D - 0x3AAC];
-        bool         m_3d3d;
-    };
-    AudioView *a = (AudioView *)audio;
+    CAudioGame *a = audio;
     SessionView *s = (SessionView *)g_session;
     if ((void *)s == (void *)&g_tracker)
         return;
-    unsigned int oldMask = a->m_mask;
-    a->m_mask = 1;
+    unsigned int oldMask = a->m_groupMask;
+    a->m_groupMask = 1;
     RacerView *pool = (RacerView *)g_raceState.racerPool;
     if ((void *)s != (void *)&g_frontEnd) {
         unsigned char any = 0;
         for (int i = 0; i < s->m_racers; i++)
             any |= pool[i].m_11ee;
         if (any)
-            a->m_mask = 3;
+            a->m_groupMask = 3;
         any = 0;
         for (int i = 0; i < s->m_racers; i++)
             any |= pool[i].m_1499;
         if (any)
-            a->m_mask |= 4;
+            a->m_groupMask |= 4;
         any = 0;
         for (int i = 0; i < s->m_racers; i++)
             any |= pool[i].m_149a;
         if (any)
-            a->m_mask |= 0x20;
+            a->m_groupMask |= 0x20;
         any = 0;
         for (int i = 0; i < s->m_racers; i++)
             any |= pool[i].m_1498;
         if (any)
-            a->m_mask |= 0x40;
+            a->m_groupMask |= 0x40;
         unsigned char local = 0;
         LocalView *slots = (LocalView *)&g_localSlotA;
         for (int i = 0; i < s->m_racers; i++)
             local |= (i < g_localCountA ? &slots[i] : 0)->m_210;
         if (local)
-            a->m_mask |= 8;
+            a->m_groupMask |= 8;
         bool found = false;
         for (int i = 0; i < s->m_racers; i++) {
             int slot = pool[i].m_slot;
@@ -626,19 +617,20 @@ void __stdcall UpdateStreamGroupMask(CAudioGame *audio)
             }
         }
         if (found)
-            a->m_mask |= 0x80;
+            a->m_groupMask |= 0x80;
         if (g_clockState != 1)
-            a->m_mask |= 0x10;
+            a->m_groupMask |= 0x10;
         if (((CAmbientSlots *)&g_soundMgr.m_pad47A0[256])->IsAnyAudible())
-            a->m_mask |= 0x100;
+            a->m_groupMask |= 0x100;
         if (a->m_duckTime > g_worldTime)
-            a->m_mask |= 0x200;
-        if (a->m_3d3d || g_racePaused || g_raceClockHeld)
-            a->m_mask = 0x800;
+            a->m_groupMask |= 0x200;
+        if (a->m_quiet || g_racePaused || g_raceClockHeld)
+            a->m_groupMask = 0x800;
     }
-    if (a->m_streamObj && *(int *)(a->m_streamObj + 0x24) == 11 && g_optionMusicVolume > 0)
-        a->m_mask |= 0x400;
-    if (a->m_mask != oldMask)
+    CMusicPlayerImpl *music = (CMusicPlayerImpl *)&a->m_music;
+    if (music->m_streamObj2 && music->m_streamObj2->m_state == STREAM_PLAYING && g_optionMusicVolume > 0)
+        a->m_groupMask |= 0x400;
+    if (a->m_groupMask != oldMask)
         SelectStreamGroupLevels((SStreamGroupSet *)a);
 }
 
@@ -659,7 +651,7 @@ void SelectStreamGroupLevels(SStreamGroupSet *set)
     }
     if (n == 0)
         return;
-    SStreamGroupSlot *slots = (SStreamGroupSlot *)((char *)&g_soundMgr.m_player + 0x2644);
+    SStreamGroupSlot *slots = (SStreamGroupSlot *)((CVoiceSlotPool *)&g_soundMgr.m_player)->m_groupSlots;
     const SStreamGroupLevel *src = g_streamGroupLevels;
     for (int g = 0, cnt = 15; cnt != 0; src++, g++, cnt--) {
         best = 0; worst = 0; found = 0;

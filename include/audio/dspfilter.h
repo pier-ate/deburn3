@@ -35,11 +35,13 @@ inline int TruncSS(float f) { return (int)f; }
 struct CDspFilter
 {
     int      m_mode;                    // +0x00 (1 = filter parameters are live)
-    int      m_param[5];                // +0x04..+0x14 fixed-point parameters
-    char     pad18[0x3C - 0x18];
+    int      m_param[13];               // +0x04 fixed-point parameters; only the first five are sent
+    float    m_mix;                     // +0x38 how much of the filter is heard (UpdateEngineDsp)
     int      m_gainA;                   // +0x3C
     int      m_gainB;                   // +0x40
-    char     pad44[0x50 - 0x44];
+    int      m_driveFixed;              // +0x44
+    int      m_mixFixed;                // +0x48 m_mix in fixed point
+    int      m_4C;                      // +0x4C 0x100
     unsigned m_sampleRate;              // +0x50 (48000)
 
     // 0x00152B00 (ret 4). Must stay an inline member, although it does not use `this`.

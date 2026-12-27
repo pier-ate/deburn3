@@ -5,13 +5,28 @@
 
 #include "core/defs.h"                // CgsID
 
+// How the samples of a recording are stored (28 bytes).
+struct CSoundFormat
+{
+    unsigned      m_sampleRate;         // +0x00
+    unsigned      m_04;
+    unsigned      m_size;               // +0x08 in bytes
+    unsigned char m_bits;               // +0x0C bits of a sample
+    char          m_pad0D[0x1C - 0x0D];
+};
+
 // The recording of a sound.
 struct CSoundData
 {
     char         m_pad[4];
     const char  *m_name;                // +0x04
     char         m_pad08[8];
-    unsigned int m_sampleRate;         // +0x10 (converted as unsigned: fild + 2^32 fix-up)
+    union {
+        unsigned int m_sampleRate;      // +0x10 (converted as unsigned: fild + 2^32 fix-up)
+        CSoundFormat m_format;
+    };
+    char          m_pad2C[0x54 - 0x2C];
+    unsigned char m_flags;              // +0x54 bit 1: the sound has a place, and is not started far from the listener
 };
 
 // A sound in a bank.

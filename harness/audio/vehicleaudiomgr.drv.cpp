@@ -148,9 +148,9 @@ void CEngineDsp::Init(void *effects)
 {
     g_smSink = (int)effects;
     g_coreFp();
-    g_smSink = pad00[1];
+    g_smSink = pad01[0];
     g_coreFp();
-    g_smSink = pad00[2];
+    g_smSink = pad01[1];
 }
 
 // 0x13E980: this=EBX (two longer-lived values take ESI/EDI).
@@ -158,11 +158,11 @@ void CAudioGame::Init()
 {
     int a = g_smA, b = g_smB;
     g_coreFp();
-    g_smSink = m_pad00[0] + a + b;
+    g_smSink = ((char *)&m_groupMask)[0] + a + b;
     g_coreFp();
-    g_smSink = m_pad00[1] + a + b;
+    g_smSink = ((char *)&m_groupMask)[1] + a + b;
     g_coreFp();
-    g_smSink = m_pad00[2] + a + b;
+    g_smSink = ((char *)&m_groupMask)[2] + a + b;
 }
 
 // 0x1C9C80: this, name, flags and size on the stack, ret 0x10.

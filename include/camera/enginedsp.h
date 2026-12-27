@@ -6,22 +6,19 @@
 #include "core/inobject.h"
 #include "audio/dspfilter.h"
 
-// One player's filter slot: 0x74 bytes, two of them at 0x00411CD8 (= manager 0x411C20 + 0xB8;
-// dspfilter.h's "+0xB8 and +0x12C"). The union names fields that audio/dspfilter.h's
-// CDspFilter keeps as padding.
+// A filter with its connection to the DSP: 0x74 bytes, two of them at 0x00411CD8 (= manager 0x411C20 + 0xB8;
+// dspfilter.h's "+0xB8 and +0x12C").
 struct SDspFilterSlot
 {
-    union {
-        CDspFilter m_filter;
-        struct {
-            char  pad00[0x38];
-            float m_mix;                // +0x38
-            char  pad3C[0x44 - 0x3C];   // m_gainA, m_gainB
-            int   m_driveFixed;         // +0x44
-            int   m_mixFixed;           // +0x48
-        };
-    };
-    char pad[0x74 - 0x54];
+    CDspFilter m_filter;                // +0x00
+    int        m_index;                 // +0x54 1 or 2
+    unsigned   m_count;                 // +0x58 calls of CDspFilter::Commit
+    unsigned   m_period;                // +0x5C the parameters are sent every so many calls
+    int        m_effects;               // +0x60 the effects object
+    int        m_voice;                 // +0x64 the DSP voice the filter is heard through
+    int        m_mixer;                 // +0x68
+    int        m_levels;                // +0x6C takes the channel levels of m_voice
+    int        m_channel;               // +0x70 its channel
     int Create(int index, void *effects, int id, int idArg);   // 0x00152800 (this=ECX, index=EAX, id=EDI, effects=EBX, ret 4)
 };
 
@@ -30,9 +27,13 @@ struct CEngineDsp
 {
     void Init(void *effects);           // 0x001526A0 (this=ESI, effects=EAX): creates the two filters
     void Update();                 // 0x00152720 (this=ESI): moves both players' filter handles to the slot car's position
-    char           pad00[0xB8];
+    bool           m_active;            // +0x00 set while a race is on
+    char           pad01[0xB8 - 1];
     SDspFilterSlot m_filters[2];        // +0xB8 one per player (0x411CD8)
+    void          *m_effects;           // +0x1A0
+    int            m_carSlot;           // +0x1A4 the car whose place Update takes (index into g_slotCars)
 };
+typedef char CheckSize_CEngineDsp[sizeof(CEngineDsp) == 0x1A8 ? 1 : -1];
 #define g_engineDsp IN_OBJECT(g_soundMgr, 0x6910, CEngineDsp *)  // 0x00411C20
 
 // Settings record handed to UpdateEngineDsp by the engine-sound update (0x149730), from its

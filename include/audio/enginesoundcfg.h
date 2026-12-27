@@ -24,10 +24,18 @@ struct CSoundCurve                      // a curve through points, 8 bytes
 
 struct CCurveGroup                      // the curves of one sound layer, 16 bytes
 {
-    int           pad00[2];
+    unsigned __int64 id;                // +0x0 the layer's sound (a CgsID)
     CSoundCurve  *curves;               // +0x8 offset from this group until relocated
     unsigned char numCurves;            // +0xC
-    char          pad0D[3];
+    unsigned char kind;                 // +0xD low 4 bits: ELayerKind, high 4 bits: the mode of a filter
+    char          pad0E[2];
+};
+
+enum ELayerKind
+{
+    LAYER_CHANNEL = 0,                  // a recording on a channel of the player's own (CPlayerChannel)
+    LAYER_FILTER  = 1,                  // the settings of the player's filter (CEngineDsp)
+    LAYER_VOICE   = 2                   // a recording at the car's place
 };
 
 enum { CURVE_OUTPUTS = 20 };

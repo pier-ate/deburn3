@@ -347,7 +347,7 @@ extern "C" __declspec(dllexport) int HarnessEntry(int which, int a, int b, float
     case 27: ((CSoundMgr *)g_mgr)->UpdateEngine(f, f + 1.0f, f + 2.0f, f + 3.0f); return 0;
     case 28: ((CSoundMgr *)g_mgr)->ResumeVoices(); return 0;
     case 38: return ((CSoundMgr *)g_mgr)->OpenEngine(a, b, 0, 1);   // 0x1352bc (this=EDI, four pushes)
-    case 39: { CPlayerChannel ch; ch.Init(a, out, b); return ch.m2c; }   // 0x1CD23C (this=EAX, obj=EDI, two pushes)
+    case 39: { CPlayerChannel ch; ch.Init(a, out, b); return ch.countA; }   // 0x1CD23C (this=EAX, obj=EDI, two pushes)
     case 37: ((CSoundMgr *)g_mgr)->PauseVoices(); return 0;
     // 0x1CA9A0: the game calls it from 0x13F3F0 and 0x159060 with a stack CSoundParams (both args pushed);
     // one call site with a computed pointer let LTCG pass `place` in EBX (esc388). k1t: both sites, the second one real

@@ -125,7 +125,7 @@ void CSoundMgr::Init()
     config.m_bankSlotSizes = g_soundEngineTable;
     config.m_numStreamVoices = 2;
     config.m_0c = 4;
-    ((CEngineDsp *)((char *)this + 0x6910))->Init(m_effects);
+    IN_OBJECT(*this, 0x6910, CEngineDsp *).Init(m_effects);     // g_engineDsp
     config.m_28 = g_soundEngineTable2;
     config.m_2c = 2;
     config.m_surround = m_surround;
