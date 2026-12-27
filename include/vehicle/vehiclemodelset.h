@@ -1,10 +1,11 @@
-// Loaded vehicle model set (provisional), global g_vehicleModelSet at 0x00734FC0.
+// CVehicleModelSet: a loaded car model with its lights and effects (g_vehicleModelSet at 0x00734FC0).
 // Built by the .bgv loader 0x18D0E0; queried by the front end's car-stats screen (0xC4E15).
 #ifndef VEHICLE_VEHICLEMODELSET_H
 #define VEHICLE_VEHICLEMODELSET_H
 
 struct CVec4;
 
+// The numbers of the .bgv file: the car-stats bars and how many lights and effects the model has.
 struct CVehicleModelData
 {
     char  pad000[0x3A0];
@@ -17,13 +18,13 @@ struct CVehicleModelData
     int   m_numFx2;             // +0x3FC
 };
 
-// A lit mesh part (world_004, 0x19AAC0: standard thiscall, ret 8). Placeholder names.
+// A lit mesh part (0x19AAC0).
 struct CModelLight
 {
     void SetColour(int material, const CVec4 *colour);
 };
 
-// Light slots of a model set (placeholder meanings from the colours: brake/rear lights are 0.5
+// Light slots of a model set (meanings guessed from the colours: brake/rear lights are 0.5
 // grey, indicators 0.375/0.125/0.125).
 struct CLightSlot               // 0x10 bytes
 {
@@ -54,6 +55,7 @@ struct CModelFx2                // 0x70 bytes; 0x17D1F0 (this=EDI, arg pushed, r
     void Update(int arg);
 };
 
+// A loaded car model.
 struct CVehicleModelSet
 {
     CModelFx1          m_fx1[20];       // +0x000

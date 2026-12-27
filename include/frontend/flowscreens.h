@@ -1,8 +1,6 @@
 // Screen fields and globals the menu-flow states read and write (src/frontend/flow/). The screen
-// classes in screenmgr.h keep their fields private (m_data) until the screens are decompiled, so
-// the flow states reach them through the views below.
-// MERGE ITEM (screenmgr.h owner): turn each view's fields into named members of the screen class
-// and drop the view.
+// classes in screenmgr.h keep most of their fields private (m_data), so the flow states reach them
+// through the views below.
 #ifndef FRONTEND_FLOWSCREENS_H
 #define FRONTEND_FLOWSCREENS_H
 
@@ -21,10 +19,8 @@ struct CUnlockMenuView
 inline CUnlockMenuView &UnlockMenu() { return *(CUnlockMenuView *)&g_screenMgr.m_s0F14; }
 
 
-// ---- W4A (wave 4) additions ----------------------------------------------------------------
-
 // The event request (g_eventRequest, 0x463AF0; game/eventrequest.h) as the flow states read and
-// write it. MERGE ITEM (eventrequest.h owner): fold these members into CEventRequest.
+// write it.
 struct CEventView
 {
     int    m_state;                     // +0x00 (flow.h's g_fe_463AF0)
@@ -43,8 +39,7 @@ struct CEventView
 inline CEventView &EventView() { return *(CEventView *)&g_eventRequest; }
 
 
-// The screen at g_screenMgr+0x2B8 (C_vt_003AC044, the car-selection view; src/frontend/screens/ will
-// give it members). 0x717B0 is its method that shows a car for a slot: this and nine arguments
+// The screen at g_screenMgr+0x2B8 (C_vt_003AC044, the car-selection view). 0x717B0 is its method that shows a car for a slot: this and nine arguments
 // on the stack, ret 0x28.
 struct CCarShowView
 {
@@ -55,10 +50,8 @@ struct CCarShowView
 };
 inline CCarShowView &CarShow() { return *(CCarShowView *)&g_screenMgr.m_s02B8; }
 // 0x717B0 (as C_vt_003AC044::Show): shade of the slot, the owner id (0 = none) and whether it is a
-// team event, a flag, a constant 1, then the car and its colour. esc394: isTeam/flag/one are bools: the
-// callers push bool results unextended (0x66B4C push eax after IsTeamEvent; flag from a byte slot read
-// as a dword) and the body reads `one` as a byte (0x717E5 mov cl,[ebp+0x20]). Returns true (0x71ADD mov al,1); both
-// callers ignore it.
+// team event, a flag, a constant 1, then the car and its colour. Returns true; both callers
+// ignore it.
 bool __stdcall OpenCarShow(CCarShowView *screen, int shade, CgsID owner, bool isTeam, bool flag, bool one,
                            CgsID car, int colour);
 
@@ -83,8 +76,7 @@ struct CChoiceView
     void  Show(int mode);               // 0x00089950
 };
 inline CChoiceView &ChoiceScreen() { return *(CChoiceView *)&g_screenMgr.m_s3294; }
-// 0x89950 is defined as ChoiceViewShow (screens_027.cpp, stdcall free function); Show forwards to it
-// so callers reach that one definition (esc54: was B3_MVP-only, an alias in the final link).
+// 0x89950 is defined as ChoiceViewShow (screens_027.cpp, stdcall free function); Show forwards to it.
 bool __stdcall ChoiceViewShow(CChoiceView *self, int mode);
 inline void CChoiceView::Show(int mode) { ChoiceViewShow(this, mode); }
 
@@ -96,7 +88,7 @@ struct CDetailView
     char  pad04[8];
 };
 inline CDetailView &DetailScreen() { return *(CDetailView *)&g_screenMgr.m_s0FF8; }
-bool __stdcall OpenDetail(CDetailView *screen, int a, int b);   // 0x00080730 (returns true: mov al,1)
+bool __stdcall OpenDetail(CDetailView *screen, int a, int b);   // 0x00080730 (returns true)
 
 
 // ---- screens of the 0x1030..0x1090 group (the extras menu, 0x692B0) ------------------------------
@@ -109,8 +101,7 @@ struct CExtrasList
     void  Close();                      // 0x000813B0 (this on the stack, ret 4)
 };
 inline CExtrasList &ExtrasList() { return *(CExtrasList *)&g_screenMgr.m_s1030; }
-// 0x813B0 is ExtrasListOpen (src, stdcall); "Close" is a misnomer kept for the matched callers.
-// Forwarder in every build since esc54 (was B3_MVP-only, an alias in the final link).
+// 0x813B0 opens the list: the name "Close" is wrong.
 bool __stdcall ExtrasListOpen(CExtrasList *list);
 inline void CExtrasList::Close() { ExtrasListOpen(this); }
 
@@ -119,9 +110,9 @@ struct CExtrasSlide
 {
     void *vptr;                         // +0x00
     int   m_movie;                      // +0x04 (Show runs its goal-group loop index through it)
-    int   m_08;                         // +0x08 (Show clears it before the group loop, esc472)
+    int   m_08;                         // +0x08 (Show clears it before the group loop)
     char  pad0C[4];
-    bool  Show();                       // 0x00082350 (this=EAX; returns true, p458_fe: was void)
+    bool  Show();                       // 0x00082350 (this=EAX; returns true)
 };
 inline CExtrasSlide &ExtrasSlide() { return *(CExtrasSlide *)&g_screenMgr.m_s1068; }
 
@@ -130,9 +121,7 @@ struct CExtrasCredits
 {
     void *vptr;
     char  pad04[0x14];
-    // esc694: __stdcall (a member's `this` is then pushed) while the body is a draft the whole-program link
-    // does not compile: the unresolved call took this in ECX (ResultMenu 0x69340).
-    bool __stdcall Show();              // 0x00080BD0 (this on the stack, ret 4; returns true, p580: was void)
+    bool __stdcall Show();              // 0x00080BD0 (this on the stack, ret 4; returns true)
 };
 inline CExtrasCredits &ExtrasCredits() { return *(CExtrasCredits *)&g_screenMgr.m_s1078; }
 

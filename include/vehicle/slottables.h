@@ -1,7 +1,7 @@
 #ifndef VEHICLE_SLOTTABLES_H
 #define VEHICLE_SLOTTABLES_H
 
-// The per-slot arrays that 0x1049A0 resets for the racer's slot (placeholder names; 0x478934-0x478A1C).
+// The per-slot arrays that 0x1049A0 resets for the racer's slot (0x478934-0x478A1C).
 struct CSlotRecord                      // 0x1C bytes, array at 0x478950
 {
     char  pad00[4];
@@ -10,8 +10,7 @@ struct CSlotRecord                      // 0x1C bytes, array at 0x478950
     char  m_18;                         // +0x18
     char  pad19[3];
 };
-// The per-slot tables (six racer slots): separate globals in the game, adjacent in declaration order.
-// w57b: one struct made a store to value[slot] alias the generator key, so 0x104E20 reloaded it every step.
+// The per-slot tables (six racer slots). Must stay separate globals, in this order (0x104E20).
 #include "core/random.h"
 extern float       g_slotValue[7];      // 0x478934
 extern CSlotRecord g_slotRec[6];        // 0x478950

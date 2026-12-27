@@ -1,5 +1,5 @@
-// The boost screen-effect parameters (ai_018: 0x179C90 fills them from the racer's boost bar and
-// the car's motion, 0x179FD0 wraps that and supplies the defaults). Names are placeholders.
+// The boost screen-effect parameters (ai_018.cpp: 0x179C90 fills them from the racer's boost bar and
+// the car's motion, 0x179FD0 wraps that and supplies the defaults).
 // The block is consumed by the car renderer's boost blur (callers 0x1A6DA, 0x1AD38, 0x20B8D,
 // 0x20BA1 pass 0x4D6340 / 0x4D63E0).
 #ifndef SCORE_BOOSTFX_H
@@ -38,9 +38,8 @@ struct CBoostView
 #define g_boostFxA IN_OBJECT(g_world, 0x12adc0, float *)  // 0x007397C0
 #define g_boostFxB IN_OBJECT(g_world, 0x12adc4, float *)  // 0x007397C4
 
-// 0x179C90: fills `fx` for racer `racer` (flow=ECX, racer=EDI, view=EBX, fx=ESI, bar on the stack,
-// ret 4).
-// esc228: the stack param first, the scratch one (flow) last (SetupBoostFx 79 -> 73).
+// 0x179C90: fills `fx` for racer `racer` (flow=ECX, racer=EDI, view=EBX, fx=ESI, bar on the stack). The order of the
+// parameters must stay.
 void __stdcall ComputeBoostFx(const CBoostBar *bar, const CBoostView *view, CRacer *racer, CBoostFx *fx,
                               CPlayerFlow *flow);
 // 0x179FD0: racer=EAX (or 0), view=EBX, fx on the stack (caller-pop).

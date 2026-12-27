@@ -1,6 +1,6 @@
 // Music stream: the DirectSound stream and WMA decoder that play soundtrack songs (EA Trax
 // and user soundtracks). One instance, CMusicPlayer+8 (0x004115F0; audio/musicplayer.h).
-// Code: audio_021.cpp (0x155720-0x155FD0). Placeholder names.
+// Code: audio_021.cpp.
 #ifndef AUDIO_MUSICSTREAM_H
 #define AUDIO_MUSICSTREAM_H
 
@@ -47,12 +47,14 @@ struct CSoundtrackInfo
     void GetSong(int index, struct CMusicEntry *out, WCHAR *name, UINT nameChars);
 };
 
+// Which soundtrack a song is from.
 struct CMusicSongId
 {
     DWORD   m_soundtrack;               // +0x00 -> m_soundtrack
     DWORD   m_b0;                       // +0x04 -> m_ac
 };
 
+// The stream: reads a WMA file, decodes it into 16 packets and hands them to DirectSound.
 class CMusicStream
 {
 public:
@@ -92,10 +94,10 @@ public:
 
 // The owner is audio/musicplayer.h's CMusicPlayer (g_musicPlayer; CMusicPlayer::NextSong).
 
-// Music buffer hand-off from the start-up code (placeholder names; 0x003FA68C-0x003FA698).
+// Music buffer hand-off from the start-up code (0x003FA68C-0x003FA698).
 extern CRandom g_musicRandom;           // 0x0047A080 song shuffle (seeded by Init)
 extern struct SStreamGroupLevel g_streamGroupLevels[];  // 0x004A1BE8 (cg1/audioengine.h)
-#define g_musicVolumeScale IN_OBJECT(g_streamGroupLevels, 0x6C, float *)    // 0x004A1C54 (q35x: g_streamGroupLevels[13].volume, the music's group; was an object of its own)
+#define g_musicVolumeScale IN_OBJECT(g_streamGroupLevels, 0x6C, float *)    // 0x004A1C54 g_streamGroupLevels[13].volume, the music's group
 // The file device (0x004AED9C), also declared by core/loadqueue.h (the same cg1/hddfile.h class).
 #define g_fileDevice IN_OBJECT(g_game, 0x7bfc, CFileDevice **)  // 0x004AED9C
 

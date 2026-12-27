@@ -1,12 +1,11 @@
-// Private record types of the CEntTypeE block of the entity manager (0x1A99F0, this=EBX; 0xEE950 bytes at
-// mgr+0x3C910). Included only by src/debug/debug_r519.cpp: putting these classes in the widely included
-// debug/entitymgr.h changed LTCG codegen of unrelated functions (0x5F4A0 SetupMultiRace).
+// The world's block of vehicle records as its constructor sets it up (0x1A99F0, this=EBX; 0xEE950 bytes at mgr+0x3C910).
+// Must stay out of debug/entitymgr.h, which many files include: there it changes the code of unrelated functions (0x5F4A0).
 // The block constructs 2 + 5 + 5 + 0x40 wheel-bearing vehicle records (base vtable 0x3B1188 while its arrays are
 // built; 0x1A9C40, return this, is the element constructor) and 0x20 + 0x40 vtable-only records.
 #ifndef DEBUG_ENTITYMGR_TYPES_H
 #define DEBUG_ENTITYMGR_TYPES_H
 
-#include "vehicle/cartables.h"          // q30x: the tables of the records' virtual functions
+#include "vehicle/cartables.h"          // the tables of the records' virtual functions
 #include "vehicle/vtcar.h"
 #include "vehicle/vehiclesim.h"
 #include "traffic/carview.h"

@@ -1,9 +1,8 @@
-// The game-side audio system at 0x0040E120 = CSoundMgr+0x2E10 (placeholder name). Initialised by
-// 0x0013E980 (src/audio/C_vt_003AD188.cpp), which CSoundMgr's set-up (0x135040) calls.
+// The game's side of the sound system, at 0x0040E120 = CSoundMgr+0x2E10: the sounds of cars, traffic and the world, the sound
+// effects and the music. Set up by 0x0013E980 (src/audio/C_vt_003AD188.cpp), which CSoundMgr's set-up (0x135040) calls.
 //
-// It is the same object as audio/vehicleaudiomgr.h's g_vehicleAudioMgr (whose CVehicleAudioSet is
-// 8 bytes too long: the sound-bank container below starts at +0xC68) and it holds g_sfx (+0x3440)
-// and g_musicPlayer (+0x34C8). TODO(merge): one declaration of the 0x40E120 object.
+// It begins with audio/vehicleaudiomgr.h's g_vehicleAudioMgr (whose CVehicleAudioSet is 8 bytes too long: the sound-bank
+// container below starts at +0xC68) and holds g_sfx (+0x3440) and g_musicPlayer (+0x34C8).
 #ifndef AUDIO_AUDIOGAME_H
 #define AUDIO_AUDIOGAME_H
 
@@ -20,22 +19,24 @@ struct CVehicleSoundBanks
     char m_pad[0x1150 - 0xC68];
 };
 
-// +0x1150 and +0x1A90: not identified yet.
+// +0x1150: the world's sounds, audio/trackaudio.h's CTrackAudio (0x0040F270). +0x1A90: traffic and ambient sounds,
+// audio/audio014.h's CAmbientSlots.
 struct CAudioGame1150
 {
     void Init();                        // 0x0014B3D0 (this=ESI)
     void Release();                     // 0x0014CEC0 (this=EAX)
-    void Func_14A710();                 // 0x0014A710 (this=EAX; called by Init, not decompiled)
-    bool Func_14B600();                 // 0x0014B600 (this on the stack, ret 4; p314_audi: called by CAudioGame::Func_13EA20)
+    void Func_14A710();                 // 0x0014A710 (this=EAX; called by Init)
+    bool Func_14B600();                 // 0x0014B600 (this on the stack, ret 4; called by CAudioGame::Func_13EA20)
     char m_pad[0x1A90 - 0x1150];
 };
 struct CAudioGame1A90
 {
     void Init();                        // 0x001434E0 (this=EAX; registers Sound/*.cfg values)
-    void Func_145F60();                 // 0x00145F60 (this on the stack, ret 4; called by CVehicleAudioMgr::Func_13EF40; not decompiled)
+    void Func_145F60();                 // 0x00145F60 (this on the stack, ret 4; called by CVehicleAudioMgr::Func_13EF40)
     char m_pad[0x3440 - 0x1A90];
 };
 
+// The whole object.
 struct CAudioGame
 {
     char               m_pad00[4];
@@ -68,6 +69,6 @@ struct CAudioGame
 // Reset to 0 by CAudioGame::Init when still -1 (0x003EC970, 0x003EC24C; not identified).
 extern int g_audio3EC970;               // 0x003EC970
 extern int g_audio3EC24C;               // 0x003EC24C
-extern float g_audio3EC22C;             // 0x003EC22C (.data float, 2.0; take-loop fade length; placeholder name)
+extern float g_audio3EC22C;             // 0x003EC22C (.data float, 2.0; take-loop fade length)
 
 #endif

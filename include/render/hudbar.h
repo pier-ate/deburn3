@@ -1,5 +1,5 @@
-// HUD element drawn through a callback (0x48430 is installed at +0x3C by the HUD set-up code
-// 0x4F020, 0x50200, 0x51650, 0x51C70, 0x53ED0, 0x585B0, ...). Names are placeholders.
+// The dark bar behind the HUD's texts, drawn through a callback (0x48430 is installed at +0x3C by the HUD set-up code
+// 0x4F020, 0x50200, 0x51650, 0x51C70, 0x53ED0, 0x585B0, ...).
 #ifndef RENDER_HUDBAR_H
 #define RENDER_HUDBAR_H
 
@@ -20,8 +20,7 @@ struct CHudElement
 extern C2DTexture *g_hudBarTexture;     // 0x0046093C
 
 struct CHudSprite;      // include/hud/hudwidget.h: every user installs DrawSplitBar as a CHudSprite callback
-// (spr is a CHudElement, ctx the const float *fill[2] pair). One declaration for the whole tree: the
-// mangled name has to agree with hudwidget.h's (0x48430).
+// (spr is a CHudElement, ctx the const float *fill[2] pair).
 void DrawSplitBar(CHudSprite *spr, void *ctx);
 CVec2 Lerp(const CVec2 &a, const CVec2 &b, float t);
 

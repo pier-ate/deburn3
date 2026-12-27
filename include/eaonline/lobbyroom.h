@@ -1,4 +1,4 @@
-// (p8x) The room / game record of the lobby library, on its own so that the game's lobby client (cg1/lobbyclient.h) can hold one
+// The room / game record of the lobby library, on its own so that the game's lobby client (cg1/lobbyclient.h) can hold one
 // without the library's other declarations.
 #ifndef EAONLINE_LOBBYROOM_H
 #define EAONLINE_LOBBYROOM_H

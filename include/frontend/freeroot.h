@@ -1,6 +1,5 @@
 // FreeRootInline: FeFreeRootSprite 0x1C1610 with the first level of CGt2dFrame::FreeChildren 0x1C1740 expanded, for the
-// widget Release functions where the game has the whole body in line (0xC5670, 0xD9860, 0xBF860). The whole-program
-// link calls the out-of-line FeFreeRootSprite there, hence the __forceinline copy (i5w, i5x). Same behaviour.
+// widget Release functions where the game has the whole body in line (0xC5670, 0xD9860, 0xBF860). Same behaviour.
 #ifndef FRONTEND_FREEROOT_H
 #define FRONTEND_FREEROOT_H
 
@@ -32,7 +31,7 @@ static __forceinline void FreeRootInline(CFeSpriteDef *def)
         block->prev->next = block->next;
         block->prev = 0;
     } else {
-        list->used = block->next ? block->next : 0;     // i4w: the null test sets the ECX / EDX order of the push
+        list->used = block->next ? block->next : 0;     // the test looks pointless but must stay
     }
     block->next = list->heap->freeList;
     if (block->next)

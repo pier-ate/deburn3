@@ -1,4 +1,4 @@
-// A car's control state and its network packing (placeholder names; vehicle_013).
+// How a car is being steered (CCarControls) and the packed form sent over the network (CControlPacket).
 #ifndef VEHICLE_CARCONTROLS_H
 #define VEHICLE_CARCONTROLS_H
 
@@ -41,8 +41,7 @@ struct CCarControls                     // 0x20 bytes
     }
 };
 
-// 0x0018FEF0 (in=EAX, c=ECX): a free function with the packet first (esc102: both game call sites set up
-// the controls in ECX before the packet in EAX; a CCarControls member set `this` up last).
+// 0x0018FEF0 (in=EAX, c=ECX). Must be a free function with the packet first.
 unsigned char UnpackControls(const CControlPacket *in, CCarControls *c);
 inline unsigned char CCarControls::Unpack(const CControlPacket *in) { return UnpackControls(in, this); }
 

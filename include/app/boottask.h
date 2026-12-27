@@ -1,9 +1,6 @@
-// The boot / front-end loader task (vtable 0x3A9154, g_game+0x2D0F0; src/app/boottask.cpp,
-// config/tu_split.csv tu 4, 0x114E0-0x13B20). A CTaskLink (include/app/racetask.h) with a nested
-// member object at +0x1D0 (its own vtable) and a start-up step at +0x244.
-// Also holds the controller helpers that head the TU (0x12200-0x12580): the online-lobby pad
-// reads, which are CPad::Value calls on the active online player's pad (g_onlinePlayers is the
-// array of CPad, stride 0x188).
+// The boot stage (vtable 0x3A9154, g_game+0x2D0F0; src/app/boottask.cpp): what the game runs from power-on until the front end
+// is loaded. Also the reads of the active online player's pad in the lobby (0x12200-0x12580; g_onlinePlayers is the array
+// of CPad, stride 0x188).
 #ifndef APP_BOOTTASK_H
 #define APP_BOOTTASK_H
 
@@ -14,7 +11,7 @@ struct SBootFadeB;
 
 #include "cg1/childgroup.h"
 
-// 0x3A9154
+// The boot stage, vtable 0x3A9154.
 class CBootTask : public CStageBase
 {
 public:
@@ -27,7 +24,7 @@ public:
     void UpdateFade(SBootFadeA *a, SBootFadeB *b);   // 0x00012930 (this=ESI, a=EAX, b on the stack, ret 4)
 
     char     pad1c4[0x1D0 - 0x1C4];
-    CChildGroup m_sub;                  // +0x1D0 (g_game+0x2D2C0; q30x: was a class of its own with five undefined slots); m_40 = the view camera
+    CChildGroup m_sub;                  // +0x1D0 (g_game+0x2D2C0); m_40 = the view camera
     char     pad_sub[0x74 - sizeof(CChildGroup)];
     int      m_step;                    // +0x244 start-up step (1 after Reset, 0x18 after Stop)
 };

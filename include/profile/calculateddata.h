@@ -1,8 +1,8 @@
 // What the game works out from a profile record (game/savegame.h): which cars, events and tracks are open, and the
 // counts the profile screens and the online ranking show. ApplyProfile 0x1BE60 fills it.
 // ONE object of 0x278 bytes in the game (0x0044CFC8; the PS2 build calls it gCalculatedData): 0x1B5C0 copies it whole and
-// its first 0x162 bytes once more. As globals of their own its parts could not alias each other (Profile_1C340), and in a
-// link of ours 0x1B3A0 and the copies would run over whatever the linker puts behind the first of them. (n17x, o5x)
+// its first 0x162 bytes once more. Must stay one object, for Profile_1C340, 0x1B3A0 and
+// these copies.
 #ifndef PROFILE_CALCULATEDDATA_H
 #define PROFILE_CALCULATEDDATA_H
 
@@ -50,15 +50,14 @@ struct CB3ProfileCalculatedData : SProfileUnlocks
     SRegionCount m_medalsByKind[6];     // +0x1FC [2 * region] race events, [2 * region + 1] crash events
     int   m_numHeadlines;               // +0x274 set flags of m_headlineDone
 
-    // Open race and crash events together. (q36x: read through `this` the two loads have a fixed order. A sum of two members named
-    // directly is a load-order tie: 0xD2020 crossed them at 25 of 64 symbol pads.)
+    // Open race and crash events together. Must stay a member function: 0xD2020 reads the two in this order.
     int NumAllEventsUnlocked() const { return m_numEventsUnlocked + m_numCrashesUnlocked; }
 };
 typedef char CheckSize_CB3ProfileCalculatedData[sizeof(CB3ProfileCalculatedData) == 0x278 ? 1 : -1];
 
 extern CB3ProfileCalculatedData g_calculatedData;               // 0x0044CFC8
 
-// Copies made whole (ResetProfile 0x1B5C0: rep movsd of 0x9E dwords, then of 0x58 dwords and a word), one object each (p3x).
+// Copies made whole (ResetProfile 0x1B5C0), one object each.
 extern CB3ProfileCalculatedData g_profileCopyA;                 // 0x0044D240 as a new profile has it
 extern SProfileUnlocks          g_profileCopyB;                 // 0x0044D4B8 before the last race: what is open now and not here is new
 

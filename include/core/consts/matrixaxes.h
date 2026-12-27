@@ -1,4 +1,4 @@
-// The four rows of the unit matrix (group B).
+// The four rows of the unit matrix.
 #ifndef CORE_CONSTS_MATRIXAXES_H
 #define CORE_CONSTS_MATRIXAXES_H
 

@@ -1,12 +1,11 @@
-// What the AI code reads from the world car entities: CCarEntity::m_world (at row, position),
-// m_velocity and m_1550 (include/vehicle/carentity.h). Names are placeholders.
+// An AI driver as the code that only needs its car sees it, and the gap between two cars.
 #ifndef AI_AICAR_H
 #define AI_AICAR_H
 
 #include "vehicle/carentity.h"
 
-// The AI driver (vtable 0x3B1204, 5 x 0x2470 bytes in the entity container 0x60EA00; classes.md
-// section 4.1, family F10). Only the fields decompiled code uses.
+// The AI driver (vtable 0x3B1204; five of them, 0x2470 bytes each, in the world object 0x60EA00). The same object as
+// ai/aidriver.h's CB3AICar.
 struct CAIDriver
 {
     char        m_pad0000[0x40];

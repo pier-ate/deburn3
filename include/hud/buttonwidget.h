@@ -1,4 +1,4 @@
-// Button-prompt widget (vtable 0x3AB35C, V075), src/hud/hud_006.cpp. Static instance at 0x3FF304.
+// Button-prompt widget (vtable 0x3AB35C), src/hud/hud_006.cpp. Static instance at 0x3FF304.
 // Shows an "A" button prompt with a label, or the boost icon (drawn by hud_003's 0x4FCA0).
 #ifndef HUD_BUTTONWIDGET_H
 #define HUD_BUTTONWIDGET_H

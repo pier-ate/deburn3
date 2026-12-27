@@ -1,5 +1,5 @@
 // Network clock synchronisation and the per-player message pair table, src/cg1/online/
-// online_002.cpp (config/tu_split.csv tu 533, 0x1B8960-0x1B8DE0).
+// online_002.cpp.
 #ifndef CG1_NETCLOCK_H
 #define CG1_NETCLOCK_H
 
@@ -29,7 +29,7 @@ struct SNetMsgPair
     CNetSession *m_session;         // +0x40
     char        m_pad44[0x0C];
 
-    void Func_1B88F0();                 // 0x1B88F0 (this=EAX; online_001, p83): drops the host-id player's slot-1 message
+    void Func_1B88F0();                 // 0x1B88F0 (this=EAX): drops the host-id player's slot-1 message
 
     void Init(CNetSession *session)
     {
@@ -39,14 +39,14 @@ struct SNetMsgPair
     }
 };
 
-class CNetMsgPairTable                  // net session +0x30D90
+class CNetMsgPairTable                  // the pairs of all players, net session +0x30D90
 {
 public:
     void Init(SNetMsgPair *pairs, CNetSession *session, int count);    // 0x1B8AB0 (this=ESI, pairs=ECX, session=EDI; ret 4)
     void RegisterAll();                                                 // 0x1B8CE0 (this=EBX)
     void UnregisterAll();                                               // 0x1B8D70 (this on the stack, ret 4)
-    // 0x1B8DE0 (this=EDI, enable=BL, remoteTime=XMM0, stamp on the stack; ret 4; r3_cg1: added, placeholder name)
-    void Reply(bool enable, float remoteTime, int stamp);  // stamp is stored to the 16-bit header field (esc289: int)
+    // 0x1B8DE0 (this=EDI, enable=BL, remoteTime=XMM0, stamp on the stack; ret 4)
+    void Reply(bool enable, float remoteTime, int stamp);  // stamp goes into the 16-bit header field, but must stay an int here
 
     SNetMsgPair *m_pairs;
     CNetSession *m_session;
@@ -57,7 +57,7 @@ class CNetClockSync
 {
 public:
     void Update(float *clock, unsigned short now);      // 0x1B8960 (this=EAX, clock=EDI, now on the stack; ret 4)
-    void Func_1B8820();                                 // 0x1B8820 (this=EDI; p99_cg1): restart the sync, registers the request/reply pair as slot 1 of the host's player
+    void Func_1B8820();                                 // 0x1B8820 (this=EDI): restart the sync, registers the request/reply pair as slot 1 of the host's player
 
     SNetTimeMsg   m_request;            // +0x00
     SNetTimeMsg   m_reply;              // +0x20
@@ -72,12 +72,11 @@ public:
     unsigned char m_offsetIndex;        // +0x79
 };
 
-// online_001: CNetPlayer's message-slot table (MERGE ITEM: members of net's CNetPlayer; declared
-// here as __stdcall free functions because net/netsession_min.h isn't this agent's to edit).
+// The message slots of a CNetPlayer (net/netsession_min.h); in the game probably members of that class.
 void __stdcall NetPlayerAddSlot(CNetPlayer *player, int id, CNetMsgHeader *in, CNetMsgHeader *out,
                                 int size, int a, int b, int c);    // 0x1B7160 (player=EAX, in=ECX, out=EDX; ret 0x14)
 void NetPlayerRemoveSlot(CNetPlayer *player, int id);              // 0x1B7240 (player=EAX, id=ECX)
-// 0x1B6D40 (index=EAX, session=EDX, id on the stack, ret 4; online_001, p83)
+// 0x1B6D40 (index=EAX, session=EDX, id on the stack, ret 4)
 bool __stdcall NetPeerStampStale(int index, CNetSession *session, int id);
 
 #endif

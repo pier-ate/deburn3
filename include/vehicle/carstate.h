@@ -1,7 +1,6 @@
 // A 0x190-byte block of the car record (+0x300 of the object copied by 0x118E60): scalars interleaved with
-// CVec4 members. CVec4 has a user-written operator=, so the implicit assignment is member-wise (mov for the
-// scalars, movaps for the vectors), which is what the out-of-line copy at 0x00119A10 does.
-// Provisional: members are named by offset only.
+// CVec4 members, copied member by member (0x00119A10). The members are named by offset only; it is probably the
+// part-effects object SCarPartFx of physics/cardamage.h.
 #ifndef VEHICLE_CARSTATE_H
 #define VEHICLE_CARSTATE_H
 
@@ -44,8 +43,7 @@ struct __declspec(align(16)) CCarStateBlock
 };
 typedef char CheckSize_CCarStateBlock[sizeof(CCarStateBlock) == 0x190 ? 1 : -1];
 
-// One 0x18-byte record of CCarSimState (two arrays of two at +0xF00 / +0xF30). The game copies these arrays in
-// a counted loop of six dword moves, so the record has a user-written (non-trivial) assignment.
+// One 0x18-byte record of CCarSimState (two arrays of two at +0xF00 / +0xF30). Must have its own assignment operator.
 struct CCarSimSlot
 {
     int i00, i04, i08, i0C, i10, i14;
@@ -58,11 +56,9 @@ struct CCarSimSlot
 };
 
 // The 0x1040-byte simulation state a car points to at +0xCC4 (CVehicle::m_partState); 0x118E30 saves it into
-// the car at +0x3A80 before a step and 0x119C00 restores it. The layout comes from the game's copy (0x118E60):
-// movaps per CMatrix row, one dword or byte move per scalar, CCarStateBlock::operator= 0x119A10 at +0x300,
-// counted loops for the arrays at +0x900 / +0xC00 (CMatrix[12]) and +0xF00 / +0xF30 (CCarSimSlot[2]).
-// Provisional: members are named by offset only (entitytable.h's CCarPartState and crashprops.h's CPartState are
-// partial views of the same block: +0x4B2 part states, +0x1000 target, +0x1014 mode/flags).
+// the car at +0x3A80 before a step and 0x119C00 restores it. The layout comes from the game's copy (0x118E60),
+// so the members are named by offset only. The same block as SCarDamage in physics/cardamage.h; CCarPartState
+// (entitytable.h) and CPartState (crashprops.h) are partial views of it.
 struct __declspec(align(16)) CCarSimState
 {
     CMatrix        m000[12];                    // +0x000

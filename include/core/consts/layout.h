@@ -1,4 +1,4 @@
-// Menu page layout (block H6, 218 files): the 640x480 page in 16-pixel tiles, a tiled background one tile larger
+// Menu page layout (218 files): the 640x480 page in 16-pixel tiles, a tiled background one tile larger
 // than the screen (it scrolls) and drawn from a 64x32-tile texture, a 64-pixel title bar and a 32-pixel help bar.
 #ifndef CORE_CONSTS_LAYOUT_H
 #define CORE_CONSTS_LAYOUT_H
@@ -40,7 +40,7 @@ const float krMenuInnerMaxX      = krMenuPageRightEdge - krMenuRightMargin;     
 const float krInvFontScaleX      = 1.0f / krFontScaleX;                                 // 2.5
 const float krInvFontScaleY      = 1.0f / krFontScaleY;                                 // 2.5
 const float krScrollPixelsX      = krMenuTotalWidth + krTilePixels;                     // 656
-const float krTileGridSizeY      = krLayoutSizeY + krTilePixels;                        // 496 (q15x: krScrollSpanY until then; bucket 126..145)
+const float krTileGridSizeY      = krLayoutSizeY + krTilePixels;                        // 496
 const float krBackdropColumns    = krScrollPixelsX / krTilePixels;                      // 41
 const float krTileMapCellsY      = krTileGridSizeY / krTilePixels;                      // 31
 const float krOneOverTilePixels  = krTileScale / krTilePixels;                          // 1/16
@@ -51,7 +51,7 @@ const float krLayoutColumns      = krMenuTotalWidth / krTilePixels;             
 const float krLayoutRows         = krLayoutSizeY / krTilePixels;                        // 30
 const float krTitleBarHeight     = krTitleBarPixels;                                    // 64
 const float krHelpBarRowHeight   = krHelpBarPixels;                                     // 32
-const float krBodyPosY           = krTitleBarHeight;                                    // 64 (q15x: krBodyTop until then; bucket 86..91)
+const float krBodyPosY           = krTitleBarHeight;                                    // 64
 const float krContentOuterHeight = krLayoutSizeY - krTitleBarHeight;                    // 416
 const float krContentHeight      = krContentOuterHeight - krHelpBarRowHeight;           // 384
 const float krBodyRows           = krLayoutRows - krTitleBarRows;                       // 26

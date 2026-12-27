@@ -1,10 +1,8 @@
 // The online / Xbox Live front-end screens (src/frontend/online/, 0x8DC60-0xB4650).
 //
-// Every screen lives in g_screenMgr (include/frontend/screenmgr.h), which still declares them
-// opaquely under their vtable placeholder names (C_vt_003AC084, ...). The classes here are the
-// real layouts; their names are COnlineScreen<vtable>. MERGE ITEM (screenmgr.h owner): replace
-// each opaque `class C_vt_003AXXXX` with `typedef COnlineScreen3AXXXX C_vt_003AXXXX;` after
-// including this header.
+// Every screen lives in g_screenMgr (include/frontend/screenmgr.h), which declares them
+// without their members under the names C_vt_003AC084, ... The classes here have the members; they are called
+// COnlineScreen<address of the function table>.
 #ifndef FRONTEND_ONLINE_ONLINESCREENS_H
 #define FRONTEND_ONLINE_ONLINESCREENS_H
 
@@ -14,7 +12,7 @@
 #include "frontend/online/onlinefe.h"
 
 // ---------------------------------------------------------------------------------------------
-// Transitions shared by the online screens (inlined everywhere; placeholders like fescreen.h's).
+// Transitions shared by the online screens (see also frontend/fescreen.h).
 
 // Confirm: remembers the confirming pad and fades out to the next screen (result 1).
 __forceinline void OnlineScreenAccept()
@@ -104,7 +102,7 @@ public:
 
     char m_pad04[0x2c - 0x04];
     char m_state;                       // +0x2C
-    char m_pad2d[0x34 - 0x2d];          // (p5x: up to the next screen of g_screenMgr)
+    char m_pad2d[0x34 - 0x2d];          // (up to the next screen of g_screenMgr)
 };
 typedef char CheckSize_COnlineScreen3ABE8C[sizeof(COnlineScreen3ABE8C) == 0x34 ? 1 : -1];
 

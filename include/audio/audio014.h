@@ -1,6 +1,5 @@
-// Objects of src/audio/audio_014.cpp (0x142550-0x14A4E0; provisional; placeholder names). These are
-// overlays on audio/audiogame.h's m_pad regions, which the header owner has not filled in yet.
-// TODO(merge): fold into CAudioGame1A90 / CVehicleSoundBanks.
+// The sounds of traffic and of the surroundings (src/audio/audio_014.cpp): ambient slots, one per near traffic car, the ambient
+// loops, and the sounds of a wave dictionary. They are views of the parts audio/audiogame.h leaves unnamed.
 #ifndef AUDIO_AUDIO014_H
 #define AUDIO_AUDIO014_H
 
@@ -10,8 +9,8 @@
 #include "assets/idlist.h"
 
 // A bank of sounds from a wave dictionary (0xC8 bytes; CVehicleSoundBanks +0x08 and the first
-// 0xC8 bytes of each of the five CVehicleSoundSlots). The data view of vehicleaudiomgr.h's
-// CVehicleSoundSet / CVehicleSoundBank (MERGE ITEM: fold into CVehicleSoundSet).
+// 0xC8 bytes of each of the five CVehicleSoundSlots). The data of vehicleaudiomgr.h's
+// CVehicleSoundSet / CVehicleSoundBank.
 struct CWaveBank
 {
     void Init();                        // 0x00148C10 (this=EAX)
@@ -31,16 +30,15 @@ typedef char CheckSize_CWaveBank[sizeof(CWaveBank) == 0xC8 ? 1 : -1];
 
 // The five slots at CVehicleSoundBanks +0xD0 (stride 0xD0) are audio/vehicleaudiomgr.h's
 // CVehicleSoundSlot (vtable 0x3AD190; g_vehicleAudioMgr.m_slots): CWaveBank overlays their first
-// 0xC8 bytes, the vptr included. (consolidation4: this header's 0xD0-byte struct of the same name
-// was the same object.)
+// 0xC8 bytes, the vptr included.
 
-// A two-ended response curve of the ambient engine sound (placeholder; this=ESI, found via 0x1489B0 / 0x149DB0).
+// A two-ended response curve of the ambient engine sound (used by 0x1489B0 / 0x149DB0).
 struct CSoundCurve
 {
     // 0x00143190 (this=ESI, a=XMM0, b on the stack, ret 4): blends three gains by a (a falloff raised to
     // the powers m_24 / m_28 by repeated squaring) and b (a ramp over m_10).
     float Eval(float a, float b);
-    // 0x001432A0 (this=EDX, a=XMM0, b on the stack, ret 4; not decompiled): the pitch-side response.
+    // 0x001432A0 (this=EDX, a=XMM0, b on the stack, ret 4): the pitch-side response.
     float EvalPitch(float a, float b);
 
     float m_00;                         // +0x00 (EvalPitch)
@@ -61,11 +59,11 @@ extern const char *g_menuBankPath;      // 0x003EC270 (the menu sound bank path)
 struct CAmbientLoop
 {
     void Release();                     // 0x00142890 (this=EAX)
-    bool Init();                        // 0x00142550 (this=EAX): resets the loop's fields, loads the menu/generic banks (p112_aud)
+    bool Init();                        // 0x00142550 (this=EAX): resets the loop's fields, loads the menu/generic banks
     void StopVoice();                   // 0x00142C80 (this=EDI)
     void UpdateVoices();                // 0x00142B00 (this=ESI): per-frame volume/position update of the two voices
     void StopVoices();                  // 0x00142910 (this=EDI): stops the two voices at +0x4C/+0x50
-    void Update();                      // 0x00142690 (this=EAX, not decompiled): per-frame step of an active loop
+    void Update();                      // 0x00142690 (this=EAX): per-frame step of an active loop
     void UpdateSkid();                  // 0x00142E70 (this=EAX): fades the skid level and re-applies pitch, volume and position to the voice at +0x18
 
     int           m_00;                 // +0x00
@@ -79,7 +77,7 @@ struct CAmbientLoop
 // 0x00142990 (loop on the stack, ret 4): starts the two pitched voices at +0x4C/+0x50.
 struct CAmbientLoop;
 void __stdcall AmbientLoopStart(CAmbientLoop *loop);
-// 0x00142CD0 (loop on the stack, ret 4; p155_aud): starts one skid voice (+0x18) with a random length (+0x28).
+// 0x00142CD0 (loop on the stack, ret 4): starts one skid voice (+0x18) with a random length (+0x28).
 void __stdcall AmbientLoopStartSkid(CAmbientLoop *loop);
 struct CRandom;
 #define g_random40FBB8 IN_OBJECT(g_soundMgr, 0x48a8, CRandom *)  // 0x0040FBB8 (inside g_soundMgr; the Int() step is inlined)
@@ -88,7 +86,7 @@ struct CRandom;
 struct CAmbientSlot
 {
     void Release();                     // 0x00147700 (this=EDI)
-    void UpdateSlot(float level);       // 0x00146FA0 (this=EDI, ret 4, not decompiled)
+    void UpdateSlot(float level);       // 0x00146FA0 (this=EDI, ret 4)
     void Retire();                      // 0x00147CE0 (this=EDI): Release plus the active-slot count (g_activeAmbientSlots)
     bool Reset();                       // 0x00146DD0 (this=ESI): drops the slot's voice and defaults its parameters
     void InitTuning();                  // 0x00146A70 (this=EAX): registers the train/rails squeak tuning values once
@@ -96,7 +94,7 @@ struct CAmbientSlot
     void UpdateParamsB(float level);    // 0x00148820 (this=ESI, ret 4): re-applies position, volume and pitch to the voice at +0xC4 from the owner's speed
     void UpdateDoppler(float *pitchOut, float *gainOut, float curveGain);   // 0x001489B0 (this=EAX, ret 0xC): pitch/gain of the slot's engine curve from the closing speed
     void UpdateParamsC(float level);    // 0x001481A0 (this=ESI, ret 4): Doppler-shifted pitch and volume of the voice at +0xC8
-    // 0x001486D0 (this=ECX, sound=ESI, the rest on the stack, ret 0xC; not decompiled): re-applies volume/rate to a playing squeak/rails voice
+    // 0x001486D0 (this=ECX, sound=ESI, the rest on the stack, ret 0xC): re-applies volume/rate to a playing squeak/rails voice
     void Func_1486D0(CSound *sound, float volume, float rate, CVoice *voice);
     void UpdateParams(float rateMul, float volMul);   // 0x00148400 (this=EAX, ret 8): re-applies position, volume and pitch to the voice at +0xC0
 
@@ -116,7 +114,7 @@ void AssignAmbientSlot(CAmbientSlot *slot, CB3TrafficVehicle *driver, int carId,
 
 extern int g_activeAmbientSlots;        // 0x004A1DC8
 
-// 0x00148520 (p157_aud; sound=EAX, the rest on the stack, ret 0x18): plays a looped 3D voice for a slot.
+// 0x00148520 (sound=EAX, the rest on the stack, ret 0x18): plays a looped 3D voice for a slot.
 void __stdcall AmbientPlayAt(CSound *sound, const CAmbientSlot *car, float volume, float maxDistance,
                              float minDistance, float rate, CVoice **out);
 
@@ -126,7 +124,7 @@ void __stdcall AmbientSlotStartB(CAmbientSlot *slot);
 // 0x00148080 (slot on the stack, ret 4): starts the horn voice of the slot.
 void __stdcall AmbientSlotStartHorn(CAmbientSlot *slot);
 
-// 0x00146530 (all seven on the stack, ret 0x1C, realigns the stack; not yet decompiled): per-slot voice update.
+// 0x00146530 (all seven on the stack, ret 0x1C): per-slot voice update.
 struct CVec4;
 void __stdcall AmbientSlotUpdate(void *voice, float param, const CVec4 *matCol30, const CVec4 *vel, void *pos, void *owner90, int arg);
 
@@ -169,7 +167,7 @@ struct CVoiceJitter
 void AccumulateVoiceJitter(CVoiceJitter *state, float *acc, CRacer *racer);
 struct CEngineAudioSource;
 struct CEngineAudioParams;
-// 0x00149270 (not decompiled; src=EAX, slot=EDI, params=EBX; p112_aud): one step of a vehicle sound slot's engine update.
+// 0x00149270 (src=EAX, slot=EDI, params=EBX): one step of a vehicle sound slot's engine update.
 void VehicleSlotEngineStep(CEngineAudioParams *params, CVoiceJitter *slot, CEngineAudioSource *src);
 
 // 0x00149DB0 (src=EAX, gainOut=EBX, pitchOut=EDI, slot on the stack, ret 4; called from 0x149730): the
@@ -177,14 +175,14 @@ void VehicleSlotEngineStep(CEngineAudioParams *params, CVoiceJitter *slot, CEngi
 // the source's give a pitch factor (*pitchOut) and a gain factor (*gainOut) through the slot's curve at
 // +0x9C; both are 1 while the listener control is inactive.
 class CVehicleSoundSlot;
-// h2h/h4h: src is the first parameter (0x149730 sets EAX up before the two lea).
+// Must keep src as the first parameter: its caller sets it up first.
 void __stdcall EngineListenerResponse(CEngineAudioSource *src, float *gainOut, float *pitchOut, CVehicleSoundSlot *slot);
 
 // The model-file suffixes (pointers in .data, 0x003EC2D4 ".l" and 0x003EC2D8 ".h").
 extern const char *g_modelSuffixLow;    // 0x003EC2D4
 extern const char *g_modelSuffixHigh;   // 0x003EC2D8
 
-// The same object as audio/audiogame.h's CAudioGame1A90 (+0x1A90 of the game audio object).
+// All ambient slots and loops. The same object as audio/audiogame.h's CAudioGame1A90 (+0x1A90 of the game audio object).
 struct CAmbientSlots
 {
     bool Reset();                       // 0x00145F00 (this on the stack, ret 4): clears all slots and loops

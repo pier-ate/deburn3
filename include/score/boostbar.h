@@ -2,12 +2,8 @@
 // record of include/game/racers.h). Tuned by the "Boost Bar" ValueDB group (Score.cfg),
 // registered by 0x17A0F0 (src/score/boostbar.cpp).
 //
-// Functions (placeholder names):
-//   0x17A3C0 CBoostBar::Reset        (boostbar.cpp)
-//   0x17A480 CBoostBar::Update       (boostbar.cpp)
-//   0x17A530 CBoostBar::Add          (score_001)
-//   0x17A5B0 CBoostBar::TryStart     (score_002)
-//   0x1797F0, 0x179C90, 0x179F30, 0x179FD0: boost visual effects (ai_018, misfiled as AI)
+// Reset and Update are in boostbar.cpp, Add in score_001.cpp, TryStart in score_002.cpp; the boost's visual effects
+// (0x1797F0, 0x179C90, 0x179F30, 0x179FD0) are in ai_018.cpp.
 #ifndef SCORE_BOOSTBAR_H
 #define SCORE_BOOSTBAR_H
 
@@ -54,8 +50,8 @@ struct CBoostBar                        // CRacer+0x119C, 0x58 bytes
     float      m_minFill;               // +0x44 g_minBoostTime * m_rate
     float      m_multiplier;            // +0x48 g_boostEarningMult[level]
     float      m_bonus;                 // +0x4C added to the multiplier
-    bool       m_full;                  // +0x50 keeps the bar full (placeholder meaning)
-    bool       m_infinite;              // +0x51 keeps the bar full (placeholder meaning)
+    bool       m_full;                  // +0x50 keeps the bar full
+    bool       m_infinite;              // +0x51 keeps the bar full too
     bool       m_boosting;              // +0x52
     bool       m_53;
     bool       m_54;

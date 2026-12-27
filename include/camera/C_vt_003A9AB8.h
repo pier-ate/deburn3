@@ -1,5 +1,5 @@
-// A camera object of vtable 0x3A9AB8 (shared interface of the 9 camera vtables: slot 3 CB3GameMode-like
-// V03(int); slot 4 the per-frame pose update). Placeholder name; only what slot 4 touches is named.
+// The camera at the roadside ahead of a racer (vtable 0x3A9AB8): it stands still and turns to follow the car, or looks along the
+// road. Slot 4 gives the pose of a frame, as in the other cameras.
 #ifndef CAMERA_C_VT_003A9AB8_H
 #define CAMERA_C_VT_003A9AB8_H
 

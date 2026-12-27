@@ -359,6 +359,8 @@ def save_size_cache(sizes_by_file):
 
 
 def decor_size(sym):
+    if re.search(r"@@3P6.*[AB]$", sym):         # one function pointer (an array of them is @@3PAP6): what lies behind it is another object
+        return 4
     m = re.search(r"@@3(_?[A-Z])[AB]$", sym)
     return DECOR.get(m.group(1)) if m else None
 

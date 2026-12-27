@@ -1,6 +1,5 @@
-// The online buddy/friends list screen C_vt_003ABE7C (config/tu_split.csv tu 257, 0x9C330-0x9EA20;
-// the first 0x30 bytes are the epilogue of the previous TU's last function). Layout from the member
-// offsets in the TU's functions; two tables of nine 0x48-byte entries (m_listA at +0x15F8, m_listB at
+// The online screen C_vt_003ABE7C (src/frontend/online/C_vt_003ABE7C.cpp, 0x9C330-0x9EA20): a list of games in the
+// lobby that the player can join. Two tables of nine 0x48-byte entries (m_listA at +0x15F8, m_listB at
 // +0x1880) drawn as rows of five cells (0x3C bytes) with 0x190-byte labels.
 #ifndef FRONTEND_ONLINE_SCREENS_C_VT_003ABE7C_H
 #define FRONTEND_ONLINE_SCREENS_C_VT_003ABE7C_H
@@ -27,7 +26,7 @@ struct SOnlineListEntry2                // 0x48 bytes
 typedef char CheckSize_SOnlineListEntry2[sizeof(SOnlineListEntry2) == 0x48 ? 1 : -1];
 
 // Column 0's icon callbacks are DrawFeIcon (0x1C4320, frontend/fedraw.h) and FeDrawIconTextAt
-// (0x1C4A00, cg1/fenode.h); were declared here as FeDrawIcon()/FeDrawIconText() (esc4).
+// (0x1C4A00, cg1/fenode.h).
 // The other cells use DrawFeCellFitB (0x1C3750) and FeDrawCellText (0x1C4750), cg1/fenode.h.
 struct SOnlineCell                     // 0xC bytes
 {
@@ -53,20 +52,20 @@ extern const int g_onlineColCaptions[]; // 0x003938F0 text ids of the five-colum
 class COnlineScreen3ABE7C : public CScreen
 {
 public:
-    void Slot0();                       // 0x9DDD0 .. (not decompiled yet)
+    void Slot0();                       // 0x9DDD0
     void Slot1();                       // 0x20CD0 (the shared empty function)
     void ShowLobbyError(int code);      // 0x9C790 (this EAX, code ECX): closes the widgets, prompts the error
     void HideDialog();                  // 0x9EA00 (this EAX)
-    int  IsEntryJoinable(int index);    // 0x9CB10 (this ECX, index EAX); returns int (mov eax,1) but Slot0 0x9D580 tests only AL
+    int  IsEntryJoinable(int index);    // 0x9CB10 (this ECX, index EAX); must return int, although Slot0 (0x9D580) uses it as a bool
     void SetRowIcon(bool on, int row);  // 0x9E590 (this EDI, on AL, row ECX)
     void SetRowHeader(int row, int kind);   // 0x9E600 (this EDI, row EAX, kind ECX)
     void SetRowLabel(int row, int textIndex);   // 0x9E740 (this ECX, row EAX, textIndex EDX)
     void SetRowCount(int cur, int row, int max);    // 0x9E7D0 (this EDI, cur EAX, row ECX, max on the stack, ret 4)
-    bool Func_9C360(const char *hostName, int roomId, const char *roomName, int value);    // 0x9C360 (this and four ints on the stack, ret 0x14; p174_fe: added, placeholder name)
-    void Func_9E160();                  // 0x9E160 (this EAX): lays the five-column table out (not decompiled yet)
-    void Func_9E880();                  // 0x9E880 (this ESI; p174_fe: added, placeholder name)
-    bool JoinEntry(int index);          // 0x9D490 (this ECX, index EAX; p172_fe, placeholder name): joins the lobby game of list entry `index`
-    bool UpdateList();                  // 0x9CB60 (this on the stack, ret 4; p505_fe): per-frame refresh of the game list (rebuilds the rows when the lobby delivered new entries)
+    bool Func_9C360(const char *hostName, int roomId, const char *roomName, int value);    // 0x9C360 (this and four ints on the stack, ret 0x14)
+    void Func_9E160();                  // 0x9E160 (this EAX): lays the five-column table out
+    void Func_9E880();                  // 0x9E880 (this ESI)
+    bool JoinEntry(int index);          // 0x9D490 (this ECX, index EAX): joins the lobby game of list entry `index`
+    bool UpdateList();                  // 0x9CB60 (this on the stack, ret 4): per-frame refresh of the game list (rebuilds the rows when the lobby delivered new entries)
 
     // The table's cells, labels and bars; cells and labels are indexed row * 5 + column.
     SOnlineCell  &Cell(int i)  { return ((SOnlineCell *)((char *)this + 0x134C))[i]; }
@@ -77,10 +76,10 @@ public:
     unsigned short   *m_rowText[9];     // +0x1224
     char              m_pad1248[0x1880 - 0x1248];
     SOnlineListEntry2 m_listB[9];       // +0x1880
-    int               m_count;          // +0x1B08 (p172_fe: replaces m_pad1b08[0x1b15 - 0x1b08]) number of entries
+    int               m_count;          // +0x1B08 number of entries
     char              m_pad1b0c[0x1b15 - 0x1b0c];
     char              m_state;          // +0x1B15
-    char              m_pad1b16[0x1b20 - 0x1b16];   // (p5x: up to the next screen of g_screenMgr)
+    char              m_pad1b16[0x1b20 - 0x1b16];   // (up to the next screen of g_screenMgr)
 };
 
 // One game of the lobby list the callback 0x9C910 appends to the screen's first table (nine 0x48-byte

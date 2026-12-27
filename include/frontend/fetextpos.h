@@ -1,6 +1,5 @@
 // Text-sprite metrics of the 2D library (render2d_005): positions inside a laid-out text sprite.
-// (p6_fe: added; placeholder names.) Both take the sprite on the stack; LTCG-internal (custom
-// register) conventions, declared __stdcall (callee-pop) with the hidden register arguments.
+// Both take the sprite on the stack and must stay __stdcall.
 #ifndef FRONTEND_FETEXTPOS_H
 #define FRONTEND_FETEXTPOS_H
 

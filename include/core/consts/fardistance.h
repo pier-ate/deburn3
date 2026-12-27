@@ -1,4 +1,4 @@
-// Second half of block H4: 1000 and its reciprocal.
+// 1000 and its reciprocal; stands behind core/consts/movetime.h.
 #ifndef CORE_CONSTS_FARDISTANCE_H
 #define CORE_CONSTS_FARDISTANCE_H
 

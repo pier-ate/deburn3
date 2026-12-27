@@ -1,7 +1,5 @@
-// Batch p23_fe: declarations for the screens at 0x76430..0x765D5, 0x813B0..0x817AF, 0x89950..0x89FD3
-// and 0xAB320..0xAB848. The screen classes in screenmgr.h only know the vptr; the fields these
-// functions use are laid out here as non-polymorphic views reached with a cast of the screen
-// pointer. MERGE ITEMS: fold the views into the classes.
+// The members of the screens at 0x76430..0x765D5, 0x813B0..0x817AF, 0x89950..0x89FD3
+// and 0xAB320..0xAB848: views of classes in screenmgr.h, which have no named members there, reached with a cast.
 #ifndef FRONTEND_P23_FE_H
 #define FRONTEND_P23_FE_H
 
@@ -33,13 +31,13 @@ struct CChoiceViewFull
     char  pad6c[4];
 };
 // 0x89950 (this=ESI, mode on the stack, ret 4; returns true): CChoiceView::Show, which flowscreens.h
-// declares void. MERGE ITEM: make CChoiceView::Show bool and define it as this.
+// declares void.
 bool __stdcall ChoiceViewShow(CChoiceView *self, int mode);
-// 0x89C70 (this=EAX; not decompiled): lays the choice screen out.
+// 0x89C70 (this=EAX): lays the choice screen out.
 void Func_89C70(CChoiceView *self);
 
 // 0x89DC0 is C_vt_003ABE0C::Func_89DC0 (screenmgr.h): this on the stack, flag=AL, ret 4, returns true.
-// c_vt_003AC150.h declares ScreenRefresh(bool, C_vt_003ABE0C *) void for it. MERGE ITEM: replace by Func_89DC0.
+// C_vt_003AC150.h has ScreenRefresh(bool, C_vt_003ABE0C *) for it.
 
 // C_vt_003ABE0C (g_screenMgr+0xD1C): the fields Slot0 / FeScreenRefresh use.
 struct CScreenView0C
@@ -85,7 +83,7 @@ struct CExtrasListView
     char        pad38[4];
 };
 // 0x813B0 (this on the stack, ret 4; returns true): CExtrasList::Close in flowscreens.h, which declares
-// it void. MERGE ITEM: make it bool (the game sets al = 1) and define it as this.
+// it void.
 bool __stdcall ExtrasListOpen(CExtrasList *list);
 // 0x816D0 (page=ESI): rebuilds the icon row of the extras screen for a list entry 0..4.
 void Func_816D0(int page);

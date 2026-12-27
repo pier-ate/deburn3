@@ -1,6 +1,6 @@
 // Widget C_vt_003AB4B8 (g_widgetMgr+0x5E20, size 0x258): the split-screen player badges. A dim
 // backdrop and, for each of the two local players whose controller has been unplugged, a pair of
-// sprites (frame and name text). (W4D)
+// sprites (frame and name text).
 #ifndef FRONTEND_C_VT_003AB4B8_H
 #define FRONTEND_C_VT_003AB4B8_H
 
@@ -13,7 +13,7 @@ public:
     void Slot0(int arg);                // 0xC2DF0 (this=ECX, ret 4)
     void Release();                     // 0x20CD0 (the shared empty slot)
 
-    void Init();                        // 0xC2D90 (this=EAX; p16_fe): registers the widget (2 layers), clears the badge slots
+    void Init();                        // 0xC2D90 (this=EAX): registers the widget (2 layers), clears the badge slots
     void Reset();                       // 0xC2ED0 (this on the stack, ret 4): frees everything
     void CreateEntry(unsigned char slot, char car);    // 0xC2FC0 (this=EBX, both on the stack, ret 8)
     void FreeEntry(unsigned char slot);           // 0xC3260 (this=ESI, slot=EBX)

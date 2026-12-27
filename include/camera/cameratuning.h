@@ -1,5 +1,5 @@
-// Camera tuning and replay keyframes (config/tu_split.csv tu 447, 0x15DC60-0x163DF0). Placeholder
-// names; only the fields the decompiled functions touch are named.
+// The camera with a fixed place on a car, and what several cameras share (src/camera/cameratuning.cpp): keyframe clips (intro,
+// aftermath, replay), smooth paths, keeping a camera out of the scenery, and walking along the road.
 #ifndef CAMERA_CAMERATUNING_H
 #define CAMERA_CAMERATUNING_H
 
@@ -21,7 +21,8 @@ struct CShotCar
     int  m_204;                 // +0x204
 };
 
-// C_vt_003A975C (vtable 0x3A975C, interface I04; slot 2 = 0x15DC60).
+// The camera with a fixed place on a car (vtable 0x3A975C, slot 2 = 0x15DC60): the views from the bumper and to the rear, and
+// eight kinds of shots at the car from outside.
 class C_vt_003A975C : public CCameraBase
 {
 public:
@@ -61,7 +62,7 @@ struct CKey
     char  pad24[0x30 - 0x24];
 
     CVec4 Tangent(int i);       // 0x163D60 (this on the stack, i in ECX)
-    // 0x163630 (not decompiled): the cubic segment from *prev to *this: this=ECX, prev=ESI, m1=EAX,
+    // 0x163630: the cubic segment from *prev to *this: this=ECX, prev=ESI, m1=EAX,
     // return slot=EDI, m0 and t on the stack (ret 8).
     CVec4 Hermite(const CVec4 *m0, const CKey *next, const CVec4 *m1, float t);   // 0x163630 (this = the previous key)
 };
@@ -91,6 +92,7 @@ struct CReplaySlot
     char     pad0A8[0x1B0 - 0xA8];
 };
 
+// The object the two slots lie in.
 struct CReplayCam
 {
     char        pad00[0x28D0];
@@ -98,7 +100,7 @@ struct CReplayCam
 };
 
 
-// ---- 0x1633F0, 0x162A30, 0x162EF0 (placeholder types) ----
+// ---- keeping a camera out of the scenery (0x1633F0, 0x162A30, 0x162EF0) ----
 
 // An object with a pose (quaternion + position) at +0x20.
 struct CCamPath
@@ -122,7 +124,7 @@ struct CShotSubject
     CShotLive *m_live;          // +0x204
 };
 
-// Camera state object: the ESI `this` of 0x162F60 (not decompiled).
+// Camera state object: the `this` of 0x162F60.
 class CCamCtl
 {
 public:
@@ -130,7 +132,7 @@ public:
 };
 void Emit(CCamCtl *ctl, CShotSubject *s, const CVec4 *pos);        // 0x162F60 (ctl in ESI)
 // 0x162350 RecipExtent: CMoveSegment::RecipExtent() (score/scoregate.h; this in ECX, hidden return in EAX).
-void SubjectEye(CShotSubject *s, CVec4 *out);                       // 0x162D70 (not decompiled; s in EAX, out on the stack)
+void SubjectEye(CShotSubject *s, CVec4 *out);                       // 0x162D70 (s in EAX, out on the stack)
 
 bool Place(CCamPath *p, int a, float s, int b);                     // 0x162A30
 // The camera lens/projection parameters PlaceAt reads (the shot's view object).
@@ -146,12 +148,12 @@ struct CCamLens
 typedef char CheckSize_CCamLens_84[offsetof(CCamLens, m_84) == 0x84 ? 1 : -1];
 bool PlaceAt(CCamPath *p, const CVec4 *pos, const CCamLens *lens, int stream);   // 0x162A90 (p=EAX, pos=ECX)
 
-// 0x1633F0 helper types.
+// What 0x1633F0 works on: camera rails ("key lines").
 struct CKeyCtx;
 struct CKeyHandle
 {
     float Score(unsigned short idx, CKeyCtx *ctx);                  // 0x173790 (this in ECX, idx in EAX)
-    float ScoreAlt(unsigned short idx, CKeyCtx *ctx);               // 0x173AE0 (p106_ai; same shape as Score; this in ECX, idx in EAX; ret 4)
+    float ScoreAlt(unsigned short idx, CKeyCtx *ctx);               // 0x173AE0 (this in ECX, idx in EAX; ret 4)
 };
 struct CKeyObj
 {
@@ -163,19 +165,19 @@ struct CKeyObj
 CKeyHandle * __fastcall KeyLookup(unsigned short idxHint, unsigned id, unsigned short *idx, CKeyCtx *ctx);  // 0x175570
 unsigned KeyApply(CKeyHandle *h, unsigned arg, CKeyCtx *ctx, unsigned short idx, float f);           // 0x1632E0
 unsigned KeyUpdate(CKeyObj *o, unsigned arg, CKeyCtx *ctx);
-// p106_ai (ai_016): 0x174CF0 (not decompiled; four stack args, caller-pop) and 0x174960 (idxp=EAX, ctx=ESI,
+// 0x174CF0 (four stack args, caller-pop) and 0x174960 (idxp=EAX, ctx=ESI,
 // four stack args, caller-pop; false when ctx is the zero vector or the key table is empty).
 void KeyFind(CKeyHandle **out, unsigned short *idx, unsigned char *flag, CKeyCtx *ctx);
 bool KeyAcquire(CKeyHandle **hp, unsigned char *flag, float *out, bool alt, unsigned short *idxp, CKeyCtx *ctx);                                  // 0x1633F0
 
-// Replay camera slots (0x160690, 0x160710; stand-in callees 0x160840 and 0x160AD0).
+// Replay camera slots (0x160690, 0x160710; they call 0x160840 and 0x160AD0).
 CReplaySlot *AcquireSlot(unsigned __int64 id);                                // 0x160690
 void         ReleaseSlot(unsigned __int64 id);                                // 0x160710
 void         BuildSlotPath(CReplaySlot *s);            // 0x160790 (s=EAX)
-void         InitSlot(CReplaySlot *s);                 // 0x160840 (not decompiled)
+void         InitSlot(CReplaySlot *s);                 // 0x160840
 void         InitCamTuning(char *p);                   // 0x160B90 (p=EAX; the tuning block, caller 0x167220)
 void         UnregisterCamTuning(char *p);             // 0x161990 (p=EAX)
-void         ClearSlot(CReplaySlot *s);                             // 0x160AD0 (not decompiled)
+void         ClearSlot(CReplaySlot *s);                             // 0x160AD0
 
 // Pose helpers.
 CVec4 BlendKeys(unsigned short i, CKeyIndex *tbl, int base, float t);   // 0x163440
@@ -196,7 +198,7 @@ struct CShotPick
     CShotFlags *m_60;           // +0x60
 };
 bool ShotAllowed(CShotPick *p, float *range);                       // 0x163040
-// 0x1AFC90 (this=EDI, segment/callback/range on the stack, ret 0xC; not decompiled): casts the segment
+// 0x1AFC90 (this=EDI, segment/callback/range on the stack, ret 0xC): casts the segment
 // through a block's collision tree, calling cb on each candidate to narrow range.
 struct CShotTree
 {
@@ -219,15 +221,15 @@ struct CShotPick2
 bool ShotAllowed2(CShotPick2 *p, float *range);                     // 0x1629A0 (caller-pop, both args on the stack)
 // 0x1622C0: v in ECX, m in EDX, return slot on the stack, caller-pop. v * m (row vector times matrix).
 CVec4 TransformVec4(const CMatrix *m, const float *v);
-// 0x162070 (p182_cam, not decompiled): a 4x4 matrix product with the constant block at 0x414B00 (2.0); g in EDX,
+// 0x162070: a 4x4 matrix product with the constant block at 0x414B00 (2.0); g in EDX,
 // hidden return slot in EAX, k on the stack, callee-pop. Used by CKey::Hermite for the cubic basis.
 CMatrix __stdcall HermiteBasis(const CMatrix *g, const float *k);
 struct CRoadSeg;
-// 0x1634A0 (p182_cam): dist in XMM0, lane in EDI, frac/road/idx on the stack (caller-pop).
+// 0x1634A0: goes `dist` along the road from a place on it (dist in XMM0, lane in EDI, frac/road/idx on the stack, caller-pop).
 void RoadWalk(float dist, float *frac, CRoadSeg **road, unsigned short *idx, int lane);
 
-// 0x15EF20 (p151_cam): the chase-camera state embedded in the player flow at +0x2F0 (this=EBX, slot=EAX,
-// mode=EDX; caller-pop). Only the fields the setup writes are named.
+// The camera that circles round a car (C_vt_003A94FC, embedded in the player flow at +0x2F0), as its set-up 0x15EF20 sees it
+// (this=EBX, slot=EAX, mode=EDX; caller-pop).
 struct CChaseState
 {
     char  pad00[0x54];
@@ -243,7 +245,7 @@ struct CChaseState
     void Setup(int slot, int mode);                         // 0x15EF20
 };
 
-// 0x161DE0 (p261_cam): the replay/tour clip loader at 0x47A0D0 (a small state machine, one step per call).
+// 0x161DE0: the replay/tour clip loader at 0x47A0D0 (a small state machine, one step per call).
 class CFile;
 struct CKfsLoad
 {
@@ -259,7 +261,7 @@ struct CKfsLoad
     int     m_size;             // +0x44 byte size of the clip's data
 };
 extern CKfsLoad g_raceKfsLoad;          // 0x0047A0D0
-// (q34x) The names of fields that were globals of their own until 2026-12-27; CPlayerFlow::Setup resets the loader through them.
+// Names for some of its fields; CPlayerFlow::Setup resets the loader through them.
 #define g_47A0D4      (g_raceKfsLoad.m_04)
 #define g_47A100      (g_raceKfsLoad.m_30)
 #define g_flow47A104  (g_raceKfsLoad.m_34)

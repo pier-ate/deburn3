@@ -1,7 +1,6 @@
-// Front-end screen g_screenMgr.m_s0D28 (C_vt_003ABE3C, 0x55A0B8, size 0x50) and its helpers
-// (config/tu_split.csv tu 235, src/frontend/screens/screens_026.cpp, 0x87600-0x89950). The class in
-// screenmgr.h only knows the vptr, so the fields these functions touch are laid out here as a
-// non-polymorphic view; the methods below are reached with a cast of the screen pointer.
+// The screen after an event: the results and statistics with a small menu (g_screenMgr.m_s0D28, C_vt_003ABE3C,
+// 0x55A0B8, size 0x50; src/frontend/screens/screens_026.cpp, 0x87600-0x89950). The class in screenmgr.h has no
+// members, so the fields are laid out here as CMaskScreenView, which is reached with a cast.
 #ifndef FRONTEND_SCREENS_026_H
 #define FRONTEND_SCREENS_026_H
 
@@ -9,6 +8,7 @@
 #include "frontend/widgetmgr.h"
 #include "frontend/screenmgr.h"
 
+// The screen's data. The 64-bit mask says which figures it shows.
 struct CMaskScreenView
 {
     void          *m_vptr;              // +0x00
@@ -34,9 +34,9 @@ struct CMaskScreenView
     char           m_pad4e[2];
 
     void RefreshButtons();              // 0x87860 (this=EAX)
-    // 0x87900 (this=EBX, a=AL, list=ECX, id on the stack, ret 4): not decompiled.
+    // 0x87900 (this=EBX, a=AL, list=ECX, id on the stack, ret 4).
     void Init(bool a, const unsigned short *list, int id);
-    // 0x87600 (this=EDI, one stack argument, ret 4): not decompiled.
+    // 0x87600 (this=EDI, one stack argument, ret 4).
     void Func_87600(bool flag);
     // 0x87AD0 / 0x87B40 / 0x87BA0 / 0x87C30 / 0x87CB0 (this=EAX).
     bool Func_87AD0(const unsigned short *list, bool a);    // list=ECX, a on the stack, ret 4
@@ -46,9 +46,9 @@ struct CMaskScreenView
     bool PromptSelect();                // 0x87CB0
     void PromptCountdown();             // 0x88380 (this=EAX): counts the prompt down; ends it when everyone finished
     void Func_887C0();                  // 0x887C0 (this=ESI): the countdown (115 s) ends the screen
-    void Func_87F40(struct COnlinePlayerInput *player);   // 0x87F40 (this=EDI, player on the stack, ret 4; not decompiled)
+    void Func_87F40(struct COnlinePlayerInput *player);   // 0x87F40 (this=EDI, player on the stack, ret 4)
     void Func_88490(struct COnlinePlayerInput *player);   // 0x88490 (this=ESI, player on the stack, ret 4)
-    bool Func_87D30();                  // 0x87D30 (this=EAX; p49_hot: not decompiled)
+    bool Func_87D30();                  // 0x87D30 (this=EAX)
 };
 
 #include <stddef.h>
@@ -60,17 +60,17 @@ inline CMaskScreenView *View(C_vt_003ABE3C *s) { return reinterpret_cast<CMaskSc
 // 0x87830 (no arguments): reset of the widgets of the screen.
 void Func_87830();
 
-// Other TUs' functions called from here, shaped as LTCG chose (the callers are all visible).
+// Functions of other files called from here.
 class CB3PostEventComponent;
 void __stdcall Func_E9C50(CB3PostEventComponent *w);            // 0xE9C50 (this on the stack, ret 4)
 bool Func_E6780(CB3PostEventComponent *w);                      // 0xE6780 (this=EAX)
 bool Func_E6B70(CB3PostEventComponent *w);                      // 0xE6B70 (this=EAX; returns true, result unused by the caller)
-// 0xE54F0 is the member CB3PostEventComponent::Func_E54F0 (this=EDI; esc54 removed the free view).
+// 0xE54F0 is the member CB3PostEventComponent::Func_E54F0 (this=EDI).
 bool Func_E59A0(CB3PostEventComponent *w);                      // 0xE59A0 (this=EAX)
 void Func_61F20(char *table);                           // 0x61F20 (table=EBX; src/frontend/loadscreen.cpp)
 void Func_C8A60(int value, CB3HeadingComponent *w);   // 0xC8A60 (value=EBX, this=ESI)
 
-// Placeholders: the menu-state block at 0x463C78 (see modes007.h g_463C78).
+// The menu-state block at 0x463C78 (see modes007.h g_463C78).
 #include "frontend/frontendrequest.h"
 #define g_463C78 IN_OBJECT(g_frontEndRequest, 0, char (*)[])  // 0x00463C78
 
@@ -86,9 +86,8 @@ int __cdecl CompareSortRecords(const SSortRecord *a, const SSortRecord *b);
 // 0x88170 (this on the stack, ret 4): the prompt poll of the mask screen.
 void __stdcall Func_88170(CMaskScreenView *view);
 
-// 0x88230 (the view on the stack, ret 4; the argument is unused). The view travels in a one-member struct by
-// value: the whole-program link drops an unread scalar parameter (or an unused `this`) together with the caller's
-// push, an unread aggregate stays (esc688 / esc692).
+// 0x88230 (the view on the stack, ret 4; the argument is unused). Must stay a one-member struct
+// by value: a plain unused parameter would be dropped.
 struct SMaskViewArg
 {
     CMaskScreenView *view;

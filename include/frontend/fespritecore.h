@@ -1,6 +1,5 @@
 // CFeSprite: a sprite allocated from a widget's heap layer (only the fields used), and its two 2D-library
-// set-up members. Split out of frontend/C_vt_003AB5D8.h (esc230) so that hud/hudwidget.h can forward the
-// HUD's names (CHudSprite::SetImage / SetText) to these functions without the scroll-bar widget's header.
+// set-up functions (the HUD calls them as CHudSprite::SetImage / SetText).
 #ifndef FRONTEND_FESPRITECORE_H
 #define FRONTEND_FESPRITECORE_H
 
@@ -30,10 +29,7 @@ struct CFeSprite
     }
 
     // 0x1C19A0 (2D library; the HUD's CHudSprite::SetImage): this on the stack, size=ECX,
-    // pivot=EDI, uv1=EDX, the rest on the stack (ret 0x18). Declared in this order (pivot
-    // second): with it LTCG homes pivot in EDI like the game, and a stand-in with the plain
-    // body matches 0x1C19A0 byte for byte (harness/frontend/widgets/fe_setimage.h). The order
-    // used before (pos, colour, texture, uv0, flags, size, pivot, uv1) puts pivot in ESI.
+    // pivot=EDI, uv1=EDX, the rest on the stack (ret 0x18). pivot must stay second.
     void SetImage(const CVec2 *pos, const CVec2 *pivot, const CVec2 *size, const CVec4 *colour,
                   struct CTexture *texture, const CVec2 *uv0, const CVec2 *uv1, int flags);
 
@@ -42,8 +38,8 @@ struct CFeSprite
     void SetText(const CVec2 *pos, const CVec2 *pivot, const CVec4 *colour, const CVec4 *colour2, float height, float scale, const unsigned short *text, unsigned char flags, float maxWidth);
 };
 
-// 0x1C1930 (2D library, render2d_005): the plain coloured-quad draw callback. One declaration for the front
-// end and the HUD (esc491: the HUD's `(CHudSprite *, void *)` copy did not resolve in the full link).
+// 0x1C1930 (2D library, render2d_005): the plain coloured-quad draw callback of the front
+// end and the HUD.
 void Draw2DSprite(CFeSprite *spr, void *ctx);
 
 #endif

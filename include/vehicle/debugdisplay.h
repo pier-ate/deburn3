@@ -1,4 +1,4 @@
-// Vehicle/collision debug display (placeholder names). One instance lives inside the application
+// Vehicle/collision debug display. One instance lives inside the application
 // object at 0x004A4B90 + 0x710 (app/appstate.h's `debug` bytes, 0x1EE0 bytes). The per-frame
 // debug pass 0x13FB0 tests the flag bytes and calls the draw functions of vehicle_006/007/008.
 #ifndef VEHICLE_DEBUGDISPLAY_H
@@ -7,8 +7,6 @@
 #include "core/matrix.h"
 
 struct CCarEntity;
-
-// The point transform the debug passes inline is core/matrix.h's TransformPointsInline (esc120).
 
 // A plain three-float point, as stored by the collision debug buffers.
 struct CDebugPoint
@@ -41,6 +39,7 @@ struct CDebugHullEntry
     char           pad45[0x70 - 0x45];
 };
 
+// Which overlays are on, and what they have collected to draw this frame.
 struct CDebugDisplay
 {
     bool            enabled;            // +0x00
@@ -86,6 +85,6 @@ struct CDebugDisplay
 void ResetDebugDisplay(CDebugDisplay *d);
 #include "core/vec4.h"
 extern CVec4 g_debugColour;             // 0x005A7F90 (xyz random per surface id)
-#define g_debugDisplay5A7F9C g_debugColour.w    // 0x005A7F9C (b6x) (reset to 5/6; placeholder name)
+#define g_debugDisplay5A7F9C g_debugColour.w    // 0x005A7F9C (reset to 5/6)
 
 #endif

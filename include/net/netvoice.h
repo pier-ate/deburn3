@@ -31,6 +31,7 @@ struct SVoicePeer
     bool active;                // +0x18
 };
 
+// The voice chat of the session.
 class CNetComms
 {
 public:
@@ -42,7 +43,7 @@ public:
     int        m_voiceModeWanted;               // +0x82F8
 
     bool VoiceInit();                                   // net_020
-    // Inlined into CycleVoiceMode (0x104720); the out-of-line copy is 0x001044C0 (net_021).
+    // 0x001044C0; CycleVoiceMode (0x104720) expands it.
     bool HasHeadset()
     {
         if (m_voip == 0)
@@ -57,19 +58,19 @@ public:
     void SetVoiceMode(int mode, bool automatic);        // net_022
     int  CycleVoiceMode();
 
-    // 0x00104790 (this=EDI, callback and user on the stack, ret 8; r1-frontend: added, placeholder
-    // name): calls `cb(playerId, talking, user)` for each connected talker until it returns false.
+    // 0x00104790 (this=EDI, callback and user on the stack, ret 8):
+    // calls `cb(playerId, talking, user)` for each connected talker until it returns false.
     typedef bool (*TalkerCb)(int playerId, char talking, void *user);
     void ForEachTalker(TalkerCb cb, void *user);
 
-    // 0x00104770 (this=EAX, port=ECX; n1_veh: added, placeholder name): VoipControl 'port'.
+    // 0x00104770 (this=EAX, port=ECX): VoipControl 'port'.
     void SetVoicePort(int port);
 };
 
 #ifndef OWN_g_netComms
 #define g_netComms IN_OBJECT(g_netSession, 0xfac, CNetComms *)  // 0x0057392C (= session + 0xFAC)
 #else
-extern CNetComms g_netComms;  // 0x0057392C (config/inobject_keep.txt)
+extern CNetComms g_netComms;  // 0x0057392C
 #endif
 
 #endif

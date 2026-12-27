@@ -1,5 +1,4 @@
-// EA online SDK: LobbyTracker, the lobby's stats/tracker table views (.text 0x21B830-0x21BEC0,
-// config/tu_split_eaonline.csv ea10). Non-/GL C (tools/srcsets.py).
+// EA online SDK: LobbyTracker, the lobby's stats/tracker table views (0x21B830-0x21BEC0).
 #ifndef EAONLINE_LOBBYTRACKER_H
 #define EAONLINE_LOBBYTRACKER_H
 

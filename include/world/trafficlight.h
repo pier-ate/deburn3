@@ -1,7 +1,6 @@
-// Traffic lights (wave 1, world_013, 0x19E6D0-0x19EB98). The world object holds an array of
-// 0x18-byte lights at +0x117CC (count byte at +0x363AF), updated by 0x1A2683 each frame. Each light
-// holds up to 4 queued traffic cars (indices into g_trafficCars, 0xFF = empty). Names are
-// placeholders, including the meaning of the three phases.
+// Traffic lights, and the lane record of a traffic car, which most of the traffic code works on. The traffic system holds an
+// array of 0x18-byte lights at +0x117CC (count byte at +0x363AF), updated by 0x1A2683 each frame. Each light
+// holds up to 4 queued traffic cars (indices into g_trafficCars, 0xFF = empty). What the three phases mean is not known.
 #ifndef WORLD_TRAFFICLIGHT_H
 #define WORLD_TRAFFICLIGHT_H
 
@@ -13,8 +12,8 @@ struct CTrafficFrame;
 // CTrafficCar::m_flags
 enum { CARFLAG_PENDING_LINK = 4, CARFLAG_FREE = 8 };
 
-// 0x0063DCB0: traffic cars (lane records), 0x50 bytes each. Reset by 0x1A0940. traffic/trafficcar.h's
-// CTrafficRoute is a second view of the same record (TODO(merge)).
+// A traffic car as a place on a lane: which path, how far along it, how fast, and its neighbours on the lane. 0x50 bytes each at
+// 0x0063DCB0. Its body and its behaviour are CB3TrafficVehicle (traffic/trafficcar.h), whose CTrafficRoute is this same record.
 struct CTrafficCar
 {
     float         m_00;                 // +0x00
@@ -54,16 +53,15 @@ struct CTrafficCar
     bool SettleOnLane();                // 0x0019F3B0 (this=ECX, recursive): claims this car's g_laneCars slots, evicting or yielding to the car already there
     void Unlink();                      // 0x001A06F0 (this on the stack, ret 4): drops this car from the lights' queues
     void UpdateSpeed(int numFlow, bool skipA, bool skipB);   // 0x0019F560 (this=EDI, three stack arguments, ret 0xC)
-    bool Advance(bool flags);           // 0x0019F1C0 (this=EAX, flags on the stack, ret 4); bool: 0x1A2537 `xor edx,edx; mov dl`
+    bool Advance(bool flags);           // 0x0019F1C0 (this=EAX, flags on the stack, ret 4); flags must stay a bool
     void UpdateFrame();              // 0x0019FF80 (this=ECX): GetFrame(pathParam, &g_trafficFrames[m_49])
-    void GetFrame(float t, CTrafficFrame *out);     // 0x0019FFA0 (this=ECX, ret 8; not decompiled)
+    void GetFrame(float t, CTrafficFrame *out);     // 0x0019FFA0 (this=ECX, ret 8)
 };
 #define g_trafficCars IN_OBJECT(g_world, 0x2f2b0, CTrafficCar (*)[])  // 0x0063DCB0
 
 enum { TRAFFICCAR_DRIVING = 1, TRAFFICCAR_STOPPING = 2, TRAFFICCAR_NONE = 0xFF };
 
-// esc678: __forceinline (no out-of-line copy in the game; the whole-program link called one twice from
-// 0x19BF30, a harness MATCH).
+// Must stay __forceinline, for 0x19BF30.
 __forceinline CTrafficCar *GetTrafficCar(unsigned char index)
 {
     if (index == TRAFFICCAR_NONE)
@@ -71,20 +69,20 @@ __forceinline CTrafficCar *GetTrafficCar(unsigned char index)
     return &g_trafficCars[index];
 }
 
-// 0x0060EC2C: traffic paths, 0x4C bytes each (also passed to CDistancePath::ParamAt by
-// 0x1A5CEE and friends).
+// A lane the traffic drives along: 0x4C bytes each at 0x0060EC2C.
 struct CTrafficPath
 {
     CDistancePath  curve;               // +0x00
     unsigned short laneBase;            // +0x04 first entry in g_laneCars
     char           m_pad06[0x46 - 0x06];
     unsigned char  firstCar;            // +0x46 car nearest the end, 0xFF = none
-    unsigned char  m_47;                // +0x47 a path index (the axles switch to it on a hit; world_009)
+    unsigned char  m_47;                // +0x47 a path index (the axles switch to it on a hit)
     char           m_pad48[0x4C - 0x48];
 
     CTrafficCar *CarNear(float param);  // 0x0019E2A0 (this EAX, param on the stack)
 };
 
+// Only the owner of the function below.
 class CTraffic
 {
 public:
@@ -112,12 +110,14 @@ struct CLightLanes
     unsigned char numLanes;             // +0x15
 };
 
+// How long each phase of a light lasts.
 struct CLightTiming
 {
     int   m_00;
     float phaseTime[3];                 // +0x04, +0x08, +0x0C
 };
 
+// A set of lights at a junction.
 class CTrafficLight                     // 0x18 bytes
 {
 public:
@@ -133,6 +133,7 @@ public:
     char           m_pad15[3];
 };
 
+// Only the owner of the function below.
 class CTrafficLights
 {
 public:

@@ -1,7 +1,5 @@
-// The player cars the HUD reads. The race state and racers (CRaceState, CRacer, CRaceProgress)
-// moved to include/game/racers.h (header consolidation).
-// MERGE ITEM: CPlayerCar (0x00667E90, stride 0x4AD0) overlaps include/vehicle/carentity.h's
-// CCarEntity (speed at +0xBC in both); it belongs with the vehicle code.
+// The player cars as the HUD reads them. The race state and racers are in include/game/racers.h.
+// CPlayerCar (0x00667E90, 0x4AD0 bytes each) is the same object as include/vehicle/carentity.h's CCarEntity.
 #ifndef HUD_RACESTATE_H
 #define HUD_RACESTATE_H
 
@@ -14,7 +12,7 @@ struct CPlayerCar
     char  pad0000[0xBC];
     float speed;                        // 0x0BC metres per second
     char  pad00C0[0x1408 - 0xC0];
-    float steerRight;                   // 0x1408 (hud_003; placeholder meaning)
+    float steerRight;                   // 0x1408 (meaning guessed)
     float steerLeft;                    // 0x140C
     char  pad1410[0x1530 - 0x1410];
     float boost;                        // 0x1530 (hud_006: > 2 hides the prompt)
@@ -28,8 +26,7 @@ struct CPlayerCar
 #define g_numPlayers IN_OBJECT(g_world, 0x123590, int *)  // 0x00731F90
 
 // The vehicle manager at 0x0064B310 (inside the entity manager, 0x60EA00+0x3C910) that holds the
-// player cars (+0x1CB80) and their count (+0xE6C80). Out-of-line copy of GetPlayerCar at
-// 0x0001A8F0 (this=ECX, player=EAX), heading src/app/worldtime.cpp's module; called by 0x18C62E.
+// player cars (+0x1CB80) and their count (+0xE6C80). Out-of-line copy of GetPlayerCar at 0x0001A8F0.
 struct CCarMgr
 {
     char        pad00000[0x1CB80];

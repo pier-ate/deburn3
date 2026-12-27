@@ -1,5 +1,5 @@
-// The two static save-flow owners' classes (both CStateMachines): their Init overrides are the
-// heads of the save-flow TUs. game/savegame.h's CSaveFlow / CSaveFlowMaster views call them directly.
+// The two state machines that load and save the profile (their states: gamemodes/savestate.h). game/savegame.h has
+// other views of the same two objects, CSaveFlow and CSaveFlowMaster.
 #ifndef GAMEMODES_SAVEFLOW_H
 #define GAMEMODES_SAVEFLOW_H
 

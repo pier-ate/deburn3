@@ -1,7 +1,6 @@
 // CLoadQueue: a ring of up to 24 pending whole-file loads, serviced one at a time through an
 // async stream from the file device. Lives inside the game object (CB3Game + 0x7C3C, i.e.
-// 0x004AEDDC) and is constructed by CB3Game's constructor (call at 0x15C42).
-// Field names are descriptive guesses.
+// 0x004AEDDC). Field names are guesses from their use.
 #ifndef CORE_LOADQUEUE_H
 #define CORE_LOADQUEUE_H
 
@@ -36,8 +35,7 @@ public:
     int          m_tail;                            // 0x78C
     int          m_nextId;                          // 0x790
 
-    // 0x11030 is a void Init() (this=EDX), not a constructor: as a ctor its implicit `return this`
-    // pulls `this` into EAX (esc285: MATCH as Init). CB3Game::Init (0x15C42) calls it on its member.
+    // 0x11030. Not a constructor: CB3Game::Init (0x15C42) calls it on its member.
     void Init();
     void Abort();
     void Update();

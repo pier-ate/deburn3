@@ -1,5 +1,5 @@
-// EA online SDK: RankQuery, leaderboard queries (.text 0x219F10-0x21AE50, config/tu_split_eaonline.csv ea7).
-// Non-/GL C (tools/srcsets.py). A query owns a small table of result slots, each fetched through the lobby api.
+// EA online SDK: RankQuery, leaderboard queries (0x219F10-0x21AE50).
+// A query owns a small table of result slots, each fetched through the lobby api.
 #ifndef EAONLINE_RANKQUERY_H
 #define EAONLINE_RANKQUERY_H
 
@@ -67,14 +67,14 @@ int  RankQueryGetFlags(RankQueryT *pQuery, int iUnused, unsigned int *pFlags);  
 int  RankQueryCount(RankQueryT *pQuery);                                        // 0x21AC60
 int  RankQueryFunc_21AD80(RankQueryT *pQuery, int iArg, int iSel);              // 0x21AD80
 void RankQueryDestroy(RankQueryT *pQuery);                                      // 0x21ADF0
-int  RankQueryOpen(RankQueryT *pQuery, const char *pProduct, RankNotifyT pfNotify, void *pUser);   // 0x21A5D0 (ea13a)
+int  RankQueryOpen(RankQueryT *pQuery, const char *pProduct, RankNotifyT pfNotify, void *pUser);   // 0x21A5D0
 struct LobbyApiT;
 struct LobbyApiEventT;
-void RankQueryListDone(struct LobbyApiT *pApi, struct LobbyApiEventT *pEvent, void *pUser);     // 0x219F10 (ea16a)
+void RankQueryListDone(struct LobbyApiT *pApi, struct LobbyApiEventT *pEvent, void *pUser);     // 0x219F10
 int  RankQueryRequest(RankQueryT *pQuery, int iUnused, int iFirst, int iLast, const char **apNames, int iNames,
-                      RankNotifyT pfNotify, void *pUser);                      // 0x21A8B0 (ea16a)
-int  RankQuerySetRange(RankQueryT *pQuery, int iGroup, int iSub, int iEntry);   // 0x21A770 (ea13a)
-char *RankQueryGetField(RankQueryT *pQuery, int iField, int iRow, char *pOut, int iSize);   // 0x21ACA0 (ea13a)
+                      RankNotifyT pfNotify, void *pUser);                      // 0x21A8B0
+int  RankQuerySetRange(RankQueryT *pQuery, int iGroup, int iSub, int iEntry);   // 0x21A770
+char *RankQueryGetField(RankQueryT *pQuery, int iField, int iRow, char *pOut, int iSize);   // 0x21ACA0
 
 #ifdef __cplusplus
 }

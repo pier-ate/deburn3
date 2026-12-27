@@ -1,5 +1,5 @@
 // C_vt_003ABECC (g_screenMgr+0x4CEC..., 0x99510-0x9C330): the online "game setup" screen with a
-// text-id / option-id list built by BuildOptionList. Layout is provisional (placeholders).
+// text-id / option-id list built by BuildOptionList.
 #ifndef FRONTEND_ONLINE_SCREENS_C_VT_003ABECC_H
 #define FRONTEND_ONLINE_SCREENS_C_VT_003ABECC_H
 
@@ -42,8 +42,8 @@ public:
     void Func_9A0D0();                  // 0x9A0D0 (this EAX)
     void Func_9A3A0();                  // 0x9A3A0 (this EAX)
     void Func_9A8D0();                  // 0x9A8D0 (this EAX)
-    void Func_9AFE0();                  // 0x9AFE0 (this on the stack, ret 4; not decompiled)
-    void Func_9B530();                  // 0x9B530 (this on the stack, ret 4; not decompiled)
+    void Func_9AFE0();                  // 0x9AFE0 (this on the stack, ret 4)
+    void Func_9B530();                  // 0x9B530 (this on the stack, ret 4)
     void Func_9BBA0();                  // 0x9BBA0 (this EAX)
 
     CFeListPos m_list;                  // +0x04
@@ -72,7 +72,7 @@ public:
     char m_pad700;
     bool m_701;
     bool m_702;
-    char m_pad703[0x708 - 0x703];       // (p5x: up to the next screen of g_screenMgr)
+    char m_pad703[0x708 - 0x703];       // (up to the next screen of g_screenMgr)
     bool ItemLocked(int i) const { return ((const char *)this)[0x16 + i * 20] != 0; }
 };
 void __stdcall Func_9BF20(COnlineScreen3ABECC *screen, CgsID id);   // 0x9BF20 (ret 0xC; id as two stack dwords)

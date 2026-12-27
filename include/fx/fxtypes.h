@@ -1,5 +1,4 @@
-// Placeholder types for the small helpers in src/fx/fx_001.cpp and src/fx/C_vt_003B122C.cpp
-// (0x17A8B0-0x17E100). Names are guesses; the offsets are from the code.
+// Types of the effects at a car (src/fx/fx_001.cpp) and of the Crash Breaker (src/fx/C_vt_003B122C.cpp). The names are ours.
 #ifndef FX_FXTYPES_H
 #define FX_FXTYPES_H
 
@@ -37,7 +36,7 @@ int BreakerScale(int b, int a, int mode);           // 0x0017DCA0 (a=EAX, mode=E
 int BreakerKind(const CBreakerState *state, unsigned char a, unsigned char b);   // 0x0017DC40 (a=AL, b=CL, state=EDX)
 void BreakerHit(char *player, char *car, CBreakerState *state);                  // 0x0017DAB0 (player=EBX, car=EDI, state=ESI)
 void BreakerRefresh(CBreakerState *state);          // 0x0017E0C0 (state=EDI)
-int BreakerId(CBreakerState *state, int car);       // 0x0017DF50 (state=EAX, car=ECX); body in src/fx/C_vt_003B122C.cpp (esc571: was BreakerIdBody)
+int BreakerId(CBreakerState *state, int car);       // 0x0017DF50 (state=EAX, car=ECX); body in src/fx/C_vt_003B122C.cpp
 
 void NetPlayersFlag4D9A(CNetSession *s);            // 0x0017C0F0 (s=ESI)
 void NetPlayersFlag4D9B(CNetSession *s);            // 0x0017C130 (s=ESI)
@@ -79,7 +78,7 @@ struct CFxSlot
 extern const int g_fxMsgTable[];    // 0x003B03C0
 
 
-// ---- added by batch p3_fx: the whole effects object (CFxSlot + CFxList views) at 0x17A8B0.. ----
+// ---- the whole effects object of a car, of which CFxSlot and CFxList are views (0x17A8B0 on) ----
 #include "core/vec4.h"
 
 struct SFxEnt;
@@ -136,26 +135,26 @@ struct SFxObj
     void UpdateBoost();             // 0x0017B8B0 (this=ECX)
 };
 
-// The contact table at 0x731FC0: one object of 0x30-byte records (esc562/esc564). CFlowRecord::ApplyContacts
-// 0x1643B0 walks it from its start with the two entity pointers as NAMED members (the e[2] array anchors its loop
-// pointer elsewhere: esc562); FxContactsAddAll 0x17AAC0 walks the same records from +4 (0x731FC4) as SFxContact.
+// The table of the contacts between objects at 0x731FC0, records of 0x30 bytes. CFlowRecord::ApplyContacts 0x1643B0 walks it from its
+// start, and needs the two entity pointers as single members; FxContactsAddAll 0x17AAC0 walks the same records from +4 (0x731FC4) as
+// SFxContact.
 struct SFxEnt { unsigned char type; char pad[0xb]; char *owner; };   // owner at +0xC
 struct SFxContactRec { int m_stamp; SFxEnt *e0, *e1; bool active; char pad[0x30 - 0x0D]; };
 #define g_fxContactTable IN_OBJECT(g_world, 0x1235c0, SFxContactRec (*)[])  // 0x00731FC0
 // One record seen from +4 (each view record ends with the next record's stamp).
 struct SFxContact { SFxEnt *e[2]; bool active; char pad[0x30 - 9]; };
-// 0x00731FC4: not a separate object, the table's +4 view (one definition for the final link; esc564).
+// 0x00731FC4: not a separate object, the table's +4 view.
 #define g_fxContacts ((SFxContact *)((char *)g_fxContactTable + 4))
 #ifndef OWN_g_fxContactCount
 #define g_fxContactCount IN_OBJECT(g_world, 0x1265a0, int *)  // 0x00734FA0
 #else
-extern int g_fxContactCount;  // 0x00734FA0 (config/inobject_keep.txt)
+extern int g_fxContactCount;  // 0x00734FA0
 #endif
 void FxContactsAddAll();
-#include "core/anglebetween.h"   // AngleBetween 0x000FF160 (a=EAX, b=ECX, result XMM0): a header inline (COMDAT)
+#include "core/anglebetween.h"   // AngleBetween 0x000FF160 (a=EAX, b=ECX, result XMM0)
 
 
-// ---- added by batch p3_fx (src/fx/C_vt_003B122C.cpp) ----
+// ---- the Crash Breaker (src/fx/C_vt_003B122C.cpp) ----
 struct SLaneKey { int lo, hi; };
 #define g_laneKeys IN_OBJECT(g_game, 0x2b268, SLaneKey (*)[128])  // 0x004D2408 (inside g_game)
 #define g_laneValues IN_OBJECT(g_game, 0x2b868, int (*)[128])  // 0x004D2A08 (inside g_game)

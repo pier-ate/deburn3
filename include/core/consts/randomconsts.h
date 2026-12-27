@@ -1,5 +1,5 @@
-// Random-number constants (block H1, 521 files). The scale comes from the integer: the small files at the end
-// of the link have its initialiser but no 2^32 float.
+// Random-number constants (521 files). The scale must be made from the integer: some small files have it
+// but no 2^32 float.
 #ifndef CORE_CONSTS_RANDOMCONSTS_H
 #define CORE_CONSTS_RANDOMCONSTS_H
 

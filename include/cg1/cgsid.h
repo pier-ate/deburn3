@@ -1,4 +1,4 @@
-// CgsID text conversion (subsystems.md section 5.7): up to 12 characters in base 40, first
+// CgsID, a short name packed into 64 bits, and its text: up to 12 characters in base 40, first
 // character most significant, padded with zero digits. Digits: 0 = space/end, 1 '-', 2 '/',
 // 3-12 '0'-'9', 13-38 'A'-'Z' (lower case folds onto the same digits), 39 '_'.
 #ifndef CG1_CGSID_H

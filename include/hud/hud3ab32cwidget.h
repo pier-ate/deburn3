@@ -1,5 +1,5 @@
-// The widget of vtable 0x3AB32C (init at 0x4EDC0, update 0x4EEE0; src/hud/C_vt_003AB32C.cpp): a
-// pop-up bar for a racer. Placeholder names.
+// The crash combo display (vtable 0x3AB32C; src/hud/C_vt_003AB32C.cpp: init 0x4EDC0, update 0x4EEE0): a
+// pop-up bar for a racer.
 #ifndef HUD_HUD3AB32CWIDGET_H
 #define HUD_HUD3AB32CWIDGET_H
 

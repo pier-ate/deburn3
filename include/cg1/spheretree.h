@@ -1,6 +1,5 @@
-// Bounding-sphere hierarchy and fixed-size pools, src/cg1/online/online_010.cpp
-// (config/tu_split.csv tu 542, 0x1BEEF0-0x1BF590). Despite the file's place among the online
-// TUs, nothing here is online code: the pool is used by the 2D and audio libraries (callers
+// Bounding-sphere hierarchy and fixed-size pools, src/cg1/online/online_010.cpp.
+// Despite the file's place in the online folder, nothing here is online code: the pool is used by the 2D and audio libraries (callers
 // 0x1C188E, 0x1C66AB, 0x1C9B6A, 0x1CBE32) and the sphere tree by the traffic code (0x163EC5,
 // 0x1650B0).
 #ifndef CG1_SPHERETREE_H
@@ -58,8 +57,7 @@ struct CPool
     int        m_align;             // +0x0C
     SPoolNode *m_free;              // +0x10
 
-    // 0x1BEF30 (align=EAX, size=EBX, this=ESI; ret 0xc). Size comes first: every caller loads EAX (align)
-    // before EBX (size), and LTCG materialises register arguments last parameter first (m15, 0x1C9B6A/0x1CBE32).
+    // 0x1BEF30 (align=EAX, size=EBX, this=ESI; ret 0xc). Must keep size before align, for the callers (0x1C9B6A, 0x1CBE32).
     void Init(int size, int align, int count, const void *init, void *memory, int memoryBytes = 0);
     void RebuildFreeList();         // 0x1BEFF0 (this=ESI)
 };
@@ -82,8 +80,8 @@ class CSphereTree
 public:
     bool Init();                                        // 0x1BF040 (this=ECX)
     void Update();                                      // 0x1BF0B0 (this=EBX)
-    void RefitNode(SSphereNode *node);  // 0x1BF410 (this on the stack, node=EDI, ret 4): refit node around its children (esc262: R9, `lea edi` before `push tree`)
-    void Insert(SSphereNode *parent, SListLink *list, SSphereNode *leaf, int level);   // 0x1BF130 (this=EDI, list=EAX, parent=ECX; ret 8; esc262: parent first, R9 order at the Update call)
+    void RefitNode(SSphereNode *node);  // 0x1BF410 (this on the stack, node=EDI, ret 4): refit node around its children
+    void Insert(SSphereNode *parent, SListLink *list, SSphereNode *leaf, int level);   // 0x1BF130 (this=EDI, list=EAX, parent=ECX; ret 8); must keep parent as the first parameter
     void RemoveChild(SSphereNode *node);                // 0x1BF590 (this=ECX, ret 4): detaches `node` from its parent; an emptied parent goes to the free list
 
     SListLink    m_roots;           // +0x00
@@ -98,7 +96,7 @@ public:
 };
 
 // math_001 0x1B0650 (outer=EAX, inner=ECX): 0 apart, 1 overlapping, 2 inner inside outer.
-// Declared (inner, outer): the game passes outer in EAX, inner in ECX (m_match35).
+// Must keep the order (inner, outer).
 int SphereClassify(const CVec4 &inner, const CVec4 &outer);
 
 // Query callback (cg1/render2d/render2d_001.cpp, 0x1BF640): called (cdecl) for every leaf whose

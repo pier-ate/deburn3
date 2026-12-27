@@ -1,6 +1,6 @@
-// Minimal view of CB3HUDManager / CB3HUD (full definitions: hud/hudwidget.h) for TUs that cannot include
+// Minimal view of CB3HUDManager / CB3HUD (full definitions: hud/hudwidget.h) for files that cannot include
 // hudwidget.h because cg1/twod.h's D3DDevice_SetPalette declaration clashes with <D3D8.h>.
-// Same type names and sizes, so the mangled names match. Never include together with hudwidget.h.
+// Same type names and sizes. Never include it together with hudwidget.h.
 #ifndef HUD_HUDPLAYER_MIN_H
 #define HUD_HUDPLAYER_MIN_H
 #ifndef HUD_HUDWIDGET_H

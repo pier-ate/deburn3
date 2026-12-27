@@ -1,4 +1,4 @@
-// Racer score tags (fx_002, 0x17E100-0x17E48F; placeholder names). The object is world+0x12B260;
+// The score tags over the cars hit in a crash (src/fx/fx_002.cpp). The object is world+0x12B260, the Crash Breaker's;
 // it remembers the last eight cars that scored (+0x468) and draws their tags sorted by distance.
 #ifndef FX_RACERTAGS_H
 #define FX_RACERTAGS_H
@@ -17,7 +17,7 @@ class CRacerTags
 {
 public:
     void Render();                      // 0x0017E100 (this on the stack, ret 4)
-    bool Draw();                        // 0x0017E2F0 (this=EAX; not decompiled yet)
+    bool Draw();                        // 0x0017E2F0 (this=EAX)
 };
 
 int __cdecl CompareTagDistance(const void *a, const void *b);  // 0x0017E2C0 (qsort callback)

@@ -1,4 +1,4 @@
-// Text helpers used by the game-mode messages (placeholder names).
+// Text helpers used by the game-mode messages.
 #ifndef GAMEMODES_MODETEXT_H
 #define GAMEMODES_MODETEXT_H
 

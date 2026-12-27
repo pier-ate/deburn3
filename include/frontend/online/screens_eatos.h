@@ -1,6 +1,6 @@
 // The EA account terms / date-of-birth screens (src/frontend/online/eatos.cpp, 0x8DC60-0x90FC0):
 // C_vt_003ABF3C (slot 0 0x8F580, slot 1 0x90A80) enters the player's date of birth, C_vt_003AC02C
-// (slot 0 0x8E0C0) is a second terms screen. Layouts from the member offsets of the TU's functions.
+// (slot 0 0x8E0C0) is a second terms screen.
 #ifndef FRONTEND_ONLINE_SCREENS_EATOS_H
 #define FRONTEND_ONLINE_SCREENS_EATOS_H
 
@@ -62,7 +62,7 @@ public:
     char      m_padd8[0xdc - 0xd8];
     char      m_state;                  // +0xDC
     char      m_dd;                     // +0xDD
-    char      m_padde[0xe8 - 0xde];     // (p5x: up to the next screen of g_screenMgr)
+    char      m_padde[0xe8 - 0xde];     // (up to the next screen of g_screenMgr)
 };
 
 
@@ -83,7 +83,7 @@ public:
     bool IsFormValid();                 // 0x8EF30 (this EBX)
     void CheckForm();                   // 0x8EF10 (this EAX): shows whether the form is acceptable
     void FinishForm();                  // 0x8EEC0 (this EAX)
-    void Func_8E8D0();                  // 0x8E8D0 (this EAX; p457_flow: added, not decompiled yet)
+    void Func_8E8D0();                  // 0x8E8D0 (this EAX)
 
     char        m_confirm[0xc4 - 0x04]; // +0x04 the confirmation of the password
     SEaAccount *m_account;              // +0xC4

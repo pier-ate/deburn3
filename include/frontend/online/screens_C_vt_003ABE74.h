@@ -1,6 +1,5 @@
-// The online game-browser screen C_vt_003ABE74 (g_screenMgr+0x...; config/tu_split.csv tu 265,
-// 0xA9560-0xAB320). A table of up to ten sessions (m_entries) found through the lobby client's
-// game-list query, drawn as rows of five cells. Layout from the member offsets in the TU's functions.
+// The online game-browser screen C_vt_003ABE74 (0xA9560-0xAB320). A table of up to ten sessions (m_entries) found through the lobby client's
+// game-list query, drawn as rows of five cells.
 #ifndef FRONTEND_ONLINE_SCREENS_C_VT_003ABE74_H
 #define FRONTEND_ONLINE_SCREENS_C_VT_003ABE74_H
 
@@ -89,7 +88,7 @@ public:
     char              m_pad334[0x1524 - 0x334];     // +0x360 labels (Label(row * 5 + column))
     unsigned short   *m_rowText[9];                 // +0x1524
     char              m_pad1548[4];
-    unsigned short   *m_rowTextB[9];                // +0x154C (0x40-byte buffers; p454_fe)
+    unsigned short   *m_rowTextB[9];                // +0x154C (0x40-byte buffers)
     unsigned short   *m_1570;                       // +0x1570 (a 0x40-byte buffer)
     unsigned short   *m_1574;                       // +0x1574 the status text buffer (JoinText())
     char              m_pad1578[0x164c - 0x1578];
@@ -110,7 +109,7 @@ public:
     bool              m_done;                       // +0x1940 the query finished
     char              m_flag1941;                   // +0x1941
     char              m_state;                      // +0x1942
-    char              m_pad1943[0x1950 - 0x1943];   // (p5x: up to the next screen of g_screenMgr)
+    char              m_pad1943[0x1950 - 0x1943];   // (up to the next screen of g_screenMgr)
 };
 
 #define g_fe_463B70 IN_OBJECT(g_eventRequest, 0x80, int *)  // 0x00463B70
@@ -133,9 +132,8 @@ struct SOnlineFilter
 
 int  __cdecl CompareGameEntries(const void *a, const void *b);                             // 0xAA1F0
 
-// i5o: the callback's real parameter list (CLobbyClient::ListCallback, as ListGames 0x1BB370 calls it): fifteen
-// scalars. `kind`: low byte = video format (0x24 NTSC / 0x14 PAL), top byte = group; `cls`: low byte = distance
-// class 1..3, second byte stored at entry +0x48; flags bits 1, 2, 4 reject the session.
+// The callback that ListGames (0x1BB370) calls for each game of the lobby.
+// `kind`: low byte = video format (0x24 NTSC / 0x14 PAL), top byte = group; `cls`: low byte = distance class 1..3, second byte stored at entry +0x48; flags bits 1, 2, 4 reject the session.
 typedef bool (*OnlineAddGameFn)(const char *name, int id, int trackLo, unsigned value, int level, int players,
                                 int maxPlayers, int m_44, int kind, int cls, int trackHi, int m_28, int m_2c,
                                 unsigned char flags, COnlineScreen3ABE74 *screen);

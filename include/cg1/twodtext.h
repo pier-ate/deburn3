@@ -1,13 +1,8 @@
-// 2D library: the by-reference draw helpers of the text draw callbacks (esc176; names are placeholders).
-// Used by render2d_005 (0x1C2110, 0x1C2210, 0x1C5230, 0x1C5330) and hud/strikeout.cpp (StrikeScoreDraw 0x55400).
+// 2D library: small drawing helpers of the functions that draw text (render2d_005 0x1C2110, 0x1C2210, 0x1C5230, 0x1C5330 and
+// hud/strikeout.cpp's StrikeScoreDraw 0x55400).
 //
-// The callbacks pass their offsets BY REFERENCE to these helpers. An rvalue argument (`size * scale`,
-// `CVec2(0, 0)`, `Vec2(nx, ny)`) then lives in a reference temporary, and the draws' temporaries share one
-// slot (the game's zero origin reuses the first draw's slot; the outline's two ring temporaries and the zero
-// share one slot). Vec2 returns through a named local (VC7.1 has no NRVO), so its value is built in its own
-// slot and copied into the reference temporary with two integer moves, as the game does. The textured helpers
-// bind the texture after the offset argument is evaluated, so the offset product comes before the
-// Set2DTexture compare. Kept out of cg1/twod.h, which ~70 headers and TUs include.
+// Must keep taking the offsets by reference, and Vec2 must keep returning a named local: that decides how the callers
+// lay out their stack. Must stay out of cg1/twod.h, which many files include.
 #ifndef CG1_TWODTEXT_H
 #define CG1_TWODTEXT_H
 
@@ -27,8 +22,7 @@ inline void DrawStripRef(const CVec4 *colour, const CVec2 &origin, int n)
     Draw2DTexturedStrip(colour, &origin, g_2dCorners, n, g_2dUVs);
 }
 
-// esc678: DrawTexStrip / DrawTexRects are __forceinline (no out-of-line copies in the game; the whole-program
-// link called them from 0x1C2110 / 0x1C5230, both harness MATCHes).
+// The same with a texture. DrawTexStrip and DrawTexRects must stay __forceinline.
 __forceinline void DrawTexStrip(const CVec4 *colour, const CVec2 &origin, int n, C2DTexture *tex)
 {
     Set2DTexture(tex);

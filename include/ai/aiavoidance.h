@@ -1,7 +1,6 @@
-// The AI avoidance map and its owner (config/tu_split.csv tu 469, 0x16C370-0x1706A0; PS2 map names
-// CB3AIAvoidanceMap / CB3AIAvoidance). The avoidance object is embedded at CAIPlanner+0x2B0
-// (include/ai/aiplanner.h calls it CAILanePicker); the map is its base class. Names of fields are
-// placeholders.
+// How AI drivers avoid traffic and other cars (src/ai/ai_014.cpp). The space ahead is split into channels side by
+// side; CB3AIAvoidanceMap holds the risk of each, CB3AIAvoidance (derived from it) picks the direction to steer. The
+// object is embedded at CAIPlanner+0x2B0 (include/ai/aiplanner.h calls it CAILanePicker).
 #ifndef AI_AIAVOIDANCE_H
 #define AI_AIAVOIDANCE_H
 
@@ -13,7 +12,7 @@
 #include "vehicle/carentity.h"
 
 // A racer as the avoidance map reads it (the racer is also a car object: its world matrix is at
-// +0x10, its collision body at +0x50). TODO(merge): game/racers.h's CRacer.
+// +0x10, its collision body at +0x50). The same object as game/racers.h's CRacer.
 struct CAIAvoidProgress                 // CRaceProgress at racer+0x10D0 (game/racers.h)
 {
     char           m_pad0[0xC8];
@@ -58,10 +57,8 @@ struct __declspec(align(16)) CAIAvoidRacer
     char           m_pad27D9[0x27E0 - 0x27D9];
 };
 
-// Road-lane queries (ai_016; names are placeholders). 0x1742F0: from in EAX, lane and to on the
-// stack (ret 8), result in XMM0. 0x175390: seg in EAX, lane in ECX, two stack args (ret 8); declared
-// (lane, seg, ...) because all four game call sites set EAX before ECX (0x16DD46, 0x16DE52, 0x16FBF2,
-// 0x17551E; R9). 0x174880: lane in ECX, two stack args (ret 8).
+// Road-lane queries (ai_016): 0x1742F0 the length between two nodes, 0x175390 a point on the lane's edge, 0x174880 the
+// direction across the lane. AILanePoint must keep the order (lane, seg, ...): its callers set up seg first.
 float __stdcall AILaneLength(unsigned short from, CAISegHolder *lane, unsigned short to);
 void  __stdcall AILanePoint(CAISegHolder *lane, unsigned short seg, int side, CVec4 *out);
 void  __stdcall AILaneRight(CAISegHolder *lane, unsigned short seg, CVec4 *out);
@@ -78,7 +75,7 @@ extern float g_aiRiskScale;
 
 struct CRoadSeg;
 
-// A flow (traffic) car as CB3AIAvoidanceMap::CheckCrashingTraffic reads it (p321_ai): velocity at +0xB0
+// A flow (traffic) car as CB3AIAvoidanceMap::CheckCrashingTraffic reads it: velocity at +0xB0
 // (w = speed), world matrix pointer at +0x204, traffic driver slot at +0x242B. Also read through the racer's car (+0x2440).
 struct __declspec(align(16)) CAIFlowCar
 {
@@ -91,11 +88,12 @@ struct __declspec(align(16)) CAIFlowCar
 };
 
 struct CB3AIAvoidanceMap;
-// 0x16D420 (ai_014, not decompiled; ten stack arguments, ret 0x28): adds the swept box of a crashing car:
+// 0x16D420 (ai_014; ten stack arguments, ret 0x28): adds the swept box of a crashing car:
 // two world rows (p0/p1 are the translation rows of the matrix at the start and end of the sweep).
 void __stdcall AIAddSweptBox(CB3AIAvoidanceMap *map, int kind, float side, float dist, float cover,
                    CVec4 *p0, CVec4 *p1, CVec4 *at0, CVec4 *at1, const CVec4 *box);
 
+// The channels ahead of the car with the risk, the car or thing in the way, and the free space of each.
 struct __declspec(align(16)) CB3AIAvoidanceMap
 {
     CVec4          m_00;                // +0x00
@@ -123,23 +121,23 @@ struct __declspec(align(16)) CB3AIAvoidanceMap
     int  CalcRiskOfPosition(CAISegHolder *lane, unsigned short seg, const CVec4 *pos,
                             float *a, float *b, float *c);  // 0x16FB50 (this=ESI, lane=EBX, seg=EDI, ret 0x10)
 
-    // Free space (0..8) and cover value of a channel. p5x: inline functions, defined in ai_014.cpp, whose GenerateTarget is the only user; the
-    // out-of-line copies it calls are 0x16C370 / 0x16C390 (this=EAX, index=ECX). Second bodies FreeSpaceAt / CoverValueAt stood for them before.
+    // Free space (0..8) and cover value of a channel: inline functions, defined in ai_014.cpp, whose GenerateTarget is the only user (the
+    // copies it calls: 0x16C370 / 0x16C390, this=EAX, index=ECX).
     float GetFreeSpace(int i) const;
     float GetCoverValue(int i) const;
 
-    // Not decompiled.
     void CalculateCarPositionInMap();                   // 0x170260 (this=EBX)
     void CheckNoGoZones();                              // 0x16F6C0 (this on the stack, ret 4)
     void CheckCrashingTraffic();                        // 0x16EC70 (this=EDI)
-    void AddBox(const CMatrix *m, const CVec4 &v, bool a, bool b, int kind, const CVec4 *box);  // 0x16E5E0 (this=ESI, ret 0x18; b read as a byte, esc467)
-    void AddSpan(CRoadSeg *seg, unsigned short node, signed char risk, float cover, float c);   // 0x16F400 (this=EBX, seg=EAX, node=EDX, ret 0xC; p296)
+    void AddBox(const CMatrix *m, const CVec4 &v, bool a, bool b, int kind, const CVec4 *box);  // 0x16E5E0 (this=ESI, ret 0x18)
+    void AddSpan(CRoadSeg *seg, unsigned short node, signed char risk, float cover, float c);   // 0x16F400 (this=EBX, seg=EAX, node=EDX, ret 0xC)
     void __fastcall GetChannelRisk(int channel, float *a, float *b, float *c);    // 0x16FCD0 (this=ECX, channel=EDX, ret 0xC)
 };
 
 // 0x16F000 (ai_014): map on the stack, ret 4; the channel to aim at.
 int __stdcall AIFindBestChannel(CB3AIAvoidanceMap *map);
 
+// Picks the direction that avoids what is in the way, from the map.
 struct __declspec(align(16)) CB3AIAvoidance : CB3AIAvoidanceMap
 {
     CVec4          m_460;               // +0x460
@@ -162,11 +160,11 @@ struct __declspec(align(16)) CB3AIAvoidance : CB3AIAvoidanceMap
 
     bool Prepare();                                     // 0x16C3B0 (this=ECX)
     void Update();                                      // 0x16C450 (this=EAX)
-    void GenerateTarget();                              // 0x16C4B0 (this=ESI; not decompiled)
+    void GenerateTarget();                              // 0x16C4B0 (this=ESI)
 };
 
-// 0x1705F0 (this=ESI): resets one AI driver (callers 0x1A9EC0 and 0x1A9F00). `index` is unused: LTCG drops the argument,
-// but the callers' loops still count it up in a stack slot nothing reads (h13v: 0x1A9C50 17 -> 0).
+// 0x1705F0 (this=ESI): resets one AI driver (callers 0x1A9EC0 and 0x1A9F00). `index` is unused but must stay:
+// the callers' loops still count it.
 class CB3AICar;
 void ResetAIDriver(CB3AICar *self, int index);
 

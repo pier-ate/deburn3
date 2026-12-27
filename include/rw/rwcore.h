@@ -1,11 +1,6 @@
-// Minimal RenderWare 3.6 declarations. The game links an internal RW 3.6 build with no matching
-// SDK, so only what decompiled code uses is declared, with RW's real names where the evidence
-// supports them. RenderWare itself stays as extracted code (0x1D7030-0x20F9AE); its API is plain C
-// (cdecl, arguments pushed, caller-pop), even though it sits inside the LTCG image. Only the
-// fields the game touches directly are declared.
-// One header for what used to be include/cg1/rwcore.h (cameras and rasters, from the cg1
-// engine-services code) and include/rw/rwcore_min.h (vectors and the Xbox driver's state caches,
-// from the render TUs).
+// The part of RenderWare 3.6 (the graphics library, 0x1D7030-0x20F9AE) that the game's own code uses, with only the fields it
+// touches; the names are RenderWare's where they are known. Its functions are plain C (cdecl).
+// RenderWare's own source has its headers in include/renderware/.
 #ifndef RW_RWCORE_H
 #define RW_RWCORE_H
 
@@ -91,7 +86,7 @@ RwCamera *RwCameraSetViewWindow(RwCamera *camera, const RwV2d *viewWindow); // 0
 #define RwFrameGetMatrix(frame)  ((RwMatrix *)((char *)(frame) + 0x10))
 
 // ---------------------------------------------------------------------------------------------
-// Vectors and the RenderWare Xbox driver (from the render TUs).
+// Vectors and RenderWare's Xbox driver.
 
 extern "C" {
 

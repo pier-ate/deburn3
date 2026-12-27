@@ -1,10 +1,6 @@
 // Controller input: the pad device state, the per-slot pad queries (CPad), the menu repeat state,
 // and CInput, the input object at 0x004AE20C (a member of the game object, g_game+0x706C).
 //
-// One header for what were include/app/pad.h (CPad, CPadDevice), include/game/input.h (CInput)
-// and the CPadSlot/CPadDevice/CInput declarations of include/frontend/fecommon.h (CPadSlot was
-// CPad: device at +0x04, stride 0x188).
-//
 // CPad: one controller slot of CInput (slots at +0x518, stride 0x188), and the device state it
 // reads. The methods are the game's "control" queries: each reads one or more analogue values,
 // records the time of the last significant input and returns a float in XMM0 (clamped) or a bool.
@@ -13,9 +9,6 @@
 // the rumble.cfg tuning values drive (Input/rumble.cfg, registered by 0x1F7C0). Each player has
 // two motors: a "small" one driven by a timer (jolt type 0) and a "large" one with an amount, a
 // time and a fade (jolt type 1). The per-frame update is 0x17C50.
-//
-// Header order is address order for the out-of-line copies: MaxF (core/maths.h, 0x198E0) comes
-// before CPadRepeat::Update (0x19900) at the head of game_009.
 #ifndef GAME_INPUT_H
 #define GAME_INPUT_H
 
@@ -46,9 +39,8 @@ struct CPadDevice                       // 0x120 bytes
     // Pressed this frame (edge).
     bool  JustPressed(int i) const { return isDown[i] && !wasDown[i]; }
 
-    // Bounds-checked read and threshold test, used by the button loops. The two inline layers
-    // matter for XMM register choice (flags-investigation.md rule 18).
-    // h15c: the test sits in a bool, which puts the zero arm in front of the load (0x19A10, 12 -> 2).
+    // Bounds-checked read and threshold test, used by the button loops. Must stay two functions, with
+    // the range test in a bool (0x19A10).
     float Get(int i) const { bool valid = i >= 0 && i < kPadNumButtons; if (!valid) return 0.0f; return value[i]; }
     int   Down(int i) const;
 
@@ -63,7 +55,7 @@ struct CPadDevice                       // 0x120 bytes
 };
 
 #if defined(B3_HEADER_CONSTS) || defined(CORE_CONSTS_MATHCONSTS_H) || defined(B3_WHOLE_PROGRAM)
-#define kPadDeadZone 0.15f              // (q1x, q6x, q37x) a literal: only nine files have a 0.15 among their constants; all code reads app_005's, 0x384A80
+#define kPadDeadZone 0.15f              // a literal in most files; all code reads the one constant at 0x384A80
 #else
 const float kPadDeadZone = 0.15f;       // 0x384A80 (pool)
 #endif
@@ -72,8 +64,8 @@ inline int CPadDevice::Down(int i) const { return Get(i) > kPadDeadZone; }
 
 // MaxF (out-of-line copy 0x000198E0, game_009) is in include/core/maths.h.
 
-// The pad-repeat constants are const objects of the game: 0x384148-0x38415C holds the six of them beside g_menuButtons, outside the
-// compiler's constant pool. Only these two have to be read by name (0x19A10; the other four match as literals).
+// The pad-repeat constants are const objects of the game: 0x384148-0x38415C holds the six of them beside g_menuButtons.
+// These two must be read by name (0x19A10); the other four may be literals.
 extern const float g_k384148;           // 0x00384148  0.03f: press threshold
 extern const float g_k384150;           // 0x00384150  0.67f: delay before the first repeat
 
@@ -86,12 +78,9 @@ struct CPadRepeat                       // 12 bytes
     float last;                         // +0x4 previous value
     float timer;                        // +0x8 time to the next repeat
 
-    // Two definitions of one body (RULES R6e): Update is a plain function (game_009.cpp, 0x19900),
-    // called by the five repeating menu sites, whose caller keeps EDX/XMM5 across it; the four
-    // non-repeating sites (0x19E50) expand the header inline UpdateBody. Not noinline: a COMDAT
-    // copy clobbers every scratch register.
-    // value before dt (esc620): MSVC evaluates arguments right to left, so the stack dt is pushed
-    // before the caller computes `0.0f - x` into XMM1, as at 0x19C95 (CMenuInput::Update 28 -> 12).
+    // Must stay two definitions of one body: Update is a plain function (game_009.cpp, 0x19900) which the
+    // repeating menu directions call; the four that do not repeat (0x19E50) expand UpdateBody.
+    // `value` must come before `dt` (0x19C95).
     void Update(float value, float dt, int repeat);
     __forceinline void UpdateBody(float value, float dt, int repeat)
     {
@@ -155,7 +144,7 @@ struct CMenuInput                       // 0x17C bytes, at CPad+8
 
 extern const int g_menuButtons[31];     // 0x00384168 pad input per menu repeat slot
 
-#define g_timeNow IN_OBJECT(g_game, 0x7060, MATCH_VOLATILE float *)  // (volatile: the harness timer-TU drivers define it volatile; tried plain: ODR clash)     // 0x004AE200 (game clock; written by the timer)
+#define g_timeNow IN_OBJECT(g_game, 0x7060, MATCH_VOLATILE float *)  // must be volatile. 0x004AE200 (game clock; written by the timer)
 
 struct CPad
 {
@@ -204,10 +193,8 @@ struct CPad
     float Button17();                   // 0x00021080
     float Button18();                   // 0x000210E0
     float Button19Press();              // 0x00021140
-    // Two definitions of one body (RULES R6e): the header inline Button16 is expanded in
-    // CB3HUDLap::Update (0x51230); ClampedButton16 is the plain function at 0x000211B0
-    // (app_006.cpp; this=ECX, ret XMM0, clobbers XMM0/XMM1 only), called by CVehicle::Func_117F90
-    // (0x1180B9), which keeps 0.1f in XMM2 across the call.
+    // The same as the inline Button16, which CB3HUDLap::Update (0x51230) uses, as an ordinary function at 0x000211B0
+    // (app_006.cpp; this=ECX, ret XMM0), called by CVehicle::Func_117F90 (0x1180B9). Both must stay.
     float ClampedButton16();
     float Button16()
     {
@@ -229,7 +216,7 @@ enum
     kNumPlayers = 2,
 };
 
-// Per-port connection state at the start of CInput (placeholder: only `state` is known).
+// Per-port connection state at the start of CInput (only `state` is known).
 struct CPadPort                         // 0x20 bytes
 {
     int   state;                        // +0x00 2 = device inserted
@@ -276,8 +263,7 @@ struct CInput
     bool MenuRight(char player);                        // 0x00017910 rep 1
     bool MenuPressed19(char player);                    // 0x00017950
     bool MenuPressed10(char player);                    // 0x00017990
-    // Declared (edge, player): register arguments are set up in reverse declaration order (R9),
-    // and the game's callers load AL (player) before BL (edge) (0x8DB53: or al,0xff; mov ebx,1).
+    // Must take (edge, player) in this order (0x8DB53), unlike the other queries.
     bool ButtonAPressed(bool edge, char player);        // 0x000179D0 (value 12), sets m_b38
     bool MenuPressed12(char player);                    // 0x00017A70
     bool MenuPressed13(char player);                    // 0x00017AB0
@@ -297,10 +283,10 @@ struct CInput
     void  ReleasePlayers();                             // 0x00021920 (this=EDI)
     void  ReleasePlayer(char player);                   // 0x000219C0 (this=EDI, player=BL)
     void  Poll();                                       // 0x00021A50 (this=EDI), tail-calls Update
-    void  PollDevices();                                // 0x001B57E0 (this=EDI), low-level input TU
+    void  PollDevices();                                // 0x001B57E0 (this=EDI), in src/cg1/input/
 
     // Send one player's motor levels to their pad (inlined into 0x21920, 0x219C0, 0x21B40).
-    __forceinline void SendRumble(int player)   // esc679: no out-of-line copy in the game
+    __forceinline void SendRumble(int player)   // must be expanded everywhere
     {
         if (m_b3b[player] && UpdateRumble(player)) {
             int pad = padOfPlayer[player];
@@ -310,7 +296,7 @@ struct CInput
             }
         }
     }
-    void  SetRumbleEnabled(bool on);                    // 0x001B57A0 (this=EDI, on=AL), low-level input TU
+    void  SetRumbleEnabled(bool on);                    // 0x001B57A0 (this=EDI, on=AL), in src/cg1/input/
 
     bool CanRumble(char player, unsigned mask)
     {

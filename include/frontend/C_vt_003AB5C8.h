@@ -1,5 +1,5 @@
 // Widget C_vt_003AB5C8 (g_widgetMgr+0x6548, size 0xd8): a 3 x 3 grid of labelled entries
-// (text pairs built from the settings tables at 0x44D170) with a background panel. (W4D)
+// (text pairs built from the settings tables at 0x44D170) with a background panel.
 #ifndef FRONTEND_C_VT_003AB5C8_H
 #define FRONTEND_C_VT_003AB5C8_H
 

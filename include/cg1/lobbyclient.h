@@ -1,11 +1,10 @@
 // EA online lobby client (vtable 0x3AC6F8, 53 slots), embedded in the net session at +0x937C
-// (0x57BCFC). Its virtual methods live in 0x1B9090-0x1BC900; the non-virtual leaderboard query
-// wrappers in 0x1BD0E0-0x1BD370 (tu 536). The only lobby-client declaration: include/net/
-// netsession_min.h includes it (its older minimal view was merged here).
+// (0x57BCFC): the game's connection to EA's online lobby (log in, rooms, games, chat, leaderboards, news). Below it also
+// the functions of EA's library (src/eaonline/) it calls.
 #ifndef CG1_LOBBYCLIENT_H
 #define CG1_LOBBYCLIENT_H
 
-// EA's non-LTCG online library (0x210000-0x221000): plain cdecl. A rank (leaderboard) query
+// EA's online library (0x210000-0x221000): plain cdecl. A rank (leaderboard) query
 // object; selectors are four-character codes.
 struct RankQueryT;
 struct LobbyApiRefT;
@@ -23,13 +22,13 @@ void RankQueryDestroy(RankQueryT *query);                                     //
 int  RankQueryCount(RankQueryT *query);                                       // 0x21AC60
 int  RankQueryGetFlags(RankQueryT *query, int entry, unsigned *flags);        // 0x21ABF0
 int  RankQueryGetField(RankQueryT *query, int column, int entry, char *buf, int size); // 0x21ACA0
-int  RankQueryFunc_21AD80(RankQueryT *query, int a, int b);                       // 0x21AD80 (p355: added, placeholder name; cdecl, called (q, 0, -0x5b))
+int  RankQueryFunc_21AD80(RankQueryT *query, int a, int b);                       // 0x21AD80 (called (q, 0, -0x5b))
 
 // Tagged "KEY=value" text records.
 int  TagFieldSetNumber(char *buf, int size, const char *tag, int value);      // 0x213630
 int  TagFieldSetString(char *buf, int size, const char *tag, const char *value); // 0x213970
 int  TagFieldSetDate(char *buf, int size, const char *tag, unsigned value);  // 0x213C50
-int  TagFieldSetFlags(char *buf, int size, const char *tag, unsigned value);    // 0x2136E0 (r3_cg1: added, placeholder name)
+int  TagFieldSetFlags(char *buf, int size, const char *tag, unsigned value);    // 0x2136E0
 
 // The lobby connection: sends a four-character command with a tagged record.
 int  LobbyApiRequest(LobbyApiRefT *lobby, int command, const char *record, LobbyCallbackT callback,
@@ -37,8 +36,8 @@ int  LobbyApiRequest(LobbyApiRefT *lobby, int command, const char *record, Lobby
 
 // HTTP transfers (news and web text).
 struct ProtoHttpRefT;
-ProtoHttpRefT *ProtoHttpCreate(int bufSize);                                  // 0x219020 (W4C: added)
-int  ProtoHttpGet(ProtoHttpRefT *http, const char *url, int mode);            // 0x219570 (W4C: added)
+ProtoHttpRefT *ProtoHttpCreate(int bufSize);                                  // 0x219020
+int  ProtoHttpGet(ProtoHttpRefT *http, const char *url, int mode);            // 0x219570
 void ProtoHttpDestroy(ProtoHttpRefT *http);                                   // 0x2190B0
 void ProtoHttpUpdate(ProtoHttpRefT *http);                                    // 0x2190E0
 int  ProtoHttpStatus(ProtoHttpRefT *http, int selector);                      // 0x219930
@@ -78,15 +77,16 @@ enum
 
 enum { LOBBY_RECORD_SIZE = 0x400 };
 
-// Shared lobby state owned by the lobby client's own file.
+// The buffer the lobby client builds its records in.
 extern char        *g_lobbyRecord;         // 0x49F548, LOBBY_RECORD_SIZE bytes
 
-struct SLobbyPlayer                        // 0x64 bytes
+struct SLobbyPlayer                        // a player in a lobby game, 0x64 bytes
 {
     int  m_id;                             // +0x00
     char m_name[0x60];                     // +0x04
 };
 
+// A game in the lobby.
 struct SLobbyGame
 {
     char m_pad00[4];
@@ -115,9 +115,9 @@ enum ELobbyRequestStatus
     LOBBYREQ_DONE    = 2,
 };
 
-// r4_cg1 additions: callback and record types of the new slots.
+// Callback and record types of the slots.
 typedef void (*LobbyListenerT)(int, int);
-// Slots 18 callback (0x1BB5B0): one player-list entry.
+// Slot 18 callback (0x1BB5B0): one player-list entry.
 typedef void (*LobbyPlayerListCb)(const char *name, int id, bool self, int, int, int, const char *, bool last, void *user);
 // The game description the screens hand to slot 42 (0x1BC3A0) and read back from slot 44 (0x1BC640).
 struct SLobbyGameParams
@@ -167,6 +167,7 @@ struct SLobbyCreateParams
     int         m_leaveArg;             // +0x38
 };
 
+// The lobby client. Most requests end later: GetRequestStatus says how, once a frame's UpdateState has seen the answer.
 class CLobbyClient
 {
 public:
@@ -175,13 +176,10 @@ public:
     typedef bool (*BuddyListCb)(int id, const char *name, int a, int b, bool last, void *ctx);
     typedef void (*NewsHookT)(int ok, const char *record, int arg);
 
-    // The 53 slots of vtable 0x3AC6F8, in order, bodies in C_vt_003AC6F8.cpp (q28x: slots 1, 2, 4, 7, 8, 10, 12-14, 18, 19, 28, 37-39, 42,
-    // 44-48 and 50 were VfnNN placeholders without a body next to a plain member with the real one, so CNetSession's per-frame poll through
-    // slot 2 did nothing in a linked game). Calls on `g_netSession.m_lobby` itself are direct, as in the game; through a `CLobbyClient *`
-    // they go through the table unless they are written `lobby->CLobbyClient::F()`.
+    // The 53 slots of vtable 0x3AC6F8, in order, bodies in C_vt_003AC6F8.cpp. Calls on `g_netSession.m_lobby` itself are direct, as in
+    // the game; through a `CLobbyClient *` they go through the table unless they are written `lobby->CLobbyClient::F()`.
     virtual void Reset(int unused);     // slot 0, 0x1B9090 (ret 4)
-    // Slots 1, 7 and 14 are inline: the linker folds them into equal functions of other files (out of line in C_vt_003AC6F8.cpp it kept
-    // that file's copies of 7 and 14 instead of the game's).
+    // Slots 1, 7 and 14 must stay inline: the linker folds them into equal functions of other files.
     virtual void Slot1() {}             // slot 1: empty (0x20CD0)
     virtual int  UpdateState();         // slot 2, 0x1BA110: the per-frame poll, returns the request status
     virtual int  GetRequestStatus();    // slot 3 (+0x0C), 0x1B99D0
@@ -194,11 +192,11 @@ public:
     virtual int  OpenSession(const char *name, int port);   // slot 8, 0x1BA970 (ret 8)
     virtual int  Logout();              // slot 9, 0x1BAA40
     virtual void Login(const char *name, const char *pass, int unused);     // slot 10, 0x1BA7E0 (ret 0xC): 'NAME'/'PASS'/'TOS' then the 'GTAG' session send
-    virtual int  CreateIdentGame(const SLobbyCreateParams *params);   // slot 11, 0x1BAAF0 (ret 4, p166_cg1): 'gcre' (same parameters as CreateGame)
+    virtual int  CreateIdentGame(const SLobbyCreateParams *params);   // slot 11, 0x1BAAF0 (ret 4): 'gcre' (same parameters as CreateGame)
     virtual int  Join(const struct SLobbyRequest *request);     // slot 12, 0x1BAD70 (ret 4; frontend/online/onlinefe.h has SLobbyRequest)
     virtual void Func_1BAF70();         // slot 13, 0x1BAF70
     virtual int  Slot14() { return GetRequestStatus(); }    // slot 14: GetRequestStatus() through the table (0x1213A0)
-    virtual int  ListGamesRange(int first, int count, int unused, LobbyGameListCb cb, void *ctx);   // slot 15, 0x1BB040 (ret 0x14, p156_cg1)
+    virtual int  ListGamesRange(int first, int count, int unused, LobbyGameListCb cb, void *ctx);   // slot 15, 0x1BB040 (ret 0x14)
     virtual void Vfn16();               // slot 16, 0x1BB690
     virtual int  Vfn17(int index, PlayerListCb cb, void *ctx);  // slot 17, 0x1BB4B0 (ret 0xC): one list entry to cb
     virtual int  ListPlayers(int first, int last, LobbyPlayerListCb cb, void *ctx);   // slot 18, 0x1BB5B0 (ret 0x10)
@@ -226,7 +224,7 @@ public:
     virtual void *GetRoom(int index);   // slot 40, 0x1BC380 (+0x274, 16 bytes each)
     virtual bool IsGameOwner();         // slot 41 (+0xA4), 0x1BC7D0: m_game->m_owner == m_userName
     virtual void SetGameParams(const SLobbyGameParams *params);   // slot 42, 0x1BC3A0 (ret 4): 'gset' USERPARAMS
-    virtual int  CreateGame(const struct SLobbyCreateParams *params);   // slot 43, 0x1BC480 (ret 4, p158_cg1)
+    virtual int  CreateGame(const struct SLobbyCreateParams *params);   // slot 43, 0x1BC480 (ret 4)
     virtual int  GetGameParams(SLobbyGameParams *out);   // slot 44, 0x1BC640 (ret 4)
     virtual void GetGameInfo(struct SLobbyGameInfo *out);   // slot 45, 0x1BC710 (ret 4)
     virtual int  StartListGames(int count, int room, bool async, void *cb, int arg);   // slot 46, 0x1BB1E0 (ret 0x14): 'gsea' request
@@ -238,8 +236,7 @@ public:
     virtual void *GetRoomInfo();        // slot 51, 0x1BC9F0 (m_room + 0x1C)
     virtual bool IsConnected();         // slot 52, 0x1BC7F0
 
-    // Former placeholders of the named slots (non-virtual, never defined in the game source; kept
-    // so older harness stub lists still compile).
+    // Not in the game: old names of the slots above, declared only for the test drivers in harness/.
     void Vfn00(); void Vfn03(); void Vfn06(); void Vfn09(); void Vfn20(); void Vfn21(); void Vfn22();
     void Vfn23(); void Vfn24(); void Vfn25(); void Vfn26(); void Vfn27(); void Vfn29(); void Vfn30();
     void Vfn31(); void Vfn32(); void Vfn33(); void Vfn34(); void Vfn35(); void Vfn36(); void Vfn40();
@@ -248,16 +245,15 @@ public:
     void Vfn18(); void Vfn19(); void Vfn28(); void Vfn37(); void Vfn38(); void Vfn39(); void Vfn42(); void Vfn44(); void Vfn45();
     void Vfn46(); void Vfn47(); void Vfn48(); void Vfn50();
 
-    int  CancelRequest();               // 0x1BB020 (this=EAX); returns the ICF'd getter 0x1B35F0's value (request+0x18, the result count; 0 without a request) (p526_fe: was void)
-    void RegisterAccount(const struct SLobbyAccount *account);   // 0x1BA310 (this=ESI, account=EDI; p158_cg1): 'accc' request
+    int  CancelRequest();               // 0x1BB020 (this=EAX); returns 0x1B35F0's value (request+0x18, the result count; 0 without a request)
+    void RegisterAccount(const struct SLobbyAccount *account);   // 0x1BA310 (this=ESI, account=EDI): 'accc' request
     int  GetFreeSlots();                // 0x1BCA00 (this=EAX): 0 unless connected to a game
 
-    // r4_cg1 additions (placeholder names).
+    // Steps and checks of the per-frame poll and other helpers.
     bool CheckJoined();                 // 0x1B9EE0 (this=ESI): waits for our name to show up in m_request's game
-    bool ProcessLoginState();           // 0x1B9C80 (this=ESI; harness stand-in only)
+    bool ProcessLoginState();           // 0x1B9C80 (this=ESI): the steps of a login (LoginState below)
 
-    // r1_cg1 additions (placeholder names). Non-virtual helpers of C_vt_003AC6F8.cpp.
-    bool PlayersChanged();              // 0x1B98A0 (this on the stack, ret 4; harness stand-in only)
+    bool PlayersChanged();              // 0x1B98A0 (this on the stack, ret 4)
     int  SendGameLeave();               // 0x1B9970 (this=ESI): 'glea' for m_game, always 2
     bool PollPlugState();               // 0x1B9A10 (this=ESI): cable-unplugged counter, logs out after 10 polls
     bool NotifyPlayersChanged();        // 0x1BA0E0 (this=ESI): PlayersChanged() then the players callback (-1, arg)
@@ -279,14 +275,13 @@ public:
     void ReportPlayer(const char *persona, int feedback);             // 0x1BD630 (feedback=EAX, this on the stack)
     int  ReceiveWebText();                                              // 0x1BD6F0
     void FreeWebText();                                                 // 0x1BD830
-    bool GetPlayerPing(const char *name, int *out);                     // 0x1BB530 (this=EDI, ret 8; W4C: added, placeholder name)
-    void GetConfigUrl(char *buf, int size);                             // 0x1BA710 (this=ESI, ret 8; 'conf' text; W4C: added)
-    void GetTosUrl(char *buf, int size);                                // 0x1BA6A0 (this=ESI, ret 8; r2_cg1: added, 'TOSAC_URL' of the 'conf' text)
-    void SendSpam(bool agreed, bool accepted);                          // 0x1BA620 (this=ESI, agreed=EDX, accepted=ECX; esc122: declared in the SPAM flag order, the only call site sets ECX up first)
-    bool HandleSessionDrop();                                           // 0x1B9A60 (this=ESI; r2_cg1: added, placeholder name)
-    bool CheckSelfPresent();                                            // 0x1B9AD0 (this=ESI; r2_cg1: added, placeholder name)
-    bool DispatchListDone();                                            // 0x1B9C10 (this=ESI; r2_cg1: added, placeholder name)
-    // r3_cg1 additions (placeholder names).
+    bool GetPlayerPing(const char *name, int *out);                     // 0x1BB530 (this=EDI, ret 8)
+    void GetConfigUrl(char *buf, int size);                             // 0x1BA710 (this=ESI, ret 8; 'conf' text)
+    void GetTosUrl(char *buf, int size);                                // 0x1BA6A0 (this=ESI, ret 8; 'TOSAC_URL' of the 'conf' text)
+    void SendSpam(bool agreed, bool accepted);                          // 0x1BA620 (this=ESI, agreed=EDX, accepted=ECX); must keep this order of the parameters
+    bool HandleSessionDrop();                                           // 0x1B9A60 (this=ESI)
+    bool CheckSelfPresent();                                            // 0x1B9AD0 (this=ESI)
+    bool DispatchListDone();                                            // 0x1B9C10 (this=ESI)
     bool CheckSelfListed();             // 0x1BA050 (this=ESI): leaves the game once our id is missing from m_request's list
     bool CheckKicked();                 // 0x1B9B40 (this=ESI): leaves the game once our name is missing from the player list
     int  UnlockGame();                                                  // 0x1BD870
@@ -378,7 +373,7 @@ typedef char CheckSize_CLobbyClient[sizeof(CLobbyClient) == 0x4D0 ? 1 : -1];   /
 // rank queries) and the game-leave one (0x1BAF10).
 void LobbyCallback(LobbyApiRefT *lobby, int event, void *user);
 void LobbyGameCallback(LobbyApiRefT *lobby, int event, void *user);
-void LobbyOptsCallback(LobbyApiRefT *lobby, int event, void *user);       // 0x1BA230 (r4_cg1: reply of the 'accc' request, OPTS room names)
+void LobbyOptsCallback(LobbyApiRefT *lobby, int event, void *user);       // 0x1BA230 (reply of the 'accc' request, OPTS room names)
 
 // An event as the lobby library hands it to the callbacks (the `event` argument is its address).
 struct SLobbyEvent
@@ -389,33 +384,32 @@ struct SLobbyEvent
     const char *m_record;               // +0x10 tagged reply record
 };
 
-void NullFunction();                    // 0x020CD0 (src/app/app_003.cpp: the empty ICF-folded function, passed as the ignore callback)
+void NullFunction();                    // 0x020CD0 (src/app/app_003.cpp: the game's empty function, passed as the callback when the answer doesn't matter)
 int  LobbyTranslateError(int code);     // 0x1BCA20 (code=ECX): lobby error code -> client status
 void LobbyOnlineCallback(LobbyApiRefT *lobby, int event, void *user);   // 0x1BBF20
-void LobbyOnlineInfoCallback(LobbyApiRefT *lobby, int event, void *user);   // 0x1BBD90 (p156_cg1: reply of the follow-up gget)
+void LobbyOnlineInfoCallback(LobbyApiRefT *lobby, int event, void *user);   // 0x1BBD90 (reply of the follow-up gget)
 void LobbyPlayCallback(LobbyApiRefT *lobby, int event, void *user);     // 0x1B9210
-void LobbyMsgCallback(LobbyApiRefT *lobby, int event, void *user);      // 0x1B9230 (p238_cg1: queues 'T' number lists / hands text to the buddy callback)
-void LobbyEventTrace(LobbyApiRefT *lobby, const SLobbyEvent *ev);       // 0x020CD0 (the ICF-folded empty function, called with two arguments here)
-void LobbyRoomCallback(LobbyApiRefT *lobby, int event, void *user);     // 0x1BA4B0 (r1_cg1: reply with 'ROOM')
-void LobbyJoinCallback(LobbyApiRefT *lobby, int event, void *user);     // 0x1BAD10 (r1_cg1: reply with 'NAME')
-// 0x1B8EF0 (out=EBX, str=EAX; r1_cg1): "a,b,c,..." -> nine integers.
+void LobbyMsgCallback(LobbyApiRefT *lobby, int event, void *user);      // 0x1B9230 (queues 'T' number lists / hands text to the buddy callback)
+void LobbyEventTrace(LobbyApiRefT *lobby, const SLobbyEvent *ev);       // 0x020CD0 (the same empty function, called with two arguments here; debug output that was taken out)
+void LobbyRoomCallback(LobbyApiRefT *lobby, int event, void *user);     // 0x1BA4B0 (reply with 'ROOM')
+void LobbyJoinCallback(LobbyApiRefT *lobby, int event, void *user);     // 0x1BAD10 (reply with 'NAME')
+// 0x1B8EF0 (out=EBX, str=EAX): "a,b,c,..." -> nine integers.
 void LobbyParseInts(int *out, const char *str);
-// 0x1B8FD0 (out=EBX, str=EAX; r3_cg1): the same for three integers, all -1 for an empty string.
+// 0x1B8FD0 (out=EBX, str=EAX): the same for three integers, all -1 for an empty string.
 void LobbyParseInts3(int *out, const char *str);
-// 0x1B90F0 / 0x1B9180 (r3_cg1): server push callbacks ('kick'/'newsw'; 'disc').
+// 0x1B90F0 / 0x1B9180: server push callbacks ('kick'/'newsw'; 'disc').
 void LobbyPushCallback(LobbyApiRefT *lobby, int event, void *user);
 void LobbyDiscCallback(LobbyApiRefT *lobby, int event, void *user);
 void LobbyCountCallback(LobbyApiRefT *lobby, int event, void *user);    // 0x1BB310
-// r2_cg1 additions (placeholder names).
 void LobbyIdentCallback(LobbyApiRefT *lobby, int event, void *user);    // 0x1BAA70 (reply with 'IDENT' and 'NAME')
 void LobbyNewCallback(LobbyApiRefT *lobby, int event, void *user);      // 0x1BC310 (success code is 'new0' + m_46c)
-// 0x1BA900: a session-level completion callback (pinned: the library calls it).
+// 0x1BA900: a session-level completion callback (called by the library).
 void LobbySessionCallback(int a, int b, int status, CLobbyClient *client);
 // 0x1B8E80 / 0x1B8F60 (stdcall, ret 8): "%d," joined into `out` for nine / three integers.
 void __stdcall LobbyFormatInts9(const int *values, char *out);
 void __stdcall LobbyFormatInts3(const int *values, char *out);
 
-// The online library's memory hooks, called from the (non-LTCG) EA library: cdecl.
+// The online library's memory hooks, called from EA's library.
 extern "C" void  DirtyMemFree(void *mem);     // 0x1B9050
 extern "C" void *DirtyMemAlloc(int size);     // 0x1B9070
 
@@ -423,31 +417,29 @@ extern "C" {
 void LobbyApiDestroySession(void *session);                     // 0x21B0A0
 void LobbyApiLogout(LobbyApiRefT *lobby, int flags);            // 0x216190
 void LobbyApiSetPlayInfo(struct LobbyApiRoomT *info, const char *record);       // 0x216810 (LobbyApiRoomDecode in src/eaonline/lobbyapi.cpp)
-void LobbyApiCancel(void *request);                             // 0x1B35F0 (ICF-folded no-op getter)
+void LobbyApiCancel(void *request);                             // 0x1B35F0 (the linker folded it into an equal getter, LobbyRequestGetId below)
 int  _stricmp(const char *a, const char *b);
 const char *TagFieldFind(const char *record, const char *tag);   // 0x2134B0 (also cg1/netconn.h)
 int  TagFieldGetNumber(const char *field, int defval);          // 0x213DA0
 struct LobbyInfoT;
-LobbyInfoT *LobbyApiGetInfo(LobbyApiRefT *lobby, int tag);       // 0x216460 (r1_cg1: also declared in frontend/online/screens_C_vt_003ABF34.h)
-void LobbyApiCloseList(LobbyApiRefT *lobby, int kind, void *handle);   // 0x2163B0 (r1_cg1: placeholder)
-void LobbyApiDelHandler(LobbyApiRefT *lobby, int id);             // 0x2162F0 (r1_cg1: placeholder)
-void LobbyApiDestroy(LobbyApiRefT *lobby);                      // 0x216EF0 (r1_cg1: placeholder)
-void LobbyTrackerFree(void *p);                                     // 0x21BC30 (r1_cg1: placeholder)
-// EA's list behind CLobbyClient::m_3f0 (placeholder names): count at +0x14, entries at +0x40.
+LobbyInfoT *LobbyApiGetInfo(LobbyApiRefT *lobby, int tag);       // 0x216460
+void LobbyApiCloseList(LobbyApiRefT *lobby, int kind, void *handle);   // 0x2163B0
+void LobbyApiDelHandler(LobbyApiRefT *lobby, int id);             // 0x2162F0
+void LobbyApiDestroy(LobbyApiRefT *lobby);                      // 0x216EF0
+void LobbyTrackerFree(void *p);                                     // 0x21BC30
+// EA's list behind CLobbyClient::m_3f0: count at +0x14, entries at +0x40.
 int  LobbyListUpdate(void *list);                               // 0x21C310
 int  LobbyListCount(void *list);                                // 0x21C230
 typedef int (*LobbyListFilterT)(void *ctx, void *list, const int *entry);
-void LobbyListSetFilter(void *list, int a, int b, LobbyListFilterT filter);   // 0x21C2A0 (r3_cg1: added, placeholder)
+void LobbyListSetFilter(void *list, int a, int b, LobbyListFilterT filter);   // 0x21C2A0
 void *LobbyListGet(void *list, int index);                      // 0x21C240 (0 when out of range)
-// r2_cg1 additions (placeholder names).
 int  LobbyListAdvance(void *list, int advance);                 // 0x21C2D0 (bumps list+8 if `advance`; list+8 > 0)
-int  LobbyRequestGetId(void *request);                          // 0x1B35F0 (ICF-folded getter of request+0x18; same address as LobbyApiCancel)
+int  LobbyRequestGetId(void *request);                          // 0x1B35F0 (request+0x18; same address as LobbyApiCancel)
 struct SSessionError { int m_w[5]; };                           // 0x14 bytes; +0x0C = error code
 void LobbySessionGetInfo(void *session, SSessionError *out);   // 0x21B100
 int  LobbySessionGetState(void *session);                          // 0x21B0F0
 typedef void (*LobbySessionCallbackT)(int a, int b, int status, CLobbyClient *client);
 int  LobbySessionSend(void *session, int id, const char *record, LobbySessionCallbackT cb, void *user);   // 0x21B5D0
-// r4_cg1 additions (placeholder names).
 void LobbyApiUpdate(LobbyApiRefT *lobby);                       // 0x217360
 void *LobbySessionCreate(LobbyApiRefT *lobby, const char *name);   // 0x21B560
 int  LobbySessionGetResult(void *session, int id);               // 0x21B0D0 (0 = ok)
@@ -457,18 +449,18 @@ int  LobbyTrackerGetRowSize(void *op, int which);                          // 0x
 // Library sort/filter callbacks over entries with a tagged header (+8): 0x1BBB20, 0x1BC8E0.
 int LobbyEntryIsBuddy(void *ctx, void *list, const int *entry);
 int LobbyCompareEntries(void *ctx, void *list, const char *a, const char *b);
-extern struct LobbyApiRoomT g_lobbyPlayInfo;    // 0x49F550 (p8x) the record of the game being played (eaonline/lobbyroom.h, 0x4E0 bytes)
+extern struct LobbyApiRoomT g_lobbyPlayInfo;    // 0x49F550 the record of the game being played (eaonline/lobbyroom.h, 0x4E0 bytes)
 extern int  g_lobbyMsgCount;            // 0x49FA30
-extern char g_lobbyMessages[8][0x80];   // 0x49F148 (i4s: the real start of the queue, 8 texts up to g_lobbyRecord 0x49F548)
+extern char g_lobbyMessages[8][0x80];   // 0x49F148 (the queue: 8 texts, up to g_lobbyRecord 0x49F548)
 
-// p115 additions (0x1BA500 session callback; placeholder-named library calls).
+// The login's session callback, and more of EA's library.
 void LobbyLoginCallback(int a, int b, int status, CLobbyClient *client);   // 0x1BA500
 extern "C" {
 void *LobbyTrackerCreate(LobbyApiRefT *lobby, int kind);        // 0x21BBA0
 int  LobbyTrackerGetRows(void *tracker);                          // 0x21BEA0
-int  LobbyTrackerSetColumn(void *tracker, int kind, const char *name);   // 0x21BD40 (p424_mix: ECX forwarded from 0x213970; 0 = accepted)
+int  LobbyTrackerSetColumn(void *tracker, int kind, const char *name);   // 0x21BD40 (0 = accepted)
 void LobbyTrackerReset(void *tracker);                          // 0x21BC20
-int  LobbyTrackerGetCell(void *tracker, int a, int index, char *buf, int size);   // 0x21BE40 (p472_fe: cdecl, non-LTCG; 0 = no entry)
+int  LobbyTrackerGetCell(void *tracker, int a, int index, char *buf, int size);   // 0x21BE40 (0 = no entry)
 void LobbyTrackerSetView(void *tracker, const char *kind);      // 0x21BC50
 void *LobbyApiOpenList(LobbyApiRefT *lobby, int kind, int a, int b);   // 0x216330
 void LobbyListClear(void *list);                                // 0x21C070

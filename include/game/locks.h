@@ -6,7 +6,7 @@ struct CLock
 {
     int busy;                           // +0x0 0 free, -1 taken, > 0 frames until it is free (CStatusTable::Update counts down)
     int owner;                          // +0x4 -1 = anyone, else the table mode that may take it
-    int size;                           // +0x8 bytes at value (p8x: was `pad`)
+    int size;                           // +0x8 bytes at value
     int value;                          // +0xC the buffer's address
 
     int TryAcquire(int id);             // 0x00018BB0 (this=ECX, id=EDX)

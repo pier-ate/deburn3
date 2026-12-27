@@ -1,6 +1,6 @@
-// Per-player 3D-audio listener control (vtable 0x3AD188, src/audio/C_vt_003AD188.cpp). Two static
-// instances at 0x00411E80 and 0x00411E9C (CAudioGame+0x3D60/+0x3D7C, audio/audiogame.h), one per
-// local player. Names are placeholders.
+// The point in the world from which a local player hears it (vtable 0x3AD188, src/audio/C_vt_003AD188.cpp). Two static
+// instances at 0x00411E80 and 0x00411E9C (CAudioGame+0x3D60/+0x3D7C, audio/audiogame.h). Also the volumes of the groups of
+// streams.
 #ifndef AUDIO_LISTENER_H
 #define AUDIO_LISTENER_H
 
@@ -9,7 +9,7 @@
 
 class CPlayerFlow;                      // race/playerflow.h
 
-// The engine-side listener the control drives (layout from 0x13FA60; placeholder).
+// The audio engine's listener.
 struct CSoundListener
 {
     char          pad00[0x3C];
@@ -27,12 +27,12 @@ struct CSoundListener
 };
 
 // The sound manager's current listener, 0x0040B840 (g_soundMgr+0x530, inside m_banks' bytes).
-// TODO(header): a CSoundMgr field.
 inline CSoundListener *CurrentListener()
 {
     return *(CSoundListener **)&g_soundMgr.m_banks.m_pad[0x4C];
 }
 
+// Moves the engine's listener with the player's camera.
 class C_vt_003AD188
 {
 public:
@@ -47,7 +47,7 @@ public:
     float           m_18;               // +0x18
 };
 
-extern C_vt_003AD188 g_listenerCtl[2];       // 0x00411E80, 0x00411E9C (p21_aud)
+extern C_vt_003AD188 g_listenerCtl[2];       // 0x00411E80, 0x00411E9C
 
 
 // Stream-group level selection (0x0013F840, this=EAX, called from 0x13F610 with the pointer on its
@@ -56,7 +56,7 @@ struct SStreamGroupDef                       // 12 bytes, g_streamGroupDefs[trac
 {
     float         level;                     // +0x00
     float         volume;                    // +0x04
-    unsigned char exclusive;                 // +0x08 (q18x: no named padding: the start-up function 0x2BC0F0 leaves the three bytes alone)
+    unsigned char exclusive;                 // +0x08 (must not be followed by named padding: the start-up function 0x2BC0F0 leaves the three bytes alone)
 };
 struct SStreamGroupOut { float level, volume; };
 struct SStreamGroupSet

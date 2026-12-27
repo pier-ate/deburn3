@@ -1,11 +1,7 @@
-// Minimal declarations for the EA online SDK (DirtySock family) and its voice module, as called
-// from Criterion's game code. Only what the decompiled game code needs; the SDK itself is not
-// decompiled (docs/research/text-regions.md: 0x210710-0x2276E9 is the SDK, 0x241FE0-0x243215 the
-// voice module that wraps XHV).
+// What the game's own code calls of EA's online library (DirtySock, 0x210710-0x2276E9, src/eaonline/) and of its voice module
+// (0x241FE0-0x243215), which wraps the Xbox voice library XHV.
 //
-// Every entry point is called with standard cdecl conventions (arguments pushed, caller pops),
-// even though both blocks are LTCG code. Harness stand-ins must therefore be pinned
-// (harness/common/pin.h).
+// Every entry point has the plain cdecl calling convention.
 //
 // Names follow DirtySock's public API where the evidence supports them; see
 // docs/research/wave1-net.md for the evidence and the confidence of each name.

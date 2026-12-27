@@ -1,5 +1,5 @@
-// The water/graphics view block shared by the render TUs (src/render/water.cpp, 0x3D9E0-0x42B00).
-// Placeholder names; offsets are from the disassembly.
+// The passes that draw a view (src/render/water.cpp): the block of matrices and shader constants of the current view, the
+// environment cube maps the cars reflect, the bloom, the blur at speed and the water textures.
 #ifndef RENDER_WATER_H
 #define RENDER_WATER_H
 
@@ -25,18 +25,16 @@ void __stdcall SetViewTransforms(SWaterView *view);     // 0x405F0 (ret 4)
 void __stdcall NormaliseLook(struct CMatrix *m);        // 0x40AE0 (ret 4)
 void __stdcall RestoreBackBuffer(class CGraphicsManager *gm);   // 0x402C0 (ret 4)
 
-// 0x40660 (same TU, not decompiled): refreshes the shader-constant block of the manager at +0x500
-// from the active render target's description (block in EDX, manager pushed, ret 4). Declared
-// (gm, block): the callers set EDX before `push gm` (R9; esc86, 0x3D9E0 MATCH). LTCG still gives
-// block EDX; the old __fastcall(unused, block, gm) form pushed gm first.
+// 0x40660: refreshes the shader-constant block of the manager at +0x500
+// from the active render target's description (block in EDX, manager pushed, ret 4). Must keep gm before block, for 0x3D9E0.
 class CGraphicsManager;
 void __stdcall UpdateViewBlock(CGraphicsManager *gm, void *block);
 
-// 0x40310 (same TU): builds the texture-projection matrix `out` from the camera matrix `cam` (EAX,
+// 0x40310: builds the texture-projection matrix `out` from the camera matrix `cam` (EAX,
 // ECX) and the manager (pushed, ret 4; it reads the target size floats at +0x9A0/+0x9A4).
 void __stdcall BuildTexProjMatrix(const struct CMatrix *cam, class CGraphicsManager *gm, struct CMatrix *out);
 
-// The off-screen cube-map probe the manager owns at +0x9D0 (0x40B90 fills it; placeholder names):
+// The off-screen cube-map probe the manager owns at +0x9D0 (0x40B90 fills it):
 // a 90 degree projection, a 128x128 cube texture, a depth surface and the six face surfaces.
 struct D3DCubeTexture;
 struct D3DSurface;
@@ -66,8 +64,8 @@ void __stdcall RenderBloom(class CGraphicsManager *gm, const float *view, unsign
 struct CTexture;
 bool __stdcall LoadWaterTextures(CTexture **out);
 
-// 0x41270 (p257): no arguments.
-void SetPlainTexturedPassStates();
+// The render states of two passes.
+void SetPlainTexturedPassStates();                   // 0x41270
 void SetWaterBlurPassStates();                       // 0x40F90
 
 #endif

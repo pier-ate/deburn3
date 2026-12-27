@@ -1,6 +1,5 @@
 // The language text bank loaded from Data/Global??.bin (0x3AC034 loader): one UTF-16 string per
-// text id. g_textBank (0x4D532C, CB3Game+0x2E18C) is shared by the front end and the HUD (was
-// frontend/fecommon.h's CTextBank and hud/hudwidget.h's CTextDB/g_textDB).
+// text id. g_textBank (0x4D532C, CB3Game+0x2E18C) is shared by the front end and the HUD.
 #ifndef CORE_TEXTBANK_H
 #define CORE_TEXTBANK_H
 
@@ -13,7 +12,7 @@ struct CTextBank
 #ifndef OWN_g_textBank
 #define g_textBank IN_OBJECT(g_game, 0x2e18c, CTextBank **)  // 0x004D532C
 #else
-extern CTextBank *g_textBank;  // 0x004D532C (config/inobject_keep.txt)
+extern CTextBank *g_textBank;  // 0x004D532C
 #endif
 
 // Relocate a text bank loaded as one block (+0x08 string count, +0x0C offsets made into pointers)

@@ -1,5 +1,5 @@
-// Engine-sound parameters gathered from a player's car (provisional; 0x1594E0, called from the
-// vehicle audio update at 0x14978C and 0x14A12E with the audio object in EAX and the block in EDX).
+// What a car's engine sound depends on (engine speed, gear, throttle, speed), gathered from the racer by 0x1594E0 for the
+// vehicle audio update (0x14978C, 0x14A12E).
 #ifndef AUDIO_ENGINEAUDIO_H
 #define AUDIO_ENGINEAUDIO_H
 
@@ -14,19 +14,20 @@ struct CEngineAudioParams               // 0x1C bytes
     float f18;                          // +0x18 caller-supplied
 };
 
+// The racer.
 struct CEngineAudioSource
 {
     char pad0000[0x19BC];
     char m_player;                      // +0x19BC
 };
 
-// 0x001594E0 with the game's call set-up order (match_m36): src (EAX) is set up BEFORE out (EDX), so the source
-// is declared after out (a member's `this` is always set up last). this=EAX out=EDX f18 on the stack, ret 4.
+// 0x001594E0 (src=EAX, out=EDX, f18 on the stack, ret 4). Must have src after out and not be a member: the callers set up
+// src first.
 void __stdcall GetEngineParamsOf(CEngineAudioParams *out, const CEngineAudioSource &src, float f18);
 
 // Per-parameter limits on the change between two frames (component 1, the gear, isn't limited):
 // CEngineSoundCfg::limits.
-// A plain C clamp (not core/maths.h's asm ClampF).
+// Must stay a plain C clamp, not core/maths.h's ClampF in assembly.
 static inline float ClampValue(float v, float lo, float hi)
 {
     if (v < lo)
@@ -36,8 +37,7 @@ static inline float ClampValue(float v, float lo, float hi)
     return v;
 }
 
-// value = prev + clamp(value - prev, range). The reads happen in this order in the game (value,
-// limits, then prev); reading prev first swaps XMM1/XMM2 in every block but the first.
+// value = prev + clamp(value - prev, range). Must read value, the limits and then prev.
 static inline void LimitChange(float &value, const float &prev, const CParamRange &range)
 {
     float v = value;
@@ -48,9 +48,8 @@ static inline void LimitChange(float &value, const float &prev, const CParamRang
 }
 
 // 0x001595A0 (cur=ECX, prev=EDX, limits=EAX): cur = prev + clamp(cur - prev, min, max).
-// A header inline that the game never expands: an out-of-line COMDAT, so its callers assume it clobbers
-// EAX/ECX/EDX (CVehicleSoundSlot::Set 0x14A0D0 recomputes `lea ebx,[esp+0x1C]` after the call; a plain
-// function let the final link keep cur in ECX: esc227/esc229). Out-of-line copy marked in camera/camera_011.cpp.
+// Must stay `inline` and never be expanded: its callers do not rely on the registers it leaves alone
+// (CVehicleSoundSlot::Set 0x14A0D0).
 inline __declspec(noinline) void LimitParamChange(const CEngineAudioParams *prev, CEngineAudioParams *cur,
                                                   const CParamRange *limits)
 {

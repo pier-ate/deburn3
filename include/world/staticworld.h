@@ -1,6 +1,6 @@
-// Static world geometry (the "track bloom / static world" TUs, 0x19AAC0-0x19C640): mesh groups
+// The part of the track that is always in memory ("<track>static.dat"): mesh groups
 // and materials loaded as one block. Every pointer in the block is stored as an offset from some
-// base and fixed up once after loading (world_007). Names are placeholders.
+// base and fixed up once after loading.
 #ifndef WORLD_STATICWORLD_H
 #define WORLD_STATICWORLD_H
 
@@ -42,6 +42,7 @@ enum
     MATERIAL_SLOT2 = 2,                 // slot 2 present
 };
 
+// A material: up to three textures.
 struct CMaterial                        // 0x70 bytes
 {
     char          pad00[0x20];
@@ -60,6 +61,7 @@ struct CMaterial                        // 0x70 bytes
     }
 };
 
+// One piece of a mesh.
 struct CMeshPart                        // 0x90 bytes
 {
     char  pad00[0x88];
@@ -67,6 +69,7 @@ struct CMeshPart                        // 0x90 bytes
     char  pad8C[0x90 - 0x8C];
 };
 
+// The pieces that share a piece of resource data.
 struct CMeshBatch                       // 0x14 bytes
 {
     CDataRef   ref;                     // +0x00
@@ -91,10 +94,10 @@ struct CMeshGroup
 struct CMeshRenderer
 {
     void RenderGroup(CMeshGroup *group);    // 0x001AD050 (this on the stack, group=EBX, ret 4)
-    // 0x0019B1B0 (this on the stack, list=EDI, ret 4). A CMeshRenderer member, not a list member:
-    // the caller (0x1AE27C) sets up EDI before pushing the renderer, and `this` is evaluated last.
+    // 0x0019B1B0 (this on the stack, list=EDI, ret 4). Must stay a member of CMeshRenderer, not
+    // of the list, for the call at 0x1AE27C.
     void RenderList(struct CMeshGroupList *list);
-    // 0x001AD120 (this, fov, refl on the stack, list=EDI, ret 0xC): the stream's water groups (p433_dbg).
+    // 0x001AD120 (this, fov, refl on the stack, list=EDI, ret 0xC): the stream's water groups.
     void RenderWater(float fov, struct CMeshGroupList *list, struct CMeshGroupList *refl);
 };
 

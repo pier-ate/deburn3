@@ -1,5 +1,4 @@
-// Small audio owners (placeholder names): an ambience object reset by 0x1521C0, and the random
-// one-shot played by 0x142020.
+// The background sounds: two that fade into each other (CAmbientAudio), the start sound and the menu loop.
 #ifndef AUDIO_AMBIENTAUDIO_H
 #define AUDIO_AMBIENTAUDIO_H
 
@@ -13,6 +12,7 @@
 extern const CgsID kAmbientSoundA;      // 0x0039D158
 extern const CgsID kAmbientSoundB;      // 0x0039D160
 
+// Two background sounds with their levels.
 struct CAmbientAudio
 {
     char       pad00[0x10];
@@ -38,6 +38,7 @@ extern const CgsID kCarPosCueB;         // 0x0039C360 (used by 0x140610)
 extern const CgsID kCarPosCue;          // 0x0039C358 (kStartSound+0x28; used by 0x140480)
 #define kMenuSound IN_OBJECT(g_soundMgr, 0x4e4, const CgsID *)  // 0x0040B7F4-relative local id 0x6C51001C37800000
 
+// An object that plays one sound from a bank.
 struct CSfxVoiceOwner
 {
     char    pad00[4];

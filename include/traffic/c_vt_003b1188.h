@@ -1,6 +1,6 @@
-// The object with vtable C_vt_003B1188 (0x3B1188; slots 2 and 3 are 0x125B30 and 0x125BF0, which
-// override CVtCar::Arm and CVtCar::Reset). Same layout as CCarView (traffic/carview.h) but seen
-// as a CVtCar. Placeholder names. Added by batch p3_trf.
+// The base class of every car, racers and traffic (vtable 0x3B1188; slots 2 and 3 are 0x125B30 and 0x125BF0, which
+// override CVtCar::Arm and CVtCar::Reset), and the traffic car derived from it. Same layout as CCarView
+// (traffic/carview.h) but seen as a CVtCar.
 #ifndef TRAFFIC_C_VT_003B1188_H
 #define TRAFFIC_C_VT_003B1188_H
 
@@ -23,11 +23,12 @@ struct CTrailState
 // 0x00122C20 (stdcall, dst then src, returns dst).
 CTrailState *__stdcall CopyTrailState(CTrailState *dst, const CTrailState *src);
 
+// The base class.
 class C_vt_003B1188 : public CVtCar
 {
 public:
-    // Slot 2 (0x125B30, ret 8) and slot 3 (0x125BF0): the virtuals are declared non-virtual
-    // like CVtCar's (the 16-aligned members would pad the vptr).
+    // Slot 2 (0x125B30, ret 8) and slot 3 (0x125BF0). Must stay declared non-virtual, like CVtCar's: a real table pointer
+    // would move the 16-byte aligned members.
     void Arm(char value, int unused);
     void Reset();
 
@@ -47,11 +48,9 @@ public:
     CTrailState *Trail() { return (CTrailState *)((char *)this + 0x220); }
 };
 
-// The traffic car, vtable C_vt_003B11EC (0x3B11EC, 6 slots; 64 instances of 0x2430 bytes at
-// 0x60EA00+0x70090). In the game it derives from C_vt_003B1188 (ctor 0x1A99F0, config/vtables.csv);
-// here it is declared on its own with a real vptr, because CVtCar keeps its virtuals non-virtual
-// (its 16-aligned members would pad the vptr). Slot 1's body (0x1213A0) is also slot 14 of
-// C_vt_003AC6F8 (ICF). Formerly include/traffic/c_vt_003b11ec.h (p139_tiny).
+// The traffic car, vtable 0x3B11EC (6 slots; 64 instances of 0x2430 bytes at 0x60EA00+0x70090). In the game it derives from
+// C_vt_003B1188 (constructed by 0x1A99F0); here it is declared on its own with a real table pointer. Slot 1's body (0x1213A0)
+// is also slot 14 of C_vt_003AC6F8: the linker folded the two.
 class C_vt_003B11EC
 {
 public:
@@ -59,7 +58,7 @@ public:
     virtual void V01();
     virtual void V02();
     virtual void V03();
-    // q30x: the slots above are the interface only; the table (debug/entitymgr_types.h g_vtPoolCar) holds these two as slots 1 and 3.
+    // The slots above are the interface only; the table (debug/entitymgr_types.h g_vtPoolCar) holds these two as slots 1 and 3.
     void Func_1213A0();                 // 0x1213A0 (this=ECX): calls slot 3 (jmp [eax+0xC])
     void Func_1213B0();                 // 0x1213B0 (this=ECX): when armed, runs C_vt_003B1188::Reset
 

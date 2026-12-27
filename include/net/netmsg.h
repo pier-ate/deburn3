@@ -22,7 +22,7 @@ struct CNetMsgHeader
     unsigned short stamp;       // +0x0C network clock when posted (16-bit, wraps; see SeqDiff)
     short          padE;        // +0x0E
 
-    // Inlined everywhere (0xFBEF4, 0xFBF89...): the store order is the source order.
+    // Must keep the order of the assignments (0xFBEF4, 0xFBF89).
     void Reset()
     {
         flags = 0;
@@ -35,7 +35,7 @@ struct CNetMsgHeader
     }
 };
 
-// 16-bit network clock (low word; 0xFFFF = not running). Compared with SeqDiff (net_009) and
+// 16-bit network clock (low word; 0xFFFF = not running). Compared with SeqDiff and
 // the 0x5555/0xAAAA window tests of the receive handlers (0xFE230).
 extern int g_netClock;          // 0x004A1D84
 

@@ -1,5 +1,5 @@
-// View of the "recently met players" list at session +0x9970 (defined in src/net/net_017.cpp, whose
-// own copy of this struct is identical). Added by p425_net for the lobby callback 0xFD490.
+// The list of recently met players at session +0x9970 (src/net/net_017.cpp, which has a copy of this struct), as the lobby
+// callback 0xFD490 uses it.
 #ifndef NET_RECENTPLAYERS_H
 #define NET_RECENTPLAYERS_H
 

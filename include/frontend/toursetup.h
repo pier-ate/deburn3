@@ -1,13 +1,11 @@
 // The tour flow's view of the event request (g_eventRequest 0x463AF0, game/eventrequest.h) from +0x20 on: cars = m_numCars,
-// rounds = NumEvents(), index = m_30, tracks = m_events. esc49: one object: 0x6B380 reloads cars/rounds after every store into
-// cls[]/tracks[] (a store through a separate global array would not force the reload, and the cls fill becomes rep stosd).
+// rounds = NumEvents(), index = m_30, tracks = m_events. Must stay one object (0x6B380).
 #ifndef FRONTEND_TOURSETUP_H
 #define FRONTEND_TOURSETUP_H
 #include "core/inobject.h"
 #include "core/defs.h"
 
-// 0x463B10-0x463C30. TODO(header): fold into CEventRequest; cls[] runs over its m_cars and m_colours (only the first
-// `cars` entries, at most 8, are used).
+// 0x463B10-0x463C30. cls[] runs over CEventRequest's m_cars and m_colours (only the first `cars` entries, at most 8, are used).
 struct STourSetup
 {
     int   m_00;                         // +0x00 0x463B10

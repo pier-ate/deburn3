@@ -1,7 +1,7 @@
-// Engine deceleration sound of a player car (placeholder names): a one-shot started when the
+// Engine deceleration sound of a player car: a one-shot started when the
 // engine speed falls quickly (off throttle), faded in with the engine speed. Object at
 // CVehicleAudio+0x14C, its configuration at CVehicleAudio+0x70 (vehicleaudio.cpp loads it).
-// Code: audio_003.cpp (0x13E640-0x13E980).
+// Code: audio_003.cpp.
 #ifndef AUDIO_ENGINEDECEL_H
 #define AUDIO_ENGINEDECEL_H
 
@@ -9,6 +9,7 @@
 #include "game/racers.h"
 #include "vehicle/carentity.h"
 
+// The numbers a car model gives for it.
 struct CEngineDecelCfg
 {
     int   m_offsetRange;                // +0x00 samples: the start offset grows as the level falls
@@ -23,13 +24,13 @@ struct CEngineDecelCfg
 };
 
 // The racer's sound position (+0x40; also read by 0x159330).
-// TODO(merge): a CVec3f field of game/racers.h's CRacer.
 struct CRacerSoundPos
 {
     char  pad[0x40];
     float x, y, z;                      // +0x40
 };
 
+// The sound of one car.
 struct CEngineDecel
 {
     void   *m_bank;                     // +0x00 the bank the sound came from (0x13E5B0)

@@ -87,6 +87,24 @@ def drop_ends(pairs, front):
     return out
 
 
+def drop_fronts(pairs, objects, reach=0x84):
+    """drop_ends for the other side: code reads a little in front of a table (`table[i - 1]`: 7 functions name g_2dScratch - 8 = 0x49FAC8), and in our image
+    another object can start exactly there (g_appCallback, 0x499E4C). objects: sorted [(our start, the game's start)]. The votes for an object's
+    start that fit an object behind it, at most `reach` bytes away, go if other votes confirm the object's own name. -> [(our address, the game's, votes)]"""
+    out = []
+    for i, (a, va) in enumerate(objects):
+        c = pairs.get(a)
+        if not c or va not in c:
+            continue
+        for b, vb in objects[i + 1:]:
+            if b - a > reach:
+                break
+            g = vb - (b - a)
+            if g != va and g in c:
+                out.append((a, g, c.pop(g)))
+    return out
+
+
 def best(counter):
     """the game's address most operands name (the lowest of equals)"""
     return min(counter, key=lambda g: (-counter[g], g))

@@ -1,6 +1,6 @@
-// EA online SDK: XlUser, the Xbox Live user list (.text 0x210710-0x210DE0, config/tu_split_eaonline.csv ea0).
-// Non-/GL C (tools/srcsets.py). The game declares these in include/cg1/netconn.h with an opaque XlUserRefT and
-// `int` for the entry pointer (C linkage; merge item ea1-1).
+// EA online SDK: XlUser, the Xbox Live user list (0x210710-0x210DE0).
+// The game declares these in include/cg1/netconn.h with an opaque XlUserRefT and
+// `int` for the entry pointer.
 #ifndef EAONLINE_XLUSERXBOX_H
 #define EAONLINE_XLUSERXBOX_H
 
@@ -9,7 +9,7 @@ extern "C" {
 #endif
 
 #include "eaonline/onlinemessage.h"
-typedef OnlineMessageT XlUserEntryT;    // (q27x) the "users" given to XlUserCreate are the sign-in messages; XlUserFn_210C40 = the number of one
+typedef OnlineMessageT XlUserEntryT;    // the "users" given to XlUserCreate are the sign-in messages; XlUserFn_210C40 = the number of one
 
 typedef struct XlUserRefT       // 0x17C4 bytes, allocated by XlUserCreate
 {
@@ -40,11 +40,11 @@ int  XlUserFn_210C40(XlUserRefT *pRef, XlUserEntryT *pEntry);   // 0x210C40 (ind
 int  XlUserGetError(XlUserRefT *pRef, int iState);              // 0x210C60 (4 unless iState is the current one)
 void XlUserSetState(XlUserRefT *pRef, int iState);              // 0x210C80
 int  XlUserGetState(XlUserRefT *pRef);                          // 0x210CB0
-void XlUserLaunch(XlUserRefT *pRef, const unsigned int *pArg);  // 0x210CC0 (ea9a: XLaunchNewImage with a reason code; the game's SessionHelper_210CC0)
-int  XlUserGetName(char *pOut, unsigned int uSize);             // 0x210D80 (ea9a)
+void XlUserLaunch(XlUserRefT *pRef, const unsigned int *pArg);  // 0x210CC0 (XLaunchNewImage with a reason code; the game's SessionHelper_210CC0)
+int  XlUserGetName(char *pOut, unsigned int uSize);             // 0x210D80
 
-// the helper 0x210710 (config in EDI, ref in ESI) is `static` in src/eaonline/xluserxbox.cpp: plain /O2 gives a
-// TU-local function a register convention of its own (ltcg-matching.md "ea3e: static helpers in non-/GL code")
+// the helper 0x210710 (config in EDI, ref in ESI) is `static` in src/eaonline/xluserxbox.cpp and must stay so:
+// the compiler passes the parameters of a static function in registers
 
 #ifdef __cplusplus
 }

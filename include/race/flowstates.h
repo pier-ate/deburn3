@@ -1,6 +1,6 @@
-// The states of a player's flow that keep little or nothing of their own (q28x: from their source files). CPlayerFlow's state objects
-// (race/playerflow.h) are constructed in g_game's file (game/gameobj.cpp, 0x15900), which therefore holds the tables 0x3A9044 .. 0x3AA0DC.
-// Each state's messages are handled in the file named after its table. Names are placeholders.
+// The camera states of a player's flow (race/playerflow.h) that keep little or nothing of their own. They are constructed in
+// game/gameobj.cpp (0x15900), which therefore holds their tables 0x3A9044 .. 0x3AA0DC.
+// Each state's messages are handled in the file named after its table.
 #ifndef RACE_FLOWSTATES_H
 #define RACE_FLOWSTATES_H
 
@@ -24,15 +24,15 @@ public:
     CgsID m_prevId;                     // +0x18
 };
 
-// The racing state. Its notifications move the flow into the crash / takedown / finish presentation states (CStateMachine::SetState);
-// as a trap the flow stayed in the race state at a crash and the crash HUD's reason bar never faded in (src/race/C_vt_003A9510.cpp).
+// The racing state. Its notifications move the flow into the crash / takedown / finish presentation states (CStateMachine::SetState;
+// src/race/C_vt_003A9510.cpp).
 class C_vt_003A9510 : public CState
 {
 public:
     virtual void OnMessage(int msg, int context, int a, int b);     // 0x167F50
 };
 
-// src/ai/C_vt_003A964C.cpp
+// Picks another racer to watch every few seconds (src/ai/C_vt_003A964C.cpp).
 class C_vt_003A964C : public CState
 {
 public:
@@ -44,7 +44,7 @@ public:
     float m_wait;                       // +0x1C time until the next pick
 };
 
-// src/ai/ai_001.cpp
+// Keeps the replay camera moving (src/ai/ai_001.cpp).
 class C_vt_003A9C3C : public CState
 {
 public:
@@ -53,7 +53,7 @@ public:
     static void Begin(CPlayerFlow *flow);   // 0x168B80 (flow=EAX)
 };
 
-// src/ai/C_vt_003A9D4C.cpp
+// Remembers which state comes next and goes there when notified with 0x17 (src/ai/C_vt_003A9D4C.cpp).
 class C_vt_003A9D4C : public CState
 {
 public:
@@ -71,7 +71,7 @@ public:
     CgsID m_prevId;                     // +0x18
 };
 
-// src/ai/C_vt_003AA0DC.cpp
+// Watches the player's own racer (src/ai/C_vt_003AA0DC.cpp).
 class C_vt_003AA0DC : public CState
 {
 public:

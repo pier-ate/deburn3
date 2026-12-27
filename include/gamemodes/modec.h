@@ -1,6 +1,5 @@
-// Declarations shared by the group C mode objects' TUs (gamemodes_009 / 011 / 013; vtable
-// 0x3A9280 and its siblings; the online race flow). Names are placeholders; the addresses are in
-// the comments. Only what the decompiled functions touch.
+// What the online game modes ("group C") need besides their classes (gamemodes/gamemode.h): the lobby client, network
+// player records, rankings, and the globals and functions they use.
 #ifndef GAMEMODES_MODEC_H
 #define GAMEMODES_MODEC_H
 
@@ -22,14 +21,12 @@
 #define g_752D31 IN_OBJECT(g_world, 0x144331, bool *)  // 0x00752D31
 #define g_752D80 IN_OBJECT(g_world, 0x144380, bool *)  // 0x00752D80
 #define g_5A3759 IN_OBJECT(g_netSession, 0x30dd9, bool *)  // 0x005A3759
-// 0x005A375A is g_fe_5A375A (net/sessionhost.h, frontend/online/onlinefe.h); esc41 merged the two names.
+// 0x005A375A is g_fe_5A375A (net/sessionhost.h, frontend/online/onlinefe.h).
 #define g_race2E1F0 IN_OBJECT(g_game, 0x2e1f0, int *)  // 0x004D5390 (app/racetask.h)
 
 
-// The lobby client as the game modes call it: through its vtable (0x3AC6F8). The calls aren't
-// devirtualised in the game even though g_netSession.m_lobby has a known type, so they were made
-// through a base; CLobbyClient has none, so this view declares the slots that are used. Cast with
-// LobbyIface().
+// The lobby client as the game modes call it: through its table of virtual functions (0x3AC6F8), so probably through a
+// base class. CLobbyClient has none here; this view declares the slots that are used. Cast with LobbyIface().
 class CLobbyIface
 {
 public:
@@ -110,8 +107,8 @@ extern unsigned char g_playerOrder[8];  // 0x003C84C0 (0..7)
 extern int g_playerScore[8];            // 0x004A1CD4
 
 // Local-player records (0x667E90, 0x677FB0; +0x218 holds a player id) and the counts that say
-// whether each exists (0x731F90, 0x731F98). Placeholder names.
-struct CLocalSlot                       // 0x4AD0 (esc208: entitymgr 0x1AE340 indexes them with imul 0x4AD0)
+// whether each exists (0x731F90, 0x731F98).
+struct CLocalSlot                       // 0x4AD0 bytes
 {
     char m_pad[0x218];
     char m_id;                          // +0x218
@@ -120,13 +117,12 @@ struct CLocalSlot                       // 0x4AD0 (esc208: entitymgr 0x1AE340 in
 #ifndef OWN_g_localSlotA
 #define g_localSlotA IN_OBJECT(g_world, 0x59490, CLocalSlot *)  // 0x00667E90
 #else
-extern CLocalSlot g_localSlotA;  // 0x00667E90 (config/inobject_keep.txt)
+extern CLocalSlot g_localSlotA;  // 0x00667E90
 #endif
 #define g_localSlotB IN_OBJECT(g_world, 0x695b0, CLocalSlot *)  // 0x00677FB0
 #define g_localCountA IN_OBJECT(g_world, 0x123590, int *)  // 0x00731F90
 #define g_localCountB IN_OBJECT(g_world, 0x123598, int *)  // 0x00731F98
 
-// --- r2_game additions (gamemodes_013) ---
 // Float-keyed ranking entry (0x2B370 comparator): descending float key, then descending tie value.
 struct SRankEntryF { int m_pad; float m_key; int m_tie; };
 int CompareRankEntriesF(const SRankEntryF *a, const SRankEntryF *b);   // 0x0002B370 (qsort comparator, cdecl)
@@ -138,7 +134,7 @@ int CompareRankEntriesF(const SRankEntryF *a, const SRankEntryF *b);   // 0x0002
 void FeExitScreenWhenIdle();            // 0x00072480 (frontend/screens/screens_003.cpp)
 #define g_73B8A8 IN_OBJECT(g_world, 0x12cea8, int *)  // 0x0073B8A8 (inside racerPool[0]: +0x16D8)
 #define g_noFrontEndReturn IN_OBJECT(g_world, 0x144333, bool *)  // 0x00752D33 (game/input.h)
-#include "frontend/menuflow.h"          // 0x00567822 is g_menuFlow.m_state630.m_82 (esc132)
+#include "frontend/menuflow.h"          // 0x00567822 is g_menuFlow.m_state630.m_82
 
 // Racer fields touched by 0x29780 (racer+0x111C and +0x1188: two running totals).
 inline int &RacerTotalA(CRacer *racer) { return *(int *)((char *)racer + 0x111C); }
@@ -163,13 +159,12 @@ void MarkPlayersPending2();             // 0x0002B190 (as above, state byte 2)
 void MarkPlayersPending4();             // 0x0002B220 (as above, state byte 4)
 void ReceiveSnapshot();                 // 0x0002AEA0
 
-// --- r3_gm additions ---
 // A record at 0x57C398 (or at a racer's +0x4B8 owner record) whose byte +0x32 picks the order
 // 0x29830 hands out.
 struct CPlayerKey
 {
     char m_pad[0x32];
-    bool m_32;                          // +0x32 (0x57C3CA; was the separate g_fe_57C3CA, esc132)
+    bool m_32;                          // +0x32 (0x57C3CA)
 };
 #define g_localPlayerKey IN_OBJECT(g_netSession, 0x9a18, CPlayerKey *)  // 0x0057C398
 
@@ -222,11 +217,11 @@ public:
     virtual void Slot50b(); virtual void Slot51b(); virtual void Slot52(); virtual void Slot53();
     virtual void Slot54(); virtual void Slot55(); virtual void Slot56(); virtual void Slot57();
     virtual void Slot58();
-    virtual void Slot59(int value);                             // slot 59 (+0xEC; p43_hot: takes the slot 57 result)
+    virtual void Slot59(int value);                             // slot 59 (+0xEC; takes the slot 57 result)
 };
 inline CModeIface &ModeIface(CB3GameMode *m) { return *reinterpret_cast<CModeIface *>(m); }
 
-void Func_197840(CRaceProgress *progress);  // 0x00197840 (progress=ESI; not decompiled)
+void Func_197840(CRaceProgress *progress);  // 0x00197840 (progress=ESI)
 void DetachNextPart(CRacer *racer);     // 0x00023CF0 (racer=EAX; gamemodes_003)
 bool Func_2AB80();                      // 0x0002AB80 (no arguments): every recent player has a lobby slot; saves a block
 void ReturnToFrontEndIfNeeded();        // 0x0002B030 (no arguments)
@@ -235,7 +230,6 @@ struct SBlock200 { int m_d[50]; };
 #define g_block73B8A0 IN_OBJECT(g_world, 0x12cea0, SBlock200 *)  // 0x0073B8A0
 #define g_block565064 IN_OBJECT(g_screenMgr, 0xbcd4, SBlock200 *)  // 0x00565064
 
-// --- r4_gm additions ---
 #define g_73B8AC IN_OBJECT(g_world, 0x12ceac, float *)  // 0x0073B8AC (racerPool[0] +0x16DC: the local racer's score)
 #define g_73B938 IN_OBJECT(g_world, 0x12cf38, int *)  // 0x0073B938 (racerPool[0] +0x1768)
 #define g_4D538C IN_OBJECT(g_game, 0x2e1ec, bool *)  // 0x004D538C
@@ -244,23 +238,22 @@ struct SBlock200 { int m_d[50]; };
 #define g_40FC80 IN_OBJECT(g_soundMgr, 0x4970, bool *)  // 0x0040FC80
 int __stdcall Func_2B4C0(float key, int id);   // 0x0002B4C0 (ret 8): the local player's place among the lobby, 7 if absent
 
-// --- p29_gm additions: score-side callees of CModeCOnline::Func_29F30 (score.cpp, not decompiled) ---
-bool Func_197EA0(CRacer *a, CRacer *b);                                 // 0x00197EA0 (a=ECX, b=EAX; the build assigns the first declared to ECX; returns AL)
+// Score functions called by the online modes' V25 (0x29F30); they are in score.cpp.
+bool Func_197EA0(CRacer *a, CRacer *b);                                 // 0x00197EA0 (a=ECX, b=EAX; returns AL)
 bool Func_197D20(CCarEntity *a, CCarEntity *b, int d, bool flag);       // 0x00197D20 (a=EAX, b=EBX, two stack arguments, caller pops; returns AL)
 bool Func_197BE0(CCarEntity *a, bool flag, CCarEntity *b, int d);       // 0x00197BE0 (flag=AL, a=ECX, b=EDI, d on the stack, caller pops; returns AL)
-int __stdcall Func_2B3B0(int key, int id);   // 0x0002B3B0 (ret 8; p29_gm): the place of (score, player id) among the lobby sorted by CompareRankEntries, 7 if absent
-bool __stdcall Func_2A440(CModeCOnline *mode);   // 0x0002A440 (mode on the stack, ret 4; p29_gm): per-frame online clock sync and host-migration check; returns g_5A376C
+int __stdcall Func_2B3B0(int key, int id);   // 0x0002B3B0 (ret 8): the place of (score, player id) among the lobby sorted by CompareRankEntries, 7 if absent
+bool __stdcall Func_2A440(CModeCOnline *mode);   // 0x0002A440 (mode on the stack, ret 4): per-frame online clock sync and host-migration check; returns g_5A376C
 void PostMsg0A(CNetMsgHeader *m);       // 0x00102C70 (m=EAX; src/net/C_vt_003AC6E8.cpp)
-bool Func_2A5D0();                      // 0x0002A5D0 (no arguments, returns AL; p29_gm): online lobby per-frame upkeep (race scores, pad wake-up, all racers finished?)
-void ScoreUpdate(CRaceProgress *progress);   // 0x001935F0 (progress=EAX; CB3Score::Update; not decompiled)
-void SyncSnapshotToSession();           // 0x0002AF10 (no arguments; p29_gm): copies the received snapshot's header into the session, then restarts the race clock
+bool Func_2A5D0();                      // 0x0002A5D0: online lobby per-frame upkeep (race scores, pad wake-up, all racers finished?)
+void ScoreUpdate(CRaceProgress *progress);   // 0x001935F0 (progress=EAX; CB3Score::Update)
+void SyncSnapshotToSession();           // 0x0002AF10: copies the received snapshot's header into the session, then restarts the race clock
 
 
-// --- p43_hot additions: callees of the group C state machines (V02 of 0x3A9280 / 0x3A9EA0 / 0x3A98A0) ---
-bool __stdcall Func_2A180(CModeCOnline *mode);  // 0x0002A180 (mode on the stack, ret 4; not decompiled): per-frame lobby step, returns true to advance
-bool Func_2AD10(C_vt_003A98A0 *mode);   // 0x0002AD10 (mode in EBX, which the callee changes; not decompiled): snapshot received? 
-bool Func_2A720();                      // 0x0002A720 (no arguments; not decompiled): returns true when the front end is ready to continue
-// 0x00154110 CMusicPlayer::SetMode, out-of-line copy (this=ECX, mode=EAX; musicplayer.h's inline is the same code)
+// Used by the state machines (V02) of the online crash modes.
+bool __stdcall Func_2A180(CModeCOnline *mode);  // 0x0002A180 (mode on the stack, ret 4): per-frame lobby step, returns true to advance
+bool Func_2AD10(C_vt_003A98A0 *mode);   // 0x0002AD10 (mode in EBX): snapshot received?
+bool Func_2A720();                      // 0x0002A720: returns true when the front end is ready to continue
 // Net message at +0x1640 of a network player: one event byte (src/net/net_007.cpp has the same definition).
 struct CNetMsgCarEvent : CNetMsgHeader
 {
@@ -269,7 +262,6 @@ struct CNetMsgCarEvent : CNetMsgHeader
     void Post(unsigned char ev);        // 0x000FBD50 (this=EAX, ev=DL)
 };
 
-// --- p45_hot additions ---
 struct CB3HUDManager;
 void __stdcall HudInitModeWidgets(CB3HUDManager *hud);   // 0x00052CE0 (hud on the stack, ret 4; src/hud/hud_009.cpp)
 void UpdateCarParts();                  // 0x00023DE0 (no arguments; src/gamemodes/gamemodes_003.cpp)

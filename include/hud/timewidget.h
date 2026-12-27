@@ -1,4 +1,4 @@
-// A HUD widget that shows a race time as text (vtable 0x3AB398, src/hud/hud_008.cpp). Placeholder names.
+// A HUD widget that shows a race time as text (vtable 0x3AB398, src/hud/hud_008.cpp).
 #ifndef HUD_TIMEWIDGET_H
 #define HUD_TIMEWIDGET_H
 

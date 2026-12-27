@@ -1,5 +1,5 @@
-// The race series task (vtable 0x003A962C; one instance, the I05 task at g_game+0x2E070) and its
-// stage list. track/gamedata.cpp. Placeholder names.
+// A series of races with points for the places, probably a Grand Prix: the task that runs it (vtable 0x003A962C; one instance at
+// g_game+0x2E070) and its list of stages. src/track/gamedata.cpp.
 #ifndef TRACK_SERIES_H
 #define TRACK_SERIES_H
 
@@ -24,9 +24,7 @@ struct CSeriesInfo
     int           numStages;            // +0x38
 };
 
-// The race set-up block at CB3Game::current + 8 (placeholder; CLink in game/raceobj.h keeps
-// these bytes opaque). esc131: was `struct CRaceSetup`, renamed because that name is the set-up
-// class of game/eventrequest.h, which game/raceobj.h now includes (g_game.crashSetup2P).
+// The set-up of the race at CB3Game::current + 8 (CLink in game/raceobj.h does not name these bytes).
 struct CLinkSetup
 {
     CgsID track;                        // +0x00 (link +0x08)
@@ -40,11 +38,9 @@ struct CLinkSetup
 
 struct CRacer;
 
-// The race-task base the series (vtable 0x3A962C) and single-race (0x3A987C) tasks share; only the slot
-// the game calls by name is declared. Never instantiated, so its vtable is discarded, but its slot 6
-// "abandon" (body ICF-folded into SeriesAbort 0x2D300) stays virtual and so keeps thiscall: CSeries::Slot6
-// 0x2D530 sets ECX (`mov ecx,esi`) before the tail jmp, and CSingleRace::Slot6 0x2D7A0 is a forwarder
-// override (`jmp 0x2D300`). esc227: as a plain member, LTCG dropped the unused `this` in the final link.
+// The base class of the series (vtable 0x3A962C) and the single race (0x3A987C). Only the slot the game calls by name is declared:
+// slot 6 "abandon", the same code as SeriesAbort 0x2D300. It must stay virtual, for CSeries::Slot6 0x2D530 and CSingleRace::Slot6
+// 0x2D7A0, which end in it.
 class CRaceTaskBase
 {
 public:
@@ -81,8 +77,6 @@ public:
     int          m_54;                  // +0x54
     bool         m_started;             // +0x58
 };
-
-// CStateMachine::SetState is inlined by both task modules: ChangeState in cg1/statemachine.h.
 
 // The front-end flow's "loading" state.
 const CgsID kStateLoading = 0x94413FA737AAA797ui64;     // "MFS_LOADINGS"

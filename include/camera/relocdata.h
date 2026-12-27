@@ -1,6 +1,6 @@
-// A loaded data block whose pointers are stored as offsets from the load address (provisional).
+// A loaded data block of groups, items and leaves whose pointers are stored as offsets from the load address.
 // Relocated once by CRelocSet::Relocate(base) (0x159710, called from 0x1617E on the object at
-// g_game+0x2E204). Layout from the fix-ups only; the meaning of the levels is unknown.
+// g_game+0x2E204). What the levels mean is unknown.
 #ifndef CAMERA_RELOCDATA_H
 #define CAMERA_RELOCDATA_H
 

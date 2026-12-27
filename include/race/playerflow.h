@@ -1,7 +1,6 @@
-// The per-player flow objects: two 0xC50-byte state-machine owners at g_game+0x28980
-// (0x004CFB20, vtable 0x3AA0E0; classes.md section 3, constructed by 0x15900). Their I01 states
-// receive the owner as the message context (e.g. the handler at 0x167F50).
-// Names are placeholders.
+// CPlayerFlow: the camera director of a local player. It owns twenty camera states (behind the car, crash shots, replay shots, moves
+// between two cameras, ...) and switches between them as messages come in. There are two, 0xC50 bytes each, at g_game+0x28980
+// (0x004CFB20, vtable 0x3AA0E0, constructed by 0x15900). The states get it as the context of their messages (0x167F50).
 #ifndef RACE_PLAYERFLOW_H
 #define RACE_PLAYERFLOW_H
 
@@ -11,7 +10,7 @@
 struct CPlayerFlow;
 struct CVec4;
 
-// Embedded at CPlayerFlow+0x18.
+// The crash camera's state, embedded at CPlayerFlow+0x18; race/flowrecord.h's CFlowPartState is the full view of it.
 struct CPlayerFlowPart
 {
     char         m_pad00[0x0C];
@@ -31,7 +30,7 @@ struct CCamKey
     char           pad18[0x20 - 0x18];
 };
 
-// A camera/replay track at CPlayerFlow+0x50 (placeholder names). The first 16 bytes are the
+// A track of camera keys (which camera when) at CPlayerFlow+0x50. The first 16 bytes are the
 // request the flow states fill in (keys, count, mode, live flag); the runtime state follows it
 // (CFlowCameraTrack, 0x20 bytes in all, overlaying CPlayerFlow's padding at +0x60).
 struct CFlowCamera
@@ -56,8 +55,8 @@ struct CFlowCameraTrack : CFlowCamera
     bool Advance();                     // 0x167150 (this=EDI)
 };
 
-// A timer of the flow at CPlayerFlow+0x920 (placeholder): Elapsed() (0x0015D6C0, this=ECX, result in
-// XMM0) switches on `mode`.
+// The move from one camera to another, at CPlayerFlow+0x920: how long it lasts, how far it is, and the poses it blends. The same
+// object as CFlowTimerCamera (camera/flowtimercamera.h). Elapsed() (0x0015D6C0, this=ECX, result in XMM0) switches on `mode`.
 struct CFlowTimer
 {
     char  pad000[0x160];
@@ -80,18 +79,17 @@ struct CFlowTimer
     // +0xB0, +0x100) and hands them to the flow's camera states.
     __forceinline bool Apply(const struct CCamOut *out);    // 0x0015D170
     // 0x0015D090: this, 0xC and a flag on the stack (ret 0xC), mode in EAX, i170 in ECX, f168 in XMM0.
-    // esc663: declared stack parameters first and mode last: arguments are evaluated right to left, and the
-    // game's one caller (0x167150) computes mode first, then loads f168, then builds the i180 flag.
+    // Must keep the order of the parameters, for its one caller (0x167150).
     void Start(int i174, int i180, int i170, float f168, int mode);
-    // 0x0015D7C0 (p259_cam): this in EAX, pos and dt on the stack (ret 8). Advances the timer's two pose
+    // 0x0015D7C0: this in EAX, pos and dt on the stack (ret 8). Advances the timer's two pose
     // records and damps the follow point pos towards the pose along the velocity at +0x150.
     void TrackPose(CVec4 *pos, float dt);
-    // 0x0015D340 (p272_cam; expands in CFlowTimerCamera::V04, slot 4 of vtable 0x3AA0C4). Advances the timer and blends the pose
+    // 0x0015D340 (expands in CFlowTimerCamera::V04, slot 4 of vtable 0x3AA0C4). Advances the timer and blends the pose
     // records at +0x10 and +0x60 into `out`.
     __forceinline void Update(struct CCamOut *out, float dt);
 };
 
-// 0x0015CDF0 (p259_cam): spherical interpolation of two unit quaternions (a, b on the stack, t on the
+// 0x0015CDF0: spherical interpolation of two unit quaternions (a, b on the stack, t on the
 // stack, hidden return slot in EAX, caller-pop); nlerp-like blend near parallel.
 CVec4 QuatSlerp(const CVec4 *a, const CVec4 *b, float t);
 extern float g_camFollowGain;       // 0x3F7204 (1.0)
@@ -102,8 +100,8 @@ enum { PLAYERFLOW_FLAG_400 = 0x400, PLAYERFLOW_FLAG_2000 = 0x2000 };
 
 enum { kPlayerFlowNumStates = 20 };
 
-// A sub-state of the flow (placeholder interface): slot 2 enters it with the flow's message
-// context, slot 3 leaves it.
+// A sub-state of the flow, as the flow calls it: slot 2 enters it with the flow's message
+// context, slot 3 leaves it. These are the cameras (CCameraBase, camera/C_vt_003A93D0.h).
 class CFlowState
 {
 public:
@@ -114,7 +112,7 @@ public:
     bool m_04;                          // +0x04 set once the state has been handed a pose
 };
 
-// MERGE ITEM (include/game/raceobj.h): CB3Game member array at +0x28980.
+// The camera director. CB3Game holds two at +0x28980 (game/raceobj.h).
 struct CPlayerFlow : CStateMachine
 {
     CPlayerFlowPart  m_part;            // +0x18
@@ -157,14 +155,14 @@ struct CPlayerFlow : CStateMachine
     bool TestFlag(int bit) const;       // 0x36220 (this=ESI, bit=ECX; src/render/render_007.cpp)
     void Func_167CE0(int what);         // 0x167CE0 (this=ESI, what on the stack, ret 4)
     void LeaveSubState(int index);      // 0x167C90 (this=ESI, index in EDI)
-    // Slot 0, 0x15560 (gameobj): forwards to CStateMachine::Init (jmp 0x1B4170). Only reached through
+    // Slot 0, 0x15560: forwards to CStateMachine::Init (jmp 0x1B4170). Only reached through
     // the vtable; the game's direct calls (0x167400) name the base explicitly.
     virtual void Init(int context, const CStateEntry *table, CStateClock *clock);
     virtual void Shutdown();            // 0x167BE0 (thunk to CStateMachine::Shutdown 0x1B41F0)
     bool CanContinue();                 // 0x167BF0 (this=ESI)
     float ProgressPercent();            // 0x167E10 (this=EAX, result in XMM0)
     void Setup(int index);              // 0x1673E0 (this=ECX, index=EAX)
-    void Tick(float dt);                // 0x167940 (this=ESI, dt on the stack, ret 4; p79)
+    void Tick(float dt);                // 0x167940 (this=ESI, dt on the stack, ret 4)
 };
 typedef char CheckSize_CPlayerFlow[sizeof(CPlayerFlow) == 0xC50 ? 1 : -1];
 

@@ -1,6 +1,6 @@
-// Online game join handshake (0x1BE9B0-0x1BEEEB): a small state machine driven by lobby packets
+// The handshake of joining an online game: a small state machine driven by lobby packets
 // through the callback 0x1BEA60 (registered by the net session code at 0x100CD0), with a
-// five-entry event queue for the front end. Field names are provisional.
+// five-entry event queue for the front end.
 //
 // The session and player views below are minimal: the full classes are CNetSession/CNetPlayer
 // (include/net/netsession_min.h); these only name what the join code touches, at the offsets it
@@ -10,6 +10,7 @@
 
 enum { PEERJOIN_MAX_PLAYERS = 8, PEERJOIN_MAX_EVENTS = 5 };
 
+// A message slot of a player.
 struct SJoinMsgSlot
 {
     int            m_state;             // +0x00 (2: in use)
@@ -70,6 +71,7 @@ enum EJoinState
     JOINSTATE_RESTARTING,
 };
 
+// The state machine.
 class CPeerJoin
 {
 public:
@@ -118,7 +120,7 @@ void JoinPacketCallback(SJoinPacket *packet, int unused, CPeerJoin *join);
 // Clears the send-pending flag of every player's first live in/out message (0x1BE9B0).
 void __stdcall ClearPendingSends(CPeerJoin *join);
 
-// Buddy list (EA BuddyApi, non-LTCG) wrapper at 0x57C1CC.
+// The buddy client at 0x57C1CC, seen from this file (cg1/buddyclient.h has the full class), over EA's BuddyApi.
 struct BuddyApiRefT;
 struct BuddyT;
 extern "C" {

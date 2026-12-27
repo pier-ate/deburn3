@@ -1,13 +1,13 @@
-// EA buddy (messenger/presence) client, src/cg1/online/C_vt_003AC6F8.cpp (config/tu_split.csv tu 539,
-// 0x1BD9D0-0x1BDF00) and online_008.cpp. The game's instance is at 0x57C1CC, right after the lobby
-// client (0x57BCFC, 0x4D0 bytes) in the net session. It wraps EA's non-LTCG buddy API
-// (src/eaonline/buddyapi.cpp, 0x210DE0-0x213000, plain cdecl; include/eaonline/buddyapi.h has the library's own view
-// of the types and the flag names). The names are ours, in DirtySDK style.
+// The buddy client: friends, their presence, messages and invitations (src/cg1/online/C_vt_003AC6F8.cpp and
+// online_008.cpp). The game's instance is at 0x57C1CC, right after the lobby client (0x57BCFC, 0x4D0 bytes) in the net
+// session. It wraps EA's buddy API (src/eaonline/buddyapi.cpp, plain cdecl; include/eaonline/buddyapi.h has the library's own
+// view of the types and the flag names).
 #ifndef CG1_BUDDYCLIENT_H
 #define CG1_BUDDYCLIENT_H
 
 struct BuddyApiRefT;
 struct BuddyRosterT;
+// A message from the buddy server.
 struct BuddyMsgT
 {
     int         m_type;                 // +0x00 four-character code ('admn', ...)
@@ -28,7 +28,7 @@ typedef void (*BuddyErrorT)(bool ok, int unused, int error, void *user);
 extern "C" {
 BuddyApiRefT *BuddyApiCreate(const char *product, const char *version);                      // 0x212F60
 void BuddyApiSetDebug(BuddyApiRefT *ref, int level, void (*callback)());                       // 0x2111F0
-// ea6c: the four setters return int in the library (-3 no api, -5 a handler is already set, 0; include/eaonline/buddyapi.h)
+// The four setters return 0, -3 (no api) or -5 (a handler is already set).
 int  BuddyApiSetStateCallback(BuddyApiRefT *ref, BuddyStateCallbackT callback, void *user);    // 0x211250
 int  BuddyApiSetMsgCallback(BuddyApiRefT *ref, BuddyMsgCallbackT callback, void *user);        // 0x211280
 int  BuddyApiSetEventCallback(BuddyApiRefT *ref, BuddyEventCallbackT callback, void *user);    // 0x2112B0
@@ -110,13 +110,13 @@ enum EBuddyState
     BUDDYSTATE_6       = 6,
 };
 
+// The buddy client.
 class CBuddyClient
 {
 public:
     bool Reset();                                                       // 0x1BD9D0 (this=EAX)
     void SetLogin(const char *user, const char *password, const char *locale); // 0x1BDA40 (this=ECX, user=EAX; ret 8)
-    // 0x1BDA80 (this=ESI; ret 0x10). language is an int (stored as a byte): the caller 0x962C0 pushes
-    // g_language's register as is; a char parameter made ours copy it with `xor ecx,ecx; mov cl,al` (esc151).
+    // 0x1BDA80 (this=ESI; ret 0x10). language is stored as a byte but must stay an int here.
     bool Create(const char *user, const char *password, const char *locale, int language);
     void Destroy();                                                     // 0x1BDB70 (this=ESI)
     int  Connect(const char *account, const char *persona, int addr, int port);  // 0x1BDBD0 (persona=EAX, account=ECX, this=ESI; ret 8)

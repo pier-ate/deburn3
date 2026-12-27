@@ -1,4 +1,4 @@
-// Random pick among unlocked items (wave 1, screens_031, 0x0008D630). Names are placeholders.
+// Random pick among unlocked items (screens_031.cpp, 0x0008D630).
 #ifndef FRONTEND_RANDOMUNLOCK_H
 #define FRONTEND_RANDOMUNLOCK_H
 

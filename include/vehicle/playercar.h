@@ -1,7 +1,6 @@
-// Player car view for src/vehicle/vehicle_005.cpp (tu 374, 0x10EDF0-0x10F8D0): the vehicle class
-// with vtable C_vt_003B1138 and its input record. Provisional: overlaps CVehicle (vehiclesim.h) and
-// CCarEntity (carentity.h), which can't be changed from here; only the fields the batch touches are
-// named. Offsets are from the disassembly.
+// CPlayerCar: a car in the race, whether driven by a local player, the AI or a network player, and the input it
+// is driven by (CPlayerInput). CVehicle (vehiclesim.h), CCarEntity (carentity.h) and SCarBody
+// (physics/cardamage.h) are other views of the same object. Many members are named by offset.
 #ifndef VEHICLE_PLAYERCAR_H
 #define VEHICLE_PLAYERCAR_H
 
@@ -18,7 +17,7 @@ struct CPlayerRacer
     char pad1172[0x19A8 - 0x1172];
     bool m_19A8;                    // +0x19A8
     char pad19A9[0x19BC - 0x19A9];
-    signed char m_19BC;             // +0x19BC (racer slot index; p255_veh)
+    signed char m_19BC;             // +0x19BC (racer slot index)
 };
 
 // The record at CPlayerCar+0x1550 (0x1AA1+ bytes): the input / replay state of the car.
@@ -33,12 +32,12 @@ struct CPlayerInput
     unsigned char m_1A20;           // +0x1A20 low 5 bits throttle, high 3 bits
     signed char   m_1A21;           // +0x1A21 steering
     unsigned char m_1A22;           // +0x1A22 bits 0-2 gear (7 = reverse), 0x08, 0x10 flags
-    bool          m_1A23;           // +0x1A23 (p255_veh)
-    char          m_1A24;           // +0x1A24 (p255_veh)
+    bool          m_1A23;           // +0x1A23
+    char          m_1A24;           // +0x1A24
     bool          m_1A25;           // +0x1A25
     bool          m_1A26;           // +0x1A26
     char          pad1A27[1];
-    int           m_1A28;           // +0x1A28 (p255_veh)
+    int           m_1A28;           // +0x1A28
     char          pad1A2C[0x1A30 - 0x1A2C];
     CVec4         m_1A30;           // +0x1A30
     bool          m_1A40;           // +0x1A40
@@ -102,9 +101,9 @@ struct CCarFields
     char          pad19C[0x204 - 0x19C];
     CMatrix      *m_matrix;         // +0x204
     char          pad208[0x20E - 0x208];
-    bool          m_20E;            // +0x20E (p255_veh)
+    bool          m_20E;            // +0x20E
     char          pad20F[1];
-    char          m_210;            // +0x210 (p255_veh)
+    char          m_210;            // +0x210
     char          m_211;            // +0x211
     char          m_212;            // +0x212
     char          pad213[0x217 - 0x213];
@@ -157,11 +156,13 @@ struct CCarFields
     }
 };
 
+// A car in the race.
 class CPlayerCar : public CCarFields
 {
 public:
-    // q30x: the slots as an interface without bodies. A car's table is one of those in vehicle/cartables.h (local 0x3B1160, AI 0x3B1240, network
-    // 0x3B1138); the functions of the AI's and the network players' cars are CAICarSlots and CNetworkCarSlots there.
+    // The virtual functions have no bodies under these names. A car's table is one of those in vehicle/cartables.h
+    // (local player 0x3B1160, AI 0x3B1240, network player 0x3B1138), which also holds the AI's and the network
+    // players' versions (CAICarSlots, CNetworkCarSlots).
     virtual void V0();
     virtual void V1();
     virtual void V2();
@@ -176,9 +177,8 @@ public:
 
     CVec4 VelocityAt(const CVec4 *p) const;     // 0x1066A0 (this=ECX, return slot=EAX, p on the stack, ret 4): m_B0 + m_D0 x (p - position)
 
-    // esc83: CCarFields::ZeroForces written as a CPlayerCar member with plain __m128 stores. Stores made
-    // through the base-class `this` (CCarFields::ZeroForces) keep a later vptr load below them; here the
-    // vptr load for a following virtual call can be scheduled above them, as the game does (0x10F8A0).
+    // The same as CCarFields::ZeroForces. Must stay a second version, with plain __m128 stores: callers that make a
+    // virtual call right after it need this one (0x10F8A0).
     void ZeroForcesV()
     {
         m_impulse.v = _mm_setzero_ps();
@@ -189,16 +189,15 @@ public:
     }
 
     void Func_10F370(int arg);          // the body of CNetworkCarSlots::Update (vehicle_005.cpp, inline)
-    void Func_105BD0();                 // 0x105BD0 (this=ESI; not decompiled; holds an aligned frame)
-    // 0x11BE50 is CCarSlot9Base::Func_11BE50 (below, esc680): the car base's own slot 0.
+    void Func_105BD0();                 // 0x105BD0 (this=ESI)
+    // 0x11BE50 is CCarSlot9Base::Func_11BE50 (below): the car base's own slot 0.
     void Func_104CA0(float v);          // 0x104CA0 (this=ECX, v on the stack, ret 4)
-    void Func_105150();                 // 0x105150 (this=ECX; not decompiled)
-    void Func_105340();                 // 0x105340 (this=EDI; not decompiled)
-    static void __stdcall Func_104E20(CPlayerCar *car);     // 0x104E20 (ret 4; not decompiled)
-    // 0x11F890 (this=EDI, two stack arguments, ret 8; holds an aligned frame): defined as
-    // CVehicle::Func_11F890 (src/vehicle/playercarrumble.cpp); forwarder, no final-link alias (esc54).
+    void Func_105150();                 // 0x105150 (this=ECX)
+    void Func_105340();                 // 0x105340 (this=EDI)
+    static void __stdcall Func_104E20(CPlayerCar *car);     // 0x104E20 (ret 4)
+    // 0x11F890: defined as CVehicle::Func_11F890 (src/vehicle/playercarrumble.cpp).
     bool Func_11F890(bool a, int b) { return ((CVehicle *)this)->Func_11F890(a, b); }
-    void Func_11C490(int a, int b);     // 0x11C490 (this=EDI, two stack arguments, ret 8; src/vehicle/playercarrumble.cpp; not decompiled)
+    void Func_11C490(int a, int b);     // 0x11C490 (this=EDI, two stack arguments, ret 8; src/vehicle/playercarrumble.cpp)
     // 0x10F200 (stdcall, car/arg/out on the stack): restores the car after a reset, stepping toward the saved matrix.
     static bool __stdcall FUN_10F200(CPlayerCar *car, int arg, CMatrix *out);
     // 0x1204C0 (this=EAX, t=XMM0; holds an aligned frame): CVehicle::Func_1204C0 (playercarrumble.cpp).
@@ -216,41 +215,29 @@ public:
     void FUN_10F7E0();                  // 0x10F7E0
     void FUN_10F8A0();                  // 0x10F8A0
 
-    // Callees outside this TU (stand-ins in the harness).
-    // 0x11A8F0 is CCarSlot9Base::Func_11A8F0 (below, esc681): the car base's own slot 6.
-    // 0x11ECF0 is CCarSlot9Base::Slot9 (below, esc680).
+    // 0x11A8F0 is CCarSlot9Base::Func_11A8F0 (below): the car base's own slot 6.
+    // 0x11ECF0 is CCarSlot9Base::Slot9 (below).
     // 0x120470 (v=EAX, this=ECX): CVehicle::SetVelocityRatios (vehiclesim.h, src/vehicle/playercarrumble.cpp)
     // on the same car object.
     void SetVelocityRatios(const CVec4 &v) { ((CVehicle *)this)->SetVelocityRatios(v); }
 };
 
-// esc680: 0x11ECF0 (the drive-force step) is the car family base's own slot 9 (esc56's dead base-class virtual).
-// Every concrete car overrides slot 9 again (0x104D30 of vtable 0x3B1240, 0x10F670 of 0x3B1138, 0x117F90 of
-// 0x3B1160) and ends in a tail `jmp 0x11ECF0`; the base vtable is discarded, so the address is nowhere in the XBE,
-// but the function is still virtual and keeps thiscall (this=ECX). As a plain member the whole-program link gave
-// it another `this` register and the overrides could not tail-jump. Our headers have no common car base, so this
-// is a VIEW: a class that sees the CPlayerCar fields and declares the one slot. Never instantiated (no vtable);
-// always call it qualified: ((CCarSlot9Base *)this)->CCarSlot9Base::Slot9().
+// The versions of slots 0, 6 and 9 that belong to the base class of all cars. The cars' own versions (tables
+// 0x3B1138, 0x3B1160, 0x3B1240) override them and then call them. They must stay virtual. No object of this class
+// exists; always call them qualified: ((CCarSlot9Base *)this)->CCarSlot9Base::Slot9().
 class CCarSlot9Base : public CPlayerCar
 {
 public:
-    virtual void Slot9();               // 0x11ECF0 (src/vehicle/playercarrumble.cpp)
-    // The same for slot 0: 0x11BE50 (this=ECX, arg on the stack, ret 4) is called only by the slot-0 overrides
-    // 0x104A90 (vtable 0x3B1240), 0x117870 (0x3B1160) and the 0x3B1138 one (call at 0x10F65D). Declared here it
-    // is a new virtual of the view (CPlayerCar::V0 takes no argument), which is all the convention needs.
+    virtual void Slot9();               // 0x11ECF0 (src/vehicle/playercarrumble.cpp): the drive-force step
+    // Slot 0: called by 0x104A90, 0x117870 and at 0x10F65D.
     virtual void Func_11BE50(int arg);  // 0x11BE50 (src/vehicle/playercarrumble.cpp)
-    // esc681, slot 6: 0x11A8F0 (this=ECX, in on the stack, ret 4; returns true) is called only by the slot-6
-    // overrides 0x1049A0 (vtable 0x3B1240) and 0x10EDF0 (0x3B1138).
+    // Slot 6: called by 0x1049A0 and 0x10EDF0; returns true.
     virtual bool Func_11A8F0(CPlayerInput *in);     // 0x11A8F0 (src/vehicle/playercarrumble.cpp)
 };
 
 void Func_106630(CPlayerCar *car);                                    // 0x106630 (car=EAX; src/vehicle/C_vt_003B1108.cpp): removes the component of m_E0 along the matrix row 2
-// 0x104840 (car=EDX; the unused first parameter is dropped by LTCG): sets reset flag 4 and clears the
-// motion block at +0x160. esc227: a header inline in the game, always called out of line, so a COMDAT:
-// every caller assumes the full scratch clobber set (car kept in ESI and copied to EDX at each call,
-// flags or'ed through AL), although the body never writes EDX. Defined in a .cpp, the final link knew
-// its real clobbers and kept the car in EDX (0x10F770, 0x18E6B0 differed; harness stand-ins hid it
-// with an opaque call). Annotation: src/vehicle/vehicle_001.cpp.
+// 0x104840: sets reset flag 4 and clears the motion block at +0x160. Must stay here in the header, `noinline` and
+// with the unused first parameter (0x10F770, 0x18E6B0). Its address annotation is in src/vehicle/vehicle_001.cpp.
 #include <string.h>
 #include "vehicle/vtcar.h"
 inline __declspec(noinline) void __fastcall Func_104840(int, CPlayerCar *car)

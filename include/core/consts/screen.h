@@ -1,4 +1,4 @@
-// Screen layout, 640x480 with title-safe margins and letterbox bars of 1/8 (block H5, 417 files).
+// Screen layout, 640x480 with title-safe margins and letterbox bars of 1/8 (417 files).
 #ifndef CORE_CONSTS_SCREEN_H
 #define CORE_CONSTS_SCREEN_H
 
@@ -7,11 +7,11 @@ const int   knScreenHeight = 480;
 
 const float krRightMargin      = 30.0f;
 const float krBottomMargin     = 22.0f;
-const float krPromptMargin     = 30.0f;     // optional: segments 95, 100, 284
-const float krHudShadowOffset  = 1.2f;      // optional: segment 85 (hudsigns.cpp)
+const float krPromptMargin     = 30.0f;     // optional: 3 files
+const float krHudShadowOffset  = 1.2f;      // optional: only hudsigns.cpp
 const float krSafeMarginHeight = 27.0f;
 const float krSafeMarginWidth  = 36.0f;
-const float krHudIconHeight    = 56.0f;     // the next nine are optional: 7 HUD files, segments 87-105
+const float krHudIconHeight    = 56.0f;     // the next nine are optional: 7 HUD files
 const float krHudIconWidth     = 40.0f;
 const float krHudScaleA        = 1.5f;
 const float krHudScaleB        = 1.5f;
@@ -22,7 +22,7 @@ const float krHudTextScale     = 1.25f;
 const float krHudShade         = 0.1f;
 const float krTopBarShare      = 0.125f;
 const float krBottomBarShare   = 0.875f;
-const float krHudPanelWidth    = 174.0f;    // optional: segment 105
+const float krHudPanelWidth    = 174.0f;    // optional: 1 file
 const float krHudPanelGap      = 27.0f;     // optional: 10 files
 
 const float krScreenWidth              = (float)knScreenWidth;                              // 640

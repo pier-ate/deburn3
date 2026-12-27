@@ -1,7 +1,7 @@
 // The two lane trackers ("axles") at the head of every traffic driver (CB3TrafficVehicle +0x00 and
-// +0x30; world_009/world_010, 0x19DBF0-0x19E160). Each one keeps a point and direction on the
+// +0x30). Each one keeps a point and direction on the
 // lane surface by intersecting a short vertical probe with the quad of lane-edge vertices around
-// it, walking the path's edge list as the car moves. Placeholder names.
+// it, walking the path's edge list as the car moves.
 #ifndef WORLD_TRAFFICAXLE_H
 #define WORLD_TRAFFICAXLE_H
 
@@ -11,7 +11,7 @@
 struct CB3TrafficVehicle;
 
 // What CB3TrafficVehicle::m_10c points to when the driver follows a scripted lane: the start point
-// and path (TODO(merge): type m_10c in traffic/trafficcar.h).
+// and path.
 struct SScriptedLane
 {
     char           pad00[0x5C];
@@ -19,15 +19,15 @@ struct SScriptedLane
     unsigned char  path;                // +0x5E
 };
 
-// The axle's four edge-vertex indices. A named union, not an anonymous one: CTrafficAxle's implicit copy
-// moves it as two dwords (0x1A8A59-0x1A8A62), and VC7.1 copies an ANONYMOUS union member by member
-// (word moves for the shorts, then dword moves for the pair: both emitted, esc448).
+// The axle's four edge-vertex indices. Must stay a union with a name of its own: the compiler copies a nameless one member by
+// member, the shorts and then the pair again (0x1A8A59).
 union STrafficQuad
 {
     unsigned short v[4];
     unsigned int   pair[2];
 };
 
+// One axle: a point of the car that is kept on the road.
 struct __declspec(align(16)) CTrafficAxle      // 0x30 bytes
 {
     CVec4          m_pos;               // +0x00 (w: height above the surface)

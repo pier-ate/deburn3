@@ -1,5 +1,5 @@
-// Hard-disk (utility/title drive) file device, src/cg1/fs/fs_001.cpp (config/tu_split.csv tu 525,
-// 0x1B3EC0-0x1B4170). Synchronous Win32 file I/O behind the same virtual file interface as the DVD
+// Hard-disk (utility/title drive) file device, src/cg1/fs/fs_001.cpp.
+// Synchronous Win32 file I/O behind the same virtual file interface as the DVD
 // streaming device in filedevice.cpp (vtable 0x3AAD58, files 0x160 bytes, I/O thread 0x1B3CA0).
 //
 // CFile / CFileDevice are the base classes of filedevice.cpp; its DVD classes are in
@@ -23,9 +23,8 @@ enum EFileOpenFlags
     FILEOPEN_ASYNC = 0x10,      // DVD device only
 };
 
-// Interface I08: vtables 0x3AAD58 (DVD file) and 0x3AAD84 (hard-disk file). The vtable pointer
-// lives in a data-less interface base: a class that introduced it itself next to the __int64 members
-// would pad it to 8 bytes, and the game's m_owner is at +8.
+// An open file: vtables 0x3AAD58 (DVD file) and 0x3AAD84 (hard-disk file). Must stay a base class without data: with its
+// virtual functions in CFile, m_owner would not be at +8.
 class IFile
 {
 public:
@@ -54,7 +53,7 @@ public:
     HANDLE          m_handle;       // +0x30
 };
 
-class CHddFile : public CFile       // vtable 0x3AAD84, 0x38 bytes
+class CHddFile : public CFile       // a file on the hard disk, vtable 0x3AAD84, 0x38 bytes
 {
 public:
     virtual int     Open(int owner, const char *path, unsigned int flags);     // 0x1B3EF0
@@ -68,7 +67,7 @@ public:
 
 };
 
-// Interface I09: vtables 0x3AAD78 (DVD device) and 0x3AADA4 (hard-disk device).
+// A drive with a fixed number of files that can be open at once: vtables 0x3AAD78 (DVD device) and 0x3AADA4 (hard-disk device).
 class CFileDevice
 {
 public:
@@ -76,7 +75,7 @@ public:
 
     virtual int     Slot0(int);                     // 0x1B3D40 (returns 1)
     virtual int     GetStatus();                    // 0x1B3D50 (returns m_04)
-    virtual CFile  *GetFile(int index) = 0;         // slot 2 (q31x: the game has no body and no table of the base class)
+    virtual CFile  *GetFile(int index) = 0;         // slot 2
 
     // filedevice.cpp 0x1B33A0 (this=ESI, ret 8): opens `path` on the first idle file; 0 if none.
     CFile          *OpenFile(const char *path, unsigned int flags);
@@ -90,7 +89,7 @@ public:
     unsigned int    m_numFiles;     // +0x0C
 };
 
-class CHddDevice : public CFileDevice   // vtable 0x3AADA4
+class CHddDevice : public CFileDevice   // the hard disk, vtable 0x3AADA4
 {
 public:
     virtual CFile  *GetFile(int index);             // 0x1B3EC0

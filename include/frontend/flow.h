@@ -8,7 +8,7 @@
 #include "frontend/menuflow.h"
 #include "frontend/screenmgr.h"
 
-// I01 messages (EStateMsg in cg1/statemachine.h), under the flow states' names.
+// The messages of a state machine (EStateMsg in cg1/statemachine.h), under the flow states' names.
 enum
 {
     FLOW_MSG_INIT   = STATEMSG_INIT,    // sent to every state by CStateMachine::Init
@@ -90,16 +90,15 @@ extern int g_language;                  // 0x0045B9BC
 extern class CEventRequest g_eventRequest;  // 0x00463AF0
 #define g_fe_463AF0 IN_OBJECT(g_eventRequest, 0, int *)  // 0x00463AF0 (3 = the race ended with a result to show?)
 
-// CStateMachine::Update (0x15570, vtable slot 2) as the flow states inline it on g_saveFlow.
-// MERGE ITEM (cg1/statemachine.h owner): define Update inline in CStateMachine instead.
+// CStateMachine::Update (0x15570, vtable slot 2) for the flow states, where the game has it inlined
+// on g_saveFlow.
 inline void UpdateStateMachine(CStateMachine *sm)
 {
     if (sm->m_current)
         sm->m_current->OnMessage(STATEMSG_UPDATE, sm->m_context, 0, 0);
 }
 
-// Two CB3Game fields the flow states poll (g_game+0x2E1DC/+0x2E1E4; -1 = none).
-// MERGE ITEM: members of CB3Game (include/game/raceobj.h).
-// They are CB3Game::feLocalPlayer and CB3Game::fe2E1E4 (were g_fe_4D537C/g_fe_4D5384).
+// Two CB3Game fields the flow states poll (g_game+0x2E1DC/+0x2E1E4; -1 = none)
+// are CB3Game::feLocalPlayer and CB3Game::fe2E1E4.
 
 #endif

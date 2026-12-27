@@ -1,6 +1,5 @@
 // Widget C_vt_003AB5D8 (g_widgetMgr+0x6078, size 0x48): a scroll bar. It follows a list's
 // {position, count} pair and moves its thumb sprite; the arrows light up at the ends.
-// Included by include/frontend/widgetmgr.h (it replaced the opaque declaration there).
 #ifndef FRONTEND_C_VT_003AB5D8_H
 #define FRONTEND_C_VT_003AB5D8_H
 
@@ -22,10 +21,8 @@ public:
     void Slot0(int arg);                // 0xE2B50 (update)
     void Release();                     // 0xE2CE0
 
-    // 0xE2880: this on the stack, list=EAX, pivot=ECX, anchor on the stack, height=XMM0, ret 8.
-    // 0xE2880: this and anchor on the stack, list=EAX, pivot=ECX, height=XMM0, ret 8. esc224: declared
-    // with the register params after the stack one and list (EAX) last; (pivot, list, anchor, height)
-    // gave list=ECX/pivot on the stack (57), (anchor, pivot, list, height) the game's entry (12 -> MATCH).
+    // 0xE2880: this and anchor on the stack, list=EAX, pivot=ECX, height=XMM0, ret 8. The parameters must stay in
+    // this order.
     bool Init(const CVec2 *anchor, const CVec2 *pivot, const CFeListPos *list, float height);
     void SetupArrow(int which);         // 0xE2A60 (this ECX, which ESI): 0 = up, 1 = down
 

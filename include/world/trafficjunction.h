@@ -1,11 +1,12 @@
-// Traffic junction (world_008, 0x19B890-0x19C640). A junction owns up to four lanes. Each lane has
+// A junction without lights, where traffic cars give way to each other. It owns up to four lanes. Each lane has
 // a path (index into g_trafficPaths) and a window [minParam, maxParam] of path parameters in which
-// its cars are controlled. Names are placeholders.
+// its cars are controlled.
 #ifndef WORLD_TRAFFICJUNCTION_H
 #define WORLD_TRAFFICJUNCTION_H
 
 #include "world/trafficlight.h"
 
+// The lanes of a junction, from the track's data.
 struct CJunctionLaneSet
 {
     int path[4];                        // +0x00 per lane: index into g_trafficPaths
@@ -14,6 +15,7 @@ struct CJunctionLaneSet
     int maxParam[4];                    // +0x28 per lane
 };
 
+// The junction: which cars wait at it and since when.
 class CTrafficJunction
 {
 public:
@@ -33,13 +35,13 @@ public:
     bool           m_1C;                // +0x1C
 
     void Update(bool flag, float now);                  // 0x0019B890 (this=EDI, flag and now on the stack, ret 8)
-    void StepLane(int lane);                            // 0x0019BF30 (this and lane on the stack, ret 8; not decompiled)
+    void StepLane(int lane);                            // 0x0019BF30 (this and lane on the stack, ret 8)
     void UpdateLane(int lane, bool flag);               // 0x0019C3B0 (this on the stack, lane=EBX, flag=ECX, ret 4)
     unsigned char NextCar(int lane, bool flag);         // 0x0019C2D0 (this=EAX, ret 8)
     CTrafficCar *FirstCar(int lane);                    // 0x0019C250 (this=EAX, lane=ESI)
     bool LaneClear(int lane);                           // 0x0019C1F0 (this=EAX, lane=ECX)
 };
 
-bool JunctionAllClear(CTrafficJunction *j, int lane);   // 0x0019C4A0 (j=ECX, lane=EAX; lane -1 = every lane; esc454: lane last, the game's callers set EAX before ECX)
+bool JunctionAllClear(CTrafficJunction *j, int lane);   // 0x0019C4A0 (j=ECX, lane=EAX; lane -1 = every lane); lane must stay last
 
 #endif

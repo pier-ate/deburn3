@@ -1,6 +1,6 @@
 // The terms-of-service text screen C_vt_003ABFA4 (g_screenMgr+0x9518, src/frontend/online/
 // C_vt_003ABFA4.cpp, 0xA66A0-0xA6EE0): downloads the text with the lobby client's web transfer
-// and shows it in a scrolling text box. Layout from the member offsets in 0xA66A0 / 0xA6820.
+// and shows it in a scrolling text box.
 #ifndef FRONTEND_ONLINE_SCREENS_C_VT_003ABFA4_H
 #define FRONTEND_ONLINE_SCREENS_C_VT_003ABFA4_H
 
@@ -20,7 +20,7 @@ public:
     unsigned short *m_wide;             // +0x20 its UTF-16 copy
     int        m_24;
     int        m_state;                 // +0x28 0: reading, 1: text cursor, 2: downloading, 3: accepted
-    char       m_pad2c[0x38 - 0x2c];    // (p5x: up to the next screen of g_screenMgr)
+    char       m_pad2c[0x38 - 0x2c];    // (up to the next screen of g_screenMgr)
 };
 
 void StartTextDownload();               // 0xA6E50

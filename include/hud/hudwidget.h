@@ -1,12 +1,11 @@
-// In-game HUD widgets: the F04 / I10 family of docs/research/classes.md (vtables 0x3AB2FC-0x3AB3C8).
+// The display during a race (HUD): the base class of its widgets, their sprites, and the HUD of each player.
 //
-// Every widget is a constant-initialised static object in .data (vptr only, the rest zero), set
-// up by an Init() called from the HUD manager (hud_009, 0x52Dxx-0x533xx) and then driven through
-// three virtuals:
-//   slot 0  Update(float dt)                     ret 4    (base: 0x249B0, an empty `ret 4`)
-//   slot 1  UpdateTransition(float t, bool in, int, int)  ret 0x10 (0x4E1B0, shared by almost all)
-//   slot 2  Slot2(bool, int, int)                ret 0xC  (0x4E2F0, empty)
-// Field names are placeholders unless the evidence is noted.
+// Every widget (position, lap, speed, boost, ...) is a static object, set up by an Init() called from the HUD
+// manager (src/hud/hud_009.cpp) and then driven through three virtuals (tables 0x3AB2FC-0x3AB3C8):
+//   Update(float dt)                              each frame (the base's 0x249B0 does nothing)
+//   UpdateTransition(float t, bool in, int, int)  sliding or fading in and out (0x4E1B0, used by almost all)
+//   Slot2(bool, int, int)                         empty (0x4E2F0)
+// Many field names are guesses.
 #ifndef HUD_HUDWIDGET_H
 #define HUD_HUDWIDGET_H
 
@@ -46,9 +45,8 @@ struct CHudSprite
     CHudSprite  *parent;        // 0x38
     HudDrawFn    draw;          // 0x3C custom draw callback (0x48430 bar, 0x4FCA0 ...)
 
-    // Placement as a header inline (the HUD twin of CFeSprite::Place in frontend/C_vt_003AB5D8.h):
-    // pos = anchor - size * pivot. Expanded in 0x585B0 CB3HUDScore::Refresh (esc51): the by-reference
-    // arguments live across the expanded body, which gives the game's extra temporary slots.
+    // Places and sizes the sprite: pos = anchor - size * pivot. The twin of CFeSprite::Place in
+    // frontend/C_vt_003AB5D8.h; used by CB3HUDScore::Refresh 0x585B0.
     void Place(const CVec2 &anchor, const CVec2 &pivot, const CVec2 &sz, const CVec4 &c, HudDrawFn fn)
     {
         pos = anchor - sz * pivot;
@@ -63,31 +61,24 @@ struct CHudSprite
     // from the caller's set-up order (0x4EDC0); it gives the game's ESI/EDX homes.
     void SetPopupBar(const CVec2 *origin, const CVec2 *extent, const CVec2 *scale, void *ctx);
 
-    // Show part of a texture in this sprite: CFeSprite::SetImage 0x001C19A0 (frontend/fespritecore.h;
-    // ret 0x18, size in ECX, pivot in EDI, uv1 in EDX). esc230: a __forceinline view, not a second
-    // function: an out-of-line HUD name had no body outside B3_MVP, so the final link called a trap.
-    // Harness stand-ins define CFeSprite::SetImage. The view is not neutral for every caller: where it cost
-    // a MATCH (0x4F880, 0x4F630, 0x51650, 0x51970, 0x59BD0, 0x5A3F0) the caller calls
-    // ((CFeSprite *)spr)->SetImage/SetText directly, which keeps the old out-of-line call's code.
+    // Show part of a texture in this sprite: CFeSprite::SetImage 0x001C19A0 (frontend/fespritecore.h).
+    // Some callers must call ((CFeSprite *)spr)->SetImage or SetText directly instead of through these views
+    // (0x4F880, 0x4F630, 0x51650, 0x51970, 0x59BD0, 0x5A3F0).
     __forceinline void SetImage(const CVec2 *pos, const CVec2 *pivot, const CVec2 *size, const CVec4 *colour,
                                 struct CTexture *texture, const CVec2 *uv0, const CVec2 *uv1, int flags)
     {
         ((CFeSprite *)this)->SetImage(pos, pivot, size, colour, texture, uv0, uv1, flags);
     }
 
-    // Lay out a text string in this sprite: CFeSprite::SetText 0x000F68E0 (`this` and seven more on
-    // the stack, ret 0x20; text in EAX, pivot in ECX). esc230: a __forceinline view (see SetImage).
+    // Lay out a text string in this sprite: CFeSprite::SetText 0x000F68E0.
     __forceinline void SetText(const CVec2 *pos, const CVec2 *pivot, const CVec4 *colour, const CVec4 *colour2, float height, float scale, const wchar_t *text, unsigned char flags, float maxWidth)
     {
         ((CFeSprite *)this)->SetText(pos, pivot, colour, colour2, height, scale, (const unsigned short *)text, flags, maxWidth);
     }
 
-    // Lay out a prompt string in a font (0x0005AA60, not decompiled yet): this=EDI, font=EAX,
-    // text=ECX, the rest on the stack (ret 0x24).
+    // Lay out a prompt string in a font (0x0005AA60).
     void SetPromptText(struct CFont *font, const CVec2 *pos, const CVec2 *pivot, const CVec4 *colour, int a, int b, int c, float height, const wchar_t *text, int d, float maxWidth);
-    // (esc68) No SetFontText view here: call ((CFeSpriteDef *)spr)->SetupFontText (frontend/feicons.h).
-    // A second name for 0x1C1B20 became an /ALTERNATENAME alias in the final link, and an alias target
-    // keeps its declared convention (this=ECX, all on the stack) instead of the game's ESI/EAX/XMM2.
+    // For text in a given font call ((CFeSpriteDef *)spr)->SetupFontText (0x1C1B20, frontend/feicons.h).
 };
 
 // A sprite layer (CHudView::layer): hands out root nodes (0x001C15A0).
@@ -99,8 +90,7 @@ struct CSpriteLayer
     CPoolHeader *pool;      // 0x40
     CPoolNode   *used;      // 0x44
 
-    // CGt2dFrame::AddChildAt 0x001C15A0 (cg1/fenode.h): this=EDX, pos=EDI, scale=ESI, colour on the stack
-    // (ret 4). esc230: a __forceinline view (the HUD name had no body outside B3_MVP).
+    // Add a sprite as a child: CGt2dFrame::AddChildAt 0x001C15A0 (cg1/fenode.h).
     __forceinline CHudSprite *CreateNode(const CVec2 &pos, const CVec2 &scale, const CVec4 &colour)
     {
         return (CHudSprite *)((CGt2dFrame *)this)->AddChildAt(&pos, &scale, &colour);
@@ -124,10 +114,9 @@ struct CHudView
     CSpriteLayer *layer;        // 0x14 (root nodes come from here, 0x1C15A0)
     char          pad18[0x2C - 0x18];
     CHudPoolRec  *pools;        // 0x2C 16-byte pool records, indexed by CB3HUDComponent::m_poolId
-    // 0x001C67D0 (first=EAX, this=ECX, count on the stack, ret 4) is CSpriteView::Render
-    // (cg1/spriteview.h). esc230: a __forceinline view (the HUD name had no body outside B3_MVP).
+    // CSpriteView::Render 0x001C67D0 (cg1/spriteview.h).
     __forceinline void Render(int firstPool, int count) { ((CSpriteView *)this)->Render(firstPool, count); }
-    // 0x001C66F0 (this=EAX): CSpriteView::Reset (cg1/spriteview.h); forwarder, no final-link alias (esc54).
+    // CSpriteView::Reset 0x001C66F0 (cg1/spriteview.h).
     void        Reset() { ((CSpriteView *)this)->Reset(); }
     // The 2D library's methods on this object (src/cg1/render2d/render2d_006.cpp):
     // CFeTexDict::Alloc 0x001C6850 (this=ECX, pool=EAX, parent on the stack, ret 4) and
@@ -176,9 +165,7 @@ struct CB3HUDManager
 {
     CB3HUD players[2];      // 0x000
     char       padE0[0xF0 - 0xE0];  // 0x0E0 letterbox flag byte (HudLetterboxFlag, hud/letterboxwidget.h)
-    // The HUD palette, filled by Construct (0x526C0). The widgets read it by absolute address
-    // (push 0x54FA30 = &g_hudManager.white); as members of g_hudManager, not separate globals (esc130).
-    // Values as Construct sets them (RGBA / 255); the names come from the users, not the colours.
+    // The HUD palette, filled by Construct (0x526C0). Values as Construct sets them (RGBA / 255); the names come from the users, not the colours.
     CVec4      colourF0;        // 0x0F0 (255, 255, 220, 255) cream
     CVec4      barColour;       // 0x100 0x54FA00 (1, 1, 1, 1) white (was g_hudBarColour)
     CVec4      textColour;      // 0x110 0x54FA10 (249, 249, 128) pale yellow; font text: awards, ... (was g_hudTextColour)
@@ -200,7 +187,7 @@ struct CB3HUDManager
     void SetViews(int count);   // 0x00053700 (this=EAX, count=ECX): lays out 1 or 2 player views
 };
 // A widget's first 16 bytes as the HUD manager's set-up touches them (CB3HUDComponent: vptr, m_owner, m_root, m_next).
-// The widgets are the HUD's static instances (hud_001..hud_016); placeholder names by address.
+// The widgets are the HUD's static instances (src/hud/), named by address.
 struct SHudWidgetHdr
 {
     void        *vptr;
@@ -242,9 +229,8 @@ void HudDrawBoostIcon(CHudSprite *spr, void *ctx);              // 0x0004FCA0 (h
 // inline is in 0x4FCA0 and 0x1C1A60).
 extern CTexture *g_boostTexture;        // 0x004607C0
 
-// Flush the 2D queue in a blend mode (0x001C82E0: mode=ESI). The polygon 0x001C7710 (was HudDrawPoly here)
-// is Draw2DTexturedStrip (cg1/twod.h, the game's order; esc100). esc230: the HUD's name for Set2DMode
-// (cg1/twod.h), a __forceinline view; harness stand-ins define Set2DMode.
+// Flush the 2D queue in a blend mode: another name for Set2DMode 0x001C82E0 (cg1/twod.h). For the polygon
+// 0x001C7710 use Draw2DTexturedStrip (cg1/twod.h).
 __forceinline void HudFlush(int mode) { Set2DMode(mode); }
 
 // The HUD's texture dictionary (CTexDict, include/track/texdict.h).
@@ -262,15 +248,12 @@ struct CUVRect                          // 0x20 bytes
     CUVRect(const CVec2 &texSize, const CVec2 &topLeft, const CVec2 &size);
     CUVRect() {}
 };
-// 0x4D990 as the game compiled it: cdecl, hidden return slot first (the caller pushes the static's address),
-// topLeft on the stack, texSize=ECX, size=EDX.
-// esc656 (tools/paramswap.py): the names follow the definition (C_vt_003AB368.cpp); they were (texSize, size,
-// topLeft) here, the same types in another order, which links and passes each argument for the other role.
+// 0x4D990. Mind the order of the arguments: all three have the same type.
 CUVRect MakeUVRect(const CVec2 &topLeft, const CVec2 &size, const CVec2 &texSize);
 
-// Decimal formatting is IntToWStr (0x001B2EF0, include/cg1/wstring.h; was FormatNumber here).
+// Decimal formatting is IntToWStr (0x001B2EF0, include/cg1/wstring.h).
 
-// ---- globals owned by other TUs (MERGE ITEM: move next to their owners) ----
+// ---- globals that belong to other files ----
 
 // The current mode (g_game.current, a CLink), g_game.series (event at +0xC) and
 // CB3Game::IsShowingReplay are in include/game/raceobj.h.
@@ -283,7 +266,7 @@ bool IsBonusEvent(unsigned __int64 id); // 0x001585A0 (cdecl)
 #ifndef OWN_g_hudShowIcon
 #define g_hudShowIcon IN_OBJECT(g_game, 0x703c, bool *)  // 0x004AE1DC
 #else
-extern bool g_hudShowIcon;  // 0x004AE1DC (config/inobject_keep.txt)
+extern bool g_hudShowIcon;  // 0x004AE1DC
 #endif
 
 // Localised strings: g_textBank->strings[id] (include/core/textbank.h).
@@ -323,7 +306,6 @@ extern int g_hudMaxSprites;             // 0x004A1D3C
 extern int g_hudMaxPools;               // 0x004A1D40
 extern float g_hudGridBottom;            // 0x0054F374
 extern float g_hudGridTop;             // 0x0054F394
-// The HUD palette (0x54FA00..0x54FA5F) is CB3HUDManager's colour members (g_hudManager.barColour ...), not separate globals:
-// it lies inside g_hudManager (0x54F900, 0x180 bytes), mvploop35, esc130.
+// The HUD palette (0x54FA00..0x54FA5F) is CB3HUDManager's colour members (g_hudManager.barColour ...).
 
 #endif

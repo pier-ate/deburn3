@@ -1,7 +1,6 @@
 // Streamed audio (music): WMA files read from the DVD device into a 256 KB ring, decoded by the
-// XDK's in-memory WMA decoder and played on a DirectSound stream. src/cg1/audio/audiostream.cpp
-// (config/tu_split.csv tu 560, 0x1CE050-0x1CF05E). A pool of two CAudioStream objects lives in the
-// audio engine (callers 0x1CA411...).
+// XDK's in-memory WMA decoder and played on a DirectSound stream. Code: src/cg1/audio/audiostream.cpp.
+// A pool of two CAudioStream objects lives in the audio engine (callers 0x1CA411...).
 #ifndef CG1_AUDIOSTREAM_H
 #define CG1_AUDIOSTREAM_H
 
@@ -83,7 +82,7 @@ struct SStreamGroupVolume
 extern struct SStreamGroupLevel g_streamGroupLevels[];  // 0x004A1BE8
 #define g_streamGroupVolumes IN_OBJECT(g_streamGroupLevels, 0x4, SStreamGroupVolume (*)[])  // 0x004A1BEC
 
-class CAudioStream                  // 0x26C bytes
+class CAudioStream                  // one stream, 0x26C bytes
 {
 public:
     void Init(BYTE *buffer, CFileDevice *device, int size); // 0x1CE3B0 (this=EAX, buffer=EDI; ret 8)
@@ -151,6 +150,7 @@ public:
 };
 typedef char CheckSize_CAudioStream[sizeof(CAudioStream) == 0x26C ? 1 : -1];
 
+// The two streams.
 class CAudioStreamPool
 {
 public:

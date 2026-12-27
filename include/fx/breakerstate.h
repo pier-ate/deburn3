@@ -1,12 +1,11 @@
-// The Crash Breaker object in the world (g_world + 0x12B260 = 0x739C60, table 0x003B122C; from fx/fxtypes.h, q30x: debug/entitylayout.h
-// needs the class without the effects' other types).
+// The Crash Breaker object in the world (g_world + 0x12B260 = 0x739C60, table 0x003B122C): which cars each racer hit in a crash and how
+// near the racer is to a Crash Breaker.
 #ifndef FX_BREAKERSTATE_H
 #define FX_BREAKERSTATE_H
 
-// ---- added by batch p419_mix: the polymorphic view of the Crash Breaker object (vtable 0x003B122C,
-// slots 0, 2, 3, 4 = NullFunction; slot 1 = Init 0x17D790). Same object as CBreakerState (g_breakerState,
-// 0x739C60); +0 is the vptr, which CBreakerState calls m_00. CBreakerState's m_awards[5][5] / m_4a8 / m_numAwards
-// are wrong views of what is really awards[2][5], the recent-hit ring and per-slot flag bytes. ----
+// Vtable 0x003B122C (slots 0, 2, 3, 4 = NullFunction; slot 1 = Init 0x17D790). The same object as CBreakerState (fx/fxtypes.h,
+// g_breakerState, 0x739C60), whose m_00 is the vptr and whose m_awards[5][5], m_4a8 and m_numAwards
+// are wrong: they are really awards[2][5], the ring of recent hits and flag bytes per slot.
 class C_vt_003B122C
 {
 public:

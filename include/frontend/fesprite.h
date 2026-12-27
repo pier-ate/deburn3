@@ -1,5 +1,4 @@
-// 2D-library sprite-pool calls used by the front-end widgets beyond CFeTexDict (feheap.h, which
-// has the allocator 0x1C6850 CFeTexDict::Alloc, once declared here as FeAllocSprite).
+// Further 2D-library functions the widgets use (the allocator is CFeTexDict::Alloc in frontend/fefade.h).
 #ifndef FRONTEND_FESPRITE_H
 #define FRONTEND_FESPRITE_H
 
@@ -17,7 +16,7 @@ struct CTexDict;
 // Text colours of g_feFade (0x557880): +0x40 the text, +0x50 its shadow/outline.
 
 
-// p55_d3d: draw-callback contexts and callees of the 2D text/image sprite draws (0x1C1A60-0x1C51A0).
+// What the draw callbacks get, and the functions they call, of the 2D text/image sprite draws (0x1C1A60-0x1C51A0).
 struct CTexture;
 struct CFeTextCtx       // = &sprite->invSize: what SetupFontText stored (+0x20 font, +0x24 text, +0x28 1/width)
 {

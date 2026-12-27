@@ -1,4 +1,4 @@
-// Detachable car parts as the game modes see them (placeholder names; gamemodes_003, 0x23CF0).
+// Detachable car parts as the game modes see them: parts that come off the player's car (gamemodes_003, 0x23CF0).
 //
 // A car entity (include/vehicle/carentity.h) holds, at +0xCC0, its vehicle definition, whose +0x40
 // is the part layout (a part count and one type id per part), and at +0xCC4 its damage state (one
@@ -37,10 +37,10 @@ struct CPartEffects
     void *m_car;                        // +0x1C
     // 0x12B280 (this=ESI, car=EAX, ret 0xC): flash a part.
     void FlashPart(CCarEntity *car, int part, float intensity, float duration);
-    // 0x12AD60 (this=EBX, car=EAX, ret 0x10): fire the part effect for the racer's snapshot id. One 64-bit id, not two
-    // ints: that is what gives its caller 0x23DE0 the game's registers (m5b).
+    // 0x12AD60 (this=EBX, car=EAX, ret 0x10): fire the part effect for the racer's snapshot id, which must be one
+    // 64-bit value, not two ints.
     void PlayEffect(CCarEntity *car, CgsID id, float intensity, float duration);
-    // 0x12FEE0 (physics_002; this=EAX, ret 8): bind the effects to a definition and damage state (p3_trf).
+    // 0x12FEE0 (physics_002; this=EAX, ret 8): bind the effects to a definition and damage state.
     void Func_12FEE0(CCarDef *def, CCarDamage *damage);
 };
 
@@ -64,7 +64,7 @@ inline bool IsStructuralPart(int type)
     }
 }
 
-// 0x00125A50 (traffic TU; part index in ESI, car on the stack, ret 4): tear a detached part off.
+// 0x00125A50 (part index in ESI, car on the stack, ret 4): tear a detached part off.
 void __stdcall DetachPart(CCarEntity *car, int part);
 
 inline bool CarPartsLocked(CCarEntity *car) { return *((char *)car + 0x210) != 0; }   // +0x210

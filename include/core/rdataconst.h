@@ -1,9 +1,8 @@
-// Named const float objects in the game's .rdata (p576, esc62 "literal vs const object").
+// Float constants that the game reads from one particular address (`movss xmm0,[0x3A69C4]`), where it has many copies of
+// the same value. The names carry the address (g_k<hex>); the text behind each is its value.
 //
-// Where the game reads a float constant from one of these objects (`movss xmm0,[0x3A69C4]`) rather than from the
-// LTCG float pool (0x3B1684-0x3B2354), our code references the object too. The names carry their address
-// (g_k<hex>), so the final link aliases them to the original .rdata (mvplink.resolve: placeholder names);
-// harness drivers define the ones they use (`extern const float g_k3A69C4 = 0.1f;`).
+// Most are constants of some file's header constants (core/consts/readme.h). "Pool" ones are float literals that the
+// linker collected (0x3B1684-0x3B2354); they are named here where the function named needs a read from memory.
 #ifndef CORE_RDATACONST_H
 #define CORE_RDATACONST_H
 
@@ -21,11 +20,10 @@ extern const float g_k3A69BC;   // 0x003A69BC  0.05f
 extern const float g_k3A69B8;  // 0x003A69B8  0.95f
 extern const float g_k39B2B0;   // 0x0039B2B0  0.35f
 extern const float g_k387C04;   // 0x00387C04  0.06f
-extern const float g_k3B172C;   // 0x003B172C  FLT_MAX (opaque to LTCG: SnapToGroundShort 0x1631E0 compares from memory, esc150)
-// 0x003B168C 1.0f (LTCG pool). An incomplete array, not a scalar: SetupVehicleIcon 0xF9320 matches only with
-// `g_k3B168C[0]` (a scalar const object or the literal 1.0f moves its pos.x store after a spill, score 8; esc240).
+extern const float g_k3B172C;   // 0x003B172C  FLT_MAX (SnapToGroundShort 0x1631E0 must compare with it in memory)
+// 0x003B168C 1.0f (pool). Must be an array read as [0], not a scalar: SetupVehicleIcon 0xF9320 needs it.
 extern const float g_k3B168C[];
-// 0x00386EF4 0.6666667f (.rdata). Incomplete array read as [0]: AllocTrailMemory 0x380D0 (esc245).
+// 0x00386EF4 0.6666667f. Must be an array read as [0]: AllocTrailMemory 0x380D0 needs it.
 extern const float g_k386EF4[];
 extern const float g_k3A35C4;   // 0x003A35C4  24.0f
 extern const float g_k388F08;   // 0x00388F08  22.0f
@@ -51,7 +49,7 @@ extern const float g_k397EE0;   // 0x00397EE0  144.0f
 extern const float g_k396EB0;   // 0x00396EB0  320.0f
 extern const float g_k395D54;   // 0x00395D54  140.0f
 extern const float krBoardTextScale;    // 0x003925A4  1.4f (C_vt_003ABF04.cpp)
-#define g_k3925A4 krBoardTextScale      // (q34x) one object: the name of the readers that have nothing to do with the board
+#define g_k3925A4 krBoardTextScale      // the same object, for readers that have nothing to do with the board
 extern const float g_k3A1234;   // 0x003A1234  115.0f
 extern const float g_k3A340C;   // 0x003A340C  10000.0f
 extern const float g_k3A3408;   // 0x003A3408  5000.0f
@@ -68,18 +66,18 @@ extern const float g_k3A1A00;   // 0x003A1A00  120.0f
 extern const float g_k395D58;   // 0x00395D58  2500.0f
 extern const float g_k3A1248;   // 0x003A1248  0.017453292f (pi/180)
 extern const float g_k3879E4;   // 0x003879E4  -3.0f
-extern const float g_k3B1B54;   // 0x003B1B54  0.099999994f (LTCG pool; FxSub17FFF0 0x17FFF0, esc248)
-extern const float g_k3B1684;   // 0x003B1684  0.5f (LTCG pool; FxSub17FFF0 0x17FFF0, esc248)
-extern const float g_k3B16A4;   // 0x003B16A4  -0.5f (LTCG pool; CFeTally::Update 0xB7E60, esc255)
-extern const float g_k3B16E0;   // 0x003B16E0  0.0f (LTCG pool; CB3SatNavComponent::Func_E1F10 0xE1F10, esc250)
-extern const float g_k3B16E8;   // 0x003B16E8  0.4f (LTCG pool; CB3SatNavComponent::Func_E1F10 0xE1F10, esc250)
-extern const float g_k3EC95C;   // 0x003EC95C  0.75f (.data, g_sfxScaleDefaults[9]; never written; CMusicPlayerImpl::Func_1544C0, dds1)
-extern const float g_k3EC960;   // 0x003EC960  0.75f (.data, g_sfxScaleDefaults[10]; read as a scalar like g_k3EC95C; CMusicPlayerImpl::Func_154800, esc259)
-extern const float g_k3B16C0;   // 0x003B16C0  -1.0f (LTCG pool; PackQuat 0x117240, esc259)
-extern const float g_k3B16D0;   // 0x003B16D0  0.001f (LTCG pool; PackQuat 0x117240, esc259)
-extern const float g_k3B1A4C[]; // 0x003B1A4C  0.63661975f (2/pi; LTCG pool; PackQuat 0x117240 reads it twice: an incomplete array, every [0] a reload, esc259)
-extern const float g_k3B1EBC;   // 0x003B1EBC  1.5259022e-05f (1/65535; LTCG pool; DrawGlobe 0xF31E0 `x * 360 * k` unfolded, esc495)
-extern const float g_k389DD0;   // 0x00389DD0  0.51f (DrawGradientQuads 0x5CA10, m3b)
-extern const float g_k3B174C;   // 0x003B174C  60000.0f (LTCG pool; Func_122500 0x122500 loads it well in front of its stores, m8s)
+extern const float g_k3B1B54;   // 0x003B1B54  0.099999994f (pool; FxSub17FFF0 0x17FFF0)
+extern const float g_k3B1684;   // 0x003B1684  0.5f (pool; FxSub17FFF0 0x17FFF0)
+extern const float g_k3B16A4;   // 0x003B16A4  -0.5f (pool; CFeTally::Update 0xB7E60)
+extern const float g_k3B16E0;   // 0x003B16E0  0.0f (pool; CB3SatNavComponent::Func_E1F10 0xE1F10)
+extern const float g_k3B16E8;   // 0x003B16E8  0.4f (pool; CB3SatNavComponent::Func_E1F10 0xE1F10)
+extern const float g_k3EC95C;   // 0x003EC95C  0.75f (.data, g_sfxScaleDefaults[9]; never written; CMusicPlayerImpl::Func_1544C0)
+extern const float g_k3EC960;   // 0x003EC960  0.75f (.data, g_sfxScaleDefaults[10]; read as a scalar like g_k3EC95C; CMusicPlayerImpl::Func_154800)
+extern const float g_k3B16C0;   // 0x003B16C0  -1.0f (pool; PackQuat 0x117240)
+extern const float g_k3B16D0;   // 0x003B16D0  0.001f (pool; PackQuat 0x117240)
+extern const float g_k3B1A4C[]; // 0x003B1A4C  0.63661975f (2/pi; pool; PackQuat 0x117240 must load it twice: hence the array)
+extern const float g_k3B1EBC;   // 0x003B1EBC  1.5259022e-05f (1/65535; pool; DrawGlobe 0xF31E0 `x * 360 * k` must not be folded)
+extern const float g_k389DD0;   // 0x00389DD0  0.51f (DrawGradientQuads 0x5CA10)
+extern const float g_k3B174C;   // 0x003B174C  60000.0f (pool; Func_122500 0x122500 loads it well in front of its stores)
 
 #endif

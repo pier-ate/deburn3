@@ -1,14 +1,14 @@
-// Award counter widget (vtable 0x3AB344, V073), src/hud/awards.cpp. Static instances at 0x3FDE70
-// (player 0) and 0x3FEEE8 (player 1), set up by the HUD manager (0x52EB5, 0x53252, 0x532B4).
-// Shows a label and the racer's award count (progress+0x68), pulsing when an award is added;
+// Takedown counter widget (vtable 0x3AB344; src/hud/awards.cpp). Static instances at 0x3FDE70
+// (player 0) and 0x3FEEE8 (player 1).
+// Shows a label and the racer's count (progress+0x68), pulsing when one is added;
 // with m_icons set it also shows the next award ("<name> AWARDED AT <n>").
-// The same TU holds the set-up of the empty widget at 0x3FE460 (vtable 0x3AB2FC).
+// Also here: the empty widget at 0x3FE460 (vtable 0x3AB2FC).
 #ifndef HUD_AWARDSWIDGET_H
 #define HUD_AWARDSWIDGET_H
 
 #include "hud/hudwidget.h"
 
-// The award fields of CRaceProgress (MERGE ITEM: include/game/racers.h, not owned).
+// The award fields of CRaceProgress (game/racers.h).
 struct CAwardProgress
 {
     char  pad00[0x0C];

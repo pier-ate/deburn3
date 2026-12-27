@@ -1,5 +1,5 @@
-// A chase camera that orbits a car (vtable 0x3A94FC, installed by 0x15900 at +0x2F0 of the player flow;
-// config/tu_split.csv tu 447). Placeholder names; only the fields Update touches are named.
+// The camera that circles round a car, used after a takedown among others (vtable 0x3A94FC, installed by 0x15900 at +0x2F0 of the
+// player flow).
 #ifndef CAMERA_C_VT_003A94FC_H
 #define CAMERA_C_VT_003A94FC_H
 
@@ -38,7 +38,7 @@ public:
     virtual void Update(CCamOut *out, float dt);        // slot 4, 0x15F270
 
     char    m_pad04[0x10 - 0x04];
-    float   m_matRaw[16];       // +0x10 a CMatrix (row 3 = the followed point); raw: an aligned member would pad the vptr to 16
+    float   m_matRaw[16];       // +0x10 a CMatrix (row 3 = the followed point); must stay an array: an aligned member would move the fields
     float   m_50;               // +0x50 orbit angle (degrees)
     float   m_54;               // +0x54 starting orbit angle (copied to m_50 on entry)
     float   m_58;               // +0x58 side sign

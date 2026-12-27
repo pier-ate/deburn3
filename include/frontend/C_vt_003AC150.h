@@ -11,8 +11,7 @@
 #include "game/raceobj.h"
 
 // The game-mode rules object (g_game.current->mode, CB3GameMode in gamemodes/gamemode.h) with the
-// slots this state uses typed. MERGE ITEM (gamemode.h owner): CB3GameMode declares V37, V38, V52,
-// V54, V55 and V61 as placeholders returning void; slots 37, 38, 62 return int and 52, 61 bool.
+// slots this state uses typed: slots 37, 38, 62 return int and 52, 61 bool.
 class CFlowModeView
 {
 public:
@@ -54,12 +53,12 @@ void FlowStartStep(int kind, C_vt_003AC150 *self);
 unsigned __int64 FlowLobbyMask();
 
 // 0x877D0 (screens_026): sets the status mask of a screen (screen=EAX, mask on the stack, ret 8).
-// 0x89DC0 (screens_027): flag=AL, screen on the stack (ret 4). MERGE ITEMS: members of the screens.
+// 0x89DC0 (screens_027): flag=AL, screen on the stack (ret 4).
 void __stdcall ScreenSetMask(C_vt_003ABE3C *screen, unsigned __int64 mask);
 // 0x89DC0 is C_vt_003ABE0C::Func_89DC0 (screenmgr.h, screens_027).
 inline void ScreenRefresh(bool flag, C_vt_003ABE0C *screen) { screen->Func_89DC0(flag); }
 
-// p49_hot (added): 0x6B130 (no arguments, leaf over the players); 0x88890 / 0x8B210 (mask=EAX, screen on the
+// 0x6B130 (no arguments, goes over the players); 0x88890 / 0x8B210 (mask=EAX, screen on the
 // stack, ret 4; screens_026 / C_vt_003ABF04).
 void Func_6B130();
 bool __stdcall Func_88890(int mask, C_vt_003ABEA4 *screen);

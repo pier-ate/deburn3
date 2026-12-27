@@ -1,7 +1,6 @@
-// EA online SDK: the buddy protocol client (.text 0x21C930-0x221320, config/tu_split_eaonline.csv ea14), the layer
-// under BuddyApi (include/eaonline/buddyapi.h). Non-/GL C (tools/srcsets.py). Named BuddyClient* in C style: the game's
+// EA online SDK: the buddy protocol client (0x21C930-0x221320), the layer
+// under BuddyApi (include/eaonline/buddyapi.h). Named BuddyClient* in C style: the game's
 // own C++ CBuddyClient (src/cg1/online/C_vt_003AC6F8.cpp) is a different thing.
-// Struct layout is from the field offsets the functions use; unknown gaps are named a<Name><offset>.
 #ifndef EAONLINE_BUDDYCLIENT_H
 #define EAONLINE_BUDDYCLIENT_H
 
@@ -52,6 +51,7 @@ struct BuddyRecT;
 // roster change callback (+0x8E8): (client, record, what ('pget' / 'ginv'), argument, user)
 typedef void (*BuddyClientChangeT)(struct BuddyClientT *pClient, struct BuddyRecT *pRec, int iWhat, int iArg, void *pUser);
 
+// The client's state: the connection, the requests that wait for a reply and the presence to send.
 typedef struct BuddyClientT
 {
     void *(*pAlloc)(int iSize);     // +0x00
@@ -149,7 +149,7 @@ struct LobbyListT;
 
 // The client's public functions (src/eaonline/buddyclient.cpp), called by BuddyApi (src/eaonline/buddyapi.cpp).
 // Requests take (reply callback, its argument, timeout in seconds); some of them ignore the trailing arguments
-// BuddyApi passes (ea17e: declared with them, so both sides agree).
+// BuddyApi passes.
 BuddyClientT *BuddyClientCreate(void *(*pAlloc)(int), void (*pFree)(void *), const char *pProduct, const char *pVersion); // 0x21DD10
 char *BuddyClientGetBuf(BuddyClientT *pClient);                     // 0x21DDD0 (the login name "user/resource")
 void BuddyClientSetDebug(BuddyClientT *pClient, int iLevel, void *pCb); // 0x21DDE0

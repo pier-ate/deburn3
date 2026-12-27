@@ -1,11 +1,7 @@
-// CB3Game: the global game/race object at 0x004A71A0 (size > 0x2E220).
-// Constructed by 0x00015790 from the first .CRT$XCU initializer; owns the 16 game-mode
-// objects (see docs/research/classes.md). Field names are placeholders until understood.
-//
-// Header consolidation: CInput (+0x706C, was the separate global g_input 0x004AE20C), CLapCounter
-// (+0x2E0D0, was g_lapCounter 0x004D5270) and the HUD's views of +0x2E070/+0x2E1D0 (g_raceSub,
-// g_currentMode, g_game in include/hud/hudwidget.h) are now members; 0x004D4008 is g_frontEnd
-// (was g_thing).
+// CB3Game: the game itself, one global object g_game at 0x004A71A0 (over 0x2E220 bytes). It is constructed by
+// 0x00015790 at start-up and owns the input, the frame clock, the start-up loading, the race set-ups, the 16
+// game-mode objects and the active task (`current`): the front end or a race.
+// Many member names are still offsets or guesses.
 #ifndef GAME_RACEOBJ_H
 #define GAME_RACEOBJ_H
 
@@ -18,14 +14,11 @@
 #include "gamemodes/task.h"
 #include "track/lapcounter.h"
 
-class CB3GameMode;                        // F01 rules object (include/gamemodes/gamemode.h)
+class CB3GameMode;                        // the rules of a game mode (include/gamemodes/gamemode.h)
 
-// The object CB3Game::current points at: the active mode/task link (0x004D4798 g_special is
-// one, and the front-end loader g_frontEnd is stored there too). Polymorphic: the HUD calls
-// slot 6 on it (0x51910). Its +0x1B8 is the F01 game-mode rules object (`[[0x4D5370]+0x1B8]`
-// slots 36/37 in 0x17310, classes.md section 5); +0x1BC is the owning task. It is not one of the
-// F01 objects themselves: those sit only 0x74 bytes apart (+0x2DED0, +0x2DF44).
-// Was the HUD's `CB3GameMode` (hudwidget.h) and a non-polymorphic CLink here.
+// What CB3Game::current points at: the active task, a race or the front end (0x004D4798 g_special is
+// one, and the front-end loader g_frontEnd is stored there too). Its `mode` (+0x1B8) holds the rules of the
+// game mode being played; +0x1BC is the owning task.
 class CLink
 {
 public:
@@ -46,16 +39,15 @@ public:
     CTask     *owner;                   // +0x1BC (e.g. CB3Game::sub, C_vt_003A962C)
 };
 
+// The event being played in a series; only its id is known.
 struct CEventInfo
 {
     char             pad[8];
     unsigned __int64 id;                // 0x08
 };
 
-// +0x2E070: the series task, track/series.h's CSeries (vtable 0x3A962C, an I05 task,
-// gamemodes/task.h). This is a data view of it without the vtable: CSeries is polymorphic, and a
-// member of that type would give CB3Game (and every harness that defines g_game) a constructor
-// and a vtable reference. The comparisons with CLink::owner therefore cast its address.
+// +0x2E070: the task that runs a series of events, track/series.h's CSeries (vtable 0x3A962C). This is a view
+// of its data only, so that CB3Game does not need the class; comparisons with CLink::owner cast its address.
 struct CSeriesView
 {
     char        pad[0xC];               // vptr, m_04, m_info
@@ -65,13 +57,12 @@ struct CSeriesView
 
 struct CB3Game
 {
-    CB3Game() {}                        // dp1: puts g_game into LTCG's block of start-up objects, as in the game; its real constructor 0x15790 is ConstructRaceObj
+    CB3Game() {}                        // must stay: it places g_game among the start-up objects; the real constructor 0x15790 is ConstructRaceObj
     char        pad0[0x702C];
     // CGameOptions (input/options.h) is 0x7000..0x7040; padSwitch is its rumble[4] (+0x2C) and the
     // bytes after it (C_vt_003AC114 reads [0x13]).
     bool        padSwitch[0x14];        // 0x702C (0x004AE1CC) per-pad vibration switch (front end)
-    // esc91: the frame clock block (Init 0x15A60, Update 0x165F0), real members since store order
-    // follows aliasing (esc87 rule).
+    // The frame clock (Init 0x15A60, Update 0x165F0). Must be members: accesses through a cast store in another order.
     int         clock7040[5];           // 0x7040 cleared by Init / Update
     int         frameCount7054;         // 0x7054 copy of g_frameCount
     int         clock7058;              // 0x7058 = 1
@@ -81,13 +72,12 @@ struct CB3Game
     bool        clock7068;              // 0x7068
     char        pad7069[3];
     CInput      input;                  // 0x706C (0x004AE20C)
-    // Not members yet (both would drag their dependencies into every user of this header):
-    //   0x28980 the two CPlayerFlow objects, g_playerFlows (race/playerflow.h; polymorphic, so
-    //           every harness defining g_game would need the CStateMachine vtable);
-    //   0x2A220 the CSaveDevice g_saveDevice (cg1/savedevice.h needs <xtl.h>, which clashes with
-    //           the HUD's D3D declarations); the former g_saveMode (0x4D1FC0) is its m_error.
+    // Also inside this object, but not declared as members here:
+    //   0x28980 the two CPlayerFlow objects, g_playerFlows (race/playerflow.h);
+    //   0x2A220 the CSaveDevice g_saveDevice (cg1/savedevice.h; its m_error is 0x4D1FC0), whose header
+    //           needs <xtl.h>, which clashes with the HUD's D3D declarations.
     char        pad1[0x28930 - 0x706C - sizeof(CInput)];
-    // esc91: the two local players' name slots (Init 0x15A60, LoadStep 0x15F10, Update 0x165F0).
+    // The two local players' name slots (Init 0x15A60, LoadStep 0x15F10, Update 0x165F0).
     char       *slot0Entry;             // 0x28930 g_onlinePlayersTable entry
     short       slot0Name[10];          // 0x28934
     int         slot0Pad;               // 0x28948 pad index
@@ -100,7 +90,7 @@ struct CB3Game
     float       slot1Time;              // 0x28970
     bool        slot1Active;            // 0x28974
     char        pad28975[0x2AE38 - 0x28975];
-    // esc91: the start-up load buffers and flags (LoadStep 0x15F10).
+    // The start-up load buffers and flags (LoadStep 0x15F10).
     int         idLo;                   // 0x2AE38 random seed / id (Init 0x02B9D6F8FD462907)
     int         idHi;                   // 0x2AE3C
     int         globalTxdBuf;           // 0x2AE40 Data/Global.txd lock
@@ -113,9 +103,7 @@ struct CB3Game
     bool        icoLoaded;              // 0x2AE4F Data/EALogin.ico
     char        pad2AE50[0x10];
     char        vehicleList[0x1000];    // 0x2AE60 pveh/vlist.bin
-    // esc131: the track list as a member (was the separate global g_trackList 0x004D3000). The game
-    // addresses it and crashSetup2P from the one base 0x4A71A0: 0x5FB20 schedules its loads only
-    // when both are members (esc130 experiment).
+    // The list of tracks. It and crashSetup2P must be members here (0x5FB20).
     CIdList     trackList;              // 0x2BE60 (0x004D3000) Tracks/tlist.bin
     char        pad2CA68[0x2CE60 - 0x2BE60 - sizeof(CIdList)];
     bool        vehicleListLoaded;      // 0x2CE60
@@ -139,11 +127,10 @@ struct CB3Game
     CB3FrontEnd  *thing;                  // 0x2e1d4 (pending task; set to &g_frontEnd)
     bool        quit;                   // 0x2e1d8 (0x004D5378; set by the front-end flows to leave the race)
     char        pad5[0x2e1dc - 0x2e1d9];
-    int         feLocalPlayer;          // 0x2e1dc (0x004D537C; -1 = none; was g_fe_4D537C)
+    int         feLocalPlayer;          // 0x2e1dc (0x004D537C; -1 = none)
     int         fe2E1E0;                // 0x2e1e0 (0x004D5380; cleared by CModeSlots::V02 0x27700 after 300 s idle)
-    int         fe2E1E4;               // 0x2e1e4 (0x004D5384; was g_fe_4D5384)
-    // esc91: 0x2e1e8..0x2e214 as real members (were pad7). Byte/word stores through a char*-derived
-    // pointer alias every other this-relative load and pin the schedule (esc87 rule, 0x16D00).
+    int         fe2E1E4;               // 0x2e1e4 (0x004D5384)
+    // Start-up loading and the screen saver. Must be members: accesses through a cast compile differently (0x16D00).
     int         loadStep;               // 0x2e1e8 (0x004D5388) LoadStep 0x15F10 state
     bool        loading;                // 0x2e1ec (0x004D538C) entity load in progress
     bool        saverRequest;           // 0x2e1ed (0x004D538D) screen-saver request
@@ -165,33 +152,33 @@ struct CB3Game
     int         mode;                   // 0x2e218
     bool        flag;                   // 0x2e21c
     bool        b2E21D;                 // 0x2e21d (0x004D53BD; set by the flow camera 0x1659A0, cleared by 0x15F10)
-    bool        b2E21E;                 // 0x2e21e (0x004D53BE; set by flow handlers; was g_race2E21E)
+    bool        b2E21E;                 // 0x2e21e (0x004D53BE; set by flow handlers)
 
     int  Check2d0();
     void Set2f0(CB3FrontEnd *t);
-    bool IsShowingReplay();             // 0x00017310 (this=EAX, ret AL); placeholder name
+    bool IsShowingReplay();             // 0x00017310 (this=EAX, ret AL)
     bool Is370();
     bool Is390();
 
-    // R1 game batch (src/game/gameobj.cpp). Names are placeholders.
-    void Init();                        // 0x00015A60 (this on the stack, ret 4; p245)
+    // src/game/gameobj.cpp.
+    void Init();                        // 0x00015A60 (this on the stack, ret 4)
     bool StartTask();                   // 0x00016E00 (this=EDI): sound service, current->Start(), frame step
     void UpdateCurrent();               // 0x00017060 (this on the stack, ret 4): net session + current->Update()
     void RenderCurrent();               // 0x000171A0 (this on the stack, ret 4): screen offset, current->Render()
     bool BeginTask();                   // 0x00017250 (this=EAX)
     void SetUsLanguage(const char **globalBank, const char **headBank);   // 0x000173B0 (EAX, ECX, this on the stack)
 
-    // frontend/screens/headdu.cpp (W4B): install a loaded text bank file (Data/Global??.bin as
-    // g_textBank at +0x2E18C, Data/Head??.bin at +0x2E190) and relocate its string offsets.
-    // this=ECX, data=EAX. MERGE ITEM: the two banks should be fields here.
+    // frontend/screens/headdu.cpp: install a loaded text bank file (Data/Global??.bin as
+    // textBank, Data/Head??.bin as headBank) and relocate its string offsets. this=ECX, data=EAX.
     bool SetTextBank(void *data);       // 0x00077430
     bool SetHeadBank(void *data);       // 0x00077470
 
-    // p79_game (src/game/gameobj.cpp). Names are placeholders.
+    // src/game/gameobj.cpp.
     void FrameService();                // 0x000170B0 (this=EDI): net event, sound service, frame-time scale
     void ShutdownRace();                // 0x00016D00 (this=EDI): tears down the audio/session/flow state
-    void UpdatePreSimulation();            // 0x00016EF0 (this=ESI): pause/resume bookkeeping around the front end    // p308_game: the start-up load state machine (this on the stack, ret 4, returns true when done) and one
-    // frame of the race object (this on the stack, ret 4). Placeholder names.
+    void UpdatePreSimulation();            // 0x00016EF0 (this=ESI): pause/resume bookkeeping around the front end
+    // The start-up loading, a state machine that returns true when done, and one frame of the game
+    // (both: this on the stack, ret 4).
     bool LoadStep();                    // 0x00015F10
     void Update();                   // 0x000165F0
 };

@@ -1,14 +1,14 @@
 // What the race that just ended hands to the results and award screens: texts, medals, rounds, what became open.
 // ONE object of 0x3A0 bytes in the game (0x00463C78, up to g_carSlots 0x00464018). ResetFrontEndRequest 0x61B20, Func_61BF0,
 // Func_61E40 and RefreshMenuLists 0x62470 reach +0x00..+0x39D through one pointer, Func_61FC0 fills it at the end of a race.
-// The flow states and widgets read the same bytes: never declare one of them as a global of its own. (p3x)
+// The flow states and widgets read the same bytes: never declare one of them as a global of its own.
 // Names follow the use; m_<offset> where the use does not tell.
 #ifndef FRONTEND_FRONTENDREQUEST_H
 #define FRONTEND_FRONTENDREQUEST_H
 
 struct CFrontEndRequest
 {
-    void Func_61E40();                  // 0x61E40 (this ESI; p36_fe: caches session-dependent flags in the block)
+    void Func_61E40();                  // 0x61E40 (this ESI: caches session-dependent flags in the block)
 
     const unsigned short *m_title;      // +0x00 three lines of the results heading (0 = none)
     const unsigned short *m_heading;    // +0x04

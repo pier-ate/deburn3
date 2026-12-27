@@ -1,4 +1,4 @@
-// Front-end draw callbacks for icon rows (widgets_008 and friends). Names are placeholders.
+// Front-end draw callbacks for icon rows (src/frontend/widgets/widgets_008.cpp).
 #ifndef FRONTEND_FEDRAW_H
 #define FRONTEND_FEDRAW_H
 

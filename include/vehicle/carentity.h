@@ -1,5 +1,5 @@
-// World car entity (provisional; vehicle_002/vehicle_003, 0x1064B0-0x106630).
-// Only the fields the decompiled functions touch are named. The four accumulators at +0xF0..+0x12F
+// CCarEntity: a car as an object of the world: place, speed and the forces on it (src/vehicle/vehicle_002.cpp and
+// vehicle_003.cpp, 0x1064B0-0x106630). The same object as CPlayerCar (vehicle/playercar.h). The four accumulators at +0xF0..+0x12F
 // are rigid-body impulse/force sums, cleared and integrated by the physics step.
 #ifndef VEHICLE_CARENTITY_H
 #define VEHICLE_CARENTITY_H
@@ -7,10 +7,9 @@
 #include "core/inobject.h"
 #include "core/matrix.h"
 
-// Vec4Add/Vec4Sub/Vec4Cross are in include/core/vec4.h.
-
 struct CRacer;
 
+// A car in the world.
 struct CCarEntity
 {
     char     pad000[0x10];
@@ -33,7 +32,7 @@ struct CCarEntity
     char     pad13F8[0x1400 - 0x13F8];
     float    m_throttle;        // +0x1400
     char     pad1404[0x1444 - 0x1404];
-    bool     m_boosting;        // +0x1444 (placeholder meaning: clamps throttle to [0.8, 1])
+    bool     m_boosting;        // +0x1444 probably; clamps throttle to [0.8, 1]
     char     pad1445[0x149C - 0x1445];
     float    m_engineSpeed;     // +0x149C rad/s (x 60/2pi = rpm)
     char     pad14A0[0x14A4 - 0x14A0];

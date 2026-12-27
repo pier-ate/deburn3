@@ -1,10 +1,5 @@
-// The player-adjustable game options at g_game+0x7000 (0x004AE1A0, 0x40 bytes), and the
-// functions that reset and apply them (input_001, 0x20760-0x2092F). Field names are placeholders
-// unless evidence is noted.
-//
-// MERGE ITEM (include/game/raceobj.h, not owned): CB3Game's `padSwitch[0x40]` at +0x702C is this
-// object's `rumble[4]` (+0x2C); the object itself starts at +0x7000. 0x20800 is called with
-// `lea ebx,[ebp+0x7000]` (0x16552) and with the constant 0x4AE1A0 (0x69567).
+// The game options the player can change (g_game+0x7000 = 0x004AE1A0, 0x40 bytes), and the functions that reset and apply them
+// (src/input/input_001.cpp). CB3Game's `padSwitch` at +0x702C (game/raceobj.h) is this object's `rumble[4]`.
 #ifndef INPUT_OPTIONS_H
 #define INPUT_OPTIONS_H
 
@@ -35,7 +30,7 @@ struct CGameOptions
     void ApplySound();                  // 0x00020860 (this=EDI)
 };
 
-// Globals the options feed (owners not decompiled yet; placeholder names).
+// Globals the options set.
 extern bool  g_pal50Hz;                 // 0x0045B9C0 PAL-I console without the 60 Hz flag
 extern char  g_45B9B8;                  // 0x0045B9B8
 extern int   g_language;                // 0x0045B9BC (also declared in hud/hudwidget.h)
@@ -43,7 +38,7 @@ extern int   g_language;                // 0x0045B9BC (also declared in hud/hudw
 #define g_viewModeA IN_OBJECT(g_game, 0x295bc, int *)  // 0x004D075C 2 or 5
 #define g_viewModeB IN_OBJECT(g_game, 0x2a20c, int *)  // 0x004D13AC 2 or 5
 
-// Audio-side globals (inside the 0x411560 sound-effect block; MERGE ITEM: audio/sfxplayer.h).
+// The same for the sound: fields of the sound manager (audio/soundmgr.h).
 #define g_sfxVolume IN_OBJECT(g_soundMgr, 0x62d8, float *)  // 0x004115E8
 #define g_sfxVolume2 IN_OBJECT(g_soundMgr, 0x62e4, float *)  // 0x004115F4
 #define g_sfxLevelA IN_OBJECT(g_soundMgr, 0x68f8, float *)  // 0x00411C08 = g_sfxScaleA * volume
@@ -56,9 +51,7 @@ extern float g_sfxScaleB;               // 0x003EC92C (0.85)
 #define g_sfxMixFlagsA IN_OBJECT(g_soundMgr, 0x63a4, unsigned int *)  // 0x004116B4 bit 3 = mono
 
 // ApplySound sets the volume through audio/soundmgr.h's CSoundMgr::SetSfxVolume (0x00135740:
-// this=ESI, the volume on the stack, ret 4; the same code as audio's C_vt_003AD174.cpp). The
-// audio globals above are probably CSoundMgr/CSfxPlayer fields (several lie inside g_musicPlayer
-// at 0x4115E8); left as globals until those layouts are settled.
+// this=ESI, the volume on the stack, ret 4).
 #include "audio/soundmgr.h"
 
 int  GetGameLanguage();                 // 0x001B5C60

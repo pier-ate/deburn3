@@ -1,4 +1,4 @@
-// Spline evaluation block used by ai_016's AISplineEval (0x1792F0).
+// The curve an AI driver steers along, laid through the coming nodes of the road.
 #ifndef AI_AISPLINE_H
 #define AI_AISPLINE_H
 

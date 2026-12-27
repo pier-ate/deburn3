@@ -44,4 +44,17 @@ assert finaldata.edges(kept, {0x140: 0x9040}) == {0x140: 0x9040}           # `p 
 assert finaldata.edges(kept, {0x138: 0x9FF8}) == {0x138: 0x9FF8}           # `table[i - 2]`
 assert finaldata.edges(kept, {0x140: 0xA000, 0x104: 0x9004}) == {}         # their own objects
 assert finaldata.edges(kept, {0x140: 0xB000, 0x138: 0xC000, 0x104: None}) == {}         # nobody's: left as a difference one can see
+# .. nor do reads in front of the next object: g_2dScratch - 8, named by 7 functions, is where g_appCallback stands in our image
+near = [(0x50, 0x499E4C), (0x58, 0x49FAD0)]
+pairs = {0x50: C({0x499E4C: 1, 0x49FAC8: 7})}
+assert finalpairs.drop_fronts(pairs, near) == [(0x50, 0x49FAC8, 7)] and pairs == {0x50: C({0x499E4C: 1})}
+pairs = {0x50: C({0x49FAC8: 7})}                            # nobody confirms the name: it may be wrong, the code decides as before
+assert finalpairs.drop_fronts(pairs, near) == [] and len(pairs) == 1
+assert finalpairs.drop_fronts({0x50: C({0x499E4C: 1, 0x49FAC8: 7})}, [near[0], (0x150, 0x49FBC8)]) == []        # too far away
+# a function pointer is 4 bytes long, whatever the way to the next name is
+import mvpsizecheck  # noqa: E402
+assert mvpsizecheck.decor_size("?g_appCallback@@3P6AXPBDMMM_N@ZA") == 4
+assert mvpsizecheck.decor_size("?g_table@@3PAP6AXXZA") is None and mvpsizecheck.decor_size("?g_verts@@3PAUC2DVertex@@A") is None    # arrays or pointers
+pairs = {0x50: C({0x499E4C: 1}), 0x54: C({0x49FACC: 28})}
+assert finalpairs.objects(pairs, [(0x50, 0x54, 0x58, "g_appCallback")]) == ({0x50: (0x499E4C - 0x50, 4, 0)}, [(0x54, 0x58, 0x49FACC - 0x54, 28)])
 print("test_finaldata: ok")

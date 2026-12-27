@@ -1,4 +1,5 @@
-// Light-trail ribbons (src/render/render_007.cpp). Field names are placeholders.
+// The light streaks behind a car's lamps (CStreak) and the trails that particles leave behind (CTrail); src/render/render_007.cpp
+// and render_006.cpp.
 #ifndef RENDER_TRAILS_H
 #define RENDER_TRAILS_H
 
@@ -36,7 +37,7 @@ struct CStreakList
     float           lastTime;           // +0x18
 };
 
-// A streak's style (CStreak+0x3C; placeholder fields).
+// A streak's style (CStreak+0x3C).
 struct CStreakStyle
 {
     char  _pad00[0x50];
@@ -46,7 +47,7 @@ struct CStreakStyle
     bool  bright;                       // +0x5C clamps the colours at 1.99 instead of 1
 };
 
-// A streak type (g_streakDefs, 0x004182A0, stride 0x80; read by CStreak::Init 0x35740). Placeholder fields.
+// A streak type (g_streakDefs, 0x004182A0, stride 0x80; read by CStreak::Init 0x35740).
 struct CStreakDef
 {
     const char   *name;                 // +0x00 the texture
@@ -86,7 +87,7 @@ struct CStreak
     bool AddSegment(const CVec4 &pos, const CVec4 &colour, float time, float inner, float width,
                     float u, float v, float alpha, bool force, bool second);    // 0x35C00
 
-    // Added for 0x35A80. TODO(header): fields inside _pad3C.
+    // Fields inside _pad3C, for Update (0x35A80).
     CStreakStyle *&Style() { return *(CStreakStyle **)_pad3C; }                       // +0x3C
     CVec4 &ColourA() { return *(CVec4 *)(_pad3C + (0x70 - 0x3C)); }                   // +0x70
     CVec4 &ColourB() { return *(CVec4 *)(_pad3C + (0x80 - 0x3C)); }                   // +0x80
@@ -127,7 +128,7 @@ struct CTrailDef
     float life[4];                      // +0x40 lifetime of each ring
     float gravity;                      // +0x50
     float drag;                         // +0x54
-    float f58, f5C;                     // +0x58 (q3x: typed, the table's start values need it)
+    float f58, f5C;                     // +0x58
     int   points;                       // +0x60 points for the normal pool
     int   pointsBig;                    // +0x64 for the big pool (scaled by 2/3)
     const char *texture;                // +0x68 "fxspark"
@@ -163,8 +164,7 @@ extern int  g_trailMemoryUsed;          // 0x003F7318 (bytes; starts at -1)
 
 // The point memory of every trail, allocated once by AllocTrailMemory (0x0045D194).
 extern void *g_trailBuffer;
-// AllocTrailMemory walks 6 defs: the game's loop ends at 0x4191EC = &g_trailDefs[6].pointsBig (esc290; 7 read
-// past the end, which the address-masking harness still called a MATCH)
+// How many entries of g_trailDefs AllocTrailMemory walks (its loop ends at 0x4191EC).
 enum { kNumTrailDefs = 6 };
 void AllocTrailMemory();                // 0x380D0 (cdecl, no arguments)
 

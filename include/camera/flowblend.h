@@ -1,11 +1,10 @@
-// The per-player flow's 5-slot blend objects (interface I04, 0x20 bytes; CPlayerFlow+0x500 and
-// +0x520 hold C_vt_003AA118 ones). Placeholder names.
+// The shaking and swaying of a player's camera: objects that turn and shift the pose of the current camera (0x20 bytes;
+// CPlayerFlow+0x500 and +0x520 hold C_vt_003AA118 ones). Their virtual functions are those of a camera.
 #ifndef CAMERA_FLOWBLEND_H
 #define CAMERA_FLOWBLEND_H
 #include "core/matrix.h"
 
-// The CPlayerFlow fields these objects touch (race/playerflow.h pads them).
-// MERGE ITEM: m_250, m_2DC and m_C44 belong in CPlayerFlow.
+// The CPlayerFlow (race/playerflow.h) fields these objects touch: SFlowView, and what its m_2DC points to.
 class CFlowSink
 {
 public:
@@ -24,6 +23,7 @@ struct SFlowView
     bool             m_C44;             // +0xC44
 };
 
+// The interface.
 class CFlowBlend
 {
 public:
@@ -42,7 +42,7 @@ public:
     int        m_1C;                    // +0x1C
 };
 
-// C_vt_003AA118 (0x15B670-0x15BD10).
+// The camera shake (vtable 0x3AA118): each mode adds up some decaying sine waves.
 class C_vt_003AA118 : public CFlowBlend
 {
 public:
@@ -64,7 +64,7 @@ struct CBlendWave
     float m_decayPower;                 // +0x14
 };
 
-// The object C_vt_003AA118::Update turns (placeholder): a float at +0x10 and a pose at +0x20.
+// The object C_vt_003AA118::Update turns (the current camera's pose, CCamOut): a float at +0x10 and a pose at +0x20.
 struct CFlowPoseObj
 {
     char     pad00[0x10];

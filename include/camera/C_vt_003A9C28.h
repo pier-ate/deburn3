@@ -1,6 +1,5 @@
-// A camera that sits on a car and looks along its body (vtable 0x3A9C28, config/tu_split.csv tu 447;
-// slots: 0 0x15B160, 1 0x15EF00, 2 0x15E060 (ret 4), 3 0x249B0, 4 0x15E550). Placeholder names; only
-// what Fill touches is named.
+// The camera mounted on the racer's car (behind it, on the bumper, ...): it turns with the car, with a delay in yaw and pitch
+// (vtable 0x3A9C28; slots: 0 0x15B160, 1 0x15EF00, 2 0x15E060 (ret 4), 3 0x249B0, 4 0x15E550).
 #ifndef CAMERA_C_VT_003A9C28_H
 #define CAMERA_C_VT_003A9C28_H
 

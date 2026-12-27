@@ -1,11 +1,7 @@
-// The ValueDB tuning registry, src/cg1/valuedb/valuedb.cpp (config/tu_split.csv tu 519,
-// 0x1AED70-0x1AF280; docs/research/subsystems.md section 5). The registry lives at
-// [0x4A1E94]+0x10 inside the game object (0x4A71A0+0x83F0); game code (score, AI, sound, camera,
-// rumble, vehicle physics) registers globals and struct members with it and reads them directly
-// afterwards. Names are placeholders.
-//
-// One header for what were include/cg1/valuedb.h (the registry's own full view) and
-// include/physics/valuedb.h (the users' view, plus UnregisterValue); same layout.
+// The ValueDB tuning registry (src/cg1/valuedb/valuedb.cpp; docs/research/subsystems.md section 5): numbers that the
+// designers could change. Game code (score, AI, sound, camera, rumble, vehicle physics) registers globals and
+// struct members under a name; their values then come from the disc's Data/vdb.xml, and the code reads its variables
+// directly. The registry lies inside the game object (0x4A71A0+0x83F0) at [0x4A1E94]+0x10. Names are ours.
 #ifndef CORE_VALUEDB_H
 #define CORE_VALUEDB_H
 
@@ -68,8 +64,7 @@ public:
     int          FindFreeSlot();                        // 0x1AED70 (this=ECX)
     // 0x1AEDB0: this in EDI, cfg in EBX, the rest on the stack (ret 0xC).
     CValueEntry *Register(const char *name, const char *group, const char *cfg, int flags);
-    // 0x1AEE20: flags=EAX, group=ECX, name=EDX; this and the rest on the stack (ret 0x18).
-    // Declaration order matters: callers set up flags before name (consolidation-3.md).
+    // 0x1AEE20. The order of the parameters must stay: callers work out flags before name.
     void         RegisterFloat(const char *name, const char *group, float *var, const char *cfg,
                                float min, float max, unsigned char count, int flags);
     CValueEntry *Find(void *var);                       // 0x1AEF80 (this=EDI, ret 4)
@@ -105,9 +100,8 @@ int      ValueDBCrc(const char *buf, int len);                                //
 
 extern int g_valueDBCrcTable[256];          // 0x003F7700
 
-// Drops the registration of a variable (the unregister functions are runs of this).
-// esc678: __forceinline. The game has no out-of-line copy; as plain `inline` the whole-program link called one
-// 28 times from Func_14B600 0x14B600 (a harness MATCH, where it was expanded).
+// Drops the registration of a variable (the unregister functions are runs of this). Must be __forceinline: the
+// game has no separate copy.
 __forceinline void UnregisterValue(void *var)
 {
     CValueRegistry *r = &g_valueDB->m_registry;

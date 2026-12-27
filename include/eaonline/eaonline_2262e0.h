@@ -1,8 +1,8 @@
-// EA online SDK: secure-transport helpers at 0x2262E0-0x226500 (config/tu_split_eaonline.csv ea21). Non-/GL C.
+// EA online SDK: secure-transport helpers at 0x2262E0-0x226500.
 #ifndef EAONLINE_2262E0_H
 #define EAONLINE_2262E0_H
 
-#include "eaonline/cryptrsa.h"   // EaArc4T (0x102 bytes), EaArc4Init 0x226970 / EaArc4Apply 0x226AD0 (ea8e: were EaCipher*)
+#include "eaonline/cryptrsa.h"   // EaArc4T (0x102 bytes), EaArc4Init 0x226970 / EaArc4Apply 0x226AD0
 
 #ifdef __cplusplus
 extern "C" {

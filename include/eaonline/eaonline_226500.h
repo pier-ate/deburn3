@@ -1,4 +1,4 @@
-// EA online SDK: the asynchronous host lookup list at 0x226500-0x226970 (config/tu_split_eaonline.csv ea22). Non-/GL C.
+// EA online SDK: the asynchronous host lookup list at 0x226500-0x226970.
 #ifndef EAONLINE_226500_H
 #define EAONLINE_226500_H
 

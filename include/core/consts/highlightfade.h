@@ -1,4 +1,4 @@
-// Block H7 (86 menu files): 0.35 again and two thirds of it.
+// 0.35 again and two thirds of it (86 menu files).
 #ifndef CORE_CONSTS_HIGHLIGHTFADE_H
 #define CORE_CONSTS_HIGHLIGHTFADE_H
 

@@ -1,5 +1,5 @@
-// Private header of src/ai/C_vt_003A9398.cpp and its harness driver: the in-race flow state (vtable 0x3A9398).
-// Keep it out of widely included headers (it has a vtable; RULES p534b).
+// A player's camera state while racing (vtable 0x3A9398, race/playerflow.h): the two views, looking back and the view at the
+// start. Only for src/ai/C_vt_003A9398.cpp: keep it out of widely included headers, as it has a vtable.
 #pragma once
 #include "cg1/statemachine.h"
 #include "core/random.h"

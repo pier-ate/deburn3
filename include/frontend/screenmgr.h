@@ -1,26 +1,25 @@
-// Front-end screen manager: the global at 0x00559390 that holds one instance of every
-// front-end screen class (mostly interface I13, two virtual slots; slot 1 is the screen's main
-// method per docs/research/subsystems.md) and the items some screens embed (I14/I15).
-// Built by 0x00063B80 from .CRT$XCU segment 113. Class names are the vtable placeholders from
-// config/vtables.csv; sizes come from the member offsets in the constructor (upper bounds).
+// The menu screens. g_screenMgr (0x00559390, built by 0x00063B80) holds one instance of every screen class. A screen
+// puts widgets (frontend/widgetmgr.h) together when it is opened; the menu flow (frontend/menuflow.h) opens it and
+// reads its result. The classes are named after the address of their function table, because their real names are
+// not known. The sizes come from the distances between the members, so a class may really be a little smaller.
 #ifndef FRONTEND_SCREENMGR_H
 #define FRONTEND_SCREENMGR_H
 
 #include "frontend/felist.h"
 
-// I13: two slots, no stack arguments.
+// The base of the screens. Slot0 is the update of each frame, Slot1 closes the screen.
 class CScreen
 {
 public:
     virtual void Slot0() = 0;
     virtual void Slot1() = 0;
 
-    // 0x6FC90: makes this screen current (SetCurrentScreen below, out of line); `instant` skips
+    // 0x6FC90: makes this screen the current one; `instant` skips
     // the fade-in phase. this arrives on the stack (ret 8).
     bool MakeCurrent(bool instant);
 };
 
-// I12: two slots; slot 0's argument bytes are unknown (tail jumps).
+// The same two functions, for a few screens that are not derived from CScreen here.
 class CScreenI12
 {
 public:
@@ -28,7 +27,7 @@ public:
     virtual void Slot1() = 0;
 };
 
-// I14 (family F07, shares slot functions): four slots, 0/0/4/4 argument bytes.
+// The base of the online result boards: Slot2 and Slot3 take one argument.
 class CScreenItemI14
 {
 public:
@@ -38,7 +37,7 @@ public:
     virtual void Slot3(int arg) = 0;
 };
 
-// I15: four slots, 0/0/0/4 argument bytes.
+// The base of the entries of the debug menu.
 class CScreenItemI15
 {
 public:
@@ -49,7 +48,7 @@ public:
 };
 
 // size <= 0x10
-// The debug-menu items (screens_010) implement I15 as: Slot0 = decrease, Slot1 = increase,
+// The debug-menu items (screens_010.cpp) use the four functions as: Slot0 = decrease, Slot1 = increase,
 // Slot2 = activate, Slot3 = format the line into a UTF16 buffer (passed as an int).
 
 // An action entry: calls m_func(m_arg) when activated (slots 0/1 are the shared empty 0x20CD0).
@@ -122,7 +121,7 @@ struct CMenuItem
     bool                  highlight;    // +0x5
 };
 
-// size <= 0x154; its items are nested members (stores 0x63B97-0x63BDF)
+// The debug / cheat menu (at most 0x154 bytes).
 class C_vt_003ABF74 : public CScreen
 {
 public:
@@ -211,7 +210,7 @@ class C_vt_003ABE0C : public CScreen
 public:
     void Slot0();
     void Slot1();
-    bool Func_89DC0(bool flag);         // 0x89DC0 (p23_fe: added; this on the stack, flag=AL, ret 4)
+    bool Func_89DC0(bool flag);         // 0x89DC0 (this on the stack, flag=AL, ret 4)
 private:
     char m_data[0x8];
 };
@@ -261,6 +260,7 @@ public:
 };
 
 // size <= 0x8
+// A message screen: a text with button prompts.
 class C_vt_003ABE24 : public CScreen
 {
 public:
@@ -281,6 +281,7 @@ public:
 };
 
 // size <= 0x394
+// The Xbox Live sign-in / account screen.
 class C_vt_003ABE34 : public CScreen
 {
 public:
@@ -291,6 +292,7 @@ private:
 };
 
 // size <= 0x50
+// The screen after an event: results and statistics (its members: frontend/screens_026.h).
 class C_vt_003ABE3C : public CScreen
 {
 public:
@@ -316,9 +318,9 @@ class C_vt_003ABE4C : public CScreen
 public:
     void Slot0();
     void Slot1();
-    bool Activate();                    // 0x6FCF0 (this=ESI; p19_fe)
-    void Func_709E0();                  // 0x709E0 (this=EAX; p19_fe, placeholder name)
-    void Func_70400(int key);           // 0x70400 (this=ESI, key=ECX; not decompiled; p399: key 0x2E..0x3C of the save-confirm flow)
+    bool Activate();                    // 0x6FCF0 (this=ESI)
+    void Func_709E0();                  // 0x709E0 (this=EAX)
+    void Func_70400(int key);           // 0x70400 (this=ESI, key=ECX: 0x2E..0x3C of the save-confirm flow)
 private:
     char m_data[0xc];
 };
@@ -350,25 +352,27 @@ class C_vt_003ABE64 : public CScreen
 public:
     void Slot0();
     void Slot1();
-    void Func_B4B10();                  // 0xB4B10 (this=EAX; p61_new: added, statkeys.cpp)
-    int &State() { return *(int *)(m_data + 0xc8); }    // +0xCC (p61_new: added)
+    void Func_B4B10();                  // 0xB4B10 (this=EAX; statkeys.cpp)
+    int &State() { return *(int *)(m_data + 0xc8); }    // +0xCC
 private:
     char m_data[0xcc];
 };
 
 // size <= 0xc
+// The short screen between the intro of an event and its results.
 class C_vt_003ABE6C : public CScreen
 {
 public:
     void Slot0();
     void Slot1();
-    bool Activate();                    // 0x76010 (this=ESI; p32_fe added)
-    void Func_76110();                  // 0x76110 (this=EAX; p32_fe added): arms the timer and opens the widgets
+    bool Activate();                    // 0x76010 (this=ESI)
+    void Func_76110();                  // 0x76110 (this=EAX): arms the timer and opens the widgets
 private:
     char m_data[0x8];
 };
 
 // size <= 0x1950
+// The online game browser: a table of games to join.
 class C_vt_003ABE74 : public CScreen
 {
 public:
@@ -379,6 +383,7 @@ private:
 };
 
 // size <= 0x1b20
+// The online list of games to join, also those with a password.
 class C_vt_003ABE7C : public CScreen
 {
 public:
@@ -418,6 +423,7 @@ private:
 };
 
 // size <= 0x38
+// The list of extras.
 class C_vt_003ABE9C : public CScreen
 {
 public:
@@ -428,6 +434,7 @@ private:
 };
 
 // size <= 0x40
+// The results board of an online event with lap times.
 class C_vt_003ABEA4 : public CScreenItemI14
 {
 public:
@@ -440,6 +447,7 @@ private:
 };
 
 // size <= 0x730
+// The driver details page: a scrolling list of 30 figures from the profile.
 class C_vt_003ABEB4 : public CScreen
 {
 public:
@@ -455,6 +463,7 @@ private:
 void __stdcall RefreshGoalTexts(C_vt_003ABEB4 *screen);
 
 // size <= 0x4cc
+// Picks one of the 100 crash junctions from a list, for the crash modes with several players.
 class C_vt_003ABEBC : public CScreen
 {
 public:
@@ -465,7 +474,7 @@ public:
     char       m_08[2];
     CFeListPos m_list;                  // +0x0A cursor and count
     char       m_0E[2];
-    struct Item                         // 8 bytes (p300_fron; p498_fe: starts at the text, as CMenuItem)
+    struct Item                         // 8 bytes, as CMenuItem
     {
         const unsigned short *text;     // +0x0
         bool locked;                    // +0x4 can't be picked
@@ -484,7 +493,7 @@ public:
 
     struct Item                         // 8 bytes
     {
-        int  textId;                    // +0x0 (placeholder)
+        int  textId;                    // +0x0
         bool locked;                    // +0x4 can't be picked
         char pad5[3];
     };
@@ -496,6 +505,7 @@ public:
 };
 
 // size <= 0x708
+// The options of an online game, for setting one up or searching for one.
 class C_vt_003ABECC : public CScreen
 {
 public:
@@ -506,6 +516,7 @@ private:
 };
 
 // size <= 0x9d0
+// The soundtrack screen: which songs play where, or a custom soundtrack.
 class C_vt_003ABED4 : public CScreenI12
 {
 public:
@@ -547,25 +558,26 @@ public:
     void Slot0();
     void Slot1();
     bool Activate();                    // 0x7BE00 (this on the stack, ret 4)
-    void Func_7CB90(int sel);           // 0x7CB90 (this on the stack, sel ESI, ret 4; p174_fe: added, placeholder name): rebuilds the icon for entry `sel`
-    void Func_7C210(int sel);           // 0x7C210 (this ECX, sel EAX; p174_fe: added, placeholder name; not decompiled)
+    void Func_7CB90(int sel);           // 0x7CB90 (this on the stack, sel ESI, ret 4): rebuilds the icon for entry `sel`
+    void Func_7C210(int sel);           // 0x7C210 (this ECX, sel EAX)
 
     int  m_selection;                   // +0x04
     char m_pad08[0x808 - 0x08];
     int  m_808;                         // +0x808 (-1 after Activate)
     CFeListPos m_list;                  // +0x80C the entry list
     CMenuItem  m_items[7];              // +0x810 seven entries (8 bytes each)
-    char m_pad848[8];                   // size kept at the old 0x850
+    char m_pad848[8];
 };
 typedef char CheckSize_C_vt_003ABEE4[sizeof(C_vt_003ABEE4) == 0x850 ? 1 : -1];
 
 // size <= 0x6c
 struct COnlinePlayerInput;
 class C_vt_003ABEEC;
-void Func_863F0(C_vt_003ABEEC *screen, COnlinePlayerInput *player);   // 0x863F0 (player=EAX, screen=ECX; placeholder name; declared screen first so the registers come out as the game's)
-void Func_86D90(C_vt_003ABEEC *screen);   // 0x86D90 (screen=EAX; p172_fe, placeholder name): rebuilds the voice-mode menu
-void Func_86E70(C_vt_003ABEEC *screen);   // 0x86E70 (screen=EAX; p172_fe, placeholder name): toggles the buddy presence menu
+void Func_863F0(C_vt_003ABEEC *screen, COnlinePlayerInput *player);   // 0x863F0 (player=EAX, screen=ECX; screen must stay first)
+void Func_86D90(C_vt_003ABEEC *screen);   // 0x86D90 (screen=EAX): rebuilds the voice-mode menu
+void Func_86E70(C_vt_003ABEEC *screen);   // 0x86E70 (screen=EAX): toggles the buddy presence menu
 
+// The online menu inside a game: voice, friends and presence.
 class C_vt_003ABEEC : public CScreen
 {
 public:
@@ -573,15 +585,16 @@ public:
     void Slot1();                       // 0x86D80
     bool Activate(bool a, bool instant); // 0x85F70 (this=EBX, two stack args, ret 8; returns true)
     void Func_86B50(int player);                // 0x86B50 (this on the stack, ret 4): polls the prompt (Slot0's result handler)
-    void Func_86800(int player);                          // 0x86800 (this on the stack, ret 4; placeholder name)
-    void Func_86910(int player);                          // 0x86910 (this on the stack, ret 4; placeholder name)
-    void Func_86A20(int player);                          // 0x86A20 (this ESI; placeholder name)
+    void Func_86800(int player);                          // 0x86800 (this on the stack, ret 4)
+    void Func_86910(int player);                          // 0x86910 (this on the stack, ret 4)
+    void Func_86A20(int player);                          // 0x86A20 (this ESI)
     char m_04[0x62 - 0x04];             // +0x04
     bool m_62;                          // +0x62
     char m_63[0x6c - 0x63];
 };
 
 // size <= 0x24
+// The profile screen.
 class C_vt_003ABEF4 : public CScreen
 {
 public:
@@ -611,6 +624,7 @@ public:
 typedef char CheckSize_C_vt_003ABEFC[sizeof(C_vt_003ABEFC) == 0x10 ? 1 : -1];
 
 // size <= 0x40
+// The results board of an online race in two groups.
 class C_vt_003ABF04 : public CScreenItemI14
 {
 public:
@@ -638,18 +652,19 @@ class C_vt_003ABF1C : public CScreen
 public:
     void Slot0();
     void Slot1();
-    bool Start(int mode);               // 0x8C920 (this ESI, mode EAX; returns true: `mov al,1` at 0x8CDA2)
-    void Func_8CDF0();                  // 0x8CDF0 (this=EDI; p13_fe, not decompiled)
-    void Func_8D020();                  // 0x8D020 (this on the stack, ret 4; p13_fe, not decompiled)
-    void ShowMenu(unsigned short count);    // 0x8D590 (this=EDI, count on the stack, ret 4; p13_fe)
+    bool Start(int mode);               // 0x8C920 (this ESI, mode EAX; returns true)
+    void Func_8CDF0();                  // 0x8CDF0 (this=EDI)
+    void Func_8D020();                  // 0x8D020 (this on the stack, ret 4)
+    void ShowMenu(unsigned short count);    // 0x8D590 (this=EDI, count on the stack, ret 4)
     void ShowMenuTwo(unsigned short count); // 0x8D490 (this=EDI, count on the stack, ret 4): two bodies, columns 2
-    void ShowMenuMode2(unsigned short count);   // the same body for mode 2, folded onto 0x8D490 by the linker (/OPT:ICF)
-    void ShowMenuThree(unsigned short count);   // 0x8D330 (this=EDI, count on the stack, ret 4): three bodies, columns 3; p213_fe
+    void ShowMenuMode2(unsigned short count);   // the same code for mode 2, at 0x8D490
+    void ShowMenuThree(unsigned short count);   // 0x8D330 (this=EDI, count on the stack, ret 4): three bodies, columns 3
 private:
     char m_data[0x6c4];
 };
 
 // size <= 0x13b0
+// The online lobby: the players of the joined game.
 class C_vt_003ABF34 : public CScreen
 {
 public:
@@ -676,7 +691,7 @@ public:
     void Slot0();
     void Slot1();
     bool Show();                        // 0x80290 (this on the stack, ret 4)
-    void Func_806D0();                  // 0x806D0 (this on the stack, ret 4; p16_fe, placeholder name): re-opens the +0xD80 prompt for the cursor item at +8
+    void Func_806D0();                  // 0x806D0 (this on the stack, ret 4): re-opens the +0xD80 prompt for the cursor item at +8
 public:
     int  m_selection;                   // +0x04, cleared by state C_vt_003AC1D0's init
 private:
@@ -708,7 +723,7 @@ class C_vt_003ABF5C : public CScreen
 public:
     void Slot0();
     void Slot1();
-    void Func_80FF0();                  // 0x80FF0 (this=ESI; p19_fe, placeholder name): shows the selected car's name once the lobby is idle
+    void Func_80FF0();                  // 0x80FF0 (this=ESI): shows the selected car's name once the lobby is idle
 private:
     char m_data[0x14];
 };
@@ -724,6 +739,7 @@ private:
 };
 
 // size <= 0x50
+// The score table during an online crash game.
 class C_vt_003ABF84 : public CScreenItemI14
 {
 public:
@@ -746,6 +762,7 @@ private:
 };
 
 // size <= 0xf30
+// The online leaderboards.
 class C_vt_003ABF9C : public CScreen
 {
 public:
@@ -776,6 +793,7 @@ private:
 };
 
 // size <= 0xc
+// A menu with a "< name >" selector for tracks or crash junctions and a list for the shown one.
 class C_vt_003ABFB4 : public CScreen
 {
 public:
@@ -786,13 +804,14 @@ private:
 };
 
 // size <= 0x84
+// The debug unlock menu ("Unlock All" / "Lock All" / "Show All Race Awards").
 class C_vt_003ABFBC : public CScreen
 {
 public:
     void Slot0();
     void Slot1();
-    bool Activate();                    // 0x7ADF0 (this in EAX; W4A flow_006)
-    void BuildItems();                  // 0x7B320 (this ESI; p211_fe: not decompiled)
+    bool Activate();                    // 0x7ADF0 (this in EAX)
+    void BuildItems();                  // 0x7B320 (this ESI)
     int             m_04;               // +0x04 the choice (see CUnlockMenuView): the list's cursor
     int             m_08;               // +0x08
     int             m_0C;               // +0x0C
@@ -804,6 +823,7 @@ public:
 typedef char CheckSize_C_vt_003ABFBC[sizeof(C_vt_003ABFBC) == 0x84 ? 1 : -1];
 
 // size <= 0x48
+// The score board of an online event.
 class C_vt_003ABFC4 : public CScreenItemI14
 {
 public:
@@ -816,19 +836,21 @@ private:
 };
 
 // size <= 0x58
+// The sound options.
 class C_vt_003ABFD4 : public CScreen
 {
 public:
     void Slot0();                       // 0x82BB0 (850 bytes)
     void Slot1();                       // 0x82F10
-    bool Func_828F0(bool x);            // 0x828F0 (this EBX, x on the stack, ret 4; p36_fe; returns true: mov al,1)
-    void Func_82F30(int i);             // 0x82F30 (this=EAX, i=ECX; p122_fe)
+    bool Func_828F0(bool x);            // 0x828F0 (this EBX, x on the stack, ret 4; returns true)
+    void Func_82F30(int i);             // 0x82F30 (this=EAX, i=ECX)
     char m_04[0x54 - 0x04];             // +0x04
     bool m_54;                          // +0x54 (set while the screen is being left)
     char m_55[3];
 };
 
 // size <= 0x50
+// Typing a name on the on-screen keyboard.
 class C_vt_003ABFDC : public CScreen
 {
 public:
@@ -847,6 +869,7 @@ public:
 };
 
 // size <= 0x1c
+// A list with two entries to pick from.
 class C_vt_003ABFE4 : public CScreen
 {
 public:
@@ -872,6 +895,7 @@ private:
 };
 
 // size <= 0x10
+// The movie / music volume screen.
 class C_vt_003ABFF4 : public CScreen
 {
 public:
@@ -889,9 +913,7 @@ public:
     void Slot1();                       // 0x20CD0 (empty)
 };
 
-// A second screen class with both slots empty. Its vtable is identical to 0x3ABFFC, so the
-// linker's ICF folded the two (the constructor stores 0x3ABFFC twice, as immediates: the
-// compiler still saw two different vtables).
+// A second screen class with both functions empty; the game shares one table (0x3ABFFC) between the two.
 class C_vt_003ABFFC_2 : public CScreen
 {
 public:
@@ -925,7 +947,7 @@ class C_vt_003AC014 : public CScreen
 public:
     void Slot0();
     void Slot1();
-    bool Activate();                    // 0x778D0 (this on the stack, ret 4; W4A flow_005)
+    bool Activate();                    // 0x778D0 (this on the stack, ret 4)
 private:
     char m_data[0xc];
 };
@@ -975,6 +997,7 @@ private:
 };
 
 // size <= 0x38
+// The car selection: a carousel of cars, the car on its stage and its stats.
 class C_vt_003AC044 : public CScreen
 {
 public:
@@ -990,17 +1013,19 @@ public:
 typedef char CheckSize_C_vt_003AC044[sizeof(C_vt_003AC044) == 0x38 ? 1 : -1];
 
 // size <= 0x3c
+// An options menu with two items.
 class C_vt_003AC04C : public CScreen
 {
 public:
     void Slot0();
     void Slot1();
-    bool Func_84E20();                  // 0x84E20 (this EAX; p36_fe, p38_fe: returns true)
+    bool Func_84E20();                  // 0x84E20 (this EAX; returns true)
 private:
     char m_data[0x38];
 };
 
 // size <= 0x8
+// The pause menu.
 class C_vt_003AC054 : public CScreen
 {
 public:
@@ -1021,7 +1046,7 @@ class C_vt_003AC05C : public CScreen
 public:
     void Slot0();
     void Slot1();
-    bool Activate();                    // 0x7AC40 (this on the stack, ret 4; W4A flow_006)
+    bool Activate();                    // 0x7AC40 (this on the stack, ret 4)
 private:
 };
 
@@ -1040,6 +1065,7 @@ public:
 extern const int g_feStepTextIds[];     // 0x0038E9BC
 
 // size <= 0x18
+// A notice: the legal text before the intro movies, or a message.
 class C_vt_003AC06C : public CScreen
 {
 public:
@@ -1062,8 +1088,7 @@ private:
     char m_data[0x14];
 };
 
-// Derived without overrides, so its vtable equals 0x3AC084 and ICF folded the two (stored as
-// two separate immediates in the constructor, unlike the CSE'd runs of one class).
+// The same screen under another class; the game shares one table (0x3AC084) between the two.
 class C_vt_003AC084_2 : public C_vt_003AC084
 {
 };
@@ -1101,6 +1126,7 @@ private:
 };
 
 // size <= 0x17c
+// The results of an event, counted up row by row.
 class C_vt_003AC0A4
 {
 public:
@@ -1111,13 +1137,14 @@ public:
     void Func_73950();                  // 0x73950 (this=EAX): queues the result row for the race state
     void Func_732E0();                  // 0x732E0 (this=ESI): queues the crash-breaker award rows
     void Func_739F0(bool flag);         // 0x739F0 (this=EAX, flag=DL): queues the result rows
-    void Func_73060();                  // 0x73060 (this=EAX): queues all the result rows (p368_fron)
-    void Func_73490(bool flag);         // 0x73490 (this=ESI, flag on the stack, ret 4): not decompiled (p368_fron)
+    void Func_73060();                  // 0x73060 (this=EAX): queues all the result rows
+    void Func_73490(bool flag);         // 0x73490 (this=ESI, flag on the stack, ret 4)
 private:
     char m_data[0x178];
 };
 
 // size <= 0xc
+// Asks whether to delete a saved profile.
 class C_vt_003AC0B0 : public CScreen
 {
 public:
@@ -1133,7 +1160,7 @@ class C_vt_003AC0B8 : public CScreen
 public:
     void Slot0();
     void Slot1();
-    // p23_fe (added): 0xAB320 (this on the stack, filter on the stack, ret 8; returns true) and
+    // 0xAB320 (this on the stack, filter on the stack, ret 8; returns true) and
     // 0xAB750 (this=EBX): the options-style game filter screen.
     bool Func_AB320(const struct SLobbyFilter *filter);
     void Func_AB750();
@@ -1173,7 +1200,7 @@ class C_vt_003AC0D0 : public CScreen
 public:
     void Slot0();                       // 0x83270
     void Slot1();                       // 0x834F0
-    bool Func_82FC0(bool x);            // 0x82FC0 (this EAX, x on the stack, ret 4; p36_fe; returns true: mov al,1 at 0x83258, esc531)
+    bool Func_82FC0(bool x);            // 0x82FC0 (this EAX, x on the stack, ret 4; returns true)
 
     unsigned short m_cursor;            // +0x04
     unsigned short m_count;             // +0x06
@@ -1184,6 +1211,7 @@ public:
 };
 
 // size <= 0x30
+// The World Tour: picks a region, then an event or a vehicle on its map (CB3GlobeComponent, CB3SatNavComponent).
 class C_vt_003AC0D8 : public CScreen
 {
 public:
@@ -1218,13 +1246,14 @@ public:
     void Slot1();
     bool Activate();                    // 0x85700 (this in EBX)
     void Func_85880(int a);             // 0x85880 (this EAX, a on the stack, ret 4)
-    void Func_85AC0();                  // 0x85AC0 (this EDI; not decompiled)
-    void Func_85DB0();                  // 0x85DB0 (this ESI; not decompiled)
+    void Func_85AC0();                  // 0x85AC0 (this EDI)
+    void Func_85DB0();                  // 0x85DB0 (this ESI)
 private:
     char m_data[0xb8];
 };
 
 // size <= 0x10
+// The memory-card / save prompt.
 class C_vt_003AC0E8 : public CScreen
 {
 public:
@@ -1264,10 +1293,11 @@ private:
 #include "core/vec4.h"
 #include "frontend/fefade.h"            // CFeFade g_feFade (0x557880): the running screen, its fade, the colours
 
-#ifdef SCREENMGR_REAL_SCREENS   // (p5x) frontend/screenmgr.cpp only: the online screens' real classes, so that the vtables name their functions
+#ifdef SCREENMGR_REAL_SCREENS   // frontend/screenmgr.cpp only: the online screens' real classes, so that the vtables name their functions
 #include "frontend/online/screenclasses.h"
 #endif
 
+// All the screens; a member's name ends in its offset.
 class CScreenMgr
 {
 public:
@@ -1367,8 +1397,6 @@ public:
 
 extern CScreenMgr g_screenMgr;         // 0x00559390
 
-// 0x722C0 (the pause/results menu) is C_vt_003AC054::Open above; the OpenPauseMenu free-function
-// view was removed in esc54 (its only caller, C_vt_003AC124, calls the member).
 
 // Inlined at the top of every screen's activation (0x85440, 0x86F70, 0x765E0, ...).
 inline void SetCurrentScreen(void *screen)

@@ -1,33 +1,28 @@
 // CVec4: the game's 16-byte-aligned SSE vector (x, y, z, w), also used for positions,
 // directions, colours and quaternions.
 //
-// Every method is a header inline. Callers normally inline them; a few big callers ran out of
-// inlining budget and call the out-of-line copies, which sit at 0x11540-0x116D5 (see
-// src/core/vec4.cpp). Layout and codegen rules (docs/research/pilot-core.md):
-// - Some operators are inline asm (operator-); naming `this` in the asm forces `this` into
-//   memory, so the out-of-line copy takes it on the stack.
-// - The union of __m128 and four floats matters: copying a CVec4 (`return *this;`, or a named
-//   local whose floats were written) is a memberwise union copy, i.e. four integer moves, while
-//   assigning the __m128 directly (`r.v = ...; return r;`) is forwarded into the return slot as
-//   one movaps.
-// - A float scale is copied to a local before its address is taken (`float t = s;
-//   _mm_load1_ps(&t)`). That keeps s in XMM0 and gives the `lea reg,[t]; movss xmm0,[reg]`
-//   splat seen throughout the game.
-// - operator= and operator*= return by value, not by reference.
+// Every method is a header inline. Callers normally expand them; a few big callers call the game's
+// separate copies, which sit at 0x11540-0x116D5 (see src/core/vec4.cpp).
+// What must stay as it is, because the game's code shows it (docs/research/pilot-core.md):
+// - the union of __m128 and four floats: `return *this;` copies four integers, `r.v = ...; return r;`
+//   one SSE register;
+// - a float scale is copied to a local before its address is taken (`float t = s; _mm_load1_ps(&t)`);
+// - operator= and operator*= return by value, not by reference;
+// - operator- is inline asm.
 #ifndef CORE_VEC4_H
 #define CORE_VEC4_H
 
 #include <xmmintrin.h>
 #include "core/maths.h"
 
-// 1.0f splatted by Normalise through its address, so every module that uses Normalise gets its
-// own .rdata copy (internal linkage); the copy used by the out-of-line Normalise is 0x003832AC.
+// The 1.0f that Normalise divides by. It is a constant with an address, so every file that uses Normalise gets
+// its own copy; the separate copy of Normalise reads 0x003832AC.
 #if defined(CORE_CONSTS_MATHCONSTS_H) && !defined(CORE_CONSTS_UNITSCALE_H)
-// (q21x) The game's file has no krUnitScale (thirteen files of cg1/): it must not get one from here, the file's own constants stand in its place.
+// Thirteen files of cg1/ have no krUnitScale in the game; they must not get one from here.
 #define kVec4OneSS      _mm_set_ss(1.0f)
 #define kVec4ZeroLenSq  2.3283064e-10f
 #elif defined(B3_HEADER_CONSTS) || defined(CORE_CONSTS_MATHCONSTS_H)
-// (q1x, q6x: also in a file that includes the game's header constants itself) The game's name for it is krUnitScale: 0x3832AC is dword 15 of its file's header constants, the lone 1.0 behind the maths constants.
+// It is krUnitScale: 0x3832AC is the lone 1.0 behind the maths constants of its file's header constants.
 #include "core/consts/unitscale.h"
 #define kVec4One        krUnitScale
 #define kVec4ZeroLenSq  2.3283064e-10f      // a literal: 0x3B191C is in the pool, no file has a copy of its own
@@ -52,10 +47,7 @@ struct __declspec(align(16)) CVec4
     float GetY() const { return y; }                        // 0x00011550
     void  SetY(float a) { y = a; }                          // 0x00011560
 
-    // 0x00011570: negation in inline asm. The asm names `this`, so the out-of-line copy takes it on
-    // the stack (ret 4); the return slot still gets an LTCG register (EAX), and the copy-out of r
-    // is compiler code (four integer moves). Inlined, `this` is spilled to a stack slot first
-    // (see 0x11900).
+    // 0x00011570: negation, inline asm in the original too.
     CVec4 operator-() const
     {
 #if defined(_M_IX86)
@@ -114,21 +106,20 @@ struct __declspec(align(16)) CVec4
     }
 
     float GetZ() const { return z; }                        // 0x000116D0
-    // No out-of-line copy found. (i1p) `s.GetY() * s.GetY()` is not `s.y * s.y` to VC 7.1: each by-value result is a
-    // value of its own, which adds register copies and changes the homes (0x11D90, 0x17E490).
+    // No separate copy found. `s.GetY() * s.GetY()` and `s.y * s.y` give different code: use the one that the
+    // function has (0x11D90 and 0x17E490 need the accessors).
     float GetW() const { return w; }
     void  SetX(float a) { x = a; }                          // no out-of-line copy found, like SetY
     void  SetZ(float a) { z = a; }
 
-    // 0x00013BD0 (app_001): this in ECX, o pushed, return slot in EAX (ret 4). Returns by value,
-    // like operator*=.
+    // 0x00013BD0: returns by value, like operator*=.
     CVec4 operator+=(const CVec4 &o)
     {
         v = _mm_add_ps(v, o.v);
         return *this;
     }
 
-    // 0x00013C10 (app_001): |xyz| (this in EAX, result in XMM0).
+    // 0x00013C10: |xyz|.
     float Length() const
     {
         __m128 sq = _mm_mul_ps(v, v);
@@ -143,8 +134,7 @@ struct __declspec(align(16)) CVec4
         return r;
     }
 
-    // 0x00013C60 (app_001): xyz dot product (this in ECX, o in EAX, result in XMM0). m43x: a caller-pop call: 0x118410 carries the pop of the
-    // cdecl call before over two calls of Dot (0x118B87, 0x118B98), which a thiscall callee would end. Perhaps a free function originally.
+    // 0x00013C60: xyz dot product. Must stay __cdecl (0x118410 shows it); perhaps a free function originally.
     float __cdecl Dot(const CVec4 &o) const
     {
         __m128 sq = _mm_mul_ps(v, o.v);
@@ -157,30 +147,25 @@ struct __declspec(align(16)) CVec4
         return r;
     }
 
-    // 0x0002C0D0: Normalise that also returns the length (this in EAX, length in XMM0; 54 callers
-    // across the game). A header inline the game never expands (defined below the class): an out-of-line
-    // COMDAT, so no caller keeps an XMM register across the call (esc175). Out-of-line copy marked in
-    // src/gamemodes/gamemodes_016.cpp.
+    // 0x0002C0D0: Normalise that also returns the length (54 callers across the game). Defined below the
+    // class; the game never expands it. The copy's address is marked in src/gamemodes/gamemodes_016.cpp.
     float NormaliseLength();
 
-    // 0x000328B0 (render_005): componentwise *=, returning a copy (this in ECX, o pushed, return
-    // slot in EAX, ret 4). The member form matters: a free function gives a caller-pop `ret`.
+    // 0x000328B0: componentwise *=, returning a copy. Must be a member.
     CVec4 operator*=(const CVec4 &o)
     {
         v = _mm_mul_ps(v, o.v);
         return *this;
     }
 
-    // 0x000FF030: fast normalise with the rsqrtss estimate, returning the inverse length (this in
-    // EAX, result in XMM0). Defined in src/net/net_019.cpp.
+    // 0x000FF030: fast normalise with the rsqrtss estimate, returning the inverse length. Defined in
+    // src/net/net_019.cpp.
     float NormaliseFast();
 
-    // 0x000458C0: divides by s in place, returning a copy (this in ECX, s in XMM0, return slot in EAX).
-    // Defined in src/render/render_022.cpp. A member: its caller sets the return slot up before `this` (0x459C0).
+    // 0x000458C0: divides by s in place, returning a copy. Defined in src/render/render_022.cpp. Must be a member.
     CVec4 operator/=(float s);
 
-    // 0x000BFB10 (carstats, W4D): componentwise -=, returning a copy (this in ECX, o pushed,
-    // return slot in EAX, ret 4); the counterpart of operator+=.
+    // 0x000BFB10: componentwise -=, returning a copy; the counterpart of operator+=.
     CVec4 operator-=(const CVec4 &o)
     {
         v = _mm_sub_ps(v, o.v);
@@ -204,10 +189,8 @@ struct __declspec(align(16)) CVec4
     }
 };
 
-// 0x0002C0D0 CVec4::NormaliseLength: the same body as Normalise plus the length stored through a float local.
-// esc229: was a plain member in gamemodes_016.cpp while every caller's harness used this COMDAT form
-// (harness/common/normaliselength.h, esc175); the final link then knew its real clobbers (XMM0-3) and kept
-// XMM4-6 live across the call (0x164480, 0x1A7600, 0x1A8220; linkctx.py kind 1).
+// 0x0002C0D0 CVec4::NormaliseLength: the same body as Normalise plus the length. Must stay an inline function in the
+// header that is never expanded: as a plain member it gives its callers other registers.
 inline __declspec(noinline) float CVec4::NormaliseLength()
 {
     __m128 sq = _mm_mul_ps(v, v);
@@ -224,11 +207,10 @@ inline __declspec(noinline) float CVec4::NormaliseLength()
 }
 
 // ---------------------------------------------------------------------------------------------
-// Free helpers (from the vehicle wave; carentity.h).
+// Free helpers.
 
-// a + b. Kept a by-value helper: accumulating through it (`m_force = Vec4Add(m_force, f)`) keeps
-// the store ahead of later loads from the same object, as in 0x106500; a direct
-// `m_force.v = _mm_add_ps(...)` lets VC hoist them (wave1-audio-vehicle-camera.md rule 2).
+// a + b. Must return by value: `m_force = Vec4Add(m_force, f)` keeps the store in front of later loads from the
+// same object, as the game has it (0x106500).
 inline CVec4 Vec4Add(const CVec4 &a, const CVec4 &b)
 {
     CVec4 r;
@@ -243,7 +225,7 @@ inline CVec4 Vec4Sub(const CVec4 &a, const CVec4 &b)
     return r;
 }
 
-// 0x000328F0 (render_005): a x b with SSE shuffles, a.yzx * b.zxy - a.zxy * b.yzx (w = 0).
+// 0x000328F0: a x b with SSE shuffles, a.yzx * b.zxy - a.zxy * b.yzx (w = 0).
 inline CVec4 Vec4Cross(const CVec4 &a, const CVec4 &b)
 {
     __m128 a1 = _mm_shuffle_ps(a.v, a.v, 0xC9);
@@ -255,8 +237,7 @@ inline CVec4 Vec4Cross(const CVec4 &a, const CVec4 &b)
     return r;
 }
 
-// 0x00038BC0 (render_008): |v.xyz|^2 (the same sum as Normalise, through a stack slot; v in EAX,
-// result in XMM0).
+// 0x00038BC0: |v.xyz|^2.
 inline float LengthSq(const CVec4 &v)
 {
     __m128 sq = _mm_mul_ps(v.v, v.v);
@@ -274,8 +255,7 @@ inline float LengthSq(const CVec4 &v)
 const float kVec4ZeroLenSq = 2.3283064e-10f;    // 0x003B191C (pool)
 #endif
 
-// 0x0003B060 (render_011): true when |v.xyz|^2 is (nearly) zero (v in EAX, callers test AL; 19
-// callers). A header inline: 0x3B0B0's module (skids) inlines it (0x3B4C1).
+// 0x0003B060: true when |v.xyz|^2 is (nearly) zero (19 callers; the skid marks expand it, 0x3B4C1).
 inline bool IsNearZero(const CVec4 &v)
 {
     __m128 sq = _mm_mul_ps(v.v, v.v);
@@ -290,16 +270,10 @@ inline bool IsNearZero(const CVec4 &v)
     return false;
 }
 
-// a + (b - a) * t in SSE inline asm (from the HUD pilot). The HUD code spills both addresses to
-// stack slots (b's first) and reloads them into ESI/EDI. Referencing the parameters directly in
-// the asm (as references or as pointers) lets VC fold a constant address into `mov esi, imm`;
-// going through pointer locals reproduces the spill. This form is only ever inlined: the 19 game
-// sites that call the out-of-line copy 0x340E0 use LerpCall below (esc383; esc380's dead
-// `__asm mov eax, a/b` pin here gave that copy's stack a/b but cost two inlined users one slot each
-// and left pa/pb copied out of the parameter slots).
-// Other source forms of the same asm: LerpDirect (operands named in the asm; math_001, game_010,
+// a + (b - a) * t in SSE inline asm, for the places where the game expands it; the places that call the separate
+// copy 0x340E0 use LerpCall below. The pointer locals must stay: naming the parameters in the asm gives other
+// code. Some files need another form of the same asm: LerpDirect (both operands named; math_001, game_010,
 // C_vt_003AB368) and LerpSpillA (only `a` through a pointer local; C_vt_003AB500).
-// esc679: __forceinline (the whole-program link called it twice from 0x16F400).
 __forceinline CVec4 Lerp(const CVec4 &a, const CVec4 &b, float t)
 {
 #if defined(_M_IX86)
@@ -326,12 +300,8 @@ __forceinline CVec4 Lerp(const CVec4 &a, const CVec4 &b, float t)
 #endif
 }
 
-// esc383: the out-of-line Lerp, 0x340E0 (render_007), for the game's 19 call sites that do not inline
-// it (render_007 0x34130 x5, hud_010 0x542D0 x2, hud_012 0x57FA0, game_010 0x5B670/0x5C380 x2 each,
-// C_vt_003AB530 0xC6720, C_vt_003AB500 0xE8A70, carstats 0xC0960 x4, C_vt_003AA0C4 0x15D340). Its body
-// is the direct form: the asm names the reference parameters, which keeps a/b on the stack with the
-// result slot in EAX and reads [ebp+8]/[ebp+0xc] straight into ESI/EDI, as the game's copy does
-// (harness MATCH). noinline: the direct form is small enough that VC inlines it otherwise (0xE8A70 97).
+// Lerp as a call: the separate copy 0x340E0, for the 19 places in the game that do not expand it. The asm names
+// the parameters here, unlike Lerp; that and noinline must stay.
 inline __declspec(noinline) CVec4 LerpCall(const CVec4 &a, const CVec4 &b, float t)
 {
 #if defined(_M_IX86)
@@ -354,7 +324,7 @@ inline __declspec(noinline) CVec4 LerpCall(const CVec4 &a, const CVec4 &b, float
 #endif
 }
 
-// Unit axes and the origin (were declared in assets/skin.h and cg1/childgroup.h).
+// Unit axes and the origin.
 extern const CVec4 g_vecX;              // 0x003F8110
 extern const CVec4 g_vecY;              // 0x003F8120
 extern const CVec4 g_vecZ;              // 0x003F8130

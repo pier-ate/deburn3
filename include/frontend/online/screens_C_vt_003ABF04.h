@@ -1,5 +1,5 @@
 // Helpers in src/frontend/screens/C_vt_003ABF04.cpp (0x89FE0-0x8BD20): the online screens' shared
-// base methods (COnlineScreen3ABF84 is the family's layout), the score board rows and the number
+// functions (COnlineScreen3ABF84 has their members), the rows of the results board and the number
 // formatter.
 #ifndef FRONTEND_ONLINE_SCREENS_C_VT_003ABF04_H
 #define FRONTEND_ONLINE_SCREENS_C_VT_003ABF04_H
@@ -25,25 +25,24 @@ int __cdecl CompareBoardRows(const void *a, const void *b);
 void __stdcall BoardShow(C_vt_003ABF04 *screen);        // 0x8BD20
 void __stdcall BoardApply(bool flag);                   // 0x8BFF0
 
-void InitBoardLayout();                                 // 0x8A0E0 (p254_fe; and esp,-16 frame, no arguments)
-void BoardShow2();                                      // 0x8AFF0 (no arguments; placeholder name)
+void InitBoardLayout();                                 // 0x8A0E0 (no arguments)
+void BoardShow2();                                      // 0x8AFF0 (no arguments)
 extern struct SFeGrid g_feBoardGrid;                    // 0x0056D810 (below); most users read it by offset, as g_fe_56D810
 #define g_fe_56D810 ((char *)&g_feBoardGrid)
 extern char g_fe_467738[16];                            // 0x00467738
 
 // 0x00467760: the results board's cell callbacks, 9 rows x 5 columns of {draw, size, record} (InitBoardLayout's
-// grid->steps; filled by C_vt_003ABF04/ABF84, screens_008/026/030). esc491: one type for every user (the full
-// link had three manglings: SFeStep[5], SFeStep026[5], SCellCb*).
+// grid->steps; filled by C_vt_003ABF04/ABF84, screens_008/026/030). Every user must
+// declare it with this type.
 struct SFeStep { int a; int b; int c; };                // 12 bytes: a = draw, b = size, c = record
 extern SFeStep g_fe_467760[9][5];                       // 0x00467760
 
-// q17x: the board's rows and columns, and the style template of its texts: one type each for every user, as SFeStep (each
-// type is part of the object's decorated name, so three types were three objects in the link).
+// The board's rows and columns, and the style template of its texts. Every user must declare them with these types.
 struct SFeCell { float a; float b; bool c; };           // 12 bytes: a = gap in front, b = size
 extern SFeCell g_fe_467980[14];                         // 0x00467980 (9 cells, then the extra row of 5)
 struct SFeGrid                                          // 0x56D810: the board's text layout, filled by InitBoardLayout 0x8A0E0
 {
-    CVec2    size;                                      // +0x00 (its constructor puts the object into LTCG's block of start-up objects)
+    CVec2    size;                                      // +0x00 (must stay CVec2)
     int      m_08;
     int      count;                                     // +0x0C
     SFeCell *cells;                                     // +0x10
@@ -67,7 +66,7 @@ extern SFeStyle g_fe_56D660;                            // 0x0056D660 (its users
 // 0x8A700 (ret 0xC): formats the number `value + 1` into dst using text `textId` as the format.
 void __stdcall FormatTextNumber(UTF16 *dst, int textId, float value);
 
-// 0x8A6B0: true when every connected player is ready (placeholder name).
+// 0x8A6B0: true when every connected player is ready.
 bool AllPlayersReady();
 
 // 0x8A610 (cdecl, address taken): text-box size callback: the size of the box's prompt text.

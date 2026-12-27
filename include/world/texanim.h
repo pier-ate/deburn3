@@ -1,11 +1,12 @@
-// Animated world textures (wave 1, world_006, 0x0019B1E0). Frame textures are named
+// Animated textures of the track (0x0019B1E0). Frame textures are named
 // "<base><n>"; the number after the base name (the first frame's name) is read with atol and gives
-// how many ticks to hold. Names are placeholders.
+// how many ticks to hold.
 #ifndef WORLD_TEXANIM_H
 #define WORLD_TEXANIM_H
 
 #include "debug/entitymgr.h"
 
+// A frame's texture; only its name is used here.
 struct CAnimTexture
 {
     char m_pad[0x48];
@@ -18,6 +19,7 @@ enum
     TEXANIM_TIMED    = 2                // single-frame entries: hold time from the period
 };
 
+// One animated texture and where it is in its run.
 struct CTexAnim                         // 0x28 bytes
 {
     char           m_pad00[0x0C];
@@ -34,6 +36,7 @@ struct CTexAnim                         // 0x28 bytes
     char           m_pad26[2];
 };
 
+// All animated textures of the track.
 struct CTexAnimSet
 {
     char      m_pad00[8];
@@ -52,7 +55,7 @@ struct CTexAnimOwner                    // world object +0x12ADB0
 class CTexAnimator
 {
 public:
-    // `this` is unused: LTCG drops it and keeps thiscall's ret 4 (caller 0x1AA7C3 only pushes owner).
+    // Steps every animation; `this` is unused (called at 0x1AA7C3).
     void Update(CTexAnimOwner *owner);  // 0x0019B1E0
 };
 

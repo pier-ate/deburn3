@@ -1,5 +1,5 @@
-// Start-timer widget (vtable 0x3AB320, V070), src/hud/hud_016.cpp. Static instance at 0x3FDFA8,
-// set up by the HUD manager (0x52D3F, 0x52EFE) when the mode has no distance widget. Shows the
+// Start-timer widget (vtable 0x3AB320), src/hud/hud_016.cpp. Static instance at 0x3FDFA8,
+// used when the mode has no distance widget. Shows the
 // time left on the racer's start timer as "M:SS" next to a label, and hides itself when the timer
 // runs out.
 #ifndef HUD_TIMERWIDGET_H

@@ -1,6 +1,6 @@
-// The whole entity manager (0x0060EA00) as far as its constructor 0x1A9930 (this=ESI) sets it up: the vehicle records (debug/entitymgr_types.h), the
-// Crash Breaker state and the racers. q30x: the members have the game's classes, so the constructor stores their real tables 0x3B122C, 0x3B11A0,
-// 0x3B1204 and 0x3B11C8; before, they were placeholder classes with empty slots, and no racer did anything in a linked game (tools/slotcmp.py).
+// The whole world object (0x0060EA00, "entity manager" in the game) as far as its constructor 0x1A9930 (this=ESI) sets it up: the
+// vehicle records (debug/entitymgr_types.h), the Crash Breaker state and the racers. The members must have their real classes, whose
+// tables 0x3B122C, 0x3B11A0, 0x3B1204 and 0x3B11C8 the constructor stores.
 #ifndef DEBUG_ENTITYLAYOUT_H
 #define DEBUG_ENTITYLAYOUT_H
 

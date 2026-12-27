@@ -4,7 +4,6 @@
 // share the same memory. Both methods are virtual and are reached only by tail jumps from derived overrides (0x23A64 and 0x23B6C).
 // Types 1, 3 and 5 have one entry per mode; types 2, 6, 7, 9 and 13 one for mode 2 and one for the others; types 1, 2, 6, 7
 // and 21 are arrays indexed by the second argument.
-// p8x: the entries begin at +4 and are CLocks (they were 16-byte records from +0x10 on, shifted by a word against game/locks.h).
 #ifndef GAME_STATUSTABLE_H
 #define GAME_STATUSTABLE_H
 
@@ -17,7 +16,7 @@ enum
 
 struct CStatusTable
 {
-    // +0x000 vptr. m_recXXX is the entry at +0xXXX (placeholder names). Owner -1 = any mode.
+    // +0x000 vptr. m_recXXX is the entry at +0xXXX. Owner -1 = any mode.
     CLock m_rec004;                     // +0x004 type 14: Data/Global.txd (game/gameobj.cpp)
     CLock m_rec014;                     // +0x014 the global text bank (gameobj, headdu)
     CLock m_rec024;                     // +0x024 the head text bank
@@ -43,7 +42,7 @@ struct CStatusTable
     CLock m_rec814;                     // +0x814 vehicle models, mode 2
     CLock m_rec824[12];                 // +0x824 traffic models, mode 2
     CLock m_rec8e4[2];                  // +0x8E4 vehicle models by slot, mode 0
-    CLock m_rec904;                     // +0x904 the globe / scratch buffer (fe3d)
+    CLock m_rec904;                     // +0x904 the globe / scratch buffer
     CLock m_rec914;                     // +0x914
     CLock m_rec924;                     // +0x924 type 4, mode 0: the environment
     CLock m_rec934;                     // +0x934 bloom, mode 0

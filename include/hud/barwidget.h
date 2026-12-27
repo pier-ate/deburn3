@@ -1,5 +1,5 @@
-// A HUD widget (vtable 0x3AB380, V078; instances 0x3FDC00 and 0x3FED50) whose update runs a
-// large state step (0x57040) and then a refresh (0x585B0). src/hud/hud_012.cpp. Placeholder names.
+// The score display (vtable 0x3AB380; src/hud/hud_012.cpp; instances 0x3FDC00 and 0x3FED50). Its update runs a
+// large state step (0x57040) and then a refresh (0x585B0).
 #ifndef HUD_BARWIDGET_H
 #define HUD_BARWIDGET_H
 

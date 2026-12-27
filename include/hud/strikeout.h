@@ -1,5 +1,5 @@
-// The in-race award/"strike-out" widget (vtable 0x3AB38C, V079; src/hud/strikeout.cpp, 0x54610-0x57040)
-// and the timed texture holder embedded in it at +0x40. Placeholder names.
+// The main message display of a race, which shows awards with an icon and points (vtable 0x3AB38C;
+// src/hud/strikeout.cpp, 0x54610-0x57040), and the timed texture holder embedded in it at +0x40.
 #ifndef HUD_STRIKEOUT_H
 #define HUD_STRIKEOUT_H
 
@@ -18,7 +18,7 @@ struct SAwardRow
 };
 enum { NUM_AWARD_ROWS = 0xCE };
 extern const SAwardRow g_awardRowTab[NUM_AWARD_ROWS];     // 0x00389160
-#define g_awardRows (g_awardRowTab - 1)                 // b7x: the lookup counts from 1; 0x38915C itself is a float constant
+#define g_awardRows (g_awardRowTab - 1)                 // the lookup counts from 1
 
 struct CStrikeCar
 {
@@ -116,10 +116,8 @@ struct CB3HUDPrimaryMessageHandler
     float       duration;               // +0x154
     bool      (*stage[3])(CB3HUDPrimaryMessageHandler *);   // +0x158
 
-    // Inlined into CB3HUDPrimaryMessage::Init 0x54630 (no out-of-line copy). The arguments are
-    // evaluated before the body, so the dict's m_owner load follows the caller's m_progress store and
-    // the three argument stores come after the zero stores (esc605: 49 -> MATCH; open-coded stores
-    // in either order scheduled differently).
+    // Used by CB3HUDPrimaryMessage::Init 0x54630. Must stay a function: written out there, the stores
+    // come in another order.
     void Init(CFeTexDict *d, int a, int b)
     {
         tex0 = 0;
@@ -148,7 +146,7 @@ bool StrikeIconHold(CB3HUDPrimaryMessageHandler *icon);                  // 0x00
 bool StrikeIconSlideIn(CB3HUDPrimaryMessageHandler *icon);              // 0x00056B30 (stage callback, cdecl)
 bool StrikeIconFadeOut(CB3HUDPrimaryMessageHandler *icon);              // 0x00056CF0 (stage callback, cdecl)
 
-// 0x00055C90 (mode=EAX, nine stack arguments, ret 0x24; not decompiled): starts the award icon `icon` of animation
+// 0x00055C90: starts the award icon `icon` of animation
 // `mode` (0..16) at the normalised position *pos in `root`, with the award's text, bar slot and the two flags.
 void __stdcall StrikeIconStart(int mode, CB3HUDPrimaryMessageHandler *icon, const CVec2 *pos, CHudSprite *root,
                                const unsigned short *text, int slot, int extra, bool flagB, bool zero, bool flagA);
@@ -162,7 +160,7 @@ public:
 
     void                Tick(float dt);             // 0x00054B50 (this=EAX, dt on the stack, ret 4)
     const SAwardRow    *FindAward();                // 0x00054BF0 (this=EAX)
-    void                Refresh();                  // 0x00054700 (this=EDI, not decompiled)
+    void                Refresh();                  // 0x00054700 (this=EDI)
     bool                Init(int player, int anchor, int flags, int arg);   // 0x00054630 (this=ESI, player=EDX, anchor=ECX, flags=EAX, arg on the stack, ret 4)
 
     int            m_player;            // +0x20

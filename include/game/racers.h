@@ -1,17 +1,12 @@
-// The race state at 0x0073A184 and its racers (0x27E0 bytes each).
-//
-// One layout for what were four partial views (header consolidation):
-//   - include/hud/racestate.h (CRaceState, CRacer/CRaceProgress, from hud_004/hud_007);
-//   - include/gamemodes/gamemode.h and include/gamemodes/racer.h (CRacer: boost, kind, slot);
-//   - this header's CRacerRecord (rumble: state, out) and g_racers/g_numLocalRacers;
-//   - include/vehicle/netsnapshot.h's CSnapRaceState/CSnapRaceRacer (counts, snapshot words).
-// Only fields used by decompiled code are named; the names are placeholders.
+// The race in progress (CRaceState, 0x0073A184): its racers (CRacer, 0x27E0 bytes each), how far each has got
+// (CRaceProgress) and the points along the track that measure it (CSplit).
 #ifndef GAME_RACERS_H
 #define GAME_RACERS_H
 
 #include "core/inobject.h"
 #include "score/boostbar.h"           // CBoostBar (embedded at +0xCC)
 
+// The part of a racer's AI driver read here.
 struct CRacerAI
 {
     char  pad[0x4D8C];
@@ -74,7 +69,7 @@ struct CRaceProgress
 
     float LapDistance();                // 0x00194380 (this=ECX, ret XMM0)
     float LapFraction();                // 0x00194430 (this=ECX, ret XMM0) lap progress / lap length, 0 if unset
-    // score.cpp (n2_score; placeholder names). The racer is reached through the back pointer at +0xC8.
+    // score.cpp. The racer is reached through the back pointer at +0xC8.
     void LinkRacer(struct CRacer *other);       // 0x00197720 (this=ECX, other=EAX)
     bool EitherMet(CRaceProgress *other);       // 0x001941C0 (this=ECX, other=EAX)
     bool TimeSinceMarkA(float margin);          // 0x00198190 (this=EAX, ret 4)
@@ -84,21 +79,17 @@ struct CRaceProgress
 
     // Distance covered within the current lap, interpolated between splits.
     inline float SplitDistance();
-    // The plain copy of LapProgress (score.cpp, 0x00194400; this=ECX, ret XMM0). The game has two
-    // definitions of this body (RULES R6e): FlowEntryScore 0x164200 calls this one and keeps XMM5
-    // across it; the other users expand the inline LapProgress.
+    // LapProgress as a plain function (score.cpp, 0x00194400), which only FlowEntryScore 0x164200 calls.
+    // Must stay a second definition; all others use the inline LapProgress.
     float GetLapProgress();
     // 0x00194200 (this=EDX, b=ECX): whether this is ahead of b. Same function as the
-    // __fastcall RaceProgressAhead(b, a) in vehicle/raceresults.h (MERGE: one declaration).
+    // __fastcall RaceProgressAhead(b, a) in vehicle/raceresults.h.
     bool IsAheadOf(const CRaceProgress *b) const;
-    // 0x001942F0 (score.cpp; this=EDI, y=ESI, bool in AL; a leaf): whether this racer is ahead of y by split, split
-    // fraction, then slot. A member, not a free (x, y) function: only the member form loads both racer pointers
-    // before the slot byte as the game does (esc562); callers write x->RacerAhead(y) (esc564).
+    // 0x001942F0 (score.cpp): whether this racer is ahead of y by split, split fraction, then slot.
+    // Must be a member, not a free function.
     bool RacerAhead(CRaceProgress *y);
     // Distance covered since lapStart, or 0 if there is no lap start.
-    // Always expanded (esc229): the game expands it everywhere (only 0x164200 calls the plain copy 0x194400).
-    // In the whole-program link LTCG kept it out of line in hud_004, then hud_012; that COMDAT was folded (ICF)
-    // with GetLapProgress 0x194400, which then left its /ORDER place (0x194400/0x194430 masked-equal).
+    // Must be __forceinline.
     __forceinline float LapProgress()
     {
         if (lapStart == -1.0f)
@@ -119,6 +110,7 @@ struct CRacer                           // 0x27E0 bytes
 };
 typedef char CheckSize_CRacer[sizeof(CRacer) == 0x27E0 ? 1 : -1];
 
+// One measuring point of a lap: its distance from the start line.
 struct CSplit
 {
     float distance;
@@ -129,8 +121,7 @@ enum { kMaxRacers = 6 };
 
 // One AI driver as raw storage (the polymorphic view is ai/aicar.h's CAIDriver, 0x2470 bytes).
 // The five live inside the race state (0x73F190 = 0x73A184 + 0x500C; the entity manager reaches
-// them as 0x60EA00 + 0x130790, counted by numRemote). Being members of the same object as the
-// counts is what makes stores to them reload numRemote (0x25850, esc4).
+// them as 0x60EA00 + 0x130790, counted by numRemote). Must be members of the same object as the counts (0x25850).
 struct CAIDriverSlot
 {
     char pad0000[0x23F8];
@@ -138,7 +129,7 @@ struct CAIDriverSlot
     char pad23FC[0x2470 - 0x23FC];
 };
 
-// At 0x0073A184.
+// The race in progress, at 0x0073A184: the track's splits and the racers.
 struct CRaceState
 {
     CSplit  *splits;                    // 0x00 (0x73A184)
@@ -146,11 +137,11 @@ struct CRaceState
     char     pad08[0x0C - 0x08];
     int      f0c;                       // 0x0C (0x73A190) copied into the net snapshot header
     int      f10;                       // 0x10 (0x73A194)
-    bool     pointToPoint;              // 0x14 (0x73A198) placeholder meaning
+    bool     pointToPoint;              // 0x14 (0x73A198) probably
     char     pad15[0x18 - 0x15];
     int      numRacers;                 // 0x18 (0x73A19C)
     char     pad1C[0x20 - 0x1C];
-    int      numHumanRacers;            // 0x20 (0x73A1A4) placeholder meaning
+    int      numHumanRacers;            // 0x20 (0x73A1A4) really all racers still in the race (0x24F10)
     CRacer  *racers[kMaxRacers];        // 0x24 (0x73A1A8)
     int      numLocal;                  // 0x3C (0x73A1C0) local racers
     int      numRemote;                 // 0x40 (0x73A1C4) remote (network) racers

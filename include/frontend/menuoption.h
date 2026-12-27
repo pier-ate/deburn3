@@ -1,7 +1,7 @@
 // An entry of the in-game options menus (0x14 bytes), as the menu builders at 0x8F580 and
 // 0x905xx construct them: a label, a kind (0 = action, 4 = choice list, 5 = range) and the value
-// the option edits. The three initialisers are out-of-line copies (0x78D50, 0x78D90 in
-// C_vt_003AC0F8.cpp and 0x7A4B0 in screens_013.cpp).
+// the option edits. The three initialisers are 0x78D50 and 0x78D90 (C_vt_003AC0F8.cpp) and 0x7A4B0
+// (screens_013.cpp).
 #ifndef FRONTEND_MENUOPTION_H
 #define FRONTEND_MENUOPTION_H
 

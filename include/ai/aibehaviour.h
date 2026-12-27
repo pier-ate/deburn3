@@ -1,5 +1,5 @@
-// An AI behaviour/task record (placeholder name) embedded at +0x170 in its owner (0x175A10 passes
-// `lea ecx,[esi+0x170]` and the owner's +4 in EAX).
+// What an AI driver is doing to another car (following, overtaking, attacking, flashing its lights): a state machine
+// embedded at +0x170 in the driver's planner.
 #ifndef AI_AIBEHAVIOUR_H
 #define AI_AIBEHAVIOUR_H
 
@@ -8,9 +8,7 @@
 
 struct CRacer;
 
-// The behaviour's owner as this code sees it (a racer). TODO(merge): these fields belong in
-// game/racers.h's CRacer (+0x1650 = progress+0x580, +0x18FD = progress+0x82D, +0x2450 =
-// progress+0x1380).
+// The behaviour's owner as this code sees it: a racer, the same object as game/racers.h's CRacer.
 struct CCarEntity;
 struct CAIOwner
 {
@@ -27,7 +25,7 @@ struct CAIOwner
 };
 inline CAIOwner *AIOwner(CRacer *racer) { return (CAIOwner *)racer; }
 
-// A run-until timer on the world clock (j1a: a member of CAIBehaviour, set through Set() in ai_003's states).
+// A run-until timer on the world clock.
 struct CAITimer
 {
     float m_end;                        // +0x00 (-1 = no end)
@@ -44,6 +42,7 @@ struct CAITimer
     }
 };
 
+// The behaviour: its state, its target and the pattern of the headlights.
 struct __declspec(align(16)) CAIBehaviour
 {
     int    m_state;                     // +0x00 (5 after Start)

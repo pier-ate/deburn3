@@ -1,4 +1,4 @@
-// Save-game storage device, src/cg1/fs/savedevice.cpp (config/tu_split.csv tu 527, 0x1B4310-0x1B5000).
+// Save-game storage device, src/cg1/fs/savedevice.cpp.
 // One instance lives in the game object at +0x2A220 (0x4D13C0). It wraps the XAPI save-game calls
 // (XFindFirstSaveGame, XCreateSaveGame) and overlapped file I/O on one of nine storage units: the
 // eight memory-unit slots (port = i >> 1, slot = i & 1) and the hard disk ("u:").
@@ -34,7 +34,7 @@ enum ESaveState
     SAVESTATE_ERROR     = 13,
 };
 
-struct CSaveUnit                    // 0x154 bytes
+struct CSaveUnit                    // one storage unit, 0x154 bytes
 {
     HANDLE      m_file;             // +0x000
     char        m_drive;            // +0x004 drive letter ('u' for the hard disk)
@@ -50,6 +50,7 @@ struct CSaveUnit                    // 0x154 bytes
     DWORD       m_maxSize;          // +0x150 free bytes, clamped to 0x7FFFFFFF
 };
 
+// The device: all nine units.
 class CSaveDevice
 {
 public:

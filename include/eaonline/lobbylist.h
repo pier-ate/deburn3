@@ -1,6 +1,6 @@
-// EA online SDK: LobbyList, the sorted/filtered room and user lists of the lobby (.text 0x21BEC0-0x21C3E0,
-// config/tu_split_eaonline.csv ea11). Non-/GL C (tools/srcsets.py). The game declares these with `void *list` in
-// include/cg1/lobbyclient.h (C linkage, so the parameter types do not have to agree; merge item ea1-1).
+// EA online SDK: LobbyList, the sorted/filtered room and user lists of the lobby (0x21BEC0-0x21C3E0).
+// The game declares these with `void *list` in
+// include/cg1/lobbyclient.h (C linkage, so the parameter types do not have to agree).
 #ifndef EAONLINE_LOBBYLIST_H
 #define EAONLINE_LOBBYLIST_H
 
@@ -36,8 +36,8 @@ typedef struct LobbyListT
     void ***pTable;             // +0x40 node table; **pTable[i] is entry i's data
 } LobbyListT;
 
-void *LobbyListFn_21C180(LobbyListT *pList, void **pHandle);                                        // 0x21C180 (ea1: placeholder)
-int   LobbyListTotal(LobbyListT *pList);                                                           // 0x1B35F0 (folded with the game's getters)
+void *LobbyListFn_21C180(LobbyListT *pList, void **pHandle);                                        // 0x21C180
+int   LobbyListTotal(LobbyListT *pList);                                                           // 0x1B35F0 (shared with getters of the game that do the same)
 int   LobbyListCount(LobbyListT *pList);                                                           // 0x21C230
 void *LobbyListGet(LobbyListT *pList, int iIndex);                                                 // 0x21C240
 void  LobbyListSetSort(LobbyListT *pList, int iSortA, int iSortB, LobbyListSortT pSort);           // 0x21C270

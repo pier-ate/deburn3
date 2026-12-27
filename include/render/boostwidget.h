@@ -1,6 +1,6 @@
-// The HUD widget with vtable 0x003AB368 (src/render/C_vt_003AB368.cpp; two static instances at
-// 0x003FD550 and 0x003FE6A0). Its Update (0x4C390) animates segmented flames from a level at
-// +0x68C (+0xFC) in quarter steps, so it is probably the boost bar; names are placeholders.
+// The boost bar of the race display (vtable 0x003AB368, src/render/C_vt_003AB368.cpp; one per player, at
+// 0x003FD550 and 0x003FE6A0): four segments with a flame over them, and the messages that pop up above. Its Update (0x4C390)
+// takes the amount of boost from the player's race state (+0x68C, its field +0xFC) in quarter steps.
 #ifndef RENDER_BOOSTWIDGET_H
 #define RENDER_BOOSTWIDGET_H
 
@@ -44,8 +44,7 @@ void DrawBoostFlames(CHudSprite *spr, void *ctx);   // 0x4AE40
 void DrawBoostGlow(CHudSprite *spr, void *ctx);     // 0x4B4D0
 void DrawBoostSprite(const CHudSprite *spr, unsigned char shade, float alpha);   // 0x49E40 (spr=ESI, shade=AL, alpha on the stack)
 
-// One of the widget's pop-up messages (0x28 bytes, 7 at CB3HUDBoostBar+0x570; 0x4D130). Names are
-// placeholders. The glow sprite's draw context is the message itself.
+// One of the widget's pop-up messages (0x28 bytes, 7 at CB3HUDBoostBar+0x570; 0x4D130). The glow sprite's draw context is the message itself.
 struct SBoostMsg
 {
     CBoostSprite *spr;                  // +0x00 glow sprite (0 = free)
@@ -62,7 +61,7 @@ struct SBoostMsg
 };
 typedef char CheckSize_SBoostMsg[sizeof(SBoostMsg) == 0x28 ? 1 : -1];
 
-// What 0x4D130 reads of the source record of one message (placeholder names).
+// What 0x4D130 reads of the source record of one message.
 struct SBoostMsgSrc
 {
     float       t0;                     // +0x00 latest time for the kind-set test
@@ -76,6 +75,7 @@ struct SBoostMsgSrc
 };
 struct CRaceProgress;                   // game/racers.h
 
+// The boost bar.
 class CB3HUDBoostBar : public CB3HUDComponent
 {
 public:

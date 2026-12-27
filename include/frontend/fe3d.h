@@ -1,4 +1,4 @@
-// Front-end 3D helpers (render/fe3d.cpp, 0xF2E70-0xF67B0). Names are placeholders.
+// The 3D parts of the front end: the turning globe of the World Tour and its helpers (render/fe3d.cpp, 0xF2E70-0xF67B0).
 #ifndef FRONTEND_FE3D_H
 #define FRONTEND_FE3D_H
 
@@ -12,7 +12,7 @@
 struct CSprite
 {
     char           pad00[0x2C];
-    unsigned short angle0;              // +0x2C pitch, 0..360 degrees -> 0..65535 (unsigned: x87 + _ftol2)
+    unsigned short angle0;              // +0x2C pitch, 0..360 degrees -> 0..65535
     unsigned short angle1;              // +0x2E yaw
     unsigned short scale0;              // +0x30 0..1 -> 0..65535
     unsigned short scale1;              // +0x32
@@ -24,7 +24,7 @@ struct CSprite
 };
 
 // The unit axes in .data (0x00408F10, 0x00408F20, 0x00408F30).
-// (b4x) static bytes in the game: see core/vec4init.h; defined in fe3d.cpp.
+// Must stay SVec4Init, not CVec4 (core/vec4init.h). Defined in fe3d.cpp.
 extern SVec4Init g_unitXData;           // 0x00408F10
 extern SVec4Init g_unitYData;           // 0x00408F20
 extern SVec4Init g_unitZData;           // 0x00408F30
@@ -70,13 +70,13 @@ extern CGlobeMesh *g_globeMesh;         // 0x004A1D80
 struct CFeSpriteDef;
 bool InitGlobeSprite(CFeSpriteDef *spr);
 
-// 0x000F31E0: the sprite draw callback of the globe (10 KB; not decompiled yet).
+// 0x000F31E0: the sprite draw callback of the globe.
 void DrawGlobe(CFeSpriteDef *spr, void *ctx);
 
 // 0x000F59B0 (cdecl, one stack argument): draws the globe's black backdrop quads; `where` = (x, y, scale in z).
 void DrawGlobeQuads(const CVec4 *where);
 
-// 0x000F5D50 (placeholder name; where=EDI, colour and angle on the stack, cdecl): draws the globe's textured
+// 0x000F5D50 (where=EDI, colour and angle on the stack, cdecl): draws the globe's textured
 // backdrop quads around `where` (x, y, scale in z), the two on the far side rotated by `angle` (degrees).
 void DrawGlobeBackdrop(const CVec4 *where, unsigned colour, float angle);
 

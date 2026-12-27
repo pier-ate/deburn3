@@ -1,5 +1,4 @@
-// DVD streaming file device, src/cg1/fs/filedevice.cpp (config/tu_split.csv tu 524,
-// 0x1B3190-0x1B3EC0), and the RenderWare file-system hooks that route RW's file I/O through the
+// DVD streaming file device, src/cg1/fs/filedevice.cpp, and the RenderWare file-system hooks that route RW's file I/O through the
 // game's devices. The DVD device (vtable 0x3AAD78, static instance 0x3F9040) owns five 0x160-byte
 // files (vtable 0x3AAD58, 0x3F9070) and an I/O thread (0x1B3CA0) that services asynchronous
 // requests ("s" in the RW access mode); the hard-disk device is cg1/hddfile.h.
@@ -24,7 +23,7 @@ enum EDvdRequest
 
 enum { DVD_READ_CHUNK = 0x20000 };
 
-class CDvdFile : public CFile       // vtable 0x3AAD58, 0x160 bytes
+class CDvdFile : public CFile       // a file on the disc, vtable 0x3AAD58, 0x160 bytes
 {
 public:
     virtual int     Open(int owner, const char *path, unsigned int flags);     // 0x1B3630
@@ -56,7 +55,7 @@ public:
             DWORD   m_reqMethod;            // +0x40
         };
     };
-    MATCH_VOLATILE int m_request; // (MATCH_VOLATILE: plain loses MATCH 0x1B3AF0, esc173)           // +0x140 EDvdRequest (shared with the I/O thread)
+    MATCH_VOLATILE int m_request;           // must stay MATCH_VOLATILE; +0x140 EDvdRequest (shared with the I/O thread)
     bool            m_cancel;               // +0x144
     CDvdDevice     *m_device;               // +0x148
     DWORD           m_soundtrack;           // +0x14C
@@ -70,7 +69,7 @@ typedef char CheckSize_CDvdFile[sizeof(CDvdFile) == 0x160 ? 1 : -1];
 // Error callback (the app installs ShowDiscError, 0x214B0): (error, user).
 typedef void (*FileErrorCallback)(int error, void *user);
 
-class CDvdDevice : public CFileDevice   // vtable 0x3AAD78
+class CDvdDevice : public CFileDevice   // the disc drive, vtable 0x3AAD78
 {
 public:
     virtual CFile  *GetFile(int index);                                     // 0x1B3E00

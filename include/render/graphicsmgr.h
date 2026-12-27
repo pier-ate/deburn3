@@ -1,6 +1,5 @@
-// CGraphicsManager: the global graphics manager g_graphicsManager (0x004D6170).
+// The graphics manager g_graphicsManager (0x004D6170): screen size, render targets, shaders and fonts, and the current view.
 // Constructed by 0x3C8A0 (this in EAX); RenderWare opened by 0x3D690 (this in ESI).
-// Only the fields used by decompiled code are named; offsets are from the disassembly.
 #ifndef RENDER_GRAPHICSMGR_H
 #define RENDER_GRAPHICSMGR_H
 
@@ -13,17 +12,18 @@ struct CFont;
 class CViewCamera;
 #include "core/vec2.h"
 
+// The graphics manager; there is one.
 class CGraphicsManager
 {
 public:
-    void Construct();                           // 0x3C8A0 (this in EAX; p245)
+    void Construct();                           // 0x3C8A0 (this in EAX)
     void PushRenderTarget(int target);          // 0x3C810 (this in EDI, ret 4)
     void DrawScreenQuad(const struct CVec4 *colour, int mode);   // 0x2FFE0 (radialblur; this in EAX, ret 8)
     void SetView(int view);                     // 0x2F380 (radialblur; this in EDI, ret 4)
     void BeginView(int view);                   // 0x2F330 (radialblur; this in EAX, view in ECX)
     void SetSplitViews();                       // 0x2F480 (radialblur; this in ESI)
     void RenderWater(int pass);                 // 0x3D9E0 (water; this in ESI, pass in EDI)
-    void Func_2EE70();                          // 0x2EE70 (radialblur; this in ESI; p79)
+    void Func_2EE70();                          // 0x2EE70 (this in ESI)
     void ReflectView(float height);             // 0x40500 (water; this in ESI, height on the stack, ret 4)
     void CompositeView(const float *view);      // 0x3DA90 (water; this in EAX, view record on the stack, ret 4)
     void OpenRenderWare(int videoFlags, int widescreen);   // 0x3D690 (this in ESI; neither parameter is read)
@@ -34,7 +34,7 @@ public:
     char        _pad00C[1];
     bool        m_widescreen;                   // +0x00D set by Construct (0x3C8A0)
     bool        m_pal50;                        // +0x00E PAL console at 50 Hz
-    bool        m_hudWideBar;                   // +0x00F (p8x: this and the members below that were globals of their own)
+    bool        m_hudWideBar;                   // +0x00F
     CFont      *m_font;                         // +0x010 the game's bitmap fonts
     CFont      *m_fontTitle;                    // +0x014
     CFont      *m_fontSmall;                    // +0x018

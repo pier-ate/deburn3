@@ -1,5 +1,5 @@
-// CB3AIDriver (ps2 name; the object of vtable 0x3B1204, see ai/aidriver.h for the same object as
-// CB3AICar). Only the fields ai_016's CB3AIDriver::* functions touch; names are placeholders.
+// CB3AIDriver (the PS2 version's name): how fast an AI driver goes: its speed on the coming corner, catching up or waiting
+// for the player, boost and drifting. The object lies at the planner's place in the car (CB3AICar+0x1A00, ai/aidriver.h).
 #ifndef AI_B3AIDRIVER_H
 #define AI_B3AIDRIVER_H
 
@@ -33,18 +33,18 @@ struct CB3AIDriver
     bool    m_a31;                      // +0xA31
 
     bool Prepare();                     // 0x1718A0 (this=ESI; the planner at driver+0x1A00, called from CB3AICar::Slot0 0x1706A0)
-    void GenerateProfile();             // 0x172870 (this=EAX; not decompiled)
+    void GenerateProfile();             // 0x172870 (this=EAX)
     int  CalcDifficultyIndex();         // 0x1727C0 (this on the stack, ret 4)
     void Update();                      // 0x171A10 (this=EAX; the planner at driver+0x1A00; called from CB3AICar::Slot1 0x170820)
     void UpdateBoostGrant();            // 0x171D90 (this=EDI; called from Update 0x171A10)
     void UpdateTargetSpeed();           // 0x173690 (this on the stack, ret 4; called from Update 0x171A10)
     float SpeedForSteering(float speed);    // 0x172E80 (this=EAX, speed on the stack, ret 4; result XMM0)
-    float TargetSpeedA();               // 0x172BC0 (this=EBX, not decompiled; result XMM0)
-    float TargetSpeedB();               // 0x172D20 (this=EBX, not decompiled; result XMM0)
+    float TargetSpeedA();               // 0x172BC0 (this=EBX; result XMM0)
+    float TargetSpeedB();               // 0x172D20 (this=EBX; result XMM0)
     float CalcSpeedMatchSpeed(float speed); // 0x172FA0 (this=ESI, speed on the stack, ret 4; result XMM0; called from CalculateDesiredSpeed 0x1724F0)
     float CalcCatchupSpeed(float speed);    // 0x1734C0 (this and speed on the stack, ret 8; result XMM0; called from CalculateDesiredSpeed 0x1724F0)
-    void CalculateSteerAngle();         // 0x171E30 (this=ESI; not decompiled)
-    void CalculateDesiredSpeed();       // 0x1724F0 (this=EAX; not decompiled)
+    void CalculateSteerAngle();         // 0x171E30 (this=ESI)
+    void CalculateDesiredSpeed();       // 0x1724F0 (this=EAX)
     void CheckForDrift();               // 0x171BE0 (this=ESI; sets m_a13/m_a14/m_a15 from the steering angle and the racer's heading)
 };
 

@@ -1,5 +1,4 @@
-// EA online SDK: the network lock and idle-callback thread at 0x21C5C0-0x21C930 (config/tu_split_eaonline.csv ea13).
-// Non-/GL C (tools/srcsets.py).
+// EA online SDK: the network lock and idle-callback thread at 0x21C5C0-0x21C930.
 #ifndef EAONLINE_21C5C0_H
 #define EAONLINE_21C5C0_H
 

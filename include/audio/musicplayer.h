@@ -1,14 +1,13 @@
-// The music player at 0x004115E8 = CSoundMgr+0x62D8 (methods around 0x153000-0x155720,
-// src/audio/audio_020.cpp, not decompiled yet). It owns the CMusicStream at +8
-// (audio/musicstream.h). Only what the front end and the audio TUs touch; names are placeholders.
-// Was include/frontend/musicplayer.h.
+// The music player at 0x004115E8 = CSoundMgr+0x62D8 (src/audio/audio_020.cpp): picks and plays the songs of EA Trax and of
+// the user's own soundtracks, and Stryker's (the DJ's) talk. It owns the CMusicStream at +8 (audio/musicstream.h).
+// audio/musicplayerdata.h has the full layout.
 #ifndef AUDIO_MUSICPLAYER_H
 #define AUDIO_MUSICPLAYER_H
 #include "core/inobject.h"
 #include "core/conv.h"                  // MATCH_VOLATILE
 
-// m_mode is MATCH_VOLATILE in every TU (one class layout for the whole program); a caller whose inlined
-// SetMode forwards the just-stored mode uses SetModeForwarded.
+// m_mode must stay MATCH_VOLATILE in every file; where the game does not read the mode again after storing it, use
+// SetModeForwarded.
 
 #define g_musicFlag_40FBAE IN_OBJECT(g_soundMgr, 0x489e, bool *)  // 0x0040FBAE
 extern float g_sfxScaleC;               // 0x003EC930 (0.455, .data: the normal music fade)
@@ -16,55 +15,45 @@ extern float g_sfxScaleD;               // 0x003EC934 (0.6, .data: the fast fade
 
 struct CMusicPreset;                    // audio/musicpreset.h
 
+// The player as the other modules see it.
 class CMusicPlayer
 {
 public:
     // 0x155CB0 (out in EAX, index on the stack, ret 4; `this` is unused): reads the user soundtrack `index` of the
-    // dashboard into `out`. The unused `this` is what the callers spill (0x84B10, 0x84BA0).
+    // dashboard into `out`. Must stay a member: its callers keep `this` (0x84B10, 0x84BA0).
     void LoadSoundtrack(int index, CMusicPreset *out);
     void Init();                        // 0x153B00 (this in ESI; CAudioGame::Init)
     bool Func_153F80();                 // 0x153F80 (this in EDI; CAudioGame::Release)
     void Func_155330();                 // 0x155330 (this in EAX)
     bool IsIdle();                      // 0x153A20 (this in EAX)
     bool IsReady();                     // 0x153A40 (this in ESI)
-    void Update();                      // 0x153E50 (this in EAX; p112_aud)
+    void Update();                      // 0x153E50 (this in EAX)
     void Restart();                     // 0x155420 (this on the stack, ret 4)
     void Func_153230();                 // 0x153230 (this in EAX)
     void Func_1552E0();                 // 0x1552E0 (this on the stack, ret 4)
-    bool Func_153BE0(int a);            // 0x153BE0 (this=EAX, a on the stack, ret 4; p314_audi)
+    bool Func_153BE0(int a);            // 0x153BE0 (this=EAX, a on the stack, ret 4)
     void Func_1553D0();                 // 0x1553D0 (this in ECX; 0x155330's tail call)
     void Stop();                        // 0x153310 (this in EBX; CSoundMgr::StopAll)
     int  NextSong();                    // 0x153660 (this in EAX; returns the song index)
-    void SetModeOol(int mode);          // 0x154110 (this=ECX, mode=EAX; the out-of-line copy of SetMode, called by the group C modes; p43_hot)
+    void SetModeOol(int mode);          // 0x154110 (this=ECX, mode=EAX; SetMode as a function that is called, by some of the game modes)
 
-    // Inlined with a constant mode (0x152E0, 0x14D80, 0x67880, 0x69B90 twice, 0x848A0, ...); the same
-    // general body as the out-of-line 0x154110 (SetModeOol). Matching rule (m18, esc17): the old modes
-    // share ONE stop body behind a distinct `case 4:` arm. With a constant mode that arm folds to
-    // nothing but keeps the 5-entry jump table, and the stop body exists once, so the mode constant is
-    // counted once and stays an immediate. Five per-case StopTrack copies (the earlier header) put
-    // the constant in a callee-saved register; shared labels alone lower to a range check.
+    // Changes what the music is for (m_mode): stops or restarts the song when the old and the new mode need it. Expanded at
+    // its calls with a constant mode (0x152E0, 0x14D80, 0x67880, 0x69B90 twice, 0x848A0, ...); the same body as 0x154110.
+    // Must stay as it is written: one stop body for all old modes, behind a `case 4:` of its own.
     __forceinline void SetMode(int mode) { SetModeAs<MATCH_VOLATILE int>(mode); }
 
-    // The copy whose just-stored mode the compiler forwards: the game skips the `m_mode == 4` test on
-    // the paths with no call after `m_mode = mode` (0x74940, 0x8D790). g1: it was the same SetMode
-    // with the field's volatile dropped per TU (MUSIC_MODE_VOLATILE defined empty), which gives the
-    // class two layouts: the whole-program link keeps one and both callers lost the forwarding.
+    // The same without volatile: must stay for the callers where the game skips the `m_mode == 4` test on the paths
+    // with no call after `m_mode = mode` (0x74940, 0x8D790).
     __forceinline void SetModeForwarded(int mode) { SetModeAs<int>(mode); }
 
-    // (f43d) The copy that reads the mode twice before the store: `old` is set after `restarted` and the
-    // "no change" test reads the member again (`if (m_mode == mode) return;`, as the out-of-line 0x154110
-    // does with its `cmp eax,[esi+0x5F8]`), both as plain int reads, so they are one load whose value is
-    // copied into old's register: `mov eax,[m_mode]; cmp eax,edi; mov byte [restarted],0; mov esi,eax` ..
-    // `lea eax,[esi-1]` for the switch (0x871D0 SetMode(0), 0x787C0 SetMode(3)). SetMode's single read gives
-    // `dec eax` and no copy (0x14860, 0x14D80, 0x67880, 0x6C280, 0x8D790 MATCH with it). The later tests
-    // stay volatile reads.
+    // The same with the mode read a second time for the "no change" test: must stay for 0x871D0 (SetMode(0)) and
+    // 0x787C0 (SetMode(3)).
     __forceinline void SetModeReread(int mode) { SetModeAs2<MATCH_VOLATILE int, 1>(mode); }
 
     // TMode = how the body reads and writes m_mode (MATCH_VOLATILE int, or int).
     template <typename TMode> __forceinline void SetModeAs(int mode) { SetModeAs2<TMode, 0>(mode); }
 
-    // kReread = 1: SetModeReread's two plain reads (the conditions on it fold in the front end, so the
-    // kReread = 0 body is the old single-read one).
+    // The body of all three. kReread = 1: SetModeReread's two reads.
     template <typename TMode, int kReread> __forceinline void SetModeAs2(int mode)
     {
         TMode &m_mode = (TMode &)this->m_mode;
@@ -172,7 +161,7 @@ public:
     bool           m_566;               // +0x566
     char           m_567[0x5f4 - 0x567];
     int            m_state;             // +0x5F4
-    MATCH_VOLATILE int m_mode;          // +0x5F8 (re-read after every store in the original; plain int loses MATCH 0x154110 / 0x153F80, esc173)
+    MATCH_VOLATILE int m_mode;          // +0x5F8 (must stay volatile: 0x154110 and 0x153F80 read it again after every store)
 };
 
 #define g_musicPlayer IN_OBJECT(g_soundMgr, 0x62d8, CMusicPlayer *)  // 0x004115E8

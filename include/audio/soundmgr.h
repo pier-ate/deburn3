@@ -1,7 +1,5 @@
-// Sound manager (provisional), global g_soundMgr at 0x0040B310 (vtable 0x3AD174, classes.md).
-// Its engine-level update (0x1CA530) lives in the audio engine core (0x1C9600-0x1CE1F0); the
-// per-frame service wrapper below brackets it with the RenderWare-audio-side frame calls
-// 0x1F5810/0x1F5840 (cdecl, outside LTCG).
+// The sound manager, g_soundMgr at 0x0040B310 (vtable 0x3AD174): everything that makes a sound is a part of it. The audio
+// engine it runs is src/cg1/audio/ (0x1C9600-0x1CE1F0), on top of RenderWare Audio.
 #ifndef AUDIO_SOUNDMGR_H
 #define AUDIO_SOUNDMGR_H
 
@@ -14,7 +12,7 @@
 extern "C" void AudioBeginFrame();      // 0x001F5810 (RW audio side; sets 0x41B41C)
 extern "C" void AudioEndFrame();        // 0x001F5840 (clears 0x41B41C, counts frames in 0x41B418)
 
-// RW-audio-side DSP set-up (0x1F5990, 0x1F5880, 0x20B3D0, 0x209FF0; cdecl, outside LTCG).
+// RenderWare Audio's DSP set-up (0x1F5990, 0x1F5880, 0x20B3D0, 0x209FF0; cdecl).
 struct CDspImageDesc;
 extern "C" int   AudioOpenDevice(int a, int b);                         // 0x001F5990
 extern "C" void  AudioDeviceReset();                                    // 0x001F5880
@@ -24,18 +22,17 @@ extern int g_audioDevice;               // 0x003C1068
 
 extern float g_sfxVolumeScale;          // 0x003EBFCC
 extern float g_audio3EBFD0;             // 0x003EBFD0
-#define g_audioTime IN_OBJECT(g_game, 0x7060, float *)  // 0x004AE200 (also the pad activity timestamp, pilot-render)
+#define g_audioTime IN_OBJECT(g_game, 0x7060, float *)  // 0x004AE200 (also the pad activity timestamp)
 #define g_audio4D53AC IN_OBJECT(g_game, 0x2e20c, int *)  // 0x004D53AC
 extern float g_audio4A1EF0;             // 0x004A1EF0
 extern float g_sfxGainCScale;           // 0x003EC424 (0.3)
 #define g_timeStep IN_OBJECT(g_game, 0x705c, float *)  // 0x004AE1FC
 
-// ---- p21_aud additions (names are placeholders) ----
 struct CGameOptions;                    // input/options.h
 struct CFileDevice;                     // core/loadqueue.h
 struct CEngineDsp;                      // camera/enginedsp.h
 
-// RW-audio-side listener calls (cdecl, outside LTCG; CSoundMgr::Init, 0x135040).
+// RenderWare Audio's listener calls (cdecl; CSoundMgr::Init, 0x135040).
 extern "C" int  AudioCreateListener(int a, int b, int c, int d);    // 0x001F7150 (returns the listener handle)
 extern "C" void AudioListenerPrepareA(int handle);                  // 0x001F77C0
 extern "C" void AudioListenerPrepareB(int handle);                  // 0x001F7810
@@ -64,18 +61,18 @@ extern const char *g_sfxVolumeGroup;    // 0x003EBFD8 ("Sound/Voice")
 extern int g_soundEngineTable[];        // 0x003EBFE0
 extern int g_soundEngineTable2[];       // 0x0047A064
 
-// Engine-core sub-objects of the manager (audio engine core, 0x1C9600-0x1CE1F0; placeholders).
+// The engine's parts of the manager.
 // CSoundMgr+0x8 is the stream pool (cg1/audiostream.h, src/cg1/audio/audiostream.cpp): StopAll
 // 0x001CE1F0 (this=EBX). The name CSoundStreams is kept for the manager's view.
 typedef CAudioStreamPool CSoundStreams;
 
 struct CStreamVoice;                    // audio/trackaudio.h
 
-struct CVoicePool                       // CSoundMgr+0x2DC4
+struct CVoicePool                       // the voices that play streams, CSoundMgr+0x2DC4
 {
     void StopAll();                     // 0x001CC0C0 (this=EAX)
     void Release(CStreamVoice *voice);  // 0x001CC010 (this=EAX, voice on the stack, ret 4)
-    void Init(int count, void *effects, int unitScale);   // 0x001CBE00 (count=EAX, this on the stack, ret 0xC; p102)
+    void Init(int count, void *effects, int unitScale);   // 0x001CBE00 (count=EAX, this on the stack, ret 0xC)
     char m_pad[0x2DFC - 0x2DC4];
 };
 
@@ -83,10 +80,9 @@ struct CVoicePool                       // CSoundMgr+0x2DC4
 // audio/musicplayer.h). m_music below stays a byte range: CMusicPlayer's known fields run to
 // +0x5F8, past the manager fields that follow m_music, so the two layouts disagree somewhere.
 
-// The cg1 engine base of CSoundMgr (esc56): its own slots 0-2 are 0x1CA680 (pause), 0x1CA710 (resume) and
-// 0x1CA780 (CSoundMgr's slot 2, not overridden). CSoundMgr overrides 0 and 1 and calls these qualified; the
-// base is never instantiated, so its vtable is discarded and neither address appears in the XBE. Being
-// virtual, they keep thiscall (R1: this=ECX, as in the game). A view: CSoundMgr does not derive from it.
+// The engine's base class of CSoundMgr: its slots 0-2 are 0x1CA680 (pause), 0x1CA710 (resume) and 0x1CA780 (CSoundMgr's
+// slot 2, not overridden). CSoundMgr overrides 0 and 1 and calls these qualified. They must stay virtual. CSoundMgr is
+// not declared as derived from it here, although it is in the game.
 class CAudioMgrBase
 {
 public:
@@ -94,10 +90,11 @@ public:
     virtual void Resume();              // 0x001CA710
 };
 
+// The sound manager.
 class CSoundMgr
 {
 public:
-    // vtable 0x003AD174 (I18: five slots, no arguments).
+    // vtable 0x003AD174.
     virtual void Slot0();               // 0x001356E0: pauses the voices and the music stream
     virtual void Slot1();               // 0x00135710: resumes them
     virtual bool Slot2();               // 0x001CA780 (returns the byte at +0x2E05)
@@ -108,8 +105,8 @@ public:
     // voices and streams, then the player at +0x534.
     void UpdateEngine(float sfxVolume, float b, float time, float d);
 
-    // Header inline; out-of-line copy at 0x001354A0 (this in ESI). Also inlined at 0x16E40,
-    // 0x170B0, 0x71000 (twice) and 0x135500 (twice).
+    // Runs the audio engine once; called every frame. Must stay inline: the game expands it at 0x16E40, 0x170B0, 0x71000
+    // (twice) and 0x135500 (twice) and calls a copy at 0x001354A0 (this in ESI) elsewhere.
     void Service()
     {
         AudioBeginFrame();
@@ -119,8 +116,7 @@ public:
         AudioEndFrame();
     }
 
-    // Header inline; out-of-line copy at 0x001356A0 (this in ESI, tail jump to AudioEndFrame).
-    // Also inlined at 0x135500 and 0x135240.
+    // Stops all sound. Must stay inline: expanded at 0x135500 and 0x135240, with a copy at 0x001356A0 (this in ESI).
     void StopAll()
     {
         ((CMusicPlayer *)m_music)->Stop();
@@ -140,7 +136,7 @@ public:
         m_sfxGainC = c;
     }
 
-    // p21_aud (0x135040-0x135350, src/audio/soundmgr.cpp).
+    // src/audio/soundmgr.cpp
     void Init();                        // 0x00135040 (this=EDI): opens the engine, one listener, registers "Master Sfx Volume"
     bool Start();                       // 0x00135240 (this=EAX): takes the locks, loads the generic bank, stops everything
     void ApplyOptions(const CGameOptions *options);     // 0x00135350 (this=EAX, options=EBX): volumes, mono flag, soundtrack flags
@@ -150,21 +146,21 @@ public:
     bool Shutdown();                    // 0x00135500 (this=EAX)
     void SetSfxVolume(float volume);    // 0x00135740 (this=ESI, ret 4)
     bool IsIdle();                      // 0x001CA5A0 (this=ESI)
-    void PauseVoices() { ((CAudioMgrBase *)this)->CAudioMgrBase::Pause(); }     // 0x001CA680 (esc56)
-    void ResumeVoices() { ((CAudioMgrBase *)this)->CAudioMgrBase::Resume(); }   // 0x001CA710 (esc56)
+    void PauseVoices() { ((CAudioMgrBase *)this)->CAudioMgrBase::Pause(); }     // 0x001CA680
+    void ResumeVoices() { ((CAudioMgrBase *)this)->CAudioMgrBase::Resume(); }   // 0x001CA710
     void Func_1CA620();                 // 0x001CA620 (this on the stack, ret 4): releases listeners, voices and streams
 
     bool          m_surround;           // +0x0004 (XGetAudioFlags reported Dolby surround)
     char          m_pad0005[3];
     CSoundStreams m_streams;            // +0x0008
-    CSoundBankList m_banks;             // +0x04E4 (0x0040B7F4), was g_soundBanks
-    CSoundPlayer  m_player;             // +0x0534 (0x0040B844), was g_soundPlayer
+    CSoundBankList m_banks;             // +0x04E4 (0x0040B7F4)
+    CSoundPlayer  m_player;             // +0x0534 (0x0040B844)
     CVoicePool    m_voicePool;          // +0x2DC4
     void         *m_effects;            // +0x2DFC DSP effect image from 0x209FF0
     int           m_2e00;               // +0x2E00 (0x17 after loading, 0x18 after Shutdown)
     bool          m_effectsOn;          // +0x2E04
     char          m_pad2E05[0x2E10 - 0x2E05];
-    CVehicleAudioMgr m_vehicleAudio;    // +0x2E10 (0x0040E120): constructed out of line (0x134F80, start-up entry 0x2BB180), the rest by LTCG
+    CVehicleAudioMgr m_vehicleAudio;    // +0x2E10 (0x0040E120): constructed by 0x134F80 in start-up code (0x2BB180)
     char          m_pad3F58[0x4794 - 0x3F58];
     float         m_sfxGain;            // +0x4794
     float         m_sfxGainB;           // +0x4798 0.85 x
@@ -175,9 +171,9 @@ public:
     char          m_pad6374[0x63A4 - 0x6374];
     unsigned long m_musicFlags;         // +0x63A4 its CMusicStream::m_flags (0x10: stopped)
     char          m_pad63A8[0x68D4 - 0x63A8];
-    int           m_musicMode;          // +0x68D4 (0x00411BE4) 1/2/3 set by the event page screens, 4 by the car screens (was g_fe_411BE4)
+    int           m_musicMode;          // +0x68D4 (0x00411BE4) 1/2/3 set by the event page screens, 4 by the car screens
     char          m_pad68D8[0x6905 - 0x68D8];
-    char          m_6905;               // +0x6905 (0x00411C15) cleared when m_musicMode changes (was g_fe_411C15)
+    char          m_6905;               // +0x6905 (0x00411C15) cleared when m_musicMode changes
     char          m_pad6906[0x6B38 - 0x6906];
     void         *m_engineBank;         // +0x6B38 bank of the engine wheel sounds (UpdateEngine 0x136610)
     char          m_pad6B3C[0x6B50 - 0x6B3C];
@@ -188,7 +184,7 @@ public:
     int           m_6b60;               // +0x6B60
     unsigned char m_sfxVolume;          // +0x6B64 (0..255)
     bool          m_6b65;               // +0x6B65
-    char          m_pad6b66[0x6B70 - 0x6B66];   // dp1: the next object stands at 0x411E80; no code reads the last 8 bytes
+    char          m_pad6b66[0x6B70 - 0x6B66];   // the next object stands at 0x411E80; no code reads the last 8 bytes
 };
 extern CSoundMgr g_soundMgr;           // 0x0040B310
 

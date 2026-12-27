@@ -1,18 +1,18 @@
-// Per-part effects/pose helper of the car physics (physics_002, config/tu_split.csv tu 384,
-// 0x127340-0x1319C0; placeholder names). The same object is seen as CPartEffects (gamemodes/carparts.h)
-// and CPhysicsDebug (physics/physicsdebug.h): +0x10 the car's matrix (+0x30 = position), +0x14 the
-// per-part pose/state block, +0x18 the part model. MERGE ITEM: fold these views into one class.
+// The loose and damaged parts of a car (bonnet, doors, bumpers, ...): how they bend, swing and follow the body
+// (src/physics/physics_002.cpp, 0x127340-0x1319C0). One object per car, SCarPartFx in physics/cardamage.h, seen
+// here through several views; also CPartEffects (gamemodes/carparts.h) and CPhysicsDebug (physics/physicsdebug.h):
+// +0x10 the car's matrix (+0x30 = position), +0x14 the per-part pose/state block, +0x18 the part model.
 #ifndef PHYSICS_PARTFX_H
 #define PHYSICS_PARTFX_H
 
 #include "core/matrix.h"
 #include "audio/trackaudio.h"
-// esc42: canonical layouts of the objects every view below covers: the object is SCarPartFx (damage+0x300),
-// m_pose/m_box is SCarDamage, m_model/m_state is SCarPartModel, m_owner/m_matrix is SCarDefinition.
+// The full layouts of the objects seen below: the object is SCarPartFx (damage+0x300), m_pose/m_box is SCarDamage, m_model/m_state is SCarPartModel, m_owner/m_matrix is SCarDefinition.
 #include "physics/cardamage.h"
 
 enum { PARTFX_NUM_PARTS = 7 };
 
+// Where a part sits on the car.
 struct SPartSlot
 {
     CVec4 pos;                          // +0x00
@@ -42,6 +42,7 @@ struct __declspec(align(16)) SPartPose
 
 extern int g_partSlotTable[];           // 0x003EBFAC (part type -> slot index)
 
+// The main view: places and bends the parts.
 struct CPartFx
 {
     char        pad00[0x10];
@@ -53,40 +54,35 @@ struct CPartFx
     CVec4       m_60;                   // +0x60
 
     void  MarkPart(int id);                                     // 0x128830 (this=ESI, id=EDI)
-    // ---- added by p72_phys ----
-    CMatrix *ModelPartMatrix(CMatrix *out, int part);           // 0x128680 (this=EAX, part=ECX, out=EBX, returns out; p275)
+    CMatrix *ModelPartMatrix(CMatrix *out, int part);           // 0x128680 (this=EAX, part=ECX, out=EBX, returns out)
     CMatrix PartMatrix(int part);                               // 0x128860 (this=EAX, part=ECX, slot on the stack, ret 4)
-    void  SetPartMatrix(int part, const CMatrix *m);            // 0x129040 (part=EAX, m=ECX, this on the stack, ret 4; not yet decompiled)
+    void  SetPartMatrix(int part, const CMatrix *m);            // 0x129040 (part=EAX, m=ECX, this on the stack, ret 4)
     void  MovePartClamped(int part, const CVec4 *dir, float t, const CVec4 *bounds);   // 0x129340 (this=EDI, part=ESI, ret 0xC)
     CVec4 PartPos(int part);                                    // 0x1289B0 (out=EAX, part=EDX, this on the stack, ret 4)
     void  Func_12AC00(int part, float a, float t);              // this=EAX, part=ECX, ret 8
     void  Func_12AC70(int part, float a, float t);              // this=EAX, part=ECX, ret 8
     void  Func_12ACC0(int part, float a, float t);              // this=EAX, part=ECX, ret 8
     void  Func_12AD10(int part, float a, float t);              // this=EAX, part=ECX, ret 8
-    // 0x12A8B0 (this=ESI, ret 0x14): not yet decompiled.
+    // 0x12A8B0 (this=ESI, ret 0x14).
     void  Func_12A8B0(int a, int b, int c, int d, float e);
-    // 0x129D00 (this=EAX, ret 8, intensity in XMM1; added by p47_hot, not yet decompiled).
+    // 0x129D00 (this=EAX, ret 8, intensity in XMM1).
     void  Func_129D00(int type, float duration, float intensity);
-    // 0x12A210 (this=EAX, ret 0xC; added by p47_hot, not yet decompiled).
+    // 0x12A210 (this=EAX, ret 0xC).
     void  Func_12A210(float intensity, float duration, int flag);
-    // ---- added by p74_phys ----
     // 0x12E3A0 (this=EBX, part=ESI, caller-pop): projects the paired part's position off the part's
     // normalised +0x1C0.. row 0 and hands the result to 0x1293D0.
     void  Func_12E3A0(int part);
-    // ---- added by p298_phys ----
     // 0x128A20 (this=EDI, ret 0x10): the two parts nearest pos and the position along their segment.
     void  NearestParts(CVec4 *pos, char *nearA, char *nearB, float *t);
-    // ---- added by p311_phys ----
     // 0x129FF0 (this on the stack, ret 0x14): pair-of-parts angle (angleOut), gap (zOut) and length ratio.
     float Func_129FF0(float f, unsigned char flag, float *zOut, float *angleOut);
-    // ---- added by p342_phys ----
     // 0x1298B0 (this on the stack, t=XMM3, ret 4): opens the flap parts by t (0..1) and plays the creak.
     void Func_1298B0(float t);
 };
 
 extern int g_partPairTable[];           // 0x003EBF8C (part -> paired part)
 
-// 0x1293D0 (part=EDX, ECX unused, fx and v on the stack, ret 8; not yet decompiled).
+// 0x1293D0 (part=EDX, ECX unused, fx and v on the stack, ret 8).
 void __stdcall Func_1293D0(int part, CPartFx *fx, const CVec4 *v);
 
 // 0x1280C0 (this=EDI, a=ECX, b=EDX, c and d on the stack, ret 8): view of an object whose +4 holds
@@ -104,8 +100,7 @@ struct CPartHull
 // 0x128FE0 (this=EDI, part=ESI, caller-pop): pose[part + 0x14] = model->mats[part] * pose[part + 0x1C].
 void PosePart(CPartFx *fx, int part);
 
-// ---- added by batch p35_phys: the dynamics view of the same object (0x12C5F0, 0x12E450, 0x12F9B0..) ----
-// MERGE ITEM: fold into CPartFx.
+// ---- the same object as the movement code sees it (0x12C5F0, 0x12E450, 0x12F9B0..) ----
 struct SPartHitSlot                     // 0x30 bytes, four at CPartDyn +0x80
 {
     CVec4         pos;                  // +0x00
@@ -129,19 +124,15 @@ struct CPartDyn
     CVec4          m_140;               // +0x140 (z = +0x148)
     float          m_150[3];            // +0x150 (y = +0x154)
 
-    bool          Func_129770();                                        // this=ECX (not yet decompiled)
+    bool          Func_129770();                                        // this=ECX
     bool          Func_12E450();                                        // 0x12E450 (this=ESI)
     void          Func_12C5F0();                                        // 0x12C5F0 (this=ESI)
     int Func_12C3F0(const CVec4 *v);                                    // this=EAX, ret 4 (src/physics/physics_002.cpp)
-    // ---- added by p74_phys ----
     void          Func_12F820();                                        // 0x12F820 (this=EDI)
-    void          Func_12E4D0();                                        // 0x12E4D0 (this=EAX; not yet decompiled)
-    // ---- added by p103_phys ----
+    void          Func_12E4D0();                                        // 0x12E4D0 (this=EAX)
     void          Func_12C530(float t);                                 // 0x12C530 (this=EAX, t on the stack, ret 4)
     bool          Func_12F8E0(int type);                                // 0x12F8E0 (type=EAX, this=ECX)
-    // ---- added by p298_phys ----
     void          Func_12C670(float a);                                 // 0x12C670 (this=EAX, a on the stack, ret 4)
-    // ---- added by p357_phys ----
     // 0x12BEB0 (this=EAX, a/b on the stack, ret 8): per-part sound/effect update for the two parts at +0x184/+0x185.
     void          Func_12BEB0(float a, float b);
     // 0x12C860 (this=EAX): marks/rotates parts according to the pose state.
@@ -164,12 +155,11 @@ void __stdcall EdgeDots(const CVec4 *a, const CVec4 *b, const CVec4 *c, float *o
 // 0x1292B0 (result slot=EAX, args on the stack, caller-pop): v clamped to bounds[0] (upper) / bounds[1] (lower).
 CVec4 ClampToBounds(const CVec4 *v, const CVec4 *bounds);
 
-// ---- added by p72_phys ----
 // 0x1295B0 (m=EAX, origin=ECX, slot and b on the stack, ret 8): (m with its translation moved by -origin) * b, translation + origin.
-// The parameter order is the original's: its callers push b between the set-up of origin and of m (0x12E07D, 0x12E0CB, 0x12E1C1).
+// The parameter order is the original's and must stay (0x12E07D).
 CMatrix __stdcall RotateAbout(const CMatrix *m, const CMatrix *b, const CVec4 *origin);
 
-// ---- added by p165_phys: 0x128C30 ----
+// ---- the points where parts are attached (0x128C30, 0x12D460) ----
 struct SPartFxEnt { CVec4 a; CVec4 b; char pad20[0x20]; };           // 0x40 bytes
 struct SPartModelFx
 {
@@ -188,14 +178,11 @@ struct CPartFxEnd
     CVec4 PartAnchor(bool wide, unsigned char fromModel);
     // 0x12D460 (physics_002.cpp; edge=EAX, this=ESI, return slot on the stack, ret 4).
     CVec4 EdgeAnchor(int edge);
-    // ---- added by p333_phys ----
     // 0x12CEF0 (this=EAX, wide on the stack, ret 4): re-aims the chain end's two link parts.
     void Func_12CEF0(bool wide);
 };
 
-// ---- added by p215_phys ----
 // 0x12D310 (a=EAX, b on the stack, angle=EDI, return slot=ESI, ret 4): axis and signed angle from a to b.
-// i4p: returned by value (the old form took the return slot as an explicit out pointer).
 CVec4 __stdcall AxisAngleBetween(const CVec4 *a, float *angle, const CVec4 *b);
 
 // 0x1309F0 / 0x130B40 / 0x130700: closest-point queries on a part's collision mesh.
@@ -211,6 +198,7 @@ struct SPartMesh                        // the mesh block the queries walk
 };
 struct SPartAnchors { char pad00[0xE80]; CVec4 a; CVec4 b; };   // +0xE80 / +0xE90: the two ends of the probe segment
 struct SPartAnchorOwner { char pad00[0x40]; SPartAnchors *m_40; };
+// The view for the closest-point queries.
 struct CPartProbe
 {
     char              pad00[0x10];
@@ -226,35 +214,30 @@ extern CVec4F g_partProbeT[7];          // 0x0040B050
 extern CVec4F g_partProbeTZero;         // 0x004A38F0
 struct SPartMeshVerts { char pad00[8]; const CVec4 *verts; };   // SPartMesh +0x08 is the vertex array
 // 0x131780 (probe=EDI, out=EBX, mesh=ESI, caller-pop): four extents of the mesh along the probe axes, at least 0.05.
-// Parameter order (mesh, probe, out) from the one game caller's set-up order (esc560: 0x1318F0 MATCH).
+// Must take (mesh, probe, out) in this order.
 void PartProbeExtents(const SPartMesh *mesh, CPartProbe *probe, float *out);
 // 0x1309F0 (mesh=EAX, three stack args, caller-pop): distance from p to the nearest triangle whose plane
 // projection lands inside it; *out = that projected point. FLT_MAX when none.
 float MeshClosest(const SPartMesh *mesh, const CVec4 *verts, const CVec4 *p, CVec4 *out);
 // 0x130700 (n=EAX, v2=EDX, v1=ESI, out=EDI, p/v0/maxSq on the stack, caller-pop; src/physics/physics_002.cpp):
 // projects p onto the plane of triangle (v0,v1,v2) with normal n; true when within maxSq of the plane and inside.
-// Declared with n after the stack pointer v0 (esc221): n and v0 tie for the scratch registers at entry and the
-// later-declared one wins EAX, as in the game (the esc210/esc219 rule); (v1, v2, n, out, p, v0, maxSq) gave the
-// reverse (TriProject 82 -> 78, MeshClosest 0x1309F0 4 -> 3, then MATCH).
+// n must come after v0.
 bool TriProject(const CVec4 *v1, const CVec4 *v2, const CVec4 *p, const CVec4 *v0, const CVec4 *n, CVec4 *out, float maxSq);
 
-// ---- added by p323_phys ----
 // 0x129640 (m=EAX, angle=XMM0, return slot/axis/k on the stack, ret 0xC; src/physics/physics_002.cpp): the
 // matrix m rotated by `angle` degrees about `axis`, turning about the point k along m's row 2.
 CMatrix __stdcall Func_129640(const CMatrix *m, float angle, const CVec4 *axis, float k);
 
-// ---- added by p342_phys: 0x127CC0 ----
+// ---- fitting a box around a part's vertices ----
 struct SPartVert { CVec4 pos; CVec4 aux; };                 // 0x20 bytes
 struct SPartVertRef { const SPartVert *verts; };            // the global at 0x478A48 starts with the vertex pointer
 struct SPartBoxPts { CVec4 c[12]; };                           // twelve points: 8 corners, then 4 fitted ones
 // 0x127CC0 (box=EAX, src=EDX, caller-pop; returns box): fits the part box from sixteen vertices.
 SPartBoxPts *PartBoxFromVerts(const SPartVertRef *src, SPartBoxPts *box);
 
-// ---- added by p353_phys ----
 // 0x128180 (hull=EAX, src=EDX, caller-pop): fills the twelve-point hull block at hull->m_arr.
 void BuildHull128180(CPartHull *hull, const CVec4 *src);
 
-// ---- added by p400_phys ----
 // 0x130C80: probes the part box corners against the collision mesh (this=EDX, eighteen stack pointers, ret 0x48).
 struct SPartBoxCorners                  // the box block at this+0x14
 {
@@ -294,6 +277,7 @@ struct SPartBoxState                    // the block at this+0x18 (floats read b
     char  pad_a74[0xA7C - 0xA74];
     float fa7c;                         // +0xA7C
 };
+// The view for the box-against-mesh probe.
 struct CPartBoxProbe
 {
     char              pad00[0x10];
@@ -308,11 +292,10 @@ struct CPartBoxProbe
 };
 extern CVec4F g_partProbeAxis[4];       // 0x0040AFA0
 
-// ---- added by p408_phys ----
 // 0x478A48 as 0x1314D0 writes it: the vertex array of the box fit, then the mesh the fit belongs to.
 struct SPartVertRefEx : SPartVertRef { const void *mesh; };
 extern SPartVertRefEx g_partVerts;      // 0x00478A48
-// 0x127340 (box=EAX, ref=ECX, probe floats on the stack, ret 4; not yet decompiled): fits the part box from
+// 0x127340 (box=EAX, ref=ECX, probe floats on the stack, ret 4): fits the part box from
 // the sixteen vertices `ref` points at.
 void __stdcall PartBoxFit(SPartVertRefEx *ref, SPartBoxPts *box, const float *scale);
 struct SPartRefitHull                   // the mesh block 0x1314D0 rebuilds (collision hull layout)

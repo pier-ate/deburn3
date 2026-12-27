@@ -1,8 +1,5 @@
-// Conventions of the undecompiled functions the remaining physics/vehicle functions call (esc42, from
-// tools/convprobe.py on the original). Declarations here are free-function stand-in shapes using the
-// canonical layouts of physics/cardamage.h; when a TU already declares the function (listed below with its
-// header) use that declaration instead. Under LTCG the register a parameter arrives in is decided by the
-// compiler: the declarations give the parameter list, the comments give where the game passes each one.
+// Reference: in which registers and stack slots the original passes the arguments of functions shared by the car
+// physics (the linker chose them, so the C++ declarations do not show them), and three small crash helpers.
 #ifndef PHYSICS_CARPHYSCALLEES_H
 #define PHYSICS_CARPHYSCALLEES_H
 

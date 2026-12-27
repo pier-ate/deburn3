@@ -1,4 +1,4 @@
-// EA online SDK: CryptMd5, MD5 (.text 0x224CA0-0x2256C0, config/tu_split_eaonline.csv ea19). Non-/GL C (tools/srcsets.py). ea5b.
+// EA online SDK: CryptMd5, MD5 (0x224CA0-0x2256C0).
 #ifndef EAONLINE_CRYPTMD5_H
 #define EAONLINE_CRYPTMD5_H
 

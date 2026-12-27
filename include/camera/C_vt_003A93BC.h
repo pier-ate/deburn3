@@ -1,5 +1,5 @@
-// A camera that follows a path (config/tu_split.csv tu 441, 0x159750-0x159C00, vtable 0x3A93BC).
-// Placeholder names; only what the decompiled functions touch is named.
+// A camera that flies along a path and looks at a point a little further along it (vtable 0x3A93BC). The points come from the
+// replay camera's data.
 #ifndef CAMERA_C_VT_003A93BC_H
 #define CAMERA_C_VT_003A93BC_H
 
@@ -15,13 +15,13 @@ struct CCamPathObj
     float m_960;                // +0x960 length
     int   m_964;                // +0x964 number of keys (the CKey array, 0x30 each, starts at +0)
     void BuildTangents();       // 0x163870 (this=EAX; cameratuning.cpp)
-    CVec4 PosAt(float t);       // 0x163C90 (this=EDX, return slot=EAX, t on the stack, ret 4; cameratuning.cpp, not decompiled)
+    CVec4 PosAt(float t);       // 0x163C90 (this=EDX, return slot=EAX, t on the stack, ret 4; cameratuning.cpp)
 };
 
 // 0x1637C0: path=EAX, p=EDX, caller-pop.
 void AddPoint(CCamPathObj *path, const CVec4 *p);
 
-// 0x0BFBE0 (carstats.cpp, not decompiled): aim matrix at `from` row 3 (EAX) looking at *to (ECX), with
+// 0x0BFBE0 (carstats.cpp): aim matrix at `from` row 3 (EAX) looking at *to (ECX), with
 // the given up vector; the matrix is returned through a hidden slot on the stack (caller-pop).
 CMatrix CamLookAt(const CMatrix *from, const CVec4 *to, const CVec4 *up);
 // 0x0BFB50 LookBasis (carstats.cpp; dir=EAX, up=ECX, return slot in EBX): call it as LookBasisCall (core/basis.h).
@@ -46,7 +46,7 @@ public:
     char         m_pad04[4];
     CCamPathObj *m_path;        // +0x08
     char         m_pad0C[0x20 - 0x0C];
-    float        m_targetRaw[4];// +0x20 a CVec4 (kept raw: a 16-aligned member would pad the vptr to 16)
+    float        m_targetRaw[4];// +0x20 a CVec4 (must stay an array: an aligned member would move the fields)
     CFlowRecord *m_scan;        // +0x30
     float        m_t;           // +0x34 position along the path, 0..1
     float        m_speed;       // +0x38

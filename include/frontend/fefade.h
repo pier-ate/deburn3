@@ -1,12 +1,12 @@
 // The front end's shared object g_feFade (0x557880, 0x1A00 bytes): the menu colours, the 2D library's sprite pool, the widget list, the
-// running screen with its fade, and the per-frame text pool. p8x: one object; its 31 parts were globals of their own
-// (g_feScreen* / g_feColour* / g_feFlag_* and the sprite dictionary). gamemodes/modec.h had a second view of the class.
+// running screen with its fade, and the per-frame text pool.
 #ifndef FRONTEND_FEFADE_H
 #define FRONTEND_FEFADE_H
 
 #include "core/vec4.h"
 #include "cg1/unicode.h"                // UTF16
 
+// The sprite pool: fixed-size blocks, one heap per layer. A block's header; the sprite follows it.
 struct CFeBlock
 {
     CFeBlock *next;
@@ -33,27 +33,18 @@ struct CFeHeapLayer                     // 0x10 bytes
 };
 
 // The 2D library's sprite-pool object at 0x557A20 (render2d_006). Its +0x2C is the heap layer
-// table. Free (0x1C68C0, mem=EAX, layer=ECX, this on the stack, ret 4) is FeFree: defined
-// `inline` in its own file, so LTCG inlines it into the widgets (0xEE490 has 7 copies) while
-// 0xE2B50 calls it out of line.
+// table. Free (0x1C68C0, mem=EAX, layer=ECX, this on the stack, ret 4) is FeFree.
 struct CFeTexDict
 {
     // 0x1C6850: takes a free sprite node from a layer's heap and returns its payload (node+8);
     // `parent` (in practice m_textureId) is stored at +0x38 of the node (this=ECX, layer=EAX,
-    // parent on the stack, ret 4). Was also declared as `int Find(int id)` (feheap.h),
-    // `FeAllocSprite` (fesprite.h) and hud's CHudView::AllocSprite.
-    // match_m24/m26: the original declares it (parent, layer). Arguments are evaluated right to left, so its
-    // callers compute the layer before they load and push the parent; with (layer, parent) the parent's
-    // load+push came first and took EAX (0xEDC70, 0xEDAF0, 0x96120, 0xED090 MATCH). Call it directly: an
-    // inline (layer, parent) forwarder is not equivalent (it moved ShowCentre 0xB84C0's `parent` to the stack).
+    // parent on the stack, ret 4). The parameters must stay in this order, and it must be called directly, not
+    // through a wrapper with another order.
     struct CFeSpriteDef *Alloc(int parent, int layer);
     void Free(int layer, void *mem);    // 0x1C68C0
 
-    // The same body inlined: the game inlines FeFree into loops (e.g. 0xD3860) and calls
-    // 0x1C68C0 out of line from straight-line code in the same TU, which one definition marked
-    // `inline` can't reproduce (LTCG inlines every site), so the loops use this copy (W4D).
-    // esc678: __forceinline; as a plain in-class inline the whole-program link called an out-of-line copy
-    // five times from 0xD1440 (a harness MATCH).
+    // The same function for the places where the game has it inlined (mostly loops, e.g. 0xD3860); elsewhere it calls
+    // Free.
     __forceinline void FreeInline(void *mem, int layer)
     {
         CFeBlock *block = (CFeBlock *)mem - 1;
@@ -64,7 +55,7 @@ struct CFeTexDict
             block->prev->next = block->next;
             block->prev = 0;
         } else {
-            // matching (i4w): VC folds the null test away, but it sets the ECX / EDX order of the push below
+            // The test looks pointless but must stay.
             list->used = block->next ? block->next : 0;
         }
         block->next = list->heap->freeList;
@@ -74,10 +65,8 @@ struct CFeTexDict
     }
 
     char          m_pad00[0x14];
-    // +0x14 (0x557A34): the frontend's texture id, the `parent` every widget passes to Alloc. esc70: the
-    // game reads it as a member of this address-taken object, so LTCG keeps its loads in order with
-    // stores through pointers and reloads it after calls. A standalone `g_feTextureId` let LTCG move the
-    // load (Show 0xC6690); esc71 converted every use to this member and removed the global.
+    // +0x14 (0x557A34): the frontend's texture id, the `parent` every widget passes to Alloc. Must stay a
+    // member, not a global of its own.
     int           m_textureId;
     char          m_pad18[0x14];
     CFeHeapLayer *m_layers;             // +0x2C (0x557A4C)
@@ -95,6 +84,7 @@ public:
 
 class CFeWidget;
 
+// The front end's shared state (see the top of the file).
 struct CFeFade
 {
     CVec4 colour;                       // +0x000 the normal item colour
@@ -136,7 +126,7 @@ struct CFeFade
 
     void Reset();                       // 0x63670 (this=EAX)
     void Func_63050();                  // 0x63050 (this=ESI): start-up
-    void Func_636D0();                  // 0x636D0 (this=ESI; R1: called by CB3Game::BeginTask): per-frame update
+    void Func_636D0();                  // 0x636D0 (this=ESI; called by CB3Game::BeginTask): per-frame update
     bool Func_63590();                  // 0x63590 (this=ESI): resets the sprite view, HUD slot textures and the request block
     bool CloseScreen();                 // 0x27D20 (this=EAX): resets the front end if a screen is up
 };

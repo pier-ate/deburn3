@@ -1,10 +1,10 @@
-// Game-mode rule classes (vtable family F01, 65-68 slots; docs/research/classes.md section 4,
-// subsystems.md section 4). Only the slots that decompiled TUs define or call are declared; the
-// slot numbers in the comments are the real ones (config/vtable_slots.csv). Names are placeholders.
+// The rules of a game mode: what starts and ends an event, what gives and takes boost and points. CB3GameMode is the base
+// class; the five online modes are below it, the eleven offline ones in gamemodes/modes007.h. One object of each lies in
+// g_game, and an event's set-up (src/game/eventrecords.cpp) picks one. More in docs/research/classes.md section 4.
 //
-// One header for what were include/gamemodes/gamemode.h (base with Slot63/DrainBoost),
-// include/gamemodes/moderules.h (a re-declared base with GetQueryValue/BothKindZero and the group
-// B/C modes) and include/gamemodes/racer.h (racer slots); the racer layout is include/game/racers.h.
+// V<nn> and Slot<nn> are virtual functions whose purpose is not known; the number is the place in the table.
+// "Folded into 0x..." and "ICF" (identical code folding): the linker keeps one copy of functions with the same code, so
+// unrelated functions can have the same address.
 #ifndef GAMEMODES_GAMEMODE_H
 #define GAMEMODES_GAMEMODE_H
 
@@ -35,10 +35,8 @@ struct CModeQuery
 class CB3GameMode
 {
 public:
-    // All 65 slots in order, so that virtual calls use the game's offsets. Unknown slots are
-    // placeholders V<nn> (the harness stand-ins define them).
-    // q31x: the sixteen tables 0x3A9048 .. 0x3AA240 come from these classes now. A slot every mode overrides is pure; the other
-    // defaults stand in game/gameobj.cpp, the overrides that only return a constant in the classes themselves.
+    // All 65 slots in order. A slot that every mode overrides is pure; the other defaults stand in game/gameobj.cpp.
+    // "Group C" is the online modes. A slot's comment names some of its bodies.
     virtual void V00() = 0;
     virtual bool V01() = 0;                                         // slot 1 (group C: 0x27D50 begin, returns true)
     virtual void V02() = 0; virtual void V03() = 0;
@@ -105,8 +103,7 @@ public:
     virtual int  V62();                                             // slot 62 (+0xF8; group C 0x28310 compares it with the lap count)
     virtual bool Slot63();                                          // 0x23C10 (base: return false)
     virtual void DrainBoost(CRacer *racer, int unused, int reason); // slot 64, 0x23C20 (base)
-    // q31x: slots 65 (BothKindZero) and 66 (V66) exist in the slot-pair modes' tables only (CModeSlotsBase, modes007.h); the
-    // online modes' tables end here.
+    // The online modes' tables end here; the offline modes have two more (CModeSlotsBase, modes007.h).
 
     bool  m_04;                         // +0x04
     bool  m_05;                         // +0x05
@@ -117,20 +114,14 @@ public:
 
     void RecordGoals(const struct CRaceEvent *event, CRacer *racer);    // 0x000242E0 (this=ECX, ret 8)
 
-    // The tiny slot bodies are the virtuals above. A body that sits in several slots (ICF) is
-    // defined once, under the slot named in its comment: ScoreFlags 0x15590, GetBoostEarnScale
-    // 0x155A0, V37 0x15600, V15 0x17740 (gameobj); V22 0x249B0, V14 0x24B90, V31 0x24BA0,
-    // SlotActive 0x278A0 (gamemodes_007). The other slots holding them are ICF copies.
+    // More addresses of the base's bodies: ScoreFlags 0x15590, GetBoostEarnScale 0x155A0.
 };
 
-// The online group C modes (65 slots; 0x3A9280, 0x3A9EA0, 0x3A9528, 0x3AA240, 0x3A98A0): the fields up to +0x5F
-// and the helpers 0x29B40 / 0x29BF0 (gamemodes_013) are common; what follows differs per class.
+// The base of the five online modes: race, road rage and three kinds of crash. What follows +0x5F differs per class.
 class CModeCOnline : public CB3GameMode
 {
 public:
-    // esc56: 0x29B40 and 0x29BF0 are this base's own slot 0 / OnQuit overrides. Every concrete online mode
-    // overrides both slots again and calls these qualified, so the base vtable is dead (neither address
-    // appears in the XBE) but they stay virtual: thiscall (R1), this=ECX, as in the game.
+    // Every online mode overrides these two and calls them by their qualified names; they must stay virtual.
     virtual void V00();                                 // 0x29B40 (ResetState)
     virtual void OnQuit();                              // 0x29BF0
     void ResetState() { CModeCOnline::V00(); }
@@ -143,13 +134,11 @@ public:
     virtual void V23(CRacer *a, CRacer *b);             // 0x29DF0 (ret 8; slot 23 of the online modes)
     bool Func_2A060(bool a, bool b);                    // 0x2A060 (this=ESI, a=AL, b on the stack, ret 4)
     void Func_2AC30();                                  // 0x2AC30 (this=ESI): picks the lobby slot 0 player
-    // Shared slot bodies of the five online group C modes (gameobj).
-    virtual int  V36();                 // 0x000155E0: 7 (also 0x3A99A8 slot 10, ICF)
+    virtual int  V36();                 // 0x000155E0: 7
     virtual unsigned char SlotActive(int i);    // 0x000155B0: 0 (ret 4)
     virtual void V54();                 // 0x00015670: m_49 = true
     virtual void V55();                 // 0x00015680: m_4a = true
-    // 0x29D30 (shared by 0x3A9280, 0x3A9528, 0x3A98A0, 0x3A9EA0 as slot 20; ret 4): the car's racer
-    // is done with its boost level.
+    // 0x29D30 (slot 20 of all but the road rage): the car's racer is done with its boost level.
     virtual void V20(CCarEntity *car);
 
     virtual void V28();                                 // 0x2A040
@@ -172,7 +161,8 @@ public:
 };
 typedef char CheckSize_CModeCOnline[sizeof(CModeCOnline) == 0x60 ? 1 : -1];
 
-// q31x: the slots 0x3A9280, 0x3A9EA0, 0x3A9528 and 0x3AA240 have in common; 0x3A98A0 overrides all four (its own state is at +0x68).
+// What four of the online modes share: a state machine whose state is in m_state. C_vt_003A98A0 overrides all four functions
+// and has its own state at +0x68.
 class CModeCRun : public CModeCOnline
 {
 public:
@@ -184,19 +174,18 @@ public:
     int   m_state;                                      // +0x60
 };
 
-// q31x: the slots 0x3A9280, 0x3A9EA0 and 0x3A98A0 have in common (0x3A9528 and 0x3AA240 keep the base's 27 and 57).
-// Slot 27 sets every racer's +0x13A0 to 30 before the base reset.
+// What the three online crash modes share. ResetForRace sets every racer's +0x13A0 to 30 before the base reset.
 class CModeCRacing : public CModeCRun
 {
 public:
     virtual void ResetForRace();                        // 0x28900
     virtual void OnRacerResult(CRacer *racer, const CRaceResult *result);   // 0x2BFE0
     virtual void GetQueryValue(int unused, const CModeQuery *query, int *out);  // 0x2BF70
-    virtual int  Slot11() { return 1; }                 // folded into 0x1E8760 in the game
+    virtual int  Slot11() { return 1; }                 // folded into 0x1E8760
     virtual bool V45() { return true; }                 // folded into 0x29800
 };
 
-// 0x3A9280 / 0x3A9EA0: a state machine in m_state and per-mode flags.
+// What the online crash modes 0x3A9280 and 0x3A9EA0 share: per-mode flags.
 class CModeCStates : public CModeCRacing
 {
 public:
@@ -213,8 +202,7 @@ public:
 };
 typedef char CheckSize_CModeCStates[sizeof(CModeCStates) == 0x74 ? 1 : -1];
 
-// 0x3A9528 and 0x3AA240: a state in m_state (+0x60) and their own data after it. The first
-// overrides (slots 7, 50, 51) are shared by both.
+// What the online race and the online road rage share.
 class CModeCStated : public CModeCRun
 {
 public:
@@ -222,10 +210,10 @@ public:
     virtual void V50(int selected, unsigned char flags);    // 0x2B0D0
     virtual void V51();                                 // 0x2A050
     virtual void V04();                                 // 0x29AE0
-    virtual void OnRacerResult(CRacer *racer, const CRaceResult *result);   // q31x: folded into 0x24940 (C_vt_003A9048's)
+    virtual void OnRacerResult(CRacer *racer, const CRaceResult *result);   // folded into 0x24940 (C_vt_003A9048's)
 };
 
-// States of the C_vt_003A9528 mode's state machine (m_state, +0x60).
+// States of the online race's state machine (m_state, +0x60).
 enum ModeFlowState
 {
     MODE_STATE_START = 0,
@@ -239,24 +227,26 @@ enum ModeFlowState
     MODE_STATE_DONE = 8
 };
 
+// The online race (g_game+0x2DD74; rule 0 of SetupOnlineRace 0x5FD30).
 class C_vt_003A9528 : public CModeCStated
 {
 public:
     virtual bool V01();                                 // 0x29920
-    virtual void V02();                                 // 0x29970 (the mode's state machine; p46_hot)
+    virtual void V02();                                 // 0x29970 (the mode's state machine)
     virtual int  Slot13();                              // 0x00015690: 16 (gameobj)
-    virtual int  V10() { return 3; }                    // q31x: folded into 0x17740, 0x1F30D0, 0x1E8760, 0x24B90
+    virtual int  V10() { return 3; }                    // folded into 0x17740, 0x1F30D0, 0x1E8760, 0x24B90
     virtual int  Slot11() { return 4; }
     virtual int  V12() { return 1; }
     virtual int  V37() { return 0; }
     char  m_pad64[0x74 - 0x64];
 };
 
+// The online road rage, probably (g_game+0x2DDD8; rule 1 of SetupOnlineRace 0x5FD30; no other rule starts without crash events).
 class C_vt_003AA240 : public CModeCStated
 {
 public:
     virtual bool V01();                                 // 0x28950
-    virtual void V02();                                 // 0x289D0 (the mode's state machine; p45_hot)
+    virtual void V02();                                 // 0x289D0 (the mode's state machine)
     virtual void ResetForRace();                        // 0x29140 (slot 27)
     virtual int  V10();                                 // 0x297E0 (returns 9)
     virtual int  Slot11();                              // 0x297F0 (returns 5)
@@ -270,7 +260,7 @@ public:
     virtual void V20(CCarEntity *car);                  // 0x29080 (ret 4)
     virtual void V29(CRacer *racer);                    // 0x28F10 (ret 4)
     virtual void V23(CRacer *a, CRacer *b);             // 0x296C0 (ret 8)
-    virtual int  V12() { return 3; }                    // q31x: folded into 0x17740, 0x29800, 0x271E0
+    virtual int  V12() { return 3; }                    // folded into 0x17740, 0x29800, 0x271E0
     virtual bool V35() { return true; }
     virtual int  V37() { return 2; }
     virtual bool Slot44() { return true; }
@@ -280,6 +270,7 @@ public:
     int   m_80;                                         // +0x80
 };
 
+// An online crash mode in which all players drive at once (rule 3 of SetupOnlineRace 0x5FD30).
 class C_vt_003A9280 : public CModeCStates     // g_game+0x2DED0
 {
 public:
@@ -292,20 +283,21 @@ public:
     virtual void V51();                                 // 0x28300
     virtual bool V52();                                 // 0x28310
     virtual bool Slot63();                              // 0x28440
-    virtual int  V10();                                 // 0x00015640: 15 (also 0x3A93E8/0x3A9650 slot 13, ICF; gameobj)
+    virtual int  V10();                                 // 0x00015640: 15 (gameobj)
     virtual int  Slot13();                              // 0x000156D0: 19 (gameobj)
     virtual int  V62();                                 // 0x000156E0: m_64 (gameobj)
-    virtual int  V37() { return 4; }                    // q31x: folded into 0x1F30D0, 0x29800
+    virtual int  V37() { return 4; }                    // folded into 0x1F30D0, 0x29800
     virtual bool V40() { return true; }
 };
 
+// Another online crash mode in which all players drive at once (rule 2).
 class C_vt_003A9EA0 : public CModeCStates   // g_game+0x2DE5C
 {
 public:
     virtual bool V01();                                 // 0x28450
     virtual void V02();                                 // 0x284E0 (the mode's state machine)
     virtual void OnQuit();                              // 0x287A0
-    virtual int  Slot13() { return 18; }                // q31x: folded into 0x156B0, 0x297F0, 0x29800
+    virtual int  Slot13() { return 18; }                // folded into 0x156B0, 0x297F0, 0x29800
     virtual int  V37() { return 5; }
     virtual bool V39() { return true; }
     virtual void V49(int a, int b);                     // 0x28840
@@ -313,15 +305,16 @@ public:
     virtual void V51();                                 // 0x28890
     virtual bool V52();                                 // 0x288A0
     virtual bool Slot63();                              // 0x28940
-    virtual int  V10();                                 // 0x00015630: 13 (also 0x3A9C40 slot 13, ICF; gameobj)
+    virtual int  V10();                                 // 0x00015630: 13 (gameobj)
 };
 
+// The online crash mode in which the players take turns (rule 4: no opponents on the track). Probably the online Crash Party.
 class C_vt_003A98A0 : public CModeCRacing   // g_game+0x2DF44
 {
 public:
     virtual bool V01();                                 // 0x2B5E0
     virtual void V00();                                 // 0x2B5C0
-    virtual void V02();                                 // 0x2B690 (the mode's state machine; p43_hot)
+    virtual void V02();                                 // 0x2B690 (the mode's state machine)
     virtual void V03();                                 // 0x2BB30
     virtual void V04();                                 // 0x2BBB0
     virtual void OnQuit();                              // 0x2BC40
@@ -342,9 +335,9 @@ public:
     virtual void V59(int value);                        // 0x00015730: m_70 += value (gameobj)
     virtual bool V61();                                 // 0x00015740: m_11e (gameobj)
     virtual int  V62();                                 // 0x00015710: m_6c (gameobj)
-    // 0x2BCB0 (slot 17; p29_gm): the status line for the lobby state.
+    // 0x2BCB0 (slot 17): the status line for the lobby state.
     virtual const unsigned short *V17();
-    virtual int  V37() { return 3; }                    // q31x: folded into 0x17740, 0x29800
+    virtual int  V37() { return 3; }                    // folded into 0x17740, 0x29800
     virtual bool V38() { return true; }
 
     // +0x60: CModeCRun's m_state holds the lock taken in the status table here
@@ -359,20 +352,18 @@ public:
     char  m_pad122[2];
 };
 
-// 0x241A0: refill a racer's boost bar and notify its slot object (callers 0x25623, 0x256DD;
-// racer in EDX, tail call to slot 3).
+// 0x241A0: refill a racer's boost bar and tell its car (used by the road rage, 0x25623, 0x256DD).
 void RefillBoost(CRacer *racer);
 
-// Something with a vtable whose slot 3 takes no arguments; reached through g_racerSlots.
-// MERGE ITEM: g_racerSlots is include/vehicle/carentity.h's g_playerSlots (0x0064B380, stride
-// 0x30, object at +0x0C), so this object is the CCarEntity.
+// A racer's car, seen through g_racerSlots. It is the CCarEntity: g_racerSlots is the g_playerSlots of
+// vehicle/carentity.h (0x0064B380) under another name.
 class CRacerSlotObject
 {
 public:
     virtual void Slot0();
     virtual void Slot1();
     virtual void Slot2();
-    virtual void OnBoostRefilled();     // slot 3 (placeholder name; called by 0x241A0)
+    virtual void OnBoostRefilled();     // slot 3 (called by 0x241A0)
 };
 
 // 0x0064B380: per-racer slot records, 0x30 bytes each, indexed by CRaceProgress::slot.

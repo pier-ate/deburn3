@@ -1,6 +1,5 @@
-// Physics debug drawing (physics_003, 0x1319C0-0x132950; placeholder names). Immediate-mode
-// triangles and lines through the render module's helpers at 0x43920-0x43EF0 (render/shadow.cpp
-// range). The owner object lives at +0x300 in the object passed in ECX to 0x131F60.
+// Physics debug drawing (src/physics/physics_003.cpp, 0x1319C0-0x132950): the boxes of a car's parts, its wheels
+// and suspension, drawn as triangles and lines with the helpers at 0x43920-0x43EF0 (render/shadow.cpp).
 #ifndef PHYSICS_PHYSICSDEBUG_H
 #define PHYSICS_PHYSICSDEBUG_H
 
@@ -37,18 +36,17 @@ struct CDebugBox
     CVec4 max;
 };
 
-// Render-module helpers (placeholder names; render/shadow.cpp range, not decompiled yet).
+// Drawing helpers (render/shadow.cpp).
 void BeginDebugDraw();                                              // 0x00043920
 void BindShadowTexture(void *texture);                              // 0x00043BF0 (texture in EAX; src/render/shadow.cpp)
 void DrawDebugTriStrip(const CMatrix *m, CDebugVertex *v, int n);   // 0x00043DF0 (m in EAX, cdecl)
 void DrawDebugLines(const CMatrix *m, CDebugVertex *v, int n);      // 0x00043EF0 (m in EAX, cdecl)
 void ResetAlphaBlend();                                             // 0x00043B80 (render/shadow.cpp)
 
-extern unsigned char g_texturedFlag;   // 0x004A1D2A (placeholder name; shadow.cpp's flag is 0x4A1D29)
+extern unsigned char g_texturedFlag;   // 0x004A1D2A (shadow.cpp's flag is 0x4A1D29)
 
-// The untextured branch of SetDebugTexture, inlined at its call sites: stage 0 unbound and both
-// stage-0 ops SELECTARG1 (diffuse). MERGE ITEM: belongs with SetDebugTexture in the render headers.
-// esc525: __forceinline: CBootTask::Render (0x134D0) inlines it at 0x1352A even past the game's -inlT56 budget.
+// The untextured branch of SetDebugTexture: stage 0 unbound and both stage-0 ops SELECTARG1 (diffuse).
+// Must be __forceinline (0x1352A).
 __forceinline void SetDebugUntextured()
 {
     g_rwXbStageTexture[0] = NULL;
@@ -57,6 +55,7 @@ __forceinline void SetDebugUntextured()
     g_texturedFlag = 0;
 }
 
+// The parts of a car (SCarPartFx, physics/cardamage.h) as the debug drawing sees them.
 struct CPhysicsDebug
 {
     char          pad00[0x10];
@@ -77,7 +76,6 @@ struct CPhysicsDebug
 };
 
 
-// ---- added by p332_phys: 0x131F60 ----
 // The vehicle physics block that owns the overlay (this = ECX, dbg and the drawn object's matrix on the
 // stack, ret 8): draws wheel arrows, suspension rects and the part boxes. DrawBoxes included.
 struct CPhysicsBody

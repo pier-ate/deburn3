@@ -1,4 +1,4 @@
-// Score/takedown message text (src/score/score_003.cpp; placeholder names). A message names a car
+// Score/takedown message text (src/score/score_003.cpp). A message names a car
 // (type 1) or a message type from the table at 0x003A2F70, with an optional count or amount.
 #ifndef SCORE_SCOREMESSAGE_H
 #define SCORE_SCOREMESSAGE_H
@@ -36,10 +36,9 @@ void GetScoreMessageText(const CScoreMessage *msg, UTF16 *dst);
 
 int CarNameText(const CCarEntity *car); // 0x0017A6B0 (car=ECX)
 
-// WStrFormat wrappers (placeholder names). The first two are in hud_012 (0x57040-0x58AD0), the
-// third in fx_001.
+// Wrappers of WStrFormat. The first two are in src/hud/hud_012.cpp, the third in src/fx/fx_001.cpp.
 void FormatIntUnit(const int *value, UTF16 *dst, const UTF16 *fmt, const UTF16 **unit);    // 0x00058A40 (value=EAX)
 void FormatInt(const int *value, UTF16 *dst, const UTF16 *fmt);                            // 0x000589E0 (value=EAX)
-void FormatStrUnit(const UTF16 *str, UTF16 *dst, const UTF16 *fmt, const UTF16 **unit);    // 0x0017C0A0 (unit=EAX, str=ECX; esc4: the caller sets EAX first, so unit is declared after str)
+void FormatStrUnit(const UTF16 *str, UTF16 *dst, const UTF16 *fmt, const UTF16 **unit);    // 0x0017C0A0 (unit=EAX, str=ECX)
 
 #endif

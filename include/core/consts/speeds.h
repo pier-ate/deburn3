@@ -1,4 +1,4 @@
-// Block H3: 50 miles per hour in metres per second, behind a lone 1.0.
+// 50 miles per hour in metres per second, behind a lone 1.0.
 #ifndef CORE_CONSTS_SPEEDS_H
 #define CORE_CONSTS_SPEEDS_H
 

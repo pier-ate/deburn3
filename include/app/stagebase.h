@@ -1,5 +1,5 @@
-// The common base of the objects CB3Game::current runs (q30x): seven slots. The boot task (table 0x3A9154) has only these; the front-end loader
-// (0x3A9E7C) and the race tasks (CTaskLink, app/racetask.h) add slot 7.
+// The common base of the stages the game goes through; CB3Game::current is the one that runs. The boot stage (vtable
+// 0x3A9154) has only these seven slots; the front end (0x3A9E7C) and the races (CTaskLink, app/racetask.h) add slot 7.
 #ifndef APP_STAGEBASE_H
 #define APP_STAGEBASE_H
 

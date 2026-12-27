@@ -3,8 +3,7 @@
 #ifndef NET_IPOCTETS_H
 #define NET_IPOCTETS_H
 
-// i3n: `int` members set by a constructor make VC compute all four octets before the first push; the 16-bit cast of
-// the top octet keeps the game's redundant `and ecx, 0xff` behind `shr ecx, 24`.
+// Must stay `int` members set by a constructor, with the 16-bit cast of the top octet.
 struct SIpOctets
 {
     int a, b, c, d;             // a.b.c.d

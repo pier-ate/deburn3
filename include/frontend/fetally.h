@@ -1,6 +1,5 @@
-// The tally sub-object at C_vt_003AB488+0x10 (widgets_002, 0xB5D80-0xB8850): the sprite slots of
-// the tally's prompt rows. Complements CFeTally (C_vt_003AB488.h), which only knows its size and
-// Update. MERGE ITEM: fold into CFeTally. (p13_fe)
+// The rows of the tally at the end of an event (C_vt_003AB488+0x10; widgets_002.cpp, 0xB5D80-0xB8850): its sprites.
+// The same object as CFeTally in C_vt_003AB488.h.
 #ifndef FRONTEND_FETALLY_H
 #define FRONTEND_FETALLY_H
 
@@ -14,9 +13,9 @@ struct CFeSpriteDef;
 #include "core/vec4init.h"
 extern const CVec4F kTallyWhite;        // 0x004064F0 (1, 1, 1, 1 in .data; widgets_002.cpp)
 
-void DrawTallySprite(CFeSpriteDef *spr, void *ctx);   // 0xB6F90 (draw callback; not decompiled)
+void DrawTallySprite(CFeSpriteDef *spr, void *ctx);   // 0xB6F90 (draw callback)
 int FeTallyPoints(int mode);
-// 0xB6BB0 (p203_fe; modeA=EAX, modeB=EBX, w=EDI; caller-pop): adds a tally row per non-zero mode and plays the cues.
+// 0xB6BB0 (modeA=EAX, modeB=EBX, w=EDI; caller-pop): adds a tally row per non-zero mode and plays the cues.
 void FeTallyAwardRows(int modeA, int modeB, C_vt_003AB488 *w);            // 0xB6E20 (mode=EAX)
 
 // 0xB6ED0 (this=EAX, size=ECX, pivot=EDX, anchor=ESI, invX/invY on the stack, ret 8): fills a
@@ -59,9 +58,7 @@ struct CFeTallyObj                      // 0x6C bytes
 };
 
 // 0xB7A30 (text=EAX, t=ECX, five stack arguments, ret 0x14): sets the prompt state of the tally; mode 0-13.
-// Declared (t, parent, text, ...): the game's call sites evaluate text BEFORE parent (the stack arguments right
-// of it first: case 14 of 0xB5D80 loads m_c0, then the text, then the layer), so text sits right of parent
-// (f26a: 0xB5D80 340 -> 279; (parent, .., t) 371 and (parent, t, text, ..) 314 are worse). text stays in EAX.
+// The parameters must stay in this order.
 void __stdcall FeTallySetMode(CFeTallyObj *t, int parent, const wchar_t *text, const wchar_t *text2, int mode, int inv, int inv2);
 
 #endif

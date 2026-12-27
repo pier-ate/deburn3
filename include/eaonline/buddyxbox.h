@@ -1,7 +1,5 @@
-// EA online SDK: BuddyXbox, the Xbox Live friends wrapper under the buddy client (.text 0x2256C0-0x2262E0,
-// config/tu_split_eaonline.csv ea20). Non-/GL C (tools/srcsets.py). ea8a.
-// The XOnline imports are the XDK 5849 friends API (xonline.lib thunks 0x31AAxx-0x31ACxx, all __stdcall);
-// the names are the library's (p4x: tools/libmatch.py against xonlines.lib).
+// EA online SDK: BuddyXbox, the Xbox Live friends wrapper under the buddy client (0x2256C0-0x2262E0).
+// The XOnline functions are the friends API of the Xbox SDK (0x31AAxx-0x31ACxx, all __stdcall).
 #ifndef EAONLINE_BUDDYXBOX_H
 #define EAONLINE_BUDDYXBOX_H
 
@@ -114,7 +112,7 @@ int  BuddyXboxPoll(BuddyXboxT *pX, int iUser, int hTask, int hFriends, BuddyXbox
 void BuddyXboxNotify(BuddyXboxT *pX, int iCount, BuddyXboxListT *pList, BuddyXboxEventT *pEvents);   // 0x225830
 void BuddyXboxClose(BuddyXboxT *pX);                                                  // 0x2258E0
 int  BuddyXboxRequest(BuddyXboxT *pX, const char *pName);                             // 0x225B80
-void BuddyXboxDiff(BuddyXboxT *pX, BuddyXboxListT *pNew, BuddyXboxListT *pOld, void *pOut);   // 0x225FD0 (not decompiled)
+void BuddyXboxDiff(BuddyXboxT *pX, BuddyXboxListT *pNew, BuddyXboxListT *pOld, void *pOut);   // 0x225FD0
 
 // XDK imports
 int __stdcall XOnlineTaskContinue(int hTask);                                         // 0x31AA80

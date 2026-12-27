@@ -1,5 +1,5 @@
-// Positional-sound emitter set-up used by the engine-sound update (0x159060, called from 0x149730).
-// Provisional names: the "camera" TU range 0x159060-0x159240 is audio code (wave1-avc).
+// Places an engine sound in the world (0x159060, called from the engine-sound update 0x149730): position and speed of the car,
+// volumes and balance. Nothing to do with cameras.
 #ifndef CAMERA_EMITTERSPEC_H
 #define CAMERA_EMITTERSPEC_H
 
@@ -38,15 +38,17 @@ struct SVoice
 
 struct CEngineEmitterPlayer;
 
-struct SBalance                 // the four floats read through ESI
+// The volumes and the balance of an engine sound.
+struct SBalance
 {
     float scaleL, scaleR, a, b;
 
-    // 0x159060: this=ESI, player=EDI, voice and two floats on the stack (ret 0xC). The balance is `this` or the first
-    // argument, the player right of the voice: the caller's order (h4h: 0x149730).
+    // 0x159060: this=ESI, player=EDI, voice and two floats on the stack (ret 0xC). Must keep the
+    // player behind the voice, for 0x149730.
     void PlaceEmitter(SVoice *voice, const CEngineEmitterPlayer *player, float gainL, float gainR) const;
 };
 
+// The player's car, as far as this needs it.
 struct CEngineEmitterPlayer
 {
     char  pad00[0x40];

@@ -1,8 +1,6 @@
-// Player/race car simulation object (provisional view for src/vehicle/playercarrumble.cpp,
-// tu 379, 0x117240-0x120800, and the small members in vehicle_001.cpp, tu 368). Only the fields
-// the decompiled functions touch are named. This overlaps include/vehicle/carentity.h's
-// CCarEntity (same object: +0xBC speed, +0x204 matrix, +0x13F4 racer); kept separate because
-// carentity.h can't be changed from here (merge item in docs).
+// CVehicle: the driving simulation of a car: suspension, tyres, gearbox, drag and crash steps
+// (src/vehicle/playercarrumble.cpp, 0x117240-0x120800). The same object as CPlayerCar (vehicle/playercar.h) and
+// CCarEntity (vehicle/carentity.h). Many members are named by offset.
 #ifndef VEHICLE_VEHICLESIM_H
 #define VEHICLE_VEHICLESIM_H
 
@@ -28,6 +26,7 @@ struct CWheelState
     char  pad10[0xC0 - 0x10];
 };
 
+// A car as the driving simulation sees it.
 struct CVehicle
 {
     char          pad000[0xBC];
@@ -64,8 +63,7 @@ struct CVehicle
     void ReleaseTuning();
     // 0x0011A330 (this=ECX, one stack argument, ret 4; virtual slot 0 of C_vt_003B1120; playercarrumble.cpp): applies the drag impulses, runs 0x109560, restores the matrix w lanes.
     void Func_11A330(int a);
-    // 0x00109560: Func_109560(float dt) below (esc491: the old int view is gone; 0x106D00 calls the float one
-    // and stays MATCH: the game passes dt with `mov edx,[ebp+8]; push edx` at 0x106E5F, a plain float copy).
+    // (0x00109560 is CVehicleBaseView::Func_109560, below.)
     // 0x00120470 (this=ECX, velocity vector in EAX): sets the velocity, then each wheel's ratio.
     void SetVelocityRatios(const CVec4 &v);
     // 0x0011FC10 (this=EAX).
@@ -81,7 +79,7 @@ struct CVehicle
     void Func_119C90();
     // 0x001203A0 (this=EBX): picks the suspension tuning by the racer's car id (the heavy cars get their own).
     void Func_1203A0();
-    // 0x00109190 (this=EAX, a=XMM0, b=XMM1, c on the stack, ret 4): sets a three-value tuning triple (not decompiled).
+    // 0x00109190 (this=EAX, a=XMM0, b=XMM1, c on the stack, ret 4): sets a three-value tuning triple.
     void Func_109190(float a, float b, float c);
     // 0x0011C720 (this=EAX): copies the speed, gear, rpm and drive flags into the definition and part state.
     void Func_11C720();
@@ -90,9 +88,8 @@ struct CVehicle
     // 0x00109BB0 (this=EAX; holds an aligned frame): the tensor from the box half-sizes (+0x1D0/+0x1E0, mass +0x1F0), via Func_109190.
     void Func_109BB0();
 
-    // Callees not decompiled (stand-ins in the harness).
     void Func_1202A0(int type);             // 0x001202A0 (this=EAX, type=ECX): adds speed-scaled drag (by surface type 12..20) to the impulse sum
-    bool Func_11F890(bool a, int b);        // 0x0011F890 (this=EDI, two stack arguments, ret 8; not decompiled)
+    bool Func_11F890(bool a, int b);        // 0x0011F890 (this=EDI, two stack arguments, ret 8)
     void Func_11FE90();                     // 0x0011FE90 (this=ECX; virtual slot 3; clobbers EBP)
     void SetVelocity(const CVec4 &v);       // 0x000FFC80 (v=EAX, this=ESI)
     void Func_11BC60(int a);                // 0x0011BC60 (a=EAX, this=ESI)
@@ -101,34 +98,28 @@ struct CVehicle
     bool CastWheelRay(const CVec4 *top, const CVec4 *bot, int *idx, float *dist);
     void Func_123FD0(float dt);             // 0x00123FD0 (this and dt on the stack, ret 8)
     void CrashStep(float dt);               // 0x00123000 (this=ECX, dt on the stack, ret 4; slot 0 of C_vt_003B1188): wreck step
-    void SuspensionStep(float dt);          // Func_123FD0's body (forceinline, src/vehicle/playercarrumble.cpp; esc490)
+    void SuspensionStep(float dt);          // Func_123FD0's body (forceinline, src/vehicle/playercarrumble.cpp)
     void Func_11FC60(int a, int b);         // 0x0011FC60 (this=ECX, ret 8)
     // 0x001177B0 (this=ECX, one stack argument, ret 4; virtual slot 6): resets the racer slot state.
     bool InitRacerSlot(void *racer);
     bool Func_1049A0(void *racer);          // 0x001049A0 (this=ECX, ret 4; virtual slot 6, the base InitRacerSlot: returns true in AL)
 
-    // p227_veh additions.
     // 0x0011A490 (this=ECX; virtual slot 4 of C_vt_003B1120): re-collects the contact triangles when the car left its anchor radius.
     void Func_11A490();
-    void IntegrateStep(float dt);           // 0x00109560's body (forceinline, src/vehicle/C_vt_003B1108.cpp; esc681): see CVehicleBaseView
+    void IntegrateStep(float dt);           // 0x00109560's body (forceinline, src/vehicle/C_vt_003B1108.cpp): see CVehicleBaseView
     // 0x00117F90 (this=ECX; virtual slot 9 of C_vt_003B1160): player car input update (pad -> controls, rumble, packed input), then Func_11ECF0.
     void Func_117F90();
     void Func_119D60(int arg);              // 0x00119D60 (this=ECX, one stack argument, ret 4; virtual slot 8 of C_vt_003B1160)
-    int  Func_11AEF0();                     // 0x0011AEF0 (this=ECX; not decompiled)
+    int  Func_11AEF0();                     // 0x0011AEF0 (this=ECX)
     void Func_126D40(int part);             // 0x00126D40 (this=ESI, part on the stack, ret 4; C_vt_003B1188.cpp)
-    void Func_11FFA0();                     // 0x0011FFA0 (this=ESI; not decompiled)
+    void Func_11FFA0();                     // 0x0011FFA0 (this=ESI)
     bool Func_122830(const void *a, const void *b);     // 0x00122830 (this=ESI, two stack arguments, ret 8, returns true: `mov al,1`; C_vt_003B1188.cpp)
 };
 
-// esc681: the rigid-body base class's own virtual slots (esc56's dead base-class virtuals). The vehicle objects
-// (vtables 0x3B1108 / 0x3B1120) override slots 0 and 4, and the overrides call the base versions qualified:
-// 0x109560 from the slot-0 overrides 0x106D00 / 0x11A330 (and 0x11BE50, 0x11C490, 0x123704), 0x109EA0 from the
-// slot-4 overrides 0x1072A0 / 0x11A490 (and 0x122F81). The base vtable is discarded, so neither address is in the
-// XBE, but a virtual function keeps thiscall (this=ECX) in the whole-program link; as plain members they got EAX
-// or the stack there. CVehicle / CVtCar are non-virtual structs (a vptr would shift their 16-aligned members), so
-// this is a VIEW of the vptr only: never instantiated, always called qualified,
-// `((CVehicleBaseView *)car)->CVehicleBaseView::Func_109560(dt)`. Each body is a forceinline member of the
-// struct that has the fields (CVehicle::IntegrateStep, CVtCar::BodyContactStep), expanded in the virtual.
+// The base class of all moving bodies: its integration step (slot 0) and its contact step (slot 4). The vehicles
+// (tables 0x3B1108 and 0x3B1120) override both and then call these. They must stay virtual. No object of this
+// class exists; always call them qualified, `((CVehicleBaseView *)car)->CVehicleBaseView::Func_109560(dt)`.
+// The bodies are CVehicle::IntegrateStep and CVtCar::BodyContactStep.
 class CVehicleBaseView
 {
 public:
@@ -145,14 +136,14 @@ int __stdcall WorldSectionAt(CWorldStream *stream, const CVec4 *pos);     // src
 // 0x00104800 (text=EAX): returns the start of the text block after the "%}" marker line.
 char *SkipBlockHeader(char *text);
 
-// 0x001176F0 (session=ESI): puts every connected player's car into state 5 (placeholder name).
+// 0x001176F0 (session=ESI): puts every connected player's car into state 5.
 struct CNetSession;
 void ResetPeerStates(CNetSession *session);
 
 // 0x00118E60 (partState=EDI, sub-object=ESI, no stack arguments; saves EBX).
 void Func_118E60(void *partState, void *sub);
 
-extern struct CTuningBank g_tuningBank; // 0x00478A50 (p8x) the six registered tuning records: physics/vehicletuning.h
+extern struct CTuningBank g_tuningBank; // 0x00478A50 the six registered tuning records: physics/vehicletuning.h
 
 // A scroll position in a short list (the object at CVehicle+0x1448): index at +0x80, count at +0x84.
 struct CListCursor
@@ -178,7 +169,7 @@ struct CMeshItem;
 struct CVtCar;
 bool PlayerContactCallback(CMeshItem *item, CVtCar *car);
 
-// 0x00122500 (car=ESI): placeholder name.
+// 0x00122500 (car=ESI).
 void Func_122500(CVehicle *car);
 
 // 0x00125E20 (car=ESI, caller-pop; traffic/C_vt_003B1188.cpp): the crash step's wheel friction forces.
@@ -188,7 +179,7 @@ void Func_125E20(CVehicle *car);
 CVehicleTuning * __stdcall AcquireTuning(CTuningBank *bank, CVehicle *car);
 // 0x00132D10 (record=EAX, car=EBX) and 0x00134710 (car=EAX, record=ECX): callees of AcquireTuning.
 void RegisterTuning(CVehicleTuning *record, CVehicle *car);
-void CopyTuning(CVehicleTuning *record, CVehicle *car);   // record=ECX, car=EAX (esc262: R9 order)
+void CopyTuning(CVehicleTuning *record, CVehicle *car);   // record=ECX, car=EAX
 
 // 0x00107E90 (matrix=EAX, axis=ECX, two float out-pointers on the stack, caller-pop): projects a box onto an axis (min, max).
 void Func_107E90(const CMatrix *box, const CVec4 *axis, float *lo, float *hi);
@@ -197,15 +188,14 @@ void Func_107E90(const CMatrix *box, const CVec4 *axis, float *lo, float *hi);
 bool Func_107FD0(const CVec4 *axis, const CMatrix *a, const CMatrix *b, float *overlap);
 
 // 0x001084E0 (matrix copy=EAX, b=EDX, c=ECX, three stack arguments, caller-pop, returns AL): box-box test
-// (src/vehicle/C_vt_003B1108.cpp). esc225: declared (a, b, c): callers set up c, b, a (R9), 0x108EF0 MATCH.
+// (src/vehicle/C_vt_003B1108.cpp).
 bool Func_1084E0(const void *b, int c, const CMatrix *a, const void *s1, CVec4 *pt, CVec4 *dir);
 // 0x00108EF0 (a=EAX, pt=ESI, dir=EDI, five stack arguments, caller-pop): runs the box test on M*A and transforms
 // the optional point and direction results by the matrix p4.
 bool Func_108EF0(const void *b, const CMatrix *m, int c, const CMatrix *p4, const CMatrix *a, const void *s1, CVec4 *pt, CVec4 *dir);
 
 
-// p227_veh additions (callees of 0x11C490 / 0x11A490 / 0x11A8F0).
-// 0x0011D460 (car and dt on the stack, ret 8; not decompiled).
+// 0x0011D460 (car and dt on the stack, ret 8).
 void __stdcall Func_11D460(CVehicle *car, float dt);
 // 0x0011C7C0 (car and dt on the stack, ret 8; playercarrumble.cpp): the low-speed bicycle tyre model, called from Func_11D460.
 void __stdcall CPlayerCar_TyreBicycle(CVehicle *car, float dt);
@@ -216,7 +206,6 @@ void Func_18DA00(void *racer);
 extern float g_rumbleAnchorPad;         // 0x003EBF5C (.data, 0.5)
 extern int   g_3EBF60;                  // 0x003EBF60 (.data, init -1)
 
-// p255_veh additions.
 // A box with a basis/position matrix at +0x20 and the three half-extents at +0x60 (0x00108240's `this`).
 struct CBoxLimits
 {

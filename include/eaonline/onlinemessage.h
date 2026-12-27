@@ -1,4 +1,4 @@
-// EA online SDK: the text of the dialogs for sign-in and lobby errors. Two tables of the SDK (q27x), given to XlUserCreate and LobbySessionCreate.
+// EA online SDK: the text of the dialogs for sign-in and lobby errors. Two tables, given to XlUserCreate and LobbySessionCreate.
 #ifndef EAONLINE_ONLINEMESSAGE_H
 #define EAONLINE_ONLINEMESSAGE_H
 

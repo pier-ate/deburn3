@@ -1,5 +1,5 @@
-// Mesh particles: four pools of small particles drawn with one of four built-in shape meshes.
-// The pool set is built by 0x17E970 (a loop over 4 pools, stride 0x18). Names are placeholders.
+// The debris of a crash: four pools of small pieces that fly about, each drawn with one of four built-in shapes.
+// The pool set is built by 0x17E970 (a loop over 4 pools, stride 0x18).
 #ifndef RENDER_SHAPEPARTICLES_H
 #define RENDER_SHAPEPARTICLES_H
 
@@ -46,14 +46,13 @@ struct CShapeParticlePool
 
     void CreateShape(int shape);    // 0x3BFB0 (this in EDI, shape in EAX)
     // 0x3C0D0: this ECX, pos EAX, vel EDX, spin EDI, height XMM5, the rest on the stack (ret 0xC)
-    // esc228: the stack params first, the register ones after them, pos (EAX) last (116 -> 114).
-    // h16b: vel before spin, as the call at 0x1839A5 sets them up (EDI = spin loaded before EDX = vel).
+    // Must keep the order of the parameters, for the call at 0x1839A5.
     void AddParticle(const CVec4 &colour, float size, float time, float height, const RwV3d &vel,
                      const RwV3d &spin, const RwV3d &pos);
 };
 
 // 0x3C390: draws one pool (pool in EDI, time on the stack, caller-pop: a free function, not a
-// member; esc432).
+// member).
 void DrawShapePool(CShapeParticlePool *pool, float time);
 
 // MaxF (SSE inline asm) is in include/core/maths.h.

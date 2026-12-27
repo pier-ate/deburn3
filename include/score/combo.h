@@ -1,5 +1,6 @@
-// A racer's scoring combo (provisional): embedded at CRacer+0x11F4 (CRaceProgress+0x124, just
-// after the boost bar). Updated by 0x19A050 (score_006) on every scoring event. Placeholder names.
+// A racer's scoring combo: the points and the message on the screen for what they just did (drift, near miss, takedown).
+// Embedded at CRacer+0x11F4 (CRaceProgress+0x124, just after the boost bar). Updated by 0x19A050 (score_006) on every
+// scoring event.
 #ifndef SCORE_COMBO_H
 #define SCORE_COMBO_H
 
@@ -51,7 +52,7 @@ struct CScoreCombo
     void PostAward(int type, int value);    // 0x199EB0 (score_005; this=ESI, type=EAX, value=ECX)
 };
 
-// Racer fields only the combo code reads (MERGE ITEM: CRaceProgress members in game/racers.h:
+// Racer fields only the combo code reads (they belong to CRaceProgress, game/racers.h:
 // +0x4C and +0xB4 point totals, +0x82A a flag that blocks awards).
 inline int  &ProgressPointsA(CRaceProgress *p) { return *(int *)((char *)p + 0x4C); }
 inline int  &ProgressPointsB(CRaceProgress *p) { return *(int *)((char *)p + 0xB4); }

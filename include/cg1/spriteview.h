@@ -1,6 +1,5 @@
-// The cg1 2D library's sprite view (0x1C66F0-0x1C68C0; src/cg1/render2d/render2d_006.cpp). Split out
-// of render/eatrax.h (esc54) so hud/hudwidget.h's CHudView (the same object as the HUD sees it, pools
-// at +0x2C) can forward to it without eatrax.h's CFont. MERGE ITEM: one class in include/cg1.
+// A view of the 2D library: a tree of sprites that is drawn as one (src/cg1/render2d/render2d_006.cpp).
+// hud/hudwidget.h's CHudView is the same object as the HUD sees it.
 #ifndef CG1_SPRITEVIEW_H
 #define CG1_SPRITEVIEW_H
 

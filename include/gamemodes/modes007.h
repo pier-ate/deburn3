@@ -1,6 +1,6 @@
-// Game-mode rule classes of src/gamemodes/gamemodes_007.cpp (config/tu_split.csv tu 39,
-// 0x243D0-0x27CC0): the small overrides of the vtables 0x3A9048 / 0x3A9170 / 0x3A9B18 / 0x3A9D50.
-// Names are placeholders.
+// The rules of the eleven offline game modes: race, burning lap, eliminator, road rage and crash, for one or two players.
+// Which class is which mode follows from the set-ups in src/game/eventrecords.cpp (0x5F0A0, 0x5F4A0, 0x5F7B0, 0x5FB20).
+// Most code is in src/gamemodes/gamemodes_007.cpp. The base class is in gamemodes/gamemode.h, with what "folded" means.
 #ifndef GAMEMODES_MODES007_H
 #define GAMEMODES_MODES007_H
 
@@ -15,8 +15,7 @@ struct CTaskView
     int   m_state;                      // +0x04
 };
 
-// 0x00197920 (progress=ECX, arg=EDX, no stack arguments). A CRaceProgress member in the game
-// (not decompiled); declared as the equivalent __fastcall function.
+// 0x00197920. Probably a CRaceProgress member in the game; __fastcall passes the arguments the same way.
 void __fastcall Func_197920(CRaceProgress *progress, int arg);
 
 // One of the two per-player trigger slots (0x10 bytes) of the modes at +0x20.
@@ -32,77 +31,66 @@ struct SModeSlot
     void Release();                     // 0x000279C0 (this=EDX)
     bool Check();                       // 0x00027A60 (this=EDX)
     void Activate();                    // 0x00027920 (this=ESI)
-    void Func_27AD0();                  // 0x00027AD0 (this=ESI; per-frame slot update; not decompiled)
+    void Func_27AD0();                  // 0x00027AD0 (this=ESI; per-frame slot update)
 };
 
 #define g_60EA24 IN_OBJECT(g_world, 0x24, int *)  // 0x0060EA24
-#define g_64ACE8 IN_OBJECT(g_world, 0x3c2e8, char (*)[])  // 0x0064ACE8 (placeholder; passed to 0x10DCA0)
+#define g_64ACE8 IN_OBJECT(g_world, 0x3c2e8, char (*)[])  // 0x0064ACE8 (passed to 0x10DCA0)
 extern struct CFrontEndRequest g_frontEndRequest;  // 0x00463C78
-#define g_463C78 IN_OBJECT(g_frontEndRequest, 0, char (*)[])  // 0x00463C78 (placeholder; passed to 0x61FC0)
+#define g_463C78 IN_OBJECT(g_frontEndRequest, 0, char (*)[])  // 0x00463C78 (passed to 0x61FC0)
 struct CSlotCar;
 // 0x0010DCA0 (two zero ints in ESI/EDI, three stack arguments, ret 0xC; src/vehicle/crashprops.cpp).
 void __stdcall Func_10DCA0(void *table, CSlotCar *car, int slot, int zeroB, int zeroA);   // zeroA=ESI, zeroB=EDI
-// esc685 (esc568 wrapper, a plain function): for callers that hold an aligned (CVec4 / CMatrix) frame. Called from
-// such a body directly, the whole-program link re-homes Func_10DCA0's ESI and the EBX `this` of the function it
-// forwards to (CSlotCar::Func_10DD20 0x10DD20) on the stack (sublinks: surfaces, score, playercarrumble,
-// net/C_vt_003AC6E8, fx/C_vt_003B122C each alone with crashprops).
+// Func_10DCA0 for callers that have CVec4 or CMatrix locals. They must use this wrapper: one direct call from such a
+// function changes how the arguments are passed for all callers.
 static __forceinline void CrashStartCall(void *table, void *car, int slot, int zeroB, int zeroA)
 {
     Func_10DCA0(table, (CSlotCar *)car, slot, zeroB, zeroA);
 }
 // 0x00061FC0 (one stack argument, ret 4; src/frontend/loadscreen.cpp).
 void __stdcall Func_61FC0(const void *request);
-#define g_752D81 IN_OBJECT(g_world, 0x144381, bool *)  // 0x00752D81 (cleared by the 0x3A9170 mode start)
+#define g_752D81 IN_OBJECT(g_world, 0x144381, bool *)  // 0x00752D81 (cleared when a crash event starts)
 #include "core/vec4init.h"
 extern const CVec4F kPartAxisY;  // 0x0040ADF0 (0,1,0,0)
 extern int   g_3C84B4[3];                // 0x003C84B4 (2/4/6; 0x25AB0 overwrites them with the lap source's tuning, truncated)
 extern float g_3C84A8[3];               // 0x003C84A8 (100/80/70; the lap source's +0x3A8/+0x3A4/+0x3A0 are copied in by 0x24A40)
 struct CCarMgr;
-// 0x00111750 (g_carMgr=ESI, racer=EBX, two stack arguments: other, 0; ret 8; returns the slot car; not decompiled).
+// 0x00111750 (g_carMgr=ESI, racer=EBX, two stack arguments: other, 0): returns the slot car.
 CSlotCar *__stdcall Func_111750(CCarMgr *mgr, CRacer *other, CRacer *racer, int zero);
 
-// esc680: the slot-pair base's own slot 23, 0x278B0 (esc56's dead base-class virtual). Both slot-23 overrides of the
-// family call it qualified: 0x26B90 (six vtables) is a bare `jmp 0x278B0`, 0x273F0 (three vtables) calls it first.
-// Its address is nowhere in the XBE (the base vtable is discarded), but being virtual it keeps thiscall (this=ECX,
-// a/b on the stack, ret 8), which is what lets 0x26B90 be a tail jump; as the plain member OnRaceEvent the
-// whole-program link gave it regs[eax ebx edi]. It owns the +0x20 slot pair it reads.
-// q31x: the base of all eleven offline modes (their tables have the slots 65 and 66, the online modes' do not).
+// The base of all eleven offline modes. It owns the pair of trigger slots at +0x20 and adds the virtuals 65 and 66, which
+// the online modes do not have. Every mode overrides V23 and calls this one by its qualified name (0x26B90, 0x273F0), so
+// the base's own table is not in the game; V23 must be virtual all the same.
 class CModeSlotsBase : public CB3GameMode
 {
 public:
     virtual void V03();                     // 0x000277E0 (slot 3 of all eleven)
     virtual void V23(CRacer *a, CRacer *b); // 0x000278B0 (ret 8)
-    // slot 65 (ret 8): 0x155C0 returns true (9 modes); 0x243A0 (0x3A9B18, 0x3A9FB8) is true when neither racer has a nonzero kind.
-    // bool: 0x243A0's `mov eax,1` / `xor eax,eax` is VC7.1's codegen for a returned `&&` expression (esc20).
+    // slot 65: 0x155C0 returns true (9 modes); 0x243A0 (two-player race and road rage) is true when neither racer has a nonzero kind.
     virtual bool BothKindZero(const CRacer *a, const CRacer *b);
     virtual bool V66() = 0;                 // slot 66 (0x155D0 / 0x155F0: m_40 == 2 / 3)
     SModeSlot m_slots[2];               // +0x20
     int   m_40;                         // +0x40
 };
 
-// Shared layout of the modes that use the +0x20 slot pair (0x3A9048, 0x3A9B18, 0x3A9770, ...).
+// What the six modes other than crash share: resetting and updating the two trigger slots.
 class CModeSlots : public CModeSlotsBase
 {
 public:
-    // esc56: 0x276C0 and 0x27700 are this base's own slot 9 / slot 2 overrides. Every concrete mode overrides
-    // both slots again and calls these qualified (V09 0x248F0/0x271F0, V02 0x25050/0x26050/0x26D30), so the
-    // base vtable is dead (neither address is in the XBE) but they stay virtual: thiscall (R1), this=ECX.
+    // V01, V02 and V09 are overridden by every mode, which calls these by their qualified names; they must stay virtual.
     virtual bool V09();                 // 0x000276C0 (ResetSlots)
     virtual void V02();                 // 0x00027700 (updates both slots, then resets the front end after 300 s idle)
     bool ResetSlots() { return CModeSlots::V09(); }
     void Func_27700() { CModeSlots::V02(); }
-    // p562: 0x27670 is this base's own slot 1 (V01), called qualified by the V01 of 0x3A9048 (0x24770),
-    // 0x3A9170-family (0x25FD0) and 0x3A9B18-family (0x26CC0); the base vtable is dead.
     virtual bool V01();                 // 0x00027670 (this=ECX; resets both slots, also sets m_05)
     bool ResetSlotsAndFlag() { return CModeSlots::V01(); }
     virtual void V23(CRacer *a, CRacer *b); // 0x000273F0 (ret 8; slot 23 of 0x3A9770/0x3A9D50/0x3A9FB8)
-    // Shared slot bodies of 0x3A9048/0x3A9770/0x3A99A8/0x3A9B18/0x3A9D50/0x3A9FB8 (formerly CModeStubsB/C).
     virtual void V04();                 // 0x000247C0: m_04, m_40, m_05 cleared (also slot 5, ICF; gamemodes_007)
-    virtual void V05() { m_04 = false; m_40 = 0; m_05 = false; }    // q31x: folded into V04
+    virtual void V05() { m_04 = false; m_40 = 0; m_05 = false; }    // folded into V04
     virtual bool V66();                 // 0x000155D0: m_40 == 2 (gameobj)
     virtual void OnQuit();              // 0x00024800 (slot 7 of all six)
     virtual void V20(CCarEntity *car);  // 0x00024960 (slot 20 of all six, ret 4)
-    virtual bool CanRestart() { return true; }      // q31x: folded into 0x29800
+    virtual bool CanRestart() { return true; }      // folded into 0x29800
 
     char  m_pad44;
     bool  m_45;                         // +0x45
@@ -111,7 +99,7 @@ public:
     float m_48;                         // +0x48
 };
 
-// q31x: the slots the six modes share, except where one overrides them (they were members of single modes and stood beside the tables).
+// The defaults of the six modes other than crash; some modes override some of them.
 class CModeRaceSlots : public CModeSlots
 {
 public:
@@ -123,6 +111,7 @@ public:
     virtual bool V25(int kind, CCarEntity *a, CCarEntity *b, int d);        // 0x00027500 (slot 25, ret 0x10)
 };
 
+// Burning lap: one car against the clock (g_game+0x2D9EC).
 class C_vt_003A9048 : public CModeRaceSlots
 {
 public:
@@ -134,8 +123,8 @@ public:
     virtual int  V10();                                                     // 0x24B60
     virtual int  Slot13();                                                  // 0x247D0
     virtual bool V53();                                                     // 0x24B20 (slot 53)
-    virtual int  V12() { return 2; }                                        // q31x: folded into 0x271E0
-    virtual int  V36() { return 4; }                                        // q31x: folded into 0x1F30D0
+    virtual int  V12() { return 2; }                                        // folded into 0x271E0
+    virtual int  V36() { return 4; }                                        // folded into 0x1F30D0
     virtual void V26(CRacer *unused);                                       // 0x249D0 (slot 26, ret 4)
     virtual bool V25(int kind, CCarEntity *a, CCarEntity *b, int d);        // 0x000249C0 (false, ret 0x10)
     virtual float GetBoostEarnScale();                                      // 0x00024B50 (slot 43: 3.0)
@@ -143,16 +132,17 @@ public:
     virtual void V00();                                                     // 0x00024750 (slot 0: slots, flags and m_40 reset)
 };
 
+// Crash, one player (g_game+0x2DAFC), and the base of the other four crash modes below.
 class C_vt_003A9170 : public CModeSlotsBase
 {
 public:
     virtual void V06();                                 // 0x269A0
     virtual void OnQuit();                              // 0x268D0 (slot 7)
     virtual void V21(CRacer *racer, int other);         // 0x26A70 (slot 21, ret 8; `other` is a racer)
-    virtual void OnRacerResult(CRacer *racer, const CRaceResult *result);   // q31x: folded into 0x2BFE0 (CModeCRacing's)
-    virtual void V19(CCarEntity *) {}                   // q31x: folded into 0x249B0
-    virtual void V23(CRacer *a, CRacer *b);             // q31x: folded with C_vt_003A9048's 0x26B90
-    virtual bool V45() { return true; }                 // q31x: folded into 0x29800
+    virtual void OnRacerResult(CRacer *racer, const CRaceResult *result);   // folded into 0x2BFE0 (CModeCRacing's)
+    virtual void V19(CCarEntity *) {}                   // folded into 0x249B0
+    virtual void V23(CRacer *a, CRacer *b);             // folded with C_vt_003A9048's 0x26B90
+    virtual bool V45() { return true; }                 // folded into 0x29800
     virtual bool V09();                                 // 0x26A30
     virtual int  Slot13();                              // 0x268A0
     virtual void ResetForRace();                        // 0x26BD0 (slot 27)
@@ -183,19 +173,19 @@ public:
     bool  m_54;                                         // +0x54
 };
 
-// 0x3A93E8 (g_game+0x2DC04); 0x3A9C40 (+0x2DB54) shares its slots 10, 18, 39 and 42.
+// Crash over a list of junctions with two controllers (g_game+0x2DC04; set up by SetupTeamCrash 0x5FB20). Probably Crash Party.
 class C_vt_003A93E8 : public C_vt_003A9170
 {
 public:
     virtual void OnRacerResult(CRacer *racer, const CRaceResult *result);   // 0x27CC0
     virtual int  V10();                 // 0x00024B80: 14 (also 0x3A9C40, 0x3AA130 slots 10/13, ICF; gamemodes_007)
     virtual bool V38();                 // 0x00015650: g_tourSetup.cars > 1 (also 0x3A9650 slot 38; gameobj)
-    virtual int  Slot13() { return 15; }                // q31x: folded into 0x15640, 0x29800
+    virtual int  Slot13() { return 15; }                // folded into 0x15640, 0x29800
     virtual bool V39() { return true; }
     virtual bool V42() { return true; }
 };
 
-// q31x: 0x3A9650 (g_game+0x2DBAC).
+// The same with one controller (g_game+0x2DBAC).
 class C_vt_003A9650 : public C_vt_003A9170
 {
 public:
@@ -203,7 +193,7 @@ public:
     virtual bool V38();                                 // folded with C_vt_003A93E8's 0x15650 (gameobj)
 };
 
-// q31x: 0x3A9C40 (g_game+0x2DB54).
+// Crash with two players at once, rule 2 of SetupTeamRace 0x5F7B0 (g_game+0x2DB54).
 class C_vt_003A9C40 : public C_vt_003A93E8
 {
 public:
@@ -211,7 +201,7 @@ public:
     virtual bool V38() { return false; }
 };
 
-// q31x: 0x3AA130 (g_game+0x2DC5C).
+// Crash with two players at once, rule 3 (g_game+0x2DC5C). Rules 2 and 3 are Double Impact and Team Crush; which is which is not known.
 class C_vt_003AA130 : public C_vt_003A9170
 {
 public:
@@ -222,19 +212,19 @@ public:
     virtual bool V42() { return true; }
 };
 
-// 0x3A9770 / 0x3A9FB8
+// Race, one player (g_game+0x2D9A0).
 class C_vt_003A9770 : public CModeRaceSlots
 {
 public:
     virtual int Slot13();                               // 0x27170
-    virtual int Slot11();                               // 0x000271E0: 2 (ICF: 0x3A9D50/0x3A9FB8 slot 11, 0x3A99A8/0x3A9B18 slot 16, 0x3A9048 slot 12, 0x3AA240 slot 37)
-    virtual int V10() { return 1; }                     // q31x: folded into 0x1E8760, 0x24B90
+    virtual int Slot11();                               // 0x000271E0: 2
+    virtual int V10() { return 1; }                     // folded into 0x1E8760, 0x24B90
     virtual int V12() { return 1; }
     virtual int ScoreFlags() { return 1; }
     virtual int V36() { return 0; }
 };
 
-// q31x: 0x3A9FB8 (g_game+0x2DCB4).
+// Race, two players on a split screen (g_game+0x2DCB4).
 class C_vt_003A9FB8 : public C_vt_003A9770
 {
 public:
@@ -242,7 +232,7 @@ public:
     virtual bool BothKindZero(const CRacer *a, const CRacer *b);    // folded with C_vt_003A9B18's 0x243A0
 };
 
-// 0x3A99A8 and what 0x3A9B18 inherits from it. Placeholder name.
+// Road rage, one player (g_game+0x2DA88): take down as many rivals as possible.
 class C_vt_003A99A8 : public CModeRaceSlots
 {
 public:
@@ -256,7 +246,7 @@ public:
     virtual bool V33(int id);                           // 0x25F40 (slot 33, ret 4)
     virtual int  Slot13();                              // 0x25930
     virtual void GetQueryValue(int unused, const CModeQuery *query, int *out);   // 0x25FB0 (slot 57, ret 0xC)
-    virtual int  V10() { return 7; }                    // q31x: folded into 0x155E0, 0x1E8760, 0x17740, 0x24B90, 0x271E0, 0x29800
+    virtual int  V10() { return 7; }                    // folded into 0x155E0, 0x1E8760, 0x17740, 0x24B90, 0x271E0, 0x29800
     virtual int  Slot11() { return 1; }
     virtual int  V12() { return 3; }
     virtual int  V14() { return 1; }
@@ -264,7 +254,7 @@ public:
     virtual int  ScoreFlags() { return 2; }
     virtual int  V36() { return 3; }
     virtual bool Slot44() { return true; }
-    void Func_25CC0(CRacer *racer, CRacer *other);      // 0x25CC0 (this=ECX, racer=EAX, other on the stack, ret 4; not decompiled)
+    void Func_25CC0(CRacer *racer, CRacer *other);      // 0x25CC0 (this=ECX, racer=EAX, other on the stack)
     // 0x25500 (slot 67): every remote (AI) racer that is not out gets released/refilled on a timer
     // against the local racer it is racing; the per-slot timers live at this+0x50.
     virtual void V67();
@@ -273,23 +263,25 @@ public:
     bool  m_4d;                                         // +0x4D
 };
 
+// Road rage, two players (g_game+0x2DD00).
 class C_vt_003A9B18 : public C_vt_003A99A8
 {
 public:
     virtual bool V01();                                 // 0x243D0
     virtual int  V10();                                 // 0x00015660: 8 (gameobj)
-    virtual bool V33(int) { return true; }              // q31x: folded into 0x2B0C0, 0x29800
+    virtual bool V33(int) { return true; }              // folded into 0x2B0C0, 0x29800
     virtual bool V35() { return true; }
     virtual bool BothKindZero(const CRacer *a, const CRacer *b);    // 0x243A0
     virtual void V67();                                 // 0x24400 (slot 67; calls the base's 0x25500 on the same object)
 };
 
+// Eliminator, probably (g_game+0x2DA38): V10 returns the eliminator's event type 6, and only events of a series use it.
 class C_vt_003A9D50 : public CModeRaceSlots
 {
 public:
     virtual void ResetForRace();                        // 0x24DF0 (slot 27)
     virtual void V02();                                 // 0x24BB0 (slot 2; ends in a tail call of CModeRaceSlots::V02)
-    virtual int  V10() { return 6; }                    // q31x: folded into 0x15600, 0x271E0, 0x1F30D0, 0x297E0, 0x1E8760
+    virtual int  V10() { return 6; }                    // folded into 0x15600, 0x271E0, 0x1F30D0, 0x297E0, 0x1E8760
     virtual int  Slot11() { return 2; }
     virtual int  V12() { return 4; }
     virtual int  Slot13() { return 4; }
@@ -299,10 +291,10 @@ public:
     int   m_4c;                                         // +0x4C
     virtual bool V33(int id);                           // 0x24EE0 (slot 33, ret 4)
     virtual void V26(CRacer *racer);                    // 0x24E30 (slot 26, ret 4)
-    void Func_24F10(CRacer *racer);                     // 0x24F10 (this=EAX, ret 4; not decompiled)
+    void Func_24F10(CRacer *racer);                     // 0x24F10 (this=EAX)
 };
 
-// 0x001714F0 (value=EAX, carField=ECX, driver=ESI: an AI driver, a racer-shaped object; not decompiled).
+// 0x001714F0 (value=EAX, carField=ECX, driver=ESI: an AI driver, a racer-shaped object).
 // Sets the driver's +0x18D0 to `value`. Lives in src/ai/C_vt_003B1204.cpp.
 void Func_1714F0(int value, void *carField, CRacer *driver);
 

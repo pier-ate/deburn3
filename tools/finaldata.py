@@ -341,6 +341,7 @@ def redirect(out_dir, x, blobs, src_obj_names, datas, src_va, unnamed=(), inside
     all_votes = {u: collections.Counter(c) for u, c in pairs.items()}
     at_start = {r[0]: r[3] for r in found}
     finalpairs.drop_ends(pairs, [(r[0], r[6], r[3], at_start.get(r[6])) for r in found])       # (q26x)
+    finalpairs.drop_fronts(pairs, sorted((r[0], r[3]) for r in found if r[2] == "global" and r[3] is not None))
     named, statics = finalpairs.objects(pairs, sorted((a, a + n if n and a not in no_end else None, nxt, s) for a, s, _k, _v, n, _w, nxt in found),
                                         sorted((a, a + n) for a, n, _v, _s in unnamed))
     started = {a: va for a, _n, va, s in unnamed if s.startswith("start-up")}

@@ -1,7 +1,6 @@
 // The online option-list screen C_vt_003AC094 (g_screenMgr+0xBDA0, size <= 0xC20, src/frontend/
 // online/C_vt_003AC094.cpp, 0xAE320-0xAF4D0): a scrolling list of 15 captions drawn as seven rows
-// around the selected one. Layout from the member offsets in 0xAF380. MERGE ITEM (screenmgr.h
-// owner): replace the opaque class C_vt_003AC094 by `typedef COnlineScreen3AC094 C_vt_003AC094;`.
+// around the selected one.
 #ifndef FRONTEND_ONLINE_SCREENS_C_VT_003AC094_H
 #define FRONTEND_ONLINE_SCREENS_C_VT_003AC094_H
 
@@ -102,8 +101,8 @@ public:
     void Slot1();
     void UpdateList();                  // 0xAF380 (this on the stack, ret 4): refills the seven rows
     bool Func_AF090();                  // 0xAF090 (this=ESI): builds the list layout and shows it
-    void Func_AE800();                  // 0xAE800 (this=EBX; p472_fe: declared only, not decompiled)
-    // 0xAEE30 (this=EAX, index=ECX, dst and flag on the stack, ret 8): not decompiled.
+    void Func_AE800();                  // 0xAE800 (this=EBX)
+    // 0xAEE30 (this=EAX, index=ECX, dst and flag on the stack, ret 8).
     bool Func_AEE30(int index, UTF16 *dst, int flag);
 
     int     m_04, m_08, m_0c, m_10, m_14, m_18, m_1c, m_20;   // +0x04 option values read by Func_AEE30

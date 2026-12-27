@@ -20,8 +20,8 @@ public:
     void State1();                      // 0xAFF30 (this on the stack, ret 4)
     void State3();                      // 0xB03B0 (this on the stack, ret 4)
     void State4();                      // 0xB0270 (this EBX)
-    bool Activate();                    // 0xAF7B0 (this on the stack, ret 4; p248_fe): makes the screen current and builds its widgets
-    void SendEnteredText();             // 0xAF9E0 (this EBX; p195_fe: placeholder name)
+    bool Activate();                    // 0xAF7B0 (this on the stack, ret 4): makes the screen current and builds its widgets
+    void SendEnteredText();             // 0xAF9E0 (this EBX)
 
     CFeListPos m_list;                  // +0x04 the menu cursor (pos, count)
     CMenuItem  m_items[4];              // +0x08 the buttons of the menu shown by Activate
@@ -31,7 +31,7 @@ typedef char CheckSize_COnlineScreen3ABE14[sizeof(COnlineScreen3ABE14) == 0x2c ?
 
 // 0xB01F0: sets the two-button prompt (accept / back, or the variant texts); a callback stored in
 // the lobby's handler slot (0x57C2BC) by 0xB0270.
-void OnlineSetLeavePrompt(bool variant, void *user);    // cb(ok, user) of the buddy client (R7c)
+void OnlineSetLeavePrompt(bool variant, void *user);    // cb(ok, user) of the buddy client
 
 // 0xAFC00 (cdecl callback, no direct callers): shows the two-button prompt 2 (the texts 0x2D, or
 // 0xBB / 0xBA by `mode`) and clears the mark of the roster row `index` when it is visible.

@@ -1,5 +1,5 @@
-// Front-end 2D library: sprite nodes (config/tu_split.csv, render2d_005, 0x1C0F50-0x1C57C0).
-// A node's payload (node+8 in the block, see feheap.h's CFeBlock) is a CGt2dFrame. Names are placeholders.
+// The tree of 2D sprites every menu and HUD panel is made of, and the drawing of text and table cells
+// (src/cg1/render2d/render2d_005.cpp). A node's payload (node+8 in the block, see feheap.h's CFeBlock) is a CGt2dFrame.
 #ifndef CG1_FENODE_H
 #define CG1_FENODE_H
 
@@ -9,6 +9,7 @@
 #include "frontend/feheap.h"
 
 
+// A node: its rectangle relative to its parent, its colour and its children.
 struct CGt2dFrame
 {
     CVec2        pos;                   // +0x00
@@ -69,7 +70,7 @@ struct CFeImageBox
     CVec2 size;                         // +0x18
 };
 // 0x001C4510 (icon=EAX, xf=ECX, pos and anchor on the stack): see render2d_005.cpp.
-// esc661: declared (xf, icon, ..): both game sites load icon (EAX) before xf (ECX) (R9: right to left).
+// Must keep xf before icon.
 void DrawFeIconAnchored(const CFeIconXform *xf, const CFeImageBox *icon, const CVec2 *pos, const CVec2 *size);
 // 0x001C4A00: cell text draw callback; out gets the size the icon sprite ended up with.
 void FeDrawIconTextAt(CVec2 *out, int unused, CFeIconData *data);
@@ -77,7 +78,7 @@ void FeDrawIconTextAt(CVec2 *out, int unused, CFeIconData *data);
 // 0x001C0FE0 (font=EDI, text=EDX, result XMM0): the summed glyph advances of a zero-terminated
 // string, scaled by the font's texture size.
 struct CFont;
-// 0x001C0F50 (font=EDI, text=EDX, result XMM0; p16_fe): the width of a string, scaled by the font.
+// 0x001C0F50 (font=EDI, text=EDX, result XMM0): the width of a string, scaled by the font.
 float HudFontTextWidth(const CFont *font, const unsigned short *text);
 float MeasureFontAdvance(const CFont *font, const unsigned short *text);
 // 0x001C1250 (render2d_005; cdecl-looking, callee-pop ret 0x18): draws a wide string in a font at
@@ -91,7 +92,7 @@ struct CFeTextCell;
 void FeTextCellSize(CVec2 *out, int unused, CFeTextCell *cell);
 
 // The cell draw callbacks of render2d_005.cpp (cdecl; the screens store their addresses in cell
-// tables). One name and signature for every user, so the final link resolves them (esc53).
+// tables).
 struct CFeStyledCell;
 void DrawFeCellFitB(const CVec2 *pos, const CVec2 *limit, unsigned short *buf, const CFeIconXform *xf, CFeStyledCell *cell);      // 0x001C3750
 void DrawFeCellFitA(const CVec2 *pos, const CVec2 *limit, unsigned short *buf, const CFeIconXform *xf, CFeStyledCell *cell);      // 0x001C3A80

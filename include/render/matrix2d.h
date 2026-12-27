@@ -1,5 +1,5 @@
-// 2D affine transform used by the frontend/UI drawing code (callers 0xC7E9B, 0xD7A10, 0xD7B25,
-// 0xF95B4, which transform 4-corner quads in place). Name is a placeholder.
+// A 2D transformation (rotation, scale and shift), used by the menus to turn rectangles (callers 0xC7E9B, 0xD7A10, 0xD7B25,
+// 0xF95B4, which transform the four corners in place).
 #ifndef RENDER_MATRIX2D_H
 #define RENDER_MATRIX2D_H
 
@@ -22,7 +22,7 @@ struct CMatrix2D
 };
 
 // 0x48090: dst and src on the stack (caller pops), count in ECX, matrix in EAX. dst may equal src.
-// esc263: m before count (R9): every game call site sets ECX=count before EAX=m.
+// Must keep m before count.
 void TransformPoints(CVec2 *dst, const CVec2 *src, const CMatrix2D &m, int count);
 
 #endif

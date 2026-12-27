@@ -1,5 +1,5 @@
-// Score-side helpers of the per-racer score object (a CRaceProgress at racer+0x10D0; score.cpp
-// 0x190220-0x199D60, n2_score / p26_score). Placeholder names; the real class is CB3Score.
+// Functions of the per-racer score object (a CRaceProgress at racer+0x10D0; score.cpp 0x190220-0x199D60). Its name in the
+// original is CB3Score.
 #ifndef SCORE_SCOREPROGRESS_H
 #define SCORE_SCOREPROGRESS_H
 
@@ -34,28 +34,20 @@ void ScoreGateCheckA(CRaceProgress *s);
 void ScoreGateCheckB(CRaceProgress *s);
 
 // 0x00197680 / 0x001976D0 (CB3Score::RegisterNetworkSlam / RegisterNetworkTradingPaint):
-// flag in AL, racer in EDX, two stack arguments (ret 8): the other racer's progress ([esp+4], read at +0xC8)
-// and a value passed through to the impl (esc223/esc226: Slam has the same declaration as TradingPaint).
+// `other` is the other racer's score object (read at +0xC8), `value` is passed through.
 void __stdcall RegisterNetworkSlam(bool flag, CRacer *racer, CRaceProgress *other, int value);
 void __stdcall RegisterNetworkTradingPaint(bool flag, CRacer *racer, CRaceProgress *other, int arg);
 
-// Same-TU callees of the registration functions (placeholder names).
-// 0x001989A0 (mine=EAX, other/arg/flag on the stack, caller-pop). esc226: `mine` is declared between the first
-// stack param and the rest; (other, arg, flag, mine) built RegisterNetworkSlam 0x197680 with racer=EAX/flag=EDX
-// (18), (other, mine, arg, flag) gives the game's flag=EAX/racer=EDX (with CONV_STACK on its value: MATCH).
-// esc479: returns bool like TradingPaintImpl (the game ends `mov al, 1` at 0x198E4E; no caller reads it).
+// The work of the registration functions.
+// 0x001989A0 (mine=EAX, other/arg/flag on the stack). The order of the parameters must stay. No caller reads the result.
 bool SlamImpl(CSlotCar *other, CSlotCar *mine, int arg, bool flag);
-// The pass-through arguments of the paint-trade path are one-member PODs passed by value (esc384 / esc688): LTCG
-// drops an unread scalar parameter but keeps an unread aggregate, and an aggregate never takes a register.
-// Func_197F90 0x197F90 never reads its SMeetArg, TradingPaintImpl never reads its SMeetFlag, yet every game
-// caller pushes them (0x197708: `push eax` flag, `push ecx` arg, then b and a; `add esp,0x10`).
+// Two arguments of the trading-paint functions must be structs with one member: the functions never read them, and a plain
+// int or bool would be dropped, while the game passes them (0x197708).
 struct SMeetArg { int v; };
 struct SMeetFlag { bool v; };
 static __forceinline SMeetArg MeetArg(int v) { SMeetArg m = { v }; return m; }
 static __forceinline SMeetFlag MeetFlag(bool v) { SMeetFlag m = { v }; return m; }
-// 0x001987A0: plain cdecl, a / b / arg / flag all on the stack (esc688: with `int arg, bool flag` LTCG took arg in
-// EAX and dropped flag, so RegisterNetworkTradingPaint 0x1976D0 lost its flag=AL / racer=EDX convention in the
-// whole-program link).
+// 0x001987A0: all four arguments on the stack.
 bool TradingPaintImpl(CSlotCar *a, CSlotCar *b, SMeetArg arg, SMeetFlag flag);
 // 0x00194600 (score object pushed on the stack, ret 4)
 void __stdcall ScoreLapEvent(CRaceProgress *s);

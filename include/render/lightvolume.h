@@ -1,18 +1,21 @@
-// A projected-light volume (src/render/render_009.cpp, render_010.cpp): a box turned into eight
-// corners, a matrix, and the parameters 0x3A840/0x3AAD0 use to cull and draw the lit meshes.
-// One instance at 0x00549E50 (filled by 0x1ACE70). Names are placeholders.
+// The drawing of one mesh of the track many times: street furniture, near trees and the props a crash knocks over
+// (src/render/render_009.cpp, render_010.cpp). A box turned into eight
+// corners, a matrix, and the parameters 0x3A840/0x3AAD0 use to cull and draw the meshes.
+// One instance at 0x00549E50 (filled by 0x1ACE70). The names with "Light" are ours and doubtful: the meshes are plain scenery.
 #ifndef RENDER_LIGHTVOLUME_H
 #define RENDER_LIGHTVOLUME_H
 
 #include "core/vec4.h"
 #include "core/matrix.h"
 
+// The bounding box of a mesh.
 struct CLightBox
 {
     CVec4 max;                          // +0x00
     CVec4 min;                          // +0x10
 };
 
+// The mesh to draw, with its box and its distances.
 struct __declspec(align(16)) CLightVolume
 {
     CVec4  corners[8];                  // +0x00 min, +z, +x+z, +x, then the same +y
@@ -32,8 +35,7 @@ struct __declspec(align(16)) CLightVolume
                float spin, bool rotate);  // 0x3A740 (this=EDI vb=EAX mode=ECX rotate=BL, ret 0x14)
 };
 
-// 0x00038C60 (src/render/render_009.cpp). Inline: the out-of-line copy is a COMDAT, and a COMDAT
-// callee counts as clobbering every scratch register, so Setup holds `rotate` in BL (esc31).
+// 0x00038C60 (src/render/render_009.cpp). Must stay inline in this header, for Setup.
 // The box's eight corners: the bottom face min, +z, +x+z, +x, then the top face (+y).
 inline void CLightVolume::SetBox(const CLightBox &box)
 {
@@ -55,7 +57,7 @@ inline void CLightVolume::SetBox(const CLightBox &box)
     corners[7] = Vec4Add(corners[3], dy);
 }
 
-// Blur-pass render-state helpers (render_009; p257). Free functions, no arguments.
+// The render states of the blur and trail passes and of a frame's start (render_009.cpp).
 void ResetBlurPassStates();     // 0x39140
 void SetBlurPassStates();       // 0x39D60
 void SetTrailPassStates();      // 0x39F60

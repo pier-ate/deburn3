@@ -1,7 +1,5 @@
-// The entity manager at 0x0060EA00 (constructed by 0x1A9930 from .CRT$XCU segment 498;
-// src/debug/entitymgr.cpp, config/tu_split.csv tu 517): the entity hierarchy and its controllers
-// (docs/research/classes.md sections 4.1 and F10). Only the clock members are declared; they are
-// addressed absolutely by their users. Names are placeholders.
+// The world object at 0x0060EA00 (constructed by 0x1A9930), which the game calls the entity manager: it owns the cars, the effects and
+// the loaded track. Here are its clock and the functions of src/debug/ that work on it; the class itself is CB3World.
 #ifndef DEBUG_ENTITYMGR_H
 #define DEBUG_ENTITYMGR_H
 
@@ -10,7 +8,7 @@
 #define g_worldTime IN_OBJECT(g_world, 0x20, float *)  // 0x0060EA20 (+0x20) world clock
 
 
-// ---- src/debug/entitymgr.cpp (placeholder names; MERGE ITEM: added by batch p1_dbg) ----
+// ---- src/debug/entitymgr.cpp ----
 #include "core/defs.h"
 class CB3World;
 struct CIdList;
@@ -34,24 +32,23 @@ int   __cdecl   VehicleDistanceQSortCallback(const void *a, const void *b);     
 bool  EntityMgr_ClearBuffers(void *buf);                           // 0x1AB5F0 (buf=EDX)
 
 void EntityMgr_InitBuffers(void *p);        // 0x1A99F0 (p=EBX)
-// 0x1A9930, the constructor of the whole manager object: SEntityLayout in debug/entitylayout.h (q30x).
+// 0x1A9930, the constructor of the whole manager object: SEntityLayout in debug/entitylayout.h.
 
-// ---- added by batch p2_dbg (placeholder names) ----
+// ---- drawing the track and the cars ----
 class CWorldStream;
 void __stdcall DrawLightChainA(CWorldStream *ws, int a, int b, bool all);   // 0x1AD510
 void __stdcall DrawLightChainB(CWorldStream *ws, int a, int b, bool all);   // 0x1AD5E0
 void EntityMgr_DrawDebugBuffer(CB3World *mgr);                          // 0x1ACD20 (mgr=EAX)
 void EntityMgr_ResetEffects(CB3World *mgr);                             // 0x1AABD0 (mgr=ESI)
 void WorldStream_CullBlocks(void *self);                                  // 0x1AD6B0 (self=EAX)
-void __stdcall EntityMgr_RenderRaceCars(CB3World *mgr, int player, int view);   // 0x1AAF00 (stack, ret 0xC; p435)
-void __stdcall EntityMgr_RenderStreamLit(CWorldStream *stream);           // 0x1AD7A0 (stack, ret 4; p435)
+void __stdcall EntityMgr_RenderRaceCars(CB3World *mgr, int player, int view);   // 0x1AAF00 (stack, ret 0xC)
+void __stdcall EntityMgr_RenderStreamLit(CWorldStream *stream);           // 0x1AD7A0 (stack, ret 4)
 
-// ---- added by batch p466_dbg ----
+// The track's sections, once for a face of the environment cube and once for the decals.
 class CWorldStream;
 void __stdcall RenderStreamCube(CWorldStream *stream);                    // 0x1ADA40 (stack, ret 4)
 void __stdcall RenderStreamDecals(CWorldStream *stream);                // 0x1ADD60 (stack, ret 4)
 
-// ---- added by batch p433_dbg ----
 // The crash-prop table (0x737674): matrices plus, per stream section, the props still standing.
 struct CMatrix;
 struct SCrashProp { unsigned short matrix; unsigned char type; unsigned char state; };   // state 2 = knocked loose

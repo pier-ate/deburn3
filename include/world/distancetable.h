@@ -1,9 +1,9 @@
-// Cumulative-distance tables used by world streaming / traffic (wave 1, world_011/world_012).
+// How far along a lane each of its points lies, to turn a place on the lane (a point number with a fraction, the "parameter")
+// into metres and back. Used by the traffic.
 //
 // A table holds `count` 8-byte entries; entry k is the distance covered at parameter k + 1 (the
-// distance at parameter 0 is 0). Owners hold a pointer to the table as their first member; the
-// traffic callers (0x1A5CEE, 0x1A62AE, 0x1A6AD6) pass records from the 0x4C-byte array at
-// 0x0060EC2C (inside the world object at 0x0060EA00). Names are placeholders.
+// distance at parameter 0 is 0). Owners hold a pointer to the table as their first member: the
+// traffic paths, 0x4C bytes each, at 0x0060EC2C (inside the world object at 0x0060EA00).
 #ifndef WORLD_DISTANCETABLE_H
 #define WORLD_DISTANCETABLE_H
 
@@ -16,22 +16,24 @@ struct CDistanceEntry
 struct CVec4;
 
 // Per point of a traffic path: the two lane-edge vertices (indices into the path's points) that
-// bound the lane there (read by the traffic axles, world_009).
+// bound the lane there (read by the traffic axles).
 struct CPathEdge
 {
     unsigned short left;
     unsigned short right;
 };
 
+// The table of one lane.
 struct CDistanceTable
 {
-    CPathEdge      *edges;              // +0x00 one per point (world_009)
+    CPathEdge      *edges;              // +0x00 one per point
     CDistanceEntry *entries;            // +0x04
     int             m_08;
-    CVec4          *points;             // +0x0C lane-edge vertices (world_009)
+    CVec4          *points;             // +0x0C lane-edge vertices
     int             count;              // +0x10
 };
 
+// The owner of a table: the conversions between parameter and distance.
 struct CDistancePath
 {
     CDistanceTable *m_table;            // +0x00

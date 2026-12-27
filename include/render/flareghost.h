@@ -1,5 +1,5 @@
-// The lens flare's ghosts (q37x: from render_006.cpp, whose DrawFlare reads the table; the table itself lies among the constants of row 65,
-// src/render/render_r065.cpp).
+// The lens flare's ghosts: the row of spots across the screen. DrawFlare in render_006.cpp reads the table, which stands in
+// src/render/render_r065.cpp.
 #ifndef RENDER_FLAREGHOST_H
 #define RENDER_FLAREGHOST_H
 

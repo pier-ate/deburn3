@@ -1,4 +1,4 @@
-// The single race (C_vt_003A9170), also the base of other offline modes: from the intro over the race to the results.
+// The crash mode for one player (C_vt_003A9170), also the base of the other crash modes: from the intro over the run to the results.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -125,7 +125,7 @@ void ReturnToFrontEnd();                // 0x00023BD0
 bool __stdcall Func_72A30(void *screen);    // 0x00072A30
 
 // FUNCTION: 0x00026050 ?V02@C_vt_003A9170@@UAEXXZ
-// Slot 2 of the single-race modes. State 1: with the intro flag (m_50) the music switches to mode 6
+// Slot 2 of the crash modes, once per frame. State 1: with the intro flag (m_50) the music switches to mode 6
 // and, once the front end has released the flows, the race starts (state 2); without it the front
 // end screen is left when the music state is 13. State 2: music mode 6, then the view flag.
 // State 3: arms the racers' timers (3 s) and ends the race once every local racer has finished

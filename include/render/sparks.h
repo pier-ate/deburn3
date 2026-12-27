@@ -1,11 +1,11 @@
 // Scrape trails: the bright streaks a car leaves when it grinds along a wall or another car
-// (texture "fxscrape"; src/render/sparks.cpp, 0x44BF0-0x458C0). The same design as the skid marks
+// (texture "fxscrape"; src/render/sparks.cpp). The same design as the skid marks
 // (render/skids.h), cut down to one type and 32 trails: each trail owns two 16-point lists, adds
 // points to one and draws the other, and they swap every frame.
 //
 // The manager lives inside the effects object at +0x5B9B0 (built by 0x17E8A0, initialised by
 // 0x17F110, updated by 0x17F290, drawn by 0x17F770); points are added from the car-contact code
-// (0x185360, 0x185E70, 0x1866F0). Names are placeholders.
+// (0x185360, 0x185E70, 0x1866F0).
 #ifndef RENDER_SPARKS_H
 #define RENDER_SPARKS_H
 
@@ -24,8 +24,7 @@ enum
 };
 
 // The one scrape type (0x0054F1A0, 0x40 bytes), filled in by the manager's constructor.
-// 16-aligned (g_scrapeTypes 0x0054F1A0): DrawScrapes reads colour/endColour with movaps. A
-// __declspec(align(16)) on the /GL variable definition alone was not kept by the LTCG link (mvp_loop57 r3).
+// The 16-byte alignment must stand on the type: on the variable alone it gets lost, and DrawScrapes needs it.
 struct __declspec(align(16)) CScrapeType
 {
     CVec4     colour;                   // +0x00 RGBA (0-1; x = red .. w = alpha) when new
@@ -116,6 +115,7 @@ struct CScrapeStack
 
 struct CScrapeEmitter;
 
+// All scrape trails.
 struct CScrapeMgr
 {
     CScrape          trails[SCRAPE_MAX_TRAILS];         // +0x0000
@@ -129,8 +129,8 @@ struct CScrapeMgr
     void     Update();                  // 0x44D70 (this in EBX)
     CScrape *Alloc(int type);           // 0x44E10 (this in ESI, type in EBX)
     void     Render();                  // 0x44E70 (this in EBX)
-    // 0x44EF0: this in EDX, emitter in EDI, the rest on the stack (ret 0x10). A member of the manager, not of the
-    // emitter: the callers set up EDI before EDX (h4b: 0x186030).
+    // 0x44EF0: this in EDX, emitter in EDI, the rest on the stack (ret 0x10). Must stay a member of the
+    // manager, not of the emitter, for 0x186030.
     void     AddPoint(CScrapeEmitter *emitter, const CVec4 &pos, const CVec4 &normal, int type, const CMatrix *mat);
 };
 

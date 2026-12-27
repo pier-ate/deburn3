@@ -2,14 +2,9 @@
 // 16-byte aligned. Rows 0-2 hold the rotation; row 3 the translation. Vectors are row vectors
 // (v' = v * M), so `a * b` applies a first, then b.
 //
-// All methods are header inlines; out-of-line copies sit at 0x116E0-0x11E4F
-// (see src/core/vec4.cpp). The returned-by-value matrix is built in a local and block-copied to
-// the return slot (rep movsd): VC 7.1 has no NRVO.
-//
-// operator* and operator*= are hand-written SSE inline asm. Because the asm names `this` and `b`,
-// they keep the standard __thiscall convention (this in ECX, spilled to a stack slot for the asm;
-// hidden return pointer and b on the stack, ret 8), unlike the compiler-written methods, which get
-// LTCG register conventions. operator*= repeats the asm instead of calling operator*.
+// All methods are header inlines; the game's separate copies sit at 0x116E0-0x11E4F (see src/core/vec4.cpp).
+// operator* and operator*= are SSE inline asm in the original too; operator*= repeats the asm instead of
+// calling operator*.
 #ifndef CORE_MATRIX_H
 #define CORE_MATRIX_H
 
@@ -191,13 +186,12 @@ struct __declspec(align(16)) CMatrix
         float c = Cos(rad);
         float t = 1.0f - c;
 
-        // w7a: frame = the game's. diag is the n*n local reused (its slot, not the negation's) and `ns`
-        // is its own local (`n *= s` in place made n the highest-count slot: the 96 layout).
+        // diag holds n * n first, and `ns` is a local of its own: both must stay so for the order on the stack.
         CVec4 diag = n * n;
         diag = -diag + 1.0f;
         diag *= t;     // t * (1 - n^2) = 1 - (c + t n^2)
         CVec4 cross;
-        // h15c: all three products are computed before the first store (37 -> 0)
+        // all three products must be computed before the first store
         SetXYZ(cross, n.z * n.y, n.z * n.x, n.x * n.y);
         cross *= t;
         CVec4 ns = n * s;
@@ -227,8 +221,7 @@ struct __declspec(align(16)) CMatrix
     }
 
     // 0x00011B10: rotation part to a unit quaternion (x, y, z, w), Shoemake's method.
-    // (i1p) The elements are read through the by-value accessors: VC then keeps the written order of the sums, which
-    // it canonicalises for plain member or array reads (6 -> MATCH).
+    // The elements must be read through GetX() .. GetW(): that keeps the written order of the sums.
     void GetQuat(CVec4 &q) const
     {
         float trace = row[0].GetX() + row[1].GetY() + row[2].GetZ();
@@ -284,20 +277,16 @@ struct __declspec(align(16)) CMatrix
         }
     }
 
-    // 0x000FF270 (this=ESI; src/net/C_vt_003AC6E8.cpp): re-orthonormalises the rotation rows. A member, not a
-    // free Orthonormalise(CMatrix *): after a member call VC re-leas a local matrix's address for the next use, as
-    // the game's callers 0x16003A / 0x15CDC2 / 0x160666 do (esc562, esc564).
+    // 0x000FF270 (src/net/C_vt_003AC6E8.cpp): makes the rotation rows unit length and perpendicular again. Must be a
+    // member (the callers show it, 0x16003A, 0x15CDC2, 0x160666).
     void Orthonormalise();
 };
 
-// 0x00011B10 with the game's call set-up order: the matrix (EAX) is computed BEFORE the quaternion
-// out pointer (ECX), i.e. the matrix is declared after q (a member's `this` is always set up last).
-// Same body as CMatrix::GetQuat (match_m35: CChildGroup::Activate 0x1C8770).
+// CMatrix::GetQuat (0x00011B10) as a free function, for callers that work out the matrix's address before the
+// quaternion's (CChildGroup::Activate 0x1C8770). The body must stay the same: the linker joins the two.
 inline void GetQuatOf(CVec4 &q, const CMatrix &mat)
 {
-    // q4x: the elements through the accessors, as in GetQuat. The two bodies are then the same code and the linker folds
-    // them; with array elements (12 rows off) the final link had both. q17x: and mat.row written out at each place: a local
-    // pointer to it still left a second copy.
+    // mat.row must be written out at each place, with the accessors: otherwise the two bodies differ and are not joined.
     float trace = mat.row[0].GetX() + mat.row[1].GetY() + mat.row[2].GetZ();
     if (trace > 0.0f) {
         float s = Sqrt(trace + 1.0f);
@@ -376,9 +365,7 @@ inline CVec4 QuatUp(const CVec4 &q)
     return r;
 }
 
-// 0x00013CA0 (app_001): p * m for a point (w ignored): x*right + pos + y*up + z*at. SSE inline
-// asm that names m and p, so both stay on the stack (cdecl) and the result goes through a local
-// copied out with integer moves; return slot in EAX.
+// 0x00013CA0: p * m for a point (w ignored): x*right + pos + y*up + z*at. Inline asm in the original too.
 inline CVec4 TransformPoint(const CMatrix &m, const CVec4 &p)
 {
 #if defined(_M_IX86)
@@ -410,11 +397,10 @@ inline CVec4 TransformPoint(const CMatrix &m, const CVec4 &p)
 #endif
 }
 
-// dst[i] = src[i].xyz * m (with translation) for i < count, in SSE asm: the body of render_008's
-// TransformPointsSSE 0x38C00, which the game also inlines (matrix rows in XMM4-XMM7, `dec ecx; jnz`
-// loop over ESI/EDI, the pointers read from EBP-frame locals): 0x1170B0 (MATCH), 0x156F20, 0x3AAD0,
-// 0x107950, 0x11AC30 and twice in 0x1239C0 (esc120). dst may be src (in place).
-// HAND-ASM: Criterion's inline asm (the loop shape and XMM4-XMM7 pinning are not VC 7.1 output).
+// dst[i] = src[i].xyz * m (with translation) for i < count; dst may be src. The body of TransformPointsSSE
+// 0x38C00 (render_008), which the game also expands in 0x1170B0, 0x156F20, 0x3AAD0, 0x107950, 0x11AC30 and
+// twice in 0x1239C0.
+// HAND-ASM: Criterion's own inline asm, not compiler output.
 inline void TransformPointsInline(const CMatrix *m, CVec4 *dst, const CVec4 *src, int count)
 {
 #if defined(_M_IX86)
@@ -452,8 +438,7 @@ inline void TransformPointsInline(const CMatrix *m, CVec4 *dst, const CVec4 *src
 #endif
 }
 
-// 0x00031330 (radialblur): p * m for a direction (no translation): x*right + y*up + z*at. Same shape
-// as TransformPoint without the translation add (cdecl, matrix and vector on the stack, slot in EAX).
+// 0x00031330: p * m for a direction (no translation): x*right + y*up + z*at.
 inline CVec4 TransformDirection(const CMatrix &m, const CVec4 &p)
 {
 #if defined(_M_IX86)
@@ -484,19 +469,17 @@ inline CVec4 TransformDirection(const CMatrix &m, const CVec4 &p)
 #endif
 }
 
-// A unit quaternion (x, y, z, w). Was include/race/quat.h.
+// A unit quaternion (x, y, z, w): a rotation.
 struct CQuat : CVec4
 {
     CQuat() {}
     CQuat(__m128 m) : CVec4(m) {}
 
-    // 0x00013D10 (app_001): the rotation matrix (rows as QuatRight, QuatUp and the at row; w and
-    // the translation row are left unset). this (q) in EDX, return slot in EAX. As a member, callers
-    // set up the slot pointer first (`lea eax,[slot]; lea edx,[q]`, 0x13E64 and 0x166F03); the
-    // former free function QuatToMatrix(q) set up EDX first.
+    // 0x00013D10: the rotation matrix (rows as QuatRight, QuatUp and the at row; w and the translation row
+    // are left unset). Must be a member (its callers show it).
     CMatrix ToMatrix() const
     {
-        // matching (k2v): the nine products by name through the by-value accessors, then the rows in order
+        // first the nine products, each a named local read through the accessors, then the rows: needed for the code
         CVec4 s = *this * SQRT2;
         float xx = s.GetX() * s.GetX();
         float xy = s.GetX() * s.GetY();
@@ -521,20 +504,17 @@ struct CQuat : CVec4
     }
 };
 
-// A rotation (unit quaternion) and a position. Placeholder name.
+// A rotation (unit quaternion) and a position.
 struct CQuatPos
 {
     CQuat rot;                          // +0x00
     CVec4 pos;                          // +0x10
 
-    // 0x00013E50 (app_001): this in EAX, return slot pushed (ret 4). NOT inline: defined in
-    // src/app/app_001.cpp. All 17 game call sites call it (0x162A41, 0x1C8A79, 0x156DC8, ...);
-    // as a header inline, LTCG inlines it into small callers. Harnesses whose targets call it
-    // link the definition (harness/<tu>.app001.cpp includes src/app/app_001.cpp).
+    // 0x00013E50: rotation and translation as a matrix. Must not be inline: all 17 places in the game call it.
+    // Defined in src/app/app_001.cpp.
     CMatrix ToMatrix() const;
 
-    // The inverse: rotation part to the quaternion, translation copied (inlined into
-    // CChildGroup::Activate 0x1C8770; was cg1/childgroup.h's QuatPosFromMatrix).
+    // The inverse: rotation part to the quaternion, translation copied (used by CChildGroup::Activate 0x1C8770).
     void FromMatrix(const CMatrix &m)
     {
         GetQuatOf(rot, m);

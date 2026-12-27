@@ -1,5 +1,5 @@
 // The online account-entry screen C_vt_003ABFAC (g_screenMgr+0x4DF0..., src/frontend/online/
-// C_vt_003ABFAC.cpp, 0x90FC0-0x92160). Layout from the member offsets in 0x90FC0 / 0x919F0.
+// C_vt_003ABFAC.cpp, 0x90FC0-0x92160).
 #ifndef FRONTEND_ONLINE_SCREENS_C_VT_003ABFAC_H
 #define FRONTEND_ONLINE_SCREENS_C_VT_003ABFAC_H
 
@@ -27,7 +27,7 @@ public:
     unsigned short *m_name;             // +0x4C the name as UTF-16 (filled from the entry widget's text)
     char  m_state;                      // +0x50 0: browse, 1: confirm, 2: wait, 3: prompt
     char  m_flag;                       // +0x51
-    char  m_pad52[0x58 - 0x52];         // (p5x: up to the next screen of g_screenMgr)
+    char  m_pad52[0x58 - 0x52];         // (up to the next screen of g_screenMgr)
 };
 
 #endif

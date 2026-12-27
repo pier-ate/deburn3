@@ -1,5 +1,5 @@
-// Per-player engine DSP filters and the settings that drive them (camera_008, 0x159240).
-// Vehicle audio despite the directory. Placeholder names.
+// The sound filter of a car's engine, one per player, and the settings that drive it (src/camera/camera_008.cpp). Nothing to do
+// with cameras.
 #ifndef CAMERA_ENGINEDSP_H
 #define CAMERA_ENGINEDSP_H
 
@@ -7,9 +7,8 @@
 #include "audio/dspfilter.h"
 
 // One player's filter slot: 0x74 bytes, two of them at 0x00411CD8 (= manager 0x411C20 + 0xB8;
-// dspfilter.h's "+0xB8 and +0x12C"). The union names fields audio/dspfilter.h keeps as padding.
-// TODO(merge): CDspFilter is really 0x74 bytes with m_mix (+0x38), m_driveFixed (+0x44) and
-// m_mixFixed (+0x48); fold these into it and drop the union.
+// dspfilter.h's "+0xB8 and +0x12C"). The union names fields that audio/dspfilter.h's
+// CDspFilter keeps as padding.
 struct SDspFilterSlot
 {
     union {
@@ -29,8 +28,8 @@ struct SDspFilterSlot
 // The engine DSP block at 0x00411C20 (0x1526A0 creates its filters).
 struct CEngineDsp
 {
-    void Init(void *effects);           // 0x001526A0 (this=ESI, effects=EAX): creates the two filters (p21_aud)
-    void Func_152720();                 // 0x00152720 (this=ESI): moves both players' filter handles to the slot car's position (p96_aud)
+    void Init(void *effects);           // 0x001526A0 (this=ESI, effects=EAX): creates the two filters
+    void Func_152720();                 // 0x00152720 (this=ESI): moves both players' filter handles to the slot car's position
     char           pad00[0xB8];
     SDspFilterSlot m_filters[2];        // +0xB8 one per player (0x411CD8)
 };
@@ -48,7 +47,7 @@ struct SDspSettings
     float m_params[13];                 // +0x20 SetParam ids 0..12
 };
 
-// RenderWare-side DSP calls (cdecl, outside LTCG; placeholder names, p96_aud).
+// Calls into RenderWare Audio (cdecl). The names are ours.
 struct CVec3f;
 extern "C" void RwDspSetPosition(int handle, const CVec3f *pos);   // 0x0020BC00
 extern "C" void RwDspSetValue(int handle, int value);               // 0x0020BCB0

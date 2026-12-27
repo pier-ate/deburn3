@@ -1,7 +1,6 @@
 // The vehicle database built from pveh/vlist.bin (loaded by 0x15F10; class table 0x157300).
-// Vehicles are named by 64-bit base-40 IDs (CgsID, see subsystems.md 5.7). Groups hold classes
-// (TSPC, TRAF, HEVY, ... ), classes hold vehicles. Placeholder names; only the fields used by the
-// lookups in vehiclelist.cpp are known.
+// Vehicles are named by 64-bit base-40 IDs (CgsID). Groups hold classes
+// (TSPC, TRAF, HEVY, ... ), classes hold vehicles. Only the fields used by the lookups in vehiclelist.cpp are known.
 #ifndef ASSETS_VEHICLEDB_H
 #define ASSETS_VEHICLEDB_H
 
@@ -60,8 +59,8 @@ inline int VehicleIdIndex(CgsID id)
     return -1;
 }
 
-// 0x00157720 (cdecl; src/assets/assets_008.cpp). A plain function, not VehicleIdIndex's out-of-line
-// copy: its callers know which registers it leaves alone (f40a).
+// 0x00157720 (cdecl; src/assets/assets_008.cpp). Must stay a plain function next to VehicleIdIndex, which
+// does the same: its callers rely on the registers it leaves alone.
 int FindVehicleIndex(CgsID id);
 
 // 0x157940 (src/assets/assets_010.cpp, `inline` there): whether g_vehicleIds[entry] belongs

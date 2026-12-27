@@ -1,12 +1,13 @@
-// Convex collision hulls and the hull-vs-hull contact generator (vehicle_004, 0x10A9D0-0x10C3B0).
-// Placeholder names: the hull layout is the one the debug drawers also read (assets/skeldebug.h's
-// CSkeleton, vehicle/debugdisplay.h's CDebugHull).
+// Convex collision hulls and the test of two hulls against each other (src/vehicle/vehicle_004.cpp,
+// 0x10A9D0-0x10C3B0). The debug drawing reads the same hulls as CSkeleton (assets/skeldebug.h) and CDebugHull
+// (vehicle/debugdisplay.h).
 #ifndef VEHICLE_COLLISIONHULL_H
 #define VEHICLE_COLLISIONHULL_H
 
 #include "core/vec4.h"
 #include "core/matrix.h"
 
+// A convex body: its planes, vertices and edges.
 struct CHull
 {
     int             pad00;
@@ -17,11 +18,11 @@ struct CHull
     unsigned char   numVerts;           // +0x18
     unsigned char   numPlanes;          // +0x19
     unsigned char   numEdges;           // +0x1A
-    // p255_veh: 0x00156510 (assets/hull.h declares the full box builder on its own view of this struct)
+    // 0x00156510 (assets/hull.h declares the full box builder on its own view of this struct)
     void MakeBox(const struct CHullVec &mn, const struct CHullVec &mx);
 };
 
-// A rigid body as the contact generator sees it (placeholder; only the fields it reads).
+// A rigid body as the contact generator sees it (only the fields it reads).
 struct CCollisionBody
 {
     char           pad000[0x70];
@@ -66,10 +67,7 @@ struct CCollisionPair
 // Clips a list of line segments (consecutive vertex pairs) against a plane, keeping the part with
 // dot(plane.xyz, p) <= plane.w. 0x0010C220: plane in ECX, vertex count in EDX, dst and src on the
 // stack (caller-pop). Returns the number of vertices written.
-// 0x10C220: plane=ECX, count=EDX, dst/src on the stack (caller-pop). esc224: declared with the register
-// params after the stack ones; the caller ClipSegmentsToPlanes 0x10C0D0 113 -> 59 (orders with count or
-// plane after dst/src all 59; (plane, count, dst, src) and (count, plane, dst, src) 113). The callee
-// itself still takes plane=EAX/count=ECX (its n=0 result is not yet in EAX at entry): 160 either way.
+// plane and count must come after dst and src.
 int ClipSegmentsByPlane(CVec4 *dst, const CVec4 *src, const CVec4 *plane, int count);
 
 // 0x0010C0D0: src in EAX, count in EDX, out, planes and numPlanes on the stack (caller-pop). Returns the number kept.
@@ -86,8 +84,8 @@ float ClipRayToHull(int *plane, const CVec4 *dir, const CHull *hull, const CVec4
 bool GenerateContacts(CCollisionPair *pair);
 // 0x0010A9D0: pair and flag on the stack, body A in EDX, body B in ECX.
 bool SetupPair(CCollisionPair *pair, bool flag, CCollisionBody *a, CCollisionBody *b);
-// 0x0010AAD0: pair in EAX, body in ECX. Returns BuildContactManifold's hit flag (AL; 0x109EA0 stores it
-// at car +0x212, esc466).
+// 0x0010AAD0: pair in EAX, body in ECX. Returns BuildContactManifold's hit flag (0x109EA0 stores it
+// at car +0x212).
 bool SetupPairFromBody(CCollisionPair *pair, CCollisionBody *body);
 
 // Appends the edges of `hull` whose endpoints both lie on the positive side of `axis` (using the
@@ -103,8 +101,7 @@ void HullPointsCentre(CVec4 *centre, const CVec4 *pts, int count);
 // Min, max and centre of `count` points (0x0010B400: points in EAX, count in ECX, 3 outputs on the stack).
 void HullPointsBounds(CVec4 *centre, CVec4 *mn, CVec4 *mx, const CVec4 *pts, int count);
 
-// Componentwise min/max in inline asm; the operand addresses are spilled and reloaded into ESI/EDI
-// (the same shape as core/vec4.h's Lerp), and the result goes through a stack slot.
+// Componentwise min/max, written in inline assembly in the original as well.
 inline CVec4 Vec4Min(const CVec4 &a, const CVec4 &b)
 {
 #if defined(_M_IX86)

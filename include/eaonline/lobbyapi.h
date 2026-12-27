@@ -1,10 +1,9 @@
-// EA online SDK: LobbyApi, the lobby connection object (.text 0x215A30-0x219020, config/tu_split_eaonline.csv ea5).
-// Non-/GL C (tools/srcsets.py). Only the fields ea2b read are named.
+// EA online SDK: LobbyApi, the lobby connection object (0x215A30-0x219020).
 #ifndef EAONLINE_LOBBYAPI_H
 #define EAONLINE_LOBBYAPI_H
 
 #include "eaonline/lobbylist.h"
-#include "eaonline/lobbyroom.h"         // LobbyApiRoomT (p8x)
+#include "eaonline/lobbyroom.h"         // LobbyApiRoomT
 #include "eaonline/eaonline_221e80.h"   // EaTableT, EaCacheT
 #include "eaonline/protoaries.h"        // ProtoAriesT
 
@@ -14,7 +13,7 @@ extern "C" {
 
 struct LobbyApiT;
 
-// what a handler / list callback / request callback receives (ea8e)
+// what a handler / list callback / request callback receives
 typedef struct LobbyApiEventT
 {
     int iId;                    // +0x00 request id (LobbyApiRequest's result), 0 for unsolicited events

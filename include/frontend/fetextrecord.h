@@ -1,9 +1,7 @@
-// A 0x50-byte front-end text/sprite record (placeholder name and fields). Copied with a
-// user-written, non-inline operator= (0x00075950 in screens_008.cpp, this=EAX, source=ECX; a
-// compiler-generated one would be inlined everywhere under /Ob1), called from
+// A 0x50-byte front-end text/sprite record. Must keep its own assignment operator, which copies member by member
+// (0x00075950 in screens_008.cpp, this=EAX, source=ECX); called from
 // 0x759F0 (template 0x0056D850 into 0x0056C8F0), 0x96FE0 (into the array at 0x0056C850) and
-// 0xCF5F9 (into a local). It copies member by member: movaps for the vectors, dword moves for the
-// rest.
+// 0xCF5F9 (into a local).
 #ifndef FRONTEND_FETEXTRECORD_H
 #define FRONTEND_FETEXTRECORD_H
 

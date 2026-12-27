@@ -1,5 +1,5 @@
-// EA online SDK: BuddyApi, the public layer of the buddy (messenger/presence) client (.text 0x210DE0-0x213000,
-// config/tu_split_eaonline.csv ea1). Non-/GL C (tools/srcsets.py). The game's view of the API is
+// EA online SDK: BuddyApi, the public layer of the buddy (messenger/presence) client (0x210DE0-0x213000).
+// The game's view of the API is
 // include/cg1/buddyclient.h (opaque BuddyApiRefT / BuddyRosterT); this is the library's own layout.
 #ifndef EAONLINE_BUDDYAPI_H
 #define EAONLINE_BUDDYAPI_H
@@ -8,7 +8,7 @@
 extern "C" {
 #endif
 
-// (p1x) the bits of BuddyRecT::uFlags that say what the user is to us; a request sets or clears one of them (iFlags).
+// the bits of BuddyRecT::uFlags that say what the user is to us; a request sets or clears one of them (iFlags).
 // The meanings come from the game's own texts for them: its menu for a user (0x95510: "REVOKE FRIEND REQUEST", "ADD AS
 // FRIEND", ..) and the prompts of the actions (0x942B0 "Blocking messages..", 0x944B0, 0x94690).
 enum
@@ -22,7 +22,7 @@ enum
     BUDDY_NO_REPLY = 0x2000000      // a chat message from it had NOREPLY=1: 0x2120C0, 0x2129F0 and 0x211DA0 return -2
 };
 
-// (p1x) more bits of BuddyRecT::uFlags: the game invite between the user and the buddy, also the change code of a
+// more bits of BuddyRecT::uFlags: the game invite between the user and the buddy, also the change code of a
 // 'ginv' event. The client (BuddyClientApplyFlags 0x21DA70) makes four of them from the Xbox friend flags named here.
 enum
 {
@@ -37,7 +37,7 @@ enum
                       | BUDDY_GAME_RECEIVED | BUDDY_GAME_TIMEOUT
 };
 
-// (p1x) a buddy to be added with BUDDY_TEMP as soon as the connection is up (the elements of BuddyApiT::pWaiting)
+// a buddy to be added with BUDDY_TEMP as soon as the connection is up (the elements of BuddyApiT::pWaiting)
 typedef struct BuddyWaitT
 {
     char aName[0x24];               // +0x00 (0x21 bytes are copied)
@@ -45,10 +45,9 @@ typedef struct BuddyWaitT
 } BuddyWaitT;                       // 0x28 bytes
 
 // Record of one buddy (the roster entry's payload); a name string starts it.
-// 8-aligned (ea11e: callers with a BuddyRecT local align their frame, `and esp,-8`, 0x211960 / 0x211DA0 / 0x2125F0,
-// and so do the client's 0x21D550 / 0x21E6E0 / 0x21E8C0); ea14e: the fields are written by BuddyClientParsePresence
-// 0x21CCF0, which leaves no room for the 8-byte member ea11e guessed at +0xE8, so the 8-byte member shares +0x100
-// with pEntry (`__declspec(align(8))` cannot be used: BuddyRecT is passed by value, error C2719).
+// Must have an 8-byte member: the functions with a BuddyRecT local (0x211960 / 0x211DA0 / 0x2125F0, 0x21D550 /
+// 0x21E6E0 / 0x21E8C0) align it to 8. It shares +0x100 with pEntry, because BuddyClientParsePresence 0x21CCF0 uses the
+// rest. `__declspec(align(8))` does not compile here: BuddyRecT is passed by value.
 typedef struct BuddyRecT
 {
     char aName[0x21];               // +0x00 user name
@@ -71,6 +70,7 @@ typedef struct BuddyRecT
 
 struct BuddyApiT;
 
+// A buddy in the roster, with the messages from it that have not been read.
 typedef struct BuddyEntryT
 {
     BuddyRecT *pRec;                // +0x00
@@ -98,6 +98,7 @@ typedef struct BuddyMsgT
     const char *pText;              // +0x14 tagged record
 } BuddyMsgT;
 
+// The API's state: the connection, the roster, the game's callbacks and the limits the server gave.
 typedef struct BuddyApiT
 {
     void *(*pAlloc)(int iSize);     // +0x00 allocator (DirtyMemAlloc 0x1B9070)
@@ -146,7 +147,6 @@ typedef struct BuddyApiT
 } BuddyApiT;                        // 0xC8 bytes
 
 
-// ea-w02
 const char *BuddyRosterName(BuddyEntryT *pEntry);                       // 0x211310
 const char *BuddyGetPresence(BuddyEntryT *pEntry);                      // 0x211380
 void BuddyApiSetSort(BuddyApiT *pApi, void *pSort);                     // 0x211680
@@ -163,14 +163,12 @@ int BuddyRosterKind(BuddyEntryT *pEntry);                               // 0x211
 int BuddyRosterState(BuddyEntryT *pEntry);                              // 0x2113B0
 int BuddyApiRosterCount(BuddyApiT *pApi);                               // 0x2115F0
 
-// ea-w03
 void BuddyApiSetUnk10(BuddyApiT *pApi, int iValue);                     // 0x210E50 (0 stores -1)
 int BuddyApiRemove(BuddyApiT *pApi, const char *pName);                 // 0x2120A0
 int BuddyApiSetStateCallback(BuddyApiT *pApi, BuddyApiCallbackT pCb, void *pUser); // 0x211250
 void BuddyApiDisconnect(BuddyApiT *pApi);                               // 0x211BC0
-void BuddyApiNotifyReady(BuddyApiT *pApi);                              // 0x210E70 (placeholder: event 5 to the event callback)
+void BuddyApiNotifyReady(BuddyApiT *pApi);                              // 0x210E70 (event 5 to the event callback)
 int BuddyApiUnmute(BuddyApiT *pApi, const char *pName, BuddyApiCallbackT pCb, void *pUser); // 0x211D70
-// ea4a
 int BuddyRosterCompare(int iCtxA, int iCtxB, BuddyRecT *pA, BuddyRecT *pB);                  // 0x211B40
 int BuddyApiAnswerFriend(BuddyApiT *pApi, const char *pName, int iAnswer, BuddyApiCallbackT pCb, void *pUser); // 0x211E70
 unsigned int BuddyRosterClearFlags(BuddyEntryT *pEntry);               // 0x2117A0 (game header: BuddyRosterGetFlags; returns the masked flags)
@@ -183,7 +181,6 @@ void BuddyRosterFree(BuddyEntryT *pEntry);                              // 0x211
 int BuddyApiSetProduct(BuddyApiT *pApi, const char *pTitle, int iSku, const char *pLocale); // 0x211220
 BuddyEntryT *BuddyApiGetRoster(BuddyApiT *pApi, int iIndex);            // 0x2115C0
 
-// ea-w04
 BuddyEntryT *BuddyApiFind(BuddyApiT *pApi, const char *pName);          // 0x211580
 int BuddyApiRemoveFriend(BuddyApiT *pApi, const char *pName, BuddyApiCallbackT pCb, void *pUser); // 0x212A50
 int BuddyApiUpdate(BuddyApiT *pApi);                                    // 0x211690
@@ -192,14 +189,13 @@ void BuddyApiDestroy(BuddyApiT *pApi);                                  // 0x211
 BuddyApiT *BuddyApiCreate(const char *pProduct, const char *pVersion);  // 0x212F60
 int BuddyApiSetPresence(BuddyApiT *pApi, int iPresence);                // 0x211750
 int BuddyRosterIsTemp(BuddyEntryT *pEntry);                           // 0x211C80
-int BuddyApiProbeAll(BuddyApiT *pApi);                                  // 0x2125A0 (placeholder: sends the four 1/0 combinations)
+int BuddyApiProbeAll(BuddyApiT *pApi);                                  // 0x2125A0 (sends the four 1/0 combinations)
 void BuddyRosterStatusText(BuddyEntryT *pEntry, char *pOut);            // 0x2113F0
 int BuddyApiConnect(BuddyApiT *pApi, int iAddr, int iPort, const char *pUser, const char *pPath); // 0x212FB0
-void BuddyApiHandleMsg(void *pUnused, BuddyMsgT *pMsg, BuddyApiT *pApi); // 0x212E10 (placeholder; message callback shape (a, msg, user))
+void BuddyApiHandleMsg(void *pUnused, BuddyMsgT *pMsg, BuddyApiT *pApi); // 0x212E10 (a message callback)
 void BuddyRosterFreeMsg(BuddyEntryT *pEntry, int iIndex);               // 0x2114B0
 void BuddyApiFreeEntries(BuddyApiT *pApi);                              // 0x210EA0
 
-// ea-w05
 int BuddyApiEventCode(int iCmd);                                        // 0x210DE0 (4cc -> event number)
 int BuddyApiCanRequest(BuddyApiT *pApi, int iFlags);                    // 0x2123D0
 int BuddyApiCountFlag(BuddyApiT *pApi, unsigned int uMask);             // 0x211AD0
@@ -212,7 +208,6 @@ void BuddyApiAddWaiting(BuddyApiT *pApi);                                // 0x21
 void BuddyRosterSetMark(BuddyEntryT *pEntry, int iMark);                // 0x211500
 void BuddyApiReset(BuddyApiT *pApi);                                    // 0x211800
 
-// ea11e (the rest of the module; 0x210F00 is a static of buddyapi.cpp)
 void BuddyApiAddCb(void *pClient, BuddyMsgT *pMsg, BuddyApiT *pApi);    // 0x210F50 request reply callback
 BuddyEntryT *BuddyApiApply(BuddyApiT *pApi, BuddyRecT tOld, BuddyRecT tNew); // 0x211090
 int BuddyRosterOldestMsg(BuddyEntryT *pEntry, int bReadOnly, unsigned int *pTime); // 0x211150

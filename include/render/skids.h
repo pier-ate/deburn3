@@ -1,10 +1,10 @@
 // Skid marks: strips of up to 16 points laid behind the wheels, drawn as immediate-mode triangle
-// strips through the D3D push buffer (src/render/skids.cpp, 0x3B0B0-0x3BFB0).
+// strips through the D3D push buffer (src/render/skids.cpp).
 //
 // The manager lives inside the effects object at +0x3A370 (built by 0x17F110, updated by
 // 0x17F2E0, drawn by 0x17F770). Each skid owns one 16-point slot in each of two point buffers;
 // after drawing, every skid swaps its two slot pointers and the whole live buffer is copied over
-// the other (the GPU may still read the one just drawn). Names are placeholders.
+// the other (the GPU may still read the one just drawn).
 #ifndef RENDER_SKIDS_H
 #define RENDER_SKIDS_H
 
@@ -104,6 +104,7 @@ struct CSkidStack
 
 struct CSkidTrail;
 
+// All skid marks.
 struct CSkidMgr
 {
     CSkidPoint  points[2][SKID_MAX_SKIDS][SKID_MAX_POINTS];   // +0x00000
@@ -136,7 +137,6 @@ void BeginSkids();                                                  // 0x3B6B0
 void EndSkids();                                                    // 0x3B920
 void DrawSkids(const CSkidType *type, CSkid **skids, int count, int typeIndex);    // 0x3BA10 (type in EDI)
 
-// The world clock (members of the object at 0x0060EA00; declared the same way in other headers).
-// g_frameTime / g_worldTime: include/debug/entitymgr.h (the 0x60EA00 object).
+// The world clock, g_frameTime / g_worldTime: include/debug/entitymgr.h (members of the world object at 0x0060EA00).
 
 #endif

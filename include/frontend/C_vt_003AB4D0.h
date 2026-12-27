@@ -1,7 +1,5 @@
-// Widget CB3SatNavComponent (g_widgetMgr+0x70, size 0x9F0): the event / vehicle picker. It lists
-// either career events (g_events) or the unlockable vehicles (g_vehicleIds), split by region
-// (0 = US, 1 = EU, 2 = AS). Only the fields used by widgets_005/widgets_006 are named.
-// Included by include/frontend/widgetmgr.h.
+// CB3SatNavComponent (g_widgetMgr+0x70, size 0x9F0): the World Tour map of one region (0 = US, 1 = EU, 2 = AS), on
+// which the player picks an event (g_events) or a vehicle (g_vehicleIds).
 #ifndef FRONTEND_C_VT_003AB4D0_H
 #define FRONTEND_C_VT_003AB4D0_H
 
@@ -22,62 +20,63 @@ inline CgsID EventFirstId(int event)
     return id;
 }
 
+// The map with its list of entries.
 class CB3SatNavComponent : public CFeWidget
 {
 public:
     void Slot0(int arg);
     void Release();
 
-    bool  NextEntry();                  // 0xE2480 (this on the stack, ret 4; p424_mix: no extra arg, forwards twin of PrevEntry)
-    bool  PrevEntry();                  // 0xE21D0 (this on the stack, ret 4; p423_fe: seeks back to the nearest unlocked entry)
+    bool  NextEntry();                  // 0xE2480 (this on the stack, ret 4): forwards twin of PrevEntry
+    bool  PrevEntry();                  // 0xE21D0 (this on the stack, ret 4): seeks back to the nearest unlocked entry
     int   IndexOfId(int id);            // 0xD84D0 (this EAX, id EDI): position of id in this region's list, -1 = none
-    bool  Func_D8530(int kind, int sel, int b);   // 0xD8530 (this EBX, three stack args, ret 0xC; opens the picker for a page; added p446; p539: returns true, `mov al,1` before the ret)
-    int   Func_D80E0(int region, int slot);   // 0xD80E0 (this, region and slot on the stack, ret 0xC; p384_fron: lists the entries of the region on the slot's course, returns the unlocked count)
+    bool  Func_D8530(int kind, int sel, int b);   // 0xD8530 (this EBX, three stack args, ret 0xC): opens the picker for a page; returns true
+    int   Func_D80E0(int region, int slot);   // 0xD80E0 (this, region and slot on the stack, ret 0xC): lists the entries of the region on the slot's course, returns the unlocked count
     void  RefreshStatus();              // 0xD8400 (this on the stack, ret 4)
     bool  MovePrev();                   // 0xE1130 (this EAX)
     bool  MoveNext();                   // 0xE11F0 (this EAX)
-    void  Rebuild();                    // 0xDD250 (this on the stack, ret 4; not decompiled yet)
+    void  Rebuild();                    // 0xDD250 (this on the stack, ret 4)
     CgsID CurrentTrack();               // 0xE2780 (this EAX)
     CgsID SelectedId();                 // 0xE27E0 (this EAX)
     bool  IsSelectedLocked();           // 0xE2840 (this ECX)
-    void  PlaceBar(float t);            // 0xDD630 (this EDX, t XMM3; p177_fe: positions the selection bar, blend t)
-    void  Func_DDCF0();                 // 0xDDCF0 (this EAX; allocates the five backdrop sprites; p473_fe)
-    void  Func_DE220(float t);         // 0xDE220 (this ESI, t XMM0; not decompiled; p209_fe)
-    void  Func_E1AF0(float t);          // 0xE1AF0 (this EAX, t on the stack, ret 4; p244_fe: moves the two edge sprites to the blended layout point)
-    void  Func_DA910(float t);          // 0xDA910 (this ESI, t on the stack, ret 4; p244_fe: not decompiled)
-    void  Func_E1F10(float dt);         // 0xE1F10 (this EAX, dt on the stack, ret 4; p378_fron: per-state update)
-    void  Func_E12D0(float t, bool flag);   // 0xE12D0 (this EAX, t and flag on the stack, ret 8; p378_fron: not decompiled)
-    void  Func_DAED0();                 // 0xDAED0 (this on the stack, ret 4; p378_fron: not decompiled)
-    void  Func_DD9C0();                 // 0xDD9C0 (this EAX; p378_fron: not decompiled)
-    void  Func_DB4E0();                 // 0xDB4E0 (this on the stack, ret 4; p378_fron: not decompiled)
-    void  Func_E0440(int arg);          // 0xE0440 (this ESI, arg on the stack, ret 4; not decompiled; p209_fe)
-    void  Func_DD850(float dt);         // 0xDD850 (this ESI, dt on the stack, ret 4; p221_fe: moves the selection bar to the new entry, fades the flash colours)
-    void  Init();                       // 0xD7F00 (this EAX; p258_fe)
-    void  Func_E0080(float dt);
-    void  Func_E0E80();                 // 0xE0E80 (this on the stack, ret 4; p374_fron: idle state, frees every heap block)
-    void  Func_DA0B0();                 // 0xDA0B0 (this on the stack, ret 4; not decompiled; p374_fron)
-    void  Func_E09F0();                 // 0xE09F0 (this on the stack, ret 4; not decompiled; p258_fe)
-    void  Func_DF960();                 // 0xDF960 (this EAX; not decompiled; p258_fe)         // 0xE0080 (this ESI, dt XMM0; p258_fe)
-    void  Func_E0250(float dt);         // 0xE0250 (this on the stack, dt XMM0, ret 4; p288_fron: reveal timer update, slides the two slots to the event's track point)
-    void  Func_DF6E0();                 // 0xDF6E0 (this ECX; p370_fron: frees the sprite blocks, parks the picker at the layout point)
-    void  Func_E0740();                 // 0xE0740 (this EBX; not decompiled; p288_fron)
-    void  Func_DC3E0();                 // 0xDC3E0 (this EDI; not decompiled; p288_fron)
-    void  Func_E0CA0();                 // 0xE0CA0 (this EAX; p288_fron: sets up the picker's scale/offset for the current layout box)
-    void  Func_DAC70();                 // 0xDAC70 (this ESI; p366_fron: animates the entries' blink sprites, cues the sound)
-    void  Func_E1CA0(float dt);         // 0xE1CA0 (this and dt on the stack, ret 8; p366_fron: tints the list panel, picks the list it draws)
-    void  UpdateBars(float t);          // 0xDD740 (this EBX, t on the stack, ret 4; p177_fe: fades each entry's bar, then PlaceBar)
+    void  PlaceBar(float t);            // 0xDD630 (this EDX, t XMM3): positions the selection bar, blend t
+    void  Func_DDCF0();                 // 0xDDCF0 (this EAX): allocates the five backdrop sprites
+    void  Func_DE220(float t);         // 0xDE220 (this ESI, t XMM0)
+    void  Func_E1AF0(float t);          // 0xE1AF0 (this EAX, t on the stack, ret 4): moves the two edge sprites to the blended layout point
+    void  Func_DA910(float t);          // 0xDA910 (this ESI, t on the stack, ret 4)
+    void  Func_E1F10(float dt);         // 0xE1F10 (this EAX, dt on the stack, ret 4): per-state update
+    void  Func_E12D0(float t, bool flag);   // 0xE12D0 (this EAX, t and flag on the stack, ret 8)
+    void  Func_DAED0();                 // 0xDAED0 (this on the stack, ret 4)
+    void  Func_DD9C0();                 // 0xDD9C0 (this EAX)
+    void  Func_DB4E0();                 // 0xDB4E0 (this on the stack, ret 4)
+    void  Func_E0440(int arg);          // 0xE0440 (this ESI, arg on the stack, ret 4)
+    void  Func_DD850(float dt);         // 0xDD850 (this ESI, dt on the stack, ret 4): moves the selection bar to the new entry, fades the flash colours
+    void  Init();                       // 0xD7F00 (this EAX)
+    void  Func_E0080(float dt);         // 0xE0080 (this ESI, dt XMM0)
+    void  Func_E0E80();                 // 0xE0E80 (this on the stack, ret 4): idle state, frees every heap block
+    void  Func_DA0B0();                 // 0xDA0B0 (this on the stack, ret 4)
+    void  Func_E09F0();                 // 0xE09F0 (this on the stack, ret 4)
+    void  Func_DF960();                 // 0xDF960 (this EAX)
+    void  Func_E0250(float dt);         // 0xE0250 (this on the stack, dt XMM0, ret 4): reveal timer update, slides the two slots to the event's track point
+    void  Func_DF6E0();                 // 0xDF6E0 (this ECX): frees the sprite blocks, parks the picker at the layout point
+    void  Func_E0740();                 // 0xE0740 (this EBX)
+    void  Func_DC3E0();                 // 0xDC3E0 (this EDI)
+    void  Func_E0CA0();                 // 0xE0CA0 (this EAX): sets up the picker's scale/offset for the current layout box
+    void  Func_DAC70();                 // 0xDAC70 (this ESI): animates the entries' blink sprites, cues the sound
+    void  Func_E1CA0(float dt);         // 0xE1CA0 (this and dt on the stack, ret 8): tints the list panel, picks the list it draws
+    void  UpdateBars(float t);          // 0xDD740 (this EBX, t on the stack, ret 4): fades each entry's bar, then PlaceBar
 
-    // Fields past the named ones, reached by offset until the layout is split further.
+    // Fields past the named ones, reached by offset.
     struct CFeSprite *&ArrowUp()    { return *(struct CFeSprite **)((char *)this + 0x220); }
     struct CFeSprite *&ArrowDown()  { return *(struct CFeSprite **)((char *)this + 0x224); }
     unsigned short &Count()         { return *(unsigned short *)((char *)this + 0x252); }
-    struct CFeFlashSprite *&Spr(int i)  { return ((struct CFeFlashSprite **)((char *)this + 0x18C))[i]; }   // p366_fron
+    struct CFeFlashSprite *&Spr(int i)  { return ((struct CFeFlashSprite **)((char *)this + 0x18C))[i]; }
     struct CFeFlashSprite *&Flash()     { return *(struct CFeFlashSprite **)((char *)this + 0x1BC); }
     int  &SprParent()               { return *(int *)((char *)this + 0x228); }
     bool &Flag8E8()                 { return *(bool *)((char *)this + 0x8E8); }
     float &Clock()                  { return *(float *)((char *)this + 0x9B0); }
     int  &Status(int i)             { return ((int *)((char *)this + 0x2A4))[i]; }
-    struct CFeSpriteSetup *&Bar()   { return *(struct CFeSpriteSetup **)((char *)this + 0x248); }   // p177_fe
+    struct CFeSpriteSetup *&Bar()   { return *(struct CFeSpriteSetup **)((char *)this + 0x248); }
     int  &Active()                  { return *(int *)((char *)this + 0x24C); }
     int  &Field700()                { return *(int *)((char *)this + 0x700); }
     char *EntryRaw(int i)           { return (char *)this + 0xA4 + i * 0x10; }   // 0x10-byte entries, first dword = a pointer to the entry's rect
@@ -111,13 +110,13 @@ public:
     char   m_6cc[0x710 - 0x6CC];
     float  m_710;                       // +0x710
     char   m_714[0x8E4 - 0x714];
-    signed char m_8e4;                  // +0x8E4 state byte (0, 1, 2 blink, 3, 5, 6 parked); esc635: was bool, which made Func_E1CA0's `m_8e4 == 2` / `== 3` always false to the language (C4806; VC7.1 still emitted cmp al,2)
+    signed char m_8e4;                  // +0x8E4 state byte (0, 1, 2 blink, 3, 5, 6 parked)
     bool   m_8e5;
     bool   m_isVehicle;                 // +0x8E6
     char   m_8e7[0x9F0 - 0x8E7];
 };
 // A slide slot of the picker (this+0x40 and this+0x80, 0x10 bytes each): two sprite pointers, the
-// state word and the direction flag (p258_fe).
+// state word and the direction flag.
 struct CPickSlot
 {
     struct CFeSpriteDef *spr0;          // +0x00
@@ -125,7 +124,7 @@ struct CPickSlot
     int   m_08;                         // +0x08
     bool  reverse;                      // +0x0C
 };
-// Sprite helpers of the same TU (0xD6600-0xE21D0). A flash sprite is the 0x40-byte sprite of
+// Sprite helpers (0xD6600-0xE21D0). A flash sprite is the 0x40-byte sprite of
 // the picker's highlight; its +0x20.. fields drive the blink.
 struct CFeSprite;
 struct CFeSpritePair { struct CFeSprite *a, *b; };
@@ -159,7 +158,7 @@ float FeBlend(float t, int step);                                 // 0xDB480 (cd
 void  FeSetPulseRect(CFeFlashSprite *spr, const CVec2 *anchor, const CVec2 *size, float t);  // 0xD7E00 (EAX, ECX, EDX, XMM1)
 
 
-// The lists of points the picker's panel draws (p366_fron): 0x419B90 has five dwords per vehicle, 0x41A360 two
+// The lists of points the picker's panel draws: 0x419B90 has five dwords per vehicle, 0x41A360 two
 // per event (9 / 12 / 7 per region).
 struct SUiItem;
 struct SPickList5
@@ -169,7 +168,7 @@ struct SPickList5
     struct SUiItem *items;      // +0x0C
     int             count;      // +0x10
 
-    CVec2 Position() const { return CVec2((float)x, (float)y); }    // the game expands it at every use, also inside comparisons (m49x, 0xDB4E0)
+    CVec2 Position() const { return CVec2((float)x, (float)y); }    // must be called anew at every use (0xDB4E0)
 };
 struct SPickList2 { struct SUiItem *items; int count; };
 extern SPickList5 g_fe_419B90[];        // 0x00419B90

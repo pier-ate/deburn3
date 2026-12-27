@@ -1,8 +1,6 @@
-// Car view for src/traffic/traffic_001.cpp (tu 380, 0x120800-0x121BC0) and
-// src/traffic/C_vt_003B1188.cpp (tu 382, 0x121BC0-0x127080): the vehicle object with vtable
-// C_vt_003B1138 / C_vt_003B1240, seen only through the fields these helpers touch. Provisional:
-// overlaps CPlayerCar (vehicle/playercar.h), CVehicle (vehicle/vehiclesim.h) and CCarEntity
-// (vehicle/carentity.h), which can't be extended from here. Offsets are from the disassembly.
+// A car (a racer's or a traffic car) as src/traffic/traffic_001.cpp and src/traffic/C_vt_003B1188.cpp see it: its body,
+// wheels, damage and gearbox, with only the fields they touch. The same object as CPlayerCar (vehicle/playercar.h), CVehicle
+// (vehicle/vehiclesim.h) and CCarEntity (vehicle/carentity.h).
 #ifndef TRAFFIC_CARVIEW_H
 #define TRAFFIC_CARVIEW_H
 
@@ -49,6 +47,7 @@ struct CCarSnapshot
     int           m_5C[9];              // +0x5C
 };
 
+// The car.
 struct CCarView
 {
     char          pad000[0xBC];
@@ -92,7 +91,7 @@ struct CCarView
     void ReleaseTowed();
     // 0x00125380 (this=EAX, flags=ECX, two stack arguments, ret 8).
     void Func_125380(int flags, float b, int unused);
-    // 0x00125490 (this=EAX, q=ECX, two stack arguments, ret 8; not decompiled).
+    // 0x00125490 (this=EAX, q=ECX, two stack arguments, ret 8).
     void Func_125490(const CVec4 *q, CVec4 *p, const CVec4 *n);
     // 0x00106F20 (this=EAX).
     void Func_106F20();
@@ -130,7 +129,7 @@ CMatrix MakeMatrix(const CVec4 &fwd, const CVec4 &pos, const CVec4 &up);
 // 0x00121C00 MakeBasis (a=EAX, b=ECX, return slot=EBX): call it as MakeBasisCall (core/basis.h).
 #include "core/basis.h"
 // 0x0011A720 (fwd=EAX, up=ECX; out matrix on the stack; playercarrumble.cpp).
-CMatrix LookAt(const CVec4 &fwd, const CVec4 &up);   // one declaration with playercarrumble.cpp / scoreshadow.h
+CMatrix LookAt(const CVec4 &fwd, const CVec4 &up);
 // 0x00125A50 is DetachPart (gamemodes/carparts.h).
 
 // 0x00104840 (vehicle_001.cpp; car=EDX).
@@ -180,7 +179,7 @@ struct CGearbox
     // 0x001214A0 (this=EAX, one stack argument, ret 4): reset and count the gear ratios.
     bool Init(CCarView *owner);
     // 0x00121560 (this=ESI, boost=EDI, three stack dwords, ret 0xC; result in ST0): the drive force.
-    // m16v: boost stands behind wheel (0x11F38C / 0x11F3B4 evaluate autoBox, boost, wheel in that order).
+    // Must keep boost behind wheel, for the calls at 0x11F38C and 0x11F3B4.
     float Step(float pedal, float wheel, int boost, int autoBox);
     void ClearState()
     {
@@ -191,20 +190,19 @@ struct CGearbox
         m_40 = m_38;
         m_6C = 0x02B9D6F8;
         m_68 = 0xFD462907;
-        int *z = &m_74;                 // esc144: the four zeros through a pointer (game order, 0x1214A0)
+        int *z = &m_74;                 // must write the four zeros through a pointer (0x1214A0)
         z[0] = 0;
         z[1] = 0;
         z[2] = 0;
         z[3] = 0;
     }
     // 0x00121B50 (this=ECX, one stack argument, ret 4; x = XMM2, y on the stack): picks the gear ratio into
-    // m_result and returns the gear index it stopped at (EAX). esc230: one name (SelectGear was a B3_MVP-only twin).
+    // m_result and returns the gear index it stopped at (EAX).
     int Select(float a, float b, float x, float y);
 };
 
 #endif
 
-// ---- added by batch p3_trf ----
 // A 3x3 matrix in three 16-byte rows (w lanes unused).
 struct CMat3
 {
@@ -213,9 +211,8 @@ struct CMat3
     CMat3 &operator=(const CMat3 &o) { row[0] = o.row[0]; row[1] = o.row[1]; row[2] = o.row[2]; return *this; }
 };
 // 0x00108F90 (m=EAX): transposes in place. 0x00109040 (out=EAX, a=EDX, b on the stack, ret 4; returns out).
-// esc368: an out-pointer API (RwMatrixMultiply style), not a by-value return: callers pass one named result
-// matrix to both products and read it back through the returned pointer (0x121EB0 6 -> 2: the game's
-// single shared result slot; a by-value return gives each call its own temporary slot).
+// Mat3Mul must keep writing to `out` and returning it, not return a matrix by value: 0x121EB0 uses one matrix for both of its
+// products.
 void Mat3Transpose(CMat3 *m);
 CMat3 *__stdcall Mat3Mul(CMat3 *out, const CMat3 &b, const CMat3 &a);
 

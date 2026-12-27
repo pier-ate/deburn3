@@ -2,7 +2,6 @@
 // cycles through the tracks of a region (mode 0) or the vehicles of a region (modes 1 and 2),
 // drawn as two "CarArrow" sprites around a text sprite. Code in
 // src/frontend/widgets/C_vt_003AB568.cpp (0xCAE70-0xCB37F). Driven by the screen at 0x80790.
-// Included by include/frontend/widgetmgr.h.
 #ifndef FRONTEND_C_VT_003AB568_H
 #define FRONTEND_C_VT_003AB568_H
 
@@ -21,7 +20,7 @@ public:
     // 0xCAE70: this=EDX, mode=EAX, region=ECX, index on the stack (ret 4).
     bool  Init(int mode, int region, int index);
     // 0xCB010 (this EAX): the next entry, wrapping round.
-    CgsID Next();       // returns Refresh()'s id (p52_hot: was void; the caller 0x80AF4 reads EDX:EAX)
+    CgsID Next();       // returns Refresh()'s id
     // 0xCB040 (this EBX): lays the arrows and the name out; returns the shown id (EDX:EAX).
     CgsID Refresh();
     // 0xCB1F0 (this on the stack, ret 4): fills the lists for the mode and region; returns

@@ -3,9 +3,8 @@
 
 #include "frontend/feheap.h"
 
-// CFeTexDict::Free (0x1C68C0) for loops over one layer (h13w, f38n's two-pointer body): with the layer slot and its
-// block list as two pointers VC hoists only layer * 16 out of the loop, as the game does (0xCD560, 0xEEFD0). The
-// same operation as CFeTexDict::FreeInline; the straight-line sites keep FreeInline.
+// CFeTexDict::Free (0x1C68C0) for loops over one layer (0xCD560, 0xEEFD0). Does the same as CFeTexDict::FreeInline;
+// must keep the layer and its block list as two pointers.
 static __forceinline void FreeInLoop(int layer, void *mem)
 {
     CFeBlock *block = (CFeBlock *)mem - 1;

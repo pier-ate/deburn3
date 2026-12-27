@@ -1,5 +1,5 @@
 // The save-game image (0x00420C88): three 0xEA00-byte save slots, each a signed snapshot of the
-// game progress, the options and the profile record. Placeholder names (savegame.cpp, tu 13).
+// game progress, the options and the profile record (src/game/savegame.cpp).
 #ifndef GAME_SAVEGAME_H
 #define GAME_SAVEGAME_H
 
@@ -39,7 +39,7 @@ typedef char CheckSize_SGameOptions[sizeof(SGameOptions) == 0x40 ? 1 : -1];
 
 // The current profile's record (0x49C bytes; the live one is at 0x0044CB20, and g_profile 0x0044CFBC,
 // the dword right after it, points at it). The profile state continues past the record: g_profile,
-// g_profileResets +0x4A0, g_calculatedData +0x4A8, g_raceStats +0xB00 (esc315).
+// g_profileResets +0x4A0, g_calculatedData +0x4A8, g_raceStats +0xB00.
 struct SProfileRecord
 {
     unsigned timestamp;                 // +0x000 seconds, stamped by Stamp() (0x1BD50)
@@ -71,6 +71,7 @@ bool ResetProfile(SProfileRecord *record);   // returns true in AL (callers igno
 // Apply a profile record to the live tables (0x0001BE60, record=EAX; profile_001).
 void ApplyProfile(SProfileRecord *record);
 
+// One signed save: progress, options, profile, checksum and signature.
 struct SSaveSlot
 {
     int            version;             // +0x0000 kSaveVersion when valid
@@ -92,6 +93,7 @@ struct SSaveSlot
 };
 typedef char CheckSize_SSaveSlot[sizeof(SSaveSlot) == kSaveSlotSize ? 1 : -1];
 
+// The save-game image: the three slots and what writes, checks and restores them.
 class CSaveGame
 {
 public:
@@ -137,7 +139,7 @@ public:
     void      *m_60;                    // +0x60
     int        m_64;                    // +0x64
     int        m_68;                    // +0x68
-    int        m_clustersNeeded;        // +0x6C (p8x) disk clusters a save needs; the prompts tell how many are missing
+    int        m_clustersNeeded;        // +0x6C disk clusters a save needs; the prompts tell how many are missing
     int        m_clustersFree;          // +0x70 free clusters of the device when Setup ran or the last prompt was built
     int        m_clusterSize;           // +0x74 bytes
 };
@@ -165,17 +167,16 @@ public:
 // 0x189C0: puts both save flows back to idle (the front end calls it when it starts and on its way out).
 void ResetSaveFlows();
 void StartDelete();                       // 0x18790 (no arguments; starts the slave delete flow)
-void StartLoad();                          // 0x18700 (no arguments; p118_fe)
+void StartLoad();                          // 0x18700 (no arguments)
 
 extern CSaveGame       g_saveGame;      // 0x00420C88
 extern SGameProgress   g_progress;      // 0x0044D680
 #define g_options IN_OBJECT(g_game, 0x7000, SGameOptions *)  // 0x004AE1A0 (= g_game+0x7000)
-extern CSaveJob        g_saveJob;       // 0x0044CAA8 (p128_fe: the slot save job)
-extern SProfileRecord *g_profile;       // 0x0044CFBC (once also g_goalSet; racestats.h's CGoalSet is a view of the record)
+extern CSaveJob        g_saveJob;       // 0x0044CAA8 (the slot save job)
+extern SProfileRecord *g_profile;       // 0x0044CFBC (racestats.h's CGoalSet is a view of the record)
 
-// The profile record handed over by value in a one-member struct. Func_1E180 0x1E180 never reads its argument,
-// yet the game's caller pushes it and the callee ends `ret 4`: an unread scalar parameter (or an unused `this`)
-// is dropped by the whole-program link, an unread aggregate is not (esc688 / esc692).
+// The profile record handed over by value in a one-member struct. Must be a struct: Func_1E180 0x1E180 never reads
+// its argument, and the linker drops an unread pointer but not an unread struct.
 struct SProfileArg
 {
     SProfileRecord *record;

@@ -12,7 +12,7 @@ public:
     virtual void Slot1();
     virtual bool Start(void *data);                 // slot 2
     virtual void Stop(void *data);                  // slot 3
-    virtual void Notify(class CChildGroup *group, float dt);  // slot 4 (p5x: float, as the car view passes the time step)
+    virtual void Notify(class CChildGroup *group, float dt);  // slot 4 (dt: the time step)
 };
 
 struct SGroupChild

@@ -1,5 +1,5 @@
 // Widget C_vt_003AB578 (g_widgetMgr+0x6428, size 0x40): two sprites (the lobby's grid cursors)
-// whose size and texture window ease towards a target that comes from the lobby state. (W4D)
+// whose size and texture window ease towards a target that comes from the lobby state.
 #ifndef FRONTEND_C_VT_003AB578_H
 #define FRONTEND_C_VT_003AB578_H
 
@@ -17,9 +17,9 @@ public:
     void Init();                        // 0xBEB80 (this=EAX)
     void RefreshTargets();              // 0xBF4C0 (this=EDX)
     void Update(float dt);              // 0xBF5F0 (this=ECX, ret 4)
-    // 0xBEC10 (mvploop11 added; placeholder name, not decompiled): opens the widget (allocates its
+    // 0xBEC10: opens the widget (allocates its
     // sprites); this=ESI, b on the stack (ret 4). Called by OpenCarShow 0x717B0.
-    bool Open(bool b);                  // 0xBEC10 (returns true in AL; OpenCarShow ignores it)
+    bool Open(bool b);                  // returns true
 
     CFeSpriteDef *m_a[2];               // +0x0C (layer + 1)
     CFeSpriteDef *m_sprites[2];         // +0x14 (layer + 2)

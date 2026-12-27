@@ -26,7 +26,7 @@ public:
     const char *m_persona;              // +0x4C
     int        m_state;                 // +0x50 0: choosing, 1: prompt, 2: waiting
     int        m_mode;                  // +0x54 1: report by hand (the game's own record)
-    int        m_58;                    // +0x58 (p5x: up to the next screen of g_screenMgr)
+    int        m_58;                    // +0x58 (up to the next screen of g_screenMgr)
 };
 typedef char CheckSize_COnlineScreen3ABE04[sizeof(COnlineScreen3ABE04) == 0x5c ? 1 : -1];
 

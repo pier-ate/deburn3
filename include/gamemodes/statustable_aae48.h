@@ -1,6 +1,5 @@
-// The derived status table g_statusTable (0x3F9CC0, vtable 0x3AAE48; src/gamemodes/C_vt_003AAE48.cpp).
-// Included by the .cpp files that take a buffer from the table or read its mode, not by other headers (p534b: classes with
-// virtual functions stay out of widely-included headers). game/gameobj.cpp calls V00 (0x22F60) and Update (0x23800) directly.
+// The class of the one status table g_statusTable (0x3F9CC0, vtable 0x3AAE48; src/gamemodes/C_vt_003AAE48.cpp): who may use
+// which shared memory and resource at the moment. Include it only in .cpp files, not in other headers.
 #ifndef GAMEMODES_STATUSTABLE_AAE48_H
 #define GAMEMODES_STATUSTABLE_AAE48_H
 
@@ -21,7 +20,7 @@ struct C_vt_003AAE48 : CStatusTable
     int GetOwnerValue(int type, int index);
 
     CLock m_lock1D;                             // +0x98C type 0x1D
-    CLock m_lock4[2];                           // +0x99C type 4, modes 1 and 2 (mode 0: r920)
+    CLock m_lock4[2];                           // +0x99C type 4, modes 1 and 2
     CLock m_lock1E;                             // +0x9BC
     CLock m_lock1F;                             // +0x9CC
     CLock m_lock20;                             // +0x9DC
@@ -29,6 +28,6 @@ struct C_vt_003AAE48 : CStatusTable
 };
 typedef char C_vt_003AAE48_size_check[sizeof(C_vt_003AAE48) == 0x9F8 ? 1 : -1];
 
-extern C_vt_003AAE48 g_statusTable;             // 0x003F9CC0 (p8x: one object for its 44 parts; defined in core/objdata.cpp)
+extern C_vt_003AAE48 g_statusTable;             // 0x003F9CC0 (defined in core/objdata.cpp)
 
 #endif

@@ -1,5 +1,5 @@
-// The per-player camera object (config/tu_split.csv tu 444, 0x15BD10-0x15CDF0, vtable 0x3A9514).
-// Placeholder names; only the fields the decompiled functions touch are named.
+// The free camera a player steers with the pad (vtable 0x3A9514), probably a tool for the developers: it stands still, moves
+// with a car, turns with it, or circles round it.
 #ifndef CAMERA_PLAYERS_H
 #define CAMERA_PLAYERS_H
 

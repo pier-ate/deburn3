@@ -1,4 +1,4 @@
-// EA online SDK: LobbySession (.text 0x21AFE0-0x21B830, config/tu_split_eaonline.csv ea9). Non-/GL C (tools/srcsets.py).
+// EA online SDK: LobbySession (0x21AFE0-0x21B830).
 // A session is the lobby client's state machine record: a small state stack plus the pending request.
 #ifndef EAONLINE_LOBBYSESSION_H
 #define EAONLINE_LOBBYSESSION_H

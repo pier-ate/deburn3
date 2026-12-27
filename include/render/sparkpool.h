@@ -1,11 +1,12 @@
-// Ballistic point-particle pool (400 particles in blocks of 4), embedded at +0x1890 in the
-// object whose emitter loop is at 0x182F63 (call at 0x1830E9). Names are placeholders.
+// Sparks: points that fly in an arc and bounce once on the road. A pool holds 400 in blocks of 4; it lies at +0x1890 in the
+// object whose emitter loop is at 0x182F63 (call at 0x1830E9).
 #ifndef RENDER_SPARKPOOL_H
 #define RENDER_SPARKPOOL_H
 
 #include <xtl.h>
 #include "rw/rwcore.h"
 
+// How the sparks of a pool move.
 struct CSparkConfig
 {
     char  _pad0[0x48];
@@ -13,6 +14,7 @@ struct CSparkConfig
     float restitution;              // +0x4C
 };
 
+// One spark: where it started and how it goes on after the bounce.
 struct CSpark                       // 0x20 bytes
 {
     RwV3d pos;                      // +0x00
@@ -21,6 +23,7 @@ struct CSpark                       // 0x20 bytes
     float landVelY;                 // +0x1C
 };
 
+// Four sparks with their start times.
 struct CSparkBlock                  // 0x90 bytes
 {
     float  startTime[4];            // +0x00
@@ -29,6 +32,7 @@ struct CSparkBlock                  // 0x90 bytes
 
 enum { kMaxSparks = 400 };
 
+// The pool.
 struct CSparkPool
 {
     char          _pad0[0x10];

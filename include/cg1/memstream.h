@@ -1,5 +1,5 @@
-// A bounded memory stream (placeholder name): reads and writes raw blocks at a cursor, padding
-// each block to an alignment. Code at the head of the audio engine TU (0x1C9500/0x1C9580); users
+// A bounded memory stream: reads and writes raw blocks at a cursor, padding
+// each block to an alignment. Code: src/cg1/audio/audioengine.cpp; users
 // are a save/replay block at 0x0064B2E8 (0x118410) and 0x18FFB0.
 #ifndef CG1_MEMSTREAM_H
 #define CG1_MEMSTREAM_H

@@ -1,6 +1,5 @@
-// The AI driver object (vtable 0x3B1204, config/tu_split.csv tu 470, 0x1706A0-0x1717B0). Only
-// the fields decompiled code touches; slot names are placeholders. See also ai/aicar.h's
-// CAIDriver view of the same object.
+// A car driven by the AI (vtable 0x3B1204): the racer with its planner. ai/aicar.h's CAIDriver is a view of the same
+// object.
 #ifndef AI_AIDRIVER_H
 #define AI_AIDRIVER_H
 
@@ -16,11 +15,11 @@ public:
     virtual void Slot4();                       // 0x1709B0 (restart)
     virtual bool Slot7();                       // 0x171100
 
-    // 0x18DD20 is the family base's own slot 2 (vehicle/modelbase.h, esc56); this calls it qualified.
+    // 0x18DD20 is the family base's own slot 2 (vehicle/modelbase.h); this must call it qualified.
     void Func_18DD20() { ((CModelBase *)this)->CModelBase::Slot2(); }
     static void __stdcall Func_1709F0(CB3AICar *d, bool toPoint);   // 0x1709F0 (ret 8, both on the stack)
     void Update1714C0();                        // 0x1714C0 (this=ECX)
-    void Func_1712E0();                         // 0x1712E0 (this=EAX; not decompiled; called from Slot1 0x170820)
+    void Func_1712E0();                         // 0x1712E0 (this=EAX; called from Slot1 0x170820)
     void Func_1711B0();                         // 0x1711B0 (this=ECX; called from Slot1 0x170820 and CModelSlot1 0x18C66E)
 
     char    m_pad04[0x18FA - 4];

@@ -1,4 +1,5 @@
-// Front-end icon textures (render_007). Names are placeholders.
+// The sprites of the front end (CFeSpriteDef): the set-up functions for icons, buttons, rectangles and texts, and the
+// callbacks that draw them.
 #ifndef FRONTEND_FEICONS_H
 #define FRONTEND_FEICONS_H
 
@@ -19,7 +20,7 @@ C2DTexture *GetFeIcon(int id, int kind);
 // 0xF9170: the texture named after the n-th vehicle of class cls (n=EAX, cls on the stack).
 C2DTexture *GetVehicleIcon(int n, int cls);
 
-// The context the icon draw callback (0xF9410) reads; placeholder layout.
+// The context the icon draw callback (0xF9410) reads.
 struct CFeIconCtx
 {
     char           pad0[8];
@@ -31,9 +32,6 @@ struct CFeIconCtx
     signed char    palette;             // +0x11 palette index (0 = the texture's own)
 };
 
-// 0x1C7710 Draw2DTexturedStrip (pos=EAX, colour=ECX, the rest on the stack): queue a textured polygon of
-// `count` corners offset by *origin; declared in cg1/twod.h in the game's order (colour, origin, corners,
-// count, uvs) (esc99/esc100; was Draw2DPoly here and HudDrawPoly in hud/hudwidget.h).
 struct C2DColour;
 
 // A front-end sprite record as the set-up helpers fill it (0xF9240, 0xF9320, 0xF9C00).
@@ -68,22 +66,22 @@ struct CFeSpriteDef
     PFN_FeSpriteDraw draw;              // +0x3C
 
     // 0xF9C00 (render_010): this on the stack, size=ECX, pivot=EDX, anchor=ESI, ret 0xC.
-    // (With the pointers declared after a/b, LTCG passes this in EAX and anchor on the stack.)
+    // The pointers must stay before a and b.
     void SetupText(const CVec2 *anchor, const CVec2 *pivot, const CVec2 *size, int a, float b);
-    // p37_fe (added; placeholder name): 0x1C2790 text box (this=ESI, height=XMM6, seven stack arguments,
+    // 0x1C2790 text box (this=ESI, height=XMM6, seven stack arguments,
     // ret 0x1C). `params` is the 0x571DA0 block (CFeTextBoxParams in frontend/online/screens_C_vt_003AC0C0.h).
     void SetupTextBox(float height, const struct CVec2 *pos, const struct CVec2 *pivot,
                       const struct CFeFade *fade, const unsigned short *text, const void *params, int a, int b);
     // 0xF9240 (render_007): this/anchor/colour/flag on the stack (ret 0x10), id=EAX, kind=ECX,
     // size=ESI, pivot=EDI.
     void SetupIcon(const CVec2 *anchor, const CVec2 *pivot, const CVec2 *size, int kind, int id, const CVec4 *colour, bool flag);
-    // 0xF9320 (render_007): this=ESI, size=EDI, id=EBX, the rest on the stack (ret 0x14). size stands before id: arguments are set up from
-    // right to left, and the caller 0xBCBA0 ends id's register before it sets EDI (m42x).
+    // 0xF9320 (render_007): this=ESI, size=EDI, id=EBX, the rest on the stack (ret 0x14). size must
+    // stay before id.
     void SetupVehicleIcon(const CVec2 *anchor, const CVec2 *pivot, const CVec4 *colour, int cls, const CVec2 *size, int id, bool flag);
     // 0xF2140 (render_001): this on the stack, id=ECX, pivot=EDX, anchor=ESI, ret 4.
     void SetupButton(const CVec2 *anchor, const CVec2 *pivot, int id);
-    // 0xF24A0 (p41; placeholder name, not decompiled): this=EAX, pivot=ESI, anchor=EDI, flags on the stack
-    // (ret 4); `and esp,-16` frame. Clears the four bytes at +0x20 and sets one per flag bit.
+    // 0xF24A0: this=EAX, pivot=ESI, anchor=EDI, flags on the stack
+    // (ret 4). Clears the four bytes at +0x20 and sets one per flag bit.
     void SetupFlagBox(const CVec2 *anchor, const CVec2 *pivot, int flags);
 
     // 0x1C1B20 (2D library, render2d_005): lays out a string in `font`, `height` high, placed
@@ -92,17 +90,12 @@ struct CFeSpriteDef
     void SetupFontText(float height, CFont *font, const CVec2 *anchor, const CVec2 *pivot, const CVec4 *colour, const unsigned short *text, PFN_FeSpriteDraw draw);
     // 0x1C18A0 (2D library): a plain coloured rectangle at anchor - pivot * size, drawn by
     // 0x1C1930. this on the stack, size=ECX, pivot=EDX, anchor=ESI, colour on the stack (ret 8).
-    // (Added by W4B, frontend/screens/headdu.cpp.)
     void SetupRect(const CVec2 *anchor, const CVec2 *pivot, const CVec2 *size, const CVec4 *colour);
 
-    // 0x1C32C0 (render2d_005; p16_fe, placeholder name): a rectangle that also keeps anchor and
+    // 0x1C32C0 (render2d_005): a rectangle that also keeps anchor and
     // pivot at +0x20/+0x28 and `data` at +0x30; draw callback 0x1C35B0. this on the stack,
     // size=EAX, pivot=ECX, then data, anchor and colour on the stack (ret 0x10).
-    // Declared (pivot, size) (esc139): register arguments are set up in reverse declaration order
-    // (R9) and the game's callers load EAX (size) before ECX (pivot) (0xA83A3, 0xBADCA, 0xA822F).
-    // esc224: the register params go after the stack ones (esc210/esc219 rule): declared
-    // (pivot, size, data, anchor, colour) LTCG gave size=EDX; (data, anchor, colour, pivot, size)
-    // gives the game's size=EAX, pivot=ECX, anchor in EDX (0x1C32C0 24 -> 2, callers unchanged).
+    // The parameters must stay in this order.
     void SetupAnchoredRect(const void *data, const CVec2 *anchor, const CVec4 *colour, const CVec2 *pivot, const CVec2 *size);
 
     // 0x1C5E70 (render2d_006): like SetupRect (white), but with the inverse size taken from the
@@ -112,22 +105,20 @@ struct CFeSpriteDef
 
     // 0x1C1BF0 / 0x1C4EE0 (render2d_005): SetupFontText with draw = g_2dTextDraw[style] (B: the
     // g_2dTextDrawB set), then textScale = *scale / size. this on the stack, style=EAX, text=EDX,
-    // scale=EDI, the rest on the stack (ret 0x14). The height reaches SetupFontText in XMM2
-    // straight from the caller: declared as a third float after two unused leading floats (LTCG
-    // gives the first two XMM0/XMM1, the third XMM2).
+    // scale=EDI, the rest on the stack (ret 0x14). u0 and u1 are not used, but must stay:
+    // they put the height into XMM2.
     void SetupStyledText(float u0, float u1, float height, const unsigned short *text, const CVec2 *anchor, const CVec2 *pivot, const CVec2 *scale, int style, const CVec4 *colour, CFont *font);
     void SetupStyledTextB(float u0, float u1, float height, const CVec2 *anchor, const CVec2 *pivot, const unsigned short *text, const CVec2 *scale, int style, const CVec4 *colour, CFont *font);
     // 0x1C1C50 / 0x1C4F40: SetupFontText with the draw callback 0x1C23E0 / 0x1C5500, then
     // textScale = 1 / size and m_2C = extra. text=EAX, colour=ECX, the rest on the stack (ret 0x14).
-    // esc561: colour (ECX) is declared after anchor/pivot, as in SetupStyledText: the callers evaluate it
-    // before the pivot/anchor addresses, which then reuse EAX (0x1C4750, 0x1C4850 MATCH).
+    // colour must stay after anchor/pivot.
     void SetupCaptionText(float u0, float u1, float height, const unsigned short *text, const CVec2 *anchor, const CVec2 *pivot,
                           const CVec4 *colour, CFont *font, int extra);
     void SetupCaptionTextB(float u0, float u1, float height, const unsigned short *text, const CVec2 *anchor, const CVec2 *pivot,
                            const CVec4 *colour, CFont *font, int extra);
 };
-// 0x1C5F40 (render2d_006; placeholder name): SetupScaledRect with the two colours packed to bytes (*255)
-// and passed as the "inverse size" dwords. c0=ECX, the rest on the stack (ret 0x18); `and esp,-16` frame.
+// 0x1C5F40 (render2d_006): SetupScaledRect with the two colours packed to bytes (*255)
+// and passed as the "inverse size" dwords. c0=ECX, the rest on the stack (ret 0x18).
 void __fastcall SetupGradientRect(const CVec4 *c0, CFeSpriteDef *spr, const CVec2 *anchor, const CVec2 *pivot,
                                   const CVec2 *size, const CVec4 *c1, int style);
 void DrawFeCameraSprite(CFeSpriteDef *spr, void *ctx);  // 0x1C59A0
@@ -140,8 +131,8 @@ extern PFN_FeSpriteDraw const g_2dTextBoxDraw[]; // 0x003A7B18 (SetupTextBox: 0x
 extern PFN_FeSpriteDraw const g_2dTextDrawB[];  // 0x003A7B80 (a second set: 0x1C51A0, 0x1C5230, 0x1C5330)
 
 extern CVec2 g_feButtonSizes[];         // 0x00408BA0 (per button glyph)
-// p194: button-glyph texture rectangles (0xF2010 turns the pixel tables into 0..1 UVs, 11 glyphs).
-struct CFeUvRect { float u0, v0, u1, v1; CFeUvRect() {} };     // (q33x) the constructor puts the two tables below into LTCG's block of start-up objects
+// Button-glyph texture rectangles (0xF2010 turns the pixel tables into 0..1 UVs, 11 glyphs).
+struct CFeUvRect { float u0, v0, u1, v1; CFeUvRect() {} };     // the empty constructor must stay: it decides where the two tables below lie
 extern CVec2 g_feGlyphSizeA[];          // 0x00408BF8 (= g_feButtonSizes[11])
 extern CVec2 g_feGlyphPosA[];           // 0x00408C50
 extern CVec2 g_feGlyphSizeB[];          // 0x00408CA8
@@ -150,13 +141,13 @@ extern CFeUvRect g_feGlyphUvB[];        // 0x00572218
 extern CFeUvRect g_feGlyphUvA[];        // 0x005722D8
 void InitFeGlyphUvs();                  // 0x000F2010
 void DrawFeButtonSprite(CFeSpriteDef *spr, void *ctx);  // 0xF2220
-// p194: the context the button-glyph draw callback (0xF2220) reads (placeholder layout).
+// The context the button-glyph draw callback (0xF2220) reads.
 struct CFeButtonCtx
 {
     CVec2 scale;                        // +0x00 per-axis scale of the glyph padding
     int   glyph;                        // +0x08 index into the glyph tables
 };
-#define g_feButtonTexture IN_OBJECT(g_carSlots, 0x66c, C2DTexture **)  // 0x00464684 (placeholder name; shown as g_carSlots+0x66C)
+#define g_feButtonTexture IN_OBJECT(g_carSlots, 0x66c, C2DTexture **)  // 0x00464684
 void DrawFeIconSprite(CFeSpriteDef *spr, void *ctx);    // 0xF9410
 
 void DrawFeTextSprite(CFeSpriteDef *spr, void *ctx);    // 0xF9CE0
@@ -171,10 +162,10 @@ void DrawFeQuadIcon92(CFeQuad *quad, void *ctx);        // 0xF96A0 (texture 0x92
 
 // 0xF67B0 (text=EAX, flags on the stack): width of a string in the bitmap font g_graphicsManager.m_font; the
 // sibling of MeasureFontText (0xF8480). flags: 0x20 = apply the space kerning, 0x40 = measure to
-// the last glyph's advance instead of its extent (p61_new: added).
+// the last glyph's advance instead of its extent.
 float MeasureFeText(const unsigned short *text, unsigned char flags);
 
-// p216_fe (added; placeholder names): the scaled-text draw at 0xCF640 (the sibling of 0x1C4510).
+// The scaled-text draw at 0xCF640 (the sibling of 0x1C4510).
 struct SFeScaledText                    // the object at +0x50 of its owner (size >= 0x20)
 {
     char  m_00[0x10];
@@ -188,13 +179,10 @@ struct SFeTextStyle                     // the draw parameters (size >= 0x40)
     CVec2 scale;                        // +0x28
     CVec4 colour;                       // +0x30
 };
-// 0xCF640 (text=EAX, scale=ECX, pos and style on the stack, caller-pop; `and esp,-16` frame): lays
+// 0xCF640 (text=EAX, scale=ECX, pos and style on the stack, caller-pop): lays
 // the text out with SetupText at pos + scale * pivot, then draws it through the sprite's callback
 // with offset/scale/colour applied (colour clamped to 1).
-// 0xCF640: text=EAX, scale=ECX, pos/style on the stack (caller-pop). esc224: the register params are
-// declared after the stack ones, the last-declared taking EAX: (text, scale, pos, style) gave text=EDX,
-// scale=ECX; (pos, style, text, scale) text=ECX, scale=EAX; (pos, style, scale, text) the game's
-// (0xCF640 121 -> 78, callers 0xCF510 110 -> 106, 0xCF820 196 -> 186).
+// The parameters must stay in this order.
 void FeDrawScaledText(const CVec2 *pos, const SFeTextStyle *style, const CVec2 *scale, const SFeScaledText *text);
 
 #endif

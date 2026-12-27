@@ -1,5 +1,5 @@
-// The static result of GetTrackPoint 0x158790 (0x007547F0, guard 0x007547F8). (b4x) An inline function's static is one object for
-// every file that expands it: the picker's 0xE0740 expands GetTrackPoint and writes the same point.
+// The static result of GetTrackPoint 0x158790 (0x007547F0, guard 0x007547F8). It stands in an inline function so that 0xE0740,
+// which expands GetTrackPoint, writes the same object.
 #ifndef CAMERA_TRACKPOINTSLOT_H
 #define CAMERA_TRACKPOINTSLOT_H
 

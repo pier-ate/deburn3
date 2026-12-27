@@ -1,5 +1,5 @@
-// The sound-effect player at 0x00411560 (placeholder names). Also the front end's sound object
-// (was include/frontend/fecommon.h's CFe411560 / g_fe411560).
+// The sound-effect player at 0x00411560: the sounds of the menus, of the HUD's messages, counts and awards, and of the sound
+// test in the options.
 #ifndef AUDIO_SFXPLAYER_H
 #define AUDIO_SFXPLAYER_H
 
@@ -12,7 +12,7 @@ struct CCarEntity;                      // vehicle/carentity.h
 struct CVec4;                           // core/vec4.h
 
 // The first local racer's car (0x0073C610 = g_raceState.racerPool[0] + 0x2440, i.e. its
-// CRaceProgress + 0x1370). TODO(merge): a field of game/racers.h's CRaceProgress.
+// CRaceProgress + 0x1370).
 #define g_playerCar IN_OBJECT(g_world, 0x12dc10, CCarEntity **)  // 0x0073C610
 
 // A playing looped voice (+0x04 of the player).
@@ -27,7 +27,7 @@ struct CSfxVoice
     unsigned char flags;                // +0x37 bit 0 kept on stop
 };
 
-// RenderWare audio (cdecl, outside LTCG; placeholder names).
+// RenderWare audio (cdecl).
 extern "C" void RwSoundStop(RwSound *sound, int flags);        // 0x001FB100
 extern "C" void RwSoundSetCallback(RwSound *sound, void *cb);  // 0x001FB140
 
@@ -45,6 +45,7 @@ inline void ReleaseVoice(CSfxVoice *&voice)
     }
 }
 
+// The player. The ids of its sounds are their names in base 40 (CgsID), given in capitals below.
 struct CSfxPlayer
 {
     bool       m_enabled;               // +0x00
@@ -70,8 +71,7 @@ struct CSfxPlayer
     char       pad6A[0x6C - 0x6A];
     char       m_countBusy;             // +0x6C nonzero while the COUNT cue is playing (0x140FE0)
     char       pad6D[0x78 - 0x6D];
-    // +0x78/+0x7C are sound banks (Play passes them to FindBankSound 0x1C99D0); kept as int for
-    // the existing cue sources. TODO(merge): make them void *m_bankA/m_bankB.
+    // +0x78/+0x7C are pointers to sound banks (Play passes them to FindBankSound 0x1C99D0), declared as int.
     int        m_channelA;              // +0x78
     int        m_channelB;              // +0x7C
 
@@ -124,7 +124,7 @@ struct CSfxPlayer
     void PlayHBreak();                  // 0x00141810 (this=ESI) HBREAK
     void PlayCBreak();                  // 0x00141840 CBREAK
     void PlaySpeedUp();                 // 0x00141870 SPEEDUP
-    // +0x38: the takedown cue's volume (0x140D30). TODO(header): a float field inside pad20.
+    // +0x38: the takedown cue's volume (0x140D30).
     float &TakedownVolume() { return *(float *)(pad20 + (0x38 - 0x20)); }
     void PlayTakedownHit(int level);    // 0x00140D30 (this=ESI, level=EAX) TDOWN, pitch by level
     // 0x00140480: a positional cue for two cars (this on the stack, pos=EAX, other on the stack,
@@ -151,17 +151,13 @@ struct CSfxPlayer
 
 #define g_sfx IN_OBJECT(g_soundMgr, 0x6250, CSfxPlayer *)  // 0x00411560
 
-// esc683: g_sfx.Play through an inline candidate, for callers with a realigned (`and esp`) frame. Such a caller
-// calling Play (or a cue member) directly takes FindSound 0x1C9E50's id out of EBX in the whole-program link
-// (tools/hubscan.py named 21 objects); the call expanded from a __forceinline helper does not (esc568's rule).
-// The caller's own code is the same either way.
+// g_sfx.Play from an inline function. Must be used instead of a direct call by callers that align their stack frame to 16
+// bytes: a direct call there changes the registers of FindSound 0x1C9E50 for the whole program.
 static __forceinline void SfxPlayInline(int channel, CgsID id, float volume, float pitch, bool loop, float fade)
 {
     g_sfx.Play(channel, id, volume, pitch, loop, fade);
 }
 // The cue members need a plain helper each, next to the caller (`static __forceinline void RowMoveCue() {
-// g_sfx.Func_141400(); }`). A template over the member pointer (`template <void (CSfxPlayer::*Cue)()> ..
-// (g_sfx.*Cue)();`) expands to the same call but does NOT give the register back (measured: C_vt_003AC06C Slot0
-// 0x871D0, widgets_007 Slot0 0xEA220).
+// g_sfx.Func_141400(); }`); a template over the member pointer does not do.
 
 #endif

@@ -1,5 +1,4 @@
-// Small helpers owned by the game-object TU (src/game/gameobj.cpp, 0x15510-0x17750).
-// New header (R1 game batch); only what the TU's own functions need.
+// Small helpers of the main game object's code (src/game/gameobj.cpp, 0x15510-0x17750).
 #ifndef GAME_GAMEOBJ_H
 #define GAME_GAMEOBJ_H
 
@@ -45,9 +44,7 @@ void RwXbSetRenderStateOOL(unsigned state, unsigned value);    // 0x00015750 (st
 #define g_taskFlag649B9B IN_OBJECT(g_world, 0x3b19b, char *)  // 0x00649B9B copy of the current task's byte at +0x1B4
 extern int   g_netClock;                // 0x004A1D84 (net/netmsg.h)
 
-// p79_game additions.
-// 0x0060EA28 (once g_entityClockFlag) is g_raceClock.m_running (CRaceClock +0x28, gamemodes/modec.h): esc315
-// retired the alias; write the field so the clock and its callers share one latch.
+// The flag at 0x0060EA28 is g_raceClock.m_running (CRaceClock +0x28, gamemodes/modec.h).
 
 // 0x00015900: vtable stores of one CPlayerFlow (this=ECX); 0x00015790 CB3Game's constructor body.
 struct CB3Game;

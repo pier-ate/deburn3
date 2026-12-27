@@ -1,11 +1,8 @@
-// The low-level Xbox controller device (src/cg1/input/pad.cpp, config/tu_split.csv tu 528,
-// 0x1B5000-0x1B5880; vtable 0x3A9B04).
+// The Xbox controller: reads it, and runs its rumble motors (src/cg1/input/pad.cpp; vtable 0x3A9B04).
 //
 // CXInputPad is the full view of game/input.h's CPadDevice: the same object (four of them in
 // CInput at +0x98, stride 0x120), with its vtable, tuning values, XInput feedback block and the
-// port it reads. MERGE ITEM: game/input.h's CPadDevice should become this class (its `pad00[8]` is
-// the vptr and m_type; `padB4` holds the tuning, m_feedback and m_ports), and CPadPort should take
-// SPadPort's fields. Until then pad.cpp casts between the two views.
+// port it reads. pad.cpp casts between the two views.
 //
 // Value slots (CPadDevice::value): 0-3 d-pad up/down/left/right, 4/5 left stick up/down,
 // 6/7 left stick left/right, 8/9 right stick up/down, 10/11 right stick left/right, 12-15
@@ -33,6 +30,7 @@ struct SPadPort
 };
 typedef char CheckSize_SPadPort[sizeof(SPadPort) == 0x20 ? 1 : -1];
 
+// A controller.
 class CXInputPad
 {
 public:

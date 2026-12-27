@@ -1364,7 +1364,7 @@
 [2160272, 576, "audio/xbox/rwawmasource.c", "WmaSourceClassSetUp", "MATCH"],
 [2160848, 119, "audio/xbox/rwawmasource.c", "_rwaWmaSourceClassOpen", "MATCH"],
 [2160976, 68, "audio/xbox/rwaifxboxvoice.c", "_rwaXboxVoiceInterfaceOpen", "MATCH"],
-[2161056, 16, "audio/xbox/rwaifxboxvoice.c", "_rwaXboxVoiceInterfaceClose", "MATCH"],
+[2161056, 14, "audio/xbox/rwaifxboxvoice.c", "_rwaXboxVoiceInterfaceClose", "MATCH"],
 [2413984, 56, "src/plcore/batkbin.c", "_rwPluginRegistryAddPluginStream", "MATCH"],
 [2414048, 109, "audio/xbox/rwaeffectparam.c", "_rwaSoundListSet", "MATCH"],
 [2414160, 90, "audio/xbox/rwaeffectparam.c", "_rwaSoundListGet", "MATCH"],
@@ -1374,5 +1374,5 @@
 [2414736, 74, "audio/xbox/rwasoundheap.c", "_rwaSoundHeapGetPart", "MATCH"],
 [2414816, 36, "audio/xbox/rwasoundheap.c", "_rwaSoundHeapGetOffset", "MATCH"],
 [2414864, 391, "audio/xbox/rwasoundheap.c", "_rwaSoundHeapAlloc", "MATCH"],
-[2415264, 64, "audio/xbox/rwasoundheap.c", "_rwaSoundHeapFree", "MATCH"]
+[2415264, 50, "audio/xbox/rwasoundheap.c", "_rwaSoundHeapFree", "MATCH"]
 ]

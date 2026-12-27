@@ -1,7 +1,6 @@
-// The "EA Trax" now-playing panel (src/render/eatrax.cpp, 0x2DE40-0x2EBDA): a 2D sprite view at
+// The "EA Trax" now-playing panel (src/render/eatrax.cpp): a 2D sprite view at
 // 0x0045BAD0 holding one sprite that slides in with the artist, title and album of the song that
-// just started, drawn with the bitmap font of g_graphicsManager (+0x10). Field names are
-// placeholders unless noted.
+// just started, drawn with the bitmap font of g_graphicsManager (+0x10).
 #ifndef RENDER_EATRAX_H
 #define RENDER_EATRAX_H
 
@@ -34,7 +33,6 @@ struct CEATraxSprite
     char         pad34[0x3C - 0x34];
     EATraxDrawFn draw;                  // 0x3C
 
-    // Arguments are built right to left (colour, size, pos) at 0x2DE49.
     void Set(const CVec2 &p, const CVec2 &s, const CVec4 &c)
     {
         pos = p;
@@ -46,6 +44,7 @@ struct CEATraxSprite
 // The cg1 2D library's sprite view (CSpriteView, 0x1C66F0-0x1C68C0) is in cg1/spriteview.h.
 #include "cg1/spriteview.h"
 
+// The panel.
 class CB3EATraxDisplay : public CSpriteView
 {
 public:
@@ -66,9 +65,8 @@ public:
 
 extern CB3EATraxDisplay g_eaTraxDisplay;                // 0x0045BAD0
 
-// Screen geometry used to scale the view (owner unknown; near g_graphicsManager).
-// esc62: 0x4D6B20 is the LEFT margin (src/render/water.cpp: x0 = it, x1 = width - 0x4D6B24); the names were swapped, so
-// discerror 0x214B0, hud 0x538B0 and eatrax 0x2EB50 read them crosswise while their harness MATCHed.
+// The view is scaled by the screen's margins: 0x4D6B20 is the left one, 0x4D6B24 the right one (src/render/water.cpp: x0 = the
+// first, x1 = width - the second).
 
 void InitEATraxSprite(CEATraxSprite *spr);                          // 0x0002DE40 (spr in EDI)
 void DrawEATrax(CEATraxSprite *spr, CEATraxInfo *info);             // 0x0002DF00 (callback)

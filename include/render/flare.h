@@ -1,4 +1,4 @@
-// Lens flare quad (render_006, 0x32930-0x340E0; config/tu_split.csv). Names are placeholders.
+// The lens flare of the sun (src/render/render_006.cpp): its vertices, textures and set-up.
 #ifndef RENDER_FLARE_H
 #define RENDER_FLARE_H
 
@@ -13,10 +13,10 @@ struct CFlareVertex
 {
     float          x, y, z, rhw;        // 0x00
     unsigned int   colour;              // 0x10
-    float          u, v;                // 0x14 (the game copies a CVec2 temporary in: two integer moves)
+    float          u, v;                // 0x14
     float          u2, v2;              // 0x1C
     char           pad24[0x30 - 0x24];
-    CFlareVertex() {}                   // (q34x) puts the arrays of them into LTCG's block of start-up objects, as in the game
+    CFlareVertex() {}                   // must stay: it decides where the arrays of these lie in memory
 };
 typedef char CheckSize_CFlareVertex[sizeof(CFlareVertex) == 0x30 ? 1 : -1];
 
@@ -28,7 +28,7 @@ struct CFlareCorner
 };
 
 extern CFlareVertex g_flareVerts[4];    // 0x004D9240
-struct CFlareQuadVertex { float x, y, z; unsigned int colour; float u, v; CFlareQuadVertex() {} };  // (q34x) the constructor: LTCG's block of start-up objects
+struct CFlareQuadVertex { float x, y, z; unsigned int colour; float u, v; CFlareQuadVertex() {} };  // the constructor must stay, as above
 extern CFlareQuadVertex g_flareQuad[4];  // 0x004D9198
 #define g_flareCorners IN_OBJECT(g_flareQuad, 0x10, CFlareCorner (*)[4])  // 0x004D91A8
 extern C2DTexture  *g_flareTex;         // 0x0045D128 (texture drawn by FlushFlareA)
@@ -48,9 +48,8 @@ void InitFlareQuad();
 // 0x32D80: texture=EAX, arg=ECX, tex2 on the stack (caller-pop); looks up the "envmapsun" texture.
 bool SetFlareTextures(CTexture *tex, int arg, void *tex2);
 
-// 0x32DC0: sun flare set-up (a=EAX, p=EDI, height and size on the stack; caller-pop). esc230: p is declared
-// first: with it the four CEnvironment callers (environment.cpp) get the game's local slot order, and LTCG still
-// homes a in EAX and p in EDI (SetupFlareA's own harness state unchanged).
+// 0x32DC0: sun flare set-up (a=EAX, p=EDI, height and size on the stack; caller-pop). Must keep p first,
+// for the four callers in world/environment.cpp.
 void SetupFlareA(const CVec4 *p, const CVec4 *a, float height, float size);
 
 #endif

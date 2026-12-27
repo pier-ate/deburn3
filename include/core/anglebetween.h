@@ -1,5 +1,4 @@
-// AngleBetween 0x000FF160: the angle in degrees between two vectors, a header inline that the game never
-// expands (an out-of-line COMDAT, emitted once; the out-of-line copy is marked in src/net/C_vt_003AC6E8.cpp).
+// AngleBetween 0x000FF160: the angle in degrees between two vectors. Its address is marked in src/net/C_vt_003AC6E8.cpp.
 #ifndef CORE_ANGLEBETWEEN_H
 #define CORE_ANGLEBETWEEN_H
 
@@ -7,12 +6,10 @@
 #include "core/maths.h"
 #include "core/vec4.h"
 
-// 0x000FF0E0 (src/net/C_vt_003AC6E8.cpp): clamped dot product; declared (b, a) so the EAX operand is set
-// up first at the call sites (match_m36; also declared in audio/trackaudio.h).
+// 0x000FF0E0 (src/net/C_vt_003AC6E8.cpp): clamped dot product. The parameters must be in this order (b, a).
 float ClampedDotR(const CVec4 &b, const CVec4 &a);
 
-// A by-value __m128 normalise (rsqrt estimate); the in-place CVec4& form made b reload after the first
-// normalise in AngleBetween.
+// Fast normalise (rsqrt estimate). Must take and return the vector by value.
 static __forceinline __m128 AngleNormFastV(__m128 a)
 {
     __m128 sq = _mm_mul_ps(a, a);
@@ -27,12 +24,8 @@ static __forceinline __m128 AngleNormFastV(__m128 a)
     return _mm_mul_ps(a, len);
 }
 
-// 0x000FF160 (a = EAX, b = ECX, result in XMM0): normalise copies, clamped dot, acos (ACosDeg inlined).
-// esc227: an out-of-line COMDAT in the game: its callers assume it clobbers every XMM register
-// (ClassifyAxes 0x17AEC0 reloads 40.0f after each call, 0x125D70's float stays on the stack, R8). As a
-// plain function the final link knew its real clobbers and kept values in XMM5/XMM6. esc229 moved the body
-// here from C_vt_003AC6E8.cpp (where an `inline` definition with plain declarations elsewhere was an ODR
-// mismatch); the callers' harness stand-ins went with it.
+// 0x000FF160: normalises copies of both, then the angle of their dot product. Must stay an inline function in the
+// header that is never expanded: as a plain member of one file it gives its callers other registers.
 inline __declspec(noinline) float AngleBetween(const CVec4 *a, const CVec4 *b)
 {
     __m128 va = a->v;

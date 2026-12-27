@@ -1,6 +1,6 @@
-// Streamed world geometry (worldstream.cpp, tu 507, 0x19C640-0x19DBF0): the block pool that reads
+// The part of the track that is read while the player drives (src/world/worldstream.cpp): the block pool that reads
 // "<track>streamed.dat" (0x739B60) and the per-view streamers that keep a ring of blocks around the
-// camera (0x1CC bytes each, the first at 0x7397C8). Placeholder names.
+// camera (0x1CC bytes each, the first at 0x7397C8).
 //
 // The pool and the streamers are members of the world object 0x60EA00 (+0x12B160, +0x12ADC8);
 // they are declared here as globals at those addresses.
@@ -110,6 +110,7 @@ public:
     int           m_section;            // +0xF8 (0x739C58) the camera's section
 };
 
+// The streamer of one view: its ring of geometry (A) and lighting (B) blocks.
 class CWorldStream
 {
 public:
@@ -132,7 +133,7 @@ public:
     // writes the lighting interpolated at the hit.
     void SampleLight(int slot, const CVec4 *pos, SLight *out, float depth);
 
-    // A ready B block, or 0 (inlined everywhere).
+    // A ready B block, or 0.
     SStreamBlock *ReadyB(int slot)
     {
         if ((m_loadedB == m_wantB || slot != m_loadedB % m_numB) && slot >= 0 && slot < m_numB)
@@ -140,7 +141,7 @@ public:
         return 0;
     }
 
-    // A ready A block, or 0 (inlined everywhere, like ReadyB).
+    // A ready A block, or 0.
     SStreamBlock *ReadyA(int slot)
     {
         if ((m_loadedA == m_wantA || slot != m_loadedA % m_numA) && slot >= 0 && slot < m_numA)

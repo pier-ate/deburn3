@@ -1,4 +1,4 @@
-// A third set of axes (group C), only in files that also have core/consts/speeds.h.
+// A third set of axes, only in files that also have core/consts/speeds.h.
 #ifndef CORE_CONSTS_OBJECTAXES_H
 #define CORE_CONSTS_OBJECTAXES_H
 

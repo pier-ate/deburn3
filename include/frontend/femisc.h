@@ -1,4 +1,4 @@
-// Unnamed globals the wave-3 W3B widgets touch (owners not identified yet; placeholders).
+// Front-end globals whose meaning is not known.
 #ifndef FRONTEND_FEMISC_H
 #define FRONTEND_FEMISC_H
 

@@ -1,8 +1,5 @@
-// State machines: the F03 owner (interface I07, six virtual slots) and its I01 states.
-//
-// Authoritative shared header (it replaced the deleted include/frontend/statemachine.h and
-// include/gamemodes/statemachine.h). The base methods are matched in src/cg1/fs/statemachine.cpp
-// (0x1B4170-0x1B42E0); see docs/research/wave1-cg1.md for the evidence behind every name below.
+// State machines: an owner (CStateMachine) with a table of states (CState), one of them current. The menus and the course
+// of a game are built from them. Code: src/cg1/fs/statemachine.cpp.
 //
 // Owners in the game:
 //   - g_menuFlow 0x567170 (vtable 0x3AC188, 57 states, table 0x38A8F0);
@@ -33,7 +30,7 @@ struct CStateClock
     float m_time;                       // +0x20 (0x4AE200, also the pad activity clock)
 };
 
-// I01: a state. One virtual slot (16 bytes of arguments, ret 0x10).
+// A state. One virtual slot (ret 0x10).
 class CState
 {
 public:
@@ -47,9 +44,9 @@ public:
 };
 typedef char CheckSize_CState[sizeof(CState) == 0x18 ? 1 : -1];
 
-// A state that ignores every message (vtable 0x3AAE18; placeholder name). Instances: the static
+// A state that ignores every message (vtable 0x3AAE18). Instances: the static
 // owner 0x3F9A30's state at 0x3F9A48 (owner+0x18) and the per-player flows' member at +0x1C8
-// (game/gameobj.cpp). Formerly include/game/c_vt_003aae18.h (p139_tiny).
+// (game/gameobj.cpp).
 class C_vt_003AAE18 : public CState
 {
 public:
@@ -65,7 +62,7 @@ struct CStateEntry
 };
 typedef char CheckSize_CStateEntry[sizeof(CStateEntry) == 0x10 ? 1 : -1];
 
-// F03 owner (I07: argument bytes 12/0/0/8/8/8).
+// The owner: tells the current state everything that happens, and changes it.
 class CStateMachine
 {
 public:
@@ -88,11 +85,10 @@ public:
 };
 typedef char CheckSize_CStateMachine[sizeof(CStateMachine) == 0x18 ? 1 : -1];
 
-// Header inlines used by the game modules (were include/game/flowstate.h and track/series.h's
-// FlowSetState).
+// Inline functions used by the game modules.
 
-// The id of a flow's current state (0x6D6123044330FCCF when there is none). StartLoad and
-// StartDelete inline it; its out-of-line copy (0x182E0) heads savegame.cpp.
+// The id of a flow's current state (0x6D6123044330FCCF when there is none). Must stay inline: StartLoad and
+// StartDelete expand it, others call its copy at 0x182E0 (savegame.cpp).
 inline CgsID CurrentStateId(const CStateMachine *sm)
 {
     if (sm->m_current == 0)
@@ -100,11 +96,8 @@ inline CgsID CurrentStateId(const CStateMachine *sm)
     return sm->m_current->m_id;
 }
 
-// CStateMachine::SetState (0x146E0) as an inline: savegame, eventrecords and the two task modules
-// (track/gamedata.cpp, track/C_vt_003AA0F8.cpp) have it inlined; the owner's virtuals are still
-// called through its vtable. Everything else calls the out-of-line SetState.
-// esc679: __forceinline (the whole-program link called an out-of-line copy from 0x25050 / 0x26D30;
-// the game's only out-of-line form is SetState itself).
+// CStateMachine::SetState (0x146E0) as an inline function. savegame, eventrecords and the two task modules
+// (track/gamedata.cpp, track/C_vt_003AA0F8.cpp) must use this one, everything else SetState. Must stay __forceinline.
 __forceinline void ChangeState(CStateMachine *sm, CgsID id, int arg)
 {
     CState *next = sm->FindState(id);

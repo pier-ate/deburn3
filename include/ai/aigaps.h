@@ -1,6 +1,5 @@
-// Extra views used by src/ai/ai_003.cpp (AI behaviour gap/overtake checks). New header: the
-// owner/racer fields below are not yet in ai/aibehaviour.h or game/racers.h (TODO(merge)).
-// Names are placeholders.
+// What the AI behaviour's checks on gaps and overtaking (src/ai/ai_003.cpp) read: views of game/racers.h's CRacer with
+// fields that struct does not name.
 #ifndef AI_AIGAPS_H
 #define AI_AIGAPS_H
 
@@ -8,6 +7,7 @@
 #include "ai/aicar.h"
 #include "game/racers.h"
 
+// A road segment, its track and its nodes (ai/airoad.h's CRoadSeg, CRoadTrack, CRoadNode).
 struct CAISegRec { char m_pad0[2]; unsigned char m_2; char m_pad3[7]; };      // 10 bytes
 struct CAISegArray { char m_pad0[8]; CAISegRec *m_recs; };                    // +0x08
 struct CAISegHolder { char m_pad0[4]; CAISegArray *m_array; };                // +0x04
@@ -22,6 +22,7 @@ struct CAIRacerBack                     // what +0x1198 points at
     float m_1598;                       // +0x1598
 };
 
+// The racer itself.
 struct CAIRacerView
 {
     char          m_pad0000[0x1198];
@@ -58,7 +59,7 @@ struct CAIRacerView
 // 0x1716D0 (ai_014; a in EAX, b in ECX, result XMM0): sibling of CarGapAhead (aicar.h).
 float CarGapOther(const CCarEntity *a, const CCarEntity *b);
 
-// ai_003 helpers (placeholder names). 0x16A310 this=EAX; 0x16A360 behaviour in EDX;
+// ai_003 helpers. 0x16A310 this=EAX; 0x16A360 behaviour in EDX;
 // 0x16A3E0 this=EAX; 0x169D70 and 0x16A620 this=ESI.
 void AIBehaviour_End(CAIBehaviour *b);              // 0x16A310
 bool __fastcall AIBehaviour_CanOvertake(int unused, CAIBehaviour *b);      // 0x16A360

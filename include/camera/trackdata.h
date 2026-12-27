@@ -1,4 +1,4 @@
-// Per-track data block (provisional), loaded by 0x18B250 (pointer at loader+0x574) and fixed up
+// A block of a track's data, loaded by 0x18B250 (pointer at loader+0x574) and fixed up
 // by CTrackData::Relocate (0x158DE0, this in ECX). After relocation the loader copies the four
 // table pointers to globals 0x73A164-0x73A174.
 #ifndef CAMERA_TRACKDATA_H

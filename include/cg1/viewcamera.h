@@ -1,5 +1,5 @@
-// View camera with a texture-projection matrix, src/cg1/render2d/movieplayer.cpp (config/tu_split.csv
-// tu 551, 0x1C8870-0x1C8C10; the TU name is a placeholder: this is camera code, not movie code).
+// View camera with a texture-projection matrix, src/cg1/render2d/movieplayer.cpp
+// (the file's name is wrong: it holds this camera code, not a movie player).
 // The graphics manager's instance is at 0x4D6200 (g_graphicsManager + 0x90). Update() is called
 // with this=EDI from the frame set-up code (0x134D0, 0x1A6A0, 0x1AD00, 0x20B3F, 0xC093A, 0xC1215).
 #ifndef CG1_VIEWCAMERA_H
@@ -24,7 +24,6 @@ struct CViewTarget
 // 0x1C8870: the matrix that maps a world point to texture coordinates of the camera's view (with
 // `offset` in texels of the inverse view window). Column 3 is left unset.
 // cam=ECX, invWindow=EDX, return slot and offset on the stack, caller-pop.
-// esc656 (tools/paramswap.py): the names follow the definition (movieplayer.cpp); they were (cam, invWindow, offset).
 CMatrix TexProjection(const CMatrix &cam, const CVec2 &offset, const CVec2 &invWindow);
 
 class CViewCamera

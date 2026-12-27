@@ -1,7 +1,5 @@
-// CB3FrontEnd: the front-end loader task at 0x004D4008 (vtable 0x3A9E7C, src/app/feloadtask.cpp;
-// loads Data/Frontend.txd and Data/stagehed.bin, classes.md). CB3Game::current is compared
-// with its address and CB3Game::Set2f0 stores it.
-// Moved from include/frontend/fecommon.h; it was also `CThing g_thing` in include/game/raceobj.h.
+// CB3FrontEnd: the stage that runs the front end (the menus), at 0x004D4008 (vtable 0x3A9E7C, src/app/feloadtask.cpp). It
+// loads Data/Frontend.txd and Data/stagehed.bin and plays the movies. CB3Game::current points at it while the menus run.
 #ifndef APP_FELOADER_H
 #define APP_FELOADER_H
 
@@ -13,7 +11,7 @@ struct CB3FrontEnd : CStageBase         // slots 5 and 6: the base's
     virtual bool Start();               // slot 1, 0x14860: the front-end load steps
     virtual void Update();              // slot 2, 0x14C80: per-frame movie/audio keep-alive
     virtual void Render();              // slot 3, 0x14D20: clears the screen; the lobby's 3D pass on the car-pick screens
-    virtual void Stop();                // slot 4, 0x14D80: leaves the front end (mvploop12)
+    virtual void Stop();                // slot 4, 0x14D80: leaves the front end
     virtual void Slot7();               // slot 7, 0x15500: stores 0x19 at +0x238
     bool LoadMovie();                   // 0x14FB0 (this on the stack)
     bool StreamReady();                 // 0x151D0 (this ESI)

@@ -1,5 +1,4 @@
-// Skeleton debug drawing (assets_004, 0x156D50). Placeholder names for everything here: the bone
-// pose builder, the camera and the 3D line/text helpers belong to other TUs.
+// Debug drawing of a skeleton (0x156D50) and of a mesh's normals, with the 3D line and text it uses.
 #ifndef ASSETS_SKELDEBUG_H
 #define ASSETS_SKELDEBUG_H
 
@@ -7,6 +6,7 @@
 #include "core/matrix.h"
 #include "render/graphicsmgr.h"
 
+// The bones of a model and which of them are joined.
 struct CSkeleton
 {
     char           pad00[8];
@@ -47,7 +47,7 @@ struct CCameraHolder { char pad[0x68]; CCamera *camera; };
 // code uses it to pose the bones in world space.
 void TransformPointsSSE(const CMatrix *m, CVec4 *dst, const CVec4 *src, int count);
 
-// 0x00156F20 (assets_005; five stack arguments, callee-pop ret 0x14): draws each triangle's normal.
+// 0x00156F20 (five stack arguments, ret 0x14): draws each triangle's normal.
 struct CDebugMesh;
 void __stdcall DrawMeshNormals(CDebugMesh *mesh, const CMatrix *model, const CVec4 *normals,
                                const CVec4 *verts, bool labels);

@@ -1,6 +1,5 @@
-// Traffic road node helpers (r1_world; world/trafficmodels, 0x19EBA0-0x1A6B40). The node itself is
-// world/roadnet.h's CRoadNode (this header's CRoadNode was a second view of the same 0x118-byte
-// records at 0x006137E4; merged in esc4). Names are placeholders.
+// What the traffic system uses to choose which vehicle appears where (the weights by kind of vehicle and by lane), and small
+// functions on traffic cars (src/world/trafficmodels.cpp). The road nodes (0x006137E4) are world/roadnet.h's CRoadNode.
 #ifndef WORLD_TRAFFICNODE_H
 #define WORLD_TRAFFICNODE_H
 
@@ -27,7 +26,7 @@ struct CMatrix3
     CVec4 row[3];
 };
 
-// A batch of driver orientations (r1_world; 0x1A4420): up to nine matrices, their ids and the count.
+// A batch of driver orientations (0x1A4420): up to nine matrices, their ids and the count.
 struct __declspec(align(16)) CDriverBatch
 {
     char     m_pad000[0x7D0];
@@ -37,10 +36,9 @@ struct __declspec(align(16)) CDriverBatch
 };
 
 
-// 0x001A5C70 (not decompiled): node on the stack (ret 4), link=EBX, t=XMM0.
+// 0x001A5C70: node on the stack (ret 4), link=EBX, t=XMM0.
 void __stdcall AdvanceLink(CRoadNode *node, int link, float t);
 
-// ---- added by p136_world ----
 // One spawn entry (0x18 bytes) of the level's traffic description; the first table's entries also carry the lane keys.
 struct CSpawnEntry
 {
@@ -51,6 +49,7 @@ struct CSpawnEntry
     int weight;                         // +0x10
     int m_14;
 };
+// The entries of one kind of vehicle.
 struct CSpawnTable
 {
     CSpawnEntry *entries;               // +0x00
@@ -70,15 +69,14 @@ struct CTrafficDataEx
 // 0x1A5E30 (kind=ECX): the spawn entry picked by weight for a vehicle kind (1-5, 11), 0 if none.
 CSpawnEntry *PickSpawnEntry(int kind);
 
-// 0x1A6A30 FlushLink: now the member CRoadNode::FlushLink (world/roadnet.h, esc565).
-
-// A lane entry of the 0x00625BAC table (0x1A0B00).
+// What a lane entry points to.
 struct CLaneInfo
 {
     int m_00;
     int key;                            // +0x04
 };
 
+// A lane entry of the 0x00625BAC table (0x1A0B00).
 struct CLaneEntry
 {
     int        m_00;
@@ -94,7 +92,7 @@ struct CPathLanes
     unsigned char numLanes;             // +0x49
 };
 
-// 0x001A1000 (not decompiled): this=ECX, v=EDX, p48=EDI, p4c=EBX, entry on the stack (ret 4).
+// 0x001A1000 (this=ECX, v=EDX, p48=EDI, p4c=EBX, entry on the stack, ret 4): a random pick over the percentages of a lane entry.
 bool __stdcall CarCheckLane(CTrafficCar *car, int v, unsigned char *p4c, unsigned char *p48, const CLaneEntry *entry);
 // 0x001A0B00 (this=ESI car, path=EAX, offset=EDX): set or clear the car's pending-link flag.
 void UpdateLaneLink(CPathLanes *path, int offset, CTrafficCar *car);
@@ -102,7 +100,6 @@ void UpdateLaneLink(CPathLanes *path, int offset, CTrafficCar *car);
 // 0x001A4420: copy a driver's orientation into a batch (cdecl, three stack arguments).
 void AddDriverToBatch(CB3TrafficVehicle *driver, int id, CDriverBatch *batch);
 
-// ---- added by p84_world ----
 // 0x001A4490 (pos=ECX, batch=ESI): id of the first matrix of the batch whose four plane tests pass for
 // pos (x, z), else -1.
 int FindDriverInBatch(const float *pos, CDriverBatch *batch);
@@ -132,7 +129,6 @@ float TrafficCarGap(const CTrafficCar *self, const CTrafficCar *other);
 // 0x0019FEC0 (this=EAX): m_1C when outside +-0.1, else a clamped random value.
 float TrafficCarJitter(const CTrafficCar *car);
 
-// ---- added by p246_world ----
 // 0x001A0B70 (car=ESI, caller-pop): the car's steering offset toward the closest slower car on its lane / neighbouring lanes.
 float TrafficCarLaneOffset(CTrafficCar *car);
 

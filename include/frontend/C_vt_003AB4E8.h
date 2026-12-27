@@ -1,7 +1,6 @@
-// Widget CB3CarViewComponent (g_widgetMgr+0x60C0, size 0x100): the car-stats showroom view (src name
-// carstats.cpp). A 3D viewer component (+0x20), a fade sprite (+0xB0) and a flash sprite (+0xF0),
-// and up to two vehicle slots whose physics values it reads from the value registry. Field names
-// are placeholders. (W4D)
+// Widget CB3CarViewComponent (g_widgetMgr+0x60C0, size 0x100): the car on its stage with its stats
+// (src/frontend/widgets/carstats.cpp). A 3D viewer component (+0x20), a fade sprite (+0xB0) and a flash sprite
+// (+0xF0), and up to two vehicle slots whose physics values it reads from the value registry.
 #ifndef FRONTEND_C_VT_003AB4E8_H
 #define FRONTEND_C_VT_003AB4E8_H
 
@@ -21,8 +20,7 @@ struct CFeShowCar
     char   m_6a[0x2470 - 0x6a];
 };
 #define g_feShowCars IN_OBJECT(g_world, 0x130790, CFeShowCar (*)[])  // 0x0073F190
-// MERGE ITEM (esc4): the same storage as game/racers.h g_raceState.aiDrivers[5] (the AI drivers,
-// vtable 0x3B1204); code that must see the aliasing with the race counts uses that member.
+// The show cars are the AI drivers of a race: game/racers.h g_raceState.aiDrivers[5], table 0x3B1204.
 // The showroom car seen through its vtable (the objects are raw storage here).
 struct CFeShowCarIface
 {
@@ -44,10 +42,10 @@ public:
     void StartFlash(float length);      // 0xC1270 (this=EAX, length on the stack, ret 4)
     void UpdateFlash(float dt);         // 0xC12A0 (this=EAX, dt on the stack, ret 4)
     void UnregisterValues(int slot);    // 0xC01E0 (this on the stack, slot=ESI, ret 4)
-    void Func_C0230();                  // 0xC0230 (this=EDI): not decompiled
-    void Func_C0960(int dt);            // 0xC0960 (this=ESI, dt bits on the stack, ret 4): not decompiled
-    void Func_C07E0(int dt);            // 0xC07E0 (this=ESI, dt bits on the stack, ret 4): not decompiled
-    void Func_C1350(int dt);            // 0xC1350 (this=ESI, dt bits on the stack, ret 4): not decompiled
+    void Func_C0230();                  // 0xC0230 (this=EDI)
+    void Func_C0960(int dt);            // 0xC0960 (this=ESI, dt bits on the stack, ret 4)
+    void Func_C07E0(int dt);            // 0xC07E0 (this=ESI, dt bits on the stack, ret 4)
+    void Func_C1350(int dt);            // 0xC1350 (this=ESI, dt bits on the stack, ret 4)
 
     char           m_0c;                // +0x0C
     char           m_0d[3];
@@ -91,7 +89,7 @@ public:
 typedef char CheckSize_C_vt_003AB4E8[sizeof(CB3CarViewComponent) == 0x100 ? 1 : -1];
 
 // 0xC0080 (this and slot on the stack, ret 8): binds the slot's mass and boost speed to the value
-// registry under the car's VehiclePhysics cfg (p213_fe).
+// registry under the car's VehiclePhysics settings.
 void __stdcall RegisterVehicleValues(CB3CarViewComponent *widget, int slot);
 
 #endif

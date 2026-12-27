@@ -1,5 +1,5 @@
-// The vehicle the car-select screen C_vt_003ABEBC (g_screenMgr+0x3304, 0x55C694) has picked
-// (src/frontend/screens/C_vt_003ABEBC.cpp). Placeholder view of the screen's first fields.
+// The crash junction picked on the screen C_vt_003ABEBC (g_screenMgr+0x3304, 0x55C694;
+// src/frontend/screens/C_vt_003ABEBC.cpp): the screen's first fields. The code calls the junctions vehicles.
 #ifndef FRONTEND_VEHICLEPICK_H
 #define FRONTEND_VEHICLEPICK_H
 

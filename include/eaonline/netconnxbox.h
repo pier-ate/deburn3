@@ -1,5 +1,5 @@
-// EA online SDK (DirtySock family): NetConn, the Xbox network connection module: netconnxbox.cpp (.text
-// 0x214CD0-0x2157E0) and netconnidle.cpp (0x2157E0-0x215A30: machine id, NetConnIdle*). Non-/GL C (tools/srcsets.py); the game declares a subset in include/cg1/netconn.h.
+// EA online SDK (DirtySock family): NetConn, the Xbox network connection module: netconnxbox.cpp (0x214CD0-0x2157E0)
+// and netconnidle.cpp (0x2157E0-0x215A30: machine id, NetConnIdle*). The game declares some of it in include/cg1/netconn.h.
 #ifndef EAONLINE_NETCONNXBOX_H
 #define EAONLINE_NETCONNXBOX_H
 
@@ -21,7 +21,7 @@ void NetConnIdleReset(void);                                               // 0x
 int  NetConnShutdown(unsigned int uFlags);                                 // 0x215790 (bit 1 keeps the stack up)
 int  NetConnClose(void);                                                   // 0x215530 (closes the socket, frees the buffer)
 
-// callees outside this module, named by address until their modules are decompiled
+// functions of other modules that this one calls
 void NetConnIdleProcDirty(void *pData, unsigned int uTick);                // 0x214FC0 (dirtynetxbox idle callback)
 int  BuddyLocalIp(void);                                              // 0x221290
 int  SocketNtohl(int iHost);                                         // 0x214C20
@@ -29,7 +29,7 @@ int  NetConnPlugStatus(void);                                              // 0x
 int  __stdcall XOnlineTaskClose(int hSock);                                 // 0x31AA8B (XDK, callee pops)
 void __stdcall XNetQosRelease(void *pMem);                                 // 0x339323 (XDK, callee pops)
 void SocketCreate(int iMode);                                              // 0x2208D0
-// NetConnXnetStart 0x214CD0 is `static` in src/eaonline/netconnxbox.cpp (flag in ECX: plain /O2's own convention, ea3e)
+// NetConnXnetStart 0x214CD0 is `static` in src/eaonline/netconnxbox.cpp and must stay so (flag in ECX)
 int  __stdcall XNetStartup(void *pParams);                                 // 0x339722 (XDK, XNetStartupParams)
 int  __stdcall WSAStartup(unsigned short wVersion, void *pData);           // 0x339739 (XDK, WSADATA)
 int  __stdcall XOnlineStartup(int iParams);                                 // 0x31AF83

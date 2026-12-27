@@ -1,11 +1,10 @@
-// World environment state reset by 0x0018B150 (wave 1, world_003). The object lives at
-// +0x1265C0 inside the large world object constructed by 0x1A99F0 (caller 0x1A9DD7, this in EAX);
-// 0x18B250 (the next function, this EDI) switches on m_mode (1..0x18) once m_589 and m_58A are
-// set. Every name is a placeholder; only the fields the reset touches are declared.
+// The data of the event about to be played (CB3GameData): the start grid, checkpoints, pickups, ramps, traffic, road splines and
+// track data, read from the track's file in steps (src/world/pickups.cpp). The object lives at +0x1265C0 inside the world
+// object, which 0x1A99F0 constructs. The "Env" in the names here is misleading: the sky and the sun are world/environment.h.
 #ifndef WORLD_WORLDENV_H
 #define WORLD_WORLDENV_H
 
-// The environment's file reader (only slot 7 is used here).
+// The reader of the event data's file (only slot 7 is used here).
 class CEnvFile
 {
 public:
@@ -19,6 +18,7 @@ public:
     virtual int  Poll();                // slot 7
 };
 
+// A pickup on the road in crash mode: Update tests whether a car drives through it and gives the award.
 struct CEnvSlot                         // 0x10 bytes
 {
     int  m_00;
@@ -31,6 +31,8 @@ struct CEnvSlot                         // 0x10 bytes
     void Update(float time);            // 0x0017C170 (this and time on the stack, ret 8)
 };
 
+// A box of six corner points round an object on the road, by the kind of the object; Update finds the nearest one to each
+// racer's car (src/fx/fx_r479.cpp).
 struct CEnvChannel                      // 0x70 bytes
 {
     char m_00[0x60];
@@ -38,10 +40,10 @@ struct CEnvChannel                      // 0x70 bytes
     char m_64[0x0C];
 
     void Update(float *a, float *b, int numRacers);    // 0x0017D0F0 (this EAX, ret 0xC)
-    bool Setup(const char *rec);                      // 0x0017CE70 (this EAX, rec ECX; realigns the stack)
+    bool Setup(const char *rec);                      // 0x0017CE70 (this EAX, rec ECX)
 };
 
-// The environment's data block (+0x56C; only the channel count is known).
+// The event's data block (+0x56C; only the channel count is known).
 struct CEnvData
 {
     char m_pad[0x3FC];
@@ -70,17 +72,18 @@ struct CEnvPair
     int m_04;
 };
 
-// Added by batch p419_mix: helpers of CEnvChannel::Update (0x17D0F0).
+// What CEnvChannel::Update (0x17D0F0) uses.
 struct CSlotCar;
 #include "core/inobject.h"
 #ifndef OWN_g_envSlotValue
 #define g_envSlotValue IN_OBJECT(g_world, 0x1269e8, int (*)[])  // 0x007353E8 (per racer slot; g_vehicleModelSet+0x428; read as the finish kind by 0x11BE50: 2, 3 = crash finishes)
 #else
-extern int g_envSlotValue[];  // 0x007353E8 (config/inobject_keep.txt)
+extern int g_envSlotValue[];  // 0x007353E8
 #endif
 // 0x00125790 (src/traffic/C_vt_003B1188.cpp): flag=AL, ch=EDI, car=ESI, target on the stack, ret 4.
 void __stdcall EnvChannelApply(bool flag, CEnvChannel *ch, CSlotCar *car, void *target);
 
+// The event's data.
 class CB3GameData
 {
 public:
@@ -108,7 +111,7 @@ public:
     bool IsIdle();                      // 0x0018BF50 (this EAX)
     bool Prepare();                     // 0x0018B250 (this EDI): the load state machine
 
-    // Added for 0x18BC90 (TODO(header): +0x428/+0x42C/+0x56C are fields inside the pads above).
+    // For Update (0x18BC90); +0x428, +0x42C and +0x56C are fields inside the unnamed parts above.
     unsigned char m_numSlots;           // +0x58C slots updated per frame
     CEnvData *&Data() { return *(CEnvData **)&m_564[0x56C - 0x564]; }
     int      &Field428() { return *(int *)&m_428[0]; }
@@ -120,7 +123,7 @@ public:
 #ifndef OWN_g_pickupState
 #define g_pickupState IN_OBJECT(g_world, 0x12b764, int (*)[10])  // 0x0073A164
 #else
-extern int g_pickupState[10];  // 0x0073A164 (config/inobject_keep.txt)
+extern int g_pickupState[10];  // 0x0073A164
 #endif
 
 #endif

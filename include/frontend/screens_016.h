@@ -1,4 +1,4 @@
-// Screen helpers filed in screens_016 (config/tu_split.csv tu 213, 0x7CD40-0x7CF30). (p62_new)
+// Helpers of the profile screen (src/frontend/screens/screens_016.cpp, 0x7CD40-0x7CF30).
 #ifndef FRONTEND_SCREENS_016_H
 #define FRONTEND_SCREENS_016_H
 

@@ -1,4 +1,4 @@
-// Zero vector and the three axes (group A): 8 compiler numbers in front of krRandomIntToUnit.
+// Zero vector and the three axes. Must stand in front of krRandomIntToUnit (core/consts/randomconsts.h).
 #ifndef CORE_CONSTS_WORLDAXES_H
 #define CORE_CONSTS_WORLDAXES_H
 

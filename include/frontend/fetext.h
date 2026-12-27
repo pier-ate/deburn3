@@ -1,5 +1,5 @@
 // Front-end number/time/distance text formatting (src/frontend/flow/flow_001.cpp, 0x63F50-0x6422B)
-// and the per-frame string pool at 0x557A78. Names are placeholders.
+// and the per-frame string pool at 0x557A78.
 #ifndef FRONTEND_FETEXT_H
 #define FRONTEND_FETEXT_H
 
@@ -22,6 +22,6 @@ void   FormatDistance(UTF16 *out, float metres);                 // 0x640B0 (out
 void   FormatArgs(UTF16 *dst, const UTF16 *fmt, const UTF16 *a, const UTF16 *b,
                   const UTF16 *c);                              // 0x641C0 (a=EDX, b=ECX, c=EAX)
 
-// CFeStringPool (g_feFade.m_strings 0x557A78) is in frontend/fefade.h (p8x).
+// CFeStringPool (g_feFade.m_strings 0x557A78) is in frontend/fefade.h.
 
 #endif

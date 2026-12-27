@@ -1,6 +1,5 @@
-// The traffic manager object at 0x006137E0 (g_trafficNet; world/trafficmodels, 0x19EBA0-0x1A6B40).
-// traffic/trafficcar.h's CTrafficNet is a method-only view of the same object. Names are
-// placeholders; only fields the decompiled functions touch are declared.
+// The traffic system (g_trafficSystem, 0x006137E0; src/world/trafficmodels.cpp): it owns the drivers, the lane records and the
+// traffic lights, starts cars on the roads near the players and takes them away again.
 #ifndef WORLD_TRAFFICNET_H
 #define WORLD_TRAFFICNET_H
 
@@ -33,6 +32,7 @@ struct CTrafficData
     int  numLights;                     // +0x38
 };
 
+// The traffic system.
 class CB3TrafficSystem
 {
 public:
@@ -89,7 +89,7 @@ public:
     unsigned char   m_363BC;                // +0x363BC
 
     void Init();                                        // 0x1A3EA0 (this=EAX)
-    void ResetAll();                                    // 0x1A10E0 (this=ESI; p246_world)
+    void ResetAll();                                    // 0x1A10E0 (this=ESI)
     bool TestEdgeBit(int side, unsigned short index);   // 0x1A4150 (this=EAX, ret 8)
     void QueuePending(CB3TrafficVehicle *d);               // 0x1A41A0 (this=EAX, d=ECX)
     void QueueRemoved(CB3TrafficVehicle *d);               // 0x1A41F0 (this=EAX, d=ECX)
@@ -99,20 +99,20 @@ public:
     void FreeRoute(CTrafficCar *route);                 // 0x1A3A80 (this=ECX, route=EAX)
     void ReleaseCar(CB3TrafficVehicle *car, bool restart); // 0x1A3970 (this=ESI, car=EAX, ret 4)
     void SetLaneByKey(struct SLaneKey key, int slot);   // 0x1A2860 (this and the key by value on the stack, ret 0x10)
-    bool StepLaneChoice(int value, int idx);            // 0x1A33B0 (this=ESI, ret 8; p84_world)
-    void SetLanesFromData();                            // 0x1A2770 (this=ESI; p136_world)
+    bool StepLaneChoice(int value, int idx);            // 0x1A33B0 (this=ESI, ret 8)
+    void SetLanesFromData();                            // 0x1A2770 (this=ESI)
     bool UpdateLoad();                                  // 0x1A13F0 (this=EAX): the traffic load state machine (CB3World::Prepare step), true when done
     bool UpdateModelLoad();                             // 0x1A4260 (this on the stack, ret 4): steps the .btv traffic model loads, true when done
-    // 0x1A2B20 (not decompiled; this on the stack, ret 0x38).
+    // 0x1A2B20 (this on the stack, ret 0x38).
     CB3TrafficVehicle *SpawnOnLink(int type, int key0, int key1, int mask, int e2, int e3, struct CTrafficPath *path, float pathParam,
                      float nodeValue, float timeValue, unsigned char a0, unsigned char a1, unsigned char a2);
 };
 typedef char CheckSize_TrafficWorldSeed[offsetof(CB3TrafficSystem, m_seedA) == 0x36348 ? 1 : -1];
 typedef char CheckSize_TrafficWorldDist[offsetof(CB3TrafficSystem, m_racerDist) == 0x34454 ? 1 : -1];
 typedef char CheckSize_TrafficWorldEnd[offsetof(CB3TrafficSystem, m_363BC) == 0x363BC ? 1 : -1];
-#define g_trafficSystem IN_OBJECT(g_world, 0x4de0, CB3TrafficSystem *)  // 0x006137E0 (same object as g_trafficNet)
+#define g_trafficSystem IN_OBJECT(g_world, 0x4de0, CB3TrafficSystem *)  // 0x006137E0
 
-// 0x00111680 (not decompiled): eax = 0x0064B310, ebx = the car.
+// 0x00111680: eax = 0x0064B310, ebx = the car.
 void RestartDriver(void *mgr, CB3TrafficVehicle *car);
 #define g_trafficFrozen2 IN_OBJECT(g_netSession, 0x30dd9, char *)  // 0x005A3759 (selects which queue ReleaseCar uses)
 #define g_driverMgr IN_OBJECT(g_world, 0x3c910, char (*)[])  // 0x0064B310

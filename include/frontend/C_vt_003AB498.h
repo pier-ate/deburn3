@@ -1,6 +1,6 @@
 // Widget C_vt_003AB498 (g_widgetMgr+0x4A70, size 0x30): a scrolling text box. A clip node holds
 // a text sprite taller than the box; up/down move a highlight bar line by line and scroll the
-// text when the bar reaches an edge. Names are placeholders.
+// text when the bar reaches an edge.
 #ifndef FRONTEND_C_VT_003AB498_H
 #define FRONTEND_C_VT_003AB498_H
 
@@ -17,7 +17,7 @@ public:
     bool ScrollDown();                  // 0xD0440 (this=EAX)
     bool ScrollUp();                    // 0xD0560 (this=ECX)
     void PlaceCursor();                 // 0xD0610 (this=EAX)
-    // 0xD0150 (W4C: added; placeholder name): lays `text` out in a box at `pos` (this=EDI,
+    // 0xD0150: lays `text` out in a box at `pos` (this=EDI,
     // pos=EBX, size/text/mode on the stack, ret 0xC).
     bool Setup(const struct CVec2f *pos, const struct CVec2f *size, const unsigned short *text, int mode);
 

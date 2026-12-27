@@ -1,12 +1,12 @@
-// Track scene data blocks (provisional), loaded by 0x18B250. All pointers are stored as offsets
+// Two blocks of a track's data, loaded by 0x18B250: the traffic description (CTrackScene; world/trafficnode.h's CTrafficDataEx is
+// the same block) and the road splines. All pointers are stored as offsets
 // from the block's load address and fixed up once: CTrackScene::Relocate (0x158B70, block at
 // [0x6137E0]), CTrackSplines::Relocate (0x158CC0, block at loader+0x570), and
 // CTrackSceneItem::Relocate (0x158D10, 0x58-byte items of the scene).
 #ifndef CAMERA_TRACKSCENE_H
 #define CAMERA_TRACKSCENE_H
 
-// The relocations are written out as `p = (T *)((int)p + base);`. A helper taking `T *&` gives
-// `add [mem],reg` instead of the game's load/add/store, so they aren't factored out.
+// The relocations must stay written out as `p = (T *)((int)p + base);`, not moved into a function taking `T *&`.
 
 struct CSceneRec18 { char *a, *b, *c, *d; int pad[2]; };               // 0x18
 struct CSceneRec10 { char *a, *b; int pad[2]; };                       // 0x10

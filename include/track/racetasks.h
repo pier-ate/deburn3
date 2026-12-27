@@ -1,6 +1,5 @@
 // The race tasks next to CSeries (track/series.h), members of g_game: the single race (vtable 0x3A987C, g_game+0x2E068) and the tournament
-// (vtable 0x3AA0F8, g_game+0x2E0D0). Bodies in track/gamedata.cpp and track/C_vt_003AA0F8.cpp; game/gameobj.cpp constructs both (q28x: moved
-// here from their files). Placeholder names.
+// (vtable 0x3AA0F8, g_game+0x2E0D0). Bodies in track/gamedata.cpp and track/C_vt_003AA0F8.cpp; game/gameobj.cpp constructs both.
 #ifndef TRACK_RACETASKS_H
 #define TRACK_RACETASKS_H
 
@@ -11,7 +10,7 @@ class CSingleRace
 {
 public:
     virtual void Slot0();               // 0x0002D780 reset
-    virtual bool Slot1() { return true; }   // start (folded into the modes' `return true`, 0x00029800)
+    virtual bool Slot1() { return true; }   // start (0x00029800)
     virtual void Slot2();
     virtual void Slot3();
     virtual void Slot4();
@@ -24,9 +23,8 @@ public:
 
 enum { kTourRounds = 5, kTourRaces = 8 };
 
-// The tournament derives from the I05 task interface (game: CTask, gamemodes/task.h, whose
-// slot 1 here returns a value). Deriving matters for the layout: the members start at +4
-// right after the base's vtable pointer, though the class holds __int64s.
+// The tournament's base class: the task interface (CTask, gamemodes/task.h, whose slot 1 here returns a value). It must be derived,
+// so that the members start at +4, right behind the vtable pointer, though the class holds __int64s.
 class CTaskBase
 {
 public:

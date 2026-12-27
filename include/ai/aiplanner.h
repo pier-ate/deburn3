@@ -1,5 +1,5 @@
-// The AI driver's route/manoeuvre planner, embedded at CAIDriver+0x1A00 (ai_016's methods take it
-// in EAX: `lea eax,[esi+0x1a00]`). Names are placeholders.
+// The AI driver's planner: which way it takes, which car it chases or attacks and where it steers. Embedded at
+// CAIDriver+0x1A00.
 #ifndef AI_AIPLANNER_H
 #define AI_AIPLANNER_H
 
@@ -11,21 +11,22 @@ struct CRacer;
 struct CAIOwner;
 struct CAIDriver;
 
-// The planner's sub-objects whose methods ai_005 calls (layouts unknown).
+// The planner's path along the road (ai/airoad.h's CAIPathState, ai/aispline.h's CAISplineBlock).
 struct CAIPlannerPath                   // +0x10
 {
-    // 0x1788A0 (ai_016, not decompiled): this=EAX, out=ECX; writes the direction to follow and
+    // 0x1788A0 (ai_016): this=EAX, out=ECX; writes the direction to follow and
     // returns the distance (XMM0).
     float Direction(CVec4 *out);
 };
 // +0x2B0: the planner's CB3AIAvoidance (ai/aiavoidance.h). Its Prepare (0x16C3B0, this=ECX) and
-// Update (0x16C450, this=EAX) are called through that class (esc54; were Init/Update views here).
+// Update (0x16C450, this=EAX) are called through that class.
 struct CAILanePicker                    // +0x2B0
 {
 };
 
 // g_frameTime / g_worldTime: include/debug/entitymgr.h (the 0x60EA00 object).
 
+// The driver as the planner's m_state reaches it.
 struct CAIDriverState
 {
     char  m_pad0000[0x1BF1];
@@ -117,10 +118,10 @@ struct __declspec(align(16)) CAIPlanner
 
     void ResetLanes();                  // 0x176090 (ai_016; this=EAX, preserved)
     void Reset();                       // 0x179760 (ai_017; this=EAX)
-    bool Start175A10();                 // 0x175A10 (ai_016, not decompiled; this=ESI)
+    bool Start175A10();                 // 0x175A10 (ai_016; this=ESI)
     bool InitSteering();                // 0x16AA50 (ai_005; this=EAX)
     void UpdateSteering(bool keep);     // 0x16AAC0 (ai_005; this on the stack, ret 8)
-    void UpdateTarget();                // 0x175B10 (ai_016, not decompiled; this on the stack, ret 4; p296)
+    void UpdateTarget();                // 0x175B10 (ai_016; this on the stack, ret 4)
     void CruiseSteering();              // 0x16ADF0 (ai_005; this=EAX)
     void TargetSteering();              // 0x16AE20 (ai_005; this=ESI)
     void UpdateAheadOfPlayer();         // 0x16AEA0 (ai_005; this=EDI)
@@ -139,11 +140,11 @@ struct __declspec(align(16)) CAIPlanner
                                unsigned char *outSeg, unsigned short *outNode);   // 0x177B90 (this on the stack, ret 0x1C)
     bool StepLanes();                   // 0x1771D0 (ai_016; this=EAX) forwards the lane state to 0x1772A0 (ret 0x34)
 };
-// 0x1772A0 (ai_016, not decompiled): the lane stepper; self first, then 12 more stack args (ret 0x34).
+// 0x1772A0 (ai_016): the lane stepper; self first, then 12 more stack args (ret 0x34).
 struct CRoadSeg;
 bool __stdcall AILaneStep(CAIPlanner *self, CRoadSeg *seg, unsigned short node, short *a, short *b, short *c,
                           float *d, float *e, float *f, int *g, int *h, char *i, char *j);
-// 0x175A00: acosf wrapper (fld [esp+4]; call 0x2574B0), cdecl, result in ST0.
+// 0x175A00: the CRT's acosf.
 float AIAcosf(float x);
 
 typedef char CheckSize_CAIPlanner[sizeof(CAIPlanner) == 0x7A0 ? 1 : -1];

@@ -1,9 +1,7 @@
 // The vehicle and track lists (pveh/vlist.bin at 0x004D2000, Tracks/tlist.bin at 0x004D3000;
-// loaded by 0x15F10, subsystems.md section 7). Each is a table of up to 256 base-40 asset IDs
-// (CgsID) with one flag word per entry. Field names are placeholders.
+// loaded by 0x15F10). Each is a table of up to 256 base-40 asset IDs (CgsID) with one flag word per entry.
 //
-// The path builders and the region query never touch the list itself: they are members whose
-// `this` LTCG dropped (they keep the member's callee-pop `ret 8`).
+// The path builders and the region query never touch the list itself but must stay members.
 #ifndef ASSETS_IDLIST_H
 #define ASSETS_IDLIST_H
 
@@ -28,6 +26,7 @@ enum ETrackRegion
     REGION_US, REGION_EU, REGION_AS, REGION_NONE,
 };
 
+// A list of vehicles or tracks.
 struct CIdList
 {
     int   f000;
@@ -52,6 +51,6 @@ struct CIdList
 int GetVehicleClass(CgsID id);                          // 0x00157300 (cdecl)
 
 #define g_vehicleList IN_OBJECT(g_game, 0x2ae60, CIdList *)  // 0x004D2000
-// The track list 0x004D3000 is the member g_game.trackList (game/raceobj.h, esc131).
+// The track list 0x004D3000 is the member g_game.trackList (game/raceobj.h).
 
 #endif

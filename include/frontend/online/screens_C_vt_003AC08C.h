@@ -1,5 +1,4 @@
-// The online list screen C_vt_003AC08C (config/tu_split.csv tu 259, 0xA4900-0xA52F0). Layout from
-// the member offsets in 0xA4900 / 0xA4CB0 / 0xA5250: a scrolling list of up to 100 entries filled by
+// The online list screen C_vt_003AC08C (0xA4900-0xA52F0): a scrolling list of up to 100 entries filled by
 // a lobby-library callback.
 #ifndef FRONTEND_ONLINE_SCREENS_C_VT_003AC08C_H
 #define FRONTEND_ONLINE_SCREENS_C_VT_003AC08C_H

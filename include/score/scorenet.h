@@ -1,6 +1,5 @@
-// Score-side net session helpers (score.cpp, 0x190270-0x190400; n2_score). Each is called with
-// ESI = &g_netSession and EDI = the racer's slot (signed byte): sets a flag bit in byte
-// [+0x4D8D or +0x4D93 + slot] of every connected player record. Placeholder names.
+// Score functions that tell the other players of an online race about a racer (score.cpp, 0x190270-0x190400). Each sets a
+// flag bit in byte [+0x4D8D or +0x4D93 + slot] of every connected player's record.
 #ifndef SCORE_SCORENET_H
 #define SCORE_SCORENET_H
 

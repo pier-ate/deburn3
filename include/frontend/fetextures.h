@@ -1,7 +1,6 @@
 // The front end's icon textures: one array inside g_carSlots (g_carSlots+0x63C), filled by
 // LoadFeSlotTextures and indexed by icon number (kRowIcon in C_vt_003AB480.cpp, the title icons in
-// C_vt_003AB490.cpp, the goal marks in widgets_007.cpp). h9w: this was declared as one pointer, with
-// further externs for single elements, so indexed reads returned neighbouring globals in a linked image.
+// C_vt_003AB490.cpp, the goal marks in widgets_007.cpp).
 #ifndef FRONTEND_FETEXTURES_H
 #define FRONTEND_FETEXTURES_H
 
@@ -10,7 +9,7 @@ struct CTexture;
 #ifndef OWN_g_feArrowTexture
 #define g_feArrowTexture IN_OBJECT(g_carSlots, 0x63c, struct CTexture *(*)[32])  // 0x00464654..0x004646D4
 #else
-extern struct CTexture *g_feArrowTexture[32];  // 0x00464654 (config/inobject_keep.txt)
+extern struct CTexture *g_feArrowTexture[32];  // 0x00464654
 #endif
 
 #define g_feTexture464658   (g_feArrowTexture[1])       // 0x00464658 letterbox bars, picker panel image

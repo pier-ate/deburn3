@@ -1,5 +1,5 @@
 // CHull: a convex collision hull (vertices, face planes, triangles, edges) built in place into
-// buffers owned by the caller (world entities, 0x106A90 etc.). Placeholder names.
+// buffers owned by the caller (world entities, 0x106A90 etc.).
 #ifndef ASSETS_HULL_H
 #define ASSETS_HULL_H
 
@@ -8,23 +8,26 @@ struct CHullVec                         // 16 bytes; w is the plane distance for
     float x, y, z, w;
 
     CHullVec() {}
-    CHullVec(float ax, float ay, float az, float aw) : x(ax), y(ay), z(az), w(aw) {}    // (q33x) the axes below lie among the constructed constants
+    CHullVec(float ax, float ay, float az, float aw) : x(ax), y(ay), z(az), w(aw) {}    // must stay a constructor: start-up code fills the axes below
     CHullVec &Set(float ax, float ay, float az) { x = ax; y = ay; z = az; return *this; }
     CHullVec &Set(const CHullVec &v) { x = v.x; y = v.y; z = v.z; return *this; }
 };
 
+// A face: three indices into the vertices.
 struct CHullTri
 {
     unsigned char a, b, c;
     CHullTri &Set(unsigned char aa, unsigned char ab, unsigned char ac) { a = aa; b = ab; c = ac; return *this; }
 };
 
+// An edge: two indices into the vertices.
 struct CHullEdge
 {
     unsigned char a, b;
     CHullEdge &Set(unsigned char aa, unsigned char ab) { a = aa; b = ab; return *this; }
 };
 
+// The hull; it only points at its parts.
 struct CHull
 {
     CHullTri      *tris;                // +0x00

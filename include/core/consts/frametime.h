@@ -1,4 +1,4 @@
-// NTSC frame time and two movie lengths in seconds (block H2). 2952 and 3708 frames: which movies is unknown.
+// NTSC frame time and two movie lengths in seconds. 2952 and 3708 frames: which movies is unknown.
 #ifndef CORE_CONSTS_FRAMETIME_H
 #define CORE_CONSTS_FRAMETIME_H
 

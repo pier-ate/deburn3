@@ -1,6 +1,5 @@
-// The online lobby screen C_vt_003ABF34 (g_screenMgr+0x?, src/frontend/online/C_vt_003ABF34.cpp,
-// 0x9EA20-0xA4900, size 0x13B0): the player/game list with its detail rows. Layout from the
-// member offsets in the functions; unknown ranges are padding. Names are placeholders.
+// CB3OnlineLobbyPage, the online lobby screen C_vt_003ABF34 (src/frontend/online/C_vt_003ABF34.cpp,
+// 0x9EA20-0xA4900, size 0x13B0): the player/game list with its detail rows.
 #ifndef FRONTEND_ONLINE_SCREENS_C_VT_003ABF34_H
 #define FRONTEND_ONLINE_SCREENS_C_VT_003ABF34_H
 
@@ -18,7 +17,7 @@
 
 // Column draw callbacks of the list rows (2D library): DrawFeIcon 0x1C4320 (frontend/fedraw.h)
 // and FeDrawIconTextAt 0x1C4A00 (cg1/fenode.h); the icon pair 0xED280/0xED6A0 is DrawFeIconBox /
-// SizeFeIconBox (fedraw.h). Were FeDrawRowCell/FeDrawRowText/FeDrawIcon/FeDrawIconText (esc4).
+// SizeFeIconBox (fedraw.h).
 
 struct CFeIconXform; struct CFeStyledCell; struct CFeTextCell;      // cell callback argument types (cg1/fenode.h)
 void DrawFeCellFitB(const CVec2 *pos, const CVec2 *limit, unsigned short *buf, const CFeIconXform *xf, CFeStyledCell *cell);         // 0x1C3750
@@ -51,7 +50,7 @@ enum
 
 class CB3OnlineLobbyPage;
 // What CLobbyClient::GetGameInfo (0x1BC710) reports about the joined game: copied from the lobby
-// game record (placeholders; 0x3C bytes).
+// game record (0x3C bytes).
 struct SLobbyGameInfo
 {
     const char *m_name;                 // +0x00
@@ -70,7 +69,7 @@ struct SLobbyGameInfo
     char        m_2c[0x3c - 0x2c];
 };
 
-// Tour/lobby settings the lobby screen fills in (placeholders; owners: src/track/C_vt_003AA0F8.cpp).
+// Tour/lobby settings the lobby screen fills in.
 #define g_tourEvent IN_OBJECT(g_eventRequest, 0x140, CgsID *)  // 0x00463C30
 #define g_tourTrack IN_OBJECT(g_eventRequest, 0xe8, CgsID *)  // 0x00463BD8
 #define g_fe_463B00 IN_OBJECT(g_eventRequest, 0x10, int *)  // 0x00463B00 the game's mode
@@ -79,7 +78,7 @@ struct SLobbyGameInfo
 
 void OnlineLoadGameInfo();              // 0xA3AA0
 
-// EA's lobby library (non-LTCG, cdecl): the info record for a four-character tag ('self').
+// EA's lobby library: the info record for a four-character tag ('self').
 struct LobbyInfoT { char m_pad00[0x24]; int m_ping; };
 extern "C" LobbyInfoT *LobbyApiGetInfo(LobbyApiRefT *lobby, int tag);   // 0x216460
 unsigned OnlineAveragePing();           // 0xA4800
@@ -90,7 +89,7 @@ bool OnPlayerName(const char *tag, const char *name);                           
 #ifndef OWN_g_fe_5A3759
 #define g_fe_5A3759 IN_OBJECT(g_netSession, 0x30dd9, bool *)  // 0x005A3759
 #else
-extern bool g_fe_5A3759;  // 0x005A3759 (config/inobject_keep.txt)
+extern bool g_fe_5A3759;  // 0x005A3759
 #endif
 // C_vt_003AB590's Release as the game inlines it: frees the widget's block on its layer.
 inline void FeReleaseBlockWidget(C_vt_003AB590 &w)
@@ -110,7 +109,7 @@ inline unsigned char FePromptState() { return *((unsigned char *)&g_widgetMgr.m_
 
 // Whether this console controls the session (inlined in 0xA19B0, 0xA1450, 0xA41B0): in a game its
 // owner, else the host.
-__forceinline bool OnlineIsController()     // esc679: no out-of-line copy in the game
+__forceinline bool OnlineIsController()
 {
     CLobbyClient *lobby = &g_netSession.m_lobby;
     if (lobby->IsConnected() || g_fe_5A3759) {
@@ -135,7 +134,7 @@ class CB3OnlineLobbyPage : public CScreen
 public:
     void Slot0();                       // 0x9EE60
     void Slot1();                       // 0xA1AB0 (clears the lobby's buddy callback)
-    bool Open(int arg);                 // 0x9EA20 (this=EAX, arg (a UTF-8 title) on the stack, ret 4; returns true; p445: was void)
+    bool Open(int arg);                 // 0x9EA20 (this=EAX, arg (a UTF-8 title) on the stack, ret 4; returns true)
     void Func_A1AC0();                  // 0xA1AC0 (this=ESI)
     void UpdateHints();                 // 0xA30D0 (this on the stack, ret 4)
 
@@ -154,16 +153,16 @@ public:
     void ConfirmPrompt();               // 0xA1220 (this ESI)
     void PollPrompt();                  // 0x9F9C0 (this on the stack, ret 4)
     void UpdateSelectPlayerPageMode();  // 0xA0BF0 (this=EDI): list navigation with the pad's up/down/accept of the active player
-    void UpdateBuddyDetailsPageMode();  // 0xA0EA0 (this=EAX): the buddy details page's input (p458_fe)
-    void RebuildList();                 // 0xA3460 (this=EAX; not decompiled)
-    void Func_9FE30();                  // 0x9FE30 (this=EAX; not decompiled)
-    void UpdateNormalPageMode();        // 0xA07F0 (this=EAX): the pop-up list's input (p410_fron)
+    void UpdateBuddyDetailsPageMode();  // 0xA0EA0 (this=EAX): the buddy details page's input
+    void RebuildList();                 // 0xA3460 (this=EAX)
+    void Func_9FE30();                  // 0x9FE30 (this=EAX)
+    void UpdateNormalPageMode();        // 0xA07F0 (this=EAX): the pop-up list's input
     void Func_A01F0();                  // 0xA01F0 (this EAX): runs the chosen pop-up entry
     void SetRowCallbacks(int row);      // 0xA29C0 (row EAX, this ECX)
     void Func_A1450();                  // 0xA1450 (this=EAX)
     void UpdateConfirmLeave();                  // 0xA1870 (this=EAX)
     void UpdateLaunchGame();                  // 0xA1560 (this=EAX)
-    void Func_9F7D0();                  // 0x9F7D0 (this=EAX): menu buttons of the lobby (r53: added)
+    void Func_9F7D0();                  // 0x9F7D0 (this=EAX): menu buttons of the lobby
     void UpdateNATData();               // 0xA05B0 (this on the stack, ret 4): lobby readiness and NAT link checks between the peers
     void Func_9FA60();                  // 0x9FA60 (this on the stack, ret 4): per-frame voice chat upkeep
     void HandleError(int code);          // 0x9ED10 (this=ECX, code=EAX): closes the open widgets and shows lobby error `code` (state 0x10)
@@ -171,7 +170,7 @@ public:
     void UpdateBuddyBanningMode();                  // 0xA1250 (this=EAX): state 5 prompt poll (ban/block the buddy at +0x50)
     void Func_A2DC0();                  // 0xA2DC0 (this=EAX): the text entry was confirmed (state 2: chat line, state 5: message)
     void UpdateLatency();                  // 0xA16E0 (this on the stack, ret 4): refreshes every row's signal bars
-    // Per-row helpers (r1-frontend): `row` is a list row; rows outside the visible window are ignored.
+    // Per-row helpers: `row` is a list row; rows outside the visible window are ignored.
     void SetRowLabel(int row, const char *name, bool flagA, bool flagB);   // 0xA2640 (row EAX, name EDX, this EDI, flagB BL, flagA on the stack, ret 4)
     void SetPlayerHeadsetStatus(int row, int value, bool flagA, bool flagB);          // 0xA2760 (row EAX, value ECX, this EDI, flagB BL, flagA on the stack, ret 4)
     void SetRowBars(int row, int level);                                   // 0xA2AE0 (row EAX, this ECX, level ESI)
@@ -218,7 +217,7 @@ struct SOnlineIconCtx
     CVec2 uv1;                          // +0x28
     struct CTexture *texture;           // +0x30
 };
-// A network player's connection quality (seconds of lag?, +0x5D8; placeholder).
+// A network player's connection quality (probably seconds of lag, +0x5D8).
 inline float &OnlinePlayerLag(CNetPlayer *p) { return *(float *)((char *)p + 0x5D8); }
 
 // A player's voice-state message (+0xC58 in the player object; src/net/net_008.cpp).
@@ -229,9 +228,9 @@ struct CNetMsgVoiceState : CNetMsgHeader
 };
 template <class T> inline T &PlayerAt(CNetPlayer *p, int offset) { return *(T *)((char *)p + offset); }
 
-// The vehicle a network player chose (+0x4D8; placeholder).
+// The vehicle a network player chose (+0x4D8).
 inline CgsID OnlinePlayerVehicle(CNetPlayer *p) { return *(CgsID *)((char *)p + 0x4D8); }
-// 0x0057C3CA is g_localPlayerKey.m_32 (gamemodes/modec.h; esc132).
+// 0x0057C3CA is g_localPlayerKey.m_32 (gamemodes/modec.h).
 
 // The online players' input records (0x4AE724, stride 0x188; the active one is selected by the
 // signed byte at 0x4AED45). Only the fields the lobby screen reads.
@@ -242,7 +241,7 @@ struct COnlinePlayerInput
     char  m_pad2a[0x34 - 0x2a];
     short m_34;                         // +0x34 down
     char  m_pad36[0x40 - 0x36];
-    short m_40;                         // +0x40 accept (p472_fe: 0xAE320)
+    short m_40;                         // +0x40 accept (0xAE320)
     char  m_pad42[0x58 - 0x42];
     short m_58;                         // +0x58 (0xA0BF0: the kick prompt request)
     char  m_pad5a[0x72 - 0x5a];
@@ -255,10 +254,10 @@ struct COnlinePlayerInput
 };
 #define g_onlinePlayers IN_OBJECT(g_game, 0x7584, COnlinePlayerInput (*)[])  // 0x004AE724
 #define g_onlineActivePlayer IN_OBJECT(g_game, 0x7ba5, signed char *)  // 0x004AED45
-#define g_fe_463B0C IN_OBJECT(g_eventRequest, 0x1c, int *)  // 0x00463B0C (placeholder: the lobby screen's m_5000)
-#define g_fe_5A3740 IN_OBJECT(g_netSession, 0x30dc0, int *)  // 0x005A3740 (placeholder: the lobby's host id)
+#define g_fe_463B0C IN_OBJECT(g_eventRequest, 0x1c, int *)  // 0x00463B0C (the lobby screen's m_5000)
+#define g_fe_5A3740 IN_OBJECT(g_netSession, 0x30dc0, int *)  // 0x005A3740 (the lobby's host id)
 
-// Colours of the list rows (0x4054B0: normal, highlighted, own; placeholders). The front end's item
+// Colours of the list rows (0x4054B0: normal, highlighted, own). The front end's item
 // colours are g_feFade.colour (0x557880), g_feFade.m_selected (+0x10) and g_feFade.m_highlight (+0x20).
 extern CVec4F g_feRowColours[3];                // 0x004054B0
 

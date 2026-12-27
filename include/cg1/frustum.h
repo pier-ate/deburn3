@@ -1,4 +1,4 @@
-// View-frustum planes built from a camera matrix (src/cg1/math/geometry.cpp, tu 520).
+// View-frustum planes built from a camera matrix (src/cg1/math/geometry.cpp).
 //
 // 0x1AF280 fills a CFrustumPlanes from the camera's world matrix, its view window and the near and
 // far distances. Callers are the camera/water renderers (0x3FC28, 0x400CC) and the traffic culling

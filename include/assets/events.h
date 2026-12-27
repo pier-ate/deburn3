@@ -1,7 +1,6 @@
-// The career event table (assets_011). 73 entries at 0x0039DF38; an entry is either an event
+// The events of the career (World Tour) and the tracks they are on (src/assets/assets_011.cpp). 73 entries at 0x0039DF38; an entry is either an event
 // ID (base-40 CgsID like "0A0000USC3V1": type letter at [1], track at [6..11] = "USC3V1") or,
 // when below kNumEventGroups, the index of a group of events (a cup) in g_eventGroups.
-// Placeholder names throughout.
 #ifndef ASSETS_EVENTS_H
 #define ASSETS_EVENTS_H
 

@@ -1,5 +1,6 @@
-// Placeholder views for the crash-physics object (src/vehicle/crashprops.cpp, 0x10C3B0-0x10EDF0).
-// Only the fields the decompiled accessors touch are named.
+// Crashes in play: what breaks off or gives way when cars touch, and the "air ram" that pushes crashed cars
+// (the "CAD Properties" of cad.cfg). src/vehicle/crashprops.cpp, 0x10C3B0-0x10EDF0. The cars are seen through
+// partial views.
 #ifndef VEHICLE_CRASHPROPS_H
 #define VEHICLE_CRASHPROPS_H
 
@@ -22,6 +23,7 @@ struct CCrashState
     void CopyTo(CCrashState *out) const;    // 0x10E510 (this=ECX, out=EAX)
 };
 
+// A crashed car or loose object: its crash state.
 struct CCrashProp
 {
     char           pad00[0xC0];
@@ -84,7 +86,6 @@ struct CRecordTable
     CFlowMark     marks[1];             // +0x278
 };
 // 0x10E580 (index=EAX, owner=ECX, table=ESI): resets a record slot and starts a new flow mark with a random flag.
-// (h2c: the declaration order is the callers' set-up order, 0x114910 and 0x112E70.)
 void Func_10E580(CRecordTable *table, ICrashSlotOwner *owner, int index);
 
 // 0x0010ED30 (table=ECX, car=EDX): sometimes starts a breaking part's target at the car's position.
@@ -93,7 +94,7 @@ void Func_10ED30(CRecordTable *table, CVehicle *car);
 // 0x0010CD10 (index=EAX, table, unused and dt on the stack, ret 0xC; caller 0x10D1C0): per-frame crash-prop trigger for one racer's slot car.
 void __stdcall Func_10CD10(int index, CRecordTable *table, int unused, float dt);
 
-// 0x0010D9E0 (box=EAX, quadrant=EDX, edge=ESI, point on the stack, ret 4; declared edge before quadrant so they land in ESI/EDX): where a point lies in a two-corner box.
+// 0x0010D9E0 (box=EAX, quadrant=EDX, edge=ESI, point on the stack, ret 4): where a point lies in a two-corner box.
 void __stdcall Func_10D9E0(const CVec4 *pt, const CVec4 *box, int *quadrant, int *edge);
 
 // 0x10EC10's car view (src/vehicle/crashprops.cpp): +0x2424 the towed car, +0x2428 its flag.
@@ -130,7 +131,6 @@ struct CMatrix;
 // 0x0010DAC0 (flags=ECX, pts=EDX, three stack arguments, ret 0xC): applies the mode's float to the car view, or (mode 6) transforms a point.
 bool __stdcall Func_10DAC0(int flags, const CVec4 *pts, SCrashModeObj *obj, CCarView *car, CMatrix *m);
 
-// ---- p313_vehi: 0x10D490 / 0x10E690 views (src/vehicle/crashprops.cpp) ----
 // A flow car as 0x10D490 sees it: velocity at +0xB0 (speed in w), steering at +0x1164, the follow flag at +0x116B,
 // the towed car at +0x2424 (flag +0x2428).
 struct CFlowWheel { char pad00[0x63]; char m_flag; char pad64[0xC0 - 0x64]; };    // +0x63 flag, 0xC0 apart
@@ -173,7 +173,7 @@ struct SCrashHit
 // to break, start a breaking part, or hand the hit to SCrashCar::Func_10EC10.
 void __stdcall Func_10E690(CRandom *rng, SCrashHit *hit);
 
-// ---- p349_vehi: 0x10C5F0 view of the crash-record table (CB3World+0x3C2E8) ----
+// ---- the crash-record table (CB3World+0x3C2E8) as 0x10C5F0 sees it ----
 // One 0x3C-byte record (the table's +0x110 array; +0x20 is the float ClearRecordSpeed/0x10DD20 call f[0]).
 struct CCrashSlotRec
 {

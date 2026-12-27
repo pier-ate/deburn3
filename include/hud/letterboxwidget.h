@@ -1,7 +1,7 @@
-// Letterbox widget (vtable 0x3AB374, V077), src/hud/C_vt_003AB374.cpp. One static instance at
+// Letterbox widget (vtable 0x3AB374), src/hud/C_vt_003AB374.cpp. One static instance at
 // 0x3FF2C8. Two black bars slide in from the top and bottom of the view (the cinematic bars shown
 // over a racer's takedown/crash message), each with a thin glowing edge line, and a text prompt
-// sprite sits above the bottom bar. Names are placeholders; the shape is read from the code.
+// sprite sits above the bottom bar.
 #ifndef HUD_LETTERBOXWIDGET_H
 #define HUD_LETTERBOXWIDGET_H
 
@@ -28,19 +28,15 @@ public:
     CRaceProgress *m_progress;          // 0x38 racer's progress record (message id at +0x250)
 };
 
-// CRaceProgress +0x250: message id shown in the prompt, -1 for none (MERGE ITEM: game/racers.h
-// has it in pad124).
+// CRaceProgress +0x250: message id shown in the prompt, -1 for none (not yet a member in game/racers.h).
 inline int RaceMessageId(const CRaceProgress *p) { return *(const int *)((const char *)p + 0x250); }
 
-// CB3HUDManager+0xE0: a flag byte the letterbox sets (and hud_009's CB3HUDManager code clears). It is hudwidget.h's
-// CB3HUDManager::padE0, reached through this accessor (MERGE ITEM: a real bool member).
+// CB3HUDManager+0xE0: a flag byte the letterbox sets and the HUD manager clears. It is hudwidget.h's CB3HUDManager::padE0.
 inline bool &HudLetterboxFlag(CB3HUDManager *hud) { return *(bool *)((char *)hud + 0xE0); }
 
 // The texture drawn on the bars (0x00464658) and the unit UV rectangle (0x0056FD98 / 0x0056FDA0).
-// esc389: this was `g_hudBarTexture`, which hudbar.h declares for 0x0046093C ("hud_element01"): one name for two
-// objects. The front end's widgets name 0x464658 g_feTexture464658 too (C_vt_003AB4F0.cpp, C_vt_003AB4D0.cpp).
 #include "frontend/fetextures.h"            // g_feTexture464658 (0x00464658), an element of g_feArrowTexture
-// q15x: a constant of frontend/widgets/C_vt_003AB4F0.cpp.
+// Next, a constant of frontend/widgets/C_vt_003AB4F0.cpp.
 #include "render/texrect.h"
 extern const CTexRect kTitleRect;           // 0x0056FD98
 // Text ids of the racer messages, indexed by CRaceProgress::message ids (0x0039E978).

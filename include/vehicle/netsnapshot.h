@@ -1,7 +1,5 @@
-// Network race snapshot buffer (provisional), global g_snapshot at 0x0064B288.
-// Prepare (0x190220, this=ESI) was matched in research/phase1/harness/flags/flags_memcpy.cpp;
-// FillHeader (0x190110) is in src/vehicle/vehicle_014.cpp. Both callers (0x2AD63, 0x2B9A5) pass
-// this=EAX and ignore the result.
+// The race snapshot of an online game: a header and the packed state of every racer, exchanged by the consoles
+// (g_snapshot at 0x0064B288; src/vehicle/vehicle_014.cpp).
 #ifndef VEHICLE_NETSNAPSHOT_H
 #define VEHICLE_NETSNAPSHOT_H
 
@@ -31,6 +29,7 @@ struct CSnapHeader                      // 0x60 bytes, sent as-is
     char       pad5E[2];
 };
 
+// The snapshot being built or read.
 struct CSnapshotBuffer
 {
     CSnapHeader hdr;                    // +0x00
@@ -44,13 +43,13 @@ struct CSnapshotBuffer
     bool        f84;                    // +0x84 set: replay mode, read packets aren't re-written
 
     bool FillHeader();                  // 0x190110, this in EAX
-    bool Prepare();                     // 0x190220, this in ESI (flags_memcpy case)
+    bool Prepare();                     // 0x190220, this in ESI
 };
 
 #ifndef OWN_g_snapshot
 #define g_snapshot IN_OBJECT(g_world, 0x3c888, CSnapshotBuffer *)  // 0x0064B288
 #else
-extern CSnapshotBuffer g_snapshot;  // 0x0064B288 (config/inobject_keep.txt)
+extern CSnapshotBuffer g_snapshot;  // 0x0064B288
 #endif
 
 // --- Other modules' state read by FillHeader -----------------

@@ -1,10 +1,9 @@
-// Xbox Live network link (vtable 0x3AC7CC, 14 slots), src/cg1/online/C_vt_003AC7CC.cpp
-// (config/tu_split.csv tu 531, 0x1B5D90-0x1B6640). One instance lives in the net session at
-// +0x92A8 (0x57BC28). It brings up EA's NetConn, reads the signed-in Xbox Live users and owns the
+// Xbox Live network link (vtable 0x3AC7CC, 14 slots), src/cg1/online/C_vt_003AC7CC.cpp.
+// One instance lives in the net session at +0x92A8 (0x57BC28). It brings up EA's NetConn, reads the signed-in Xbox Live users and owns the
 // game's UDP socket (sendto/recvfrom on a non-blocking socket, plus the stream send/recv slots).
 //
-// The empty slots (3, 4, 5, 6, 7, 9, 12, 13) are the transport interface's defaults; the game's
-// copies are ICF-folded (0x20CD0, 0x249B0, 0x23C10, 0x1F30D0). The interface is CNetTransport
+// The empty slots (3, 4, 5, 6, 7, 9, 12, 13) are the transport interface's defaults; the linker
+// folded them into equal functions (0x20CD0, 0x249B0, 0x23C10, 0x1F30D0). The interface is CNetTransport
 // below, which the net session holds at +0x7C (net/netsession_min.h).
 #ifndef CG1_XNETLINK_H
 #define CG1_XNETLINK_H
@@ -49,9 +48,10 @@ public:
     virtual int  Send(const void *buf, int len) = 0;                    // slot 10
     virtual int  Recv(void *buf, int len) = 0;                          // slot 11
     virtual void Vfn12(int) = 0;
-    virtual void Vfn13() = 0;           // slot 13: called by CNetSession::ResetMessages (net_010)
+    virtual void Vfn13() = 0;           // slot 13: called by CNetSession::ResetMessages
 };
 
+// The link.
 class CXNetLink : public CNetTransport
 {
 public:
@@ -74,8 +74,8 @@ public:
     int  Connect();                     // 0x1B5EE0 (this=EAX), EXNetLinkStatus
     void OpenSocket(int port);          // 0x1B6460 (this=ESI, port=EAX)
     bool UpdateUsers(SXlUserList *list);    // 0x1B64E0 (this=EDI, ret 4)
-    int  Func_1B6640(const char *gamertag); // 0x1B6640 (this on the stack, ret 8; p110): selects the signed-in user by name, 0 = found, 2 = not found
-    bool Func_1B6750(const char *passcode); // 0x1B6750 (this on the stack, ret 8; p102): stores the signed-in user's NETCFG record + passcode
+    int  Func_1B6640(const char *gamertag); // 0x1B6640 (this on the stack, ret 8): selects the signed-in user by name, 0 = found, 2 = not found
+    bool Func_1B6750(const char *passcode); // 0x1B6750 (this on the stack, ret 8): stores the signed-in user's NETCFG record + passcode
 
     void       *m_recvBuf;              // +0x04
     int         m_08;                   // +0x08 -1
@@ -107,7 +107,7 @@ public:
     SOCKET      m_socket;               // +0xD0
 
 private:
-    // The recvfrom half of RecvFrom (no game copy: expanded inline there; body in C_vt_003AC7CC.cpp).
+    // The recvfrom half of RecvFrom, expanded there.
     int  ReadDatagram(void **buf, DWORD *addr, DWORD *port);
 };
 typedef char CheckSize_CXNetLink[sizeof(CXNetLink) == 0xD4 ? 1 : -1];

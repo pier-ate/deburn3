@@ -1,5 +1,5 @@
 // Sprite records and layout globals of the title widget CB3HeadingComponent (widgets/C_vt_003AB490.cpp,
-// 0xC7C60-0xC9870). p125_fe.
+// 0xC7C60-0xC9870).
 #ifndef FRONTEND_FETITLE_H
 #define FRONTEND_FETITLE_H
 
@@ -8,7 +8,7 @@
 
 #include "frontend/fetextures.h"        // g_feTexture46468C: one texture per arrow direction
 
-// The two sprite draw callbacks of this TU (not decompiled).
+// The two sprite draw callbacks.
 void FeArrowDraw(CFeSpriteDef *spr, void *ctx);         // 0xC7CF0
 void FeTitleBackDraw(CFeSpriteDef *spr, void *ctx);     // 0xC7FF0
 

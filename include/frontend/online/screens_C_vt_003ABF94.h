@@ -1,5 +1,5 @@
 // The online lobby / race-room screen C_vt_003ABF94 (src/frontend/online/C_vt_003ABF94.cpp,
-// 0x92160-0x95F10). Layout from the member offsets in 0x921A0 / 0x923F0 / 0x95510.
+// 0x92160-0x95F10).
 #ifndef FRONTEND_ONLINE_SCREENS_C_VT_003ABF94_H
 #define FRONTEND_ONLINE_SCREENS_C_VT_003ABF94_H
 
@@ -17,10 +17,10 @@ public:
     void EnterBrowse();                 // 0x95430 (this EAX): state 2, re-opens the list widgets
     void CloseBusyDialog();             // 0x92E70 (this ESI): states 7 and 9
     void PollDialog4();                 // 0x93890 (this on the stack, ret 4): state 4
-    void PollDialog19();                // state 0x13: the same body, folded onto 0x93890 by the linker (/OPT:ICF)
+    void PollDialog19();                // also 0x93890: state 0x13, does the same
     void PollPageInput();               // 0x938C0 (this on the stack, ret 4): page list navigation
     void PollDialog8();                 // 0x93AF0 (this on the stack, ret 4): state 8
-    void PollDialog10();                // 0x93B60 (this on the stack, ret 4): state 0xA, the typed-name check and the page keys (p410_fron)
+    void PollDialog10();                // 0x93B60 (this on the stack, ret 4): state 0xA, the typed-name check and the page keys
     void PollDialog14();                // 0x95EE0 (this on the stack, ret 4): state 0x14
     void PollBrowseInput();             // 0x931B0 (this EDI): the browse list's accept / back / up / down keys
     void PollBlockPrompt();             // 0x94690 (this EBX): state with a block-confirm prompt (BlockEx mode 2)
@@ -29,7 +29,7 @@ public:
     void PollUninvitePrompt();          // 0x944B0 (this on the stack, ret 4): Unmute confirm prompt
     void PollMarkPrompt();              // 0x942B0 (this on the stack, ret 4): named-request confirm prompt
     void PollInvitePrompt2();           // 0x94C00 (this EBX): BlockEx mode 3
-    void Func_932B0();                  // 0x932B0 (this EAX): not decompiled yet (the accept action)
+    void Func_932B0();                  // 0x932B0 (this EAX): the accept action
     void PollNameEntry();               // 0x92B30 (this EAX): states 6, 7 and 9: the typed name is confirmed / sent
     void PollRosterList();              // 0x92EA0 (this EBX): the roster list's accept / back / pad keys
     void PollBuddyPrompt();             // 0x93F40 (this on the stack, ret 4): the buddy action prompts (m_pad0f0 = sub state)
@@ -71,22 +71,21 @@ public:
 typedef char CheckSize_COnlineScreen3ABF94[sizeof(COnlineScreen3ABF94) == 0x160 ? 1 : -1];
 
 
-// esc71: 0x555994 (parent id), 0x55599C (the sprite allocated while browsing) and 0x5559A4 are fields of
+// 0x555994 (parent id), 0x55599C (the sprite allocated while browsing) and 0x5559A4 are fields of
 // g_widgetMgr.m_w4BF0 (+0xE74/+0xE7C/+0xE84), read through Raw<>.
 
 
 void PromptCallbackB(char flag, void *user);        // 0xAC920 (src/frontend/online/C_vt_003AC0F0.cpp)
 
 // Prompt answer callbacks: the buddy client calls them as cb(ok, user) (BuddyF0Callback 0x1BDFD0, two cdecl
-// stack arguments). The unused `user` matters: an address-taken function taken in aligned-mode code has an
-// aligned entry for its own argument size, so the 8 argument bytes decide the `push ecx` pad (R7c).
+// stack arguments). The unused `user` must stay.
 void LobbyPromptCb0(bool ok, void *user);         // 0x94E90
 void LobbyPromptCb1(bool ok, void *user);         // 0x94F10
 void LobbyPromptCb3(bool ok, void *user);         // 0x95010
 void LobbyPromptCb4(bool ok, void *user);         // 0x95090
 void LobbyPromptCb5(bool ok, void *user);         // 0x95110
 void LobbyPromptCb6(bool ok, void *user);         // 0x95E60
-// 0x95190 (cdecl, no direct callers: a lobby callback; the unused third argument is a placeholder)
+// 0x95190: a callback of the lobby library.
 bool LobbyGameInfoCb(bool ok, const char *name, int unused, int sessionId, int userId, bool flagB,
                      unsigned flags, COnlineScreen3ABF94 *screen);
 void LobbyPromptCb2(bool ok, COnlineScreen3ABF94 *screen);   // 0x94DF0 (state 10: the confirm prompt)

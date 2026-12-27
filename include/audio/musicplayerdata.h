@@ -1,7 +1,5 @@
-// Full layout of the music player at 0x004115E8 (CMusicPlayer, audio/musicplayer.h), as far as
-// src/audio/audio_020.cpp uses it, plus the methods of that TU that audio/musicplayer.h does not
-// declare. Placeholder names. TODO(merge): fold the fields and methods into CMusicPlayer; this
-// header exists because include/audio/musicplayer.h is not owned by the audio_020 pass.
+// The full layout of the music player at 0x004115E8 and the methods only src/audio/audio_020.cpp uses: CMusicPlayerImpl is
+// the same class as audio/musicplayer.h's CMusicPlayer.
 #ifndef AUDIO_MUSICPLAYERDATA_H
 #define AUDIO_MUSICPLAYERDATA_H
 
@@ -15,8 +13,7 @@
 #include "audio/musicpreset.h"
 #include "game/savegame.h"
 
-// A handle the player keeps while a cue plays (+0x5EC); the engine-core object at 0x1CB1C0 /
-// 0x1CB210 (not identified).
+// A handle the player keeps while a cue plays (+0x5EC).
 struct CSoundHandle
 {
     bool IsActive();                    // 0x001CB210 (this=ECX, returns AL)
@@ -40,16 +37,14 @@ void __stdcall BuildTrackBankPath(CgsID track, char *path);
 
 class CMusicPlayerImpl;
 
-// 0x001550B0 (not decompiled; ret 0x14): loads the track's bank; `b` arrives in EBX and `a` in ESI.
+// 0x001550B0 (ret 0x14): loads the track's bank; `b` arrives in EBX and `a` in ESI.
 void __stdcall LoadTrackBank(int *b, int *a, CgsID track, char *path, bool kind, bool flag);
 
-// 0x001551E0 (ret 4, not decompiled): builds the path of the track bank of the current event into `path`.
+// 0x001551E0 (ret 4): builds the path of the track bank of the current event into `path`.
 void __stdcall Func_1551E0(char *path);
 
-// 0x00155630 (ret 8; `a` in EAX, `b` in EDI; `player` is unused): picks the bank for the current
-// track of the event/vehicle picker (g_widgetMgr+0x70).
 
-// Path pieces (pointer tables in .data, 0x003EC8D8-0x003EC908; placeholder names).
+// Path pieces (pointer tables in .data, 0x003EC8D8-0x003EC908).
 extern const char *g_awdDir;                // 0x003EC8D0 (first %s of "%s%s%d.awd")
 extern const char *g_awdName;               // 0x003EC8D4
 extern const CgsID kMusicCueSoundId;        // 0x0039D468 (rdata)
@@ -67,13 +62,14 @@ extern const char *g_eaTraxExt;             // 0x003EC44C ".xwb"
 extern const char *g_eaTraxMatch;           // 0x003EC440 "EATraxD" (needle looked for in the song path at +0x4C4)
 extern const char *g_bankDir;               // 0x003EC8D8 "tracks\"
 extern const char *g_bankExt;               // 0x003EC8E8 ".xwb"
-extern const char *g_bankDjWww;             // 0x003EC8DC "djwww" (p96_aud)
-extern const char *g_bankDjGen;             // 0x003EC8E0 "djgen" (p96_aud)
-extern const char *g_bankDjRace;            // 0x003EC8E4 "djrace" (p109_aud)
+extern const char *g_bankDjWww;             // 0x003EC8DC "djwww"
+extern const char *g_bankDjGen;             // 0x003EC8E0 "djgen"
+extern const char *g_bankDjRace;            // 0x003EC8E4 "djrace"
 extern const char *g_bankRegion[3];         // 0x003EC8EC "DJUS" "DJEU" "DJAS"
 extern const char *g_bankLanguage[12];      // 0x003EC8F8 "E_" "E_" "J_" "G_" "F_" ...
 extern int g_language;                      // 0x0045B9BC
 
+// The music player: a shuffled list of songs, the stream that plays one, and the DJ's talk between them (the "cue").
 class CMusicPlayerImpl
 {
 public:
@@ -86,25 +82,24 @@ public:
     // 0x001532D0 (this=EAX): requests a resume.
     void Func_1532D0();
     // 0x00155630 (this on the stack, unused; `a` in EAX, `b` in EDI, path on the stack; ret 8): picks
-    // the bank for the current track of the event/vehicle picker (g_widgetMgr+0x70). Declared
-    // (path, b, a) (esc125): the caller sets a (EAX) up before b (EDI) = b declared before a, and the
-    // stack param declared first keeps the a=EAX/b=EDI split; (a, path, b) had the reverse set-up order.
+    // the bank for the current track of the event/vehicle picker (g_widgetMgr+0x70). Must
+    // keep the order (path, b, a): the caller sets up a before b.
     void PickTrackBank(char *path, int *b, int *a);
     // 0x00153500 (this=EAX): resumes playback (sets the resume request, un-pauses the stream).
     void Func_153500();
-    // 0x00154270 (this=ESI): starts the looped cue voice once the cue bank is loaded (p96_aud).
+    // 0x00154270 (this=ESI): starts the looped cue voice once the cue bank is loaded.
     void Func_154270();
-    // 0x001554A0 (this on the stack, unused; a=EAX, path=ECX, b=EDX; ret 4): picks a random bank path (p96_aud).
-    // Declared (b, path, a): that order gives the game's a=EAX/b=EDX (esc129).
+    // 0x001554A0 (this on the stack, unused; a=EAX, path=ECX, b=EDX; ret 4): picks a random bank path.
+    // Must keep the order of the parameters, which decides their registers.
     void Func_1554A0(char *path, int *b, int *a);
     // 0x00154370 (this=EDI): drops the cue handle.
     void ReleaseHandle();
     // 0x00154460 (this=ESI): drops the cue's sound bank; false while the cue is still busy.
     bool Func_154460();
-    // 0x001543B0 (this=ESI): the cue bank load tail (p60_hot: added, not decompiled).
+    // 0x001543B0 (this=ESI): the last part of loading the cue bank.
     bool Func_1543B0();
     // 0x001544C0 / 0x00154A70 (this on the stack, ret 4), 0x00154800 / 0x00152F30 (this=EAX): per-mode
-    // steps of CMusicPlayer::Update (p112_aud, not decompiled).
+    // steps of CMusicPlayer::Update.
     bool HandleActive();                // 0x154350 (this=EAX): the cue handle (+0x5EC) exists and is active
     void Func_1544C0();
     void Func_154A70();
@@ -116,20 +111,19 @@ public:
     void BuildOrder(int count);
     // 0x001539B0 (this=EAX, song=ESI): selects a song in the order.
     void Func_1539B0(int song);
-    // 0x001530D0 (this=EAX): advances the stream state machine (not decompiled).
+    // 0x001530D0 (this=EAX): advances the stream state machine.
     void Func_1530D0();
     // 0x00152E00 (this on the stack, ret 4): resets the player to its start-up state (CMusicPlayer::Init).
     void Func_152E00();
-    // 0x001537C0 (this=EDI, song=EAX): starts a song through the DirectSound stream (not decompiled).
+    // 0x001537C0 (this=EDI, song=EAX): starts a song through the DirectSound stream.
     void Func_1537C0(int song);
     // 0x00153390 (this=ESI): pauses the current song (stream object or DirectSound stream) and rebuilds its bank path.
     void Func_153390();
     // 0x00155590 (a=EAX, b=ECX, this unused on the stack, path on the stack, ret 8): replay/random bank picker.
-    // esc585: path declared FIRST (b=ECX, a=EAX to its right): the caller 0x154800 builds path's push in EDX,
-    // skipping both register args (esc561); (b, a, path) left it in EAX (0x154800 18 -> 7, 0x155590 MATCH kept).
-    void Func_155590(char *MATCH_VOLATILE path, int *b, int *a);   // MATCH_VOLATILE: path reloaded from its slot at each use (esc173: plain pointer loses MATCH 0x155590)
+    // Must keep path as the first parameter, for its caller 0x154800.
+    void Func_155590(char *MATCH_VOLATILE path, int *b, int *a);   // MATCH_VOLATILE: must stay, path is read from the stack at each use
     // 0x001535C0 (this=EAX, preset=EDX, song and mode on the stack, ret 8): starts `song` of the
-    // soundtrack described by `preset` (not decompiled).
+    // soundtrack described by `preset`.
     bool Func_1535C0(const CMusicPreset *preset, int song, int mode);
 
     char           m_00[4];             // +0x000

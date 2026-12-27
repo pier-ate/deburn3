@@ -1,4 +1,4 @@
-// First half of block H4: 0.2 and its reciprocal, 8 and 500 (uses unknown; the name of the derived one is fixed by
+// 0.2 and its reciprocal, 8 and 500 (uses unknown; the name of the derived one is fixed by
 // the .bss order, see core/consts/readme.h).
 #ifndef CORE_CONSTS_MOVETIME_H
 #define CORE_CONSTS_MOVETIME_H

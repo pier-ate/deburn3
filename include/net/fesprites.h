@@ -1,7 +1,6 @@
-// Front-end sprite set-up helpers that the split filed under net/ (net_002 0xFA780, net_004
-// 0xFAD30, net_005 0xFB810): each fills a CFeSpriteDef like CFeSpriteDef::SetupText (0xF9C00)
-// and installs its own draw callback. Placeholder names.
-// MERGE ITEM: these are CFeSpriteDef members (frontend/feicons.h); declared on a derived view here.
+// Panels, bars and meters of the menus (nothing to do with the network; the code stands in src/net/net_001.cpp to net_005.cpp):
+// each function fills a CFeSpriteDef like CFeSpriteDef::SetupText (0xF9C00) and installs its own draw callback.
+// They are really members of CFeSpriteDef (frontend/feicons.h).
 #ifndef NET_FESPRITES_H
 #define NET_FESPRITES_H
 
@@ -15,7 +14,7 @@ struct CFeSpriteSetup : CFeSpriteDef
     void SetupPanelEx(const CVec2 *anchor, const CVec2 *pivot, const CVec2 *size, int a, int b);
     // 0xFB810: width in XMM1 (height g_barHeight), pivot=ECX, anchor=EDX, the rest on the stack.
     void SetupBar(const CVec2 *anchor, const CVec2 *pivot, float width, float a, float b, const CVec4 *colour);
-    // 0xFA4E0 (net_001): this=ECX, d=EBX, pivot=ESI, anchor=EDI, a/b/c on the stack (ret 0xC).
+    // 0xFA4E0: this=ECX, d=EBX, pivot=ESI, anchor=EDI, a/b/c on the stack (ret 0xC).
     void SetupMeter(const CVec2 *anchor, const CVec2 *pivot, int a, int b, int c, int d);
 };
 

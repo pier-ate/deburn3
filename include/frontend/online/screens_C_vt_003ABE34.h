@@ -13,16 +13,16 @@ class COnlineScreen3ABE34 : public CScreen
 public:
     void Slot0();                       // 0xB31D0
     void Slot1();                       // 0x20CD0 (the shared empty function)
-    bool Activate();                    // 0xB3020 (this ESI; p49_hot: now bool, `mov al,1`)
+    bool Activate();                    // 0xB3020 (this ESI): returns true
 
     void Func_B44D0();                  // 0xB44D0 (this ESI): starts the lobby connection
     void PollExitPrompt();              // 0xB4590 (this ESI): the exit prompt's result
     void Func_B3340();                  // 0xB3340 (this on the stack, ret 4)
-    void PollUserState();               // 0xB3A80 (this EBX; p52_hot): maps the Live user's state/error to a message prompt
-    void Func_B3E70();                  // 0xB3E70 (this on the stack, ret 4; not decompiled)
-    void Func_B34F0();                  // 0xB34F0 (this on the stack, ret 4; not decompiled)
-    void Func_B3C40();                  // 0xB3C40 (this ESI; not decompiled)
-    void Func_B4350();                  // 0xB4350 (this EDI; not decompiled)
+    void PollUserState();               // 0xB3A80 (this EBX): maps the Live user's state/error to a message prompt
+    void Func_B3E70();                  // 0xB3E70 (this on the stack, ret 4)
+    void Func_B34F0();                  // 0xB34F0 (this on the stack, ret 4)
+    void Func_B3C40();                  // 0xB3C40 (this ESI)
+    void Func_B4350();                  // 0xB4350 (this EDI)
 
     char m_pad04[0x6C - 0x04];
     int  m_userCount;                   // +0x06C the signed-in users: an SXlUserList (cg1/xnetlink.h)

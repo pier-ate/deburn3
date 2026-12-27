@@ -1,5 +1,6 @@
-// (q30x) The camera interface of the player flow's timer (CPlayerFlow+0x920, table 0x3AA0C4). CFlowTimer (race/playerflow.h) stays without a
-// virtual function, because CPlayerFlow holds it by value and its constructor does not store this table; game/gameobj.cpp does.
+// The camera that goes over from one camera to another and blends their poses (CPlayerFlow+0x920, vtable 0x3AA0C4).
+// It is the same object as CFlowTimer (race/playerflow.h), which must stay without virtual functions: CPlayerFlow holds it by value
+// and its constructor does not store this table; game/gameobj.cpp does.
 #ifndef CAMERA_FLOWTIMERCAMERA_H
 #define CAMERA_FLOWTIMERCAMERA_H
 

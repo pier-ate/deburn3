@@ -1,7 +1,7 @@
-// Front-end menu flow: the state-machine owner at 0x00567170 (vtable 0x3AC188, family F03)
-// and its 57 menu states (interface I01: one OnMessage slot each). Built by 0x00064230 from
-// .CRT$XCU segment 115. State class names are the vtable placeholders from config/vtables.csv;
-// sizes come from the member offsets in the constructor (upper bounds).
+// The menu flow: which menu follows which. CMenuFlow (g_menuFlow, 0x00567170, built by 0x00064230) is a state machine
+// with one state per step of the menus. A state's OnMessage opens a screen (frontend/screenmgr.h), waits for its
+// result and picks the next state. The classes are named after the address of their function table, because their
+// real names are not known. A state is a file of its own in src/frontend/flow/.
 #ifndef FRONTEND_MENUFLOW_H
 #define FRONTEND_MENUFLOW_H
 
@@ -14,7 +14,7 @@ public:
     void OnMessage(int msg, int a, int b, int c);
 };
 
-class C_vt_003AC148 : public CState       // +0x30, size <= 0x60
+class C_vt_003AC148 : public CState       // +0x30, size <= 0x60: the options dialog
 {
 public:
     void OnMessage(int msg, int a, int b, int c);
@@ -43,7 +43,7 @@ private:
     char m_data[0x8];
 };
 
-class C_vt_003AC1F0 : public CState       // +0xe0, size <= 0x20
+class C_vt_003AC1F0 : public CState       // +0xe0, size <= 0x20: picks a World Tour event
 {
 public:
     void OnMessage(int msg, int a, int b, int c);
@@ -107,17 +107,14 @@ public:
     void Func_6A130(C_vt_003ABE3C *screen, int value);  // 0x6A130 (this on the stack, ret 0xC)
     void Enter0();                      // 0x6AAC0 (this=EDI)
     void Enter1();                      // 0x6AC10 (this=EDI)
-    // The step's button handler (button=EAX, this=ECX; 0x6AF90) and the callees OnMessage /
-    // Enter1 reach.
-    void OnButton(int button);          // 0x6AF90
+    void OnButton(int button);          // 0x6AF90 (button=EAX, this=ECX)
     void Func_6A970();                  // 0x6A970 (this=EBX)
     void Func_6AE80(int a);             // 0x6AE80 (a=EAX, this=ECX)
     void Func_6A480(void *screen, bool flag);   // 0x6A480 (this on the stack, ret 0xC)
 
     int   m_mode;                       // +0x18 0 / 1 (online step), 2 / 3 after AdvanceMode
     float m_timer;                      // +0x1C seconds in the current step
-    unsigned char m_sent[8];            // +0x20 per-player "sent" flags (cleared by an 8-step byte loop
-                                        // the compiler turns into two dword stores; esc222)
+    unsigned char m_sent[8];            // +0x20 per-player "sent" flags
     bool  m_28;                         // +0x28
 };
 typedef char CheckSize_C_vt_003AC150[sizeof(C_vt_003AC150) == 0x30 ? 1 : -1];
@@ -130,7 +127,7 @@ private:
     char m_data[0x8];
 };
 
-class C_vt_003AC124 : public CState       // +0x1c8, size <= 0x18
+class C_vt_003AC124 : public CState       // +0x1c8, size <= 0x18: the pause menu
 {
 public:
     void OnMessage(int msg, int a, int b, int c);
@@ -178,7 +175,7 @@ private:
     char m_data[0x18];
 };
 
-class C_vt_003AC11C : public CState       // +0x290, size <= 0x20
+class C_vt_003AC11C : public CState       // +0x290, size <= 0x20: the movie / intro screens
 {
 public:
     void OnMessage(int msg, int a, int b, int c);
@@ -213,7 +210,7 @@ public:
     void OnMessage(int msg, int a, int b, int c);
 };
 
-class C_vt_003AC138 : public CState       // +0x318, size <= 0x20
+class C_vt_003AC138 : public CState       // +0x318, size <= 0x20: the extras menu
 {
 public:
     void OnMessage(int msg, int a, int b, int c);
@@ -232,13 +229,13 @@ public:
     void OnMessage(int msg, int a, int b, int c);
 };
 
-class C_vt_003AC200 : public CState       // +0x350, size <= 0x18
+class C_vt_003AC200 : public CState       // +0x350, size <= 0x18: asks whether to delete a saved profile
 {
 public:
     void OnMessage(int msg, int a, int b, int c);
 };
 
-class C_vt_003AC1EC : public CState       // +0x368, size <= 0x18
+class C_vt_003AC1EC : public CState       // +0x368, size <= 0x18: the name of a new profile
 {
 public:
     void OnMessage(int msg, int a, int b, int c);
@@ -250,13 +247,13 @@ public:
     void OnMessage(int msg, int a, int b, int c);
 };
 
-class C_vt_003AC1C0 : public CState       // +0x398, size <= 0x18
+class C_vt_003AC1C0 : public CState       // +0x398, size <= 0x18: the profile screen
 {
 public:
     void OnMessage(int msg, int a, int b, int c);
 };
 
-class C_vt_003AC134 : public CState       // +0x3b0, size <= 0x18
+class C_vt_003AC134 : public CState       // +0x3b0, size <= 0x18: the debug unlock menu
 {
 public:
     void OnMessage(int msg, int a, int b, int c);
@@ -276,7 +273,7 @@ private:
     char m_data[0x8];
 };
 
-class C_vt_003AC174 : public CState       // +0x400, size <= 0x60
+class C_vt_003AC174 : public CState       // +0x400, size <= 0x60: the options screens
 {
 public:
     void OnMessage(int msg, int a, int b, int c);
@@ -305,7 +302,7 @@ private:
     unsigned __int64 m_returnId;        // +0x20: id of the state that entered this one
 };
 
-class C_vt_003AC120 : public CState       // +0x4b8, size <= 0x20
+class C_vt_003AC120 : public CState       // +0x4b8, size <= 0x20: hints
 {
 public:
     void OnMessage(int msg, int a, int b, int c);
@@ -325,7 +322,7 @@ public:
     void OnMessage(int msg, int a, int b, int c);
 };
 
-class C_vt_003AC1E0 : public CState       // +0x508, size <= 0x20
+class C_vt_003AC1E0 : public CState       // +0x508, size <= 0x20: the legal / language notice before the intro movies
 {
 public:
     void OnMessage(int msg, int a, int b, int c);
@@ -366,7 +363,7 @@ private:
     char m_data[0x8];
 };
 
-class C_vt_003AC164 : public CState       // +0x5b0, size <= 0x20
+class C_vt_003AC164 : public CState       // +0x5b0, size <= 0x20: online sub-screens
 {
 public:
     void OnMessage(int msg, int a, int b, int c);
@@ -390,7 +387,7 @@ private:
     char m_data[0x8];
 };
 
-class C_vt_003AC17C : public CState       // +0x610, size <= 0x20
+class C_vt_003AC17C : public CState       // +0x610, size <= 0x20: connecting to the online lobby
 {
 public:
     void OnMessage(int msg, int a, int b, int c);
@@ -398,16 +395,16 @@ private:
     char m_data[0x8];
 };
 
-class C_vt_003AC170 : public CState       // +0x630, size <= 0x90
+class C_vt_003AC170 : public CState       // +0x630, size <= 0x90: the Xbox Live sign-in
 {
 public:
     void OnMessage(int msg, int a, int b, int c);
 
     // The other fields: SFlowState170 in src/frontend/flow/C_vt_003AC170.cpp.
     char m_data[0x80 - 0x18];
-    bool m_80;                          // +0x80 (0x567820) the gamertag was copied; was g_fe_567820 (esc132)
+    bool m_80;                          // +0x80 (0x567820) the gamertag was copied
     bool m_81;                          // +0x81 (0x567821)
-    bool m_82;                          // +0x82 (0x567822) was g_fe_567822 (esc132)
+    bool m_82;                          // +0x82 (0x567822)
     char m_data83[0x90 - 0x83];
 };
 typedef char CheckLayout_C_vt_003AC170[offsetof(C_vt_003AC170, m_82) == 0x82 && sizeof(C_vt_003AC170) == 0x90 ? 1 : -1];
@@ -418,7 +415,7 @@ public:
     void OnMessage(int msg, int a, int b, int c);
 };
 
-class C_vt_003AC108 : public CState       // +0x6d8, size <= 0x20
+class C_vt_003AC108 : public CState       // +0x6d8, size <= 0x20: picks the car for an online event
 {
 public:
     void OnMessage(int msg, int a, int b, int c);
@@ -426,7 +423,7 @@ private:
     char m_data[0x8];
 };
 
-class C_vt_003AC1CC : public CState       // +0x6f8, size <= 0x110
+class C_vt_003AC1CC : public CState       // +0x6f8, size <= 0x110: messages to online friends
 {
 public:
     void OnMessage(int msg, int a, int b, int c);
@@ -434,7 +431,7 @@ private:
     char m_data[0xf8];
 };
 
-class C_vt_003AC180 : public CState       // +0x808, size <= 0x28
+class C_vt_003AC180 : public CState       // +0x808, size <= 0x28: the filter for the list of online games
 {
 public:
     void OnMessage(int msg, int a, int b, int c);
@@ -442,7 +439,7 @@ private:
     char m_data[0x10];
 };
 
-class C_vt_003AC154 : public CState       // +0x830, size <= 0xf8
+class C_vt_003AC154 : public CState       // +0x830, size <= 0xf8: creating an EA online account
 {
 public:
     void OnMessage(int msg, int a, int b, int c);
@@ -450,7 +447,7 @@ private:
     char m_data[0xe0];
 };
 
-class C_vt_003AC130 : public CState       // +0x928, size <= 0x20
+class C_vt_003AC130 : public CState       // +0x928, size <= 0x20: the online lobby menu
 {
 public:
     void OnMessage(int msg, int a, int b, int c);
@@ -458,7 +455,7 @@ private:
     char m_data[0x8];
 };
 
-class C_vt_003AC1B0 : public CState       // +0x948, size <= 0x20
+class C_vt_003AC1B0 : public CState       // +0x948, size <= 0x20: what follows when the lobby fails
 {
 public:
     void OnMessage(int msg, int a, int b, int c);
@@ -466,6 +463,7 @@ private:
     char m_data[0x8];
 };
 
+// The machine itself; a state's member name ends in its offset.
 class CMenuFlow : public CStateMachine
 {
 public:
@@ -530,7 +528,7 @@ private:
     C_vt_003AC144  m_state5F0;
     C_vt_003AC17C  m_state610;
 public:
-    C_vt_003AC170  m_state630;          // its m_80/m_82 are read and written as g_menuFlow members (esc132)
+    C_vt_003AC170  m_state630;          // public: other files read and write its m_80 / m_82
 private:
     C_vt_003AC128  m_state6C0;
     C_vt_003AC108  m_state6D8;

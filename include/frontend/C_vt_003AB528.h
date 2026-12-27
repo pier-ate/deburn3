@@ -1,5 +1,4 @@
-// Widget C_vt_003AB528 (g_widgetMgr+0xE38, size 0x38): a list of up to 9 heap blocks.
-// Included by include/frontend/widgetmgr.h (it replaced the opaque declaration there).
+// Widget C_vt_003AB528 (g_widgetMgr+0xE38, size 0x38): a list of up to 9 sprites.
 #ifndef FRONTEND_C_VT_003AB528_H
 #define FRONTEND_C_VT_003AB528_H
 

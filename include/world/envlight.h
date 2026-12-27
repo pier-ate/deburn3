@@ -1,13 +1,12 @@
-// Track environment lighting helpers (world/environment, 0x188750-0x189D50): additions to
-// world/environment.h that fit the not-yet-named fields of CEnvironment. Names are placeholders.
+// The light of a track: the head of the environment's data, and how the sun's direction follows the place on the track
+// (src/world/environment.cpp; the environment itself is in world/environment.h).
 #ifndef WORLD_ENVLIGHT_H
 #define WORLD_ENVLIGHT_H
 
 #include "core/vec4.h"
 #include "world/environment.h"
 
-// 0x188C00: the 0xB0-byte block at the start of CEnvironment (copied from the loaded file image).
-// CVec4 members copy with movaps, the floats between them with integer moves.
+// The 0xB0-byte block at the start of CEnvironment, copied from the loaded file by 0x188C00.
 struct CEnvHeader
 {
     CVec4 v00;
@@ -31,12 +30,12 @@ extern const float g_envSunKeys[9][3];
 // Per-owner "light changed" words, set to 2 by the lighting reset (0x003FA5E4 owner 0,
 // 0x003FA66C owner 2, 0x003FA65C anything else).
 
-// 0x00189C40 (not decompiled): from=ECX, to=EAX, entry=ESI, t=XMM3; blends two sun keys into the
-// entry (t <= 0 gives `from`, t >= 1 gives `to`). Callers set EAX before ECX: `from` is declared first.
+// 0x00189C40: from=ECX, to=EAX, entry=ESI, t=XMM3; blends two sun keys into the
+// entry (t <= 0 gives `from`, t >= 1 gives `to`). Must keep `from` before `to`.
 void BlendEnvSun(const float *from, const float *to, float t, CEnvEntry *entry);
 // 0x000486E0 (src/render/C_vt_003AB368.cpp): (sin a, cos a, sin b, cos b); hidden return slot in EAX, caller-pop.
 CVec4 SinCosVec2(float a, float b);
-// 0x00189A90 (not decompiled): pos=EAX, entry=ESI; the EU-region version of EnvTintUS.
+// 0x00189A90: pos=EAX, entry=ESI; the EU-region version of EnvTintUS.
 void EnvTintEU(const CVec4 *pos, CEnvEntry *entry);
 // 0x001899D0: the US-region version (pos=EAX, entry=ESI).
 void EnvTintUS(const CVec4 *pos, CEnvEntry *entry);
@@ -46,8 +45,7 @@ void UpdateRacerTint(CEnvironment *env, int racer);
 // 0x00032DC0 SetupFlareA (render/flare.h) and its two flush variants (no arguments).
 void FlushFlareA();                                             // 0x00033130
 void FlushFlareB();                                             // 0x00033F20
-// 0x0034F840 d3d8ltcg (d3d8.h; LTCG: register in ECX, data in EDX). esc230: was declared as SetVSConstant1, a name
-// with no body outside B3_MVP (a trap in the final link).
+// 0x0034F840: Direct3D's own function (register in ECX, data in EDX).
 extern "C" void __fastcall D3DDevice_SetVertexShaderConstant1(int reg, const void *data);
 void BeginEffectPass();                                         // 0x000323D0 (render_004)
 void EndEffectPass();                                           // 0x000324A0 (render_004)

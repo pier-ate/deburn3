@@ -1,5 +1,4 @@
-// Countdown widget (vtable 0x3AB350), src/hud/hud_002.cpp. Static instances at 0x3FDF70 (set
-// up by the HUD manager at 0x53488/0x534BC). Shows the last five seconds of a timer as a large
+// Countdown widget (vtable 0x3AB350), src/hud/hud_002.cpp. Static instances at 0x3FDF70. Shows the last five seconds of a timer as a large
 // pulsing digit and plays a tick per second.
 #ifndef HUD_COUNTDOWNWIDGET_H
 #define HUD_COUNTDOWNWIDGET_H

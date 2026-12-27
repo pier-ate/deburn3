@@ -1,5 +1,5 @@
 // EA online SDK: the SDK's hash table (string and int keys), the shared address cache and their helpers
-// (.text 0x221E80-0x222820, config/tu_split_eaonline.csv ea16). Non-/GL C (tools/srcsets.py). ea5b.
+// (0x221E80-0x222820).
 #ifndef EAONLINE_221E80_H
 #define EAONLINE_221E80_H
 
@@ -77,7 +77,7 @@ EaCacheT *EaCacheCreate(int iEntries);                                       // 
 void EaCacheDestroy(EaCacheT *pCache);                                       // 0x222410
 int  EaCacheTouch(EaCacheT *pCache, const EaKeyT *pKey, int iArg0, int iArg1); // 0x222710
 int  EaCacheStart(EaCacheT *pCache, int iArg, int iArg14, int iArg18);       // 0x2227F0
-void EaCacheUpdate(EaCacheT *pCache);                                        // 0x222450 (ea15a)
+void EaCacheUpdate(EaCacheT *pCache);                                        // 0x222450
 
 #ifdef __cplusplus
 }

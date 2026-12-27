@@ -1,4 +1,4 @@
-// Score-side light/shadow view set-up (score_007.cpp, 0x19A3E0). Placeholder names.
+// The view and the drawing of a shadow under a car (score_007.cpp, 0x19A3E0, 0x19A7C0).
 #ifndef SCORE_SCORESHADOW_H
 #define SCORE_SCORESHADOW_H
 
@@ -19,7 +19,7 @@ void SetupScoreShadow(CScoreShadowView *view, int racerIndex);
 // shadows of the racers, the view racer's near traffic and the HUD cars.
 void __stdcall DrawBlobShadows(CScoreShadowView *view, int viewIndex);
 
-// The caster of the score shadow (the object at view+0x10 of the list at 0x19A580); placeholder name.
+// The caster of the score shadow (the object at view+0x10 of the list at 0x19A580).
 struct CScoreShadowCaster
 {
     char  pad00[0x20];

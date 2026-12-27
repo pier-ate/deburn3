@@ -1,7 +1,6 @@
-// The racer/vehicle-model object with vtable 0x3B11A0 (src/vehicle/vehiclemodel.cpp, 0x18C2C0-0x18E820).
-// Same family as ai/aidriver.h's CB3AICar (same field offsets): a CRacer-like object that is
-// also reached through the frontend show-car table (stride 0x2470). Placeholder names; only fields the
-// decompiled code touches are named. Slot names follow aidriver.h.
+// CB3PlayerCar: a local player as a racer: loads the car model and drives the car from the pad (table 0x3B11A0;
+// src/vehicle/vehiclemodel.cpp, 0x18C2C0-0x18E820). CB3AICar (ai/aidriver.h) is its AI sibling, with the same
+// member offsets. The front end's show cars use the same objects.
 #ifndef VEHICLE_VEHICLEMODEL_H
 #define VEHICLE_VEHICLEMODEL_H
 
@@ -19,7 +18,7 @@ public:
     virtual void Slot4();
     virtual CVec4 Slot5();                      // 0x18CA70 (hidden result pointer on the stack, ret 4)
     virtual int  Slot6();                       // 0x18CAC0
-    virtual bool Slot7();                       // 0x18C6F0: claims a player or AI voice, returns its Init result (esc204: was void)
+    virtual bool Slot7();                       // 0x18C6F0: claims a player or AI voice, returns its Init result
 
     // 0x18E670 (this=ESI, id on the stack, ret 8): remembers the car id and its category.
     void SetCar(CgsID id);
@@ -52,8 +51,8 @@ public:
 };
 typedef char CheckSize_CB3PlayerCar[sizeof(CB3PlayerCar) == 0x27E0 ? 1 : -1];
 
-// The frontend/AI model object with vtable 0x3B11C8 (same family; only slots 7 and 8 are defined in
-// vehiclemodel.cpp). Placeholder names.
+// The third kind of racer (table 0x3B11C8), which resets an input record before loading its model: probably a
+// network player.
 class CVehicleAudioAI;
 class C_vt_003B11C8 : public CModelBase         // slots 3, 5 and 6: vehicle/modelbase.h
 {
@@ -65,7 +64,7 @@ public:
     virtual bool Slot7();                      // 0x18C3D0 (this=ECX): claims an AI engine voice and starts it
     virtual void Slot8(bool restart);           // 0x18E6B0 (ret 4)
 
-    // 0x18D0E0 (the .bgv loader) is CModelBase::Slot0 (vehicle/modelbase.h, esc680): call it qualified through a cast.
+    // 0x18D0E0 (the .bgv loader) is CModelBase::Slot0 (vehicle/modelbase.h): call it qualified through a cast.
 
     char    m_pad04[0x179C - 4];
     int     m_179c;                             // +0x179C
@@ -92,7 +91,6 @@ bool __stdcall IsRacerIdFree(CRacer *self, int id, short stamp);
 // 0x18E2F0 (node=ECX, seg=EDX, self/flag/outSeg/outNode on the stack, ret 0x10): follows the road links from
 // `node` of `seg` (link 1 when `flag` is false, link 0 when set) to the first node that is not blocked and not
 // occupied by another racer; stores it in *outSeg / *outNode. Callers 0x1709F0, 0x18C940.
-// Declared as the member CRoadSeg::FindFreeRoadNode(node, self, flag, outSeg, outNode) in ai/airoad.h (esc293:
-// node=ECX, this=EDX; a free __fastcall(node, seg, ..) set EDX up first at the calls, the game ECX).
+// Declared as the member CRoadSeg::FindFreeRoadNode(node, self, flag, outSeg, outNode) in ai/airoad.h; must be a member.
 
 #endif

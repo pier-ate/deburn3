@@ -1,6 +1,6 @@
-// Glow sprites (render_016, 0x42B00-0x42EC0): camera-facing quads queued by the car code
+// Glow sprites (the glow of a car's boost flames): camera-facing quads queued by the car code
 // (0x1871E0) into three pools and drawn by 0x42BC0 (called three times from 0x17F9AB between
-// BeginShapeParticles and EndShapeParticles, render_018). Names are placeholders.
+// BeginShapeParticles and EndShapeParticles).
 #ifndef RENDER_GLOWPOOL_H
 #define RENDER_GLOWPOOL_H
 
@@ -20,6 +20,7 @@ struct __declspec(align(16)) CGlowSprite
     int   m_2C;                         // +0x2C (0 when added)
 };
 
+// A pool of them, drawn with one texture.
 struct CGlowPool
 {
     CGlowSprite   *sprites;             // +0x00
@@ -31,7 +32,7 @@ struct CGlowPool
 };
 
 // 0x42BC0: draws the sprites of a pool as camera-facing quads with `tex` bound (cdecl, caller-pop; the pool
-// first, the texture second). Placeholder name.
+// first, the texture second).
 void DrawGlowPool(CGlowPool *pool, C2DTexture *tex);
 
 #endif

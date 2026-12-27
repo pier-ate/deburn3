@@ -11,6 +11,7 @@
 //               file: never rename, add or remove a derived constant or a CConstVector without
 //               `python tools/hdrconsts.py check` (3 minutes, compares all 580 files with the XBE);
 //   .data/.bss  the constant vectors.
+// "Optional" behind a constant: only some files of the game have it.
 // Names in this style (kr = const float, kn = const int) are our own: the PS2 map keeps no float constants of
 // headers. A wrong meaning can be corrected for literals at any time, for derived ones only with a new name search.
 #ifndef CORE_CONSTS_README_H

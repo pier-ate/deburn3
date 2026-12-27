@@ -1,14 +1,14 @@
-// A position with a packed rotation (placeholder name). Read by the camera behaviour 0x15DA10
-// (vtable 0x3A9384) through its +0x08 pointer: kind in the low 4 bits of +0x14, player slot in +0x18.
+// A place for a camera, from the game's data: a position with a packed rotation. The camera 0x15DA10
+// (vtable 0x3A9384) reads it through its +0x08 pointer: kind in the low 4 bits of +0x14, player slot in +0x18.
 #ifndef RACE_PLACEMENT_H
 #define RACE_PLACEMENT_H
 
-#include "core/matrix.h"         // CQuat (was race/quat.h)
+#include "core/matrix.h"         // CQuat
 
-// 0x117520 (vehicle/playercarrumble): unit quaternion from a 32-bit packed rotation (return slot
+// 0x117520: unit quaternion from a 32-bit packed rotation (return slot
 // in EAX, packed in EDI).
 CQuat UnpackQuat(unsigned packed);
-// 0x117240 (vehicle/playercarrumble; cdecl, quaternion pointer on the stack, aligned frame): the inverse of UnpackQuat.
+// 0x117240 (cdecl, quaternion pointer on the stack): the inverse of UnpackQuat.
 unsigned PackQuat(const CQuat *q);
 
 struct CPlacement

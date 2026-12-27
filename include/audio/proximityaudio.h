@@ -1,10 +1,11 @@
-// Proximity "whoosh" audio for racers passing scenery (TU audio_022). The object lives inside the
-// vehicle audio set-up at +0x34C0 (pushed by 0x13F0D0). Names are placeholders.
+// Proximity "whoosh" audio for racers passing scenery (audio_022.cpp). The object lives inside the
+// game-side audio system at +0x34C0 (audio/audiogame.h).
 #ifndef AUDIO_PROXIMITYAUDIO_H
 #define AUDIO_PROXIMITYAUDIO_H
 
 #include "core/vec4.h"
 
+// The whoosh player.
 class CProximityAudio
 {
 public:

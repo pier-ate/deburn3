@@ -1,5 +1,5 @@
 // The two descriptor structs the options-style menu widget CB3VOptionsSelectComponent is set up from
-// (0xEF170); the owning screen keeps them at +0x24 / +0x28. (p13_fe)
+// (0xEF170); the owning screen keeps them at +0x24 / +0x28.
 #ifndef FRONTEND_MENUDESC_H
 #define FRONTEND_MENUDESC_H
 

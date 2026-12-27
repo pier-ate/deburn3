@@ -1,4 +1,4 @@
-// Engine-sound configuration block (provisional), as loaded into memory. One per car; the vehicle
+// The configuration of a car's engine sound, as loaded into memory. One per car; the vehicle
 // audio object keeps a pointer to it at +0x34 (callers 0x1498B7, 0x1498E2).
 //
 // - limits: per-parameter limits on the change between two frames (LimitParamChange, 0x1595A0);
@@ -13,7 +13,7 @@ struct CParamRange { float min, max; };
 
 struct CCurvePoint { float x, y; };
 
-struct CSoundCurve                      // 8 bytes
+struct CSoundCurve                      // a curve through points, 8 bytes
 {
     CCurvePoint  *points;               // +0x0 offset from this curve until relocated
     unsigned char numPoints;            // +0x4
@@ -22,7 +22,7 @@ struct CSoundCurve                      // 8 bytes
     char          pad7;
 };
 
-struct CCurveGroup                      // 16 bytes
+struct CCurveGroup                      // the curves of one sound layer, 16 bytes
 {
     int           pad00[2];
     CSoundCurve  *curves;               // +0x8 offset from this group until relocated
@@ -32,6 +32,7 @@ struct CCurveGroup                      // 16 bytes
 
 enum { CURVE_OUTPUTS = 20 };
 
+// The configuration.
 struct CEngineSoundCfg
 {
     CParamRange   limits[6];            // +0x00
@@ -42,11 +43,11 @@ struct CEngineSoundCfg
     void Relocate();
 };
 
-// Engine-sound evaluator (placeholder class; the caller at 0x1498E2 is the vehicle audio update).
+// Engine-sound evaluator (called by the vehicle audio update at 0x1498E2).
 struct CEngineSoundEval
 {
     // 0x00158E30: evaluates every group into CURVE_OUTPUTS floats per group (initialised to 1).
-    // A member that doesn't use `this`: LTCG drops it but keeps callee-pop (ret 0xC).
+    // Must stay a member, although it does not use `this` (ret 0xC).
     void EvaluateCurves(const CEngineSoundCfg *cfg, const float *inputs,
                         float (*out)[CURVE_OUTPUTS]);
 };

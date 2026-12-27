@@ -1,7 +1,5 @@
 // A view of the event request (g_eventRequest, 0x00463AF0; game/eventrequest.h) as the car picker
-// sees it (frontend_001.cpp, 0x5FFD0/0x60120). Placeholder names.
-//
-// MERGE ITEM (eventrequest.h owner): fold these members into CEventRequest.
+// sees it (frontend_001.cpp, 0x5FFD0/0x60120).
 #ifndef FRONTEND_EVENTCARS_H
 #define FRONTEND_EVENTCARS_H
 

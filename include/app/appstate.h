@@ -1,6 +1,5 @@
-// The application object at 0x004A4B90 as seen by app_002 (placeholder names). Its first bytes are
-// the pause/display flags (raceobj.h's g_paused is byte 0; assets/skeldebug.h names the same
-// address g_debugFont, so the object's real type is still open: MERGE ITEM).
+// The application object at 0x004A4B90: the run and display flags, and the debug display. raceobj.h's g_paused is its first
+// byte; assets/skeldebug.h uses the same address as the font of the debug text, so its real type is not certain.
 #ifndef APP_APPSTATE_H
 #define APP_APPSTATE_H
 
@@ -13,7 +12,7 @@ struct CAppState
     bool  pauseLatched;                 // 0x02
     bool  showLatched;                  // 0x03
     char  pad004[0x710 - 4];
-    CDebugDisplay debug;                // 0x710 (p8x: typed; b12 switches the box / triangle contacts on, b13 the car / car boxes)
+    CDebugDisplay debug;                // 0x710 (its b12 switches the box / triangle contacts on, b13 the car / car boxes)
     bool  m_25f0;
     bool  m_25f1;
     bool  m_25f2;
@@ -34,7 +33,7 @@ typedef char CheckSize_CAppState[sizeof(CAppState) == 0x2610 ? 1 : -1];     // g
 
 // The instance (raceobj.h's g_paused is its first byte). The race tasks run the game mode's
 // Update only while `paused` is set and its Render while `showA` is set, so the first two flags
-// are really "run" flags (placeholder names kept).
+// are really "run" flags.
 extern CAppState g_app;                 // 0x004A4B90
 
 // Requests set elsewhere and consumed once per frame by ApplyPauseRequests (0x13F10).

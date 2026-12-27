@@ -1,6 +1,5 @@
-// Layout copies and declarations for batch p17_fe (flow_018, C_vt_003AC0E8, C_vt_003AC1E8,
-// awarddebug). MERGE ITEMS: fold into menuflow.h / flowscreens.h / screenmgr.h when their
-// owners next touch them (members of the states instead of the *Sel structs; bool CPopupView::Show).
+// The members of some menu screens and menu-flow states, as flow_018.cpp, C_vt_003AC0E8.cpp, C_vt_003AC1E8.cpp and
+// awarddebug.cpp use them: views of classes in screenmgr.h and menuflow.h, reached with a cast.
 #ifndef FRONTEND_P17_FE_H
 #define FRONTEND_P17_FE_H
 
@@ -49,7 +48,7 @@ inline CScreenView0D10 &Screen0D10() { return *(CScreenView0D10 *)&g_screenMgr.m
 // 0x8D790 (screen on the stack, ret 4).
 bool __stdcall Func_8D790(C_vt_003ABF14 *screen);
 
-// 0x70BF0 is CPopupView::Show (bool, flowscreens.h, which now has +0x0C); the old derived view (esc54).
+// Another name for CPopupView (flowscreens.h).
 typedef CPopupView CPopupViewEx;
 
 // 0x2D510 CSeries::Slot5 (this=ECX) called directly (track/series.h clashes with flowscreens.h).

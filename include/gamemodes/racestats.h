@@ -1,5 +1,4 @@
-// Per-race statistics and goals, kept in the profile block at 0x0044CB20 (placeholder names; the
-// profile itself has no header yet).
+// Per-race statistics and goals, kept in the profile record at 0x0044CB20 (the whole record: game/savegame.h).
 #ifndef GAMEMODES_RACESTATS_H
 #define GAMEMODES_RACESTATS_H
 
@@ -28,8 +27,7 @@ struct SGoalFlags { bool f[kNumGoals]; };
 struct CRaceStats
 {
     bool     goalMet[kNumGoals];        // +0x00
-    unsigned counts[15];                // +0x14 (q17x: 15, not 14: the game counts, compares and saves +0x4C too, 0x1B58E 0x1D40A 0x1B96D;
-                                        // with 14 the last one lay in the next object of our link, the radial blur's g_blurTabA)
+    unsigned counts[15];                // +0x14 (15: the game counts, compares and saves +0x4C too, 0x1B58E 0x1D40A 0x1B96D)
 
     // 0x0001B4A0 (this=EAX, event=EDX, flag=BL): count the event.
     void Record(const CRaceEvent *event, bool flag);
@@ -55,8 +53,7 @@ struct CRaceStats
 };
 typedef char CheckSize_CRaceStats[sizeof(CRaceStats) == 0x50 ? 1 : -1];
 
-// 0x0044CFBC (once g_goalSet here) is g_profile in game/savegame.h: the game stores the record address
-// 0x44CB20 into it (0x15CC9, 0x161D5). CGoalSet is only the goal view of that SProfileRecord (esc315).
+// CGoalSet is a view of the goals in the profile record that g_profile (0x0044CFBC, game/savegame.h) points to.
 // The goals reached so far: g_calculatedData.m_targetMet (profile/calculateddata.h).
 extern CRaceStats g_raceStats;          // 0x0044D620
 
@@ -69,9 +66,8 @@ struct CRaceResult
     char data[0x14];
 };
 
-// 0x00197750 (result=EAX, progress on the stack, ret 4). MERGE ITEM: this is a CRaceProgress
-// member with `this` on the stack (include/game/racers.h isn't owned here), declared as the
-// equivalent __stdcall function for now.
+// 0x00197750 (result=EAX, progress on the stack, ret 4). Really a member of CRaceProgress
+// (game/racers.h) with `this` on the stack, declared as the equivalent __stdcall function.
 void __stdcall SetRaceResult(const CRaceResult *result, CRaceProgress *progress);
 
 // The racer fields the game modes use (startTimer, message, messageTime, opponent, playerIndex)

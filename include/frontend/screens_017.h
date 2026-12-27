@@ -1,4 +1,4 @@
-// Screen helpers filed in screens_017 (config/tu_split.csv tu 214, 0x7CF30-0x7E660). (p6_fe)
+// Helpers of the profile screen (src/frontend/screens/screens_017.cpp, 0x7CF30-0x7E660).
 #ifndef FRONTEND_SCREENS_017_H
 #define FRONTEND_SCREENS_017_H
 
@@ -13,9 +13,9 @@ void FeProfileNameEntered(C_vt_003ABEF4 *screen);
 void FeProfileNameConfirm(C_vt_003ABEF4 *screen);
 
 // 0x7DBD0 (key=EAX, screen=ECX; called with g_screenMgr.m_s1810 from 0x68620): profile/save menu
-// key handler (placeholder name).
+// key handler.
 void FeProfileMenuKey(C_vt_003ABEF4 *screen, int key);
-// 0x7D8B0 (mode=EDI, screen=ESI, not decompiled; placeholder name): opens the prompt for a state.
+// 0x7D8B0 (mode=EDI, screen=ESI): opens the prompt for a state.
 void FeProfileMenuSetup(int mode, C_vt_003ABEF4 *screen);
 
 // Field view of C_vt_003AC0B0 (g_screenMgr+0x17D8).

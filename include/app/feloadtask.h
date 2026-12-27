@@ -1,6 +1,5 @@
-// The front-end loader task (vtable 0x3A9E7C, g_frontEnd at 0x4D4008; src/app/feloadtask.cpp,
-// config/tu_split.csv tu 5, 0x146E0-0x15510). include/app/feloader.h declares CB3FrontEnd as an
-// opaque block; SFeLoaderData is this TU's view of its fields (placeholder names).
+// The fields of the front-end stage (CB3FrontEnd, include/app/feloader.h) and what it plays its movies with, for
+// src/app/feloadtask.cpp.
 #ifndef APP_FELOADTASK_H
 #define APP_FELOADTASK_H
 
@@ -14,10 +13,9 @@
 #include "audio/soundmgr.h"
 
 // The packet buffer at CB3FrontEnd+0x264: a bump allocator over a memory block, with an optional block of its own.
-// q1x: the class has a constructor and a destructor. The evidence: 0x18CBC0 has one as a local, whose failure exits call
-// Release twice (0x18CD57 by hand, 0x18CD5C the destructor); g_game's constructor 0x15790 stores the same three fields for the
-// member (g_game + 0x2D0CC); and g_game's atexit function 0x2CC1F0, the only one of the game's 13,958 start-up
-// functions, is the destructor of that member.
+// Must keep its constructor and destructor: 0x18CBC0 has one as a local, whose failure exits call Release twice (0x18CD57 by
+// hand, 0x18CD5C the destructor); g_game's constructor 0x15790 stores the same three fields for the member
+// (g_game + 0x2D0CC), and its exit function 0x2CC1F0 is the destructor of that member.
 struct CFeStreamBuffer
 {
     char     m_used;                    // +0x00 set by the first request
@@ -33,6 +31,7 @@ struct CFeStreamBuffer
     void Release();                     // 0x001C9600 (this=ESI)
 };
 
+// CB3FrontEnd's fields: the movie that plays, its soundtrack and the memory for both.
 struct SFeLoaderData
 {
     char            m_pad000[0x1D0];
@@ -53,8 +52,8 @@ struct SFeLoaderData
     CFeStreamBuffer m_buffer;           // +0x264
 };
 
-// Views of the audio engine objects LoadMovie drives (placeholder names; the owners' headers
-// declare the other members).
+// Views of the audio engine objects LoadMovie drives (the bases' headers declare the other
+// members).
 struct CFeVoicePool : public CVoicePool
 {
     CStreamVoice *Acquire(bool all);   // 0x001CBF30 (this=ECX, ret 4)

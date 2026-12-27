@@ -1,7 +1,6 @@
-// Task / per-frame object interface (I05: 8 slots, no arguments; family F02).
-// docs/research/classes.md section 4.3. Slot names are placeholders.
-// Shared across subsystems: CLink::owner (game/raceobj.h, +0x1BC) is a CTask*, e.g. C_vt_003A962C
-// at g_game+0x2E070.
+// CTask: the interface of an object that runs a part of the game each frame, such as a race or a tournament (8 virtual
+// functions without arguments; docs/research/classes.md section 4.3). CLink::owner (game/raceobj.h, +0x1BC) is one,
+// e.g. C_vt_003A962C at g_game+0x2E070.
 #ifndef GAMEMODES_TASK_H
 #define GAMEMODES_TASK_H
 

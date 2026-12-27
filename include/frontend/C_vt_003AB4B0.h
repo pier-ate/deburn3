@@ -1,5 +1,5 @@
 // Widget C_vt_003AB4B0 (g_widgetMgr+0x0A60, size 0x1C): two sprites under a root node that fade
-// and scale in while the screen opens or closes. Names are placeholders.
+// and scale in while the screen opens or closes.
 #ifndef FRONTEND_C_VT_003AB4B0_H
 #define FRONTEND_C_VT_003AB4B0_H
 
@@ -13,7 +13,7 @@ public:
     void Release();                     // 0xC45D0
 
     void Animate(int dt);               // 0xC4450 (this=EAX, dt on the stack, ret 4)
-    bool Func_C4170();                  // 0xC4170 (this=ESI; p32_fe added: set-up)
+    bool Func_C4170();                  // 0xC4170 (this=ESI): set-up
 
     CFeSpriteDef *m_spriteA;            // +0x0C
     CFeSpriteDef *m_spriteB;            // +0x10

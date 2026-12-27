@@ -1,7 +1,6 @@
-// EA online SDK: ProtoAries, the message transport of the lobby and buddy clients (.text 0x221320-0x221E80,
-// config/tu_split_eaonline.csv ea15). Non-/GL C (tools/srcsets.py).
+// EA online SDK: ProtoAries, the message transport of the lobby and buddy clients (0x221320-0x221E80).
 //
-// Wire format (ea5b, from the senders 0x221B40 / receiver 0x221C60; the connection is a ProtoSSL socket, the
+// Wire format (from the sender 0x221B40 / receiver 0x221C60; the connection is a ProtoSSL socket, the
 // 0xE4-byte tail of the ref keeps the stream cipher state, see ProtoAriesSend):
 //   +0x00  u32 BE  kind   4cc message id ('@tic', '?tic' ticket set-up, then the lobby / buddy commands)
 //   +0x04  u32 BE  type   sub id / sequence
@@ -43,13 +42,13 @@ typedef struct ProtoAriesT
     char aCrypt[0x2F0 - 0xE4];      // +0xE4 stream cipher / packet size state (0x226xxx helpers)
 } ProtoAriesT;                      // 0x2F0 bytes
 
-ProtoAriesT *ProtoAriesCreate(int iBufSize);                                                // 0x221420 (ea8e: LobbyApiCreate passes 0x8000; unused)
+ProtoAriesT *ProtoAriesCreate(int iBufSize);                                                // 0x221420 (LobbyApiCreate passes 0x8000; unused)
 void ProtoAriesDestroy(ProtoAriesT *pAries);                                                // 0x221470
 int  ProtoAriesStatus(ProtoAriesT *pAries, int iSelect);                                    // 0x2214B0
 int  ProtoAriesDisconnect(ProtoAriesT *pAries);                                             // 0x221570
 void ProtoAriesControl(ProtoAriesT *pAries, int iSelect);                                   // 0x2215B0
 void ProtoAriesSetCert(ProtoAriesT *pAries, const void *pCert, int iSize);                  // 0x2215D0
-void ProtoAriesUpdate(ProtoAriesT *pAries);                                                 // 0x221630 (returns nothing: ea23e)
+void ProtoAriesUpdate(ProtoAriesT *pAries);                                                 // 0x221630
 int  ProtoAriesSend(ProtoAriesT *pAries, int iKind, int iType, const void *pData, int iSize); // 0x221B40
 int  ProtoAriesPeek(ProtoAriesT *pAries, unsigned int *pKind, unsigned int *pType, char **ppData); // 0x221C60
 int  ProtoAriesRecv(ProtoAriesT *pAries, unsigned int *pKind, unsigned int *pType, void *pBuf, int iBufSize); // 0x221D20

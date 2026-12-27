@@ -1,5 +1,5 @@
-// A camera behaviour that follows a placement (config/tu_split.csv tu 446, 0x15DA10-0x15DC60,
-// vtable 0x3A9384). Placeholder names; only what the decompiled functions touch is named.
+// A camera whose pose comes from a placement in the data (vtable 0x3A9384): fixed in the world, moved with a player's car, or
+// moved and turned with it.
 #ifndef CAMERA_C_VT_003A9384_H
 #define CAMERA_C_VT_003A9384_H
 

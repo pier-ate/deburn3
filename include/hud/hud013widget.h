@@ -1,5 +1,5 @@
-// The widget of vtable 0x3AB3C8 (static instance at 0x3FDFF0, code 0x58AD0-0x59837, hud_013).
-// Placeholder name; only Init (this=ESI, no arguments) is known from the HUD manager (0x52CE7).
+// The score list: up to five racers with their names and distances (vtable 0x3AB3C8, static instance at
+// 0x3FDFF0, code 0x58AD0-0x59837, src/hud/hud_013.cpp).
 #ifndef HUD_HUD013WIDGET_H
 #define HUD_HUD013WIDGET_H
 
@@ -15,8 +15,8 @@ public:
     CHudSprite *m_sprites[12];          // 0x020 sprites of the first pool (the last one is the title text)
     CHudSprite *m_icons[5];             // 0x050 zeroed by Init
     CHudSprite *m_bars[7];              // 0x064 one bar per unfinished racer (+ the title bar)
-    UTF16       m_distances[5][32];     // 0x080 (m62x: 0x59406, (row + 2) * 0x40)
-    UTF16       m_names[5][16];         // 0x1C0 (m62x: 0x596AA, (row + 14) * 0x20) shortened to fit left of the distance
+    UTF16       m_distances[5][32];     // 0x080
+    UTF16       m_names[5][16];         // 0x1C0 shortened to fit left of the distance
     bool        m_ready;                // 0x260
     char        pad261[3];
     int         m_anchor0;              // 0x264 (static data, 0x3FDFF0 + 0x264)

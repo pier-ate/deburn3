@@ -1,5 +1,4 @@
-// Front-end screen transitions shared by many screens (inlined everywhere; names are
-// placeholders). See also SetCurrentScreen in frontend/screenmgr.h.
+// Front-end screen transitions shared by many screens. See also SetCurrentScreen in frontend/screenmgr.h.
 #ifndef FRONTEND_FESCREEN_H
 #define FRONTEND_FESCREEN_H
 
@@ -9,7 +8,7 @@
 const CgsID kSoundFeStart = 0xB701A7E2A9E00000ui64;
 
 // The confirm jingle, played once (0x8D6C0, 0x72480, 0x73BA0, 0x73C60). The two calls differ
-// only in `loop`; the compiler merges them into one call with a branch around the push.
+// only in `loop`.
 __forceinline void PlayFeStartSound()
 {
     if (!g_sfx.m_started) {

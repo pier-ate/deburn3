@@ -1,4 +1,5 @@
-// Positional (3D) sound voices and their parameter block (placeholder names).
+// Sounds with a place in the world: a second view of audio/soundparams.h's CVoice and CSoundParams, with the cars they
+// follow.
 #ifndef AUDIO_SOUND3D_H
 #define AUDIO_SOUND3D_H
 
@@ -66,13 +67,12 @@ struct CSlotCar
     char  pad00[0xB0];
     CVec4 velocity;                     // +0xB0
     // 0x0010DD20 (src/vehicle/crashprops.cpp; this=EBX, zeroA=EAX, slot=ECX, table and zeroB on the stack, ret 8).
-    // esc685: the stack params are declared first and the register params last, the EAX one last (esc224);
-    // declared (zeroA, slot, table, zeroB) the body took slot in EAX and zeroA in ECX.
+    // Must keep the order of the parameters, which decides their registers.
     void Func_10DD20(void *table, int zeroB, int slot, int zeroA);
     void Func_125100(int a, float b, void *c);  // 0x00125100 (this=ESI, three stack arguments, ret 0xC; src/traffic/C_vt_003B1188.cpp)
 };
 
-struct CRacerSlotRec                    // 0x30 bytes (0x0064B380)
+struct CRacerSlotRec                    // a racer slot with its car, 0x30 bytes (0x0064B380)
 {
     char      pad00[0x0C];
     CSlotCar *car;                      // +0x0C
@@ -81,7 +81,7 @@ struct CRacerSlotRec                    // 0x30 bytes (0x0064B380)
 #ifndef OWN_g_slotCars
 #define g_slotCars IN_OBJECT(g_world, 0x3c980, CRacerSlotRec (*)[])  // 0x0064B380 (= gamemode.h's g_racerSlots)
 #else
-extern CRacerSlotRec g_slotCars[];  // 0x0064B380 (config/inobject_keep.txt)
+extern CRacerSlotRec g_slotCars[];  // 0x0064B380
 #endif
 
 // The vehicle-audio owner of a racer's engine voices (0x149730/0x14A0D0 call it per voice).

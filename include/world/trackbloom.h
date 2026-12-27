@@ -1,5 +1,5 @@
-// Track bloom settings record (flow record +0x8): the owner of two tunable values and a pending
-// background load. src/world/trackbloom.cpp (config/tu_split.csv 0x19AE10-0x19B1B0).
+// The loader of the track's fixed part ("<track>static.dat", the world that is not streamed), which also owns the track's two
+// bloom settings (src/world/trackbloom.cpp).
 #ifndef WORLD_TRACKBLOOM_H
 #define WORLD_TRACKBLOOM_H
 
@@ -16,9 +16,7 @@ struct CTrackBloom
 
 #include "game/locks.h"
 
-// The three per-owner lock / buffer slots (placeholder names; 0x3FA5F4 is g_statusTable.m_rec924.busy+0x10). Typed as the
-// 16-byte CLock they are read as (size at +8): as `int` each was a 4-byte object in the whole-program
-// link and g_statusTable.m_rec174 + 8 landed on g_statusTable.m_rec934 (esc694: 0x19AE10's address map).
+// The three locks of the static data, one per mode, are g_statusTable.m_rec934 (0x3FA5F4), m_rec494 and m_rec174.
 
 // 0x19B110 (bloom on the stack, ret 4): cancels the pending load, clears the record, marks the
 // lighting of the local owner as changed and drops the two registered values.

@@ -1,5 +1,5 @@
-// The world entity table at 0x0064B310 and its 0x30-byte slots (player/race cars and crash physics).
-// Provisional layouts: only fields used by decompiled code are named.
+// The world entity table at 0x0064B310 and its 0x30-byte slots: every object that can be
+// hit, that is the racers' cars, traffic cars and crashed cars.
 #ifndef VEHICLE_ENTITYTABLE_H
 #define VEHICLE_ENTITYTABLE_H
 
@@ -20,7 +20,7 @@ struct CCarPartInfo { char pad00[0x0C]; signed char count; };   // +0x0C part co
 struct CCarModelInfo { char pad00[0x40]; CCarPartInfo *parts; };    // +0x40
 struct CCarPartState { char pad00[0x4B2]; char state[1]; };         // per-part state bytes at +0x4B2
 
-// An entity's object (vtable at +0). Provisional layout.
+// An entity's object: a car.
 struct CCarObject
 {
     virtual void v0();
@@ -91,7 +91,7 @@ struct CEntityTable                     // 0x64B310; the slot count (0x667E80) i
     void AddCrashedCar(struct CCrashCar *car);
     // 0x00111230 (this=EAX, racer and pool index on the stack, ret 8): binds pool object 'index' of the racer's kind to its slot.
     void InitRacerSlot(struct CRacer *racer, int index);
-    // 0x00114910 (this=ECX, six stack arguments, ret 0x18; not decompiled): contact set-up between 'other' and the table.
+    // 0x00114910 (this=ECX, six stack arguments, ret 0x18): contact set-up between 'other' and the table.
     void Func_114910(CEntitySlot *other, int racerPoolSlot, int racerSlot, int a, int b, int c);
 };
 

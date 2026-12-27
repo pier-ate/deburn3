@@ -1,5 +1,4 @@
-// Widget CB3BuddyDisplayComponent (g_widgetMgr+0x4BF0, size 0xE90). Only the fields the decompiled
-// functions use are named. (Included by widgetmgr.h.)
+// CB3BuddyDisplayComponent: the table of online friends with icon, name and state (g_widgetMgr+0x4BF0, size 0xE90).
 #ifndef FRONTEND_C_VT_003AB560_H
 #define FRONTEND_C_VT_003AB560_H
 
@@ -62,8 +61,8 @@ class CB3BuddyDisplayComponent : public CFeWidget
 public:
     void Slot0(int arg);                // 0xBB320
     void Release();                     // 0xBBB10
-    bool Func_BAB00(int arg);           // 0xBAB00 (this ECX, arg EAX; returns true: `mov al,bl` / `mov al,1` at both exits) (W4C: added)
-    void Func_BC3E0();                  // 0xBC3E0 (this EAX) (W4C: added)
+    bool Func_BAB00(int arg);           // 0xBAB00 (this ECX, arg EAX; returns true)
+    void Func_BC3E0();                  // 0xBC3E0 (this EAX)
     bool Func_BC490(char *out);         // 0xBC490 (this=ECX, ret 4): buddy name of the selected entry
     bool Func_BC2F0();                  // 0xBC2F0 (this=EAX): list navigation by the menu pad
     void Func_BBB90(bool keepCursor);   // 0xBBB90 (this=EDI, ret 4; the flag is read as a byte, `mov al,[ebp+8]`)

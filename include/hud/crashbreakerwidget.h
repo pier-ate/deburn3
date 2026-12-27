@@ -1,8 +1,7 @@
-// Crash Breaker widget (vtable 0x3AB308, V068), src/hud/hud_001.cpp. Static instances at 0x3FDF10
+// Crash Breaker widget (vtable 0x3AB308), src/hud/hud_001.cpp. Static instances at 0x3FDF10
 // (player 0) and 0x3FEF88 (player 1), set up by the HUD manager (0x533B8). Shows the number of
 // Crash Breakers a racer has left ("HUD_crash_breaker" icon plus a count) and, when the count is
-// zero, the B button prompt in its place; the count pulses when it changes. Names are
-// placeholders; the evidence is in the code.
+// zero, the B button prompt in its place; the count pulses when it changes.
 #ifndef HUD_CRASHBREAKERWIDGET_H
 #define HUD_CRASHBREAKERWIDGET_H
 
@@ -14,9 +13,9 @@
 // use (src/fx/C_vt_003B122C.cpp). `slot` is in ESI, the object is pushed (ret 4).
 struct CBreakerState;
 #define g_breakerState IN_OBJECT(g_world, 0x12b260, CBreakerState *)  // 0x00739C60
-int __stdcall CrashBreakersLeft(int slot, CBreakerState *state);  // 0x0017E030 (slot first: match_m25 SIB order)
+int __stdcall CrashBreakersLeft(int slot, CBreakerState *state);  // 0x0017E030 (must have slot first)
 
-// The racer behind a progress record (CRaceProgress +0xC8; MERGE ITEM: game/racers.h pad0A2).
+// The racer behind a progress record (CRaceProgress +0xC8, inside its pad0A2; game/racers.h).
 inline CRacer *ProgressRacer(const CRaceProgress *p) { return *(CRacer *const *)((const char *)p + 0xC8); }
 
 // Two flag bytes of a racer's car (the CRacerSlot::m_object): +0x210 and +0x4AC6.

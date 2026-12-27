@@ -1,11 +1,9 @@
-// Canonical layouts of the car's physics/damage records (esc42). Every other header in physics/, vehicle/,
-// gamemodes/carparts.h, traffic/carview.h and the SFx* views in physics/corona.h sees parts of these same
-// objects through per-function "view" structs; this header lays them out once with every offset seen so far.
-// New code should use these; the views stay until their TUs are converted (MERGE ITEMS in
-// docs/research/physics-structs.md). Field names are placeholders unless a comment says otherwise.
+// The full layouts of a car's physics and damage records. The other headers in physics/ and vehicle/,
+// gamemodes/carparts.h, traffic/carview.h and the SFx* structs in physics/corona.h describe parts of these same
+// objects through partial "view" structs. New code should use the layouts here
+// (docs/research/physics-structs.md). Many field names are guesses or offsets.
 //
-// The object graph (evidence: 0x125C37..0x125C4A pushes car+0xCC4 and car+0xCC0 and calls 0x12FEE0 with
-// this = damage+0x300; 0x18DDB6 does the same with damage = frame+0x90, effects = frame+0x390):
+// How the objects hang together:
 //
 //   car (SCarBody, CPlayerCar/CVehicle/CCarEntity)
 //     +0x0CC0 -> SCarDefinition      (matrix at +0, part model at +0x40)
