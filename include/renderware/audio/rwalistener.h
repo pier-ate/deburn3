@@ -42,6 +42,60 @@ typedef struct RwaPhysListener {
     RwUInt32  dirty;                    /* +0x70, rwaLISTENERDIRTY*, 0x10 rolloff, 0x20 Doppler, 0x40 distance; R DeviceEndFrame */
 } RwaPhysListener;                      /* 0x74 */
 
+/* where a sound is; R _rwaPhysListenerHear. _rwaListenerFindNearest turns position, velocity and at into the listener's axes. */
+typedef struct RwaSoundPlace {
+    RwV3d  position;                    /* +0x00 */
+    RwV3d  velocity;                    /* +0x0C */
+    RwV3d  at;                          /* +0x18 */
+    RwReal minDistance;                 /* +0x24, full volume up to here */
+    RwReal maxDistance;                 /* +0x28, silence from here on */
+} RwaSoundPlace;                        /* 0x2C */
+
+/* what a listener hears of it; W _rwaPhysListenerHear, each member only if it is asked for */
+typedef struct RwaSoundHeard {
+    RwReal rolloff;                     /* +0x00, volume 0..1 (rwaHEARROLLOFF) */
+    RwReal doppler;                     /* +0x04, factor for the frequency (rwaHEARDOPPLER) */
+    RwReal angle;                       /* +0x08, 0 in front, to the right, up to two pi (this and the rest: rwaHEARDIRECTION) */
+    RwReal right;                       /* +0x0C, 0 on the right, 1 on the left; with two and three speakers changed after that */
+    RwReal front;                       /* +0x10, 0 in front, 1 behind */
+} RwaSoundHeard;                        /* 0x14 */
+
+#define rwaHEARROLLOFF   1
+#define rwaHEARDOPPLER   2
+#define rwaHEARDIRECTION 4
+
+/* added to the square of the distance between sound and listener when the nearest is looked for */
+typedef RwReal (*RwaListenerDistanceCallBack)(void *data, RwaListener *listener);
+
+/* which listener _rwaListenerFindNearest takes */
+#define rwaLISTENERSELECTSET     2      /* the one of RwaListenerSetCurrent */
+#define rwaLISTENERSELECTNEAREST 3      /* 1, the value at the start, takes none */
+
+// EXTERN: 0x001F7780
+RwBool           _rwaListenerManagerOpen(void);
+// EXTERN: 0x001F77B0
+void             _rwaListenerManagerClose(void);
+// EXTERN: 0x001F77C0
+void             RwaListenerAdd(RwaListener *listener);
+// EXTERN: 0x001F7800
+void             RwaListenerSetSelection(RwUInt32 selection);
+/* only a listener that was added */
+// EXTERN: 0x001F7810
+void             RwaListenerSetCurrent(RwaListener *listener);
+/* changes place! */
+// EXTERN: 0x001F79B0
+void             _rwaListenerFindNearest(RwaPhysListener *physListener, void *data, RwaSoundPlace *place, RwaSoundHeard *heard,
+                                         RwUInt32 numSpeakers, RwUInt32 what);
+/* numSpeakers 2 and 3: changes of RwaSoundHeard.right */
+// EXTERN: 0x001F7BC0
+void             _rwaPhysListenerHear(RwaPhysListener *listener, RwaSoundPlace *place, RwaSoundHeard *heard, RwUInt32 numSpeakers,
+                                      RwUInt32 what);
+/* as RwV3dDotProductMacro, but with every term in brackets, which the compiler adds in another order */
+#define RwaV3dDotProduct(a, b) ((((a)->x * (b)->x) + ((a)->y * (b)->y)) + ((a)->z * (b)->z))
+/* with 7 bits of precision */
+// EXTERN: 0x001FFE00
+void             _rwaV3dLength(RwReal *length, const RwV3d *v);
+
 // EXTERN: 0x001F7150
 RwaListener     *RwaListenerCreate(RwaObject *parent, RwUInt32 flags, RwaObjectAllocFn alloc, void *data);
 // EXTERN: 0x001F7700

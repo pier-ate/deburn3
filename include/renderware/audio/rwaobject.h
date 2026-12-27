@@ -46,8 +46,36 @@ typedef struct RwaTypeRef {
 // GLOBAL: 0x00764110
 extern RwaTypeList _rwaTypeList;
 
+/* RwaTypeInfo.kind */
+#define rwaTYPEKINDUINT8   0x0001
+#define rwaTYPEKINDINT8    0x0002
+#define rwaTYPEKINDUINT16  0x0004
+#define rwaTYPEKINDINT16   0x0008
+#define rwaTYPEKINDUINT32  0x0010
+#define rwaTYPEKINDINT32   0x0020
+#define rwaTYPEKINDUINT64  0x0040
+#define rwaTYPEKINDINT64   0x0080
+#define rwaTYPEKINDUINT128 0x0100       /* 16 bytes; this one, the next and 0x800 are used by no type of the library */
+#define rwaTYPEKINDINT128  0x0200
+#define rwaTYPEKINDREAL    0x0400
+#define rwaTYPEKIND800     0x0800       /* 4 bytes */
+#define rwaTYPEKINDPOINTER 0x1000
+#define rwaTYPEKINDSTRUCT  0x2000       /* minValue is 0 and maxValue the size of the structure */
+#define rwaTYPEKINDDERIVED 0x4000       /* with the kind of the base */
+
+#define rwaTYPEINFOFLAGSTATIC       1
+#define rwaTYPEINFOFLAGSTATICVALUES 2
+
+/* bytes of one value of a kind, 0 = not a kind */
+// EXTERN: 0x001F58C0
+RwUInt32     _rwaTypeValueGetSize(RwUInt32 kind);
+/* ref, or NULL if there is no such type */
 // EXTERN: 0x001FDB80
-RwBool       RwaTypeResolve(RwaTypeRef *ref);
+RwaTypeRef  *RwaTypeResolve(RwaTypeRef *ref);
+// EXTERN: 0x001FDFA0
+RwBool       _rwaTypeOpen(void);
+// EXTERN: 0x001FDAF0
+void         _rwaTypeClose(void);
 // EXTERN: 0x001FFFE0
 void         _rwaTypeInfoFree(RwaTypeInfo *type);
 // EXTERN: 0x00200010
@@ -194,20 +222,37 @@ extern RwaClass *_rwaRootClass;
 RwaClass *RwaClassSetInterface(RwaClass *cls, RwaInterface *interfaceDef);
 // EXTERN: 0x001F8550
 RwaClass *RwaClassSetID(RwaClass *cls, const RwUUID *uuid, RwChar *name);
-/* the free list (or heap) that a class's objects come from */
+/* the class's defaults in params; NULL if the class has none */
+// EXTERN: 0x001F8580
+RwaClass *RwaClassInitParams(RwaClass *cls, void *params);
+/* the free list (or heap) that a class's objects come from; a class with one object at a time gets none (heap = 1). NULL = no memory */
 // EXTERN: 0x001F85A0
-RwBool    _rwaClassCreateHeap(RwaClass *cls, RwUInt32 size, RwBool useHeap);
+RwaClass *_rwaClassCreateHeap(RwaClass *cls, RwUInt32 size, RwBool useFreeList);
 // EXTERN: 0x001F8640
 RwaObject *_rwaClassAllocObject(RwaClass *cls, RwUInt32 size);
 // EXTERN: 0x001F8690
 void      _rwaClassFreeObject(RwaObject *object, void *callBack, void *data);
-/* whether objects of child may have an object of parent as parent */
+/* parent if objects of child may have an object of parent as parent, else NULL */
 // EXTERN: 0x001F8720
-RwBool    _rwaClassIsParent(RwaClass *parent, RwaClass *child);
+RwaClass *_rwaClassIsParent(RwaClass *parent, RwaClass *child);
+/* TRUE ends the search at cls */
+typedef RwBool (*RwaClassCallBack)(RwaClass *parent, RwaClass *cls, void *data);
+/* depth first below root (NULL = all classes), with root itself only if includeRoot is TRUE; *parent gets the parent of the class found */
+// EXTERN: 0x001F8750
+RwaClass *_rwaClassFind(RwaClass *root, RwaClass **parent, RwaClassCallBack callBack, void *data, RwBool includeRoot);
+/* puts every class below root that has all attributes of the interface into list */
+// EXTERN: 0x001F8A40
+RwBool    RwaClassFindByInterface(RwaClass *root, RwaInterface *interfaceDef, RwaList *list);
+/* FALSE if a class below it could not be destroyed */
 // EXTERN: 0x001F8970
 RwBool    RwaClassDestroy(RwaClass *cls);
+/* root and parent may be NULL */
 // EXTERN: 0x001F8B10
-RwaClass *RwaClassFindByUUID(const RwUUID *uuid, RwaClass *root, RwaClass *last);
+RwaClass *RwaClassFindByUUID(RwaClass *root, const RwUUID *uuid, RwaClass **parent);
+// EXTERN: 0x001F8F40
+RwBool    _rwaClassOpen(void);
+// EXTERN: 0x001F8D30
+void      _rwaClassClose(void);
 // EXTERN: 0x001F8B70
 RwaClass *RwaClassSetAttributes(RwaClass *cls, RwaAttribute *setTable, RwUInt16 numSet, RwaAttribute *getTable, RwUInt16 numGet);
 /* inPlace, attributes and pins may be NULL: memory comes from the module then */
@@ -231,7 +276,11 @@ struct RwaObject {
 #define rwaOBJECTFLAGPINS      0x01     /* lists of pin connections behind the private data */
 #define rwaOBJECTFLAGUSERWORD  0x02     /* a word for the user behind the private data */
 #define rwaOBJECTFLAG4         0x04
+#define rwaOBJECTFLAGMEMORYBEFORE 0x08  /* the address of the memory to free stands in front of the object; both R _rwaClassFreeObject */
+#define rwaOBJECTFLAGMEMORYBEHIND 0x10  /* it stands behind everything */
 #define rwaOBJECTFLAGUSERALLOC 0x20     /* memory from RwaObjectCreate's alloc */
+/* RwaObjectDestroy's callBack: gives back what alloc gave */
+typedef void (*RwaObjectFreeFn)(void *memory, void *data);
 
 #define RwaObjectGetData(object, type) ((type *)(object)->data)
 

@@ -554,6 +554,85 @@ ones. The pseudo-C has the right ones. As called here:
 | `0x2F7213` | SetRolloffFactor | `0x2F7237` | SetVelocity |
 | `0x2F726C` | SetI3DL2Listener | | |
 
+## Rules from the audio sounds and nodes (rwaB)
+
+`core/`: `rwasound rwaobjectref rwasoundmgr rwaif3dvoice rwaifvoice rwaifdevice`; `stream/`: `rwawavequeue rwawavesource rwamixer rwastreamsource
+rwaringbuffer rwastreamparse rwaifsound rwaifstreamsource rwaifwavesource`. 11 of the 15 files match in full, the other four miss one function each.
+
+- **A field read again where the compiler could keep it is `volatile`.** `RwaFileStream.flags` and `current2` are written by the file thread. With
+  plain members the flags were loaded once in front of a branch and the index once for two tests; with `volatile` both functions matched at once
+  (`0x2093B0`, `0x208F20`), after 13 and 20 spellings that had not helped.
+- **A value read into a local for a `switch`, but read from memory again in one later test,** keeps two separate tests; with the local everywhere the
+  compiler threads the jumps (`0x208710`).
+- **Which pointer reaches the private data:** direct offsets `[obj+0x28+n]` are a structure of object and data, or `(RwaX *)(object + 1)`; a load
+  of `[obj+0x20]` first is `object->data`. The two mix within one file (`0x2090D0`).
+- **A structure copied member by member:** the compiler loads the first three values rotated (source a, b, c, loaded c, a, b) and stores in source
+  order. The function that fills the same structure with defaults has the same order (`0x209030` gives that of `0x209590`).
+- **Local counters declared in the loop that uses them** decide the stack slots of nested loops: 20 of 27 wrong rows went when the segment pointer and
+  the inner counter were declared inside the outer loop (`0x209BF0`). The order of declarations at the top of the function changed nothing.
+- **A pointer to a pointer member,** `T **p = &a[i].p; if (*p) *p = ..`, gives `lea` and `cmp [eax], 0`; `a[i].p` written out gives the indexed form (`0x209BF0`).
+- **`for (; x >= n; x -= n) {}`** in place of `do .. while` changed the registers and matched (`0x1FC3A0`). A search written with `goto` gives a loop
+  without the test copied in front of it (`0x1FC130`).
+- **More arguments pushed at a call than the callee reads** (`add esp, 0x10` for two calls): the prototype has an unused parameter (`0x20910A` for
+  `_rwaBufferRingRemove`). A function that gets all its arguments on the stack is not `static`, even if nobody outside the file calls it.
+- **`push / call / add esp, 4`, not `pop ecx`,** at the end of a function: it returns what the callee returned.
+- **Failure exits:** `if (!x) { .. return NULL; }` twice, not one `if (a && b)` or `||`, for class open functions (`0x209910`; `0x1FB960`).
+- **A bug kept as it is:** a mixer block is 0x10 bytes larger for each input buffer than its tables (`0x208A30`); sound pan goes out undivided (`0x1FC3A0`).
+
+Still open, one function in each file: `0x1FFB10` (a dead `xor edi, edi`), `0x1FBE70` (four sizes added one after another, where ours merges
+`n * 0x18 + n * 4`), `0x208A30` (base and index of one store exchanged), `0x209BF0` (the address made before the name is loaded, one loop of nine).
+
+## Rules from the objects and waves (rwaA)
+
+Package A of RenderWare Audio: classes, types, waves, wave dictionaries, listeners and the background file reader. Files that need small
+functions expanded without `__inline` (`rwaclass.c`, `rwatype.c`, `rwawaveformat.c`, `rwawave.c`, `rwafreelist.c`, `rwaheap.c`) name
+`/O2 /G6` in a `RWMATCH-FLAGS` line; the others keep `/O2 /Ob1 /G6`.
+
+**A copy of an audio file under `build/` is compiled with the graphics flags.** `rwmatch.py` picks audio's flags by the path, so
+`rwvary.py` and `rwperm.py` work with `/arch:SSE` unless the file names its flags. Integer functions do not care, x87 functions do: every
+variant of `0x1F7BC0` scored 331 or more while the file itself stood at 17 rows. Put `// RWMATCH-FLAGS: /O2 /Ob1 /G6` into an audio
+source with floats before trying variants. Searches on audio's float functions from before that line say nothing.
+
+**Where the failure stands.** The block `xor eax, eax; ret` stands where the source has it.
+- At the very end of the function: `if (ok) { ...; return TRUE; } return FALSE;` (`0x1F9CC0`, `0x1F5880`, `0x1F5990`).
+- At the end, from several places: `if (ok) { ... } else { return NULL; }` in each of them. An early `if (!ok) return NULL;` stays in line
+  (`RwaWaveCreate` `0x1FACF0`, `RwaClassSetAttributes` `0x1F8B70`: 303 bytes became the game's 281).
+- In a loop: `goto failed;` with the successful return behind the loop (`0x1F5740`), or `break` out of a loop whose result is tested
+  again behind it (`RwaHeapAlloc` `0x1FE710`).
+- One result variable, set in the loop and in the `else` of the outer test: `RwaWaveClassSupportsFormat` `0x1FA130`.
+
+**Parameters and copies.**
+- A value built in place of a parameter is the parameter itself: assign to it, take no local (`0x1F8E20`, `0x1FDBB0`, `0x1FACF0`).
+- A static function whose parameters are copied to locals at the start: the value that comes in a register then has a stack slot of its
+  own, and a parameter's place takes the other local. `FileStep` `0x1FCA50` has the signature of the module's callbacks (`void *data`) and
+  went from 97 rows to 31 with it, and its two callers matched at once.
+- One temporary too many or too few turns eax, ecx and edx round for the rest of the block. `void *file = read->file;` in front of the
+  call decided `RwaWaveDictReadPoll` `0x1F70C0`; `RwaFileJob *job = &request->job;` used for one of the arguments decided `0x1FCD40`.
+- A function that ends with a pointer in eax, though nothing seems to be returned, returns it: `NullWaveRead` `0x1FC790`.
+- CL gives static functions register arguments. One that takes them all on the stack is not static, even with a single caller
+  (`0x1FD9A0`, `0x1F6930`, `0x1F6CA0`).
+
+**One structure for a file's variables.** `rwafile.c` reads its variables again after every store through a pointer, and a 2,048-byte
+buffer stands at an address that is a multiple of four only. Both come from one static structure whose buffer's address gets out: the
+compiler then takes every store for one that can change the neighbours. Single `static` variables gave other loads, merged tails and
+the wrong place (`FileStep`: 28 rows to 15).
+
+**Statement order that the code shows.** Two updates that seem to have no order do: `src += 2; dst += 2;` against the reverse is five rows
+(`0x1FA560`), and the four updates after the copy in `FileStep` are `dst`, `bytesLeft`, `position`, then the local.
+
+**Characters and bytes.** A condition written with `*a` in every place, and the masked value chosen with `?:`, computes in al and moves the
+result to cl (`_rwaStrnicmp` `0x1FE420`; a variable for the character computes in cl). A byte swap written with masks on the whole word,
+`((*in & 0xFF) << 24) | ((*in & 0xFF00) << 8) | ...`, gives the byte loads `mov ah, [..+2]` and `movzx eax, byte [src+3]` (`0x1FFD80`).
+Byte pointers do not.
+
+**Floats without SSE.** `((ax*bx) + (ay*by)) + (az*bz)`, every term in brackets, makes the x87 code start with y. Without the brackets it
+starts with x (`0x1F79B0`; macro `RwaV3dDotProduct`). A value stored, compared and stored again is
+`m = expression; m = m < 0 ? 0 : m > 1 ? 1 : m;` (`0x1F7BC0`).
+
+**Open** (10 functions of the package): registers only in `0x1F8970`, `0x1F5B10`/`0x1F6050`, `0x1FE590`, `0x1FE900`, `0x1FAE90` and
+`0x1F6CA0`; the place of a block in `0x1FD5A0`; `0x1FDE10`; and the x87 functions `0x1F7840`, `0x1FFE00`, `0x1F7BC0`, `0x1F73C0`,
+`0x1F7440`, `0x1F7AF0`, `0x1F80B0`, `0x1F8130`, which have not had a search with the right flags for long.
+
 ## The rest, in four packages
 
 Sizes are bytes of code. "Near" means that RenderWare 3.7 has the function or one with the same role; "new" means that it must be written from the disassembly.

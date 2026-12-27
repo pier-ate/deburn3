@@ -1,0 +1,51 @@
+/*
+ * RenderWare Audio: the start and the end of the library, and of each frame.
+ *
+ * Written from the game's code; no source of this file is known. Every name in it is a guess after what the code does.
+ */
+#ifndef RENDERWARE_AUDIO_RWACORE_H
+#define RENDERWARE_AUDIO_RWACORE_H
+
+#include "renderware/audio/rwaobject.h"
+
+/* RenderWare's file functions (RwOsGetFileInterface) may work in the background. These two complete them; the application must set
+   both before it reads a file, they are called without a check. */
+/* TRUE = nothing is going on for the file any more. The second argument is 0 everywhere. */
+typedef RwBool (*RwaFileIsReadyCallBack)(void *file, RwUInt32 unknown);
+/* gives up what is going on */
+typedef void   (*RwaFileCancelCallBack)(void *file);
+
+/* one part of the library */
+typedef struct RwaModule {
+    RwBool (*open)(void);               /* FALSE = failed */
+    void   (*close)(void);
+} RwaModule;
+
+/* opens a class or an interface; the real ones give a pointer, NULL = failed */
+typedef RwBool (*RwaOpenFn)(void);
+
+/* R rwawavedict.c, rwafile.c, 0x201CA0 */
+// GLOBAL: 0x0041B404
+extern RwaFileIsReadyCallBack _rwaFileIsReady;
+/* R rwafile.c */
+// GLOBAL: 0x0041B408
+extern RwaFileCancelCallBack  _rwaFileCancel;
+
+// EXTERN: 0x001F56A0
+void     RwaSetFileIsReadyCallBack(RwaFileIsReadyCallBack callBack);
+// EXTERN: 0x001F56B0
+void     RwaSetFileCancelCallBack(RwaFileCancelCallBack callBack);
+/* memFuncs NULL: RenderWare's. graphicsStarted FALSE: the library starts RenderWare's graphics itself */
+// EXTERN: 0x001F5990
+RwBool   RwaOpen(RwMemoryFunctions *memFuncs, RwBool graphicsStarted);
+/* the classes that are not part of RwaOpen: listener, interfaces, null waves */
+// EXTERN: 0x001F5880
+RwBool   RwaRegisterClasses(void);
+// EXTERN: 0x001F5810
+void     RwaBeginFrame(void);
+// EXTERN: 0x001F5840
+void     RwaEndFrame(void);
+// EXTERN: 0x001F5870
+RwUInt32 _rwaGetFrameCount(void);
+
+#endif /* RENDERWARE_AUDIO_RWACORE_H */

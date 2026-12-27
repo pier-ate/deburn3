@@ -12,12 +12,27 @@
 
 /* ---- types of values (core/rwatype.c) --------------------------------------------------------------------------------------------- */
 
+/* the integers are told apart by the smallest and greatest value that rwatype.c registers with them */
+// GLOBAL: 0x0036DFA0
+extern const RwUUID rwaUUIDTypeUInt8;
+// GLOBAL: 0x0036DFB0
+extern const RwUUID rwaUUIDTypeInt8;
+// GLOBAL: 0x0036DFC0
+extern const RwUUID rwaUUIDTypeUInt16;
+// GLOBAL: 0x0036DFD0
+extern const RwUUID rwaUUIDTypeInt16;
 // GLOBAL: 0x0036DFE0
 extern const RwUUID rwaUUIDTypeUInt32;
 // GLOBAL: 0x0036DFF0
-extern const RwUUID rwaUUIDTypeInt32;   /* or UInt32; the two are not told apart yet */
+extern const RwUUID rwaUUIDTypeInt32;
+// GLOBAL: 0x0036E000
+extern const RwUUID rwaUUIDTypeUInt64;
+// GLOBAL: 0x0036E010
+extern const RwUUID rwaUUIDTypeInt64;
 // GLOBAL: 0x0036E020
 extern const RwUUID rwaUUIDTypeReal;
+// GLOBAL: 0x0036E030
+extern const RwUUID rwaUUIDTypeV2d;
 // GLOBAL: 0x0036E040
 extern const RwUUID rwaUUIDTypeV3d;
 // GLOBAL: 0x0036E050
@@ -26,6 +41,8 @@ extern const RwUUID rwaUUIDTypeBool;
 extern const RwUUID rwaUUIDTypePointer; /* a structure of the attribute's own */
 // GLOBAL: 0x0036E070
 extern const RwUUID rwaUUIDTypeMatrix;
+// GLOBAL: 0x0036E080
+extern const RwUUID rwaUUIDTypeWave;
 
 /* ---- classes ---------------------------------------------------------------------------------------------------------------------- */
 

@@ -23,21 +23,26 @@ void _rwaNodeFree(void *mem, void *data)
     RwaFree(mem);
 }
 
-// FUNCTION: 0x00201FD0
-RwaObject *_rwaNodeInitialize(RwaObject *object, RwaObject *parent, const RwaNodeParams *params)
-{
-    RwaNodeData *node = RwaObjectGetData(object, RwaNodeData);
+// GLOBAL: 0x003C29B8
+RwaNodeAllocator _rwaNodeAllocator = {_rwaNodeMalloc, _rwaNodeFree, NULL, 0};
 
-    node->numOutputs = params->numOutputs < 0 ? 1 : params->numOutputs;
-    node->numInputs = params->numInputs < 0 ? 1 : params->numInputs;
+// FUNCTION: 0x00201FD0
+RwaObject *_rwaNodeConstruct(RwaObject *object, RwaObject *parent, void *params, RwaObjectAllocFn alloc, void *data)
+{
+    RwaNodeData         *node = RwaObjectGetData(object, RwaNodeData);
+    const RwaNodeParams *nodeParams = (const RwaNodeParams *)params;
+
+    node->numOutputs = nodeParams->numOutputs < 0 ? 1 : nodeParams->numOutputs;
+    node->numInputs = nodeParams->numInputs < 0 ? 1 : nodeParams->numInputs;
     node->output.object = NULL;
     node->output.function = NULL;
     node->output.data = NULL;
     node->frame = 0;
-    node->callBack = params->callBack;
+    node->callBack = nodeParams->callBack;
     node->request = rwaNODEREQUESTSTOP;
     node->state = rwaNODESTATEIDLE;
-    node->implementation = RwaImplementationCreate(RwaInterfaceFind(&rwaUUIDNodeInterface), object->cls, params->mallocFn, params->hint);
+    node->implementation = RwaImplementationCreate(RwaInterfaceFind(&rwaUUIDNodeInterface), object->cls, nodeParams->mallocFn,
+                                                   nodeParams->hint);
     node->pad04 = 0;
     node->pad08 = 0;
     return object;
@@ -53,11 +58,11 @@ void _rwaNodeUpdate(RwaObject *object)
         case rwaNODEREQUESTSTOP:
             node->state = rwaNODESTATESTOPPED;
             break;
-        case rwaNODEREQUESTPAUSE:
-            node->state = rwaNODESTATEPAUSED;
-            break;
         case rwaNODEREQUESTPLAY:
-            node->state = rwaNODESTATESTARTING;
+            node->state = rwaNODESTATEPLAYING;
+            break;
+        case rwaNODEREQUESTPAUSE:
+            node->state = rwaNODESTATEFILLING;
             break;
         }
         node->frame++;
@@ -80,11 +85,11 @@ void _rwaNodeReset(RwaObject *object)
         }
         node->node.state = rwaNODESTATESTOPPED;
         break;
-    case rwaNODEREQUESTPAUSE:
-        node->node.state = rwaNODESTATEPAUSED;
-        break;
     case rwaNODEREQUESTPLAY:
         node->node.state = rwaNODESTATEPLAYING;
+        break;
+    case rwaNODEREQUESTPAUSE:
+        node->node.state = rwaNODESTATEPAUSED;
         break;
     }
 }
@@ -95,8 +100,8 @@ void *_rwaNodeDefaultParams(void *unused, RwaNodeParams *params)
     params->numInputs = -1;
     params->numOutputs = -1;
     params->callBack = NULL;
-    params->param08 = 0;
-    params->param0C = 1;
+    params->header = NULL;
+    params->numBuffers = 1;
     params->mallocFn = NULL;
     params->hint = 0;
     return unused;
@@ -127,9 +132,9 @@ void *_rwaNodeSetState(RwaObject *object, RwInt32 index, void *value)
             node->state = rwaNODESTATESTOPPING;
         }
         break;
-    case rwaNODEREQUESTPLAY:
-        if (node->state != rwaNODESTATEPLAYING) {
-            node->state = rwaNODESTATESTARTING;
+    case rwaNODEREQUESTPAUSE:
+        if (node->state != rwaNODESTATEPAUSED) {
+            node->state = rwaNODESTATEFILLING;
         }
         break;
     }
@@ -238,7 +243,7 @@ RwaBufferDesc *_rwaBufferRingAdd(RwaBufferRing *ring)
 }
 
 // FUNCTION: 0x00202350
-void _rwaBufferRingRemove(RwaBufferRing *ring)
+void _rwaBufferRingRemove(RwaBufferRing *ring, RwaBufferDesc *buffer)
 {
     RwUInt32 i = ring->first + 1;
 
