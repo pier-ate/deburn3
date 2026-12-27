@@ -53,6 +53,7 @@ const float krArrowIconHeight = 14.0f;
 #include "frontend/menuflow.h"
 #include "frontend/felist.h"
 #include "frontend/textpanel.h"
+#include "frontend/screenviews.h"               // SLobbyFilter
 
 // The file's own constants, in the game's order. The names of the derived ones decide their order in memory: do not rename.
 const float krFirstColumnLeft   = 0.0f;
@@ -101,7 +102,7 @@ __declspec(noinline) bool CB3OnlineOptimatchMenuPage::Activate(int mode, void *f
 {
     CONV_STACK_THIS();
     SetCurrentScreen(this);
-    *(bool *)((char *)&g_netSession + 0x9A56) = false;
+    g_netSession.m_becameOwner = false;
     for (int row = 0; row < 9; row++) {
         unsigned short *nameText = g_feFade.m_strings.m_next;
         g_feFade.m_strings.m_next += 0x20;
@@ -176,19 +177,19 @@ void CB3OnlineOptimatchMenuPage::ShowLobbyError(int errorCode)
         g_widgetMgr.m_table.DoRelease();
     if (g_widgetMgr.m_tableSelect.m_active) {
         g_widgetMgr.m_tableSelect.m_active = false;
-        if (g_widgetMgr.m_tableSelect.Raw<void *>(0x14)) {
-            g_feFade.m_texDict.Free(g_widgetMgr.m_tableSelect.m_layer, g_widgetMgr.m_tableSelect.Raw<void *>(0x14));
-            g_widgetMgr.m_tableSelect.Raw<void *>(0x14) = 0;
+        if (g_widgetMgr.m_tableSelect.m_bar) {
+            g_feFade.m_texDict.Free(g_widgetMgr.m_tableSelect.m_layer, g_widgetMgr.m_tableSelect.m_bar);
+            g_widgetMgr.m_tableSelect.m_bar = 0;
         }
     }
     if (g_widgetMgr.m_text.m_active) {
         g_widgetMgr.m_text.m_active = false;
-        g_feFade.m_texDict.Free(g_widgetMgr.m_text.m_layer + 1, g_widgetMgr.m_text.Raw<void *>(0x30));
-        if (g_widgetMgr.m_text.Raw<void *>(0x34)) {
-            g_feFade.m_texDict.Free(g_widgetMgr.m_text.m_layer, g_widgetMgr.m_text.Raw<void *>(0x34));
-            g_widgetMgr.m_text.Raw<void *>(0x34) = 0;
+        g_feFade.m_texDict.Free(g_widgetMgr.m_text.m_layer + 1, g_widgetMgr.m_text.m_text);
+        if (g_widgetMgr.m_text.m_panel) {
+            g_feFade.m_texDict.Free(g_widgetMgr.m_text.m_layer, g_widgetMgr.m_text.m_panel);
+            g_widgetMgr.m_text.m_panel = 0;
         }
-        g_widgetMgr.m_text.Raw<void *>(0x30) = 0;
+        g_widgetMgr.m_text.m_text = 0;
     }
     if (g_widgetMgr.m_messageBox.m_active)
         g_widgetMgr.m_messageBox.DoRelease();
@@ -276,7 +277,7 @@ bool OnlineAddGame(const char *name, int id, int trackLo, unsigned value, int le
         break;
     }
     if (screen->m_mode == 0) {
-        const SOnlineFilter *f = (const SOnlineFilter *)screen->m_filter;
+        const SLobbyFilter *f = (const SLobbyFilter *)screen->m_filter;
         switch (f->rankLimit) {
         case 1:
             if (diff > 1000)
@@ -360,9 +361,9 @@ bool CB3OnlineOptimatchMenuPage::ShowResults()
             g_widgetMgr.m_table.DoRelease();
         if (g_widgetMgr.m_tableSelect.m_active) {
             g_widgetMgr.m_tableSelect.m_active = false;
-            if (g_widgetMgr.m_tableSelect.Raw<void *>(0x14)) {
-                g_feFade.m_texDict.Free(g_widgetMgr.m_tableSelect.m_layer, g_widgetMgr.m_tableSelect.Raw<void *>(0x14));
-                g_widgetMgr.m_tableSelect.Raw<void *>(0x14) = 0;
+            if (g_widgetMgr.m_tableSelect.m_bar) {
+                g_feFade.m_texDict.Free(g_widgetMgr.m_tableSelect.m_layer, g_widgetMgr.m_tableSelect.m_bar);
+                g_widgetMgr.m_tableSelect.m_bar = 0;
             }
         }
         if (g_widgetMgr.m_scrollBar.m_active)
@@ -386,10 +387,10 @@ bool CB3OnlineOptimatchMenuPage::ShowResults()
         g_widgetMgr.m_table.Prepare(true, &anchor, &pivot, &size, &m_table, false);
         g_widgetMgr.m_tableSelect.m_active = true;
         g_widgetMgr.m_tableSelect.m_0B = false;
-        g_widgetMgr.m_tableSelect.Raw<CFeListPos *>(0x0C) = &m_cursor;
-        g_widgetMgr.m_tableSelect.Raw<int>(0x18) = -1;
-        g_widgetMgr.m_tableSelect.Raw<int>(0x1C) = 1;
-        g_widgetMgr.m_tableSelect.Raw<void *>(0x10) = g_widgetMgr.m_table.m_text;
+        g_widgetMgr.m_tableSelect.m_list = &m_cursor;
+        g_widgetMgr.m_tableSelect.m_shown = -1;
+        g_widgetMgr.m_tableSelect.m_firstCell = 1;
+        g_widgetMgr.m_tableSelect.m_table = g_widgetMgr.m_table.m_text;
         g_widgetMgr.m_table.FitToText();
         g_widgetMgr.m_scrollBar.Init(&kScrollPosition, &kScrollBarPivot, &m_cursor, krSessionScrollHeight);
     }
@@ -508,9 +509,9 @@ bool CB3OnlineOptimatchMenuPage::ShowJoinProgress(int row)
         g_widgetMgr.m_table.DoRelease();
     if (g_widgetMgr.m_tableSelect.m_active) {
         g_widgetMgr.m_tableSelect.m_active = false;
-        if (g_widgetMgr.m_tableSelect.Raw<void *>(0x14)) {
-            g_feFade.m_texDict.Free(g_widgetMgr.m_tableSelect.m_layer, g_widgetMgr.m_tableSelect.Raw<void *>(0x14));
-            g_widgetMgr.m_tableSelect.Raw<void *>(0x14) = 0;
+        if (g_widgetMgr.m_tableSelect.m_bar) {
+            g_feFade.m_texDict.Free(g_widgetMgr.m_tableSelect.m_layer, g_widgetMgr.m_tableSelect.m_bar);
+            g_widgetMgr.m_tableSelect.m_bar = 0;
         }
     }
     if (g_widgetMgr.m_text.m_active)
@@ -552,12 +553,12 @@ static __forceinline void JoinShowTextPanel(const unsigned short *text)
     g_feTextBoxParams.size = krMessageTextHeight;
     g_feTextBoxParams.a = -1;
     g_feTextBoxParams.b = -1;
-    g_widgetMgr.m_text.Raw<CFeSpriteDef *>(0x30) = g_feFade.m_texDict.Alloc(root, g_widgetMgr.m_text.m_layer + 1);
-    g_widgetMgr.m_text.Raw<CFeSpriteDef *>(0x30)->SetupTextBox(krTextExtentX, &kMessagePosition, &kMessagePivot,
+    g_widgetMgr.m_text.m_text = g_feFade.m_texDict.Alloc(root, g_widgetMgr.m_text.m_layer + 1);
+    g_widgetMgr.m_text.m_text->SetupTextBox(krTextExtentX, &kMessagePosition, &kMessagePivot,
                                                                  &g_feFade, text, &g_feTextBoxParams, 0x67, 0);
-    g_widgetMgr.m_text.Raw<void *>(0x34) = 0;
+    g_widgetMgr.m_text.m_panel = 0;
     CFeSpriteSetup *panel = (CFeSpriteSetup *)g_feFade.m_texDict.Alloc(texture, g_widgetMgr.m_text.m_layer);
-    g_widgetMgr.m_text.Raw<CFeSpriteSetup *>(0x34) = panel;
+    g_widgetMgr.m_text.m_panel = panel;
     panel->SetupPanelEx(&kPanelAnchor, &g_gameBrowserPanelPivot, &kPanelSize, 0x1b, 0);
 }
 

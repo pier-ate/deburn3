@@ -46,6 +46,7 @@ extern const float g_k395D78;
 #include "camera/cartables.h"
 #include "track/texdict.h"
 #include "frontend/fesprite.h"
+#include "physics/cardamage.h"          // SCarPartModel
 #include "vehicle/vehiclemodel.h"       // C_vt_003B11A0::SetCar (the show cars)
 #include "audio/ambientaudio.h"         // CSfxVoiceOwner::PlayStart
 #include "frontend/felobby.h"           // g_carousel
@@ -185,8 +186,8 @@ static __forceinline void SetFadeImage(CFeSprite *spr, CTexture *texture, float 
 bool CB3CarViewComponent::Prepare(bool flash, char m90)
 {
     m_time = 0.0f;
-    *(int *)(m_b8 + 4) = 0x02B9D6F8;
-    AssignRef(*(int *)m_b8, (int)0xFD462907);   // ONLY-MATCHING: a plain store changes the order of the instructions
+    m_random[1] = 0x02B9D6F8;
+    AssignRef(m_random[0], (int)0xFD462907);   // ONLY-MATCHING: a plain store changes the order of the instructions
     m_active = true;
     m_0B = false;
     int tex = g_feFade.m_texDict.m_textureId;
@@ -202,7 +203,7 @@ bool CB3CarViewComponent::Prepare(bool flash, char m90)
         m_flash = (CFeSprite *)g_feFade.m_texDict.Alloc(tex, m_layer);
     }
     m_noiseAlpha = krFullScale;
-    *(float *)m_c4 = 0.0f;
+    m_c4 = 0.0f;
     m_nextNoiseTime = 0.0f;
     m_noiseTextures[0] = (int)g_feTextures->Find("Camchange");
     m_noiseTextures[1] = (int)g_feTextures->Find("Camchange2");
@@ -225,7 +226,7 @@ bool CB3CarViewComponent::Prepare(bool flash, char m90)
     C_vt_003A9AEC *comp = &m_component;
     comp->Activate();
     g_viewCamera.m_target = (CViewTarget *)comp;
-    *(CViewCamera **)((char *)comp + 0x40) = &g_viewCamera;
+    ((CViewTarget *)comp)->m_camera = &g_viewCamera;
     float turn = krStartAngle;
     if (m_unlockCamera)
         turn = 0.0f;
@@ -237,7 +238,7 @@ bool CB3CarViewComponent::Prepare(bool flash, char m90)
     m_shownSlot = 0;
     m_slotA = -1;
     m_slotB = -1;
-    (*(CVec4 *)m_70).v = _mm_setzero_ps();
+    m_lookAt.v = _mm_setzero_ps();
     g_feShowCars[0].m_carId[0] = -1;
     g_feShowCars[0].m_carId[1] = -1;
     int idx = FindCarIndex(-1);
@@ -253,7 +254,7 @@ bool CB3CarViewComponent::Prepare(bool flash, char m90)
     g_frontEnd.CloseMovie();
     g_frontEnd.StopMovie();
     g_viewCamera.m_target = (CViewTarget *)comp;
-    *(CViewCamera **)((char *)comp + 0x40) = &g_viewCamera;
+    ((CViewTarget *)comp)->m_camera = &g_viewCamera;
     m_introDone = 0;
     return true;
 }
@@ -380,7 +381,7 @@ void CB3CarViewComponent::UpdateLoadState()
         }
         if (!((CB3PlayerCar *)ShowCar(m_slotA))->Prepare())
             return;
-        char *car = ShowCar(m_slotA);
+        CFeShowCar *car = &g_feShowCars[m_slotA];
         if (!m_unlockCamera) {
             if (m_noiseState != 0)
                 return;
@@ -392,9 +393,9 @@ void CB3CarViewComponent::UpdateLoadState()
             m_slotB = -1;
         }
         RegisterVehicleValues(this, m_slotA);
-        char *mi = *(char **)(car + 0x50);
-        ((CVec4 *)(car + 0x40))->v = _mm_setzero_ps();
-        float *light = (float *)(car + 0x6C);
+        SCarPartModel *mi = car->m_model;
+        car->m_matrix[3].v = _mm_setzero_ps();
+        float *light = car->m_lights;
         light[0] = 0.3125f;
         light[1] = 0.247825757f;
         light[2] = -0.0931382477f;
@@ -404,30 +405,30 @@ void CB3CarViewComponent::UpdateLoadState()
         light[6] = -0.0785328001f;
         light[7] = -0.118749999f;
         light[8] = 0.065624997f;
-        float y = *(float *)(mi + 0x18);
-        if (*(signed char *)(mi + 0xD) > 2 && *(float *)(car + 0x568) > *(float *)(car + 0x560)) {
+        float y = mi->wheelScale;
+        if (mi->numWheels > 2 && car->m_rearAxleHeight > car->m_frontAxleHeight) {
             // Tilts the car about its x axis so that it stands on both axles: the angle of the line from the
             // rear point to the front one (x = along the car, y = height). The steps must stay as they are.
             CVec2 front;
-            front.x = *(float *)(mi + 0xBB8);
+            front.x = mi->wheelRest[0].row[3].z;
             CVec2 rear;
-            rear.x = *(float *)(mi + 0xC38);
-            front.y = *(float *)(car + 0x560);
-            rear.y = *(float *)(car + 0x568);
+            rear.x = mi->wheelRest[2].row[3].z;
+            front.y = car->m_frontAxleHeight;
+            rear.y = car->m_rearAxleHeight;
             CVec2 v;
             v = front - rear;
             float k = 1.0f / v.x;
             float ang = AtanDeg(v.y / v.x);
-            CMatrix *m = (CMatrix *)(car + 0x10);
+            CMatrix *m = (CMatrix *)car->m_matrix;
             CMatrix rot;
             rot = CMatrix::Rotation(m->row[0], -ang);
-            *(float *)(car + 0x48) = -rear.x;
+            car->m_matrix[3].z = -rear.x;
             *m = *m * rot;
-            *(float *)(car + 0x48) = 0.0f;
+            car->m_matrix[3].z = 0.0f;
             float ka = k * front.x;
             y = ka * v.y + y;
         }
-        *(float *)(car + 0x44) = y;
+        car->m_matrix[3].y = y;
         m_shownSlot = m_slotA;
         m_slotB = m_slotA;
         m_slotA = -1;
@@ -435,13 +436,13 @@ void CB3CarViewComponent::UpdateLoadState()
             m_cameraAngle = krStartAngle;
         else
             m_cameraAngle = 0.0f;
-        mi = *(char **)(car + 0x50);
-        CVec4 ext = Vec4Sub(*(CVec4 *)(mi + 0xE80), *(CVec4 *)(mi + 0xE90));
+        mi = car->m_model;
+        CVec4 ext = Vec4Sub(mi->anchorA, mi->anchorB);
         m_cameraHeight = ext.y * krHeightShare;
-        *(CVec4 *)m_70 = ext * krTargetShare;
-        ((float *)m_70)[0] = 0.0f;
-        ((float *)m_70)[2] = 0.0f;
-        m_cameraDistance = *(float *)(*(char **)(car + 0x50) + 0x14) * krDistancePerLength;
+        m_lookAt = ext * krTargetShare;
+        m_lookAt.x = 0.0f;
+        m_lookAt.z = 0.0f;
+        m_cameraDistance = car->m_model->boundRadius * krDistancePerLength;
         if (m_cameraDistance > 8.0f && 12.0f > m_cameraDistance)
             m_cameraDistance = 8.0f;
         if (!m_unlockCamera)
@@ -467,7 +468,7 @@ void CB3CarViewComponent::UpdateTurntable(int dt)
     m = CMatrix::Rotation(kTurnAxis, m_cameraAngle);
     m.row[3] = m.row[2] * -m_cameraDistance;
     m.row[3].y = m_cameraHeight;
-    m = CamLookAt(&m, (const CVec4 *)m_70, &kTurnAxis);
+    m = CamLookAt(&m, &m_lookAt, &kTurnAxis);
     if (m_carAside) {
         // m.row[3] -= m.row[0] * k: one unit to the side. ONLY-MATCHING: equal arms
         float k = -1.0f;
@@ -483,7 +484,7 @@ void CB3CarViewComponent::UpdateTurntable(int dt)
     C_vt_003A9AEC *comp = &m_component;
     g_viewCamera.m_target = (CViewTarget *)comp;
     CViewCamera *cam = &g_viewCamera;
-    *(CViewCamera **)((char *)g_viewCamera.m_target + 0x40) = cam;
+    g_viewCamera.m_target->m_camera = cam;
     float step = g_timeStep;
     comp->Notify(step);
     cam->Update();
@@ -527,7 +528,7 @@ void CB3CarViewComponent::UpdateUnlockCamera(int dt)
     case 1: {
         CVec4 a, c;
         float u = m_shotTime * krSwingRate;
-        float *b = (float *)(g_feShowCars[m_slotB].m_model + 0xE80);
+        float *b = &g_feShowCars[m_slotB].m_model->anchorA.x;   // and anchorB in b[4]..
         float h = b[1] - b[5];
         float bz = b[2];
         float lim = krFarthestDistance;
@@ -555,7 +556,7 @@ void CB3CarViewComponent::UpdateUnlockCamera(int dt)
     case 2: {
         CVec4 a, c;
         float u = m_shotTime * krSwingRate;
-        float *b = (float *)(g_feShowCars[m_slotB].m_model + 0xE80);
+        float *b = &g_feShowCars[m_slotB].m_model->anchorA.x;   // and anchorB in b[4]..
         float h = b[1] - b[5];
         float bz = b[6];
         float lim = krFarthestDistance;
@@ -583,7 +584,7 @@ void CB3CarViewComponent::UpdateUnlockCamera(int dt)
     case 3: {
         CVec4 a, c;
         float u = m_shotTime * 0.5f;
-        float *b = (float *)(g_feShowCars[m_slotB].m_model + 0xE80);
+        float *b = &g_feShowCars[m_slotB].m_model->anchorA.x;   // and anchorB in b[4]..
         float h = b[1] - b[5];
         float bx = b[0];
         float lim = 6.5f;
@@ -605,7 +606,7 @@ void CB3CarViewComponent::UpdateUnlockCamera(int dt)
         break;
     }
     case 4: {
-        float *b = (float *)(g_feShowCars[m_slotB].m_model + 0xE80);
+        float *b = &g_feShowCars[m_slotB].m_model->anchorA.x;   // and anchorB in b[4]..
         m_cameraAngle = m_cameraAngle - ft * krSpinSpeed;
         if (m_cameraAngle > 360.0f)
             m_cameraAngle = m_cameraAngle - 360.0f;
@@ -616,7 +617,7 @@ void CB3CarViewComponent::UpdateUnlockCamera(int dt)
         cam.row[3] = cam.row[2] * -m_cameraDistance;
         cam.row[3].y = s * 0.4f + 0.75f;
         cam.row[3].y *= lo - hi;
-        cam = CamLookAt(&cam, (const CVec4 *)m_70, &kTurnAxis);
+        cam = CamLookAt(&cam, &m_lookAt, &kTurnAxis);
         break;
     }
     }
@@ -698,7 +699,7 @@ void CB3CarViewComponent::UpdateCameraNoise(int dt)
     if (m_time > m_nextNoiseTime) {
         int tex = m_noiseTextures[m_noiseIndex];
         if (tex != 0) {
-            int *s = (int *)((char *)m_fade + 0x20);
+            int *s = (int *)m_fade->context;
             s[4] = tex;
             s[5] = 0;
             int next = (m_noiseIndex + 1) % 5;

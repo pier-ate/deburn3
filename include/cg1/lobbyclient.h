@@ -348,7 +348,9 @@ public:
     char        m_pad169[0x274 - 0x169];
     char        m_alternateNames[5][0x10];       // +0x274
     char        m_sessionKey[0x348 - 0x2c4];  // +0x2C4
-    char        m_gameName[0x3a8 - 0x348];  // +0x348
+    char        m_gameName[0x20];       // +0x348 the game made or joined
+    char        m_gamePassword[0x20];   // +0x368
+    char        m_loginName[0x20];      // +0x388 the name the login was sent with
     char        m_userName[0x20];       // +0x3A8
     char        m_3C8;                  // +0x3C8 the fourth parameter of the game we made
     char        m_pad3c9[0x3d4 - 0x3c9];

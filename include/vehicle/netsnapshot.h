@@ -60,6 +60,7 @@ struct CSnapSession                     // the running stage (CB3Stage, game/eve
     __int64 id;                         // +0x70
     char    pad78[0x1B8 - 0x78];
     class CB3StageLogic *m_mode;        // +0x1B8 the mode's rules object
+    struct CTask *m_owner;              // +0x1BC the owning task, the series for one (CLink::owner)
 };
 #define g_session IN_OBJECT(g_game, 0x2e1d0, CSnapSession **)  // 0x004D5370
 

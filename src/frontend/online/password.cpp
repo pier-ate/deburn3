@@ -140,7 +140,7 @@ bool __stdcall PrepareGameCreatePage(void *screen, void *MATCH_VOLATILE request)
     p->m_leaveArg = (int)&g_netSession;
     SplitId(p->m_params[5], p->m_params[0], g_tourTrack);
     SplitId(p->m_params[7], p->m_params[6], g_tourEvent);
-    RawAt<char>(&g_netSession, 0x9A56) = 0;
+    g_netSession.m_becameOwner = false;
     g_netSession.m_lobby.CreateIdentGame(p);
     strncpy(page->m_gameName, p->m_name, 0x20);
     return true;
@@ -157,12 +157,12 @@ void CB3OnlineGameCreatePage::ShowLobbyError(int code)
 {
     m_state = 2;
     g_widgetMgr.m_text.m_active = false;
-    g_feFade.m_texDict.Free(g_widgetMgr.m_text.m_layer + 1, g_widgetMgr.m_text.Raw<void *>(0x30));
-    if (g_widgetMgr.m_text.Raw<void *>(0x34)) {
-        g_feFade.m_texDict.Free(g_widgetMgr.m_text.m_layer, g_widgetMgr.m_text.Raw<void *>(0x34));
-        g_widgetMgr.m_text.Raw<void *>(0x34) = 0;
+    g_feFade.m_texDict.Free(g_widgetMgr.m_text.m_layer + 1, g_widgetMgr.m_text.m_text);
+    if (g_widgetMgr.m_text.m_panel) {
+        g_feFade.m_texDict.Free(g_widgetMgr.m_text.m_layer, g_widgetMgr.m_text.m_panel);
+        g_widgetMgr.m_text.m_panel = 0;
     }
-    g_widgetMgr.m_text.Raw<void *>(0x30) = 0;
+    g_widgetMgr.m_text.m_text = 0;
     FeSetPrompt(2, g_textBank->strings[g_netSession.ErrorTextId(code)], 0, false);
 }
 

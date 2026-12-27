@@ -14,6 +14,8 @@ struct CTexture
     int   height;                       // 0x3C
     char  pad40[0x48 - 0x40];
     char  name[32];                     // 0x48
+    unsigned char mipLevels;            // 0x68
+    unsigned char numSurfaces;          // 0x69 its colours or frames (CPackedTexture, cg1/packedtexture.h, is the same object)
 };
 
 struct CTexDict

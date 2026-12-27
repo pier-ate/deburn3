@@ -197,10 +197,11 @@ void FeSetPairAlpha(CFeSpritePair *pair, float alpha);            // 0xD6600 (pa
 struct CFeFlashParams                   // +0x20, 0x18 bytes (copied as a unit)
 {
     int   m_20;
-    float m_pulse;                         // blink triangle waves (0xD7730)
-    float m_outlinePhase;
+    float m_pulse;                         // blink triangle waves (0xD7730); < 0: no growth
+    float m_outlinePhase;                  // the outline grows and fades with it
     float m_scale;
-    float m_angle;
+    float m_angle;                         // degrees
+    // Icon and outline are indices of g_feIconTextures (outline 0x8F = none), the number is printed on the icon (0xFF = none).
     unsigned char m_icon, m_outlineIcon, m_number;     // bytes: 0xD7610's callers push 0x40 / 0x40 / 0xFF
     char  m_37;
 };

@@ -246,7 +246,7 @@ void CB3MyBurnoutProfileSavePage::Update()
             g_widgetMgr.m_onScreenKeyboard.Show(true, 0);
             g_widgetMgr.m_onScreenKeyboard.SetAllowableCharacters(0x27E);
             g_widgetMgr.m_onScreenKeyboard.SetText(g_profile->name, true);
-            g_widgetMgr.m_onScreenKeyboard.Raw<int>(0x320C) = 9;
+            g_widgetMgr.m_onScreenKeyboard.m_maxLength = 9;
             g_sfx.PlaySelect();
             if (g_widgetMgr.m_prompts.m_active)
                 g_widgetMgr.m_prompts.Release();
@@ -365,7 +365,7 @@ void CB3MyBurnoutProfileSavePage::Update()
                 g_widgetMgr.m_onScreenKeyboard.Show(true, 0);
                 g_widgetMgr.m_onScreenKeyboard.SetAllowableCharacters(0x27E);
                 g_widgetMgr.m_onScreenKeyboard.SetText(g_profile->name, true);
-                g_widgetMgr.m_onScreenKeyboard.Raw<int>(0x320C) = 9;
+                g_widgetMgr.m_onScreenKeyboard.m_maxLength = 9;
                 g_sfx.PlaySelect();
                 if (g_widgetMgr.m_prompts.m_active)
                     g_widgetMgr.m_prompts.Release();
@@ -642,11 +642,11 @@ void ConfirmNameEntry(CB3MyBurnoutProfileSavePage *s)
 {
     if (s->m_step == 0xE) {
         unsigned length = 0;
-        while (g_widgetMgr.m_onScreenKeyboard.Raw<const unsigned short *>(0x30D4)[length] != 0)
+        while (g_widgetMgr.m_onScreenKeyboard.m_text[length] != 0)
             length++;
         if (length != 0) {
-            if (g_widgetMgr.m_onScreenKeyboard.Raw<const unsigned short *>(0x30D4))
-                WStrNCpy(g_profile->name, g_widgetMgr.m_onScreenKeyboard.Raw<const unsigned short *>(0x30D4), 9);
+            if (g_widgetMgr.m_onScreenKeyboard.m_text)
+                WStrNCpy(g_profile->name, g_widgetMgr.m_onScreenKeyboard.m_text, 9);
             s->m_step = 5;
             s->m_messageTime = 0.0f;
             if (s->m_askFirst) {

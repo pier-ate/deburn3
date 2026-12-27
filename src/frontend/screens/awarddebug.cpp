@@ -82,10 +82,6 @@ void UnlockEverything(SProfileRecord *record);     // 0x0001BFD0: unlock everyth
 void LockEverything(SProfileRecord *record);     // 0x0001C1D0: fresh profile
 void RaiseGoalCounter(int goal);
 
-// 16-bit input words of a player's pad block that the debug menu reads (+0x10 left, +0x1C right,
-// +0x40 accept, +0x58 back; +0x28 up and +0x34 down are in COnlinePlayerInput).
-static __forceinline short PadWord(COnlinePlayerInput *in, int offset) { return *(short *)((char *)in + offset); }
-
 // The same as FeStartScreenForward (0x63A80) and FeStartScreenBack (0x63B00), but expanded here: leave the screen with
 // a result, and play the start or back sound once.
 static __forceinline void StartForward(int result, bool flag)
@@ -132,7 +128,7 @@ void CB3MyBurnoutDevelopmentPage::Update()
         return;
     }
     COnlinePlayerInput *input = (g_onlinePlayers + g_onlineActivePlayer);
-    if (PadWord(input, 0x40)) {
+    if (input->m_accept) {
         m_startPos = m_list.pos;
         switch (m_list.pos) {
         case 0 :
@@ -165,7 +161,7 @@ void CB3MyBurnoutDevelopmentPage::Update()
         }
         return;
     }
-    if (PadWord(input, 0x58)) {
+    if (input->m_back) {
         StartBack(3, false);
         return;
     }
@@ -180,46 +176,46 @@ void CB3MyBurnoutDevelopmentPage::Update()
             return;
         }
     }
-    unsigned short left = PadWord(input, 0x10);
+    unsigned short left = input->m_left;
     if (!left) {
-        if (!PadWord(input, 0x1c)) {
+        if (!input->m_right) {
             return;
         }
     }
     SProfileRecord *profile = g_profile;
     switch (m_list.pos) {
     case 4 :
-        if (left && *(unsigned *)((char *) profile + 0x40) > 0)
-            ((CAwardCounter *)((char *) profile + 0x40))->Adjust(-1);
-        else if (PadWord(input, 0x1c) && ((CAwardCounter *)((char *) profile + 0x40))->m_value < 0xFFFFFFFF)
-            ((CAwardCounter *)((char *) profile + 0x40))->Adjust(1);
+        if (left && *(unsigned *)&profile->burnoutPoints > 0)
+            ((CAwardCounter *)&profile->burnoutPoints)->Adjust(-1);
+        else if (input->m_right && ((CAwardCounter *)&profile->burnoutPoints)->m_value < 0xFFFFFFFF)
+            ((CAwardCounter *)&profile->burnoutPoints)->Adjust(1);
         BuildItems();
         break;
     case 5 :
-        if (left && *(unsigned *)((char *) profile + 0x44) > 0)
-            ((CAwardCounter *)((char *) profile + 0x44))->Adjust(-1);
-        else if (PadWord(input, 0x1c) && ((CAwardCounter *)((char *) profile + 0x44))->m_value < 0xFFFFFFFF)
-            ((CAwardCounter *)((char *) profile + 0x44))->Adjust(1);
+        if (left && *(unsigned *)&profile->crashDamage > 0)
+            ((CAwardCounter *)&profile->crashDamage)->Adjust(-1);
+        else if (input->m_right && ((CAwardCounter *)&profile->crashDamage)->m_value < 0xFFFFFFFF)
+            ((CAwardCounter *)&profile->crashDamage)->Adjust(1);
         BuildItems();
         break;
     case 6 :
         if (left && m_target > 0)
             m_target--;
-        else if (PadWord(input, 0x1c) && m_target < 19)
+        else if (input->m_right && m_target < 19)
             m_target++;
         BuildItems();
         break;
     case 7 :
         if (left && m_goal > 0)
             m_goal--;
-        else if (PadWord(input, 0x1c) && m_goal < 19)
+        else if (input->m_right && m_goal < 19)
             m_goal++;
         BuildItems();
         break;
     case 8 :
         if (left && g_dnasError > 0)
             --g_dnasError;
-        else if (PadWord(input, 0x1c) && g_dnasError < 1000)
+        else if (input->m_right && g_dnasError < 1000)
             g_dnasError++;
         BuildItems();
         break;
@@ -243,8 +239,8 @@ void CB3MyBurnoutDevelopmentPage::BuildItems()
 {
     char text[0x40];
     SProfileRecord *profile = g_profile;
-    unsigned bonusPoints = *(unsigned *)((char *)profile + 0x40);
-    unsigned cash = *(unsigned *)((char *)profile + 0x44);
+    unsigned bonusPoints = profile->burnoutPoints;
+    unsigned cash = profile->crashDamage;
     _snprintf(text, 0x40, "BPs : %u", bonusPoints);
     Utf8ToUnicode(text, m_texts[4], 0x40);
     _snprintf(text, 0x40, "C$s: %u", cash);
@@ -293,7 +289,7 @@ void RaiseGoalCounter(int goal)
     case 11: rec->goalCounts[13] = Max(rec->goalCounts[13], target); break;
     case 12: rec->goalCounts[14] = Max(rec->goalCounts[14], target); break;
     case 13: rec->goalCounts[7]  = Max(rec->goalCounts[7], target);  break;
-    case 14: *(int *)((char *)rec + 0x154) = Max(*(int *)((char *)rec + 0x154), target); break;
+    case 14: rec->takedownsPerClass[0] = Max(rec->takedownsPerClass[0], target); break;
     }
     ApplyProfile(rec);
     memcpy(&g_profileCopyB, &g_calculatedData, sizeof(SProfileUnlocks));

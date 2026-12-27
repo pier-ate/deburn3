@@ -43,7 +43,6 @@ inline float UnplacedConstants189(float r) { return r * krPopupWidth; }
 extern struct CFeHelpText g_feHelp;  // 0x0046889C
 #define g_singleHelp IN_OBJECT(g_feHelp, 0, CFeHelpText *)  // 0x0046889C (the single help entry)
 
-template <class T> static inline T &At(void *base, int offset) { return *(T *)((char *)base + offset); }
 
 // The stream pool's Free (0x1CE180), inlined here.
 static __forceinline void FreeStream(CAudioStream *stream)
@@ -201,7 +200,7 @@ bool CCarUnlockScreen::Show(CgsID car, int colour, int kind)
     g_feFade.m_texDict.m_layers[hi].mode = 0x10;
     g_feFade.m_texDict.m_layers[lo].mode = 8;
     g_widgetMgr.m_background.m_handle = 0;
-    CopyVec4(At<CVec4>(&g_widgetMgr.m_background, 0x10), g_feFade.m_white);   // 0x54FF40
+    CopyVec4(g_widgetMgr.m_background.m_movieColour, g_feFade.m_white);   // 0x54FF40
     g_widgetMgr.m_background.FadeTo(-1.0f);
     g_widgetMgr.m_background.FadePatternTo(-1.0f);
 
@@ -234,11 +233,11 @@ void CB3CarAwardPage::Update()
             v->m_stream->m_volume = s_movieGainData.movieGain;
         }
     }
-    if (g_feFade.m_phase == 5 && g_widgetMgr.m_awardText.m_time > At<float>(&g_widgetMgr.m_awardText, 0x74)) {
+    if (g_feFade.m_phase == 5 && g_widgetMgr.m_awardText.m_time > g_widgetMgr.m_awardText.m_length) {
         CB3PromptsComponent &w = g_widgetMgr.m_prompts;
         unsigned __int64 bits = 0x10;
-        if ((At<unsigned __int64>(&w, 0x10) & bits) != bits) {
-            unsigned __int64 mask = At<unsigned __int64>(&w, 0x10);
+        if ((w.m_prompts & bits) != bits) {
+            unsigned __int64 mask = w.m_prompts;
             if (w.m_active)
                 w.Release();
             w.Prepare(mask | bits, 3);

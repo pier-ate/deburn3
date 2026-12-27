@@ -484,18 +484,19 @@ class CB3OnlineCreateAccountState : public CState       // +0x830, size <= 0xf8:
 public:
     void OnMessage(int msg, int a, int b, int c);
 
-    int  m_month;                       // +0x18 the date of birth; from here on also the forms' SEaAccount / SEaDate
+    int  m_month;                       // +0x18 the date of birth; from here on also the forms' SEaAccount
     int  m_day;                         // +0x1C
     int  m_year;                        // +0x20
     char m_name[0x20];                  // +0x24 account name
     char m_password[0x20];              // +0x44
-    char m_email[0x80];                 // +0x64
+    char m_email[0x40];                 // +0x64
+    char m_parentEmail[0x40];           // +0xA4
     char m_country[3];                  // +0xE4 e.g. "us"
     char m_language[3];                 // +0xE7 e.g. "en"
     char m_spamA;                       // +0xEA
     char m_spamB;                       // +0xEB
     char m_male;                        // +0xEC
-    char m_ed;                          // +0xED
+    char m_termsAccepted;               // +0xED
     char m_pad_ee[2];
     char m_created;                     // +0xF0 account was created
     char m_pad_f1[3];

@@ -87,9 +87,9 @@ struct SLobbyPlayerInfo
     int  vehicleIdHigh;
     int  flagsHigh;             // +0x28 the top byte of the lobby's flags for the player
     int  id;                    // +0x2C player id, -1 = none
-    unsigned char style;        // +0x30
+    unsigned char style;        // +0x30 the player's voice state, as sent for the lobby screen (CNetMsgVoiceState)
     bool valid;                 // +0x31 bit 0 of the flags: the player chose a vehicle
-    bool flag2;                 // +0x32 bit 1 of the flags
+    bool flag2;                 // +0x32 bit 1 of the flags: the player is on the red team (CPlayerKey::m_onRedTeam)
     char pad33[5];
 };
 
@@ -249,8 +249,11 @@ struct CNetPlayer
 struct SNetSlot
 {
     int            id;              // +0x00 player id, -1 = free
-    unsigned char  m_04;            // +0x04
-    char           pad05[0x14 - 0x05];
+    union
+    {
+        char          name[0x10];   // +0x04 the player's name, UTF-8
+        unsigned char m_04;         // its first byte
+    };
     unsigned char  m_14, m_15, m_16, m_17;      // +0x14
     int            finishReason;            // +0x18
     float          time;            // +0x1C

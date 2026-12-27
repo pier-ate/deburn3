@@ -83,6 +83,8 @@ static __forceinline void SetListPos(CFeListPos *list, int pos, int count)
 #include "core/vec2init.h"
 #define g_sentFriendRequestTexture IN_OBJECT(g_carSlots, 0x600, int *)  // 0x00464618 (g_carSlots+0x600)
 #include "frontend/fetextures.h"        // g_lobbyIconsTexture
+#include "net/recentplayers.h"
+#define g_recentPlayers IN_OBJECT(g_netSession, 0x9970, CRecentPlayers *)  // 0x0057C2F0 the players met online last
 
 #include <stddef.h>
 
@@ -117,7 +119,7 @@ bool OnlineFriendsActivate(void *screen)
     g_feFade.m_strings.m_next += 0x20;
     view->m_d48 = text;
     for (int i = 0; i < g_numFriends; i++)
-        Utf8ToUnicode((const char *)&g_netSession + 0x9970 + (unsigned char)i * 16, view->m_names[i], 0x10);
+        Utf8ToUnicode(g_recentPlayers.names[(unsigned char)i], view->m_names[i], 0x10);
     g_widgetMgr.m_background.Open(0);
     g_widgetMgr.m_promptBar.Refresh();
     g_widgetMgr.m_prompts.Prepare(0x145, 3);
@@ -276,9 +278,9 @@ void CB3OnlinePlayersMenuPage::CloseWidgets()
         g_widgetMgr.m_table.DoRelease();
     if (g_widgetMgr.m_tableSelect.m_active) {
         g_widgetMgr.m_tableSelect.m_active = false;
-        if (g_widgetMgr.m_tableSelect.Raw<void *>(0x14)) {
-            g_feFade.m_texDict.Free(g_widgetMgr.m_tableSelect.m_layer, g_widgetMgr.m_tableSelect.Raw<void *>(0x14));
-            g_widgetMgr.m_tableSelect.Raw<void *>(0x14) = 0;
+        if (g_widgetMgr.m_tableSelect.m_bar) {
+            g_feFade.m_texDict.Free(g_widgetMgr.m_tableSelect.m_layer, g_widgetMgr.m_tableSelect.m_bar);
+            g_widgetMgr.m_tableSelect.m_bar = 0;
         }
     }
     if (g_widgetMgr.m_messageBox.m_active)
@@ -340,9 +342,9 @@ static __forceinline void AddItemWhenOffline(CB3OnlinePlayersMenuPage *s, int va
 // The menu widget's backing panel, made on first use. The layer must be an argument.
 static __forceinline CFeSpriteSetup *MenuBackPanel(int layer)
 {
-    if (!g_widgetMgr.m_vSelect.Raw<CFeSpriteSetup *>(0x60))
-        g_widgetMgr.m_vSelect.Raw<CFeSpriteSetup *>(0x60) = (CFeSpriteSetup *)g_feFade.m_texDict.Alloc(g_widgetMgr.m_vSelect.Raw<int>(0xa8), layer);
-    return g_widgetMgr.m_vSelect.Raw<CFeSpriteSetup *>(0x60);
+    if (!g_widgetMgr.m_vSelect.m_panel)
+        g_widgetMgr.m_vSelect.m_panel = g_feFade.m_texDict.Alloc((int)g_widgetMgr.m_vSelect.m_root, layer);
+    return (CFeSpriteSetup *)g_widgetMgr.m_vSelect.m_panel;
 }
 
 // FUNCTION: 0x000abe10 ?BuildMenu@CB3OnlinePlayersMenuPage@@
@@ -358,9 +360,9 @@ void CB3OnlinePlayersMenuPage::BuildMenu()
         g_widgetMgr.m_table.DoRelease();
     if (g_widgetMgr.m_tableSelect.m_active) {
         g_widgetMgr.m_tableSelect.m_active = false;
-        if (g_widgetMgr.m_tableSelect.Raw<void *>(0x14)) {
-            g_feFade.m_texDict.Free(g_widgetMgr.m_tableSelect.m_layer, g_widgetMgr.m_tableSelect.Raw<void *>(0x14));
-            g_widgetMgr.m_tableSelect.Raw<void *>(0x14) = 0;
+        if (g_widgetMgr.m_tableSelect.m_bar) {
+            g_feFade.m_texDict.Free(g_widgetMgr.m_tableSelect.m_layer, g_widgetMgr.m_tableSelect.m_bar);
+            g_widgetMgr.m_tableSelect.m_bar = 0;
         }
     }
     if (g_widgetMgr.m_messageBox.m_active)
@@ -400,10 +402,10 @@ void CB3OnlinePlayersMenuPage::UpdatePlayerList()
     if (!bar.m_active) {
         bar.m_active = true;
         bar.m_0B = false;
-        bar.Raw<CFeListPos *>(0x0C) = &m_nameList;
-        bar.Raw<int>(0x18) = -1;
-        bar.Raw<int>(0x1C) = 1;
-        bar.Raw<void *>(0x10) = g_widgetMgr.m_table.m_text;
+        bar.m_list = &m_nameList;
+        bar.m_shown = -1;
+        bar.m_firstCell = 1;
+        bar.m_table = g_widgetMgr.m_table.m_text;
     }
     bool kicked = g_buddyClient.m_kicked;
     g_buddyClient.m_kicked = false;
@@ -430,7 +432,7 @@ void CB3OnlinePlayersMenuPage::UpdatePlayerList()
         }
     } else if (nav->m_accept) {
         PlayFeStartSound();
-        strncpy(m_name, (const char *)&g_netSession + 0x9970 + (unsigned char)m_nameList.pos * 16, 0x10);
+        strncpy(m_name, g_recentPlayers.names[(unsigned char)m_nameList.pos], 0x10);
         BuildMenu();
     }
     if (nav->m_back)
@@ -661,7 +663,6 @@ void CB3OnlinePlayersMenuPage::PollMutePrompt()
 // The cell callbacks DrawFeCellFitB (0x001C3750) and FeDrawCellText (0x001C4750): cg1/fenode.h.
 extern "C" int BuddyRosterHasMessage(BuddyRosterT *entry);     // 0x211460 (its name is a guess)
 struct CFont;
-#define g_friendNames IN_OBJECT(g_netSession, 0x9970, char (*)[])  // 0x0057C2F0 the friends' names, 16 bytes each (g_buddyClient+0x124)
 
 // One axis entry of the table (a row or a column): the two extents and a flag (0xC bytes).
 struct SOnlineAxis3AC0F0
@@ -876,7 +877,7 @@ void CB3OnlinePlayersMenuPage::LayoutTable()
             } else if (col == 0) {
                 bool blocked = false;
                 if (g_buddyClient.m_connected && row - 1 < g_numFriends)
-                    FriendIsBlocked3AC0F0(g_friendNames + (unsigned char)(row - 1) * 16, &blocked);
+                    FriendIsBlocked3AC0F0(g_recentPlayers.names[(unsigned char)(row - 1)], &blocked);
                 if (!blocked) {
                     t->m_cells[row].m_col[col].draw = 0;
                     t->m_cells[row].m_col[col].drawText = 0;
@@ -888,7 +889,7 @@ void CB3OnlinePlayersMenuPage::LayoutTable()
             } else if (col == 1) {
                 int message = 0;
                 if (g_buddyClient.m_connected && row - 1 < g_numFriends) {
-                    BuddyRosterT *entry = BuddyApiFind(g_buddyClient.m_ref, g_friendNames + (unsigned char)(row - 1) * 16);
+                    BuddyRosterT *entry = BuddyApiFind(g_buddyClient.m_ref, g_recentPlayers.names[(unsigned char)(row - 1)]);
                     if (entry)
                         message = BuddyRosterHasMessage(entry);
                 }
@@ -920,7 +921,7 @@ void CB3OnlinePlayersMenuPage::OnKeyboardDone()
 {
     if (m_state == STATE_TYPING_MAIL) {
         g_widgetMgr.m_onScreenKeyboard.Show(false, 1);
-        const UTF16 *name = g_widgetMgr.m_onScreenKeyboard.Raw<const UTF16 *>(0x30D4);
+        const UTF16 *name = g_widgetMgr.m_onScreenKeyboard.m_text;
         if (WStrLen(name) > 0) {
             char text[200];
             UnicodeToUtf8(name, text, 200);

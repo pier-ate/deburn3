@@ -69,6 +69,7 @@ inline float UnplacedConstants122(float r) { return r * krPopupWidth; }
 #include "gamemodes/memorytable.h"
 #include "profile/records.h"
 #include "track/series.h"
+#include "game/teamcrashtally.h"
 
 #define g_series (*(CB3ChampionshipChallenge *)&g_game.series)
 
@@ -208,8 +209,8 @@ void InitFrontEndWidgets(CWidgetMgr *mgr)
     helpBar->m_sprites[3] = 0;
     helpBar->m_sprites[1] = 0;
     helpBar->m_sprites[2] = 0;
-    helpBar->Raw<int>(0x0C) = 0;
-    helpBar->Raw<int>(0x10) = 0;
+    helpBar->m_list = 0;
+    helpBar->m_texts = 0;
     FeRegisterWidget(&mgr->m_loadingBar, 2);
     CB3VListComponent *vList = &mgr->m_vList;
     vList->m_count = 0;
@@ -218,14 +219,14 @@ void InitFrontEndWidgets(CWidgetMgr *mgr)
     mgr->m_connectionAnimation.Init();
     CB3ProfileMessageBoxComponent *profileMessageBox = &mgr->m_profileMessageBox;
     FeRegisterWidget(profileMessageBox, 2);
-    profileMessageBox->Raw<int>(0x88) = 0;
-    profileMessageBox->Raw<int>(0x8C) = 0;
+    profileMessageBox->m_panel = 0;
+    profileMessageBox->m_text = 0;
     CB3TableComponent *table = &mgr->m_table;
     FeRegisterWidget(table, 2);
     table->m_text = 0;
     CB3TableSelectComponent *tableSelect = &mgr->m_tableSelect;
     FeRegisterWidget(tableSelect, 1);
-    tableSelect->Raw<int>(0x14) = 0;
+    tableSelect->m_bar = 0;
     CB3BuddyReadMailComponent *buddyReadMail = &mgr->m_buddyReadMail;
     FeRegisterWidget(buddyReadMail, 3);
     buddyReadMail->m_panel = 0;
@@ -235,8 +236,8 @@ void InitFrontEndWidgets(CWidgetMgr *mgr)
     buddyDisplay->m_tableSprite = 0;
     CB3TextComponent *text = &mgr->m_text;
     FeRegisterWidget(text, 2);
-    text->Raw<int>(0x30) = 0;
-    text->Raw<int>(0x34) = 0;
+    text->m_text = 0;
+    text->m_panel = 0;
     CB3PageTextComponent *pageText = &mgr->m_pageText;
     pageText->m_text = 0;
     pageText->m_clip = 0;
@@ -261,7 +262,7 @@ void InitFrontEndWidgets(CWidgetMgr *mgr)
     FeRegisterWidget(rewardImage, 2);
     rewardImage->m_text = 0;
     rewardImage->m_image = 0;
-    rewardImage->Raw<int>(0x18) = 0;
+    rewardImage->m_milestoneTexts[0] = 0;
     CB3OnScreenKeyboardComponent *keyboard = &mgr->m_onScreenKeyboard;
     FeRegisterWidget(keyboard, 3);
     keyboard->m_panel = 0;
@@ -307,8 +308,8 @@ void InitFrontEndWidgets(CWidgetMgr *mgr)
     passCode->m_panel = 0;
     CB3MessageBoxComponent *messageBox = &mgr->m_messageBox;
     FeRegisterWidget(messageBox, 2);
-    messageBox->Raw<int>(0x80) = 0;
-    messageBox->Raw<int>(0x84) = 0;
+    messageBox->m_panel = 0;
+    messageBox->m_text = 0;
     mgr->m_controllerRemoved.Init();
 }
 
@@ -351,7 +352,7 @@ void FillCrashPartyResults(CFrontEndRequest *block)
 }
 
 // FUNCTION: 0x00060ee0
-// Fixed layout values, and (when flagged) the mode pair chosen by the mode at g_raceState+0x1794.
+// Fixed layout values, and in a series the heading and the medal by the player's crash medal.
 void FillCrashResults(CFrontEndRequest *block)
 {
     block->m_canReplay = true;
@@ -359,7 +360,7 @@ void FillCrashResults(CFrontEndRequest *block)
     block->m_statRows = 0x200;
     block->m_statsTextId = 0x9B4;
     if (block->m_inSeries) {
-        switch (*(int *)((char *)&g_raceState + 0x1794)) {
+        switch (g_raceState.racerPool[0].progress.finalScore.crashMedal) {
         case 0:
             block->m_headingStyle = 3;
             block->m_medal = 2;
@@ -384,7 +385,7 @@ void FillCrashResults(CFrontEndRequest *block)
 // flags (m_wins[0]/m_wins[1], added to g_game's win counters) and, offline with one side done, the state byte.
 void FillTwoPlayerCrashResults(CFrontEndRequest *block)
 {
-    char *opponentResult = 0;           // the racer's result (CRacer +0x16D0)
+    CRacerEndBlock *opponentResult = 0;
     block->m_statRows = 0x70;
     if (block->m_online) {
         int localId = -1;
@@ -400,7 +401,7 @@ void FillTwoPlayerCrashResults(CFrontEndRequest *block)
         if (block->m_teams)
             block->m_statRows = 0x170;
     } else {
-        opponentResult = (char *)&g_raceState.racerPool[1] + 0x16D0;
+        opponentResult = &g_raceState.racerPool[1].progress.finalScore;
         if (!block->m_teams) {
             int myScore = g_localCrashScore;
             int theirScore = g_raceState.racerPool[1].progress.finalScore.crashTotal;
@@ -414,8 +415,8 @@ void FillTwoPlayerCrashResults(CFrontEndRequest *block)
                 block->m_wins[0] = 1;
                 block->m_wins[1] = 1;
             }
-            *(int *)((char *)&g_game + 0x2D7C0) += block->m_wins[0];
-            *(int *)((char *)&g_game + 0x2D7C4) += block->m_wins[1];
+            TeamCrashTally().m_numbers[0] += block->m_wins[0];
+            TeamCrashTally().m_numbers[1] += block->m_wins[1];
         }
         if (block->m_teams)
             block->m_recordRows = 0x20;
@@ -432,7 +433,7 @@ void FillTwoPlayerCrashResults(CFrontEndRequest *block)
             FillOnlineTeamResult(block);
         }
     } else {
-        int theirScore = *(int *)(opponentResult + 0x98);   // the same as finalScore.crashTotal
+        int theirScore = opponentResult->crashTotal;
         if (g_localCrashScore > theirScore)
             block->m_titleStyle = 0xB;
         else
@@ -456,7 +457,7 @@ void FillLapResults(CFrontEndRequest *screen)
     int captionId;
     if (screen->m_inSeries) {
         screen->m_statsTextId = 0x9B2;
-        switch (*(int *)((char *)&g_raceState.racerPool[0] + 0x1740)) {
+        switch (g_raceState.racerPool[0].progress.finalScore.lapTimeMedal) {
         default:
             headingId = 0x343;
             captionId = 0x318;
@@ -488,7 +489,7 @@ void FillLapResults(CFrontEndRequest *screen)
         STrackRecords *trackRecord = &((SRecords *)&g_progress)->tracks[FindTrackIndex(track)];
         if (trackRecord)
             bestTime = *(float *)&trackRecord->tables[0].rows[4].value;
-        if (bestTime > *(float *)((char *)&g_raceState.racerPool[0] + 0x170C)) {
+        if (bestTime > g_raceState.racerPool[0].progress.finalScore.bestLapTime) {
             headingId = 0x346;
             captionId = 0x348;
             screen->m_headingStyle = 1;
@@ -576,9 +577,9 @@ void FillFaceOffResults(CFrontEndRequest *block)
     block->m_recordRows = 13;
     block->m_statRows = 9;
     block->m_statsTextId = 0xB19;
-    char *sess = (char *)g_session + 8;
-    if (sess)
-        block->m_carColour = sess[0x78];
+    CLinkSetup *setup = ((CLink *)g_session)->Setup();
+    if (setup)
+        block->m_carColour = (char)setup->colours[2];
     int t0, t1, t2;
     switch (*(short *)&g_localFinishedScore) {
     case 1:
@@ -665,20 +666,21 @@ skipTitle:
 }
 
 // FUNCTION: 0x00061570
-// The racer-info block (racer+0x1984) of the racer with the smallest timer (racer+0x16DC) among
-// those with a non-null +0x16D8 and the flag at +0x1772; racer 0's when none qualifies.
+// The name of the racer with the smallest race time among those whose race is over because a player crossed the line;
+// racer 0's when there is none.
 void *FindLoadScreenRacerInfo()
 {
-    char *found = (char *)g_raceState.racers[0];
+    CRacer *found = g_raceState.racers[0];
     float best = 3.4028235e+38f;
     for (int i = 0; i < g_raceState.numRacers; i++) {
-        char *r = (char *)g_raceState.racers[i];
-        if (*(int *)(r + 0x16D8) != 0 && *(bool *)(r + 0x1772) && best > *(float *)(r + 0x16DC)) {
-            best = *(float *)(r + 0x16DC);
+        CRacer *r = g_raceState.racers[i];
+        const CRacerEndBlock &score = r->progress.finalScore;
+        if (score.finishReason != 0 && score.playerFinished && best > score.time) {
+            best = score.time;
             found = r;
         }
     }
-    return found + 0x1984;
+    return found->progress.name;
 }
 
 // The body of FormatWithText (0x62B00) for a plain text pointer: expands `fmt` with `text` (an empty string when null).
@@ -720,32 +722,32 @@ void FillOnlineRoadRageResults(CFrontEndRequest *block)
             while (i < g_raceState.numRacers) {
                 CRacer *r = g_raceState.racers[i];
                 if (!r->progress.finished) {
-                    if (*(int *)((char *)r + 0x16D8) == 0) {
+                    if (r->progress.finalScore.finishReason == 0) {
                         allDone = false;
                     }
                 }
                 i++;
             }
         }
-        if ((g_localFinishState == 1) && (*(bool *)((char *) & g_raceState.racerPool[0] + 0x1770))) {
+        if ((g_localFinishState == 1) && g_raceState.racerPool[0].progress.finalScore.finished) {
             block->m_headingStyle = 4;
             first = 0x36F;
             second = 0x359;
             third = 0xF90;
             flagB = true;
-        } else if (!(g_localFinishState == 4 && !(*(bool *)((char *) & g_raceState.racerPool[0] + 0x1770)) && !allDone)) {
+        } else if (!(g_localFinishState == 4 && !g_raceState.racerPool[0].progress.finalScore.finished && !allDone)) {
             switch (g_localFinishState) {
             case 1 :
                 flagA = false;
                 break;
             case 4 :
-                flagA = !(*(bool *)((char *) & g_raceState.racerPool[0] + 0x1770));
+                flagA = !g_raceState.racerPool[0].progress.finalScore.finished;
                 break;
             case 5 :
-                flagA = (*(bool *)((char *) & g_raceState.racerPool[0] + 0x1770));
+                flagA = g_raceState.racerPool[0].progress.finalScore.finished;
                 break;
             }
-            if ((*(bool *)((char *) & g_raceState.racerPool[0] + 0x1770)) != flagA) {
+            if (g_raceState.racerPool[0].progress.finalScore.finished != flagA) {
                 first = 0x358;
                 block->m_headingStyle = 4;
             } else {
@@ -778,7 +780,7 @@ void FillOnlineRoadRageResults(CFrontEndRequest *block)
     }
     if (second == 0x359) {
         if (flagB)
-            FormatCaption((const UTF16 *)((char *) & g_raceState.racerPool[0] + 0x1984), block->m_heading, block->m_headingText);
+            FormatCaption(g_raceState.racerPool[0].progress.name, block->m_heading, block->m_headingText);
         else
             FormatCaption((const UTF16 *) FindLoadScreenRacerInfo(), block->m_heading, block->m_headingText);
         block->m_heading = block->m_headingText;
@@ -813,7 +815,7 @@ void FillRoadRageResults(CFrontEndRequest *block)
     int headingId;
     int captionId;
     if (block->m_inSeries) {
-        switch (*(int *)((char *)&g_raceState.racerPool[0] + 0x1744)) {
+        switch (g_raceState.racerPool[0].progress.finalScore.takedownMedal) {
         case 0:
             headingId = 0x334;
             captionId = 0x317;
@@ -844,7 +846,7 @@ void FillRoadRageResults(CFrontEndRequest *block)
         STrackRecords *record = &((SRecords *)&g_progress)->tracks[FindTrackIndex(track)];
         if (record)
             bestRecord = record->tables[1].rows[4].value;
-        if (*(int *)((char *)&g_raceState.racerPool[0] + 0x1738) > bestRecord) {
+        if (g_raceState.racerPool[0].progress.finalScore.takedowns > bestRecord) {
             headingId = 0x337;
             captionId = 0x339;
             block->m_headingStyle = 1;
@@ -870,7 +872,7 @@ void FillEliminatorResults(CFrontEndRequest *block)
     block->m_recordRows = 13;
     block->m_statRows = 9;
     block->m_statsTextId = 0x9B5;
-    short place = *(short *)((char *)&g_raceState.racerPool[0] + 0x16D2);
+    short place = g_raceState.racerPool[0].progress.finalScore.eliminationOrder;
     int rank = 1;
     if (place != -1)
         rank = g_raceState.numRacers - place + 1;
@@ -917,8 +919,8 @@ void FillTwoPlayerRaceResults(CFrontEndRequest *block)
     block->m_statRows = 14;
     block->m_statsTextId = 0x9B0;
     // ONLY-MATCHING: volatile keeps the 16-bit loads
-    MATCH_VOLATILE short *pa = (MATCH_VOLATILE short *)((char *)&g_raceState.racerPool[0] + 0x16D0);
-    MATCH_VOLATILE short *pb = (MATCH_VOLATILE short *)((char *)&g_raceState.racerPool[1] + 0x16D0);
+    MATCH_VOLATILE short *pa = &g_raceState.racerPool[0].progress.finalScore.rank;
+    MATCH_VOLATILE short *pb = &g_raceState.racerPool[1].progress.finalScore.rank;
     short a = *pa, b = *pb;
     if (a < b) {
         block->m_wins[0] = 1;
@@ -931,8 +933,8 @@ void FillTwoPlayerRaceResults(CFrontEndRequest *block)
         block->m_wins[1] = 1;
         block->m_titleStyle = 10;
     }
-    *(int *)((char *)&g_game + 0x2D7C0) += block->m_wins[0];
-    *(int *)((char *)&g_game + 0x2D7C4) += block->m_wins[1];
+    TeamCrashTally().m_numbers[0] += block->m_wins[0];
+    TeamCrashTally().m_numbers[1] += block->m_wins[1];
 }
 
 // FUNCTION: 0x00061aa0
@@ -942,16 +944,16 @@ void FillTwoPlayerRoadRageResults(CFrontEndRequest *block)
     block->m_recordRows = 12;
     block->m_statRows = 8;
     block->m_statsTextId = 0x9B3;
-    if (*(int *)((char *)&g_raceState.racerPool[0] + 0x16D8) == 5)
+    if (g_raceState.racerPool[0].progress.finalScore.finishReason == 5)
         block->m_wins[0] = 1;
-    if (*(int *)((char *)&g_raceState.racerPool[1] + 0x16D8) == 5)
+    if (g_raceState.racerPool[1].progress.finalScore.finishReason == 5)
         block->m_wins[1] = 1;
     if (block->m_wins[0] == block->m_wins[1])
         block->m_titleStyle = 10;
     else
         block->m_titleStyle = (block->m_wins[1] < block->m_wins[0]) ? 11 : 12;
-    *(int *)((char *)&g_game + 0x2D7C0) += block->m_wins[0];
-    *(int *)((char *)&g_game + 0x2D7C4) += block->m_wins[1];
+    TeamCrashTally().m_numbers[0] += block->m_wins[0];
+    TeamCrashTally().m_numbers[1] += block->m_wins[1];
 }
 
 // FUNCTION: 0x00061b20
@@ -1019,9 +1021,9 @@ void ResetAwardState(CFrontEndRequest *request)
         request->m_prevTakedowns = 0;
         request->m_prevCrashTotal = 0;
     } else {
-        request->m_prevPoints = *(int *)((char *)profile + 0x40);
-        request->m_prevTakedowns = *(int *)((char *)profile + 0x200) + g_calculatedData.m_offlineTakedowns;
-        request->m_prevCrashTotal = *(int *)((char *)profile + 0x44);
+        request->m_prevPoints = profile->burnoutPoints;
+        request->m_prevTakedowns = profile->onlineTakedowns + g_calculatedData.m_offlineTakedowns;
+        request->m_prevCrashTotal = profile->crashDamage;
     }
     request->m_listA[0] = -1;
     request->m_list0[0] = -1;
@@ -1051,7 +1053,7 @@ void ResetAwardState(CFrontEndRequest *request)
 void UpdateResultTotals(bool fromRace, CFrontEndRequest *block)
 {
     if (fromRace) {
-        unsigned char flags = *(unsigned char *)(((char *)& g_raceState) + 0x17B0);
+        unsigned char flags = g_raceState.racerPool[0].progress.finalScore.crashPickups;
         int kind;
         if (1 & flags) {
             kind = 4;
@@ -1066,8 +1068,8 @@ void UpdateResultTotals(bool fromRace, CFrontEndRequest *block)
                 kind = ((flags & 2) != 2) ? 9 : 5;
         }
         block->m_crashFactor = kind;
-        block->m_vehicleDamage = *(int *)(((char *)& g_raceState) + 0x17A0);
-        block->m_cashBonuses = *(int *)(((char *)& g_raceState) + 0x17AC);
+        block->m_vehicleDamage = g_raceState.racerPool[0].progress.finalScore.crashDamage;
+        block->m_cashBonuses = g_raceState.racerPool[0].progress.finalScore.cashBonus;
         block->m_onlineCrashDone = block->m_online;
     } else {
         if (block->m_round == 1) {
@@ -1091,7 +1093,7 @@ void UpdateResultTotals(bool fromRace, CFrontEndRequest *block)
                 }
             }
         }
-        const int *increments = (const int *)(((char *)& g_raceState) + 0x17C8);
+        const int *increments = g_raceState.racerPool[0].progress.finalScore.tallies;
         for (char slot = 0; slot < 4; slot++) {
             int *totals = block->m_totals;
             int previous = totals[slot];
@@ -1282,47 +1284,46 @@ void __stdcall OnRaceFinished(const void *request)
         SetChallengeMedalPending(level, g_profile);
     }
     SProfileRecord *prof = g_profile;
-    char *p = (char *)prof;
     CLink *link = g_game.current;
     CB3StageLogic *m2 = link->mode;
     bool counted = !(link == &g_special || m2 == &g_teamCrashLogic || m2 == &g_modeNoGoalsB
                      || m2 == &g_crashBattleLogic);
     req->m_countsForProfile = counted;
     if (counted) {
-        CgsID track = *(const CgsID *)((char *)cur + 8);
+        CgsID track = cur->Setup()->track;
         int before = g_calculatedData.m_numEventsUnlocked + g_calculatedData.m_numCrashesUnlocked;
-        char *racer = (char *)&g_raceState.racerPool[0];
-        char *res = racer + 0x16D0;
+        CRacer *racer = &g_raceState.racerPool[0];
+        const CRacerEndBlock *score = &racer->progress.finalScore;
         if (req->m_crashEvent) {
             if (req->m_online && req->m_twoPlayers)
                 req->m_dirty = true;
             else
-                AddCrashDamage(*(int *)(res + 0x98), prof, (int)track, (int)(track >> 32));
+                AddCrashDamage(score->crashTotal, prof, (int)track, (int)(track >> 32));
             if (req->m_online)
-                ++*(int *)(p + 0x338);
+                ++prof->onlineCrashes;
             else
-                ++*(int *)(p + 0x340);
+                ++prof->offlineCrashes;
         } else {
-            CgsID car = *(const CgsID *)(racer + 0x1970);
+            CgsID car = racer->progress.CarId();
             int idx = FindCarIndex(car);
             if (idx != -1)
-                ++*(int *)(p + 0x48 + idx * 4);
+                ++prof->carUses[idx];
             if (req->m_online)
-                *(int *)(p + 0x208) += *(int *)(res + 0xA4);
+                prof->onlineSlams += score->slams;
             else
-                *(int *)(p + 0x204) += *(int *)(res + 0xA4);
-            prof->UpdateLongestDrift(*(float *)(res + 0x64), car, track);
+                prof->offlineSlams += score->slams;
+            prof->UpdateLongestDrift(score->driftBest, car, track);
             if (req->m_online)
-                ++*(int *)(p + 0x334);
+                ++prof->onlineRaces;
             else
-                ++*(int *)(p + 0x33C);
-            IncreaseTakeDownTotal(*(int *)(res + 0x68), prof, car, track, req->m_online);
-            prof->UpdateLongestOncoming(*(float *)(res + 0x5C), car, track);
-            IncreaseBurnoutPointTotal(prof, *(int *)(res + 0x4C));
-            MarkGoals(prof, (const unsigned *)res);
+                ++prof->offlineRaces;
+            IncreaseTakeDownTotal(score->takedowns, prof, car, track, req->m_online);
+            prof->UpdateLongestOncoming(score->oncomingBest, car, track);
+            IncreaseBurnoutPointTotal(prof, score->points);
+            MarkGoals(prof, (const unsigned *)score);
             if (req->m_grandPrix) {
-                *(int *)((char *)&g_game + 0x2E0C0) += *(int *)(res + 0x4C);
-                *(int *)((char *)&g_game + 0x2E0C4) += *(int *)(res + 0x68);
+                g_game.series.totalPoints += score->points;
+                g_game.series.totalTakedowns += score->takedowns;
             }
         }
         ApplyProfile(prof);

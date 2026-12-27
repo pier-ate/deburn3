@@ -73,7 +73,7 @@ void CB3PauseState::OnMessage(int msg, int a, int b, int c)
             g_initialMenuState = kMenuStateAutoSave;
             g_game.Set2f0(&g_frontEnd);
             if (g_game.IsCrashMode())
-                *((char *)&g_graphicsManager + 0x63) = 1;
+                g_graphicsManager.m_hudOn = 1;
             break;
         case 0x4C:
             g_menuFlow.SetState(kMenuStateMyBurnoutSettingsDetail, 1);

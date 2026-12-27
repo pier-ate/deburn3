@@ -39,7 +39,7 @@ inline float UnplacedConstants292(float r) { return r * krListTop; }      // 0x0
 __declspec(selectany) void *volatile g_linkEscapeFeWidget[] = { &g_feFade.m_nextLayer, &g_feFade.m_widgets };
 
 // FUNCTION: 0x000c2d90
-// Registers the widget (2 layers). +0x50 and +0x150 hold the two texts.
+// Registers the widget (2 layers).
 void CB3ControllerRemovedComponent::Init()
 {
     Register(2);
@@ -48,7 +48,7 @@ void CB3ControllerRemovedComponent::Init()
     for (char i = 0; i < 2; i++) {
         m_label[i] = 0;
         m_frame[i] = 0;
-        Raw<unsigned short>(0x50 + i * 0x100) = 0;
+        m_texts[i][0] = 0;
     }
 }
 
@@ -141,7 +141,7 @@ void CB3ControllerRemovedComponent::CreateEntry(unsigned char slot, char car)
     all[slot].a = -1;
     all[slot].b = -1;
     int number = car + 1;
-    UTF16 *text = (UTF16 *)((char *)this + 0x50 + slot * 0x100);
+    UTF16 *text = m_texts[slot];
     EntryFormatInt(&number, text, (const UTF16 *)g_textBank->strings[1]);
     CVec4 white;
     white.x = 1.0f;

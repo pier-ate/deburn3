@@ -91,7 +91,7 @@ public:
     int               m_ids[20];                    // +0x18CC the lobby's rooms
     int               m_roomIndex;                       // +0x191C the id being tried (Update)
     int               m_count;                      // +0x1920 sessions found
-    void             *m_filter;                     // +0x1924
+    void             *m_filter;                     // +0x1924 a SLobbyFilter (frontend/screenviews.h): which games to show
     int               m_mode;                       // +0x1928
     unsigned          m_ownRank;                   // +0x192C
     int               m_cur;                        // +0x1930 entries filled / selected
@@ -119,14 +119,6 @@ bool NotifyLobbyEvent(int value, CNetSession *session); // 0x000FD720 (src/net/n
 // Callbacks of the lobby library (cdecl; the screen is their user pointer).
 bool OnlineListGames(int count, CB3OnlineOptimatchMenuPage *screen);                              // 0xA99F0
 bool OnlineListAddId(int id, int b, int c, int d, char flag, CB3OnlineOptimatchMenuPage *screen); // 0xA9A50
-
-// The game-list filter CB3OnlineOptimatchMenuPage::m_filter points at.
-struct SOnlineFilter
-{
-    int   language;                        // +0x00
-    short rankLimit;                         // +0x04 1..3 distance class
-    short gameMode;                        // +0x06 5 = any
-};
 
 int  __cdecl CompareGameEntries(const void *a, const void *b);                             // 0xAA1F0
 

@@ -105,10 +105,10 @@ void CB3MyBurnoutRewardsHeadlinesPage::Update()
 }
 
 // FUNCTION: 0x00081290
-// Slot 1: clears the word at g_widgetMgr+0x5D38 (inside m_rewardImage, 0x18 past its start).
+// Slot 1: the reward image must build its texts again.
 void CB3MyBurnoutRewardsHeadlinesPage::Release()
 {
-    *(int *)((char *)&g_widgetMgr + 0x5D38) = 0;
+    g_widgetMgr.m_rewardImage.m_milestoneTexts[0] = 0;
 }
 
 // FUNCTION: 0x000812a0

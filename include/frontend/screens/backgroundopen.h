@@ -20,7 +20,7 @@ extern const float krBackgroundMenuExtentY;     // 0x0056FDE8 (background.cpp's 
 
 static __forceinline bool OpenBackground(CB3BackgroundComponent *w, int mode)
 {
-    CVec4 &tint = *(CVec4 *)((char *)w + 0x10);
+    CVec4 &tint = w->m_movieColour;
     int layer = w->m_layer;
     int l1 = w->m_layer + 1;
     int l2 = w->m_layer + 2;
@@ -114,7 +114,7 @@ static __forceinline bool OpenBackground(CB3BackgroundComponent *w, int mode)
                           &g_feCamera);
         }
         CFeSprite *mark = (CFeSprite *)g_feFade.m_texDict.Alloc(texId, l2);
-        *(CFeSprite **)((char *)w + 0x38) = mark;
+        w->m_pattern[0] = (CFeSpriteDef *)mark;
         {
             CVec4 colour;
             colour.x = 0.0f;

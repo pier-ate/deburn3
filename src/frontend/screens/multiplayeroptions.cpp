@@ -36,7 +36,6 @@ inline float UnplacedConstants233(float r) { return r * krPopupWidth; }
 #include "frontend/voptionsselect.h"
 #include "core/conv.h"
 
-template <class T> static inline T &At(void *base, int offset) { return *(T *)((char *)base + offset); }
 
 // The page's choice tables.
 static const int kModeValues[2] = { 0, 1 };             // 0x391C8C m_coop by m_typeChoice
@@ -252,10 +251,10 @@ void CB3PartyCrashSetupPage::UpdateMenu()
             goto lr;
 moved:
         if (m_options[list->pos].m_disabled) {
-            g_widgetMgr.m_prompts.SetPrompts(At<unsigned __int64>(&g_widgetMgr.m_prompts, 0x10) & ~4ULL, 3);
+            g_widgetMgr.m_prompts.SetPrompts(g_widgetMgr.m_prompts.m_prompts & ~4ULL, 3);
             g_sfx.PlayVertical();
         } else {
-            g_widgetMgr.m_prompts.SetPrompts(At<unsigned __int64>(&g_widgetMgr.m_prompts, 0x10) | 4, 3);
+            g_widgetMgr.m_prompts.SetPrompts(g_widgetMgr.m_prompts.m_prompts | 4, 3);
             g_sfx.PlayVertical();
         }
         return;

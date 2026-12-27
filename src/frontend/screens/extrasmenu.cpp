@@ -120,19 +120,19 @@ void CB3MyBurnoutRewardsPage::Update()
     if (g_feFade.m_phase != 5)
         return;
     COnlinePlayerInput *input = &g_onlinePlayers[g_onlineActivePlayer];
-    if (P23Raw<short>(input, 0x58)) {           // back
+    if (input->m_back) {           // back
         g_feFade.m_result = 3;
         g_feFade.m_startFlag = false;
         g_feFade.m_timer = g_feFadeDuration;
         g_feFade.m_phase = 4;
         PlayFeBackSound();
     } else {
-        if (P23Raw<short>(input, 0x28) && listView->m_list.pos != 0) {                              // up
+        if (input->m_up && listView->m_list.pos != 0) {                              // up
             listView->m_list.pos--;
-        } else if (P23Raw<short>(input, 0x34) && listView->m_list.pos + 1 < listView->m_list.count) {   // down
+        } else if (input->m_down && listView->m_list.pos + 1 < listView->m_list.count) {   // down
             listView->m_list.pos++;
         } else {
-            if (P23Raw<short>(input, 0x40)) {   // accept
+            if (input->m_accept) {   // accept
                 g_feFade.m_result = 0;
                 g_feFade.m_startFlag = false;
                 g_feFade.m_pad = g_game.input.acceptPad;

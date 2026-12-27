@@ -63,7 +63,7 @@ void DrawFeFlagBox(CFeSpriteDef *spr, void *ctx);       // 0x000F2570
 // right) pick the "on" arrows (the bytes at +0x20, the draw callback's context).
 void CFeSpriteDef::SetupFlagBox(const CVec2 *anchor, const CVec2 *pivot, int flags)
 {
-    unsigned char *f = (unsigned char *)this + 0x20;
+    unsigned char *f = (unsigned char *)&invSize;
     float s = krPadBoxSide;
     CVec2 boxSize(s, s);
     f[0] = 0; f[1] = 0; f[2] = 0; f[3] = 0;

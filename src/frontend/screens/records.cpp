@@ -164,13 +164,13 @@ void CB3MyBurnoutRecordsPage::Update()
     }
     switch (m_kind) {
     case 2:
-        g_widgetMgr.m_tabbedDisplay.Setup(2, (int)id, (int)(id >> 32), RawAt<int>(&g_widgetMgr.m_tabbedDisplay, 0x64), 0, 0);
+        g_widgetMgr.m_tabbedDisplay.Setup(2, (int)id, (int)(id >> 32), g_widgetMgr.m_tabbedDisplay.m_selected, 0, 0);
         break;
     case 1:
-        g_widgetMgr.m_tabbedDisplay.Setup(1, (int)id, (int)(id >> 32), RawAt<int>(&g_widgetMgr.m_tabbedDisplay, 0x64), 0, 0);
+        g_widgetMgr.m_tabbedDisplay.Setup(1, (int)id, (int)(id >> 32), g_widgetMgr.m_tabbedDisplay.m_selected, 0, 0);
         break;
     case 0:
-        g_widgetMgr.m_tabbedDisplay.Setup(0, (int)id, (int)(id >> 32), RawAt<int>(&g_widgetMgr.m_tabbedDisplay, 0x64), 0, 0);
+        g_widgetMgr.m_tabbedDisplay.Setup(0, (int)id, (int)(id >> 32), g_widgetMgr.m_tabbedDisplay.m_selected, 0, 0);
         break;
     }
 }
@@ -194,8 +194,8 @@ static __forceinline void CreditsFillList()
 static __forceinline int CreditsNumCars()
 {
     if (g_carousel.m_kind == 4 && (g_carousel.m_state == 3 || g_carousel.m_state == 4))
-        return RawAt<int>(&g_carousel, 0x24C);
-    return RawAt<int>(&g_carousel, 0x248);
+        return g_carousel.m_countB;
+    return g_carousel.m_count;
 }
 
 // ONLY-MATCHING: CVec4::operator= (0x116A0) must stay a call here.
@@ -241,7 +241,7 @@ bool CRewardsCarView::Show()
     g_feFade.m_texDict.m_layers[lo].mode = 8;
     BLOCK_BORDER(b80bd0)        // ONLY-MATCHING: keeps the screen's stores above in front of the backdrop's
     g_widgetMgr.m_background.m_handle = 0;
-    CreditsCopyTint(RawAt<CVec4>(&g_widgetMgr.m_background, 0x10), g_feFade.m_white);
+    CreditsCopyTint(g_widgetMgr.m_background.m_movieColour, g_feFade.m_white);
     g_widgetMgr.m_background.FadeTo(-1.0f);
     g_widgetMgr.m_background.FadePatternTo(-1.0f);
     g_widgetMgr.m_prompts.Prepare(0x101, 0xF);

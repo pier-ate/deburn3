@@ -43,7 +43,7 @@ public:
         char                  pad[3];
     };
 
-    char   m_pad04[0x14 - 0x04];
+    char   m_friendName[0x10];          // +0x04 the friend another screen is told about, or the name typed
     char   m_hostName[0x20];            // +0x014 (0x95190: strncpy target)
     bool   m_messageText;                        // +0x034
     char   m_pad35[0x54 - 0x35];
@@ -56,7 +56,7 @@ public:
     int    m_state;                     // +0x0EC
     int    m_pad0f0;
     int    m_values[17];                // +0x0F4
-    char   m_pad138[0x13c - 0x138];
+    unsigned short *m_messageBuffer;    // +0x138 0x180 characters: the text about where the friend is
     char   m_name[0x14];                // +0x13C the buddy's name (0x94690)
     bool   m_nameFound;                       // +0x150
     bool   m_answer;                    // +0x151 the last prompt answer

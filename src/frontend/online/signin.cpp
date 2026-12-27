@@ -35,6 +35,7 @@
 #include "audio/sfxplayer.h"
 #include "cg1/netconn.h"
 #include "frontend/online/lobbypage.h"                 // g_onlinePlayers
+#include "frontend/online/creategame.h"
 #include "frontend/fecommon.h"
 #include "game/raceobj.h"                // g_race.input
 #include "cg1/xnetlink.h"
@@ -169,7 +170,7 @@ bool CB3OnlineSignInPage::Activate()
     view->m_36 = false;
     m_waitFrames = 0;
     m_exitAction = 3;
-    if (*((char *)&g_netSession + 0x92e8)) {
+    if (g_netSession.m_link.m_connected) {
         ShowAccountList();
         m_state = 1;
     } else {
@@ -367,14 +368,14 @@ void CB3OnlineSignInPage::UpdateAccountList()
             m_state = 6;
             m_exitResult = 3;
         } else {
-            char *req = (char *)&g_screenMgr.m_onlineGameCreateOptions + 4;
-            memset(req, 0, 0x3C);
-            unsigned flags = *(unsigned *)(req + 0x18);
-            *(int *)(req + 8) = 6;
-            *(unsigned char *)(req + 0x1F) = 3;
-            *(unsigned *)(req + 0x18) = (flags & 0xFF01FFFF) | 0x10000;
-            strcpy((char *)this + 4, v->m_users.m_names[list->pos - 2]);
-            g_xnetLink.SelectUser((const char *)this + 4);
+            SLobbyGameInfo *game = &((CB3OnlineGameCreateOptionsPage *)&g_screenMgr.m_onlineGameCreateOptions)->m_game;
+            memset(game, 0, sizeof(SLobbyGameInfo));
+            unsigned flags = game->m_word18;
+            game->m_maxPlayers = 6;
+            game->m_numLaps = 3;
+            game->m_word18 = (flags & 0xFF01FFFF) | 0x10000;    // m_redTeamInfiniteBoost = 1
+            strcpy(m_accountName, v->m_users.m_names[list->pos - 2]);
+            g_xnetLink.SelectUser(m_accountName);
             m_account = list->pos - 2;
             m_state = 2;
             OnlineEnterWait();
@@ -419,12 +420,12 @@ void OnlineEnterWait()
         g_widgetMgr.m_messageBox.DoRelease();
     if (g_widgetMgr.m_text.m_active) {
         g_widgetMgr.m_text.m_active = false;
-        g_feFade.m_texDict.Free(g_widgetMgr.m_text.m_layer + 1, g_widgetMgr.m_text.Raw<void *>(0x30));
-        if (g_widgetMgr.m_text.Raw<void *>(0x34)) {
-            g_feFade.m_texDict.Free(g_widgetMgr.m_text.m_layer, g_widgetMgr.m_text.Raw<void *>(0x34));
-            g_widgetMgr.m_text.Raw<void *>(0x34) = 0;
+        g_feFade.m_texDict.Free(g_widgetMgr.m_text.m_layer + 1, g_widgetMgr.m_text.m_text);
+        if (g_widgetMgr.m_text.m_panel) {
+            g_feFade.m_texDict.Free(g_widgetMgr.m_text.m_layer, g_widgetMgr.m_text.m_panel);
+            g_widgetMgr.m_text.m_panel = 0;
         }
-        g_widgetMgr.m_text.Raw<void *>(0x30) = 0;
+        g_widgetMgr.m_text.m_text = 0;
     }
     // ShowTextPanel (frontend/textpanel.h) written out; the texture must be read twice (`texture`, `root`).
     const unsigned short *text = g_textBank->strings[0x12];
@@ -439,12 +440,12 @@ void OnlineEnterWait()
     g_feTextBoxParams.a = -1;
     g_feTextBoxParams.b = -1;
     // Must be stored and then called through the member, no local.
-    g_widgetMgr.m_text.Raw<CFeSpriteDef *>(0x30) = g_feFade.m_texDict.Alloc(root, g_widgetMgr.m_text.m_layer + 1);
-    g_widgetMgr.m_text.Raw<CFeSpriteDef *>(0x30)->SetupTextBox(krMessageBoxPixelWidth, &kMessagePosition, &kMessagePivot, &g_feFade,
+    g_widgetMgr.m_text.m_text = g_feFade.m_texDict.Alloc(root, g_widgetMgr.m_text.m_layer + 1);
+    g_widgetMgr.m_text.m_text->SetupTextBox(krMessageBoxPixelWidth, &kMessagePosition, &kMessagePivot, &g_feFade,
                                                                  text, &g_feTextBoxParams, 3, 0);
-    g_widgetMgr.m_text.Raw<void *>(0x34) = 0;
+    g_widgetMgr.m_text.m_panel = 0;
     CFeSpriteSetup *panel = (CFeSpriteSetup *)g_feFade.m_texDict.Alloc(texture, g_widgetMgr.m_text.m_layer);
-    g_widgetMgr.m_text.Raw<void *>(0x34) = panel;
+    g_widgetMgr.m_text.m_panel = panel;
     panel->SetupPanelEx(&kPanelAnchor, &g_signInWaitPanelPivot, &kPanelSize, 0x1b, 0);
     g_widgetMgr.m_helpBar.SetText(g_textBank->strings[0x12], false, false, 80.0f);
     if (g_widgetMgr.m_heading.m_active)
@@ -474,7 +475,7 @@ extern SOnlineMessage g_onlineMessages[];   // 0x003EB0D0
 // opens that, on an error it shows that error's message (after the third wrong passcode another one).
 void CB3OnlineSignInPage::PollUserState()
 {
-    XlUserRefT *ref = (XlUserRefT *)RawAt<void *>(&g_netSession, 0x9344);
+    XlUserRefT *ref = g_netSession.m_link.m_users;
     int state = XlUserGetState(ref);
     switch (XlUserGetError(ref, state)) {
     case 0:
@@ -548,7 +549,7 @@ void CB3OnlineSignInPage::PollErrorPrompt()
             m_exitAction = 3;
             m_state = 6;
         } else if (r == 1 || r == 5) {
-            g_xnetLink.SelectUser((const char *)this + 4);
+            g_xnetLink.SelectUser(m_accountName);
             m_state = 2;
             OnlineEnterWait();
         }
@@ -618,12 +619,12 @@ __declspec(noinline) void CB3OnlineSignInPage::ShowPasscode()
     g_widgetMgr.m_heading.SetText(0xE, title);
     if (g_widgetMgr.m_text.m_active) {
         g_widgetMgr.m_text.m_active = false;
-        g_feFade.m_texDict.Free(g_widgetMgr.m_text.m_layer + 1, g_widgetMgr.m_text.Raw<void *>(0x30));
-        if (g_widgetMgr.m_text.Raw<void *>(0x34)) {
-            g_feFade.m_texDict.Free(g_widgetMgr.m_text.m_layer, g_widgetMgr.m_text.Raw<void *>(0x34));
-            g_widgetMgr.m_text.Raw<void *>(0x34) = 0;
+        g_feFade.m_texDict.Free(g_widgetMgr.m_text.m_layer + 1, g_widgetMgr.m_text.m_text);
+        if (g_widgetMgr.m_text.m_panel) {
+            g_feFade.m_texDict.Free(g_widgetMgr.m_text.m_layer, g_widgetMgr.m_text.m_panel);
+            g_widgetMgr.m_text.m_panel = 0;
         }
-        g_widgetMgr.m_text.Raw<void *>(0x30) = 0;
+        g_widgetMgr.m_text.m_text = 0;
     }
     const unsigned short *text = view->m_promptText;
     int texture = g_feFade.m_texDict.m_textureId;
@@ -635,13 +636,13 @@ __declspec(noinline) void CB3OnlineSignInPage::ShowPasscode()
     g_feTextBoxParams.size = krErrorTextHeight;
     g_feTextBoxParams.a = -1;
     g_feTextBoxParams.b = -1;
-    g_widgetMgr.m_text.Raw<CFeSpriteDef *>(0x30) = g_feFade.m_texDict.Alloc(g_feFade.m_texDict.m_textureId,
+    g_widgetMgr.m_text.m_text = g_feFade.m_texDict.Alloc(g_feFade.m_texDict.m_textureId,
                                                                        g_widgetMgr.m_text.m_layer + 1);
-    g_widgetMgr.m_text.Raw<CFeSpriteDef *>(0x30)->SetupTextBox(krMessageBoxPixelWidth, &kErrorPosition, &kErrorPivot, &g_feFade,
+    g_widgetMgr.m_text.m_text->SetupTextBox(krMessageBoxPixelWidth, &kErrorPosition, &kErrorPivot, &g_feFade,
                                                                  text, &g_feTextBoxParams, 3, 0);
-    g_widgetMgr.m_text.Raw<void *>(0x34) = 0;
+    g_widgetMgr.m_text.m_panel = 0;
     CFeSpriteSetup *panel = (CFeSpriteSetup *)g_feFade.m_texDict.Alloc(texture, g_widgetMgr.m_text.m_layer);
-    g_widgetMgr.m_text.Raw<void *>(0x34) = panel;
+    g_widgetMgr.m_text.m_panel = panel;
     panel->SetupPanelEx(&kErrorPanelAnchor, &g_passcodePanelPivot, &kErrorPanelSize, 0x1b, 0);
     if (g_widgetMgr.m_passCode.m_active) {
         g_feFade.m_texDict.Free(g_widgetMgr.m_passCode.m_layer, g_widgetMgr.m_passCode.m_panel);
@@ -801,7 +802,7 @@ void CB3OnlineSignInPage::PollExitPrompt()
             XOnlineTitleUpdate(0);
             break;
         default:
-            SessionHelper_210CC0(*(int *)((char *)&g_netSession + 0x9344), 0);
+            SessionHelper_210CC0((int)g_netSession.m_link.m_users, 0);
             break;
         }
     } else if (r == 5) {

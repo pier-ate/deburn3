@@ -190,7 +190,7 @@ extern const int kPlayTextA[3];         // 0x0038FFA4 (0x547 / 0xF90: no title t
 extern const int kPlayHelpA[3];         // 0x0038FFB0
 extern const float krEventMovieSeconds; // 0x0056B0E8 (300 frames)
 
-// The car-unlock screen at g_screenMgr+0x37D0 (0x55CB60): Show is 0x71000, defined in
+// The car-unlock screen (CB3CarAwardPage, g_screenMgr.m_carAward): Show is 0x71000, defined in
 // src/frontend/screens/moviegains.cpp; returns true.
 struct CCarUnlockScreen
 {
@@ -369,7 +369,7 @@ void __stdcall FlowStepA(CB3AwardPresentationState *state)
     CONV_STACK(state);
     CB3AwardPresentationState *s = state;
     CFrontEndRequest *req = &g_frontEndRequest;
-    CCarUnlockScreen *unlock = (CCarUnlockScreen *)((char *)&g_screenMgr + 0x37D0);
+    CCarUnlockScreen *unlock = (CCarUnlockScreen *)&g_screenMgr.m_carAward;
     int i;
 
     switch (s->m_stepA) {
@@ -512,7 +512,7 @@ void __stdcall FlowStepB(CB3AwardPresentationState *state)
     CONV_STACK(state);
     CB3AwardPresentationState *s = state;
     CFrontEndRequest *req = &g_frontEndRequest;
-    CCarUnlockScreen *unlock = (CCarUnlockScreen *)((char *)&g_screenMgr + 0x37D0);
+    CCarUnlockScreen *unlock = (CCarUnlockScreen *)&g_screenMgr.m_carAward;
     int i;
 
     switch (s->m_stepB) {
@@ -606,7 +606,7 @@ void __stdcall FlowStepC(CB3AwardPresentationState *state)
     CONV_STACK(state);
     CB3AwardPresentationState *s = state;
     CFrontEndRequest *req = &g_frontEndRequest;
-    CCarUnlockScreen *unlock = (CCarUnlockScreen *)((char *)&g_screenMgr + 0x37D0);
+    CCarUnlockScreen *unlock = (CCarUnlockScreen *)&g_screenMgr.m_carAward;
     int i;
 
     switch (s->m_stepC) {

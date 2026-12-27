@@ -54,7 +54,7 @@ void FriendAddedCallback(char flag, void *user);     // cb(ok, user) of the budd
 void FriendRevokedCallback(char flag, void *user);
 
 // 0x550E34: the prompt bar's state (g_widgetMgr+0xE70 +0x94); 2 = a prompt is showing.
-inline int PromptState() { return *((const char *)&g_widgetMgr.m_messageBox + 0x94); }
+inline int PromptState() { return g_widgetMgr.m_messageBox.m_mode; }
 
 // The text box layout constants passed to g_widgetMgr.m_w49D0.PrepareSplitBackground (0x405AA0, 0x4A3080,
 // 0x405AA8).

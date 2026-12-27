@@ -135,7 +135,7 @@ void CB3OnlineBuddiesState::OnMessage(int msg, int a, int b, int c)
         case 0x2c:
             if (s->m_sub == 0) {
                 s->m_returnSub = 0;
-                OnlineListOpenOn(&g_screenMgr.m_onlinePlayerStats, (const char *)LOBBY + 4);
+                OnlineListOpenOn(&g_screenMgr.m_onlinePlayerStats, LOBBY->m_friendName);
             }
             s->m_sub = 4;
             break;

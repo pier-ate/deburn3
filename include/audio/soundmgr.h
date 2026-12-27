@@ -179,7 +179,9 @@ public:
     char          m_songChosen;               // +0x6905 (0x00411C15) cleared when m_musicMode changes
     char          m_pad6906[0x6B38 - 0x6906];
     void         *m_engineBank;         // +0x6B38 bank of the engine wheel sounds (UpdateEngine 0x136610)
-    char          m_pad6B3C[0x6B50 - 0x6B3C];
+    char          m_pad6B3C[0x6B4D - 0x6B3C];
+    char          m_6b4d;               // +0x6B4D 1 while the pause menu is open over an online race that goes on
+    char          m_pad6B4E[0x6B50 - 0x6B4E];
     void         *m_bank;               // +0x6B50 the loaded generic bank (0x1C9C80)
     int           m_bankMemory;               // +0x6B54
     int           m_voiceMemory;               // +0x6B58

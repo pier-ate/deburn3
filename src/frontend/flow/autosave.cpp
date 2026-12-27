@@ -59,7 +59,7 @@ extern const unsigned short kFeBlankText[];             // 0x0038E8A8 (screens/a
 static const CgsID kFlowMasterIdle   = 0x93CB4D00AA95607Fui64;    // g_memCardMaster
 static const CgsID kFlowSlaveIdle = 0x93D12267889D607Fui64;    // g_memCardSlave
 #define g_flowSaveScr g_screenMgr.m_autoSave
-#define g_flowSaveScrState (*(int *)((char *)&g_flowSaveScr + 4))   // 0x0055C508
+#define g_flowSaveScrState g_flowSaveScr.m_state   // 0x0055C508
 
 // An empty helper called from the inner switches' empty cases 3 and 4 (probably a trace call that the retail build leaves
 // out). Both cases and the calls must stay.

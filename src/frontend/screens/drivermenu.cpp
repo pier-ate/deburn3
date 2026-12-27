@@ -59,7 +59,7 @@ void FormatBankText(unsigned short *out, ...)
     FormatTextArgs(args, out, g_textBank->strings[0x3B5], args + 1);
 }
 
-static inline CFeListPos *EntryList(CB3MyBurnoutPage *s) { return (CFeListPos *)((char *)s + 0x80C); }
+static inline CFeListPos *EntryList(CB3MyBurnoutPage *s) { return &s->m_list; }
 
 // CFeListPos::Prev (0xCBDA0) is inlined here; Next (0xCBDC0) is called.
 static inline bool ListPrev(CFeListPos *l)
@@ -137,7 +137,7 @@ void CB3MyBurnoutPage::Update()
     if (g_feFade.m_phase != 5)
         return;
     COnlinePlayerInput *player = &g_onlinePlayers[g_onlineActivePlayer];
-    if (P23Raw<short>(player, 0x40)) {
+    if (player->m_accept) {
         m_selection = EntryList(this)->pos;
         g_feFade.m_pad = g_game.input.acceptPad;
         g_feFade.m_result = 1;
@@ -145,7 +145,7 @@ void CB3MyBurnoutPage::Update()
         g_feFade.m_timer = g_feFadeDuration;
         g_feFade.m_phase = 3;
         PlayFeStartSound();
-    } else if (P23Raw<short>(player, 0x58)) {
+    } else if (player->m_back) {
         g_feFade.m_result = 3;
         g_feFade.m_startFlag = false;
         g_feFade.m_timer = g_feFadeDuration;
@@ -154,8 +154,8 @@ void CB3MyBurnoutPage::Update()
     } else {
         // Up and down must share this one body, with `l` set inside each test.
         CFeListPos *l;
-        if ((P23Raw<short>(player, 0x28) && ListPrev(l = EntryList(this))) ||
-            (P23Raw<short>(player, 0x34) && (l = EntryList(this))->Next())) {
+        if ((player->m_up && ListPrev(l = EntryList(this))) ||
+            (player->m_down && (l = EntryList(this))->Next())) {
             m_selection = l->pos;
             ShowPanel(m_selection);
         }
@@ -351,11 +351,11 @@ void CB3MyBurnoutPage::ShowStats(int sel)
         v->label[1] = g_textBank->strings[0x4BE];
         FormatPair(v->text[1], g_calculatedData.m_numCompleted, 0xAD);
         v->label[2] = g_textBank->strings[0x4B0];
-        FormatStat(v->text[2], *(int *)((char *)rec + 0x40), g_thousandSep);
+        FormatStat(v->text[2], rec->burnoutPoints, g_thousandSep);
         v->label[3] = g_textBank->strings[0x249];
-        FormatStat(v->text[3], g_calculatedData.m_offlineTakedowns + *(int *)((char *)rec + 0x200), g_thousandSep);
+        FormatStat(v->text[3], g_calculatedData.m_offlineTakedowns + (int)rec->onlineTakedowns, g_thousandSep);
         v->label[4] = g_textBank->strings[0x4B1];
-        FormatMoney(v->text[4], *(int *)((char *)rec + 0x44));
+        FormatMoney(v->text[4], rec->crashDamage);
         InitStatsList(v);
         for (row = 0; row < v->list.rows; row++) {
             for (int col = 0; col < v->list.cols; col++) {

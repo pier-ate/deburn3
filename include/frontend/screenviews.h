@@ -11,8 +11,6 @@
 #include "frontend/helpbar.h"
 #include "frontend/online/lobbypage.h"
 
-template <class T> inline T &P23Raw(void *base, int offset) { return *(T *)((char *)base + offset); }
-
 // 0x76430 (this=screen on the stack, mode on the stack, ret 8): opens the CB3EventPointsPage screen
 // (g_screenMgr+0x37E0) for a mode 0..2; the mode picks the title text.
 bool __stdcall PrepareEventPointsPage(CB3EventPointsPage *screen, int mode);
@@ -95,8 +93,8 @@ void ShowExtrasPicture(int page);
 struct SLobbyFilter
 {
     int   language;                         // +0x00 one of the 11 values of the third row
-    short rankLimit;                            // +0x04 first value of the second row
-    short gameMode;                            // +0x06 value of the first row
+    short rankLimit;                            // +0x04 first value of the second row: 1..3 how far the rank may differ
+    short gameMode;                            // +0x06 value of the first row, 5 = any
 };
 struct CScreenView0B8
 {

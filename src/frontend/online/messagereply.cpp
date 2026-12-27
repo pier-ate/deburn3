@@ -146,7 +146,7 @@ void CB3OnlineReadMailMenuPage::SendEnteredText()
         return;
     }
     g_widgetMgr.m_onScreenKeyboard.Show(false, 0);
-    const UTF16 *name = g_widgetMgr.m_onScreenKeyboard.Raw<const UTF16 *>(0x30D4);
+    const UTF16 *name = g_widgetMgr.m_onScreenKeyboard.m_text;
     if (WStrLen(name) > 0) {
         char buddyName[16];
         char text[200];
@@ -209,7 +209,7 @@ void SentMailCallback(bool online, int index, int mode, void *user)
         FeSetPrompt(2, g_textBank->strings[0x2D], 0, false);
     }
     if (index >= g_widgetMgr.m_buddyDisplay.m_scroll && index < g_widgetMgr.m_buddyDisplay.m_scroll + 9)
-        RawAt<int>(&g_widgetMgr.m_buddyDisplay, 0x11C + (index - g_widgetMgr.m_buddyDisplay.m_scroll) * 0x30) = 0;
+        g_widgetMgr.m_buddyDisplay.m_rows[index - g_widgetMgr.m_buddyDisplay.m_scroll].cell[1].draw = 0;
 }
 
 // FUNCTION: 0x000afcd0 ?UpdateMenu@CB3OnlineReadMailMenuPage@@

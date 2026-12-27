@@ -56,7 +56,7 @@ enum { TEXT_LANGUAGE_PROMPT = 0x97C };
 bool CB3Game::SetTextBank(void *data)
 {
     CTextBankFile *bank = (CTextBankFile *)data;
-    *(CTextBankFile **)((char *)this + 0x2E18C) = bank;
+    textBank = bank;
     bank->strings = (const unsigned short **)((char *)bank->strings + (int)bank);
     for (int i = 0; i < bank->count; i++) {
         if (bank->strings[i])
@@ -69,7 +69,7 @@ bool CB3Game::SetTextBank(void *data)
 bool CB3Game::SetHeadBank(void *data)
 {
     CTextBankFile *bank = (CTextBankFile *)data;
-    *(CTextBankFile **)((char *)this + 0x2E190) = bank;
+    headBank = bank;
     bank->strings = (const unsigned short **)((char *)bank->strings + (int)bank);
     for (int i = 0; i < bank->count; i++) {
         if (bank->strings[i])

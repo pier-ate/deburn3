@@ -43,7 +43,8 @@ inline float UnplacedConstants234(float r) { return r * krPopupWidth; }
 #include "frontend/online/onlinefe.h"
 #include "frontend/online/boardinput.h"                 // g_feFade.m_strings.m_next
 #include "score/scoremessage.h"                         // FormatInt
-#include "game/eventrequest.h"                          // g_race.crashSetup2P
+#include "track/racetasks.h"                            // g_turnBasedChallenge
+#include "game/eventrequest.h"                         // g_race.crashSetup2P
 #include "core/vec2.h"
 
 // The screen's fields. m_local is wrong: it is set for the online form of the menu. m_action says what each row of the
@@ -117,7 +118,7 @@ public:
     virtual void LeaveLobby(); virtual void AllowRestartButton();
     virtual bool CanEndEarly();                      // +0xD4
 };
-static inline IActivateMode *ActivateMode() { return *(IActivateMode **)((char *)g_session + 0x1B8); }
+static inline IActivateMode *ActivateMode() { return (IActivateMode *)g_session->m_mode; }
 
 #pragma inline_depth(0)             // ONLY-MATCHING: Max (0x11510) must stay a call here
 static __forceinline int ActivateMax(int a, int b)
@@ -189,7 +190,7 @@ bool CB3PausePage::Activate(bool a, bool instant)
             items[n].isNew = false;
             v->m_action[n] = n;
             n++;
-            if (g_session && *(void **)((char *)g_session + 0x1BC) == (void *)&g_game.series
+            if (g_session && (void *)g_session->m_owner == (void *)&g_game.series
                 && g_game.series.stage > 0) {
                 CMenuItem *item = &v->m_items[n];
                 item->text = g_textBank->strings[0x2720 / 4];
@@ -211,11 +212,11 @@ bool CB3PausePage::Activate(bool a, bool instant)
         n++;
         if (g_session && ActivateMode()->CanEndEarly()) {
             v->m_retireRow = true;
-            bool none = *(int *)((char *)&g_raceState + 0x1124) == 0;
+            bool none = g_raceState.racerPool[0].progress.finishReason == 0;
             v->m_items[n].text = g_textBank->strings[0x470 / 4];
             v->m_items[n].disabled = !none;
         } else {
-            if (g_session && *(void **)((char *)g_session + 0x1BC) == (void *)&g_game.series)
+            if (g_session && (void *)g_session->m_owner == (void *)&g_game.series)
                 v->m_items[n].text = g_textBank->strings[0x480 / 4];
             else
                 v->m_items[n].text = g_textBank->strings[0x47C / 4];
@@ -233,7 +234,7 @@ bool CB3PausePage::Activate(bool a, bool instant)
         g_feFade.m_strings.m_next += 0x20;
         count = ActivateMax(0, g_game.pausedBy);
         if (ActivateModeFlag38())
-            count += *((unsigned char *)&g_game + 0x2E181) * 2;
+            count += g_turnBasedChallenge.m_race * 2;
         int number = count + 1;
         FormatInt(&number, buf, g_textBank->strings[0x2FF0 / 4]);
         title = buf;
@@ -556,7 +557,7 @@ void CB3PausePage::UpdateStartAgainPrompt(int player)
         }
         break;
     case 4:
-        if (g_session && *(void **)((char *)g_session + 0x1BC) == (void *)&g_game.series && g_game.series.stage > 0
+        if (g_session && (void *)g_session->m_owner == (void *)&g_game.series && g_game.series.stage > 0
             && ((CActivateView *)this)->m_state == 2)
             g_feFade.m_result = 8;
         else

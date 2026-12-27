@@ -409,7 +409,7 @@ void DrawFeIconBox(const CVec2 *pos, const CVec2 *size, int a, int b, CFeIconBox
         CTexture *tex = g_feTextures->Find(name);
         if (!tex)
             tex = g_feTextures->Find("COMPCAR1");
-        int frame = box->index % *((unsigned char *)tex + 0x69);
+        int frame = box->index % tex->numSurfaces;
         {
             CVec2 uv1(1.0f, 1.0f);
             CVec2 uv0(0.0f, 0.0f);

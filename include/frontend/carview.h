@@ -16,11 +16,18 @@
 struct CFeShowCar
 {
     void **vtbl;                        // +0x00 (slot 2, +8: release; called as thiscall)
-    char   m_04[0x50 - 0x4];
-    char  *m_model;                     // +0x50 model data, its box at +0xE80
+    char   m_04[0x10 - 0x4];
+    CVec4  m_matrix[4];                 // +0x10 a CMatrix, row 3 = the position (core/matrix.h must not be included here)
+    struct SCarPartModel *m_model;      // +0x50 (physics/cardamage.h)
     char   m_54[0x69 - 0x54];
     unsigned char colour;                 // +0x69 the colour
-    char   m_6a[0x1970 - 0x6a];
+    char   m_6a[0x6c - 0x6a];
+    float  m_lights[9];                 // +0x6C
+    char   m_90[0x560 - 0x90];
+    float  m_frontAxleHeight;           // +0x560
+    float  m_564;
+    float  m_rearAxleHeight;            // +0x568
+    char   m_56c[0x1970 - 0x56c];
     int    m_carId[2];                  // +0x1970 a CgsID in two halves (-1: none)
     char   m_1978[0x1980 - 0x1978];
     int    m_category;                  // +0x1980 g_vehicleCategory of the car
@@ -58,7 +65,7 @@ public:
     char           m_0d[3];
     float          m_phys[2][2];        // +0x10 per-slot mass and boost speed (bound to the value registry)
     C_vt_003A9AEC  m_component;         // +0x20 (0x50 bytes)
-    char           m_70[0x80 - 0x70];
+    CVec4          m_lookAt;            // +0x70 the point the camera looks at
     float          m_cameraHeight;                // +0x80
     float          m_cameraDistance;                // +0x84
     float          m_cameraAngle;                // +0x88
@@ -76,9 +83,9 @@ public:
     char           m_af;
     CFeSprite     *m_fade;              // +0xB0
     float          m_time;                // +0xB4
-    char           m_b8[0xC0 - 0xB8];
+    int            m_random[2];         // +0xB8 state of a random number generator
     float          m_noiseAlpha;                // +0xC0 fade level of the image sprite (0..1)
-    char           m_c4[4];
+    float          m_c4;                // +0xC4 only cleared
     float          m_nextNoiseTime;                // +0xC8 time of the next texture step
     int            m_noiseIndex;                // +0xCC index into m_noiseTextures
     int            m_noiseTextures[5];             // +0xD0 texture ids to step through (0 = none)

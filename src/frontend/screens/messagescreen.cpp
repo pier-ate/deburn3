@@ -70,12 +70,12 @@ bool CScreenView0D78::Show(int code, int textId)
     int layer = w.m_layer;
     w.m_active = true;
     w.m_0B = false;
-    w.Raw<char>(0x26) = 5;
-    w.Raw<short>(0x24) = 0xF90;
-    w.Raw<int>(0x20) = 0;
-    w.Raw<float>(0x1C) = -1.0f;
-    w.Raw<char>(0x27) = 0;
-    w.Raw<char>(0x28) = 0;
+    w.m_style = 5;
+    w.m_newTextId = 0xF90;
+    w.m_newText = 0;
+    w.m_slideTime = -1.0f;
+    w.m_medalToPlace = false;
+    w.m_medalRolling = false;
     w.m_text = 0;
     w.m_backdrop = g_feFade.m_texDict.Alloc(texId, layer);
     float extra = 0.0f;
@@ -138,13 +138,13 @@ static __forceinline void MsgStartScreenForward(int result)
 void CB3ConfirmPage::Update()
 {
     CScreenView0D78 *view = (CScreenView0D78 *)this;
-    g_widgetMgr.m_prompts.Raw<bool>(0xAC) = view->m_loadingShown;
+    g_widgetMgr.m_prompts.m_hidden = view->m_loadingShown;
     if (g_feFade.m_phase != 5)
         return;
     if (view->m_loadingShown != g_feFade.m_loading) {
         view->m_loadingShown = g_feFade.m_loading;
         if (view->m_loadingShown) {
-            g_widgetMgr.m_heading.Raw<short>(0x24) = 0xC1;
+            g_widgetMgr.m_heading.m_newTextId = 0xC1;
             const unsigned short *help = g_textBank->strings[0xC1];
             g_singleHelp.list.pos = 0;   // must be stored before the text
             g_singleHelp.text = help;
@@ -161,7 +161,7 @@ void CB3ConfirmPage::Update()
             if (g_promptButtons[7].second <= 9)
                 button2 = strings[g_buttonTextIds[g_promptButtons[7].second]];
             g_widgetMgr.m_messageBox.SetPromptTexts(7, text, button1, button2, 5, true);
-            g_widgetMgr.m_heading.Raw<int>(0x20) = 0;
+            g_widgetMgr.m_heading.m_newText = 0;
             g_widgetMgr.m_helpBar.Release();
         }
     }

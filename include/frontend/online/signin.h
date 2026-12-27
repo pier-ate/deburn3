@@ -24,7 +24,7 @@ public:
     void PollErrorPrompt();                  // 0xB3C40 (this ESI)
     void UpdatePasscode();                  // 0xB4350 (this EDI)
 
-    char m_pad04[0x6C - 0x04];
+    char m_accountName[0x68];           // +0x004 the account that signs in; its real size is not known
     int  m_userCount;                   // +0x06C the signed-in users: an SXlUserList (cg1/xnetlink.h)
     const char *m_userNames[40];        // +0x070
     int  m_state;                         // +0x110

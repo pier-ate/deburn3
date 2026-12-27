@@ -311,7 +311,7 @@ static __forceinline float FadeIconSized(CFeSprite *s, float anchorY, float f0, 
 {
     ((float *)s)[0xC] = f0;
     ((float *)s)[0xD] = f1;
-    CVec2 *uvs = (CVec2 *)((char *)s + 0x20);
+    CVec2 *uvs = (CVec2 *)s->context;
     uvs[0] = ((const CVec2 *)uv)[0];
     float h = krHelpBarRowHeight;
     uvs[1] = ((const CVec2 *)uv)[1];
@@ -479,7 +479,7 @@ static __forceinline void SetupMovieBox(CFeSpriteDef *spr, const CVec4 *colour)
 // The time of the movie in seconds, 0.44 s ahead; mode 10 darkens by it.
 static __forceinline float MovieFadeClock()
 {
-    return (float)*(unsigned *)((char *)&g_frontEnd + 0x22C) * 0.001f + 0.44f;
+    return (float)g_frontEnd.m_movieClock * 0.001f + 0.44f;
 }
 
 // FUNCTION: 0x000ba6a0 ?UpdateFrame@CB3BackgroundComponent@@

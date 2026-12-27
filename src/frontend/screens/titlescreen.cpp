@@ -87,18 +87,18 @@ bool __stdcall PrepareTitleScreenPage(CB3TitleScreenPage *screen)
         players[i] = &g_onlinePlayers[i];
     for (char i = 0; i < 4; i++) {
         if (players[i])
-            *(float *)((char *)players[i] + 0x184) = g_audioTime;
+            ((CPad *)players[i])->lastActive = g_audioTime;
     }
     CB3HeadingComponent &w = g_widgetMgr.m_heading;
     int layer = w.m_layer;
     w.m_active = true;
     w.m_0B = false;
-    w.Raw<char>(0x26) = 5;
-    w.Raw<short>(0x24) = 0xF90;
-    w.Raw<int>(0x20) = 0;
-    w.Raw<float>(0x1C) = -1.0f;
-    w.Raw<char>(0x27) = 0;
-    w.Raw<char>(0x28) = 0;
+    w.m_style = 5;
+    w.m_newTextId = 0xF90;
+    w.m_newText = 0;
+    w.m_slideTime = -1.0f;
+    w.m_medalToPlace = false;
+    w.m_medalRolling = false;
     w.m_text = 0;
     w.m_backdrop = g_feFade.m_texDict.Alloc(g_feFade.m_texDict.m_textureId, layer);
     float extra = 0.0f;
@@ -156,7 +156,7 @@ void CB3TitleScreenPage::Update()
             return;
         if ((char)XNetLinkTakePending(&g_xnetLink)) {
             const unsigned short *const *strings = g_textBank->strings;
-            const unsigned short *text = *(const unsigned short *const *)((char *)strings + 0x278);
+            const unsigned short *text = strings[0x278 / 4];
             const unsigned short *button1 = 0;
             const unsigned short *button2 = 0;
             if (g_promptButtons[2].first <= 9)

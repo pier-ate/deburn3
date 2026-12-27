@@ -291,7 +291,7 @@ void CB3AwardTextComponent::BuildTexts()
     m_sprites[1] = g_feFade.m_texDict.Alloc(root, m_layer);
     {
         CFeSpriteDef *spr = m_sprites[0];
-        FeInlinePromptText(spr, (CPromptTextView *)((char *)spr + 0x20), g_graphicsManager.m_font,
+        FeInlinePromptText(spr, (CPromptTextView *)&spr->invSize, g_graphicsManager.m_font,
                            (const wchar_t *)g_textBank->strings[0x389], &kTitlePosition, CVec2(0.5f, 0.5f),
                            &g_feFade.m_white, 1, 1, 1, krTitleTextSize, krTitleTextSize, 0, FLT_MAX);
     }

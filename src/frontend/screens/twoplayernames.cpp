@@ -241,9 +241,9 @@ void CB3MultiplayerNamesPage::Update()
                 SProfileRecord *profile = g_profile;
                 if (profile) {
                     if (m_name0)
-                        WStrNCpy((unsigned short *)((char *)profile + 0x1A), m_name0, NAME_CAPACITY);
+                        WStrNCpy(profile->playerNames[0], m_name0, NAME_CAPACITY);
                     if (m_name1)
-                        WStrNCpy((unsigned short *)((char *)profile + 0x2C), m_name1, NAME_CAPACITY);
+                        WStrNCpy(profile->playerNames[1], m_name1, NAME_CAPACITY);
                 }
                 g_feFade.m_result = 0;
                 g_feFade.m_startFlag = false;
@@ -295,11 +295,11 @@ void CB3MultiplayerNamesPage::StoreName()
     switch (m_field) {
     case 0: {
         int length = 0;
-        while (g_widgetMgr.m_onScreenKeyboard.Raw<const unsigned short *>(0x30D4)[length] != 0)
+        while (g_widgetMgr.m_onScreenKeyboard.m_text[length] != 0)
             length++;
         if (length <= 0)
             return;
-        WStrNCpy(m_name0, g_widgetMgr.m_onScreenKeyboard.Raw<const unsigned short *>(0x30D4), NAME_CAPACITY);
+        WStrNCpy(m_name0, g_widgetMgr.m_onScreenKeyboard.m_text, NAME_CAPACITY);
         g_widgetMgr.m_vOptionsSelect.SetItemOn(0, false);
         m_keyboard = 0;
         g_widgetMgr.m_onScreenKeyboard.Show(false, 0);
@@ -307,11 +307,11 @@ void CB3MultiplayerNamesPage::StoreName()
     }
     case 1: {
         int length = 0;
-        while (g_widgetMgr.m_onScreenKeyboard.Raw<const unsigned short *>(0x30D4)[length] != 0)
+        while (g_widgetMgr.m_onScreenKeyboard.m_text[length] != 0)
             length++;
         if (length <= 0)
             return;
-        WStrNCpy(m_name1, g_widgetMgr.m_onScreenKeyboard.Raw<const unsigned short *>(0x30D4), NAME_CAPACITY);
+        WStrNCpy(m_name1, g_widgetMgr.m_onScreenKeyboard.m_text, NAME_CAPACITY);
         g_widgetMgr.m_vOptionsSelect.SetItemOn(1, false);
         m_keyboard = 0;
         g_widgetMgr.m_onScreenKeyboard.Show(false, 0);

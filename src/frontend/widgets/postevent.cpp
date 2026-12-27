@@ -35,6 +35,7 @@
 #include "audio/sfxplayer.h"
 #include "frontend/scrollbar.h"
 #include "game/raceobj.h"
+#include "track/racetasks.h"            // g_turnBasedChallenge
 #include "frontend/feicons.h"
 #include "frontend/fesprite.h"           // Draw2DTextA / Draw2DTextOutlineA
 #include "frontend/loadscreen.h"
@@ -217,13 +218,14 @@ unsigned short *CFeFrontEnd::AddMoney(int value)
 
 
 // Draws a row's text twice: with an outline, grown by params[1] * 0.2 (0x1C2210), then a copy that grows by params[0] and
-// fades out with cos(params[0] * 90 degrees) (0x1C2080). `ctx` is the CFeTextCtx; +0xC of it points to params.
+// fades out with cos(params[0] * 90 degrees) (0x1C2080). `ctx` is a CFeRowTextCtx.
+struct CFeRowTextCtx : public CFeTextCtx { const float *params; };      // +0x0C 0 = plain text
 struct CFeRowTextRect { CVec2 pos; CVec2 size; CVec4 colour; };
 void DrawFeRowText(CFeSpriteDef *spr, void *ctx);   // 0xE3B70 (row text draw callback)
 // FUNCTION: 0x000e3b70
 void DrawFeRowText(CFeSpriteDef *spr, void *ctx)
 {
-    const float *params = *(const float * *)((char *) ctx + 0xC);
+    const float *params = ((CFeRowTextCtx *)ctx)->params;
     {
         CFeRowTextRect r = *(CFeRowTextRect *) spr;
         if (params && (params[1]) >= 0.0f) {
@@ -610,7 +612,7 @@ void CB3PostEventComponent::AddTargetAchievedText(int index, int slot, int refSl
     item->m_sprites[slot] = sprite;
     CVec2 pivot(1.0f, 0.5f);
     CVec2 anchor(refX - krLabelGap, 0.0f);
-    FeInlinePromptText(sprite, (CPromptTextView *)((char *) sprite + 0x20), g_graphicsManager.m_font, (const wchar_t *) text, &anchor, &pivot, &g_feFade.m_white, 1, 1, 1, krPromptTextSize, 0, FLT_MAX);
+    FeInlinePromptText(sprite, (CPromptTextView *)&sprite->invSize, g_graphicsManager.m_font, (const wchar_t *) text, &anchor, &pivot, &g_feFade.m_white, 1, 1, 1, krPromptTextSize, 0, FLT_MAX);
 }
 
 // A header has other names for three of this file's constants.
@@ -882,13 +884,13 @@ extern CgsID g_45B9B0;                  // 0x0045B9B0 the track of the race (Fin
 extern CgsID g_44D678;                  // 0x0044D678 the car of the race (FindCrashEventIndex)
 #define g_secondCrashScore IN_OBJECT(g_world, 0x12f718, int *)  // 0x0073E118 money of the race (single player)
 #define g_numNetResults IN_OBJECT(g_netSession, 0x30a80, int *)  // 0x005A3400 net result records
-#define g_netResults IN_OBJECT(g_netSession, 0x30800, char (*)[])  // 0x005A3180 net result records (0x50 bytes, +0 id)
+#define g_netResults IN_OBJECT(g_netSession, 0x30800, SNetSlot (*)[])  // 0x005A3180 the players' results (CNetSession::m_slots)
 
-static __forceinline char *NetRecordOf(int id)
+static __forceinline SNetSlot *NetRecordOf(int id)
 {
     for (int i = 0; i < g_numNetResults; i++)
-        if (id == *(int *)(g_netResults + i * 0x50))
-            return g_netResults + i * 0x50;
+        if (id == g_netResults[i].id)
+            return &g_netResults[i];
     return 0;
 }
 // Whether `player` holds one of the table's five places.
@@ -910,34 +912,34 @@ CFeSpriteDef * __stdcall FeFindRowSource(int flag, int mode, bool *found)
     CONV_EXPOSE(flag);                  // ONLY-MATCHING: the parameters are read from the stack
     unsigned short *result = 0;
     bool net = g_onlineStage;
-    char *res;
-    char *recA;
-    char *recB = 0;
+    CB3FinishedScore *res;
+    SNetSlot *recA;
+    SNetSlot *recB = 0;
     if (net) {
         CB3StageLogic *gm = g_game.current->mode;
-        if (gm->GetOnlineGameModeType() == 4 && (!NetAllPlayersFinished() || !((char *)g_game.current->mode)[0x73])) {
+        if (gm->GetOnlineGameModeType() == 4 && (!NetAllPlayersFinished() || !((CModeCStates *)g_game.current->mode)->m_73)) {
             recA = 0;
             res = 0;
         } else if (mode == 1) {
             int id = -1;
             for (int i = 0; i < g_netSession.m_numPlayers; i++)
                 if (g_netSession.m_players[i])
-                    id = *(int *)((char *)g_netSession.m_players[i] + 8);
+                    id = g_netSession.m_players[i]->id;
             res = 0;
             recA = NetRecordOf(id);
         } else {
-            res = (char *)&g_raceState.racerPool[mode] + 0x16D0;
+            res = &g_raceState.racerPool[mode].progress.finalScore;
             recA = 0;
             int id = -1;
             if (g_netSession.m_numPlayers == 2) {
                 for (int i = 0; i < g_netSession.m_numPlayers; i++)
                     if (g_netSession.m_players[i])
-                        id = *(int *)((char *)g_netSession.m_players[i] + 8);
+                        id = g_netSession.m_players[i]->id;
                 recB = NetRecordOf(id);
             }
         }
     } else {
-        res = (char *)&g_raceState.racerPool[mode] + 0x16D0;
+        res = &g_raceState.racerPool[mode].progress.finalScore;
         recA = 0;
     }
     CFeFrontEnd *fe = (CFeFrontEnd *)&g_feFade;
@@ -947,13 +949,13 @@ CFeSpriteDef * __stdcall FeFindRowSource(int flag, int mode, bool *found)
         switch (flag) {
         case 1:
             if (res) {
-                if (*(float *)(res + 0x3C) < FLT_MAX)
-                    result = fe->AddTime(*(float *)(res + 0x3C));
+                if (res->bestLapTime < FLT_MAX)
+                    result = fe->AddTime(res->bestLapTime);
                 else
                     result = (unsigned short *)g_noTimeText;
             } else if (recA) {
-                if (*(float *)(recA + 0x20) < FLT_MAX)
-                    result = fe->AddTime(*(float *)(recA + 0x20));
+                if (recA->bestLapTime < FLT_MAX)
+                    result = fe->AddTime(recA->bestLapTime);
                 else
                     result = (unsigned short *)g_noTimeText;
             }
@@ -965,9 +967,9 @@ CFeSpriteDef * __stdcall FeFindRowSource(int flag, int mode, bool *found)
             result = p;
             int v;
             if (res)
-                v = *(int *)(res + 0x68);
+                v = res->takedowns;
             else if (recA)
-                v = *(int *)(recA + 0x24);
+                v = recA->takedowns;
             else {
                 kind = 1;
                 break;
@@ -986,7 +988,7 @@ CFeSpriteDef * __stdcall FeFindRowSource(int flag, int mode, bool *found)
                 UTF16 *buf = g_feFade.m_strings.m_next;
                 g_feFade.m_strings.m_next += 0x10;
                 result = buf;
-                FormatDistance(buf, *(float *)(res + 0x64));
+                FormatDistance(buf, res->driftBest);
             }
             kind = 2;
             break;
@@ -995,7 +997,7 @@ CFeSpriteDef * __stdcall FeFindRowSource(int flag, int mode, bool *found)
                 UTF16 *buf = g_feFade.m_strings.m_next;
                 g_feFade.m_strings.m_next += 0x10;
                 result = buf;
-                FormatDistance(buf, *(float *)(res + 0x5C));
+                FormatDistance(buf, res->oncomingBest);
             }
             kind = 3;
             break;
@@ -1015,10 +1017,10 @@ CFeSpriteDef * __stdcall FeFindRowSource(int flag, int mode, bool *found)
             if (net) {
                 if (!recB)
                     break;
-                extra = *(int *)(recB + 0x40);
+                extra = recB->crashTotal;
             } else
                 extra = g_secondCrashScore;
-            int money = *(int *)(res + 0x98) + extra;
+            int money = res->crashTotal + extra;
             if (money == -1)
                 break;
             result = fe->AddMoney(money);
@@ -1027,9 +1029,9 @@ CFeSpriteDef * __stdcall FeFindRowSource(int flag, int mode, bool *found)
         }
         case 0x10:
             if (res)
-                result = fe->AddMoney(*(int *)(res + 0x98));
+                result = fe->AddMoney(res->crashTotal);
             else if (recA)
-                result = fe->AddMoney(*(int *)(recA + 0x40));
+                result = fe->AddMoney(recA->crashTotal);
             *found = RecordHeldBy(&car->times, mode);
             break;
         }
@@ -1115,23 +1117,23 @@ void FeRowRefreshItem(int index, CB3PostEventComponent *widget);
 void CB3PostEventComponent::PrepareStandingsEntry(int row, int racer, int slot)
 {
     SetRowType(row, 6, 3);
-    const char *series = (const char *)&g_game.series;
+    const CSeriesView *series = &g_game.series;
     int numRacers = g_raceState.numRacers;
     int place;
     for (place = 0; place < numRacers; place++) {
-        if (series[0x44 + place] == racer)
+        if (series->order[place] == racer)
             goto found;
     }
     place = 0;
 found:
     m_places[slot] = (signed char)place;
-    m_oldValues[slot] = ((const int *)(series + 0x2c))[racer];
-    m_newValues[slot] = ((const int *)(series + 0x14))[racer];
+    m_oldValues[slot] = series->lastPoints[racer];
+    m_newValues[slot] = series->points[racer];
     UpdateCountingNumber(0.0f, slot);
     FeRowSetCaption(this, row, 0, slot);
-    FeRowSetText(this, row, 1, (const unsigned short *)((char *)g_raceState.racers[racer] + 0x1984), 0.0f, krRacerNameX);
-    FeRowLabel((CFeSpriteDef *)m_valueTexts[slot], this, row, 3, 1.0f, -kThirty);
-    FeRowLabel((CFeSpriteDef *)m_valueTexts[slot], this, row, 4, 1.0f, kThirty);
+    FeRowSetText(this, row, 1, g_raceState.racers[racer]->progress.name, 0.0f, krRacerNameX);
+    FeRowLabel((CFeSpriteDef *)m_valueTexts[slot], this, row, 3, 1.0f, -g_k3A7964);
+    FeRowLabel((CFeSpriteDef *)m_valueTexts[slot], this, row, 4, 1.0f, g_k3A7964);
     FeRowIcon(this, row, racer, 2, krRaceIconX);
     if (racer == 0) {
         m_playerRow = (signed char)row;
@@ -1148,7 +1150,7 @@ bool CB3PostEventComponent::PrepareSeriesStandings()
     m_page = 1;
     m_countValues = 1;
     for (int i = 0; i < count; i++) {
-        PrepareStandingsEntry(m_numItems, *((signed char *)&g_game + 0x2e0ba + i), i);
+        PrepareStandingsEntry(m_numItems, g_game.series.lastOrder[i], i);
         m_numItems++;
     }
     LayoutRows(0, m_numItems, k240, 44.0f, 0.0f);            // 44: must stay a plain number
@@ -1217,9 +1219,9 @@ static __forceinline void SetRowTypeSplit(CB3PostEventComponent *w, int index, i
 // The racer's index in the race's finishing order (0 when he isn't in it).
 static __forceinline int RacerPlace(int racer)
 {
-    int count = *((unsigned char *)&g_game + 0x2e183);
+    int count = g_turnBasedChallenge.m_numRaces;
     for (int i = 0; i < count; i++)
-        if (*((signed char *)&g_game + 0x2e170 + i) == racer)
+        if (g_turnBasedChallenge.m_order[i] == racer)
             return i;
     return 0;
 }
@@ -1265,9 +1267,9 @@ void __stdcall CB3PostEventComponent::SetupResultRow(int row, int slot, int race
         g_playerScore[racer] = shown;
     } else {
         m_places[slot] = (signed char)RacerPlace(racer);
-        int total = *(int *)((char *)&g_game + 0x2e148 + racer * 4);
+        int total = g_turnBasedChallenge.m_total[racer];
         m_newValues[slot] = total;
-        m_oldValues[slot] = total - *(int *)((char *)&g_game + 0x2e128 + racer * 4);
+        m_oldValues[slot] = total - g_turnBasedChallenge.m_score[racer];
     }
     UpdateCountingNumber(0.0f, slot);
     FeRowSetCaption(this, row, 0, slot);
@@ -1279,12 +1281,12 @@ void __stdcall CB3PostEventComponent::SetupResultRow(int row, int slot, int race
     const UTF16 *text;
     if (online) {
         if (isRacer) {
-            text = (const UTF16 *)((char *)&g_raceState.racerPool[0] + 0x1984);
+            text = g_raceState.racerPool[0].progress.name;
         } else if (lobbySlot) {
             UTF16 *buf = g_feFade.m_strings.m_next;
             g_feFade.m_strings.m_next += 0x10;
             text = buf;
-            Utf8ToUnicode((const char *)lobbySlot + 4, buf, 0x10);
+            Utf8ToUnicode(lobbySlot->name, buf, 0x10);
         } else {
             text = g_textBank->strings[0x256];
         }
@@ -1311,7 +1313,7 @@ bool ShowResultStandings(CB3PostEventComponent *component)
     bool isOnline = g_onlineStage;
     int playerCount = g_netSession.m_numPlayers;
     if (!isOnline)
-        playerCount = *((unsigned char *)&g_game + 0x2e183);
+        playerCount = g_turnBasedChallenge.m_numRaces;
     component->m_page = 2;
     component->m_countValues = 1;
     if (g_frontEndRequest.m_teams)
@@ -1324,7 +1326,7 @@ bool ShowResultStandings(CB3PostEventComponent *component)
         }
     } else {
         for (i = 0; i < playerCount; i++) {
-            component->SetupResultRow(component->m_numItems, i, *((signed char *)&g_game + 0x2e178 + i));
+            component->SetupResultRow(component->m_numItems, i, g_turnBasedChallenge.m_lastOrder[i]);
             component->m_numItems++;
         }
     }
@@ -1365,9 +1367,6 @@ void CB3PostEventComponent::SetupFigureRow(int a, int index, int textIndex, CFeS
     if (spr2)
         FeRowLabel(spr2, this, index, 2, 1.0f, -190.0f);
 }
-#define g_seriesTotalA IN_OBJECT(g_game, 0x2e0c0, int *)  // 0x004D5260 g_game+0x2E0C0 (OnRaceFinished adds the result's +0x4C)
-#define g_seriesTotalB IN_OBJECT(g_game, 0x2e0c4, int *)  // 0x004D5264 g_game+0x2E0C4 (OnRaceFinished adds the result's +0x68)
-#define g_739C60 IN_OBJECT(g_world, 0x12b260, char (*)[])  // 0x00739C60 the breaker state BreakerKind reads
 
 static inline CFeSpriteDef *RowText(int id) { return (CFeSpriteDef *)g_textBank->strings[id]; }
 
@@ -1405,40 +1404,40 @@ CFeSpriteDef * __stdcall FeFindRowSprite(int index, CB3PostEventComponent *w, un
     CONV_STACK(bit);
     CONV_STACK(mode);
     CFeSpriteDef *result = 0;
-    char *recB = 0;
+    SNetSlot *recB = 0;
     bool net = g_onlineStage;
     int t = index * 2 + 0xEC;
     unsigned short *tag = (unsigned short *)w + (t + mode);
     *tag = 0x400;
-    char *res;
-    char *recA;
+    CB3FinishedScore *res;
+    SNetSlot *recA;
     UTF16 *buf;
     int v;
     if (net) {
         CB3StageLogic *gm = g_game.current->mode;
-        if (gm->GetOnlineGameModeType() == 4 && (!NetAllPlayersFinished() || !((char *)g_game.current->mode)[0x73])) {
+        if (gm->GetOnlineGameModeType() == 4 && (!NetAllPlayersFinished() || !((CModeCStates *)g_game.current->mode)->m_73)) {
             recA = 0;
             res = 0;
         } else if (mode == 1) {
             int id = -1;
             for (int i = 0; i < g_netSession.m_numPlayers; i++)
                 if (g_netSession.m_players[i])
-                    id = *(int *)((char *)g_netSession.m_players[i] + 8);
+                    id = g_netSession.m_players[i]->id;
             res = 0;
             recA = NetRecordOf(id);
         } else {
-            res = (char *)&g_raceState.racerPool[mode] + 0x16D0;
+            res = &g_raceState.racerPool[mode].progress.finalScore;
             recA = 0;
             int id = -1;
             if (g_netSession.m_numPlayers == 2) {
                 for (int i = 0; i < g_netSession.m_numPlayers; i++)
                     if (g_netSession.m_players[i])
-                        id = *(int *)((char *)g_netSession.m_players[i] + 8);
+                        id = g_netSession.m_players[i]->id;
                 recB = NetRecordOf(id);
             }
         }
     } else {
-        res = (char *)&g_raceState.racerPool[mode] + 0x16D0;
+        res = &g_raceState.racerPool[mode].progress.finalScore;
         recA = 0;
         recB = 0;                       // ONLY-MATCHING: it is 0 already
     }
@@ -1450,11 +1449,11 @@ CFeSpriteDef * __stdcall FeFindRowSprite(int index, CB3PostEventComponent *w, un
         g_feFade.m_strings.m_next += 0x10;
         result = (CFeSpriteDef *)buf;
         if (g_frontEndRequest.m_grandPrix)
-            v = g_seriesTotalA;
+            v = g_game.series.totalPoints;
         else if (res)
-            v = *(int *)(res + 0x4C);
+            v = res->points;
         else if (recA)
-            v = *(int *)(recA + 0x40);
+            v = recA->crashTotal;
         UTF16 *p = buf;
         if (v < 0) {
             *p = g_minusSign;
@@ -1465,12 +1464,12 @@ CFeSpriteDef * __stdcall FeFindRowSprite(int index, CB3PostEventComponent *w, un
         break;
     }
     case 0x02:
-        return RowText(0x24A + *(short *)res);
+        return RowText(0x24A + res->rank);
     case 0x04:
         if (res)
-            result = (CFeSpriteDef *)fe->AddTime(*(float *)(res + 0xC));
+            result = (CFeSpriteDef *)fe->AddTime(res->time);
         else if (recA)
-            result = (CFeSpriteDef *)fe->AddTime(*(float *)(recA + 0x1C));
+            result = (CFeSpriteDef *)fe->AddTime(recA->time);
         else {
             *tag = (unsigned short)bit;
             return RowText(0x9CC);
@@ -1482,11 +1481,11 @@ CFeSpriteDef * __stdcall FeFindRowSprite(int index, CB3PostEventComponent *w, un
         g_feFade.m_strings.m_next += 0x10;
         result = (CFeSpriteDef *)buf;
         if (g_frontEndRequest.m_grandPrix)
-            v = g_seriesTotalB;
+            v = g_game.series.totalTakedowns;
         else if (res)
-            v = *(int *)(res + 0x68);
+            v = res->takedowns;
         else if (recA)
-            v = *(int *)(recA + 0x24);
+            v = recA->takedowns;
         {                               // must stay a copy of the end of case 0x200
             UTF16 *p = buf;
             if (v < 0) {
@@ -1499,9 +1498,9 @@ CFeSpriteDef * __stdcall FeFindRowSprite(int index, CB3PostEventComponent *w, un
         break;
     case 0x10:
         if (res)
-            result = (CFeSpriteDef *)fe->AddMoney(*(int *)(res + 0x84));
+            result = (CFeSpriteDef *)fe->AddMoney(res->crashDamage);
         else if (recA)
-            result = (CFeSpriteDef *)fe->AddMoney(*(int *)(recA + 0x2C));
+            result = (CFeSpriteDef *)fe->AddMoney(recA->crashDamage);
         else {
             *tag = (unsigned short)bit;
             return RowText(0x9CC);
@@ -1509,9 +1508,9 @@ CFeSpriteDef * __stdcall FeFindRowSprite(int index, CB3PostEventComponent *w, un
         break;
     case 0x20:
         if (res)
-            result = (CFeSpriteDef *)fe->AddMoney(*(int *)(res + 0x90));
+            result = (CFeSpriteDef *)fe->AddMoney(res->cashBonus);
         else if (recA)
-            result = (CFeSpriteDef *)fe->AddMoney(*(int *)(recA + 0x38));
+            result = (CFeSpriteDef *)fe->AddMoney(recA->cashBonus);
         else {
             *tag = (unsigned short)bit;
             return RowText(0x9CC);
@@ -1523,16 +1522,16 @@ CFeSpriteDef * __stdcall FeFindRowSprite(int index, CB3PostEventComponent *w, un
             if (net) {
                 if (mode == 0) {
                     if (recB)
-                        b = (unsigned char)recB[0x3C];
+                        b = recB->crashPickups;
                     else
                         goto fail40;
                 } else
-                    b = *(unsigned char *)(g_739C60 + 0x1CD4);
+                    b = g_raceState.racerPool[0].progress.finalScore.crashPickups;
             } else
             {
                 // ONLY-MATCHING: equal arms
-                int offset = (mode == 0) * 0x27E0;
-                b = *((unsigned char *)g_739C60 + 0x1CD4 + (offset ? offset : offset));
+                int offset = (mode == 0) * sizeof(CRacer);      // to the other player
+                b = *(&g_raceState.racerPool[0].progress.finalScore.crashPickups + (offset ? offset : offset));
             }
         }
         // the success path must stay inside the test
@@ -1541,17 +1540,17 @@ CFeSpriteDef * __stdcall FeFindRowSprite(int index, CB3PostEventComponent *w, un
             if (net) {
                 if (mode == 0) {
                     if (res)
-                        a = (unsigned char)res[0x94];
+                        a = res->crashPickups;
                     else {
                         ((unsigned short *)w)[t + mode] = (unsigned short)bit;
                         return RowText(0x9CC);
                     }
                 } else if (recA)
-                    a = (unsigned char)recA[0x3C];
+                    a = recA->crashPickups;
                 else
                     goto fail40;
             } else
-                a = (unsigned char)res[0x94];
+                a = res->crashPickups;
             return RowText(FeTextIdForType(RowBreakerKind(a, b)));
         }
     fail40:
@@ -1560,9 +1559,9 @@ CFeSpriteDef * __stdcall FeFindRowSprite(int index, CB3PostEventComponent *w, un
     }
     case 0x80:
         if (res)
-            result = (CFeSpriteDef *)fe->AddMoney(*(int *)(res + 0x98));
+            result = (CFeSpriteDef *)fe->AddMoney(res->crashTotal);
         else if (recA)
-            result = (CFeSpriteDef *)fe->AddMoney(*(int *)(recA + 0x40));
+            result = (CFeSpriteDef *)fe->AddMoney(recA->crashTotal);
         else {
             *tag = (unsigned short)bit;
             return RowText(0x9CC);
@@ -1577,14 +1576,14 @@ CFeSpriteDef * __stdcall FeFindRowSprite(int index, CB3PostEventComponent *w, un
                 ((unsigned short *)w)[t + mode] = (unsigned short)bit;
                 return RowText(0x9CC);
             }
-            if (!((char *)g_game.current->mode)[0x72]) {
+            if (!((CModeCStates *)g_game.current->mode)->m_72) {
                 ((unsigned short *)w)[t + mode] = (unsigned short)bit;
                 return RowText(0x9CC);
             }
-            extra = *(int *)(recB + 0x40);
+            extra = recB->crashTotal;
         } else
             extra = g_secondCrashScore;
-        int money = *(int *)(res + 0x98) + extra;
+        int money = res->crashTotal + extra;
         result = (CFeSpriteDef *)fe->AddMoney(money);
         break;
     }
@@ -1593,9 +1592,9 @@ CFeSpriteDef * __stdcall FeFindRowSprite(int index, CB3PostEventComponent *w, un
         g_feFade.m_strings.m_next += 0x10;
         result = (CFeSpriteDef *)buf;
         if (res)
-            v = *(int *)(res + 0x88);
+            v = res->carsCrashed;
         else if (recA)
-            v = *(int *)(recA + 0x30);
+            v = recA->carsCrashed;
         else {
             ((unsigned short *)w)[t + mode] = (unsigned short)bit;
             return RowText(0x9CC);
@@ -2058,12 +2057,12 @@ void CB3PostEventComponent::AddSummaryScoreRows(int mode)
     // the request must be read as the global itself, not through a pointer
     const CFeUVRect *badge = 0;
     int total = 0;
-    char *prof = (char *)g_profile;
+    SProfileRecord *prof = (SProfileRecord *)g_profile;
     int row;
     switch (mode) {
     case 2:
         if (g_frontEndRequest.m_totalsOnly || g_frontEndRequest.m_online) {
-            total = *(int *)(prof + 0x44) - g_frontEndRequest.m_prevCrashTotal;
+            total = prof->crashDamage - g_frontEndRequest.m_prevCrashTotal;
         } else {
             if (g_frontEndRequest.m_count[5] - g_frontEndRequest.m_used[5] > 0)
                 badge = &kUpperUV;
@@ -2088,7 +2087,7 @@ void CB3PostEventComponent::AddSummaryScoreRows(int mode)
     case 1: {
         const CFeUVRect *badge1 = 0;
         if (g_frontEndRequest.m_totalsOnly || g_frontEndRequest.m_online) {
-            total = *(int *)(prof + 0x200) - g_frontEndRequest.m_prevTakedowns + g_calculatedData.m_offlineTakedowns;
+            total = prof->onlineTakedowns - g_frontEndRequest.m_prevTakedowns + g_calculatedData.m_offlineTakedowns;
             break;
         }
         if (g_frontEndRequest.m_count[2] - g_frontEndRequest.m_used[2] > 0)
@@ -2114,7 +2113,7 @@ void CB3PostEventComponent::AddSummaryScoreRows(int mode)
     case 0:
     zero: {
         if (g_frontEndRequest.m_totalsOnly || g_frontEndRequest.m_online) {
-            total = *(int *)(prof + 0x40) - g_frontEndRequest.m_prevPoints;
+            total = prof->burnoutPoints - g_frontEndRequest.m_prevPoints;
             break;
         }
         int j = 0;
@@ -2175,33 +2174,33 @@ static __forceinline void FeGoalRow(CB3PostEventComponent *w, int value, int sta
 void CB3PostEventComponent::AddNextCarRows(int mode)
 {
     CONV_ALIGN16_OBJ();
-    int *req = (int *)&g_frontEndRequest;
-    char *prof = (char *)g_profile;
+    CFrontEndRequest *req = &g_frontEndRequest;
+    SProfileRecord *prof = (SProfileRecord *)g_profile;
     int lim;
     int cls;
     // ONLY-MATCHING: `mode = 0` in the default, which must fall into case 0
     switch (mode) {
     case 2: {
-        lim = *(int *)(prof + 0x44);
-        int r = req[0x80 / 4];
+        lim = prof->crashDamage;
+        int r = req->m_prevCrashTotal;
         FeGoalRow(this, lim, r, 0x9d8);
-        cls = FindNextCarInl(req[0x80 / 4], lim, 10);
+        cls = FindNextCarInl(req->m_prevCrashTotal, lim, 10);
         break;
     }
     case 1: {
-        lim = *(int *)(prof + 0x200) + g_calculatedData.m_offlineTakedowns;
-        int r = req[0x7c / 4];
+        lim = prof->onlineTakedowns + g_calculatedData.m_offlineTakedowns;
+        int r = req->m_prevTakedowns;
         FeGoalRow(this, lim, r, 0x9e2);
-        cls = FindNextCarInl(req[0x7c / 4], lim, 5);
+        cls = FindNextCarInl(req->m_prevTakedowns, lim, 5);
         break;
     }
     default:
         mode = 0;
     case 0: {
-        lim = *(int *)(prof + 0x40);
-        int r = req[0x78 / 4];
+        lim = prof->burnoutPoints;
+        int r = req->m_prevPoints;
         FeGoalRow(this, lim, r, 0x9d9);
-        cls = FindNextCarInl(req[0x78 / 4], lim, 4);
+        cls = FindNextCarInl(req->m_prevPoints, lim, 4);
         break;
     }
     }
@@ -2252,7 +2251,7 @@ void FeRowSetNames(CB3PostEventComponent *w, int a, int index)
     const unsigned short *first = 0;
     const unsigned short *second;
     if (g_onlineStage) {
-        second = (const unsigned short *)((char *)&g_raceState.racerPool[0] + 0x1984);
+        second = g_raceState.racerPool[0].progress.name;
         if (g_frontEndRequest.m_twoPlayers) {
             first = second;
             second = g_netCarName;
@@ -2265,10 +2264,10 @@ void FeRowSetNames(CB3PostEventComponent *w, int a, int index)
             second = g_textBank->strings[id + 0x2f5];
         }
     } else {
-        second = (const unsigned short *)((char *)&g_raceState.racerPool[0] + 0x1984);
+        second = g_raceState.racerPool[0].progress.name;
         if (g_frontEndRequest.m_twoPlayers) {
             first = second;
-            second = (const unsigned short *)((char *)&g_raceState.racerPool[1] + 0x1984);
+            second = g_raceState.racerPool[1].progress.name;
         }
     }
     if (first)

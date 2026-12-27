@@ -62,9 +62,6 @@ extern const float krScrollBarClearance;  // 0x00571950
 extern const float krScrollListMenuExtentX;     // 0x005718C8 (scrollvselect.cpp's copy of the screen width)
 extern CVec2 g_nameEntryPanelPivot;               // 0x004A2ED0 (0, 0)
 
-// A field of widget `w` by offset. Must be a macro, not CFeWidget::Raw<T>.
-#define WIDGET_AT(T, off) (*(T *)((char *)w + (off)))
-
 // CFeTexDict::Alloc (0x1C6850) written out. Both forms must stay: the block taken through the layer (for the rows), or
 // through the layer's block list.
 static __forceinline CFeBlock *TakeLayerBlock(CFeHeapLayer *l)
@@ -138,12 +135,11 @@ static __forceinline void SetItem(CB3OnlineDupNameMenuPage::SItem *item, const u
 static __forceinline void SetImageHere(CFeSprite *spr, const CVec2 &pos, const CVec2 &pivot, const CVec2 &size,
                                        const CVec4 *colour, CTexture *texture, const CVec2 *uv0, const CVec2 *uv1, int flags)
 {
-    CFeImageCtx *ctx = (CFeImageCtx *)((char *)spr + 0x20);
-    ((int *)ctx)[4] = (int)texture;
-    ((int *)ctx)[5] = flags;
-    CVec2 *uv = (CVec2 *)ctx;
-    uv[0] = *uv0;
-    uv[1] = *uv1;
+    CFeImageCtx *ctx = (CFeImageCtx *)spr->context;
+    ctx->texture = texture;
+    ctx->palette = flags;
+    ctx->uv0 = *uv0;
+    ctx->uv1 = *uv1;
     CVec2 off = size * pivot;
     spr->pos = pos - off;
     spr->size = size;
@@ -171,18 +167,18 @@ static __forceinline void SetupBarHere(CFeSpriteSetup *bar, const CVec2 *anchor,
 // CB3ScrollVSelectComponent::MoveBar expanded in place (the same body as src/frontend/widgets/scrollvselect.cpp).
 static __forceinline void SlideBarHere(CB3ScrollVSelectComponent *w, float t)
 {
-    int idx = WIDGET_AT(signed char, 0x59);
-    CFeSpriteDef *row = WIDGET_AT(CFeSpriteDef *, 0x14 + idx * 4);
+    int idx = w->m_centreRow;
+    CFeSpriteDef *row = w->m_labels[idx];
     float rowTop = row->size.x;
     float top = krScrollBarClearance + rowTop;
     float base = krScrollListMenuExtentX;
     float slid = (top - base) * t + base;
     float diff = slid - top;
     CVec2 pivot(0.0f, 0.5f);
-    CVec2 anchor(diff * -0.5f, (float)idx * krRowPitch + WIDGET_AT(float, 0x40));
-    float a = WIDGET_AT(float, 0x44);
-    a -= WIDGET_AT(float, 0x4C) * rowTop;
-    SetupBarHere((CFeSpriteSetup *)WIDGET_AT(void *, 0x38), &anchor, &pivot, diff + 640.0f, a, slid,
+    CVec2 anchor(diff * -0.5f, (float)idx * krRowPitch + w->m_top);
+    float a = w->m_x;
+    a -= w->m_pivotX * rowTop;
+    SetupBarHere((CFeSpriteSetup *)w->m_bar, &anchor, &pivot, diff + 640.0f, a, slid,
                  &g_feFade.m_white);       // 0x557990
 }
 
@@ -213,9 +209,9 @@ static __forceinline bool BuildPromptText(CB3TextComponent *w, const CVec2 *text
     g_feTextBoxParams.size = height;
     g_feTextBoxParams.a = -1;
     g_feTextBoxParams.b = -1;
-    WIDGET_AT(CFeSpriteDef *, 0x30) = NewSprite(root, w->m_layer + 1);
-    WIDGET_AT(CFeSpriteDef *, 0x30)->SetupTextBox(width, textPos, textPivot, &g_feFade, text, &g_feTextBoxParams, a, b);
-    WIDGET_AT(void *, 0x34) = 0;
+    w->m_text = NewSprite(root, w->m_layer + 1);
+    w->m_text->SetupTextBox(width, textPos, textPivot, &g_feFade, text, &g_feTextBoxParams, a, b);
+    w->m_panel = 0;
     return true;
 }
 
@@ -226,7 +222,7 @@ static __forceinline bool ShowPromptBox(CB3TextComponent *w, int flags, const CV
     int root = g_feFade.m_texDict.m_textureId;
     bool ok = BuildPromptText(w, textPos, textPivot, text, height, size->x, 3, 0);
     CFeSpriteSetup *panel = (CFeSpriteSetup *)NewSprite(root, w->m_layer);
-    WIDGET_AT(CFeSpriteSetup *, 0x34) = panel;
+    w->m_panel = panel;
     SetupPanelExInline(panel, anchor, pivot, size, flags | 0x18, 0);
     return ok;
 }
@@ -279,47 +275,47 @@ bool CB3OnlineDupNameMenuPage::Activate(bool a, bool b)
     CB3ScrollVSelectComponent *w = &g_widgetMgr.m_scrollVSelect;
     CFeListPos *list = (CFeListPos *)&m_pos;
     int tex = g_feFade.m_texDict.m_textureId;
-    WIDGET_AT(bool, 0xA) = true;
+    w->m_active = true;
     float width = krMenuPageRightEdge - 30.0f - 64.0f;
-    WIDGET_AT(bool, 0xB) = false;
-    int layer = WIDGET_AT(short, 8);
+    w->m_0B = false;
+    int layer = w->m_layer;
     int rowLayer = layer + 1;
-    WIDGET_AT(float, 0x50) = width;
-    WIDGET_AT(float, 0x48) = krOnlineDownArrowAnchorX;
-    WIDGET_AT(float, 0x44) = krLobbyLabelPivotX;
-    WIDGET_AT(float, 0x4C) = 0.5f;
-    WIDGET_AT(char, 0x58) = 5;
-    WIDGET_AT(CFeListPos *, 0xC) = list;
-    WIDGET_AT(void *, 0x10) = m_items;
-    WIDGET_AT(bool, 0x5A) = false;
-    WIDGET_AT(char, 0x59) = 2;
-    WIDGET_AT(int, 0x3C) = -1;
-    WIDGET_AT(float, 0x40) = krScrollLobbyAnchorY - krRowPitch * 2.0f;
-    WIDGET_AT(float, 0x54) = -1.0f;
-    CFeSpriteDef **rowSprites = &WIDGET_AT(CFeSpriteDef *, 0x14);
-    for (int i = 0; i < WIDGET_AT(char, 0x58); i++) {
+    w->m_maxTextWidth = width;
+    w->m_arrowX = krOnlineDownArrowAnchorX;
+    w->m_x = krLobbyLabelPivotX;
+    w->m_pivotX = 0.5f;
+    w->m_rows = 5;
+    w->m_list = list;
+    w->m_items = (CMenuItem *)m_items;
+    w->m_showGreyed = false;
+    w->m_centreRow = 2;
+    w->m_shown = -1;
+    w->m_top = krScrollLobbyAnchorY - krRowPitch * 2.0f;
+    w->m_pulseTime = -1.0f;
+    CFeSpriteDef **rowSprites = w->m_labels;
+    for (int i = 0; i < w->m_rows; i++) {
         rowSprites[i] = NewRowSprite(tex, rowLayer);
         w->LayoutLabel(i);
     }
-    WIDGET_AT(CFeSpriteDef *, 0x30) = NewSprite(tex, layer);
-    WIDGET_AT(CFeSpriteDef *, 0x34) = NewSprite(tex, layer);
+    w->m_upArrow = NewSprite(tex, layer);
+    w->m_downArrow = NewSprite(tex, layer);
     CVec4 colour;
     colour = g_feFade.colour;
-    float y = (float)(WIDGET_AT(char, 0x58) - 1) * krRowPitch * 0.0f + WIDGET_AT(float, 0x40) - krVSelectScrollArrowOffset;
-    if (WIDGET_AT(CFeListPos *, 0xC)->pos == 0)
+    float y = (float)(w->m_rows - 1) * krRowPitch * 0.0f + w->m_top - krVSelectScrollArrowOffset;
+    if (w->m_list->pos == 0)
         colour = g_feFade.m_highlight;
-    SetImageHere((CFeSprite *)WIDGET_AT(CFeSpriteDef *, 0x30), CVec2(WIDGET_AT(float, 0x48), y), CVec2(0.5f, 0.5f),
+    SetImageHere((CFeSprite *)w->m_upArrow, CVec2(w->m_arrowX, y), CVec2(0.5f, 0.5f),
                  CVec2(17.0f, 9.0f), &colour, g_feArrowTexture[0], &g_iconRects[13].uv0, &g_iconRects[13].uv1, 0);
     CVec4 colour2;
     colour2 = g_feFade.colour;
     // The down arrow sits below the last row: no `* 0.0f` as for the up arrow.
-    float y2 = (float)(WIDGET_AT(char, 0x58) - 1) * krRowPitch + WIDGET_AT(float, 0x40);
+    float y2 = (float)(w->m_rows - 1) * krRowPitch + w->m_top;
     y2 += krVSelectScrollArrowOffset;
-    if (WIDGET_AT(CFeListPos *, 0xC)->pos == WIDGET_AT(CFeListPos *, 0xC)->count - 1)
+    if (w->m_list->pos == w->m_list->count - 1)
         colour2 = g_feFade.m_highlight;
-    SetImageHere((CFeSprite *)WIDGET_AT(CFeSpriteDef *, 0x34), CVec2(WIDGET_AT(float, 0x48), y2), CVec2(0.5f, 0.5f),
+    SetImageHere((CFeSprite *)w->m_downArrow, CVec2(w->m_arrowX, y2), CVec2(0.5f, 0.5f),
                  CVec2(17.0f, 9.0f), &colour2, g_feArrowTexture[0], &g_iconRects[14].uv0, &g_iconRects[14].uv1, 0);
-    WIDGET_AT(CFeSpriteDef *, 0x38) = NewSprite(tex, layer);
+    w->m_bar = NewSprite(tex, layer);
     SlideBarHere(w, 0.0f);
 
     if (b)
@@ -490,7 +486,7 @@ void CB3OnlineDupNameMenuPage::ConfirmName()
     char gender[2];
     char born[9];
     char name[0x10];
-    UnicodeToUtf8(g_widgetMgr.m_onScreenKeyboard.Raw<const UTF16 *>(0x30D4), name, 0x10);
+    UnicodeToUtf8(g_widgetMgr.m_onScreenKeyboard.m_text, name, 0x10);
     Utf8ToUnicode(name, m_name, 0x20);
     if (strlen(name) > 0x10 || strlen(name) < 4) {
         m_state = 3;
@@ -505,21 +501,21 @@ void CB3OnlineDupNameMenuPage::ConfirmName()
         return;
     }
     if (m_flag) {
-        char *form = (char *)&g_menuFlow;
-        _snprintf(born, 9, "%4d%02d%02d", *(int *)(form + 0x850), *(int *)(form + 0x848), *(int *)(form + 0x84C));
-        *(short *)gender = *(unsigned char *)(form + 0x91C) ? 0x4D : 0x46;
-        strncpy(form + 0x854, name, 0x20);
+        CB3OnlineCreateAccountState *form = &g_menuFlow.m_onlineCreateAccount;
+        _snprintf(born, 9, "%4d%02d%02d", form->m_year, form->m_month, form->m_day);
+        *(short *)gender = form->m_male ? 0x4D : 0x46;       // 'M' or 'F'; must be ints
+        strncpy(form->m_name, name, 0x20);
         SLobbyAccount account;
-        account.m_name = form + 0x854;
-        account.m_password = form + 0x874;
-        account.m_mail = form + 0x894;
-        account.m_parentMail = form + 0x8D4;
+        account.m_name = form->m_name;
+        account.m_password = form->m_password;
+        account.m_mail = form->m_email;
+        account.m_parentMail = form->m_parentEmail;
         account.m_born = born;
         account.m_gender = gender;
-        account.m_spamA = *(bool *)(form + 0x91A);
-        account.m_spamB = *(bool *)(form + 0x91B);
-        account.m_from = form + 0x914;
-        account.m_lang = form + 0x917;
+        account.m_spamA = *(bool *)&form->m_spamA;
+        account.m_spamB = *(bool *)&form->m_spamB;
+        account.m_from = form->m_country;
+        account.m_lang = form->m_language;
         g_netSession.m_lobby.RegisterAccount(&account);
     }
     m_state = 2;

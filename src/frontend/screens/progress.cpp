@@ -40,40 +40,29 @@ inline float UnplacedConstants220(float r) { return r * krPopupWidth; }
 extern struct CFeHelpText g_feHelp;  // 0x0046889C
 #define g_singleHelp IN_OBJECT(g_feHelp, 0, CFeHelpText *)  // 0x0046889C the single help entry
 
-// The screen's data past the vptr: the cursor (+4, only its low word reaches the list), the list
-// position (+8: pos, count) and the four menu entries (+0xC).
-struct SScreenBF44View
-{
-    int          vptr;
-    int          selection;             // +0x04
-    CFeListPos   list;                  // +0x08
-    CMenuItem    items[4];              // +0x0C
-};
-
 // The first half of Show: becomes current and fills in the menu. `items` must be used for entry 0 and in the call.
 static __forceinline void ShowBuildMenu(CB3MyBurnoutProgressPage *screen)
 {
-    SScreenBF44View *v = (SScreenBF44View *)screen;
     g_feFade.m_screen = screen;
     g_feFade.m_startFlag = false;
     g_feFade.m_timer = 0.0f;
     g_feFade.m_phase = 2;
-    v->list.pos = (unsigned short)v->selection;
-    v->list.count = 4;
-    CMenuItem *items = v->items;
+    screen->m_list.pos = (unsigned short)screen->m_selection;
+    screen->m_list.count = 4;
+    CMenuItem *items = screen->m_items;
     items->text = g_textBank->strings[0x9E7];
     items->disabled = false;
     items->isNew = false;
-    v->items[1].text = g_textBank->strings[0x9E8];
-    v->items[1].disabled = false;
-    v->items[1].isNew = false;
-    v->items[2].text = g_textBank->strings[0x9E9];
-    v->items[2].disabled = false;
-    v->items[2].isNew = false;
-    v->items[3].text = g_textBank->strings[0x1B5];
-    v->items[3].disabled = false;
-    v->items[3].isNew = false;
-    g_widgetMgr.m_vSelect.Setup(84.0f, 240.0f, 30.0f, 40.0f, &v->list, items, false, krScreenWidth, false);
+    screen->m_items[1].text = g_textBank->strings[0x9E8];
+    screen->m_items[1].disabled = false;
+    screen->m_items[1].isNew = false;
+    screen->m_items[2].text = g_textBank->strings[0x9E9];
+    screen->m_items[2].disabled = false;
+    screen->m_items[2].isNew = false;
+    screen->m_items[3].text = g_textBank->strings[0x1B5];
+    screen->m_items[3].disabled = false;
+    screen->m_items[3].isNew = false;
+    g_widgetMgr.m_vSelect.Setup(84.0f, 240.0f, 30.0f, 40.0f, &screen->m_list, items, false, krScreenWidth, false);
 }
 
 // FUNCTION: 0x00080290
@@ -82,7 +71,6 @@ static __forceinline void ShowBuildMenu(CB3MyBurnoutProgressPage *screen)
 bool CB3MyBurnoutProgressPage::Show()
 {
     CONV_STACK_THIS();      // ONLY-MATCHING
-    SScreenBF44View *v = (SScreenBF44View *)this;
     if (g_feFade.m_screen == &g_screenMgr.m_loadingScreen) {   // the loading screen (0x559F8C), not this one (0x55A394)
         g_feFade.Reset();
         g_feFade.m_loading = false;
@@ -97,7 +85,7 @@ bool CB3MyBurnoutProgressPage::Show()
     g_singleHelp.list.count = 1;
     g_widgetMgr.m_helpBar.SetHelp(&g_singleHelp, krPopupTop, &g_singleHelp.list, 0);
     g_widgetMgr.m_progress.Open(1);
-    int sel = v->selection;
+    int sel = m_selection;
     switch (sel) {
     case 0:
         g_widgetMgr.m_progress.FreeSprites();
@@ -125,19 +113,15 @@ bool CB3MyBurnoutProgressPage::Show()
     return true;
 }
 
-// The online player record's input words read by Update (placeholder names).
-static inline unsigned short PadWord(COnlinePlayerInput *p, int off) { return *(unsigned short *)((char *)p + off); }
-
 // FUNCTION: 0x000804d0 ?Update@CB3MyBurnoutProgressPage@@UAEXXZ
 // Per-frame input of the menu: back leaves (phase 4), up/down move the cursor (re-laying out the grid
 // panel), accept on the last entry continues (phase 3).
 void CB3MyBurnoutProgressPage::Update()
 {
-    SScreenBF44View *v = (SScreenBF44View *)this;
     if (g_feFade.m_phase != 5)
         return;
     COnlinePlayerInput *p = &g_onlinePlayers[g_onlineActivePlayer];
-    if (PadWord(p, 0x58)) {
+    if (p->m_back) {
         g_feFade.m_result = 3;
         g_feFade.m_startFlag = false;
         g_feFade.m_timer = g_feFadeDuration;
@@ -151,12 +135,12 @@ void CB3MyBurnoutProgressPage::Update()
         }
         return;
     }
-    if (PadWord(p, 0x28) && v->list.pos) {
-        v->list.pos--;
-    } else if (PadWord(p, 0x34) && v->list.pos + 1 < v->list.count) {
-        v->list.pos++;
+    if (p->m_up && m_list.pos) {
+        m_list.pos--;
+    } else if (p->m_down && m_list.pos + 1 < m_list.count) {
+        m_list.pos++;
     } else {
-        if (PadWord(p, 0x40) && v->list.pos == 3) {
+        if (p->m_accept && m_list.pos == 3) {
             g_feFade.m_phase = 3;
             g_feFade.m_pad = g_game.input.acceptPad;
             g_feFade.m_result = 0;
@@ -172,8 +156,8 @@ void CB3MyBurnoutProgressPage::Update()
         }
         return;
     }
-    int selected = v->list.pos;
-    v->selection = selected;
+    int selected = m_list.pos;
+    m_selection = selected;
     switch (selected) {
     case 0:
         g_widgetMgr.m_progress.SetValue(1);
@@ -198,7 +182,7 @@ void CB3MyBurnoutProgressPage::RefreshPrompts()
 {
     if (g_widgetMgr.m_prompts.m_active)
         g_widgetMgr.m_prompts.Release();
-    int item = *(unsigned short *)((char *)this + 8);
+    int item = (unsigned short)m_list.pos;
     if (item < 0)
         return;
     if (item > 2) {

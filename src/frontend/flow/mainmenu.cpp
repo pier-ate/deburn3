@@ -104,8 +104,8 @@ void MainMenuNextPage(int c)
             const UTF16 *name2;
             if (g_profile != 0) {
                 SProfileRecord *c0 = g_profile;
-                slot0->SetName((const UTF16 *)((char *)c0 + 0x1A));
-                name2 = (const UTF16 *)((char *)c0 + 0x2C);
+                slot0->SetName(c0->playerNames[0]);
+                name2 = c0->playerNames[1];
             } else {
                 slot0->SetName(g_textBank->strings[0x690 / 4]);
                 name2 = g_textBank->strings[0x694 / 4];

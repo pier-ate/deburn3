@@ -1042,7 +1042,7 @@ void __stdcall BuildRecordTable(int count, CB3TabbedDisplayComponent *w, int row
             colour = kTableIconColour;
             frame = 0;
         } else {
-            unsigned char nframes = *(unsigned char *)((char *)tex + 0x69);
+            unsigned char nframes = tex->numSurfaces;
             colour = g_feFade.m_white;
             frame = nframes > 1 ? frames[j - 1] % nframes : 0;
         }

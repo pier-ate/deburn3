@@ -57,16 +57,16 @@ void CB3MyBurnoutProfileLoadState::OnMessage(int msg, int a, int b, int c)
             break;
         case 0x30:
             // only state 2 acts (the game's tables 0x68C44 and 0x68C38)
-            switch (*(int *)((char *)&g_screenMgr.m_myBurnoutProfileLoad + 4)) {
+            switch (g_screenMgr.m_myBurnoutProfileLoad.m_state) {
             case 1: case 4: case 5: case 8:
                 return;
             case 2: {
                 if (g_widgetMgr.m_profileMessageBox.m_active)
                     g_widgetMgr.m_profileMessageBox.Release();
                 g_widgetMgr.m_profileMessageBox.Open(false, 0, g_textBank->strings[0x2304 / 4], 0, 0);
-                if (*((char *)&g_widgetMgr.m_prompts + 0xA))
+                if (g_widgetMgr.m_prompts.m_active)
                     g_widgetMgr.m_prompts.Release();
-                *(int *)((char *)&g_screenMgr.m_myBurnoutProfileLoad + 4) = 1;
+                g_screenMgr.m_myBurnoutProfileLoad.m_state = 1;
                 StartLoad();
                 break;
             }
