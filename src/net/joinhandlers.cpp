@@ -105,7 +105,7 @@ public:
     char   pad10[0x72 - 0x10];
     bool   m_72, m_73;
 };
-static __forceinline CModeObj *Mode() { return *(CModeObj **)((char *)g_session + 0x1b8); }
+static __forceinline CModeObj *Mode() { return (CModeObj *)((CStageBase *)g_session)->mode; }
 // The two ints ApplyPendingProfile gets (a, b) are the session's own +8 / +0xC, not the mode object's.
 struct SSessionView { int pad00[2]; int m_08, m_0c; };
 static __forceinline const SSessionView *Sess() { return (const SSessionView *)g_session; }
@@ -115,8 +115,8 @@ static __forceinline void ModeAddScore(CModeObj *m, int v) { m->AddScore(v); }
 // parameters by value.
 static __forceinline void ModeMoveScore(int sub, int add)
 {
-    const char *session = (const char *)g_session;      // must be a local for the first call only
-    (*(CModeObj **)(session + 0x1b8))->AddScore(-sub);
+    const CStageBase *session = (const CStageBase *)g_session;      // must be a local for the first call only
+    ((CModeObj *)session->mode)->AddScore(-sub);
     ModeAddScore(Mode(), add);
 }
 
@@ -270,7 +270,7 @@ void HandleStartCountdown(CNetMsgPeers *msg, int unused, CNetSession *session)
                 goto next;
             j++;
         } while (j < 8);
-        if (!(p->m_bd0 & 1)) {
+        if (!(p->m_startMsg.flags & NETMSG_PENDING)) {
             SPeerList *dst = &p->m_peers;
             dst->id = list.id;
             dst->time = list.time;
@@ -280,12 +280,12 @@ void HandleStartCountdown(CNetMsgPeers *msg, int unused, CNetSession *session)
             int clock = g_netClock;
             if ((unsigned short)clock == 0xFFFF)
                 clock = 0;
-            if (p->m_bd0 & 2)
-                p->m_bd0 &= ~2;
-            p->m_startMsgClock = (unsigned short)clock;
-            p->m_bd3 = 0xB;
-            p->m_bd2 = 1;
-            p->m_bd0 |= 1;
+            if (p->m_startMsg.flags & NETMSG_STALE)
+                p->m_startMsg.flags &= ~NETMSG_STALE;
+            p->m_startMsg.stamp = (unsigned short)clock;
+            p->m_startMsg.type = 0xB;
+            p->m_startMsg.reliable = 1;
+            p->m_startMsg.flags |= NETMSG_PENDING;
         }
     next:;
     }

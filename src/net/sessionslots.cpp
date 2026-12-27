@@ -26,6 +26,7 @@
 #include "frontend/screenmgr.h"
 #include "frontend/menuflow.h"
 #include "frontend/online/onlinefe.h"
+#include "app/stagebase.h"              // CStageBase::mode
 
 // The game-mode object the running session task points at (g_session+0x1B8); its slots 49 and 50
 // take (player id, value) and are not named in app/racetask.h's CTaskMode.
@@ -35,7 +36,7 @@ struct CModeObjS { void Slot(unsigned short stamp, int playerId); };
 typedef void (CModeObjS::*ModeStampFn)(unsigned short stamp, int playerId);
 static __forceinline void *SessionMode()
 {
-    return g_session ? *(void **)((char *)g_session + 0x1B8) : 0;
+    return g_session ? (void *)((CStageBase *)g_session)->mode : 0;
 }
 static __forceinline void CallModeSlot(void *mode, int slot, int a, int b)
 {
@@ -113,25 +114,24 @@ void HandleModeStamp(int unused, CNetMsgHeader *msg, CNetSession *session)
 // Clears the clock/lobby state for a new session.
 void CNetSession::ResetNetworkTime()
 {
-    char *raw = (char *)this;
-    *(int *)(raw + 0x30DE8) = -1;
-    *(int *)(raw + 0x30DE0) = -1;
-    *(float *)(raw + 0x30D98) = 0.0f;
+    m_startOwner = -1;
+    m_clockBase = -1;
+    m_sessionClock = 0.0f;
     m_keepAliveSentStamp = 0;
     m_hostHeardStamp = 0;
     m_restartHostTimeout = true;
     m_numHello = 0;
-    *(float *)(raw + 0x30DE4) = -1.0f;
-    raw[0x30DEC] = 0;
-    raw[0x9A54] = 0;
+    m_startTime = -1.0f;
+    m_startReceived = false;
+    m_9A54 = false;
     for (int i = 0; i < m_numPlayers; i++) {
         if (m_players[i])
             m_players[i]->m_gotHello = 0;
     }
     m_countFramesDropped = false;
     m_numFramesDropped = 0;
-    ((CNetTransport *)(raw + 0x92A8))->Vfn13();
-    CNetPlayer **ring = (CNetPlayer **)(raw + 0x307E0);
+    ((CNetTransport *)&m_link)->Vfn13();
+    CNetPlayer **ring = m_freePlayers;
     int n = 8;
     do {
         (*ring)->ResetForGame();
@@ -234,9 +234,9 @@ bool LeaveOnlineSession(int unused, CNetSession *session)
         return true;
     }
     buddy->Destroy();
-    Crt_2425D0(*(void **)((char *)session + 0x91B8));
-    *(void **)((char *)session + 0x91B8) = 0;
-    *((char *)session + 0x30DCC) = 0;
+    Crt_2425D0(session->m_voip);
+    session->m_voip = 0;
+    session->m_30DCC = false;
     CLobbyClient *lobby = &session->m_lobby;
     g_menuFlow.m_onlineLoginToLobby.m_gamertagCopied = false;
     g_menuFlow.m_onlineLoginToLobby.m_returnToLobby = false;

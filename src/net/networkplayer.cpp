@@ -85,8 +85,6 @@ struct SObjD0
 // The race snapshot's header (0x60 bytes), carried by message 0x12.
 #include "game/snapshotin.h"                    // g_snapshotIn.header (0x004D5144)
 
-#define NET_PLAYER_FIELD(p, type, off) (*(type *)((char *)(p) + (off)))
-#define NET_MSG_AT_P(p, off) ((CNetMsgHeader *)((char *)(p) + (off)))
 
 // The player a handler's message belongs to (null for the local one), as snapshothandlers.cpp's FindSender.
 static __forceinline CNetPlayer *MsgPlayer(CNetSession *session, int id)
@@ -107,7 +105,7 @@ void HandleFD7D0(int unused, CNetMsgHeader *msg, CNetSession *session)
     CNetPlayer *player = MsgPlayer(&g_netSession, msg->ack);
     if (player && player->m_lookupState == 2) {
         player->m_lookupState = 3;
-        NET_PLAYER_FIELD(player, unsigned char, 0x4b0) = 1;
+        player->m_live = true;
     }
 }
 void HandleFE100(CNetMsgHeader *msg, int unused, CNetSession *session);        // 0xFE100 (below)
@@ -449,7 +447,7 @@ void CVehicle::SetVelocity(const CVec4 &v)
     float lenSq = v.Dot(v);
     if (lenSq < 2.3283064e-10f) {
         m_speed = 0.0f;
-        *(CVec4 *)(raw + 0xC0) = *(CVec4 *)((char *)m_matrix + 0x20);
+        *(CVec4 *)(raw + 0xC0) = ((CMatrix *)m_matrix)->row[2];
         return;
     }
     CVec4 *dir = (CVec4 *)(raw + 0xC0);
@@ -565,32 +563,31 @@ void ResetBoundsAndMsg(CNetMsgHeader *m);
 // into the "none" state.
 void CNetPlayer::Construct(int owner, int value)
 {
-    char *b = (char *)this;
     m_inGame = 0;
     Reset(owner);
-    *(int *)(b + 0x1654) = value;
+    m_joinPeer = value;
     InitSnapState((SNetPlayerSnapView *)this);
-    ResetBoundsAndMsg((CNetMsgHeader *)(b + 0x938));
-    ((CNetMsgHeader *)(b + 0xb78))->Reset();
-    ((CNetMsgHeader *)(b + 0xbc0))->Reset();
-    ((CNetMsgHeader *)(b + 0xbd0))->Reset();
-    ((CNetMsgHeader *)(b + 0xc08))->Reset();
-    ((CNetMsgHeader *)(b + 0xc1c))->Reset();
-    ((CNetMsgHeader *)(b + 0xc30))->Reset();
-    ((CNetMsgHeader *)(b + 0xc44))->Reset();
-    ((CNetMsgHeader *)(b + 0xc58))->Reset();
-    ((CNetMsgHeader *)(b + 0xc6c))->Reset();
-    ((CNetMsgHeader *)(b + 0xc80))->Reset();
-    ((CNetMsgHeader *)(b + 0xcd0))->Reset();
-    ((CNetMsgHeader *)(b + 0xce4))->Reset();
-    ((CNetMsgHeader *)(b + 0xcf8))->Reset();
-    ((CNetMsgHeader *)(b + 0xd2c))->Reset();
-    ((CNetMsgHeader *)(b + 0xd60))->Reset();
-    ((CNetMsgHeader *)(b + 0xdd0))->Reset();
-    ((CNetMsgHeader *)(b + 0xe40))->Reset();
-    ((CNetMsgHeader *)(b + 0x1240))->Reset();
-    ((CNetMsgHeader *)(b + 0x1640))->Reset();
-    *(float *)(b + 0x4d7c) = 0.0f;
+    ResetBoundsAndMsg(&m_carMsgIn);
+    m_resultMsg.Reset();
+    m_helloMsg.Reset();
+    m_startMsg.Reset();
+    m_pingMsg.Reset();
+    m_pingMsgIn.Reset();
+    m_pongMsg.Reset();
+    m_pongMsgIn.Reset();
+    m_msg11.Reset();
+    m_msg11In.Reset();
+    m_peersMsg.Reset();
+    m_tickMsg.Reset();
+    m_voteMsg.Reset();
+    m_orderMsg.Reset();
+    m_gridMsg.Reset();
+    m_snapHeaderMsg.Reset();
+    m_snapHeaderMsgIn.Reset();
+    m_snapChunkMsg.Reset();
+    m_snapChunkMsgIn.Reset();
+    m_modeMsg.Reset();
+    m_lastReceiveTime = 0.0f;
 }
 void ResetBoundsAndMsg(CNetMsgHeader *m);
 
@@ -598,41 +595,37 @@ void ResetBoundsAndMsg(CNetMsgHeader *m);
 // Resets the player's message slots (and the bounds/message pair at +0x938) to "none".
 void CNetPlayer::ClearPendingMessages()
 {
-    char *b = (char *)this;
-    ((CNetMsgHeader *)(b + 0x6f8))->Reset();
-    ResetBoundsAndMsg((CNetMsgHeader *)(b + 0x938));
-    ((CNetMsgHeader *)(b + 0xd60))->Reset();
-    ((CNetMsgHeader *)(b + 0xdd0))->Reset();
-    ((CNetMsgHeader *)(b + 0xe40))->Reset();
-    ((CNetMsgHeader *)(b + 0x1240))->Reset();
-    ((CNetMsgHeader *)(b + 0x1640))->Reset();
+    m_carMsg.Reset();
+    ResetBoundsAndMsg(&m_carMsgIn);
+    m_snapHeaderMsg.Reset();
+    m_snapHeaderMsgIn.Reset();
+    m_snapChunkMsg.Reset();
+    m_snapChunkMsgIn.Reset();
+    m_modeMsg.Reset();
     m_snapshotOffset = -1;
-    b[0x4f8] = 0;
-    *(int *)(b + 0x1760) = 0;
+    m_snapHeaderReceived = 0;
+    m_snapSendState = 0;
 }
 
-// Clears the two 6-byte input tables and ticks the countdown at +0x4DA0 (inlined into 0x100440).
+// Clears the two event tables and, once they have been sent often enough, the other events (inlined into 0x100440).
 static __forceinline void ClearInputTables(CNetPlayer *player)
 {
-    unsigned char *b = (unsigned char *)player;
     for (int i = 0; i < 6; i++) {
-        b[0x4d8d + i] = 0;
-        b[0x4d93 + i] = 0;
+        player->m_eventFlagsA[i] = 0;
+        player->m_eventFlagsB[i] = 0;
     }
-    int *cnt = (int *)(b + 0x4da0);
+    int *cnt = &player->m_eventSendsLeft;
     if (*cnt <= 0) {
-        b[0x4d9a] = 0;
-        b[0x4d9b] = 0;
-        b[0x4d99] = 0;
-        b[0x4d9c] = 0xff;
+        player->m_eventCrashBreaker = false;
+        player->m_eventScoreStealer = false;
+        player->m_eventShunted = 0;
+        player->m_explodedTraffic = 0xff;
         return;
     }
     (*cnt)--;
 }
 extern CVec4 g_boundsMin0, g_boundsMin1, g_boundsMax1, g_boundsMax0;    // 0x5A38E0, 0x5A3910, 0x5A3920, 0x5A3940
 extern CVec4F g_netWorldMargin;                   // 0x0040A200
-
-#define NET_MSG_AT(off) ((CNetMsgHeader *)((char *)this + (off)))
 
 // ==== datadefs: generated by tools/datadefs.py (esc14); regenerate, don't hand-edit inside ====
 // Definitions of globals this TU owns (owner by address: tools/datadefs.py). Initialised data first in
@@ -677,7 +670,8 @@ struct SSeqBlock
     }
 };
 
-#define NET_FIELD(type, off) (*(type *)((char *)this + (off)))
+// The header of a message as an SSeqBlock.
+#define SEQ_BLOCK(msg) (*(SSeqBlock *)&(msg))
 void ResetBoundsAndMsg(CNetMsgHeader *m);
 
 // FUNCTION: 0x00100440 ?ResetForGame@CNetPlayer@@
@@ -686,46 +680,46 @@ void ResetBoundsAndMsg(CNetMsgHeader *m);
 void CNetPlayer::ResetForGame()
 {
     m_gotHello = 0;
-    NET_FIELD(float, 0x5d8) = 0.0f;
-    NET_FIELD(int, 0x5dc) = -1;
-    NET_FIELD(int, 0x5e0) = 0;
-    NET_FIELD(int, 0x5e4) = NET_FIELD(int, 0x5e0);
+    m_ping = 0.0f;
+    m_appliedStamp = -1;
+    m_meanDelay = 0;
+    m_delayIndex = m_meanDelay;
     {
-        int *p = (int *)((char *)this + 0x5e8);
+        int *p = m_delays;
         for (int i = 0; i < 0x40; i++)
             p[i] = 0;
     }
-    NET_FIELD(short, 0x6ea) = -1;
-    NET_FIELD(int, 0x6ec) = -1;
-    NET_FIELD(unsigned short, 0x6e8) = 0xffff;
-    NET_FIELD(SSeqBlock, 0x6f8).ResetX();
-    ResetBoundsAndMsg(NET_MSG_AT(0x938));
-    NET_FIELD(SSeqBlock, 0xc08).Reset();
-    NET_FIELD(SSeqBlock, 0xc1c).Reset();
-    NET_FIELD(SSeqBlock, 0xc30).Reset();
-    NET_FIELD(SSeqBlock, 0xc44).Reset();
-    NET_FIELD(SSeqBlock, 0xc80).Reset();
-    NET_FIELD(SSeqBlock, 0x1640).Reset();
-    CNetMsgHeader *ring = NET_MSG_AT(0x176c);
+    m_sendInterval = -1;
+    m_nextSendStamp = -1;
+    m_trafficSentStamp = 0xffff;
+    SEQ_BLOCK(m_carMsg).ResetX();
+    ResetBoundsAndMsg(&m_carMsgIn);
+    SEQ_BLOCK(m_pingMsg).Reset();
+    SEQ_BLOCK(m_pingMsgIn).Reset();
+    SEQ_BLOCK(m_pongMsg).Reset();
+    SEQ_BLOCK(m_pongMsgIn).Reset();
+    SEQ_BLOCK(m_peersMsg).Reset();
+    SEQ_BLOCK(m_modeMsg).Reset();
+    CNetMsgHeader *ring = (CNetMsgHeader *)m_carMsgQueue;
     for (int i = 0; i < 16; i++) {
         ResetBoundsAndMsg(ring);
-        ring = (CNetMsgHeader *)((char *)ring + 0x240);
+        ring = (CNetMsgHeader *)((char *)ring + sizeof(m_carMsgQueue[0]));
     }
-    NET_FIELD(int, 0x3b6c) = 0;
-    SMatPair *pairs = (SMatPair *)((char *)this + 0x3b70);
+    m_numQueued = 0;
+    SMatPair *pairs = (SMatPair *)m_trafficPoses;
     for (int i = 0; i < 24; i++)
         pairs[i].Init();
-    NET_FIELD(int, 0x4d70) = 0;
-    NET_FIELD(int, 0x4d74) = 0;
-    NET_FIELD(unsigned char, 0x4d78) = 0;
-    NET_FIELD(unsigned char, 0x4d79) = 0;
-    NET_FIELD(float, 0x4d7c) = 0.0f;
-    NET_FIELD(int, 0x4d80) = 0;
-    NET_FIELD(unsigned short, 0x4d84) = 0xffff;
+    m_numTrafficPoses = 0;
+    m_poseStepsLeft = 0;
+    m_posesReceived = 0;
+    m_sendBurst = 0;
+    m_lastReceiveTime = 0.0f;
+    m_savedDriverKind = 0;
+    m_lastReceiveStamp = 0xffff;
     m_dropped = true;
-    NET_FIELD(int, 0x4d88) = 0;
-    NET_FIELD(int, 0x4da0) = 0;
-    NET_FIELD(int, 0x4da4) = 0;
+    m_lostTicks = 0;
+    m_eventSendsLeft = 0;
+    m_eventCooldown = 0;
     ClearInputTables(this);
 }
 
@@ -742,13 +736,13 @@ bool CB3NetworkPlayer::Vfn00(const char *addr, int a28, int a4, int playerId, CN
     CNetPlayer *self = (CNetPlayer *)this;
     self->RegisterMessages();
     self->m_race = race;
-    NET_PLAYER_FIELD(self, int, 0x6f4) = 0;
+    self->m_car = 0;
     self->m_lookupState = 0;
     self->m_inGame = 0;
-    // Three {ids[8] = -1, counts[8] = 5} tables at +0x500, +0x540 and +0x580.
-    int *t0 = (int *)((char *)self + 0x500);
-    int *t1 = (int *)((char *)self + 0x540);
-    int *t2 = (int *)((char *)self + 0x580);
+    // Three {ids[8] = -1, states[8] = 5} tables: ours, ours as last sent, the player's.
+    int *t0 = self->m_peerIds;
+    int *t1 = self->m_sentPeerIds;
+    int *t2 = self->m_blockA;
     for (int i = 0; i < 8; i++) {
         t0[i] = -1;
         t1[i] = -1;
@@ -757,15 +751,15 @@ bool CB3NetworkPlayer::Vfn00(const char *addr, int a28, int a4, int playerId, CN
         t1[8 + i] = 5;
         t2[8 + i] = 5;
     }
-    NET_PLAYER_FIELD(self, unsigned char, 0x4b8) = 0;
-    NET_PLAYER_FIELD(self, unsigned char, 0x4c8) = 0;
-    NET_PLAYER_FIELD(self, int, 0x4d8) = 0;
-    NET_PLAYER_FIELD(self, int, 0x4dc) = 0;
-    NET_PLAYER_FIELD(self, int, 0x4e0) = 0;
-    NET_PLAYER_FIELD(self, int, 0x4e4) = -1;
-    NET_PLAYER_FIELD(self, unsigned char, 0x4e8) = 0;
-    NET_PLAYER_FIELD(self, unsigned char, 0x4e9) = 0;
-    NET_PLAYER_FIELD(self, unsigned char, 0x4ea) = 0;
+    self->m_lobbyInfo.name[0] = 0;
+    self->m_lobbyInfo.address[0] = 0;
+    self->m_lobbyInfo.vehicleIdLow = 0;
+    self->m_lobbyInfo.vehicleIdHigh = 0;
+    self->m_lobbyInfo.flagsHigh = 0;
+    self->m_lobbyInfo.id = -1;
+    self->m_lobbyInfo.style = 0;
+    self->m_lobbyInfo.valid = false;
+    self->m_lobbyInfo.flag2 = false;
     self->ResetForGame();
     g_netComms.m_voicePeers[g_netComms.m_numVoicePeers].playerId = playerId;
     g_netComms.m_voicePeers[g_netComms.m_numVoicePeers].active = false;
@@ -774,14 +768,14 @@ bool CB3NetworkPlayer::Vfn00(const char *addr, int a28, int a4, int playerId, CN
     for (int slot = 0; slot < self->m_numMsgSlots; slot++)
         if (self->m_inSlots[slot].state == 6)
             goto haveSlot;
-    RegisterMessageType(self, 6, NET_MSG_AT_P(self, 0x5c0), 0, 0x10, (int)NullFunction, (int)HandleFD7D0, (int)&g_netSession);
+    RegisterMessageType(self, 6, &self->m_connectMsg, 0, 0x10, (int)NullFunction, (int)HandleFD7D0, (int)&g_netSession);
 haveSlot:
     strncpy(m_addr, addr, sizeof(m_addr));
     int a, b, c, d;
     sscanf(m_addr, "%d.%d.%d.%d", &a, &b, &c, &d);
     m_24 = (((a << 8) + b << 8) + c << 8) + d;
     m_id = playerId;
-    NET_PLAYER_FIELD(self, unsigned char, 0x4b0) = 0;
+    self->m_live = false;
     m_28 = a28;
     m_04 = a4;
     return true;
@@ -813,54 +807,52 @@ static __forceinline void PostStamped(CNetMsgHeader *m, char type)
 }
 
 // The time carried by the keep-alive messages (types 0xD and 0xE), right after the header.
-static __forceinline void SetMsgTime(CNetMsgHeader *m, float time)
+static __forceinline void SetMsgTime(SNetTimeStampMsg *m, float time)
 {
-    *(float *)((char *)m + 0x10) = time;
+    m->time = time;
 }
 
 // FUNCTION: 0x00100950 ?UpdatePing@CNetPlayer@@
-// Periodic keep-alive step: while the player record is live (byte +0x4B0), posts the
-// type 0xD message on this player's slot of the clock cycle, then forwards the two pending
-// type 0xD/0xE messages' times (+0x4D7C/+0x4D84) and posts type 0xE; the last one also times the
-// round trip (+0x5D8, ms).
+// Periodic keep-alive step: while the player record is live, posts our time (type 0xD) on this player's slot of the
+// clock cycle, sends the player's time back (type 0xE) when it has come, and measures the round trip (m_ping) when our own
+// time has come back.
 void CNetPlayer::UpdatePing()
 {
-    char *b = (char *)this;
-    if (!b[0x4b0])
+    if (!m_live)
         return;
     int period;
-    if (m_inGame && !b[0x5d5] && *(int *)(b + 0x6f4) && g_netClockBase != -1)
+    if (m_inGame && !m_loading && m_car && g_netClockBase != -1)
         period = 0x3c;
     else
         period = 10;
     int playerId = id;
     int clock = NetStampNow();
-    CNetSession *owner = *(CNetSession **)(b + 0xc);
+    CNetSession *owner = m_session;
     int slot = g_netSession.FindPlayerSlot(playerId);
-    CNetMsgHeader *post = NET_MSG_AT(0xc08);
+    SNetTimeStampMsg *post = &m_pingMsg;
     if ((unsigned short)clock % (owner->m_numPlayers * period) == slot * period && !(post->flags & NETMSG_PENDING)) {
         SetMsgTime(post, g_audioTime);
         PostStamped(post, 0xd);
     }
-    CNetMsgHeader *reply = NET_MSG_AT(0xc1c);
+    SNetTimeStampMsg *reply = &m_pingMsgIn;
     if (reply->flags & NETMSG_PENDING) {
-        float sent = *(float *)((char *)reply + 0x10);
+        float sent = reply->time;
         reply->flags &= ~NETMSG_PENDING;
-        *(unsigned short *)(b + 0x4d84) = NetStampNow();
-        *(float *)(b + 0x4d7c) = g_audioTime;
-        CNetMsgHeader *echo = NET_MSG_AT(0xc30);
+        m_lastReceiveStamp = NetStampNow();
+        m_lastReceiveTime = g_audioTime;
+        SNetTimeStampMsg *echo = &m_pongMsg;
         if (!(echo->flags & NETMSG_PENDING)) {
             SetMsgTime(echo, sent);
             PostStamped(echo, 0xe);
         }
     }
-    CNetMsgHeader *echoReply = NET_MSG_AT(0xc44);
+    SNetTimeStampMsg *echoReply = &m_pongMsgIn;
     if (echoReply->flags & NETMSG_PENDING) {
-        float sent = *(float *)((char *)echoReply + 0x10);
+        float sent = echoReply->time;
         echoReply->flags &= ~NETMSG_PENDING;
-        *(unsigned short *)(b + 0x4d84) = NetStampNow();
-        *(float *)(b + 0x4d7c) = g_audioTime;
-        *(float *)(b + 0x5d8) = (g_audioTime - sent) * 1000.0f;
+        m_lastReceiveStamp = NetStampNow();
+        m_lastReceiveTime = g_audioTime;
+        m_ping = (g_audioTime - sent) * 1000.0f;
     }
 }
 
@@ -953,29 +945,31 @@ __declspec(selectany) void *volatile g_linkEscapeAudioTime[] = { &g_audioTime };
 void CNetPlayer::CheckForNewMessages(unsigned short id)
 {
     CNetPlayer *self = this;
-    char *b = (char *)self;
     SSampleRing *ring = (SSampleRing *)self;
     unsigned short d = (unsigned short)id - (unsigned short)ring->m_avg - g_netStampLead;
     if (d == 0xffff)
         d = 0;
-    CNetMsgHeader *m = (CNetMsgHeader *)(b + 0x938);
+    CNetMsgHeader *m = &self->m_carMsgIn;
+// ONLY-MATCHING: a macro, so that the message is reached from the player and not through a second pointer.
+#define ENTRY ((SRingEntry *)&self->m_carMsgIn)
     if (m->flags & NETMSG_PENDING) {
         unsigned short clock = (unsigned short)g_netClock;
         if (clock == 0xffff)
             clock = 0;
-        *(unsigned short *)(b + 0x4d84) = clock;
-        *(float *)(b + 0x4d7c) = g_audioTime;
-        ring->Add(id, *(unsigned short *)(b + 0x95e));
-        if (*(int *)(b + 0x5dc) == -1 || StampNewer(*(unsigned short *)(b + 0x95e), *(unsigned short *)(b + 0x5dc))) {
-            if (!StampNewer(d, *(unsigned short *)(b + 0x95e))) {
-                if (*(*(char **)(b + 0x6f4) + 0x210) && (b[0x964] & 4))
+        self->m_lastReceiveStamp = clock;
+        self->m_lastReceiveTime = g_audioTime;
+        ring->Add(id, ENTRY->m_stamp);
+        if (self->m_appliedStamp == -1 || StampNewer(ENTRY->m_stamp, *(unsigned short *)&self->m_appliedStamp)) {
+            if (!StampNewer(d, ENTRY->m_stamp)) {
+                if (((SCrashCar *)self->m_car)->m_crashed && (ENTRY->m_flags & 4))
                     ((SEntryRing *)self)->Push((SRingEntry *)m);
             }
-            if (!(*(*(char **)(b + 0x6f4) + 0x210) && (b[0x964] & 4)))
+            if (!(((SCrashCar *)self->m_car)->m_crashed && (ENTRY->m_flags & 4)))
                 self->ApplyRaceCarDataForPrediction(m, id);
         }
         m->flags &= ~NETMSG_PENDING;
     }
+#undef ENTRY
 }
 
 // Receive handlers installed by RegisterMessages (src/net/snapshothandlers.cpp, sessionslots.cpp).
@@ -997,24 +991,24 @@ void HandlePlayerResult(CNetMsgJoin *msg, int unused, CNetSession *session);    
 // Installs the player's in/out message slot pairs (id, size, handlers) in the original's order.
 void CNetPlayer::RegisterMessages()
 {
-    void *joinPeer = *(void **)((char *)this + 0x1654);
+    void *joinPeer = (void *)m_joinPeer;
     if (joinPeer) {
-        RegisterMessageType(this, 3, NET_MSG_AT(0x1740), 0, 0x20, (int)JoinPacketCallback, 0, (int)joinPeer);
-        RegisterMessageType(this, 2, NET_MSG_AT(0x1660), NET_MSG_AT(0x16d0), 0x70, 0, 0, 0);
+        RegisterMessageType(this, 3, &m_joinMsg, 0, 0x20, (int)JoinPacketCallback, 0, (int)joinPeer);
+        RegisterMessageType(this, 2, &m_joinInfoMsg, &m_joinInfoMsgIn, 0x70, 0, 0, 0);
     }
-    RegisterMessageType(this, 8, NET_MSG_AT(0x6f8), NET_MSG_AT(0x938), 0x240, 0, 0, 0);
-    RegisterMessageType(this, 0xb, NET_MSG_AT(0xbd0), 0, 0x38, (int)HandleStartCountdown, 0, (int)&g_netSession);
-    RegisterMessageType(this, 0xa, NET_MSG_AT(0xbc0), 0, 0x10, (int)HandleHello, 0, (int)&g_netSession);
-    RegisterMessageType(this, 0xc, NET_MSG_AT(0xb78), 0, 0x48, (int)HandlePlayerResult, 0, (int)&g_netSession);
-    RegisterMessageType(this, 0xd, NET_MSG_AT(0xc08), NET_MSG_AT(0xc1c), 0x14, 0, 0, 0);
-    RegisterMessageType(this, 0xe, NET_MSG_AT(0xc30), NET_MSG_AT(0xc44), 0x14, 0, 0, 0);
-    RegisterMessageType(this, 9, NET_MSG_AT(0xc80), 0, 0x50, (int)HandleBlocks, 0, (int)&g_netSession);
-    RegisterMessageType(this, 0x11, NET_MSG_AT(0xc58), NET_MSG_AT(0xc6c), 0x14, 0, 0, 0);
-    RegisterMessageType(this, 0xf, NET_MSG_AT(0xcd0), NET_MSG_AT(0xce4), 0x14, 0, 0, 0);
-    RegisterMessageType(this, 0x10, NET_MSG_AT(0xcf8), NET_MSG_AT(0xd2c), 0x34, 0, 0, 0);
-    RegisterMessageType(this, 0x12, NET_MSG_AT(0xd60), 0, 0x70, (int)HandleFE100, (int)HandleMark, (int)&g_netSession);
-    RegisterMessageType(this, 0x13, NET_MSG_AT(0xe40), 0, 0x400, (int)HandleSnapBlock, (int)HandleStamp, (int)&g_netSession);
-    RegisterMessageType(this, 0x14, NET_MSG_AT(0x1640), 0, 0x14, (int)HandleModeValue, (int)HandleModeStamp, (int)&g_netSession);
+    RegisterMessageType(this, 8, &m_carMsg, &m_carMsgIn, 0x240, 0, 0, 0);
+    RegisterMessageType(this, 0xb, &m_startMsg, 0, 0x38, (int)HandleStartCountdown, 0, (int)&g_netSession);
+    RegisterMessageType(this, 0xa, &m_helloMsg, 0, 0x10, (int)HandleHello, 0, (int)&g_netSession);
+    RegisterMessageType(this, 0xc, &m_resultMsg, 0, 0x48, (int)HandlePlayerResult, 0, (int)&g_netSession);
+    RegisterMessageType(this, 0xd, &m_pingMsg, &m_pingMsgIn, 0x14, 0, 0, 0);
+    RegisterMessageType(this, 0xe, &m_pongMsg, &m_pongMsgIn, 0x14, 0, 0, 0);
+    RegisterMessageType(this, 9, &m_peersMsg, 0, 0x50, (int)HandleBlocks, 0, (int)&g_netSession);
+    RegisterMessageType(this, 0x11, &m_msg11, &m_msg11In, 0x14, 0, 0, 0);
+    RegisterMessageType(this, 0xf, &m_tickMsg, &m_voteMsg, 0x14, 0, 0, 0);
+    RegisterMessageType(this, 0x10, &m_orderMsg, &m_gridMsg, 0x34, 0, 0, 0);
+    RegisterMessageType(this, 0x12, &m_snapHeaderMsg, 0, 0x70, (int)HandleFE100, (int)HandleMark, (int)&g_netSession);
+    RegisterMessageType(this, 0x13, &m_snapChunkMsg, 0, 0x400, (int)HandleSnapBlock, (int)HandleStamp, (int)&g_netSession);
+    RegisterMessageType(this, 0x14, &m_modeMsg, 0, 0x14, (int)HandleModeValue, (int)HandleModeStamp, (int)&g_netSession);
 }
 
 // FUNCTION: 0x00100e80
@@ -1226,9 +1220,9 @@ void CNetPlayer::ApplyRaceCarData(const SCarPoseMsg *msg)
     r = (SNetRaceRec *)m_race;
     if (r->m_1a20.m_flags & 8)
         r->m_11ee = 1;
-    if (*(int *)((char *)this + 0x6f4))
+    if (m_car)
         DealWithShuntsAndSlams(this, &tail);
-    switch (((CTaskMode *)*(void **)((char *)g_session + 0x1b8))->ReplayType()) {
+    switch (((CStageBase *)g_session)->mode->ReplayType()) {
     case 0:
     case 3:
     case 4:
@@ -1294,9 +1288,9 @@ void CNetPlayer::ApplyRaceCarDataForPrediction(CNetMsgHeader *m, unsigned short 
     RACE->m_11ee = 0;
     if (RACE->m_1a20.m_flags & 8)
         RACE->m_11ee = 1;
-    if (*(int *)((char *)this + 0x6f4))
+    if (m_car)
         DealWithShuntsAndSlams(this, &tail);
-    switch (((CTaskMode *)*(void **)((char *)g_session + 0x1b8))->ReplayType()) {
+    switch (((CStageBase *)g_session)->mode->ReplayType()) {
     case 0:
     case 3:
     case 4:
@@ -1313,8 +1307,8 @@ void CNetPlayer::ApplyRaceCarDataForPrediction(CNetMsgHeader *m, unsigned short 
             RACE->m_1171 = 1;
         break;
     }
-    NET_FIELD(int, 0x4d70) = 0;
-    NET_FIELD(int, 0x4d74) = 0;
+    m_numTrafficPoses = 0;
+    m_poseStepsLeft = 0;
 #undef RACE
 }
 
@@ -1342,8 +1336,7 @@ void __stdcall ApplyCarPose(int n, CNetPlayer *p, SRingEntry *e)
     CONV_STACK(p);
     CONV_STACK(e);
     SMatPair pair;
-    char *b = (char *)p;
-    b[0x4d78] = 1;
+    p->m_posesReceived = 1;
     UnpackPose((CPoseMatrix *)&pair.a, (const SCarPoseMsg *)((char *)e + 0x30 + n * 0x16), (char *)&pair.driverId,
                (float *)&pair.z[0], (float *)&pair.z[1]);
     int id = pair.driverId;
@@ -1360,23 +1353,23 @@ void __stdcall ApplyCarPose(int n, CNetPlayer *p, SRingEntry *e)
         slot = (CEntitySlot *)g_trafficDrivers[id].m_16c;
         if (!slot)
             return;
-        char *race = *(char **)(*(char **)(b + 0x6f4) + 0x13f4);
-        int racerSlot = *(signed char *)(race + 0x19bc);
+        CRacer *race = p->m_car->m_racer;
+        int racerSlot = race->progress.slot;
         int pool = g_netSession.FindPlayerSlot(p->id);
         ((CEntityTable *)&g_carMgr)->CrashTrafficBody(slot, pool, racerSlot, 1, 1, 1);
     }
-    char *car = (char *)slot->obj;
-    if (*(signed char *)(car + 0x242b) != g_netSession.FindPlayerSlot(p->id))
+    SCrashCar *car = (SCrashCar *)slot->obj;
+    if (car->m_ownerSlot != g_netSession.FindPlayerSlot(p->id))
         return;
-    ((SMatPair *)(b + 0x3b70))[*(int *)(b + 0x4d70)] = pair;
-    SMatPair *ring = (SMatPair *)(b + 0x3b70) + *(int *)(b + 0x4d70);
-    *(int *)(b + 0x4d70) += 1;
-    StepTransformBetween(*(short *)(b + 0x6ea), (CMatrix *)&ring->b, (CMatrix *)&ring->a, &ring->z[2], *(CMatrix **)(car + 0x204));
+    ((SMatPair *)p->m_trafficPoses)[p->m_numTrafficPoses] = pair;
+    SMatPair *ring = (SMatPair *)p->m_trafficPoses + p->m_numTrafficPoses;
+    p->m_numTrafficPoses += 1;
+    StepTransformBetween(p->m_sendInterval, (CMatrix *)&ring->b, (CMatrix *)&ring->a, &ring->z[2], car->m_matrix);
     unsigned char &moving = ring->blend;     // 1 = blend towards the pose, 0 = snap to it
     moving = 1;
     if (!(Abs(ring->z[2].x) <= 5.0f && Abs(ring->z[2].y) <= 5.0f && Abs(ring->z[2].z) <= 5.0f))
         moving = 0;
-    *(int *)(b + 0x4d74) = *(short *)(b + 0x6ea);
+    p->m_poseStepsLeft = p->m_sendInterval;
 }
 
 // FUNCTION: 0x00101700 ??4SMatPair@@QAEAAU0@ABU0@@Z
@@ -1414,22 +1407,22 @@ void CNetPlayer::ApplyBufferedUpdate(SRingEntry *e)
     // matching: the two arms are the same on purpose (`e` was read just before, so it is never null). No test is left in
     // the code, but the extra temporary gives the peer pointer EAX and its byte CL.
     if (!((SNetRaceRec *)m_race)->m_1a20.crashed || !(e->m_flags & 4)
-        || !*((e ? *(char **)((char *)this + 0x6f4) : *(char **)((char *)this + 0x6f4)) + 0x210))
+        || !((SCrashCar *)(e ? m_car : m_car))->m_crashed)
         return;
-    NET_FIELD(int, 0x5dc) = e->m_stamp;
+    m_appliedStamp = e->m_stamp;
     ApplyRaceCarData((const SCarPoseMsg *)e);
-    NET_FIELD(int, 0x4d70) = 0;
-    NET_FIELD(unsigned char, 0x4d78) = 0;
+    m_numTrafficPoses = 0;
+    m_posesReceived = 0;
     for (int i = 0; i < e->m_count; i++)
         ApplyCarPose(i, this, e);
-    SMatPair *pairs = (SMatPair *)((char *)this + 0x3b70);
-    for (int i = 0; i < NET_FIELD(int, 0x4d70); i++) {
+    SMatPair *pairs = (SMatPair *)m_trafficPoses;
+    for (int i = 0; i < m_numTrafficPoses; i++) {
         CSlotCar *towed = ((SCrashCar *)DriverCar(pairs[i].driverId))->m_towed;
         if (!towed)
             continue;
-        int n = NET_FIELD(int, 0x4d70);
+        int n = m_numTrafficPoses;
         int j = 0;
-        for (; j < NET_FIELD(int, 0x4d70); j++)
+        for (; j < m_numTrafficPoses; j++)
             if (towed == (CSlotCar *)((SCrashCar *)DriverCar(pairs[j].driverId)))
                 break;
         if (j < n) {
@@ -1439,7 +1432,7 @@ void CNetPlayer::ApplyBufferedUpdate(SRingEntry *e)
             }
         }
     }
-    unsigned char id = NET_FIELD(unsigned char, 0x4d9d);
+    unsigned char id = m_explodedTrafficIn;
     if (id != 0xff) {
         if (g_trafficSystem.m_freeDrivers[(unsigned)id >> 5] & (1 << (id % 32))) {
             CEntitySlot *slot = (CEntitySlot *)g_trafficDrivers[id].m_16c;
@@ -1559,46 +1552,45 @@ void __stdcall StickValuesIntoCrashingTrafficPhysics(CNetPlayer *p)
 // age of the last arrival: more than 180 ticks quiet switches the race record to state 2.
 void CNetPlayer::UpdateReceive()
 {
-    char *b = (char *)this;
     unsigned short clk = (unsigned short)g_netClock;
     if (clk == 0xffff)
         clk = 0;
-    *(int *)(b + 0x10) = clk;
+    m_clock = clk;
     UpdatePing();
-    if (b[0x5d4] && !b[0x5d5] && *(int *)(b + 0x6f4) && g_netClockBase != -1) {
+    if (m_inGame && !m_loading && m_car && g_netClockBase != -1) {
         unsigned short now = NetClockSinceBase();
-        unsigned short d = now -*(unsigned short *)(b + 0x5e0) - g_netStampLead;
+        unsigned short d = now - (unsigned short)m_meanDelay - g_netStampLead;
         if (d == 0xffff)
             d = 0;
         CheckForNewMessages(now);
         SEntryRing *ring = (SEntryRing *)this;
         SRingEntry *e = ring->FindAndPrune(d);
         if (e) {
-            if (*(int *)(b + 0x5dc) == -1 || IsStampNewer((const char *)e, *(unsigned short *)(b + 0x5dc)))
+            if (m_appliedStamp == -1 || IsStampNewer((const char *)e, *(unsigned short *)&m_appliedStamp))
                 ApplyBufferedUpdate(e);
             RemoveEntry(ring, e);
         }
         StickValuesIntoCrashingTrafficPhysics(this);
-        unsigned short last = *(unsigned short *)(b + 0x4d84);
+        unsigned short last = m_lastReceiveStamp;
         if (last != 0xffff) {
             unsigned short now = (unsigned short)g_netClock;
             if (now == 0xffff)
                 now = 0;
             if (SeqDiff(now, last, 0x5555) > 180) {
-                if (!b[0x4d8c]) {
-                    *(int *)(b + 0x4d88) = 0;
-                    b[0x4d8c] = 1;
-                    *(int *)(b + 0x4d80) = ((SNetRaceRec *)m_race)->m_179c;
+                if (!m_dropped) {
+                    m_lostTicks = 0;
+                    m_dropped = true;
+                    m_savedDriverKind = ((SNetRaceRec *)m_race)->m_179c;
                     ((SNetRaceRec *)m_race)->m_179c = 2;
                     return;
                 }
-                if (++*(int *)(b + 0x4d88) > 30)
+                if (++m_lostTicks > 30)
                     ((SNetRaceRec *)m_race)->m_18f8 = 0;
-                if (*(int *)(b + 0x4d88) > 60)
-                    *(int *)(b + 0x4d88) = 0;
-            } else if (b[0x4d8c]) {
-                b[0x4d8c] = 0;
-                ((SNetRaceRec *)m_race)->m_179c = *(int *)(b + 0x4d80);
+                if (m_lostTicks > 60)
+                    m_lostTicks = 0;
+            } else if (m_dropped) {
+                m_dropped = false;
+                ((SNetRaceRec *)m_race)->m_179c = m_savedDriverKind;
             }
         }
     }
@@ -1639,8 +1631,8 @@ bool __stdcall BandwidthIsAvailableForCrashingTraffic(CNetPlayer *p)
     int numCars = g_hudCarCount;
     for (int i = 0; i < numCars; i++) {
         CFlowCar *car = g_flowCars[i];
-        int slot = FreeSlotOf(*(CNetSession **)((char *)p + 0x0c));
-        if (*(signed char *)((char *)car + 0x242b) == slot) {
+        int slot = FreeSlotOf(p->m_session);
+        if (((SCrashCar *)car)->m_ownerSlot == slot) {
             if (hits >= cap)
                 break;
             hits++;
@@ -1648,12 +1640,12 @@ bool __stdcall BandwidthIsAvailableForCrashingTraffic(CNetPlayer *p)
     }
     if (hits != 0) {
         float fhits = (float)(unsigned)(hits * 0x16);
-        float perCar = (g_k39A34C / fplayers - (60.0f / (float)*(short *)((char *)p + 0x6ea)) * 76.0f) / fhits;
+        float perCar = (g_k39A34C / fplayers - (60.0f / (float)p->m_sendInterval) * 76.0f) / fhits;
         int minGap = (int)ceil(60.0f / perCar);
         int clk = g_netClock;
         if ((unsigned short)clk == 0xffff)
             clk = 0;
-        unsigned short last = *(unsigned short *)((char *)p + 0x6e8);
+        unsigned short last = p->m_trafficSentStamp;
         if (last != 0xffff) {
             unsigned short diff;
             if ((unsigned short)clk < 0x5555 && last > 0xaaaa)
@@ -1663,7 +1655,7 @@ bool __stdcall BandwidthIsAvailableForCrashingTraffic(CNetPlayer *p)
             if ((int)diff < minGap)
                 return false;
         }
-        *(unsigned short *)((char *)p + 0x6e8) = (unsigned short)clk;
+        p->m_trafficSentStamp = (unsigned short)clk;
     }
     return true;
 }
@@ -1688,35 +1680,34 @@ bool CNetPlayer::IsOurTurnToSend(unsigned *out)
 {
     *out = 0xffffffff;
     int slot = g_netSession.FindPlayerSlot(id);
-    CNetSession *session = *(CNetSession **)((char *)this + 0x0c);
+    CNetSession *session = m_session;
     int freeIdx = FreeSlotOf(session);
     int t = NetStamp();
-    char *raw = (char *)this;
-    if (raw[0x6f8] & 1)
+    if (m_carMsg.flags & NETMSG_PENDING)
         return false;
-    signed char burst = raw[0x4d79];
+    signed char burst = m_sendBurst;
     if (burst > 0) {
-        raw[0x4d79] = burst - 1;
-        *(int *)(raw + 0x6ec) = t;
+        m_sendBurst = burst - 1;
+        m_nextSendStamp = t;
         *out = t;
         return true;
     }
-    int interval = *(short *)(raw + 0x6ea);
+    int interval = m_sendInterval;
     int rem = t % interval;
     int want = slot;
     if (slot == 5)
         want = freeIdx;
     if (rem == want) {
-        *(int *)(raw + 0x6ec) = t;
+        m_nextSendStamp = t;
         *out = t;
         return true;
     }
     int next = want - rem + t;
     if (next > t)
         next -= interval;
-    if (next < 0 || next <= *(int *)(raw + 0x6ec))
+    if (next < 0 || next <= m_nextSendStamp)
         return false;
-    *(int *)(raw + 0x6ec) = next;
+    m_nextSendStamp = next;
     *out = next;
     return true;
 }
@@ -1733,7 +1724,8 @@ struct CNetRecQueue
     void Push(const SRec16 *d, const SRec16 *c, unsigned char a, int b);
 };
 
-// Raw views for the send step below (the flow car and the local slot car are only partly known).
+// The racer of the player on this console.
+#define LOCAL_RACER (g_raceState.racerPool[0])
 // (A macro: a __forceinline template accessor is not expanded under inline_depth(0) below.)
 #define NRAW(T, p, off) (*(T *)((char *)(p) + (off)))
 void PostMsg08(CNetMsgHeader *m);
@@ -1749,18 +1741,17 @@ void PostMsg08(CNetMsgHeader *m);
 // message with the record count folded into its length and resets the input tables.
 void CNetPlayer::SendCarPose()
 {
-    char *b = (char *)this;
-    if (!m_inGame || b[0x5d5])
+    if (!m_inGame || m_loading)
         return;
     if (g_netClockBase == -1)
         return;
-    CSlotCar *car = g_slotCars[*(signed char *)((char *)&g_raceState + 0x1a08)].car;
+    CSlotCar *car = g_slotCars[LOCAL_RACER.progress.slot].car;
     if (!car)
         return;
     unsigned stamp;
     if (!IsOurTurnToSend(&stamp))
         return;
-    if (((CTaskMode *)*(void **)((char *)g_session + 0x1b8))->ReplayType() == 3)
+    if (((CStageBase *)g_session)->mode->ReplayType() == 3)
         return;
     CVec4 pos;
     pos.v = car->velocity.v;
@@ -1769,76 +1760,76 @@ void CNetPlayer::SendCarPose()
     unsigned extra = stamp;
     if ((unsigned short)extra == 0xffff)
         extra = 0;
-    bool gate = NRAW(unsigned char, car, 0x210) && BandwidthIsAvailableForCrashingTraffic(this);
+    bool gate = ((SCrashCar *)car)->m_crashed && BandwidthIsAvailableForCrashingTraffic(this);
     SPoseTailPack tail;
-    switch (((CTaskMode *)*(void **)((char *)g_session + 0x1b8))->ReplayType()) {
+    switch (((CStageBase *)g_session)->mode->ReplayType()) {
     case 0:
     case 3:
     case 4:
     case 5:
-        tail.m_04 = (int)(NRAW(float, &g_raceState, 0x1710) * 255.0f);
+        tail.m_04 = (int)(((SNetRaceRec *)&LOCAL_RACER)->m_16c4 * 255.0f);
         tail.m_08 = 0;
         break;
     case 2:
-        tail.m_04 = (int)(NRAW(float, &g_raceState, 0x1710) * 255.0f);
+        tail.m_04 = (int)(((SNetRaceRec *)&LOCAL_RACER)->m_16c4 * 255.0f);
         tail.m_08 = 0;
-        if (NRAW(unsigned char, &g_raceState, 0x11be))
+        if (((SNetRaceRec *)&LOCAL_RACER)->m_1172)
             tail.m_08 = 1;
-        if (NRAW(unsigned char, &g_raceState, 0x11bd))
+        if (((SNetRaceRec *)&LOCAL_RACER)->m_1171)
             tail.m_08 |= 2;
         break;
     }
-    tail.explodedTraffic = b[0x4d9c];
-    tail.m_10 = NRAW(int, car, 0x1524);
-    tail.crashed = NRAW(unsigned char, car, 0x210);
-    tail.m_15 = NRAW(unsigned char, car, 0x1528);
-    tail.m_16 = NRAW(unsigned char, car, 0x1446);
-    tail.m_1c = (const unsigned char *)(b + 0x4d8d);
-    tail.m_20 = (const unsigned char *)(b + 0x4d93);
-    tail.m_17 = b[0x4d99];
-    tail.m_18 = b[0x4d9a];
-    tail.m_19 = b[0x4d9b];
-    tail.m_1a = NRAW(unsigned char, &g_raceState, 0x19f4) == 0;
-    tail.racerSlot = NRAW(signed char, m_race, 0x19bc);
+    tail.explodedTraffic = m_explodedTraffic;
+    tail.m_10 = ((SCrashCar *)car)->m_powerslide;
+    tail.crashed = ((SCrashCar *)car)->m_crashed;
+    tail.m_15 = ((SCrashCar *)car)->m_goodStart;
+    tail.m_16 = ((SCrashCar *)car)->m_boostStart;
+    tail.m_1c = m_eventFlagsA;
+    tail.m_20 = m_eventFlagsB;
+    tail.m_17 = m_eventShunted;
+    tail.m_18 = m_eventCrashBreaker;
+    tail.m_19 = m_eventScoreStealer;
+    tail.m_1a = NRAW(unsigned char, &LOCAL_RACER, 0x19a8) == 0;
+    tail.racerSlot = ((CRacer *)m_race)->progress.slot;
     int len;
     if (gate) {
         int count = 0;
-        ((CPoseMatrixFull *)((char *)&g_raceState + 0x5c))->PackFull((SCarFullMsg *)(b + 0x6f8), &pos, &rec, (SByte3 *)((char *)&g_raceState + 0x24c0), &tail, (unsigned short)extra);
-        CNetRecQueue *msg = (CNetRecQueue *)(b + 0x6f8);
+        ((CPoseMatrixFull *)((char *)&LOCAL_RACER + 0x10))->PackFull((SCarFullMsg *)&m_carMsg, &pos, &rec, (SByte3 *)((char *)&LOCAL_RACER + 0x2474), &tail, (unsigned short)extra);
+        CNetRecQueue *msg = (CNetRecQueue *)&m_carMsg;
         int cap = g_game.IsCrashMode() ? 0x18 : 8;
         int n = g_hudCarCount;
         for (int i = 0; i < n; i++) {
             CFlowCar *fc = g_flowCars[i];
-            CNetSession *session = *(CNetSession **)(b + 0x0c);
-            if (NRAW(signed char, fc, 0x242b) != session->FindFreeSlot())
+            CNetSession *session = m_session;
+            if (((SCrashCar *)fc)->m_ownerSlot != session->FindFreeSlot())
                 continue;
-            pos.v = NRAW(CVec4, fc, 0xb0).v;
+            pos.v = ((SCrashCar *)fc)->m_velocity.v;
             rec = *(const CVec4 *)&(const SRec16 &)((SObjD0 *)fc)->GetRec();
-            int tick = NRAW(int, fc, 0x204);
-            unsigned char tag = NRAW(unsigned char, fc, 0x2429);
+            int matrix = (int)((SCrashCar *)fc)->m_matrix;
+            unsigned char tag = ((SCrashCar *)fc)->m_2429;
             if (count >= cap)
                 break;
-            if (NRAW(unsigned char, fc, 0x2428))
+            if (((SCrashCar *)fc)->m_isTrailer)
                 continue;
-            CFlowCar *tow = NRAW(CFlowCar *, fc, 0x2424);
+            SCrashCar *tow = (SCrashCar *)((SCrashCar *)fc)->m_towed;
             if (tow) {
                 CVec4 pos2;
-                pos2.v = NRAW(CVec4, tow, 0xb0).v;
+                pos2.v = tow->m_velocity.v;
                 CVec4 rec2;
                 rec2 = *(const CVec4 *)&(const SRec16 &)((SObjD0 *)tow)->GetRec();
                 if (count + 1 >= cap)
                     break;
-                msg->Push((const SRec16 *)&pos2, (const SRec16 *)&rec2, NRAW(unsigned char, tow, 0x2429), NRAW(int, tow, 0x204));
+                msg->Push((const SRec16 *)&pos2, (const SRec16 *)&rec2, tow->m_2429, (int)tow->m_matrix);
                 count++;
             }
-            msg->Push((const SRec16 *)&pos, (const SRec16 *)&rec, tag, tick);
+            msg->Push((const SRec16 *)&pos, (const SRec16 *)&rec, tag, matrix);
             count++;
         }
         PostMsg08((CNetMsgHeader *)msg);
         len = count * 0x16 + 0x30;
     } else {
-        ((CPoseMatrixFull *)((char *)&g_raceState + 0x5c))->PackFull((SCarFullMsg *)(b + 0x6f8), &pos, &rec, (SByte3 *)((char *)&g_raceState + 0x24c0), &tail, (unsigned short)extra);
-        CNetRecQueue *msg = (CNetRecQueue *)(b + 0x6f8);
+        ((CPoseMatrixFull *)((char *)&LOCAL_RACER + 0x10))->PackFull((SCarFullMsg *)&m_carMsg, &pos, &rec, (SByte3 *)((char *)&LOCAL_RACER + 0x2474), &tail, (unsigned short)extra);
+        CNetRecQueue *msg = (CNetRecQueue *)&m_carMsg;
         PostMsg08((CNetMsgHeader *)msg);
         len = 0x30;
     }
@@ -1873,52 +1864,51 @@ struct CNetMsgBlob : CNetMsgHeader
 void PostSnapshotMsg(CNetMsgHeader *m, const CSnapshotBuffer *snap);
 
 // FUNCTION: 0x001024c0 ?SendSnapshotStep@CNetPlayer@@
-// One step of sending the snapshot to this player in 1000-byte chunks (state at +0x1760: 0 post
-// the header message, 1 wait for its ack, 2 post chunk +0x1764, 3 wait for the chunk ack, 4
+// One step of sending the snapshot to this player in 1000-byte chunks (m_snapSendState: 0 post
+// the header message, 1 wait for its ack, 2 post chunk m_snapSendChunk, 3 wait for the chunk ack, 4
 // done). Returns true once every chunk was acknowledged.
 bool CNetPlayer::SendSnapshotStep(const CSnapshotBuffer *snap, const void *data)
 {
-    char *b = (char *)this;
     int chunks = (int)snap->hdr.size / 1000;
     if ((int)snap->hdr.size % 1000 != 0)
         chunks++;
-    switch (*(int *)(b + 0x1760)) {
+    switch (m_snapSendState) {
     case 0:
-        b[0x4f5] = 0;
-        *(unsigned short *)(b + 0x4f6) = 0xffff;
-        *(int *)(b + 0x1764) = 0;
-        PostSnapshotMsg((CNetMsgHeader *)(b + 0xd60), &g_snapshot);
-        *(int *)(b + 0x1760) = 1;
+        m_snapHeaderAcked = 0;
+        m_newestStamp = 0xffff;
+        m_snapSendChunk = 0;
+        PostSnapshotMsg(&m_snapHeaderMsg, &g_snapshot);
+        m_snapSendState = 1;
         return false;
     case 1:
-        if (b[0x4f5] == 0)
+        if (m_snapHeaderAcked == 0)
             return false;
-        *(int *)(b + 0x1760) = 2;
+        m_snapSendState = 2;
         return false;
     case 2: {
         unsigned short clock = (unsigned short)g_netClock;
         if (clock == 0xffff)
             clock = 0;
-        *(unsigned short *)(b + 0x1768) = clock;
-        int idx = *(int *)(b + 0x1764);
+        m_snapSendClock = clock;
+        int idx = m_snapSendChunk;
         unsigned n;
         if (idx == chunks - 1)
             n = (int)snap->hdr.size % 1000;
         else
             n = 1000;
-        ((CNetMsgBlob *)(b + 0xe40))->Post(n, (const char *)data + idx * 1000, idx * 1000);
-        *(int *)(b + 0x1760) = 3;
+        ((CNetMsgBlob *)&m_snapChunkMsg)->Post(n, (const char *)data + idx * 1000, idx * 1000);
+        m_snapSendState = 3;
         return false;
     }
     case 3:
-        if (*(unsigned short *)(b + 0x4f6) != *(unsigned short *)(b + 0x1768))
+        if (m_newestStamp != m_snapSendClock)
             return false;
-        if (*(int *)(b + 0x1764) == chunks - 1) {
-            *(int *)(b + 0x1760) = 4;
+        if (m_snapSendChunk == chunks - 1) {
+            m_snapSendState = 4;
             return true;
         }
-        (*(int *)(b + 0x1764))++;
-        *(int *)(b + 0x1760) = 2;
+        m_snapSendChunk++;
+        m_snapSendState = 2;
         return false;
     case 4:
         return true;
@@ -1930,7 +1920,7 @@ bool CNetPlayer::SendSnapshotStep(const CSnapshotBuffer *snap, const void *data)
 // Virtual slot 2: the embedded record at +0x4B8.
 char *CB3NetworkPlayer::Vfn02()
 {
-    return (char *)this + 0x4B8;
+    return ((CNetPlayer *)this)->m_lobbyInfo.name;
 }
 
 // The player's table of (id, state) pairs at +0x500 with the copy last sent to the others, and
@@ -2027,7 +2017,7 @@ bool __stdcall AllPeersReady(CNetPlayer *p)
     CONV_STACK(p);
     int count = g_netSession.m_numPlayers;
     bool ok = true;
-    CheckPeerAcked(p, (*(CNetSession **)((char *)p + 0x0c))->m_localPlayerId, ok);
+    CheckPeerAcked(p, p->m_session->m_localPlayerId, ok);
     if (!ok)
         return ok;
     for (int j = 0; j < count; j++) {
@@ -2104,12 +2094,12 @@ static __forceinline void NetSlam(bool flag, CRacer *racer, CRaceProgress *other
 // against the racer it names.
 void __stdcall DealWithShuntsAndSlams(CNetPlayer *p, SPoseTail *tail)
 {
-    int &cooldown = *(int *)((char *)p + 0x4da4);
+    int &cooldown = p->m_eventCooldown;
     if (cooldown > 0) {
         cooldown--;
     } else {
         if (tail->m_17) {
-            (*(CNetVObj **)((char *)p + 0x6f4))->S08(0);
+            ((CNetVObj *)p->m_car)->S08(0);
             cooldown = 5;
         }
         if (tail->m_18) {
@@ -2126,11 +2116,11 @@ void __stdcall DealWithShuntsAndSlams(CNetPlayer *p, SPoseTail *tail)
             SShuntBlock *r = (SShuntBlock *)(((SLocalSlotView *)a)->m_13f4 + 0x11f4);
             if (!g_game.IsCrashMode() && r->m_130 > 0xd0) {
                 CSnapSession *session = g_session;
-                if ((*(CNetVMode **)((char *)session + 0x1b8))->S16())
+                if (((CNetVMode *)((CStageBase *)session)->mode)->S16())
                     r->m_134 = Max(0, r->m_134);
             } else {
                 r->m_11 = 1;
-                (*(CNetVMode **)((char *)g_session + 0x1b8))->S16();
+                ((CNetVMode *)((CStageBase *)g_session)->mode)->S16();
                 r->m_130 = 0xd0;
                 r->m_134 = Max(0, r->m_134);
                 r->m_138 = r->m_148->progress.time;
@@ -2140,9 +2130,9 @@ void __stdcall DealWithShuntsAndSlams(CNetPlayer *p, SPoseTail *tail)
             SfxPlayInline(g_sfx.m_channelA, 0xB929D77B9C000000ui64, 1.0f, 1.0f, false, 0.0f);
         }
     }
-    *(unsigned char *)((char *)p + 0x4d9d) = tail->explodedTraffic;
-    if (tail->m_1a && NetRaceFlag(*(CNetVObj **)((char *)p + 0x6f0)))
-        NetRaceSetFlag(*(CNetVObj **)((char *)p + 0x6f0), false);
+    p->m_explodedTrafficIn = tail->explodedTraffic;
+    if (tail->m_1a && NetRaceFlag((CNetVObj *)p->m_race))
+        NetRaceSetFlag((CNetVObj *)p->m_race, false);
     switch (tail->m_2c) {
     case 4: {
         CRacer *other = g_raceState.racers[tail->m_28];
@@ -2793,7 +2783,7 @@ void __stdcall PickMaskSlot(char *msg, const unsigned char *a, const unsigned ch
         for (int j = 0; j < g_raceState.numRacers; j++) {
             if (j == idx)
                 continue;
-            if (*(int *)((char *)g_raceState.racers[j] + 0x1920) != 2)
+            if (g_raceState.racers[j]->progress.kind != 2)
                 continue;
             if ((a[j] & bit) == bit)
                 break;
