@@ -56,7 +56,6 @@ void __stdcall ClearCrashingBodies(CEntityTable *table, int index);     // 0x001
 typedef char CheckOff_PlayerInput[offsetof(CPlayerInput, m_netPowerslide) == 0x1A28 && offsetof(CPlayerInput, m_netCrashed) == 0x1A24
                                   && offsetof(CPlayerInput, m_posStep) == 0x1A30 ? 1 : -1];
 typedef char CheckOff_CarFields[offsetof(CCarFields, m_crashed) + 0x10 == 0x210 && offsetof(CCarFields, m_211) + 0x10 == 0x211 ? 1 : -1];
-typedef char CheckOff_PlayerRacer[offsetof(CPlayerRacer, m_slot) == 0x19BC ? 1 : -1];
 
 // 0x73A1D0: the first racer (virtual slot 5 returns its position).
 #define g_racerFirst ((CRacerPosSource *)&g_raceState.racerPool[0])
@@ -80,11 +79,11 @@ void CPlayerCar::ApplyNetMotion()
     SetVelocityRatios(m_input->m_netVelocity);
     m_angVelocity = m_input->m_netSpin;
     unsigned char g = m_input->m_netButtons & 7;
-    m_gear = (g == 7) ? -1 : g;
-    float f = MaxF(m_wheels[2].m_0C, m_wheels[3].m_0C);
-    m_engineSpeed = m_144C[m_gear] * m_finalDrive * f;
-    if (m_input->m_netBoostStart && m_gear == 1)
-        m_engineSpeed *= 0.25f;
+    m_gearbox.m_gear = (g == 7) ? -1 : g;
+    float f = MaxF(m_wheels[2].m_spinRate, m_wheels[3].m_spinRate);
+    m_gearbox.m_engineSpeed = (&m_gearbox.m_ratioNeutral)[m_gearbox.m_gear] * m_gearbox.m_final * f;
+    if (m_input->m_netBoostStart && m_gearbox.m_gear == 1)
+        m_gearbox.m_engineSpeed *= 0.25f;
 }
 
 // FUNCTION: 0x0010eef0
@@ -98,7 +97,7 @@ void CPlayerCar::PlaceAt(const CMatrix *mat)
     m.row[3] = mat->row[3];
     SetMasterMatrix((SMatHolder *)this, (const SMat4 *)&m);
     for (int i = 0; i < m_numWheels; i++)
-        m_wheels[i].m_10 = m_wheels[i].m_14;
+        m_wheels[i].m_lastRideHeight = m_wheels[i].m_rideHeight;
     ZeroForces();
 }
 
@@ -106,7 +105,7 @@ void CPlayerCar::PlaceAt(const CMatrix *mat)
 void CPlayerCar::ApplyNetFlags()
 {
     if (m_input->m_netGoodStart)
-        m_1528 = 1;
+        m_goodStart = 1;
     m_boostStart = m_input->m_netBoostStart != 0;
 }
 
@@ -234,7 +233,7 @@ static __forceinline void CallSlotCarStep(CPlayerCar *car, int slot)
 __forceinline void CPlayerCar::UpdateNetworkCar(int arg)
 {
     SetUpCollisionBools();
-    if (!m_racer->m_active) {
+    if (!m_racer->progress.active) {
         return;
     }
     m_atRest = *(char *) & m_input->m_1A98->disabled != 0;
@@ -244,12 +243,12 @@ __forceinline void CPlayerCar::UpdateNetworkCar(int arg)
         m_input->m_fullUpdate = false;
         ApplyNetMotion();
         if (m_input->m_netGoodStart) {
-            m_1528 = 1;
+            m_goodStart = 1;
         }
         m_boostStart = m_input->m_netBoostStart != 0;
         m_powerslide = m_input->m_netPowerslide;
         if (m_input->m_netCrashed == 0 && m_crashed != 0) {
-            int slot = m_racer->m_slot;
+            int slot = m_racer->progress.slot;
             g_racerTimers[slot].timeLeft = -1.0f;
             ClearCrashingBodies((CEntityTable *) & g_carMgr, slot);
             V3();
@@ -258,7 +257,7 @@ __forceinline void CPlayerCar::UpdateNetworkCar(int arg)
             m_input->m_smoothCorrection = PredictCorrection(this, arg, &tmp);
             m_input->m_smoothCorrection = false;
         } else if (m_input->m_netCrashed != 0 && m_crashed == 0) {
-            CallSlotCarStep(this, m_racer->m_slot);
+            CallSlotCarStep(this, m_racer->progress.slot);
             m_input->m_smoothCorrection = PrepareCorrection(this, &tmp);
             m_input->m_smoothCorrection = false;
         } else if (m_crashed != 0 && m_input->m_netCrashed != 0) {
@@ -300,7 +299,7 @@ __forceinline void CPlayerCar::UpdateNetworkCar(int arg)
             m_input->m_localPhysics = true;
             StartPhysics();
             if (m_crashed == 0 && m_input->m_netCrashed == 0) {
-                float t = m_BC;
+                float t = m_speed;
                 ResetOnTrack(0, 0);
                 Func_1204C0(t);
             } else {
@@ -332,7 +331,7 @@ __forceinline void CPlayerCar::UnpackControls()
     m_buttons = 0;
     if (*((char *)&g_graphicsManager + 0xC))
         m_steer = 0.0f - m_steer;
-    if ((in->m_netButtons & 8) && m_gear > 0)
+    if ((in->m_netButtons & 8) && m_gearbox.m_gear > 0)
         m_buttons = 4;
     if (in->m_netButtons & 0x10)
         m_buttons |= 8;
@@ -353,7 +352,7 @@ void CNetworkCarSlots::Controls()
 void CNetworkCarSlots::ApplyInput()
 {
     CPlayerCar *car = (CPlayerCar *)this;
-    if (!car->m_racer->m_active) {
+    if (!car->m_racer->progress.active) {
         car->m_flags1353 |= 3;
         ClearContactState(0, car);
     }
@@ -361,7 +360,7 @@ void CNetworkCarSlots::ApplyInput()
         car->m_flags1353 |= 3;
         ClearContactState(0, car);
     }
-    if (car->m_racer->m_retired)
+    if (car->m_racer->progress.retired)
         car->m_flags1353 |= 2;
 }
 
@@ -375,9 +374,9 @@ void CPlayerCar::StopPhysics()
     m_touching = 0;
     m_211 = 0;
     for (int i = 0; i < m_numWheels; i++) {
-        m_wheels[i].m_63 = 0;
-        m_wheels[i].m_60 = 0;
-        m_wheels[i].m_28 = 0;
+        m_wheels[i].m_onGround = 0;
+        m_wheels[i].m_surface = 0;
+        m_wheels[i].m_skidState = WHEEL_ROLLS;
     }
     float *v = &m_velocityX;
     m_powerslide = 0;

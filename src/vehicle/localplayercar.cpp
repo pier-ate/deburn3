@@ -938,48 +938,47 @@ void CVehicle::ResetNetState()
 {
     ConstructVehiclePhysics(this);
     int lead = g_netStampLead8;
-    ((char *)this)[0x1169] = 4;
-    ((char *)this)[0x116A] = 4;
+    m_numWheels = 4;
+    m_116A = 4;
     m_tuning = 0;
-    ((char *)this)[0x215] = 2;
+    m_driverKind = 2;
     if (lead == -1)
         g_netStampLead8 = 0;
     if (!g_netClockFlag)
         g_netClockFlag = true;
-    ((char *)this)[0x215] = 1;
-    *(int *)((char *)this + 0x3A50) = 0;
-    *(int *)((char *)this + 0x3A54) = 0;
-    *(int *)((char *)this + 0x3A58) = 0;
-    ((char *)this)[0x3A69] = 0;
-    ((char *)this)[0x4AC3] = 1;
-    ((char *)this)[0x4AC2] = 0;
-    ((char *)this)[0x4AC4] = 0;
+    m_driverKind = 1;
+    m_numWallQuads = 0;
+    m_numWallVerts = 0;
+    m_numWallTris = 0;
+    m_nearWalls = 0;
+    m_4AC3 = 1;
+    m_mayCrash = 0;
+    m_4AC4 = 0;
 }
 
 // FUNCTION: 0x001177b0
 // Slot 6: ties the car to its racer and clears the player's own state (from +0x3A70 on).
 bool CVehicle::InitRacerSlot(void *racer)
 {
-    char *p = (char *)this;
-    *(void **)(p + 0x1580) = racer;
+    m_playerRacer = (CRacer *)racer;
     InitRacerSlotBase(racer);
-    ClearDebugTriBuffer(p + 0x1590);
-    *(float *)(p + 0x3A70) = 1.0f;
-    if (*(void **)(p + 0x1580))
-        m_streamIndex = *(void **)(p + 0x1580) != g_racers;
-    *(float *)(p + 0x3A70) = 1.0f;
-    p[0x13FC] = 0;
-    *(float *)(p + 0x3A74) = -1.0f;
-    *(float *)(p + 0x3A78) = 0.0f;
-    *(int *)(p + 0x4ACC) = m_streamIndex;
-    p[0x4AC0] = 0;
-    p[0x4AC1] = 0;
-    p[0x4AC4] = 0;
-    p[0x4AC6] = 0;
-    p[0x4AC7] = 0;
-    p[0x4AC8] = 0;
-    *(int *)(p + 0x3A7C) = 0;
-    memset(p + 0x3A80, 0, 0x410 * 4);
+    ClearDebugTriBuffer(m_wallQuads);
+    m_3A70 = 1.0f;
+    if (m_playerRacer)
+        m_streamIndex = (void *)m_playerRacer != g_racers;
+    m_3A70 = 1.0f;
+    m_buttons = 0;
+    m_lastBoost = -1.0f;
+    m_aftertouchRoll = 0.0f;
+    m_startStream = m_streamIndex;
+    m_4AC0 = 0;
+    m_boostStartJolt = 0;
+    m_4AC4 = 0;
+    m_crashbreakerReady = 0;
+    m_slowMotion = 0;
+    m_4AC8 = 0;
+    m_3A7C = 0;
+    memset(m_savedSimState, 0, sizeof(m_savedSimState));
     return true;
 }
 
@@ -1387,7 +1386,7 @@ void __stdcall GetCrashingDrivingControls(CCtlCarView *car)
 // FUNCTION: 0x00118e10
 void CVehicle::MarkRacerFlag()
 {
-    if (m_racer->m_retired)
+    if (m_racer->progress.retired)
         m_flags1353 |= 2;
 }
 
@@ -1395,7 +1394,7 @@ void CVehicle::MarkRacerFlag()
 // Slot 2: a crash starts.
 void CVehicle::StartCrashingPlayer(int a, int b)
 {
-    *(CCarSimState *)m_savedSimState = *(CCarSimState *)m_partState;     // 0x118E60: save the simulation state
+    *(CCarSimState *)m_savedSimState = *(CCarSimState *)m_damage;     // 0x118E60: save the simulation state
     StartCrashing(a, b);
 }
 

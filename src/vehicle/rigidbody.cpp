@@ -69,7 +69,7 @@ extern inline CVec4 CPlayerCar::VelocityAt(const CVec4 *p) const
     CVec4 out;
     CVec4 tmp0;
     tmp0 = Vec4Cross(m_angVelocity, Vec4Sub(*p, pos));
-    out.v = _mm_add_ps(tmp0.v, *(const __m128 *)& m_velocityX);
+    out.v = _mm_add_ps(tmp0.v, Velocity().v);
     return out;
 }
 

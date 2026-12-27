@@ -41,7 +41,7 @@ struct CCrashRecords { char pad00[0x130]; CCrashRecord rec[1]; };
 void StopRaceCarCrashing(int index, CCrashRecords *records);
 
 
-// The part-state block a vehicle points to at +0xCC4 (CVehicle::m_partState): a target position, its
+// The part-state block a vehicle points to at +0xCC4 (CVehicle::m_damage): a target position, its
 // time stamp and flag bytes.
 struct CPartVec3 { int x, y, z; };
 struct CPartState

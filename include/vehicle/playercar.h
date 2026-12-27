@@ -9,17 +9,6 @@
 
 struct CRacerAI;
 
-// The racer record the car points at (+0x13F4): only two flags.
-struct CPlayerRacer
-{
-    char pad000[0x1171];
-    bool m_retired;                    // +0x1171
-    char pad1172[0x19A8 - 0x1172];
-    bool m_active;                    // +0x19A8
-    char pad19A9[0x19BC - 0x19A9];
-    signed char m_slot;             // +0x19BC (racer slot index)
-};
-
 // The record at CPlayerCar+0x1550 (0x1AA1+ bytes): the input / replay state of the car.
 struct CPlayerInput
 {
@@ -52,22 +41,6 @@ struct CPlayerInput
     bool          m_localPhysics;           // +0x1AA0
 };
 
-// Per-wheel record, 0xC0 bytes, array at CPlayerCar+0x870.
-struct CPlayerWheel
-{
-    char  pad00[0x0C];
-    float m_0C;                     // +0x0C speed ratio
-    int   m_10;                     // +0x10
-    int   m_14;                     // +0x14
-    char  pad18[0x28 - 0x18];
-    int   m_28;                     // +0x28
-    char  pad2C[0x60 - 0x2C];
-    unsigned short m_60;            // +0x60
-    char  pad62[1];
-    char  m_63;                     // +0x63
-    char  pad64[0xC0 - 0x64];
-};
-
 // The slot-5 virtual of the racer at g_raceState.racerPool[0] (0x73A1D0): its position.
 struct CRacerPosSource
 {
@@ -79,87 +52,13 @@ struct CRacerPosSource
     virtual const CVec4 *GetPos(CVec4 *buf);        // slot 5
 };
 
-// The car's data: a non-polymorphic aligned base placed after the vptr (+0x10).
-struct CCarFields
-{
-    CMatrix       m_world;          // +0x10
-    char          pad050[0xB0 - 0x50];
-    float         m_velocityX;             // +0xB0
-    float         m_velocityY;             // +0xB4
-    float         m_velocityZ;             // +0xB8
-    float         m_BC;             // +0xBC
-    CVec4         m_direction;             // +0xC0
-    CVec4         m_angVelocity;             // +0xD0
-    CVec4         m_angMomentum;             // +0xE0
-    CVec4         m_impulse;        // +0xF0
-    CVec4         m_angImpulse;     // +0x100
-    CVec4         m_force;          // +0x110
-    CVec4         m_torque;         // +0x120
-    CVec4         m_pushOut;            // +0x130
-    char          pad140[0x198 - 0x140];
-    int           m_contactKind;            // +0x198
-    char          pad19C[0x204 - 0x19C];
-    CMatrix      *m_matrix;         // +0x204
-    char          pad208[0x20E - 0x208];
-    bool          m_atRest;            // +0x20E
-    char          pad20F[1];
-    char          m_crashed;            // +0x210
-    char          m_211;            // +0x211
-    char          m_touching;            // +0x212
-    char          pad213[0x217 - 0x213];
-    char          m_streamIndex;            // +0x217
-    char          pad218[0x870 - 0x218];
-    CPlayerWheel  m_wheels[4];      // +0x870
-    char          padB70[0x1160 - 0xB70];
-    unsigned short m_surface;          // +0x1160
-    char          pad1162[0x1169 - 0x1162];
-    signed char   m_numWheels;      // +0x1169
-    char          pad116A[0x1353 - 0x116A];
-    unsigned char m_flags1353;      // +0x1353
-    char          pad1354[0x13BC - 0x1354];
-    float         m_accelMultiplier;           // +0x13BC
-    char          pad13C0[0x13F4 - 0x13C0];
-    CPlayerRacer *m_racer;          // +0x13F4
-    char          pad13F8[0x13FC - 0x13F8];
-    unsigned char m_buttons;           // +0x13FC
-    char          pad13FD[3];
-    float         m_throttle;           // +0x1400
-    float         m_brake;           // +0x1404
-    float         m_steer;           // +0x1408
-    char          pad140C[0x1414 - 0x140C];
-    float         m_pedal;           // +0x1414
-    char          pad1418[0x1446 - 0x1418];
-    bool          m_boostStart;           // +0x1446
-    char          pad1447[0x144C - 0x1447];
-    float         m_144C[4];        // +0x144C
-    char          pad145C[0x1468 - 0x145C];
-    float         m_finalDrive;           // +0x1468
-    char          pad146C[0x149C - 0x146C];
-    float         m_engineSpeed;           // +0x149C
-    char          pad14A0[0x14C8 - 0x14A0];
-    int           m_gear;           // +0x14C8
-    char          pad14CC[0x1524 - 0x14CC];
-    int           m_powerslide;           // +0x1524
-    char          m_1528;           // +0x1528
-    char          pad1529[0x1550 - 0x1529];
-    CPlayerInput *m_input;          // +0x1550
-    bool          m_1554;           // +0x1554
-
-
-    void ZeroForces()
-    {
-        m_impulse = CVec4(_mm_setzero_ps());
-        m_angImpulse = CVec4(_mm_setzero_ps());
-        m_force = CVec4(_mm_setzero_ps());
-        m_torque = CVec4(_mm_setzero_ps());
-        m_pushOut = CVec4(_mm_setzero_ps());
-    }
-};
-
-// A car in the race.
+// A car in the race. The members up to +0x1550 are CCarFields' (vehicle/carfields.h).
 class CPlayerCar : public CCarFields
 {
 public:
+    CPlayerInput *m_input;          // +0x1550
+    bool          m_1554;           // +0x1554
+
     // The virtual functions have no bodies under these names. A car's table is one of those in vehicle/cartables.h
     // (local player 0x3B1160, AI 0x3B1240, network player 0x3B1138), which also holds the AI's and the network
     // players' versions (CAICarSlots, CNetworkCarSlots).

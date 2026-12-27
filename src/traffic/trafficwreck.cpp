@@ -391,14 +391,14 @@ float CGearbox::Step(float pedal, float wheel, int boost, int autoBox)
             limit *= 1.05f;
     }
     float load;
-    if (m_result >= limit - 0.001f) {
+    if (m_engineSpeed >= limit - 0.001f) {
         if (revCur == revMax && !boost) {
             if (gear == 0)
                 revCur = revMax - rng.Float() * revMax * 0.1f;
             else
                 revCur = (revMax - rng.Float() * 50.0f) - 70.0f;
         }
-        m_result -= 20.0f;
+        m_engineSpeed -= 20.0f;
         pedal = (w / limit) * -1.0f;
         if (pedal > 0.0f)
             pedal = 0.0f;
@@ -419,18 +419,18 @@ float CGearbox::Step(float pedal, float wheel, int boost, int autoBox)
             dn = 8.0f;
             up = boost ? 45.0f : 15.0f;
         }
-        if (up + m_result < w)
-            m_result = up + m_result;
-        else if (w < m_result - dn)
-            m_result = m_result - dn;
+        if (up + m_engineSpeed < w)
+            m_engineSpeed = up + m_engineSpeed;
+        else if (w < m_engineSpeed - dn)
+            m_engineSpeed = m_engineSpeed - dn;
         else
-            m_result = w;
+            m_engineSpeed = w;
         float mph = m_owner->m_speed * 2.2369363f;
-        if (m_result < idle || mph < 1.0f) {
+        if (m_engineSpeed < idle || mph < 1.0f) {
             static float g_engineIdleTune[2] = { 16.0f, 0.1f };     // 0x0041A4F8 (.data): idle jitter, idle margin
-            if (m_result <= idle + g_engineIdleTune[1]) {
+            if (m_engineSpeed <= idle + g_engineIdleTune[1]) {
                 float r = RandStep(&rng);
-                m_result = r * g_engineIdleTune[0] + idle;
+                m_engineSpeed = r * g_engineIdleTune[0] + idle;
             }
             if (pedal <= 0.0f && (m_gear == 1 || m_gear == -1 || m_manual != 0)) {
                 m_gear = 0;
@@ -439,16 +439,16 @@ float CGearbox::Step(float pedal, float wheel, int boost, int autoBox)
             }
         }
     }
-    if (m_result < m_knee1)
-        load = (m_result / m_knee1 + 1.0f) * 0.5f;
-    else if (m_knee2 < m_result)
-        load = ((limit - m_result) / (limit - m_knee2)) * 0.25f + 0.75f;
+    if (m_engineSpeed < m_knee1)
+        load = (m_engineSpeed / m_knee1 + 1.0f) * 0.5f;
+    else if (m_knee2 < m_engineSpeed)
+        load = ((limit - m_engineSpeed) / (limit - m_knee2)) * 0.25f + 0.75f;
     else
         load = 1.0f;
     if (autoBox)
         load = 2.0f;
     if (m_gear == -1)
-        load = (limit - m_result) / limit;
+        load = (limit - m_engineSpeed) / limit;
     if (boost) {
         CCarView *car = m_owner;
         if (car->m_speed * 2.2369363f < At<float>(car, 0x13D4)) {
@@ -467,7 +467,7 @@ float CGearbox::Step(float pedal, float wheel, int boost, int autoBox)
 
 // FUNCTION: 0x00121b50
 // The lowest gear that keeps the engine below its limit at car speed x (y is the wheels' radius, probably), and the engine
-// speed there in m_result. The callers (0x105AA0, 0x1204C0) store the gear. a and b are not used.
+// speed there in m_engineSpeed. The callers (0x105AA0, 0x1204C0) store the gear. a and b are not used.
 int CGearbox::Select(float a, float b, float x, MATCH_VOLATILE float y)   // MATCH_VOLATILE: must be read again in the else
 {
     float limit = m_limit * 0.10471976f;
@@ -483,6 +483,6 @@ int CGearbox::Select(float a, float b, float x, MATCH_VOLATILE float y)   // MAT
     } else {
         v = y;
     }
-    m_result = v;
+    m_engineSpeed = v;
     return i;
 }

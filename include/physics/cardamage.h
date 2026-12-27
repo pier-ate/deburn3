@@ -180,7 +180,8 @@ struct SCarDamage
     unsigned char  wheelState[6];       // +0x4AC per wheel, 3 = gone (0x125CF0, 0x125E20; reset loop of 6)
     unsigned char  partState[CAR_MAX_PARTS]; // +0x4B2 per part (EPartState; 0x12A8B0, 0x12D640, 0x11C490)
     int            wheelTimer[6];       // +0x4B8 zeroed with wheelState (0x12FEE0)
-    char           pad4d0[0x500 - 0x4D0];
+    char           pad4d0[0x4E8 - 0x4D0];
+    float          wheelSpinRate[6];    // +0x4E8 rad/s (0x123FD0)
     CMatrix        partResult[8];       // +0x500 identity on reset; PosePart 0x128FE0 writes [part]
     CMatrix        partInput[8];        // +0x700 from the model; the box corners of 0x130C80 are rows of
                                         //        these (+0x720 = [0].row1, +0x7F0 = [3].row3 ...)
@@ -209,7 +210,11 @@ struct SCarDamage
     int            looseParts;              // +0x1024 (0x122830, 0x125AC0)
     int            gear;              // +0x1028 (0x11C720)
     int            engineRpm;              // +0x102C (0x11C720)
-    unsigned char  m_1030[4];           // +0x1030 (0x11C720)
+    // The state of the drive, copied from the car by 0x11C720.
+    char           inAir;               // +0x1030
+    char           boosting;            // +0x1031
+    char           powersliding;        // +0x1032
+    char           boostStart;          // +0x1033
 };
 CARDAMAGE_OFFSET_CHECK(SCarDamage, fx, 0x300);
 CARDAMAGE_OFFSET_CHECK(SCarDamage, heat, 0x49C);
@@ -223,7 +228,8 @@ CARDAMAGE_OFFSET_CHECK(SCarDamage, partF90, 0xF90);
 CARDAMAGE_OFFSET_CHECK(SCarDamage, partTargetTime, 0x100C);
 CARDAMAGE_OFFSET_CHECK(SCarDamage, level, 0x1014);
 CARDAMAGE_OFFSET_CHECK(SCarDamage, partFlags, 0x101C);
-CARDAMAGE_OFFSET_CHECK(SCarDamage, m_1030, 0x1030);
+CARDAMAGE_OFFSET_CHECK(SCarDamage, inAir, 0x1030);
+CARDAMAGE_OFFSET_CHECK(SCarDamage, wheelSpinRate, 0x4E8);
 
 // ---------------------------------------------------------------------------------------------------------
 // One wheel (0xC0 bytes, four from car+0x820). The fx code (0x1807C0 FxWheelEffect, SFxWheelRec in

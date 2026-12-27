@@ -55,7 +55,7 @@ struct CCarSimSlot
     }
 };
 
-// The 0x1040-byte simulation state a car points to at +0xCC4 (CVehicle::m_partState); 0x118E30 saves it into
+// The 0x1040-byte simulation state a car points to at +0xCC4 (CVehicle::m_damage); 0x118E30 saves it into
 // the car at +0x3A80 before a step and 0x119C00 restores it. The layout comes from the game's copy (0x118E60),
 // so the members are named by offset only. The same block as SCarDamage in physics/cardamage.h; CCarPartState
 // (entitytable.h) and CPartState (crashprops.h) are partial views of it.
