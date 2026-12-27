@@ -28,7 +28,10 @@ CHECKS = collections.OrderedDict([                      # name: (what the reader
                re.compile(r"\b(?:[A-Za-z]\w*_)?(?:[Ff]unc|sub|vt|Mvp\w*)_[0-9A-Fa-f]{4,8}\w*|\bg_\w*?[0-9A-F]{6}\w*\b|::(?:V|Slot)\d+\b|\b(?:V|Slot)\d+\s*\("))),
     ("members", ("fields named by offset", re.compile(r"\bm_[0-9A-Fa-f]{2,5}\b(?!\s*\()|\b(?:field|unk)_?[0-9A-Fa-f]{1,5}\b"))),
     ("raw offsets", ("memory read through a cast and a number", re.compile(
-        r"\*\s*\(\s*(?:const\s+)?[\w:]+(?:\s+\w+)?\s*\*+\s*\)\s*\(+[^;\n]{0,80}\+\s*(?:0x[0-9A-Fa-f]+|\d+)|\bRawAt<[^>]*>\([^,]+,\s*(?:0x|\d)"))),
+        r"\*\s*\(\s*(?:const\s+)?[\w:]+(?:\s+\w+)?\s*\*+\s*\)\s*\(+[^;\n]{0,80}\+\s*(?:0x[0-9A-Fa-f]+|\d+)"
+        r"|\(\s*(?:const\s+)?(?:unsigned\s+)?(?:char|BYTE)\s*\*\s*\)[^;\n]{1,80}\+\s*(?:0x[0-9A-Fa-f]+|\d+)\b"
+        # our own accessors for the same thing: RawAt<int>(p, 0x40), Raw<int>(0x40), NET_FIELD(int, 0x5dc), RAWF(p, 0x40) ..
+        r"|(?<!define )\b(?:FAT|N?RAWF?|\w+_(?:AT|FIELD|RAW)|\w*Raw(?:At)?|(?:Traf|Float|Int|Byte)?At)(?:<[^>]*>)?\([^;\n]{0,60}?(?:0x[0-9A-Fa-f]+|\b\d+)"))),
     ("work notes", ("the matching diary in a comment", None)),
 ])
 AREAS = {"cg1": "Criterion engine", "eaonline": "EA online SDK", "renderware": "RenderWare", "ai": "AI drivers", "hud": "HUD", "fx": "Effects", "net": "Network play",
