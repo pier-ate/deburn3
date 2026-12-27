@@ -578,7 +578,9 @@ class Step:
     def edge(self, v, g):
         """Does an address at the edge of an object fit the game's g: behind its end, or a table's start less a few elements? (q29x) A loop over a table
         ends at the field it walks along, up to an element behind the end (0x386B94 = end of g_flareGhostTab + 4), and D3D's SetTextureState reads
-        _D3DDIRTYFROMTEXTURESTATE - 0x118 (0x3553C1)."""
+        _D3DDIRTYFROMTEXTURESTATE - 0x118 (0x3553C1). Among the variables without a value in the file (g behind RAW_END) an element can be large: the loop
+        over RenderWare Audio's two stream headers ends 0x3000 behind them (0x2023E3). There the block in front that lies at the same distance must be
+        larger than the way behind its end."""
         for k in range(1, 0x84):
             d = self.cover.at(v - k)
             if d != FREE and v + d == g:
@@ -587,7 +589,7 @@ class Step:
             d = self.cover.at(v + k)
             if d != FREE and v + d == g:
                 return True
-        return False
+        return g >= RAW_END and any(b <= v < b + min(b - a, 0x4000) for a, b, d in self.cover.runs() if v + d == g)
 
     def same_constant(self, code, i, v, g):
         """Does an instruction read a constant of ours at v whose equal the game reads at g? (One value has several addresses: a file's own constant, the
@@ -734,7 +736,7 @@ class Step:
             t, g = self.to_game(v), expect.get(a)
             va = s[2] + a - s[0] + exe.base + self.shift
             if g is not None and t != g:
-                if self.in_areas(v) and self.edge(v, g):
+                if (self.in_areas(v) or g >= RAW_END) and self.edge(v, g):       # the end of the last variables may lie behind our .data
                     t, self.edges = g, self.edges + 1
                 elif self.same_constant(s[3], a - s[0], v, g):
                     self.equal.append((va, v, t, g))

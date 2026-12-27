@@ -115,6 +115,11 @@ f.cover.set(108, 8, 1000)
 assert f.edge(108, 1008) and f.edge(112, 1012) and f.edge(116, 1016) and not f.edge(108, 1012) and not f.edge(112, 1112 + 4)
 f.cover.set(180, 8, 900)
 assert f.edge(140, 1040) and not f.edge(141, 1040)
+f = Fake()                              # a large element behind the end (0x2023E3): only without a value in the file, and not further than the block is long
+f.cover = p.Cover([(0, 0x2000)])
+for g0, far, there in ((p.RAW_END, 0x500, True), (p.RAW_END, 0x601, False), (0x3C8000, 0x500, False)):
+    f.cover.set(0, 0x600, g0)
+    assert f.edge(0x600 + far, g0 + 0x600 + far) is there
 f = Fake()                              # as many for the name as against it: the name stays
 f.cover.set(100, 8, 900)
 assert f.overrule([(100, 108, 1000, "a")], {100: 1000, 104: 1004, 106: 1050}) == []
