@@ -673,7 +673,7 @@ void CSfxPlayer::PlayBack()
 // FUNCTION: 0x001414c0
 void CSfxPlayer::PlayGTurn()
 {
-    SfxPlayInline(m_frontEndBank, 0x735FBF1658400000ui64, g_k387C04, 1.0f, false, 0.0f);   // GTURN
+    SfxPlayInline(m_frontEndBank, 0x735FBF1658400000ui64, kPoint06, 1.0f, false, 0.0f);    // GTURN
 }
 
 // FUNCTION: 0x001414f0

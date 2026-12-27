@@ -1376,9 +1376,9 @@ float CPartFx::GetPairAngle(float scale, unsigned char squash, float *zOut, floa
                                  &g_partAngleAxis);
     int pairOff = idxB * 0x80;
     CVec4 posePt = Vec4Add(DAMAGE_AT(const CVec4, m_pose, pairOff, partPairB[0].row[3]),
-                           DAMAGE_AT(const CVec4, m_pose, pairOff, partPairB[1].row[3])) * g_k3B1684;
+                           DAMAGE_AT(const CVec4, m_pose, pairOff, partPairB[1].row[3])) * kHalf;
     CVec4 modelPt = Vec4Add(MODEL_AT(CVec4, m_model, pairOff, pairRest[0].row[3]),
-                            MODEL_AT(CVec4, m_model, pairOff, pairRest[1].row[3])) * g_k3B1684;
+                            MODEL_AT(CVec4, m_model, pairOff, pairRest[1].row[3])) * kHalf;
     posePt.v = TransformPoint(*(const CMatrix *)((char *)m_pose + poseOff), posePt).v;
     modelPt.v = TransformPoint(*(const CMatrix *)((char *)m_model + modelOff), modelPt).v;
     const CVec4 &pivot = DAMAGE_AT(const CVec4, m_pose, idxA * 0x40, partBase[0].row[3]);

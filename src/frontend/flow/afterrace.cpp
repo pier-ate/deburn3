@@ -219,7 +219,7 @@ __declspec(noinline) void CB3OnlineEndOfRaceState::AddRaceTimes(void *screen, bo
                 continue;
             SNetSlot *slot = FindSlotOf(pl);
             if (slot && slot->hasResult && !slot->resultShown) {
-                *(SPeerMsgWords *)msg = *(SPeerMsgWords *)&slot->m_14;
+                *(SPeerMsgWords *)msg = *(SPeerMsgWords *)&slot->m_tag;
                 msg[13] = (int)(&slot->id + 1);
                 net->GetGameModeScore(slot->id, &g_localFinishedScore, &out);
                 ((CPeerScreenView *)screen)->Post(msg);
@@ -261,7 +261,7 @@ __declspec(noinline) void CB3OnlineEndOfRaceState::AddRaceTimes(void *screen, bo
                 continue;
             SNetSlot *slot = FindSlotOf(pl);
             if (slot && slot->hasResult && !slot->resultShown) {
-                *(SPeerMsgWords *)msg = *(SPeerMsgWords *)&slot->m_14;
+                *(SPeerMsgWords *)msg = *(SPeerMsgWords *)&slot->m_tag;
                 msg[13] = (int)(&slot->id + 1);
                 net->GetGameModeScore(slot->id, blk, &out);
                 ((CPeerScreenView *)screen)->Post(msg);

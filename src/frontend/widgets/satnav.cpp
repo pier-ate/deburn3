@@ -2181,7 +2181,7 @@ void CB3SatNavComponent::UpdateTrackIcons()
     g_frontEnd.m_232 = true;
     if (t > 0.6f && t < 0.8f && g_sfx.m_busy == 0) {
         g_sfx.m_busy = 8;
-        SfxPlayInline(g_sfx.m_frontEndBank, 0x7C84FFF9FF6B8A00ui64, g_k3A69B4, 1.0f, false, 0.0f);
+        SfxPlayInline(g_sfx.m_frontEndBank, 0x7C84FFF9FF6B8A00ui64, kFifth, 1.0f, false, 0.0f);
     }
 }
 

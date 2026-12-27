@@ -912,8 +912,8 @@ void __stdcall SpawnCrashSmokeTrail(CB3EffectsManager *fxArg, SFxCrashCarEx *car
         p.z = k;
         p = TransformPoint(m, p);
         CVec4 d = m.row[0] * (q[0].x - q[1].x);
-        p.v = _mm_add_ps(p.v, (d * g_k3B1B54).v);
-        d *= g_k3A5600;
+        p.v = _mm_add_ps(p.v, (d * kJustBelowTenth).v);
+        d *= kPoint8;
         p.y -= car->def->block->m_wheelScale * 0.5f;
         float h = car->dmg->groundDist + m.row[3].y - p.y;
         CVec4 vel;
@@ -974,7 +974,7 @@ void SFxCrashCarEx::UpdateEffects(CB3EffectsManager *fx)
     else
         SpawnDamageSteam(racer, fx, &pts);
     // racer->m_carHealth < 0.1f (0x3A69C4); must be the intrinsic compare, not a plain `<`.
-    if (_mm_comigt_ss(_mm_set_ss(g_k3A69C4), _mm_set_ss(racer->m_carHealth))) {
+    if (_mm_comigt_ss(_mm_set_ss(kTenth), _mm_set_ss(racer->m_carHealth))) {
         FxWheelLineSparks(fx, this);
         SpawnCrashSmokeTrail(fx, this);
     }

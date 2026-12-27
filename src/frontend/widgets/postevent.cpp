@@ -917,7 +917,7 @@ CFeSpriteDef * __stdcall FeFindRowSource(int flag, int mode, bool *found)
     SNetSlot *recB = 0;
     if (net) {
         CB3StageLogic *gm = g_game.current->mode;
-        if (gm->GetOnlineGameModeType() == 4 && (!NetAllPlayersFinished() || !((CModeCStates *)g_game.current->mode)->m_73)) {
+        if (gm->GetOnlineGameModeType() == 4 && (!NetAllPlayersFinished() || !((CModeCStates *)g_game.current->mode)->m_resultsSent)) {
             recA = 0;
             res = 0;
         } else if (mode == 1) {
@@ -1415,7 +1415,7 @@ CFeSpriteDef * __stdcall FeFindRowSprite(int index, CB3PostEventComponent *w, un
     int v;
     if (net) {
         CB3StageLogic *gm = g_game.current->mode;
-        if (gm->GetOnlineGameModeType() == 4 && (!NetAllPlayersFinished() || !((CModeCStates *)g_game.current->mode)->m_73)) {
+        if (gm->GetOnlineGameModeType() == 4 && (!NetAllPlayersFinished() || !((CModeCStates *)g_game.current->mode)->m_resultsSent)) {
             recA = 0;
             res = 0;
         } else if (mode == 1) {
@@ -2970,7 +2970,7 @@ void CB3PostEventComponent::UpdateSummary(int arg)
             }
             if (f2 > 0.0f && b2 == 0.0f) {
                 if (m_page == 6)
-                    SfxPlayInline(g_sfx.m_frontEndBank, 0xA8B667C926300000ui64, 1.0f, 1.0f, false, g_k3A69B4);
+                    SfxPlayInline(g_sfx.m_frontEndBank, 0xA8B667C926300000ui64, 1.0f, 1.0f, false, kFifth);
                 else
                     SfxPlayInline(g_sfx.m_frontEndBank, 0xA8C6907927500000ui64, 0.6f, 1.0f, true, 0.0f);
             }

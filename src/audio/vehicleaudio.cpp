@@ -340,7 +340,7 @@ void CVehicleSound::Update(int a)
     const CRacerUC *r = (const CRacerUC *)racer;
     self->m_layers.Update(racer);
     if (1.0f > self->m_boostInGain)
-        self->m_boostInGain += g_timeStep * g_k3A69B4;
+        self->m_boostInGain += g_timeStep * kFifth;
     if (r->m_boosting) {
         StartBoostSound(self, racer);
         UpdateBoostSound(racer, self);
@@ -368,7 +368,7 @@ void CVehicleSound::Update(int a)
         }
     }
     if (r->m_kind == 0 && r->m_boostStart) {
-        if (Abs(r->m_startTime - g_worldTime) < g_k3A7ED8) {
+        if (Abs(r->m_startTime - g_worldTime) < kHundredth) {
             self->m_boostSoundEnd = g_worldTime + 1.2f;
             StartBoostSound(self, racer);
         }

@@ -1535,7 +1535,7 @@ bool CMusicPlayer::PrepareStep(int a)
     case 6: case 0x17: {
         mp->StopAll();
         unsigned r = g_rand4A1BE0.Int();
-        IMPL->m_djWait = (float)r * g_breakerRandScale * g_k3A7F34 + krMusicWaitSeconds;
+        IMPL->m_djWait = (float)r * g_breakerRandScale * kTen + krMusicWaitSeconds;
         if (IMPL->m_musicEnabled && mp->m_state) {
             if (a == 5)
                 IMPL->m_songFlags |= SONGF_PAUSED;
