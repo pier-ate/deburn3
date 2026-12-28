@@ -320,7 +320,7 @@ extern float g_camDropMaxTour;          // 0x003F7138 (45.0)
 // Re-seeds the rig from its subject: mode 0 takes the subject's eye (SubjectEye), other modes its live
 // position; the look point and the rig position follow, and the rig is dropped onto the ground (the key
 // line in mode 0 when m_onKeyLine is set, snapped otherwise); in mode 1 the drop below the key line is capped
-// (45 for the 100th vehicle of the tour, 25 otherwise).
+// (45 for the last of the 100 crash events, 25 otherwise).
 #pragma inline_depth()
 void CCamRig::Refresh()
 {

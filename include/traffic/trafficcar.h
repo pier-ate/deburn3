@@ -26,7 +26,7 @@ struct CTrafficRoute
     unsigned char m_owner;              // +0x40 vehicle that claimed this car's lane slot, 0xFF = none
     unsigned char m_path;               // +0x41
     char          m_pad42[0x45 - 0x42];
-    unsigned char m_ahead;                 // +0x45 next car on the lane, 0xFF = none
+    unsigned char m_ahead;                 // +0x45 the car that FOLLOWS on the lane, 0xFF = none
     unsigned char m_state;              // +0x46
     char          m_pad47;
     unsigned char m_exitOffset;         // +0x48 probably: points left to the exit (CRoadNode::PickOffset), 0 = stays on the road

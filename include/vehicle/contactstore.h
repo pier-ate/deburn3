@@ -1,5 +1,6 @@
 // The shared contact list every car's m_contacts (+0x200) starts with: the head and, behind it, the room for 64 triangles and their
-// surface ids. Must stay one object with constructed vectors, which places it among the start-up objects at 0x5A3AA0.
+// surface ids. "Rumble" in its name and in g_rumblePoolA/B is a mistake.
+// Must stay one object with constructed vectors, which places it among the start-up objects at 0x5A3AA0.
 #ifndef VEHICLE_CONTACTSTORE_H
 #define VEHICLE_CONTACTSTORE_H
 

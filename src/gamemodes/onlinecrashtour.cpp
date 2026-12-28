@@ -1,5 +1,6 @@
-// The online race (CB3OnlineCompCrashLogic): its state machine (m_state) from the start line to the results and the way back to the lobby
-// or on to the next event. Net session 0x572980.
+// The competitive online crash mode (CB3OnlineCompCrashLogic): all players crash at the same time, each for a score of their own.
+// Its state machine (m_state) runs from loading the track to the results and the next round. What the online modes share is in
+// onlinemode.cpp.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -97,9 +98,11 @@ bool CB3OnlineCompCrashLogic::Prepare()
 }
 
 // FUNCTION: 0x00027de0
-// The mode's state machine (per frame): the online flow of 0x3A9280. States: 0 start, 1 music up, 2 net
-// clock, 3/4 owner/guest sync, 5 idle lobby, 6 racing, 7 front end ready, 9 saved block, 10 owner tells the
-// guests, 11 wait for every guest, 12 lap check, 13 wait again, 15 leave, 16 load the next screen, 17 done.
+// The mode's state machine (per frame). Before the run: 0 start, 1 load the track, 2 start the clock synchronisation,
+// 3 (owner of the game) or 4 (the others) agree on the start time, 5 wait for it. 6 is the run. After it: 7 send my result,
+// 9 wait for everybody's, 10 tell the others that I have them all, 11 wait until they do, 12 (owner) the results are up:
+// Continue orders the next round if one is left, 14 the others wait for that order, 13 wait until the order has arrived,
+// 15 start the round, 17 over. 16 leaves for the menus. In 5, OnQuit leads on to 6.
 // The loops' player count `n` must stay read once.
 void CB3OnlineCompCrashLogic::Update()
 {

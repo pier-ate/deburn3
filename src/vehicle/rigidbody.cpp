@@ -109,7 +109,7 @@ extern inline float __stdcall ContactImpulse(CImpulseBody *car, const CVec4 *nor
 }
 
 // ---- 0x1068A0: resets one 0x4E0-byte slot record (the 0x40-entry array walked by 0x110280) ----
-// Sibling of ResetRumbleSlot (0x119F40, playercarrumble.cpp) with the +0x220 block set to the unit axes.
+// Sibling of ResetRumbleSlot (0x119F40, propphysics.cpp) with the +0x220 block set to the unit axes.
 struct CRumbleSlot;
 bool __stdcall PrepareCollidingBody(CRumbleSlot *s);     // 0x00109270
 #include "vehicle/contactstore.h"       // g_rumbleHead 0x005A3AA0
@@ -1050,7 +1050,7 @@ void CVehicle::SetInertia(float a, float b, float c)
 }
 
 // ---- 0x109270: resets the rigid body of a car, a loose part or a crash object ----
-// The layout is the first 0x219 bytes shared by CRumbleSlot (playercarrumble.cpp), CRumbleSlotB and CCrashObj.
+// The layout is the first 0x219 bytes shared by CRumbleSlot (propphysics.cpp), CRumbleSlotB and CCrashObj.
 struct CBodyReset
 {
     char          pad00[0x10];

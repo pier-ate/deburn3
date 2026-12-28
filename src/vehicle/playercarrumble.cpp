@@ -1192,7 +1192,7 @@ static inline CVec4 MvpAdd(const CVec4 &a, const CVec4 &b) { CVec4 r; r.v = _mm_
 // +0x88C/+0x890 model scale, +0x894 rest height, +0x8D0 surface id, +0x8D2 bump flag, +0x8D3 contact,
 // +0x8D4 impulse flag). Per-axle tuning: +0xCA4 damping, +0xCA8 stiffness, +0xCAC travel (front), +0xCB4..+0xCBC (rear).
 void __stdcall GetCrashingDrivingControls(CVehicle *car);            // 0x00118410 (vehicle/localplayercar.cpp)
-#define g_envSlotValue IN_OBJECT(g_world, 0x1269e8, int (*)[])  // 0x007353E8 (world/worldenv.h) per racer slot: the finish kind (2, 3: crash finishes)
+#define g_envSlotValue IN_OBJECT(g_world, 0x1269e8, int (*)[])  // 0x007353E8 (world/worldenv.h) per racer slot: the kind of the crash ramp nearest to the car
 bool IntersectSegmentTriangle(const CVec4 *seg, const CVec4 *v0, const CVec4 *v1, const CVec4 *v2,
                               float *t, float *u, float *v);  // 0x001B2230 (src/cg1/math/intersection.cpp)
 // CVehicle::CrashStep (0x123000) must be called directly from StepPhysics and PoolCarUpdate (trafficwreck.cpp), not through a
@@ -2494,7 +2494,7 @@ static __forceinline float MvpLimitYaw(float target, float yaw, float lim)
 
 // FUNCTION: 0x0011D460 ApplyDrivingForces
 // The driving forces of one physics step. In the air (no wheel of the first four on the ground): four damping probes along
-// the car's length and the air time. Slow (below +0x13AC mph) or in reverse: the bicycle model 0x11C7C0. Otherwise a slip
+// the car's length and the air time. Slow (below +0x13AC mph) or in reverse: CPlayerCar_TyreBicycle (0x11C7C0). Otherwise a slip
 // model per wheel (the front ones in the steered frame), the powerslide's yaw control, and at the end gravity turned to
 // the car's up row.
 //
@@ -2911,8 +2911,8 @@ usePlayerSlot:
     car->StartRaceCarCrashing(table, zeroB, ((CVehicle *)car)->m_racer->progress.slot, zeroA);
 }
 
-// True (and `half` set) when the physics runs as two half steps: the normal race state, and state 2 in the two
-// slow-motion modes. The early return must stay.
+// True (and `half` set) when the physics runs as two half steps: for a player at this console, and for network players in the
+// two online crash modes that run at 30 frames a second (g_modeA, g_modeB). The early return must stay.
 static __forceinline bool StepsInHalves(CCarSlot9Base *car, bool &half)
 {
     if (car->m_racer->progress.kind == 0)
@@ -2926,10 +2926,10 @@ static __forceinline bool StepsInHalves(CCarSlot9Base *car, bool &half)
 }
 
 // FUNCTION: 0x0011be50 ?StepPhysics@CCarSlot9Base@@
-// The car's physics step (dt as float bits). A crashed car runs the crash step 0x121560/0x123000. Otherwise: contacts
-// (0x11BC60), input (slot 9), the light/brake flags of the model, then one step (two half steps in the normal race
-// state, restoring the wheel positions) of drive, body contact, wheel contacts, suspension and integration; loose
-// parts, the definition copy, and the finish checks of the crash modes. A car on its side crashes.
+// The car's physics step (dt as float bits). A crashed car only idles its engine and runs CrashStep. Otherwise: the triangles of
+// the world near the car, the controls (GetDrivingControls), the lights, then one step (StepsInHalves: two half steps) of
+// drive, body contact, wheel contacts, suspension and integration; then the parts that hang loose. A car that lies on its side
+// or roof crashes. In the crash modes so does a car that has taken off from a crash ramp (surface 0x26).
 void CCarSlot9Base::StepPhysics(int arg)
 {
     float &dt = *(float *)&arg;         // must work on the argument itself, not on a copy
@@ -3184,11 +3184,11 @@ static __forceinline CCarView *CrashFindWheel(CCarView *car, int wheel)
 }
 
 // FUNCTION: 0x00123000 ?CrashStep@CVehicle@@QAEXM@Z
-// The wreck step of a crashed car: wheel/part damage states (0x4AC wheels, 0x4B2 parts; detach, AddBodyPart),
-// quadratic air drag on +0xF0, then one step (two half steps in the 0x4D4FFC/0x4D5070 modes with 0x5A3759 set):
-// damping of the spin/velocity, the settle test (slow, low spin, resting on wheels or on a face for more than
-// 0x3EBF88 frames: +0x20E set, car alarm), else the rigid-body step 0x123FD0; the integration 0x109560; finally the
-// broken-part steps 0x126520.
+// The physics step of a crashed car. Air drag; parts and wheels that are worn enough hang loose (state 2), then come off;
+// steering while the front wheels are whole. Then one step (two half steps in the two online crash modes at 30 frames a
+// second): spin and speed die down, and a car that is slow, hardly spins and rests on its wheels or on a face for more than
+// g_crashSettleFrames comes to rest (m_atRest, and the alarm goes off); any other goes on (UpdateSuspension). Last, the
+// parts that hang loose swing.
 void CVehicle::CrashStep(float dt)
 {
     CVehicle *c = this;

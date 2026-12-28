@@ -1,5 +1,5 @@
 // What the racers of a race have in common: the car model and its driver. The classes are CB3PlayerCar (table
-// 0x3B11A0, a local player), CB3NetworkCar (0x3B11C8, probably a network player) and CB3AICar (0x3B1204, the AI).
+// 0x3B11A0, a local player), CB3NetworkCar (0x3B11C8, a player on another console) and CB3AICar (0x3B1204, the AI).
 // Slots 0 to 2 are overridden in every one of them and called qualified from there; they must stay virtual.
 // Slots 3, 5 and 6 are inherited by 0x3B11C8 and 0x3B1204, slots 8 and 9 by 0x3B1204 and 0x3B11A0.
 #ifndef VEHICLE_MODELBASE_H

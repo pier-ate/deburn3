@@ -26,7 +26,7 @@ struct CRoadDistance
 // The points and nodes of a road segment, in driving order.
 struct CRoadTrack
 {
-    void          *m_points;            // +0x00 (read by 0x174740)
+    void          *m_points;            // +0x00 the edges of the road, two point numbers for each node (CAILaneLink)
     const CRoadDistance *m_distances;   // +0x04 one for each node
     CRoadNode     *m_nodes;             // +0x08
     unsigned short m_count;             // +0x0C
@@ -71,8 +71,9 @@ struct CRoadSeg
     CRoadSeg *FollowLink(unsigned short *node, int link);        // 0x1750C0 (this=ECX, node and link on the stack; ret 8)
     float     LateralOffset(CVec4 *pos, unsigned short node);       // 0x174AF0 (this=EAX, pos and node on the stack; ret 8; result XMM0)
     int       LanesAreSideBySide(unsigned short from, CAIPlanner *pl, unsigned short to);  // 0x178310 (this=ECX, from=EDX; pl, to on the stack; ret 8)
-    // 0x174050 (ai/aiplanner): node=ECX, this=EDX, ctx on the stack (ret 4); mask of the lane edges the position ctx
-    // is beyond. Must stay a member without a calling convention: the callers set up node before this.
+    // 0x174050 (ai/ailane): node=ECX, this=EDX, ctx on the stack (ret 4); mask of the lane edges the position ctx (a CVec4)
+    // is beyond. "Key" here and in KeyLookup is a node of the road.
+    // Must stay a member without a calling convention: the callers set up node before this.
     unsigned  KeyNodeFlags(unsigned short node, CKeyCtx *ctx);
     // 0x18E2F0 (vehiclemodel): node=ECX, this=EDX, self/flag/outSeg/outNode on the stack (ret 0x10); the
     // first free node past `node` (link 1 when !flag, link 0 when set). Must stay a member without a calling

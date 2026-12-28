@@ -217,7 +217,7 @@ void CModeCOnline::OnPostCrashReset(CCarEntity *car)
 }
 
 // FUNCTION: 0x00029df0 ?OnTakedown@CModeCOnline@@UAEXPAUCRacer@@0@Z
-// Slot 23 of the group C modes: the race-event bookkeeping, then the boost bar steps up a level
+// Slot 23 of the online modes: the race-event bookkeeping, then the boost bar steps up a level
 // (at the top level it is filled and an award is posted instead) and earns boost for the event.
 // CBoostBar::Add (0x17A530) is inlined for the 720-unit earning, so it is written out.
 void CModeCOnline::OnTakedown(CRacer *a, CRacer *b)
@@ -338,7 +338,7 @@ void CModeCOnline::BeginCountdownSync()
 }
 
 // FUNCTION: 0x0002a180 ?UpdateWaitInitCountdownHost@@YG_NPAVCModeCOnline@@@Z
-// Per-frame lobby step of an online group C mode: the host answers the clients' clock requests and a
+// Once per frame before the start, on the game owner's machine: the host answers the clients' clock requests and a
 // client syncs to the host, the player list is checked, and once everyone said hello (or the wait
 // timed out) every player gets a start message with the common timeout. Returns whether to go on.
 bool __stdcall UpdateWaitInitCountdownHost(CModeCOnline *mode)
@@ -440,8 +440,8 @@ waiting :
 }
 
 // FUNCTION: 0x0002a440 ?UpdateWaitInitCountdownClient@@YG_NPAVCModeCOnline@@@Z
-// Per-frame online upkeep of a group C mode. Until the mode has flagged itself (m_helloSent) the host side
-// answers the clients' clock requests and a client syncs its clock to the host; then, when the clock
+// Once per frame before the start, on the machines that do not own the game. Until the mode has flagged itself
+// (m_helloSent) the host side answers the clients' clock requests and a client syncs its clock to the host; then, when the clock
 // is stable and nothing has been heard for a second, the host is pinged once. Returns whether
 // the front end's flag is up and keeps m_raceStartTime in step with it.
 bool __stdcall UpdateWaitInitCountdownClient(CModeCOnline *mode)
@@ -492,8 +492,8 @@ bool CModeCOnline::UpdateWaitCountdown()
     return false;
 }
 
-// The online players' input record (g_onlinePlayers, stride 0x188): the pad it reads and the time
-// a stick last moved.
+// The online players' input record (g_onlinePlayers, stride 0x188): the pad it reads and the time it was last used. `stick`
+// is really the pause button, with b31 and b15 for down now and down before.
 struct SOnlinePad
 {
     char  pad00[8];

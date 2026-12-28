@@ -20,7 +20,7 @@ struct CSnapHeader                      // 0x60 bytes, sent as-is
     int        state;                   // +0x04
     int        f08;                     // +0x08
     int        numLocal;                // +0x0C
-    int        numRemote;               // +0x10
+    int        numRemote;               // +0x10 computer drivers (CRaceState::numRemote)
     unsigned   size;                    // +0x14 payload bytes
     int        trackLo, trackHi;                // +0x18
     __int64    sessionId;               // +0x20

@@ -1,4 +1,4 @@
-// The ten milestones of the profile and the texts for the number of a cup.
+// The ten milestones of the profile and the map's text for each crash event.
 #include "core/consts/barrier.h"
 #include "core/consts/allmaths.h"
 #include "core/consts/worldaxes.h"
@@ -27,7 +27,8 @@ extern const unsigned int g_milestoneNeed[10] = {       // 0x0039DE4C the total 
 };
 
 // FUNCTION: 0x00157c20
-// Text ID for a cup number (0-99).
+// The line of text the map shows for the crash event `cup` (0-99, an index in g_crashEventIds, not a cup). The first and the last
+// event of a region in each rank of 20 have texts of their own, and so has the very last.
 int EventText(int cup)
 {
     switch (cup) {

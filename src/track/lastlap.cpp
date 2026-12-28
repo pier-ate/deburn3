@@ -1,4 +1,4 @@
-// The question whether the race is in its last lap.
+// The question whether this is the last turn in a round of the crash tournament (not a lap, see track/lapcounter.h).
 #include "core/consts/barrier.h"
 #include "core/consts/allmaths.h"
 #include "core/consts/worldaxes.h"
@@ -16,7 +16,7 @@
 #include "track/lapcounter.h"
 
 // FUNCTION: 0x0002dd30
-// In the g_special mode (0x4D4798, see raceobj.h) the race lasts half the laps.
+// Two players at once (the stage g_special, 0x4D4798) take half as many turns.
 bool CLapCounter::IsOnLastLap()
 {
     unsigned char laps;

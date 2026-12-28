@@ -2742,7 +2742,8 @@ static __forceinline void FxCarWorldRumble(float amount, int player)
 // FUNCTION: 0x00185360 FxRacerEffects
 // A racer's per-frame effects (player: kind 2; false for kinds 0/1): the scrape trail (scrape manager), surface
 // smoke/dust along the car's path (SpawnSparksAlongLine kinds 2/3/4/surface), the glass spray when sliding hard,
-// 0x187E40, the scrape-spark burst by car+0x194, the car audio step and (player) the side-jolt pad rumble.
+// the body's sparks (SpawnBodyScrapeSparks 0x187E40), the scrape-spark burst by car+0x194, the car
+// audio step and (player) the side-jolt pad rumble.
 void __stdcall FxRacerEffects(CCueCar *carArg, CB3EffectsManager *fx, bool player)
 {
     static float g_fxSkidStep = 1.0f;           // 0x0041A528 (.data): max distance between skid points

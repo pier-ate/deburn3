@@ -129,7 +129,7 @@ struct CEnvPair
 struct CSlotCar;
 #include "core/inobject.h"
 #ifndef OWN_g_envSlotValue
-#define g_envSlotValue IN_OBJECT(g_world, 0x1269e8, int (*)[])  // 0x007353E8 (per racer slot; g_vehicleModelSet+0x428; read as the finish kind by 0x11BE50: 2, 3 = crash finishes)
+#define g_envSlotValue IN_OBJECT(g_world, 0x1269e8, int (*)[])  // 0x007353E8 (g_vehicleModelSet+0x428) per racer slot: the kind of the crash ramp nearest to the car (fx/roadboxes.cpp); 2 and 3 throw it to one side
 #else
 extern int g_envSlotValue[];  // 0x007353E8
 #endif
@@ -174,7 +174,10 @@ public:
     void Update();                      // 0x0018BC90 (this ESI)
 };
 
-// The globals Shutdown clears (pickup counters around 0x73A164).
+// The tables of the loaded track's data, nothing about pickups; pointers are kept as ints. The named members are in SEntityLayout
+// (debug/entitylayout.h, from m_trackData on). The indices:
+//   0 the block they lie in (CTrackData)    1 road segments (CRoadTrack), 5 how many    2 lane steps, 6 how many
+//   3 speed profiles of the AI, 7 how many  4 the points of the road (CVec4)            8 the splits, 9 how many
 #ifndef OWN_g_pickupState
 #define g_pickupState IN_OBJECT(g_world, 0x12b764, int (*)[10])  // 0x0073A164
 #else

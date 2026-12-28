@@ -31,6 +31,8 @@ public:
     virtual void Construct() = 0;
 };
 
+// The crash tournament on one console: in each round (one crash junction) every player has a turn, and the totals decide.
+// With two players at once a turn is a pair of them. A "race" is a turn, so m_race also is the player.
 class CB3TurnBasedCrashChallenge : public CTaskBase
 {
 public:

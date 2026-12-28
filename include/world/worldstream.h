@@ -34,6 +34,7 @@ struct SPackedLight
 {
     signed char c[9];
 };
+// The same as floats.
 struct SLight
 {
     float c[9];

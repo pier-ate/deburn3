@@ -118,9 +118,9 @@ static __forceinline CVec4 ShotLanePoint(const int &side, const unsigned short &
 
 // FUNCTION: 0x0015f5e0?Prepare@CB3BehaviourTrackSide@@UAE_NPAUCCamOut@@@Z
 // Activates the shot (CB3PlayerCameraManager::SetActiveBehaviour calls slot 2 with flow+0x250 when it switches to this camera; the
-// race finish switches to it). The shot follows racer m_racer's road position (m_road/m_node, the fraction m_fraction from the
-// key score). Mode 1: a point 15..50 m (the racer's +0x64) ahead on the road, halfway to the road's edge, looks
-// further along the road from 4.25 m up (fov 60). Mode 0: the farther of the two neighbouring roads (or the side
+// race finish switches to it). The shot follows racer m_racer's road position (m_road/m_node, m_fraction = how
+// far it is from that point to the next). Mode 1: a point 15..50 m (the racer's +0x64) ahead on the road, halfway to the
+// road's edge, looks further along the road from 4.25 m up (fov 60). Mode 0: the farther of the two neighbouring roads (or the side
 // the racer's road continues on) at 2 x speed (15..50 m) ahead, 2.5 m up at the lane edge, aimed at the racer
 // with capped steps (as Update), fov 25, then Place(out, 5).
 bool CB3BehaviourTrackSide::Prepare(CCamOut *out)

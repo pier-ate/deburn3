@@ -157,7 +157,7 @@ CRoadSeg *CRoadSeg::Step(unsigned short *node, int link)
     return &g_roadSegs[id];
 }
 
-// The key table behind a CKeyHandle (+0x04): word pairs (the two points of a segment) indexing the point array.
+// For each node of a road segment (CKeyHandle, really a CRoadSeg) the numbers of the two points at the edges of the road.
 struct CKeySegPoints { unsigned short m_a, m_b; };
 bool RoadRangeClear(unsigned char slot, unsigned short count, unsigned short start);
 
@@ -1737,9 +1737,9 @@ bool CRoadTrack::GetSplineIndices(unsigned short node, int *out)
 #pragma inline_depth()
 
 // FUNCTION: 0x00174960
-// Keeps a car's key (handle *hp, index *idxp) up to date for the position ctx (its first three
-// floats): finds a key when there is none yet, re-looks it up, and optionally scores it into *out.
-// False when ctx is the zero vector or the key table is empty.
+// Keeps a car's place on the road (the segment *hp and the node *idxp in it) up to date for its position ctx: searches the whole
+// road when there is none yet, then walks on from there. *out, if wanted, is how far it is between the node and the next.
+// False when ctx is the zero vector or no road is loaded.
 bool KeyAcquire(CKeyHandle **hp, unsigned char *flag, float *out, bool alt, unsigned short *idxp, CKeyCtx *ctx)
 {
     CONV_STACK(hp);
@@ -2026,9 +2026,9 @@ float CRoadSeg::LateralOffset(CVec4 *pos, unsigned short node)
 }
 
 // FUNCTION: 0x00174cf0
-// Finds the road segment and key-quad nearest to the position ctx (its first three floats must not be all
-// zero): the quad's four road points are averaged and compared by squared distance. *out gets the segment,
-// *idx the quad's index in its track, *flag 0; *out is null / *idx 0xFFFF when nothing is found.
+// Finds the road segment and node nearest to the position ctx (its first three floats must not be all zero): the four road
+// points at a node and the next are averaged and compared by squared distance. *out gets the segment, *idx the node, *flag 0;
+// *out is null / *idx 0xFFFF when nothing is found.
 void KeyFind(CKeyHandle **out, unsigned short *idx, unsigned char *flag, CKeyCtx *ctx)
 {
     *out = 0;

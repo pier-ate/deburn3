@@ -8,8 +8,8 @@
 
 struct CRacer;
 
-// The behaviour's owner as this code sees it: a racer, the same object as game/racers.h's CRacer.
 struct CCarEntity;
+// The behaviour's owner as this code sees it: a racer, the same object as game/racers.h's CRacer.
 struct CAIOwner
 {
     char  m_pad0000[0x11EE];

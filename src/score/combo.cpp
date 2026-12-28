@@ -321,7 +321,7 @@ void CAwardTracker::Credit(CScoreCombo *combo, CRacer *victim, unsigned char fla
     combo->m_takedownTimes[victim->progress.slot] = now;
     int msg = 0x93;
     int points = g_takedownPoints;
-    if (combo->m_aftertouch) {
+    if (combo->m_aftertouch) {          // an aftertouch takedown: no signature, no chain, no revenge
         msg = g_slamMessages[Min(combo->m_numAftertouch, 4)];
         combo->m_numAftertouch++;
         combo->m_racer->progress.numAftertouch++;

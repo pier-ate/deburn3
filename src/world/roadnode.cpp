@@ -480,7 +480,7 @@ void CRoadNode::StepLinks(int a, int b)
 // Spawns the traffic of one node link over the point span [min(pos, point), max(pos, point)]: the number of cars is
 // span / (speed mph * 0.44704) / 60 * the sum of the link's six rates; each one is placed at a (randomly
 // spaced, +-30% jittered) parameter, checked with CanUse, typed with PickSlot / PickSpawnEntry and spawned
-// with SpawnOnLink; a car within 160 m of a racer is removed.
+// with SpawnOnLink; a car within 160 m of a racer is removed. With `mode` set, `span` leaves out what cars already stand on.
 // This form is fragile: the locals, their order and the products written in steps must stay.
 void CRoadNode::RunLink(int link, int pos, int point, int side, int racers, int count, bool mode)
 {

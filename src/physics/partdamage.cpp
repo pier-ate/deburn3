@@ -2456,14 +2456,14 @@ static __forceinline void HitEdgeDots(const CVec4 *a, const CVec4 *b, const CVec
 static __forceinline void SkinPoints(CSkinData *skin, const CMatrix *bones) { skin->Skin(g_partSkinPoints, bones); }
 // FUNCTION: 0x0012e4d0 ?WorkInHit@CPartDyn@@QAEXXZ
 // One hit on the car body: below 0.0002 nothing; a model without hinge data (+0xAC0) only gains wear
-// (0x12C530). Otherwise, unless the hit comes from above (0x12E450: the flaps open, 0x1298B0), the two parts
+// (AddWear 0x12C530). Otherwise, unless the hit comes from above (IsRoofHit 0x12E450: DeformRoof 0x1298B0), the two parts
 // nearest the hit point (NearestParts) pick a chain: kinds 4/5 -> hinge part 3 with the links 7/6 (wide), 1/2 ->
-// part 0 with 6/7; the edge distances of the hit anchor give two radii, the hinge solve 0x12D640 runs, and (+0x46)
+// part 0 with 6/7; the edge distances of the hit anchor give two radii, SidewaysDeformation (0x12D640) runs, and (+0x46)
 // the hinged part's row 2 is re-aimed at the circle intersection, rotated about X by the angle to (0,0,-1)
-// (part 3 also lifts its links). Then the pair projections 0x12E3A0, the chain end 0x12CEF0, the four poses
-// (PosePart), 0x12B390 and the part-load accumulation 0x12BEB0 (damage +0xF90, the part state 2 test of
-// 0x123000). Skinned models re-skin their point set and refit the hull; always the flag latch 0x12C5F0, the
-// part marks 0x12C860 and the wear level 0x12EBA0.
+// (part 3 also lifts its links). Then AimAtPartner (0x12E3A0), AimLinkParts (0x12CEF0), the four poses
+// (PosePart), BlendPartSkin (0x12B390) and the part-load accumulation 0x12BEB0 (damage +0xF90, the part state 2 test of
+// 0x123000). Skinned models re-skin their point set and refit the hull; always LatchBrokenPoints
+// (0x12C5F0), UpdatePartStates (0x12C860) and UpdateWearLevel (0x12EBA0).
 // ONLY-MATCHING: `this` must be cast at every use, not kept in a local pointer.
 #define fx ((SCarPartFx *)this)
 void CPartDyn::WorkInHit()
@@ -2780,12 +2780,14 @@ extern CVec4F g_debrisScaleA;           // 0x0040AF40
 extern CVec4F g_debrisScaleB;           // 0x0040AF50
 
 // FUNCTION: 0x0012fa40 ?ImpactVehicleDeform@@YGXPAUCCarDamageView@@HPAXPAUCCarView@@PAUCCarDef@@_KHHPBUCVec4@@5M_N@Z
-// Starts one flying debris piece in the part-effects slot `block`: binds it to the car's damage block,
-// definition and model, normalises the launch direction (flattened when it is mostly vertical and the
-// piece is close), picks the size class (3 for part types 6..10, else 1 for tall models, with a few
-// special car ids), scales the speed by the class, takes the part matrix and the world position and
-// direction, copies the per-part values, then fast-tracks it (airborne) or finds the nearest parts and
-// splits part of the speed off as a hit (AddHit) before updating (0x12E4D0).
+// One hit on a car dents its body. pos and dir are in the car's frame, dist is the strength of the hit, block the damage
+// solver of the car (SCarDamage::fx), c the type of a traffic car (1 or 12 for other cars), `two` the slot type of this car.
+// - a weak hit that points almost straight up counts only with its sideways part;
+// - the weight class (3 for the types 6..10, else by the model's size along z, with a few cars fixed by id) sets how much
+//   of the strength counts;
+// - a hit on the roof keeps its direction; any other is scaled per axis, and the two parts nearest to it are found;
+// - unless one2 is set, a strong hit is spread over time: this frame takes a limited share, AddHit keeps the rest;
+// - WorkInHit (0x12E4D0) then bends the parts.
 void __stdcall ImpactVehicleDeform(CCarDamageView *damage, int c, void *block, CCarView *car, CCarDef *def,
                                 CgsID owner, int two, int one, const CVec4 *pos, const CVec4 *dir,
                                 float dist, bool one2)

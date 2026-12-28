@@ -222,6 +222,7 @@ void CB3BehaviourFlyAround::Update(CCamOut *out, float dt)
     float fwd = 0.0f, side = 0.0f, yawIn = 0.0f, pitchIn = 0.0f, zoomA = 0.0f, zoomB = 0.0f, rollIn = 0.0f;
     if (m_prevRacerSlot != m_racerSlot)
         RetargetCall(m_racerSlot, out, this);
+    // The pad: each stick, trigger and button that is used also resets the time of the player's last input.
     CCamPlayerRec *rec = (CCamPlayerRec *)&g_onlinePlayers[(signed char)m_padIndex];
     float leftY = 0.0f;
     if (rec->m_pad->m_active)
@@ -299,6 +300,7 @@ void CB3BehaviourFlyAround::Update(CCamOut *out, float dt)
             break;
         }
     }
+    // Carry the camera along with the car, as far as the mode asks for it.
     const CMatrix *car = g_slotCars[m_racerSlot].car->matrix;
     CMatrix cur;
     cur = out->Pose().ToMatrix();
@@ -326,6 +328,7 @@ void CB3BehaviourFlyAround::Update(CCamOut *out, float dt)
     dst->row[3] = car->row[3];
     if (!m_invertPitch)
         pitchIn = 0.0f - pitchIn;
+    // Then what the sticks ask for: a place on the circle round the car, or steps and turns of the camera itself.
     if (m_moveMode == 3) {
         CVec4 back;
         if (m_autoOrbit) {

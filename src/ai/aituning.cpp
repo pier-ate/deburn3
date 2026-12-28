@@ -31,8 +31,9 @@ static __forceinline void RegisterInt(int *var, const char *name, const char *gr
 }
 
 // FUNCTION: 0x0016afd0
-// Matches once RegisterFloat is declared (name, group, var, cfg, min, max, count, flags): the
-// declaration order decides whether callers load flags or name first (consolidation-3.md).
+// Sets the default of every tuning value of the AI, then registers each with the value database under the name that says what
+// it is, which replaces the default by the value from Data/vdb.xml. RegisterFloat's parameters must stay in the order (name,
+// group, var, cfg, min, max, count, flags).
 void CAITuning::Init()
 {
     m_outRangeSpeedDecreaseRate = 60.0f;

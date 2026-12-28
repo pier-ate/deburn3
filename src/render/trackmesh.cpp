@@ -290,6 +290,9 @@ void CLightVolume::SetType(int *t)
         break;
     }
     }
+    // The textures, then the render states from the flags: 1 blend with what is there, 0x10 alpha test, 0x400 no writing of depth,
+    // 0x20 both sides of a face, 0x200 a texture that scrolls. (0x3B, 0x3C, 0x40, 0x93 are D3DRS_ALPHABLENDENABLE,
+    // ALPHATESTENABLE, ZWRITEENABLE and CULLMODE.)
     if (ty->textures)
         g_2dBoundTexture = ty->textures[ty->texIndex];
     else

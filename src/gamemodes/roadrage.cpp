@@ -1,6 +1,5 @@
 // Road Rage (CB3OfflineRoadRageLogic): rivals are sent into the race one after another, every hit damages a car, a wrecked rival counts for
 // the player who did it, and the event ends when the time is up or the player's own car is wrecked.
-// `progress.boost` (+0x16C4) here is the state of the car: 1 is whole, 0 is wrecked.
 #define OWN_g_slotCars            // config/inobject_keep.txt
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
@@ -110,10 +109,10 @@ bool CB3OfflineRoadRageLogic::Prepare()
 }
 
 // FUNCTION: 0x00025050 ?Update@CB3OfflineRoadRageLogic@@UAEXXZ
-// Slot 2 (the mode's per-frame state machine; shared with 0x3A9B18). State 2 (starting): switches the
-// music to mode 5, then arms the racers' timers and, once every local racer has finished (state 3),
-// ends the race (or lets a pad press pick the local player); state 1 (finished): back to the front
-// end after a delay. Both end by running the per-racer score update and releasing the show cars.
+// Slot 2, once per frame; the two-player mode (vtable 0x3A9B18) uses it too. m_state 1: the track loads and the screen with the
+// event's goals is up (OnQuit closes it). 2: the event: the music of a race, the damage of the cars, the rivals
+// (UpdatePlayingState) and the pause button, until every player at this console is out; then 3, over. Every state ends with
+// the update of the racers' scores, and on a point-to-point track with taking out the rivals that come near its end.
 void CB3OfflineRoadRageLogic::Update()
 {
     UpdateSlots();

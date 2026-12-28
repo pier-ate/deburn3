@@ -663,6 +663,7 @@ void __stdcall AIAddSweptBox(CB3AIAvoidanceMap *map, int kind, float side, float
 
     // Must be one set of five vectors for both halves (places on the stack).
     CVec4 d, cr, b, c, pt;
+    // The road node at p0, and whether the racer's own lane leads there (`found`).
     CB3AIAvoidanceMap *const &mapRef = map;     // the walk must read `map` through a reference
     SweepKey(mapRef, side, ctx, &seg, &node);
     int found = seg->KeyNodeFlags(node, ctx) == 0;
@@ -682,6 +683,8 @@ void __stdcall AIAddSweptBox(CB3AIAvoidanceMap *map, int kind, float side, float
         }
     }
 
+    // A and B: how far across the road p0 and p1 lie, counted from the racer and scaled from the width of the road there to its
+    // width at the racer. E0 and E1: half the width that the turned box takes up at each end.
     if (found) {
     {
         const SSweepPtPair *lk = (const SSweepPtPair *)seg->m_track->m_points;

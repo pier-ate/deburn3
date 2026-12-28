@@ -1,18 +1,21 @@
-// The vehicle database built from pveh/vlist.bin (loaded by 0x15F10; class table 0x157300).
-// Vehicles are named by 64-bit base-40 IDs (CgsID). Groups hold classes
-// (TSPC, TRAF, HEVY, ... ), classes hold vehicles. Only the fields used by the lookups in vehiclelist.cpp are known.
+// The database of the World Tour's events (Data/PrgData.bin, loaded by CB3Game::LoadStep 0x15F10). It has nothing to do with
+// vehicles: "vehicle" in the names here means an event, a race, a series or a crash junction. (The cars are listed in
+// assets/idlist.h and simulated by the other CVehicle, vehicle/vehiclesim.h.) Events are named by 64-bit IDs (CgsID) such as
+// "1G0000USC3V1", which ends in the track. Group 1 holds the crash events.
 #ifndef ASSETS_VEHICLEDB_H
 #define ASSETS_VEHICLEDB_H
 
 #include "core/inobject.h"
 #include "core/defs.h"                // CgsID
 
+// The first race of an event (CSeriesStage in track/series.h).
 struct CVehicleInfo
 {
     char  pad00[8];
-    CgsID id;                           // +0x08
+    CgsID id;                           // +0x08 the event's id
 };
 
+// One event.
 struct CVehicle                         // 0x40 bytes
 {
     char          pad00[0x10];
@@ -22,8 +25,9 @@ struct CVehicle                         // 0x40 bytes
     CVehicleInfo *info;                 // +0x34
     char          pad38[0x40 - 0x38];
     void SetForwardSpeed(float t);          // 0x1204C0 (this=EAX, t=XMM0; src/vehicle/playercarrumble.cpp; the game-mode AI code reaches it through this view)
-};
+};                                      // (this one function belongs to a car)
 
+// A list of events within a group.
 struct CVehicleClass                    // 0x18 bytes
 {
     char      pad00[0x10];
@@ -70,7 +74,7 @@ int FindCrashEventIndex(CgsID id);
 // to a region (entry=EAX, region on the stack, char result).
 char IsInRegion(int entry, int region);
 
-// The text id of a vehicle's name (index into g_crashEventIds; -1 = unknown). Written out inline
+// The text id of a crash event's name (index into g_crashEventIds; -1 = unknown). Written out inline
 // by its users (0xCB257, 0x73AE0, online/crashrankings).
 inline int VehicleNameText(int index)
 {

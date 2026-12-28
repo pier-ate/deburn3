@@ -169,6 +169,7 @@ public:
     virtual void S52(); virtual void S53(); virtual void S54(); virtual void S55();
     virtual bool PlayerWaiting(int player);             // slot 56 (+0xE0), used by 0x18C510
 };
+// The stage that runs (g_session, a CStageBase); m_mode: the rules of the game mode (CB3StageLogic).
 struct CSessionView
 {
     char             pad000[0x1B8];

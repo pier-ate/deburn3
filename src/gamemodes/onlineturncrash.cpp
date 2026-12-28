@@ -1,5 +1,5 @@
-// CB3OnlineTurnBasedCrashLogic, the online crash event in turns: its state machine from the start line to the results and the way back to the lobby or on
-// to the next event. The base class it shares with the other online modes is in onlinemode.cpp.
+// CB3OnlineTurnBasedCrashLogic, the online crash event in turns: its state machine from loading the track to the replays, the
+// results and the next round. The base class it shares with the other online modes is in onlinemode.cpp.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -122,9 +122,11 @@ bool CB3OnlineTurnBasedCrashLogic::Prepare()
 }
 
 // FUNCTION: 0x0002b690
-// The mode's state machine (per frame; this class keeps its state at +0x68). States: 0 start, 1 music up,
-// 2 net clock, 3/4 owner/guest sync, 5 idle lobby, 6 racing, 7 front end ready, 9 snapshot header,
-// 10 snapshot received, 12 wait for the guests, 13 leave, 14 load the next screen, 15 done.
+// The mode's state machine (per frame; this class keeps its state at +0x68). 0 to 6 are those of CB3OnlineCompCrashLogic::Update
+// (onlinecrashtour.cpp), 6 the run. Then: 7 send my result, 9 play back the recording of the crash (g_snapshot), 11 the player
+// watches it and the results, 10 (first Continue) pass round the recording of the player with the best score and play that one,
+// 12 (second Continue, owner of the game) wait until the order for the next round has arrived, 13 start the round,
+// 14 all rounds are played: leave for the menus, 15 over.
 void CB3OnlineTurnBasedCrashLogic::Update()
 {
     // Must stay one local for both the lap count reached and the query result of state 6.

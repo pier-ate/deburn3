@@ -1508,6 +1508,7 @@ void CB3HUDBoostBar::Animate(float dt)
             pos.y = (pos.y + krSlideInDistance) - t * krSlideInDistance;
         m_partnerRoot->pos = pos;
     }
+    // A segment more or less than last time: start the animation for it.
     int prev = m_lastLevel;
     float len = (float)level * 0.25f;
     m_flames.m_barLength = len;
@@ -1564,6 +1565,7 @@ void CB3HUDBoostBar::Animate(float dt)
         }
     }
     flags[0] = g_game.IsCrashMode() ? 0 : level;
+    // The fill runs up to its new place and drops at once; `rising` while it still runs.
     const CRaceProgress *prog = m_ref;
     if (prog->boostBar.m_fill >= prog->boostBar.m_minFill || prog->boostBar.m_boosting) {
         float target = m_flames.m_barLength * (prog->boostBar.m_fill * invMax);

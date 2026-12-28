@@ -5,15 +5,16 @@
 #include "core/vec4.h"
 #include "ai/airoad.h"
 
-// The spline control block 0x1792F0 evaluates: two sets of six control points (+0x00 and +0x60, selected by
-// m_second) and the racer (+0x154) whose lane view (+0x1BD4) and spline parameter (+0x1BE0) it reads.
+// The part of the AI's car (CB3AICar) that the spline reads: where on the road it is.
 struct CAISplineRacer
 {
     char       pad00[0x1BD4];
-    CRoadSeg  *m_seg;                   // +0x1BD4
+    CRoadSeg  *m_seg;                   // +0x1BD4 the road segment,
     char       pad1BD8[0x1BE0 - 0x1BD8];
-    float      m_t;                     // +0x1BE0
+    float      m_t;                     // +0x1BE0 and how far it is between two of its nodes
 };
+// The spline: two sets of six control points (m_second selects which one AISplineEval works on) and what comes out of them. It
+// is a part of the planner, CAIPlanner+0x10.
 struct CAISplineBlock
 {
     CVec4            m_pts[6];          // +0x00

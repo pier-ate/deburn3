@@ -128,10 +128,9 @@ struct SEnvCar                          // the slot car's vtable (slots 2 and 8;
     }
 
 // FUNCTION: 0x0017c170 ?Update@CEnvSlot@@QAEXM@Z
-// Per racer: while the slot is idle and the racer's car is within 15 units of the slot's point, tests the
-// car's box against a sphere around the point (transformed into the car's frame); on a touch it arms the
-// slot (m_taken/m_09, racer index in m_takenBy, a 0x1D record in the racer's effects) and awards by the point's
-// kind. While armed it only keeps the car's m_autoBoost set for 30 units of time.
+// One pickup of a crash event, against each racer: when a car's box touches the sphere round it, the pickup is taken (m_taken,
+// the racer in m_takenBy, an entry of type 0x1D in the crash recorder) and gives what its kind (EPickupKind) says.
+// A boost pickup that has been taken also keeps that car boosting (m_autoBoost) for krEnvSlotSeconds.
 void CEnvSlot::Update(float time)
 {
     // ONLY-MATCHING: i and cur always hold the same racer index, i in memory and cur in a register; the memset is `i = 0`.

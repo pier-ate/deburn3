@@ -1,9 +1,10 @@
-// A block of a track's data, loaded by 0x18B250 (pointer at loader+0x574) and fixed up
-// by CTrackData::Relocate (0x158DE0, this in ECX). After relocation the loader copies the four
-// table pointers to globals 0x73A164-0x73A174.
+// The road as the AI and the race positions use it: a block of the event's data. CB3GameData::Prepare (0x18B250) loads it, has
+// CTrackData::Relocate (0x158DE0) turn its offsets into pointers and copies those to the world object, where g_pickupState
+// (0x73A164, world/worldenv.h) and SEntityLayout's members from m_trackData on name them.
 #ifndef CAMERA_TRACKDATA_H
 #define CAMERA_TRACKDATA_H
 
+// A road segment as loaded: CRoadTrack in ai/airoad.h. Its points, their distances and its nodes.
 struct CTrackEntry                      // 16 bytes; three pointers relative to the entry
 {
     char *a;                            // +0x0
@@ -20,7 +21,7 @@ struct CTrackData
     int          numLaneSteps;          // +0x0C entries of table1C (SLaneStepEntry, src/ai/aiplanner.cpp)
     int          numSpeedEntries;                  // +0x10 the AI's speed entries behind the header (CAIProfileRoad, src/ai/b3aidriver.cpp)
     CTrackEntry *entries;               // +0x14 (relative to the block, like the next three)
-    char        *table18;               // +0x18
+    char        *table18;               // +0x18 the splits (CSplit, game/racers.h)
     char        *table1C;               // +0x1C
     char        *table20;               // +0x20 the points of the road (CVec4)
 

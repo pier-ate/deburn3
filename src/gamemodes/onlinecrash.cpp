@@ -1,5 +1,5 @@
-// An online race mode (CB3OnlineCoOpCrashLogic), like the one in onlinecrashtour.cpp but for a single event: after the results it goes back
-// to the lobby.
+// The co-operative online crash mode (CB3OnlineCoOpCrashLogic), like the competitive one in onlinecrashtour.cpp but without
+// counting rounds.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -67,9 +67,9 @@ bool CB3OnlineCoOpCrashLogic::Prepare()
 }
 
 // FUNCTION: 0x000284e0
-// The mode's state machine (per frame). The loops' player count `n` must stay read once, as in 0x27DE0. States: 0 start, 1 music up,
-// 2 wait for the net clock, 3/4 owner/guest sync, 5 idle lobby, 6 racing, 7 front end ready,
-// 8 saved block, 10 owner tells the guests, 11 wait for every guest, 12 leave, 13 done.
+// The mode's state machine (per frame). 0 to 6 are those of CB3OnlineCompCrashLogic::Update (onlinecrashtour.cpp), 6 the run.
+// Then: 7 send my result, 8 wait for everybody's, 10 the results are up: the owner's Continue orders the next start, 11 wait
+// until the order has arrived, 12 start again, 13 over. The loops' player count `n` must stay read once.
 void CB3OnlineCoOpCrashLogic::Update()
 {
     g_netSession.UpdateHostKeepAlive(0);
