@@ -77,16 +77,12 @@ makes it easy to fix.
 
 ## Watching memory while you play
 
-Some questions (for example in `docs/research/frontend-widgets-questions.md`) ask you to watch a value while you do
-something in game. Add `--watch` to the usual command. A second window opens with a live table of the values; keep
+To see a value change while you do something in game, add `--watch` to the usual command. A second window opens with a live table of the values; keep
 it next to xemu.
 
 ```sh
 # byte +0x8E4 of the World Tour map widget (instance 0x54FFA0), labelled mapState
 python tools/play.py --original --watch 0x54FFA0+0x8E4:byte:mapState
-
-# every *xemu* address of one section of the question sheet (by number, or class: --sheet AB4D0)
-python tools/play.py --original --sheet 1
 
 # several fields of one object: --base sets the object, +0xN is a field of it
 python tools/play.py --original --base 0x54FFA0 --watch +0x8E4:byte:state --watch +0x27C:dword:pin --watch +0x250:word:row
@@ -96,7 +92,7 @@ A watch is `ADDRESS[:TYPE[:LABEL]]`:
 
 | Part | Forms |
 |---|---|
-| ADDRESS | `0x550884`; `0x54FFA0+0x8E4` (object + field); `+0x8E4` (field of `--base`, or of the `--sheet` section's instance); `*0x4D532C+0xC` (follow the pointer at 0x4D532C, then +0xC); `[[0x4D532C]+0x10]+4` (longer pointer chains); names: `g_textBank`, `g_frameCount` (data in `config/symbols.csv`) or a sheet class (`CB3SatNavComponent+0x8E4`) |
+| ADDRESS | `0x550884`; `0x54FFA0+0x8E4` (object + field); `+0x8E4` (field of `--base`); `*0x4D532C+0xC` (follow the pointer at 0x4D532C, then +0xC); `[[0x4D532C]+0x10]+4` (longer pointer chains); names: `g_textBank`, `g_frameCount` (data in `config/symbols.csv`) |
 | TYPE | `byte` `word` `short` `dword` (default) `int` `float` `double` `qword` `ptr` `bool` `i8` `i16`, `str32` / `wstr32` (text, N characters), `hex16` (N raw bytes) |
 | LABEL | any text; the default is the address |
 
@@ -104,8 +100,7 @@ With many watches, put them in a file (one per line, `#` comments, `base 0x...` 
 lines after them) and pass `--watch-file my.watch`.
 
 **The live table** shows each value, the one before it, how often it changed and how long ago. A row stays
-highlighted (black on yellow) for 3 s after a change, then turns yellow. With `--sheet` the sheet's instructions
-("watch byte 0x550884 entering a region...") are listed under the table. Closing the table window does not stop the
+highlighted (black on yellow) for 3 s after a change, then turns yellow. Closing the table window does not stop the
 game; reopen it with `python tools/memwatch.py view`.
 
 **The log.** Every change is also written to `build/memwatch/<date>_<time>_p1250.log`, one line each:

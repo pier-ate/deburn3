@@ -1,8 +1,7 @@
 // Shared stand-ins for the front-end widget harnesses: the 2D library's sprite pool (0x1C6850
 // CFeTexDict::Alloc, 0x1C68C0 CFeTexDict::Free, 0x1C1610 FeFreeRootSprite), the sprite text
 // set-up and the widget manager. Each is shaped to the original's convention
-// (docs/research/ltcg-conventions.md). Merged from wave 3's w3a_standins.h and w3b_standins.h
-// (docs/research/consolidation-3.md).
+// (docs/research/ltcg-conventions.md). Merged from wave 3's w3a_standins.h and w3b_standins.h.
 //
 // Include from ONE file per harness case and select the pieces first:
 //   FE_W3B_SET       the heap globals (address-taken), a leaf Free, Alloc, FeFreeRootSprite
@@ -317,7 +316,7 @@ void FormatTitleText(wchar_t *dst, const wchar_t *src, int size, bool lastWord)
 #endif
 
 // The game's callers of widget helpers build 8-aligned frames; call targets from two such
-// functions so that LTCG drops their own `and esp,-8` (see wave3-frontend-2.md).
+// functions so that LTCG drops their own `and esp,-8` (docs/RULES.md "Alignment frames").
 static CVec2 *volatile g_feAligned;
 #define FE_ALIGNED_FRAME() CVec2 fe_v(1.0f, 2.0f); g_feAligned = &fe_v
 

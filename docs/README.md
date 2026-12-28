@@ -1,8 +1,7 @@
 # Documentation
 
 Most of these pages were written while the game was being decompiled, many by AI agents, and tags such as `esc12`, `p2x` or `rf3` in them are the names of
-work rounds. The living pages come first. A page marked *diary* or *report* describes the day it was written; statements in it such as "not yet matching"
-are history: all functions match now.
+work rounds. A page marked *diary* describes the day it was written; statements in it such as "not yet matching" are history: all functions match now.
 
 Words that all pages use:
 
@@ -25,7 +24,7 @@ Words that all pages use:
 | [CONTRIBUTING.md](CONTRIBUTING.md) | **Reading and changing the source** (start here): setting up, where things are, what the odd-looking parts mean, style, comments, names, what to check before a commit |
 | [research/game-architecture.md](research/game-architecture.md) | How the game is built: code layout, the global objects, start-up and frame, save format, maths library |
 | [DECOMP_WORKFLOW.md](DECOMP_WORKFLOW.md) | How to rework a function so that it still matches: layout, annotations, the loop, stand-ins |
-| [../PROGRESS.md](../PROGRESS.md) | Current status and the dated log |
+| [../PROGRESS.md](../PROGRESS.md) | Current status and the latest work |
 | [PLAN.md](PLAN.md) | The original plan in phases, with what became of it |
 
 ## The game
@@ -38,7 +37,6 @@ Words that all pages use:
 | [research/physics-structs.md](research/physics-structs.md) | Layouts of the car physics records: body, definition, damage, wheels |
 | [research/ps2-map.md](research/ps2-map.md) | The link maps of a PS2 prototype of June 2004, where many real names come from (`tools/ps2map.py`, `tools/ps2correlate.py`) |
 | [research/file-split.md](research/file-split.md), [xcu-segmentation.md](research/xcu-segmentation.md) | How the code was divided into the original's source files (`config/tu_split.csv`, `config/xcu/`) |
-| [research/frontend-widgets-questions.md](research/frontend-widgets-questions.md) | Open questions about the menus for someone who knows the game |
 | [research/takedawn.md](research/takedawn.md) | takedawn, a static recompilation of the same file by others: what it tells us |
 
 ## Matching
@@ -50,7 +48,6 @@ Words that all pages use:
 | [research/ltcg-matching.md](research/ltcg-matching.md) | *Diary.* How to match VC 7.1 `/GL` + `/LTCG` code, with the evidence. This file has the index of all sections and the newest ones; older ones are in [-1](research/ltcg-matching-1.md), [-2](research/ltcg-matching-2.md), [-3](research/ltcg-matching-3.md), [-4](research/ltcg-matching-4.md). After adding a section at its end run `python tools/docsplit.py` |
 | [research/flags-investigation.md](research/flags-investigation.md) | How the compiler flags were found; floating point, inline assembler and other rules |
 | [research/renderware-matching.md](research/renderware-matching.md) | RenderWare 3.6 in `src/renderware/` (plain C without `/GL`): files, flags, the loop (`tools/rwmatch.py`), differences from 3.7 |
-| [matching-notes/](matching-notes/) | *Diary.* The matching notes that used to stand in the source comments, one file per source file |
 | [research/permuter.md](research/permuter.md) | `tools/permuter.py`, which searches for a matching form by itself |
 | [research/equiv-levels.md](research/equiv-levels.md) | How near a function that does not match is to the original (`tools/equiv.py`) |
 
@@ -61,7 +58,7 @@ Words that all pages use:
 | [research/final-link.md](research/final-link.md) | **The link that gives the original's SHA-1**: the recipe at the top, then a *diary* of how it got there |
 | [research/ltcgfull-gap.md](research/ltcgfull-gap.md) | *Diary.* Why a function that matches alone can differ when the whole program is linked (`tools/ltcgfull.py`) |
 | [research/header-constants.md](research/header-constants.md) | The constants every game file gets from its headers (`include/core/consts/`), and why their order matters |
-| [research/data-definitions.md](research/data-definitions.md), [ltcg-data-layout.md](research/ltcg-data-layout.md), [bss-order.md](research/bss-order.md) | Where the linker puts data, and how that shapes our definitions (`tools/datadefs.py`) |
+| [research/data-definitions.md](research/data-definitions.md), [ltcg-data-layout.md](research/ltcg-data-layout.md), [bss-order.md](research/bss-order.md) | Where the linker puts data, and how that shapes our definitions (`tools/datadefs.py`, `tools/bsspredict.py`) |
 | [research/text-regions.md](research/text-regions.md) | What lies where in the code section: game, RenderWare, Xbox libraries, EA's library |
 | [research/xbox-platform.md](research/xbox-platform.md) | The disc and XBE formats, signing, the XDK 5849 and how to unpack it, library versions |
 | [research/phase1-xbe-container.md](research/phase1-xbe-container.md), [phase3-relink.md](research/phase3-relink.md) | Every field of the XBE header; from the linker's output to an XBE |
@@ -77,18 +74,27 @@ Words that all pages use:
 | [research/pc-port-gaps.md](research/pc-port-gaps.md), [pc-port-future.md](research/pc-port-future.md) | What is missing, what is planned |
 | [research/port-testing.md](research/port-testing.md) | `tools/porttest.py`: comparing the PC version with the original |
 | [PLAYING.md](PLAYING.md), [research/emulator.md](research/emulator.md) | Running an Xbox build in the emulator xemu, by hand and from scripts |
-| [research/mvp-link.md](research/mvp-link.md), [mvp-link-census.md](research/mvp-link-census.md) | *Diary.* The first playable build, made before everything was decompiled |
+| [research/mvp-link.md](research/mvp-link.md) | *Diary.* The first playable build, made before everything was decompiled |
 
-## History and how the work was done
+## What was removed on 2026-12-28, and how to read it
 
-Nobody needs these to work on the source.
+The working papers of the decompilation are no longer in the tree. The git tag `decomp-archive` has all of them, and pages and comments still name some:
 
-- [research/batches/](research/batches/): one report per work round; `research/wave*.md`, `research/pilot-*.md`, `research/r1-cg1.md`: the first rounds.
-- `research/header-consolidation.md`, `header-consolidation-2.md`, `consolidation-3.md`: how doubled types were merged.
-- [research/inference-cost.md](research/inference-cost.md), [subagent-cache-rules.md](research/subagent-cache-rules.md), [supervisor.md](research/supervisor.md),
-  [session-checklist.md](research/session-checklist.md): running AI agents on this, and what it costs.
-- [research/decomp-wtf.md](research/decomp-wtf.md), [xbox-decompdecomp.md](research/xbox-decompdecomp.md), `research/spikes/`: comparison with other decompilation projects and tools.
-- [research/host-pool-leak.md](research/host-pool-leak.md): a Windows memory leak that long compile runs ran into.
-- `../skills/`: general write-ups of methods, for other projects.
+| Was | What it was |
+|---|---|
+| `docs/research/batches/` | one report per work round (`esc676.md`, `gm1.md` ..) |
+| `docs/research/wave*.md`, `pilot-*.md`, `*consolidation*.md`, `r1-cg1.md` | the first rounds, and how doubled types were merged |
+| `docs/matching-notes/` | the matching diary that once stood in the source comments, one file per source file |
+| `docs/progress-history/*.svg` | dated copies of the progress map (`history.json` with the numbers is still here) |
+| `docs/research/` `inference-cost.md`, `supervisor.md`, `decomp-wtf.md`, `spikes/` .. | running AI agents on this; comparison with other projects and tools |
+| `research/` | compiler experiments; `bsshash/predict.py` is now `tools/bsspredict.py` |
+| `skills/` | general write-ups of methods, for other projects |
+| `tools/` | about 190 scripts that looked for reasons why a function did not match yet, and those that ran the rounds |
+
+```sh
+git show decomp-archive:docs/research/batches/esc676.md       # read one
+git grep -n 0x185360 decomp-archive -- docs/                  # search them all
+git checkout decomp-archive -- tools/slotmap.py               # bring one back
+```
 
 When you write here: give evidence (addresses, file names), say how sure you are, and mark a guess as one.

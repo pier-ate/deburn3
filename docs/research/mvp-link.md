@@ -1,8 +1,7 @@
 # MVP link: the first XBE built from `src/` (2026-10-06)
 
 `python tools/mvplink.py` builds `build/mvp/default.xbe` from the decompiled game source, without `/FORCE`.
-It is **not** byte-identical and not expected to be; it is the base the boot-and-fix loop iterates on. The
-census that led here is `mvp-link-census.md`.
+It is **not** byte-identical and not expected to be; it is the base the boot-and-fix loop iterates on.
 
 First result: 494 objects, 0 compile failures; final link `rc=0`, 0 unresolved, 0 duplicates; imagebld `rc=0`;
 `default.xbe` 6,037,504 bytes (image size 0x605000; the original is 0x768200). Link time is about 30 s per pass

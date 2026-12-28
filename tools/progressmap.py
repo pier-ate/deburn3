@@ -15,8 +15,7 @@ config/text_regions.csv, and writes
   docs/images/progress.svg            tracked, self-contained dark panel for the README
   build/progress/progress_map.html    untracked, standalone interactive map (hover tooltips, per-subsystem
                                       table, light/dark); data inlined, no external fetches
-  docs/progress-history/              tracked: a timestamped copy of the SVG whenever it changes, history.json
-                                      (totals per copy) and README.md (the timeline, newest first)
+  docs/progress-history/history.json  tracked: the totals, one entry whenever they change
 tools/progress.py calls this at the end of every run (skip with --no-map).
 
 Game functions are the functions.csv rows inside progress.GAME (same set and byte total as progress.json).
@@ -918,32 +917,9 @@ def html_page(b, today):
 HISTORY = os.path.join(ROOT, "docs", "progress-history")
 
 
-def write_history(hist):
-    """Write history.json and README.md (the timeline, newest first) from the history entries, oldest first.
-    Entries with a "commit" key were rebuilt from that commit by tools/progressbackfill.py."""
-    with open(os.path.join(HISTORY, "history.json"), "w", encoding="utf-8", newline="\n") as f:
-        json.dump(hist, f, indent=1)
-        f.write("\n")
-    lines = ["# Progress map history", "",
-             "One copy of `docs/images/progress.svg` per change, written by `tools/progressmap.py` (run by "
-             "`tools/progress.py`). Newest first; `history.json` has the totals. Entries marked *backfilled* "
-             "predate the live history: `tools/progressbackfill.py` rebuilt them once, from the commit named, running "
-             "the current harness on that commit's sources. They are kept, so there is no need to backfill again: "
-             "`tools/progress.py` adds new maps, and `python tools/progressanim.py` turns all of them into "
-             "build/progress/progress_history.gif and .mp4.", ""]
-    for h in reversed(hist):
-        pct = 100.0 * h["matched_bytes"] / h["game_bytes"] if h["game_bytes"] else 0.0
-        tag = f" (backfilled, commit {h['commit']})" if h.get("commit") else ""
-        lines += [f"## {h['time']}: {h['matched']:,} / {h['functions']:,} functions, "
-                  f"{h['matched_bytes']:,} / {h['game_bytes']:,} bytes ({pct:.2f}%){tag}", "",
-                  f"![{h['time']}]({h['svg']})", ""]
-    with open(os.path.join(HISTORY, "README.md"), "w", encoding="utf-8", newline="\n") as f:
-        f.write("\n".join(lines))
-
-
-def keep_history(b, svg_text, today, quiet=False):
-    """Copy the map to docs/progress-history/<YYYY-MM-DD_HHMMSS>.svg when it differs from the newest copy (the
-    date in the header aside), log the totals in history.json and rewrite README.md (newest first)."""
+def keep_history(b, today, quiet=False):
+    """Add the totals to docs/progress-history/history.json when they differ from its last entry. (Entries before
+    2026-12-28 also name a dated copy of the map; those pictures are in the git tag decomp-archive.)"""
     os.makedirs(HISTORY, exist_ok=True)
     jpath = os.path.join(HISTORY, "history.json")
     try:
@@ -951,24 +927,16 @@ def keep_history(b, svg_text, today, quiet=False):
             hist = json.load(f)
     except (OSError, ValueError):
         hist = []
-    if hist:
-        try:
-            with open(os.path.join(HISTORY, hist[-1]["svg"]), encoding="utf-8") as f:
-                prev = f.read().replace(hist[-1]["date"], "")
-        except OSError:
-            prev = None
-        if prev == svg_text.replace(today, ""):
-            return None
-    now = datetime.datetime.now()
-    name = now.strftime("%Y-%m-%d_%H%M%S") + ".svg"
-    with open(os.path.join(HISTORY, name), "w", encoding="utf-8", newline="\n") as f:
-        f.write(svg_text)
-    hist.append(dict(svg=name, date=today, time=now.strftime("%Y-%m-%d %H:%M:%S"), matched=b["matched"],
-                     functions=len(b["game"]), matched_bytes=b["mb"], game_bytes=b["gb"]))
-    write_history(hist)
+    totals = dict(matched=b["matched"], functions=len(b["game"]), matched_bytes=b["mb"], game_bytes=b["gb"])
+    if hist and all(hist[-1].get(k) == v for k, v in totals.items()):
+        return False
+    hist.append(dict(date=today, time=datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S"), **totals))
+    with open(jpath, "w", encoding="utf-8", newline="\n") as f:
+        json.dump(hist, f, indent=1)
+        f.write("\n")
     if not quiet:
-        print(f"kept {os.path.relpath(os.path.join(HISTORY, name), ROOT)} (progress history)")
-    return name
+        print("new totals added to docs/progress-history/history.json")
+    return True
 
 
 def generate(svg_path=None, html_path=None, quiet=False, style="blocks"):
@@ -987,7 +955,7 @@ def generate(svg_path=None, html_path=None, quiet=False, style="blocks"):
         if not quiet:
             print(f"wrote {os.path.relpath(path, ROOT)} ({os.path.getsize(path) / 1024:.0f} KB)")
     if default_svg:                     # only the real map; --svg elsewhere (tests, previews) keeps no history
-        keep_history(b, svg_text, today, quiet)
+        keep_history(b, today, quiet)
         import readmestatus                 # the numbers in README.md follow the map
         readmestatus.main()
     return b

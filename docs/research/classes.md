@@ -424,7 +424,7 @@ and `config/waves/` keep the old names: use this table to read them. File names 
   applied, section `review` was not), built from takedawn (MIT; `docs/research/takedawn.md`,
   `build/takedawn/candidate_names.csv`), our PS2 symbol correlation (`docs/research/ps2-map.md`,
   `build/ps2/*.csv`: the prototype's vtable slot counts and function names), Nahelam's SLES list (evidence only,
-  cited by name), and the user's answers in `docs/research/frontend-widgets-questions.md`.
+  cited by name), and the user's answers about the menus.
 - Mechanics: `tools/renameclasses.py` driven by `config/class_renames.csv` (whole-word, MSVC-decorated forms
   `PAU<name>@@`/`PAV<name>@@`/`??0<name>@@`/`??_7<name>@@`, path tokens and `#include` lines untouched).
   Harness stand-ins that were already called `g_game` / `g_world` became `g_gameStub` / `g_worldStub`.

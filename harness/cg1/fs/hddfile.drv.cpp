@@ -7,7 +7,7 @@ typedef void (*Hook)();
 volatile int g_sink;
 static void Nop() { g_sink++; }
 Hook volatile g_hook = Nop;
-// Library calls may keep the pointers they get: escape them (see wave2-cg1-b.md).
+// Library calls may keep the pointers they get: escape them (docs/DECOMP_WORKFLOW.md, stand-in recipe 8).
 const void *volatile g_escape;
 #define ESC(p) (g_escape = (const void *)(p))
 

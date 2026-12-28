@@ -1,5 +1,5 @@
 // Verification case (not a TU driver): the maths helpers matched earlier in
-// research/phase1/harness/flags/ and case08, rebuilt from the shared include/core headers.
+// docs/research/flags-investigation.md, rebuilt from the shared include/core headers.
 // Run by hand:
 //   python tools/harness.py harness/core/verify_maths.cpp --flags "/O2 /Ob1 /G6 /GF /Gy /arch:SSE /GL"
 // Floor, AtanDeg and the CVec2 operators are header inlines whose out-of-line copies sit at the

@@ -16,7 +16,7 @@ float      g_feFadeDuration;
 #include "frontend/fefade.h"
 #define g_sfx IN_OBJECT(g_soundMgr, 0x6250, CSfxPlayer *)  // 0x00411560
 // In the game these globals sit inside objects whose addresses escape, so LTCG may not reorder
-// accesses to them (wave1-world-modes-fe.md rule 6).
+// accesses to them (docs/RULES.md "Aliasing and escape").
 #ifdef ONL_ESCAPE_SFX
 void *volatile g_feEscape1[] = { &g_sfx };
 #endif

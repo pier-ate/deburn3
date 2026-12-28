@@ -1,9 +1,7 @@
 """Watch game memory live while playing in xemu (docs/PLAYING.md "Watching memory while you play").
 
 usage: python tools/play.py --original --watch 0x54FFA0+0x8E4:byte:mapState      # play and watch (the common case)
-       python tools/play.py --original --sheet 1                                  # the xemu lines of sheet section 1
        python tools/memwatch.py view [--port 1250]          # the live table (play.py opens it in its own window)
-       python tools/memwatch.py sheet 1                     # list the watches --sheet 1 would set, and the actions
        python tools/memwatch.py check SPEC...               # parse specs (and resolve names) without running xemu
 
 The GDB stub takes one client, and xemurun holds it during play, so the sampling lives inside xemurun
@@ -17,15 +15,13 @@ Watch spec: EXPR[:TYPE[:LABEL]]   (or EXPR:LABEL with the default type dword)
          +0x8E4                     relative to --base (e.g. --base 0x54FFA0, a widget instance)
          *0x4D532C+0xC              the dword at 0x4D532C, then +0xC (a pointer field)
          [[0x4D532C]+0x10]+0x4      brackets for longer pointer chains
-         g_textBank+0x8, C_vt_003AB4D0+0x8E4
-                                    a data name from config/symbols.csv, a widget class named in the question sheet
-                                    (its instance address), or a map symbol on an MVP build
+         g_textBank+0x8             a data name from config/symbols.csv, or a map symbol on an MVP build
   TYPE   byte u8 i8 word u16 short i16 dword u32 int i32 ptr float double qword bool
          str[N] wstr[N] (text, N chars, default 32) hex[N] (N raw bytes, default 16)
   File (--watch-file): one spec per line, '#' comments, and 'base 0x...' lines that set the base for the lines after.
 
-Addresses are guest virtual addresses of the game you run: the question sheet's are the retail game's, so use them
-with --original. An MVP build lays its data out differently (map symbols work there).
+Addresses are guest virtual addresses of the game you run: those of config/symbols.csv are the retail game's, so use
+them with --original. An MVP build lays its data out differently (map symbols work there).
 """
 import argparse
 import csv
@@ -38,7 +34,6 @@ import time
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 OUTDIR = os.path.join(ROOT, "build", "memwatch")
-SHEET = os.path.join(ROOT, "docs", "research", "frontend-widgets-questions.md")
 SYMBOLS = os.path.join(ROOT, "config", "symbols.csv")
 BLOCK = 0x100            # reads are cached in aligned blocks for one stop (a block never crosses a page)
 UNREADABLE_S = 0.5       # a watch must stay unreadable this long before '?' is logged as a change
@@ -69,9 +64,6 @@ def _load_names():
                     _names.setdefault(row["name"], int(row["address"], 16))
     except OSError:
         pass
-    for sec in sheet_sections():
-        if sec["instance"] is not None:
-            _names.setdefault(sec["cls"], sec["instance"])
     for n, va in (("g_widgetMgr", 0x54FF30), ("g_textBank", 0x4D532C), ("g_screenMgr", 0x559390),
                   ("g_feCurrentScreen", 0x557A70)):    # retail addresses used across the docs and xemurun
         _names.setdefault(n, va)
@@ -79,14 +71,14 @@ def _load_names():
 
 
 def resolve_name(name, extra=None):
-    """A name -> address: extra (e.g. an MVP map's symbols) first, then symbols.csv data, then sheet classes."""
+    """A name -> address: extra (e.g. an MVP map's symbols) first, then symbols.csv data."""
     if extra:
         va = extra(name)
         if va is not None:
             return va
     va = _load_names().get(name)
     if va is None:
-        raise ValueError(f"unknown name {name!r} (not in config/symbols.csv data, the question sheet's classes"
+        raise ValueError(f"unknown name {name!r} (not in config/symbols.csv data"
                          f"{' or the map' if extra else ''}); use 0xVA")
     return va
 
@@ -285,107 +277,12 @@ def load_file(path, base=None):
     return out
 
 
-# ---------------------------------------------------------------- the question sheet
-def sheet_sections(path=SHEET):
-    """Sections of docs/research/frontend-widgets-questions.md: [{num, cls, title, instance, size, lines}]."""
-    try:
-        text = open(path, encoding="utf-8").read().splitlines()
-    except OSError:
-        return []
-    secs, cur = [], None
-    for ln in text:
-        m = re.match(r"^## (?:(\d+)\.\s+([\w]+):\s*(.*)|(Base classes.*))$", ln)
-        if m:
-            cur = {"num": m.group(1) or "base", "cls": m.group(2) or "base", "title": m.group(3) or m.group(4),
-                   "instance": None, "size": None, "lines": []}
-            secs.append(cur)
-            continue
-        if ln.startswith("## "):
-            cur = None
-            continue
-        if cur is None:
-            continue
-        cur["lines"].append(ln)
-        mi = re.search(r"\*\*instance\*\*[^=]*=\s*(0x[0-9A-Fa-f]+)(?:,\s*size\s*(0x[0-9A-Fa-f]+))?", ln)
-        if mi and cur["instance"] is None:
-            cur["instance"] = int(mi.group(1), 16)
-            cur["size"] = int(mi.group(2), 16) if mi.group(2) else None
-    return secs
-
-
-def find_section(key, path=SHEET):
-    k = key.strip().lower()
-    for s in sheet_sections(path):
-        if k in (s["num"], s["cls"].lower()) or (len(k) >= 5 and s["cls"].lower().endswith(k)):
-            return s
-    names = ", ".join(f"{s['num']}={s['cls']}" for s in sheet_sections(path))
-    raise SystemExit(f"--sheet {key}: no such section; sections: {names}")
-
-
-TYPE_WORDS = {"byte": "byte", "bytes": "byte", "word": "word", "words": "word", "short": "short", "shorts": "short",
-              "dword": "dword", "dwords": "dword", "float": "float", "floats": "float", "qword": "qword",
-              "qwords": "qword", "double": "double", "doubles": "double"}
-_xtok = re.compile(r"\b(bytes?|words?|shorts?|dwords?|floats?|qwords?|doubles?)\b|"
-                   r"(0x[0-9A-Fa-f]+)(?:\s*\.\.\s*(0x[0-9A-Fa-f]+))?(?:\s*\+\s*(0x[0-9A-Fa-f]+))?")
-
-
-def sheet_watches(key, path=SHEET):
-    """-> (section, [(spec, label)], [(question, action text, parsed?)]). Every *xemu* line of the section is read:
-    its type words (byte/dword/float/...) apply to the addresses after them; 'A..B' is a range; 'X+0xN' is X+N.
-    Addresses below 0x10000 are values, not addresses, and are skipped."""
-    sec = find_section(key, path)
-    inst, size = sec["instance"], sec["size"]
-    watches, notes, seen = [], [], {}
-    q = None
-    lines = sec["lines"]
-    i = 0
-    while i < len(lines):
-        ln = lines[i]
-        mq = re.match(r"^(\d+)\.\s", ln)
-        if mq:
-            q = int(mq.group(1))
-        mx = re.match(r"^\s*\*xemu\*:\s*(.*)$", ln)
-        i += 1
-        if not mx:
-            continue
-        text = mx.group(1)
-        while i < len(lines) and lines[i].startswith("   ") and lines[i].strip() and \
-                not re.match(r"^\s*(\*xemu\*|\d+\.\s)", lines[i]):
-            text += " " + lines[i].strip()
-            i += 1
-        typ, found = "dword", 0
-        for m in _xtok.finditer(text):
-            if m.group(1):
-                typ = TYPE_WORDS[m.group(1).lower()]
-                continue
-            a = int(m.group(2), 16)
-            if m.group(4):
-                a += int(m.group(4), 16)
-            if a < 0x10000:
-                continue
-            end = int(m.group(3), 16) if m.group(3) else a
-            step = TYPES[typ][0]
-            for va in range(a, min(end, a + 32 * step) + 1, step):
-                found += 1
-                if inst is not None and size and inst <= va < inst + size:
-                    where = f"+{va - inst:#x}"
-                else:
-                    where = f"{va:#x}"
-                lab = f"q{q} {where}" if q else where
-                if (va, typ) in seen:
-                    continue
-                seen[(va, typ)] = lab
-                watches.append((f"{va:#x}:{typ}", lab))
-        notes.append((q, text, found > 0))
-    return sec, watches, notes
-
-
 # ---------------------------------------------------------------- the sampler (runs inside xemurun)
 class Sampler:
     """Reads every watch in one guest stop. xemurun calls due()/sample(); sample() takes a function that halts the
     guest and returns a resume function (or None when a real event beat the interrupt)."""
 
-    def __init__(self, watches, hz=4.0, port=1250, notes=None, title=""):
+    def __init__(self, watches, hz=4.0, port=1250):
         self.w = watches
         self.period = 1.0 / max(0.1, hz)
         self.hz = hz
@@ -407,9 +304,7 @@ class Sampler:
         self.log_path = os.path.join(OUTDIR, f"{stamp}_p{port}.log")
         self.live = live_path(port)
         self.log = open(self.log_path, "w", encoding="utf-8")
-        self.notes = notes or []
-        self.title = title
-        self.log.write(f"# memwatch {time.strftime('%Y-%m-%d %H:%M:%S')}  port {port}  {hz:g} Hz  {title}\n")
+        self.log.write(f"# memwatch {time.strftime('%Y-%m-%d %H:%M:%S')}  port {port}  {hz:g} Hz\n")
         for i, w in enumerate(watches):
             self.log.write(f"#  w{i + 1}  {w.label:<24} {w.addr_text:<28} {w.type}\n")
         self.log.write("# t(s)    clock         label = value | label: old -> new\n")
@@ -505,9 +400,9 @@ class Sampler:
                          "value": w.fmt(self.vals[i]) if self.vals[i] is not None else "?",
                          "prev": w.fmt(self.prev[i]) if self.prev[i] is not None else None,
                          "changes": self.nchg[i], "changed_t": self.tchg[i]})
-        d = {"t": now - self.t0, "wall": now, "hz": self.hz, "port": self.port, "title": self.title,
+        d = {"t": now - self.t0, "wall": now, "hz": self.hz, "port": self.port,
              "samples": self.nsamples, "stall": self.stats(), "log": os.path.relpath(self.log_path, ROOT),
-             "ended": ended, "rows": rows, "notes": self.notes}
+             "ended": ended, "rows": rows}
         tmp = self.live + ".tmp"
         try:
             with open(tmp, "w", encoding="utf-8") as f:
@@ -532,37 +427,30 @@ class Sampler:
         return line[2:] + f"; log {os.path.relpath(self.log_path, ROOT)}"
 
 
-def build_sampler(specs, files, sheet, base, hz, port, map_lookup=None):
-    """Specs/files/sheet (as xemurun's --mem-watch* options) -> Sampler, or None when nothing is watched."""
-    ws, notes, title = parse_watches(specs, files, sheet, base, map_lookup)
-    return Sampler(ws, hz=hz, port=port, notes=notes, title=title) if ws else None
+def build_sampler(specs, files, base, hz, port, map_lookup=None):
+    """Specs/files (as xemurun's --mem-watch* options) -> Sampler, or None when nothing is watched."""
+    ws = parse_watches(specs, files, base, map_lookup)
+    return Sampler(ws, hz=hz, port=port) if ws else None
 
 
-def parse_watches(specs, files, sheet, base, map_lookup=None):
-    """-> ([Watch], sheet notes, title); SystemExit with the reason on a bad spec."""
+def parse_watches(specs, files, base, map_lookup=None):
+    """-> [Watch]; SystemExit with the reason on a bad spec."""
     b = None
     if base:
         b = Expr(base).resolve_names(map_lookup).eval(lambda va: None)[0]
-    pairs, notes, title = [], [], ""
-    if sheet:
-        sec, ws, nts = sheet_watches(sheet)
-        title = f"sheet {sec['num']} {sec['cls']}" + (f" (instance {sec['instance']:#x})" if sec["instance"] else "")
-        pairs += [(s, None, lab) for s, lab in ws]
-        notes = [f"q{q}: {t}" + ("" if ok else "   [no address parsed: add it by hand]") for q, t, ok in nts]
-        if b is None and sec["instance"] is not None:
-            b = sec["instance"]
+    pairs = []
     for f in files:
-        pairs += [(s, fb if fb is not None else b, None) for s, fb in load_file(f, b)]
-    pairs += [(s, b, None) for s in specs]
+        pairs += [(s, fb if fb is not None else b) for s, fb in load_file(f, b)]
+    pairs += [(s, b) for s in specs]
     ws = []
-    for s, bb, lab in pairs:
+    for s, bb in pairs:
         try:
-            w = Watch(s, bb, lab)
+            w = Watch(s, bb)
             w.expr.resolve_names(map_lookup)
         except (ValueError, KeyError) as e:
             raise SystemExit(f"watch {s!r}: {e}")
         ws.append(w)
-    return ws, notes, title
+    return ws
 
 
 # ---------------------------------------------------------------- the viewer
@@ -596,8 +484,6 @@ def render(d, width, hl_secs):
             + (f"  game paused per sample: {st['mean_ms']:.1f} ms avg, {st['max_ms']:.0f} max"
                + (f", {st['n_slow']} over 50 ms" if st.get("n_slow") else "") if st else ""))
     out.append("\x1b[1m" + head[:width] + "\x1b[0m")
-    if d.get("title"):
-        out.append(d["title"][:width])
     out.append(f"log: {d.get('log', '')}"[:width])
     out.append("")
     rows = d.get("rows", [])
@@ -615,13 +501,6 @@ def render(d, width, hl_secs):
         elif r["changes"]:
             line = "\x1b[33m" + line + "\x1b[0m"
         out.append(line)
-    if d.get("notes"):
-        out.append("")
-        out.append("what to do (from the question sheet):")
-        for n in d["notes"]:
-            while n:
-                out.append("  " + n[:width - 2])
-                n = n[width - 2:]
     if d.get("ended"):
         out.append("")
         out.append("\x1b[1msession ended.\x1b[0m Press any key to close this window (closes by itself in 10 min).")
@@ -684,8 +563,6 @@ def main():
     v.add_argument("--highlight", type=float, default=3, help="seconds a changed row stays highlighted")
     v.add_argument("--wait", type=float, default=300, help="seconds to wait for the session to start")
     v.add_argument("--once", action="store_true", help="print the table once and exit")
-    s = sub.add_parser("sheet", help="the watches --sheet SECTION sets, and the sheet's actions")
-    s.add_argument("section", nargs="?", help="number, class (C_vt_003AB4D0 or AB4D0) or 'base'; none = list")
     c = sub.add_parser("check", help="parse watch specs without running anything")
     c.add_argument("spec", nargs="+")
     c.add_argument("--base")
@@ -695,25 +572,6 @@ def main():
             return view(a)
         except KeyboardInterrupt:
             return 0
-    if a.cmd == "sheet":
-        if not a.section:
-            for sec in sheet_sections():
-                _, ws, nts = sheet_watches(sec["num"])
-                inst = f"{sec['instance']:#x}" if sec["instance"] is not None else "-"
-                print(f"{sec['num']:>4}  {sec['cls']:<16} instance {inst:<9} {len(ws):>3} watches  "
-                      f"{sum(1 for n in nts if not n[2])} actions without an address")
-            return 0
-        sec, ws, nts = sheet_watches(a.section)
-        print(f"section {sec['num']} {sec['cls']}: {sec['title']}")
-        if sec["instance"] is not None:
-            print(f"instance {sec['instance']:#x}" + (f", size {sec['size']:#x}" if sec["size"] else "") +
-                  f"  (so +0xNN specs are relative to it with --sheet; e.g. --watch +0x10:dword)")
-        for spec, lab in ws:
-            print(f"  {spec:<18} {lab}")
-        print("actions:")
-        for q, t, ok in nts:
-            print(f"  q{q}: {t}" + ("" if ok else "   [no address parsed]"))
-        return 0
     b = Expr(a.base).resolve_names().eval(lambda va: None)[0] if a.base else None
     for sp in a.spec:
         try:

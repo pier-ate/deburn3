@@ -75,7 +75,7 @@ CTextBank *g_textBank;
 #endif
 float      g_feFadeDuration;
 // These globals sit inside objects whose addresses escape in the game, so LTCG may not reorder
-// accesses to them (wave1-world-modes-fe.md rule 6).
+// accesses to them (docs/RULES.md "Aliasing and escape").
 void *volatile g_ssEscape[] = { &g_sfx, &g_feFade.m_pad, &g_feFade.m_result, &g_game, &g_feFade.m_texDict.m_layers };
 #endif
 

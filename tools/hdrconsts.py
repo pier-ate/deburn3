@@ -12,7 +12,7 @@ usage: python tools/hdrconsts.py table                     # XBE -> config/xcu/h
 """
 import collections, csv, os, re, struct, subprocess, sys
 HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.dirname(HERE)
-sys.path.insert(0, HERE); sys.path.insert(0, os.path.join(ROOT, "research", "phase1", "bsshash"))
+sys.path.insert(0, HERE)
 import capstone, repo_paths, xdk
 from xbe import Xbe
 LO, HI = 0x3830E8, 0x3AA000                 # const runs

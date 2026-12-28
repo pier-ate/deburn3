@@ -1,7 +1,7 @@
 # Matching rules sheet (read this instead of the long docs)
 
-Dense digest of DECOMP_WORKFLOW.md, research/ltcg-conventions.md, research/ltcg-matching.md, research/consolidation-3.md
-and the wave/batch reports. One line per rule; the evidence (addresses, cases) is in those docs. Flags are fixed:
+Dense digest of DECOMP_WORKFLOW.md, research/ltcg-conventions.md, research/ltcg-matching.md
+and the reports of the work rounds. One line per rule; the evidence (addresses, cases) is in those docs, the reports in the git tag `decomp-archive`. Flags are fixed:
 `/O2 /Ob1 /G6 /GF /Gy /arch:SSE /GL` (game code is /GL + /LTCG, so a function's bytes depend on its callers and callees).
 
 ## Workflow

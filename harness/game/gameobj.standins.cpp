@@ -55,7 +55,7 @@ typedef void (CRaceClock::*PFN_CRaceClock_Update)();
 PIN_METHOD(CRaceClock, Update, PFN_CRaceClock_Update);
 
 // 0xFC710 / 0xFC990: this=ESI. FC710 holds a surviving 8-aligned local (like the game's session
-// code), which keeps its callers' stacks aligned (docs/research/wave4-frontend-online.md).
+// code), which keeps its callers' stacks aligned (docs/RULES.md "Alignment frames").
 static CVec2 *volatile g_alignedPtr;
 void CNetSession::Update() { CVec2 v(1.0f, 2.0f); g_alignedPtr = &v; g_fp(); g_sinkA = *(int *)this; ((char *)this)[4] = 1; }
 void CNetSession::PostUpdate() { g_fp(); g_sinkA = *(int *)this; ((char *)this)[8] = 1; }

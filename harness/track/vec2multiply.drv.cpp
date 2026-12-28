@@ -1,5 +1,5 @@
 // Harness driver for the CVec2 header-inline copy: two `p - v * s` chains like the original
-// caller 0x51970 (HUD). `#pragma inline_depth(0)` forces the out-of-line copies (pilot-core.md).
+// caller 0x51970 (HUD). `#pragma inline_depth(0)` forces the out-of-line copies (ltcg-matching.md "Header inline functions").
 #include "core/vec2.h"
 
 struct CBody  { CVec2 pos; CVec2 vel; };

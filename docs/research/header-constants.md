@@ -133,7 +133,7 @@ from the XBE.
 - The files that did not fit (25, 465, 89, 304, 155, 471 ..) have another order of the pieces, or no matrixaxes (segment 431).
 
 One name per constant has to be right for all 524 files at once. The names in core/consts are: checked by the model and by the linker. The intervals of hash values
-left for a name, where they are narrow (0..1023; the name must hash into it, research/phase1/bsshash/predict.py `bucket`):
+left for a name, where they are narrow (0..1023; the name must hash into it, tools/bsspredict.py `bucket`):
 
 | constant | interval | constant | interval | constant | interval |
 |---|---|---|---|---|---|

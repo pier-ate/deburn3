@@ -6,8 +6,7 @@ Zero-initialised globals walk that table one way. Dynamically initialised global
 header-constant copies) walk it the other way, with a twist that involves the initialiser's own
 compiler-generated name.
 
-Sources, scripts and the reference implementation are in `research/phase1/bsshash/`. Builds go to
-`build/agent_bsshash/`.
+The reference implementation is `tools/bsspredict.py`; the experiments are in the git tag `decomp-archive`, `research/phase1/bsshash/`.
 
 ## 1. The hash
 
@@ -143,11 +142,11 @@ H6.21 214-262  H6.22 216+  H6.23 302+  H6.24 389+  H6.25 128-206  H7.0 301-307  
 
 ## 5. Using it when writing game source
 
-Use `research/phase1/bsshash/predict.py`:
+Use `tools/bsspredict.py`:
 - `bss_order(names)` gives the zero-initialised order.
 - `dyn_order(names, s_numbers | offset)` gives the dynamic order.
 - `module_order(...)` gives a whole block.
-- From the command line: `python predict.py a b c` or `python predict.py --dyn --offset 22 n1 n2 …`.
+- From the command line: `python tools/bsspredict.py a b c` or `python tools/bsspredict.py --dyn --offset 22 n1 n2 …`.
 
 **Zero-initialised globals:**
 - Only the names matter, plus definition order for bucket collisions.

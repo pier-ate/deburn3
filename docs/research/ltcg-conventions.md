@@ -4,11 +4,9 @@ How MSVC 7.1 (13.10.3077, XDK 5849) under `/GL` + `/LTCG` decides a function's c
 convention, measured by controlled experiment, with recipes to make a harness stand-in (or a target)
 get exactly the convention the game shows. Flags throughout: `/O2 /Ob1 /G6 /GF /Gy /arch:SSE /GL`.
 
-- Experiments: `research/phase4/conventions/eNN_*.cpp`, run with `research/phase4/conventions/run.py`.
-- Probe tool: `research/phase4/convprobe.py` (see [convprobe](#convprobe)).
-- Pin macros: `research/phase4/conventions/conv.h`.
-- Reproducible validation: `python research/phase4/conventions/validate.py`.
-- Builds go to `build/agent_conv/`.
+- Probe tool: `tools/convprobe.py` (see [convprobe](#convprobe)); where this page says `research/phase4/convprobe.py`, use that one.
+- Pin macros: `include/core/conv.h`.
+- Experiments (`eNN_*.cpp`, `run.py`) and `validate.py`: in the git tag `decomp-archive`, `research/phase4/conventions/`.
 
 ## The model in one paragraph
 
@@ -701,7 +699,7 @@ is a body or allocation difference, not an unexplained convention.
   rewriting one statement in `CScrapeEmitter::AddPoint` (0x44EF0) moved `CScrapeMgr::Alloc`'s (0x44E10)
   `type` parameter from EBX to the stack. That contradicts the purely bottom-up model above (R1/R3): either
   the caller's register pressure at the call site feeds back into the callee's homing, or the rewrite
-  changed whether Alloc was considered for inlining first. Untested; see docs/research/wave3-render.md.
+  changed whether Alloc was considered for inlining first. Untested.
   Practical rule until resolved: re-run the whole TU's harness after editing any caller.
   Probable cause (esc1, R7a): AddPoint has an aligned frame, so Alloc is in stack-alignment mode and a
   rewrite that changes Alloc's push parity makes LTCG re-home `type` on the stack.

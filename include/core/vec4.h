@@ -3,7 +3,7 @@
 //
 // Every method is a header inline. Callers normally expand them; a few big callers call the game's
 // separate copies, which sit at 0x11540-0x116D5 (see src/core/vec4.cpp).
-// What must stay as it is, because the game's code shows it (docs/research/pilot-core.md):
+// What must stay as it is, because the game's code shows it (ltcg-matching.md "Core maths types"):
 // - the union of __m128 and four floats: `return *this;` copies four integers, `r.v = ...; return r;`
 //   one SSE register;
 // - a float scale is copied to a local before its address is taken (`float t = s; _mm_load1_ps(&t)`);

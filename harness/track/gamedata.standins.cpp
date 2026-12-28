@@ -37,6 +37,6 @@ void CRacer::Retire(int reason)
 #include "track/racetasks.h"
 CB3SingleChallenge g_singleRace;
 
-// Address-taken in the game (see wave2-game-assets.md): stores through unknown pointers may change them.
+// Address-taken in the game (docs/RULES.md "Aliasing and escape"): stores through unknown pointers may change them.
 CSeriesInfo **volatile g_seriesInfoAddr = &g_seriesInfo;
 bool *volatile g_752D32Addr = &g_replayRunning;

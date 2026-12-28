@@ -2,7 +2,7 @@
 
 Practical notes on byte-matching code that was compiled with whole-program optimisation, learned on
 Burnout 3. They should carry over to any XDK title built with VC 7.1 LTCG. Each claim cites a harness
-case in `research/phase1/harness/` that demonstrates it.
+case that demonstrates it; paths below `research/` and `docs/research/batches/` are in the git tag `decomp-archive`.
 
 <!-- docsplit:index-begin -->
 ## Section index
@@ -13,7 +13,7 @@ This doc is split by era (`tools/docsplit.py`, esc650) so that no file passes th
 - [ltcg-matching-2.md](ltcg-matching-2.md): esc146 to esc399, dated headings 2026-11-02 .. 2026-11-04; 128 sections, 434 KB
 - [ltcg-matching-3.md](ltcg-matching-3.md): esc400 to esc532, dated headings 2026-11-04 .. 2026-11-06; 132 sections, 432 KB
 - [ltcg-matching-4.md](ltcg-matching-4.md): esc533 to esc688, dated headings 2026-11-06 .. 2026-11-17; 134 sections, 401 KB
-- this file: esc689 to esc698, dated headings 2026-11-17 .. 2026-12-28; 115 sections, 328 KB
+- this file: esc689 to esc698, dated headings 2026-11-17 .. 2026-12-28; 116 sections, 330 KB
 
 | # | Section | File |
 |---|---|---|
@@ -676,6 +676,7 @@ This doc is split by era (`tools/docsplit.py`, esc650) so that no file passes th
 | 657 | q19x: what decides where a constant is loaded: value, memory or another file's copy (2026-12-26) | this file |
 | 658 | q23x: what a load-order tie depends on, and how to settle all of them in one run (2026-12-26) | this file |
 | 659 | i56: a load that moves only in the whole-program link, found with links of 74 files (2026-12-28) | this file |
+| 660 | Core maths types: what the original's code shows (from the core pilot) | this file |
 
 <!-- docsplit:index-end -->
 
@@ -3845,4 +3846,16 @@ Settles q19x 7, on top of "k2x". The 12 ties of `config/ties.csv` in the links l
 4. **The form:** a typed copy, `CB3EffectsManager *effects = fx;`, used for both reads. For only one of them the load stays wrong. Why the copy of a parameter matters here is not known; the harness matches either way.
 
 So: raw-pointer copies of a parameter may be load-bearing in the whole-program link even when the harness does not show it. Keep the copy and give it the type.
+
+## Core maths types: what the original's code shows (from the core pilot)
+
+Kept from the removed `pilot-core.md`, because `include/core/` rests on it.
+
+1. **CVec4 is a union of `__m128` and four floats** (0x115C0, 0x116A0, 0x11570, 0x11610): `return *this;` copies four integers, a named local whose `__m128` was assigned (`CVec4 r; r.v = ..; return r;`) goes into the
+   return slot as one `movaps`. Copying a local that inline asm or `_mm_store_ps` wrote goes through integers.
+2. **CVec4's `operator=` and `operator*=` return by value** (0x116A0, 0x115C0), CMatrix's `operator=` a reference (0x11AF0).
+3. **The matrix product is hand-written SSE asm** (0x116E0): strictly sequential `movss/shufps/mulps [mem]/addps` per row with xmm0 and xmm1 only; the compiler reorders intrinsics. `operator*=` (0x117E0) repeats the asm.
+4. **Integer Min (0x114E0) and Max (0x11510) are MMX inline asm;** the `_mm_*` form gets an EBP frame and `movq` spills.
+5. **`Sqrt` is inline asm** (from 0x11B10): `movss [x],xmm; sqrtss xmm0,[x]; movss [r],xmm0`. `Normalise` (0x11640) uses the `_mm_sqrt_ss` intrinsic, with its `movaps` round trip.
+6. **Compute into locals, then store** (`CRGBA::Set` 0x11F10): four Min results in `int` locals, stored as bytes afterwards. Storing each at once mixes the stores with the calls.
 

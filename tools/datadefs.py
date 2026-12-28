@@ -39,8 +39,7 @@ import zlib
 
 sys.path.insert(0, os.path.dirname(__file__))
 import repo_paths  # noqa: E402
-sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "research", "phase1", "bsshash"))
-import predict  # noqa: E402
+import bsspredict as predict  # noqa: E402
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 LOG = os.path.join(ROOT, "build", "ltcgfull", "link1.log")   # the first link, before data stand-ins

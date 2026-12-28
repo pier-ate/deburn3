@@ -831,10 +831,8 @@ def main(argv=None):
                          "tools/memwatch.py view) and changes to build/memwatch/<ts>_p<port>.log. Repeatable")
     ap.add_argument("--mem-watch-file", action="append", default=[], metavar="FILE",
                     help="watch specs from a file (one per line, # comments, 'base 0x...' lines)")
-    ap.add_argument("--mem-watch-sheet", default=None, metavar="SECTION",
-                    help="the *xemu* addresses of one section of docs/research/frontend-widgets-questions.md")
     ap.add_argument("--mem-watch-base", default=None, metavar="ADDR",
-                    help="base for '+0xN' watch specs (an object instance; --mem-watch-sheet sets its instance)")
+                    help="base for '+0xN' watch specs (an object instance)")
     ap.add_argument("--mem-watch-hz", type=float, default=4.0, help="memory watch samples per second (default 4)")
     ap.add_argument("--macro-then-stop", action="store_true", help="end the run when the macro has completed "
                     "(after its last keys)")
@@ -898,9 +896,9 @@ def main(argv=None):
                              (f"; candidates: {', '.join(cands[:12])}" + (" ..." if len(cands) > 12 else "")
                               if cands else "; no map symbol contains it"))
     memw = None                                 # --mem-watch*: the live sampler (parsed before xemu starts)
-    if a.mem_watch or a.mem_watch_file or a.mem_watch_sheet:
+    if a.mem_watch or a.mem_watch_file:
         import memwatch
-        memw = memwatch.build_sampler(a.mem_watch, a.mem_watch_file, a.mem_watch_sheet, a.mem_watch_base,
+        memw = memwatch.build_sampler(a.mem_watch, a.mem_watch_file, a.mem_watch_base,
                                       a.mem_watch_hz, a.port,
                                       map_lookup=(lambda n: syms.by_name.get(n)) if syms else None)
 

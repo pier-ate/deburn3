@@ -118,7 +118,7 @@ void *volatile g_escape[] = { &g_graphicsManager.m_screenOffset, &g_graphicsMana
     &g_audioTime /* esc482: re-read per store in 0x15F10 (0x164F3, 0x1655C) and 0x165F0 (0x16B30, 0x16B4F) */ };
 
 // RenderCurrent keeps an 8-aligned CVec2 (EBP frame, no `and esp`) only when LTCG sees callers that
-// keep the stack aligned (docs/research/wave3-frontend-2.md rule 4): two callers with named CVec2s.
+// keep the stack aligned (docs/RULES.md "Alignment frames"): two callers with named CVec2s.
 static CVec2 *volatile g_alignPtr;
 static __declspec(noinline) void RenderCallerA(CB3Game *s) { CVec2 v(1.0f, 2.0f); g_alignPtr = &v; s->RenderCurrent(); }
 static __declspec(noinline) void RenderCallerB(CB3Game *s) { CVec2 v(3.0f, 4.0f); g_alignPtr = &v; s->RenderCurrent(); }

@@ -3,8 +3,8 @@
 //
 // Every entry point has the plain cdecl calling convention.
 //
-// Names follow DirtySock's public API where the evidence supports them; see
-// docs/research/wave1-net.md for the evidence and the confidence of each name.
+// Names follow DirtySock's public API where the evidence supports them: VoipControl's selectors ('port', 'spkr', 'time')
+// and the (ref, ..) arguments; -1 = a new id in VoipConnect. VoipMicrophone and VoipSpeaker may be the other way round.
 #ifndef NET_DIRTYSOCK_MIN_H
 #define NET_DIRTYSOCK_MIN_H
 

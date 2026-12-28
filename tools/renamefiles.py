@@ -1,7 +1,7 @@
 """Give source files and headers new names, with everything that belongs to them and every reference.
 
 usage: python tools/renamefiles.py [-v]                 dry run: what would move, what needs a look (exit code 1 on an error)
-       python tools/renamefiles.py --apply              do it (then: git add -A, and see docs/research/batches/nf1.md)
+       python tools/renamefiles.py --apply              do it (then: git add -A)
        python tools/renamefiles.py --left               after --apply: where an old name still stands
        options: --csv FILE (default config/file_renames.csv), --root DIR (another tree, e.g. a scratch copy)
 
@@ -11,8 +11,8 @@ src/ or include/. For a row the tool moves
 - harness/<folder>/<stem>.*, and in the names of all harness files a middle part made from a stem (`boost.camera_005_src.cpp`),
 - docs/matching-notes/src|include/<old>.md and port/src/<old>.*,
 and rewrites #include lines (resolved as files, so a file may go to a folder at another depth), include guards, and the names in
-config/, tools/, port/, skills/, .claude/, docs/ and comments. History stays as it is: docs/research/batches/, docs/progress-history/,
-PROGRESS.md, research/.
+config/, tools/, port/, .claude/, docs/ and comments. History stays as it is: docs/progress-history/, PROGRESS.md, and in trees from before
+2026-12-28 docs/research/batches/ and research/.
 
 A placeholder like C_vt_003AC044 is also the name of a class: it is a file only with an extension, behind a folder that has such a file,
 or as part of an object name (`flow__C_vt_..`). A bare `flow_004` is always the file; without an extension its new name gets the folder in

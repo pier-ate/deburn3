@@ -3,7 +3,6 @@ import os
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import matchnotes  # noqa: E402
 import qualitymap  # noqa: E402
 import srctext as s  # noqa: E402
 
@@ -20,8 +19,6 @@ for text in ("the x2 case", "0x12a", "xmm3 holds it", "4x4 matrix", "m_1c is the
     assert not s.WORK_NOTE.search("// " + text), text
 
 F = "// f1a: file note\n\nint x;\n// FUNCTION: 0x00012340\n// esc99 5 -> 0: why\n// what it does\nvoid CFoo::Bar(int a)\n{\n    y();   // q2x: kept\n}\n"
-assert matchnotes.notes(F) == [("", "f1a: file note"), ("0x00012340 CFoo::Bar", "FUNCTION: 0x00012340\nesc99 5 -> 0: why\nwhat it does"),
-                               ("0x00012340 CFoo::Bar", "`y();`\nq2x: kept")]
 assert s.annotations(F) == ["// FUNCTION: 0x00012340"]
 assert s.annotations("// FUNCTION: 0x00012340 ?Bar@CFoo@@QAEXXZ (MATCH q1x)\n// FUNCTION: 0x00012350 (MATCH l1a 9 -> 0)\n") == [
     "// FUNCTION: 0x00012340 ?Bar@CFoo@@QAEXXZ", "// FUNCTION: 0x00012350"]       # harness.py reads the symbol

@@ -1,6 +1,6 @@
 # Phase 1.1: Rebuilding the XBE wrapper
 
-How each part of `default.xbe`'s header and wrapper can be reproduced. Test source is in
+How each part of `default.xbe`'s header and wrapper can be reproduced. Test source is in the git tag `decomp-archive`,
 `research/phase1/minimal/`; build it with `tools/xdk.py` and compare with `python tools/xbe.py diff`.
 
 ## Pipeline

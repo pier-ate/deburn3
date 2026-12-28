@@ -19,7 +19,7 @@ something we don't control directly is `.bss`, which is ordered by a hash of the
 
 ## Experiments
 
-Sources: `research/phase1/dataorder2/`. Runner: `run.py` there.
+Sources: `research/phase1/dataorder2/` in the git tag `decomp-archive`. Runner: `run.py` there.
 
 ```sh
 python research/phase1/dataorder2/run.py                       # all 51 experiments, /GL and plain

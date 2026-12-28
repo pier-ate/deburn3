@@ -1,5 +1,5 @@
 // Harness driver for src/frontend/screens/movieupdate.cpp. Stand-in bodies are minimal:
-// their LTCG conventions do not match the game's yet (see docs/research/pilot-frontend.md).
+// their LTCG conventions do not match the game's yet.
 #include "frontend/screenmgr.h"
 #include "frontend/widgetmgr.h"
 #include "frontend/fecommon.h"
