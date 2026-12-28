@@ -1,6 +1,6 @@
 // The front end's widgets: the building blocks (menus, text boxes, panels, prompts) that the menu screens put
-// together. g_widgetMgr (0x0054FF30, built by 0x000603A0) holds one instance of every widget class. Classes called
-// C_vt_... are named after the address of their function table, because their real names are not known. The sizes
+// together. g_widgetMgr (0x0054FF30, built by 0x000603A0) holds one instance of every widget class
+// (CWidgetMgr, further down). The sizes
 // come from the distances between the members, so a class may really be a little smaller.
 #ifndef FRONTEND_WIDGETMGR_H
 #define FRONTEND_WIDGETMGR_H
@@ -542,7 +542,7 @@ class CB3MessageBoxComponent : public CFeWidget       // size <= 0x98
 {
     DECLARE_WIDGET_METHODS
 public:
-    // 0xCBDE0 (widgets_003): looks up the two button names of a prompt; this on the stack,
+    // 0xCBDE0 (promptbox.cpp): looks up the two button names of a prompt; this on the stack,
     // prompt in ESI, ret 0x10.
     void SetPrompt(int prompt, const unsigned short *text, int style, bool flag);
     // 0xCBE40: this=ECX, flag=AL, the rest on the stack (ret 0x14). Returns true.
@@ -627,7 +627,7 @@ public:
     char                 m_pad32[0x38 - 0x32];
 };
 
-// The 64-bit prompt-flag mask of CB3PromptsComponent::Func_D4700/Func_D5DA0 from its two halves.
+// The 64-bit prompt-flag mask of CB3PromptsComponent::Prepare and SetPrompts from its two halves.
 inline unsigned __int64 PromptMask(unsigned lo, unsigned hi) { return (unsigned __int64)hi << 32 | lo; }
 
 // The line of button prompts at the bottom of a screen ("A Select", "B Back"), one per flag of a mask.
@@ -694,7 +694,7 @@ typedef char CheckSize_CB3ConnectionAnimationComponent[sizeof(CB3ConnectionAnima
 typedef char CheckSize_CB3ProfileMessageBoxComponent[sizeof(CB3ProfileMessageBoxComponent) == 0x5e0 ? 1 : -1];
 typedef char CheckSize_CB3CreditsComponent[sizeof(CB3CreditsComponent) == 0xb4 ? 1 : -1];
 
-// All the widgets; a member's name ends in its offset.
+// All the widgets, g_widgetMgr (0x54FF30).
 class CWidgetMgr
 {
 public:

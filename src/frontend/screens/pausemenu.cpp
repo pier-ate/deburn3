@@ -44,7 +44,7 @@ inline float UnplacedConstants234(float r) { return r * krPopupWidth; }
 #include "frontend/online/boardinput.h"                 // g_feFade.m_strings.m_next
 #include "score/scoremessage.h"                         // FormatInt
 #include "track/racetasks.h"                            // g_turnBasedChallenge
-#include "game/eventrequest.h"                         // g_race.crashSetup2P
+#include "game/eventrequest.h"                         // g_game.crashSetup2P
 #include "core/vec2.h"
 
 // The screen's fields. m_local is wrong: it is set for the online form of the menu. m_action says what each row of the

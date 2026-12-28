@@ -56,7 +56,7 @@ const float krSixTenths = 0.6f;         // must stand in front of layout.h; prob
 #include "assets/events.h"
 #include "assets/trackregion.h"      // EventTrackRegion (BuildEventListEntry)
 #include "frontend/randomunlock.h"   // IsLocked
-#include "cg1/fenode.h"              // CFeNode (Release)
+#include "cg1/fenode.h"              // CGt2dFrame (Release)
 #include "hud/hudwidget.h"           // CHudSprite::SetPromptText (PrepareTrackIcons)
 
 // The file's own constants, in the game's order. The names of the calculated ones decide their order in memory: do not rename them alone.
@@ -1087,7 +1087,7 @@ void CB3SatNavComponent::Init()
     m_regionIsVehicle[2] = false;
     m_shownEvent = -1;
 }
-CVehicle *FindVehicle(int index);                       // 0x157760 (assets_008)
+CVehicle *FindVehicle(int index);                       // 0x157760 (assets/vehiclelist.cpp)
 
 // A profile entry's state byte (3 = done); entry -1 counts as done.
 static __forceinline int ProfileEntryState(const signed char *profile, int base, int entry)

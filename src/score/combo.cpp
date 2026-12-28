@@ -62,7 +62,7 @@ inline float UnplacedConstants496(float r) { return r * krComboQuarter + r * krC
 #include "ai/aiplanner.h"           // CAIPlanner::Reset 0x179760
 #include "traffic/trafficcar.h"     // g_nearTraffic 0x649A8E, g_numNearTraffic 0x649B3C, g_trafficDrivers 0x625FB0
 #include "camera/tracktables.h"         // FindTrackIndex 0x158640, GetTrackRegion 0x1586A0
-#include "world/trafficnet.h"           // g_trafficWorld 0x6137E0
+#include "world/trafficnet.h"           // g_trafficSystem
 #include "world/worldstream.h"          // CWorldStream::SectionOfB 0x19CEE0
 #include "vehicle/carentity.h"
 #include "vehicle/entitytable.h"

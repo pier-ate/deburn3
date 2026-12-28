@@ -47,7 +47,7 @@ extern const float g_k395D78;
 #include "track/texdict.h"
 #include "frontend/fesprite.h"
 #include "physics/cardamage.h"          // SCarPartModel
-#include "vehicle/vehiclemodel.h"       // C_vt_003B11A0::SetCar (the show cars)
+#include "vehicle/vehiclemodel.h"       // CB3PlayerCar::SetCar (the show cars)
 #include "audio/ambientaudio.h"         // CSfxVoiceOwner::PlayStart
 #include "frontend/felobby.h"           // g_carousel
 #include <stdio.h>

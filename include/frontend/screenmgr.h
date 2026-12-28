@@ -1,7 +1,8 @@
 // The menu screens. g_screenMgr (0x00559390, built by 0x00063B80) holds one instance of every screen class. A screen
 // puts widgets (frontend/widgetmgr.h) together when it is opened; the menu flow (frontend/menuflow.h) opens it and
-// reads its result. The classes are named after the address of their function table, because their real names are
-// not known. The sizes come from the distances between the members, so a class may really be a little smaller.
+// reads its result. The three classes called C_vt_... are named after the address of their function table, because their real
+// names are not known. A class ...PageStorage only keeps the place of an online screen, whose real class (without "Storage") is
+// in frontend/online/. The sizes come from the distances between the members, so a class may really be a little smaller.
 #ifndef FRONTEND_SCREENMGR_H
 #define FRONTEND_SCREENMGR_H
 
@@ -1489,7 +1490,7 @@ public:
 #include "frontend/online/screenclasses.h"
 #endif
 
-// All the screens; a member's name ends in its offset.
+// All the screens, g_screenMgr (0x559390). Members called m_sXXXX are named after their offset: what they are is not known.
 class CScreenMgr
 {
 public:

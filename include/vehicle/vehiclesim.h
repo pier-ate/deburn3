@@ -54,7 +54,7 @@ struct CVehicle : public CCarFieldsAfter<CCarVtbl>
     void ClearTarget();
     // 0x00104C70 (this=ECX; virtual).
     void ReleaseTuning();
-    // 0x0011A330 (this=ECX, one stack argument, ret 4; virtual slot 0 of C_vt_003B1120; playercarrumble.cpp): applies the drag impulses, runs 0x109560, restores the matrix w lanes.
+    // 0x0011A330 (this=ECX, one stack argument, ret 4; virtual slot 0 of the loose props, vehicle/propphysics.cpp): applies the drag impulses, runs 0x109560, restores the matrix w lanes.
     void UpdateProp(int a);
     // (0x00109560 is CVehicleBaseView::Integrate, below.)
     // 0x00120470 (this=ECX, velocity vector in EAX): sets the velocity, then each wheel's ratio.
@@ -97,12 +97,12 @@ struct CVehicle : public CCarFieldsAfter<CCarVtbl>
     bool InitRacerSlot(void *racer);
     bool InitRacerSlotBase(void *racer);          // 0x001049A0 (this=ECX, ret 4; virtual slot 6, the base InitRacerSlot: returns true in AL)
 
-    // 0x0011A490 (this=ECX; virtual slot 4 of C_vt_003B1120): re-collects the contact triangles when the car left its anchor radius.
+    // 0x0011A490 (this=ECX; virtual slot 4 of the loose props): re-collects the contact triangles when the car left its anchor radius.
     void CollidePropWithWorld();
     void IntegrateStep(float dt);           // 0x00109560's body (forceinline, src/vehicle/rigidbody.cpp): see CVehicleBaseView
-    // 0x00117F90 (this=ECX; virtual slot 9 of C_vt_003B1160): player car input update (pad -> controls, rumble, packed input), then Func_11ECF0.
+    // 0x00117F90 (this=ECX; virtual slot 9 of the local player's car): pad -> controls, rumble, packed input; then the 0x11ECF0 all cars share.
     void GetDrivingControls();
-    void DoCrashBreaker(int arg);              // 0x00119D60 (this=ECX, one stack argument, ret 4; virtual slot 8 of C_vt_003B1160)
+    void DoCrashBreaker(int arg);              // 0x00119D60 (this=ECX, one stack argument, ret 4; virtual slot 8 of the local player's car)
     int  DoDrivingWorldCollision();                     // 0x0011AEF0 (this=ECX)
     void CollideHingedPartWithWorld(int part);             // 0x00126D40 (this=ESI, part on the stack, ret 4; carbody.cpp)
     void UpdateWheelStates();                     // 0x0011FFA0 (this=ESI)

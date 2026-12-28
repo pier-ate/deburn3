@@ -1,4 +1,4 @@
-// EA buddy client: buddy requests, messages and the roster sort. See include/cg1/buddyclient.h; the creation/login half is online_007.
+// EA buddy client: buddy requests, messages and the roster sort. See include/cg1/buddyclient.h; its creation and login are in lobbyclient.cpp.
 #include <stdio.h>
 #include <string.h>
 #include "cg1/buddyclient.h"

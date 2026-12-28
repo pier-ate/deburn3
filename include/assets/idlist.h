@@ -34,15 +34,13 @@ struct CIdList
     int   enabled[kIdListMax];          // +0x008 nonzero = available (unlocked?)
     CgsID ids[kIdListMax];              // +0x408
 
-    // assets_006
+    // The functions of the vehicle list and the track list (assets/vehiclelist.cpp).
     bool  Contains(CgsID id);                           // 0x001571C0 (this=EAX, ret 8)
     void  GetVehiclePath(char *out, CgsID id);          // 0x00157210 (out=EAX, ret 8)
-    // vehiclelist
     int   IndexOf(CgsID id);                            // 0x001572C0 (this=ECX, ret 8), 0 if absent
     CgsID GetNthOfClass(int cls, int n);                // 0x00157440 (all on the stack, ret 0xC)
     int   CountOfClass(int cls);                        // 0x001574A0 (this=EBX, ret 4)
     void  GetTrackPath(char *out, CgsID id);            // 0x001574F0 (out=EAX, ret 8)
-    // assets_007
     bool  IsEnabled(CgsID id);                          // 0x001575A0 (this=ESI, ret 8)
     int   Find(CgsID id);                               // 0x001575F0 (this=ECX, ret 8), -1 if absent
     int   GetRegion(CgsID id);                          // 0x00157630 (ret 8)

@@ -23,7 +23,7 @@
 #include "core/inobject.h"
 #include "traffic/trafficcar.h"
 #include "physics/cardamage.h"
-#include "world/trafficnet.h"           // CTrafficWorld (g_trafficWorld), CTrafficCar
+#include "world/trafficnet.h"           // CB3TrafficSystem (g_trafficSystem), CTrafficCar
 #include "debug/entitymgr.h"
 #include <string.h>
 

@@ -151,7 +151,7 @@ public:
     int           m_state;              // +0x0D0
     int           m_error;              // +0x0D4
     // Completion callbacks of the pending buddy requests (online/buddyclient), each with its user value;
-    // online_007's Reset clears them through the array views.
+    // Reset (lobbyclient.cpp) clears them through the array views.
     BuddyDoneT    m_blockDone;          // +0x0D8
     void         *m_blockUser;          // +0x0DC
     union {

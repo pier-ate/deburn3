@@ -39,7 +39,7 @@
 
 #include "frontend/freeroot.h"             // FreeRootInline (0xBF860, both roots)
 
-#include "cg1/fenode.h"                // CFeNode, HudFontTextWidth
+#include "cg1/fenode.h"                // CGt2dFrame, HudFontTextWidth
 #include "core/textbank.h"
 #include "track/texdict.h"
 #include "core/vec4init.h"

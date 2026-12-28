@@ -39,7 +39,7 @@ const float krTextLineScale = 0.6f;
 #include "cg1/unicode.h"
 #include "cg1/wstring.h"
 #include "cg1/raceclock.h"              // CDateTime
-#include "game/raceobj.h"                // g_race.input
+#include "game/raceobj.h"                // g_game.input
 #include "core/conv.h"
 #include "gamemodes/savestate.h"      // g_saveDevice
 #include "score/scoremessage.h"          // FormatInt

@@ -917,8 +917,8 @@ struct CSessionSnapView
 // compared and copied as 64-bit integers, which must stay.
 #define SNAPID(p) (*(__int64 *)(p))
 // FUNCTION: 0x0002af10 SyncSnapshotToSession
-// Mirrors the buffered snapshot's header into the session; whatever changed decides the race state
-// (10 = changed, 12 = unchanged). The race clock is restarted on the way out.
+// Mirrors the buffered snapshot's header into the session; whether anything changed decides the game's next
+// state (10 = changed, start the stage again first; 12 = unchanged; see CB3Game::state). The race clock is restarted on the way out.
 void SyncSnapshotToSession()
 {
     g_netSession.UpdateHostKeepAlive(0);

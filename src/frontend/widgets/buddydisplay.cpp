@@ -51,7 +51,7 @@ const float krStateTextSize    = 24.0f;
 #include "frontend/fedraw.h"            // DrawFeIcon
 #include "cg1/fenode.h"                 // FeDrawIconTextAt
 #include "net/fesprites.h"              // DrawFePanelEx
-#include "frontend/fecommon.h"          // g_feTextureId, g_feFade.m_white
+#include "frontend/fecommon.h"          // g_feFade.m_white
 #include "frontend/scrollbar.h"         // g_iconRects
 #include "game/eventrequest.h"          // g_carSlots
 #include "render/graphicsmgr.h"

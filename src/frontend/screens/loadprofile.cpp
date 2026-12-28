@@ -67,7 +67,7 @@ void FeProfileNameEntered(CB3MyBurnoutProfileCreateNewPage *screen)
 }
 
 // FUNCTION: 0x0007dfa0
-// The keyboard was closed without a name, probably (called with g_screenMgr.m_s1810 from 0x68620):
+// The keyboard was closed without a name, probably (called with g_screenMgr.m_myBurnoutProfileCreateNew from 0x68620):
 // in state 0x11 it either leaves the screen (profile reset) or goes back to the normal state 1.
 void FeProfileNameConfirm(CB3MyBurnoutProfileCreateNewPage *screen)
 {
@@ -93,7 +93,7 @@ void FeProfileNameConfirm(CB3MyBurnoutProfileCreateNewPage *screen)
 }
 
 // FUNCTION: 0x0007e0d0
-// Opens the LOAD PROFILE screen (called with g_screenMgr.m_s17D8 from 0x68980): makes it current and
+// Opens the LOAD PROFILE screen (called with g_screenMgr.m_myBurnoutProfileLoad from 0x68980): makes it current and
 // opens its widgets, in state 0 (asks first) or 1 (the profile was reset: looks for the profiles at once).
 bool PrepareProfileLoadPage(CB3MyBurnoutProfileLoadPage *screen)
 {

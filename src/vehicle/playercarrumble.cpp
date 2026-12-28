@@ -603,7 +603,7 @@ extern float g_rumbleCrashCrashJoltAmount00To10;        // 0x003C8460
 extern float g_rumbleCrashCrashJoltTimeS;               // 0x003C8464
 extern float g_rumbleCrashCrashFadeTimeS;               // 0x003C8468
 
-// CInput::JoltSmall / JoltLarge (0x17F00 / 0x17F60, src/game/game_004.cpp), which the game expands here: the small and the
+// CInput::JoltSmall / JoltLarge (0x17F00 / 0x17F60, src/input/menuinput.cpp), which the game expands here: the small and the
 // large motor of the controller. No jolt while rumble is off or in the menus.
 static __forceinline void JoltSmallInline(CInput *in, char player, float time)
 {
@@ -1200,7 +1200,7 @@ bool IntersectSegmentTriangle(const CVec4 *seg, const CVec4 *v0, const CVec4 *v1
 void __fastcall CarGatherContacts(CVehicle *car);                  // 0x00122D00
 
 // The car's vtable as an interface with no definitions. Slot 9 must be called through it: called on CPlayerCar, the
-// compiler binds the call to that class's own 0x10F670, while a C_vt_003B1160 car needs 0x117F90 (the pad reader).
+// compiler binds the call to that class's own 0x10F670, while the local player's car needs 0x117F90 (the pad reader).
 struct CMvpCarSlots
 {
     virtual void Update(); virtual void Release(); virtual void StartCrashing(); virtual void StopCrashing(); virtual void GatherContacts();
@@ -1223,7 +1223,7 @@ bool IntersectSegmentTriangle(const CVec4 *seg, const CVec4 *v0, const CVec4 *v1
                               float *t, float *u, float *v);  // 0x001B2230 (src/cg1/math/intersection.cpp)
 
 // FUNCTION: 0x0011be40 ?PlayerCar_GatherCrashContacts@@
-// Slot 4 of C_vt_003B1160: the contact gather of a crashed car.
+// Slot 4 of the local player's car: the contact gather of a crashed car.
 void __fastcall PlayerCar_GatherCrashContacts(CVehicle *car)
 {
     if (car->m_crashed)

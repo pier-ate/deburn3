@@ -1,4 +1,4 @@
-// The drivers of the traffic (src/traffic/trafficvehicle.cpp to traffic_005.cpp).
+// The drivers of the traffic (src/traffic/trafficvehicle.cpp).
 //
 // A traffic vehicle (CB3TrafficVehicle) drives along a lane record (CTrafficRoute, the 0x50-byte
 // traffic car at 0x0063DCB0 that world/trafficlight.h calls CTrafficCar) and reacts to the racers
@@ -79,7 +79,7 @@ struct __declspec(align(16)) CTrafficRacer
 
 enum { TRAFFIC_MAX_RACERS = 6, TRAFFIC_MAX_CARS = 254 };
 
-// Per racer, the distance to each traffic car (rows of 254 floats, indexed by the car's m_177).
+// Per racer, the distance to each traffic car (rows of 254 floats, indexed by the car's m_index).
 #define g_trafficRacerDist IN_OBJECT(g_world, 0x39234, float (*)[][TRAFFIC_MAX_CARS])  // 0x00647C34
 extern unsigned char g_trafficHornCycle;                // 0x00499D20 (0-4)
 extern const float g_trafficDodgeTime[];                // 0x003A5EA4 (by CB3TrafficVehicle::m_type)
@@ -168,10 +168,10 @@ struct __declspec(align(16)) CB3TrafficVehicle
     unsigned char  m_placeFlags;               // +0x17A flags (1: removed / needs placing, 2: the camera is inside it)
     unsigned char  m_racersInRange;               // +0x17B one bit per racer in range
 
-    void Reset();                       // 0x1A8C90 (traffic_004; this=EDX)
-    void TryLink();                     // 0x1A8E80 (traffic_004; this=EAX)
-    void UpdateLink();                  // 0x1A8EE0 (traffic_004; this=EAX)
-    void EnterLink(CTrafficPath *link, float dist);   // 0x1A9040 (traffic_004; this=ECX, link=EAX)
+    void Reset();                       // 0x1A8C90 (this=EDX)
+    void TryLink();                     // 0x1A8E80 (this=EAX)
+    void UpdateLink();                  // 0x1A8EE0 (this=EAX)
+    void EnterLink(CTrafficPath *link, float dist);   // 0x1A9040 (this=ECX, link=EAX)
     void DoTrafficBehaviour(CTrafficRacer *racers, int count);         // 0x1A9170 (this=EAX)
     bool ApplyNiceSameWayBehaviour(CTrafficRacer *racers, int i, float dist);    // 0x1A9360 (this=ECX)
     bool ApplyNiceOncomingBehaviour(CTrafficRacer *racers, int i, float dist);   // 0x1A9600 (this=ESI, dist=XMM0)

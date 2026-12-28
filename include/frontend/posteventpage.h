@@ -1,4 +1,4 @@
-// The screen after an event: the results and statistics with a small menu (g_screenMgr.m_s0D28, CB3PostEventPage,
+// The screen after an event: the results and statistics with a small menu (g_screenMgr.m_postEvent, CB3PostEventPage,
 // 0x55A0B8, size 0x50; src/frontend/screens/posteventpage.cpp, 0x87600-0x89950). Its members are those of its base
 // CMaskScreenView (screenmgr.h).
 #ifndef FRONTEND_POSTEVENTPAGE_H

@@ -1,4 +1,4 @@
-// The screen after an event (CB3PostEventPage, g_screenMgr.m_s0D28): results and statistics, with a small menu (next
+// The screen after an event (CB3PostEventPage, g_screenMgr.m_postEvent): results and statistics, with a small menu (next
 // round, retry, quit ...) or, online, prompts and a countdown until everybody has finished.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
@@ -83,7 +83,7 @@ static __forceinline void SetMaskItem(CMenuItem *it, const unsigned short *text)
 }
 
 #include "frontend/drivermenu.h"        // FormatTextArgs
-#include "frontend/feheap.h"            // g_feHeapLayers
+#include "frontend/feheap.h"            // CFeWidget
 #include "game/racers.h"                // g_raceState
 #include "game/raceobj.h"
 #include "gamemodes/gamemode.h"

@@ -82,9 +82,9 @@ struct __declspec(align(16)) CAIBehaviour
     bool Start(CAIOwner *owner);        // 0x169490 (ai/aibehaviourstart; this=ECX, owner=EAX, ret AL)
     void Update();                      // 0x169540 (ai/aibehaviour; this=EAX; the per-frame state machine)
     void UpdateGaps();                  // 0x16A7D0 (ai/aibehaviour; this=EAX)
-    void StartFlash(int mode);          // 0x16A830 (ai_004; this=ESI, mode=EAX)
-    void UpdateFlash();                 // 0x16A8C0 (ai_004; this=EAX)
-    bool TryAttack();                   // 0x16A950 (ai_004; this=ESI, ret AL)
+    void StartFlash(int mode);          // 0x16A830 (this=ESI, mode=EAX)
+    void UpdateFlash();                 // 0x16A8C0 (this=EAX)
+    bool TryAttack();                   // 0x16A950 (this=ESI, ret AL)
 };
 
 #endif

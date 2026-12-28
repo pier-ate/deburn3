@@ -124,10 +124,10 @@ int CompareRankEntriesF(const SRankEntryF *a, const SRankEntryF *b);   // 0x0002
 #define g_netMsgPairs IN_OBJECT(g_netSession, 0x30d90, class CNetMsgPairTable *)  // 0x005A3710 (cg1/netclock.h)
 #define g_sessionClock IN_OBJECT(g_netSession, 0x30d98, float *)  // 0x005A3718
 #define g_netStartOwner IN_OBJECT(g_netSession, 0x30de8, int *)  // 0x005A3768 (player id the lobby step last handled)
-void FeExitScreenWhenIdle();            // 0x00072480 (frontend/screens/screens_003.cpp)
+void FeExitScreenWhenIdle();            // 0x00072480 (frontend/screens/raceintro.cpp)
 #define g_localFinishState IN_OBJECT(g_world, 0x12cea8, int *)  // 0x0073B8A8 (inside racerPool[0]: +0x16D8)
 #define g_noFrontEndReturn IN_OBJECT(g_world, 0x144333, bool *)  // 0x00752D33 (game/input.h)
-#include "frontend/menuflow.h"          // 0x00567822 is g_menuFlow.m_state630.m_82
+#include "frontend/menuflow.h"          // 0x00567822 is g_menuFlow.m_onlineLoginToLobby.m_returnToLobby
 
 // Per-player send-control block of the network player record (0x2B100): byte flags at +0x1640
 // (bit 0 pending, bit 1 resend), +0x1642/+0x1643/+0x1650 bytes, a stamp at +0x164C.
@@ -211,7 +211,7 @@ public:
 inline CModeIface &ModeIface(CB3StageLogic *m) { return *reinterpret_cast<CModeIface *>(m); }
 
 void HandleCrashReset(CRaceProgress *progress);  // 0x00197840 (progress=ESI)
-void DetachNextPart(CRacer *racer);     // 0x00023CF0 (racer=EAX; gamemodes_003)
+void DetachNextPart(CRacer *racer);     // 0x00023CF0 (racer=EAX; gamemodes/gamemode.cpp)
 bool UpdateSyncResults();                      // 0x0002AB80 (no arguments): every recent player has a lobby slot; saves a block
 void ReturnToFrontEndIfNeeded();        // 0x0002B030 (no arguments)
 // 200-byte blocks copied by 0x2AB80 (0x0073B8A0 sits inside racerPool[0]).
@@ -253,6 +253,6 @@ struct CNetMsgCarEvent : CNetMsgHeader
 
 struct CB3HUDManager;
 void __stdcall HudInitModeWidgets(CB3HUDManager *hud);   // 0x00052CE0 (hud on the stack, ret 4; src/hud/hudmanager.cpp)
-void UpdateCarDamage();                  // 0x00023DE0 (no arguments; src/gamemodes/gamemodes_003.cpp)
+void UpdateCarDamage();                  // 0x00023DE0 (no arguments; src/gamemodes/gamemode.cpp)
 
 #endif

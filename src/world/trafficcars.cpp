@@ -286,7 +286,7 @@ static __forceinline void ResetCarFields(CTrafficCar *c)
 extern float g_breakerRandScale;                     // 0x0054F46C (fx/fxtypes.h)
 extern float g_breakerRandScale;                     // 0x0054F46C (fx/fxtypes.h)
 
-// The per-lane tables a car's m_38 points to: limits indexed by the car's m_47.
+// The tables of a lane, which a car's gapTable points to: limits indexed by the car's gapTableSlot.
 struct CLaneLimits
 {
     float *limit;                       // +0x00 gap limit

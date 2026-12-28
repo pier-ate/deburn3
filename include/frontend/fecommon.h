@@ -9,7 +9,7 @@
 #include "app/feloader.h"
 #include "frontend/feheap.h"           // g_feHeapLayers
 #include "audio/sfxplayer.h"         // g_sfx
-#include "game/raceobj.h"            // g_race.input (CInput)
+#include "game/raceobj.h"            // g_game.input (CInput)
 
 // CB3FrontEnd (g_frontEnd, 0x4D4008) is in include/app/feloader.h.
 

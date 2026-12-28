@@ -15,7 +15,7 @@
 #include "core/conv.h"
 #include "core/ftoi.h"                  // FloatToInt (BloomRect's scissor truncation)
 #include "core/matrix.h"
-#include "game/raceobj.h"               // g_race.crashSetup2P
+#include "game/raceobj.h"               // g_game.crashSetup2P
 #include "cg1/lightconsts.h"
 #include "game/eventrequest.h"
 #include "render/graphicsmgr.h"

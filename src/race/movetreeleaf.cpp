@@ -39,7 +39,7 @@
 #include "camera/cameratuning.h"        // CShotTree (0x1659A0)
 #include "vehicle/vehiclesim.h"         // WorldSectionAt, g_worldStreams
 #include "vehicle/netsnapshot.h"        // g_session
-#include "game/eventrequest.h"          // g_race.crashSetup2P
+#include "game/eventrequest.h"          // g_game.crashSetup2P
 #include "app/appstate.h"               // g_app
 #include "app/racetask.h"               // g_onlineStage
 #include "core/maths.h"

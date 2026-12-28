@@ -1,6 +1,7 @@
 // CB3Game: the game itself, one global object g_game at 0x004A71A0 (over 0x2E220 bytes). It is constructed by
 // 0x00015790 at start-up and owns the input, the frame clock, the start-up loading, the race set-ups, the 16
 // game-mode objects and the active task (`current`): the front end or a race.
+// src/game/gameobj.cpp has its functions; the names of this file and of "ConstructRaceObj" are from a time when it was taken for the race.
 // Many member names are still offsets or guesses.
 #ifndef GAME_RACEOBJ_H
 #define GAME_RACEOBJ_H
@@ -18,7 +19,7 @@ class CB3StageLogic;                        // the rules of a game mode (include
 
 // What CB3Game::current points at: the active task, a race or the front end (0x004D4798 g_special is
 // one, and the front-end loader g_frontEnd is stored there too). Its `mode` (+0x1B8) holds the rules of the
-// game mode being played; +0x1BC is the owning task.
+// game mode being played; +0x1BC is the owning task. The same class as CStageBase (app/stagebase.h), seen from outside.
 class CLink
 {
 public:
@@ -39,7 +40,7 @@ public:
 
     char       pad004[0x1B8 - 4];
     CB3StageLogic *mode;                    // +0x1B8
-    CTask     *owner;                   // +0x1BC (e.g. CB3Game::sub, C_vt_003A962C)
+    CTask     *owner;                   // +0x1BC (e.g. CB3Game::series), or 0
 };
 
 // The event being played in a series; only its id is known.
@@ -101,7 +102,7 @@ struct CB3Game
     bool        slot1Active;            // 0x28974
     char        pad28975[0x2AE38 - 0x28975];
     // The start-up load buffers and flags (LoadStep 0x15F10).
-    int         idLo;                   // 0x2AE38 random seed / id (Init 0x02B9D6F8FD462907)
+    int         idLo;                   // 0x2AE38 state of a random generator, a CRandom (Init 0x02B9D6F8FD462907)
     int         idHi;                   // 0x2AE3C
     int         globalTxdBuf;           // 0x2AE40 Data/Global.txd lock
     bool        globalTxdLoaded;        // 0x2AE44
@@ -159,7 +160,7 @@ struct CB3Game
     char        pad2E1CC[4];
     CLink      *current;                // 0x2e1d0 (0x004D5370)
     CB3FrontEnd  *nextTask;                  // 0x2e1d4 (pending task; set to &g_frontEnd)
-    bool        quit;                   // 0x2e1d8 (0x004D5378; set by the front-end flows to leave the race)
+    bool        quit;                   // 0x2e1d8 (0x004D5378; main() ends when it is set)
     char        pad5[0x2e1dc - 0x2e1d9];
     int         pausedBy;          // 0x2e1dc (0x004D537C; -1 = none)
     int         pauseRequest;                // 0x2e1e0 (0x004D5380; cleared by CModeSlots::Update 0x27700 after 300 s idle)
@@ -182,6 +183,13 @@ struct CB3Game
     char        pad2E20B;
     int         frameSteps;             // 0x2e20c (0x004D53AC) frames this step
     float       frameDt;                // 0x2e210 (0x004D53B0) g_raceFrameTime
+    // What the program is doing. `mode` is this frame's state, `state` the one asked for the next frame (Update copies it):
+    //   1  start-up is done, make `nextTask` the stage     2, 3  leaving the program (main)
+    //   4  load the world of the stage (PrepareWorld)      5     the stage runs
+    //   6  leave the stage for `nextTask`                  7     start the stage (BeginTask), then 4
+    //   8  start the same stage with another track: 9 (BeginTask), then 4
+    //   10 as 8 for an online replay with another track or other racers: 11 (BeginTask), then 12
+    //   12 the race is over: the stage sets up its replay (slot 5, IsFinished), then 4
     int         state;                  // 0x2e214
     int         mode;                   // 0x2e218
     bool        worldRunning;                   // 0x2e21c

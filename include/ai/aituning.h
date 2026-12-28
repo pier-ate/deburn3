@@ -90,6 +90,6 @@ struct CAITuning
 
 extern CAITuning g_aiTuning;            // 0x0047A140
 extern CRandom   g_aiRandom;            // 0x0047A138 the AI's random generator (seeded by
-                                        // CAIBehaviour::Reset, 0x169490 and ai/aiarbitrator; was g_aiEventId)
+                                        // CAIBehaviour::Reset, 0x169490 and ai/aiarbitrator)
 
 #endif

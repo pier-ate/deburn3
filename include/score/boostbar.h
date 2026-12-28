@@ -2,7 +2,7 @@
 // record of include/game/racers.h). Tuned by the "Boost Bar" ValueDB group (Score.cfg),
 // registered by 0x17A0F0 (src/score/boostbar.cpp).
 //
-// Reset and Update are in boostbar.cpp, Add in score_001.cpp, TryStart in score_002.cpp; the boost's visual effects
+// Reset, Update, Add and TryStart are in boostbar.cpp; the boost's visual effects
 // (0x1797F0, 0x179C90, 0x179F30, 0x179FD0) are in boostfx.cpp.
 #ifndef SCORE_BOOSTBAR_H
 #define SCORE_BOOSTBAR_H

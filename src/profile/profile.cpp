@@ -45,8 +45,8 @@
 #include <math.h>
 #include <string.h>
 #include "gamemodes/racestats.h"
-#include "game/raceobj.h"               // g_race.trackList
-#include "assets/trackregion.h"         // TrackRegionAt (Func_1D4C0)
+#include "game/raceobj.h"               // g_game.trackList
+#include "assets/trackregion.h"         // TrackRegionAt
 int FindTrackIndex(CgsID id);                                   // 0x158640 (cdecl)
 bool IsCarEarned(const SProfileRecord *record, int car);        // 0x1CBC0 (car=EAX, record=ECX)
 bool IsGoalDone(const SProfileRecord *record, int goal);        // 0x1D1D0 (record=EDX, goal=EDI)

@@ -349,7 +349,7 @@ struct CAIDriverSplineView
 };
 
 static inline CAISplineTable *SplineTable() { return (CAISplineTable *)g_pickupState[0]; }
-// The driver fields Func_170B30 touches: the model matrix (rows right, up, at, position) at +0x10, the road
+// The driver fields CPlannedCar::UpdateOutOfRange touches: the model matrix (rows right, up, at, position) at +0x10, the road
 // position, the wanted direction and its previous value, and the car (the tuning/physics object at +0x2440).
 struct CAIMoveCar
 {

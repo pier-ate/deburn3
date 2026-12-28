@@ -272,8 +272,8 @@ inline bool IsNearZero(const CVec4 &v)
 
 // a + (b - a) * t in SSE inline asm, for the places where the game expands it; the places that call the separate
 // copy 0x340E0 use LerpCall below. The pointer locals must stay: naming the parameters in the asm gives other
-// code. Some files need another form of the same asm: LerpDirect (both operands named; math/intersection, hud/stylisedtext2d,
-// C_vt_003AB368) and LerpSpillA (only `a` through a pointer local; C_vt_003AB500).
+// code. Some files need another form of the same asm: LerpDirect (both operands named; math/intersection, hud/stylisedtext2d)
+// and LerpSpillA (only `a` through a pointer local; frontend/widgets/postevent).
 __forceinline CVec4 Lerp(const CVec4 &a, const CVec4 &b, float t)
 {
 #if defined(_M_IX86)

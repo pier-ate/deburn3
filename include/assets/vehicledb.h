@@ -62,11 +62,11 @@ inline int CrashEventIndexOf(CgsID id)
     return -1;
 }
 
-// 0x00157720 (cdecl; src/assets/assets_008.cpp). Must stay a plain function next to CrashEventIndexOf, which
+// 0x00157720 (cdecl; src/assets/vehiclelist.cpp). Must stay a plain function next to CrashEventIndexOf, which
 // does the same: its callers rely on the registers it leaves alone.
 int FindCrashEventIndex(CgsID id);
 
-// 0x157940 (src/assets/assets_010.cpp, `inline` there): whether g_crashEventIds[entry] belongs
+// 0x157940 (src/assets/vehiclelist.cpp, `inline` there): whether g_crashEventIds[entry] belongs
 // to a region (entry=EAX, region on the stack, char result).
 char IsInRegion(int entry, int region);
 

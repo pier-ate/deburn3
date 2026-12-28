@@ -214,7 +214,7 @@ struct CMvpFlowContext                  // +0x250: slots 0, 2
     virtual void v1();
     virtual void Begin();
     char         m_pad04[0x10 - 4];
-    float        m_fov;                 // +0x10 (flow +0x260) 90 at the start and while m_c45 is set (Tick)
+    float        m_fov;                 // +0x10 (flow +0x260) 90 at the start and while m_fixedFov is set (Tick)
     char         m_pad14[0x40 - 0x14];
     CViewCamera *m_camera;              // +0x40 the view camera that follows this context
 
@@ -412,7 +412,7 @@ typedef char CheckOfs_CPlayerFlowMembers[offsetof(CPlayerFlowMembers, m_aftermat
 __declspec(selectany) void *volatile g_linkEscapeFlowReset[] = { &g_flow47A104 };
 
 // FUNCTION: 0x001674b0
-// Per-player race start (EntityMgr 0x1AA640 for each flow): clears the clocks, resets the sub-states, points the
+// Per-player race start (called by PrepareWorld 0x1AA640 for each player): clears the clocks, resets the sub-states, points the
 // camera-shot requests at the player's racer, wires the sub-state table m_states[0..19], starts the camera context
 // at +0x250 and makes it the view camera's target, then marks the sub-states live (+0xC44).
 bool PreparePlayerCamera(void *flowp)

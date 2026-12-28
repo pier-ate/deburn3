@@ -88,7 +88,7 @@ struct CCarView
     char          pad2429[3];
     char          m_sectionLoaded;               // +0x242C
 
-    // 0x00120800 (virtual slot 8 of C_vt_003B1138 / C_vt_003B1240; this=ECX, one stack argument, ret 4).
+    // 0x00120800 (virtual slot 8 of the network cars and the AI cars; this=ECX, one stack argument, ret 4).
     void DoCrashBreaker(int arg);
     // 0x001270D0 (vehicledamage.cpp; this=ESI, a=EAX, two stack arguments, ret 8).
     void HitAtBoxPoint(const CVec3 &a, const CVec3 *dir, float dist);

@@ -71,7 +71,7 @@ typedef char CheckSize_COnlineScreen3ABF94[sizeof(CB3OnlineBuddiesMenuPage) == 0
 
 
 // 0x555994 (parent id), 0x55599C (the sprite allocated while browsing) and 0x5559A4 are fields of
-// g_widgetMgr.m_w4BF0 (+0xE74/+0xE7C/+0xE84), read through Raw<>.
+// g_widgetMgr.m_buddyDisplay (+0xE74/+0xE7C/+0xE84), read through Raw<>.
 
 
 void FriendRevokedCallback(char flag, void *user);        // 0xAC920 (src/frontend/online/playerlist.cpp)

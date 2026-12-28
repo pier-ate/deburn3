@@ -149,7 +149,7 @@ static __forceinline void AddXYZ(CVec4 &d, const CVec4 &v)
 
 #include "score/combo.h"                // CScoreCombo, at racer+0x11F4
 
-// CInput::JoltSmall (0x17F00, src/game/game_004.cpp), a header inline in the original and expanded here.
+// CInput::JoltSmall (0x17F00, src/input/menuinput.cpp), a header inline in the original and expanded here.
 // (JoltLarge is 0x17F60; the only calls to the two are at 0x17EDE and 0x17EEF.)
 static __forceinline void JoltSmallInline(CInput *in, char player, float time)
 {
@@ -192,7 +192,7 @@ extern float g_rumbleBoostStartBoostStartAcceleratorRumble00To10;       // 0x003
 extern float g_rumbleBoostStartBoostStartBrakesReleasedRumble00To10;    // 0x003C8428
 struct SDebugWallBuffer { void GatherWalls(int player); };              // 0x001AB820
 
-// CInput::JoltLarge with the fade as an argument and SetLargeHold (0x17F60 / 0x17FF0, src/game/game_004.cpp, game_005.cpp)
+// CInput::JoltLarge with the fade as an argument and SetLargeHold (0x17F60 / 0x17FF0, src/input/menuinput.cpp)
 // as the game expands them (header inlines).
 static __forceinline void RumbleJoltSmall(CInput *in, char player, float time, unsigned mask)
 {

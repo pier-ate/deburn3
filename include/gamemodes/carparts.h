@@ -1,4 +1,4 @@
-// Detachable car parts as the game modes see them: parts that come off the player's car (gamemodes_003, 0x23CF0).
+// Detachable car parts as the game modes see them: parts that come off the player's car (gamemodes/gamemode.cpp, 0x23CF0).
 //
 // A car entity (include/vehicle/carentity.h) holds, at +0xCC0, its vehicle definition, whose +0x40
 // is the part layout (a part count and one type id per part), and at +0xCC4 its damage state (one

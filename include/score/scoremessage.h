@@ -1,4 +1,4 @@
-// Score/takedown message text (src/score/score_003.cpp). A message names a car
+// Score/takedown message text (src/fx/crashrecorder.cpp). A message names a car
 // (type 1) or a message type from the table at 0x003A2F70, with an optional count or amount.
 #ifndef SCORE_SCOREMESSAGE_H
 #define SCORE_SCOREMESSAGE_H

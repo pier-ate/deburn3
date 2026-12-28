@@ -50,9 +50,9 @@ const float krLargePointStep  = 20000.0f;
 #include "cg1/wstring.h"
 #include "core/textbank.h"
 #include "fx/fxtypes.h"                 // g_breakerState
-#include "game/raceobj.h"               // g_race.IsTeamCrashTwoPlayer
+#include "game/raceobj.h"               // g_game.IsTeamCrashTwoPlayer
 #include "game/racers.h"                // g_raceState
-#include "game/eventrequest.h"          // g_race.crashSetup2P
+#include "game/eventrequest.h"          // g_game.crashSetup2P
 #include "vehicle/netsnapshot.h"        // g_session
 #include "debug/entitymgr.h"            // g_worldTime
 #include "frontend/fetext.h"            // FormatMoney
@@ -264,7 +264,7 @@ const char *g_tallyTextureNames[8] = {                   // 0x003EB120
     "HUD_crash_skull", "HUD_crash_stealer",
 };
 
-#define g_helpBar IN_OBJECT(g_widgetMgr, 0xd08, CB3HelpBarComponent *)  // 0x00550C38 = g_widgetMgr.m_w0D08
+#define g_helpBar IN_OBJECT(g_widgetMgr, 0xd08, CB3HelpBarComponent *)  // 0x00550C38 = g_widgetMgr.m_helpBar
 #define g_engineDuckTime IN_OBJECT(g_vehicleAudioMgr, 0xc, float *)  // 0x0040E12C
 
 // Starts the icon's animation `state` from the beginning.

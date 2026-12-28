@@ -1,4 +1,4 @@
-// Random pick among unlocked items (screens_031.cpp, 0x0008D630).
+// Which crash events are open, and a random pick among them (0x0008D630, frontend/screens/eventsetup.cpp).
 #ifndef FRONTEND_RANDOMUNLOCK_H
 #define FRONTEND_RANDOMUNLOCK_H
 
@@ -9,7 +9,7 @@
 #include "core/defs.h"                // CgsID
 #include "assets/vehicledb.h"           // g_crashEventIds: the id of each entry (0x0039D870)
 
-// The unlockables are the vehicle slots: one id per entry in g_crashEventIds.
+// The unlockables are the crash events: one id per entry in g_crashEventIds.
 enum { kNumUnlockables = kNumCrashEventIds };
 
 // Which entries are open: g_calculatedData.m_crashUnlocked (profile/calculateddata.h).

@@ -74,10 +74,10 @@ extern const float krTableHeight = (krListBottom - krListTop) - 20.0f;  // 0x005
 // Some of them stand in the code as plain numbers and must stay so.
 inline float UnplacedConstants237(float r) { return r * krWorstLapTime + r * krRankTextHeight + r * krHeadingGap + r * krFirstColumnWidth + r * krPopupWidth; }
 
-// 0x8A730 (this=EAX, player=EDI): the online screens' shared per-frame update (C_vt_003AC084.cpp).
+// 0x8A730 (this=EAX, player=EDI): the online screens' shared per-frame update (boardinput.cpp).
 void UpdateOnlineScreen(CB3OnlineCrashResultsPage *screen, COnlinePlayerInput *player);
 #include "frontend/drivermenu.h"        // FormatTextArgs
-#include "frontend/feheap.h"            // g_feHeapLayers
+#include "frontend/feheap.h"            // CFeWidget
 #include "game/racers.h"                // g_raceState
 
 // 0x89330 lays the board out.

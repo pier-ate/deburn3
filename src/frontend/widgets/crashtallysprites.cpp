@@ -36,9 +36,9 @@
 #include "hud/hudwidget.h"              // g_hudTextures
 #include "core/textbank.h"
 #include "fx/fxtypes.h"                 // g_breakerState
-#include "game/raceobj.h"               // g_race.Is390
+#include "game/raceobj.h"               // g_game.IsTeamCrashTwoPlayer
 #include "game/racers.h"                // g_raceState
-#include "game/eventrequest.h"          // g_race.crashSetup2P
+#include "game/eventrequest.h"          // g_game.crashSetup2P
 #include "vehicle/netsnapshot.h"        // g_session
 #include "debug/entitymgr.h"            // g_worldTime
 #include "frontend/fetext.h"            // FormatMoney

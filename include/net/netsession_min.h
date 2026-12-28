@@ -234,7 +234,7 @@ struct CNetPlayer
     void ResetForGame();                         // 0x100440 (this=ESI): clears the record
     void Construct(int owner, int value);      // 0x0FFF00 (this=ECX, owner=EAX forwarded to Reset, value on the stack, ret 4): constructs a record in place
     bool IsOurTurnToSend(unsigned *out);            // 0x101FA0 (this=ESI, out on the stack, ret 4): next send stamp
-    void SendCarPose();                         // 0x1020A0 (this on the stack, ret 4; C_vt_003AC6E8)
+    void SendCarPose();                         // 0x1020A0 (this on the stack, ret 4; net/networkplayer.cpp)
     void ApplyRaceCarData(const SCarPoseMsg *msg);  // 0x101120 (this=ESI, msg=EDI)
     void UpdateReceive();                         // 0x101C90 (this=EAX)
     void ApplyBufferedUpdate(SRingEntry *e);    // 0x101790 (e=EAX, this=ECX)

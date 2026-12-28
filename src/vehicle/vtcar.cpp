@@ -35,8 +35,8 @@ const float krRestSpeed       = 0.3f;                                   // 0x109
 const float krSlideSpeed      = 1200.0f;                                // read squared (0x109EA0)
 const float krContactFriction = -0.6f;                                  // 0x109EA0 (vehicle/playercarrumble.cpp)
 
-extern const float krRestSpin2 = krRestSpin * krRestSpin;               // 0x005A3A94 0.09 read by 0x109EA0 (vehicle/playercarrumble.cpp: g_contactRestSpin)
-extern const float krSkidMinSq = krSlideSpeed * krSlideSpeed;           // 0x005A538C 1.44e+06 read by 0x109EA0 (vehicle/playercarrumble.cpp: g_contactSlideImpulse)
+extern const float krRestSpin2 = krRestSpin * krRestSpin;               // 0x005A3A94 0.09 read by 0x109EA0 (vehicle/playercarrumble.cpp)
+extern const float krSkidMinSq = krSlideSpeed * krSlideSpeed;           // 0x005A538C 1.44e+06 read by 0x109EA0 (vehicle/playercarrumble.cpp)
 
 // The original file has these constants too, but where it reads them is not known. This function only keeps them.
 inline float UnplacedConstants366(float r) { return r * krFrontProbe + r * krRearProbe + r * krContactGap + r * krContactPull + r * krRestSpeed + r * krContactFriction; }
@@ -58,7 +58,7 @@ inline float UnplacedConstants366(float r) { return r * krFrontProbe + r * krRea
 #include "gamemodes/offlinemodes.h"
 #include "cg1/intersection.h"
 #include "vehicle/carentity.h"
-#include "game/raceobj.h"               // g_race.crashSetup2P
+#include "game/raceobj.h"               // g_game.crashSetup2P
 
 extern char g_contactLock;              // 0x00478A30
 #include "core/rdataconst.h"

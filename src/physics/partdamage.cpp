@@ -108,7 +108,7 @@ static __forceinline float EdgeDistX(const CVec4 *p, const CVec4 *c0, const CVec
 #if 1
 #include "traffic/carbody.h"
 #include "assets/skin.h"
-struct CVehicleTables { char data[0x4F8]; void Init(); };   // assets_006.cpp (0x157190)
+struct CVehicleTables { char data[0x4F8]; void Init(); };   // assets/vehiclelist.cpp (0x157190)
 void SidewaysDeformation(SCarPartFx *fx);               // 0x12D640 (the hinge solve)
 void __stdcall BlendPartSkin(void *record);        // 0x12B390
 extern CVec4 g_partSkinPoints[22];              // 0x005A8120 skinned point buffer (0x12EB2D, 0x12EB69)
