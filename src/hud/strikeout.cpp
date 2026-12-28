@@ -115,7 +115,7 @@ void StrikePipDrawFar(CHudSprite *spr, void *vctx);
 void CStrikePip::Setup(const CVec2 *origin, int n, int a, bool b)
 {
     CVec2 box(krPipSize, krPipSize);
-    texture = a;
+    texture = (CTexture *)a;
     time = 0.0f;
     count = n;
     flag = b;

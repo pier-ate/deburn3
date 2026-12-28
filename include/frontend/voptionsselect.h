@@ -5,26 +5,9 @@
 
 #include "frontend/feheap.h"
 #include "frontend/felist.h"
+#include "frontend/menuoption.h"        // COption
 
 struct CFeSpriteDef;
-
-// A row of the menu: what the screens fill in as an SMenuBody (menudesc.h).
-struct COptionsItem
-{
-    const unsigned short *label;        // +0x00
-    unsigned short       *shortened;    // +0x04 room for a value text that is too long, or 0
-    union                               // +0x08 the texts of the values, by type
-    {
-        const unsigned short        *text;      // 1, 2
-        const unsigned short *const *texts;     // 3
-        const int                   *textIds;   // 4
-    };
-    unsigned char         value;        // +0x0C
-    unsigned char         type;         // +0x0D 0 = action, 5 = number, 6 = yes / no, 7 = volume, 8 = balance
-    bool                  disabled;     // +0x0E
-    char                  m_pad0F[0x14 - 0x0F];
-};
-typedef char CheckSize_COptionsItem[sizeof(COptionsItem) == 0x14 ? 1 : -1];
 
 class CB3VOptionsSelectComponent : public CFeWidget
 {
@@ -32,9 +15,9 @@ public:
     void UpdateFrame(int arg);                // 0xEFF90
     void Release();                     // 0xF0910
     void Init();                        // 0xEF060 (this EAX; called from 0x60784)
-    // 0xEF170: this=ESI, header=EAX, centreX=XMM1, body on the stack, ret 4; returns true. Builds the menu from a
-    // description (include/frontend/menudesc.h).
-    bool OpenList(const struct SMenuHeader *header, float centreX, const struct SMenuBody *body);
+    // 0xEF170: this=ESI, header=EAX, centreX=XMM1, body on the stack, ret 4; returns true. Builds the menu from the
+    // screen's header (include/frontend/menudesc.h) and rows; it keeps the pointers to both.
+    bool OpenList(const struct SMenuHeader *header, float centreX, const COption *body);
     // 0xEF600: sets an item's value (an index, a number or 0/1); this on the stack, scale in XMM5, ret 0xC.
     void SetItem(int item, int on, float scale);
     __forceinline void SetItem(int item, bool on, float scale) { SetItem(item, (int)on, scale); }
@@ -57,10 +40,10 @@ public:
     // item, frees) the two arrow sprites at m_leftArrow/m_rightArrow beside the item; this=EAX, item on the
     // stack, x=XMM5, ret 4.
     void UpdateArrows(int item, float x);
-    COptionsItem *Items() const { return m_items; }
+    COption *Items() const { return m_items; }
 
     CFeListPos    *m_list;              // +0x0C the selected row and the number of rows (the screen's SMenuHeader)
-    COptionsItem  *m_items;             // +0x10
+    COption       *m_items;             // +0x10 the screen's rows
     CFeSpriteDef  *m_labels[9];         // +0x14 (layer + 1)
     CFeSpriteDef  *m_boxes[9];          // +0x38 behind the values (layer + 2)
     CFeSpriteDef  *m_values[9];         // +0x5C (layer + 3)

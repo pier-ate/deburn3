@@ -142,9 +142,9 @@ int __cdecl CompareBoardRows(const void *pa, const void *pb)
             return 1;
         if (a->m_score > b->m_score)
             return -1;
-        if (a->m_14 < b->m_14)
+        if (a->m_tieBreak < b->m_tieBreak)
             return -1;
-        if (a->m_14 > b->m_14)
+        if (a->m_tieBreak > b->m_tieBreak)
             return 1;
     } else {
         if (a->m_showTime) {
@@ -178,9 +178,9 @@ void FeDrawCellTextA(CVec2 *out, int unused, CFeStyledCell *cell);              
 // Copies the record template (0x50 bytes), member by member.
 static __forceinline void CopyRowRecord(CFeTextRecord &rec, const CFeTextRecord &t)
 {
-    rec.m_00 = t.m_00;
-    rec.m_10 = t.m_10;
-    rec.m_18 = t.m_18;
+    rec.m_outlineColour = t.m_outlineColour;
+    rec.m_shadowOffset = t.m_shadowOffset;
+    rec.m_outlineSize = t.m_outlineSize;
     rec.m_colour = t.m_colour;
     rec.m_pivot = t.m_pivot;
     rec.m_scale = t.m_scale;
@@ -269,9 +269,9 @@ void BoardRowText();                                 // 0x8B440 (no arguments)
 // The same copy again, for BoardShow and BoardApply.
 static __forceinline void CopyBoardRecord(CFeTextRecord &rec, const CFeTextRecord &tmpl)
 {
-    rec.m_00 = tmpl.m_00;
-    rec.m_10 = tmpl.m_10;
-    rec.m_18 = tmpl.m_18;
+    rec.m_outlineColour = tmpl.m_outlineColour;
+    rec.m_shadowOffset = tmpl.m_shadowOffset;
+    rec.m_outlineSize = tmpl.m_outlineSize;
     rec.m_colour = tmpl.m_colour;
     rec.m_pivot = tmpl.m_pivot;
     rec.m_scale = tmpl.m_scale;

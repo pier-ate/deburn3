@@ -210,7 +210,7 @@ bool CB3ChatDisplayComponent::PrepareWithoutStrings(int mode)
     float unit = kUnity;                // 1.0f
     m_root = (CFeSpriteDef *)InitNodeInline(block, (CGt2dFrame *)tex, unit);
     ResetRectInline(m_root, unit);
-    g_feFade.m_texDict.m_layers[m_layer + 1].m_clipNode = (int)m_root;
+    g_feFade.m_texDict.m_layers[m_layer + 1].m_clipNode = (CGt2dFrame *)m_root;
     SetOrientation(mode);
     CB3ChatDisplayComponent *d = this;  // the table must be filled in through a pointer
     // ONLY-MATCHING: equal arms, BLOCK_BORDER, and the order of all statements down to the loop

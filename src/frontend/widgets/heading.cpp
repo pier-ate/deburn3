@@ -797,7 +797,7 @@ bool CB3HeadingComponent::SetText(int style, const unsigned short *text)
     FeResetRect(m_textNode);
     FeSetPos(m_textNode, krPanelX, 0.0f);
     FeSetSize(m_textNode, krTitleBackExtent, krPageSizeY);
-    g_feFade.m_texDict.m_layers[textLayer].m_clipNode = (int)m_textNode;
+    g_feFade.m_texDict.m_layers[textLayer].m_clipNode = (CGt2dFrame *)m_textNode;
     m_text = g_feFade.m_texDict.Alloc((int)root, textLayer);
     FeTitleLayoutText(this, text);
     return true;

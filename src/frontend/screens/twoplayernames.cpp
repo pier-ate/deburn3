@@ -48,12 +48,12 @@ inline float UnplacedConstants209(float r) { return r * krPopupWidth; }
 
 #define g_playerNames IN_OBJECT(g_game, 0x28934, UTF16 (*)[][18])  // 0x004CFAD4 (g_game+0x28934), 0x24 bytes per player
 
-// The fields NameEntryActivate fills in the screen at g_screenMgr+0x3194 (CB3MultiplayerNamesPage): three menu
-// bodies from +4, the two name buffers, and the menu header.
+// The fields NameEntryActivate fills in the screen at g_screenMgr+0x3194 (CB3MultiplayerNamesPage): the menu's three
+// rows, the two name buffers, and the menu header.
 struct CNameEntryView
 {
     char            m_pad00[4];
-    SMenuBody       body[3];            // +0x04, +0x18, +0x2C
+    COption         body[3];            // +0x04, +0x18, +0x2C
     UTF16          *name[2];            // +0x40, +0x44
     SMenuHeader     header;             // +0x48
     char            m_keyboard;               // +0x4C keyboard shown
@@ -73,27 +73,27 @@ static __forceinline void CopyName(UTF16 *dst, const UTF16 *src, int size)
 }
 
 // FUNCTION: 0x0007a4b0
-void COption::InitAction(int textId, char b, int c)
+void COption::InitAction(int textId, bool disabled, const bool *choiceDisabled)
 {
     label = g_textBank->strings[textId];
-    m_choices = 0;
+    choices = 0;
     count = 0;
     kind = OPTION_ACTION;
-    m_disabled = b;
-    m_choiceDisabled = c;
+    this->disabled = disabled;
+    this->choiceDisabled = choiceDisabled;
     shortened = 0;
 }
 
-// Fills a menu body. Must stay in this order.
-static inline void SetMenuBody(SMenuBody *body, const unsigned short *title, void *items, unsigned char style,
+// Fills a row of the menu. Must stay in this order.
+static inline void SetMenuBody(COption *body, const unsigned short *label, const void *choices, unsigned char count,
                                unsigned char kind)
 {
-    body->title = title;
-    body->items = items;
-    body->style = style;
+    body->label = label;
+    body->choices = choices;
+    body->count = count;
     body->kind = kind;
-    body->m_disabled = 0;
-    body->m_choiceDisabled = 0;
+    body->disabled = false;
+    body->choiceDisabled = 0;
     body->shortened = 0;
 }
 
@@ -128,9 +128,9 @@ bool __stdcall NameEntryActivate(void *screen)
     SMenuHeader *header = (SMenuHeader *)((char *)screen + 0x48);   // view->header; ONLY-MATCHING: through `screen`
     header->row = 0;
     header->numRows = 3;
-    SetMenuBody(&view->body[0], g_textBank->strings[420], view->name[0], 1, 1);
-    SetMenuBody(&view->body[1], g_textBank->strings[421], view->name[1], 1, 1);
-    SetMenuBody(&view->body[2], g_textBank->strings[286], 0, 0, 0);
+    SetMenuBody(&view->body[0], g_textBank->strings[420], view->name[0], 1, OPTION_TEXT);
+    SetMenuBody(&view->body[1], g_textBank->strings[421], view->name[1], 1, OPTION_TEXT);
+    SetMenuBody(&view->body[2], g_textBank->strings[286], 0, 0, OPTION_ACTION);
     g_widgetMgr.m_vOptionsSelect.OpenList(&view->header, 240.0f, &view->body[0]);
     view->m_keyboard = 0;
     g_widgetMgr.m_onScreenKeyboard.Prepare();

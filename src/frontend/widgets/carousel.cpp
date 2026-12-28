@@ -317,7 +317,7 @@ bool CB3CarouselComponent::Prepare(int a, int sel, int mode, bool c)
     ResetSpriteDef(m_node);
     m_node->pos = CVec2(x, krPanelY);
     m_node->size = CVec2(w, y);
-    g_feFade.m_texDict.m_layers[m_layer + 1].m_clipNode = (int)m_node;
+    g_feFade.m_texDict.m_layers[m_layer + 1].m_clipNode = (CGt2dFrame *)m_node;
     if (c) {
         CFeSpriteDef *bar = g_feFade.m_texDict.Alloc(texture, m_layer + 2);
         m_bar = bar;

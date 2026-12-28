@@ -196,7 +196,7 @@ void FeSetPairAlpha(CFeSpritePair *pair, float alpha);            // 0xD6600 (pa
 
 struct CFeFlashParams                   // +0x20, 0x18 bytes (copied as a unit)
 {
-    int   m_20;
+    int   m_id;
     float m_pulse;                         // blink triangle waves (0xD7730); < 0: no growth
     float m_outlinePhase;                  // the outline grows and fades with it
     float m_scale;

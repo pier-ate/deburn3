@@ -13,9 +13,10 @@ struct CFont;
 
 struct CFeTextRecord
 {
-    CVec4                 m_00;         // +0x00
-    CVec2                 m_10;         // +0x10
-    CVec2                 m_18;         // +0x18
+    // The first three are the style-3 caption's (CFeCaptionStyle in cg1/render2d/sprites.cpp).
+    CVec4                 m_outlineColour;  // +0x00
+    CVec2                 m_shadowOffset;   // +0x10
+    CVec2                 m_outlineSize;    // +0x18
     CVec4                 m_colour;     // +0x20 (0x759F0 stores a colour from 0x557890)
     CVec2                 m_pivot;      // +0x30 (0, 0) left aligned, (1, 0) right aligned
     CVec2                 m_scale;      // +0x38

@@ -87,9 +87,9 @@ void __stdcall LayoutResultCells(CB3CrashResultsPage *screen);    // 0x759F0 (sc
 // The copy of a CFeTextRecord, inlined.
 static __forceinline void CopyTextRecord(CFeTextRecord *d, const CFeTextRecord *o)
 {
-    d->m_00 = o->m_00;
-    d->m_10 = o->m_10;
-    d->m_18 = o->m_18;
+    d->m_outlineColour = o->m_outlineColour;
+    d->m_shadowOffset = o->m_shadowOffset;
+    d->m_outlineSize = o->m_outlineSize;
     d->m_colour = o->m_colour;
     d->m_pivot = o->m_pivot;
     d->m_scale = o->m_scale;
@@ -179,9 +179,9 @@ void CB3CrashResultsPage::AddRow(int arg)
 // ONLY-MATCHING: extern inline together with noinline (the game's callers treat it as an inline that was not expanded).
 extern inline __declspec(noinline) CFeTextRecord &CFeTextRecord::operator=(const CFeTextRecord &o)
 {
-    m_00 = o.m_00;
-    m_10 = o.m_10;
-    m_18 = o.m_18;
+    m_outlineColour = o.m_outlineColour;
+    m_shadowOffset = o.m_shadowOffset;
+    m_outlineSize = o.m_outlineSize;
     m_colour = o.m_colour;
     m_pivot = o.m_pivot;
     m_scale = o.m_scale;

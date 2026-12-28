@@ -39,7 +39,7 @@ public:
     void LayoutTable();                  // 0xACB90 (this ESI)
 
     char       m_name[0x14];            // +0x04 the persona being looked at (strncpy'd, 0x10 bytes)
-    char       m_18[0xca0 - 0x18];      // +0x18
+    char       m_table[0xca0 - 0x18];      // +0x18
     CFeListPos m_menuList;              // +0xCA0 (pos, count) of the menu below
     CFeListPos m_nameList;              // +0xCA4 the persona list shown first
     CMenuItem  m_items[6];              // +0xCA8

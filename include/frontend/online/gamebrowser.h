@@ -125,10 +125,10 @@ int  __cdecl CompareGameEntries(const void *a, const void *b);                  
 // The callback that ListGames (0x1BB370) calls for each game of the lobby.
 // `kind`: low byte = video format (0x24 NTSC / 0x14 PAL), top byte = group; `cls`: low byte = distance class 1..3, second byte stored at entry +0x48; flags bits 1, 2, 4 reject the session.
 typedef bool (*OnlineAddGameFn)(const char *name, int id, int trackLo, unsigned value, int level, int players,
-                                int maxPlayers, int m_44, int kind, int cls, int trackHi, int m_28, int m_2c,
+                                int maxPlayers, int roomId, int kind, int cls, int trackHi, int trackExtra, int crashEventHi,
                                 unsigned char flags, CB3OnlineOptimatchMenuPage *screen);
 bool OnlineAddGame(const char *name, int id, int trackLo, unsigned value, int level, int players,
-                   int maxPlayers, int m_44, int kind, int cls, int trackHi, int m_28, int m_2c,
+                   int maxPlayers, int roomId, int kind, int cls, int trackHi, int trackExtra, int crashEventHi,
                    unsigned char flags, CB3OnlineOptimatchMenuPage *screen);                      // 0xA9A90
 
 #endif

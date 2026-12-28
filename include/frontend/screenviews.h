@@ -103,7 +103,7 @@ struct CScreenView0B8
     int           m_rankLimit;                 // +0x08 second row's value (0..3)
     int           m_gameMode;                 // +0x0C first row's value (0..5)
     SMenuHeader   m_header;             // +0x10 the selected row, of 3
-    SMenuBody     m_body[3];            // +0x14 stride 0x14
+    COption       m_body[3];            // +0x14 the rows
     const SLobbyFilter *m_filter;       // +0x50
 };
 

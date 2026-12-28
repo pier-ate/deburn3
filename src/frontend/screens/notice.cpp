@@ -118,7 +118,7 @@ bool CB3PlayVideoPage::Show(int textId, int style, bool arg, float value)
         int tex = g_feFade.m_texDict.m_textureId;
         int layer = FeFaderBegin(w, 3);
         CFeSpriteDef *spr = g_feFade.m_texDict.Alloc(tex, layer);
-        w->m_handle = (int)spr;
+        w->m_picture = spr;
         float size[2] = { g_feBackgroundWidth, krBackgroundMenuExtentY };
         float pivot[2] = { 0.0f, 0.0f };
         float anchor[2] = { 0.0f, 0.0f };
@@ -172,7 +172,7 @@ void CB3PlayVideoPage::Update()
             w->m_movieLoaded = true;
             w->m_fade = 0.0f;
             CFeSpriteDef *spr = g_feFade.m_texDict.Alloc(textureId, layer);
-            w->m_handle = (int)spr;
+            w->m_picture = spr;
             CVec2 size(g_feBackgroundWidth, 352.0f);
             CVec2 pivot(0.0f, 0.0f);
             CVec2 anchor(0.0f, 64.0f);

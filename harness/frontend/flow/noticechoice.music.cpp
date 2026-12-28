@@ -1,13 +1,14 @@
 // Stand-ins for the music-player methods (src/audio, 0x153000-0x155720), shaped like the
 // originals so that LTCG picks the same conventions.
+#include <stddef.h>                     // wchar_t, for musicpreset.h
 #include "audio/musicplayer.h"
+#include "audio/musicpreset.h"
 #include "common/conv.h"
 #include "common/pin.h"
 
 float        g_menuMusicFadeScale = 0.455f, g_sfxScaleD = 0.6f;     // 0x3EC930/4 (.data; SetMode's fades)
 // (no escape: in the game the address is never taken, so LTCG knows no pointer store aliases them)
 unsigned __int64 g_music_73A190;
-struct CMusicPreset { int v[0x16]; };
 CMusicPreset g_musicPreset;
 bool         g_music_4AE1DA;
 bool         g_music_4AE1D7;
@@ -79,13 +80,13 @@ void CMusicPlayer::Restart()
     if (m_song < 1)
         preset = g_musicPreset;
     else
-        preset.v[0] = m_song - 1;
+        preset.id = m_song - 1;
     bool b = g_music_4AE1DA;
     int n = (b != 0) + 1;
     m_numSongs = n;
     PrepareSong();
     g_music_4AE1D7 = b;
-    m_songs = (char *)preset.v[n];
+    m_songs = (char *)((int *)&preset)[n];
 }
 
 // 0x153230 (this in EAX)

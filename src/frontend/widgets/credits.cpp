@@ -169,7 +169,7 @@ bool CB3CreditsComponent::Prepare(bool atFourthLine)
     // must be a local
     CVec2 size(kViewEnd.x - kViewportOrigin.x, kViewEnd.y - kViewportOrigin.y);
     rootRef->size = size;
-    g_feFade.m_texDict.m_layers[m_layer].m_clipNode = (int)rootRef;
+    g_feFade.m_texDict.m_layers[m_layer].m_clipNode = rootRef;
     return true;
 }
 

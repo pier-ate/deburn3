@@ -148,7 +148,7 @@ bool CB3BackgroundComponent::Open(int mode)
 #ifdef P23_EF170
 #include "frontend/voptionsselect.h"
 // 0xEF170: this=ESI, header=EAX, centreX=XMM1, body on the stack (ret 4).
-bool CB3VOptionsSelectComponent::OpenList(const SMenuHeader *header, float centreX, const SMenuBody *body)
+bool CB3VOptionsSelectComponent::OpenList(const SMenuHeader *header, float centreX, const COption *body)
 {
     CONV_STACK(body);
     SS_NEED();

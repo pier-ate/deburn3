@@ -60,7 +60,7 @@ struct CStrikePip
     CVec2        pos;                   // +0x00
     CVec2        size;                  // +0x08
     CVec4        colour;                // +0x10
-    int          texture;                  // +0x20
+    struct CTexture *texture;           // +0x20
     float        time;                  // +0x24
     int          count;                 // +0x28
     bool         flag;                  // +0x2C

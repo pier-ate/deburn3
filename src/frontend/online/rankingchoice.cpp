@@ -160,7 +160,7 @@ void CB3OnlineSelectTrackPage::Update()
 // The locals `timer` and `eventIdHigh` must stay, and the two ways back must be written differently.
 void CB3OnlineSelectTrackPage::UpdateMenu()
 {
-    if (g_game.input.MenuAccept(0) && !m_options[m_cursor.pos].m_disabled) {
+    if (g_game.input.MenuAccept(0) && !m_options[m_cursor.pos].disabled) {
         switch (m_cursor.pos) {
         case ROW_TRACK: {
             int sel = m_trackChoice;
@@ -235,7 +235,7 @@ void CB3OnlineSelectTrackPage::UpdateMenu()
 moved:
     {
         CB3PromptsComponent &w = g_widgetMgr.m_prompts;
-        if (!m_options[list->pos].m_disabled && list->pos != ROW_REGION) {
+        if (!m_options[list->pos].disabled && list->pos != ROW_REGION) {
             unsigned __int64 flags = w.m_prompts | 4;
             w.SetPrompts(flags, 3);
         } else {
@@ -295,7 +295,7 @@ void CB3OnlineSelectTrackPage::UpdateScroll()
 moved:
     if (*cur == old)
         return;
-    unsigned char type = g_widgetMgr.m_vOptionsSelect.Items()[m_cursor.pos].type;
+    unsigned char type = g_widgetMgr.m_vOptionsSelect.Items()[m_cursor.pos].kind;
     if (type != 0 && type != 6)
         g_widgetMgr.m_vOptionsSelect.SetItem(m_cursor.pos, *cur, krItemTextCentreX[type]);
     if (row > ROW_REGION && row <= ROW_CRASH_EVENT)
@@ -328,23 +328,23 @@ moved:
     m_trackChoice = 0;
     g_widgetMgr.m_vOptionsSelect.SetItemEnabled(ROW_TRACK, m_numTracks > 0);
     g_widgetMgr.m_vOptionsSelect.SetItemEnabled(ROW_CRASH_EVENT, m_numCrashEvents > 0);
-    type = g_widgetMgr.m_vOptionsSelect.Items()[ROW_TRACK].type;
+    type = g_widgetMgr.m_vOptionsSelect.Items()[ROW_TRACK].kind;
     if (type != 0 && type != 6)
         g_widgetMgr.m_vOptionsSelect.SetItem(ROW_TRACK, m_trackChoice, krItemTextCentreX[type]);
-    type = g_widgetMgr.m_vOptionsSelect.Items()[ROW_CRASH_EVENT].type;
+    type = g_widgetMgr.m_vOptionsSelect.Items()[ROW_CRASH_EVENT].kind;
     if (type != 0 && type != 6)
         g_widgetMgr.m_vOptionsSelect.SetItem(ROW_CRASH_EVENT, m_crashEventChoice, krItemTextCentreX[type]);
 }
 
 // COption::InitChoice (0x78D50) as the game inlines it into the menu builders (cf. CB3MultiplayerGameOptionsPage).
-static __forceinline void InitRowChoice(COption *row, const unsigned short *label, const int *texts, char count, char disabled, int choiceDisabled)
+static __forceinline void InitRowChoice(COption *row, const unsigned short *label, const int *texts, char count, bool disabled, const bool *choiceDisabled)
 {
     row->label = label;
-    row->m_choices = texts;
+    row->choices = texts;
     row->count = count;
     row->kind = OPTION_CHOICE;
-    row->m_disabled = disabled;
-    row->m_choiceDisabled = choiceDisabled;
+    row->disabled = disabled;
+    row->choiceDisabled = choiceDisabled;
     row->shortened = 0;
 }
 
@@ -371,18 +371,18 @@ void CB3OnlineSelectTrackPage::ShowMenu(unsigned short count)
         InitRowChoice(eventRow, g_textBank->strings[0x2BB], m_crashEventTexts, (char)numEvents, 0, 0);
     else
         InitRowChoice(eventRow, g_textBank->strings[0x2BB], m_crashEventTexts, (char)numEvents, 1, 0);
-    g_widgetMgr.m_vOptionsSelect.OpenList((SMenuHeader *)list, k240, (SMenuBody *)rows);
-    unsigned char type = g_widgetMgr.m_vOptionsSelect.Items()[ROW_REGION].type;
+    g_widgetMgr.m_vOptionsSelect.OpenList((SMenuHeader *)list, k240, rows);
+    unsigned char type = g_widgetMgr.m_vOptionsSelect.Items()[ROW_REGION].kind;
     if (type != 0 && type != 6) {
         int on = m_region;
         g_widgetMgr.m_vOptionsSelect.SetItem(ROW_REGION, on, krItemTextCentreX[type]);
     }
-    type = g_widgetMgr.m_vOptionsSelect.Items()[ROW_TRACK].type;
+    type = g_widgetMgr.m_vOptionsSelect.Items()[ROW_TRACK].kind;
     if (type != 0 && type != 6) {
         int on = m_trackChoice;
         g_widgetMgr.m_vOptionsSelect.SetItem(ROW_TRACK, on, krItemTextCentreX[type]);
     }
-    type = g_widgetMgr.m_vOptionsSelect.Items()[ROW_CRASH_EVENT].type;
+    type = g_widgetMgr.m_vOptionsSelect.Items()[ROW_CRASH_EVENT].kind;
     if (type != 0 && type != 6) {
         int on = m_crashEventChoice;
         g_widgetMgr.m_vOptionsSelect.SetItem(ROW_CRASH_EVENT, on, krItemTextCentreX[type]);

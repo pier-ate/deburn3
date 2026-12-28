@@ -482,12 +482,12 @@ void __fastcall FeRowSetCaption(CB3PostEventComponent *w, int index, int slot, i
     spr->textScale = ts;
 }
 
-// FUNCTION: 0x000e4340 ?FeRowSetLabel@@YIXPAVCB3PostEventComponent@@HPAUCFeSpriteDef@@HMM@Z
-// Gives item `index` a 36 high text sprite (slot `slot`) right of its first sprite. `spr` is really the string.
-// It must stay the third parameter.
-void __fastcall FeRowSetLabel(CB3PostEventComponent *w, int index, CFeSpriteDef *spr, int slot, float scale, float offset)
+// FUNCTION: 0x000e4340 ?FeRowSetLabel@@YIXPAVCB3PostEventComponent@@HPBGHMM@Z
+// Gives item `index` a 36 high text sprite (slot `slot`) right of its first sprite. `text` must stay the third
+// parameter.
+void __fastcall FeRowSetLabel(CB3PostEventComponent *w, int index, const unsigned short *text, int slot, float scale, float offset)
 {
-    if (!spr)
+    if (!text)
         return;
     int layer = w->m_layer + 2;
     CFeRowItem *item = &w->m_items[index];
@@ -498,7 +498,7 @@ void __fastcall FeRowSetLabel(CB3PostEventComponent *w, int index, CFeSpriteDef 
     item->m_sprites[slot] = s;
     CVec2 pivot(scale, 0.5f);
     CVec2 anchor(width + x + offset, 0.0f);
-    s->SetupFontText(krLabelTextSize, g_graphicsManager.m_font, &anchor, &pivot, &g_feFade.m_caption, (const unsigned short *)spr, DrawFeRowText);
+    s->SetupFontText(krLabelTextSize, g_graphicsManager.m_font, &anchor, &pivot, &g_feFade.m_caption, text, DrawFeRowText);
     CFeTextScale ts = { kRowTextScale.x / s->size.x, kRowTextScale.y / s->size.y };
     s->textScale = ts;
     *(int *)&s->drawParam = 0;
@@ -528,9 +528,9 @@ static __forceinline void FeRowNames(int a, CB3PostEventComponent *w, int index)
 {
     FeRowSetNames(w, a, index);
 }
-static __forceinline void FeRowLabel(CFeSpriteDef *spr, CB3PostEventComponent *w, int index, int slot, float scale, float offset)
+static __forceinline void FeRowLabel(const unsigned short *text, CB3PostEventComponent *w, int index, int slot, float scale, float offset)
 {
-    FeRowSetLabel(w, index, spr, slot, scale, offset);
+    FeRowSetLabel(w, index, text, slot, scale, offset);
 }
 
 // The text part of a HUD sprite (CHudSprite +0x20), as CPromptTextView in src/hud/stylisedtext2d.cpp.
@@ -702,18 +702,18 @@ static __forceinline void FeRowPrompt(bool flag, int index, CB3PostEventComponen
     FeAddPromptSprite(flag, w, index, dst, src);
 }
 
-// FUNCTION: 0x000e4990 ?SetupRecordRow@CB3PostEventComponent@@QAEXHHHPAUCFeSpriteDef@@0_N1@Z
-// Sets item `index` up with a type, a text and a sprite (plus a prompt text), and an optional
-// second sprite with its own prompt text.
-void CB3PostEventComponent::SetupRecordRow(int a, int index, int textIndex, CFeSpriteDef *spr1, CFeSpriteDef *spr2,
-                               bool flag1, bool flag2)
+// FUNCTION: 0x000e4990 ?SetupRecordRow@CB3PostEventComponent@@QAEXHHHPBG0_N1@Z
+// Sets item `index` up with a type, a caption and a value (plus a prompt text), and an optional
+// second value with its own prompt text.
+void CB3PostEventComponent::SetupRecordRow(int a, int index, int textIndex, const unsigned short *value,
+                               const unsigned short *value2, bool flag1, bool flag2)
 {
     SetRowType(index, 0, a);
     FeRowSetText(this, index, 0, g_textBank->strings[textIndex], 0.0f, kThirty);
-    FeRowLabel(spr1, this, index, 1, 1.0f, krLabelPlace);
+    FeRowLabel(value, this, index, 1, 1.0f, krLabelPlace);
     FeRowPrompt(flag1, index, this, 2, 1);
-    if (spr2) {
-        FeRowLabel(spr2, this, index, 3, 1.0f, -190.0f);
+    if (value2) {
+        FeRowLabel(value2, this, index, 3, 1.0f, -190.0f);
         FeRowPrompt(flag2, index, this, 4, 3);
     }
 }
@@ -784,7 +784,7 @@ void CB3PostEventComponent::Clear()
     m_countValues = 0;
     unsigned short *textBuf = g_feFade.m_strings.m_next;
     g_feFade.m_strings.m_next += 0x20;
-    m_recordText = (int)textBuf;
+    m_recordText = textBuf;
     FormatTitleText((wchar_t *)textBuf, (const wchar_t *)g_textBank->strings[0x9af], 0x20, false);
     int i = 0;
     do {
@@ -907,7 +907,7 @@ static __forceinline bool RecordHeldBy(const SRecordTable *table, int player)
 // (+0x64), 8 longest oncoming (+0x5C), 0x10 crash money, 0x20 both players' crash money;
 // *found = whether the player holds the record (the track's / car's five-entry tables in g_progress). Online the
 // values come from the net result records. Null when the row has no value.
-CFeSpriteDef * __stdcall FeFindRowSource(int flag, int mode, bool *found)
+const unsigned short * __stdcall FeFindRowSource(int flag, int mode, bool *found)
 {
     CONV_EXPOSE(flag);                  // ONLY-MATCHING: the parameters are read from the stack
     unsigned short *result = 0;
@@ -1037,7 +1037,7 @@ CFeSpriteDef * __stdcall FeFindRowSource(int flag, int mode, bool *found)
         }
     }
     // Must stay one return for all rows. The 0x20 row can come here with result null and *found not written.
-    return (CFeSpriteDef *)result;
+    return result;
 }
 
 // FUNCTION: 0x000e51f0
@@ -1072,11 +1072,11 @@ void CB3PostEventComponent::AddRecordRows()
             continue;
         bool primaryFlag = false;
         bool secondaryFlag = false;
-        CFeSpriteDef *primarySrc = FeFindRowSource(flag, 0, &primaryFlag);
+        const unsigned short *primarySrc = FeFindRowSource(flag, 0, &primaryFlag);
         if (!primarySrc)
             continue;
         int textId = FeTextIdForFlag(flag);
-        CFeSpriteDef *secondarySrc = 0;
+        const unsigned short *secondarySrc = 0;
         if (g_frontEndRequest.m_twoPlayers)
             secondarySrc = FeFindRowSource(flag, 1, &secondaryFlag);
         if (!secondarySrc) {
@@ -1132,8 +1132,8 @@ found:
     UpdateCountingNumber(0.0f, slot);
     FeRowSetCaption(this, row, 0, slot);
     FeRowSetText(this, row, 1, g_raceState.racers[racer]->progress.name, 0.0f, krRacerNameX);
-    FeRowLabel((CFeSpriteDef *)m_valueTexts[slot], this, row, 3, 1.0f, -kThirty);
-    FeRowLabel((CFeSpriteDef *)m_valueTexts[slot], this, row, 4, 1.0f, kThirty);
+    FeRowLabel(m_valueTexts[slot], this, row, 3, 1.0f, -kThirty);
+    FeRowLabel(m_valueTexts[slot], this, row, 4, 1.0f, kThirty);
     FeRowIcon(this, row, racer, 2, krRaceIconX);
     if (racer == 0) {
         m_playerRow = (signed char)row;
@@ -1294,7 +1294,7 @@ void __stdcall CB3PostEventComponent::SetupResultRow(int row, int slot, int race
         text = g_textBank->strings[textIdx];
     }
     FeRowSetText(this, row, 1, text, 0.0f, krScoreInset);
-    FeRowLabel((CFeSpriteDef *)m_valueTexts[slot], this, row, 3, 1.0f, -kThirty);
+    FeRowLabel(m_valueTexts[slot], this, row, 3, 1.0f, -kThirty);
     int icon = racer;
     if (g_frontEndRequest.m_teams) {
         icon = racer * 2;
@@ -1357,18 +1357,19 @@ bool ShowResultStandings(CB3PostEventComponent *component)
     return true;
 }
 
-// FUNCTION: 0x000e5b10 ?SetupFigureRow@CB3PostEventComponent@@QAEXHHHPAUCFeSpriteDef@@0@Z
+// FUNCTION: 0x000e5b10 ?SetupFigureRow@CB3PostEventComponent@@QAEXHHHPBG0@Z
 // Sets item `index` up with a caption and one or two values, as SetupRecordRow without the prompts.
-void CB3PostEventComponent::SetupFigureRow(int a, int index, int textIndex, CFeSpriteDef *spr, CFeSpriteDef *spr2)
+void CB3PostEventComponent::SetupFigureRow(int a, int index, int textIndex, const unsigned short *value,
+                                           const unsigned short *value2)
 {
     SetRowType(index, 1, a);
     FeRowSetText(this, index, 0, g_textBank->strings[textIndex], 0.0f, kThirty);
-    FeRowLabel(spr, this, index, 1, 1.0f, krLabelPlace);
-    if (spr2)
-        FeRowLabel(spr2, this, index, 2, 1.0f, -190.0f);
+    FeRowLabel(value, this, index, 1, 1.0f, krLabelPlace);
+    if (value2)
+        FeRowLabel(value2, this, index, 2, 1.0f, -190.0f);
 }
 
-static inline CFeSpriteDef *RowText(int id) { return (CFeSpriteDef *)g_textBank->strings[id]; }
+static inline const unsigned short *RowText(int id) { return g_textBank->strings[id]; }
 
 // Must stay a wrapper: a direct call changes the registers of BreakerKind.
 static __forceinline int RowBreakerKind(unsigned char a, unsigned char b)
@@ -1377,7 +1378,7 @@ static __forceinline int RowBreakerKind(unsigned char a, unsigned char b)
 }
 
 // A signed count into a 0x10-character slice of the screen text heap.
-static CFeSpriteDef *RowCount(int v, UTF16 sep)
+static UTF16 *RowCount(int v, UTF16 sep)
 {
     UTF16 *buf = g_feFade.m_strings.m_next;
     g_feFade.m_strings.m_next += 0x10;
@@ -1387,10 +1388,10 @@ static CFeSpriteDef *RowCount(int v, UTF16 sep)
         v = -v;
     }
     PostDigits(p, v, sep);
-    return (CFeSpriteDef *)buf;
+    return buf;
 }
 
-// FUNCTION: 0x000e5b90 ?FeFindRowSprite@@YGPAUCFeSpriteDef@@HPAVCB3PostEventComponent@@IH@Z
+// FUNCTION: 0x000e5b90 ?FeFindRowSprite@@YGPBGHPAVCB3PostEventComponent@@IH@Z
 // The value text of RACE RESULTS row `bit` for player `mode`: 1 points (+0x4C; series total in a series),
 // 2 the place name, 4 the time (+0x0C), 8 takedowns (+0x68; series total), 0x10 vehicle damage, 0x20 cash bonuses,
 // 0x80 crash money (+0x84/+0x90/+0x98), 0x40 the multiplier, 0x100 both players' crash money, 0x200 vehicles totalled
@@ -1398,12 +1399,12 @@ static CFeSpriteDef *RowCount(int v, UTF16 sep)
 // tag word (w's shorts at 0xEC + index*2 + mode) starts at 0x400 and becomes `bit` when the row has no value;
 // the text is then 0x9CC. Online the values come from the net result records.
 // The repeated returns, and the tag written sometimes as `tag`, sometimes through `w`, must stay.
-CFeSpriteDef * __stdcall FeFindRowSprite(int index, CB3PostEventComponent *w, unsigned bit, int mode)
+const unsigned short * __stdcall FeFindRowSprite(int index, CB3PostEventComponent *w, unsigned bit, int mode)
 {
     CONV_STACK(w);
     CONV_STACK(bit);
     CONV_STACK(mode);
-    CFeSpriteDef *result = 0;
+    const unsigned short *result = 0;
     SNetSlot *recB = 0;
     bool net = g_onlineStage;
     int t = index * 2 + 0xEC;
@@ -1447,7 +1448,7 @@ CFeSpriteDef * __stdcall FeFindRowSprite(int index, CB3PostEventComponent *w, un
         v = 0;
         buf = g_feFade.m_strings.m_next;
         g_feFade.m_strings.m_next += 0x10;
-        result = (CFeSpriteDef *)buf;
+        result = buf;
         if (g_frontEndRequest.m_grandPrix)
             v = g_game.series.totalPoints;
         else if (res)
@@ -1467,9 +1468,9 @@ CFeSpriteDef * __stdcall FeFindRowSprite(int index, CB3PostEventComponent *w, un
         return RowText(0x24A + res->rank);
     case 0x04:
         if (res)
-            result = (CFeSpriteDef *)fe->AddTime(res->time);
+            result = fe->AddTime(res->time);
         else if (recA)
-            result = (CFeSpriteDef *)fe->AddTime(recA->time);
+            result = fe->AddTime(recA->time);
         else {
             *tag = (unsigned short)bit;
             return RowText(0x9CC);
@@ -1479,7 +1480,7 @@ CFeSpriteDef * __stdcall FeFindRowSprite(int index, CB3PostEventComponent *w, un
         v = 0;
         buf = g_feFade.m_strings.m_next;
         g_feFade.m_strings.m_next += 0x10;
-        result = (CFeSpriteDef *)buf;
+        result = buf;
         if (g_frontEndRequest.m_grandPrix)
             v = g_game.series.totalTakedowns;
         else if (res)
@@ -1498,9 +1499,9 @@ CFeSpriteDef * __stdcall FeFindRowSprite(int index, CB3PostEventComponent *w, un
         break;
     case 0x10:
         if (res)
-            result = (CFeSpriteDef *)fe->AddMoney(res->crashDamage);
+            result = fe->AddMoney(res->crashDamage);
         else if (recA)
-            result = (CFeSpriteDef *)fe->AddMoney(recA->crashDamage);
+            result = fe->AddMoney(recA->crashDamage);
         else {
             *tag = (unsigned short)bit;
             return RowText(0x9CC);
@@ -1508,9 +1509,9 @@ CFeSpriteDef * __stdcall FeFindRowSprite(int index, CB3PostEventComponent *w, un
         break;
     case 0x20:
         if (res)
-            result = (CFeSpriteDef *)fe->AddMoney(res->cashBonus);
+            result = fe->AddMoney(res->cashBonus);
         else if (recA)
-            result = (CFeSpriteDef *)fe->AddMoney(recA->cashBonus);
+            result = fe->AddMoney(recA->cashBonus);
         else {
             *tag = (unsigned short)bit;
             return RowText(0x9CC);
@@ -1559,9 +1560,9 @@ CFeSpriteDef * __stdcall FeFindRowSprite(int index, CB3PostEventComponent *w, un
     }
     case 0x80:
         if (res)
-            result = (CFeSpriteDef *)fe->AddMoney(res->crashTotal);
+            result = fe->AddMoney(res->crashTotal);
         else if (recA)
-            result = (CFeSpriteDef *)fe->AddMoney(recA->crashTotal);
+            result = fe->AddMoney(recA->crashTotal);
         else {
             *tag = (unsigned short)bit;
             return RowText(0x9CC);
@@ -1584,13 +1585,13 @@ CFeSpriteDef * __stdcall FeFindRowSprite(int index, CB3PostEventComponent *w, un
         } else
             extra = g_secondCrashScore;
         int money = res->crashTotal + extra;
-        result = (CFeSpriteDef *)fe->AddMoney(money);
+        result = fe->AddMoney(money);
         break;
     }
     case 0x200: {
         buf = g_feFade.m_strings.m_next;
         g_feFade.m_strings.m_next += 0x10;
-        result = (CFeSpriteDef *)buf;
+        result = buf;
         if (res)
             v = res->carsCrashed;
         else if (recA)
@@ -1661,14 +1662,14 @@ void CB3PostEventComponent::AddRaceResultRows()
     for (unsigned bit = 1; bit < 0x400; bit <<= 1) {
         if (!(g_frontEndRequest.m_statRows & bit))
             continue;
-        CFeSpriteDef *spr = FeFindRowSprite(m_numItems, this, bit, 0);
-        if (!spr)
+        const unsigned short *value = FeFindRowSprite(m_numItems, this, bit, 0);
+        if (!value)
             continue;
         int textId = FeTextIdForBit(bit);
-        CFeSpriteDef *spr2 = 0;
+        const unsigned short *value2 = 0;
         if (g_frontEndRequest.m_twoPlayers)
-            spr2 = FeFindRowSprite(m_numItems, this, bit, 1);
-        if (!spr2) {
+            value2 = FeFindRowSprite(m_numItems, this, bit, 1);
+        if (!value2) {
             int index = m_numItems;
             int type;                   // must be an if / else, not `? :`
             if (g_frontEndRequest.m_crashParty)
@@ -1677,9 +1678,9 @@ void CB3PostEventComponent::AddRaceResultRows()
                 type = 1;
             SetRowType(index, 1, type);
             FeRowSetText(this, index, 0, g_textBank->strings[textId], 0.0f, 30.0f);
-            FeRowLabel(spr, this, index, 1, 1.0f, krLabelPlace);
+            FeRowLabel(value, this, index, 1, 1.0f, krLabelPlace);
         } else
-            SetupFigureRow(4, m_numItems, textId, spr2, spr);
+            SetupFigureRow(4, m_numItems, textId, value2, value);
         m_numItems++;
     }
 }
@@ -1855,7 +1856,7 @@ void CB3PostEventComponent::AddTotalWinsRow(int n, float b, float a)
             *dst++ = g_minusSign;
         }
         PostDigits(dst, v, 0);
-        FeRowLabel((CFeSpriteDef *)text, this, n, 1, 0.5f, b);
+        FeRowLabel(text, this, n, 1, 0.5f, b);
     }
     {
         UTF16 *text = g_feFade.m_strings.m_next;
@@ -1867,7 +1868,7 @@ void CB3PostEventComponent::AddTotalWinsRow(int n, float b, float a)
             *dst++ = g_minusSign;
         }
         PostDigits(dst, v, 0);
-        FeRowLabel((CFeSpriteDef *) text, this, n, 2, 0.5f, a);
+        FeRowLabel(text, this, n, 2, 0.5f, a);
     }
 }
 
@@ -1891,10 +1892,9 @@ bool ShowTotalWins(CB3PostEventComponent *w)
     return true;
 }
 
-// FUNCTION: 0x000e6c40 ?SetupValueRow@CB3PostEventComponent@@QAEXHHPAUCFeSpriteDef@@H@Z
-// Sets item `index` up as a row of type `type` with a caption and a value (`spr` is really the string); the type gives the
-// width of the bar.
-void CB3PostEventComponent::SetupValueRow(int type, int index, CFeSpriteDef *spr, int textIndex)
+// FUNCTION: 0x000e6c40 ?SetupValueRow@CB3PostEventComponent@@QAEXHHPBGH@Z
+// Sets item `index` up as a row of type `type` with a caption and a value; the type gives the width of the bar.
+void CB3PostEventComponent::SetupValueRow(int type, int index, const unsigned short *value, int textIndex)
 {
     int a;
     switch (type) {
@@ -1911,15 +1911,15 @@ void CB3PostEventComponent::SetupValueRow(int type, int index, CFeSpriteDef *spr
     }
     SetRowType(index, type, a);
     FeRowSetText(this, index, 0, g_textBank->strings[textIndex], 0.0f, kThirty);
-    FeRowLabel(spr, this, index, 1, 1.0f, krLabelPlace);
+    FeRowLabel(value, this, index, 1, 1.0f, krLabelPlace);
 }
 
 extern CVec4F g_zeroRowColour;              // 0x004A3490
 
 // Must stay a wrapper: a direct call from AddCountingRow changes the registers of SetupValueRow and FeRowSetLabel (0xE4340).
-static __forceinline void FeRowSetup(CB3PostEventComponent *w, int type, int index, CFeSpriteDef *spr, int textIndex)
+static __forceinline void FeRowSetup(CB3PostEventComponent *w, int type, int index, const unsigned short *value, int textIndex)
 {
-    w->SetupValueRow(type, index, spr, textIndex);
+    w->SetupValueRow(type, index, value, textIndex);
 }
 
 // FUNCTION: 0x000e6cb0
@@ -1930,7 +1930,7 @@ void CB3PostEventComponent::AddCountingRow(int a, int b, int index, int type, in
     m_oldValues[index] = a;
     m_newValues[index] = b;
     UpdateCountingNumber(0.0f, index);
-    FeRowSetup(this, type, index, (CFeSpriteDef *)m_valueTexts[index], textIndex);
+    FeRowSetup(this, type, index, m_valueTexts[index], textIndex);
     if (type == 0xb) {
         AddTargetAchievedText(index, 3, 1);
         FeRowPromptText(this, index, 0.0f, 4, 0xbf5);
@@ -2035,10 +2035,10 @@ static __forceinline void FeSummaryRow(CB3PostEventComponent *w, int value, int 
     w->m_oldValues[idx] = 0;
     w->m_newValues[idx] = value;
     w->UpdateCountingNumber(0.0f, idx);
-    CFeSpriteDef *spr = (CFeSpriteDef *)w->m_valueTexts[idx];
+    const unsigned short *text = w->m_valueTexts[idx];
     w->SetRowType(idx, type, typeArg);
     FeRowSetText(w, idx, 0, g_textBank->strings[textId], 0.0f, kThirty);
-    FeRowLabel(spr, w, idx, 1, 1.0f, krLabelPlace);
+    FeRowLabel(text, w, idx, 1, 1.0f, krLabelPlace);
 }
 
 // Must stay a wrapper: a direct call from AddSummaryScoreRows changes the registers of AddImage.
@@ -2077,7 +2077,7 @@ void CB3PostEventComponent::AddSummaryScoreRows(int mode)
             FeSummaryRow(this, g_frontEndRequest.m_cashBonuses, 0x9C4, 7, 2);
             m_numItems++;
             int idx = m_numItems;
-            CFeSpriteDef *label = (CFeSpriteDef *)g_textBank->strings[FeTextIdForType(g_frontEndRequest.m_crashFactor)];
+            const unsigned short *label = g_textBank->strings[FeTextIdForType(g_frontEndRequest.m_crashFactor)];
             SetRowType(idx, 8, 2);
             FeRowSetText(this, idx, 0, g_textBank->strings[0x2DC], 0.0f, kThirty);
             FeRowLabel(label, this, idx, 1, 1.0f, krLabelPlace);
@@ -2162,10 +2162,10 @@ static __forceinline void FeGoalRow(CB3PostEventComponent *w, int value, int sta
     w->m_oldValues[idx] = start;
     w->m_newValues[idx] = value;
     w->UpdateCountingNumber(0.0f, idx);
-    CFeSpriteDef *spr = (CFeSpriteDef *)w->m_valueTexts[idx];
+    const unsigned short *text = w->m_valueTexts[idx];
     w->SetRowType(idx, 10, 4);
     FeRowSetText(w, idx, 0, g_textBank->strings[textId], 0.0f, kThirty);
-    FeRowLabel(spr, w, idx, 1, 1.0f, krLabelPlace);
+    FeRowLabel(text, w, idx, 1, 1.0f, krLabelPlace);
 }
 
 // FUNCTION: 0x000e7640 ?AddNextCarRows@CB3PostEventComponent@@QAEXH@Z
@@ -3181,10 +3181,10 @@ void __stdcall RefreshMissingResults(CB3PostEventComponent *w)
                 short *tag = &w->m_tags[i][cell.col];
                 if (!(*tag & 0x400)) {
                     unsigned char bit = (unsigned char)((unsigned)(int)*tag >> 8) & 1;
-                    CFeSpriteDef *spr = FeFindRowSprite(i, w, *tag, cell.col);
+                    const unsigned short *text = FeFindRowSprite(i, w, *tag, cell.col);
                     if (*tag & 0x400) {
                         int slot = bit ? 1 : (cell.col == 0) + 1;
-                        FeRowUpdateText(i, (const unsigned short *)spr, 1.0f, w, slot);
+                        FeRowUpdateText(i, text, 1.0f, w, slot);
                     }
                 }
             }

@@ -43,20 +43,6 @@ CgsID g_recordsCrashEventId;                                          // 0x0044D
 #define g_recordsCrashEventIdHi (((int *)&g_recordsCrashEventId)[1])
 extern int g_recordsKind;                    // 0x0044D670
 
-// A wide result row (0x30 bytes) with its ranking value at +0x18.
-struct SResultRowV
-{
-    char           pad00[0x18];
-    int            value;               // +0x18
-    unsigned short name[9];             // +0x1C
-    char           car;                 // +0x2E
-    char           colour;              // +0x2F
-};
-struct SResultTableV
-{
-    SResultRowV rows[5];
-};
-
 #define g_playerNames IN_OBJECT(g_game, 0x28934, UTF16 (*)[][18])  // 0x004CFAD4 (g_game+0x28934), 0x24 bytes per player
 
 // Copies a name of at most 8 characters.
@@ -94,20 +80,20 @@ void FillRecordRow(int player, SRecordRow *row)
 
 // FUNCTION: 0x0001e6b0
 // As FillRecordRow, for a row of a team: also the name and the car of the other player.
-void FillResultRow(SResultRowV *row, int player)
+void FillResultRow(SResultRow *row, int player)
 {
     FillRecordRow(player, (SRecordRow *)row);
     int local = g_raceState.racerPool[player].progress.slot == 0;
-    CopyName(row->name, g_raceState.racers[local]->progress.name);
+    CopyName(row->name2, g_raceState.racers[local]->progress.name);
     CLink *session = (CLink *)g_session;
     if (g_onlineStage) {
         CgsID id = session->Setup()->cars[7];
-        row->colour = (char)session->Setup()->colours[7];
-        row->car = (char)FindCarIndex(id);
+        row->colour2 = (char)session->Setup()->colours[7];
+        row->car2 = (char)FindCarIndex(id);
     } else {
         CgsID id = session->Setup()->cars[local];
-        row->colour = (char)session->Setup()->colours[local];
-        row->car = (char)FindCarIndex(id);
+        row->colour2 = (char)session->Setup()->colours[local];
+        row->car2 = (char)FindCarIndex(id);
     }
 }
 
@@ -196,17 +182,6 @@ static __forceinline int CompareEntry(V value, const ROW *dst, const ROW *src)
     return result;
 }
 
-// An event result row (0x30 bytes) as the merger sees it: the record row fields, then 0x14 more bytes.
-struct SResultEntry
-{
-    unsigned short name[9];
-    char           car, colour, player, date;
-    char           pad16[2];
-    int            value;
-    char           tail[0x30 - 0x1C];
-};
-struct SResultEntries { SResultEntry rows[5]; };
-
 // FUNCTION: 0x0001e8d0
 // Merge the entries of the table `src` into `dst`.
 void __stdcall MergeScores(SRecordTable *dst, int mode, const SRecordTable *src)
@@ -264,14 +239,14 @@ bool HasResultFor(const SResultTable *table, int player)
 }
 
 // FUNCTION: 0x0001eb20
-void __stdcall InsertResult(SResultTableV *table, int value, int player, int mode)
+void __stdcall InsertResult(SResultTable *table, int value, int player, int mode)
 {
     unsigned i = 0;
     while (CompareValue(value, table->rows[i].value) != mode) {
         if (++i >= 5)
             return;
     }
-    SResultRowV *row = &table->rows[i];
+    SResultRow *row = &table->rows[i];
     if (row) {
         for (unsigned k = 4; k > i; k--)
             table->rows[k] = table->rows[k - 1];
@@ -286,15 +261,15 @@ void __stdcall InsertResult(SResultTableV *table, int value, int player, int mod
 // As MergeScores, for the event result table (0x30-byte rows).
 void __stdcall MergeResults(SResultTable *dstTable, int mode, const SResultTable *srcTable)
 {
-    SResultEntries *dst = (SResultEntries *)dstTable;
-    const SResultEntries *src = (const SResultEntries *)srcTable;
+    SResultTable *dst = dstTable;       // both copies must stay (the whole-program link)
+    const SResultTable *src = srcTable;
     for (int n = 0; n < 5; n++) {
-        const SResultEntry *s = &src->rows[n];
+        const SResultRow *s = &src->rows[n];
         if ((unsigned char)s->date == 0xff)
             continue;
         for (int j = 0; j < 5; j++) {
-            SResultEntry *d = &dst->rows[j];
-            int r = CompareEntry<SResultEntry, int>(s->value, d, s);
+            SResultRow *d = &dst->rows[j];
+            int r = CompareEntry<SResultRow, int>(s->value, d, s);
             if (r == 2)
                 break;
             if (r == mode) {
@@ -355,7 +330,7 @@ bool SubmitEventResult(int mode, int player, SEventRecords *ev)
             return false;
         // The team score: this player's racer and the one in the other slot.
         CRacer *team[2] = { RacerAtOffset(offset), g_raceState.racers[RacerAtOffset(offset)->progress.slot == 0] };
-        InsertResult((SResultTableV *)&ev->results, team[1]->progress.finalScore.crashTotal + team[0]->progress.finalScore.crashTotal, player, 3);
+        InsertResult(&ev->results, team[1]->progress.finalScore.crashTotal + team[0]->progress.finalScore.crashTotal, player, 3);
         for (int i = 0; i < 5; i++)
             if (ev->results.rows[i].player == player)
                 return true;
@@ -432,21 +407,6 @@ SEventRecords *__stdcall EventRecords(SRecords *records, CgsID event)
     return &records->events[FindCrashEventIndex(event)];
 }
 
-// An event result row (0x30 bytes): the best row's name/car/colour/player, a value, and a second name.
-struct SResultRowR
-{
-    unsigned short name[9];             // +0x00
-    char           car;                 // +0x12
-    char           colour;              // +0x13
-    char           player;              // +0x14 -1 = empty
-    unsigned char  date;                // +0x15 0xFF = empty; must be unsigned
-    char           pad16[2];
-    int            value;               // +0x18
-    unsigned short name2[9];            // +0x1C
-    char           car2;                // +0x2E
-    char           colour2;             // +0x2F
-};
-
 static __forceinline void ResetTimeRow(SRecordRow *row)
 {
     CopyName(row->name, g_defaultRecordName);
@@ -454,7 +414,7 @@ static __forceinline void ResetTimeRow(SRecordRow *row)
     row->date = 0xFF;
     row->value = 0;
 }
-static __forceinline void ResetResultRow(SResultRowR *row)
+static __forceinline void ResetResultRow(SResultRow *row)
 {
     CopyName(row->name, g_defaultRecordName);
     row->car = 0; row->colour = 0; row->player = -1; row->date = 0xFF;
@@ -475,11 +435,11 @@ void __stdcall ResetEventRecords(SRecords *records)
         ResetTimeRow((SRecordRow *)(((int)records + e * 0x17C) + 0x4EF8));
         ResetTimeRow((SRecordRow *)(((int)records + e * 0x17C) + 0x4F14));
         ResetTimeRow((SRecordRow *)(((int)records + e * 0x17C) + 0x4F30));
-        ResetResultRow((SResultRowR *)(((int)records + e * 0x17C) + 0x4F4C));
-        ResetResultRow((SResultRowR *)(((int)records + e * 0x17C) + 0x4F7C));
-        ResetResultRow((SResultRowR *)(((int)records + e * 0x17C) + 0x4FAC));
-        ResetResultRow((SResultRowR *)(((int)records + e * 0x17C) + 0x4FDC));
-        ResetResultRow((SResultRowR *)(((int)records + e * 0x17C) + 0x500C));
+        ResetResultRow((SResultRow *)(((int)records + e * 0x17C) + 0x4F4C));
+        ResetResultRow((SResultRow *)(((int)records + e * 0x17C) + 0x4F7C));
+        ResetResultRow((SResultRow *)(((int)records + e * 0x17C) + 0x4FAC));
+        ResetResultRow((SResultRow *)(((int)records + e * 0x17C) + 0x4FDC));
+        ResetResultRow((SResultRow *)(((int)records + e * 0x17C) + 0x500C));
     }
 }
 

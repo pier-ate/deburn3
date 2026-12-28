@@ -41,7 +41,7 @@ struct CListState
     CListItem   *items;                 // +0x10
     CListFooter *footer;                // +0x14
     CListRow    *rows;                  // +0x18
-    int          workText;                  // +0x1C
+    UTF16       *workText;              // +0x1C
     CListItem    itemArr[7];            // +0x20
     CListFooter  footerObj;             // +0x74
     CListRow     rowArr[7];             // +0x8C
@@ -57,7 +57,7 @@ struct CListState6
     CListItem   *items;                 // +0x10
     CListFooter *footer;                // +0x14
     CListRow    *rows;                  // +0x18
-    int          workText;                  // +0x1C
+    UTF16       *workText;              // +0x1C
     CListItem    itemArr[6];            // +0x20
     CListFooter  footerObj;             // +0x68
     CListRow     rowArr[6];             // +0x80
@@ -113,7 +113,7 @@ public:
     UTF16  *m_buf[6];                   // +0x5C value text buffers
     char    m_pad74[0x80 - 0x74];
     CListCell m_cells[12];              // +0x80 two cells per row
-    int     m_workText;                      // +0x440
+    UTF16  *m_workText;                 // +0x440 room for a text that is cut to its column
     char    m_pad444[0x450 - 0x444];
     CTitleCell m_title;                 // +0x450
     CTitleMark m_titleMark;             // +0x480

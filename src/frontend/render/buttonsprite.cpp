@@ -91,7 +91,7 @@ void DrawFeButtonSprite(CFeSpriteDef *spr, void *ctxp)
 #define ctx ((CFeButtonCtx *)ctxp)
     CVec4 colour;
     CFeSpriteDef *s = spr;
-    colour.v = _mm_mul_ps(g_feFade.m_fade2.v, spr->colour.v);
+    colour.v = _mm_mul_ps(g_feFade.m_promptColour.v, spr->colour.v);
     // must be one expression
     CVec2 inset = ((g_feGlyphSizeB[ctx->glyph] - g_feGlyphSizeA[ctx->glyph]) * (s->size * ctx->scale)) * 0.5f;
     CVec2 origin(0.0f, 0.0f);

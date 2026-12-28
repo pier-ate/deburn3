@@ -151,7 +151,7 @@ bool CB3TitleScreenComponent::Prepare()
     FeResetRect(m_root1);
     m_root1->pos = ((const CVec2 *)&g_titlePromptArea)[0];
     m_root1->size = ((const CVec2 *)&g_titlePromptArea)[1];
-    g_feFade.m_texDict.m_layers[m_layer + 1].m_clipNode = (int)m_root1;
+    g_feFade.m_texDict.m_layers[m_layer + 1].m_clipNode = (CGt2dFrame *)m_root1;
     m_criterionText = g_feFade.m_texDict.Alloc((int)m_root0, m_layer);
     m_eaText = g_feFade.m_texDict.Alloc((int)m_root0, m_layer);
     m_promptText = g_feFade.m_texDict.Alloc((int)m_root0, m_layer + 1);
@@ -237,7 +237,7 @@ bool CB3TitleScreenComponent::Prepare()
         ((CFeSprite *)m_logo)->SetImage(&logoPos, &pivot, &logoSize, &white, g_titleLogoTexture, &g_iconRects[11].uv0,
                                       &g_iconRects[11].uv1, 0);
     }
-    *(float *)&m_openTime = g_audioTime;
+    m_openTime = g_audioTime;
     return true;
 }
 
@@ -270,7 +270,7 @@ void CB3TitleScreenComponent::UpdateFrame(int arg)
         white.z = 1.0f;
         float now = g_audioTime;
         float w;
-        if (now - *(float *)&m_openTime > 2.0f)
+        if (now - m_openTime > 2.0f)
             w = Sin((now - (float)(int)now) * kPiRadians) + 0.5f;
         else
             w = 0.0f;

@@ -61,7 +61,7 @@ bool CB3HeadingComponent::SetText(int style, const unsigned short *text)
     return true;
 }
 // 0xEF170: this=ESI, header=EAX, centreX=XMM1, body on the stack (ret 4).
-bool CB3VOptionsSelectComponent::OpenList(const SMenuHeader *header, float centreX, const SMenuBody *body)
+bool CB3VOptionsSelectComponent::OpenList(const SMenuHeader *header, float centreX, const COption *body)
 {
     ALIGN_NEED();
     CONV_STACK(body);

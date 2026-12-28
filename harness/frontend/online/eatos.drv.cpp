@@ -53,7 +53,7 @@ void CB3VOptionsSelectComponent::SetItem(int item, int on, float scale)
     g_onlClob();
 }
 // 0xEF170: this=ESI, header=EAX, centreX=XMM1, body on the stack (ret 4).
-bool CB3VOptionsSelectComponent::OpenList(const SMenuHeader *header, float centreX, const SMenuBody *body)
+bool CB3VOptionsSelectComponent::OpenList(const SMenuHeader *header, float centreX, const COption *body)
 {
     CONV_STACK(body);
     ONL_ALIGNED_FRAME();
@@ -93,7 +93,7 @@ PIN_FUNC(_stricmp);
 void CB3CreateAccount1MenuPage::Release() {}
 CB3CreateAccount1MenuPage g_screenForm;
 CB3CreateAccount2MenuPage g_screenDob;
-SEaEntry g_entries[4];
+COption g_entries[4];
 
 // The widget callees hold aligned locals: their callers keep the stack aligned (the dead push ecx
 // slot): two aligned caller functions and an aligned HarnessEntry (wave3-frontend-2 rule 4).
@@ -132,5 +132,5 @@ extern "C" __declspec(dllexport) void HarnessEntry2(int n)
     g_screenForm.OnKeyboardDone();
     EaFormShow(&g_screenForm, n > 5);
     EaDobShow(&g_screenDob);
-    g_entries[n & 3].Init(n, (char)n, n * 3);
+    g_entries[n & 3].InitYesNo(n, n > 1, (const bool *)(n * 3));
 }

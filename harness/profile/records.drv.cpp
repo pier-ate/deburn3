@@ -7,11 +7,9 @@
 static void (*volatile g_fp)();
 volatile int g_sink;
 
-struct SResultRowV { char pad00[0x18]; int value; unsigned short name[9]; char car, colour; };
-struct SResultTableV { SResultRowV rows[5]; };
 void __stdcall InsertTime(SRecordTable *table, int mode, float value, int player);
 void __stdcall InsertRecord(SRecordTable *table, int value, int player, int mode);
-void __stdcall InsertResult(SResultTableV *table, int value, int player, int mode);
+void __stdcall InsertResult(SResultTable *table, int value, int player, int mode);
 bool HasResultFor(const SResultTable *table, int player);
 bool ResetRecords(SRecords *records);
 bool __stdcall SubmitTrackResult(STrackRecords *tracks, int player, unsigned char flags);
@@ -69,7 +67,7 @@ extern "C" __declspec(dllexport) void HarnessEntry(int player, CgsID id)
     ClearRecordPlayers(&g_records[1]);
     InsertTime(&g_ev.times, 3, *(volatile float *)&g_sink, player);
     InsertRecord(&g_ev.times, g_sink, player, 3);
-    InsertResult((SResultTableV *)&g_ev.results, g_sink, player, 3);
+    InsertResult(&g_ev.results, g_sink, player, 3);
     g_sink = SubmitEventResult(g_sink, player, &g_ev);
     g_sink = SubmitTrackResult(&g_records[1].tracks[0], player, (unsigned char)g_sink);
     MergeRecords(&g_records[1], &g_records[0]);

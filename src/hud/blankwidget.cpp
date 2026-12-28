@@ -39,6 +39,6 @@ bool CBlankWidget::Init(int anchor, int flags, int player)
     if (m_owner->layoutMode == 2)
         m_root->size = CVec2(0.75f, 0.75f);
     m_50 = 0;
-    m_texture = (int)g_lobbyIconsTexture;
+    m_texture = g_lobbyIconsTexture;
     return true;
 }

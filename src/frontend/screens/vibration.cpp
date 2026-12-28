@@ -46,11 +46,11 @@ extern char g_vibrationTextIds[];              // 0x003EAFD8 the item records of
 extern const float krItemTextCentreX[9];  // 0x00572104 the scale per item type
 
 // The three fields every controller's entry sets first. The loop below must use this helper.
-static inline void SetPadMenuBody(SMenuBody *b, int style)
+static inline void SetPadMenuBody(COption *b, int style)
 {
-    b->items = g_vibrationTextIds;
-    b->style = style;
-    b->kind = 4;
+    b->choices = g_vibrationTextIds;
+    b->count = style;
+    b->kind = OPTION_CHOICE;
 }
 
 // FUNCTION: 0x00082FC0 ?Prepare@CB3MyBurnoutSettingsControllerPage@@QAE_N_N@Z
@@ -68,9 +68,7 @@ bool CB3MyBurnoutSettingsControllerPage::Prepare(bool x)
     g_feFade.m_phase = 2;
     m_accepted = false;
     SMenuHeader *header;
-    // ONLY-MATCHING: a macro, no pointer local
-#define body ((SMenuBody *)m_08)
-    int player;
+    int player;                         // the rows must be used directly, not through a pointer local
     if (x) {
         signed char sel = (signed char)g_game.pausedBy;
         if (sel == -1)
@@ -81,31 +79,30 @@ bool CB3MyBurnoutSettingsControllerPage::Prepare(bool x)
         else
             pad = (&g_onlineActivePlayer)[sel];
         player = pad;
-        body[0].title = g_textBank->strings[player + 0xA8];
-        body[0].items = g_vibrationTextIds;
-        body[0].style = 2;
-        body[0].kind = 4;
-        body[0].m_disabled = 0;
-        body[0].m_choiceDisabled = 0;
-        body[0].shortened = 0;
+        m_options[0].label = g_textBank->strings[player + 0xA8];
+        m_options[0].choices = g_vibrationTextIds;
+        m_options[0].count = 2;
+        m_options[0].kind = OPTION_CHOICE;
+        m_options[0].disabled = false;
+        m_options[0].choiceDisabled = 0;
+        m_options[0].shortened = 0;
         header = (SMenuHeader *)&m_cursor;
         header->numRows = 1;
     } else {
         for (player = 0; player < 4; player++) {
-            body[player].title = g_textBank->strings[player + 0xA8];
-            SetPadMenuBody(&body[player], 2);
-            body[player].m_disabled = 0;
-            body[player].m_choiceDisabled = 0;
-            body[player].shortened = 0;
+            m_options[player].label = g_textBank->strings[player + 0xA8];
+            SetPadMenuBody(&m_options[player], 2);
+            m_options[player].disabled = false;
+            m_options[player].choiceDisabled = 0;
+            m_options[player].shortened = 0;
         }
         header = (SMenuHeader *)&m_cursor;
         header->numRows = 4;
     }
     header->row = 0;
-    g_widgetMgr.m_vOptionsSelect.OpenList(header, 240.0f, body);
-#undef body
+    g_widgetMgr.m_vOptionsSelect.OpenList(header, 240.0f, m_options);
     if (x) {
-        unsigned char type = g_widgetMgr.m_vOptionsSelect.Items()[0].type;
+        unsigned char type = g_widgetMgr.m_vOptionsSelect.Items()[0].kind;
         if (type != 0 && type != 6)
             g_widgetMgr.m_vOptionsSelect.SetItem(0, (int)(g_game.padSwitch[player] == 0), krItemTextCentreX[type]);
         g_widgetMgr.m_heading.SetText(5, g_textBank->strings[0x2B8 / 4]);
@@ -127,7 +124,7 @@ bool CB3MyBurnoutSettingsControllerPage::Prepare(bool x)
         m_mode = 1;
     } else {
         for (int i = 0; i < 4; i++) {
-            unsigned char type = g_widgetMgr.m_vOptionsSelect.Items()[i].type;
+            unsigned char type = g_widgetMgr.m_vOptionsSelect.Items()[i].kind;
             if (type != 0 && type != 6)
                 g_widgetMgr.m_vOptionsSelect.SetItem(i, (int)(g_game.padSwitch[i] == 0), krItemTextCentreX[type]);
         }
@@ -175,7 +172,7 @@ void CB3MyBurnoutSettingsControllerPage::Update()
         else
             slot = m_cursor;
         g_game.padSwitch[slot] = !g_game.padSwitch[slot];
-        unsigned char type = g_widgetMgr.m_vOptionsSelect.Items()[m_cursor].type;
+        unsigned char type = g_widgetMgr.m_vOptionsSelect.Items()[m_cursor].kind;
         if (type != 0 && type != 6)
             g_widgetMgr.m_vOptionsSelect.SetItem(m_cursor, (int)!g_game.padSwitch[slot], krItemTextCentreX[type]);
         g_sfx.PlayVertical();

@@ -29,7 +29,7 @@ struct CFeHeapLayer                     // 0x10 bytes
 {
     int          mode;                  // +0x00
     CFeBlockList blocks;                // +0x04
-    int          m_clipNode;
+    struct CGt2dFrame *m_clipNode;      // +0x0C the layer is drawn inside this node's rectangle; 0 = not clipped
 };
 
 // The 2D library's sprite-pool object at 0x557A20 (render2d/batch2d). Its +0x2C is the heap layer
@@ -108,9 +108,9 @@ struct CFeFade
     CVec4 m_text;                       // +0x040
     CVec4 m_text2;                      // +0x050
     CVec4 m_colour60[6];                // +0x060
-    CVec4 m_fade1;                      // +0x0C0
-    CVec4 m_fade2;                      // +0x0D0
-    CVec4 m_fade3;                      // +0x0E0
+    CVec4 m_boxColour;                      // +0x0C0
+    CVec4 m_promptColour;                      // +0x0D0
+    CVec4 m_promptShade;                      // +0x0E0
     CVec4 m_colourF0;                   // +0x0F0
     CVec4 m_black;                      // +0x100 lists
     CVec4 m_white;                      // +0x110

@@ -134,9 +134,9 @@ void CFeFade::Init()
     SetColour(m_panelWide, 54.0f, 89.0f, 145.0f, 1.0f);
     SetColour(m_colour160[0], 255.0f, 180.0f, 73.0f, 1.0f);
     SetColour(m_colour160[1], 255.0f, 106.0f, 32.0f, 1.0f);
-    SetColour(m_fade1, 12.0f, 15.0f, 26.0f, 1.0f);
-    SetColour(m_fade2, 90.0f, 153.0f, 192.0f, 1.0f);
-    SetColour(m_fade3, 45.0f, 77.5f, 96.0f, 1.0f);
+    SetColour(m_boxColour, 12.0f, 15.0f, 26.0f, 1.0f);
+    SetColour(m_promptColour, 90.0f, 153.0f, 192.0f, 1.0f);
+    SetColour(m_promptShade, 45.0f, 77.5f, 96.0f, 1.0f);
     SetColour(m_colourF0, 128.0f, 128.0f, 128.0f, 0.2f);
     SetColour(m_black, 0.0f, 0.0f, 0.0f, 1.0f);
     SetColour(m_white, 255.0f, 255.0f, 255.0f, 1.0f);

@@ -116,22 +116,22 @@ bool CB3BackgroundComponent::Open(int mode)
     switch (mode) {
     case 3:
     case 6: {
-        m_handle = (int)g_feFade.m_texDict.Alloc(texId, layer);
+        m_picture = g_feFade.m_texDict.Alloc(texId, layer);
         CVec2 size(krMenuTotalWidth, krLayoutSizeY);
         CVec2 pivot(0.0f, 0.0f);
         CVec2 anchor(0.0f, 0.0f);
-        ((CFeSpriteDef *)m_handle)->SetupRect(&anchor, &pivot, &size, &g_feFade.m_black);
+        m_picture->SetupRect(&anchor, &pivot, &size, &g_feFade.m_black);
         return true;
     }
     case 1: {
-        m_handle = (int)g_feFade.m_texDict.Alloc(texId, layer);
+        m_picture = g_feFade.m_texDict.Alloc(texId, layer);
         g_movieNumber = 0x1A;
         CopyTint(m_movieColour, g_feFade.m_white);
         if (g_movieState == 0x17) {
             CVec2 size(krMenuTotalWidth, krBoxHeight);
             CVec2 pivot(0.0f, 0.0f);
             CVec2 anchor(0.0f, 64.0f);
-            FeCameraSetup((CFeSpriteDef *)m_handle, &anchor, &m_movieColour, &pivot, &size, &g_feCamera);
+            FeCameraSetup(m_picture, &anchor, &m_movieColour, &pivot, &size, &g_feCamera);
         } else {
             m_movieStarted = false;
             m_movieLoaded = false;
@@ -139,14 +139,14 @@ bool CB3BackgroundComponent::Open(int mode)
             CVec2 size(krMenuTotalWidth, krBoxHeight);
             CVec2 pivot(0.0f, 0.0f);
             CVec2 anchor(0.0f, 64.0f);
-            ((CFeSpriteDef *)m_handle)->SetupRect(&anchor, &pivot, &size, &g_feFade.m_black);
+            m_picture->SetupRect(&anchor, &pivot, &size, &g_feFade.m_black);
         }
         FadeTo(-1.0f);
         LayPattern();
         return true;
     }
     case 0: {
-        m_handle = (int)g_feFade.m_texDict.Alloc(texId, layer);
+        m_picture = g_feFade.m_texDict.Alloc(texId, layer);
         if (g_movieNumber != 0x1A) {
             g_frontEnd.CloseMovie();
             g_movieNumber = 0x1A;
@@ -156,7 +156,7 @@ bool CB3BackgroundComponent::Open(int mode)
             CVec2 size(krMenuTotalWidth, krBoxHeight);
             CVec2 pivot(0.0f, 0.0f);
             CVec2 anchor(0.0f, 64.0f);
-            FeCameraSetup((CFeSpriteDef *)m_handle, &anchor, &m_movieColour, &pivot, &size, &g_feCamera);
+            FeCameraSetup(m_picture, &anchor, &m_movieColour, &pivot, &size, &g_feCamera);
         } else {
             m_movieStarted = false;
             m_movieLoaded = false;
@@ -164,7 +164,7 @@ bool CB3BackgroundComponent::Open(int mode)
             CVec2 size(krMenuTotalWidth, krBoxHeight);
             CVec2 pivot(0.0f, 0.0f);
             CVec2 anchor(0.0f, 64.0f);
-            ((CFeSpriteDef *)m_handle)->SetupRect(&anchor, &pivot, &size, &g_feFade.m_black);
+            m_picture->SetupRect(&anchor, &pivot, &size, &g_feFade.m_black);
         }
         FadeTo(krBoxFade);
         LayPattern();
@@ -174,22 +174,22 @@ bool CB3BackgroundComponent::Open(int mode)
         m_movieStarted = true;
         m_movieLoaded = true;
         m_fade = 0.0f;
-        m_handle = (int)g_feFade.m_texDict.Alloc(texId, layer);
+        m_picture = g_feFade.m_texDict.Alloc(texId, layer);
         CVec2 size(krMenuTotalWidth, krBoxHeight);
         CVec2 pivot(0.0f, 0.0f);
         CVec2 anchor(0.0f, 64.0f);
-        FeCameraSetup((CFeSpriteDef *)m_handle, &anchor, &g_feFade.m_white, &pivot, &size, &g_feCamera);
+        FeCameraSetup(m_picture, &anchor, &g_feFade.m_white, &pivot, &size, &g_feCamera);
         FadeTo(-1.0f);
         LayPattern();
         return true;
     }
     case 2: {
-        m_handle = (int)g_feFade.m_texDict.Alloc(texId, layer);
+        m_picture = g_feFade.m_texDict.Alloc(texId, layer);
         {
             CVec2 size(krMenuTotalWidth, 480.0f);
             CVec2 pivot(0.0f, 0.0f);
             CVec2 anchor(0.0f, 0.0f);
-            FeCameraSetup((CFeSpriteDef *)m_handle, &anchor, &g_feFade.m_white, &pivot, &size, &g_feCamera);
+            FeCameraSetup(m_picture, &anchor, &g_feFade.m_white, &pivot, &size, &g_feCamera);
         }
         CFeSprite *mark = (CFeSprite *)g_feFade.m_texDict.Alloc(texId, l2);
         m_pattern[0] = (CFeSpriteDef *)mark;
@@ -209,7 +209,7 @@ bool CB3BackgroundComponent::Open(int mode)
     }
     case 5: {
         CFeSprite *spr = (CFeSprite *)g_feFade.m_texDict.Alloc(texId, layer);
-        m_handle = (int)spr;
+        m_picture = (CFeSpriteDef *)spr;
         CVec2 size(krMenuTotalWidth, 384.0f);
         CVec2 pivot(0.0f, 0.0f);
         CVec2 anchor(0.0f, 64.0f);
@@ -238,7 +238,7 @@ bool CB3BackgroundComponent::Open(int mode)
         LayPattern();
         return true;
     case 11:
-        m_handle = 0;
+        m_picture = 0;
         CopyTint(m_movieColour, g_feFade.m_white);
         break;
     }
@@ -558,7 +558,7 @@ void CB3BackgroundComponent::UpdateFrame(int arg)
         FadeTo((limit - 1.0f) * speed + 1.0f);
     }
     if (m_movieBoxPending && m_movieStarted && m_movieLoaded && g_movieState == 0x17) {
-        SetupMovieBox((CFeSpriteDef *)m_handle, &m_movieColour);
+        SetupMovieBox(m_picture, &m_movieColour);
         m_movieBoxPending = false;
     }
 }
@@ -584,11 +584,11 @@ void CB3BackgroundComponent::Close()
     m_movieBoxPending = false;
     m_movieStarted = true;
     m_movieLoaded = true;
-    if (m_handle) { g_feFade.m_texDict.Free(layer, (void *)m_handle); m_handle = 0; }
-    if (m_4c[0]) { g_feFade.m_texDict.Free(layerPlus3, m_4c[0]); m_4c[0] = 0; }
-    if (m_4c[3]) { g_feFade.m_texDict.Free(layerPlus4, m_4c[3]); m_4c[3] = 0; }
-    if (m_4c[1]) { g_feFade.m_texDict.Free(layerPlus5, m_4c[1]); m_4c[1] = 0; }
-    if (m_4c[2]) { g_feFade.m_texDict.Free(layerPlus4, m_4c[2]); m_4c[2] = 0; }
+    if (m_picture) { g_feFade.m_texDict.Free(layer, m_picture); m_picture = 0; }
+    if (m_extraSprites[0]) { g_feFade.m_texDict.Free(layerPlus3, m_extraSprites[0]); m_extraSprites[0] = 0; }
+    if (m_extraSprites[3]) { g_feFade.m_texDict.Free(layerPlus4, m_extraSprites[3]); m_extraSprites[3] = 0; }
+    if (m_extraSprites[1]) { g_feFade.m_texDict.Free(layerPlus5, m_extraSprites[1]); m_extraSprites[1] = 0; }
+    if (m_extraSprites[2]) { g_feFade.m_texDict.Free(layerPlus4, m_extraSprites[2]); m_extraSprites[2] = 0; }
     CFeSpriteDef **slotBuf = m_pattern;
     int remaining = 5;
     do {

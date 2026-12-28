@@ -59,7 +59,7 @@ struct SLobbyGameInfo
         unsigned m_word18;              // +0x18 the next four as the setters below write them
         struct
         {
-            char m_18;
+            char m_videoFormat;
             char m_redTeamSeriesLock;   // +0x19 as m_seriesLock, for the red team of a road rage
             char m_redTeamInfiniteBoost;    // +0x1A
             char m_language;            // +0x1B g_language of the console that made the game
@@ -72,7 +72,7 @@ struct SLobbyGameInfo
         {
             char m_invite;              // +0x1C who may join (CB3OnlineGameCreateOptionsPage::m_invite)
             char m_seriesLock;          // +0x1D the cars allowed: 0 any, 1 the class of the owner's car, n class n - 2
-            char m_1e;
+            char m_pad1E;
             unsigned char m_numLaps;    // +0x1F laps or rounds
         };
     };

@@ -256,9 +256,9 @@ bool CB3CarStatsComponent::Open(bool b)
     CursorResetNode((CGt2dFrame *)m_root);
     m_root->pos = kCursorRootPosition;
     m_root->size = kCursorRootSize;
-    g_feFade.m_texDict.m_layers[m_layer].m_clipNode = (int)m_root;
-    g_feFade.m_texDict.m_layers[m_layer + 1].m_clipNode = (int)m_root;
-    g_feFade.m_texDict.m_layers[m_layer + 2].m_clipNode = (int)m_root;
+    g_feFade.m_texDict.m_layers[m_layer].m_clipNode = (CGt2dFrame *)m_root;
+    g_feFade.m_texDict.m_layers[m_layer + 1].m_clipNode = (CGt2dFrame *)m_root;
+    g_feFade.m_texDict.m_layers[m_layer + 2].m_clipNode = (CGt2dFrame *)m_root;
     // ONLY-MATCHING: never runs. The compiler orders the operands of an inline expression differently the first time it
     // meets it; the game's code is that of the later times throughout. Both the text and the picture are needed here.
     if (0) {

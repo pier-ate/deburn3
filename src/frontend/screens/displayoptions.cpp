@@ -44,7 +44,7 @@ extern int   g_manualAutomaticTextIds[];             // 0x003EAFEC and of the se
 
 enum { MENU_LEFT = 0, MENU_RIGHT = 1, MENU_UP = 2, MENU_DOWN = 3, MENU_SELECT = 4, MENU_BACK = 6 };
 
-// This screen's members: the cursor/count pair and two menu descriptions.
+// This screen's members: the cursor/count pair and the menu's two rows.
 struct CMenuScreenView
 {
     void       *vptr;                   // +0x00
@@ -52,8 +52,8 @@ struct CMenuScreenView
         CFeListPos  m_list;             // +0x04 cursor and item count
         SMenuHeader m_header;           // (also the header the widget takes)
     };
-    SMenuBody   m_body0;                // +0x08
-    SMenuBody   m_body1;                // +0x1C
+    COption     m_body0;                // +0x08
+    COption     m_body1;                // +0x1C
 };
 
 // FUNCTION: 0x00084e20
@@ -66,26 +66,26 @@ bool CB3MyBurnoutSettingsGameplayPage::Prepare()
     CFeListPos *l = &v->m_list;
     l->pos = 0;
     l->count = 2;
-    SMenuBody *body = &v->m_body0;
-    body->title = g_textBank->strings[2430];        // +0x25F8
-    body->items = g_onOffTextIds;
-    body->style = 2;
-    body->kind = 4;
-    body->m_disabled = 0;
-    body->m_choiceDisabled = 0;
+    COption *body = &v->m_body0;
+    body->label = g_textBank->strings[2430];        // +0x25F8
+    body->choices = g_onOffTextIds;
+    body->count = 2;
+    body->kind = OPTION_CHOICE;
+    body->disabled = false;
+    body->choiceDisabled = 0;
     body->shortened = 0;
-    v->m_body1.title = g_textBank->strings[2431];   // +0x25FC
-    v->m_body1.items = g_manualAutomaticTextIds;
-    v->m_body1.style = 2;
-    v->m_body1.kind = 4;
-    v->m_body1.m_disabled = 0;
-    v->m_body1.m_choiceDisabled = 0;
+    v->m_body1.label = g_textBank->strings[2431];   // +0x25FC
+    v->m_body1.choices = g_manualAutomaticTextIds;
+    v->m_body1.count = 2;
+    v->m_body1.kind = OPTION_CHOICE;
+    v->m_body1.disabled = false;
+    v->m_body1.choiceDisabled = 0;
     v->m_body1.shortened = 0;
     g_widgetMgr.m_vOptionsSelect.OpenList(&v->m_header, 240.0f, body);
-    unsigned char type = g_widgetMgr.m_vOptionsSelect.Items()[0].type;
+    unsigned char type = g_widgetMgr.m_vOptionsSelect.Items()[0].kind;
     if (type != 0 && type != 6)
         g_widgetMgr.m_vOptionsSelect.SetItem(0, (int)((char *)&g_options)[0x3B], krItemTextCentreX[type]);
-    type = g_widgetMgr.m_vOptionsSelect.Items()[1].type;
+    type = g_widgetMgr.m_vOptionsSelect.Items()[1].kind;
     if (type != 0 && type != 6)
         g_widgetMgr.m_vOptionsSelect.SetItem(1, (int)(*(char *)&g_hudShowIcon != 0), krItemTextCentreX[type]);
     g_widgetMgr.m_heading.SetText(0xe, g_textBank->strings[2429]);    // +0x25F4

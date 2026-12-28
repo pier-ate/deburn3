@@ -107,7 +107,7 @@ CB3PromptsComponent g_widget;
 // 0xD4C80 keeps the plain thiscall (this=ECX) at both of its call sites in the game. w48j: NOT pinned any more: the
 // game never takes its address, and a pinned (address-taken) function is not entry-aligned for LTCG, so it lost the
 // game's `push ebp; mov ebp,esp` frame (alignscan.py 0xD4C80: EBP frame without `and esp`); conv still SAME.
-void *volatile g_feEscape5D0[] = { &g_feFade.m_texDict, &g_feFade.m_texDict.m_textureId, &g_textBank, &g_feFade, &g_feFade.m_fade2 };
+void *volatile g_feEscape5D0[] = { &g_feFade.m_texDict, &g_feFade.m_texDict.m_textureId, &g_textBank, &g_feFade, &g_feFade.m_promptColour };
 
 extern "C" __declspec(dllexport) void HarnessEntry(unsigned __int64 flags, int c)
 {

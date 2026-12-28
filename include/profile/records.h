@@ -29,8 +29,9 @@ struct SResultRow
     unsigned char  date;                // +0x15 as in SRecordRow
     char           pad16[2];
     int            value;               // +0x18 score
-    unsigned short name2[9];            // +0x1C second column text
-    char           pad2E[2];
+    unsigned short name2[9];            // +0x1C the other player of the team: the text of the second column,
+    char           car2;                // +0x2E and that player's car
+    char           colour2;             // +0x2F
 };
 typedef char CheckSize_SResultRow[sizeof(SResultRow) == 0x30 ? 1 : -1];
 struct SResultTable                     // 0xF0

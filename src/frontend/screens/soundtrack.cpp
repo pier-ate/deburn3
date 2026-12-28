@@ -85,8 +85,8 @@ bool CB3MyBurnoutSettingsEATraxPage::Activate()
     g_feFade.m_startFlag = false;
     g_feFade.m_timer = 0.0f;
     g_feFade.m_phase = 2;
-    m_player = (int)&g_musicPlayer;
-    m_preset = (int)&((CMusicPlayerImpl *)&g_musicPlayer)->m_soundtrack;
+    m_player = &g_musicPlayer;
+    m_preset = (CSoundtrackInfo *)&((CMusicPlayerImpl *)&g_musicPlayer)->m_soundtrack;
     int mode;
     if (g_options.customSoundtrack) {
         m_playOrder = 2;
@@ -382,7 +382,7 @@ void CB3MyBurnoutSettingsEATraxPage::Update()
             NextSoundtrack(this);
             return;
         }
-        if (!((CSoundtrackInfo *)m_preset)->m_isBuiltIn)
+        if (!m_preset->m_isBuiltIn)
             style = 3;
         if (AnyPadJustPressed(19)) {
             if (m_playOrder == 1) {
@@ -402,17 +402,17 @@ void CB3MyBurnoutSettingsEATraxPage::Update()
             return;
         }
         if (g_game.input.MenuDown(0)) {
-            if ((unsigned)m_song < ((CMusicPreset *)m_preset)->count - 1) {
+            if ((unsigned)m_song < m_preset->m_songCount - 1) {
                 m_song++;
                 RestartSongPreview(this, m_song);
                 FillSongRows(this);
             }
             return;
         }
-        if (!((CSoundtrackInfo *)m_preset)->m_isBuiltIn)
+        if (!m_preset->m_isBuiltIn)
             return;
         if (g_game.input.MenuLeft(0)) {
-            int c = SongFlagsToChoice(m_songFlags);
+            int c = SongFlagsToChoice(m_entry.flags);
             do {
                 if (c == 0)
                     c = 4;
@@ -420,7 +420,7 @@ void CB3MyBurnoutSettingsEATraxPage::Update()
             } while (!SetSongChoice(m_song, c));
         }
         if (g_game.input.MenuRight(0)) {
-            int c = SongFlagsToChoice(m_songFlags);
+            int c = SongFlagsToChoice(m_entry.flags);
             do {
                 c++;
                 if (c == 4)
@@ -493,7 +493,7 @@ __declspec(noinline) void __stdcall FillSongRows(CB3MyBurnoutSettingsEATraxPage 
         UTF16 *line2 = screen->m_rowChoice[i];
         int song = screen->m_song + i - 1;
         CSoundtrackInfo *info;
-        if (song < 0 || (unsigned)song >= (info = (CSoundtrackInfo *)screen->m_preset)->m_songCount) {
+        if (song < 0 || (unsigned)song >= (info = screen->m_preset)->m_songCount) {
             ClearSongRow(screen, i);
             CFeSprite *row = screen->m_rowSprites[i];
             if (row) {
@@ -508,8 +508,8 @@ __declspec(noinline) void __stdcall FillSongRows(CB3MyBurnoutSettingsEATraxPage 
         }
         SongNumberDigits(number, song + 1);
         CMusicEntry entry;
-        if (((CSoundtrackInfo *)screen->m_preset)->m_isBuiltIn) {
-            ((CSoundtrackInfo *)screen->m_preset)->GetSong(song, &entry, 0, 0);
+        if (screen->m_preset->m_isBuiltIn) {
+            screen->m_preset->GetSong(song, &entry, 0, 0);
             WStrCpy(line1, g_textBank->strings[entry.artistNameId]);
             AppendLineBreak(line1);
             WStrCat(line1, g_textBank->strings[entry.titleId]);
@@ -518,7 +518,7 @@ __declspec(noinline) void __stdcall FillSongRows(CB3MyBurnoutSettingsEATraxPage 
             WStrCpy(line2, g_textBank->strings[g_songChoiceTextIds[SongChoiceInline(*(unsigned char *)&entry.flags)]]);
         } else {
             WStrCpy(line1, g_lineBreak);
-            ((CSoundtrackInfo *)screen->m_preset)->GetSong(song, &entry, line1 + 1, 0x20);
+            screen->m_preset->GetSong(song, &entry, line1 + 1, 0x20);
             *line2 = 0;
         }
         CVec4 color;
@@ -562,7 +562,7 @@ int SongFlagsToChoice(unsigned flags)
 // whose bit 3 is set can't be turned off.
 bool CB3MyBurnoutSettingsEATraxPage::SetSongChoice(int song, int choice)
 {
-    unsigned char flags = (unsigned char)m_songFlags;
+    unsigned char flags = (unsigned char)m_entry.flags;
     CMusicPreset preset = g_musicPreset;
     flags &= 0xF8;
     switch (choice) {
@@ -582,7 +582,7 @@ bool CB3MyBurnoutSettingsEATraxPage::SetSongChoice(int song, int choice)
     }
     unsigned *entryFlags = &preset.entries[song].flags;
     *entryFlags = (*entryFlags & ~SONG_FLAG_MASK) | flags;
-    m_songFlags = flags;
+    m_entry.flags = flags;
     return true;
 }
 
@@ -592,10 +592,10 @@ void __stdcall RestartSongPreview(CB3MyBurnoutSettingsEATraxPage *screen, int so
 {
     CONV_STACK(song);
     CONV_STACK(screen);
-    ((CMusicPlayer *)screen->m_player)->Stop();
+    screen->m_player->Stop();
     ((CMusicPlayerImpl *)screen->m_player)->OpenSong(song);
-    ((CSoundtrackInfo *)screen->m_preset)->GetSong(song, (CMusicEntry *)&screen->m_944[4], 0, 0);
-    CMusicPlayer *player = (CMusicPlayer *)screen->m_player;
+    screen->m_preset->GetSong(song, &screen->m_entry, 0, 0);
+    CMusicPlayer *player = screen->m_player;
     if (player->m_song != -1) {
         player->m_isIdle = true;
         player->m_564_0 = true;
@@ -613,20 +613,20 @@ void __stdcall RestartSongPreview(CB3MyBurnoutSettingsEATraxPage *screen, int so
 // The player must be read into a local before the branch, and m_player again for the last store.
 void __stdcall SelectSoundtrack(int index, CB3MyBurnoutSettingsEATraxPage *screen)
 {
-    ((CMusicPlayer *)screen->m_player)->Stop();
-    CMusicPreset *preset = (CMusicPreset *)&screen->m_soundtrackCopy;
-    CMusicPlayer *player = (CMusicPlayer *)screen->m_player;
+    screen->m_player->Stop();
+    CMusicPreset *preset = &screen->m_soundtrackCopy;
+    CMusicPlayer *player = screen->m_player;
     if (index < 1) {
         *preset = g_musicPreset;
     } else {
         player->LoadSoundtrack(index - 1, preset);
         preset->index = index;
     }
-    if (((CMusicPreset *)&screen->m_soundtrackCopy)->count) {
+    if (screen->m_soundtrackCopy.count) {
         ((CMusicPlayerImpl *)screen->m_player)->SetSoundtrack(preset, 0, screen->m_playOrder);
-        screen->m_preset = (int)&((CMusicPlayerImpl *)screen->m_player)->m_soundtrack;
+        screen->m_preset = (CSoundtrackInfo *)&((CMusicPlayerImpl *)screen->m_player)->m_soundtrack;
     } else {
-        screen->m_preset = (int)preset;
+        screen->m_preset = (CSoundtrackInfo *)preset;
     }
 }
 
@@ -646,7 +646,7 @@ void __stdcall NextSoundtrack(CB3MyBurnoutSettingsEATraxPage *screen)
         } else if (index < 1) {
             preset = g_musicPreset;
         } else {
-            ((CMusicPlayer *)screen->m_player)->LoadSoundtrack(index - 1, &preset);
+            screen->m_player->LoadSoundtrack(index - 1, &preset);
         }
     } while (preset.count == 0);
     if (index != screen->m_soundtrack) {
@@ -656,11 +656,11 @@ void __stdcall NextSoundtrack(CB3MyBurnoutSettingsEATraxPage *screen)
         RestartSongPreview(screen, screen->m_song);
         g_widgetMgr.m_heading.Release();
         int style;
-        if (((CSoundtrackInfo *)screen->m_preset)->m_isBuiltIn) {
+        if (screen->m_preset->m_isBuiltIn) {
             g_widgetMgr.m_heading.SetText(0xE, g_textBank->strings[0x184]);
             style = 0xF;
         } else {
-            g_widgetMgr.m_heading.SetText(0xE, ((CSoundtrackInfo *)screen->m_preset)->m_name);
+            g_widgetMgr.m_heading.SetText(0xE, screen->m_preset->m_name);
             style = 3;
         }
         CFeWidget *prompt = &g_widgetMgr.m_prompts;

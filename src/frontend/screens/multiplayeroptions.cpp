@@ -108,7 +108,7 @@ extern const float krItemTextCentreX[9];  // 0x00572104 the scale per item type
 
 static __forceinline void SetRowItem(int row, int on)
 {
-    unsigned char type = g_widgetMgr.m_vOptionsSelect.Items()[row].type;
+    unsigned char type = g_widgetMgr.m_vOptionsSelect.Items()[row].kind;
     if (type != 0 && type != 6)
         g_widgetMgr.m_vOptionsSelect.SetItem(row, on, krItemTextCentreX[type]);
 }
@@ -122,62 +122,61 @@ void CB3PartyCrashSetupPage::LayoutRows(int a)
     list->count = 5;
     COption *row = &m_options[0];
     row->label = g_textBank->strings[0x2B6];
-    row->m_choices = kModeTextIds;
+    row->choices = kModeTextIds;
     row->count = 2;
     row->kind = OPTION_CHOICE;
-    row->m_disabled = 0;
-    row->m_choiceDisabled = 0;
+    row->disabled = false;
+    row->choiceDisabled = 0;
     row->shortened = 0;
 
     row = &m_options[2];
     row->label = g_textBank->strings[0x2BD];
     COptionRange *range = (COptionRange *)&m_minRounds;
-    row->m_choices = range;
+    row->choices = range;
     row->count = (char)(range->max - range->min);
     row->kind = OPTION_RANGE;
-    row->m_disabled = 0;
-    row->m_choiceDisabled = 0;
+    row->disabled = false;
+    row->choiceDisabled = 0;
     row->shortened = 0;
 
     row = &m_options[3];
     row->label = g_textBank->strings[0x9A7];
-    row->m_choices = kThirdTextIds;
+    row->choices = kThirdTextIds;
     row->count = 2;
     row->kind = OPTION_CHOICE;
-    row->m_disabled = 0;
-    row->m_choiceDisabled = 0;
+    row->disabled = false;
+    row->choiceDisabled = 0;
     row->shortened = 0;
 
     row = &m_options[4];
     row->label = g_textBank->strings[0xB25];
-    row->m_choices = kFourthTextIds;
+    row->choices = kFourthTextIds;
     row->count = 2;
     row->kind = OPTION_CHOICE;
-    row->m_disabled = 0;
-    row->m_choiceDisabled = 0;
+    row->disabled = false;
+    row->choiceDisabled = 0;
     row->shortened = 0;
 
     row = &m_options[1];
     if (kModeValues[m_typeChoice] == 1) {
         row->label = g_textBank->strings[0x2AF];
-        row->m_choices = m_coopPlayersTexts;
+        row->choices = m_coopPlayersTexts;
         row->count = 3;
-        row->kind = 3;                  // a list of texts
+        row->kind = OPTION_TEXTS;
     } else {
         row->label = g_textBank->strings[0x2AF];
         range = (COptionRange *)&m_minPlayers;
-        row->m_choices = range;
+        row->choices = range;
         row->count = (char)(range->max - range->min);
         row->kind = OPTION_RANGE;
     }
-    row->m_disabled = 0;
+    row->disabled = false;
     // ONLY-MATCHING: this one store must go through a pointer of its own.
     COption *row1 = &m_options[1];
-    row1->m_choiceDisabled = 0;
+    row1->choiceDisabled = 0;
     row->shortened = 0;
 
-    // the widget has its own names for the same two records
-    g_widgetMgr.m_vOptionsSelect.OpenList((const SMenuHeader *)list, 240.0f, (const SMenuBody *)&m_options[0]);
+    g_widgetMgr.m_vOptionsSelect.OpenList((const SMenuHeader *)list, 240.0f, &m_options[0]);
     SetRowItem(0, m_typeChoice);
     SetRowItem(1, m_playersChoice);
     SetRowItem(2, m_roundsChoice);
@@ -250,7 +249,7 @@ void CB3PartyCrashSetupPage::UpdateMenu()
         if (!list->Next())
             goto lr;
 moved:
-        if (m_options[list->pos].m_disabled) {
+        if (m_options[list->pos].disabled) {
             g_widgetMgr.m_prompts.SetPrompts(g_widgetMgr.m_prompts.m_prompts & ~4ULL, 3);
             g_sfx.PlayVertical();
         } else {

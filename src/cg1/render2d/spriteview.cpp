@@ -130,8 +130,6 @@ int  Step2DPool(int acc, CFeHeapLayer *rec);    // 0x001C63A0 (acc=EAX, rec=ESI)
 void Set2DScissor(const CVec2 *lo, const CVec2 *hi);   // 0x001C8510 (hi=EAX, lo=ECX)
 extern int            g_2dModeB;                // 0x004A1B60
 
-// Layer clip node: pos at +0x20, size at +0x28.
-struct SClipNode { char pad[0x20]; CVec2 pos; CVec2 size; };
 // Component-wise min/max of two points. Both components must go into locals first, x before y.
 static inline CVec2 ClipMin(const CVec2 &a, const CVec2 &b)
 {
@@ -152,12 +150,12 @@ void Set2DScissor(const CVec2 *lo, const CVec2 *hi);
 // layer's (acc); returns the layer's clip. rec->m_clipNode must be read again at every use.
 int Step2DPool(int acc, CFeHeapLayer *rec)
 {
-    if (rec->m_clipNode != acc) {
+    if ((int)rec->m_clipNode != acc) {
         if (rec->m_clipNode) {
-            CVec2 end = ((SClipNode *)rec->m_clipNode)->pos + ((SClipNode *)rec->m_clipNode)->size;
+            CVec2 end = rec->m_clipNode->savedPos + rec->m_clipNode->savedSize;
             CVec2 lo, hi;
-            lo = ClipMin(((SClipNode *)rec->m_clipNode)->pos, end);
-            hi = ClipMax(((SClipNode *)rec->m_clipNode)->pos, end);
+            lo = ClipMin(rec->m_clipNode->savedPos, end);
+            hi = ClipMax(rec->m_clipNode->savedPos, end);
             Set2DScissor(&lo, &hi);
         } else if (g_2dModeB) {
             if (g_2dBatchCount > 0)
@@ -166,7 +164,7 @@ int Step2DPool(int acc, CFeHeapLayer *rec)
             g_2dModeB = 0;
         }
     }
-    return rec->m_clipNode;
+    return (int)rec->m_clipNode;
 }
 void Draw2DPool(CFeHeapLayer *rec);             // 0x001C6500 (rec=EAX)
 

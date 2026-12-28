@@ -59,15 +59,15 @@ __forceinline void LeaveSoundScreen(int next, bool flag)
     g_feFade.m_phase = 4;
 }
 
-// This screen's members: the cursor/count pair, three menu descriptions (the first two are
-// headings, the last one lists the options) and the kind of each row.
+// This screen's members: the cursor/count pair, the menu's three rows (two volumes and a choice) and the kind of
+// each row.
 struct CSoundScreenView
 {
     void       *vptr;                   // +0x00
     CFeListPos  m_list;                 // +0x04 cursor and item count (also the header the widget takes)
-    SMenuBody   m_body0;                // +0x08
-    SMenuBody   m_body1;                // +0x1C
-    SMenuBody   m_body2;                // +0x30
+    COption     m_body0;                // +0x08
+    COption     m_body1;                // +0x1C
+    COption     m_body2;                // +0x30
     int         m_rows[3];              // +0x44 what each row does (ShowRowValue switches on it)
     int         m_mode;                 // +0x50
     bool        m_leaving;                   // +0x54
@@ -94,40 +94,40 @@ bool CB3MyBurnoutSettingsAudioPage::Prepare(bool x)
     SetCurrentScreen(this);
     v->m_leaving = false;
     v->m_mode = 0;
-    SMenuBody *body = &v->m_body0;
+    COption *body = &v->m_body0;
     {
         // ONLY-MATCHING: the equal arms change nothing but the register of this load
         const unsigned short *t = g_textBank->strings[0x187];
-        body->title = t ? t : t;
+        body->label = t ? t : t;
     }
-    body->kind = 7;
-    body->items = 0;
-    body->style = 0x13;
-    body->m_disabled = 0;
-    body->m_choiceDisabled = 0;
+    body->kind = OPTION_VOLUME;
+    body->choices = 0;
+    body->count = 0x13;
+    body->disabled = false;
+    body->choiceDisabled = 0;
     body->shortened = 0;
     v->m_rows[0] = 0;
     int count = 1;
     if (!g_game.IsCrashMode() && !(g_session && (void *)g_session == (void *)&g_game.crashSetup2P)) {
         int *row = &v->m_rows[1];
         v->m_mode = 1;
-        v->m_body1.title = g_textBank->strings[0x186];
-        v->m_body1.kind = 7;
-        v->m_body1.items = 0;
-        v->m_body1.style = 0x13;
-        v->m_body1.m_disabled = 0;
-        v->m_body1.m_choiceDisabled = 0;
+        v->m_body1.label = g_textBank->strings[0x186];
+        v->m_body1.kind = OPTION_VOLUME;
+        v->m_body1.choices = 0;
+        v->m_body1.count = 0x13;
+        v->m_body1.disabled = false;
+        v->m_body1.choiceDisabled = 0;
         v->m_body1.shortened = 0;
         count = 2;
         *row++ = 1;
         if (!g_onlineStage) {
             v->m_mode = 2;
-            v->m_body2.title = g_textBank->strings[0x9ED];
-            v->m_body2.style = 2;
-            v->m_body2.items = g_soundMenuTexts;
-            v->m_body2.kind = 4;
-            v->m_body2.m_disabled = 0;
-            v->m_body2.m_choiceDisabled = 0;
+            v->m_body2.label = g_textBank->strings[0x9ED];
+            v->m_body2.count = 2;
+            v->m_body2.choices = g_soundMenuTexts;
+            v->m_body2.kind = OPTION_CHOICE;
+            v->m_body2.disabled = false;
+            v->m_body2.choiceDisabled = 0;
             v->m_body2.shortened = 0;
             *row = 2;
             *(volatile int *)&count = 3;        // ONLY-MATCHING: volatile, stored in its stack slot here
@@ -320,7 +320,7 @@ void CB3MyBurnoutSettingsAudioPage::ShowRowValue(int i)
     int volume;
     switch (((int *)this)[0x11 + i]) {
     case 2: {
-        unsigned char t = g_widgetMgr.m_vOptionsSelect.Items()[i].type;
+        unsigned char t = g_widgetMgr.m_vOptionsSelect.Items()[i].kind;
         if (t == 0 || t == 6)
             return;
         type = t;
@@ -330,14 +330,14 @@ void CB3MyBurnoutSettingsAudioPage::ShowRowValue(int i)
     case 1:
         volume = g_optionMusicVolume;
         value = volume / 5;
-        g_widgetMgr.m_vOptionsSelect.Items()[i].value = (unsigned char)value;
-        type = g_widgetMgr.m_vOptionsSelect.Items()[i].type;
+        g_widgetMgr.m_vOptionsSelect.Items()[i].count = (unsigned char)value;
+        type = g_widgetMgr.m_vOptionsSelect.Items()[i].kind;
         break;
     case 0:
         volume = g_audioVolumeB;
         value = volume / 5;
-        g_widgetMgr.m_vOptionsSelect.Items()[i].value = (unsigned char)value;
-        type = g_widgetMgr.m_vOptionsSelect.Items()[i].type;
+        g_widgetMgr.m_vOptionsSelect.Items()[i].count = (unsigned char)value;
+        type = g_widgetMgr.m_vOptionsSelect.Items()[i].kind;
         break;
     default:
         return;

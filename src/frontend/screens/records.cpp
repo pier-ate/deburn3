@@ -240,7 +240,7 @@ bool CRewardsCarView::Show()
     g_feFade.m_texDict.m_layers[hi].mode = 0x10;
     g_feFade.m_texDict.m_layers[lo].mode = 8;
     BLOCK_BORDER(b80bd0)        // ONLY-MATCHING: keeps the screen's stores above in front of the backdrop's
-    g_widgetMgr.m_background.m_handle = 0;
+    g_widgetMgr.m_background.m_picture = 0;
     CreditsCopyTint(g_widgetMgr.m_background.m_movieColour, g_feFade.m_white);
     g_widgetMgr.m_background.FadeTo(-1.0f);
     g_widgetMgr.m_background.FadePatternTo(-1.0f);

@@ -78,7 +78,7 @@ bool CB3PromptsComponent::Prepare(unsigned __int64 ab, int c)
     v16.v = _mm_setzero_ps();
     g_a8V16 = &v16;
     A8Fast(0, c);
-    g_a8Sink[10] = a + b + m_0c[0];
+    g_a8Sink[10] = a + b + m_pad0C[0];
     return true;
 }
 // 0xCA090 CB3HelpBarComponent::SetHelp: this=EAX, help=EBX, width=XMM0, list and b on the stack.

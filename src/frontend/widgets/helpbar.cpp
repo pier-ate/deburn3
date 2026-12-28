@@ -510,7 +510,7 @@ bool CB3HelpBarComponent::Prepare()
     float w = krHelpBarSizeX;
     m_root->pos = CVec2(x - w * krHalf, krHelpBarBaseY - 14.0f);
     m_root->size = CVec2(w, krHelpTextSize);
-    g_feFade.m_texDict.m_layers[m_layer].m_clipNode = (int)m_root;
+    g_feFade.m_texDict.m_layers[m_layer].m_clipNode = (CGt2dFrame *)m_root;
     return true;
 }
 
@@ -529,7 +529,7 @@ bool CB3HelpBarComponent::SetHelp(const CFeHelpText *help, float width, CFeListP
     float w = krHelpBarSizeX;
     m_root->pos = CVec2(krHelpMidX - w * krHalf, krHelpBarBaseY - 14.0f);
     m_root->size = CVec2(w, krHelpTextSize);
-    g_feFade.m_texDict.m_layers[m_layer].m_clipNode = (int)m_root;
+    g_feFade.m_texDict.m_layers[m_layer].m_clipNode = (CGt2dFrame *)m_root;
     m_list = list;
     m_texts = &help->text;
     m_shown = -1;
@@ -551,7 +551,7 @@ bool CB3HelpBarComponent::AwardPrepare(const unsigned short *text)
     // the constants must be used here directly, without local copies
     m_root->pos = CVec2(krHelpMidX - krHelpBarSizeX * krHalf, krHelpBarBaseY - 14.0f);
     m_root->size = CVec2(krHelpBarSizeX, krHelpTextSize);
-    g_feFade.m_texDict.m_layers[m_layer].m_clipNode = (int)m_root;
+    g_feFade.m_texDict.m_layers[m_layer].m_clipNode = (CGt2dFrame *)m_root;
     m_list = 0;
     m_texts = 0;
     m_shown = -1;
@@ -591,7 +591,7 @@ bool CB3HelpBarComponent::CrashScorePrepare(const unsigned short *text, const un
     float w = krHelpBarSizeX;
     m_root->pos = CVec2(px - w * krHalf, krHelpBarBaseY - 14.0f);
     m_root->size = CVec2(w, krHelpTextSize);
-    g_feFade.m_texDict.m_layers[m_layer].m_clipNode = (int)m_root;
+    g_feFade.m_texDict.m_layers[m_layer].m_clipNode = (CGt2dFrame *)m_root;
     m_list = 0;
     m_texts = 0;
     m_shown = -1;

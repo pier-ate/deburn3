@@ -28,7 +28,7 @@ public:
     SLobbyGameInfo m_game;
     unsigned short m_row;                // +0x40 the keyboard page (2: list at m_invite, 3: list at m_numPlayers)
     unsigned short m_numRows;                // +0x42 (m_row and this are the SMenuHeader)
-    SMenuBody m_bodies[4];                  // +0x44 the four menu bodies handed to CB3VOptionsSelectComponent::OpenList
+    COption m_bodies[4];                 // +0x44 the menu's rows
     unsigned short m_minPlayers;                // +0x94 lowest value of the m_numPlayers list
     unsigned short m_maxPlayers;                // +0x96 highest value of the m_numPlayers list
     unsigned short *m_nameText;               // +0x98 destination of the typed name (UTF-16)

@@ -385,7 +385,7 @@ void CB3MessageBoxComponent::UpdateFrame(int arg)
         if (m_mode == 8)
             return;
         // The pulse timer must be stepped as the second half of a pair.
-        CVec2 *pulse = (CVec2 *)&m_58;
+        CVec2 *pulse = (CVec2 *)&m_pad58;
         pulse->y = *(float *)&arg + pulse->y;
         m_labels[m_shownRow]->drawParam = HoldFlash(pulse->y);
         return;
