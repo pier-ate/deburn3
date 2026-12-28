@@ -1,7 +1,6 @@
 // The full layouts of a car's physics and damage records. The other headers in physics/ and vehicle/,
-// gamemodes/carparts.h, traffic/carview.h and the SFx* structs in physics/corona.h describe parts of these same
-// objects through partial "view" structs. New code should use the layouts here
-// (docs/research/physics-structs.md). Many field names are guesses or offsets.
+// gamemodes/carparts.h and traffic/carview.h describe parts of these same objects through partial "view" structs.
+// New code should use the layouts here (docs/research/physics-structs.md). Many field names are guesses or offsets.
 //
 // How the objects hang together:
 //
@@ -27,13 +26,17 @@ enum { CAR_MAX_PARTS = 6, CAR_MAX_WHEELS = 4 };
     typedef char CheckSize_##T##_##f[((char *)&((T *)0)->f - (char *)0) == (off) ? 1 : -1]
 
 // ---------------------------------------------------------------------------------------------------------
-// One glow / steam / fire emitter point of the part model (0x30 bytes; corona.h SFxGlowPoint).
+// One glow / steam / fire emitter point of the part model (0x30 bytes). Its place can follow two parts of the car.
 struct SCarFxPoint
 {
-    CVec4 pos;                          // +0x00
-    CVec4 dir;                          // +0x10
-    char  pad20[0x10];
+    CVec4         pos;                  // +0x00
+    CVec4         dir;                  // +0x10
+    char          pad20[4];
+    float         w1, w2;               // +0x24 weights of the two parts, the rest stays with the body (the exhausts, 0x1871E0)
+    unsigned char b1, b2;               // +0x2C the parts: indices in SCarDamage::partResult
+    char          pad2E[2];
 };
+typedef char CheckSize_SCarFxPoint[sizeof(SCarFxPoint) == 0x30 ? 1 : -1];
 
 // One part-anchor record of the part model (0x40 bytes; physics/partfx.h SPartFxEnt / SPartSlot).
 struct SCarPartAnchor
@@ -58,9 +61,18 @@ struct SCarPayload
     SCarPayloadPart *parts;             // +0x08
 };
 
-// SCarPartModel::pointLists / pointCounts. 0..7 are the glow lists (0x186E70 family).
+// SCarPartModel::pointLists / pointCounts. The lamps: which light bit of SCarDefinition::lights shows which list is in
+// DrawCarLightGlow (0x187C70); the glass of 5 and 6 breaks with the glass (0x181130).
 enum ECarPoints
 {
+    CAR_POINTS_LAMPS_FRONT = 0,         // light bits 2 and 4 (two strengths)
+    CAR_POINTS_LAMPS_REAR = 1,          // light bit 8
+    CAR_POINTS_LAMPS_BRAKE = 2,         // light bit 0x10
+    CAR_POINTS_LAMPS_REVERSE = 4,       // light bit 0x80
+    CAR_POINTS_LAMPS_SIDE_A = 5,        // light bits 0x20 and 0x40: the indicators, probably left and right
+    CAR_POINTS_LAMPS_SIDE_B = 6,
+    CAR_POINTS_EXHAUST = 8,             // 0x180EE0, 0x1871E0
+    CAR_POINTS_GLASS = 9,               // 0x181130
     CAR_POINTS_STEAM = 10,              // 0x181610, 0x12C5F0
     CAR_POINTS_FIRE = 11,               // 0x181780
     CAR_POINTS_FRONT_AXLE = 14,         // the axles: 0x1A7210
@@ -315,9 +327,10 @@ CARDAMAGE_OFFSET_CHECK(SCarWheel, surface, 0xB0);
 // ---------------------------------------------------------------------------------------------------------
 // The car record (CPlayerCar / CVehicle / CCarEntity / CCollisionBody / every SFx*Car view). Only the
 // physics-relevant fields; the input/replay block from +0x1550 is playercar.h's CPlayerInput.
+struct CRacer;                          // game/racers.h
 struct SCarBody
 {
-    void         **vtbl;                // +0x000
+    void         **vtbl;               // +0x000
     char           pad004[0x10 - 0x04];
     CMatrix        world;               // +0x010 (CCarFields::m_world)
     char           pad050[0x70 - 0x50];
@@ -342,7 +355,12 @@ struct SCarBody
     int            contactKind;               // +0x198
     char           pad19c[0x1C0 - 0x19C];
     float          boundCentre[4];            // +0x1C0
-    CVec4          shapeData[3];        // +0x1D0 inline shape block (CCollisionBody::shapeData; +0x1D0/+0x1E0 SFxUpdCar)
+    CVec4          boxMax;              // +0x1D0 (also the start of CCollisionBody::shapeData)
+    CVec4          boxMin;              // +0x1E0
+    float          mass;                // +0x1F0
+    float          comHeight;           // +0x1F4
+    float          restitution;         // +0x1F8
+    char           pad1fc[4];
     void          *shape;               // +0x200
     CMatrix       *matrix;              // +0x204 world matrix (row 3 = position)
     void          *hull;                // +0x208 CHull (vehicle/collisionhull.h)
@@ -350,7 +368,7 @@ struct SCarBody
     char           pad20d;
     bool           atRest;               // +0x20E
     char           pad20f;
-    char           partsLocked;         // +0x210 (gamemodes CarPartsLocked; CCrashObj::m_crashed)
+    bool           crashed;             // +0x210 (gamemodes CarPartsLocked; CCarFields::m_crashed)
     char           touchingCar, touching, pushedBack;
     bool           fixedAxis;           // +0x214 (CCollisionBody)
     unsigned char  driverKind;               // +0x215
@@ -362,11 +380,12 @@ struct SCarBody
     float          endTime;               // +0x224 (-1 = none)
     char           pad228[0x290 - 0x228];
     char           trailScrape[0x20];   // +0x290 a prop's scrape emitter (CScrapeEmitter, 0x1868A0)
-    void          *trailOwner;          // +0x2B0 (SFxTrailCar)
-    float          trailTime;           // +0x2B4 trail time left (0..1.5 s)
+    SCarBody      *trailOwner;          // +0x2B0 a loose part: the car it came from
+    float          trailTime;           // +0x2B4 how long it has left a trail (0..1.5 s)
     char           pad2b8[2];
     unsigned char  partKind;            // +0x2BA (CCarFields::m_partKind)
-    char           pad2bb[0x730 - 0x2BB];
+    char           trailCarry;          // +0x2BB the fraction of a spark carried to the next frame
+    char           pad2bc[0x730 - 0x2BC];
     float          m_730[0x80 / 4];     // +0x730 per-wheel suspension floats (0x730..0x7AC, four groups of 4)
     char           pad7b0[0x820 - 0x7B0];
     SCarWheel      wheels[CAR_MAX_WHEELS]; // +0x820
@@ -382,20 +401,20 @@ struct SCarBody
     char           pad116a[0x11B0 - 0x116A];
     char           scrapeEmitter[0x20]; // +0x11B0 CScrapeEmitter (render/sparks.h)
     char           pad11d0[0x13F4 - 0x11D0];
-    void          *racer;              // +0x13F4 (CPlayerRacer / SFxCrashRacer)
+    CRacer        *racer;               // +0x13F4 (game/racers.h)
     void          *tuning;              // +0x13F8 (CVehicleTuning)
     char           pad13fc[0x1550 - 0x13FC];
     void          *input;               // +0x1550 (CPlayerInput)
     char           pad1554[0x1580 - 0x1554];
-    void          *slot;                // +0x1580 (SFxCrashSlot / SFxPlaceCar::m_racer)
+    CRacer        *playerRacer;         // +0x1580 a local player's car: the same racer (CVehicle::m_playerRacer)
 };
 CARDAMAGE_OFFSET_CHECK(SCarBody, world, 0x10);
 CARDAMAGE_OFFSET_CHECK(SCarBody, invMatrix, 0x70);
 CARDAMAGE_OFFSET_CHECK(SCarBody, vel, 0xB0);
 CARDAMAGE_OFFSET_CHECK(SCarBody, contactAxis, 0x140);
-CARDAMAGE_OFFSET_CHECK(SCarBody, shapeData, 0x1D0);
+CARDAMAGE_OFFSET_CHECK(SCarBody, boxMax, 0x1D0);
 CARDAMAGE_OFFSET_CHECK(SCarBody, matrix, 0x204);
-CARDAMAGE_OFFSET_CHECK(SCarBody, partsLocked, 0x210);
+CARDAMAGE_OFFSET_CHECK(SCarBody, crashed, 0x210);
 CARDAMAGE_OFFSET_CHECK(SCarBody, fixedAxis, 0x214);
 CARDAMAGE_OFFSET_CHECK(SCarBody, slotNumber, 0x218);
 CARDAMAGE_OFFSET_CHECK(SCarBody, trailOwner, 0x2B0);
@@ -406,7 +425,7 @@ CARDAMAGE_OFFSET_CHECK(SCarBody, def, 0xCC0);
 CARDAMAGE_OFFSET_CHECK(SCarBody, numWheels, 0x1169);
 CARDAMAGE_OFFSET_CHECK(SCarBody, racer, 0x13F4);
 CARDAMAGE_OFFSET_CHECK(SCarBody, input, 0x1550);
-CARDAMAGE_OFFSET_CHECK(SCarBody, slot, 0x1580);
+CARDAMAGE_OFFSET_CHECK(SCarBody, playerRacer, 0x1580);
 
 inline SCarDamage *CarDamageOf(SCarBody *car) { return car->damage; }
 inline SCarPartFx *CarPartFxOf(SCarBody *car) { return &car->damage->fx; }

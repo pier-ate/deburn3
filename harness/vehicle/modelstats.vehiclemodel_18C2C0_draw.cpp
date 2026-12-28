@@ -29,7 +29,7 @@ void __stdcall DrawModelAtLod(CModelBlurState *state, CMatrix *placement, void *
 }
 
 // 0x17F730: this=EAX, car on the stack, ret 4.
-void CB3EffectsManager::UpdateRaceCarEffects(SFxCar *car)
+void CB3EffectsManager::UpdateRaceCarEffects(CRacer *car)
 {
     g_sDraw = (int)this;
     g_fpDraw();

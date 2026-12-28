@@ -549,7 +549,7 @@ void CAmbientSlots::ReleaseAll()
 }
 
 // FUNCTION: 0x001462b0
-void FxSoundSub(char *snd, SFxCrashCar *car)
+void FxSoundSub(char *snd, SCarBody *car)
 {
     CAmbientSlots *slots = (CAmbientSlots *)snd;
     int freeSlot = -1;

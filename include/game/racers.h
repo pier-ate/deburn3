@@ -14,7 +14,8 @@ struct CAIPlanner;
 struct CAIBehaviour;
 struct CRoadSeg;
 struct SCarDamage;
-struct CMatrix;                        // only declared: with core/matrix.h included here 0x5C380 and 0x5F4A0 change
+struct SCarDefinition;
+struct CMatrix;                       // only declared: with core/matrix.h included here 0x5C380 and 0x5F4A0 change
 struct CVec4;
 
 // The part of a racer's AI driver read here.
@@ -201,9 +202,12 @@ struct CRaceProgress : public CB3FinishedScore
     bool      hornOn;                   // 0x82D (racer+0x18FD) it sounds the horn (an AI driver flashes its headlights)
     char      pad82E;
     unsigned char lightFlags;           // 0x82F (racer+0x18FF) lights of the car model
-    char      pad830[0x850 - 0x830];
+    unsigned char sidedIndicators;      // 0x830 (racer+0x1900) the indicators of the front and the rear glow in two colours
+    bool      strongFlame;              // 0x831 (racer+0x1901) handed to CBoostBar::GetFlame for the boost flames' glow
+    char      pad832[0x850 - 0x832];
     int       kind;                     // 0x850 (racer+0x1920) ERacerKind
-    char      pad854[0x8A0 - 0x854];
+    char      pad854[0x860 - 0x854];
+    float     replayMatrix[16];         // 0x860 (racer+0x1930) where the replay draws the car, with atReplayPlace (ReplayMatrix())
     int       snapA;                    // 0x8A0 (racer+0x1970) the car's id, a CgsID (CarId())
     int       snapB;                    // 0x8A4 (racer+0x1974)
     char      pad8A8[0x8B0 - 0x8A8];
@@ -286,6 +290,7 @@ struct CRaceProgress : public CB3FinishedScore
     __forceinline CVec4 &MoveTo() { return *(CVec4 *)moveTo; }
     __forceinline CVec4 &RoadDirection() { return *(CVec4 *)roadDirection; }
     __forceinline CVec4 &LastDriveDir() { return *(CVec4 *)lastDriveDir; }
+    __forceinline const CMatrix &ReplayMatrix() const { return *(const CMatrix *)replayMatrix; }
     __forceinline CAIPlanner &Planner() { return *(CAIPlanner *)planner; }
     __forceinline CAIBehaviour &Behaviour() { return *(CAIBehaviour *)behaviour; }
     __forceinline const CgsID &CarId() const { return *(const CgsID *)&snapA; }
@@ -319,7 +324,8 @@ struct CRacer                           // 0x27E0 bytes
 
     void Retire(int reason);            // 0x0018E050 (this=EAX, ret 4); track/gamedata.cpp calls it
 
-    __forceinline CMatrix &Matrix() { return *(CMatrix *)matrix; }          // not a CMatrix: that would move the racers in CRaceState
+    __forceinline SCarDefinition &Definition() { return *(SCarDefinition *)matrix; }        // +0x10 (physics/cardamage.h): place, model, lights
+    __forceinline CMatrix &Matrix() { return *(CMatrix *)matrix; }        // not a CMatrix: that would move the racers in CRaceState
     __forceinline CVec4 &Right() { return *(CVec4 *)&matrix[0]; }          // +0x10
     __forceinline CVec4 &At() { return *(CVec4 *)&matrix[8]; }             // +0x30
     __forceinline const CVec4 &Position() const { return *(const CVec4 *)&matrix[12]; }    // +0x40

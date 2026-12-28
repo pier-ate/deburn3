@@ -597,7 +597,7 @@ void CB3World::Update()
     for (int i = 0; i < w->m_numRacers; i++)
         ((SFxCrashCarEx *)w->Cars().m_slots[i].obj)->UpdateEffects(&g_effectsManager);
     for (int i = 0; i < w->Cars().m_numCrashedCars; i++)
-        FxCrashUpdate(&g_effectsManager, (SFxCrashCar *)w->Cars().m_crashedCars[i]);
+        FxCrashUpdate(&g_effectsManager, (SFxCrashCarEx *)w->Cars().m_crashedCars[i]);
     FxUpdateContacts(&g_effectsManager);
     g_effectsManager.Update();
     w->m_crashAnalysers[0].UpdateAnalysis(w->m_clock.m_tickTime);

@@ -123,7 +123,7 @@ extern "C" __declspec(dllexport) int HarnessEntry(CAmbientSlots *audio, CVehicle
     CAmbientVoice *av = &slot->m_whoosh;
     av->Reset(r, g_abPick());           // 0x147828 (this=EDI, two pushes)
     GetVehicleModelPath(id, slot->m_whoosh.m_count != 0, out);   // 0x148F5D
-    FxSoundSub((char *)audio, (SFxCrashCar *)slot);   // 0x1805a4 (snd=EBX, car=EDI)
+    FxSoundSub((char *)audio, (SCarBody *)slot);   // 0x1805a4 (snd=EBX, car=EDI)
     if (!g_slotObj)
         g_slotObj = new (g_slotObjStorage) CVehicleSoundSlot;
     ((CVehicleSoundSet *)g_slotObj)->Update((CEngineAudioSource *)r, *(float *)&r, *(float *)&r, *(float *)&r);   // slot 1 of 0x3AD190 (the vcall site of 0x13F0xx)

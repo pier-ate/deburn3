@@ -1449,9 +1449,9 @@ extern CB3EffectsManager g_effectsManager;                          // 0x005A9A0
 // 0x303D0 (radialblur.cpp)
 void __stdcall DrawModelAtLod(CModelBlurState *state, CMatrix *placement, void *block, int lod);
 // DrawModel must call the effects manager through this wrapper, or 0x187C70 further down changes.
-static __forceinline void DrawModelCarEffects(SFxCar *car)
+static __forceinline void DrawModelCarEffects(CRacer *racer)
 {
-    g_effectsManager.UpdateRaceCarEffects(car);
+    g_effectsManager.UpdateRaceCarEffects(racer);
 }
 
 // FUNCTION: 0x0018de00
@@ -1498,7 +1498,7 @@ void DrawModel(CModelDrawView *m)
     if (m->m_keepBlur)
         g_modelBlurState.m_blur = prevBlur;
     if (!m->m_crashing)
-        DrawModelCarEffects((SFxCar *)m);
+        DrawModelCarEffects((CRacer *)m);
     if (m->m_atReplayPlace)
         m->m_matrix = saved;
 }
