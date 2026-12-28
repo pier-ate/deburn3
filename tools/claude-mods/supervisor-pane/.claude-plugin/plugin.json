@@ -1,6 +1,0 @@
-{
-  "name": "supervisor-pane",
-  "version": "0.1.0",
-  "description": "Live view of tools/supervisor.py rounds: a pane of sessions, a status-line summary and a toast per MATCH",
-  "types": "./types/index.d.ts"
-}
