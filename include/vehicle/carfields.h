@@ -233,7 +233,7 @@ struct CCarFieldsAfter : public CBefore
     float         m_brake;           // +0x1404
     float         m_steer;           // +0x1408
     float         m_stickY;           // +0x140C CCarControls::aux
-    int           m_1410;           // +0x1410
+    int           m_packedCamera;   // +0x1410 CCarControls::value: during a crash the camera's rotation (PackQuat), for aftertouch
     float         m_pedal;           // +0x1414
     int           m_1418;           // +0x1418
     float         m_lastThrottle;   // +0x141C

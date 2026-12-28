@@ -179,9 +179,8 @@ extern "C" __declspec(dllexport) void HarnessEntry6(CVehicle *car)
 }
 
 // 0x1206D0: car=EDX, force=ECX, point=ESI (caller 0x11B904).
-struct CCarForceView;
-void ApplyForceCapped(CCarForceView *car, const CVec4 &point, const CVec4 &force);
-extern "C" __declspec(dllexport) void HarnessEntry7(CCarForceView *car)
+void ApplyForceCapped(CVehicle *car, const CVec4 &point, const CVec4 &force);
+extern "C" __declspec(dllexport) void HarnessEntry7(CVehicle *car)
 {
     ApplyForceCapped(car, g_impB, g_impA);
 }
