@@ -21,7 +21,7 @@ tools/qualitymap.py does not count duplicate classes: names 55, members 762, raw
 
 - pausemenu.cpp calls through an inline SessionMode(): 0x85F70 does not match with g_session->m_mode written out.
 - scoreboard.cpp and onlineturncrash.cpp read the function table by hand (ONLY-MATCHING, noted there).
-- SMeetArg (score/scoreprogress.h) holds the strength's bits as an int, and SlamImpl reads its parameter through a pointer: as plain floats 0x1976D0, 0x197D20 and 0x1989A0 do not match.
+- SMeetArg (score/scoreprogress.h) holds the strength's bits as an int: with a float in it 0x1976D0, 0x197D20 and 0x1989A0 do not match.
 - Dummy tables in harness drivers (sfxplayer.listener, boostbar.drv, replay.standins.h): test code, not touched.
 - CAIDriverSlotView, CRacerVtView, SEnvCar, IMvpCrashCar, SLobbySlot19View are tables of cars, racers and the lobby, not of the mode.
 - CSnapSession (vehicle/netsnapshot.h) is still a second view of CStageBase, the type of g_session. With g_session as CStageBase * about all `(CStageBase *)g_session` casts would go. Many files; a step of its own.

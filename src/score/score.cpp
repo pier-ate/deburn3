@@ -3327,7 +3327,7 @@ static __forceinline void SlamAnnounce(CSlotCar *who, int kindFlag, int kindSide
 // Must stay: SlotRacer() asked for again at each use, and the order of the reads and stores.
 bool SlamImpl(CSlotCar *other, CSlotCar *mine, float strength, bool flag)
 {
-    float s = *(const float *)&strength;
+    float s = strength;
     CVec4 pos;
     pos.v = SlotRacer(other)->Position().v;
     CRacer *rO = SlotRacer(other);
