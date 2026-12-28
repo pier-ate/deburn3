@@ -7,7 +7,7 @@
  },
  "full_matched": 4257,
  "full_total": 4257,
- "link": "own_pads",
+ "link": "own",
  "parts": {
   "C runtime": {
    "libdone": 41421
