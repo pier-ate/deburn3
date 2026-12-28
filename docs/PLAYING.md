@@ -1,8 +1,10 @@
-# Playing the MVP build
+# Playing the Xbox build in an emulator
 
-The MVP build is the game linked from our decompiled source and run in xemu. Most of the game is real code now;
-the functions nobody has written yet are "traps". `tools/play.py` starts it in xemu with sound and your controller
-so you can play it by hand.
+This is about the Xbox version. The PC version is started as the top-level [README](../README.md#quick-start) says.
+
+The "MVP" build is the game linked from our source by an older, simpler link (`tools/mvplink.py`) and run in the emulator xemu. It dates
+from the time when functions were still missing; a missing one is a "trap" that stops the game. `tools/play.py` starts it with sound and
+your controller. The final link ([research/final-link.md](research/final-link.md)) gives the original file, so that one plays like the retail game.
 
 ## Quick start
 
@@ -15,7 +17,7 @@ python tools/play.py --original      # the retail game, to compare
 Close the xemu window to stop (or press Ctrl-C in the terminal). The first run copies the disc image once
 (`C:/Tools/b3_mvp_play.xiso`, 7.4 GB), so it takes a minute longer.
 
-What you need, all already set up on this machine: xemu in `C:/Tools/xemu`, the game disc image
+What you need (the paths are those of the machine it was written on, set at the top of `tools/play.py`): xemu in `C:/Tools/xemu`, the game disc image
 `C:/Tools/b3.xiso`, and an MVP link in `build/mvp_*` (see "Making a fresh build" below).
 
 ## Options

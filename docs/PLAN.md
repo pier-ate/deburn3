@@ -13,18 +13,16 @@ because the port replaces it. See "Phase 6" below.
 (option A). If Phase 1 rules that out, fall back to option B: fuzzy match scores along the way,
 with the byte-identical link attempted at the end. **Phase 1 chose option A.**
 
-**Status (2026-10-12):** Phases 0-3 are done, Phase 4 is in progress and Phases 5-6 haven't started. Live figures are in `PROGRESS.md`.
-- **Phase 4 so far:**
-  - 2,594 of 4,269 game functions match in the harness (60.8%); 26.4% of the bytes match.
-  - 99% of functions have been attempted. The 8 still unattempted are all 5-13 KB.
-- **MVP:** a playable XBE built from `src/` plus extracted blobs and trap stubs. It runs a whole race and the post-race loop in xemu, and is now in maintenance.
-- **What's left is mostly matching:** about 1,640 NONMATCHING functions, worked by cluster escalations, batches and the permuter.
-- Each phase below ends with a short "Outcome" note on how the work actually went.
+**Status (2026-12-28):** Phases 0-5 are done and Phase 6, the PC port, is playable. Live figures are in the top-level `README.md`, the log is `PROGRESS.md`.
+- **Phase 4:** all 4,254 game functions match, and so do RenderWare (1,376) and EA's online library (433), which were added to the scope later.
+- **Phase 5:** the final link gives a file with the original's SHA-1. What is still copied from the original (6.3%) is in `README.md`.
+- **Phase 6:** the port uses Vulkan, not D3D12 ([research/pc-port.md](research/pc-port.md)). It is behind the decompilation at the moment.
+- What goes on now is readability: names, types, comments ([CONTRIBUTING.md](CONTRIBUTING.md)).
+- The rest of this page is the plan as it was written at the start. Each phase ends with a short "Outcome" note on how the work actually went.
 
 **Rules:**
-- Scope is Criterion's game code only.
+- Scope was Criterion's game code only; EA's online library (2026-11-28) and RenderWare 3.6 (2026-12-27) were added.
 - XDK libraries come from the real XDK 5849 `.lib` files.
-- RenderWare 3.6 is kept as code extracted from the XBE.
 - Ghidra is the disassembler.
 - The repo is private.
 - No game files, SDK files or RenderWare SDK files are ever committed.
