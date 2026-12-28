@@ -27,7 +27,7 @@ Split corrections
 - Ghidra's size for 0x14fb0 (0x3d/0x3f) is only the harness head window.
 
 Merge items for header owners
-- include/app/boottask.h (new): CBootTask : CTaskLink (vtable 0x3A9154, +0x1D0 CBootSub, +0x244 step), online pad helper declarations.
+- include/app/boottask.h (new): CBootTask : CRaceStage (vtable 0x3A9154, +0x1D0 CBootSub, +0x244 step), online pad helper declarations.
 - include/app/feloadtask.h (new): SFeLoaderData view of CFeLoader (CFeLoader in include/app/feloader.h is sizeof 0x260 but fields reach +0x268; real size is larger), CFeVoicePool/CFeStreamVoice derived views declaring 0x1CBF30 Acquire and 0x1CB6C0 Open, FixupTextureTable, FeLoaderSlot3, EntityMgrSetLobbyCursor (0x1AE6F0, free __stdcall (CEntityMgr*, int)), table externs g_feMovieIds/g_feMovieFlags/g_feVoiceFile/g_feMovieBank/g_feMovieGain/g_audioVolumeA/B, g_feClearedFlag (0x4D6B30, the pack called it g_playerFlows+0x7010: that array is only 0x18A0 long, so it is a separate global).
 - Suggested: CEntityMgr::Func_1AE6F0(int) member (this on the stack, ret 8), CVoicePool::Acquire(int) 0x1CBF30 (this=ECX, ret 4), CStreamVoice +0x15C volume field and Open (0x1CB6C0), CFeLoader fields (+0x1D0 CXmvMovie, +0x23C state, +0x240 movie index, +0x254 CAudioStream*, +0x258 CStreamVoice*, +0x264 packet-list object), CFeLoader::Slot3 (0x14D20).
 - COnlinePlayerInput (screens_C_vt_003ABF34.h) is the same 0x188 object as CPad (input.h): g_onlinePlayers should be CPad g_onlinePlayers[].

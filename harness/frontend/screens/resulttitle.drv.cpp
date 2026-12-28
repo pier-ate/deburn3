@@ -32,22 +32,8 @@ void *volatile g_be6cEscape[] = { &g_audioTime, &g_session, &g_frontEndRequest, 
 void CB3EventFinishedPage::Release() {}
 CB3EventFinishedPage g_screen;
 
-// The mode object at g_session+0x1B8: only slot 37 (+0x94) is called here.
-#define MODE_SLOT(name) void CModeIface::name() { g_ssClob(); }
-MODE_SLOT(Construct) MODE_SLOT(Prepare) MODE_SLOT(Update) MODE_SLOT(UpdateCameras) MODE_SLOT(Release) MODE_SLOT(Destruct) MODE_SLOT(StartLoadingTrack)
-MODE_SLOT(OnQuit) MODE_SLOT(HasStageFinished) MODE_SLOT(StartReplay) MODE_SLOT(GetHUDType) MODE_SLOT(GetRacePositionType) MODE_SLOT(GetResultsPageType) MODE_SLOT(GetTitleType)
-MODE_SLOT(GetAIMode) MODE_SLOT(GetCheckpointMarkerFlags) MODE_SLOT(GetScoreModeFlags) MODE_SLOT(GetResultsPageString) MODE_SLOT(OnCrashStart) MODE_SLOT(OnPreCrashReset) MODE_SLOT(OnPostCrashReset)
-MODE_SLOT(OnNonFatalCollision) MODE_SLOT(OnPropHit) MODE_SLOT(OnTakedown) MODE_SLOT(OnBoostStart) MODE_SLOT(OnRaceCarCollision) MODE_SLOT(OnRaceCarStartNewLap) MODE_SLOT(OnWorldPrepared)
-MODE_SLOT(UpdateLoading) MODE_SLOT(OnNetworkCarDeath) MODE_SLOT(OnRaceCarFinished) MODE_SLOT(OnGameOwnerChanged) MODE_SLOT(ClearUpCrash) MODE_SLOT(PlayerCarShouldResetAtFrontOfPack) MODE_SLOT(CarsBecomeFragileAfterBeingSlammed)
-MODE_SLOT(GetOfflineGameModeType)
-void CModeIface::OnPlayerCarDeath(CRacer *) { g_ssClob(); }
-int CModeIface::GetOnlineGameModeType() { g_ssClob(); return g_ssSink[0]; }
-// Slots 38+ were added to CModeIface by p43_hot (2ab2942); this driver instantiates the vtable, so define them.
-MODE_SLOT(IsTurnBased) MODE_SLOT(IsCooperative) MODE_SLOT(IsCrashBattle) MODE_SLOT(IsCrashIntroPlaying) MODE_SLOT(UseCrashBattleScoring) MODE_SLOT(GetBoostEarnScale) MODE_SLOT(IsRoadRage)
-MODE_SLOT(IsCrashType) MODE_SLOT(CanRestart) MODE_SLOT(DisplayDollarValuesAboveTraffic) MODE_SLOT(DoAfterTouchNotSlowMo) MODE_SLOT(SetGameModeStatusMessageDelivered) MODE_SLOT(SetGameModeStatusMessageArrived) MODE_SLOT(LeaveLobby)
-MODE_SLOT(AllowRestartButton) MODE_SLOT(CanEndEarly) MODE_SLOT(SetFirstResultsPageContinuePressed) MODE_SLOT(SetSecondResultsPageContinuePressed) MODE_SLOT(IsUsingTakedownCamera) MODE_SLOT(GetGameModeScore) MODE_SLOT(GetTotalScore)
-void CModeIface::IncrementTotalScore(int) { g_ssClob(); }
-static CModeIface g_modeObj;
+// The mode object at g_session+0x1B8 (CB3StageLogic): storage only, its calls are virtual.
+static char g_modeObj[0x20];
 static char g_sessionStorage[0x200];
 
 // 0x2B4C0 (float key, int id on the stack, ret 8) and 0x61FC0 (request on the stack, ret 4).
@@ -106,7 +92,7 @@ extern "C" __declspec(dllexport) void OnMessageActivate()
 extern "C" __declspec(dllexport) void HarnessEntry()
 {
     g_session = (CSnapSession *)g_sessionStorage;
-    *(CModeIface **)(g_sessionStorage + 0x1B8) = &g_modeObj;
+    ((CSnapSession *)g_sessionStorage)->m_mode = (CB3StageLogic *)g_modeObj;
     ProviderActivate();
     ALIGN_UNTRUSTED_CALL(((CScreen *)&g_screen)->Update());
 }

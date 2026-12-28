@@ -22,5 +22,5 @@ Checks: full progress.py 4254/4254 and 433/433; datacheck.py 170 WRONG and 5 ORD
 
 - Names: globals that nothing reads or that are only cleared (g_unread.., g_audio3EC420, 3EC428, 3EC96C, g_3EAD54/58/5C, g_3EC2F8, g_3EBDC4, g_3EBE58, g_3E7BC4, g_3C83D0, g_3F7B10, g_47A0D4, g_flow47A104, g_499E48, g_45D124, g_fe4A1D68, g_549280); the g_trackNumber copies; func_00011000, which tools/finallink.py knows by that name.
 - Members: of the 762 lines most are fields that are only written. Read, but still without a sure meaning: CB3AIAvoidance m_48c (always 0), CNetworkHeadset's m_8120 and m_8164, CCamOut m_14 and m_44 to m_4c (only copied), CB3AICar m_1553, m_1434, CFixupHeader m_20 and m_2C, CTrackAudio m_86c and m_870 (never started).
-- Raw offsets: lines marked as needed for the match, objects of the XDK or RenderWare, fields behind a class's declared end (CLink, vtcar.h, carbody.h), and a few without a known field (lensflare, rewardtext, drivermenu, CEventRequest +0x164 to +0x16C).
+- Raw offsets: lines marked as needed for the match, objects of the XDK or RenderWare, fields behind a class's declared end (CStageBase, vtcar.h, carbody.h), and a few without a known field (lensflare, rewardtext, drivermenu, CEventRequest +0x164 to +0x16C).
 - config/xcu/row_functions.csv still says SEaEntry for COption (a result file of the clustering).

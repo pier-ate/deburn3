@@ -46,29 +46,6 @@ struct CScreenView0C
     char                  pad09[3];
 };
 
-// The object at g_session+0x1B8: slot 17 returns a text pointer (0x89EE0).
-struct ISessionText
-{
-    virtual void S00();
-    virtual void S01();
-    virtual void S02();
-    virtual void S03();
-    virtual void S04();
-    virtual void S05();
-    virtual void S06();
-    virtual void S07();
-    virtual void S08();
-    virtual void S09();
-    virtual void S10();
-    virtual void S11();
-    virtual void S12();
-    virtual void S13();
-    virtual void S14();
-    virtual void S15();
-    virtual void S16();
-    virtual const unsigned short *Text();   // slot 17 (+0x44)
-};
-
 // ---- CB3MyBurnoutRewardsPage (0x813B0-0x817AF) --------------------------------------------------------------
 // The extras list screen (g_screenMgr+0x1030).
 struct CExtrasListView

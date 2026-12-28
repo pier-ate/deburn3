@@ -1,6 +1,6 @@
 // CTask: the interface of a challenge, what stands above single races and decides what comes after one: a single event, a series of
 // races for points (CB3ChampionshipChallenge, track/series.h, at g_game+0x2E070) or the crash tournament on one console, in which
-// the players take turns (CB3TurnBasedCrashChallenge, track/tournament.cpp). CLink::owner (game/raceobj.h, +0x1BC) points at the one that runs, or is 0.
+// the players take turns (CB3TurnBasedCrashChallenge, track/tournament.cpp). CStageBase::owner (app/stagebase.h, +0x1BC) points at the one that runs, or is 0.
 #ifndef GAMEMODES_TASK_H
 #define GAMEMODES_TASK_H
 

@@ -18,7 +18,7 @@ Full `progress.py`: 4252/4254 game functions, 433/433 EA. The two others are "sy
 - `loadscreen.cpp` (45): the racer's result block from +0x16D0 (`racers.h`, rf3). `satnav.h` (13): a widget's accessors.
 - Fields missing in classes of others: CNetSession +5, +0x9344, +0x9704, +0x9A38..40, +0x9A56, +0x30DCB; CLobbyClient +0x6BC; SProfileRecord +0x40, 44, 200..208, 334..340; CNetPlayer +0x4B0..; g_raceState +0x1124, 1794..17C8; g_game +0x2E181/183, +0x2D7C0/4, +0x2E0C0/4; widgets: text +0x30/34, heading +0x20/24, prompts +0xAC, table +0xC, carousel +0x248/24C, background +0x10, keyboard +0x30D4/320C.
 - `flow/worldmap.cpp` (8): with members two loads in 0x66C40 swap (marked ONLY-MATCHING).
-- Session casts (+0x1B8 / +0x1BC) are `CLink::mode` / `owner`; each file has its own interface for the mode. About 420 places still compare `g_feFade.m_phase` with a number.
+- Session casts (+0x1B8 / +0x1BC) are `CStageBase::mode` / `owner`; each file has its own interface for the mode. About 420 places still compare `g_feFade.m_phase` with a number.
 
 **Likely mistakes in the original**
 - CB3LobbyPage's Open gives the no-car text 0x100 characters and the options text 2 (swapped). 0x759F0 compares rounds played with the lap count.

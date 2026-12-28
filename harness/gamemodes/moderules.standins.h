@@ -32,11 +32,11 @@ void CB3StageLogic::OnPreCrashReset(CCarEntity *) { s_modeSink = 19; }
 void CB3StageLogic::OnPostCrashReset(CCarEntity *) { s_modeSink = 20; }
 #ifndef HAVE_GM007_SLOTS
 void CB3StageLogic::OnNonFatalCollision(CCarEntity *, CB3TrafficVehicle *) { s_modeSink = 21; }
-void CB3StageLogic::OnPropHit(int) { s_modeSink = 22; }
+void CB3StageLogic::OnPropHit(CCarEntity *) { s_modeSink = 22; }
 #endif
 void CB3StageLogic::OnTakedown(CRacer *, CRacer *) { s_modeSink = 23; }
-void CB3StageLogic::OnBoostStart(int) { s_modeSink = 24; }
-bool CB3StageLogic::OnRaceCarCollision(int, CCarEntity *, CCarEntity *, int) { s_modeSink = 25; return false; }
+void CB3StageLogic::OnBoostStart(CCarEntity *) { s_modeSink = 24; }
+bool CB3StageLogic::OnRaceCarCollision(int, CCarEntity *, CCarEntity *, float) { s_modeSink = 25; return false; }
 void CB3StageLogic::OnRaceCarStartNewLap(CRacer *) { s_modeSink = 26; }
 void CB3StageLogic::UpdateLoading() { s_modeSink = 28; }
 void CB3StageLogic::OnPlayerCarDeath(CRacer *) { s_modeSink = 29; }
@@ -63,7 +63,7 @@ bool CB3StageLogic::IsCrashType() { return s_modeSink == 45; }
 bool CB3StageLogic::CanRestart() { return s_modeSink == 46; }
 bool CB3StageLogic::DisplayDollarValuesAboveTraffic() { return s_modeSink == 47; }
 bool CB3StageLogic::DoAfterTouchNotSlowMo() { return s_modeSink == 48; }
-void CB3StageLogic::SetGameModeStatusMessageDelivered(int, int) { s_modeSink = 49; }
+void CB3StageLogic::SetGameModeStatusMessageDelivered(unsigned short, int) { s_modeSink = 49; }
 void CB3StageLogic::SetGameModeStatusMessageArrived(int, unsigned char) { s_modeSink = 50; }
 void CB3StageLogic::LeaveLobby() { s_modeSink = 51; }
 bool CB3StageLogic::AllowRestartButton() { s_modeSink = 52; return false; }
@@ -98,7 +98,7 @@ int  CB3StageLogic::AssignStartPositionIndex(int value) { return value + s_modeS
 void CModeCRacing::OnWorldPrepared() { s_modeSink = 28; }
 #endif
 #ifdef NEED_GETQUERYVALUE
-void CB3StageLogic::GetGameModeScore(int, const CModeQuery *, int *) {}
+void CB3StageLogic::GetGameModeScore(int, const CB3FinishedScore *, int *) {}
 #endif
 #ifdef NEED_SLOT63
 bool CB3StageLogic::IsAftermathPlaying() { return false; }
@@ -108,7 +108,7 @@ bool CModeSlotsBase::UseTakedownCamera(const CRacer *, const CRacer *) { return 
 #endif
 #ifndef HAVE_DRAINBOOST
 static int s_drainSink;
-void CB3StageLogic::DamageRaceCar(CRacer *, int, int reason) { s_drainSink = reason; }
+void CB3StageLogic::DamageRaceCar(CRacer *, CRacer *, int reason) { s_drainSink = reason; }
 #endif
 #ifdef NEED_BOTHKINDZERO_B
 bool CB3Offline2PRoadRageLogic::UseTakedownCamera(const CRacer *, const CRacer *) { return false; }
@@ -141,7 +141,7 @@ void CB3OnlineCompCrashLogic::OnQuit() { s_modeSink = 107; }
 void CB3OnlineCompCrashLogic::OnGameOwnerChanged(int, int) { s_modeSink = 132; }
 #endif
 #ifndef HAVE_MODEC_V49
-void CB3OnlineCompCrashLogic::SetGameModeStatusMessageDelivered(int, int) { s_modeSink = 149; }
+void CB3OnlineCompCrashLogic::SetGameModeStatusMessageDelivered(unsigned short, int) { s_modeSink = 149; }
 #endif
 #ifndef HAVE_MODEC_V50
 void CB3OnlineCompCrashLogic::SetGameModeStatusMessageArrived(int, unsigned char) { s_modeSink = 150; }
@@ -169,7 +169,7 @@ void CModeCOnline::UpdateLoading() { s_modeSink = 228; }
 void CModeCRacing::OnCrashStart(CCarEntity *, const CRaceResult *) { s_modeSink = 218; }
 #endif
 #ifndef HAVE_COL_GetQueryValue
-void CModeCRacing::GetGameModeScore(int, const CModeQuery *, int *) { s_modeSink = 257; }
+void CModeCRacing::GetGameModeScore(int, const CB3FinishedScore *, int *) { s_modeSink = 257; }
 #endif
 #endif
 
@@ -197,7 +197,7 @@ int  CB3OnlineTurnBasedCrashLogic::GetHUDType() { s_modeSink = 310; return 0; }
 bool CB3OnlineTurnBasedCrashLogic::ClearUpCrash(int) { s_modeSink = 333; return false; }
 #endif
 #ifndef HAVE_M98_V49
-void CB3OnlineTurnBasedCrashLogic::SetGameModeStatusMessageDelivered(int, int) { s_modeSink = 349; }
+void CB3OnlineTurnBasedCrashLogic::SetGameModeStatusMessageDelivered(unsigned short, int) { s_modeSink = 349; }
 #endif
 #ifndef HAVE_M98_V50
 void CB3OnlineTurnBasedCrashLogic::SetGameModeStatusMessageArrived(int, unsigned char) { s_modeSink = 350; }
@@ -256,15 +256,15 @@ bool CB3OfflineSingleCrashLogic::CanAdjustCameras() { return m_state == 3; }
 #ifndef HAVE_GM007_SLOTS
 void CB3OfflineBurningLapLogic::Construct() { s_modeSink = 500; }
 void CModeRaceSlots::Construct() { s_modeSink = 700; }
-void CB3OfflineRoadRageLogic::GetGameModeScore(int, const CModeQuery *, int *out) { *out = 957; }
-void CB3OfflineSingleCrashLogic::GetGameModeScore(int, const CModeQuery *, int *out) { *out = 957; }
+void CB3OfflineRoadRageLogic::GetGameModeScore(int, const CB3FinishedScore *, int *out) { *out = 957; }
+void CB3OfflineSingleCrashLogic::GetGameModeScore(int, const CB3FinishedScore *, int *out) { *out = 957; }
 void CModeSlots::Release() { m_finished = false; m_state = 0; m_worldPrepared = false; }
-bool CB3OfflineBurningLapLogic::OnRaceCarCollision(int, CCarEntity *, CCarEntity *, int) { return false; }
+bool CB3OfflineBurningLapLogic::OnRaceCarCollision(int, CCarEntity *, CCarEntity *, float) { return false; }
 float CB3OfflineBurningLapLogic::GetBoostEarnScale() { return 3.0f; }
 void CB3OfflineSingleCrashLogic::Construct() { m_finished51 = false; m_state = 0; }
 void CB3OfflineSingleCrashLogic::Release() { m_finished51 = false; m_state = 0; m_worldPrepared = false; }
 bool CB3OfflineSingleCrashLogic::HasStageFinished() { return m_finished51; }
-bool CB3OfflineSingleCrashLogic::OnRaceCarCollision(int, CCarEntity *, CCarEntity *, int) { return true; }
+bool CB3OfflineSingleCrashLogic::OnRaceCarCollision(int, CCarEntity *, CCarEntity *, float) { return true; }
 bool CB3OfflineSingleCrashLogic::IsAftermathPlaying() { return m_state == 4; }
 int  CB3OfflineSingleCrashLogic::GetHUDType() { return 10; }
 int  CB3Offline2PCrashPartyLogic::GetHUDType() { return 14; }
@@ -288,8 +288,8 @@ void CModeCRun::UpdateCameras() { s_modeSink = 903; }
 void CModeCRun::OnGameOwnerChanged(int, int) { s_modeSink = 932; }
 void CModeCOnline::OnPostCrashReset(CCarEntity *) { s_modeSink = 920; }
 void CModeCOnline::OnTakedown(CRacer *, CRacer *) { s_modeSink = 923; }
-bool CModeCOnline::OnRaceCarCollision(int, CCarEntity *, CCarEntity *, int) { return s_modeSink == 925; }
-bool CB3OnlineRoadRageRaceLogic::OnRaceCarCollision(int, CCarEntity *, CCarEntity *, int) { return s_modeSink == 1025; }
+bool CModeCOnline::OnRaceCarCollision(int, CCarEntity *, CCarEntity *, float) { return s_modeSink == 925; }
+bool CB3OnlineRoadRageRaceLogic::OnRaceCarCollision(int, CCarEntity *, CCarEntity *, float) { return s_modeSink == 1025; }
 void CB3OnlineRoadRageRaceLogic::OnPostCrashReset(CCarEntity *) { s_modeSink = 1020; }
 void CB3OnlineRoadRageRaceLogic::OnPlayerCarDeath(CRacer *) { s_modeSink = 1029; }
 void CB3OnlineRoadRageRaceLogic::OnTakedown(CRacer *, CRacer *) { s_modeSink = 1023; }

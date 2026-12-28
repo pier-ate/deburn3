@@ -171,7 +171,7 @@ callbacks always use standard conventions. Harness stand-ins use it through `har
   `m_current->m_id` with the constant in memory; written as the header inline
   `CurrentStateId(&g_saveFlow) == id` it loads the id into ECX/EAX like the game and matches.
 - **An `__int64` member in a class that introduces a vptr pads the vptr to 8 bytes** and moves every
-  field by 4. Reach such fields through an accessor instead (`CLink::VehicleId()`, +0x70).
+  field by 4. Reach such fields through an accessor instead (`CStageBase::VehicleId()`, +0x70).
 - **Polymorphic members break harnesses that define the owner as a global.** A member of a class
   with virtuals gives the owner (e.g. `CB3Game`, defined as `g_game` in dozens of drivers) a
   constructor and a vtable reference. Keep data views (`CSeriesView`, `CPadDevice`) for such members.
@@ -4444,7 +4444,7 @@ tree via $B3_SRC_ROOT; before/ = HEAD's sources, exp/ = the g_game experiments).
    with 1P on g_game the two hoisted loop-invariant loads swap (hi first), whatever the trackList base, the
    FindTrackIndexInList form (pointer local, const&, macro helper), a real SRaceSetupData member for Data(), or
    escaping &g_game.trackList in the driver. 0x5F4A0 with 1P on g_game and everything else separate is still 2
-   (so it is local to the function, not whole-TU). Note 0x4D4798 (2P) is also raceobj.h's g_special CLink, so
+   (so it is local to the function, not whole-TU). Note 0x4D4798 (2P) is also raceobj.h's g_special CStageBase, so
    the game reaches that set-up as part of g_game; how it reaches 1P (0x4D45D0, inside the same extent) is not
    known. Not applied tree-wide (budget; ~30 TUs, and raceobj.h would need eventrequest.h's CRaceSetup, which
    clashes with track/series.h's struct CRaceSetup in the TUs including both): recipe in the report.

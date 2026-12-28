@@ -183,7 +183,7 @@ bool CSfxPlayer::LoadBanks(bool inGame)
     return true;
 }
 
-#define g_onlineCrashRulesMode IN_OBJECT(g_game, 0x2da88, char (*)[])  // 0x004D4C28 a game-mode rules object (CLink::mode)
+#define g_onlineCrashRulesMode IN_OBJECT(g_game, 0x2da88, char (*)[])  // 0x004D4C28 a game-mode rules object (CStageBase::mode)
 
 // FUNCTION: 0x001401f0
 // Per-frame tick of the cue player: counts every cue's cooldown down, plays
@@ -192,7 +192,7 @@ bool CSfxPlayer::LoadBanks(bool inGame)
 void CSfxPlayer::Update()
 {
     g_soundRandom.Int();
-    if (g_session && (char *)((CLink *)g_session)->mode == g_onlineCrashRulesMode)
+    if (g_session && (char *)((CStageBase *)g_session)->mode == g_onlineCrashRulesMode)
         PlayCountdownTick10(g_raceState.racerPool[0].progress.timeLimit - g_raceState.racerPool[0].progress.time);
     int &cooldownA = m_cooldown;
     int &cooldownB = m_shuntCooldown;
@@ -369,7 +369,7 @@ void CSfxPlayer::PlayAward(int kind, int award, int extra)
                 level = 3;
             else if (award == 0xA6 || award == 0xA2)
                 level = 4;
-            if (g_session && g_game.IsInSeries() && (char *)((CLink *)g_session)->mode == g_onlineCrashRulesMode) {
+            if (g_session && g_game.IsInSeries() && (char *)((CStageBase *)g_session)->mode == g_onlineCrashRulesMode) {
                 const int *targets = g_raceState.racerPool[0].progress.takedownTargets;
                 d = g_raceState.racerPool[0].progress.takedowns - targets[2];
                 if (d > 0) {

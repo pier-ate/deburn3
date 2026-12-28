@@ -1,4 +1,4 @@
-// Stand-ins and globals for CB3FrontEnd::Stop (0x14D80); the music-player ones are in feloadtask.music.cpp.
+// Stand-ins and globals for CB3FrontEnd::Release (0x14D80); the music-player ones are in feloadtask.music.cpp.
 #include "core/inobject.h"
 #include "core/defs.h"
 #include "common/conv.h"
@@ -28,15 +28,15 @@ void *volatile harness_escape_stop[] = { &g_memoryManager.m_frontEndTextures, &g
                                          g_rsList, g_rsQueuedTab, g_rsValueTab, &g_worldTrackBloom,
                                          &g_memoryManager.m_modeHold, &g_environment, g_netSessionStorage };
 
-// Callees of CB3FrontEnd::Start (0x14860) that were left unresolved (all four resolved to one address,
+// Callees of CB3FrontEnd::Prepare (0x14860) that were left unresolved (all four resolved to one address,
 // so harness.py reported "addresses map inconsistently"; esc272).
 // 0x19AE10 UpdateTrackBloom: bloom pushed, ret 4, returns AL.
 bool __stdcall UpdateTrackBloom(CTrackBloom *bloom) { CONV_STACK(bloom); g_st2 = (int)bloom; g_stFp(); return g_st2 != 0; }
 PIN_FUNC(UpdateTrackBloom);
-// 0x17450 CTaskLink::StartRace: this=ECX, returns AL.
+// 0x17450: this=ECX, returns AL.
 // (the base's own virtual slot 1, esc681: no pin needed)
-bool CTaskLink::Start() { g_stFp(); g_st5 = (int)mode; g_stFp(); return g_st5 != 0; }
-// 0xFD710 / 0xFD720: cdecl lobby callbacks (only their addresses are taken by Start).
+bool CStageBase::Prepare() { g_stFp(); g_st5 = (int)mode; g_stFp(); return g_st5 != 0; }
+// 0xFD710 / 0xFD720: cdecl lobby callbacks (only their addresses are taken by Prepare).
 bool PlayerListChangedCallback(void *unused, CNetSession *session) { g_st3 = (int)unused + (int)session; g_stFp(); return true; }
 bool NotifyLobbyEvent(int value, CNetSession *session) { g_st4 = value + (int)session; g_stFp(); return g_st4 != 0; }
 

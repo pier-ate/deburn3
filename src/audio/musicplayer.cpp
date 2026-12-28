@@ -624,7 +624,7 @@ void CMusicPlayer::Init()
 }
 
 // FUNCTION: 0x00153be0 ?PrepareStep@CMusicPlayer@@QAE_NH@Z (this=EAX, a on the stack, ret 4)
-// Gets the music ready for mode `a`: 1 when the menus start (CB3FrontEnd::Start), 5 for an event (CAudioGame::PrepareStep 0x13EA20);
+// Gets the music ready for mode `a`: 1 when the menus start (CB3FrontEnd::Prepare), 5 for an event (CAudioGame::PrepareStep 0x13EA20);
 // called until it returns true. m_prepareState: 1, 0x18, 0x19 begin; 2 loads the next ident (not in the menus); 4 stops the
 // old song and takes over which songs are switched on; 6, 0x17 wait a random time for the DJ and choose a song; 7 waits until
 // the song can play; at the end sets the mode and the volumes. The body is further down.
@@ -1295,21 +1295,6 @@ struct CSessionRec
     int              m_state;              // +0x04
     CSessionModeObj *m_series;              // +0x08
 };
-struct CSessionInfo                     // g_session as seen by the music code
-{
-    virtual void s00(); virtual void s01(); virtual void s02(); virtual void s03();
-    virtual void s04(); virtual void s05(); virtual void s06(); virtual void s07();
-    virtual void s08(); virtual void s09(); virtual void s10(); virtual void s11();
-    virtual void s12(); virtual void s13(); virtual void s14(); virtual void s15();
-    virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
-    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23();
-    virtual void s24(); virtual void s25(); virtual void s26(); virtual void s27();
-    virtual void s28(); virtual void s29(); virtual void s30(); virtual void s31();
-    virtual void s32(); virtual void s33(); virtual void s34(); virtual void s35();
-    virtual int  GetKind();             // slot 36 (+0x90)
-    virtual int  GetSubKind();          // slot 37 (+0x94)
-};
-struct CSessionView { char pad00[0x1B8]; CSessionInfo *m_info; CSessionRec *m_rec; };   // g_session +0x1B8 / +0x1BC
 
 // FUNCTION: 0x001550b0
 // Builds the bank path "tracks\<id[0..1]>\<id[3..4]>_<id[6]>1\<lang><djrace>.xwb" of a track and returns the
@@ -1349,11 +1334,11 @@ void __stdcall LoadTrackBank(int *b, int *a, CgsID track, char *path, bool kind,
 void __stdcall BuildEventDjBankPath(char *path)
 {
     CONV_STACK(path);
-    CSessionView *session = (CSessionView *)g_session;
-    CSessionInfo *info = session->m_info;
-    int kind = info->GetKind();
+    CSnapSession *session = g_session;
+    CB3StageLogic *mode = session->m_mode;
+    int kind = mode->GetOfflineGameModeType();
     if (kind == 7) {
-        switch (info->GetSubKind()) {
+        switch (mode->GetOnlineGameModeType()) {
         case 0: kind = 0; break;
         case 1: kind = 2; break;
         case 2: kind = 3; break;
@@ -1366,7 +1351,7 @@ void __stdcall BuildEventDjBankPath(char *path)
         if (g_raceState.numRemote == 1) {
             name = "djmfo";
         } else {
-            CSessionRec *rec = ((CSessionView *)g_session)->m_rec;
+            CSessionRec *rec = (CSessionRec *)g_session->m_owner;
             bool multi = false;
             if (rec->m_state == 1)
                 multi = rec->m_series->m_numRaces > 1;

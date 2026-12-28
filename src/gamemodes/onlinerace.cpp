@@ -58,8 +58,8 @@
 
 // FUNCTION: 0x000298d0
 // Shared by the online race, road rage and co-op crash. The game may have another owner now: whoever waits as owner (state 3) or as guest
-// (state 4) changes over. A different selection clears the mark.
-void CModeCRun::OnGameOwnerChanged(int, int selected)
+// (state 4) changes over. A status from anyone but the new owner is dropped.
+void CModeCRun::OnGameOwnerChanged(int, int newOwner)
 {
     switch (m_state) {
     case 3:
@@ -71,7 +71,7 @@ void CModeCRun::OnGameOwnerChanged(int, int selected)
         break;
     }
     m_helloSent = false;
-    if (selected != m_statusPlayer)
+    if (newOwner != m_statusPlayer)
         m_statusArrived = false;
 }
 

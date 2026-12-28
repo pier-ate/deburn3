@@ -148,8 +148,8 @@ void CB3OnlineCompCrashLogic::Update()
         if (UpdateRacing()) {
             if (!g_noFrontEndReturn) {
                 int out;
-                GetGameModeScore(g_netSession.m_localPlayerId, (const CModeQuery *)&g_localFinishedScore, &out);
-                ModeIface(this).IncrementTotalScore(out);
+                GetGameModeScore(g_netSession.m_localPlayerId, (const CB3FinishedScore *)&g_localFinishedScore, &out);
+                IncrementTotalScore(out);
             }
             if (g_localFinishState == 1) {
                 CStateMachine &flow = g_playerFlows[0];
@@ -197,9 +197,9 @@ void CB3OnlineCompCrashLogic::Update()
     }
     case 12:
         if (m_secondContinuePressed) {
-            CLink *cur = g_game.current;   // must stay read before the GetNumRoundsPlayed call
+            CStageBase *cur = g_game.current;   // must stay read before the GetNumRoundsPlayed call
             int lap = GetNumRoundsPlayed();
-            if (lap < cur->GetLapCount()) {
+            if (lap < cur->GetNumLaps()) {
                 int n = g_netSession.m_numPlayers;
                 for (int i = 0; i < n; i++) {
                     CNetPlayer *p = g_netSession.m_players[i];
@@ -272,31 +272,30 @@ void CB3OnlineCompCrashLogic::OnQuit()
 }
 
 // FUNCTION: 0x000282a0
-// Request flags: 1 select, 2 deselect + mark, 4 clear, 8/0x10/0x20 set the 0x6F/0x70/0x72 flags.
-void CB3OnlineCompCrashLogic::SetGameModeStatusMessageArrived(int selected, unsigned char flags)
+void CB3OnlineCompCrashLogic::SetGameModeStatusMessageArrived(int playerId, unsigned char status)
 {
-    if (flags & 1) {
-        m_statusPlayer = selected;
+    if (status & 1) {
+        m_statusPlayer = playerId;
         m_statusArrived = true;
     }
-    if (flags & 2) {
+    if (status & 2) {
         m_statusPlayer = -1;
         m_quitRequested = true;
     }
-    if (flags & 4) {
+    if (status & 4) {
         m_statusPlayer = -1;
         m_statusArrived = false;
     }
-    if (flags & 8)
+    if (status & 8)
         m_guestsReady = true;
-    if (flags & 0x10)
+    if (status & 0x10)
         m_restartOrdered = true;
-    if (flags & 0x20)
+    if (status & 0x20)
         m_crashResultsSent = true;
 }
 
 // FUNCTION: 0x000282f0
-void CB3OnlineCompCrashLogic::SetGameModeStatusMessageDelivered(int, int)
+void CB3OnlineCompCrashLogic::SetGameModeStatusMessageDelivered(unsigned short, int)
 {
     m_messageDelivered = true;
 }
@@ -316,7 +315,7 @@ bool CB3OnlineCompCrashLogic::AllowRestartButton()
 {
     if (LobbyIface().IsConnected() || g_modeOnlineStage) {
         if (IsSessionHost(&LobbyIface())) {
-            if (GetNumRoundsPlayed() >= g_game.current->GetLapCount())
+            if (GetNumRoundsPlayed() >= g_game.current->GetNumLaps())
                 return true;
             if (m_state >= 12 && (m_state <= 13 || m_state == 15))
                 return true;
@@ -326,7 +325,7 @@ bool CB3OnlineCompCrashLogic::AllowRestartButton()
 }
 
 // FUNCTION: 0x000283a0
-void CB3OnlineCompCrashLogic::OnGameOwnerChanged(int, int selected)
+void CB3OnlineCompCrashLogic::OnGameOwnerChanged(int, int newOwner)
 {
     switch (m_state) {
     case 3:
@@ -347,7 +346,7 @@ void CB3OnlineCompCrashLogic::OnGameOwnerChanged(int, int selected)
         break;
     }
     m_helloSent = false;
-    if (selected != m_statusPlayer)
+    if (newOwner != m_statusPlayer)
         m_statusArrived = false;
 }
 

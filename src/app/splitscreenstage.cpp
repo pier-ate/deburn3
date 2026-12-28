@@ -62,7 +62,7 @@ bool LoadTextBank(CTextBank *data, CTextBank **out)
 }
 
 // FUNCTION: 0x00020970
-void CB3TwoPlayerSplitScreenStage::Reset()
+void CB3TwoPlayerSplitScreenStage::Construct()
 {
     reset = true;
     mode = 0;
@@ -72,16 +72,16 @@ void CB3TwoPlayerSplitScreenStage::Reset()
 }
 
 #define g_audioTime IN_OBJECT(g_game, 0x7060, float *)  // 0x004AE200
-// FUNCTION: 0x000209a0 ?Start@CB3TwoPlayerSplitScreenStage@@
+// FUNCTION: 0x000209a0 ?Prepare@CB3TwoPlayerSplitScreenStage@@
 // Starts the race: a pad for each player, two views (one while a replay is shown) and the HUD for two. False while not ready.
-bool CB3TwoPlayerSplitScreenStage::Start()
+bool CB3TwoPlayerSplitScreenStage::Prepare()
 {
     g_onlineStage = false;
     bool started = false;
     if (g_memoryManager.m_modeHold <= 0) {
         if (g_memoryManager.mode != 2)
             g_memoryManager.mode = 2;
-        if (!CTaskLink::Start())
+        if (!CStageBase::Prepare())
             return false;
         started = true;
     }
@@ -99,7 +99,7 @@ bool CB3TwoPlayerSplitScreenStage::Start()
         g_graphicsManager.SetView(0);
     else
         g_graphicsManager.SetSplitViews();
-    g_hudManager.hudLayout = mode->HudLayout();
+    g_hudManager.hudLayout = mode->GetHUDType();
     g_hudManager.SetViews(2);
     g_audioNumPlayers = 2;
     g_initialMenuState = 0x94413FC035B0F871ui64;
@@ -117,11 +117,11 @@ void CB3TwoPlayerSplitScreenStage::Update()
         if (owner)
             owner->Update();
         g_hudManager.Update(g_timeStep);
-        if (mode->WantsExit())
+        if (mode->HasStageFinished())
             g_game.state = 12;
     }
     if (g_app.showA)
-        mode->Render();
+        mode->UpdateCameras();
 }
 
 // FUNCTION: 0x00020b30
@@ -136,7 +136,7 @@ void CB3TwoPlayerSplitScreenStage::Render()
     g_invViewWidth2 = 1.0f / g_viewCamera2.m_viewWindow.x;
     UpdateBoostEffects(&g_raceState.racerPool[0], &g_viewCamera, &g_boostEffectView);
     UpdateBoostEffects(&g_raceState.racerPool[1], camera2, &g_boostEffectView2);
-    if (g_game.IsCrashMode() && reinterpret_cast<CTaskMode *>(g_game.current->mode)->ShowsReplayWorld())
+    if (g_game.IsCrashMode() && g_game.current->mode->IsCrashIntroPlaying())
         g_world.BeginFrame();
     else
         g_world.BeginReplayFrame();
@@ -156,13 +156,13 @@ void CB3TwoPlayerSplitScreenStage::Render()
 }
 
 // FUNCTION: 0x00020c70
-void CB3TwoPlayerSplitScreenStage::Stop()
+void CB3TwoPlayerSplitScreenStage::Release()
 {
     reset = true;
     if (owner)
         owner->Release();
     if (mode)
-        mode->Stop();
+        mode->Release();
     float now = g_timeNow;
     g_raceViewReset = true;
     g_raceStartTime = now;

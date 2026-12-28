@@ -179,7 +179,7 @@ CB3FrontEnd g_feLoaderVt;
 void *volatile harness_escape_feLoaderVt[] = { &g_feLoaderVt };
 
 
-// CB3FrontEnd::Reset (0x14760) callees and globals.
+// CB3FrontEnd::Construct (0x14760) callees and globals.
 extern "C" char g_menuFlowStorage[0x970];
 char g_menuFlowStorage[0x970];
 #pragma comment(linker, "/alternatename:?g_menuFlow@@3VCB3MenuFlowFSM@@A=_g_menuFlowStorage")
@@ -230,12 +230,12 @@ extern "C" __declspec(dllexport) void HarnessEntry(CPackedTable *table, int i)
     FixupTextureTable(table);           // 0x14959: mov esi,[ebp+0x1c8]; call
     CB3FrontEnd *fe = &g_frontEnd;      // the slots through the loader's vtable
     fe->Render();
-    fe->Reset();
+    fe->Construct();
     g_sink = g_frontEnd.StreamReady();
     fe->Update();
     {
-        CTaskLink *task = (CTaskLink *)&g_frontEnd;
-        g_sink = task->Start();         // virtual slot 1 (called through the base: this in ecx)
+        CRaceStage *task = (CRaceStage *)&g_frontEnd;
+        g_sink = task->Prepare();         // virtual slot 1 (called through the base: this in ecx)
     }
     g_frontEnd.CloseMovie();
     ((CFeStreamVoice *)(void *)g_feLoader_voice)->Open(g_feVoiceFile, i, i + 1, i + 2);   // other callers (0x14B600 range)

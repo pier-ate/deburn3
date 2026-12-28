@@ -8,7 +8,7 @@ CB3Game  g_game;
 int (*volatile g_replayModeSlot)(void *mode);
 bool CB3Game::IsCrashMode()
 {
-    CLink *cur = current;
+    CStageBase *cur = current;
     if (!cur)
         return false;
     CB3StageLogic *m = cur->mode;

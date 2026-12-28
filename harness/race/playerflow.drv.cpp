@@ -167,7 +167,6 @@ struct CDummyOwner : CStateMachine
 CDummyOwner g_dummyOwner;
 void CB3PlayerCameraManager::Init(int c, const CStateEntry *, CStateClock *) { g_sink = c; g_fp(); }   // 0x15560 (game/gameobj.cpp)
 CB3PlayerCameraManager g_flowDummy;   // keeps the vtable (and Shutdown) alive
-struct CModeObject { char pad[4]; };
 #define g_score1 IN_OBJECT(g_world, 0x12ad98, int *)  // 0x00739798
 #include "render/graphicsmgr.h"
 char g_graphicsManagerStorage[sizeof(CGraphicsManager)];

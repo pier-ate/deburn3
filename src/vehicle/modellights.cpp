@@ -33,18 +33,7 @@ const float krModelFxScale = 2.1f;
 // The original file has these constants too, but where it reads them is not known. This function only keeps them.
 inline float UnplacedConstants485(float r) { return r * krModelFxTime + r * krModelFxScale; }
 
-// The game-mode rules object's slot 15 (+0x3C): which markers to show. gamemode.h declares
-// the slot as `void V15()`.
-class CLightRules
-{
-public:
-    virtual void Construct(); virtual void Prepare(); virtual void Update(); virtual void UpdateCameras();
-    virtual void Release(); virtual void Destruct(); virtual void StartLoadingTrack(); virtual void OnQuit();
-    virtual void HasStageFinished(); virtual void StartReplay(); virtual void GetHUDType(); virtual void GetRacePositionType();
-    virtual void GetResultsPageType(); virtual void GetTitleType(); virtual void GetAIMode();
-    virtual unsigned int LightFlags();  // slot 15
-};
-
+// Which lights the mode wants (CB3StageLogic::GetCheckpointMarkerFlags).
 enum
 {
     kLightBrake     = 0x01,     // the start markers, until the racer has crossed the line
@@ -69,7 +58,7 @@ void CVehicleModelSet::UpdateLights(int player)
     unsigned int flags;
     if (g_game.current->mode) {
         CB3StageLogic *mode = g_game.current->mode;     // must be a local
-        flags = ((CLightRules *)mode)->LightFlags();
+        flags = mode->GetCheckpointMarkerFlags();
     } else
         flags = 0;
     bool lastLap = false;

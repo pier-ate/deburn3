@@ -4,7 +4,7 @@ How this file was matched, copied from its comments by tools/matchnotes.py. A re
 
 ## File
 
-The race set-up block at CB3Game::current + 8 (placeholder; CLink in game/raceobj.h keeps
+The race set-up block at CB3Game::current + 8 (placeholder; CStageBase in game/raceobj.h keeps
 these bytes opaque). esc131: was `struct CRaceSetup`, renamed because that name is the set-up
 class of game/eventrequest.h, which game/raceobj.h now includes (g_game.crashSetup2P).
 

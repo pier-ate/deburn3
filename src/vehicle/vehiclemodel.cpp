@@ -151,35 +151,7 @@ struct CLocalSlotView
     char        pad217[0x4AD0 - 0x217];
 };
 
-// The rules of the game mode (CB3StageLogic, g_session's +0x1B8), seen through the two slots used here. OnRetire is
-// OnRaceCarFinished, PlayerWaiting is IsUsingTakedownCamera: the player is being shown a takedown.
-class CRetireListener
-{
-public:
-    virtual void S00(); virtual void S01(); virtual void S02(); virtual void S03();
-    virtual void S04(); virtual void S05(); virtual void S06(); virtual void S07();
-    virtual void S08(); virtual void S09(); virtual void S10(); virtual void S11();
-    virtual void S12(); virtual void S13(); virtual void S14(); virtual void S15();
-    virtual void S16(); virtual void S17(); virtual void S18(); virtual void S19();
-    virtual void S20(); virtual void S21(); virtual void S22(); virtual void S23();
-    virtual void S24(); virtual void S25(); virtual void S26(); virtual void S27();
-    virtual void S28(); virtual void S29(); virtual void S30();
-    virtual void OnRetire(CRacer *racer, int reason);   // slot 31
-    virtual void S32(); virtual void S33(); virtual void S34(); virtual void S35();
-    virtual void S36(); virtual void S37(); virtual void S38(); virtual void S39();
-    virtual void S40(); virtual void S41(); virtual void S42(); virtual void S43();
-    virtual void S44(); virtual void S45(); virtual void S46(); virtual void S47();
-    virtual void S48(); virtual void S49(); virtual void S50(); virtual void S51();
-    virtual void S52(); virtual void S53(); virtual void S54(); virtual void S55();
-    virtual bool PlayerWaiting(int player);             // slot 56 (+0xE0), used by 0x18C510
-};
-// The stage that runs (g_session, a CStageBase); m_mode: the rules of the game mode (CB3StageLogic).
-struct CSessionView
-{
-    char             pad000[0x1B8];
-    CRetireListener *m_mode;            // +0x1B8
-};
-// What Retire reads of the racer's car: the track section it is in.
+// What Retire (0x18E050) reads of the racer's car: the track section it is in.
 struct CSlotCarView
 {
     char        pad000[0x216];
@@ -393,8 +365,8 @@ void CB3PlayerCar::Update()
         ((CB3AICar *)this)->CB3AICar::Update();
         if (!m_crashing && ((CModelSlot1View *)this)->m_speedSpread < 0.5f
             && 5.0f > s->m_car->m_speed * 2.2369363f
-            && g_session && ((CSessionView *)g_session)->m_mode
-            && ((CSessionView *)g_session)->m_mode->PlayerWaiting(m_playerIndex)) {
+            && g_session && g_session->m_mode
+            && g_session->m_mode->IsUsingTakedownCamera(m_playerIndex)) {
             if (s->m_stuckTime == -1.0f) {
                 s->m_stuckTime = 0.25f;
                 return;
@@ -859,21 +831,7 @@ void ResetModelState(CB3AICar *self)
     m->m_197c = 0;
     m->m_loadStep = 1;
 }
-// The rules of the game mode (g_session+0x1B8): only slot 60 (+0xF0) is called here, which gives a racer's place on the grid.
-class CSessionSlotMap
-{
-public:
-    virtual void Construct(); virtual void Prepare(); virtual void Update(); virtual void UpdateCameras(); virtual void Release(); virtual void Destruct(); virtual void StartLoadingTrack(); virtual void OnQuit(); virtual void HasStageFinished(); virtual void StartReplay(); virtual void GetHUDType(); virtual void GetRacePositionType(); virtual void GetResultsPageType(); virtual void GetTitleType(); virtual void GetAIMode(); virtual void GetCheckpointMarkerFlags(); virtual void GetScoreModeFlags(); virtual void GetResultsPageString(); virtual void OnCrashStart(); virtual void OnPreCrashReset(); virtual void OnPostCrashReset(); virtual void OnNonFatalCollision(); virtual void OnPropHit(); virtual void OnTakedown(); virtual void OnBoostStart(); virtual void OnRaceCarCollision(); virtual void OnRaceCarStartNewLap(); virtual void OnWorldPrepared(); virtual void UpdateLoading(); virtual void OnPlayerCarDeath(); virtual void OnNetworkCarDeath(); virtual void OnRaceCarFinished(); virtual void OnGameOwnerChanged(); virtual void ClearUpCrash(); virtual void PlayerCarShouldResetAtFrontOfPack(); virtual void CarsBecomeFragileAfterBeingSlammed(); virtual void GetOfflineGameModeType(); virtual void GetOnlineGameModeType(); virtual void IsTurnBased(); virtual void IsCooperative(); virtual void IsCrashBattle(); virtual void IsCrashIntroPlaying(); virtual void UseCrashBattleScoring(); virtual void GetBoostEarnScale(); virtual void IsRoadRage(); virtual void IsCrashType(); virtual void CanRestart(); virtual void DisplayDollarValuesAboveTraffic(); virtual void DoAfterTouchNotSlowMo(); virtual void SetGameModeStatusMessageDelivered(); virtual void SetGameModeStatusMessageArrived(); virtual void LeaveLobby(); virtual void AllowRestartButton(); virtual void CanEndEarly(); virtual void SetFirstResultsPageContinuePressed(); virtual void SetSecondResultsPageContinuePressed(); virtual void IsUsingTakedownCamera(); virtual void GetGameModeScore(); virtual void GetTotalScore(); virtual void IncrementTotalScore();
-    virtual int MapSlot(int slot);          // slot 60 (+0xF0)
-};
-// g_session itself, for its slot 6 (+0x18).
-class CSessionHandle
-{
-public:
-    virtual void Reset(); virtual void Start(); virtual void Update(); virtual void Render(); virtual void Stop(); virtual void IsFinished();
-    virtual int  GetLapCount();
-};
-// The loaded .bgv file at +0x50 (SCarPartModel, physics/cardamage.h). The value CLock::TryAcquire returns.
+// The loaded .bgv model data at +0x50 (the value CLock::TryAcquire returns).
 struct CBgvData
 {
     char          pad00[0x0C];
@@ -999,7 +957,7 @@ bool CB3RaceCar::Prepare()
         v->m_19a9 = false;
         int idx;
         if (g_session && g_session->m_mode)
-            idx = ((CSessionSlotMap *)g_session->m_mode)->MapSlot(v->m_slot);
+            idx = g_session->m_mode->AssignStartPositionIndex(v->m_slot);
         else
             idx = v->m_slot;
         v->m_carSlot = (CMatrix **)&g_vehicleModelSet.m_startPlaces[idx];
@@ -1010,7 +968,7 @@ bool CB3RaceCar::Prepare()
             v->m_numIndicators = g_vehicleModelSet.GetAltValue();
             v->m_indicators = &g_vehicleModelSet.m_indicators;
         }
-        v->m_numLaps = ((CSessionHandle *)g_session)->GetLapCount();
+        v->m_numLaps = ((CStageBase *)g_session)->GetNumLaps();
         v->m_loadStep = 2;
     }
     // fall through
@@ -1561,7 +1519,7 @@ void CRacer::Retire(int reason)
 {
     CONV_STACK(reason);     // ONLY-MATCHING: keeps the parameter on the stack
     CRacerView *r = (CRacerView *)this;
-    ((CSessionView *)g_session)->m_mode->OnRetire(this, reason);
+    g_session->m_mode->OnRaceCarFinished(this, reason);
     r->m_retiredSlice = r->m_slice;
     r->m_retiredSection = ((CSlotCarView *)g_slotCars[r->m_slot].car)->m_streamSection;
     progress.SetFinished(reason);    // 0x1986A0, score.cpp

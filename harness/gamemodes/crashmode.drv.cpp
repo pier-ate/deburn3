@@ -192,7 +192,7 @@ bool ConfirmGrinding(CRacer *a, CRacer *b)
     return g_sink != 0;
 }
 // 0x197D20: a=EAX, b=EBX, two stack arguments (caller pops), returns AL.
-bool ConfirmTradePaint(CCarEntity *a, CCarEntity *b, int d, bool flag)
+bool ConfirmTradePaint(CCarEntity *a, CCarEntity *b, float d, bool flag)
 {
     CONV_STACK(d); CONV_STACK(flag);
     __asm xor esi, esi
@@ -205,7 +205,7 @@ bool ConfirmTradePaint(CCarEntity *a, CCarEntity *b, int d, bool flag)
     return g_sink != 0;
 }
 // 0x197BE0: flag=AL, a=ECX, b=EDI, d on the stack (caller pops), returns AL.
-bool ConfirmSlam(CCarEntity *a, bool flag, CCarEntity *b, int d)
+bool ConfirmSlam(CCarEntity *a, bool flag, CCarEntity *b, float d)
 {
     CONV_STACK(d);
     __asm xor esi, esi
@@ -260,7 +260,7 @@ float g_takedownBoost = 720.0f;
 int (*volatile g_replayModeSlot)(void *mode);
 bool CB3Game::IsCrashMode()
 {
-    CLink *cur = current;
+    CStageBase *cur = current;
     if (!cur)
         return false;
     CB3StageLogic *m = cur->mode;
@@ -366,17 +366,17 @@ static volatile int g_slotSink;
 extern "C" __declspec(dllexport) void KeepSlots(CB3StageLogic *m, CB3OfflineBurningLapLogic *c48, CB3OfflineSingleCrashLogic *c170,
     CB3Offline2PCrashPartyLogic *e8, CB3OfflineSingleRaceLogic *c770, CModeSlots *sl, CB3OfflineRoadRageLogic *a8, CRacer *racer, CCarEntity *car)
 {
-    m->CB3StageLogic::OnPropHit(g_slotSink);
+    m->CB3StageLogic::OnPropHit(car);
     g_slotSink += m->CB3StageLogic::GetAIMode();
     m->CB3StageLogic::OnRaceCarFinished(racer, g_slotSink);
     g_slotSink += m->CB3StageLogic::IsUsingTakedownCamera(g_slotSink);
-    g_slotSink += c48->CB3OfflineBurningLapLogic::OnRaceCarCollision(g_slotSink, car, car, g_slotSink);
+    g_slotSink += c48->CB3OfflineBurningLapLogic::OnRaceCarCollision(g_slotSink, car, car, *(float *)&g_slotSink);
     g_slotSink += (int)c48->CB3OfflineBurningLapLogic::GetBoostEarnScale();
     c170->CB3OfflineSingleCrashLogic::Construct();
     c170->CB3OfflineSingleCrashLogic::Release();
     c170->CB3OfflineSingleCrashLogic::Update();
     g_slotSink += c170->CB3OfflineSingleCrashLogic::HasStageFinished();
-    g_slotSink += c170->CB3OfflineSingleCrashLogic::OnRaceCarCollision(g_slotSink, car, car, g_slotSink);
+    g_slotSink += c170->CB3OfflineSingleCrashLogic::OnRaceCarCollision(g_slotSink, car, car, *(float *)&g_slotSink);
     g_slotSink += c170->CB3OfflineSingleCrashLogic::IsAftermathPlaying();
     g_slotSink += c170->CB3OfflineSingleCrashLogic::GetHUDType();
     g_slotSink += e8->CB3Offline2PCrashPartyLogic::GetHUDType();
@@ -420,7 +420,7 @@ extern "C" __declspec(dllexport) void HarnessEntry(CB3OfflineBurningLapLogic *a,
     b->EndEvent();
     CB3OfflineRoadRageLogic *f = &g_m6;
     f->CB3OfflineRoadRageLogic::OnTakedown(racer, racer);
-    g_sink += f->CB3OfflineRoadRageLogic::OnRaceCarCollision(g_sink, car, car, g_sink);
+    g_sink += f->CB3OfflineRoadRageLogic::OnRaceCarCollision(g_sink, car, car, *(float *)&g_sink);
     f->CB3OfflineRoadRageLogic::OnPlayerCarDeath(racer);
     f->CB3OfflineRoadRageLogic::UpdatePlayingState();
     g_sink += f->CB3OfflineRoadRageLogic::ClearUpCrash(g_sink);

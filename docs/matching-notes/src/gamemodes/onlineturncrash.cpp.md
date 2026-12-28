@@ -37,12 +37,12 @@ f38a: a forceinline `LapsReached(value, mode->GetLapCount())` with (int, int) or
 parameters: 18, same rows.
 Earlier: esc606: 39 -> 34: the FE4D0 stand-in now has the game's convention (this=EAX,
 full on the stack, ret 4; the old loop body kept `this` in EBP, which LTCG cannot pass in a register, so it went
-on the stack) and case 10 stores m_11d before m_11c (as case 9); tried esc606: `CLink *mode = g_game.current;`
+on the stack) and case 10 stores m_11d before m_11c (as case 9); tried esc606: `CStageBase *mode = g_game.current;`
 after the m_121 store (ESI = mode as the game, but `ahead` then takes EDI and the hoisted 0xB constant is lost:
 72), `V62() >= mode->GetLapCount()` / `mode->GetLapCount() <= V62()` (VC calls GetLapCount first: 36/38);
 esc534: 75 -> 58 with the player count read once before the Post loop (the
 game keeps it in EDI); left: the game loads g_game.current into ESI BEFORE the V62() call and spills V62's
-result (tried: `CLink *mode = g_game.current;` first, 206: the whole switch lost its hoisted 0xF/0xB constants;
+result (tried: `CStageBase *mode = g_game.current;` first, 206: the whole switch lost its hoisted 0xF/0xB constants;
 `GetLapCount() <= V62()`, 62), the loop-head pad (mov edi,edi vs ours jmp+lea+nop, follows the size before it),
 and Func_FE4D0 (this=EAX) / Func_2AD10 (mode=EBX) come out stack-only in ours (CONV_STACK(full) on the
 FE4D0 stand-in: no change). Older: first-cut (same shape as 0x284E0) body, not diffed in detail: the game hoists the constants 0xF/0xB/1 into ESI/EBX across the switch (cmp eax,esi at entry; mov ebx,1 shared by Func_2A060 args, flag stores and the g_73B8A8 compare) where ours uses immediates; tried: plain switch only)

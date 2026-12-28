@@ -95,7 +95,7 @@ bool CB3StageLogic::IsAftermathPlaying()
 // FUNCTION: 0x00023c20
 // Damages a racer's car by the amount for `reason` (4 to 6 are per second). A crash (7, 8) leaves a last bit unless the car was
 // nearly wrecked before.
-void CB3StageLogic::DamageRaceCar(CRacer *racer, int unused, int reason)
+void CB3StageLogic::DamageRaceCar(CRacer *racer, CRacer *attacker, int reason)
 {
     bool nearlyEmpty = racer->progress.carHealth < kTenth;
     float amount;
@@ -282,9 +282,9 @@ void ResetCarDamage(CRacer *racer)
 
 // FUNCTION: 0x000241d0
 // Slot 57 of most modes.
-void CB3StageLogic::GetGameModeScore(int unused, const CModeQuery *query, int *out)
+void CB3StageLogic::GetGameModeScore(int playerId, const CB3FinishedScore *score, int *out)
 {
-    *out = query->points;
+    *out = score->points;
 }
 
 // Game-mode rule objects inside g_game whose races don't count towards the goals.
@@ -305,9 +305,9 @@ void CB3StageLogic::OnWorldPrepared()
 }
 
 // FUNCTION: 0x000242d0
-int CB3StageLogic::AssignStartPositionIndex(int value)
+int CB3StageLogic::AssignStartPositionIndex(int racerIndex)
 {
-    return value;
+    return racerIndex;
 }
 
 // FUNCTION: 0x000242e0

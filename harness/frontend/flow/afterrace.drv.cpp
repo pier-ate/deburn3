@@ -259,7 +259,7 @@ void OtherCaller1(CB3OnlineEndOfRaceState *s, int n)
 void OtherCaller2(CB3OnlineEndOfRaceState *s, int n)
 {
     W4A_NEEDS_ALIGNED();
-    CFlowModeView *mode = (CFlowModeView *)g_game.current->mode;
+    CB3StageLogic *mode = g_game.current->mode;
     ScreenSetMask(&g_screenMgr.m_postEvent, s->StatusMaskA(mode));
     ScreenSetMask(&g_screenMgr.m_postEvent, s->StatusMaskB(mode));
     if (n)
@@ -268,7 +268,7 @@ void OtherCaller2(CB3OnlineEndOfRaceState *s, int n)
 // 0x6A130 is called from a frame without an aligned object (its callees take EBX/ESI arguments directly).
 static __declspec(noinline) void PlainCaller(CB3OnlineEndOfRaceState *s, int n)
 {
-    s->AddRaceTimesToSecondResultsPage(&g_screenMgr.m_postEvent, n);
+    s->AddRaceTimesToSecondResultsPage(&g_screenMgr.m_postEvent, n != 0);
 }
 
 // 0x6A7C0: the state's OnMessage (virtual; the callers are the state machine).

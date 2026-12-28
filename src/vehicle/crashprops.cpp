@@ -169,22 +169,6 @@ void CNetSession::SendExplodedTraffic(unsigned char b)
     }
 }
 
-// The interface at g_session+0x1B8 (the game-mode object); only slot 40 (+0xA0) is called here.
-struct CSessionMode
-{
-    virtual void S00(); virtual void S01(); virtual void S02(); virtual void S03();
-    virtual void S04(); virtual void S05(); virtual void S06(); virtual void S07();
-    virtual void S08(); virtual void S09(); virtual void S10(); virtual void S11();
-    virtual void S12(); virtual void S13(); virtual void S14(); virtual void S15();
-    virtual void S16(); virtual void S17(); virtual void S18(); virtual void S19();
-    virtual void S20(); virtual void S21(); virtual void S22(); virtual void S23();
-    virtual void S24(); virtual void S25(); virtual void S26(); virtual void S27();
-    virtual void S28(); virtual void S29(); virtual void S30(); virtual void S31();
-    virtual void S32(); virtual void S33(); virtual void S34(); virtual void S35();
-    virtual void S36(); virtual void S37(); virtual void S38(); virtual void S39();
-    virtual bool IsReplayLike();        // slot 40 (+0xA0)
-};
-
 // CValueRegistry::RegisterFloat written out: puts a tuning value in the registry. The "GtCommVa%04d" tag is made but
 // never used, in the original too.
 static __forceinline void RegisterFloatInl(const char *name, const char *group, float *var, const char *cfg,
@@ -657,8 +641,8 @@ bool __stdcall DebugCrashEffect(int flags, const CVec4 *pts, SCrashModeObj *obj,
 void __stdcall StartCrashOfRaceCar(void *table, CSlotCar *car, int slot, int zeroB, int zeroA)
 {
     CONV_STACK(car);
-    CSessionMode *mode = (CSessionMode *)g_session->m_mode;
-    if (!mode->IsReplayLike()) {
+    CB3StageLogic *mode = g_session->m_mode;
+    if (!mode->IsCrashBattle()) {
         if (g_session) {
             void *m = g_session->m_mode;
             if (m == g_game.teamCrashLogic || m == g_game.crashRules2P || m == g_modeA)
@@ -672,16 +656,7 @@ usePlayerSlot:
 }
 template <class T> static inline T &CrashAt(const void *p, int off) { return *(T *)((char *)p + off); }
 
-// The game mode's virtual slot 18 (+0x48) and the car's slot 2 (+8: CVehicle::StartCrashing, or 0x118E30 for the
-// player's car), as 0x10DD20 calls them.
-struct IMvpCrashMode
-{
-    virtual void S0(); virtual void S1(); virtual void S2(); virtual void S3(); virtual void S4();
-    virtual void S5(); virtual void S6(); virtual void S7(); virtual void S8(); virtual void S9();
-    virtual void S10(); virtual void S11(); virtual void S12(); virtual void S13(); virtual void S14();
-    virtual void S15(); virtual void S16(); virtual void S17();
-    virtual void S18(void *car, void *crash);
-};
+// The car's virtual slot 2 (+8: CVehicle::StartCrashing, or 0x118E30 for the player's car), as 0x10DD20 calls it.
 struct IMvpCrashCar
 {
     virtual void S0(); virtual void S1();
@@ -737,7 +712,7 @@ void CSlotCar::StartRaceCarCrashing(void *table, int zeroB, int slot, int zeroA)
         return;
     bool replay = g_game.IsCrashMode();
     CRacer *racer = c->m_racer;
-    ((IMvpCrashMode *)g_session->m_mode)->S18(c, (void *)zeroA);
+    g_session->m_mode->OnCrashStart((CCarEntity *)c, (const CRaceResult *)zeroA);
     ((IMvpCrashCar *)c)->S2(slot, (void *)zeroA);
     SMvpCrashRec *rec = &((SMvpCrashTable *)table)->recs[slot];
     rec->kind = 0;

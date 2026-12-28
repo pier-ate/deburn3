@@ -1,5 +1,5 @@
 // The harness of src/app/feloadtask.cpp, which this file was part of (q2x, tools/filesplit.py).
-// The real ValueDB registry as the RegisterFloat callee of CB3FrontEnd::Reset.
+// The real ValueDB registry as the RegisterFloat callee of CB3FrontEnd::Construct.
 // The real ValueDB registry (src/cg1/valuedb/valuedb.cpp, matched) as the callee of the
 // vehicle-audio registration code, with the stand-ins its own harness uses for the file side.
 #include "common/valuedb_src.h"

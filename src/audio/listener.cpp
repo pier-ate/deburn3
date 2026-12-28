@@ -92,24 +92,6 @@ bool CB3SoundListener::Reset(int player)
     return true;
 }
 
-// The rules of the game mode (CLink::mode), for slot 44 (+0xB0).
-class CSessionSlots
-{
-public:
-    virtual void Construct(); virtual void Prepare(); virtual void Update(); virtual void UpdateCameras();
-    virtual void Release(); virtual void Destruct(); virtual void StartLoadingTrack(); virtual void OnQuit();
-    virtual void HasStageFinished(); virtual void StartReplay(); virtual void GetHUDType(); virtual void GetRacePositionType();
-    virtual void GetResultsPageType(); virtual void GetTitleType(); virtual void GetAIMode(); virtual void GetCheckpointMarkerFlags();
-    virtual void GetScoreModeFlags(); virtual void GetResultsPageString(); virtual void OnCrashStart(); virtual void OnPreCrashReset();
-    virtual void OnPostCrashReset(); virtual void OnNonFatalCollision(); virtual void OnPropHit(); virtual void OnTakedown();
-    virtual void OnBoostStart(); virtual void OnRaceCarCollision(); virtual void OnRaceCarStartNewLap(); virtual void OnWorldPrepared();
-    virtual void UpdateLoading(); virtual void OnPlayerCarDeath(); virtual void OnNetworkCarDeath(); virtual void OnRaceCarFinished();
-    virtual void OnGameOwnerChanged(); virtual void ClearUpCrash(); virtual void PlayerCarShouldResetAtFrontOfPack(); virtual void CarsBecomeFragileAfterBeingSlammed();
-    virtual void GetOfflineGameModeType(); virtual void GetOnlineGameModeType(); virtual void IsTurnBased(); virtual void IsCooperative();
-    virtual void IsCrashBattle(); virtual void IsCrashIntroPlaying(); virtual void UseCrashBattleScoring(); virtual void GetBoostEarnScale();
-    virtual bool IsSet();               // slot 44 (+0xB0)
-};
-
 // Camera-flow state ids that drive the listener from the flow's pose.
 static const CgsID kFlowIdA = 0xBA38E6DCF8C737FFui64;           // "S_PCINTRO___"
 static const CgsID kFlowIdB = 0xBA38E82B9CC11F7Fui64;           // "S_PCREPLAY__"
@@ -155,7 +137,7 @@ void CB3SoundListener::Update()
         pos.v = _mm_sub_ps(FLOW_POS(flow).v, local.row[2].v);
         m_followsCamera = true;
         time = m_flow->m_time;
-        if (id == kCameraStateOutro && ((CSessionSlots *)((CLink *)g_session)->mode)->IsSet()) {
+        if (id == kCameraStateOutro && g_session->m_mode->IsRoadRage()) {
             pos.y = m_outroRise + pos.y;
             if (krListenerMaxHeight > pos.y)
                 m_outroRise = m_outroRise + 1.0f;

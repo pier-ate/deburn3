@@ -124,8 +124,8 @@ void __stdcall CalculateScoreForTakedowns(CRaceProgress *p);
 void UpdateGrinding(CRaceProgress *p);
 // SMeetArg: score/scoreprogress.h (esc688)
 int CarsMeeting(CCarEntity *b, CCarEntity *a, SMeetArg arg);
-bool ConfirmSlam(CCarEntity *a, bool flag, CCarEntity *b, int d);
-bool ConfirmTradePaint(CCarEntity *a, CCarEntity *b, int d, bool flag);
+bool ConfirmSlam(CCarEntity *a, bool flag, CCarEntity *b, float strength);
+bool ConfirmTradePaint(CCarEntity *a, CCarEntity *b, float strength, bool flag);
 
 // ---- m17: CalculateScoreForAir 0x196940 ----
 void CalculateScoreForAir(CRaceProgress *p, float dt);
@@ -323,8 +323,8 @@ extern "C" __declspec(dllexport) float HarnessEntry_score_199460(CRacer *a, CRac
     if (k == 94) DetectAndScoreTailgating(&a->progress);
     if (k == 95) DetectAndScoreTailgating(&b->progress);
     if (k == 82) { SMeetArg m = { slot }; r += CarsMeeting((CCarEntity *)b, (CCarEntity *)a, m); }
-    if (k == 83 && ConfirmSlam((CCarEntity *)a, slot != 0, (CCarEntity *)b, slot)) r += 10;
-    if (k == 84 && ConfirmTradePaint((CCarEntity *)a, (CCarEntity *)b, slot, k != 0)) r += 11;
+    if (k == 83 && ConfirmSlam((CCarEntity *)a, slot != 0, (CCarEntity *)b, (float)slot)) r += 10;
+    if (k == 84 && ConfirmTradePaint((CCarEntity *)a, (CCarEntity *)b, (float)slot, k != 0)) r += 11;
     if (k == 85) { if (((CRacerEndBlock *)((char *)&g_raceState.racerPool[0] + 0x16D0))->SwapStolenScores(true, &g_raceState.racerPool[0])) r += 12; }
     if (k == 86) ProgressReplayHook(&a->progress);
     switch (k) {

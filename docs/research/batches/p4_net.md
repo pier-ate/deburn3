@@ -29,7 +29,7 @@ Split corrections
 
 Merge items for header owners (all additive; applied locally)
 - include/net/netsession_min.h: CNetPlayer::Func_100440() (0x100440, this=ESI), CNetPlayer::Func_101FA0(unsigned *out) (0x101FA0, this=ESI, ret 4), CNetSession::Func_FE410() (0xFE410, this=EAX). Missing fields (accessed by raw offset in src): CNetSession +0x30D98 float, +0x30DE0/+0x30DE8 int (-1), +0x30DE4 float (-1.0f), +0x30DEC byte, +0x9A54 byte, +0x30DCC byte, +0x91B8 pointer (freed on leave), +0x307E0 CNetPlayer*[8], CBuddyClient embedded at +0x984C, CXNetLink at +0x92A8. CNetPlayer: +0x0C = CNetSession* back pointer, +0x4D79 signed char burst counter, +0x6EA short interval, +0x6EC int last stamp, +0x6F8 CNetMsgHeader flags, +0x5E0..: SSampleRing (avg, idx, int ring[30]).
-- include/app/racetask.h: CTaskMode V49/V50 are called with two stack args (callee-pop ret 8): V49(unsigned short stamp, int playerId), V50(int playerId, int value). They are declared no-arg there.
+- include/app/racetask.h: CB3StageLogic V49/V50 are called with two stack args (callee-pop ret 8): V49(unsigned short stamp, int playerId), V50(int playerId, int value). They are declared no-arg there.
 - include/vehicle/vehiclesim.h CVehicle lacks m_vel (+0xB0 float[3]) and m_dir (+0xC0 CVec4).
 - include/game/racers.h: racers[] pointers deref at +0x1920 for `kind`, but CRacer::kind is declared at 0x850 (the pointers point at the full car object, 0x10D0 ahead of CRacer); src uses raw +0x1920.
 - Unnamed callee 0x2425D0 (cdecl, 1 pointer arg; non-LTCG CRT, releases the +0x91B8 block): declared locally as Crt_2425D0 in src/net/net_014.cpp; needs a real name/decl.
@@ -61,7 +61,7 @@ Proposed config/symbols.csv rows
 Context pack corrections
 - The pack labelled 0xFE410's address "0xfe410" (task says 0xFE410) fine; but the pack's convprobe called the original 0x2425D0 "?" without noting it is a non-LTCG CRT leaf needing an escape stand-in (done by hand).
 - Pack listed the first arg at 0xFE3A0/0xFE320 as "stack[+8,+c]/[+4,+c]" without saying which is msg vs session; derived by hand (arg order differs between the two: (unused,msg,session) vs (msg,unused,session)).
-- Pack did not list CTaskMode slots 49/50 signatures; no existing decl for g_session+0x1B8 vcalls.
+- Pack did not list CB3StageLogic slots 49/50 signatures; no existing decl for g_session+0x1B8 vcalls.
 - Pack gave `CVehicle` struct from assets/vehicledb.h for 0xFFC80 but the function belongs to vehicle/vehiclesim.h's CVehicle (the task header says so); field +0xB0/+0xC0 missing from both.
 - 0x101700 pack hint "movaps CVec4 copies" did not hint it is an implicit/explicit operator= (the harness label came out as ??4SMatPair after the fix).
 - Files touched: src/net/net_014.cpp, harness/net/net_014.drv.cpp, src/net/C_vt_003AC6E8.cpp, harness/net/C_vt_003AC6E8.drv.cpp, new harness/net/C_vt_003AC6E8.vec.cpp (includes src/gamemodes/gamemodes_016.cpp for the real NormaliseLength), include/net/netsession_min.h (3 declarations added).

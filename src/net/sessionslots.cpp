@@ -28,28 +28,10 @@
 #include "frontend/online/onlinefe.h"
 #include "app/stagebase.h"              // CStageBase::mode
 
-// The game-mode object the running session task points at (g_session+0x1B8); its slots 49 and 50
-// take (player id, value) and are not named in app/racetask.h's CTaskMode.
-struct CModeObj { void Slot(int playerId, int value); };
-typedef void (CModeObj::*ModeSlotFn)(int playerId, int value);
-struct CModeObjS { void Slot(unsigned short stamp, int playerId); };
-typedef void (CModeObjS::*ModeStampFn)(unsigned short stamp, int playerId);
-static __forceinline void *SessionMode()
+// The rules of the game mode that runs, or 0.
+static __forceinline CB3StageLogic *SessionMode()
 {
-    return g_session ? (void *)((CStageBase *)g_session)->mode : 0;
-}
-static __forceinline void CallModeSlot(void *mode, int slot, int a, int b)
-{
-    union { void *raw; ModeSlotFn fn; } slotFn;
-    slotFn.raw = (*(void ***)mode)[slot];
-    (((CModeObj *)mode)->*slotFn.fn)(a, b);
-}
-
-static __forceinline void CallModeStamp(void *mode, int slot, unsigned short a, int b)
-{
-    union { void *raw; ModeStampFn fn; } slotFn;
-    slotFn.raw = (*(void ***)mode)[slot];
-    (((CModeObjS *)mode)->*slotFn.fn)(a, b);
+    return g_session ? ((CStageBase *)g_session)->mode : 0;
 }
 
 // 0x2425D0, EA's voice chat library: ends the voice chat (session +0x91B8).
@@ -72,14 +54,14 @@ void HandleModeValue(CNetMsgHeader *msg, int unused, CNetSession *session)
             }
             CNetPlayer *player = session->m_players[i];
             if (player) {
-                int value;
+                unsigned char status;
                 if (msg->flags & 1) {
-                    *(unsigned char *)&value = ((unsigned char *)msg)[0x10];
+                    status = ((unsigned char *)msg)[0x10];
                     msg->flags &= ~1;
                 }
-                void *mode = SessionMode();
+                CB3StageLogic *mode = SessionMode();
                 if (mode)
-                    CallModeSlot(mode, 50, player->id, value);
+                    mode->SetGameModeStatusMessageArrived(player->id, status);
             }
         }
     }
@@ -102,9 +84,9 @@ void HandleModeStamp(int unused, CNetMsgHeader *msg, CNetSession *session)
             }
             CNetPlayer *player = session->m_players[i];
             if (player) {
-                void *mode = SessionMode();
+                CB3StageLogic *mode = SessionMode();
                 if (mode)
-                    CallModeStamp(mode, 49, msg->stamp, msg->ack);
+                    mode->SetGameModeStatusMessageDelivered(msg->stamp, msg->ack);
             }
         }
     }

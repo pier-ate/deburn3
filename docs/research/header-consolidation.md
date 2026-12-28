@@ -160,10 +160,10 @@ The types stay in `audio/soundparams.h`.
   - `sub.event` (+0x2E07C);
   - `IsShowingReplay` (0x17310).
 - **0x4D4008 is `g_frontEnd`.** `CB3FrontEnd` moved to the new `include/app/feloader.h`.
-- **`CLink` is polymorphic.** It has slot 6 `GetLapCount`, `mode` at +0x1B8 and `owner` at +0x1BC,
+- **`CStageBase` is polymorphic.** It has slot 6 `GetLapCount`, `mode` at +0x1B8 and `owner` at +0x1BC,
   which is now a `CTask*`. It absorbed the HUD's `CB3GameMode`/`g_currentMode`, `g_raceSub` and
   `g_game`.
-- **Why `CLink` isn't the F01 `CB3GameMode`.** `current+0x1B8` is the F01 rules object, and the F01
+- **Why `CStageBase` isn't the F01 `CB3GameMode`.** `current+0x1B8` is the F01 rules object, and the F01
   objects are only 0x74 bytes apart (+0x2DED0 and +0x2DF44), so none of them can have an `owner`
   field at +0x1BC.
 

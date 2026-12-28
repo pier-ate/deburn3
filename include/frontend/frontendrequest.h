@@ -74,7 +74,7 @@ struct CFrontEndRequest
     int  m_used[12];                    // +0x368 rows already shown per list (0xE66B0 subtracts them from m_count)
     int  m_regionMovie;                         // +0x398 another region that has a new event, for its movie (-1 = none)
     bool m_dirty;                       // +0x39C
-    bool m_awardsShown;                 // +0x39D the award flow has run (CB3FrontEnd::Reset sets it, ResetAwardState clears)
+    bool m_awardsShown;                 // +0x39D the award flow has run (CB3FrontEnd::Construct sets it, ResetAwardState clears)
     char pad39E[2];
 };
 typedef char CheckSize_CFrontEndRequest[sizeof(CFrontEndRequest) == 0x3A0 ? 1 : -1];

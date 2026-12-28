@@ -4,9 +4,6 @@
 #include "game/raceobj.h"
 #include "game/racers.h"
 
-// Only the address of the rules object is used; a plain stand-in type keeps the 67-slot vtable
-// out of the case.
-class CB3StageLogic { public: int pad[4]; };
 #define g_lapEliminatorLogic IN_OBJECT(g_game, 0x2da38, CB3StageLogic *)  // 0x004D4BD8
 CB3Game g_game;
 void *volatile harness_escape_race[] = {&g_game, &g_raceState, &g_lapEliminatorLogic};
@@ -16,7 +13,7 @@ void *volatile harness_escape_race[] = {&g_game, &g_raceState, &g_lapEliminatorL
 int (*volatile g_replayModeSlot)(void *mode);
 bool CB3Game::IsCrashMode()
 {
-    CLink *cur = current;
+    CStageBase *cur = current;
     if (!cur)
         return false;
     CB3StageLogic *m = cur->mode;

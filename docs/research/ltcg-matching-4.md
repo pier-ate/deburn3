@@ -77,7 +77,7 @@ Near misses 73-78; 3 of 10 moved, no MATCH.
 - **Read-once loop bound.** C_vt_003A98A0::V02 0x2B690: the game reads g_netSession.m_numPlayers into EDI
   before the Post loop (0x2B782) and compares against it after each `Post` call; `for (i < m_numPlayers)` reloads
   it after the call. `int n = g_netSession.m_numPlayers; for (i < n)`: 75 -> 58. The game also loads
-  g_game.current into ESI before the V62() call and spills V62's result; `CLink *mode = g_game.current;` before
+  g_game.current into ESI before the V62() call and spills V62's result; `CStageBase *mode = g_game.current;` before
   the call is 206 (the whole switch loses its hoisted 0xF/0xB constants: register pressure decides it), and
   `GetLapCount() <= V62()` is 62 (VC then calls GetLapCount first). Func_FE4D0 (this=EAX in the game) and the
   src Func_2AD10 (EBX) come out stack-only in this harness; CONV_STACK(full) in the stand-in changes nothing.
@@ -4153,7 +4153,7 @@ Full report: docs/research/batches/esc681.md (harness 3439, 0 lost; ltcgfull 317
    harness-MATCH losers by the callee whose entry convention differs and ranks roots by `sole` (losers with no other
    differing callee). Each root fixed this round gained exactly its `sole` losers. Its `basevirt` column flags dead
    base-class virtuals (game `regs[ecx]`, >= 2 direct callers that override one vtable slot).
-2. Four more dead base-class virtuals (+10): 0x17450 is CTaskLink::Start (the base's slot 1; was `= 0` plus a
+2. Four more dead base-class virtuals (+10): 0x17450 is CStageBase::Prepare (the base's slot 1; was `= 0` plus a
    separate StartRace), 0x11A8F0 a virtual of the CCarSlot9Base view, 0x109560 / 0x109EA0 virtuals of a new
    virtual-only view CVehicleBaseView whose bodies are forceinline members of the vptr-less structs
    (CVehicle::IntegrateStep, CVtCar::BodyContactStep). A basevirt root needs no tail jump; extra qualified callers

@@ -101,21 +101,6 @@ struct CAIDriverSlotView
     virtual void S5(); virtual void S6(); virtual void S7(); virtual void S8(); virtual void S9();
 };
 
-// What Prepare (0x1706A0) reads off the session: the object at +0x1B8 (a CB3StageLogic), whose slot 14 gives the AI's mode.
-// Never instantiated, so no vtable is emitted.
-struct CSessionSlotObj
-{
-    virtual void S0(); virtual void S1(); virtual void S2(); virtual void S3(); virtual void S4();
-    virtual void S5(); virtual void S6(); virtual void S7(); virtual void S8(); virtual void S9();
-    virtual void S10(); virtual void S11(); virtual void S12(); virtual void S13();
-    virtual int GetAIMode();
-};
-struct CSnapSessionView
-{
-    char             pad00[0x1B8];
-    CSessionSlotObj *m_obj;             // +0x1B8
-};
-
 // The driver fields Prepare (0x1706A0) sets up.
 struct CAIDriverStartView
 {
@@ -182,9 +167,9 @@ bool CB3AICar::Prepare()
     // Must be cleared byte by byte.
     for (int i = 0; i < 0x20; i++)
         ((unsigned char *)v->m_checkpointTimes)[i] = 0;
-    CSessionSlotObj *obj = ((CSnapSessionView *)g_session)->m_obj;
-    if (obj)
-        v->m_attackMode = obj->GetAIMode();
+    CB3StageLogic *mode = g_session->m_mode;
+    if (mode)
+        v->m_attackMode = mode->GetAIMode();
     else
         v->m_attackMode = 0;
     if (!((CB3AIDriver *)&m_planner)->Prepare())

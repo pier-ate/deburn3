@@ -34,7 +34,6 @@ bool CB3CrashIntroPage::Activate()
     g_clob();
     return true;
 }
-void CModeIface::StartLoadingTrack() { g_clob(); }
 
 CB3CrashIntroState g_state1E0;
 CB3CrashNavState g_state1A8;

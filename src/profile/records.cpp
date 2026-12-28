@@ -69,7 +69,7 @@ void FillRecordRow(int player, SRecordRow *row)
     } else {
         CopyName(row->name, g_playerNames[player]);
     }
-    CLinkSetup *setup = ((CLink *)g_session)->Setup();
+    CLinkSetup *setup = ((CStageBase *)g_session)->Setup();
     row->car = (char)FindCarIndex(setup->cars[player]);
     row->colour = (char)setup->colours[player];
     row->player = (char)player;
@@ -85,7 +85,7 @@ void FillResultRow(SResultRow *row, int player)
     FillRecordRow(player, (SRecordRow *)row);
     int local = g_raceState.racerPool[player].progress.slot == 0;
     CopyName(row->name2, g_raceState.racers[local]->progress.name);
-    CLink *session = (CLink *)g_session;
+    CStageBase *session = (CStageBase *)g_session;
     if (g_onlineStage) {
         CgsID id = session->Setup()->cars[7];
         row->colour2 = (char)session->Setup()->colours[7];
@@ -369,7 +369,7 @@ bool __stdcall SubmitRaceRecords(SRecords *records, int flags, bool twoPlayers)
     if (!flags)
         return false;
     bool ranked = false;
-    CLink *session = (CLink *)g_session;
+    CStageBase *session = (CStageBase *)g_session;
     if (flags & 0x30) {
         CgsID id = session->Setup()->event;
         g_recordsCrashEventId = (int)id;

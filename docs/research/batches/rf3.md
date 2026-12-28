@@ -13,7 +13,7 @@ SProfileTotalView, SSessionView, SSessionBase8.
 
 **Left**
 - Nine lines: CEventRequest +0x164..0x16C and WorldEnvValue (rf2 edits that class), the PrgData header (must be reached twice), the voice
-  wrapper's argument (soundmgr+0x6AB0, +0x88), `series.pad` in raceslots.cpp, CLink::VehicleId.
+  wrapper's argument (soundmgr+0x6AB0, +0x88), `series.pad` in raceslots.cpp, CStageBase::VehicleId.
 - `RaceField<>` in gameobj.cpp (64 uses; the comments there say why members do not match), `[0x11B]` in crashcombo.cpp (rf5 names it m_takenDown).
 - Views: CSessionSnapView, CSessionTaskView, CGmLinkView, CTaskView, SOnlinePad, SOnlineInputView, CNetPlayerNameView, CSessionSlot6View;
   CGoalSet (of SProfileRecord); in score.cpp CWorldRaceView*, SNear*, SSplit*; in profile.cpp four views of one CVehicle record; SRacerRankView (vehicle/raceresults.cpp).
@@ -27,7 +27,7 @@ racetask.h CLapSource: this one is. rf5's CKeyObj has m_18CC, so CFlowDriver's p
 - Slots 18 and 21 of CB3StageLogic declare a CRacer * but get the car; slot 21's second argument is a traffic vehicle.
 - `ScoreShuntAward` is Boost Start; `Func_197260` is grinding; `SetRaceResult` starts a crash; "met" / `EitherMet` are the revenge flags;
   `ScoreMarkMet` is touching; `startTimer` is a time limit; CRaceProgress::boost is the state of the car; g_scoreAirPoints is for speed boosts.
-- CLink::VehicleId() is the crash event's id. `AddClamped` (profile) adds Burnout Points. `krBootStartSpin` is the camera's field of view.
+- CStageBase::VehicleId() is the crash event's id. `AddClamped` (profile) adds Burnout Points. `krBootStartSpin` is the camera's field of view.
 - CB3TrafficVehicle::m_leader and m_16c are pointers declared int; CB3TrafficSystem::m_racerFlag is the list of traffic ids in range;
   SCarPartModel::m_a90 holds floats; g_hudCars are traffic cars. CLinkSetup's raceId / raceArg were cars and colours (fixed).
 - crashmode.cpp's end of the event called `mode->OnQuit()` where the game calls the owner's OnChallengeFinishDriving (fixed).

@@ -66,7 +66,6 @@ CRaceSetup *SetupTeamRace(CEventRequest *request);     // 0x5F7B0
 #define g_raceSetupPlayer IN_OBJECT(g_game, 0x2d0cb, char *)  // 0x004D426B
 
 // The team-crash rules objects for one and two players (game modes inside g_game).
-class CB3StageLogic;
 #define g_modeNoGoalsB IN_OBJECT(g_game, 0x2dbac, CB3StageLogic *)  // 0x004D4D4C
 #define g_crashRules2P IN_OBJECT(g_game, 0x2dc04, CB3StageLogic *)  // 0x004D4DA4
 

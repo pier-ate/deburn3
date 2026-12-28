@@ -643,7 +643,7 @@ void CMaskScreenView::UpdateResults(COnlinePlayerInput *player)
 }
 
 // FUNCTION: 0x00088720
-// Leaves the screen: the session mode (slot 37 = 5) or the game owner flags the players, then the
+// Leaves the screen: in a mode of online type 5, or on the game owner's console, the players are flagged; then the
 // fade-out phase starts and the confirm jingle plays once.
 void LeavePostEventPage()
 {

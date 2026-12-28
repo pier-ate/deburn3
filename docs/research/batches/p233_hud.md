@@ -19,7 +19,7 @@ Split corrections: none. 0x56db0's TU per tu_split is strikeout.cpp (0x54610-0x5
 Merge items (headers; all additions or padding->field with offsets kept)
 - include/hud/strikeout.h: CStrikeSprite pad32 split into `unsigned char m_32` (+0x32) + pad33; added CStrikePipCtx {tex,time,count}; declared StrikeIconHold(0x56570).
 - include/hud/barwidget.h: CBarWidget padding replaced by named fields (m_20..m_2c, m_node +0x30, m_b4, m_c0, m_c4, m_racer +0xC8, m_progress +0xCC, m_playerIdx +0xD0, m_d4, m_d8, m_108, m_10c, m_114, m_118, m_11c[5], m_bonus +0x121, m_124, m_130, m_134, m_138, m_13c, m_13f..m_142); all existing members (m_slot, m_total, m_pos, m_on) keep their offsets; declared Prepare(int flags,int anchor,int player,int mask) (regs flags=EAX anchor=ECX mask=EDX player=stack; header order as it compiles). No CheckSize added (class has no known total size).
-- harness/hud/strikeout.drv.cpp: removed the StrikePipDrawNear stand-in (now real); added stand-ins for Flush2D, D3DDevice_SetPalette, Draw2DRects, IsBonusEvent, CLink vtable, CBarWidget::Update; HarnessEntry calls Prepare and takes StrikeIconHold's address. Any other harness that #includes src/hud/strikeout.cpp now needs those (none found).
+- harness/hud/strikeout.drv.cpp: removed the StrikePipDrawNear stand-in (now real); added stand-ins for Flush2D, D3DDevice_SetPalette, Draw2DRects, IsBonusEvent, CStageBase vtable, CBarWidget::Update; HarnessEntry calls Prepare and takes StrikeIconHold's address. Any other harness that #includes src/hud/strikeout.cpp now needs those (none found).
 - src/hud/strikeout.cpp now includes cg1/twod.h, core/maths.h, hud/barwidget.h, cg1/fenode.h.
 
 Proposed config/symbols.csv rows (not already in file)

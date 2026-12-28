@@ -1,5 +1,5 @@
 // Whether this console is in charge of the session: in a game its owner, else the host. Used by the game modes (0x28310,
-// 0x288A0, 0x2A440), CB3OnlineStage::Stop (0x1ADF0) and the menus (0x8AFF0).
+// 0x288A0, 0x2A440), CB3OnlineStage::Release (0x1ADF0) and the menus (0x8AFF0).
 #ifndef NET_SESSIONHOST_H
 #define NET_SESSIONHOST_H
 

@@ -41,8 +41,8 @@ unsigned int g_2dBatchCount;
 
 CB3OnePlayerStage    g_raceTask;                // g_game+0x2D430
 CB3OnlineStage g_netRaceTask;             // g_game+0x2D7C8
-CTaskLink   *volatile g_task = &g_raceTask;
-CTaskLink   *volatile g_task2 = &g_netRaceTask;
+CRaceStage   *volatile g_task = &g_raceTask;
+CRaceStage   *volatile g_task2 = &g_netRaceTask;
 
 float g_f[4];
 volatile bool g_b;
@@ -56,15 +56,15 @@ extern "C" __declspec(dllexport) void HarnessEntry(int i)
         g_b = true;
     // 0x18C62E: mov eax,[esi+0x27d0]; mov ecx,0x64b310; call
     g_car = g_carMgr.GetPlayerCar(i);
-    CTaskLink *t = i ? g_task : g_task2;
-    t->Reset();
-    if (t->Start())
+    CRaceStage *t = i ? g_task : g_task2;
+    t->Construct();
+    if (t->Prepare())
         t->Update();
     t->Render();
-    t->Stop();
-    if (t->IsFinished())
+    t->Release();
+    if (t->StartReplay())
         g_b = true;
-    g_f[1] = (float)t->GetLapCount();
-    t->StartReplay();
+    g_f[1] = (float)t->GetNumLaps();
+    t->Destruct();
 }
 #pragma inline_depth()

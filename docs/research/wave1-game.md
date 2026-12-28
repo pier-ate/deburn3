@@ -129,7 +129,7 @@ Results of wave 1's `D_game` assignment: 19 leaf TUs from `config/tu_split.csv`,
   - `g_timeStep`/`g_timeNow` (0x4AE1FC/0x4AE200) are probably members too, of a timer at about
     +0x7058.
   - `g_thing` (0x4D4008) is `g_frontEnd` in `fecommon.h`. `game_003` compares
-    `g_game.current` with it through a `(CLink *)` cast.
+    `g_game.current` with it through a `(CStageBase *)` cast.
 - **`include/game/racers.h`** duplicates the racer block in `include/hud/racestate.h` and
   `include/vehicle/netsnapshot.h` (0x73A1C0 count, 0x73A1D0 records of 0x27E0).
 - **`CTexDict`** (`track/texdict`) is declared in `include/hud/hudwidget.h` and should move to a

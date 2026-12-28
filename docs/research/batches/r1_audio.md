@@ -5,7 +5,7 @@ Rules:
 - `p->S::S()` initialises in place with straight stores; placement new adds a null check and `*p = S()` a temporary plus rep movsd.
 - A pinned (CONV_STACK) pointer passed through to a custom-convention callee reproduces stack-homed parameters.
 - A stand-in leaf with a real body gets a=EAX b=ECX; a stub that only stores the pointers swaps them.
-- Hoist a global load (CLink *cur = g_race.current;) to get the early mov plus the reload.
+- Hoist a global load (CStageBase *cur = g_race.current;) to get the early mov plus the reload.
 - Return CMatrix by value to get the two 0x40-byte copies.
 - `#pragma inline_depth(0)` stops all inlining; there is no per-header-inline control.
 Split: 0x14C880 is about 0x570 bytes; 0x14C930 is a false start (removed).

@@ -181,43 +181,43 @@ void CB3OnlineCoOpCrashLogic::OnQuit()
 }
 
 // FUNCTION: 0x000287f0
-// Marks which local player's id was reported.
-bool CModeCStates::ClearUpCrash(int id)
+// Notes which local player's crash has ended.
+bool CModeCStates::ClearUpCrash(int racerIndex)
 {
     int i = 0;
     CLocalSlot *a = i < g_localCountA ? &g_localSlotA + i : 0;
     CLocalSlot *b = i < g_localCountB ? &g_localSlotB + i : 0;
-    if (a->m_id == id)
+    if (a->m_id == racerIndex)
         m_clearUpRequested = true;
-    if (b->m_id == id)
+    if (b->m_id == racerIndex)
         m_clearUpRequested2 = true;
     return false;
 }
 
 // FUNCTION: 0x00028840
-void CB3OnlineCoOpCrashLogic::SetGameModeStatusMessageDelivered(int, int)
+void CB3OnlineCoOpCrashLogic::SetGameModeStatusMessageDelivered(unsigned short, int)
 {
     m_restartOrdered = true;
 }
 
 // FUNCTION: 0x00028850
-void CB3OnlineCoOpCrashLogic::SetGameModeStatusMessageArrived(int selected, unsigned char flags)
+void CB3OnlineCoOpCrashLogic::SetGameModeStatusMessageArrived(int playerId, unsigned char status)
 {
-    if (flags & 1) {
-        m_statusPlayer = selected;
+    if (status & 1) {
+        m_statusPlayer = playerId;
         m_statusArrived = true;
     }
-    if (flags & 2) {
+    if (status & 2) {
         m_statusPlayer = -1;
         m_quitRequested = true;
     }
-    if (flags & 4) {
+    if (status & 4) {
         m_statusPlayer = -1;
         m_statusArrived = false;
     }
-    if (flags & 8)
+    if (status & 8)
         m_guestsReady = true;
-    if (flags & 0x10)
+    if (status & 0x10)
         m_messageDelivered = true;
 }
 

@@ -97,7 +97,7 @@ No assigned row's evidence column says "not a TU" or "header-inline copies".
 - **Screen activations:** 0x83500 C_vt_003ABED4 (`this=EBX`), 0x85170 C_vt_003AC0C8 (`this=EAX`),
   0xA66A0 C_vt_003ABFA4 and 0x7E960 C_vt_003ABE5C (`this` on the stack, `ret 4`), and
   0x73AE0 C_vt_003AC00C (`this` on the stack, returns true).
-- **CLink `+0x70`** is a vehicle CgsID (0x73AE0 passes it to FindVehicleIndex).
+- **CStageBase `+0x70`** is a vehicle CgsID (0x73AE0 passes it to FindVehicleIndex).
 - **Widgets:**
   - `C_vt_003AB498` is a scrolling text box: line height `static float` 0x570FA0 = 27, border
     CVec2 0x407B00 = (16,16), and a text window struct at 0x570F10 with the first visible line
@@ -186,7 +186,7 @@ No assigned row's evidence column says "not a TU" or "header-inline copies".
   - consider the FeFree inline form of rule 1 for `harness/frontend/widgets/feheap.standins.h`.
     It doesn't fix 0xEEFD0 on its own: same `+4` hoist.
 - **`audio/sfxplayer.h`:** add `CSfxPlayer::Func_141480` (`this=EAX`), now `SfxFunc_141480`.
-- **`game/raceobj.h`:** CLink `+0x70` vehicle CgsID (`FeLinkVehicleId` in `screenext.h`).
+- **`game/raceobj.h`:** CStageBase `+0x70` vehicle CgsID (`FeLinkVehicleId` in `screenext.h`).
 - **`femisc.h`:** `g_fe_411C18` (music player `+0x630`) and `g_fe_4D4244` (`g_frontEnd+0x23C`)
   need owners.
 

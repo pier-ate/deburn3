@@ -18,18 +18,19 @@ void ScoreGateCheckA(CRaceProgress *s);
 void ScoreGateCheckB(CRaceProgress *s);
 
 // 0x00197680 / 0x001976D0 (CB3Score::RegisterNetworkSlam / RegisterNetworkTradingPaint):
-// `other` is the other racer's score object (read at +0xC8), `value` is passed through.
-void __stdcall RegisterNetworkSlam(bool flag, CRacer *racer, CRaceProgress *other, int value);
-void __stdcall RegisterNetworkTradingPaint(bool flag, CRacer *racer, CRaceProgress *other, int arg);
+// `other` is the other racer's score object (read at +0xC8), `strength` is passed through.
+void __stdcall RegisterNetworkSlam(bool flag, CRacer *racer, CRaceProgress *other, float strength);
+void __stdcall RegisterNetworkTradingPaint(bool flag, CRacer *racer, CRaceProgress *other, float strength);
 
 // The work of the registration functions.
 // 0x001989A0 (mine=EAX, other/arg/flag on the stack). The order of the parameters must stay. No caller reads the result.
-bool SlamImpl(CSlotCar *other, CSlotCar *mine, int arg, bool flag);
+bool SlamImpl(CSlotCar *other, CSlotCar *mine, float strength, bool flag);
 // Two arguments of the trading-paint functions must be structs with one member: the functions never read them, and a plain
-// int or bool would be dropped, while the game passes them (0x197708).
+// float or bool would be dropped, while the game passes them (0x197708). SMeetArg: the strength of the hit; its bits as an
+// int, because a float would be copied through an XMM register.
 struct SMeetArg { int v; };
 struct SMeetFlag { bool v; };
-static __forceinline SMeetArg MeetArg(int v) { SMeetArg m = { v }; return m; }
+static __forceinline SMeetArg MeetArg(const float &v) { SMeetArg m = { *(const int *)&v }; return m; }
 static __forceinline SMeetFlag MeetFlag(bool v) { SMeetFlag m = { v }; return m; }
 // 0x001987A0: all four arguments on the stack.
 bool TradingPaintImpl(CSlotCar *a, CSlotCar *b, SMeetArg arg, SMeetFlag flag);
