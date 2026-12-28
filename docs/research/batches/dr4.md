@@ -10,7 +10,7 @@ in full in `tools/progress.py`. Wrong or misleading comments corrected (rough co
   g_collideKind 1, 3, 4; part types 3, 5, 6; who reads SCarPartHit::kind; CBgvModelView::m_133c; node kind 4; planner m_293 to m_295.
 
 ## Wrong names
-- AI: IsBefore (at or ahead), LanesAreSideBySide (may the driver use it), CRoadSeg::Point and AILanePoint's neighbours (a direction),
+- AI: IsBefore (at or ahead), LanesAreSideBySide (may the driver use it), CRoadSeg::Point (a direction),
   GetDirection (a point), LateralOffset and m_carAcross (along), StepLanes / AILaneStep (next corner), CAINearEdgeView::m_cornerRadius (speed).
 - Cars: CompareFloatsDescending (ascending), ClearTowing, `replay` (crash mode or slam shake), g_debrisScale (dent), "cue", "rumble",
   CDebugBox min / max crossed, m_impulse / m_force and m_angImpulse / m_torque crossed, m_frontFacesOn / m_allFacesOn (ramps).
