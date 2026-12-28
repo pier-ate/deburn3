@@ -29,8 +29,8 @@ void CPhysicsDebug::GetBox(int part, CDebugBox *out)
     CONV_STACK(out);
     g_p3Int = part;
     ((CP3Touch *)this)->Touch();
-    out->min.x = (float)g_p3Int;
-    g_p3Fp();
     out->max.x = (float)g_p3Int;
+    g_p3Fp();
+    out->min.x = (float)g_p3Int;
 }
 

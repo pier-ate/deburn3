@@ -33,7 +33,7 @@
 #include "cg1/fenode.h"
 #include "core/vec2.h"
 #include "vehicle/collisionhull.h"      // Vec4Min
-#include "net/fesprites.h"
+#include "frontend/barsprites.h"
 #include "frontend/fecommon.h"          // g_feTextureId
 #include "frontend/feheap.h"
 #include "core/textbank.h"             // g_textBank

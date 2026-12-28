@@ -350,7 +350,7 @@
    "type": "unsigned char"
   }
  ],
- "src/frontend/widgets/messagebox.cpp": [
+ "src/frontend/widgets/profilemessagebox.cpp": [
   {
    "cast": "long long",
    "col": 34,
@@ -536,7 +536,7 @@
    "type": "unsigned short"
   }
  ],
- "src/vehicle/playercarrumble.cpp": [
+ "src/vehicle/playercarphysics.cpp": [
   {
    "cast": "long long",
    "col": 30,

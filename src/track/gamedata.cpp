@@ -29,7 +29,7 @@
 #include "game/racers.h"
 #include "track/series.h"
 
-#define g_raceOver IN_OBJECT(g_world, 0x144332, bool *)  // 0x00752D32
+#define g_replayRunning IN_OBJECT(g_world, 0x144332, bool *)  // 0x00752D32
 extern const int g_seriesPointTab[6];   // 0x003A49E4 points by finishing place (6 4 3 2 1 0)
 #define g_seriesPoints (g_seriesPointTab - 1)   // places count from 1; 0x3A49E0 itself is a float constant
 
@@ -49,7 +49,7 @@ void SeriesFinish()
 void SeriesAbort()
 {
     g_game.state = 7;
-    g_raceOver = false;
+    g_replayRunning = false;
     ChangeState(&g_menuFlow, kStateLoading, 0);
 }
 
@@ -57,7 +57,7 @@ void SeriesAbort()
 void CRaceTaskBase::OnChallengeRestart()
 {
     g_game.state = 7;
-    g_raceOver = false;
+    g_replayRunning = false;
     ChangeState(&g_menuFlow, kStateLoading, 0);
 }
 
@@ -195,7 +195,7 @@ void CB3ChampionshipChallenge::LoadStage(int stage)
     strcat(linkSetup->trackPath, g_gameDataFile);
     ChangeState(&g_menuFlow, kStateLoading, 0);
     g_game.state = 8;
-    g_raceOver = false;
+    g_replayRunning = false;
 }
 
 // FUNCTION: 0x0002d6c0 ?Score@CB3ChampionshipChallenge@@QAEXXZ

@@ -67,7 +67,7 @@ inline float UnplacedConstants378(float r) { return r * krWreckGravity + r * krW
 #include "race/flowrecord.h"
 #include "fx/fxtypes.h"
 #include "ai/airoad.h"
-#include "world/worldenv.h"
+#include "world/eventdata.h"
 #include "core/matrix.h"                    // TransformPointsInline
 #include "core/basis.h"                     // LookBasisCall / MakeBasisCall
 CMatrix MakeMatrix(const CVec4 &fwd, const CVec4 &pos, const CVec4 &up);
@@ -79,25 +79,25 @@ CTrailState *__stdcall CopyTrailState(CTrailState *dst, const CTrailState *src);
 void __stdcall PartIntegrate(char *rec, float dt);
 
 // Six collision planes (three vertices and a unit normal each) that 0x125490 and 0x125790 write into a car.
-struct SEnvPlane { CVec4 a, b, c, n; };         // 0x40
-struct SEnvPlanes
+struct SRampPlane { CVec4 a, b, c, n; };         // 0x40
+struct SRampPlanes
 {
     char      pad[0x11D0];
-    SEnvPlane pl[6];                            // +0x11D0
-    bool      m_frontFacesOn;
-    bool      m_allFacesOn;
+    SRampPlane pl[6];                            // +0x11D0
+    bool      m_rampFacesOn;
+    bool      m_crashRampFacesOn;
 };
 
 extern const float g_k3B1A20[];         // 0x003B1A20  0.707f
 #define kSqrtHalf g_k3B1A20[0]
 
 // One collision plane of 0x125790: n = unit((p - q) x (p - r)).
-#define ENV_TRI(dst, P, Q, R)     {         __m128 pp = (P).v;         __m128 tb = _mm_sub_ps(pp, (R).v);         __m128 ta = _mm_sub_ps(pp, (Q).v);         __m128 cr;         CROSS(cr, ta, tb);         CVec4 tn;         tn.v = cr;         tn.Normalise();         (dst).a.v = pp;         (dst).b.v = (Q).v;         (dst).c.v = (R).v;         (dst).n.v = tn.v;     }
+#define RAMP_TRI(dst, P, Q, R)     {         __m128 pp = (P).v;         __m128 tb = _mm_sub_ps(pp, (R).v);         __m128 ta = _mm_sub_ps(pp, (Q).v);         __m128 cr;         CROSS(cr, ta, tb);         CVec4 tn;         tn.v = cr;         tn.Normalise();         (dst).a.v = pp;         (dst).b.v = (Q).v;         (dst).c.v = (R).v;         (dst).n.v = tn.v;     }
 
-#define ENV_NORM(n, P, Q, R)     {         __m128 pp = (P).v;         __m128 tb = _mm_sub_ps(pp, (R).v);         __m128 ta = _mm_sub_ps(pp, (Q).v);         __m128 cr;         CROSS(cr, ta, tb);         (n).v = cr;         (n).Normalise();     }
+#define RAMP_NORM(n, P, Q, R)     {         __m128 pp = (P).v;         __m128 tb = _mm_sub_ps(pp, (R).v);         __m128 ta = _mm_sub_ps(pp, (Q).v);         __m128 cr;         CROSS(cr, ta, tb);         (n).v = cr;         (n).Normalise();     }
 
 // DetachPart must call AddBodyPart through this wrapper, or BindMgrObj (0x1069C0) changes. 0x123000 has one of its own
-// (CrashFindWheel in playercarrumble.cpp).
+// (CrashFindWheel in playercarphysics.cpp).
 static __forceinline CCarView *DetachFindPart(CCarView *car, int part)
 {
     return AddBodyPart(&g_carMgr, car, part, 1);
@@ -163,8 +163,8 @@ extern float g_crashWheelLever;
 // FUNCTION: 0x00125100 ?FireAirRamWithDirection@CSlotCar@@
 // The crash kick of a car: an impulse dir * 10 * mass (+0x1F0) * scale at a body point picked by the flags
 // (8/4: the side box extents +0x1D0/+0x1E0 along -right; 0x21/0x42: front/back +0x1D8/+0x1E8 along fwd, scale
-// x1.2; upside down: +0x1D4 * 0.8 along up). Flags 0x90 add the impulse to the force +0x110, otherwise only its
-// torque is applied (ApplyForce, then +0x110 restored). Sets the damage block's kick state (+0xCC4 -> +0xFF0,
+// x1.2; upside down: +0x1D4 * 0.8 along up). Flags 0x90 add it to the impulse sum +0x110, otherwise only its
+// turn is applied (ApplyImpulse, then +0x110 restored). Sets the damage block's kick state (+0xCC4 -> +0xFF0,
 // +0xFFC time, +0x1015 |= 6 for flags without 0xE0) and plays the crash sound.
 void CSlotCar::FireAirRamWithDirection(int flags, float scale, void *dirp)
 {
@@ -193,7 +193,7 @@ void CSlotCar::FireAirRamWithDirection(int flags, float scale, void *dirp)
     if (0.0f > m[1].y)
         pt = Vec4Add(pt, m[1] * c->m_boxMax.y * 0.8f);
     CVec4 iv = dir * g_crashKickScale * c->m_mass * scale;
-    CVec4 imp;                          // must be a copy for ApplyForce; the force add uses iv
+    CVec4 imp;                          // must be a copy for ApplyImpulse; the plain add uses iv
     imp.v = iv.v;
     if (!(flags & 0xE0)) {
         kick.x = 0.0f;
@@ -206,12 +206,12 @@ void CSlotCar::FireAirRamWithDirection(int flags, float scale, void *dirp)
     kick.z = 0.0f;
     if (!(flags & 0x90)) {
         CVec4 saved;
-        saved.v = c->m_force.v;
-        ((CCarEntity *)c)->ApplyForce(imp, pt);
-        c->m_force.v = saved.v;
+        saved.v = c->m_impulse.v;
+        ((CCarEntity *)c)->ApplyImpulse(imp, pt);
+        c->m_impulse.v = saved.v;
     } else {
         CCarEntity *e = (CCarEntity *)c;
-        e->m_force = Vec4Add(e->m_force, iv);
+        e->m_impulse = Vec4Add(e->m_impulse, iv);
     }
     float *out = c->m_damage->ramKick;
     out[0] = kick.x;
@@ -278,7 +278,7 @@ void CCarView::DetachAll(bool arg)
 void CCarView::ApplyRamp(const CVec4 *q, CVec4 *p, const CVec4 *n)
 {
     CONV_STACK(p); CONV_STACK(n);
-    SEnvPlanes *box = (SEnvPlanes *)this;
+    SRampPlanes *box = (SRampPlanes *)this;
     CVec4 s = Vec4Cross(g_vecUp, *n);
     CVec4 corner[6];
     {
@@ -315,30 +315,30 @@ void CCarView::ApplyRamp(const CVec4 *q, CVec4 *p, const CVec4 *n)
     box->pl[2].a = corner[0]; box->pl[2].b = corner[3]; box->pl[2].c = corner[4];
     box->pl[3].a = corner[0]; box->pl[3].b = corner[4]; box->pl[3].c = corner[5];
     for (int i = 0; i < 4; i++) {
-        SEnvPlane &pl = box->pl[i];
+        SRampPlane &pl = box->pl[i];
         pl.n = Vec4Cross(Vec4Sub(pl.c, box->pl[0].b), Vec4Sub(pl.a, box->pl[0].b));
         pl.n.Normalise();
     }
-    box->m_frontFacesOn = true;
+    box->m_rampFacesOn = true;
 }
 
 #pragma inline_depth(0)
 // FUNCTION: 0x00125790
 // Gives the car six collision planes from the six corner points in ch and the axes in target; `flag` chooses along
 // which diagonal the first quad is split.
-void __stdcall ApplyCrashRamp(bool flag, CEnvChannel *ch, CSlotCar *car, void *target)
+void __stdcall ApplyCrashRamp(bool flag, CB3CrashRamp *ch, CSlotCar *car, void *target)
 {
     CVec4 *v = (CVec4 *)ch;
     CVec4 *t = (CVec4 *)target;
-    SEnvPlanes *box = (SEnvPlanes *)car;
+    SRampPlanes *box = (SRampPlanes *)car;
     CVec4 n2, p2;
     if (flag) {
-        ENV_TRI(box->pl[0], v[5], v[2], v[4]);
-        ENV_NORM(n2, v[5], v[3], v[2]);
+        RAMP_TRI(box->pl[0], v[5], v[2], v[4]);
+        RAMP_NORM(n2, v[5], v[3], v[2]);
         p2.v = v[5].v;
     } else {
-        ENV_TRI(box->pl[0], v[4], v[5], v[3]);
-        ENV_NORM(n2, v[4], v[3], v[2]);
+        RAMP_TRI(box->pl[0], v[4], v[5], v[3]);
+        RAMP_NORM(n2, v[4], v[3], v[2]);
         p2.v = v[4].v;
     }
     box->pl[1].a.v = p2.v;
@@ -370,7 +370,7 @@ void __stdcall ApplyCrashRamp(bool flag, CEnvChannel *ch, CSlotCar *car, void *t
     box->pl[5].c.v = v[4].v;
     box->pl[5].n.v = t[2].v;
     box->pl[5].n.Normalise();
-    box->m_allFacesOn = true;
+    box->m_crashRampFacesOn = true;
 }
 #pragma inline_depth()
 
@@ -630,13 +630,13 @@ void UpdateCrashSteering(CVehicle *car)
         CCarEntity *e = (CCarEntity *)c;
         CVec4 up = c->m_matrix->row[1] * g_crashWheelLever;
         CVec4 at = Vec4Add(up, P);
-        e->ApplyImpulse(imp, at);
+        e->ApplyForce(imp, at);
         imp = fwd * (G * slip);
         CMatrix *bm = c->m_matrix;
         up = bm->row[1] * g_crashWheelLever;
         CVec4 pivot = bm->row[3];
         at = Vec4Add(pivot, up);
-        e->ApplyImpulse(imp, at);
+        e->ApplyForce(imp, at);
     }
 }
 

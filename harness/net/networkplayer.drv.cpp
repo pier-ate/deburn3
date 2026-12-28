@@ -134,7 +134,7 @@ extern "C" double __cdecl ceil(double x) { g_ceilBox = x; g_fp(); return g_ceilB
 void *volatile g_pinCeil = (void *)(double (__cdecl *)(double))&ceil;
 CB3Game g_game;
 void *volatile harness_escape_race197[] = {&g_game};
-int *volatile g_drvEscCarCount = &g_hudCarCount;    // i5s: written by game code outside this module (0x1020A0 keeps its count in a slot)
+int *volatile g_drvEscCarCount = &g_numFlowCars;    // i5s: written by game code outside this module (0x1020A0 keeps its count in a slot)
 bool CB3Game::IsCrashMode() { g_escape = this; g_fp(); return g_sink != 0; }
 
 // 0xFBE60 SeqDiff (ipaddress.cpp, matching): the real body.

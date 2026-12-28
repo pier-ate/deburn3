@@ -47,14 +47,14 @@ void CVehicleSoundSlot::Stop() {}
 extern "C" int __cdecl _purecall() { return 0; }
 
 struct CTrafficCarStub { char pad[0x176]; unsigned char model; };
-CTrafficAudioParams g_trafficAudioParams[16];       // 0x00479560
-CTrafficAudioCar    g_car;
+CTrafficModelStats g_trafficModelStats[16];       // 0x00479560
+CTrafficBodyView    g_car;
 CTrafficCarStub     g_carDesc;
 
 extern "C" __declspec(dllexport) void HarnessEntry(CTrafficCarStub *desc)
 {
     // 0x120D86: movzx ecx,[ebx+0x176]; imul 0xB0; add 0x479560; mov eax,esi; call
-    SetTrafficAudioParams(&g_car, &g_trafficAudioParams[desc->model]);
+    SetTrafficMassAndSuspension(&g_car, &g_trafficModelStats[desc->model]);
 }
 
 // ---- the driver of soundmgr.cpp before the merge (tools/filemerge.py) ----

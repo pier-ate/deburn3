@@ -28,7 +28,7 @@
 #include "frontend/fecommon.h"
 #include "frontend/screenmgr.h"
 #include "frontend/fetextpos.h"
-#include "net/fesprites.h"
+#include "frontend/barsprites.h"
 #include "hud/hudwidget.h"
 #include "core/textbank.h"
 #include "frontend/online/terms.h"

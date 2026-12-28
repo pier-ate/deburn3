@@ -40,7 +40,7 @@
 
 #include "camera/flowblend.h"           // CB3BehaviourEffect::Start 0x15B690
 
-#include "game/raceobj.h"       // g_paused (0x4A4B90)
+#include "game/raceobj.h"       // g_gameRunning (0x4A4B90)
 #include "game/input.h"         // g_timeStep (0x4AE1FC)
 
 #include "camera/cameratuning.h"    // AcquireSlot 0x160690
@@ -510,7 +510,7 @@ struct CFlowKeyTable { char pad[0x990]; CCamKey m_keys[1]; };
 // FUNCTION: 0x00167940
 // Per-frame update while the sub-states are live: ticks every sub-state whose bit is set in m_flags (states 0 and
 // 0xE get the global frame time), sends message 4 to the current state, ticks the context object, steps the
-// record table cursor and, while g_paused (0x4A4B90) is set, advances the two clocks.
+// record table cursor and, while g_gameRunning (0x4A4B90) is set, advances the two clocks.
 void CB3PlayerCameraManager::Tick(float dt)
 {
     if (!m_live)
@@ -540,7 +540,7 @@ void CB3PlayerCameraManager::Tick(float dt)
             m_keyCursor++;
         }
     }
-    if (g_paused) {
+    if (g_gameRunning) {
         m_timeNoSlowMo += (float)g_lastStepFrames * g_timeStep;
         m_time += dt;
     }

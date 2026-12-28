@@ -30,7 +30,7 @@ const float krBarScale = 0.6f;
 #include "frontend/screenmgr.h"         // CMenuItem
 #include "frontend/felist.h"
 #include "frontend/fecommon.h"
-#include "net/fesprites.h"
+#include "frontend/barsprites.h"
 #include "cg1/fenode.h"
 #include "frontend/feicons.h"
 #include "hud/hudwidget.h"

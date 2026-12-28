@@ -33,8 +33,8 @@ struct CFlowNode
     char       pad38[0x40 - 0x38];
 };
 
-// The driver state reached through a car (a CKeyObj extended to +0x19BC).
-struct CFlowDriver : CKeyObj
+// The driver state reached through a car (a CRacerRoadPlace extended to +0x19BC).
+struct CFlowDriver : CRacerRoadPlace
 {
     int         m_slice;            // +0x18D0 CRaceProgress::slice
     char        pad18D4[0x1920 - 0x18D4];
@@ -132,7 +132,7 @@ struct __declspec(align(16)) CB3ClusterRig
     int           m_stream;         // +0xC4 index of the world stream and of the crash record
     int           m_aim;            // +0xC8 what the camera looks at (2 = chases the car)
     int           m_mode;           // +0xCC how the camera moves with the car
-    bool          m_onKeyLine;      // +0xD0 the height comes from the road's key line instead of the ground
+    bool          m_onCrossLine;      // +0xD0 the height comes from the road's cross line instead of the ground
     char          padD1[0xE0 - 0xD1];
 
     void Build(CB3CrashCameraDirector *part, CFlowLeaf *leaf);   // 0x165750 (this=EDI, ret 8)
@@ -180,9 +180,9 @@ struct CB3CrashCameraDirector
 
     bool Start(bool b);             // 0x1654C0 (this=EAX, ret 4)
     void Init(CB3PlayerCameraManager *flow);   // 0x165460 (this=EAX, flow=ECX)
-    bool IsPlaceOnRoad(CKeyCtx *ctx); // 0x166C30 (this=EAX, ret 4)
+    bool IsPlaceOnRoad(CWorldPos *ctx); // 0x166C30 (this=EAX, ret 4)
     bool IsPointInsideVehicle(void *p);      // 0x166D60 (this=EAX, ret 4; returns 0x162440's AL, used by 0x1662A0)
-    bool IsAboveGround(CKeyCtx *ctx); // 0x166C90 (this=EAX, ctx=ESI)
+    bool IsAboveGround(CWorldPos *ctx); // 0x166C90 (this=EAX, ctx=ESI)
     void Update(float dt);          // 0x165940 (this=EAX, ret 4)
     void UpdateReplay(float dt);    // 0x165F30 (this=EBX, ret 4)
     // 0x166DA0 (this=ESI, a=AL, snap=ECX, b stack, ret 4): frustum weight of the entries around the snapshot.
@@ -206,7 +206,7 @@ void __stdcall FlowSegDist(float *outT, float *outDist, const CVec4 *a, const CV
 
 #define g_flowRecords IN_OBJECT(g_world, 0x128d10, CB3CrashAnalyser (*)[])  // 0x00737710, stride 0x1050; two records (one per local player), ending at 0x7397B0
 #define g_flowCars IN_OBJECT(g_world, 0x123490, CFlowCar *(*)[])  // 0x00731E90
-#define g_hudCarCount IN_OBJECT(g_world, 0x12359c, int *)  // 0x00731F9C
+#define g_numFlowCars IN_OBJECT(g_world, 0x12359c, int *)  // 0x00731F9C
 
 // A flow entry as the start-of-shot code sees it (0x1654F0): the entry is `this` (EDI).
 struct CMatrix;

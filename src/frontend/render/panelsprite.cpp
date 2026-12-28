@@ -21,7 +21,7 @@
 #include "core/consts/fardistance.h"
 #include "core/consts/distances.h"
 #include <string.h>
-#include "net/fesprites.h"
+#include "frontend/barsprites.h"
 #include "frontend/feview.h"
 #include "frontend/scrollbar.h"
 

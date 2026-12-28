@@ -158,7 +158,7 @@ without `hdrconsts.py check`; literals can be renamed, corrected and added freel
 | file | segment | harness, before -> after | header start-up functions | .bss order | const run equal up to |
 |---|---|---|---|---|---|
 | hud/escapedistance | 90 | 3 -> 3 | 17 of 17 | same | dword 47 of 57 (a 27 of its own) |
-| hud/lap | 93 | 2 -> 2 | 17 of 17 | same | 47 of 59 (.9) |
+| hud/buttonprompt | 93 | 2 -> 2 | 17 of 17 | same | 47 of 59 (.9) |
 | hud/laptimer | 94 | 3 -> 3 | 17 of 17 | same | 45 of 64 (56 40 ..: optional constants of screen.h; our source has literals) |
 | hud/hudmanager | 96 | 16 -> 16 | 17 of 17 | same | 19 of 58 (.4) |
 | frontend/widgets/trackselector | 285 | 5 -> 5 | 43 of 43 | same | 66 of 68 (8 26) |
@@ -441,7 +441,7 @@ All 22 files of src/hud (rows 98-119) have their include lines and own constants
    them into numbers loses 0x54D90 and 0x56300, so the 21 dwords stay behind the run.
 5. **Names are chosen by `min(bucket(name), bucket($S<n>))`**, so one narrow `$S` in the middle leaves little room for all names behind it. Where nothing fits, the number of hidden objects is the thing to change
    first (hud/hudscore: 24 + 12 leaves three buckets per name, ownconsts.py's first proposal 24 + 10 hardly one). `build/agent_q9x/hid.py ROW` listed the room of every pair.
-6. **The driver needs the real body of a function that a start-up function calls**, or the call takes other registers (hud/lap, MakeUVRect 0x4D990). `hdrconsts.py file` then still says 18 of 19: the two addresses
+6. **The driver needs the real body of a function that a start-up function calls**, or the call takes other registers (hud/buttonprompt, MakeUVRect 0x4D990). `hdrconsts.py file` then still says 18 of 19: the two addresses
    it compares are the call's target and the pushed object, both of our build.
 7. **A comment with the address of a partly computed vector names the vector, not the first store** (kBottomBarPosition 0x4A2580, kBoostUV 0x54F680), else `xcuvals.py --check` reports wrong values.
 
@@ -601,7 +601,7 @@ tools/hdrlink.py forces nothing in front of a file any more; it only passes `-DB
 1. **A split needs the game's link order in the harness.** The file cut off stands in front of the rest in the game, and LTCG's ties (which of two equal blocks comes first, which register) follow
    the object order. `// HARNESS-ORDER: link-first` in a harness file (`<old>.<new>_src.cpp`) links its object in front of the source under test (tools/harness.py `link_order`). Rows 370 and 519 were
    refused by `filesplit.py --try` (0x112E70, 0x1A9930) and hold with it.
-2. **A tie can also hang on the headers of the other object**: 0x112E70 (surfaces.cpp) matches when contactimpulse.cpp includes game/raceobj.h or gamemodes/modec.h and differs without them,
+2. **A tie can also hang on the headers of the other object**: 0x112E70 (entitytable.cpp) matches when contactimpulse.cpp includes game/raceobj.h or gamemodes/modec.h and differs without them,
    though contactimpulse.cpp uses nothing of either.
 3. **filesplit.py can leave an annotation behind its function** ("symbol not found" for 0x1ACE00) and a helper in the wrong half (EntityMgr_InitBuffers, called only through a header, 0x1A9930).
    Look at both before blaming the compiler.

@@ -58,8 +58,8 @@ void CPhysicsDebug::DrawBoxes()
         v[i].colour.Set(colour);
     for (int part = 0; part < 7; part++) {
         GetBox(part, &box);
-        const CVec4 &m = box.min;
-        const CVec4 &M = box.max;
+        const CVec4 &m = box.max;
+        const CVec4 &M = box.min;
         v[0].x = M.x;  v[0].y = M.y;  v[0].z = M.z;
         v[1].x = M.x;  v[1].y = m.y;  v[1].z = M.z;
         v[2].x = M.x;  v[2].y = M.y;  v[2].z = M.z;

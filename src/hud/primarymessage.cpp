@@ -125,12 +125,12 @@ bool CB3HUDPrimaryMessage::Init(int player, int anchor, int flags, int arg)
 // FUNCTION: 0x00054700 ?Refresh@CB3HUDPrimaryMessage@@QAEXXZ
 // Called every update: when a new award is posted (CScoreCombo::m_award), starts its message with the animation of its kind, plays its
 // sound and clears the post. It stands in the middle of the player's view; while the picture has black bars (a takedown or a
-// crash) only crashes, takedowns and medals are shown, and at the left edge. Outside crash events (`replay`: a wrong name) a
+// crash) only crashes, takedowns and medals are shown, and at the left edge. Outside crash events (`crashMode`) a
 // new award waits until the last message has gone.
 void CB3HUDPrimaryMessage::Refresh()
 {
     int extra = 0;
-    bool replay = g_game.IsCrashMode();
+    bool crashMode = g_game.IsCrashMode();
     bool flagA = false;
     CRaceProgress *pr = m_progress;
     if (0.01f > pr->time)
@@ -147,7 +147,7 @@ void CB3HUDPrimaryMessage::Refresh()
     bool flagB;
     bool special = own->letterbox;
     int state = own->players[m_player].state;
-    if (special && !replay && (state == 2 || state == 3)) {
+    if (special && !crashMode && (state == 2 || state == 3)) {
         unsigned char kind = row->kind;
         if (kind != 4 && kind != 3 && kind != 10 && kind != 11 && kind != 12)
             return;
@@ -156,7 +156,7 @@ void CB3HUDPrimaryMessage::Refresh()
         if (m_icon.tex0) {
             CB3HUDPrimaryMessageHandler *icon = &m_icon;
             // ONLY-MATCHING: Free written in both arms, for the game's places on the stack
-            if (replay)
+            if (crashMode)
                 icon->Free();
             else if ((char)icon->IsDone())          // the cast must stay
                 icon->Free();

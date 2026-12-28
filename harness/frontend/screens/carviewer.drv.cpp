@@ -4,7 +4,7 @@
 #define SS_PLAY
 #include "core/inobject.h"
 #include "screen_standins.h"
-#include "frontend/felobby.h"
+#include "frontend/carpictures.h"
 #include "frontend/helpbar.h"
 #include "camera/cartables.h"
 #include "frontend/carousel.h"

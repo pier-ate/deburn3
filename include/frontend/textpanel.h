@@ -9,7 +9,7 @@
 #include "frontend/feicons.h"
 #include "frontend/fecommon.h"
 #include "frontend/fetextpos.h"
-#include "net/fesprites.h"
+#include "frontend/barsprites.h"
 #include "hud/hudwidget.h"
 #include "frontend/online/terms.h"                  // g_feTextBoxParams
 #include <float.h>

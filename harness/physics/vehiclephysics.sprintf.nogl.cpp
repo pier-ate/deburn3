@@ -1,4 +1,4 @@
-// 0x243215 sprintf (CRT; cdecl, outside LTCG): non-/GL stand-in for src/app/worldtime.cpp.
+// 0x243215 sprintf (CRT; cdecl, outside LTCG): non-/GL stand-in for src/app/oneplayerstage.cpp.
 static void (*volatile g_spFp)();
 static const void *volatile g_spEscape;
 extern "C" int __cdecl sprintf(char *buf, const char *fmt, ...)

@@ -10,7 +10,7 @@
 #include "frontend/menuflow.h"
 #include "frontend/online/onlinefe.h"
 #include "frontend/helpbar.h"
-#include "net/fesprites.h"
+#include "frontend/barsprites.h"
 #include "core/textbank.h"
 #include "render/eatrax.h"           // CFont / CFontGlyph for the SetupFontText stand-in
 #include "render/graphicsmgr.h"

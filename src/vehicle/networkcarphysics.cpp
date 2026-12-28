@@ -51,7 +51,7 @@ struct CCarMgr;
 struct CRacerTimer { float timeLeft; char pad04[0x3C - 0x04]; };   // as in hud/countdownwidget.h
 #define g_racerTimers IN_OBJECT(g_world, 0x3c418, CRacerTimer (*)[])  // 0x0064AE18
 #define g_crashActionDirector IN_OBJECT(g_world, 0x3c2e8, char (*)[])  // 0x0064ACE8 (gamemodes/offlinemodes.h)
-void __stdcall ClearCrashingBodies(CEntityTable *table, int index);     // 0x00114D10 (surfaces.cpp)
+void __stdcall ClearCrashingBodies(CEntityTable *table, int index);     // 0x00114D10 (entitytable.cpp)
 
 typedef char CheckOff_PlayerInput[offsetof(CPlayerInput, m_netPowerslide) == 0x1A28 && offsetof(CPlayerInput, m_netCrashed) == 0x1A24
                                   && offsetof(CPlayerInput, m_posStep) == 0x1A30 ? 1 : -1];

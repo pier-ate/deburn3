@@ -5,7 +5,7 @@
 #include "frontend/online/onlinefe.h"
 #include "frontend/feheap.h"
 #include "frontend/feicons.h"
-#include "net/fesprites.h"
+#include "frontend/barsprites.h"
 #include "common/conv.h"
 #include "common/pin.h"
 #include "common/xmmparam.h"

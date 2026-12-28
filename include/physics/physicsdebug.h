@@ -20,7 +20,7 @@ struct __declspec(align(16)) CDebugVertex
 };
 
 // An arrow as a line list: tail-tip, head1-tip, tip-head2, in one colour: 0x001319C0 (verts in
-// EDI, colour in ECX, the points on the stack, ret 0x10). Also called from app/boottask
+// EDI, colour in ECX, the points on the stack, ret 0x10). Also called from app/carviewer
 // (0x137AB, 0x139B1).
 struct CDebugArrow
 {
@@ -29,11 +29,11 @@ struct CDebugArrow
     void Set(const CVec4 &colour, const CVec4 &tail, const CVec4 &tip, const CVec4 &head1, const CVec4 &head2);
 };
 
-// An axis-aligned box, as filled in by GetBox (0x128D40), which leaves the greater coordinates in `min` and the smaller in `max`.
+// An axis-aligned box, as filled in by GetBox (0x128D40), which leaves the greater coordinates in `max` and the smaller in `min`.
 struct CDebugBox
 {
-    CVec4 min;
     CVec4 max;
+    CVec4 min;
 };
 
 // Drawing helpers (render/shadow.cpp).

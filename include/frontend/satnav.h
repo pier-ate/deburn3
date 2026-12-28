@@ -145,7 +145,7 @@ public:
     int    m_260;
     int    m_id;                        // +0x264
     int    m_regionId[3];               // +0x268
-    bool   m_regionIsVehicle[3];        // +0x274
+    bool   m_regionIsCrashJunction[3];        // +0x274
     char   m_pad277;
     int    m_last;                      // +0x278
     int    m_pos;                       // +0x27C

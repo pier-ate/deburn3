@@ -334,18 +334,18 @@ private:
     char m_pad68[0x6c - 0x68];
 public:
     float m_stripTime;                  // +0x6C the strip's own clock (it fades in while below 0.25)
-    int   m_regionFinished[3];          // +0x70 events and junctions finished with gold, per region
+    int   m_regionGolds[3];          // +0x70 events and junctions finished with gold, per region
     int   m_regionTotal[3];             // +0x7C all of them, per region
-    int   m_finished;                   // +0x88 the same for the whole world; Prepare counts it three times over
+    int   m_golds;                   // +0x88 the same for the whole world; Prepare counts it three times over
     int   m_total;                      // +0x8C
-    unsigned short m_regionFinishedText[6];     // +0x90 "n/"
+    unsigned short m_regionGoldsText[6];     // +0x90 "n/"
     unsigned short m_regionTotalText[6];        // +0x9C
-    unsigned short m_finishedText[6];           // +0xA8 "n/"
+    unsigned short m_goldsText[6];           // +0xA8 "n/"
     unsigned short m_totalText[6];              // +0xB4
 };
 typedef char CheckSize_CB3GlobeComponent[sizeof(CB3GlobeComponent) == 0xc0 ? 1 : -1];
 
-// The larger message box, with up to five answers; also the list of the three save slots (widgets/messagebox.cpp). Most
+// The larger message box, with up to five answers; also the list of the three save slots (widgets/profilemessagebox.cpp). Most
 // questions of the menus use the smaller CB3MessageBoxComponent below.
 class CB3ProfileMessageBoxComponent : public CFeWidget       // size <= 0x5e0
 {
@@ -545,7 +545,7 @@ public:
     int                  m_firstCell;           // +0x1C
 };
 
-// The usual message box (g_widgetMgr+0xE70; widgets/promptbox.cpp): a text with up to two answers under it. `prompt` is the kind
+// The usual message box (g_widgetMgr+0xE70; widgets/messagebox.cpp): a text with up to two answers under it. `prompt` is the kind
 // of box, a row of g_promptButtons: 0 and 1 no answer, 2 OK, 3 CANCEL, 4 OK / CANCEL, 5 RETRY / CANCEL, 6 RETRY / CONTINUE,
 // 7 YES / NO, 8 the choice of a language. Poll returns the answer: 0 OK, 1 CANCEL, 2 RETRY, 3 CONTINUE, 4 YES, 5 NO,
 // 6 to 8 a language, 15 none yet (also when no box is open).
@@ -553,7 +553,7 @@ class CB3MessageBoxComponent : public CFeWidget       // size <= 0x98
 {
     DECLARE_WIDGET_METHODS
 public:
-    // 0xCBDE0 (promptbox.cpp): looks up the two button names of a prompt; this on the stack,
+    // 0xCBDE0 (messagebox.cpp): looks up the two button names of a prompt; this on the stack,
     // prompt in ESI, ret 0x10.
     void SetPrompt(int prompt, const unsigned short *text, int style, bool flag);
     // 0xCBE40: this=ECX, flag=AL, the rest on the stack (ret 0x14). Returns true.

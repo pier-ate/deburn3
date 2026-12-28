@@ -57,7 +57,7 @@ struct __declspec(align(16)) CCamRig
     int        m_stream;        // +0xC4 index of the world stream and of the crash record (g_flowRecords)
     int        m_aim;           // +0xC8 ERigAim
     int        m_mode;          // +0xCC what Refresh does each frame: 0 moves with the car's eye point, 1 with the car, else nothing
-    bool       m_onKeyLine;     // +0xD0 the height comes from the road's key line instead of the ground
+    bool       m_onCrossLine;     // +0xD0 the height comes from the road's cross line instead of the ground
 
     void Refresh();                                                 // 0x15A790
     void Prepare(float aspect);                                     // 0x15A970

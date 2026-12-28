@@ -953,7 +953,7 @@ solid white rounded panels): the DrawFePanelEx draft 0xFAE00 (src/frontend/rende
 the sprite colour as the fill for panel flag 0x100, and SetupPanelEx sets that colour to g_feWhite. The game
 (0xFB107-0xFB126: `test ch,1; je 0xFB12B` falls through to the `fill = lo` store) fills 0x80 panels with
 g_feListColour and 0x100 panels with `lo` = g_fePanelColourB (0x5579B0, (0.133, 0.165, 0.208, 1) at run time) times
-the sprite colour, i.e. the dark prompt colour. The wide message box uses 0x11B (messagebox.cpp), the keyboard
+the sprite colour, i.e. the dark prompt colour. The wide message box uses 0x11B (profilemessagebox.cpp), the keyboard
 0x11F (onscreenkeyboard.cpp). Fixed in src/frontend/render/panelexsprite.cpp itself (the coordinator, 2026-11-24; harness score
 unchanged; agent 8's whole-file port override was removed). Found with `$B3_SKIPTEX` (drop draws by stage-0 texture
 Data), `$B3_TRACETEX` (caller chain of draws with a texture) and `$B3_DUMPTEX` (a texture's level 0 as stored,
@@ -1274,7 +1274,7 @@ What reads the views' shape, and how it fares:
   BuildFrustumPlanes 0x1AF280 only for the cube-map faces and the reflection (callers 0x3FC28, 0x400CC) and the replay
   camera's shot choice (0x166311 .. 0x166E53, ratio from its context +0x74): none is the main view.
 - The level of detail does NOT follow the picture: the views' +0x90 (g_invViewWidth 0x4D6290 / g_invViewWidth2 0x4D6330
-  = 1 / view-window x, written after each Update by worldtime.cpp, boottask.cpp, splitscreenstage.cpp, carstats.cpp)
+  = 1 / view-window x, written after each Update by oneplayerstage.cpp, app/carviewer.cpp, splitscreenstage.cpp, carstats.cpp)
   multiplies g_lodSwitchDistances 0x4D61D8 (15 / 30 / 60 m, DrawModel 0x18DE00's car LOD) and 0x4D61E4 / E8 (20 / 80
   m, the traffic models). A wider window would drop cars to lower detail k times nearer although they cover the same
   pixels. Fill multiplies the five distances by k (they are written as constants by gameobj.cpp's race set-up and
@@ -1516,7 +1516,7 @@ PORTVAL, 1 FILLED, 226 SAME, 33 BSS, 220 LOCAL, 14 split. No zero stand-in with 
 
 **After (b3port16):** 301 rows: 4 DIFFERS? (the comment-above false positives), 1 UNKNOWN, 3 DYNINIT, 5 PORTVAL,
 1 FILLED (g_boostCfgPath, the two-objects-one-name case: filled from 0x3EC080), 92 SAME, 14 BSS, 181 LOCAL; 7
-split (kBarSlide 0x570C8C: a symbols.csv-only static in promptbox.cpp and a commented one in messagebox.cpp,
+split (kBarSlide 0x570C8C: a symbols.csv-only static in messagebox.cpp and a commented one in profilemessagebox.cpp,
 both read-only; kFlowMovieA/B vs kPlayMovieA/B and the port's own RenderWare defaults table: equal constants;
 s_up / s_back: function-local, overlapping only through the gap-based size). Checked: Driver Details crawl (16
 pages), a World Tour race to frame 17150.
@@ -1535,10 +1535,10 @@ widgets/recordlist.patch, made by build/agent_port16/patch_flu.py); re-score wid
 
 **For the matching project (comments / values):** src/frontend/render/barsprite.cpp `g_feBarUV` (address on the line above,
 agent 15); src/render/hudboostbar.cpp:1370 `extern float g_bfSignStyle[8];` has no address and is a second name
-for hudsigns.cpp's `s_signStyle[0]` (0x54F510); promptbox.cpp:263-265 kRowWindow / kRowWindowInv / kHoldInv
+for hudsigns.cpp's `s_signStyle[0]` (0x54F510); messagebox.cpp:263-265 kRowWindow / kRowWindowInv / kHoldInv
 have no address comments (0x570D04 / 0x570CD4 / 0x570C88) and wrong values (0.1 / ~10 / 2.5); the online text boxes
 above (x = 320, not 0); the comment-above statics (put each object's own address on its line: online/newsandterms.cpp and
-eatos.cpp s_boxPos, gamefilter.cpp kRowChoices0, aftertouchicon.cpp s_boostVerts, eatos.cpp s_monthIds 0x392D28);
+accountdetails.cpp s_boxPos, gamefilter.cpp kRowChoices0, aftertouchicon.cpp s_boostVerts, accountdetails.cpp s_monthIds 0x392D28);
 symbols.csv `s_helpAnchor` 0x405188 (512, 96) vs the src comment 0x405180 (64, 304), which the XBE confirms;
 symbols.csv `kPanelX` 0x570E28 is onscreenkeyboard.cpp's, medalprogress.cpp's is 0x57119C.
 

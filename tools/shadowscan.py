@@ -2,8 +2,8 @@
 TU (its src or its harness files) reaches that address under ANOTHER name, so callers using the other name bind to
 a driver stand-in or to an unresolved opaque call instead of the real body.
 
-esc569: src/vehicle/surfaces.cpp defined UnlinkSlot 0x111BD0 as `func_00111BD0` while surfaces.h and both callers
-said UnlinkSlot, which harness/vehicle/surfaces.drv.cpp defined as an opaque stand-in: renaming the definition and
+esc569: src/vehicle/entitytable.cpp defined UnlinkSlot 0x111BD0 as `func_00111BD0` while entitycontacts.h and both callers
+said UnlinkSlot, which harness/vehicle/entitytable.drv.cpp defined as an opaque stand-in: renaming the definition and
 deleting the stand-in took RetireFinishedSlots 0x111850 from 8 to MATCH.
 
 For every `// FUNCTION: 0x<va>` definition in src/ the tool collects the other names the TU gives that address:

@@ -123,7 +123,7 @@ __declspec(noinline) void __stdcall D3D::DestroyResource(D3DResource *res)
     g_d3dFree(res, 0x24800000);
 }
 extern int g_2dModeB;                           // 0x4A1B60
-bool g_2dState8F;                        // 0x4A1B98 (state2d.cpp)
+bool g_2dZTest;                        // 0x4A1B98 (state2d.cpp)
 extern D3DVIEWPORT8 g_2dViewport;
 // 0x1C17A0: this=EDI
 void CGt2dScene::SaveRect()

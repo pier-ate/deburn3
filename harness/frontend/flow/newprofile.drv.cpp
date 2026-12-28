@@ -53,8 +53,8 @@ void FeProfileNameConfirm(CB3MyBurnoutProfileCreateNewPage *screen)
     W4A_NEEDS_ALIGNED();
     g_clob();
 }
-// 0x7DBD0 FeProfileMenuKey: key=EAX, screen=ECX.
-void FeProfileMenuKey(CB3MyBurnoutProfileCreateNewPage *screen, int key)
+// 0x7DBD0 ProcessNewProfileCardEvent: key=EAX, screen=ECX.
+void ProcessNewProfileCardEvent(CB3MyBurnoutProfileCreateNewPage *screen, int key)
 {
     g_sink[6] = key;
     g_sink[7] <<= (int)screen;
@@ -82,4 +82,4 @@ extern "C" __declspec(dllexport) void HarnessEntry(int msg, int b, int c)
     CState *s = &g_state398;
     s->OnMessage(msg, 0, b, c);
 }
-#include "noticechoice.state.cpp"
+#include "training.state.cpp"

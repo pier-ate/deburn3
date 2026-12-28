@@ -11,7 +11,7 @@
 #include "screen_standins.h"
 #define P23_ICONSETUP
 #include "p23_standins.h"
-#include "frontend/felobby.h"
+#include "frontend/carpictures.h"
 #include "core/textbank.h"
 
 extern struct CFeHelpText g_feHelp;  // 0x0046889C

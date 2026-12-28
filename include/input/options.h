@@ -1,12 +1,12 @@
 // The game options the player can change (g_game+0x7000 = 0x004AE1A0, 0x40 bytes), and the functions that reset and apply them
-// (src/input/options.cpp). CB3Game's `padSwitch` at +0x702C (game/raceobj.h) is this object's `rumble[4]`.
+// (src/input/options.cpp). CB3Game's `padRumble` at +0x702C (game/raceobj.h) is this object's `rumble[4]`.
 #ifndef INPUT_OPTIONS_H
 #define INPUT_OPTIONS_H
 
 struct CGameOptions
 {
     unsigned char  songFlags[0x2C];          // 0x00 reset to 0x0F (eleven dwords, rep stosd)
-    bool           rumble[4];           // 0x2C per pad (front end's padSwitch; copied to
+    bool           rumble[4];           // 0x2C per pad (front end's padRumble; copied to
                                         //      g_game.input.rumbleOn by ApplySound)
     signed char    screenX;             // 0x30 screen position adjust (* 0.0075)
     signed char    screenY;             // 0x31 (* -0.0075)
@@ -20,7 +20,7 @@ struct CGameOptions
     bool           djOn;                // 0x39 the DJ talks; off sets g_djOff and lets the song repeat
     bool           customSoundtrack;    // 0x3A
     bool           takedownCamera;      // 0x3B
-    char           m_3c;
+    char           autoImpactTime;
     bool           chaseView1;          // 0x3D probably: view of player 1, 2 behind the car or 5 (0x4D075C)
     bool           chaseView2;          // 0x3E probably: the same for player 2 (0x4D13AC)
     char           autosave;            // 0x3F

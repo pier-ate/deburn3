@@ -33,7 +33,7 @@ extern const CConstVector kXAxis, kYAxis, kZAxis;       // 0x003F8110, 0x003F812
 #include "app/racetask.h"
 #include "app/feloadtask.h"
 #include "frontend/screenmgr.h"
-#include "frontend/felobby.h"
+#include "frontend/carpictures.h"
 #include "frontend/widgetmgr.h"         // g_widgetMgr.m_carView.m_slotB
 #include "audio/musicplayer.h"
 #include "game/raceobj.h"

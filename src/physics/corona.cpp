@@ -121,7 +121,7 @@ extern const SFxSteamKind kFxSteamKinds[26] = {                      // 0x003A36
     { 20, 12.0f, 0.8f, 0.25f, 1.5f, 0.1f, 1.0f, 0.0f, 0.2f, 0.6f, 0.9f, 1.0f, 0.0f, 1.0f },
 };   // 0x003A3648
 #pragma comment(linker, "/alternatename:?g_fxSteamKinds@@3PAUSFxSteamKind@@A=?kFxSteamKinds@@3QBUSFxSteamKind@@B")
-// What a wheel throws up on each kind of ground (g_fxSurfaceKinds); g_surfaceNames in vehicle/surfaces.cpp names the kinds.
+// What a wheel throws up on each kind of ground (g_fxSurfaceKinds); g_surfaceNames in vehicle/entitytable.cpp names the kinds.
 extern const SFxSurfaceKind kFxSurfaceKinds[40] = {                  // 0x003A3BF8
     { 1.0f, 0.0f, 0.0f, 26, 0, 0, 0 }, { 1.0f, 0.0f, 0.0f, 26, 1, 1, 1 }, { 1.0f, 0.0f, 0.0f, 26, 1, 1, 2 },
     { 1.0f, 0.1f, 0.0f, 26, 1, 1, 3 }, { 0.5f, 0.1f, 1.0f, 7, 0, 0, 4 }, { 0.0f, 0.1f, 1.0f, 7, 0, 0, 5 },
@@ -641,8 +641,8 @@ struct SFxWobbleView
     float         m_wobbleA, m_wobbleB, m_time, m_dt;                   // +0x64570..+0x6457C
 };
 
-// A car body's box (SCarBody::boxMax and boxMin): lo is the largest corner, hi the smallest.
-struct SFxBodyBox { CVec4 lo, hi; };
+// A car body's box (SCarBody::boxMax and boxMin): max is the largest corner, min the smallest.
+struct SFxBodyBox { CVec4 max, min; };
 
 static __forceinline void FxSetRange(SFxRandRange &r, const CVec4 &lo, const CVec4 &hi)
 {
@@ -748,7 +748,7 @@ void CB3EffectsManager::Render(int view)
     }
 }
 
-// The effects manager as FxWheelLineSparks reads it.
+// The effects manager as FxWreckedCarSmoke reads it.
 struct SFxLineFx
 {
     char     pad00[0x6457C];
@@ -757,10 +757,10 @@ struct SFxLineFx
     char     flags[1];                  // +0x64588 the part of a puff carried over to the next frame, one byte per point
 };
 
-// FUNCTION: 0x0017fb10 FxWheelLineSparks
+// FUNCTION: 0x0017fb10 FxWreckedCarSmoke
 // Smoke, not sparks: what a racer's car that is almost wrecked trails while it still drives. A local player's car smokes from
 // both sides of the front and the middle of the rear of its box, any other from its model's steam points.
-void __stdcall FxWheelLineSparks(CB3EffectsManager *fxArg, SFxCrashCarEx *carArg)
+void __stdcall FxWreckedCarSmoke(CB3EffectsManager *fxArg, SFxCrashCarEx *carArg)
 {
     // Must have no CONV_STACK on the parameters.
     SFxLineFx *fx = (SFxLineFx *)fxArg;
@@ -828,7 +828,7 @@ void __stdcall FxWheelLineSparks(CB3EffectsManager *fxArg, SFxCrashCarEx *carArg
     }
 }
 
-// The effects manager as SpawnCrashSmokeTrail and others read it.
+// The effects manager as SpawnWreckedSparkTrail and others read it.
 struct SFxTrailFx
 {
     char     pad00[0x64558];
@@ -838,27 +838,27 @@ struct SFxTrailFx
     float    m_dt;                                                   // +0x6457C
 };
 
-// FUNCTION: 0x0017fff0 SpawnCrashSmokeTrail
+// FUNCTION: 0x0017fff0 SpawnWreckedSparkTrail
 // Sparks, not smoke: what the rear of a local player's almost wrecked car strikes from the road above 20 mph, more of them the
 // faster it drives. They start in a row across the lower rear edge of the car and take most of its velocity along.
-void __stdcall SpawnCrashSmokeTrail(CB3EffectsManager *fxArg, SFxCrashCarEx *car)
+void __stdcall SpawnWreckedSparkTrail(CB3EffectsManager *fxArg, SFxCrashCarEx *car)
 {
     SFxTrailFx *fx = (SFxTrailFx *)fxArg;
     if (1 == car->driverKind) {
         if (car->racer->progress.crashing)
             return;
         // Must be constants of the function (as in five more functions of this file: 0x3B03E4-0x3B0408).
-        static const float kSmokeMinSpeed = 8.938889f;      // 0x003B0408 krLowSparkMaxSpeed's value, 20 mph
-        static const float kSmokeMaxSpeed = 62.572224f;     // 0x003B0404 140 mph
-        static const float kSmokeMaxRate = 210.0f;          // 0x003B0400
+        static const float kSparkMinSpeed = 8.938889f;      // 0x003B0408 krLowSparkMaxSpeed's value, 20 mph
+        static const float kSparkMaxSpeed = 62.572224f;     // 0x003B0404 140 mph
+        static const float kSparkMaxRate = 210.0f;          // 0x003B0400
         float speed = car->vel.w;
-        if (kSmokeMinSpeed > speed)
+        if (kSparkMinSpeed > speed)
             return;
         float k;
-        if (kSmokeMaxSpeed > speed)
-            k = (speed - kSmokeMinSpeed) * 1.6780609f + 120.0f;
+        if (kSparkMaxSpeed > speed)
+            k = (speed - kSparkMinSpeed) * 1.6780609f + 120.0f;
         else
-            k = kSmokeMaxRate;
+            k = kSparkMaxRate;
         CMatrix m;
         float n = fx->m_dt * k;
         CVec4 p;
@@ -935,8 +935,8 @@ void SFxCrashCarEx::UpdateEffects(CB3EffectsManager *fx)
         SpawnExhaustSmoke(racer, fx, &pts);
     // carHealth < 0.1f (0x3A69C4); must be the intrinsic compare, not a plain `<`.
     if (_mm_comigt_ss(_mm_set_ss(kTenth), _mm_set_ss(racer->progress.carHealth))) {
-        FxWheelLineSparks(fx, this);
-        SpawnCrashSmokeTrail(fx, this);
+        FxWreckedCarSmoke(fx, this);
+        SpawnWreckedSparkTrail(fx, this);
     }
 }
 
@@ -1412,7 +1412,7 @@ struct SFxSparkKind
     float density;                      // +0x04 particles per metre
     float m08;                          // +0x08
     float m0c, m10, m14, m18, m1c;      // +0x0C
-    float m20, m24, sizeMin, sizeMax, m30, m34; // +0x20
+    float m20, m24, opacityMin, opacityMax, m30, m34; // +0x20
 };
 // FUNCTION: 0x00181a80 SpawnSparksAlongLine
 // Lays smoke, dust or fire (not sparks) along the way that something went this frame: 8 particles at most, their number from the
@@ -1459,10 +1459,10 @@ void __stdcall SpawnSparksAlongLine(int kind, CB3EffectsManager *fxArg, const CV
     CVec4 vh;                           // a quarter of the dragged velocity
     {
         CVec4 hi, lo;
-        hi.x = def->sizeMax * width;
+        hi.x = def->opacityMax * width;
         hi.y = def->m18;
         hi.z = def->m24;
-        lo.x = def->sizeMin * width;
+        lo.x = def->opacityMin * width;
         lo.y = 0.0f - def->m18;
         lo.z = def->m20;
         rsize.base = lo;
@@ -1559,9 +1559,9 @@ void __stdcall SpawnSparksAlongLine(int kind, CB3EffectsManager *fxArg, const CV
 
 // FUNCTION: 0x001820d0 FxSpawnSteam
 // About k particles of a kind at one place, a little random; *tbl carries the rest over to the next call. Each takes a share of
-// a velocity between zeroA and zeroB, plus the kind's random one. `intensity` scales their opacity, `zero` puts them in even
+// a velocity between minVelocity and maxVelocity, plus the kind's random one. `intensity` scales their opacity, `zero` puts them in even
 // when the ring is full, `one` also gives the second ring its share.
-void __stdcall FxSpawnSteam(int kind, CB3EffectsManager *fx, const CVec4 *pos, const CVec4 *zeroA, const CVec4 *zeroB, float k,
+void __stdcall FxSpawnSteam(int kind, CB3EffectsManager *fx, const CVec4 *pos, const CVec4 *minVelocity, const CVec4 *maxVelocity, float k,
                             const SFxPoints *lighting, float intensity, unsigned char *tbl, bool zero, bool one)
 {
     const SFxSteamKind *def = &g_fxSteamKinds[kind];
@@ -1587,10 +1587,10 @@ void __stdcall FxSpawnSteam(int kind, CB3EffectsManager *fx, const CVec4 *pos, c
     if (tbl)
         *tbl = (unsigned char)(frac * 255.99f);
     CVec4 hi, lo;
-    hi.x = def->sizeMax * intensity;
+    hi.x = def->opacityMax * intensity;
     hi.y = def->m18;
     hi.z = def->m24;
-    lo.x = def->sizeMin * intensity;
+    lo.x = def->opacityMin * intensity;
     lo.y = 0.0f - def->m18;
     lo.z = def->m20;
     SFxRandRange rsize;
@@ -1607,10 +1607,10 @@ void __stdcall FxSpawnSteam(int kind, CB3EffectsManager *fx, const CVec4 *pos, c
     rjit.base = c;
     rjit.scale.v = _mm_sub_ps(d.v, c.v);
     CVec4 za;
-    za = *zeroA;
+    za = *minVelocity;
     SFxRandRange rvel;
     rvel.base = za;
-    rvel.scale.v = _mm_sub_ps(zeroB->v, za.v);
+    rvel.scale.v = _mm_sub_ps(maxVelocity->v, za.v);
     CVec4 e, f;
     e.x = lighting->b;
     e.y = 1.0f;
@@ -1690,10 +1690,10 @@ void __stdcall FxSpawnGlass(int kind, unsigned char *tbl, CB3EffectsManager *fx,
         rvel.base = hv;
         rvel.scale.v = _mm_sub_ps(w.v, hv.v);
     }
-    float lo = def->sizeMin * intensity;
+    float lo = def->opacityMin * intensity;
     SFxFloatRange rsize;
     rsize.base = lo;
-    rsize.scale = def->sizeMax * intensity - lo;
+    rsize.scale = def->opacityMax * intensity - lo;
     CVec4 e, f;
     e.x = def->m18;
     e.y = def->m24;
@@ -2049,27 +2049,27 @@ void __stdcall FxBodyPartBurst(CB3EffectsManager *fx, const CVec4 *pos, const CV
 }
 
 // What a prop is made of, for its sound and its sparks (EPropSound: 3 a metal box, 5 a metal barrier, 6 a signpost).
-static __forceinline int CueKind(const CCueCar *car)
+static __forceinline int PropKind(const CCollidingBody *car)
 {
-    return g_cueTable[car->m_cueFlags[2]];
+    return g_propKinds[car->m_prop[2]];
 }
 
 // ---- 0x1839E0: the effects' per-frame hit update ----
 // The slots of the entity table (CEntitySlot, vehicle/entitytable.h, 0x30 each) as this pass reads them: kind of entity, dead
 // flag, the entity at +0xC: a car, but also a prop (6) or a loose part (7).
-struct SFxHitSlot { signed char type; char dead; char pad02[0x0A]; CCueCar *car; char pad10[0x20]; };
-// The contacts between two entities in this frame (0x30 each = CTrackCue): the two slots at +0x24/+0x28, live flag +0x2C.
-struct SFxCueSlot { char pad00[0x24]; SFxHitSlot *a; SFxHitSlot *b; bool live; char pad2D[3]; };
-#define g_fxCueSlots IN_OBJECT(g_world, 0x1235a0, SFxCueSlot (*)[])  // 0x00731FA0
+struct SFxHitSlot { signed char type; char dead; char pad02[0x0A]; CCollidingBody *car; char pad10[0x20]; };
+// The contacts between two entities in this frame (0x30 each = CCollidingPair): the two slots at +0x24/+0x28, live flag +0x2C.
+struct SFxCollidingPair { char pad00[0x24]; SFxHitSlot *a; SFxHitSlot *b; bool live; char pad2D[3]; };
+#define g_fxCollidingPairs IN_OBJECT(g_world, 0x1235a0, SFxCollidingPair (*)[])  // 0x00731FA0
 #define g_fxContactCount IN_OBJECT(g_world, 0x1265a0, int *)  // 0x00734FA0
 #define g_fxHitSlots IN_OBJECT(g_world, 0x3c980, SFxHitSlot (*)[])  // 0x0064B380
 #define g_numEntities IN_OBJECT(g_world, 0x59480, int *)  // 0x00667E80
 #define g_fxBurstReqs IN_OBJECT(g_world, 0x1265c0, SFxBurstReq (*)[20])  // 0x00734FC0
-void __stdcall FxRacerEffects(CCueCar *car, CB3EffectsManager *fx, bool player);   // 0x185360
+void __stdcall FxRacerEffects(CCollidingBody *car, CB3EffectsManager *fx, bool player);   // 0x185360
 void FxTrailSparks(CB3EffectsManager *fx, SCarBody *car);
 void __stdcall FxScrapeSparks(CB3EffectsManager *fxArg, SCarBody *car);
-void __stdcall FxHitContact(CB3EffectsManager *fx, CTrackCue *cue);
-void __stdcall FxSlidingCar(CB3EffectsManager *fxArg, CCueCar *carArg);
+void __stdcall FxHitContact(CB3EffectsManager *fx, CCollidingPair *pair);
+void __stdcall FxSlidingCar(CB3EffectsManager *fxArg, CCollidingBody *carArg);
 void __stdcall FxBurstRequest(CB3EffectsManager *fx, SFxBurstReq *req);
 
 // FUNCTION: 0x001839e0 ?FxUpdateContacts@@YGXPAUCB3EffectsManager@@@Z
@@ -2080,17 +2080,17 @@ void __stdcall FxBurstRequest(CB3EffectsManager *fx, SFxBurstReq *req);
 void __stdcall FxUpdateContacts(CB3EffectsManager *fx)
 {
     CONV_STACK(fx);
-    SFxCueSlot *c = g_fxCueSlots;
+    SFxCollidingPair *c = g_fxCollidingPairs;
     for (int contacts = g_fxContactCount; contacts; contacts--) {
         if (c->live && !c->a->dead && !c->b->dead)
-            FxHitContact(fx, (CTrackCue *)c);
+            FxHitContact(fx, (CCollidingPair *)c);
         c++;
     }
     SFxHitSlot *s = g_fxHitSlots;
     for (int n = g_numEntities; n; n--) {
         // s->type must be read at every use, not kept in a local.
         if ((s->type == 2 || s->type == 0 || s->type == 1 || s->type == 4 || s->type == 6 || s->type == 7) && !s->dead) {
-            CCueCar *car = s->car;
+            CCollidingBody *car = s->car;
             if (((SCarBody *)car)->contactKind) {
                 switch (s->type) {
                 case 2:
@@ -2104,7 +2104,7 @@ void __stdcall FxUpdateContacts(CB3EffectsManager *fx)
                     FxSlidingCar(fx, car);
                     break;
                 case 6:
-                    ((SFxHitCar *)car)->HitSound(fx, CueKind(car));
+                    ((SFxHitCar *)car)->HitSound(fx, PropKind(car));
                     break;
                 case 7: {
                     unsigned char state = *(unsigned char *)&car->m_partKind;
@@ -2159,7 +2159,7 @@ static __forceinline void FxImpactSpray(int kind, SCarBody *car, void *arg, cons
 }
 
 // The sound of a loose car part (`car`) that something hit: a wheel (0), a piece of a truck's load (2) or a body part.
-static __forceinline void HitCarSound(CCueCar *car, const float &t)
+static __forceinline void HitCarSound(CCollidingBody *car, const float &t)
 {
     unsigned char state = *(unsigned char *)&car->m_partKind;
     if (state == 0)
@@ -2206,17 +2206,17 @@ struct SFxPhysicsFlag
     unsigned char m_fullPhysics;        // +0x1550
 };
 
-// FUNCTION: 0x00183bd0 ?FxHitContact@@YGXPAUCB3EffectsManager@@PAUCTrackCue@@@Z
+// FUNCTION: 0x00183bd0 ?FxHitContact@@YGXPAUCB3EffectsManager@@PAUCCollidingPair@@@Z
 // The effect of one contact between two entities, by their kinds (p has the lower one). A racer's car (0 to 2) against another
 // one: FxHitCars; against traffic (3, 4): FxHitEffects; against a loose prop (6) or part (7): FxImpact, and the part's sound. A
 // loose prop against a loose part: only the part's sound. Then the sound of the contact itself. Cars that are not simulated in
 // full here, and racers whose crash is over, do nothing at all.
-void __stdcall FxHitContact(CB3EffectsManager *fx, CTrackCue *cue)
+void __stdcall FxHitContact(CB3EffectsManager *fx, CCollidingPair *pair)
 {
-    CCueEmitter *b = cue->m_b;
+    CCollidingSlot *b = pair->m_b;
     signed char tb = b->m_type;
-    CCueEmitter *a = cue->m_a;
-    CCueEmitter *p, *s;
+    CCollidingSlot *a = pair->m_a;
+    CCollidingSlot *p, *s;
     if (a->m_type < tb) {
         p = a;
         s = b;
@@ -2249,19 +2249,19 @@ void __stdcall FxHitContact(CB3EffectsManager *fx, CTrackCue *cue)
         case 2:
             if (((SCarBody *)s->m_car)->racer->progress.stoppedCrashing != 0)
                 return;
-            CallFxHitCars((const SFxHitSrcB *)cue, pc, fx, (SCarBody *)s->m_car);
+            CallFxHitCars((const SFxHitSrcB *)pair, pc, fx, (SCarBody *)s->m_car);
             break;
         case 3:
         case 4:
-            CallFxHitEffects((const SFxHitSrc *)cue, pc, fx, (SFxHitEnt *)s);
+            CallFxHitEffects((const SFxHitSrc *)pair, pc, fx, (SFxHitEnt *)s);
             break;
         case 5:
             break;
         case 6:
-            FxImpact(pc, fx, (const CPlayerCar *)s->m_car, &cue->m_pos, CueKind(s->m_car));
+            FxImpact(pc, fx, (const CPlayerCar *)s->m_car, &pair->m_pos, PropKind(s->m_car));
             break;
         case 7:
-            FxImpactBody(pc, fx, (const CPlayerCar *)s->m_car, &cue->m_pos, 8);
+            FxImpactBody(pc, fx, (const CPlayerCar *)s->m_car, &pair->m_pos, 8);
             HitCarSound(s->m_car, s->m_car->m_hitStrength);
             break;
         default:
@@ -2276,24 +2276,24 @@ void __stdcall FxHitContact(CB3EffectsManager *fx, CTrackCue *cue)
     case 6:
         switch (s->m_type) {
         case 6: {
-            float t = cue->m_t;
+            float t = pair->m_t;
             break;
         }
         case 7:
-            HitCarSound(s->m_car, cue->m_t);
+            HitCarSound(s->m_car, pair->m_t);
             break;
         default:
             break;
         }
         break;
     case 7: {
-        float t = cue->m_t;
+        float t = pair->m_t;
         break;
     }
     default:
         break;
     }
-    g_trackAudio.PlayCue(cue);
+    g_trackAudio.DealWithObjectObjectCollision(pair);
 }
 
 // CInput::JoltSmall / JoltLarge as the game expands them (header inlines; src/input/menuinput.cpp).
@@ -2638,17 +2638,17 @@ void SFxCrashCarEx::DoBurningSparks(CB3EffectsManager *fxArg, SFxPoints pts)
     if (count <= 0)
         return;
     SFxBodyBox box;                     // must be one struct
-    box.lo = car->boxMax;
-    box.hi = car->boxMin;
+    box.max = car->boxMax;
+    box.min = car->boxMin;
     // The z offset must come first, and the x offset must be built from a float of its own.
-    CVec4 offsetZ = m->row[2] * box.hi.z;
-    float hx = box.hi.x;
+    CVec4 offsetZ = m->row[2] * box.min.z;
+    float hx = box.min.x;
     CVec4 offsetX;
     offsetX.v = _mm_mul_ps(m->row[0].v, _mm_load1_ps(&hx));
     CVec4 center = Vec4Add(Vec4Add(m->row[3], offsetX), offsetZ);
     CVec4 r0, r2;
-    r0 = m->row[0] * (box.lo.x - box.hi.x);
-    r2 = m->row[2] * (box.lo.z - box.hi.z);
+    r0 = m->row[0] * (box.max.x - box.min.x);
+    r2 = m->row[2] * (box.max.z - box.min.z);
     center += Vec4Add(r0, r2) * 0.5f;
     r0 = r0 * life;
     r2 = r2 * life;
@@ -2749,7 +2749,7 @@ static __forceinline void FxCarWorldRumble(float amount, int player)
 // FUNCTION: 0x00185360 FxRacerEffects
 // The body of a racer's car touches the ground or a wall in this frame (not the wheels: FxWheelEffect). player: a local player's
 // car. The steps: a scrape mark, smoke and dust, grit, sparks, debris, the sound, the controller's jolt.
-void __stdcall FxRacerEffects(CCueCar *carArg, CB3EffectsManager *fx, bool player)
+void __stdcall FxRacerEffects(CCollidingBody *carArg, CB3EffectsManager *fx, bool player)
 {
     static float g_fxSkidStep = 1.0f;           // 0x0041A528 (.data): max distance between scrape marks
     static float g_fxRumbleRoll = 20.0f;        // 0x0041A524 m/s into the surface for the full jolt
@@ -2907,11 +2907,11 @@ static __forceinline float FxRandAt(CRandom &rng)
     return (float)(unsigned)rng.a * g_breakerRandScale;
 }
 
-// FUNCTION: 0x00186030 ?FxSlidingCar@@YGXPAUCB3EffectsManager@@PAUCCueCar@@@Z
+// FUNCTION: 0x00186030 ?FxSlidingCar@@YGXPAUCB3EffectsManager@@PAUCCollidingBody@@@Z
 // FxRacerEffects for a crashed traffic car: smoke, then dirt or light dust by the ground, dark grit after a hard hit, sparks and
 // the sound. The scrape mark is practically never laid: k is the distance of one frame, yet it is compared with 12 m/s (and V
 // below is the way of one frame too), probably a mistake of the original.
-void __stdcall FxSlidingCar(CB3EffectsManager *fxArg, CCueCar *carArg)
+void __stdcall FxSlidingCar(CB3EffectsManager *fxArg, CCollidingBody *carArg)
 {
     SCarBody *car = (SCarBody *)carArg;
     SFxTrailFx *fx = (SFxTrailFx *)fxArg;
@@ -3126,7 +3126,7 @@ void __stdcall FxCrashSparks(SCarBody *car, CB3EffectsManager *fx, const CVec2 *
 
 // FUNCTION: 0x00186e70 ?FxBurstRequest@@YGXPAUCB3EffectsManager@@PAUSFxBurstReq@@@Z
 // The burst when a player takes a pickup of a crash event: 100 sparks at its place, in a colour by its kind (EPickupKind,
-// world/worldenv.h), that fly along with the player's car.
+// world/eventdata.h), that fly along with the player's car.
 void __stdcall FxBurstRequest(CB3EffectsManager *fx, SFxBurstReq *req)
 {
     CVec4 pos = req->rec->pos;
@@ -3350,7 +3350,7 @@ void __stdcall FxGlowStreak(const CVec4 *a, const CVec4 *b, SFxGlowOwner *owner,
 // Must be vectors with a constructor, in the order of the addresses. Nothing reads the three g_unread vectors.
 #include "core/vec4init.h"
 extern CVec4F g_unread416160, g_unread416170, g_fxAxisY;
-CVec4F g_unread416160(491.15646f, 721.33453f, 551.7273f, 301.12344f); // 0x00416160 (this and the next are in world/pickups.cpp too)
+CVec4F g_unread416160(491.15646f, 721.33453f, 551.7273f, 301.12344f); // 0x00416160 (this and the next are in world/eventdata.cpp too)
 CVec4F g_unread416170(8388608.0f, 8388608.0f, 8388608.0f, 8388608.0f); // 0x00416170
 CVec4F g_fxAxisY(0.0f, 1.0f, 0.0f, 0.0f);           // 0x00416180
 CVec4F g_fxHitShift(0.0f, 0.5f, 0.0f, 0.0f);             // 0x00416190
@@ -3459,21 +3459,21 @@ void SFxHitCar::SpawnBodyScrapeSparks(int fxArg, const void *tblArg)
         hh = 0.0f;
     float best = 1000.0f;
     SFxBodyBox box;                     // must be one struct, with `face` set between its corners
-    box.lo.v = car->boxMax.v;
+    box.max.v = car->boxMax.v;
     int face = 0;
-    box.hi.v = car->boxMin.v;
+    box.min.v = car->boxMin.v;
     const CMatrix &inv = car->invMatrix;
     CVec4 L;
     L = TransformPoint(inv, A);         // must be assigned, not constructed
 #define FX_PLANE(k) (*(const CVec4 *)&((SFxConstructView *)f)->dirs[k])   // must go through f at each use
     float D[6], E[6];
     FxPlaneDots(D, L, &FX_PLANE(0));
-    E[1] = Abs(box.lo.x);               // must be Abs, not fabsf
-    E[0] = Abs(box.hi.x);
-    E[2] = Abs(box.lo.y);
-    E[3] = Abs(box.hi.y);
-    E[4] = Abs(box.lo.z);
-    E[5] = Abs(box.hi.z);
+    E[1] = Abs(box.max.x);               // must be Abs, not fabsf
+    E[0] = Abs(box.min.x);
+    E[2] = Abs(box.max.y);
+    E[3] = Abs(box.min.y);
+    E[4] = Abs(box.max.z);
+    E[5] = Abs(box.min.z);
     for (int i = 0; i < 6; i++) {
         if (D[i] > 0.0f) {
             float dd = Abs(D[i] - E[i]);
@@ -3492,39 +3492,39 @@ void SFxHitCar::SpawnBodyScrapeSparks(int fxArg, const void *tblArg)
     switch (face) {
     // Must stay six separate arms, each with its fixed coordinate in a local.
     case 0: {
-        float x = box.hi.x;
-        S1.x = x; S1.y = L.y; S1.z = box.hi.z;
-        S2.x = x; S2.y = L.y; S2.z = box.lo.z;
+        float x = box.min.x;
+        S1.x = x; S1.y = L.y; S1.z = box.min.z;
+        S2.x = x; S2.y = L.y; S2.z = box.max.z;
         break;
     }
     case 1: {
-        float x = box.lo.x;
-        S1.x = x; S1.y = L.y; S1.z = box.hi.z;
-        S2.x = x; S2.y = L.y; S2.z = box.lo.z;
+        float x = box.max.x;
+        S1.x = x; S1.y = L.y; S1.z = box.min.z;
+        S2.x = x; S2.y = L.y; S2.z = box.max.z;
         break;
     }
     case 2: {
-        float y = box.lo.y;
-        S1.x = L.x; S1.y = y; S1.z = box.hi.z;
-        S2.x = L.x; S2.y = y; S2.z = box.lo.z;
+        float y = box.max.y;
+        S1.x = L.x; S1.y = y; S1.z = box.min.z;
+        S2.x = L.x; S2.y = y; S2.z = box.max.z;
         break;
     }
     case 3: {
-        float y = box.hi.y;
-        S1.x = L.x; S1.y = y; S1.z = box.hi.z;
-        S2.x = L.x; S2.y = y; S2.z = box.lo.z;
+        float y = box.min.y;
+        S1.x = L.x; S1.y = y; S1.z = box.min.z;
+        S2.x = L.x; S2.y = y; S2.z = box.max.z;
         break;
     }
     case 4: {
-        float z = box.lo.z;
-        S1.x = box.hi.x; S1.y = L.y; S1.z = z;
-        S2.x = box.lo.x; S2.y = L.y; S2.z = z;
+        float z = box.max.z;
+        S1.x = box.min.x; S1.y = L.y; S1.z = z;
+        S2.x = box.max.x; S2.y = L.y; S2.z = z;
         break;
     }
     case 5: {
-        float z = box.hi.z;
-        S1.x = box.hi.x; S1.y = L.y; S1.z = z;
-        S2.x = box.lo.x; S2.y = L.y; S2.z = z;
+        float z = box.min.z;
+        S1.x = box.min.x; S1.y = L.y; S1.z = z;
+        S2.x = box.max.x; S2.y = L.y; S2.z = z;
         break;
     }
     }

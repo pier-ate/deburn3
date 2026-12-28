@@ -17,7 +17,7 @@ peers, and takedawn's must never join ours.
 - **Lobby: EA's prebuilt "Aries" lobby library** (DirtySock family, non-LTCG region 0x210710-0x2276E9;
   decompiled since then, `src/eaonline/`).
   - `CLobbyClient::ConnectToServer` 0x1BA970 connects to `xblburnout05.ea.com`, port 0x5532
-    (`src/frontend/online/xblserver.cpp`).
+    (`src/frontend/online/connecting.cpp`).
   - Requests and answers are tagged text records: `NAME=`, `PORT=`, `TIME=`, `USER`, `SEED`, `OPPART%d`, ...
   - `CNetSession::ParseLobbyAddress` 0xFD760 turns the host's dotted address from the lobby into `g_lobbyAddr`.
 - **Features tied to EA's services:**

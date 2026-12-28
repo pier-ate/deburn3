@@ -78,7 +78,7 @@ def own_paths(b, changed, tus=None):
             blocks.append(cur)
         # a foreign attribution also covers the wrapped lines after it, up to a blank line, a list item or a new
         # SECTION: heading (esc347: "Other agents' modified files seen in the tree (not mine): src/a.cpp," then
-        # "src/vehicle/surfaces.cpp, ..." on the next line staged esc348's mid-edit files)
+        # "src/vehicle/entitytable.cpp, ..." on the next line staged esc348's mid-edit files)
         keep, carry = [], False
         for b in blocks:
             first = b[0]
@@ -182,7 +182,7 @@ def main():
             continue
         both = mine & own_paths(b, changed)
         # another in-flight batch's own TUs are its half-finished work: never stage them for this batch, even when
-        # this batch's report names them (p489 named eatos.cpp, p490's TU, and committed p490's partial edits)
+        # this batch's report names them (p489 named accountdetails.cpp, p490's TU, and committed p490's partial edits)
         # ... and the same for their TUs' harness files (esc157's landing committed esc158's half-written drivers,
         # picked up as stand-ins because they named one of esc157's functions)
         theirs = {p for p in both if (p in tus_of(b) or harness_tu(p) in tus_of(b))

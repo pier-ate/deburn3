@@ -19,10 +19,10 @@ struct CCarEntity
     float    m_speed;                   // +0xBC metres per second
     CVec4    m_direction;       // +0xC0 where it moves to
     char     pad0D0[0xF0 - 0xD0];
-    CVec4    m_impulse;         // +0xF0
-    CVec4    m_angImpulse;      // +0x100
-    CVec4    m_force;           // +0x110
-    CVec4    m_torque;          // +0x120
+    CVec4    m_force;         // +0xF0
+    CVec4    m_torque;      // +0x100
+    CVec4    m_impulse;           // +0x110
+    CVec4    m_angImpulse;          // +0x120
     CVec4    m_pushOut;         // +0x130 (CCarFields::m_pushOut)
     char     pad140[0x204 - 0x140];
     CMatrix *m_matrix;          // +0x204: world matrix (row 3 = position)
@@ -81,19 +81,19 @@ struct CCarEntity
     char     pad1560[0x18E0 - 0x1560];
     CVec4    m_velocity;        // +0x18E0 (player-car class, 0x4AD0 bytes)
 
-    // Header inline; out-of-line copy at 0x001064B0 (this=ESI, impulse=EAX, point on the stack).
-    void ApplyImpulse(const CVec4 &impulse, const CVec4 &point)
+    // Header inline; out-of-line copy at 0x001064B0 (this=ESI, force=EAX, point on the stack).
+    void ApplyForce(const CVec4 &force, const CVec4 &point)
     {
-        m_impulse = Vec4Add(m_impulse, impulse);
+        m_force = Vec4Add(m_force, force);
         CVec4 t;
-        TorqueAt(t, point, impulse);
-        m_angImpulse = Vec4Add(m_angImpulse, t);
+        TorqueAt(t, point, force);
+        m_torque = Vec4Add(m_torque, t);
     }
 
-    void  ApplyForce(const CVec4 &force, const CVec4 &point);
-    // 0x001205E0 (this=EAX, impulse=EDI, point on the stack, ret 4; playercarrumble.cpp): adds the impulse
-    // linearly while the car is in state 1/2 or its spin (+0xD0) and the induced torque agree in sign.
-    void  ApplyImpulseCapped(const CVec4 &impulse, const CVec4 &point);
+    void  ApplyImpulse(const CVec4 &impulse, const CVec4 &point);
+    // 0x001205E0 (this=EAX, force=EDI, point on the stack, ret 4; playercarphysics.cpp): adds the force
+    // without its torque while the car is in state 1/2 or its spin (+0xD0) and the torque agree in sign.
+    void  ApplyForceCapped(const CVec4 &force, const CVec4 &point);
     void  TorqueAt(CVec4 &out, const CVec4 &point, const CVec4 &force) const;
     // Header inline; out-of-line copy at 0x00106600 (this=ECX, return slot=EAX).
     CVec4 GetPosition() const { return m_matrix->row[3]; }

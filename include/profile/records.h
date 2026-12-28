@@ -45,7 +45,7 @@ struct STrackRecords                    // 0x230: four tables per track
 };
 struct SEventRecords                    // 0x17C
 {
-    SRecordTable times;                 // not times: the crash totals of single players
+    SRecordTable crashTotals;                 // the crash totals of single players
     SResultTable results;               // the crash totals of teams of two
 };
 

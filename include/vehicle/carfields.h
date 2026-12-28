@@ -112,10 +112,10 @@ struct CCarFieldsAfter : public CBefore
     CVec4         m_angMomentum;             // +0xE0
     // The names of these four are crossed: Integrate multiplies the first two by the time step, so they are a force and a
     // torque; the other two change the momentum at once, so they are impulses.
-    CVec4         m_impulse;        // +0xF0
-    CVec4         m_angImpulse;     // +0x100
-    CVec4         m_force;          // +0x110
-    CVec4         m_torque;         // +0x120
+    CVec4         m_force;        // +0xF0
+    CVec4         m_torque;     // +0x100
+    CVec4         m_impulse;          // +0x110
+    CVec4         m_angImpulse;         // +0x120
     CVec4         m_pushOut;            // +0x130
     CVec4         m_contactAxis;    // +0x140 the direction of the push, with m_fixedAxis
     CVec4         m_carContactPoint;            // +0x150 a point near the last contact
@@ -153,7 +153,7 @@ struct CCarFieldsAfter : public CBefore
     char          m_streamIndex;            // +0x217 index of the world streamer this car uses
     char          m_racerIndex;     // +0x218
     char          pad219[0x220 - 0x219];
-    int           m_cueFlags;            // +0x220
+    int           m_prop;            // +0x220
     float         m_endTime;        // +0x224 (-1 = none)
     char          pad228[0x2BA - 0x228];
     char          m_partKind;       // +0x2BA
@@ -182,8 +182,8 @@ struct CCarFieldsAfter : public CBefore
     char          m_1170[0x40];     // +0x1170
     char          m_scrapeEmitter[0x20];     // +0x11B0
     CMatrix       m_hullFaces[6];   // +0x11D0
-    char          m_frontFacesOn;   // +0x1350
-    char          m_allFacesOn;     // +0x1351
+    char          m_rampFacesOn;   // +0x1350
+    char          m_crashRampFacesOn;     // +0x1351
     char          m_wheelsCollided; // +0x1352
     unsigned char m_collisionOff;      // +0x1353
     signed char   m_settleFrames;   // +0x1354
@@ -280,10 +280,10 @@ struct CCarFieldsAfter : public CBefore
 
     void ZeroForces()
     {
-        m_impulse = CVec4(_mm_setzero_ps());
-        m_angImpulse = CVec4(_mm_setzero_ps());
         m_force = CVec4(_mm_setzero_ps());
         m_torque = CVec4(_mm_setzero_ps());
+        m_impulse = CVec4(_mm_setzero_ps());
+        m_angImpulse = CVec4(_mm_setzero_ps());
         m_pushOut = CVec4(_mm_setzero_ps());
     }
 };

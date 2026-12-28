@@ -66,7 +66,7 @@ struct CChaseCar
     char          pad00[0x204];
     CShotLiveEye *m_live;       // +0x204
     char          pad208[0x13F4 - 0x208];
-    CKeyObj      *m_key;        // +0x13F4
+    CRacerRoadPlace      *m_racer;        // +0x13F4
 };
 struct CLaneSeg                 // 10 bytes
 {
@@ -97,9 +97,9 @@ void CChaseState::Setup(int slot, int mode)
     m_lookHeight = 0.0f;
     m_74 = true;
     CChaseCar *car = (CChaseCar *)g_slotCars[slot].car;
-    CLaneHolder *lane = (CLaneHolder *)car->m_key->m_road;
+    CLaneHolder *lane = (CLaneHolder *)car->m_racer->m_road;
     float ang;
-    unsigned short idx = car->m_key->m_roadNode;
+    unsigned short idx = car->m_racer->m_roadNode;
     if (mode == 2) {
         if ((lane->m_table->m_segs[idx].m_type & 7) == 5)
             ang = 90.0f;

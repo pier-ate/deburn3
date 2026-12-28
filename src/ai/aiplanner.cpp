@@ -6,7 +6,7 @@
 // Words: a road segment (CRoadSeg) is one lane; "link 0 / 1" or "side" leads to the lane beside it on that side; a node's two
 // points m_a and m_b are its lane's edges on side 0 and on side 1. Where a side is counted from 1 (AILanePoint, the corner's
 // edge positions), side 1 is link 0 and side 2 is link 1. Many names are placeholders.
-#define OWN_g_pickupState            // g_pickupState belongs to this file (config/inobject_keep.txt)
+#define OWN_g_trackDataTables            // g_trackDataTables belongs to this file (config/inobject_keep.txt)
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -42,7 +42,7 @@ const float krBrakeMargin    = 1.02f;
 #include <stdlib.h>
 #include "core/conv.h"
 #include "core/maths.h"
-#include "world/worldenv.h"
+#include "world/eventdata.h"
 #include "camera/cameratuning.h"
 #include "vehicle/netsnapshot.h"
 #include "game/raceobj.h"
@@ -71,17 +71,17 @@ void CRoadSeg::GetRightVector(unsigned short node, CVec4 *out)
 {
     CONV_STACK(node);
     CVec4 v;
-    Point(node, &v);
+    GetRoadDirection(node, &v);
     *out = Vec4Cross(g_vecUp, v);
 }
 
-// The two edges of a lane at a node, as indices into the table of all road points (g_pickupState[4]).
+// The two edges of a lane at a node, as indices into the table of all road points (g_trackDataTables[4]).
 struct SRoadPtPair { unsigned short m_a, m_b; };
 
-// FUNCTION: 0x00174740 ?Point@CRoadSeg@@QAEXGPAUCVec4@@@Z
+// FUNCTION: 0x00174740 ?GetRoadDirection@CRoadSeg@@QAEXGPAUCVec4@@@Z
 // The direction of the lane at `node` (not a point), not normalised: the edge points of the second and third node ahead minus
 // those of this node and the next. A track that loops goes on at its start, an open one repeats its last pair of points.
-void CRoadSeg::Point(unsigned short node, CVec4 *out)
+void CRoadSeg::GetRoadDirection(unsigned short node, CVec4 *out)
 {
     CONV_STACK_THIS();      // none on `out`: it would change the callers' code (0x1772A0)
 #define PTS ((const SRoadPtPair *)m_track->m_points)
@@ -114,7 +114,7 @@ void CRoadSeg::Point(unsigned short node, CVec4 *out)
     }
     // Must stay uneven: this entry is indexed through the track at each use, only the next one goes through a pointer.
     const SRoadPtPair *next = PTS + node + 1;
-#define T ((const CVec4 *)g_pickupState[4])    // must be read again at each use: a local gives other code
+#define T ((const CVec4 *)g_trackDataTables[4])    // must be read again at each use: a local gives other code
     CVec4 lo = Vec4Add(Vec4Add(T[PTS[node].m_a], T[PTS[node].m_b]), T[next->m_a]);
     CVec4 hi = Vec4Add(Vec4Add(T[e0], T[e1]), T[e2]);
     *out = Vec4Sub(Vec4Add(hi, T[e3]), Vec4Add(lo, T[next->m_b]));
@@ -123,9 +123,9 @@ void CRoadSeg::Point(unsigned short node, CVec4 *out)
 }
 
 // FUNCTION: 0x00174a50
-// True when node a is at or ahead of node b, so the name says the opposite. On a loop, ahead means by less than half of it.
+// True when node a is at or ahead of node b. On a loop, ahead means by less than half of it.
 // Must stay free of stores through pointers or references: the callers' code depends on it (0x176AF0).
-bool CRoadSeg::IsBefore(unsigned short a, unsigned short b)
+bool CRoadSeg::IsAtOrAhead(unsigned short a, unsigned short b)
 {
     CRoadTrack *t = m_track;
     int half = t->m_count >> 1;
@@ -163,9 +163,9 @@ CRoadSeg *CRoadSeg::Step(unsigned short *node, int link)
     return &g_roadSegs[id];
 }
 
-// The same pair of edge points under the name that the position search uses. Its CKeyHandle is a road segment (CRoadSeg), its
-// CKeyCtx a position (CVec4).
-struct CKeySegPoints { unsigned short m_a, m_b; };
+// The same pair of edge points under the name that the position search uses. Its CRoadSegView is a road segment (CRoadSeg), its
+// CWorldPos a position (CVec4).
+struct CRoadEdgePoints { unsigned short m_a, m_b; };
 bool RoadRangeClear(unsigned char slot, unsigned short count, unsigned short start);
 
 // ONLY-MATCHING: ClearAhead for UpdateCurrentSegment 0x176290 and UpdateTarget 0x175B10. The game reads the planner's and the
@@ -226,14 +226,14 @@ void CAIPlanner::UpdateRoadDistance()
 }
 
 // FUNCTION: 0x00178aa0
-// Really a point: the one at the car's node of the spline in use (the second one when m_diverted is set). The caller weighs the
+// The point at the car's node of the spline in use (the second one when m_diverted is set). The caller weighs the
 // risk at that place.
-CVec4Raw CAIPathState::GetDirection()
+CVec4Raw CAIPathState::GetTargetPosition()
 {
     if (m_diverted) {
-        return *((const CVec4Raw *) & m_divertedDirection);
+        return *((const CVec4Raw *) & m_divertedPosition);
     }
-    return *((const CVec4Raw *) & m_direction);
+    return *((const CVec4Raw *) & m_targetPosition);
 }
 
 // FUNCTION: 0x00175190
@@ -301,7 +301,7 @@ void __stdcall AILaneRight(CAISegHolder *lane, unsigned short seg, CVec4 *out)
 {
     CRoadSeg *s = (CRoadSeg *)lane;
     CVec4 v;
-    s->Point(seg, &v);
+    s->GetRoadDirection(seg, &v);
     *out = Vec4Cross(v, g_vecUp);
 }
 
@@ -410,7 +410,7 @@ float CRoadSeg::DistanceAtNode(float t)
 
 // Adds to r what one node gives this planner's driver: nothing when it may be used, 1 when it should be avoided, 4 when it must
 // not be used. It depends on what the driver is allowed now: nodes of kind 4, and the oncoming lanes (kinds 1 and 3).
-// For the player's own car (m_kind 0) the first loop of LanesAreSideBySide adds 1 only for kind-4 nodes,
+// For the player's own car (m_kind 0) the first loop of GetLaneUseFlags adds 1 only for kind-4 nodes,
 // but its other two loops add 1 for every node, without looking at it (0x178420, 0x1784A0): checkKind.
 static __forceinline void LaneNodeFlags(unsigned &r, const CRoadNode *nd, const CAIPlanner *p, bool checkKind)
 {
@@ -436,10 +436,10 @@ static __forceinline void LaneNodeFlags(unsigned &r, const CRoadNode *nd, const 
 }
 
 // FUNCTION: 0x00178310
-// Whether this planner's driver may use the nodes from..to of this lane; the name is wrong, no lanes are compared. 0 = yes;
+// Whether this planner's driver may use the nodes from..to of this lane. 0 = yes;
 // else the sum of the bits: 4 = must not (always when node `from` is blocked), 1 = should avoid it, 2 = an open track ends
 // before `to`.
-int CRoadSeg::LanesAreSideBySide(unsigned short from, CAIPlanner *pl, unsigned short to)
+int CRoadSeg::GetLaneUseFlags(unsigned short from, CAIPlanner *pl, unsigned short to)
 {
     CONV_STACK(pl); CONV_STACK(to);
     unsigned r = 0;
@@ -467,7 +467,7 @@ int CRoadSeg::LanesAreSideBySide(unsigned short from, CAIPlanner *pl, unsigned s
 }
 
 // FUNCTION: 0x001785c0
-// As LanesAreSideBySide for the lane with the number `slot`: also 4 when there is no such lane (0xFF) or when any of the nodes
+// As GetLaneUseFlags for the lane with the number `slot`: also 4 when there is no such lane (0xFF) or when any of the nodes
 // is blocked. 0 = the driver may use it.
 // The planner must stay the first parameter (order of evaluation in the callers).
 int __stdcall RoadLaneCheck(CAIPlanner *a, unsigned char slot, unsigned short from, unsigned short to)
@@ -481,7 +481,7 @@ int __stdcall RoadLaneCheck(CAIPlanner *a, unsigned char slot, unsigned short fr
         goto none;
     if (!g_roadSegs[slot].m_track->ClearAhead(from, (unsigned short)d))
         goto none;
-    return g_roadSegs[slot].LanesAreSideBySide(from, a, to);
+    return g_roadSegs[slot].GetLaneUseFlags(from, a, to);
 none:
     return 4;
 }
@@ -543,7 +543,7 @@ bool AILaneRight2(CAILaneView *v, unsigned short i, CVec4 *out);
 float CAILaneView::SegLength(unsigned short i)
 {
     const CAILaneLink *l = m_links->m_links + i;
-    const CVec4 *pts = (const CVec4 *)g_pickupState[4];
+    const CVec4 *pts = (const CVec4 *)g_trackDataTables[4];
     CVec4 d = Vec4Sub(pts[l->m_a], pts[l->m_b]);
     d.y = 0.0f;
     return d.Length();
@@ -555,7 +555,7 @@ float CAILaneView::SegLength(unsigned short i)
 void CAIPlanner::PointAlong(unsigned short node, float dist, CVec4 *out)
 {
     const CAILaneLink *l = ((CAILaneView *)m_seg)->m_links->m_links + node;
-    const CVec4 *pts = (const CVec4 *)g_pickupState[4];
+    const CVec4 *pts = (const CVec4 *)g_trackDataTables[4];
     CVec4 a;
     a.v = pts[l->m_a].v;
     CVec4 d;
@@ -737,7 +737,7 @@ static __forceinline bool HopAlongLink(CAIPlanner *pl, SPlannerRoad &road, CRoad
 //    side of the lane's middle the driver is on), else the nearest lane that can be driven on.
 // 2. The driver may not use, or should avoid, the lane's next 8 nodes: change to the first lane it may use, looking on side 0,
 //    then on side 1.
-// 3. The car has left the node's stretch (KeyNodeFlags): one node on (bit 4) or back (bit 8). At the end of an open track it
+// 3. The car has left the node's stretch (OutsideFlags): one node on (bit 4) or back (bit 8). At the end of an open track it
 //    goes over to the lane beside it, or to the nearest one.
 // The flag `hopped` ("side 0 was taken") of step 3 is only ever set to true: the original declares it without a value, so when
 // side 0 is blocked it reads stack garbage and may skip side 1. HOPPED_FLAG keeps that for the matching build and starts it at
@@ -776,7 +776,7 @@ bool __stdcall UpdateCurrentSegment(CAIPlanner *pl)
                     // Both clear: the side of this node's lane centre the driver is on.
                     const unsigned short *w = (const unsigned short *)DriverRoadSeg(drv)->m_track->m_points
                                               + DriverRoadNode(drv) * 2;
-                    const CVec4 *P = (const CVec4 *)g_pickupState[4];
+                    const CVec4 *P = (const CVec4 *)g_trackDataTables[4];
                     CVec4 c = Vec4Add(Vec4Add(Vec4Add(P[w[0]], P[w[1]]), P[w[2]]), P[w[3]]);
                     c *= 0.25f;
                     c = Vec4Sub(drv->m_pos, c);
@@ -802,13 +802,13 @@ bool __stdcall UpdateCurrentSegment(CAIPlanner *pl)
     {
         CRoadSeg *s = road.m_seg;
         unsigned short n = road.m_node;
-        if (s->LanesAreSideBySide(n, pl, (unsigned short)(n + 8))) {
+        if (s->GetLaneUseFlags(n, pl, (unsigned short)(n + 8))) {
             if (!HopAlongLink(pl, road, road.m_seg, n, 0))
                 HopAlongLink(pl, road, road.m_seg, n, 1);
         }
     }
 
-    unsigned flags = road.m_seg->KeyNodeFlags(road.m_node, (CKeyCtx *)&carPos);
+    unsigned flags = road.m_seg->OutsideFlags(road.m_node, (CWorldPos *)&carPos);
     unsigned short next;                // must be one variable for every link's node
     if (flags & 4) {                    // the car is past the node's stretch
         CRoadSeg *s = road.m_seg;
@@ -976,7 +976,7 @@ void CAIPlanner::UpdateTarget()
     const SDriverRoad *drv = (const SDriverRoad *)m_driver;
     if (road.m_seg != drv->m_seg) {
         CRoadSeg *dseg = drv->m_seg;
-        if (!dseg->LanesAreSideBySide(drv->m_node, this, (unsigned short)(drv->m_node + 8))) {
+        if (!dseg->GetLaneUseFlags(drv->m_node, this, (unsigned short)(drv->m_node + 8))) {
             road.m_seg = dseg;
             road.m_node = drv->m_node;
             road.m_lane = drv->m_lane;
@@ -1033,7 +1033,7 @@ located:
     CRoadSeg *s = road.m_seg;
     unsigned short n = road.m_node;
     CVec4 dir;
-    s->Point(n, &dir);
+    s->GetRoadDirection(n, &dir);
     dir.y = 0.0f;
     dir.Normalise();
     float dot = dir.Dot(d);
@@ -1041,19 +1041,19 @@ located:
     bool calc = false;
     switch (m_cornerStage) {            // then, or when it has passed the node, go on to the next stage of the corner
     case 0:
-        if (step || s->IsBefore(n, (unsigned short)m_cornerStartNode)) {
+        if (step || s->IsAtOrAhead(n, (unsigned short)m_cornerStartNode)) {
             m_cornerStage = 1;
             calc = true;
         }
         break;
     case 1:
-        if (step || s->IsBefore(n, (unsigned short)m_cornerApexNode)) {
+        if (step || s->IsAtOrAhead(n, (unsigned short)m_cornerApexNode)) {
             m_cornerStage = 2;
             calc = true;
         }
         break;
     case 2:
-        if (step || s->IsBefore(n, (unsigned short)m_cornerEndNode)) {
+        if (step || s->IsAtOrAhead(n, (unsigned short)m_cornerEndNode)) {
             m_cornerStage = 4;
             m_cornerKind = 2;
             calc = true;
@@ -1065,7 +1065,7 @@ located:
         UpdateDriftFlag();
     }
     m_targetOffset.v = Vec4Sub(m_targetPoint, m_driver->m_car->GetPosition()).v;
-    m_carAcross = DistanceToCarSeg();
+    m_carAlong = DistanceToCarSeg();
     UpdateRoadSpeed();
     CallSplineVectors((CAISplineBlock *)&m_path);
     ((CAIBehaviour *)&m_behaviourState)->Update();
@@ -1128,7 +1128,7 @@ void __stdcall AILanePoint(CAISegHolder *lane, unsigned short seg, int side, CVe
         id = w->m_track->m_nodes[next].m_seg[link];
         next = w->m_track->m_nodes[next].m_next[link];
     }
-    *out = ((const CVec4 *)g_pickupState[4])[pt];
+    *out = ((const CVec4 *)g_trackDataTables[4])[pt];
 }
 
 #pragma inline_depth(0)             // the game calls CVec4::Normalise (0x11640) out of line here
@@ -1139,7 +1139,7 @@ float __stdcall AILaneOffset(CAISegHolder *lane, unsigned short seg, const CVec4
 {
     float len = AILaneLength(seg, lane, seg);
     CVec4 dir;
-    ((CRoadSeg *)lane)->Point(seg, &dir);
+    ((CRoadSeg *)lane)->GetRoadDirection(seg, &dir);
     // Vec4Cross(dir, g_vecUp), written out: inline_depth(0) would also out-line the header inline
     __m128 a1 = _mm_shuffle_ps(dir.v, dir.v, 0xC9);
     __m128 b1 = _mm_shuffle_ps(g_vecUp.v, g_vecUp.v, 0xD2);
@@ -1173,7 +1173,7 @@ struct SRoadNodeLinks
     unsigned short m_node2;             // +0x08
 };
 
-// CRoadSeg::IsBefore 0x174A50 as CalculateNextTargetPosition expands it: one compare per sign.
+// CRoadSeg::IsAtOrAhead 0x174A50 as CalculateNextTargetPosition expands it: one compare per sign.
 static __forceinline bool SegIsBefore(const CRoadSeg *s, unsigned short a, unsigned short b)
 {
     CRoadTrack *t = s->m_track;
@@ -1202,7 +1202,7 @@ static __forceinline void UpdateRoadDistanceInl(CAIPlanner *p)
 
 // Works out the corner's three points at the edges of the road: the start and the end on its outside, the apex on its inside.
 // `side` is m_cornerSide: 2 = the outside is side 2, otherwise (4) it is side 1.
-// The side and the first node must be parameters: after the lane step the game tests its own copies (0x177075, 0x1770A6).
+// The side and the first node must be parameters: after the search the game tests its own copies (0x177075, 0x1770A6).
 static __forceinline void LaneEdgeSetup(CAIPlanner *p, const int &side, const unsigned short &first)
 {
     if (side == 2) {
@@ -1252,7 +1252,7 @@ static __forceinline void ChooseLaneNode(CAIPlanner *p, int state, unsigned shor
 // - Heading for the apex: takes its point.
 // - Heading for the end: if the next corner starts less than 12 nodes behind this one's end, goes over to it at once; if
 //   not, takes the end's point.
-// The repeated ends, the two whole AILaneStep calls and the order of the stores must stay.
+// The repeated ends, the two whole AIFindNextCorner calls and the order of the stores must stay.
 void CAIPlanner::CalculateNextTargetPosition()
 {
     CONV_STACK_THIS();
@@ -1260,7 +1260,7 @@ void CAIPlanner::CalculateNextTargetPosition()
 
     if (m_cornerKind != 0 && m_cornerKind != 1) {
         // Look for a corner; the planner itself moves over to the lane where one is found.
-        if (!StepLanes()) {
+        if (!FindNextCorner()) {
             CRoadSeg *startSeg = SegOf(this);
             int startNode = (unsigned short)m_node;
             do {
@@ -1275,7 +1275,7 @@ void CAIPlanner::CalculateNextTargetPosition()
                 }
                 StepOntoRoad(this, &g_roadSegs[next], nextNode);
                 ResetLanes();
-            } while (!StepLanes());
+            } while (!FindNextCorner());
             goto stepped;
         link1:
             do {
@@ -1287,7 +1287,7 @@ void CAIPlanner::CalculateNextTargetPosition()
                     goto noStep;
                 StepOntoRoad(this, &g_roadSegs[next], nextNode);
                 ResetLanes();
-            } while (!StepLanes());
+            } while (!FindNextCorner());
             goto stepped;
         noStep:
             // No corner anywhere: from this node to the end of the track, "apex" half way, at 5000 (as good as no limit).
@@ -1315,7 +1315,7 @@ void CAIPlanner::CalculateNextTargetPosition()
             if (SegIsBefore(SegOf(this), m_node, m_cornerApexNode))     // already past the apex
                 goto apply_node218;
             unsigned short first = (unsigned short)m_cornerStartNode;
-            if (SegOf(this)->IsBefore((unsigned short)m_node, first)) {
+            if (SegOf(this)->IsAtOrAhead((unsigned short)m_node, first)) {
                 m_targetNode = m_cornerApexNode;
                 m_cornerStage = 1;
                 ApplyLaneChoice();
@@ -1355,23 +1355,23 @@ void CAIPlanner::CalculateNextTargetPosition()
                 char i, j;
                 int g, h;
                 bool ok;
-                if (g_pickupState[6] > 0)
-                    ok = AILaneStep(this, SegOf(this), (unsigned short)m_cornerApexNode, (short *)&a, (short *)&b, (short *)&c, &d, &e,
+                if (g_trackDataTables[6] > 0)
+                    ok = AIFindNextCorner(this, SegOf(this), (unsigned short)m_cornerApexNode, (short *)&a, (short *)&b, (short *)&c, &d, &e,
                                     &f, &g, &h, &i, &j);
                 else
-                    ok = AILaneStep(this, SegOf(this), (unsigned short)m_cornerSearchNode, (short *)&a, (short *)&b, (short *)&c, &d, &e,
+                    ok = AIFindNextCorner(this, SegOf(this), (unsigned short)m_cornerSearchNode, (short *)&a, (short *)&b, (short *)&c, &d, &e,
                                     &f, &g, &h, &i, &j);
                 if (ok && g != 0) {
                     CRoadSeg *road = SegOf(this);
                     unsigned short first = a;
-                    if (road->IsBefore(ahead, first)) {
+                    if (road->IsAtOrAhead(ahead, first)) {
                         unsigned short here = (unsigned short)m_node;
                         m_cornerKind = 0;
-                        if (road->IsBefore(first, here)) {
+                        if (road->IsAtOrAhead(first, here)) {
                             m_cornerStage = 0;
                             m_targetNode = first;
                             m_driftCorner = 0;
-                        } else if (road->IsBefore(b, here)) {
+                        } else if (road->IsAtOrAhead(b, here)) {
                             m_cornerStage = 1;
                             m_targetNode = b;
                         } else {
@@ -1415,18 +1415,18 @@ void CAIPlanner::CalculateNextTargetPosition()
 // FUNCTION: 0x001771d0
 // Looks for the next corner on the planner's lane, from its target node or, when that is unset, from its own node, and stores it
 // in the planner's corner fields. False when there is none.
-bool CAIPlanner::StepLanes()
+bool CAIPlanner::FindNextCorner()
 {
     if ((unsigned short)m_targetNode == 0xFFFF) {
-        return AILaneStep(this, m_seg, (unsigned short)m_node, &m_cornerStartNode, &m_cornerApexNode, &m_cornerEndNode,
+        return AIFindNextCorner(this, m_seg, (unsigned short)m_node, &m_cornerStartNode, &m_cornerApexNode, &m_cornerEndNode,
                           &m_cornerSpeed, &m_29c, &m_cornerAngle, &m_cornerSide, &m_cornerKind, &m_takeDrifting, &m_wideApex);
     }
-    return AILaneStep(this, m_seg, (unsigned short)m_targetNode, &m_cornerStartNode, &m_cornerApexNode, &m_cornerEndNode,
+    return AIFindNextCorner(this, m_seg, (unsigned short)m_targetNode, &m_cornerStartNode, &m_cornerApexNode, &m_cornerEndNode,
                       &m_cornerSpeed, &m_29c, &m_cornerAngle, &m_cornerSide, &m_cornerKind, &m_takeDrifting, &m_wideApex);
 }
 
-// A corner of the track: an entry of the corner table (g_pickupState[2], 12 bytes, sorted by m_seg; count g_pickupState[6]).
-struct SLaneStepEntry
+// A corner of the track: an entry of the corner table (g_trackDataTables[2], 12 bytes, sorted by m_seg; count g_trackDataTables[6]).
+struct SCornerEntry
 {
     unsigned short m_startNode;                 // +0x00
     unsigned short m_apexNode;              // +0x02
@@ -1437,11 +1437,11 @@ struct SLaneStepEntry
     unsigned char  m_flags;             // +0x0A low two bits: 0 = has no side, 1 = m_cornerSide 2, else 4; bit 4: m_wideApex
     unsigned char  m_0b;
 };
-#define LANE_TABLE ((SLaneStepEntry *)g_pickupState[2])
+#define CORNER_TABLE ((SCornerEntry *)g_trackDataTables[2])
 
 // Node `x` moved within the track: wrapped on a loop, else clamped to the range.
 // The track must be read from the segment at each use, not passed in.
-static __forceinline unsigned short LaneWrapNode(const CRoadSeg *seg, int x)
+static __forceinline unsigned short CornerWrapNode(const CRoadSeg *seg, int x)
 {
     if (seg->m_track->m_loops)
         return (unsigned short)((x + seg->m_track->m_count) % seg->m_track->m_count);
@@ -1449,16 +1449,16 @@ static __forceinline unsigned short LaneWrapNode(const CRoadSeg *seg, int x)
 }
 
 // Moves a node `delta` along the segment's track (wrapping on a loop, clamped otherwise).
-// The two returns must stay (one reassigned `node` gives other code in AILaneStep).
-static __forceinline unsigned short LaneStepNode(const CRoadSeg *seg, unsigned short node, short delta)
+// The two returns must stay (one reassigned `node` gives other code in AIFindNextCorner).
+static __forceinline unsigned short CornerStepNode(const CRoadSeg *seg, unsigned short node, short delta)
 {
     if (!delta)
         return node;
-    return LaneWrapNode(seg, node + delta);
+    return CornerWrapNode(seg, node + delta);
 }
 
-// The end of AILaneStep: the angle (degrees) between the directions of the road at the planner's corner start and end.
-#define LANE_STEP_ANGLE(self, seg)     do {         (seg)->Point((self)->m_cornerStartNode, &p0);         (seg)->Point((self)->m_cornerEndNode, &p1);         p0.Normalise();         p1.Normalise();         (self)->m_cornerAngle = AIAcosf(p0.Dot(p1)) * 57.29578f;     } while (0)
+// The end of AIFindNextCorner: the angle (degrees) between the directions of the road at the planner's corner start and end.
+#define CORNER_ANGLE(self, seg)     do {         (seg)->GetRoadDirection((self)->m_cornerStartNode, &p0);         (seg)->GetRoadDirection((self)->m_cornerEndNode, &p1);         p0.Normalise();         p1.Normalise();         (self)->m_cornerAngle = AIAcosf(p0.Dot(p1)) * 57.29578f;     } while (0)
 
 // FUNCTION: 0x001772a0
 // Finds the next corner of a lane in the corner table. It is the nearest one whose apex is ahead of `node`; its start and end
@@ -1466,30 +1466,30 @@ static __forceinline unsigned short LaneStepNode(const CRoadSeg *seg, unsigned s
 // Without one, a corner whose end is still ahead is taken as it is. False when there is neither.
 // Out: *a, *b, *c = start, apex and end node, *d = speed, *e = 0 (m_29c), *g = m_cornerSide, *h = m_cornerKind,
 // *i = m_takeDrifting, *j = m_wideApex. The angle always goes into self->m_cornerAngle, from self's own start and end.
-bool __stdcall AILaneStep(CAIPlanner *self, CRoadSeg *seg, unsigned short node, short *a, short *b, short *c,
+bool __stdcall AIFindNextCorner(CAIPlanner *self, CRoadSeg *seg, unsigned short node, short *a, short *b, short *c,
                           float *d, float *e, float *f, int *g, int *h, char *i, char *j)
 {
     CONV_STACK(self); CONV_STACK(seg); CONV_STACK(node); CONV_STACK(a); CONV_STACK(b); CONV_STACK(c);
     CONV_STACK(d); CONV_STACK(e); CONV_STACK(f); CONV_STACK(g); CONV_STACK(h); CONV_STACK(i); CONV_STACK(j);
-    CVec4 p0, p1;                       // LANE_STEP_ANGLE's two directions: must be one pair for both uses
+    CVec4 p0, p1;                       // CORNER_ANGLE's two directions: must be one pair for both uses
     int best = 10000;
-    for (int k = 0; k < g_pickupState[6]; k++) {
-        int ent = LANE_TABLE[k].m_seg;
+    for (int k = 0; k < g_trackDataTables[6]; k++) {
+        int ent = CORNER_TABLE[k].m_seg;
         int id = *(int *)seg;
         if (id == ent) {
-            int dist = LANE_TABLE[k].m_apexNode - node;
+            int dist = CORNER_TABLE[k].m_apexNode - node;
             if (dist < 0)
                 dist = seg->m_track->m_loops ? dist + seg->m_track->m_count : 10000;
             if (dist < best && dist > 0) {
                 best = dist;
-                *a = LANE_TABLE[k].m_startNode;
-                *b = LANE_TABLE[k].m_apexNode;
-                *c = LANE_TABLE[k].m_endNode;
-                *d = (float)LANE_TABLE[k].m_speed;
-                *j = (LANE_TABLE[k].m_flags & 4) == 4;
+                *a = CORNER_TABLE[k].m_startNode;
+                *b = CORNER_TABLE[k].m_apexNode;
+                *c = CORNER_TABLE[k].m_endNode;
+                *d = (float)CORNER_TABLE[k].m_speed;
+                *j = (CORNER_TABLE[k].m_flags & 4) == 4;
                 *e = 0.0f;
                 *f = 0.0f;
-                unsigned char st = LANE_TABLE[k].m_flags & 3;
+                unsigned char st = CORNER_TABLE[k].m_flags & 3;
                 if (st == 0) {
                     *g = 0;
                     *h = 1;
@@ -1523,15 +1523,15 @@ bool __stdcall AILaneStep(CAIPlanner *self, CRoadSeg *seg, unsigned short node, 
         }
         short step = (short)total;
         const CRoadSeg *road = seg;         // must be a local, not the parameter
-        *a = LaneStepNode(road, *a, (short)-step);
-        *c = LaneStepNode(road, *c, step);
-        LANE_STEP_ANGLE(self, seg);
+        *a = CornerStepNode(road, *a, (short)-step);
+        *c = CornerStepNode(road, *c, step);
+        CORNER_ANGLE(self, seg);
         return true;
     }
-    for (int k = 0; k < g_pickupState[6]; k++) {
+    for (int k = 0; k < g_trackDataTables[6]; k++) {
         int id = *(int *)seg;
-        if (id == LANE_TABLE[k].m_seg) {
-            int dist = LANE_TABLE[k].m_endNode - node;     // the corner's last node here, not m_apexNode (0x1776B0)
+        if (id == CORNER_TABLE[k].m_seg) {
+            int dist = CORNER_TABLE[k].m_endNode - node;     // the corner's last node here, not m_apexNode (0x1776B0)
             if (dist < 0) {
                 if (!seg->m_track->m_loops)
                     continue;
@@ -1539,14 +1539,14 @@ bool __stdcall AILaneStep(CAIPlanner *self, CRoadSeg *seg, unsigned short node, 
             }
             if (dist >= 10000 || dist <= 0)
                 continue;
-            *a = LANE_TABLE[k].m_startNode;
-            *b = LANE_TABLE[k].m_apexNode;
-            *c = LANE_TABLE[k].m_endNode;
-            *d = (float)LANE_TABLE[k].m_speed;
-            *j = (LANE_TABLE[k].m_flags & 4) == 4;
+            *a = CORNER_TABLE[k].m_startNode;
+            *b = CORNER_TABLE[k].m_apexNode;
+            *c = CORNER_TABLE[k].m_endNode;
+            *d = (float)CORNER_TABLE[k].m_speed;
+            *j = (CORNER_TABLE[k].m_flags & 4) == 4;
             *e = 0.0f;
             *f = 0.0f;
-            unsigned char st = LANE_TABLE[k].m_flags & 3;
+            unsigned char st = CORNER_TABLE[k].m_flags & 3;
             if (st == 0) {
                 *g = 0;
                 *h = 1;
@@ -1561,9 +1561,9 @@ bool __stdcall AILaneStep(CAIPlanner *self, CRoadSeg *seg, unsigned short node, 
                 }
                 *i = 0;
             }
-            LANE_STEP_ANGLE(self, seg);
+            CORNER_ANGLE(self, seg);
             return true;
-        } else if (id < LANE_TABLE[k].m_seg) {
+        } else if (id < CORNER_TABLE[k].m_seg) {
             break;
         }
     }
@@ -1588,9 +1588,9 @@ static __forceinline void LanePointAt(CAILaneView *v, unsigned short node, CVec4
     const CAILaneLink *l = v->m_links->m_links + node;
     if (l->m_a != l->m_b) {
         CVec4 a;
-        a.v = ((const CVec4 *)g_pickupState[4])[l->m_a].v;
+        a.v = ((const CVec4 *)g_trackDataTables[4])[l->m_a].v;
         CVec4 d;
-        d.v = _mm_sub_ps(((const CVec4 *)g_pickupState[4])[l->m_b].v, a.v);
+        d.v = _mm_sub_ps(((const CVec4 *)g_trackDataTables[4])[l->m_b].v, a.v);
         d.Normalise();
         float s = v->SegLength(node) * t;
         CVec4 m;
@@ -1598,7 +1598,7 @@ static __forceinline void LanePointAt(CAILaneView *v, unsigned short node, CVec4
         out->v = _mm_add_ps(m.v, a.v);
     } else {
         unsigned short ia = l->m_a;
-        out->v = ((const CVec4 *)g_pickupState[4])[ia].v;
+        out->v = ((const CVec4 *)g_trackDataTables[4])[ia].v;
     }
 }
 #pragma inline_depth()
@@ -1629,9 +1629,9 @@ extern inline __declspec(noinline) float CRoadSeg::Distance(unsigned short node,
     float r;                            // must be one result variable, built in two steps
     if (l->m_b != l->m_a) {
         CVec4 p0;
-        p0.v = ((const CVec4 *)g_pickupState[4])[l->m_a].v;
+        p0.v = ((const CVec4 *)g_trackDataTables[4])[l->m_a].v;
         CVec4 d;
-        d.v = _mm_sub_ps(((const CVec4 *)g_pickupState[4])[l->m_b].v, p0.v);
+        d.v = _mm_sub_ps(((const CVec4 *)g_trackDataTables[4])[l->m_b].v, p0.v);
         DistNormalise(d);
         CVec4 rel;
         rel.v = _mm_sub_ps(pos->v, p0.v);
@@ -1654,10 +1654,10 @@ float CRoadSeg::DistanceTo(unsigned short node, CVec4 *pos)
     else
         len = m_track->m_distances[node].m_atEnd;
     CVec4 dir;
-    Point(node, &dir);
-    DistNormalise(dir);                 // 0x175860 calls CVec4::Normalise (0x11640) and Point out of line
+    GetRoadDirection(node, &dir);
+    DistNormalise(dir);                 // 0x175860 calls CVec4::Normalise (0x11640) and GetRoadDirection out of line
     const CAILaneLink *l = ((const CAILaneLinks *)m_track)->m_links + node;
-    __m128 sq = _mm_mul_ps(_mm_sub_ps(pos->v, ((const CVec4 *)g_pickupState[4])[l->m_a].v), dir.v);
+    __m128 sq = _mm_mul_ps(_mm_sub_ps(pos->v, ((const CVec4 *)g_trackDataTables[4])[l->m_a].v), dir.v);
     __m128 yzwx = _mm_shuffle_ps(sq, sq, 0x39);
     __m128 sum3 = _mm_add_ss(sq, yzwx);
     __m128 zwxy = _mm_shuffle_ps(yzwx, yzwx, 0x39);
@@ -1765,16 +1765,16 @@ bool CRoadTrack::GetSplineIndices(unsigned short node, int *out)
 // Keeps a car's place on the road (the segment *hp and the node *idxp in it) up to date for its position ctx: searches the whole
 // road when there is none yet, then walks on from there. *out, if wanted, is how far it is between the node and the next.
 // False when ctx is the zero vector or no road is loaded.
-bool KeyAcquire(CKeyHandle **hp, unsigned char *flag, float *out, bool alt, unsigned short *idxp, CKeyCtx *ctx)
+bool UpdateCurrentAILaneSegment(CRoadSegView **hp, unsigned char *flag, float *out, bool alt, unsigned short *idxp, CWorldPos *ctx)
 {
     CONV_STACK(hp);
     unsigned short idx = *idxp;
-    CKeyHandle *h = *hp;
+    CRoadSegView *h = *hp;
     const float *c = (const float *)ctx;
-    if ((c[0] == 0.0f && c[1] == 0.0f && c[2] == 0.0f) || g_pickupState[5] <= 0)
+    if ((c[0] == 0.0f && c[1] == 0.0f && c[2] == 0.0f) || g_trackDataTables[5] <= 0)
         return false;
     if (h == 0 || idx == -1) {
-        KeyFind(&h, &idx, flag, ctx);
+        FindClosestAILaneSegment(&h, &idx, flag, ctx);
         if (h == 0)
             return false;
         *hp = h;
@@ -1782,26 +1782,26 @@ bool KeyAcquire(CKeyHandle **hp, unsigned char *flag, float *out, bool alt, unsi
         *flag = 0;
     }
     unsigned short found = idx;
-    h = KeyLookup(idx, (unsigned)h, &found, ctx);
+    h = WalkLanesToFindPosition(idx, (unsigned)h, &found, ctx);
     *hp = h;
     *idxp = found;
     *flag = 0;
     if (out != 0) {
         if (alt)
-            *out = h->ScoreAlt(found, ctx);
+            *out = h->GetFwdFracByMiddle(found, ctx);
         else
-            *out = h->Score(found, ctx);
+            *out = h->GetFwdFrac(found, ctx);
     }
     return true;
 }
 #undef PT
 #undef POS
 
-// FUNCTION: 0x00175570 ?KeyLookup@@YIPAUCKeyHandle@@GIPAGPAUCKeyCtx@@@Z
+// FUNCTION: 0x00175570 ?WalkLanesToFindPosition@@YIPAUCRoadSegView@@GIPAGPAUCWorldPos@@@Z
 // Walks the road from `seg` (passed as `id`) and node *idx towards the node that `ctx` is nearest (at most 0x80
 // steps, never reversing the direction it came from), writes that node to *idx and returns its segment.
 // The last two arms must assign `cur` directly, without a local for the next node.
-CKeyHandle * __fastcall KeyLookup(unsigned short idxHint, unsigned id, unsigned short *idx, CKeyCtx *ctx)
+CRoadSegView * __fastcall WalkLanesToFindPosition(unsigned short idxHint, unsigned id, unsigned short *idx, CWorldPos *ctx)
 {
     CRoadSeg *seg = (CRoadSeg *) id;
     unsigned short node = *idx;
@@ -1809,7 +1809,7 @@ CKeyHandle * __fastcall KeyLookup(unsigned short idxHint, unsigned id, unsigned 
     int from = 16;
     int count = 0;
     unsigned flags;
-    for (flags = seg->KeyNodeFlags(node, ctx); flags; flags = seg->KeyNodeFlags(node, ctx)) {
+    for (flags = seg->OutsideFlags(node, ctx); flags; flags = seg->OutsideFlags(node, ctx)) {
         if (0x80 == ++count) {
             break;
         }
@@ -1870,7 +1870,7 @@ CKeyHandle * __fastcall KeyLookup(unsigned short idxHint, unsigned id, unsigned 
         }
     }
     *idx = node;
-    return (CKeyHandle *) seg;
+    return (CRoadSegView *) seg;
 }
 
 // FUNCTION: 0x00175a10
@@ -1888,7 +1888,7 @@ bool CAIPlanner::Prepare()
     m_seg = 0;
     m_forceTarget = true;
     m_targetAcross = 0.0f;
-    m_carAcross = 0.0f;
+    m_carAlong = 0.0f;
     *(unsigned short *)&m_node = 0xFFFF;
     m_lane = 0xFF;
     ResetLanes();
@@ -1960,7 +1960,7 @@ void CAIPlanner::UpdateRoadSpeed()
             float span = seg->Span((unsigned short)m_cornerStartNode, (unsigned short)m_node);
             CCarEntity *car = m_driver->m_car;
             CVec4 pos = car->m_matrix->row[3];
-            float d = span - seg->LateralOffset(&pos, (unsigned short)m_node);
+            float d = span - seg->DistanceAlongLink(&pos, (unsigned short)m_node);
             m_roadSpeed = g_aiTuning.m_distToBrakeSpeedFactor * d + f;
         } else
             m_roadSpeed = f;
@@ -1983,7 +1983,7 @@ void CAIPlanner::ApplyLaneChoice()
             _mm_store_ps(&m_targetPoint.x, m_cornerExit.v);
             m_targetNode = m_cornerEndNode;
             if (m_edgeSegs[2] != -1) {
-                g_roadSegs[(unsigned char)m_edgeSegs[2]].Point(m_edgeNodes[2], &m_exitDir);
+                g_roadSegs[(unsigned char)m_edgeSegs[2]].GetRoadDirection(m_edgeNodes[2], &m_exitDir);
                 m_exitDir.Normalise();
             } else {
                 m_exitDir.v = _mm_setzero_ps();
@@ -2024,9 +2024,9 @@ void CAIPlanner::ApplyLaneChoice()
 #pragma inline_depth()
 
 // FUNCTION: 0x00174af0
-// How far in metres `pos` is past `node` along the road, at most the distance to the next node; not sideways, as the name says.
+// How far in metres `pos` is past `node` along the road, at most the distance to the next node.
 // Measured at right angles to the line across the lane, or along the road's direction where the lane has no width.
-float CRoadSeg::LateralOffset(CVec4 *pos, unsigned short node)
+float CRoadSeg::DistanceAlongLink(CVec4 *pos, unsigned short node)
 {
     // m_track->m_distances must be read at every use, without a local, as in DistanceTo 0x175860.
     float len;
@@ -2035,10 +2035,10 @@ float CRoadSeg::LateralOffset(CVec4 *pos, unsigned short node)
     else
         len = m_track->m_distances[node].m_atEnd;
     CVec4 diff;
-    diff.v = _mm_sub_ps(pos->v, ((const CVec4 *)g_pickupState[4])[((const SRoadPtPair *)m_track->m_points)[node].m_a].v);
+    diff.v = _mm_sub_ps(pos->v, ((const CVec4 *)g_trackDataTables[4])[((const SRoadPtPair *)m_track->m_points)[node].m_a].v);
     CVec4 right;
     if (!AILaneRight2((CAILaneView *)this, node, &right))
-        Point(node, &right);
+        GetRoadDirection(node, &right);
     DistNormalise(right);               // the game calls CVec4::Normalise (0x11640) out of line here
     __m128 sq = _mm_mul_ps(diff.v, right.v);
     __m128 yzwx = _mm_shuffle_ps(sq, sq, 0x39);
@@ -2054,18 +2054,18 @@ float CRoadSeg::LateralOffset(CVec4 *pos, unsigned short node)
 // Finds the road segment and node nearest to the position ctx (its first three floats must not be all zero): the four road
 // points at a node and the next are averaged and compared by squared distance. *out gets the segment, *idx the node, *flag 0;
 // *out is null / *idx 0xFFFF when nothing is found.
-void KeyFind(CKeyHandle **out, unsigned short *idx, unsigned char *flag, CKeyCtx *ctx)
+void FindClosestAILaneSegment(CRoadSegView **out, unsigned short *idx, unsigned char *flag, CWorldPos *ctx)
 {
     *out = 0;
     *idx = 0xFFFF;
     const float *c = (const float *)ctx;
-    if (g_pickupState[5] != 0 && (c[0] != 0.0f || c[1] != 0.0f || c[2] != 0.0f)) {
+    if (g_trackDataTables[5] != 0 && (c[0] != 0.0f || c[1] != 0.0f || c[2] != 0.0f)) {
         float best = 3.402823466e+38f;
-        for (int s = 0; s < g_pickupState[5]; s++) {
+        for (int s = 0; s < g_trackDataTables[5]; s++) {
             CRoadSeg *seg = &g_roadSegs[s];
             for (int i = 0; i < seg->m_track->m_count; i++) {
-                const CKeySegPoints *e = (const CKeySegPoints *)seg->m_track->m_points + i;
-                const CVec4 *pts = (const CVec4 *)g_pickupState[4];
+                const CRoadEdgePoints *e = (const CRoadEdgePoints *)seg->m_track->m_points + i;
+                const CVec4 *pts = (const CVec4 *)g_trackDataTables[4];
                 float quarter = 0.25f;
                 CVec4 sum = Vec4Add(Vec4Add(Vec4Add(pts[e[0].m_a], pts[e[0].m_b]), pts[e[1].m_a]), pts[e[1].m_b]);
                 CVec4 d;
@@ -2073,7 +2073,7 @@ void KeyFind(CKeyHandle **out, unsigned short *idx, unsigned char *flag, CKeyCtx
                 float d2 = d.Dot(d);
                 if (d2 < best) {
                     best = d2;
-                    *out = (CKeyHandle *)seg;
+                    *out = (CRoadSegView *)seg;
                     *idx = (unsigned short)i;
                     *flag = 0;
                 }
@@ -2082,7 +2082,7 @@ void KeyFind(CKeyHandle **out, unsigned short *idx, unsigned char *flag, CKeyCtx
     }
 }
 
-// RoadAdvanceNode's body (0x174F70), expanded in line by KeyLookupSeg's forward step.
+// RoadAdvanceNode's body (0x174F70), expanded in line by WalkDrivableLanesToFindPosition's forward step.
 static __forceinline CRoadSeg *RoadAdvanceNodeInl(signed char delta, unsigned short *node, CRoadSeg *seg)
 {
     int v = *node + delta;
@@ -2104,18 +2104,18 @@ static __forceinline CRoadSeg *RoadAdvanceNodeInl(signed char delta, unsigned sh
     return r;
 }
 
-// FUNCTION: 0x001756e0 ?KeyLookupSeg@@YIPAUCRoadSeg@@HPAU1@PAGPAUCKeyCtx@@@Z
-// As KeyLookup (0x175570), but it never changes to a lane that is blocked: starts at node *idx of `start`, goes towards the node
+// FUNCTION: 0x001756e0 ?WalkDrivableLanesToFindPosition@@YIPAUCRoadSeg@@HPAU1@PAGPAUCWorldPos@@@Z
+// As WalkLanesToFindPosition (0x175570), but it never changes to a lane that is blocked: starts at node *idx of `start`, goes towards the node
 // nearest the position ctx (at most 0x80 steps, never reversing), writes the node to *idx and returns the lane reached.
-// KeyNodeFlags must be called with `node`, not `cur`.
-CRoadSeg * __fastcall KeyLookupSeg(int unused, CRoadSeg *start, unsigned short *idx, CKeyCtx *ctx)
+// OutsideFlags must be called with `node`, not `cur`.
+CRoadSeg * __fastcall WalkDrivableLanesToFindPosition(int unused, CRoadSeg *start, unsigned short *idx, CWorldPos *ctx)
 {
     CRoadSeg *seg = start;
     unsigned short node = *idx;
     int from = 16;
     int count = 0;
     unsigned short cur = node;
-    unsigned flags = seg->KeyNodeFlags(node, ctx);
+    unsigned flags = seg->OutsideFlags(node, ctx);
     while (flags) {
         if (++count == 0x80)
             break;
@@ -2156,7 +2156,7 @@ CRoadSeg * __fastcall KeyLookupSeg(int unused, CRoadSeg *start, unsigned short *
             seg = s;
             from = 2;
         }
-        flags = seg->KeyNodeFlags(node, ctx);
+        flags = seg->OutsideFlags(node, ctx);
     }
     *idx = node;
     return seg;
@@ -2245,7 +2245,7 @@ bool __stdcall RoadLinkReaches(CRoadSeg *seg, CRoadSeg *target, unsigned short n
 void __stdcall AILaneAfter(CVec4 *at, CAILaneView *v, unsigned short node, int unk, CVec4 *out)
 {
     CRoadSeg *seg = (CRoadSeg *)v;
-    unsigned f = seg->KeyNodeFlags(node, (CKeyCtx *)at);
+    unsigned f = seg->OutsideFlags(node, (CWorldPos *)at);
     int side;
     if (f & 1) {
         side = 0;
@@ -2411,7 +2411,7 @@ void __stdcall AISplineEval(CAISplineBlock *s, const int *nodes, CAILaneView *se
     }
 }
 
-// What CalculateNearEdgePosition reads of the planner. m_cornerRadius is CAIPlanner::m_cornerSpeed, compared here with a tuning
+// What CalculateNearEdgePosition reads of the planner. m_cornerSpeed is CAIPlanner::m_cornerSpeed, compared here with a tuning
 // value that the game itself calls a corner radius.
 struct CAINearEdgeOwner { char pad00[0x2444]; float m_carWidth; };
 struct CAINearEdgeView
@@ -2421,7 +2421,7 @@ struct CAINearEdgeView
     char              pad08[0x1D4 - 0x08];
     CRoadSeg         *m_seg;            // +0x1D4
     char              pad1D8[0x298 - 0x1D8];
-    float             m_cornerRadius;            // +0x298
+    float             m_cornerSpeed;            // +0x298
 };
 
 // The inlined copy of RoadLaneCheck in the 0x1778C0 loop.
@@ -2434,7 +2434,7 @@ static __forceinline int NearLaneCheck(unsigned char slot, CAIPlanner *a, unsign
         goto none;
     if (!g_roadSegs[slot].m_track->ClearAhead(from, (unsigned short)d))
         goto none;
-    return g_roadSegs[slot].LanesAreSideBySide(from, a, to);
+    return g_roadSegs[slot].GetLaneUseFlags(from, a, to);
 none:
     return 4;
 }
@@ -2498,8 +2498,8 @@ void CAIPlanner::CalculateNearEdgePosition(unsigned short node, int side, CVec4 
         a = EP[rnode].m_a;
     }
 #undef EP
-    float f = ClampF(v->m_cornerRadius / g_aiTuning.m_cornerRadiusGiveMaxOffsetPos, 0.0f, 1.0f);
-#define P ((const CVec4 *)g_pickupState[4])
+    float f = ClampF(v->m_cornerSpeed / g_aiTuning.m_cornerRadiusGiveMaxOffsetPos, 0.0f, 1.0f);
+#define P ((const CVec4 *)g_trackDataTables[4])
     CVec4 d;
     if (side == 1)
         d.v = _mm_sub_ps(P[b].v, P[a].v);
@@ -2663,7 +2663,7 @@ static __forceinline int EdgeLaneCheck(CAIPlanner *a, unsigned char slot, unsign
         goto none;
     if (!g_roadSegs[slot].m_track->ClearAhead(from, (unsigned short)d))
         goto none;
-    return g_roadSegs[slot].LanesAreSideBySide(from, a, to);
+    return g_roadSegs[slot].GetLaneUseFlags(from, a, to);
 none:
     return 4;
 }
@@ -2706,9 +2706,9 @@ void CAIPlanner::CalculateEdgePosition(unsigned short node216, unsigned short no
     // MATCH_VOLATILE: the game reads m_seg again here, as 0x1778C0 does
     unsigned cnt = Min(StepNode(*(CRoadSeg *MATCH_VOLATILE *)&v->m_seg, node216, (short)-(short)node214), 0x14);
     CRoadSeg *edgeSeg = curSeg;
-    if (curSeg->LanesAreSideBySide(node216, this, node216 + 8) & 4) {
+    if (curSeg->GetLaneUseFlags(node216, this, node216 + 8) & 4) {
         // step 1: the first free lane on side `lane`, else, from the planner's lane again, on the other side
-        if (curSeg->LanesAreSideBySide(node216, this, node216 + 8) != 0) {
+        if (curSeg->GetLaneUseFlags(node216, this, node216 + 8) != 0) {
             unsigned nn;
             do {
                 unsigned char ns = curSeg->m_track->m_nodes[cur].m_seg[lane];
@@ -2719,10 +2719,10 @@ void CAIPlanner::CalculateEdgePosition(unsigned short node216, unsigned short no
                 curSeg = &g_roadSegs[ns];
                 *outSeg = ns;
                 *outNode = nn;
-            } while (curSeg->LanesAreSideBySide(nn, this, nn + 8) != 0);
+            } while (curSeg->GetLaneUseFlags(nn, this, nn + 8) != 0);
         }
         edgeSeg = curSeg;
-        if (curSeg->LanesAreSideBySide(cur, this, cur + 8) != 0) {
+        if (curSeg->GetLaneUseFlags(cur, this, cur + 8) != 0) {
             curSeg = v->m_seg;
             cur = node216;
             unsigned nn;
@@ -2735,7 +2735,7 @@ void CAIPlanner::CalculateEdgePosition(unsigned short node216, unsigned short no
                 curSeg = &g_roadSegs[ns];
                 *outSeg = ns;
                 *outNode = nn;
-            } while (curSeg->LanesAreSideBySide(nn, this, nn + 8) != 0);
+            } while (curSeg->GetLaneUseFlags(nn, this, nn + 8) != 0);
             edgeSeg = curSeg;
         }
     }
@@ -2782,7 +2782,7 @@ void CAIPlanner::CalculateEdgePosition(unsigned short node216, unsigned short no
         else
             cur++;
     }
-#define P ((const CVec4 *)g_pickupState[4])
+#define P ((const CVec4 *)g_trackDataTables[4])
     if (side == 1)
         PointAlongEdge(out, P, PP[cur].m_a, PP[cur].m_b, dist);
     else

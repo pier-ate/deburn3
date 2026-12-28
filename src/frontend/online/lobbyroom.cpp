@@ -29,7 +29,7 @@
 #include "cg1/unicode.h"
 #include "frontend/screenmgr.h"          // g_feFade
 #include "frontend/feicons.h"            // CFeSpriteDef::SetupAnchoredRect
-#include "net/fesprites.h"               // CFeSpriteSetup::SetupPanelEx
+#include "frontend/barsprites.h"         // CFeSpriteSetup::SetupPanelEx
 #include "frontend/scrollbar.h"
 #include "frontend/online/messagereply.h"            // SentMailCallback
 #include "frontend/online/boardinput.h"              // g_feFade.m_strings.m_next
@@ -595,10 +595,10 @@ done:
     OpenChatKeyboard();
 }
 
-static __forceinline void SetMenuItem(CMenuItem *item, const unsigned short *text, bool enabled)
+static __forceinline void SetMenuItem(CMenuItem *item, const unsigned short *text, bool disabled)
 {
     item->text = text;
-    item->disabled = enabled;
+    item->disabled = disabled;
     item->isNew = false;
 }
 

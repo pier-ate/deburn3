@@ -197,13 +197,13 @@ all pushed, ret 0xC, at its three call sites 0x11C21E / 0x11C6DE / 0x123763). No
 that: no dword equals the address (g12), and `part` is used like a register parameter (first uses `lea
 ecx,[eax+eax*2]`, a register index; no R2 reason), which LTCG passes in EAX for this body in the whole-program
 link (in the unpinned harness it took car in EAX, esc465). So the declared convention is kept (R1) by something
-the linker removed. With this pin and the one for CVehicle::Func_11AEF0 in vehicle/playercarrumble.cpp,
+the linker removed. With this pin and the one for CVehicle::Func_11AEF0 in vehicle/playercarphysics.cpp,
 CPlayerCar::Func_11C490 0x11C490 MATCHes in the whole-program link. The harness driver has its own PIN_FUNC.
 
 ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
 
 `signed char g_crashSettleFrames = 5;`
-0x003EBF88 (q31x: from playercarrumble.cpp)
+0x003EBF88 (q31x: from playercarphysics.cpp)
 
 `CVec4F g_vecZero4A3830(0.0f, 0.0f, 0.0f, 0.0f);`
 0x004A3830 (q34x: a constructor with zeros, LTCG's block 0x4A1F70-0x4A4390)

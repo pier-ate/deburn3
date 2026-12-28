@@ -1,6 +1,6 @@
 // esc464: callees of PoolCarUpdate's tow link (0x120F30, 0x121051-0x121383): the out-of-line vector helpers
 // (operator- 0x11570, operator*= 0x115C0, Normalise 0x11640, TransformPoint 0x13CA0, Dot 0x13C60) as the real
-// bodies, TorqueAt 0x106590 (ApplyImpulse 0x1064B0's callee), VelocityAt 0x1066A0 and ContactImpulse2 as the real
+// bodies, TorqueAt 0x106590 (ApplyForce 0x1064B0's callee), VelocityAt 0x1066A0 and ContactImpulse2 as the real
 // bodies. Same pattern as carbody.wheels.cpp.
 #include "common/pin.h"
 #include "core/conv.h"
@@ -29,7 +29,7 @@ extern inline __declspec(noinline) CVec4 CPlayerCar::VelocityAt(const CVec4 *p) 
     return out;
 }
 
-// 0x123000 (playercarrumble.cpp): car=ECX, dt on the stack, ret 4 (was unresolved: an opaque cdecl call).
+// 0x123000 (playercarphysics.cpp): car=ECX, dt on the stack, ret 4 (was unresolved: an opaque cdecl call).
 #include "vehicle/vehiclesim.h"
 static float g_crashSink;
 void CVehicle::CrashStep(float dt)
@@ -39,8 +39,8 @@ void CVehicle::CrashStep(float dt)
 }
 void (CVehicle::*volatile harness_pin_crashstep)(float) = &CVehicle::CrashStep;    // keeps this=ECX (virtual slot 0)
 
-// 0x10F8D0 (surfaces.cpp): a=ECX, b=EAX, six stack arguments, ret 0x18, j in XMM0.
-// esc465: the real body (a copy of src/vehicle/surfaces.cpp's, which gets the game's ECX/EAX there); the
+// 0x10F8D0 (entitytable.cpp): a=ECX, b=EAX, six stack arguments, ret 0x18, j in XMM0.
+// esc465: the real body (a copy of src/vehicle/entitytable.cpp's, which gets the game's ECX/EAX there); the
 // shaped stand-in came out EDX + 7 stack.
 #include "traffic/carview.h"
 #include <math.h>

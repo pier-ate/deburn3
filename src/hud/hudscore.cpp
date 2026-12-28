@@ -323,7 +323,7 @@ void FormatIntUnit(const int *value, UTF16 *dst, const UTF16 *fmt, const UTF16 *
 
 // FUNCTION: 0x00057040 ?UpdateSmallMessage@@YGXPAVCB3HUDScore@@M@Z
 // Per-frame step of the message line under the race HUD. First it finds out which messages are due: the gap to the next rival at
-// a gate (gapMsg), how many takedowns the next medal or the win needs (splitMsg), heavy damage (boostLow: a wrong name), how to
+// a gate (gapMsg), how many takedowns the next medal or the win needs (splitMsg), heavy damage (heavyDamage), how to
 // boost (bonusMsg), in online road rage where the blue team is (frontMsg: all behind, rearMsg: all escaping, distMsg: miles to go,
 // lastMsg: one left), and online lost players and the way out to the lobby. The first due one in that order of the chain below is
 // shown, the network's before all others and the final lap after the damage; then its sound plays.
@@ -345,7 +345,7 @@ void __stdcall UpdateSmallMessage(CB3HUDScore *widget, float dt)
     // in the order the game clears them, which is the order of the message chain below
     bool  gapMsg = false;
     bool  splitMsg = false;
-    bool  boostLow = false;
+    bool  heavyDamage = false;
     bool  bonusMsg = false;
     bool  frontMsg = false;
     bool  rearMsg = false;
@@ -487,7 +487,7 @@ afterRank:
         bool low = widget->m_progress->carHealth < 0.1f;
         if (low != widget->m_messageShown[3]) {
             if (low)
-                boostLow = true;
+                heavyDamage = true;
             else
                 widget->m_messageShown[3] = false;
         }
@@ -619,7 +619,7 @@ afterRank:
         type = 0x18;
         fresh = true;
         show = false;
-    } else if (boostLow && BarWindow(widget, entry, widget->m_progress->time)) {
+    } else if (heavyDamage && BarWindow(widget, entry, widget->m_progress->time)) {
         widget->m_messageShown[3] = true;
         shown = BarText(0x88C);
         type = 9;

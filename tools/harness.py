@@ -218,7 +218,7 @@ LINK_FIRST = re.compile(r"^// HARNESS-ORDER: link-first\b", re.M)
 def link_order(cases, objs):
     """(q22x) The objects in link order: those of case files with a `// HARNESS-ORDER: link-first` line in front of the
     rest (in front of the TU). For the source file that stands before the TU in the game's link order: LTCG's tie
-    breaks follow the object order (surfaces.cpp 0x112E70 matches only with contactimpulse.cpp in front of it)."""
+    breaks follow the object order (entitytable.cpp 0x112E70 matches only with contactimpulse.cpp in front of it)."""
     first = [bool(LINK_FIRST.search(open(c, encoding="utf-8", errors="replace").read())) for c in cases]
     return [o for o, f in zip(objs, first) if f] + [o for o, f in zip(objs, first) if not f]
 

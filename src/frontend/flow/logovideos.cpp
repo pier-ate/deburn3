@@ -1,0 +1,70 @@
+// Menu-flow state of the logo films at the start of the game (CB3LogoVideosState, g_menuFlow+0x508).
+#include "core/consts/barrier.h"
+#include "core/consts/units.h"
+#include "core/consts/allmaths.h"
+#include "core/consts/worldaxes.h"
+#include "core/consts/unitscale.h"
+#include "core/consts/matrixaxes.h"
+#include "core/consts/randomfloat.h"
+#include "core/consts/frametime.h"
+#include "core/consts/objectaxes.h"
+#include "core/consts/speeds.h"
+#include "core/consts/smallranges.h"
+#include "core/consts/irradiance.h"
+#include "core/consts/halves.h"
+#include "core/consts/heightrange.h"
+#include "core/consts/twentyfive.h"
+#include "core/consts/fadelevel.h"
+#include "core/consts/fifty.h"
+#include "core/consts/screen.h"
+#include "core/consts/movetime.h"
+#include "core/consts/fardistance.h"
+#include "core/consts/distances.h"
+#include "core/consts/layout.h"
+#include "core/consts/highlightfade.h"
+#include "frontend/flow.h"
+#include "frontend/screenmgr.h"
+#include "audio/musicplayer.h"
+
+// The number of the first film for a language (dutch, englis, french .. in the list of films in app/feloadtask.cpp).
+static __forceinline int LogoFilm(int language)
+{
+    switch (language) {                // the order of the cases must stay
+    case 10: return 1;
+    case 11: return 8;
+    case 5:  return 7;
+    case 3:  return 4;
+    case 4:  return 3;
+    case 6:  return 5;
+    case 2:  return 6;
+    default: return 2;
+    }
+}
+
+// FUNCTION: 0x00067880
+// Stops the music and plays the film of the current language, which cannot be skipped; then film 9 (cri_rw, the makers'
+// logo by its name), which can; then goes on to the title film (CB3TitleSequenceState).
+void CB3LogoVideosState::OnMessage(int msg, int a, int b, int c)
+{
+    switch (msg) {
+    case FLOW_MSG_ENTER: {
+        m_secondPage = true;
+        g_musicPlayer.SetMode(0);
+        g_screenMgr.m_playVideo.Show(0xF90, LogoFilm(g_language), false, 1000.0f);
+        break;
+    }
+    case FLOW_MSG_RESULT:
+        switch (b) {
+        case 0:
+        case 2:
+            if (m_secondPage) {
+                m_secondPage = false;
+                g_screenMgr.m_playVideo.Show(0xF90, 9, true, 1000.0f);
+                return;
+            }
+            g_menuFlow.SetState(kMenuStateTitleSequence, 0);
+            break;
+        }
+        break;
+    }
+}

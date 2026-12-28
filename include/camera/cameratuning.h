@@ -69,18 +69,17 @@ struct CKey
 };
 
 // ---- the road under a camera ----
-// "Key" in this file means a node of the road (ai/airoad.h). The "key line" is the line straight across the road at a place
-// between two nodes: a camera that keeps to it takes its height from the road, not from what lies on it.
+// The "cross line" is the line straight across the road at a place between two nodes (ai/airoad.h): a camera that keeps to it takes its height from the road, not from what lies on it.
 
 // The start of a road segment's data (CRoadTrack): for each node the numbers of its two edge points in the road's points,
-// g_pickupState[4].
-struct CKeyIndex
+// g_trackDataTables[4].
+struct CRoadTrackNodes
 {
-    unsigned short *m_idx;      // +0x00 (CKeyPair records)
+    unsigned short *m_idx;      // +0x00 (CRoadEdgePair records)
 };
 
-// One node of CKeyIndex: the points at the two edges of the road.
-struct CKeyPair
+// One node of CRoadTrackNodes: the points at the two edges of the road.
+struct CRoadEdgePair
 {
     unsigned short k[2];
 };
@@ -129,15 +128,15 @@ struct CCamPath
 struct CShotLive
 {
     char  pad00[0x20];
-    CVec4 m_pos;                // +0x20 not a position: the row of the car's matrix that points forwards
+    CVec4 m_forward;                // +0x20 not a position: the row of the car's matrix that points forwards
 };
 struct CShotSubject
 {
     char       pad00[0xBC];
-    float      m_timer;         // +0xBC the car's speed
-    CVec4      m_cached;        // +0xC0 the direction it moves in
+    float      m_speed;         // +0xBC the car's speed
+    CVec4      m_direction;        // +0xC0 the direction it moves in
     char       padD0[0x204 - 0xD0];
-    CShotLive *m_live;          // +0x204 its matrix
+    CShotLive *m_matrix;          // +0x204 its matrix
 };
 
 // The matrix that Emit fills in: the frame of the car that a camera is placed in.
@@ -164,16 +163,16 @@ struct CCamLens
 typedef char CheckSize_CCamLens_84[offsetof(CCamLens, m_nearDistance) == 0x84 ? 1 : -1];
 bool PlaceAt(CCamPath *p, const CVec4 *pos, const CCamLens *lens, int stream);   // 0x162A90 (p=EAX, pos=ECX)
 
-// CKeyHandle is a road segment (CRoadSeg, ai/airoad.h), `idx` a node in it and CKeyCtx a position (CVec4).
-struct CKeyCtx;
-struct CKeyHandle
+// CRoadSegView is a road segment (CRoadSeg, ai/airoad.h), `idx` a node in it and CWorldPos a position (CVec4).
+struct CWorldPos;
+struct CRoadSegView
 {
     // How far between node idx and the next the position is, 0..1: by the road's edges, or by its middle line.
-    float Score(unsigned short idx, CKeyCtx *ctx);                  // 0x173790 (this in ECX, idx in EAX)
-    float ScoreAlt(unsigned short idx, CKeyCtx *ctx);               // 0x173AE0 (this in ECX, idx in EAX; ret 4)
+    float GetFwdFrac(unsigned short idx, CWorldPos *ctx);                  // 0x173790 (this in ECX, idx in EAX)
+    float GetFwdFracByMiddle(unsigned short idx, CWorldPos *ctx);               // 0x173AE0 (this in ECX, idx in EAX; ret 4)
 };
 // The part of a racer (CRacer, game/racers.h) that says where on the road it is.
-struct CKeyObj
+struct CRacerRoadPlace
 {
     char           pad00[0x18C4];
     unsigned       m_road;      // +0x18C4
@@ -182,15 +181,16 @@ struct CKeyObj
     float          m_roadFraction;      // +0x18CC
 };
 
-// KeyLookup walks from a known segment and node to the ones under the position, KeyFind searches all of them, KeyAcquire
-// does either and scores the result. KeyUpdate gives the point of the key line nearest the position.
-CKeyHandle * __fastcall KeyLookup(unsigned short idxHint, unsigned id, unsigned short *idx, CKeyCtx *ctx);  // 0x175570
-unsigned KeyApply(CKeyHandle *h, unsigned arg, CKeyCtx *ctx, unsigned short idx, float f);           // 0x1632E0
-unsigned KeyUpdate(CKeyObj *o, unsigned arg, CKeyCtx *ctx);
+// WalkLanesToFindPosition walks from a known segment and node to the ones under the position, FindClosestAILaneSegment
+// searches all of them, UpdateCurrentAILaneSegment does either and scores the result. NearestPointOnRoad gives the point of
+// the cross line nearest the position.
+CRoadSegView * __fastcall WalkLanesToFindPosition(unsigned short idxHint, unsigned id, unsigned short *idx, CWorldPos *ctx);  // 0x175570
+unsigned NearestPointAcrossRoad(CRoadSegView *h, unsigned arg, CWorldPos *ctx, unsigned short idx, float f);           // 0x1632E0
+unsigned NearestPointOnRoad(CRacerRoadPlace *o, unsigned arg, CWorldPos *ctx);
 // 0x174CF0 (four stack args, caller-pop) and 0x174960 (idxp=EAX, ctx=ESI,
-// four stack args, caller-pop; false when ctx is the zero vector or the key table is empty).
-void KeyFind(CKeyHandle **out, unsigned short *idx, unsigned char *flag, CKeyCtx *ctx);
-bool KeyAcquire(CKeyHandle **hp, unsigned char *flag, float *out, bool alt, unsigned short *idxp, CKeyCtx *ctx);                                  // 0x1633F0
+// four stack args, caller-pop; false when ctx is the zero vector or the table of the road segments is empty).
+void FindClosestAILaneSegment(CRoadSegView **out, unsigned short *idx, unsigned char *flag, CWorldPos *ctx);
+bool UpdateCurrentAILaneSegment(CRoadSegView **hp, unsigned char *flag, float *out, bool alt, unsigned short *idxp, CWorldPos *ctx);                                  // 0x1633F0
 
 // Replay camera slots (0x160690, 0x160710; they call 0x160840 and 0x160AD0).
 CReplaySlot *AcquireSlot(unsigned __int64 id);                                // 0x160690
@@ -202,7 +202,7 @@ void         UnregisterCamTuning(char *p);             // 0x161990 (p=EAX)
 void         ClearSlot(CReplaySlot *s);                             // 0x160AD0
 
 // Pose helpers.
-CVec4 BlendKeys(unsigned short i, CKeyIndex *tbl, int base, float t);   // 0x163440
+CVec4 GetPositionAtParam(unsigned short i, CRoadTrackNodes *tbl, int base, float t);   // 0x163440
 
 // A surface of the track that a ray cast by a camera has met: CShotPick for GroundRayFilter, CShotPick2 for CameraRayFilter.
 struct CShotFlags

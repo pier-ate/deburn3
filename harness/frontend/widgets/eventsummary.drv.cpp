@@ -10,7 +10,7 @@
 #include "game/racers.h"
 #include "game/raceobj.h"
 #include "vehicle/netsnapshot.h"
-#include "vehicle/vehiclemodelset.h"
+#include "world/eventmarkers.h"
 #include "app/racetask.h"
 
 void *volatile g_escape480[] = { &g_feFade.m_progress, &g_feFade.m_phase };

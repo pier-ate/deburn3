@@ -95,9 +95,9 @@ struct CSlotCar
     float    steerAngle;                // +0x1164 of the front wheels, degrees
     char     pad1168[0x2420 - 0x1168];
     int      trafficKind;               // +0x2420 a traffic car only: CB3TrafficVehicle::m_type
-    // 0x0010DD20 (src/vehicle/crashprops.cpp; this=EBX, zeroA=EAX, slot=ECX, table and zeroB on the stack, ret 8).
+    // 0x0010DD20 (src/vehicle/crashprops.cpp; this=EBX, crashInfo=EAX, slot=ECX, table and contactPair on the stack, ret 8).
     // Must keep the order of the parameters, which decides their registers.
-    void StartRaceCarCrashing(void *table, int zeroB, int slot, int zeroA);
+    void StartRaceCarCrashing(void *table, int contactPair, int slot, int crashInfo);
     void FireAirRamWithDirection(int a, float b, void *c);  // 0x00125100 (this=ESI, three stack arguments, ret 0xC; src/traffic/carbody.cpp)
 };
 

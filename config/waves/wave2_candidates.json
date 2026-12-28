@@ -36,7 +36,7 @@
   "src/cg1/fs/filedevice.cpp",
   "src/cg1/fs/savedevice.cpp",
   "src/cg1/fs/hddfile.cpp",
-  "src/cg1/render2d/movieplayer.cpp",
+  "src/cg1/render2d/viewcamera.cpp",
   "src/cg1/online/online_007.cpp",
   "src/cg1/audio/audiostream.cpp",
   "src/cg1/online/netpeers.cpp",
@@ -117,7 +117,7 @@
   "src/world/meshrenderer.cpp",
   "src/world/world_010.cpp",
   "src/world/firesparks.cpp",
-  "src/world/modellight.cpp",
+  "src/world/markerboard.cpp",
   "src/world/trafficaxle.cpp",
   "src/world/trafficjunction.cpp"
  ],

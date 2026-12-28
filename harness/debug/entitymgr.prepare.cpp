@@ -2,7 +2,7 @@
 // Each callee is shaped to the registers the original call sites load (0x1AA131..0x1AA695).
 #include "core/inobject.h"
 #include "debug/entitymgr.h"
-#include "world/worldenv.h"
+#include "world/eventdata.h"
 #include "world/trafficnet.h"
 #include "world/worldstream.h"
 #include "world/environment.h"

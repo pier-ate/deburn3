@@ -1,5 +1,5 @@
-// SetState/FindState stand-ins (copy of noticechoice.state.cpp; SetState is W for the provider count).
-// Stand-ins for the state-machine helpers flow/noticechoice calls, shaped like the originals so that
+// SetState/FindState stand-ins (copy of training.state.cpp; SetState is W for the provider count).
+// Stand-ins for the state-machine helpers flow/training calls, shaped like the originals so that
 // LTCG gives them the same conventions (they live in other TUs in the game).
 #include "frontend/flow.h"
 #include "common/conv.h"

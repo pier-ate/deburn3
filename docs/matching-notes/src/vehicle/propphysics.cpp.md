@@ -4,7 +4,7 @@ How this file was matched, copied from its comments by tools/matchnotes.py. A re
 
 ## File
 
-C_vt_003B1120: the game's source file of row 374 of config/xcu/header_profiles.csv. Part of playercarrumble.cpp until q2x (tools/filesplit.py; the evidence is in
+C_vt_003B1120: the game's source file of row 374 of config/xcu/header_profiles.csv. Part of playercarphysics.cpp until q2x (tools/filesplit.py; the evidence is in
 config/xcu/row_functions.csv).
 
 The box set-up of Init without an aligned object in the direct caller (esc44: keeps MakeBox's

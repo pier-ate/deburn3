@@ -41,7 +41,7 @@ const float krTowBreakSq = krTowBreakDistance * krTowBreakDistance;     // 0x005
 // The original file has these constants too, but where it reads them is not known. This function only keeps them.
 inline float UnplacedConstants376(float r) { return r * krTowRestLength + r * krFlippedCos + r * krTowSpring + r * krTowDamping; }
 
-// Defined elsewhere: HitAtBoxPoint 0x1270D0 (vehicledamage.cpp), DoCrashBreakerBlast 0x115130 (surfaces.cpp).
+// Defined elsewhere: HitAtBoxPoint 0x1270D0 (vehicledamage.cpp), DoCrashBreakerBlast 0x115130 (entitytable.cpp).
 
 struct CImpactBody;
 float __stdcall ContactImpulse2(CImpactBody *a, CImpactBody *b, const CVec4 *pa, const CVec4 *pb, const CVec4 *vel,
@@ -196,7 +196,7 @@ void __fastcall PoolCarUpdate(CCarView *self, int, float dt)
             float damp = va.y / dt * -1000.0f;
             float spring = (d - krTowSlack) * -80000.0f;
             imp.y = damp + spring;
-            ((CCarEntity *)self)->ApplyImpulse(imp, pa);
+            ((CCarEntity *)self)->ApplyForce(imp, pa);
         } else {
             d = pa.y - pb.y;
         }

@@ -1,5 +1,5 @@
 // Harness driver for src/physics/partdebugdraw.cpp. The call sites are in 0x131F60 (this file's
-// own overlay, not decompiled yet) and app/boottask 0x134D0 (CDebugArrow::Set).
+// own overlay, not decompiled yet) and app/carviewer 0x134D0 (CDebugArrow::Set).
 // esc677: the whole-program inline threshold (esc419's T56; tools/tsweep.py: DrawOverlay 0x131F60 888 -> 797,
 // 3/4 MATCH kept). The driver had none, so the link used the linker's default.
 // HARNESS-LINK: /d2:"-inlT56 -inlfcsw20"
@@ -29,7 +29,7 @@ extern "C" __declspec(dllexport) void HarnessEntry(CPhysicsDebug *dbg, CDebugArr
     dbg->DrawRect(g_f[0], g_f[1], g_f[6], g_f[3], g_f[4], g_f[6], &c2);
 }
 
-// 0x1335DF (app/boottask 0x134D0): ecx = the physics block, push the debug block (esi+0x300) and the object.
+// 0x1335DF (app/carviewer 0x134D0): ecx = the physics block, push the debug block (esi+0x300) and the object.
 static CVec4 *volatile g_alignSink;
 static __declspec(noinline) void CallOverlay(CPhysicsBody *body, CPhysicsDebug *dbg, const CMatrix *m)
 {

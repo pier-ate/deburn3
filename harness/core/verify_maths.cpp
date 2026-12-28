@@ -4,7 +4,7 @@
 //   python tools/harness.py harness/core/verify_maths.cpp --flags "/O2 /Ob1 /G6 /GF /Gy /arch:SSE /GL"
 // Floor, AtanDeg and the CVec2 operators are header inlines whose out-of-line copies sit at the
 // start of other modules (0x1AF40, 0xBFAE0, 0x2DD80/0x2DDC0); `#pragma inline_depth(0)` makes the
-// calls here use out-of-line copies. IsNearZero (0x19FB0, src/app/worldtime.cpp's range) is an
+// calls here use out-of-line copies. IsNearZero (0x19FB0, src/app/oneplayerstage.cpp's range) is an
 // ordinary function, kept here only to exercise the inline-asm Abs.
 // TARGET 0x0001af40 ?Floor@@
 // TARGET 0x000bfae0 ?AtanDeg@@

@@ -36,7 +36,7 @@ void FlowPickNext();                    // 0x64500 (awards.cpp)
 // FUNCTION: 0x00068d00 ?OnMessage@CB3MyBurnoutProfileSaveState@@UAEXHHHH@Z
 // Enter: opens the screen (its flag = c != 0). Update: runs the save system. Results: 3 = back (to the next flow
 // state, or 0x338), 0x1A/0x1B = the keyboard was left / the name typed, 0x2E..0x3C = events of the save system,
-// handed to NameEntryKey; 0x31 in sub-states 0/2/4/12 closes the message box, in 9/13/14 shows message 1.
+// handed to ProcessSavePageCardEvent; 0x31 in sub-states 0/2/4/12 closes the message box, in 9/13/14 shows message 1.
 // The order of the cases and case 0x19 must stay (as in 0x68C50).
 void CB3MyBurnoutProfileSaveState::OnMessage(int msg, int a, int b, int c)
 {
@@ -76,26 +76,26 @@ void CB3MyBurnoutProfileSaveState::OnMessage(int msg, int a, int b, int c)
                 return;
             }
             return;
-        case 0x30: NameEntryKey(flow, 0x30); return;
-        case 0x2E: NameEntryKey(flow, 0x2E); return;
-        case 0x32: NameEntryKey(flow, 0x32); return;
-        case 0x35: NameEntryKey(flow, 0x35); return;
-        case 0x34: NameEntryKey(flow, 0x34); return;
-        case 0x36: NameEntryKey(flow, 0x36); return;
-        case 0x37: NameEntryKey(flow, 0x37); return;
-        case 0x38: NameEntryKey(flow, 0x38); return;
-        case 0x39: NameEntryKey(flow, 0x39); return;
-        case 0x3C: NameEntryKey(flow, 0x3C); return;
-        case 0x3B: NameEntryKey(flow, 0x3B); return;
-        case 0x2F: NameEntryKey(flow, 0x2F); return;
-        case 0x3A: NameEntryKey(flow, 0x3A); return;
+        case 0x30: ProcessSavePageCardEvent(flow, 0x30); return;
+        case 0x2E: ProcessSavePageCardEvent(flow, 0x2E); return;
+        case 0x32: ProcessSavePageCardEvent(flow, 0x32); return;
+        case 0x35: ProcessSavePageCardEvent(flow, 0x35); return;
+        case 0x34: ProcessSavePageCardEvent(flow, 0x34); return;
+        case 0x36: ProcessSavePageCardEvent(flow, 0x36); return;
+        case 0x37: ProcessSavePageCardEvent(flow, 0x37); return;
+        case 0x38: ProcessSavePageCardEvent(flow, 0x38); return;
+        case 0x39: ProcessSavePageCardEvent(flow, 0x39); return;
+        case 0x3C: ProcessSavePageCardEvent(flow, 0x3C); return;
+        case 0x3B: ProcessSavePageCardEvent(flow, 0x3B); return;
+        case 0x2F: ProcessSavePageCardEvent(flow, 0x2F); return;
+        case 0x3A: ProcessSavePageCardEvent(flow, 0x3A); return;
         case 0x1B:
             ConfirmNameEntry(flow);
             return;
         case 0x1A:
             ScreenFinishLoadStep(flow);
             return;
-        case 0x33: NameEntryKey(flow, 0x33); return;
+        case 0x33: ProcessSavePageCardEvent(flow, 0x33); return;
         }
         return;
     case STATEMSG_UPDATE:

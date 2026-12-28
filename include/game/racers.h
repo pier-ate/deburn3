@@ -17,7 +17,7 @@ struct SCarDamage;
 struct SCarDefinition;
 struct CMatrix;                       // only declared: with core/matrix.h included here 0x5C380 and 0x5F4A0 change
 struct CVec4;
-struct CStartPlace;                   // vehicle/vehiclemodelset.h
+struct CStartPlace;                   // world/eventmarkers.h
 struct SFxObj;                        // fx/fxtypes.h
 struct CB3AIDriver;                   // ai/b3aidriver.h
 class CVehicleSound;                  // audio/vehicleaudiomgr.h
@@ -184,7 +184,7 @@ struct CRaceProgress : public CB3FinishedScore
     int       livesLeft;                // 0x5F8 (racer+0x16C8) cars left to wreck, -1 where they are not counted
     float     distanceOffset;           // 0x5FC
     CRacerEndBlock finalScore;          // 0x600 (racer+0x16D0) the score as it was when the race ended
-    CStartPlace **startPlace;           // 0x6C8 (racer+0x1798) where its car starts: an entry of g_vehicleModelSet.m_startPlaces
+    CStartPlace **startPlace;           // 0x6C8 (racer+0x1798) where its car starts: an entry of g_eventMarkers.m_startPlaces
     int       driveStage;               // 0x6CC (racer+0x179C) 0 waits on the grid, 1 racing, 2 stopped
     char      pad6D0[0x7D0 - 0x6D0];
     int       gateSet;                  // 0x7D0 (racer+0x18A0) which of the two start and lap gates are its own, < 0 none
@@ -193,7 +193,7 @@ struct CRaceProgress : public CB3FinishedScore
     float     m7F0;                     // 0x7F0
     CRoadSeg *roadSegment;              // 0x7F4 (racer+0x18C4) the road under the car,
     unsigned short roadNode;            // 0x7F8 (racer+0x18C8) and the node in it
-    unsigned char roadLane;             // 0x7FA (racer+0x18CA) which lane of the road (KeyAcquire), 0xFF for none
+    unsigned char roadLane;             // 0x7FA (racer+0x18CA) which lane of the road (UpdateCurrentAILaneSegment), 0xFF for none
     char      pad7FB;
     float     sliceFrac;                // 0x7FC (racer+0x18CC) how far through the slice
     int       slice;                    // 0x800 (racer+0x18D0) the split of the road under the car, < 0 off the road
@@ -381,7 +381,7 @@ enum { kMaxRacers = 6 };
 
 // One AI driver as raw storage (the polymorphic view is ai/aicar.h's CAIDriver, 0x2470 bytes).
 // The five live inside the race state (0x73F190 = 0x73A184 + 0x500C; the entity manager reaches
-// them as 0x60EA00 + 0x130790, counted by numRemote). Must be members of the same object as the counts (0x25850).
+// them as 0x60EA00 + 0x130790, counted by numAIDrivers). Must be members of the same object as the counts (0x25850).
 struct CAIDriverSlot
 {
     char pad0000[0x23F8];
@@ -409,8 +409,8 @@ struct CRaceState
     int      numActiveRacers;            // 0x20 (0x73A1A4) really all racers still in the race (0x24F10)
     CRacer  *racers[kMaxRacers];        // 0x24 (0x73A1A8)
     int      numLocal;                  // 0x3C (0x73A1C0) players on this console, in racerPool
-    int      numRemote;                 // 0x40 (0x73A1C4) computer drivers, in aiDrivers (not network players)
-    int      numNet;                    // 0x44 (0x73A1C8) racers driven over the network (vehicle/surfaces.cpp CNetRacerSlot)
+    int      numAIDrivers;                 // 0x40 (0x73A1C4) computer drivers, in aiDrivers (not network players)
+    int      numNet;                    // 0x44 (0x73A1C8) racers driven over the network (vehicle/entitytable.cpp CNetRacerSlot)
     char     pad48[0x4C - 0x48];
     CRacer   racerPool[2];              // 0x4C (0x73A1D0) indexed by local player
     CAIDriverSlot aiDrivers[5];         // 0x500C (0x73F190) the AI drivers (also frontend g_feShowCars)

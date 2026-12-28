@@ -34,7 +34,7 @@ public:
     virtual int  GetResultsPageType();                  // slot 12: how OnRaceFinished (frontend/loadscreen.cpp) fills the results page
     virtual int  GetTitleType() = 0;                    // slot 13 (+0x34): the name of the event the front end shows
     virtual int  GetAIMode();                           // slot 14, 0x24B90 (base: 0): how the AI drives; 1 in road rage
-    virtual int  GetCheckpointMarkerFlags();            // slot 15, 0x17740 (base: 3): which model lights are shown (vehicle/modellights.cpp)
+    virtual int  GetCheckpointMarkerFlags();            // slot 15, 0x17740 (base: 3): which markers over the road are shown (vehicle/eventmarkers.cpp)
     virtual int  GetScoreModeFlags();                   // slot 16 (+0x40), 0x15590 (base: -1): bit 0: score events give points, bit 1: takedowns do
     virtual const unsigned short *GetResultsPageString();   // slot 17, 0x24B90 (base: 0): the line of text over the results
     virtual void OnCrashStart(CCarEntity *car, const CRaceResult *result);              // slot 18: a car starts to crash

@@ -111,7 +111,7 @@ bool CB3TwoPlayerSplitScreenStage::Prepare()
 // FUNCTION: 0x00020ac0
 void CB3TwoPlayerSplitScreenStage::Update()
 {
-    if (g_app.paused) {
+    if (g_app.running) {
         if (mode)
             mode->Update();
         if (owner)

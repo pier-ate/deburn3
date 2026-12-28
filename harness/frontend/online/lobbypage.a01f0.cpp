@@ -3,7 +3,7 @@
 #include "frontend/online/lobbypage.h"
 #include "frontend/online/onlinefe.h"
 #include "frontend/feheap.h"
-#include "net/fesprites.h"
+#include "frontend/barsprites.h"
 #include "cg1/buddyclient.h"
 #include "common/pin.h"
 #include "core/conv.h"

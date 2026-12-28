@@ -52,7 +52,7 @@ void CInput::SetRumbleEnabled(bool on)
 // 0x18E050 CRacer::Retire: this=EAX, reason on the stack (ret 4).
 void CRacer::Retire(int reason) { CONV_STACK(reason); g_sink[3] = (int)this; g_clob(); g_sink[4] = reason; }
 // 0x61E40 CFrontEndRequest::CacheSessionFlags: this=ESI.
-void CFrontEndRequest::CacheSessionFlags() { g_clob(); g_sink[5] = m_list0[0]; g_sink[6] = m_list0[1]; }
+void CFrontEndRequest::CacheSessionFlags() { g_clob(); g_sink[5] = m_newTargetGroups[0]; g_sink[6] = m_newTargetGroups[1]; }
 // 0x828F0: this=EBX, one stack arg (ret 4). 0x82FC0: this=EAX (ECX read), one stack arg (ret 4).
 // esc504: the game body keeps ESI/EDI for its own pointers (push esi/edi, EBX = this never written); two locals
 // live across the calls take ESI/EDI here too, so this lands in EBX (the one-local form gave this=ESI).

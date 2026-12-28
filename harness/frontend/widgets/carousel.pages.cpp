@@ -1,7 +1,7 @@
 // Stand-ins for src/frontend/widgets/carousel.cpp's page/slot functions (p120_fe): the
 // not-yet-decompiled callees 0xBE250, 0xBD9C0, 0xBCBA0, 0xBE1B0 and the vehicle list's 0x157440.
 #include "frontend/carousel.h"
-#include "frontend/felobby.h"
+#include "frontend/carpictures.h"
 #include "assets/idlist.h"
 #include "common/conv.h"
 #include "common/align.h"

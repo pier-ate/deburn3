@@ -337,7 +337,7 @@ void CaptureExtras(XList &l, bool frontEnd = false)
     for (int i = 0; i < n; i++)
         if (char *car = *(char **)(w + 0x12B7A8 + i * 4))
             XAddModelBlock(l, car + 0x10, car + 0x90, true);
-    // the flow cars (g_flowCars 0x731E90, g_hudCarCount 0x731F9C: the traffic cars that were hit, now physics bodies;
+    // the flow cars (g_flowCars 0x731E90, g_numFlowCars 0x731F9C: the traffic cars that were hit, now physics bodies;
     // RenderTraffic 0x1A4710 draws them from their draw view car+0x1360 and block car+0x13E0)
     int nf = *(int *)0x731F9C;
     if (nf > 64) nf = 64;

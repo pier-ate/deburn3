@@ -40,7 +40,7 @@ const float krSixTenths = 0.6f;         // must stand in front of layout.h; prob
 #include "core/conv.h"
 #include "core/vec4init.h"
 #include "core/assign.h"            // AssignRef (OpenEventList)
-#include "net/fesprites.h"
+#include "frontend/barsprites.h"
 #include "net/netsession_min.h"
 #include "app/feloader.h"
 #include "frontend/femisc.h"
@@ -725,12 +725,12 @@ void __stdcall BuildEventListEntry(void *entryPtr, float alpha, bool selected)
                 int region = w.m_region;
                 do {
                     if (IsInRegion(v, region) && IsOnCourse(region, v, id))
-                        goto foundVehicle;
+                        goto foundJunction;
                     v++;
                 } while (v < kNumCrashEventIds);
             }
             goto end;
-        foundVehicle:
+        foundJunction:
             show = true;
             textId = (v >= 0) ? v + 0x549 : 0x47B;
             e->index = v;
@@ -1082,9 +1082,9 @@ void CB3SatNavComponent::Init()
     m_regionId[0] = -1;
     m_regionId[1] = -1;
     m_regionId[2] = -1;
-    m_regionIsVehicle[0] = false;
-    m_regionIsVehicle[1] = false;
-    m_regionIsVehicle[2] = false;
+    m_regionIsCrashJunction[0] = false;
+    m_regionIsCrashJunction[1] = false;
+    m_regionIsCrashJunction[2] = false;
     m_shownEvent = -1;
 }
 CChallengeInfo *FindCrashEventChallenge(int index);     // 0x157760 (assets_008)
@@ -1371,7 +1371,7 @@ bool CB3SatNavComponent::Prepare(int kind, int sel, int b)
     g_eventListBuilt = false;
     m_fadeIcons = true;
     // Three zeros must be read back from the fields just cleared: it gives no code of its own, but the store into
-    // m_regionIsVehicle below comes out differently without it.
+    // m_regionIsCrashJunction below comes out differently without it.
     m_showCount = m_0B;
     m_clock = 0.0f;
     m_blinkTime = m_clock;
@@ -1493,7 +1493,7 @@ bool CB3SatNavComponent::Prepare(int kind, int sel, int b)
             picked:;
             } else {
                 m_pos = IndexOfId(id);
-                m_isCrashJunction = m_regionIsVehicle[region];
+                m_isCrashJunction = m_regionIsCrashJunction[region];
             }
             int cur = m_id;
             m_index = -1;
@@ -1514,7 +1514,7 @@ bool CB3SatNavComponent::Prepare(int kind, int sel, int b)
             }
         }
         m_regionId[m_region] = m_id;
-        m_regionIsVehicle[m_region] = m_isCrashJunction;
+        m_regionIsCrashJunction[m_region] = m_isCrashJunction;
     } else {
         m_id = m_ids[m_region][m_pos];
     }
@@ -2435,7 +2435,7 @@ void CB3SatNavComponent::UpdateEntryView()
     CVec2 anchor(kEntrySize.x / m_zoomScale.x, kEntrySize.y / m_zoomScale.y);
     CVec2 size = anchor;
     int l8 = m_layer + 8;
-    int carCount = (int)g_feIconTextures[111];
+    int outlineTexture = (int)g_feIconTextures[111];
     CVec2 sc;
     if (m_isCrashJunction) {
         int entry = m_entries[g_widgetMgr.m_satNav.m_sel].index;
@@ -2513,7 +2513,7 @@ void CB3SatNavComponent::UpdateEntryView()
             tint.w = tt2;
             CVec2 scale(0.0f, 0.0f);        // must stand before `origin`
             CVec2 origin(0.0f, 0.0f);
-            m_outline->Init(&origin, &scale, &tint, -kFifth, carCount, &m_outlineList);
+            m_outline->Init(&origin, &scale, &tint, -kFifth, outlineTexture, &m_outlineList);
             m_outlineChanged = 0;
         }
         if (m_outline) {
@@ -4396,7 +4396,7 @@ static __forceinline void SelectEntry(CB3SatNavComponent *w, int region, int pos
     w->m_isCrashJunction = isVehicle;
     w->m_index = index;
     w->m_regionId[region] = course;
-    w->m_regionIsVehicle[w->m_region] = w->m_isCrashJunction;
+    w->m_regionIsCrashJunction[w->m_region] = w->m_isCrashJunction;
     if (w->m_pos != w->m_last) {
         w->m_moveTime = 0.0f;
         w->m_viewState = true;
@@ -4461,7 +4461,7 @@ static __forceinline void SelectEntry5(CB3SatNavComponent *w, int region, int po
     w->m_isCrashJunction = isVehicle;
     w->m_index = index;
     w->m_regionId[region] = course;
-    w->m_regionIsVehicle[w->m_region] = w->m_isCrashJunction;
+    w->m_regionIsCrashJunction[w->m_region] = w->m_isCrashJunction;
     if (w->m_pos != w->m_last) {
         w->m_moveTime = 0.0f;
         w->m_viewState = true;

@@ -22,7 +22,7 @@
 #include "core/consts/fardistance.h"
 #include "core/consts/distances.h"
 // This file's krLayoutSizeY (0x0056FDE8) has a name of its own because backgroundopen.h, loadingscreen.cpp and
-// notice.cpp read it too, and have a krLayoutSizeY themselves. The name must stay: it decides the order in memory.
+// playvideo.cpp read it too, and have a krLayoutSizeY themselves. The name must stay: it decides the order in memory.
 extern const float krBackgroundMenuExtentY;
 #define krLayoutSizeY krBackgroundMenuExtentY
 #include "core/consts/layout.h"

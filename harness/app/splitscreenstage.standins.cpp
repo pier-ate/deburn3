@@ -1,6 +1,6 @@
 // Stand-ins for src/app/splitscreenstage.cpp: the race-task ones plus the split-screen callees.
-#define B3_DRAWRACEMESSAGES_STANDIN 1    // DrawRaceMessages is in worldtime.cpp, not compiled here (p554)
-#include "worldtime.standins.cpp"
+#define B3_DRAWRACEMESSAGES_STANDIN 1    // DrawRaceMessages is in oneplayerstage.cpp, not compiled here (p554)
+#include "oneplayerstage.standins.cpp"
 
 // 0x2F480 CGraphicsManager::SetSplitViews: this=ESI.
 static volatile int g_splitSink;
@@ -44,11 +44,11 @@ bool CB3Game::IsCrashMode()
         return true;
     return false;
 }
-// The base slots 5/6 (0x1A8B0, 0x1A8D0; src/app/worldtime.cpp).
+// The base slots 5/6 (0x1A8B0, 0x1A8D0; src/app/oneplayerstage.cpp).
 bool CRaceStage::StartReplay()
 {
     if (mode->StartReplay()) {
-        g_raceOver = true;
+        g_replayRunning = true;
         return true;
     }
     return false;

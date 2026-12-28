@@ -10,7 +10,7 @@ usage:
   python tools/namesearch.py --case FILE <va> --locals a,b,c [options] # a hand-made one-function harness case
   python tools/namesearch.py <tu> <va> --list                          # show the cut and the picked locals only
 
-  <tu>        TU path under src/ without extension (vehicle/surfaces)
+  <tu>        TU path under src/ without extension (vehicle/entitytable)
   <va>        the function's address (its `// FUNCTION:` annotation, or the case's `// TARGET`)
   --locals    the locals to rename. Default: auto-picked = class-typed locals of the body whose address is
               taken (`&x`) or that are passed bare as a call argument (candidates for a reference parameter).

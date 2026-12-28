@@ -98,11 +98,11 @@ bool CB3PromptBarComponent::Refresh()
     return true;
 }
 
-struct SClassMenu;
-bool PrepareVideosPage(SClassMenu *screen);
-char g_classMenuStorage[0x60];
+struct SFilmMenu;
+bool PrepareVideosPage(SFilmMenu *screen);
+char g_filmMenuStorage[0x60];
 extern "C" __declspec(dllexport) bool HarnessEntry()
 {
     // 0x685E6: mov eax,0x55A328; call
-    return PrepareVideosPage((SClassMenu *)g_classMenuStorage);
+    return PrepareVideosPage((SFilmMenu *)g_filmMenuStorage);
 }

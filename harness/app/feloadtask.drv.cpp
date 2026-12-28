@@ -8,7 +8,7 @@
 #include "app/racetask.h"
 #include "app/feloadtask.h"
 #include "frontend/screenmgr.h"
-#include "frontend/felobby.h"
+#include "frontend/carpictures.h"
 #include "audio/musicplayer.h"
 #include "game/raceobj.h"
 #include "app/appstate.h"
@@ -167,8 +167,8 @@ void CAudioStream::Resume()
 volatile int g_shift;
 static void __fastcall FadeSink(int a, int b) { g_sink = a + b; }
 static void (__fastcall *volatile g_fadeSink)(int, int) = FadeSink;
-// 0x1CBA10 FadeOutStream: voice=EAX, flag=DL.
-void FadeOutStream(CStreamVoice *voice, int unused, bool flag)
+// 0x1CBA10 PlayStream: voice=EAX, flag=DL.
+void PlayStream(CStreamVoice *voice, int unused, bool flag)
 {
     g_sink = *(int *)voice;
     g_fadeSink(g_shift, flag);

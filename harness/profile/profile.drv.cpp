@@ -22,7 +22,7 @@ volatile int g_s4, g_s5, g_s6;
 
 float FloorF(float x);
 CgsID __stdcall FindEventIdByKey(int key);
-int __fastcall NextOpenCup(int cup, int unusedEdx, int unusedStack);
+int __fastcall FindNewTargetGroup(int cup, int unusedEdx, int unusedStack);
 void SetChallengeMedalPending(int level, SProfileRecord *record);
 // esc103: FindEvent 0x157E60 and FindCrashEventIndex 0x157720 only read tables (no calls, no stores), so they are
 // read-only lookups here too (an opaque g_fp() stand-in tells LTCG they write memory).
@@ -222,7 +222,7 @@ extern "C" __declspec(dllexport) void HarnessEntry(CgsID id)
     g_sink = RegionHasJustUnlockedEvent(g_s5 != 0, g_goalSetRec, 1);
     g_sink = RegionHasJustUnlockedEvent(g_s6 != 0, g_goalSetRec, 2);
     g_out = FindEventIdByKey(g_skip);
-    g_sink = NextOpenCup(g_s4, 0, g_s5);
+    g_sink = FindNewTargetGroup(g_s4, 0, g_s5);
     SetChallengeMedalPending(g_skip, g_goalSetRec);
     UnlockEverything(g_goalSetRec);
     AddCrashDamage(g_s4, g_goalSetRec, g_s5, g_s6);

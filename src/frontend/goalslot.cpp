@@ -84,11 +84,11 @@ int __stdcall FindGoalSlot(CFrontEndRequest *req, int cur, int key, bool plain)
         int n = req->m_count[0];
         int i = 0;
         if (i < n) {
-            const int *p = req->m_listA;
+            const int *p = req->m_newTargets;
             do {
                 int v = *p;
                 if (v != -1 && v > cur && (g_goalCarTable[v] == key || key == 4))
-                    return req->m_listA[i];
+                    return req->m_newTargets[i];
                 i++; p++;
             } while (i < n);
         }

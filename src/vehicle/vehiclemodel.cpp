@@ -38,7 +38,7 @@
 #include "core/matrix.h"
 #include "gamemodes/offlinemodes.h"
 #include "game/raceobj.h"
-#include "world/worldenv.h"
+#include "world/eventdata.h"
 #include <stddef.h>
 #include <string.h>
 #include "game/locks.h"
@@ -70,7 +70,7 @@ struct CProgressCopy { int d[0x32]; };  // a CB3FinishedScore: the running score
 #include "core/matrix.h"
 
 #include "assets/idlist.h"
-#include "vehicle/vehiclemodelset.h"
+#include "world/eventmarkers.h"
 #include "game/locks.h"
 #include "physics/cardamage.h"          // SCarDefinition, SCarDamage: how the car looks
 #include "fx/fxtypes.h"                 // SFxObj: the recorder of a crash
@@ -601,7 +601,7 @@ static __forceinline void ModelVehiclePath(const CgsID *id, char *path)
 // CRacer::Definition and Damage as macros: Prepare is compiled without inlining.
 #define DEFINITION (*(SCarDefinition *)r->matrix)
 #define DAMAGE (*(SCarDamage *)r->damage)
-#pragma inline_depth(0)                 // the game calls GetAltValue (0x18C260) out of line
+#pragma inline_depth(0)                 // the game calls NumSplitMarkers (0x18C260) out of line
 // FUNCTION: 0x0018d0e0
 // Loads the car's model, one step per call. Returns false until it is done (then PrepareSound's result):
 // - 1, 24: finds the racer's place on the grid, its gates and the number of laps;
@@ -626,13 +626,13 @@ bool CB3RaceCar::Prepare()
             idx = g_session->mode->AssignStartPositionIndex(r->progress.slot);
         else
             idx = r->progress.slot;
-        r->progress.startPlace = &g_vehicleModelSet.m_startPlaces[idx];
-        if (g_vehicleModelSet.m_loaded && g_vehicleModelSet.m_altData->m_numBrakeLights > 0 && r->progress.gateSet >= 0) {
+        r->progress.startPlace = &g_eventMarkers.m_startPlaces[idx];
+        if (g_eventMarkers.m_loaded && g_eventMarkers.m_places->m_numChecks > 0 && r->progress.gateSet >= 0) {
             int off = r->progress.gateSet << 4;
-            r->progress.startGate = (const CScoreGateRef *)((char *)&g_vehicleModelSet.m_brakeLights + off);
-            r->progress.lapGate = (const CScoreGateRef *)((char *)&g_vehicleModelSet.m_rearLights + off);
-            r->progress.numGates = g_vehicleModelSet.GetAltValue();
-            r->progress.gates = (const CScoreGateRef *)&g_vehicleModelSet.m_indicators;
+            r->progress.startGate = (const CScoreGateRef *)((char *)&g_eventMarkers.m_checkMarkers + off);
+            r->progress.lapGate = (const CScoreGateRef *)((char *)&g_eventMarkers.m_finishMarkers + off);
+            r->progress.numGates = g_eventMarkers.NumSplitMarkers();
+            r->progress.gates = (const CScoreGateRef *)&g_eventMarkers.m_splitMarkers;
         }
         r->progress.numLaps = g_session->GetNumLaps();
         r->progress.loadStep = 2;
@@ -772,8 +772,8 @@ bool CB3RaceCar::Prepare()
         r->progress.m8E8 = 1.2f;
         r->progress.lightFlags = false;
         CStartPlace *start = *r->progress.startPlace;
-        if (start && g_pickupState[5] > 0) {
-            KeyAcquire((CKeyHandle **)&r->progress.roadSegment, &r->progress.roadLane, &r->progress.sliceFrac, false, &r->progress.roadNode, (CKeyCtx *)&start->m_place.row[3]);
+        if (start && g_trackDataTables[5] > 0) {
+            UpdateCurrentAILaneSegment((CRoadSegView **)&r->progress.roadSegment, &r->progress.roadLane, &r->progress.sliceFrac, false, &r->progress.roadNode, (CWorldPos *)&start->m_place.row[3]);
             r->progress.slice = r->progress.roadSegment->m_track->m_nodes[r->progress.roadNode].m_slice;
         }
         r->progress.framesOffRoad = 0;
@@ -781,7 +781,7 @@ bool CB3RaceCar::Prepare()
         r->progress.speedSpread = 0.0f; r->progress.speedSamples[0] = 0.0f; r->progress.speedSamples[1] = 0.0f; r->progress.speedSamples[2] = 0.0f; r->progress.speedSamples[3] = 0.0f;
         if (g_raceState.trackIdHi | g_raceState.trackIdLo) {    // a track is loaded; trackIdHi must stay first
             ((CB3Score *)&r->progress)->Prepare(r->progress.slot);
-            if (!g_raceOver)
+            if (!g_replayRunning)
                 ((CB3FinishedScore *)&r->progress.finalScore)->Prepare((short)(unsigned)r->progress.slot);
         }
         r->progress.stoppedCrashing = true;
@@ -823,14 +823,14 @@ void CB3RaceCar::Update()
         car->m_collisionOff |= 0x18;
         ClearContactState(0, car);
     }
-    if (g_pickupState[5] > 0) {
-        CKeyHandle *key = (CKeyHandle *)r->progress.roadSegment;
+    if (g_trackDataTables[5] > 0) {
+        CRoadSegView *key = (CRoadSegView *)r->progress.roadSegment;
         int mode = r->progress.kind;
         unsigned char flag = r->progress.roadLane;
         float out = r->progress.sliceFrac;
         unsigned short idx = r->progress.roadNode;
         // ONLY-MATCHING: the choice between two equal addresses.
-        if (!KeyAcquire(&key, &flag, &out, mode != 0, &idx, (CKeyCtx *)(idx && flag && key ? &r->Position() : &r->Position())))
+        if (!UpdateCurrentAILaneSegment(&key, &flag, &out, mode != 0, &idx, (CWorldPos *)(idx && flag && key ? &r->Position() : &r->Position())))
             r->progress.framesOffRoad++;
         if (key) {
             r->progress.roadSegment = (CRoadSeg *)key;
@@ -840,7 +840,7 @@ void CB3RaceCar::Update()
             CRoadSeg *seg = (CRoadSeg *)key;
             r->progress.inOncoming = (seg->m_track->m_nodes[idx].m_flags & 7) == 1 || (seg->m_track->m_nodes[idx].m_flags & 7) == 3;
             r->progress.slice = *(const short *)&seg->m_track->m_nodes[idx];
-            seg->Point(idx, &r->progress.RoadDirection());
+            seg->GetRoadDirection(idx, &r->progress.RoadDirection());
             VmNormaliseOutOfLine(r->progress.RoadDirection());
         } else {
             CPlayerCar *car = (CPlayerCar *)g_slotCars[r->progress.slot].car;
@@ -1265,7 +1265,7 @@ void __stdcall RepositionCarInLane(CB3PlayerCar *self)
     }
     // The road edge points of the node and the next one. The two tables must be macros, not locals.
 #define PAIRS ((const SRoadPtPair2 *)r->progress.roadSegment->m_track->m_points)
-#define ROADPT(i) (((const CVec4 *)g_pickupState[4])[i])
+#define ROADPT(i) (((const CVec4 *)g_trackDataTables[4])[i])
     unsigned short a0 = PAIRS[r->progress.roadNode].m_a, b0 = PAIRS[r->progress.roadNode].m_b;
     unsigned short a1 = PAIRS[r->progress.roadNode + 1].m_a, b1 = PAIRS[r->progress.roadNode + 1].m_b;
     float progress = r->progress.sliceFrac;
@@ -1281,7 +1281,7 @@ void __stdcall RepositionCarInLane(CB3PlayerCar *self)
     CVec4 b = Lerp(fromA, fromB, t);
     // Only the forward row of `road` is used, but it must be a whole CMatrix.
     CMatrix road;
-    r->progress.roadSegment->Point(r->progress.roadNode, &road.row[2]);
+    r->progress.roadSegment->GetRoadDirection(r->progress.roadNode, &road.row[2]);
     road.row[2].Normalise();
     r->progress.RoadDirection() = road.row[2];
     CMatrix mat = UprightBasis(road.row[2]);

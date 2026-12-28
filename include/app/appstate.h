@@ -1,4 +1,4 @@
-// The application object at 0x004A4B90: the run and display flags, and the debug display. raceobj.h's g_paused is its first
+// The application object at 0x004A4B90: the run and display flags, and the debug display. raceobj.h's g_gameRunning is its first
 // byte; assets/skeldebug.h uses the same address as the font of the debug text, so its real type is not certain.
 #ifndef APP_APPSTATE_H
 #define APP_APPSTATE_H
@@ -7,7 +7,7 @@
 
 struct CAppState
 {
-    bool  paused;                       // 0x00 the name is the wrong way round: TRUE while the game runs, false while it is held
+    bool  running;                       // 0x00 true while the game runs, false while it is held
     bool  showA;                        // 0x01 draw the picture of the race
     bool  pauseLatched;                 // 0x02
     bool  showLatched;                  // 0x03
@@ -31,8 +31,7 @@ struct CAppState
 };
 typedef char CheckSize_CAppState[sizeof(CAppState) == 0x2610 ? 1 : -1];     // g_game 0x4A71A0 follows
 
-// The instance (raceobj.h's g_paused is its first byte). `if (g_app.paused)` means "if the game is running": the race stages run
-// the game mode's Update only while `paused` is set and its Render only while `showA` is set.
+// The instance (raceobj.h's g_gameRunning is its first byte). The race stages run the game mode's Update only while `running` is set and its Render only while `showA` is set.
 extern CAppState g_app;                 // 0x004A4B90
 
 // Requests for the flags above, consumed once per frame by ApplyPauseRequests (0x13F10): PauseOn holds the game and the picture,

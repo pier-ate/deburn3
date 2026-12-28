@@ -38,12 +38,12 @@ inline float UnplacedConstants195(float r) { return r * krPopupWidth; }
 #include "cg1/unicode.h"
 #include "vehicle/netsnapshot.h"
 #include "frontend/flowviews.h"
-#include "frontend/felobby.h"
+#include "frontend/carpictures.h"
 #include "frontend/feheap.h"
 #include "frontend/fecommon.h"
 #include "frontend/felist.h"
 #include "frontend/feicons.h"
-#include "net/fesprites.h"
+#include "frontend/barsprites.h"
 #include "frontend/scrollbar.h"           // g_iconRects, g_feArrowTexture
 #include "frontend/fesprite.h"          // Draw2DImage
 

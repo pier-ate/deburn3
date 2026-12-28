@@ -8,7 +8,7 @@ esc62: prompt 2 (0x3EBCA8/AC), as the SetPromptTexts id; [4] matched only the ad
 
 ## 0x000782C0 C_vt_003ABFEC::Slot0
 
-Restarts the full-screen fader (g_widgetMgr.m_w0000) in `style`; the same block as notice.cpp's
+Restarts the full-screen fader (g_widgetMgr.m_w0000) in `style`; the same block as playvideo.cpp's
 FeFaderBegin (it realigns the caller's frame `and esp,-16` through a 16-byte object the optimiser deletes).
 esc328: written through a reference local with the layers read as two g_widgetMgr.m_w0000 member reads (the
 esc326 rule, the 0x8B210/0x74C60 form).

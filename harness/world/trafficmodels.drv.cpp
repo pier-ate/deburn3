@@ -11,7 +11,7 @@ __declspec(align(16)) char g_statusTableStorage[0x9F8];   // 0x003F9CC0 (tools/p
 void *volatile harness_escape_g_statusTable[] = { &g_memoryManager };
 CGraphicsManager g_graphicsManager;     // 0x004D6170 (tools/partmember.py)
 void *volatile harness_escape_g_graphicsManager[] = { &g_graphicsManager };
-struct SLaneKey { int lo, hi; };             // fx/fxtypes.h
+struct SVehicleKey { int lo, hi; };             // fx/fxtypes.h
 extern const float g_k3A69C4 = 0.1f;    // 0x003A69C4 (rdataconst.h)
 extern const float g_k3A7ED8 = 0.01f;   // 0x003A7ED8 (rdataconst.h)
 extern const float g_k3A3408 = 5000.0f; // 0x003A3408 (rdataconst.h; CVehicleSprings::SetDefaults, f39d)
@@ -61,7 +61,7 @@ void RemoveTrafficVehicle(void *mgr, CB3TrafficVehicle *car)
     g_sink = ((int *)car)[3];
 }
 #define g_trafficVehicleIds IN_OBJECT(g_game, 0x2b268, int (*)[128][2])  // 0x004D2408
-#define g_laneValues IN_OBJECT(g_game, 0x2b868, int (*)[128])  // 0x004D2A08
+#define g_vehicleCrashValues IN_OBJECT(g_game, 0x2b868, int (*)[128])  // 0x004D2A08
 void (*volatile g_addfn)(SStreamBlock *, int, CDriverBatch *) = AddStreamUnitToCache;
 int (*volatile g_cmp)(const void *, const void *);
 
@@ -90,10 +90,10 @@ extern "C" __declspec(dllexport) void HarnessEntry(CTrafficCar *c, CB3TrafficVeh
     c->UpdateSpeed(side, idx != 0, d != 0);   // 0x1A250E: this=EDI, three pushed
     c->Reset();
     g_sink += g_trafficSystem.RandomLane();
-    g_sink += (int)g_trafficSystem.PopPending();
+    g_sink += (int)g_trafficSystem.TakeFreeDriver();
     g_sink += (int)g_trafficSystem.AdvanceRouteCursor();
     g_sink += g_trafficSystem.TestEdgeBit(side, idx);
-    g_trafficSystem.QueuePending(d);
+    g_trafficSystem.QueueFreeDriver(d);
     g_trafficSystem.QueueRemoved(d);
     c->Unlink();
     // 0x1A255D: mov ecx,ebp; call 0x19F3B0
@@ -111,8 +111,8 @@ extern "C" __declspec(dllexport) void HarnessEntry(CTrafficCar *c, CB3TrafficVeh
     UpdateRacerSection(idx, (CTrafficWorldView *)&g_trafficSystem, (float)side, side);   // 0x1A26EC
     g_trafficSystem.FreeRoute(c);
     g_trafficSystem.ReleaseCar(d, side != 0);
-    struct SLaneKey key = { side, idx };
-    g_trafficSystem.SetLaneByKey(key, side + 1);
+    struct SVehicleKey key = { side, idx };
+    g_trafficSystem.SetModelCrashValue(key, side + 1);
     CRoadNode *node = (CRoadNode *)d;
     unsigned __int64 ti = node->GetTypeInfo();
     g_sink += (int)ti + (int)(ti >> 32);
@@ -139,10 +139,10 @@ extern "C" __declspec(dllexport) void HarnessEntry(CTrafficCar *c, CB3TrafficVeh
     g_fsink = TrafficCarLaneOffset(c);   // 0x19FE03: mov esi,edi
     g_sink += g_trafficSystem.StepLaneChoice(side, idx);
     ((CTrafficRoute *)c)->Attach((CTrafficPath *)d, side != 0, idx != 0);
-    g_trafficSystem.SetLanesFromData();
+    g_trafficSystem.SetModelCrashValues();
     g_sink += node->Init((const CNodeLinks *)d);
     node->AssignLinkCars(side);
-    BuildRouteFrame((const CVec4 *)c, (const CMatrix *)node, (const CMatrix *)d, (CMatrix *)g_trafficVehicleIds, (const CVec4 *)g_laneValues);
+    BuildRouteFrame((const CVec4 *)c, (const CMatrix *)node, (const CMatrix *)d, (CMatrix *)g_trafficVehicleIds, (const CVec4 *)g_vehicleCrashValues);
     AxisHelper(c, d, idx);
     node->RefreshTimes((float)idx, side != 0);
     AdvanceLink(node, side, (float)idx);
@@ -153,6 +153,6 @@ extern "C" __declspec(dllexport) void HarnessEntry(CTrafficCar *c, CB3TrafficVeh
     {
         // 0x1A0A75 (Attach): this=EDI, four stack arguments; last, so node is dead after the call
         unsigned char dirOut;
-        g_sink += node->PickOffset(&dirOut, side, idx, (float *)g_laneValues);
+        g_sink += node->PickOffset(&dirOut, side, idx, (float *)g_vehicleCrashValues);
     }
 }

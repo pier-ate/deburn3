@@ -51,7 +51,7 @@ bool IsCameraInVehicle(const CVec4 &p, int v)
 }
 PIN_FUNC(IsCameraInVehicle);
 
-// 0x175570 KeyLookup: the real body, crashcamera.keylookup.cpp (g3; the pinned KeyLookupP / KeyLookup stand-ins are gone).
+// 0x175570 WalkLanesToFindPosition: the real body, crashcamera.keylookup.cpp (g3; the pinned KeyLookupP / WalkLanesToFindPosition stand-ins are gone).
 
 // 0x164080: decompiled in crashcamera.cpp (mvploop78).
 
@@ -130,12 +130,12 @@ void Emit(CCamCtl *ctl, CShotSubject *s, const CVec4 *pos)
 }
 static inline CVec4 SubjectPos(const CShotSubject *s)
 {
-    if (0.1f > s->m_timer) {
+    if (0.1f > s->m_speed) {
         CVec4 r;
-        r.v = s->m_live->m_pos.v;
+        r.v = s->m_matrix->m_forward.v;
         return r;
     }
-    return s->m_cached;
+    return s->m_direction;
 }
 void CCamCtl::Select(CShotSubject *s)
 {

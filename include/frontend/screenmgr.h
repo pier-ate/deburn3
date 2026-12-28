@@ -269,7 +269,7 @@ public:
     int        m_cursor;                // +0x08
     int        m_titleId;               // +0x0C
     int        m_textIds[10];           // +0x10
-    bool       m_alwaysEnabled[10];     // +0x38
+    bool       m_alwaysDisabled[10];     // +0x38
     bool       m_multiOnly[10];         // +0x42: enabled only with fewer than two pads
     bool       m_singlePad;             // +0x4C
     union {
@@ -1124,7 +1124,7 @@ private:
 };
 
 // size <= 0x94
-// The language select screen (g_screenMgr+0x3200, headdu.cpp): picks English, German (Du) or
+// The language select screen (g_screenMgr+0x3200, languageselect.cpp): picks English, German (Du) or
 // Spanish and loads Data/Global??.bin and Data/Head??.bin into the two text-bank buffers.
 class CB3LanguageSelectPage : public CScreen
 {
@@ -1187,7 +1187,7 @@ public:
 typedef char CheckSize_CB3CarSelectPage[sizeof(CB3CarSelectPage) == 0x38 ? 1 : -1];
 
 // size <= 0x3c
-// The GAMEPLAY settings: takedown camera, crash mode impact time (screens/displayoptions.cpp).
+// The GAMEPLAY settings: takedown camera, crash mode impact time (screens/gameplaysettings.cpp).
 class CB3MyBurnoutSettingsGameplayPage : public CScreen
 {
 public:
@@ -1240,7 +1240,7 @@ public:
 extern const int g_feStepTextIds[];     // 0x0038E9BC
 
 // size <= 0x18
-// Plays a film: the logos and the title film at the start, the training films (screens/notice.cpp).
+// Plays a film: the logos and the title film at the start, the training films (screens/playvideo.cpp).
 class CB3PlayVideoPage : public CScreen
 {
 public:
@@ -1313,7 +1313,7 @@ public:
     void QueueCrashBreakerRows();                  // 0x732E0 (this=ESI): queues the crash-breaker award rows
     void QueueTwoPlayerRows(bool flag);         // 0x739F0 (this=EAX, flag=DL): queues the result rows
     void QueueRows();                  // 0x73060 (this=EAX): queues all the result rows
-    void QueueTakedownRows(bool flag);         // 0x73490 (this=ESI, flag on the stack, ret 4)
+    void QueueMultiplierRows(bool flag);         // 0x73490 (this=ESI, flag on the stack, ret 4)
 private:
     char m_data[0x178];
 };

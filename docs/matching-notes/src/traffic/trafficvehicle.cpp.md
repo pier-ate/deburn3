@@ -12,7 +12,7 @@ trafficmodels + traffic/trafficvehicle).
 
 The body of CTrafficCar::Reset (src/world/trafficmodels.cpp), expanded inline by Update's removal path.
 esc510: the matched ResetCarFields body verbatim (the flags read into a local first, stored after m_0C), as
-esc508 did in surfaces.cpp.
+esc508 did in entitytable.cpp.
 
 esc687 (esc568 wrapper): Update 0x1A6B40 is an aligned frame (CVec4 d); called straight from it, UpdateLink
 0x1A8EE0 -> EnterLink 0x1A9040 handed the aligned context on to CTrafficRoute::Attach 0x1A09F0, which lost

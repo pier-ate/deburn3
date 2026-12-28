@@ -168,7 +168,7 @@ bool CB3OnlineStage::Prepare()
 // FUNCTION: 0x0001ac30
 void CB3OnlineStage::Update()
 {
-    if (g_app.paused) {
+    if (g_app.running) {
         if (mode)
             mode->Update();
         if (owner)

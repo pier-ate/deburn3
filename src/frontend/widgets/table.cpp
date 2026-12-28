@@ -33,7 +33,7 @@ const float krRowIconHeight = 12.0f;
 
 #include "core/conv.h"
 #include "frontend/fetextpos.h"
-#include "net/fesprites.h"
+#include "frontend/barsprites.h"
 #include "frontend/feheap.h"
 #include "frontend/febar.h"
 #include "frontend/fecommon.h"

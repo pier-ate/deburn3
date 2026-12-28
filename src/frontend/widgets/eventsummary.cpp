@@ -39,7 +39,7 @@
 #include <float.h>
 #include "frontend/fetext.h"              // FormatMoney, g_feFade.m_strings
 #include "score/scoremessage.h"           // FormatInt
-#include "vehicle/vehiclemodelset.h"      // g_vehicleModelSet
+#include "world/eventmarkers.h"           // g_eventMarkers
 #include "vehicle/netsnapshot.h"          // g_session
 #include "gamemodes/gamemode.h"           // CB3StageLogic::IsCooperative
 #include "game/racers.h"                  // g_raceState
@@ -452,7 +452,7 @@ bool CB3EventSummaryComponent::Show(int mode)
         extra = 0;
         break;
     case 6:                             // crash event: three amounts of money, "CRASHBREAKER IN %1 WRECKS"
-        g_vehicleModelSet.GetStats(&stats[2], &stats[1], &stats[0]);
+        g_eventMarkers.GetStats(&stats[2], &stats[1], &stats[0]);
         gm = g_game.current->mode;
         if (gm->IsCooperative())
             count = g_currentEvent->crashBreakerCars;

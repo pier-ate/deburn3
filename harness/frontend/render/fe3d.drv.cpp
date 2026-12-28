@@ -38,7 +38,7 @@ C2DVertex g_2dVerts[256];               // 0x00752F78
 void *volatile g_fe3dEsc[] = { &g_memoryManager.mode, &g_memoryManager.m_globeData, g_2dVSConst,
                                (void *)g_2dPrimTable, g_2dVerts };
 // DrawGlobe (0xF31E0) is the real body in src/frontend/render/fe3d.cpp; its externals:
-bool g_2dState8F;                       // 0x004A1B98
+bool g_2dZTest;                       // 0x004A1B98
 unsigned int g_2dBatchCount;            // 0x004A1B9C
 extern "C" {
 RwUInt32 g_rwXbRenderState[168];        // 0x0075D4A0
@@ -59,7 +59,7 @@ static void (*volatile g_fp0)();
 static volatile int g_sinkFlush, g_sinkEnd, g_sinkPresent, g_sinkBegin, g_sinkReset;
 __declspec(noinline) void Flush2D() { g_sinkFlush = 0; g_fp0(); }           // 0x1C69C0
 __declspec(noinline) void HudEndBatch() { g_sinkEnd = 0; g_fp0(); }         // 0x1C6F30
-__declspec(noinline) void Present2D() { g_sinkPresent = 0; g_fp0(); }       // 0x1C6B30
+__declspec(noinline) void Set2DRenderStates() { g_sinkPresent = 0; g_fp0(); }       // 0x1C6B30
 __declspec(noinline) void BeginDebugDraw() { g_sinkBegin = 0; g_fp0(); }    // 0x43920
 __declspec(noinline) void ResetAlphaBlend() { g_sinkReset = 0; g_fp0(); }   // 0x43B80
 static CFeSpriteDef *volatile g_globeSpr;

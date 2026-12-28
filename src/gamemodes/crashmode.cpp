@@ -69,7 +69,7 @@ const float krNextStepDelay = 0.05f;
 const float krResultTime    = 3.0f;
 
 // ONLY-MATCHING: takes the addresses of these globals, so that the compiler reads them again after each call.
-__declspec(selectany) void *volatile g_linkEscapeModes007[] = { &g_timeScaleMode, &g_raceOver, &g_aftermathTint };
+__declspec(selectany) void *volatile g_linkEscapeModes007[] = { &g_timeScaleMode, &g_replayRunning, &g_aftermathTint };
 
 // FUNCTION: 0x00025fc0 ?Construct@CB3OfflineSingleCrashLogic@@UAEXXZ
 void CB3OfflineSingleCrashLogic::Construct() { m_finished51 = false; m_state = 0; }
@@ -82,7 +82,7 @@ bool CB3OfflineSingleCrashLogic::Prepare()
     if (!static_cast<CModeSlots *>(static_cast<CB3StageLogic *>(this))->ResetSlotsAndFlag())
         return false;
     m_finished51 = false;
-    if (!g_raceOver) {
+    if (!g_replayRunning) {
         g_crashSceneActive = true;
         CStateMachine *flow0 = &g_playerFlows[0];
         flow0->Notify(0xF, 0);

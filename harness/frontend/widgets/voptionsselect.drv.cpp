@@ -8,7 +8,7 @@ extern const float g_k398B94;
 #include "frontend/screenmgr.h"
 #include "frontend/felist.h"
 #include "frontend/fecommon.h"
-#include "net/fesprites.h"
+#include "frontend/barsprites.h"
 #include "frontend/feicons.h"
 #include "cg1/fenode.h"
 #include "render/eatrax.h"

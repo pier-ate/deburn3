@@ -21,7 +21,7 @@
 #include "core/consts/fardistance.h"
 #include "core/consts/distances.h"
 #include "core/inobject.h"
-#include "net/fesprites.h"
+#include "frontend/barsprites.h"
 #include "frontend/fefade.h"
 
 // The file's own constants, in the game's order. The names of the derived ones decide their order in memory.

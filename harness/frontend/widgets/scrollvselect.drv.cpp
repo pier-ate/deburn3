@@ -2,7 +2,7 @@
 #include "frontend/widgetmgr.h"
 #include "frontend/feheap.h"
 #include "frontend/fecommon.h"
-#include "net/fesprites.h"
+#include "frontend/barsprites.h"
 #include "common/align.h"
 #include "frontend/screenmgr.h"
 #include "frontend/felist.h"

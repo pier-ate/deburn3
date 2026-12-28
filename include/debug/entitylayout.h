@@ -13,7 +13,7 @@
 #include "ai/airoad.h"                  // CRoadSeg, CRoadTrack
 #include "world/trafficlight.h"         // CTrafficPath
 #include "world/trafficnet.h"           // CB3TrafficSystem
-#include "world/worldenv.h"             // CB3GameData
+#include "world/eventdata.h"            // CB3GameData
 #include "world/trackbloom.h"
 #include "world/worldstream.h"
 #include "vehicle/crashprops.h"         // SCrashTableInit
@@ -65,11 +65,11 @@ struct SEntityLayout
     CB3CrashScore    m_crashScore;      // +0x12B260 (g_breakerState 0x739C60)
     char             pad12B75C[4];
     int              m_numTrafficPaths; // +0x12B760
-    // The tables of the track's data, from here to m_numSplits: g_pickupState.
+    // The tables of the track's data, from here to m_numSplits: g_trackDataTables.
     CTrackData      *m_trackData;       // +0x12B764
     CRoadTrack      *m_roadTracks;      // +0x12B768 m_numRoadTracks of them
-    struct SLaneStepEntry *m_laneSteps; // +0x12B76C (src/ai/aiplanner.cpp)
-    void            *m_speedProfiles;   // +0x12B770 the AI's (src/world/pickups.cpp)
+    struct SCornerEntry *m_laneSteps; // +0x12B76C (src/ai/aiplanner.cpp)
+    void            *m_speedProfiles;   // +0x12B770 the AI's (src/world/eventdata.cpp)
     CVec4           *m_roadPoints;      // +0x12B774
     int              m_numRoadTracks;   // +0x12B778
     int              m_numLaneSteps;    // +0x12B77C
@@ -96,7 +96,7 @@ struct SEntityLayout
     SEntNetworkRacer m_networkCars[5];  // +0x13BDC0
     bool             m_clockHeld;       // +0x144330 (g_raceClockHeld)
     bool             m_waitsForTrack;   // +0x144331 the blocks of the track around a player are not loaded yet (g_racePaused)
-    bool             m_raceOver;        // +0x144332 (g_raceOver)
+    bool             m_replayRunning;        // +0x144332 (g_replayRunning)
     bool             m_noFrontEndReturn;    // +0x144333 a race that does not go back to the front end
     int              m_unread[5];       // +0x144334 -1, and 0 once the world is loaded; nothing reads them
     char             pad144348[8];

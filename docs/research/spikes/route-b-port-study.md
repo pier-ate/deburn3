@@ -97,7 +97,7 @@ annotations). Then re-judge these 7.
 
 | # | Class | Fns | At fault | Example |
 |---|---|---|---|---|
-| A1 | The target delinker treats an in-image constant as a data address: struct offsets like 0xE6C80, or masks. Xbox loads at 0x10000, so they look like addresses. Phase 2a's fix covered only immediates pointing into code. | 80 | ddc target | app/worldtime 0x1A8F0: `cmp eax, [ecx+_D_000E6C80]` vs `[ecx+0xe6c80]` |
+| A1 | The target delinker treats an in-image constant as a data address: struct offsets like 0xE6C80, or masks. Xbox loads at 0x10000, so they look like addresses. Phase 2a's fix covered only immediates pointing into code. | 80 | ddc target | app/oneplayerstage 0x1A8F0: `cmp eax, [ecx+_D_000E6C80]` vs `[ecx+0xe6c80]` |
 | A2 | Two relocations in one instruction (a memory operand plus an immediate address). objdiff relates one relocation per instruction. | 34 | ddc objdiff/dll2coff | math/spherequery 0x1BF760 |
 | B | A byte index table after a jump table, decoded as code | 3 | ddc `scratch_pe._tables` | audio/sfxplayer 0x1407B0 |
 | C | **The tables really differ** | 5 | **our harness** | above |

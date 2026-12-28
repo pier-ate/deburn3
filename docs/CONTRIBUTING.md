@@ -52,7 +52,7 @@ python tools/progress.py --no-map speedo   # every function of the files whose p
 | `port/` | the PC version. Nothing for the PC goes into `src/` |
 
 To see how the game hangs together, read `src/assets/main.cpp`, then `include/game/raceobj.h` (the game object `g_game`) and `CB3Game::Update` in
-`src/game/gameobj.cpp`, then a stage such as `src/app/worldtime.cpp` (the race for one player) and a mode such as `src/gamemodes/raceslots.cpp`.
+`src/game/gameobj.cpp`, then a stage such as `src/app/oneplayerstage.cpp` (the race for one player) and a mode such as `src/gamemodes/raceslots.cpp`.
 For a first change take something of the size of `src/hud/speedo.cpp`, not `src/physics`. Look an address up in `config/symbols.csv`; ideas about how the game is built are in
 [research/game-architecture.md](research/game-architecture.md).
 

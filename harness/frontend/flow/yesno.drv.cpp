@@ -28,7 +28,7 @@ bool CB3NFSConfirmPage::Activate()
 }
 
 // ---- 0x67EB0 (CB3MyBurnoutExtrasState::OnMessage) callees ----
-#include "frontend/felobby.h"
+#include "frontend/carpictures.h"
 #include "frontend/widgetmgr.h"
 #include "frontend/flowscreens.h"
 #include "frontend/feheap.h"
@@ -116,8 +116,8 @@ bool CMovieScreen::Play(int movie, int a, bool b)
     return true;
 }
 // 0x7B970 PrepareVideosPage: screen=EAX.
-struct SClassMenu;
-bool PrepareVideosPage(SClassMenu *screen) { g_s7[19] = (int)screen; g_clob(); return true; }
+struct SFilmMenu;
+bool PrepareVideosPage(SFilmMenu *screen) { g_s7[19] = (int)screen; g_clob(); return true; }
 
 CB3NFSConfirmState g_state2B0;
 CB3MyBurnoutExtrasState g_state290;

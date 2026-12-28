@@ -18,10 +18,10 @@ address order; .bss in predicted name-hash order (docs/research/bss-order.md).
 link no longer holds them in registers over a store: SetViews 0x53700 0 -> 39.
 
 `float g_hudSafeBottom = 458.0f;`
-0x0054fa94 (XCU sets 458.0; mvploop62)   // q6x: until onlinestage.cpp, hudwidget.h, worldtime.cpp read their inlined copy of the code that reads this file's krScreenBottomY
+0x0054fa94 (XCU sets 458.0; mvploop62)   // q6x: until onlinestage.cpp, hudwidget.h, oneplayerstage.cpp read their inlined copy of the code that reads this file's krScreenBottomY
 
 `float g_hudSafeRight = 610.0f;`
-0x0054fa98 (initialiser 0x266D80)   // q6x: until onlinestage.cpp, hudwidget.h, worldtime.cpp read their inlined copy of the code that reads this file's krScreenRight
+0x0054fa98 (initialiser 0x266D80)   // q6x: until onlinestage.cpp, hudwidget.h, oneplayerstage.cpp read their inlined copy of the code that reads this file's krScreenRight
 
 CB3HUDManager::Setup 0x52AB0: promoted out of B3_MVP by esc75. Two alignment causes cost its neighbours when it was
 compiled: (1) its SetRoot CVec2s in its own body made it "W", so the layout widget Inits below 0x53300/0x53420

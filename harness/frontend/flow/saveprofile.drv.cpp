@@ -30,8 +30,8 @@ void *volatile g_escape1EC[] = { &g_saveFromStart };
 
 // 0x64500 FlowPickNext: no arguments.
 __declspec(noinline) void FlowPickNext() { W4A_NEEDS_ALIGNED(); g_clob(); g_sink[0] = 1; g_clob(); }
-// 0x7FC60 NameEntryKey: key=EAX, s=ECX.
-void NameEntryKey(CB3MyBurnoutProfileSavePage *s, int key)
+// 0x7FC60 ProcessSavePageCardEvent: key=EAX, s=ECX.
+void ProcessSavePageCardEvent(CB3MyBurnoutProfileSavePage *s, int key)
 {
     g_sink[1] = key;
     g_sink[2] <<= (int)s;

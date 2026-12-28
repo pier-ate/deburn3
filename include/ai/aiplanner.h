@@ -65,7 +65,7 @@ struct __declspec(align(16)) CAIPlanner
     short           m_node;             // +0x1D8 the node of m_seg (-1 = none)
     char            m_pad1DA[0x1DC - 0x1DA];
     float           m_targetAcross;     // +0x1DC how far across the lane m_targetPoint lies, 0..1 (0x178190)
-    float           m_carAcross;        // +0x1E0 not across: how far the car is along the road from m_node to the next, 0..1
+    float           m_carAlong;        // +0x1E0 how far the car is along the road from m_node to the next, 0..1
     float           m_oncomingWait;              // +0x1E4 seconds until it may use the oncoming lanes again
     float           m_oncomingTimeLeft;              // +0x1E8 seconds for which it still may
     float           m_driftCornerSpeed; // +0x1EC corners slower than this are taken drifting (0x1787D0, 0x1772A0)
@@ -158,11 +158,11 @@ struct __declspec(align(16)) CAIPlanner
     void CalculateNextTargetPosition(); // 0x176AF0 (this on the stack, ret 4; not in the vtable)
     void CalculateEdgePosition(unsigned short node216, unsigned short node214, int side, CVec4 *out,
                                unsigned char *outSeg, unsigned short *outNode);   // 0x177B90 (this on the stack, ret 0x1C)
-    bool StepLanes();                   // 0x1771D0 (ai/aiplanner; this=EAX) looks up the next corner (AILaneStep)
+    bool FindNextCorner();                   // 0x1771D0 (ai/aiplanner; this=EAX) looks up the next corner (AIFindNextCorner)
 };
 // 0x1772A0 (ai/aiplanner): the look-up in the track's corner table; self first, then 12 more stack args (ret 0x34).
 struct CRoadSeg;
-bool __stdcall AILaneStep(CAIPlanner *self, CRoadSeg *seg, unsigned short node, short *a, short *b, short *c,
+bool __stdcall AIFindNextCorner(CAIPlanner *self, CRoadSeg *seg, unsigned short node, short *a, short *b, short *c,
                           float *d, float *e, float *f, int *g, int *h, char *i, char *j);
 // 0x175A00: the CRT's acosf.
 float AIAcosf(float x);

@@ -1,6 +1,6 @@
 // HARNESS-LINK: /FORCE:UNRESOLVED
 // Harness driver for src/frontend/screens/soundtrack.cpp (the music-player stand-ins are
-// noticechoice.music.cpp's).
+// training.music.cpp's).
 #define SS_GLOBALS
 #define SS_SETTEXT
 #define SS_D4700

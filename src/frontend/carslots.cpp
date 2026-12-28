@@ -100,40 +100,40 @@ CFeUVRect g_iconRects[21] = {                          // 0x005576B0
 #include "frontend/feicons.h"
 #include "frontend/widgetmgr.h"
 
-// NextList0 to NextList6 walk through what the race just won, one list for each kind of award: they return the entry after
+// NextNewTargetGroup to NextNewVideo walk through what the race just won, one list for each kind of award: they return the entry after
 // `cur` (-1 for the first one), or -1 at the end. `plain` (the debug menu's g_showAllAwards) goes through every award of
 // the kind instead of the list.
 
 // FUNCTION: 0x00062830
 // The groups of takedown targets that are now complete (a trophy each).
-int NextList0(CFrontEndRequest *req, int cur, bool plain)
+int NextNewTargetGroup(CFrontEndRequest *req, int cur, bool plain)
 {
     if (plain) {
         if (cur + 1 < 4)
             return cur + 1;
     } else {
         if (cur == -1)
-            return req->m_list0[0];
+            return req->m_newTargetGroups[0];
         for (int i = 0; i < req->m_count[1]; i++)
-            if (req->m_list0[i] > cur)
-                return req->m_list0[i];
+            if (req->m_newTargetGroups[i] > cur)
+                return req->m_newTargetGroups[i];
     }
     return -1;      // must stay one shared return
 }
 
 // FUNCTION: 0x00062880
 // The signature takedowns.
-int NextList1(CFrontEndRequest *req, int cur, bool plain)
+int NextNewSignature(CFrontEndRequest *req, int cur, bool plain)
 {
     if (plain) {
         if (cur + 1 < 20)
             return cur + 1;
     } else {
         if (cur == -1)
-            return req->m_list1[0];
+            return req->m_newSignatures[0];
         for (int i = 0; i < req->m_count[2]; i++)
-            if (req->m_list1[i] == cur)
-                return req->m_list1[i + 1];
+            if (req->m_newSignatures[i] == cur)
+                return req->m_newSignatures[i + 1];
     }
     return -1;      // must stay one shared return
 }
@@ -141,85 +141,85 @@ int NextList1(CFrontEndRequest *req, int cur, bool plain)
 // FUNCTION: 0x000628d0
 // The special events that are now open. The loop uses the length of the next list (m_count[4]) instead of its own
 // (m_count[3]), probably a mistake of the original: with several new events, those after the first can be left out.
-int NextList2(CFrontEndRequest *req, int cur, bool plain)
+int NextNewSpecialEvent(CFrontEndRequest *req, int cur, bool plain)
 {
     if (plain) {
         if (cur + 1 < 10)
             return cur + 1;
     } else {
         if (cur == -1)
-            return req->m_list2[0];
+            return req->m_newSpecialEvents[0];
         for (int i = 0; i < req->m_count[4]; i++)
-            if (req->m_list2[i] == cur)
-                return req->m_list2[i + 1];
+            if (req->m_newSpecialEvents[i] == cur)
+                return req->m_newSpecialEvents[i + 1];
     }
     return -1;      // must stay one shared return
 }
 
 // FUNCTION: 0x00062920
 // The special events won with gold (a postcard each).
-int NextList3(CFrontEndRequest *req, int cur, bool plain)
+int NextNewSpecialGold(CFrontEndRequest *req, int cur, bool plain)
 {
     if (plain) {
         if (cur + 1 < 10)
             return cur + 1;
     } else {
         if (cur == -1)
-            return req->m_list3[0];
+            return req->m_newSpecialGolds[0];
         for (int i = 0; i < req->m_count[4]; i++)
-            if (req->m_list3[i] == cur)
-                return req->m_list3[i + 1];
+            if (req->m_newSpecialGolds[i] == cur)
+                return req->m_newSpecialGolds[i + 1];
     }
     return -1;      // must stay one shared return
 }
 
 // FUNCTION: 0x00062970
 // The videos: race events, crash events, credits.
-int NextList6(CFrontEndRequest *req, int cur, bool plain)
+int NextNewVideo(CFrontEndRequest *req, int cur, bool plain)
 {
     if (plain) {
         if (cur + 1 < 3)
             return cur + 1;
     } else {
         if (cur == -1)
-            return req->m_list6[0];
+            return req->m_newVideos[0];
         for (int i = 0; i < req->m_count[8]; i++)
-            if (req->m_list6[i] == cur)
-                return req->m_list6[i + 1];
+            if (req->m_newVideos[i] == cur)
+                return req->m_newVideos[i + 1];
     }
     return -1;      // must stay one shared return
 }
 
 // FUNCTION: 0x000629c0
 // The headlines won in crash events.
-int NextList4(CFrontEndRequest *req, int cur, bool plain)
+int NextNewHeadline(CFrontEndRequest *req, int cur, bool plain)
 {
     if (plain) {
         if (cur + 1 < 10)
             return cur + 1;
     } else {
         if (cur == -1)
-            return req->m_list4[0];
+            return req->m_newHeadlines[0];
         for (int i = 0; i < req->m_count[5]; i++)
-            if (req->m_list4[i] == cur)
-                return req->m_list4[i + 1];
+            if (req->m_newHeadlines[i] == cur)
+                return req->m_newHeadlines[i + 1];
     }
     return -1;      // must stay one shared return
 }
 
 // FUNCTION: 0x00062a10
 // The race series of a car class (compact, muscle, coupe, sports, super).
-int NextList5(CFrontEndRequest *req, int cur, bool plain)
+int NextNewSeries(CFrontEndRequest *req, int cur, bool plain)
 {
     if (plain) {
         if (cur + 1 < 5)
             return cur + 1;
     } else {
         if (cur == -1)
-            return req->m_list5[0];
+            return req->m_newSeries[0];
         for (int i = 0; i < req->m_count[6]; i++)
-            if (req->m_list5[i] == cur)
-                return req->m_list5[i + 1];
+            if (req->m_newSeries[i] == cur)
+                return req->m_newSeries[i + 1];
     }
     return -1;      // must stay one shared return
 }
@@ -240,13 +240,13 @@ int __stdcall FindCarOfClass(CFrontEndRequest *req, bool plain, int cls, int cur
         int n = req->m_count[7];
         int j = 0;
         if (j < n) {
-            const int *p = req->m_list7;
+            const int *p = req->m_newCars;
             do {
                 int v = *p;
                 if (v != -1 && v > cur) {
                     int c = (v < NUM_CARS) ? g_carClass[v] : 0;
                     if (c == cls || cls == 0xF || cls == 0)
-                        return req->m_list7[j];
+                        return req->m_newCars[j];
                 }
                 j++; p++;
             } while (j < n);

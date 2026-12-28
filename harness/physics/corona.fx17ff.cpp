@@ -1,4 +1,4 @@
-// Callees of SpawnCrashSmokeTrail (0x17FFF0): CRandom::Float (0x48760), CTrail::AddPoint (0x365D0, stand-in),
+// Callees of SpawnWreckedSparkTrail (0x17FFF0): CRandom::Float (0x48760), CTrail::AddPoint (0x365D0, stand-in),
 // and the out-of-line header inlines TransformPoint (0x13CA0) / CVec4::operator+= (0x13BD0) from app/mathcopies.
 #include "core/consts/randomconsts.h"
 #include "physics/corona.h"

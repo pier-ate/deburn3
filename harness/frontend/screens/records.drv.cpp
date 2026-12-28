@@ -12,7 +12,7 @@
 
 #define g_fe_559F8C IN_OBJECT(g_screenMgr, 0xbfc, char (*)[8])  // 0x00559F8C
 #include "screen_standins.h"
-#include "frontend/felobby.h"
+#include "frontend/carpictures.h"
 #include "frontend/flowscreens.h"
 #include "frontend/helpbar.h"
 #include "frontend/carousel.h"

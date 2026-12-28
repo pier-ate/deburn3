@@ -30,7 +30,7 @@ void CStateMachine::Notify(int a, int b) { if (m_current) m_current->OnMessage(5
 #include "../../../src/app/paddriving.cpp"
 #include "core/inobject.h"
 #include "screen_standins.h"
-#include "frontend/felobby.h"
+#include "frontend/carpictures.h"
 #include "frontend/voptionsselect.h"
 #include "frontend/menudesc.h"
 // 0x141400 (this=EAX)

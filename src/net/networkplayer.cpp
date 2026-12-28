@@ -1343,13 +1343,13 @@ void __stdcall ApplyCarPose(int n, CNetPlayer *p, SRingEntry *e)
     int id = pair.driverId;
     CEntitySlot *slot;
     if (g_trafficDrivers[id].m_flags & 2) {
-        if (!(g_trafficSystem.m_freeDrivers[(unsigned)id >> 5] & (1 << (id % 32))))
+        if (!(g_trafficSystem.m_usedDrivers[(unsigned)id >> 5] & (1 << (id % 32))))
             return;
         slot = (CEntitySlot *)g_trafficDrivers[id].m_slot;
         if (!slot)
             return;
     } else {
-        if (!(g_trafficSystem.m_freeDrivers[(unsigned)id >> 5] & (1 << (id % 32))))
+        if (!(g_trafficSystem.m_usedDrivers[(unsigned)id >> 5] & (1 << (id % 32))))
             return;
         slot = (CEntitySlot *)g_trafficDrivers[id].m_slot;
         if (!slot)
@@ -1391,7 +1391,7 @@ SMatPair &SMatPair::operator=(const SMatPair &o)
 // Is traffic driver `id` live and a car (slot kind 4)? Returns its car object, else 0 (inlined twice in 0x101790).
 static __forceinline CCarObject *DriverCar(int id)
 {
-    if (g_trafficSystem.m_freeDrivers[(unsigned)id >> 5] & (1 << (id % 32))) {
+    if (g_trafficSystem.m_usedDrivers[(unsigned)id >> 5] & (1 << (id % 32))) {
         CEntitySlot *slot = (CEntitySlot *)g_trafficDrivers[id].m_slot;
         if (slot && slot->type == 4)
             return slot->obj;
@@ -1435,7 +1435,7 @@ void CNetPlayer::ApplyBufferedUpdate(SRingEntry *e)
     }
     unsigned char id = m_explodedTrafficIn;
     if (id != 0xff) {
-        if (g_trafficSystem.m_freeDrivers[(unsigned)id >> 5] & (1 << (id % 32))) {
+        if (g_trafficSystem.m_usedDrivers[(unsigned)id >> 5] & (1 << (id % 32))) {
             CEntitySlot *slot = (CEntitySlot *)g_trafficDrivers[id].m_slot;
             if (slot && slot->type == 4)
                 ((SCrashCar *)slot->obj)->ExplodeVehicle(0, (int)g_crashActionDirector, 0.0f, true);
@@ -1465,7 +1465,7 @@ struct SPoseCar
 static __forceinline SPoseCar *PoseRingCar(const SMatPair *e)
 {
     int id = e->driverId;
-    if (!(g_trafficSystem.m_freeDrivers[(unsigned)id >> 5] & (1 << (id % 32))))
+    if (!(g_trafficSystem.m_usedDrivers[(unsigned)id >> 5] & (1 << (id % 32))))
         return 0;
     CEntitySlot *slot = (CEntitySlot *)g_trafficDrivers[id].m_slot;
     if (!slot || slot->type != 4)
@@ -1621,7 +1621,7 @@ static __forceinline int FreeSlotOf(CNetSession *s)
 bool __stdcall BandwidthIsAvailableForCrashingTraffic(CNetPlayer *p)
 {
     int hits = 0;
-    if (g_hudCarCount == 0)
+    if (g_numFlowCars == 0)
         return true;
     int cap = g_game.IsCrashMode() ? 0x18 : 8;
     int players = 0;
@@ -1629,7 +1629,7 @@ bool __stdcall BandwidthIsAvailableForCrashingTraffic(CNetPlayer *p)
         if (g_netSession.m_players[i])
             players++;
     float fplayers = (float)players;
-    int numCars = g_hudCarCount;
+    int numCars = g_numFlowCars;
     for (int i = 0; i < numCars; i++) {
         CFlowCar *car = g_flowCars[i];
         int slot = FreeSlotOf(p->m_session);
@@ -1798,7 +1798,7 @@ void CNetPlayer::SendCarPose()
         ((CPoseMatrixFull *)LOCAL_RACER.matrix)->PackFull((SCarFullMsg *)&m_carMsg, &pos, &rec, (SByte3 *)LOCAL_RACER.progress.packedControls, &tail, (unsigned short)extra);
         CNetRecQueue *msg = (CNetRecQueue *)&m_carMsg;
         int cap = g_game.IsCrashMode() ? 0x18 : 8;
-        int n = g_hudCarCount;
+        int n = g_numFlowCars;
         for (int i = 0; i < n; i++) {
             CFlowCar *fc = g_flowCars[i];
             CNetSession *session = m_session;

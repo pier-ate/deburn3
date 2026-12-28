@@ -15,7 +15,7 @@
 #include "world/trafficnet.h"
 #include "physics/corona.h"
 #include "fx/racertags.h"
-#include "vehicle/vehiclemodelset.h"
+#include "world/eventmarkers.h"
 #include "score/scoreshadow.h"
 #include "core/conv.h"
 #include "common/align.h"
@@ -90,7 +90,7 @@ void __stdcall DrawBlobShadows(CScoreShadowView *view, int index)
 }
 PIN_FUNC(DrawBlobShadows);
 // 0x18BF70: this=ESI, player pushed, ret 4.
-void CVehicleModelSet::UpdateLights(int player)
+void CEventMarkers::DrawMarkers(int player)
 {
     ALIGN_NEED();
     CONV_STACK(player);

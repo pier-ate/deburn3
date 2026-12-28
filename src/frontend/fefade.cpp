@@ -232,8 +232,8 @@ static __forceinline int IsPadAttached(const CPadDevice *device)
 // FUNCTION: 0x000636d0 ?Update@CFeFade@@QAEXXZ
 // Per-frame front-end update: scales the root node to the safe area, advances the fade (m_phase), and when a screen has
 // faded out hands its result to the menu flow (message 5), which opens the next one. Then it updates the screen and the
-// open widgets, and shows "controller removed" when a needed pad is missing. g_app.paused is
-// the wrong way round: true while the program runs, so nothing moves while it is held.
+// open widgets, and shows "controller removed" when a needed pad is missing. Nothing
+// moves while the program is held (g_app.running is false).
 // ONLY-MATCHING: the order of the reads at the top and the two reads of g_feFadeDuration in PHASE_FADE_IN.
 void CFeFade::Update()
 {
@@ -248,7 +248,7 @@ void CFeFade::Update()
     float &progress = *(float *)(self + offsetof(CFeFade, m_progress));
     int &phase = *(int *)(self + offsetof(CFeFade, m_phase));
     bool done;
-    if (g_app.paused) {
+    if (g_app.running) {
         done = false;
         switch (phase) {
         case PHASE_START:

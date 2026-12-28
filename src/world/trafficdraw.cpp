@@ -417,7 +417,7 @@ void __stdcall RenderTraffic(CB3TrafficSystem *traffic, int view)
     }
 
     int i;                                      // one counter for this loop, the near-list model loop and the two effect loops
-    for (i = 0; i < g_hudCarCount; i++) {
+    for (i = 0; i < g_numFlowCars; i++) {
         CPoolCar *car = (CPoolCar *)g_flowCars[i];
         float dsq;
         float d2 = DistSq4(((CCarFieldsAfter<CCarVtbl> *)car)->m_matrix->row[3], eye, dsq);

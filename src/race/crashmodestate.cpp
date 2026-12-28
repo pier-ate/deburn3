@@ -1,0 +1,141 @@
+// CB3PlayerCameraStateCrashMode: the state of a player's camera while the crash camera (CB3CrashCameraDirector, crashcamera.cpp)
+// shows a crash. Also NotifyLeader for split screen.
+#include "core/consts/barrier.h"
+#include "core/consts/units.h"
+#include "core/consts/allmaths.h"
+#include "core/consts/worldaxes.h"
+#include "core/consts/unitscale.h"
+#include "core/consts/matrixaxes.h"
+#include "core/consts/randomfloat.h"
+#include "core/consts/frametime.h"
+#include "core/consts/objectaxes.h"
+#include "core/consts/speeds.h"
+#include "core/consts/smallranges.h"
+#include "core/consts/irradiance.h"
+#include "core/consts/halves.h"
+#include "core/consts/heightrange.h"
+#include "core/consts/twentyfive.h"
+#include "core/consts/fadelevel.h"
+#include "core/consts/fifty.h"
+#include "core/consts/screen.h"
+#include "core/consts/movetime.h"
+#include "core/consts/fardistance.h"
+#include "core/inobject.h"
+#include "race/playerflow.h"
+#include "game/racers.h"
+#include "core/rdataconst.h"
+#include "vehicle/entitytable.h"
+#include "race/flowrecord.h"
+#include "core/conv.h"
+#include "app/racetask.h"
+#include "game/eventrequest.h"          // g_special
+#include "render/graphicsmgr.h"         // g_graphicsManager.SetView 0x2F380 (NotifyLeader)
+#include "gamemodes/memorytable.h"
+
+// CB3Game +0x2E210 (include/game/raceobj.h).
+#define g_raceFrameTime IN_OBJECT(g_game, 0x2e210, float *)  // 0x004D53B0
+
+// The two players' scores.
+#define g_score0 IN_OBJECT(g_world, 0x129d48, int *)  // 0x00738748
+#define g_score1 IN_OBJECT(g_world, 0x12ad98, int *)  // 0x00739798
+
+// FUNCTION: 0x00167ec0
+// Tells the two flows which player leads in split-screen (flow 0 gets message 0xC alone otherwise).
+void NotifyLeader()
+{
+    if (g_session && g_session == &g_special) {
+        int lead = g_score0 <= g_score1;
+        ((CStateMachine *)&g_playerFlows[lead])->Notify(0xC, 0);
+        ((CStateMachine *)&g_playerFlows[lead != 1])->Notify(0xE, 0);
+        g_graphicsManager.SetView(lead);    // 0x2F380
+        return;
+    }
+    ((CStateMachine *)&g_playerFlows[0])->Notify(0xC, 0);
+}
+extern CB3World g_world;                  // 0x0060EA00
+#include "game/locks.h"
+#include "camera/cameratuning.h"
+#include "audio/musicstream.h"  // g_memoryManager.mode
+#include "core/vec4.h"
+#include <string.h>
+extern bool          g_afterClipLoaded; // 0x0047A130 the after clip loaded
+#include "camera/flowblend.h"           // CB3BehaviourEffect::Start 0x15B690
+
+// CB3PlayerCameraStateCrashMode (vtable 0x003A9510, installed by 0x15900 at owner+0x200): entering it starts the crash camera and
+// the list of cars worth showing (g_flowRecords), each update runs the camera, and a notification leads to one of the
+// other camera states (CStateMachine::SetState with the state ids below).
+#include "race/flowstates.h"
+
+// Re-arms the flow's crash camera director: clears its counters and clocks and marks it live.
+static inline void FlowPartArm(CB3CrashCameraDirector *part)
+{
+    part->m_numShots = 0;
+    part->m_shotState = 0;
+    part->m_insideVehicle = false;
+    part->m_replay = false;
+    part->m_elapsed = 0.0f;
+    part->m_timeLeft = 0.0f;
+    part->m_active = true;
+}
+
+// FUNCTION: 0x00167f50
+void CB3PlayerCameraStateCrashMode::OnMessage(int msg, int context, int a, int b)
+{
+    CB3PlayerCameraManager *flow = (CB3PlayerCameraManager *)context;
+    CStateMachine *sm = (CStateMachine *)context;
+    switch (msg) {
+    case STATEMSG_ENTER:
+        FlowPartArm((CB3CrashCameraDirector *)&flow->m_part);
+        g_flowRecords[flow->m_index].Begin((CFlowCar *)b);
+        return;
+    case STATEMSG_UPDATE:
+        if (flow->m_part.m_active)
+            ((CB3CrashCameraDirector *)&flow->m_part)->Update(g_raceFrameTime);
+        return;
+    case STATEMSG_NOTIFY:
+        switch (a) {
+        case 0xE:
+            sm->SetState(0xBA38E6DC828A38A1ui64, 0);
+            return;
+        case 0x11:
+            sm->SetState(0xBA38E6DCA6D42A7Fui64, 0);
+            return;
+        case 0x12:
+            sm->SetState(0xBA38E7C8878337FFui64, 0);
+            return;
+        case 0x14:
+            sm->SetState(0xBA38E82B9CC11F7Fui64, 0);
+            return;
+        case 0x16:
+            sm->SetState(0xBA38E63A96099FBFui64, b);
+            return;
+        case 0xC:
+            if (g_afterClipLoaded) {
+                flow->SetActiveBehaviour(0xD);
+                flow->m_part.Reset();
+            }
+            return;
+        case 0xF:
+            sm->SetState(0xBA38E6DCF8C737FFui64, b);
+            return;
+        case 0x19:
+            ((CB3CrashCameraDirector *)&flow->m_part)->Start(true);
+            return;
+        case 6:
+            ((CB3BehaviourEffect *)flow->m_shake)->Start(0, 1);
+            return;
+        }
+        return;
+    case STATEMSG_LEAVE:
+        flow->m_flags = 0;
+        flow->m_part.Reset();
+        g_flowRecords[flow->m_index].Clear();
+        return;
+    }
+}
+#include "game/raceobj.h"       // g_gameRunning (0x4A4B90)
+#include "game/input.h"         // g_timeStep (0x4AE1FC)
+#include "camera/cameratuning.h"    // AcquireSlot 0x160690
+#include "camera/players.h"         // CB3BehaviourFlyAround::Init 0x15BFF0
+#include "cg1/viewcamera.h"         // CViewCamera::m_target
+extern bool g_afterClipLoaded;

@@ -18,7 +18,7 @@
 // g_debugAlpha: defined in src/vehicle/debugdisplay.cpp (tools/datadefs.py)
 int g_fxContactCount;                   // 0x00734FA0
 void DrawEntityBoxes();
-#define g_hudCarCount IN_OBJECT(g_world, 0x12359c, int *)  // 0x00731F9C
+#define g_numFlowCars IN_OBJECT(g_world, 0x12359c, int *)  // 0x00731F9C
 extern int g_maxSlotsC;
 extern int g_maxMaskB;
 extern int g_maxMaskA;

@@ -30,7 +30,7 @@ extern const float krInvMoveTime;       // visible outside: aiavoidance.h's g_ai
 #include "core/conv.h"
 #include "hud/racestate.h"
 #include "ai/airoad.h"
-#include "world/worldenv.h"
+#include "world/eventdata.h"
 #include "race/flowrecord.h"
 #include "core/normaliseone.h"
 
@@ -458,11 +458,11 @@ static __forceinline bool ClearAheadSeen(CRoadTrack *t, unsigned short from, uns
 struct SSweepPtPair { unsigned short m_a, m_b; };
 
 // AIAddSweptBox's walks must stay inlined helpers that work on their own copy of the (segment, node) pair and hand the
-// result out through pointers at the end, like KeyLookup 0x175570.
+// result out through pointers at the end, like WalkLanesToFindPosition 0x175570.
 
 // The road node that holds the position of `ctx`: starts at the racer's node (`side` metres behind it when positive)
 // and follows the node flags, at most 0x80 steps.
-static __forceinline void SweepKey(CB3AIAvoidanceMap *map, float side, CKeyCtx *ctx, CRoadSeg **outSeg, unsigned short *outNode)
+static __forceinline void SweepKey(CB3AIAvoidanceMap *map, float side, CWorldPos *ctx, CRoadSeg **outSeg, unsigned short *outNode)
 {
     int dir = 0x10;
     int iter = 0;
@@ -479,7 +479,7 @@ static __forceinline void SweepKey(CB3AIAvoidanceMap *map, float side, CKeyCtx *
         else
             node = seg->m_track->m_count - 1;
     }
-    unsigned f = seg->KeyNodeFlags(node, ctx);
+    unsigned f = seg->OutsideFlags(node, ctx);
     for (;;) {
         LOOP_UNROTATED();
         if (!f)
@@ -530,7 +530,7 @@ static __forceinline void SweepKey(CB3AIAvoidanceMap *map, float side, CKeyCtx *
             dir = 2;
             seg = &g_roadSegs[id];
         }
-        f = seg->KeyNodeFlags(node, ctx);
+        f = seg->OutsideFlags(node, ctx);
     }
     *outSeg = seg;
     *outNode = node;
@@ -633,13 +633,13 @@ static __forceinline float LengthV(const CVec4 &a)
 static __forceinline void SweepLeftVec(CRoadSeg *s, unsigned short node, CVec4 *out)
 {
     CVec4 v;
-    s->Point(node, &v);
+    s->GetRoadDirection(node, &v);
     *out = Vec4Cross(g_vecUp, v);
 }
 static __forceinline void SweepRightVec(CRoadSeg *s, unsigned short node, CVec4 *out)
 {
     CVec4 v;
-    s->Point(node, &v);
+    s->GetRoadDirection(node, &v);
     *out = Vec4Cross(v, g_vecUp);
 }
 
@@ -654,7 +654,7 @@ static __forceinline void SweepRightVec(CRoadSeg *s, unsigned short node, CVec4 
 void __stdcall AIAddSweptBox(CB3AIAvoidanceMap *map, int kind, float side, float dist, float cover,
                              CVec4 *p0, CVec4 *p1, CVec4 *at0, CVec4 *at1, const CVec4 *box)
 {
-    CKeyCtx *ctx = (CKeyCtx *)p0;
+    CWorldPos *ctx = (CWorldPos *)p0;
     CRoadSeg *seg;
     unsigned short node;
     unsigned short rn;                  // the node of `seg` that the racer's lane reaches (set when `found`)
@@ -666,7 +666,7 @@ void __stdcall AIAddSweptBox(CB3AIAvoidanceMap *map, int kind, float side, float
     // The road node at p0, and whether the racer's own lane leads there (`found`).
     CB3AIAvoidanceMap *const &mapRef = map;     // the walk must read `map` through a reference
     SweepKey(mapRef, side, ctx, &seg, &node);
-    int found = seg->KeyNodeFlags(node, ctx) == 0;
+    int found = seg->OutsideFlags(node, ctx) == 0;
     if (found) {
         CRoadSeg *lane = (CRoadSeg *)map->m_racer->m_lane;
         unsigned short start = map->m_racer->m_seg;
@@ -688,7 +688,7 @@ void __stdcall AIAddSweptBox(CB3AIAvoidanceMap *map, int kind, float side, float
     if (found) {
     {
         const SSweepPtPair *lk = (const SSweepPtPair *)seg->m_track->m_points;
-        pt.v = ((const CVec4 *)g_pickupState[4])[lk[node].m_b].v;
+        pt.v = ((const CVec4 *)g_trackDataTables[4])[lk[node].m_b].v;
     }
     seg->GetRightVector(node, &cr);
     cr.y = 0.0f;
@@ -717,7 +717,7 @@ void __stdcall AIAddSweptBox(CB3AIAvoidanceMap *map, int kind, float side, float
     }
     A = acc + t0 - map->m_carFromRight;
     {
-        seg->Point(node, &b);
+        seg->GetRoadDirection(node, &b);
         AILaneRight((CAISegHolder *)seg, node, &c);
         b.y = 0.0f;
         c.y = 0.0f;
@@ -785,7 +785,7 @@ void __stdcall AIAddSweptBox(CB3AIAvoidanceMap *map, int kind, float side, float
         }
         A = t0 - map->m_carFromRight;
     }
-    seg->Point(node, &b);
+    seg->GetRoadDirection(node, &b);
     SweepRightVec(seg, node, &c);
     b.y = 0.0f;
     c.y = 0.0f;
@@ -1014,7 +1014,7 @@ void CB3AIAvoidanceMap::AddTrafficCars()
 // the next stretch (from `cover` to `cover` + the end-vehicle time) is added to the map.
 void CB3AIAvoidanceMap::CheckCrashingTraffic()
 {
-    for (int i = 0; i < g_hudCarCount; i++) {
+    for (int i = 0; i < g_numFlowCars; i++) {
         CAIFlowCar *car = (CAIFlowCar *)g_flowCars[i];
         const CMatrix *cm = car->m_matrix;          // must be a local with both its uses, in front of r0
         CAIAvoidRacer *r0 = m_racer;
@@ -1125,10 +1125,10 @@ void CB3AIAvoidanceMap::AddSpan(CRoadSeg *seg, unsigned short node, signed char 
     const CAILaneLink *pts = (const CAILaneLink *)seg->m_track->m_points;
     unsigned a0 = pts[node].m_a, b0 = pts[node].m_b, a1 = pts[node + 1].m_a, b1 = pts[node + 1].m_b;
     float t = MaxF(MinF(m_racer->m_roadFrac, 1.0f), 0.0f);
-    const CVec4 *T = (const CVec4 *)g_pickupState[4];
+    const CVec4 *T = (const CVec4 *)g_trackDataTables[4];
     CVec4 q0 = Lerp(T[a0], T[a1], t);
     float d0 = Vec4Sub(q0, m_edgeRight).Dot(m_acrossDir) - m_carFromRight;
-    T = (const CVec4 *)g_pickupState[4];
+    T = (const CVec4 *)g_trackDataTables[4];
     CVec4 q1 = Lerp(T[b0], T[b1], t);
     float d1 = Vec4Sub(q1, m_edgeRight).Dot(m_acrossDir) - m_carFromRight;
     int hi = (int)(krInvMoveTime * d0) + 0x80;
@@ -1441,8 +1441,8 @@ void CB3AIAvoidanceMap::CalculateCarPositionInMap()
         t = 1.0f;
     else if (a1 == b1)
         t = 0.0f;
-    m_edgeLeft = Lerp(((const CVec4 *)g_pickupState[4])[a0], ((const CVec4 *)g_pickupState[4])[a1], t);
-    m_edgeRight = Lerp(((const CVec4 *)g_pickupState[4])[b0], ((const CVec4 *)g_pickupState[4])[b1], t);
+    m_edgeLeft = Lerp(((const CVec4 *)g_trackDataTables[4])[a0], ((const CVec4 *)g_trackDataTables[4])[a1], t);
+    m_edgeRight = Lerp(((const CVec4 *)g_trackDataTables[4])[b0], ((const CVec4 *)g_trackDataTables[4])[b1], t);
     m_acrossDir = Vec4Sub(m_edgeLeft, m_edgeRight);
     m_acrossDir.y = 0.0f;
     if (kVec4ZeroLenSq > LengthSq(m_acrossDir))

@@ -117,13 +117,13 @@ void CB3OnePlayerModeSelectState::ResetPick()
     s->m_count = 4;
     s->m_titleId = 0x149;
     s->m_textIds[0] = 0x14A;
-    s->m_alwaysEnabled[0] = false;
+    s->m_alwaysDisabled[0] = false;
     s->m_textIds[1] = 0x14C;
-    s->m_alwaysEnabled[1] = false;
+    s->m_alwaysDisabled[1] = false;
     s->m_textIds[2] = 0x14B;
-    s->m_alwaysEnabled[2] = false;
+    s->m_alwaysDisabled[2] = false;
     s->m_textIds[3] = 0x150;
-    s->m_alwaysEnabled[3] = false;
+    s->m_alwaysDisabled[3] = false;
     switch (g_gameSubMode) {
     case 1:
         s->m_cursor = 1;

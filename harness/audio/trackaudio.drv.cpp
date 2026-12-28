@@ -5,7 +5,7 @@
 #define SOUNDCORE_OWN_DISABLEFX
 #define SOUNDCORE_FINDBANK_NOGL
 // esc375: the shared real-shaped FindSound body (soundcore.standins.h) now takes id in EBX like the game, since
-// 0x14E960 calls 0x14E510 through the CueStart wrapper (esc57); the own body below scores worse (0x14E510 16 vs 6).
+// 0x14E960 calls 0x14E510 through the CallPropHit wrapper (esc57); the own body below scores worse (0x14E510 16 vs 6).
 //#define SOUNDCORE_OWN_FINDSOUND
 #include "core/inobject.h"
 #define SC_REAL_GAIN_C
@@ -88,7 +88,7 @@ __declspec(noinline) void FadeCaller(CCarEntity *car, float t, bool flag)
 {
     g_trackAudio.PlayWheelHit(flag, &car->m_matrix->row[3], t);
 }
-CTrackCue *volatile g_cue;
+CCollidingPair *volatile g_cue;
 float g_sinkF;
 int g_sinkI;
 volatile float g_vol;
@@ -117,7 +117,7 @@ extern "C" __declspec(dllexport) void HarnessEntry(CTrackAudio *ta, CSoundMgr *m
     g_trackAudio.PlayPartRemove(type, &car->m_matrix->row[3], 100.0f);        // 0x125AB6
     g_trackAudio.PlayCarCrash(&car->m_matrix->row[3], t);   // 0x14e878: pos=EAX, push t, push this
     g_trackAudio.PlayPayloadHit(car, *(float *)((char *)car + 0x194));   // 0x183b1c: xmm0 = [car+0x194]; push car; mov eax,0x40F270
-    g_trackAudio.PlayCue(g_cue);                        // 0x183e98: mov ecx,esi; mov eax,0x40F270
+    g_trackAudio.DealWithObjectObjectCollision(g_cue);                        // 0x183e98: mov ecx,esi; mov eax,0x40F270
     FadeCaller(car, t, type != 0);
     ((CTrackCar *)car)->PlayWorldContact(&g_trackAudio, t);      // 0x185cc8: push t; push 0x40F270; mov esi,car
     ta->SelectTrackIndex();                                      // 0x14bf29: mov ebx,ebp

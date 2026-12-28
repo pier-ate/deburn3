@@ -65,7 +65,7 @@ the TU is back to 34/35 (the 29 baseline functions plus 5 new ones).
 0x003EC230,g_bankSingle,data,,likely,disasm,"also 0x3EC234 roadrage, 0x3EC238 crash, 0x3EC23C elim, 0x3EC264 fe"
 0x0040B840,g_currentListener,data,,guess,disasm,"CSoundMgr+0x530"
 0x001C9C80,CSoundBankList::Load,func,"this+3 args stack; ret 0x10",likely,disasm,
-0x0018BC90,CB3GameData::Update,func,this=esi,matched,src/world/pickups.cpp,
+0x0018BC90,CB3GameData::Update,func,this=esi,matched,src/world/eventdata.cpp,
 0x0017C170,CEnvSlot::Update,func,"this+time stack; ret 8",guess,disasm,
 0x0017D0F0,CEnvChannel::Update,func,"this=eax; ret 0xC",guess,disasm,
 0x00075950,CFeTextRecord::operator=,func,"this=eax o=ecx",matched,src/frontend/screens/scoreboard.cpp,
@@ -107,12 +107,12 @@ the TU is back to 34/35 (the 29 baseline functions plus 5 new ones).
 - **`audio/soundparams.h`:** `CSoundBankList`+0x4C (0x40B840) is the current listener pointer.
 - **`game/racers.h`:** `CRaceState`+0x0C/+0x10 is one 64-bit value; the game tests it with a single
   `or`.
-- **`world/worldenv.h`:** +0x428, +0x42C and +0x56C are fields inside pads. I added accessors and a
+- **`world/eventdata.h`:** +0x428, +0x42C and +0x56C are fields inside pads. I added accessors and a
   trailing `m_numSlots` (+0x58C).
 - **`game/eventrequest.h`:**
   - `CRaceSetup`+0x08..0x1B8 should be `SRaceSetupData`. I added it as a view.
   - The request's counts at +0x1C and +0x28 are fields inside pads.
-- **`track/lapcounter.h`:** add events[5] at +0x08 and tracks[5] at +0x30. numLaps[0] counts the
+- **`track/crashtournament.h`:** add events[5] at +0x08 and tracks[5] at +0x30. numLaps[0] counts the
   events in the team crash series.
 - **`render/trails.h`:** `CStreak` has the style at +0x3C, the colours at +0x70/+0x80 and the
   direction at +0x90. I added accessors.

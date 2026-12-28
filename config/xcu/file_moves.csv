@@ -1,23 +1,23 @@
 va,name,from,to,row,confidence,kind
-0x0114E0,HEADER_INLINE,src/core/vec4.cpp,src/app/boottask.cpp,2,low,inline copy
-0x011510,HEADER_INLINE,src/core/vec4.cpp,src/app/boottask.cpp,2,low,inline copy
-0x011540,HEADER_INLINE,src/core/vec4.cpp,src/app/boottask.cpp,2,low,inline copy
-0x011550,HEADER_INLINE,src/core/vec4.cpp,src/app/boottask.cpp,2,low,inline copy
-0x011560,HEADER_INLINE,src/core/vec4.cpp,src/app/boottask.cpp,2,low,inline copy
-0x011570,HEADER_INLINE,src/core/vec4.cpp,src/app/boottask.cpp,2,low,inline copy
-0x0115C0,HEADER_INLINE,src/core/vec4.cpp,src/app/boottask.cpp,2,low,inline copy
-0x011610,HEADER_INLINE,src/core/vec4.cpp,src/app/boottask.cpp,2,low,inline copy
-0x011640,HEADER_INLINE,src/core/vec4.cpp,src/app/boottask.cpp,2,low,inline copy
-0x0116A0,HEADER_INLINE,src/core/vec4.cpp,src/app/boottask.cpp,2,low,inline copy
-0x0116D0,HEADER_INLINE,src/core/vec4.cpp,src/app/boottask.cpp,2,low,inline copy
-0x0116E0,HEADER_INLINE,src/core/vec4.cpp,src/app/boottask.cpp,2,low,inline copy
-0x0117E0,HEADER_INLINE,src/core/vec4.cpp,src/app/boottask.cpp,2,low,inline copy
-0x011900,HEADER_INLINE,src/core/vec4.cpp,src/app/boottask.cpp,2,low,inline copy
-0x011AF0,HEADER_INLINE,src/core/vec4.cpp,src/app/boottask.cpp,2,low,inline copy
-0x011B10,HEADER_INLINE,src/core/vec4.cpp,src/app/boottask.cpp,2,low,inline copy
-0x011D90,HEADER_INLINE,src/core/vec4.cpp,src/app/boottask.cpp,2,low,inline copy
-0x011E50,HEADER_INLINE,src/core/vec4.cpp,src/app/boottask.cpp,2,low,inline copy
-0x011F10,HEADER_INLINE,src/core/vec4.cpp,src/app/boottask.cpp,2,low,inline copy
+0x0114E0,HEADER_INLINE,src/core/vec4.cpp,src/app/carviewer.cpp,2,low,inline copy
+0x011510,HEADER_INLINE,src/core/vec4.cpp,src/app/carviewer.cpp,2,low,inline copy
+0x011540,HEADER_INLINE,src/core/vec4.cpp,src/app/carviewer.cpp,2,low,inline copy
+0x011550,HEADER_INLINE,src/core/vec4.cpp,src/app/carviewer.cpp,2,low,inline copy
+0x011560,HEADER_INLINE,src/core/vec4.cpp,src/app/carviewer.cpp,2,low,inline copy
+0x011570,HEADER_INLINE,src/core/vec4.cpp,src/app/carviewer.cpp,2,low,inline copy
+0x0115C0,HEADER_INLINE,src/core/vec4.cpp,src/app/carviewer.cpp,2,low,inline copy
+0x011610,HEADER_INLINE,src/core/vec4.cpp,src/app/carviewer.cpp,2,low,inline copy
+0x011640,HEADER_INLINE,src/core/vec4.cpp,src/app/carviewer.cpp,2,low,inline copy
+0x0116A0,HEADER_INLINE,src/core/vec4.cpp,src/app/carviewer.cpp,2,low,inline copy
+0x0116D0,HEADER_INLINE,src/core/vec4.cpp,src/app/carviewer.cpp,2,low,inline copy
+0x0116E0,HEADER_INLINE,src/core/vec4.cpp,src/app/carviewer.cpp,2,low,inline copy
+0x0117E0,HEADER_INLINE,src/core/vec4.cpp,src/app/carviewer.cpp,2,low,inline copy
+0x011900,HEADER_INLINE,src/core/vec4.cpp,src/app/carviewer.cpp,2,low,inline copy
+0x011AF0,HEADER_INLINE,src/core/vec4.cpp,src/app/carviewer.cpp,2,low,inline copy
+0x011B10,HEADER_INLINE,src/core/vec4.cpp,src/app/carviewer.cpp,2,low,inline copy
+0x011D90,HEADER_INLINE,src/core/vec4.cpp,src/app/carviewer.cpp,2,low,inline copy
+0x011E50,HEADER_INLINE,src/core/vec4.cpp,src/app/carviewer.cpp,2,low,inline copy
+0x011F10,HEADER_INLINE,src/core/vec4.cpp,src/app/carviewer.cpp,2,low,inline copy
 0x013B20,ResetCpuMonitors,src/app/mathcopies.cpp,src/app/invalidids.cpp,3,low,split
 0x01E5C0,OtherRegionHasNewEvent,src/profile/profile.cpp,src/profile/profile_r016.cpp,16,low,split
 0x01E5F0,FillRecordRow,src/profile/records.cpp,src/profile/recordrow.cpp,17,low,split
@@ -123,22 +123,22 @@ va,name,from,to,row,confidence,kind
 0x1073E0,CollideWheelWithWorld,src/vehicle/rigidbody.cpp,src/vehicle/applyforce.cpp,364,low,split
 0x107940,CB3CollidingBody::SetFlagAndReset,src/vehicle/rigidbody.cpp,src/vehicle/applyforce.cpp,364,low,split
 0x107950,BoxContactTriangles,src/traffic/carbody.cpp,src/vehicle/rigidbody.cpp,365,medium,split
-0x109EA0,CVehicleBaseView::CollideWithWorld,src/vehicle/playercarrumble.cpp,src/vehicle/vtcar.cpp,366,low,split
-0x115FC0,CEntityTable::ResetRacerSlot,src/vehicle/debugdisplay.cpp,src/vehicle/surfaces.cpp,371,low,merge
-0x116080,ResetDebugDisplay,src/vehicle/debugdisplay.cpp,src/vehicle/surfaces.cpp,371,low,merge
-0x116110,UpdateDebugMaxima,src/vehicle/debugdisplay.cpp,src/vehicle/surfaces.cpp,371,low,merge
-0x116270,CDebugDisplay::DrawSkeletons,src/vehicle/debugdisplay.cpp,src/vehicle/surfaces.cpp,371,low,merge
-0x116310,DrawEntityBoxes,src/vehicle/debugdisplay.cpp,src/vehicle/surfaces.cpp,371,low,merge
-0x116520,StreamDebugCallbackLines,src/vehicle/debugdisplay.cpp,src/vehicle/surfaces.cpp,371,low,merge
-0x116A10,StreamDebugCallbackTris,src/vehicle/debugdisplay.cpp,src/vehicle/surfaces.cpp,371,low,merge
-0x116CB0,DrawStreamDebug,src/vehicle/debugdisplay.cpp,src/vehicle/surfaces.cpp,371,low,merge
+0x109EA0,CVehicleBaseView::CollideWithWorld,src/vehicle/playercarphysics.cpp,src/vehicle/vtcar.cpp,366,low,split
+0x115FC0,CEntityTable::ResetRacerSlot,src/vehicle/debugdisplay.cpp,src/vehicle/entitytable.cpp,371,low,merge
+0x116080,ResetDebugDisplay,src/vehicle/debugdisplay.cpp,src/vehicle/entitytable.cpp,371,low,merge
+0x116110,UpdateDebugMaxima,src/vehicle/debugdisplay.cpp,src/vehicle/entitytable.cpp,371,low,merge
+0x116270,CDebugDisplay::DrawSkeletons,src/vehicle/debugdisplay.cpp,src/vehicle/entitytable.cpp,371,low,merge
+0x116310,DrawEntityBoxes,src/vehicle/debugdisplay.cpp,src/vehicle/entitytable.cpp,371,low,merge
+0x116520,StreamDebugCallbackLines,src/vehicle/debugdisplay.cpp,src/vehicle/entitytable.cpp,371,low,merge
+0x116A10,StreamDebugCallbackTris,src/vehicle/debugdisplay.cpp,src/vehicle/entitytable.cpp,371,low,merge
+0x116CB0,DrawStreamDebug,src/vehicle/debugdisplay.cpp,src/vehicle/entitytable.cpp,371,low,merge
 0x1170B0,CDebugDisplay::DrawHulls,src/vehicle/hulldebugdraw.cpp,src/vehicle/trackdebugdraw.cpp,372,low,merge
-0x120BA0,InitCrashRecord,src/vehicle/surfaces.cpp,src/traffic/trafficwreck.cpp,376,medium,split
-0x122D00,CarGatherContacts,src/vehicle/playercarrumble.cpp,src/traffic/wreckparts.cpp,378,medium,split
-0x123000,CVehicle::CrashStep,src/vehicle/playercarrumble.cpp,src/traffic/wreckparts.cpp,378,medium,split
-0x123790,CVehicle::CastWheelRay,src/vehicle/playercarrumble.cpp,src/traffic/wreckparts.cpp,378,medium,split
-0x1239C0,CVehicle::CollideWheels,src/vehicle/playercarrumble.cpp,src/traffic/wreckparts.cpp,378,medium,split
-0x123FD0,CVehicle::UpdateSuspension,src/vehicle/playercarrumble.cpp,src/traffic/wreckparts.cpp,378,medium,split
+0x120BA0,InitCrashRecord,src/vehicle/entitytable.cpp,src/traffic/trafficwreck.cpp,376,medium,split
+0x122D00,CarGatherContacts,src/vehicle/playercarphysics.cpp,src/traffic/wreckparts.cpp,378,medium,split
+0x123000,CVehicle::CrashStep,src/vehicle/playercarphysics.cpp,src/traffic/wreckparts.cpp,378,medium,split
+0x123790,CVehicle::CastWheelRay,src/vehicle/playercarphysics.cpp,src/traffic/wreckparts.cpp,378,medium,split
+0x1239C0,CVehicle::CollideWheels,src/vehicle/playercarphysics.cpp,src/traffic/wreckparts.cpp,378,medium,split
+0x123FD0,CVehicle::UpdateSuspension,src/vehicle/playercarphysics.cpp,src/traffic/wreckparts.cpp,378,medium,split
 0x126D40,CVehicle::CollideHingedPartWithWorld,src/traffic/carbody.cpp,src/physics/vehicledamage.cpp,379,low,split
 0x1354A0,HEADER_INLINE,src/audio/soundmgrservice.cpp,src/audio/soundmgrpause.cpp,386,low,inline copy
 0x135500,CSoundMgr::Shutdown,src/audio/soundmgrshutdown.cpp,src/audio/soundmgrpause.cpp,386,low,merge
@@ -191,7 +191,7 @@ va,name,from,to,row,confidence,kind
 0x18A170,?,src/world/vehiclefire.cpp,src/world/environment.cpp,483,low,merge
 0x18AB50,SFxFireSys::SpawnFireBurst,src/physics/corona.cpp,src/world/environment.cpp,483,low,split
 0x18AF90,UpdateSparks,src/world/firesparks.cpp,src/world/environment.cpp,483,low,merge
-0x18B150,CB3GameData::Reset,src/world/gamedatareset.cpp,src/world/pickups.cpp,484,low,merge
+0x18B150,CB3GameData::Reset,src/world/gamedatareset.cpp,src/world/eventdata.cpp,484,low,merge
 0x18DE00,DrawModel,src/vehicle/vehiclemodel.cpp,src/vehicle/modelbase.cpp,488,medium,split
 0x18DFD0,CB3AICar::GetPosition,src/vehicle/vehiclemodel.cpp,src/vehicle/modelbase.cpp,488,medium,split
 0x18E000,CB3AICar::GetSlice,src/vehicle/vehiclemodel.cpp,src/vehicle/modelbase.cpp,488,medium,split

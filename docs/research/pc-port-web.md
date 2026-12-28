@@ -1360,7 +1360,7 @@ the same line.
 |---|---|
 | src/ai/b3aicar.cpp | `t = &CMatrix::Rotation(..)` (this bug) |
 | src/net/networkplayer.cpp | `rt = &CMatrix::Rotation(..)` |
-| src/vehicle/playercarrumble.cpp | `m = &..->ToMatrix()`, `um = &uq.ToMatrix()`, `turned = &TransformDirection(..)` |
+| src/vehicle/playercarphysics.cpp | `m = &..->ToMatrix()`, `um = &uq.ToMatrix()`, `turned = &TransformDirection(..)` |
 | src/camera/pathcamera.cpp | `lookMatrix = &CamLookAt(..)` |
 | src/camera/players.cpp | `qm = &qp->ToMatrix()`, `rt = &CMatrix::Rotation(..)` |
 

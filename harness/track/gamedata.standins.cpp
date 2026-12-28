@@ -12,7 +12,7 @@ static void (*volatile g_fp)();
 static volatile int g_s;
 
 CB3Game      g_game;
-#define g_raceOver IN_OBJECT(g_world, 0x144332, bool *)  // 0x00752D32
+#define g_replayRunning IN_OBJECT(g_world, 0x144332, bool *)  // 0x00752D32
 const char   *g_gameDataFile = "Gamedata.bgd";
 extern const int g_seriesPointTab[6] = { 6, 4, 3, 2, 1, 0 };
 CStateMachine *g_flowPtr;
@@ -39,4 +39,4 @@ CB3SingleChallenge g_singleRace;
 
 // Address-taken in the game (see wave2-game-assets.md): stores through unknown pointers may change them.
 CSeriesInfo **volatile g_seriesInfoAddr = &g_seriesInfo;
-bool *volatile g_752D32Addr = &g_raceOver;
+bool *volatile g_752D32Addr = &g_replayRunning;

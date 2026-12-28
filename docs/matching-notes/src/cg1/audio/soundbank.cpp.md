@@ -8,4 +8,4 @@ audio/soundbank: the game's source file of row 579 of config/xcu/header_profiles
 start-up functions (0x2CC070 on). Its functions still stand in audioengine.cpp (q25x; config/xcu/row_functions.csv).
 
 `float g_2dTextSlant = StartValue(0.6f);`
-0x00752F70 (until q25x in movieplayer.cpp)
+0x00752F70 (until q25x in viewcamera.cpp)

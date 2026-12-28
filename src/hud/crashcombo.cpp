@@ -24,7 +24,7 @@ const float krPopupTime = 0.6f;
 #include "hud/crashcombo.h"
 #include "score/scoremessage.h"
 #include "core/conv.h"
-#include "net/fesprites.h"
+#include "frontend/barsprites.h"
 #include "cg1/twod.h"
 #include "render/graphicsmgr.h"
 

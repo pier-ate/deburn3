@@ -24,8 +24,7 @@ public:
     CgsID m_prevId;                     // +0x18
 };
 
-// Runs the crash camera (CB3CrashCameraDirector) until a notification leads to another state (src/race/racingstate.cpp; the file's
-// name is wrong).
+// Runs the crash camera (CB3CrashCameraDirector) until a notification leads to another state (src/race/crashmodestate.cpp).
 class CB3PlayerCameraStateCrashMode : public CState
 {
 public:

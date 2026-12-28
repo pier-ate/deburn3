@@ -96,7 +96,7 @@ Near misses 73-78; 3 of 10 moved, no MATCH.
 
 ## esc535: argument-list CVec2 temporaries, a late text local, per-item pointers (2026-11-06)
 
-- **Argument-list temporaries.** CB3HUDLap::Update 0x51230 (hud/lap): in both SetText calls the game pushes
+- **Argument-list temporaries.** CB3HUDLap::Update 0x51230 (hud/buttonprompt): in both SetText calls the game pushes
   the constant stack arguments (124.0, 0xB, 1.0, kLabelHeight) first and only then stores the pos/pivot CVec2s
   (`movss [esp+0x58],xmm0` after `push edx`). Named locals (`CVec2 pivot(1.0f, 0.5f); CVec2 pos(..);`) are
   stored before the pushes. Constructing them inside the call, `SetText(TempVec2(CVec2(0.0f, 20.0f)), ..,
@@ -106,7 +106,7 @@ Near misses 73-78; 3 of 10 moved, no MATCH.
 - **Escape + late text local.** With the temporaries the g_textBank load was hoisted to the top of the block
   (ours `mov edx,[g_textBank]` right after the alloc call; the game loads it after the m_sprites[ICON]
   store). The game takes &g_textBank (LoadTextBank 0x20930's `out`), so the store through `this` may alias
-  it: `void *volatile harness_escape_textBank = &g_textBank;` in harness/hud/lap.drv.cpp (esc506).
+  it: `void *volatile harness_escape_textBank = &g_textBank;` in harness/hud/buttonprompt.drv.cpp (esc506).
   Alone that is worse (85: the temporaries' stores now precede the load); with the text read into a local
   after the second AllocSprite (`const unsigned short *text = g_textBank->strings[..];`) the LABEL call agrees
   exactly: 24. The BONUS call still differs (game stores m_sprites[BONUS] and loads the text after the
@@ -1068,7 +1068,7 @@ Consolidation of esc562's three TU-local views (report docs/research/batches/esc
 
 - **0xFF270 `CMatrix::Orthonormalise()`** (core/matrix.h; definition src/net/networkplayer.cpp and
   harness/net/orthonormalise_real.h). Every caller (net x3, camera/cameratuning x2, camera/camerarig,
-  camera/players, ai/b3aicar, traffic/carbody, vehicle/rigidbody, vehicle/playercarrumble) and all
+  camera/players, ai/b3aicar, traffic/carbody, vehicle/rigidbody, vehicle/playercarphysics) and all
   seven stand-ins switched from the free `Orthonormalise(CMatrix *)`: 12 TUs scored before/after with
   `harness.py --score all`, every MATCH kept, one NONMATCHING gain (players 0x15C130 891 -> 889, the 0x160666 call
   site that re-leas the matrix after the call), nothing worse. The callers that keep the pointer in ESI across the
@@ -1175,11 +1175,11 @@ the address).
 
 ## esc569: a real body hidden behind a placeholder name; a punned member store through a pointer local (2026-11-07)
 
-**Shadowed real body.** RetireFinishedSlots 0x111850 (vehicle/surfaces) had one residue: the loop counter `i` and
+**Shadowed real body.** RetireFinishedSlots 0x111850 (vehicle/entitytable) had one residue: the loop counter `i` and
 the strided slot pointer took each other's spill slots ([esp+0x10]/[esp+0x14]); every instruction was otherwise
 equal. Earlier rounds tried loop shapes, hoisted locals, a `#define`d slot pointer, a 1,740-variant permuter run, and
 esc325 filed it as a spill-colouring tie. The cause was the callee: the real UnlinkSlot 0x111BD0 body sat in the same
-src file as `void func_00111BD0(..)` (ddc import, MATCH through its own HarnessEntry71), while surfaces.h and both
+src file as `void func_00111BD0(..)` (ddc import, MATCH through its own HarnessEntry71), while entitycontacts.h and both
 callers (0x111850, 0x111680) say `UnlinkSlot`, which the driver defined as an opaque stand-in (`g_fsink`, `g_clob`,
 five sink stores). convverdict had flagged it: `conv callee 0x111bd0 UnlinkSlot: DIFF(regs) game regs[edx edi]
 maybe[ecx] | ours regs[edi]`. Renaming the definition to UnlinkSlot, deleting the stand-in and pointing
@@ -1741,7 +1741,7 @@ CB3MessageBoxComponent::Func_D0890 0xD0890 (1255 bytes, 58 call sites) went 731 
 
 ## esc590: a sunk member store goes through a named slot; split aggregate stores (2026-11-07)
 
-CB3MessageBoxComponent::Func_D0890 0xD0890 (src/frontend/widgets/messagebox.cpp) 29 -> 10; a 900 s
+CB3MessageBoxComponent::Func_D0890 0xD0890 (src/frontend/widgets/profilemessagebox.cpp) 29 -> 10; a 900 s
 permuter run (`--gen mix`) at 29 found nothing, three hand forms did.
 
 - **Sunk member store.** In the item loop (TU-local copy of SetupFontText 0x1C1B20) the game stores
@@ -2215,7 +2215,7 @@ none lost. Leads: esc607's convscan 121-300.
   of 0x135740 to `[esp]`) was reported regs[eax ecx ebx]. `_push_reserve` now follows both arms of a jcc (8
   instructions each, depth 2); game regs[eax ebx] = ours (tests in tools/test_standinaudit.py). Similarly
   playercarrumble's SetCarMatrix 0x10A440 DIFF (ours regs[eax], a fastcall sink stand-in) was only the probe:
-  the game body by offsets (harness/vehicle/playercarrumble.crashobj.cpp) reads SAME with no score change.
+  the game body by offsets (harness/vehicle/playercarphysics.crashobj.cpp) reads SAME with no score change.
 - **No lever found for an EBX `this` in an aligned callee.** Skin 0x156AB0 (physics/partdamage) and Func_10DD20
   (playercarrumble) are both `and esp,-16` callees taking this=EBX. Stand-in forms: held across a call -> ESI;
   ESI/EDI taken by two held values -> homed in EBX but passed on the stack (`push ebx; mov ebx,[esp+8]`, the
@@ -4074,7 +4074,7 @@ Full report: docs/research/batches/esc678.md (harness 3439, 0 lost; ltcgfull 313
    harnesses too: a clobber-set or opaque stand-in can flatter a caller. Variants ranked against the stand-in are
    void (0xC2FC0's block scopes: 114-143 before, all 88 against the real SetupTextBox).
 4. (0x11BC60 26 -> 17) esc673's ptrescape class again: WalkMesh's stand-in handed the sphere pointer to an opaque
-   call; the real intersection.cpp body only reads it (harness/vehicle/playercarrumble.math001.cpp, with the functions
+   call; the real intersection.cpp body only reads it (harness/vehicle/playercarphysics.math001.cpp, with the functions
    the harness already defines renamed by `#define X X_m1_unused`).
 5. (0x87F40, 0x66C40) Two more FULL-BETTER shapes that are not harness faults: the whole-program build drops a stack
    argument the game pushes, or the only difference is one load-order tie (esc593). Check with an address-masked
@@ -4323,7 +4323,7 @@ library ltcgfull 3294 = plain +30 -1).
 Full report: docs/research/batches/esc687.md (harness 3440, 0 lost; 0x113890 74 -> 60; library ltcgfull 3294 ->
 3306: 13 gained, 1 lost = the 0xB4B10 flipper).
 
-1. src/vehicle/surfaces.cpp reached GenerateContacts 0x10ABC0 through a `/alternatename` alias. The alias is an
+1. src/vehicle/entitytable.cpp reached GenerateContacts 0x10ABC0 through a `/alternatename` alias. The alias is an
    external reference LTCG cannot see through, so the function kept its declared convention (pair on the stack; the
    game passes it in EAX) in the whole-program link. Calling the real name through a cast fixed 0x10ABC0 and 0x10A9D0
    with no wrapper. A hubscan CULPRIT that no wrapper fixes: grep its source for `alternatename`. The only other

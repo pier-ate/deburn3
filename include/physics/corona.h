@@ -204,15 +204,15 @@ typedef char CheckSize_SFxCrashCarEx[((char *)&((SFxCrashCarEx *)0)->playerRacer
 // 0x180EE0 (racer=EAX, fx and pts on the stack, ret 8).
 void __stdcall SpawnExhaustSmoke(CRacer *racer, CB3EffectsManager *fx, SFxPoints *pts);
 // 0x17FB10 and 0x17FFF0 (fx and car on the stack, ret 8): the smoke, and the sparks, of a car that is almost wrecked but still
-// drives. Their names are the wrong way round: FxWheelLineSparks makes the smoke.
-void __stdcall FxWheelLineSparks(CB3EffectsManager *fx, SFxCrashCarEx *car);
-void __stdcall SpawnCrashSmokeTrail(CB3EffectsManager *fx, SFxCrashCarEx *car);
+// drives.
+void __stdcall FxWreckedCarSmoke(CB3EffectsManager *fx, SFxCrashCarEx *car);
+void __stdcall SpawnWreckedSparkTrail(CB3EffectsManager *fx, SFxCrashCarEx *car);
 
 // ---- 0x181610 (vehicle steam, per-point effect) ----
 #include "core/vec4init.h"
 extern CVec4F g_carVecZero;          // 0x004A3830 (zero vector)
 // 0x1820D0 (kind=EAX, ten stack dwords, ret 0x28): about k particles of g_fxSteamKinds[kind] at pos.
-void __stdcall FxSpawnSteam(int kind, CB3EffectsManager *fx, const CVec4 *pos, const CVec4 *zeroA, const CVec4 *zeroB, float k,
+void __stdcall FxSpawnSteam(int kind, CB3EffectsManager *fx, const CVec4 *pos, const CVec4 *minVelocity, const CVec4 *maxVelocity, float k,
                             const SFxPoints *lighting, float intensity, unsigned char *tbl, bool zero, bool one);
 
 
@@ -256,8 +256,8 @@ struct SFxSteamKind
     // sideways (+-m10) and up (0 to m14); spin (+-m18, turns per second)
     float m04, m08, m0c, m10, m14, m18;
     float m1c;                          // +0x1C an upward push that grows with the speed (SpawnSparksAlongLine)
-    // +0x20 size from m20 to m24; opacity from sizeMin to sizeMax (wrong names); the shares of the first and second ring
-    float m20, m24, sizeMin, sizeMax, m30, m34;
+    // +0x20 size from m20 to m24; opacity from opacityMin to opacityMax; the shares of the first and second ring
+    float m20, m24, opacityMin, opacityMax, m30, m34;
 };
 typedef char CheckSize_SFxSteamKind[sizeof(SFxSteamKind) == 0x38 ? 1 : -1];
 extern SFxSteamKind g_fxSteamKinds[];   // 0x003A3648
@@ -305,7 +305,7 @@ extern CRandom g_trailRng;              // 0x0045D1A0
 
 
 // ---- 0x184590 (a racer's car hits traffic) ----
-struct SFxHitSrc { CVec4 pos; char pad10[0x10]; float dist; };    // CTrackCue: +0x00 contact position, +0x20 strength of the hit
+struct SFxHitSrc { CVec4 pos; char pad10[0x10]; float dist; };    // CCollidingPair: +0x00 contact position, +0x20 strength of the hit
 // 0x184590 (src=EAX, car=ECX, fx and e on the stack, ret 8; caller 0x183CC1). Must take car first.
 void __stdcall FxHitEffects(SCarBody *car, const SFxHitSrc *src, CB3EffectsManager *fx, SFxHitEnt *e);
 extern SFxSpeedRamp g_fxHitSparkRange;  // 0x0060DFC0 {15 mph, 100 mph, 90, 360} (XCU 0x2C7560); 0x184188, 0x184790
@@ -327,7 +327,7 @@ extern float g_rumbleCarVTrafficCrashingCarVCarJoltTimeS;  // 0x003C8480
 #define g_fxJoltTimeB IN_OBJECT(g_rumbleCarVTrafficCrashingCarVCarJoltTimeS, 0, float *)  // 0x003C8480
 
 
-// The contact between two cars as FxHitCars reads it (CTrackCue).
+// The contact between two cars as FxHitCars reads it (CCollidingPair).
 struct SFxHitSrcB
 {
     CVec4       pos;                    // +0x00
@@ -360,7 +360,7 @@ struct SFxGlassKind { int pool; float spread; float rise; };    // 12 bytes: spa
 extern SFxGlassKind g_fxGlassCone[];    // 0x0060DFE0 0 sparks, 1 debris, 2 bits of glass, 3 dark grit
 
 
-struct CTrackCue;
+struct CCollidingPair;
 
 // The tuning block of SFxFireSys::SpawnFireBurst (0x18AB50), a static of that function at 0x41A570.
 struct SFxFlameTune
@@ -384,9 +384,9 @@ extern CB3EffectsManager g_effectsManager;
 #define g_fxEpoch (g_effectsManager.m_time)
 // 0x1868A0 (fx=EBX, car on the stack, ret 4; caller 0x183B4C in 0x1839E0): a loose car part touches the world.
 void __stdcall FxScrapeSparks(CB3EffectsManager *fx, SCarBody *car);
-struct CCueCar;
+struct CCollidingBody;
 // 0x186030 (fx=EBX, car on the stack, ret 4): the body of a crashed traffic car touches the world.
-void __stdcall FxSlidingCar(CB3EffectsManager *fx, CCueCar *car);
-// 0x183BD0 (fx and cue on the stack, ret 8; caller 0x183A16 in 0x1839E0): the contact dispatcher.
-void __stdcall FxHitContact(CB3EffectsManager *fx, CTrackCue *cue);
+void __stdcall FxSlidingCar(CB3EffectsManager *fx, CCollidingBody *car);
+// 0x183BD0 (fx and pair on the stack, ret 8; caller 0x183A16 in 0x1839E0): the contact dispatcher.
+void __stdcall FxHitContact(CB3EffectsManager *fx, CCollidingPair *pair);
 #endif

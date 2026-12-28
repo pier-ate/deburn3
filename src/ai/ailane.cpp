@@ -1,6 +1,6 @@
 // Where a position lies on the road network: along and beside the lane quads, the nearest one, their width, their side
 // vectors and whether the nodes ahead are drivable. Names are ours.
-#define OWN_g_pickupState
+#define OWN_g_trackDataTables
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -31,7 +31,7 @@
 #include <stdlib.h>
 #include "core/conv.h"
 #include "core/maths.h"
-#include "world/worldenv.h"
+#include "world/eventdata.h"
 #include "camera/cameratuning.h"
 #include "vehicle/netsnapshot.h"
 #include "game/raceobj.h"
@@ -45,22 +45,22 @@
 // An entry of a track's point list: two indices into the road point table.
 struct SRoadPtPair { unsigned short m_a, m_b; };
 
-// A CKeyHandle is a road segment (CRoadSeg). For each node its data has the numbers of the two points at the edges of the road.
-struct CKeySegPoints { unsigned short m_a, m_b; };
-struct CKeyHandleView
+// A CRoadSegView is a road segment (CRoadSeg). For each node its data has the numbers of the two points at the edges of the road.
+struct CRoadEdgePoints { unsigned short m_a, m_b; };
+struct CRoadSegNodes
 {
     char             pad00[4];
-    CKeyIndex       *m_index;           // +0x04
+    CRoadTrackNodes       *m_index;           // +0x04
 };
 
 // 2D cross product on the road plane (x, z of the CVec4 points).
-static __forceinline float KeyCross(const CVec2 &a, const CVec2 &b)
+static __forceinline float RoadCross(const CVec2 &a, const CVec2 &b)
 {
     return a.y * b.x - b.y * a.x;
 }
 
 // `s` plus the cross product of a and b, added term by term.
-static __forceinline float KeyCrossAdd(float s, const CVec2 &a, const CVec2 &b)
+static __forceinline float RoadCrossAdd(float s, const CVec2 &a, const CVec2 &b)
 {
     return s - b.y * a.x + a.y * b.x;
 }
@@ -95,15 +95,15 @@ static __forceinline bool SegNodeClearInline(unsigned char slot, unsigned short 
 bool AILaneRight2(CAILaneView *v, unsigned short i, CVec4 *out);
 bool AILaneRight3(unsigned short i, CAILaneView *v, CVec4 *out);
 
-// FUNCTION: 0x00173790 ?Score@CKeyHandle@@QAEMGPAUCKeyCtx@@@Z
+// FUNCTION: 0x00173790 ?GetFwdFrac@CRoadSegView@@QAEMGPAUCWorldPos@@@Z
 // How far along the road `ctx` is between node `idx` and the next, 0..1. A and B are the edges of the road at the first node, C
 // and D at the second: the result is the t of the point A + s*u + t*v + s*t*g (u = B-A, v = C-A, g = A-B-C+D), found with a
 // quadratic equation. Where the road narrows to a point at a node it is a triangle, and a ratio of cross products does.
-// All arms must use the same four locals a, b, c, d (their meaning differs per arm) and KeyCrossAdd for the sum.
-float CKeyHandle::Score(unsigned short idx, CKeyCtx *ctx)
+// All arms must use the same four locals a, b, c, d (their meaning differs per arm) and RoadCrossAdd for the sum.
+float CRoadSegView::GetFwdFrac(unsigned short idx, CWorldPos *ctx)
 {
-    const CKeySegPoints *e = (const CKeySegPoints *)((CKeyHandleView *)this)->m_index->m_idx + idx;
-    const CVec4 *pts = (const CVec4 *)g_pickupState[4];
+    const CRoadEdgePoints *e = (const CRoadEdgePoints *)((CRoadSegNodes *)this)->m_index->m_idx + idx;
+    const CVec4 *pts = (const CVec4 *)g_trackDataTables[4];
     unsigned short ia = e[0].m_a, ib = e[0].m_b, ic = e[1].m_a, id = e[1].m_b;
     CVec2 A, B, C, D, pos;
     A.x = pts[ia].x; A.y = pts[ia].z;
@@ -116,20 +116,20 @@ float CKeyHandle::Score(unsigned short idx, CKeyCtx *ctx)
         a = pos - A;                    // p
         b = B - A;                      // the long edge
         c = C - A;                      // the side
-        return KeyCross(a, b) / KeyCross(c, b);
+        return RoadCross(a, b) / RoadCross(c, b);
     } else if (ia == ib) {
         a = pos - C;
         b = D - C;
         c = A - C;
-        return KeyCross(a, b) / KeyCross(c, b);
+        return RoadCross(a, b) / RoadCross(c, b);
     } else {
         a = A - B - C + D;              // g
         b = pos - A;                    // p
         c = B - A;                      // u
         d = C - A;                      // v
-        float qa = KeyCross(a, d);
-        float qb = KeyCrossAdd(KeyCross(b, a), c, d);
-        float qc = KeyCross(b, c);
+        float qa = RoadCross(a, d);
+        float qb = RoadCrossAdd(RoadCross(b, a), c, d);
+        float qc = RoadCross(b, c);
         float disc = qb * qb - qc * qa * 4.0f;
         float root = Sqrt(disc);
         if (Abs(qa) < kHundredth)
@@ -138,13 +138,13 @@ float CKeyHandle::Score(unsigned short idx, CKeyCtx *ctx)
     }
 }
 
-// FUNCTION: 0x00173ae0 ?ScoreAlt@CKeyHandle@@QAEMGPAUCKeyCtx@@@Z
-// As Score, but simpler: the distance of `ctx` from the middle of the road at the first node, divided by the distance between the
+// FUNCTION: 0x00173ae0 ?GetFwdFracByMiddle@CRoadSegView@@QAEMGPAUCWorldPos@@@Z
+// As GetFwdFrac, but simpler: the distance of `ctx` from the middle of the road at the first node, divided by the distance between the
 // middles at the two nodes, held to 0..1 (0 when they coincide).
-float CKeyHandle::ScoreAlt(unsigned short idx, CKeyCtx *ctx)
+float CRoadSegView::GetFwdFracByMiddle(unsigned short idx, CWorldPos *ctx)
 {
-    const CKeySegPoints *e = (const CKeySegPoints *)((CKeyHandleView *)this)->m_index->m_idx + idx;
-    const CVec4 *pts = (const CVec4 *)g_pickupState[4];
+    const CRoadEdgePoints *e = (const CRoadEdgePoints *)((CRoadSegNodes *)this)->m_index->m_idx + idx;
+    const CVec4 *pts = (const CVec4 *)g_trackDataTables[4];
     CVec4 hi = Vec4Add(pts[e[1].m_b], pts[e[1].m_a]) * 0.5f;
     CVec4 lo = Vec4Add(pts[e[0].m_b], pts[e[0].m_a]) * 0.5f;
     CVec4 d;
@@ -187,7 +187,7 @@ bool CRoadTrack::ClearAhead(unsigned short from, unsigned short count)
 }
 
 // FUNCTION: 0x00173cb0
-// Walks every segment (g_pickupState[5] of them) that does not start on a kind-5 node, and every node of
+// Walks every segment (g_trackDataTables[5] of them) that does not start on a kind-5 node, and every node of
 // its track: the centre of the four points of the lane edge starting there, scaled by 0.25, is compared
 // with `pos` by squared distance. The best segment/node are written to the outputs (*outFlag = 0 with them).
 // `side` is never read (0x176290 passes the planner's +0x290 for it).
@@ -197,15 +197,15 @@ void FindClosestDriveableAILaneSegment(CRoadSeg **outSeg, unsigned short *outNod
     *outSeg = 0;
     *outNode = 0xFFFF;
     const float *c = (const float *)pos;
-    if (g_pickupState[5] != 0 && (c[0] != 0.0f || c[1] != 0.0f || c[2] != 0.0f)) {
+    if (g_trackDataTables[5] != 0 && (c[0] != 0.0f || c[1] != 0.0f || c[2] != 0.0f)) {
         float best = 3.402823466e+38f;
-        for (int s = 0; s < g_pickupState[5]; s++) {
+        for (int s = 0; s < g_trackDataTables[5]; s++) {
             CRoadSeg *seg = &g_roadSegs[s];
             if ((seg->m_track->m_nodes[0].m_flags & 7) == 5)
                 continue;
             for (int i = 0; i < seg->m_track->m_count; i++) {
-                const CKeySegPoints *e = (const CKeySegPoints *)seg->m_track->m_points + i;
-                const CVec4 *pts = (const CVec4 *)g_pickupState[4];
+                const CRoadEdgePoints *e = (const CRoadEdgePoints *)seg->m_track->m_points + i;
+                const CVec4 *pts = (const CVec4 *)g_trackDataTables[4];
                 float q = 0.25f;
                 CVec4 sum = Vec4Add(Vec4Add(Vec4Add(pts[e[0].m_a], pts[e[0].m_b]), pts[e[1].m_a]), pts[e[1].m_b]);
                 CVec4 d;
@@ -238,28 +238,28 @@ unsigned CAILaneView::SideFlags(CVec4 *pos, unsigned short node, float thr)
     if (AILaneRight2(this, (unsigned short)(node + 1), &right)) {
         right.Normalise();
         float d;
-        SIDE_DOT(d, pos, ((const CVec4 *)g_pickupState[4])[a1], right)
+        SIDE_DOT(d, pos, ((const CVec4 *)g_trackDataTables[4])[a1], right)
         if (d > thr)
             flags = 4;
     }
     if (Right0(node, &right)) {
         right.Normalise();
         float d;
-        SIDE_DOT(d, pos, ((const CVec4 *)g_pickupState[4])[a1], right)
+        SIDE_DOT(d, pos, ((const CVec4 *)g_trackDataTables[4])[a1], right)
         if (d > thr)
             flags |= 1;
     }
     if (Right1(node, &right)) {
         right.Normalise();
         float d;
-        SIDE_DOT(d, pos, ((const CVec4 *)g_pickupState[4])[b0], right)
+        SIDE_DOT(d, pos, ((const CVec4 *)g_trackDataTables[4])[b0], right)
         if (d > thr)
             flags |= 2;
     }
     if (AILaneRight3(node, this, &right)) {
         right.Normalise();
         float d;
-        SIDE_DOT(d, pos, ((const CVec4 *)g_pickupState[4])[b0], right)
+        SIDE_DOT(d, pos, ((const CVec4 *)g_trackDataTables[4])[b0], right)
         if (d > thr)
             flags |= 8;
     }
@@ -268,10 +268,10 @@ unsigned CAILaneView::SideFlags(CVec4 *pos, unsigned short node, float thr)
 #pragma inline_depth()
 
 // FUNCTION: 0x00174050
-// Classifies the key node `node` of the segment against the position `ctx` (a CVec4): returns a mask: 4 = continue
+// Classifies the node `node` of the segment against the position `ctx` (a CVec4): returns a mask: 4 = continue
 // forwards along the node list, 8 = backwards, 1 / 2 = leave the segment through link 0 / 1. Each bit is the
 // side of a lane edge (the edge's flat right vector against the offset from its start point) the position is on.
-unsigned CRoadSeg::KeyNodeFlags(unsigned short node, CKeyCtx *ctx)
+unsigned CRoadSeg::OutsideFlags(unsigned short node, CWorldPos *ctx)
 {
     // The point table holds one index pair per node: this node's (left0, right0) and the next node's (left1, right1).
     unsigned flags = 0;
@@ -282,7 +282,7 @@ unsigned CRoadSeg::KeyNodeFlags(unsigned short node, CKeyCtx *ctx)
     CVec4 offset;
     unsigned short left0 = indices[0], left1 = indices[2], right0 = indices[1], right1 = indices[3];
 #define POS (*(const CVec4 *)ctx)
-#define PT(i) (((const CVec4 *)g_pickupState[4])[i])
+#define PT(i) (((const CVec4 *)g_trackDataTables[4])[i])
     if (left1 != right1) {
         leftEdgeNormal = -Vec4Cross(Vec4Sub(PT(right1), PT(left1)), g_vecUp);
         offset = Vec4Sub(POS, PT(left1));
@@ -339,7 +339,7 @@ float __stdcall AILaneLength(unsigned short from, CAISegHolder *lane, unsigned s
         id = w->m_track->m_nodes[node].m_seg[1];
         node = w->m_track->m_nodes[node].m_next[1];
     }
-    const CVec4 *tbl = (const CVec4 *)g_pickupState[4];
+    const CVec4 *tbl = (const CVec4 *)g_trackDataTables[4];
     CVec4 d = Vec4Sub(tbl[a], tbl[b]);
     d.y = 0.0f;
     return d.Length();
@@ -352,8 +352,8 @@ bool AILaneRight2(CAILaneView *v, unsigned short i, CVec4 *out)
 {
     unsigned a = v->m_links->m_links[i].m_a, b = v->m_links->m_links[i].m_b;
     if (a == b) {
-        __m128 d = _mm_sub_ps(((const CVec4 *)g_pickupState[4])[v->m_links->m_links[i + 1].m_a].v,
-                              ((const CVec4 *)g_pickupState[4])[v->m_links->m_links[i + 1].m_b].v);
+        __m128 d = _mm_sub_ps(((const CVec4 *)g_trackDataTables[4])[v->m_links->m_links[i + 1].m_a].v,
+                              ((const CVec4 *)g_trackDataTables[4])[v->m_links->m_links[i + 1].m_b].v);
         __m128 a1 = _mm_shuffle_ps(d, d, 0xC9);
         __m128 b1 = _mm_shuffle_ps(g_vecUp.v, g_vecUp.v, 0xD2);
         __m128 a2 = _mm_shuffle_ps(a1, a1, 0xC9);
@@ -361,7 +361,7 @@ bool AILaneRight2(CAILaneView *v, unsigned short i, CVec4 *out)
         out->v = _mm_sub_ps(_mm_mul_ps(a1, b1), _mm_mul_ps(a2, b2));
         return false;
     }
-    __m128 d = _mm_sub_ps(((const CVec4 *)g_pickupState[4])[a].v, ((const CVec4 *)g_pickupState[4])[b].v);
+    __m128 d = _mm_sub_ps(((const CVec4 *)g_trackDataTables[4])[a].v, ((const CVec4 *)g_trackDataTables[4])[b].v);
     __m128 a1 = _mm_shuffle_ps(d, d, 0xC9);
     __m128 b1 = _mm_shuffle_ps(g_vecUp.v, g_vecUp.v, 0xD2);
     __m128 a2 = _mm_shuffle_ps(a1, a1, 0xC9);
@@ -376,8 +376,8 @@ bool AILaneRight3(unsigned short i, CAILaneView *v, CVec4 *out)
 {
     unsigned a = v->m_links->m_links[i].m_a, b = v->m_links->m_links[i].m_b;
     if (a == b) {
-        __m128 d = _mm_sub_ps(((const CVec4 *)g_pickupState[4])[v->m_links->m_links[i + 1].m_b].v,
-                              ((const CVec4 *)g_pickupState[4])[v->m_links->m_links[i + 1].m_a].v);
+        __m128 d = _mm_sub_ps(((const CVec4 *)g_trackDataTables[4])[v->m_links->m_links[i + 1].m_b].v,
+                              ((const CVec4 *)g_trackDataTables[4])[v->m_links->m_links[i + 1].m_a].v);
         __m128 a1 = _mm_shuffle_ps(d, d, 0xC9);
         __m128 b1 = _mm_shuffle_ps(g_vecUp.v, g_vecUp.v, 0xD2);
         __m128 a2 = _mm_shuffle_ps(a1, a1, 0xC9);
@@ -385,7 +385,7 @@ bool AILaneRight3(unsigned short i, CAILaneView *v, CVec4 *out)
         out->v = _mm_sub_ps(_mm_mul_ps(a1, b1), _mm_mul_ps(a2, b2));
         return false;
     }
-    __m128 d = _mm_sub_ps(((const CVec4 *)g_pickupState[4])[b].v, ((const CVec4 *)g_pickupState[4])[a].v);
+    __m128 d = _mm_sub_ps(((const CVec4 *)g_trackDataTables[4])[b].v, ((const CVec4 *)g_trackDataTables[4])[a].v);
     __m128 a1 = _mm_shuffle_ps(d, d, 0xC9);
     __m128 b1 = _mm_shuffle_ps(g_vecUp.v, g_vecUp.v, 0xD2);
     __m128 a2 = _mm_shuffle_ps(a1, a1, 0xC9);
@@ -400,7 +400,7 @@ bool CAILaneView::Right0(unsigned short i, CVec4 *out)
 {
     unsigned idx = i;
     const CAILaneLink *l = m_links->m_links + idx;
-    CVec4 d = Vec4Sub(((const CVec4 *)g_pickupState[4])[l[0].m_a], ((const CVec4 *)g_pickupState[4])[l[1].m_a]);
+    CVec4 d = Vec4Sub(((const CVec4 *)g_trackDataTables[4])[l[0].m_a], ((const CVec4 *)g_trackDataTables[4])[l[1].m_a]);
     CVec4 r = Vec4Cross(d, g_vecUp);
     *out = r;
     return true;
@@ -412,7 +412,7 @@ bool CAILaneView::Right1(unsigned short i, CVec4 *out)
 {
     unsigned idx = i;
     const CAILaneLink *l = m_links->m_links + idx;
-    CVec4 d = Vec4Sub(((const CVec4 *)g_pickupState[4])[l[1].m_b], ((const CVec4 *)g_pickupState[4])[l[0].m_b]);
+    CVec4 d = Vec4Sub(((const CVec4 *)g_trackDataTables[4])[l[1].m_b], ((const CVec4 *)g_trackDataTables[4])[l[0].m_b]);
     CVec4 r = Vec4Cross(d, g_vecUp);
     *out = r;
     return true;

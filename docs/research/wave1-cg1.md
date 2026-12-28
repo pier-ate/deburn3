@@ -80,16 +80,16 @@ changes:
 - **`CStateEntry` fields.** `id`/`offset` become `m_id`/`m_offset`.
 - **`CState` fields.** `m_10` becomes `m_enterTime`. `m_14` keeps its name (padding).
 - **Uses to update:**
-  - `src/frontend/flow/noticechoice.cpp`: `ChangeState` becomes `SetState` (4 sites). `m_id` is
+  - `src/frontend/flow/training.cpp`: `ChangeState` becomes `SetState` (4 sites). `m_id` is
     unchanged.
   - `src/frontend/flow/menuflow.cpp`: the `CMenuFlow::Init` signature already matches. The
     `ms_states` aggregate initialiser is unchanged.
   - `include/frontend/menuflow.h`: change the include.
-  - `harness/frontend/flow/noticechoice.state.cpp`:
+  - `harness/frontend/flow/training.state.cpp`:
     - `m_states` becomes `m_table`, and `e->id` becomes `e->m_id`;
     - `Enter(s,arg)` becomes `OnLeave(s,arg)`, and `Leave(old,arg)` becomes `OnEnter(old,arg)`;
     - `m_14`/`m_10`/`time` become `m_enterTime`/`m_enterTime`/`m_time`.
-  - `harness/frontend/flow/noticechoice.drv.cpp`: `ChangeState` becomes `SetState`.
+  - `harness/frontend/flow/training.drv.cpp`: `ChangeState` becomes `SetState`.
   - `harness/frontend/flow/menuflow.drv.cpp`:
     - drop the stub `CStateMachine::Init`/`Slot*`/`Enter`/`Leave`, or rename them;
     - **its stub Init writes `m_14 = 1.0f`, but the game writes `-1.0f`.**

@@ -504,7 +504,7 @@ What VC 7.1 emits from C and intrinsic forms (`/O2 /Ob1 /G6 /arch:SSE /Oi`,
 | `(int)f` | `cvttss2si eax,[f]` (memory operand when f is a parameter) | FloatToInt (ftoi.h): `eax` always, slot reload |
 
 In-context test: `research/esc18/maths_intrinsics.h` is core/maths.h with Abs/Sin/Cos/ATan2/Sqrt/AbsInt/MinF
-as intrinsics. Included ahead of the real header it drops app/boottask from 16/16 to 2/16,
+as intrinsics. Included ahead of the real header it drops app/carviewer from 16/16 to 2/16,
 render/hudboostbar to 2/11, net/acosdeg 0xFEFD0 and awarddebug 0x7B6C0 to 0/1.
 
 Fingerprints of hand-written asm (any one is enough; all are seen in the game):
@@ -1136,7 +1136,7 @@ Candidates: build/esc/tail.txt (layout-only NONMATCHING). Toys: build/agent_esc3
   `jg <end>`). Evidence: CBootTask::Start 0x12790 (62 -> 3 lines; `if (c) return false; else {..}` and
   `do{}while(0)` stay at 62). The last 3 lines were an escaped global: the game hoists the
   `g_bootKeepView` load above the `m_step` store, so it must not be in the driver's `harness_escape[]`
-  (MATCH, app/boottask 17/18 -> 18/18).
+  (MATCH, app/carviewer 17/18 -> 18/18).
 - **Nested `if (g_5A375A) { if (IsGameOwner()) X; } else if (host == local) X;` is the inlined
   IsSessionHost helper** (esc23 rule, two more cases): `if ((lobby->IsConnected() || g_5A3759) &&
   IsSessionHost(lobby)) X; else Y;` with `static __forceinline bool IsSessionHost(CLobbyClient *lobby)
@@ -1722,7 +1722,7 @@ webs (which temporaries coalesce with which copy), as esc46 found. 0x114F30 (gam
 though r is referenced first) does not fit the first-reference order either; its layout was reproduced structurally
 (below), not from the formula.
 
-**Recipe that fixed slots (0x114F30 CSlotContact, src/vehicle/surfaces.cpp):** the game had inlined `Dot` and
+**Recipe that fixed slots (0x114F30 CSlotContact, src/vehicle/entitytable.cpp):** the game had inlined `Dot` and
 `operator*(float)`, whose locals (`float r` for `_mm_store_ss`, `float t` for `_mm_load1_ps`) live in their own
 inline-body scopes. Writing each as its own `{ }` block in the caller (`{ float r; _mm_store_ss(&r, sum); dot = r; }`,
 `{ float t = dot; ... _mm_load1_ps(&t) ... }`) made `dot` a register value and put r and t in one shared slot, giving
@@ -2310,7 +2310,7 @@ has no one cause. What the survey found, with evidence:
   load pattern; the function still differs (screen EAX vs ESI, constant 3 in EDI). Escaping g_textBank in
   online/rankresults's driver changed nothing for 0xADFE0 (63 diff lines before and after).
 - **`and esp,-N` frames (0x72A30, 0x72810):** a dead CVec4 in a static inline helper that calls nothing (the
-  FeFaderBegin recipe of notice.cpp) did NOT realign 0x72A30 (alignaudit: AND-MISSING both ways); the alignscan
+  FeFaderBegin recipe of playvideo.cpp) did NOT realign 0x72A30 (alignaudit: AND-MISSING both ways); the alignscan
   hint lists only 2-4 W callees, and 0x72810 (virtual slot, `and esp,-8`) has one W callee (0xCA090). Open.
 - 0x98E80: the game spills a dead `lea edx,[ebp-0xc8]` pointer to [ebp-0xc] and re-zeroes EBX after an EBX-clobbering
   call; ours has no EBX at all. Not attempted further.
@@ -3002,8 +3002,8 @@ register-param callee, entry pushes, harness status).
   target+0x7C, push gm, then store gm+0x99C right before the call. `RefreshViewBlock(gm, target)` (both
   +0x998/+0x99C stores, then the call, with `0` as the dummy ECX) took 0x3D9E0 from 7 rows to 2. What's
   left is `lea edx,[gm+0x500]` before `push gm`. Under R9 that suggests gm is declared before block in
-  the game (or is `this`). It is not tried yet, because the signature is shared with boottask.cpp and
-  with harness/app/boottask.render.cpp and harness/debug/entitymgr.lobby.cpp.
+  the game (or is `this`). It is not tried yet, because the signature is shared with app/carviewer.cpp and
+  with harness/app/carviewer.render.cpp and harness/debug/entitymgr.lobby.cpp.
 - Guard clause, confirmed again: 0x1A38F0 PopPending and 0x1A3A10 AdvanceRouteCursor. The game puts a
   `test; jne body; ret` before the pushes. That shape is `if (!p) return 0;`; the wrapping
   `if (p) {..} return p;` gave one shared epilogue. The earlier note "tried: early return" no longer
@@ -3081,7 +3081,7 @@ register-param callee, entry pushes, harness status).
   so the callers pushed gm first. All three game callers set EDX before `push gm`, so gm is declared first:
   `void __stdcall UpdateViewBlock(CGraphicsManager *gm, void *block)` with CONV_STACK(gm). LTCG still gives
   block EDX in the body (0x40660's own diff is unchanged). A stand-in that must keep block in EDX calls a
-  pinned `__fastcall Sink(int, void *block)` first (harness/app/boottask.render.cpp).
+  pinned `__fastcall Sink(int, void *block)` first (harness/app/carviewer.render.cpp).
 - Not solved, with what was tried (so the next pass can skip it): 0x48800 InitFlame and 0x485F0 Lerp,
   where the x store of a CVec2 result is scheduled one slot later (the Place helper, a named offset local,
   a pos local, size-first, CVec2 copies, and caller stack locals in the driver: all 4 rows). 0x53DE0 Register,
@@ -3419,7 +3419,7 @@ MATCH and its registers, every paired site's register order now agrees with the 
   the late writes are computed values, not copies, before acting. InitSpriteView 0x1C6660 (game ecx<edx 3/3, all
   constants) is the best remaining __fastcall candidate (its harness target is "symbol not found" today).
 - Not the declaration: a register-SET difference at the call (ours EAX/ECX swapped against the game's, e.g. the
-  Func_10E580 0x10E580 stand-in in harness/vehicle/surfaces.drv.cpp) is a stand-in convention (argorder CONV);
+  Func_10E580 0x10E580 stand-in in harness/vehicle/entitytable.drv.cpp) is a stand-in convention (argorder CONV);
   int-vs-XMM relative order (FxFadeByte 0x1805B0) does not follow the declaration rule.
 
 ## esc103: callee memory effects vs. store/load scheduling around calls (tools/storesched.py)
@@ -3451,7 +3451,7 @@ Findings (2026-10-16 tree, 1010 differing targets with equal call counts):
   0x11F890 432 -> 425 (its `reload:movsx [r+0x217]` row gone; 0x11A490 182 -> 184, a call-order case); FindEvent +
   FindVehicleIndex read-only in profile/profile -> 0x1C340 1195 -> 1179. Where the caller showed no reload, the same
   change was score-neutral everywhere and was reverted (vehicle/networkcarphysics, vehicle/debugdisplay, vehiclemodel, C_vt_003B1108
-  WorldSectionAt; audio/musicplayer CountKind1; the IsReady 0x153A40 callee 0x17310 made opaque in noticechoice.music.cpp, 11
+  WorldSectionAt; audio/musicplayer CountKind1; the IsReady 0x153A40 callee 0x17310 made opaque in training.music.cpp, 11
   TUs, 0 score change). So a faithful effect class is necessary but rarely sufficient: the remaining scheduling
   differences come from block layout, call order and register pressure.
 - Tool limits: the class is the emitted body (esc95: LTCG uses the pre-optimisation summary, so an orig `-` can be
@@ -4222,7 +4222,7 @@ MATCH, so it was reverted; an if/else title: no change).
    Same family as esc107/esc110 (stores through the base pointer get scheduled freely; through their own
    pointer they keep their place), here against a following load rather than other stores.
 2. **A stand-in that uses an argument after its opaque call gets that argument in a callee-saved register.**
-   surfaces.drv.cpp's SetCarMatrix (game 0x10A440: m=EAX, car=EDX) copied the matrix into `car` after
+   entitytable.drv.cpp's SetCarMatrix (game 0x10A440: m=EAX, car=EDX) copied the matrix into `car` after
    `g_clob`, so LTCG gave car ESI and 0x114D10 lost `mov edx,esi` (16). The aicarphysics.standins.cpp form (read
    m, pass car to a fastcall sink, nothing after) gives EDX: 0x114D10 MATCH. When a stand-in for the same callee
    exists in several drivers, check they agree with the original's convention (`tools/standinaudit.py --conv`).
@@ -4327,7 +4327,7 @@ build/standinrank.py), scored per TU with `harness --score all` (build/agent_esc
 2. **A recursive original keeps its declared thiscall (R1); recurse in the stand-in too.** CB3TrafficVehicle::Remove
    0x1A75A0 (this=ECX, recursive through +0x110): the opaque stand-in came out this=EAX, a tail jump. A body that
    sets +0x17A, calls out, recurses on +0x110 and clears +0x174 gives ECX (copied to a callee-saved register as in
-   the game): trafficmodels 8716 -> 8705 (0x1A3110 205 -> 197). The same body in surfaces.drv.cpp: SAME but
+   the game): trafficmodels 8716 -> 8705 (0x1A3110 205 -> 197). The same body in entitytable.drv.cpp: SAME but
    score-neutral (8505), not kept.
 3. **One aligned-mode caller re-homes a register parameter of a non-aligned leaf (IntToWStr).** esc126's real
    IntToWStr body gives dst=EAX only where no caller is aligned-mode (C_vt_003ABF9C). In worldtime, ABED4, AB500,

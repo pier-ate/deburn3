@@ -32,7 +32,7 @@
 #include "render/graphicsmgr.h"
 #include "app/racetask.h"      // g_graphicsManager.m_currentView
 #include "physics/physicsdebug.h"       // BindDrawTexture
-#include "cg1/twod.h"                   // g_2dState8F, g_2dBatchCount, Flush2D
+#include "cg1/twod.h"                   // g_2dZTest, g_2dBatchCount, Flush2D
 #include "rw/rwcore.h"                  // RwXbSetRenderState
 #include "cg1/viewcamera.h"
 #include "core/conv.h"
@@ -165,7 +165,7 @@ typedef char CheckSize_SGlobeParams[sizeof(SGlobeParams) == 0x18 ? 1 : -1];
 extern unsigned char g_globeTexturedPass;       // 0x004A1D2B (textured pass flag)
 extern unsigned char g_globeGridPass;       // 0x004A1D2C (grid pass flag)
 extern float g_debugQuadAlpha;          // 0x004A1D34
-void Present2D();                       // 0x001C6B30
+void Set2DRenderStates();                       // 0x001C6B30
 
 // The scratch vectors every vertex shares. They must be four separate locals of DrawGlobe, passed by reference.
 #define GLOBE_TEMPS tp, tq, ts, tr
@@ -451,11 +451,11 @@ void DrawGlobe(CFeSpriteDef *spr, void *ctxp)
     if (lon0 < 0.0f)
         lon0 += 360.0f;
 
-    if (g_2dState8F != true) {
+    if (g_2dZTest != true) {
         if (g_2dBatchCount > 0)
             Flush2D();
         RwXbSetRenderState(0x8F, 1);
-        g_2dState8F = true;
+        g_2dZTest = true;
     }
     if (g_2dBatchCount > 0)
         Flush2D();
@@ -662,12 +662,12 @@ void DrawGlobe(CFeSpriteDef *spr, void *ctxp)
         angle = 360.0f;
     DrawGlobeBackdrop(&m.row[3], *(unsigned *)&colB, angle);
     ResetAlphaBlend();
-    Present2D();
-    if (g_2dState8F) {
+    Set2DRenderStates();
+    if (g_2dZTest) {
         if (g_2dBatchCount > 0)         // the count must not go through a local
             Flush2DInline(g_2dBatchCount);
         RwXbSetRenderState(0x8F, 0);
-        g_2dState8F = false;
+        g_2dZTest = false;
     }
 }
 

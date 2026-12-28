@@ -6,7 +6,7 @@
 #include "frontend/fecommon.h"
 #include "frontend/fesprite.h"
 #include "frontend/feicons.h"
-#include "net/fesprites.h"
+#include "frontend/barsprites.h"
 #include "cg1/buddyclient.h"
 #include "cg1/lobbyclient.h"
 #include "common/conv.h"

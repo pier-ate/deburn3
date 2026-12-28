@@ -250,16 +250,16 @@ void CTrafficJunction::StepLane(int lane)
     unsigned char c = g_laneCars[path->laneBase + maxP];
     CTrafficCar *car;
     if (c != TRAFFICCAR_NONE)
-        car = GetTrafficCar(GetTrafficCar(c)->ahead);
+        car = GetTrafficCar(GetTrafficCar(c)->carFollowing);
     else
         car = GetTrafficCar(path->firstCar);
     if (!car)
         return;
     unsigned char owner = car->index;
     if (owner == m_crossingCar)
-        car = GetTrafficCar(GetTrafficCar(m_crossingCar)->ahead);
+        car = GetTrafficCar(GetTrafficCar(m_crossingCar)->carFollowing);
     else if (owner == m_secondCrossingCar)
-        car = GetTrafficCar(GetTrafficCar(m_secondCrossingCar)->ahead);
+        car = GetTrafficCar(GetTrafficCar(m_secondCrossingCar)->carFollowing);
     if (!car)
         return;
     float from = (float)maxP;
@@ -274,7 +274,7 @@ void CTrafficJunction::StepLane(int lane)
             m_queued[lane] = car->index;
             return;
         }
-        car = GetTrafficCar(car->ahead);
+        car = GetTrafficCar(car->carFollowing);
     } while (car);
 }
 
@@ -306,7 +306,7 @@ CTrafficCar *CTrafficJunction::FirstCar(int lane)
     unsigned char c = g_laneCars[path->laneBase + (m_lanes->maxParam[lane])];
     CTrafficCar *car;
     if (c != TRAFFICCAR_NONE)
-        car = GetTrafficCar(GetTrafficCar(c)->ahead);
+        car = GetTrafficCar(GetTrafficCar(c)->carFollowing);
     else
         car = GetTrafficCar(path->firstCar);
     if (car && (int) car->pathParam >= minP)
@@ -350,9 +350,9 @@ unsigned char CTrafficJunction::NextCar(int lane, bool flag)
                 return car->index;
         }
     next:
-        if (car->ahead == TRAFFICCAR_NONE)
+        if (car->carFollowing == TRAFFICCAR_NONE)
             break;
-        car = &g_trafficCars[car->ahead];
+        car = &g_trafficCars[car->carFollowing];
         if (!car)
             break;
         p = (int)car->pathParam;

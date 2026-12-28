@@ -399,11 +399,11 @@ extern float g_vehicleSoundSpeedLow;            // 0x003EC0D0
 extern float g_vehicleSoundSpeedHigh;           // 0x003EC0D4
 extern float g_vehicleSoundLayerMin;            // 0x003EC0D8
 
-// Nothing to do with sounds, in spite of the names: SetTrafficAudioParams gives a traffic car that becomes a crashed car
-// (InitCrashRecord, vehicle/surfaces.cpp) the mass and the suspension of its model. This is the model's record in g_vehicleStats
+// Nothing to do with sounds: SetTrafficMassAndSuspension gives a traffic car that becomes a crashed car
+// (InitCrashRecord, vehicle/entitytable.cpp) the mass and the suspension of its model. This is the model's record in g_vehicleStats
 // (0x00479560, CVehicleStats, physics/vehiclestats.h): m_model is the mass as raw bits, m_front
 // attachment height, spring force, damping and length, m_rear force, damping, length and height.
-struct CTrafficAudioParams
+struct CTrafficModelStats
 {
     char  m_pad0[0x88];
     int   m_model;                                  // +0x88
@@ -419,7 +419,7 @@ struct CTrafficWheel
 };
 
 // The car itself (a CVehicle) with the fields that get them: mass, suspension of the front and of the rear wheels.
-struct CTrafficAudioCar
+struct CTrafficBodyView
 {
     char          m_pad0[0x1F0];
     int           m_model;                          // +0x1F0
@@ -432,6 +432,6 @@ struct CTrafficAudioCar
     char          m_numWheels;                      // +0x1169
 };
 
-void SetTrafficAudioParams(CTrafficAudioCar *car, const CTrafficAudioParams *params);
+void SetTrafficMassAndSuspension(CTrafficBodyView *car, const CTrafficModelStats *params);
 
 #endif

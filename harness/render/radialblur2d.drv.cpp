@@ -1,6 +1,6 @@
 // The harness of src/frontend/render/panelsprite.cpp, which this file was part of (q2x, tools/filesplit.py).
 // Harness driver for src/frontend/render/panelsprite.cpp (shaped like render/boxsprite's driver).
-#include "net/fesprites.h"
+#include "frontend/barsprites.h"
 #include "frontend/feview.h"
 #include "core/conv.h"
 #include "common/pin.h"
@@ -50,8 +50,8 @@ void FeViewPassA(CFeViewRecord *rec)
 void FeViewPassB(CFeViewRecord *rec) { ALIGN_NEED(); g_clob(); g_sink2 = (int)rec; g_clob(); g_sink2 += rec->m_2C; }
 void RwObjectRelease(int handle) { g_sink2 = handle; g_clob(); }     // esc230: was FeReleaseHandle
 PIN_FUNC(RwObjectRelease);
-// esc676: Present2D = the real batch2d.cpp body (r2d6 case file).
-// 0x3D9E0: this=ESI, pass=EDI (both direct), same shape as harness/app/worldtime.standins.cpp
+// esc676: Set2DRenderStates = the real batch2d.cpp body (r2d6 case file).
+// 0x3D9E0: this=ESI, pass=EDI (both direct), same shape as harness/app/oneplayerstage.standins.cpp
 void CGraphicsManager::RenderWater(int pass)
 {
     g_clob();

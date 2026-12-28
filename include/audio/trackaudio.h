@@ -11,41 +11,41 @@
 
 enum { kMaxCarAlarms = 4 };
 
-// The car or the loose part behind one side of a contact (CTrackCue), with the fields the sounds look at.
-struct CCueCar
+// The car or the loose part behind one side of a contact (CCollidingPair), with the fields the sounds look at.
+struct CCollidingBody
 {
     char     pad000[0x194];
     float    m_hitStrength;             // +0x194
     char     pad198[0x204 - 0x198];
     CMatrix *m_matrix;                  // +0x204 world matrix (row 3 = position)
     char     pad208[0x220 - 0x208];
-    unsigned char *m_cueFlags;               // +0x220 record whose byte +2 indexes g_cueTable (0x0073767C)
+    unsigned char *m_prop;               // +0x220 record whose byte +2 indexes g_propKinds (0x0073767C)
     char     pad224[0x2B0 - 0x224];
     struct CCarEntity *m_ownerCar;      // +0x2B0 of a loose part: the car it came off
     char     pad2B4[4];
     short    m_partIndex;               // +0x2B8 of a loose part: which one of m_partKind it is
     bool     m_partKind;                     // +0x2BA
 };
-// One side of a contact. PlayCue picks the sound by the types of the two.
-struct CCueEmitter
+// One side of a contact. DealWithObjectObjectCollision picks the sound by the types of the two.
+struct CCollidingSlot
 {
     signed char m_type;                 // +0x00 0-4 and 5-6 and 7 (a car)
     char        pad01[0x0C - 0x01];
-    CCueCar    *m_car;                  // +0x0C
+    CCollidingBody    *m_car;                  // +0x0C
 };
 // A contact between two things, m_a and m_b, that makes a sound; the crash effects read the same record.
-struct CTrackCue
+struct CCollidingPair
 {
     CVec4        m_pos;                 // +0x00
     char         pad10[0x20 - 0x10];
     float        m_t;                   // +0x20
-    CCueEmitter *m_a;                   // +0x24
-    CCueEmitter *m_b;                   // +0x28
+    CCollidingSlot *m_a;                   // +0x24
+    CCollidingSlot *m_b;                   // +0x28
 };
-#define g_cueTable IN_OBJECT(g_world, 0x128c7c, const unsigned char **)  // 0x0073767C
+#define g_propKinds IN_OBJECT(g_world, 0x128c7c, const unsigned char **)  // 0x0073767C
 
 // The sound of a prop that is hit: the volume goes from the first to the second as the impulse goes from min to max.
-struct CTrackCueRec                     // 0x18 bytes
+struct CPropSoundRec                     // 0x18 bytes
 {
     CgsID id;                           // +0x00
     float minImpulse, maxImpulse;       // +0x08
@@ -107,7 +107,7 @@ struct CTrackAudio
     int           m_prepareState;           // +0x000 of Prepare (0x14B600); 0x17 ready, 0x18 released
     char          pad004[0x10 - 0x04];
     CLayeredLoop  m_loops[6];               // +0x010 (updated by 0x14C930)
-    CTrackCueRec  m_propSounds[8];          // +0x190 EPropSound; the first is not set
+    CPropSoundRec  m_propSounds[8];          // +0x190 EPropSound; the first is not set
     CMatrix       m_listenerMatrix[2];      // +0x250 the cameras of the local players
     char          m_bankPath[0x3E0 - 0x2D0];    // +0x2D0
     char          m_steamParams[0x48];      // +0x3E0 CSoundParams of the radiator steam
@@ -282,10 +282,10 @@ struct CTrackAudio
     void PlayGlassWindscreen(const CVec4 *pos, void *x, bool flag);      // this=EAX, ret 0xC
     void PlayGlassSides(const CVec4 *pos, void *x, bool zero);      // this=EAX, ret 0xC
     void PlayLargePartDeform(const CVec4 *pos, float t);                // this=EAX, pos=EDX, t=XMM0
-    // 0x0014E960 (this=EAX, cue=ECX): starts the sound for a cue from its two emitter types.
-    void PlayCue(const CTrackCue *cue);
-    // 0x0014E7D0 (this and t on the stack, ret 8; cue=ESI, pos=EDI).
-    void PlayCarHit(const CVec4 *pos, const CTrackCue *cue, float t);
+    // 0x0014E960 (this=EAX, pair=ECX): starts the sound of two objects that touch, by their types.
+    void DealWithObjectObjectCollision(const CCollidingPair *pair);
+    // 0x0014E7D0 (this and t on the stack, ret 8; pair=ESI, pos=EDI).
+    void PlayCarHit(const CVec4 *pos, const CCollidingPair *pair, float t);
     // 0x00150480 (this=EAX, pos=EDX, t=XMM0, flag on the stack, ret 4). Must keep flag first: the callers push it last.
     void PlayWheelHit(bool flag, const CVec4 *pos, float t);
     void PlayCarCrash(const CVec4 *pos, float t);                // 0x14F690 pos=EAX, this and t on the stack, ret 8

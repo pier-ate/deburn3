@@ -6,7 +6,7 @@
 #include "common/align.h"
 #include "common/pin.h"
 
-#define g_pickupState IN_OBJECT(g_world, 0x12b764, int (*)[10])  // 0x0073A164
+#define g_trackDataTables IN_OBJECT(g_world, 0x12b764, int (*)[10])  // 0x0073A164
 #include "core/vec4init.h"
 extern CVec4F g_vecUp;
 static void (*volatile g_fpRoad)();
@@ -31,12 +31,12 @@ bool CRoadTrack::ClearAhead(unsigned short from, unsigned short count)
     return true;
 }
 
-// h3s: no CONV_STACK on out here or in src: it made 0x170B30's `dir` escape (231 -> 177 with KeyLookupSeg's pins gone).
+// h3s: no CONV_STACK on out here or in src: it made 0x170B30's `dir` escape (231 -> 177 with WalkDrivableLanesToFindPosition's pins gone).
 bool CAILaneView::Right0(unsigned short i, CVec4 *out)
 {
     unsigned idx = i;
     const CAILaneLink *l = m_links->m_links + idx;
-    CVec4 d = Vec4Sub(((const CVec4 *)g_pickupState[4])[l[0].m_a], ((const CVec4 *)g_pickupState[4])[l[1].m_a]);
+    CVec4 d = Vec4Sub(((const CVec4 *)g_trackDataTables[4])[l[0].m_a], ((const CVec4 *)g_trackDataTables[4])[l[1].m_a]);
     CVec4 r = Vec4Cross(d, g_vecUp);
     *out = r;
     return true;
@@ -46,7 +46,7 @@ bool CAILaneView::Right1(unsigned short i, CVec4 *out)
 {
     unsigned idx = i;
     const CAILaneLink *l = m_links->m_links + idx;
-    CVec4 d = Vec4Sub(((const CVec4 *)g_pickupState[4])[l[1].m_b], ((const CVec4 *)g_pickupState[4])[l[0].m_b]);
+    CVec4 d = Vec4Sub(((const CVec4 *)g_trackDataTables[4])[l[1].m_b], ((const CVec4 *)g_trackDataTables[4])[l[0].m_b]);
     CVec4 r = Vec4Cross(d, g_vecUp);
     *out = r;
     return true;
@@ -94,8 +94,8 @@ bool AILaneRight2(CAILaneView *v, unsigned short i, CVec4 *out)
 {
     unsigned a = v->m_links->m_links[i].m_a, b = v->m_links->m_links[i].m_b;
     if (a == b) {
-        __m128 d = _mm_sub_ps(((const CVec4 *)g_pickupState[4])[v->m_links->m_links[i + 1].m_a].v,
-                              ((const CVec4 *)g_pickupState[4])[v->m_links->m_links[i + 1].m_b].v);
+        __m128 d = _mm_sub_ps(((const CVec4 *)g_trackDataTables[4])[v->m_links->m_links[i + 1].m_a].v,
+                              ((const CVec4 *)g_trackDataTables[4])[v->m_links->m_links[i + 1].m_b].v);
         __m128 a1 = _mm_shuffle_ps(d, d, 0xC9);
         __m128 b1 = _mm_shuffle_ps(g_vecUp.v, g_vecUp.v, 0xD2);
         __m128 a2 = _mm_shuffle_ps(a1, a1, 0xC9);
@@ -103,7 +103,7 @@ bool AILaneRight2(CAILaneView *v, unsigned short i, CVec4 *out)
         out->v = _mm_sub_ps(_mm_mul_ps(a1, b1), _mm_mul_ps(a2, b2));
         return false;
     }
-    __m128 d = _mm_sub_ps(((const CVec4 *)g_pickupState[4])[a].v, ((const CVec4 *)g_pickupState[4])[b].v);
+    __m128 d = _mm_sub_ps(((const CVec4 *)g_trackDataTables[4])[a].v, ((const CVec4 *)g_trackDataTables[4])[b].v);
     __m128 a1 = _mm_shuffle_ps(d, d, 0xC9);
     __m128 b1 = _mm_shuffle_ps(g_vecUp.v, g_vecUp.v, 0xD2);
     __m128 a2 = _mm_shuffle_ps(a1, a1, 0xC9);
@@ -116,8 +116,8 @@ bool AILaneRight3(unsigned short i, CAILaneView *v, CVec4 *out)
 {
     unsigned a = v->m_links->m_links[i].m_a, b = v->m_links->m_links[i].m_b;
     if (a == b) {
-        __m128 d = _mm_sub_ps(((const CVec4 *)g_pickupState[4])[v->m_links->m_links[i + 1].m_b].v,
-                              ((const CVec4 *)g_pickupState[4])[v->m_links->m_links[i + 1].m_a].v);
+        __m128 d = _mm_sub_ps(((const CVec4 *)g_trackDataTables[4])[v->m_links->m_links[i + 1].m_b].v,
+                              ((const CVec4 *)g_trackDataTables[4])[v->m_links->m_links[i + 1].m_a].v);
         __m128 a1 = _mm_shuffle_ps(d, d, 0xC9);
         __m128 b1 = _mm_shuffle_ps(g_vecUp.v, g_vecUp.v, 0xD2);
         __m128 a2 = _mm_shuffle_ps(a1, a1, 0xC9);
@@ -125,7 +125,7 @@ bool AILaneRight3(unsigned short i, CAILaneView *v, CVec4 *out)
         out->v = _mm_sub_ps(_mm_mul_ps(a1, b1), _mm_mul_ps(a2, b2));
         return false;
     }
-    __m128 d = _mm_sub_ps(((const CVec4 *)g_pickupState[4])[b].v, ((const CVec4 *)g_pickupState[4])[a].v);
+    __m128 d = _mm_sub_ps(((const CVec4 *)g_trackDataTables[4])[b].v, ((const CVec4 *)g_trackDataTables[4])[a].v);
     __m128 a1 = _mm_shuffle_ps(d, d, 0xC9);
     __m128 b1 = _mm_shuffle_ps(g_vecUp.v, g_vecUp.v, 0xD2);
     __m128 a2 = _mm_shuffle_ps(a1, a1, 0xC9);
@@ -155,28 +155,28 @@ unsigned CAILaneView::SideFlags(CVec4 *pos, unsigned short node, float thr)
     if (AILaneRight2(this, (unsigned short)(node + 1), &right)) {
         right.Normalise();
         float d;
-        SIDE_DOT(d, pos, ((const CVec4 *)g_pickupState[4])[a1], right)
+        SIDE_DOT(d, pos, ((const CVec4 *)g_trackDataTables[4])[a1], right)
         if (d > thr)
             flags = 4;
     }
     if (Right0(node, &right)) {
         right.Normalise();
         float d;
-        SIDE_DOT(d, pos, ((const CVec4 *)g_pickupState[4])[a1], right)
+        SIDE_DOT(d, pos, ((const CVec4 *)g_trackDataTables[4])[a1], right)
         if (d > thr)
             flags |= 1;
     }
     if (Right1(node, &right)) {
         right.Normalise();
         float d;
-        SIDE_DOT(d, pos, ((const CVec4 *)g_pickupState[4])[b0], right)
+        SIDE_DOT(d, pos, ((const CVec4 *)g_trackDataTables[4])[b0], right)
         if (d > thr)
             flags |= 2;
     }
     if (AILaneRight3(node, this, &right)) {
         right.Normalise();
         float d;
-        SIDE_DOT(d, pos, ((const CVec4 *)g_pickupState[4])[b0], right)
+        SIDE_DOT(d, pos, ((const CVec4 *)g_trackDataTables[4])[b0], right)
         if (d > thr)
             flags |= 8;
     }
@@ -184,8 +184,8 @@ unsigned CAILaneView::SideFlags(CVec4 *pos, unsigned short node, float thr)
 }
 #pragma inline_depth()
 
-// 0x174050: the real body (src/ai/aiplanner.cpp): this=EDX, which is what homes KeyLookupSeg's seg in EDX.
-unsigned CRoadSeg::KeyNodeFlags(unsigned short node, CKeyCtx *ctx)
+// 0x174050: the real body (src/ai/aiplanner.cpp): this=EDX, which is what homes WalkDrivableLanesToFindPosition's seg in EDX.
+unsigned CRoadSeg::OutsideFlags(unsigned short node, CWorldPos *ctx)
 {
     unsigned flags = 0;
     const unsigned short *indices = (const unsigned short *)m_track->m_points + 2 * node;
@@ -195,7 +195,7 @@ unsigned CRoadSeg::KeyNodeFlags(unsigned short node, CKeyCtx *ctx)
     CVec4 offset;
     unsigned short left0 = indices[0], left1 = indices[2], right0 = indices[1], right1 = indices[3];
 #define POS (*(const CVec4 *)ctx)
-#define PT(i) (((const CVec4 *)g_pickupState[4])[i])
+#define PT(i) (((const CVec4 *)g_trackDataTables[4])[i])
     if (left1 != right1) {
         leftEdgeNormal = -Vec4Cross(Vec4Sub(PT(right1), PT(left1)), g_vecUp);
         offset = Vec4Sub(POS, PT(left1));
@@ -247,14 +247,14 @@ static __declspec(noinline) CRoadSeg *RoadStep(unsigned short *node, signed char
 
 // 0x1756E0: the real body (h5a). Not pinned: LTCG homes seg in EDX as in the game and drops the unused first
 // parameter at the call, where the game sets no ECX (a pinned __fastcall adds `xor ecx,ecx`).
-CRoadSeg * __fastcall KeyLookupSeg(int unused, CRoadSeg *start, unsigned short *idx, CKeyCtx *ctx)
+CRoadSeg * __fastcall WalkDrivableLanesToFindPosition(int unused, CRoadSeg *start, unsigned short *idx, CWorldPos *ctx)
 {
     CRoadSeg *seg = start;
     unsigned short node = *idx;
     int from = 16;
     int count = 0;
     unsigned short cur = node;
-    unsigned flags = seg->KeyNodeFlags(node, ctx);
+    unsigned flags = seg->OutsideFlags(node, ctx);
     while (flags) {
         if (++count == 0x80)
             break;
@@ -295,7 +295,7 @@ CRoadSeg * __fastcall KeyLookupSeg(int unused, CRoadSeg *start, unsigned short *
             seg = s;
             from = 2;
         }
-        flags = seg->KeyNodeFlags(node, ctx);
+        flags = seg->OutsideFlags(node, ctx);
     }
     *idx = node;
     return seg;

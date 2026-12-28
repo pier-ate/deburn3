@@ -265,7 +265,7 @@ int CB3OfflineSingleRaceLogic::GetTitleType()
         case 1:
             if (g_game.series.info->numStages > 1)
                 return 5;
-            return g_raceState.numRemote != 1 ? 0 : 3;
+            return g_raceState.numAIDrivers != 1 ? 0 : 3;
         }
     }
     return 7;

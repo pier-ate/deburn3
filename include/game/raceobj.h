@@ -1,7 +1,7 @@
 // CB3Game: the game itself, one global object g_game at 0x004A71A0 (over 0x2E220 bytes). It is constructed by
 // 0x00015790 at start-up and owns the input, the frame clock, the start-up loading, the race set-ups, the 16
 // game-mode objects and the stage that runs (`current`, a CStageBase of app/stagebase.h): the front end or a race.
-// src/game/gameobj.cpp has its functions; the names of this file and of "ConstructRaceObj" are from a time when it was taken for the race.
+// src/game/gameobj.cpp has its functions; the name of this file is from a time when it was taken for the race.
 // Many member names are still offsets or guesses.
 #ifndef GAME_RACEOBJ_H
 #define GAME_RACEOBJ_H
@@ -13,7 +13,7 @@
 #include "app/feloader.h"
 #include "game/input.h"
 #include "gamemodes/task.h"
-#include "track/lapcounter.h"
+#include "track/crashtournament.h"
 
 // The event being played in a series; only its id is known.
 struct CEventInfo
@@ -40,11 +40,11 @@ struct CSeriesView
 
 struct CB3Game
 {
-    CB3Game() {}                        // must stay: it places g_game among the start-up objects; the real constructor 0x15790 is ConstructRaceObj
+    CB3Game() {}                        // must stay: it places g_game among the start-up objects; the real constructor 0x15790 is ConstructGame
     char        pad0[0x702C];
-    // CGameOptions (input/options.h) is 0x7000..0x7040; padSwitch is its rumble[4] (+0x2C) and the
+    // CGameOptions (input/options.h) is 0x7000..0x7040; padRumble is its rumble[4] (+0x2C) and the
     // bytes after it (CB3MyBurnoutProfileState reads [0x13]).
-    bool        padSwitch[0x14];        // 0x702C (0x004AE1CC) per-pad vibration switch (front end)
+    bool        padRumble[0x14];        // 0x702C (0x004AE1CC) per-pad vibration switch (front end)
     // The frame clock (Init 0x15A60, Update 0x165F0). Must be members: accesses through a cast store in another order.
     int         clock7040[5];           // 0x7040 cleared by Init / Update
     int         frameCount7054;         // 0x7054 copy of g_frameCount
@@ -112,16 +112,16 @@ struct CB3Game
     char        crashBattleLogic[0x2DCB4 - 0x2DC5C];    // 0x2DC5C
     char        race2PLogic[0x2DD00 - 0x2DCB4];         // 0x2DCB4
     char        roadRage2PLogic[0x2DD74 - 0x2DD00];     // 0x2DD00
-    char        onlineRules0[0x2DDD8 - 0x2DD74];        // 0x2DD74 by the rule number of SetupOnlineRace 0x5FD30
-    char        onlineRules1[0x2DE5C - 0x2DDD8];        // 0x2DDD8
+    char        onlineSingleRaceLogic[0x2DDD8 - 0x2DD74];        // 0x2DD74 by the rule number of SetupOnlineRace 0x5FD30
+    char        onlineRoadRageLogic[0x2DE5C - 0x2DDD8];        // 0x2DDD8
     char        onlineCoOpCrash[0x2DED0 - 0x2DE5C];     // 0x2DE5C
     char        onlineCompCrash[0x2DF44 - 0x2DED0];     // 0x2DED0
     char        onlineTurnCrash[0x2E068 - 0x2DF44];     // 0x2DF44
     char        singleChallenge[8];                     // 0x2E068 CB3SingleChallenge (g_singleRace)
     CSeriesView series;                 // 0x2e070 (0x004D5210)
     char        pad3[0x2e0d0 - 0x2e070 - sizeof(CSeriesView)];
-    CLapCounter lapCounter;             // 0x2e0d0 (0x004D5270)
-    char        pad4[0x2e188 - 0x2e0d0 - sizeof(CLapCounter)];
+    CCrashTournamentTurn crashTournament;             // 0x2e0d0 (0x004D5270)
+    char        pad4[0x2e188 - 0x2e0d0 - sizeof(CCrashTournamentTurn)];
     bool        b2E188;                 // 0x2e188 set by Init
     char        pad2E189[3];
     void       *textBank;               // 0x2e18c g_textBank's file (Data/Global??.bin)
@@ -167,7 +167,7 @@ struct CB3Game
     bool        stopWorldRequest;                 // 0x2e21d (0x004D53BD; set by the flow camera 0x1659A0, cleared by 0x15F10)
     bool        runWorldRequest;                 // 0x2e21e (0x004D53BE; set by flow handlers)
 
-    int  IsRunning();
+    int  IsHeld();
     void LeaveFor(CStageBase *t);
     bool IsCrashMode();             // 0x00017310 (this=EAX, ret AL)
     bool IsInSeries();
@@ -181,14 +181,14 @@ struct CB3Game
     bool BeginTask();                   // 0x00017250 (this=EAX)
     void SetUsLanguage(const char **globalBank, const char **headBank);   // 0x000173B0 (EAX, ECX, this on the stack)
 
-    // frontend/screens/headdu.cpp: install a loaded text bank file (Data/Global??.bin as
+    // frontend/screens/languageselect.cpp: install a loaded text bank file (Data/Global??.bin as
     // textBank, Data/Head??.bin as headBank) and relocate its string offsets. this=ECX, data=EAX.
     bool SetTextBank(void *data);       // 0x00077430
     bool SetHeadBank(void *data);       // 0x00077470
 
     // src/game/gameobj.cpp.
     void FrameService();                // 0x000170B0 (this=EDI): net event, sound service, frame-time scale
-    void ShutdownRace();                // 0x00016D00 (this=EDI): tears down the audio/session/flow state
+    void ShutDownGame();                // 0x00016D00 (this=EDI): tears down the audio/session/flow state
     void UpdatePreSimulation();            // 0x00016EF0 (this=ESI): pause/resume bookkeeping around the front end
     // The start-up loading, a state machine that returns true when done, and one frame of the game
     // (both: this on the stack, ret 4).
@@ -211,7 +211,7 @@ typedef char CRaceObj_check_frameDt[((unsigned)&((CB3Game *)0)->frameDt == 0x2e2
 typedef char CRaceObj_check_state[((unsigned)&((CB3Game *)0)->state == 0x2e214) ? 1 : -1];
 
 extern struct CAppState g_app;  // 0x004A4B90
-#define g_paused IN_OBJECT(g_app, 0, bool *)  // 0x004A4B90 (first byte of another global)
+#define g_gameRunning IN_OBJECT(g_app, 0, bool *)  // 0x004A4B90 (first byte of another global)
 extern CB3Game g_game;                 // 0x004A71A0
 
 #endif

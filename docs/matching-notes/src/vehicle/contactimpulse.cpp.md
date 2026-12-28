@@ -5,7 +5,7 @@ How this file was matched, copied from its comments by tools/matchnotes.py. A re
 ## File
 
 The impulse between two bodies at a contact (0x10F8D0).
-Part of surfaces.cpp until q22x (row 370 of config/xcu/row_functions.csv).
+Part of entitytable.cpp until q22x (row 370 of config/xcu/row_functions.csv).
 
 ## 0x0010F8D0 Func_10F8D0
 

@@ -178,7 +178,7 @@ static void CallNormalise() { g_normVec.Normalise(); }
 void __stdcall EnvDirToAngle(float *angle, const float *dir, float *radial);
 // ---- 0x1891F0 RenderBackdropTexture callees and globals ----
 #include "cg1/twod.h"
-#include "world/worldenv.h"
+#include "world/eventdata.h"
 D3DSurface *g_effectSavedTarget, *g_effectSavedDepth;
 S2dScratch g_2dScratch;                 // 0x0049FAD0 corners[508], 0x004A0AB0 uvs[508]
 C2DTexture *g_2dBoundTexture;

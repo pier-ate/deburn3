@@ -56,7 +56,7 @@ CStageBase *SetupMultiRace(CEventRequest *request);
 CStageBase *SetupTeamRace(CEventRequest *request);
 #include "camera/cartables.h"
 #include "frontend/online/gameoptions.h"
-#include "world/worldenv.h"
+#include "world/eventdata.h"
 const CgsID g_carIds[NUM_CARS] = { 0x5B55839B95EB4000ui64, 0x5B55839B96125000ui64 };
 const int g_vehicleCategory[ONL_NUM_VEHICLE_CLASSES] = { 1 };
 int FindCarIndex(CgsID id)              // 0x158A60 (camera/cartables)
@@ -71,7 +71,7 @@ void CB3GameData::Configure(int kind, int value, bool flag)   // 0x18BED0 (this=
 {
     m_value = value;
     m_sharedTraffic = flag;
-    switch (kind) {                     // copy of src/world/pickups.cpp
+    switch (kind) {                     // copy of src/world/eventdata.cpp
     case 0: m_kind = 1; return;
     case 1: m_kind = 4; return;
     case 2: m_kind = 3; return;

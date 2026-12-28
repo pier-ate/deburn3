@@ -410,7 +410,7 @@ def main():
     ap.add_argument("--obj", nargs="*")
     ap.add_argument("--name", nargs="*")
     ap.add_argument("--skip-file", action="append")
-    ap.add_argument("--not-file", nargs="*", help="files to leave alone (src/vehicle/playercarrumble.cpp: another batch has it open)")
+    ap.add_argument("--not-file", nargs="*", help="files to leave alone (src/vehicle/playercarphysics.cpp: another batch has it open)")
     ap.add_argument("--tsv",default=undefdata.OUT)
     ap.add_argument("--apply", action="store_true")
     ap.add_argument("-v", action="store_true")

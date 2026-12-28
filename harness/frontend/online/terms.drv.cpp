@@ -62,13 +62,13 @@ void AlignedCaller1()
 {
     ONL_ALIGNED_FRAME();
     g_screenTos.PollNewsQuestion();           // this in ESI
-    g_screenTos.ShowLoadFailedPrompt(); // this in EAX
+    g_screenTos.AskNews(); // this in EAX
 }
 void AlignedCaller2()
 {
     ONL_ALIGNED_FRAME();
     g_screenTos.AskShareInfo();
-    g_screenTos.ShowLoadFailedPrompt();
+    g_screenTos.AskNews();
 }
 // esc45: a second Init (0xE2880) call site with another pivot, so LTCG cannot fold ShowTermsText's
 // constant this / &s_scrollPivot into the stand-in (that dropped an argument and moved height to the stack).

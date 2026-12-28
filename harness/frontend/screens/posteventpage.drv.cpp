@@ -31,7 +31,7 @@ extern "C" char g_netSessionStorage[0x30E00];
 char g_netSessionStorage[0x30E00];
 #pragma comment(linker, "/alternatename:?g_netSession@@3UCNetSession@@A=_g_netSessionStorage")
 
-CPromptButtons g_promptButtons[10];      // q31x: frontend/widgets/promptbox.cpp
+CPromptButtons g_promptButtons[10];      // q31x: frontend/widgets/messagebox.cpp
 int g_buttonTextIds[10];
 
 // The fields these functions read sit in objects whose addresses the game takes.

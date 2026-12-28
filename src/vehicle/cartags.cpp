@@ -76,28 +76,28 @@ void HudBeginBatch();               // 0x001C72F0 (2D library)
 void HudEndBatch();                     // 0x001C6F30
 void Set2DMode(int mode);               // 0x001C82E0 (batch2d.cpp)
 
-// The crashed cars (0x00731E90, count 0x00731F9C), the CPoolCar of vehicle/surfaces.cpp: wrecks of racers and of traffic.
+// The crashed cars (0x00731E90, count 0x00731F9C), the CPoolCar of vehicle/entitytable.cpp: wrecks of racers and of traffic.
 struct CHudCar
 {
     // 0x0018EF10: draws one car's tag.
     void DrawTag(int idx, void *tags, int money, float scale, bool flag);
 };
-#define g_hudCarCount IN_OBJECT(g_world, 0x12359c, int *)  // 0x00731F9C
-#define g_hudCars IN_OBJECT(g_world, 0x123490, CHudCar *(*)[])  // 0x00731E90
+#define g_numFlowCars IN_OBJECT(g_world, 0x12359c, int *)  // 0x00731F9C
+#define g_flowCarTags IN_OBJECT(g_world, 0x123490, CHudCar *(*)[])  // 0x00731E90
 
-// Set2DState8F(false) as it is expanded in this module (state2d.cpp:0x1C8690).
-static __forceinline void Set2DState8FOff()
+// Set2DZTest(false) as it is expanded in this module (state2d.cpp:0x1C8690).
+static __forceinline void Set2DZTestOff()
 {
-    if (g_2dState8F) {
+    if (g_2dZTest) {
         if (g_2dBatchCount > 0)
             Flush2D();
         RwXbSetRenderState(0x8F, 0);
-        g_2dState8F = false;
+        g_2dZTest = false;
     }
 }
 
 // ---- 0x18EA50: the tags above the rivals (DrawResultTags) ----
-void Set2DState8F(bool enable);         // 0x001C8690 (state2d.cpp)
+void Set2DZTest(bool enable);         // 0x001C8690 (state2d.cpp)
 void Set2DStateB(int index);            // 0x001C83D0
 
 // 0x18F060: draws the tag (see DrawTagSprite below).
@@ -196,7 +196,7 @@ void __stdcall DrawResultTags(CRaceResults *results, int view)
                     HudBeginBatch();
                     Set2DMode(0);
                     Set2DStateB(0);
-                    Set2DState8F(true);
+                    Set2DZTest(true);
                 }
                 DrawTagSprite(&pos, results, (unsigned short *)g_textBank->strings[1993 + place], s, (int)other,
                               (int)self, 0.0f, 0, 0, krHalfFrame);
@@ -216,16 +216,16 @@ void __stdcall DrawHudCarTags(void *arg)
 {
     bool begun = false;
     if (g_session != &g_tracker) {
-        int n = g_hudCarCount;
+        int n = g_numFlowCars;
         for (int i = 0; i < n; i++) {
-            CHudCar *car = g_hudCars[i];
+            CHudCar *car = g_flowCarTags[i];
             int id = CrashedCarValue(&g_breakerState, (int)car);
             if (!begun) {
                 begun = true;
                 HudBeginBatch();
                 Set2DMode(0);
                 Set2DStateB(0);
-                Set2DState8FOff();
+                Set2DZTestOff();
             }
             car->DrawTag(i, arg, id, 0.5f, false);
         }
@@ -268,7 +268,7 @@ void __stdcall DrawTagSprite(CVec4 *pos, void *tags, unsigned short *text, int a
 // What the `tags` pointers of this file are: the race results (world+0x126B50) and behind them a text for each car.
 struct CTagTexts : CRaceResults
 {
-    unsigned short text[1][64];         // +0x24 one for each of g_hudCars (more than one)
+    unsigned short text[1][64];         // +0x24 one for each of g_flowCarTags (more than one)
 };
 typedef char CheckSize_CTagTexts[offsetof(CTagTexts, text) == 0x24 ? 1 : -1];
 
@@ -341,12 +341,12 @@ static SVec4Init kTagDimData(0.5f, 0.5f, 0.5f, 1.0f);                  // 0x4168
 #define kTagDim ((const CVec4 &)kTagDimData)
 
 
-// What DrawTagSprite reads of a racer. TAG_BUMP is the health of its car, TAG_FLAG its kind (0 = a local player).
+// What DrawTagSprite reads of a racer. TAG_HEALTH is the health of its car, TAG_FLAG its kind (0 = a local player).
 #define TAG_PROGRESS(r) (&((CRacer *)(r))->progress)
 #define TAG_STATE(r)    TAG_PROGRESS(r)->state
 #define TAG_FINISHED(r) TAG_PROGRESS(r)->finished
 #define TAG_COMBO(r)    (&((CRacer *)(r))->progress.combo)
-#define TAG_BUMP(r)     TAG_PROGRESS(r)->carHealth
+#define TAG_HEALTH(r)     TAG_PROGRESS(r)->carHealth
 #define TAG_FLAG(r)     TAG_PROGRESS(r)->kind
 
 // g_graphicsManager + 0x580 (0x4D66F0): the camera's world -> clip matrix.
@@ -440,7 +440,7 @@ void __stdcall DrawTagSprite(CVec4 *pos, void *tags, unsigned short *text, int a
     float w = (float)view->m_width;
     float h = (float)view->m_height;
     float halfW = 0.0f, halfBar = 0.0f;     // half the triangle's width and height
-    bool chevron = false;       // draw the health bar
+    bool healthBar = false;       // draw the health bar
     bool name = false;          // draw the racer's name
     float inv = invWindow.y / w;                      // later 1 / z, then the health bar's unit
     float aspect = inv * window.x * h;                // makes a height out of a width
@@ -534,7 +534,7 @@ void __stdcall DrawTagSprite(CVec4 *pos, void *tags, unsigned short *text, int a
                 alpha = 0.0f;
         } else
             alpha = 0.0f;
-        chevron = false;
+        healthBar = false;
         name = false;
         col2.w = alpha;
     } else {
@@ -587,9 +587,9 @@ void __stdcall DrawTagSprite(CVec4 *pos, void *tags, unsigned short *text, int a
             }
             break;
         case 3:
-            chevron = !box;
+            healthBar = !box;
             box = true;
-            if (0.1f >= TAG_BUMP((void *)b))
+            if (0.1f >= TAG_HEALTH((void *)b))
                 col1 = kTagRed;
             else
                 col1 = kTagBlue;
@@ -669,7 +669,7 @@ void __stdcall DrawTagSprite(CVec4 *pos, void *tags, unsigned short *text, int a
         TagDrawSprite(spr, out);
     }
 
-    if (chevron) {
+    if (healthBar) {
         // The health bar: a black frame, filled as far as the car is whole.
         static float s_scale = TagBarLeft();       // 0x754BB0 (guard bit 1 of 0x754BB4)
         static CTagColour s_black(0.0f, 0.0f, 0.0f, 1.0f);    // 0x754BA0 (guard bit 2)
@@ -678,7 +678,7 @@ void __stdcall DrawTagSprite(CVec4 *pos, void *tags, unsigned short *text, int a
             inv = 0.5f;
         float base = inv * 16.0f + sy;
         CVec4 barCol;
-        if (0.1f >= TAG_BUMP((void *)b))
+        if (0.1f >= TAG_HEALTH((void *)b))
             barCol = kTagRed;
         else
             barCol = g_hudManager.textColour * kTagDim;
@@ -692,7 +692,7 @@ void __stdcall DrawTagSprite(CVec4 *pos, void *tags, unsigned short *text, int a
         Draw2DFlatRects(&s_black, &org, rr, 1);
         rr[0].x = x0 + inv;
         rr[0].y = base;
-        float fill = TAG_BUMP((void *)b) * 32.0f;
+        float fill = TAG_HEALTH((void *)b) * 32.0f;
         rr[1].x = fill * inv + rr[0].x;
         rr[1].y = inv * 4.0f + base;
         CVec2 org2(0.0f, 0.0f);

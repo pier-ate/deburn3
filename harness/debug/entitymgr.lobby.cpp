@@ -92,7 +92,7 @@ PIN_FUNC(RenderLobbyCube);
 RwCamera *RwCameraBeginUpdate(RwCamera *camera) { g_lB = (int)camera; g_lFp(); return camera; }
 PIN_FUNC(RwCameraBeginUpdate);
 // 0x40660: block=EDX, gm pushed (ret 4); declared __stdcall(gm, block) (esc86: R9 order at its callers).
-// h18v: unpinned, block in EDX through the pinned __fastcall sink (as harness/app/boottask.render.cpp), now that
+// h18v: unpinned, block in EDX through the pinned __fastcall sink (as harness/app/carviewer.render.cpp), now that
 // 0x1AE6F0 calls it (RenderWater expanded there).
 static void __fastcall ViewBlockSink(int unused, void *block) { g_lA = (int)block + unused; }
 PIN_FUNC(ViewBlockSink);

@@ -1,6 +1,6 @@
 // What the race that just ended hands to the results and award screens: texts, medals, rounds, what became open.
 // ONE object of 0x3A0 bytes in the game (0x00463C78, up to g_carSlots 0x00464018). ResetFrontEndRequest 0x61B20, ResetAwardState,
-// CacheSessionFlags and RefreshMenuLists 0x62470 reach +0x00..+0x39D through one pointer, OnRaceFinished fills it at the end of a race.
+// CacheSessionFlags and FindNewAwards 0x62470 reach +0x00..+0x39D through one pointer, OnRaceFinished fills it at the end of a race.
 // The flow states and widgets read the same bytes: never declare one of them as a global of its own.
 // Names follow the use; m_<offset> where the use does not tell.
 #ifndef FRONTEND_FRONTENDREQUEST_H
@@ -61,15 +61,15 @@ struct CFrontEndRequest
     char pad0E3;
 
     // What became open, per kind: entries ending with -1, counts in m_count (index = the numbers in front).
-    int  m_listA[21];                   // +0xE4  0: takedown targets
-    int  m_list0[5];                    // +0x138 1: completed groups of takedown targets
-    int  m_list1[21];                   // +0x14C 2: signature takedowns
-    int  m_list2[11];                   // +0x1A0 3: special events
-    int  m_list3[11];                   // +0x1CC 4: special events won with gold
-    int  m_list7[0x44];                 // +0x1F8 7: cars
-    int  m_list4[11];                   // +0x308 5: headlines
-    int  m_list5[6];                    // +0x334 6: car-class series
-    int  m_list6[4];                    // +0x34C 8: videos
+    int  m_newTargets[21];                   // +0xE4  0: takedown targets
+    int  m_newTargetGroups[5];                    // +0x138 1: completed groups of takedown targets
+    int  m_newSignatures[21];                   // +0x14C 2: signature takedowns
+    int  m_newSpecialEvents[11];                   // +0x1A0 3: special events
+    int  m_newSpecialGolds[11];                   // +0x1CC 4: special events won with gold
+    int  m_newCars[0x44];                 // +0x1F8 7: cars
+    int  m_newHeadlines[11];                   // +0x308 5: headlines
+    int  m_newSeries[6];                    // +0x334 6: car-class series
+    int  m_newVideos[4];                    // +0x34C 8: videos
     signed char m_count[12];            // +0x35C one entry count per list
     int  m_used[12];                    // +0x368 rows already shown per list (0xE66B0 subtracts them from m_count)
     int  m_regionMovie;                         // +0x398 another region that has a new event, for its movie (-1 = none)

@@ -20,7 +20,7 @@ matching function in any file was lost.
 | game/eventrecords | **4/5** (+6 large not attempted) | CEventRequest::Start, IsTeamEvent, FindEvent, SetupTracker. The mode handlers 0x5EC40-0x5FD30 (0.5-1.1 KB each) are stand-ins |
 | hud/stylisedtext2d | not started | 2D draw-list builders, 16 KB of SSE. 0x5AA60 has 34 callers and is the same sprite-setup family as render/panelsprite/004 |
 | world/worldstream | **15/18** | streamed-block pool and streamers. Not attempted: 0x19CF20, 0x19D100, 0x19D400, 0x19D7F0 (SSE), 0x19D870, 0x19D990 |
-| world/pickups | **3/3** (+2 not attempted) | CB3GameData::Shutdown/Configure/IsIdle. 0x18B250 (2.5 KB) and 0x18BC90 remain |
+| world/eventdata | **3/3** (+2 not attempted) | CB3GameData::Shutdown/Configure/IsIdle. 0x18B250 (2.5 KB) and 0x18BC90 remain |
 | profile/profile | **8/9** (of 48) | small accessors only. 0x1AF30 and 0x1AF40 (FloorF) are header-inline copies |
 | profile/records | **6/6** (of 19) | leaderboard walkers, including MergeRecords 0x1F6F0 |
 | frontend/render/panelsprite | **1/1** (of 3) | a front-end sprite set-up, not net code |
@@ -139,9 +139,9 @@ Totals: **53 functions matched out of 61 attempted.**
 0x007397B4,g_streamIndex,data,,likely,src/world/worldstream.cpp,"= 0x60EA00+0x12ADB4"
 0x007397C8,g_worldStreams,data,,likely,,"0x1CC-byte CWorldStream array (0x199646)"
 0x00494EF8,g_streamOwner,data,,likely,src/world/worldstream.cpp,
-0x0018BD60,CB3GameData::Shutdown,func,this=EAX,matched,src/world/pickups.cpp,
-0x0018BED0,CB3GameData::Configure,func,"this=EAX kind=ECX value=EDX flag stack ret 4",matched,src/world/pickups.cpp,
-0x0018BF50,CB3GameData::IsIdle,func,this=EAX,matched,src/world/pickups.cpp,
+0x0018BD60,CB3GameData::Shutdown,func,this=EAX,matched,src/world/eventdata.cpp,
+0x0018BED0,CB3GameData::Configure,func,"this=EAX kind=ECX value=EDX flag stack ret 4",matched,src/world/eventdata.cpp,
+0x0018BF50,CB3GameData::IsIdle,func,this=EAX,matched,src/world/eventdata.cpp,
 0x0001BA90,SelectedTrackA,func,,matched,src/profile/profile.cpp,
 0x0001BAB0,CarAOf,func,record=EAX,matched,src/profile/profile.cpp,
 0x0001BB80,SelectedTrackB,func,,matched,src/profile/profile.cpp,
@@ -201,9 +201,9 @@ Totals: **53 functions matched out of 61 attempted.**
    should be such a struct in that API.
 4. `camera/flowblend.h`'s `SFlowView` (+0x250, +0x2DC, +0xC20, +0xC44) and the I04 blend
    interface belong in `race/playerflow.h`'s `CPlayerFlow`.
-5. `net/fesprites.h`'s `CFeSpriteSetup` methods are `CFeSpriteDef` members
+5. `frontend/barsprites.h`'s `CFeSpriteSetup` methods are `CFeSpriteDef` members
    (`frontend/feicons.h`).
-6. `world/worldenv.h` gained `m_560`, `m_file` (+0x578), `m_kind`, `m_580` and three methods.
+6. `world/eventdata.h` gained `m_560`, `m_file` (+0x578), `m_kind`, `m_580` and three methods.
    `g_pickupState` (0x73A164) is world-object data.
 7. The status-table banks are used as `CLock`s by worldstream and pickups:
 

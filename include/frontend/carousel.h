@@ -32,7 +32,7 @@ public:
     CVec2 GetEntryPosition(int index);        // 0xBDD90 (this=ECX, hidden result pointer=EAX, index=EDX): position of list row `index`
     void Init();                        // 0xBCB10 (this=EAX)
 
-    struct Entry                        // 12 bytes (CCarouselEntry in felobby.h is another view of it)
+    struct Entry                        // 12 bytes (CCarouselEntry in carpictures.h is another view of it)
     {
         CTexture     *tex;              // +0x00 the picture; for a car its +0x69 is the number of colours
         signed char   idx;              // +0x04 number in the class, -1 for the other kinds

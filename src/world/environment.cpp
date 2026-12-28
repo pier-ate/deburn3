@@ -60,7 +60,7 @@ void SetupFlareA(const CVec4 *p, const CVec4 *a, float height, float size);  // 
 
 // ---- 0x001891F0: the sky-gradient picture for this view ----
 #include "core/maths.h"                 // Sqrt
-#include "world/worldenv.h"             // g_pickupState
+#include "world/eventdata.h"            // g_trackDataTables
 #include "camera/trackdata.h"
 
 // ==== data this file owns ====
@@ -453,7 +453,7 @@ void CEnvironment::RenderBackdropTexture()
     Set2DStateA(3);
     Set2DMode(3);
     // u of the time-of-day column: how much of the track the first racer has done.
-    const CTrackData *track = *(const CTrackData **)&g_pickupState[0];
+    const CTrackData *track = *(const CTrackData **)&g_trackDataTables[0];
     float u;
     if (!track)
         u = 0.015625f;

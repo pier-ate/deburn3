@@ -239,7 +239,7 @@ This doc is split by era (`tools/docsplit.py`, esc650) so that no file passes th
 | 220 | esc214: audio/trafficaudio: FindSound's EBX id is three R11 edges, and inline_depth(2) helpers replace inline_depth(0) | [ltcg-matching-2.md](ltcg-matching-2.md) |
 | 221 | esc217: world/trafficmodels (whole TU): unrolled inits, walking pointers, materialised table pointers | [ltcg-matching-2.md](ltcg-matching-2.md) |
 | 222 | esc216: render2d/sprites (2D text/icon layout): walking pointers, temp-then-copy CVec2 locals, early reads | [ltcg-matching-2.md](ltcg-matching-2.md) |
-| 223 | esc218: vehicle/playercarrumble: stand-in conventions, then UpdatePlayerControls 803 -> 447 | [ltcg-matching-2.md](ltcg-matching-2.md) |
+| 223 | esc218: vehicle/playercarphysics: stand-in conventions, then UpdatePlayerControls 803 -> 447 | [ltcg-matching-2.md](ltcg-matching-2.md) |
 | 224 | esc219: physics/corona (crash effects): stand-in `this` homes, register params after stack ones, an x87 fold | [ltcg-matching-2.md](ltcg-matching-2.md) |
 | 225 | esc220: the last unannotated starts; FeDrawListBar 0xF9850 (a select of two globals becomes cmov) | [ltcg-matching-2.md](ltcg-matching-2.md) |
 | 226 | esc221: TriProject's entry tie (register param after the stack param), an SSE intrinsic compare | [ltcg-matching-2.md](ltcg-matching-2.md) |
@@ -746,11 +746,11 @@ fullscore.py had no FULL-MATCH row left, so a faithful harness only brings a fun
    /FORCE:UNRESOLVED` and an `#include` of the callee's src TU; LNK2005 names the other stand-ins that TU also
    defines (guard them with the same macro). widget_standins.h has an opt-in `FE_R2D6_REAL` guard.
 2. 0x59D20 went below its ltcgfull score (49 -> 18, ltcgfull 26): left for source work.
-3. **Not on a function that is not FULL-BETTER**: hud/lap 0x51230 24 -> 91 with the real SetText (its stand-in is
+3. **Not on a function that is not FULL-BETTER**: hud/buttonprompt 0x51230 24 -> 91 with the real SetText (its stand-in is
    tuned to it). fullscore.py decides, not ptrescape.py alone.
 4. **The included TU can resolve other callees**: vehiclemodel + carstats.cpp moved 0x18DA00 19 -> 97. Score the
    whole TU (tuscore --cmp); rename unwanted functions away (`#define X X_unused` before the include, as in
-   playercarrumble.math001.cpp) or copy the one leaf body.
+   playercarphysics.math001.cpp) or copy the one leaf body.
 5. **One real body is not always enough**: worldtime 0x1A1E0 180 -> 205 with only IntToWStr real (ltcgfull 153).
 6. `_ftol2` as a non-/GL naked stand-in is neutral for render/trackmesh 0x38D10.
 
@@ -3242,7 +3242,7 @@ orders hang on symbol numbers, and dead locals are a coarse way to turn them. To
 
 ## m43y: equal beginnings, hidden references, and symbol numbers from dead first values (2026-12-25)
 
-From 0x123FD0 (23 -> 0), 0x11D460 (592 -> 0 in the harness, 6 in the link) and 0x11C7C0 (599 -> 71), all in src/vehicle/playercarrumble.cpp. The order of attack that
+From 0x123FD0 (23 -> 0), 0x11D460 (592 -> 0 in the harness, 6 in the link) and 0x11C7C0 (599 -> 71), all in src/vehicle/playercarphysics.cpp. The order of attack that
 worked three times: first the open shapes, then the stack slots (`slotorder.py`), then the register webs (`regorder.py`), last the operand orders that hang on symbol numbers.
 Do not steer by the score alone: a change behind a loop can turn the registers of the whole loop (0x11C7C0 577 -> 774), so compare block by block with the registers masked.
 
@@ -3815,7 +3815,7 @@ Settles q19x 7, on top of "k2x". The 12 ties of `config/ties.csv` in the links l
    dsound.h 101, math.h 89, d3dx 20, xmmintrin.h 6. A file with N plain integers takes N + 2. An `/EXPORT` of data seems to count one more in the object that defines it: the export of g_fe_56FDE8 taken out turned 0xF31E0 alone,
    which is what the rule gives for one number less in background.obj (one less in front of everything would turn five others).
 2. **From which point, per function.** An address or literal the function reads sits in chain (number & 63) of its symbol, an integer in (value & 63). A symbol has ONE number, mostly that of the first object that names it, and
-   only what is added in front of THAT object moves it: g_game in core/loadqueue (3rd object), g_world and g_graphicsManager in app/boottask, g_snapshot in gamemodes/onlinemode, g_2dScratch in render/eatrax, the strings in the
+   only what is added in front of THAT object moves it: g_game in core/loadqueue (3rd object), g_world and g_graphicsManager in app/carviewer, g_snapshot in gamemodes/onlinemode, g_2dScratch in render/eatrax, the strings in the
    file that has them. g_feFade, g_widgetMgr, g_screenMgr and g_soundMgr carry a later one (app/feloadtask), so read it, do not guess it. Integers never move. A function has as many separate counts as objects
    that first name its symbols: "the number of symbols in front of the file" is only right when all of them stand in front of the pad.
 3. **What decides.** The dropped constants are gone through chain 0 to 63, their live-range numbers are pushed, the variables pop them in symbol order. Two loads, or two terms of a sum, of equal priority come out in the order of

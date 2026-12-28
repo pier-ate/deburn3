@@ -80,7 +80,7 @@ void CCamCtl::Select(CShotSubject *s)
     g_sink3 = ((int *)this)[1];
 }
 // 0x1633F0: o in EAX, ctx in ESI, hidden return slot on the stack, caller-pop; an 8-aligned frame.
-unsigned KeyUpdate(CKeyObj *o, unsigned arg, CKeyCtx *ctx)
+unsigned NearestPointOnRoad(CRacerRoadPlace *o, unsigned arg, CWorldPos *ctx)
 {
     CONV_STACK(arg);
     ALIGN_NEED();

@@ -681,7 +681,7 @@ void CMenuScreen::Reset()
     m_titleId = 0x128;
     for (int i = 0; i < 10; i++) {
         m_textIds[i] = 0x128;
-        m_alwaysEnabled[i] = true;
+        m_alwaysDisabled[i] = true;
         m_multiOnly[i] = false;
     }
     m_singlePad = false;

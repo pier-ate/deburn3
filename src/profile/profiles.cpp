@@ -28,13 +28,13 @@
 #include "cg1/statemachine.h"
 #include <xtl.h>
 
-// The states of the save flow: the hash of each one's name and its offset in CSaveFlowMasterObject below.
+// The states of the save flow: the hash of each one's name and its offset in CSaveFlowSlaveObject below.
 extern const CStateEntry g_memCardSlaveStates[7] = { { 0x93D12267889D607Fui64, 24 }, { 0x93D12267661960F7ui64, 48 }, { 0x93D1226773392A6Fui64, 80 }, { 0x93D12267C53B0B63ui64, 112 }, { 0x93D122679C8FCA23ui64, 144 }, { 0x93D1226778721623ui64, 176 }, { 0x0000000000000000ui64, 0 } }; // 0x00384F68, read by CSaveJob::Init 0x18650
 
 extern const char *g_slotDefaultName;                    // 0x004A1C7C (records.cpp)
 extern char g_slotNameBuf[32];                           // 0x004A1C80
 const char *g_slotNames[3] = { "Profile 1", "Profile 2", "Profile 3" }; // 0x003C849C
-extern char *g_slotData;                                 // 0x003C838C &g_saveGame (app/worldtime.cpp)
+extern char *g_slotData;                                 // 0x003C838C &g_saveGame (app/oneplayerstage.cpp)
 
 #include <string.h>
 
@@ -438,7 +438,7 @@ void CB3MCSlaveLoadingState::OnMessage(int msg, int context, int a, int b)
 
 // The save flow's slave, g_memCardSlave, with its six states (the name "master" is wrong; g_memCardSlaveStates above holds
 // their offsets). The other files declare it with a base class, so the names they use are aliases of this object.
-class CSaveFlowMasterObject : public CMemCardSlaveView
+class CSaveFlowSlaveObject : public CMemCardSlaveView
 {
 public:
     CNullState m_idle;               // +0x18
@@ -448,7 +448,7 @@ public:
     CB3MCSlaveLoadingState m_load;               // +0x90
     CB3MCSlaveFormattingState m_check;              // +0xB0
 };
-typedef char CheckSize_CSaveFlowMasterObject[sizeof(CSaveFlowMasterObject) == 0xD0 ? 1 : -1];
-CSaveFlowMasterObject g_saveFlowMasterObject;            // 0x003F9A30
-#pragma comment(linker, "/alternatename:?g_memCardSlave@@3VCStateMachine@@A=?g_saveFlowMasterObject@@3VCSaveFlowMasterObject@@A")
-#pragma comment(linker, "/alternatename:?g_memCardSlave@@3VCMemCardSlaveView@@A=?g_saveFlowMasterObject@@3VCSaveFlowMasterObject@@A")
+typedef char CheckSize_CSaveFlowSlaveObject[sizeof(CSaveFlowSlaveObject) == 0xD0 ? 1 : -1];
+CSaveFlowSlaveObject g_saveFlowSlaveObject;            // 0x003F9A30
+#pragma comment(linker, "/alternatename:?g_memCardSlave@@3VCStateMachine@@A=?g_saveFlowSlaveObject@@3VCSaveFlowSlaveObject@@A")
+#pragma comment(linker, "/alternatename:?g_memCardSlave@@3VCMemCardSlaveView@@A=?g_saveFlowSlaveObject@@3VCSaveFlowSlaveObject@@A")

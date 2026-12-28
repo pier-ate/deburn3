@@ -1,7 +1,7 @@
 # Wave 2: front end (`W2C_frontend`)
 
 Results, rules, names and friction from the wave-2 agent that owned the 23 front-end TUs listed under
-`W2C_frontend` in `config/waves/wave2.json`, plus the flow/noticechoice convention-recipe patch. Every harness
+`W2C_frontend` in `config/waves/wave2.json`, plus the flow/training convention-recipe patch. Every harness
 run used `/O2 /Ob1 /G6 /GF /Gy /arch:SSE /GL`.
 
 ## Results
@@ -11,7 +11,7 @@ before regressed: screenmgr, widgetmgr, menuflow 3/3, C_vt_003AB528 1/2 are unch
 
 | TU | Functions | Matched | Notes |
 |---|---|---|---|
-| `flow/noticechoice.cpp` (recipe patch) | `0x698E0`, `0x69B90` | **2/2** (was 0/2) | recipe ported; `0x155330` stand-in fixed; source fixes (rule 1, rule 2) |
+| `flow/training.cpp` (recipe patch) | `0x698E0`, `0x69B90` | **2/2** (was 0/2) | recipe ported; `0x155330` stand-in fixed; source fixes (rule 1, rule 2) |
 | `flow/formattext.cpp` | `0x63F50` FormatMoney, `0x63FD0` FormatTime, `0x640B0` FormatDistance, `0x64180` CFeStringPool::AddTime, `0x641C0` FormatArgs | **5/5** | rules 3-6 |
 | `eventcars.cpp` | `0x5FFD0`, `0x60120` | not attempted | random car pick; three vehicle-DB callees (0x157300, 0x1571C0, 0x158A60) |
 | `screens/waitforbutton.cpp` | `0x8D6C0` C_vt_003ABE94::Slot0 | **1/1** | shared inline `BeginScreenExit` (rule 7) |
@@ -37,9 +37,9 @@ before regressed: screenmgr, widgetmgr, menuflow 3/3, C_vt_003AB528 1/2 are unch
 
 No row's evidence column said "not a TU", but `screens_018` is one (see split corrections).
 
-### flow/noticechoice recipe patch
+### flow/training recipe patch
 
-Ported from `research/phase4/conventions/validate.py` into `harness/frontend/flow/noticechoice.{state,music,drv}.cpp`:
+Ported from `research/phase4/conventions/validate.py` into `harness/frontend/flow/training.{state,music,drv}.cpp`:
 `CONV_STACK_THIS(); CONV_STACK(id);` in SetState, `CONV_STACK_THIS()` in Restart and Func_1552E0, pins on
 Show's stack parameters plus a loop that reuses EBX/ESI, and a clobbering `CScreenFade::Reset`. All four
 checks went DIFF → SAME. That alone did not match either target; two more fixes did:
@@ -53,7 +53,7 @@ checks went DIFF → SAME. That alone did not match either target; two more fixe
   follow that order), and `SetState(kState_490)` is written inside both selection cases. Identical tails are
   then cross-jumped, which is why the second switch jumps into the first one's tail (rule 2).
 
-`movieupdate.cpp` (which `#include`s the flow/noticechoice music stand-ins) moved from 290 to 291 diff lines.
+`movieupdate.cpp` (which `#include`s the flow/training music stand-ins) moved from 290 to 291 diff lines.
 It didn't match before or after.
 
 ## New matching rules
@@ -152,8 +152,8 @@ It didn't match before or after.
 0x000673E0,C_vt_003AC1FC::OnMessage,func,thiscall,matched,src/frontend/flow/pausewait.cpp,
 0x00066B70,C_vt_003AC124::OnMessage,func,thiscall,matched,src/frontend/flow/raceintro.cpp,
 0x00069760,C_vt_003AC178::OnMessage,func,thiscall,matched,src/frontend/flow/drivermenu.cpp,
-0x000698E0,C_vt_003AC158::OnMessage,func,thiscall,matched,src/frontend/flow/noticechoice.cpp,
-0x00069B90,C_vt_003AC140::OnMessage,func,thiscall,matched,src/frontend/flow/noticechoice.cpp,
+0x000698E0,C_vt_003AC158::OnMessage,func,thiscall,matched,src/frontend/flow/training.cpp,
+0x00069B90,C_vt_003AC140::OnMessage,func,thiscall,matched,src/frontend/flow/training.cpp,
 0x0008D6C0,C_vt_003ABE94::Slot0,func,thiscall,matched,src/frontend/screens/waitforbutton.cpp,"also C_vt_003AC064 slot 0"
 0x00073C60,FeExitScreen,func,,matched,src/frontend/screens/screens_007.cpp,
 0x00072480,FeExitScreenWhenIdle,func,,matched,src/frontend/screens/screens_003.cpp,

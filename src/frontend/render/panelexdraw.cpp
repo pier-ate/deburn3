@@ -1,7 +1,7 @@
 // Drawing the front end's framed panel (SetupPanelEx in panelexsprite.cpp sets it up). It belongs to that file, but some twenty
 // test drivers include panelexsprite.cpp beside a DrawFePanelEx of their own.
 #define OWN_g_feArrowTexture            // this file defines g_feArrowTexture
-#include "net/fesprites.h"
+#include "frontend/barsprites.h"
 #include "cg1/twod.h"
 #include "render/texrect.h"
 #include "frontend/fetextures.h"

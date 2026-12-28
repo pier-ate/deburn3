@@ -109,7 +109,7 @@ bool CB3OnlineLobbyPage::Open(int arg)
 void CB3OnlineLobbyPage::Update() {}
 void CB3OnlineLobbyPage::Release() {}
 
-#include "noticechoice.state.cpp"
+#include "training.state.cpp"
 
 // Stand-ins for 0x6DE50 ShowLobbyCar's callees.
 static void *volatile g_scEsc[4];
@@ -354,7 +354,7 @@ CB3OnlineGameCreateState g_state1A8;
 extern "C" __declspec(dllexport) void HarnessEntry(int result)
 {
     g_state.ApplyResult(result);
-    LobbyFlowStartGame(result);
+    LobbyFlowBackToLobby(result);
     g_state.JoinResult(result);
     g_state.ApplyHostResult(result);
     g_state.HandleResult(result);

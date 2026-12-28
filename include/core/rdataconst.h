@@ -66,8 +66,8 @@ extern const float g_k3A1A00;   // 0x003A1A00  120.0f
 extern const float g_k395D58;   // 0x00395D58  2500.0f
 extern const float g_k3A1248;   // 0x003A1248  0.017453292f (pi/180)
 extern const float g_k3879E4;   // 0x003879E4  -3.0f
-extern const float g_k3B1B54;   // 0x003B1B54  0.099999994f (pool; SpawnCrashSmokeTrail 0x17FFF0)
-extern const float g_k3B1684;   // 0x003B1684  0.5f (pool; SpawnCrashSmokeTrail 0x17FFF0)
+extern const float g_k3B1B54;   // 0x003B1B54  0.099999994f (pool; SpawnWreckedSparkTrail 0x17FFF0)
+extern const float g_k3B1684;   // 0x003B1684  0.5f (pool; SpawnWreckedSparkTrail 0x17FFF0)
 extern const float g_k3B16A4;   // 0x003B16A4  -0.5f (pool; CFeTally::Update 0xB7E60)
 extern const float g_k3B16E0;   // 0x003B16E0  0.0f (pool; CB3SatNavComponent::Update 0xE1F10)
 extern const float g_k3B16E8;   // 0x003B16E8  0.4f (pool; CB3SatNavComponent::Update 0xE1F10)

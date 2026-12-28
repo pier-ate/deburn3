@@ -60,7 +60,7 @@
 #include "camera/flowblend.h"           // CB3BehaviourEffect
 #include "camera/flowtimercamera.h"
 #include "camera/players.h"             // CB3BehaviourFlyAround
-#include "app/boottask.h"
+#include "app/carviewer.h"
 #include "track/racetasks.h"
 #include "render/graphicsmgr.h"
 #include "gamemodes/offlinemodes.h"
@@ -69,7 +69,7 @@
 #include "game/racers.h"
 #include "camera/cartables.h"
 #include "frontend/online/gameoptions.h"
-#include "world/worldenv.h"
+#include "world/eventdata.h"
 #include "game/statustable.h"
 #include "gamemodes/memorytable.h"          // CB3MemoryManagerXBox::Construct / Update, called directly
 #include "game/savegame.h"
@@ -339,7 +339,7 @@ struct SFrontEndSlot
 // constructor here, because the matching harnesses define g_game themselves. Must stay: the explicit constructor calls
 // (placement `new` adds a null test) and the pads as a member array of their own block.
 
-CB3Game *ConstructRaceObj(CB3Game *self)
+CB3Game *ConstructGame(CB3Game *self)
 {
     char *p = reinterpret_cast<char *>(self);
     {
@@ -441,11 +441,11 @@ CPlayerFlowStorage *CPlayerFlowStorage::Construct()
 
 // The start-up code of g_game (0x257580) and what atexit runs (0x2CC1F0). In the game both are g_game's own: its constructor,
 // and the destructor the compiler makes from its members, of which only the loader task's packet buffer (+0x2CE68 + 0x264)
-// has one. Here both are spelled out, see ConstructRaceObj. This must stay the first start-up code of the program
+// has one. Here both are spelled out, see ConstructGame. This must stay the first start-up code of the program
 // (docs/research/header-constants.md rule 5).
 static struct SRaceObjInit
 {
-    SRaceObjInit() { ConstructRaceObj(&g_game); }
+    SRaceObjInit() { ConstructGame(&g_game); }
     ~SRaceObjInit() { reinterpret_cast<SFeLoaderData *>(&g_frontEnd)->m_buffer.~CFeStreamBuffer(); }
 } s_raceObjInit;
 
@@ -594,14 +594,14 @@ void CB3Game::Init()
     RESET_PART(crashBattleLogic);
     RESET_PART(race2PLogic);
     RESET_PART(roadRage2PLogic);
-    RESET_PART(onlineRules0);
-    RESET_PART(onlineRules1);
+    RESET_PART(onlineSingleRaceLogic);
+    RESET_PART(onlineRoadRageLogic);
     RESET_PART(onlineCoOpCrash);
     RESET_PART(onlineCompCrash);
     RESET_PART(onlineTurnCrash);
     RESET_PART(singleChallenge);
     RESET_PART(series);
-    RESET_PART(lapCounter);
+    RESET_PART(crashTournament);
     // the two players: their pads and cameras
     RaceField<bool>(this, 0x28950) = false;
     RaceField<int>(this, 0x28948) = 0;
@@ -624,7 +624,7 @@ void CB3Game::Init()
 
 // ---- The load state machine (LoadStep, 0x15F10) and the per-frame step (Update, 0x165F0) -----------------
 // What they use from files without a header (partly placeholder names).
-#define g_netConnecting IN_OBJECT(g_netSession, 0x30dc9, bool *)  // 0x005A3749 (frontend/online/screens_xblserver.h)
+#define g_netConnecting IN_OBJECT(g_netSession, 0x30dc9, bool *)  // 0x005A3749 (frontend/online/connecting.h)
 extern float g_3EAD58;                  // 0x003EAD58 (render/graphicsmgr.cpp)
 #define g_padPromptActive IN_OBJECT(g_widgetMgr, 0x5e2a, bool *)  // 0x00555D5A (g_widgetMgr+0x5E2A)
 extern char        *g_slotData;         // 0x003C838C (profile/profiles.cpp)
@@ -837,7 +837,7 @@ bool CB3Game::LoadStep()
     g_reqPauseState = false;
     g_reqPauseOff = false;
     g_reqShow = false;
-    g_app.paused = true;
+    g_app.running = true;
     g_app.showA = true;
     g_feFade.Restart();
     CSpriteView *view = reinterpret_cast<CSpriteView *>(&g_eaTraxDisplay);
@@ -901,7 +901,7 @@ void CB3Game::Update()
         worldRunning = true;
     stopWorldRequest = false;
     runWorldRequest = false;
-    if (g_game.worldRunning && g_app.paused && mode != state)
+    if (g_game.worldRunning && g_app.running && mode != state)
         mode = state;
     reinterpret_cast<CLoadQueue *>(p + 0x7C3C)->Update();
     g_memoryManager.CB3MemoryManagerXBox::Update();  // 0x23800
@@ -1031,8 +1031,8 @@ void CB3Game::Update()
             int step = stepNormal;
             if (step == 3)
                 step = stepSaver;
-            // the `(char)` must stay: IsRunning returns an int and only its low byte is tested here
-            if (pausedBy == -1 && !(char)g_game.IsRunning())
+            // the `(char)` must stay: IsHeld returns an int and only its low byte is tested here
+            if (pausedBy == -1 && !(char)g_game.IsHeld())
                 RaceField<bool>(this, 0x2E1CC) = false;
             else
                 RaceField<bool>(this, 0x2E1CC) = true;
@@ -1060,9 +1060,9 @@ void CB3Game::Update()
                     if (g_3EAD58 >= 0.0f)
                         g_3EAD58 = g_3EAD58 - g_timeStep * 24.0f;
                     // the race goes on only while no player has paused it
-                    if (pausedBy == -1 && g_app.paused)
+                    if (pausedBy == -1 && g_app.running)
                         UpdateCurrent();
-                    if (g_app.paused && g_menuFlow.m_current)
+                    if (g_app.running && g_menuFlow.m_current)
                         g_menuFlow.m_current->OnMessage(4, g_menuFlow.m_context, 0, 0);
                     g_feFade.Update();
                     if (state != 5)
@@ -1093,7 +1093,7 @@ void CB3Game::Update()
 // FUNCTION: 0x00016d00
 // The end of the program (only main() calls it, after the last frame): aborts loads, stops the music and the audio engine,
 // takes down the world, the menu flow, the net session and the players' cameras, and frees the big buffers. State 3.
-void CB3Game::ShutdownRace()
+void CB3Game::ShutDownGame()
 {
     reinterpret_cast<CLoadQueue *>(reinterpret_cast<char *>(this) + 0x7C3C)->Abort();
     g_graphicsManager.FreeViewTargets();
@@ -1154,12 +1154,12 @@ bool CB3Game::StartTask()
 // FUNCTION: 0x00016ef0
 // Pausing: starts or stops the race clock with the race, hands the screen-saver flag to the graphics chip, and carries out
 // a player's request to pause (pauseRequest: also stops the voices, the music and the rumble) or to go on (resumeRequest:
-// only from the player who paused). Beware: g_paused is true while the game RUNS, see app/appstate.h.
+// only from the player who paused).
 void CB3Game::UpdatePreSimulation()
 {
-    // must stay: g_paused read at each test, not kept in a local
+    // must stay: g_gameRunning read at each test, not kept in a local
     if (pausedBy < 0 && !g_racePaused && !g_raceClockHeld) {
-        if (g_game.worldRunning && g_paused) {
+        if (g_game.worldRunning && g_gameRunning) {
             if (!g_raceClock.m_running) {
                 g_raceClock.Update();
                 g_raceClock.m_running = true;
@@ -1169,7 +1169,7 @@ void CB3Game::UpdatePreSimulation()
             g_raceClock.m_running = false;
         }
     }
-    if (g_paused) {
+    if (g_gameRunning) {
         bool saver = saverRequest;
         if (saverOn != saver) {
             saverOn = saver;
@@ -1218,12 +1218,12 @@ void CB3Game::UpdatePreSimulation()
 static inline bool Differs(const CVec2 &a, const CVec2 &b) { return a.x != b.x || a.y != b.y; }
 
 // FUNCTION: 0x00017060
-// One simulation step: the online session's receive part, the world (unless it is held; g_paused is true while the game
-// runs), the current task, then the session's send part.
+// One simulation step: the online session's receive part, the world (unless it is held),
+// the current task, then the session's send part.
 void CB3Game::UpdateCurrent()
 {
     g_netSession.Update();
-    if (g_game.worldRunning && g_paused)
+    if (g_game.worldRunning && g_gameRunning)
         g_world.Update();
     current->Update();
     g_netSession.PostUpdate();
@@ -1234,7 +1234,7 @@ void CB3Game::UpdateCurrent()
 // paused, both players' cameras.
 void CB3Game::FrameService()
 {
-    if (g_paused && g_menuFlow.m_current)
+    if (g_gameRunning && g_menuFlow.m_current)
         g_menuFlow.m_current->OnMessage(4, g_menuFlow.m_context, 0, 0);
     if (*reinterpret_cast<int *>(reinterpret_cast<char *>(&g_soundMgr) + 0x2E14) == 0x17)
         g_vehicleAudioMgr.UpdateGameAudio();
@@ -1280,10 +1280,10 @@ bool CB3Game::BeginTask()
 }
 
 // FUNCTION: 0x000172d0
-// The name is the wrong way round: 0 while the world runs, 1 while it is held (g_paused is true while the game runs).
-int CB3Game::IsRunning()
+// 0 while the world runs, 1 while it is held.
+int CB3Game::IsHeld()
 {
-    if (worldRunning && g_paused)
+    if (worldRunning && g_gameRunning)
         return 0;
     return 1;
 }
@@ -1381,7 +1381,7 @@ struct SCarSlotView
 template <int SIZE> struct SCarSlot : SCarSlotView { char tail[SIZE - sizeof(SCarSlotView)]; };
 #define g_opponentSlots IN_OBJECT(g_world, 0x13bdc0, SCarSlot<0x1AB0> (*)[])  // 0x0074A7C0
 
-#define g_gameData IN_OBJECT(g_world, 0x1265c0, CB3GameData *)  // 0x00734FC0 (the same address as g_vehicleModelSet)
+#define g_gameData IN_OBJECT(g_world, 0x1265c0, CB3GameData *)  // 0x00734FC0 (the same address as g_eventMarkers)
 // 0x1AACB0: clears the world's slot lists and counts the race's cars.
 void __stdcall SetWorldCarNumbers(CB3World *mgr, int numB, int numOpponents, int numA);
 

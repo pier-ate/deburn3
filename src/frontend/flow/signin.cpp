@@ -28,7 +28,7 @@
 #include "frontend/flow.h"
 #include "frontend/screenmgr.h"
 #include "frontend/online/signin.h"
-#include "frontend/online/screens_xblserver.h"
+#include "frontend/online/connecting.h"
 #include "net/netsession_min.h"
 #include "game/raceobj.h"
 #include "core/conv.h"

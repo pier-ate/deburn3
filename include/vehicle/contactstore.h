@@ -1,12 +1,12 @@
 // The shared contact list every car's m_contacts (+0x200) starts with: the head and, behind it, the room for 64 triangles and their
-// surface ids. "Rumble" in its name and in g_rumblePoolA/B is a mistake.
+// surface ids (g_contactStoreTris, g_contactStoreIds).
 // Must stay one object with constructed vectors, which places it among the start-up objects at 0x5A3AA0.
 #ifndef VEHICLE_CONTACTSTORE_H
 #define VEHICLE_CONTACTSTORE_H
 
 #include "core/vec4.h"
 
-struct CRumbleHead
+struct CContactStore
 {
     int   m_count;                          // +0x0000 number of contacts
     char *m_triList;                          // +0x0004 = m_tris
@@ -14,9 +14,9 @@ struct CRumbleHead
     CVec4 m_tris[64][6];                // +0x0010 (0x60 bytes each)
     short m_ids[0x60];                  // +0x1810
 };
-typedef char CheckSize_CRumbleHead[sizeof(CRumbleHead) == 0x18D0 ? 1 : -1];
-extern CRumbleHead g_rumbleHead;        // 0x005A3AA0 (src/vehicle/vtcar.cpp)
-#define g_rumblePoolA ((char *)g_rumbleHead.m_tris)     // 0x005A3AB0
-#define g_rumblePoolB ((char *)g_rumbleHead.m_ids)      // 0x005A52B0
+typedef char CheckSize_CContactStore[sizeof(CContactStore) == 0x18D0 ? 1 : -1];
+extern CContactStore g_contactStore;        // 0x005A3AA0 (src/vehicle/vtcar.cpp)
+#define g_contactStoreTris ((char *)g_contactStore.m_tris)     // 0x005A3AB0
+#define g_contactStoreIds ((char *)g_contactStore.m_ids)      // 0x005A52B0
 
 #endif

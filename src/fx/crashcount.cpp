@@ -51,7 +51,7 @@ extern __declspec(selectany) const float g_k3A340C = 10000.0f;
 #include "game/eventrequest.h"
 #include <string.h>
 #include "vehicle/netsnapshot.h"
-#include "world/worldenv.h"
+#include "world/eventdata.h"
 #include "audio/sound3d.h"
 #include "gamemodes/offlinemodes.h"
 #include "render/graphicsmgr.h"
@@ -61,7 +61,7 @@ extern __declspec(selectany) const float g_k3A340C = 10000.0f;
 #include "core/matrix.h"
 #include "core/colour.h"
 #include "race/playerflow.h"
-#include "vehicle/vehiclemodelset.h"
+#include "world/eventmarkers.h"
 #include <xtl.h>
 
 // The file's own constants, in the game's order.
@@ -146,7 +146,7 @@ void BreakerAddCar(CBreakerState *state, char *car)
     for (int i = 0; i < 128; i++) {
         if (lo == g_trafficVehicleIds[i].lo && hi == g_trafficVehicleIds[i].hi) {
             state->m_hit[n] = true;
-            state->m_carValues[state->m_numCars] = g_laneValues[i];
+            state->m_carValues[state->m_numCars] = g_vehicleCrashValues[i];
             state->m_shares[0][side * 0x42 + state->m_numCars] = kHundred;
             break;
         }

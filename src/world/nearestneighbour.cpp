@@ -35,21 +35,21 @@ static __forceinline float ClampedDistanceAt(const CDistancePath &curve, float t
 }
 
 // FUNCTION: 0x0019e430
-// The nearer of the two neighbours on the lane, or the only one, or 0. (`behind` is the car further along the path, `ahead` the
+// The nearer of the two neighbours on the lane, or the only one, or 0. (`carInFront` is the car further along the path, `follower` the
 // one that follows.) Caller 0x1A0BC3.
 CTrafficCar *CTraffic::NearestNeighbour(const CTrafficPath *path, const CTrafficCar *car)
 {
-    if (car->behind == TRAFFICCAR_NONE)
-        return GetTrafficCar(car->ahead);
-    CTrafficCar *nearest = &g_trafficCars[car->behind];
-    if (car->ahead != TRAFFICCAR_NONE) {
-        CTrafficCar *ahead = &g_trafficCars[car->ahead];
+    if (car->carInFront == TRAFFICCAR_NONE)
+        return GetTrafficCar(car->carFollowing);
+    CTrafficCar *nearest = &g_trafficCars[car->carInFront];
+    if (car->carFollowing != TRAFFICCAR_NONE) {
+        CTrafficCar *follower = &g_trafficCars[car->carFollowing];
         const CDistancePath &curve = path->curve;
-        float toBehind = ClampedDistanceAt(curve, nearest->pathParam) - ClampedDistanceAt(curve, car->pathParam);
-        float toAhead = ClampedDistanceAt(curve, car->pathParam) - ClampedDistanceAt(curve, ahead->pathParam);
-        if (toAhead > toBehind)
+        float toFront = ClampedDistanceAt(curve, nearest->pathParam) - ClampedDistanceAt(curve, car->pathParam);
+        float toFollower = ClampedDistanceAt(curve, car->pathParam) - ClampedDistanceAt(curve, follower->pathParam);
+        if (toFollower > toFront)
             return nearest;
-        return ahead;
+        return follower;
     }
     return nearest;
 }

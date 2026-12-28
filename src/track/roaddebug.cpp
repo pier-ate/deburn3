@@ -27,7 +27,7 @@
 #include "game/racers.h"
 #include "world/trafficnet.h"
 #include "traffic/trafficcar.h"
-#include "world/worldenv.h"
+#include "world/eventdata.h"
 #include "rw/rwcore.h"
 #include "physics/physicsdebug.h"
 #include "render/graphicsmgr.h"
@@ -81,7 +81,7 @@ inline void DrawShadowConst5(int vertices, int count)
 // The two end points of a link.
 static __forceinline void RoadLinkEnds(const CRoadSeg *seg, int node, CVec4 &a, CVec4 &b)
 {
-    const CVec4 *points = (const CVec4 *)g_pickupState[4];
+    const CVec4 *points = (const CVec4 *)g_trackDataTables[4];
     const SRoadDbgLink &link = ((const SRoadDbgLink *)seg->m_track->m_points)[node];
     a = points[link.m_a];
     b = points[link.m_b];
@@ -99,7 +99,7 @@ static __forceinline const SRoadDbgNode &LinkNode(const CRoadSeg *seg, int node)
 // Called from CAppState::DrawDebug (0x13FB0) when the app's debug flag at +0x25F1 is set.
 void DrawRoadDebug()
 {
-    if (!g_trafficSystem.m_data || g_trafficFrozen)
+    if (!g_trafficSystem.m_data || g_trafficTimedSections)
         return;
 
     SRoadEnds ends;                     // hi, lo: the two greens, then the upper / lower end of a fade-out ribbon
@@ -266,7 +266,7 @@ void DrawRoadDebug()
     ResetAlphaBlend();
 }
 
-// ONLY-MATCHING: this file must be the first to use CVec4::NormaliseLength (as boottask.cpp is for Normalise). The linker drops
+// ONLY-MATCHING: this file must be the first to use CVec4::NormaliseLength (as app/carviewer.cpp is for Normalise). The linker drops
 // the variable.
 #include "core/normaliseone.h"
 __declspec(selectany) __m128 (*g_firstUserNormaliseLengthOne)() = NormaliseLengthOne;

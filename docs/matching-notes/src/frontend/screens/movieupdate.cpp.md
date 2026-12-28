@@ -11,7 +11,7 @@ esc593 (esc577's sublink fix): called straight from Slot0's aligned body, CSfxPl
 aligned context down to FindSound 0x1C9E50, which lost its EBX id in the whole program (keep-ddmin culprit on
 the C_vt_003AD188 path, esc591).
 
-esc680: the accept test as a forwarding inline (esc500 case 2, as NoticeAccept in notice.cpp, esc504).
+esc680: the accept test as a forwarding inline (esc500 case 2, as NoticeAccept in playvideo.cpp, esc504).
 Written in Slot0, an aligned holder, the ButtonAPressed call re-homes 0x179D0's edge (game EBX) to the stack in the
 whole program (`ebxhunt hunt --ltcgfull 0x179d0:ebx`: this object alone), which also broke its callers 0x25050
 and 0x26D30 (`push 1` for the game's `mov bl,1`). esc502 measured this helper at 93 -> 103 in this harness.

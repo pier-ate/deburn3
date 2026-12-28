@@ -1,6 +1,6 @@
-// The harness of src/vehicle/playercarrumble.cpp, which this file was part of (q2x, tools/filesplit.py).
+// The harness of src/vehicle/playercarphysics.cpp, which this file was part of (q2x, tools/filesplit.py).
 // p429_mix stand-ins for 0x119D60 (virtual slot 8 of C_vt_003B1160, pinned in the driver).
-#define OWN_g_envSlotValue            // (b6x) config/inobject_keep.txt
+#define OWN_g_nearRampKinds            // (b6x) config/inobject_keep.txt
 #define OWN_g_fe_5A3759
 #define OWN_g_hudShowIcon
 #define OWN_g_modeA

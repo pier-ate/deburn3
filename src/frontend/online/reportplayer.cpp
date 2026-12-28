@@ -68,10 +68,10 @@ static __forceinline void ShowHelp(const unsigned short *text)
     SetListPosCount(&h->list, 0, 1);
     g_widgetMgr.m_helpBar.SetHelp(h, krPopupTop, &h->list, 0);
 }
-static __forceinline void SetMenuItem(CMenuItem &item, const unsigned short *text, bool enabled, bool highlight)
+static __forceinline void SetMenuItem(CMenuItem &item, const unsigned short *text, bool disabled, bool highlight)
 {
     item.text = text;
-    item.disabled = enabled;
+    item.disabled = disabled;
     item.isNew = highlight;
 }
 

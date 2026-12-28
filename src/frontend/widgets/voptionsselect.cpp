@@ -33,7 +33,7 @@ const float krArrowHeight = 21.0f;
 #include "frontend/screenmgr.h"         // g_feFade
 #include "frontend/felist.h"
 #include "frontend/fecommon.h"
-#include "net/fesprites.h"
+#include "frontend/barsprites.h"
 #include "core/conv.h"
 #include "frontend/feicons.h"
 #include "cg1/fenode.h"

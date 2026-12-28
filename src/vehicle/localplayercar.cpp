@@ -46,7 +46,7 @@ const float krLargeMotorShare = 0.9f;
 #include "core/conv.h"
 #include "cg1/memstream.h"
 #include "core/random.h"
-#include "vehicle/surfaces.h"
+#include "vehicle/entitycontacts.h"
 #include "vehicle/entitytable.h"
 #include "traffic/carbody.h"
 #include "vehicle/cartables.h"          // CAICarSlots, g_vtLocalCar
@@ -120,7 +120,7 @@ static __forceinline CVec4 AbsOfQ(const CVec4 &a)
 
 // Members of the game's big objects; must not be globals of their own.
 #define g_onlineStage IN_OBJECT(g_netSession, 0x30dd9, bool *)    // 0x005A3759 (app/racetask.h)
-#define g_hudShowIcon IN_OBJECT(g_game, 0x703c, bool *)         // 0x004AE1DC (hud/hudwidget.h)
+#define g_autoImpactTime IN_OBJECT(g_game, 0x703c, bool *)         // 0x004AE1DC (hud/hudwidget.h)
 #define g_racers IN_OBJECT(g_world, 0x12b7d0, char (*)[])       // 0x0073A1D0 (0x27E0 bytes each)
 
 // CMemStream::Write and Read (0x1C9500, 0x1C9580) must be called through these wrappers.
@@ -161,9 +161,9 @@ static __forceinline void JoltSmallInline(CInput *in, char player, float time)
 #include "traffic/carview.h"
 
 // This file must start a crash (0x10DCA0) through this wrapper, or 0x10DCA0 and 0x10DD20 change.
-static __forceinline void CrashStartRacer(void *car, int slot, int zeroB, int zeroA)
+static __forceinline void CrashStartRacer(void *car, int slot, int contactPair, int crashInfo)
 {
-    StartCrashOfRaceCar(g_crashActionDirector, (CSlotCar *)car, slot, zeroB, zeroA);
+    StartCrashOfRaceCar(g_crashActionDirector, (CSlotCar *)car, slot, contactPair, crashInfo);
 }
 
 struct CImpulseBody;
@@ -270,8 +270,8 @@ static inline float SteerSin(float angle)
     return SinSeries(v.GetZ() * v.GetZ(), angle);
 }
 #include "core/vec4init.h"
-extern CVec4F g_debrisScaleA;           // 0x0040AF40 (also declared in src/physics/partdamage.cpp)
-extern CVec4F g_debrisScaleB;           // 0x0040AF50
+extern CVec4F g_dentScaleA;           // 0x0040AF40 (also declared in src/physics/partdamage.cpp)
+extern CVec4F g_dentScaleB;           // 0x0040AF50
 // ImpactVehicleDeform 0x12FA40 (src/physics/partdamage.cpp, see there) as the game expands it in SuspensionStep: the same
 // statements. Despite its name it applies one hit to the car's parts.
 static __forceinline void SpawnDebrisPieceInl(SCarDamage *damage, int c, CPartDyn *D, CVehicle *car, SCarDefinition *def, unsigned __int64 id,
@@ -358,9 +358,9 @@ static __forceinline void SpawnDebrisPieceInl(SCarDamage *damage, int c, CPartDy
         float mag17c = D->m_hitStrength;
         hd->v = _mm_mul_ps(hd->v, _mm_load1_ps(&mag17c));
         if (D->m_fragile)       // must stay an if/else, not one *= with a choice
-            *hd *= g_debrisScaleB;
+            *hd *= g_dentScaleB;
         else
-            *hd *= g_debrisScaleA;
+            *hd *= g_dentScaleA;
         if (1.52587890625e-05f > D->m_hitStrength)      // 1/65536 (0x384208)
             return;
         if (IsNearZero(*hd))
@@ -473,10 +473,10 @@ __forceinline void CVehicle::SuspensionStep(float dt)
                 if (t > 0.5f)
                     f *= (1.0f - t) * 2.0f;
             }
-            m_impulse = Vec4Add(m_impulse, f);
+            m_force = Vec4Add(m_force, f);
             CVec4 tq;
             ((CCarEntity *)this)->TorqueAt(tq, pos, f);
-            m_angImpulse = Vec4Add(m_angImpulse, tq);
+            m_torque = Vec4Add(m_torque, tq);
             WHEEL.m_landed = 0;
             if (doImp) {
                 CVec4 v;
@@ -511,7 +511,7 @@ __forceinline void CVehicle::SuspensionStep(float dt)
                     dirv *= s;
                     if (!drv && !m_damage->deformed)
                         dirv *= 0.5f;
-                    ((CCarEntity *)this)->ApplyImpulse(dirv, *cp);
+                    ((CCarEntity *)this)->ApplyForce(dirv, *cp);
                 }
             }
         } else {
@@ -535,15 +535,15 @@ __forceinline void CVehicle::SuspensionStep(float dt)
     if (hits > 0) {
         CVec4 upr;
         upr.v = m_matrix->row[1].v;
-        float d = m_force.Dot(upr);
+        float d = m_impulse.Dot(upr);
         upr *= d;
-        m_force -= upr;
+        m_impulse -= upr;
         for (w = 0; w < 4; w++) {
             CVec4 &force = imp[w];          // must come before wheel
             CWheelRec *wheel = &m_wheels[w];
             if (wheel->m_landed) {
                 force *= 1.0f / (float)hits;
-                ((CCarEntity *)this)->ApplyForce(force, wheel->m_pos);
+                ((CCarEntity *)this)->ApplyImpulse(force, wheel->m_pos);
             }
         }
     }
@@ -998,13 +998,13 @@ void __stdcall GetCrashingDrivingControls(CVehicle *car)
     up.x = 0.0f;
     up.y = 1.0f;
     up.z = 0.0f;
-    bool replay = g_game.IsCrashMode();
+    bool crashMode = g_game.IsCrashMode();
     char hold = false;                // must be a char
     bool twoPlayerCrash = g_session && g_session == &g_special;
     bool showIcon;
-    if (replay) {
+    if (crashMode) {
         if (car->m_boost < krMinBoostToShow) {      // must stay nested ifs
-            if ((car->m_buttons & 4) || g_hudShowIcon)
+            if ((car->m_buttons & 4) || g_autoImpactTime)
                 showIcon = true;
             else
                 showIcon = false;
@@ -1084,14 +1084,14 @@ void __stdcall GetCrashingDrivingControls(CVehicle *car)
     }
     if (music && g_raceState.numLocal == 1) {
         // Slow the music down while the player holds the slow motion (`hold`), and set it back afterwards.
-        if (replay)
+        if (crashMode)
             hold = showIcon;
         else if (car->m_buttons & 4)
             hold = true;
         else
             hold = false;
         if (hold) {
-            if (replay) {
+            if (crashMode) {
                 if (car->m_lastBoost < 0.0f)
                     g_timeScaleMode = 3;
                 else
@@ -1107,7 +1107,7 @@ void __stdcall GetCrashingDrivingControls(CVehicle *car)
             car->m_slowMotion = 0;
         }
     }
-    if (car->m_crashbreakerReady && replay && (car->m_buttons & 1)) {
+    if (car->m_crashbreakerReady && crashMode && (car->m_buttons & 1)) {
         ((CMvpCarSlots *)car)->DoCrashBreaker(0);
         car->m_lastBoost = g_worldTime;
         g_breakerState.AddAward(car->m_playerRacer->progress.slot, 1);

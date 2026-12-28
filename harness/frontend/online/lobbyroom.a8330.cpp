@@ -1,7 +1,7 @@
 // Stand-ins for the callees of 0xA8330 (p221_fe).
 #include "frontend/online/lobbyroom.h"
 #include "frontend/feicons.h"
-#include "net/fesprites.h"
+#include "frontend/barsprites.h"
 #include "frontend/scrollbar.h"
 #include "frontend/screenmgr.h"
 #include "core/conv.h"

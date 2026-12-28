@@ -51,10 +51,10 @@ bool CB3MultiplayerModeSelectPage::Activate()
     }
     m_singlePad = connectedPads <= 1;
     for (int i = 0; i < m_count; i++) {
-        bool enabled = ((m_singlePad && m_multiOnly[i]) || m_alwaysEnabled[i]) ? true : false;
+        bool disabled = ((m_singlePad && m_multiOnly[i]) || m_alwaysDisabled[i]) ? true : false;
         CMenuItem *item = &m_items[i];
         item->text = g_textBank->strings[m_textIds[i]];
-        item->disabled = enabled;
+        item->disabled = disabled;
         item->isNew = false;
     }
     int itemCount = m_count;
@@ -103,12 +103,12 @@ void CB3MultiplayerModeSelectPage::Update()
         m_singlePad = single;
         for (int i = 0; i < m_count; i++) {
             if (m_multiOnly[i]) {
-                char enabled;
-                if (!m_singlePad && !m_alwaysEnabled[i])
-                    enabled = 0;
+                char disabled;
+                if (!m_singlePad && !m_alwaysDisabled[i])
+                    disabled = 0;
                 else
-                    enabled = 1;
-                g_widgetMgr.m_vSelect.Items()[i].disabled = enabled;
+                    disabled = 1;
+                g_widgetMgr.m_vSelect.Items()[i].disabled = disabled;
                 g_widgetMgr.m_vSelect.RefreshItem(i, g_widgetMgr.m_vSelect.Selected() == i, g_widgetMgr.m_vSelect.Width());
             }
         }

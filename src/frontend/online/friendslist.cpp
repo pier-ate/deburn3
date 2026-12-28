@@ -52,18 +52,18 @@ public:
 #include "frontend/scrollbar.h"         // CFeSprite
 #include "frontend/fesprite.h"          // Draw2DImage
 #include "frontend/fecommon.h"
-#include "net/fesprites.h"              // CFeSpriteSetup
+#include "frontend/barsprites.h"        // CFeSpriteSetup
 #include "frontend/onscreenkeyboard.h"
 #include "cg1/unicode.h"
 #include "cg1/wstring.h"
 #include "frontend/online/messagereply.h"              // SentMailCallback
 
 // FUNCTION: 0x00092160 ?AddEntry@CB3OnlineBuddiesMenuPage@@
-inline void CB3OnlineBuddiesMenuPage::AddEntry(int textId, int value, bool enabled)
+inline void CB3OnlineBuddiesMenuPage::AddEntry(int textId, int value, bool disabled)
 {
     SEntry *entry = &m_entries[m_numEntries];
     entry->text = g_textBank->strings[textId];
-    entry->enabled = enabled;
+    entry->disabled = disabled;
     m_values[m_numEntries] = value;
     m_numEntries++;
 }
@@ -143,8 +143,8 @@ static __forceinline void LeaveWithBackCue()
     PlayFeBackSound();
 }
 
-// State 0x13. The original had this second function equal to PollDialog4: the linker folded both into 0x93890.
-void CB3OnlineBuddiesMenuPage::PollDialog19()
+// State 0x13. The original had this second function equal to PollJoinMessage: the linker folded both into 0x93890.
+void CB3OnlineBuddiesMenuPage::PollFriendRequestMessage()
 {
     if (g_widgetMgr.m_messageBox.Poll(0, true) == 0) {
         g_widgetMgr.m_messageBox.DoRelease();
@@ -316,41 +316,41 @@ void CB3OnlineBuddiesMenuPage::Update()
         PollBrowseInput();
         return;
     case 4:
-        PollDialog4();
+        PollJoinMessage();
         return;
     case 7:
-        PollPageInput();
+        PollMessageKeyboard();
         return;
     case 8:
-        PollDialog8();
+        PollMailSent();
         return;
     case 9:
     case 10:
-        PollDialog10();
+        PollFriendSearch();
         return;
     case 11:
-        PollBuddyPrompt();
+        PollRemovePrompt();
         return;
     case 19:
-        PollDialog19();
+        PollFriendRequestMessage();
         return;
     case 12:
-        PollMarkPrompt();
+        PollMutePrompt();
         return;
     case 13:
-        PollUninvitePrompt();
+        PollUnmutePrompt();
         return;
     case 14:
-        PollBlockPrompt();
+        PollRevokePrompt();
         return;
     case 15:
-        PollInvitePrompt0();
+        PollAcceptPrompt();
         return;
     case 16:
-        PollInvitePrompt1();
+        PollRejectPrompt();
         return;
     case 17:
-        PollInvitePrompt2();
+        PollBlockPrompt();
         return;
     case 18:    // "You have invited your Friend to join you", or that it failed
         if (g_widgetMgr.m_messageBox.Poll(0, true))
@@ -360,7 +360,7 @@ void CB3OnlineBuddiesMenuPage::Update()
         EnterBrowse();
         return;
     case 20:
-        PollDialog14();
+        PollInsertDisc();
         return;
     }
 }
@@ -555,7 +555,7 @@ void CB3OnlineBuddiesMenuPage::PollRosterList()
 // The menu for the selected friend: accept runs the entry, back returns to the list, up / down move.
 void CB3OnlineBuddiesMenuPage::PollBrowseInput()
 {
-    if (g_game.input.MenuAccept(0) && !m_entries[m_pos].enabled) {
+    if (g_game.input.MenuAccept(0) && !m_entries[m_pos].disabled) {
         g_sfx.PlaySelect();
         RunMenuEntry();
         return;
@@ -736,9 +736,9 @@ void CB3OnlineBuddiesMenuPage::RunMenuEntry()
     }
 }
 
-// FUNCTION: 0x00093890 ?PollDialog4@CB3OnlineBuddiesMenuPage@@
+// FUNCTION: 0x00093890 ?PollJoinMessage@CB3OnlineBuddiesMenuPage@@
 // State 4: OK on a message about joining goes back to the list. While the friend is looked up the box has no OK.
-void CB3OnlineBuddiesMenuPage::PollDialog4()
+void CB3OnlineBuddiesMenuPage::PollJoinMessage()
 {
     if (g_widgetMgr.m_messageBox.Poll(0, true) == 0) {
         g_widgetMgr.m_messageBox.DoRelease();
@@ -746,9 +746,9 @@ void CB3OnlineBuddiesMenuPage::PollDialog4()
     }
 }
 
-// FUNCTION: 0x000938c0 ?PollPageInput@CB3OnlineBuddiesMenuPage@@
+// FUNCTION: 0x000938c0 ?PollMessageKeyboard@CB3OnlineBuddiesMenuPage@@
 // State 7: the keyboard for a message; back closes it. Must be one if / else if chain without `return` in the arms.
-void CB3OnlineBuddiesMenuPage::PollPageInput()
+void CB3OnlineBuddiesMenuPage::PollMessageKeyboard()
 {
     CONV_STACK_THIS();
     CB3OnScreenKeyboardComponent &w = g_widgetMgr.m_onScreenKeyboard;
@@ -815,9 +815,9 @@ void CB3OnlineBuddiesMenuPage::PollPageInput()
     }
 }
 
-// FUNCTION: 0x00093af0 ?PollDialog8@CB3OnlineBuddiesMenuPage@@
+// FUNCTION: 0x00093af0 ?PollMailSent@CB3OnlineBuddiesMenuPage@@
 // State 8: OK on "The mail has been sent to your friend", or on the message that it was not.
-void CB3OnlineBuddiesMenuPage::PollDialog8()
+void CB3OnlineBuddiesMenuPage::PollMailSent()
 {
     if (g_widgetMgr.m_messageBox.Poll(0, true) == 0) {
         g_widgetMgr.m_messageBox.DoRelease();
@@ -826,11 +826,11 @@ void CB3OnlineBuddiesMenuPage::PollDialog8()
     }
 }
 
-// FUNCTION: 0x00093b60 ?PollDialog10@CB3OnlineBuddiesMenuPage@@
+// FUNCTION: 0x00093b60 ?PollFriendSearch@CB3OnlineBuddiesMenuPage@@
 // State 0xA: once the server has looked the typed name up, it is matched (ignoring case) against the friends list and
 // a prompt says whether it was found; then the menu for that player opens, or the list is shown again. State 9: the
 // keyboard for the name.
-void CB3OnlineBuddiesMenuPage::PollDialog10()
+void CB3OnlineBuddiesMenuPage::PollFriendSearch()
 {
     CONV_STACK_THIS();
     char rosterName[0x10];
@@ -939,11 +939,11 @@ void CB3OnlineBuddiesMenuPage::PollDialog10()
     }
 }
 
-// FUNCTION: 0x00093f40 ?PollBuddyPrompt@CB3OnlineBuddiesMenuPage@@
+// FUNCTION: 0x00093f40 ?PollRemovePrompt@CB3OnlineBuddiesMenuPage@@
 // Removing a friend, in steps (SubState): a yes to the prompt starts an unmute, remove or remove-friend request, each
 // answer starts the next one that applies, 4 shows the result.
 // Original bug kept: when no request is started, case 0 tests r uninitialised.
-void CB3OnlineBuddiesMenuPage::PollBuddyPrompt()
+void CB3OnlineBuddiesMenuPage::PollRemovePrompt()
 {
     CONV_STACK_THIS();
     int result = g_widgetMgr.m_messageBox.Poll(0, true);
@@ -1054,9 +1054,9 @@ void CB3OnlineBuddiesMenuPage::PollBuddyPrompt()
     }
 }
 
-// FUNCTION: 0x000942b0 ?PollMarkPrompt@CB3OnlineBuddiesMenuPage@@
+// FUNCTION: 0x000942b0 ?PollMutePrompt@CB3OnlineBuddiesMenuPage@@
 // State 12, "mute this player?": yes sends the request.
-void CB3OnlineBuddiesMenuPage::PollMarkPrompt()
+void CB3OnlineBuddiesMenuPage::PollMutePrompt()
 {
     int result = g_widgetMgr.m_messageBox.Poll(0, true);
     if (result == 4) {
@@ -1103,9 +1103,9 @@ void CB3OnlineBuddiesMenuPage::PollMarkPrompt()
     }
 }
 
-// FUNCTION: 0x000944b0 ?PollUninvitePrompt@CB3OnlineBuddiesMenuPage@@
+// FUNCTION: 0x000944b0 ?PollUnmutePrompt@CB3OnlineBuddiesMenuPage@@
 // State 13, "unmute this player?": yes sends the request.
-void CB3OnlineBuddiesMenuPage::PollUninvitePrompt()
+void CB3OnlineBuddiesMenuPage::PollUnmutePrompt()
 {
     int result = g_widgetMgr.m_messageBox.Poll(0, true);
     if (result == 4) {
@@ -1149,9 +1149,9 @@ void CB3OnlineBuddiesMenuPage::PollUninvitePrompt()
     }
 }
 
-// FUNCTION: 0x00094690 ?PollBlockPrompt@CB3OnlineBuddiesMenuPage@@
+// FUNCTION: 0x00094690 ?PollRevokePrompt@CB3OnlineBuddiesMenuPage@@
 // State 14, the prompt about a player we asked to be a friend: yes sends answer 2 (probably takes the request back).
-void CB3OnlineBuddiesMenuPage::PollBlockPrompt()
+void CB3OnlineBuddiesMenuPage::PollRevokePrompt()
 {
     int result = g_widgetMgr.m_messageBox.Poll(0, true);
     if (result == 4) {
@@ -1197,9 +1197,9 @@ void CB3OnlineBuddiesMenuPage::PollBlockPrompt()
     }
 }
 
-// FUNCTION: 0x00094860 ?PollInvitePrompt0@CB3OnlineBuddiesMenuPage@@
+// FUNCTION: 0x00094860 ?PollAcceptPrompt@CB3OnlineBuddiesMenuPage@@
 // States 15-17 answer a player who asked us to be a friend: this one sends answer 0, the next two 1 and 3.
-void CB3OnlineBuddiesMenuPage::PollInvitePrompt0()
+void CB3OnlineBuddiesMenuPage::PollAcceptPrompt()
 {
     int result = g_widgetMgr.m_messageBox.Poll(0, true);
     if (result == 4) {
@@ -1245,8 +1245,8 @@ void CB3OnlineBuddiesMenuPage::PollInvitePrompt0()
     }
 }
 
-// FUNCTION: 0x00094a30 ?PollInvitePrompt1@CB3OnlineBuddiesMenuPage@@
-void CB3OnlineBuddiesMenuPage::PollInvitePrompt1()
+// FUNCTION: 0x00094a30 ?PollRejectPrompt@CB3OnlineBuddiesMenuPage@@
+void CB3OnlineBuddiesMenuPage::PollRejectPrompt()
 {
     int result = g_widgetMgr.m_messageBox.Poll(0, true);
     if (result == 4) {
@@ -1292,8 +1292,8 @@ void CB3OnlineBuddiesMenuPage::PollInvitePrompt1()
     }
 }
 
-// FUNCTION: 0x00094c00 ?PollInvitePrompt2@CB3OnlineBuddiesMenuPage@@
-void CB3OnlineBuddiesMenuPage::PollInvitePrompt2()
+// FUNCTION: 0x00094c00 ?PollBlockPrompt@CB3OnlineBuddiesMenuPage@@
+void CB3OnlineBuddiesMenuPage::PollBlockPrompt()
 {
     int result = g_widgetMgr.m_messageBox.Poll(0, true);
     if (result == 4) {
@@ -1557,7 +1557,7 @@ static __forceinline void AddEntryHere(CB3OnlineBuddiesMenuPage *s, int textId, 
 {
     CB3OnlineBuddiesMenuPage::SEntry *entry = &s->m_entries[s->m_numEntries];
     entry->text = g_textBank->strings[textId];
-    entry->enabled = false;
+    entry->disabled = false;
     s->m_values[s->m_numEntries] = value;
     s->m_numEntries++;
 }
@@ -1567,7 +1567,7 @@ static __forceinline void StoreEntryHere(CB3OnlineBuddiesMenuPage *s, int textId
 {
     CB3OnlineBuddiesMenuPage::SEntry *entry = &s->m_entries[s->m_numEntries];
     entry->text = g_textBank->strings[textId];
-    entry->enabled = false;
+    entry->disabled = false;
     s->m_values[s->m_numEntries] = value;
 }
 
@@ -1779,9 +1779,9 @@ void LobbyInviteDone(bool ok, void *user)
     }
 }
 
-// FUNCTION: 0x00095ee0 ?PollDialog14@CB3OnlineBuddiesMenuPage@@
+// FUNCTION: 0x00095ee0 ?PollInsertDisc@CB3OnlineBuddiesMenuPage@@
 // State 20: CANCEL on "Insert %1 disc".
-void CB3OnlineBuddiesMenuPage::PollDialog14()
+void CB3OnlineBuddiesMenuPage::PollInsertDisc()
 {
     if (g_widgetMgr.m_messageBox.Poll(0, true) == 1) {
         g_widgetMgr.m_messageBox.DoRelease();

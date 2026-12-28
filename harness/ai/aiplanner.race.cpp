@@ -1,6 +1,6 @@
 // 0x17310 CB3Game::IsCrashMode (this=EAX, ret AL) for GenerateProfile 0x172870, which ignores the result.
 // Same shape as harness/audio/trafficaudio.replay.cpp.
-#define OWN_g_pickupState            // (b6x) config/inobject_keep.txt
+#define OWN_g_trackDataTables            // (b6x) config/inobject_keep.txt
 #include "game/raceobj.h"
 #include "ai/aituning.h"
 CB3Game g_game;

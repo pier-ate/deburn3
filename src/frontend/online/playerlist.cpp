@@ -43,7 +43,7 @@ const float krTableTextHeight = 24.0f;
 #include "frontend/online/messagereply.h"              // SentMailCallback
 #include "frontend/online/lobbypage.h"                 // OnlineIsController
 #include "frontend/online/friendslist.h"               // LobbyMuteDone
-#include "net/fesprites.h"
+#include "frontend/barsprites.h"
 #include "frontend/feheap.h"
 #include "game/raceobj.h"
 #include "game/input.h"
@@ -318,11 +318,11 @@ static __forceinline bool RosterFlag(const char *name)
 }
 
 // CB3OnlinePlayersMenuPage::AddItem written out: only the first entry must be a call of it.
-static __forceinline void AddItemInline(CB3OnlinePlayersMenuPage *s, int value, bool enabled, int textId)
+static __forceinline void AddItemInline(CB3OnlinePlayersMenuPage *s, int value, bool disabled, int textId)
 {
     CMenuItem *item = &s->m_items[s->m_numItems];
     item->text = g_textBank->strings[textId];
-    item->disabled = enabled;
+    item->disabled = disabled;
     item->isNew = false;
     s->m_values[s->m_numItems] = value;
     s->m_numItems++;
@@ -970,11 +970,11 @@ void FriendAddedCallback(char flag, void *user)
 
 // FUNCTION: 0x000adf90 ?AddItem@CB3OnlinePlayersMenuPage@@
 // Appends an entry to the menu.
-void CB3OnlinePlayersMenuPage::AddItem(int value, bool enabled, int textId)
+void CB3OnlinePlayersMenuPage::AddItem(int value, bool disabled, int textId)
 {
     CMenuItem *item = &m_items[m_numItems];
     item->text = g_textBank->strings[textId];
-    item->disabled = enabled;
+    item->disabled = disabled;
     item->isNew = false;
     m_values[m_numItems] = value;
     m_numItems++;

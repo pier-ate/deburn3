@@ -58,13 +58,13 @@ void ShowPrompt6On();                                                       // 0
 void FormatUnsigned(const unsigned *value, UTF16 *dst, const UTF16 *fmt);   // 0x7E900
 
 // FUNCTION: 0x0007e660
-// An event of the save system (`key`, not a key press) for the LOAD PROFILE screen (0x55AB68): each state shows its
+// An event of the save system (`event`) for the LOAD PROFILE screen (0x55AB68): each state shows its
 // message and prompts and moves on. In state 2 the events 0x30 and 0x32 must each have an arm of their own.
-void SaveMenuKey(CB3MyBurnoutProfileLoadPage *s, int key)
+void ProcessLoadPageCardEvent(CB3MyBurnoutProfileLoadPage *s, int event)
 {
     switch (s->m_state) {
     case 1:
-        switch (key) {
+        switch (event) {
         case 0x2E:
             ShowPrompt6On();
             s->m_state = 4;
@@ -142,7 +142,7 @@ void SaveMenuKey(CB3MyBurnoutProfileLoadPage *s, int key)
         }
         return;
     case 2:
-        switch (key) {
+        switch (event) {
         case 0x30:
             if (g_widgetMgr.m_profileMessageBox.m_active)
                 g_widgetMgr.m_profileMessageBox.Release();
@@ -165,7 +165,7 @@ void SaveMenuKey(CB3MyBurnoutProfileLoadPage *s, int key)
         return;
     case 4:
     case 8:
-        if (key == 0x31) {
+        if (event == 0x31) {
             if (g_widgetMgr.m_profileMessageBox.m_active)
                 g_widgetMgr.m_profileMessageBox.Release();
             {

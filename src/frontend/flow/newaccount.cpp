@@ -28,7 +28,7 @@
 #include "frontend/flow.h"
 #include "frontend/screenmgr.h"
 #include "frontend/online/onlinefe.h"
-#include "frontend/online/screens_eatos.h"
+#include "frontend/online/createaccount.h"
 #include "frontend/online/nameentry.h"
 #include "audio/musicplayerdata.h"
 

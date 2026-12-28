@@ -230,7 +230,7 @@ struct CRacerLink
     char          pad0000[0x134C];
     int           m_raceState;               // +0x134C
     char          pad1350[0x16D8 - 0x1350];
-    int           m_finishReason;               // +0x16D8 (2 = replay-capable mode)
+    int           m_finishReason;               // +0x16D8 (CRacer's finishReason)
     char          pad16DC[0x179C - 0x16DC];
     int           m_driveStage;               // +0x179C
     char          pad17A0[0x18C4 - 0x17A0];
@@ -343,8 +343,8 @@ void CAICarSlots::Controls()
     CPlayerCar *car = (CPlayerCar *)this;
     CCarSlotState *s = (CCarSlotState *)this;
     s->m_brakingHard = false;
-    bool replay = ((CRacerLink *)car->m_racer)->m_finishReason == 2 && g_game.IsCrashMode();
-    if (((CRacerLink *)car->m_racer)->m_active && !replay) {
+    bool crashModeOver = ((CRacerLink *)car->m_racer)->m_finishReason == 2 && g_game.IsCrashMode();
+    if (((CRacerLink *)car->m_racer)->m_active && !crashModeOver) {
         if (((CRacerLink *)car->m_racer)->m_raceState == 0)
             car->FollowSpeed();
         else if (((CRacerLink *)car->m_racer)->m_driveStage == 1)
@@ -1092,7 +1092,7 @@ void __stdcall GradePlayerDistance(CPlayerCar *car, CNearResult *out, CRacer *ne
 struct CRacerTimerRec { float timeLeft; char pad04[0x3C - 4]; };
 #define g_racerTimers IN_OBJECT(g_world, 0x3c418, CRacerTimerRec (*)[])  // 0x0064AE18
 
-void __stdcall ClearCrashingBodies(CEntityTable *table, int index);     // 0x00114D10 (surfaces.cpp)
+void __stdcall ClearCrashingBodies(CEntityTable *table, int index);     // 0x00114D10 (entitytable.cpp)
 
 // What 0x106150 reads and clears of the racer record.
 struct CResetRacer

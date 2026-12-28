@@ -392,7 +392,7 @@ LTCG sees). Applicability over 200 parsed vehicle/physics functions (10 tries ea
 pad_local 51%, duplicate_assignment 57%, self_assignment 67%, float_literal 47%, expand_expr 12.5%,
 split_assignment 12%, factor_mult 7%, factor_shift 3%, remove_local 2.5%, refer_to_var 0% (it fires after
 expand_expr or introduce_temp leave a recomputed expression). Smoke run, 180 s, 3 workers, 0x119C00
-(vehicle/playercarrumble, score 1, busy machine: 270 variants): split_assignment 5 built (4 accepted),
+(vehicle/playercarphysics, score 1, busy machine: 270 variants): split_assignment 5 built (4 accepted),
 duplicate_assignment 6 (4), self_assignment 3 (3), float_literal 2 (2), no build failures; adapted weights
 0.6-0.8; no improvement.
 
@@ -600,7 +600,7 @@ disk:
 The idle-machine numbers above were not what the unattended runs got. Over the 506 runs in `build/permuter/` logged
 with 24 workers, the average was **2.6 variants/s, with 3.8 s compile + 8.7 s link per cycle**: those runs shared
 the machine with agent rounds (harness, `progress.py`, `ltcgfull.py`). Re-measured idle the same day (0xD0890,
-`frontend/widgets/messagebox`, 60 s each, seed 1): 3 workers 8.8/s, 6 12.1/s, 12 15.2/s, 24 16.2/s. Link time
+`frontend/widgets/profilemessagebox`, 60 s each, seed 1): 3 workers 8.8/s, 6 12.1/s, 12 15.2/s, 24 16.2/s. Link time
 doesn't follow TU size: the same TU logged 0.67 + 1.59 s in one run and 4.05 + 9.76 s in another.
 
 - `--jobs` now defaults to min(12, cpu_count): 24 workers add about 7% alone and take CPUs from everything else.

@@ -20,7 +20,7 @@ machine-readable source of truth. This page explains the bigger picture.
    (src/frontend/flow/signin.cpp), probably to leave for the Xbox dashboard.
 
 **Stage, mode, task.** `g_game.current` points at the running *stage* (CStageBase, include/app/stagebase.h): the front end (CB3FrontEnd), the race for one
-player (src/app/worldtime.cpp), split screen (splitscreenstage.cpp), online (onlinestage.cpp) or the developers' car viewer (boottask.cpp). A race stage has a
+player (src/app/oneplayerstage.cpp), split screen (splitscreenstage.cpp), online (onlinestage.cpp) or the developers' car viewer (app/carviewer.cpp). A race stage has a
 *mode*, the rules (CB3StageLogic, include/gamemodes/gamemode.h; 16 classes in src/gamemodes), and may have an *owner*, a task that runs a series of races
 (CTask; CB3ChampionshipChallenge in src/track, CB3TurnBasedCrashChallenge).
 

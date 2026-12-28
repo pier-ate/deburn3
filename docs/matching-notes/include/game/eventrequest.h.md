@@ -15,7 +15,7 @@ in the headers of their users: never define them as globals of their own, SetupO
 +0x118 (o4x: Reset clears five ids, this and nine ints; flowscreens.h's g_fe_463C08, series.h's g_seriesInfo)
 
 `bool  m_176;`
-+0x176 set when a language is picked (0x463C66: headdu.cpp; m18w)
++0x176 set when a language is picked (0x463C66: languageselect.cpp; m18w)
 
 The team-crash set-ups for one and two local players (0x004D45D0; 0x004D4798, which is also
 game/raceobj.h's g_special) and their rules objects; the online set-up (0x004D4968).

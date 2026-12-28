@@ -245,7 +245,7 @@ struct CExitMenuView
 };
 // The pad record of the active online player (COnlinePlayerInput): the pad's state (+0x04), the up/down/accept words and
 // the activity stamp. Of the pad's state only the START button is read here: it closes the menu.
-struct SExitPad
+struct SPausePad
 {
     char  m_pad00[8];
     bool  m_connected;                         // +0x08
@@ -254,12 +254,12 @@ struct SExitPad
     char  m_pad16[0x31 - 0x16];
     bool  m_isDown;                        // +0x31
     char  m_pad32[0x74 - 0x32];
-    float m_pressure;                        // +0x74 how far START is pressed
+    float m_startValue;                        // +0x74 how far START is pressed
 };
-struct SExitPlayer
+struct SPausePlayer
 {
     char     m_pad00[4];
-    SExitPad *m_pad;                    // +0x04
+    SPausePad *m_pad;                    // +0x04
     char     m_pad08[0x28 - 0x08];
     short    m_up;                      // +0x28 up
     char     m_pad2a[0x34 - 0x2a];
@@ -295,7 +295,7 @@ void ToggleOnlinePresence(CB3PausePage *screen);
 void UpdatePauseMakeChoice(CB3PausePage *screen, COnlinePlayerInput *player)
 {
     CONV_ALIGN_OBJ();       // ONLY-MATCHING
-    SExitPlayer *pl = (SExitPlayer *)player;
+    SPausePlayer *pl = (SPausePlayer *)player;
     CExitMenuView *s = (CExitMenuView *)screen;
     const unsigned short **strings;
     if (pl->m_accept != 0) {
@@ -433,10 +433,10 @@ void UpdatePauseMakeChoice(CB3PausePage *screen, COnlinePlayerInput *player)
         s->m_headset = !g_netComms.m_voip ? false : (bool)(((unsigned)VoipLocal(g_netComms.m_voip) >> 6) & 1);
     }
 padCheck:
-    SExitPad *pad = pl->m_pad;
+    SPausePad *pad = pl->m_pad;
     float v = 0.0f;
     if (pad->m_connected) {
-        v = pad->m_pressure;
+        v = pad->m_startValue;
         if (!pad->m_isDown || pad->m_wasDown)
             v = 0.0f;
     }

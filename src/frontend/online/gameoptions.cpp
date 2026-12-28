@@ -36,7 +36,7 @@
 #include "audio/sfxplayer.h"
 #include "game/raceobj.h"
 #include "assets/vehicledb.h"
-#include "net/fesprites.h"
+#include "frontend/barsprites.h"
 #include "frontend/online/terms.h"
 #include "frontend/online/lobbyflow.h"
 #include "frontend/online/boardinput.h"

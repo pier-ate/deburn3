@@ -32,7 +32,7 @@ float g_breakerRandScale;               // 0x0054F46C
 CB3Game g_game;
 static void (*volatile g_fp)();
 static int g_sink, g_sink2;
-// 0x10DD20 (this=EBX, zeroA=EAX, slot=ECX, table and zeroB on the stack, ret 8): esc685, the real body in
+// 0x10DD20 (this=EBX, crashInfo=EAX, slot=ECX, table and contactPair on the stack, ret 8): esc685, the real body in
 // src/vehicle/crashprops.cpp has the game's convention (its callees' stand-ins: crashprops.esc685.cpp); the
 // esc15-recipe stand-in that was here is gone. The caller chain must not hold a CVec4 (a 16-class caller
 // re-homes EBX parameters on the stack: e43_ebxaligned.cpp).
@@ -43,7 +43,7 @@ CVehicle *volatile g_vehicle;
 static CVec4 g_vecOut;
 static CCrashState g_stateOut;
 // esc339: re-escaped g_breakerRandScale (esc305 had un-escaped it as DIRECT-RW; escaped, harness --score all 0x10CD10 310 -> 309, nothing worse)
-void *volatile harness_escape[] = { &g_vecOut, &g_stateOut, g_netSessionStorage, &g_carMgr, &g_game, g_modeA, &g_session, &g_worldTime, &g_hudCarCount, &g_breakerRandScale };
+void *volatile harness_escape[] = { &g_vecOut, &g_stateOut, g_netSessionStorage, &g_carMgr, &g_game, g_modeA, &g_session, &g_worldTime, &g_numFlowCars, &g_breakerRandScale };
 
 // The CVec4 temporaries live in their own helper so HarnessEntry stays unaligned (R7d / e43).
 static __declspec(noinline) void VecCalls(CCrashProp *p, CCrashRecords *recs, int idx)
@@ -139,7 +139,7 @@ extern "C" __declspec(dllexport) void HarnessEntry7()
 // ---- p349_vehi: 0x10C5F0 (caller 0x1AA33C: push &world->m_3c2e8, test al) ----
 #include "core/valuedb.h"
 extern CValueDB *g_valueDB;             // 0x004A1E94 (defined in crashprops.vdbptr.nogl.cpp)
-const char *g_cadCfgPath;            // 0x003EBDC8 (vehicle/surfaces.cpp)
+const char *g_cadCfgPath;            // 0x003EBDC8 (vehicle/entitytable.cpp)
 // 0x1AEEB0 ValueDBMakeKey: name=EAX, group and cfg on the stack, caller pops.
 unsigned ValueDBMakeKey(const char *name, const char *group, const char *cfg)
 {

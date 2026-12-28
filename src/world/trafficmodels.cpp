@@ -4,7 +4,7 @@
 // Two different things are called a section. A CLoadSection is a set of figures (how many vehicles, how fast, the times of the
 // lights) that holds from a certain point of the race on. A CTrafficSection is a stretch of the track: only the stretch
 // around each local player and the two before it have traffic. "Lane" also has a second meaning in some names: the money
-// that a model is worth in a crash (SetLaneByKey) and the load of a trailer (RandomLane).
+// that a model is worth in a crash (SetModelCrashValue) and the load of a trailer (RandomLane).
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -44,8 +44,8 @@ static __forceinline void ResetCarFields(CTrafficCar *c)
     c->gapTable = 0;
     c->gapTableSlot = 0xFF;
     c->path = 0xFF;
-    c->behind = 0xFF;
-    c->ahead = 0xFF;
+    c->carInFront = 0xFF;
+    c->carFollowing = 0xFF;
     c->speedMps = 0.0f;
     c->laneSpeed = 0.0f;
     c->gapAhead = 0.0f;
@@ -93,9 +93,9 @@ void CB3TrafficSystem::Init()
         m_spansLeft[i] = 0;
         m_racerSection[i] = 0;
     }
-    m_pendingHead = (CB3TrafficVehicle *)m_drivers[0];
+    m_freeHead = (CB3TrafficVehicle *)m_drivers[0];
     m_maxDrivers = 0;
-    m_numPending = 0;
+    m_numUsedDrivers = 0;
     m_numNodes = 0;
     m_numLaneEntries = 0;
     m_numLights = 0;
@@ -108,7 +108,7 @@ void CB3TrafficSystem::Init()
             driver->m_next = driver + 1;
         } else {
             driver->m_next = 0;
-            m_pendingTail = driver;
+            m_freeTail = driver;
         }
     }
     m_removedHead = 0;
@@ -120,12 +120,12 @@ void CB3TrafficSystem::Init()
     m_removedRingPos = 0;
     for (int carIdx = 0; carIdx < 254; carIdx++) {
         if (carIdx < 253)
-            ((CTrafficCar *)m_cars[carIdx])->behind = (unsigned char)(carIdx + 1);
+            ((CTrafficCar *)m_cars[carIdx])->carInFront = (unsigned char)(carIdx + 1);
     }
     for (int i = 0; i < 8; i++)
-        m_freeDrivers[i] = 0;
+        m_usedDrivers[i] = 0;
     for (int i = 0; i < 8; i++)
-        m_freeRoutes[i] = 0;
+        m_usedRoutes[i] = 0;
     for (int i = 0; i < 8; i++)
         m_controlledGlows[i] = 0;
     for (int racer = 0; racer < 6; racer++) {
@@ -164,34 +164,34 @@ unsigned char CB3TrafficSystem::RandomLane()
 }
 
 // FUNCTION: 0x001a38f0
-// Takes the first free vehicle from the pool, or returns 0. "Pending" means free, but m_numPending counts those in use.
-CB3TrafficVehicle *CB3TrafficSystem::PopPending()
+// Takes the first free vehicle from the pool, or returns 0. m_numUsedDrivers counts those in use.
+CB3TrafficVehicle *CB3TrafficSystem::TakeFreeDriver()
 {
-    CB3TrafficVehicle *d = m_pendingHead;
+    CB3TrafficVehicle *d = m_freeHead;
     if (!d)
         return 0;
-    m_pendingHead = d->m_next;
+    m_freeHead = d->m_next;
     d->m_next = 0;
-    SetSlotBit(m_freeDrivers, d->m_index);
-    m_numPending++;
+    SetSlotBit(m_usedDrivers, d->m_index);
+    m_numUsedDrivers++;
     d->m_flags |= 1;
-    if (m_pendingHead == 0)
-        m_pendingTail = 0;
+    if (m_freeHead == 0)
+        m_freeTail = 0;
     return d;
 }
 
 // FUNCTION: 0x001a3a10
-// Takes the first free lane record, or returns 0. Free ones are linked by `behind`. In spite of their names m_freeRoutes and
-// CARFLAG_FREE mark the records in use, as m_freeDrivers does for the vehicles.
+// Takes the first free lane record, or returns 0. Free ones are linked by `carInFront`. m_usedRoutes and
+// CARFLAG_USED mark the records in use, as m_usedDrivers does for the vehicles.
 CTrafficCar *CB3TrafficSystem::AdvanceRouteCursor()
 {
     CTrafficCar *c = m_routeCursor;
     if (!c)
         return 0;
-    m_routeCursor = GetTrafficCar(c->behind);
+    m_routeCursor = GetTrafficCar(c->carInFront);
     c->Reset();
-    SetSlotBit(m_freeRoutes, c->index);
-    c->m_flags |= CARFLAG_FREE;
+    SetSlotBit(m_usedRoutes, c->index);
+    c->m_flags |= CARFLAG_USED;
     return c;
 }
 
@@ -225,12 +225,12 @@ void CB3TrafficSystem::ReleaseCar(CB3TrafficVehicle *car, bool restart)
     if (g_trafficFrozen2)
         QueueRemoved(car);
     else
-        QueuePending(car);
+        QueueFreeDriver(car);
     if ((!(car->m_flags & 4) || car->m_type == 8) && !(car->m_flags & 2) && restart)
         RemoveTrafficVehicle(&g_driverMgr, car);
     car->m_leader = 0;
     car->m_trailer = 0;
-    ClearSlotBit(m_freeDrivers, car->m_index);
+    ClearSlotBit(m_usedDrivers, car->m_index);
     car->m_flags &= ~1;
 }
 
@@ -239,10 +239,10 @@ void CB3TrafficSystem::ReleaseCar(CB3TrafficVehicle *car, bool restart)
 void CB3TrafficSystem::FreeRoute(CTrafficCar *route)
 {
     route->Reset();
-    route->behind = m_routeCursor->index;
+    route->carInFront = m_routeCursor->index;
     m_routeCursor = route;
-    ClearSlotBit(m_freeRoutes, route->index);
-    route->m_flags &= ~CARFLAG_FREE;
+    ClearSlotBit(m_usedRoutes, route->index);
+    route->m_flags &= ~CARFLAG_USED;
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -432,18 +432,18 @@ void __stdcall StepSectionLoad(CLoadWorld *world, float t)
 
 // FUNCTION: 0x001a41a0
 // Appends a vehicle to the list of free ones.
-void CB3TrafficSystem::QueuePending(CB3TrafficVehicle *d)
+void CB3TrafficSystem::QueueFreeDriver(CB3TrafficVehicle *d)
 {
-    if (m_pendingHead == 0) {
-        m_pendingHead = d;
-        m_pendingTail = d;
+    if (m_freeHead == 0) {
+        m_freeHead = d;
+        m_freeTail = d;
         d->m_next = 0;
     } else {
-        m_pendingTail->m_next = d;
+        m_freeTail->m_next = d;
         d->m_next = 0;
-        m_pendingTail = d;
+        m_freeTail = d;
     }
-    m_numPending--;
+    m_numUsedDrivers--;
 }
 
 // FUNCTION: 0x001a41f0
@@ -465,18 +465,18 @@ void CB3TrafficSystem::QueueRemoved(CB3TrafficVehicle *d)
 }
 #define g_trafficFrozenFlag IN_OBJECT(g_world, 0x144380, unsigned char *)  // 0x00752D80
 #define g_trafficVehicleIds IN_OBJECT(g_game, 0x2b268, int (*)[128][2])  // 0x004D2408
-#define g_laneValues IN_OBJECT(g_game, 0x2b868, int (*)[128])  // 0x004D2A08
-struct SLaneKey { int lo, hi; };             // fx/fxtypes.h
+#define g_vehicleCrashValues IN_OBJECT(g_game, 0x2b868, int (*)[128])  // 0x004D2A08
+struct SVehicleKey { int lo, hi; };             // fx/fxtypes.h
 
 // FUNCTION: 0x001a2860
 // No lane: looks up what the vehicle with the id `key` is worth in a crash, for model `slot` of this track.
-void CB3TrafficSystem::SetLaneByKey(SLaneKey key, int slot)
+void CB3TrafficSystem::SetModelCrashValue(SVehicleKey key, int slot)
 {
     CONV_STACK_THIS();
     CONV_STACK(slot);
     for (int i = 0; i < 128; i++) {
         if (key.lo == g_trafficVehicleIds[i][0] && key.hi == g_trafficVehicleIds[i][1]) {
-            m_modelLaneValues[slot] = g_laneValues[i];
+            m_modelCrashValues[slot] = g_vehicleCrashValues[i];
             return;
         }
     }
@@ -505,15 +505,15 @@ CB3TrafficVehicle *CB3TrafficSystem::SpawnOnLink(int type, int key0, int key1, i
 {
     CTrafficCar *route;
     CB3TrafficVehicle *d;
-    if (m_spawnStopped != 0 || type == 0 || m_pendingHead == 0 || m_pendingHead->m_next == 0)
+    if (m_spawnStopped != 0 || type == 0 || m_freeHead == 0 || m_freeHead->m_next == 0)
         return 0;
     if (type == 7) {
-        if (m_numPending + 3 > m_maxDrivers)
+        if (m_numUsedDrivers + 3 > m_maxDrivers)
             return 0;
-    } else if (m_numPending + 2 > m_maxDrivers) {
+    } else if (m_numUsedDrivers + 2 > m_maxDrivers) {
         return 0;
     }
-    d = PopPending();
+    d = TakeFreeDriver();
     route = AdvanceRouteCursor();
     if (route == 0) {
         if (d != 0) {
@@ -573,7 +573,7 @@ CB3TrafficVehicle *CB3TrafficSystem::SpawnOnLink(int type, int key0, int key1, i
         int n = (type == 7) + 1;
         CB3TrafficVehicle *cur = d;
         for (int k = 0; k < n; k++) {
-            CB3TrafficVehicle *t = PopPending();
+            CB3TrafficVehicle *t = TakeFreeDriver();
             if (t == 0) {
                 SpawnRelease(this, d, false);
                 FreeRoute(route);
@@ -606,7 +606,7 @@ CB3TrafficVehicle *CB3TrafficSystem::SpawnOnLink(int type, int key0, int key1, i
     // The trailer of a truck: a vehicle of another type and model, hitched to `d`.
     if (mask == 0)
         return d;
-    CB3TrafficVehicle *t = PopPending();
+    CB3TrafficVehicle *t = TakeFreeDriver();
     if (t == 0) {
         SpawnRelease(this, d, true);
         FreeRoute(route);
@@ -761,34 +761,34 @@ void CB3TrafficSystem::ResetAll()
 // FUNCTION: 0x001a2770
 // Looks up what each of the track's traffic models is worth in a crash: first those of the spawn tables, then the ones chosen
 // one by one. It reads on past the end of the first table, so the others must lie behind it in the file.
-// The ids must stay passed by value as SLaneKey.
-void CB3TrafficSystem::SetLanesFromData()
+// The ids must stay passed by value as SVehicleKey.
+void CB3TrafficSystem::SetModelCrashValues()
 {
 #define DATA m_data
     int slot = 0;
     for (; slot < m_numModels - DATA->numFixed; slot++) {
         CSpawnEntry *e = DATA->tables[0].entries;
-        SetLaneByKey(*(SLaneKey *)&e[slot].keyA, slot);
+        SetModelCrashValue(*(SVehicleKey *)&e[slot].keyA, slot);
     }
     if (DATA->numFixed > 0) {
         if (DATA->fixedMask & 1) {
-            SetLaneByKey(*(SLaneKey *)DATA->fixedKeys[0], slot);
+            SetModelCrashValue(*(SVehicleKey *)DATA->fixedKeys[0], slot);
             slot++;
         }
         if (DATA->fixedMask & 2) {
-            SetLaneByKey(*(SLaneKey *)DATA->fixedKeys[1], slot);
+            SetModelCrashValue(*(SVehicleKey *)DATA->fixedKeys[1], slot);
             slot++;
         }
         if (DATA->fixedMask & 4) {
-            SetLaneByKey(*(SLaneKey *)DATA->fixedKeys[2], slot);
+            SetModelCrashValue(*(SVehicleKey *)DATA->fixedKeys[2], slot);
             slot++;
         }
         if (DATA->fixedMask & 8) {
-            SetLaneByKey(*(SLaneKey *)DATA->fixedKeys[3], slot);
+            SetModelCrashValue(*(SVehicleKey *)DATA->fixedKeys[3], slot);
             slot++;
         }
         if (DATA->fixedMask & 0x10)
-            SetLaneByKey(*(SLaneKey *)DATA->fixedKeys[4], slot);
+            SetModelCrashValue(*(SVehicleKey *)DATA->fixedKeys[4], slot);
     }
 #undef DATA
 }
@@ -958,10 +958,10 @@ static __forceinline bool EdgeBitSet(const CB3TrafficSystem *tw, int side, unsig
 static __forceinline void FreeRouteInline(CB3TrafficSystem *sys, CTrafficCar *route)
 {
     ResetCarFields(route);
-    route->behind = sys->m_routeCursor->index;
+    route->carInFront = sys->m_routeCursor->index;
     sys->m_routeCursor = route;
-    ClearSlotBit(sys->m_freeRoutes, route->index);
-    route->m_flags &= ~CARFLAG_FREE;
+    ClearSlotBit(sys->m_usedRoutes, route->index);
+    route->m_flags &= ~CARFLAG_USED;
 }
 
 static __forceinline void ReleaseRouteInline(CB3TrafficVehicle *d)
@@ -982,7 +982,7 @@ static __forceinline void RemoveInline(CB3TrafficVehicle *d)
 {
     d->m_placeFlags |= 1;
     ReleaseRouteInline(d);
-    if (g_trafficFrozen) {
+    if (g_trafficTimedSections) {
         if (d->m_trailer)
             d->m_trailer->Remove();
     } else if (d->m_trailer && !(d->m_flags & 2)) {
@@ -1261,7 +1261,7 @@ static __forceinline void TrafficLoad_AddMasked(CB3TrafficSystem *tw, int bit, i
 // ONLY-MATCHING: UpdateLoad has aligned locals, so it must call these functions through wrappers.
 static __forceinline bool TrafficLoad_ModelLoad(CB3TrafficSystem *tw) { return tw->UpdateModelLoad(); }
 static __forceinline void TrafficLoad_Init(CB3TrafficSystem *tw) { tw->Init(); }
-static __forceinline void TrafficLoad_SetLanes(CB3TrafficSystem *tw) { tw->SetLanesFromData(); }
+static __forceinline void TrafficLoad_SetCrashValues(CB3TrafficSystem *tw) { tw->SetModelCrashValues(); }
 static __forceinline void TrafficLoad_Section(CB3TrafficSystem *tw) { StepSectionLoad((CLoadWorld *)tw, 0.0f); }
 static __forceinline bool TrafficLoad_NodeInit(CRoadNode *node, const CNodeLinks *links) { return node->Init(links); }
 static __forceinline void TrafficLoad_RegisterStats(CVehicleStats *s, CgsID id) { s->Register(id); }
@@ -1381,7 +1381,7 @@ bool CB3TrafficSystem::UpdateLoad()
             }
             tw->m_hasEdgeBits = (g_game.current == &g_special);
             tw->m_spawnStopped = 0;
-            TrafficLoad_SetLanes(tw);
+            TrafficLoad_SetCrashValues(tw);
             tw->m_loadingSection = 1;
             tw->m_stage = 0;
             tw->m_sub = 0;
@@ -1591,16 +1591,16 @@ static __forceinline void TrafficDrainRemoved(CB3TrafficSystem *ts)
             d->m_next = 0;
             if (++ts->m_removedRingHead >= 0x20)
                 ts->m_removedRingHead = 0;
-            if (ts->m_pendingHead == 0) {
-                ts->m_pendingHead = d;
-                ts->m_pendingTail = d;
+            if (ts->m_freeHead == 0) {
+                ts->m_freeHead = d;
+                ts->m_freeTail = d;
                 d->m_next = 0;
             } else {
-                ts->m_pendingTail->m_next = d;
+                ts->m_freeTail->m_next = d;
                 d->m_next = 0;
-                ts->m_pendingTail = d;
+                ts->m_freeTail = d;
             }
-            ts->m_numPending--;
+            ts->m_numUsedDrivers--;
             moved = true;
         }
         CB3TrafficVehicle *h = ts->m_removedHead;
@@ -1752,7 +1752,7 @@ void UpdateTrafficSystem(void *traffic)
     for (int base = 0; base < 0xFE; base += 0x20, word++) {
         unsigned b = 1;
         unsigned char nb = 0x20;
-        unsigned bits = tw->m_freeRoutes[word];
+        unsigned bits = tw->m_usedRoutes[word];
         if (base >= 0xDE)
             nb = 0x1F;
         int j = nb;
@@ -1763,7 +1763,7 @@ void UpdateTrafficSystem(void *traffic)
             laneCar += sizeof(CTrafficCar);
         } while (--j);
     }
-    int hudCars = g_hudCarCount;
+    int hudCars = g_numFlowCars;
     for (int i = 0; i < n; i++)
         ((CTrafficCar *)list[i])->UpdateSpeed(hudCars, *(bool *)&tw->m_timedSections, *(bool *)&tw->m_scripted);
     for (int i = 0; i < n; i++)
@@ -1775,7 +1775,7 @@ void UpdateTrafficSystem(void *traffic)
     char *rec = (char *)tw->m_drivers;
     unsigned short w = 0;
     n = 0;
-    unsigned bits = tw->m_freeDrivers[0];
+    unsigned bits = tw->m_usedDrivers[0];
     for (int base = 0; base < tw->m_maxDrivers; base += 0x20) {
         unsigned b = 1;
         unsigned char nb = 0x20;
@@ -1789,7 +1789,7 @@ void UpdateTrafficSystem(void *traffic)
             rec += sizeof(CB3TrafficVehicle);
         } while (--j);
         w++;
-        bits = tw->m_freeDrivers[w];
+        bits = tw->m_usedDrivers[w];
     }
     for (int i = 0; i < n; i++)
         ((CB3TrafficVehicle *)list[i])->Update((CTrafficRacer *)view, count);

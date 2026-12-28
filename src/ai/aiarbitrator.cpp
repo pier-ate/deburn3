@@ -94,7 +94,7 @@ static __forceinline int RiskAlong(CB3AIAvoidanceMap *map, CAIPlannerSteerView *
                                    float *a, float *b, float *c)
 {
     return map->CalcRiskOfPosition(view->m_seg, view->m_node,
-                                   (const CVec4 *)&(const CVec4Raw &)((CAIPathState *)(racer + 0x1A10))->GetDirection(),
+                                   (const CVec4 *)&(const CVec4Raw &)((CAIPathState *)(racer + 0x1A10))->GetTargetPosition(),
                                    a, b, c);
 }
 

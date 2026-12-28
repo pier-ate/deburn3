@@ -27,7 +27,7 @@
 #include "frontend/fecommon.h"
 #include "frontend/fesprite.h"
 #include "cg1/fenode.h"
-#include "net/fesprites.h"
+#include "frontend/barsprites.h"
 #include "vehicle/netsnapshot.h"
 #include "app/feloader.h"
 

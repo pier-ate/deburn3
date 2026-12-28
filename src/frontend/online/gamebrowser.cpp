@@ -42,7 +42,7 @@ const float krArrowIconHeight = 14.0f;
 #include "frontend/online/onlinefe.h"
 #include "frontend/online/lobbypage.h"      // LobbyInfoT
 #include "frontend/online/terms.h"
-#include "net/fesprites.h"
+#include "frontend/barsprites.h"
 #include "frontend/fesprite.h"
 #include "assets/idlist.h"
 #include "render/graphicsmgr.h"

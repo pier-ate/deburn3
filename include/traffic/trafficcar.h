@@ -26,7 +26,7 @@ struct CTrafficRoute
     unsigned char m_owner;              // +0x40 vehicle that claimed this car's lane slot, 0xFF = none
     unsigned char m_path;               // +0x41
     char          m_pad42[0x45 - 0x42];
-    unsigned char m_ahead;                 // +0x45 the car that FOLLOWS on the lane, 0xFF = none
+    unsigned char m_carFollowing;                 // +0x45 the car that FOLLOWS on the lane, 0xFF = none
     unsigned char m_state;              // +0x46
     char          m_pad47;
     unsigned char m_exitOffset;         // +0x48 probably: points left to the exit (CRoadNode::PickOffset), 0 = stays on the road
@@ -83,8 +83,8 @@ enum { TRAFFIC_MAX_RACERS = 6, TRAFFIC_MAX_CARS = 254 };
 #define g_trafficRacerDist IN_OBJECT(g_world, 0x39234, float (*)[][TRAFFIC_MAX_CARS])  // 0x00647C34
 extern unsigned char g_trafficHornCycle;                // 0x00499D20 (0-4)
 extern const float g_trafficDodgeTime[];                // 0x003A5EA4 (by CB3TrafficVehicle::m_type)
-#define g_trafficFrozen IN_OBJECT(g_world, 0x3b197, unsigned char *)  // 0x00649B97 CB3TrafficSystem::m_timedSections
-#define g_trafficNoBlink IN_OBJECT(g_world, 0x3b198, unsigned char *)  // 0x00649B98 CB3TrafficSystem::m_scripted
+#define g_trafficTimedSections IN_OBJECT(g_world, 0x3b197, unsigned char *)  // 0x00649B97 CB3TrafficSystem::m_timedSections
+#define g_trafficScripted IN_OBJECT(g_world, 0x3b198, unsigned char *)  // 0x00649B98 CB3TrafficSystem::m_scripted
 #define g_trafficRandom IN_OBJECT(g_world, 0x3b128, CRandom *)  // 0x00649B28
 
 struct CB3TrafficVehicle;

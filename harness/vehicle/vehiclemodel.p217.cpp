@@ -6,19 +6,19 @@
 #include "game/raceobj.h"
 #include "vehicle/crashprops.h"
 #include "gamemodes/offlinemodes.h"
-#include "world/worldenv.h"
+#include "world/eventdata.h"
 
 static void (*volatile g_fpP)();
 static volatile int g_sP;
 static void *volatile g_pP;
 
 CB3Game g_game;                                        // 0x004A71A0
-void *volatile harness_escape217[] = { g_pickupState, g_crashActionDirector, &g_game };
+void *volatile harness_escape217[] = { g_trackDataTables, g_crashActionDirector, &g_game };
 
 // 0x174960 (idxp=EAX, ctx=ESI, four stack args, caller-pop)
 #define VM_KEYACQ_REAL
 #ifndef VM_KEYACQ_REAL
-bool KeyAcquire(CKeyHandle **hp, unsigned char *flag, float *out, bool alt, unsigned short *idxp, CKeyCtx *ctx)
+bool UpdateCurrentAILaneSegment(CRoadSegView **hp, unsigned char *flag, float *out, bool alt, unsigned short *idxp, CWorldPos *ctx)
 {
     CONV_STACK(hp); CONV_STACK(flag); CONV_STACK(out); CONV_STACK(alt);
     g_sP = *idxp;
@@ -30,7 +30,7 @@ bool KeyAcquire(CKeyHandle **hp, unsigned char *flag, float *out, bool alt, unsi
     return g_sP != 0;
 }
 // 0x174740 (node=EAX, this and out on the stack, ret 8, aligned frame)
-void CRoadSeg::Point(unsigned short node, CVec4 *out)
+void CRoadSeg::GetRoadDirection(unsigned short node, CVec4 *out)
 {
     CONV_STACK_THIS(); CONV_STACK(out);
     g_sP = node;

@@ -1,6 +1,6 @@
 // Stand-ins for the callees of CB3CrashNavPage::Prepare (0x74940) beyond screen_standins.h:
-// the music player (shared with flow/noticechoice), the region/profile helpers and the picker widgets.
-#include "../flow/noticechoice.music.cpp"
+// the music player (shared with flow/training), the region/profile helpers and the picker widgets.
+#include "../flow/training.music.cpp"
 #include "frontend/widgetmgr.h"
 #include "game/savegame.h"
 #include "camera/tracktables.h"

@@ -1,5 +1,5 @@
 // Stand-in callees and globals for ShowDiscError (0x214B0, src/app/discerror.cpp), shaped for the originals'
-// conventions (copied from worldtime.standins.cpp / worldtime.font.cpp / feloadtask.drv.cpp).
+// conventions (copied from oneplayerstage.standins.cpp / oneplayerstage.font.cpp / feloadtask.drv.cpp).
 #include <xtl.h>
 #include "core/conv.h"
 #include "common/pin.h"

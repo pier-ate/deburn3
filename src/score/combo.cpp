@@ -57,7 +57,7 @@ inline float UnplacedConstants496(float r) { return r * krComboQuarter + r * krC
 #include "ai/aituning.h"            // g_aiRandom 0x47A138
 #include "score/boostbar.h"
 #include "camera/cameratuning.h"
-#include "world/worldenv.h"
+#include "world/eventdata.h"
 #include "vehicle/vehiclesim.h"     // CVehicle::SetForwardSpeed 0x1204C0, ActivateCrashBreaker 0x119C90
 #include "ai/aiplanner.h"           // CAIPlanner::Reset 0x179760
 #include "traffic/trafficcar.h"     // g_nearTraffic 0x649A8E, g_numNearTraffic 0x649B3C, g_trafficDrivers 0x625FB0

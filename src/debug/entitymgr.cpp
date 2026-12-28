@@ -24,7 +24,7 @@
 #include <stddef.h>
 #include <xtl.h>
 #include "ai/airoad.h"
-#include "world/worldenv.h"
+#include "world/eventdata.h"
 #include "vehicle/vehiclesim.h"
 #include "core/conv.h"
 #include "debug/entitymgr.h"
@@ -87,7 +87,7 @@ void ResetBlurPassStates();                                     // 0x39140 (src/
 
 #include "game/locks.h"
 #include "world/trafficnet.h"
-#include "world/worldenv.h"
+#include "world/eventdata.h"
 #include "ai/aiavoidance.h"
 #include "vehicle/vehiclemodel.h"
 #include "physics/corona.h"
@@ -101,13 +101,13 @@ void ResetBlurPassStates();                                     // 0x39140 (src/
 #define g_worldAudioMgr IN_OBJECT(g_vehicleAudioMgr, 0, CAudioGame *)  // 0x0040E120
 #include "core/textbank.h"                                      // g_textBank 0x004D532C
 
-#include "world/worldenv.h"
+#include "world/eventdata.h"
 #include "hud/hudwidget.h"
 #include "audio/audiogame.h"
 #include "world/trackbloom.h"
 #define g_worldAudioMgr IN_OBJECT(g_vehicleAudioMgr, 0, CAudioGame *)  // 0x0040E120
 #define g_worldCameraManagers IN_OBJECT(g_game, 0x28980, char (*)[])  // 0x004CFB20 (player flows, stride 0xC50)
-#include "vehicle/surfaces.h"
+#include "vehicle/entitycontacts.h"
 #include "camera/cameratuning.h"
 
 #include "world/texanim.h"
@@ -115,7 +115,7 @@ void ResetBlurPassStates();                                     // 0x39140 (src/
 
 #include "render/water.h"
 #include "fx/racertags.h"
-#include "vehicle/vehiclemodelset.h"
+#include "world/eventmarkers.h"
 #include "app/appstate.h"
 #include "cg1/twod.h"
 #include <math.h>
@@ -333,7 +333,7 @@ static __forceinline void AddWallAt(N how, SDebugWallBuffer *w, const CRoadSeg *
                                     CVec4 &q0, CVec4 &q1, CVec4 &q2, CVec4 &q3)
 {
     const unsigned short *pr = (const unsigned short *)rs->m_track->m_points + nd * 2;
-    const CVec4 *pts = (const CVec4 *)g_pickupState[4];
+    const CVec4 *pts = (const CVec4 *)g_trackDataTables[4];
     q0.v = pts[pr[0]].v;
     q1.v = pts[pr[1]].v;
     q2.v = q0.v;
@@ -382,8 +382,8 @@ template <class C>
 static __forceinline void GatherQuad(C how, SDebugWallBuffer *w, const CRoadSeg *rs, int nd, unsigned short a, unsigned short b, const CVec4 &wall,
                                      const CVec4 &fade, CVec4 &q0, CVec4 &q1, CVec4 &q2, CVec4 &q3, CVec4 &d, CVec4 &e1, CVec4 &e2)
 {
-    q0.v = ((const CVec4 *)g_pickupState[4])[a].v;
-    q1.v = ((const CVec4 *)g_pickupState[4])[b].v;
+    q0.v = ((const CVec4 *)g_trackDataTables[4])[a].v;
+    q1.v = ((const CVec4 *)g_trackDataTables[4])[b].v;
     q2.v = q0.v;
     q3.v = q1.v;
     q0.y -= 5.0f;
@@ -1340,7 +1340,7 @@ void __stdcall RenderWorldView(CB3World *mgr, int flag)
     CB3EffectsManager *fx = &g_effectsManager;
     fx->Render(flag);
     CoronaFxDraw(fx, flag);
-    ((CVehicleModelSet *)&w->m_event)->UpdateLights(flag);
+    ((CEventMarkers *)&w->m_event)->DrawMarkers(flag);
     RenderBlurredSection(stream);
     if (g_onlineStage) {
         // 0x1AE4E5: walks g_netSession's player slots up to the first empty one; nothing reads the result (the original keeps the loop)

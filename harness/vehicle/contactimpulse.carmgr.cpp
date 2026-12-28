@@ -1,2 +1,2 @@
-// The harness of src/vehicle/surfaces.cpp, which this file was part of (q2x, tools/filesplit.py).
-#include "surfaces.carmgr.cpp"
+// The harness of src/vehicle/entitytable.cpp, which this file was part of (q2x, tools/filesplit.py).
+#include "entitytable.carmgr.cpp"

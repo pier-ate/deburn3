@@ -31,7 +31,7 @@
 #include "game/racers.h"
 #include "core/matrix.h"
 #include "render/water.h"
-#include "world/worldenv.h"
+#include "world/eventdata.h"
 #include "audio/sound3d.h"
 #include "cg1/frustum.h"
 #include "gamemodes/gamemode.h"
@@ -122,7 +122,7 @@ bool CB3CrashAnalyser::Begin(CFlowCar *owner)
 // FUNCTION: 0x00164040
 void CB3CrashAnalyser::ForCars()
 {
-    for (int i = 0; i < g_hudCarCount; i++) {
+    for (int i = 0; i < g_numFlowCars; i++) {
         CFlowCar *car = g_flowCars[i];
         if (car->m_slot == m_slot)
             AddCollidingBody(car);
@@ -668,7 +668,7 @@ float CB3CrashAnalyser::GetFrustumInterest(const CVec4 *query, const void *b)
     }
 }
 
-// Table of 20 attractor slots at 0x734FC0 (the slot array that CVehicleModelSet::m_fx1 declares at the same address),
+// Table of 20 attractor slots at 0x734FC0 (the slot array that CEventMarkers::m_pickupMarkers declares at the same address),
 // 0x10 bytes each; the live count is the byte at 0x73554C.
 struct SFlowAttractor
 {

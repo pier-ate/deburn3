@@ -35,7 +35,7 @@
 // FUNCTION: 0x00068980 ?OnMessage@CB3MyBurnoutProfileLoadState@@UAEXHHHH@Z
 // Enter: opens the screen. Update: runs the save system. Results: 3 = back (to state 0x338, or 0x4F0 after a
 // profile reset), 4 = on to state 0xC0 (clears the reset flag), then as event 0x31 (no `break`), 0x2E..0x3A = events
-// of the save system (SaveMenuKey); 0x30 in the screen's state 2 changes the message and calls StartLoad (0x18790).
+// of the save system (ProcessLoadPageCardEvent); 0x30 in the screen's state 2 changes the message and calls StartLoad (0x18790).
 // The order of the cases must stay, and in case 0x30 `return` for 1/4/5/8 but `break` for 3/6/7.
 void CB3MyBurnoutProfileLoadState::OnMessage(int msg, int a, int b, int c)
 {
@@ -53,7 +53,7 @@ void CB3MyBurnoutProfileLoadState::OnMessage(int msg, int a, int b, int c)
             g_frontEnd.m_profileResetPending = false;
             g_menuFlow.SetState(kMenuStateMainMenu, 0);
         case 0x31:
-            SaveMenuKey(screen, 0x31);
+            ProcessLoadPageCardEvent(screen, 0x31);
             break;
         case 0x30:
             // only state 2 acts (the game's tables 0x68C44 and 0x68C38)
@@ -74,15 +74,15 @@ void CB3MyBurnoutProfileLoadState::OnMessage(int msg, int a, int b, int c)
                 break;
             }
             break;
-        case 0x32: SaveMenuKey(screen, 0x32); break;
-        case 0x2E: SaveMenuKey(screen, 0x2E); break;
-        case 0x2F: SaveMenuKey(screen, 0x2F); break;
-        case 0x36: SaveMenuKey(screen, 0x36); break;
-        case 0x37: SaveMenuKey(screen, 0x37); break;
-        case 0x38: SaveMenuKey(screen, 0x38); break;
-        case 0x39: SaveMenuKey(screen, 0x39); break;
-        case 0x3A: SaveMenuKey(screen, 0x3A); break;
-        case 0x33: SaveMenuKey(screen, 0x33); break;
+        case 0x32: ProcessLoadPageCardEvent(screen, 0x32); break;
+        case 0x2E: ProcessLoadPageCardEvent(screen, 0x2E); break;
+        case 0x2F: ProcessLoadPageCardEvent(screen, 0x2F); break;
+        case 0x36: ProcessLoadPageCardEvent(screen, 0x36); break;
+        case 0x37: ProcessLoadPageCardEvent(screen, 0x37); break;
+        case 0x38: ProcessLoadPageCardEvent(screen, 0x38); break;
+        case 0x39: ProcessLoadPageCardEvent(screen, 0x39); break;
+        case 0x3A: ProcessLoadPageCardEvent(screen, 0x3A); break;
+        case 0x33: ProcessLoadPageCardEvent(screen, 0x33); break;
         }
         break;
     case STATEMSG_UPDATE:

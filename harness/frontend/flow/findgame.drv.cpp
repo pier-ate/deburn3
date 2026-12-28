@@ -53,4 +53,4 @@ extern "C" __declspec(dllexport) void HarnessEntry(int msg, int a, int b)
     s->OnMessage(msg, 0, a, b);
 }
 // SetState stand-in shared with the other flow states.
-#include "noticechoice.state.cpp"
+#include "training.state.cpp"

@@ -31,7 +31,7 @@ bool CSnapshotBuffer::FillHeader()
     hdr.f08 = packetsWritten;
     hdr.state = 1;
     hdr.numLocal = g_raceState.numLocal;
-    hdr.numRemote = g_raceState.numRemote;
+    hdr.numAIDrivers = g_raceState.numAIDrivers;
     hdr.trackLo = g_raceState.trackIdLo;
     hdr.trackHi = g_raceState.trackIdHi;
     hdr.sessionId = g_session->setup.event;
@@ -61,7 +61,7 @@ bool CSnapshotBuffer::FillHeader()
     }
 
     hdr.size = highWater - base;
-    if (hdr.numLocal + hdr.numRemote != g_raceState.numRacers)
+    if (hdr.numLocal + hdr.numAIDrivers != g_raceState.numRacers)
         return false;
 
     for (int i = 0; i < SNAP_MAX_RACERS; i++) {

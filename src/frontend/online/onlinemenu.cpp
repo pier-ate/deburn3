@@ -37,10 +37,10 @@ static __forceinline void SetListPos(CFeListPos *list, int pos, int count)
     list->count = count;
 }
 
-static __forceinline void SetItem(CMenuItem *item, const unsigned short *text, bool enabled)
+static __forceinline void SetItem(CMenuItem *item, const unsigned short *text, bool disabled)
 {
     item->text = text;
-    item->disabled = enabled;
+    item->disabled = disabled;
     item->isNew = false;
 }
 

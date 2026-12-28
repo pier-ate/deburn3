@@ -62,7 +62,7 @@ CFeSpriteSetup::SetupPanelEx) recurs in several Activates.
 
 ## Slice: xblserver, AC094, ABF94, ABF9C (summary; the worker could not write its file)
 MATCH: 0x966F0, 0x92160, 0x964F0 (evidence only: callee 0x96520 PollAuth is a this=EBX stand-in in the driver; our PollAuth sits under #if 0 in
-xblserver.cpp and gives this=EDI). NONMATCHING: 0x96520, 0x95430, 0x92E70, 0x93890, 0x93AF0, 0x95EE0, callbacks 0x94E90, 0x94F10, 0x95010, 0x95090,
+connecting.cpp and gives this=EDI). NONMATCHING: 0x96520, 0x95430, 0x92E70, 0x93890, 0x93AF0, 0x95EE0, callbacks 0x94E90, 0x94F10, 0x95010, 0x95090,
 0x95110, 0x95E60, 0x94DF0, 0x94F90, and 0xB2350. Not started: xblserver 0x96120, 0x962C0, 0x95F10; ABF94 0x931B0, 0x932B0, 0x93500 (first bytes look like
 data), 0x938C0, 0x93B60, 0x93F40, 0x942B0, 0x944B0, 0x94690, 0x94860, 0x94A30, 0x94C00, 0x95190, 0x92B30, 0x92EA0, 0x921A0; ABF9C 0xB0460, 0xB06F0, 0xB08A0,
 0xB0A30, 0xB0AC0, 0xB0D20, 0xB0E50, 0xB1080, 0xB1190, 0xB12D0, 0xB15A0, 0xB23F0; AC094 0xAEE30, 0xAF090, 0xAF380. Tail-jump chains (0x931B0 to 0x932B0,
@@ -100,8 +100,8 @@ ABE7C 0x9D580, 0x9CB60; eatos 0x8DCA0, 0x8E0C0, 0x8F580. Under the limit but not
 
 ## Proposed config/symbols.csv rows (this slice; the other slices rows are in their reports below or in the worker summaries)
 ```
-0x00099130,COnlineScreen3ABE8C::ShowLobbyError,func,"this=eax code=stack ret 4",matched,src/frontend/online/password.cpp,
-0x000991F0,COnlineScreen3ABE8C::Slot0,func,"this=ecx",likely,src/frontend/online/password.cpp,NONMATCHING CUtf8Text temp order
+0x00099130,COnlineScreen3ABE8C::ShowLobbyError,func,"this=eax code=stack ret 4",matched,src/frontend/online/creatinggame.cpp,
+0x000991F0,COnlineScreen3ABE8C::Slot0,func,"this=ecx",likely,src/frontend/online/creatinggame.cpp,NONMATCHING CUtf8Text temp order
 0x00097AF0,COnlineScreen3ABE04::Slot0,func,"this=ecx",likely,src/frontend/online/reportplayer.cpp,NONMATCHING and esp frame
 0x00097E30,COnlineScreen3ABE04::PollDone,func,"this=stack ret 4",likely,src/frontend/online/reportplayer.cpp,NONMATCHING regalloc
 0x00097EE0,COnlineScreen3ABE04::PollPrompt,func,"this=esi",likely,src/frontend/online/reportplayer.cpp,NONMATCHING

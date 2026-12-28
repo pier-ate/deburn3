@@ -40,7 +40,7 @@ struct CRoadTrack
 };
 
 struct CAIPlanner;
-struct CKeyCtx;
+struct CWorldPos;
 struct CRacer;
 // A stretch of road with one lane. Positions on it are node numbers.
 struct CRoadSeg
@@ -51,13 +51,13 @@ struct CRoadSeg
 
     CRoadNode *Node(unsigned short n) { return &m_track->m_nodes[n]; }
 
-    // 0x174A50 (this=EAX, a on the stack, b=ESI; ret 4): true when a is at or ahead of b, the opposite of its name.
-    bool      IsBefore(unsigned short a, unsigned short b);
+    // 0x174A50 (this=EAX, a on the stack, b=ESI; ret 4): true when a is at or ahead of b.
+    bool      IsAtOrAhead(unsigned short a, unsigned short b);
     void      GetRightVector(unsigned short node, CVec4 *out);  // 0x1746F0 (this=ECX, ret 8)
     CRoadSeg *Step(unsigned short *node, int link);         // 0x175360 (this=EAX, node=ECX, link on the stack; ret 4)
 
-    // 0x174740: node=EAX, this and out on the stack (ret 8). The direction of the lane at the node, not a point.
-    void Point(unsigned short node, CVec4 *out);
+    // 0x174740: node=EAX, this and out on the stack (ret 8). The direction of the lane at the node, not normalised.
+    void GetRoadDirection(unsigned short node, CVec4 *out);
     // 0x175930: this=EDI, node=ESI, pos and a float on the stack (ret 8); returns XMM0. How far across the lane, 0..1.
     float Distance(unsigned short node, CVec4 *pos, float f);
     // 0x175860: this=EDI, node=EAX, pos on the stack (ret 4); returns XMM0. How far along the road to the next node, 0..1.
@@ -72,17 +72,17 @@ struct CRoadSeg
     unsigned  LaneState(CAIPlanner *pl, unsigned short node);    // 0x178520 (this=ECX, pl=EDX, node on the stack; ret 4)
     CRoadSeg *FollowLink(unsigned short *node, int link);        // 0x1750C0 (this=ECX, node and link on the stack; ret 8)
     // 0x174AF0 (this=EAX, pos and node on the stack; ret 8; result XMM0): metres past the node along the road, not sideways.
-    float     LateralOffset(CVec4 *pos, unsigned short node);
+    float     DistanceAlongLink(CVec4 *pos, unsigned short node);
     // Whether the planner's driver may use the lane's nodes from..to: 0 = yes, else bits (4 must not, 1 should avoid, 2 the
     // track ends). It compares no lanes.
-    int       LanesAreSideBySide(unsigned short from, CAIPlanner *pl, unsigned short to);  // 0x178310 (this=ECX, from=EDX; pl, to on the stack; ret 8)
+    int       GetLaneUseFlags(unsigned short from, CAIPlanner *pl, unsigned short to);  // 0x178310 (this=ECX, from=EDX; pl, to on the stack; ret 8)
     // 0x174050 (ai/ailane): node=ECX, this=EDX, ctx on the stack (ret 4); mask of the lane edges the position ctx (a CVec4)
-    // is beyond. "Key" here and in KeyLookup is a node of the road.
+    // is beyond.
     // Must stay a member without a calling convention: the callers set up node before this.
-    unsigned  KeyNodeFlags(unsigned short node, CKeyCtx *ctx);
+    unsigned  OutsideFlags(unsigned short node, CWorldPos *ctx);
     // 0x18E2F0 (vehiclemodel): node=ECX, this=EDX, self/flag/outSeg/outNode on the stack (ret 0x10); the
     // first free node past `node` (link 1 when !flag, link 0 when set). Must stay a member without a calling
-    // convention, like KeyNodeFlags, and node must be an int: as an unsigned short it goes on the stack.
+    // convention, like OutsideFlags, and node must be an int: as an unsigned short it goes on the stack.
     bool      FindFreeRoadNode(int node, CRacer *self, bool flag, CRoadSeg **outSeg,
                                unsigned short *outNode);
 };
@@ -111,13 +111,13 @@ struct CVec4Raw { float x, y, z, w; };
 struct CAIPathState
 {
     char   m_pad00[0x10];
-    CVec4  m_direction;                        // +0x10
+    CVec4  m_targetPosition;                        // +0x10
     char   m_pad20[0x70 - 0x20];
-    CVec4  m_divertedDirection;                        // +0x70
+    CVec4  m_divertedPosition;                        // +0x70
     char   m_pad80[0x151 - 0x80];
-    bool   m_diverted;                       // +0x151 selects m_divertedDirection over m_direction
+    bool   m_diverted;                       // +0x151 selects m_divertedPosition over m_targetPosition
 
-    CVec4Raw GetDirection();            // 0x178AA0 (this=ECX, hidden return slot in EAX)
+    CVec4Raw GetTargetPosition();            // 0x178AA0 (this=ECX, hidden return slot in EAX)
 
 };
 
@@ -135,7 +135,7 @@ int CompareSortEntries(const CAISortEntry *a, const CAISortEntry *b);   // 0x172
 // The two edges of a lane at a node, as indices into the point table.
 struct CAILaneLink { unsigned short m_a, m_b; };            // 4 bytes
 struct CAILaneLinks { CAILaneLink *m_links; };
-// A road segment (CRoadSeg) whose links index the point table g_pickupState[4] (a CVec4 array).
+// A road segment (CRoadSeg) whose links index the point table g_trackDataTables[4] (a CVec4 array).
 struct CAILaneView
 {
     unsigned char m_id;                 // +0x00
@@ -156,7 +156,7 @@ void __stdcall AILaneLerp(int unk, CAILaneView *v, unsigned short node, CVec4 *o
 bool AILaneRight2(CAILaneView *v, unsigned short i, CVec4 *out);     // must keep this parameter order for its caller 0x15F0A0
 bool AILaneRight3(unsigned short i, CAILaneView *v, CVec4 *out);
 
-// 0x1785C0 (ai/aiplanner): slot=AL, three stack args (ret 0xC). As LanesAreSideBySide for lane number `slot`.
+// 0x1785C0 (ai/aiplanner): slot=AL, three stack args (ret 0xC). As GetLaneUseFlags for lane number `slot`.
 int __stdcall RoadLaneCheck(CAIPlanner *a, unsigned char slot, unsigned short from, unsigned short to);
 
 // 0x174F70 (ai/aiplanner): seg=ESI, node=EDI, delta=DL; caller-pop; returns the segment reached.
@@ -167,8 +167,8 @@ bool CAIPathReset(CAIPathState *p, int v);
 
 
 // 0x1756E0 (ai/aiplanner): seg=EDX, idx and ctx on the stack (ret 8), ECX unused; walks the road to the node nearest ctx.
-struct CKeyCtx;
-CRoadSeg * __fastcall KeyLookupSeg(int unused, CRoadSeg *seg, unsigned short *idx, CKeyCtx *ctx);
+struct CWorldPos;
+CRoadSeg * __fastcall WalkDrivableLanesToFindPosition(int unused, CRoadSeg *seg, unsigned short *idx, CWorldPos *ctx);
 
 
 // 0x173CB0 (ai/ailane, CB3AILane::FindClosestDriveableAILaneSegment): four stack args (cdecl). Finds the road

@@ -33,7 +33,7 @@ inline float UnplacedConstants519(float r) { return r * krEntityRange; }
 #include <stddef.h>
 #include <xtl.h>
 #include "ai/airoad.h"
-#include "world/worldenv.h"
+#include "world/eventdata.h"
 #include "vehicle/vehiclesim.h"
 #include "core/conv.h"
 #include "debug/entitymgr.h"
@@ -78,7 +78,7 @@ inline float UnplacedConstants519(float r) { return r * krEntityRange; }
 #include "vehicle/vehiclesim.h"
 #include "game/locks.h"
 #include "world/trafficnet.h"
-#include "world/worldenv.h"
+#include "world/eventdata.h"
 #include "ai/aiavoidance.h"
 #include "vehicle/vehiclemodel.h"
 #include "physics/corona.h"
@@ -91,19 +91,19 @@ inline float UnplacedConstants519(float r) { return r * krEntityRange; }
 #include "cg1/unicode.h"
 #define g_worldAudioMgr IN_OBJECT(g_vehicleAudioMgr, 0, CAudioGame *)  // 0x0040E120
 #include "core/textbank.h"                                      // g_textBank 0x004D532C
-#include "world/worldenv.h"
+#include "world/eventdata.h"
 #include "hud/hudwidget.h"
 #include "audio/audiogame.h"
 #include "world/trackbloom.h"
 #define g_worldAudioMgr IN_OBJECT(g_vehicleAudioMgr, 0, CAudioGame *)  // 0x0040E120
 #define g_worldCameraManagers IN_OBJECT(g_game, 0x28980, char (*)[])  // 0x004CFB20 (player flows, stride 0xC50)
-#include "vehicle/surfaces.h"
+#include "vehicle/entitycontacts.h"
 #include "camera/cameratuning.h"
 #include "world/texanim.h"
 #include "physics/corona.h"
 #include "render/water.h"
 #include "fx/racertags.h"
-#include "vehicle/vehiclemodelset.h"
+#include "world/eventmarkers.h"
 #include "app/appstate.h"
 #include "cg1/twod.h"
 #include <math.h>
@@ -172,7 +172,7 @@ SVehicleFlags *SVehicleFlags::EmptyConstructor()
 extern D3DSurface *g_effectTarget;              // 0x004A1D04 (render/skydome.cpp)
 
 struct CVehicleBank;
-void __stdcall ResetVehicleBank(CVehicleBank *bank);         // 0x00110280 (src/vehicle/surfaces.cpp)
+void __stdcall ResetVehicleBank(CVehicleBank *bank);         // 0x00110280 (src/vehicle/entitytable.cpp)
 void BuildSkyDome(int pass);                         // 0x00032020 (src/render/skydome.cpp)
 extern CB3EffectsManager g_effectsManager;                                  // 0x005A9A00
 extern D3DVertexBuffer *g_effectVB;                     // 0x004A1CF8
@@ -261,7 +261,7 @@ void CB3World::Construct()
     w->m_numAICars = 0;
     w->m_numNetworkCars = 0;
     w->m_noFrontEndReturn = false;
-    w->m_raceOver = false;
+    w->m_replayRunning = false;
     w->m_crashSceneActive = false;
     w->m_aftermathTint = false;
     for (int i = 0; i < 2; i++) {
@@ -361,7 +361,7 @@ bool __stdcall PrepareWorld(CB3World *mgr)
         state = 2;
     case 2:
         state = 3;
-    case 3:                             // the event: grid, markers, traffic, road segments (world/pickups.cpp)
+    case 3:                             // the event: grid, markers, traffic, road segments (world/eventdata.cpp)
         if (!w->m_event.Prepare())
             return false;
         state = 4;
@@ -465,7 +465,7 @@ finish:
         // Back to the start of the snapshots; a replay (the race is over) keeps their end.
         CSnapshotBuffer *snap = &w->m_snapshot;
         unsigned *highWater = &snap->highWater;
-        char replaying = w->m_raceOver;
+        char replaying = w->m_replayRunning;
         int *packetsRead = &snap->packetsRead;
         *packetsRead = 0;
         // ONLY-MATCHING: the last value is stored in each arm
@@ -482,7 +482,7 @@ finish:
     }
     CB3CrashScore *crashScore = &w->m_crashScore;
     crashScore->Prepare();
-    w->m_noFrontEndReturn = w->m_raceOver;
+    w->m_noFrontEndReturn = w->m_replayRunning;
     w->m_numFinished = 0;
     for (int i = 0; i < w->m_numRacers; i++) {
         CRacer *racer = RacerOf(w->m_racers[i]);
@@ -518,7 +518,7 @@ finish:
         int numChecks = 0;
         if (w->m_event.m_lock)
             numChecks = w->m_event.Data()->m_numChecks;
-        UpdateTrafficSections((CTrafficWorldView *)&w->m_traffic, (int)w->m_event.m_timers, numChecks);
+        UpdateTrafficSections((CTrafficWorldView *)&w->m_traffic, (int)w->m_event.m_lineMarkers, numChecks);
     }
     PrepareEffectsManager(&g_effectsManager);
     if (w->m_unread[0] == -1)
@@ -546,8 +546,8 @@ void UpdateTrafficSystem(void *traffic);                       // 0x001A20F0
 void __stdcall UpdateEntityPhysics(void *bank, float dt);   // 0x00110AF0
 void __stdcall FxUpdateContacts(CB3EffectsManager *fx);                  // 0x001839E0
 void FxContactsAddAll();                                        // 0x0017AAC0 (src/fx/crashrecorder.cpp)
-struct CRetireView;                                             // defined in vehicle/surfaces.cpp
-void RetireFinishedSlots(CRetireView *bank);                    // 0x00111850 (bank=ESI; vehicle/surfaces.cpp)
+struct CRetireView;                                             // defined in vehicle/entitytable.cpp
+void RetireFinishedSlots(CRetireView *bank);                    // 0x00111850 (bank=ESI; vehicle/entitytable.cpp)
 
 // Paused: keeps one player's pads' timestamps current.
 static __forceinline void EntityMgr_TouchPads(char player)

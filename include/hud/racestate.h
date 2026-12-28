@@ -17,7 +17,7 @@ struct CPlayerCar
     float steerRight;                   // 0x1408 (meaning guessed)
     float steerLeft;                    // 0x140C
     char  pad1410[0x1530 - 0x1410];
-    float boost;                        // 0x1530 (hud/lap: > 2 hides the prompt)
+    float boost;                        // 0x1530 (hud/buttonprompt: > 2 hides the prompt)
     char  pad1534[0x3A74 - 0x1534];
     float lastBoostTime;                // 0x3A74
     char  pad3A78[0x4AD0 - 0x3A78];

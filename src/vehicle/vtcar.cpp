@@ -31,12 +31,12 @@ const float krContactPull = -0.75f;                                     // no re
 
 // The file's own constants, in the original's order. Keep their names: they decide where some of them are stored.
 const float krRestSpin        = 0.3f;                                   // read squared (0x109EA0)
-const float krRestSpeed       = 0.3f;                                   // 0x109EA0 (vehicle/playercarrumble.cpp)
+const float krRestSpeed       = 0.3f;                                   // 0x109EA0 (vehicle/playercarphysics.cpp)
 const float krSlideSpeed      = 1200.0f;                                // read squared (0x109EA0)
-const float krContactFriction = -0.6f;                                  // 0x109EA0 (vehicle/playercarrumble.cpp)
+const float krContactFriction = -0.6f;                                  // 0x109EA0 (vehicle/playercarphysics.cpp)
 
-extern const float krRestSpin2 = krRestSpin * krRestSpin;               // 0x005A3A94 0.09 read by 0x109EA0 (vehicle/playercarrumble.cpp)
-extern const float krSkidMinSq = krSlideSpeed * krSlideSpeed;           // 0x005A538C 1.44e+06 read by 0x109EA0 (vehicle/playercarrumble.cpp)
+extern const float krRestSpin2 = krRestSpin * krRestSpin;               // 0x005A3A94 0.09 read by 0x109EA0 (vehicle/playercarphysics.cpp)
+extern const float krSkidMinSq = krSlideSpeed * krSlideSpeed;           // 0x005A538C 1.44e+06 read by 0x109EA0 (vehicle/playercarphysics.cpp)
 
 // The original file has these constants too, but where it reads them is not known. This function only keeps them.
 inline float UnplacedConstants366(float r) { return r * krFrontProbe + r * krRearProbe + r * krContactGap + r * krContactPull + r * krRestSpeed + r * krContactFriction; }
@@ -278,5 +278,5 @@ void StopImmediately(CPlayerCar *car)
     car->ZeroForces();
 }
 #include "vehicle/contactstore.h"
-CRumbleHead g_rumbleHead;                                // 0x005A3AA0
+CContactStore g_contactStore;                                // 0x005A3AA0
 extern char g_contactLock;

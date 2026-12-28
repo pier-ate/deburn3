@@ -19,7 +19,7 @@
 #include "cg1/spheretree.h"            // CPool
 #include "app/racetask.h"               // HudBeginBatch / HudEndBatch
 #include "frontend/fecommon.h"          // CFeCamera
-#include "frontend/feview.h"            // Present2D
+#include "frontend/feview.h"            // Set2DRenderStates
 #include <xtl.h>
 #include "rw/rwcore.h"                // RwXbSetVertexShader / RwXbSetPixelShader
 
@@ -274,8 +274,8 @@ extern unsigned long       g_2dVSHandle;        // 0x004A1B94
 // pixel shader, the index buffer released, the shader constants uploaded, then the queued states: texture stage 0xE, 0xF
 // and 0x12, 0x13 = diffuse colour and texture for colour and alpha; the blend factors, blend operation and colour mask
 // (0x3E, 0x3F, 0x4A, 0x43) of g_2dMode; 0x3B blending on; 0x3C alpha test off; texture wrapping (stage 0, 1) by g_2dStateA;
-// the filter (stage 3, 4) by g_2dStateB; 0x40 no z write; 0x90 no stencil; 0x93 no culling; 0x8F the z test by g_2dState8F.
-void Present2D()
+// the filter (stage 3, 4) by g_2dStateB; 0x40 no z write; 0x90 no stencil; 0x93 no culling; 0x8F the z test by g_2dZTest.
+void Set2DRenderStates()
 {
     g_2dTexture = NULL;
     RwXbSetVertexShader(g_2dVSHandle);
@@ -405,7 +405,7 @@ void Present2D()
         g_rsCount++;
     }
     g_rsValueTab[0x93] = 0;
-    if (g_2dState8F) {
+    if (g_2dZTest) {
         if (!g_rsQueuedTab[0x8F]) {
             g_rsList[g_rsCount] = 0x8F;
             g_rsQueuedTab[0x8F] = 1;
@@ -542,7 +542,7 @@ D3DVIEWPORT8 g_2dViewport;                               // 0x004A1B7C
 
 // FUNCTION: 0x001c72f0
 // Starts a 2D batch: resets the state mirrors, reads the viewport and derives the vertex shader's
-// pixel-to-clip scale (2/w, -2/h) and offset (x, y); Present2D then uploads them.
+// pixel-to-clip scale (2/w, -2/h) and offset (x, y); Set2DRenderStates then uploads them.
 void HudBeginBatch()
 {
     g_2dBatchCount = 0;
@@ -550,7 +550,7 @@ void HudBeginBatch()
     g_2dMode = 0;
     g_2dStateB = 0;
     g_2dStateA = 1;
-    g_2dState8F = false;
+    g_2dZTest = false;
     g_2dModeB = 0;
     D3DSurface *target;
     D3DDevice_GetRenderTarget(&target);
@@ -563,7 +563,7 @@ void HudBeginBatch()
     vs[1] = -2.0f / (float)g_2dViewport.Height;
     vs[4] = (float)g_2dViewport.X;
     vs[5] = (float)g_2dViewport.Y;
-    Present2D();
+    Set2DRenderStates();
 }
 
 static __forceinline unsigned MinU(unsigned a, unsigned b);     // below, with Draw2DTriangles

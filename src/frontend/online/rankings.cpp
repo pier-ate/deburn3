@@ -208,8 +208,8 @@ void CB3OnlineRecordsDisplayMenuPage::FillOwnRow()
             m_carIcons[ROW_OWN].id = GetCarId((unsigned char)TrackRec(this)->tables[0].rows[0].car);
             break;
         case BOARD_CRASH:
-            FormatMoney(rankText, EventRec(this)->times.rows[0].value);
-            m_carIcons[ROW_OWN].id = GetCarId((unsigned char)EventRec(this)->times.rows[0].car);
+            FormatMoney(rankText, EventRec(this)->crashTotals.rows[0].value);
+            m_carIcons[ROW_OWN].id = GetCarId((unsigned char)EventRec(this)->crashTotals.rows[0].car);
             break;
         case BOARD_TEAM_CRUSH:
             FormatMoney(rankText, EventRec(this)->results.rows[0].value);
@@ -852,7 +852,7 @@ void CB3OnlineRecordsDisplayMenuPage::UpdateNormal()
         }
         return;
     }
-    if (g_game.input.MenuPressed16(0)) {
+    if (g_game.input.MenuLeftTrigger(0)) {
         if (m_first >= 5) {
             m_first -= 5;
             SetupRankingData(this, m_first);
@@ -869,7 +869,7 @@ void CB3OnlineRecordsDisplayMenuPage::UpdateNormal()
         g_sfx.PlayVertical();
         return;
     }
-    if (g_game.input.MenuPressed17(0)) {
+    if (g_game.input.MenuRightTrigger(0)) {
         int last = RankQueryCount(g_netSession.m_lobby.m_rankQuery);
         if (m_view.pos + m_first + 5 <= last - 5) {
             m_first += 5;

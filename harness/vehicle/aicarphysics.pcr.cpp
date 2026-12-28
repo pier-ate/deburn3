@@ -1,4 +1,4 @@
-// CTuningBank::Release (0x11A8B0, playercarrumble.cpp) is a callee of ReleaseTuning: same body.
+// CTuningBank::Release (0x11A8B0, playercarphysics.cpp) is a callee of ReleaseTuning: same body.
 #include "vehicle/vehiclesim.h"
 
 void CTuningBank::Release(CVehicleTuning *tuning)

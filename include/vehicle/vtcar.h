@@ -38,7 +38,7 @@ public:
 
     void CollectSurfaces();                             // 0x109D20 (this=EDI)
     void CollideLoosePart();                                 // 0x1072A0 (slot 4, this=ECX; rigidbody.cpp): per-frame update
-    void BodyContactStep();                             // 0x109EA0's body (forceinline, playercarrumble.cpp): the function is CVehicleBaseView::CollideWithWorld (vehiclesim.h)
+    void BodyContactStep();                             // 0x109EA0's body (forceinline, playercarphysics.cpp): the function is CVehicleBaseView::CollideWithWorld (vehiclesim.h)
 
     void         *m_vtable;                             // +0x00
     char          pad04[0x70 - 4];
@@ -48,7 +48,7 @@ public:
     CVec4         m_direction;                                 // +0xC0
     char          padD0[0xE0 - 0xD0];
     CVec4         m_angMomentum;                                 // +0xE0
-    CVec4         m_impulse;                                 // +0xF0
+    CVec4         m_force;                                 // +0xF0
     char          pad100[0x150 - 0x100];
     CVec4         m_carContactPoint;                                // +0x150
     CVec4         m_contactPoint;                                // +0x160 (the 0x60 bytes from here are cleared)

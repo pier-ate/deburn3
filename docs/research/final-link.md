@@ -770,7 +770,7 @@ B3_MVP; the file had another agent's edits, so its guard was not touched: same o
 CExtrasCredits::Show 65 (`#if 0`: returns bool where flowscreens.h declares void, harness stand-in in
 extras.drv.cpp must change with it), EntityMgr_Prepare 0x1AE340 48 (the only body calling real names is the
 MVP one with MVP glue; the annotated `B3_ENTITYMGR_PREPARE_BODY` one calls address stand-ins), SlamImpl 0x1989A0 43
-(score.cpp), 0x187E40 14 (corona.cpp), 0x162A90 6 (cameratuning.cpp), 0x118E60 2 (playercarrumble.cpp): those four
+(score.cpp), 0x187E40 14 (corona.cpp), 0x162A90 6 (cameratuning.cpp), 0x118E60 2 (playercarphysics.cpp): those four
 files also had another agent's edits; each needs the same guard change. Then `not-emitted` 11 (inlined src
 functions the original calls), `nofunc` 7 and 4 init-blob constructors. **`nofunc` neighbours are interior call
 targets:** 0x11B3F0 (in 0x11AEF0), 0x12B590 (0x12B390), 0x16E910 (0x16E5E0), 0x33270 (0x33130), 0xB7120 (0xB6F90),
@@ -828,7 +828,7 @@ function, unattended:
 | DrawEffectStrip 0x32580 | RenderEnvCube 0x3FA20 / RenderLobbyCube 0x3FEE0 (fixed), then debug/entitymgr.cpp + world/environment.cpp | CubeDrawEffectStrip | still differs |
 | AddSpan 0x16F400 | UpdateSteering 0x16AAC0 -> CB3AIAvoidance::Update (fixed); now lost through a non-ancestor | SteeringUpdateAvoidance | still differs |
 
-Not fixed (culprit found, file busy or culprit not aligned): 0x3A740 (app/boottask + debug/entitymgr), 0x63A80
+Not fixed (culprit found, file busy or culprit not aligned): 0x3A740 (app/carviewer + debug/entitymgr), 0x63A80
 (C_vt_003ABEDC), 0xCFCC0 (C_vt_003ABE14), 0xD3F30/0xD45E0 (C_vt_003AC108), 0xF8590 (CB3HeadingComponent), 0x111680
 (trafficmodels, second path), 0x131780 (C_vt_003B1188), 0x152330 (CTrackAudio::Update 0x14C880 in audio/trackaudio, being
 edited), 0x1574A0 (C_vt_003AC044 + CB3CarouselComponent), 0x158B10/0x17DC40 (CB3PostEventComponent, being edited), 0x172BC0/0x172D20
@@ -1074,7 +1074,7 @@ Cause table (start): of the 315 B functions, 180 differ in a call's set-up (by c
 CVec4::Normalise 0x11640 10, IntToWStr 0x1B2EF0 4, then 0x197750, AngleBetween 0xFF160, Activate 0x977D0 3 each),
 82 in the body, 49 at entry, 4 operands only.
 
-**Rule (esc72): a member-pointer call takes the function's address.** surfaces.cpp called `(dir.*(&CVec4::Normalise))()`
+**Rule (esc72): a member-pointer call takes the function's address.** entitytable.cpp called `(dir.*(&CVec4::Normalise))()`
 and `(dir.*(&CVec4::operator-))()` to keep the two header inlines out of line in Func_111CD0. An address-taken
 function keeps its declared convention for every caller in the program (R1), so the out-of-line copies came out as
 thiscall (this=ECX); the game's take this in EAX. A `static __forceinline` wrapper under the function's
@@ -1591,7 +1591,7 @@ Report docs/research/batches/esc577.txt; scratch build/agent_esc577/. No source 
 before and after.
 
 **`ebxhunt.py sub`** (esc575's sub.py promoted): `python tools/ebxhunt.py sub --ltcgfull [--name N] OBJ|TU ...
-[--cc SRC[=OBJ] ...] --va VA ... [--aligned]` links a few snapshot objects (TU names like `vehicle/surfaces` work)
+[--cc SRC[=OBJ] ...] --va VA ... [--aligned]` links a few snapshot objects (TU names like `vehicle/entitytable` work)
 in 1-5 s, optionally with a freshly compiled source or scratch copy standing in for one object (`--cc
 build/x/copy.cpp=frontend/online/lobbyroom`), and prints each VA's register params, original vs sublink.
 
@@ -1780,7 +1780,7 @@ call-free `static __forceinline` helper did (ZeroModelDir). 0x18C510 has no `and
 property travels without a realigned frame. Full run: +0x1724F0 +0x172BC0 +0x172D20 +0x173690.
 
 **IntToWStr 0x1B2EF0 (dst=EAX, 64 callers; FormatDistance 0x640B0's "ECX vs EAX" is this).** Keep-ddmin
-(build/agent_esc593/kh.py, base string/wstring) named app/worldtime alone: DrawRaceMessages 0x1A1E0 is realign16 in both
+(build/agent_esc593/kh.py, base string/wstring) named app/oneplayerstage alone: DrawRaceMessages 0x1A1E0 is realign16 in both
 binaries and calls IntToWStr directly; wrapping that call in a forceinline helper (RaceMsgDigits, esc568's rule)
 restored EAX in the sublink, harness 180 held. The full run still loses EAX: a second keep-ddmin names
 frontend/online/lobbypage (SetPlayerHeadsetStatus 0xA2760 / BuildGameOptionsText 0xA3D80 call it; lowprio TU,
@@ -1814,7 +1814,7 @@ Rounds and wraps (all harness scores identical or better):
 
 | round | object | function(s) wrapped | helper |
 |---|---|---|---|
-| esc598 | app/worldtime | DrawRaceMessages 0x1A1E0 | RaceMsgDigits |
+| esc598 | app/oneplayerstage | DrawRaceMessages 0x1A1E0 | RaceMsgDigits |
 | 1 | frontend/online/lobbypage | SetPlayerHeadsetStatus 0xA2760 | LobbyValueDigits |
 | 2 | frontend/online/crashboard | Func_96FE0, Refresh 0x97520 | BoardDigits |
 | 3 | frontend/online/playerstats | FORMAT_SIGNED in Func_AE800 | StatDigits |
@@ -1825,7 +1825,7 @@ Rounds and wraps (all harness scores identical or better):
 | 8 | frontend/widgets/voptionsselect | SetItem 0xEF600 (not aligned; 450 -> 427) | OptionValueDigits |
 | 9 | frontend/widgets/satnav | FeDrawFlash 0xD77A0 (fenced then; wrapped by esc602) | FlashDigits |
 | 10 | frontend/widgets/postevent | Func_E7A70, Func_E68F0, FeFindRowSource, FeFindRowSprite | PostDigits |
-| 11 | frontend/widgets/messagebox | Func_D2020 (2 calls; 1323 -> 1316) | MsgBoxDigits |
+| 11 | frontend/widgets/profilemessagebox | Func_D2020 (2 calls; 1323 -> 1316) | MsgBoxDigits |
 
 Round 12 (AB4D0 excluded) was cut off at a 38-object keep set (kh_its11.log, not minimal); the full run still lost
 EAX. esc602 continues.
@@ -2457,7 +2457,7 @@ Batch report: docs/research/batches/m9l.md. New baseline build/ltcgfull_i17: 406
 - **Hand-written D3D state copies.** `if (!(dirty & 0x10)) memcpy(shadow, k, n); D3D..NotInlineFast(reg, k, n)` is d3d8ltcg's body of
   `D3DDevice_SetVertexShaderConstant`, `mov [0x3609FC],..; mov [0x360A00],..` that of `Direct3D_SetPushBufferSize`. Write the call:
   LTCG expands it, and the library's own globals are used instead of a second set (0x3AAD0, 0x1C6B30, 0x156400).
-- **A callback under its real name can cost matches.** xblserver.cpp and online/joingame.cpp store 0xFD710 / 0xFD720. With the real names
+- **A callback under its real name can cost matches.** connecting.cpp and online/joingame.cpp store 0xFD710 / 0xFD720. With the real names
   (Func_FD710 / NotifyLobbyEvent) there, 29 session functions lose their register parameters in the link (NetPlayerAddSlot 0x1B7160 takes
   `player` on the stack): each of the two files alone does it. With a second name tied by `#pragma comment(linker, "/alternatename:A=B")`
   (netsession.cpp) LTCG does not see the edge, and the address in the image is the right one (relinks b4x1: 29 lost, b4x2: 0 of them).
@@ -2882,7 +2882,7 @@ callee that is another function than the game's (0 rows over 3,852 functions). O
 - `CUVRect::CUVRect`: start-up segment 93 calls `MakeUVRect` 0x4D990 with the object's address, so the source does now too.
 - `CallFixupLoadedModel` stays: a direct call costs 0x18D0E0, 0x1A4260, 0x31010 and 0x310F0 (`FixupLoadedModel` 0x310F0 loses its register parameter).
 - `CXNetLink::Vfn09` comes from a generated stand-in object and goes with it.
-- A folded function whose kept copy is `static` cannot be placed by /ORDER: `WheelDot` (playercarrumble.cpp) held the place of `CVec4::Dot` 0x13C60, which stood at the
+- A folded function whose kept copy is `static` cannot be placed by /ORDER: `WheelDot` (playercarphysics.cpp) held the place of `CVec4::Dot` 0x13C60, which stood at the
   end of .text and moved all functions behind it by 0x40. It is `inline` without `static` now.
 
 **Why 0x68980 began 0x10 early.** 0x68620 is a MATCH, but its two switches had one jump table entry less each than the game's: `case 0x19` of the outer one and
@@ -3100,7 +3100,7 @@ the file that way. Our own .rdata (352,732) and .data (460,032) stand behind it 
    (docs/research/batches/q27x.md).
 6. **An end address is not a vote for the neighbour.** FeTextDrawA/B compare a pointer with g_feGlowOffsetsData + 8 = 0x409020; ours is the address of g_feBoxShadesData, so the data step moved that table to 0x409020 ("8 : 4"). An address
    that is the end of the object in front on both sides must not count.
-7. **A body of CVec4::Normalise written out in a file needs the header's 1.0**: include/core/normaliseone.h (one inline function, first used in boottask.cpp, or in roaddebug.cpp for NormaliseLength), after "q24x" 3. Link q27a: 0x367C0, 0x16D420, 0x178E10, 0x1AF280, 0x1B1780, 0x128A20 equal.
+7. **A body of CVec4::Normalise written out in a file needs the header's 1.0**: include/core/normaliseone.h (one inline function, first used in app/carviewer.cpp, or in roaddebug.cpp for NormaliseLength), after "q24x" 3. Link q27a: 0x367C0, 0x16D420, 0x178E10, 0x1AF280, 0x1B1780, 0x128A20 equal.
 8. **Placeholder classes with empty slots need a number of slots nobody else has.** CEntTypeB (entitymgr.h, for the player car's 0x3B11A0) had two, like the two empty screens of C_vt_003ABFFC: one table after folding, and the data step
    sent the screens to the player car's table (0x63B80). With five (link q27b) 0x63B80 is equal, but the table folded with SEntCarBase's and the constructor 0x1A9930 got 0x3B1188. Lengths 1-11 are taken (debug/entitymgr_types.h), so it has
    12 now: alone in relink q27c, not yet shown by a final link.

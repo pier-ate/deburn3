@@ -144,7 +144,7 @@ New matches:
     `GetBuddyFlag(const char *name, …)`;
   - online_007/008 and their drivers are updated. All online functions keep their status.
 - **`CSub` → `CSeriesView`** (raceobj.h, member `series`). It adds `stage` (+0x10, 0x4D5220), which
-  replaces screens/cheatmenu's separate `g_seriesStage` global. hud/lap and gameobj are updated. It is a
+  replaces screens/cheatmenu's separate `g_seriesStage` global. hud/buttonprompt and gameobj are updated. It is a
   data view, not `CSeries` itself (see the polymorphic-member rule below).
 - **0x39D870 is `g_vehicleIds`** (assets/vehicledb.h). randomunlock.h's `g_unlockableIds` is gone,
   and `kNumUnlockables = kNumVehicleIds`.

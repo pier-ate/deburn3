@@ -30,7 +30,7 @@
 #include "frontend/fesprite.h"
 #include "frontend/scrollbar.h"         // CFeSprite
 #include "frontend/medalprogress.h"
-#include "net/fesprites.h"
+#include "frontend/barsprites.h"
 #include "cg1/wstring.h"
 #include "core/conv.h"
 #include "frontend/feicons.h"           // g_graphicsManager.m_font, CFeSpriteDef::SetupFontText

@@ -20,7 +20,7 @@ int CrashedCarValue(CBreakerState *state, int car)
     return g_sink;
 }
 // 0x1C8690: one stack argument, caller-pop.
-void Set2DState8F(bool enable)
+void Set2DZTest(bool enable)
 {
     CONV_STACK(enable);     // esc358: the game reads it from the stack (was EAX)
     g_s = enable;

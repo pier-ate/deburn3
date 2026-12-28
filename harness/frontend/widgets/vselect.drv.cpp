@@ -5,7 +5,7 @@
 #include "frontend/screenmgr.h"
 #include "frontend/felist.h"
 #include "frontend/fecommon.h"
-#include "net/fesprites.h"
+#include "frontend/barsprites.h"
 #include "cg1/fenode.h"
 #include "widget_standins.h"
 #include "common/conv.h"

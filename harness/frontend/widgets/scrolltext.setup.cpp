@@ -2,7 +2,7 @@
 // text-box set-up (0x1C2790, this=ESI, height=XMM6, ret 0x1C) and the real panel set-up (0xFAD30).
 #include "frontend/scrolltext.h"
 #include "frontend/screenmgr.h"
-#include "net/fesprites.h"
+#include "frontend/barsprites.h"
 #include "common/conv.h"
 #include "common/xmmparam.h"
 #include "common/align.h"

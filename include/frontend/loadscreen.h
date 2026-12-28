@@ -26,7 +26,7 @@ struct SCarSlotTextures
 // 0x1B760 (profile=ESI, delta=EDI, two stack args, ret 8).
 void __stdcall AddCrashDamage(int delta, SProfileRecord *profile, int a, int b);
 // 0x62470 (ret 4): rebuilds the menu lists of the request block.
-void __stdcall RefreshMenuLists(CFrontEndRequest *req);
+void __stdcall FindNewAwards(CFrontEndRequest *req);
 
 void __stdcall ApplyPendingProfile(CFrontEndRequest *req, int delta, int a, int b);   // 0x61E00
 // A text argument of FormatWithText, built in the argument list (the callers pass its address in EAX).
@@ -38,13 +38,13 @@ struct CUniText
 void FormatWithText(UTF16 *dst, const UTF16 *fmt, const CUniText &text);   // 0x62B00
 void LoadFeSlotTextures(SCarSlotTextures *slots);                  // 0x62D60 (slots=EAX)
 void __stdcall LoadHudSlotTextures(SCarSlotTextures *slots);       // 0x62DA0
-int NextList0(CFrontEndRequest *req, int cur, bool plain);         // 0x62830
-int NextList1(CFrontEndRequest *req, int cur, bool plain);         // 0x62880
-int NextList2(CFrontEndRequest *req, int cur, bool plain);         // 0x628D0
-int NextList3(CFrontEndRequest *req, int cur, bool plain);         // 0x62920
-int NextList6(CFrontEndRequest *req, int cur, bool plain);         // 0x62970
-int NextList4(CFrontEndRequest *req, int cur, bool plain);         // 0x629C0
-int NextList5(CFrontEndRequest *req, int cur, bool plain);         // 0x62A10
+int NextNewTargetGroup(CFrontEndRequest *req, int cur, bool plain);         // 0x62830
+int NextNewSignature(CFrontEndRequest *req, int cur, bool plain);         // 0x62880
+int NextNewSpecialEvent(CFrontEndRequest *req, int cur, bool plain);         // 0x628D0
+int NextNewSpecialGold(CFrontEndRequest *req, int cur, bool plain);         // 0x62920
+int NextNewVideo(CFrontEndRequest *req, int cur, bool plain);         // 0x62970
+int NextNewHeadline(CFrontEndRequest *req, int cur, bool plain);         // 0x629C0
+int NextNewSeries(CFrontEndRequest *req, int cur, bool plain);         // 0x62A10
 
 #include <stddef.h>
 // The result layouts OnRaceFinished picks from: each fills g_frontEndRequest for one kind of race.

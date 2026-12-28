@@ -71,8 +71,8 @@ DWORD WINAPI XLaunchNewImageA(LPCSTR path, PLAUNCH_DATA data)
 PIN_FUNC(XLaunchNewImageA);
 
 CB3ServerDisconnectState g_state948;
-// SetState/FindState stand-ins shared with flow/noticechoice.
-#include "noticechoice.state.cpp"
+// SetState/FindState stand-ins shared with flow/training.
+#include "training.state.cpp"
 
 extern "C" __declspec(dllexport) void HarnessEntry(CState *s, int msg, int a, int b, int c)
 {

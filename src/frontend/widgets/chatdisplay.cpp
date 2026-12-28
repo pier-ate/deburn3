@@ -30,7 +30,7 @@
 #include "cg1/unicode.h"
 #include <string.h>
 #include <stdio.h>
-#include "net/fesprites.h"
+#include "frontend/barsprites.h"
 #include "frontend/screenmgr.h"         // g_feFade
 #include "frontend/fecommon.h"          // g_feTextureId
 #include "render/graphicsmgr.h"

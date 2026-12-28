@@ -387,7 +387,7 @@ void UpdateComboCollidingPairs(void *effect)
     fx->m_slotKind4 = 0;
     fx->m_slotRacers = 0;
     int slot = owner->m_slot;
-    for (int i = 0; i < g_hudCarCount; i++) {
+    for (int i = 0; i < g_numFlowCars; i++) {
         SFxCar *c = (SFxCar *)g_flowCars[i];
         if (c != 0 && c->m_slot == slot) {
             fx->m_slotAll++;

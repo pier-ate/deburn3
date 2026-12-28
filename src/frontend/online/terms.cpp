@@ -25,7 +25,7 @@
 #include "core/inobject.h"
 #include <math.h>
 #include "frontend/online/terms.h"
-#include "net/fesprites.h"
+#include "frontend/barsprites.h"
 #include "core/conv.h"
 #include "core/startvalue.h"
 #include "core/vec2init.h"
@@ -304,9 +304,9 @@ void CB3OnlineLoginToLobbyPage::PollTermsText()
     }
 }
 
-// FUNCTION: 0x000a5d80 ?ShowLoadFailedPrompt@CB3OnlineLoginToLobbyPage@@
-// The name is wrong: this asks the first of the two yes / no questions, "Contact me about EA products, news and events."
-void CB3OnlineLoginToLobbyPage::ShowLoadFailedPrompt()
+// FUNCTION: 0x000a5d80 ?AskNews@CB3OnlineLoginToLobbyPage@@
+// Asks the first of the two yes / no questions, "Contact me about EA products, news and events."
+void CB3OnlineLoginToLobbyPage::AskNews()
 {
     m_state = 0xb;
     g_widgetMgr.m_text.ReleaseInline();
@@ -381,7 +381,7 @@ void CB3OnlineLoginToLobbyPage::HandleLobbyStatus()
         StartTosDownload();
         break;
     case 2:
-        ShowLoadFailedPrompt();
+        AskNews();
         break;
     }
 }

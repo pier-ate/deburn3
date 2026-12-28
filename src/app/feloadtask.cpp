@@ -33,7 +33,7 @@
 #include "app/racetask.h"
 #include "app/feloadtask.h"
 #include "frontend/screenmgr.h"
-#include "frontend/felobby.h"
+#include "frontend/carpictures.h"
 #include "frontend/widgetmgr.h"         // g_widgetMgr.m_carView.m_slotB
 #include "audio/musicplayer.h"
 #include "game/raceobj.h"
@@ -346,21 +346,21 @@ bool CB3FrontEnd::Prepare()
 
 // FUNCTION: 0x00014c80 ?Update@CB3FrontEnd@@
 // While a movie is open (MOVIESTATE_DONE is the end of the opening steps, not of the movie): shows its next picture and starts
-// its sound if that does not play yet. FadeOutStream is a wrong name, it starts the stream; the last argument makes it repeat, as
+// its sound if that does not play yet. The last argument of PlayStream makes it repeat, as
 // the sound of the main menu does. The mode and the owner must be read twice, for the test and for the call.
 void CB3FrontEnd::Update()
 {
     SFeLoaderData *d = (SFeLoaderData *)this;
-    if (g_game.worldRunning && g_app.paused) {
+    if (g_game.worldRunning && g_app.running) {
         if (d->m_state == MOVIESTATE_DONE) {
             d->m_movie.Update();
             if (d->m_stream && d->m_stream->m_state != 0xB)
                 d->m_stream->Resume();
             if (d->m_voice && d->m_voice->state != 6) {
                 if (g_feMovieIds[d->m_movieIndex] == 0x22)
-                    FadeOutStream(d->m_voice, 0, true);
+                    PlayStream(d->m_voice, 0, true);
                 else
-                    FadeOutStream(d->m_voice, 0, false);
+                    PlayStream(d->m_voice, 0, false);
             }
         }
         if (mode)

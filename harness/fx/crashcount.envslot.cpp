@@ -1,4 +1,4 @@
-// Stand-ins for CEnvSlot::Update (0x17C170, src/fx/crashcount.cpp): the out-of-line header-inline copies
+// Stand-ins for CB3CrashPickup::Update (0x17C170, src/fx/crashcount.cpp): the out-of-line header-inline copies
 // (Max, TransformPoint), the sound/boost/record callees and the globals it reads.
 #pragma inline_depth(0)
 #include "../../src/core/vec4.cpp"
@@ -19,11 +19,11 @@
 #include "game/eventrequest.h"
 #include "gamemodes/offlinemodes.h"
 #include "audio/sound3d.h"
-#include "world/worldenv.h"
+#include "world/eventdata.h"
 
 #pragma comment(linker, "/alternatename:?g_netSession@@3UCNetSession@@A=?g_netStorage@@3PADA")
 
-CEnvSlot g_envSlot;
+CB3CrashPickup g_envSlot;
 void *volatile harness_escape_envslot[] = { &g_sfx, g_crashActionDirector, &g_onlineStage, &g_worldTime, &g_game.crashSetup2P, &g_envSlot };
 
 static void (*volatile g_esOp)();
@@ -79,16 +79,16 @@ void CSfxPlayer::PlayHBreak()
         m_busy = 1;
     }
 }
-// 0x10DCA0: zeroA=ESI, zeroB=EDI, three stack arguments, ret 0xC.
-void __stdcall StartCrashOfRaceCar(void *table, CSlotCar *car, int slot, int zeroB, int zeroA)
+// 0x10DCA0: crashInfo=ESI, contactPair=EDI, three stack arguments, ret 0xC.
+void __stdcall StartCrashOfRaceCar(void *table, CSlotCar *car, int slot, int contactPair, int crashInfo)
 {
     CONV_STACK(table); CONV_STACK(car); CONV_STACK(slot);
     g_esOp();
-    g_esSink = zeroA + 1;
-    g_esSink = zeroB + 2;
-    g_esSink = zeroA + (int)table;
-    g_esSink = zeroB + (int)car + slot;
+    g_esSink = crashInfo + 1;
+    g_esSink = contactPair + 2;
+    g_esSink = crashInfo + (int)table;
+    g_esSink = contactPair + (int)car + slot;
 }
 // i5b: the real leaves NormaliseLook 0x40AE0 and SphereBoxClass 0x1B1F90 (crashcount.math001.cpp). The old stand-ins
-// kept the pointers, so CEnvSlot::Update's sphere / box / matrix escaped (92 -> 84).
+// kept the pointers, so CB3CrashPickup::Update's sphere / box / matrix escaped (92 -> 84).
 #include "../render/normaliselook_real.h"

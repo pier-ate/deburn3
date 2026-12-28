@@ -35,8 +35,8 @@ CTrafficCar *CTrafficPath::CarNear(float param)
     if (index == TRAFFICCAR_NONE)
         return GetTrafficCar(firstCar);
     CTrafficCar *car = &g_trafficCars[index];
-    if (car->ahead != TRAFFICCAR_NONE) {
-        CTrafficCar *next = &g_trafficCars[car->ahead];
+    if (car->carFollowing != TRAFFICCAR_NONE) {
+        CTrafficCar *next = &g_trafficCars[car->carFollowing];
         float toCar = curve.DistanceAt(car->pathParam) - curve.DistanceAt(param);
         float toNext = curve.DistanceAt(param) - curve.DistanceAt(next->pathParam);
         if (toNext > toCar)

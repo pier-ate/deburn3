@@ -624,7 +624,7 @@ port's `--env B3_STATELOG=6 --env B3_STATELOG_V=1`, compared per race step):
 - The first difference is in the cars' orientation matrices while they settle on the grid (race step 80, the low
   bits of car 1's rotation rows: `--snap-at` of the data range vs the port's `dump`, diffed dword by dword), not in a
   generator or an input. Likely cause (not proven): the game's fast normalise uses the SSE `rsqrtss` estimate
-  (include/core/vec4.h 0xFF030, anglebetween.h, crashprops.cpp, modellight.cpp), whose low bits are the CPU's own:
+  (include/core/vec4.h 0xFF030, anglebetween.h, crashprops.cpp, markerboard.cpp), whose low bits are the CPU's own:
   QEMU computes it exactly (1/sqrt), the port gets the host CPU's estimate, and a real Xbox its Pentium III's; the
   port's other float code (another compiler) adds its own last-bit differences. Shots after ~10 s of driving
   therefore cannot match, whatever the timing.

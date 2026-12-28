@@ -91,7 +91,7 @@ public:
     unsigned __int64 m_modelIds[12];        // +0x34390 (CgsID) the vehicles of this track
     int             m_models[12];           // +0x343F0 their models (SCarPartModel *, physics/cardamage.h), by CB3TrafficVehicle::m_modelIndex:
                                             //          the memory locks held for them
-    int             m_modelLaneValues[12];  // +0x34420 what each is worth in a crash (g_laneValues, SetLaneByKey)
+    int             m_modelCrashValues[12];  // +0x34420 what each is worth in a crash (g_vehicleCrashValues, SetModelCrashValue)
     signed char     m_numModels;            // +0x34450
     char            m_pad34451[3];
     float           m_racerDist[6][254];    // +0x34454 distance from each racer to each traffic car (g_trafficRacerDist)
@@ -99,8 +99,8 @@ public:
     unsigned char   m_aiNearCarIds[6][0x19];       // +0x36218
     unsigned char   m_nearCarIds[6][8];          // +0x362AE
     char            m_pad362DE[0x362E0 - 0x362DE];
-    unsigned        m_freeDrivers[8];       // +0x362E0 bitmap by CB3TrafficVehicle::m_index: set = in use, not free
-    unsigned        m_freeRoutes[8];        // +0x36300 bitmap by CTrafficRoute::m_index: set = in use, not free
+    unsigned        m_usedDrivers[8];       // +0x362E0 bitmap by CB3TrafficVehicle::m_index: set = in use, not free
+    unsigned        m_usedRoutes[8];        // +0x36300 bitmap by CTrafficRoute::m_index: set = in use, not free
     unsigned        m_controlledGlows[8];             // +0x36320 bitmap by glow point: set = a lamp that a traffic light switches
     unsigned        m_sectionWindow;                // +0x36340 slices behind its start in which a set of figures can still begin
     char            m_pad36344[0x36348 - 0x36344];
@@ -110,9 +110,9 @@ public:
     unsigned char   m_numAiNearCars[6];             // +0x36356
     unsigned char   m_numNearCars[6];             // +0x3635C
     char            m_pad36362[0x36364 - 0x36362];
-    CB3TrafficVehicle *m_pendingHead;          // +0x36364 list of the free vehicles
-    CB3TrafficVehicle *m_pendingTail;          // +0x36368
-    CTrafficCar    *m_routeCursor;          // +0x3636C head of the free route list (linked through CTrafficCar::behind)
+    CB3TrafficVehicle *m_freeHead;          // +0x36364 list of the free vehicles
+    CB3TrafficVehicle *m_freeTail;          // +0x36368
+    CTrafficCar    *m_routeCursor;          // +0x3636C head of the free route list (linked through CTrafficCar::carInFront)
     CB3TrafficVehicle *m_removedHead;          // +0x36370 online: list of removed vehicles that are not free yet
     CB3TrafficVehicle *m_removedTail;          // +0x36374
     unsigned char   m_removedRing[0x20];    // +0x36378 frames that each of them still waits, in the same order
@@ -126,7 +126,7 @@ public:
     unsigned char   m_racerSection[2];             // +0x363A7 per local player the stretch of the track it is in
     unsigned char   m_spansLeft[2];             // +0x363A9 and how many of its pieces of lanes are still to be filled or emptied
     unsigned char   m_maxDrivers;                // +0x363AB
-    unsigned char   m_numPending;           // +0x363AC vehicles in use
+    unsigned char   m_numUsedDrivers;           // +0x363AC vehicles in use
     unsigned char   m_numNodes;             // +0x363AD live entries of the node table at +4
     unsigned char   m_numLaneEntries;       // +0x363AE
     unsigned char   m_numLights;            // +0x363AF
@@ -159,16 +159,16 @@ public:
     void Init();                                        // 0x1A3EA0 (this=EAX)
     void ResetAll();                                    // 0x1A10E0 (this=ESI)
     bool TestEdgeBit(int side, unsigned short index);   // 0x1A4150 (this=EAX, ret 8)
-    void QueuePending(CB3TrafficVehicle *d);               // 0x1A41A0 (this=EAX, d=ECX)
+    void QueueFreeDriver(CB3TrafficVehicle *d);               // 0x1A41A0 (this=EAX, d=ECX)
     void QueueRemoved(CB3TrafficVehicle *d);               // 0x1A41F0 (this=EAX, d=ECX)
-    CB3TrafficVehicle *PopPending();                                // 0x1A38F0 (this=EDX)
+    CB3TrafficVehicle *TakeFreeDriver();                                // 0x1A38F0 (this=EDX)
     unsigned char RandomLane();                         // 0x1A30B0 (this=ECX)
     CTrafficCar *AdvanceRouteCursor();                          // 0x1A3A10 (this=EAX)
     void FreeRoute(CTrafficCar *route);                 // 0x1A3A80 (this=ECX, route=EAX)
     void ReleaseCar(CB3TrafficVehicle *car, bool restart); // 0x1A3970 (this=ESI, car=EAX, ret 4)
-    void SetLaneByKey(struct SLaneKey key, int slot);   // 0x1A2860 (this and the key by value on the stack, ret 0x10)
+    void SetModelCrashValue(struct SVehicleKey key, int slot);   // 0x1A2860 (this and the key by value on the stack, ret 0x10)
     bool StepLaneChoice(int value, int idx);            // 0x1A33B0 (this=ESI, ret 8)
-    void SetLanesFromData();                            // 0x1A2770 (this=ESI)
+    void SetModelCrashValues();                            // 0x1A2770 (this=ESI)
     bool UpdateLoad();                                  // 0x1A13F0 (this=EAX): the traffic load state machine (CB3World::Prepare step), true when done
     bool UpdateModelLoad();                             // 0x1A4260 (this on the stack, ret 4): steps the .btv traffic model loads, true when done
     // 0x1A55D0 (this=ECX, i=EAX, three stack arguments, ret 0xC): queues the glow of lamp i of CTrafficData::glowPoints

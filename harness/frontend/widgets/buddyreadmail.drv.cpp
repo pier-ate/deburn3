@@ -8,7 +8,7 @@
 #define FE_REAL_TEXTDRAW
 #include "widget_standins.h"
 #include "frontend/online/terms.h"
-#include "net/fesprites.h"
+#include "frontend/barsprites.h"
 #include "cg1/unicode.h"
 #include "core/textbank.h"
 #include "common/xmmparam.h"

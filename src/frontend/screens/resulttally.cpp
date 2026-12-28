@@ -348,7 +348,7 @@ void CB3CrashAftermathPage::QueueRows()
         Arg(this)[queue->count] = 0;
         Value(this)[queue->count] = 0;
         queue->count++;
-        QueueTakedownRows(anyFlag8);
+        QueueMultiplierRows(anyFlag8);
         Kind(this)[queue->count] = 2;
         Arg(this)[queue->count] = 0;
         Value(this)[queue->count] = 0;
@@ -492,12 +492,12 @@ static __forceinline void SetRowAll(void *s, unsigned char a, int start, int kin
     Value(s)[a + start] = value;
 }
 
-// FUNCTION: 0x00073490 ?QueueTakedownRows@CB3CrashAftermathPage@@QAEX_N@Z
+// FUNCTION: 0x00073490 ?QueueMultiplierRows@CB3CrashAftermathPage@@QAEX_N@Z
 // The name misleads: queues a row for each crash pickup a player collected (twice, four times, half), then the rows of
 // the multiplier that comes out of them (kinds 0xB, 0xC, 3, 0xD). With `flag` (a score stealer was picked up) the two
 // players change places.
 // The equal SetRowArg calls in both arms of the split-screen test must stay.
-void CB3CrashAftermathPage::QueueTakedownRows(bool flag)
+void CB3CrashAftermathPage::QueueMultiplierRows(bool flag)
 {
     CRowQueue *q = Q(this);
     int players, rowKind;

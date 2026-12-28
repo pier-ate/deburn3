@@ -660,8 +660,8 @@ static __forceinline void GetBoxFrom(CPhysicsDebug *self, int part, const CVec4 
     pos.x = (pos.x - ext.x) * 1.4f + pos.x;
     if (part != 6)
         pos.y = (pos.y - ext.y) * krPartHalf + pos.y;
-    out->min = pos;
-    out->max = ext;
+    out->max = pos;
+    out->min = ext;
     // HAND-ASM: the min/max of the two corners (0x128EDC); the sorted corners swap places.
 #if defined(_M_IX86)
     CVec4 lo, hi;
@@ -669,7 +669,7 @@ static __forceinline void GetBoxFrom(CPhysicsDebug *self, int part, const CVec4 
         // The form for 0x12EBA0: each asm block must have its own scope with its own pb and pa, pb first.
         {
             const CDebugBox *pb = out;
-            const CVec4 *pa = &out->max;
+            const CVec4 *pa = &out->min;
             __asm
             {
                 mov     esi, pa
@@ -681,7 +681,7 @@ static __forceinline void GetBoxFrom(CPhysicsDebug *self, int part, const CVec4 
         }
         {
             const CDebugBox *pb = out;
-            const CVec4 *pa = &out->max;
+            const CVec4 *pa = &out->min;
             __asm
             {
                 mov     esi, pa
@@ -692,7 +692,7 @@ static __forceinline void GetBoxFrom(CPhysicsDebug *self, int part, const CVec4 
             }
         }
     } else {
-        const CVec4 *pa = &out->max;
+        const CVec4 *pa = &out->min;
         __asm
         {
             mov     esi, pa
@@ -701,7 +701,7 @@ static __forceinline void GetBoxFrom(CPhysicsDebug *self, int part, const CVec4 
             minps   xmm0, [edi]
             movaps  lo, xmm0
         }
-        pa = &out->max;
+        pa = &out->min;
         __asm
         {
             mov     esi, pa
@@ -711,14 +711,14 @@ static __forceinline void GetBoxFrom(CPhysicsDebug *self, int part, const CVec4 
             movaps  hi, xmm0
         }
     }
-    out->max = lo;
-    out->min = hi;
+    out->min = lo;
+    out->max = hi;
 #else
     CVec4 lo, hi;
-    lo.v = _mm_min_ps(out->max.v, out->min.v);
-    hi.v = _mm_max_ps(out->max.v, out->min.v);
-    out->max = lo;
-    out->min = hi;
+    lo.v = _mm_min_ps(out->min.v, out->max.v);
+    hi.v = _mm_max_ps(out->min.v, out->max.v);
+    out->min = lo;
+    out->max = hi;
 #endif
 }
 
@@ -1516,10 +1516,10 @@ void CPartEffects::PlayEffect(CCarEntity *car, CgsID id, float intensity, float 
     {
         CDebugBox box4;
         GetBoxFrom<true>((CPhysicsDebug *)this, 4, ModelPartPos(parts, 4), &box4);
-        parts->MovePartClamped(4, dir, fx->hitStrength * 0.012f, &box4.min);
+        parts->MovePartClamped(4, dir, fx->hitStrength * 0.012f, &box4.max);
         CDebugBox box5;
         GetBoxFrom<true>((CPhysicsDebug *)this, 5, ModelPartPos(parts, 5), &box5);
-        parts->MovePartClamped(5, dir, fx->hitStrength * 0.012f, &box5.min);
+        parts->MovePartClamped(5, dir, fx->hitStrength * 0.012f, &box5.max);
     }
     PosePart(parts, 1);
     PosePart(parts, 2);
@@ -1718,7 +1718,7 @@ void __stdcall BlendPartSkin(void *record)
         SCarBody *&car = fx->car;   // must be a reference
         if (car) {
             float base = k < 2 ? car->wheelFront[0] : car->wheelRear[0];
-            car->wheels[k].audioParam = base + delta;
+            car->wheels[k].restHeight = base + delta;
         }
     }
 }
@@ -2035,10 +2035,10 @@ void CPartDyn::UpdatePartStates()
         { CVec4 r = m_model->inputRest[g_partSlotTable[0]].row[3]; GetBoxFrom<true>(dbg, 0, r, &b0); }
         { CVec4 r = m_model->inputRest[g_partSlotTable[1]].row[3]; GetBoxFrom<true>(dbg, 1, r, &b1); }
         float fr1 = 0.0f, fr2 = 0.0f;
-        if (b0.min.y - b0.max.y > 0.0f)
-            fr1 = (m_pose->partInput[idx].row[3].y - b0.max.y) / (b0.min.y - b0.max.y);
-        if (b1.min.y - b1.max.y > 0.0f)
-            fr2 = (m_pose->partInput[idx].row[3].y - b1.max.y) / (b1.min.y - b1.max.y);
+        if (b0.max.y - b0.min.y > 0.0f)
+            fr1 = (m_pose->partInput[idx].row[3].y - b0.min.y) / (b0.max.y - b0.min.y);
+        if (b1.max.y - b1.min.y > 0.0f)
+            fr2 = (m_pose->partInput[idx].row[3].y - b1.min.y) / (b1.max.y - b1.min.y);
         if (fr1 > 0.3f || fr2 > 0.3f) {
             float *wear = &m_pose->partWear[i];
             *wear = m_pose->wearToHang[i] + 1.0f;
@@ -2236,12 +2236,12 @@ static __forceinline void HingeApply(SCarPartFx *fx, int link, const CMatrix &ma
     r = RotateAbout(&ma, &rotFull, &anchor);
     r.row[3] = TransformDirection(rotHalf, r.row[3]);
     dbg->GetBox(fx->pairA, &boxA);
-    r.row[3] = ClampToBounds(&r.row[3], &boxA.min);
+    r.row[3] = ClampToBounds(&r.row[3], &boxA.max);
     pf->SetPartMatrix(fx->pairA, &r);
     r = RotateAbout(&mc, &rotFull, &anchor);
     r.row[3] = TransformDirection(rotHalf, r.row[3]);
     dbg->GetBox(link, &boxLink);
-    r.row[3] = ClampToBounds(&r.row[3], &boxLink.min);
+    r.row[3] = ClampToBounds(&r.row[3], &boxLink.max);
     pf->SetPartMatrix(link, &r);
 }
 
@@ -2294,7 +2294,7 @@ void SidewaysDeformation(SCarPartFx *fx)
     CDebugBox box0;                                     // the box of pairA, here and in both swings
     CDebugBox boxLink;                                  // the box of the other corner
     dbg->GetBox(fx->pairA, &box0);
-    pf->MovePartClamped(fx->pairA, (const CVec4 *)fx->hitDir, fx->hitStrength * fx->nearestDist * krPartReachScale, &box0.min);
+    pf->MovePartClamped(fx->pairA, (const CVec4 *)fx->hitDir, fx->hitStrength * fx->nearestDist * krPartReachScale, &box0.max);
     float wobble = PartFxRand(fx);                      // must be a local
     fx->hitDir[1] = wobble * fx->hitDir[1] * 0.3f;
     CDebugBox box1;
@@ -2305,7 +2305,7 @@ void SidewaysDeformation(SCarPartFx *fx)
     int pairB = fx->pairB;
     if (pairB == c) {
         float r = (float)(unsigned)fx->rngSeed * g_breakerRandScale;
-        pf->MovePartClamped(pairB, (const CVec4 *)fx->hitDir, (1.0f - fx->nearestDist) * r * fx->hitStrength * krPartReachScale, &box1.min);
+        pf->MovePartClamped(pairB, (const CVec4 *)fx->hitDir, (1.0f - fx->nearestDist) * r * fx->hitStrength * krPartReachScale, &box1.max);
     }
     // Every PartMatrix / EdgeAnchor result here must be assigned, not initialised.
     CVec4 anchorA;
@@ -2636,11 +2636,11 @@ void __stdcall UpdateWearLevel(SCarPartFx *fx)
     { CVec4 r = fx->model->inputRest[g_partSlotTable[5]].row[3]; GetBoxFrom<true>(dbg, 5, r, &boxD); }
     { CVec4 r = fx->model->inputRest[g_partSlotTable[6]].row[3]; GetBoxFrom<true>(dbg, 6, r, &boxC); }
     // The original takes (min - max) for the rear corners, so their two shares are always 0.
-    float f1 = WearFrac(boxA.min.z, boxA.max.z, fx->damage->partInput[4].row[3].z);
-    float f2 = WearFrac(boxE.min.z, boxE.max.z, fx->damage->partInput[5].row[3].z);
-    float f3 = WearFrac(boxB.max.z, boxB.min.z, fx->damage->partInput[1].row[3].z);
-    float f4 = WearFrac(boxD.max.z, boxD.min.z, fx->damage->partInput[2].row[3].z);
-    float f5 = WearFrac(boxC.min.y, boxC.max.y, fx->damage->partInput[7].row[3].y);
+    float f1 = WearFrac(boxA.max.z, boxA.min.z, fx->damage->partInput[4].row[3].z);
+    float f2 = WearFrac(boxE.max.z, boxE.min.z, fx->damage->partInput[5].row[3].z);
+    float f3 = WearFrac(boxB.min.z, boxB.max.z, fx->damage->partInput[1].row[3].z);
+    float f4 = WearFrac(boxD.min.z, boxD.max.z, fx->damage->partInput[2].row[3].z);
+    float f5 = WearFrac(boxC.max.y, boxC.min.y, fx->damage->partInput[7].row[3].y);
     float inv = 1.0f / Abs(fx->model->inputRest[4].row[3].x - fx->model->inputRest[5].row[3].x);
     float n4 = (fx->damage->partInput[4].row[3].x - fx->model->inputRest[4].row[3].x) * inv;
     float n5 = (fx->damage->partInput[5].row[3].x - fx->model->inputRest[5].row[3].x) * inv;
@@ -2786,8 +2786,8 @@ void __stdcall AddHit(const float *dir, CPartDyn *obj, const CVec4 *pos, float t
 #pragma inline_depth(0)                 // the game calls Normalise, Length, IsNearZero, TransformPoint/Direction, operator*= out of line here
 // The scale per axis of a hit that is not on the roof (0x40AF40, and 0x40AF50 for a `fragile` car).
 #include "core/vec4init.h"
-extern CVec4F g_debrisScaleA;           // 0x0040AF40
-extern CVec4F g_debrisScaleB;           // 0x0040AF50
+extern CVec4F g_dentScaleA;           // 0x0040AF40
+extern CVec4F g_dentScaleB;           // 0x0040AF50
 
 // FUNCTION: 0x0012fa40 ?ImpactVehicleDeform@@YGXPAUCCarDamageView@@HPAXPAUCCarView@@PAUCCarDef@@_KHHPBUCVec4@@5M_N@Z
 // One hit on a car dents its body. pos and dir are in the world, dist is the strength of the hit, block the damage
@@ -2888,9 +2888,9 @@ void __stdcall ImpactVehicleDeform(CCarDamageView *damage, int c, void *block, C
         float t = fx->hitStrength;
         v->v = _mm_mul_ps(v->v, _mm_load1_ps(&t));
         if (fx->fragile)
-            *v *= g_debrisScaleB;
+            *v *= g_dentScaleB;
         else
-            *v *= g_debrisScaleA;
+            *v *= g_dentScaleA;
         if (one != 2) {
             fx->hitStrength = v->Length() * fx->damageScale;
             fx->hitDir[1] = fx->hitDir[1] / fx->damageScale;
@@ -3355,8 +3355,8 @@ CVec4F g_boxScale45(0.75f, 2.0f, 0.6f, 0.0f);            // 0x0040AF00
 CVec4F g_boxScale23(0.75f, 1.0f, 1.0f, 0.0f);            // 0x0040AF10
 CVec4F g_boxScaleB(0.9f, 0.9f, 0.9f, 0.0f);              // 0x0040AF20
 CVec4F g_boxScaleB6(0.0f, 0.7f, 0.0f, 0.0f);             // 0x0040AF30
-CVec4F g_debrisScaleA(1.0f, 4.0f, 1.0f, 0.0f);           // 0x0040AF40
-CVec4F g_debrisScaleB(1.0f, 0.0f, 1.0f, 0.0f);           // 0x0040AF50
+CVec4F g_dentScaleA(1.0f, 4.0f, 1.0f, 0.0f);           // 0x0040AF40
+CVec4F g_dentScaleB(1.0f, 0.0f, 1.0f, 0.0f);           // 0x0040AF50
 CVec4F g_partAngleAxis0(1.0f, 0.0f, 0.0f, 0.0f);         // 0x0040AF60
 CVec4F g_partAngleAxis(0.0f, 1.0f, 0.0f, 0.0f);          // 0x0040AF70
 CVec4F g_partAngleAxis2(0.0f, 0.0f, 1.0f, 0.0f);         // 0x0040AF80

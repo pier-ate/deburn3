@@ -71,7 +71,7 @@ extern "C" int __cdecl _purecall() { return 0; }
 // PlayStart 0x142020 (this on the stack, ret 4), CCarouselView::SlotIndex 0xBEB10 (this=ECX, slot=EAX).
 #include "vehicle/vehiclemodel.h"
 #include "audio/ambientaudio.h"
-#include "frontend/felobby.h"
+#include "frontend/carpictures.h"
 void *volatile g_escapeLobby = &g_carousel;
 int FindCarIndex(CgsID id);
 extern const int g_vehicleCategory[8];

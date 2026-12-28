@@ -2,7 +2,7 @@
 #include "frontend/flow.h"
 #include "frontend/screenmgr.h"
 #include "frontend/online/signin.h"
-#include "frontend/online/screens_xblserver.h"
+#include "frontend/online/connecting.h"
 #include "net/netsession_min.h"
 #include "game/raceobj.h"
 #include "common/conv.h"
@@ -170,5 +170,5 @@ extern "C" __declspec(dllexport) void HarnessEntry(int sel, int b)
     case 7: FlowState170_Mode7(b); break;
     }
 }
-// SetState/FindState stand-ins shared with flow/noticechoice.
-#include "noticechoice.state.cpp"
+// SetState/FindState stand-ins shared with flow/training.
+#include "training.state.cpp"

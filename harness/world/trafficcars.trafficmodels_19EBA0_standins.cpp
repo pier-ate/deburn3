@@ -44,7 +44,7 @@ int CRandomGen::Next()
     m_b += m_a;
     return m_a;
 }
-// 0x111620 (matched in src/vehicle/surfaces.cpp): this=ESI, car=ECX.
+// 0x111620 (matched in src/vehicle/entitytable.cpp): this=ESI, car=ECX.
 // Shaped like the real body: car only read before the calls, this used before and after them.
 void CEntityTable::AddCrashedCar(CCrashCar *car)
 {

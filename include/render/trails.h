@@ -63,7 +63,7 @@ struct CStreakDef
     float         startSize, peakSize, endSize, nearFadeStart, farLimit, nearFadeRange, farFadeRange;
     float         accelY, f48;          // +0x44; f48: how much the wind sways it (CB3EffectsManager::Update)
     float         cornerNormalZ;                  // +0x4C
-    float         litColourScale, unlitColourScale;     // +0x50 CStreakStyle::scaleA, scaleB: the names are the wrong way round
+    float         unlitColourScale, litColourScale;     // +0x50 CStreakStyle::scaleA, scaleB
     float         dirY;                  // +0x58
     unsigned char bright, f5D;             // +0x5C
     int           count0;               // +0x60 particles of the first ring

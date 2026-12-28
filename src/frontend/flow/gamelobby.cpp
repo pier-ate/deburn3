@@ -160,7 +160,7 @@ void CB3OnlineLobbyState::OnMessage(int msg, int a, int b, int c)
             st->ApplyResult(b);
             break;
         case 3:
-            LobbyFlowStartGame(b);
+            LobbyFlowBackToLobby(b);
             break;
         case 4:
             st->JoinResult(b);
@@ -404,7 +404,7 @@ void CLobbyFlowState::ApplyResult(int result)
 
 // FUNCTION: 0x0006de20
 // The "game is gone" message was answered (0..2): goes back to the online menu state.
-void LobbyFlowStartGame(int result)
+void LobbyFlowBackToLobby(int result)
 {
     if (result >= 0 && result <= 2) {
         g_onlineCarId = 0;

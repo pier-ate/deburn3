@@ -48,7 +48,7 @@
 #include "core/inobject.h"
 #include "core/conv.h"
 #include "frontend/onlineflowscreens.h"
-#include "frontend/felobby.h"
+#include "frontend/carpictures.h"
 #include "frontend/helpbar.h"
 #include "frontend/online/onlinefe.h"
 #include "frontend/online/boardinput.h"                 // g_feFade.m_strings.m_next, RawAt

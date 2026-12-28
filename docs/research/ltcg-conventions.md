@@ -153,7 +153,7 @@ about 5,200 of 21,734 direct calls read ECX/EDX after the call before writing th
 (`scan_livescratch.py`). So **a stand-in's clobber set is part of its interface**:
 
 - A stand-in for `0x63670` that didn't call anything let LTCG keep `this` in EDX across it, and that
-  changed 0x86F70's convention. Adding one opaque call fixed it (flow/noticechoice case).
+  changed 0x86F70's convention. Adding one opaque call fixed it (flow/training case).
 - Transitively, a stand-in's convention depends on its own callees' conventions and clobbers. That is
   why "the same stand-in gets different conventions in different builds" (R7).
 
@@ -669,9 +669,9 @@ the match, applies the recipe as scripted edits, and matches again. Results on 2
 | `string/wstring` 0x1B2EA0 `WStrNCat` | `CONV_STACK(size)` | differs → **MATCH** (TU 2/7 → 4/7) |
 | `hud/speedo` 0x59BD0 `CB3HUDSpeedo::Update` | FormatNumber stand-in: out/value first, two pins, opaque call | differs → **MATCH**; stand-in DIFF → SAME |
 | `gamemodes_002` 0x23BD0 `ReturnToFrontEnd` | SetState `CONV_STACK_THIS(); CONV_STACK(id);`, SetupFrontEnd `__stdcall` | differs → **MATCH** (TU 3/3); both stand-ins SAME |
-| `hud/lap` 0x511C0 `CB3HUDLap::Init` | CB3HUDComponent::Init: `this` + 4 stack ints pinned | stand-in DIFF → SAME in hud/escapedistance/006/007/014. The target still differs in the scheduling of the `Find` set-up, a non-convention difference |
+| `hud/buttonprompt` 0x511C0 `CB3HUDLap::Init` | CB3HUDComponent::Init: `this` + 4 stack ints pinned | stand-in DIFF → SAME in hud/escapedistance/006/007/014. The target still differs in the scheduling of the `Find` set-up, a non-convention difference |
 | `core/loadqueue` | Load `CONV_STACK_THIS()`; `__declspec(noreturn) ShowDiscError` (header shadowed in the case dir); Open: pins + `this` used after calls and to the end | Load: convention now SAME (remaining: `push edi` placement). Update: `this` now EDI like the game, first half matches. Open stand-in SAME |
-| `flow/noticechoice` stand-ins 0x146E0/0x155420/0x1552E0/0x86F70 | stack pins; `Reset` stand-in clobbers; Show reuses EBX/ESI | all four DIFF → SAME. Targets still differ in their own bodies (tail duplication, allocation) |
+| `flow/training` stand-ins 0x146E0/0x155420/0x1552E0/0x86F70 | stack pins; `Reset` stand-in clobbers; Show reuses EBX/ESI | all four DIFF → SAME. Targets still differ in their own bodies (tail duplication, allocation) |
 | `flags_loops` 0x4E300 `SetHidden` | `CONV_STACK(hide)` | bool now on the stack, `ret 4` as in the game; `this` EDX vs EDI is body allocation (the game's loop keeps `i` in EBP) |
 
 Score: 4 targets newly match, and 10 stand-ins move from DIFF to SAME. Everything that still differs

@@ -14,8 +14,8 @@ friction in the workflow.
 | hud/escapedistance | `0x50200` | `CB3HUDEscapeDistance::Init` | NONMATCHING: first ~40 instructions and the bar setup match; one call's operand order |
 | hud/escapedistance | `0x503D0` | `CB3HUDEscapeDistance::Update` | **MATCH** |
 | hud/escapedistance | `0x503E0` | `CB3HUDEscapeDistance::Refresh` | NONMATCHING: `FormatNumber` stand-in convention, register allocation |
-| hud/lap | `0x511C0` | `CB3HUDLap::Init` | NONMATCHING: only the base-`Init` stand-in convention differs |
-| hud/lap | `0x51230` | `CB3HUDLap::Update` | NONMATCHING: same structure, register allocation and stand-in conventions |
+| hud/buttonprompt | `0x511C0` | `CB3HUDLap::Init` | NONMATCHING: only the base-`Init` stand-in convention differs |
+| hud/buttonprompt | `0x51230` | `CB3HUDLap::Update` | NONMATCHING: same structure, register allocation and stand-in conventions |
 | hud/laptimer | `0x51650` | `CB3HUDLapTimer::Init` | NONMATCHING: stack packing and one loop's operand order |
 | hud/laptimer | `0x51910` | `CB3HUDLapTimer::Update` | **MATCH** |
 | hud/laptimer | `0x51970` | `CB3HUDLapTimer::Refresh` | **MATCH** |
@@ -124,7 +124,7 @@ racer table `0x73A1A8`, racer objects `0x73A1D0` stride `0x27E0`, progress sub-o
   conventions. Writing stand-ins that LTCG gives the *same* convention took far longer than the
   targets themselves, and a stand-in's convention can differ between builds: the identical
   `CB3HUDComponent::Init` stand-in gets `this` on the stack in the hud/escapedistance/007/014 builds but in EBX in
-  hud/lap's. `FormatNumber`'s `out`-in-EAX could not be reproduced at all. Suggestions:
+  hud/buttonprompt's. `FormatNumber`'s `out`-in-EAX could not be reproduced at all. Suggestions:
   - a way to **pin a stand-in's convention** (e.g. a `// CONVENTION this=stack eax=a ecx=b` directive
     that makes harness.py emit a naked asm thunk with that convention, if LTCG treats naked
     functions as fixed);

@@ -125,10 +125,10 @@ static __forceinline void SetListPos(CFeListPos *list, int pos, int count)
     list->count = count;
 }
 
-static __forceinline void SetItem(CB3OnlineDupNameMenuPage::SItem *item, const unsigned short *text, bool enabled)
+static __forceinline void SetItem(CB3OnlineDupNameMenuPage::SItem *item, const unsigned short *text, bool disabled)
 {
     item->text = text;
-    item->enabled = enabled;
+    item->disabled = disabled;
 }
 
 // CFeSprite::SetImage with the Draw2DImage callback, expanded in place (as in src/frontend/screens/crashselect.cpp).
@@ -182,7 +182,7 @@ static __forceinline void SlideBarHere(CB3ScrollVSelectComponent *w, float t)
                  &g_feFade.m_white);       // 0x557990
 }
 
-// CFeSpriteSetup::SetupPanelEx (0xFAD30) expanded in place (the same body as src/frontend/widgets/messagebox.cpp).
+// CFeSpriteSetup::SetupPanelEx (0xFAD30) expanded in place (the same body as src/frontend/widgets/profilemessagebox.cpp).
 static __forceinline void SetupPanelExInline(CFeSpriteSetup *p, const CVec2 *anchor, const CVec2 *pivot,
                                              const CVec2 *size, int a, int b)
 {

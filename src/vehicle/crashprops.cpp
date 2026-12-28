@@ -26,7 +26,7 @@
 #include "vehicle/crashprops.h"
 #include "core/rdataconst.h"
 #include "vehicle/entitytable.h"
-#include "vehicle/surfaces.h"
+#include "vehicle/entitycontacts.h"
 #include "net/netsession_min.h"
 #include "gamemodes/offlinemodes.h"
 #include "audio/sound3d.h"
@@ -87,7 +87,7 @@ inline float UnplacedConstants368(float r) { return r * krHitEnergyMax + r * krH
 #include "physics/carphyscallees.h"
 #include "physics/partfx.h"
 
-void __stdcall ClearCrashingBodies(CEntityTable *table, int index);     // 0x00114D10 (surfaces.cpp)
+void __stdcall ClearCrashingBodies(CEntityTable *table, int index);     // 0x00114D10 (entitytable.cpp)
 #define g_carMgr IN_OBJECT(g_world, 0x3c910, CEntityTable *)  // 0x0064B310
 
 // CVec4::NormaliseFast (0xFF030) by value, as in AngleBetween (0xFF160).
@@ -413,7 +413,7 @@ void __stdcall UpdateCrashDirector(CRecordTable *table, float dt)
     }
     {
         int i = 0;
-        while (i < g_hudCarCount) {
+        while (i < g_numFlowCars) {
             UpdateCrashingTraffic((CFlowCarView *)g_flowCars[i], &table->marks[i], (CRandom *)table, dt);
             i++;
         }
@@ -638,7 +638,7 @@ bool __stdcall DebugCrashEffect(int flags, const CVec4 *pts, SCrashModeObj *obj,
 #pragma inline_depth()
 
 // FUNCTION: 0x0010dca0
-void __stdcall StartCrashOfRaceCar(void *table, CSlotCar *car, int slot, int zeroB, int zeroA)
+void __stdcall StartCrashOfRaceCar(void *table, CSlotCar *car, int slot, int contactPair, int crashInfo)
 {
     CONV_STACK(car);
     CB3StageLogic *mode = g_session->mode;
@@ -648,11 +648,11 @@ void __stdcall StartCrashOfRaceCar(void *table, CSlotCar *car, int slot, int zer
             if (m == g_game.teamCrashLogic || m == g_game.crashRules2P || m == g_modeA)
                 goto usePlayerSlot;
         }
-        car->StartRaceCarCrashing(table, zeroB, slot, zeroA);
+        car->StartRaceCarCrashing(table, contactPair, slot, crashInfo);
         return;
     }
 usePlayerSlot:
-    car->StartRaceCarCrashing(table, zeroB, ((CVehicle *)car)->m_racer->progress.slot, zeroA);
+    car->StartRaceCarCrashing(table, contactPair, ((CVehicle *)car)->m_racer->progress.slot, crashInfo);
 }
 template <class T> static inline T &CrashAt(const void *p, int off) { return *(T *)((char *)p + off); }
 
@@ -698,22 +698,22 @@ struct SMvpCrashTable
 };
 
 // FUNCTION: 0x0010dd20 ?StartRaceCarCrashing@CSlotCar@@
-// The crash start of a racer's car (zeroB = the contact pair with another car, or 0; zeroA = the crash). Tells the
+// The crash start of a racer's car (contactPair = the contact pair with another car, or 0; crashInfo = the crash). Tells the
 // game mode (slot 18) and the car (slot 2: crashed state, flow message 0x15, jolt), then fills the slot's crash
 // record (rec->kind says which way was chosen). After a hit with another car (pair) it works out where both cars were hit, how
 // fast this one was and of what type the other is, and gives the car a push that fits (FireAirRam, and one straight up); some
 // of it by chance, and a player below 120 mph gets none one time in four. After a hit with a wall only a
 // head-on car (fwd . wall normal < -0.707) is pushed. Then the crash time (3 s in a race) and message 0x13 to the
 // player's flow (the crash camera and HUD).
-void CSlotCar::StartRaceCarCrashing(void *table, int zeroB, int slot, int zeroA)
+void CSlotCar::StartRaceCarCrashing(void *table, int contactPair, int slot, int crashInfo)
 {
     CVehicle *c = (CVehicle *)this;
     if (c->m_crashed || slot == -1)
         return;
-    bool replay = g_game.IsCrashMode();
+    bool crashMode = g_game.IsCrashMode();
     CRacer *racer = c->m_racer;
-    g_session->mode->OnCrashStart((CCarEntity *)c, (const CRaceResult *)zeroA);
-    ((IMvpCrashCar *)c)->S2(slot, (void *)zeroA);
+    g_session->mode->OnCrashStart((CCarEntity *)c, (const CRaceResult *)crashInfo);
+    ((IMvpCrashCar *)c)->S2(slot, (void *)crashInfo);
     SMvpCrashRec *rec = &((SMvpCrashTable *)table)->recs[slot];
     rec->kind = 0;
     if (racer->progress.slot != slot) {
@@ -729,7 +729,7 @@ void CSlotCar::StartRaceCarCrashing(void *table, int zeroB, int slot, int zeroA)
     CRacer *r2 = c->m_racer;
     bool player = r2 && r2->progress.kind == 0;
     float b;        // the kick strength (must be one variable); unset if the quadrant is out of range, in the original too
-    const CSlotContact *pair = (const CSlotContact *)zeroB;
+    const CSlotContact *pair = (const CSlotContact *)contactPair;
     if (pair) {
         CMatrix *m = c->m_matrix;
         const CVec4 *fwd = &m->row[2];
@@ -760,7 +760,7 @@ void CSlotCar::StartRaceCarCrashing(void *table, int zeroB, int slot, int zeroA)
 #pragma inline_depth()
             }
             boxB = pair->b->box;
-            FindBoxSide(&la, ((const CSlotContact *)zeroB)->a->box, &rec->quadA, &rec->edgeA);
+            FindBoxSide(&la, ((const CSlotContact *)contactPair)->a->box, &rec->quadA, &rec->edgeA);
             FindBoxSide(&lb, boxB, &rec->quadB, &rec->edgeB);
             rec->side = 0;
             if (la.z > 0.0f) {
@@ -775,7 +775,7 @@ void CSlotCar::StartRaceCarCrashing(void *table, int zeroB, int slot, int zeroA)
             flags = 4;
             if (!(la.x > 0.0f))
                 flags = 8;
-            const CEntitySlot *other = ((const CSlotContact *)zeroB)->b;
+            const CEntitySlot *other = ((const CSlotContact *)contactPair)->b;
             char ty = other->type;
             if (ty == 4)
                 rec->otherType = CrashAt<int>(other->obj, 0x2420);
@@ -903,7 +903,7 @@ void CSlotCar::StartRaceCarCrashing(void *table, int zeroB, int slot, int zeroA)
     }
 tail:
     if (racer->progress.kind == 2) {
-        rec->time = replay ? 15.0f : 7.0f;
+        rec->time = crashMode ? 15.0f : 7.0f;
         rec->f2C = krBombShare;
         rec->f38 = 0.0f;
         rec->i30 = 0;
@@ -911,7 +911,7 @@ tail:
         rec->f24 = 2.0f;
     } else {
         float tm;
-        if (replay)
+        if (crashMode)
             tm = g_game.IsTeamCrashTwoPlayer() ? krBombTime50Hz : krBombTime;
         else
             tm = krShortBombTime;
@@ -951,7 +951,7 @@ void StartTrafficCrashing(CRecordTable *table, ICrashSlotOwner *owner, int index
 {
     owner->ResetSlot(index, 0);
     table->rec[index].f[2] = 1.0f;
-    CFlowMark *m = &table->marks[g_hudCarCount];
+    CFlowMark *m = &table->marks[g_numFlowCars];
     m->target = 0;
     m->slideTime = 0.0f;
     m->thrown = false;

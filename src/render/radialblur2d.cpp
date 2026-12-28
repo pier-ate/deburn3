@@ -21,7 +21,7 @@
 #include "core/consts/fardistance.h"
 #include "core/consts/distances.h"
 #include <string.h>
-#include "net/fesprites.h"
+#include "frontend/barsprites.h"
 #include "frontend/feview.h"
 #include "frontend/scrollbar.h"
 CVec2 g_feViewHeader(0.5f, 0.5f);               // 0x00409710
@@ -56,5 +56,5 @@ void FeEndView(int unused, const CFeBounds *bounds)
     g_feView = 0;
     g_feViewRecord = 0;
     g_graphicsManager.RenderWater(0);
-    Present2D();
+    Set2DRenderStates();
 }

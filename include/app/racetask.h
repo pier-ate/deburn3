@@ -1,11 +1,11 @@
 // The race stages: objects inside the game object (g_game) that run one kind of race. The stage the game runs is
 // CB3Game::current (0x4D5370).
 //
-//   vtable 0x3A9ACC  CB3OnePlayerStage             g_game+0x2D430 (src/app/worldtime.cpp)     one player
+//   vtable 0x3A9ACC  CB3OnePlayerStage             g_game+0x2D430 (src/app/oneplayerstage.cpp)     one player
 //   vtable 0x3A9E5C  CB3OnlineStage                g_game+0x2D7C8 (src/app/onlinestage.cpp)   online
 //   vtable 0x3A939C  CB3TwoPlayerSplitScreenStage  g_game+0x2D5F8 (src/app/splitscreenstage.cpp) split screen
 //
-// The base of all stages is CStageBase (app/stagebase.h). What these three share is in CRaceStage; its functions are in worldtime.cpp.
+// The base of all stages is CStageBase (app/stagebase.h). What these three share is in CRaceStage; its functions are in oneplayerstage.cpp.
 #ifndef APP_RACETASK_H
 #define APP_RACETASK_H
 
@@ -19,7 +19,7 @@
 class CRaceStage : public CStageBase
 {
 public:
-    virtual bool StartReplay();                         // slot 5, 0x0001A8B0: starts the mode's replay and sets g_raceOver; false = there is none
+    virtual bool StartReplay();                         // slot 5, 0x0001A8B0: starts the mode's replay and sets g_replayRunning; false = there is none
     virtual int  GetNumLaps();                          // slot 6, 0x0001A8D0: of the event
     virtual void Destruct() = 0;                        // slot 7 (NullFunction 0x20CD0 in most)
 };
@@ -45,7 +45,7 @@ public:
     virtual void Update();                              // 0x0001AC30
     virtual void Render();                              // 0x0001AD00
     virtual void Release();                             // 0x0001ADF0
-    virtual int  GetNumLaps();                          // 0x0001AF30 (worldtime.cpp; returns m_lapCount)
+    virtual int  GetNumLaps();                          // 0x0001AF30 (oneplayerstage.cpp; returns m_lapCount)
     virtual void Destruct();                            // 0x0001AF20
 
     char  pad1c4[4];
@@ -71,7 +71,7 @@ public:
 };
 
 // Race start-up globals.
-#define g_raceOver IN_OBJECT(g_world, 0x144332, bool *)  // 0x00752D32
+#define g_replayRunning IN_OBJECT(g_world, 0x144332, bool *)  // 0x00752D32
 #define g_hudHidden IN_OBJECT(g_world, 0x12d0ca, bool *)  // 0x0073BACA
 #define g_initialMenuState IN_OBJECT(g_game, 0x2d0b0, CgsID *)  // 0x004D4250
 

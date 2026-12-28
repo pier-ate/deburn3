@@ -25,7 +25,7 @@
 #include "frontend/fesprite.h"
 #include "frontend/fecommon.h"
 #include "cg1/fenode.h"
-#include "net/fesprites.h"
+#include "frontend/barsprites.h"
 #include "core/conv.h"
 #include "render/graphicsmgr.h"
 

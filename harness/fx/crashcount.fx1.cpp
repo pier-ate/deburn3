@@ -1,4 +1,4 @@
-// Stand-ins for CModelFx1::Update (0x17CBB0, src/fx/crashcount.cpp): the debug-draw helpers of render/shadow.cpp
+// Stand-ins for CPickupMarker::Update (0x17CBB0, src/fx/crashcount.cpp): the debug-draw helpers of render/shadow.cpp
 // (real bodies), the RW state caches, the shader-constant / RwXbDrawWithState stand-ins (physics/partdebugdraw) and
 // CQuatPos::ToMatrix (real, app/mathcopies).
 // Stand-ins for physics/partdebugdraw: the RW Xbox state caches, the real ResetAlphaBlend (render/shadow.cpp)
@@ -32,9 +32,9 @@ void CPhysicsDebug::GetBox(int part, CDebugBox *out)
     CONV_STACK(out);
     g_p3Int = part;
     ((CP3Touch *)this)->Touch();
-    out->min.x = (float)g_p3Int;
-    g_p3Fp();
     out->max.x = (float)g_p3Int;
+    g_p3Fp();
+    out->min.x = (float)g_p3Int;
 }
 
 // physics/partdebugdraw only (not part of partdebugdraw.render.cpp, which harness/debug/entitymgr.standins.cpp also

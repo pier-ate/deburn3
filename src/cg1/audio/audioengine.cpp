@@ -1251,8 +1251,8 @@ void CChannelLevels::SetLevel(int channel, float level)
 }
 
 // FUNCTION: 0x001cba10
-// Does not fade anything, in spite of its name: starts the open stream, or lets a paused one go on. `flag`: it repeats.
-void FadeOutStream(CStreamVoice *voice, int unused, bool flag)
+// Starts the open stream, or lets a paused one go on. `flag`: it repeats.
+void PlayStream(CStreamVoice *voice, int unused, bool flag)
 {
     if (voice->state == 6) {
         voice->m_paused = 0;

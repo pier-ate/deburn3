@@ -65,5 +65,5 @@ extern "C" __declspec(dllexport) void HarnessEntry(int msg, int b, int c)
     CState *s = &g_state928;
     s->OnMessage(msg, 0, b, c);
 }
-// SetState/FindState stand-ins shared with flow/noticechoice.
-#include "noticechoice.state.cpp"
+// SetState/FindState stand-ins shared with flow/training.
+#include "training.state.cpp"

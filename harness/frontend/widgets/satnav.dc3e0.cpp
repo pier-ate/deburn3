@@ -12,7 +12,7 @@
 static void (*volatile g_dcClob)();
 static volatile int g_dcSink[8];
 
-#include "net/fesprites.h"
+#include "frontend/barsprites.h"
 // 0xFAE00 DrawFePanelEx: only its address is taken.
 void DrawFePanelEx(CFeSpriteDef *spr, void *ctx) { ASM_OPAQUE(); g_dcSink[7] = (int)spr; }
 void *volatile g_dcEscape[] = { &g_feTextures, &g_feFade.m_panelA, &g_feFade.m_colourF0, &g_backdropTexture, &g_gridTexture };

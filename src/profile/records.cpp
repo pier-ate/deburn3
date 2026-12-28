@@ -25,7 +25,7 @@ int FindTrackIndex(CgsID id);                   // 0x158640 (cdecl)
 #include "assets/vehicledb.h"           // FindCrashEventIndex (0x157720, cdecl): indexes the event records too
 
 // `mode` in this file says which comparison puts a new entry in front of an old one: 3 greater, 0 less, 1 equal.
-void __stdcall MergeTimes(SRecordTable *dst, int mode, const SRecordTable *src);    // 0x1E9E0
+void __stdcall MergeFloatRecords(SRecordTable *dst, int mode, const SRecordTable *src);    // 0x1E9E0
 void __stdcall MergeScores(SRecordTable *dst, int mode, const SRecordTable *src);   // 0x1E8D0
 void __stdcall MergeResults(SResultTable *dst, int mode, const SResultTable *src);  // 0x1EBD0
 void __stdcall ResetTrackRecords(SRecords *records);    // 0x1F450
@@ -109,7 +109,7 @@ static inline int CompareFloat(float value, const float *rowValue)
 
 // FUNCTION: 0x0001e760
 // Insert a new row into a table of times or distances (values are floats) at the first row whose comparison equals mode.
-void __stdcall InsertTime(SRecordTable *table, int mode, float value, int player)
+void __stdcall InsertFloatRecord(SRecordTable *table, int mode, float value, int player)
 {
     unsigned i = 0;
     while (CompareFloat(value, (float *)&table->rows[i].value) != mode) {
@@ -207,7 +207,7 @@ void __stdcall MergeScores(SRecordTable *dst, int mode, const SRecordTable *src)
 
 // FUNCTION: 0x0001e9e0
 // As MergeScores, for the float tables.
-void __stdcall MergeTimes(SRecordTable *dst, int mode, const SRecordTable *src)
+void __stdcall MergeFloatRecords(SRecordTable *dst, int mode, const SRecordTable *src)
 {
     for (int n = 0; n < 5; n++) {
         const SRecordRow *s = &src->rows[n];
@@ -291,13 +291,13 @@ bool __stdcall SubmitTrackResult(STrackRecords *tracks, int player, unsigned cha
     CONV_STACK(flags);
     const CRacer *racer = &g_raceState.racerPool[player];
     if (flags & 1)
-        InsertTime(&tracks->tables[0], 0, racer->progress.finalScore.bestLapTime, player);
+        InsertFloatRecord(&tracks->tables[0], 0, racer->progress.finalScore.bestLapTime, player);
     if (flags & 2)
         InsertRecord(&tracks->tables[1], racer->progress.finalScore.takedowns, player, 3);
     if (flags & 4)
-        InsertTime(&tracks->tables[2], 3, racer->progress.finalScore.driftBest, player);
+        InsertFloatRecord(&tracks->tables[2], 3, racer->progress.finalScore.driftBest, player);
     if (flags & 8)
-        InsertTime(&tracks->tables[3], 3, racer->progress.finalScore.oncomingBest, player);
+        InsertFloatRecord(&tracks->tables[3], 3, racer->progress.finalScore.oncomingBest, player);
     for (int t = 0; t < 4; t++) {
         for (int i = 0; i < 5; i++) {
             if (tracks->tables[t].rows[i].player == player)
@@ -336,9 +336,9 @@ bool SubmitEventResult(int mode, int player, SEventRecords *ev)
                 return true;
         return false;
     }
-    InsertRecord(&ev->times, RacerAtOffset(offset)->progress.finalScore.crashTotal, player, 3);
+    InsertRecord(&ev->crashTotals, RacerAtOffset(offset)->progress.finalScore.crashTotal, player, 3);
     for (int i = 0; i < 5; i++)
-        if (ev->times.rows[i].player == player)
+        if (ev->crashTotals.rows[i].player == player)
             return true;
     return false;
 }
@@ -502,7 +502,7 @@ void ClearRecordPlayers(SRecords *records)
                 records->tracks[t].tables[k].rows[i].player = -1;
     for (int e = 0; e < kNumRecordEvents; e++)
         for (int i = 0; i < 5; i++) {
-            records->events[e].times.rows[i].player = -1;
+            records->events[e].crashTotals.rows[i].player = -1;
             records->events[e].results.rows[i].player = -1;
         }
 }
@@ -512,15 +512,15 @@ void ClearRecordPlayers(SRecords *records)
 void __stdcall MergeRecords(SRecords *saved, const SRecords *live)
 {
     for (int t = 0; t < kNumRecordTracks; t++) {
-        MergeTimes(&saved->tracks[t].tables[0], 0, &live->tracks[t].tables[0]);
+        MergeFloatRecords(&saved->tracks[t].tables[0], 0, &live->tracks[t].tables[0]);
         MergeScores(&saved->tracks[t].tables[1], 3, &live->tracks[t].tables[1]);
-        MergeTimes(&saved->tracks[t].tables[2], 3, &live->tracks[t].tables[2]);
-        MergeTimes(&saved->tracks[t].tables[3], 3, &live->tracks[t].tables[3]);
+        MergeFloatRecords(&saved->tracks[t].tables[2], 3, &live->tracks[t].tables[2]);
+        MergeFloatRecords(&saved->tracks[t].tables[3], 3, &live->tracks[t].tables[3]);
     }
     for (int e = 0; e < kNumRecordEvents; e++) {
         const SEventRecords *l = &live->events[e];
         SEventRecords *s = &saved->events[e];
-        MergeScores(&s->times, 3, &l->times);
+        MergeScores(&s->crashTotals, 3, &l->crashTotals);
         MergeResults(&s->results, 3, &l->results);
     }
 }

@@ -1,4 +1,4 @@
-// Stand-in for 0x117520 UnpackQuat (vehicle/playercarrumble, not decompiled): a reconstruction of
+// Stand-in for 0x117520 UnpackQuat (vehicle/playercarphysics, not decompiled): a reconstruction of
 // the real body, so its convention (slot in EAX, packed in EDI) and clobbers come out the same.
 #include "race/placement.h"
 

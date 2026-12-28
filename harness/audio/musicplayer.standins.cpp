@@ -189,7 +189,7 @@ CVoice *CSoundPlayer::PlayLooped(const CSoundParams *params)
 // 0x18280: this=EDX (second argument of a pinned __fastcall sink), returns AL.
 static void __fastcall StartSink(int a, void *self) { g_mpSink = a + (int)self; }
 PIN_FUNC(StartSink);
-bool CInput::StartPressed() { StartSink(1, this); g_mpFp(); return g_mpSink != 0; }
+bool CInput::BlackButtonPressed() { StartSink(1, this); g_mpFp(); return g_mpSink != 0; }
 
 // p129_hot: globals read by CMusicPlayerImpl::UpdateSongText (0x1530D0).
 #include "core/textbank.h"

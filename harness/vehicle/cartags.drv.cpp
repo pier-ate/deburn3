@@ -27,9 +27,9 @@ static __declspec(noinline) void DrawTagSite17E46C(char *rec)
 }
 void __stdcall DrawResultTags(CRaceResults *results, int view);
 
-#define g_hudCarCount IN_OBJECT(g_world, 0x12359c, int *)  // 0x00731F9C
-#define g_hudCars IN_OBJECT(g_world, 0x123490, CHudCar *(*)[8])  // 0x00731E90
-bool g_2dState8F;                       // 0x004A1B98
+#define g_numFlowCars IN_OBJECT(g_world, 0x12359c, int *)  // 0x00731F9C
+#define g_flowCarTags IN_OBJECT(g_world, 0x123490, CHudCar *(*)[8])  // 0x00731E90
+bool g_2dZTest;                       // 0x004A1B98
 unsigned int g_2dBatchCount;            // 0x004A1B9C
 extern "C" {
 RwUInt32 g_rwXbRenderState[168];
@@ -52,7 +52,7 @@ bool CRaceProgress::IsAheadOf(const CRaceProgress *b) const
 }
 
 // esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_2dBatchCount
-void *volatile harness_escape[] = { &g_raceState, g_slotCars, &g_breakerState, &g_session, &g_tracker, &g_hudCarCount, g_hudCars, &g_2dState8F,
+void *volatile harness_escape[] = { &g_raceState, g_slotCars, &g_breakerState, &g_session, &g_tracker, &g_numFlowCars, g_flowCarTags, &g_2dZTest,
     &g_graphicsManager.m_currentView };           // m46x: its address is taken in the game's program: the loads through it stay behind the matrix copy (0x18F060)
 
 // 0x1AE570: add edi,0x126b50; push edi; call. esc160: the game's caller 0x1AE340 realigns (`and esp,-8`)

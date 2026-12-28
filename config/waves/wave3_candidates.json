@@ -67,7 +67,7 @@
   "src/frontend/screens/question.cpp",
   "src/frontend/screens/C_vt_003ABEC4.cpp",
   "src/frontend/widgets/resultheading.cpp",
-  "src/frontend/widgets/promptbox.cpp",
+  "src/frontend/widgets/messagebox.cpp",
   "src/frontend/widgets/buddydisplay.cpp",
   "src/frontend/widgets/voptionsselect.cpp",
   "src/frontend/widgets/onscreenkeyboard.cpp",
@@ -83,7 +83,7 @@
   "src/frontend/flow/profilemenu.cpp",
   "src/frontend/screens/C_vt_003ABE2C.cpp",
   "src/frontend/online/onlinemenu.cpp",
-  "src/frontend/online/password.cpp",
+  "src/frontend/online/creatinggame.cpp",
   "src/frontend/flow/carselect.cpp",
   "src/frontend/screens/cheatmenu.cpp",
   "src/frontend/widgets/rewardtext.cpp",
@@ -124,7 +124,7 @@
  "vehicle": [
   "src/vehicle/hulldebugdraw.cpp",
   "src/vehicle/trackdebugdraw.cpp",
-  "src/vehicle/modellights.cpp"
+  "src/vehicle/eventmarkers.cpp"
  ],
  "audio": [
   "src/audio/audio_006.cpp",
@@ -152,11 +152,11 @@
  "world": [
   "src/world/world_010.cpp",
   "src/world/firesparks.cpp",
-  "src/world/modellight.cpp",
+  "src/world/markerboard.cpp",
   "src/world/trafficaxle.cpp",
   "src/world/trafficjunction.cpp",
   "src/world/trackbloom.cpp",
-  "src/world/pickups.cpp",
+  "src/world/eventdata.cpp",
   "src/world/vehiclefire.cpp",
   "src/world/worldstream.cpp"
  ],

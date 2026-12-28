@@ -125,7 +125,7 @@ void ApplyProfile(SProfileRecord *record)
     g_joinFp();
 }
 // 0x62470 (req on the stack, ret 4).
-void __stdcall RefreshMenuLists(CFrontEndRequest *req)
+void __stdcall FindNewAwards(CFrontEndRequest *req)
 {
     CONV_STACK(req);
     g_joinSink = (int)req;
@@ -139,6 +139,6 @@ void __stdcall ApplyPendingProfile(CFrontEndRequest *req, int delta, int a, int 
         SProfileRecord *profile = g_profile;
         AddCrashDamage(delta, profile, a, b);
         ApplyProfile(profile);
-        RefreshMenuLists(req);
+        FindNewAwards(req);
     }
 }

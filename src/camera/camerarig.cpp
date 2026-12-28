@@ -79,23 +79,23 @@ void Solve(CVec4 *out, const CVec4 *dir, const CMatrix *basis, float f, float g)
 
 #pragma inline_depth()
 
-// The key line's point under ctx (KeyUpdate returns the result slot it is given).
-static __forceinline __m128 KeyPoint(CKeyObj *o, CVec4 *ctx)
+// The cross line's point under ctx (NearestPointOnRoad returns the result slot it is given).
+static __forceinline __m128 CrossLinePoint(CRacerRoadPlace *o, CVec4 *ctx)
 {
     CVec4 t;
-    return ((CVec4 *)KeyUpdate(o, (unsigned)&t, (CKeyCtx *)ctx))->v;
+    return ((CVec4 *)NearestPointOnRoad(o, (unsigned)&t, (CWorldPos *)ctx))->v;
 }
 
 // FUNCTION: 0x00159d60 ?Start@CCamRig@@QAEXHPAUCRigOwner@@PBUCVec4@@HMHH_N@Z
 // Starts the rig on a subject: stores the mode, owner and look point, builds the basis through the
 // camera control (Select), puts the rig matrix at the transformed look point, and drops that point to
-// the ground (through the key line when `flag` is set); then hands `b` on.
+// the ground (through the cross line when `flag` is set); then hands `b` on.
 struct CRigCar                          // the car the rig looks at
 {
     char     pad00[0x204];
     CMatrix *m_matrix;                  // +0x204 (row 3 = position)
     char     pad208[0x13F4 - 0x208];
-    CKeyObj *m_racer;                   // +0x13F4
+    CRacerRoadPlace *m_racer;                   // +0x13F4
 };
 struct CRigOwner { char pad00[0x40]; CRigCar *m_car; };     // CB3ChildBody (race/flowrecord.h)
 // ONLY-MATCHING: CCamRig::m_owner as a volatile, so that it is read again where it is used.
@@ -109,7 +109,7 @@ void CCamRig::Start(int mode, CRigOwner *owner, const CVec4 *pos, int a, float f
     m_fov = f;
     m_aim = a;
     m_stream = c;
-    m_onKeyLine = flag;
+    m_onCrossLine = flag;
     ((CCamCtl *)this)->Select((CShotSubject *)OWNER_READ_LATE->m_car);
     CMatrix *m = &m_mat;
     m->row[0].v = g_vecX.v;
@@ -120,11 +120,11 @@ void CCamRig::Start(int mode, CRigOwner *owner, const CVec4 *pos, int a, float f
     CVec4 *p = &m_mat.row[3];           // must be taken behind the assignment
     int stream = m_stream;
     CVec4 r;
-    if (m_onKeyLine) {
+    if (m_onCrossLine) {
         CB3CrashAnalyser *rec = &g_flowRecords[stream];
-        CKeyObj *ko = rec->m_entries[rec->m_cur].m_car->m_driver;
+        CRacerRoadPlace *ko = rec->m_entries[rec->m_cur].m_car->m_driver;
         CVec4 tmp;
-        r.v = ((CVec4 *)KeyUpdate(ko, (unsigned)&tmp, (CKeyCtx *)p))->v;
+        r.v = ((CVec4 *)NearestPointOnRoad(ko, (unsigned)&tmp, (CWorldPos *)p))->v;
     } else {
         r.v = SnapToGround(p, stream).v;
     }
@@ -232,10 +232,10 @@ void CCamRig::Resume(float aspect)
 // FUNCTION: 0x00159e80 FlowShotSetup
 // Sets a rig up for a flow-camera shot (the sibling of Start): the shot's basis, subject, look
 // distances and fov are stored, the rig matrix is put at the transformed look point, and the point is
-// dropped to the ground (through the key line when d0 is set) unless `noGround`; then hands `x74` on.
+// dropped to the ground (through the cross line when d0 is set) unless `noGround`; then hands `x74` on.
 // fov: really the angle round the car, out: the rig, six: what it looks at (ERigAim), e: the entry of its car, a: height,
 // b: distance, c: field of view, d: distance of the point looked at, ctl: the shot's basis, x74: the lens's aspect ratio (raw
-// bits), idx: the crash record, one1: use the key line, one2: `noGround`.
+// bits), idx: the crash record, one1: use the cross line, one2: `noGround`.
 void __fastcall FlowShotSetup(int mode, const CVec4 *pos, float fov, CMatrix *out, int six, CB3ChildBody *e,
                               float a, float b, float c, float d, CFlowShotCtl *ctl, CMatrix *look,
                               int x74, int idx, bool one1, bool one2)
@@ -257,7 +257,7 @@ void __fastcall FlowShotSetup(int mode, const CVec4 *pos, float fov, CMatrix *ou
     {
         *(&v->m_aim) = six;         // must stay in a block of its own
     }
-    v->m_onKeyLine = one1;
+    v->m_onCrossLine = one1;
     v->m_stream = shot;
 
     CVec4 *dir = &rig->m_carPos;
@@ -278,11 +278,11 @@ void __fastcall FlowShotSetup(int mode, const CVec4 *pos, float fov, CMatrix *ou
         rig->m_offset.v = TransformPoint(*look, *p).v;
         if (!one2) {
             CVec4 r;
-            if (rig->m_onKeyLine != 0) {
+            if (rig->m_onCrossLine != 0) {
                 rec = &g_flowRecords[rig->m_stream];
-                CKeyObj *ko = rec->m_entries[rec->m_cur].m_car->m_driver;
+                CRacerRoadPlace *ko = rec->m_entries[rec->m_cur].m_car->m_driver;
                 CVec4 tmp;
-                r.v = ((CVec4 *)KeyUpdate(ko, (unsigned)&tmp, (CKeyCtx *)p))->v;
+                r.v = ((CVec4 *)NearestPointOnRoad(ko, (unsigned)&tmp, (CWorldPos *)p))->v;
             } else {
                 r.v = SnapToGround(p, rig->m_stream).v;
             }
@@ -318,8 +318,8 @@ extern float g_camDropMaxTour;          // 0x003F7138 (45.0)
 
 // FUNCTION: 0x0015a790 ?Refresh@CCamRig@@QAEXXZ
 // Re-seeds the rig from its subject: mode 0 takes the subject's eye (SubjectEye), other modes its live
-// position; the look point and the rig position follow, and the rig is dropped onto the ground (the key
-// line in mode 0 when m_onKeyLine is set, snapped otherwise); in mode 1 the drop below the key line is capped
+// position; the look point and the rig position follow, and the rig is dropped onto the ground (the cross
+// line in mode 0 when m_onCrossLine is set, snapped otherwise); in mode 1 the drop below the cross line is capped
 // (45 for the last of the 100 crash events, 25 otherwise).
 #pragma inline_depth()
 void CCamRig::Refresh()
@@ -342,9 +342,9 @@ void CCamRig::Refresh()
     CVec4 *p = &m_mat.row[3];
     if (m_mode == 0) {
         CVec4 r;
-        if (m_onKeyLine) {
+        if (m_onCrossLine) {
             CB3CrashAnalyser *rec = &g_flowRecords[m_stream];
-            r.v = KeyPoint(rec->m_entries[rec->m_cur].m_car->m_driver, p);
+            r.v = CrossLinePoint(rec->m_entries[rec->m_cur].m_car->m_driver, p);
         } else {
             r.v = SnapToGround(p, m_stream).v;
         }
@@ -352,7 +352,7 @@ void CCamRig::Refresh()
     } else if (m_mode == 1) {
         int idx = FindCrashEventIndex(g_tourEvent) + 1;
         CVec4 r;
-        r.v = KeyPoint(m_owner->m_car->m_racer, p);
+        r.v = CrossLinePoint(m_owner->m_car->m_racer, p);
         float d = m_mat.row[3].y - r.y;
         if (idx == 100)
             d = MinF(d, g_camDropMaxTour);

@@ -187,19 +187,19 @@ void FlowStepD(CB3TwoPlayerModeSelectState *self)
     s->m_count = 5;
     s->m_titleId = 0x149;
     s->m_textIds[0] = 0x14A;
-    s->m_alwaysEnabled[0] = false;
+    s->m_alwaysDisabled[0] = false;
     s->m_multiOnly[0] = true;
     s->m_textIds[1] = 0x14B;
-    s->m_alwaysEnabled[1] = false;
+    s->m_alwaysDisabled[1] = false;
     s->m_multiOnly[1] = true;
     s->m_textIds[2] = 0x14D;
-    s->m_alwaysEnabled[2] = false;
+    s->m_alwaysDisabled[2] = false;
     s->m_multiOnly[2] = true;
     s->m_textIds[3] = 0x14E;
-    s->m_alwaysEnabled[3] = false;
+    s->m_alwaysDisabled[3] = false;
     s->m_multiOnly[3] = true;
     s->m_textIds[4] = 0x14F;
-    s->m_alwaysEnabled[4] = false;
+    s->m_alwaysDisabled[4] = false;
     s->m_multiOnly[4] = false;
     switch (g_twoPlayerMode) {
     case 1:
@@ -250,19 +250,19 @@ void FlowStepDEnter(CB3TwoPlayerModeSelectState *self)
     s->m_count = 5;
     s->m_titleId = 0x149;
     s->m_textIds[0] = 0x14A;
-    s->m_alwaysEnabled[0] = false;
+    s->m_alwaysDisabled[0] = false;
     s->m_multiOnly[0] = true;
     s->m_textIds[1] = 0x14B;
-    s->m_alwaysEnabled[1] = false;
+    s->m_alwaysDisabled[1] = false;
     s->m_multiOnly[1] = true;
     s->m_textIds[2] = 0x14D;
-    s->m_alwaysEnabled[2] = false;
+    s->m_alwaysDisabled[2] = false;
     s->m_multiOnly[2] = true;
     s->m_textIds[3] = 0x14E;
-    s->m_alwaysEnabled[3] = false;
+    s->m_alwaysDisabled[3] = false;
     s->m_multiOnly[3] = true;
     s->m_textIds[4] = 0x14F;
-    s->m_alwaysEnabled[4] = false;
+    s->m_alwaysDisabled[4] = false;
     s->m_multiOnly[4] = false;
     switch (g_twoPlayerMode) {
     case 1:
