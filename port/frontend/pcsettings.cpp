@@ -66,7 +66,7 @@ enum RowId {
     ID_RUMBLE, ID_KEYBOARD,
     ID_KEY,                             // a keyboard page's rows (RowDef::action: a PortKeyAction, kKeyReset, kKeyMore)
 };
-// CB3VOptionsSelectComponent item types (CItem4C8::type = SMenuBody::kind): 0 an action, 1 a fixed text (no arrows),
+// CB3VOptionsSelectComponent item types (CItem4C8::type = COption::kind): 0 an action, 1 a fixed text (no arrows),
 // 3 a text from a table (arrows), 7 a volume bar of 20 steps
 enum { T_ACTION = 0, T_TEXT = 1, T_CHOICE = 3, T_BAR = 7 };
 // result codes: 1 leaves the screen; kCodePage + page opens that page (a page change through the fade)
@@ -186,12 +186,12 @@ public:
     void OpenPage(int page, bool accept);   // leaves with the code that opens `page` (remembering this page's row)
 
     CFeListPos m_list;                  // the cursor and row count (also the SMenuHeader the widget takes)
-    SMenuBody m_before;                 // always zero: the widget's first tick reads the row in front of the table
-                                        // (0xF0372 with selection -1) and recolours row 9 from its m_disabled
-    SMenuBody m_body[9];
+    COption m_before;                 // always zero: the widget's first tick reads the row in front of the table
+                                        // (0xF0372 with selection -1) and recolours row 9 from its disabled
+    COption m_body[9];
     const UChar *m_table[9][1];         // T_CHOICE: the one text of each row's table (value 0)
     UChar m_value[9][64];
-    UChar m_cut[9][64];                 // SMenuBody::shortened: the widget's buffer for a text cut with an ellipsis
+    UChar m_cut[9][64];                 // COption::shortened: the widget's buffer for a text cut with an ellipsis
     UChar m_label[9][40];
     UChar m_caption[24];
     int m_page;
@@ -379,7 +379,7 @@ void CPcSettingsScreen::ShowId(int id)
 // The row's value, drawn by the widget (SetItem: value text, or the bar's level)
 void CPcSettingsScreen::ShowRow(int i)
 {
-    unsigned char type = g_widgetMgr.m_vOptionsSelect.Items()[i].type;
+    unsigned char type = g_widgetMgr.m_vOptionsSelect.Items()[i].kind;
     if (type == T_ACTION)
         return;
     if (type == T_BAR) {
@@ -413,18 +413,18 @@ void CPcSettingsScreen::Open(int page, int cursor)
     m_list.pos = (unsigned short)(cursor < count ? cursor : 0);
     m_list.count = (unsigned short)count;
     for (int i = 0; i < count; i++) {
-        SMenuBody *b = &m_body[i];
+        COption *b = &m_body[i];
         Widen(m_label[i], 40, rows[i].label);
         m_value[i][0] = 0;
         m_table[i][0] = m_value[i];
-        b->title = m_label[i];
-        b->shortened = (int)m_cut[i];
+        b->label = m_label[i];
+        b->shortened = m_cut[i];
         // T_TEXT reads its text pointer at +8 itself, T_CHOICE a table of them
-        b->items = rows[i].type == T_TEXT ? (void *)m_value[i] : (void *)m_table[i];
-        b->style = rows[i].type == T_BAR ? 0x13 : 1;
+        b->choices = rows[i].type == T_TEXT ? (void *)m_value[i] : (void *)m_table[i];
+        b->count = rows[i].type == T_BAR ? 0x13 : 1;
         b->kind = rows[i].type;
-        b->m_disabled = 0;
-        b->m_choiceDisabled = 0;
+        b->disabled = 0;
+        b->choiceDisabled = 0;
     }
     // centred lower than the game's 240 when the page is long: the widget's panel starts 48 above the first row and
     // would cover the DRIVER DETAILS heading with 9 rows
