@@ -13,7 +13,7 @@ void CEngineVoice::Update3D(const float *gain, CSound3D *voice, float scale)
         CRacer *racer = (CRacer *)this;
         CSound3DParams params;
         CVec4 vel;
-        vel = g_slotCars[racer->progress.slot].car->velocity;
+        vel = g_slotCars[racer->progress.slot].car->Velocity();
         params.vel.x = vel.x;
         params.vel.y = vel.y;
         params.vel.z = vel.z;

@@ -1,4 +1,4 @@
-// The online screen that makes a game (CB3OnlineGameCreateOptionsPageStorage): its name and password, typed on the on-screen keyboard, a choice
+// The online screen that makes a game (CB3OnlineGameCreateOptionsPage): its name and password, typed on the on-screen keyboard, a choice
 // of four and the number of players (2 to 8), with a help text below.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"

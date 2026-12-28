@@ -27,8 +27,8 @@ const float krArrowHeight = 9.0f;
 #include "core/consts/movetime.h"
 #include "core/consts/fardistance.h"
 #include "core/consts/distances.h"
-// This file's krMenuTotalWidth (0x005718C8) has a name of its own because three screen files (CB3CrashJunctionSelectPage, CB3OnlineBuddiesMenuPageStorage
-// and CB3OnlineDupNameMenuPageStorage) read it too and have a krMenuTotalWidth themselves. The name must stay.
+// This file's krMenuTotalWidth (0x005718C8) has a name of its own because three screen files (CB3CrashJunctionSelectPage, CB3OnlineBuddiesMenuPage
+// and CB3OnlineDupNameMenuPage) read it too and have a krMenuTotalWidth themselves. The name must stay.
 extern const float krScrollListMenuExtentX;
 #define krMenuTotalWidth krScrollListMenuExtentX
 #include "core/consts/layout.h"

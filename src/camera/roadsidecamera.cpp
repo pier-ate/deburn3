@@ -83,18 +83,6 @@ static __forceinline float UnitSignF(float x)
 
 extern float g_camAimLimit;             // 0x003F7228 (0.2)
 extern float g_camAimStep;              // 0x003F722C (0.3)
-struct CAimRacer                        // the racer the camera follows
-{
-    char           pad00[0x10];
-    CVec4          m_right;             // +0x10 row 0 of its matrix
-    char           pad20[0x40 - 0x20];
-    CVec4          m_pos;               // +0x40 row 3
-    char           pad50[0x64 - 0x50];
-    float          m_speed;             // +0x64
-    char           pad68[0x18C4 - 0x68];
-    CRoadSeg      *m_road;              // +0x18C4 the road segment it is on
-    unsigned short m_roadNode;          // +0x18C8 the node of the segment
-};
 
 // The numbers of Prepare 0x15F5E0.
 #define kShotMinDist    15.0f                   // 0x003B16B4
@@ -125,15 +113,15 @@ static __forceinline CVec4 ShotLanePoint(const int &side, const unsigned short &
 // with capped steps (as Update), fov 25, then Place(out, 5).
 bool CB3BehaviourTrackSide::Prepare(CCamOut *out)
 {
-    CAimRacer *racer = (CAimRacer *)g_raceState.racers[m_racer];
-    m_node = racer->m_roadNode;
-    m_road = racer->m_road;
-    m_fraction = ((CRoadSegView *)m_road)->GetFwdFrac(m_node, (CWorldPos *)&racer->m_pos);
+    CRacer *racer = g_raceState.racers[m_racer];
+    m_node = racer->progress.roadNode;
+    m_road = racer->progress.roadSegment;
+    m_fraction = ((CRoadSegView *)m_road)->GetFwdFrac(m_node, (CWorldPos *)&racer->Position());
     switch (m_mode) {
     case 1: {
-        float ahead = ClampF(racer->m_speed, kShotMinDist, kShotMaxDist);
-        m_node = racer->m_roadNode;
-        m_road = racer->m_road;
+        float ahead = ClampF(racer->speed, kShotMinDist, kShotMaxDist);
+        m_node = racer->progress.roadNode;
+        m_road = racer->progress.roadSegment;
         m_fraction = 0.0f;
         unsigned short n = m_node;
         unsigned char sid = m_road->m_id;
@@ -171,9 +159,9 @@ bool CB3BehaviourTrackSide::Prepare(CCamOut *out)
         break;
     }
     case 0: {
-        m_node = racer->m_roadNode;
-        m_road = racer->m_road;
-        m_fraction = ((CRoadSegView *)m_road)->GetFwdFrac(m_node, (CWorldPos *)&racer->m_pos);
+        m_node = racer->progress.roadNode;
+        m_road = racer->progress.roadSegment;
+        m_fraction = ((CRoadSegView *)m_road)->GetFwdFrac(m_node, (CWorldPos *)&racer->Position());
         unsigned short nA = m_node, nB = m_node;    // both before the first search, as in the game
         unsigned char sidA = m_road->m_id;
         RoadFind(m_road, nA, 0, &sidA, &nA, true);
@@ -189,8 +177,8 @@ bool CB3BehaviourTrackSide::Prepare(CCamOut *out)
             CVec4 da, db;
             da = GetPositionAtParam(nA, (CRoadTrackNodes *)roadA->m_track, 1, m_fraction);
             db = GetPositionAtParam(nB, (CRoadTrackNodes *)roadB->m_track, 0, m_fraction);
-            da = Vec4Sub(da, racer->m_pos);
-            db = Vec4Sub(db, racer->m_pos);
+            da = Vec4Sub(da, racer->Position());
+            db = Vec4Sub(db, racer->Position());
             if (da.Length() > db.Length()) {
                 m_node = nA;
                 m_road = roadA;
@@ -201,7 +189,7 @@ bool CB3BehaviourTrackSide::Prepare(CCamOut *out)
                 m_lane = 1;
             }
         }
-        float dist = ClampF(racer->m_speed * 2.0f, kShotMinDist, kShotMaxDist);
+        float dist = ClampF(racer->speed * 2.0f, kShotMinDist, kShotMaxDist);
         RoadWalk(dist, &m_fraction, &m_road, &m_node, m_lane);
         CVec4 w;
         int entry = m_lane == 0;      // the end of the segment; must be worked out before m_road is read
@@ -228,7 +216,7 @@ bool CB3BehaviourTrackSide::Prepare(CCamOut *out)
         look.row[3].v = a.row[3].v;
         NormaliseLook(&look);
         CVec4 d;
-        d.v = TransformPoint(look, racer->m_pos).v;
+        d.v = TransformPoint(look, racer->Position()).v;
         float len = d.Length();
         float yaw = ATan2(d.x, d.GetZ()) * krRadToDeg;
         float s = d.y / len;
@@ -240,8 +228,8 @@ bool CB3BehaviourTrackSide::Prepare(CCamOut *out)
             pn = pn - UnitSignF(pn) * step;
         else
             pn = 0.0f;
-        const CVec4 &rel = Vec4Sub(a.row[3], racer->m_pos);
-        yaw = (racer->m_right.Dot(rel) > 0.0f) ? lim + yaw : yaw - lim;
+        const CVec4 &rel = Vec4Sub(a.row[3], racer->Position());
+        yaw = (racer->Matrix().row[0].Dot(rel) > 0.0f) ? lim + yaw : yaw - lim;
         CVec4 saved;
         saved.v = a.row[3].v;
         a.row[3].v = _mm_setzero_ps();
@@ -270,8 +258,6 @@ bool CB3BehaviourTrackSide::Prepare(CCamOut *out)
     }
     return true;
 }
-// The racer's matrix (+0x10), as Update 0x160080 takes it.
-struct CAimRacerBody { char pad10[0x30]; CVec4 m_pos; };    // racer +0x40 position
 
 // FUNCTION: 0x00160080 ?Update@CB3BehaviourTrackSide@@UAEXPAUCCamOut@@M@Z
 // Re-aims the shot held in `out` at racer m_racer: the quat/pos in out give the current pose; the yaw and
@@ -282,7 +268,7 @@ void CB3BehaviourTrackSide::Update(CCamOut *out, float dt)
     if (m_mode != 0)
         return;
     CMatrix rot;
-    CAimRacerBody *racer = (CAimRacerBody *)g_raceState.racers[m_racer]->matrix;
+    const CMatrix *racer = &g_raceState.racers[m_racer]->Matrix();
     CQuatPos *pose = (CQuatPos *)&out->quat;
     CMatrix a;
     a = pose->ToMatrix();
@@ -290,7 +276,7 @@ void CB3BehaviourTrackSide::Update(CCamOut *out, float dt)
     look = a;
     NormaliseLook(&look);
     CVec4 d;
-    d.v = TransformPoint(look, racer->m_pos).v;
+    d.v = TransformPoint(look, racer->row[3]).v;
     float s = d.Length();
     float yaw = ATan2(d.x, d.GetZ()) * krRadToDeg;
     s = d.y / s;
@@ -311,7 +297,7 @@ void CB3BehaviourTrackSide::Update(CCamOut *out, float dt)
         pn = (Abs(p2) > Abs(x2)) ? x2 : p2;
     }
     CVec4 d4;
-    d4.v = _mm_sub_ps(racer->m_pos.v, a.row[3].v);
+    d4.v = _mm_sub_ps(racer->row[3].v, a.row[3].v);
     CVec4 q;
     q.z = FovFromDist(d4.Length()) - out->m_fov;
     q.x = pn;

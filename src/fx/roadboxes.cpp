@@ -137,10 +137,6 @@ void CB3CrashRamp::Update(float *a, float *b, int numRacers)
 extern SVec4Init g_fxModel2ColourData;  // 0x00416010 (vertex colour of the second debug box)
 #define g_fxModel2Colour ((CVec4 &)g_fxModel2ColourData)
 
-// The second debug-draw effect object: a CB3CrashRamp (six corner points and the ramp's record, whose kind selects the
-// shape of the last quad).
-struct SModelFx2Data { CVec4 m_p[6]; CB3CrashModeRampStruct *m_target; };
-
 static __forceinline void Fx2Vert(SModelFxVert &d, const CVec4 &p, float u, float v)
 {
     d.x = p.x; d.y = p.y; d.z = p.z;
@@ -149,14 +145,13 @@ static __forceinline void Fx2Vert(SModelFxVert &d, const CVec4 &p, float u, floa
 
 // FUNCTION: 0x0017d1f0 ?Update@CRampMarker@@QAEXH@Z
 // Draws the box over the six corner points: two side triangles, the front and the sloping top (which of its diagonals is
-// used depends on the mode), with the given texture.
+// used depends on the kind of the ramp), with the given texture.
 void CRampMarker::Update(int texture)
 {
     CONV_STACK(texture);
     CONV_ALIGN16_OBJ();
     if (g_aftermathTint)
         return;
-    SModelFx2Data *fx = (SModelFx2Data *)this;
     SModelFxVert v[6];
     for (int i = 0; i < 6; i++)
         v[i].colour.Set(g_fxModel2Colour);
@@ -164,39 +159,39 @@ void CRampMarker::Update(int texture)
     g_debugQuadAlpha = krHalfFrame;
     RwXbSetRenderState(0x3D, 0x7F);
     BindDrawTexture((void *)texture);
-    Fx2Vert(v[0], fx->m_p[5], 1.0f, 0.5f);
-    Fx2Vert(v[1], fx->m_p[3], 0.0f, 1.0f);
-    Fx2Vert(v[2], fx->m_p[1], 1.0f, 1.0f);
+    Fx2Vert(v[0], m_points[5], 1.0f, 0.5f);
+    Fx2Vert(v[1], m_points[3], 0.0f, 1.0f);
+    Fx2Vert(v[2], m_points[1], 1.0f, 1.0f);
     D3DDevice_SetVertexShaderConstant4(0x70, g_graphicsManager.m_viewProjTransposed);
     RwXbDrawWithState(5, 3, (int)v, 0x20);
-    Fx2Vert(v[0], fx->m_p[4], 0.0f, 0.5f);
-    Fx2Vert(v[1], fx->m_p[0], 0.0f, 1.0f);
-    Fx2Vert(v[2], fx->m_p[2], 1.0f, 1.0f);
+    Fx2Vert(v[0], m_points[4], 0.0f, 0.5f);
+    Fx2Vert(v[1], m_points[0], 0.0f, 1.0f);
+    Fx2Vert(v[2], m_points[2], 1.0f, 1.0f);
     D3DDevice_SetVertexShaderConstant4(0x70, g_graphicsManager.m_viewProjTransposed);
     RwXbDrawWithState(5, 3, (int)v, 0x20);
-    Fx2Vert(v[0], fx->m_p[5], 0.0f, 0.5f);
-    Fx2Vert(v[1], fx->m_p[0], 1.0f, 1.0f);
-    Fx2Vert(v[2], fx->m_p[1], 0.0f, 1.0f);
-    Fx2Vert(v[3], fx->m_p[0], 1.0f, 1.0f);
-    Fx2Vert(v[4], fx->m_p[4], 1.0f, 0.5f);
-    Fx2Vert(v[5], fx->m_p[5], 0.0f, 0.5f);
+    Fx2Vert(v[0], m_points[5], 0.0f, 0.5f);
+    Fx2Vert(v[1], m_points[0], 1.0f, 1.0f);
+    Fx2Vert(v[2], m_points[1], 0.0f, 1.0f);
+    Fx2Vert(v[3], m_points[0], 1.0f, 1.0f);
+    Fx2Vert(v[4], m_points[4], 1.0f, 0.5f);
+    Fx2Vert(v[5], m_points[5], 0.0f, 0.5f);
     D3DDevice_SetVertexShaderConstant4(0x70, g_graphicsManager.m_viewProjTransposed);
     RwXbDrawWithState(5, 6, (int)v, 0x20);
     // Must stay: each arm sets all six vertices, though some are the same.
-    if (fx->m_target->kind == 2) {
-        Fx2Vert(v[0], fx->m_p[5], 1.0f, 0.0f);
-        Fx2Vert(v[1], fx->m_p[2], 0.0f, 0.5f);
-        Fx2Vert(v[2], fx->m_p[3], 0.0f, 0.0f);
-        Fx2Vert(v[3], fx->m_p[5], 1.0f, 0.0f);
-        Fx2Vert(v[4], fx->m_p[4], 1.0f, 0.5f);
-        Fx2Vert(v[5], fx->m_p[2], 0.0f, 0.5f);
+    if (m_rec->kind == 2) {
+        Fx2Vert(v[0], m_points[5], 1.0f, 0.0f);
+        Fx2Vert(v[1], m_points[2], 0.0f, 0.5f);
+        Fx2Vert(v[2], m_points[3], 0.0f, 0.0f);
+        Fx2Vert(v[3], m_points[5], 1.0f, 0.0f);
+        Fx2Vert(v[4], m_points[4], 1.0f, 0.5f);
+        Fx2Vert(v[5], m_points[2], 0.0f, 0.5f);
     } else {
-        Fx2Vert(v[0], fx->m_p[5], 1.0f, 0.0f);
-        Fx2Vert(v[1], fx->m_p[4], 1.0f, 0.5f);
-        Fx2Vert(v[2], fx->m_p[3], 0.0f, 0.0f);
-        Fx2Vert(v[3], fx->m_p[4], 1.0f, 0.5f);
-        Fx2Vert(v[4], fx->m_p[2], 0.0f, 0.5f);
-        Fx2Vert(v[5], fx->m_p[3], 0.0f, 0.0f);
+        Fx2Vert(v[0], m_points[5], 1.0f, 0.0f);
+        Fx2Vert(v[1], m_points[4], 1.0f, 0.5f);
+        Fx2Vert(v[2], m_points[3], 0.0f, 0.0f);
+        Fx2Vert(v[3], m_points[4], 1.0f, 0.5f);
+        Fx2Vert(v[4], m_points[2], 0.0f, 0.5f);
+        Fx2Vert(v[5], m_points[3], 0.0f, 0.0f);
     }
     D3DDevice_SetVertexShaderConstant4(0x70, g_graphicsManager.m_viewProjTransposed);
     RwXbDrawWithState(5, 6, (int)v, 0x20);

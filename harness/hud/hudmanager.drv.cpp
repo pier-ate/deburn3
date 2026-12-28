@@ -14,6 +14,7 @@
 #include "hud/countdownwidget.h"
 #include "hud/barwidget.h"
 #include "hud/speedwidget.h"
+#include "hud/racestate.h"              // g_numPlayers
 #include "hud/positionwidget.h"
 #include "hud/lapwidget.h"
 #include "hud/timewidget.h"

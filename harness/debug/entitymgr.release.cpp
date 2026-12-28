@@ -53,7 +53,7 @@ __declspec(noinline) void CWorldStream::Stop() { CONV_STACK_THIS(); g_r2 = (int)
 __declspec(noinline) void CStreamPool::Close() { g_rfp(); g_r3 = (int)this; g_rfp(); g_rs2 = (int)this; }
 
 // 0x111140 ReleasePools: table=EAX.
-__declspec(noinline) void ReleasePools(CPoolTableView *table) { g_r4 = (int)table; g_rfp(); }
+__declspec(noinline) void ReleasePools(CVehicleBank *table) { g_r4 = (int)table; g_rfp(); }
 
 // 0x1A1E10: traffic pushed, ret 4.
 void __stdcall ReleaseTrafficSystem(void *traffic) { CONV_STACK(traffic); g_r5 = (int)traffic; g_rfp(); }

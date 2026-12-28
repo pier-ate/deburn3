@@ -59,21 +59,6 @@ __forceinline void LeaveSoundScreen(int next, bool flag)
     g_feFade.m_phase = 4;
 }
 
-// This screen's members: the cursor/count pair, the menu's three rows (two volumes and a choice) and the kind of
-// each row.
-struct CSoundScreenView
-{
-    void       *vptr;                   // +0x00
-    CFeListPos  m_list;                 // +0x04 cursor and item count (also the header the widget takes)
-    COption     m_body0;                // +0x08
-    COption     m_body1;                // +0x1C
-    COption     m_body2;                // +0x30
-    int         m_rows[3];              // +0x44 what each row does (ShowRowValue switches on it)
-    int         m_mode;                 // +0x50
-    bool        m_leaving;                   // +0x54
-};
-typedef char CheckSize_SoundScreenView[sizeof(CSoundScreenView) == 0x58 ? 1 : -1];
-
 // ONLY-MATCHING: 16-aligns Prepare's stack. Must stay a helper: with the CVec4 in the function itself, FindSound
 // (0x1C9E50) takes its parameters in other registers.
 static __forceinline void SoundScreenAlign16()
@@ -89,7 +74,7 @@ static __forceinline void SoundScreenAlign16()
 // The walked `row` pointer and the locals `list`, `rows` and `shown` must stay.
 bool CB3MyBurnoutSettingsAudioPage::Prepare(bool x)
 {
-    CSoundScreenView *v = (CSoundScreenView *)this;
+    CB3MyBurnoutSettingsAudioPage *v = this;
     SoundScreenAlign16();
     SetCurrentScreen(this);
     v->m_leaving = false;
@@ -187,7 +172,7 @@ bool CB3MyBurnoutSettingsAudioPage::Prepare(bool x)
 // back, START and one more button leave.
 void CB3MyBurnoutSettingsAudioPage::Update()
 {
-    CSoundScreenView *v = (CSoundScreenView *)this;
+    CB3MyBurnoutSettingsAudioPage *v = this;
     int row = v->m_rows[v->m_list.pos];
     char who = 0;
     if (row == 0) {

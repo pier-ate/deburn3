@@ -1,4 +1,4 @@
-// The Xbox Live sign-in screen (CB3OnlineSignInPageStorage): choose an account, type its passcode with the pad, wait for the
+// The Xbox Live sign-in screen (CB3OnlineSignInPage): choose an account, type its passcode with the pad, wait for the
 // sign-in, and the messages when it fails.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"

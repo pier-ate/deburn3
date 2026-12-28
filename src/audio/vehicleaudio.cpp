@@ -26,6 +26,7 @@
 #include "core/rdataconst.h"
 #include "core/conv.h"
 #include "audio/vehicleaudiomgr.h"
+#include "physics/cardamage.h"
 #include "audio/vehiclesoundpool.h"
 #include "audio/soundmgr.h"
 #include "audio/sound3d.h"
@@ -76,35 +77,6 @@ extern const char *g_skidGroup[7];                              // 0x003EC0E4
     g_valueDB->m_registry.RegisterFloat(name, g_skidGroup[gi], var, g_skidCfg, 0.0f, 0.0f, 0, 0)
 
 
-// The racer and car fields read by CEngineLayers::Update (TODO(merge): game/racers.h's CRacer).
-struct CRacerLayers
-{
-    char   pad00[0x10];
-    CVec4  m_right;                     // +0x10
-    char   pad20[0x10];
-    CVec4  m_forward;                   // +0x30
-    CVec4  m_pos;                       // +0x40
-    char   pad50[0x18FA - 0x50];
-    bool   m_crashing;                      // +0x18FA
-    char   pad18FB[0x1920 - 0x18FB];
-    int    m_kind;                      // +0x1920
-    char   pad1924[0x19BC - 0x1924];
-    signed char m_slot;                 // +0x19BC index into g_slotCars
-};
-struct CCarLayers
-{
-    char pad00[0xBC];
-    float m_speed;                         // +0xBC
-    char padC0[0x6A0 - 0xC0];
-    char m_wheels[6][0xC0];             // +0x6A0 per-wheel records
-    char padB20[0x1169 - 0xB20];
-    signed char m_swap;                 // +0x1169
-    char pad116A[0x14C8 - 0x116A];
-    int  m_gear;                        // +0x14C8
-    char pad14CC[0x1540 - 0x14CC];
-    bool m_usedRamp;                        // +0x1540 (replay: starts the track alarm loop)
-};
-
 
 // The surface byte of a wheel record (+0xB0). Must be an 8-bit bitfield, as in the game.
 struct CEngineWheelSurface {
@@ -112,16 +84,6 @@ struct CEngineWheelSurface {
     unsigned short kind : 8;            // +0xB0 surface kind
 };
 
-// The racer fields read here (TODO(merge): game/racers.h's CRacer).
-struct CRacerVA
-{
-    char   pad0000[0x40];
-    CVec3f m_soundPos;                  // +0x40
-    char   pad004C[0x10B8 - 0x4C];
-    int    m_gearCount;                 // +0x10B8 counts gear changes
-    char   pad10BC[0x18FD - 0x10BC];
-    bool   m_hornOn;                  // +0x18FD (really: the horn sounds)
-};
 extern CEngineLayerCfg g_engineLayerCfg[3];              // 0x003EC108
 
 
@@ -130,14 +92,14 @@ extern CEngineLayerCfg g_engineLayerCfg[3];              // 0x003EC108
 // the car (this=EBX, racer on the stack).
 void CVehicleAudio::UpdateGearSound(CRacer *racer)
 {
-    const CRacerVA *r = (const CRacerVA *)racer;
-    if (m_prevGear != 0 && m_prevGear != -1 && r->m_gearCount > m_prevGear) {
+    const CRacer *r = racer;
+    if (m_prevGear != 0 && m_prevGear != -1 && r->Damage().gear > m_prevGear) {
         CgsSoundParams params;
         params.m_volume = m_cfg->m_gearVolume;
         params.m_sound = m_gearSound;
-        params.m_x = r->m_soundPos.x;
-        params.m_y = r->m_soundPos.y;
-        params.m_z = r->m_soundPos.z;
+        params.m_x = r->Position().x;
+        params.m_y = r->Position().y;
+        params.m_z = r->Position().z;
         params.m_priority = 4;
         m_gearVoice = g_soundMgr.m_player.Play(&params);
         if (m_gearVoice) {
@@ -145,12 +107,12 @@ void CVehicleAudio::UpdateGearSound(CRacer *racer)
             m_gearVoiceId = m_gearVoice->m_id;
         }
     }
-    m_prevGear = r->m_gearCount;
+    m_prevGear = r->Damage().gear;
     if (m_gearVoice && m_gearVoice->IsPlaying() && m_gearVoice->m_id == m_gearVoiceId) {
         CgsSoundParams params;
-        params.m_x = r->m_soundPos.x;
-        params.m_y = r->m_soundPos.y;
-        params.m_z = r->m_soundPos.z;
+        params.m_x = r->Position().x;
+        params.m_y = r->Position().y;
+        params.m_z = r->Position().z;
         m_gearVoice->SetParams(&params);
         return;
     }
@@ -316,18 +278,6 @@ void CVehicleAudio::FindConfig(CgsID id)
     }
 }
 
-// The racer fields read by CVehicleAudio::UpdateCommon (TODO(merge): game/racers.h's CRacer).
-struct CRacerUC
-{
-    char  pad00[0x10C3];
-    bool  m_boostStart;                       // +0x10C3
-    char  pad10C4[0x11EE - 0x10C4];
-    bool  m_boosting;                       // +0x11EE
-    char  pad11EF[0x1350 - 0x11EF];
-    float m_startTime;                       // +0x1350 the world time at which the race started
-    char  pad1354[0x1920 - 0x1354];
-    int   m_kind;                       // +0x1920
-};
 void UpdateBoostSound(CRacer *racer, CVehicleAudio *va);
 
 // FUNCTION: 0x001372f0
@@ -337,11 +287,11 @@ void CVehicleSound::Update(int a)
 {
     CVehicleAudio *self = (CVehicleAudio *)this;       // the base is a view: the fields live in CVehicleAudio / CVehicleAudioAI
     CRacer *racer = (CRacer *)a;
-    const CRacerUC *r = (const CRacerUC *)racer;
+    const CRacer *r = racer;
     self->m_layers.Update(racer);
     if (1.0f > self->m_boostInGain)
         self->m_boostInGain += g_timeStep * kFifth;
-    if (r->m_boosting) {
+    if (r->progress.boostBar.m_boosting) {
         StartBoostSound(self, racer);
         UpdateBoostSound(racer, self);
         self->m_boostSoundEnd = 0.0f;
@@ -367,41 +317,31 @@ void CVehicleSound::Update(int a)
             self->m_boostSoundEnd = 0.0f;
         }
     }
-    if (r->m_kind == 0 && r->m_boostStart) {
-        if (Abs(r->m_startTime - g_worldTime) < kHundredth) {
+    if (r->progress.kind == RACERKIND_PLAYER && r->Damage().boostStart) {
+        if (Abs(r->progress.startTime - g_worldTime) < kHundredth) {
             self->m_boostSoundEnd = g_worldTime + 1.2f;
             StartBoostSound(self, racer);
         }
     }
-    if (!r->m_boosting)
+    if (!r->progress.boostBar.m_boosting)
         self->m_boostInReady = true;
     CVehicleAudio::UpdateBoostOut(self, racer);
     CVehicleAudio::UpdateHorn(self, racer);
 }
 
-// The racer fields read by 0x137460 and 0x137950 (TODO(merge): game/racers.h's CRacer).
-struct CRacerStart
-{
-    char   pad00[0x40];
-    CVec3f m_pos;                       // +0x40
-    char   pad4C[0x11D4 - 0x4C];
-    float  m_boost;                     // +0x11D4
-    char   pad11D8[0x1920 - 0x11D8];
-    int    m_kind;                      // +0x1920
-};
 
 // FUNCTION: 0x00137460
 // Starts the pair of looped voices of the timed sound (va and racer on the stack, ret 8).
 void __stdcall StartBoostSound(CVehicleAudio *va, CRacer *racer)
 {
-    const CRacerStart *r = (const CRacerStart *)racer;
+    const CRacer *r = racer;
     if (va->m_boostLoopVoice)
         return;
     CSoundParams params;
-    params.m_x = r->m_pos.x;
-    params.m_y = r->m_pos.y;
-    params.m_z = r->m_pos.z;
-    if (r->m_kind == 0) {
+    params.m_x = r->Position().x;
+    params.m_y = r->Position().y;
+    params.m_z = r->Position().z;
+    if (r->progress.kind == RACERKIND_PLAYER) {
         if (g_noFrontEndReturn == 1)
             return;
         va->m_boostFade = 0.0f;
@@ -432,19 +372,19 @@ void __stdcall StartBoostSound(CVehicleAudio *va, CRacer *racer)
 // (kind 0), or plays the AI boost-in sound once (kind 2).
 void __stdcall PlayBoostIn(CRacer *racer, CVehicleAudio *va)
 {
-    const CRacerStart *r = (const CRacerStart *)racer;
+    const CRacer *r = racer;
     CSoundParams params;
-    params.m_x = r->m_pos.x;
-    params.m_y = r->m_pos.y;
-    params.m_z = r->m_pos.z;
+    params.m_x = r->Position().x;
+    params.m_y = r->Position().y;
+    params.m_z = r->Position().z;
     float level;
     if (g_worldTime > va->m_boostSoundEnd)
-        level = r->m_boost / g_boostBarSizes[3];
+        level = r->progress.boostBar.m_fill / g_boostBarSizes[3];
     else
         level = 0.6f;
     params.m_looped = false;
     params.m_sound = va->m_boostInSound;
-    if (r->m_kind == 0) {
+    if (r->progress.kind == RACERKIND_PLAYER) {
         if (level > va->m_boostInGain)
             level = va->m_boostInGain;
         g_engineDuckTime = g_worldTime + kTenth;
@@ -499,7 +439,7 @@ void __stdcall PlayBoostIn(CRacer *racer, CVehicleAudio *va)
             }
         }
         va->m_boostInGain = 0.0f;
-    } else if (r->m_kind == 2) {
+    } else if (r->progress.kind == RACERKIND_NETWORK) {
         if (va->m_boostInReady) {
             params.m_priority = 1;
             params.m_volume = g_aiBoostInVolume;
@@ -514,7 +454,7 @@ void __stdcall PlayBoostIn(CRacer *racer, CVehicleAudio *va)
 // `this` is the racer.
 void CRacerSound::StopBoostSound(CVehicleAudio *va)
 {
-    const CRacerStart *r = (const CRacerStart *)this;
+    const CRacer *r = (const CRacer *)this;
     if (!va->m_boostLoopVoice && !va->m_boostFireVoice)
         return;
     if (va->m_boostLoopVoice) {
@@ -531,12 +471,12 @@ void CRacerSound::StopBoostSound(CVehicleAudio *va)
     }
     va->m_bc = 0;
     CSoundParams params;
-    params.m_x = r->m_pos.x;
-    params.m_y = r->m_pos.y;
-    params.m_z = r->m_pos.z;
+    params.m_x = r->Position().x;
+    params.m_y = r->Position().y;
+    params.m_z = r->Position().z;
     params.m_sound = va->m_boostOutSound;
-    float boost = r->m_boost / g_boostBarSizes[3];
-    if (r->m_kind == 0) {
+    float boost = r->progress.boostBar.m_fill / g_boostBarSizes[3];
+    if (r->progress.kind == RACERKIND_PLAYER) {
         float scaled = boost * 0.25f;
         params.m_volume = scaled + 0.25f;
         params.m_frequency = ((1.0f - boost) * kFifth + kPoint9) * (float)va->m_boostOutSound->m_data->m_sampleRate;
@@ -550,37 +490,26 @@ void CRacerSound::StopBoostSound(CVehicleAudio *va)
         va->m_boostOutId = ((CVoice *)va->m_boostOutVoice)->m_id;
 }
 
-// The racer fields read by 0x137AF0 (TODO(merge): game/racers.h's CRacer).
-struct CRacerBoostVol
-{
-    char  pad00[0x40];
-    CVec3f m_pos;                       // +0x40
-    char  pad4C[0x11D4 - 0x4C];
-    float m_boost;                      // +0x11D4
-    char  pad11D8[0x19BC - 0x11D8];
-    char  m_slot;                       // +0x19BC
-};
-
 // FUNCTION: 0x00137af0
 // Moves the timed voice pair with the car and sets their volumes from the boost level
 // (racer=ECX, va=ESI; the stack frame is realigned for the 16-byte velocity copy).
 void UpdateBoostSound(CRacer *racer, CVehicleAudio *va)
 {
-    const CRacerBoostVol *r = (const CRacerBoostVol *)racer;
+    const CRacer *r = racer;
     if (!va->m_boostLoopVoice)
         return;
     if (va->m_boostFade < 1.0f)
         va->m_boostFade += kTwentieth;
     CSound3DParams params;
     CVec4 vel;
-    vel = g_slotCars[r->m_slot].car->velocity;
+    vel = g_slotCars[r->progress.slot].car->Velocity();
     params.vel.x = vel.x;
     params.vel.y = vel.y;
     params.vel.z = vel.z;
-    params.pos.x = r->m_pos.x;
-    params.pos.y = r->m_pos.y;
-    params.pos.z = r->m_pos.z;
-    float boost = r->m_boost / g_boostBarSizes[3];
+    params.pos.x = r->Position().x;
+    params.pos.y = r->Position().y;
+    params.pos.z = r->Position().z;
+    float boost = r->progress.boostBar.m_fill / g_boostBarSizes[3];
     params.range = ((1.0f - boost) * 0.4f + 0.7f) * (float)va->m_boostLoopSound->m_data->m_sampleRate;
     float v = 0.0f;
     if (!(boost < 0.125f)) {
@@ -633,10 +562,10 @@ void CVehicleAudio::UpdateBoostOut(CVehicleAudio *va, CRacer *racer)
         return;
     }
     CgsSoundParams params;
-    const CRacerVA *r = (const CRacerVA *)racer;
-    params.m_x = r->m_soundPos.x;
-    params.m_y = r->m_soundPos.y;
-    params.m_z = r->m_soundPos.z;
+    const CRacer *r = racer;
+    params.m_x = r->Position().x;
+    params.m_y = r->Position().y;
+    params.m_z = r->Position().z;
     ((CVoice *)va->m_boostOutVoice)->SetParams(&params);
 }
 
@@ -644,12 +573,12 @@ void CVehicleAudio::UpdateBoostOut(CVehicleAudio *va, CRacer *racer)
 // The player's horn: started while it is held, moved with the car, faded out afterwards.
 void CVehicleAudio::UpdateHorn(CVehicleAudio *va, CRacer *racer)
 {
-    const CRacerVA *r = (const CRacerVA *)racer;
-    if (r->m_hornOn) {
+    const CRacer *r = racer;
+    if (r->progress.hornOn) {
         CSoundParams params;
-        params.m_x = r->m_soundPos.x;
-        params.m_y = r->m_soundPos.y;
-        params.m_z = r->m_soundPos.z;
+        params.m_x = r->Position().x;
+        params.m_y = r->Position().y;
+        params.m_z = r->Position().z;
         if (!va->m_hornVoice) {
             params.m_priority = 1;
             params.m_looped = true;
@@ -1069,18 +998,19 @@ bool CEngineLayers::Load()
 // products must be taken into vectors of their own first.
 void CEngineLayers::Update(const CRacer *racer)
 {
-    const CRacerLayers *r = (const CRacerLayers *)racer;
-    bool noKind = r->m_kind == 0;
-    CCarLayers *car = (CCarLayers *)g_slotCars[r->m_slot].car;
-    const void *wheels[2][2] = { { car->m_wheels[3], car->m_wheels[car->m_swap + 1] },
-                                 { car->m_wheels[2], car->m_wheels[car->m_swap] } };
+    const CRacer *r = racer;
+    bool noKind = r->progress.kind == 0;
+    CCarEntity *car = g_slotCars[r->progress.slot].car;
+    // The front and the last wheel of each side.
+    const void *wheels[2][2] = { { &car->m_wheels[1], &car->m_wheels[car->m_numWheels - 1] },
+                                 { &car->m_wheels[0], &car->m_wheels[car->m_numWheels - 2] } };
     CVec4 pos[2];
-    CVec4 right = r->m_right * g_layerScaleB;
-    CVec4 left = r->m_right * g_layerScaleB;
-    pos[0] = Vec4Add(Vec4Add(r->m_pos, right), r->m_forward * g_layerScaleA);
-    pos[1] = Vec4Add(Vec4Sub(r->m_pos, left), r->m_forward * g_layerScaleA);
-    UpdateLayerGroup(wheels[0], this, car->m_speed, &m_voices[0], &pos[0], 1, m_slip, r->m_crashing, noKind, car->m_gear == -1);
-    UpdateLayerGroup(wheels[1], this, car->m_speed, &m_voices[3], &pos[1], 0, &m_slip[2], r->m_crashing, noKind, car->m_gear == -1);
+    CVec4 right = r->Right() * g_layerScaleB;
+    CVec4 left = r->Right() * g_layerScaleB;
+    pos[0] = Vec4Add(Vec4Add(r->Position(), right), r->At() * g_layerScaleA);
+    pos[1] = Vec4Add(Vec4Sub(r->Position(), left), r->At() * g_layerScaleA);
+    UpdateLayerGroup(wheels[0], this, car->m_speed, &m_voices[0], &pos[0], 1, m_slip, r->progress.crashing, noKind, car->m_gearbox.m_gear == -1);
+    UpdateLayerGroup(wheels[1], this, car->m_speed, &m_voices[3], &pos[1], 0, &m_slip[2], r->progress.crashing, noKind, car->m_gearbox.m_gear == -1);
 }
 
 // A point of the one-segment piecewise-linear curves that SideVolume and SidePitch look up at `level`.
@@ -1183,12 +1113,12 @@ void __stdcall UpdateLayerGroup(const void *const *wheels, CEngineLayers *layers
     float level = 0.0f;
     float sign = grounded ? 0.0f - speed : speed;
     for (int w = 0; w < 2; w++) {
-        const SSlotCarWheel *wh = (const SSlotCarWheel *)wheels[w];
+        const CWheelRec *wh = (const CWheelRec *)wheels[w];
         float v;
-        if (wh->touching) {
-            float circumference = wh->radius * 6.2831855f;
-            float turns = wh->spin * 0.15915494f;               // turns a second
-            v = SlipWithSign((sign - turns * circumference) * g_wheelSlipScale[wh->surfaceKind], sign);
+        if (wh->m_onGround) {
+            float circumference = wh->m_radius * 6.2831855f;
+            float turns = wh->m_spinRate * 0.15915494f;               // turns a second
+            v = SlipWithSign((sign - turns * circumference) * g_wheelSlipScale[wh->m_skidState], sign);
         } else {
             v = 0.0f;
         }

@@ -37,6 +37,8 @@
 #include "app/racetask.h"
 #include "core/conv.h"
 #include "gamemodes/memorytable.h"
+#include "physics/vehiclestats.h"
+#include "vehicle/poolcar.h"
 
 // The file's own constants, in the game's order.
 const float krSoundOptionScale = 0.889f;
@@ -58,23 +60,23 @@ int g_aiCarSoundMonitorId = -1;                           // 0x003EC068 reset to
 // FUNCTION: 0x00134ed0
 // Has nothing to do with sounds: gives a traffic car that becomes a crashed car the mass and the
 // suspension of its model. The first two wheels are the front ones.
-void SetTrafficMassAndSuspension(CTrafficBodyView *car, const CTrafficModelStats *params)
+void SetTrafficMassAndSuspension(CPoolCar *car, const CVehicleStats *params)
 {
-    car->m_model = params->m_model;
-    car->m_front[3] = params->m_front[3];
-    car->m_front[2] = params->m_front[1];
-    car->m_front[1] = params->m_front[2];
-    car->m_front[0] = params->m_front[0];
-    car->m_rear[3] = params->m_rear[2];
-    car->m_rear[2] = params->m_rear[0];
-    car->m_rear[1] = params->m_rear[1];
-    car->m_rear[0] = params->m_rear[3];
+    car->m_mass = params->m_springs.mass;
+    car->m_travelFront = params->m_springs.frontSpringLength;
+    car->m_stiffnessFront = params->m_springs.frontSpringForce;
+    car->m_dampingFront = params->m_springs.frontSpringDamping;
+    car->m_attachHeightFront = params->m_springs.frontAttachHeight;
+    car->m_travelRear = params->m_springs.rearSpringLength;
+    car->m_stiffnessRear = params->m_springs.rearSpringForce;
+    car->m_dampingRear = params->m_springs.rearSpringDamping;
+    car->m_attachHeightRear = params->m_springs.rearAttachHeight;
 
     for (int i = 0; i < car->m_numWheels; i++) {
         if (i < 2)
-            car->m_wheels[i].m_param = car->m_front[0];
+            car->m_wheels[i].m_restHeight = car->m_attachHeightFront;
         else
-            car->m_wheels[i].m_param = car->m_rear[0];
+            car->m_wheels[i].m_restHeight = car->m_attachHeightRear;
     }
 }
 

@@ -457,10 +457,6 @@ void ResetCarInSlice(int value, void *carField, CRacer *driver)
 }
 // 0x1204C0: this=EAX, t=XMM0.
 static float g_t1204;
-struct CVehicle
-{
-    void SetForwardSpeed(float t);
-};
 void CVehicle::SetForwardSpeed(float t)
 {
     g_sink = (int)this;

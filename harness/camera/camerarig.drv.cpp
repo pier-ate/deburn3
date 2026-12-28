@@ -26,7 +26,7 @@ void __stdcall NormaliseLook(CMatrix *m) { CONV_STACK(m); g_fsink = m->row[0].x;
 void *volatile g_escape;
 
 // 0x162D70: s in EAX, out on the stack (caller-pop); an 8-aligned frame.
-void SubjectEye(CShotSubject *s, CVec4 *out)
+void SubjectEye(CCarEntity *s, CVec4 *out)
 {
     CONV_STACK(out);
     ALIGN_NEED();
@@ -71,7 +71,7 @@ const CVec4 g_vecZ = CVec4(_mm_set_ps(0, 1, 0, 0));         // 0x003F8130
 CVec4 g_vecOrigin;                                          // 0x004A1F70
 volatile int g_sink2, g_sink3;
 // 0x162EF0: this in ESI (forwarded to Emit), s in EAX; an 8-aligned frame.
-void CCamCtl::Select(CShotSubject *s)
+void CCamCtl::Select(CCarEntity *s)
 {
     ALIGN_NEED();
     g_sink = (int)s;
@@ -80,7 +80,7 @@ void CCamCtl::Select(CShotSubject *s)
     g_sink3 = ((int *)this)[1];
 }
 // 0x1633F0: o in EAX, ctx in ESI, hidden return slot on the stack, caller-pop; an 8-aligned frame.
-unsigned NearestPointOnRoad(CRacerRoadPlace *o, unsigned arg, CWorldPos *ctx)
+unsigned NearestPointOnRoad(CRacer *o, unsigned arg, CWorldPos *ctx)
 {
     CONV_STACK(arg);
     ALIGN_NEED();

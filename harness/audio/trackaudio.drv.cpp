@@ -99,7 +99,7 @@ __declspec(noinline) void HudCueCaller(CCarEntity *car, float t)
     memcpy(&x, &t, 4);
     g_trackAudio.PlayGlassWindscreen(&car->m_matrix->row[3], x, false);
 }
-// 0x14d293 (CTrackCar::PlayWorldContact): pos=EAX, this=ECX, t=XMM0 (t * 10).
+// 0x14d293 (CCarEntity::PlayWorldContact): pos=EAX, this=ECX, t=XMM0 (t * 10).
 __declspec(noinline) void CueCaller(CCarEntity *car, float t)
 {
     g_trackAudio.PlayWorldNudge(&car->m_matrix->row[3], t * 10.0f);
@@ -119,7 +119,7 @@ extern "C" __declspec(dllexport) void HarnessEntry(CTrackAudio *ta, CSoundMgr *m
     g_trackAudio.PlayPayloadHit(car, *(float *)((char *)car + 0x194));   // 0x183b1c: xmm0 = [car+0x194]; push car; mov eax,0x40F270
     g_trackAudio.DealWithObjectObjectCollision(g_cue);                        // 0x183e98: mov ecx,esi; mov eax,0x40F270
     FadeCaller(car, t, type != 0);
-    ((CTrackCar *)car)->PlayWorldContact(&g_trackAudio, t);      // 0x185cc8: push t; push 0x40F270; mov esi,car
+    car->PlayWorldContact(&g_trackAudio, t);      // 0x185cc8: push t; push 0x40F270; mov esi,car
     ta->SelectTrackIndex();                                      // 0x14bf29: mov ebx,ebp
     ta->UpdateRadiatorSteam();                                      // 0x14cc5e (this=ESI)
     ta->UpdateFireLoop();                                      // 0x14cc63 (this=ESI)

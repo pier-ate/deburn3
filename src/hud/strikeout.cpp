@@ -261,10 +261,9 @@ void StrikePipDrawNear(CHudSprite *spr, void *vctx)
 extern int            g_strikePipLayers[];     // 0x004608F0 (indexed by type)
 
 // The score text's draw context (the sprite's +0x20 block; +0x2C/+0x30 are CStrikeText's timer and scale).
-struct CStrikeFontView { int m_pad00; C2DTexture *texture; };   // the front of a CFont (render/eatrax.h)
 struct CStrikeTextCtx
 {
-    CStrikeFontView *font;              // +0x00
+    CFont *font;                        // +0x00
     const unsigned short *text;         // +0x04
     float  invWidth;                    // +0x08
     float  timer;                       // +0x0C
@@ -283,7 +282,7 @@ void StrikeScoreDraw(CHudSprite *vspr, void *vctx)
         return;
     CVec4 col(_mm_setzero_ps());
     col.w = spr->colour.w;
-    C2DTexture *tex = ctx->font->texture;
+    C2DTexture *tex = (C2DTexture *)ctx->font->texture;
     Set2DTexture(tex);
     CVec2 off(spr->size.x * (krDigitRingShare * ctx->invWidth), spr->size.y * krDigitRingShare);
     Draw2DRects((const C2DColour *)&col, &off, g_2dCorners, n, g_2dUVs);

@@ -1,5 +1,5 @@
 // The AI planner's steering: whether a computer driver steers for its target or just cruises on. Names are placeholders.
-// The planner is CAIDriver+0x1A00 (include/ai/aiplanner.h); its m_racer is the racer it drives.
+// The planner is CRacer+0x1A00 (include/ai/aiplanner.h); its m_racer is the racer it drives.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -64,51 +64,41 @@ bool CAIPlanner::InitSteering()
     m_ignoreAvoidSpeed = false;
     if (!Prepare())
         return false;
-    if (((CB3AIAvoidance *)&m_lanes)->Prepare()) {
+    if (Avoidance().Prepare()) {
         return true;
     }
     return false;
 }
 
-// The planner fields UpdateSteering reads that ai/aiplanner.h does not name yet.
-struct CAIPlannerSteerView
-{
-    char           pad000[0x1D4];
-    CAISegHolder  *m_seg;               // +0x1D4 the lane
-    short          m_node;               // +0x1D8
-    char           pad1DA[0x75E - 0x1DA];
-    unsigned char  m_bestChannel;               // +0x75E
-};
-
 // The next three wrappers must stay: written directly in UpdateSteering, the calls change the convention of functions
 // further down (AddSpan 0x16F400, CalcRiskOfPosition 0x16FB50).
 static __forceinline void SteeringUpdateAvoidance(CB3AIAvoidance *a) { a->Update(); }
 // The risk at a position of a lane.
-static inline int RiskAt(CB3AIAvoidanceMap *map, CAISegHolder *lane, unsigned short seg, const CVec4 *pos,
+static inline int RiskAt(CB3AIAvoidanceMap *map, CRoadSeg *lane, unsigned short seg, const CVec4 *pos,
                          float *a, float *b, float *c)
 {
     return map->CalcRiskOfPosition(lane, seg, pos, a, b, c);
 }
 // The risk along the racer's path.
-static __forceinline int RiskAlong(CB3AIAvoidanceMap *map, CAIPlannerSteerView *view, char *racer,
+static __forceinline int RiskAlong(CB3AIAvoidanceMap *map, CAIPlanner *planner, CRacer *racer,
                                    float *a, float *b, float *c)
 {
-    return map->CalcRiskOfPosition(view->m_seg, view->m_node,
-                                   (const CVec4 *)&(const CVec4Raw &)((CAIPathState *)(racer + 0x1A10))->GetTargetPosition(),
+    return map->CalcRiskOfPosition(planner->m_seg, planner->m_node,
+                                   (const CVec4 *)&(const CVec4Raw &)racer->progress.Planner().m_spline.GetTargetPosition(),
                                    a, b, c);
 }
 
 // FUNCTION: 0x0016aac0
 // Updates the target, the avoidance map and the heading, then decides between steering at the target and
-// cruising: the risk at the car's road position (or, for a racer with +0x1B61 set, along its path direction;
-// else at the planner's own point +0x200) is compared with the tuned thresholds, less what the planner already
-// accounts for (+0x740..+0x74C, or the map's per-channel risk).
+// cruising: the risk at the car's road position (or, while the path is diverted, along the path; else at the planner's
+// m_targetPoint) is compared with the tuned thresholds, less what the planner already accounts for (m_leftRisk .. m_rightRiskSum,
+// or the map's per-channel risk).
 void CAIPlanner::UpdateSteering(bool keep)
 {
     CONV_STACK_THIS();
     UpdateTarget();
-    CB3AIAvoidanceMap *map = (CB3AIAvoidanceMap *)&m_lanes;
-    SteeringUpdateAvoidance((CB3AIAvoidance *)&m_lanes);
+    CB3AIAvoidanceMap *map = &Avoidance();
+    SteeringUpdateAvoidance(&Avoidance());
     if (m_ignoreAvoidSpeed)
         m_speedLimit = m_roadSpeed;
     else
@@ -124,14 +114,13 @@ void CAIPlanner::UpdateSteering(bool keep)
         TargetSteering();
         return;
     }
-    CAIPlannerSteerView *view = (CAIPlannerSteerView *)this;
     float a, b, c;
     float x, y;
     {
-        CAIAvoidRacer *racer = (CAIAvoidRacer *)m_racer;
-        const CMatrix *m = racer->m_car->m_matrix;
+        CRacer *racer = m_racer;
+        const CMatrix *m = racer->progress.car->m_matrix;
         CVec4 here = m->row[3];
-        RiskAt(map, racer->m_lane, racer->m_seg, &here, &a, &b, &c);
+        RiskAt(map, racer->progress.roadSegment, racer->progress.roadNode, &here, &a, &b, &c);
     }
     if (corner ? c > g_aiTuning.m_currentCornerRiskThreshold : c > g_aiTuning.m_currentRiskThreshold) {
         m_steering = false;
@@ -140,12 +129,12 @@ void CAIPlanner::UpdateSteering(bool keep)
         m_steerDist = m_cruiseDist;
         return;
     }
-    if (((CAIAvoidRacer *)m_racer)->m_diverted) {
-        RiskAlong(map, view, (char *)m_racer, &a, &b, &c);
+    if (m_racer->progress.Planner().m_spline.m_diverted) {
+        RiskAlong(map, this, m_racer, &a, &b, &c);
         x = a * 0.5f;
         y = b * 0.5f;
     } else {
-        RiskAt(map, view->m_seg, m_targetNode, &m_targetPoint, &a, &b, &c);
+        RiskAt(map, m_seg, m_targetNode, &m_targetPoint, &a, &b, &c);
         y = b;
         x = a;
     }
@@ -181,7 +170,7 @@ void CAIPlanner::UpdateSteering(bool keep)
             y -= m_rightRiskSum;
     } else {
         float sideA, sideB, sideC;
-        map->GetChannelRisk(view->m_bestChannel, &sideA, &sideB, &sideC);
+        map->GetChannelRisk(Avoidance().m_leftChannel, &sideA, &sideB, &sideC);
         if (corner)
             x -= sideA;
         else
@@ -227,16 +216,16 @@ void CAIPlanner::TargetSteering()
     m_steering = true;
     CVec4 *dir = &m_steerDir;
     if (m_aimAtTarget) {
-        *dir = Vec4Sub(m_target, m_driver->m_pos);
+        *dir = Vec4Sub(m_target, m_driver->Position());
         float dist = dir->NormaliseLength();
-        float speed = m_driver->m_car->m_speed;
+        float speed = m_driver->progress.car->m_speed;
         if (speed > 1.0f) {
             m_steerDist = dist / speed;
             return;
         }
         m_steerDist = dist;
     } else {
-        m_steerDist = m_path.Direction(&m_steerDir);
+        m_steerDist = m_spline.Direction(&m_steerDir);
     }
 }
 
@@ -251,7 +240,7 @@ void CAIPlanner::UpdateAheadOfPlayer()
     }
     CRacer *racer = m_racer;
     if (racer != &g_raceState.racerPool[0]) {
-        CCarEntity *car = AIOwner(racer)->m_car;
+        CCarEntity *car = racer->progress.car;
         if (car == 0 || !car->m_fullPhysics) {
             float player = g_raceState.racerPool[0].progress.LapDistance();
             if (player > racer->progress.LapDistance())
@@ -265,8 +254,8 @@ void CAIPlanner::UpdateAheadOfPlayer()
 }
 
 // FUNCTION: 0x0016af10
-// Picks the chased racer (m_chasedRacer) as the attack target when they are each other's targets, this
-// racer is in attack mode (+0x2450), or the target goes at least 100 mph.
+// Picks the chased racer (m_chasedRacer) as the attack target when one of the two rubs along the other, this
+// racer is in attack mode, or the target goes at least 100 mph.
 void CAIPlanner::UpdateAttack()
 {
     m_attackMode = 0;
@@ -276,13 +265,13 @@ void CAIPlanner::UpdateAttack()
                 return;
             int slot = m_chasedRacer->progress.slot;
             CCarEntity *car = (CCarEntity *)g_racerSlots[slot].m_object;
-            int attacking = AIOwner(m_racer)->m_attackMode;
+            int attacking = m_racer->progress.attackMode;
             if (attacking == 0) {
-                if (attacking == 0 && AIOwner(m_chasedRacer)->m_boosting)
+                if (attacking == 0 && m_chasedRacer->progress.boostBar.m_boosting)
                     return;
             }
-            if (slot != AIOwner(m_racer)->m_target) {
-                if (m_racer->progress.slot != AIOwner(m_chasedRacer)->m_target) {
+            if (slot != m_racer->progress.rubbingSlot) {
+                if (m_racer->progress.slot != m_chasedRacer->progress.rubbingSlot) {
                     if (attacking == 0) {
                         if (car->m_speed * kMpsToMph < kHundred) {
                             return;

@@ -76,7 +76,7 @@ extern "C" __declspec(dllexport) void HarnessEntry(CCrashProp *p, CCrashRecords 
 static volatile float s_kPartAxisY[4]; extern const CVec4F kPartAxisY(s_kPartAxisY[0], s_kPartAxisY[1], s_kPartAxisY[2], s_kPartAxisY[3]);  // 0x0040ADF0
 CPartVec3 *volatile g_velArg;
 float g_limitArg;
-extern "C" __declspec(dllexport) void HarnessEntry2(SCrashCar *car, int u, bool noNet)
+extern "C" __declspec(dllexport) void HarnessEntry2(CPoolCar *car, int u, bool noNet)
 {
     car->ExplodeVehicle(g_velArg, u, g_limitArg, noNet);
 }
@@ -122,7 +122,7 @@ extern "C" __declspec(dllexport) void HarnessEntry5(CRecordTable *tbl)
 extern float g_flowTune[];     // 0x0041A4B0
 #define g_trafficCarIds IN_OBJECT(g_world, 0x39170, CgsID (*)[64])  // 0x00647B70
 void *volatile harness_escape_p313[] = { g_trafficCarIds };
-static CFlowCarView *volatile g_flowCar;
+static CPoolCar *volatile g_flowCar;
 static CFlowMark *volatile g_flowMark;
 static CRandom *volatile g_flowRng;
 static volatile float g_flowDt;

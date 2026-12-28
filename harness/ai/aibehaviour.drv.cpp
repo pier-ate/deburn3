@@ -37,7 +37,7 @@ volatile int g_sink;
 volatile float g_fsink;
 
 // 0x1716D0: a in EAX, b in ECX, result XMM0.
-float CarGapOther(const CCarEntity *a, const CCarEntity *b)
+float CarGapOther(const CRacer *a, const CRacer *b)
 {
     g_sink = (int)a;
     g_sink = (int)b;

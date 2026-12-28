@@ -1,7 +1,7 @@
-// CCarFields: the data every car has, from +0x10 up to the part that depends on who drives it (+0x1550). CVehicle
-// (vehicle/vehiclesim.h), CPlayerCar (vehicle/playercar.h) and CCarView (traffic/carview.h) are this block behind a
+// CCarFields: the data every car has, from +0x10 up to the part that depends on who drives it (+0x1550). CCarEntity
+// (vehicle/carentity.h) with CVehicle (vehicle/vehiclesim.h), and CPlayerCar (vehicle/playercar.h), are this block behind a
 // table pointer. The table pointer cannot be in the same class: the 16-aligned members would move.
-// SCarBody (physics/cardamage.h) and CCarEntity (vehicle/carentity.h) are other views of the same object.
+// SCarBody (physics/cardamage.h) and CCarView (traffic/carview.h) are other views of the same object.
 #ifndef VEHICLE_CARFIELDS_H
 #define VEHICLE_CARFIELDS_H
 
@@ -93,12 +93,12 @@ enum EWheelSkid
     WHEEL_REPLAY = 6                    // a slam shakes the drawn car (CRaceProgress::atReplayPlace)
 };
 
-// The car's data. CBefore is what lies in front of it: CCarVtbl, or nothing (CCarFields) for a class with virtual
-// functions, whose table pointer the compiler puts there. A template and not two bases of CVehicle, because pointers to
+// The data that a driven car and the wreck of a traffic car (vehicle/poolcar.h) share. CBefore is what lies in front of it:
+// CCarVtbl, or nothing (CCarFields) for a class with virtual functions, whose table pointer the compiler puts there. A template and not two bases of CVehicle, because pointers to
 // the member functions of a class with two bases take 8 bytes, and the cars' tables (vehicle/cartables.h) hold 4.
 struct CNoCarVtbl {};
 template <class CBefore>
-struct CCarFieldsAfter : public CBefore
+struct CBodyFieldsAfter : public CBefore
 {
     CMat3         m_invInertiaBody; // +0x10 inverse inertia along the car's own axes
     CMat3         m_invInertia;     // +0x40 the same along the world's axes
@@ -110,8 +110,7 @@ struct CCarFieldsAfter : public CBefore
     CVec4         m_direction;             // +0xC0 the velocity's direction
     CVec4         m_angVelocity;             // +0xD0
     CVec4         m_angMomentum;             // +0xE0
-    // The names of these four are crossed: Integrate multiplies the first two by the time step, so they are a force and a
-    // torque; the other two change the momentum at once, so they are impulses.
+    // Summed up over a frame: Integrate multiplies the first two by the time step, the impulses change the momentum at once.
     CVec4         m_force;        // +0xF0
     CVec4         m_torque;     // +0x100
     CVec4         m_impulse;          // +0x110
@@ -188,6 +187,27 @@ struct CCarFieldsAfter : public CBefore
     unsigned char m_collisionOff;      // +0x1353
     signed char   m_settleFrames;   // +0x1354
     char          pad1355[0x1360 - 0x1355];
+
+    // Velocity and speed as one vector: the members are four floats, because some functions must see them so.
+    CVec4       &Velocity() { return *(CVec4 *)&m_velocityX; }
+    const CVec4 &Velocity() const { return *(const CVec4 *)&m_velocityX; }
+    const CMatrix &Matrix() const { return *m_matrix; }     // must be used in 0x115130
+
+    void ZeroForces()
+    {
+        m_force = CVec4(_mm_setzero_ps());
+        m_torque = CVec4(_mm_setzero_ps());
+        m_impulse = CVec4(_mm_setzero_ps());
+        m_angImpulse = CVec4(_mm_setzero_ps());
+        m_pushOut = CVec4(_mm_setzero_ps());
+    }
+};
+typedef char CheckSize_CBodyFieldsAfter[sizeof(CBodyFieldsAfter<CCarVtbl>) == 0x1360 ? 1 : -1];
+
+// The data of a car that somebody drives: the part above and the driving.
+template <class CBefore>
+struct CCarFieldsAfter : public CBodyFieldsAfter<CBefore>
+{
     // Copied from the car's tuning record by CopyTuning (0x134710); see physics/vehicletuning.h.
     float         m_dragCoef;               // +0x1360
     float         m_downforceCoef;          // +0x1364
@@ -272,20 +292,8 @@ struct CCarFieldsAfter : public CBefore
     char          m_usedRamp;           // +0x1540 touched a surface of type 0x26
     char          pad1541[0x1550 - 0x1541];
 
-    // Velocity and speed as one vector: the members are four floats, because some functions must see them so.
-    CVec4       &Velocity() { return *(CVec4 *)&m_velocityX; }
-    const CVec4 &Velocity() const { return *(const CVec4 *)&m_velocityX; }
     // The controls, m_buttons to m_1418, as one object (vehicle/carcontrols.h).
     struct CCarControls &Controls() { return *(struct CCarControls *)&m_buttons; }
-
-    void ZeroForces()
-    {
-        m_force = CVec4(_mm_setzero_ps());
-        m_torque = CVec4(_mm_setzero_ps());
-        m_impulse = CVec4(_mm_setzero_ps());
-        m_angImpulse = CVec4(_mm_setzero_ps());
-        m_pushOut = CVec4(_mm_setzero_ps());
-    }
 };
 typedef CCarFieldsAfter<CNoCarVtbl> CCarFields;
 typedef char CheckSize_CCarFieldsVtbl[sizeof(CCarFieldsAfter<CCarVtbl>) == 0x1550 ? 1 : -1];

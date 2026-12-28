@@ -62,7 +62,7 @@ struct CNetRaceCar
 #include <math.h>
 
 // FUNCTION: 0x0001a8f0 ?GetPlayerCar@CCarMgr@@
-HEADER_INLINE(CPlayerCar *CCarMgr::GetPlayerCar(int player))
+HEADER_INLINE(CVehicle *CCarMgr::GetPlayerCar(int player))
 
 // FUNCTION: 0x0001a910
 void CB3OnlineStage::Construct()

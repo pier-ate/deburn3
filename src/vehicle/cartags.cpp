@@ -40,6 +40,8 @@ const float krTagFullScale    = 1.25f;
 #include "game/racers.h"
 #include "vehicle/raceresults.h"
 #include "audio/sound3d.h"
+#include "vehicle/poolcar.h"
+#include "vehicle/carentity.h"
 #include "cg1/viewcamera.h"
 #include "app/racetask.h"
 #include "gamemodes/gamemode.h"
@@ -108,23 +110,6 @@ void __stdcall DrawTagSprite(CVec4 *pos, void *tags, unsigned short *text, int a
 // expanded.
 inline __declspec(noinline) float ResultLengthOf(const CVec4 &v) { return v.Length(); }
 
-// A racer as the tags read it (a CRacer: progress block at +0x10D0).
-struct CResultRacer
-{
-    char          pad0000[0x10D0];
-    CRaceProgress progress;             // +0x10D0 (rank at +0x10D0, finished at +0x1170, slot at +0x19BC)
-};
-// What the tags read of a racer's car: world matrix (row 3 = position) and the top of its body.
-struct CResultCarPart { char pad00[0xE84]; float m_boxMaxY; };
-struct CResultCarDef  { char pad00[0x40]; CResultCarPart *m_model; };
-struct CResultCar
-{
-    char           pad000[0x204];
-    CMatrix       *m_matrix;            // +0x204
-    char           pad208[0xCC0 - 0x208];
-    CResultCarDef *m_definition;               // +0xCC0
-};
-
 // FUNCTION: 0x0018ea50
 // Draws a tag with the place in the race above every other racer's car, as local racer `view` sees them, while that one is
 // neither crashing nor out of the race. Sorts the cars by their distance from the camera and draws the nearest last. The place
@@ -133,7 +118,7 @@ void __stdcall DrawResultTags(CRaceResults *results, int view)
 {
     bool begun = false;
     if (results->modeValue && g_session != &g_tracker) {
-        CResultRacer *self = (CResultRacer *)&g_raceState.racerPool[view];
+        CRacer *self = &g_raceState.racerPool[view];
         int selfSlot = self->progress.slot;
         if (!self->progress.crashing && !self->progress.finishReason) {
             int n = g_raceState.numRacers;
@@ -143,7 +128,7 @@ void __stdcall DrawResultTags(CRaceResults *results, int view)
             int order[kMaxRacers];
             for (int i = 0; i < n; i++) {
                 order[i] = -1;          // must be set in this loop, not in one of its own
-                CResultCar *car = (CResultCar *)g_slotCars[i].car;
+                CCarEntity *car = (CCarEntity *)g_slotCars[i].car;
                 float d;
                 if (car) {
                     CVec4 p = car->m_matrix->row[3];
@@ -171,7 +156,7 @@ void __stdcall DrawResultTags(CRaceResults *results, int view)
                 int idx = order[s];
                 if (idx < 0 || idx == selfSlot)
                     continue;
-                CResultRacer *other = (CResultRacer *)g_raceState.racers[idx];
+                CRacer *other = g_raceState.racers[idx];
                 if (other->progress.crashing)
                     continue;
                 int place;
@@ -179,7 +164,7 @@ void __stdcall DrawResultTags(CRaceResults *results, int view)
                 if (mode && mode->IsRoadRage()) {
                     place = 0;
                     for (int j = 0; j < n; j++) {
-                        CResultRacer *r = (CResultRacer *)g_raceState.racers[j];
+                        CRacer *r = g_raceState.racers[j];
                         if (r != other && r->progress.IsAheadOf(&other->progress) && !r->progress.finished)
                             place++;
                     }
@@ -188,9 +173,9 @@ void __stdcall DrawResultTags(CRaceResults *results, int view)
                 }
                 if (place < 0 || place >= n)
                     continue;
-                CResultCar *car = (CResultCar *)g_slotCars[idx].car;
+                CCarEntity *car = (CCarEntity *)g_slotCars[idx].car;
                 CVec4 pos = car->m_matrix->row[3];
-                pos.y = car->m_definition->m_model->m_boxMaxY + pos.y;
+                pos.y = car->m_def->model->anchorA.y + pos.y;       // the top of its body
                 if (!begun) {
                     begun = true;
                     HudBeginBatch();
@@ -238,23 +223,6 @@ void __stdcall DrawHudCarTags(void *arg)
 }
 
 // ---- 0x18EF10 ----
-// What DrawTag reads of the car (CCarEntity's layout, vehicle/carentity.h, plus fields it lacks).
-struct CTagHeightSrc { char pad00[0xE84]; float m_boxMaxY; };       // the object at (car+0xCC0)->+0x40
-struct CTagHeightHolder { char pad00[0x40]; CTagHeightSrc *m_model; };
-struct CTagRacerId { char pad00[0x1970]; CgsID m_carId; };       // the racer's car id
-struct CHudCarView
-{
-    char              pad000[0x204];
-    CMatrix          *m_matrix;         // +0x204 world matrix (row 3 = position)
-    char              pad208[0x215 - 0x208];
-    char              m_control;        // +0x215 1 = a local player's car
-    char              pad216[0xCC0 - 0x216];
-    CTagHeightHolder *m_definition;            // +0xCC0
-    char              padCC4[0x13F4 - 0xCC4];
-    CTagRacerId      *m_racer;          // +0x13F4
-    char              pad13F8[0x242A - 0x13F8];
-    unsigned char     m_traffic;        // +0x242A traffic model index
-};
 #define g_trafficCarIds IN_OBJECT(g_world, 0x39170, CgsID (*)[])  // 0x00647B70 (vehicledamage.cpp)
 extern const int g_hudCarText[];        // 0x003A00C8 text ids of the player cars' tag names (per car)
 extern const int g_hudTrafficText[];    // 0x003A0970 text ids of the traffic models' tag names
@@ -278,20 +246,20 @@ typedef char CheckSize_CTagTexts[offsetof(CTagTexts, text) == 0x24 ? 1 : -1];
 void CHudCar::DrawTag(int idx, void *tags, int money, float scale, bool flag)
 {
     CONV_STACK(money);
-    CHudCarView *car = (CHudCarView *)this;
-    CTagHeightHolder *h = car->m_definition;
+    CCarEntity *car = (CCarEntity *)this;       // or a wreck, a CPoolCar
+    SCarDefinition *h = car->m_def;
     CVec4 pos;
-    g_hudTagHeight = h->m_model->m_boxMaxY;
+    g_hudTagHeight = h->model->anchorA.y;
     pos = car->m_matrix->row[3];
-    pos.y += h->m_model->m_boxMaxY;
+    pos.y += h->model->anchorA.y;
     unsigned short *text = ((CTagTexts *)tags)->text[idx];
     FormatMoney(text, money);
     int nameId;
-    if (car->m_control == 1) {
-        int i = FindCarIndex(car->m_racer->m_carId);
+    if (car->m_driverKind == 1) {
+        int i = FindCarIndex(car->m_racer->progress.CarId());
         nameId = i > -1 ? g_hudCarText[i] : 0x4E9;
     } else {
-        int i = FindTrafficIndex(g_trafficCarIds[car->m_traffic]);
+        int i = FindTrafficIndex(g_trafficCarIds[((CPoolCar *)car)->m_modelIndex]);
         nameId = i > -1 ? g_hudTrafficText[i] : 0x4E9;
     }
     const unsigned short *s = g_textBank->strings[nameId];

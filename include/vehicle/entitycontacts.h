@@ -24,15 +24,6 @@ float SegmentSegmentDistance(const CVec2 *p, const CVec2 *q, float *tA, float *t
 void InitCrashSlot(CEntitySlot *slot);                  // 0x00114270 (slot=EAX)
 void LinkSlot(CEntityTable *table, int index);          // 0x00111AC0 (table=EAX, index=ECX)
 
-// What InduceTrafficVehicleCrash (0x111750) reads of its two cars: of the traffic car its entity slot, of the car that
-// hits it the racer whose crash it belongs to. Neither is a racer.
-struct CSlotRacer
-{
-    char         pad000[0x16C];
-    CEntitySlot *m_slot;                // +0x16C
-    char         pad170[0x218 - 0x170];
-    signed char  m_racerIndex;                 // +0x218
-};
 // One record per crashed traffic car (12 bytes each, at 0x0064AF64), here with the car that crashed it.
 struct CSlotPair
 {
@@ -43,9 +34,8 @@ struct CSlotPair
     char    pad07[5];
 };
 #define g_slotPairs IN_OBJECT(g_world, 0x3c564, CSlotPair (*)[])  // 0x0064AF64
-struct CPairFlowCar { char pad00[0x116B]; char m_crashSteering; char pad116C[0x2428 - 0x116C]; char m_isTrailer; };   // +0x116B, +0x2428
-struct CFlowCar;                        // race/flowrecord.h
-#define g_flowCars IN_OBJECT(g_world, 0x123490, CFlowCar *(*)[])  // 0x00731E90 (seen through CPairFlowCar here)
+struct CPoolCar;                        // vehicle/poolcar.h
+#define g_flowCars IN_OBJECT(g_world, 0x123490, CPoolCar *(*)[])  // 0x00731E90
 
 void UnlinkSlot(CEntityTable *table, int index);        // 0x00111BD0 (table=EDX, index=EDI)
 
@@ -88,28 +78,15 @@ struct CRaceProgress;
 // 0x00197A20 (progress=EDI): src/score/score.cpp.
 void HandlePropHit(CRaceProgress *p);
 
-// The entity table seen by the proximity scan (0x00114E60): the 0x70 bytes before the slots hold, per racer,
-// a list of up to 16 crashed traffic cars near the racer's car, and a count; the crashed cars are an array at +0xE6B80.
-struct CProxObject { char pad00[0x204]; const CMatrix *model; };    // +0x204
-struct CProximityTable
-{
-    unsigned char list[6][16];          // 0x00 nearby object indices per racer
-    unsigned char count[16];            // 0x60 how many of those are filled
-    CEntitySlot   slots[1];             // 0x70 (the slot's model is the racer car's matrix)
-    char          pad100[0xE6B80 - 0x70 - sizeof(CEntitySlot)];
-    CProxObject  *objects[64];          // 0xE6B80
-    char          pad[0xE6C8C - 0xE6B80 - sizeof(CProxObject *[64])];
-    int           objectCount;          // 0xE6C8C
-};
+struct CVehicleBank;                    // the whole entity table with its pools (src/vehicle/entitytable.cpp)
 // 0x00114E60 (table=ESI): lists, for each racer, the crashed traffic cars closer than 16 m.
-void BuildNearLists(CProximityTable *table);
+void BuildNearLists(CVehicleBank *table);
 
 // qsort comparator (0x00110AD0, stack arguments, caller-pop). Despite the name the order is ascending.
 int __cdecl CompareFloatsAscending(const float *a, const float *b);
 
-struct CPoolTableView;
 // 0x00111140 (table=EAX): calls slot 1 (Release) of every object in the table's six pools.
-void ReleasePools(CPoolTableView *table);
+void ReleasePools(CVehicleBank *table);
 
 // 0x00114610 (a=EDI, b=ESI): whether two entity slots may interact.
 bool CanSlotsInteract(const CEntitySlot *a, const CEntitySlot *b);

@@ -1,4 +1,4 @@
-// Menu-flow state of the list of games to join (CB3OnlineJoinGameState; screen CB3OnlineJoinGamePageStorage).
+// Menu-flow state of the list of games to join (CB3OnlineJoinGameState; screen CB3OnlineJoinGamePage).
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"

@@ -100,7 +100,7 @@ void CLobbyFlowState::RejoinResult(int result)
     }
 }
 
-CgsID PickRandomTrackB();                               // 0x9AC40 (CB3OnlineGameOptionsPageStorage)
+CgsID PickRandomTrackB();                               // 0x9AC40 (CB3OnlineGameOptionsPage)
 CgsID __stdcall PickRandomTrackInRegion(int region);    // 0x9ADB0
 
 // Opens the lobby screen on the joined game's parameters. OnMessage must have it in each of its three arms.

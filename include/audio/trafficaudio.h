@@ -9,7 +9,7 @@
 #include "assets/idlist.h"
 #include "core/vec4.h"
 
-struct CSlotCar;                        // audio/sound3d.h
+struct CPoolCar;                        // vehicle/poolcar.h
 struct CB3TrafficVehicle;               // traffic/trafficcar.h
 
 // A bank of sounds from a wave dictionary (0xC8 bytes; CVehicleSoundBanks +0x08 and the first
@@ -70,7 +70,7 @@ struct CAmbientLoop
     void Update();                      // 0x00142690 (this=EAX): per-frame step of an active loop
     void UpdateSkid();                  // 0x00142E70 (this=EAX): fades the skid level and re-applies pitch, volume and position to the voice at +0x18
 
-    CSlotCar     *m_owner;              // +0x00 the car that slides or crashes (0: the loop is free)
+    CPoolCar     *m_owner;              // +0x00 the wreck that slides (0: the loop is free)
     int           m_framesLeft;         // +0x04 set to 5 by every report of the slide
     void         *m_skidBank;           // +0x08
     CSound       *m_skidSmall1;         // +0x0C

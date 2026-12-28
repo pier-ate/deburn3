@@ -41,21 +41,11 @@ struct CCrashRecords { char pad00[0x130]; CCrashRecord rec[1]; };
 void StopRaceCarCrashing(int index, CCrashRecords *records);
 
 
-// The part-state block a vehicle points to at +0xCC4 (CVehicle::m_damage): a target position, its
-// time stamp and flag bytes.
+// Three floats, copied as whole numbers.
 struct CPartVec3 { int x, y, z; };
-struct CPartState
-{
-    char          pad000[0x1000];
-    CPartVec3        m_target;             // +0x1000
-    float         m_targetTime;         // +0x100C
-    char          pad1010[4];
-    unsigned char m_mode;               // +0x1014
-    unsigned char m_flags;              // +0x1015
-    unsigned char m_dirty;              // +0x1016
-};
 struct CVehicle;
-// 0x10E610 (target=ECX, car=EDX): stores the target and stamps the part state as changed.
+struct CPoolCar;                        // vehicle/poolcar.h
+// 0x10E610 (target=ECX, car=EDX): stores the target in the car's SCarDamage (partTarget) and marks the damage as changed.
 void SetPartTarget(const CPartVec3 *target, CVehicle *car);
 
 // An object with a vtable whose slot 2 (+8) the 0x10E580 reset calls with (index, 0).
@@ -97,31 +87,6 @@ void __stdcall UpdateCrashingRaceCar(int index, CRecordTable *table, int unused,
 // 0x0010D9E0 (box=EAX, quadrant=EDX, edge=ESI, point on the stack, ret 4): where a point lies in a two-corner box.
 void __stdcall FindBoxSide(const CVec4 *pt, const CVec4 *box, int *quadrant, int *edge);
 
-// 0x10EC10's car view (src/vehicle/crashprops.cpp): +0x2424 the towed car, +0x2428 its flag.
-struct CSlotCar;
-struct SCrashCar
-{
-    char          pad000[0xB0];
-    CVec4         m_velocity;           // +0xB0 (w = speed)
-    char          pad0C0[0x204 - 0xC0];
-    CMatrix      *m_matrix;             // +0x204
-    char          pad208[0x210 - 0x208];
-    unsigned char m_crashed;            // +0x210
-    char          pad211[0x1446 - 0x211];
-    unsigned char m_boostStart;         // +0x1446
-    char          pad1447[0x1524 - 0x1447];
-    int           m_powerslide;         // +0x1524
-    unsigned char m_goodStart;          // +0x1528
-    char          pad1529[0x2424 - 0x1529];
-    CSlotCar     *m_towed;              // +0x2424
-    char          m_isTrailer;               // +0x2428
-    unsigned char m_driver;               // +0x2429 its driver in g_trafficDrivers
-    char          pad242A;
-    signed char   m_ownerSlot;          // +0x242B the slot of the player whose crash moves this traffic car
-
-    void ExplodeVehicle(const CPartVec3 *vel, int unused, float limit, bool noNet);
-};
-
 // 0x0010C3B0 (a=EAX, b=ECX, axis on the stack): angle in degrees from a to b about axis, 0..360.
 float SignedAngleAbout(const CVec4 *a, const CVec4 *b, const CVec4 *axis);
 
@@ -144,36 +109,12 @@ struct CMatrix;
 // 0x0010DAC0 (flags=ECX, pts=EDX, three stack arguments, ret 0xC): applies the mode's float to the car view, or (mode 6) transforms a point.
 bool __stdcall DebugCrashEffect(int flags, const CVec4 *pts, SCrashModeObj *obj, CCarView *car, CMatrix *m);
 
-// A flow car as 0x10D490 sees it: velocity at +0xB0 (speed in w), steering at +0x1164, the follow flag at +0x116B,
-// the towed car at +0x2424 (flag +0x2428).
-struct CFlowWheel { char pad00[0x63]; char m_flag; char pad64[0xC0 - 0x64]; };    // +0x63 flag, 0xC0 apart
-struct CFlowCarView
-{
-    char          pad00[0xB0];
-    CVec4         m_vel;                // +0xB0 (w = speed at +0xBC)
-    CVec4         m_up;                 // +0xC0
-    char          padD0[0x204 - 0xD0];
-    CMatrix      *m_matrix;             // +0x204
-    char          pad208[0x870 - 0x208];
-    CFlowWheel    m_wheels[4];          // +0x870
-    char          padB70[0x1164 - 0xB70];
-    float         m_steer;              // +0x1164
-    char          pad1168;
-    signed char   m_numWheels;          // +0x1169
-    char          pad116A;
-    char          m_follow;             // +0x116B
-    char          pad116C[0x2424 - 0x116C];
-    struct CSlotCar *m_towed;           // +0x2424
-    char          m_isTrailer;               // +0x2428
-};
-typedef char CheckSize_CFlowCarViewSteer[offsetof(CFlowCarView, m_steer) == 0x1164 ? 1 : -1];
-typedef char CheckSize_CFlowCarViewTowed[offsetof(CFlowCarView, m_towed) == 0x2424 ? 1 : -1];
 // 0x0010D490 (car=EAX, mark=EDI, rng and dt on the stack, ret 8; caller 0x10D1C0 loops over the flow cars):
 // steers a flow car toward its target car, or starts a wave/horn event when it is close.
-void __stdcall UpdateCrashingTraffic(CFlowCarView *car, CFlowMark *mark, CRandom *rng, float dt);
+void __stdcall UpdateCrashingTraffic(CPoolCar *car, CFlowMark *mark, CRandom *rng, float dt);
 
 // The impact record 0x10E690 reads: a position, the energy at +0x20 and the two parts that touched.
-struct SCrashPartRef { char m_state; char pad01[0xB]; struct SCrashCarView *m_car; };   // +0x0C the car
+struct SCrashPartRef { char m_state; char pad01[0xB]; CPoolCar *m_car; };   // +0x0C the car, a racer's (CVehicle) or a wreck
 struct SCrashHit
 {
     CPartVec3      m_pos;               // +0x00
@@ -183,7 +124,7 @@ struct SCrashHit
     SCrashPartRef *m_b;                 // +0x28
 };
 // 0x0010E690 (rng=ESI, hit on the stack, ret 4; caller 0x111CD0 passes g_crashActionDirector): may flag the touching cars' parts
-// to break, start a breaking part, or hand the hit to SCrashCar::ExplodeVehicle.
+// to break, start a breaking part, or hand the hit to CPoolCar::ExplodeVehicle.
 void __stdcall HandleCrashingVehicleVehicleCollision(CRandom *rng, SCrashHit *hit);
 
 // ---- the crash-record table (CB3World+0x3C2E8) as 0x10C5F0 sees it ----

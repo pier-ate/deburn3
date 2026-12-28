@@ -1,5 +1,5 @@
 // The AI driver's planner: which lane it takes, which corner comes next and how to drive it, which car it chases or attacks and
-// where it steers. Embedded at CAIDriver+0x1A00. The lane and corner part is src/ai/aiplanner.cpp, the behaviour
+// where it steers. Embedded at CRacer+0x1A00. The lane and corner part is src/ai/aiplanner.cpp, the behaviour
 // src/ai/aibehaviour.cpp, avoiding others src/ai/aiavoidance.cpp and the steering src/ai/aiarbitrator.cpp.
 #ifndef AI_AIPLANNER_H
 #define AI_AIPLANNER_H
@@ -7,18 +7,11 @@
 #include "debug/entitymgr.h"
 
 #include "core/vec4.h"
+#include "ai/aispline.h"
 
 struct CRacer;
-struct CAIOwner;
-struct CAIDriver;
+struct CB3AIAvoidance;
 
-// The planner's path along the road (ai/airoad.h's CAIPathState, ai/aispline.h's CAISplineBlock).
-struct CAIPlannerPath                   // +0x10
-{
-    // 0x1788A0 (ai/aiplanner): this=EAX, out=ECX; writes the direction to follow and
-    // returns how many seconds away the point it leads to is (XMM0).
-    float Direction(CVec4 *out);
-};
 // +0x2B0: the planner's CB3AIAvoidance (ai/aiavoidance.h). Its Prepare (0x16C3B0, this=ECX) and
 // Update (0x16C450, this=EAX) are called through that class.
 struct CAILanePicker                    // +0x2B0
@@ -27,20 +20,12 @@ struct CAILanePicker                    // +0x2B0
 
 // g_frameTime / g_worldTime: include/debug/entitymgr.h (the 0x60EA00 object).
 
-// The driver as the planner's m_state reaches it.
-struct CAIDriverState
-{
-    char  m_pad0000[0x1BF1];
-    bool  m_kind4Allowed;                       // +0x1BF1
-};
-
 struct __declspec(align(16)) CAIPlanner
 {
     char            m_pad000[0x04];
-    CAIDriver      *m_driver;           // +0x004 the driver (its car at +0x2440)
+    CRacer         *m_driver;           // +0x004 the racer this planner belongs to (m_racer is the same one)
     char            m_pad008[0x10 - 0x08];
-    CAIPlannerPath  m_path;             // +0x010
-    char            m_pad011[0x170 - 0x11];
+    CAISplineBlock  m_spline;           // +0x010 the path along the road
     int             m_behaviourState;              // +0x170
     char            m_pad174[0x180 - 0x174];
     CVec4           m_target;           // +0x180 position to steer at directly
@@ -57,12 +42,12 @@ struct __declspec(align(16)) CAIPlanner
     bool            m_canBlock;              // +0x1B1
     bool            m_canMatchSpeed;              // +0x1B2
     char            m_pad1B3[0x1B4 - 0x1B3];
-    CAIDriverState *m_state;            // +0x1B4
+    CRacer         *m_owner;            // +0x1B4 the behaviour's CAIBehaviour::m_owner, the same racer
     CRacer         *m_chasedRacer;              // +0x1B8 racer being chased (0 = none)
     char            m_pad1BC[0x1D0 - 0x1BC];
     float           m_roadSpeed;              // +0x1D0 how fast the road ahead may be driven (UpdateRoadSpeed)
     struct CRoadSeg *m_seg;             // +0x1D4 the road segment (lane) it follows
-    short           m_node;             // +0x1D8 the node of m_seg (-1 = none)
+    unsigned short  m_node;             // +0x1D8 the node of m_seg (0xFFFF = none)
     char            m_pad1DA[0x1DC - 0x1DA];
     float           m_targetAcross;     // +0x1DC how far across the lane m_targetPoint lies, 0..1 (0x178190)
     float           m_carAlong;        // +0x1E0 how far the car is along the road from m_node to the next, 0..1
@@ -72,14 +57,14 @@ struct __declspec(align(16)) CAIPlanner
     bool            m_oncomingAllowed;              // +0x1F0 nodes of kinds 1 and 3 count as free (0x178520)
     bool            m_kind4Allowed;              // +0x1F1 the same for kind 4
     bool            m_1f2;              // +0x1F2
-    char            m_wideApex;              // +0x1F3 the corner's apex is taken a car's width further from the edge
+    char            m_wideApex;            // +0x1F3 the corner's apex is taken a car's width further from the edge
     int             m_cornerSide;              // +0x1F4 the corner's outside: 2 = road side 1, 4 = road side 0, 0 = none, 5 = no corner
     int             m_cornerStage;              // +0x1F8 heading for the corner's 0 start, 1 apex, 2 end; 4 = past it
     int             m_cornerKind;              // +0x1FC 0 = a corner, 1 = a stretch without a side to it, 2 = not known yet
     CVec4           m_targetPoint;              // +0x200 the point it drives to
     short           m_targetNode;          // +0x210 the node of m_seg that point is at
     char            m_driftCorner;      // +0x212 drift now (UpdateDriftFlag)
-    char            m_takeDrifting;              // +0x213 this corner is one to drift: its speed is raised by 2 % (0x176150)
+    char            m_takeDrifting;      // +0x213 this corner is one to drift: its speed is raised by 2 % (0x176150)
     short           m_cornerStartNode;              // +0x214 the corner's nodes
     short           m_cornerApexNode;              // +0x216
     short           m_cornerEndNode;          // +0x218
@@ -135,6 +120,8 @@ struct __declspec(align(16)) CAIPlanner
     int             m_attackMode;       // +0x790 0 = none, 4/5 = attacking m_attackTarget
     CRacer         *m_attackTarget;     // +0x794
     bool            m_ignoreAvoidSpeed;              // +0x798
+
+    __forceinline CB3AIAvoidance &Avoidance() { return *(CB3AIAvoidance *)&m_lanes; }     // +0x2B0 (ai/aiavoidance.h)
 
     void ResetLanes();                  // 0x176090 (ai/aiplanner; this=EAX, preserved) forgets the corner
     void Reset();                       // 0x179760 (ai/aiplannerreset; this=EAX)

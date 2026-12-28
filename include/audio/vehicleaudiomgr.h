@@ -159,7 +159,7 @@ void __stdcall UpdateLayerGroup(const void *const *wheels, CEngineLayers *layers
 extern float g_slipRateLo;                      // 0x003EC1E0 (-0.4) lowest slip change per frame
 extern float g_slipRateHi;                      // 0x003EC1E4 (1.0)
 extern float g_humanLayerScale;                 // 0x003EC1E8 (0.5) volume scale on a human car
-extern float g_wheelSlipScale[7];               // 0x003EC1EC (1.0 each, indexed by the wheel's +0x78 surface)
+extern float g_wheelSlipScale[7];               // 0x003EC1EC (1.0 each, indexed by CWheelRec::m_skidState)
 extern float g_layerPitchBase[2];               // 0x003EC210 (1000.0 for side 1, -1000.0 for side 0)
 extern float g_slipPositiveScale;               // 0x003EC218 (0.025)
 extern float g_slipLimitHi;                     // 0x003EC21C (20.0)
@@ -398,40 +398,5 @@ extern float g_vehicleSoundCfgVolume;           // 0x003EC0CC
 extern float g_vehicleSoundSpeedLow;            // 0x003EC0D0
 extern float g_vehicleSoundSpeedHigh;           // 0x003EC0D4
 extern float g_vehicleSoundLayerMin;            // 0x003EC0D8
-
-// Nothing to do with sounds: SetTrafficMassAndSuspension gives a traffic car that becomes a crashed car
-// (InitCrashRecord, vehicle/entitytable.cpp) the mass and the suspension of its model. This is the model's record in g_vehicleStats
-// (0x00479560, CVehicleStats, physics/vehiclestats.h): m_model is the mass as raw bits, m_front
-// attachment height, spring force, damping and length, m_rear force, damping, length and height.
-struct CTrafficModelStats
-{
-    char  m_pad0[0x88];
-    int   m_model;                                  // +0x88
-    float m_front[4];                               // +0x8C
-    float m_rear[4];                                // +0x9C
-    char  m_pad1[0xB0 - 0xAC];
-};
-
-struct CTrafficWheel
-{
-    float m_param;                                  // +0x00 the height at which the wheel is attached
-    char  m_pad[0xC0 - 4];
-};
-
-// The car itself (a CVehicle) with the fields that get them: mass, suspension of the front and of the rear wheels.
-struct CTrafficBodyView
-{
-    char          m_pad0[0x1F0];
-    int           m_model;                          // +0x1F0
-    char          m_pad1[0x894 - 0x1F4];
-    CTrafficWheel m_wheels[4];                      // +0x894, stride 0xC0
-    char          m_pad2[0xCA0 - 0x894 - 4 * 0xC0];
-    float         m_front[4];                       // +0xCA0
-    float         m_rear[4];                        // +0xCB0
-    char          m_pad3[0x1169 - 0xCC0];
-    char          m_numWheels;                      // +0x1169
-};
-
-void SetTrafficMassAndSuspension(CTrafficBodyView *car, const CTrafficModelStats *params);
 
 #endif

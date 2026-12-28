@@ -42,7 +42,7 @@ void CB3BackgroundComponent::Start(int) { g_bgoOpaque(); }
 void CB3BackgroundComponent::FadePatternTo(float) { g_bgoOpaque(); }
 #endif
 #ifndef BGO_NO_CAMERASETUP
-void __stdcall FeCameraSetup(CFeSpriteDef *, const CVec2 *, const CVec4 *, const CVec2 *, const CVec2 *, const CFeCamera *)
+void __stdcall FeCameraSetup(CFeSpriteDef *, const CVec2 *, const CVec4 *, const CVec2 *, const CVec2 *, const CXmvMovie *)
 {
     g_bgoOpaque();
 }

@@ -1,4 +1,4 @@
-// Front-end cameras as 2D sprites: the picture that a camera rendered is drawn as a textured rectangle.
+// A movie as a 2D sprite: its picture is drawn as a textured rectangle. (The names say "camera": it was once taken for one.)
 #include "core/consts/barrier.h"
 #include "core/consts/mathconsts.h"
 #include "core/consts/smallranges.h"
@@ -17,7 +17,7 @@
 #include "cg1/fenode.h"                 // CGt2dScene
 #include "cg1/spheretree.h"            // CPool
 #include "app/racetask.h"               // HudBeginBatch / HudEndBatch
-#include "frontend/fecommon.h"          // CFeCamera
+#include "frontend/fecommon.h"          // CXmvMovie
 #include "frontend/feview.h"            // Set2DRenderStates
 #include <xtl.h>
 #include "rw/rwcore.h"                // RwXbSetVertexShader / RwXbSetPixelShader
@@ -41,17 +41,17 @@ void Draw2DRects(const C2DColour *colour, const CVec2 *origin, const CVec2 *corn
 void Draw2DFlatRects(const CVec4 *colour, const CVec2 *origin, const CVec2 *rects, int count);
 
 // FUNCTION: 0x001c57c0
-// Sets up the camera's backdrop sprite: pos = anchor - pivot * size, white-balanced inverse size from
-// the active viewport, draw callback 0x1C59A0.
-// Must stay a free function with this order of parameters (camera last); CFeCamera::Setup in fecommon.h forwards to it.
+// Sets up a sprite that shows the movie: pos = anchor - pivot * size, the part of the picture to show (all of it: its size
+// divided by itself), draw callback 0x1C59A0. The movie must not have ended: its picture is read without a test.
+// Must stay a free function with this order of parameters (movie last).
 void __stdcall FeCameraSetup(CFeSpriteDef *out, const CVec2 *anchor, const CVec4 *colour, const CVec2 *pivot,
-                             const CVec2 *size, const CFeCamera *camera)
+                             const CVec2 *size, const CXmvMovie *movie)
 {
     CONV_STACK(anchor);
     CONV_STACK(colour);
-    const SFeViewport *vp = camera->m_fixed ? 0 : &camera->m_views[camera->m_cur];
-    out->invSize = CVec2((float)vp->width, (float)vp->height) / CVec2((float)vp->width, (float)vp->height);
-    out->source = camera;
+    const CMovieFrame *frame = movie->Picture();
+    out->invSize = CVec2((float)frame->m_width, (float)frame->m_height) / CVec2((float)frame->m_width, (float)frame->m_height);
+    out->source = movie;
     out->scaled = 0;
     out->pos = *anchor - *size * *pivot;
     out->size = *size;
@@ -60,16 +60,16 @@ void __stdcall FeCameraSetup(CFeSpriteDef *out, const CVec2 *anchor, const CVec4
 }
 
 // FUNCTION: 0x001c58a0
-// Camera text backdrop: like Setup, but the sprite also keeps scale / size at +0x28 and a flag byte 1.
-// Must stay a free function with the camera last, as FeCameraSetup; `out` needs CONV_STACK_ASM, not CONV_STACK.
+// The movie with a border behind it: like FeCameraSetup, but the sprite also keeps scale / size at +0x28 and a flag byte 1.
+// Must stay a free function with the movie last, as FeCameraSetup; `out` needs CONV_STACK_ASM, not CONV_STACK.
 void __stdcall FeCameraSetupScaled(CFeSpriteDef *out, const CVec2 *anchor, const CVec4 *colour, const CVec2 *pivot,
-                                   const CVec2 *size, const CVec2 *scale, const CFeCamera *camera)
+                                   const CVec2 *size, const CVec2 *scale, const CXmvMovie *movie)
 {
     CONV_STACK_ASM(out);
     CONV_STACK(colour);
-    const SFeViewport *vp = camera->m_fixed ? 0 : &camera->m_views[camera->m_cur];
-    out->invSize = CVec2((float)vp->width, (float)vp->height) / CVec2((float)vp->width, (float)vp->height);
-    out->source = camera;
+    const CMovieFrame *frame = movie->Picture();
+    out->invSize = CVec2((float)frame->m_width, (float)frame->m_height) / CVec2((float)frame->m_width, (float)frame->m_height);
+    out->source = movie;
     out->scaled = 1;
     CVec2 ratio(scale->x / size->x, scale->y / size->y);
     *(CVec2 *)&out->drawData = ratio;
@@ -80,13 +80,13 @@ void __stdcall FeCameraSetupScaled(CFeSpriteDef *out, const CVec2 *anchor, const
     out->draw = DrawFeCameraSprite;
 }
 
-// What SetupScaled / Setup stored in the sprite at +0x20 (the draw callback's context): the inverse size, the
-// pivot ratio of a flat backdrop, the camera whose viewport is drawn, and whether the backdrop is wanted.
+// What SetupScaled / Setup stored in the sprite at +0x20 (the draw callback's context): the part of the picture to show, the
+// width of the border as a part of the sprite's size, the movie, and whether the border is wanted.
 struct CFeCameraCtx
 {
     CVec2      invSize;                 // +0x00 (sprite +0x20)
     CVec2      pivot;                   // +0x08 (sprite +0x28)
-    CFeCamera *camera;                  // +0x10 (sprite +0x30)
+    CXmvMovie *movie;                   // +0x10 (sprite +0x30)
     bool       backdrop;                // +0x14 (sprite +0x34)
 };
 
@@ -205,21 +205,21 @@ extern int g_rsQueuedTab[];             // 0x0075DB80 + id * 4
 extern int g_rsValueTab[];              // 0x0075D4A0 + id * 4
 
 // FUNCTION: 0x001c59a0
-// Draws the front-end camera's viewport as a textured rectangle over the sprite's area (optionally on a flat
-// backdrop first), then restores the 2D library's texel bias and render state 0x8F.
+// Draws the movie's picture as a textured rectangle over the sprite's area (optionally on a flat, larger rectangle
+// first), then restores the 2D library's texel bias and render state 0x8F. Draws nothing once the movie has ended.
 // The order of the locals and the blocks around the products must stay.
 void DrawFeCameraSprite(CFeSpriteDef *spr, void *vctx)
 {
     CFeCameraCtx *ctx = (CFeCameraCtx *)vctx;
-    CFeCamera *cam = ctx->camera;
-    const SFeViewport *vp = cam->m_fixed ? 0 : &cam->m_views[cam->m_cur];
-    if (vp) {
+    CXmvMovie *movie = ctx->movie;
+    const CMovieFrame *frame = movie->Picture();
+    if (frame) {
     CVec2 vsize;
-    vsize.x = (float)vp->width;
+    vsize.x = (float)frame->m_width;
     CVec2 uvs[2];
     uvs[0].x = 0.0f;
     uvs[0].y = 0.0f;
-    vsize.y = (float)vp->height;        // must be stored after the first uv
+    vsize.y = (float)frame->m_height;   // must be stored after the first uv
     SetTexelBiasInline(0.1f, 0.1f);
     Set2DZTestInline(true);
     if (ctx->backdrop) {
@@ -249,7 +249,7 @@ void DrawFeCameraSprite(CFeSpriteDef *spr, void *vctx)
     if (g_2dBatchCount > 0)
         Flush2DInline();
     HudEndBatch();
-    g_2dBoundTexture = (C2DTexture *)vp;
+    g_2dBoundTexture = (C2DTexture *)frame;
     Set2DRenderStates();
     Draw2DRects(col, &origin, corners, 1, uvsP);
     SetTexelBiasInline(0.1f, 0.1f);

@@ -9,14 +9,11 @@
 #include "core/matrix.h"
 #include "physics/vehicletuning.h"
 #include "world/worldstream.h"
-#include "vehicle/carfields.h"
+#include "vehicle/carentity.h"
 
-// A car as the driving simulation sees it. The members up to +0x1550 are CCarFields'.
-struct CVehicle : public CCarFieldsAfter<CCarVtbl>
+// A car as the driving simulation sees it. The members up to +0x1580 are CCarEntity's.
+struct CVehicle : public CCarEntity
 {
-    char          pad1550[0x1552 - 0x1550];
-    char          m_brakingHard;            // +0x1552 AI cars only
-    char          pad1553[0x1580 - 0x1553];
     // From here on: the local player's car only (table 0x3B1160, 0x4AD0 bytes).
     CRacer       *m_playerRacer;            // +0x1580 the same racer as m_racer
     char          pad1584[0x1590 - 0x1584];
@@ -46,6 +43,7 @@ struct CVehicle : public CCarFieldsAfter<CCarVtbl>
     char          pad4AC9[3];
     int           m_startStream;            // +0x4ACC m_streamIndex at the start
 
+    float GetSpeed() const;                 // 0x00059840 (this=EAX, result in XMM0; src/hud/speedo.cpp)
     // 0x00118E10 (this=ECX; virtual, no direct callers).
     void MarkRacerFlag();
     // 0x00118E30 (this=ECX, two stack arguments, ret 8; virtual): runs 0x118E60 then 0x11FC60.

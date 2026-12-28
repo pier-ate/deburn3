@@ -4,7 +4,12 @@
 #define APP_FELOADER_H
 
 #include "app/stagebase.h"
+#include "cg1/xmvmovie.h"               // the movie, and the memory it is decoded into
 
+class CAudioStream;                     // cg1/audiostream.h
+struct CStreamVoice;                    // audio/trackaudio.h
+
+#pragma pack(push, 4)                   // as CStageBase
 struct CB3FrontEnd : CStageBase         // slots 5 and 6: the base's
 {
     virtual void Construct();           // slot 0, 0x14760
@@ -17,21 +22,32 @@ struct CB3FrontEnd : CStageBase         // slots 5 and 6: the base's
     bool StreamReady();                 // 0x151D0 (this ESI)
     void CloseMovie();                  // 0x154A0
     void StopMovie();                   // 0x152E0 (this on the stack; inlines SetMode(1))
-    // The movie's own fields are in SFeLoaderData (app/feloadtask.h).
-    char pad1C4[0x22C - 0x1C4];
-    unsigned m_movieClock;              // +0x22C ms, the movie's CXmvMovie::m_frameClock
-    char pad230[2];
-    bool m_worldMapMoving;                         // +0x232 (0x004D423A) the movie's CXmvMovie::m_62; the world map sets it while its pictures move
-    char pad233;
+
+    char pad1C4[4];
+    int  m_frontEndTextures;            // +0x1C8 the buffer with Data/Frontend.txd, a CPackedTable *
+    int  m_stageHeaders;                // +0x1CC the buffer with Data/stagehed.bin
+    CXmvMovie m_movie;                  // +0x1D0 (0x004D41D8) the movie that plays
     bool m_profileResetPending;         // +0x234 (0x004D423C) no profile has been loaded or made yet: the main menu goes back to the search for a saved game
     bool m_saveFromStart;               // +0x235 (0x004D423D) the autosave was left from its first step
     char pad236[0x238 - 0x236];
-    int  m_loadState;                   // +0x238 step of Prepare and Release
-    int  m_movieState;                  // +0x23C (0x004D4244) step of the movie; 0x18: closed
-    int  m_movieNumber;                 // +0x240 (0x004D4248) which movie
-    char pad244[0x260 - 0x244];
+    int  m_loadState;                   // +0x238 step of Prepare and Release: 0x17 running, 0x18 left, 0x19 after Destruct
+    int  m_movieState;                  // +0x23C (0x004D4244) step of StreamReady: MOVIESTATE_CLOSED, 2 memory taken, MOVIESTATE_DONE the movie is open
+    int  m_movieNumber;                 // +0x240 (0x004D4248) which movie, an index into g_feMovieIds (app/feloadtask.h)
+    char pad244[4];
+    int  m_firstMenuState[2];           // +0x248 CgsID of the state the menu flow begins with (g_initialMenuState, app/racetask.h)
+    int  m_250;                         // +0x250 set to 1; no reader known
+    CAudioStream *m_stream;             // +0x254 the stream that plays the movie's sound, or 0 (0x1CE140)
+    CStreamVoice *m_voice;              // +0x258 the voice that plays it instead for the main menu's movie, or 0 (0x1CBF30)
+    int  m_moviePackets;                // +0x25C the memory m_buffer hands out
+    char pad260;
+    bool m_texturesLoaded;              // +0x261
+    bool m_stageHeadersLoaded;          // +0x262
+    bool m_263;                         // +0x263 g_raceSetupPlayer (0x004D426B), which other files read as a char; only 0 is stored here
+    CFeStreamBuffer m_buffer;           // +0x264 where the movie gets its memory
 };
-typedef char CB3FrontEnd_check[(sizeof(CB3FrontEnd) == 0x260 && (unsigned)&((CB3FrontEnd *)0)->m_movieNumber == 0x240) ? 1 : -1];
+#pragma pack(pop)
+typedef char CB3FrontEnd_check[(sizeof(CB3FrontEnd) == 0x280 && (unsigned)&((CB3FrontEnd *)0)->m_movieNumber == 0x240 &&
+                                (unsigned)&((CB3FrontEnd *)0)->m_buffer == 0x264) ? 1 : -1];
 #include "core/inobject.h"
 #define g_frontEnd IN_OBJECT(g_game, 0x2ce68, CB3FrontEnd *)  // 0x004D4008
 

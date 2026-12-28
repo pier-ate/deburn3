@@ -40,9 +40,7 @@ extern const float krSkidMinSq = krSlideSpeed * krSlideSpeed;           // 0x005
 
 // The original file has these constants too, but where it reads them is not known. This function only keeps them.
 inline float UnplacedConstants366(float r) { return r * krFrontProbe + r * krRearProbe + r * krContactGap + r * krContactPull + r * krRestSpeed + r * krContactFriction; }
-#define CPlayerCar CPlayerCarRaceView     // hud/racestate.h declares its own CPlayerCar (clashes with vehicle/playercar.h)
 #include "hud/racestate.h"
-#undef CPlayerCar
 #include "core/defs.h"
 #include "vehicle/vtcar.h"
 #include "core/rdataconst.h"
@@ -58,6 +56,7 @@ inline float UnplacedConstants366(float r) { return r * krFrontProbe + r * krRea
 #include "gamemodes/offlinemodes.h"
 #include "cg1/intersection.h"
 #include "vehicle/carentity.h"
+#include "traffic/trafficcar.h"
 #include "game/raceobj.h"               // g_game.crashSetup2P
 
 extern char g_contactLock;              // 0x00478A30
@@ -153,30 +152,6 @@ void SetCarMatrix(CB3CollidingBody *car, const CMatrix *m)
     NormaliseLook(&car->m_invMatrix);
 }
 
-// What 0x10A490 reads of the first car: its box (+0x1D0/+0x1E0), the world-space inverse inertia rows at +0x40, the mass
-// at +0x1F0 and the body matrix at +0x204; of the second body its centre and its mass.
-struct CHitBoxCar
-{
-    char     pad00[0x40];
-    CMat3    m_invInertia;              // +0x40
-    char     pad70[0x1D0 - 0x70];
-    float    m_boxMaxX, m_boxMaxY, m_boxMaxZ;       // +0x1D0 positive half extents
-    char     pad1DC[0x1E0 - 0x1DC];
-    float    m_boxMinX, m_boxMinY, m_boxMinZ;       // +0x1E0 negative half extents
-    char     pad1EC[0x1F0 - 0x1EC];
-    float    m_mass;                    // +0x1F0
-    char     pad1F4[0x204 - 0x1F4];
-    CMatrix *m_matrix;                  // +0x204
-};
-struct CHitMassCar
-{
-    char     pad00[0xA0];
-    CVec4    m_position;                // +0xA0 row 3 of its copy of the world matrix (CB3CollidingBody::m_invMatrix)
-    char     padB0[0x168 - 0xB0];
-    float    m_mass;                    // +0x168
-};
-struct CHitCar;
-
 // v * m (v's w ignored).
 static __forceinline CVec4 HitRotate(const CMat3 &m, const CVec4 &v)
 {
@@ -190,16 +165,14 @@ static __forceinline CVec4 HitRotate(const CMat3 &m, const CVec4 &v)
 }
 
 // FUNCTION: 0x0010a490
-// The impulse between two bodies at a contact, as in 0x10F8D0, but the second body's inverse inertia is made here, from
-// the first car's box and orientation and the second body's mass. Returns j and writes n * -|j| to force. `stamp` holds the
+// The impulse between a body with physics and a driving traffic car at a contact, as in 0x10F8D0, but the traffic car's inverse
+// inertia is made here, from the other body's box and orientation and the traffic car's mass. Returns j and writes n * -|j| to force. `stamp` holds the
 // bits of a float, the restitution.
-float __stdcall ContactImpulseBox(CHitCar *carB, CHitCar *carA, const CVec4 *point, const CVec4 *vel, const CVec4 *normal, int stamp, CVec4 *force)
+float __stdcall ContactImpulseBox(CB3TrafficVehicle *b, CCarEntity *a, const CVec4 *point, const CVec4 *vel, const CVec4 *normal, int stamp, CVec4 *force)
 {
-    CHitBoxCar *a = (CHitBoxCar *)carA;
-    CHitMassCar *b = (CHitMassCar *)carB;
-    float x = MaxF(a->m_boxMaxX, 0.0f - a->m_boxMinX);
-    float y = MaxF(a->m_boxMaxY, 0.0f - a->m_boxMinY);
-    float z = MaxF(a->m_boxMaxZ, 0.0f - a->m_boxMinZ);
+    float x = MaxF(a->m_boxMax.x, 0.0f - a->m_boxMin.x);
+    float y = MaxF(a->m_boxMax.y, 0.0f - a->m_boxMin.y);
+    float z = MaxF(a->m_boxMax.z, 0.0f - a->m_boxMin.z);
     CMatrix *m = a->m_matrix;
     CMat3 r, rt;
     float vn;
@@ -217,7 +190,7 @@ float __stdcall ContactImpulseBox(CHitCar *carB, CHitCar *carA, const CVec4 *poi
         d = *Mat3Mul(&tmp, d, r);
         vn = normal->Dot(*vel);
         CVec4 ra = Vec4Sub(*point, m->row[3]);
-        CVec4 rb = Vec4Sub(*point, b->m_position);
+        CVec4 rb = Vec4Sub(*point, b->m_matrix.row[3]);
         CVec4 rxn;
         rxn = Vec4Cross(ra, *normal);
         CVec4 wa = HitRotate(a->m_invInertia, rxn);

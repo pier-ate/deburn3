@@ -42,19 +42,6 @@ void UnregisterRumbleTuning();          // 0x000201A0
 
 #define g_rwCamera IN_OBJECT(g_graphicsManager.m_fullView.camera, 0, void **)  // 0x004D64D8 (RwCamera *)
 
-// The members of CB3Game (game/raceobj.h) that main() touches.
-struct CRaceObjMainView
-{
-    char pad0[0x2E1D8];
-    bool quit;                          // +0x2E1D8 (0x4D5378)
-    char pad2E1D9[0x2E1FC - 0x2E1D9];
-    int  textBankBuf;                       // +0x2E1FC (0x4D539C)
-    int  headBankBuf;                       // +0x2E200 (0x4D53A0)
-    char pad2E204[0x2E214 - 0x2E204];
-    int  state;                         // +0x2E214 (0x4D53B4)
-    int  mode;                          // +0x2E218 (0x4D53B8)
-};
-
 // FUNCTION: 0x00156400 _main
 // ONLY-MATCHING: CONV_ALIGN_NEED() must stay, and must not become CONV_ALIGN_OBJ: that changes how many functions called from
 // here get their arguments (0x1CA220, 0x1CE100, 0x1596B0, ...).
@@ -67,14 +54,13 @@ int main()
     Direct3D_SetPushBufferSize(0x200000, 0x80000);
 
     CB3Game *game = &g_game;
-    CRaceObjMainView *race = (CRaceObjMainView *)&g_game;
     game->Init();
     while (!game->LoadStep()) {
         RenderLoadingFrame(-1.0f);
         g_graphicsManager.m_feClearedFlag = false;
         RwCameraShowRaster(g_rwCamera, 0, 1);
     }
-    while (!race->quit)
+    while (!game->quit)
         game->Update();
 
     UnregisterScoreTuning();
@@ -83,10 +69,10 @@ int main()
     g_netSession.Release();
     g_soundMgr.Shutdown();
     g_memoryManager.m_globalText.busy = 2;
-    race->textBankBuf = 0;
-    race->headBankBuf = 0;
-    race->mode = 2;
-    race->state = 2;
+    game->textBankBuf = 0;
+    game->headBankBuf = 0;
+    game->mode = 2;
+    game->state = 2;
     g_game.ShutDownGame();
     return 0;
 }

@@ -48,22 +48,6 @@ const CVec2 kTextStretch(1.2f, 1.2f);                                   // 0x004
 extern const CVec2 kBarPos(0.5f * (krMenuTotalWidth * 0.25f), krLayoutSizeY * 0.24f); // 0x00570D40 80 115.2
 extern const CVec2 kBarBox(krMenuTotalWidth * 0.75f, 32.0f);            // 0x00407888 480
 
-// The members behind the sprites (m_24): where the bar stands and the texts of the two numbers.
-struct CTallyTextView
-{
-    char            pad00[0x28];
-    union {
-        struct { float left, top; };    // +0x28 (copied as a pair)
-        CVec2f          origin;
-    };
-    union {
-        struct { float width, height; };    // +0x30
-        CVec2f          extent;
-    };
-    unsigned short *numbers[2];         // +0x38 one per player
-};
-
-
 // The address of a vector built in the argument list of a call.
 static __forceinline const CVec2 *TempVec2(const CVec2 &v) { return &v; }
 
@@ -90,32 +74,31 @@ static __forceinline void SetSplitBar(CHudSprite *spr, const CVec2 &anchor, cons
 // numbers, the bar itself.
 bool CB3MultiplayerWinsComponent::Setup(const CVec2f *a, const CVec2f *b)
 {
-    CTallyTextView *v = (CTallyTextView *)this;
     m_active = true;
     m_0B = false;
     int tex = g_feFade.m_texDict.m_textureId;
     int layer = m_layer;
-    v->origin = *a;
-    v->extent = *b;
-    float midY = v->height * 0.5f + v->top;
+    m_pos = *a;
+    m_size = *b;
+    float midY = m_size.y * 0.5f + m_pos.y;
     CFeSpriteDef **sprites = m_sprites;
     CFeSpriteDef **slot = sprites;
     for (int i = 0; i < 6; i++)
         *slot++ = g_feFade.m_texDict.Alloc(tex, layer);
     unsigned short *text = g_feFade.m_strings.m_next;
     g_feFade.m_strings.m_next += 16;
-    v->numbers[0] = text;
+    m_numbers[0] = text;
     text = g_feFade.m_strings.m_next;
     g_feFade.m_strings.m_next += 16;
-    v->numbers[1] = text;
+    m_numbers[1] = text;
 
     CHudSprite *bar = (CHudSprite *)m_sprites[5];
-    SetSplitBar(bar, CVec2(v->left, v->top + krBarDrop), CVec2(0.0f, 0.0f), *(const CVec2 *)&v->extent,
+    SetSplitBar(bar, CVec2(m_pos.x, m_pos.y + krBarDrop), CVec2(0.0f, 0.0f), *(const CVec2 *)&m_size,
                 g_feFade.m_white);
 
     {   // the title must be a local, the two vectors must be built in the call
     const wchar_t *title = (const wchar_t *)g_textBank->strings[0x9CD];
-    ((CHudSprite *)sprites[0])->SetPromptText(g_graphicsManager.m_font, TempVec2(CVec2(v->left + krPromptIndent, midY)), TempVec2(CVec2(0.0f, 0.5f)), &g_feFade.m_white, 1, 1, 0, v->height * krPromptStretch, title, 0, FLT_MAX);
+    ((CHudSprite *)sprites[0])->SetPromptText(g_graphicsManager.m_font, TempVec2(CVec2(m_pos.x + krPromptIndent, midY)), TempVec2(CVec2(0.0f, 0.5f)), &g_feFade.m_white, 1, 1, 0, m_size.y * krPromptStretch, title, 0, FLT_MAX);
     }
     LayoutTexts();
     return true;
@@ -149,22 +132,21 @@ static __forceinline UTF16 *IntToWStrFwd(UTF16 *dst, unsigned value)
 void CB3MultiplayerWinsComponent::LayoutTexts()
 {
     CONV_STACK_THIS();
-    CTallyTextView *v = (CTallyTextView *)this;
-    float yB = v->height * 0.5f + v->top;
+    float yB = m_size.y * 0.5f + m_pos.y;
     CVec2 pivotA(0.5f, 1.0f);
     CVec2 pivotB(0.5f, 0.5f);
     for (int i = 0; i < 2; i++) {
         float c = krNumberColumns[i];
-        float x = c * v->width + v->left;
-        IntToWStrFwd(v->numbers[i], TeamCrashTally().m_numbers[i]);
-        CVec2 posA(x, v->top - krNameRaise);
+        float x = c * m_size.x + m_pos.x;
+        IntToWStrFwd(m_numbers[i], TeamCrashTally().m_numbers[i]);
+        CVec2 posA(x, m_pos.y - krNameRaise);
         CFeSpriteDef *name = m_sprites[1 + i];
-        name->SetupFontText(v->height * krNameHeight, g_graphicsManager.m_font, &posA, &pivotA, &g_feFade.m_selected, g_playerNames[i], g_2dTextDraw[2]);
+        name->SetupFontText(m_size.y * krNameHeight, g_graphicsManager.m_font, &posA, &pivotA, &g_feFade.m_selected, g_playerNames[i], g_2dTextDraw[2]);
         CVec2 tsA = kTextStretch / name->size;
         name->textScale = *(CFeTextScale *)&tsA;
         CVec2 posB(x, yB);
         CFeSpriteDef *num = m_sprites[3 + i];
-        num->SetupFontText(v->height * krNumberHeight, g_graphicsManager.m_font, &posB, &pivotB, &g_feFade.m_caption, v->numbers[i], g_2dTextDraw[2]);
+        num->SetupFontText(m_size.y * krNumberHeight, g_graphicsManager.m_font, &posB, &pivotB, &g_feFade.m_caption, m_numbers[i], g_2dTextDraw[2]);
         CVec2 tsB = kTextStretch / num->size;
         num->textScale = *(CFeTextScale *)&tsB;
     }

@@ -52,11 +52,11 @@ bool CB3PlayVideoPage::Show(int textId, int style, bool arg, float value)
     r[1] = (float)style;
     r[2] = arg ? 1.0f : 0.0f;
     r[3] = 0.0f;
-    m_data[1] = (char)textId;
+    ((char *)this)[5] = (char)textId;
     SetRect(r);
-    m_data[5] = (char)(textId >> 8);
+    ((char *)this)[9] = (char)(textId >> 8);
     SetRect(r);
-    m_data[6] = (char)(textId >> 16);
+    ((char *)this)[10] = (char)(textId >> 16);
     // reuse EBX/ESI after the last parameter use, as the original does
     for (int i = 0, j = g_screenFadeState; i < j; i++) { g_clob2(); g_screenFadeState = i + j; }
     return true;

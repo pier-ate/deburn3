@@ -6,13 +6,6 @@
 #include "camera/camerarig.h"           // CCamOut
 #include "race/placement.h"
 
-// A racer's car as seen by these cameras: a pointer to its pose matrix at +0x204.
-struct CCamCar
-{
-    char     pad00[0x204];
-    CMatrix *m_matrix;             // +0x204
-};
-
 // CB3BehaviourKeyFrame (vtable 0x3A9384; slot 0 0x15B160, slot 1 NullFunction, slot 3 0x249B0).
 class CB3BehaviourKeyFrame : public CCameraBase
 {

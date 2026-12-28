@@ -126,7 +126,7 @@ void CB3CrashPickup::Update(float time)
             CVec4 sphere;
             CVec4 carPos = car->m_matrix->row[3];
             CVec4 delta;
-            delta.v = _mm_sub_ps(carPos.v, m_rec->pos.v);  // m_rec must be read again at every use
+            delta.v = _mm_sub_ps(carPos.v, m_rec->m_pos.v);  // m_rec must be read again at every use
             // CVec4::Length written out
             __m128 sq = _mm_mul_ps(delta.v, delta.v);
             __m128 yzwx = _mm_shuffle_ps(sq, sq, 0x39);
@@ -153,10 +153,10 @@ void CB3CrashPickup::Update(float time)
 #pragma inline_depth(0)
                 // One full expression: the returned temporary must outlive the three copies.
                 const CVec4 *centre;
-                centre = &TransformPoint(mat, m_rec->pos),
+                centre = &TransformPoint(mat, m_rec->m_pos),
                     sphere.x = centre->x, sphere.y = centre->y, sphere.z = centre->z;
 #pragma inline_depth()
-                if ((int)m_rec->kind == PICKUP_HEARTBREAKER)
+                if ((int)m_rec->m_kind == PICKUP_HEARTBREAKER)
                     sphere.w = krEnvRadiusA;
                 else if (!(g_session && g_session == &g_special) && !g_onlineStage)
                     sphere.w = krEnvRadiusB;
@@ -167,7 +167,7 @@ void CB3CrashPickup::Update(float time)
                     bool battle = mode->IsCrashBattle();
                     bool cooperative = mode->IsCooperative();
                     m_taken = 1;
-                    m_09 = 1;
+                    m_justTaken = 1;
                     m_takenBy = (char)i;
                     CFxSlot *recorder = (CFxSlot *)car->m_racer->progress.crashRecorder;
                     if (recorder) {
@@ -178,7 +178,7 @@ void CB3CrashPickup::Update(float time)
                         rec->d = 0.0f;
                     }
                     m_takenTime = time;
-                    switch (m_rec->kind) {
+                    switch (m_rec->m_kind) {
                     case PICKUP_BOOST: {
                         CRacer *racer = car->m_racer;
                         CBoostBar *bar = &racer->progress.boostBar;
@@ -257,8 +257,8 @@ void CB3CrashPickup::Update(float time)
                 }
             }
         } else {
-            SPickupPlace *pt = m_rec;
-            if (g_raceState.racers[cur]->progress.kind == 0 && cur == m_takenBy && pt->kind == PICKUP_BOOST) {
+            CB3CrashModePickupStruct *pt = m_rec;
+            if (g_raceState.racers[cur]->progress.kind == 0 && cur == m_takenBy && pt->m_kind == PICKUP_BOOST) {
                 if (krPickupSeconds > time - m_takenTime)
                     car->m_autoBoost = true;
                 else
@@ -298,19 +298,15 @@ struct SModelFxVert                     // 0x20 bytes
     int   pad1;
 };
 
-// The effect object: +0x00 position, +0x08 disabled flag, +0x0C texture.
-struct SModelFxData { const CVec4 *m_pos; int m_pad04; bool m_disabled; char m_pad09[3]; void *m_texture; };
-
 // FUNCTION: 0x0017cbb0 ?Update@CPickupMarker@@QAEXH@Z
 // Draws the image as two triangles: 1.4 up and down from the object's position, and 1.4 to each side along the right vector
 // of the player's camera. The matrix must be assigned, not initialised, and its row taken by reference.
 void CPickupMarker::Update(int player)
 {
-    SModelFxData *fx = (SModelFxData *)this;
-    if (fx->m_disabled || !fx->m_pos)
+    if (m_taken || !m_rec)
         return;
     CVec4 centre;
-    centre.v = fx->m_pos->v;
+    centre.v = m_rec->m_pos.v;
     CQuatPos *qp = (CQuatPos *)g_playerFlows[player].m_pose.m_orientation;
     CMatrix m;
     m = qp->ToMatrix();
@@ -335,7 +331,7 @@ void CPickupMarker::Update(int player)
     BeginDebugDraw();
     g_debugQuadAlpha = krModelFxAlpha;
     RwXbSetRenderState(0x3D, 0x13);
-    BindDrawTexture(fx->m_texture);
+    BindDrawTexture(m_texture);
     D3DDevice_SetVertexShaderConstant4(0x70, g_graphicsManager.m_viewProjTransposed);
     RwXbDrawWithState(5, 6, (int)v, 0x20);
     ResetAlphaBlend();

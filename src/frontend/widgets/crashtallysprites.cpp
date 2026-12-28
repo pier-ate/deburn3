@@ -199,29 +199,6 @@ void CFeTallySprite::Setup(const CVec2 *anchor, const CVec2 *pivot, const CVec2 
 // The effect bits of a tally icon's animation (STallyAnim::state): 1 glow grows, 2 and 4 squash the quad with cos(),
 // 8 swell, 0x10 slide up and show the number, 0x20 shrink the ring, 0x40 fade out.
 struct SDrawRect { CVec2 lo, hi; };
-// The bitmap font as eatrax.h's CFont/CFontGlyph (that header clashes with hudwidget.h's CFont here).
-struct SFontGlyph
-{
-    CVec2          uv, uvSize, offset;  // 0x00, 0x08, 0x10 (uv.x < 0: nothing to draw)
-    float          advance;             // 0x18
-    unsigned short code;                // 0x1C
-};
-struct SFontView
-{
-    int         m_pad00;
-    CTexture   *texture;                // 0x04
-    CVec2       texSize;                // 0x08
-    char        pad10[0x1C - 0x10];
-    SFontGlyph *last;                   // 0x1C
-    SFontGlyph *buckets[128];           // 0x20
-    const SFontGlyph *Find(unsigned short c) const
-    {
-        const SFontGlyph *g = buckets[c & 0x7F];
-        while (g->code != c && g != last)
-            g++;
-        return g;
-    }
-};
 
 // Must stay a wrapper: a direct call from DrawTallySprite changes the registers of IntToWStr (0x1B2EF0).
 static __forceinline void TallyDigits(UTF16 *p, int n)
@@ -388,11 +365,11 @@ void DrawTallySprite(CFeSpriteDef *spr, void *ctx)
         }
 
         float pen = 0.0f;
-        CVec2 ts = ((const SFontView *)g_graphicsManager.m_font)->texSize;
+        CVec2 ts = g_graphicsManager.m_font->texSize;
         CVec2 gl = GlyphScale(ts, spr->size);
         const UTF16 *p = buf;           // must come after the glyph scale (0xB75F5)
-        const SFontView *font = ((const SFontView *)g_graphicsManager.m_font);
-        const SFontGlyph *g = font->Find(buf[0]);
+        const CFont *font = g_graphicsManager.m_font;
+        const CFontGlyph *g = font->Find(buf[0]);
         int n = 0;
         CVec2 tl;
         do {
@@ -412,7 +389,7 @@ void DrawTallySprite(CFeSpriteDef *spr, void *ctx)
             if (!c)
                 break;
             pen = g->advance * gl.x + pen;
-            font = (*(const SFontView *MATCH_VOLATILE *)&g_graphicsManager.m_font);   // ONLY-MATCHING: read again for each glyph
+            font = (*(const CFont *MATCH_VOLATILE *)&g_graphicsManager.m_font);   // ONLY-MATCHING: read again for each glyph
             g = font->Find(c);
         } while (true);
 
@@ -429,7 +406,7 @@ void DrawTallySprite(CFeSpriteDef *spr, void *ctx)
         shadow = zero;
         shadow.w = mainCol.w * lit;
         step = spr->size * krRowShadowScale;
-        const SFontView *tf = (*(const SFontView *MATCH_VOLATILE *)&g_graphicsManager.m_font);
+        const CFont *tf = (*(const CFont *MATCH_VOLATILE *)&g_graphicsManager.m_font);
         Set2DTexture((tf ? tf : tf)->texture);      // ONLY-MATCHING: equal arms
         for (int i = 0; i < 4; i++) {
             CVec2 at = AddFirst(step, org);

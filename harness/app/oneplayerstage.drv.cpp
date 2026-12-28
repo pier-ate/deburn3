@@ -8,6 +8,7 @@ extern const float g_k396EB0 = 320.0f;
 #include "app/racetask.h"
 #include "app/appstate.h"
 #include "hud/hudwidget.h"
+#include "hud/racestate.h"              // g_carMgr
 #include "gamemodes/memorytable.h"
 
 // Globals owned by other TUs.
@@ -46,7 +47,7 @@ CRaceStage   *volatile g_task2 = &g_netRaceTask;
 
 float g_f[4];
 volatile bool g_b;
-CPlayerCar *volatile g_car;
+CVehicle *volatile g_car;
 
 #pragma inline_depth(0)
 extern "C" __declspec(dllexport) void HarnessEntry(int i)

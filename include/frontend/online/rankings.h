@@ -1,4 +1,4 @@
-// The online leaderboards CB3OnlineRecordsDisplayMenuPageStorage (src/frontend/online/rankings.cpp,
+// The online leaderboards CB3OnlineRecordsDisplayMenuPage (src/frontend/online/rankings.cpp,
 // 0xB0460-0xB2520): the best players on a track or with a car, those around the player, or the player's friends.
 #ifndef FRONTEND_ONLINE_RANKINGS_H
 #define FRONTEND_ONLINE_RANKINGS_H

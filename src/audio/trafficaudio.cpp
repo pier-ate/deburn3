@@ -69,6 +69,7 @@ extern float g_breakerRandScale;                     // 0x0054F46C (fx/fxtypes.h
 #include "core/valuedb.h"
 #include "game/racers.h"
 #include "traffic/trafficcar.h"
+#include "vehicle/poolcar.h"
 #define g_aiNearCarIds IN_OBJECT(g_world, 0x3aff8, unsigned char (*)[][25])  // 0x006499F8 (ai/aiavoidance.h)
 #define g_aiNearCarCount IN_OBJECT(g_world, 0x3b136, unsigned char (*)[])  // 0x00649B36
 #include "game/gameobj.h"
@@ -82,7 +83,7 @@ static __forceinline void AmbientLoopResetFields(CAmbientLoop *loop)
 {
     CVec2 alignNeed(0.0f, 0.0f);        // deleted: the game's `and esp,-8` frame
     loop->m_framesLeft = 0;
-    loop->m_owner = (CSlotCar *)loop->m_framesLeft;
+    loop->m_owner = (CPoolCar *)loop->m_framesLeft;
     loop->m_wheelFade = 1.0f;
     loop->m_skidPitchOffset = 0.0f;
     loop->m_skidLevel = loop->m_skidPitch = 1.0f;
@@ -151,12 +152,12 @@ void CAmbientLoop::Update()
     bool hidden = false;
     if (m_framesLeft) {
         m_framesLeft--;
-        const CSlotCar *car = m_owner;
+        const CPoolCar *car = m_owner;
         int n = 0;
-        if (car->wheels[0].touching) n++;
-        if (car->wheels[1].touching) n++;
-        if (car->wheels[2].touching) n++;
-        if (car->wheels[3].touching) n++;
+        if (car->m_wheels[0].m_onGround) n++;
+        if (car->m_wheels[1].m_onGround) n++;
+        if (car->m_wheels[2].m_onGround) n++;
+        if (car->m_wheels[3].m_onGround) n++;
         if (n > 2)
             m_wheelFade += kTwentieth;
         else
@@ -263,7 +264,7 @@ void __stdcall AmbientLoopStart(CAmbientLoop *loop)
     CONV_STACK_ASM(loop);               // not CONV_STACK: that one takes the address of `loop`
     CSoundParams params;
     CONV_EXPOSE(params);
-    const CVec4 *pos = &loop->m_owner->matrix->row[3];
+    const CVec4 *pos = &loop->m_owner->m_matrix->row[3];
     params.m_x = pos->x;
     params.m_y = pos->y;
     params.m_z = pos->z;
@@ -291,7 +292,7 @@ void __stdcall AmbientLoopStart(CAmbientLoop *loop)
 void CAmbientLoop::UpdateVoices()
 {
     CSoundParams params;
-    const CVec4 *pos = &m_owner->matrix->row[3];
+    const CVec4 *pos = &m_owner->m_matrix->row[3];
     params.m_x = pos->x;
     params.m_y = pos->y;
     params.m_z = pos->z;
@@ -299,7 +300,7 @@ void CAmbientLoop::UpdateVoices()
         params.m_volume = (float)m_voiceFrames * 0.0166666667f;
         params.m_volume = ClampF(params.m_volume, 0.0f, kPoint85);
         CVec4 vel;
-        vel = m_owner->velocity;
+        vel = m_owner->Velocity();
         params.m_vx = vel.x;
         params.m_vy = vel.y;
         params.m_vz = vel.z;
@@ -335,7 +336,7 @@ void __stdcall AmbientLoopStartSkid(CAmbientLoop *loop)
     CONV_ALIGN_NEED();
     CSoundParams params;
     CONV_EXPOSE(params);            // must stay: it keeps the constructor's default values that are overwritten below
-    const CVec4 *pos = &loop->m_owner->matrix->row[3];
+    const CVec4 *pos = &loop->m_owner->m_matrix->row[3];
     params.m_x = pos->x;
     params.m_y = pos->y;
     params.m_z = pos->z;
@@ -344,7 +345,7 @@ void __stdcall AmbientLoopStartSkid(CAmbientLoop *loop)
     loop->m_skidPitchOffset = 0.0f;
     loop->m_riseFrames = g_trafficSoundRandom.Int() % 30 + 30;
     loop->m_fallFrames = 0;
-    int kind = loop->m_owner->trafficKind;
+    int kind = loop->m_owner->m_type;
     CSound *snd;
     if (kind == TRAFFIC_SOUND_VAN_B || kind == TRAFFIC_SOUND_LORRY || kind == TRAFFIC_SOUND_BUS) {
         snd = loop->m_skidLarge;
@@ -374,7 +375,7 @@ void CAmbientLoop::UpdateSkid()
     // m_crashSmall and m_crashLarge as one array. Must be reached through one pointer.
     const SSkidCurve *c = &g_ambientAudio.m_crashSmall;
     CSoundParams params;
-    const CVec4 *pos = &m_owner->matrix->row[3];
+    const CVec4 *pos = &m_owner->m_matrix->row[3];
     params.m_x = pos->x;
     params.m_y = pos->y;
     params.m_z = pos->z;
@@ -388,22 +389,22 @@ void CAmbientLoop::UpdateSkid()
     level = ClampF(level, 0.0f, 1.0f);
     m_skidLevel = level;
     m_skidPitch = level * 0.25f + 1.0f;
-    int kind = m_owner->trafficKind;
+    int kind = m_owner->m_type;
     float volume;
     if (kind == TRAFFIC_SOUND_VAN_B || kind == TRAFFIC_SOUND_LORRY || kind == TRAFFIC_SOUND_BUS) {
-        float t = ClampF((m_owner->velocity.w - c[1].minSpeed) / (c[1].maxSpeed - c[1].minSpeed), 0.0f, 1.0f);
+        float t = ClampF((m_owner->m_speed - c[1].minSpeed) / (c[1].maxSpeed - c[1].minSpeed), 0.0f, 1.0f);
         volume = (c[1].maxVolume - c[1].minVolume) * t + c[1].minVolume;
         params.m_frequency = (float)m_skidLarge->m_data->m_sampleRate *
                              (((c[1].maxPitch - c[1].minPitch) * t + c[1].minPitch) * (m_skidPitchOffset + 1.0f) * m_skidPitch);
     } else {
-        float t = ClampF((m_owner->velocity.w - c[0].minSpeed) / (c[0].maxSpeed - c[0].minSpeed), 0.0f, 1.0f);
+        float t = ClampF((m_owner->m_speed - c[0].minSpeed) / (c[0].maxSpeed - c[0].minSpeed), 0.0f, 1.0f);
         volume = (c[0].maxVolume - c[0].minVolume) * t + c[0].minVolume;
         params.m_frequency = (float)m_skidSmall1->m_data->m_sampleRate *
                              (((c[0].maxPitch - c[0].minPitch) * t + c[0].minPitch) * (m_skidPitchOffset + 1.0f) * m_skidPitch);
     }
     params.m_volume = m_wheelFade * m_skidLevel * volume;
     CVec4 vel;
-    vel = m_owner->velocity;
+    vel = m_owner->Velocity();
     params.m_vx = vel.x;
     params.m_vy = vel.y;
     params.m_vz = vel.z;
@@ -555,7 +556,7 @@ void FxSoundSub(char *snd, SCarBody *car)
     int freeSlot = -1;
     int i;
     for (i = 0; i < 16; i++) {
-        if (slots->m_loops[i].m_owner == (CSlotCar *)car)
+        if (slots->m_loops[i].m_owner == (CPoolCar *)car)
             break;
         if (freeSlot == -1 && slots->m_loops[i].m_owner == 0)
             freeSlot = i;
@@ -565,7 +566,7 @@ void FxSoundSub(char *snd, SCarBody *car)
         return;
     }
     if (freeSlot != -1 && freeSlot < 16)
-        slots->m_loops[freeSlot].m_owner = (CSlotCar *)car;
+        slots->m_loops[freeSlot].m_owner = (CPoolCar *)car;
 }
 
 // FUNCTION: 0x00146360
@@ -673,8 +674,8 @@ static __forceinline void AmbSlotMeasure(CAmbientVoice *v, CVec4 *velocity, cons
     CVec4 d2;
     d2.v = d.v;                                 // (`d2 = d` is a memberwise integer copy)
     d.NormaliseFast();
-    CSlotCar *car = g_slotCars[v->m_racer].car;
-    float lat = Abs(AmbDot(d2, car->matrix->row[0]));
+    CCarEntity *car = g_slotCars[v->m_racer].car;
+    float lat = Abs(AmbDot(d2, car->m_matrix->row[0]));
     if (lat > k)
         lat = k;
     ratio = (k - lat) / k;
@@ -912,17 +913,17 @@ extern const unsigned char g_ambHornTable[];                     // 0x0039C780 (
 // UpdateSlot's geometry: the car's heading against the slot owner's direction (along), the direction from the
 // car to the slot against it (toward) and the distance. All vectors of 0x146FA0 must live in these two helpers:
 // FindSound (0x1C9E50) gets other registers otherwise. Length/IsNearZero/NormaliseFast stay calls (inline_depth(1)).
-static __forceinline float AmbSlotGeometry(const CSlotCar *car, const CVec4 *slotPos, const CVec4 *owner90,
+static __forceinline float AmbSlotGeometry(const CCarEntity *car, const CVec4 *slotPos, const CVec4 *owner90,
                                            float &along, float &toward)
 {
     CVec4 vel, ownerDir, rel, c30, p;
-    vel.v = car->velocity.v;
+    vel.v = ((const CVec4 *)&car->m_velocityX)->v;
     ownerDir.v = owner90->v;
     if (1.0f > vel.Length())
-        vel.v = car->matrix->row[2].v;
+        vel.v = car->m_matrix->row[2].v;
     else
         vel.NormaliseFast();
-    c30.v = car->matrix->row[3].v;
+    c30.v = car->m_matrix->row[3].v;
     p.v = slotPos->v;
     rel.v = _mm_sub_ps(p.v, c30.v);
     if (!IsNearZero(rel))
@@ -940,7 +941,7 @@ static __forceinline float AmbSlotGeometry(const CSlotCar *car, const CVec4 *slo
 static __forceinline float AmbSlotCarSpeed(int slot)
 {
     CVec4 p;
-    p.v = g_slotCars[slot].car->velocity.v;
+    p.v = ((const CVec4 *)&g_slotCars[slot].car->m_velocityX)->v;     // not Velocity(): the bytes need the direct read
     return p.Length();
 }
 
@@ -960,7 +961,7 @@ void CAmbientSlot::UpdateSlot(float level)
         else
             UpdateParamsB(m_dopplerGain);
     }
-    CSlotCar *car = g_slotCars[m_racer].car;
+    CCarEntity *car = g_slotCars[m_racer].car;
     // Set below but never read, as in the game (0x14747F). ONLY-MATCHING: a plain bool is deleted.
     MATCH_VOLATILE bool ahead;
     float along, toward;
@@ -1244,16 +1245,16 @@ void CAmbientSlot::UpdateVoice(float param)
 {
     // The nested scopes and the reuse of `speed` must stay: they decide the order of the copies.
     {
-        CSlotCar *car = g_slotCars[m_racer].car;
+        CCarEntity *car = g_slotCars[m_racer].car;
         CVec4 b;
-        CMatrix *mat = car->matrix;
+        CMatrix *mat = car->m_matrix;
         {
-            float speed = kMpsToMph * car->velocity.w;
+            float speed = kMpsToMph * car->m_speed;
             CVec4 a = mat->row[3];
             if (1.0f > speed)
                 b = mat->row[2];
             else
-                b = car->velocity;
+                b = car->Velocity();
             {
                 speed = param;
                 AmbSlotUpdateCall(&m_whoosh, speed, &a, &b, &m_pos, &m_driver->m_matrix.row[2], *(int *)&m_closingSpeed);
@@ -1493,7 +1494,7 @@ void CAmbientSlot::UpdateParamsB(float level)
 void CAmbientSlot::UpdateDoppler(float *pitchOut, float *gainOut, float curveGain)
 {
     unsigned index = m_driver->m_index;
-    CSlotCar *car = g_slotCars[m_racer].car;
+    CCarEntity *car = g_slotCars[m_racer].car;
     ClampF(m_driver->m_speed * 0.025f, 0.0f, 1.0f);
     float k = ClampF(m_driver->m_speed * 0.025f, 0.0f, 1.0f);
     m_volumeA = m_gainA * k;
@@ -1502,15 +1503,15 @@ void CAmbientSlot::UpdateDoppler(float *pitchOut, float *gainOut, float curveGai
     CB3TrafficVehicle *drv = m_driver;
     float spd = drv->m_speed;
     float dist = m_distance;
-    CVec4 pos = car->matrix->row[3];
+    CVec4 pos = car->m_matrix->row[3];
     CVec4 dir;
     dir.v = _mm_div_ps(_mm_sub_ps(pos.v, drv->m_matrix.row[3].v), _mm_load1_ps(&dist));
     CVec4 velocity;
     velocity.v = _mm_mul_ps(drv->m_matrix.row[2].v, _mm_load1_ps(&spd));
-    float closing = car->velocity.Dot(dir) - velocity.Dot(dir);
+    float closing = car->Velocity().Dot(dir) - velocity.Dot(dir);
     m_closingSpeed = closing;
     float d = m_distance;
-    float mph = g_slotCars[m_racer].car->velocity.w * 2.2369363f;
+    float mph = g_slotCars[m_racer].car->m_speed * 2.2369363f;
     CSoundCurve *curve = &m_curve;
     curve->m_level = curveGain;
     *pitchOut = curve->EvalPitch(closing, d);

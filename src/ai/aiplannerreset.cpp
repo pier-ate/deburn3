@@ -1,11 +1,12 @@
 // The reset of the AI planner (include/ai/aiplanner.h).
 #include "ai/aiplanner.h"
+#include "game/racers.h"
 
 // FUNCTION: 0x00179760
 // Called when a car is restarted or put back on the road (0x1709B0, 0x1714F0, 0x171650, 0x18C69E, 0x193852).
 void CAIPlanner::Reset()
 {
-    m_node = -1;
+    m_node = 0xFFFF;
     m_forceTarget = true;
     ResetLanes();
     m_behaviourState = 0;
@@ -14,7 +15,7 @@ void CAIPlanner::Reset()
     m_aimAtTarget = false;
     m_attacking = false;
     m_matchSpeed = false;
-    m_state->m_kind4Allowed = false;
+    m_owner->progress.Planner().m_kind4Allowed = false;
     m_chasedRacer = 0;
     m_sideGap = 0.0f;
     m_aheadGap = 0.0f;

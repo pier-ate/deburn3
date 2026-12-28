@@ -19,7 +19,7 @@
 #include "cg1/fenode.h"                 // CGt2dScene
 #include "cg1/spheretree.h"            // CPool
 #include "app/racetask.h"               // HudBeginBatch / HudEndBatch
-#include "frontend/fecommon.h"          // CFeCamera
+#include "frontend/fecommon.h"
 #include "frontend/feview.h"            // Set2DRenderStates
 #include <xtl.h>
 #include "rw/rwcore.h"                // RwXbSetVertexShader / RwXbSetPixelShader

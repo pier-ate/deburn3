@@ -7,18 +7,14 @@
 #include "core/matrix.h"
 #include "camera/camerarig.h"           // CCamOut
 
+struct CCarEntity;                      // vehicle/carentity.h
+struct CRacer;                          // game/racers.h
+
 // A camera parameter block (a cut / countdown shot parameter set).
 struct CShotParams
 {
     char  pad00[0x10];
     float m_fov;                // +0x10
-};
-
-// A racer's car, seen through g_slotCars[].car.
-struct CShotCar
-{
-    char pad00[0x204];
-    const CMatrix *m_matrix;       // +0x204
 };
 
 // The camera with a fixed place on a car (vtable 0x3A975C, slot 2 = 0x15DC60): the views from the bumper and to the rear, and
@@ -43,12 +39,6 @@ public:
 };
 typedef char CheckOffset_CB3BehaviourOffset_shotPoints[offsetof(CB3BehaviourOffset, m_shotPoints) == 0x0C ? 1 : -1];
 typedef char CheckOffset_CB3BehaviourOffset_racer[offsetof(CB3BehaviourOffset, m_racer) == 0x28 ? 1 : -1];
-// A racer seen through g_raceState.racers[]: the boost factor the in-car shot's fov follows.
-struct CShotRacer
-{
-    char  pad00[0x11AC];
-    float m_boost;                              // +0x11AC
-};
 // 0x15DCB0's two point tables: per mode index, three points (stride 0x30).
 #include "core/vec4init.h"
 extern CVec4F g_camEyePts[12][3];               // 0x00413D00
@@ -124,30 +114,16 @@ struct CCamPath
     CQuatPos m_pose;            // +0x20
 };
 
-// The car a camera looks at (a view of SCarBody, physics/cardamage.h). SubjectEye and Emit work out the camera's frame from it.
-struct CShotLive
-{
-    char  pad00[0x20];
-    CVec4 m_forward;                // +0x20 not a position: the row of the car's matrix that points forwards
-};
-struct CShotSubject
-{
-    char       pad00[0xBC];
-    float      m_speed;         // +0xBC the car's speed
-    CVec4      m_direction;        // +0xC0 the direction it moves in
-    char       padD0[0x204 - 0xD0];
-    CShotLive *m_matrix;          // +0x204 its matrix
-};
-
-// The matrix that Emit fills in: the frame of the car that a camera is placed in.
+// The matrix that Emit fills in: the frame of the car that a camera is placed in. SubjectEye and Emit work it out. The car
+// can be the wreck of a traffic car, too: they read a racer only if m_driverKind says that it has one.
 class CCamCtl
 {
 public:
-    void Select(CShotSubject *s);                                   // 0x162EF0
+    void Select(CCarEntity *s);                                   // 0x162EF0
 };
-void Emit(CCamCtl *ctl, CShotSubject *s, const CVec4 *pos);        // 0x162F60 (ctl in ESI) pos: the direction it faces
+void Emit(CCamCtl *ctl, CCarEntity *s, const CVec4 *pos);        // 0x162F60 (ctl in ESI) pos: the direction it faces
 // 0x162350 RecipExtent: CMoveSegment::RecipExtent() (score/scoregate.h; this in ECX, hidden return in EAX).
-void SubjectEye(CShotSubject *s, CVec4 *out);                       // 0x162D70 (s in EAX, out on the stack)
+void SubjectEye(CCarEntity *s, CVec4 *out);                       // 0x162D70 (s in EAX, out on the stack)
 
 bool Place(CCamPath *p, int a, float s, int b);                     // 0x162A30
 // The camera lens/projection parameters PlaceAt reads (the shot's view object).
@@ -171,22 +147,13 @@ struct CRoadSegView
     float GetFwdFrac(unsigned short idx, CWorldPos *ctx);                  // 0x173790 (this in ECX, idx in EAX)
     float GetFwdFracByMiddle(unsigned short idx, CWorldPos *ctx);               // 0x173AE0 (this in ECX, idx in EAX; ret 4)
 };
-// The part of a racer (CRacer, game/racers.h) that says where on the road it is.
-struct CRacerRoadPlace
-{
-    char           pad00[0x18C4];
-    unsigned       m_road;      // +0x18C4
-    unsigned short m_roadNode;      // +0x18C8
-    char           pad18CA[2];
-    float          m_roadFraction;      // +0x18CC
-};
 
 // WalkLanesToFindPosition walks from a known segment and node to the ones under the position, FindClosestAILaneSegment
 // searches all of them, UpdateCurrentAILaneSegment does either and scores the result. NearestPointOnRoad gives the point of
 // the cross line nearest the position.
 CRoadSegView * __fastcall WalkLanesToFindPosition(unsigned short idxHint, unsigned id, unsigned short *idx, CWorldPos *ctx);  // 0x175570
 unsigned NearestPointAcrossRoad(CRoadSegView *h, unsigned arg, CWorldPos *ctx, unsigned short idx, float f);           // 0x1632E0
-unsigned NearestPointOnRoad(CRacerRoadPlace *o, unsigned arg, CWorldPos *ctx);
+unsigned NearestPointOnRoad(CRacer *o, unsigned arg, CWorldPos *ctx);
 // 0x174CF0 (four stack args, caller-pop) and 0x174960 (idxp=EAX, ctx=ESI,
 // four stack args, caller-pop; false when ctx is the zero vector or the table of the road segments is empty).
 void FindClosestAILaneSegment(CRoadSegView **out, unsigned short *idx, unsigned char *flag, CWorldPos *ctx);

@@ -8,6 +8,8 @@
 #include "core/inobject.h"
 #include "cg1/spheretree.h"
 #include "camera/cameratuning.h"
+#include "vehicle/carentity.h"
+#include "vehicle/poolcar.h"
 
 struct CB3PlayerCameraManager;
 
@@ -33,38 +35,11 @@ struct CFlowNode
     char       pad38[0x40 - 0x38];
 };
 
-// The driver state reached through a car (a CRacerRoadPlace extended to +0x19BC).
-struct CFlowDriver : CRacerRoadPlace
-{
-    int         m_slice;            // +0x18D0 CRaceProgress::slice
-    char        pad18D4[0x1920 - 0x18D4];
-    int         m_racerKind;        // +0x1920 ERacerKind (CRaceProgress::kind)
-    char        pad1924[0x19BC - 0x1924];
-    signed char m_slot;             // +0x19BC
-};
-
-// A car, as far as this needs it. The whole one is CCarEntity (vehicle/carentity.h).
-struct CFlowCar
-{
-    char           pad00[0xB0];
-    CVec4          m_velocity;      // +0xB0
-    char           padC0[0x1CC - 0xC0];
-    float          m_boundRadius;   // +0x1CC
-    char           pad1D0[0x204 - 0x1D0];
-    const CMatrix *m_matrix;        // +0x204
-    char           pad208[0x215 - 0x208];
-    char           m_kind;          // +0x215 1..3 = racers, 4 = traffic
-    char           pad216[2];
-    signed char    m_slot;          // +0x218
-    char           pad219[0x13F4 - 0x219];
-    CFlowDriver   *m_driver;        // +0x13F4
-};
-
 // One car worth looking at: its sphere in the record's tree (0x70 bytes).
 struct CB3ChildBody
 {
     SSphereNode   node;             // +0x00
-    CFlowCar     *m_car;            // +0x40
+    CCarEntity   *m_car;            // +0x40 with m_driverKind 4 a traffic wreck (CPoolCar), which has no racer
     CB3ChildBody *m_closestTo;      // +0x44 the entry of the car it will come closest to
     float         m_sinceContact;             // +0x48 seconds since it was added or touched another car (probably)
     int           m_contactStamp;   // +0x4C SFxContactRec::m_stamp of its last contact
@@ -86,7 +61,7 @@ struct CB3CrashAnalyser : CSphereTree
     char        pad44[0x60 - sizeof(CSphereTree)];
     CFlowNode   m_treeNodes[10];    // +0x60 the tree's nodes (CSphereTree::m_nodes)
     CB3ChildBody  m_entries[30];      // +0x2E0
-    CFlowCar   *m_owner;            // +0x1000 the car the crash belongs to
+    CCarEntity *m_owner;            // +0x1000 the car the crash belongs to
     int         m_cur;              // +0x1004 current entry
     float       m_weights[10];      // +0x1008 the weight of each tree node (CFlowLeaf::m_weightSum)
     int         m_numEntries;       // +0x1030
@@ -104,10 +79,10 @@ struct CB3CrashAnalyser : CSphereTree
     void UpdateAnalysis(float dt);             // 0x164FB0 (this=EAX, ret 4)
     void UpdateCollisionOdds();                     // 0x1645A0 (this=EAX)
     float GetFrustumInterest(const CVec4 *query, const void *b);   // 0x164C80 (this=EAX, ret 8)
-    bool Begin(CFlowCar *owner);            // 0x163F70 (this=ECX, owner=EAX)
+    bool Begin(CCarEntity *owner);          // 0x163F70 (this=ECX, owner=EAX)
     void ApplyContacts();                   // 0x1643B0 (this=EDI)
     void ForCars();                         // 0x164040 (this=EAX)
-    void AddCollidingBody(CFlowCar *car);        // 0x164080 (this=EDI, ret 4)
+    void AddCollidingBody(CCarEntity *car);      // 0x164080 (this=EDI, ret 4)
     CFlowNode *LargestCluster();               // 0x164920 (this=ECX)
     CFlowLeaf *BestLeaf(CFlowNode *n);      // 0x1648C0 (this=ECX, ret 4)
     float      SumWeights(CFlowNode *n);    // 0x164A60 (this=ECX, ret 4)
@@ -205,7 +180,7 @@ bool IsCameraInVehicle(const CVec4 &p, int v);   // 0x162440 (cdecl, camera/came
 void __stdcall FlowSegDist(float *outT, float *outDist, const CVec4 *a, const CVec4 *c, const CVec4 *b, const CVec4 *d);   // 0x164480 (crashcamera.cpp; velocity a at c, velocity b at d)
 
 #define g_flowRecords IN_OBJECT(g_world, 0x128d10, CB3CrashAnalyser (*)[])  // 0x00737710, stride 0x1050; two records (one per local player), ending at 0x7397B0
-#define g_flowCars IN_OBJECT(g_world, 0x123490, CFlowCar *(*)[])  // 0x00731E90
+#define g_flowCars IN_OBJECT(g_world, 0x123490, CPoolCar *(*)[])  // 0x00731E90 the wrecks of traffic cars
 #define g_numFlowCars IN_OBJECT(g_world, 0x12359c, int *)  // 0x00731F9C
 
 // A flow entry as the start-of-shot code sees it (0x1654F0): the entry is `this` (EDI).

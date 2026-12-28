@@ -1,4 +1,4 @@
-// The online screen that asks for a player name (CB3OnlineDupNameMenuPageStorage): five names from the lobby server and an entry that opens
+// The online screen that asks for a player name (CB3OnlineDupNameMenuPage): five names from the lobby server and an entry that opens
 // the on-screen keyboard. The name typed there registers the account.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"

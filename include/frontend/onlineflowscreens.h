@@ -8,7 +8,7 @@
 #include "frontend/felist.h"            // CFeListPos
 #include "frontend/menuoption.h"        // COption
 
-// g_screenMgr+0xC9C0 (CB3OnlineSelectTrackPageStorage): the online records screen picks a track of one of the three
+// g_screenMgr+0xC9C0 (CB3OnlineSelectTrackPage): the online records screen picks a track of one of the three
 // regions or a crash event. The members of CB3OnlineSelectTrackPage (frontend/online/rankingchoice.h).
 class COnlineScreenSelection : public CScreen
 {
@@ -63,7 +63,7 @@ bool __stdcall OnlineListOpenOn(void *list, const char *settings);
 // stack (ret 0x10).
 bool __stdcall PrepareRecordsDisplayPage(void *screen, int mode, CgsID vehicle);   // returns true
 
-// 0xAB850: g_screenMgr+0xD020 (CB3OnlinePlayersMenuPageStorage) activation (this EAX, no stack arguments).
+// 0xAB850: g_screenMgr+0xD020 (CB3OnlinePlayersMenuPage) activation (this EAX, no stack arguments).
 bool OnlineFriendsActivate(void *screen);       // returns true
 
 #endif

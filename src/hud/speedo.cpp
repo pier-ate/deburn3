@@ -46,9 +46,9 @@ const float krSpeedUnitHeight = krHudPanelGap;                          // 0x005
 
 // FUNCTION: 0x00059840
 // Must stay `extern inline`: its callers then assume that it changes every XMM register, as in the game.
-extern inline __declspec(noinline) float CPlayerCar::GetSpeed() const
+extern inline __declspec(noinline) float CVehicle::GetSpeed() const
 {
-    return speed;
+    return m_speed;
 }
 
 // FUNCTION: 0x00059850
@@ -115,17 +115,17 @@ bool CB3HUDSpeedo::Init(int player, int anchor, int flags)
 // FUNCTION: 0x00059bd0
 void CB3HUDSpeedo::Update(float dt)
 {
-    CPlayerCar *car = m_car;
-    if (m_shownSpeed != car->speed) {
+    CVehicle *car = m_car;
+    if (m_shownSpeed != car->m_speed) {
         float speed;
         if (g_language == 0 || g_language == 1)
-            speed = car->speed * krMpsToMph;   // m/s to mph
+            speed = car->m_speed * krMpsToMph;   // m/s to mph
         else
-            speed = car->speed * 3.6f;          // m/s to km/h
+            speed = car->m_speed * 3.6f;        // m/s to km/h
         FormatInt(m_text, (int)speed);
         CVec4 colour = Lerp(g_hudManager.colourLo, g_hudManager.colourHi, 0.75f);
         CVec2 pivot(1.0f, g_graphicsManager.m_font->baseline);
         ((CFeSprite *)m_sprites[NUMBER])->SetText(&m_numberPos, &pivot, &g_hudManager.colourLo, &colour, krSpeedNumberHeight, krSpeedNumberScale, m_text, 0x71, FLT_MAX);
-        m_shownSpeed = m_car->speed;
+        m_shownSpeed = m_car->m_speed;
     }
 }

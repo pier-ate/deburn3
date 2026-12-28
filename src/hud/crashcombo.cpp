@@ -164,33 +164,6 @@ void HudDrawCrashComboLine(CHudSprite *spr, void *ctxp)
     }
 }
 
-// The bitmap font as this file sees it (the full CFont/CFontGlyph are in render/eatrax.h, which clashes with the
-// CFont of hud/hudwidget.h).
-struct SPopGlyph
-{
-    CVec2          uv;                  // 0x00 (uv.x < 0: nothing to draw)
-    CVec2          uvSize;              // 0x08
-    CVec2          offset;              // 0x10
-    float          advance;             // 0x18
-    unsigned short code;                // 0x1C
-};
-struct SPopFont
-{
-    int            m_pad00;
-    void          *texture;             // 0x04
-    CVec2          texSize;             // 0x08
-    char           pad10[0x1C - 0x10];
-    SPopGlyph     *last;                // 0x1C
-    SPopGlyph     *buckets[128];        // 0x20
-    const SPopGlyph *Find(unsigned short c) const
-    {
-        const SPopGlyph *g = buckets[c & 0x7F];
-        while (g->code != c && g != last)
-            g++;
-        return g;
-    }
-};
-
 static __forceinline void SetXY(CVec2 &p, float x, float y)
 {
     p.x = x;
@@ -209,8 +182,8 @@ static __forceinline void SkewX(float &x, float y, float bottom, float slant)
 int LayoutSlantedText(const CVec2 *scale, const CVec2 *offset, const UTF16 *text, const CHudSprite *spr)
 {
     CVec2 off = *offset;
-    const SPopFont *font = (const SPopFont *)g_graphicsManager.m_font;
-    const SPopGlyph *g = font->Find(*text);
+    const CFont *font = g_graphicsManager.m_font;
+    const CFontGlyph *g = font->Find(*text);
     CVec2 *c = g_2dCorners;
     CVec2 *uv = g_2dUVs;
     float bottom = spr->size.y + spr->pos.y;
@@ -253,7 +226,7 @@ int LayoutSlantedText(const CVec2 *scale, const CVec2 *offset, const UTF16 *text
         uv++;
         n++;
         off.x += g->advance * size.x;
-        g = ((const SPopFont *)g_graphicsManager.m_font)->Find(*text);
+        g = g_graphicsManager.m_font->Find(*text);
     }
 }
 

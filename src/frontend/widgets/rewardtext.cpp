@@ -162,22 +162,7 @@ void CB3AwardTextComponent::Release()
     }
 }
 
-// The text part of a HUD sprite (CHudSprite +0x20).
-struct CPromptTextView
-{
-    struct CFont  *font;                // +0x00
-    const wchar_t *text;                // +0x04
-    float          scale;               // +0x08 1 / the text's width factor
-    float          progress;                // +0x0C
-    unsigned char  colourStyle;                // +0x10
-    char           type;                // +0x11 selects the draw callback (0-3)
-    unsigned char  whiteness;                // +0x12
-    unsigned char  ignoreSizeCodes;                // +0x13
-    float          tableValue;          // +0x14 krPromptSizeTable[index]
-};
-extern const float krPromptSizeTable[3];  // 0x0054FE20
-int MeasurePromptText(const CVec2 *scale, CPromptTextView *view);      // 0x5DFD0
-void PromptDrawA(CHudSprite *spr, void *ctx);                           // 0x5AC20
+#include "hud/prompttext.h"             // CPromptTextView, MeasurePromptText, PromptDrawA
 
 // CHudSprite::SetPromptText (0x5AA60), inline: sets up a text with effects, `height` high and at most `maxWidth` wide.
 static __forceinline void FeInlinePromptText(CFeSpriteDef *spr, CPromptTextView *view, CFont *font, const wchar_t *text, const CVec2 *pos,

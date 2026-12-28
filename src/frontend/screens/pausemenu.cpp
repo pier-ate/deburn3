@@ -47,23 +47,6 @@ inline float UnplacedConstants234(float r) { return r * krPopupWidth; }
 #include "game/eventrequest.h"                         // g_special
 #include "core/vec2.h"
 
-// The screen's fields. m_local is wrong: it is set for the online form of the menu. m_action says what each row of the
-// other form does, m_retireRow that its last row retires from the event.
-struct CActivateView
-{
-    void       *vptr;                   // +0x00
-    CFeListPos  m_list;                 // +0x04
-    CMenuItem   m_items[7];             // +0x08
-    int         m_state;                // +0x40
-    int         m_action[7];            // +0x44
-    bool        m_local;                // +0x60
-    bool        m_retireRow;                   // +0x61
-    bool        m_left;                 // +0x62
-    char        m_pad63;
-    int         m_voiceMode;            // +0x64
-    bool        m_headset;              // +0x68
-};
-
 // Restarts the full-screen fader in `style` on its two layers. All of it must stay as it is, the equal arms too.
 static __forceinline int FeFaderBegin(CB3BackgroundComponent *w, char style)
 {
@@ -117,18 +100,18 @@ static __forceinline bool ActivateModeFlag38()
 // of the player who paused. The online form also builds the voice row and reads the voice state.
 bool CB3PausePage::Activate(bool a, bool instant)
 {
-    CActivateView *v = (CActivateView *)this;
+    CB3PausePage *v = this;
     int count = 0;
     MakeCurrent(instant);
-    v->m_local = a;
-    v->m_retireRow = false;
+    v->m_online = a;
+    v->m_canEndSession = false;
     v->m_left = false;
     if (instant)
         g_feFade.m_inGameMenu = true;
     else
         count = v->m_list.pos;
     CMenuItem *items = v->m_items;
-    if (v->m_local) {
+    if (v->m_online) {
         items[0].text = g_textBank->strings[0x468 / 4];
         items[0].disabled = false;
         items[0].isNew = false;
@@ -185,7 +168,7 @@ bool CB3PausePage::Activate(bool a, bool instant)
         v->m_action[n] = 4;
         n++;
         if (g_session && SessionMode()->CanEndEarly()) {
-            v->m_retireRow = true;
+            v->m_canEndSession = true;
             bool none = g_raceState.racerPool[0].progress.finishReason == 0;
             v->m_items[n].text = g_textBank->strings[0x470 / 4];
             v->m_items[n].disabled = !none;
@@ -203,7 +186,7 @@ bool CB3PausePage::Activate(bool a, bool instant)
         v->m_list.count = n;
     }
     const unsigned short *title = g_textBank->strings[0x464 / 4];
-    if (!v->m_local && g_session && g_session == &g_special) {
+    if (!v->m_online && g_session && g_session == &g_special) {
         unsigned short *buf = g_feFade.m_strings.m_next;
         g_feFade.m_strings.m_next += 0x20;
         count = ActivateMax(0, g_game.pausedBy);
@@ -219,56 +202,13 @@ bool CB3PausePage::Activate(bool a, bool instant)
     g_widgetMgr.m_promptBar.Refresh();
     FeFaderBegin(&g_widgetMgr.m_background, 7);
     v->m_state = 6;
-    if (v->m_local) {
+    if (v->m_online) {
         BuildVoiceRow(this);
         v->m_voiceMode = g_netComms.m_voiceModeWanted;
         v->m_headset = g_netComms.HasHeadset();
     }
     return true;
 }
-
-// The same fields again, for 0x863F0. m_state is the prompt that is open: "Are you sure you want to ..." 0 quit, 1 retire,
-// 2 restart the event, 3 restart the Grand Prix, 4 end the session; 6 for none.
-struct CExitMenuView
-{
-    void       *vptr;                   // +0x00
-    CFeListPos  m_list;                 // +0x04
-    CMenuItem   m_items[7];             // +0x08
-    int         m_state;                // +0x40
-    int         m_action[7];            // +0x44
-    bool        m_local;                // +0x60
-    bool        m_canEndSession;                   // +0x61
-    bool        m_left;                 // +0x62
-    char        m_pad63;
-    int         m_voiceMode;            // +0x64
-    bool        m_headset;              // +0x68
-};
-// The pad record of the active online player (COnlinePlayerInput): the pad's state (+0x04), the up/down/accept words and
-// the activity stamp. Of the pad's state only the START button is read here: it closes the menu.
-struct SPausePad
-{
-    char  m_pad00[8];
-    bool  m_connected;                         // +0x08
-    char  m_pad09[0x15 - 0x09];
-    bool  m_wasDown;                        // +0x15
-    char  m_pad16[0x31 - 0x16];
-    bool  m_isDown;                        // +0x31
-    char  m_pad32[0x74 - 0x32];
-    float m_startValue;                        // +0x74 how far START is pressed
-};
-struct SPausePlayer
-{
-    char     m_pad00[4];
-    SPausePad *m_pad;                    // +0x04
-    char     m_pad08[0x28 - 0x08];
-    short    m_up;                      // +0x28 up
-    char     m_pad2a[0x34 - 0x2a];
-    short    m_down;                      // +0x34 down
-    char     m_pad36[0x4c - 0x36];
-    short    m_accept;                      // +0x4C accept
-    char     m_pad4e[0x184 - 0x4e];
-    float    m_lastInputTime;                     // +0x184 last stick activity (g_audioTime)
-};
 
 // Opens the exit screen's prompt (slot 7) with `text` and the captions of its two buttons.
 static __forceinline void ExitMenuPrompt(const unsigned short **strings, const unsigned short *text)
@@ -289,20 +229,20 @@ void ToggleOnlinePresence(CB3PausePage *screen);
 // The menu's input while no prompt is open (state 6). On accept it runs the row's action (leave, change
 // the voice mode or buddy presence, or open a prompt with the two button captions); otherwise up/down move
 // the cursor, a changed headset state rebuilds the voice row, and START closes the menu.
-// The rows online (m_local): 0 resume, 1 retire, 2 audio, 3 controllers, 4 quit to the lobby, 5 the voice's output,
+// The rows online (m_online): 0 resume, 1 retire, 2 audio, 3 controllers, 4 quit to the lobby, 5 the voice's output,
 // 6 appear offline. Otherwise m_action says it: 0 resume, 1 restart, 2 restart the Grand Prix, 3 audio, 4 controllers,
 // 5 end the session or quit.
 void UpdatePauseMakeChoice(CB3PausePage *screen, COnlinePlayerInput *player)
 {
     CONV_ALIGN_OBJ();       // ONLY-MATCHING
-    SPausePlayer *pl = (SPausePlayer *)player;
-    CExitMenuView *s = (CExitMenuView *)screen;
+    CPad *pl = (CPad *)player;
+    CB3PausePage *s = screen;
     const unsigned short **strings;
-    if (pl->m_accept != 0) {
+    if (pl->menu.rep[5].pressed != 0) {     // A, like slot 4
         int idx = s->m_list.pos;
         if (s->m_items[idx].disabled)
             return;
-        if (s->m_local) {
+        if (s->m_online) {
             switch (idx) {
             case 0:
                 g_feFade.m_result = 6;
@@ -404,19 +344,19 @@ void UpdatePauseMakeChoice(CB3PausePage *screen, COnlinePlayerInput *player)
             return;
         }
     }
-    if (pl->m_up != 0) {
+    if (pl->menu.rep[kMenuUp].pressed != 0) {
         if (s->m_list.pos != 0) {
             s->m_list.pos--;
             return;
         }
     }
-    if (pl->m_down != 0) {
+    if (pl->menu.rep[kMenuDown].pressed != 0) {
         if (s->m_list.pos + 1 < s->m_list.count) {
             s->m_list.pos++;
             return;
         }
     }
-    if (s->m_local) {
+    if (s->m_online) {
         if (s->m_voiceMode == g_netComms.m_voiceModeWanted) {
             if (s->m_headset) {
                 if (!g_netComms.HasHeadset())
@@ -433,15 +373,15 @@ void UpdatePauseMakeChoice(CB3PausePage *screen, COnlinePlayerInput *player)
         s->m_headset = !g_netComms.m_voip ? false : (bool)(((unsigned)VoipLocal(g_netComms.m_voip) >> 6) & 1);
     }
 padCheck:
-    SPausePad *pad = pl->m_pad;
+    CPadDevice *pad = pl->device;
     float v = 0.0f;
-    if (pad->m_connected) {
-        v = pad->m_startValue;
-        if (!pad->m_isDown || pad->m_wasDown)
+    if (pad->connected) {
+        v = pad->value[kPadStart];
+        if (!pad->isDown[kPadStart] || pad->wasDown[kPadStart])
             v = 0.0f;
     }
     if (Abs(v) > 0.15f)
-        pl->m_lastInputTime = g_audioTime;
+        pl->lastActive = g_audioTime;
     if (v > 0.0f) {
         g_feFade.m_result = 6;
         g_feFade.m_startFlag = true;
@@ -458,7 +398,7 @@ void CB3PausePage::UpdateRestartPrompt(int player)
     CONV_STACK_THIS();      // ONLY-MATCHING
     switch (g_widgetMgr.m_messageBox.Poll((char)player, true)) {
     case 5:
-        ((CActivateView *)this)->m_state = 6;
+        m_state = 6;
         g_widgetMgr.m_messageBox.DoRelease();
         if (!g_sfx.m_backStarted) {
             g_sfx.m_backStarted = true;
@@ -491,7 +431,7 @@ void CB3PausePage::UpdateLeavePrompt(int player)
     CONV_STACK_THIS();      // ONLY-MATCHING
     switch (g_widgetMgr.m_messageBox.Poll((char)player, true)) {
     case 5:
-        ((CActivateView *)this)->m_state = 6;
+        m_state = 6;
         g_widgetMgr.m_messageBox.DoRelease();
         if (!g_sfx.m_backStarted) {
             g_sfx.m_backStarted = true;
@@ -524,7 +464,7 @@ void CB3PausePage::UpdateStartAgainPrompt(int player)
 {
     switch (g_widgetMgr.m_messageBox.Poll((char)player, true)) {
     case 5:
-        ((CActivateView *)this)->m_state = 6;
+        m_state = 6;
         g_widgetMgr.m_messageBox.DoRelease();
         if (!g_sfx.m_backStarted) {
             g_sfx.m_backStarted = true;
@@ -536,7 +476,7 @@ void CB3PausePage::UpdateStartAgainPrompt(int player)
         break;
     case 4:
         if (g_session && g_session->owner == (CTask *)&g_game.series && g_game.series.stage > 0
-            && ((CActivateView *)this)->m_state == 2)
+            && m_state == 2)
             g_feFade.m_result = 8;
         else
             g_feFade.m_result = 7;
@@ -564,7 +504,7 @@ void CB3PausePage::UpdateRetirePrompt(int player)
     const int kResultBack = 5;
     switch (g_widgetMgr.m_messageBox.Poll((char)player, true)) {
     case kResultBack:
-        ((CActivateView *)this)->m_state = 6;
+        m_state = 6;
         g_widgetMgr.m_messageBox.DoRelease();
         if (!g_sfx.m_backStarted) {
             g_sfx.m_backStarted = true;
@@ -596,11 +536,11 @@ void CB3PausePage::UpdateRetirePrompt(int player)
 // without a local player (-1) the back cue plays and the screen leaves (phase 4).
 void CB3PausePage::Update()
 {
-    const CActivateView *view = (const CActivateView *)this;
+    const CB3PausePage *view = this;
     if (g_feFade.m_phase != 5)
         return;
     int player;
-    if (view->m_local) {
+    if (view->m_online) {
         player = 0;
     } else {
         player = g_game.pausedBy;
@@ -642,21 +582,13 @@ void CB3PausePage::Release()
         g_feFade.m_inGameMenu = false;
 }
 
-// The menu part of the screen: the list position (+0x04) and the row array (+0x08, stride 8).
-struct CVoiceMenuView
-{
-    void       *vptr;                   // +0x00
-    CFeListPos  m_list;                 // +0x04
-    CMenuItem   m_items[7];             // +0x08
-};
-
 // FUNCTION: 0x00086d90
 // Rebuilds the sixth row of the menu with the next voice mode's caption (headset / speakers / off;
 // headset is skipped without a headset) and lays the list out again, keeping the cursor.
 // The last store of `pos` must go through view->m_list, not `list`.
 void BuildVoiceRow(CB3PausePage *screen)
 {
-    CVoiceMenuView *view = (CVoiceMenuView *)screen;
+    CB3PausePage *view = screen;
     int pos = view->m_list.pos;
     g_widgetMgr.m_vSelect.Release();
     CFeListPos *list = &view->m_list;
@@ -691,7 +623,7 @@ void BuildVoiceRow(CB3PausePage *screen)
 // lays the list out again, keeping the cursor. The last store of `pos` must go through view->m_list.
 void ToggleOnlinePresence(CB3PausePage *screen)
 {
-    CVoiceMenuView *view = (CVoiceMenuView *) screen;
+    CB3PausePage *view = screen;
     CFeListPos *list = &view->m_list;
     int pos = list->pos;
     g_widgetMgr.m_vSelect.Release();

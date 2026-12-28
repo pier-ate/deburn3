@@ -43,14 +43,6 @@ const float krTwoPlayerWaitSeconds = 5.0f;
 const float krOnlineWaitSeconds    = 3.0f;
 const float krShowDelaySeconds     = 1.0f;
 
-// The screen's layout: two timestamps (0 / negative = unarmed).
-struct CTimedScreenView
-{
-    void *vptr;                         // +0x00
-    float m_leaveTime;                         // +0x04 time at which the screen leaves (0x76270 second branch)
-    float m_commitTime;                         // +0x08 time at which the race result is committed
-};
-
 // 0xC8F10 FeTitleSetStyle (frontend/widgetmgr.h).
 
 // FUNCTION: 0x00076010
@@ -58,7 +50,7 @@ struct CTimedScreenView
 // the mode, either schedules the result commit or runs ShowResult at once.
 bool CB3EventFinishedPage::Activate()
 {
-    CTimedScreenView *view = (CTimedScreenView *)this;
+    CB3EventFinishedPage *view = this;
     if (g_feFade.m_screen == &g_screenMgr.m_loadingScreen) {
         g_feFade.Reset();
         g_feFade.m_loading = false;
@@ -95,7 +87,7 @@ bool CB3EventFinishedPage::Activate()
 // teams it only sets the timer. The layers must be read from g_widgetMgr.m_background, not through `fader`.
 void CB3EventFinishedPage::ShowResult()
 {
-    CTimedScreenView *view = (CTimedScreenView *)this;
+    CB3EventFinishedPage *view = this;
     if (g_frontEndRequest.m_twoPlayers || g_frontEndRequest.m_teams) {
         view->m_leaveTime = g_audioTime + krTwoPlayerWaitSeconds;
         return;
@@ -153,7 +145,7 @@ void CB3EventFinishedPage::ShowResult()
 // place, then the next front-end request), leaves when the leave timer runs out, or on accept.
 void CB3EventFinishedPage::Update()
 {
-    CTimedScreenView *view = (CTimedScreenView *)this;
+    CB3EventFinishedPage *view = this;
     if (view->m_commitTime > 0.0f) {
         if (!(g_audioTime >= view->m_commitTime))
             return;

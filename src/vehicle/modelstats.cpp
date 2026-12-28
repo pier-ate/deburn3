@@ -74,9 +74,9 @@ HEADER_INLINE(int CEventMarkers::NumSplitMarkers() const)
 // FUNCTION: 0x0018c280
 void CEventMarkers::GetStats(int *a, int *b, int *c) const
 {
-    *a = (int)m_data->m_stat[2];
-    *b = (int)m_data->m_stat[1];
-    *c = (int)m_data->m_stat[0];
+    *a = (int)m_header->m_stat[2];
+    *b = (int)m_header->m_stat[1];
+    *c = (int)m_header->m_stat[0];
 }
 
 // The in-use flag at +0xC5 of an AI engine voice (vehicleaudiomgr.h pads it).

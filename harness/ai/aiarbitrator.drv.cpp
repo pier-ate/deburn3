@@ -40,7 +40,7 @@ bool CB3AIAvoidance::Prepare()
     return g_s != 0;
 }
 // 0x1788A0: this=EAX, out=ECX, ret XMM0.
-float CAIPlannerPath::Direction(CVec4 *out)
+float CAISplineBlock::Direction(CVec4 *out)
 {
     g_s = (int)this;
     out->x = 1.0f;
@@ -54,7 +54,7 @@ void CAIPlanner::UpdateTarget() { CONV_STACK_THIS(); g_fp(); m_wideApex = 1; g_f
 // 0x16C450: this=EAX.
 void CB3AIAvoidance::Update() { g_s = (int)this; g_fp(); }
 // 0x1742F0: from=EAX, lane and to on the stack, ret 8, result XMM0 (as harness/ai/aiavoidance.drv.cpp).
-float __stdcall AILaneLength(unsigned short from, CAISegHolder *lane, unsigned short to)
+float __stdcall AILaneLength(unsigned short from, CRoadSeg *lane, unsigned short to)
 {
     CONV_STACK(lane); CONV_STACK(to);
     g_s = from;
@@ -74,7 +74,7 @@ void __stdcall AILanePoint(CAISegHolder *lane, unsigned short seg, int side, CVe
     out->x = (float)side;
 }
 // 0x174880: lane=ECX, two stack args, ret 8 (as harness/ai/aiavoidance.drv.cpp).
-void __stdcall AILaneRight(CAISegHolder *lane, unsigned short seg, CVec4 *out)
+void __stdcall AILaneRight(CRoadSeg *lane, unsigned short seg, CVec4 *out)
 {
     CONV_STACK(seg); CONV_STACK(out);
     g_s = 1 << (int)lane;
@@ -86,7 +86,7 @@ float g_aiRiskScale;                    // defined by src/ai/aiavoidance.cpp in 
 // esc502: the real body (src/ai/aiavoidance.cpp, MATCH there). Every hand-made stand-in (esc362/esc366, and the
 // esc502 mini build/agent_esc502/mr.cpp under plain, aligned and inline-wrapped callers, with or without its
 // CVec4) took lane on the stack: the cause was the stand-in body, not the caller's aligned context.
-int CB3AIAvoidanceMap::CalcRiskOfPosition(CAISegHolder *lane, unsigned short seg, const CVec4 *pos,
+int CB3AIAvoidanceMap::CalcRiskOfPosition(CRoadSeg *lane, unsigned short seg, const CVec4 *pos,
                                           float *a, float *b, float *c)
 {
     *a = 0.0f;
@@ -97,11 +97,11 @@ int CB3AIAvoidanceMap::CalcRiskOfPosition(CAISegHolder *lane, unsigned short seg
     float here = AILaneLength(seg, lane, seg);
     if (Abs(here) <= 1.5258789e-05f)
         return 0;
-    float len = (seg != m_racer->m_seg || lane != m_racer->m_lane)
-                    ? AILaneLength(m_racer->m_seg, m_racer->m_lane, m_racer->m_seg)
+    float len = (seg != m_racer->progress.roadNode || lane != m_racer->progress.roadSegment)
+                    ? AILaneLength(m_racer->progress.roadNode, m_racer->progress.roadSegment, m_racer->progress.roadNode)
                     : here;
     CVec4 p;
-    AILanePoint(lane, seg, 1, &p);
+    AILanePoint((CAISegHolder *)lane, seg, 1, &p);
     CVec4 dir;
     AILaneRight(lane, seg, &dir);
     dir.y = 0.0f;
@@ -168,10 +168,10 @@ void __fastcall CB3AIAvoidanceMap::GetChannelRisk(int channel, float *a, float *
 typedef void (__fastcall CB3AIAvoidanceMap::*PFN_GetChannelRisk)(int, float *, float *, float *);
 PIN_METHOD(CB3AIAvoidanceMap, GetChannelRisk, PFN_GetChannelRisk);
 // 0x178AA0: this=ECX, hidden result slot in EAX.
-CVec4Raw CAIPathState::GetTargetPosition()
+CVec4Raw CAISplineBlock::GetTargetPosition()
 {
-    // esc362: the game leaf (copy m_divertedPosition or m_targetPosition by m_diverted); the old g_fp() form had this=ESI, result=EDI.
-    return m_diverted ? *(const CVec4Raw *)&m_divertedPosition : *(const CVec4Raw *)&m_targetPosition;
+    // esc362: the game leaf (copy m_pts2[1] or m_pts[1] by m_diverted); the old g_fp() form had this=ESI, result=EDI.
+    return m_diverted ? *(const CVec4Raw *)&m_pts2[1] : *(const CVec4Raw *)&m_pts[1];
 }
 
 struct CAIDriverX { char pad[0x1A00]; CAIPlanner planner; };

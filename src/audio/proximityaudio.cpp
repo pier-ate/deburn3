@@ -55,7 +55,7 @@ void CProximityAudio::Update()
         const CVec4 *pos = &racer->Position();
         if (!racer->progress.car || !racer->progress.boostBar.m_boosting)
             continue;
-        float speed = ((const CSlotCar *)racer->progress.car)->velocity.Length();
+        float speed = racer->progress.car->Velocity().Length();
         if (krWhooshMinSpeed > speed)
             continue;
         int section = WorldSectionAt(ws, pos);
@@ -63,8 +63,8 @@ void CProximityAudio::Update()
         seg[0].v = _mm_load_ps(&pos->x);
         const CVec4 &reach = racer->At() * 20.0f;      // must be a reference; the sum below is overwritten, in the game too
         seg[1].v = _mm_add_ps(pos->v, reach.v);
-        const CSlotCar *slotCar = (const CSlotCar *)g_slotCars[racer->progress.slot].car;
-        seg[1].v = _mm_add_ps(pos->v,(racer->Right() * (slotCar->steerAngle * 0.1f)).v);
+        const CCarEntity *slotCar = g_slotCars[racer->progress.slot].car;
+        seg[1].v = _mm_add_ps(pos->v,(racer->Right() * (slotCar->m_steerAngle * 0.1f)).v);
         seg[0].y += 5.0f;
         seg[1].y += 15.0f;
         SQueryHit hit;

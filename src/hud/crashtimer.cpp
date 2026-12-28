@@ -76,7 +76,7 @@ void CB3HUDCrashTimer::Refresh()
         rowY = krSharedCountdownY;
         int n = g_raceState.numRacers;
         if (n > 0) {
-            CPlayerSlot *slot = g_playerSlots;
+            CRacerSlotRec *slot = g_playerSlots;
             CRacerTimer *timer = g_racerTimers;
             do {
                 if (((CCountdownCar *)slot->car)->m_crashed) {

@@ -11,7 +11,7 @@
 #include "world/eventdata.h"
 #include "core/conv.h"
 
-struct CRetireView;
+struct CVehicleBank;
 static void (*volatile g_ucFp)();
 static volatile int g_uc[16];
 static volatile int g_ucSaveA, g_ucSaveB;
@@ -58,7 +58,7 @@ void CB3CrashAnalyser::UpdateAnalysis(float dt)                     // 0x164FB0 
     g_uc[10] = (int)dt;
     g_ucFp();
 }
-void RetireFinishedSlots(CRetireView *bank) { USE_ESI(bank, 11); }  // 0x111850 (ESI)
+void RetireFinishedSlots(CVehicleBank *bank) { USE_ESI(bank, 11); }  // 0x111850 (ESI)
 void __stdcall FxUpdateContacts(CB3EffectsManager *fx)       // 0x1839E0
 {
     CONV_STACK(fx);

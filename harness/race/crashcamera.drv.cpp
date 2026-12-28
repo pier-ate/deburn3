@@ -33,7 +33,7 @@ void FlowMoveLeaf(const CVec4 *pos, CSphereTree *tree, SSphereNode *node);
 int FlowScanEntries(CB3CrashAnalyser *rec, float t0, float dt);
 void __fastcall FlowProjectCars(int unused, struct CFlowPathV *path, struct CFlowRecordV *rec, float *lo, float *hi);
 volatile float g_projLo, g_projHi;
-float __stdcall FlowEntryScore(struct CFlowEntryS *e, struct CFlowRecordS *rec);
+float __stdcall FlowEntryScore(CB3ChildBody *e, CB3CrashAnalyser *rec);
 // 0x194380 LapDistance stand-in: this=ECX preserved, result XMM0 (busy ECX at entry pins this=ECX).
 volatile float g_lapScale;
 volatile int g_lapSink;
@@ -102,9 +102,9 @@ extern "C" __declspec(dllexport) void HarnessEntry(int which, CB3PlayerCameraMan
     case 9: g_sink = (int)FlowFastestEntry(rec); break;
     case 10: FlowMoveLeaf((const CVec4 *)ctx, rec, (SSphereNode *)node); break;
     case 11: g_sink = FlowScanEntries(rec, g_raceFrameTime, *(float *)ctx); break;
-    case 12: g_fsink3 = FlowEntryScore((CFlowEntryS *)node, (CFlowRecordS *)rec); break;
+    case 12: g_fsink3 = FlowEntryScore((CB3ChildBody *)node, rec); break;
     case 13: FlowStartShot(part, (CMatrix *)ctx, (CB3ChildBody *)node); break;
-    case 15: g_sink = rec->Begin((CFlowCar *)node); break;
+    case 15: g_sink = rec->Begin((CCarEntity *)node); break;
     case 16: rec->ApplyContacts(); break;
     case 19: rec->Setup(); break;
     case 20: g_nRec = rec; g_nV = (const CVec4 *)ctx; g_nB = node; ALIGN_UNTRUSTED_CALL(g_fsink3 = g_nRec->GetFrustumInterest(g_nV, g_nB)); break;

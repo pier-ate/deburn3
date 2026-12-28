@@ -78,8 +78,8 @@ void CEventMarkers::DrawMarkers(int player)
                 colour.y = 0.5f;
                 colour.z = 0.5f;
                 colour.w = 1.0f;
-                if (m_checkMarkers[i].on)
-                    m_checkMarkers[i].board.Draw(m_checkMarkers[i].material, &colour);
+                if (m_lineMarkers[i].m_isFinish)        // never set for these two: a start marker is not drawn
+                    m_lineMarkers[i].Draw((int)m_lineMarkers[i].m_texture, &colour);
             }
         }
     }
@@ -96,11 +96,11 @@ void CEventMarkers::DrawMarkers(int player)
         colour.z = 0.5f;
         colour.w = 1.0f;
         for (int i = 0; numFinishes; i++, numFinishes--) {
-            int material = m_finishMarkers[i].material;
-            if (m_finishMarkers[i].on) {
+            int material = (int)m_lineMarkers[2 + i].m_texture;
+            if (m_lineMarkers[2 + i].m_isFinish) {
                 if (flags & kMarkerLapLine)
-                    material = m_finishMarkers[i].altMaterial;
-                m_finishMarkers[i].board.Draw(material, &colour);
+                    material = (int)m_lineMarkers[2 + i].m_checkTexture;
+                m_lineMarkers[2 + i].Draw(material, &colour);
             }
         }
     }
@@ -112,13 +112,13 @@ indicators:
             colour.y = 0.125f;
             colour.z = 0.125f;
             colour.w = 1.0f;
-            m_splitMarkers[i].board.Draw(m_splitMarkers[i].material, &colour);
+            m_splitMarkers[i].Draw((int)m_splitMarkers[i].m_texture, &colour);
         }
     }
     if (g_game.current->mode) {
         for (int i = 0; i < m_places->m_numPickups; i++)
-            UpdatePickupMarker(&m_pickupMarkers[i], player);
+            UpdatePickupMarker((CPickupMarker *)&m_pickups[i], player);
         for (int i = 0; i < m_places->m_numRamps; i++)
-            m_rampMarkers[i].Update(m_boxTexture);
+            ((CRampMarker *)&m_ramps[i])->Update((int)m_rampTexture);
     }
 }

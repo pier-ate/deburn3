@@ -1,4 +1,4 @@
-// The "connecting" screen (CB3OnlineConnectingPageStorage): waits for Xbox Live, starts the net session and connects to EA's lobby server.
+// The "connecting" screen (CB3OnlineConnectingPage): waits for Xbox Live, starts the net session and connects to EA's lobby server.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"

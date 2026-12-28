@@ -58,11 +58,11 @@ void CEngineSoundCfg::Relocate()
 void __stdcall GetEngineParamsOf(CEngineAudioParams *out, const CEngineAudioSource &src, float f18)
 {
     CCarEntity *car = g_playerSlots[src.m_player].car;
-    out->rpm = ((float)src.m_player * 0.02f + 1.0f) * (car->m_engineSpeed * 9.549296f);
-    out->gear = (float)car->m_gear;
+    out->rpm = ((float)src.m_player * 0.02f + 1.0f) * (car->m_gearbox.m_engineSpeed * 9.549296f);
+    out->gear = (float)car->m_gearbox.m_gear;
 
     float throttle;
-    if (car->m_engineOff == 0) {
+    if (car->m_gearbox.m_shifting == 0) {
         throttle = car->m_throttle;
         if (car->m_boosting) {
             if (throttle < kPoint8)

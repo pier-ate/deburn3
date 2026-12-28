@@ -2877,7 +2877,7 @@ void __stdcall FxRacerEffects(CCollidingBody *carArg, CB3EffectsManager *fx, boo
     if (count)
         FxBodyPartBurst(fx, &A, &vel, &U, (float)count, h, &pts, flag, &vel);
 #ifndef ESC546_X1
-    ((CTrackCar *)car)->PlayWorldContact(&g_trackAudio, t);
+    ((CCarEntity *)car)->PlayWorldContact(&g_trackAudio, t);
 #endif
     if (!player)
         return;

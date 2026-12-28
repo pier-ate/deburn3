@@ -141,7 +141,7 @@ CVec4 FxPlacePos(SCarBody *car, const CVec4 *pos);
 // A box for a random point: base + scale * (three random numbers in [0,1)).
 struct SFxRandRange { CVec4 base; CVec4 scale; };
 
-// A pickup of a crash event (SFlowSlot, race/flowrecord.cpp: 20 at 0x734FC0, 0x10 each) as the burst of sparks reads it: `rec`
+// A pickup of a crash event (CB3CrashPickup, world/eventmarkers.h: 20 at 0x734FC0) as the burst of sparks reads it: `rec`
 // is the pickup (its place, then its kind), `pending` that it was just taken, `slot` the racer who took it.
 struct SFxBurstRec { CVec4 pos; unsigned char type; };
 struct SFxBurstReq

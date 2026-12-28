@@ -1,5 +1,5 @@
 // The menus as a task of the program (CB3FrontEnd, vtable 0x3A9E7C): loads and leaves the front end and plays its movies
-// with their sound. include/app/feloadtask.h describes the fields.
+// with their sound. include/app/feloader.h describes the fields.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -139,7 +139,7 @@ void FixupTextureTable(CPackedTable *table)
 // FUNCTION: 0x00014760
 void CB3FrontEnd::Construct()
 {
-    SFeLoaderData *d = (SFeLoaderData *)this;
+    CB3FrontEnd *d = this;
     static bool s_gainRegistered;       // 0x004A1C7B
     d->m_movie.m_frames[0].m_surface = 0;
     d->m_movie.m_frames[1].m_surface = 0;
@@ -152,19 +152,19 @@ void CB3FrontEnd::Construct()
     }
     g_eventRequest.Reset();
     d->m_texturesLoaded = false;
-    d->m_step = 1;
-    d->m_state = MOVIESTATE_CLOSED;
+    d->m_loadState = 1;
+    d->m_movieState = MOVIESTATE_CLOSED;
     g_menuFlow.m_968 = 0;
-    d->m_menuState[0] = 0x5E03E9D1;
-    d->m_menuState[1] = 0x94413FA7;
-    d->m_movieIndex = 0;
+    d->m_firstMenuState[0] = 0x5E03E9D1;
+    d->m_firstMenuState[1] = 0x94413FA7;
+    d->m_movieNumber = 0;
     d->m_250 = 1;
     d->m_voice = 0;
     d->m_stream = 0;
     d->m_stageHeaders = 0;
     d->m_stageHeadersLoaded = false;
     d->m_263 = false;
-    d->m_234 = true;
+    d->m_profileResetPending= true;
     ResetFrontEndRequest(&g_frontEndRequest);
     g_frontEndRequest.m_awardsShown = true;     // the byte at 0x464015, not m_dirty 0x464014
     mode = 0;
@@ -249,16 +249,16 @@ static __forceinline void MusicSetModeFwd(CMusicPlayer &m, int mode)
 }
 
 // FUNCTION: 0x00014860 ?Prepare@CB3FrontEnd@@
-// Loads the menus, called every frame until it returns true. The steps (m_step) fall through one another: memory plan 0 and
+// Loads the menus, called every frame until it returns true. The steps (m_loadState) fall through one another: memory plan 0 and
 // silence (1), the memory for movies (2), the menu textures (3, 4), the stage headers (5, 6), light and bloom (7, 8), the music
 // player (9, 10) and the sound effects (11). When all are done it listens to the online lobby again if there is a connection,
 // and sets the menu flow to its first state.
 bool CB3FrontEnd::Prepare()
 {
-    SFeLoaderData *d = (SFeLoaderData *)this;
+    CB3FrontEnd *d = this;
     if (g_feFade.m_carSlotsWait)
         return false;
-    int &state = d->m_step;
+    int &state = d->m_loadState;
     switch (state) {
     case 0x18:                          // left by Release (0x14D80): begin again
     case 1:
@@ -268,7 +268,7 @@ bool CB3FrontEnd::Prepare()
         g_raceViewFlag = false;
         g_rumbleStop = 0x101;
         g_soundMgr.StopAll();
-        memset(d->m_setup, 0, sizeof(d->m_setup));
+        memset(&d->setup, 0, sizeof(d->setup));
         state = 2;
     case 2:
         d->m_moviePackets = g_memoryManager.m_moviePackets.TryAcquire(g_memoryManager.mode);
@@ -329,7 +329,7 @@ bool CB3FrontEnd::Prepare()
                                          (void (*)(void *))NotifyLobbyEvent, &g_netSession, g_language);
     if (g_netSession.m_state0 == 0x17)
         g_netSession.ClearAllPlayers();
-    ((CStateMachine *)&g_menuFlow)->SetState(*(CgsID *)d->m_menuState, 0);
+    ((CStateMachine *)&g_menuFlow)->SetState(*(CgsID *)d->m_firstMenuState, 0);
     CStageBase::Prepare();
     g_frameTimerMode = 1;
     g_frameSaverOn = false;
@@ -350,14 +350,14 @@ bool CB3FrontEnd::Prepare()
 // the sound of the main menu does. The mode and the owner must be read twice, for the test and for the call.
 void CB3FrontEnd::Update()
 {
-    SFeLoaderData *d = (SFeLoaderData *)this;
+    CB3FrontEnd *d = this;
     if (g_game.worldRunning && g_app.running) {
-        if (d->m_state == MOVIESTATE_DONE) {
+        if (d->m_movieState == MOVIESTATE_DONE) {
             d->m_movie.Update();
             if (d->m_stream && d->m_stream->m_state != 0xB)
                 d->m_stream->Resume();
             if (d->m_voice && d->m_voice->state != 6) {
-                if (g_feMovieIds[d->m_movieIndex] == 0x22)
+                if (g_feMovieIds[d->m_movieNumber] == 0x22)
                     PlayStream(d->m_voice, 0, true);
                 else
                     PlayStream(d->m_voice, 0, false);
@@ -387,7 +387,7 @@ void CB3FrontEnd::Render()
 // of the lobby, resets lighting and bloom, stops the music, and clears the points of the series and the awards to show.
 void CB3FrontEnd::Release()
 {
-    SFeLoaderData *d = (SFeLoaderData *)this;
+    CB3FrontEnd *d = this;
     CloseMovie();
     StopMovie();
     g_memoryManager.m_moviePackets.busy = 2;
@@ -421,7 +421,7 @@ void CB3FrontEnd::Release()
     }
     g_musicPlayer.SetMode(0);
     d->m_263 = false;
-    d->m_step = 0x18;
+    d->m_loadState = 0x18;
     g_game.series.totalPoints = 0;
     g_game.series.totalTakedowns = 0;
     ResetAwardState(&g_frontEndRequest);
@@ -435,11 +435,11 @@ void CB3FrontEnd::Release()
 bool CB3FrontEnd::LoadMovie()
 {
     CONV_STACK_THIS();
-    SFeLoaderData *d = (SFeLoaderData *)this;
+    CB3FrontEnd *d = this;
     int mode = g_musicPlayer.m_mode;
     if ((mode != 0 && mode != 3) || (d->m_voice && d->m_voice->state == 6))
         return true;
-    int id = g_feMovieIds[d->m_movieIndex];
+    int id = g_feMovieIds[d->m_movieNumber];
     if (id != 0x24) {
         if (id == 0x22) {
             if (!d->m_voice)
@@ -447,8 +447,8 @@ bool CB3FrontEnd::LoadMovie()
         } else if (!d->m_stream) {
             d->m_stream = ((CAudioStreamPool *)&g_soundMgr.m_streams)->Allocate();
         }
-        if (g_feMovieFlags[d->m_movieIndex] & 2) {
-            id = g_feMovieIds[d->m_movieIndex];
+        if (g_feMovieFlags[d->m_movieNumber] & 2) {
+            id = g_feMovieIds[d->m_movieNumber];
             if (id == 0x22) {
                 if (!((CFeStreamVoice *)d->m_voice)->Open(g_feVoiceFile, 0, 4, 0))
                     return false;
@@ -457,7 +457,7 @@ bool CB3FrontEnd::LoadMovie()
                     return false;
             }
         } else {
-            id = g_feMovieIds[d->m_movieIndex];
+            id = g_feMovieIds[d->m_movieNumber];
             if (id == 0x22) {
                 if (!((CFeStreamVoice *)d->m_voice)->Open(g_feVoiceFile, 0, 4, 0))
                     return false;
@@ -471,7 +471,7 @@ bool CB3FrontEnd::LoadMovie()
         if (a > b) {
             if (d->m_stream) {
                 float vol = g_feMovieGain * a;
-                if (d->m_movieIndex != 0)
+                if (d->m_movieNumber != 0)
                     vol *= 0.7f;
                 d->m_stream->m_volume = vol;
             } else if (d->m_voice) {
@@ -479,7 +479,7 @@ bool CB3FrontEnd::LoadMovie()
             }
         } else {
             if (d->m_stream) {
-                int m = d->m_movieIndex;
+                int m = d->m_movieNumber;
                 if (m != 0 && m != 1 && m != 2 && m != 3 && m != 4 && m != 5 && m != 6 && m != 7 &&
                     m != 8 && m != 9)
                     d->m_stream->m_volume = g_feMovieGain * b * 0.7f;
@@ -505,16 +505,16 @@ static __forceinline void FeBufInit(CFeStreamBuffer *b, unsigned base, int size)
 }
 
 // FUNCTION: 0x000151d0 ?StreamReady@CB3FrontEnd@@
-// Opens the file of the movie m_movieIndex, called until it returns true: takes the movie memory as an empty buffer, then tries
+// Opens the file of the movie m_movieNumber, called until it returns true: takes the movie memory as an empty buffer, then tries
 // to open the file. True at once if a movie is open already. The first ten names get a 30 (Titles30.xmv).
 bool CB3FrontEnd::StreamReady()
 {
-    SFeLoaderData *d = (SFeLoaderData *)this;
-    switch (d->m_state) {
+    CB3FrontEnd *d = this;
+    switch (d->m_movieState) {
     case MOVIESTATE_CLOSED: {
         memset((void *)d->m_moviePackets, 0, g_memoryManager.m_moviePackets.size);
         FeBufInit(&d->m_buffer, d->m_moviePackets, g_memoryManager.m_moviePackets.size);
-        d->m_state = 2;
+        d->m_movieState = 2;
     }
         // fall through
     case 2:
@@ -522,7 +522,7 @@ bool CB3FrontEnd::StreamReady()
     default:
         return true;
     }
-    int idx = d->m_movieIndex;
+    int idx = d->m_movieNumber;
     MATCH_VOLATILE int h;   // ONLY-MATCHING: volatile. The height is set and never used.
     if (idx < 0x52) {
         h = 0x280;
@@ -535,9 +535,9 @@ bool CB3FrontEnd::StreamReady()
         h = 0x90;
     }
     sprintf(g_feMovieName, g_feMovieNames[idx], 30);
-    if (!d->m_movie.Open((SMovieHeap *)&d->m_buffer, g_feMovieFlags[d->m_movieIndex], g_feMovieName, 1.0f / 29.97f))
+    if (!d->m_movie.Open(&d->m_buffer, g_feMovieFlags[d->m_movieNumber], g_feMovieName, 1.0f / 29.97f))
         return false;
-    d->m_state = MOVIESTATE_DONE;
+    d->m_movieState = MOVIESTATE_DONE;
     return true;
 }
 
@@ -563,7 +563,7 @@ static __forceinline void FeReleaseVoice(CStreamVoice *&slot)
 void CB3FrontEnd::StopMovie()
 {
     CONV_STACK_THIS();
-    SFeLoaderData *d = (SFeLoaderData *)this;
+    CB3FrontEnd *d = this;
     if (d->m_stream) {
         d->m_stream->Close();
         g_soundMgr.m_streams.Free(d->m_stream);
@@ -577,24 +577,24 @@ void CB3FrontEnd::StopMovie()
 // Ends the movie's picture and waits until the decoder has let go of it.
 void CB3FrontEnd::CloseMovie()
 {
-    SFeLoaderData *d = (SFeLoaderData *)this;
-    if (d->m_state != MOVIESTATE_CLOSED) {
+    CB3FrontEnd *d = this;
+    if (d->m_movieState != MOVIESTATE_CLOSED) {
         CXmvMovie *movie = &d->m_movie;
         XMVDecoder_TerminateImmediately(movie->m_decoder);
         movie->m_paused = true;
-        while (!d->m_movieDone)
+        while (!d->m_movie.m_finished)
             movie->Update();
         movie->Close();
         d->m_buffer.Release();
     }
-    d->m_state = MOVIESTATE_CLOSED;
+    d->m_movieState = MOVIESTATE_CLOSED;
 }
 
 // FUNCTION: 0x00015500
 // Puts the loader into the step 0x19; what that means is not known.
 void CB3FrontEnd::Destruct()
 {
-    ((SFeLoaderData *)this)->m_step = 0x19;
+    m_loadState = 0x19;
 }
 
 // A size, 7 / 20 by 7 / 30, that game/gameobj.cpp has too; nothing reads it.

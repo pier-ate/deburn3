@@ -3,6 +3,9 @@
 // (o1x) This file is linked in front of the TU: g_2dScratch's number in the program is then given by the names of this file alone, and 0x5C380's two loads
 // at the loop end (view, rng.b) stand in the game's order while (number & 3Fh) is 2Ah..3Fh (now 36h: `python build/agent_n14x/hz.py 0x5C380 now=`, ltcg-matching.md "n14x" 6).
 // With the TU in front every name of its own moved it.
+// The names in the headers below count too: when one of them grows, change the number of members here until 0x5C380 matches
+// again (22 of 64 numbers are right).
+struct SNumberPad { int a0, a1, a2, a3, a4, a5, a6, a7, a8, a9, a10, a11, a12, a13, a14, a15; };
 #include "hud/hudwidget.h"
 #include "common/align.h"
 #include "common/conv.h"

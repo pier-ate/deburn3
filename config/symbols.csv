@@ -417,7 +417,7 @@ address,name,kind,convention,confidence,source,notes
 0x00013D10,CQuat::ToMatrix,func,this=edx slot=eax,likely,app/mathcopies,was QuatToMatrix
 0x001682A0,CB3PlayerCameraStateInactive::OnMessage,func,thiscall,matched,CB3PlayerCameraStateInactive,
 0x001717B0,CarGapAhead,func,a=eax b=ecx ret=xmm0,matched,ai/aigaps,
-0x00171880,CAIDriver::IsCarFlag1550,func,this=eax ret=al,matched,ai/aigaps,
+0x00171880,CRacer::HasFullPhysics,func,this=eax ret=al,matched,ai/aigaps,
 0x00179760,CAIPlanner::Reset,func,this=eax,matched,ai/aiplannerreset,
 0x00176090,CAIPlanner::ResetLanes,func,this=eax (preserved),likely,ai/aiplanner,
 0x00169490,CAIBehaviour::Start,func,this=ecx owner=eax ret=al,guess,ai/aibehaviourstart,near match
@@ -1725,7 +1725,7 @@ address,name,kind,convention,confidence,source,notes
 0x00174FE0,RoadNextOnLink,function,custom(eax ecx edi),medium,n1_ai,follows link to next segment/node
 0x00175360,CRoadSeg::Step,function,custom(eax ecx stack),medium,n1_ai,wraps 0x1752A0
 0x00178190,CAIPlanner::UpdateRoadDistance,function,custom(ebx),medium,n1_ai,"+0x1DC = 0x175930(seg +0x1D4, node +0x210, &+0x200)"
-0x00178AA0,CAIPathState::GetTargetPosition,function,custom(ecx eax),medium,n1_ai,returns +0x70 or +0x10 by +0x151; ps2name=CB3AITargetSpline::GetTargetPosition()
+0x00178AA0,CAISplineBlock::GetTargetPosition,function,custom(ecx eax),medium,n1_ai,returns +0x70 or +0x10 by +0x151; ps2name=CB3AITargetSpline::GetTargetPosition()
 0x0060EA2C,g_roadSegs,data,,medium,n1_ai,"8-byte CRoadSeg table (id, track ptr) inside g_world"
 0x0040A8C0,g_vecUp,data,,medium,n1_ai,"(0,1,0,0)"
 0x00054610,CB3HUDPrimaryMessageHandler::IsDone,func,this=eax ret int,medium,src/hud/primarymessage.cpp,MATCH
@@ -3849,7 +3849,7 @@ address,name,kind,convention,confidence,source,notes
 0x00150B90,CTrackAudio::PlayKerbBounces,function,stdcall(this on stack),medium,p157_aud,plays flagged emitter slots of local racers' cars
 0x00148520,AmbientPlayAt,function,custom(sound=EAX; stack args; ret 0x18),medium,p157_aud,looped 3D voice at slot position with listener velocity
 0x00151B70,CTrackAudio::UpdateRadiatorSteam,function,custom(this=ESI),medium,p157_aud,second loop voice (+0x860) of the track audio
-0x0014D0F0,CTrackCar::PlayWorldContact,function,custom(this=ESI; ret 8),medium,p157_aud,car audio step: layered loop slot + one-shots + fades
+0x0014D0F0,CCarEntity::PlayWorldContact,function,custom(this=ESI; ret 8),medium,p157_aud,car audio step: layered loop slot + one-shots + fades
 0x0014F130,CTrackAudio::PlayWorldCrash,function,custom(this=EAX; ret 0xC),low,p157_aud,not decompiled (stand-in); fade/scrape sound with t
 0x0014EEA0,CTrackAudio::PlayWorldNudge,function,custom(this=ECX pos=EAX t=XMM0),low,p157_aud,not decompiled (stand-in)
 0x004A1DD0,g_forceRadiatorSteam,data,,low,p157_aud,g_activeAmbientSlots+8: nonzero keeps the 0x151B70 loop alive
@@ -3874,7 +3874,7 @@ address,name,kind,convention,confidence,source,notes
 0x003F7530,g_roadRageTakedownPoints,data,,medium,p163_gm,int[] award scores 100/250/500/1000/1250/1500/1750/2000 indexed by combo step (0x25CC0)
 0x005A3768,g_netStartOwner,data,,low,p163_gm,int; player id last handled by the lobby start step (0x2A180)
 0x001204C0,CVehicle::SetForwardSpeed,function,thiscall-eax-xmm0,medium,p162_veh,sets velocity along matrix up row (row 2) scaled by t (zeroed when |t|<2^-16); refreshes wheel ratios; gearbox Select
-0x0010EC10,SCrashCar::ExplodeVehicle,function,stdcall-ebx-eax,medium,p162_veh,vel=EAX car=EBX; SetPartTarget at car matrix pos then replay-gated crash slot sounds (CSlotCar::FireAirRamWithDirection) + ReleaseTowed
+0x0010EC10,CPoolCar::ExplodeVehicle,function,stdcall-ebx-eax,medium,p162_veh,vel=EAX car=EBX; SetPartTarget at car matrix pos then replay-gated crash slot sounds (CSlotCar::FireAirRamWithDirection) + ReleaseTowed
 0x001068A0,ConstructBodyPart,function,esi,medium,p162_veh,resets one 0x4E0 loose body part (unit axes at +0x220)
 0x00109BB0,CVehicle::SetRealisticMomentsOfInertia,function,thiscall-eax,medium,p162_veh,box half-size inertia (1/(0.5*m*(b^2+c^2))) then SetInertia
 0x001206D0,ApplyImpulseCapped,function,edx-ecx-esi,medium,p162_veh,impulse version of 0x1205E0: adds to m_impulse (+0x110) unless state not 1/2 and spin sign differs from induced torque; else ApplyImpulse(0x106500)
@@ -4885,7 +4885,7 @@ address,name,kind,convention,confidence,source,notes
 0x00105340,CPlayerCar::GetRacingDrivingControls,function,thiscall,low,p349_vehi,AI car steering/pedals with drift lock (+0x157C reverse countdown +0x1578 standstill detector)
 0x0018D0E0,CB3NetworkCar::Func_18D0E0,function,thiscall,low,p349_vehi,.bgv model loader state machine (+0x1978 states 1/24 2 3 23)
 0x003EBDC8,g_cadCfgPath,data,,low,p349_vehi,const char * init 0x3AC8B4 cad.cfg path
-0x00735520,g_eventMarkers.m_loaded,data,,medium,p349_vehi,g_gameDataLoaded is CEventMarkers::m_loaded (+0x560); 0x73552C is m_places (+0x56C)
+0x00735520,g_eventMarkers.m_index,data,,medium,p349_vehi,g_gameDataLoaded is CEventMarkers::m_index (+0x560); 0x73552C is m_places (+0x56C)
 0x0041A4AC,g_hitSteerHoldFraction,data,,low,p349_vehi,float 0.5 neighbour of g_flowTune 0x41A4B0
 0x005A39EC,g_5A39EC,data,,low,p349_vehi,float 0.0 (g_5A39D8+0x14) used by 0x105340
 0x005A3A10,g_5A3A10,data,,low,p349_vehi,float 0.0 (g_5A39D8+0x38) used by 0x105340

@@ -395,8 +395,8 @@ void CVehicleAudioMgr::UpdateGameAudio()
         dsp->m_active = true;
         dsp->Update();
         for (int i = 0; i < g_raceState.numLocal; i++) {
-            CSlotCar *car = (CSlotCar *)g_raceState.racerPool[i].progress.car;
-            if (car && (car->surface & 0x200)) {
+            CCarEntity *car = g_raceState.racerPool[i].progress.car;
+            if (car && (car->m_surface & 0x200)) {
                 reverb.lRoom = -2500;
                 break;
             }

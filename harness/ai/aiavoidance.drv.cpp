@@ -35,7 +35,7 @@ void *volatile g_escAi690[] = { &g_aiTuning };
 extern int g_aiDriverMonitorId;  extern int g_raceCarMonitorId;  extern int g_aiCarMonitorId;  extern int g_aiMonitorId;  extern int g_aiTotalMonitorId;
 
 // 0x59840 (hud/scorelist, matching): leaf, this=EAX, result XMM0.
-extern inline __declspec(noinline) float CPlayerCar::GetSpeed() const { return speed; }
+extern inline __declspec(noinline) float CVehicle::GetSpeed() const { return m_speed; }
 
 // 0x16E5E0: this=ESI, six stack args, ret 0x18. (p552: the real body promoted out of B3_MVP costs
 // CheckTraffic 0x16EA40 its match: the loop counter lands in ESI instead of EDI.)
@@ -75,7 +75,7 @@ bool CB3AICar::PrepareSound() { return true; }
 void CPlannedCar::OnSetActive(bool) {}
 
 static volatile float g_sinkF;
-extern "C" __declspec(dllexport) void HarnessEntry(CB3AIAvoidance *av, CB3AICar *drv, CAISegHolder *lane,
+extern "C" __declspec(dllexport) void HarnessEntry(CB3AIAvoidance *av, CB3AICar *drv, CRoadSeg *lane,
                                                     unsigned short seg, const CVec4 *pos, float *a, float *b, float *c, int k)
 {
     // (p5x) GetFreeSpace 0x16C370 / GetCoverValue 0x16C390 are reached through GenerateTarget, as in the game.
@@ -91,5 +91,5 @@ extern "C" __declspec(dllexport) void HarnessEntry(CB3AIAvoidance *av, CB3AICar 
         return;
     av->Update();                                   // 0x16AADD: eax = avoidance
     g_sink = av->CalcRiskOfPosition(lane, seg, pos, a, b, c);   // 0x16ABC4
-    av->AddSpan((CRoadSeg *)lane, seg, (signed char)k, *a, *b);    // 0x16F795 (this=EBX, seg=EAX, node=EDX)
+    av->AddSpan(lane, seg, (signed char)k, *a, *b);    // 0x16F795 (this=EBX, seg=EAX, node=EDX)
 }

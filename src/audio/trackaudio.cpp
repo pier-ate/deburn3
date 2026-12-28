@@ -1026,12 +1026,12 @@ static __forceinline void SetTrackLoop(CTrackAudio *ta, int slot, const CVec4 *p
 // FUNCTION: 0x0014d0f0
 // Feeds a car that scrapes along something into the track audio: keeps a player's layered loop alive, then starts the
 // impact cues for its state. The other cars' cues get half the strength or less.
-void CTrackCar::PlayWorldContact(CTrackAudio *audio, float dt)
+void CCarEntity::PlayWorldContact(CTrackAudio *audio, float dt)
 {
     CONV_STACK(audio);
     CVec4 carPos = m_matrix->row[3];
-    if (m_racer->m_kind == 0) {
-        CLayeredLoop *loop = &audio->m_loops[m_racer->m_slot];
+    if (m_racer->progress.kind == RACERKIND_PLAYER) {
+        CLayeredLoop *loop = &audio->m_loops[m_racer->progress.slot];
         int life = loop->m_life;
         // ONLY-MATCHING: volatile makes the compiler copy m_speed as a float, as the game does, not as an int.
         volatile float *value = &loop->m_value;
@@ -1044,7 +1044,7 @@ void CTrackCar::PlayWorldContact(CTrackAudio *audio, float dt)
         loop->m_trigger = true;
     }
     if (m_crashed) {
-        if (m_racer->m_kind == 0 && audio->m_crashStreamOpen && !audio->m_crashStreamPlaying) {
+        if (m_racer->progress.kind == RACERKIND_PLAYER && audio->m_crashStreamOpen && !audio->m_crashStreamPlaying) {
             bool play = true;
             if (g_game.IsCrashMode()) {
                 if (m_usedRamp) {
@@ -1057,12 +1057,12 @@ void CTrackCar::PlayWorldContact(CTrackAudio *audio, float dt)
             if (play)
                 CallStartCrashStream(audio, &carPos);
         }
-        if (m_racer->m_kind == 0)
+        if (m_racer->progress.kind == RACERKIND_PLAYER)
             audio->PlayWorldCrash(&carPos, dt / m_mass, 0);
         else
             audio->PlayWorldCrash(&carPos, dt / m_mass * 0.5f, 0);
     } else {
-        if (m_racer->m_kind == 0)
+        if (m_racer->progress.kind == RACERKIND_PLAYER)
             audio->PlayWorldNudge(&carPos, dt / m_mass * 10.0f);
         else
             audio->PlayWorldNudge(&carPos, dt / m_mass * 0.5f);
@@ -2150,35 +2150,6 @@ void CTrackAudio::StopGlassDebris()
     }
 }
 
-// The racer fields read by 0x151D30 (TODO(merge): game/racers.h's CRacer).
-struct CRacerCarInfo
-{
-    char          pad00[0xB0];
-    CVec4         m_vel;                // +0xB0
-    char          padC0[0x212 - 0xC0];
-    bool          m_touching;           // +0x212
-    char          pad213[0x820 - 0x213];
-    struct                              // 0xC0 bytes; not where the other headers let the car's wheels begin (+0x870)
-    {
-        CVec3f    m_pos;                // +0x00
-        char      pad0C[0xB2 - 0x0C];
-        bool      m_hitKerb;            // +0xB2
-        bool      m_touching;           // +0xB3
-        char      padB4[0xC0 - 0xB4];
-    }             m_wheels[4];          // +0x820
-    char          padB20[0xCC4 - 0xB20];
-    struct { char pad[0x1016]; unsigned char m_pointMask; } *m_car;     // +0xCC4 an SCarDamage
-};
-struct CRacerTrack
-{
-    char           pad00[0x40];
-    CVec3f         m_pos;               // +0x40
-    char           pad4C[0x18FA - 0x4C];
-    bool           m_crashing;              // +0x18FA his HUD is hidden (crash, Impact Time, replay): g_hudHidden
-    char           pad18FB[0x2440 - 0x18FB];
-    CRacerCarInfo *m_info;              // +0x2440
-};
-
 // A CSoundParams block that leaves its defaults to a later `= CSoundParams()` (one shared frame slot).
 struct CSoundParamsSlot : CSoundParams
 {
@@ -2202,33 +2173,33 @@ void CTrackAudio::UpdateGlassDebris()
     {
         int flagged = 0;
         for (i = 0; i < g_raceState.numLocal; i++) {
-            CRacerTrack *racer = (CRacerTrack *) & g_raceState.racerPool[i];
-            if (!racer->m_crashing) {
+            CRacer *racer = &g_raceState.racerPool[i];
+            if (!racer->progress.crashing) {
                 continue;
             }
             flagged++;
             bool quiet = true;
-            if (racer->m_info->m_touching) {
+            if (racer->progress.car->m_touching) {
                 quiet = false;
             }
-            if (racer->m_info->m_wheels[0].m_touching) {
+            if (racer->progress.car->m_wheels[0].m_onGround) {
                 quiet = false;
             }
-            if (racer->m_info->m_wheels[1].m_touching) {
+            if (racer->progress.car->m_wheels[1].m_onGround) {
                 quiet = false;
             }
-            if (racer->m_info->m_wheels[2].m_touching) {
+            if (racer->progress.car->m_wheels[2].m_onGround) {
                 quiet = false;
             }
-            if (racer->m_info->m_wheels[3].m_touching) {
+            if (racer->progress.car->m_wheels[3].m_onGround) {
                 quiet = false;
             }
             if (!m_glassDebrisVoice && quiet) {
                 m_glassDebrisVolume = 0.0f;
                 params.CSoundParams::CSoundParams();
-                params.m_x = racer->m_pos.x;
-                params.m_y = racer->m_pos.y;
-                params.m_z = racer->m_pos.z;
+                params.m_x = racer->Position().x;
+                params.m_y = racer->Position().y;
+                params.m_z = racer->Position().z;
                 params.m_looped = true;
                 params.m_volume = 0.0f;
                 params.m_sound = m_glassDebrisSound;
@@ -2263,9 +2234,9 @@ void CTrackAudio::UpdateGlassDebris()
                     }
                 }
                 params.CSoundParams::CSoundParams();
-                params.m_x = racer->m_pos.x;
-                params.m_y = racer->m_pos.y;
-                params.m_z = racer->m_pos.z;
+                params.m_x = racer->Position().x;
+                params.m_y = racer->Position().y;
+                params.m_z = racer->Position().z;
                 params.m_volume = m_glassDebrisVolume;
                 m_glassDebrisVoice->SetParams(&params);
             }
@@ -2337,11 +2308,11 @@ void CTrackAudio::PlayKerbBounces()
     if (m_clockNotNormal)
         return;
     for (int racerIndex = 0; racerIndex < g_raceState.numLocal; racerIndex++) {
-        CRacerTrack *racer = (CRacerTrack *)&g_raceState.racerPool[racerIndex];
+        CRacer *racer = &g_raceState.racerPool[racerIndex];
         for (int wheel = 0; wheel < 4; wheel++) {
-            if (!racer->m_info->m_wheels[wheel].m_hitKerb)
+            if (!racer->progress.car->m_wheels[wheel].m_bump)
                 continue;
-            const CVec3f *wheelPos = &racer->m_info->m_wheels[wheel].m_pos;
+            const CVec4 *wheelPos = &racer->progress.car->m_wheels[wheel].m_pos;
             CSoundParams params;
             params.m_x = wheelPos->x;
             params.m_y = wheelPos->y;
@@ -2568,8 +2539,8 @@ void CTrackAudio::PlayAirRam(const CVec3f *pos, float t, bool flag)
     params.m_volume = (m_airRamMaxVolume - volumeMin) * t + volumeMin;
     bool anyRacerFlagged = false;
     for (int i = 0; i < g_raceState.numLocal; i++) {
-        CRacerTrack *racer = (CRacerTrack *)&g_raceState.racerPool[i];
-        anyRacerFlagged = anyRacerFlagged || racer->m_crashing;
+        CRacer *racer = &g_raceState.racerPool[i];
+        anyRacerFlagged = anyRacerFlagged || racer->progress.crashing;
     }
     if (!anyRacerFlagged)
         return;
@@ -2685,13 +2656,13 @@ void CTrackAudio::UpdateHornLoop()
         return;
     int flaggedCount = 0;
     for (int racerIndex = 0; racerIndex < g_raceState.numLocal; racerIndex++) {
-        CRacerTrack *racer = (CRacerTrack *)&g_raceState.racerPool[racerIndex];
-        const CVec3f *racerPos = &racer->m_pos;
+        CRacer *racer = &g_raceState.racerPool[racerIndex];
+        const CVec4 *racerPos = &racer->Position();
         CVec3f pos;
         pos.x = racerPos->x;
         pos.y = racerPos->y;
         pos.z = racerPos->z;
-        bool flagged = racer->m_crashing;
+        bool flagged = racer->progress.crashing;
         if (flagged)
             flaggedCount++;
         if (!m_hornVoice) {
@@ -2711,7 +2682,7 @@ void CTrackAudio::UpdateHornLoop()
             }
         } else if (flagged && m_hornRacer == racerIndex) {
             CVec4 vel;
-            vel = racer->m_info->m_vel;
+            vel = racer->progress.car->Velocity();
             LOOP_PARAMS(m_hornParams)->m_vx = vel.x;
             LOOP_PARAMS(m_hornParams)->m_vy = vel.y;
             LOOP_PARAMS(m_hornParams)->m_vz = vel.z;
@@ -2733,15 +2704,15 @@ void CTrackAudio::UpdateRadiatorSteam()
 {
     int active;
     for (int i = 0; i < g_raceState.numLocal; i++) {
-        CRacerTrack *racer = (CRacerTrack *)&g_raceState.racerPool[i];
-        const CVec3f &p = racer->m_pos;
+        CRacer *racer = &g_raceState.racerPool[i];
+        const CVec4 &p = racer->Position();
         CVec3f pos;
         pos.x = p.x;
         pos.y = p.y;
         active = 0;
         pos.z = p.z;
-        if (racer->m_info &&
-            (((racer->m_info->m_car->m_pointMask & 0x0F) && racer->m_crashing) || g_forceRadiatorSteam)) {
+        if (racer->progress.car &&
+            (((racer->progress.car->m_damage->pointMask & 0x0F) && racer->progress.crashing) || g_forceRadiatorSteam)) {
             active = 1;
             if (!m_radiatorSteamVoice) {
                 float startTime;
@@ -2752,7 +2723,7 @@ void CTrackAudio::UpdateRadiatorSteam()
                 m_loopStarted = active;
             } else if (m_radiatorSteamRacer == i) {
                 CVec4 vel;
-                vel = racer->m_info->m_vel;
+                vel = racer->progress.car->Velocity();
                 LOOP_PARAMS(m_steamParams)->m_vx = vel.x;
                 LOOP_PARAMS(m_steamParams)->m_vy = vel.y;
                 LOOP_PARAMS(m_steamParams)->m_vz = vel.z;
@@ -2784,14 +2755,14 @@ void CTrackAudio::UpdateFireLoop()
 {
     int active;
     for (int i = 0; i < g_raceState.numLocal; i++) {
-        CRacerTrack *racer = (CRacerTrack *)&g_raceState.racerPool[i];
-        const CVec3f &p = racer->m_pos;
+        CRacer *racer = &g_raceState.racerPool[i];
+        const CVec4 &p = racer->Position();
         CVec3f pos;
         pos.x = p.x;
         active = 0;
         pos.y = p.y;
         pos.z = p.z;
-        if ((racer->m_info->m_car->m_pointMask & 0xF0) && racer->m_crashing) {
+        if ((racer->progress.car->m_damage->pointMask & 0xF0) && racer->progress.crashing) {
             active = 1;
             if (!m_carFireVoice) {
                 float startTime;
@@ -2801,7 +2772,7 @@ void CTrackAudio::UpdateFireLoop()
                 m_loopStarted = active;
             } else if (m_carFireRacer == i) {
                 CVec4 vel;
-                vel = racer->m_info->m_vel;
+                vel = racer->progress.car->Velocity();
                 LOOP_PARAMS(m_fireParams)->m_vx = vel.x;
                 LOOP_PARAMS(m_fireParams)->m_vy = vel.y;
                 LOOP_PARAMS(m_fireParams)->m_vz = vel.z;

@@ -1,4 +1,4 @@
-// The online "feedback on this player" screen (CB3OnlineFeedbackPageStorage, g_screenMgr+0x6BE0): a list of reasons, a prompt, and the
+// The online "feedback on this player" screen (CB3OnlineFeedbackPage, g_screenMgr+0x6BE0): a list of reasons, a prompt, and the
 // report to the lobby.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"

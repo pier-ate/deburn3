@@ -412,11 +412,11 @@ bool CB3PausePage::Activate(bool a, bool instant)
     int k1 = g_sink13;
     int k2 = g_sink14;
     g_fp();
-    g_sink13 = k1 + a + (int)m_pad04;
+    g_sink13 = k1 + a + (int)&m_list;
     g_sink14 = k2 + instant + k1;
     g_fp();
     g_sink13 += k1 + k2;
-    g_sink14 ^= k2 + (int)m_pad04 + k1;
+    g_sink14 ^= k2 + (int)&m_list + k1;
     g_fp();
     g_sink13 -= k1;
     g_sink14 -= k2 - m_left;

@@ -45,24 +45,12 @@ extern int   g_manualAutomaticTextIds[];             // 0x003EAFEC and of the se
 
 enum { MENU_LEFT = 0, MENU_RIGHT = 1, MENU_UP = 2, MENU_DOWN = 3, MENU_SELECT = 4, MENU_BACK = 6 };
 
-// This screen's members: the cursor/count pair and the menu's two rows.
-struct CMenuScreenView
-{
-    void       *vptr;                   // +0x00
-    union {
-        CFeListPos  m_list;             // +0x04 cursor and item count
-        SMenuHeader m_header;           // (also the header the widget takes)
-    };
-    COption     m_body0;                // +0x08
-    COption     m_body1;                // +0x1C
-};
-
 // FUNCTION: 0x00084e20
 // Opens the screen: lays out the two rows and shows their values from the options.
 // The cursor pair must be written through the pointer `l`.
 bool CB3MyBurnoutSettingsGameplayPage::Prepare()
 {
-    CMenuScreenView *v = (CMenuScreenView *)this;
+    CB3MyBurnoutSettingsGameplayPage *v = this;
     SetCurrentScreen(this);
     CFeListPos *l = &v->m_list;
     l->pos = 0;
@@ -82,7 +70,7 @@ bool CB3MyBurnoutSettingsGameplayPage::Prepare()
     v->m_body1.disabled = false;
     v->m_body1.choiceDisabled = 0;
     v->m_body1.shortened = 0;
-    g_widgetMgr.m_vOptionsSelect.OpenList(&v->m_header, 240.0f, body);
+    g_widgetMgr.m_vOptionsSelect.OpenList((SMenuHeader *)&v->m_list, 240.0f, body);
     unsigned char type = g_widgetMgr.m_vOptionsSelect.Items()[0].kind;
     if (type != 0 && type != 6)
         g_widgetMgr.m_vOptionsSelect.SetItem(0, (int)((char *)&g_options)[0x3B], krItemTextCentreX[type]);
@@ -103,7 +91,7 @@ void CB3MyBurnoutSettingsGameplayPage::Update()
     if (g_feFade.m_phase != 5) {
         return;
     }
-    CMenuScreenView *v = (CMenuScreenView *) this;
+    CB3MyBurnoutSettingsGameplayPage *v = this;
     CPad *pad = &g_game.input.pads[g_game.input.padOfPlayer[0]];
     if ((pad->menu.rep[MENU_UP]).pressed) {
         if (v->m_list.pos) {

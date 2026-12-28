@@ -1,4 +1,4 @@
-// Menu-flow state of the friends list (CB3OnlineBuddiesState, g_menuFlow+0x6F8): the list (CB3OnlineBuddiesMenuPageStorage) and the screens
+// Menu-flow state of the friends list (CB3OnlineBuddiesState, g_menuFlow+0x6F8): the list (CB3OnlineBuddiesMenuPage) and the screens
 // opened from it: a message, a report, the friend's game, lobby and statistics.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
@@ -40,7 +40,7 @@ inline float UnplacedConstants173(float r) { return r * krPopupWidth; }
 #include "frontend/online/lobbylist.h"
 #include "cg1/buddyclient.h"
 
-// g_screenMgr holds these screens as opaque ...PageStorage types (frontend/screenmgr.h); here they are as the real classes.
+// g_screenMgr only keeps the room for these screens (CScreenPlace, frontend/screenmgr.h); here they are as their classes.
 #define LOBBY       (reinterpret_cast<CB3OnlineBuddiesMenuPage *>(&g_screenMgr.m_onlineBuddiesMenu))
 #define MSGSCREEN   (reinterpret_cast<CB3OnlineReadMailMenuPage *>(&g_screenMgr.m_onlineReadMailMenu))
 #define REPORT      (reinterpret_cast<CB3OnlineFeedbackPage *>(&g_screenMgr.m_onlineFeedback))

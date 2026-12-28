@@ -10,7 +10,7 @@
 
 struct CCarMgr;
 struct CCarDef;
-class CPlayerCar;                       // vehicle/playercar.h's view (racestate.h has another)
+class CPlayerCar;                       // vehicle/playercar.h
 struct CVec3 { float x, y, z; CVec3(float a, float b, float c) : x(a), y(b), z(c) {} };
 
 // Per-wheel record (0xC0 bytes, array at car+0x870 = &CWheelRec::m_radius): two bytes read by 0x125CF0.

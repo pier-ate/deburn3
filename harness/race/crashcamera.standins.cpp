@@ -116,8 +116,9 @@ bool CRaceProgress::RacerAhead(CRaceProgress *a)       // esc564: a CRaceProgres
 // 0x162EF0 CCamCtl::Select (this=ESI, s=EAX): copy of the matched body (src/camera/cameratuning.cpp) with
 // its Emit stand-in (0x162F60, ctl in ESI), so `this` takes the same register.
 #include "camera/cameratuning.h"
+#include "vehicle/carentity.h"
 CMatrix *volatile g_ctlEsc;
-void Emit(CCamCtl *ctl, CShotSubject *s, const CVec4 *pos)
+void Emit(CCamCtl *ctl, CCarEntity *s, const CVec4 *pos)
 {
     CONV_STACK(pos);
     CONV_STACK(s);
@@ -128,16 +129,16 @@ void Emit(CCamCtl *ctl, CShotSubject *s, const CVec4 *pos)
     g_sink2 = (int)s;
     g_sink2 = *(int *)ctl;
 }
-static inline CVec4 SubjectPos(const CShotSubject *s)
+static inline CVec4 SubjectPos(const CCarEntity *s)
 {
     if (0.1f > s->m_speed) {
         CVec4 r;
-        r.v = s->m_matrix->m_forward.v;
+        r.v = s->m_matrix->row[2].v;
         return r;
     }
     return s->m_direction;
 }
-void CCamCtl::Select(CShotSubject *s)
+void CCamCtl::Select(CCarEntity *s)
 {
     CVec4 pos = SubjectPos(s);
     Emit(this, s, &pos);

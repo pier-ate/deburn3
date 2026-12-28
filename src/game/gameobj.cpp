@@ -319,20 +319,6 @@ struct SSeriesSlot : SVtBase
 {
     SSeriesSlot() { reinterpret_cast<CB3ChampionshipChallenge *>(this)->CB3ChampionshipChallenge::CB3ChampionshipChallenge(); }
 };
-// The front-end task at +0x2CE68 (vtable 0x3A9E7C).
-struct SFrontEndSlot
-{
-    char pad00[0x264];
-    // +0x264 what CFeStreamBuffer's constructor sets (not a CFeStreamBuffer: that would be constructed before the base)
-    struct { char m_used; char pad01[3]; void *m_buf; char pad08[0xC]; unsigned m_align; } m_buffer;
-    SFrontEndSlot()
-    {
-        reinterpret_cast<CB3FrontEnd *>(this)->CB3FrontEnd::CB3FrontEnd();
-        m_buffer.m_align = 4;
-        m_buffer.m_buf = 0;
-        m_buffer.m_used = 0;
-    }
-};
 
 // FUNCTION: 0x00015790
 // Constructor of the game object g_game, run at start-up: constructs the embedded task and mode objects. Not a real
@@ -351,7 +337,7 @@ CB3Game *ConstructGame(CB3Game *self)
         for (int i = 0; i < 2; i++)
             (reinterpret_cast<CPlayerFlowStorage *>(p + 0x28980 + i * 0xC50)->*ctor)();
     }
-    reinterpret_cast<SFrontEndSlot *>(p + 0x2CE68)->SFrontEndSlot::SFrontEndSlot();
+    CONSTRUCT(0x2CE68, CB3FrontEnd);             // with its CFeStreamBuffer at +0x264
     CONSTRUCT(0x2D0F0, CCarViewer);              // with its CGtCamera at +0x1D0 (0x2D2C0)
     CONSTRUCT(0x2D430, CB3OnePlayerStage);
     CONSTRUCT(0x2D5F8, CB3TwoPlayerSplitScreenStage);
@@ -446,7 +432,7 @@ CPlayerFlowStorage *CPlayerFlowStorage::Construct()
 static struct SRaceObjInit
 {
     SRaceObjInit() { ConstructGame(&g_game); }
-    ~SRaceObjInit() { reinterpret_cast<SFeLoaderData *>(&g_frontEnd)->m_buffer.~CFeStreamBuffer(); }
+    ~SRaceObjInit() { g_frontEnd.m_buffer.~CFeStreamBuffer(); }
 } s_raceObjInit;
 
 // Globals that CB3Game::Init sets up (partly placeholder names).
@@ -851,12 +837,12 @@ bool CB3Game::LoadStep()
     g_eaTraxDisplay.m_title = 0;
     g_eaTraxDisplay.m_artist = 0;
     g_eaTraxDisplay.m_album = 0;
-    RaceField<char *>(this, 0x28930) = g_onlinePlayersTable + (int)g_activePadTable[(int)RaceField<char>(this, 0x28948)] * 0x188;
-    RaceField<float>(this, 0x2894C) = g_audioTime;
-    CopyName(&RaceField<short>(this, 0x28934), (const short *)g_textBank->strings[0x1A4]);
-    RaceField<char *>(this, 0x28954) = g_onlinePlayersTable + (int)g_activePadTable[(int)RaceField<char>(this, 0x2896C)] * 0x188;
-    RaceField<float>(this, 0x28970) = g_audioTime;
-    CopyName(&RaceField<short>(this, 0x28958), (const short *)g_textBank->strings[0x1A5]);
+    slot0Entry = g_onlinePlayersTable + (int)g_activePadTable[(int)(char)slot0Pad] * 0x188;
+    slot0Time = g_audioTime;
+    CopyName(slot0Name, (const short *)g_textBank->strings[0x1A4]);
+    slot1Entry = g_onlinePlayersTable + (int)g_activePadTable[(int)(char)slot1Pad] * 0x188;
+    slot1Time = g_audioTime;
+    CopyName(slot1Name, (const short *)g_textBank->strings[0x1A5]);
     pauseRequest = -1;
     resumeRequest = -1;
     pausedBy = -1;
@@ -1050,10 +1036,10 @@ void CB3Game::Update()
                     if (!g_netConnecting)
                         input.Poll();
                     // +0x28930 / +0x28954: the two players' pads; remember when each last pressed something
-                    if (RaceField<CPad *>(this, 0x28930)->AnyButton())
-                        RaceField<float>(this, 0x2894C) = g_audioTime;
-                    if (RaceField<CPad *>(this, 0x28954)->AnyButton())
-                        RaceField<float>(this, 0x28970) = g_audioTime;
+                    if (((CPad *)slot0Entry)->AnyButton())
+                        slot0Time = g_audioTime;
+                    if (((CPad *)slot1Entry)->AnyButton())
+                        slot1Time = g_audioTime;
                     UpdateDebugMaxima();
                     if (!g_app.m_trafficEnabled)
                         g_trafficActive = 0;
@@ -1113,8 +1099,8 @@ void CB3Game::ShutDownGame()
     nextTask = 0;
     reinterpret_cast<CB3PlayerCameraManager *>(reinterpret_cast<char *>(this) + 0x28980)->Shutdown();
     reinterpret_cast<CB3PlayerCameraManager *>(reinterpret_cast<char *>(this) + 0x295D0)->Shutdown();
-    RaceField<int>(this, 0x2E18C) = 0;
-    RaceField<int>(this, 0x2E190) = 0;
+    textBank = 0;
+    headBank = 0;
     XPhysicalFree(g_memoryManager.m_buffers[0]);
     XPhysicalFree(g_memoryManager.m_buffers[1]);
     XPhysicalFree(g_memoryManager.m_buffers[2]);
@@ -1365,21 +1351,7 @@ void UpdateNumberSeparators()
     g_decimalPoint = decimal;
 }
 
-// The car slots a race set-up fills, seen through the three object arrays that hold them: the two
-// racers (CRacer, 0x27E0 each, g_raceState.racerPool), team B's AI drivers (0x2470 each, 0x73F190)
-// and the opponents (0x1AB0 each, 0x74A7C0 = g_world+0x13BDC0). Each keeps the car id at
-// +0x1970, its category at +0x1980 and the colour's low byte at +0x69.
-struct SCarSlotView
-{
-    char  pad000[0x69];
-    char  flag;                         // +0x69
-    char  pad06A[0x1970 - 0x6A];
-    CgsID car;                          // +0x1970
-    char  pad1978[0x1980 - 0x1978];
-    int   category;                     // +0x1980
-};
-template <int SIZE> struct SCarSlot : SCarSlotView { char tail[SIZE - sizeof(SCarSlotView)]; };
-#define g_opponentSlots IN_OBJECT(g_world, 0x13bdc0, SCarSlot<0x1AB0> (*)[])  // 0x0074A7C0
+#define g_opponentSlots IN_OBJECT(g_world, 0x13bdc0, CNetRacerSlot (*)[])  // 0x0074A7C0
 
 #define g_gameData IN_OBJECT(g_world, 0x1265c0, CB3GameData *)  // 0x00734FC0 (the same address as g_eventMarkers)
 // 0x1AACB0: clears the world's slot lists and counts the race's cars.
@@ -1395,16 +1367,16 @@ static inline int FindCarIndexInline(CgsID id)
     return -1;
 }
 
-// One car slot: the id, its vehicle category and the colour's low byte.
-static __forceinline void FillCarSlot(SCarSlotView *slot, const SCarId &car, const int &colour)
+// One racer: the id of its car, the car's category and the colour's low byte.
+static __forceinline void FillCarSlot(CRacer *slot, const SCarId &car, const int &colour)
 {
-    slot->car = *(const CgsID *)&car;
-    int index = FindCarIndexInline(slot->car);
+    *(CgsID *)&slot->progress.snapA = *(const CgsID *)&car;
+    int index = FindCarIndexInline(slot->progress.CarId());
     if (index == -1)
-        slot->category = 0;
+        slot->progress.carCategory = 0;
     else
-        slot->category = g_vehicleCategory[index];
-    slot->flag = (char)colour;
+        slot->progress.carCategory = g_vehicleCategory[index];
+    slot->snapFlag = (char)colour;
 }
 
 // FUNCTION: 0x00017450 ?Prepare@CStageBase@@UAE_NXZ
@@ -1417,15 +1389,15 @@ bool CStageBase::Prepare()
         SRaceSetupData *data = &setup;
         SetWorldCarNumbers(&g_world, data->numB, data->numOpponents, data->numA);
         // must stay: the cars and colours read as the set-up's own members, not through `data`
-        SCarSlot<0x27E0> *racers = (SCarSlot<0x27E0> *)g_raceState.racerPool;
+        CRacer *racers = g_raceState.racerPool;
         for (int i = 0; i < data->numA; i++)
             FillCarSlot(&racers[i], setup.cars[i], setup.colours[i]);
-        SCarSlot<0x2470> *drivers = (SCarSlot<0x2470> *)g_raceState.aiDrivers;
+        CAIDriverSlot *drivers = g_raceState.aiDrivers;
         for (int i = 0; i < data->numB; i++)
-            FillCarSlot(&drivers[i], setup.cars[2 + i], setup.colours[2 + i]);
-        SCarSlot<0x1AB0> *opponents = g_opponentSlots;
+            FillCarSlot(drivers[i].Racer(), setup.cars[2 + i], setup.colours[2 + i]);
+        CNetRacerSlot *opponents = g_opponentSlots;
         for (int i = 0; i < data->numOpponents; i++)
-            FillCarSlot(&opponents[i], setup.cars[7 + i], setup.colours[7 + i]);
+            FillCarSlot(opponents[i].Racer(), setup.cars[7 + i], setup.colours[7 + i]);
         if (data->track != 0) {
             strncpy(g_gameData.m_filePath, data->trackPath, 0x100);
             g_gameData.m_trackSet = true;

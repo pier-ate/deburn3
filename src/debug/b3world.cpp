@@ -516,8 +516,8 @@ finish:
             g_netSession.m_players[i]->m_loading = 0;
     if (w->m_trackId != 0) {
         int numChecks = 0;
-        if (w->m_event.m_lock)
-            numChecks = w->m_event.Data()->m_numChecks;
+        if (w->m_event.m_index)
+            numChecks = w->m_event.m_places->m_numChecks;
         UpdateTrafficSections((CTrafficWorldView *)&w->m_traffic, (int)w->m_event.m_lineMarkers, numChecks);
     }
     PrepareEffectsManager(&g_effectsManager);
@@ -546,8 +546,7 @@ void UpdateTrafficSystem(void *traffic);                       // 0x001A20F0
 void __stdcall UpdateEntityPhysics(void *bank, float dt);   // 0x00110AF0
 void __stdcall FxUpdateContacts(CB3EffectsManager *fx);                  // 0x001839E0
 void FxContactsAddAll();                                        // 0x0017AAC0 (src/fx/crashrecorder.cpp)
-struct CRetireView;                                             // defined in vehicle/entitytable.cpp
-void RetireFinishedSlots(CRetireView *bank);                    // 0x00111850 (bank=ESI; vehicle/entitytable.cpp)
+void RetireFinishedSlots(CVehicleBank *bank);                   // 0x00111850 (bank=ESI; vehicle/entitytable.cpp)
 
 // Paused: keeps one player's pads' timestamps current.
 static __forceinline void EntityMgr_TouchPads(char player)
@@ -601,7 +600,7 @@ void CB3World::Update()
     w->m_crashAnalysers[0].UpdateAnalysis(w->m_clock.m_tickTime);
     w->m_crashAnalysers[1].UpdateAnalysis(w->m_clock.m_tickTime);
     FxContactsAddAll();
-    RetireFinishedSlots((CRetireView *)&w->m_cars);
+    RetireFinishedSlots((CVehicleBank *)&w->m_cars);
     RetireLateRacers(this);
 }
 
@@ -685,7 +684,7 @@ void ReleaseWorld(CB3World *mgr)
     w->m_trackId = 0;
     w->m_pointToPoint = false;
     w->m_trackNameHasM = false;
-    ReleasePools((CPoolTableView *)&w->m_cars);
+    ReleasePools((CVehicleBank *)&w->m_cars);
     ReleaseTrafficSystem(&w->m_traffic);
     for (int i = 0; i < w->m_numTrafficPaths; i++) {
         w->m_trafficPaths[i].numNodes = 0;

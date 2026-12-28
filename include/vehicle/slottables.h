@@ -3,12 +3,16 @@
 #define VEHICLE_SLOTTABLES_H
 
 // The per-slot arrays that 0x1049A0 resets for the racer's slot (0x478934-0x478A1C).
+// The throttle with which an AI car revs on the start line: it rises to a level, stays there and falls back to 0.
 struct CSlotRecord                      // 0x1C bytes, array at 0x478950
 {
-    char  pad00[4];
-    float m_timeLeft;                         // +0x04
-    char  pad08[0x18 - 0x08];
-    char  m_easingIn;                         // +0x18
+    float m_level;                      // +0x00 now
+    float m_timeLeft;                   // +0x04 seconds left of the rise or the fall
+    float m_target;                     // +0x08 the level it rises to
+    float m_riseTime;                   // +0x0C seconds
+    float m_fallTime;                   // +0x10
+    float m_holdTime;                   // +0x14 counted down, but nothing waits for it
+    char  m_easingIn;                   // +0x18 it rises
     char  pad19[3];
 };
 // The per-slot tables (six racer slots). Must stay separate globals, in this order (0x104E20).

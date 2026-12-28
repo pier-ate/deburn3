@@ -148,7 +148,7 @@ void CLayeredLoop::Update(bool up)
 // 0x14F690 is defined in src/audio/trackaudio.cpp.
 // 0x14F3E0 is defined in src/audio/trackaudio.cpp.
 
-// p157_aud: callees of CTrackCar::PlayWorldContact.
+// p157_aud: callees of CCarEntity::PlayWorldContact.
 // 0x14F130 is defined in src/audio/trackaudio.cpp.
 volatile int g_cs16, g_cs17;
 // 0x14EEA0 is defined in src/audio/trackaudio.cpp.

@@ -46,8 +46,6 @@ extern CVec4F g_gravity4;
 CVec4F g_gravity4(0.0f, -20.0f, 0.0f, 0.0f);            // 0x0040A8A0
 
 struct CEntityTable;
-struct CCarMgr;
-#define g_carMgr IN_OBJECT(g_world, 0x3c910, CCarMgr *)  // 0x0064B310 (hud/racestate.h; only its address is used here)
 struct CRacerTimer { float timeLeft; char pad04[0x3C - 0x04]; };   // as in hud/countdownwidget.h
 #define g_racerTimers IN_OBJECT(g_world, 0x3c418, CRacerTimer (*)[])  // 0x0064AE18
 #define g_crashActionDirector IN_OBJECT(g_world, 0x3c2e8, char (*)[])  // 0x0064ACE8 (gamemodes/offlinemodes.h)

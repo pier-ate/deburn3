@@ -21,9 +21,10 @@ bool __stdcall ChoiceViewShow(CChoiceView *self, int mode)
     CONV_STACK(mode);
     W4A_NEEDS_ALIGNED();
     g_clob();
-    g_sink[1] = self->m_choiceA;
+    CB3RecordsSelectPage *page = (CB3RecordsSelectPage *)self;
+    g_sink[1] = page->m_choiceA;
     g_clob();
-    g_sink[2] = self->m_choiceB;
+    g_sink[2] = page->m_choiceB;
     g_sink[0] = mode;
     return true;
 }
@@ -62,6 +63,6 @@ extern "C" __declspec(dllexport) void HarnessEntry(int msg, int b, int c)
 {
     CState *s = &g_state2C8;
     s->OnMessage(msg, 0, b, c);
-    g_otherChoice->Show(b);
+    ChoiceViewShow(g_otherChoice, b);
     OpenDetail(g_otherDetail, b, c);
 }

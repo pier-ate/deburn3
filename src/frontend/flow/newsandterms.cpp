@@ -27,7 +27,7 @@
 #include "frontend/online/newsandterms.h"
 
 // FUNCTION: 0x0006ebf0
-// Shows screen CB3OnlineNewsMenuPageStorage (g_screenMgr+0x9518).
+// Shows screen CB3OnlineNewsMenuPage (g_screenMgr+0x9518).
 void CB3OnlineNewsState::OnMessage(int msg, int a, int b, int c)
 {
     switch (msg) {

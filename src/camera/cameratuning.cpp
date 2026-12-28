@@ -474,24 +474,6 @@ extern inline __declspec(noinline) CVec4 CMoveSegment::RecipExtent() const
     return r;
 }
 
-// The car as the box test sees it: the inverse of its matrix at +0x70, local box corners at +0x1D0/+0x1E0, the live
-// record (position at +0x30) at +0x204. Both g_slotCars[].car and g_flowCars[] point at it.
-struct CBoxCar
-{
-    char          pad00[0x70];
-    CMatrix       m_matrix;             // +0x070
-    char          pad0B0[0x1CC - 0xB0];
-    float         m_radius;             // +0x1CC
-    CVec4         m_boxA;               // +0x1D0 (the corner the point is tested against from above)
-    CVec4         m_boxB;               // +0x1E0
-    char          pad1F0[0x204 - 0x1F0];
-    CFollowLive  *m_live;               // +0x204
-    char          pad208[0x210 - 0x208];
-    bool          m_crashed;                // +0x210
-    char          pad211[0x218 - 0x211];
-    signed char   m_slot;               // +0x218
-};
-
 // A traffic car's collision body as the box test sees it: radius at +0x14, local box at +0xE80/+0xE90.
 struct CBoxBody
 {
@@ -515,19 +497,19 @@ static __forceinline CVec4 TransformPointInl(const CMatrix &m, const CVec4 &p) {
 bool IsCameraInVehicle(const CVec4 &pos, int slot)
 {
     CVec4 box[2];                       // must be one array, not two vectors
-    CBoxCar *car = (CBoxCar *)g_slotCars[slot].car;
+    CCarEntity *car = g_slotCars[slot].car;
     if (car->m_crashed) {
-        int id = car->m_slot;
+        int id = car->m_racerIndex;
         for (int i = 0; i < g_numFlowCars; i++) {
-            CBoxCar *f = (CBoxCar *)g_flowCars[i];
-            if (f->m_slot == id) {
-                CVec4 d = Vec4Sub(f->m_live->m_pos, pos);
-                float r = f->m_radius + 1.5f;
+            CPoolCar *f = g_flowCars[i];
+            if (f->m_racerIndex == id) {
+                CVec4 d = Vec4Sub(f->m_matrix->row[3], pos);
+                float r = f->m_boundRadius + 1.5f;
                 if (r * r >= LengthSq(d)) {
-                    box[0] = f->m_boxA;
-                    box[1] = f->m_boxB;
+                    box[0] = f->m_boxMax;
+                    box[1] = f->m_boxMin;
                     CMatrix m;
-                    m = f->m_matrix;
+                    m = f->m_invMatrix;
                     CVec4 lp;
                     lp = TransformPoint(m, pos);
                     if (InBox(lp, box[0], box[1]))
@@ -537,14 +519,14 @@ bool IsCameraInVehicle(const CVec4 &pos, int slot)
         }
     }
     for (int i = 0; i < g_raceState.numRacers; i++) {
-        CBoxCar *f = (CBoxCar *)g_slotCars[i].car;
-        CVec4 d = Vec4Sub(f->m_live->m_pos, pos);
-        float r = f->m_radius + 1.5f;
+        CCarEntity *f = g_slotCars[i].car;
+        CVec4 d = Vec4Sub(f->m_matrix->row[3], pos);
+        float r = f->m_boundRadius + 1.5f;
         if (r * r >= LengthSq(d)) {
-            box[0] = f->m_boxA;
-            box[1] = f->m_boxB;
+            box[0] = f->m_boxMax;
+            box[1] = f->m_boxMin;
             CMatrix m;
-            m = f->m_matrix;
+            m = f->m_invMatrix;
             CVec4 lp = TransformPointInl(m, pos);
             if (InBox(lp, box[0], box[1]))
                 return true;
@@ -590,13 +572,13 @@ bool CameraRayFilter(CShotPick2 *p, float *range)
     return true;
 }
 
-// The way a car goes: the direction it moves in, or, when it (nearly) stands, the direction it faces. The names of the members
-// are wrong (camera/cameratuning.h). Must stay a helper: Select below must have one call of Emit, not one per branch.
-static inline CVec4 SubjectPos(const CShotSubject *s)
+// The way a car goes: the direction it moves in, or, when it (nearly) stands, the direction it faces.
+// Must stay a helper: Select below must have one call of Emit, not one per branch.
+static inline CVec4 SubjectPos(const CCarEntity *s)
 {
     if (kTenth > s->m_speed) {
         CVec4 r;
-        r.v = s->m_matrix->m_forward.v;
+        r.v = s->m_matrix->row[2].v;
         return r;
     }
     return s->m_direction;
@@ -642,22 +624,6 @@ static __forceinline CVec4 ProjectOnCrossLine(CRoadSegView *h, unsigned short id
     float d = dir.Dot(Vec4Sub(*ctx, a));
     return Vec4Add(a, dir * d);
 }
-
-// The shot subject as SubjectEye sees it.
-struct CShotLiveEye
-{
-    char  pad00[0x30];
-    CVec4 m_pos;                // +0x30
-};
-struct CShotSubjectEye
-{
-    char          pad00[0x204];
-    CShotLiveEye *m_live;       // +0x204
-    char          pad208[0x215 - 0x208];
-    unsigned char m_mode;       // +0x215
-    char          pad216[0x13F4 - 0x216];
-    CRacerRoadPlace      *m_racer;        // +0x13F4
-};
 
 // FUNCTION: 0x00162a90
 // Moves the pose forward along its view axis to the first surface the frustum's four corner rays hit: each
@@ -715,29 +681,29 @@ bool PlaceAt(CCamPath *p, const CVec4 *pos, const CCamLens *lens, int stream)
 // FUNCTION: 0x00162d70 SubjectEye
 // The place of a car for a camera: a racer's car, except in the crash mode, is put onto the road under it (the cross line), so
 // that bumps and jumps do not move the camera. For driver kind 1 the racer's stored fraction is used, for 2 and 3 it is
-// worked out. m_mode is SCarBody::driverKind.
-void SubjectEye(CShotSubject *s, CVec4 *out)
+// worked out.
+void SubjectEye(CCarEntity *s, CVec4 *out)
 {
-    CShotSubjectEye *e = (CShotSubjectEye *)s;
-    CShotLiveEye *live = e->m_live;
-    if (!g_game.IsCrashMode() && (e->m_mode == 1 || e->m_mode == 2 || e->m_mode == 3)) {
-        CRacerRoadPlace *o = e->m_racer;
-        unsigned short idx = o->m_roadNode;
-        CRoadSegView *h = (CRoadSegView *)o->m_road;
+    CCarEntity *e = s;
+    const CMatrix *live = e->m_matrix;
+    if (!g_game.IsCrashMode() && (e->m_driverKind == 1 || e->m_driverKind == 2 || e->m_driverKind == 3)) {
+        CRacer *o = e->m_racer;
+        unsigned short idx = o->progress.roadNode;
+        CRoadSegView *h = (CRoadSegView *)o->progress.roadSegment;
         float f;
-        if (e->m_mode == 1)
-            f = o->m_roadFraction;
+        if (e->m_driverKind == 1)
+            f = o->progress.sliceFrac;
         else
-            f = h->GetFwdFrac(idx, (CWorldPos *)&live->m_pos);
-        *out = ProjectOnCrossLine(h, idx, f, &live->m_pos);
+            f = h->GetFwdFrac(idx, (CWorldPos *)&live->row[3]);
+        *out = ProjectOnCrossLine(h, idx, f, &live->row[3]);
         return;
     }
-    *out = live->m_pos;
+    *out = live->row[3];
 }
-void Emit(CCamCtl *ctl, CShotSubject *s, const CVec4 *look);
+void Emit(CCamCtl *ctl, CCarEntity *s, const CVec4 *look);
 
 // FUNCTION: 0x00162ef0
-void CCamCtl::Select(CShotSubject *s)
+void CCamCtl::Select(CCarEntity *s)
 {
     CVec4 pos = SubjectPos(s);
     Emit(this, s, &pos);
@@ -746,7 +712,7 @@ void CCamCtl::Select(CShotSubject *s)
 // FUNCTION: 0x00162f60
 // Builds the camera basis in ctl (a CMatrix: right, up, at, pos): looks along `look` flattened to the
 // horizontal plane (straight down +Z when it is nearly vertical), up is the world up.
-void Emit(CCamCtl *ctl, CShotSubject *s, const CVec4 *look)
+void Emit(CCamCtl *ctl, CCarEntity *s, const CVec4 *look)
 {
     CMatrix *m = (CMatrix *)ctl;
     CVec4 *at = &m->row[2];
@@ -855,10 +821,10 @@ unsigned NearestPointAcrossRoad(CRoadSegView *h, unsigned arg, CWorldPos *ctx, u
 // FUNCTION: 0x001633f0
 // Finds the place of the road under ctx, starting from the racer's, and puts the nearest point on the line across the road there
 // into `arg` (a CVec4 *).
-unsigned NearestPointOnRoad(CRacerRoadPlace *o, unsigned arg, CWorldPos *ctx)
+unsigned NearestPointOnRoad(CRacer *o, unsigned arg, CWorldPos *ctx)
 {
-    unsigned short idx = o->m_roadNode;
-    CRoadSegView *h = WalkLanesToFindPosition(idx, o->m_road, &idx, ctx);
+    unsigned short idx = o->progress.roadNode;
+    CRoadSegView *h = WalkLanesToFindPosition(idx, (unsigned)o->progress.roadSegment, &idx, ctx);
     float f = h->GetFwdFrac(idx, ctx);
     NearestPointAcrossRoad(h, arg, ctx, idx, f);
     return arg;
@@ -877,16 +843,6 @@ CVec4 GetPositionAtParam(unsigned short i, CRoadTrackNodes *tbl, int base, float
     return Vec4Add(v[0], Vec4Sub(v[1], v[0]) * t);
 }
 
-struct CRoadDist { float m_cum; float m_pad; };         // cumulative length at the end of each node
-struct CRoadTrackView
-{
-    void           *m_points;           // +0x00
-    CRoadDist      *m_dist;             // +0x04
-    CRoadNode      *m_nodes;            // +0x08
-    unsigned short  m_count;            // +0x0C
-    bool            m_loops;            // +0x0E
-};
-#define TRK(seg) ((CRoadTrackView *)(seg)->m_track)
 // FUNCTION: 0x001634a0
 // Walks `dist` metres along a lane of the road graph from position *frac (0..1) of segment *idx of
 // *road. Forwards (dist > 0) whole segments are consumed by stepping to the next node, wrapping a
@@ -899,18 +855,18 @@ void RoadWalk(float dist, float *frac, CRoadSeg **road, unsigned short *idx, int
         CRoadSeg *seg = i ? *road : *road;      // ONLY-MATCHING: equal arms, for the choice of registers
         float len;
         if (i == 0)
-            len = TRK(seg)->m_dist[0].m_cum;
+            len = seg->m_track->m_distances[0].m_atEnd;
         else
-            len = TRK(seg)->m_dist[i].m_cum - TRK(seg)->m_dist[i - 1].m_cum;
+            len = seg->m_track->m_distances[i].m_atEnd - seg->m_track->m_distances[i - 1].m_atEnd;
         float rem = (1.0f - *frac) * len;
         if (dist > rem) {
-            if (i < TRK(seg)->m_count - 1) {
+            if (i < seg->m_track->m_count - 1) {
                 i++;
-            } else if (TRK(seg)->m_loops) {
+            } else if (seg->m_track->m_loops) {
                 i = 0;
             } else {
-                unsigned short s = TRK(seg)->m_nodes[i].m_seg[lane];
-                i = TRK(seg)->m_nodes[i].m_next[lane];
+                unsigned short s = seg->m_track->m_nodes[i].m_seg[lane];
+                i = seg->m_track->m_nodes[i].m_next[lane];
                 seg = &g_roadSegs[s];
             }
             *road = seg;
@@ -925,21 +881,21 @@ void RoadWalk(float dist, float *frac, CRoadSeg **road, unsigned short *idx, int
     while (dist < 0.0f) {
         CRoadSeg *seg = *road;
         unsigned short i = seg ? *idx : *idx;   // ONLY-MATCHING: equal arms
-        CRoadTrackView *track = *(CRoadTrackView *MATCH_VOLATILE *)&seg->m_track;   // ONLY-MATCHING: volatile, read before the test and again below
+        CRoadTrack *track = *(CRoadTrack *MATCH_VOLATILE *)&seg->m_track;   // ONLY-MATCHING: volatile, read before the test and again below
         float len;
         if (i == 0)
-            len = track->m_dist[0].m_cum;
+            len = track->m_distances[0].m_atEnd;
         else
-            len = track->m_dist[i].m_cum - track->m_dist[i - 1].m_cum;
+            len = track->m_distances[i].m_atEnd - track->m_distances[i - 1].m_atEnd;
         float rem = *frac * len;
         if (-dist > rem) {
             if (i > 0) {
                 i--;
-            } else if (TRK(seg)->m_loops) {
-                i = TRK(seg)->m_count - 1;
+            } else if (seg->m_track->m_loops) {
+                i = seg->m_track->m_count - 1;
             } else {
-                unsigned short s = TRK(seg)->m_nodes[i].m_seg[lane];
-                i = TRK(seg)->m_nodes[i].m_next[lane];
+                unsigned short s = seg->m_track->m_nodes[i].m_seg[lane];
+                i = seg->m_track->m_nodes[i].m_next[lane];
                 seg = &g_roadSegs[s];
             }
             *road = seg;

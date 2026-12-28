@@ -143,9 +143,9 @@ void CB3SoundListener::Update()
                 m_outroRise = m_outroRise + 1.0f;
         }
     } else {
-        CCarEntity *car = (CCarEntity *)g_slotCars[m_slot].car;   // TODO(header): CSlotCar vs CCarEntity
+        CCarEntity *car = g_slotCars[m_slot].car;
         pos = car->GetPosition();
-        if (((CSlotCar *)car)->crashed) {
+        if (car->m_crashed) {
             local = FLOW_QUAT(flow).ToMatrix();
             m = &local;
             pos -= local.row[2];

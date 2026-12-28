@@ -13,17 +13,28 @@ struct CTrackEntry                      // 16 bytes; three pointers relative to 
     int   pad0C;
 };
 
+// A checkpoint of the AI drivers, which keep to a time from each one to the next (CB3AIDriver::GenerateProfile).
+struct CTrackCheckpoint                 // 16 bytes
+{
+    float          distance;            // +0x0 from the checkpoint before, metres; 0 = no wanted speed
+    float          timeA;               // +0x4 two times for that way, seconds: a driver's record says for each part of the race
+    float          timeB;               // +0x8 how far to go from timeB to timeA
+    unsigned short slice;               // +0xC where it is: CRaceProgress::slice (0x1711B0)
+    char           pad0E[2];
+};
+
 struct CTrackData
 {
     int          pad00;
     int          numEntries;            // +0x04
     int          numSplits;             // +0x08 (CRaceState::numSplits)
     int          numLaneSteps;          // +0x0C entries of table1C (SCornerEntry, src/ai/aiplanner.cpp)
-    int          numSpeedEntries;                  // +0x10 the AI's speed entries behind the header (CAIProfileRoad, src/ai/b3aidriver.cpp)
+    unsigned     numCheckpoints;        // +0x10 entries of checkpoints
     CTrackEntry *entries;               // +0x14 (relative to the block, like the next three)
     char        *table18;               // +0x18 the splits (CSplit, game/racers.h)
     char        *table1C;               // +0x1C
     char        *table20;               // +0x20 the points of the road (CVec4)
+    CTrackCheckpoint checkpoints[1];    // +0x24 as many as numCheckpoints says
 
     void Relocate();
 };

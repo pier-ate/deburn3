@@ -80,7 +80,7 @@ bool CB3AIAvoidance::Prepare()
     m_rightRiskSum = 0.0f;
     m_48c = 0.0f;
     m_side = 0x10;
-    m_tick = m_owner->m_slot % 3;
+    m_tick = m_owner->progress.slot % 3;
     return true;
 }
 
@@ -90,7 +90,7 @@ void CB3AIAvoidance::Update()
 {
     if (++m_tick >= 3) {
         m_tick = 0;
-        CCarEntity *car = m_owner->m_car;
+        CCarEntity *car = m_owner->progress.car;
         CB3AIAvoidanceMap::Update(car ? car->m_fullPhysics : false);
         GenerateTarget();
     }
@@ -104,9 +104,9 @@ static __forceinline CVec4 CarPosition(CCarEntity *car)
 
 // The racer is turning: its planner knows the next corner and follows it (stage 1 or 2).
 // Must stay three functions, each with its own result: GenerateTarget's code depends on it.
-static __forceinline bool CornerIsKnown(CAIAvoidRacer *racer)
+static __forceinline bool CornerIsKnown(CRacer *racer)
 {
-    if (racer->m_cornerKind == 0)
+    if (racer->progress.Planner().m_cornerKind == 0)
         return true;
     return false;
 }
@@ -116,9 +116,9 @@ static __forceinline bool IsCornerFollowed(int state)
     return state == 1 || state == 2;
 }
 
-static __forceinline bool IsTurning(CAIAvoidRacer *racer)
+static __forceinline bool IsTurning(CRacer *racer)
 {
-    return CornerIsKnown(racer) && IsCornerFollowed(racer->m_cornerStage);
+    return CornerIsKnown(racer) && IsCornerFollowed(racer->progress.Planner().m_cornerStage);
 }
 
 // FUNCTION: 0x0016c4b0
@@ -130,7 +130,7 @@ void CB3AIAvoidance::GenerateTarget()
 {
     int mode = 0;
     if (IsTurning(m_owner))
-        mode = m_owner->m_cornerSide;
+        mode = m_owner->progress.Planner().m_cornerSide;
     int first = m_carLowChannel;
     float minFree, minC;
     m_rightRisk = 0.0f;
@@ -258,15 +258,15 @@ void CB3AIAvoidance::GenerateTarget()
         acc /= n * 8.0f;                // from here the share of risky channels (0..1)
         if ((m_rightRisk == 8.0f || (mode != 4 && m_leftRisk != 8.0f)) && m_carHighChannel != L &&
             ((m_leftRisk != 8.0f && (mode == 2 || m_rightRisk == 8.0f)) || m_carLowChannel == R || rightSum > leftSum)) {
-            m_target = m_owner->m_lastRight * ((float)(L - m_carHighChannel) * 0.2f);
+            m_target = m_owner->progress.Planner().m_spline.m_lastRight * ((float)(L - m_carHighChannel) * 0.2f);
             m_side = 1;
         } else {
-            m_target = m_owner->m_lastRight * ((float)(R - m_carLowChannel) * 0.2f);
+            m_target = m_owner->progress.Planner().m_spline.m_lastRight * ((float)(R - m_carLowChannel) * 0.2f);
             m_side = 2;
         }
         float ms = MaxF(5.0f, (minC / g_aiTuning.m_avoidSteeringFactor) * 2.0f);
-        CVec4 pos = CarPosition(m_owner->m_car);
-        m_target += Vec4Add(m_owner->m_lastDir * ms, pos);
+        CVec4 pos = CarPosition(m_owner->progress.car);
+        m_target += Vec4Add(m_owner->progress.Planner().m_spline.m_lastDir * ms, pos);
         minC = k500;                    // must be the same variable again
         int q4 = (m_carHighChannel - m_carLowChannel) / 4;
         int b = m_carHighChannel - q4;
@@ -291,29 +291,29 @@ void CB3AIAvoidance::GenerateTarget()
         }
     } else {
         int best = AIFindBestChannel(this);
-        m_target = m_owner->m_lastRight * ((float)(best - 0x80) * 0.2f);
+        m_target = m_owner->progress.Planner().m_spline.m_lastRight * ((float)(best - 0x80) * 0.2f);
         // Both arms must set `car` (the address of the pointer), then `owner`, in front of the call; the car is read again
         // through it below.
-        CAIAvoidRacer *owner;
+        CRacer *owner;
         CCarEntity **car;
         float speed;
         if (m_planner->m_cornerKind == 0 && m_planner->m_cornerStage != 0) {
-            car = &m_owner->m_car;
+            car = &m_owner->progress.car;
             owner = m_owner;
-            speed = ((CPlayerCar *)m_owner->m_car)->GetSpeed();
+            speed = ((CVehicle *)m_owner->progress.car)->GetSpeed();
         } else {
-            car = &m_owner->m_car;
+            car = &m_owner->progress.car;
             owner = m_owner;
-            speed = ((CPlayerCar *)m_owner->m_car)->GetSpeed() * 4.0f;
+            speed = ((CVehicle *)m_owner->progress.car)->GetSpeed() * 4.0f;
         }
-        m_target = Vec4Add(CarPosition(*car), Vec4Add(owner->m_lastDir * speed, m_target));
+        m_target = Vec4Add(CarPosition(*car), Vec4Add(owner->progress.Planner().m_spline.m_lastDir * speed, m_target));
         for (int i = m_carLowChannel; i >= m_carLowChannel - 4; i--) {
             if (i >= 0 && GetFreeSpace(i) < 1.0f) {
                 m_rightRisk = 1.0f;
                 if (best < m_carLowChannel) {
-                    CVec4 p = m_owner->m_car->m_matrix->row[3];
-                    float sp = ((CPlayerCar *)m_owner->m_car)->GetSpeed() * 10.0f;
-                    m_target = Vec4Add(p, m_owner->m_lastDir * sp);
+                    CVec4 p = m_owner->progress.car->m_matrix->row[3];
+                    float sp = ((CVehicle *)m_owner->progress.car)->GetSpeed() * 10.0f;
+                    m_target = Vec4Add(p, m_owner->progress.Planner().m_spline.m_lastDir * sp);
                 }
             }
         }
@@ -321,9 +321,9 @@ void CB3AIAvoidance::GenerateTarget()
             if (i < 0x100 && GetFreeSpace(i) < 1.0f) {
                 m_leftRisk = 1.0f;
                 if (best > m_carHighChannel) {
-                    CVec4 p = m_owner->m_car->m_matrix->row[3];
-                    float sp = ((CPlayerCar *)m_owner->m_car)->GetSpeed() * 10.0f;
-                    m_target = Vec4Add(p, m_owner->m_lastDir * sp);
+                    CVec4 p = m_owner->progress.car->m_matrix->row[3];
+                    float sp = ((CVehicle *)m_owner->progress.car)->GetSpeed() * 10.0f;
+                    m_target = Vec4Add(p, m_owner->progress.Planner().m_spline.m_lastDir * sp);
                 }
             }
         }
@@ -346,11 +346,11 @@ void CB3AIAvoidance::GenerateTarget()
         else
             m_targetSpeed = m_planner->m_roadSpeed;
     }
-    m_targetDir = Vec4Sub(m_target, CarPosition(m_owner->m_car));
+    m_targetDir = Vec4Sub(m_target, CarPosition(m_owner->progress.car));
     if (IsNearZero(m_targetDir))
-        m_targetDir = m_owner->m_car->m_matrix->row[2];
-    if (((CPlayerCar *)m_owner->m_car)->GetSpeed() > 1.0f)
-        m_timeToTarget = m_targetDir.Length() / ((CPlayerCar *)m_owner->m_car)->GetSpeed();
+        m_targetDir = m_owner->progress.car->m_matrix->row[2];
+    if (((CVehicle *)m_owner->progress.car)->GetSpeed() > 1.0f)
+        m_timeToTarget = m_targetDir.Length() / ((CVehicle *)m_owner->progress.car)->GetSpeed();
     else
         m_timeToTarget = m_targetDir.Length();
     m_targetDir.Normalise();
@@ -370,7 +370,7 @@ static __forceinline void ClearTables(CB3AIAvoidanceMap *map)
 }
 
 // FUNCTION: 0x0016d200
-bool CB3AIAvoidanceMap::Prepare(CAIAvoidRacer *racer)
+bool CB3AIAvoidanceMap::Prepare(CRacer *racer)
 {
     m_racer = racer;
     ClearTables(this);
@@ -389,19 +389,19 @@ bool CB3AIAvoidanceMap::Prepare(CAIAvoidRacer *racer)
 }
 
 // FUNCTION: 0x0016d2f0
-// Fills the map again. For 2 s after the time m_lastHitTime, and for m_longRubbedAICarGoesBlind after the time m_lastRubTime (probably
-// the last rub), the racer is "blind": nothing is entered, so it avoids nothing.
+// Fills the map again. For 2 s after a slam, and for m_longRubbedAICarGoesBlind after another car rubbed along it, the racer is
+// "blind": nothing is entered, so it avoids nothing.
 void CB3AIAvoidanceMap::Update(bool crashing)
 {
     bool blind = false;
     ClearTables(this);
     CalculateCarPositionInMap();
-    CRaceProgress *progress = &((CRacer *)m_racer)->progress;
+    CRaceProgress *progress = &m_racer->progress;
     if (!(progress->racer->progress.slammedTime < 0.0f)) {
         if (!(progress->racer->progress.time > progress->racer->progress.slammedTime + 2.0f))
             blind = true;
     }
-    if (!(m_racer->m_lastRubTime + g_aiTuning.m_longRubbedAICarGoesBlind > m_racer->m_time)) {
+    if (!(m_racer->progress.rubbedTime + g_aiTuning.m_longRubbedAICarGoesBlind > m_racer->progress.time)) {
         if (!blind) {
             CheckNoGoZones();
             CheckTraffic();
@@ -468,11 +468,11 @@ static __forceinline void SweepKey(CB3AIAvoidanceMap *map, float side, CWorldPos
     int iter = 0;
     unsigned short node;
     // MATCH_VOLATILE (ONLY-MATCHING): the game loads map->m_racer three times here (0x16D43B, 0x16D468, 0x16D47A).
-    CRoadSeg *seg = (CRoadSeg *)(*(CAIAvoidRacer *MATCH_VOLATILE *)&map->m_racer)->m_lane;
+    CRoadSeg *seg = (*(CRacer *MATCH_VOLATILE *)&map->m_racer)->progress.roadSegment;
     if (side > 0.0f)
-        node = map->m_racer->m_seg - (int)(side * (-1.0f / 6.0f));
+        node = map->m_racer->progress.roadNode - (int)(side * (-1.0f / 6.0f));
     else
-        node = map->m_racer->m_seg;
+        node = map->m_racer->progress.roadNode;
     if (node >= seg->m_track->m_count) {
         if (seg->m_track->m_loops)
             node -= seg->m_track->m_count;
@@ -668,8 +668,8 @@ void __stdcall AIAddSweptBox(CB3AIAvoidanceMap *map, int kind, float side, float
     SweepKey(mapRef, side, ctx, &seg, &node);
     int found = seg->OutsideFlags(node, ctx) == 0;
     if (found) {
-        CRoadSeg *lane = (CRoadSeg *)map->m_racer->m_lane;
-        unsigned short start = map->m_racer->m_seg;
+        CRoadSeg *lane = map->m_racer->progress.roadSegment;
+        unsigned short start = map->m_racer->progress.roadNode;
         if (lane == seg) {
             rn = start;
         } else {
@@ -677,8 +677,8 @@ void __stdcall AIAddSweptBox(CB3AIAvoidanceMap *map, int kind, float side, float
             if (!found) {
                 // ONLY-MATCHING: `found` is 0 here, so this is always the racer's lane; without `found ? lane :` the compiler
                 // chooses other registers (0x16D744..0x16D764).
-                CRoadSeg *again = found ? lane : (CRoadSeg *)map->m_racer->m_lane;
-                found = SweepFind(again, map->m_racer->m_seg, seg, 1, &rn);
+                CRoadSeg *again = found ? lane : map->m_racer->progress.roadSegment;
+                found = SweepFind(again, map->m_racer->progress.roadNode, seg, 1, &rn);
             }
         }
     }
@@ -718,7 +718,7 @@ void __stdcall AIAddSweptBox(CB3AIAvoidanceMap *map, int kind, float side, float
     A = acc + t0 - map->m_carFromRight;
     {
         seg->GetRoadDirection(node, &b);
-        AILaneRight((CAISegHolder *)seg, node, &c);
+        AILaneRight(seg, node, &c);
         b.y = 0.0f;
         c.y = 0.0f;
         b.Normalise();
@@ -767,20 +767,20 @@ void __stdcall AIAddSweptBox(CB3AIAvoidanceMap *map, int kind, float side, float
         d.y = 0.0f;
         float s2 = d.Dot(right);
         LengthV(right);                 // the game drops the result too
-        lenL = AILaneLength(node, (CAISegHolder *)seg, node);
+        lenL = AILaneLength(node, seg, node);
         if (IsNearZero(lenL)) {
             t0 = 0.0f;
         } else {
-            lenR = AILaneLength(map->m_racer->m_seg, map->m_racer->m_lane, map->m_racer->m_seg);
+            lenR = AILaneLength(map->m_racer->progress.roadNode, map->m_racer->progress.roadSegment, map->m_racer->progress.roadNode);
             t0 = lenR * (s2 / lenL);
         }
         A = map->m_carFromLeft - t0;
     } else {
-        lenL = AILaneLength(node, (CAISegHolder *)seg, node);
+        lenL = AILaneLength(node, seg, node);
         if (IsNearZero(lenL)) {
             t0 = 0.0f;
         } else {
-            lenR = AILaneLength(map->m_racer->m_seg, map->m_racer->m_lane, map->m_racer->m_seg);
+            lenR = AILaneLength(map->m_racer->progress.roadNode, map->m_racer->progress.roadSegment, map->m_racer->progress.roadNode);
             t0 = lenR * (s / lenL);
         }
         A = t0 - map->m_carFromRight;
@@ -802,11 +802,11 @@ void __stdcall AIAddSweptBox(CB3AIAvoidanceMap *map, int kind, float side, float
     d = Vec4Sub(*p1, pt);
     d.y = 0.0f;
     s = d.Dot(cr);
-    lenL = AILaneLength(node, (CAISegHolder *)seg, node);
+    lenL = AILaneLength(node, seg, node);
     if (IsNearZero(lenL)) {
         t1 = 0.0f;                          // must be t1 here, although it is t0 at the same place of the first half
     } else {
-        lenR = AILaneLength(map->m_racer->m_seg, map->m_racer->m_lane, map->m_racer->m_seg);
+        lenR = AILaneLength(map->m_racer->progress.roadNode, map->m_racer->progress.roadSegment, map->m_racer->progress.roadNode);
         t1 = lenR * (s / lenL);
     }
     B = t1 - map->m_carFromRight;
@@ -886,13 +886,13 @@ static __forceinline CVec4 FlowCarPosition(const CAIFlowCar *c)
 void CB3AIAvoidanceMap::AddBox(const CMatrix *m, const CVec4 &v, bool crashing, bool racecar, int kind, const CVec4 *box)
 {
     CONV_STACK(m); CONV_STACK_ASM(v); CONV_STACK(crashing); CONV_EXPOSE(racecar); CONV_STACK(kind); CONV_STACK(box);
-    // m_racer->m_car must be read again at every use, without a local.
-#define car ((CAIFlowCar *)m_racer->m_car)
+    // m_racer->progress.car must be read again at every use, without a local.
+#define car ((CAIFlowCar *)m_racer->progress.car)
     CVec4 rel(_mm_sub_ps(car->m_vel.v, v.v));
     float relSpeed;
     if (2.3283064e-10f > rel.Dot(rel)) {
         relSpeed = 0.1f;
-        rel = m_racer->m_matrix.row[2];
+        rel = m_racer->At();
     } else {
         relSpeed = rel.NormaliseLength();
         if (0.1f > relSpeed)
@@ -919,15 +919,15 @@ void CB3AIAvoidanceMap::AddBox(const CMatrix *m, const CVec4 &v, bool crashing, 
         CVec4 carPos = *racerPos;
         CVec4 start(from);
         toBox.v = _mm_sub_ps(start.v, carPos.v);
-        float side = m_racer->m_firstDir.Dot(toBox);
+        float side = m_racer->progress.Planner().m_spline.m_firstDir.Dot(toBox);
         AIAddSweptBox(this, kind, side, dist, g_aiTuning.m_dtBetweenEndVehicle * 0.5f, &start, &end,
                       (CVec4 *)&m->row[2], (CVec4 *)&m->row[2], box);
         return;
     }
     if (racecar && dist > g_aiTuning.m_avoidLookAheadDistRacecars)
         return;
-    float lat = m_racer->m_firstDir.Dot(diff);
-    if (racecar && m_racer->m_carLength * -0.5f > lat)
+    float lat = m_racer->progress.Planner().m_spline.m_firstDir.Dot(diff);
+    if (racecar && m_racer->progress.carLength * -0.5f > lat)
         return;
     float closing = rel.Dot(dir);
     if (0.1f > closing)
@@ -956,7 +956,7 @@ void CB3AIAvoidanceMap::AddBox(const CMatrix *m, const CVec4 &v, bool crashing, 
         time = MaxF(time, 0.0f) * 2.0f;
     }
     toBox.v = _mm_sub_ps(pos->v, FlowCarPosition(car).v);
-    float side = m_racer->m_firstDir.Dot(toBox);
+    float side = m_racer->progress.Planner().m_spline.m_firstDir.Dot(toBox);
     AIAddSweptBox(this, kind, side, reach * 0.6666667f, time, (CVec4 *)pos, (CVec4 *)pos,
                   (CVec4 *)&m->row[2], (CVec4 *)&m->row[2], box);
 #undef car
@@ -966,23 +966,24 @@ void CB3AIAvoidanceMap::AddBox(const CMatrix *m, const CVec4 &v, bool crashing, 
 // Adds the racers close enough to matter as boxes (kind 5 for a human-controlled one, else 6).
 void CB3AIAvoidanceMap::CheckTraffic()
 {
-    if (m_racer->m_state == 0)
+    if (m_racer->progress.state == RACESTATE_GRID)
         return;
     for (int i = 0; i < g_raceState.numRacers; i++) {
-        CAIAvoidRacer *o = (CAIAvoidRacer *)g_raceState.racers[i];
+        CRacer *o = g_raceState.racers[i];
         if (o == m_racer)
             continue;
-        if (m_racer->m_time > kTen) {
-            if (o == m_racer->m_chasedRacer)
+        if (m_racer->progress.time > kTen) {
+            if (o == m_racer->progress.Planner().m_chasedRacer)
                 continue;
-            if (!o->m_crashing && o->m_kind == 0 && !o->m_out)
+            if (!o->progress.crashing && o->progress.kind == RACERKIND_PLAYER && !o->progress.out)
                 continue;
         }
-        if (o->m_crashing && o->m_lastHitBy == m_racer)
+        if (o->progress.crashing && o->progress.takenDownBy == m_racer)
             continue;
-        if (Abs(m_racer->m_matrix.row[3].y - o->m_matrix.row[3].y) > g_aiTuning.m_vertDistDiscardTrafficRacecars)
+        if (Abs(m_racer->Position().y - o->Position().y) > g_aiTuning.m_vertDistDiscardTrafficRacecars)
             continue;
-        AddBox(&o->m_matrix, CVec4(g_slotCars[o->m_slot].car->velocity.v), o->m_crashing, 1, o->m_crashing ? 5 : 6, &o->m_body->boxMax);
+        AddBox(&o->Matrix(), CVec4(g_slotCars[o->progress.slot].car->Velocity().v), o->progress.crashing, 1, o->progress.crashing ? 5 : 6,
+               &((CTrafficBody *)o->model)->boxMax);
     }
 }
 
@@ -992,7 +993,7 @@ void CB3AIAvoidanceMap::CheckTraffic()
 void CB3AIAvoidanceMap::AddTrafficCars()
 {
     int slot;
-    for (int i = 0; i < g_aiNearCarCount[slot = m_racer->m_slot]; i++) {
+    for (int i = 0; i < g_aiNearCarCount[slot = m_racer->progress.slot]; i++) {
         CB3TrafficVehicle *d = &g_trafficDrivers[g_aiNearCarIds[slot][i]];
         CVec4 vel;
         if (!d->m_route) {
@@ -1017,12 +1018,12 @@ void CB3AIAvoidanceMap::CheckCrashingTraffic()
     for (int i = 0; i < g_numFlowCars; i++) {
         CAIFlowCar *car = (CAIFlowCar *)g_flowCars[i];
         const CMatrix *cm = car->m_matrix;          // must be a local with both its uses, in front of r0
-        CAIAvoidRacer *r0 = m_racer;
-        CVec4 rel = Vec4Sub(((CAIFlowCar *)r0->m_car)->m_vel, cm->row[2] * car->m_vel.w);
+        CRacer *r0 = m_racer;
+        CVec4 rel = Vec4Sub(((CAIFlowCar *)r0->progress.car)->m_vel, cm->row[2] * car->m_vel.w);
         float len;
         if (kVec4ZeroLenSq > LengthSq(rel)) {
             len = 0.01f;
-            rel = r0->m_matrix.row[2];
+            rel = r0->At();
         } else {
             len = rel.NormaliseLength();
             if (len < 0.01f)
@@ -1031,11 +1032,11 @@ void CB3AIAvoidanceMap::CheckCrashingTraffic()
         CVec4 d = Vec4Sub(cm->row[3], m_carPos);
         if (Abs(d.y) > g_aiTuning.m_vertDistDiscardTrafficRacecars)
             continue;
-        CAIAvoidRacer *r = m_racer;
+        CRacer *r = m_racer;
         CVec4 dir;
-        dir.v = r->m_firstDir.v;
+        dir.v = r->progress.Planner().m_spline.m_firstDir.v;
         float side = dir.Dot(d);
-        float lim = 0.0f - r->m_carLength;
+        float lim = 0.0f - r->progress.carLength;
         if (lim > side)
             continue;
         // Must be a block of its own from here (places on the stack).
@@ -1068,7 +1069,7 @@ void CB3AIAvoidanceMap::CheckCrashingTraffic()
         m2 = m1;
         float e = g_aiTuning.m_dtBetweenEndVehicle + cover;
         CVec4 v1 = vel * e;
-        CVec4 racerPos = FlowCarPosition((CAIFlowCar *)r->m_car);
+        CVec4 racerPos = FlowCarPosition((CAIFlowCar *)r->progress.car);
         m2.row[3] = Vec4Add(m1.row[3], v1);
         float s2 = dir.Dot(Vec4Sub(m1.row[3], racerPos));
         AIAddSweptBox(this, 3, s2, dist, cover, &m1.row[3], &m2.row[3], &m1.row[2], &m2.row[2],
@@ -1124,7 +1125,7 @@ void CB3AIAvoidanceMap::AddSpan(CRoadSeg *seg, unsigned short node, signed char 
 {
     const CAILaneLink *pts = (const CAILaneLink *)seg->m_track->m_points;
     unsigned a0 = pts[node].m_a, b0 = pts[node].m_b, a1 = pts[node + 1].m_a, b1 = pts[node + 1].m_b;
-    float t = MaxF(MinF(m_racer->m_roadFrac, 1.0f), 0.0f);
+    float t = MaxF(MinF(m_racer->progress.sliceFrac, 1.0f), 0.0f);
     const CVec4 *T = (const CVec4 *)g_trackDataTables[4];
     CVec4 q0 = Lerp(T[a0], T[a1], t);
     float d0 = Vec4Sub(q0, m_edgeRight).Dot(m_acrossDir) - m_carFromRight;
@@ -1169,9 +1170,9 @@ void CB3AIAvoidanceMap::CheckNoGoZones()
             dist = (float)i * g_aiTuning.m_extraSoftNoGoOffsetDistFuture + g_aiTuning.m_avoidSoftNoGoOffsetDistance;
             time = (float)i * g_aiTuning.m_extraSoftNoGoOffsetTimeFuture + g_aiTuning.m_avoidSoftNoGoOffsetTime;
         }
-        CRoadSeg *seg = (CRoadSeg *)m_racer->m_lane;
+        CRoadSeg *seg = m_racer->progress.roadSegment;
         CRoadTrack *t = seg->m_track;
-        unsigned short node = m_racer->m_seg + i;
+        unsigned short node = m_racer->progress.roadNode + i;
         if (node >= t->m_count) {
             if (!t->m_loops)
                 break;
@@ -1195,8 +1196,8 @@ void CB3AIAvoidanceMap::CheckNoGoZones()
             id = s->m_track->m_nodes[nx].m_seg[0];
             nx = s->m_track->m_nodes[nx].m_next[0];
         }
-        seg = (CRoadSeg *)m_racer->m_lane;
-        node = m_racer->m_seg + i;
+        seg = m_racer->progress.roadSegment;
+        node = m_racer->progress.roadNode + i;
         if (node >= seg->m_track->m_count && seg->m_track->m_loops)
             node -= seg->m_track->m_count;
         id = seg->Node(node)->m_seg[1];
@@ -1213,11 +1214,11 @@ void CB3AIAvoidanceMap::CheckNoGoZones()
             nx = s->m_track->m_nodes[nx].m_next[1];
         }
     }
-    if (m_racer->m_aimAtTarget)
+    if (m_racer->progress.Planner().m_aimAtTarget)
         return;
     for (i = 0; i < 1; i++) {
-        CRoadSeg *seg = (CRoadSeg *)m_racer->m_lane;
-        unsigned short node = m_racer->m_seg + i;
+        CRoadSeg *seg = m_racer->progress.roadSegment;
+        unsigned short node = m_racer->progress.roadNode + i;
         dist = (float)i * g_aiTuning.m_extraSoftNoGoOffsetDistFuture + g_aiTuning.m_avoidSoftNoGoOffsetDistance;
         time = (float)i * g_aiTuning.m_extraSoftNoGoOffsetTimeFuture + g_aiTuning.m_avoidSoftNoGoOffsetTime;
         if (node >= seg->m_track->m_count) {
@@ -1245,8 +1246,8 @@ void CB3AIAvoidanceMap::CheckNoGoZones()
                 nx = s->m_track->m_nodes[nx].m_next[0];
             }
         }
-        seg = (CRoadSeg *)m_racer->m_lane;
-        node = m_racer->m_seg;
+        seg = m_racer->progress.roadSegment;
+        node = m_racer->progress.roadNode;
         id = seg->m_track->m_nodes[node].m_seg[1];
         nx = seg->m_track->m_nodes[node].m_next[1];
         done = false;
@@ -1270,7 +1271,7 @@ void CB3AIAvoidanceMap::CheckNoGoZones()
 // The risk at a position on any lane: `pos` is turned into a fraction across that lane (divided by its own length `here`),
 // scaled to the width of the racer's lane and looked up in the map (GetChannelRisk: a, b, c). Returns the channel's kind
 // (m_obstacleKind); 0 with a, b and c at 0 when there is no map or the lane has no width.
-int CB3AIAvoidanceMap::CalcRiskOfPosition(CAISegHolder *lane, unsigned short seg, const CVec4 *pos,
+int CB3AIAvoidanceMap::CalcRiskOfPosition(CRoadSeg *lane, unsigned short seg, const CVec4 *pos,
                                           float *a, float *b, float *c)
 {
     *a = 0.0f;
@@ -1281,11 +1282,11 @@ int CB3AIAvoidanceMap::CalcRiskOfPosition(CAISegHolder *lane, unsigned short seg
     float here = AILaneLength(seg, lane, seg);
     if (Abs(here) <= kNearZero)
         return 0;
-    float len = (seg != m_racer->m_seg || lane != m_racer->m_lane)
-                    ? AILaneLength(m_racer->m_seg, m_racer->m_lane, m_racer->m_seg)
+    float len = (seg != m_racer->progress.roadNode || lane != m_racer->progress.roadSegment)
+                    ? AILaneLength(m_racer->progress.roadNode, m_racer->progress.roadSegment, m_racer->progress.roadNode)
                     : here;
     CVec4 p;
-    AILanePoint(lane, seg, 1, &p);
+    AILanePoint((CAISegHolder *)lane, seg, 1, &p);
     CVec4 dir;
     AILaneRight(lane, seg, &dir);
     dir.y = 0.0f;
@@ -1364,12 +1365,12 @@ void __fastcall CB3AIAvoidanceMap::GetChannelRisk(int channel, float *a, float *
 // car's length and width and how far it is turned against the road.
 void CB3AIAvoidanceMap::CalculateCarCoverage()
 {
-    float a = Abs(m_racer->m_firstDir.Dot(m_racer->m_car->m_matrix->row[2]));
-    float b = Abs(m_racer->m_firstRight.Dot(m_racer->m_car->m_matrix->row[2]));
+    float a = Abs(m_racer->progress.Planner().m_spline.m_firstDir.Dot(m_racer->progress.car->m_matrix->row[2]));
+    float b = Abs(m_racer->progress.Planner().m_spline.m_firstRight.Dot(m_racer->progress.car->m_matrix->row[2]));
     float sa = a * 0.5f;
-    sa *= m_racer->m_carWidth;
+    sa *= m_racer->progress.carWidth;
     float sb = b * 0.3f;
-    sb *= m_racer->m_carLength;
+    sb *= m_racer->progress.carLength;
     float sum = sb + sa;
     float k = krInvMoveTime;
     float s = k * sum;
@@ -1396,18 +1397,19 @@ void CB3AIAvoidanceMap::CalculateCarCoverage()
 // points of its node and the next, interpolated by how far along it is), m_acrossDir the flat direction from
 // edge 1 to edge 0 (the map's width axis, from the racer's velocity if the edges coincide), m_roadWidth the road
 // width, m_carPos the car's position, and m_carFromRight / m_carFromLeft its signed offsets from the two edges.
-// Must stay as they are: m_racer->m_lane read again inside the first tests, one node index `n`, no local for the point table.
+// Must stay as they are: the road segment read again through m_racer inside the first tests, one node index `n`, no local for
+// the point table.
 void CB3AIAvoidanceMap::CalculateCarPositionInMap()
 {
-    CAIAvoidRacer *r = m_racer;
-    unsigned short n = r->m_seg;
-    CRoadSeg *lane = (CRoadSeg *)r->m_lane;
+    CRacer *r = m_racer;
+    unsigned short n = r->progress.roadNode;
+    CRoadSeg *lane = r->progress.roadSegment;
     unsigned short a;
     CRoadSeg *s;
     unsigned char other = 0xFF;
     if (lane->m_track->m_nodes[n].m_seg[0] == 0xFF) {
-        other = ((CRoadSeg *)m_racer->m_lane)->Node(n)->m_seg[1];
-        a = ((CRoadSeg *)m_racer->m_lane)->Node(n)->m_next[1];
+        other = (m_racer->progress.roadSegment)->Node(n)->m_seg[1];
+        a = (m_racer->progress.roadSegment)->Node(n)->m_next[1];
     }
     if (other == 0xFF) {
         s = lane->StepSeg(&n, 0);
@@ -1419,13 +1421,13 @@ void CB3AIAvoidanceMap::CalculateCarPositionInMap()
     unsigned short a0 = pts[0].m_a, a1 = pts[1].m_a;
 
     r = m_racer;
-    n = r->m_seg;
-    lane = (CRoadSeg *)r->m_lane;
+    n = r->progress.roadNode;
+    lane = r->progress.roadSegment;
     unsigned short b;
     other = 0xFF;
     if (lane->m_track->m_nodes[n].m_seg[1] == 0xFF) {
-        other = ((CRoadSeg *)m_racer->m_lane)->Node(n)->m_seg[0];
-        b = ((CRoadSeg *)m_racer->m_lane)->Node(n)->m_next[0];
+        other = (m_racer->progress.roadSegment)->Node(n)->m_seg[0];
+        b = (m_racer->progress.roadSegment)->Node(n)->m_next[0];
     }
     if (other == 0xFF) {
         s = lane->StepSeg(&n, 1);
@@ -1436,7 +1438,7 @@ void CB3AIAvoidanceMap::CalculateCarPositionInMap()
     pts = &((const CAILaneLink *)s->m_track->m_points)[n];
     unsigned short b0 = pts[0].m_b, b1 = pts[1].m_b;
 
-    float t = m_racer->m_roadFrac;
+    float t = m_racer->progress.sliceFrac;
     if (a0 == b0)
         t = 1.0f;
     else if (a1 == b1)
@@ -1446,9 +1448,9 @@ void CB3AIAvoidanceMap::CalculateCarPositionInMap()
     m_acrossDir = Vec4Sub(m_edgeLeft, m_edgeRight);
     m_acrossDir.y = 0.0f;
     if (kVec4ZeroLenSq > LengthSq(m_acrossDir))
-        m_acrossDir = -Vec4Cross(g_vecUp, m_racer->m_roadDir);
+        m_acrossDir = -Vec4Cross(g_vecUp, m_racer->progress.RoadDirection());
     m_roadWidth = m_acrossDir.NormaliseLength();
-    CAIFlowCar *car = (CAIFlowCar *)m_racer->m_car;
+    CCarEntity *car = m_racer->progress.car;
     CVec4 q = car->m_matrix->row[3];
     m_carPos = q;
     m_carFromRight = Vec4Sub(m_carPos, m_edgeRight).Dot(m_acrossDir);

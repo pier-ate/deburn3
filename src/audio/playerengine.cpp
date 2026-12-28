@@ -265,35 +265,6 @@ void CVehicleAudio::Release()
     }
 }
 
-// The racer and car fields read by CEngineLayers::Update (TODO(merge): game/racers.h's CRacer).
-struct CRacerLayers
-{
-    char   pad00[0x10];
-    CVec4  m_right;                     // +0x10
-    char   pad20[0x10];
-    CVec4  m_forward;                   // +0x30
-    CVec4  m_pos;                       // +0x40
-    char   pad50[0x18FA - 0x50];
-    bool   m_crashing;                      // +0x18FA
-    char   pad18FB[0x1920 - 0x18FB];
-    int    m_kind;                      // +0x1920
-    char   pad1924[0x19BC - 0x1924];
-    signed char m_slot;                 // +0x19BC index into g_slotCars
-};
-struct CCarLayers
-{
-    char pad00[0xBC];
-    float m_speed;                         // +0xBC
-    char padC0[0x6A0 - 0xC0];
-    char m_wheels[6][0xC0];             // +0x6A0 per-wheel records
-    char padB20[0x1169 - 0xB20];
-    signed char m_swap;                 // +0x1169
-    char pad116A[0x14C8 - 0x116A];
-    int  m_gear;                        // +0x14C8
-    char pad14CC[0x1540 - 0x14CC];
-    bool m_usedRamp;                        // +0x1540 (replay: starts the track alarm loop)
-};
-
 // The surface byte of a wheel record (+0xB0). Must be an 8-bit bitfield, as in the game.
 struct CEngineWheelSurface {
     unsigned char pad00[0xB0];
@@ -332,20 +303,20 @@ static __forceinline void EvalEngineCurves(const CEngineSurfaceCurves *c, int ro
 // declarations and of the statements in the loop must stay.
 void CVehicleAudio::UpdateEngine(CRacer *racer)
 {
-    const CRacerLayers *r = (const CRacerLayers *)racer;
+    const CRacer *r = racer;
     float volScale = 1.0f;
     float pitchScale = 1.0f;
-    CCarLayers *car = (CCarLayers *)g_slotCars[r->m_slot].car;
+    CCarEntity *car = g_slotCars[r->progress.slot].car;
     if (car->m_usedRamp)
         g_trackAudio.StartHeartbeat();
     const unsigned char *wheels[2];
-    wheels[0] = (const unsigned char *)car->m_wheels[2];
-    wheels[1] = (const unsigned char *)car->m_wheels[3];
+    wheels[0] = (const unsigned char *)&car->m_wheels[0];
+    wheels[1] = (const unsigned char *)&car->m_wheels[1];
     float stepRight = g_engineStepRight;
     float stepForward = g_engineStepForward;
     CVec4 pos[2];
-    pos[0] = Vec4Sub(Vec4Sub(*(const CVec4 *)wheels[0], r->m_right * stepRight), r->m_forward * stepForward);
-    pos[1] = Vec4Sub(Vec4Add(*(const CVec4 *)wheels[1], r->m_right * stepRight), r->m_forward * stepForward);
+    pos[0] = Vec4Sub(Vec4Sub(*(const CVec4 *)wheels[0], r->Right() * stepRight), r->At() * stepForward);
+    pos[1] = Vec4Sub(Vec4Add(*(const CVec4 *)wheels[1], r->Right() * stepRight), r->At() * stepForward);
     CSoundParams params;
     float speed = car->m_speed;
     g_trackAudio.m_playerSpeed = speed;

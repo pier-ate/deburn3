@@ -94,9 +94,7 @@ extern const float krLeadMinSpeed = 55.0f * krMphToMps;                 // 0x005
 // Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
 // Where the code below has one of these values as a number, it must stay a number: the name changes the order of the instructions.
 inline float UnplacedConstants375(float r) { return r * krGroundProbeY + r * krMaxDownforce + r * krSpinDampMedium + r * krSlipAngleOther + r * krSlipSinOther + r * krStuckThrottle + r * krFlipImpactHigh + r * krFlipImpactLow + r * krFlipHeadOn + r * krFlipGlancing + r * krFullPedal + r * krSinkRate + r * krFullShare + r * krSteerShareB + r * krMaxTyreLoad + r * krWreckDelay + r * krHalfShare + r * krKerbJoltSize; }
-#define CPlayerCar CPlayerCarRaceView     // hud/racestate.h declares its own CPlayerCar (clashes with vehicle/playercar.h)
 #include "hud/racestate.h"
-#undef CPlayerCar
 #include "vehicle/playercar.h"
 #include "game/eventrequest.h"
 #include "race/placement.h"
@@ -112,9 +110,6 @@ inline float UnplacedConstants375(float r) { return r * krGroundProbeY + r * krM
 #include "render/graphicsmgr.h"
 #include "vehicle/carentity.h"
 #include "app/appstate.h"
-
-#define CPlayerCar CPlayerCarRaceView     // hud/racestate.h declares its own CPlayerCar (clashes with vehicle/playercar.h)
-#undef CPlayerCar
 
 // Raw field access for the parts of the player car that vehiclesim.h doesn't name yet.
 template <class T> static inline T &CarAt(void *base, int offset) { return *(T *)((char *)base + offset); }

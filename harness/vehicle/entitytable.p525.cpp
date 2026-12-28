@@ -11,6 +11,7 @@
 #include "vehicle/crashprops.h"
 #include "camera/cartables.h"
 #include "vehicle/vehiclesim.h"
+#include "physics/cardamage.h"
 
 static int g_p525s;
 static int p525Sink(int x) { return g_p525s += x; }
@@ -83,18 +84,18 @@ void CSlotCar::FireAirRamWithDirection(int a, float b, void *c)
 // EAX, ECX, EDX and XMM0.
 void SetPartTarget(const CPartVec3 *target, CVehicle *car)
 {
-    CPartState *s = (CPartState *)car->m_damage;
-    int *t = (int *)((char *)s + 0x1000);
+    SCarDamage *s = car->m_damage;
+    int *t = (int *)s->partTarget;
     t[0] = ((const int *)target)[0];
     t[1] = ((const int *)target)[1];
     t[2] = ((const int *)target)[2];
     float time = g_worldTime;
-    s->m_flags |= 0x18;
-    s->m_targetTime = time;
-    ((CPartState *)car->m_damage)->m_dirty |= 0xF0;
-    s->m_flags &= 0xF9;
-    if (2 != s->m_mode) {
-        s->m_mode = 2;
-        s->m_flags |= 1;
+    s->pending |= 0x18;
+    s->partTargetTime = time;
+    car->m_damage->pointMask |= 0xF0;
+    s->pending &= 0xF9;
+    if (2 != s->level) {
+        s->level = 2;
+        s->pending |= 1;
     }
 }

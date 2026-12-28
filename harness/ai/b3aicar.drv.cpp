@@ -104,7 +104,7 @@ void CB3AIDriver::Update() { g_sinkUpd = (int)this; g_fp(); }
 static CVec4 *volatile g_fwdEsc;
 static float g_fwdRet;
 float CAIPlanner::DistanceToCarSegFwd() { g_sink = (int)this; CVec4 v; g_fwdEsc = &v; g_fp(); return g_fwdRet; }
-bool CAIDriver::IsCarFlag1550() { g_sink = (int)this; return g_sink != 0; }
+bool CRacer::HasFullPhysics() { g_sink = (int)this; return g_sink != 0; }
 static float g_t1204;
 void CVehicle::SetForwardSpeed(float t) { g_sink = (int)this; g_t1204 = t; }   // m30: ASM_OPAQUE() here loses 0x170820 (the original 0x1204C0 is NOT opaque to it; R6f)
 
@@ -127,7 +127,7 @@ extern "C" __declspec(dllexport) bool HarnessEntry4(CB3AICar *d, CStageBase *ses
 }
 
 // 0x16a7df: mov eax,[esi+0x44]; call (b in ECX).
-extern "C" __declspec(dllexport) float HarnessEntry5(CCarEntity *a, CCarEntity *b)
+extern "C" __declspec(dllexport) float HarnessEntry5(CRacer *a, CRacer *b)
 {
     return CarGapOther(a, b);
 }

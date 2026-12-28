@@ -24,7 +24,7 @@
 #include "frontend/fespritecore.h"      // CFeSprite (CHudSprite::SetImage / SetText are its members)
 #include "cg1/fenode.h"                 // CGt2dFrame (CreateNode below calls its AddChildAt)
 #include "core/textbank.h"
-#include "hud/racestate.h"
+#include "game/racers.h"                 // not hud/racestate.h: the whole car class changes the code of StrikeSpriteDraw (0x5C380)
 #include "game/raceobj.h"
 #include "game/input.h"
 

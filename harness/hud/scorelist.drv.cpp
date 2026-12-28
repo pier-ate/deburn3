@@ -9,8 +9,8 @@
 CGraphicsManager g_graphicsManager;     // 0x004D6170 (tools/partmember.py)
 void *volatile harness_escape_g_graphicsManager[] = { &g_graphicsManager };
 
-CPlayerCar g_cars[2];
-CPlayerCar *volatile g_carPtr = &g_cars[0];
+CVehicle g_cars[2];
+CVehicle *volatile g_carPtr = &g_cars[0];
 float g_out;
 static void (*volatile g_fp)();
 int g_sink13;

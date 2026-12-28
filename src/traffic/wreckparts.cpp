@@ -55,9 +55,7 @@ extern const float krSettleSpinSpeed = krHalfPoint * krHalfPoint;       // 0x005
 
 // The original file has these constants too, but where it reads them is not known. This function only keeps them.
 inline float UnplacedConstants378(float r) { return r * krWreckGravity + r * krWreckDragLow + r * krWreckDragHigh + r * krWreckSink + r * krPartEpsilon + r * krPartWear + r * krPartSpin + r * krPartReach + r * krPartFlip + r * krPartLift + r * krPartSpeed + r * krTwoPi + r * krOneOverTwoPi; }
-#define CPlayerCar CPlayerCarRaceView     // hud/racestate.h declares its own CPlayerCar (clashes with vehicle/playercar.h)
 #include "hud/racestate.h"
-#undef CPlayerCar
 #include "core/conv.h"
 #include "traffic/carview.h"
 #include "gamemodes/carparts.h"
@@ -419,12 +417,12 @@ void CB3VehiclePhysics::Arm(char value, int)
         if (g_flowRecords[0].m_active && value == g_flowRecords[0].m_slot) {
             g_flowRecords[0].m_numCrashed++;
             if (m_control != 1 && m_control != 2 && m_control != 3)
-                g_flowRecords[0].AddCollidingBody((CFlowCar *)this);
+                g_flowRecords[0].AddCollidingBody((CCarEntity *)this);
         }
         if (g_flowRecords[1].m_active && m_armValue == g_flowRecords[1].m_slot) {
             g_flowRecords[1].m_numCrashed++;
             if (m_control != 1 && m_control != 2 && m_control != 3)
-                g_flowRecords[1].AddCollidingBody((CFlowCar *)this);
+                g_flowRecords[1].AddCollidingBody((CCarEntity *)this);
         }
         m_crashSteering = 0;
         m_crashStartHeight = m_matrix->row[3].y;

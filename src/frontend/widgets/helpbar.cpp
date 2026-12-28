@@ -84,12 +84,6 @@ struct CFeHelpBox
 };
 
 void DrawHelpBox(CFeSpriteDef *spr, void *ctx);     // 0x000C9990
-// The start of the bitmap font (CFont of render/eatrax.h; hud/hudwidget.h has another CFont).
-struct CFontView
-{
-    int         m_pad00;
-    C2DTexture *texture;                // +0x04
-};
 
 // FUNCTION: 0x000c9870
 // Puts a help text into the bar: `c` is the gap before it repeats, `a` starts the scrolling again, and with `b` a short
@@ -136,7 +130,7 @@ void DrawHelpBox(CFeSpriteDef *spr, void *ctxp)
         int n = FeHelpLayoutLine(&scale, &pos, &text, spr, ctx);
         if (pos.x > spr->pos.x) {
             if (n > 0) {
-                Set2DTexture(((CFontView *)g_graphicsManager.m_font)->texture);
+                Set2DTexture((C2DTexture *)g_graphicsManager.m_font->texture);
                 CVec2 origin(0.0f, 0.0f);
                 Draw2DTexturedStrip(&spr->colour, &origin, g_2dCorners, n, g_2dUVs);   // 0x1C7710
             }
@@ -146,20 +140,6 @@ void DrawHelpBox(CFeSpriteDef *spr, void *ctxp)
     }
 }
 
-
-// The bitmap font and its glyphs, as render/eatrax.h has them.
-struct SGlyph { CVec2 uv, uvSize, offset; float advance; unsigned short code; };
-struct SFont
-{
-    int m_pad00; void *texture; CVec2 texSize; char pad10[0xC]; SGlyph *last; SGlyph *buckets[128];
-    const SGlyph *Find(unsigned short ch) const
-    {
-        const SGlyph *gl = buckets[ch & 0x7F];
-        while (gl->code != ch && gl != last)
-            gl++;
-        return gl;
-    }
-};
 
 // One corner of a glyph quad from the x of one point and the y of another. Must be an inline function.
 static __forceinline void SetCorner(CVec2 &p, float x, float y)
@@ -177,13 +157,13 @@ static __forceinline void SetCorner(CVec2 &p, float x, float y)
 int FeHelpLayoutLine(CVec2 *scale, CVec2 *pos, const unsigned short **text, CFeSpriteDef *spr, CFeHelpCtx *ctx)
 {
     const unsigned short *t = *text;
-    const SGlyph *g = ((const SFont *)g_graphicsManager.m_font)->Find(*t);
+    const CFontGlyph *g = g_graphicsManager.m_font->Find(*t);
     CVec2 *u = g_2dUVs;                 // &g_2dCorners[n] / &g_2dUVs[n], walked with n
     float baseline = spr->size.y + spr->pos.y;
     float slant = krIconScaleX * scale->x * krIconSlant;
     CVec2 *c = g_2dCorners;
     unsigned n = 0;
-    CVec2 texSize = ((const SFont *)g_graphicsManager.m_font)->texSize;
+    CVec2 texSize = g_graphicsManager.m_font->texSize;
     CVec2 size = *scale * texSize * krHelpTextSize;
     for (;;) {
         if (g->uv.x >= 0.0f) {
@@ -219,7 +199,7 @@ int FeHelpLayoutLine(CVec2 *scale, CVec2 *pos, const unsigned short **text, CFeS
         c++;
         u++;
         n++;
-        g = ((const SFont *)g_graphicsManager.m_font)->Find(*t);
+        g = g_graphicsManager.m_font->Find(*t);
     }
     if (*t == 0) {
         *text = ctx->text;

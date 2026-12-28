@@ -1,5 +1,5 @@
 // p570_promote: data and callee stand-ins that FxRacerEffects (0x185360, src/physics/corona.cpp) needs now that it is
-// harness-visible: the pad-rumble / skid tuning globals, 0x14D0F0 CTrackCar::PlayWorldContact and 0x179F30 CBoostBar::GetFlame.
+// harness-visible: the pad-rumble / skid tuning globals, 0x14D0F0 CCarEntity::PlayWorldContact and 0x179F30 CBoostBar::GetFlame.
 #include "core/inobject.h"
 #include "physics/corona.h"
 #include "audio/trackaudio.h"
@@ -36,7 +36,7 @@ void *volatile g_esc570[] = { g_fxPadIndex, g_fxPadEnabled, g_fxPadSmall, g_fxPa
                               g_fxPadLargeFade, &g_fxPadBlocked, &g_vecOrigin };   // esc284: g_fxSkidStep/g_fxRumbleRoll unescaped (game W0 A0)
 
 // 0x14D0F0: this=ESI, ta and t on the stack, ret 8; realigns the stack.
-void CTrackCar::PlayWorldContact(CTrackAudio *ta, float t)
+void CCarEntity::PlayWorldContact(CTrackAudio *ta, float t)
 {
     CONV_STACK(ta); CONV_STACK(t);
     ALIGN_NEED();

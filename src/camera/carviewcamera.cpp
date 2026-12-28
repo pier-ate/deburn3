@@ -63,7 +63,7 @@ bool CB3BehaviourOffset::Prepare(CShotParams *p)
         p->m_fov = krShotFovNarrow;
     else
         p->m_fov = krShotFovWide;
-    m_carMatrix = ((CShotCar *)g_slotCars[m_racer].car)->m_matrix;
+    m_carMatrix = g_slotCars[m_racer].car->m_matrix;
     return true;
 }
 
@@ -89,7 +89,7 @@ void CB3BehaviourOffset::Update(CCamOut *out, float dt)
     case 0:
         m.row[3] = TransformPoint(*m_carMatrix, *m_shotPoints);
         {
-            float d = ((CShotRacer *)g_raceState.racers[m_racer])->m_boost - 1.0f;
+            float d = g_raceState.racers[m_racer]->progress.boostBar.m_boostRamp - 1.0f;
             out->m_fov = (1.0f - d * d) * kTwentyFive + krShotFovWide;
         }
         break;

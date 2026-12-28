@@ -533,22 +533,7 @@ static __forceinline void FeRowLabel(const unsigned short *text, CB3PostEventCom
     FeRowSetLabel(w, index, text, slot, scale, offset);
 }
 
-// The text part of a HUD sprite (CHudSprite +0x20), as CPromptTextView in src/hud/stylisedtext2d.cpp.
-struct CPromptTextView
-{
-    struct CFont  *font;                // +0x00
-    const wchar_t *text;                // +0x04
-    float          scale;               // +0x08 1 / the text's width factor
-    float          progress;                // +0x0C
-    unsigned char  colourStyle;                // +0x10
-    char           type;                // +0x11 selects the draw callback (0-3)
-    unsigned char  whiteness;                // +0x12
-    unsigned char  ignoreSizeCodes;                // +0x13
-    float          tableValue;          // +0x14 krPromptSizeTable[index]
-};
-extern const float krPromptSizeTable[3];  // 0x0054FE20
-int MeasurePromptText(const CVec2 *scale, CPromptTextView *view);      // 0x5DFD0
-void PromptDrawA(CHudSprite *spr, void *ctx);                           // 0x5AC20
+#include "hud/prompttext.h"             // CPromptTextView, MeasurePromptText, PromptDrawA
 
 // CHudSprite::SetPromptText (0x5AA60, src/hud/stylisedtext2d.cpp) as the game inlines it here: lays a
 // prompt string out in a font, `height` high, shrunk to maxWidth, placed at pos - pivot * size.

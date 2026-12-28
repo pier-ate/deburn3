@@ -61,8 +61,8 @@ void HudDrawAftertouchDPad(CHudSprite *spr, void *ctx)
 {
     CVec2 pos[4][4];
     CVec2 uv[4][4];
-    float right = GetPlayerCar(0)->steerRight;
-    float left = 0.0f - GetPlayerCar(0)->steerLeft;
+    float right = GetPlayerCar(0)->m_steer;
+    float left = 0.0f - GetPlayerCar(0)->m_stickY;
     float t = g_padTime * krBoostPulsesPerSecond;
     float f = t - (float)(int)t;
     float pulse = 1.0f - f * f;

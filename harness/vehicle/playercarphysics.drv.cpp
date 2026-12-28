@@ -18,9 +18,7 @@ extern const float g_k39B260 = -0.9f;
 extern const float g_k39B258 = -1.5f;
 extern const float g_k3A69C4 = 0.1f;
 extern const float g_k3A69C0 = 0.9f;
-#define CPlayerCar CPlayerCarRaceView
 #include "hud/racestate.h"
-#undef CPlayerCar
 #include "vehicle/playercar.h"
 #include "game/eventrequest.h"
 #include "net/netsession_min.h"

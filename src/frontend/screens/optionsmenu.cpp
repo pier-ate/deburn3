@@ -31,21 +31,13 @@ inline float UnplacedConstants231(float r) { return r * krPopupWidth; }
 #include "core/textbank.h"
 #include "core/conv.h"
 
-// The screen's layout: the list position (+0x04, m_cursor/m_count) and four rows (+0x08, stride 8).
-struct CListScreenView
-{
-    void       *vptr;                   // +0x00
-    CFeListPos  m_list;                 // +0x04
-    CMenuItem   m_items[4];             // +0x08
-};
-
 // FUNCTION: 0x00085170 ?Activate@CB3MyBurnoutSettingsPage@@
 // Becomes the current screen, fills in the four rows, lays the list out and opens the fader. The pointers `count`
 // and `items` must stay (as in 0x85440, training.cpp).
 bool CB3MyBurnoutSettingsPage::Activate()
 {
     CONV_ALIGN_NEED();      // ONLY-MATCHING
-    CListScreenView *view = (CListScreenView *)this;
+    CB3MyBurnoutSettingsPage *view = this;
     SetCurrentScreen(this);
     view->m_list.pos = 0;
     unsigned short *count = (unsigned short *)&view->m_list.count;
@@ -78,10 +70,10 @@ void CB3MyBurnoutSettingsPage::Update()
 {
     if (g_feFade.m_phase != 5)
         return;
-    if (g_game.input.MenuUp(0) && m_cursor != 0) {
-        m_cursor--;
-    } else if (g_game.input.MenuDown(0) && m_cursor + 1 < (unsigned short)m_count) {
-        m_cursor++;
+    if (g_game.input.MenuUp(0) && m_list.pos != 0) {
+        m_list.pos--;
+    } else if (g_game.input.MenuDown(0) && m_list.pos + 1 < m_list.count) {
+        m_list.pos++;
     } else if (g_game.input.MenuBack(0)) {
         g_feFade.m_result = 3;
         g_feFade.m_startFlag = false;

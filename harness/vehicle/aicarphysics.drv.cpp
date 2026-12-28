@@ -12,8 +12,7 @@ extern const float g_k3A69C4 = 0.1f;    // 0x003A69C4 (rdataconst.h)
 #include "audio/sound3d.h"
 #include "../net/voip_standins.h"
 
-struct CSlotEase;
-void StepRevEase(CSlotEase *s);
+void StepRevEase(CSlotRecord *s);
 char       *g_text;
 static bool TalkCb(int id, char talking, void *user) { g_text = (char *)user + id + talking; return id != 0; }
 // 0x104840 / 0x104CA0 are reached through other TUs (several callers): keep them out of line.
@@ -62,6 +61,6 @@ extern "C" __declspec(dllexport) void HarnessEntry(int port, char *text, CPlayer
     car->UpdatePlayerPlace();
     car->LeaveFullPhysics();
     ((CAICarSlots *)car)->Update((int)user);
-    StepRevEase((CSlotEase *)&g_slotRec[(int)v]);
+    StepRevEase(&g_slotRec[(int)v]);
     CPlayerCar::GetPreRaceDrivingControls(car);
 }

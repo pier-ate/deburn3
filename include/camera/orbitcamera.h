@@ -5,30 +5,6 @@
 
 #include "camera/camerarig.h"           // CCamOut, CMatrix
 
-// The followed car, seen through g_slotCars[].car (fields at their game offsets).
-struct CFollowLive
-{
-    char  pad00[0x30];
-    CVec4 m_pos;                // +0x30
-};
-struct CFollowCar
-{
-    char         pad00[0x1CC];
-    float        m_radius;      // +0x1CC
-    char         pad1D0[0x204 - 0x1D0];
-    CFollowLive *m_live;        // +0x204
-    char         pad208[0x13F4 - 0x208];
-    struct CFollowDrv *m_drv;   // +0x13F4 (the racer's driver block)
-};
-// The lane the car is on, as 0x15F0A0 reads it from the driver block.
-struct CAILaneView;
-struct CFollowDrv
-{
-    char           pad00[0x18C4];
-    CAILaneView   *m_view;      // +0x18C4
-    unsigned short m_node;      // +0x18C8
-};
-
 // Slots: 0 0x15B160, 1 0x20CD0, 2 0x15F0A0 (ret 4), 3 0x249B0 (ret 4), 4 0x15F270 (ret 8).
 class CB3BehaviourRotate : public CCameraBase
 {

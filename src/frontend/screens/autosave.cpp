@@ -128,13 +128,7 @@ static inline void AutosaveBackToAsk(CB3AutoSavePage *s)
 // autosave?, 2 and 3 the save device is looked at, 6 saving, 7 saved but the message stays for krSavedMessageSeconds,
 // 8 "Autosave successful", 9 failed (CONTINUE asks again, RETRY starts over), 0x10 waits until the save device is free.
 // In the online menus steps 0 and 8 leave by themselves after krLeaveDelaySeconds. The body is at the
-// end of the file; there the timer must be used as `view->m_timer`, and steps 1 and 3 must keep their equal arms.
-struct CAutosaveView
-{
-    void *m_vtbl;
-    int m_step;                         // +4
-    float m_timer;                      // +8
-};
+// end of the file; there the timer must be used as `view->m_stateTime`, and steps 1 and 3 must keep their equal arms.
 
 extern CStateMachine g_memCardSlave;  // 0x003F9A30 (vtable 0x3AAE00)
 
@@ -338,8 +332,8 @@ void CB3AutoSavePage::Update()
 {
     if (g_feFade.m_phase != 5)
         return;
-    CAutosaveView *view = (CAutosaveView *)this;
-    int *step = &view->m_step;
+    CB3AutoSavePage *view = this;
+    int *step = &view->m_state;
     if (*step == 0x10) {
         int device = *(int *)&g_saveDevice;
         if (device != 0 && device != 0xd)
@@ -385,7 +379,7 @@ void CB3AutoSavePage::Update()
             break;
         case 9:
             *step = 0;
-            view->m_timer = 0.0f;
+            view->m_stateTime = 0.0f;
             AutosaveBackToAsk();
             break;
         }
@@ -404,12 +398,12 @@ void CB3AutoSavePage::Update()
                 LeaveScreen(false);
             break;
         case 1:
-            view->m_timer = 0.0f;
+            view->m_stateTime = 0.0f;
             *step = 0;
             AutosaveBackToAsk();
             break;
         case 3:
-            view->m_timer = 0.0f;
+            view->m_stateTime = 0.0f;
             *step = 0;
             AutosaveBackToAsk();
             break;
@@ -418,13 +412,13 @@ void CB3AutoSavePage::Update()
     }
     switch (*step) {
     case 6:
-        view->m_timer += g_timeStep;
+        view->m_stateTime += g_timeStep;
         return;
     case 7:
-        view->m_timer += g_timeStep;
-        if (view->m_timer > krSavedMessageSeconds) {
+        view->m_stateTime += g_timeStep;
+        if (view->m_stateTime > krSavedMessageSeconds) {
             *step = 8;
-            view->m_timer = 0.0f;
+            view->m_stateTime = 0.0f;
             if (g_widgetMgr.m_profileMessageBox.m_active)
                 g_widgetMgr.m_profileMessageBox.Release();
             if (g_widgetMgr.m_helpBar.m_active)
@@ -442,15 +436,15 @@ void CB3AutoSavePage::Update()
     case 8:
         if (!g_onlineMenus)
             return;
-        view->m_timer += g_timeStep;
-        if (view->m_timer > krLeaveDelaySeconds)
+        view->m_stateTime += g_timeStep;
+        if (view->m_stateTime > krLeaveDelaySeconds)
             LeaveScreen(false);
         return;
     case 0:
         if (!g_onlineMenus)
             return;
-        view->m_timer += g_timeStep;
-        if (view->m_timer > krLeaveDelaySeconds)
+        view->m_stateTime += g_timeStep;
+        if (view->m_stateTime > krLeaveDelaySeconds)
             LeaveScreen(false);
         return;
     }

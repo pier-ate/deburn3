@@ -82,14 +82,7 @@ inline int AcquireForOwner(int *forOwner0, int *forOwner2, int *other)
 #include "fx/fxtypes.h"                 // BreakerKind / g_breakerState
 #include "game/savegame.h"              // g_profile, ApplyProfile
 
-// CNetPlayer's slot 2 returns the player's name (the class declares no virtuals).
-class CNetPlayerNameView
-{
-public:
-    virtual void S0();
-    virtual void S1();
-    virtual const char *Name();
-};
+#include "net/networkplayer.h"          // CB3NetworkPlayer: CNetPlayer with its virtual functions
 void FormatWithText(const CUtf8Text &name, UTF16 *dst, const UTF16 *fmt);
 
 // FUNCTION: 0x0002b5c0
@@ -416,7 +409,7 @@ const UTF16 *CB3OnlineTurnBasedCrashLogic::GetResultsPageString()
             } else {
                 CNetPlayer *player = g_netSession.FindPlayer(m_replayPlayers[0]);
                 if (player) {
-                    playerName.text = ((CNetPlayerNameView *)player)->Name();
+                    playerName.text = ((CB3NetworkPlayer *)player)->GetName();
                     FormatWithText(playerName, (UTF16 *)&m_pad74, g_textBank->strings[0xBB8 / 4]);
                 } else {
                     *(UTF16 *)&m_pad74 = 0;

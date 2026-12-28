@@ -32,7 +32,7 @@
 #include "frontend/online/nameentry.h"
 #include "audio/musicplayerdata.h"
 
-// g_screenMgr holds these screens as opaque ...PageStorage types (frontend/screenmgr.h); here they are as the real classes.
+// g_screenMgr only keeps the room for these screens (CScreenPlace, frontend/screenmgr.h); here they are as their classes.
 #define FORMSCREEN  (reinterpret_cast<CB3CreateAccount1MenuPage *>(&g_screenMgr.m_createAccount1Menu))    // 0x564284
 #define DOBSCREEN   (reinterpret_cast<CB3CreateAccount2MenuPage *>(&g_screenMgr.m_createAccount2Menu))    // 0x564350
 #define NAMESCREEN  (reinterpret_cast<CB3OnlineDupNameMenuPage *>(&g_screenMgr.m_onlineDupNameMenu))    // 0x564438

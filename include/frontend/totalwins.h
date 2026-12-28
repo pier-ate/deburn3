@@ -5,8 +5,7 @@
 
 #include "frontend/feheap.h"
 #include "frontend/feicons.h"           // CFeSpriteDef
-
-struct CVec2f;
+#include "frontend/fecommon.h"          // CVec2f
 
 class CB3MultiplayerWinsComponent : public CFeWidget
 {
@@ -20,7 +19,10 @@ public:
     // 0xCD5E0 (this on the stack, ret 4): fills the two columns of tally text (player name above, number below).
     void LayoutTexts();
     CFeSpriteDef *m_sprites[6];         // +0x0C
-    char          m_pad24[0x40 - 0x24];
+    char          m_pad24[4];
+    CVec2f        m_pos;                // +0x28 where the bar stands (its top left corner)
+    CVec2f        m_size;               // +0x30
+    unsigned short *m_numbers[2];       // +0x38 the number of each player as a text
 };
 
 #endif

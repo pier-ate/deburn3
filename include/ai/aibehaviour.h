@@ -6,24 +6,7 @@
 #include "core/vec4.h"
 #include "debug/entitymgr.h"            // g_worldTime
 
-struct CRacer;
-
-struct CCarEntity;
-// The behaviour's owner as this code sees it: a racer, the same object as game/racers.h's CRacer.
-struct CAIOwner
-{
-    char  m_pad0000[0x11EE];
-    bool  m_boosting;                       // +0x11EE (racer+0x11EE; ai/aiarbitrator 0x16AF10)
-    char  m_pad11EF[0x1650 - 0x11EF];
-    int   m_target;                     // +0x1650 index into g_raceState.racers, -1 = none
-    char  m_pad1654[0x18FD - 0x1654];
-    bool  m_flash;                      // +0x18FD headlight flash this frame
-    char  m_pad18FE[0x2440 - 0x18FE];
-    CCarEntity *m_car;                  // +0x2440 (CAIDriver::m_car)
-    char  m_pad2444[0x2450 - 0x2444];
-    int   m_attackMode;                       // +0x2450
-};
-inline CAIOwner *AIOwner(CRacer *racer) { return (CAIOwner *)racer; }
+struct CRacer;                          // game/racers.h
 
 // A run-until timer on the world clock.
 struct CAITimer
@@ -71,7 +54,7 @@ struct __declspec(align(16)) CAIBehaviour
     bool   m_canBlock;                        // +0x41
     bool   m_canMatchSpeed;                        // +0x42
     char   m_pad43[0x44 - 0x43];
-    CAIOwner *m_owner;                  // +0x44
+    CRacer *m_owner;                    // +0x44 the racer that behaves so
     CRacer *m_target;                   // +0x48
     float  m_flashTime;                 // +0x4C time left flashing; then the wait before the next
     float  m_flashStep;                 // +0x50 time to the next pattern bit
@@ -79,7 +62,7 @@ struct __declspec(align(16)) CAIBehaviour
     bool   m_flashing;                  // +0x58
 
     inline void Reset();
-    bool Start(CAIOwner *owner);        // 0x169490 (ai/aibehaviourstart; this=ECX, owner=EAX, ret AL)
+    bool Start(CRacer *owner);          // 0x169490 (ai/aibehaviourstart; this=ECX, owner=EAX, ret AL)
     void Update();                      // 0x169540 (ai/aibehaviour; this=EAX; the per-frame state machine)
     void UpdateGaps();                  // 0x16A7D0 (ai/aibehaviour; this=EAX)
     void StartFlash(int mode);          // 0x16A830 (this=ESI, mode=EAX)

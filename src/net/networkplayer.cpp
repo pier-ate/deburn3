@@ -962,10 +962,10 @@ void CNetPlayer::CheckForNewMessages(unsigned short id)
         ring->Add(id, ENTRY->m_stamp);
         if (self->m_appliedStamp == -1 || StampNewer(ENTRY->m_stamp, *(unsigned short *)&self->m_appliedStamp)) {
             if (!StampNewer(d, ENTRY->m_stamp)) {
-                if (((SCrashCar *)self->m_car)->m_crashed && (ENTRY->m_flags & 4))
+                if (self->m_car->m_crashed && (ENTRY->m_flags & 4))
                     ((SEntryRing *)self)->Push((SRingEntry *)m);
             }
-            if (!(((SCrashCar *)self->m_car)->m_crashed && (ENTRY->m_flags & 4)))
+            if (!(self->m_car->m_crashed && (ENTRY->m_flags & 4)))
                 self->ApplyRaceCarDataForPrediction(m, id);
         }
         m->flags &= ~NETMSG_PENDING;
@@ -1359,8 +1359,8 @@ void __stdcall ApplyCarPose(int n, CNetPlayer *p, SRingEntry *e)
         int pool = g_netSession.FindPlayerSlot(p->id);
         ((CEntityTable *)&g_carMgr)->CrashTrafficBody(slot, pool, racerSlot, 1, 1, 1);
     }
-    SCrashCar *car = (SCrashCar *)slot->obj;
-    if (car->m_ownerSlot != g_netSession.FindPlayerSlot(p->id))
+    CPoolCar *car = (CPoolCar *)slot->obj;
+    if (car->m_racerSlot != g_netSession.FindPlayerSlot(p->id))
         return;
     ((SMatPair *)p->m_trafficPoses)[p->m_numTrafficPoses] = pair;
     SMatPair *ring = (SMatPair *)p->m_trafficPoses + p->m_numTrafficPoses;
@@ -1408,7 +1408,7 @@ void CNetPlayer::ApplyBufferedUpdate(SRingEntry *e)
     // matching: the two arms are the same on purpose (`e` was read just before, so it is never null). No test is left in
     // the code, but the extra temporary gives the peer pointer EAX and its byte CL.
     if (!((SNetRaceRec *)m_race)->netInput.crashed || !(e->m_flags & 4)
-        || !((SCrashCar *)(e ? m_car : m_car))->m_crashed)
+        || !(e ? m_car : m_car)->m_crashed)
         return;
     m_appliedStamp = e->m_stamp;
     ApplyRaceCarData((const SCarPoseMsg *)e);
@@ -1418,13 +1418,13 @@ void CNetPlayer::ApplyBufferedUpdate(SRingEntry *e)
         ApplyCarPose(i, this, e);
     SMatPair *pairs = (SMatPair *)m_trafficPoses;
     for (int i = 0; i < m_numTrafficPoses; i++) {
-        CSlotCar *towed = ((SCrashCar *)DriverCar(pairs[i].driverId))->m_towed;
+        CPoolCar *towed = ((CPoolCar *)DriverCar(pairs[i].driverId))->m_towPartner;
         if (!towed)
             continue;
         int n = m_numTrafficPoses;
         int j = 0;
         for (; j < m_numTrafficPoses; j++)
-            if (towed == (CSlotCar *)((SCrashCar *)DriverCar(pairs[j].driverId)))
+            if (towed == (CPoolCar *)DriverCar(pairs[j].driverId))
                 break;
         if (j < n) {
             if (!pairs[i].blend || !pairs[j].blend) {
@@ -1438,7 +1438,7 @@ void CNetPlayer::ApplyBufferedUpdate(SRingEntry *e)
         if (g_trafficSystem.m_usedDrivers[(unsigned)id >> 5] & (1 << (id % 32))) {
             CEntitySlot *slot = (CEntitySlot *)g_trafficDrivers[id].m_slot;
             if (slot && slot->type == 4)
-                ((SCrashCar *)slot->obj)->ExplodeVehicle(0, (int)g_crashActionDirector, 0.0f, true);
+                ((CPoolCar *)slot->obj)->ExplodeVehicle(0, (int)g_crashActionDirector, 0.0f, true);
         }
     }
 }
@@ -1631,9 +1631,9 @@ bool __stdcall BandwidthIsAvailableForCrashingTraffic(CNetPlayer *p)
     float fplayers = (float)players;
     int numCars = g_numFlowCars;
     for (int i = 0; i < numCars; i++) {
-        CFlowCar *car = g_flowCars[i];
+        CPoolCar *car = g_flowCars[i];
         int slot = FreeSlotOf(p->m_session);
-        if (((SCrashCar *)car)->m_ownerSlot == slot) {
+        if (car->m_racerSlot == slot) {
             if (hits >= cap)
                 break;
             hits++;
@@ -1755,13 +1755,13 @@ void CNetPlayer::SendCarPose()
     if (g_session->mode->GetOnlineGameModeType() == 3)
         return;
     CVec4 pos;
-    pos.v = car->velocity.v;
+    pos.v = ((const CVec4 *)&car->m_velocityX)->v;
     CVec4 rec;
     rec = *(const CVec4 *)&(const SRec16 &)((SObjD0 *)car)->GetRec();
     unsigned extra = stamp;
     if ((unsigned short)extra == 0xffff)
         extra = 0;
-    bool gate = ((SCrashCar *)car)->m_crashed && BandwidthIsAvailableForCrashingTraffic(this);
+    bool gate = car->m_crashed && BandwidthIsAvailableForCrashingTraffic(this);
     SPoseTailPack tail;
     switch (g_session->mode->GetOnlineGameModeType()) {
     case 0:
@@ -1781,10 +1781,10 @@ void CNetPlayer::SendCarPose()
         break;
     }
     tail.explodedTraffic = m_explodedTraffic;
-    tail.powerslide = ((SCrashCar *)car)->m_powerslide;
-    tail.crashed = ((SCrashCar *)car)->m_crashed;
-    tail.goodStart = ((SCrashCar *)car)->m_goodStart;
-    tail.boostStart = ((SCrashCar *)car)->m_boostStart;
+    tail.powerslide = car->m_powerslide;
+    tail.crashed = car->m_crashed;
+    tail.goodStart = car->m_goodStart;
+    tail.boostStart = car->m_boostStart;
     tail.eventFlagsA = m_eventFlagsA;
     tail.eventFlagsB = m_eventFlagsB;
     tail.shunted = m_eventShunted;
@@ -1800,22 +1800,22 @@ void CNetPlayer::SendCarPose()
         int cap = g_game.IsCrashMode() ? 0x18 : 8;
         int n = g_numFlowCars;
         for (int i = 0; i < n; i++) {
-            CFlowCar *fc = g_flowCars[i];
+            CPoolCar *fc = g_flowCars[i];
             CNetSession *session = m_session;
-            if (((SCrashCar *)fc)->m_ownerSlot != session->FindFreeSlot())
+            if (fc->m_racerSlot != session->FindFreeSlot())
                 continue;
-            pos.v = ((SCrashCar *)fc)->m_velocity.v;
+            pos.v = ((const CVec4 *)&fc->m_velocityX)->v;
             rec = *(const CVec4 *)&(const SRec16 &)((SObjD0 *)fc)->GetRec();
-            int matrix = (int)((SCrashCar *)fc)->m_matrix;
-            unsigned char tag = ((SCrashCar *)fc)->m_driver;
+            int matrix = (int)fc->m_matrix;
+            unsigned char tag = fc->m_driver;
             if (count >= cap)
                 break;
-            if (((SCrashCar *)fc)->m_isTrailer)
+            if (fc->m_isTrailer)
                 continue;
-            SCrashCar *tow = (SCrashCar *)((SCrashCar *)fc)->m_towed;
+            CPoolCar *tow = fc->m_towPartner;
             if (tow) {
                 CVec4 pos2;
-                pos2.v = tow->m_velocity.v;
+                pos2.v = ((const CVec4 *)&tow->m_velocityX)->v;
                 CVec4 rec2;
                 rec2 = *(const CVec4 *)&(const SRec16 &)((SObjD0 *)tow)->GetRec();
                 if (count + 1 >= cap)
@@ -2047,19 +2047,6 @@ public:
     virtual void S03(); virtual void S04(); virtual void S05(); virtual void S06(); virtual void S07();
     virtual void S08(int a);
 };
-// The sub-object at (local racer + 0x13F4)->+0x11F4 (a hit/shunt timer block).
-struct SShuntBlock
-{
-    char          pad00[0x10];
-    unsigned char m_showAward, m_forced;
-    char          pad12[0x130 - 0x12];
-    int           m_award;
-    int           m_awardValue;
-    float         m_awardTime;
-    char          pad13c[0x148 - 0x13c];
-    CRacer       *m_racer;
-};
-struct SLocalSlotView { char pad[0x13F4]; char *m_racer; };
 
 bool ScoreTakedown(CRacer *victim, CRaceProgress *p);     // 0x198E60 (score.cpp)
 
@@ -2100,23 +2087,24 @@ void __stdcall DealWithShuntsAndSlams(CNetPlayer *p, SPoseTail *tail)
             CrashStartCall(g_crashActionDirector, (CSlotCar *)a, idx, 0, 0);
             ((CNetVObj *)a)->S02(idx, 0);
             ((CNetVObj *)a)->S08(1);
-            ((CPlayerCar *)a)->lastBoostTime = g_worldTime;
+            ((CVehicle *)a)->m_lastBoost = g_worldTime;
             cooldown = 5;
         }
         if (tail->scoreStealer) {
             CLocalSlot *a = g_localCountA > 0 ? &g_localSlotA : 0;
-            SShuntBlock *r = (SShuntBlock *)(((SLocalSlotView *)a)->m_racer + 0x11f4);
-            if (!g_game.IsCrashMode() && r->m_award > 0xd0) {
+            // CScoreCombo::Post of message 0xD0 with the value 0, written out.
+            CScoreCombo *combo = &((CVehicle *)a)->m_racer->progress.combo;
+            if (!g_game.IsCrashMode() && combo->m_award > 0xd0) {
                 CStageBase *session = g_session;
                 if (session->mode->GetScoreModeFlags())
-                    r->m_awardValue = Max(0, r->m_awardValue);
+                    combo->m_awardValue = Max(0, combo->m_awardValue);
             } else {
-                r->m_forced = 1;
+                combo->m_forced = true;
                 g_session->mode->GetScoreModeFlags();
-                r->m_award = 0xd0;
-                r->m_awardValue = Max(0, r->m_awardValue);
-                r->m_awardTime = r->m_racer->progress.time;
-                r->m_showAward = 1;
+                combo->m_award = 0xd0;
+                combo->m_awardValue = Max(0, combo->m_awardValue);
+                combo->m_awardTime = combo->m_racer->progress.time;
+                combo->m_showAward = true;
             }
             // must go through the inline helper, not call Play directly
             SfxPlayInline(g_sfx.m_gameBank, 0xB929D77B9C000000ui64, 1.0f, 1.0f, false, 0.0f);

@@ -1,5 +1,6 @@
 // Harness driver for src/ai/aigaps.cpp: call sites shaped like the originals.
 #include "ai/aicar.h"
+#include "game/racers.h"
 
 struct CAITarget
 {
@@ -7,8 +8,8 @@ struct CAITarget
     float       gap0;                   // +0x38
     float       gap1;                   // +0x3C
     char        pad40[0x44 - 0x40];
-    CCarEntity *self;                   // +0x44
-    CCarEntity *other;                  // +0x48
+    CRacer     *self;                   // +0x44
+    CRacer     *other;                  // +0x48
 };
 
 // 0x16a7ef: mov ecx,[esi+0x48]; mov eax,[esi+0x44]; call; movss [esi+0x3c],xmm0
@@ -26,8 +27,8 @@ extern const int kiRankSlack[7];
 extern "C" __declspec(dllexport) int HarnessEntrySlack(int mode) { return kiRankSlack[mode]; }
 
 // 0x170951: mov eax,esi; call; test al,al; jne
-extern "C" __declspec(dllexport) void HarnessEntry2(CAIDriver *d)
+extern "C" __declspec(dllexport) void HarnessEntry2(CRacer *d)
 {
-    if (!d->IsCarFlag1550())
+    if (!d->HasFullPhysics())
         g_sink = 1;
 }

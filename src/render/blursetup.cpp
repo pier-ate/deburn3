@@ -92,7 +92,7 @@ struct SMatrixRows
 
 // FUNCTION: 0x000459c0
 // Fills the blur block of one player (called from RenderWorldView 0x1AE620); false = no blur. In the first 0.3 s after
-// lastBoostTime the centre swings about the middle of the screen. After that, while a bit of the player's flow or the car's
+// the player last boosted the centre swings about the middle of the screen. After that, while a bit of the player's flow or the car's
 // own values ask for it, the centre is the point the camera moves towards, and the strength grows with its speed.
 bool BlurSetup(int player, SBlurParams *p)
 {
@@ -110,10 +110,10 @@ bool BlurSetup(int player, SBlurParams *p)
         return false;
     {
         CVec4 q;                                // the early branch's cosine, then the old position in view space (must stay one local)
-        float last = ((CPlayerCar *)racer.car)->lastBoostTime;
+        float last = ((CVehicle *)racer.car)->m_lastBoost;
         if (last > 0.0f && !(g_playerFlows[player].m_flags & 0x2000))
         {
-            float t = g_worldTime - ((CPlayerCar *)racer.car)->lastBoostTime;   // must be read again, not `last`
+            float t = g_worldTime - ((CVehicle *)racer.car)->m_lastBoost;  // must be read again, not `last`
             if (t < krBoostBlurTime)
             {
                 float tt = t;

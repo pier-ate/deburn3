@@ -321,7 +321,8 @@ inline CgsID OnlinePlayerVehicle(CNetPlayer *p) { return *(CgsID *)&p->m_lobbyIn
 // 0x0057C3CA is g_localPlayerKey.m_32 (gamemodes/modec.h).
 
 // The online players' input records (0x4AE724, stride 0x188; the active one is selected by the
-// signed byte at 0x4AED45). Only the fields the lobby screen reads.
+// signed byte at 0x4AED45). Only the fields the lobby screen reads. These are the pads g_game.input.pads (CPad, game/input.h):
+// every pair of shorts is one of the menu inputs CPad::menu.rep[], from +0x10 on, 12 bytes each.
 struct COnlinePlayerInput
 {
     char  m_pad00[0x10];

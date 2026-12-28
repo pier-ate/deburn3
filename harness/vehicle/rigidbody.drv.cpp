@@ -128,10 +128,10 @@ extern "C" __declspec(dllexport) void HarnessEntryBox(CCarView *v)
 }
 
 // 0x10A490: called from 0x113840 (HandleCarContact): carB=EDI, carA=ESI, five stack arguments, ret 0x14.
-struct CHitCar;
-float __stdcall ContactImpulseBox(CHitCar *carB, CHitCar *carA, const CVec4 *point, const CVec4 *vel, const CVec4 *normal, int stamp, CVec4 *force);
-CHitCar *volatile g_hitB;
-CHitCar *volatile g_hitA;
+struct CB3TrafficVehicle;
+float __stdcall ContactImpulseBox(CB3TrafficVehicle *carB, CCarEntity *carA, const CVec4 *point, const CVec4 *vel, const CVec4 *normal, int stamp, CVec4 *force);
+CB3TrafficVehicle *volatile g_hitB;
+CCarEntity *volatile g_hitA;
 volatile int g_hitStamp;
 // The game's site (HandleCarContact): point = res, normal = &res->normal (res+0x10), vel and force are locals.
 struct CHitRes6 { CVec4 point; CVec4 normal; };

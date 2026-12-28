@@ -291,7 +291,7 @@ static __forceinline void WidgetStreamPoll()
 }
 #include "hud/timerwidget.h"         // FormatTitleText (PrepareTrackIcons)
 #include <float.h>                   // FLT_MAX
-#include "app/feloadtask.h"          // SFeLoaderData (Release)
+#include "app/feloadtask.h"          // the movie decoder's functions (Release)
 #include "cg1/audioengine.h"         // GetOnlineMemHooks (Release)
 #include <string.h>
 #include "render/matrix2d.h"         // TransformPoints (FeDrawFlash)
@@ -1628,7 +1628,7 @@ bool CB3SatNavComponent::Prepare(int kind, int sel, int b)
         OpenIntro();
         m_cursor.x = krCursorStartX;
         m_cursor.y = krCursorStartY;
-        g_frontEnd.m_worldMapMoving = false;
+        g_frontEnd.m_movie.m_worldMapMoving = false;
         switch (b) {
         case 0:
         case 2:
@@ -1698,7 +1698,7 @@ void CB3SatNavComponent::UpdateFrame(int arg)
                     WidgetStreamPoll();
             }
         }
-        g_frontEnd.m_worldMapMoving = false;
+        g_frontEnd.m_movie.m_worldMapMoving = false;
         // fall through
     case 2:
         {
@@ -1819,12 +1819,12 @@ void CB3SatNavComponent::Release()
         FreeLayerBlock(m_trackSprites[4], l8);
         m_trackSprites[4] = 0;
     }
-    SFeLoaderData *ld_ = (SFeLoaderData *)&g_frontEnd;
-    if (ld_->m_movieIndex != 0x1A) {
-        if (ld_->m_state != 0x18) {
+    CB3FrontEnd *ld_ = &g_frontEnd;
+    if (ld_->m_movieNumber != 0x1A) {
+        if (ld_->m_movieState != MOVIESTATE_CLOSED) {
             XMVDecoder_TerminateImmediately(ld_->m_movie.m_decoder);
             ld_->m_movie.m_paused = true;
-            while (!ld_->m_movieDone)
+            while (!ld_->m_movie.m_finished)
                 ld_->m_movie.Update();
             ld_->m_movie.Close();
             CFeStreamBuffer *buf = &ld_->m_buffer;
@@ -1842,18 +1842,18 @@ void CB3SatNavComponent::Release()
             buf->m_cur = 0;
             buf->m_used = 0;
         }
-        ld_->m_state = 0x18;
+        ld_->m_movieState = MOVIESTATE_CLOSED;
         g_frontEnd.StopMovie();
-        ld_->m_movieIndex = 0x1A;
+        ld_->m_movieNumber = 0x1A;
         bool idle = false;
         while (!idle) {
-            if (ld_->m_state == 0x17)
+            if (ld_->m_movieState == MOVIESTATE_DONE)
                 idle = true;
             else
                 WidgetStreamPoll();
         }
     }
-    g_frontEnd.m_worldMapMoving = false;
+    g_frontEnd.m_movie.m_worldMapMoving = false;
     m_listBuilt = false;
 }
 
@@ -2178,7 +2178,7 @@ void CB3SatNavComponent::UpdateTrackIcons()
             }
         }
     }
-    g_frontEnd.m_worldMapMoving = true;
+    g_frontEnd.m_movie.m_worldMapMoving = true;
     if (t > 0.6f && t < 0.8f && g_sfx.m_busy == 0) {
         g_sfx.m_busy = 8;
         SfxPlayInline(g_sfx.m_frontEndBank, 0x7C84FFF9FF6B8A00ui64, kFifth, 1.0f, false, 0.0f);
@@ -2193,7 +2193,7 @@ extern CVec2 g_satNavPanelOffsets[4];         // 0x004131C8 where the film's pan
 static __forceinline void SatNavSetupScaled(const CVec2 *anchor, const CVec2 *pivot, const CVec2 *size)
 {
     FeCameraSetupScaled((CFeSpriteDef *)g_junctionMovieSprite, anchor, &g_feFade.m_white, pivot, size,
-                        &kEntryDoubleScale, &g_feCamera);
+                        &kEntryDoubleScale, &g_frontEnd.m_movie);
 }
 
 // Places and shows the panel with the crash junction's preview film, still at size zero: the layout box's position plus the entry's offset over
@@ -2533,7 +2533,7 @@ void CB3SatNavComponent::UpdateEntryView()
         sc.x = s_maxScale;
     if (sc.y > s_maxScale)
         sc.y = s_maxScale;
-    g_frontEnd.m_worldMapMoving = true;
+    g_frontEnd.m_movie.m_worldMapMoving = true;
     int sel = m_entries[g_widgetMgr.m_satNav.m_sel].index;
     int last = m_shownEvent;
     if (last != sel) {
@@ -3054,7 +3054,7 @@ void CB3SatNavComponent::CloseEventList()
                 WidgetStreamPoll();
         }
     }
-    g_frontEnd.m_worldMapMoving = true;
+    g_frontEnd.m_movie.m_worldMapMoving = true;
 }
 
 // CFeTexDict::Alloc (0x1C6850) inlined, for the last three sprites of OpenIntro; it calls Alloc for the first two.
@@ -3338,7 +3338,7 @@ void CB3SatNavComponent::UpdateIntro(float t)
         break;
     }
     case 5: {
-        g_frontEnd.m_worldMapMoving = true;
+        g_frontEnd.m_movie.m_worldMapMoving = true;
         float x = (m_stateTime - krIntroPhase4) / krIntroTextTime;
         if (x > 1.0f)
             x = 1.0f;

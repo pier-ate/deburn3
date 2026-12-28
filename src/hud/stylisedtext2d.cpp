@@ -57,26 +57,8 @@ const float krStrikeSlideStart = krStrikeSlideTotal - krStrikeSlideGrowthPixels;
 // Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
 inline float UnplacedConstants120(float r) { return r * krPromptShearShare + r * krPromptHalfA + r * krPromptSpaceShare + r * krPromptShadowDistance + r * krPromptFarShadow + r * krPromptHalfB + r * krPromptGlyphScaleA + r * krPromptGlyphScaleB + r * krPromptGlyphScaleC + r * krPromptGlyphScaleD + r * krPromptGlyphRaiseA + r * krPromptGlyphRaiseB + r * krPromptGlyphRaiseC + r * krPromptGlyphRaiseD + r * krPromptHalfC + r * krGradientBand1 + r * krPromptSwellRadius + r * krPromptSwellScale + r * krPromptHalfD + r * krPromptQuarter; }
 
-// The text part of a sprite (CHudSprite +0x20, filled by SetPromptText; CHudSprite names those
-// bytes u/v/textScale). Placeholder names.
-struct CPromptTextView
-{
-    struct CFont  *font;                // +0x00
-    const wchar_t *text;                // +0x04
-    float          scale;               // +0x08 1 / the text's width factor
-    float          progress;                // +0x0C
-    unsigned char  colourStyle;                // +0x10
-    char           type;                // +0x11 selects the draw callback (0-3)
-    unsigned char  whiteness;                // +0x12
-    unsigned char  ignoreSizeCodes;                // +0x13
-    float          tableValue;          // +0x14 krPromptSizeTable[index]
-};
-
-// 0x5DFD0: lays the text out in g_2dCorners and returns the number of corners (0 for none). The text's width is read from the
-// last of them.
-int MeasurePromptText(const CVec2 *scale, CPromptTextView *view);
-// The three draw callbacks.
-void PromptDrawA(CHudSprite *spr, void *ctx);       // 0x5AC20
+#include "hud/prompttext.h"             // CPromptTextView, MeasurePromptText, PromptDrawA
+// The other two draw callbacks.
 void PromptDrawB(CHudSprite *spr, void *ctx);       // 0x5B670
 void StrikeSpriteDraw(CHudSprite *spr, void *ctx);  // 0x5C380 (include/hud/strikeout.h)
 
@@ -136,35 +118,6 @@ void Draw2DTexturedStrip(const CVec4 *colour, const CVec2 *origin, const CVec2 *
 #include "core/vec4init.h"
 extern SVec4Init g_colourWhiteData;  // 0x003FFB40 (1, 1, 1, 1)
 #define g_colourWhite ((CVec4 &)g_colourWhiteData)
-
-// The text part's font (CFont of hud/hudwidget.h only names baseline): glyphs are bucketed by the low
-// 7 bits of the character code (see render/eatrax.h's CFont, which this file cannot include).
-struct CPromptGlyph
-{
-    CVec2          uv;                  // 0x00 (uv.x < 0: nothing to draw)
-    CVec2          uvSize;              // 0x08
-    CVec2          offset;              // 0x10
-    float          advance;             // 0x18
-    unsigned short code;                // 0x1C
-};
-struct CPromptFont
-{
-    int            m_pad00;                // 0x00
-    C2DTexture    *texture;             // 0x04
-    CVec2          texSize;             // 0x08
-    float          baseline;            // 0x10
-    char           pad14[0x1C - 0x14];
-    CPromptGlyph  *last;                // 0x1C
-    CPromptGlyph  *buckets[128];        // 0x20
-
-    const CPromptGlyph *Find(unsigned short c) const
-    {
-        const CPromptGlyph *g = buckets[c & 0x7F];
-        while (g->code != c && g != last)
-            g++;
-        return g;
-    }
-};
 
 #include "core/random.h"
 #include "core/maths.h"
@@ -230,7 +183,7 @@ void StrikeSpriteDraw(CHudSprite *spr, void *ctx)
     CVec4 halfBlack = black * 0.5f;
 
     CRandom rng;
-    C2DTexture *tex = ((CPromptFont *)view->font)->texture;
+    C2DTexture *tex = (C2DTexture *)view->font->texture;
     if (tex != g_2dTexture) {
         if (g_2dBatchCount > 0)
             Flush2D();
@@ -554,7 +507,7 @@ int MeasurePromptText(const CVec2 *scale, CPromptTextView *view)
     static const float kPromptZero = 0.0f;
     static const float kPromptFullLine = 1.0f;
     const unsigned short *text = (const unsigned short *)view->text;
-    ((CPromptFont *)view->font)->Find(*text);
+    view->font->Find(*text);
     CVec2 *c = g_2dCorners;
     CVec2 *uv = g_2dUVs;
     int n = 0;
@@ -565,10 +518,10 @@ int MeasurePromptText(const CVec2 *scale, CPromptTextView *view)
     float half = scale->y * krPromptHalfA;
     static float kScale[4] = { krPromptGlyphScaleA, krPromptGlyphScaleB, krPromptGlyphScaleC, krPromptGlyphScaleD };
     static float kOffset[4] = { krPromptGlyphRaiseA, krPromptGlyphRaiseB, krPromptGlyphRaiseC, krPromptGlyphRaiseD };
-    float spaceAdv = ((CPromptFont *)view->font)->Find(0x20)->advance * krPromptSpaceShare;
+    float spaceAdv = view->font->Find(0x20)->advance * krPromptSpaceShare;
     CVec2 size;
     {
-        CVec2 texSize = ((CPromptFont *)view->font)->texSize;
+        CVec2 texSize = view->font->texSize;
         size = texSize * *scale;
     }
     size.x = view->tableValue * size.x * view->scale;
@@ -582,8 +535,8 @@ int MeasurePromptText(const CVec2 *scale, CPromptTextView *view)
     CVec2 glyphScale;
     glyphScale = size * kScale[idx];
     CVec2 pen;
-    pen.y = ((kPromptFullLine - kScale[idx]) * ((CPromptFont *)view->font)->baseline + kOffset[idx]) * sy;
-    const CPromptGlyph *g = ((CPromptFont *)view->font)->Find(*text);
+    pen.y = ((kPromptFullLine - kScale[idx]) * view->font->baseline + kOffset[idx]) * sy;
+    const CFontGlyph *g = view->font->Find(*text);
     pen.x = kPromptZero - g->offset.x * glyphScale.x;
     for (;;) {
         if (g->uv.x >= kPromptZero) {
@@ -638,9 +591,9 @@ int MeasurePromptText(const CVec2 *scale, CPromptTextView *view)
             idx = *text - 0x31;
             text++;
             glyphScale = size * kScale[idx];
-            pen.y = ((kPromptFullLine - kScale[idx]) * ((CPromptFont *)view->font)->baseline + kOffset[idx]) * sy;
+            pen.y = ((kPromptFullLine - kScale[idx]) * view->font->baseline + kOffset[idx]) * sy;
         }
-        g = ((CPromptFont *)view->font)->Find(*text);
+        g = view->font->Find(*text);
         if (n > 0x1f6u)
             return n;
     }
@@ -748,7 +701,7 @@ void PromptDrawA(CHudSprite *spr, void *ctx)
         span.x = 0.0f;
         span.y = spr->size.y;
     }
-    Set2DTexture(((CPromptFont *)view->font)->texture);
+    Set2DTexture((C2DTexture *)view->font->texture);
     // each origin must stay in a block of its own
     {
         CVec2 o1 = pos + far2;
@@ -959,7 +912,7 @@ void PromptDrawB(CHudSprite *spr, void *ctx)
     }
     // GAME BUG (0x5BD36, kept for matching): passes the corner counter (4), not count, so the joins are not updated
     PromptFixStripJoins(j);
-    Set2DTexture(((CPromptFont *)view->font)->texture);
+    Set2DTexture((C2DTexture *)view->font->texture);
     // each origin must stay in a block of its own
     {
         CVec2 o1 = AddXY(spr->pos, far2);

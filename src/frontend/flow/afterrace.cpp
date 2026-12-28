@@ -44,17 +44,7 @@
 const float krPlayersReadyWaitSeconds = 60.0f;
 const float krResultsWaitSeconds      = 120.0f;
 
-// The player record's virtual interface (vtable 0x003AC6E8, CNetPlayer in net/netsession_min.h has no virtuals):
-// slot 2 returns the player's name. Never instantiated here.
-class CNetPlayerNameView
-{
-public:
-    virtual void Vfn00();
-    virtual void Reset();
-    virtual char *Name();                   // slot 2
-    int  m_pad04;
-    int  m_id;                              // +0x08
-};
+#include "net/networkplayer.h"          // CB3NetworkPlayer: CNetPlayer with its virtual functions
 
 // The packed peer message for the session's player objects (0x102B80).
 struct SPeerMsg;
@@ -623,14 +613,14 @@ void AddMissingPlayers()
 {
     int n = g_netSession.m_numPlayers;
     for (int i = 0; i < n; i++) {
-        CNetPlayerNameView *p = (CNetPlayerNameView *)g_netSession.m_players[i];
+        CB3NetworkPlayer *p = (CB3NetworkPlayer *)g_netSession.m_players[i];
         if (!p)
             continue;
         int id = p->m_id;
         if (!FindSlotInline(id)) {
             SNetSlot *slot = &g_netSession.m_slots[++g_netSession.m_numSlots - 1];
             slot->id = p->m_id;
-            strncpy(slot->name, p->Name(), 0x10);
+            strncpy(slot->name, p->GetName(), 0x10);
             slot->hasResult = 1;
             slot->m_tag = 1;
             slot->crashTotal = -1;

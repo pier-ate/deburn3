@@ -55,7 +55,7 @@ inline void CAIBehaviour::Reset()
 
 // FUNCTION: 0x00169490
 // Starts in state 5 (cooling down) for g_aiTuning.m_aggressionStartDelay seconds (for ever if -1): no attack before that.
-bool CAIBehaviour::Start(CAIOwner *owner)
+bool CAIBehaviour::Start(CRacer *owner)
 {
     // ONLY-MATCHING: the double use of `now`, the array and `t += 0` do nothing; all are needed.
     // It means m_startTime = g_worldTime; m_endTime = duration + m_startTime.

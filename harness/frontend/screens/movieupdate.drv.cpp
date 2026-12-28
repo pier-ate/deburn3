@@ -59,13 +59,13 @@ void DrawFeCameraSprite(CFeSpriteDef *spr, void *ctx) { g_sink[1] = (int)spr + (
 // 0x1C57C0: the real body (render2d/batch2d, MATCH; this=ESI, out=EAX, size=ECX, pivot=EDI, anchor/colour on the
 // stack, ret 8). A sink body gave regs[eax ecx] + 3 stack args (esc209 standinaudit).
 void __stdcall FeCameraSetup(CFeSpriteDef *out, const CVec2 *anchor, const CVec4 *colour, const CVec2 *pivot,
-                             const CVec2 *size, const CFeCamera *camera)
+                             const CVec2 *size, const CXmvMovie *movie)
 {
     CONV_STACK(anchor);
     CONV_STACK(colour);
-    const SFeViewport *vp = camera->m_fixed ? 0 : &camera->m_views[camera->m_cur];
-    out->invSize = CVec2((float)vp->width, (float)vp->height) / CVec2((float)vp->width, (float)vp->height);
-    *(const CFeCamera **)&out->vehicleId = camera;
+    const CMovieFrame *vp = movie->Picture();
+    out->invSize = CVec2((float)vp->m_width, (float)vp->m_height) / CVec2((float)vp->m_width, (float)vp->m_height);
+    out->source = movie;
     *((unsigned char *)out + 0x34) = 0;
     out->pos = *anchor - *size * *pivot;
     out->size = *size;

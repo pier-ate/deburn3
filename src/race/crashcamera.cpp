@@ -48,6 +48,7 @@ const float krFlowSpeedScale = 2.0f;
 #include "core/maths.h"
 #include "cg1/viewcamera.h"             // SFlowPose::m_view
 #include "vehicle/carentity.h"
+#include "ai/airoad.h"
 #include <math.h>
 
 // The file's own constants, in the original's order. Keep their names: they decide where some of them are stored.
@@ -267,7 +268,7 @@ void __stdcall FlowStartShot(CB3CrashCameraDirector *part, CMatrix *out, CB3Chil
     CVec4 pos;
     CFlowShotCtl ctl;
     CFlowShotCtl *pc = &ctl;
-    ((CCamCtl *)pc)->Select((CShotSubject *)entry->m_car);
+    ((CCamCtl *)pc)->Select(entry->m_car);
     CMatrix look;
     look = ctl.m_look;
     NormaliseLook(&look);
@@ -305,10 +306,10 @@ void CB3CrashCameraDirector::GetRigImpact(CCamRig *rig, CRigOwner *owner)
     CONV_STACK(owner);
     CVec4 pos;
     CB3ChildBody *entry = (CB3ChildBody *)owner;
-    CFlowCar *car = entry->m_car;
+    CCarEntity *car = entry->m_car;
     float hi = kThirty;
     float fov;
-    ClampInto(fov, car->m_velocity.w * entry->m_passTime * 1.5f, krShotSmallestFov, hi);   // must not be ClampF
+    ClampInto(fov, car->m_speed * entry->m_passTime * 1.5f, krShotSmallestFov, hi);   // must not be ClampF
     switch (m_impactShot) {
     case 0:
         pos.x = 11.0f;
@@ -354,7 +355,7 @@ void CB3ClusterRig::Build(CB3CrashCameraDirector *part, CFlowLeaf *leaf)
     CONV_STACK(leaf);
     CB3ChildBody *entry = (CB3ChildBody *)leaf;
     CFlowShotCtl ctl;
-    ((CCamCtl *)&ctl)->Select((CShotSubject *)entry->m_car);
+    ((CCamCtl *)&ctl)->Select(entry->m_car);
     CMatrix look;
     look = ctl.m_look;
     NormaliseLook(&look);
@@ -378,7 +379,7 @@ void CB3ClusterRig::Build2(CB3CrashCameraDirector *part, CFlowLeaf *leaf)
     CONV_STACK(leaf);
     CB3ChildBody *entry = (CB3ChildBody *)leaf;
     CFlowShotCtl ctl;
-    ((CCamCtl *)&ctl)->Select((CShotSubject *)entry->m_car);
+    ((CCamCtl *)&ctl)->Select(entry->m_car);
     CMatrix look;
     look = ctl.m_look;
     NormaliseLook(&look);
@@ -438,30 +439,16 @@ static __forceinline void FlowTimerStart(CFlowTimer *t, int mode, int i170, floa
     o->m_flags |= PLAYERFLOW_FLAG_400;
 }
 
-// The nodes of the road the followed car is on. The whole classes are CRoadTrack and CRoadSeg (ai/airoad.h).
-struct CFlowRoute
-{
-    char           pad00[8];
-    unsigned char *nodes;               // +0x08 10 bytes each; byte 3 & 7 is the node type
-    unsigned short count;               // +0x0C
-    bool           loops;               // +0x0E
-};
-struct CFlowRoad                        // CRacerRoadPlace::m_road points to it
-{
-    char        pad00[4];
-    CFlowRoute *route;                  // +0x04
-};
-
 // Looks `ahead` route nodes on from `idx` for a type-5 node (stops at the end of an open route).
-static __forceinline bool FlowRouteHasType5(CFlowRoute *r, unsigned short idx, unsigned short ahead)
+static __forceinline bool FlowRouteHasType5(CRoadTrack *r, unsigned short idx, unsigned short ahead)
 {
     do {
         ahead--;
-        if ((r->nodes[idx * 10 + 3] & 7) == 5)
+        if ((r->m_nodes[idx].m_flags & 7) == 5)
             return true;
         idx++;
-        if (idx >= r->count) {
-            if (!r->loops)
+        if (idx >= r->m_count) {
+            if (!r->m_loops)
                 return false;
             idx = 0;
         }
@@ -696,7 +683,7 @@ void CB3CrashCameraDirector::UpdateCrash(float dt)
         m_shotState = 6;
     }
     const CVec4 &pos = m_context->Position();
-    int slot = m_record->m_entries[m_record->m_cur].m_car->m_driver->m_slot;
+    int slot = m_record->m_entries[m_record->m_cur].m_car->m_racer->progress.slot;
     if (IsCameraInVehicle(pos, slot))
         m_insideVehicle = true;
     if (m_shotState != 5) {
@@ -712,8 +699,8 @@ void CB3CrashCameraDirector::UpdateCrash(float dt)
             goto done;
     }
     if (!m_raised) {
-        CFlowDriver *driver = m_record->m_entries[m_record->m_cur].m_car->m_driver;
-        if (FlowRouteHasType5(((CFlowRoad *)driver->m_road)->route, driver->m_roadNode, 1)) {
+        CRacer *driver = m_record->m_entries[m_record->m_cur].m_car->m_racer;
+        if (FlowRouteHasType5(driver->progress.roadSegment->m_track, driver->progress.roadNode, 1)) {
             CB3ClusterRig snap;
             FlowSnapCopy(&snap, &m_camera->m_rig);
             snap.m_mat.row[3].y = 5.0f - m_camera->m_rig.m_offset.y + snap.m_mat.row[3].y;
@@ -811,7 +798,7 @@ bool CB3CrashCameraDirector::FindInterpRig(void *p)
 // Whether `pos` has left the key track of the record's current car. The slot must go through an int local.
 static __forceinline bool FlowOffTrack(CB3CrashCameraDirector *part, const CVec4 &pos)
 {
-    int slot = part->m_record->m_entries[part->m_record->m_cur].m_car->m_driver->m_slot;
+    int slot = part->m_record->m_entries[part->m_record->m_cur].m_car->m_racer->progress.slot;
     return IsCameraInVehicle(pos, slot);
 }
 
@@ -875,23 +862,6 @@ int CB3CrashCameraDirector::GetMostInterestingRigRotate(CB3ClusterRig *snap, voi
     return GetBestFitRigRotate(e, snap, ctl, f1, f2, f3, a, b);
 }
 
-struct CFlowNodeRow
-{
-    char          pad00[3];
-    unsigned char m_flags;                 // +0x03
-    char          pad04[6];
-};
-struct CFlowNodeTable
-{
-    char         pad00[8];
-    CFlowNodeRow *m_rows;                // +0x08
-};
-struct CFlowSegInfo
-{
-    char           pad00[4];
-    CFlowNodeTable *m_table;            // +0x04
-};
-
 // FUNCTION: 0x00166790
 // Builds 16 candidate shots of the entry's car, 22.5 degrees apart from 0 (or, with `keep`, 360/17
 // degrees apart starting one step past the current shot's angle), marks the ones whose key point is
@@ -917,7 +887,7 @@ int CB3CrashCameraDirector::GetBestFitRigRotate(CB3ChildBody *e, CB3ClusterRig *
         step = 360.0f / 17.0f;
         angle = snap->m_angle + step;
     } else {
-        ((CCamCtl *)&ctl)->Select((CShotSubject *)e->m_car);
+        ((CCamCtl *)&ctl)->Select(e->m_car);
         angle = 0.0f;
         step = 22.5f;
     }
@@ -935,10 +905,10 @@ int CB3CrashCameraDirector::GetBestFitRigRotate(CB3ChildBody *e, CB3ClusterRig *
         pos.v = e->node.m_sphere.v;     // must copy the .v member
         FlowShotSetup(0, &pos, angle, (CMatrix *)cs, 4, e, f1, f2, f3, 0.0f, &ctl, &look,
                       VIEW_ASPECT_BITS(this), m_flowIndex, 1, 1);
-        CFlowDriver *d = m_record->m_entries[m_record->m_cur].m_car->m_driver;
-        unsigned short idx = d->m_roadNode;
-        bool good = (7 & ((CFlowSegInfo *)WalkLanesToFindPosition(idx, d->m_road, &idx, (CWorldPos *)&cs->m_mat.row[3]))
-                             ->m_table->m_rows[idx].m_flags) != 5;
+        CRacer *d = m_record->m_entries[m_record->m_cur].m_car->m_racer;
+        unsigned short idx = d->progress.roadNode;
+        bool good = (7 & ((CRoadSeg *)WalkLanesToFindPosition(idx, (unsigned)d->progress.roadSegment, &idx, (CWorldPos *)&cs->m_mat.row[3]))
+                             ->m_track->m_nodes[idx].m_flags) != 5;
         ok[i] = good;
         if (good)
             noneOk = false;
@@ -1018,30 +988,10 @@ int CB3CrashCameraDirector::GetBestFitRigRotate(CB3ChildBody *e, CB3ClusterRig *
 // Whether the place at `ctx`, looked up from the road node the record's current car is on, is not a type-5 node.
 bool CB3CrashCameraDirector::IsPlaceOnRoad(CWorldPos *ctx)
 {
-    unsigned short idx = m_record->m_entries[m_record->m_cur].m_car->m_driver->m_roadNode;
-    return (7 & ((CFlowSegInfo *)WalkLanesToFindPosition(idx, m_record->m_entries[m_record->m_cur].m_car->m_driver->m_road, &idx, ctx))->m_table->m_rows[idx].m_flags) != 5 ? true : false;
+    unsigned short idx = m_record->m_entries[m_record->m_cur].m_car->m_racer->progress.roadNode;
+    return (7 & ((CRoadSeg *)WalkLanesToFindPosition(idx, (unsigned)m_record->m_entries[m_record->m_cur].m_car->m_racer->progress.roadSegment, &idx, ctx))->m_track->m_nodes[idx].m_flags) != 5 ? true : false;
 }
 
-// Views for 0x166C90: the node table of the road segment that WalkLanesToFindPosition returns also has the point indices
-// (+0x00) and one 10-byte row per node (+0x08) whose bytes +4/+5 are 0xFF while the node has no segment on that side.
-struct CFlowNodeRow2
-{
-    char          pad00[4];
-    unsigned char m_segLeft;                 // +0x04
-    unsigned char m_segRight;                 // +0x05
-    char          pad06[4];
-};
-struct CFlowNodeTable2
-{
-    unsigned short *m_idx;              // +0x00
-    int             pad04;
-    CFlowNodeRow2   *m_rows;             // +0x08
-};
-struct CFlowSegInfo2
-{
-    char            pad00[4];
-    CFlowNodeTable2 *m_table;            // +0x04
-};
 struct CWorldPosY
 {
     char  pad00[4];
@@ -1050,9 +1000,9 @@ struct CWorldPosY
 
 // The point of node `idx`, blended by t towards the next node's (GetPositionAtParam 0x163440, written out). Must be __forceinline;
 // the point table must be read again for each point and the first point stored through a reference.
-static __forceinline CVec4 FlowPositionAtParam(float t, unsigned short idx, CFlowNodeTable2 *table, int base)
+static __forceinline CVec4 FlowPositionAtParam(float t, unsigned short idx, CRoadTrack *table, int base)
 {
-    unsigned ia = ((const CRoadEdgePair *)table->m_idx)[idx].k[base], ib = ((const CRoadEdgePair *)table->m_idx)[idx + 1].k[base];
+    unsigned ia = ((const CRoadEdgePair *)table->m_points)[idx].k[base], ib = ((const CRoadEdgePair *)table->m_points)[idx + 1].k[base];
     CVec4 v[2];
     __m128 &first = v[0].v;
     first = ((const CVec4 *)g_trackDataTables[4])[ia].v;
@@ -1060,7 +1010,7 @@ static __forceinline CVec4 FlowPositionAtParam(float t, unsigned short idx, CFlo
     return Vec4Add(v[0], Vec4Sub(v[1], v[0]) * t);
 }
 
-static __forceinline bool FlowAboveNode(unsigned short idx, CWorldPos *ctx, CFlowNodeTable2 *table)
+static __forceinline bool FlowAboveNode(unsigned short idx, CWorldPos *ctx, CRoadTrack *table)
 {
     bool ok = true;
     const CVec4 &p = FlowPositionAtParam(0.0f, idx, table, 1);
@@ -1074,14 +1024,14 @@ static __forceinline bool FlowAboveNode(unsigned short idx, CWorldPos *ctx, CFlo
 // for nodes that have no segment beside them.
 bool CB3CrashCameraDirector::IsAboveGround(CWorldPos *ctx)
 {
-    CFlowDriver *d;
-    d = m_record->m_entries[m_record->m_cur].m_car->m_driver;
-    unsigned short idx = d->m_roadNode;
-    CFlowSegInfo2 *info = (CFlowSegInfo2 *)WalkLanesToFindPosition(idx, d->m_road, &idx, ctx);
-    CFlowNodeTable2 *table = info->m_table;
+    CRacer *d;
+    d = m_record->m_entries[m_record->m_cur].m_car->m_racer;
+    unsigned short idx = d->progress.roadNode;
+    CRoadSeg *info = (CRoadSeg *)WalkLanesToFindPosition(idx, (unsigned)d->progress.roadSegment, &idx, ctx);
+    CRoadTrack *table = info->m_track;
     // MATCH_VOLATILE: must be read once, here.
     unsigned short key = *(MATCH_VOLATILE unsigned short *)&idx;
-    if (table->m_rows[key].m_segLeft == 0xFF || table->m_rows[key].m_segRight == 0xFF)
+    if (table->m_nodes[key].m_seg[0] == 0xFF || table->m_nodes[key].m_seg[1] == 0xFF)
         return false;
     return FlowAboveNode(key, ctx, table);
 }
@@ -1090,7 +1040,7 @@ bool CB3CrashCameraDirector::IsAboveGround(CWorldPos *ctx)
 // Whether the place at `p` has left the key track of the record's current car.
 bool CB3CrashCameraDirector::IsPointInsideVehicle(void *p)
 {
-    int c = m_record->m_entries[m_record->m_cur].m_car->m_driver->m_slot;
+    int c = m_record->m_entries[m_record->m_cur].m_car->m_racer->progress.slot;
     return IsCameraInVehicle(*(const CVec4 *)p, c);
 }
 

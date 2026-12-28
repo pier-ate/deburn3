@@ -29,6 +29,7 @@ const float krMetresPerSecondToMph = 2.2369363f;
 #include "gamemodes/offlinemodes.h"
 #include "cg1/intersection.h"
 #include "vehicle/carentity.h"
+#include "physics/cardamage.h"
 #include "game/raceobj.h"               // g_game
 
 // The file's own constants, in the original's order. Keep their names: they decide where some of them are stored.
@@ -191,20 +192,6 @@ void ConstructBodyPart(CLooseBodyPart *slot)
 }
 
 // ---- 0x1069C0 binds a manager object (the 0x4E0-byte records of the entity table) to a car part ----
-struct CBindWheel { float m_radius; char pad04[0xC0 - 4]; };            // 0xC0 per wheel at car+0x870
-struct CBindPartRec { char pad00[0x0C]; signed char m_box; char pad0d[3]; CMatrix m_matrix; };   // 0x50 bytes
-struct CBindRecTable { char pad00[8]; CBindPartRec *m_parts; };
-struct CBindDamage { char pad000[0x180]; CMatrix m_partBase[16]; char pad580[0x1024 - 0x580]; CBindRecTable *m_looseParts; };
-struct CBindDef { char pad00[0x40]; unsigned char *m_model; };         // box/extent tables: CVec4 pairs from +0xEA0, flag bytes from +0xADC
-struct CBindCar
-{
-    char          pad000[0x870];
-    CBindWheel    m_wheels[4];
-    char          padB70[0xCC0 - 0xB70];
-    CBindDef     *m_def;                // +0xCC0
-    CBindDamage  *m_damage;             // +0xCC4
-    CMatrix      *m_wheelMounts[4];             // +0xCC8
-};
 struct CBindObj
 {
     char          pad000[0x1CC];
@@ -222,7 +209,7 @@ struct CBindObj
     CMatrix       m_partMatrix;                // +0x220
     CVec4         m_centreOffset;                // +0x260 offset of the centre
     char          pad270[0x2B0 - 0x270];
-    CBindCar     *m_ownerCar;                // +0x2B0
+    CCarEntity   *m_ownerCar;                // +0x2B0
     float         m_age;                // +0x2B4
     short         m_partIndex;                // +0x2B8 part
     char          m_partKind;                // +0x2BA kind
@@ -258,7 +245,7 @@ template <class T> static __forceinline void InitBoxHull(T *o)
 bool __stdcall BindMgrObj(struct CCarObject *car, int part, char kind, struct CMgrObj *obj)
 {
     CBindObj *bound = (CBindObj *)obj;
-    CBindCar *owner = (CBindCar *)car;
+    CCarEntity *owner = (CCarEntity *)car;
     PrepareCollidingBody((CLooseProp *)bound);
     bound->m_ownerCar = owner;
     bound->m_partIndex = (short)part;
@@ -278,17 +265,17 @@ bool __stdcall BindMgrObj(struct CCarObject *car, int part, char kind, struct CM
         bound->m_centreOffset = CVec4(_mm_setzero_ps());
         bound->m_restitution = 0.7f;
     } else if (kind == 1) {
-        bound->m_matrix = &owner->m_damage->m_partBase[part];
+        bound->m_matrix = &owner->m_damage->partBase[part];
         bound->m_hullReady = 1;
         bound->m_hull = (CHull *)&bound->m_hullStorage;
-        const CVec4 *srcBox = (const CVec4 *)(owner->m_def->m_model + (part + 0x75) * 32);
+        const CVec4 *srcBox = owner->m_def->model->partBox[part];
         CVec4 *ext = &bound->m_boxMax;
         ext[0] = srcBox[0];
         ext[1] = srcBox[1];
         InitBoxHull(bound);
         bound->m_boundRadius = bound->m_boxMax.Length();
         bound->m_centreOffset = BoxSum(bound->m_boxMin, bound->m_boxMax) * 0.5f;
-        int axisFlag = owner->m_def->m_model[bound->m_partIndex + 0xADC];
+        int axisFlag = owner->m_def->model->partKind[bound->m_partIndex];
         if (axisFlag == 0) {
             bound->m_centreOffset.y = 0.0f;
         } else if (axisFlag == 1) {
@@ -298,12 +285,12 @@ bool __stdcall BindMgrObj(struct CCarObject *car, int part, char kind, struct CM
             bound->m_centreOffset.y = 0.0f;
         }
     } else if (kind == 2) {
-        CBindPartRec *rec = &owner->m_damage->m_looseParts->m_parts[part];
-        bound->m_partMatrix = rec->m_matrix;
+        SCarPayloadPart *rec = &owner->m_damage->payload->parts[part];
+        bound->m_partMatrix = rec->matrix;
         bound->m_matrix = &bound->m_partMatrix;
         bound->m_hullReady = 1;
         bound->m_hull = (CHull *)&bound->m_hullStorage;
-        const CVec4 *srcBox = (const CVec4 *)(owner->m_def->m_model + (rec->m_box + 0x7B) * 32);
+        const CVec4 *srcBox = owner->m_def->model->payloadBox[rec->box];
         CVec4 *ext = &bound->m_boxMax;
         ext[0] = srcBox[0];
         ext[1] = srcBox[1];
@@ -395,7 +382,7 @@ struct CBoxCar
     char          pad219[0x260 - 0x219];
     CVec4         m_centreOffset;                // +0x260
     char          pad270[0x2B0 - 0x270];
-    CBoxCar      *m_ownerCar;                // +0x2B0 the car it follows
+    CCarEntity   *m_ownerCar;                // +0x2B0 the car it follows
     float         pad2b4;
     short         m_partIndex;                // +0x2B8 part
     char          m_partKind;                // +0x2BA kind
@@ -444,7 +431,7 @@ void CCarView::StartLoosePart()
         part->m_angMomentum = part->m_ownerCar->m_angMomentum;
         float massRatio = part->m_mass / part->m_ownerCar->m_mass;
         part->m_angMomentum *= massRatio;
-        const CVec4 &hingeSpin = ((CVehicle *)part->m_ownerCar)->m_partBodies[part->m_partIndex].m_angMomentum;
+        const CVec4 &hingeSpin = part->m_ownerCar->m_partBodies[part->m_partIndex].m_angMomentum;
         part->m_angMomentum += TransformDirection(*part->m_ownerCar->m_matrix, hingeSpin);
         part->m_angMomentum *= 2.5f;
     }

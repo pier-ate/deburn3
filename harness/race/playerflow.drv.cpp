@@ -72,7 +72,7 @@ void CB3CrashAnalyser::Clear()
 // 0x163F70: this=ECX, owner=EAX.
 static void __fastcall FSinkBegin(int a, int b) { g_sink = a + b; g_fp(); }
 void (__fastcall *volatile g_fsinkBegin)(int, int) = &FSinkBegin;
-bool CB3CrashAnalyser::Begin(CFlowCar *owner)
+bool CB3CrashAnalyser::Begin(CCarEntity *owner)
 {
     FSinkBegin((int)this, *(int *)owner);
     g_fp();

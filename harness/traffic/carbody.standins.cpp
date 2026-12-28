@@ -135,7 +135,7 @@ void CPartEffects::Reset(CCarDef *def, CCarDamage *damage)
 }
 
 // 0x164080: this=EDI, car on the stack, ret 4.
-void CB3CrashAnalyser::AddCollidingBody(CFlowCar *car)
+void CB3CrashAnalyser::AddCollidingBody(CCarEntity *car)
 {
     CONV_STACK(car);
     int k = g_s3;
@@ -144,7 +144,7 @@ void CB3CrashAnalyser::AddCollidingBody(CFlowCar *car)
     g_clob(2);
     g_s3 = k + m_numEntries;
     g_clob(3);
-    g_s3 = k + car->m_slot;
+    g_s3 = k + car->m_racerIndex;
 }
 
 // 0xFF270 Orthonormalise (matrix=ESI; PartIntegrate 0x122270 calls it with the matrix in ESI).

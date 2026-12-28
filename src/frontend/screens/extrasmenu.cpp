@@ -67,7 +67,7 @@ extern struct CFeHelpText g_feHelp;  // 0x0046889C
 bool __stdcall PrepareExtrasPage(CExtrasList *list)
 {
     CONV_STACK(list);       // ONLY-MATCHING
-    CExtrasListView *view = (CExtrasListView *) list;
+    CB3MyBurnoutRewardsPage *view = (CB3MyBurnoutRewardsPage *)list;
     if (&g_screenMgr.m_loadingScreen == g_feFade.m_screen) {
         g_feFade.Reset();
         g_feFade.m_loading = false;
@@ -116,7 +116,7 @@ bool __stdcall PrepareExtrasPage(CExtrasList *list)
 // the icon row), accept leaves through the fade-out (phase 3).
 void CB3MyBurnoutRewardsPage::Update()
 {
-    CExtrasListView *listView = (CExtrasListView *)this;
+    CB3MyBurnoutRewardsPage *listView = this;
     if (g_feFade.m_phase != 5)
         return;
     COnlinePlayerInput *input = &g_onlinePlayers[g_onlineActivePlayer];

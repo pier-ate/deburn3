@@ -58,7 +58,7 @@ inline float UnplacedConstants435(float r) { return r * krDebugCamFovStep + r * 
 void CB3BehaviourFlyAround::Setup(CCamOut *out)
 {
     CMatrix look;
-    const CMatrix *car = g_slotCars[m_racerSlot].car->matrix;
+    const CMatrix *car = g_slotCars[m_racerSlot].car->m_matrix;
     CVec4 d;
     look = ((CQuatPos *)&out->quat)->ToMatrix();
     look = CamLookAt(&look, (const CVec4 *)&car->row[3], &g_camUp);
@@ -92,9 +92,9 @@ void CB3BehaviourFlyAround::Retarget(int slot, CCamOut *out, CB3BehaviourFlyArou
     const CMatrix *qm = &qmRef;
 #endif
     CopyMatrix(m, *qm);
-    CSlotCar *to = g_slotCars[c->m_racerSlot].car;
-    CopyMatrix(m, m * g_slotCars[c->m_prevRacerSlot].car->invMatrix);
-    CopyMatrix(m, m * *to->matrix);
+    CCarEntity *to = g_slotCars[c->m_racerSlot].car;
+    CopyMatrix(m, m * g_slotCars[c->m_prevRacerSlot].car->m_invMatrix);
+    CopyMatrix(m, m * *to->m_matrix);
     c->m_prevRacerSlot = c->m_racerSlot;
     GetQuatOf(qp->rot, m);
     qp->pos.v = m.row[3].v;
@@ -129,7 +129,7 @@ bool CB3BehaviourFlyAround::Begin(CCamOut *out)
         who = (unsigned char)(&g_onlineActivePlayer)[(signed char)m_player];
     // The pointer local must stay: m_racerSlot is then read again behind the copy.
     CMatrix *dst = (CMatrix *)m_carMatrix;
-    CopyMatrix(*dst, *g_slotCars[m_racerSlot].car->matrix);
+    CopyMatrix(*dst, *g_slotCars[m_racerSlot].car->m_matrix);
     m_prevRacerSlot = m_racerSlot;
     m_autoOrbit = false;
     m_padIndex = who != 1;
@@ -301,7 +301,7 @@ void CB3BehaviourFlyAround::Update(CCamOut *out, float dt)
         }
     }
     // Carry the camera along with the car, as far as the mode asks for it.
-    const CMatrix *car = g_slotCars[m_racerSlot].car->matrix;
+    const CMatrix *car = g_slotCars[m_racerSlot].car->m_matrix;
     CMatrix cur;
     cur = out->Pose().ToMatrix();
     switch (m_moveMode) {

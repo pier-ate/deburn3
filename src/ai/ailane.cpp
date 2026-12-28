@@ -316,10 +316,10 @@ unsigned CRoadSeg::OutsideFlags(unsigned short node, CWorldPos *ctx)
 // The width of the drivable road at a node (every caller passes the same node as `from` and `to`), height ignored: goes
 // sideways on both sides lane by lane while the lane is not blocked and measures between the two outermost edge points.
 // Must stay: the track read through the segment at each use, and `id` before `node`.
-float __stdcall AILaneLength(unsigned short from, CAISegHolder *lane, unsigned short to)
+float __stdcall AILaneLength(unsigned short from, CRoadSeg *lane, unsigned short to)
 {
     CONV_STACK(to);
-    CRoadSeg *s = (CRoadSeg *)lane;
+    CRoadSeg *s = lane;
     int n = to - from;
     unsigned short a = ((const SRoadPtPair *)s->m_track->m_points)[from + n].m_a;
     unsigned short b = ((const SRoadPtPair *)s->m_track->m_points)[from + n].m_b;

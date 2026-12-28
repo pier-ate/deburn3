@@ -93,7 +93,7 @@ void CB3SingleEventGameOptionsPage::ShowMenuMode2(unsigned short count)
         g_widgetMgr.m_vOptionsSelect.SetItem(1, m_track, krItemTextCentreX[type]);
 }
 extern const int g_optionTextIds[];    // 0x0039ED70 (.rdata: 36 text ids)
-CgsID PickRandomTrackB();               // 0x9AC40 (CB3OnlineGameOptionsPageStorage)
+CgsID PickRandomTrackB();               // 0x9AC40 (CB3OnlineGameOptionsPage)
 CgsID __stdcall PickRandomTrackInRegion(int region);    // 0x9ADB0
 
 // CIdList::GetRegion as Start expands it. The name buffer must have 13 bytes: CgsIDToString writes 12 characters and the

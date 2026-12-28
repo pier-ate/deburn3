@@ -12,7 +12,7 @@ void *volatile g_pins[] = { &g_worldTime, &g_aiRandom, &g_aiTuning };
 struct CAITask
 {
     char         pad000[4];
-    CAIOwner    *owner;                 // +0x04
+    CRacer      *owner;                // +0x04
     char         pad008[0x170 - 8];
     CAIBehaviour behaviour;             // +0x170
 };

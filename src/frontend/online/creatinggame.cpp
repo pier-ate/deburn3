@@ -1,4 +1,4 @@
-// The "creating game" screen (CB3OnlineGameCreatePageStorage, g_screenMgr+0x4CEC): asks the lobby to make the game, joins it and logs the
+// The "creating game" screen (CB3OnlineGameCreatePage, g_screenMgr+0x4CEC): asks the lobby to make the game, joins it and logs the
 // friends client in.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"

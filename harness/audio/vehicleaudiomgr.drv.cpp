@@ -16,6 +16,8 @@
 #include "input/options.h"
 #include "app/racetask.h"
 #include "gamemodes/memorytable.h"
+#include "physics/vehiclestats.h"
+#include "vehicle/poolcar.h"
 
 // Virtual methods owned by other TUs (vehicleaudio.cpp, vehicleaudioai.cpp, ...).
 bool CVehicleSound::Init(CgsID, int) { return false; }      // p562: the base's own slot 0/1 (vehicleaudio.cpp)
@@ -47,8 +49,8 @@ void CVehicleSoundSlot::Stop() {}
 extern "C" int __cdecl _purecall() { return 0; }
 
 struct CTrafficCarStub { char pad[0x176]; unsigned char model; };
-CTrafficModelStats g_trafficModelStats[16];       // 0x00479560
-CTrafficBodyView    g_car;
+CVehicleStats       g_trafficModelStats[16];       // 0x00479560
+CPoolCar            g_car;
 CTrafficCarStub     g_carDesc;
 
 extern "C" __declspec(dllexport) void HarnessEntry(CTrafficCarStub *desc)

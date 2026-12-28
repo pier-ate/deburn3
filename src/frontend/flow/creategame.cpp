@@ -1,5 +1,5 @@
-// Menu-flow state of making an online game (CB3OnlineGameCreateState): the game's settings (screen CB3OnlineGameCreateOptionsPageStorage), its options (screen
-// CB3OnlineGameOptionsPageStorage), then the wait until the server has made it (screen CB3OnlineGameCreatePageStorage).
+// Menu-flow state of making an online game (CB3OnlineGameCreateState): the game's settings (screen CB3OnlineGameCreateOptionsPage), its options (screen
+// CB3OnlineGameOptionsPage), then the wait until the server has made it (screen CB3OnlineGameCreatePage).
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"

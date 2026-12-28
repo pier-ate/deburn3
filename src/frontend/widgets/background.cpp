@@ -131,7 +131,7 @@ bool CB3BackgroundComponent::Open(int mode)
             CVec2 size(krMenuTotalWidth, krBoxHeight);
             CVec2 pivot(0.0f, 0.0f);
             CVec2 anchor(0.0f, 64.0f);
-            FeCameraSetup(m_picture, &anchor, &m_movieColour, &pivot, &size, &g_feCamera);
+            FeCameraSetup(m_picture, &anchor, &m_movieColour, &pivot, &size, &g_frontEnd.m_movie);
         } else {
             m_movieStarted = false;
             m_movieLoaded = false;
@@ -156,7 +156,7 @@ bool CB3BackgroundComponent::Open(int mode)
             CVec2 size(krMenuTotalWidth, krBoxHeight);
             CVec2 pivot(0.0f, 0.0f);
             CVec2 anchor(0.0f, 64.0f);
-            FeCameraSetup(m_picture, &anchor, &m_movieColour, &pivot, &size, &g_feCamera);
+            FeCameraSetup(m_picture, &anchor, &m_movieColour, &pivot, &size, &g_frontEnd.m_movie);
         } else {
             m_movieStarted = false;
             m_movieLoaded = false;
@@ -178,7 +178,7 @@ bool CB3BackgroundComponent::Open(int mode)
         CVec2 size(krMenuTotalWidth, krBoxHeight);
         CVec2 pivot(0.0f, 0.0f);
         CVec2 anchor(0.0f, 64.0f);
-        FeCameraSetup(m_picture, &anchor, &g_feFade.m_white, &pivot, &size, &g_feCamera);
+        FeCameraSetup(m_picture, &anchor, &g_feFade.m_white, &pivot, &size, &g_frontEnd.m_movie);
         FadeTo(-1.0f);
         LayPattern();
         return true;
@@ -189,7 +189,7 @@ bool CB3BackgroundComponent::Open(int mode)
             CVec2 size(krMenuTotalWidth, 480.0f);
             CVec2 pivot(0.0f, 0.0f);
             CVec2 anchor(0.0f, 0.0f);
-            FeCameraSetup(m_picture, &anchor, &g_feFade.m_white, &pivot, &size, &g_feCamera);
+            FeCameraSetup(m_picture, &anchor, &g_feFade.m_white, &pivot, &size, &g_frontEnd.m_movie);
         }
         CFeSprite *mark = (CFeSprite *)g_feFade.m_texDict.Alloc(texId, l2);
         m_pattern[0] = (CFeSpriteDef *)mark;
@@ -473,13 +473,13 @@ static __forceinline void SetupMovieBox(CFeSpriteDef *spr, const CVec4 *colour)
     CVec2 pivot(0.0f, 0.0f);
     CVec2 size(krMenuTotalWidth, krBoxHeight);
     CVec2 anchor(0.0f, 64.0f);
-    FeCameraSetup(spr, &anchor, colour, &pivot, &size, &g_feCamera);
+    FeCameraSetup(spr, &anchor, colour, &pivot, &size, &g_frontEnd.m_movie);
 }
 
 // The time of the movie in seconds, 0.44 s ahead; mode 10 darkens by it.
 static __forceinline float MovieFadeClock()
 {
-    return (float)g_frontEnd.m_movieClock * 0.001f + 0.44f;
+    return (float)g_frontEnd.m_movie.m_frameClock * 0.001f + 0.44f;
 }
 
 // FUNCTION: 0x000ba6a0 ?UpdateFrame@CB3BackgroundComponent@@

@@ -1,8 +1,8 @@
 // The menu screens. g_screenMgr (0x00559390, built by 0x00063B80) holds one instance of every screen class. A screen
 // puts widgets (frontend/widgetmgr.h) together when it is opened; the menu flow (frontend/menuflow.h) opens it and
 // reads its result. The three classes called C_vt_... are named after the address of their function table, because their real
-// names are not known. A class ...PageStorage only keeps the place of an online screen, whose real class (without "Storage") is
-// in frontend/online/. The sizes come from the distances between the members, so a class may really be a little smaller.
+// names are not known. The online screens have their classes in frontend/online/; here CScreenPlace keeps their places.
+// The sizes come from the distances between the members, so a class may really be a little smaller.
 #ifndef FRONTEND_SCREENMGR_H
 #define FRONTEND_SCREENMGR_H
 
@@ -194,46 +194,6 @@ private:
     char m_data[0x4];
 };
 
-// size <= 0x38
-class CB3OnlineRankingsMenuPageStorage : public CScreen
-{
-public:
-    void Update();
-    void Release();
-private:
-    char m_data[0x34];
-};
-
-// size <= 0x470
-class CB3OnlineOpenLobbyPageStorage : public CScreen
-{
-public:
-    void Update();
-    void Release();
-private:
-    char m_data[0x46c];
-};
-
-// size <= 0x3c
-class CB3OnlineMenuPageStorage : public CScreen
-{
-public:
-    void Update();
-    void Release();
-private:
-    char m_data[0x38];
-};
-
-// size <= 0x5c
-class CB3OnlineFeedbackPageStorage : public CScreen
-{
-public:
-    void Update();
-    void Release();
-private:
-    char m_data[0x58];
-};
-
 // size <= 0xc
 class CB3ReplayPage : public CScreen
 {
@@ -241,19 +201,11 @@ public:
     void Update();
     void Release();
     bool Prepare(bool flag);         // 0x89DC0 (this on the stack, flag=AL, ret 4)
-private:
-    char m_data[0x8];
-};
 
-// size <= 0x2c
-class CB3OnlineReadMailMenuPageStorage : public CScreen
-{
-public:
-    void Update();
-    void Release();
-private:
-    char m_data[0x28];
+    const unsigned short *m_shownText;  // +0x04 the text shown last
+    bool                  m_showText;   // +0x08 show the game mode's line of text
 };
+typedef char CheckSize_CB3ReplayPage[sizeof(CB3ReplayPage) == 0xC ? 1 : -1];
 
 // size <= 0xa4
 
@@ -308,17 +260,6 @@ public:
     void Update();                       // 0x7A1C0 (this=ECX; spans to 0x7A4A1)
     void Release();                       // 0x20CD0 (empty)
     bool Activate();                    // 0x7A030 (screens/twoplayermodeselect; this=EAX)
-};
-
-// size <= 0x394
-// The Xbox Live sign-in / account screen.
-class CB3OnlineSignInPageStorage : public CScreen
-{
-public:
-    void Update();
-    void Release();
-private:
-    char m_data[0x390];
 };
 
 // What the screen after an event consists of; CB3PostEventPage adds the two virtual functions.
@@ -378,16 +319,6 @@ public:
     void Release();
 };
 
-// size <= 0xc
-class CB3OnlineConnectingPageStorage : public CScreen
-{
-public:
-    void Update();
-    void Release();
-private:
-    char m_data[0x8];
-};
-
 // size <= 0x10
 class CB3AutoSavePage : public CScreen
 {
@@ -403,16 +334,6 @@ public:
     unsigned short *m_text;             // +0x0C 0x100 characters
 };
 typedef char CheckSize_CB3AutoSavePage[sizeof(CB3AutoSavePage) == 0x10 ? 1 : -1];
-
-// size <= 0xf0
-class CB3OnlineGameCreateOptionsPageStorage : public CScreen
-{
-public:
-    void Update();
-    void Release();
-private:
-    char m_data[0xec];
-};
 
 // size <= 0x8
 class CB3MyBurnoutProfilePage : public CScreen
@@ -448,51 +369,11 @@ public:
     void Release();
     bool Activate();                    // 0x76010 (this=ESI)
     void ShowResult();                  // 0x76110 (this=EAX): arms the timer and opens the widgets
-private:
-    char m_data[0x8];
-};
 
-// size <= 0x1950
-// The online game browser: a table of games to join.
-class CB3OnlineOptimatchMenuPageStorage : public CScreen
-{
-public:
-    void Update();
-    void Release();
-private:
-    char m_data[0x194c];
+    float m_leaveTime;                  // +0x04 when the screen leaves, negative = not set
+    float m_commitTime;                 // +0x08 when the result is added to the profile, negative = not set
 };
-
-// size <= 0x1b20
-// The online list of games to join, also those with a password.
-class CB3OnlineJoinGamePageStorage : public CScreen
-{
-public:
-    void Update();
-    void Release();
-private:
-    char m_data[0x1b1c];
-};
-
-// size <= 0x660
-class CB3OnlineSelectTrackPageStorage : public CScreen
-{
-public:
-    void Update();
-    void Release();
-private:
-    char m_data[0x65c];
-};
-
-// size <= 0x34
-class CB3OnlineGameCreatePageStorage : public CScreen
-{
-public:
-    void Update();
-    void Release();
-private:
-    char m_data[0x30];
-};
+typedef char CheckSize_CB3EventFinishedPage[sizeof(CB3EventFinishedPage) == 0xC ? 1 : -1];
 
 // size <= 0x4
 class CWaitForButtonPage : public CScreenI12
@@ -510,9 +391,13 @@ class CB3MyBurnoutRewardsPage : public CScreen
 public:
     void Update();
     void Release();
-private:
-    char m_data[0x34];
+
+    int         m_cursor;               // +0x04 the selected entry
+    int         m_08;                   // +0x08 set to -1 when the screen opens
+    CFeListPos  m_list;                 // +0x0C
+    CMenuItem   m_items[5];             // +0x10
 };
+typedef char CheckSize_CB3MyBurnoutRewardsPage[sizeof(CB3MyBurnoutRewardsPage) == 0x38 ? 1 : -1];
 
 // size <= 0x40
 // The results board of an online event with lap times.
@@ -586,17 +471,6 @@ public:
     int        m_result;                // +0x08 the picked entry
     CFeListPos m_list;                  // +0x0C
     Item       m_items[9];              // +0x10
-};
-
-// size <= 0x708
-// The options of an online game, for setting one up or searching for one.
-class CB3OnlineGameOptionsPageStorage : public CScreen
-{
-public:
-    void Update();
-    void Release();
-private:
-    char m_data[0x704];
 };
 
 // size <= 0x9d0
@@ -678,10 +552,21 @@ public:
     void UpdateRestartPrompt(int player);                          // 0x86800 (this on the stack, ret 4)
     void UpdateLeavePrompt(int player);                          // 0x86910 (this on the stack, ret 4)
     void UpdateStartAgainPrompt(int player);                          // 0x86A20 (this ESI)
-    char m_pad04[0x62 - 0x04];             // +0x04
-    bool m_left;                          // +0x62
-    char m_pad63[0x6c - 0x63];
+
+    CFeListPos  m_list;                 // +0x04
+    CMenuItem   m_items[7];             // +0x08
+    // +0x40 the question that is open, "Are you sure you want to ...": 0 quit, 1 retire, 2 restart the event, 3 restart the
+    // Grand Prix, 4 end the session; 6 for none.
+    int         m_state;
+    int         m_action[7];            // +0x44 what each row of the menu outside an online game does
+    bool        m_online;               // +0x60 this is the menu of an online game
+    bool        m_canEndSession;        // +0x61 the last row ends the session (it asks question 4)
+    bool        m_left;                 // +0x62 the player goes to a settings screen and comes back
+    char        m_pad63;
+    int         m_voiceMode;            // +0x64
+    bool        m_headset;              // +0x68
 };
+typedef char CheckSize_CB3PausePage[sizeof(CB3PausePage) == 0x6C ? 1 : -1];
 
 // size <= 0x24
 // The profile screen.
@@ -800,27 +685,6 @@ public:
     void ShowMenuThree(unsigned short count);   // 0x8D330 (this=EDI, count on the stack, ret 4): three bodies, columns 3
 };
 
-// size <= 0x13b0
-// The online lobby: the players of the joined game.
-class CB3OnlineLobbyPageStorage : public CScreen
-{
-public:
-    void Update();
-    void Release();
-private:
-    char m_data[0x13ac];
-};
-
-// size <= 0xe8
-class CB3CreateAccount2MenuPageStorage : public CScreen
-{
-public:
-    void Update();
-    void Release();
-private:
-    char m_data[0xe4];
-};
-
 // size <= 0x2c
 // PROGRESS: race, crash and total on the screen itself, stats as a screen of its own.
 class CB3MyBurnoutProgressPage : public CScreen
@@ -878,68 +742,23 @@ public:
 typedef char CheckSize_CB3MyBurnoutRewardsCarPage[sizeof(CB3MyBurnoutRewardsCarPage) == 0x18 ? 1 : -1];
 
 // size <= 0x70
+// Two pages with a menu of three rows each: first what the records are of, then which of them.
 class CB3RecordsSelectPage : public CScreen
 {
 public:
     void Update();
     void Release();
-private:
-    char m_data[0x6c];
-};
 
-// size <= 0x50
-// The score table during an online crash game.
-class CB3OnlineCrashResultsPageStorage : public CScreenItemI14
-{
-public:
-    void Update();
-    void Release();
-    void AddRow(int arg);
-    void ReplaceRow(int arg);
-private:
-    char m_data[0x4c];
+    int        m_choiceA;               // +0x04 the first choice (0..2)
+    int        m_choiceB;               // +0x08 the second choice (0..2)
+    CFeListPos m_list;                  // +0x0C the highlighted row and the number of rows
+    CMenuItem  m_items[3];              // +0x10
+    char       m_pad28[0x64 - 0x28];
+    int        m_page;                  // +0x64 the page that is shown (0 = first choice, 1 = second)
+    int        m_openRow;               // +0x68 the row a page opens with
+    int        m_firstChoice;           // +0x6C
 };
-
-// size <= 0x160
-class CB3OnlineBuddiesMenuPageStorage : public CScreen
-{
-public:
-    void Update();
-    void Release();
-private:
-    char m_data[0x15c];
-};
-
-// size <= 0xf30
-// The online leaderboards.
-class CB3OnlineRecordsDisplayMenuPageStorage : public CScreen
-{
-public:
-    void Update();
-    void Release();
-private:
-    char m_data[0xf2c];
-};
-
-// size <= 0x38
-class CB3OnlineNewsMenuPageStorage : public CScreen
-{
-public:
-    void Update();
-    void Release();                       // (Activate 0xA66A0: CB3OnlineNewsMenuPage, frontend/online/newsandterms.h)
-private:
-    char m_data[0x34];
-};
-
-// size <= 0x58
-class CB3OnlineDupNameMenuPageStorage : public CScreen
-{
-public:
-    void Update();
-    void Release();
-private:
-    char m_data[0x54];
-};
+typedef char CheckSize_CB3RecordsSelectPage[sizeof(CB3RecordsSelectPage) == 0x70 ? 1 : -1];
 
 // size <= 0xc
 // A menu with a "< name >" selector for tracks or crash junctions and a list for the shown one.
@@ -996,10 +815,16 @@ public:
     void Release();                       // 0x82F10
     bool Prepare(bool x);            // 0x828F0 (this EBX, x on the stack, ret 4; returns true)
     void ShowRowValue(int i);             // 0x82F30 (this=EAX, i=ECX)
-    char m_pad04[0x54 - 0x04];             // +0x04
-    bool m_leaving;                          // +0x54 (set while the screen is being left)
-    char m_pad55[3];
+
+    CFeListPos m_list;                  // +0x04 the selected row and the number of rows
+    COption    m_body0;                 // +0x08 the rows: two volumes and a choice
+    COption    m_body1;                 // +0x1C
+    COption    m_body2;                 // +0x30
+    int        m_rows[3];               // +0x44 what each row does (ShowRowValue switches on it)
+    int        m_mode;                  // +0x50
+    bool       m_leaving;               // +0x54 set while the screen is being left
 };
+typedef char CheckSize_CB3MyBurnoutSettingsAudioPage[sizeof(CB3MyBurnoutSettingsAudioPage) == 0x58 ? 1 : -1];
 
 // size <= 0x50
 // Typing a name on the on-screen keyboard.
@@ -1113,16 +938,6 @@ private:
     char m_data[0xc];
 };
 
-// size <= 0xcc
-class CB3CreateAccount1MenuPageStorage : public CScreen
-{
-public:
-    void Update();
-    void Release();
-private:
-    char m_data[0xc8];
-};
-
 // size <= 0x94
 // The language select screen (g_screenMgr+0x3200, languageselect.cpp): picks English, German (Du) or
 // Spanish and loads Data/Global??.bin and Data/Head??.bin into the two text-bank buffers.
@@ -1194,9 +1009,13 @@ public:
     void Update();
     void Release();
     bool Prepare();                  // 0x84E20 (this EAX; returns true)
-private:
-    char m_data[0x38];
+
+    CFeListPos m_list;                  // +0x04 the selected row and the number of rows
+    COption    m_body0;                 // +0x08 the two rows
+    COption    m_body1;                 // +0x1C
+    char       m_pad30[0x3C - 0x30];
 };
+typedef char CheckSize_CB3MyBurnoutSettingsGameplayPage[sizeof(CB3MyBurnoutSettingsGameplayPage) == 0x3C ? 1 : -1];
 
 // size <= 0x8
 // The pause menu.
@@ -1249,44 +1068,16 @@ public:
     // 0x86F70 (this in ECX, textId in EAX, the rest on the stack, ret 0xC): becomes the
     // current screen and plays film number `style`. Returns true (`mov al,1` on both exits; no caller tests it).
     bool Show(int textId, int style, bool arg, float value);
-private:
-    char m_data[0x14];
-};
 
-// size <= 0x18
-class CB3OnlineCrashRecordsMenuPageStorage : public CScreen
-{
-public:
-    void Update();                       // 0x968F0
-    void Release();                       // 0x20CD0 (empty)
-private:
-    char m_data[0x14];
+    int   m_step;                       // +0x04 Update's state: 0 load, 1 set up, 2 wait for the end or a button, 3/4 close
+    float m_length;                     // +0x08 the film's length in seconds; then the picture fades
+    bool  m_needButton;                 // +0x0C a button may end the film
+    bool  m_streaming;                  // +0x0D the movie's stream is ready (g_frontEnd.StreamReady)
+    bool  m_loaded;                     // +0x0E the movie is loaded (g_frontEnd.LoadMovie)
+    bool  m_message;                    // +0x0F a training film: it has a heading
+    char  m_pad10[0x18 - 0x10];
 };
-
-// The same screen under another class; the game shares one table (0x3AC084) between the two.
-class CB3OnlineTrackRecordsMenuPageStorage : public CB3OnlineCrashRecordsMenuPageStorage
-{
-};
-
-// size <= 0x1790
-class CB3OnlineLobbySelectPageStorage : public CScreen
-{
-public:
-    void Update();
-    void Release();
-private:
-    char m_data[0x178c];
-};
-
-// size <= 0xc20
-class CB3OnlinePlayerStatsPageStorage : public CScreen
-{
-public:
-    void Update();
-    void Release();
-private:
-    char m_data[0xc1c];
-};
+typedef char CheckSize_CB3PlayVideoPage[sizeof(CB3PlayVideoPage) == 0x18 ? 1 : -1];
 
 // size <= 0x4
 class CB3MyBurnoutProfileRenamePage : public CScreen
@@ -1346,6 +1137,8 @@ private:
 };
 
 // size <= 0x20
+// The place of CB3OnlineLoginToLobbyPage (frontend/online/terms.h). A class of its own and not a CScreenPlace, because the
+// symbol of OnlineTermsShow (0xA52F0) contains this name.
 class CB3OnlineLoginToLobbyPageStorage : public CScreen
 {
 public:
@@ -1365,11 +1158,10 @@ public:
     // 0x85170 (this=EAX): resets the cursor and sets the item count to 4; returns true.
     bool Activate();
 
-    unsigned short m_cursor;            // +0x04
-    short          m_count;             // +0x06
-private:
-    char m_data[0x24 - 4];
+    CFeListPos m_list;                  // +0x04
+    CMenuItem  m_items[4];              // +0x08
 };
+typedef char CheckSize_CB3MyBurnoutSettingsPage[sizeof(CB3MyBurnoutSettingsPage) == 0x28 ? 1 : -1];
 
 // size <= 0x60
 // The controller (vibration) options screen (g_screenMgr+0x22C0).
@@ -1464,16 +1256,6 @@ private:
     char m_data[0xc];
 };
 
-// size <= 0xd50
-class CB3OnlinePlayersMenuPageStorage : public CScreen
-{
-public:
-    void Update();
-    void Release();
-private:
-    char m_data[0xd4c];
-};
-
 // size <= 0x6c8
 class CB3MultiplayerGameOptionsPage : public CEventOptionsScreen
 {
@@ -1490,8 +1272,21 @@ public:
 #include "core/vec4.h"
 #include "frontend/fefade.h"            // CFeFade g_feFade (0x557880): the running screen, its fade, the colours
 
-#ifdef SCREENMGR_REAL_SCREENS   // frontend/screenmgr.cpp only: the online screens' real classes, so that the vtables name their functions
+// The place of an online screen in CScreenMgr, SIZE bytes. Who uses the screen includes its header and casts the address:
+// `(CB3OnlineLobbyPage *)&g_screenMgr.m_onlineLobby`. Without this every file with a menu would read all the online headers.
+template <class SCREEN, int SIZE> class CScreenPlace : public CScreen
+{
+public:
+    void Update();                      // SCREEN's, never called through this class
+    void Release();
+private:
+    char m_data[SIZE - 4];
+};
+#ifdef SCREENMGR_REAL_SCREENS   // frontend/screenmgr.cpp only: the real classes, so that the vtables name their functions
 #include "frontend/online/screenclasses.h"
+#define ONLINE_SCREEN(SCREEN, SIZE) SCREEN
+#else
+#define ONLINE_SCREEN(SCREEN, SIZE) CScreenPlace<class SCREEN, SIZE>
 #endif
 
 // All the screens, g_screenMgr (0x559390). Members called m_sXXXX are named after their offset: what they are is not known.
@@ -1558,39 +1353,41 @@ public:
     CB3MoviePage  m_movie;
     CWaitForButtonPage  m_waitForButton;
     CB3PlayVideoPage  m_playVideo;
-    CB3OnlineLobbyPageStorage  m_onlineLobby;
-    CB3OnlineMenuPageStorage  m_onlineMenu;
-    CB3OnlineGameCreateOptionsPageStorage  m_onlineGameCreateOptions;
-    CB3OnlineGameCreatePageStorage  m_onlineGameCreate;
-    CB3OnlineJoinGamePageStorage  m_onlineJoinGame;
-    CB3OnlineConnectingPageStorage  m_onlineConnecting;
-    CB3OnlineSignInPageStorage  m_onlineSignIn;
-    CB3OnlineFeedbackPageStorage  m_onlineFeedback;
+    ONLINE_SCREEN(CB3OnlineLobbyPage, 0x13B0)  m_onlineLobby;                   // the players of the joined game
+    ONLINE_SCREEN(CB3OnlineMenuPage, 0x3C)  m_onlineMenu;
+    ONLINE_SCREEN(CB3OnlineGameCreateOptionsPage, 0xF0)  m_onlineGameCreateOptions;
+    ONLINE_SCREEN(CB3OnlineGameCreatePage, 0x34)  m_onlineGameCreate;
+    ONLINE_SCREEN(CB3OnlineJoinGamePage, 0x1B20)  m_onlineJoinGame;             // the list of games, also those with a password
+    ONLINE_SCREEN(CB3OnlineConnectingPage, 0xC)  m_onlineConnecting;
+    ONLINE_SCREEN(CB3OnlineSignInPage, 0x394)  m_onlineSignIn;                  // the Xbox Live account
+    ONLINE_SCREEN(CB3OnlineFeedbackPage, 0x5C)  m_onlineFeedback;
     CB3OnlineLoginToLobbyPageStorage  m_onlineLoginToLobby;
-    CB3OnlineBuddiesMenuPageStorage  m_onlineBuddiesMenu;
-    CB3OnlineRankingsMenuPageStorage  m_onlineRankingsMenu;
-    CB3OnlineReadMailMenuPageStorage  m_onlineReadMailMenu;
-    CB3OnlineCrashRecordsMenuPageStorage  m_onlineCrashRecordsMenu;
+    ONLINE_SCREEN(CB3OnlineBuddiesMenuPage, 0x160)  m_onlineBuddiesMenu;
+    ONLINE_SCREEN(CB3OnlineRankingsMenuPage, 0x38)  m_onlineRankingsMenu;
+    ONLINE_SCREEN(CB3OnlineReadMailMenuPage, 0x2C)  m_onlineReadMailMenu;
+    ONLINE_SCREEN(CB3OnlineCrashRecordsMenuPage, 0x18)  m_onlineCrashRecordsMenu;
     char           m_pad6E38[0x8];
-    CB3OnlineRecordsDisplayMenuPageStorage  m_onlineRecordsDisplayMenu;
-    CB3OnlineLobbySelectPageStorage  m_onlineLobbySelect;
-    CB3OnlineTrackRecordsMenuPageStorage  m_onlineTrackRecordsMenu;
-    CB3OnlineNewsMenuPageStorage  m_onlineNewsMenu;
-    CB3OnlineOptimatchMenuPageStorage  m_onlineOptimatchMenu;
+    ONLINE_SCREEN(CB3OnlineRecordsDisplayMenuPage, 0xF30)  m_onlineRecordsDisplayMenu;  // the leaderboards
+    ONLINE_SCREEN(CB3OnlineLobbySelectPage, 0x1790)  m_onlineLobbySelect;
+    ONLINE_SCREEN(CB3OnlineTrackRecordsMenuPageObject, 0x18)  m_onlineTrackRecordsMenu; // shares its function table (0x3AC084) with CB3OnlineCrashRecordsMenuPage
+    ONLINE_SCREEN(CB3OnlineNewsMenuPage, 0x38)  m_onlineNewsMenu;
+    ONLINE_SCREEN(CB3OnlineOptimatchMenuPage, 0x1950)  m_onlineOptimatchMenu;   // a table of games to join
     CB3OnlineOptimatchOptionsPage  m_onlineOptimatchOptions;
-    CB3CreateAccount1MenuPageStorage  m_createAccount1Menu;
-    CB3CreateAccount2MenuPageStorage  m_createAccount2Menu;
-    CB3OnlineDupNameMenuPageStorage  m_onlineDupNameMenu;
-    CB3OnlineOpenLobbyPageStorage  m_onlineOpenLobby;
-    CB3OnlineGameOptionsPageStorage  m_onlineGameOptions;
+    ONLINE_SCREEN(CB3CreateAccount1MenuPage, 0xCC)  m_createAccount1Menu;
+    ONLINE_SCREEN(CB3CreateAccount2MenuPage, 0xE8)  m_createAccount2Menu;
+    ONLINE_SCREEN(CB3OnlineDupNameMenuPage, 0x58)  m_onlineDupNameMenu;
+    ONLINE_SCREEN(CB3OnlineOpenLobbyPage, 0x470)  m_onlineOpenLobby;
+    ONLINE_SCREEN(CB3OnlineGameOptionsPage, 0x708)  m_onlineGameOptions;        // for setting a game up or searching for one
     CB3OnlineWaitPage  m_onlineWait;
     CB3OnlineWaitingForPlayersPage  m_onlineWaitingForPlayers;
-    CB3OnlineCrashResultsPageStorage  m_onlineCrashResults;
+    ONLINE_SCREEN(CB3OnlineCrashResultsPage, 0x50)  m_onlineCrashResults;       // the score table during an online crash game
     CB3OnlineUploadResultsPage  m_onlineUploadResults;
-    CB3OnlinePlayerStatsPageStorage  m_onlinePlayerStats;
-    CB3OnlineSelectTrackPageStorage  m_onlineSelectTrack;
-    CB3OnlinePlayersMenuPageStorage  m_onlinePlayersMenu;
+    ONLINE_SCREEN(CB3OnlinePlayerStatsPage, 0xC20)  m_onlinePlayerStats;
+    ONLINE_SCREEN(CB3OnlineSelectTrackPage, 0x660)  m_onlineSelectTrack;
+    ONLINE_SCREEN(CB3OnlinePlayersMenuPage, 0xD50)  m_onlinePlayersMenu;
 };
+
+typedef char CheckLayout_CScreenMgr[(sizeof(CScreenMgr) == 0xDD70 && offsetof(CScreenMgr, m_onlinePlayersMenu) == 0xD020) ? 1 : -1];
 
 extern CScreenMgr g_screenMgr;         // 0x00559390
 

@@ -104,24 +104,7 @@ bool CB3PlayerCar::Prepare()
 
 // 0x10A960 (src/vehicle/rigidbody.cpp): stops the car where it is.
 extern void StopImmediately(CPlayerCar *car);
-// hud/racestate.h's CCarMgr (that header cannot be included here: it has a CPlayerCar of its own), with GetPlayerCar
-// (0x1A8F0). The two cars are 0x4AD0 apart; the CPlayerCar known here is shorter, so the distance is written out. Both
-// definitions of GetPlayerCar must do the same: the linker keeps only one of them.
-struct CCarMgr
-{
-    enum { kPlayerCarStride = 0x4AD0 };
-    char        pad00000[0x1CB80];
-    char        cars[2 * kPlayerCarStride];     // +0x1CB80: CPlayerCar[2]
-    char        pad26120[0xE6C80 - 0x1CB80 - 2 * kPlayerCarStride];
-    int         numPlayers;             // +0xE6C80
-    __declspec(noinline) CPlayerCar *GetPlayerCar(int player)
-    {
-        if (player < numPlayers)
-            return (CPlayerCar *)&cars[player * kPlayerCarStride];
-        return 0;
-    }
-};
-#define g_carMgr IN_OBJECT(g_world, 0x3c910, CCarMgr *)  // 0x0064B310
+#include "hud/racestate.h"              // g_carMgr, GetPlayerCar (0x1A8F0)
 extern void UpdateCrashCombo(char *fx);                          // 0x17AF50 (crashrecorder.cpp)
 extern void __stdcall ResetCarInAILanes(CB3PlayerCar *self, bool pointToPoint);   // 0x18C940
 
@@ -157,12 +140,12 @@ void CB3PlayerCar::Update()
             r->progress.stuckTime -= g_frameTime;
             if (r->progress.stuckTime <= 0.0f) {
                 r->progress.stuckTime = -1.0f;
-                CPlayerCar *car = g_carMgr.GetPlayerCar(m_playerIndex);
-                StopImmediately(car);
+                CVehicle *car = g_carMgr.GetPlayerCar(m_playerIndex);
+                StopImmediately((CPlayerCar *)car);
                 // The byte at 0x73A19A is g_raceState.roadDirection, as in StopCrashing; not pointToPoint.
                 // ONLY-MATCHING: the choice between two equal values.
                 ResetCarInAILanes(this, r ? *((bool *)&g_raceState + 0x16) : *((bool *)&g_raceState + 0x16));
-                ((CVehicle *)car)->ResetOnTrack(1, 0);
+                car->ResetOnTrack(1, 0);
             }
         } else {
             r->progress.stuckTime = -1.0f;
@@ -627,10 +610,10 @@ bool CB3RaceCar::Prepare()
         else
             idx = r->progress.slot;
         r->progress.startPlace = &g_eventMarkers.m_startPlaces[idx];
-        if (g_eventMarkers.m_loaded && g_eventMarkers.m_places->m_numChecks > 0 && r->progress.gateSet >= 0) {
+        if (g_eventMarkers.m_index && g_eventMarkers.m_places->m_numChecks > 0 && r->progress.gateSet >= 0) {
             int off = r->progress.gateSet << 4;
-            r->progress.startGate = (const CScoreGateRef *)((char *)&g_eventMarkers.m_checkMarkers + off);
-            r->progress.lapGate = (const CScoreGateRef *)((char *)&g_eventMarkers.m_finishMarkers + off);
+            r->progress.startGate = (const CScoreGateRef *)((char *)&g_eventMarkers.m_lineMarkers[0] + off);
+            r->progress.lapGate = (const CScoreGateRef *)((char *)&g_eventMarkers.m_lineMarkers[2] + off);
             r->progress.numGates = g_eventMarkers.NumSplitMarkers();
             r->progress.gates = (const CScoreGateRef *)&g_eventMarkers.m_splitMarkers;
         }
@@ -773,7 +756,7 @@ bool CB3RaceCar::Prepare()
         r->progress.lightFlags = false;
         CStartPlace *start = *r->progress.startPlace;
         if (start && g_trackDataTables[5] > 0) {
-            UpdateCurrentAILaneSegment((CRoadSegView **)&r->progress.roadSegment, &r->progress.roadLane, &r->progress.sliceFrac, false, &r->progress.roadNode, (CWorldPos *)&start->m_place.row[3]);
+            UpdateCurrentAILaneSegment((CRoadSegView **)&r->progress.roadSegment, &r->progress.roadLane, &r->progress.sliceFrac, false, &r->progress.roadNode, (CWorldPos *)&start->m_rows[3]);
             r->progress.slice = r->progress.roadSegment->m_track->m_nodes[r->progress.roadNode].m_slice;
         }
         r->progress.framesOffRoad = 0;

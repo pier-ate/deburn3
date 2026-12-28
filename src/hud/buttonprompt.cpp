@@ -24,6 +24,7 @@ const float krBoostRecentTime = 0.9f;
 #include "core/consts/fardistance.h"
 #include "core/consts/distances.h"
 #include "hud/buttonwidget.h"
+#include "hud/racestate.h"              // GetPlayerCar
 
 #include <float.h>
 
@@ -63,7 +64,7 @@ bool CB3HUDLap::Init(int player, int anchor, int flags)
 
 // FUNCTION: 0x00051230
 // The prompt shows the A button, or in its place the icon of HudDrawAftertouchDPad while the stick (ButtonA) is moved, for 0.9 s
-// after lastBoostTime, or in crash mode when impact time is set to automatic (g_autoImpactTime). In crash mode all goes away while the player has more boost than 2.
+// after the player last boosted, or in crash mode when impact time is set to automatic (g_autoImpactTime). In crash mode all goes away while the player has more boost than 2.
 // The bonus line is there only for two players.
 void CB3HUDLap::Update(float dt)
 {
@@ -74,13 +75,13 @@ void CB3HUDLap::Update(float dt)
     CPad *pad = *g_playerInputs;
 
     if (g_game.IsCrashMode()) {
-        CPlayerCar *car = GetPlayerCar(0);
-        float since = g_worldTime - car->lastBoostTime;
+        CVehicle *car = GetPlayerCar(0);
+        float since = g_worldTime - car->m_lastBoost;
         if (since >= 0.0f && since <= krBoostRecentTime)
             recent = true;
         else
             recent = false;
-        if (car->boost > 2.0f && !recent) {
+        if (car->m_boost > 2.0f && !recent) {
             for (int i = 0; i < NUM_SPRITES; i++) {
                 if (m_sprites[i]) {
                     m_owner->players[m_player].view.FreeSprite(pool, m_sprites[i]);

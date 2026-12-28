@@ -1,4 +1,4 @@
-// The online screen with a list of up to ten other players (CB3OnlinePlayersMenuPageStorage) and a menu of what can be done with one:
+// The online screen with a list of up to ten other players (CB3OnlinePlayersMenuPage) and a menu of what can be done with one:
 // ask to be a friend, send a message, mute, statistics, feedback.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
@@ -289,22 +289,6 @@ void CB3OnlinePlayersMenuPage::CloseWidgets()
     g_widgetMgr.m_table.FitToText();
 }
 
-// The online player's navigation flags (g_onlinePlayers[g_onlineActivePlayer], stride 0x188):
-// only the ones the persona list reads.
-struct COnlineNavView
-{
-    char  m_pad00[0x28];
-    short m_up;                         // +0x28
-    char  m_pad2a[0x34 - 0x2a];
-    short m_down;                       // +0x34
-    char  m_pad36[0x40 - 0x36];
-    short m_accept;                     // +0x40
-    char  m_pad42[0x58 - 0x42];
-    short m_back;                       // +0x58
-    char  m_pad5a[0x88 - 0x5a];
-    short m_home;                       // +0x88
-};
-
 extern CVec2 g_playerMenuPanelPivot;               // 0x004A3088 panel pivot
 
 // One flag of the player in the friends library.
@@ -397,7 +381,7 @@ void CB3OnlinePlayersMenuPage::BuildMenu()
 // back/home leave the screen.
 void CB3OnlinePlayersMenuPage::UpdatePlayerList()
 {
-    COnlineNavView *nav = (COnlineNavView *)&g_onlinePlayers[g_onlineActivePlayer];
+    COnlinePlayerInput *nav = &g_onlinePlayers[g_onlineActivePlayer];
     CB3TableSelectComponent &bar = g_widgetMgr.m_tableSelect;
     if (!bar.m_active) {
         bar.m_active = true;
@@ -437,7 +421,7 @@ void CB3OnlinePlayersMenuPage::UpdatePlayerList()
     }
     if (nav->m_back)
         OnlineScreenBack(3);
-    else if (nav->m_home) {
+    else if (nav->m_openMenu) {
         g_feFade.m_result = 0x24;
         g_feFade.m_startFlag = false;
         g_feFade.m_timer = g_feFadeDuration;
@@ -451,7 +435,7 @@ void CB3OnlinePlayersMenuPage::UpdatePlayerList()
 // text / report prompts, or leaves with a result code); back returns to the persona list.
 void CB3OnlinePlayersMenuPage::UpdatePlayerMenu()
 {
-    COnlineNavView *nav = (COnlineNavView *)&g_onlinePlayers[g_onlineActivePlayer];
+    COnlinePlayerInput *nav = &g_onlinePlayers[g_onlineActivePlayer];
     if (!m_name[0]) {
         CloseWidgets();
         return;
@@ -502,7 +486,7 @@ void CB3OnlinePlayersMenuPage::UpdatePlayerMenu()
         PlayFeStartSound();
     } else if (nav->m_back) {
         CloseWidgets();
-    } else if (nav->m_home) {
+    } else if (nav->m_openMenu) {
         g_feFade.m_result = 0x24;
         g_feFade.m_startFlag = false;
         g_feFade.m_timer = g_feFadeDuration;

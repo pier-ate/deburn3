@@ -54,18 +54,6 @@ static __forceinline bool NoticeAccept()
     return g_game.input.MenuAccept(0) || g_game.input.StartButtonPressed(true, 0);
 }
 
-// The screen's fields.
-struct SNoticeScreen
-{
-    void *vptr;
-    int   step;                         // +0x04 Update's state: 0 load/stream, 1 set up, 2 wait for a button, 3/4 close
-    float value;                        // +0x08 the time after which the picture fades (the film's length)
-    bool  needButton;                   // +0x0C a button may end the film
-    bool  streaming;                    // +0x0D the movie stream is ready (g_frontEnd.StreamReady)
-    bool  loaded;                       // +0x0E the movie is loaded (g_frontEnd.LoadMovie)
-    bool  message;                      // +0x0F a training film: it has a heading
-};
-
 // Restarts the full-screen fader (g_widgetMgr.m_background) in `style` on its two layers. The same block
 // opens every movie/notice screen (0x782F0, 0x787C0, 0x64BD0, 0x86F70). The layers must be read from
 // g_widgetMgr.m_background, not through `w`.
@@ -93,20 +81,20 @@ static __forceinline int FeFaderBegin(CB3BackgroundComponent *w, char style)
 // backdrop's rectangle must be float pairs, not CVec2, and its texture must be read before FeFaderBegin.
 bool CB3PlayVideoPage::Show(int textId, int style, bool arg, float value)
 {
-    SNoticeScreen *s = (SNoticeScreen *)this;
+    CB3PlayVideoPage *s = this;
     SetCurrentScreen(this);
     if (g_movieState != 0x18 && g_movieState != 1) {
         g_frontEnd.CloseMovie();
         g_frontEnd.StopMovie();
     }
     g_movieNumber = style;
-    s->step = 0;
-    s->needButton = arg;
-    s->streaming = false;
-    s->loaded = false;
+    s->m_step = 0;
+    s->m_needButton = arg;
+    s->m_streaming = false;
+    s->m_loaded = false;
     bool message = textId != 0xF90;
-    s->message = message;
-    s->value = value;
+    s->m_message = message;
+    s->m_length = value;
     CB3BackgroundComponent *w = &g_widgetMgr.m_background;
     if (message) {
         g_widgetMgr.m_heading.SetText(5, g_textBank->strings[textId]);
@@ -114,7 +102,7 @@ bool CB3PlayVideoPage::Show(int textId, int style, bool arg, float value)
         FeFaderBegin(w, 4);
         w->Start(0);
         w->LayPattern();
-        if (s->needButton)
+        if (s->m_needButton)
             g_widgetMgr.m_prompts.Prepare(0x10, 3);
     } else {
         int tex = g_feFade.m_texDict.m_textureId;
@@ -150,24 +138,24 @@ static __forceinline void NoticeAcceptCue()
 // arms at the end, and their order, must stay.
 void CB3PlayVideoPage::Update()
 {
-    SNoticeScreen *s = (SNoticeScreen *)this;
+    CB3PlayVideoPage *s = this;
     if (g_feFade.m_phase != 5)
         return;
     CB3BackgroundComponent *w = &g_widgetMgr.m_background;
-    switch (s->step) {
+    switch (s->m_step) {
     case 0:
         g_musicPlayer.SetModeReread(0);
-        if (!s->loaded)
-            s->loaded = g_frontEnd.LoadMovie();
-        else if (!s->streaming)
-            s->streaming = VideoStreamReady();
-        if (s->streaming && s->loaded)
-            s->step = 1;
+        if (!s->m_loaded)
+            s->m_loaded = g_frontEnd.LoadMovie();
+        else if (!s->m_streaming)
+            s->m_streaming = VideoStreamReady();
+        if (s->m_streaming && s->m_loaded)
+            s->m_step = 1;
         return;
     case 1:
         w->m_active = false;
         w->Close();
-        if (s->message) {
+        if (s->m_message) {
             int textureId = g_feFade.m_texDict.m_textureId;
             int layer = FeFaderBegin(w, 10);
             w->m_movieStarted = true;
@@ -178,26 +166,26 @@ void CB3PlayVideoPage::Update()
             CVec2 size(g_feBackgroundWidth, 352.0f);
             CVec2 pivot(0.0f, 0.0f);
             CVec2 anchor(0.0f, 64.0f);
-            FeCameraSetup(spr, &anchor, &g_feFade.m_white, &pivot, &size, &g_feCamera);
+            FeCameraSetup(spr, &anchor, &g_feFade.m_white, &pivot, &size, &g_frontEnd.m_movie);
             w->FadeTo(-1.0f);
             w->LayPattern();
-            w->m_fadeTime = s->value;
+            w->m_fadeTime = s->m_length;
         } else {
             g_widgetMgr.m_loadingBar.Release();
             w->Open(2);
         }
-        s->step = 2;
+        s->m_step = 2;
         return;
     case 2:
-        if (g_movieFinished) {
-            s->step = 3;
+        if (g_frontEnd.m_movie.m_finished) {
+            s->m_step = 3;
             return;
         }
-        if (NoticeAccept() && s->needButton) {
+        if (NoticeAccept() && s->m_needButton) {
             int st = g_movieNumber;
             if (st != 0 && st != 1 && st != 2 && st != 3 && st != 4 && st != 5 && st != 6 && st != 7 && st != 8 && st != 9)
                 NoticeAcceptCue();
-            s->step = 4;
+            s->m_step = 4;
         }
         return;
     case 3:
@@ -207,7 +195,7 @@ void CB3PlayVideoPage::Update()
         g_frontEnd.CloseMovie();
         g_frontEnd.StopMovie();
         w->Open(3);
-        if (s->step == 3) {
+        if (s->m_step == 3) {
             g_feFade.m_startFlag = false;
             g_feFade.m_phase = 3;
             g_feFade.m_timer = 0.0f;     // must be set before m_progress

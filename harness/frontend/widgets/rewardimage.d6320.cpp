@@ -16,18 +16,7 @@ void *volatile g_d63Esc[] = { &g_graphicsManager.m_font };
 // 0x5AA60 CHudSprite::SetPromptText (font=EAX, text=ECX, this=EDI, 9 on the stack, ret 0x24).
 // esc522: the real body (MATCH in src/hud/stylisedtext2d.cpp, copied verbatim with its view struct; esc510).
 // The old sink stand-in took text in EDX (conv DIFF); esc363's text=ECX sink variant was neutral.
-struct CPromptTextView
-{
-    struct CFont  *font;                // +0x00
-    const wchar_t *text;                // +0x04
-    float          scale;               // +0x08
-    float          progress;                // +0x0C
-    unsigned char  colourStyle;                // +0x10
-    char           type;                // +0x11
-    unsigned char  whiteness;                // +0x12
-    unsigned char  ignoreSizeCodes;                // +0x13
-    float          tableValue;          // +0x14
-};
+#include "hud/prompttext.h"
 struct CUiFadeEntry { float a, b; };
 static volatile float s_krPromptSizeTable[3];       // the start-up values of stylisedtext2d.cpp's table
 extern const float krPromptSizeTable[3] = { s_krPromptSizeTable[0], s_krPromptSizeTable[1], s_krPromptSizeTable[2] };

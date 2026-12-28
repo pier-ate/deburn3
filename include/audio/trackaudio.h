@@ -344,35 +344,6 @@ struct CStreamVoice
     bool OpenFile(const char *path, int b);                      // 0x1CB5B0 (this=ESI, ret 8): starts the stream file
 };
 
-// The car record as 0x14D0F0 reads it (the same object as CCarEntity/CVehicle), and its racer.
-struct CTrackCar
-{
-    char     pad000[0xBC];
-    float    m_speed;                   // +0x0BC
-    char     pad0C0[0x1F0 - 0xC0];
-    float    m_mass;                     // +0x1F0 divisor of the frame time
-    char     pad1F4[0x204 - 0x1F4];
-    CMatrix *m_matrix;                  // +0x204 world matrix (row 3 = position)
-    char     pad208[0x210 - 0x208];
-    bool     m_crashed;                     // +0x210
-    char     pad211;
-    bool     m_touching;                     // +0x212
-    char     pad213[0x13F4 - 0x213];
-    struct CTrackCarRacer *m_racer;     // +0x13F4
-    char     pad13F8[0x1540 - 0x13F8];
-    bool     m_usedRamp;                    // +0x1540
-    // 0x0014D0F0 (this=ESI, `ta` and `t` on the stack, ret 8): feeds the car's
-    // position to the track audio (loop slot of the opponent's racer, one-shots, fades).
-    void PlayWorldContact(CTrackAudio *ta, float t);
-};
-struct CTrackCarRacer
-{
-    char     pad0000[0x1920];
-    int      m_kind;                    // +0x1920 (CRacer: kind)
-    char     pad1924[0x19BC - 0x1924];
-    signed char m_slot;                 // +0x19BC (CRacer: slot)
-};
-
 // RenderWare audio stream calls (cdecl).
 extern "C" void RwaStreamSetLooped(int handle, int arg);        // 0x001F9310
 extern "C" void RwStreamSetState(int handle, int state);        // 0x001F93C0

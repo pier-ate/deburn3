@@ -1,5 +1,4 @@
-// A car driven by the AI (vtable 0x3B1204): the racer with its planner. ai/aicar.h's CAIDriver is a view of the same
-// object.
+// A car driven by the AI (vtable 0x3B1204): the racer with its planner. The same object as game/racers.h's CRacer (RacerOf).
 #ifndef AI_AIDRIVER_H
 #define AI_AIDRIVER_H
 

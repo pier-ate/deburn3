@@ -53,9 +53,7 @@ const float krPropMaxSpin     = 5.0f;
 
 // The original file has these constants too, but where it reads them is not known. This function only keeps them.
 inline float UnplacedConstants374(float r) { return r * krPropMinY + r * krPropMinSlope; }
-#define CPlayerCar CPlayerCarRaceView     // hud/racestate.h declares its own CPlayerCar (clashes with vehicle/playercar.h)
 #include "hud/racestate.h"
-#undef CPlayerCar
 #include "vehicle/playercar.h"
 #include "game/eventrequest.h"
 #include "race/placement.h"

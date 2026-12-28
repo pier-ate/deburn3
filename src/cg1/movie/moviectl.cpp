@@ -4,13 +4,15 @@
 #include "core/consts/worldaxes.h"
 #include "core/consts/randomfloat.h"
 #include "core/consts/fifty.h"
+#include <xtl.h>
+#include <xmv.h>
 #include "cg1/xmvmovie.h"
 #include <xgraphics.h>
 #include "core/maths.h"
 
 // FUNCTION: 0x001c92c0
 // One step of opening `file`; true once the movie has shown its first frame (or failed).
-bool CXmvMovie::Open(SMovieHeap *heap, DWORD flags, const char *file, float frameTime)
+bool CXmvMovie::Open(CFeStreamBuffer *heap, DWORD flags, const char *file, float frameTime)
 {
     switch (m_state) {
     case MOVIESTATE_OPENING:
@@ -35,7 +37,7 @@ bool CXmvMovie::Open(SMovieHeap *heap, DWORD flags, const char *file, float fram
         m_frameClock = 0;
         m_paused = false;
         m_finished = false;
-        m_62 = false;
+        m_worldMapMoving = false;
         m_newFrame = false;
         m_current = 0;
         m_state = MOVIESTATE_PLAYING;

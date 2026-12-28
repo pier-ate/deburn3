@@ -38,6 +38,7 @@
 #include "core/maths.h"
 #include <string.h>
 #include "world/eventdata.h"
+#include "camera/trackdata.h"
 #include "core/matrix.h"
 #include "vehicle/vtcar.h"
 #include "fx/fxtypes.h"
@@ -154,7 +155,7 @@ void CB3AICar::Update()
     if (!m_crashing) {
         r->progress.Driver().Update();
         CheckSunkBelowRoad();
-        if (!((CAIDriver *)this)->IsCarFlag1550())
+        if (!r->HasFullPhysics())
             UpdateOutOfRange();
         return;
     }
@@ -233,19 +234,8 @@ void __stdcall CB3AICar::PutBackOnRoad(CB3AICar *d, bool toPoint)
         RepositionCarInLane((CB3PlayerCar *)d);
 }
 
-// The spline table g_trackDataTables[0] points at (as 0x1711B0 reads it): a length at +0x8, the entry count at +0x10
-// and 16-byte entries from +0x30 whose first word is the entry's position.
-struct CAISplineEntry { unsigned short m_pos; char pad02[14]; };
-struct CAISplineTable
-{
-    char            pad00[8];
-    int             m_numSlices;
-    char            pad0c[4];
-    unsigned        m_count;            // +0x10
-    char            pad14[0x30 - 0x14];
-    CAISplineEntry  m_e[1];             // +0x30
-};
-static inline CAISplineTable *SplineTable() { return (CAISplineTable *)g_trackDataTables[0]; }
+// The track's data with the checkpoints of the AI drivers.
+static inline const CTrackData *TrackData() { return (const CTrackData *)g_trackDataTables[0]; }
 
 // The game calls Normalise (0x11640), Rotation (0x11900) and TransformPoint (0x13CA0) out of line here and expands the
 // other CVec4 helpers: only this wrapper may stand under inline_depth(0).
@@ -294,7 +284,7 @@ void CPlannedCar::UpdateOutOfRange()
     m.row[2].v = r->progress.DriveDir().v;
     m.row[2].y = m.row[2].y + dir.y;
     CVec4 &pos = m.row[3];
-    pos.y = (pos.y - r->progress.roadHeight) + r->progress.car->m_wheelRadius;
+    pos.y = (pos.y - r->progress.roadHeight) + r->progress.car->m_wheels[0].m_radius;
     m.row[1].v = g_vecUp.v;
     m.row[0].v = Vec4Cross(m.row[1], m.row[2]).v;
     AiNormalise(m.row[0]);
@@ -399,26 +389,26 @@ bool CB3AICar::PrepareSound()
 }
 
 // FUNCTION: 0x001711b0
-// Tracks which spline entry the car is at: if the car's slice has not moved on from the last one by more than one, keep
-// nextCheckpoint, else search for the last entry before the position; when the car is at the entry store the time since the
-// checkpoint before in checkpointTimes and advance the entry round the table.
+// Tracks which checkpoint the car comes to: if the car's slice has not moved on from the last one by more than one, keep
+// nextCheckpoint, else search for the last one before the position; when the car is at the checkpoint store the time since the
+// one before in checkpointTimes and go on to the next one of the lap.
 void CB3AICar::UpdateAICheckpoint()
 {
     CRacer *r = RacerOf(this);
-    if (!SplineTable() || !SplineTable()->m_count)
+    if (!TrackData() || !TrackData()->numCheckpoints)
         return;
     int pos = r->progress.lastSlice;
     int diff;
     if (pos > r->progress.slice)
-        diff = AbsInt(pos - SplineTable()->m_numSlices - r->progress.slice);
+        diff = AbsInt(pos - TrackData()->numSplits - r->progress.slice);
     else
         diff = AbsInt(pos - r->progress.slice);
     if (r->progress.nextCheckpoint != -1 && diff <= 1) {
-        if (SplineTable()->m_e[r->progress.nextCheckpoint].m_pos != r->progress.slice)
+        if (TrackData()->checkpoints[r->progress.nextCheckpoint].slice != r->progress.slice)
             goto done;
     } else {
-        for (unsigned i = 0; i < SplineTable()->m_count; i++) {
-            if (SplineTable()->m_e[i].m_pos < r->progress.slice)
+        for (unsigned i = 0; i < TrackData()->numCheckpoints; i++) {
+            if (TrackData()->checkpoints[i].slice < r->progress.slice)
                 r->progress.nextCheckpoint = (signed char)i;
         }
         if (r->progress.nextCheckpoint == -1)
@@ -428,7 +418,7 @@ void CB3AICar::UpdateAICheckpoint()
         int slot = r->progress.nextCheckpoint;
         r->progress.checkpointTimes[slot] = r->progress.time - r->progress.lastCheckpointTime;
         r->progress.lastCheckpointTime = r->progress.time;
-        r->progress.nextCheckpoint = (signed char)((unsigned)(r->progress.nextCheckpoint + 1) % SplineTable()->m_count);
+        r->progress.nextCheckpoint = (signed char)((unsigned)(r->progress.nextCheckpoint + 1) % TrackData()->numCheckpoints);
     }
 done:
     r->progress.lastSlice = (unsigned short)r->progress.slice;
@@ -456,7 +446,7 @@ void CB3AICar::CheckSunkBelowRoad()
         float ac = (T[c].y - ya) * t1 + ya;
         float y = (ac - bd) * t2 + bd;
         r->progress.roadHeight = r->Position().y - y;
-        float diff = r->progress.roadHeight - r->progress.car->m_wheelRadius;
+        float diff = r->progress.roadHeight - r->progress.car->m_wheels[0].m_radius;
         if (diff > -krGapAhead) {
             r->progress.lastGoodSlice = (unsigned short)r->progress.slice;
             r->progress.framesBelowRoad = 0;
@@ -566,10 +556,10 @@ void CPlannedCar::OnSetActive(bool restart)
 // FUNCTION: 0x001716d0
 // How far apart a and b are sideways: |(a - b) . right|, both flattened (a's right vector,
 // used as-is when it has no horizontal length).
-float CarGapOther(const CCarEntity *a, const CCarEntity *b)
+float CarGapOther(const CRacer *a, const CRacer *b)
 {
-    CVec4 diff = Vec4Sub(a->m_world.row[3], b->m_world.row[3]);
-    CVec4 dir = a->m_world.row[0];
+    CVec4 diff = Vec4Sub(a->Position(), b->Position());
+    CVec4 dir = a->Right();
     dir.y = 0.0f;
     diff.y = 0.0f;
     CVec4 u;
@@ -577,6 +567,6 @@ float CarGapOther(const CCarEntity *a, const CCarEntity *b)
         dir.Normalise();
         u = dir;
     } else
-        u = a->m_world.row[0];
+        u = a->Right();
     return Abs(diff.Dot(u));
 }

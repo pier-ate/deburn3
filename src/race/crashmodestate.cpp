@@ -86,7 +86,7 @@ void CB3PlayerCameraStateCrashMode::OnMessage(int msg, int context, int a, int b
     switch (msg) {
     case STATEMSG_ENTER:
         FlowPartArm((CB3CrashCameraDirector *)&flow->m_part);
-        g_flowRecords[flow->m_index].Begin((CFlowCar *)b);
+        g_flowRecords[flow->m_index].Begin((CCarEntity *)b);
         return;
     case STATEMSG_UPDATE:
         if (flow->m_part.m_active)

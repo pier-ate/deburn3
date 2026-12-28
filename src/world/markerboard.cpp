@@ -34,13 +34,6 @@ inline float UnplacedConstants499(float r) { return r * krHalfFrame; }
 extern "C" void RwXbDrawWithState(int mode, int b, int a, int size);   // 0x001D7D50
 extern float g_debugQuadAlpha;         // 0x004A1D34 (the float after g_blendMode 0x4A1D30)
 
-// Where the marker is and which way it faces.
-struct SMarkerPose
-{
-    CVec4 pos;                          // +0x00
-    CVec4 dir;                          // +0x10
-};
-
 // A vertex of the board: the RW immediate-mode layout (0x20 bytes).
 struct SMarkerVert
 {
@@ -62,13 +55,13 @@ static __forceinline void PackColour(CRGBA *c, const CVec4 *colour)
 
 // FUNCTION: 0x0019aac0
 // Draws the marker: an upright banner across the road, 20 m wide and 10 m high, its middle 11 m above the place, with the
-// texture `material` in the colour `colour`. `this` is a slot whose first field points to the place.
+// texture `material` in the colour `colour`.
 // Must stay: `posv` and `liftv` as __m128 locals, and the position read again before the last corner.
 void CMarkerBoard::Draw(int material, const CVec4 *colour)
 {
     static float g_markerHalfHeight = 5.0f;          // 0x0041A7A0
     static float g_markerHalfWidth = 10.0f;       // 0x0041A79C
-    SMarkerPose *pose = *(SMarkerPose **)this;
+    const CScoreGate *pose = m_place;
 
     CVec4 up;
     up.x = 0.0f;
@@ -102,7 +95,7 @@ void CMarkerBoard::Draw(int material, const CVec4 *colour)
     corner[0].v = _mm_add_ps(_mm_add_ps(Vec4Add(up, side).v, posv), liftv);
     corner[1].v = _mm_add_ps(_mm_add_ps(Vec4Sub(up, side).v, posv), liftv);
     corner[2].v = _mm_add_ps(_mm_add_ps(Vec4Add(-up, side).v, posv), liftv);
-    posv = (*(SMarkerPose **)this)->pos.v;
+    posv = m_place->pos.v;
     corner[3].v = _mm_add_ps(_mm_add_ps(Vec4Sub(-up, side).v, posv), liftv);
 
     SMarkerVert verts[4];

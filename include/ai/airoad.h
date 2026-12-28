@@ -11,7 +11,7 @@
 struct CRoadNode
 {
     short          m_slice;             // +0x00 the slice of the track it lies in (CRaceProgress::slice)
-    unsigned char  m_pad02;
+    unsigned char  m_02;                // +0x02 not known; an AI driver blocks, and overtakes in corners, only where it is 0xFF
     unsigned char  m_flags;           // +0x03 low three bits = kind: 5 blocked, 1 and 3 oncoming lanes, 4 only with permission
     unsigned char  m_seg[2];            // +0x04 the lane beside it on side 0/1 (0xFF = none)
     unsigned short m_next[2];           // +0x06 the node there that lies beside this one
@@ -106,23 +106,6 @@ extern CVec4F g_vecUp;                  // 0x0040A8C0 (0, 1, 0, 0) defined in ve
 // Four floats copied as plain dwords (no 16-byte alignment).
 struct CVec4Raw { float x, y, z, w; };
 
-// The planner's spline (CAISplineBlock, ai/aispline.h) as 0x178AA0 reads it. The two "directions" are really points: number 1 of
-// each spline's six points, the one at the car's node.
-struct CAIPathState
-{
-    char   m_pad00[0x10];
-    CVec4  m_targetPosition;                        // +0x10
-    char   m_pad20[0x70 - 0x20];
-    CVec4  m_divertedPosition;                        // +0x70
-    char   m_pad80[0x151 - 0x80];
-    bool   m_diverted;                       // +0x151 selects m_divertedPosition over m_targetPosition
-
-    CVec4Raw GetTargetPosition();            // 0x178AA0 (this=ECX, hidden return slot in EAX)
-
-};
-
-
-
 // An entry of the planner's sort (0x172780 is its qsort comparator).
 struct CAISortEntry
 {
@@ -161,10 +144,6 @@ int __stdcall RoadLaneCheck(CAIPlanner *a, unsigned char slot, unsigned short fr
 
 // 0x174F70 (ai/aiplanner): seg=ESI, node=EDI, delta=DL; caller-pop; returns the segment reached.
 CRoadSeg *RoadAdvanceNode(unsigned short *node, signed char delta, CRoadSeg *seg);
-
-// 0x178830 (ai/aiplanner): p=EAX, v=ECX; clears the path state, returns true.
-bool CAIPathReset(CAIPathState *p, int v);
-
 
 // 0x1756E0 (ai/aiplanner): seg=EDX, idx and ctx on the stack (ret 8), ECX unused; walks the road to the node nearest ctx.
 struct CWorldPos;

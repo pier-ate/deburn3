@@ -207,7 +207,7 @@ PIN_METHOD(CEventRequest, Reset, PFN_EReset);
 
 
 // 0x1C92C0: this=EDI, heap=EAX, flags=ECX, frame time and file on the stack, ret 8.
-bool CXmvMovie::Open(SMovieHeap *heap, DWORD flags, const char *file, float frameTime)
+bool CXmvMovie::Open(CFeStreamBuffer *heap, DWORD flags, const char *file, float frameTime)
 {
     CONV_STACK(file); CONV_STACK(frameTime);
     g_sink = (int)heap;

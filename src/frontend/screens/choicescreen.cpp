@@ -49,7 +49,7 @@ inline float UnplacedConstants238(float r) { return r * krPopupWidth; }
 bool __stdcall ChoiceViewShow(CChoiceView *self, int mode)
 {
     CONV_STACK(mode);       // ONLY-MATCHING
-    CChoiceViewFull *view = (CChoiceViewFull *)self;
+    CB3RecordsSelectPage *view = (CB3RecordsSelectPage *)self;
     if (g_feFade.m_screen == &g_screenMgr.m_loadingScreen) {
         g_feFade.Reset();
         g_feFade.m_loading = false;
@@ -69,21 +69,6 @@ bool __stdcall ChoiceViewShow(CChoiceView *self, int mode)
     LayoutChoicePage(self);
     return true;
 }
-
-// The choice screen's fields as Update uses them (CB3RecordsSelectPage, g_screenMgr+0x3294).
-struct CChoiceSlotView
-{
-    void          *vptr;                // +0x00
-    int            m_choiceA;                // +0x04 the first choice (0..2)
-    int            m_choiceB;                // +0x08 the second choice (0..2)
-    unsigned short m_listPos;                // +0x0C the highlighted row
-    unsigned short m_listCount;                // +0x0E the row count
-    char           pad10[0x64 - 0x10];
-    int            m_page;                // +0x64 which page is shown (0 = first choice, 1 = second)
-    int            m_openRow;                // +0x68 the highlighted row to show
-    int            m_firstChoice;                // +0x6C
-};
-typedef char CheckSize_CChoiceSlotView[sizeof(CChoiceSlotView) == 0x70 ? 1 : -1];
 
 // CFeListPos::Prev (0xCBDA0) inlined.
 static inline bool ChoiceListPrev(CFeListPos *l)
@@ -109,14 +94,14 @@ static inline bool ChoiceListNext(CFeListPos *l)
 // or leaves. The up and down moves must share one `if`.
 void CB3RecordsSelectPage::Update()
 {
-    CChoiceSlotView *view = (CChoiceSlotView *)this;
+    CB3RecordsSelectPage *view = this;
     if (g_feFade.m_phase == 5) {
         COnlinePlayerInput *pad = &g_onlinePlayers[g_onlineActivePlayer];
         if (pad->m_accept) {
-            view->m_openRow = view->m_listPos;
+            view->m_openRow = view->m_list.pos;
             switch (view->m_page) {
             case 1:
-                switch (view->m_listPos) {
+                switch (view->m_list.pos) {
                 case 0:
                     view->m_choiceB = 0;
                     break;
@@ -135,7 +120,7 @@ void CB3RecordsSelectPage::Update()
                 PlayFeStartSound();
                 break;
             case 0:
-                switch (view->m_listPos) {
+                switch (view->m_list.pos) {
                 case 0:
                     view->m_choiceA = 0;
                     break;
@@ -153,10 +138,10 @@ void CB3RecordsSelectPage::Update()
                 break;
             }
         } else {
-            CFeListPos *list = (CFeListPos *)&view->m_listPos;
+            CFeListPos *list = &view->m_list;
             if ((pad->m_up && ChoiceListPrev(list))
                 || (pad->m_down && ChoiceListNext(list))) {
-                view->m_openRow = view->m_listPos;
+                view->m_openRow = view->m_list.pos;
                 return;
             }
             if (!pad->m_back)
@@ -192,28 +177,13 @@ void CB3RecordsSelectPage::Update()
     }
 }
 
-// The choice screen's fields as the layout reads them (list at +0x0C, the three icon-row items at +0x10).
-struct CChoiceLayoutView
-{
-    void      *vptr;                    // +0x00
-    int        m_choiceA;                    // +0x04
-    int        m_choiceB;                    // +0x08
-    CFeListPos m_list;                  // +0x0C highlighted row / row count
-    CMenuItem  m_items[3];              // +0x10
-    char       pad28[0x64 - 0x28];
-    int        m_page;                    // +0x64 which page is shown
-    int        m_openRow;                    // +0x68 the highlighted row
-    int        m_firstChoice;                    // +0x6C
-};
-typedef char CheckSize_CChoiceLayoutView[sizeof(CChoiceLayoutView) == 0x70 ? 1 : -1];
-
 // FUNCTION: 0x00089c70
 // Lays the choice screen out: fills the three item texts for the shown page, builds the vertical
 // menu and sets the title, or leaves the new title id for the title widget when it is still up.
 // (Update 0x89A20 jumps to it at 0x89B34/0x89B48/0x89B5D.)
 void LayoutChoicePage(CChoiceView *self)
 {
-    CChoiceLayoutView *view = (CChoiceLayoutView *)self;
+    CB3RecordsSelectPage *view = (CB3RecordsSelectPage *)self;
     if (g_widgetMgr.m_vSelect.m_active)
         g_widgetMgr.m_vSelect.DoRelease();
     CFeListPos *list = &view->m_list;
@@ -280,7 +250,7 @@ bool CB3ReplayPage::Prepare(bool flag)
 {
     CONV_STACK_THIS();      // ONLY-MATCHING
     FeFaderAlign89DC0();
-    CScreenView0C *view = (CScreenView0C *)this;
+    CB3ReplayPage *view = this;
     view->m_showText = flag;
     if (g_feFade.m_screen == &g_screenMgr.m_loadingScreen) {
         g_feFade.Reset();
@@ -321,7 +291,7 @@ bool CB3ReplayPage::Prepare(bool flag)
 // whenever it changes.
 void CB3ReplayPage::Update()
 {
-    CScreenView0C *view = (CScreenView0C *)this;
+    CB3ReplayPage *view = this;
     if (g_feFade.m_phase == 5) {
         if (g_game.input.MenuAccept(0)) {
             BeginScreenExit(false);

@@ -158,7 +158,7 @@ void CModeSlotsBase::UpdateCameras()
         bool paused = g_noFrontEndReturn;
         CPad *pad = (CPad *)&g_onlinePlayers[(&g_onlineActivePlayer)[(char)i]];
         if (!paused) {
-            if (g_playerCars[i].buttons & 0x10) {
+            if (g_playerCars[i].m_buttons & 0x10) {
                 if (!m_takedownCameras[i].armed) {
                     CStateMachine *flow = &g_playerFlows[i];
                     flow->Notify(8, 0);

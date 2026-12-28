@@ -195,11 +195,11 @@ extern "C" __declspec(dllexport) void HarnessEntry3(void *world, CSlotContact *p
 {
     CarPropResponse(world, pair);
 }
-extern "C" __declspec(dllexport) void HarnessEntry5(CPoolTableView *t)
+extern "C" __declspec(dllexport) void HarnessEntry5(CVehicleBank *t)
 {
     ReleasePools(t);
 }
-extern "C" __declspec(dllexport) void HarnessEntry4(CProximityTable *t)
+extern "C" __declspec(dllexport) void HarnessEntry4(CVehicleBank *t)
 {
     BuildNearLists(t);
 }
@@ -246,12 +246,11 @@ extern "C" __declspec(dllexport) void HarnessEntry6b(CRacer *racer, CRacer **oth
 }
 
 // 0x111850: table=ESI (single caller 0x1AA907: lea esi,[ebp+0x3C910]; call).
-struct CRetireView;
-void RetireFinishedSlots(CRetireView *t);
+void RetireFinishedSlots(CVehicleBank *t);
 char *volatile g_retireBase;
 extern "C" __declspec(dllexport) void HarnessEntry12()
 {
-    RetireFinishedSlots((CRetireView *)(g_retireBase + 0x3c910));
+    RetireFinishedSlots((CVehicleBank *)(g_retireBase + 0x3c910));
 }
 
 // 0x10F8D0: a=ECX, b=EAX, six stack arguments (callers 0x112618, 0x113F78, 0x1211F4).
@@ -269,7 +268,6 @@ extern "C" __declspec(dllexport) void HarnessEntry13()
 
 // ---- p227_veh: callees and call site of 0x1135E0 (caller 0x111D86: push pair; push world) ----
 extern int g_netClockTick;                         // 0x004A1D9C
-struct CHitCar;
 struct CHullPairBlock { char pad[0x210]; };
 static CVec4 g_p227Out;
 // 0x10ABC0 GenerateContacts: block in EAX, aligned frame, returns AL (alias GenerateContactsFor).
@@ -361,23 +359,25 @@ bool CVehicle::BindModel(const void *a, const void *b)
 // 0x134ED0 SetTrafficMassAndSuspension (car=EAX, params=ECX).
 // The real body (src/audio/vehicleaudiomgr.cpp).
 #include "audio/vehicleaudiomgr.h"
-void SetTrafficMassAndSuspension(CTrafficBodyView *car, const CTrafficModelStats *params)
+#include "physics/vehiclestats.h"
+#include "vehicle/poolcar.h"
+void SetTrafficMassAndSuspension(CPoolCar *car, const CVehicleStats *params)
 {
-    car->m_model = params->m_model;
-    car->m_front[3] = params->m_front[3];
-    car->m_front[2] = params->m_front[1];
-    car->m_front[1] = params->m_front[2];
-    car->m_front[0] = params->m_front[0];
-    car->m_rear[3] = params->m_rear[2];
-    car->m_rear[2] = params->m_rear[0];
-    car->m_rear[1] = params->m_rear[1];
-    car->m_rear[0] = params->m_rear[3];
+    car->m_mass = params->m_springs.mass;
+    car->m_travelFront = params->m_springs.frontSpringLength;
+    car->m_stiffnessFront = params->m_springs.frontSpringForce;
+    car->m_dampingFront = params->m_springs.frontSpringDamping;
+    car->m_attachHeightFront = params->m_springs.frontAttachHeight;
+    car->m_travelRear = params->m_springs.rearSpringLength;
+    car->m_stiffnessRear = params->m_springs.rearSpringForce;
+    car->m_dampingRear = params->m_springs.rearSpringDamping;
+    car->m_attachHeightRear = params->m_springs.rearAttachHeight;
 
     for (int i = 0; i < car->m_numWheels; i++) {
         if (i < 2)
-            car->m_wheels[i].m_param = car->m_front[0];
+            car->m_wheels[i].m_restHeight = car->m_attachHeightFront;
         else
-            car->m_wheels[i].m_param = car->m_rear[0];
+            car->m_wheels[i].m_restHeight = car->m_attachHeightRear;
     }
 }
 extern struct CVehicleStats g_vehicleStats[];  // 0x00479560

@@ -57,19 +57,11 @@ extern class CEventRequest g_eventRequest;  // 0x00463AF0
 #define g_tourPairs IN_OBJECT(g_eventRequest, 0x174, bool *)  // 0x00463C64
 
 
-// The screen at g_screenMgr+0x3294 (CB3RecordsSelectPage): two stored choices and a method that shows
-// the screen in a mode (0x89950: this=ESI, mode on the stack, ret 4).
-struct CChoiceView
-{
-    void *vptr;                         // +0x00
-    int   m_choiceA;                    // +0x04
-    int   m_choiceB;                    // +0x08
-    void  Show(int mode);               // 0x00089950
-};
-inline CChoiceView &ChoiceScreen() { return *(CChoiceView *)&g_screenMgr.m_recordsSelect; }
-// 0x89950 is defined as ChoiceViewShow (choicescreen.cpp, stdcall free function); Show forwards to it.
+// 0x89950 (choicescreen.cpp; self=ESI, mode on the stack, ret 4; returns true): shows the screen g_screenMgr.m_recordsSelect
+// with page `mode`. `self` is the CB3RecordsSelectPage; CChoiceView is only the type in the function's symbol and has no
+// definition.
+struct CChoiceView;
 bool __stdcall ChoiceViewShow(CChoiceView *self, int mode);
-inline void CChoiceView::Show(int mode) { ChoiceViewShow(this, mode); }
 
 // The screen at g_screenMgr+0xFF8 (CB3MyBurnoutRecordsPage). 0x80730 opens it for two choices (this on the
 // stack, ret 4; a=EAX, b=EBX).

@@ -238,7 +238,7 @@ bool CB3Game::IsCrashMode()
 }
 
 // 0x1754B0 AILaneOffset: lane=EDI, seg=ESI, pos on the stack (ret 4), result in XMM0 (real one: src/ai/aiplanner.cpp).
-float __stdcall AILaneOffset(CAISegHolder *lane, unsigned short seg, const CVec4 *pos)
+float __stdcall AILaneOffset(CRoadSeg *lane, unsigned short seg, const CVec4 *pos)
 {
     CONV_STACK(pos);
     g_fsink = pos->x;
@@ -428,7 +428,7 @@ static __declspec(noinline) void CallVecs(CKey *keys, CRoadTrackNodes *ki, float
 // with a live CVec4 local, and NearestPointOnRoad re-homes `arg` on the stack (push ebx; mov ebx,[esp+0xc]). Reproduce
 // that caller: a noinline helper holding an escaping CVec4 local.
 static CVec4 *volatile g_keyUpdateSink;
-static __declspec(noinline) void CallNearestPointOnRoad(CRacerRoadPlace *ko, int n, CWorldPos *kc)
+static __declspec(noinline) void CallNearestPointOnRoad(CRacer *ko, int n, CWorldPos *kc)
 {
     CVec4 keep;
     keep.x = keep.y = keep.z = keep.w = 0.0f;
@@ -470,8 +470,8 @@ static __declspec(noinline) void CallBuild(CCamPathObj *po)
 static __declspec(noinline) void CallChase(CChaseState *cs, int slot, int mode) { cs->Setup(slot, mode); }
 static __declspec(noinline) void CallBox(void *p, int slot) { g_sink = IsCameraInVehicle(*(const CVec4 *)p, slot); }
 extern "C" __declspec(dllexport) void HarnessEntry(CB3BehaviourOffset *v, CShotParams *sp, unsigned __int64 id,
-                                                   CCamPath *path, CCamCtl *ctl, CShotSubject *sub,
-                                                   CRacerRoadPlace *ko, CWorldPos *kc, CKey *keys,
+                                                   CCamPath *path, CCamCtl *ctl, CCarEntity *sub,
+                                                   CRacer *ko, CWorldPos *kc, CKey *keys,
                                                    CRoadTrackNodes *ki, float t, int n, CChaseState *cs)
 {
     v->Prepare(sp);

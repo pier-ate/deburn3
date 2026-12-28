@@ -5,6 +5,8 @@
 
 #include "hud/hudwidget.h"
 
+struct CVehicle;                        // vehicle/vehiclesim.h
+
 class CB3HUDSpeedo : public CB3HUDComponent
 {
 public:
@@ -14,7 +16,7 @@ public:
 
     enum { NUMBER, UNIT, BAR, NUM_SPRITES };
     CHudSprite *m_sprites[NUM_SPRITES]; // 0x20
-    CPlayerCar *m_car;                  // 0x2C
+    CVehicle   *m_car;                  // 0x2C
     wchar_t     m_text[8];              // 0x30
     CVec2       m_numberPos;            // 0x40
     float       m_shownSpeed;           // 0x48

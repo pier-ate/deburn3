@@ -106,7 +106,7 @@ extern "C" __declspec(dllexport) int HarnessEntry(CAmbientSlots *audio, CVehicle
     AudioGameInitCaller((CAudioGame *)audio);
     slot->InitTuning();                 // 0x143502: mov eax,ebp (the 16-slot loop)
     // CAmbientLoop::Init's only caller is CAmbientSlots::Reset (0x145F27, this=EAX), in the unit.
-    loop->m_owner = (CSlotCar *)g_abPick();   // 0x14266E: this in EDI across the call
+    loop->m_owner = (CPoolCar *)g_abPick();   // 0x14266E: this in EDI across the call
     loop->StopVoice();
     r += (int)loop->m_owner;
     loop->StopVoices();

@@ -339,7 +339,7 @@ void CB3CrashNavPage::Update()
         if (g_game.input.MenuAccept(0)) {
             if ((CurrentStateId(&g_menuFlow) == kMenuStateMyBurnoutRecords || CurrentStateId(&g_menuFlow) == kMenuStateOnlineRankings) &&
                 !g_widgetMgr.m_satNav.m_isCrashJunction) {
-                g_frontEnd.m_worldMapMoving = false;       // 0x004D423A
+                g_frontEnd.m_movie.m_worldMapMoving = false;       // 0x004D423A
                 g_feFade.m_result = 0;
                 g_feFade.m_startFlag = false;
                 g_feFade.m_timer = g_feFadeDuration;
@@ -584,13 +584,13 @@ void CB3CrashNavPage::Update()
             if ((CurrentStateId(&g_menuFlow) == kMenuStateMyBurnoutRecords || CurrentStateId(&g_menuFlow) == kMenuStateOnlineRankings) &&
                 !g_widgetMgr.m_satNav.m_isCrashJunction) {
                 g_feFade.m_pad = g_game.input.acceptPad;
-                g_frontEnd.m_worldMapMoving = false;       // 0x004D423A
+                g_frontEnd.m_movie.m_worldMapMoving = false;       // 0x004D423A
                 g_feFade.m_result = 0;
                 g_feFade.m_startFlag = false;
                 g_feFade.m_timer = g_feFadeDuration;
                 g_feFade.m_phase = 3;
                 if (g_sfx.m_started) {
-                    g_frontEnd.m_worldMapMoving = false;   // 0x004D423A
+                    g_frontEnd.m_movie.m_worldMapMoving = false;   // 0x004D423A
                     g_feFade.m_timer = g_feFadeDuration;
                     g_feFade.m_phase = 3;
                     g_feFade.m_result = 0;

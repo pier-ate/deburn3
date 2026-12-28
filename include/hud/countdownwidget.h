@@ -7,7 +7,6 @@
 #include "hud/hudwidget.h"
 #include "vehicle/carentity.h"          // g_playerSlots
 #include "audio/sfxplayer.h"            // g_sfx
-#include "hud/racestate.h"
 
 class CB3HUDCrashTimer : public CB3HUDComponent
 {

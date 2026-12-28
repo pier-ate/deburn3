@@ -316,6 +316,7 @@ struct CRaceProgress : public CB3FinishedScore
     __forceinline CVec4 &MoveFrom() { return *(CVec4 *)moveFrom; }
     __forceinline CVec4 &MoveTo() { return *(CVec4 *)moveTo; }
     __forceinline CVec4 &RoadDirection() { return *(CVec4 *)roadDirection; }
+    __forceinline const CVec4 &RoadDirection() const { return *(const CVec4 *)roadDirection; }
     __forceinline CVec4 &DriveDir() { return *(CVec4 *)driveDir; }
     __forceinline CVec4 &LastDriveDir() { return *(CVec4 *)lastDriveDir; }
     __forceinline const CMatrix &ReplayMatrix() const { return *(const CMatrix *)replayMatrix; }
@@ -359,14 +360,18 @@ struct CRacer                           // 0x27E0 bytes
     CRaceProgress progress;             // 0x10D0
 
     void Retire(int reason);            // 0x0018E050 (this=EAX, ret 4); track/gamedata.cpp calls it
+    bool HasFullPhysics();              // 0x00171880 (ai/aigaps; this=EAX, ret AL): it has a car, simulated in full
 
     __forceinline SCarDefinition &Definition() { return *(SCarDefinition *)matrix; }        // +0x10 (physics/cardamage.h): place, model, lights
     __forceinline CMatrix &Matrix() { return *(CMatrix *)matrix; }        // not a CMatrix: that would move the racers in CRaceState
     __forceinline CVec4 &Right() { return *(CVec4 *)&matrix[0]; }          // +0x10
     __forceinline CVec4 &At() { return *(CVec4 *)&matrix[8]; }             // +0x30
+    __forceinline const CVec4 &Right() const { return *(const CVec4 *)&matrix[0]; }
+    __forceinline const CVec4 &At() const { return *(const CVec4 *)&matrix[8]; }
     __forceinline const CVec4 &Position() const { return *(const CVec4 *)&matrix[12]; }    // +0x40
     __forceinline CVec4 &Ground() { return *(CVec4 *)ground; }              // +0x520
     __forceinline SCarDamage &Damage() { return *(SCarDamage *)damage; }    // +0x90 (physics/cardamage.h)
+    __forceinline const SCarDamage &Damage() const { return *(const SCarDamage *)damage; }
 };
 typedef char CheckSize_CRacer[sizeof(CRacer) == 0x27E0 ? 1 : -1];
 
@@ -379,7 +384,7 @@ struct CSplit
 
 enum { kMaxRacers = 6 };
 
-// One AI driver as raw storage (the polymorphic view is ai/aicar.h's CAIDriver, 0x2470 bytes).
+// One AI driver as raw storage (the class is ai/aidriver.h's CB3AICar, 0x2470 bytes).
 // The five live inside the race state (0x73F190 = 0x73A184 + 0x500C; the entity manager reaches
 // them as 0x60EA00 + 0x130790, counted by numAIDrivers). Must be members of the same object as the counts (0x25850).
 struct CAIDriverSlot
@@ -390,6 +395,16 @@ struct CAIDriverSlot
 
     // The part that a driver shares with a racer (everything before the end of this object).
     CRacer *Racer() { return (CRacer *)this; }
+};
+
+// One racer driven over the network, as raw storage. They lie at 0x74A7C0, behind the AI drivers, counted by numNet.
+struct CNetRacerSlot
+{
+    char        pad0000[0x19BC];
+    signed char m_player;               // +0x19BC its place in the net session
+    char        pad19BD[0x1AB0 - 0x19BD];
+
+    CRacer *Racer() { return (CRacer *)this; }      // the part that it shares with a racer
 };
 
 // The race in progress, at 0x0073A184: the track's splits and the racers.
@@ -410,7 +425,7 @@ struct CRaceState
     CRacer  *racers[kMaxRacers];        // 0x24 (0x73A1A8)
     int      numLocal;                  // 0x3C (0x73A1C0) players on this console, in racerPool
     int      numAIDrivers;                 // 0x40 (0x73A1C4) computer drivers, in aiDrivers (not network players)
-    int      numNet;                    // 0x44 (0x73A1C8) racers driven over the network (vehicle/entitytable.cpp CNetRacerSlot)
+    int      numNet;                    // 0x44 (0x73A1C8) racers driven over the network (CNetRacerSlot)
     char     pad48[0x4C - 0x48];
     CRacer   racerPool[2];              // 0x4C (0x73A1D0) indexed by local player
     CAIDriverSlot aiDrivers[5];         // 0x500C (0x73F190) the AI drivers (also frontend g_feShowCars)

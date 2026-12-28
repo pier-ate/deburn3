@@ -33,7 +33,7 @@ static inline CMatrix MulMatrix(const CMatrix &a, const CMatrix &b);
 // to 0..120 degrees.
 bool CB3BehaviourKeyFrame::Prepare(CCamOut *out)
 {
-    CCamCar *car = (CCamCar *) g_slotCars[m_place->m_player].car;
+    CCarEntity *car = g_slotCars[m_place->m_player].car;
     int mode = 0xF & m_place->m_flags;
     CMatrix world;
     switch (mode) {
@@ -71,7 +71,7 @@ static inline CMatrix MulMatrix(const CMatrix &a, const CMatrix &b)
 void CB3BehaviourKeyFrame::Update(CCamOut *out, int unused)
 {
     unsigned kind = m_place->m_flags & 0xF;
-    CCamCar *car = (CCamCar *)g_slotCars[m_place->m_player].car;
+    CCarEntity *car = g_slotCars[m_place->m_player].car;
     CMatrix m;
     switch (kind) {
     case 2: {

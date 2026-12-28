@@ -233,17 +233,16 @@ void GetVehicleModelPath(CgsID id, bool high, char *out)
 // random time, over which a sine wobble added to *acc dies away.
 void AccumulateVoiceJitter(CVoiceJitter *state, float *acc, CRacer *racer)
 {
-    struct Racer { char pad000[0x11EE]; unsigned char m_boosting; char pad11EF[0x19BC - 0x11EF]; signed char m_slot; };
     CVehicleSoundSet *set = (CVehicleSoundSet *)state;
-    Racer *r = (Racer *)racer;
-    CCarEntity *car = (CCarEntity *)g_slotCars[r->m_slot].car;
-    if (car->m_engineOff) {
-        if (car->m_gear > (signed char)set->m_gear) {
+    CRacer *r = racer;
+    CCarEntity *car = g_slotCars[r->progress.slot].car;
+    if (car->m_gearbox.m_shifting) {
+        if (car->m_gearbox.m_gear > (signed char)set->m_gear) {
             float rnd = (float)(unsigned)g_soundRandom.Int() * g_breakerRandScale;
             set->m_shiftShakeTime = g_rpmModulationTime - rnd * (g_rpmModulationTime * 0.5f);
         }
     }
-    if (set->m_shiftShakeTime > 0.0f && !car->m_engineOff) {
+    if (set->m_shiftShakeTime > 0.0f && !car->m_gearbox.m_shifting) {
         float ratio;
         if (g_rpmModulationTime >= set->m_shiftShakeTime)
             ratio = set->m_shiftShakeTime / g_rpmModulationTime;
@@ -254,36 +253,22 @@ void AccumulateVoiceJitter(CVoiceJitter *state, float *acc, CRacer *racer)
         *acc = *acc + amp * wobble;
         set->m_shiftShakeTime = set->m_shiftShakeTime - g_frameTime;
     }
-    set->m_gear = (unsigned char)car->m_gear;
-    set->m_boosting = r->m_boosting;
+    set->m_gear = (unsigned char)car->m_gearbox.m_gear;
+    set->m_boosting = r->progress.boostBar.m_boosting;
 }
-
-// The car fields read by VehicleSlotEngineStep.
-struct CCarWheelRec { unsigned char m_type; char pad01[0xBF]; };
-struct CCarStepView
-{
-    char         pad000[0xBC];
-    float        m_speed;               // +0xBC
-    char         pad0C0[0x8D0 - 0xC0];
-    CCarWheelRec m_wheels[1];           // +0x8D0 (0xC0 each)
-    char         pad990[0x1169 - 0x990];
-    signed char  m_numWheels;           // +0x1169
-    char         pad116A[0x13D4 - 0x116A];
-    float        m_topSpeed;            // +0x13D4 in miles per hour
-};
 
 // FUNCTION: 0x00149270
 // Shakes the engine speed while two or more wheels are off the road, with a sine wave whose level grows with time
 // and speed. Must stay: `wob = sinCur` first in the else arm, and the local `gw`.
 void VehicleSlotEngineStep(CEngineAudioParams *params, CVoiceJitter *slot, CEngineAudioSource *src)
 {
-    struct W { unsigned short type : 8; unsigned short hi : 8; char pad02[0xBE]; };
+    struct W { unsigned short type : 8; unsigned short hi : 8; };     // CWheelRec::m_surface
     CVehicleSoundSet *st = (CVehicleSoundSet *)slot;
-    CCarStepView *car = (CCarStepView *)g_slotCars[src->m_player].car;
+    CCarEntity *car = g_slotCars[src->m_player].car;
     float frame = (float)(unsigned)g_frameCount;
     int count = 0;
     for (int i = 0; i < car->m_numWheels; i++) {
-        switch (((W *)car->m_wheels)[i].type) {
+        switch (((W *)&car->m_wheels[i].m_surface)->type) {
         case 1: case 2: case 3: case 6: case 7: case 8: case 9: case 10: case 11: case 12:
         case 13: case 17: case 19: case 20:
             break;
@@ -299,8 +284,8 @@ void VehicleSlotEngineStep(CEngineAudioParams *params, CVoiceJitter *slot, CEngi
         st->m_offroadBlend = g_offroadLerpTime;
         st->m_offroadTime = 0.0f;
     }
-    float lo = car->m_topSpeed * g_offroadStartSpeed;
-    float hi = car->m_topSpeed * g_offroadEndSpeed;
+    float lo = car->m_maxSpeedInBoost * g_offroadStartSpeed;
+    float hi = car->m_maxSpeedInBoost * g_offroadEndSpeed;
     float mph = car->m_speed * kMpsToMph;
     float c = ClampF(mph, lo, hi);
     float range = hi - lo;
@@ -377,13 +362,6 @@ bool CVehicleSoundBank::LoadSet(char kind, CgsID id, int c)
     m_prevParams[6] = 0.0f;
     return true;
 }
-struct SCarRevView                      // the fields of g_playerCar that the engine sound of the paused game reads
-{
-    char  pad0[0x146C];
-    float startRpm;                     // +0x146C where the revs start from
-    char  pad1470[0x1488 - 0x1470];
-    float topRpm;                       // +0x1488
-};
 
 // FUNCTION: 0x00149730
 // Per-frame engine sound of the wave-dictionary bank (the player's own car): the slot version
@@ -406,11 +384,11 @@ void CVehicleSoundBank::Update(CEngineAudioSource *src, float volume, float load
     GetEngineParamsOf(&params, *src, load);
     if (g_game.pausedBy != -1) {
         m_revClock += 0.016f;
-        float topRpm = ((const SCarRevView *)g_playerCar)->topRpm;
+        float topRpm = g_playerCar->m_gearbox.m_currentMaxRpm;
         float rise = topRpm;
         rise *= 10.0;
         float fall = (float)(topRpm * 1.5384615384615383 + 0.10000000149011612);   // the game's own doubles: 20/13, one bit low, and (double)0.1f
-        float startRpm = ((const SCarRevView *)g_playerCar)->startRpm;
+        float startRpm = g_playerCar->m_gearbox.m_idle;
         if ((double)m_revClock > rand() % 1000 * 0.0025f + 0.75)
             m_revClock = rand() % 1000 * 0.00025f;
         float y;

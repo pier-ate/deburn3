@@ -52,39 +52,6 @@
 const float krChaseLargestAngle  = 35.0f;
 const float krChaseLargestHeight = 5.5f;
 
-// The shot subject as SubjectEye sees it.
-struct CShotLiveEye
-{
-    char  pad00[0x30];
-    CVec4 m_pos;                // +0x30
-};
-
-// The car object of a slot as the camera sees it (the racer holding the lane and segment at +0x13F4, the
-// live record whose +0x30 is the position at +0x204), and the lane's segment table.
-struct CChaseCar
-{
-    char          pad00[0x204];
-    CShotLiveEye *m_live;       // +0x204
-    char          pad208[0x13F4 - 0x208];
-    CRacerRoadPlace      *m_racer;        // +0x13F4
-};
-struct CLaneSeg                 // 10 bytes
-{
-    char          pad00[3];
-    unsigned char m_type;       // +3 (low 3 bits: 5 = corner)
-    unsigned char m_4;          // +4 0xFF = no outer lane
-    unsigned char m_5;          // +5 0xFF = no inner lane
-    char          pad06[4];
-};
-struct CLaneTable
-{
-    char            pad00[8];
-    CLaneSeg       *m_segs;     // +8
-    unsigned short  m_count;    // +0xC
-    bool            m_wrap;     // +0xE
-};
-struct CLaneHolder { char pad00[4]; CLaneTable *m_table; };
-
 // FUNCTION: 0x0015ef20 ?Setup@CChaseState@@QAEXHH@Z
 // Sets the camera up for the car of racer `slot`. The mode gives the angle from straight behind (0: 90 degrees, 1: 0, 2: 90 on
 // a road segment of type 5, else 35) and the speed it turns at (60 degrees a second in mode 2, else 0). The side is the one
@@ -96,12 +63,12 @@ void CChaseState::Setup(int slot, int mode)
     m_radius = 6.0f;
     m_lookHeight = 0.0f;
     m_74 = true;
-    CChaseCar *car = (CChaseCar *)g_slotCars[slot].car;
-    CLaneHolder *lane = (CLaneHolder *)car->m_racer->m_road;
+    CCarEntity *car = g_slotCars[slot].car;
+    CRoadSeg *lane = car->m_racer->progress.roadSegment;
     float ang;
-    unsigned short idx = car->m_racer->m_roadNode;
+    unsigned short idx = car->m_racer->progress.roadNode;
     if (mode == 2) {
-        if ((lane->m_table->m_segs[idx].m_type & 7) == 5)
+        if ((lane->m_track->m_nodes[idx].m_flags & 7) == 5)
             ang = 90.0f;
         else
             ang = krChaseLargestAngle;
@@ -113,26 +80,26 @@ void CChaseState::Setup(int slot, int mode)
         else
             ang = 90.0f;
     }
-    CLaneSeg *seg = &lane->m_table->m_segs[idx];
+    CRoadNode *node = &lane->m_track->m_nodes[idx];
     bool inner;
-    if (seg->m_4 == 0xFF) {
+    if (node->m_seg[0] == 0xFF) {
         inner = false;
-    } else if (seg->m_5 == 0xFF) {
+    } else if (node->m_seg[1] == 0xFF) {
         inner = true;
     } else {
-        CShotLiveEye *live = car->m_live;
-        float d = AILaneOffset((CAISegHolder *)lane, idx, &live->m_pos);
+        const CMatrix *live = car->m_matrix;
+        float d = AILaneOffset(lane, idx, &live->row[3]);
         unsigned short n = 1;
         bool found = false;
         do {
             n--;
-            if ((lane->m_table->m_segs[idx].m_type & 7) == 5) {
+            if ((lane->m_track->m_nodes[idx].m_flags & 7) == 5) {
                 found = true;
                 break;
             }
             ++idx;
-            if (idx >= lane->m_table->m_count) {
-                if (!lane->m_table->m_wrap)
+            if (idx >= lane->m_track->m_count) {
+                if (!lane->m_track->m_loops)
                     break;
                 idx = 0;
             }
@@ -158,17 +125,17 @@ done:
 // lane (AILaneRight2 + Emit), there is no ground snap and no Place. Which vector is used for what must stay.
 bool CB3BehaviourRotate::Prepare(CCamOut *out)
 {
-    CFollowCar *car = (CFollowCar *)g_slotCars[m_slot].car;
-    CFollowLive *live = car->m_live;
+    CCarEntity *car = g_slotCars[m_slot].car;
+    const CMatrix *live = car->m_matrix;
     out->m_fov = 60.0f;
     m_angle = m_startAngle;
     CVec4 right;
-    AILaneRight2(car->m_drv->m_view, car->m_drv->m_node, &right);
-    Emit((CCamCtl *)m_matRaw, (CShotSubject *)car, &right);
+    AILaneRight2((CAILaneView *)car->m_racer->progress.roadSegment, car->m_racer->progress.roadNode, &right);
+    Emit((CCamCtl *)m_matRaw, car, &right);
     float lim = krChaseLargestHeight - m_height;
-    float rise = live->m_pos.y - Mat().row[3].y;
+    float rise = live->row[3].y - Mat().row[3].y;
     float h = MinF(rise, lim);
-    Mat().row[3].v = live->m_pos.v;
+    Mat().row[3].v = live->row[3].v;
     Mat().row[3].y += h;
     CVec4 p;
     p.x = 0.0f;
@@ -177,7 +144,7 @@ bool CB3BehaviourRotate::Prepare(CCamOut *out)
     CMatrix pose;
     pose.row[3] = TransformPoint(Mat(), p);
     CVec4 at;
-    at.v = live->m_pos.v;
+    at.v = live->row[3].v;
     at.y = m_lookHeight + at.y;
     CVec4 d;
     d = Vec4Sub(at, pose.row[3]);
@@ -198,13 +165,13 @@ bool CB3BehaviourRotate::Prepare(CCamOut *out)
 void CB3BehaviourRotate::Update(CCamOut *out, float dt)
 {
     m_angle += m_side * (m_angularSpeed * dt);
-    CFollowCar *car = (CFollowCar *)g_slotCars[m_slot].car;
-    CFollowLive *live = car->m_live;
+    CCarEntity *car = g_slotCars[m_slot].car;
+    const CMatrix *live = car->m_matrix;
     CVec4 eye;
-    SubjectEye((CShotSubject *)car, &eye);
+    SubjectEye(car, &eye);
     float &y = eye.y;                   // must stay a reference
-    float h = MinF(live->m_pos.y - y, krChaseLargestHeight - m_height);
-    Mat().row[3].v = live->m_pos.v;
+    float h = MinF(live->row[3].y - y, krChaseLargestHeight - m_height);
+    Mat().row[3].v = live->row[3].v;
     y += h;
     Mat().row[3].y = y;
     float rad = m_angle * kDegToRad;
@@ -222,7 +189,7 @@ void CB3BehaviourRotate::Update(CCamOut *out, float dt)
     pose.row[3] = SnapToGroundShort(&pose.row[3], m_stream);
     pose.row[3].y += 1.0f;
     CVec4 at;
-    at.v = live->m_pos.v;
+    at.v = live->row[3].v;
     at.y = m_lookHeight + at.y;
     CVec4 d;
     d = Vec4Sub(at, pose.row[3]);
@@ -235,5 +202,5 @@ void CB3BehaviourRotate::Update(CCamOut *out, float dt)
     GetQuatOf(shot.rot, pose);
     shot.pos.v = r.row[3].v;
     out->m_fov = 60.0f;
-    Place((CCamPath *)out, (int)out->m_lens, p.Length() - car->m_radius, m_stream);
+    Place((CCamPath *)out, (int)out->m_lens, p.Length() - car->m_boundRadius, m_stream);
 }

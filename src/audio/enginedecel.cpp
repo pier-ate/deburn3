@@ -115,9 +115,9 @@ void CEngineDecel::Update(CRacer *racer, const CEngineDecelCfg *cfg)
 {
     CCarEntity *car = g_playerSlots[racer->progress.slot].car;
     float rpm;
-    if (car->m_throttle > 0.0f && 0 == car->m_engineOff) {
+    if (car->m_throttle > 0.0f && 0 == car->m_gearbox.m_shifting) {
         // Throttle on: fade out any decel voice still playing.
-        rpm = 9.549296f * car->m_engineSpeed; // rad/s to RPM
+        rpm = 9.549296f * car->m_gearbox.m_engineSpeed; // rad/s to RPM
         CVoice *voice = m_voice;
         if (voice) {
             if (voice->m_id == m_voiceId) {
@@ -170,7 +170,7 @@ void CEngineDecel::Start(CRacer *racer, const CEngineDecelCfg *cfg, float level)
             return;
         params.m_voice = (1.0f - level) * cfg->m_offsetRange;
         params.m_sound = m_sound;
-        const CRacerSoundPos *racerPos = (const CRacerSoundPos *)racer;
+        const CVec4 *racerPos = &racer->Position();
         params.m_x = racerPos->x;
         params.m_y = racerPos->y;
         params.m_z = racerPos->z;
@@ -187,7 +187,7 @@ void CEngineDecel::UpdateVoice(CRacer *racer)
 {
     if (m_voice && m_voice->m_id == m_voiceId && m_voice->IsPlaying()) {
         CgsSoundParams params;
-        const CRacerSoundPos *pos = (const CRacerSoundPos *)racer;
+        const CVec4 *pos = &racer->Position();
         params.m_x = pos->x;
         params.m_y = pos->y;
         params.m_z = pos->z;

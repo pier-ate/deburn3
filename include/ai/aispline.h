@@ -5,16 +5,8 @@
 #include "core/vec4.h"
 #include "ai/airoad.h"
 
-// The part of the AI's car (CB3AICar) that the spline reads: where on the road it is.
-struct CAISplineRacer
-{
-    char       pad00[0x1BD4];
-    CRoadSeg  *m_seg;                   // +0x1BD4 the road segment,
-    char       pad1BD8[0x1BE0 - 0x1BD8];
-    float      m_t;                     // +0x1BE0 and how far it is between two of its nodes
-};
 // The spline: two sets of six control points (m_second selects which one AISplineEval works on) and what comes out of them. It
-// is a part of the planner, CAIPlanner+0x10.
+// is a part of the planner, CAIPlanner::m_spline.
 struct CAISplineBlock
 {
     CVec4            m_pts[6];          // +0x00
@@ -31,9 +23,17 @@ struct CAISplineBlock
     bool             m_second;          // +0x150
     bool             m_diverted;        // +0x151 the second spline is the one to follow: a corner with a wide apex
     char             pad152[2];
-    CAISplineRacer  *m_racer;           // +0x154
-    void CalculateSplineVectors();      // 0x178E10 (ai/aiplanner; this=EBX; the block is planner+0x10)
+    CRacer          *m_racer;           // +0x154 the planner's m_driver
+
+    void CalculateSplineVectors();      // 0x178E10 (ai/aiplanner; this=EBX)
+    // 0x1788A0 (ai/aiplanner; this=EAX, out=ECX): writes the direction to follow and returns how many seconds away the point it
+    // leads to is (XMM0).
+    float Direction(CVec4 *out);
+    // 0x178AA0 (ai/aiplanner; this=ECX, hidden return slot in EAX): the control point at the car's node, of the second spline
+    // while m_diverted is set.
+    CVec4Raw GetTargetPosition();
 };
+bool CAIPathReset(CAISplineBlock *s, CRacer *racer);   // 0x178830 (ai/aiplanner; s=EAX, racer=ECX): clears it, returns true
 // 0x00415BA0: the two cubic basis matrices (rows t^3, t^2, t, 1): [0..3] B-spline weights, [4..7] tangent weights.
 extern CVec4F g_splineBasis[8];
 

@@ -1340,7 +1340,7 @@ void __stdcall RenderWorldView(CB3World *mgr, int flag)
     CB3EffectsManager *fx = &g_effectsManager;
     fx->Render(flag);
     CoronaFxDraw(fx, flag);
-    ((CEventMarkers *)&w->m_event)->DrawMarkers(flag);
+    w->m_event.DrawMarkers(flag);
     RenderBlurredSection(stream);
     if (g_onlineStage) {
         // 0x1AE4E5: walks g_netSession's player slots up to the first empty one; nothing reads the result (the original keeps the loop)

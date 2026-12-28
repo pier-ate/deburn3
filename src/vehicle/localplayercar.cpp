@@ -69,9 +69,7 @@ const float krFullLevel      = 1.0f;
 
 // The original file has these constants too, but where it reads them is not known. This function only keeps them.
 inline float UnplacedConstants373(float r) { return r * krFullShare + r * krMinSpeed + r * krSteerGain + r * krFullAmount + r * krFullLevel; }
-#define CPlayerCar CPlayerCarRaceView     // hud/racestate.h declares its own CPlayerCar (clashes with vehicle/playercar.h)
 #include "hud/racestate.h"
-#undef CPlayerCar
 #include "vehicle/playercar.h"
 #include "game/eventrequest.h"
 #include "race/placement.h"

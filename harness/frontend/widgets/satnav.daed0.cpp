@@ -19,7 +19,7 @@ float g_trackValuesStorage[NUM_TRACKS] = { 1.0f, 2.0f };
 #define g_audioTime IN_OBJECT(g_game, 0x7060, float *)  // 0x004AE200
 #define g_movieState IN_OBJECT(g_game, 0x2d0a4, int *)  // 0x004D4244
 // esc312: re-escaped g_movieState (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
-void *volatile g_drvEscapeDAED0b[] = { &g_feCamera, &g_audioTime, g_trackValuesStorage, &g_movieState };
+void *volatile g_drvEscapeDAED0b[] = { &g_frontEnd.m_movie, &g_audioTime, g_trackValuesStorage, &g_movieState };
 
 // 0x1586F0: out=ESI (used twice after the call), id on the stack, caller-pop.
 // i6w: the real body (tracktables.cpp). 0xDB4E0 keeps its zero in XMM6 across it (480 -> 443); esc416 had found no

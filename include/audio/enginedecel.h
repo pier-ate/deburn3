@@ -23,13 +23,6 @@ struct CEngineDecelCfg
     float m_volMax;                     // +0x20 volume at level 1
 };
 
-// The racer's sound position (+0x40; also read by 0x159330).
-struct CRacerSoundPos
-{
-    char  pad[0x40];
-    float x, y, z;                      // +0x40
-};
-
 // The sound of one car.
 struct CEngineDecel
 {

@@ -1,4 +1,4 @@
-// The statistics of another online player (class CB3OnlinePlayerStatsPageStorage): fetched from the server, a summary of six values with
+// The statistics of another online player (class CB3OnlinePlayerStatsPage): fetched from the server, a summary of six values with
 // the favourite car, and the whole list of fifteen to scroll through. Names with "option" mean these values.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"

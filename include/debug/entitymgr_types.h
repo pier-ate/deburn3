@@ -19,8 +19,7 @@ struct SEntRec40 : SEntRec { char d[0x40]; };
 
 void __fastcall PoolCarUpdate(CCarView *self, int, float dt);                       // 0x00120F30
 
-// The tables of the classes that need no CPlayerCar (hud/racestate.h has another class of that name): src/debug/b3world.cpp. The other three are
-// in vehicle/cartables.h.
+// The tables of the classes that need no CPlayerCar: src/debug/b3world.cpp. The other three are in vehicle/cartables.h.
 extern const SPropCarTable g_vtPropCar40;                                           // 0x003B1108
 extern const SPropCarTable g_vtPropCar20;                                           // 0x003B1120
 extern const SCarTable g_vtCarBase;                                                 // 0x003B1188

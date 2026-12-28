@@ -73,13 +73,7 @@ struct CNetMsgJoin : CNetMsgHeader
     SJoinData data;             // +0x10
 };
 
-// The player's vtable slot 2: its display name.
-struct CNetPlayerNameView
-{
-    virtual void Prepare();
-    virtual void Release();
-    virtual const char *GetName();
-};
+#include "net/networkplayer.h"          // CB3NetworkPlayer: CNetPlayer with its virtual functions
 
 // The rules of the game mode that runs; in the online crash modes, whose results come here, a CModeCStates.
 static __forceinline CModeCStates *Mode() { return (CModeCStates *)g_session->mode; }
@@ -128,7 +122,7 @@ void HandlePlayerResult(CNetMsgJoin *msg, int unused, CNetSession *session)
         msg->flags &= ~NETMSG_PENDING;
     }
     CNetPlayer *p = session->FindPlayer(id);
-    strncpy(ns->name,((CNetPlayerNameView *)p)->GetName(), 0x10);
+    strncpy(ns->name, ((CB3NetworkPlayer *)p)->GetName(), 0x10);
     ns->id = id;
     ns->hasResult = 1;
     if (RACER()) {
