@@ -1,6 +1,6 @@
 {
  "at_address": 4257,
- "date": "2026-12-28",
+ "date": "2026-12-29",
  "final": {
   "identical": 4257,
   "total": 4257
@@ -21,8 +21,8 @@
   },
   "Game data": {
    "copied": 128810,
-   "done": 466340,
-   "other": 52
+   "done": 466352,
+   "other": 40
   },
   "Graphics libraries": {
    "libdone": 77584
@@ -63,15 +63,15 @@
    "todo": 140
   }
  },
- "placed_by_tool": 434172,
+ "placed_by_tool": 434184,
  "redirected_operands": 46,
  "sha1_equal": true,
  "size": 4308992,
  "states": {
   "copied": 271291,
-  "done": 3121274,
+  "done": 3121286,
   "libdone": 875490,
-  "other": 40785,
+  "other": 40773,
   "todo": 152,
   "wrong": 0
  }
