@@ -50,7 +50,7 @@ void *volatile harness_escape[] = { &g_graphicsManager, &g_game.trackList, &g_ga
                                     &g_streamIndex, &g_meshRenderer, &g_environment, &g_effectSavedTarget, g_entityMgrStorage };
 
 typedef int (SVehicleFlags::*PFN_Flags)();
-PIN_METHOD(SVehicleFlags, Func_1A98D0, PFN_Flags);
+PIN_METHOD(SVehicleFlags, IsCarOutsideStream, PFN_Flags);
 typedef bool (SVehicleFlags::*PFN_Flags2)();
 PIN_METHOD(SVehicleFlags, IsOutsideStream, PFN_Flags2);
 typedef SVehicleFlags *(SVehicleFlags::*PFN_Self)();
@@ -88,9 +88,9 @@ extern "C" __declspec(dllexport) void HarnessEntry(SVehicleFlags *v, CWorldStrea
     CB3World *mgr = (CB3World *)g_entityMgrStorage;
     const SStartRaceCounts *counts = (const SStartRaceCounts *)task;
     SetWorldCarNumbers(mgr, counts->numB, counts->numOpponents, counts->numA);
-    g_sink = v->Func_1A98D0();
-    // 0x1a98f0: eax=mgr, ecx=name
-    SetRacerName(mgr, name);
+    g_sink = v->IsCarOutsideStream();
+    // 0x1a98f0: eax=racer, ecx=name
+    SetRacerName((CRacer *)mgr, name);
     g_sink = ClearDebugTriBuffer(buf);
     UpdateWorldTrack(mgr);
     g_sink = WorldSectionAt(ws, pos);
@@ -100,7 +100,7 @@ extern "C" __declspec(dllexport) void HarnessEntry(SVehicleFlags *v, CWorldStrea
     new (g_entityMgrStorage) SEntityLayout;
     DrawLightChainA(ws, (int)name, (int)buf, g_sink != 0);
     DrawLightChainB(ws, (int)name, (int)buf, g_sink == 2);
-    DrawDebugTriBuffer(mgr);
+    DrawDebugTriBuffer((SDebugWallBuffer *)mgr);
     RenderTrackStream(ws);                                      // 0x1ae45c: push edi (stream)
     RenderWorldRaceCars(mgr, (int)(intptr_t)name, (int)(intptr_t)buf);   // 0x1ae49a: push ebx; push ebx; push edi
     DestructWorld(mgr);

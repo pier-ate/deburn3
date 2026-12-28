@@ -12,18 +12,19 @@
 #include "core/defs.h"
 class CB3World;
 struct CIdList;
-// 0x1A98D0: slot 5 of the vehicle-class vtables (this=ECX).
+// The tests of a body's place in the world, slot 5 of the vehicle classes' vtables (this=ECX).
 struct SVehicleFlags
 {
     char pad000[0x216];
     char m_streamSection;
     char pad217[0x1352 - 0x217];
     char m_wheelsCollided;
-    int  Func_1A98D0();
-    bool IsOutsideStream();                 // 0x1A98C0 (slot 5 of C_vt_003B1108 / C_vt_003B1120; m_streamSection == -1)
+    int  IsCarOutsideStream();              // 0x1A98D0 (the cars' classes: also true if the wheels found no ground)
+    bool IsOutsideStream();                 // 0x1A98C0 (the loose parts and props, vtables 0x3B1108 and 0x3B1120)
     SVehicleFlags *EmptyConstructor();       // 0x1A9C40 (returns this; a virtual, class unknown)
 };
-void  SetRacerName(CB3World *mgr, const short *src);        // 0x1A98F0 (mgr=EAX, src=ECX) 15-char wide name copy
+struct CRacer;
+void  SetRacerName(CRacer *racer, const short *src);        // 0x1A98F0 (racer=EAX, src=ECX) 15-char wide name copy
 void  UpdateWorldTrack(CB3World *mgr);                            // 0x1AA920 (mgr=ESI) race clock start/stop
 void  RetireLateRacers(CB3World *mgr);                       // 0x1AB560 (mgr=EDI) retire racers past the time limit
 void  RenderBlurredSection(void *task);                          // 0x1AE200 (task=ESI)
@@ -38,7 +39,8 @@ void EntityMgr_InitBuffers(void *p);        // 0x1A99F0 (p=EBX)
 class CWorldStream;
 void __stdcall DrawLightChainA(CWorldStream *ws, int a, int b, bool all);   // 0x1AD510
 void __stdcall DrawLightChainB(CWorldStream *ws, int a, int b, bool all);   // 0x1AD5E0
-void DrawDebugTriBuffer(CB3World *mgr);                          // 0x1ACD20 (mgr=EAX)
+struct SDebugWallBuffer;
+void DrawDebugTriBuffer(SDebugWallBuffer *walls);                // 0x1ACD20 (walls=EAX)
 void DestructWorld(CB3World *mgr);                             // 0x1AABD0 (mgr=ESI)
 void WorldStream_CullBlocks(void *self);                                  // 0x1AD6B0 (self=EAX)
 void __stdcall RenderWorldRaceCars(CB3World *mgr, int player, int view);   // 0x1AAF00 (stack, ret 0xC)

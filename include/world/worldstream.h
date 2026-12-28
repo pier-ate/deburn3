@@ -49,8 +49,9 @@ struct SStreamBlock
     float corners[4][4];                // +0x10 the bottom corners of its box (CVec4 each); the w of the first is the height
     char  geometry[0x14];              // +0x50 (fixed up by 0x19B440)
     int   relocated;                         // +0x64 1 = relocated
-    char  pad68[0xA0 - 0x68];
-    int   collision;                         // +0xA0 offset, then pointer
+    char  pad68[0x70 - 0x68];
+    float bounds[3][4];                 // +0x70 of a lighting block: a SBlockBounds
+    int   collision;                        // +0xA0 offset, then pointer
     int   lightTable;                         // +0xA4 offset, then pointer
     int   m_table[2];                      // +0xA8 table header (FixupTable)
 

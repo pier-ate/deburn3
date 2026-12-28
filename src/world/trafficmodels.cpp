@@ -484,7 +484,7 @@ CB3TrafficVehicle *CB3TrafficSystem::SpawnOnLink(int type, int key0, int key1, i
 {
     CTrafficCar *route;
     CB3TrafficVehicle *d;
-    if (((unsigned char *)this)[0x363BE] != 0 || type == 0 || m_pendingHead == 0 || m_pendingHead->m_next == 0)
+    if (m_spawnStopped != 0 || type == 0 || m_pendingHead == 0 || m_pendingHead->m_next == 0)
         return 0;
     if (type == 7) {
         if (m_numPending + 3 > m_maxDrivers)
@@ -1335,7 +1335,7 @@ bool CB3TrafficSystem::UpdateLoad()
             } else {
                 tw->m_timedSections = 0;
             }
-            tw->m_363BA = (tw->m_data->flags >> 1) & 1;
+            tw->m_crossingSide = (tw->m_data->flags >> 1) & 1;     // TRAFFICDATA_CROSSING_SIDE
             if (tw->m_data->flags & TRAFFICDATA_SCRIPTED) {
                 tw->m_scripted = 1;
                 // Clears m_nextEvent and m_schedules of every node. The pointer must stay on m_nextEvent; m_schedules lies 0xE0 before it.
@@ -1763,7 +1763,7 @@ void UpdateTrafficSystem(void *traffic)
         if (((CB3TrafficVehicle *)list[i])->m_leader)
             ((CB3TrafficVehicle *)list[i])->UpdateTrailerPosition();
     for (int i = 0; i < tw->m_numJunctions; i++)
-        TrafficUpdate_Junction((CTrafficJunction *)tw->m_junctions[i], *(bool *)&tw->m_363BA, now);
+        TrafficUpdate_Junction((CTrafficJunction *)tw->m_junctions[i], *(bool *)&tw->m_crossingSide, now);
     for (int i = 0; i < tw->m_numLights; i++)
         tw->m_lights[i].Update(now);
     if (tw->m_loadingSection)

@@ -210,17 +210,17 @@ extern SVec4Init g_glowVecsData[5];
 // FUNCTION: 0x001a4420
 // Adds a stream block's outline (four edges, in rows) and its id to the batch; ForEachB calls it for each block.
 // ONLY-MATCHING: tmp2 and tmp0 are second names for dst.
-void AddStreamUnitToCache(CB3TrafficVehicle *driver, int id, CDriverBatch *batch)
+void AddStreamUnitToCache(SStreamBlock *block, int id, CDriverBatch *batch)
 {
     CVec4 t;
-    t.v = driver->m_matrix.row[0].v;
+    t.v = ((const CMatrix3 *)block->bounds)->row[0].v;
     CMatrix3 *dst = &batch->matrices[batch->count];
     CMatrix3 *tmp2 = dst;
     CVec4 *tmp0 = tmp2->row;
     dst->row[0].v = t.v;
-    t.v = driver->m_matrix.row[1].v;
+    t.v = ((const CMatrix3 *)block->bounds)->row[1].v;
     dst->row[1].v = t.v;
-    t.v = driver->m_matrix.row[2].v;
+    t.v = ((const CMatrix3 *)block->bounds)->row[2].v;
     tmp0[2].v = t.v;
     batch->ids[batch->count] = id;
     batch->count++;
@@ -536,7 +536,7 @@ void __stdcall RenderTraffic(CB3TrafficSystem *traffic, int view)
             RenderTraffic_CarFx(car);
     }
 
-    CGlowModelRef *glow = (CGlowModelRef *)traffic;
+    CB3TrafficSystem *glow = traffic;
     CVec4 vel, origin;                          // shared by the two light loops
     for (int i = 0; i < traffic->m_data->numLights; i++) {
         const CTrafficLight *light = &traffic->m_lights[i];
@@ -559,8 +559,8 @@ void __stdcall RenderTraffic(CB3TrafficSystem *traffic, int view)
             const unsigned char *ids = light->m_lanes->glows;
             int at = k ? k : k;
             int idx = ids[at];
-            if (!traffic->m_363BA) {
-                CVec4 pu = glow->model->points[idx].up * -1.0f;
+            if (!traffic->m_crossingSide) {
+                CVec4 pu = glow->m_data->glowPoints[idx].up * -1.0f;
                 CVec4 cr = Vec4Cross(up, pu);
                 switch (light->m_phase) {
                 case 0:
@@ -581,8 +581,8 @@ void __stdcall RenderTraffic(CB3TrafficSystem *traffic, int view)
     unsigned bit = 1;
     for (int i = 0; i < traffic->m_data->numGlows; i++) {
         if (bit & ~word) {
-            if (!traffic->m_363BA) {
-                CVec4 pu = glow->model->points[i].up * -1.0f;
+            if (!traffic->m_crossingSide) {
+                CVec4 pu = glow->m_data->glowPoints[i].up * -1.0f;
                 origin = Vec4Cross(up, pu);
                 origin *= krHalfWidth;
             }
@@ -599,11 +599,11 @@ void __stdcall RenderTraffic(CB3TrafficSystem *traffic, int view)
 }
 // FUNCTION: 0x001a55d0
 // The glow of one traffic light, larger with its distance from the camera (passed as `racer`). `vel` holds its colour.
-// `model->points[i]` must stay written out twice.
-void CGlowModelRef::Streak(int i, const CVec4 *origin, const CVec4 *vel, const CTrafficRacer *racer)
+// `m_data->glowPoints[i]` must stay written out twice.
+void CB3TrafficSystem::Streak(int i, const CVec4 *origin, const CVec4 *vel, const CTrafficRacer *racer)
 {
-    CVec4 up = model->points[i].up * -1.0f;
-    CVec4 pos = Vec4Add(model->points[i].pos, *origin);
+    CVec4 up = m_data->glowPoints[i].up * -1.0f;
+    CVec4 pos = Vec4Add(m_data->glowPoints[i].pos, *origin);
     CVec4 diff = Vec4Sub(pos, racer->pos);
     float size = diff.NormaliseLength() * 0.004f + krMinStreakSize;
     FxGlowStreak(&diff, &up, (struct SFxGlowOwner *)g_corona, (const RwV3d *)&pos, vel, size);

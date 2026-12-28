@@ -70,29 +70,19 @@ bool __stdcall CarCheckLane(CTrafficCar *car, int type, unsigned char *side, uns
 // 0x001A0B00 (this=ESI car, path=EAX, offset=EDX): set or clear the car's pending-link flag.
 void UpdateLaneLink(CPathLanes *path, int offset, CTrafficCar *car);
 
-// 0x001A4420: copy a driver's orientation into a batch (cdecl, three stack arguments).
-void AddStreamUnitToCache(CB3TrafficVehicle *driver, int id, CDriverBatch *batch);
+// 0x001A4420: copy a lighting block's outline into a batch (cdecl, three stack arguments).
+struct SStreamBlock;                    // world/worldstream.h
+void AddStreamUnitToCache(SStreamBlock *block, int id, CDriverBatch *batch);
 
 // 0x001A4490 (pos=ECX, batch=ESI): id of the first matrix of the batch whose four plane tests pass for
 // pos (x, z), else -1.
 int FindStreamUnitAt(const float *pos, CDriverBatch *batch);
 
-// 0x001A55D0 (this=ECX, i=EAX, three stack arguments, ret 0xC): queues a glow streak for the i-th light
-// point of a driver model (point + up vector, 0x20 bytes each at +0xAC of the model data).
+// The place of a traffic light's lamp (CTrafficData::glowPoints).
 struct CGlowPoint
 {
     CVec4 pos;
     CVec4 up;
-};
-struct CGlowModel
-{
-    char        m_pad00[0xAC];
-    CGlowPoint *points;                 // +0xAC
-};
-struct CGlowModelRef
-{
-    CGlowModel *model;
-    void Streak(int i, const CVec4 *origin, const CVec4 *vel, const struct CTrafficRacer *racer);
 };
 
 // 0x001A0F50 (this=ECX, other=EDX): gap between two traffic cars along the road, never negative,

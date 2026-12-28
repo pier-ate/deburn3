@@ -67,7 +67,13 @@ struct CTrafficData
     unsigned char fixedMask;            // +0xB5 which of fixedKeys are in use
     unsigned char numFixed;             // +0xB6
 };
-enum { TRAFFICDATA_TIMED_SECTIONS = 1, TRAFFICDATA_FLAG2 = 2, TRAFFICDATA_SCRIPTED = 4 };
+enum
+{
+    TRAFFICDATA_TIMED_SECTIONS = 1,
+    TRAFFICDATA_CROSSING_SIDE  = 2,     // the CTrafficCar::exitSide of the turn that crosses the oncoming lanes: the side the
+                                        // country drives on (which value is which is not certain)
+    TRAFFICDATA_SCRIPTED       = 4
+};
 
 // The traffic system.
 class CB3TrafficSystem
@@ -132,7 +138,7 @@ public:
     unsigned char   m_timedSections;        // +0x363B7 TRAFFICDATA_TIMED_SECTIONS: the next section starts at a time
     unsigned char   m_scripted;             // +0x363B8 TRAFFICDATA_SCRIPTED: the cars start from the nodes' schedules
     unsigned char   m_hasEdgeBits;          // +0x363B9
-    unsigned char   m_363BA;                // +0x363BA TRAFFICDATA_FLAG2 (traffic lights and junctions)
+    unsigned char   m_crossingSide;         // +0x363BA TRAFFICDATA_CROSSING_SIDE; with 0 the traffic lights' lamps lie side by side
     unsigned char   m_active;               // +0x363BB
     unsigned char   m_movingForward;                // +0x363BC
     unsigned char   m_loadingSection;       // +0x363BD StepSectionLoad runs
@@ -165,6 +171,8 @@ public:
     void SetLanesFromData();                            // 0x1A2770 (this=ESI)
     bool UpdateLoad();                                  // 0x1A13F0 (this=EAX): the traffic load state machine (CB3World::Prepare step), true when done
     bool UpdateModelLoad();                             // 0x1A4260 (this on the stack, ret 4): steps the .btv traffic model loads, true when done
+    // 0x1A55D0 (this=ECX, i=EAX, three stack arguments, ret 0xC): queues the glow of lamp i of CTrafficData::glowPoints
+    void Streak(int i, const CVec4 *origin, const CVec4 *vel, const struct CTrafficRacer *racer);
     // 0x1A2B20 (this on the stack, ret 0x38).
     CB3TrafficVehicle *SpawnOnLink(int type, int key0, int key1, int mask, int e2, int e3, struct CTrafficPath *path, float pathParam,
                      float nodeValue, float flow, unsigned char a0, unsigned char a1, unsigned char a2);

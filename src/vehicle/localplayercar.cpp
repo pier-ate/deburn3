@@ -274,7 +274,7 @@ extern CVec4F g_debrisScaleA;           // 0x0040AF40 (also declared in src/phys
 extern CVec4F g_debrisScaleB;           // 0x0040AF50
 // ImpactVehicleDeform 0x12FA40 (src/physics/partdamage.cpp, see there) as the game expands it in SuspensionStep: the same
 // statements. Despite its name it applies one hit to the car's parts.
-static __forceinline void SpawnDebrisPieceInl(SPartPoseDyn *damage, int c, CPartDyn *D, CVehicle *car, SPartOwner *def, unsigned __int64 id,
+static __forceinline void SpawnDebrisPieceInl(SCarDamage *damage, int c, CPartDyn *D, CVehicle *car, SCarDefinition *def, unsigned __int64 id,
                                               int two, int one, const CVec4 *at, const CVec4 *dir, float dist, bool one2)
 {
     D->m_pose = damage;
@@ -283,7 +283,7 @@ static __forceinline void SpawnDebrisPieceInl(SPartPoseDyn *damage, int c, CPart
     D->m_owner = def;
     if (!def)
         return;
-    D->m_model = (SPartModelDyn *)D->m_owner->m_model;
+    D->m_model = D->m_owner->model;
     if (!D->m_model)
         return;
     if (0.0f >= dist)
@@ -301,7 +301,7 @@ static __forceinline void SpawnDebrisPieceInl(SPartPoseDyn *damage, int c, CPart
             return;
         d.Normalise();
     }
-    float length = def->m_model->m_anchorA.z - def->m_model->m_anchorB.z;
+    float length = def->model->anchorA.z - def->model->anchorB.z;
     if (c >= 6 && c <= 10) {
         D->m_weightClass = 3;
     } else {
@@ -347,8 +347,8 @@ static __forceinline void SpawnDebrisPieceInl(SPartPoseDyn *damage, int c, CPart
     NormaliseLook(&inv);
     D->m_hitPos = TransformPoint(inv, *at);
     *(CVec4 *)D->m_hitDir = TransformDirection(inv, d);
-    for (int i = 0; i < D->m_owner->m_model->m_numParts; i++)
-        D->m_wearBefore[i] = D->m_pose->m_partWear[i];
+    for (int i = 0; i < D->m_owner->model->numParts; i++)
+        D->m_wearBefore[i] = D->m_pose->partWear[i];
     if (D->m_hitStrength > 5.0f)
         D->WearByHit(D->m_hitStrength);
     CVec4 *hd = (CVec4 *)D->m_hitDir;
@@ -366,7 +366,7 @@ static __forceinline void SpawnDebrisPieceInl(SPartPoseDyn *damage, int c, CPart
         if (IsNearZero(*hd))
             return;
         hd->Normalise();
-        if (D->m_model->m_canDeform) {
+        if (D->m_model->canDeform) {
             ((CPartFx *)D)->NearestParts(&D->m_hitPos, (char *)&D->m_nearestPartA, (char *)&D->m_nearestPartB, &D->m_nearestDist);
             D->ClearOpposedHit(D->m_nearestPartA);
             D->ClearOpposedHit(D->m_nearestPartB);
@@ -489,8 +489,7 @@ __forceinline void CVehicle::SuspensionStep(float dt)
                     // A crashed car's hard landing on a front wheel damages the parts.
                     if (m_crashed && m_driverKind == 1 && w < 2 && j > 2000.0f) {
                         CgsID id = m_racer->progress.CarId();
-                        SpawnDebrisPieceInl((SPartPoseDyn *)m_damage, 0, (CPartDyn *)&m_damage->fx, this,
-                                            (SPartOwner *)m_def, id, 2, 2, &pos, &nrm, j * 0.5f, false);
+                        SpawnDebrisPieceInl(m_damage, 0, (CPartDyn *)&m_damage->fx, this, m_def, id, 2, 2, &pos, &nrm, j * 0.5f, false);
                     }
                 }
             }
@@ -1351,7 +1350,7 @@ void CVehicle::ActivateCrashBreaker()
 // The local player's car: its virtual functions, written out (vehicle/cartables.h).
 extern const SLocalCarTable g_vtLocalCar = {                                        // 0x003B1160
     CAR_FREE(PlayerCarUpdate), CAR_SLOT(CVehicle::ReleaseTuning), CAR_SLOT(CVehicle::StartCrashingPlayer), CAR_SLOT(CVehicle::StopCrashingPlayer),
-    CAR_FREE(PlayerCar_GatherCrashContacts), CAR_SLOT(SVehicleFlags::Func_1A98D0), CAR_SLOT(CVehicle::InitRacerSlot),
+    CAR_FREE(PlayerCar_GatherCrashContacts), CAR_SLOT(SVehicleFlags::IsCarOutsideStream), CAR_SLOT(CVehicle::InitRacerSlot),
     CAR_SLOT(CVehicle::MarkRacerFlag), CAR_SLOT(CVehicle::DoCrashBreaker), CAR_SLOT(CVehicle::GetDrivingControls) };
 
 // FUNCTION: 0x00119d60 ?DoCrashBreaker@CVehicle@@QAEXH@Z

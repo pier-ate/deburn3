@@ -658,10 +658,10 @@ extern "C" void RwXbDrawWithState(int mode, int b, int a, int size);   // 0x1D7D
 void SetBlendMode(int mode);                                // 0x43D40 (mode=EAX), render/shadow.cpp
 
 // FUNCTION: 0x001acd20
-// Draws the buffered debug triangles when enabled. The parameter's type is wrong: it is the buffer.
-void DrawDebugTriBuffer(CB3World *mgr)
+// Draws the buffered debug triangles when enabled.
+void DrawDebugTriBuffer(SDebugWallBuffer *walls)
 {
-    SDebugWallBuffer *buffer = (SDebugWallBuffer *)mgr;
+    SDebugWallBuffer *buffer = walls;
     if (buffer->fadeIn && buffer->vertCount > 0) {
         BeginDebugDraw();
         BindDrawTexture(0);
@@ -909,7 +909,7 @@ int __stdcall WorldSectionAt(CWorldStream *stream, const CVec4 *pos)
         int i = first;
         do {
             slot = i % n;
-            if (BlockContains((const SBlockBounds *)((char *)stream->m_blocksB[slot] + 0x70), pos))
+            if (BlockContains((const SBlockBounds *)stream->m_blocksB[slot]->bounds, pos))
                 return slot;
             i++;
         } while (i < last);
@@ -1247,7 +1247,7 @@ void CB3World::BeginReplayFrame()
     for (int i = 0; i < w->m_numRacers; i++)
         RacerOf(w->m_racers[i])->progress.visible = true;
 }
-struct SBlurParams;
+#define g_scoreShadowView IN_OBJECT(g_environment, 0x640, CScoreShadowView *)    // 0x0060E680
 bool BlurSetup(int player, SBlurParams *p);                         // 0x459C0 (blursetup.cpp)
 void FlushFlareC();                                                  // 0x33740 (lensflare.cpp)
 void __stdcall DrawHudCarTags(void *arg);                           // 0x18EE10 (cartags.cpp)
@@ -1259,7 +1259,7 @@ void __stdcall CoronaFxDraw(CB3EffectsManager *fx, int view);               // 0
 void __stdcall DrawResultTags(CRaceResults *results, int view);     // 0x0018EA50 (view=EAX; cartags.cpp)
 extern "C" void *g_rwXbStageTexture[4];                            // 0x0075DB70
 
-static inline void Mvp_ViewComposite(char *view) { g_graphicsManager.CompositeView((const float *)view); }
+static inline void Mvp_ViewComposite(const float *view) { g_graphicsManager.CompositeView(view); }
 void DrawScreenBlur(const float *p);                                // 0x000461C0 (params=EAX; zoomblur.cpp, real source)
 void DrawScreenBlur2(const float *p);                               // 0x000474D0 (params=EDI; zoomblur.cpp, real source)
 
@@ -1336,7 +1336,7 @@ void __stdcall RenderWorldView(CB3World *mgr, int flag)
     RenderWorldRaceCars(mgr, flag, flag);
     g_effectsManager.ClearLists();
     RenderStreamDecals((CWorldStream *)stream);
-    DrawBlobShadows((CScoreShadowView *)((char *)&g_environment + 0x640), flag);
+    DrawBlobShadows(&g_scoreShadowView, flag);
     CB3EffectsManager *fx = &g_effectsManager;
     fx->Render(flag);
     CoronaFxDraw(fx, flag);
@@ -1366,25 +1366,25 @@ void __stdcall RenderWorldView(CB3World *mgr, int flag)
     if (flag < g_localCountA) {
         CLocalSlot *slot = &g_localSlotA + flag;
         if (slot)
-            DrawDebugTriBuffer((CB3World *)((char *)slot + 0x1590));
+            DrawDebugTriBuffer((SDebugWallBuffer *)((CVehicle *)slot)->m_wallQuads);
     }
     g_environment.SpawnSunFlare();
     g_app.DrawDebug();
     if (g_game.pausedBy == -1)
-        RenderBloom(&g_graphicsManager, (const float *)((char *)g_graphicsManager.m_currentView2 + 0x50),
+        RenderBloom(&g_graphicsManager, ((SBlurView *)g_graphicsManager.m_currentView2)->bloom,
                     *(unsigned char *)&g_playerFlows[flag].m_cutThisFrame);
     g_environment.SpawnFlareA();
     // FlushFlareC (0x33740): the sun-flare quads.
     if (g_environment.m_loaded && g_environment.m_hasFlare)
         FlushFlareC();
     g_environment.m_entry = -1;
-    g_graphicsManager.CompositeView((const float *)((char *)g_graphicsManager.m_currentView2 + 0x50));
-    if (BlurSetup(flag, (SBlurParams *)((char *)g_graphicsManager.m_currentView2 + 0x60))) {
+    g_graphicsManager.CompositeView(((SBlurView *)g_graphicsManager.m_currentView2)->bloom);
+    if (BlurSetup(flag, &((SBlurView *)g_graphicsManager.m_currentView2)->blur)) {
         // 0x1AE629-0x1AE698: while a 2P crash setup is current and a replay is showing with session slot 41
         // false, the original can skip the blur passes (its g_tracker compare there is a compiler artifact).
         if (!(IsCrashSetup2P(g_session) && g_game.IsCrashMode() && !g_session->m_mode->IsCrashIntroPlaying() &&
               (void *)g_session == (void *)&g_tracker)) {
-            const float *blur = (const float *)((char *)g_graphicsManager.m_currentView2 + 0x60);
+            const float *blur = (const float *)&((SBlurView *)g_graphicsManager.m_currentView2)->blur;
             if (g_graphicsManager.m_feViewPasses && (void *)g_session != (void *)&g_game.crashSetup2P) {
                 DrawScreenBlur(blur);
                 DrawScreenBlur2(blur);
@@ -1449,8 +1449,7 @@ static __forceinline void FlipLobbyCar(CRacer *car)
     car->matrix[13] = 0.0f - car->matrix[13];
     car->matrix[5] = 0.0f - car->matrix[5];
 }
-struct SBlurTune;
-extern SBlurTune g_blurTune;                                        // 0x004D6FE0 (+0x25 a flag; render/radialblur.cpp)
+extern SBlurTune g_blurTune;                                        // 0x004D6FE0 (render/viewsetup.cpp)
 // ONLY-MATCHING: the call to RenderBloom (0x3E520) must stand in a function of its own; 0x34CEF0 depends on it.
 static __forceinline void LobbyBloom(CGraphicsManager *gm, const float *view, unsigned char noTrail)
 {
@@ -1500,9 +1499,10 @@ void __stdcall RenderFrontEndWorld(CB3World *mgr, int cursor)
         SetLobbyLight(car, true);
         ((SCarDefinition *)car->matrix)->visible = 1;
         FlipLobbyCar(car);
-        *((unsigned char *)&g_blurTune + 0x25) = 1;
+        g_blurTune.cullCCW = 1;         // the mirrored car's faces turn the other way
         DrawModel((CModelDrawView *)car);
-        *((unsigned char *)&g_blurTune + 0x25) = 0;
+        // ONLY-MATCHING: a store to the plain member moves down between the light's stores.
+        ((unsigned char *)&g_blurTune)[offsetof(SBlurTune, cullCCW)] = 0;
         SetLobbyLight(car, false);
         FlipLobbyCar(car);
         DrawModel((CModelDrawView *)car);
@@ -1512,16 +1512,16 @@ void __stdcall RenderFrontEndWorld(CB3World *mgr, int cursor)
     DrawTrackMeshLists(&w->TrackRenderer(), 1);
     DrawTrackMeshLists(&w->TrackRenderer(), 2);
     if (cursor >= 0)
-        SetupScoreShadow((CScoreShadowView *)((char *)&g_environment + 0x640), cursor);
+        SetupScoreShadow(&g_scoreShadowView, cursor);
     g_environment.SpawnSunFlare();
     if (g_game.pausedBy == -1)
-        LobbyBloom(&g_graphicsManager, (const float *)((char *)g_graphicsManager.m_currentView2 + 0x50),
+        LobbyBloom(&g_graphicsManager, ((SBlurView *)g_graphicsManager.m_currentView2)->bloom,
                    *(unsigned char *)&g_playerFlows[0].m_cutThisFrame);
     g_environment.SpawnFlareA();
     if (g_environment.m_loaded && g_environment.m_hasFlare)
         FlushFlareC();
     g_environment.m_entry = -1;
-    Mvp_ViewComposite((char *)g_graphicsManager.m_currentView2 + 0x50);
+    Mvp_ViewComposite(((SBlurView *)g_graphicsManager.m_currentView2)->bloom);
     RwCameraEndUpdate(g_graphicsManager.m_currentView->m_camera);
     g_graphicsManager.m_currentView = 0;
     g_graphicsManager.m_currentView2 = 0;
