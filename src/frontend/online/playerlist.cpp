@@ -42,7 +42,7 @@ const float krTableTextHeight = 24.0f;
 #include "frontend/online/onlinefe.h"
 #include "frontend/online/messagereply.h"              // SentMailCallback
 #include "frontend/online/lobbypage.h"                 // OnlineIsController
-#include "frontend/online/friendslist.h"               // LobbyPromptCb0
+#include "frontend/online/friendslist.h"               // LobbyMuteDone
 #include "net/fesprites.h"
 #include "frontend/feheap.h"
 #include "game/raceobj.h"
@@ -621,7 +621,7 @@ void CB3OnlinePlayersMenuPage::PollMutePrompt()
             else
                 g_sfx.Play(0, 0xB701A7E2A9E00000ui64, 0.4f, 1.0f, false, 0.0f);
         }
-        g_buddyClient.m_muteDone = (BuddyDoneT)LobbyPromptCb0;
+        g_buddyClient.m_muteDone = (BuddyDoneT)LobbyMuteDone;
         g_buddyClient.m_muteUser = this;
         int error = BuddyTranslateError(
             BuddyApiMute(g_buddyClient.m_ref, m_name, BuddyMuteCallback, &g_buddyClient));
@@ -665,75 +665,75 @@ extern "C" int BuddyRosterHasMessage(BuddyRosterT *entry);     // 0x211460 (its 
 struct CFont;
 
 // One axis entry of the table (a row or a column): the two extents and a flag (0xC bytes).
-struct SOnlineAxis3AC0F0
+struct SPersonaTableAxis
 {
     float a, b;
     bool  flag;
 };
 // One cell: the two draw callbacks and their context (0xC bytes; a row is four of them).
-struct SOnlineCell3AC0F0
+struct SPersonaTableCell
 {
     void (*draw)();
     void (*drawText)();
     void *data;
 };
 // The table's records, laid over the screen (CB3OnlinePlayersMenuPage keeps them as padding in m_18).
-struct SOnlineCellRow3AC0F0             // a row of the grid: four cells (0x30 bytes)
+struct SPersonaTableCellRow             // a row of the grid: four cells (0x30 bytes)
 {
-    SOnlineCell3AC0F0 m_col[4];
-    SOnlineCell3AC0F0 &operator[](int i) { return m_col[i]; }
+    SPersonaTableCell m_col[4];
+    SPersonaTableCell &operator[](int i) { return m_col[i]; }
 };
-struct SOnlineTextRec3AC0F0             // 0x50 bytes: the label's sprite record
+struct SPersonaTableText             // 0x50 bytes: the label's sprite record
 {
-    char        m_00[0x20];
+    char        m_pad00[0x20];
     CVec4       colour;                 // +0x20
     CVec2       pivot;                  // +0x30
-    char        m_38[8];
+    char        m_pad38[8];
     float       height;                 // +0x40
     CFont      *font;                   // +0x44
     const UTF16 *text;                  // +0x48
     int         m_style;                   // +0x4C
 };
-struct SOnlineIconRec3AC0F0             // 0x40 bytes: an icon's sprite record
+struct SPersonaTableIcon             // 0x40 bytes: an icon's sprite record
 {
     CVec4       colour;                 // +0x00
     CVec2       size;                   // +0x10
     CVec2       pivot;                  // +0x18
     CFeUVRect   uv;                     // +0x20
     int         texture;                // +0x30
-    char        m_34[0xC];
+    char        m_pad34[0xC];
 };
-struct SOnlineTable3AC0F0               // the screen up to +0xD48 (16-aligned for the CVec4 colours)
+struct SPersonaTable               // the screen up to +0xD48 (16-aligned for the CVec4 colours)
 {
-    char        m_00[0x18];
+    char        m_pad00[0x18];
     CVec2       m_extent;               // +0x18
     int         m_rowCount;             // +0x20
     int         m_colCount;             // +0x24
-    SOnlineAxis3AC0F0 *m_rowAxis;       // +0x28
-    SOnlineAxis3AC0F0 *m_colAxis;       // +0x2C
-    SOnlineCell3AC0F0 *m_cellTable;     // +0x30
+    SPersonaTableAxis *m_rowAxis;       // +0x28
+    SPersonaTableAxis *m_colAxis;       // +0x2C
+    SPersonaTableCell *m_cellTable;     // +0x30
     UTF16      *m_textBuffer;           // +0x34 (the 0xD44 buffer)
-    SOnlineAxis3AC0F0 m_rows[11];       // +0x38
-    SOnlineAxis3AC0F0 m_cols[4];        // +0xBC
-    SOnlineCellRow3AC0F0 m_cells[11];   // +0xEC
-    SOnlineTextRec3AC0F0 m_labelA[10];  // +0x300 the persona names
-    SOnlineTextRec3AC0F0 m_title;       // +0x620
-    SOnlineTextRec3AC0F0 m_labelB[10];  // +0x670 the second column of text
-    SOnlineTextRec3AC0F0 m_caption;     // +0x990
-    SOnlineIconRec3AC0F0 m_icons[10];   // +0x9E0
-    SOnlineIconRec3AC0F0 m_arrow;       // +0xC60
-    char        m_ca0[0xCF4 - 0xCA0];
+    SPersonaTableAxis m_rows[11];       // +0x38
+    SPersonaTableAxis m_cols[4];        // +0xBC
+    SPersonaTableCellRow m_cells[11];   // +0xEC
+    SPersonaTableText m_labelA[10];  // +0x300 the persona names
+    SPersonaTableText m_title;       // +0x620
+    SPersonaTableText m_labelB[10];  // +0x670 the second column of text
+    SPersonaTableText m_caption;     // +0x990
+    SPersonaTableIcon m_icons[10];   // +0x9E0
+    SPersonaTableIcon m_arrow;       // +0xC60
+    char        m_padCA0[0xCF4 - 0xCA0];
     UTF16      *m_names[10];            // +0xCF4
     UTF16      *m_extra[10];            // +0xD1C
     UTF16      *m_workText;                  // +0xD44
 };
-typedef char CheckOffset_SOnlineTable3AC0F0_cells[offsetof(SOnlineTable3AC0F0, m_cells) == 0xEC ? 1 : -1];
-typedef char CheckOffset_SOnlineTable3AC0F0_labelA[offsetof(SOnlineTable3AC0F0, m_labelA) == 0x300 ? 1 : -1];
-typedef char CheckOffset_SOnlineTable3AC0F0_names[offsetof(SOnlineTable3AC0F0, m_names) == 0xCF4 ? 1 : -1];
-typedef char CheckOffset_SOnlineTable3AC0F0_d44[offsetof(SOnlineTable3AC0F0, m_workText) == 0xD44 ? 1 : -1];
+typedef char CheckOffset_SPersonaTable_cells[offsetof(SPersonaTable, m_cells) == 0xEC ? 1 : -1];
+typedef char CheckOffset_SPersonaTable_labelA[offsetof(SPersonaTable, m_labelA) == 0x300 ? 1 : -1];
+typedef char CheckOffset_SPersonaTable_names[offsetof(SPersonaTable, m_names) == 0xCF4 ? 1 : -1];
+typedef char CheckOffset_SPersonaTable_workText[offsetof(SPersonaTable, m_workText) == 0xD44 ? 1 : -1];
 // Whether the named player was asked to be a friend. Returns 0, or 5 when the library does not know the player (as
 // CBuddyClient::IsMuted, 0x1BDD50).
-static __forceinline int FriendIsBlocked3AC0F0(const char *name, bool *out)
+static __forceinline int WasAskedAsFriend(const char *name, bool *out)
 {
     BuddyRosterT *entry = BuddyApiFind(g_buddyClient.m_ref, name);
     if (entry == 0) {
@@ -750,7 +750,7 @@ static __forceinline int FriendIsBlocked3AC0F0(const char *name, bool *out)
 // ONLY-MATCHING: the order of the statements and the form of the tests must stay.
 void CB3OnlinePlayersMenuPage::LayoutTable()
 {
-    SOnlineTable3AC0F0 *t = (SOnlineTable3AC0F0 *)this;
+    SPersonaTable *t = (SPersonaTable *)this;
     t->m_rowAxis = t->m_rows;
     t->m_colAxis = t->m_cols;
     t->m_cellTable = &t->m_cells[0][0];
@@ -877,7 +877,7 @@ void CB3OnlinePlayersMenuPage::LayoutTable()
             } else if (col == 0) {
                 bool blocked = false;
                 if (g_buddyClient.m_connected && row - 1 < g_numFriends)
-                    FriendIsBlocked3AC0F0(g_recentPlayers.names[(unsigned char)(row - 1)], &blocked);
+                    WasAskedAsFriend(g_recentPlayers.names[(unsigned char)(row - 1)], &blocked);
                 if (!blocked) {
                     t->m_cells[row].m_col[col].draw = 0;
                     t->m_cells[row].m_col[col].drawText = 0;

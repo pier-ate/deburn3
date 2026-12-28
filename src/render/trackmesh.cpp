@@ -161,7 +161,7 @@ void CLightVolume::SetType(int *t)
 {
     SLightTypeA *ty = (SLightTypeA *)t;
     type = t;
-    const CVec4 &env = *(const CVec4 *)((char *)&g_environment + 0x60);
+    const CVec4 &env = g_environment.m_lightColour;
     switch (*t) {
     case 7: {
         CVec4 vc, pc;
@@ -434,7 +434,7 @@ void CLightVolume::SetTypeB(int *typeRecord)
         g_2dBoundTexture = NULL;
         return;
     case 10: {
-        CVec4 envColor = *(const CVec4 *)((char *)&g_environment + 0x60);
+        CVec4 envColor = g_environment.m_lightColour;
         CVec4 psConst;
         psConst.x = envColor.x;
         psConst.y = envColor.y;

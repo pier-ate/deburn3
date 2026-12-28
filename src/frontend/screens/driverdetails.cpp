@@ -361,7 +361,7 @@ struct SGoalCell                        // 0x30 bytes
 {
     float          colour[4];           // +0x00 (a CVec4 stored through a cast: the screen is only 4-aligned here)
     float          pivot[2];            // +0x10
-    char           m_18[8];
+    char           m_pad18[8];
     float          scale;               // +0x20
     CFont         *font;                // +0x24
     const UTF16   *text;                // +0x28
@@ -369,7 +369,7 @@ struct SGoalCell                        // 0x30 bytes
 };
 struct SGoalRow                         // 0x50 bytes
 {
-    char           m_00[0x20];
+    char           m_pad00[0x20];
     SGoalCell      cell;                // +0x20
 };
 struct SGoalColumn { float x; float y; bool flag; };       // 0xC bytes
@@ -383,7 +383,7 @@ struct SGoalScreenView
     char           m_pad478[0x480 - 0x478];
     SGoalRow       descRows[5];         // +0x480
     int            workText;               // +0x610
-    int            m_614;
+    int            m_pad614;
     float          gridExtent[2];            // +0x618 (a CVec2)
     int            gridRows;               // +0x620 rows shown
     int            gridCols;               // +0x624

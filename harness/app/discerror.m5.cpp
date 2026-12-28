@@ -28,7 +28,7 @@ CFileDevice *g_defaultDevice;           // 0x004A1EAC
 CFileDevice *g_driveDevices[2];         // 0x0049C108
 char         g_driveNames[2][5];        // 0x0049C110
 unsigned int g_numDrives;               // 0x004A1EA4
-#define g_411DC0 IN_OBJECT(g_soundMgr, 0x6ab0, char **)  // 0x00411DC0
+#define g_dspEffects IN_OBJECT(g_soundMgr, 0x6ab0, char **)  // 0x00411DC0
 
 // 0x1B3D60 CDvdDevice::Init (this=EAX, three stack args, ret 0xC)
 void CDvdDevice::Init(unsigned int numFiles, CDvdFile *files, const char *drive)

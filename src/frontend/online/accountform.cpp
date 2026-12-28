@@ -54,7 +54,7 @@ extern const float krItemTextCentreX[9];  // 0x00572104 the scale per item type
 // The form's fields.
 struct SEaFormView
 {
-    char           m_00[4];
+    char           m_pad00[4];
     char           confirm[0x20];       // +0x04
     SMenuBody      body[7];             // +0x24 the menu bodies handed to CB3VOptionsSelectComponent::OpenList
     unsigned short *text[4];            // +0xB0 name, password, confirmation, e-mail (UTF-16)
@@ -163,8 +163,8 @@ bool __stdcall EaFormShow(CB3CreateAccount1MenuPage *screen, bool flag)
     s->text[2][i] = 0;
     Utf8ToUnicode(s->account->email, s->text[3], 0x40);
     SMenuHeader *header = (SMenuHeader *)&s->count;
-    header->count = 0;
-    header->columns = 7;
+    header->row = 0;
+    header->numRows = 7;
     FillBody(&s->body[0], g_textBank->strings[0x3CE], s->text[0], 1, 2, 0);
     FillBody(&s->body[1], g_textBank->strings[0x3CF], s->text[1], 1, 2, 0);
     FillBody(&s->body[2], g_textBank->strings[0x3D0], s->text[2], 1, 2, 0);
@@ -333,12 +333,12 @@ void CB3CreateAccount1MenuPage::Update()
             g_sfx.PlayKbSelect();
             return;
         }
-        if (g_game.input.MenuPressed12(0)) {
+        if (g_game.input.MenuPressedLeftTrigger(0)) {
             w.SelectShift();
             g_sfx.PlayKbSelect();
             return;
         }
-        if (g_game.input.MenuPressed13(0)) {
+        if (g_game.input.MenuPressedRightTrigger(0)) {
             g_sfx.PlayKbSelect();
             w.SelectCapsLock();
             return;

@@ -107,7 +107,7 @@ static __forceinline CFeSpriteDef *NewRowSprite(int parent, int layer)
 {
     CFeTexDict &dict = g_feFade.m_texDict;  // must be a reference, here and in NewSprite
     CFeSpriteDef *spr = (CFeSpriteDef *)(TakeLayerBlock(&dict.m_layers[layer]) + 1);
-    *(int *)spr->m_38 = parent;
+    *(int *)spr->nodeBytes = parent;
     return spr;
 }
 
@@ -115,7 +115,7 @@ static __forceinline CFeSpriteDef *NewSprite(int parent, int layer)
 {
     CFeTexDict &dict = g_feFade.m_texDict;
     CFeSpriteDef *spr = (CFeSpriteDef *)(TakeListBlock(&dict.m_layers[layer].blocks) + 1);
-    *(int *)spr->m_38 = parent;
+    *(int *)spr->nodeBytes = parent;
     return spr;
 }
 
@@ -393,12 +393,12 @@ void CB3OnlineDupNameMenuPage::Update()
             g_sfx.PlayKbSelect();
             return;
         }
-        if (g_game.input.MenuPressed12(0)) {
+        if (g_game.input.MenuPressedLeftTrigger(0)) {
             w.SelectShift();
             g_sfx.PlayKbSelect();
             return;
         }
-        if (g_game.input.MenuPressed13(0)) {
+        if (g_game.input.MenuPressedRightTrigger(0)) {
             g_sfx.PlayKbSelect();
             w.SelectCapsLock();
             return;

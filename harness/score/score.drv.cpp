@@ -90,7 +90,7 @@ PIN_FUNC(HandleNonFatalCollision);
 
 // ---- p107_score ----
 #include "app/racetask.h"
-#define g_64B30C IN_OBJECT(g_world, 0x3c90c, bool *)  // 0x0064B30C
+#define g_snapshotReplaying IN_OBJECT(g_world, 0x3c90c, bool *)  // 0x0064B30C
 extern int g_positionPoints[];
 void ProgressReplayHook(CRaceProgress *p);
 void __stdcall ScorePositionAwards(CRaceProgress *p);
@@ -98,7 +98,7 @@ void HandleCrashReset(CRaceProgress *p);
 void ScoreWindowAwards(CRaceProgress *p);
 bool __fastcall RaceProgressAhead(const CRaceProgress *b, const CRaceProgress *a);
 bool ConfirmGrinding(CRacer *a, CRacer *b);
-void *volatile harness_escape_p107[] = { &g_session, &g_64B30C, &g_currentEvent, g_positionPoints };
+void *volatile harness_escape_p107[] = { &g_session, &g_snapshotReplaying, &g_currentEvent, g_positionPoints };
 
 // ---- p113_score ----
 extern float g_grindBoostRate;         // 0x3F75CC (p131; below g_frameTime like the original)
@@ -219,9 +219,9 @@ extern float g_nearTrafficMargin;       // defined in score.p510.cpp
 #define g_nearTraffic IN_OBJECT(g_world, 0x3b08e, unsigned char (*)[6][8])  // 0x00649A8E
 #define g_numNearTraffic IN_OBJECT(g_world, 0x3b13c, unsigned char (*)[6])  // 0x00649B3C
 #define g_nearTrafficLists IN_OBJECT(g_world, 0x3c910, unsigned char (*)[0x70])  // 0x0064B310
-#define g_mvpFlowCars731E90 IN_OBJECT(g_world, 0x123490, char *(*)[256])  // 0x00731E90
+#define g_trafficCarsById IN_OBJECT(g_world, 0x123490, char *(*)[256])  // 0x00731E90
 void *volatile harness_escape_nm[] = { &g_nearMissChainTime, g_nearTraffic, g_numNearTraffic, g_nearTrafficLists,
-                                       g_mvpFlowCars731E90, &g_nearTrafficMargin };
+                                       g_trafficCarsById, &g_nearTrafficMargin };
 struct CB3TrafficVehicle;
 bool DetectNormalNearMiss(CRaceProgress *p, CB3TrafficVehicle *tc);   // 0x195DD0 (progress=EAX, traffic driver=ECX)
 void DetectAndScoreNearMiss(CRaceProgress *p);       // 0x194EE0 (progress=ESI)

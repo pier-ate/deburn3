@@ -47,16 +47,16 @@ int RwSoundGetPosition(void *h);
 PIN_FUNC(RwSoundGetGain); PIN_FUNC(RwSoundSetPosition); PIN_FUNC(RwSoundGetPosition);
 PIN_FUNC(RwSoundDetachHandle); PIN_FUNC(RwSoundHandleBusy); PIN_FUNC(AudioSetListenerMode);
 
-void CAudioListener::Slot0() { g_sink = 1; }
+void CAudioListener::Update() { g_sink = 1; }
 void CAudioListener::Init(int i) { g_sink = i; }
 
 // --- p4_cg1 stand-ins ---
 static int g_cs1, g_cs2, g_cs3, g_cs5, g_cs6, g_cs7;
 extern "C" void RwAudioFree(void *h, int a, int b) { g_esc = h; g_sink = a + b; g_fp(); }
 PIN_FUNC(RwAudioFree);
-extern "C" void RwStreamCmd_1F9310(int handle, int arg) { g_cs5 = handle + arg; g_fp(); }
+extern "C" void RwaStreamSetLooped(int handle, int arg) { g_cs5 = handle + arg; g_fp(); }
 extern "C" void RwStreamSetState(int handle, int state) { g_cs6 = handle - state; g_fp(); g_cs6 = 5; }
-PIN_FUNC(RwStreamCmd_1F9310);
+PIN_FUNC(RwaStreamSetLooped);
 PIN_FUNC(RwStreamSetState);
 // 0x1CA270 CListenerSet::Find is not pinned (esc659): as a member LTCG gives the game's pos=ECX, this=EDX by itself.
 // p96_aud: out-of-LTCG stream calls (0x1CBA60 / 0x1CBBC0 now live in src).
@@ -65,9 +65,9 @@ extern float g_engineVolumeScale;
 extern "C" void RwStreamSetVoiceLevel(int h, SRwVoiceLevel *q) { g_cs3 = h; g_esc = q; g_fp(); }
 extern "C" void RwStreamSetVolume(int h, float v) { g_cs3 = h; g_cs3 = (int)v; g_fp(); }
 extern "C" void RwStreamRequest(int h, SRwStreamRequest *r) { g_cs3 = h; g_esc = r; g_esc = r->query; g_fp(); }
-extern "C" int Rw20C280(int v) { g_cs3 = v; g_fp(); return g_cs3; }
-extern "C" int Rw1FA7D0(int a, int b) { g_cs3 = a; g_cs3 = b; g_fp(); return g_cs3; }
-PIN_FUNC(RwStreamSetVoiceLevel); PIN_FUNC(RwStreamSetVolume); PIN_FUNC(RwStreamRequest); PIN_FUNC(Rw20C280); PIN_FUNC(Rw1FA7D0);
+extern "C" int RwaVoiceGetWave(int v) { g_cs3 = v; g_fp(); return g_cs3; }
+extern "C" int RwaWaveGetSamplesFromBytes(int a, int b) { g_cs3 = a; g_cs3 = b; g_fp(); return g_cs3; }
+PIN_FUNC(RwStreamSetVoiceLevel); PIN_FUNC(RwStreamSetVolume); PIN_FUNC(RwStreamRequest); PIN_FUNC(RwaVoiceGetWave); PIN_FUNC(RwaWaveGetSamplesFromBytes);
 // 0x1CB2D0: obj=ESI (used twice after the call, never written).
 extern "C" int __cdecl sprintf(char *buf, const char *fmt, ...) { g_esc = buf; g_esc = (void *)fmt; g_fp(); buf[0] = 0; return g_sink; }
 PIN_FUNC(sprintf);
@@ -183,15 +183,15 @@ void *volatile harness_escape2[] = {&g_bank, &g_hooks, &g_memHookOwner, &g_onlin
 static int g_cs11;
 extern "C" void RwSoundSetFrequency(int h, float hz) { g_cs11 = h; g_cs11 = (int)hz; g_fp(); }
 extern "C" void RwDspSetValueF(int h, float v) { g_cs11 = h + (int)v; g_fp(); }
-extern "C" int Rw1FAFA0(int a, int b, int c, int d, int e) { g_cs11 = a + b + c + d + e; g_fp(); return g_cs11; }
-extern "C" int Rw1F6370(int a, int b) { g_cs11 = a + b; g_fp(); return g_cs11; }
-extern "C" int Rw1F63B0(int o, int a, int b) { g_cs11 = o + a + b; g_fp(); return g_cs11; }
-extern "C" int Rw1F5AA0(int o) { g_cs11 = o; g_fp(); return g_cs11; }
-extern "C" void Rw1FB1A0(int a, int b) { g_cs11 = a - b; g_fp(); }
+extern "C" int RwaSoundCreate(int a, int b, int c, int d, int e) { g_cs11 = a + b + c + d + e; g_fp(); return g_cs11; }
+extern "C" int RwaMixDescCreate(int a, int b) { g_cs11 = a + b; g_fp(); return g_cs11; }
+extern "C" int RwaMixDescAddEntry(int o, int a, int b) { g_cs11 = o + a + b; g_fp(); return g_cs11; }
+extern "C" int RwaMixLevelsCreate(int o) { g_cs11 = o; g_fp(); return g_cs11; }
+extern "C" void RwaSoundSetMixLevels(int a, int b) { g_cs11 = a - b; g_fp(); }
 extern "C" char *strncpy(char *d, const char *s, size_t n) { g_esc = d; g_esc = (void *)s; g_fp(); d[0] = s[n]; return d; }
 PIN_FUNC(strncpy);
-PIN_FUNC(RwSoundSetFrequency); PIN_FUNC(RwDspSetValueF); PIN_FUNC(Rw1FAFA0); PIN_FUNC(Rw1F6370);
-PIN_FUNC(Rw1F63B0); PIN_FUNC(Rw1F5AA0); PIN_FUNC(Rw1FB1A0);
+PIN_FUNC(RwSoundSetFrequency); PIN_FUNC(RwDspSetValueF); PIN_FUNC(RwaSoundCreate); PIN_FUNC(RwaMixDescCreate);
+PIN_FUNC(RwaMixDescAddEntry); PIN_FUNC(RwaMixLevelsCreate); PIN_FUNC(RwaSoundSetMixLevels);
 CPlayerChannel g_chan;
 CPoolVoice g_poolv;
 void *volatile harness_escape3[] = {&g_chan, &g_poolv};
@@ -200,9 +200,9 @@ void *volatile harness_escape3[] = {&g_chan, &g_poolv};
 #include "cg1/memstream.h"
 static int g_cs10;
 static float g_mix[4];
-extern "C" void Rw20C2D0(void *obj, int arg) { g_esc = obj; g_cs10 = arg; g_fp(); }
-extern "C" void Rw1F9350(int handle, int arg) { g_cs10 = handle + arg; g_fp(); }
-PIN_FUNC(Rw20C2D0); PIN_FUNC(Rw1F9350);
+extern "C" void RwaVoiceSetMixLevels(void *obj, int arg) { g_esc = obj; g_cs10 = arg; g_fp(); }
+extern "C" void RwaStreamOpen(int handle, int arg) { g_cs10 = handle + arg; g_fp(); }
+PIN_FUNC(RwaVoiceSetMixLevels); PIN_FUNC(RwaStreamOpen);
 // 0x1CE0B0 (this=EBX) / 0x1CE1B0 (this=EBX, ret 4).
 void CAudioStreamPool::Update()
 {
@@ -276,20 +276,20 @@ __declspec(noinline) void CPool::Init(int size, int align, int count, const void
     m_count = count;
     m_stride = stride;
 }
-extern "C" int Rw1F9050(int a, int b, int c, int d, int e) { g_cs11 = a + b + c + d + e; g_fp(); return g_cs11; }
-PIN_FUNC(Rw1F9050);
+extern "C" int RwaStreamCreate(int a, int b, int c, int d, int e) { g_cs11 = a + b + c + d + e; g_fp(); return g_cs11; }
+PIN_FUNC(RwaStreamCreate);
 static void *PoolAlloc(int size, int flags) { g_cs3 = size + flags; g_fp(); return g_esc; }
 void *(*g_onlineAlloc)(int size, int flags) = PoolAlloc;
 // p316_cg1: RenderWare handle calls of PlaceVoice (0x1CA9A0) / StartChannel (0x1CAE30), outside LTCG.
 extern int g_channelSerial;                                   // 0x4A1EE8
 static float g_cs12;
 extern "C" void RwSoundSetVelocity(int h, const float *v) { g_cs11 = h; g_esc = (void *)v; g_cs12 = v[0] + v[2]; g_fp(); }
-extern "C" void Rw20BC40(int h, float v) { g_cs11 = h; g_cs12 = v; g_fp(); }
-extern "C" void Rw20BC60(int h, float v) { g_cs12 = v; g_cs11 = h; g_fp(); }   // body differs from Rw20BC40's so the link doesn't fold them
+extern "C" void RwaVoiceSetMinDistance(int h, float v) { g_cs11 = h; g_cs12 = v; g_fp(); }
+extern "C" void RwaVoiceSetMaxDistance(int h, float v) { g_cs12 = v; g_cs11 = h; g_fp(); }   // body differs from RwaVoiceSetMinDistance's so the link doesn't fold them
 extern "C" void RwSoundSetPan(int h, float v);
 extern "C" void RwSoundSetLooped(int h, int v);
 extern "C" void RwDspSetPosition(int h, const CVec3f *pos) { g_cs11 = h; g_esc = (void *)pos; g_cs12 = pos->x; g_fp(); }
-PIN_FUNC(RwSoundSetVelocity); PIN_FUNC(Rw20BC40); PIN_FUNC(Rw20BC60); PIN_FUNC(RwSoundSetPan); PIN_FUNC(RwSoundSetLooped); PIN_FUNC(RwDspSetPosition);
+PIN_FUNC(RwSoundSetVelocity); PIN_FUNC(RwaVoiceSetMinDistance); PIN_FUNC(RwaVoiceSetMaxDistance); PIN_FUNC(RwSoundSetPan); PIN_FUNC(RwSoundSetLooped); PIN_FUNC(RwDspSetPosition);
 // 0x14B6A8 (in 0x14B600): name=ESI, the rest pushed; kept out of HarnessEntry's busy frame.
 static __declspec(noinline) int CallSoundPath()
 {
@@ -392,19 +392,19 @@ extern "C" __declspec(dllexport) int HarnessEntry(int which, int a, int b, float
 // p154_aud: LoadChannelLayer's callees (0x1CA820 itself is in the source under test).
 const unsigned char kRwGuid36EA4C[16] = {0x46, 0x37, 0xdc, 0x61, 0x48, 0x5c, 0x00, 0x4d};
 extern int g_audio3F7B90;
-extern "C" int Rw1F8B10(int a, const void *guid, int b) { g_esc = (void *)guid; g_sink = a + b; g_fp(); return g_sink; }
-extern "C" void Rw1F8580(int a, unsigned int *out) { g_esc = out; g_sink = a; g_fp(); *out = g_sink; }
-extern "C" int Rw20B450(int p, void *block, int a, int b, int c) { g_esc = block; g_sink = p + a + b + c; g_fp(); return g_sink; }
-PIN_FUNC(Rw1F8B10); PIN_FUNC(Rw1F8580); PIN_FUNC(Rw20B450);
+extern "C" int RwaClassFindByUUID(int a, const void *guid, int b) { g_esc = (void *)guid; g_sink = a + b; g_fp(); return g_sink; }
+extern "C" void RwaClassInitParams(int a, unsigned int *out) { g_esc = out; g_sink = a; g_fp(); *out = g_sink; }
+extern "C" int RwaVoiceCreate(int p, void *block, int a, int b, int c) { g_esc = block; g_sink = p + a + b + c; g_fp(); return g_sink; }
+PIN_FUNC(RwaClassFindByUUID); PIN_FUNC(RwaClassInitParams); PIN_FUNC(RwaVoiceCreate);
 void *volatile harness_escape_cl[] = {&g_audio3F7B90};
 
 // p137_aud: InitEngine (0x1CA350) callees and globals.
 extern int g_audio3F7B8C;  extern int g_audio3F7B88;  extern int g_audio3F7B84;
 // AudioCreateListenerObj / AudioAttachEffects: harness/cg1/audio/audioengine.listener.nogl.cpp (outside LTCG).
-extern "C" void Rw1FBE70(void *effects, void *handles, int count) { g_esc = effects; g_esc = handles; g_cs1 = count; g_fp(); }
-PIN_FUNC(Rw1FBE70);
+extern "C" void RwaSoundManagerSetVoices(void *effects, void *handles, int count) { g_esc = effects; g_esc = handles; g_cs1 = count; g_fp(); }
+PIN_FUNC(RwaSoundManagerSetVoices);
 // m15: CSoundBankList::Init 0x1C9B30 is the real body (src); its callees.
-extern int g_3F7B80;   // RwAudioFunc_1F6C40 is in audioengine.rwaudio.nogl.cpp (outside LTCG)
+extern int g_3F7B80;   // RwaWaveDictReadCreate is in audioengine.rwaudio.nogl.cpp (outside LTCG)
 void WINAPI GetSystemTime(SYSTEMTIME *t) { g_esc = t; t->wDay = (WORD)g_sink; t->wHour = (WORD)g_sink; t->wMinute = (WORD)g_sink; t->wSecond = (WORD)g_sink; g_fp(); }
 PIN_FUNC(GetSystemTime);
 // 0x1CE050: size=EAX, count=ECX, this/device/buffers on the stack (ret 0xC).

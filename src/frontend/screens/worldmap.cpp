@@ -264,7 +264,7 @@ void CB3CrashNavPage::Update()
             PlayFeBackSound();
             return;
         }
-        if (g_game.input.MenuPressed10(0)) {
+        if (g_game.input.MenuPressedY(0)) {
             g_sfx.PlayBack();
             g_feFade.m_result = 0x49;
             g_feFade.m_startFlag = false;
@@ -337,7 +337,7 @@ void CB3CrashNavPage::Update()
         if (g_game.input.MenuAccept(0)) {
             if ((CurrentStateId(&g_menuFlow) == kMenuStateMyBurnoutRecords || CurrentStateId(&g_menuFlow) == kMenuStateOnlineRankings) &&
                 !g_widgetMgr.m_satNav.m_isCrashJunction) {
-                g_frontEnd.m_232 = false;       // 0x004D423A
+                g_frontEnd.m_worldMapMoving = false;       // 0x004D423A
                 g_feFade.m_result = 0;
                 g_feFade.m_startFlag = false;
                 g_feFade.m_timer = g_feFadeDuration;
@@ -391,7 +391,7 @@ void CB3CrashNavPage::Update()
                 g_sfx.PlayIconHilite();
             return;
         }
-        if (g_game.input.MenuPressed10(0)) {
+        if (g_game.input.MenuPressedY(0)) {
             g_sfx.PlayBack();
             g_feFade.m_result = 0x49;
             g_feFade.m_startFlag = false;
@@ -445,7 +445,7 @@ void CB3CrashNavPage::Update()
             g_widgetMgr.m_prompts.SetPrompts(0x800000105ULL, 3);
             return;
         }
-        if (g_game.input.MenuPressed10(0)) {
+        if (g_game.input.MenuPressedY(0)) {
             g_sfx.PlayBack();
             g_feFade.m_result = 0x49;
             g_feFade.m_startFlag = false;
@@ -504,7 +504,7 @@ void CB3CrashNavPage::Update()
             g_feFade.m_result = 3;
             goto backTail;
         }
-        if (g_game.input.MenuPressed10(0)) {
+        if (g_game.input.MenuPressedY(0)) {
             g_sfx.PlayBack();
             goto backCode49;
         }
@@ -582,13 +582,13 @@ void CB3CrashNavPage::Update()
             if ((CurrentStateId(&g_menuFlow) == kMenuStateMyBurnoutRecords || CurrentStateId(&g_menuFlow) == kMenuStateOnlineRankings) &&
                 !g_widgetMgr.m_satNav.m_isCrashJunction) {
                 g_feFade.m_pad = g_game.input.acceptPad;
-                g_frontEnd.m_232 = false;       // 0x004D423A
+                g_frontEnd.m_worldMapMoving = false;       // 0x004D423A
                 g_feFade.m_result = 0;
                 g_feFade.m_startFlag = false;
                 g_feFade.m_timer = g_feFadeDuration;
                 g_feFade.m_phase = 3;
                 if (g_sfx.m_started) {
-                    g_frontEnd.m_232 = false;   // 0x004D423A
+                    g_frontEnd.m_worldMapMoving = false;   // 0x004D423A
                     g_feFade.m_timer = g_feFadeDuration;
                     g_feFade.m_phase = 3;
                     g_feFade.m_result = 0;
@@ -647,7 +647,7 @@ void CB3CrashNavPage::Update()
                 g_sfx.PlayIconHilite();
             return;
         }
-        if (!g_game.input.MenuPressed10(0))
+        if (!g_game.input.MenuPressedY(0))
             return;
         g_sfx.PlayBack();
     backCode49:
@@ -732,7 +732,7 @@ void CB3CrashNavPage::Update()
             g_widgetMgr.m_prompts.SetPrompts(0x800000105ULL, 3);
             return;
         }
-        if (!g_game.input.MenuPressed10(0))
+        if (!g_game.input.MenuPressedY(0))
             return;
         g_sfx.PlayBack();
         goto backCode49;

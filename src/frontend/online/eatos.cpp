@@ -85,7 +85,7 @@ static const int s_dayIds[2] = { 0x3df, 0x3e0 };
 // Layout of the date-of-birth screen (CB3CreateAccount2MenuPage) as 0x8F080 fills it.
 struct SEaDobView
 {
-    char           m_00[4];
+    char           m_pad00[4];
     SMenuBody      body[9];             // +0x04 the menu bodies handed to CB3VOptionsSelectComponent::OpenList
     unsigned short count;               // +0xB8 (header)
     unsigned short columns;             // +0xBA
@@ -94,13 +94,13 @@ struct SEaDobView
     unsigned short maxDay;              // +0xC2
     unsigned short minYear;             // +0xC4
     unsigned short maxYear;             // +0xC6
-    char           m_c8[4];
+    char           m_padC8[4];
     int            m_termsUtf8;                // +0xCC
     unsigned short *typed;              // +0xD0
     int            m_termsText;                // +0xD4
-    char           m_d8[4];
+    char           m_padD8[4];
     char           state;               // +0xDC
-    char           m_dd[7];
+    char           m_padDD[7];
     char           country;             // +0xE4
     char           language;            // +0xE5
     char           m_termsArrived;                // +0xE6
@@ -226,7 +226,7 @@ bool __stdcall EaDobShow(CB3CreateAccount2MenuPage *screen)
 // Layout of the date-of-birth screen (CB3CreateAccount2MenuPage) as Update uses it.
 struct SEaDobScreen
 {
-    char           m_00[4];
+    char           m_pad00[4];
     SMenuBody      body[9];             // +0x04 the menu bodies (COption records)
     CFeListPos     list;                // +0xB8 cursor position and entry count (the menu header)
     SEaAccount    *account;               // +0xBC
@@ -238,10 +238,10 @@ struct SEaDobScreen
     char          *m_termsUtf8;                // +0xCC the downloaded text (UTF-8)
     unsigned short *typed;              // +0xD0
     unsigned short *wide;               // +0xD4 the downloaded text (UTF-16)
-    char           m_d8[4];
+    char           m_padD8[4];
     char           state;               // +0xDC
     char           m_dd;                // +0xDD
-    char           m_de[6];
+    char           m_padDE[6];
     char           country;             // +0xE4
     char           language;            // +0xE5
     char           m_termsArrived;                // +0xE6 the terms download has arrived
@@ -665,12 +665,12 @@ void CB3CreateAccount2MenuPage::Update()
             g_sfx.PlayKbSelect();
             return;
         }
-        if (g_game.input.MenuPressed12(0)) {
+        if (g_game.input.MenuPressedLeftTrigger(0)) {
             w.SelectShift();
             g_sfx.PlayKbSelect();
             return;
         }
-        if (g_game.input.MenuPressed13(0)) {
+        if (g_game.input.MenuPressedRightTrigger(0)) {
             g_sfx.PlayKbSelect();
             w.SelectCapsLock();
             return;

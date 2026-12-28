@@ -63,8 +63,8 @@ bool CB3OnlineOptimatchOptionsPage::Prepare(const SLobbyFilter *filter)
     g_widgetMgr.m_background.Open(0);
     g_widgetMgr.m_prompts.Prepare(0x10000000041ULL, 0);
     g_widgetMgr.m_promptBar.Refresh();
-    view->m_header.count = 0;
-    view->m_header.columns = 3;
+    view->m_header.row = 0;
+    view->m_header.numRows = 3;
     SMenuBody *body = &view->m_body[0];
     body->title = g_textBank->strings[697];
     body->items = (void *)kRowChoices0;
@@ -131,7 +131,7 @@ void CB3OnlineOptimatchOptionsPage::Update()
         }
         return;
     }
-    if (g_game.input.MenuPressed10(0)) {
+    if (g_game.input.MenuPressedY(0)) {
         g_feFade.m_result = 0x24;
         g_feFade.m_startFlag = false;
         g_feFade.m_timer = g_feFadeDuration;
@@ -166,7 +166,7 @@ void CB3OnlineOptimatchOptionsPage::UpdateScroll()
     CScreenView0B8 *view = (CScreenView0B8 *)this;
     int *value;
     int count;
-    switch (view->m_header.count) {
+    switch (view->m_header.row) {
     case 0:
         value = &view->m_gameMode;
         count = 6;
@@ -201,8 +201,8 @@ void CB3OnlineOptimatchOptionsPage::UpdateScroll()
     }
     int now = *value;
     if (now != old) {
-        unsigned char type = g_widgetMgr.m_vOptionsSelect.Items()[view->m_header.count].type;
+        unsigned char type = g_widgetMgr.m_vOptionsSelect.Items()[view->m_header.row].type;
         if (type != 0 && type != 6)
-            g_widgetMgr.m_vOptionsSelect.SetItem(view->m_header.count, now, krItemTextCentreX[type]);
+            g_widgetMgr.m_vOptionsSelect.SetItem(view->m_header.row, now, krItemTextCentreX[type]);
     }
 }

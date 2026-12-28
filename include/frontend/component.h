@@ -1,10 +1,8 @@
-// C_vt_003A9AEC: the vtable name the front end uses for CChildGroup (0x50 bytes, vtable 0x3A9AEC, methods 0x1C8720-0x1C8850), which is embedded
-// in g_game (+0x2D2C0), the per-player objects, the car view and g_widgetMgr (+0x60E0).
+// CChildGroup (0x50 bytes, vtable 0x3A9AEC, methods 0x1C8720-0x1C8850) for the front end: it is embedded in g_game (+0x2D2C0), the
+// per-player objects, the car view and g_widgetMgr (+0x60E0).
 #ifndef FRONTEND_COMPONENT_H
 #define FRONTEND_COMPONENT_H
 
 #include "cg1/childgroup.h"
-
-typedef CChildGroup C_vt_003A9AEC;
 
 #endif

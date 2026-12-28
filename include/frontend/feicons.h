@@ -64,7 +64,7 @@ struct CFeSpriteDef
         CFeTextScale textScale;         // +0x30 (text sprites from the widgets: 2 / size)
     };
     union {
-        char                m_38[0x3C - 0x38];
+        char                nodeBytes[0x3C - 0x38];
         CGt2dFrame         *node;     // +0x38 the node it hangs on
     };
     PFN_FeSpriteDraw draw;             // +0x3C
@@ -172,13 +172,13 @@ float MeasureFeText(const unsigned short *text, unsigned char flags);
 // The scaled-text draw at 0xCF640 (the sibling of 0x1C4510).
 struct SFeScaledText                    // the object at +0x50 of its owner (size >= 0x20)
 {
-    char  m_00[0x10];
+    char  m_pad00[0x10];
     CVec2 pivot;                        // +0x10
     CVec2 size;                         // +0x18
 };
 struct SFeTextStyle                     // the draw parameters (size >= 0x40)
 {
-    char  m_00[0x20];
+    char  m_pad00[0x20];
     CVec2 offset;                       // +0x20
     CVec2 scale;                        // +0x28
     CVec4 colour;                       // +0x30

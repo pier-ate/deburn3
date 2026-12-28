@@ -219,7 +219,7 @@ void CModeRaceSlots::Update()
         } else if (g_game.pausedBy == -1 && !g_noFrontEndReturn) {
             for (char pad = 0; pad < 2; pad++) {
                 if ((&g_raceViewReset)[pad * 0x24]) {
-                    if (g_game.input.ButtonAPressed(true, pad))
+                    if (g_game.input.StartButtonPressed(true, pad))
                         g_game.pauseRequest = pad;
                 }
             }

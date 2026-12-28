@@ -324,11 +324,11 @@ bool CBlankWidget::Init(int anchor, int flags, int player)
     g_sink[5] = anchor;
     g_clobber();
     m_50 = player;
-    m_54 = (int)this;
+    m_texture = (int)this;
     return true;
 }
-// 0x17370 CB3Game::Is370 (this=ECX, leaf).
-bool CB3Game::Is370()
+// 0x17370 CB3Game::IsInSeries (this=ECX, leaf).
+bool CB3Game::IsInSeries()
 {
     if (current && current->owner == reinterpret_cast<CTask *>(&series))
         return true;

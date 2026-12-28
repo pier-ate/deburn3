@@ -352,8 +352,8 @@ bool __stdcall InitGlassOverlay(CGraphicsManager *gm)
     gm->m_48 = 0;
     gm->m_4c = 0;
     gm->m_5c = 0;
-    gm->m_55 = 1;
-    gm->m_56 = 1;
+    gm->m_drawWorld = 1;
+    gm->m_drawBlurredWorld = 1;
     gm->m_farLightChainsOn = 1;
     gm->m_nearLightChainsOn = 1;
     gm->m_sceneryOn = 1;
@@ -560,7 +560,7 @@ void __stdcall RenderLoadingFrame(float progress)
 
     if (progress > 0.0f)
         s_loadingProgress = progress;
-    if (g_game.b2CE62 && !g_netConnecting)
+    if (g_game.pollWhileLoading && !g_netConnecting)
         g_game.input.Poll();
     D3DDevice_Clear(0, 0, 0xF3, 0, 1.0f, 0);
     g_graphicsManager.m_feClearedFlag = true;

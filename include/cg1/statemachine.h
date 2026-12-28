@@ -40,7 +40,7 @@ public:
     // The __int64 aligns m_id to 8 (/Zp8), so +0x04 is padding.
     CgsID m_id;                         // +0x08, copied from the owner's table by Init
     float m_enterTime;                  // +0x10, -1 after Init, clock time when entered (SetState)
-    int   m_14;                         // +0x14 (padding to the 8-byte alignment)
+    int   m_pad14;                         // +0x14 (padding to the 8-byte alignment)
 };
 typedef char CheckSize_CState[sizeof(CState) == 0x18 ? 1 : -1];
 

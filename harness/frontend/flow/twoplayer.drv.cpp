@@ -244,10 +244,10 @@ void *volatile g_escOnMsg[] = { &g_onlineStage, &g_raceOver,
 CB3PostEventState g_state240;
 CB3PreEventVideosState g_state4B8;
 // 0x172F0: this=EAX, one stack arg (ret 4).
-void CB3Game::Set2f0(CB3FrontEnd *t)
+void CB3Game::LeaveFor(CB3FrontEnd *t)
 {
     if (mode == 5) {
-        thing = t;
+        nextTask = t;
         state = 6;
     }
 }

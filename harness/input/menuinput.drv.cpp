@@ -19,17 +19,17 @@ extern "C" __declspec(dllexport) void HarnessEntry(int edge)
     CInput &in = g_game.input;
     if (in.MenuRight(0))                // 0x71e24: xor al,al; mov edx,0x4ae20c
         g_sink = 1;
-    if (in.MenuPressed19(g_player))     // 0x71e5d: mov al,[edi+0x18]; mov edx,0x4ae20c
+    if (in.MenuPressedX(g_player))     // 0x71e5d: mov al,[edi+0x18]; mov edx,0x4ae20c
         g_sink = 2;
-    if (in.MenuPressed10(0))
+    if (in.MenuPressedY(0))
         g_sink = 3;
-    if (in.ButtonAPressed(true, -1))    // 0x8db53: or al,0xff; mov ebx,1; mov esi,0x4ae20c
+    if (in.StartButtonPressed(true, -1))    // 0x8db53: or al,0xff; mov ebx,1; mov esi,0x4ae20c
         g_sink = 4;
-    if (in.ButtonAPressed(edge != 0, g_player))
+    if (in.StartButtonPressed(edge != 0, g_player))
         g_sink = 4;
-    if (in.MenuPressed12(0))
+    if (in.MenuPressedLeftTrigger(0))
         g_sink = 5;
-    if (in.MenuPressed13(0))
+    if (in.MenuPressedRightTrigger(0))
         g_sink = 6;
     if (in.MenuPressed16(g_player))
         g_sink = 7;

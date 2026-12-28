@@ -148,12 +148,12 @@ void CB3MyBurnoutProfileSavePage::Update()
             g_sfx.PlayKbSelect();
             return;
         }
-        if (g_game.input.MenuPressed12(0)) {
+        if (g_game.input.MenuPressedLeftTrigger(0)) {
             g_widgetMgr.m_onScreenKeyboard.SelectShift();
             g_sfx.PlayKbSelect();
             return;
         }
-        if (g_game.input.MenuPressed13(0)) {
+        if (g_game.input.MenuPressedRightTrigger(0)) {
             g_sfx.PlayKbSelect();
             g_widgetMgr.m_onScreenKeyboard.SelectCapsLock();
             return;

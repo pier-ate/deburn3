@@ -22,7 +22,7 @@ struct CFontGlyph
 // at its first glyph, and the glyphs of a bucket follow it in the array, which ends at `last`.
 struct CFont
 {
-    int         m_00;                   // 0x00
+    int         m_pad00;                   // 0x00
     CTexture   *texture;                // 0x04
     CVec2       texSize;                // 0x08
     float       baseline;               // 0x10 fraction of the line height (HUD text

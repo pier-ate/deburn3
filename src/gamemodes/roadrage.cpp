@@ -78,7 +78,7 @@ struct CRacerVtView
     virtual void OnSetActive(bool restart);
 };
 
-#define g_649B9E IN_OBJECT(g_world, 0x3b19e, char *)  // 0x00649B9E (byte +3 of g_taskFlag649B9B's block; set when a human finishes)
+#define g_trafficSpawnStopped IN_OBJECT(g_world, 0x3b19e, char *)  // 0x00649B9E (byte +3 of g_trafficActive's block; set when a human finishes)
 
 // The time must stay an argument, not krStartCountdown read in here (the game's 4.5 is at 0x3B1AB4).
 static __forceinline void ArmRacerTimers(float rCountdown)
@@ -195,7 +195,7 @@ void CB3OfflineRoadRageLogic::Update()
             if (g_game.pausedBy == -1 && !g_noFrontEndReturn) {
                 for (char pad = 0; pad < 2; pad++) {
                     if ((&g_raceViewReset)[pad * 0x24]) {
-                        if (g_game.input.ButtonAPressed(true, pad))
+                        if (g_game.input.StartButtonPressed(true, pad))
                             g_game.pauseRequest = pad;
                     }
                 }
@@ -490,7 +490,7 @@ void CB3OfflineRoadRageLogic::OnCarWrecked(CRacer *racer, CRacer *other)
             }
         }
         g_timeScaleMode = 5;
-        g_649B9E = 1;
+        g_trafficSpawnStopped = 1;
     }
     if (other) {
         other->progress.carsWrecked++;

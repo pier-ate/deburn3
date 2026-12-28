@@ -111,14 +111,14 @@ void ReleaseSlot(unsigned __int64 id)
 
 
 // FUNCTION: 0x00160790
-// Builds "../Export/ValueDB/Camera/<id>.cfg" into the slot (the slot's CgsID is at +0xA0, the path at +0xA8).
+// Builds "../Export/ValueDB/Camera/<id>.cfg" into the slot.
 void BuildSlotPath(CReplaySlot *s)
 {
     char name[CGSID_MAX_CHARS + 1];
     CgsIDToString(s->m_id, name);
     for (char *p = name + CGSID_MAX_CHARS - 1; *p == ' ' && p >= name; p--)
         *p = 0;
-    char *path = (char *)s + 0xA8;
+    char *path = s->m_path;
     const char *src = kCameraCfgDir;
     char *dst = path;
     while ((*dst++ = *src++) != 0)
@@ -151,28 +151,28 @@ void InitSlot(CReplaySlot *s)
 {
     BuildSlotPath(s);
     float *f = (float *)s;
-    const char *cfg = (const char *)s + 0xA8;
+    const char *cfg = s->m_path;
     {
-        float *bumper = &f[12];
+        float *bumper = s->m_bumper;
         bumper[1] = bumper[0] = 0.0f;
         bumper[2] = 0.0f;
         f[16] = 0.0f; f[17] = 0.0f; f[18] = 0.0f;
         RegisterVector("Camera Offset", "Camera/Bumper/", bumper, cfg);
     }
-    float *look = f;
+    float *look = s->m_lookBack;
     // ONLY-MATCHING: chained stores through a second copy of the pointer, so that they come before the call's arguments.
     float *look0 = look;
     look[1] = look0[0] = 0.0f;
     f[4] = look[2] = 0.0f;
     f[5] = 0.0f; f[6] = 0.0f;
     RegisterVector("Camera Offset", "Camera/Look Back/", look, cfg);
-    float *camOff = &f[24];
+    float *camOff = s->m_follow;
     camOff[0] = 0.0f; camOff[1] = kPoint95; camOff[2] = -6.8f;
-    float *focus = &f[28];
+    float *focus = s->m_followFocus;
     focus[0] = 0.0f; focus[1] = kPoint35; focus[2] = 2.0f;
-    float *spring = &f[32];
+    float *spring = s->m_followSpring;
     spring[0] = kPoint06; spring[1] = kTenth; spring[2] = 5.0f;
-    float *down = &f[36];
+    float *down = &s->m_followAngle;
     *down = 1.8f;                                       // 0x003B03EC
     RegisterVector("Camera Offset", "Camera/Follow/", camOff, cfg);
     RegisterVector("Focus Offset", "Camera/Follow/", focus, cfg);
@@ -184,12 +184,12 @@ void InitSlot(CReplaySlot *s)
 // Drops the slot's six registered values.
 void ClearSlot(CReplaySlot *s)
 {
-    UnregisterValue((char *)s + 0x30);
-    UnregisterValue(s);
-    UnregisterValue((char *)s + 0x60);
-    UnregisterValue((char *)s + 0x70);
-    UnregisterValue((char *)s + 0x80);
-    UnregisterValue((char *)s + 0x90);
+    UnregisterValue(s->m_bumper);
+    UnregisterValue(s->m_lookBack);
+    UnregisterValue(s->m_follow);
+    UnregisterValue(s->m_followFocus);
+    UnregisterValue(s->m_followSpring);
+    UnregisterValue(&s->m_followAngle);
 }
 
 // InitCamTuning must set its effect vectors through this, not with plain stores.

@@ -1,5 +1,5 @@
 // What the driver asks the pad, part 1: any button, accelerate, brake, steer. The game has these CPad members in several
-// source files (app/paddriving to app/padcombo). The numbers of the pad's inputs are explained at CPad::Value in include/game/input.h.
+// source files (app/paddriving to app/padcombo). The pad's inputs are listed in include/game/input.h (kPadUp ..).
 #include "core/consts/barrier.h"
 #include "core/consts/allmaths.h"
 #include "core/consts/worldaxes.h"
@@ -21,9 +21,9 @@ bool CPad::AnyButton()
 }
 
 // FUNCTION: 0x00020d40
-int CPad::Button12(bool edge)
+int CPad::StartButton(bool edge)
 {
-    float v = PressValue(12, edge);
+    float v = PressValue(kPadStart, edge);
     if (v > 0.0f)
         return 1;
     return 0;
@@ -32,7 +32,7 @@ int CPad::Button12(bool edge)
 // FUNCTION: 0x00020db0
 float CPad::Accelerate()
 {
-    float v = Value(23);
+    float v = Value(kPadRightTrigger);
     if (v > 1.0f)
         v = 1.0f;
     return v;
@@ -41,7 +41,7 @@ float CPad::Accelerate()
 // FUNCTION: 0x00020e10
 float CPad::Brake()
 {
-    float v = Value(22);
+    float v = Value(kPadLeftTrigger);
     if (v > 1.0f)
         v = 1.0f;
     return v;
@@ -50,9 +50,9 @@ float CPad::Brake()
 // FUNCTION: 0x00020e70
 float CPad::SteerX()
 {
-    float right = Value(3);
-    float left = Value(2);
-    float stick = Value(24);
+    float right = Value(kPadRight);
+    float left = Value(kPadLeft);
+    float stick = Value(kPadLeftStickX);
     float v = right - left + stick;
     if (v > 1.0f)
         v = 1.0f;

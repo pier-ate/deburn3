@@ -90,10 +90,10 @@ void CB3MyBurnoutProfileRenamePage::Update()
         CB3OnScreenKeyboardComponent &w = g_widgetMgr.m_onScreenKeyboard;
         w.PressKey(w.m_page);
         g_sfx.PlayKbSelect();
-    } else if (g_game.input.MenuPressed12(0)) {
+    } else if (g_game.input.MenuPressedLeftTrigger(0)) {
         g_widgetMgr.m_onScreenKeyboard.SelectShift();
         g_sfx.PlayKbSelect();
-    } else if (g_game.input.MenuPressed13(0)) {
+    } else if (g_game.input.MenuPressedRightTrigger(0)) {
         g_sfx.PlayKbSelect();
         g_widgetMgr.m_onScreenKeyboard.SelectCapsLock();
     } else {

@@ -61,9 +61,9 @@ struct CFeTallyObj                      // 0x6C bytes
     unsigned char m_banner;                // +0x56
     unsigned char m_pairMeeting;                // +0x57
     unsigned char m_dropping;                // +0x58
-    char          m_59[0x60 - 0x59];
+    char          m_pad59[0x60 - 0x59];
     int           m_root;             // +0x60 the layer the widget's sprites are parented to (0xB5D80 reads w+0x70)
-    char          m_64[0x6c - 0x64];
+    char          m_pad64[0x6c - 0x64];
 
     void Init(CFeTexDict *dict, int layerA, int layerB);        // 0xB79A0 (this=EAX, ret 0xC)
     void FreeSprites();                                         // 0xB8360 (this=ECX)

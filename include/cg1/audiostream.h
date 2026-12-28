@@ -50,18 +50,18 @@ enum
 // +0x18 entry size, +0x20 data offset) and the per-song entries (+8 offset, +0xC length).
 struct SStreamBankHeader
 {
-    int m_00, m_04;
+    int m_pad00, m_pad04;
     int m_formatOffset;     // +0x08
-    int m_0C;
+    int m_pad0C;
     int m_tableOffset;      // +0x10
     int m_tableSize;        // +0x14
-    int m_18;
-    int m_1C;
+    int m_pad18;
+    int m_pad1C;
     int m_dataOffset;       // +0x20
 };
 struct SStreamFormat
 {
-    int  m_00;
+    int  m_pad00;
     int  m_numEntries;      // +0x04 songs in the bank
     char m_pad08[0x18 - 0x08];
     int  m_entrySize;       // +0x18
@@ -70,7 +70,7 @@ struct SStreamFormat
 };
 struct SStreamEntry
 {
-    int m_00, m_04;
+    int m_pad00, m_pad04;
     int m_offset;           // +0x08
     unsigned m_length;      // +0x0C
 };
@@ -79,7 +79,7 @@ struct SStreamEntry
 struct SStreamGroupVolume
 {
     float m_volume;
-    int   m_04;
+    int   m_pad04;
 };
 extern struct SStreamGroupLevel g_streamGroupLevels[];  // 0x004A1BE8
 #define g_streamGroupVolumes IN_OBJECT(g_streamGroupLevels, 0x4, SStreamGroupVolume (*)[])  // 0x004A1BEC

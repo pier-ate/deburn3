@@ -63,16 +63,16 @@ static __forceinline CNetPlayer *MsgPlayer(CNetSession *session, int id)
             return session->m_players[i];
     return 0;
 }
-void HandleFE100(CNetMsgHeader *msg, int unused, CNetSession *session);        // 0xFE100 (below)
+void HandleSnapHeader(CNetMsgHeader *msg, int unused, CNetSession *session);        // 0xFE100 (below)
 struct SMsgSnapHeader
 {
     CNetMsgHeader hdr;                          // +0x00
     int           data[0x18];                   // +0x10
 };
 
-// FUNCTION: 0x000fe100 HandleFE100
+// FUNCTION: 0x000fe100 HandleSnapHeader
 // Takes the snapshot header a player sent and notes that it came.
-void HandleFE100(CNetMsgHeader *msg, int unused, CNetSession *session)
+void HandleSnapHeader(CNetMsgHeader *msg, int unused, CNetSession *session)
 {
     CNetPlayer *player = MsgPlayer(session, msg->seq);
     if (player && g_snapshotIn.header) {

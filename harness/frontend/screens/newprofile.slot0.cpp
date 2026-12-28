@@ -46,8 +46,8 @@ S0_MENU_QUERY(MenuUp, kMenuUp)
 S0_MENU_QUERY(MenuDown, kMenuDown)
 S0_MENU_QUERY(MenuLeft, kMenuLeft)
 S0_MENU_QUERY(MenuRight, kMenuRight)
-S0_MENU_QUERY(MenuPressed12, 12)
-S0_MENU_QUERY(MenuPressed13, 13)
+S0_MENU_QUERY(MenuPressedLeftTrigger, 12)
+S0_MENU_QUERY(MenuPressedRightTrigger, 13)
 
 // 0x17BB0 CInput::GetPads: the real body (input/menuinput).
 void CInput::GetPads(CPad *out[kNumPads], char player)

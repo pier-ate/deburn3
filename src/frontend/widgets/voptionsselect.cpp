@@ -205,7 +205,7 @@ bool CB3VOptionsSelectComponent::OpenList(const SMenuHeader *header, float centr
     m_list = (CFeListPos *)header;
     m_items = (COptionsItem *)body;
     m_shown = -1;
-    float h = (float)header->columns * 32.0f;
+    float h = (float)header->numRows * 32.0f;
     m_top = centreX - h * 0.5f;
     m_valueNode = (CFeSpriteDef *)FeAddChildInline(root);
     FeResetRect(m_valueNode);

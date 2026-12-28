@@ -37,9 +37,9 @@ extern const int g_seriesPointTab[6];   // 0x003A49E4 points by finishing place 
 // Series over: back to the front end.
 void SeriesFinish()
 {
-    // CB3Game::Set2f0 (0x172F0), inlined.
+    // CB3Game::LeaveFor (0x172F0), inlined.
     if (g_game.mode == 5) {
-        g_game.thing = &g_frontEnd;
+        g_game.nextTask = &g_frontEnd;
         g_game.state = 6;
     }
     ChangeState(&g_menuFlow, kStateLoading, 0);

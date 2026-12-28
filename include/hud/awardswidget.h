@@ -54,7 +54,7 @@ public:
 
     char  pad20[0x50 - 0x20];
     int   m_50;                         // 0x50
-    int   m_54;                         // 0x54 (copied from 0x46469C)
+    int   m_texture;                         // 0x54 (copied from 0x46469C)
 };
 
 #include "frontend/fetextures.h"        // g_lobbyIconsTexture

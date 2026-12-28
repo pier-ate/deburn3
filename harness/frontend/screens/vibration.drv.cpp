@@ -25,7 +25,7 @@ static volatile float s_krItemTextCentreX[9]; extern const float krItemTextCentr
 
 // 0x1B4230 CStateMachine::Notify: standard (virtual) convention; pinned.
 void CStateMachine::Notify(int a, int b) { if (m_current) m_current->OnMessage(5, m_context, a, b); }
-// 0x20D40 CPad::Button12: this=ECX, edge on the stack (ret 4).
+// 0x20D40 CPad::StartButton: this=ECX, edge on the stack (ret 4).
 // w49v: the real body (src/app/paddriving.cpp, as soundoptions.drv.cpp does): this=ECX, 0x6F bytes.
 #include "../../../src/app/paddriving.cpp"
 #include "core/inobject.h"
@@ -87,7 +87,7 @@ bool CB3VOptionsSelectComponent::OpenList(const SMenuHeader *header, float centr
     CONV_STACK(body);
     SS_NEED();
     g_ssSink[3] = (int)header;
-    g_ssSink[4] = header->columns;
+    g_ssSink[4] = header->numRows;
     g_ssF[0] = centreX;
     XmmBusy1();
     g_ssF[1] = centreX;

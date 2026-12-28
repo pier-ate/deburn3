@@ -278,7 +278,7 @@ void CB3MyBurnoutSettingsAudioPage::Update()
         g_feFade.m_phase = 4;
         g_feFade.m_pad = g_game.input.acceptPad;
         PlayFeBackSound();
-    } else if ((char)pad->Button12(true)) {
+    } else if ((char)pad->StartButton(true)) {
         if (v->m_mode == 3) {
             g_feFade.m_timer = g_feFadeDuration;
             g_feFade.m_phase = 4;

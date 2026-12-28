@@ -140,17 +140,17 @@ public:
 
     float          m_volume;            // +0x000 the music option, 0 to 1
     float          m_fade;              // +0x004
-    char           m_08[0xd0 - 0x08];
+    char           m_pad08[0xd0 - 0x08];
     bool           m_noSongForMode;                // +0x0D0
-    char           m_d1[0x4e8 - 0xd1];
+    char           m_padD1[0x4e8 - 0xd1];
     unsigned       m_numSongs;               // +0x4E8
-    char           m_4ec[0x530 - 0x4ec];
+    char           m_soundtrackData[0x530 - 0x4ec];
     char          *m_songs;               // +0x530
-    char           m_534[4];
+    char           m_soundtrackIndex[4];
     bool           m_isBuiltIn;               // +0x538
-    char           m_539[0x554 - 0x539];
+    char           m_pad539[0x554 - 0x539];
     int            m_song;               // +0x554
-    char           m_558[0x564 - 0x558];
+    char           m_pad558[0x564 - 0x558];
     unsigned char  m_564_0  : 1;        // +0x564
     unsigned char  m_564_1  : 1;
     unsigned char  m_paused : 1;
@@ -159,11 +159,11 @@ public:
     unsigned char  m_564_5  : 3;
     char           m_hideSongText;
     bool           m_isIdle;               // +0x566
-    char           m_567[0x5f4 - 0x567];
+    char           m_pad567[0x5f4 - 0x567];
     int            m_state;             // +0x5F4
     MATCH_VOLATILE int m_mode;          // +0x5F8 (must stay volatile: 0x154110 and 0x153F80 read it again after every store)
     int            m_djMenuMode;               // +0x5FC 3 and 4 let the DJ talk in the menus
-    char           m_600[0x62D - 0x600];
+    char           m_pad600[0x62D - 0x600];
     bool           m_djDone;            // +0x62D the DJ has talked for this track in the menus
 };
 

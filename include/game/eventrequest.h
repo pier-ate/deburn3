@@ -32,33 +32,33 @@ public:
     int   m_used;                       // +0x14
     int   m_numOpponents;               // +0x18 (race modes: second-team cars)
     int   m_numPlayers;                 // +0x1C (online)
-    int   m_20;                         // +0x20
+    int   m_pad20;                         // +0x20
     int   m_numCars;                    // +0x24
     int   m_numEvents;                  // +0x28 (team crash)
-    int   m_2C;                         // +0x2C
+    int   m_pad2C;                         // +0x2C
     int   m_slot;                       // +0x30 the car slot being picked (0x463B20)
-    int   m_34;                         // +0x34
+    int   m_pad34;                         // +0x34
     int   m_startDamage;                // +0x38 the damage in percent a player's car starts with (g_startDamagePercent)
     int   m_carClasses[kMaxEventCars];  // +0x3C the class each slot's car is picked from
-    int   m_5C[8];                      // +0x5C
+    int   m_pad5C[8];                      // +0x5C
     char  pad7C[0x80 - 0x7C];
     SCarId m_cars[kMaxEventCars];       // +0x80
     int   m_colours[kMaxEventCars];     // +0xC0
     // Used by the team-crash and online set-ups (0x5FB20, 0x5FD30).
     int   m_region;                     // +0xE0 the region shown on the World Tour map
-    int   m_E4;                         // +0xE4
+    int   m_padE4;                         // +0xE4
     CgsID m_track;                      // +0xE8 track of the first event
     CgsID m_events[5];                  // +0xF0 the crash events in order (m_numEvents)
     struct CSeriesInfo *m_series;       // +0x118 the event picked on the map (series.h's g_seriesInfo, flowscreens.h's g_pickedSeriesSlot)
-    int   m_11C[4];                     // +0x11C
+    int   m_pad11C[4];                     // +0x11C
     struct CSeriesStage *m_stages[5];   // +0x12C its stages (series.h's g_seriesTable)
     CgsID m_firstEvent;                 // +0x140 (g_tourEvent)
-    int   m_148;                        // +0x148
+    int   m_pad148;                        // +0x148
     int   m_worldEnv;                   // +0x14C (CB3GameData::Configure's value)
     char  pad150[0x170 - 0x150];        // +0x158 flow.h's g_flowMessage
     unsigned char m_takedownTarget;     // +0x170 10 by default (g_takedownTarget)
-    bool  m_171;                        // +0x171
-    bool  m_172;                        // +0x172
+    bool  m_trafficOn;                        // +0x171
+    bool  m_pad172;                        // +0x172
     bool  m_sameCar;                    // +0x173 team crash: the car picked first is used in all rounds
     bool  m_twoPlayers;                 // +0x174 a second local player
     bool  m_redTeamInfiniteBoost;       // +0x175
@@ -116,8 +116,8 @@ public:
 // One entry of the directory of Data\LoadScrn.bin, the pictures of the loading screen.
 struct SLoadScrnEntry
 {
-    int m_00;                           // +0x00
-    int m_04;                           // +0x04
+    int m_pad00;                           // +0x00
+    int m_pad04;                           // +0x04
     int m_size;                         // +0x08 bytes to read
     int m_offset;                       // +0x0C file offset (without the 0x800 bytes of the header)
 };

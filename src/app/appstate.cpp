@@ -50,7 +50,7 @@ void CAppState::Init()
     showRoadDebug = false;
     m_25f2 = false;
     m_25f3 = false;
-    m_25f4 = true;
+    m_trafficEnabled = true;
     g_appCallback = DebugReadout;
     m_showRatioBars = true;
     m_25fc = -1;

@@ -69,7 +69,7 @@ public:
     bool         m_inUse;               // +0x5D taken by a vehicle sound
     bool         m_isHighDetail;        // +0x5E the bank with more recordings
     bool         m_started;             // +0x5F
-    bool         m_60;                  // +0x60 the sound is not updated
+    bool         m_updateStopped;                  // +0x60 the sound is not updated
     unsigned char m_boosting;           // +0x61 copy of the racer's boost flag (+0x11EE)
 };
 typedef char CheckLayout_CVehicleSoundSet[sizeof(CVehicleSoundSet) == 0x68 && offsetof(CVehicleSoundSet, m_bank) == 0x30 ? 1 : -1];

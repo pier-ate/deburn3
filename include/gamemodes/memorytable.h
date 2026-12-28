@@ -26,7 +26,7 @@ struct CB3MemoryManagerXBox : CB3MemoryManager
     CLock m_streamPool;                             // +0x9DC
     void *m_buffers[3];                         // +0x9EC XPhysicalAlloc'd by slot 0 (0x22F60)
 };
-typedef char C_vt_003AAE48_size_check[sizeof(CB3MemoryManagerXBox) == 0x9F8 ? 1 : -1];
+typedef char CheckSize_CB3MemoryManagerXBox[sizeof(CB3MemoryManagerXBox) == 0x9F8 ? 1 : -1];
 
 extern CB3MemoryManagerXBox g_memoryManager;             // 0x003F9CC0 (defined in core/objdata.cpp)
 

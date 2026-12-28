@@ -405,7 +405,7 @@ void __stdcall UpdateSmallMessage(CB3HUDScore *widget, float dt)
                             gapMsg = true;
                             if (twoRacer && whole > 3) {
 #pragma inline_depth(0)
-                                ((CScoreCombo *)((char *)widget->m_progress + 0x124))->Post(0x8F, 0, -1, false);
+                                widget->m_progress->combo.Post(0x8F, 0, -1, false);
 #pragma inline_depth()
                             }
                         } else if (diff >= 1.0f) {
@@ -435,7 +435,7 @@ void __stdcall UpdateSmallMessage(CB3HUDScore *widget, float dt)
                                 gapMsg = true;
                                 if (twoRacer && whole <= 5 && 0.0f < widget->m_progress->LapFraction()) {
 #pragma inline_depth(0)
-                                    ((CScoreCombo *)((char *)widget->m_progress + 0x124))->Post(0x8D, 0, -1, false);
+                                    widget->m_progress->combo.Post(0x8D, 0, -1, false);
 #pragma inline_depth()
                                 }
                             } else {
@@ -445,7 +445,7 @@ void __stdcall UpdateSmallMessage(CB3HUDScore *widget, float dt)
                                 }
                                 if (twoRacer) {
 #pragma inline_depth(0)
-                                    ((CScoreCombo *)((char *)widget->m_progress + 0x124))->Post(0x8D, 0, -1, false);
+                                    widget->m_progress->combo.Post(0x8D, 0, -1, false);
 #pragma inline_depth()
                                 }
                             }

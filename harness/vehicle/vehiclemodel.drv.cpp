@@ -106,7 +106,7 @@ void __stdcall CB3AICar::PutBackOnRoad(CB3AICar *d, bool toPoint) { CONV_STACK(d
 // 0x18DD20 needs no pin: it is CB3RaceCar::Release, virtual (esc56).
 
 // ---- p22_veh: globals and callees of the added functions ----
-#define g_64B30C IN_OBJECT(g_world, 0x3c90c, bool *)  // 0x0064B30C
+#define g_snapshotReplaying IN_OBJECT(g_world, 0x3c90c, bool *)  // 0x0064B30C
 extern "C" char g_localSlotAStorage[0x4AD0 * 3];
 char g_localSlotAStorage[0x4AD0 * 3];
 #pragma comment(linker, "/alternatename:?g_localSlotA@@3UCLocalSlot@@A=_g_localSlotAStorage")
@@ -212,7 +212,7 @@ static __declspec(noinline) void FindFreeCalls(CRoadSeg *seg, int node, CRacer *
 extern "C" __declspec(dllexport) void HarnessEntry(CB3PlayerCar *a,CB3AICar *b, CRacer *r, int id, short stamp, CgsID cid, CB3NetworkCar *c, bool flag, CSnapSession *sess)
 {
     g_session = sess;
-    g_64B30C = flag;
+    g_snapshotReplaying = flag;
     g_localCountA = id;
     a->Release();
     a->StartCrashing(0);

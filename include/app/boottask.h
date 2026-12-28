@@ -32,22 +32,22 @@ public:
 extern int g_bootKeepView;              // 0x004A1C70 (non-zero keeps the camera preset)
 
 // Online-lobby pad reads (the active online player's pad; each notes activity like CPad::Value).
-float OnlinePadValue26();               // 0x00012580 (the caller ignores the value)
-bool  OnlinePadAxis0Active();           // 0x00012200 (|value| >= 0.3)
-bool  OnlinePadAxis21Active();          // 0x00012280
-bool  OnlinePadAxis20Active();          // 0x00012300
-bool  OnlinePadAxis19Active();
-bool  OnlinePadAxis16Active();          // 0x00012400
-bool  OnlinePadAxis18Active();          // 0x00012480
-bool  OnlinePadAxis17Active();          // 0x00012500
-bool  OnlinePadAxis14Latch(char *obj);  // 0x00011FB0 (edge latch at obj+0x24C)          // 0x00012380
+float OnlinePadRightStickX();               // 0x00012580 (the caller ignores the value)
+bool  OnlinePadUpHeld();           // 0x00012200 (|value| >= 0.3)
+bool  OnlinePadWhiteHeld();          // 0x00012280
+bool  OnlinePadBlackHeld();          // 0x00012300
+bool  OnlinePadYHeld();
+bool  OnlinePadAHeld();          // 0x00012400
+bool  OnlinePadXHeld();          // 0x00012480
+bool  OnlinePadBHeld();          // 0x00012500
+bool  OnlinePadLeftThumbPressed(char *obj);  // 0x00011FB0 (edge latch at obj+0x24C)          // 0x00012380
 
 // Edge latches on the caller's bytes (this = the caller's object; ECX).
-bool OnlinePadAxis1Latch(char *obj);    // 0x00012040 (Value(1), latch obj+0x230)
-bool OnlinePadAxis15Latch(char *obj);   // 0x000120D0 (Value(15), latch obj+0x231)
-bool OnlinePadAxis12Latch(char *obj);   // 0x00012170 (Value(12), latch obj+0x232)
+bool OnlinePadDownPressed(char *obj);    // 0x00012040 (Value(1), latch obj+0x230)
+bool OnlinePadRightThumbPressed(char *obj);   // 0x000120D0 (Value(15), latch obj+0x231)
+bool OnlinePadStartPressed(char *obj);   // 0x00012170 (Value(12), latch obj+0x232)
 // Value(24)/Value(25) with a 0.3 dead zone, clamped to [-1, 1].
-float OnlinePadClamped24();             // 0x000125E0
-float OnlinePadClamped25();             // 0x000126A0
+float OnlinePadLeftStickX();             // 0x000125E0
+float OnlinePadLeftStickY();             // 0x000126A0
 
 #endif

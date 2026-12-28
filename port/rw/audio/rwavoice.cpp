@@ -20,8 +20,8 @@
 
 namespace {
 
-// An output path (Rw1F6370: a set of mix bins, Rw1F63B0 adds one) and its path voice (Rw1F5AA0) with one level
-// per bin (RwVoiceSetChannelLevel). A voice handle routed to a path voice (Rw20C2D0) plays at the loudest of its
+// An output path (RwaMixDescCreate: a set of mix bins, RwaMixDescAddEntry adds one) and its path voice (RwaMixLevelsCreate) with one level
+// per bin (RwVoiceSetChannelLevel). A voice handle routed to a path voice (RwaVoiceSetMixLevels) plays at the loudest of its
 // speaker levels scaled by its pan (front left / right: the game's stereo configuration folds the rest onto them),
 // and on its effect-send bins (DS 6..30) at their own levels: the engine layers' DSP-filter sends.
 struct RwaPath {
@@ -263,13 +263,13 @@ bool IsHandle(void *p)
 
 extern "C" {
 
-// RW 0x0020B450 Rw20B450
+// RW 0x0020B450 RwaVoiceCreate
 // RwaVoiceCreate (0x20CA50 through 0x1F6050): a voice handle from the descriptor `desc` = {creation flags, +0x04,
 // +0x08 the GP mix bin an FX-in voice reads, +0x0C the mix-bin list, +0x10 the headroom as a linear level}. The
 // flags (the game ORs its own into RenderWare's defaults): 0x1000000 a 2D voice, 0x400000 its own headroom
 // (-mB(+0x10): the channels' 0.5 = 602 mB), 0x20000 (without 0x8000) a DSBCAPS_FXIN voice. Otherwise the device's
 // headroom: 602 mB for 2D voices, 0 for 3D ones (0x20BEB0).
-int Rw20B450(int, void *descp, int, int, int)
+int RwaVoiceCreate(int, void *descp, int, int, int)
 {
     RwaVoiceHandle *h = (RwaVoiceHandle *)calloc(1, sizeof *h);
     h->frequency = 22050.0f;
@@ -414,34 +414,34 @@ void RwSoundSetVelocity(int handle, const float *vel)
         memcpy(h->vel, vel, sizeof h->vel);
 }
 
-// RW 0x0020BC40 Rw20BC40
+// RW 0x0020BC40 RwaVoiceSetMinDistance
 // RwaVoiceSetMinDistance (the game's default 10).
-void Rw20BC40(int handle, float d)
+void RwaVoiceSetMinDistance(int handle, float d)
 {
     RwaVoiceHandle *h = (RwaVoiceHandle *)(size_t)handle;
     if (h)
         h->minDistance = d;
 }
 
-// RW 0x0020BC60 Rw20BC60
+// RW 0x0020BC60 RwaVoiceSetMaxDistance
 // RwaVoiceSetMaxDistance (the game's default 50).
-void Rw20BC60(int handle, float d)
+void RwaVoiceSetMaxDistance(int handle, float d)
 {
     RwaVoiceHandle *h = (RwaVoiceHandle *)(size_t)handle;
     if (h)
         h->maxDistance = d;
 }
 
-// RW 0x001F6370 Rw1F6370
+// RW 0x001F6370 RwaMixDescCreate
 // RwaPathCreate: an output path (the game asks for 5-7 bins).
-int Rw1F6370(int, int)
+int RwaMixDescCreate(int, int)
 {
     return (int)(size_t)calloc(1, sizeof(RwaPath));
 }
 
-// RW 0x001F63B0 Rw1F63B0
+// RW 0x001F63B0 RwaMixDescAddEntry
 // RwaPathAddBin: adds mix bin `bin`; returns its index (the channel id RwVoiceSetChannelLevel takes).
-int Rw1F63B0(int path, int, int bin)
+int RwaMixDescAddEntry(int path, int, int bin)
 {
     RwaPath *p = (RwaPath *)(size_t)path;
     if (!p || p->count >= 16)
@@ -450,9 +450,9 @@ int Rw1F63B0(int path, int, int bin)
     return p->count++;
 }
 
-// RW 0x001F5AA0 Rw1F5AA0
+// RW 0x001F5AA0 RwaMixLevelsCreate
 // RwaPathVoiceCreate: the levels object of a path (every level 0 until set).
-int Rw1F5AA0(int path)
+int RwaMixLevelsCreate(int path)
 {
     RwaPath *p = (RwaPath *)(size_t)path;
     RwaPathVoice *v = (RwaPathVoice *)calloc(1, sizeof *v);
@@ -484,10 +484,10 @@ void RwVoiceSetChannelLevel(void *voice, int channel, float level)
     }
 }
 
-// RW 0x0020C2D0 Rw20C2D0
+// RW 0x0020C2D0 RwaVoiceSetMixLevels
 // RwaVoiceSetPathVoice: routes a voice handle or a stream's output voice (port/rw/audio/rwastream.cpp) to a path
 // voice (0 = unrouted).
-void Rw20C2D0(void *handle, int pathVoice)
+void RwaVoiceSetMixLevels(void *handle, int pathVoice)
 {
     if (RwaIsStreamVoice(handle)) {
         RwaStreamVoiceRoute(handle, pathVoice);

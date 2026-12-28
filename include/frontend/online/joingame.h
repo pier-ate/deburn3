@@ -29,7 +29,7 @@ struct SOnlineListEntry1                // 0x48 bytes
     int  m_carClass;                          // +0x40 (-1 when unused)
     unsigned char m_flags;                 // +0x44 1 and 4: unusable; 2: needs a password; 0x10: only when g_graphicsManager.m_pal50, 0x20: only when not
     unsigned char valid;                // +0x45
-    char m_46[2];
+    char m_pad46[2];
 };
 typedef char CheckSize_SOnlineListEntry1[sizeof(SOnlineListEntry1) == 0x48 ? 1 : -1];
 
@@ -61,7 +61,7 @@ public:
     void SetRowMode(int row, int kind);   // 0x9E600 (this EDI, row EAX, kind ECX)
     void SetRowCarClass(int row, int textIndex);   // 0x9E740 (this ECX, row EAX, textIndex EDX)
     void SetRowCount(int cur, int row, int max);    // 0x9E7D0 (this EDI, cur EAX, row ECX, max on the stack, ret 4)
-    bool Prepare(const char *hostName, int roomId, const char *roomName, int value);    // 0x9C360 (this and four ints on the stack, ret 0x14)
+    bool Prepare(const char *hostName, int roomId, const char *password, int gameId);    // 0x9C360 (this and four ints on the stack, ret 0x14)
     void LayoutTable();                  // 0x9E160 (this EAX): lays the five-column table out
     void JoinWithPassword();                  // 0x9E880 (this ESI)
     bool JoinEntry(int index);          // 0x9D490 (this ECX, index EAX): joins the lobby game of list entry `index`

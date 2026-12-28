@@ -54,29 +54,29 @@ extern "C" __declspec(dllexport) void HarnessEntry(int i)
     t->Render();                // slot 3 (virtual only)
     g_bootTask.UpdateMovingParts((SCarDefinition *)g_task, (SCarDamage *)g_task);
     // 0x12fa5, 0x12fe1, 0x13035, 0x13051, 0x12937: results used as booleans
-    g_fsink = OnlinePadValue26();
-    if (OnlinePadAxis19Active())
+    g_fsink = OnlinePadRightStickX();
+    if (OnlinePadYHeld())
         g_sink = 1;
-    if (OnlinePadAxis20Active())
+    if (OnlinePadBlackHeld())
         g_sink = 2;
-    if (OnlinePadAxis21Active())
+    if (OnlinePadWhiteHeld())
         g_sink = 3;
-    if (OnlinePadAxis0Active())
+    if (OnlinePadUpHeld())
         g_sink = 4;
-    if (OnlinePadAxis16Active())
+    if (OnlinePadAHeld())
         g_sink = 5;
-    if (OnlinePadAxis18Active())
+    if (OnlinePadXHeld())
         g_sink = 6;
-    if (OnlinePadAxis17Active())
+    if (OnlinePadBHeld())
         g_sink = 7;
-    if (OnlinePadAxis14Latch((char *)g_task))
+    if (OnlinePadLeftThumbPressed((char *)g_task))
         g_sink = 8;
-    if (OnlinePadAxis1Latch((char *)g_task))
+    if (OnlinePadDownPressed((char *)g_task))
         g_sink = 9;
-    if (OnlinePadAxis15Latch((char *)g_task))
+    if (OnlinePadRightThumbPressed((char *)g_task))
         g_sink = 10;
-    if (OnlinePadAxis12Latch((char *)g_task))
+    if (OnlinePadStartPressed((char *)g_task))
         g_sink = 11;
-    g_fsink = OnlinePadClamped24();
-    g_fsink = OnlinePadClamped25();
+    g_fsink = OnlinePadLeftStickX();
+    g_fsink = OnlinePadLeftStickY();
 }

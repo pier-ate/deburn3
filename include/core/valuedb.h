@@ -44,9 +44,9 @@ struct CValueFileRec { int present; int hash; };
 
 struct CValueImageHeader
 {
-    int m_00;
+    int m_pad00;
     int m_numValues;                    // +0x04
-    int m_08;
+    int m_pad08;
     int m_numFiles;                     // +0x0C
     int m_filesOffset;                  // +0x10
     // +0x14: CValueRec values[m_numValues]

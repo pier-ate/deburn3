@@ -111,7 +111,7 @@ CVec4 __stdcall FxHitVelocity(SFxHitEnt *e, const CVec4 *p);
 // ---- the crash-effects update for one car (0x180520) ----
 struct SFxPoints { float a, b; };       // two weights made from the light at the car (0x180650)
 // 0x180650 (src=EAX, out=ECX). src: SCarDefinition::light.
-void FxPoints180650(const float *src, SFxPoints *out);
+void ReadFxPoints(const float *src, SFxPoints *out);
 // 0x1807C0 (all on the stack, ret 0x1C).
 void __stdcall FxWheelEffect(CB3EffectsManager *fx, SCarBody *car, int wheel, const CMatrix *mat, SFxPoints *pts, bool flag, signed char sel);
 // 0x181900 (car=EAX, pts=EDI, fx on the stack, ret 4; CB3EffectsManager::UpdateCrashingVehicleEffectsPoints).
@@ -262,7 +262,7 @@ void __stdcall FxBodyPartBurst(CB3EffectsManager *fx, const CVec4 *pos, const CV
 // 0x17EE00 (fx on the stack, ret 4; CB3EffectsManager::Init): resets every pool, list and texture.
 bool __stdcall PrepareEffectsManager(CB3EffectsManager *fx);
 // 0x182CB0 (dir=EAX, fx/pos/vel/rate/h/big on the stack, ret 0x18; caller 0x1885CB): trail points and sparks along a segment.
-void __stdcall FxBurst182CB0(const CVec4 *dir, CB3EffectsManager *fx, const CVec4 *pos, const CVec4 *vel, float rate, float h, bool big);
+void __stdcall SpawnSparkBurst(const CVec4 *dir, CB3EffectsManager *fx, const CVec4 *pos, const CVec4 *vel, float rate, float h, bool big);
 
 // ---- the tables the effects manager is built from (0x17E8A0 Construct) ----
 // One spark tuning record (.data, stride 0x50, 0x3EADE8..).

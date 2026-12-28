@@ -147,7 +147,7 @@ void CTimeWidget::Update(float dt)
     }
     if (t < krTimeHoldSeconds && m_shown > t)
         t = m_shown;
-    if (m_shown != t || (m_hasTarget && m_shownMarks != r->m_7c))
+    if (m_shown != t || (m_hasTarget && m_shownTargets != r->lapTimeTargets))
         ShowRaceTime(this, t);
 }
 
@@ -229,7 +229,7 @@ void __stdcall UpdateRaceTimeView(SRaceTimeView *w)
                 break;
             }
         }
-        int *busy = (int *)((char *)&g_sfx + 0x74);
+        int *busy = &g_sfx.m_timeMark;
         if (state < *busy || (state == 4 && *busy == 0)) {
             *busy = state;
             RaceTimeMarkCue();
@@ -470,7 +470,7 @@ void CB3HUDManager::Construct()
     do {
         players[i].player = i;
         players[i].widgets = 0;
-        players[i].m_64 = 0;
+        players[i].rootFrame = 0;
         InitHudSpriteView((CSpriteView *)&players[i].view, g_hudViewMem[i]);
         // The game sets rectMin twice and never rectMax: surely a slip.
         players[i].rectMin.Set(0.0f, 0.0f);

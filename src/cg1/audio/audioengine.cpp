@@ -246,7 +246,7 @@ CSound *__stdcall FindBankSound(void *bank, const CgsID *id, int flags)
 struct SBankNode { SBankNode *next; SBankNode *prev; CSoundBank bank; };
 struct SBankFree { char pad[0x10]; SBankNode *head; };
 extern int g_3F7B80;                                    // 0x003F7B80 (-1 until the first bank node is set up)
-extern "C" void *RwAudioFunc_1F6C40(void *arg);         // 0x001F6C40 (RenderWare audio: returns the owner object)
+extern "C" void *RwaWaveDictReadCreate(void *arg);         // 0x001F6C40 (RenderWare audio: returns the owner object)
 
 // Takes the first free bank node onto the used list; 0 when none is free (the game's `xor eax,eax` path).
 static inline SBankNode *BankNodeTake(CBankSlots *list)
@@ -312,7 +312,7 @@ void CSoundBankList::Init(void *effects, int count, const void *table)
         list->m_free->head = first;
         list->m_used = 0;
     }
-    self->m_loader = RwAudioFunc_1F6C40(0);
+    self->m_loader = RwaWaveDictReadCreate(0);
 }
 
 // Unlink from the loaded list, push onto the free list.
@@ -462,7 +462,7 @@ void CSoundMgr::UpdateEngine(float sfxVolume, float b, float time, float d)
 {
     CListenerSet *listeners = &m_listeners;
     for (unsigned i = 0; i < listeners->m_count; i++)
-        listeners->m_listeners[i]->Slot0();
+        listeners->m_listeners[i]->Update();
     for (CVoiceNode *n = ((CVoiceList *)&m_voicePool)->m_head; n; n = n->m_next)
         ((CStreamVoice *)((char *)n + 8))->Update();
     ((CAudioStreamPool *)&m_streams)->Update();
@@ -581,27 +581,27 @@ void LoadChannelLayer(void **handle, int *a, const unsigned char *obj, int *b, c
     struct SLayerParams { unsigned int flags; unsigned int param; int m08; const SVoiceMixBins *mixBins; float scale; };
     const unsigned int *o = (const unsigned int *)obj;
     SLayerParams params;
-    Rw1F8580(Rw1F8B10(0, kRwGuid36EA4C, 0), &params.flags);
+    RwaClassInitParams(RwaClassFindByUUID(0, kRwGuid36EA4C, 0), &params.flags);
     unsigned int kind = o[0];
     params.flags |= 0x1400000;
     params.scale = 0.5f;
     params.mixBins = &g_voiceMixBins;
     params.param = o[1];
-    int h = Rw20B450(p, &params, 0, 0, 0);
+    int h = RwaVoiceCreate(p, &params, 0, 0, 0);
     int stream;
     if (kind)
-        stream = Rw1F6370(1, 6);
+        stream = RwaMixDescCreate(1, 6);
     else
-        stream = Rw1F6370(1, 5);
-    int r1 = Rw1F63B0(stream, 0, 1);
-    int r2 = Rw1F63B0(stream, 0, 2);
-    int r3 = Rw1F63B0(stream, 0, 3);
-    int r4 = Rw1F63B0(stream, 0, 4);
-    int r5 = Rw1F63B0(stream, 0, 5);
+        stream = RwaMixDescCreate(1, 5);
+    int r1 = RwaMixDescAddEntry(stream, 0, 1);
+    int r2 = RwaMixDescAddEntry(stream, 0, 2);
+    int r3 = RwaMixDescAddEntry(stream, 0, 3);
+    int r4 = RwaMixDescAddEntry(stream, 0, 4);
+    int r5 = RwaMixDescAddEntry(stream, 0, 5);
     char extraLevel;
     if (kind)
-        extraLevel = (char)Rw1F63B0(stream, 0, kind);
-    int voice = Rw1F5AA0(stream);
+        extraLevel = (char)RwaMixDescAddEntry(stream, 0, kind);
+    int voice = RwaMixLevelsCreate(stream);
     RwVoiceSetChannelLevel((void *)voice, r1, 1.0f);
     RwVoiceSetChannelLevel((void *)voice, r2, 1.0f);
     RwVoiceSetChannelLevel((void *)voice, r3, 1.0f);
@@ -609,7 +609,7 @@ void LoadChannelLayer(void **handle, int *a, const unsigned char *obj, int *b, c
     RwVoiceSetChannelLevel((void *)voice, r5, 1.0f);
     if (kind)
         RwVoiceSetChannelLevel((void *)voice, (unsigned char)extraLevel, 0.0f);
-    Rw20C2D0((void *)h, voice);
+    RwaVoiceSetMixLevels((void *)h, voice);
     *handle = (void *)h;
     *a = voice;
     *b = stream;
@@ -643,8 +643,8 @@ typedef char CheckSize_SChannelRaw[sizeof(SChannelRaw) == 0x34 ? 1 : -1];
 
 // RenderWare sound-handle calls of the channel set-up (cdecl, outside LTCG; placeholder names).
 extern "C" void RwSoundSetVelocity(int handle, const float *v);    // 0x0020BC20
-extern "C" void Rw20BC40(int handle, float value);                 // 0x0020BC40
-extern "C" void Rw20BC60(int handle, float value);                 // 0x0020BC60
+extern "C" void RwaVoiceSetMinDistance(int handle, float value);                 // 0x0020BC40
+extern "C" void RwaVoiceSetMaxDistance(int handle, float value);                 // 0x0020BC60
 extern "C" void RwSoundSetPan(int handle, float pan);              // 0x0020C290
 extern "C" void RwSoundSetLooped(int handle, int looped);          // 0x0020BDC0
 extern int g_channelSerial;                                        // 0x004A1EE8 (start counter)
@@ -815,22 +815,22 @@ void __stdcall StartChannel(CPlayerChannel *channel, const CSoundParams *params,
     if (ch->handleB)
         RwDspSetValueF(ch->handleB, clamped);
     if (params->m_minDistance == FLT_MIN) {
-        Rw20BC40(ch->handleA, 10.0f);
+        RwaVoiceSetMinDistance(ch->handleA, 10.0f);
         if (ch->handleB)
-            Rw20BC40(ch->handleB, 10.0f);
+            RwaVoiceSetMinDistance(ch->handleB, 10.0f);
     } else {
-        Rw20BC40(ch->handleA, params->m_minDistance);
+        RwaVoiceSetMinDistance(ch->handleA, params->m_minDistance);
         if (ch->handleB)
-            Rw20BC40(ch->handleB, params->m_minDistance);
+            RwaVoiceSetMinDistance(ch->handleB, params->m_minDistance);
     }
     if (params->m_maxDistance == FLT_MIN) {
-        Rw20BC60(ch->handleA, 50.0f);
+        RwaVoiceSetMaxDistance(ch->handleA, 50.0f);
         if (ch->handleB)
-            Rw20BC60(ch->handleB, 50.0f);
+            RwaVoiceSetMaxDistance(ch->handleB, 50.0f);
     } else {
-        Rw20BC60(ch->handleA, params->m_maxDistance);
+        RwaVoiceSetMaxDistance(ch->handleA, params->m_maxDistance);
         if (ch->handleB)
-            Rw20BC60(ch->handleB, params->m_maxDistance);
+            RwaVoiceSetMaxDistance(ch->handleB, params->m_maxDistance);
     }
     if (params->m_vx != FLT_MIN || params->m_vy != FLT_MIN || params->m_vz != FLT_MIN) {
         RwSoundSetVelocity(ch->handleA, &params->m_vx);
@@ -1014,9 +1014,9 @@ struct SPoolElem
     float m_15c, m_160;
     int   m_164;
     char  m_pad168[4];
-    int   m_stream;                        // +0x16C Rw1F9050 result
+    int   m_stream;                        // +0x16C RwaStreamCreate result
     int   m_state;
-    int   m_part[6];                    // +0x174 Rw1F63B0 results
+    int   m_part[6];                    // +0x174 RwaMixDescAddEntry results
     char  m_pad18c[8];
     bool  m_open, m_paused, m_wasPlaying;
 };
@@ -1034,7 +1034,7 @@ static inline void ZeroPair(int *pair) { SZeroPair z; *(SZeroPair *)pair = z; }
 void PoolElemInit(int effects, int scaled, SPoolElem *elem)
 {
     int *effectsOut = &elem->m_stream;
-    *effectsOut = Rw1F9050(effects, 0, 0, 0, 0);
+    *effectsOut = RwaStreamCreate(effects, 0, 0, 0, 0);
     elem->m_15c = 0.0f;
     elem->m_160 = 0.0f;
     elem->m_table = g_onlineAlloc(0x38 * scaled, 0);
@@ -1050,15 +1050,15 @@ void PoolElemInit(int effects, int scaled, SPoolElem *elem)
     memset(elem->m_info, 0, sizeof(elem->m_info));
     memset(elem->m_handle, 0, sizeof(elem->m_handle));
     for (int i = 0; i < 2; i++) {
-        int h = Rw1F6370(1, 6);
+        int h = RwaMixDescCreate(1, 6);
         elem->m_handle[i] = h;
-        elem->m_part[0] = Rw1F63B0(h, 0, 1);
-        elem->m_part[1] = Rw1F63B0(h, 0, 2);
-        elem->m_part[2] = Rw1F63B0(h, 0, 3);
-        elem->m_part[3] = Rw1F63B0(h, 0, 4);
-        elem->m_part[4] = Rw1F63B0(h, 0, 5);
-        elem->m_part[5] = Rw1F63B0(h, 0, 6);
-        elem->m_info[i] = Rw1F5AA0(h);
+        elem->m_part[0] = RwaMixDescAddEntry(h, 0, 1);
+        elem->m_part[1] = RwaMixDescAddEntry(h, 0, 2);
+        elem->m_part[2] = RwaMixDescAddEntry(h, 0, 3);
+        elem->m_part[3] = RwaMixDescAddEntry(h, 0, 4);
+        elem->m_part[4] = RwaMixDescAddEntry(h, 0, 5);
+        elem->m_part[5] = RwaMixDescAddEntry(h, 0, 6);
+        elem->m_info[i] = RwaMixLevelsCreate(h);
     }
 }
 
@@ -1115,7 +1115,7 @@ bool CStreamVoice::OpenFile(const char *path, int b)
         v->m12c = 0;
         v->m124 = 1;
         // The self link must be stored inside the argument expression.
-        Rw1F9350(handle, (*(int *)&v->self = (int)v, (int)&v->self));
+        RwaStreamOpen(handle, (*(int *)&v->self = (int)v, (int)&v->self));
         state = 1;
         v->m194 = 1;
     }
@@ -1206,10 +1206,10 @@ bool CStreamVoice::Close()
     struct Raw { char active; char pad01[0x13F]; int count; char pad144[0x10]; void *items[1]; };
     Raw *r = (Raw *)this;
     for (int i = 0; i < r->count; i++)
-        Rw20C2D0(r->items[i], 0);
+        RwaVoiceSetMixLevels(r->items[i], 0);
     r->count = 0;
     RwStreamSetState(handle, 1);
-    Rw1F9350(handle, 0);
+    RwaStreamOpen(handle, 0);
     m_open = false;
     state = 0;
     m_wasPlaying = 0;
@@ -1255,7 +1255,7 @@ void FadeOutStream(CStreamVoice *voice, int unused, bool flag)
         voice->m_paused = 0;
         return;
     }
-    RwStreamCmd_1F9310(voice->handle, flag != 0);
+    RwaStreamSetLooped(voice->handle, flag != 0);
     RwStreamSetState(voice->handle, 2);
     voice->state = 6;
     voice->ApplyVolume();
@@ -1310,9 +1310,9 @@ void CStreamVoice::RequestData(unsigned remaining, int value)
         vq.zero = 0;
         vq.index = 0;
         RwStreamGetVoice(handle, &vq);
-        int dst = Rw20C280(vq.voice);
+        int dst = RwaVoiceGetWave(vq.voice);
         int chunk = m_memorySize / m_numPieces;
-        remaining -= Rw1FA7D0(dst + 0x10, chunk - chunk % 0x24);
+        remaining -= RwaWaveGetSamplesFromBytes(dst + 0x10, chunk - chunk % 0x24);
     }
     req.query = (SRwStreamQuery *)&r;
     req.one = 1;
@@ -1335,7 +1335,7 @@ struct SStreamVoiceRaw
     int  handle;                        // +0x16C
     int  state;                         // +0x170
     int  channel[6];                    // +0x174 channel ids (levels: b b c c d e)
-    int  m_190;
+    int  m_pad190;
 };
 
 // FUNCTION: 0x001cbca0
@@ -1376,7 +1376,7 @@ void CStreamVoice::AttachVoices(int a)
         vq.index = i;
         RwStreamGetVoice(v->handle, &vq);
         v->outs[i] = vq.voice;
-        Rw20C2D0((void *)vq.voice, v->voices[i]);
+        RwaVoiceSetMixLevels((void *)vq.voice, v->voices[i]);
     }
     SetMixLevels(-1, 1.0f, 0.708f, 0.0f, 0.125f);
 }
@@ -1641,18 +1641,18 @@ void InitPoolVoice(CPoolVoice *voice, const SVoiceInitCfg *cfg)
     v->f24 = 0.0f;
     v->f28 = 0.0f;
     v->b37 = 0;
-    v->h0c = Rw1FAFA0(0, 0, 0, 0, 0);
-    v->h04 = Rw1F6370(1, 7);
-    v->b38 = (char)Rw1F63B0(v->h04, 0, cfg->m_bin10);
-    v->b39 = (char)Rw1F63B0(v->h04, 0, cfg->m_bin14);
-    v->b3a = (char)Rw1F63B0(v->h04, 0, cfg->m_bin20);
-    v->b3b = (char)Rw1F63B0(v->h04, 0, cfg->m_bin24);
-    v->b3c = (char)Rw1F63B0(v->h04, 0, cfg->m_bin18);
-    v->b3d = (char)Rw1F63B0(v->h04, 0, cfg->m_bin1c);
-    Rw1F63B0(v->h04, 0, 8);
-    v->h08 = Rw1F5AA0(v->h04);
+    v->h0c = RwaSoundCreate(0, 0, 0, 0, 0);
+    v->h04 = RwaMixDescCreate(1, 7);
+    v->b38 = (char)RwaMixDescAddEntry(v->h04, 0, cfg->m_bin10);
+    v->b39 = (char)RwaMixDescAddEntry(v->h04, 0, cfg->m_bin14);
+    v->b3a = (char)RwaMixDescAddEntry(v->h04, 0, cfg->m_bin20);
+    v->b3b = (char)RwaMixDescAddEntry(v->h04, 0, cfg->m_bin24);
+    v->b3c = (char)RwaMixDescAddEntry(v->h04, 0, cfg->m_bin18);
+    v->b3d = (char)RwaMixDescAddEntry(v->h04, 0, cfg->m_bin1c);
+    RwaMixDescAddEntry(v->h04, 0, 8);
+    v->h08 = RwaMixLevelsCreate(v->h04);
     if (cfg->m_surround)
-        Rw1FB1A0(v->h0c, v->h08);
+        RwaSoundSetMixLevels(v->h0c, v->h08);
     ((CVoice *)voice)->SetMixLevels(1.0f, 1.0f, 1.0f, 0.0f, 1.0f, 1.0f, 0);
     v->b00 = 0;
 }
@@ -2341,7 +2341,7 @@ void CSoundPlayer::Init(SPlayerInit *init)
     int *handle = self->m_effectHandles;
     for (int i = 0; i < 24; i++, handle++) {
         struct SDspDesc { unsigned flags; int pad04, pad08; int *items; } desc;
-        Rw1F8580(Rw1F8B10(0, kRwGuid36EA4C, 0), &desc.flags);
+        RwaClassInitParams(RwaClassFindByUUID(0, kRwGuid36EA4C, 0), &desc.flags);
         struct SMixItem { int a, b; } items[9];
         if (init->m_surround) {
             items[0].a = 7;
@@ -2355,10 +2355,10 @@ void CSoundPlayer::Init(SPlayerInit *init)
             desc.items = (int *)items;
         }
         desc.flags |= 0x1000000;
-        *handle = Rw20B450((int)init->m_effects, &desc, 2, 0, 0);
+        *handle = RwaVoiceCreate((int)init->m_effects, &desc, 2, 0, 0);
     }
     SVoiceInitCfg cfg;
-    Rw1FBE70(init->m_effects, self->m_effectHandles, 24);
+    RwaSoundManagerSetVoices(init->m_effects, self->m_effectHandles, 24);
     cfg.m_effects = (int)init->m_effects;
     cfg.m_surround = init->m_surround;
     cfg.m_bin10 = RemapMixBin(init->m_mix10);

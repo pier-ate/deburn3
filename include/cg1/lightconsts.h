@@ -8,7 +8,7 @@
 struct SRigColour
 {
     float r, g, b, a;
-    int   m_10;
+    int   m_pad10;
 };
 
 struct SColour4

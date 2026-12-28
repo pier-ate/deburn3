@@ -149,7 +149,7 @@ struct CPromptGlyph
 };
 struct CPromptFont
 {
-    int            m_00;                // 0x00
+    int            m_pad00;                // 0x00
     C2DTexture    *texture;             // 0x04
     CVec2          texSize;             // 0x08
     float          baseline;            // 0x10
@@ -1042,7 +1042,7 @@ bool CEventRequest::Reset()
     w[0x2c / 4] = 0;
     w[0x30 / 4] = 0;
     w[0x34 / 4] = 0;
-    *((char *)this + 0x176) = 0;
+    m_languagePicked = false;
     w[0x38 / 4] = 0;
     w[8] = 1;
     NumEvents() = 1;
@@ -1069,10 +1069,10 @@ bool CEventRequest::Reset()
     w[0x148 / 4] = 0;
     w[0x150 / 4] = 0;
     w[0x154 / 4] = 2;
-    *((unsigned char *)this + 0x170) = 10;
-    *((char *)this + 0x172) = 0;
-    m_171 = true;
-    *((char *)this + 0x173) = 0;
+    m_takedownTarget = 10;
+    m_pad172 = false;
+    m_trafficOn = true;
+    m_sameCar = false;
     m_twoPlayers = false;
     m_leaveLobby = false;
     float one = 1.0f;

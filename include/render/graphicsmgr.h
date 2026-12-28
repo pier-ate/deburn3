@@ -76,12 +76,12 @@ public:
     struct CTexture *m_glassTextures[3];        // +0x038 unbroken, cracked, smashed
     struct CTexture *m_undersideTexture;        // +0x044 "VehicleUnderside"
     unsigned char m_48;                         // +0x048 cleared by InitGlassOverlay
-    unsigned char m_49;                         // +0x049 cleared by InitBlurEffects
+    unsigned char m_pad49;                         // +0x049 cleared by InitBlurEffects
     char        _pad04A[2];
     int         m_4c;                           // +0x04C cleared by InitGlassOverlay
     int         m_splitMode;                    // +0x050 0 full screen, 1 one of the half views, 2 both of them set up
     bool        m_viewHasWorld;                 // +0x054
-    unsigned char m_55, m_56;                   // +0x055 set to 1 by InitGlassOverlay, like all switches here
+    unsigned char m_drawWorld, m_drawBlurredWorld;                   // +0x055 set to 1 by InitGlassOverlay, like all switches here
     unsigned char m_farLightChainsOn;           // +0x057 switches: what RenderStreamCube and its neighbours draw (debug/entitymgr.cpp)
     unsigned char m_nearLightChainsOn;          // +0x058
     unsigned char m_sceneryOn;                  // +0x059 the instanced scenery

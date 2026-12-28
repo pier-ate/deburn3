@@ -40,7 +40,7 @@ struct CHudSprite
     CVec4        colour;        // 0x10
     float        u;             // 0x20 texture scale/offset used by the bar draw callback
     float        v;             // 0x24
-    int          m_28;          // 0x28
+    int          m_pad28;          // 0x28
     struct SHudSignStyle *style;        // 0x2C the countdown's text (hud/signstyle.h); other callbacks keep something else here
     CVec2        textScale;     // 0x30 font text: 2 / size (awards)
     CHudSprite  *parent;        // 0x38
@@ -104,7 +104,7 @@ struct CHudPoolRec
 {
     unsigned int flags;                 // 0x00
     int          pad04[2];
-    int          layer;                 // 0x0C (CB3HUD::m_64, set by AdjustScalingForSplitScreen)
+    int          layer;                 // 0x0C (CB3HUD::rootFrame, set by AdjustScalingForSplitScreen)
 };
 
 // A player's HUD sprite pools (the cg1 2D library's sprite view, render/eatrax.h), at
@@ -147,7 +147,7 @@ struct CB3HUD
     int           nPools;       // 0x58 pool, sprite and text counts of the registered widgets
     int           nSprites;     // 0x5C
     int           nTexts;       // 0x60
-    int           m_64;         // 0x64 copied into every pool record's +0xC (0x4E360)
+    int           rootFrame;         // 0x64 copied into every pool record's +0xC (0x4E360)
     class CB3HUDComponent *widgets;  // 0x68 registered widgets (CB3HUDComponent::m_next)
     char          pad6C[0x70 - 0x6C];
 

@@ -240,14 +240,14 @@ void FeExitScreenWhenIdle() { g_fp(); g_sink13 = 72; }
 void CFeFade::Reset() { g_sink13 = (int)this; g_fp(); }
 void CRaceClock::Update() { g_sink13 = 1 << (int)this; g_fp(); }
 // 0x210E0 / 0x21140: the real bodies (src/app/padbuttons.cpp), so the clobber set is the real one.
-float CPad::Button18()
+float CPad::ButtonX()
 {
     float v = Value(18);
     if (v > 1.0f)
         v = 1.0f;
     return v;
 }
-float CPad::Button19Press()
+float CPad::ButtonYPress()
 {
     float v = PressValue(19, true);
     if (v > 1.0f)

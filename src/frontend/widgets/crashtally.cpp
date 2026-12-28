@@ -50,7 +50,7 @@ const float krLargePointStep  = 20000.0f;
 #include "cg1/wstring.h"
 #include "core/textbank.h"
 #include "fx/fxtypes.h"                 // g_breakerState
-#include "game/raceobj.h"               // g_race.Is390
+#include "game/raceobj.h"               // g_race.IsTeamCrashTwoPlayer
 #include "game/racers.h"                // g_raceState
 #include "game/eventrequest.h"          // g_race.crashSetup2P
 #include "vehicle/netsnapshot.h"        // g_session
@@ -562,7 +562,7 @@ void __stdcall TallyStartRow(int type, CB3AftermathComponent *w, int arg, int ex
         } else {
             if (arg)
                 g_helpBar.SetAmount(g_localCrashScore, false);
-            if (g_game.Is390() && extra)
+            if (g_game.IsTeamCrashTwoPlayer() && extra)
                 g_helpBar.SetAmount(g_raceState.racerPool[1].progress.finalScore.crashTotal, true);
         }
         CFeTallyObj *t = TallyOf(w);

@@ -88,10 +88,20 @@ struct CCamId
 // A replay camera slot (0x1B0 bytes each at g_replayCameraBase+0x28D0): its id is a CgsID.
 struct CReplaySlot
 {
-    char     pad00[0xA0];
+    // The names in quotes are those InitSlot registers the values with.
+    float    m_lookBack[4];     // +0x00 "Camera/Look Back/", Camera Offset
+    float    m_pad10[8];        // +0x10
+    float    m_bumper[4];       // +0x30 "Camera/Bumper/", Camera Offset
+    float    m_pad40[8];        // +0x40
+    float    m_follow[4];       // +0x60 "Camera/Follow/", Camera Offset (the start of what CFlowReplayShot calls its placement)
+    float    m_followFocus[4];  // +0x70 .., Focus Offset
+    float    m_followSpring[4]; // +0x80 .., Spring Coeff
+    float    m_followAngle;     // +0x90 .., Down Angle
+    float    m_pad94[3];
     unsigned __int64 m_id;      // +0xA0 (a CgsID)
-    char     pad0A8[0x1B0 - 0xA8];
+    char     m_path[0x1B0 - 0xA8];      // +0xA8 the file the values are kept in
 };
+typedef char CheckSize_CReplaySlot[sizeof(CReplaySlot) == 0x1B0 ? 1 : -1];
 
 // The object the two slots lie in.
 struct CReplayCam

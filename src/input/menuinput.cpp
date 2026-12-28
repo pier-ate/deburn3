@@ -125,7 +125,7 @@ bool CInput::MenuRight(char player)
 }
 
 // FUNCTION: 0x00017950
-bool CInput::MenuPressed19(char player)
+bool CInput::MenuPressedX(char player)
 {
     CPad *list[kNumPads];
     GetPads(list, player);
@@ -137,7 +137,7 @@ bool CInput::MenuPressed19(char player)
 }
 
 // FUNCTION: 0x00017990
-bool CInput::MenuPressed10(char player)
+bool CInput::MenuPressedY(char player)
 {
     CPad *list[kNumPads];
     GetPads(list, player);
@@ -148,10 +148,10 @@ bool CInput::MenuPressed10(char player)
     return false;
 }
 
-// FUNCTION: 0x000179d0 ?ButtonAPressed@CInput@@QAE_N_ND@Z
+// FUNCTION: 0x000179d0 ?StartButtonPressed@CInput@@QAE_N_ND@Z
 // Analogue value 12 of the player's pads, optionally only on the frame it was pressed. kPoint15 is the pads' dead zone; it
 // must stay the named constant.
-bool CInput::ButtonAPressed(bool edge, char player)
+bool CInput::StartButtonPressed(bool edge, char player)
 {
     CPad *list[kNumPads];
     GetPads(list, player);
@@ -177,7 +177,7 @@ bool CInput::ButtonAPressed(bool edge, char player)
 }
 
 // FUNCTION: 0x00017a70
-bool CInput::MenuPressed12(char player)
+bool CInput::MenuPressedLeftTrigger(char player)
 {
     CPad *list[kNumPads];
     GetPads(list, player);
@@ -189,7 +189,7 @@ bool CInput::MenuPressed12(char player)
 }
 
 // FUNCTION: 0x00017ab0
-bool CInput::MenuPressed13(char player)
+bool CInput::MenuPressedRightTrigger(char player)
 {
     CPad *list[kNumPads];
     GetPads(list, player);

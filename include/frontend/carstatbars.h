@@ -31,7 +31,7 @@ public:
     bool          m_want;               // +0x3C
     bool          m_shown;              // +0x3D
     bool          m_hidden;                 // +0x3E
-    char          m_3f;
+    char          m_pad3F;
 };
 
 #endif

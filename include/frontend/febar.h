@@ -21,7 +21,7 @@ struct CFeBarSprite
     CVec2          size;                // +0x08
     CVec4          colour;              // +0x10 (set to 1,1,1,1; the draw multiplies by it)
     CFeBarData     data;                // +0x20
-    char           m_2C[0x3C - 0x2C];
+    char           m_pad2C[0x3C - 0x2C];
     void         (*draw)(CFeBarSprite *bar, CFeBarData *data);   // +0x3C 0xB53F0
 
     // 0xB52A0: this=ESI, outer colour=EDI, the rest on the stack (ret 0x14).

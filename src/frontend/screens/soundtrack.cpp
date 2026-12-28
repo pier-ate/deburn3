@@ -95,13 +95,13 @@ bool CB3MyBurnoutSettingsEATraxPage::Activate()
         m_playOrder = 1;
         mode = 0;
     }
-    m_soundtrack = *(int *)g_musicPlayer.m_534;
+    m_soundtrack = *(int *)g_musicPlayer.m_soundtrackIndex;
     m_song = 0;
     if (g_musicPlayer.m_isBuiltIn) {
         g_widgetMgr.m_heading.SetText(0xE, g_textBank->strings[0x184]);
         g_widgetMgr.m_prompts.Prepare(PromptMask(g_soundtrackModeTextIds[mode], 0), 0xF);
     } else {
-        g_widgetMgr.m_heading.SetText(0xE, (const unsigned short *)&g_musicPlayer.m_4ec[4]);
+        g_widgetMgr.m_heading.SetText(0xE, (const unsigned short *)&g_musicPlayer.m_soundtrackData[4]);
         g_widgetMgr.m_prompts.Prepare(PromptMask(g_soundtrackModeTextIds[mode], 0), 3);
     }
     ResetSoundtrackFader();
@@ -143,7 +143,7 @@ struct SSongRow                         // 0x30
     float  pad1c;
     void  *text;                        // +0x20
     void  *style;                       // +0x24
-    int    m_28, m_2c;
+    int    flags, drawKind;
 };
 struct SSongBar                         // 0x34
 {
@@ -159,7 +159,7 @@ struct SSongStyle                       // 0x18
     float  size;                        // +0x08
     float  gap;                         // +0x0C
     CFont *font;                        // +0x10
-    short  m_14, m_16;
+    short  firstLine, lastLine;
 };
 struct SSongCol                         // 0xC
 {
@@ -202,21 +202,21 @@ struct SSongLabelCell                   // 0x50: a cell object; its label record
 struct SSongView
 {
     void          *vt;                  // +0x000
-    char           m_04[0x20 - 0x04];
+    char           m_pad04[0x20 - 0x04];
     SSongLabelCell label[3];            // +0x020 (labels at 0x40/0x90/0xE0)
     unsigned short text[3][0x80];       // +0x110
     SSongRow       row[3];              // +0x410
     SSongStyle     style;               // +0x4A0
-    char           m_4b8[8];
+    char           m_pad4B8[8];
     SSongBar       bar[3];              // +0x4C0 (stride 0x40)
     char           parent2[3][0x40];    // +0x580
     SSongLabelCell label2[3];           // +0x640 (labels at 0x660/0x6B0/0x700)
     SSongBar       bar2[3];             // +0x730
-    int            workText, m_7f4;        // +0x7F0
+    int            workText, m_pad7F4;        // +0x7F0
     SSongTable     table;               // +0x7F8
     SSongCol       cols[8];             // +0x818
     SSongCell      cells[3][5];         // +0x878 [row group][column]; must have two dimensions
-    char           m_92c[0x938 - 0x92C];
+    char           m_pad92C[0x938 - 0x92C];
     int            m_song;               // +0x938
 };
 typedef char CheckSongView[sizeof(SSongBar) == 0x40 && (int)&((SSongView *)0)->cells == 0x878 && (int)&((SSongView *)0)->m_song == 0x938 ? 1 : -1];
@@ -271,8 +271,8 @@ void LayoutSongList(CB3MyBurnoutSettingsEATraxPage *s)
     v->style.gap = -2.0f;
     v->style.size = 22.0f;
     v->style.font = g_graphicsManager.m_fontSmall;
-    v->style.m_14 = -1;
-    v->style.m_16 = -1;
+    v->style.firstLine = -1;
+    v->style.lastLine = -1;
     // The three row groups: label, row, bar, second label, second bar and the group's five cells.
     // The second group is the selected one. The loop must stay a loop.
     for (int g = 0; g < 3; g++) {
@@ -295,8 +295,8 @@ void LayoutSongList(CB3MyBurnoutSettingsEATraxPage *s)
         v->row[g].width = 336.0f;
         v->row[g].style = &v->style;
         v->row[g].text = v->text[g];
-        v->row[g].m_2c = 1;
-        v->row[g].m_28 = 1;
+        v->row[g].drawKind = 1;
+        v->row[g].flags = 1;
         v->bar[g].colour = bar;
         v->bar[g].size = CVec2(12.0f, 21.0f);
         v->bar[g].scale = CVec2(0.5f, 0.5f);
@@ -614,7 +614,7 @@ void __stdcall RestartSongPreview(CB3MyBurnoutSettingsEATraxPage *screen, int so
 void __stdcall SelectSoundtrack(int index, CB3MyBurnoutSettingsEATraxPage *screen)
 {
     ((CMusicPlayer *)screen->m_player)->Stop();
-    CMusicPreset *preset = (CMusicPreset *)&screen->m_960;
+    CMusicPreset *preset = (CMusicPreset *)&screen->m_soundtrackCopy;
     CMusicPlayer *player = (CMusicPlayer *)screen->m_player;
     if (index < 1) {
         *preset = g_musicPreset;
@@ -622,7 +622,7 @@ void __stdcall SelectSoundtrack(int index, CB3MyBurnoutSettingsEATraxPage *scree
         player->LoadSoundtrack(index - 1, preset);
         preset->index = index;
     }
-    if (((CMusicPreset *)&screen->m_960)->count) {
+    if (((CMusicPreset *)&screen->m_soundtrackCopy)->count) {
         ((CMusicPlayerImpl *)screen->m_player)->SetSoundtrack(preset, 0, screen->m_playOrder);
         screen->m_preset = (int)&((CMusicPlayerImpl *)screen->m_player)->m_soundtrack;
     } else {

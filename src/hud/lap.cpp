@@ -62,7 +62,7 @@ bool CB3HUDLap::Init(int player, int anchor, int flags)
 }
 
 // FUNCTION: 0x00051230
-// The prompt shows the A button, or in its place the icon of HudDrawAftertouchDPad while the stick (Button16) is moved, for 0.9 s
+// The prompt shows the A button, or in its place the icon of HudDrawAftertouchDPad while the stick (ButtonA) is moved, for 0.9 s
 // after lastBoostTime, or in a replay with g_hudShowIcon. In a replay all goes away while the player has more boost than 2.
 // The bonus line is there only for two players.
 void CB3HUDLap::Update(float dt)
@@ -98,7 +98,7 @@ void CB3HUDLap::Update(float dt)
         m_sprites[LABEL]->SetText(TempVec2(CVec2(0.0f, krLapLabelRowY)), TempVec2(CVec2(1.0f, 0.5f)), &g_hudManager.lightBlue, &g_hudManager.lightBlue, krLapTextLineHeight, 1.0f, text, 0xB, 124.0f);
     }
 
-    float stick = pad->Button16();
+    float stick = pad->ButtonA();
 
     if (stick == 0.0f && !recent && !(g_hudShowIcon && g_game.IsCrashMode())) {
         CVec2 pivot(0.5f, 0.5f);

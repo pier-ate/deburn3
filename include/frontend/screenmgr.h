@@ -553,7 +553,7 @@ public:
     int        m_picked;                    // +0x04 the picked entry
     char       m_08[2];
     CFeListPos m_list;                  // +0x0A cursor and count
-    char       m_0E[2];
+    char       m_pad0E[2];
     struct Item                         // 8 bytes, as CMenuItem
     {
         const unsigned short *text;     // +0x0
@@ -578,7 +578,7 @@ public:
         char pad5[3];
     };
 
-    int        m_04;
+    int        m_pad04;
     int        m_result;                // +0x08 the picked entry
     CFeListPos m_list;                  // +0x0C
     Item       m_items[9];              // +0x10
@@ -616,11 +616,11 @@ public:
     int  m_940;                         // +0x940
     char m_944[0x95C - 0x944];
     int  m_songFlags;                         // +0x95C the flags of the selected song (0x84A00)
-    char m_960[0x9B8 - 0x960];
+    char m_soundtrackCopy[0x9B8 - 0x960];
     int  m_player;                         // +0x9B8
     int  m_preset;                         // +0x9BC
     int  m_playOrder;                         // +0x9C0 (set to 1)
-    char m_9C4[0x9D0 - 0x9C4];
+    char m_pad9C4[0x9D0 - 0x9C4];
 
     // The soundtrack helpers (0x849D0..0x84DD0). The song's flags choose one of four settings.
     bool SetSongChoice(int song, int choice);   // 0x84A00 (this=EBX, song=EDX, choice on the stack, ret 4)
@@ -676,7 +676,7 @@ public:
     void UpdateStartAgainPrompt(int player);                          // 0x86A20 (this ESI)
     char m_04[0x62 - 0x04];             // +0x04
     bool m_left;                          // +0x62
-    char m_63[0x6c - 0x63];
+    char m_pad63[0x6c - 0x63];
 };
 
 // size <= 0x24
@@ -756,7 +756,7 @@ public:
     CgsID          m_crashEventId;      // +0x10 0 = not a crash event
     int            m_numOpponents;      // +0x18
 
-    int            m_1c;
+    int            m_pad1C;
     int            m_mode;             // +0x20 the kind of event: decides the rows of the menu
     CFeListPos     m_cursor;            // +0x24 the selected row and the number of rows
     COption        m_options[8];        // +0x28 the rows
@@ -991,9 +991,9 @@ public:
     void Release();                       // 0x82F10
     bool Prepare(bool x);            // 0x828F0 (this EBX, x on the stack, ret 4; returns true)
     void ShowRowValue(int i);             // 0x82F30 (this=EAX, i=ECX)
-    char m_04[0x54 - 0x04];             // +0x04
+    char m_pad04[0x54 - 0x04];             // +0x04
     bool m_leaving;                          // +0x54 (set while the screen is being left)
-    char m_55[3];
+    char m_pad55[3];
 };
 
 // size <= 0x50
@@ -1006,13 +1006,13 @@ public:
     void StoreName();                   // 0x7AB90 (this=ESI): copies the typed name out and hides the keyboard
     void HideKeyboard();                // 0x7AC20 (this=EAX)
 
-    char            m_04[0x40 - 0x04];
+    char            m_pad04[0x40 - 0x04];
     unsigned short *m_name0;            // +0x40 destination of the first text
     unsigned short *m_name1;            // +0x44 destination of the second text
     unsigned short  m_field;            // +0x48 which text is being edited (0, 1; 2 = done)
-    char            m_4a[2];
+    char            m_pad4A[2];
     char            m_keyboard;         // +0x4C 1 while the on-screen keyboard is up
-    char            m_4d[3];
+    char            m_pad4D[3];
 };
 
 // size <= 0x1c
@@ -1134,7 +1134,7 @@ public:
     bool           m_chosen;            // +0x8C a language has been picked
     bool           m_globalLoaded;      // +0x8D
     bool           m_headLoaded;        // +0x8E
-    char           m_8F;
+    char           m_pad8F;
     int            m_state;             // +0x90 1/0x18 = start the loads, 2 = loading, 0x17 = done
 };
 typedef char CheckSize_CB3LanguageSelectPage[sizeof(CB3LanguageSelectPage) == 0x94 ? 1 : -1];
@@ -1165,7 +1165,7 @@ public:
 
     enum { CLASS_ALL = 9 };             // m_class: the cars of all classes
 
-    int   m_04;                         // not used by the code that is known
+    int   m_pad04;                         // not used by the code that is known
     CgsID m_car;                        // +0x08 the car chosen (0 = none)
     CgsID m_onlyCar;                    // +0x10 only this car can be chosen (0 = any): the car of a lobby slot
     int   m_player;                     // +0x18 local player who chooses (0 or 1)
@@ -1177,7 +1177,7 @@ public:
     int   m_numCars;                    // +0x30 cars in the carousel's page (0 = none: only back works)
     bool  m_canGoBack;                  // +0x34
     bool  m_helpStale;                  // +0x35 the help text is stale
-    char  m_36[2];
+    char  m_pad36[2];
 };
 typedef char CheckSize_CB3CarSelectPage[sizeof(CB3CarSelectPage) == 0x38 ? 1 : -1];
 
@@ -1206,7 +1206,7 @@ public:
 
     bool m_waitForAccept;                          // +0x4 (b)
     bool m_canRestart;                          // +0x5 (canRestart)
-    char m_06[2];
+    char m_pad06[2];
 };
 
 // size <= 0x4
@@ -1378,7 +1378,7 @@ public:
     char           m_08[0x58 - 0x08];
     int            m_mode;              // +0x58 (1: in game, one player's pad only)
     bool           m_accepted;          // +0x5C
-    char           m_5D[3];
+    char           m_pad5D[3];
 };
 
 // size <= 0x30
@@ -1396,7 +1396,7 @@ public:
     bool m_mapPrepared;                          // +0x10 (cleared by Release)
     char m_regionMenuShown;                          // +0x11
     bool m_textBlank;                          // +0x12
-    char m_13;                          // +0x13
+    char m_pad13;                          // +0x13
     short m_listPos;                         // +0x14 the page's selection (m_region as a short)
     short m_listCount;                         // +0x16 number of items (3)
     struct SItem {

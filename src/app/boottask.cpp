@@ -69,7 +69,7 @@ static __forceinline CPad *ActiveOnlinePad()
 // the frame in which the input is pressed; `obj` is the task, which keeps the "is held" flags.
 
 // FUNCTION: 0x00011FB0
-bool OnlinePadAxis14Latch(char *obj)
+bool OnlinePadLeftThumbPressed(char *obj)
 {
     CPad *pad = ActiveOnlinePad();
     char *latch = obj + 0x24C;
@@ -88,7 +88,7 @@ bool OnlinePadAxis14Latch(char *obj)
 }
 
 // FUNCTION: 0x00012040
-bool OnlinePadAxis1Latch(char *obj)
+bool OnlinePadDownPressed(char *obj)
 {
     CPad *pad = ActiveOnlinePad();
     char *latch = obj + 0x230;
@@ -107,7 +107,7 @@ bool OnlinePadAxis1Latch(char *obj)
 }
 
 // FUNCTION: 0x000120D0
-bool OnlinePadAxis15Latch(char *obj)
+bool OnlinePadRightThumbPressed(char *obj)
 {
     CPad *pad = ActiveOnlinePad();
     char *latch = obj + 0x231;
@@ -126,7 +126,7 @@ bool OnlinePadAxis15Latch(char *obj)
 }
 
 // FUNCTION: 0x00012170
-bool OnlinePadAxis12Latch(char *obj)
+bool OnlinePadStartPressed(char *obj)
 {
     CPad *pad = ActiveOnlinePad();
     char *latch = obj + 0x232;
@@ -145,7 +145,7 @@ bool OnlinePadAxis12Latch(char *obj)
 }
 
 // FUNCTION: 0x00012200
-bool OnlinePadAxis0Active()
+bool OnlinePadUpHeld()
 {
     CPad *pad = ActiveOnlinePad();
     float v = pad->Value(0);
@@ -155,7 +155,7 @@ bool OnlinePadAxis0Active()
 }
 
 // FUNCTION: 0x00012280
-bool OnlinePadAxis21Active()
+bool OnlinePadWhiteHeld()
 {
     CPad *pad = ActiveOnlinePad();
     float v = pad->Value(21);
@@ -165,7 +165,7 @@ bool OnlinePadAxis21Active()
 }
 
 // FUNCTION: 0x00012300
-bool OnlinePadAxis20Active()
+bool OnlinePadBlackHeld()
 {
     CPad *pad = ActiveOnlinePad();
     float v = pad->Value(20);
@@ -175,7 +175,7 @@ bool OnlinePadAxis20Active()
 }
 
 // FUNCTION: 0x00012380
-bool OnlinePadAxis19Active()
+bool OnlinePadYHeld()
 {
     CPad *pad = ActiveOnlinePad();
     float v = pad->Value(19);
@@ -185,7 +185,7 @@ bool OnlinePadAxis19Active()
 }
 
 // FUNCTION: 0x00012400
-bool OnlinePadAxis16Active()
+bool OnlinePadAHeld()
 {
     CPad *pad = ActiveOnlinePad();
     float v = pad->Value(16);
@@ -195,7 +195,7 @@ bool OnlinePadAxis16Active()
 }
 
 // FUNCTION: 0x00012480
-bool OnlinePadAxis18Active()
+bool OnlinePadXHeld()
 {
     CPad *pad = ActiveOnlinePad();
     float v = pad->Value(18);
@@ -205,7 +205,7 @@ bool OnlinePadAxis18Active()
 }
 
 // FUNCTION: 0x00012500
-bool OnlinePadAxis17Active()
+bool OnlinePadBHeld()
 {
     CPad *pad = ActiveOnlinePad();
     float v = pad->Value(17);
@@ -215,14 +215,14 @@ bool OnlinePadAxis17Active()
 }
 
 // FUNCTION: 0x00012580
-float OnlinePadValue26()
+float OnlinePadRightStickX()
 {
     CPad *pad = ActiveOnlinePad();
     return pad->Value(26);
 }
 
 // FUNCTION: 0x000125E0
-float OnlinePadClamped24()
+float OnlinePadLeftStickX()
 {
     CPad *pad = ActiveOnlinePad();
     float v = pad->Value(24);
@@ -232,7 +232,7 @@ float OnlinePadClamped24()
 }
 
 // FUNCTION: 0x000126A0
-float OnlinePadClamped25()
+float OnlinePadLeftStickY()
 {
     CPad *pad = ActiveOnlinePad();
     float v = pad->Value(25);
@@ -266,7 +266,7 @@ struct SBootState
     int   m_payload, m_needsSetup;      // +0x238 which load the lorry carries
     float m_debrisStrength;
     int   m_step;                       // +0x244
-    int   m_248;
+    int   m_viewerMode;
     bool  m_overlayButton, m_showOverlay;   // +0x24C the button is held, the debug drawing is on
     char  m_pad24e[2];
     float m_partsOpen;                       // +0x250 fade level 0..1
@@ -302,7 +302,7 @@ bool CCarViewer::Start()
         d->m_payload = 0;
         d->m_needsSetup = 1;
         d->m_debrisStrength = 1.0f;
-        d->m_248 = 2;
+        d->m_viewerMode = 2;
         d->m_hingeAxes[0][0] = 1.0f;
         d->m_hingeAxes[0][1] = 0.0f;
         d->m_hingeAxes[0][2] = 0.0f;
@@ -343,7 +343,7 @@ void CCarViewer::UpdateMovingParts(SCarDefinition *car, SCarDamage *damage)
 {
     SBootState *d = (SBootState *)this;
     SCarPartModel *model = car->model;
-    if (OnlinePadAxis0Active()) {
+    if (OnlinePadUpHeld()) {
         switch (d->m_partsState) {
         case 0:
             d->m_partsState = 1;
@@ -435,15 +435,15 @@ void CCarViewer::Update()
         d->m_needsSetup = 0;
     }
     ((CPartDyn *)&damage->fx)->Update();
-    d->m_cameraYaw += OnlinePadClamped24() * krBootTurnRate;
-    d->m_cameraPitch += OnlinePadClamped25() * krBootTurnRate;
+    d->m_cameraYaw += OnlinePadLeftStickX() * krBootTurnRate;
+    d->m_cameraPitch += OnlinePadLeftStickY() * krBootTurnRate;
     float v = ActiveOnlinePad()->Value(27);
     d->m_cameraDistance -= v * krBootZoomRate;
     d->m_cameraDistance = ClampF(d->m_cameraDistance, krBootMinHeight, krBootMaxHeight);
     d->m_wheelSpin = ActiveOnlinePad()->Value(23) * krBootSpinRate;
-    if (OnlinePadAxis14Latch((char *)this))
+    if (OnlinePadLeftThumbPressed((char *)this))
         d->m_showOverlay = !d->m_showOverlay;
-    if (OnlinePadAxis1Latch((char *)this)) {
+    if (OnlinePadDownPressed((char *)this)) {
         CVec4 right;
         right.v = QuatRight(d->m_viewRotation).v;
         CVec4 dir;
@@ -458,7 +458,7 @@ void CCarViewer::Update()
         if (d->m_debrisStrength == 1.0f)
             d->m_debrisStrength = 0.333f;
     }
-    if (OnlinePadAxis15Latch((char *)this)) {
+    if (OnlinePadRightThumbPressed((char *)this)) {
         CVec4 up;
         up.v = QuatUp(d->m_viewRotation).v;
         CVec4 dir;
@@ -478,7 +478,7 @@ void CCarViewer::Update()
                 d->m_payload = Min(d->m_payload + 1, car->model->numPayloads - 1);
                 d->m_payloadButton = true;
             }
-        } else if (-0.5f > OnlinePadValue26()) {
+        } else if (-0.5f > OnlinePadRightStickX()) {
             if (!d->m_payloadButton) {
                 d->m_payload = Max(d->m_payload - 1, 0);
                 d->m_payloadButton = true;
@@ -488,27 +488,27 @@ void CCarViewer::Update()
         }
     }
     UpdateMovingParts(car, damage);
-    if (OnlinePadAxis19Active())
+    if (OnlinePadYHeld())
         ((SBootPadBits *)g_raceState.racers[0])->m_axis19 = 1;
     else
         ((SBootPadBits *)g_raceState.racers[0])->m_axis19 = 0;
-    if (OnlinePadAxis16Active())
+    if (OnlinePadAHeld())
         ((SBootPadBits *)g_raceState.racers[0])->m_axis16 = 1;
     else
         ((SBootPadBits *)g_raceState.racers[0])->m_axis16 = 0;
-    if (OnlinePadAxis18Active())
+    if (OnlinePadXHeld())
         ((SBootPadBits *)g_raceState.racers[0])->m_axis18 = 1;
     else
         ((SBootPadBits *)g_raceState.racers[0])->m_axis18 = 0;
-    if (OnlinePadAxis21Active())
+    if (OnlinePadWhiteHeld())
         ((SBootPadBits *)g_raceState.racers[0])->m_axis21 = 1;
     else
         ((SBootPadBits *)g_raceState.racers[0])->m_axis21 = 0;
-    if (OnlinePadAxis20Active())
+    if (OnlinePadBlackHeld())
         ((SBootPadBits *)g_raceState.racers[0])->m_axis20 = 1;
     else
         ((SBootPadBits *)g_raceState.racers[0])->m_axis20 = 0;
-    if (OnlinePadAxis17Active())
+    if (OnlinePadBHeld())
         ((SBootPadBits *)g_raceState.racers[0])->m_axis17 = 1;
     else
         ((SBootPadBits *)g_raceState.racers[0])->m_axis17 = 0;
@@ -553,7 +553,7 @@ void CCarViewer::Update()
             d->m_partAngle[j] = damage->hingeAngle[j];
         }
     }
-    if (OnlinePadAxis12Latch((char *)this)) {
+    if (OnlinePadStartPressed((char *)this)) {
         SCarPartModel *mdl = car->model;
         if (mdl->colourTexture) {
             car->colour++;
@@ -562,14 +562,14 @@ void CCarViewer::Update()
     }
     float stick = ActiveOnlinePad()->Value(13);
     if (!(Abs(stick) < 0.3f)) {
-        if (d->m_248 != 2) {
+        if (d->m_viewerMode != 2) {
             SCarDamage *r = &g_raceState.racers[0]->Damage();
             r->deformed = 0;
             for (int k = 0; k < 6; k++)
                 r->partFlags[k] = 0;
         }
         if (g_game.mode == 5) {
-            g_game.thing = &g_frontEnd;
+            g_game.nextTask = &g_frontEnd;
             g_game.state = 6;
         }
     }
@@ -617,7 +617,7 @@ void CCarViewer::Render()
         g_graphicsManager.m_viewWidth = g_graphicsManager.m_currentView->m_width;
         g_graphicsManager.m_viewHeight = g_graphicsManager.m_currentView->m_height;
         UpdateViewBlock(&g_graphicsManager, g_graphicsManager.m_viewMatrix);
-        if (((SBootState *)this)->m_248 == 2) {
+        if (((SBootState *)this)->m_viewerMode == 2) {
             ((CPhysicsBody *)damage)->DrawOverlay((CPhysicsDebug *)&damage->fx, &car->m);
         } else {
             SBtVertex verts[120];

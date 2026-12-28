@@ -70,7 +70,7 @@ public:
     int   m_onlyCar;                    // +0x260 the one car to show, -1 = all
     bool  m_heavyweights;               // +0x264 class 6 can be chosen
     bool  m_special;                    // +0x265 class 5, and the tenth car of each class, can be chosen
-    char  m_266[0x268 - 0x266];
+    char  m_pad266[0x268 - 0x266];
 };
 typedef char CheckSize_CB3CarouselComponent[sizeof(CB3CarouselComponent) == 0x268 ? 1 : -1];
 

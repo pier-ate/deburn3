@@ -189,7 +189,7 @@ void CB3OnlineNewsMenuPage::Update()
             g_feFade.m_result = 3;
             goto backOut;
         }
-        if (g_game.input.MenuPressed10(0))
+        if (g_game.input.MenuPressedY(0))
             goto pressed10;
         if (g_game.input.MenuUp(0) && m_list.Prev()) {
             g_widgetMgr.m_prompts.SetPrompts(1, 3);
@@ -227,7 +227,7 @@ void CB3OnlineNewsMenuPage::Update()
             g_widgetMgr.m_vSelect.RefreshItem(1, g_widgetMgr.m_vSelect.Selected() == 1, g_widgetMgr.m_vSelect.Width());
             return;
         }
-        if (g_game.input.MenuPressed10(0))
+        if (g_game.input.MenuPressedY(0))
             goto pressed10;
         if (g_game.input.MenuUp(0) && g_widgetMgr.m_pageText.ScrollUp()) {
             int pos = m_view.pos;

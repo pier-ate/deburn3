@@ -87,9 +87,9 @@ struct SLobbyPlayerInfo
     int  vehicleIdHigh;
     int  flagsHigh;             // +0x28 the top byte of the lobby's flags for the player
     int  id;                    // +0x2C player id, -1 = none
-    unsigned char style;        // +0x30 the player's voice state, as sent for the lobby screen (CNetMsgVoiceState)
+    unsigned char voiceState;        // +0x30 the player's voice state, as sent for the lobby screen (CNetMsgVoiceState)
     bool valid;                 // +0x31 bit 0 of the flags: the player chose a vehicle
-    bool flag2;                 // +0x32 bit 1 of the flags: the player is on the red team (CPlayerKey::m_onRedTeam)
+    bool onRedTeam;                 // +0x32 bit 1 of the flags: the player is on the red team (CPlayerKey::m_onRedTeam)
     char pad33[5];
 };
 
@@ -323,7 +323,7 @@ struct CNetSession
     SLobbyPlayerInfo m_localPlayer;                // +0x9A18 what the lobby says about the local player
     int          m_lobbyAddressParsed;                        // +0x9A50 (1 = address parsed)
     bool         m_9A54;                        // +0x9A54
-    bool         m_9A55;                        // +0x9A55
+    bool         m_liveWarningShown;                        // +0x9A55
     bool         m_becameOwner;                 // +0x9A56 the local player owns the game that was entered
     char         pad9a57;
     unsigned short m_9A58;                      // +0x9A58

@@ -72,7 +72,7 @@ bool CB3MainMenuPage::UpdateMenu()
         if (m_items[pos].disabled)       // here a set flag means "can't be picked"
             return true;
         m_entry = pos;
-        bool *netFlag = &g_netSession.m_9A55;
+        bool *netFlag = &g_netSession.m_liveWarningShown;
         if (pos == 3 && !*netFlag) {
             *netFlag = true;
             m_state = 0;

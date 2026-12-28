@@ -49,7 +49,7 @@ extern bool g_showLtMessages;       // 0x004A1D48
 extern bool g_showLtCrash;       // 0x004A1D49
 #define g_onlineCrashRulesMode IN_OBJECT(g_game, 0x2da88, char (*)[])  // 0x004D4C28 a game-mode rules object (CLink::mode)
 #define g_roadRageCanEnd IN_OBJECT(g_game, 0x2dad4, bool *)  // 0x004D4C74 (its +0x4C)
-#define g_73B2A8 IN_OBJECT(g_world, 0x12c8a8, int *)  // 0x0073B2A8 (non-zero: no action entry)
+#define g_localFinishReason IN_OBJECT(g_world, 0x12c8a8, int *)  // 0x0073B2A8 (non-zero: no action entry)
 
 // The event descriptors g_seriesTable points at (only the type is read here).
 struct CFeEventDef
@@ -218,7 +218,7 @@ void CB3InGameCheatPage::BuildList()
     if (g_game.current) {
         if (g_game.current->owner == (CTask *)&g_game.series) {
             // AddItem must be written out here and at the four places below, and called at the others.
-            if (!g_73B2A8 && m_numShown < 9)
+            if (!g_localFinishReason && m_numShown < 9)
                 m_shown[m_numShown++] = &m_forceCompletion;
             switch (((CFeEventDef *)g_seriesTable[g_game.series.stage])->type) {
             case 0:

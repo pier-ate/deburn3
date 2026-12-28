@@ -115,7 +115,7 @@ void InitBoardLayout()
     g_fe_56D660.font = g_graphicsManager.m_font;
     g_fe_56D660.text = 0;
     g_fe_56D660.style = 1;
-    g_fe_56D660.m_30 = 1;
+    g_fe_56D660.colourStyle = 1;
 
     g_boardTemplateStyle.colour = g_feFade.m_selected;
     g_boardTemplateStyle.pivot = CVec2(0.5f, 0.5f);

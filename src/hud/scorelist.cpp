@@ -332,7 +332,7 @@ void __stdcall RefreshScoreList(CB3HUDScoreList *w)
             float distance;
             CRaceProgress *p = &r->progress;
             if (g_raceState.racerPool[0].progress.finished) {
-                distance = ((const float *)((char *)&g_raceState.racerPool[0] + 0x18A4))[idx];     // stored by UpdateRacerGaps 0x18E0E0
+                distance = g_raceState.racerPool[0].progress.gaps[idx];     // stored by UpdateRacerGaps 0x18E0E0
                 if (distance < 0.0f)
                     behind = true;
             } else
@@ -371,7 +371,7 @@ void __stdcall RefreshScoreList(CB3HUDScoreList *w)
         else
             avail = w->m_icons[slot]->pos.x - w->m_sprites[slot * 2]->pos.x - krScoreListNameGap;
         UTF16 *name = w->m_names[slot];
-        HudNCpy((const UTF16 *)((char *)r + 0x1984), name, 16);
+        HudNCpy((const UTF16 *)r->progress.name, name, 16);
         float width = MeasureFeText(name, flags | 0x40) * krScoreListTextHeight;
         if (width > avail) {
             float ellipsis = MeasureFeText(kEllipsisText, flags | 0x40);

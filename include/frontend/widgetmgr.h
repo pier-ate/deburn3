@@ -57,7 +57,7 @@ public:
     signed char          m_style;             // +0x26 the style, or the medal / the winner shown later
     bool                 m_medalToPlace;      // +0x27 the medal still has the sprite it rolls in with
     bool                 m_medalRolling;      // +0x28 a medal comes in with the new title
-    char                 m_29[3];
+    char                 m_pad29[3];
 };
 
 // 0xC8F10 (heading.cpp; widget and style on the stack, ret 8, returns true): sets the title
@@ -111,11 +111,11 @@ public:
     struct CFeSpriteDef **m_bars;       // +0x18
     struct CFeSpriteDef *m_headingPanel;    // +0x1C (OpenHeadingAndBars), or 0
     struct CFeGrid      *m_table;       // +0x20 with bars only
-    char                 m_24[0x30 - 0x24];
+    char                 m_pad24[0x30 - 0x24];
     unsigned int         m_flags;       // +0x30
     struct CFeSpriteDef *m_arrow0;      // +0x34
     struct CFeSpriteDef *m_arrow1;      // +0x38
-    int                  m_3c;
+    int                  m_pad3C;
 };
 
 // A masked-entry box (g_widgetMgr+0x7634, the last widget): a background panel, a row of four
@@ -149,7 +149,7 @@ public:
     void FadePatternTo(float t);                               // 0xBA1C0 (this ESI, t on the stack, ret 4)
 
     // The screens read and write these directly.
-    char   m_0c[0x10 - 0x0c];
+    char   m_pad0C[0x10 - 0x0c];
     CVec4  m_movieColour;               // +0x10
     int    m_handle;                    // +0x20
     struct CFeSpriteDef *m_borders[5];  // +0x24 top bar, its edge, the edge of the bottom bar, bottom bar, middle
@@ -163,7 +163,7 @@ public:
     bool   m_movieStarted;                        // +0x67
     bool   m_68;                        // +0x68
     char   m_style;                     // +0x69
-    char   m_6a[6];
+    char   m_pad6A[6];
 };
 
 // A caption that follows a list's position: shows the text of the selected entry
@@ -175,14 +175,14 @@ public:
     struct Entry                        // 8 bytes
     {
         const unsigned short *text;
-        int                   m_04;
+        int                   m_pad04;
     };
 
     const CFeListPos   *m_list;         // +0x0C
     const Entry        *m_entries;      // +0x10
     struct CFeSpriteDef *m_sprite;      // +0x14
     int                 m_shown;        // +0x18 the position shown
-    int                 m_1C;
+    int                 m_pad1C;
 };
 
 // CB3PostEventComponent (size 0x208): include/frontend/postevent.h
@@ -202,7 +202,7 @@ public:
     struct CFeSpriteDef *m_panel;       // +0x30
     struct CFeSpriteDef *m_items[5];    // +0x34 (layer + 1)
     struct CFeSpriteDef *m_root;        // +0x48
-    int                  m_4c;
+    int                  m_pad4C;
 };
 
 class CB3TitleScreenComponent : public CFeWidget       // size <= 0x30
@@ -244,7 +244,7 @@ public:
     float                m_speed;       // +0xA4 pixels per second
     float                m_targetSpeed; // +0xA8 the speed it changes to
     int                  m_state;       // +0xAC 0 scrolling, 1 waiting, 2 fading, 3 done
-    char                 m_b0[4];
+    char                 m_padB0[4];
 };
 void __stdcall AddNextCreditsLine(CB3CreditsComponent *w);            // 0xC3D00 (this on the stack, ret 4)
 
@@ -266,11 +266,11 @@ public:
     struct SRow { struct CFeSpriteDef *icon, *bar, *label; };
 
 private:
-    char                 m_0C[0x10 - 0x0C];
+    char                 m_pad0C[0x10 - 0x0C];
 public:
     int                  m_id[2];           // +0x10 the CgsID of the track or car in two halves
 private:
-    char                 m_18[0x30 - 0x18];
+    char                 m_pad18[0x30 - 0x18];
 public:
     struct CFeSpriteDef *m_panel;           // +0x30 on the right
     struct CFeSpriteDef *m_bars[6];         // +0x34 one bar per row
@@ -295,7 +295,7 @@ public:
     char                 m_newTarget;       // +0x10D the target that pulses, -1 = none left
     unsigned short       m_fittedNames[5][2][9];    // +0x10E written by FeFitText
 private:
-    char                 m_1C2[0x1c8 - 0x1c2];
+    char                 m_pad1C2[0x1c8 - 0x1c2];
 };
 typedef char CheckSize_CB3TabbedDisplayComponent[sizeof(CB3TabbedDisplayComponent) == 0x1c8 ? 1 : -1];
 
@@ -366,7 +366,7 @@ public:
     struct CFeSpriteDef  *m_labels[5];          // +0x38
     struct CFeSpriteDef  *m_bar;                // +0x4C
     int                   m_shownItem;          // +0x50 the item shown as selected (-1 = none)
-    char                  m_54[0x64 - 0x54];
+    char                  m_pad54[0x64 - 0x54];
     float                 m_pulseTime;          // +0x64 of the selected label (-1 = none)
     int                   m_saveSlot;           // +0x68
     bool                  m_showGreyed;         // +0x6C
@@ -381,7 +381,7 @@ public:
     CFeGridMetric         m_colMetrics[2];      // +0x154
     CFeGridCell           m_gridCells[5][2];    // +0x16C [row][label / value]
     CFeStyledCell         m_cells[2][5];        // +0x1F0 [label / value][row]
-    char                  m_510[4];
+    char                  m_pad510[4];
     const unsigned short *m_labelTexts[5];      // +0x514
     const unsigned short *m_valueTexts[5];      // +0x528
     unsigned short        m_dateText[20];       // +0x53C
@@ -418,13 +418,13 @@ public:
     // ret 0xC): allocates the caption sprite on first use and lays the string out in it.
     bool ShowCaption(const CVec2 *anchor, const CVec2 *pivot, int textId, float height);
 
-    char                 m_0c[0x10 - 0x0C];
+    char                 m_pad0C[0x10 - 0x0C];
     CVec4                m_shadowColour;        // +0x10 (ShowCaption)
     CVec2                m_shadowDistance;      // +0x20
     CVec2                m_shadowScale;         // +0x28
     struct CFeSpriteDef *m_text;                // +0x30 (layer + 1)
     struct CFeSpriteDef *m_panel;               // +0x34
-    char                 m_38[0x40 - 0x38];
+    char                 m_pad38[0x40 - 0x38];
 };
 
 // The vertical menu most screens use.
@@ -569,12 +569,12 @@ public:
     CMenuItem            m_rows[2];             // +0x10
     struct CFeSpriteDef *m_labels[2];           // +0x20
     struct CFeSpriteDef *m_icons[3];            // +0x28 the rows of mode 8
-    char                 m_34[0x44 - 0x34];
+    char                 m_pad34[0x44 - 0x34];
     struct CFeSpriteDef *m_bar;                 // +0x44
     int                  m_shownRow;            // +0x48 the row shown as selected (-1 = none)
-    char                 m_4c[0x50 - 0x4C];
+    char                 m_pad4C[0x50 - 0x4C];
     float                m_top;                 // +0x50 of the first row
-    char                 m_54[0x58 - 0x54];
+    char                 m_pad54[0x58 - 0x54];
     float                m_58;
     float                m_pulseTime;           // +0x5C of the selected label (-1 = none)
     bool                 m_keepPrompts;         // +0x60 leaves the button prompts alone
@@ -605,7 +605,7 @@ public:
     int                  m_startState[4];       // +0x60
     CVec4                m_colours[7];          // +0x70
     float                m_time;                // +0xE0
-    char                 m_e4[0xF0 - 0xE4];
+    char                 m_padE4[0xF0 - 0xE4];
 };
 
 class CB3LoadingBarComponent : public CFeWidget       // size <= 0x38
@@ -624,7 +624,7 @@ public:
     float                m_fadeTimer;          // +0x2C (0.4 at show)
     char                 m_step;          // +0x30 (signed: UpdateFrame switches on it with movsx)
     char                 m_place;          // +0x31 (3 at show; signed: UpdateFrame tests it < 0)
-    char                 m_32[0x38 - 0x32];
+    char                 m_pad32[0x38 - 0x32];
 };
 
 // The 64-bit prompt-flag mask of CB3PromptsComponent::Func_D4700/Func_D5DA0 from its two halves.
@@ -657,7 +657,7 @@ public:
     struct CFeSpriteDef *m_notifyIcon;          // +0xA4
     float                m_slideTime;           // +0xA8 0 to 0.4
     bool                 m_hidden;              // +0xAC slides out
-    char                 m_ad[0xB0 - 0xAD];
+    char                 m_padAD[0xB0 - 0xAD];
     bool                 m_messageCued;         // +0xB0 the sound was played for a message / an invitation / a request
     bool                 m_inviteCued;          // +0xB1
     bool                 m_requestCued;         // +0xB2

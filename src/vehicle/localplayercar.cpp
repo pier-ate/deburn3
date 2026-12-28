@@ -133,7 +133,7 @@ static __forceinline void CopyXYZ(float *d, const CVec4 *s)
     d[1] = s->y;
     d[2] = s->z;
 }
-// The bodies of CPad::Button17 0x21080 / Button18 0x210E0 (src/app/padbuttons.cpp), expanded in 0x118410; 0x117F90 calls
+// The bodies of CPad::ButtonB 0x21080 / ButtonX 0x210E0 (src/app/padbuttons.cpp), expanded in 0x118410; 0x117F90 calls
 // the functions.
 static __forceinline float PadButton17(CPad *pad) { float v = pad->Value(17); if (v > 1.0f) v = 1.0f; return v; }
 static __forceinline float PadButton18(CPad *pad) { float v = pad->Value(18); if (v > 1.0f) v = 1.0f; return v; }
@@ -894,20 +894,20 @@ void CVehicle::GetDrivingControls()
     m_buttons = 0;
     if (m_racer->progress.boostBar.m_boosting)
         m_pedal = 1.0f;
-    if (pad->Button17() > 0.1f)
+    if (pad->ButtonB() > 0.1f)
         m_buttons |= 1;
-    if (pad->Button18() > 0.1f)
+    if (pad->ButtonX() > 0.1f)
         m_buttons |= 2;
-    if (pad->Button18() > 0.1f)
+    if (pad->ButtonX() > 0.1f)
         m_buttons |= 0x10;
     if (g_graphicsManager.m_mirrored)
         m_steer = 0.0f - m_steer;
     bool boosting = *(bool *)&m_autoBoost;      // read as a bool: no test
     if (m_racer->progress.boostBar.m_locked && m_racer->progress.boostBar.m_boosting)
         boosting = true;
-    if ((pad->ClampedButton16() > 0.1f && m_gearbox.m_gear > 0) || boosting)
+    if ((pad->ClampedButtonA() > 0.1f && m_gearbox.m_gear > 0) || boosting)
         m_buttons |= 4;
-    if (pad->Button14() > 0.1f)
+    if (pad->LeftThumbButton() > 0.1f)
         m_buttons |= 8;
     Controls().Receive(&g_snapshot, false);
     if (m_buttons & 4) {
@@ -1037,7 +1037,7 @@ void __stdcall GetCrashingDrivingControls(CVehicle *car)
         brake = 1.0f;
     car->m_brake = brake;
     car->m_steer = pad->SteerX();
-    car->m_stickY = pad->Axis0();
+    car->m_stickY = pad->SteerY();
     car->m_buttons = 0;
     if (!g_noFrontEndReturn) {
         int slot = car->m_playerRacer->progress.playerIndex;
@@ -1060,7 +1060,7 @@ void __stdcall GetCrashingDrivingControls(CVehicle *car)
         car->m_buttons |= 1;
     if (PadButton18(pad) > kTenth)
         car->m_buttons |= 2;
-    if (pad->Button16() != 0.0f)
+    if (pad->ButtonA() != 0.0f)
         car->m_buttons |= 4;
     CMemStream *s = (CMemStream *)&g_snapshot.f60;
     if ((unsigned)(s->m_size + (s->m_base - s->m_cur)) >= 8) {

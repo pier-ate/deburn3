@@ -101,7 +101,7 @@ struct SEnvCar                          // the slot car's vtable (slots 2 and 8;
 {
     virtual void Update() = 0; virtual void Release() = 0;
     virtual void StartCrashing(int a, int b) = 0;   // +0x08 (ret 8)
-    virtual void StopCrashing() = 0; virtual void PreStep() = 0; virtual void V05() = 0; virtual void SetInput() = 0;
+    virtual void StopCrashing() = 0; virtual void PreStep() = 0; virtual void IsOutsideStream() = 0; virtual void SetInput() = 0;
     virtual void SetUpCollisionBools() = 0;
     virtual void DoCrashBreaker(int a) = 0;         // +0x20 (ret 4)
 };
@@ -111,7 +111,7 @@ struct SEnvCar                          // the slot car's vtable (slots 2 and 8;
 #define SESSION_MODE() ((SEnvMode *)((CStageBase *)g_session)->mode)
 #define ENV_AWARD(racer, level)                                                                     \
     {                                                                                               \
-        CScoreCombo *combo = (CScoreCombo *)((char *)(racer) + 0x11f4);                             \
+        CScoreCombo *combo = &(racer)->progress.combo;                                              \
         if (!g_game.IsCrashMode() && combo->m_award > (level)) {                                    \
             SEnvMode *mode = SESSION_MODE();                                                        \
             if (mode->GetScoreModeFlags())                                                          \
@@ -187,7 +187,7 @@ void CEnvSlot::Update(float time)
                     m_taken = 1;
                     m_09 = 1;
                     m_takenBy = (char)i;
-                    CFxSlot *recorder = *(CFxSlot **)((char *)car->m_racer + 0x1348);     // the racer's crash recorder
+                    CFxSlot *recorder = (CFxSlot *)car->m_racer->progress.crashRecorder;
                     if (recorder) {
                         CFxRecord *rec = recorder->NewRecord();
                         rec->a = 0;
@@ -317,7 +317,7 @@ struct SModelFxVert                     // 0x20 bytes
 };
 
 // The effect object: +0x00 position, +0x08 disabled flag, +0x0C texture.
-struct SModelFxData { const CVec4 *m_pos; int m_04; bool m_disabled; char m_09[3]; void *m_texture; };
+struct SModelFxData { const CVec4 *m_pos; int m_pad04; bool m_disabled; char m_pad09[3]; void *m_texture; };
 
 // FUNCTION: 0x0017cbb0 ?Update@CModelFx1@@QAEXH@Z
 // Draws the image as two triangles: 1.4 up and down from the object's position, and 1.4 to each side along the right vector

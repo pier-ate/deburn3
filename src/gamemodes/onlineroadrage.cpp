@@ -271,7 +271,7 @@ void CModeCRun::UpdateCameras()
             flow.Notify(8, 0);
             return;
         }
-        if (pad.Button19Press() != 0.0f) {
+        if (pad.ButtonYPress() != 0.0f) {
             CStateMachine &flow = g_playerFlows[0];
             flow.Notify(7, 0);
         }

@@ -196,7 +196,7 @@ public:
 
     int   m_numRoundsPlayed;                                         // +0x64
     int   m_totalScore;                                         // +0x68
-    bool  m_hudWasHidden, m_clearUpRequested, m_clearUpRequested2, m_guestsReady, m_restartOrdered, m_messageDelivered, m_72, m_resultsSent;   // +0x6C..+0x73
+    bool  m_hudWasHidden, m_clearUpRequested, m_clearUpRequested2, m_guestsReady, m_restartOrdered, m_messageDelivered, m_crashResultsSent, m_resultsSent;   // +0x6C..+0x73
 };
 typedef char CheckSize_CModeCStates[sizeof(CModeCStates) == 0x74 ? 1 : -1];
 

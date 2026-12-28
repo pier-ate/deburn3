@@ -21,7 +21,7 @@ struct CB3FrontEnd : CStageBase         // slots 5 and 6: the base's
     char pad1C4[0x22C - 0x1C4];
     unsigned m_movieClock;              // +0x22C ms, the movie's CXmvMovie::m_frameClock
     char pad230[2];
-    bool m_232;                         // +0x232 (0x004D423A) the movie's CXmvMovie::m_62; the world map sets it while its pictures move
+    bool m_worldMapMoving;                         // +0x232 (0x004D423A) the movie's CXmvMovie::m_62; the world map sets it while its pictures move
     char pad233;
     bool m_profileResetPending;         // +0x234 (0x004D423C) the profile was reset: the menus go straight to making a new one
     bool m_saveFromStart;               // +0x235 (0x004D423D) the autosave was left from its first step

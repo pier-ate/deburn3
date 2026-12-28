@@ -25,7 +25,7 @@ struct SOnlineGameEntry
     int          maxPlayers;            // +0x40 (sort key, descending)
     int          m_roomId;
     int          m_carClass;
-    int          m_4c;
+    int          m_pad4C;
 };
 typedef char CheckSize_SOnlineGameEntry[sizeof(SOnlineGameEntry) == 0x50 ? 1 : -1];
 
@@ -67,7 +67,7 @@ public:
     STableCell    &Cell(int i)  { return m_cells[0][i]; }
     CFeStyledCell &Label(int i) { return m_labels[0][i]; }
 
-    int               m_04;
+    int               m_pad04;
     int               m_trackLo, m_trackHi, m_gameId, m_gameMode;       // +0x08 of the chosen game
     char              m_name[0x20];                 // +0x18 its name
     SLobbyRequest     m_request;                    // +0x38 to join it
@@ -97,7 +97,7 @@ public:
     int               m_cur;                        // +0x1930 entries filled / selected
     int               m_1934;
     int               m_1938;
-    char              m_193c[4];
+    char              m_pad193C[4];
     bool              m_done;                       // +0x1940 the query finished
     char              m_roomListDone;                   // +0x1941
     char              m_state;                      // +0x1942 EState

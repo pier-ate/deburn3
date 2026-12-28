@@ -73,7 +73,7 @@ extern int g_soundEngineTable[];
 int g_soundEngineTable2[6];
 void CB3SoundListener::Update() { g_smSink = m_slot; }
 bool CB3SoundListener::Reset(int player) { return player != 0; }
-void CAudioListener::Slot0() { g_smSink = 1; }
+void CAudioListener::Update() { g_smSink = 1; }
 void CAudioListener::Init(int i) { g_smSink = i; }
 void *volatile harness_escape_sm[] = {&g_memoryManager.m_soundVoices, &g_memoryManager.m_streamPool, &g_memoryManager.mode, &g_options,
     &g_fileDevice, &g_musicPreset, &g_djVolumeScale, &g_identVolumeScale, g_soundEngineTable,

@@ -60,7 +60,7 @@ template <class T> static inline T &FieldAt(void *p, int off) { return *(T *)((c
 struct SLobbyRaceBlock
 {
     int m_numPlayers;                   // +0x00 0x463B0C
-    int m_04[24];                       // +0x04
+    int m_pad04[24];                       // +0x04
     int m_ids[8][2];                    // +0x64 0x463B70 a CgsID per player
     int m_raceArgs[8];                  // +0xA4 0x463BB0
 };
@@ -329,7 +329,7 @@ void CLobbyFlowState::HandleResult(int result)
                 g_lobbyRace.m_ids[slot][0] = player->m_lobbyInfo.vehicleIdLow;
                 g_lobbyRace.m_ids[slot][1] = player->m_lobbyInfo.vehicleIdHigh;
                 if (mode == 1)
-                    g_lobbyRace.m_raceArgs[slot] = player->m_lobbyInfo.flag2 ? 6 : 7;
+                    g_lobbyRace.m_raceArgs[slot] = player->m_lobbyInfo.onRedTeam ? 6 : 7;
                 else
                     g_lobbyRace.m_raceArgs[slot] = player->m_lobbyInfo.flagsHigh;
             }

@@ -25,36 +25,36 @@
 extern const float g_k384A80 = 0.15f; // 0x00384A80: the dead zone of the sticks, the only one the code reads
 
 // FUNCTION: 0x00021030
-float CPad::Button14()
+float CPad::LeftThumbButton()
 {
-    float v = Value(14);
+    float v = Value(kPadLeftThumb);
     if (v > 1.0f)
         v = 1.0f;
     return v;
 }
 
 // FUNCTION: 0x00021080
-float CPad::Button17()
+float CPad::ButtonB()
 {
-    float v = Value(17);
+    float v = Value(kPadB);
     if (v > 1.0f)
         v = 1.0f;
     return v;
 }
 
 // FUNCTION: 0x000210e0
-float CPad::Button18()
+float CPad::ButtonX()
 {
-    float v = Value(18);
+    float v = Value(kPadX);
     if (v > 1.0f)
         v = 1.0f;
     return v;
 }
 
 // FUNCTION: 0x00021140
-float CPad::Button19Press()
+float CPad::ButtonYPress()
 {
-    float v = PressValue(19, true);
+    float v = PressValue(kPadY, true);
     if (v > 1.0f)
         v = 1.0f;
     return v;

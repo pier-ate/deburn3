@@ -52,7 +52,7 @@ public:
     virtual void Vfn00();
     virtual void Reset();
     virtual char *Name();                   // slot 2
-    int  m_04;
+    int  m_pad04;
     int  m_id;                              // +0x08
 };
 
@@ -88,7 +88,7 @@ typedef void (__fastcall *PFN_ScreenPost)(void *self, int unused, const void *ms
 class CPeerScreenView
 {
 public:
-    virtual void V00(); virtual void V01();
+    virtual void Update(); virtual void Release();
     virtual void Post(const void *msg);                         // slot 2 (+0x08)
 };
 // The 14-word packed peer message (a session slot keeps one at +0x14).
@@ -380,7 +380,7 @@ void CB3OnlineEndOfRaceState::UpdateResultScreen()
             statusMask = 0x8000800000ui64;
         else
             statusMask = 0x800000;
-        if (((CModeCStates *)g_game.current->mode)->m_72)
+        if (((CModeCStates *)g_game.current->mode)->m_crashResultsSent)
             AddRaceTimesToSecondResultsPage(&g_screenMgr.m_postEvent, flowMode->IsTurnBased());
         ScreenSetMask(&g_screenMgr.m_postEvent, statusMask);
         break;
@@ -424,7 +424,7 @@ void CB3OnlineEndOfRaceState::Enter0()
         m_mode = 1;
         mode->AllowRestartButton();
         View(&g_screenMgr.m_postEvent)->OpenStats(0, false);
-        if (((CModeCStates *)g_game.current->mode)->m_72)
+        if (((CModeCStates *)g_game.current->mode)->m_crashResultsSent)
             AddRaceTimesToSecondResultsPage(&g_screenMgr.m_postEvent, mode->IsTurnBased());
         break;
     }
@@ -541,7 +541,7 @@ void CB3OnlineEndOfRaceState::OnResultButton(int padCode)
     case 0x41:
         g_menuFlow.m_onlineLoginToLobby.m_returnToLobby = true;
         if (g_game.mode == 5) {
-            g_game.thing = &g_frontEnd;
+            g_game.nextTask = &g_frontEnd;
             g_game.state = 6;
         }
         g_menuFlow.SetState(kMenuStateLoading, 0);
@@ -549,7 +549,7 @@ void CB3OnlineEndOfRaceState::OnResultButton(int padCode)
     case 0x42:
         g_menuFlow.m_onlineLoginToLobby.m_returnToLobby = false;
         if (g_game.mode == 5) {
-            g_game.thing = &g_frontEnd;
+            g_game.nextTask = &g_frontEnd;
             g_game.state = 6;
         }
         g_menuFlow.SetState(kMenuStateLoading, 0);
@@ -584,7 +584,7 @@ void CB3OnlineEndOfRaceState::OnButton(int button)
         switch (flowMode->GetOnlineGameModeType()) {
         case 0:
         case 2:
-            g_game.Set2f0(&g_frontEnd);
+            g_game.LeaveFor(&g_frontEnd);
             g_menuFlow.SetState(kMenuStateLoading, 0);
             break;
         default:
@@ -598,7 +598,7 @@ void CB3OnlineEndOfRaceState::OnButton(int button)
         case 0:
         case 2:
             g_menuFlow.m_onlineLoginToLobby.m_returnToLobby = false;
-            g_game.Set2f0(&g_frontEnd);
+            g_game.LeaveFor(&g_frontEnd);
             g_menuFlow.SetState(kMenuStateLoading, 0);
             break;
         case 4:
@@ -608,19 +608,19 @@ void CB3OnlineEndOfRaceState::OnButton(int button)
             AdvanceMode();
             break;
         case 5:
-            g_game.Set2f0(&g_frontEnd);
+            g_game.LeaveFor(&g_frontEnd);
             g_menuFlow.SetState(kMenuStateLoading, 0);
             break;
         }
         break;
     case 0x41:
         g_menuFlow.m_onlineLoginToLobby.m_returnToLobby = true;
-        g_game.Set2f0(&g_frontEnd);
+        g_game.LeaveFor(&g_frontEnd);
         g_menuFlow.SetState(kMenuStateLoading, 0);
         break;
     case 0x42:
         g_menuFlow.m_onlineLoginToLobby.m_returnToLobby = false;
-        g_game.Set2f0(&g_frontEnd);
+        g_game.LeaveFor(&g_frontEnd);
         g_menuFlow.SetState(kMenuStateLoading, 0);
         break;
     }

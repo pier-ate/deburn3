@@ -23,11 +23,11 @@ int NINE_NAMES(a), NINE_NAMES(b), NINE_NAMES(c), NINE_NAMES(d), NINE_NAMES(e), N
 volatile int g_sink;
 
 CCarSlots     g_carSlots;
-#define g_735540 IN_OBJECT(g_world, 0x126b40, int *)  // 0x00735540
-#define g_73553C IN_OBJECT(g_world, 0x126b3c, int *)  // 0x0073553C
-#define g_73554B IN_OBJECT(g_world, 0x126b4b, bool *)  // 0x0073554B
+#define g_gameDataValue IN_OBJECT(g_world, 0x126b40, int *)  // 0x00735540
+#define g_gameDataKind IN_OBJECT(g_world, 0x126b3c, int *)  // 0x0073553C
+#define g_sharedTraffic IN_OBJECT(g_world, 0x126b4b, bool *)  // 0x0073554B
 // The game takes these globals' addresses elsewhere (store order in Start).
-void *volatile g_addrs[] = { &g_735540, &g_73553C, &g_73554B };
+void *volatile g_addrs[] = { &g_gameDataValue, &g_gameDataKind, &g_sharedTraffic };
 struct CFrontEndRequest { int m_data[0x34]; };
 
 // 0x62DE0: this and everything on the stack, ret 0x14.

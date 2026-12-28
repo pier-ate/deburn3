@@ -9,7 +9,7 @@
 struct CTimeRacer
 {
     char  pad000[0x7C];
-    int   m_7c;                         // +0x7C
+    int   lapTimeTargets;                         // +0x7C
     char  pad080[0x2C8 - 0x80];
     float time;                         // +0x2C8 (FLT_MAX = none)
 };
@@ -34,7 +34,7 @@ public:
     bool         m_inSeries;                  // +0xCD
     char         m_padce[0xD0 - 0xCE];
     float        m_barY;                  // +0xD0 running y of the bars
-    int          m_shownMarks;                  // +0xD4
+    int          m_shownTargets;                  // +0xD4
 };
 
 // 0x00052620: format a time in seconds as "MM:SS:CC" (time in XMM0, dst on the stack, ret 4).

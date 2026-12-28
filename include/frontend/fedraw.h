@@ -7,9 +7,9 @@
 // Parameters of a row of icons (passed to the draw callbacks as their last argument).
 struct CFeIconRow
 {
-    char  m_00[0x10];
+    char  m_pad00[0x10];
     float spacing;                      // +0x10 gap between icons
-    char  m_14[0x40 - 0x14];
+    char  m_pad14[0x40 - 0x14];
     CVec2 scale;                        // +0x40
     int   count;                        // +0x48
 };
@@ -23,7 +23,7 @@ void DrawFeIconRow(const CVec2 *pos, const CVec2 *size, int a, int b, CFeIconRow
 // The data of the inline boxes drawn by 0xED280 (widgets/recordlist): only the size is known.
 struct CFeIconBox
 {
-    char  m_00[0x18];
+    char  m_pad00[0x18];
     CVec2 size;                         // +0x18
 };
 

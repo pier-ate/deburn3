@@ -84,7 +84,7 @@ struct SLoadedModel
     signed char     numPanels;          // +0x0C parts besides the wheels (at most 6)
     signed char     numWheels;          // +0x0D
     char            pad0E[2];
-    int             m_10;               // +0x10
+    int             m_pad10;               // +0x10
     float           radius;             // +0x14 of the bounding sphere (PrepareTrafficView 0x314F0)
     char            pad18[0x4C - 0x18];
     SModelBlurFile *blur[5];            // +0x4C by level of detail; 0 = the model has none
@@ -106,7 +106,7 @@ struct SLoadedModel
 // The levels of the reflection on a car's paint (0x45BB20, written by ResetBlurSlotTable).
 struct SBlurTuneTab
 {
-    int   m_00, m_04;
+    int   m_pad00, m_pad04;
     float c[8];                         // +0x08 per palette
     float a[8];                         // +0x28
     float b[8];                         // +0x48
@@ -118,7 +118,7 @@ struct SBlurTuneTab
 struct SModelDrawState
 {
     int           m_slots[6];           // +0x000
-    bool          m_18;                 // +0x018
+    bool          m_pad18;                 // +0x018
     char          pad019[0x334 - 0x19];
     CTexture     *textures[5];          // +0x334 by SBlurPart::mode: the car's own, the underside, whole, cracked and smashed glass
     char          pad348[0x350 - 0x348];

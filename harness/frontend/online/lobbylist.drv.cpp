@@ -44,7 +44,7 @@ bool CInput::MenuBack(char player) { g_scInSink[16] = player; ScInMenuSink(1, (i
 // slots no longer count since they are virtual.
 bool CInput::MenuUp(char player) { ALIGN_NEED(); g_scInSink[16] = player; ScInMenuSink(2, (int)this); return g_scInSink[18] != 0; }
 bool CInput::MenuDown(char player) { ALIGN_NEED(); g_scInSink[16] = player; ScInMenuSink(3, (int)this); return g_scInSink[19] != 0; }
-bool CInput::MenuPressed10(char player) { g_scInSink[16] = player; ScInMenuSink(4, (int)this); return g_scInSink[21] != 0; }
+bool CInput::MenuPressedY(char player) { g_scInSink[16] = player; ScInMenuSink(4, (int)this); return g_scInSink[21] != 0; }
 
 void CB3OnlineLobbySelectPage::Release() {}
 CB3OnlineLobbySelectPage g_screenAC08C;

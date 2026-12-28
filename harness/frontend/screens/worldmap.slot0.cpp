@@ -48,7 +48,7 @@ bool CInput::MenuUp(char player) { g_s0Sink[5] = player; S0MenuSink(2, (int)this
 bool CInput::MenuDown(char player) { g_s0Sink[5] = player; S0MenuSink(3, (int)this); return g_s0Sink[8] != 0; }
 bool CInput::MenuLeft(char player) { g_s0Sink[5] = player; S0MenuSink(0, (int)this); return g_s0Sink[9] != 0; }
 bool CInput::MenuRight(char player) { g_s0Sink[5] = player; S0MenuSink(1, (int)this); return g_s0Sink[10] != 0; }
-bool CInput::MenuPressed10(char player) { g_s0Sink[5] = player; S0MenuSink(4, (int)this); return g_s0Sink[11] != 0; }
+bool CInput::MenuPressedY(char player) { g_s0Sink[5] = player; S0MenuSink(4, (int)this); return g_s0Sink[11] != 0; }
 
 // CSfxPlayer sounds (this=EAX), each calls out (Play).
 void CSfxPlayer::PlaySelect() { g_s0Sink[12] = m_enabled; g_s0Clob(); }

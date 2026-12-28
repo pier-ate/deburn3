@@ -36,7 +36,7 @@ inline float UnplacedConstants205(float r) { return r * krPopupWidth; }
 #include "audio/musicplayer.h"
 #include "core/conv.h"
 
-#define g_fe_57BD1E IN_OBJECT(g_netSession, 0x939e, bool *)  // 0x0057BD1E (tested here only; nothing in the XBE writes it by address)
+#define g_lobbyLoggedIn IN_OBJECT(g_netSession, 0x939e, bool *)  // 0x0057BD1E (m_lobby.m_loggedIn: the lobby's HandleResult writes it)
 
 // FUNCTION: 0x00077dc0
 // Starts the main menu (SELECT OPTION: BURNOUT 3 WORLD TOUR / SINGLE EVENT / MULTIPLAYER /
@@ -82,7 +82,7 @@ bool __stdcall PrepareMainMenuPage(CScreenMgr *mgr)
     g_widgetMgr.m_background.Open(1);
     g_widgetMgr.m_helpBar.SetHelp((const CFeHelpText *)page->m_helpTexts, krPopupTop, &page->m_list, 0);
     // Both arms show the same prompts, but the game still reads the flag (0x77F6F): must stay.
-    if (g_fe_57BD1E)
+    if (g_lobbyLoggedIn)
         g_widgetMgr.m_prompts.Prepare(0x104, 3);
     else
         g_widgetMgr.m_prompts.Prepare(0x104, 3);

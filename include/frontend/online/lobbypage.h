@@ -79,7 +79,7 @@ struct SLobbyGameInfo
     unsigned    m_trackHi;              // +0x20
     unsigned    m_eventLo;              // +0x24
     unsigned    m_eventHi;              // +0x28
-    char        m_2c[0x3c - 0x2c];
+    char        m_pad2C[0x3c - 0x2c];
 
     // The setters of the game options screen. The bytes are cleared alone and then or-ed in as part of their word, which must stay.
     void SetTrack(CgsID id) { m_trackHi = (unsigned)(id >> 32); m_trackLo = (unsigned)id; }

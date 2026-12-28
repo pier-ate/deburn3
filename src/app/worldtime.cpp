@@ -381,7 +381,7 @@ bool CTaskLink::IsFinished()
 int CTaskLink::GetLapCount()
 {
     int laps = 0;
-    if (g_735520)
+    if (g_gameDataLoaded)
         laps = g_currentEvent->laps;
     return laps;
 }

@@ -13,8 +13,8 @@ struct SAwardRow
 {
     unsigned char award;                // +0
     unsigned char kind;                 // +1
-    unsigned char m_02;
-    unsigned char m_03;
+    unsigned char textLow;
+    unsigned char textHigh;
 };
 enum { NUM_AWARD_ROWS = 0xCE };
 extern const SAwardRow g_awardRowTab[NUM_AWARD_ROWS];     // 0x00389160
@@ -34,9 +34,9 @@ struct CStrikeSprite
     CVec2        pos;                   // +0x00
     CVec2        size;                  // +0x08
     CVec4        colour;                // +0x10
-    float        m_20, time, m_28;      // +0x20
+    float        m_pad20, time, m_pad28;      // +0x20
     float        alpha;                 // +0x2C
-    char         m_30;                  // +0x30
+    char         m_pad30;                  // +0x30
     unsigned char mode;                 // +0x31 (3 = fading out)
     unsigned char whiteness;                 // +0x32
     char         pad33[0x3C - 0x33];
@@ -60,7 +60,7 @@ struct CStrikePip
     CVec2        pos;                   // +0x00
     CVec2        size;                  // +0x08
     CVec4        colour;                // +0x10
-    int          m_20;                  // +0x20
+    int          texture;                  // +0x20
     float        time;                  // +0x24
     int          count;                 // +0x28
     bool         flag;                  // +0x2C

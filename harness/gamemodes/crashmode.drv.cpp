@@ -157,7 +157,7 @@ void CGraphicsManager::SetSplitViews()
     g_sink = m_trailPS;
 }
 // 0x21140
-float CPad::Button19Press()
+float CPad::ButtonYPress()
 {
     g_sink = g_sink2 << (int)this;
     g_fp();
@@ -237,7 +237,7 @@ void CSlotCar::FireAirRamWithDirection(int a, float b, void *c)
 }
 
 // ---- p163_gm: 0x24BB0 ----
-#define g_64B30C IN_OBJECT(g_world, 0x3c90c, bool *)  // 0x0064B30C
+#define g_snapshotReplaying IN_OBJECT(g_world, 0x3c90c, bool *)  // 0x0064B30C
 int g_roadRageTakedownPoints[16] = { 100, 250, 500, 1000, 1250, 1500, 1750, 2000, 0, 0, 0, 0, 0, 0, 0, 0 };
 // 0x198390: progress=EAX, clobbers like a call.
 void ProgressReplayHook(CRaceProgress *p)
@@ -255,7 +255,7 @@ float g_boostEarningMult[4] = { 1.0f, 1.5f, 2.5f, 3.0f };
 float g_boostRate[4] = { 36.0f, 36.0f, 36.0f, 36.0f };
 float g_minBoostTime = 1.0f;
 float g_takedownBoost = 720.0f;
-#define g_649B9E IN_OBJECT(g_world, 0x3b19e, char *)  // 0x00649B9E
+#define g_trafficSpawnStopped IN_OBJECT(g_world, 0x3b19e, char *)  // 0x00649B9E
 // 0x17310 CB3Game::IsCrashMode: this=EAX, ret AL (shape from hud_standins.h).
 int (*volatile g_replayModeSlot)(void *mode);
 bool CB3Game::IsCrashMode()
@@ -279,10 +279,10 @@ extern int g_roadRageMedalTakedowns[];
 static volatile float s_kPartAxisY[4]; extern const CVec4F kPartAxisY(s_kPartAxisY[0], s_kPartAxisY[1], s_kPartAxisY[2], s_kPartAxisY[3]);
 CFeFade g_feFade;                       // 0x00557880 (tools/partmember.py)
 void *volatile harness_escape_g_feFade[] = { &g_feFade };
-// esc329: re-escaped g_raceClockHeld, g_40FC80, g_649B9E (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
+// esc329: re-escaped g_raceClockHeld, g_ambientMuted, g_trafficSpawnStopped (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
 void *volatile harness_escape3[] = { &g_racePaused, &g_raceClock, &g_currentEvent, g_boostBarSizes,
-                                     g_boostEarningMult, g_boostRate, &g_minBoostTime, &g_takedownBoost, &g_64B30C, &g_session, g_roadRageTakedownPoints, g_lapMedalPercent, g_roadRageMedalTakedowns, &g_startDamagePercent, (void *)&kPartAxisY,
-                                     g_feShowCars, &g_feFade.m_screen, (void *)&g_timeNow, &g_carMgr, &g_raceClockHeld, &g_40FC80, &g_649B9E };
+                                     g_boostEarningMult, g_boostRate, &g_minBoostTime, &g_takedownBoost, &g_snapshotReplaying, &g_session, g_roadRageTakedownPoints, g_lapMedalPercent, g_roadRageMedalTakedowns, &g_startDamagePercent, (void *)&kPartAxisY,
+                                     g_feShowCars, &g_feFade.m_screen, (void *)&g_timeNow, &g_carMgr, &g_raceClockHeld, &g_ambientMuted, &g_trafficSpawnStopped };
 
 // 0x1B4260: this in EBX, callee-pop (the real body)
 CState *CStateMachine::FindState(CgsID id)

@@ -101,7 +101,7 @@ public:
         int  index;                     // +0x0C event or vehicle index, -1 = none
     };
 
-    char   m_0c[4];
+    char   m_pad0C[4];
     CVec2  m_mapScale;                  // +0x010 scale of the whole map
     CVec2  m_zoomScale;                 // +0x018 scale and
     CVec2  m_zoomOffset;                // +0x020 offset of the map with the location's box filling the view
@@ -113,7 +113,7 @@ public:
     struct CFeSprite *m_mapTiles[6];    // +0x164 two rows of three
     struct CFeSpriteDef *m_barShade;    // +0x17C shade above
     struct CFeSpriteDef *m_titleBar;    // +0x180 the bar at the bottom
-    char   m_184[4];
+    char   m_pad184[4];
     struct CFeSpriteDef *m_grid;        // +0x188
     struct CFeFlashSprite *m_icons[12]; // +0x18C one per location
     struct CFeFlashSprite *m_flash;     // +0x1BC copy of the selected location's icon
@@ -139,19 +139,19 @@ public:
     unsigned short m_sel;               // +0x250
     unsigned short m_count;             // +0x252 entries in the list
     int    m_region;                    // +0x254
-    int    m_258;
+    int    m_pad258;
     int    m_index;                     // +0x25C current event / vehicle
     int    m_260;
     int    m_id;                        // +0x264
     int    m_regionId[3];               // +0x268
     bool   m_regionIsVehicle[3];        // +0x274
-    char   m_277;
+    char   m_pad277;
     int    m_last;                      // +0x278
     int    m_pos;                       // +0x27C
-    char   m_280[0x28C - 0x280];
+    char   m_pad280[0x28C - 0x280];
     float  m_blinkTime;                 // +0x28C
     bool   m_outlineChanged;            // +0x290
-    char   m_291[3];
+    char   m_pad291[3];
     SUiItemList m_outlineList;          // +0x294
     int    m_status[13];                // +0x2A4 per location
     CVec2  m_trackPoints[5];            // +0x2D8 a CTrackInfo
@@ -161,7 +161,7 @@ public:
     int    m_ids[3][0x1C];              // +0x57C per region
     int    m_entryTexts[12];            // +0x6CC text ids
     char   m_6fc;                       // +0x6FC only cleared
-    char   m_6fd[3];
+    char   m_pad6FD[3];
     int    m_nextEvent;                 // +0x700 where the search for the next entry goes on
     float  m_stateTime;                 // +0x704
     float  m_slotTime;                  // +0x708
@@ -203,7 +203,7 @@ struct CFeFlashParams                   // +0x20, 0x18 bytes (copied as a unit)
     float m_angle;                         // degrees
     // Icon and outline are indices of g_feIconTextures (outline 0x8F = none), the number is printed on the icon (0xFF = none).
     unsigned char m_icon, m_outlineIcon, m_number;     // bytes: 0xD7610's callers push 0x40 / 0x40 / 0xFF
-    char  m_37;
+    char  m_pad37;
 };
 
 struct CFeFlashSprite
@@ -212,7 +212,7 @@ struct CFeFlashSprite
     CVec2 size;                         // +0x08
     CVec4 colour;                       // +0x10
     CFeFlashParams p;                   // +0x20
-    char  m_38[4];
+    char  m_pad38[4];
     void (*draw)(CFeFlashSprite *, void *);   // +0x3C
     void CopyFrom(const CFeFlashSprite *src);                     // 0xD76D0 (this EAX, src ECX)
     void Init(const CVec2 *anchor, const CVec2 *pivot, const CVec2 *size, const CVec4 *colour,

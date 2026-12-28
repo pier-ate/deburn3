@@ -19,8 +19,8 @@
 extern "C" char g_feLoaderStorage[0x300];
 char g_feLoaderStorage[0x300];
 #pragma comment(linker, "/alternatename:?g_frontEnd@@3UCB3FrontEnd@@A=_g_feLoaderStorage")
-#define g_fe_57BD1E IN_OBJECT(g_netSession, 0x939e, bool *)  // 0x57BD1E
-void *volatile g_escapeFlag011 = &g_fe_57BD1E;
+#define g_lobbyLoggedIn IN_OBJECT(g_netSession, 0x939e, bool *)  // 0x57BD1E
+void *volatile g_escapeFlag011 = &g_lobbyLoggedIn;
 // esc312: re-escaped g_feFade.m_screen (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
 void *volatile g_escape011[] = { g_feLoaderStorage, &g_textBank, &g_feFade.m_startFlag, &g_feFade.m_phase, &g_feFade.m_timer, &g_feFade.m_screen };
 

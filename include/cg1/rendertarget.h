@@ -34,7 +34,7 @@ public:
     int       m_depth;                  // +0x80
     float     m_nearClip;               // +0x84, 0.25
     float     m_farClip;                // +0x88, 2000
-    int       m_8C;
+    int       m_pad8C;
     float     m_lodScale;                     // +0x90, set to 1.0 by the creators' callers
 };
 

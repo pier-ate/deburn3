@@ -802,7 +802,7 @@ end:
 
         CVehicle *ev = FindEventVehicle(e->index);
         if (!w.m_isCrashJunction && ev && icon != 0x3E &&
-            (ev->m_10 != 0 && icon != 0x3B || ev->kind == 2 && icon == 0x38)) {
+            (ev->m_carToWin != 0 && icon != 0x3B || ev->kind == 2 && icon == 0x38)) {
             CVec4 colour = g_feFade.m_white;
             colour.w = 0.0f;
             if (!e->badge)
@@ -1142,7 +1142,7 @@ int CB3SatNavComponent::CountEvents(int region, int slot)
             CVehicle *vehicle = FindEventVehicle(i);
             if (!vehicle)
                 continue;
-            if (vehicle->m_10 != 0 && ProfileEntryState(profile, 0x386, i) != 3)
+            if (vehicle->m_carToWin != 0 && ProfileEntryState(profile, 0x386, i) != 3)
                 m_numWithCar[s]++;
             else if (vehicle->kind == 2 && ProfileEntryState(profile, 0x386, i) < 1)
                 m_numWithCar[s]++;
@@ -1179,7 +1179,7 @@ int CB3SatNavComponent::CountEvents(int region, int slot)
                 ++m_numGold[s];
             CVehicle *vehicle = FindVehicle(i);
             if (vehicle) {
-                if (vehicle->m_10 != 0)
+                if (vehicle->m_carToWin != 0)
                     m_numWithCar[s]++;
             }
         }
@@ -1284,7 +1284,7 @@ struct SPickImage
     CVec2 uv1;                          // +0x28
     struct CTexture *tex;               // +0x30
     int   m_34;                         // +0x34
-    char  m_38[4];
+    char  m_pad38[4];
     PFN_FeSpriteFn draw;                // +0x3C
 };
 
@@ -1627,7 +1627,7 @@ bool CB3SatNavComponent::Prepare(int kind, int sel, int b)
         OpenIntro();
         m_cursor.x = krCursorStartX;
         m_cursor.y = krCursorStartY;
-        g_frontEnd.m_232 = false;
+        g_frontEnd.m_worldMapMoving = false;
         switch (b) {
         case 0:
         case 2:
@@ -1698,7 +1698,7 @@ void CB3SatNavComponent::UpdateFrame(int arg)
                     WidgetStreamPoll();
             }
         }
-        g_frontEnd.m_232 = false;
+        g_frontEnd.m_worldMapMoving = false;
         // fall through
     case 2:
         {
@@ -1853,7 +1853,7 @@ void CB3SatNavComponent::Release()
                 WidgetStreamPoll();
         }
     }
-    g_frontEnd.m_232 = false;
+    g_frontEnd.m_worldMapMoving = false;
     m_listBuilt = false;
 }
 
@@ -2178,7 +2178,7 @@ void CB3SatNavComponent::UpdateTrackIcons()
             }
         }
     }
-    g_frontEnd.m_232 = true;
+    g_frontEnd.m_worldMapMoving = true;
     if (t > 0.6f && t < 0.8f && g_sfx.m_busy == 0) {
         g_sfx.m_busy = 8;
         SfxPlayInline(g_sfx.m_frontEndBank, 0x7C84FFF9FF6B8A00ui64, kFifth, 1.0f, false, 0.0f);
@@ -2532,7 +2532,7 @@ void CB3SatNavComponent::UpdateEntryView()
         sc.x = s_maxScale;
     if (sc.y > s_maxScale)
         sc.y = s_maxScale;
-    g_frontEnd.m_232 = true;
+    g_frontEnd.m_worldMapMoving = true;
     int sel = m_entries[g_widgetMgr.m_satNav.m_sel].index;
     int last = m_shownEvent;
     if (last != sel) {
@@ -3052,7 +3052,7 @@ void CB3SatNavComponent::CloseEventList()
                 WidgetStreamPoll();
         }
     }
-    g_frontEnd.m_232 = true;
+    g_frontEnd.m_worldMapMoving = true;
 }
 
 // CFeTexDict::Alloc (0x1C6850) inlined, for the last three sprites of OpenIntro; it calls Alloc for the first two.
@@ -3334,7 +3334,7 @@ void CB3SatNavComponent::UpdateIntro(float t)
         break;
     }
     case 5: {
-        g_frontEnd.m_232 = true;
+        g_frontEnd.m_worldMapMoving = true;
         float x = (m_stateTime - krIntroPhase4) / krIntroTextTime;
         if (x > 1.0f)
             x = 1.0f;
@@ -3824,7 +3824,7 @@ void CB3SatNavComponent::BuildEventSlots()
         locked = g_calculatedData.m_crashUnlocked[entry] == 0;
     if (isVehicle || !veh || locked)
         return;
-    if (!((veh->m_10 != 0 && status != 3) || (veh->kind == 2 && status <= 0)))
+    if (!((veh->m_carToWin != 0 && status != 3) || (veh->kind == 2 && status <= 0)))
         return;
     m_countSlot.panel = g_feFade.m_texDict.Alloc(root, l11);
     CFeSpriteDef *badge = g_feFade.m_texDict.Alloc(root, l12);

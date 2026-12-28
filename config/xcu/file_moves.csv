@@ -24,7 +24,7 @@ va,name,from,to,row,confidence,kind
 0x01F6F0,MergeRecords,src/profile/records.cpp,src/profile/mergerecords.cpp,19,low,split
 0x020930,LoadTextBank,src/app/splitscreenstage.cpp,src/app/loadtextbank.cpp,22,low,split
 0x020CE0,CPad::AnyButton,src/app/paddriving.cpp,src/app/padanybutton.cpp,25,low,split
-0x0211B0,CPad::ClampedButton16,src/app/padcombo.cpp,src/app/padbuttons.cpp,28,low,merge
+0x0211B0,CPad::ClampedButtonA,src/app/padcombo.cpp,src/app/padbuttons.cpp,28,low,merge
 0x021210,CPad::IsComboHeld,src/app/padcombo.cpp,src/app/padbuttons.cpp,28,low,merge
 0x0218A0,CInput::InitDevices,src/app/discerror.cpp,src/input/padassignment.cpp,30,low,split
 0x022520,CB3MCSlaveFormattingState::OnMessage,src/gamemodes/savewait.cpp,src/profile/profiles.cpp,32,low,merge
@@ -86,7 +86,7 @@ va,name,from,to,row,confidence,kind
 0x0F9320,CFeSpriteDef::SetupVehicleIcon,src/frontend/render/iconsprite.cpp,src/frontend/render/listbar.cpp,336,low,split
 0x0F9410,DrawFeIconSprite,src/frontend/render/iconsprite.cpp,src/frontend/render/listbar.cpp,336,low,split
 0x0FAE00,DrawFePanelEx,src/frontend/render/panelexdraw.cpp,src/frontend/render/panelexsprite.cpp,342,high,merge
-0x0FD7D0,HandleFD7D0,src/net/networkplayer.cpp,src/net/netsession.cpp,351,low,split
+0x0FD7D0,HandleConnectStamp,src/net/networkplayer.cpp,src/net/netsession.cpp,351,low,split
 0x0FE170,HandleSnapBlock,src/net/snapshothandlers.cpp,src/net/sessionslots.cpp,354,low,merge
 0x0FE1E0,HandleMark,src/net/snapshothandlers.cpp,src/net/sessionslots.cpp,354,low,merge
 0x0FE230,HandleStamp,src/net/snapshothandlers.cpp,src/net/sessionslots.cpp,354,low,merge

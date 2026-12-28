@@ -62,8 +62,8 @@ bool CSkidMgr::Init()
         memset(l.skids, 0, sizeof(l.skids));
     }
     buffer = 0;
-    if (m_21638 == -1)
-        m_21638 = 0;
+    if (m_prepareStage == -1)
+        m_prepareStage = 0;
     return true;
 }
 

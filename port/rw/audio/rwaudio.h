@@ -10,7 +10,7 @@ paudio::Voice *RwaWavePlay(const unsigned char *wave, unsigned startFrame, bool 
 unsigned RwaWaveRate(const unsigned char *wave);
 // Called once a frame by AudioEndFrame: applies the channel voices' parameters, retires finished voices.
 void RwaVoicesUpdate();
-// The loudest level of a path voice (Rw1F5AA0), -1 if `pathVoice` is not one.
+// The loudest level of a path voice (RwaMixLevelsCreate), -1 if `pathVoice` is not one.
 float RwaPathVoiceLevel(int pathVoice);
 // A path voice's levels as DirectSound mix bins (RenderWare's bin -> DSMIXBIN table at 0x3C3D88): speaker bins
 // (DS 0..5) are skipped when `speakers` is false; returns the count written (at most `max`).
@@ -26,7 +26,7 @@ int RwaSpeakerConfig();
 const float kHrtfGain = 0.5f;
 
 // Streams (port/rw/audio/rwastream.cpp): a stream's output voice (RwStreamGetVoice) and its routing to a path
-// voice (Rw20C2D0); RwaStreamsUpdate (AudioEndFrame) re-applies the path levels.
+// voice (RwaVoiceSetMixLevels); RwaStreamsUpdate (AudioEndFrame) re-applies the path levels.
 bool RwaIsStreamVoice(const void *p);
 
 // 3D (port/rw/audio/rwa3d.cpp): a source's distance gain, stereo gains (constant power, 1 = centre) and doppler

@@ -52,7 +52,7 @@ const float krRowTextHeight    = 24.0f;
 #include "core/textbank.h"
 #include "cg1/buddyclient.h"
 #include "frontend/online/onlinefe.h"
-#include "frontend/online/friendslist.h"               // LobbyPromptCb0
+#include "frontend/online/friendslist.h"               // LobbyMuteDone
 #include "frontend/online/messagereply.h"              // SentMailCallback
 #include "frontend/online/boardinput.h"                // RawAt, g_feFade.m_strings.m_next
 #include "render/graphicsmgr.h"
@@ -638,7 +638,7 @@ void CB3OnlineLobbyPage::UpdateVoIP()
             if (flags & 1) {
                 unsigned char voice = player->m_msg11InData[0];         // CNetMsgVoiceState::state
                 flags &= 0xFE;
-                player->m_lobbyInfo.style = voice;
+                player->m_lobbyInfo.voiceState = voice;
             }
             if (player->m_live && g_timeNow - m_voiceSentTime >= krRefreshDelay) {
                 unsigned char state = 0;
@@ -1308,7 +1308,7 @@ void CB3OnlineLobbyPage::UpdateBuddyBanningMode()
             else
                 g_sfx.Play(0, 0xB701A7E2A9E00000ui64, 0.4f, 1.0f, false, 0.0f);
         }
-        g_buddyClient.m_muteDone = (BuddyDoneT)LobbyPromptCb0;
+        g_buddyClient.m_muteDone = (BuddyDoneT)LobbyMuteDone;
         g_buddyClient.m_muteUser = this;
         int error = BuddyTranslateError(
             BuddyApiMute(g_buddyClient.m_ref, m_playerName, BuddyMuteCallback, &g_buddyClient));
@@ -2174,7 +2174,7 @@ struct SLobbyEntry
     char  m_name[0x20];                 // +0x00
     CgsID m_id;                         // +0x20 the vehicle
     int   m_colour;                         // +0x28
-    char  m_2c[4];
+    char  m_pad2C[4];
     unsigned char m_style;              // +0x30
     bool  m_valid;                      // +0x31
     bool  m_redTeam;                       // +0x32

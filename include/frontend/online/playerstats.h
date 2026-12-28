@@ -70,7 +70,7 @@ struct CTitleMark                       // 0x18, referenced by the title cell
     float        height;                // +0x08
     float        scale;                 // +0x0C
     CFont       *font;                  // +0x10
-    short        a, b;                  // +0x14
+    short        firstLine, lastLine;                  // +0x14
 };
 struct CTitleCell                       // 0x30: the car name cell drawn by 0x1C4030
 {
@@ -79,14 +79,14 @@ struct CTitleCell                       // 0x30: the car name cell drawn by 0x1C
     float        w, h;                  // +0x18
     const UTF16 *text;                  // +0x20
     CTitleMark  *mark;                  // +0x24
-    int          m_28, m_2c;            // +0x28
+    int          flags, drawKind;            // +0x28
 };
 typedef char CheckSize_CTitleCell[sizeof(CTitleCell) == 0x30 ? 1 : -1];
 struct CIconCell                        // 0x30: the car icon drawn by 0x1C4320
 {
     CVec4        colour;                // +0x00
-    CVec2        pivot;                 // +0x10
-    CVec2        m_18;                  // +0x18
+    CVec2        size;                 // +0x10
+    CVec2        pivot;                  // +0x18
     CVec2        uv0;                  // +0x20
     CVec2        uv1;                  // +0x28
 };

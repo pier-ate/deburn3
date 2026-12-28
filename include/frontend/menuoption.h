@@ -9,7 +9,7 @@
 struct COptionRange
 {
     char min;                           // +0x0
-    char m_01;
+    char m_pad01;
     char max;                           // +0x2
 };
 

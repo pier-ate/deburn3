@@ -1030,13 +1030,13 @@ void __stdcall RenderTrackStream(CWorldStream *stream)
     RwXbSetStageState(0, 4, 2);
     for (int k = 0; k < 8; k++) {
         signed char c = AheadGeometry(stream)->meshLists[k];
-        if (c >= 0 && g_graphicsManager.m_55) {
+        if (c >= 0 && g_graphicsManager.m_drawWorld) {
             CMeshGroupList *list = &index->listsA[c];
             for (int g = 0; g < list->count; g++)
                 g_meshRenderer.RenderGroup(&list->groups[g]);
         }
     }
-    if (g_graphicsManager.m_55) {
+    if (g_graphicsManager.m_drawWorld) {
         SStreamGeometry *block = CurGeometry(stream);
         signed char water = block->waterList;
         if (water >= 0) {
@@ -1213,7 +1213,7 @@ void RenderBlurredSection(void *task)
     CStaticWorld *index = (CStaticWorld *)g_streamIndex;
     if (AheadGeometry(stream)->blurredList < 0)
         return;
-    if (g_graphicsManager.m_56
+    if (g_graphicsManager.m_drawBlurredWorld
         && !g_raceState.racerPool[stream->m_owner].progress.crashing
         && !g_noFrontEndReturn
         && (!g_game.IsCrashMode()

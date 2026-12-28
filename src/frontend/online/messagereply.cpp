@@ -303,10 +303,10 @@ void CB3OnlineReadMailMenuPage::UpdateKeyboard()
     } else if (g_game.input.MenuAccept(0)) {
         w.PressKey(w.m_page);
         g_sfx.PlayKbSelect();
-    } else if (g_game.input.MenuPressed12(0)) {
+    } else if (g_game.input.MenuPressedLeftTrigger(0)) {
         w.SelectShift();
         g_sfx.PlayKbSelect();
-    } else if (g_game.input.MenuPressed13(0)) {
+    } else if (g_game.input.MenuPressedRightTrigger(0)) {
         w.SelectCapsLock();
         g_sfx.PlayKbSelect();
     } else {

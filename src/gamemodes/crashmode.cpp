@@ -144,8 +144,8 @@ void CB3OfflineSingleCrashLogic::Update()
                 g_menuFlow.SetState(0x94413E497BA7576Bui64, 0);
                 m_state = 2;
                 m_loadingTrack = false;
-                g_40FC80 = true;
-                if (g_game.Is390())
+                g_ambientMuted = true;
+                if (g_game.IsTeamCrashTwoPlayer())
                     g_graphicsManager.SetSplitViews();
                 g_raceClockHeld = true;
                 if (g_raceClock.m_running) {
@@ -267,7 +267,7 @@ void CB3OfflineSingleCrashLogic::Update()
             } else if (g_game.pausedBy == -1 && !g_noFrontEndReturn) {
                 for (char p = 0; p < 2; p++) {
                     if ((&g_raceViewReset)[p * 0x24]) {
-                        if (g_game.input.ButtonAPressed(true, p))
+                        if (g_game.input.StartButtonPressed(true, p))
                             g_game.pauseRequest = p;
                     }
                 }
@@ -322,7 +322,7 @@ void CB3OfflineSingleCrashLogic::OnQuit()
         g_raceClock.Update();
         g_raceClock.m_running = true;
     }
-    g_40FC80 = false;
+    g_ambientMuted = false;
 }
 
 // FUNCTION: 0x000269a0

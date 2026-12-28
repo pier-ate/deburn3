@@ -92,7 +92,7 @@ extern "C" __declspec(dllexport) void HarnessEntry()
         t->Init(i);
     // 0x180384: big=false, height in XMM5, this/pos/vel/time pushed.
     g_trails[0].AddPoint(g_pos, g_vel, g_height, g_time, g_flagA);
-    // The game has three callers (SpawnCrashSmokeTrail+0x394, FxSpawnImpact+0x340, FxBurst182CB0+0x37A): with one call
+    // The game has three callers (SpawnCrashSmokeTrail+0x394, FxSpawnImpact+0x340, SpawnSparkBurst+0x37A): with one call
     // site LTCG specialises AddPoint (pos/vel in registers), so give it the other two.
     g_trails[1].AddPoint(g_vel, g_pos, g_time, g_height, false);
     g_trails[2].AddPoint(g_pos, g_pos, g_height, g_time, g_flagB);

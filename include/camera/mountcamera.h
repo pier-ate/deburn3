@@ -28,7 +28,7 @@ public:
     float          m_yaw;        // +0x18 accumulated yaw (degrees)
     float          m_pitch;        // +0x1C pitch of the car (degrees)
     int            m_slot;      // +0x20 racer slot
-    bool           m_24;        // +0x24
+    bool           m_turnYaw;        // +0x24
     char           m_pad25;
     bool           m_flip;      // +0x26 looks backwards
 };

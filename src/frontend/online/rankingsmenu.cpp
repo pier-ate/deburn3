@@ -70,7 +70,7 @@ void CB3OnlineRankingsMenuPage::Update()
             OnlineScreenBack(3);
             return;
         }
-        if (g_game.input.MenuPressed10(0)) {
+        if (g_game.input.MenuPressedY(0)) {
             OnlineScreenBack(0x24);
             return;
         }

@@ -52,7 +52,7 @@ inline float UnplacedConstants209(float r) { return r * krPopupWidth; }
 // bodies from +4, the two name buffers, and the menu header.
 struct CNameEntryView
 {
-    char            m_00[4];
+    char            m_pad00[4];
     SMenuBody       body[3];            // +0x04, +0x18, +0x2C
     UTF16          *name[2];            // +0x40, +0x44
     SMenuHeader     header;             // +0x48
@@ -126,8 +126,8 @@ bool __stdcall NameEntryActivate(void *screen)
     CopyName(view->name[0], g_playerNames[0], 9);
     CopyName(view->name[1], g_playerNames[1], 9);
     SMenuHeader *header = (SMenuHeader *)((char *)screen + 0x48);   // view->header; ONLY-MATCHING: through `screen`
-    header->count = 0;
-    header->columns = 3;
+    header->row = 0;
+    header->numRows = 3;
     SetMenuBody(&view->body[0], g_textBank->strings[420], view->name[0], 1, 1);
     SetMenuBody(&view->body[1], g_textBank->strings[421], view->name[1], 1, 1);
     SetMenuBody(&view->body[2], g_textBank->strings[286], 0, 0, 0);
@@ -179,12 +179,12 @@ void CB3MultiplayerNamesPage::Update()
             g_sfx.PlayKbSelect();
             return;
         }
-        if (g_game.input.MenuPressed12(0)) {
+        if (g_game.input.MenuPressedLeftTrigger(0)) {
             w.SelectShift();
             g_sfx.PlayKbSelect();
             return;
         }
-        if (g_game.input.MenuPressed13(0)) {
+        if (g_game.input.MenuPressedRightTrigger(0)) {
             g_sfx.PlayKbSelect();
             w.SelectCapsLock();
             return;

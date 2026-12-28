@@ -31,13 +31,13 @@ struct SListLink
 // A table stored with offsets instead of pointers (file images): +0x0C entries, +0x08 count.
 struct SPackedEntry
 {
-    int   m_00, m_04;
+    int   m_pad00, m_pad04;
     char *m_data;                   // +0x08 offset from the table until fixed up
-    int   m_0C;
+    int   m_pad0C;
 };
 struct CPackedTable
 {
-    int           m_00, m_04;
+    int           m_pad00, m_pad04;
     int           m_count;          // +0x08
     SPackedEntry *m_entries;        // +0x0C
     void Fixup();                   // 0x1BEEF0 (this=EAX)
@@ -118,9 +118,9 @@ public:
     // 0x001BF6E0 (this=ECX, ret 8): `mode` 1 tests the node first, otherwise passes it down as the result.
     void Visit(SSphereNode *node, int mode);
 
-    int             m_44, m_48;
+    int             m_pad44, m_pad48;
     const CVec4    *m_query;        // +0x4C
-    int             m_50;
+    int             m_pad50;
     SphereQueryFn   m_callback;     // +0x54
     void           *m_ctx;          // +0x58
 };

@@ -393,9 +393,9 @@ int __stdcall CrashBreakersLeft(int slot, CBreakerState *state)
         int left;
         if (state->m_cooperative) {
             left = g_currentEvent->crashBreakerCars - state->m_numCars;
-            if (*((char *)g_raceState.racers[0] + 0x18fa))
+            if (g_raceState.racers[0]->progress.crashing)
                 left++;
-            if (*((char *)g_raceState.racers[1] + 0x18fa))
+            if (g_raceState.racers[1]->progress.crashing)
                 left++;
         } else {
             left = g_currentEvent->crashBreakerCars - CarsCrashedBy(state, slot);

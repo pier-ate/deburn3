@@ -880,7 +880,7 @@ struct SMvpGlyph
 };
 struct SMvpFont
 {
-    int          m_00;
+    int          m_pad00;
     C2DTexture  *texture;               // 0x04
     CVec2        texSize;               // 0x08
     char         pad10[0x1C - 0x10];
@@ -1034,7 +1034,7 @@ void DrawBoostFlames(CHudSprite *spr, void *ctx)
     CBoostFlames *f = *(CBoostFlames * *) ctx;
     float glow = 0.0f;
     float unit = 0.25f;
-    const unsigned char *flags = f->m_518;
+    const unsigned char *flags = f->m_barState;
     bool small = f->m_small;
     if (g_game.IsCrashMode()) {
         if (f->m_fill == 0.0f) {
@@ -1328,9 +1328,9 @@ void CBoostFlames::Reset()
     m_shade = 0.0f;
     m_glow = 0.0f;
     m_cueTime = 0.0f;
-    m_518[0] = false;
-    m_518[1] = false;
-    m_518[2] = false;
+    m_barState[0] = false;
+    m_barState[1] = false;
+    m_barState[2] = false;
     m_small = false;
     m_lastEarned = 0.0f;
     m_time = 0.0f;
@@ -1489,13 +1489,13 @@ static __forceinline float LerpRange(float a, float b, float t)
 // The statement order matters in many places, and `m_cueTime = -0.5f` must stand in both branches.
 void CB3HUDBoostBar::Animate(float dt)
 {
-    unsigned char *flags = m_flames.m_518;
+    unsigned char *flags = m_flames.m_barState;
     float invMax = 1.0f / m_ref->boostBar.m_size;
     CVec2 shake(0.0f, 0.0f);
     bool rising = false;
     float &clock = m_flames.m_clock;
     clock = dt + clock;
-    SetByte(m_flames.m_518[1], (unsigned char)m_rng.Int());
+    SetByte(m_flames.m_barState[1], (unsigned char)m_rng.Int());
     int level = m_ref->boostBar.m_level + 1;
     if (m_lastLevel == 0)
         m_lastLevel = (unsigned char)level;
@@ -1716,17 +1716,17 @@ void CB3HUDBoostBar::MessagesUpdate(float dt)
 {
     CVec4 colour;
     bool created = false;
-    if (UpdateBoostMessage(0, (const SBoostMsgSrc *)((const char *)m_ref + 0x374), krMessageTopLevel, dt))
+    if (UpdateBoostMessage(0, (const SBoostMsgSrc *)&m_ref->oncoming, krMessageTopLevel, dt))
         created = true;
-    if (UpdateBoostMessage(1, (const SBoostMsgSrc *)((const char *)m_ref + 0x390), 0.0f, dt))
+    if (UpdateBoostMessage(1, (const SBoostMsgSrc *)&m_ref->drift, 0.0f, dt))
         created = true;
-    if (UpdateBoostMessage(2, (const SBoostMsgSrc *)((const char *)m_ref + 0x418), 0.0f, dt))
+    if (UpdateBoostMessage(2, (const SBoostMsgSrc *)&m_ref->nearMiss, 0.0f, dt))
         created = true;
-    if (UpdateBoostMessage(4, (const SBoostMsgSrc *)((const char *)m_ref + 0x598), krMessageLowLevel, dt))
+    if (UpdateBoostMessage(4, (const SBoostMsgSrc *)&m_ref->tailgating, krMessageLowLevel, dt))
         created = true;
-    if (UpdateBoostMessage(5, (const SBoostMsgSrc *)((const char *)m_ref + 0x5c4), krMessageLowLevel, dt))
+    if (UpdateBoostMessage(5, (const SBoostMsgSrc *)&m_ref->grinding, krMessageLowLevel, dt))
         created = true;
-    if (UpdateBoostMessage(6, (const SBoostMsgSrc *)((const char *)m_ref + 0x564), krMessageLowLevel, dt))
+    if (UpdateBoostMessage(6, (const SBoostMsgSrc *)&m_ref->rubbing, krMessageLowLevel, dt))
         created = true;
     float rate = dt * krMessageSpeed;
     float base = m_baseY - krMessageDrop;

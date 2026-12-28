@@ -322,8 +322,8 @@ void CB3MyBurnoutPage::ShowStats(int sel)
                     v->list.calls[row * 3 + col].cell = &v->cells[row * 3 + col];
                 } else if (col == 1) {
                     v->icons[row].cell.colour = g_feFade.m_white;
-                    v->icons[row].cell.pivot = g_driverStatsIconSize;
-                    v->icons[row].cell.m_18 = g_driverPicturePivot;
+                    v->icons[row].cell.size = g_driverStatsIconSize;
+                    v->icons[row].cell.pivot = g_driverPicturePivot;
                     v->icons[row].cell.uv0 = g_driverStatsIconUV0[row];
                     v->icons[row].cell.uv1 = g_driverStatsIconUV1[row];
                     v->icons[row].tex = g_driverIconsTexture;

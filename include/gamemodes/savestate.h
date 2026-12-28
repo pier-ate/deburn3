@@ -34,7 +34,7 @@ class CB3MCSlaveCheckForCardState : public CState
 public:
     virtual void OnMessage(int msg, int context, int a, int b);   // 0x21D60
 
-    int m_18;                           // +0x18 (never read; the game's object is 0x20 bytes)
+    int m_pad18;                           // +0x18 (never read; the game's object is 0x20 bytes)
 };
 
 // Save-flow state that looks for the profile files one slot at a time (vtable 0x3AADF8; 0x21EB0; profiles.cpp).
@@ -64,7 +64,7 @@ class CB3MCSlaveLoadingState : public CState
 public:
     virtual void OnMessage(int msg, int context, int a, int b);   // 0x222C0
 
-    int m_18;                           // +0x18
+    int m_pad18;                           // +0x18
     int m_step;                         // +0x1C 0 = next slot, 1 = open, 2 = read, 3 = close, 4 = validate, 5 = failed, 6 = done
 };
 

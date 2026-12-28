@@ -164,12 +164,12 @@ public:
     };
     char           m_hideSongText;               // +0x565
     bool           m_isIdle;               // +0x566
-    char           m_567;
+    char           m_pad567;
     int            m_soundtrackIndex;   // +0x568 0 = EA Trax, else 1 + the index of a soundtrack of the dashboard
     char           m_djBankPath[0x20];  // +0x56C empty: none picked
     char           m_identBankPath[0x20];   // +0x58C
     unsigned char  m_order[0x26];       // +0x5AC shuffled song order
-    char           m_5d2[0x5D8 - 0x5D2];
+    char           m_pad5D2[0x5D8 - 0x5D2];
     CgsID          m_djTrack;           // +0x5D8 the track m_djBankPath was picked for (menus)
     CAudioStream  *m_streamObj2;        // +0x5E0
     void          *m_identBank;               // +0x5E4 cue sound bank
@@ -186,11 +186,11 @@ public:
     float          m_djWait;            // +0x610 seconds until the DJ talks in a race
     char           m_identIndex;               // +0x614
     unsigned char  m_djOrderPos;               // +0x615 first song of the shuffled order
-    char           m_616[2];
+    char           m_pad616[2];
     unsigned       m_flags618;          // +0x618 bit 2 = handle owned
-    char           m_61c[4];
+    char           m_pad61C[4];
     float          m_djVolume;          // +0x620
-    char           m_624[4];
+    char           m_pad624[4];
     float          m_identVolume;       // +0x628
     bool           m_djOff;               // +0x62C the DJ option is off: he does not talk (set by CSoundMgr::ApplyOptions, CGameOptions::ApplySound)
     bool           m_djDone;            // +0x62D the DJ has talked for this track in the menus

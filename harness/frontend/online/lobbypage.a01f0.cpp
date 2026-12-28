@@ -48,7 +48,7 @@ CFeSpriteDef *CFeTexDict::Alloc(int parent, int layer)
         list->used = block;
     }
     CFeSpriteDef *spr = (CFeSpriteDef *)(block + 1);
-    *(int *)spr->m_38 = parent;
+    *(int *)spr->nodeBytes = parent;
     return spr;
 }
 // 0xFAD30 CFeSpriteSetup::SetupPanelEx: the real body.

@@ -483,7 +483,7 @@ void __stdcall RenderEnvCube(CGraphicsManager *gmObj, const CVec4 *pos, int view
             c[0] = 0.5f;
             c[1] = 1.0f;
             c[2] = 1.0f;
-            c[3] = *(float *)((char *)&g_environment + 0x134) * 2.0f;
+            c[3] = g_environment.m_skyTime * 2.0f;
             D3DDevice_SetVertexShaderConstant1(0x60, c);
             BeginEffectPass();
             CubeDrawEffectStrip(4);
@@ -577,7 +577,7 @@ void __stdcall RenderLobbyCube(CGraphicsManager *gmObj, const CVec4 *pos)
             c[0] = 0.5f;
             c[1] = 1.0f;
             c[2] = 1.0f;
-            c[3] = *(float *)((char *)&g_environment + 0x134) * 2.0f;
+            c[3] = g_environment.m_skyTime * 2.0f;
             D3DDevice_SetVertexShaderConstant1(0x60, c);
             BeginEffectPass();
             CubeDrawEffectStrip(4);

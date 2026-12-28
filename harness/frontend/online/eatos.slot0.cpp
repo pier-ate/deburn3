@@ -23,8 +23,8 @@ bool CInput::MenuUp(char player) { g_s0Sink[16] = player; S0MenuSink(2, (int)thi
 bool CInput::MenuDown(char player) { g_s0Sink[16] = player; S0MenuSink(3, (int)this); return g_s0Sink[19] != 0; }
 bool CInput::MenuLeft(char player) { g_s0Sink[16] = player; S0MenuSink(4, (int)this); return g_s0Sink[21] != 0; }
 bool CInput::MenuRight(char player) { g_s0Sink[16] = player; S0MenuSink(5, (int)this); return g_s0Sink[22] != 0; }
-bool CInput::MenuPressed12(char player) { g_s0Sink[16] = player; S0MenuSink(6, (int)this); return g_s0Sink[23] != 0; }
-bool CInput::MenuPressed13(char player) { g_s0Sink[16] = player; S0MenuSink(7, (int)this); return g_s0Sink[24] != 0; }
+bool CInput::MenuPressedLeftTrigger(char player) { g_s0Sink[16] = player; S0MenuSink(6, (int)this); return g_s0Sink[23] != 0; }
+bool CInput::MenuPressedRightTrigger(char player) { g_s0Sink[16] = player; S0MenuSink(7, (int)this); return g_s0Sink[24] != 0; }
 // 0x17790 CInput::MenuAccept: this=ESI (kept), player=AL; calls out, returns AL.
 bool CInput::MenuAccept(char player)
 {

@@ -22,7 +22,7 @@ struct COptionsItem
     unsigned char         value;        // +0x0C
     unsigned char         type;         // +0x0D 0 = action, 5 = number, 6 = yes / no, 7 = volume, 8 = balance
     bool                  disabled;     // +0x0E
-    char                  m_0F[0x14 - 0x0F];
+    char                  m_pad0F[0x14 - 0x0F];
 };
 typedef char CheckSize_COptionsItem[sizeof(COptionsItem) == 0x14 ? 1 : -1];
 

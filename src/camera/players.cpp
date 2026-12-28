@@ -150,20 +150,20 @@ struct CCamPad
     char  pad00[8];
     bool  m_active;                     // +0x08
     char  pad09[0x17 - 9];
-    bool  m_17;                         // +0x17
-    bool  m_18;                         // +0x18
+    bool  m_leftThumbWasDown;                         // +0x17
+    bool  m_rightThumbWasDown;                         // +0x18
     char  pad19[0x33 - 0x19];
-    bool  m_33;                         // +0x33
-    bool  m_34;                         // +0x34
+    bool  m_leftThumbDown;                         // +0x33
+    bool  m_rightThumbDown;                         // +0x34
     char  pad35[0x7c - 0x35];
-    float m_7c;                         // +0x7C
-    float m_80;                         // +0x80
+    float m_leftThumb;                         // +0x7C
+    float m_rightThumb;                         // +0x80
     char  pad84[0xa0 - 0x84];
-    float m_a0;                         // +0xA0
-    float m_a4;                         // +0xA4
-    float m_a8;                         // +0xA8
-    float m_ac;                         // +0xAC
-    float m_b0;                         // +0xB0
+    float m_rightTrigger;                         // +0xA0
+    float m_leftStickX;                         // +0xA4
+    float m_leftStickY;                         // +0xA8
+    float m_rightStickX;                         // +0xAC
+    float m_rightStickY;                         // +0xB0
 };
 struct CCamPlayerRec
 {
@@ -214,8 +214,8 @@ static __forceinline void RetargetCall(int slot, CCamOut *out, CB3BehaviourFlyAr
 #pragma inline_depth(255)
 // FUNCTION: 0x0015c130 ?Update@CB3BehaviourFlyAround@@UAEXPAUCCamOut@@M@Z
 // Per-frame update of the player-controlled free camera: the sticks move and turn the pose in `out`. Mode 0 stands still,
-// 1 moves and turns with the car, 2 only moves with it, 3 circles round it. One button switches mode 3 on and off, another
-// changes between 1 and 2; while a third is held the sticks give height, roll and field of view.
+// 1 moves and turns with the car, 2 only moves with it, 3 circles round it. The left thumb button switches mode 3 on and off,
+// the right one changes between 1 and 2; while the right trigger is held the sticks give height, roll and field of view.
 void CB3BehaviourFlyAround::Update(CCamOut *out, float dt)
 {
     float absTmp;
@@ -223,56 +223,56 @@ void CB3BehaviourFlyAround::Update(CCamOut *out, float dt)
     if (m_prevRacerSlot != m_racerSlot)
         RetargetCall(m_racerSlot, out, this);
     CCamPlayerRec *rec = (CCamPlayerRec *)&g_onlinePlayers[(signed char)m_padIndex];
-    float a8 = 0.0f;
+    float leftY = 0.0f;
     if (rec->m_pad->m_active)
-        a8 = rec->m_pad->m_a8;
-    absTmp = Abs(a8);
+        leftY = rec->m_pad->m_leftStickY;
+    absTmp = Abs(leftY);
     if (absTmp > 0.15f)
         rec->m_lastInput = g_audioTime;
-    float a4 = 0.0f;
+    float leftX = 0.0f;
     if (rec->m_pad->m_active)
-        a4 = rec->m_pad->m_a4;
-    absTmp = Abs(a4);
+        leftX = rec->m_pad->m_leftStickX;
+    absTmp = Abs(leftX);
     if (absTmp > 0.15f)
         rec->m_lastInput = g_audioTime;
-    float b0 = 0.0f;
+    float rightY = 0.0f;
     if (rec->m_pad->m_active)
-        b0 = rec->m_pad->m_b0;
-    absTmp = Abs(b0);
+        rightY = rec->m_pad->m_rightStickY;
+    absTmp = Abs(rightY);
     if (absTmp > 0.15f)
         rec->m_lastInput = g_audioTime;
-    float ac = 0.0f;
+    float rightX = 0.0f;
     if (rec->m_pad->m_active)
-        ac = rec->m_pad->m_ac;
-    absTmp = Abs(ac);
+        rightX = rec->m_pad->m_rightStickX;
+    absTmp = Abs(rightX);
     if (absTmp > 0.15f)
         rec->m_lastInput = g_audioTime;
-    float a0 = 0.0f;
+    float trigger = 0.0f;
     if (rec->m_pad->m_active)
-        a0 = rec->m_pad->m_a0;
-    absTmp = Abs(a0);
+        trigger = rec->m_pad->m_rightTrigger;
+    absTmp = Abs(trigger);
     if (absTmp > 0.15f)
         rec->m_lastInput = g_audioTime;
-    if (a0 != 0.0f) {
-        zoomA = a8;
-        rollIn = a4;
-        zoomB = b0;
+    if (trigger != 0.0f) {
+        zoomA = leftY;
+        rollIn = leftX;
+        zoomB = rightY;
     } else {
-        fwd = a8;
-        side = a4;
-        pitchIn = b0;
-        yawIn = ac;
+        fwd = leftY;
+        side = leftX;
+        pitchIn = rightY;
+        yawIn = rightX;
     }
-    float b7c = 0.0f;
+    float leftThumb = 0.0f;
     if (rec->m_pad->m_active) {
-        b7c = rec->m_pad->m_7c;
-        if (!rec->m_pad->m_33 || rec->m_pad->m_17)
-            b7c = 0.0f;
+        leftThumb = rec->m_pad->m_leftThumb;
+        if (!rec->m_pad->m_leftThumbDown || rec->m_pad->m_leftThumbWasDown)
+            leftThumb = 0.0f;
     }
-    absTmp = Abs(b7c);
+    absTmp = Abs(leftThumb);
     if (absTmp > 0.15f)
         rec->m_lastInput = g_audioTime;
-    if (b7c != 0.0f) {
+    if (leftThumb != 0.0f) {
         if (m_moveMode != 3) {
             m_moveMode = 3;
             Setup(out);
@@ -280,16 +280,16 @@ void CB3BehaviourFlyAround::Update(CCamOut *out, float dt)
             m_moveMode = 0;
         }
     }
-    float b80 = 0.0f;
+    float rightThumb = 0.0f;
     if (rec->m_pad->m_active) {
-        b80 = rec->m_pad->m_80;
-        if (!rec->m_pad->m_34 || rec->m_pad->m_18)
-            b80 = 0.0f;
+        rightThumb = rec->m_pad->m_rightThumb;
+        if (!rec->m_pad->m_rightThumbDown || rec->m_pad->m_rightThumbWasDown)
+            rightThumb = 0.0f;
     }
-    absTmp = Abs(b80);
+    absTmp = Abs(rightThumb);
     if (absTmp > 0.15f)
         rec->m_lastInput = g_audioTime;
-    if (b80 != 0.0f) {
+    if (rightThumb != 0.0f) {
         switch (m_moveMode) {
         case 2:
             m_moveMode = 1;

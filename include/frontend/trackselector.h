@@ -31,7 +31,7 @@ public:
     int    m_region;                    // +0x10
     int    m_count;                     // +0x14
     int    m_index;                     // +0x18
-    int    m_1C;
+    int    m_pad1C;
     CgsID  m_tracks[kMaxTracks];        // +0x020
     int    m_trackText[kMaxTracks];     // +0x140 text ids of the names
     CgsID  m_vehicles[kMaxVehicles];    // +0x1D0
@@ -39,7 +39,7 @@ public:
     CFeSprite *m_left;                  // +0x680 left arrow (layer + 1)
     CFeSprite *m_right;                 // +0x684 right arrow
     CFeSprite *m_name;                  // +0x688 text
-    int    m_68C;
+    int    m_pad68C;
 };
 typedef char CheckSize_CB3HSelectComponent[sizeof(CB3HSelectComponent) == 0x690 ? 1 : -1];
 

@@ -71,7 +71,7 @@ struct SOnlineCarIcon                   // 0x20 bytes
 {
     CgsID id;                           // +0x00
     int   colour;                       // +0x08 which frame of the picture: the car's colour
-    int   m_0c;
+    int   m_pad0C;
     CVec2 pivot;                        // +0x10
     CVec2 size;                         // +0x18
 };

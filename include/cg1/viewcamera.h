@@ -38,7 +38,7 @@ public:
     CVec2        m_viewWindow;          // +0x48
     CVec2        m_invWindow;           // +0x50
     RwCamera    *m_camera;              // +0x58
-    int          m_5C[3];
+    int          m_pad5C[3];
     CViewTarget *m_target;              // +0x68
     float        m_fov;                 // +0x6C
     float        m_windowScale;         // +0x70

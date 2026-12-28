@@ -139,7 +139,7 @@ struct CLapSource
     char  pad3B0[0x3B8 - 0x3B0];
     int   laps;                         // +0x3B8
 };
-#define g_735520 IN_OBJECT(g_world, 0x126b20, int *)  // 0x00735520
+#define g_gameDataLoaded IN_OBJECT(g_world, 0x126b20, int *)  // 0x00735520
 #define g_currentEvent IN_OBJECT(g_world, 0x126b24, CLapSource **)  // 0x00735524
 
 // The game-mode objects inside g_game whose HUD state the online task leaves alone.

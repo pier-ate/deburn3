@@ -13,7 +13,7 @@
 #include "game/racers.h"
 #include "game/input.h"
 
-#include "../../src/app/padaxis.cpp"        // CPad::Axis0 (matching)
+#include "../../src/app/padaxis.cpp"        // CPad::SteerY (matching)
 #include "../../src/net/acosdeg.cpp"        // ACosDeg (matching)
 // c1x: CQuatPos::ToMatrix 0x13E50 is the real body now (h5f made it memory-opaque by itself); quatpos_opaque.h clobbered more than
 // it does: 0x118410 114 with it, 238 with the real body, 228 in the whole-program link (only where one `add esp` stands differs).

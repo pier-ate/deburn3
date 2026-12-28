@@ -180,7 +180,7 @@ struct CSlotCarView
     char        pad000[0x216];
     signed char m_streamSection;
 };
-#define g_64B30C IN_OBJECT(g_world, 0x3c90c, bool *)  // 0x0064B30C
+#define g_snapshotReplaying IN_OBJECT(g_world, 0x3c90c, bool *)  // 0x0064B30C
 struct CProgressCopy { int d[0x32]; };  // the 0xC8 bytes at +0x10D0 / +0x16D0
 
 // The in-use flag at +0xC5 of an AI engine voice (vehicleaudiomgr.h pads it).
@@ -1548,7 +1548,7 @@ void CRacer::Retire(int reason)
     r->m_retiredSlice = r->m_slice;
     r->m_retiredSection = ((CSlotCarView *)g_slotCars[r->m_slot].car)->m_streamSection;
     progress.SetFinished(reason);    // 0x1986A0, score.cpp
-    if (!g_64B30C) {
+    if (!g_snapshotReplaying) {
         *(CProgressCopy *)&progress.finalScore = *(CProgressCopy *)&progress;
         if (reason == 1) {
             int *counter = &g_raceState.numFinished;

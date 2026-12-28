@@ -10,12 +10,12 @@ CB3Game *volatile g_racePtr = &g_game;
 bool WaitDiscReady(CB3Game *race);     // 0x00021790 (race=EBX)
 static void (*volatile g_drvClob)();
 volatile bool g_drvOk;
-#define g_411DC0 IN_OBJECT(g_soundMgr, 0x6ab0, char **)  // 0x00411DC0
+#define g_dspEffects IN_OBJECT(g_soundMgr, 0x6ab0, char **)  // 0x00411DC0
 #define g_voipRef IN_OBJECT(g_netSession, 0x91b8, int *)  // 0x0057BB38
 extern CFileDevice *g_defaultDevice;
 // esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_defaultDevice
 // esc329: re-escaped g_voipRef (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
-void *volatile harness_escape_m5[] = { &g_411DC0, &g_voipRef };
+void *volatile harness_escape_m5[] = { &g_dspEffects, &g_voipRef };
 
 extern "C" __declspec(dllexport) void HarnessEntry(int i)
 {

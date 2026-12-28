@@ -101,9 +101,9 @@ public:
     virtual void AddScore(int v);                           // slot 59 (+0xEC)
 
     char   pad04[4];
-    int    m_08, m_0c;
+    int    m_pad08, m_pad0C;
     char   pad10[0x72 - 0x10];
-    bool   m_72, m_resultsSent;
+    bool   m_crashResultsSent, m_resultsSent;
 };
 static __forceinline CModeObj *Mode() { return (CModeObj *)((CStageBase *)g_session)->mode; }
 // The two ints ApplyPendingProfile gets (a, b) are the session's own +8 / +0xC, not the mode object's.
@@ -165,7 +165,7 @@ void HandlePlayerResult(CNetMsgJoin *msg, int unused, CNetSession *session)
         }
         PackPeer((SPeerMsg *)&ns->m_tag, (const SPeerRec *)&RACER()->progress.finalScore);
     }
-    if (ModeKind(Mode()) == 5 && Mode()->m_72) {
+    if (ModeKind(Mode()) == 5 && Mode()->m_crashResultsSent) {
         if (g_localFinishState) {
             int v;
             switch (BreakerKind(&g_breakerState, g_localCrashPickups, ns->crashPickups)) {
@@ -193,7 +193,7 @@ void HandlePlayerResult(CNetMsgJoin *msg, int unused, CNetSession *session)
         ModeAddScore(Mode(), g_localCrashScore);
     }
     if (ModeKind(Mode()) == 4 || ModeKind(Mode()) == 5) {
-        bool flag = ModeKind(Mode()) == 4 ? Mode()->m_resultsSent : Mode()->m_72;
+        bool flag = ModeKind(Mode()) == 4 ? Mode()->m_resultsSent : Mode()->m_crashResultsSent;
         if (flag) {
             int a = Sess()->m_08, b = Sess()->m_0c;
             int delta;
@@ -247,7 +247,7 @@ void HandleStartCountdown(CNetMsgPeers *msg, int unused, CNetSession *session)
         g_initialMenuState = 0x94414018F8506BD2ui64;
         g_menuFlow.SetState(0x94413FA737AAA797ui64, 0);
         if (g_game.mode == 5) {
-            g_game.thing = &g_frontEnd;
+            g_game.nextTask = &g_frontEnd;
             g_game.state = 6;
         }
         g_menuFlow.m_onlineLoginToLobby.m_returnToLobby = false;

@@ -416,15 +416,15 @@ void CB3OnlinePlayerStatsPage::ShowSummary()
         m_titleMark.font = g_graphicsManager.m_font;
         m_titleMark.scale = 1.0f;
         m_titleMark.height = krTitleTextHeight;
-        m_titleMark.a = -1;
-        m_titleMark.b = -1;
+        m_titleMark.firstLine = -1;
+        m_titleMark.lastLine = -1;
         m_title.colour = g_feFade.colour;
         m_title.pivot = CVec2(0.0f, 0.5f);
         m_title.w = 144.0f;
         m_title.h = 144.0f;
         m_title.text = m_caption[0];
-        m_title.m_28 = 1;
-        m_title.m_2c = 0;
+        m_title.flags = 1;
+        m_title.drawKind = 0;
         m_title.mark = &m_titleMark;
         m_list6.rowArr[0].draw0 = (void *)DrawFeCellTextFit;
         m_list6.rowArr[0].text0 = (void *)FeTextCellSize;
@@ -438,8 +438,8 @@ void CB3OnlinePlayerStatsPage::ShowSummary()
         for (char *p = name + 11; *p == ' ' && p >= name; p--)
             *p = 0;
         m_icon.colour = g_feFade.m_white;
-        m_icon.pivot = CVec2(krIconSpan, krPictureMiddleYB);
-        m_icon.m_18 = CVec2(1.0f, 0.5f);
+        m_icon.size = CVec2(krIconSpan, krPictureMiddleYB);
+        m_icon.pivot = CVec2(1.0f, 0.5f);
         m_icon.uv0 = CVec2(0.0f, 0.0f);
         m_icon.uv1 = CVec2(1.0f, 1.0f);
         m_iconTex = g_feTextures->Find(name);

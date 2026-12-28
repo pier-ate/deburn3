@@ -297,7 +297,7 @@ void __stdcall LayoutResultCells(CB3CrashResultsPage *screen)
         g_feBoardScoreStyle.height = g_fe_56D660.height;
         g_feBoardScoreStyle.font = g_fe_56D660.font;
         g_feBoardScoreStyle.style = g_fe_56D660.style;
-        g_feBoardScoreStyle.m_30 = g_fe_56D660.m_30;
+        g_feBoardScoreStyle.colourStyle = g_fe_56D660.colourStyle;
         g_feBoardScoreStyle.text = g_fe_467A28[0][COL_SCORE];
         g_feBoardScoreStyle.pivot = CVec2(1.0f, 0.5f);
         g_fe_467760[0][COL_SCORE].draw = (PTableCellCb)DrawPromptText;

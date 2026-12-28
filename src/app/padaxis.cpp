@@ -23,10 +23,10 @@
 #include "game/input.h"
 
 // FUNCTION: 0x00020f50
-float CPad::Axis0()
+float CPad::SteerY()
 {
-    float v = Value(0) - Value(1);
-    v += Value(25);
+    float v = Value(kPadUp) - Value(kPadDown);
+    v += Value(kPadLeftStickY);
     if (v > 1.0f)
         v = 1.0f;
     else if (v < -1.0f)

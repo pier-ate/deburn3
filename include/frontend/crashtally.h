@@ -28,7 +28,7 @@ public:
     int  AddPoints(int mode, int idx);  // 0xB6E70 (idx=EAX, this=ECX, mode=EDX; mode must stay first)
     void AddTallyRow(bool first, int count, int points);   // 0xB6D00 (first=AL, this=ECX, ret 8)
 
-    char          m_0c[4];
+    char          m_pad0C[4];
     CFeTally      m_tally;              // +0x10
     CGt2dFrame   *m_root;               // +0x70 the node of the big texts and icons (CFeTallyObj::m_root)
     CGt2dFrame   *m_rowNodes[2];        // +0x74 the node of each player's row of small icons

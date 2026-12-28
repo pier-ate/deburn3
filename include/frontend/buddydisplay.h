@@ -20,7 +20,7 @@ struct SBuddyIcon                       // 0x40: draw context of a row icon
     CVec2 uv0;                          // +0x20
     CVec2 uv1;                          // +0x28
     int   texture;                      // +0x30
-    char  m_34[0x40 - 0x34];
+    char  m_pad34[0x40 - 0x34];
 };
 
 class CB3BuddyDisplayComponent : public CFeWidget
@@ -36,7 +36,7 @@ public:
 
     int           m_online;             // +0x0C number of buddies online at the last refresh
     bool          m_hadMsg;             // +0x10 a buddy had a message at the last poll
-    char          m_11[0x18 - 0x11];
+    char          m_pad11[0x18 - 0x11];
     CFeGrid       m_table;              // +0x18
     CFeGridMetric m_rowDims[10];        // +0x38
     CFeGridMetric m_colDims[4];         // +0xB0
@@ -46,7 +46,7 @@ public:
     SBuddyIcon    m_icons2[9];          // +0x500 second icon of each row
     CFeStyledCell m_names[9];           // +0x740
     CFeStyledCell m_states[9];          // +0xA10
-    char          m_CE0[0xD80 - 0xCE0];
+    char          m_padCE0[0xD80 - 0xCE0];
     CFeStyledCell m_titles[2];          // +0xD80 the headings of the two text columns
     unsigned short *m_nameA[9];         // +0xE20 display name buffers
     unsigned short *m_nameB[9];         // +0xE44 roster name buffers
@@ -58,7 +58,7 @@ public:
     CFeSpriteDef *m_cursorBar;                // +0xE7C on layer m_layer + 1
     int           m_scroll;             // +0xE80 first visible roster entry
     bool          m_inputEnabled;                // +0xE84 input enabled
-    char          m_E85[0xE90 - 0xE85];
+    char          m_padE85[0xE90 - 0xE85];
 };
 
 extern CVec2 g_buddyPanelSize;               // 0x00406780 (.data, 544.0, 272.0: the panel size)

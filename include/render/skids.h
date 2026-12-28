@@ -113,7 +113,7 @@ struct CSkidMgr
     char        _pad20A08[0x20C0C - 0x20A08];
     CSkidList   lists[SKID_NUM_TYPES];                        // +0x20C0C
     int         buffer;                                       // +0x21634: which half of points is live
-    int         m_21638;                                      // +0x21638
+    int         m_prepareStage;                                      // +0x21638
 
     void  CopyPoint(CSkidPoint *dst, int to, const CSkidPoint *src, int from);  // 0x3B0B0
     bool  Init();                                   // 0x3B0E0 (this in EDX)

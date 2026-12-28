@@ -279,7 +279,7 @@ void CB3CarSelectPage::Update()
         moved = g_carousel.m_selected;
         g_sfx.PlayVertical();
     }
-    if (g_game.input.MenuPressed19((char)m_player) && CarouselCarHasColours()) {
+    if (g_game.input.MenuPressedX((char)m_player) && CarouselCarHasColours()) {
         int sel = g_carousel.m_selected;
         g_carousel.NextColour();
         g_widgetMgr.m_carView.SetSlotFlag(g_carousel.SlotIndex(sel));

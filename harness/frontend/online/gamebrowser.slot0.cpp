@@ -83,7 +83,7 @@ bool CInput::MenuDown(char player)
     }
     return false;
 }
-bool CInput::MenuPressed10(char player)
+bool CInput::MenuPressedY(char player)
 {
     CPad *list[kNumPads];
     GetPads(list, player);

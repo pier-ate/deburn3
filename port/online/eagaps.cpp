@@ -113,7 +113,7 @@ int Crt_214910(void *p, int *addr, int *arg)
     return r;
 }
 // 0x20CD0 (the ICF-folded empty function) under two names
-void Crt_NullSub20CD0(void *) {}
+void OnNetBlockFreed(void *) {}
 struct LobbyApiRefT;
 struct SLobbyEvent;
 void LobbyEventTrace(LobbyApiRefT *, const SLobbyEvent *) {}

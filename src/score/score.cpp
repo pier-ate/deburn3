@@ -841,7 +841,7 @@ static inline CB3StageLogic *&SessionMode() { return SESSION_MODE(); }
 
 extern int g_positionPoints[];                  // 0x003F74F4
 void ProgressReplayHook(CRaceProgress *p);      // 0x198390
-#define g_64B30C IN_OBJECT(g_world, 0x3c90c, bool *)  // 0x0064B30C
+#define g_snapshotReplaying IN_OBJECT(g_world, 0x3c90c, bool *)  // 0x0064B30C
 
 // FUNCTION: 0x00197180
 // Awards the points for each position gained since the last update (only with more than one human player).
@@ -1013,8 +1013,8 @@ void CRaceProgress::SetFinished(int reason)
 {
     finishReason = reason;
     state = RACESTATE_FINISHED;
-    if (g_game.IsCrashMode() && !g_64B30C)
-        if (!g_64B30C) {
+    if (g_game.IsCrashMode() && !g_snapshotReplaying)
+        if (!g_snapshotReplaying) {
             ProgressReplayHook(this);
         }
     if (!finished) {
@@ -1025,7 +1025,7 @@ void CRaceProgress::SetFinished(int reason)
         }
     }
     if (g_game.IsCrashMode()) {
-        if (!g_64B30C) {
+        if (!g_snapshotReplaying) {
             int v = crashTotal;
             int bronze = (int)g_currentEvent->bronzeTarget;
             int silver = (int)g_currentEvent->silverTarget;
@@ -2234,7 +2234,7 @@ void __stdcall HudSetAllStates(CB3HUDManager *hud);              // 0x00053620 (
 #define g_scoreNumSplits IN_OBJECT(g_world, 0x12b788, int *)  // 0x0073A188 g_raceState.numSplits
 #define g_scoreNumPlayerCars IN_OBJECT(g_world, 0x123590, int *)  // 0x00731F90 local player cars
 #define g_scorePlayerCars IN_OBJECT(g_world, 0x59490, CVehicle (*)[])  // 0x00667E90 two of them
-#define g_scoreMode4D4B8C IN_OBJECT(g_game, 0x2d9ec, CB3StageLogic *)  // 0x004D4B8C the burning lap's rules, which alone pay for fast boosting
+#define g_burningLapLogic IN_OBJECT(g_game, 0x2d9ec, CB3StageLogic *)  // 0x004D4B8C the burning lap's rules, which alone pay for fast boosting
 extern int   g_scoreAirPoints[];                  // 0x003A4A00 points per level of fast boosting
 
 // Tells a player's camera about something that happened (through a base reference, so the call stays virtual).
@@ -2590,7 +2590,7 @@ struct SNearTrafficLists                      // the start of the entity table: 
     unsigned char counts[6];            // +0x60
 };
 #define g_nearTrafficLists IN_OBJECT(g_world, 0x3c910, SNearTrafficLists *)  // 0x0064B310
-#define g_mvpFlowCars731E90 IN_OBJECT(g_world, 0x123490, CPoolCar *(*)[])  // 0x00731E90 traffic cars by id
+#define g_trafficCarsById IN_OBJECT(g_world, 0x123490, CPoolCar *(*)[])  // 0x00731E90 traffic cars by id
 
 // False in the modes that pay no boost. Must stay __forceinline.
 static __forceinline bool MvpModePaysBoost()
@@ -2846,7 +2846,7 @@ void DetectAndScoreCrashEscape(CRaceProgress *p)
         }
     }
     for (int k = 0; k < g_nearTrafficLists.counts[slot]; k++) {
-        CPoolCar *tc = g_mvpFlowCars731E90[g_nearTrafficLists.ids[slot][k]];
+        CPoolCar *tc = g_trafficCarsById[g_nearTrafficLists.ids[slot][k]];
         int idx = ((CVehicle *)tc)->m_racerIndex;
         if (idx == -1 || !(p->time > p->crashEscapeTime[idx] + g_crashEscapeClearTime))
             continue;
@@ -3143,7 +3143,7 @@ void ScoreUpdate(CRaceProgress *progress)
         }
     }
     if (!fast) {
-        if (!p->racer->progress.crashing && g_session && SessionMode() == &g_scoreMode4D4B8C &&
+        if (!p->racer->progress.crashing && g_session && SessionMode() == &g_burningLapLogic &&
             p->fastBoost.active && p->fastBoost.level >= 0) {
             int pts = g_scoreAirPoints[p->fastBoost.level];
             MvpScorePoints(p, pts);

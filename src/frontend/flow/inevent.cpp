@@ -82,7 +82,7 @@ void FlowOptionsResult(CB3GameState *self, int code)
         g_game.input.SetRumbleEnabled(false);
         g_game.input.rumbleOff = false;
         g_raceState.racerPool[0].progress.controlsOn = 1;
-        g_soundMgr.m_6b4d = 0;
+        g_soundMgr.m_quiet = 0;
         break;
 
     case 9:
@@ -96,7 +96,7 @@ void FlowOptionsResult(CB3GameState *self, int code)
         g_menuFlow.SetState(kMenuStateLoading, 0);
         g_initialMenuState = kMenuStateAutoSave;
         if (g_game.mode == 5) {
-            g_game.thing = &g_frontEnd;
+            g_game.nextTask = &g_frontEnd;
             g_game.state = 6;
         }
         break;
@@ -136,7 +136,7 @@ void CB3GameState::OnOptionsResult(int msg, int a, int b, int c)
     case 6:
         m_mode = 0;
         g_raceState.racerPool[0].progress.controlsOn = 1;
-        g_soundMgr.m_6b4d = 0;
+        g_soundMgr.m_quiet = 0;
         break;
 
     case 3:

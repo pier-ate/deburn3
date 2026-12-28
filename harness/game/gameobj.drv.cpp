@@ -116,10 +116,10 @@ int g_rwXbRenderStateNumDirty;
 // esc339: re-escaped g_frameCount (esc305 had un-escaped it as DIRECT-RW; escaped, harness --score all 0x15F10 559 -> 557,
 // nothing worse; g_frameStep (init.cpp) gives the same 557 alone or together, so it stays un-escaped; g_is60Hz costs 0x15F10
 // +2 and g_frameCountNext 0x165F0 496 -> 500; g_entityClockFlag is a retired name (esc315: g_raceClock.m_running))
-// esc329: re-escaped g_feFade.m_loading, g_taskFlag649B9B (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
+// esc329: re-escaped g_feFade.m_loading, g_trafficActive (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
 void *volatile g_escape[] = { &g_graphicsManager.m_screenOffset, &g_graphicsManager.m_screenAccumX, &g_graphicsManager.m_screenAccumY, &g_graphicsManager.m_screenLast, &g_language,
     &g_thousandSep, &g_decimalPoint, &g_paused, &g_memoryManager.m_streamPool.busy, &g_memoryManager.m_buffers[0] /* esc284: needed although never written in the game: 0x16D00 MATCH -> 10 without */, &g_memoryManager.m_musicBuffer.busy, &g_frameTime, &g_app,
-    &g_raceClock /* esc310/esc315: 0x60EA28 is g_raceClock.m_running (+0x28); the game passes the clock's address to Update, so stores through unknown pointers stay ordered against it (0x16EF0 tail) */, &g_feFade.m_loading, &g_taskFlag649B9B,
+    &g_raceClock /* esc310/esc315: 0x60EA28 is g_raceClock.m_running (+0x28); the game passes the clock's address to Update, so stores through unknown pointers stay ordered against it (0x16EF0 tail) */, &g_feFade.m_loading, &g_trafficActive,
     /* esc567 (tools/escprune.py): &g_frameCount dropped again: 0x15F10 139 -> 133 since esc482's stand-ins, no MATCH lost */
     &g_memoryManager.mode /* w22a: 0x15F10 reloads [0x3FA644] (edx) before each TryAcquire call; the lock write may alias it */,
     &g_textBank /* esc482: 0x15F10 re-reads [0x4d532c] after the RaceField stores (0x16503, 0x1656C) */,
@@ -186,11 +186,11 @@ CTaskLink *volatile g_taskLink;
 extern "C" __declspec(dllexport) int HarnessEntry(CB3Game *self, CRandomGen *rng, const UTF16 *src,
                                                    unsigned v)
 {
-    int r = g_game.Check2d0();          // e.g. 0x16aaf: mov eax,0x4a71a0; call; result used as int
-    g_game.Set2f0(&g_frontEnd);            // push 0x4d4008; mov eax,0x4a71a0; call
-    if (g_game.Is370())                 // result tested with test al,al
+    int r = g_game.IsRunning();          // e.g. 0x16aaf: mov eax,0x4a71a0; call; result used as int
+    g_game.LeaveFor(&g_frontEnd);            // push 0x4d4008; mov eax,0x4a71a0; call
+    if (g_game.IsInSeries())                 // result tested with test al,al
         r++;
-    if (g_game.Is390())                 // 0x261f6: call; test al,al; je
+    if (g_game.IsTeamCrashTwoPlayer())                 // 0x261f6: call; test al,al; je
         r++;
     if (g_game.IsCrashMode())       // 0x20a4b etc.: mov eax,0x4a71a0; call; test al,al
         r++;

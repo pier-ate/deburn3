@@ -39,7 +39,7 @@ struct SEaEntry
     char           style;
     char           kind;                // +0x0D (6)
     char           disabled;
-    char           m_0f;
+    char           m_pad0F;
     int            value;               // +0x10
     void Init(int textId, char flag, int v);    // 0x8DC60 (this EAX, three stack arguments, ret 0xC)
 };

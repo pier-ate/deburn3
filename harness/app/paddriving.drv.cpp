@@ -30,7 +30,7 @@ extern "C" __declspec(dllexport) void HarnessEntry(CCarCtrl *ctrl, int i)
             g_pads[n].lastActive = g_timeNow;
 
     // 0x82dc8: push 1; call; test al,al
-    if (g_pads[i].Button12(true))
+    if (g_pads[i].StartButton(true))
         g_sink = 4;
 
     // 0x117fe7: player car reads its pad

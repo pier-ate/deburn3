@@ -3,7 +3,7 @@
 // PlayTallySwoosh this=ESI ret 8; PlayCashBonus/PlayCount/PlayHBreak this=ESI; PlayCBreak/PlayMulti/PlayNMulti/
 // PlaySteal this=EAX; PlayMedal medal=EAX ding=CL this=ESI; FormatMoney out=EAX value=EDX;
 // FormatWithText text=EAX fmt=ECX dst on the stack (caller-pop); SetAmount this/pos/last on the stack (ret 0xC);
-// SwapAmounts this=EAX; Is390 this=EAX.
+// SwapAmounts this=EAX; IsTeamCrashTwoPlayer this=EAX.
 #include "core/inobject.h"
 #include "frontend/fetally.h"
 #include "frontend/feicons.h"
@@ -115,4 +115,4 @@ void CB3HelpBarComponent::SetAmount(int pos, bool last)
     g_tClob();
 }
 __declspec(noinline) void CB3HelpBarComponent::SwapAmounts() { g_tSink[18] = (int)this; g_tClob(); }
-__declspec(noinline) bool CB3Game::Is390() { g_tSink[19] = (int)this; g_tClob(); return g_tSink[20] != 0; }
+__declspec(noinline) bool CB3Game::IsTeamCrashTwoPlayer() { g_tSink[19] = (int)this; g_tClob(); return g_tSink[20] != 0; }

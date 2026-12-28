@@ -135,9 +135,9 @@ static __forceinline CGt2dFrame *FeAddChildInline(CGt2dFrame *parent)
 }
 
 // FUNCTION: 0x000c3370
-// Opens the credits at their first line, or at the fourth when `startInState3` is set (the name is wrong: it sets m_nextLine,
-// not the state). They are cut off by a node over the movie's picture (0x406EC0 to 0x570410).
-bool CB3CreditsComponent::Prepare(bool startInState3)
+// Opens the credits at their first line, or at the fourth when `atFourthLine` is set. They are cut off by a node over the
+// movie's picture (0x406EC0 to 0x570410).
+bool CB3CreditsComponent::Prepare(bool atFourthLine)
 {
     m_active = true;
     m_0B = false;
@@ -150,7 +150,7 @@ bool CB3CreditsComponent::Prepare(bool startInState3)
     m_state = 0;
     m_speed = krLowTarget;
     m_targetSpeed = krLowTarget;
-    if (startInState3)
+    if (atFourthLine)
         m_nextLine = 3;
     for (int i = 0; i < 32; i++)
         m_sprites[i] = 0;

@@ -11,14 +11,14 @@ enum EMultiplierPickup { MULTIPLIER_HEARTBREAKER = 0, MULTIPLIER_1 = 1, MULTIPLI
 // Indexed by a "slot" (a racer index 0..4 or a tracked car 0..0x41).
 struct CBreakerState
 {
-    int            m_00, m_04, m_08;
+    int            m_pad00, m_04, m_08;
     int            m_override;              // +0x0C (-1: none)
     int            m_randA, m_randB;
     int            m_cars[0x42];            // +0x018 tracked cars
     int            m_carValues[0x42];             // +0x120 (filled by 0x17DF50)
     float          m_shares[2][0x42];        // +0x228
     int            m_cashBonuses[2][5];     // +0x438 per player, up to 5 (9: none)
-    int            m_460[2];                // +0x460
+    int            m_pad460[2];                // +0x460
     int            m_recentCars[8];         // +0x468 ring of the last eight hits
     float          m_recentTimes[8];        // +0x488
     unsigned char  m_recentHead;            // +0x4A8
@@ -117,7 +117,7 @@ struct SFxCar                                   // the car an effects object fol
     char    padcc8[0x13f4 - 0xcc8];
     struct CRacer *m_racer;         // +0x13F4 (game/racers.h)
     char    pad13f8[0x1540 - 0x13f8];
-    char    m_1540;                 // +0x1540
+    char    m_usedRamp;                 // +0x1540
     char    pad1541[0x2420 - 0x1541];
     int     m_trafficKind;          // +0x2420 traffic cars only
     char    pad2424[0x3a74 - 0x2424];

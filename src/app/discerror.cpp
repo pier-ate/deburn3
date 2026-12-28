@@ -139,7 +139,7 @@ extern CDvdDevice g_dvdDevice;                  // 0x003F9040
 extern CDvdFile   g_dvdFiles[5];                // 0x003F9070
 extern CHddDevice g_rwDevice;                   // 0x003F9750 the "rw:" device (RenderWare's file system)
 extern CHddFile   g_rwFiles[5];                 // 0x003F9768
-#define g_411DC0 IN_OBJECT(g_soundMgr, 0x6ab0, char **)  // 0x00411DC0 (its +0x88 word goes to the voice wrapper)
+#define g_dspEffects IN_OBJECT(g_soundMgr, 0x6ab0, char **)  // 0x00411DC0 (its +0x88 word goes to the voice wrapper)
 #define g_voipRef IN_OBJECT(g_netSession, 0x91b8, int *)  // 0x0057BB38
 int  FileUpdate(IFile *fp, int wait);           // 0x001B3600
 int  FileCancel(IFile *fp);                     // 0x001B3610
@@ -187,7 +187,7 @@ bool WaitDiscReady(CB3Game *race)
         g_soundMgr.Init();
         state = 3;
         g_voipRef = 0;
-        XVoiceFunc_2423E0(*(int *)(g_411DC0 + 0x88), 0x12, 0x1A);
+        XVoiceFunc_2423E0(*(int *)(g_dspEffects + 0x88), 0x12, 0x1A);
     }
     race->loadStep = 0x17;
     return true;

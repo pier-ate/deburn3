@@ -39,7 +39,7 @@ public:
     CFeSprite        *m_thumb;          // +0x10
     CFeSprite        *m_up;             // +0x14
     CFeSprite        *m_down;           // +0x18
-    char              m_1C[0x20 - 0x1C];
+    char              m_pad1C[0x20 - 0x1C];
     float             m_left;           // +0x20
     float             m_top;            // +0x24
     float             m_width;          // +0x28
@@ -47,7 +47,7 @@ public:
     int               m_pos;            // +0x30
     int               m_count;          // +0x34
     float             m_step;           // +0x38
-    char              m_3C[0x48 - 0x3C];
+    char              m_pad3C[0x48 - 0x3C];
 };
 
 #endif

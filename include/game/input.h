@@ -126,12 +126,15 @@ enum
 
 struct CPad;
 
-// Pad input indices tested by CPad::IsComboHeld (purpose of each not yet known).
+// The inputs of a pad, the index of CPadDevice's arrays (CXInputPad::Update, cg1/input/pad.cpp). 4 to 11 are the halves of the
+// sticks' axes, as buttons.
 enum
 {
-    kPadInput12 = 12, kPadInput13 = 13,
-    kPadInput17 = 17, kPadInput18 = 18, kPadInput19 = 19,
-    kPadInput20 = 20, kPadInput21 = 21, kPadInput22 = 22, kPadInput23 = 23,
+    kPadUp, kPadDown, kPadLeft, kPadRight,
+    kPadStart = 12, kPadBack, kPadLeftThumb, kPadRightThumb,
+    kPadA, kPadB, kPadX, kPadY, kPadBlack, kPadWhite,
+    kPadLeftTrigger, kPadRightTrigger,
+    kPadLeftStickX, kPadLeftStickY, kPadRightStickX, kPadRightStickY,
 };
 
 // Menu view of one pad: two digital-ish axes and a repeat state per menu input.
@@ -186,19 +189,19 @@ struct CPad
     }
 
     bool  AnyButton();                  // 0x00020CE0
-    int   Button12(bool edge);          // 0x00020D40
+    int   StartButton(bool edge);          // 0x00020D40
     float Accelerate();                 // 0x00020DB0
     float Brake();                      // 0x00020E10
     float SteerX();                     // 0x00020E70
-    float Axis0();                      // 0x00020F50
-    float Button14();                   // 0x00021030
-    float Button17();                   // 0x00021080
-    float Button18();                   // 0x000210E0
-    float Button19Press();              // 0x00021140
-    // The same as the inline Button16, which CB3HUDLap::Update (0x51230) uses, as an ordinary function at 0x000211B0
+    float SteerY();                      // 0x00020F50
+    float LeftThumbButton();                   // 0x00021030
+    float ButtonB();                   // 0x00021080
+    float ButtonX();                   // 0x000210E0
+    float ButtonYPress();              // 0x00021140
+    // The same as the inline ButtonA, which CB3HUDLap::Update (0x51230) uses, as an ordinary function at 0x000211B0
     // (padcombo.cpp; this=ECX, ret XMM0), called by CVehicle::GetDrivingControls (0x1180B9). Both must stay.
-    float ClampedButton16();
-    float Button16()
+    float ClampedButtonA();
+    float ButtonA()
     {
         float v = Value(16);
         if (v > 1.0f)
@@ -254,7 +257,7 @@ struct CInput
 
     // Menu queries (game_001/input/menuinput, 0x17750-0x17C4F). `player` is a local player (0/1) or -1
     // for any pad; it arrives in AL and is passed straight on to GetPads. (The front end's older
-    // views AnyPressed/Func_179D0 were MenuAccept and ButtonAPressed.)
+    // views AnyPressed/Func_179D0 were MenuAccept and StartButtonPressed.)
     bool ActivePadsConnected();                         // 0x00017750 (this=EDX)
     bool MenuAccept(char player);                       // 0x00017790 rep 4, sets acceptPad
     bool MenuSelect(char player);                       // 0x000177D0 rep 5, sets acceptPad
@@ -263,12 +266,12 @@ struct CInput
     bool MenuDown(char player);                         // 0x00017890 rep 3
     bool MenuLeft(char player);                         // 0x000178D0 rep 0
     bool MenuRight(char player);                        // 0x00017910 rep 1
-    bool MenuPressed19(char player);                    // 0x00017950
-    bool MenuPressed10(char player);                    // 0x00017990
+    bool MenuPressedX(char player);                    // 0x00017950
+    bool MenuPressedY(char player);                    // 0x00017990
     // Must take (edge, player) in this order (0x8DB53), unlike the other queries.
-    bool ButtonAPressed(bool edge, char player);        // 0x000179D0 (value 12), sets acceptPad
-    bool MenuPressed12(char player);                    // 0x00017A70
-    bool MenuPressed13(char player);                    // 0x00017AB0
+    bool StartButtonPressed(bool edge, char player);        // 0x000179D0 (value 12), sets acceptPad
+    bool MenuPressedLeftTrigger(char player);                    // 0x00017A70
+    bool MenuPressedRightTrigger(char player);                    // 0x00017AB0
     bool MenuPressed16(char player);                    // 0x00017AF0 (no callers)
     bool MenuPressed17(char player);                    // 0x00017B30 (no callers)
     bool AnyComboHeld();                                // 0x00017B70 (any pad)

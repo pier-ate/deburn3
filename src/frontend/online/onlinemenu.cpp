@@ -123,7 +123,7 @@ void CB3OnlineMenuPage::Update()
         m_state = 2;
         FeSetPrompt(7, g_textBank->strings[0x83], 5, false);
         return;
-    } else if (g_game.input.MenuPressed10(0) && g_netSession.m_lobby.GetLobbyStatus() != LOBBYREQ_PENDING) {
+    } else if (g_game.input.MenuPressedY(0) && g_netSession.m_lobby.GetLobbyStatus() != LOBBYREQ_PENDING) {
         g_feFade.m_result = 0x24;
     } else {
         if (g_game.input.MenuUp(0) && m_list.pos != 0) {

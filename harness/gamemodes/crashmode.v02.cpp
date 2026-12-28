@@ -35,7 +35,7 @@ void ScoreUpdate(CRaceProgress *progress)
     g_fpV();
 }
 // 0x179D0: player=AL, edge=BL, this=ESI.
-bool CInput::ButtonAPressed(bool edge, char player)
+bool CInput::StartButtonPressed(bool edge, char player)
 {
     g_sinkV = player;
     g_fpV();

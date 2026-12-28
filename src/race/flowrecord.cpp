@@ -735,7 +735,7 @@ struct CFlowCarVt
     virtual void StartCrashing() = 0;
     virtual void StopCrashing() = 0;
     virtual void PreStep() = 0;
-    virtual bool Slot5() = 0;
+    virtual bool IsOutsideStream() = 0;
     char          pad04[0x204 - 4];
     const CMatrix *m_matrix;            // +0x204
     char          pad208[0x20E - 0x208];
@@ -759,7 +759,7 @@ void CB3CrashAnalyser::UpdateAnalysis(float dt)
         CFlowCarVt *car = (CFlowCarVt *)e->m_car;
         if (e->m_dead)
             continue;
-        if (car->Slot5()) {
+        if (car->IsOutsideStream()) {
             if (e->node.m_parent)
                 RemoveChild(&e->node);
             else

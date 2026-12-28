@@ -14,7 +14,7 @@ public:
     virtual void Release() {}
     virtual void Destruct() {}
 
-    int            m_04, m_08;
+    int            m_pad04, m_08;
     int            m_override;                   // +0x0C (-1: none)
     int            m_randA, m_randB;                   // +0x10 / +0x14 (constants set by Prepare)
     int            m_cars[0x42];                 // +0x018

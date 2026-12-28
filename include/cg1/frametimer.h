@@ -14,7 +14,7 @@ public:
 
 public:
     int           m_mode;               // +0x00 (0: always minFrames, 2: never drop time)
-    int           m_04;
+    int           m_pad04;
     LARGE_INTEGER m_lastCount;          // +0x08
     __int64       m_accum;              // +0x10 ticks not yet simulated
     __int64       m_maxBehind;          // +0x18

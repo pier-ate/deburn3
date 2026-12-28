@@ -220,7 +220,7 @@ void CB3OnlineCompCrashLogic::Update()
         break;
     }
     case 16:
-        g_game.Set2f0(&g_frontEnd);
+        g_game.LeaveFor(&g_frontEnd);
         g_frontEndFlow.SetState(kFrontEndReturnState2, 0);
         break;
     case 15:
@@ -289,7 +289,7 @@ void CB3OnlineCompCrashLogic::SetGameModeStatusMessageArrived(int selected, unsi
     if (flags & 0x10)
         m_restartOrdered = true;
     if (flags & 0x20)
-        m_72 = true;
+        m_crashResultsSent = true;
 }
 
 // FUNCTION: 0x000282f0

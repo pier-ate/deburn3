@@ -25,7 +25,7 @@ void *volatile g_p357_escape[] = { &g_trailRng, g_fxSparkDefs, (void *)g_fxPoolS
 // 0x380D0 (cdecl, no arguments).
 void AllocTrailMemory() { g_p1 = 1; g_fp357(); g_p2 = g_trailMemoryUsed; }
 // 0x44BF0 CScrapeMgr::CScrapeMgr: this=EAX (leaf).
-CScrapeMgr::CScrapeMgr() { free.count = 0; m_8B14 = -1; }
+CScrapeMgr::CScrapeMgr() { free.count = 0; m_prepareStage = -1; }
 // 0x3BFB0 CShapeParticlePool::CreateShape: this=EDI, shape=EAX.
 void CShapeParticlePool::CreateShape(int shape)
 {

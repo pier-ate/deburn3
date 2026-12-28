@@ -239,7 +239,7 @@ void CB3HUDComponent::AdjustScalingForSplitScreen()
 {
     CHudView *view = &m_owner->players[m_player].view;
     for (int i = 0; i < m_nPools; i++)
-        view->pools[m_poolId + i].layer = m_owner->players[m_player].m_64;
+        view->pools[m_poolId + i].layer = m_owner->players[m_player].rootFrame;
 }
 
 #ifdef B3_MVP

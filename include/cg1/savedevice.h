@@ -38,7 +38,7 @@ struct CSaveUnit                    // one storage unit, 0x154 bytes
 {
     HANDLE      m_file;             // +0x000
     char        m_drive;            // +0x004 drive letter ('u' for the hard disk)
-    char        m_05[0x21];
+    char        m_pad05[0x21];
     char        m_path[MAX_PATH];   // +0x026 save-game directory from XCreateSaveGame
     char        m_port;             // +0x12A (-1 for the hard disk)
     char        m_slot;             // +0x12B

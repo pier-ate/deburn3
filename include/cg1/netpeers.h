@@ -71,7 +71,7 @@ struct SPeerLink
 {
     SPeerTable   table;                 // +0x000
     int          m_480;                 // +0x480 4, as SPeerSlot::state
-    int          m_484[4];              // +0x484 -1
+    int          m_pad484[4];              // +0x484 -1
     char         pad494[0x524 - 0x494];
     SPeerOwner  *m_owner;               // +0x524
     int          m_arg;                 // +0x528 the CNetSession

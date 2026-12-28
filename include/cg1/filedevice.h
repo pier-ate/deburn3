@@ -62,7 +62,7 @@ public:
     UINT            m_songIndex;            // +0x150
     DWORD           m_songId;               // +0x154
     DWORD           m_songLength;           // +0x158
-    int             m_15C;
+    int             m_pad15C;
 };
 typedef char CheckSize_CDvdFile[sizeof(CDvdFile) == 0x160 ? 1 : -1];
 
