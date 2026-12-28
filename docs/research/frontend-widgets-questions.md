@@ -86,23 +86,23 @@ Questions 6.1 and 17.1 are the identity questions. Answering both settles which 
    `m_active = true`. No front-end code sets it to 1, and one widget copies it to its own +0x34.
    Candidates: (a) "closing / fading out", (b) "input locked", (c) a leftover from the PS2 base
    class. If you have time, watch byte 0x554943 (AB590's `m_0B`) while you open and leave an online
-   list. Does it ever become 1? A:
+   list. Does it ever become 1? A:?
 2. **C_vt_003AB550, the instance at 0x554960 (g_widgetMgr+0x4A30), size 0x40.** Twelve online
    screens drive it inline (70 `Raw` pokes): +0x30 is a text sprite (`SetupTextBox`) and +0x34 is
    a panel sprite behind it. Screens show text like 165 "RETRIEVING GAMERTAG…" and 18 "SIGNING IN
-   TO XBOX LIVE…" in it. Is it the centred "please wait" status panel of the Xbox Live screens? A:
+   TO XBOX LIVE…" in it. Is it the centred "please wait" status panel of the Xbox Live screens? A:?
 3. **C_vt_003AB590, the instance at 0x554940 (g_widgetMgr+0x4A10), size 0x20.** Six online screens
    (lobby, rankings, friends) set it up inline. They set +0x0C to a list position, +0x10 to the
    AB4A8 table's text object and +0x14 to a sprite block, store -1 at +0x18 and 2 at +0x1C. The
    guess is the scroll bar next to an online list (PS2 CB3ScrollBarComponent). Do the online
-   rankings and friends lists have a scroll bar or scroll arrows at their side? A:
+   rankings and friends lists have a scroll bar or scroll arrows at their side? A:?
 4. **AB590 +0x1C (int, set to 2) and +0x18 (int, set to -1).** Candidates: +0x1C = style or arrow
-   count, +0x18 = last position drawn (-1 forces a redraw). Which? A:
+   count, +0x18 = last position drawn (-1 forces a redraw). Which? A:?
    *xemu*: watch dwords 0x554958 and 0x55495C while scrolling the ONLINE RANKINGS list.
 5. **Widget naming scheme.** The PS2 prototype called these `CB3<Name>Component` (CB3HeadingComponent,
    CB3PromptsComponent, ...). Should we rename the Xbox classes the same way where a section's
    identity is confirmed (e.g. `C_vt_003AB490` to `CHeadingComponent`), or keep our `CFe*`
-   style? A:
+   style? A:yes
 
 ## 1. C_vt_003AB4D0: World Tour region map (location pins, crash junctions, event list panel)
 
@@ -196,7 +196,7 @@ build/fewq/facts/widgets/C_vt_003AB4D0.txt.)
 
 1. **[identity]** Is this the World Tour region map? That is the screen after "SELECT REGION", with
    the location pins (SILVER LAKE, WATERFRONT, ALPINE...), the "%1 EVENTS AVAILABLE" caption, and
-   the event list that opens when a pin is selected. A:
+   the event list that opens when a pin is selected. A:yes
 2. **[+0x8E6 `m_isVehicle` (bool, 0x550886)]** Is a "vehicle" row really a **crash junction** pin,
    one of the pins that hold the crash events (PS2 `IsCrashJunction`)? If yes we rename it
    `m_isCrashJunction` and the g_vehicleIds list becomes the crash junctions. If not, what are those
