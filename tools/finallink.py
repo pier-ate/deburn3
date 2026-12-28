@@ -1529,7 +1529,7 @@ def main():
                                 ["/nologo", "/MACHINE:I386", "/SUBSYSTEM:XBOX", "/NODEFAULTLIB", *mvplink.ENTRY, "/LTCG", "/OPT:REF", "/FIXED:NO", *extra_args])
             linkicf.write_lists(res, os.path.join(OUT, "icf.tsv"))
             obj = next(o for o in libs.ea_objs if os.path.basename(o) == "buddyapi.obj")
-            n, wrong = linkicf.pads(res, {"buddyapi.obj": earaw.Obj(obj).by["_BuddyRosterName"][1]})
+            n, wrong = linkicf.pads(res, {"buddyapi.obj": earaw.Obj(obj).by["_BuddyRosterName"][1]}, first=icf_pads)
             print(f"  equal functions: {n} (number, size) unreferenced COMDATs give the game's copies" +
                   (", but for " + ", ".join(wrong) if wrong else ""), flush=True)
             return n if a.own_data else {".text": n[".text"]}

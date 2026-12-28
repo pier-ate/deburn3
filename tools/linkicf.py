@@ -313,11 +313,11 @@ FILLERS = (0x400, 0x1A)                     # sizes of the second kind of unrefe
 SIZES = (0x400, 0x1A, 0x10, 0x18, 0x30, 0x60, 0xC0, 0x200, 0x1000, 8, 7, 3, 0x28)      # (q38x) .. when a third kind is needed
 
 
-def pads(res, sections, limit=40, seconds=300):
+def pads(res, sections, limit=40, seconds=300, first=None):
     """(q27x, q29x; steers only) ({group: [(number, size), ..]}, wrong choices): the unreferenced COMDATs in the first object (finallink.py's textpad.obj)
     with which the sort keeps the game's copy in all of CHOICES: k of one byte, and where no k alone does it, m of another size behind them. The fewest
     first. sections = {"buddyapi.obj": section number of _BuddyRosterName}. 0.02 s per try in .text; after `seconds` the best so far. A copy that no
-    longer is in the list, or is not referenced, does not count."""
+    longer is in the list, or is not referenced, does not count. first = {group: [(number, size), ..]} of an earlier link, tried before anything else."""
     out, bad, t0 = {}, [], time.time()
     for group in dict.fromkeys(c[0] for c in CHOICES):
         # textpad.obj's own rows are counted anew, but for its .text$ya part (no COMDAT, first section)
@@ -334,16 +334,18 @@ def pads(res, sections, limit=40, seconds=300):
                     o = [at[q] for q in others if q in at and (t[at[q]][4] & 0x2000 or not t[at[q]][4])]
                 if w and o:
                     want.append((name, w, o))
-        best = None
+        keys, best, t1 = [(r[2] << 32) + r[3] for r in t], None, time.time()
+        if want and first and first.get(group):
+            kinds = [tuple(q) for q in first[group]]
+            wrong = wrong_choices(keys, want, kinds)
+            if not wrong:
+                out[group] = kinds
+                continue
         for k, m, size in sorted(((k, m, s) for m in range(limit) for s in (FILLERS if m else (1,)) for k in range(limit * 8 if not m else limit)),
                                  key=lambda q: (q[1] > 0, q[0] + q[1], q)):
-            if time.time() - t0 > seconds / 5 and best:         # it seldom does in .text; the search below does
+            if time.time() - t1 > min(10, seconds / 5) and best:         # it seldom does in .text; the search below does, on many processors
                 break
-            n = k + m
-            place = [0] * (n + len(t))
-            for p, i in enumerate(order([("", 0, 0, 1, 0)] * k + [("", 0, 0, size, 0)] * m + t)):
-                place[i] = p
-            wrong = [name for name, w, o in want if min(place[n + q] for q in o) < min(place[n + q] for q in w)]
+            wrong = wrong_choices(keys, want, [(k, 1), (m, size)])
             if best is None or len(wrong) < len(best[1]):
                 best = [q for q in ((k, 1), (m, size)) if q[0]], wrong
             if not wrong or not want:
@@ -351,9 +353,9 @@ def pads(res, sections, limit=40, seconds=300):
         # (q38x) two kinds are not always enough (11 choices in .text; none of 48 x 48 in ten sizes): three kinds at random, WORKERS searches at once
         # (link i57: one search next to other work on the computer found none in its time, and everything behind 0x1E8760 stood 0x10 low)
         if best[1]:
-            keys = [(r[2] << 32) + r[3] for r in t]
             with concurrent.futures.ProcessPoolExecutor(WORKERS) as ex:
-                left = {ex.submit(at_random, keys, want, seed, seconds / 10) for seed in range(38, 38 + 10 * WORKERS)}       # `seconds` in all
+                # `seconds` in all, in short turns: when one finds it, the others still finish theirs
+                left = {ex.submit(at_random, keys, want, seed, seconds / 40) for seed in range(38, 38 + 40 * WORKERS)}
                 while left and best[1]:
                     done, left = concurrent.futures.wait(left, return_when=concurrent.futures.FIRST_COMPLETED)
                     best = min([best, *(f.result() for f in done if f.result())], key=lambda q: len(q[1]))
@@ -364,7 +366,16 @@ def pads(res, sections, limit=40, seconds=300):
     return out, bad
 
 
-WORKERS = 6
+WORKERS = max(2, min(16, (os.cpu_count() or 4) - 6))       # nothing else of a build runs at the same time; some 30 MB each
+
+
+def wrong_choices(keys, want, kinds):
+    """the names of the CHOICES that go wrong with unreferenced COMDATs kinds = [(number, size), ..] in front of the list `keys` (sort_keys())"""
+    n = sum(q[0] for q in kinds)
+    place = [0] * (n + len(keys))
+    for p, i in enumerate(sort_keys([size for m, size in kinds for _ in range(m)] + keys)):
+        place[i] = p
+    return [name for name, w, o in want if min(place[n + q] for q in o) < min(place[n + q] for q in w)]
 
 
 def at_random(keys, want, seed, seconds):
@@ -372,11 +383,7 @@ def at_random(keys, want, seed, seconds):
     rnd, t1, best = random.Random(seed), time.time(), None
     while time.time() - t1 < seconds and not (best and not best[1]):
         f = [q for q in ((rnd.randrange(1, 60), 1), (rnd.randrange(60), rnd.choice(SIZES)), (rnd.randrange(60), rnd.choice(SIZES))) if q[0]]
-        n = sum(q[0] for q in f)
-        place = [0] * (n + len(keys))
-        for p, i in enumerate(sort_keys([size for m, size in f for _ in range(m)] + keys)):
-            place[i] = p
-        wrong = [name for name, w, o in want if min(place[n + q] for q in o) < min(place[n + q] for q in w)]
+        wrong = wrong_choices(keys, want, f)
         if best is None or len(wrong) < len(best[1]):
             best = f, wrong
     return best
