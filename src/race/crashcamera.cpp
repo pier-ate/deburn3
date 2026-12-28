@@ -524,7 +524,7 @@ void CB3CrashCameraDirector::UpdateCrashMode(float dt)
             flag = false;
             goto noted;
         }
-    } else if ((void *)g_session == (void *)&g_game.crashSetup2P) {
+    } else if (g_session == &g_special) {
         flag = false;
         goto noted;
     }

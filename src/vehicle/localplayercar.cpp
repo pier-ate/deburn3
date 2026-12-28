@@ -967,7 +967,7 @@ void CVehicle::GetDrivingControls()
     if (gear < 0)
         bits = 7;
     pk[2] = (pk[2] & 0xF8) | bits;
-    CB3StageLogic *mode = g_session->m_mode;
+    CB3StageLogic *mode = g_session->mode;
     float resistance;
     // The progress pointer must be set inside the condition and used for both the times and TimeSinceMarkC.
     CRaceProgress *prog;
@@ -1000,7 +1000,7 @@ void __stdcall GetCrashingDrivingControls(CVehicle *car)
     up.z = 0.0f;
     bool replay = g_game.IsCrashMode();
     char hold = false;                // must be a char
-    bool twoPlayerCrash = g_session && (void *)g_session == (void *)&g_game.crashSetup2P;
+    bool twoPlayerCrash = g_session && g_session == &g_special;
     bool showIcon;
     if (replay) {
         if (car->m_boost < krMinBoostToShow) {      // must stay nested ifs
@@ -1079,7 +1079,7 @@ void __stdcall GetCrashingDrivingControls(CVehicle *car)
     bool music = false;
     if (!g_onlineStage) {
         music = true;
-    } else if (g_session->m_mode->GetOnlineGameModeType() == 3) {
+    } else if (g_session->mode->GetOnlineGameModeType() == 3) {
         music = true;
     }
     if (music && g_raceState.numLocal == 1) {
@@ -1114,7 +1114,7 @@ void __stdcall GetCrashingDrivingControls(CVehicle *car)
         car->m_crashbreakerReady = 0;
     }
     char boosting;
-    if (!twoPlayerCrash && !(g_session && g_session->m_mode && g_session->m_mode->DoAfterTouchNotSlowMo())) {
+    if (!twoPlayerCrash && !(g_session && g_session->mode && g_session->mode->DoAfterTouchNotSlowMo())) {
         if (!car->m_aftertouchAllowed)
             return;
         boosting = hold;
@@ -1332,11 +1332,11 @@ void CVehicle::ActivateCrashBreaker()
     CScoreCombo *combo = &m_racer->progress.combo;
     m_crashbreakerReady = 1;
     if (!g_game.IsCrashMode() && combo->m_award > 0xCF) {
-        if (g_session->m_mode->GetScoreModeFlags())
+        if (g_session->mode->GetScoreModeFlags())
             combo->m_awardValue = Max(0, combo->m_awardValue);
     } else {
         combo->m_forced = true;
-        g_session->m_mode->GetScoreModeFlags();
+        g_session->mode->GetScoreModeFlags();
         combo->m_award = 0xCF;
         combo->m_awardValue = Max(0, combo->m_awardValue);
         *(int *)&combo->m_awardTime = *(int *)&combo->m_racer->progress.time;       // copied as an integer
@@ -1358,7 +1358,7 @@ extern const SLocalCarTable g_vtLocalCar = {                                    
 // runs the CCarView part (0x120800) and posts an award message (number 0) to the racer's score combo.
 void CVehicle::DoCrashBreaker(int arg)
 {
-    float amount = g_session && (void *)g_session == (void *)& g_game.crashSetup2P ? 1.0f : krSoftAmount;
+    float amount = g_session && g_session == &g_special ? 1.0f : krSoftAmount;
     CRacer *racer = m_playerRacer;
     __m128 dv;
     int player = racer->progress.playerIndex;
@@ -1395,12 +1395,12 @@ void CVehicle::DoCrashBreaker(int arg)
         CScoreCombo *combo = &m_racer->progress.combo;
         if (!g_game.IsCrashMode()) {
             if (combo->m_award > 0) {
-                if (g_session->m_mode->GetScoreModeFlags()) {
+                if (g_session->mode->GetScoreModeFlags()) {
                     combo->m_awardValue = Max(0, combo->m_awardValue);
                 }
             } else {
                 combo->m_forced = true;
-                g_session->m_mode->GetScoreModeFlags();
+                g_session->mode->GetScoreModeFlags();
                 combo->m_award = 0;
                 combo->m_awardValue = Max(0, combo->m_awardValue);
                 *(int *)&combo->m_awardTime = *(int *)&combo->m_racer->progress.time;   // copied as an integer

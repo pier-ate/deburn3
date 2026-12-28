@@ -111,8 +111,8 @@ void SetupModelBlur(SModelBlurLights *s)
 void ResetBlurDeviceState() { g_fpC(); }
 
 // 0x18DE00: m=ESI.
-struct CModelDrawView;
-void DrawModel(CModelDrawView *m)
+struct CRacer;
+void DrawModel(CRacer *m)
 {
     ALIGN_NEED();
     g_fpC();

@@ -108,7 +108,7 @@ bool CB3MyBurnoutSettingsAudioPage::Prepare(bool x)
     body->shortened = 0;
     v->m_rows[0] = 0;
     int count = 1;
-    if (!g_game.IsCrashMode() && !(g_session && (void *)g_session == (void *)&g_game.crashSetup2P)) {
+    if (!g_game.IsCrashMode() && !(g_session && g_session == &g_special)) {
         int *row = &v->m_rows[1];
         v->m_mode = 1;
         v->m_body1.label = g_textBank->strings[0x186];

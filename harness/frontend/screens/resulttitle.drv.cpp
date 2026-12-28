@@ -91,8 +91,8 @@ extern "C" __declspec(dllexport) void OnMessageActivate()
 }
 extern "C" __declspec(dllexport) void HarnessEntry()
 {
-    g_session = (CSnapSession *)g_sessionStorage;
-    ((CSnapSession *)g_sessionStorage)->m_mode = (CB3StageLogic *)g_modeObj;
+    g_session = (CStageBase *)g_sessionStorage;
+    ((CStageBase *)g_sessionStorage)->mode =(CB3StageLogic *)g_modeObj;
     ProviderActivate();
     ALIGN_UNTRUSTED_CALL(((CScreen *)&g_screen)->Update());
 }

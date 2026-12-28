@@ -177,22 +177,22 @@ void CB3TurnBasedCrashChallenge::OnChallengeRestart()
 // FUNCTION: 0x0002db60
 void CB3TurnBasedCrashChallenge::LoadRace()
 {
-    CLinkSetup *setup = g_game.current->Setup();
+    SRaceSetupData *setup = &g_game.current->setup;
     setup->event = m_events[m_round];
     setup->track = m_tracks[m_round];
     g_tourEvent = setup->event;
     g_tourTrack = setup->track;
-    g_game.trackList.GetTrackPath(setup->path, g_game.trackList.ids[g_game.trackList.Find(m_tracks[m_round])]);
-    strcat(setup->path, g_gameDataFile);
+    g_game.trackList.GetTrackPath(setup->trackPath, g_game.trackList.ids[g_game.trackList.Find(m_tracks[m_round])]);
+    strcat(setup->trackPath, g_gameDataFile);
     if (g_tourPairs) {
         unsigned char k = m_race * 2;
-        setup->cars[0] = g_tourRaceIds[k];
+        setup->CarId(0) = g_tourRaceIds[k];
         setup->colours[0] = g_tourRaceArgs[k];
         k++;
-        setup->cars[1] = g_tourRaceIds[k];
+        setup->CarId(1) = g_tourRaceIds[k];
         setup->colours[1] = g_tourRaceArgs[k];
     } else {
-        setup->cars[0] = g_tourRaceIds[m_race];
+        setup->CarId(0) = g_tourRaceIds[m_race];
         setup->colours[0] = g_tourRaceArgs[m_race];
     }
     ChangeState(&g_menuFlow, kStateLoading, 0);

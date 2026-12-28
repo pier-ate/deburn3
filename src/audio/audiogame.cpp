@@ -350,7 +350,7 @@ void CVehicleAudioMgr::UpdateGameAudio()
 {
     CAudioGame *audio = (CAudioGame *)this;
     SI3DL2Listener reverb = {-1000, -1000, 0.0f, 10.05f, 0.23f, -602, 0.02f, 198, 0.03f, 100.0f, 100.0f, 5000.0f};
-    CSnapSession *session = g_session;
+    CStageBase *session = g_session;
     // Must stay: `any` declared here, in front of inSession, and tested with `== 1`, and both CONV_EXPOSE lines.
     unsigned char any = 0;
     bool inSession = false;
@@ -378,7 +378,7 @@ void CVehicleAudioMgr::UpdateGameAudio()
         g_soundMgr.m_sfxGainC = gain * g_sfxGainCScale;
         (*fade)++;
     }
-    int players = session->m_numPlayerCars;
+    int players = session->setup.numA;
     if (players > 0) {
         for (int k = 0; k < players; k++)
             any |= *(unsigned char *)&g_raceState.racerPool[k].progress.boostBar.m_boosting;
@@ -539,58 +539,44 @@ extern float g_streamNearDist;          // 0x003EC240 (.data, 10.0)
 // current; the front-end loader session keeps only the mask's tail rules (1, 0x400).
 void __stdcall UpdateStreamGroupMask(CAudioGame *audio)
 {
-    struct SessionView { char pad00[0xA8]; int m_racers; int m_showCars; };
-    struct RacerView
-    {
-        char          pad0000[0x11EE];
-        unsigned char m_boosting;
-        char          pad11ef[0x1498 - 0x11EF];
-        unsigned char m_airPaid;
-        unsigned char m_oncomingPaid;
-        unsigned char m_driftPaid;
-        char          pad149b[0x19BC - 0x149B];
-        signed char   m_slot;
-        char          pad19bd[0x27E0 - 0x19BD];
-    };
-    struct LocalView { char pad00[0x210]; unsigned char m_crashed; char pad211[0x4AD0 - 0x211]; };
     CAudioGame *a = audio;
-    SessionView *s = (SessionView *)g_session;
-    if ((void *)s == (void *)&g_tracker)
+    CStageBase *s = g_session;
+    if (s == &g_tracker)
         return;
     unsigned int oldMask = a->m_groupMask;
     a->m_groupMask = 1;
-    RacerView *pool = (RacerView *)g_raceState.racerPool;
-    if ((void *)s != (void *)&g_frontEnd) {
+    CRacer *pool = g_raceState.racerPool;
+    if (s != &g_frontEnd) {
         unsigned char any = 0;
-        for (int i = 0; i < s->m_racers; i++)
-            any |= pool[i].m_boosting;
+        for (int i = 0; i < s->setup.numA; i++)
+            any |= pool[i].progress.boostBar.m_boosting;
         if (any)
             a->m_groupMask = 3;
         any = 0;
-        for (int i = 0; i < s->m_racers; i++)
-            any |= pool[i].m_oncomingPaid;
+        for (int i = 0; i < s->setup.numA; i++)
+            any |= pool[i].progress.oncomingPaid;
         if (any)
             a->m_groupMask |= 4;
         any = 0;
-        for (int i = 0; i < s->m_racers; i++)
-            any |= pool[i].m_driftPaid;
+        for (int i = 0; i < s->setup.numA; i++)
+            any |= pool[i].progress.driftPaid;
         if (any)
             a->m_groupMask |= 0x20;
         any = 0;
-        for (int i = 0; i < s->m_racers; i++)
-            any |= pool[i].m_airPaid;
+        for (int i = 0; i < s->setup.numA; i++)
+            any |= pool[i].progress.airPaid;
         if (any)
             a->m_groupMask |= 0x40;
         unsigned char local = 0;
-        LocalView *slots = (LocalView *)&g_localSlotA;
-        for (int i = 0; i < s->m_racers; i++)
+        CLocalSlot *slots = &g_localSlotA;
+        for (int i = 0; i < s->setup.numA; i++)
             local |= (i < g_localCountA ? &slots[i] : 0)->m_crashed;
         if (local)
             a->m_groupMask |= 8;
         bool found = false;
-        for (int i = 0; i < s->m_racers; i++) {
-            int slot = pool[i].m_slot;
-            for (int j = 0; j < s->m_showCars; j++) {
+        for (int i = 0; i < s->setup.numA; i++) {
+            int slot = pool[i].progress.slot;
+            for (int j = 0; j < s->setup.numB; j++) {
                 if (Abs(g_raceState.aiDrivers[j].Racer()->progress.gaps[slot]) < g_streamNearDist) {
                     found = true;
                     break;

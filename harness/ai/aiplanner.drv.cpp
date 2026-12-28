@@ -154,8 +154,8 @@ extern "C" __declspec(naked) void _CIacos()
 }
 
 int g_pickupState[10];                  // 0x0073A164
-struct CSnapSession;
-#define g_session IN_OBJECT(g_game, 0x2e1d0, CSnapSession **)  // 0x004D5370
+struct CStageBase;
+#define g_session IN_OBJECT(g_game, 0x2e1d0, CStageBase **)  // 0x004D5370
 // esc247: the game's g_session is address-taken elsewhere (stored through pointers), so its load is not
 // hoisted above the record stores in GenerateProfile 0x172870.
 void *volatile harness_escape_session[] = { &g_session };

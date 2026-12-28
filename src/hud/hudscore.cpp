@@ -37,7 +37,7 @@
 #include "debug/entitymgr.h"            // g_frameTime
 #include "game/raceobj.h"
 #include "game/racers.h"
-#include "game/eventrequest.h"          // g_game.crashSetup2P
+#include "game/eventrequest.h"          // g_special
 #include "gamemodes/gamemode.h"
 #include "net/netsession_min.h"
 #include "score/combo.h"

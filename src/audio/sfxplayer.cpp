@@ -192,7 +192,7 @@ bool CSfxPlayer::LoadBanks(bool inGame)
 void CSfxPlayer::Update()
 {
     g_soundRandom.Int();
-    if (g_session && (char *)((CStageBase *)g_session)->mode == g_onlineCrashRulesMode)
+    if (g_session && (char *)g_session->mode == g_onlineCrashRulesMode)
         PlayCountdownTick10(g_raceState.racerPool[0].progress.timeLimit - g_raceState.racerPool[0].progress.time);
     int &cooldownA = m_cooldown;
     int &cooldownB = m_shuntCooldown;
@@ -240,7 +240,7 @@ void CSfxPlayer::Update()
     m_verticalStarted = false;
     m_started = false;
     m_backStarted = false;
-    if ((void *)g_session == (void *)&g_frontEnd && g_menuFlow.m_current) {
+    if (g_session == &g_frontEnd && g_menuFlow.m_current) {
         struct Id { unsigned lo, hi; };
         const Id id = *(const Id *)&g_menuFlow.m_current->m_id;
         if (id.lo == 0xF8506AFE && id.hi == 0x94414018) {
@@ -369,7 +369,7 @@ void CSfxPlayer::PlayAward(int kind, int award, int extra)
                 level = 3;
             else if (award == 0xA6 || award == 0xA2)
                 level = 4;
-            if (g_session && g_game.IsInSeries() && (char *)((CStageBase *)g_session)->mode == g_onlineCrashRulesMode) {
+            if (g_session && g_game.IsInSeries() && (char *)g_session->mode == g_onlineCrashRulesMode) {
                 const int *targets = g_raceState.racerPool[0].progress.takedownTargets;
                 d = g_raceState.racerPool[0].progress.takedowns - targets[2];
                 if (d > 0) {

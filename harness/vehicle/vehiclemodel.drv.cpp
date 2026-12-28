@@ -123,8 +123,8 @@ char g_soundMgrStorage[0x6B70];
 // 0x179760 (CAIPlanner::Reset, this=EAX)
 void CAIPlanner::Reset() { g_sink = m_behaviourState; g_fp(); }
 // 0x17A8B0 (fx=EAX)
-struct CModelFx;
-void ResetCrashCombo(CModelFx *fx) { g_sink = (int)fx; g_fp(); }
+struct SFxObj;
+void ResetCrashCombo(SFxObj *fx) { g_sink = (int)fx; g_fp(); }
 // 0x1706A0 (this=ECX, flag in AL): CB3AICar::Prepare stand-in above.
 // 0x10A960 (car=EAX; a leaf that touches ECX, XMM0, XMM1)
 void StopImmediately(CPlayerCar *car)
@@ -209,7 +209,7 @@ static __declspec(noinline) void FindFreeCalls(CRoadSeg *seg, int node, CRacer *
         return;
     g_sink = seg->FindFreeRoadNode((unsigned short)(node + 1), r, flag, os, on);
 }
-extern "C" __declspec(dllexport) void HarnessEntry(CB3PlayerCar *a,CB3AICar *b, CRacer *r, int id, short stamp, CgsID cid, CB3NetworkCar *c, bool flag, CSnapSession *sess)
+extern "C" __declspec(dllexport) void HarnessEntry(CB3PlayerCar *a,CB3AICar *b, CRacer *r, int id, short stamp, CgsID cid, CB3NetworkCar *c, bool flag, CStageBase *sess)
 {
     g_session = sess;
     g_snapshotReplaying = flag;
@@ -239,9 +239,9 @@ extern "C" __declspec(dllexport) void HarnessEntry(CB3PlayerCar *a,CB3AICar *b, 
 }
 
 // 0x18D790 calls 0x18E710 (this=EAX): mov eax,ebx; call.
-struct CModelSpeedView;
-void UpdateSpeedSpread(CModelSpeedView *m);
-extern "C" __declspec(dllexport) void HarnessEntrySpread(CModelSpeedView *m)
+struct CRacer;
+void UpdateSpeedSpread(CRacer *m);
+extern "C" __declspec(dllexport) void HarnessEntrySpread(CRacer *m)
 {
     UpdateSpeedSpread(m);
 }
@@ -254,9 +254,9 @@ extern "C" __declspec(dllexport) void HarnessEntryGaps(CRacer *me)
 }
 
 // 0x1AB17A / 0x1AE928: mov esi,eax; call (this=ESI)
-struct CModelDrawView;
-void DrawModel(CModelDrawView *m);
-extern "C" __declspec(dllexport) void HarnessEntryDraw(CModelDrawView *m)
+struct CRacer;
+void DrawModel(CRacer *m);
+extern "C" __declspec(dllexport) void HarnessEntryDraw(CRacer *m)
 {
     DrawModel(m);
 }

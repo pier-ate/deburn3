@@ -55,7 +55,7 @@ void BreakerAddHit(CB3CrashScore *state, char *car)
         state->m_recentHead = 0;
     int idx = BreakerFindCarIdx(state, (int)car);
     int id = state->m_carValues[idx];
-    if ((void *)g_session != 0 && (void *)g_session == (void *)&g_game.crashSetup2P) {
+    if (g_session != 0 && g_session == &g_special) {
         float f0, f1;
         if (0.1f > state->m_shares[0][idx])
             f0 = 0.0f;

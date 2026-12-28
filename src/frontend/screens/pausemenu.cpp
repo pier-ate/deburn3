@@ -44,7 +44,7 @@ inline float UnplacedConstants234(float r) { return r * krPopupWidth; }
 #include "frontend/online/boardinput.h"                 // g_feFade.m_strings.m_next
 #include "score/scoremessage.h"                         // FormatInt
 #include "track/racetasks.h"                            // g_turnBasedChallenge
-#include "game/eventrequest.h"                         // g_game.crashSetup2P
+#include "game/eventrequest.h"                         // g_special
 #include "core/vec2.h"
 
 // The screen's fields. m_local is wrong: it is set for the online form of the menu. m_action says what each row of the
@@ -99,7 +99,7 @@ static __forceinline int ActivateMax(int a, int b)
 #pragma inline_depth()
 
 // The rules of the running mode. Must stay a helper: 0x85F70 changes without it.
-static inline CB3StageLogic *SessionMode() { return g_session->m_mode; }
+static inline CB3StageLogic *SessionMode() { return g_session->mode; }
 
 // Whether the players take turns; false without a stage or a mode.
 static __forceinline bool ActivateModeFlag38()
@@ -164,7 +164,7 @@ bool CB3PausePage::Activate(bool a, bool instant)
             items[n].isNew = false;
             v->m_action[n] = n;
             n++;
-            if (g_session && (void *)g_session->m_owner == (void *)&g_game.series
+            if (g_session && g_session->owner == (CTask *)&g_game.series
                 && g_game.series.stage > 0) {
                 CMenuItem *item = &v->m_items[n];
                 item->text = g_textBank->strings[0x2720 / 4];
@@ -190,7 +190,7 @@ bool CB3PausePage::Activate(bool a, bool instant)
             v->m_items[n].text = g_textBank->strings[0x470 / 4];
             v->m_items[n].disabled = !none;
         } else {
-            if (g_session && (void *)g_session->m_owner == (void *)&g_game.series)
+            if (g_session && g_session->owner == (CTask *)&g_game.series)
                 v->m_items[n].text = g_textBank->strings[0x480 / 4];
             else
                 v->m_items[n].text = g_textBank->strings[0x47C / 4];
@@ -203,7 +203,7 @@ bool CB3PausePage::Activate(bool a, bool instant)
         v->m_list.count = n;
     }
     const unsigned short *title = g_textBank->strings[0x464 / 4];
-    if (!v->m_local && g_session && g_session == (CSnapSession *)&g_game.crashSetup2P) {
+    if (!v->m_local && g_session && g_session == &g_special) {
         unsigned short *buf = g_feFade.m_strings.m_next;
         g_feFade.m_strings.m_next += 0x20;
         count = ActivateMax(0, g_game.pausedBy);
@@ -535,7 +535,7 @@ void CB3PausePage::UpdateStartAgainPrompt(int player)
         }
         break;
     case 4:
-        if (g_session && (void *)g_session->m_owner == (void *)&g_game.series && g_game.series.stage > 0
+        if (g_session && g_session->owner == (CTask *)&g_game.series && g_game.series.stage > 0
             && ((CActivateView *)this)->m_state == 2)
             g_feFade.m_result = 8;
         else

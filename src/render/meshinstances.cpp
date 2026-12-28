@@ -20,9 +20,6 @@ int FrustumTest(void *frustum, const void *corners);   // 0x1B23F0: gm+0x680 vs 
 
 extern "C" void LightDraw(int a, int b, int c);    // 0x1D7D10 (RenderWare)
 extern CLightVolume g_lightVolume;                  // 0x00549E50
-struct CSnapSession;
-#define g_session IN_OBJECT(g_game, 0x2e1d0, CSnapSession **)  // 0x004D5370
-
 // FUNCTION: 0x0003A840
 // Draws `count` instances of the volume's mesh, one 4x4 world matrix each. Range test against the eye gm+0x660 (rangeMode 1:
 // only within near, 2: only beyond near; always within far), unless `all` also a test for being in front of the eye (view

@@ -1379,7 +1379,7 @@ bool CB3TrafficSystem::UpdateLoad()
             } else {
                 tw->m_scripted = 0;
             }
-            tw->m_hasEdgeBits = ((void *)g_game.current == (void *)&g_game.crashSetup2P);
+            tw->m_hasEdgeBits = (g_game.current == &g_special);
             tw->m_spawnStopped = 0;
             TrafficLoad_SetLanes(tw);
             tw->m_loadingSection = 1;

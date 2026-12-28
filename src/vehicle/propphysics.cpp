@@ -717,7 +717,7 @@ void CVehicle::CollidePropWithWorld()
     } else {
         const CMatrix *m = m_matrix;    // must be the matrix, not its last row
         m_streamSection = WorldSectionAt(&g_worldStreams[m_streamIndex], &m->row[3]);
-        if ((void *)g_session == (void *)&g_game.crashSetup2P && m_streamSection == -1) {
+        if (g_session == &g_special && m_streamSection == -1) {
             m_streamIndex = 1 - m_streamIndex;
             m_streamSection = WorldSectionAt(&g_worldStreams[m_streamIndex], &m->row[3]);
         }

@@ -90,8 +90,6 @@ inline float UnplacedConstants519(float r) { return r * krEntityRange; }
 #include "world/trackbloom.h"
 #include "cg1/unicode.h"
 #define g_worldAudioMgr IN_OBJECT(g_vehicleAudioMgr, 0, CAudioGame *)  // 0x0040E120
-#define g_currentTask IN_OBJECT(g_game, 0x2e1d0, void **)  // 0x004D5370 (g_game's current mode)
-#define g_carViewerStage IN_OBJECT(g_game, 0x2d0f0, char (*)[])  // 0x004D4290
 #include "core/textbank.h"                                      // g_textBank 0x004D532C
 #include "world/worldenv.h"
 #include "hud/hudwidget.h"
@@ -384,7 +382,7 @@ bool __stdcall PrepareWorld(CB3World *mgr)
         state = 6;
     case 6:
         if (w->m_trackId == 0) {
-            if (g_currentTask != (void *)g_carViewerStage) {
+            if (g_session != &g_tracker) {
                 CB3AICar *a = &w->m_aiCars[0], *b = &w->m_aiCars[1];
                 w->m_racers[1] = b;
                 w->m_racers[0] = a;
@@ -815,8 +813,8 @@ int __cdecl VehicleDistanceQSortCallback(const void *a, const void *b)
     return 1;
 }
 extern char g_blurSlotTable[];                                      // 0x004D6C90
-struct CModelDrawView;
-void DrawModel(CModelDrawView *m);                                  // 0x18DE00 (vehiclemodel.cpp; m=ESI)
+struct CRacer;
+void DrawModel(CRacer *m);                                  // 0x18DE00 (vehiclemodel.cpp; m=ESI)
 struct SCarDrawSort { CRacer *car; float dist; };
 // What the drawing code needs of a racer's car (+0x10 of the racer).
 static __forceinline SCarDefinition &DrawnCar(CRacer *racer) { return *(SCarDefinition *)racer->matrix; }
@@ -897,7 +895,7 @@ void __stdcall RenderWorldRaceCars(CB3World *mgr, int player, int view)
     // ONLY-MATCHING: the draw loop counts in `view`, which is no longer needed
     for (view = 0; view < w->m_numRacers; view++)
         if (list[view].car)
-            DrawModel((CModelDrawView *)list[view].car);
+            DrawModel((CRacer *)list[view].car);
     ResetBlurDeviceState();
 }
 

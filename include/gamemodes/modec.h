@@ -101,7 +101,11 @@ extern int g_playerScore[8];            // 0x004A1CD4
 // whether each exists (0x731F90, 0x731F98).
 struct CLocalSlot                       // 0x4AD0 bytes
 {
-    char m_pad[0x218];
+    char m_pad[0x210];
+    char m_crashed;                     // +0x210 (CCarEntity::m_crashed, m_streamSection: the slot is the player's car)
+    char m_pad211[0x216 - 0x211];
+    signed char m_streamSection;        // +0x216
+    char m_pad217;
     char m_id;                          // +0x218
     char m_pad219[0x4AD0 - 0x219];
 };

@@ -104,7 +104,7 @@ bool __stdcall PrepareCrashAftermathPage(void *screen)
     g_feFade.m_startFlag = false;
     g_feFade.m_timer = 0.0f;
     g_feFade.m_phase = 2;
-    rows->splitScreen = g_session && (void *)g_session == (void *)&g_game.crashSetup2P;
+    rows->splitScreen = g_session && g_session == &g_special;
 
     CB3BackgroundComponent &fader = g_widgetMgr.m_background;
     int layer = FeFaderBegin(&fader, 8);
@@ -119,7 +119,7 @@ bool __stdcall PrepareCrashAftermathPage(void *screen)
     int textOffset;
     CB3StageLogic *mode;
     bool turnBased = false;
-    if (g_session && (mode = g_session->m_mode) != 0)
+    if (g_session && (mode = g_session->mode) != 0)
         turnBased = mode->IsTurnBased();
     if (turnBased)
         textOffset = g_turnBasedChallenge.m_race;
@@ -354,7 +354,7 @@ void CB3CrashAftermathPage::QueueRows()
         Value(this)[queue->count] = 0;
         queue->count++;
     }
-    CStageBase *session = (CStageBase *)g_session;
+    CStageBase *session = g_session;
     if (queue->splitScreen) {
         if (session->mode->IsCrashBattle()) {
             QueueTwoPlayerRows(anyFlag8);
@@ -584,7 +584,7 @@ void CB3CrashAftermathPage::QueueTakedownRows(bool flag)
         }
         rb = RowArg(PickRow((&g_localCrashPickups)[idxB * 0x27e0], (&g_localCrashPickups)[idxA * 0x27e0], m));
     }
-    CB3StageLogic *mode = ((CStageBase *)g_session)->mode;     // must be read before the split-screen test (0x737A7)
+    CB3StageLogic *mode = g_session->mode;     // must be read before the split-screen test (0x737A7)
     if (q->splitScreen && mode->IsCooperative()) {
         Kind(this)[q->count] = 0xB;
         if (ra == 0 && rb == 0) {

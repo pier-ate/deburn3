@@ -763,7 +763,7 @@ void CB3AIDriver::GenerateProfile()
             m_aggression = m_startAggression;
             m_difficultyType = rec->m_difficultyType;
             m_goodStart = (rec->m_flags & 1) == 1;
-            int numLaps = ((CStageBase *)g_session)->GetNumLaps();
+            int numLaps = g_session->GetNumLaps();
             if (numLaps == 0) {
                 numLaps = 1;
             }
@@ -813,7 +813,7 @@ float CB3AIDriver::TargetSpeedA()
         const CAIProfileEntry *e = ((const CAIProfileRoad *)g_pickupState[0])->m_entries + idx;
         if (e->m_speed == 0.0f)
             return g_aiTuning.m_minSpeedMps;
-        int lap = ((CStageBase *)g_session)->GetNumLaps();
+        int lap = g_session->GetNumLaps();
         if (lap)
             lap = Clamp(d->m_racer->m_lap, 0, 7);
         float adj = ClampF(d->m_timeError,-krMaxTargetShift, krMaxTargetShift);
@@ -836,7 +836,7 @@ float CB3AIDriver::TargetSpeedB()
         const CAIProfileEntry *e = ((const CAIProfileRoad *)g_pickupState[0])->m_entries + idx;
         if (e->m_speed == 0.0f)
             return g_aiTuning.m_topSpeedMps;
-        int lap = ((CStageBase *)g_session)->GetNumLaps();
+        int lap = g_session->GetNumLaps();
         if (lap)
             lap = Clamp(d->m_racer->m_lap, 0, 7);
         float adj = ClampF(d->m_timeError,-krMaxTargetShift, krMaxTargetShift);
