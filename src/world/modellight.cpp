@@ -1,4 +1,4 @@
-// The glow of a light that hangs on a model.
+// Draws one marker over the road: start, finish or checkpoint. "Model light" is a wrong name, see vehicle/vehiclemodelset.h.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -34,7 +34,7 @@ inline float UnplacedConstants499(float r) { return r * krHalfFrame; }
 extern "C" void RwXbDrawWithState(int mode, int b, int a, int size);   // 0x001D7D50
 extern float g_debugQuadAlpha;         // 0x004A1D34 (the float after g_blendMode 0x4A1D30)
 
-// The pose a model light hangs on: position and facing.
+// Where the marker is and which way it faces.
 struct SLightPose
 {
     CVec4 pos;                          // +0x00
@@ -61,9 +61,8 @@ static __forceinline void PackColour(CRGBA *c, const CVec4 *colour)
 #pragma inline_depth()
 
 // FUNCTION: 0x0019aac0
-// Draws the light's glow: a camera-facing-ish quad of 10 x 5 units around the light (centre lifted
-// by 11 on Y), textured with `material` and tinted with `colour`, as a four-vertex triangle strip
-// through the debug-draw state. `this` is a slot whose first field points to the light's pose.
+// Draws the marker: an upright banner across the road, 20 m wide and 10 m high, its middle 11 m above the place, with the
+// texture `material` in the colour `colour`. `this` is a slot whose first field points to the place.
 // Must stay: `posv` and `liftv` as __m128 locals, and the position read again before the last corner.
 void CModelLight::SetColour(int material, const CVec4 *colour)
 {

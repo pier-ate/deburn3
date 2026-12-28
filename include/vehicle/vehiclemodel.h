@@ -39,7 +39,7 @@ public:
     char    m_pad1978[0x1980 - 0x1978];
     int     m_carCategory;                             // +0x1980 category of the car
     char    m_pad1984[0x19AB - 0x1984];
-    bool    m_atReplayPlace;                             // +0x19AB
+    bool    m_atReplayPlace;                             // +0x19AB drawn off its place while a slam shakes it
     char    m_pad19AC[0x2410 - 0x19AC];
     unsigned char m_lastCheckpoint;                       // +0x2410
     char    m_pad2411[0x2464 - 0x2411];
@@ -80,20 +80,20 @@ public:
     signed char m_slot;                         // +0x19BC
 };
 
-// 0x18CB60 (self=EAX, on=ECX): sets the "out" flag at +0x27D8; going out resets the planner, coming back
-// restores the car's state. Caller: SModeSlot::Update.
+// 0x18CB60 (self=EAX, on=ECX): lets the AI drive a local player's car, or gives it back. The flag is at +0x27D8.
 class CB3AICar;
 void SetAIControlled(CB3AICar *self, bool on);
-// 0x18D020 (self=EAX): clears the model's per-race state (callers 0x1705F0 and 0x1A9F29).
+// 0x18D020 (self=EAX): the state of any racer before its first car is loaded (callers 0x1705F0 and 0x1A9F29).
 void ResetModelState(CB3AICar *self);
 
-// 0x18E2A0 (self=EDX, id=EBX, stamp on the stack, ret 4): true if no other racer carries this id/stamp pair.
+// 0x18E2A0 (self=EDX, id=EBX, stamp on the stack, ret 4): true if no other racer is at node `stamp` of road
+// segment `id`.
 struct CRacer;
 bool __stdcall IsRoadPlaceFree(CRacer *self, int id, short stamp);
 
-// 0x18E2F0 (node=ECX, seg=EDX, self/flag/outSeg/outNode on the stack, ret 0x10): follows the road links from
-// `node` of `seg` (link 1 when `flag` is false, link 0 when set) to the first node that is not blocked and not
-// occupied by another racer; stores it in *outSeg / *outNode. Callers 0x1709F0, 0x18C940.
+// 0x18E2F0 (node=ECX, seg=EDX, self/flag/outSeg/outNode on the stack, ret 0x10): goes across the lanes
+// from `node` of `seg` (to link 1's side when `flag` is false, link 0's when set) to the first node where a car may be put
+// back and no other racer is; stores it in *outSeg / *outNode. Callers 0x1709F0, 0x18C940.
 // Declared as the member CRoadSeg::FindFreeRoadNode(node, self, flag, outSeg, outNode) in ai/airoad.h; must be a member.
 
 #endif

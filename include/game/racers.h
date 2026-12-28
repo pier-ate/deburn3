@@ -207,7 +207,7 @@ struct CRaceProgress : public CB3FinishedScore
     char      pad832[0x850 - 0x832];
     int       kind;                     // 0x850 (racer+0x1920) ERacerKind
     char      pad854[0x860 - 0x854];
-    float     replayMatrix[16];         // 0x860 (racer+0x1930) where the replay draws the car, with atReplayPlace (ReplayMatrix())
+    float     replayMatrix[16];         // 0x860 (racer+0x1930) where the car is drawn while a slam shakes it (UpdateWobble; no replay)
     int       snapA;                    // 0x8A0 (racer+0x1970) the car's id, a CgsID (CarId())
     int       snapB;                    // 0x8A4 (racer+0x1974)
     char      pad8A8[0x8B0 - 0x8A8];
@@ -215,7 +215,7 @@ struct CRaceProgress : public CB3FinishedScore
     unsigned short name[18];            // 0x8B4 (racer+0x1984) the player's name; its length is not certain
     bool      active;                   // 0x8D8 (racer+0x19A8) takes part: its car is stepped
     char      pad8D9[0x8DB - 0x8D9];
-    bool      atReplayPlace;            // 0x8DB (racer+0x19AB) drawn at the replay's place, not at the car's
+    bool      atReplayPlace;            // 0x8DB (racer+0x19AB) drawn at replayMatrix, not at the car's place
     char      pad8DC[0x8EC - 0x8DC];
     char      slot;                     // 0x8EC (racer+0x19BC) index into g_racerSlots (signed)
     char      controlsOn;               // 0x8ED (racer+0x19BD) the player's pad drives the car; cleared when a player opens the pause page online

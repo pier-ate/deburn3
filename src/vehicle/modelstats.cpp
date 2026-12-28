@@ -1,4 +1,4 @@
-// The three stats of a vehicle's model (0x18C280), and a network player's car CB3NetworkCar (0x18C2C0-0x18C3D0): reset,
+// The money for the three medals of a crash event (0x18C280), and a network player's car CB3NetworkCar (0x18C2C0-0x18C3D0): reset,
 // steps, and getting an engine sound.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"

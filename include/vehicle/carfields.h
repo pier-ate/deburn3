@@ -90,7 +90,7 @@ enum EWheelSkid
     WHEEL_SLIPS = 2,                    // turns faster than the car moves, at low speed or in reverse
     WHEEL_SKIDS = 3,                    // the same at speed, or braked or driven hard in a drift
     WHEEL_DRIFTS = 4,                   // moves sideways
-    WHEEL_REPLAY = 6                    // the car is drawn at the replay's place
+    WHEEL_REPLAY = 6                    // a slam shakes the drawn car (CRaceProgress::atReplayPlace)
 };
 
 // The car's data. CBefore is what lies in front of it: CCarVtbl, or nothing (CCarFields) for a class with virtual

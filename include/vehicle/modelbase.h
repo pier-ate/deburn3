@@ -12,12 +12,12 @@ class CB3RaceCar
 {
 public:
     virtual bool Prepare();                       // 0x18D0E0 (vehiclemodel.cpp): the .bgv loader, true when done
-    virtual void Update();                       // 0x18D790 (vehiclemodel.cpp): per-frame tracking of the road key
-    virtual void Release();                       // 0x18DD20 (vehiclemodel.cpp): stops the voice, frees the slot
+    virtual void Update();                       // 0x18D790 (vehiclemodel.cpp): follows the car along the road, each frame
+    virtual void Release();                       // 0x18DD20 (vehiclemodel.cpp): stops the engine sound, frees the model's memory
     virtual void StartCrashing(int a);                  // 0x18E010 (vehiclemodel.cpp; ret 4)
     virtual void StopCrashing() = 0;
     virtual CVec4 GetPosition();                      // 0x18DFD0 (vehiclemodel.cpp; hidden result pointer on the stack, ret 4): the position +0x40
-    virtual int  GetSlice();                       // 0x18E000 (vehiclemodel.cpp): the int at +0x18D0
+    virtual int  GetSlice();                       // 0x18E000 (vehiclemodel.cpp): the slice of the track it is in, +0x18D0
     virtual bool PrepareSound() = 0;
     virtual void OnSetActive(bool restart) = 0;
 };
