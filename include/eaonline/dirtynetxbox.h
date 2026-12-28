@@ -18,7 +18,7 @@ unsigned int SocketNtohl(unsigned int uAddr);                      // 0x214C20 (
 const char *SocketInAddrGetText(unsigned int uAddr);               // 0x214C50 (dotted text in a static 20 byte buffer)
 unsigned int SocketInTextGetAddr(const char *pText);               // 0x214C90
 void SocketLookupStart(struct SocketLookupT *pLookup, int iPort, const char *pEntry);   // 0x214840
-int SocketLookupPoll(struct SocketLookupT *pLookup, unsigned int *pAddr, int *pDoneArg);    // 0x214910
+int SocketLookupPoll(struct SocketLookupT *pLookup, unsigned int *pAddr, int *pPort);    // 0x214910
 
 #ifdef __cplusplus
 }
