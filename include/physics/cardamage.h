@@ -296,7 +296,7 @@ struct SCarWheel
     float          lastRideHeight;                // +0x60 (CPlayerWheel::m_10)
     float          rideHeight;                // +0x64 (CPlayerWheel::m_14)
     char           pad68[0x74 - 0x68];
-    float          audioParam;          // +0x74 (vehicleaudiomgr.h CTrafficWheel at car+0x894)
+    float          restHeight;          // +0x74 (vehicleaudiomgr.h CTrafficWheel at car+0x894)
     int            mode;                // +0x78 (CPlayerWheel::m_28)
     char           pad7c[4];
     char           skidTrail[0x18];     // +0x80 CSkidTrail (fx)
@@ -367,7 +367,7 @@ struct SCarBody
     char           streamer;            // +0x217 world streamer index (CVehicle::m_streamIndex)
     signed char    slotNumber;          // +0x218 (CSlotRacer::m_racerIndex)
     char           pad219[0x220 - 0x219];
-    int            cueFlags;               // +0x220 (CVehicle::m_cueFlags)
+    int            prop;               // +0x220 (CVehicle::m_prop)
     float          endTime;               // +0x224 (-1 = none)
     char           pad228[0x290 - 0x228];
     char           trailScrape[0x20];   // +0x290 a prop's scrape emitter (CScrapeEmitter, 0x1868A0)
@@ -381,7 +381,7 @@ struct SCarBody
     char           pad7b0[0x820 - 0x7B0];
     SCarWheel      wheels[CAR_MAX_WHEELS]; // +0x820
     char           padb20[0xCA0 - 0xB20];
-    float          wheelFront[4];       // +0xCA0 (CTrafficAudioCar::m_front)
+    float          wheelFront[4];       // +0xCA0 (CTrafficBodyView::m_front)
     float          wheelRear[4];        // +0xCB0
     SCarDefinition *def;                // +0xCC0
     SCarDamage    *damage;              // +0xCC4

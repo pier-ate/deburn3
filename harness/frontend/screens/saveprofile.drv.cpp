@@ -18,7 +18,7 @@
 #include "gamemodes/savestate.h"
 #include "score/scoremessage.h"
 
-void SaveMenuKey(CB3MyBurnoutProfileLoadPage *s, int key);
+void ProcessLoadPageCardEvent(CB3MyBurnoutProfileLoadPage *s, int key);
 void ShowSaveMessage(CB3MyBurnoutProfileSavePage *s, int kind);
 CSaveGame g_saveGame;           // 0x420C88
 void *volatile g_escapeS19[] = { &g_saveJob.m_clustersNeeded, &g_saveJob.m_clustersFree, &g_saveDevice };
@@ -196,12 +196,12 @@ __declspec(noinline) void CallP118()
     ShowHintForKind(g_ssSink[4]);
     CallP9C();
 }
-void NameEntryKey(CB3MyBurnoutProfileSavePage *s, int key);
+void ProcessSavePageCardEvent(CB3MyBurnoutProfileSavePage *s, int key);
 __declspec(noinline) void CallKeys()
 {
-    SaveMenuKey((CB3MyBurnoutProfileLoadPage *)g_ssSink[5], g_ssSink[6]);        // 0x68a2d: mov ecx,0x31; mov esi,0x55AB68
+    ProcessLoadPageCardEvent((CB3MyBurnoutProfileLoadPage *)g_ssSink[5], g_ssSink[6]);        // 0x68a2d: mov ecx,0x31; mov esi,0x55AB68
     ShowSaveMessage((CB3MyBurnoutProfileSavePage *)g_ssSink[5], g_ssSink[6]);  // 0x68dcf: mov edi,1; mov esi,0x55AB74
-    NameEntryKey((CB3MyBurnoutProfileSavePage *)g_ssSink[5], g_ssSink[6]);    // 0x68e11: mov eax,0x30; mov ecx,0x55AB74
+    ProcessSavePageCardEvent((CB3MyBurnoutProfileSavePage *)g_ssSink[5], g_ssSink[6]);    // 0x68e11: mov eax,0x30; mov ecx,0x55AB74
 }
 extern "C" __declspec(dllexport) void HarnessEntry()
 {

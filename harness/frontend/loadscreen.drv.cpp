@@ -72,13 +72,13 @@ extern float g_fe_5592C8;                      // 0x005592C8
 SCarId g_carId;
 bool HudLoadSignTextures() { g_ldClob(); return false; }
 void CSpriteView::Reset() { g_ldSink = this; g_ldClob(); }
-// Flag tables RefreshMenuLists reads (0x44D4B8.. the copy of the unlocked tables).
+// Flag tables FindNewAwards reads (0x44D4B8.. the copy of the unlocked tables).
 SProfileUnlocks g_profileCopyB;
 #define g_tourRaceArgs IN_OBJECT(g_eventRequest, 0xc0, int (*)[16])  // 0x00463BB0
 void *volatile g_ldEscFlags[] = { &g_profileCopyB, g_tourRaceArgs };
-// 0x1BDB0 NextOpenCup (cup=ECX, unused EDX, profile on the stack, ret 4).
+// 0x1BDB0 FindNewTargetGroup (cup=ECX, unused EDX, profile on the stack, ret 4).
 int g_ldShift;
-int __fastcall NextOpenCup(int cup, int unusedEdx, int unusedStack)
+int __fastcall FindNewTargetGroup(int cup, int unusedEdx, int unusedStack)
 {
     CONV_STACK(unusedStack);
     g_ldShift = 1 << cup;
@@ -169,15 +169,15 @@ void __stdcall InitSpriteView(int nodeCount, int totalSize, CSpriteView *view, i
 }
 extern "C" __declspec(dllexport) void HarnessEntry(int a, int b)
 {
-    g_out[0] = NextList0(&g_frontEndRequest, g_frontEndRequest.m_list0[0], g_hudPlainMode);
-    g_out[1] = NextList1(&g_frontEndRequest, g_frontEndRequest.m_list1[0], g_hudPlainMode);
-    g_out[2] = NextList2(&g_frontEndRequest, g_frontEndRequest.m_list2[0], g_hudPlainMode);
-    g_out[3] = NextList3(&g_frontEndRequest, g_frontEndRequest.m_list3[0], g_hudPlainMode);
-    g_out[4] = NextList4(&g_frontEndRequest, g_frontEndRequest.m_list4[0], g_hudPlainMode);
-    g_out[5] = NextList5(&g_frontEndRequest, g_frontEndRequest.m_list5[0], g_hudPlainMode);
-    g_out[6] = NextList6(&g_frontEndRequest, g_frontEndRequest.m_list6[0], g_hudPlainMode);
+    g_out[0] = NextNewTargetGroup(&g_frontEndRequest, g_frontEndRequest.m_list0[0], g_hudPlainMode);
+    g_out[1] = NextNewSignature(&g_frontEndRequest, g_frontEndRequest.m_list1[0], g_hudPlainMode);
+    g_out[2] = NextNewSpecialEvent(&g_frontEndRequest, g_frontEndRequest.m_list2[0], g_hudPlainMode);
+    g_out[3] = NextNewSpecialGold(&g_frontEndRequest, g_frontEndRequest.m_list3[0], g_hudPlainMode);
+    g_out[4] = NextNewHeadline(&g_frontEndRequest, g_frontEndRequest.m_list4[0], g_hudPlainMode);
+    g_out[5] = NextNewSeries(&g_frontEndRequest, g_frontEndRequest.m_list5[0], g_hudPlainMode);
+    g_out[6] = NextNewVideo(&g_frontEndRequest, g_frontEndRequest.m_list6[0], g_hudPlainMode);
     ApplyPendingProfile(&g_frontEndRequest, g_delta, a, b);
-    RefreshMenuLists(&g_frontEndRequest);
+    FindNewAwards(&g_frontEndRequest);
     FormatWithText(g_buf, g_text, g_text);
     LoadFeSlotTextures(&g_slots);
     LoadHudSlotTextures(&g_slots);

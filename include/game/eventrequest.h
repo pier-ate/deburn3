@@ -18,7 +18,7 @@ struct SCarId
 };
 
 // What the player chose in the menus. One object of 0x178 bytes; Reset 0x5E6C0 clears it. The front end's names for its parts
-// (g_gameMode, g_gameSubMode, g_tourSetup, g_tourTrack, g_tourEvent, g_tourPairs, g_onlineCarId, g_flowMessage, ..) are IN_OBJECT
+// (g_gameMode, g_gameSubMode, g_tourSetup, g_tourTrack, g_tourEvent, g_tourPairs, g_onlineCarId, g_flowFilm, ..) are IN_OBJECT
 // macros in the headers of their users: never define them as globals of their own.
 class CEventRequest
 {
@@ -55,7 +55,7 @@ public:
     CgsID m_firstEvent;                 // +0x140 (g_tourEvent)
     int   m_pad148;                        // +0x148
     int   m_worldEnv;                   // +0x14C (CB3GameData::Configure's value)
-    char  pad150[0x170 - 0x150];        // +0x158 flow.h's g_flowMessage
+    char  pad150[0x170 - 0x150];        // +0x158 flow.h's g_flowFilm
     unsigned char m_takedownTarget;     // +0x170 10 by default (g_takedownTarget)
     bool  m_trafficOn;                        // +0x171
     bool  m_pad172;                        // +0x172

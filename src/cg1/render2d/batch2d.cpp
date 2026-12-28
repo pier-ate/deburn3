@@ -19,7 +19,7 @@
 #include "cg1/spheretree.h"            // CPool
 #include "app/racetask.h"               // HudBeginBatch / HudEndBatch
 #include "frontend/fecommon.h"          // CFeCamera
-#include "frontend/feview.h"            // Present2D
+#include "frontend/feview.h"            // Set2DRenderStates
 #include <xtl.h>
 #include "rw/rwcore.h"                // RwXbSetVertexShader / RwXbSetPixelShader
 
@@ -273,7 +273,7 @@ extern unsigned long       g_2dVSHandle;        // 0x004A1B94
 // Puts the device into the 2D library's state: the 2D vertex shader and no pixel shader, the index
 // buffer released, the shader constants uploaded, and the queued render states (blur slots 0xE, 0xF,
 // 0x12, 0x13, the mode's table values, ids 0x3B, 0x3C, the state-A/B tables, 0x40, 0x90, 0x93, 0x8F).
-void Present2D()
+void Set2DRenderStates()
 {
     g_2dTexture = NULL;
     RwXbSetVertexShader(g_2dVSHandle);
@@ -403,7 +403,7 @@ void Present2D()
         g_rsCount++;
     }
     g_rsValueTab[0x93] = 0;
-    if (g_2dState8F) {
+    if (g_2dZTest) {
         if (!g_rsQueuedTab[0x8F]) {
             g_rsList[g_rsCount] = 0x8F;
             g_rsQueuedTab[0x8F] = 1;
@@ -540,7 +540,7 @@ D3DVIEWPORT8 g_2dViewport;                               // 0x004A1B7C
 
 // FUNCTION: 0x001c72f0
 // Starts a 2D batch: resets the state mirrors, reads the viewport and derives the vertex shader's
-// pixel-to-clip scale (2/w, -2/h) and offset (x, y); Present2D then uploads them.
+// pixel-to-clip scale (2/w, -2/h) and offset (x, y); Set2DRenderStates then uploads them.
 void HudBeginBatch()
 {
     g_2dBatchCount = 0;
@@ -548,7 +548,7 @@ void HudBeginBatch()
     g_2dMode = 0;
     g_2dStateB = 0;
     g_2dStateA = 1;
-    g_2dState8F = false;
+    g_2dZTest = false;
     g_2dModeB = 0;
     D3DSurface *target;
     D3DDevice_GetRenderTarget(&target);
@@ -561,7 +561,7 @@ void HudBeginBatch()
     vs[1] = -2.0f / (float)g_2dViewport.Height;
     vs[4] = (float)g_2dViewport.X;
     vs[5] = (float)g_2dViewport.Y;
-    Present2D();
+    Set2DRenderStates();
 }
 
 static __forceinline unsigned MinU(unsigned a, unsigned b);     // below, with Draw2DTriangles

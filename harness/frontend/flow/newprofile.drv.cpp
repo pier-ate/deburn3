@@ -53,8 +53,8 @@ void FeProfileNameConfirm(CB3MyBurnoutProfileCreateNewPage *screen)
     W4A_NEEDS_ALIGNED();
     g_clob();
 }
-// 0x7DBD0 FeProfileMenuKey: key=EAX, screen=ECX.
-void FeProfileMenuKey(CB3MyBurnoutProfileCreateNewPage *screen, int key)
+// 0x7DBD0 ProcessNewProfileCardEvent: key=EAX, screen=ECX.
+void ProcessNewProfileCardEvent(CB3MyBurnoutProfileCreateNewPage *screen, int key)
 {
     g_sink[6] = key;
     g_sink[7] <<= (int)screen;

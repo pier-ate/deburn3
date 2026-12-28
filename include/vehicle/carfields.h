@@ -151,7 +151,7 @@ struct CCarFieldsAfter : public CBefore
     char          m_streamIndex;            // +0x217 index of the world streamer this car uses
     char          m_racerIndex;     // +0x218
     char          pad219[0x220 - 0x219];
-    int           m_cueFlags;            // +0x220
+    int           m_prop;            // +0x220
     float         m_endTime;        // +0x224 (-1 = none)
     char          pad228[0x2BA - 0x228];
     char          m_partKind;       // +0x2BA

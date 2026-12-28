@@ -1,7 +1,7 @@
 // HARNESS-LINK: /d2:"-inlT56 -inlfcsw20"
 // Harness driver for src/ai/aiplanner.cpp: call sites shaped like the originals, stand-ins for the
 // callees that are not decompiled.
-#define OWN_g_pickupState            // (b6x) config/inobject_keep.txt
+#define OWN_g_trackDataTables            // (b6x) config/inobject_keep.txt
 #include "core/inobject.h"
 #include "ai/airoad.h"
 extern const float g_k3A7ED8;   // 0x003A7ED8 (rdataconst.h)
@@ -153,7 +153,7 @@ extern "C" __declspec(naked) void _CIacos()
     __asm ret
 }
 
-int g_pickupState[10];                  // 0x0073A164
+int g_trackDataTables[10];                  // 0x0073A164
 struct CSnapSession;
 #define g_session IN_OBJECT(g_game, 0x2e1d0, CSnapSession **)  // 0x004D5370
 // esc247: the game's g_session is address-taken elsewhere (stored through pointers), so its load is not
@@ -232,7 +232,7 @@ extern "C" __declspec(dllexport) void HarnessEntry19(CAIPlanner *p, unsigned sho
 }
 
 // p91_ai call sites.
-// 0x1755da (KeyLookup): this=ECX, node=EAX, push delta.
+// 0x1755da (WalkLanesToFindPosition): this=ECX, node=EAX, push delta.
 extern "C" __declspec(dllexport) CRoadSeg *HarnessEntry21(CRoadSeg *seg, unsigned short *node, signed char d)
 {
     return seg->AdvanceNode(node, d);
@@ -341,20 +341,20 @@ extern "C" __declspec(dllexport) bool HarnessEntry31(CRoadTrack *t, unsigned sho
 
 // Key callees of 0x174960 (shapes copied from harness/camera/cameratuning.drv.cpp).
 // 0x175570: ECX unused, id in EDX, idx and ctx on the stack, ret 8 (a plain __fastcall: pinned).
-// 0x174050 CRoadSeg::KeyNodeFlags: real body in src, unpinned (esc293: LTCG homes node=ECX, this=EDX and the
+// 0x174050 CRoadSeg::OutsideFlags: real body in src, unpinned (esc293: LTCG homes node=ECX, this=EDX and the
 // callers set ECX up first, as the game's do; the old PIN_FUNC'd __fastcall set EDX first).
-PIN_FUNC(KeyLookup);
+PIN_FUNC(WalkLanesToFindPosition);
 
 // 0x18d68f: idxp=EAX, ctx=ESI, push 0, out, flag, handle slot.
 // Both game callers (0x18D0E0, 0x18D790) are realign16 frames: call it from an aligned helper (esc160/esc190).
-static __declspec(noinline) bool KeyAcquireCaller(unsigned short *idxp, CKeyCtx *ctx, CKeyHandle **hp, unsigned char *flag, float *out)
+static __declspec(noinline) bool CallUpdateCurrentAILaneSegment(unsigned short *idxp, CWorldPos *ctx, CRoadSegView **hp, unsigned char *flag, float *out)
 {
     ALIGN_PROVIDER();
-    return KeyAcquire(hp, flag, out, false, idxp, ctx);
+    return UpdateCurrentAILaneSegment(hp, flag, out, false, idxp, ctx);
 }
-extern "C" __declspec(dllexport) bool HarnessEntry32(unsigned short *idxp, CKeyCtx *ctx, CKeyHandle **hp, unsigned char *flag, float *out)
+extern "C" __declspec(dllexport) bool HarnessEntry32(unsigned short *idxp, CWorldPos *ctx, CRoadSegView **hp, unsigned char *flag, float *out)
 {
-    return KeyAcquireCaller(idxp, ctx, hp, flag, out);
+    return CallUpdateCurrentAILaneSegment(idxp, ctx, hp, flag, out);
 }
 
 // p161_ai call sites.
@@ -411,16 +411,16 @@ extern "C" __declspec(dllexport) void HarnessEntry62(CAIPlanner *p)
     p->UpdateRoadSpeed();
 }
 
-// 0x174a21 (KeyAcquire): this=ECX, idx=EAX, ctx pushed.
-extern "C" __declspec(dllexport) float HarnessEntryScoreAlt(CKeyHandle *h, unsigned short idx, CKeyCtx *ctx)
+// 0x174a21 (UpdateCurrentAILaneSegment): this=ECX, idx=EAX, ctx pushed.
+extern "C" __declspec(dllexport) float HarnessEntryScoreAlt(CRoadSegView *h, unsigned short idx, CWorldPos *ctx)
 {
     return h->ScoreAlt(idx, ctx);
 }
 
-// 0x1633F0-style call of KeyLookup (hint ECX unused, id EDX, idx and ctx pushed).
-extern "C" __declspec(dllexport) CKeyHandle *HarnessEntryKeyLookup(unsigned short hint, unsigned id, unsigned short *idx, CKeyCtx *ctx)
+// 0x1633F0-style call of WalkLanesToFindPosition (hint ECX unused, id EDX, idx and ctx pushed).
+extern "C" __declspec(dllexport) CRoadSegView *HarnessEntryKeyLookup(unsigned short hint, unsigned id, unsigned short *idx, CWorldPos *ctx)
 {
-    return KeyLookup(hint, id, idx, ctx);
+    return WalkLanesToFindPosition(hint, id, idx, ctx);
 }
 
 // 0x1718a0 (p285_ai): this=ESI (the planner block), called from Slot0 0x1706A0.
@@ -437,16 +437,16 @@ bool CAIPlanner::InitSteering()
     return g_sink != 0;
 }
 
-// 0x174cf0: four stack args, caller-pop; called from KeyAcquire and 0x19356B.
-extern "C" __declspec(dllexport) void HarnessEntry71(CKeyHandle **out, unsigned short *idx, unsigned char *flag, CKeyCtx *ctx)
+// 0x174cf0: four stack args, caller-pop; called from UpdateCurrentAILaneSegment and 0x19356B.
+extern "C" __declspec(dllexport) void HarnessEntry71(CRoadSegView **out, unsigned short *idx, unsigned char *flag, CWorldPos *ctx)
 {
-    KeyFind(out, idx, flag, ctx);
+    FindClosestAILaneSegment(out, idx, flag, ctx);
 }
 
 // 0x170e5e: seg=EDX, idx and ctx pushed (ret 8); ECX unused.
-extern "C" __declspec(dllexport) CRoadSeg *HarnessEntry72(CRoadSeg *seg, unsigned short *idx, CKeyCtx *ctx)
+extern "C" __declspec(dllexport) CRoadSeg *HarnessEntry72(CRoadSeg *seg, unsigned short *idx, CWorldPos *ctx)
 {
-    return KeyLookupSeg(0, seg, idx, ctx);
+    return WalkDrivableLanesToFindPosition(0, seg, idx, ctx);
 }
 
 // 0x171b92: this=ESI (CB3AIDriver::Update calls CheckForDrift then CalculateDesiredSpeed).
@@ -528,9 +528,9 @@ extern "C" __declspec(dllexport) unsigned HarnessEntrySide(CAILaneView *v, CVec4
     return v->SideFlags(pos, node, thr);
 }
 
-extern "C" __declspec(dllexport) unsigned HarnessEntryKeyFlags(unsigned short node, CRoadSeg *seg, CKeyCtx *ctx)
+extern "C" __declspec(dllexport) unsigned HarnessEntryKeyFlags(unsigned short node, CRoadSeg *seg, CWorldPos *ctx)
 {
-    return seg->KeyNodeFlags(node, ctx);
+    return seg->OutsideFlags(node, ctx);
 }
 
 // 0x171b92: CB3AIDriver::Update calls CalculateDesiredSpeed with this=EAX.
@@ -540,7 +540,7 @@ extern "C" __declspec(dllexport) void HarnessEntryDesired(CB3AIDriver *d)
 }
 
 // 0x173790 Score: this=ECX, idx=EAX, ctx pushed (ret 4). All its game callers are aligned (provider) frames.
-extern "C" __declspec(dllexport) float HarnessEntryScore(CKeyHandle *h, unsigned short idx, CKeyCtx *ctx)
+extern "C" __declspec(dllexport) float HarnessEntryScore(CRoadSegView *h, unsigned short idx, CWorldPos *ctx)
 {
     ALIGN_PROVIDER();
     return h->Score(idx, ctx);

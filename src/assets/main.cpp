@@ -87,7 +87,7 @@ int main()
     race->headBankBuf = 0;
     race->mode = 2;
     race->state = 2;
-    g_game.ShutdownRace();
+    g_game.ShutDownGame();
     return 0;
 }
 

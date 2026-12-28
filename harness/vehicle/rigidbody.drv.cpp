@@ -70,18 +70,18 @@ extern "C" __declspec(dllexport) void HarnessEntry(CB3CollidingBody *car, const 
 }
 
 // 0x1068A0: this=ESI (callers 0x110390 / 0x110780: lea esi,[ebp+0xd3380]; loop over 0x40 slots of 0x4E0).
-struct CRumbleSlotB;
-void ConstructBodyPart(CRumbleSlotB *s);
+struct CLooseBodyPart;
+void ConstructBodyPart(CLooseBodyPart *s);
 #include "vehicle/contactstore.h"
 const CVec4 g_vecX = CVec4(_mm_set_ps(0, 0, 0, 1));         // 0x003F8110
 const CVec4 g_vecY = CVec4(_mm_set_ps(0, 0, 1, 0));         // 0x003F8120
 const CVec4 g_vecZ = CVec4(_mm_set_ps(0, 1, 0, 0));         // 0x003F8130
 CVec4 g_vecOrigin;                      // 0x004A1F70
-void *volatile harness_escape_rumble[] = { &g_rumbleHead, g_rumblePoolA, g_rumblePoolB };
+void *volatile harness_escape_rumble[] = { &g_contactStore, g_contactStoreTris, g_contactStoreIds };
 extern "C" __declspec(dllexport) void HarnessEntry2(char *base)
 {
     for (int i = 0; i < 0x40; i++)
-        ConstructBodyPart((CRumbleSlotB *)(base + 0xd3380 + i * 0x4e0));
+        ConstructBodyPart((CLooseBodyPart *)(base + 0xd3380 + i * 0x4e0));
 }
 
 // 0x109BB0: this=EAX (callers 0x106CEA, 0x11A199, ...).
@@ -101,9 +101,9 @@ extern "C" __declspec(dllexport) void HarnessEntry4()
 }
 
 // 0x109270: called from 0x1068A0 / 0x119F40 / 0x11A020 / 0x122500 with the slot pushed.
-struct CRumbleSlot;
-bool __stdcall PrepareCollidingBody(CRumbleSlot *s);
-CRumbleSlot *volatile g_slot109270;
+struct CLooseProp;
+bool __stdcall PrepareCollidingBody(CLooseProp *s);
+CLooseProp *volatile g_slot109270;
 extern "C" __declspec(dllexport) void HarnessEntry5()
 {
     g_sepSink += PrepareCollidingBody(g_slot109270);

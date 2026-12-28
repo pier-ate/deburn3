@@ -39,7 +39,7 @@ static bool Construct(unsigned initialiser)
 {
     switch (initialiser) {
     case 0x257580:   // mov esi,0x4A71A0; call 0x15790: g_game
-        ConstructRaceObj((CB3Game *)PortXbeAddress(0x4A71A0));
+        ConstructGame((CB3Game *)PortXbeAddress(0x4A71A0));
         return true;
     case 0x266790: { // 0x54F800 = MakeUVRect(topLeft, size, texSize) (lap.cpp's s_buttonUV; the port's own
                      // copy of that static is constructed by its TU's initialiser)

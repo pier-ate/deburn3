@@ -40,12 +40,12 @@ extern struct CFrontEndRequest g_frontEndRequest;  // 0x00463C78
 #define g_raceRequest IN_OBJECT(g_frontEndRequest, 0, char (*)[])  // 0x00463C78 (passed to 0x61FC0)
 struct CSlotCar;
 // 0x0010DCA0 (two zero ints in ESI/EDI, three stack arguments, ret 0xC; src/vehicle/crashprops.cpp).
-void __stdcall StartCrashOfRaceCar(void *table, CSlotCar *car, int slot, int zeroB, int zeroA);   // zeroA=ESI, zeroB=EDI
+void __stdcall StartCrashOfRaceCar(void *table, CSlotCar *car, int slot, int contactPair, int crashInfo);   // crashInfo=ESI, contactPair=EDI
 // StartCrashOfRaceCar for callers that have CVec4 or CMatrix locals. They must use this wrapper: one direct call from such a
 // function changes how the arguments are passed for all callers.
-static __forceinline void CrashStartCall(void *table, void *car, int slot, int zeroB, int zeroA)
+static __forceinline void CrashStartCall(void *table, void *car, int slot, int contactPair, int crashInfo)
 {
-    StartCrashOfRaceCar(table, (CSlotCar *)car, slot, zeroB, zeroA);
+    StartCrashOfRaceCar(table, (CSlotCar *)car, slot, contactPair, crashInfo);
 }
 // 0x00061FC0 (one stack argument, ret 4; src/frontend/loadscreen.cpp).
 void __stdcall OnRaceFinished(const void *request);

@@ -263,7 +263,7 @@ void CB3World::Construct()
     w->m_numAICars = 0;
     w->m_numNetworkCars = 0;
     w->m_noFrontEndReturn = false;
-    w->m_raceOver = false;
+    w->m_replayRunning = false;
     w->m_crashSceneActive = false;
     w->m_aftermathTint = false;
     for (int i = 0; i < 2; i++) {
@@ -467,7 +467,7 @@ finish:
         // Back to the start of the snapshots; a replay (the race is over) keeps their end.
         CSnapshotBuffer *snap = &w->m_snapshot;
         unsigned *highWater = &snap->highWater;
-        char replaying = w->m_raceOver;
+        char replaying = w->m_replayRunning;
         int *packetsRead = &snap->packetsRead;
         *packetsRead = 0;
         // ONLY-MATCHING: the last value is stored in each arm
@@ -484,7 +484,7 @@ finish:
     }
     CB3CrashScore *crashScore = &w->m_crashScore;
     crashScore->Prepare();
-    w->m_noFrontEndReturn = w->m_raceOver;
+    w->m_noFrontEndReturn = w->m_replayRunning;
     w->m_numFinished = 0;
     for (int i = 0; i < w->m_numRacers; i++) {
         CRacer *racer = RacerOf(w->m_racers[i]);

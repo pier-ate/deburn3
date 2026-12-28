@@ -27,7 +27,7 @@
 
 // FUNCTION: 0x000698e0
 // State at g_menuFlow+0x478: the menu is CB3MyBurnoutTrainingPage (g_screenMgr+0x2324). The chosen film's number, heading and
-// length go into g_flowMessage, and CB3MyBurnoutVideosState plays it. The order of the languages must stay.
+// length go into g_flowFilm, and CB3MyBurnoutVideosState plays it. The order of the languages must stay.
 void CB3MyBurnoutTrainingState::OnMessage(int msg, int a, int b, int c)
 {
     switch (msg) {
@@ -40,33 +40,33 @@ void CB3MyBurnoutTrainingState::OnMessage(int msg, int a, int b, int c)
         case 1:
             switch (g_screenMgr.m_myBurnoutTraining.m_selection) {
             case 0:
-                g_flowMessage.textId = 0x982;
-                g_flowMessage.value = krLongMovieLength;
+                g_flowFilm.textId = 0x982;
+                g_flowFilm.value = krLongMovieLength;
                 switch (g_language) {
-                case 10: g_flowMessage.style = 0x12; break;
-                case 11: g_flowMessage.style = 0x19; break;
-                case 5:  g_flowMessage.style = 0x18; break;
-                case 3:  g_flowMessage.style = 0x15; break;
-                case 4:  g_flowMessage.style = 0x14; break;
-                case 6:  g_flowMessage.style = 0x16; break;
-                case 2:  g_flowMessage.style = 0x17; break;
-                default: g_flowMessage.style = 0x13; break;
+                case 10: g_flowFilm.style = 0x12; break;
+                case 11: g_flowFilm.style = 0x19; break;
+                case 5:  g_flowFilm.style = 0x18; break;
+                case 3:  g_flowFilm.style = 0x15; break;
+                case 4:  g_flowFilm.style = 0x14; break;
+                case 6:  g_flowFilm.style = 0x16; break;
+                case 2:  g_flowFilm.style = 0x17; break;
+                default: g_flowFilm.style = 0x13; break;
                 }
                 g_menuFlow.SetState(kMenuStateMyBurnoutVideos, 0);
                 break;
 
             case 1:
-                g_flowMessage.textId = 0x983;
-                g_flowMessage.value = krShortMovieSeconds;
+                g_flowFilm.textId = 0x983;
+                g_flowFilm.value = krShortMovieSeconds;
                 switch (g_language) {
-                case 10: g_flowMessage.style = 0x0A; break;
-                case 11: g_flowMessage.style = 0x11; break;
-                case 5:  g_flowMessage.style = 0x10; break;
-                case 3:  g_flowMessage.style = 0x0D; break;
-                case 4:  g_flowMessage.style = 0x0C; break;
-                case 6:  g_flowMessage.style = 0x0E; break;
-                case 2:  g_flowMessage.style = 0x0F; break;
-                default: g_flowMessage.style = 0x0B; break;
+                case 10: g_flowFilm.style = 0x0A; break;
+                case 11: g_flowFilm.style = 0x11; break;
+                case 5:  g_flowFilm.style = 0x10; break;
+                case 3:  g_flowFilm.style = 0x0D; break;
+                case 4:  g_flowFilm.style = 0x0C; break;
+                case 6:  g_flowFilm.style = 0x0E; break;
+                case 2:  g_flowFilm.style = 0x0F; break;
+                default: g_flowFilm.style = 0x0B; break;
                 }
                 g_menuFlow.SetState(kMenuStateMyBurnoutVideos, 0);
                 break;

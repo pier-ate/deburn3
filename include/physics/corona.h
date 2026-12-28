@@ -202,7 +202,7 @@ void __stdcall SpawnCrashSmokeTrail(CB3EffectsManager *fx, SFxCrashCarEx *car);
 #include "core/vec4init.h"
 extern CVec4F g_carVecZero;          // 0x004A3830 (zero vector)
 // 0x1820D0 (kind=EAX, ten stack dwords, ret 0x28): spawns one steam puff.
-void __stdcall FxSpawnSteam(int kind, CB3EffectsManager *fx, const CVec4 *pos, const CVec4 *zeroA, const CVec4 *zeroB, float k,
+void __stdcall FxSpawnSteam(int kind, CB3EffectsManager *fx, const CVec4 *pos, const CVec4 *minVelocity, const CVec4 *maxVelocity, float k,
                             const SFxPoints *lighting, float intensity, unsigned char *tbl, bool zero, bool one);
 
 
@@ -345,7 +345,7 @@ struct SFxGlassKind { int pool; float spread; float rise; };    // 12 bytes: spa
 extern SFxGlassKind g_fxGlassCone[];    // 0x0060DFE0 one per kind of glass spray
 
 
-struct CTrackCue;
+struct CCollidingPair;
 
 // The tuning block of SFxFireSys::SpawnFireBurst (0x18AB50), a static of that function at 0x41A570.
 struct SFxFlameTune
@@ -369,8 +369,8 @@ extern CB3EffectsManager g_effectsManager;
 #define g_fxEpoch (g_effectsManager.m_time)
 // 0x1868A0 (fx=EBX, car on the stack, ret 4; caller 0x183B4C in 0x1839E0): scrape sparks under an upright car, hit spray.
 void __stdcall FxScrapeSparks(CB3EffectsManager *fx, SCarBody *car);
-struct CCueCar;
-void __stdcall FxSlidingCar(CB3EffectsManager *fx, CCueCar *car);        // 0x186030 (fx=EBX, car on the stack, ret 4)
+struct CCollidingBody;
+void __stdcall FxSlidingCar(CB3EffectsManager *fx, CCollidingBody *car);        // 0x186030 (fx=EBX, car on the stack, ret 4)
 // 0x183BD0 (fx and cue on the stack, ret 8; caller 0x183A16 in 0x1839E0): the contact dispatcher.
-void __stdcall FxHitContact(CB3EffectsManager *fx, CTrackCue *cue);
+void __stdcall FxHitContact(CB3EffectsManager *fx, CCollidingPair *cue);
 #endif

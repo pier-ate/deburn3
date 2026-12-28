@@ -556,7 +556,7 @@ bool UpdateRacing()
 }
 struct SProfileRecord;
 void __stdcall AddCrashDamage(int delta, SProfileRecord *profile, int a, int b);   // 0x1B760 (include/frontend/loadscreen.h)
-void __stdcall RefreshMenuLists(CFrontEndRequest *req);                        // 0x62470 (include/frontend/loadscreen.h)
+void __stdcall FindNewAwards(CFrontEndRequest *req);                        // 0x62470 (include/frontend/loadscreen.h)
 struct SPeerMsg;
 struct SPeerRec;
 void PackPeer(SPeerMsg *m, const SPeerRec *r);          // 0x102B80 (src/net/networkplayer.cpp)
@@ -739,7 +739,7 @@ bool UpdateSendResults()
                 g_frontEndRequest.m_dirty = false;
                 AddCrashDamage(v, profile, a, b);
                 ApplyProfile(profile);
-                RefreshMenuLists(&g_frontEndRequest);
+                FindNewAwards(&g_frontEndRequest);
             }
         }
     }
@@ -909,7 +909,7 @@ struct CSessionSnapView
     int        flags[kMaxRacers];       // +0x78 per-racer flag (sign-extended)
     char       pad90[0xA8 - 0x90];
     int        numLocal;                // +0xA8
-    int        numRemote;               // +0xAC
+    int        numAIDrivers;               // +0xAC
     int        fB0;                     // +0xB0
 };
 
@@ -924,12 +924,12 @@ void SyncSnapshotToSession()
     g_netSession.UpdateHostKeepAlive(0);
     CSessionSnapView *s = (CSessionSnapView *) g_session;
     int numLocal = g_snapshot.hdr.numLocal;
-    int numRemote = g_snapshot.hdr.numRemote;
+    int numAIDrivers = g_snapshot.hdr.numAIDrivers;
     bool changed = false;
-    if (s->numLocal != numLocal || s->numRemote != numRemote || 0 != s->fB0) {
+    if (s->numLocal != numLocal || s->numAIDrivers != numAIDrivers || 0 != s->fB0) {
         changed = true;
         s->numLocal = numLocal;
-        s->numRemote = numRemote;
+        s->numAIDrivers = numAIDrivers;
         s->fB0 = 0;
     }
     if (SNAPID(&s->trackLo) != SNAPID(&g_snapshot.hdr.trackLo)) {

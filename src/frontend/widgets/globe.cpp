@@ -187,7 +187,7 @@ bool CB3GlobeComponent::Prepare(int sel)
     g_frontEnd.m_worldMapMoving = false;
 
     for (int i = 0; i < 3; i++) {
-        m_regionFinished[i] = 0;
+        m_regionGolds[i] = 0;
         m_regionTotal[i] = 0;
         m_finished = 0;
         m_total = 0;
@@ -199,7 +199,7 @@ bool CB3GlobeComponent::Prepare(int sel)
             if (i == EventTrackRegion(id)) {
                 m_regionTotal[i]++;
                 if (ProfileLevelAt(profile, 0x386, j) == 3) {
-                    m_regionFinished[i]++;
+                    m_regionGolds[i]++;
                     m_finished++;
                 }
             } else if (ProfileLevelAt(profile, 0x386, j) == 3) {
@@ -222,7 +222,7 @@ bool CB3GlobeComponent::Prepare(int sel)
         inRegion:
             m_regionTotal[i]++;
             if (ProfileLevelAt(profile, 0x3cf, j) == 3) {
-                m_regionFinished[i]++;
+                m_regionGolds[i]++;
                 m_finished++;
             }
         }
@@ -260,7 +260,7 @@ bool CB3GlobeComponent::Prepare(int sel)
     }
     if (!m_strip[3]) {
         m_strip[3] = g_feFade.m_texDict.Alloc(parent, m_layer + 2);
-        FeCountText(m_strip[3], m_regionFinished[sel], "%d/", this, &CB3GlobeComponent::m_regionFinishedText, &kLabel1Pos, &kPivotRight,
+        FeCountText(m_strip[3], m_regionGolds[sel], "%d/", this, &CB3GlobeComponent::m_regionGoldsText, &kLabel1Pos, &kPivotRight,
                     &g_feFade.m_white, krCountTextSize, 0.8f);
     }
     if (!m_strip[4]) {
@@ -280,7 +280,7 @@ bool CB3GlobeComponent::Prepare(int sel)
     }
     if (!m_strip[7]) {
         m_strip[7] = g_feFade.m_texDict.Alloc(parent, m_layer + 2);
-        FeCountText(m_strip[7], m_finished, "%d/", this, &CB3GlobeComponent::m_finishedText, &kLabel2Pos, &kPivotRight,
+        FeCountText(m_strip[7], m_finished, "%d/", this, &CB3GlobeComponent::m_goldsText, &kLabel2Pos, &kPivotRight,
                     &g_feFade.m_white, krCountTextSize, 0.8f);
     }
     if (!m_strip[8]) {
@@ -428,8 +428,8 @@ static __forceinline void TurnDoneStrip(CB3GlobeComponent *g)
         }
         if (g->m_strip[3]) {
             char text[6];               // enough: the count is at most 173
-            sprintf(text, "%d/", g->m_regionFinished[g->m_region]);
-            unsigned short *dst = g->m_regionFinishedText;
+            sprintf(text, "%d/", g->m_regionGolds[g->m_region]);
+            unsigned short *dst = g->m_regionGoldsText;
             Utf8ToUnicodeChecked(text, dst, 6);
             CVec2 scale(0.8f, 0.8f);
             g->m_strip[3]->SetupStyledTextB(0.0f, 0.0f, krCountTextSize, &kLabel1Pos, &kPivotRight, dst, &scale, 2, &g_feFade.m_white, g_graphicsManager.m_font);

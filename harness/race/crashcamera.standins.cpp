@@ -51,7 +51,7 @@ bool IsCameraInVehicle(const CVec4 &p, int v)
 }
 PIN_FUNC(IsCameraInVehicle);
 
-// 0x175570 KeyLookup: the real body, crashcamera.keylookup.cpp (g3; the pinned KeyLookupP / KeyLookup stand-ins are gone).
+// 0x175570 WalkLanesToFindPosition: the real body, crashcamera.keylookup.cpp (g3; the pinned KeyLookupP / WalkLanesToFindPosition stand-ins are gone).
 
 // 0x164080: decompiled in crashcamera.cpp (mvploop78).
 

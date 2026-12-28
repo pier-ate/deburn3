@@ -6,7 +6,7 @@
 
 #include "core/vec4.h"
 
-struct CRumbleHead
+struct CContactStore
 {
     int   m_count;                          // +0x0000 number of contacts
     char *m_triList;                          // +0x0004 = m_tris
@@ -14,9 +14,9 @@ struct CRumbleHead
     CVec4 m_tris[64][6];                // +0x0010 (0x60 bytes each)
     short m_ids[0x60];                  // +0x1810
 };
-typedef char CheckSize_CRumbleHead[sizeof(CRumbleHead) == 0x18D0 ? 1 : -1];
-extern CRumbleHead g_rumbleHead;        // 0x005A3AA0 (src/vehicle/vtcar.cpp)
-#define g_rumblePoolA ((char *)g_rumbleHead.m_tris)     // 0x005A3AB0
-#define g_rumblePoolB ((char *)g_rumbleHead.m_ids)      // 0x005A52B0
+typedef char CheckSize_CContactStore[sizeof(CContactStore) == 0x18D0 ? 1 : -1];
+extern CContactStore g_contactStore;        // 0x005A3AA0 (src/vehicle/vtcar.cpp)
+#define g_contactStoreTris ((char *)g_contactStore.m_tris)     // 0x005A3AB0
+#define g_contactStoreIds ((char *)g_contactStore.m_ids)      // 0x005A52B0
 
 #endif

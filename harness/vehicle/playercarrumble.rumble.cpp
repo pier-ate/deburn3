@@ -1,6 +1,6 @@
 // w43b: stand-ins for 0x117870 (PlayerCarUpdate): the rumble tuning variables it reads (.data in the game,
 // registered at run time: the escape array keeps them from being folded) and the wall gather 0x1AB820.
-#define OWN_g_envSlotValue            // (b6x) config/inobject_keep.txt
+#define OWN_g_nearRampKinds            // (b6x) config/inobject_keep.txt
 #define OWN_g_fe_5A3759
 #define OWN_g_hudShowIcon
 #define OWN_g_modeA

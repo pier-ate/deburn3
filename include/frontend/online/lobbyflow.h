@@ -29,6 +29,6 @@ struct CLobbyFlowState
 bool __stdcall PrepareGameCreatePage(void *screen, void *request);   // returns true
 bool __stdcall OpenOnlineGameOptions(void *request, void *screen, bool flag);   // returns true
 
-void LobbyFlowStartGame(int result);                             // 0x6DE20 (result EAX)
+void LobbyFlowBackToLobby(int result);                             // 0x6DE20 (result EAX)
 
 #endif

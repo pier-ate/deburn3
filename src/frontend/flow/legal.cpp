@@ -27,7 +27,7 @@
 #include "audio/musicplayer.h"
 
 // The number of the first film for a language (dutch, englis, french .. in the list of films in app/feloadtask.cpp).
-static __forceinline int NoticeStyle(int language)
+static __forceinline int LogoFilm(int language)
 {
     switch (language) {                // the order of the cases must stay
     case 10: return 1;
@@ -50,7 +50,7 @@ void CB3LogoVideosState::OnMessage(int msg, int a, int b, int c)
     case FLOW_MSG_ENTER: {
         m_secondPage = true;
         g_musicPlayer.SetMode(0);
-        g_screenMgr.m_playVideo.Show(0xF90, NoticeStyle(g_language), false, 1000.0f);
+        g_screenMgr.m_playVideo.Show(0xF90, LogoFilm(g_language), false, 1000.0f);
         break;
     }
     case FLOW_MSG_RESULT:

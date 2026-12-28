@@ -38,7 +38,7 @@ extern "C" void RwXbDrawWithState(int mode, int b, int a, int size) { g_sink = m
 PIN_FUNC(RwXbDrawWithState);
 void *volatile g_d3dEscape[] = { (void *)&D3DDevice_SetVertexShaderConstant4, g_graphicsManager.m_viewProjTransposed };
 
-void *volatile g_roadEscape[] = { &g_trafficSystem, g_roadSegs, g_pickupState, &g_raceState };
+void *volatile g_roadEscape[] = { &g_trafficSystem, g_roadSegs, g_trackDataTables, &g_raceState };
 
 extern "C" __declspec(dllexport) void HarnessEntry(int i)
 {

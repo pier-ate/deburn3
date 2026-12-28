@@ -347,7 +347,7 @@ enum { kMaxRacers = 6 };
 
 // One AI driver as raw storage (the polymorphic view is ai/aicar.h's CAIDriver, 0x2470 bytes).
 // The five live inside the race state (0x73F190 = 0x73A184 + 0x500C; the entity manager reaches
-// them as 0x60EA00 + 0x130790, counted by numRemote). Must be members of the same object as the counts (0x25850).
+// them as 0x60EA00 + 0x130790, counted by numAIDrivers). Must be members of the same object as the counts (0x25850).
 struct CAIDriverSlot
 {
     char pad0000[0x23F8];
@@ -375,7 +375,7 @@ struct CRaceState
     int      numActiveRacers;            // 0x20 (0x73A1A4) really all racers still in the race (0x24F10)
     CRacer  *racers[kMaxRacers];        // 0x24 (0x73A1A8)
     int      numLocal;                  // 0x3C (0x73A1C0) players on this console, in racerPool
-    int      numRemote;                 // 0x40 (0x73A1C4) computer drivers, in aiDrivers (not network players)
+    int      numAIDrivers;                 // 0x40 (0x73A1C4) computer drivers, in aiDrivers (not network players)
     int      numNet;                    // 0x44 (0x73A1C8) racers driven over the network (vehicle/surfaces.cpp CNetRacerSlot)
     char     pad48[0x4C - 0x48];
     CRacer   racerPool[2];              // 0x4C (0x73A1D0) indexed by local player

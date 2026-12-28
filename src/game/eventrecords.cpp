@@ -62,7 +62,7 @@ CRaceSetup *SetupTeamRace(CEventRequest *request);     // 0x5F7B0
 #define g_gameDataValue IN_OBJECT(g_world, 0x126b40, int *)  // 0x00735540
 #define g_gameDataKind IN_OBJECT(g_world, 0x126b3c, int *)  // 0x0073553C
 #define g_sharedTraffic IN_OBJECT(g_world, 0x126b4b, bool *)  // 0x0073554B
-#define g_raceOver IN_OBJECT(g_world, 0x144332, bool *)  // 0x00752D32
+#define g_replayRunning IN_OBJECT(g_world, 0x144332, bool *)  // 0x00752D32
 #define g_raceSetupPlayer IN_OBJECT(g_game, 0x2d0cb, char *)  // 0x004D426B
 
 // The team-crash rules objects for one and two players (game modes inside g_game).
@@ -98,9 +98,9 @@ enum { OFFLINE_SINGLE_RACE = 0, OFFLINE_LAP_ELIMINATION = 2, OFFLINE_ROAD_RAGE =
 extern char g_offlineEvents[14][9];     // 0x003EC978 (assets/main.cpp)
 extern char g_onlineEvents[12][9];      // 0x003EC9F8
 
-// The event list of the lap counter (g_game.lapCounter, 0x004D5270; track/lapcounter.h), whose numLaps[0] counts the events and numLaps[1] takes the
+// The event list of the lap counter (g_game.crashTournament, 0x004D5270; track/lapcounter.h), whose numLaps[0] counts the events and numLaps[1] takes the
 // request's car count here.
-struct CLapEvents
+struct CCrashTournamentEvents
 {
     char  pad00[0x08];
     CgsID events[5];                    // +0x08 (0x004D5278)
@@ -151,7 +151,7 @@ void CEventRequest::Start()
         break;
     }
     setup->ApplyCars(this);
-    g_raceOver = false;
+    g_replayRunning = false;
     m_state = 2;
     ChangeState(&g_menuFlow, kStateLoading, 0);
     ResetFrontEndRequest(&g_frontEndRequest);
@@ -626,8 +626,8 @@ CRaceSetup *SetupTeamCrash(CEventRequest *request)
     }
     SRaceSetupData *data = setup->Data();
     memset(data, 0, sizeof(*data));
-    CLapCounter *laps = &g_game.lapCounter;
-    CLapEvents *list = (CLapEvents *)laps;
+    CCrashTournamentTurn *laps = &g_game.crashTournament;
+    CCrashTournamentEvents *list = (CCrashTournamentEvents *)laps;
     for (int i = 0; i < request->NumEvents(); i++) {
         CgsID event = request->m_events[i];
         CgsID track = GetEventTrack(event);

@@ -643,7 +643,7 @@ void CMusicPlayer::Update()
     else
         allowStart = false;
     if (((mode != 4 && mode != 5 && mode != 6) || !p->m_streamObj2) && allowStart &&
-        g_game.input.StartPressed()) {
+        g_game.input.BlackButtonPressed()) {
         Restart();
         p->m_skipped = true;
     }
@@ -1359,7 +1359,7 @@ void __stdcall BuildEventDjBankPath(char *path)
     const char *name = 0;
     switch (kind) {
     case 0:
-        if (g_raceState.numRemote == 1) {
+        if (g_raceState.numAIDrivers == 1) {
             name = "djmfo";
         } else {
             CSessionRec *rec = ((CSessionView *)g_session)->m_rec;

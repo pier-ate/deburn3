@@ -612,7 +612,7 @@ bool AllGoalsDoneFor(int key);                          // 0x1D010 (key=ECX)
 // FUNCTION: 0x0001bdb0
 // The next cup after `cup` whose goals are done but which still has fewer than five car goals
 // done in the copy (-1 = none). The second argument is unused.
-int __fastcall NextOpenCup(int cup, int unusedEdx, int unusedStack)
+int __fastcall FindNewTargetGroup(int cup, int unusedEdx, int unusedStack)
 {
     CONV_STACK(unusedStack);
     for (cup++; cup < 4; cup++) {
@@ -772,7 +772,7 @@ void LockEverything(SProfileRecord *record)
 
 // ---- what ApplyProfile unlocks ----
 
-static inline int VehicleSlot(CgsID id)
+static inline int CrashEventSlot(CgsID id)
 {
     for (int i = 0; i < kNumCrashEventIds; i++)
         if (g_crashEventIds[i] == id)
@@ -844,7 +844,7 @@ void __stdcall EvaluateChallengeUnlocking(SProfileRecord *r)
                                 level = 0;
                                 int ev2 = FindEvent(id);
                                 if (ev2 == -1) {
-                                    int v2 = VehicleSlot(id);
+                                    int v2 = CrashEventSlot(id);
                                     if (v2 != -1)
                                         level = r->crashMedal[v2];
                                 } else {
@@ -901,7 +901,7 @@ void __stdcall EvaluateChallengeUnlocking(SProfileRecord *r)
             cls = &group->groups[c];
             for (i = 0; i < cls->numChallenges; i++) {
                 e = &cls->challenges[i];
-                int v = VehicleSlot(e->stages->id);
+                int v = CrashEventSlot(e->stages->id);
                 if (v == -1)
                     continue;
                 if (e->flags & 0x1C00)
@@ -936,7 +936,7 @@ void __stdcall EvaluateChallengeUnlocking(SProfileRecord *r)
                                 level = 0;
                                 int ev2 = FindEvent(id);
                                 if (ev2 == -1) {
-                                    int v2 = VehicleSlot(id);
+                                    int v2 = CrashEventSlot(id);
                                     if (v2 != -1)
                                         level = r->crashMedal[v2];
                                 } else {
@@ -966,7 +966,7 @@ void __stdcall EvaluateChallengeUnlocking(SProfileRecord *r)
                     flags = e->flags;
                     result = true;
                     for (int j = 0; j < i; j++) {
-                        int v2 = VehicleSlot(cls->challenges[j].stages->id);
+                        int v2 = CrashEventSlot(cls->challenges[j].stages->id);
                         if (v2 == -1)
                             continue;
                         level = r->crashMedal[v2];
@@ -1502,7 +1502,7 @@ void __stdcall EvaluateMedals(SProfileRecord *r)
             CChallengeGroup *cls = &group->groups[c];
             for (i = 0; i < cls->numChallenges; i++) {
                 CChallengeInfo *e = &cls->challenges[i];
-                int v = VehicleSlot(e->stages->id);
+                int v = CrashEventSlot(e->stages->id);
                 if (v == -1)
                     continue;
                 int t = TrackIndexOf(e->stages->track);

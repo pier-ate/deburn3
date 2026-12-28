@@ -223,7 +223,7 @@ void CMenuScreen::Reset()
     m_titleId = 0x128;
     for (int i = 0; i < 10; i++) {
         m_textIds[i] = 0x128;
-        m_alwaysEnabled[i] = true;
+        m_alwaysDisabled[i] = true;
         m_multiOnly[i] = false;
     }
     m_singlePad = false;
@@ -238,9 +238,9 @@ bool CB3MultiplayerModeSelectPage::Activate()
     return true;
 }
 // 0x6B920 (CB3PostEventState::OnMessage) callees.
-// h18c: g_flowMessage escapes as well (0x6BC40), as in the whole-program link; g_language must not (h19c).
-void *volatile g_escOnMsg[] = { &g_onlineStage, &g_raceOver,
-                                &g_flowMessage };
+// h18c: g_flowFilm escapes as well (0x6BC40), as in the whole-program link; g_language must not (h19c).
+void *volatile g_escOnMsg[] = { &g_onlineStage, &g_replayRunning,
+                                &g_flowFilm };
 CB3PostEventState g_state240;
 CB3PreEventVideosState g_state4B8;
 // 0x172F0: this=EAX, one stack arg (ret 4).

@@ -267,9 +267,9 @@ bool IsBonusEvent(unsigned __int64 id); // 0x001585A0 (cdecl)
 // g_frameTime / g_worldTime: include/debug/entitymgr.h (the 0x60EA00 object).
 // The setting "Crash mode impact time" is automatic: slow motion without holding the button (the name is wrong).
 #ifndef OWN_g_hudShowIcon
-#define g_hudShowIcon IN_OBJECT(g_game, 0x703c, bool *)  // 0x004AE1DC
+#define g_autoImpactTime IN_OBJECT(g_game, 0x703c, bool *)  // 0x004AE1DC
 #else
-extern bool g_hudShowIcon;  // 0x004AE1DC
+extern bool g_autoImpactTime;  // 0x004AE1DC
 #endif
 
 // Localised strings: g_textBank->strings[id] (include/core/textbank.h).

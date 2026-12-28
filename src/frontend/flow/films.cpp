@@ -34,12 +34,12 @@
 #include "frontend/widgetmgr.h"
 #include "frontend/flowscreens.h"
 
-struct SClassMenu;
-bool PrepareVideosPage(SClassMenu *screen);            // 0x7B970 (filmmenu.cpp)
+struct SFilmMenu;
+bool PrepareVideosPage(SFilmMenu *screen);            // 0x7B970 (filmmenu.cpp)
 extern const float krIntroMovieSeconds;                 // 0x0056B0F4 (510 frames; screens/moviescreen.cpp)
 
 #define MOVIESCREEN     (&g_screenMgr.m_movie)
-#define CLASSMENU       (reinterpret_cast<SClassMenu *>(&g_screenMgr.m_myBurnoutExtras))     // 0x55A328
+#define FILMMENU       (reinterpret_cast<SFilmMenu *>(&g_screenMgr.m_myBurnoutExtras))     // 0x55A328
 
 // Restarts the full-screen fader (g_widgetMgr.m_background) in `style` on its two heap layers: the block every
 // movie/notice screen opens with (see screens notice.cpp).
@@ -153,7 +153,7 @@ void CB3MyBurnoutExtrasState::OnMessage(int msg, int a, int b, int c)
     case FLOW_MSG_ENTER:
         g_screenMgr.m_myBurnoutExtras.m_result = 0;
 Menu:
-        PrepareVideosPage(CLASSMENU);
+        PrepareVideosPage(FILMMENU);
         s->m_done = 0;
         break;
     }

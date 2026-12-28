@@ -354,7 +354,7 @@ CB3OnlineGameCreateState g_state1A8;
 extern "C" __declspec(dllexport) void HarnessEntry(int result)
 {
     g_state.ApplyResult(result);
-    LobbyFlowStartGame(result);
+    LobbyFlowBackToLobby(result);
     g_state.JoinResult(result);
     g_state.ApplyHostResult(result);
     g_state.HandleResult(result);

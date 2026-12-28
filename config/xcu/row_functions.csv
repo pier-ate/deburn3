@@ -55,7 +55,7 @@ row,first_va,last_va,n_funcs,start,start_p,row_p,evidence,why,classes,present,ps
 53,0x02C640,0x02C640,1,low,0.59,0.55,,no call or data joins the two sides,,track/roaddebug.cpp:1,,,src/track/roaddebug.cpp
 54,0x02D270,0x02D7A0,15,medium,0.60,0.44,,another vtable class (0x3A962C),0x3A962C,track/gamedata.cpp:15,,,src/track/gamedata.cpp
 55,0x02D7B0,0x02DB60,6,high,0.93,0.45,,another vtable class (0x3AA0F8),0x3AA0F8,track/tournament.cpp:6,,,src/track/tournament.cpp
-56,0x02DD30,0x02DD30,1,medium,0.60,0.51,,another class,CLapCounter,track/lastlap.cpp:1,,,src/track/lastlap.cpp
+56,0x02DD30,0x02DD30,1,medium,0.60,0.51,,another class,CCrashTournamentTurn,track/lastlap.cpp:1,,,src/track/lastlap.cpp
 57,0x02DD80,0x02DDF0,3,high,0.94,0.55,,header-inline copies start,CTexDict,track/vec2subtract.cpp:1 track/vec2multiply.cpp:1 track/texdict.cpp:1,,,src/track/vec2subtract.cpp
 58,0x02DE40,0x02EB50,5,low,0.57,0.97,B22,no call or data joins the two sides,CB3EATraxDisplay,render/eatrax.cpp:5,,,src/render/eatrax.cpp
 59,0x02EBE0,0x02FFE0,10,low,0.24,0.73,T2,,CGraphicsManager,render/viewsetup.cpp:10,,,src/render/viewsetup.cpp
@@ -471,14 +471,14 @@ row,first_va,last_va,n_funcs,start,start_p,row_p,evidence,why,classes,present,ps
 469,0x1706A0,0x1716D0,13,low,0.51,0.42,,another vtable class (0x3B1204),0x3B1204,ai/b3aicar.cpp:13,B3AICar.cpp,high,src/ai/b3aicar.cpp
 470,0x1717B0,0x171880,2,low,0.27,0.41,,,,ai/aigaps.cpp:2,,,src/ai/aigaps.cpp
 471,0x1718A0,0x173690,15,low,0.28,0.81,B1,,CB3AIDriver,ai/b3aidriver.cpp:15,B3AIDriver.cpp,high,src/ai/b3aidriver.cpp
-472,0x173790,0x174680,12,low,0.53,0.50,,another class,CKeyHandle CRoadTrack CAILaneView CRoadSeg,ai/ailane.cpp:12,,,src/ai/ailane.cpp
+472,0x173790,0x174680,12,low,0.53,0.50,,another class,CRoadSegView CRoadTrack CAILaneView CRoadSeg,ai/ailane.cpp:12,,,src/ai/ailane.cpp
 473,0x1746F0,0x179760,57,low,0.22,0.68,W8,another class,CRoadSeg CAILaneView CAIPlanner CAIPlannerPath CAIPathState CRoadTrack,ai/aiplanner.cpp:56 ai/aiplannerreset.cpp:1,,,src/ai/aiplanner.cpp
 474,0x1797F0,0x179FD0,4,high,0.92,0.98,W2,another class,CBoostBar,score/boostfx.cpp:4,,,src/score/boostfx.cpp
 475,0x17A0F0,0x17A5B0,6,high,0.90,0.90,T1,,CBoostBar,score/boostbar.cpp:6,,,src/score/boostbar.cpp
 476,0x17A6B0,0x17C0A0,20,medium,0.71,0.80,T2,no call or data joins the two sides,CFxSlot SFxObj,fx/crashrecorder.cpp:20,,,src/fx/crashrecorder.cpp
-477,0x17C0F0,0x17CBB0,4,low,0.44,0.94,W8,no call or data joins the two sides,CEnvSlot CModelFx1,fx/crashpickups.cpp:4,,,src/fx/crashpickups.cpp
+477,0x17C0F0,0x17CBB0,4,low,0.44,0.94,W8,no call or data joins the two sides,CB3CrashPickup CModelFx1,fx/crashpickups.cpp:4,,,src/fx/crashpickups.cpp
 478,,,0,,,,,no function found: constants only or inlined,,,,,
-479,0x17CE70,0x17D1F0,3,medium,0.86,0.59,W1,another class,CEnvChannel CModelFx2,fx/roadboxes.cpp:3,,,src/fx/roadboxes.cpp
+479,0x17CE70,0x17D1F0,3,medium,0.86,0.59,W1,another class,CB3CrashRamp CModelFx2,fx/roadboxes.cpp:3,,,src/fx/roadboxes.cpp
 480,0x17D790,0x17E0C0,14,low,0.40,0.74,,another vtable class (0x3B122C),0x3B122C CBreakerState,fx/crashcount.cpp:14,,,src/fx/crashcount.cpp
 481,0x17E100,0x188720,58,low,0.33,0.95,B10 T9 W7,no call or data joins the two sides,CRacerTags CB3EffectsManager SFxCrashCarEx SFxHitCar,fx/crashtags.cpp:4 physics/corona.cpp:53 render/lensflare.cpp:1,,,src/physics/corona.cpp
 482,0x188750,0x188750,1,low,0.53,0.62,,no call or data joins the two sides,CScreenFade,world/environment.cpp:1,,,src/world/world_r482.cpp

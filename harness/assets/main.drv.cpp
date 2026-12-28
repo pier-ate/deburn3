@@ -44,7 +44,7 @@ bool CB3Game::LoadStep() { CONV_STACK_THIS(); ALIGN_NEED(); g_entryFp(); return 
 void CB3Game::Update() { CONV_STACK_THIS(); ALIGN_NEED(); g_entryFp(); g_entrySink = ((int *)this)[1]; }
 // this=EDI (used twice after a call, never written).
 volatile int g_entryLoop;
-void CB3Game::ShutdownRace() { int n = g_entryLoop; g_entryFp(); g_entrySink = ((int *)this)[2] + n; g_entryFp(); g_entrySink = ((int *)this)[3] + n; }
+void CB3Game::ShutDownGame() { int n = g_entryLoop; g_entryFp(); g_entrySink = ((int *)this)[2] + n; g_entryFp(); g_entrySink = ((int *)this)[3] + n; }
 void CNetSession::Release() { int n = g_entryLoop; g_entryFp(); g_entrySink = ((int *)this)[0] + n; g_entryFp(); g_entrySink = ((int *)this)[1] + n; }
 
 // 0x135500: this=EAX, returns AL.

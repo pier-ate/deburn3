@@ -355,7 +355,7 @@ void CB3CrashAftermathPage::QueueRows()
         Arg(this)[queue->count] = 0;
         Value(this)[queue->count] = 0;
         queue->count++;
-        QueueTakedownRows(anyFlag8);
+        QueueMultiplierRows(anyFlag8);
         Kind(this)[queue->count] = 2;
         Arg(this)[queue->count] = 0;
         Value(this)[queue->count] = 0;
@@ -498,11 +498,11 @@ static __forceinline void SetRowAll(void *s, unsigned char a, int start, int kin
     Value(s)[a + start] = value;
 }
 
-// FUNCTION: 0x00073490 ?QueueTakedownRows@CB3CrashAftermathPage@@QAEX_N@Z
+// FUNCTION: 0x00073490 ?QueueMultiplierRows@CB3CrashAftermathPage@@QAEX_N@Z
 // Queues the takedown rows (flags 1/2/4 of each player's racer, swapped when `flag`), then the rows
 // that name the winning combinations (kinds 0xB, 3, 0xC, 0xD).
 // The equal SetRowArg calls in both arms of the split-screen test must stay.
-void CB3CrashAftermathPage::QueueTakedownRows(bool flag)
+void CB3CrashAftermathPage::QueueMultiplierRows(bool flag)
 {
     CRowQueue *q = Q(this);
     int players, rowKind;

@@ -234,7 +234,7 @@ void CB3OfflineRoadRageLogic::Update()
     }
     for (int i = 0; i < g_raceState.numRacers; i++)
         ScoreUpdate(&g_raceState.racers[i]->progress);
-    for (int i = 0; i < g_raceState.numRemote; i++) {
+    for (int i = 0; i < g_raceState.numAIDrivers; i++) {
         CAIDriverSlot *driver = &g_raceState.aiDrivers[i];
         if (g_raceState.pointToPoint && driver->Racer()->progress.slice >= g_raceState.numSplits - 20 &&
             driver->Racer()->progress.active) {
@@ -250,7 +250,7 @@ void CB3OfflineRoadRageLogic::Update()
 // seconds); one that has not started yet is put in front of the player once its staggered start time passes.
 void CB3OfflineRoadRageLogic::UpdatePlayingState()
 {
-    for (int i = 0; i < g_raceState.numRemote; i++) {
+    for (int i = 0; i < g_raceState.numAIDrivers; i++) {
         CRacer *racer = (CRacer *)&g_raceState.aiDrivers[i];
         CCarEntity **pcar = &racer->progress.car;
         if (!racer->progress.crashing) {
@@ -328,7 +328,7 @@ void CB3OfflineRoadRageLogic::OnPreCrashReset(CCarEntity *car)
         char &flag = m_lockedBoostTakedown[racer->progress.playerIndex];
         if (flag) {
             flag = 0;
-            for (int i = 0; i < g_raceState.numRemote; i++)
+            for (int i = 0; i < g_raceState.numAIDrivers; i++)
                 g_raceState.aiDrivers[i].difficultyType = 2;
         }
     }

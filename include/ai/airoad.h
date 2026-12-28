@@ -39,7 +39,7 @@ struct CRoadTrack
 };
 
 struct CAIPlanner;
-struct CKeyCtx;
+struct CWorldPos;
 struct CRacer;
 // A stretch of road with one lane. Positions on it are node numbers.
 struct CRoadSeg
@@ -72,12 +72,12 @@ struct CRoadSeg
     float     LateralOffset(CVec4 *pos, unsigned short node);       // 0x174AF0 (this=EAX, pos and node on the stack; ret 8; result XMM0)
     int       LanesAreSideBySide(unsigned short from, CAIPlanner *pl, unsigned short to);  // 0x178310 (this=ECX, from=EDX; pl, to on the stack; ret 8)
     // 0x174050 (ai/ailane): node=ECX, this=EDX, ctx on the stack (ret 4); mask of the lane edges the position ctx (a CVec4)
-    // is beyond. "Key" here and in KeyLookup is a node of the road.
+    // is beyond. "Key" here and in WalkLanesToFindPosition is a node of the road.
     // Must stay a member without a calling convention: the callers set up node before this.
-    unsigned  KeyNodeFlags(unsigned short node, CKeyCtx *ctx);
+    unsigned  OutsideFlags(unsigned short node, CWorldPos *ctx);
     // 0x18E2F0 (vehiclemodel): node=ECX, this=EDX, self/flag/outSeg/outNode on the stack (ret 0x10); the
     // first free node past `node` (link 1 when !flag, link 0 when set). Must stay a member without a calling
-    // convention, like KeyNodeFlags, and node must be an int: as an unsigned short it goes on the stack.
+    // convention, like OutsideFlags, and node must be an int: as an unsigned short it goes on the stack.
     bool      FindFreeRoadNode(int node, CRacer *self, bool flag, CRoadSeg **outSeg,
                                unsigned short *outNode);
 };
@@ -129,7 +129,7 @@ int CompareSortEntries(const CAISortEntry *a, const CAISortEntry *b);   // 0x172
 // The two edges of a lane at a node, as indices into the point table.
 struct CAILaneLink { unsigned short m_a, m_b; };            // 4 bytes
 struct CAILaneLinks { CAILaneLink *m_links; };
-// A road segment (CRoadSeg) whose links index the point table g_pickupState[4] (a CVec4 array).
+// A road segment (CRoadSeg) whose links index the point table g_trackDataTables[4] (a CVec4 array).
 struct CAILaneView
 {
     unsigned char m_id;                 // +0x00
@@ -160,8 +160,8 @@ bool CAIPathReset(CAIPathState *p, int v);
 
 
 // 0x1756E0 (ai/aiplanner): seg=EDX, idx and ctx on the stack (ret 8), ECX unused; walks the road to the node nearest ctx.
-struct CKeyCtx;
-CRoadSeg * __fastcall KeyLookupSeg(int unused, CRoadSeg *seg, unsigned short *idx, CKeyCtx *ctx);
+struct CWorldPos;
+CRoadSeg * __fastcall WalkDrivableLanesToFindPosition(int unused, CRoadSeg *seg, unsigned short *idx, CWorldPos *ctx);
 
 
 // 0x173CB0 (ai/aiplanner, CB3AILane::FindClosestDriveableAILaneSegment): four stack args (cdecl). Finds the road

@@ -451,7 +451,7 @@ bool ExpandPointSprites(const gfx::DrawCall &src, uint32_t count, const uint16_t
 // wide. HUD_CENTRED squeezes them by 3/4 about x = 320 (an unstretched 4:3 area in the middle of the 16:9 picture),
 // HUD_EDGES is the same squeeze plus wider HUD view rectangles (port/hud/hudlayout.cpp), which put the race HUD's
 // corner widgets at the 16:9 edges. Which draws: screen-space draws into the back buffer, i.e. the 2D library's vertex
-// program (batch2d.cpp Present2D: screen x = v0.x + c[191].x) and XYZRHW vertices. Within a draw each primitive
+// program (batch2d.cpp Set2DRenderStates: screen x = v0.x + c[191].x) and XYZRHW vertices. Within a draw each primitive
 // (a quad, a triangle pair, a strip between degenerate joins) is placed on its own: one that spans the whole 0..640
 // width is a full-screen layer (fades, flashes, letterbox bars, movie and menu backgrounds) and keeps the full width;
 // the rest is moved on the CPU (x' = 3/4 x + 80; with Widescreen Fill x' = s x + 320 (1 - s), s = (4/3) / aspect,

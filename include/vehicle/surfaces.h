@@ -123,16 +123,16 @@ struct CCrashObj
     char          pad04[0x210 - 0x04];
     char          m_crashed;                // +0x210 nonzero = not stealable
     char          pad211[0x220 - 0x211];
-    unsigned     *m_cueFlags;                // +0x220 the cue handle it owns
+    unsigned     *m_prop;                // +0x220 the cue handle it owns
     float         m_endTime;                // +0x224 age (smaller = steal first)
     char          pad228[0x780 - 0x228];
     // 0x0011A020 (this=EAX, model=EDI, vec=EBX, cue on the stack, ret 4).
     bool Init(const CMatrix *model, const float *vec, unsigned *cue);   // returns true
 };
 // The cue table: the count at +0x00, the handles from +0x10. Must stay one object. It lies inside the 0x737674 g_crashPropTable (debug/entitymgr.h: +0xC looseCount,
-// +0x1C loose[]; the +0x06/+0x08/+0x0C bytes are surfaces.cpp's g_cueRows / g_cueCounts / g_cueRecs).
-struct SCueTable { int count; char pad04[12]; unsigned cues[16]; };
-#define g_crashCueTable IN_OBJECT(g_world, 0x128c80, SCueTable *)  // 0x00737680 (the handles at 0x737690)
+// +0x1C loose[]; the +0x06/+0x08/+0x0C bytes are surfaces.cpp's g_numPropTypes / g_propCounts / g_propLists).
+struct SLoosePropTable { int count; char pad04[12]; unsigned cues[16]; };
+#define g_loosePropTable IN_OBJECT(g_world, 0x128c80, SLoosePropTable *)  // 0x00737680 (the handles at 0x737690)
 
 // The slot as 0x114730 fills it in: the kind (6), the pool index, the model/vector of the effect and its object.
 struct CCrashSlot6

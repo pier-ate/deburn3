@@ -51,8 +51,8 @@ PFN_1871E0 volatile harness_pin_1871E0 = &CB3EffectsManager::DrawBoostFlameGlow;
 // 0x1871E0 (this=ECX, car on the stack, ret 4): the stand-in is gone, src/physics/corona.cpp has the real draft (p566).
 void __stdcall FxUpdateContacts(CB3EffectsManager *fx);                  // 0x1839E0 (fx=EBX and on the stack, ret 4)
 // 0x185360: the real draft is in src/physics/corona.cpp since p570 (the p551 stand-in is gone).
-struct SFxHitSlot { signed char type; char dead; char pad02[0x0A]; CCueCar *car; char pad10[0x20]; };
-struct SFxCueSlot { char pad00[0x24]; SFxHitSlot *a; SFxHitSlot *b; bool live; char pad2D[3]; };
+struct SFxHitSlot { signed char type; char dead; char pad02[0x0A]; CCollidingBody *car; char pad10[0x20]; };
+struct SFxCollidingPair { char pad00[0x24]; SFxHitSlot *a; SFxHitSlot *b; bool live; char pad2D[3]; };
 // 0x3C2A0, 0x3C790: no arguments.
 void BeginShapeParticleDraw() { g_s3 = 1; g_fp(); }
 void EndShapeParticleDraw() { g_s3 = 2; g_fp(); }
@@ -287,9 +287,9 @@ static void CallBurst(const CVec4 *d, const CVec4 *p, const CVec4 *v, float rate
 static void CallConstruct();
 // 0x183b4c: push ebx; mov ebx,[esp+0x1c]; call (fx=EBX, car on the stack).  0x183a16: push cue; push fx.
 static __declspec(noinline) void CallHitSparks(SCarBody *car) { FxScrapeSparks(&g_effectsManager, car); }
-static __declspec(noinline) void CallHitContact(CTrackCue *cue) { FxHitContact(&g_effectsManager, cue); }
+static __declspec(noinline) void CallHitContact(CCollidingPair *cue) { FxHitContact(&g_effectsManager, cue); }
 // 0x183ab5-ish: the type-4 hit slot case: push car; fx=EBX.
-static __declspec(noinline) void CallCar186030(CCueCar *car) { FxSlidingCar(&g_effectsManager, car); }
+static __declspec(noinline) void CallCar186030(CCollidingBody *car) { FxSlidingCar(&g_effectsManager, car); }
 // 0x183b8e: lea ecx,[esi-9] (req); push fx.
 SFxBurstReq g_burstReq;
 static __declspec(noinline) void CallBurst186E70(SFxBurstRec *rec, int slot)
@@ -303,9 +303,9 @@ extern "C" __declspec(dllexport) void HarnessEntry(SFxTimer *t, CRacer *car, int
     CallConstruct();
     CallBurst186E70((SFxBurstRec *)a, arg);
     CallHitSparks((SCarBody *)hc);
-    CallHitContact((CTrackCue *)a);
+    CallHitContact((CCollidingPair *)a);
     FxUpdateContacts(&g_effectsManager);                 // 0x1aa8cf: push 0x5a9a00 (fx on the stack and in EBX)
-    CallCar186030((CCueCar *)hc);
+    CallCar186030((CCollidingBody *)hc);
     CallHit183EF0((const SFxHitSrcB *)a, hc, (SCarBody *)e);
     // FxHitEffects: its one call site is FxHitContact's (0x183cc1: eax = src, ecx = car, push e; push fx).
     // esc248: no driver call (a second call site changed LTCG's choice of registers; ddc).

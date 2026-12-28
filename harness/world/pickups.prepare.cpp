@@ -92,7 +92,7 @@ CTexture *CTexDict::Find(const char *name)
 }
 
 // 0x17CE70: this=EAX, rec=ECX; realigns its frame.
-bool CEnvChannel::Setup(const char *rec)
+bool CB3CrashRamp::Setup(const char *rec)
 {
     ALIGN_NEED();
     *(const char *volatile *)&m_rec = rec;

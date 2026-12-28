@@ -57,7 +57,7 @@ int g_aiCarSoundMonitorId = -1;                           // 0x003EC068 reset to
 
 // FUNCTION: 0x00134ed0
 // The first two wheels take the front value, the rest the rear one.
-void SetTrafficAudioParams(CTrafficAudioCar *car, const CTrafficAudioParams *params)
+void SetTrafficMassAndSuspension(CTrafficBodyView *car, const CTrafficModelStats *params)
 {
     car->m_model = params->m_model;
     car->m_front[3] = params->m_front[3];

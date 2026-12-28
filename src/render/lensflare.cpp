@@ -636,7 +636,7 @@ void BeginTrailParticles(int view, bool sparksOn)
         g_trailCamHist[view][0].row[2].v = c2;
         g_trailCamHist[view][0].row[3].v = c3;
         g_trailCamHist[view][0].time = now;
-        if (!g_worldRunning || !g_paused) {
+        if (!g_worldRunning || !g_gameRunning) {
             float half = dt * 0.5f;
             for (int i = 1; i < 18; i++)
                 g_trailCamHist[view][i].time -= half;

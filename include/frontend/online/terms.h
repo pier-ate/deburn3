@@ -21,7 +21,7 @@ public:
     void Release();                       // the vtable slot holds 0xA57A0, FreeBuffers itself
     void PollNewsQuestion();                  // 0xA5E30 (this ESI)
     void AskShareInfo();           // 0xA5E70 (this EAX)
-    void ShowLoadFailedPrompt();        // 0xA5D80 (this EAX): really asks the first question (news from EA)
+    void AskNews();        // 0xA5D80 (this EAX): really asks the first question (news from EA)
     void PollDone();                    // 0xA60C0
     void FreeBuffers();                 // 0xA57A0 (this ECX)
     void HandleLobbyStatus();           // 0xA6030 (this EAX): lobby ready -> start the download / connect the buddy client

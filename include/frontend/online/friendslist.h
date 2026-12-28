@@ -16,23 +16,23 @@ public:
     void AddEntry(int textId, int value, bool enabled);
     void EnterBrowse();                 // 0x95430 (this EAX): state 2, re-opens the list widgets
     void CloseBusyDialog();             // 0x92E70 (this ESI): states 7 and 9
-    void PollDialog4();                 // 0x93890 (this on the stack, ret 4): state 4
-    void PollDialog19();                // also 0x93890: state 0x13, does the same
-    void PollPageInput();               // 0x938C0 (this on the stack, ret 4): page list navigation
-    void PollDialog8();                 // 0x93AF0 (this on the stack, ret 4): state 8
-    void PollDialog10();                // 0x93B60 (this on the stack, ret 4): state 0xA, the typed-name check and the page keys
-    void PollDialog14();                // 0x95EE0 (this on the stack, ret 4): state 0x14
+    void PollJoinMessage();                 // 0x93890 (this on the stack, ret 4): state 4
+    void PollFriendRequestMessage();                // also 0x93890: state 0x13, does the same
+    void PollMessageKeyboard();               // 0x938C0 (this on the stack, ret 4): page list navigation
+    void PollMailSent();                 // 0x93AF0 (this on the stack, ret 4): state 8
+    void PollFriendSearch();                // 0x93B60 (this on the stack, ret 4): state 0xA, the typed-name check and the page keys
+    void PollInsertDisc();                // 0x95EE0 (this on the stack, ret 4): state 0x14
     void PollBrowseInput();             // 0x931B0 (this EDI): the browse list's accept / back / up / down keys
-    void PollBlockPrompt();             // 0x94690 (this EBX): state 14: about a player we asked to be a friend; yes sends answer 2
-    void PollInvitePrompt0();           // 0x94860 (this EBX): state 15: answers 0 to a player who asked us to be a friend
-    void PollInvitePrompt1();           // 0x94A30 (this EBX): state 16: answers 1
-    void PollUninvitePrompt();          // 0x944B0 (this on the stack, ret 4): state 13: "unmute this player?"
-    void PollMarkPrompt();              // 0x942B0 (this on the stack, ret 4): state 12: "mute this player?"
-    void PollInvitePrompt2();           // 0x94C00 (this EBX): state 17: answers 3
+    void PollRevokePrompt();             // 0x94690 (this EBX): state 14: about a player we asked to be a friend; yes sends answer 2
+    void PollAcceptPrompt();           // 0x94860 (this EBX): state 15: answers 0 to a player who asked us to be a friend
+    void PollRejectPrompt();           // 0x94A30 (this EBX): state 16: answers 1
+    void PollUnmutePrompt();          // 0x944B0 (this on the stack, ret 4): state 13: "unmute this player?"
+    void PollMutePrompt();              // 0x942B0 (this on the stack, ret 4): state 12: "mute this player?"
+    void PollBlockPrompt();           // 0x94C00 (this EBX): state 17: answers 3
     void RunMenuEntry();                  // 0x932B0 (this EAX): the accept action
     void PollNameEntry();               // 0x92B30 (this EAX): states 6, 7 and 9: the typed name is confirmed / sent
     void PollRosterList();              // 0x92EA0 (this EBX): the roster list's accept / back / pad keys
-    void PollBuddyPrompt();             // 0x93F40 (this on the stack, ret 4): the buddy action prompts (m_pad0f0 = sub state)
+    void PollRemovePrompt();             // 0x93F40 (this on the stack, ret 4): the buddy action prompts (m_pad0f0 = sub state)
     void BuildFriendMenu(bool arg);          // 0x95510 (this EAX, arg on the stack, ret 4): rebuilds the roster action list for m_name
     int  &SubState() { return m_pad0f0; }
 

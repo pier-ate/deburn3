@@ -32,7 +32,7 @@
 
 #include "track/racetasks.h"            // CB3TurnBasedCrashChallenge
 
-#define g_raceOver IN_OBJECT(g_world, 0x144332, bool *)  // 0x00752D32
+#define g_replayRunning IN_OBJECT(g_world, 0x144332, bool *)  // 0x00752D32
 #define g_tourEvent IN_OBJECT(g_eventRequest, 0x140, CgsID *)  // 0x00463C30
 #define g_tourTrack IN_OBJECT(g_eventRequest, 0xe8, CgsID *)  // 0x00463BD8
 #define g_tourPairs IN_OBJECT(g_eventRequest, 0x174, bool *)  // 0x00463C64
@@ -197,5 +197,5 @@ void CB3TurnBasedCrashChallenge::LoadRace()
     }
     ChangeState(&g_menuFlow, kStateLoading, 0);
     g_game.state = 8;
-    g_raceOver = false;
+    g_replayRunning = false;
 }

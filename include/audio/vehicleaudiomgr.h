@@ -399,7 +399,7 @@ extern float g_vehicleSoundLayerMin;            // 0x003EC0D8
 
 // The set-up of a traffic car's sounds (0x134ED0): the car, its wheels, and a 0xB0-byte record of its model from the
 // table at 0x00479560. Called by the traffic code (0x120D9B).
-struct CTrafficAudioParams
+struct CTrafficModelStats
 {
     char  m_pad0[0x88];
     int   m_model;                                  // +0x88
@@ -414,7 +414,7 @@ struct CTrafficWheel
     char  m_pad[0xC0 - 4];
 };
 
-struct CTrafficAudioCar
+struct CTrafficBodyView
 {
     char          m_pad0[0x1F0];
     int           m_model;                          // +0x1F0
@@ -427,6 +427,6 @@ struct CTrafficAudioCar
     char          m_numWheels;                      // +0x1169
 };
 
-void SetTrafficAudioParams(CTrafficAudioCar *car, const CTrafficAudioParams *params);
+void SetTrafficMassAndSuspension(CTrafficBodyView *car, const CTrafficModelStats *params);
 
 #endif

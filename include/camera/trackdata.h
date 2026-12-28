@@ -1,5 +1,5 @@
 // The road as the AI and the race positions use it: a block of the event's data. CB3GameData::Prepare (0x18B250) loads it, has
-// CTrackData::Relocate (0x158DE0) turn its offsets into pointers and copies those to the world object, where g_pickupState
+// CTrackData::Relocate (0x158DE0) turn its offsets into pointers and copies those to the world object, where g_trackDataTables
 // (0x73A164, world/worldenv.h) and SEntityLayout's members from m_trackData on name them.
 #ifndef CAMERA_TRACKDATA_H
 #define CAMERA_TRACKDATA_H

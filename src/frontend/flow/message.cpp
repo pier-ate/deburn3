@@ -26,7 +26,7 @@
 #include "audio/musicplayer.h"
 
 // FUNCTION: 0x00069b90
-// State at g_menuFlow+0x490: plays the film that g_flowMessage names (screens/notice.cpp), then returns to the state that
+// State at g_menuFlow+0x490: plays the film that g_flowFilm names (screens/notice.cpp), then returns to the state that
 // entered it.
 void CB3MyBurnoutVideosState::OnMessage(int msg, int a, int b, int c)
 {
@@ -38,7 +38,7 @@ void CB3MyBurnoutVideosState::OnMessage(int msg, int a, int b, int c)
     case FLOW_MSG_ENTER:
         m_returnId = ((CState *)b)->m_id;
         g_musicPlayer.SetMode(3);
-        g_screenMgr.m_playVideo.Show(g_flowMessage.textId, g_flowMessage.style, 1, g_flowMessage.value);
+        g_screenMgr.m_playVideo.Show(g_flowFilm.textId, g_flowFilm.style, 1, g_flowFilm.value);
         break;
 
     case FLOW_MSG_RESULT:

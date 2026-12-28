@@ -325,15 +325,15 @@ void FillCrashPartyResults(CFrontEndRequest *block)
         block->m_roundOver = true;
         block->m_moreRounds = block->m_round < total;
     } else {
-        if (g_game.lapCounter.IsOnLastLap()) {
+        if (g_game.crashTournament.IsLastTurn()) {
             block->m_roundOver = true;
-            block->m_moreRounds = g_game.lapCounter.lap[0] + 1 < g_game.lapCounter.numLaps[0];
+            block->m_moreRounds = g_game.crashTournament.lap[0] + 1 < g_game.crashTournament.numLaps[0];
         } else {
             block->m_moreRounds = true;
         }
-        block->m_round = g_game.lapCounter.lap[0] + 1;
-        block->m_numRounds = g_game.lapCounter.numLaps[0];
-        block->m_player = g_game.lapCounter.lap[1];
+        block->m_round = g_game.crashTournament.lap[0] + 1;
+        block->m_numRounds = g_game.crashTournament.numLaps[0];
+        block->m_player = g_game.crashTournament.lap[1];
     }
     block->m_statsTextId = 0x9B9;
     block->m_statRows = 0x70;
@@ -1120,7 +1120,7 @@ void __stdcall ApplyPendingProfile(CFrontEndRequest *req, int delta, int a, int 
         SProfileRecord *profile = g_profile;
         AddCrashDamage(delta, profile, a, b);
         ApplyProfile(profile);
-        RefreshMenuLists(req);
+        FindNewAwards(req);
     }
 }
 
@@ -1194,7 +1194,7 @@ void __stdcall IncreaseTakeDownTotal(int amount, SProfileRecord *record, CgsID c
 void IncreaseBurnoutPointTotal(SProfileRecord *record, int amount);                                   // 0x1B6F0
 void MarkGoals(SProfileRecord *record, const unsigned *mask);                          // 0x1BC90
 extern int g_recordsKind;                    // 0x0044D670 (SubmitRaceRecords' result code)
-void __stdcall RefreshMenuLists(CFrontEndRequest *request);
+void __stdcall FindNewAwards(CFrontEndRequest *request);
 
 // FUNCTION: 0x00061fc0
 // The race is over (called by the Update of the race modes, request = g_frontEndRequest):
@@ -1332,7 +1332,7 @@ void __stdcall OnRaceFinished(const void *request)
         memcpy(&g_profileCopyB, &g_calculatedData, sizeof(SProfileUnlocks));
     for (int i = 0; i < 12; i++)
         req->m_used[i] = req->m_count[i];
-    RefreshMenuLists(req);
+    FindNewAwards(req);
     int n = 0;
     for (int i = 0; i < 12; i++) {
         n += req->m_count[i];
@@ -1345,7 +1345,7 @@ void __stdcall OnRaceFinished(const void *request)
 
 // The menu lists: what g_calculatedData has open and g_profileCopyB, its copy from before the race, has not.
 #define g_tourRaceArgs IN_OBJECT(g_eventRequest, 0xc0, int (*)[])  // 0x00463BB0 (src/track/tournament.cpp)
-int __fastcall NextOpenCup(int cup, int unusedEdx, int unusedStack);    // 0x1BDB0 (profile.cpp)
+int __fastcall FindNewTargetGroup(int cup, int unusedEdx, int unusedStack);    // 0x1BDB0 (profile.cpp)
 bool __stdcall RegionHasNewEvent(bool flag, SProfileRecord *record, int region);   // 0x1E3D0 (profile.cpp)
 bool __stdcall RegionHasJustUnlockedEvent(bool flag, SProfileRecord *record, int region);   // 0x1E4C0 (profile.cpp)
 
@@ -1370,7 +1370,7 @@ static __forceinline bool IsPlain(const SProfileRecord *p)
 // FUNCTION: 0x00062470
 // Rebuilds the menu lists of the request block (one pass per list), then picks the region the
 // menu starts on.
-void __stdcall RefreshMenuLists(CFrontEndRequest *request)
+void __stdcall FindNewAwards(CFrontEndRequest *request)
 {
     SProfileRecord *profile = g_profile;
     for (int listIdx = 0; listIdx < 12; listIdx++) {
@@ -1383,7 +1383,7 @@ void __stdcall RefreshMenuLists(CFrontEndRequest *request)
                 request->m_listA[request->m_count[0]++] = entry;
                 break;
             case 1:
-                entry = NextOpenCup(entry, 0, (int)profile);
+                entry = FindNewTargetGroup(entry, 0, (int)profile);
                 request->m_list0[request->m_count[1]++] = entry;
                 break;
             case 2:

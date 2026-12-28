@@ -2,7 +2,7 @@
 #include "rw/rwcore.h"
 #include "cg1/twod.h"
 
-void Set2DState8F(bool enable);
+void Set2DZTest(bool enable);
 
 extern "C" {
 RwUInt32 g_rwXbRenderState[168];
@@ -16,7 +16,7 @@ void Flush2D() { g_hook(); g_2dBatchCount = 0; }
 
 extern "C" __declspec(dllexport) void HarnessEntry(int which)
 {
-    Set2DState8F(true);             // 0x18ED8F
+    Set2DZTest(true);             // 0x18ED8F
     if (which)
-        Set2DState8F(false);
+        Set2DZTest(false);
 }

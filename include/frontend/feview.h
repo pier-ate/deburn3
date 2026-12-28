@@ -42,7 +42,7 @@ void FeViewPassB(CFeViewRecord *rec);
 // 0x1D9280 RwObjectRelease (RenderWare, cdecl, object on the stack; game/gameobj.cpp declares it too).
 void RwObjectRelease(int obj);
 // 0x1C6B30: presents the 2D layer (tail-called).
-void Present2D();
+void Set2DRenderStates();
 
 // 0xFAC70: closes the open view with its bounds (the first argument is unused).
 void FeEndView(int unused, const CFeBounds *bounds);

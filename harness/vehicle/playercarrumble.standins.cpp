@@ -1,5 +1,5 @@
 // Stand-ins for playercarrumble callees that live in other TUs.
-#define OWN_g_envSlotValue            // (b6x) config/inobject_keep.txt
+#define OWN_g_nearRampKinds            // (b6x) config/inobject_keep.txt
 #define OWN_g_fe_5A3759
 #define OWN_g_hudShowIcon
 #define OWN_g_modeA
@@ -81,7 +81,7 @@ void CVehicle::SetVelocity(const CVec4 &v)
     g_clob(1);
     m_speed = x;
     g_clob(2);
-    m_cueFlags = (int)this;
+    m_prop = (int)this;
 }
 
 // 0x122500 (car=ESI, no stack arguments): used twice after an opaque call.
@@ -190,9 +190,9 @@ void CVehicle::SetInertia(float a, float b, float c)
 }
 
 // 0x109270: this on the stack, ret 4 (__stdcall free function; rigidbody.cpp, not decompiled).
-struct CRumbleSlot;
+struct CLooseProp;
 static void (*volatile g_fp109270)();
-bool __stdcall PrepareCollidingBody(CRumbleSlot *s)
+bool __stdcall PrepareCollidingBody(CLooseProp *s)
 {
     CONV_STACK(s);
     g_fp109270();

@@ -28,20 +28,20 @@ char g_carMgrStorage0[0xE6C90];
 #pragma comment(linker, "/alternatename:?g_carMgr@@3UCCarMgr@@A=_g_carMgrStorage0")
 void *volatile harness_escape_slot0[] = { g_racerTimers, g_crashActionDirector, g_carMgrStorage0 };
 
-// 0x10DD20 (this=EBX, zeroA=EAX, slot=ECX, table and zeroB on the stack, ret 8): esc15 recipe.
+// 0x10DD20 (this=EBX, crashInfo=EAX, slot=ECX, table and contactPair on the stack, ret 8): esc15 recipe.
 static int g_rdArr[8];
 static volatile int g_rdN;
 static int g_sk1, g_sk2;
-void CSlotCar::StartRaceCarCrashing(void *table, int zeroB, int slot, int zeroA)
+void CSlotCar::StartRaceCarCrashing(void *table, int contactPair, int slot, int crashInfo)
 {
-    CONV_STACK(table); CONV_STACK(zeroB);
-    g_sk1 = zeroA;
+    CONV_STACK(table); CONV_STACK(contactPair);
+    g_sk1 = crashInfo;
     g_sk2 = slot;
     g_s0fp();
     g_sk1 = *(int *)this;
     int *p = g_rdArr;
     for (int n = g_rdN; n; n--, p++) { g_s0fp(); *p = n; }
-    g_sk1 = ((int *)this)[1] + zeroB;
+    g_sk1 = ((int *)this)[1] + contactPair;
     g_sk2 = ((int *)this)[2] + (int)table;
 }
 

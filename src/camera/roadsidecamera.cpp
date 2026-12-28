@@ -59,7 +59,7 @@ const float krShotEye        = 4.25f;
 // address order; .bss in predicted name-hash order (docs/research/bss-order.md).
 float g_fovMin = 25.0f;                                  // 0x003f7220
 bool Place(CCamPath *p, int a, float s, int b);
-CVec4 BlendKeys(unsigned short i, CKeyIndex *tbl, int base, float t);
+CVec4 GetPositionAtParam(unsigned short i, CRoadTrackNodes *tbl, int base, float t);
 void RoadWalk(float dist, float *frac, CRoadSeg **road, unsigned short *idx, int lane);
 
 // FUNCTION: 0x0015f550
@@ -128,7 +128,7 @@ bool CB3BehaviourTrackSide::Prepare(CCamOut *out)
     CAimRacer *racer = (CAimRacer *)g_raceState.racers[m_racer];
     m_node = racer->m_roadNode;
     m_road = racer->m_road;
-    m_fraction = ((CKeyHandle *)m_road)->Score(m_node, (CKeyCtx *)&racer->m_pos);
+    m_fraction = ((CRoadSegView *)m_road)->Score(m_node, (CWorldPos *)&racer->m_pos);
     switch (m_mode) {
     case 1: {
         float ahead = ClampF(racer->m_speed, kShotMinDist, kShotMaxDist);
@@ -141,7 +141,7 @@ bool CB3BehaviourTrackSide::Prepare(CCamOut *out)
         CRoadSeg *road = &g_roadSegs[sid];
         RoadWalk(ahead, &m_fraction, &road, &n, 0);
         CVec4 p;
-        p.v = BlendKeys(n, (CKeyIndex *)road->m_track, 1, m_fraction).v;
+        p.v = GetPositionAtParam(n, (CRoadTrackNodes *)road->m_track, 1, m_fraction).v;
         CRoadNode *nd = m_road->Node(m_node);
         CVec4 q;
         if (nd->m_seg[1] == 0xFF) {
@@ -155,7 +155,7 @@ bool CB3BehaviourTrackSide::Prepare(CCamOut *out)
         } else {
             unsigned short n2 = n;
             CRoadSeg *seg2 = road->Step(&n2, 1);
-            q = BlendKeys(n2, (CKeyIndex *)seg2->m_track, 0, m_fraction);
+            q = GetPositionAtParam(n2, (CRoadTrackNodes *)seg2->m_track, 0, m_fraction);
         }
         CMatrix look;       // only the eye (row 3) is read by CamLookAt: rows 0-2 stay unset as in the game
         look.row[3] = Lerp(p, q, 0.5f);
@@ -173,7 +173,7 @@ bool CB3BehaviourTrackSide::Prepare(CCamOut *out)
     case 0: {
         m_node = racer->m_roadNode;
         m_road = racer->m_road;
-        m_fraction = ((CKeyHandle *)m_road)->Score(m_node, (CKeyCtx *)&racer->m_pos);
+        m_fraction = ((CRoadSegView *)m_road)->Score(m_node, (CWorldPos *)&racer->m_pos);
         unsigned short nA = m_node, nB = m_node;    // both before the first search, as in the game
         unsigned char sidA = m_road->m_id;
         RoadFind(m_road, nA, 0, &sidA, &nA, true);
@@ -187,8 +187,8 @@ bool CB3BehaviourTrackSide::Prepare(CCamOut *out)
             m_lane = 1;
         else {
             CVec4 da, db;
-            da = BlendKeys(nA, (CKeyIndex *)roadA->m_track, 1, m_fraction);
-            db = BlendKeys(nB, (CKeyIndex *)roadB->m_track, 0, m_fraction);
+            da = GetPositionAtParam(nA, (CRoadTrackNodes *)roadA->m_track, 1, m_fraction);
+            db = GetPositionAtParam(nB, (CRoadTrackNodes *)roadB->m_track, 0, m_fraction);
             da = Vec4Sub(da, racer->m_pos);
             db = Vec4Sub(db, racer->m_pos);
             if (da.Length() > db.Length()) {
@@ -205,7 +205,7 @@ bool CB3BehaviourTrackSide::Prepare(CCamOut *out)
         RoadWalk(dist, &m_fraction, &m_road, &m_node, m_lane);
         CVec4 w;
         int entry = m_lane == 0;      // the end of the segment; must be worked out before m_road is read
-        w.v = BlendKeys(m_node, (CKeyIndex *)m_road->m_track, entry, m_fraction).v;
+        w.v = GetPositionAtParam(m_node, (CRoadTrackNodes *)m_road->m_track, entry, m_fraction).v;
         CVec4 r = ShotLanePoint(m_lane, m_node, m_road);
         w.v = _mm_add_ps(w.v, (r * krShotSlide).v);
         w.y = w.y + krShotRoadside;

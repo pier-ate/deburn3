@@ -51,6 +51,6 @@ struct CB3Game;
 void ConstructPlayerFlow(char *p);
 // 0x00015900 as a member (this=ECX like the original); raw storage of one CB3PlayerCameraManager.
 struct CPlayerFlowStorage { CPlayerFlowStorage *Construct(); };
-CB3Game *ConstructRaceObj(CB3Game *self);     // this=ESI
+CB3Game *ConstructGame(CB3Game *self);     // this=ESI
 
 #endif

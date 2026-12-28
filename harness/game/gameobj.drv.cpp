@@ -118,7 +118,7 @@ int g_rwXbRenderStateNumDirty;
 // +2 and g_frameCountNext 0x165F0 496 -> 500; g_entityClockFlag is a retired name (esc315: g_raceClock.m_running))
 // esc329: re-escaped g_feFade.m_loading, g_trafficActive (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
 void *volatile g_escape[] = { &g_graphicsManager.m_screenOffset, &g_graphicsManager.m_screenAccumX, &g_graphicsManager.m_screenAccumY, &g_graphicsManager.m_screenLast, &g_language,
-    &g_thousandSep, &g_decimalPoint, &g_paused, &g_memoryManager.m_streamPool.busy, &g_memoryManager.m_buffers[0] /* esc284: needed although never written in the game: 0x16D00 MATCH -> 10 without */, &g_memoryManager.m_musicBuffer.busy, &g_frameTime, &g_app,
+    &g_thousandSep, &g_decimalPoint, &g_gameRunning, &g_memoryManager.m_streamPool.busy, &g_memoryManager.m_buffers[0] /* esc284: needed although never written in the game: 0x16D00 MATCH -> 10 without */, &g_memoryManager.m_musicBuffer.busy, &g_frameTime, &g_app,
     &g_raceClock /* esc310/esc315: 0x60EA28 is g_raceClock.m_running (+0x28); the game passes the clock's address to Update, so stores through unknown pointers stay ordered against it (0x16EF0 tail) */, &g_feFade.m_loading, &g_trafficActive,
     /* esc567 (tools/escprune.py): &g_frameCount dropped again: 0x15F10 139 -> 133 since esc482's stand-ins, no MATCH lost */
     &g_memoryManager.mode /* w22a: 0x15F10 reloads [0x3FA644] (edx) before each TryAcquire call; the lock write may alias it */,
@@ -186,7 +186,7 @@ CTaskLink *volatile g_taskLink;
 extern "C" __declspec(dllexport) int HarnessEntry(CB3Game *self, CRandomGen *rng, const UTF16 *src,
                                                    unsigned v)
 {
-    int r = g_game.IsRunning();          // e.g. 0x16aaf: mov eax,0x4a71a0; call; result used as int
+    int r = g_game.IsHeld();          // e.g. 0x16aaf: mov eax,0x4a71a0; call; result used as int
     g_game.LeaveFor(&g_frontEnd);            // push 0x4d4008; mov eax,0x4a71a0; call
     if (g_game.IsInSeries())                 // result tested with test al,al
         r++;
@@ -216,7 +216,7 @@ extern "C" __declspec(dllexport) int HarnessEntry(CB3Game *self, CRandomGen *rng
     r += global[0] + head[0];
     g_language = r;
     UpdateNumberSeparators();
-    g_game.ShutdownRace();              // 0x1564FA: mov edi,0x4a71a0; call
+    g_game.ShutDownGame();              // 0x1564FA: mov edi,0x4a71a0; call
     self->UpdatePreSimulation();           // 0x16A76: mov esi,ebp; call
     self->FrameService();               // 0x16C12: mov edi,ebp; call
     g_taskLink->CTaskLink::Start();     // 0x128c6: mov ecx,esi; call
@@ -224,7 +224,7 @@ extern "C" __declspec(dllexport) int HarnessEntry(CB3Game *self, CRandomGen *rng
     if (g_game.LoadStep())              // 0x15644c: push 0x4a71a0; call 0x15f10; test al,al
         r++;
     g_game.Update();                 // 0x1564a5: push 0x4a71a0; call 0x165f0
-    ConstructRaceObj(self);             // 0x257586: mov esi,0x4a71a0; call
+    ConstructGame(self);             // 0x257586: mov esi,0x4a71a0; call
     return r;
 }
 

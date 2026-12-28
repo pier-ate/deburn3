@@ -13,12 +13,12 @@ static volatile int g_sP;
 static void *volatile g_pP;
 
 CB3Game g_game;                                        // 0x004A71A0
-void *volatile harness_escape217[] = { g_pickupState, g_crashActionDirector, &g_game };
+void *volatile harness_escape217[] = { g_trackDataTables, g_crashActionDirector, &g_game };
 
 // 0x174960 (idxp=EAX, ctx=ESI, four stack args, caller-pop)
 #define VM_KEYACQ_REAL
 #ifndef VM_KEYACQ_REAL
-bool KeyAcquire(CKeyHandle **hp, unsigned char *flag, float *out, bool alt, unsigned short *idxp, CKeyCtx *ctx)
+bool UpdateCurrentAILaneSegment(CRoadSegView **hp, unsigned char *flag, float *out, bool alt, unsigned short *idxp, CWorldPos *ctx)
 {
     CONV_STACK(hp); CONV_STACK(flag); CONV_STACK(out); CONV_STACK(alt);
     g_sP = *idxp;

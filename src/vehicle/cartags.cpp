@@ -82,22 +82,22 @@ struct CHudCar
     // 0x0018EF10: draws one car's tag.
     void DrawTag(int idx, void *tags, int money, float scale, bool flag);
 };
-#define g_hudCarCount IN_OBJECT(g_world, 0x12359c, int *)  // 0x00731F9C
+#define g_numFlowCars IN_OBJECT(g_world, 0x12359c, int *)  // 0x00731F9C
 #define g_hudCars IN_OBJECT(g_world, 0x123490, CHudCar *(*)[])  // 0x00731E90
 
-// Set2DState8F(false) as it is expanded in this module (state2d.cpp:0x1C8690).
-static __forceinline void Set2DState8FOff()
+// Set2DZTest(false) as it is expanded in this module (state2d.cpp:0x1C8690).
+static __forceinline void Set2DZTestOff()
 {
-    if (g_2dState8F) {
+    if (g_2dZTest) {
         if (g_2dBatchCount > 0)
             Flush2D();
         RwXbSetRenderState(0x8F, 0);
-        g_2dState8F = false;
+        g_2dZTest = false;
     }
 }
 
 // ---- 0x18EA50: the name tags above the rival cars in a race with results (DrawResultTags) ----
-void Set2DState8F(bool enable);         // 0x001C8690 (state2d.cpp)
+void Set2DZTest(bool enable);         // 0x001C8690 (state2d.cpp)
 void Set2DStateB(int index);            // 0x001C83D0
 
 // 0x18F060: draws the tag (see DrawTagSprite below).
@@ -196,7 +196,7 @@ void __stdcall DrawResultTags(CRaceResults *results, int view)
                     HudBeginBatch();
                     Set2DMode(0);
                     Set2DStateB(0);
-                    Set2DState8F(true);
+                    Set2DZTest(true);
                 }
                 DrawTagSprite(&pos, results, (unsigned short *)g_textBank->strings[1993 + place], s, (int)other,
                               (int)self, 0.0f, 0, 0, krHalfFrame);
@@ -216,7 +216,7 @@ void __stdcall DrawHudCarTags(void *arg)
 {
     bool begun = false;
     if ((void *)g_session != (void *)&g_tracker) {
-        int n = g_hudCarCount;
+        int n = g_numFlowCars;
         for (int i = 0; i < n; i++) {
             CHudCar *car = g_hudCars[i];
             int id = CrashedCarValue(&g_breakerState, (int)car);
@@ -225,7 +225,7 @@ void __stdcall DrawHudCarTags(void *arg)
                 HudBeginBatch();
                 Set2DMode(0);
                 Set2DStateB(0);
-                Set2DState8FOff();
+                Set2DZTestOff();
             }
             car->DrawTag(i, arg, id, 0.5f, false);
         }

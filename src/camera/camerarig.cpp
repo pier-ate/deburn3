@@ -79,11 +79,11 @@ void Solve(CVec4 *out, const CVec4 *dir, const CMatrix *basis, float f, float g)
 
 #pragma inline_depth()
 
-// The key line's point under ctx (KeyUpdate returns the result slot it is given).
-static __forceinline __m128 KeyPoint(CKeyObj *o, CVec4 *ctx)
+// The key line's point under ctx (NearestPointOnRoad returns the result slot it is given).
+static __forceinline __m128 CrossLinePoint(CRacerRoadPlace *o, CVec4 *ctx)
 {
     CVec4 t;
-    return ((CVec4 *)KeyUpdate(o, (unsigned)&t, (CKeyCtx *)ctx))->v;
+    return ((CVec4 *)NearestPointOnRoad(o, (unsigned)&t, (CWorldPos *)ctx))->v;
 }
 
 // FUNCTION: 0x00159d60 ?Start@CCamRig@@QAEXHPAUCRigOwner@@PBUCVec4@@HMHH_N@Z
@@ -95,7 +95,7 @@ struct CRigCar                          // the car the rig looks at
     char     pad00[0x204];
     CMatrix *m_matrix;                  // +0x204 (row 3 = position)
     char     pad208[0x13F4 - 0x208];
-    CKeyObj *m_racer;                   // +0x13F4
+    CRacerRoadPlace *m_racer;                   // +0x13F4
 };
 struct CRigOwner { char pad00[0x40]; CRigCar *m_car; };     // CB3ChildBody (race/flowrecord.h)
 // ONLY-MATCHING: CCamRig::m_owner as a volatile, so that it is read again where it is used.
@@ -122,9 +122,9 @@ void CCamRig::Start(int mode, CRigOwner *owner, const CVec4 *pos, int a, float f
     CVec4 r;
     if (m_onKeyLine) {
         CB3CrashAnalyser *rec = &g_flowRecords[stream];
-        CKeyObj *ko = rec->m_entries[rec->m_cur].m_car->m_driver;
+        CRacerRoadPlace *ko = rec->m_entries[rec->m_cur].m_car->m_driver;
         CVec4 tmp;
-        r.v = ((CVec4 *)KeyUpdate(ko, (unsigned)&tmp, (CKeyCtx *)p))->v;
+        r.v = ((CVec4 *)NearestPointOnRoad(ko, (unsigned)&tmp, (CWorldPos *)p))->v;
     } else {
         r.v = SnapToGround(p, stream).v;
     }
@@ -280,9 +280,9 @@ void __fastcall FlowShotSetup(int mode, const CVec4 *pos, float fov, CMatrix *ou
             CVec4 r;
             if (rig->m_onKeyLine != 0) {
                 rec = &g_flowRecords[rig->m_stream];
-                CKeyObj *ko = rec->m_entries[rec->m_cur].m_car->m_driver;
+                CRacerRoadPlace *ko = rec->m_entries[rec->m_cur].m_car->m_driver;
                 CVec4 tmp;
-                r.v = ((CVec4 *)KeyUpdate(ko, (unsigned)&tmp, (CKeyCtx *)p))->v;
+                r.v = ((CVec4 *)NearestPointOnRoad(ko, (unsigned)&tmp, (CWorldPos *)p))->v;
             } else {
                 r.v = SnapToGround(p, rig->m_stream).v;
             }
@@ -344,7 +344,7 @@ void CCamRig::Refresh()
         CVec4 r;
         if (m_onKeyLine) {
             CB3CrashAnalyser *rec = &g_flowRecords[m_stream];
-            r.v = KeyPoint(rec->m_entries[rec->m_cur].m_car->m_driver, p);
+            r.v = CrossLinePoint(rec->m_entries[rec->m_cur].m_car->m_driver, p);
         } else {
             r.v = SnapToGround(p, m_stream).v;
         }
@@ -352,7 +352,7 @@ void CCamRig::Refresh()
     } else if (m_mode == 1) {
         int idx = FindCrashEventIndex(g_tourEvent) + 1;
         CVec4 r;
-        r.v = KeyPoint(m_owner->m_car->m_racer, p);
+        r.v = CrossLinePoint(m_owner->m_car->m_racer, p);
         float d = m_mat.row[3].y - r.y;
         if (idx == 100)
             d = MinF(d, g_camDropMaxTour);

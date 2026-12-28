@@ -1730,7 +1730,7 @@ void UpdateTrafficSystem(void *traffic)
             laneCar += sizeof(CTrafficCar);
         } while (--j);
     }
-    int hudCars = g_hudCarCount;
+    int hudCars = g_numFlowCars;
     for (int i = 0; i < n; i++)
         ((CTrafficCar *)list[i])->UpdateSpeed(hudCars, *(bool *)&tw->m_timedSections, *(bool *)&tw->m_scripted);
     for (int i = 0; i < n; i++)

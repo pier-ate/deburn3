@@ -48,7 +48,7 @@ bool CB3Game::IsCrashMode()
 bool CTaskLink::IsFinished()
 {
     if (mode->IsFinished()) {
-        g_raceOver = true;
+        g_replayRunning = true;
         return true;
     }
     return false;

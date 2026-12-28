@@ -50,7 +50,7 @@ const float krPickupHalf      = 0.5f;
 inline float UnplacedConstants484(float r) { return r * krPickupFull + r * krPickupStep + r * krPickupSmallStep + r * krPickupScale + r * krPickupShade + r * krPickupHalf + r * krTwoPi + r * krHalfFrame; }
 
 
-static inline void ClearTimer(CEnvTimer *t)
+static inline void ClearTimer(CLineMarker *t)
 {
     t->m_texture = 0;
     t->m_rec = 0;
@@ -59,8 +59,8 @@ static inline void ClearTimer(CEnvTimer *t)
 }
 
 // ---- 0x0018B250 CB3GameData::Prepare: the load state machine ---------------------------------
-// The environment file reader's real slots (CEnvFile in worldenv.h only declares Poll).
-class CEnvReader
+// The environment file reader's real slots (CEventDataFile in worldenv.h only declares Poll).
+class CEventDataReader
 {
 public:
     virtual void Open();
@@ -121,7 +121,7 @@ struct CEventHeader
     char profiles[0x3B4];               // +0x000 0x98 bytes per AI driver (CAIProfileRec, src/ai/b3aidriver.cpp)
     int  numProfiles;                   // +0x3B4
     int  m_3B8;
-    int  dataSize, dataOffset;          // +0x3BC, +0x3C0 the CEnvData
+    int  dataSize, dataOffset;          // +0x3BC, +0x3C0 the CEventPlaces
     int  trafficSize, trafficOffset;    // +0x3C4, +0x3C8 the CTrackScene
     int  splinesSize, splinesOffset;    // +0x3CC, +0x3D0 the CTrackSplines
     int  trackSize, trackOffset;        // +0x3D4, +0x3D8 the CTrackData
@@ -130,13 +130,13 @@ struct CEventHeader
 typedef char CheckSize_CEventHeader[sizeof(CEventHeader) == 0x800 ? 1 : -1];
 
 // CB3GameData with the types Prepare needs.
-struct CEnvRaw
+struct CGameDataRaw
 {
-    struct Slot { CEnvSlotRec *rec; char pad4[4]; char taken, m_09; signed char takenBy; char pad0B; CTexture *tex; };
+    struct Slot { CB3CrashModePickupStruct *rec; char pad4[4]; char taken, m_09; signed char takenBy; char pad0B; CTexture *tex; };
     struct Box  { char *rec; CTexture *tex; CTexture *tex2; char flag; char pad[3]; };
     struct Pair { char *rec; CTexture *tex; };
     Slot    slots[20];                              // +0x000
-    CEnvChannel channels[5];                        // +0x140
+    CB3CrashRamp channels[5];                        // +0x140
     char   *ptrs[6];                                // +0x370
     Box     boxes[4];                               // +0x388
     Pair    pairs[12];                              // +0x3C8
@@ -148,10 +148,10 @@ struct CEnvRaw
     CEventIndex   *lock;                            // +0x560 the memory for all of it, or 0; the file's index is read to its start
     CEventHeader  *eventHeader;                     // +0x564
     CEventShared  *sharedTable;                     // +0x568
-    CEnvData      *data;                            // +0x56C
+    CEventPlaces      *data;                            // +0x56C
     CTrackSplines *splines;                         // +0x570
     CTrackData    *trackData;                       // +0x574
-    CEnvReader *file;                               // +0x578
+    CEventDataReader *file;                               // +0x578
     int     kind, value;                            // +0x57C
     int     mode;                                   // +0x584
     char    b588, b589, b58A, sharedTraffic;
@@ -167,22 +167,22 @@ const char *g_pickupNames[9] = {
 
 extern CB3World g_world;                            // 0x0060EA00
 // The parts of the world object the loader fills in. They are fields of g_world, not objects of their own: the
-// game re-reads pickupState[1] after every store into roadSegs.
-struct SWorldPickupView
+// game re-reads trackDataTables[1] after every store into roadSegs.
+struct SWorldTrackView
 {
     char      m_pad00[0x2C];
     CRoadSeg  roadSegs[64];                         // +0x2C (g_roadSegs)
     char      m_pad22C[0x12B760 - 0x22C];
     int       numPaths;                             // +0x12B760 (0x73A160: the number of g_trafficPaths)
-    int       pickupState[10];                      // +0x12B764 (g_pickupState)
+    int       trackDataTables[10];                      // +0x12B764 (g_trackDataTables)
 };
 // Must stay an accessor that is called at each use, not a local pointer.
-static __forceinline SWorldPickupView *WorldPickups() { return (SWorldPickupView *)&g_world; }
+static __forceinline SWorldTrackView *WorldTrack() { return (SWorldTrackView *)&g_world; }
 
 // Takes the next free slot for a pickup record. The three calls below must stay, not one call behind a joined test.
-static __forceinline void AddSlot(CEnvRaw *e, CEnvSlotRec *rec)
+static __forceinline void AddSlot(CGameDataRaw *e, CB3CrashModePickupStruct *rec)
 {
-    CEnvRaw::Slot *s = &e->slots[e->numSlots];
+    CGameDataRaw::Slot *s = &e->slots[e->numSlots];
     s->rec = rec;
     s->taken = 0;
     s->m_09 = 0;
@@ -198,7 +198,7 @@ static __forceinline void AddSlot(CEnvRaw *e, CEnvSlotRec *rec)
 // The last step hands out the grid, the checkpoint and finish markers, the pickups of this mode and the ramps.
 bool CB3GameData::Prepare()
 {
-    CEnvRaw *e = (CEnvRaw *)this;
+    CGameDataRaw *e = (CGameDataRaw *)this;
     if (!e->b589 || !e->b58A)
         return true;
     switch (e->mode) {
@@ -212,7 +212,7 @@ bool CB3GameData::Prepare()
             return false;
         e->mode = 2;
     case 2:                             // 2-6: the file's tables, then the event's header
-        e->file = (CEnvReader *)g_fileDevice->OpenFile(e->path, 0x11);
+        e->file = (CEventDataReader *)g_fileDevice->OpenFile(e->path, 0x11);
         if (!e->file)
             return false;
         e->mode = 3;
@@ -253,13 +253,13 @@ bool CB3GameData::Prepare()
         if (!IsIdle())
             return false;
         if (e->sharedTraffic) {
-            g_pickupState[3] = (int)e->sharedTable->profiles[e->kind];
-            g_pickupState[7] = e->sharedTable->numProfiles[e->kind];
+            g_trackDataTables[3] = (int)e->sharedTable->profiles[e->kind];
+            g_trackDataTables[7] = e->sharedTable->numProfiles[e->kind];
         } else {
-            g_pickupState[3] = (int)e->eventHeader;
-            g_pickupState[7] = e->eventHeader->numProfiles;
+            g_trackDataTables[3] = (int)e->eventHeader;
+            g_trackDataTables[7] = e->eventHeader->numProfiles;
         }
-        e->data = (CEnvData *)(e->eventHeader + 1);
+        e->data = (CEventPlaces *)(e->eventHeader + 1);
         {
             int off = e->eventHeader->dataOffset;
             e->file->Seek(off, 0);
@@ -274,7 +274,7 @@ bool CB3GameData::Prepare()
         if (!IsIdle())
             return false;
         {
-            CEnvData *d = e->data;
+            CEventPlaces *d = e->data;
             *(int *)&d->m_slots += (int)d;
             *(int *)&d->m_channels += (int)d;
         }
@@ -321,7 +321,7 @@ bool CB3GameData::Prepare()
         e->splines->Relocate((int)e->splines);
         for (int i = 0; i < e->splines->numRecs; i++)
             *(char **)&g_trafficPaths[i] = (char *)e->splines->recs + i * 0x14;
-        WorldPickups()->numPaths = e->splines->numRecs;
+        WorldTrack()->numPaths = e->splines->numRecs;
         e->trackData = (CTrackData *)((char *)e->splines + e->eventHeader->splinesSize);
         {
             int off = e->eventHeader->trackOffset;
@@ -339,16 +339,16 @@ bool CB3GameData::Prepare()
         e->file->Close();
         e->file = 0;
         e->trackData->Relocate();
-        WorldPickups()->pickupState[0] = (int)e->trackData;
-        WorldPickups()->pickupState[4] = (int)e->trackData->table20;
-        WorldPickups()->pickupState[1] = (int)e->trackData->entries;
-        WorldPickups()->pickupState[2] = (int)e->trackData->table1C;
-        WorldPickups()->pickupState[8] = (int)e->trackData->table18;
-        WorldPickups()->pickupState[5] = e->trackData->numEntries;
-        WorldPickups()->pickupState[6] = e->trackData->numLaneSteps;
-        WorldPickups()->pickupState[9] = e->trackData->numSplits;
+        WorldTrack()->trackDataTables[0] = (int)e->trackData;
+        WorldTrack()->trackDataTables[4] = (int)e->trackData->table20;
+        WorldTrack()->trackDataTables[1] = (int)e->trackData->entries;
+        WorldTrack()->trackDataTables[2] = (int)e->trackData->table1C;
+        WorldTrack()->trackDataTables[8] = (int)e->trackData->table18;
+        WorldTrack()->trackDataTables[5] = e->trackData->numEntries;
+        WorldTrack()->trackDataTables[6] = e->trackData->numLaneSteps;
+        WorldTrack()->trackDataTables[9] = e->trackData->numSplits;
         for (int i = 0; i < e->trackData->numEntries; i++)
-            WorldPickups()->roadSegs[i].m_track = (CRoadTrack *)(WorldPickups()->pickupState[1] + i * 0x10);
+            WorldTrack()->roadSegs[i].m_track = (CRoadTrack *)(WorldTrack()->trackDataTables[1] + i * 0x10);
         e->mode = 0x17;
         return false;
     case 0x17:                          // everything is there: hand it out
@@ -360,7 +360,7 @@ bool CB3GameData::Prepare()
             if (e->lock)
                 n = e->data->m_numChecks;
             if (i < n) {
-                CEnvRaw::Box *b = &e->boxes[i];
+                CGameDataRaw::Box *b = &e->boxes[i];
                 char *rec = e->data->m_checks[i];
                 b->flag = 0;
                 if (!b->tex)
@@ -373,7 +373,7 @@ bool CB3GameData::Prepare()
             if (e->lock)
                 n = e->data->m_numFinishes;
             if (i < n) {
-                CEnvRaw::Box *b = &e->boxes[2 + i];
+                CGameDataRaw::Box *b = &e->boxes[2 + i];
                 char *rec = e->data->m_finishes[i];
                 b->flag = 1;
                 if (!b->tex2)
@@ -411,7 +411,7 @@ bool CB3GameData::Prepare()
             for (int i = 0; i < 9; i++)
                 e->names[i] = g_hudTextures->Find(g_pickupNames[i]);
             for (int i = 0; i < e->data->m_numSlots; i++) {
-                CEnvSlotRec *rec = &e->data->m_slots[i];
+                CB3CrashModePickupStruct *rec = &e->data->m_slots[i];
                 if (plain && (rec->m_modes & 1)) {
                     AddSlot(e, rec);
                 } else if (flagA && (rec->m_modes & 4)) {
@@ -462,16 +462,16 @@ void CB3GameData::Shutdown()
     m_mode = 0x18;
     m_trackSet = false;
     m_eventSet = false;
-    g_pickupState[0] = 0;
-    g_pickupState[4] = 0;
-    g_pickupState[1] = 0;
-    g_pickupState[2] = 0;
-    g_pickupState[8] = 0;
-    g_pickupState[3] = 0;
-    g_pickupState[5] = 0;
-    g_pickupState[6] = 0;
-    g_pickupState[9] = 0;
-    g_pickupState[7] = 0;
+    g_trackDataTables[0] = 0;
+    g_trackDataTables[4] = 0;
+    g_trackDataTables[1] = 0;
+    g_trackDataTables[2] = 0;
+    g_trackDataTables[8] = 0;
+    g_trackDataTables[3] = 0;
+    g_trackDataTables[5] = 0;
+    g_trackDataTables[6] = 0;
+    g_trackDataTables[9] = 0;
+    g_trackDataTables[7] = 0;
     m_gridRecs[0] = 0;
     m_gridRecs[1] = 0;
     m_gridRecs[2] = 0;

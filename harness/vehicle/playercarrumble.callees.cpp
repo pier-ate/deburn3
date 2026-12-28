@@ -1,6 +1,6 @@
 // esc485: stand-ins with the game's conventions for the callees unresaudit.py listed as unresolved (opaque cdecl
 // calls under /FORCE:UNRESOLVED) in this TU (esc482's lever).
-#define OWN_g_envSlotValue            // (b6x) config/inobject_keep.txt
+#define OWN_g_nearRampKinds            // (b6x) config/inobject_keep.txt
 #define OWN_g_fe_5A3759
 #define OWN_g_hudShowIcon
 #define OWN_g_modeA

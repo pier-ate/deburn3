@@ -166,11 +166,11 @@ CTrailState *__stdcall CopyTrailState(CTrailState *dst, const CTrailState *src)
 #include "physics/cardamage.h"
 #include "vehicle/vehiclesim.h"
 #include "vehicle/collisionhull.h"
-struct CRumbleSlot;
-bool __stdcall PrepareCollidingBody(CRumbleSlot *s);     // 0x00109270 (src/vehicle/rigidbody.cpp)
+struct CLooseProp;
+bool __stdcall PrepareCollidingBody(CLooseProp *s);     // 0x00109270 (src/vehicle/rigidbody.cpp)
 // The car's own hull, a CTrailState at +0x220 (the arrays of the CHull stand behind it).
-#define CAR_HULL(car) ((CHull *)&(car)->m_cueFlags)
-#include "vehicle/contactstore.h"       // g_rumbleHead 0x005A3AA0
+#define CAR_HULL(car) ((CHull *)&(car)->m_prop)
+#include "vehicle/contactstore.h"       // g_contactStore 0x005A3AA0
 #include "core/vec4init.h"
 extern CVec4F g_carVecZero;          // 0x004A3830 (zero vector)
 
@@ -260,11 +260,11 @@ void ConstructVehiclePhysics(CVehicle *car)
 {
     car->m_driverKind = 0;
     car->m_matrix = 0;
-    car->m_contacts = (CContactList *)&g_rumbleHead;
-    g_rumbleHead.m_count = 0;
-    g_rumbleHead.m_triList = g_rumblePoolA;
-    g_rumbleHead.m_idList = g_rumblePoolB;
-    PrepareCollidingBody((CRumbleSlot *)car);
+    car->m_contacts = (CContactList *)&g_contactStore;
+    g_contactStore.m_count = 0;
+    g_contactStore.m_triList = g_contactStoreTris;
+    g_contactStore.m_idList = g_contactStoreIds;
+    PrepareCollidingBody((CLooseProp *)car);
     // The six wheels. The first and the last must be written out, not done in the loop.
     car->m_wheels[0].m_scaleY = 1.0f;
     car->m_wheels[0].m_scaleX = 1.0f;
@@ -321,7 +321,7 @@ void ConstructVehiclePhysics(CVehicle *car)
 // result (the caller 0x110420 ignores it).
 bool PrepareVehiclePhysics(CVehicle *car)
 {
-    bool ok = PrepareCollidingBody((CRumbleSlot *)car);
+    bool ok = PrepareCollidingBody((CLooseProp *)car);
     if (ok) {
         memset(CAR_HULL(car), 0, sizeof(CTrailState));
         memset(car->m_wheels, 0, sizeof(car->m_wheels));
@@ -363,7 +363,7 @@ bool CVehicle::BindModel(const void *defp, const void *damagep)
 {
     SCarDefinition *def = (SCarDefinition *)defp;
     SCarDamage *dmg = (SCarDamage *)damagep;
-    PrepareCollidingBody((CRumbleSlot *)this);
+    PrepareCollidingBody((CLooseProp *)this);
     m_damage = dmg;
     m_def = def;
     m_matrix = &def->m;
@@ -506,7 +506,7 @@ bool BoxContactTriangles(void *boxp, CMatrix *m, void *invp, void *listp, CVec4 
                          CVec4 *a, CVec4 *b, CVec4 *push)
 {
     const CAabb *box = (const CAabb *)boxp;
-    const CRumbleHead *list = (const CRumbleHead *)listp;
+    const CContactStore *list = (const CContactStore *)listp;
     int nil;                                       // ONLY-MATCHING: a zero the compiler does not know to be constant
     memset(&nil, 0, sizeof(nil));
     bool hit = false;

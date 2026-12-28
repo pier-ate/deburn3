@@ -278,5 +278,5 @@ void StopImmediately(CPlayerCar *car)
     car->ZeroForces();
 }
 #include "vehicle/contactstore.h"
-CRumbleHead g_rumbleHead;                                // 0x005A3AA0
+CContactStore g_contactStore;                                // 0x005A3AA0
 extern char g_contactLock;

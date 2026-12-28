@@ -1,6 +1,6 @@
 // What the race that just ended hands to the results and award screens: texts, medals, rounds, what became open.
 // ONE object of 0x3A0 bytes in the game (0x00463C78, up to g_carSlots 0x00464018). ResetFrontEndRequest 0x61B20, ResetAwardState,
-// CacheSessionFlags and RefreshMenuLists 0x62470 reach +0x00..+0x39D through one pointer, OnRaceFinished fills it at the end of a race.
+// CacheSessionFlags and FindNewAwards 0x62470 reach +0x00..+0x39D through one pointer, OnRaceFinished fills it at the end of a race.
 // The flow states and widgets read the same bytes: never declare one of them as a global of its own.
 // Names follow the use; m_<offset> where the use does not tell.
 #ifndef FRONTEND_FRONTENDREQUEST_H

@@ -130,7 +130,7 @@ CGraphicsManager g_graphicsManager;
 __declspec(align(16)) char g_menuFlowStorage[0x4000];
 #pragma comment(linker, "/ALTERNATENAME:?g_menuFlow@@3VCB3MenuFlowFSM@@A=?g_menuFlowStorage@@3PADA")
 // esc329: re-escaped g_aftermathTint (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
-void *volatile harness_escape2[] = { &g_raceOver, &g_noFrontEndReturn, &g_worldTime, &g_onlineActivePlayer,
+void *volatile harness_escape2[] = { &g_replayRunning, &g_noFrontEndReturn, &g_worldTime, &g_onlineActivePlayer,
                                      g_onlinePlayers, g_playerCars, &g_game.crashSetup2P, &g_graphicsManager, g_menuFlowStorage, &g_aftermathTint };
 static volatile float g_padv;
 
@@ -216,15 +216,15 @@ bool ConfirmSlam(CCarEntity *a, bool flag, CCarEntity *b, int d)
     return g_sink != 0;
 }
 // 0x10DCA0: two zeros in EDI/ESI, three stack arguments, ret 0xC.
-void __stdcall StartCrashOfRaceCar(void *table, CSlotCar *car, int slot, int zeroB, int zeroA)
+void __stdcall StartCrashOfRaceCar(void *table, CSlotCar *car, int slot, int contactPair, int crashInfo)
 {
     CONV_STACK(table); CONV_STACK(car); CONV_STACK(slot);
     g_fp();
-    g_sink = zeroA;
-    g_sink2 = zeroB;
+    g_sink = crashInfo;
+    g_sink2 = contactPair;
     g_fp();
-    g_sink2 += zeroA;
-    g_sink += zeroB;
+    g_sink2 += crashInfo;
+    g_sink += contactPair;
 }
 // 0x125100: this=ESI, three stack arguments, ret 0xC.
 void CSlotCar::FireAirRamWithDirection(int a, float b, void *c)

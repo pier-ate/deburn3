@@ -1716,7 +1716,7 @@ void __stdcall BlendPartSkin(void *record)
         SCarBody *&car = fx->car;   // must be a reference
         if (car) {
             float base = k < 2 ? car->wheelFront[0] : car->wheelRear[0];
-            car->wheels[k].audioParam = base + delta;
+            car->wheels[k].restHeight = base + delta;
         }
     }
 }

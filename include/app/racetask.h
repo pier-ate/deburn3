@@ -53,7 +53,7 @@ public:
     // slot 1, 0x00017450 (base, game/gameobj.cpp): starts the race the task was set up for. Must stay
     // virtual, although no vtable holds it: the overrides call it qualified (`CTaskLink::Start()`).
     virtual bool Start();
-    virtual bool IsFinished();                          // slot 5, 0x0001A8B0 (base): not a question; it starts the replay and sets g_raceOver
+    virtual bool IsFinished();                          // slot 5, 0x0001A8B0 (base): not a question; it starts the replay and sets g_replayRunning
     virtual int  GetLapCount();                         // slot 6, 0x0001A8D0 (base)
     virtual void StartReplay() = 0;                           // slot 7 (NullFunction 0x20CD0 in most)
 };
@@ -105,7 +105,7 @@ public:
 };
 
 // Race start-up globals.
-#define g_raceOver IN_OBJECT(g_world, 0x144332, bool *)  // 0x00752D32
+#define g_replayRunning IN_OBJECT(g_world, 0x144332, bool *)  // 0x00752D32
 #define g_hudHidden IN_OBJECT(g_world, 0x12d0ca, bool *)  // 0x0073BACA
 #define g_initialMenuState IN_OBJECT(g_game, 0x2d0b0, CgsID *)  // 0x004D4250
 

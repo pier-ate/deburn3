@@ -67,20 +67,20 @@ void CB3MyBurnoutProfileCreateNewState::OnMessage(int msg, int a, int b, int c)
                 return;
             }
             return;
-        case 0x30: FeProfileMenuKey(screen, 0x30); return;
-        case 0x2E: FeProfileMenuKey(screen, 0x2E); return;
-        case 0x32: FeProfileMenuKey(screen, 0x32); return;
-        case 0x35: FeProfileMenuKey(screen, 0x35); return;
-        case 0x34: FeProfileMenuKey(screen, 0x34); return;
-        case 0x36: FeProfileMenuKey(screen, 0x36); return;
-        case 0x37: FeProfileMenuKey(screen, 0x37); return;
-        case 0x38: FeProfileMenuKey(screen, 0x38); return;
-        case 0x39: FeProfileMenuKey(screen, 0x39); return;
-        case 0x3C: FeProfileMenuKey(screen, 0x3C); return;
-        case 0x3B: FeProfileMenuKey(screen, 0x3B); return;
-        case 0x2F: FeProfileMenuKey(screen, 0x2F); return;
-        case 0x3A: FeProfileMenuKey(screen, 0x3A); return;
-        case 0x33: FeProfileMenuKey(screen, 0x33); return;
+        case 0x30: ProcessNewProfileCardEvent(screen, 0x30); return;
+        case 0x2E: ProcessNewProfileCardEvent(screen, 0x2E); return;
+        case 0x32: ProcessNewProfileCardEvent(screen, 0x32); return;
+        case 0x35: ProcessNewProfileCardEvent(screen, 0x35); return;
+        case 0x34: ProcessNewProfileCardEvent(screen, 0x34); return;
+        case 0x36: ProcessNewProfileCardEvent(screen, 0x36); return;
+        case 0x37: ProcessNewProfileCardEvent(screen, 0x37); return;
+        case 0x38: ProcessNewProfileCardEvent(screen, 0x38); return;
+        case 0x39: ProcessNewProfileCardEvent(screen, 0x39); return;
+        case 0x3C: ProcessNewProfileCardEvent(screen, 0x3C); return;
+        case 0x3B: ProcessNewProfileCardEvent(screen, 0x3B); return;
+        case 0x2F: ProcessNewProfileCardEvent(screen, 0x2F); return;
+        case 0x3A: ProcessNewProfileCardEvent(screen, 0x3A); return;
+        case 0x33: ProcessNewProfileCardEvent(screen, 0x33); return;
         case 0x1B:
             FeProfileNameEntered(screen);
             return;

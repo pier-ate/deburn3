@@ -55,7 +55,7 @@ extern const char kCameraCfgDir[] = "../Export/ValueDB/Camera/";    // 0x003A15D
 int FindCrashEventIndex(CgsID id);         // 0x00157720 (include/assets/vehicledb.h)
 #define g_tourEvent IN_OBJECT(g_eventRequest, 0x140, CgsID *)  // 0x00463C30 (include/frontend/online/lobbypage.h)
 extern int g_cameraBuffer;          // 0x0047A134
-#define g_pickupState IN_OBJECT(g_world, 0x12b764, int (*)[10])  // 0x0073A164
+#define g_trackDataTables IN_OBJECT(g_world, 0x12b764, int (*)[10])  // 0x0073A164
 void ReleaseSlot(unsigned __int64 id);
 
 extern float g_camAimLimit;             // 0x003F7228 (0.2)
@@ -517,7 +517,7 @@ bool IsCameraInVehicle(const CVec4 &pos, int slot)
     CBoxCar *car = (CBoxCar *)g_slotCars[slot].car;
     if (car->m_crashed) {
         int id = car->m_slot;
-        for (int i = 0; i < g_hudCarCount; i++) {
+        for (int i = 0; i < g_numFlowCars; i++) {
             CBoxCar *f = (CBoxCar *)g_flowCars[i];
             if (f->m_slot == id) {
                 CVec4 d = Vec4Sub(f->m_live->m_pos, pos);
@@ -611,31 +611,31 @@ bool Place(CCamPath *p, int a, float s, int b)
     return PlaceAt(p, &pos, (const CCamLens *)a, b);
 }
 
-// BlendKeys as the game expands it inside KeyApply and SubjectEye.
-static __forceinline CVec4 BlendKeysInl(unsigned short i, CKeyIndex *tbl, int base, float t)
+// GetPositionAtParam as the game expands it inside NearestPointAcrossRoad and SubjectEye.
+static __forceinline CVec4 GetPositionAtParamInl(unsigned short i, CRoadTrackNodes *tbl, int base, float t)
 {
-    unsigned ia = ((const CKeyPair *)tbl->m_idx)[i].k[base], ib = ((const CKeyPair *)tbl->m_idx)[i + 1].k[base];
-    const CVec4 *pts = (const CVec4 *)g_pickupState[4];
+    unsigned ia = ((const CRoadEdgePair *)tbl->m_idx)[i].k[base], ib = ((const CRoadEdgePair *)tbl->m_idx)[i + 1].k[base];
+    const CVec4 *pts = (const CVec4 *)g_trackDataTables[4];
     CVec4 v[2];
     v[0].v = pts[ia].v;
     v[1].v = pts[ib].v;
     return Vec4Add(v[0], Vec4Sub(v[1], v[0]) * t);
 }
 
-// The part of CKeyHandle ProjectOnKeyLine reads.
-struct CKeyHandleTable
+// The part of CRoadSegView ProjectOnCrossLine reads.
+struct CRoadSegTable
 {
     char       pad00[4];
-    CKeyIndex *m_tbl;           // +0x04
+    CRoadTrackNodes *m_tbl;           // +0x04
 };
 
 // The point nearest ctx on the line straight across the road (the "key line", camera/cameratuning.h), `f` of the way from node
-// idx to the next. a and b are where that line meets the two edges of the road (two BlendKeys, inlined).
+// idx to the next. a and b are where that line meets the two edges of the road (two GetPositionAtParam, inlined).
 // The table must be read from the handle in both calls, not kept in a local (0x162D70, 0x1632E0).
-static __forceinline CVec4 ProjectOnKeyLine(CKeyHandle *h, unsigned short idx, float f, const CVec4 *ctx)
+static __forceinline CVec4 ProjectOnCrossLine(CRoadSegView *h, unsigned short idx, float f, const CVec4 *ctx)
 {
-    CVec4 a = BlendKeysInl(idx, ((CKeyHandleTable *)h)->m_tbl, 0, f);
-    CVec4 b = BlendKeysInl(idx, ((CKeyHandleTable *)h)->m_tbl, 1, f);
+    CVec4 a = GetPositionAtParamInl(idx, ((CRoadSegTable *)h)->m_tbl, 0, f);
+    CVec4 b = GetPositionAtParamInl(idx, ((CRoadSegTable *)h)->m_tbl, 1, f);
     CVec4 dir = Vec4Sub(b, a);
     dir.Normalise();
     float d = dir.Dot(Vec4Sub(*ctx, a));
@@ -655,7 +655,7 @@ struct CShotSubjectEye
     char          pad208[0x215 - 0x208];
     unsigned char m_mode;       // +0x215
     char          pad216[0x13F4 - 0x216];
-    CKeyObj      *m_key;        // +0x13F4
+    CRacerRoadPlace      *m_key;        // +0x13F4
 };
 
 // FUNCTION: 0x00162a90
@@ -720,15 +720,15 @@ void SubjectEye(CShotSubject *s, CVec4 *out)
     CShotSubjectEye *e = (CShotSubjectEye *)s;
     CShotLiveEye *live = e->m_live;
     if (!g_game.IsCrashMode() && (e->m_mode == 1 || e->m_mode == 2 || e->m_mode == 3)) {
-        CKeyObj *o = e->m_key;
+        CRacerRoadPlace *o = e->m_key;
         unsigned short idx = o->m_roadNode;
-        CKeyHandle *h = (CKeyHandle *)o->m_road;
+        CRoadSegView *h = (CRoadSegView *)o->m_road;
         float f;
         if (e->m_mode == 1)
             f = o->m_roadFraction;
         else
-            f = h->Score(idx, (CKeyCtx *)&live->m_pos);
-        *out = ProjectOnKeyLine(h, idx, f, &live->m_pos);
+            f = h->Score(idx, (CWorldPos *)&live->m_pos);
+        *out = ProjectOnCrossLine(h, idx, f, &live->m_pos);
         return;
     }
     *out = live->m_pos;
@@ -845,30 +845,30 @@ CVec4 SnapToGroundShort(const CVec4 *pos, int stream)
 
 // FUNCTION: 0x001632e0
 // The point on the key line nearest ctx; `arg` is a CVec4 * that takes the result, and is returned.
-unsigned KeyApply(CKeyHandle *h, unsigned arg, CKeyCtx *ctx, unsigned short idx, float f)
+unsigned NearestPointAcrossRoad(CRoadSegView *h, unsigned arg, CWorldPos *ctx, unsigned short idx, float f)
 {
-    *(CVec4 *)arg = ProjectOnKeyLine(h, idx, f, (const CVec4 *)ctx);
+    *(CVec4 *)arg = ProjectOnCrossLine(h, idx, f, (const CVec4 *)ctx);
     return arg;
 }
 
 // FUNCTION: 0x001633f0
 // Finds the place of the road under ctx, starting from the racer's, and puts the nearest point on the line across the road there
 // into `arg` (a CVec4 *).
-unsigned KeyUpdate(CKeyObj *o, unsigned arg, CKeyCtx *ctx)
+unsigned NearestPointOnRoad(CRacerRoadPlace *o, unsigned arg, CWorldPos *ctx)
 {
     unsigned short idx = o->m_roadNode;
-    CKeyHandle *h = KeyLookup(idx, o->m_road, &idx, ctx);
+    CRoadSegView *h = WalkLanesToFindPosition(idx, o->m_road, &idx, ctx);
     float f = h->Score(idx, ctx);
-    KeyApply(h, arg, ctx, idx, f);
+    NearestPointAcrossRoad(h, arg, ctx, idx, f);
     return arg;
 }
 
-// FUNCTION: 0x00163440 ?BlendKeys@@YA?AUCVec4@@GPAUCKeyIndex@@HM@Z
+// FUNCTION: 0x00163440 ?GetPositionAtParam@@YA?AUCVec4@@GPAUCRoadTrackNodes@@HM@Z
 // The point `t` of the way from node i to node i + 1 along one edge of the road (`base` 0 or 1).
-CVec4 BlendKeys(unsigned short i, CKeyIndex *tbl, int base, float t)
+CVec4 GetPositionAtParam(unsigned short i, CRoadTrackNodes *tbl, int base, float t)
 {
-    unsigned ia = ((const CKeyPair *)tbl->m_idx)[i].k[base], ib = ((const CKeyPair *)tbl->m_idx)[i + 1].k[base];
-    const CVec4 *pts = (const CVec4 *)g_pickupState[4];
+    unsigned ia = ((const CRoadEdgePair *)tbl->m_idx)[i].k[base], ib = ((const CRoadEdgePair *)tbl->m_idx)[i + 1].k[base];
+    const CVec4 *pts = (const CVec4 *)g_trackDataTables[4];
     CVec4 v[2];         // must be an array, not two vectors
     CVec4 *p = v;       // ONLY-MATCHING: written through a pointer, for a caller (0x15F5E0)
     p[0].v = pts[ia].v;

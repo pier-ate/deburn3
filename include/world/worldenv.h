@@ -7,7 +7,7 @@
 #include "core/vec4.h"
 
 // The reader of the event data's file (only slot 7 is used here).
-class CEnvFile
+class CEventDataFile
 {
 public:
     virtual void Open();
@@ -35,16 +35,16 @@ enum EPickupKind
 };
 
 // A pickup of the event's file.
-struct SEnvPoint
+struct SPickupPlace
 {
     CVec4         pos;                  // +0x00
     unsigned char kind;                 // +0x10 EPickupKind
 };
 
 // A pickup on the road in crash mode: Update tests whether a car drives through it and gives the award.
-struct CEnvSlot                         // 0x10 bytes
+struct CB3CrashPickup                         // 0x10 bytes
 {
-    SEnvPoint *m_rec;
+    SPickupPlace *m_rec;
     float m_takenTime;
     char m_taken;
     char m_09;
@@ -55,7 +55,7 @@ struct CEnvSlot                         // 0x10 bytes
 };
 
 // A crash ramp of the event's file (0x50 bytes).
-struct CEnvTarget
+struct CB3CrashModeRampStruct
 {
     CVec4 row0;                         // +0x00
     CVec4 row1;                         // +0x10
@@ -66,10 +66,10 @@ struct CEnvTarget
 
 // A box of six corner points round a crash ramp, by the kind of the ramp; Update finds the nearest one to each
 // racer's car (src/fx/roadboxes.cpp).
-struct CEnvChannel                      // 0x70 bytes
+struct CB3CrashRamp                      // 0x70 bytes
 {
     CVec4 m_points[6];
-    const CEnvTarget *m_rec;
+    const CB3CrashModeRampStruct *m_rec;
     char m_pad64[0x0C];
 
     void Update(float *a, float *b, int numRacers);    // 0x0017D0F0 (this EAX, ret 0xC)
@@ -77,7 +77,7 @@ struct CEnvChannel                      // 0x70 bytes
 };
 
 // A pickup of the event.
-struct CEnvSlotRec                      // 0x20 bytes
+struct CB3CrashModePickupStruct                      // 0x20 bytes
 {
     char          m_pos[0x10];
     unsigned char m_kind;               // +0x10 (g_pickupNames)
@@ -86,14 +86,14 @@ struct CEnvSlotRec                      // 0x20 bytes
 };
 
 // The event's data block (+0x56C).
-struct CEnvData
+struct CEventPlaces
 {
     char         m_grid[6][0x50];       // +0x000 the places on the start grid
     char         m_checks[2][0x20];     // +0x1E0 the "check" markers of m_timers
     char         m_finishes[2][0x20];   // +0x220 and the "finish" ones
     char         m_pairs[12][0x20];     // +0x260 CB3GameData::m_pairs
-    CEnvSlotRec *m_slots;               // +0x3E0 (an offset in the file, like the next)
-    char        *m_channels;            // +0x3E4 0x50 bytes each (CEnvChannel::Setup)
+    CB3CrashModePickupStruct *m_slots;               // +0x3E0 (an offset in the file, like the next)
+    char        *m_channels;            // +0x3E4 0x50 bytes each (CB3CrashRamp::Setup)
     int          m_3E8;
     int          m_numChecks;           // +0x3EC
     int          m_numFinishes;         // +0x3F0
@@ -101,9 +101,9 @@ struct CEnvData
     int          m_numSlots;            // +0x3F8
     int          m_numChannels;         // +0x3FC
 };
-typedef char CheckSize_CEnvData[sizeof(CEnvData) == 0x400 ? 1 : -1];
+typedef char CheckSize_CEventPlaces[sizeof(CEventPlaces) == 0x400 ? 1 : -1];
 
-struct CEnvTimer                        // 0x10 bytes
+struct CLineMarker                        // 0x10 bytes
 {
     int  m_rec;
     int  m_texture;
@@ -119,22 +119,22 @@ struct CEnvTimer                        // 0x10 bytes
     }
 };
 
-struct CEnvPair
+struct CSplitMarker
 {
     int m_rec;
     int m_texture;
 };
 
-// What CEnvChannel::Update (0x17D0F0) uses.
+// What CB3CrashRamp::Update (0x17D0F0) uses.
 struct CSlotCar;
 #include "core/inobject.h"
-#ifndef OWN_g_envSlotValue
-#define g_envSlotValue IN_OBJECT(g_world, 0x1269e8, int (*)[])  // 0x007353E8 (g_vehicleModelSet+0x428) per racer slot: the kind of the crash ramp nearest to the car (fx/roadboxes.cpp); 2 and 3 throw it to one side
+#ifndef OWN_g_nearRampKinds
+#define g_nearRampKinds IN_OBJECT(g_world, 0x1269e8, int (*)[])  // 0x007353E8 (g_vehicleModelSet+0x428) per racer slot: the kind of the crash ramp nearest to the car (fx/roadboxes.cpp); 2 and 3 throw it to one side
 #else
-extern int g_envSlotValue[];  // 0x007353E8
+extern int g_nearRampKinds[];  // 0x007353E8
 #endif
 // 0x00125790 (src/traffic/carbody.cpp): flag=AL, ch=EDI, car=ESI, target on the stack, ret 4.
-void __stdcall ApplyCrashRamp(bool flag, CEnvChannel *ch, CSlotCar *car, void *target);
+void __stdcall ApplyCrashRamp(bool flag, CB3CrashRamp *ch, CSlotCar *car, void *target);
 
 // The event's data.
 class CB3GameData
@@ -142,17 +142,17 @@ class CB3GameData
 public:
     void Reset();                       // 0x0018B150 (this EAX)
 
-    CEnvSlot    m_slots[20];            // +0x000
-    CEnvChannel m_channels[5];          // +0x140
+    CB3CrashPickup    m_slots[20];            // +0x000
+    CB3CrashRamp m_channels[5];          // +0x140
     int         m_gridRecs[6];               // +0x370
-    CEnvTimer   m_timers[4];            // +0x388
-    CEnvPair    m_pairs[12];            // +0x3C8
+    CLineMarker   m_timers[4];            // +0x388
+    CSplitMarker    m_pairs[12];            // +0x3C8
     char        m_nearRampKinds[0x458 - 0x428];
     char        m_filePath[0x100];      // +0x458 "tracks/US/C1_V1/Gamedata.bgd"
     int         m_crashEvent[2];        // +0x558 a CgsID
     int         m_lock;                  // +0x560
     char        m_564[0x578 - 0x564];
-    CEnvFile   *m_file;                 // +0x578 (slot 7 = Poll, 1 when idle)
+    CEventDataFile   *m_file;                 // +0x578 (slot 7 = Poll, 1 when idle)
     int         m_kind;                 // +0x57C 0..5 (see Configure)
     int         m_value;                  // +0x580
     int         m_mode;                 // +0x584 (1..0x18; see 0x18B250)
@@ -168,7 +168,7 @@ public:
 
     // For Update (0x18BC90); +0x428, +0x42C and +0x56C are fields inside the unnamed parts above.
     unsigned char m_numSlots;           // +0x58C slots updated per frame
-    CEnvData *&Data() { return *(CEnvData **)&m_564[0x56C - 0x564]; }
+    CEventPlaces *&Data() { return *(CEventPlaces **)&m_564[0x56C - 0x564]; }
     int      &NearRampKinds() { return *(int *)&m_nearRampKinds[0]; }
     int      &NearRampKind1() { return *(int *)&m_nearRampKinds[4]; }
     void Update();                      // 0x0018BC90 (this ESI)
@@ -178,10 +178,10 @@ public:
 // (debug/entitylayout.h, from m_trackData on). The indices:
 //   0 the block they lie in (CTrackData)    1 road segments (CRoadTrack), 5 how many    2 lane steps, 6 how many
 //   3 speed profiles of the AI, 7 how many  4 the points of the road (CVec4)            8 the splits, 9 how many
-#ifndef OWN_g_pickupState
-#define g_pickupState IN_OBJECT(g_world, 0x12b764, int (*)[10])  // 0x0073A164
+#ifndef OWN_g_trackDataTables
+#define g_trackDataTables IN_OBJECT(g_world, 0x12b764, int (*)[10])  // 0x0073A164
 #else
-extern int g_pickupState[10];  // 0x0073A164
+extern int g_trackDataTables[10];  // 0x0073A164
 #endif
 
 #endif

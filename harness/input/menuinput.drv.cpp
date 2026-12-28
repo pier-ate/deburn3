@@ -31,9 +31,9 @@ extern "C" __declspec(dllexport) void HarnessEntry(int edge)
         g_sink = 5;
     if (in.MenuPressedRightTrigger(0))
         g_sink = 6;
-    if (in.MenuPressed16(g_player))
+    if (in.MenuLeftTrigger(g_player))
         g_sink = 7;
-    if (in.MenuPressed17(g_player))
+    if (in.MenuRightTrigger(g_player))
         g_sink = 8;
     if (in.AnyComboHeld())              // 0x7babf
         g_sink = 9;
@@ -121,6 +121,6 @@ extern "C" __declspec(dllexport) void HarnessEntry_game_006(CInput *in, int x)
         g_sink = 3;
     g_game.input.MarkActive(-1);        // 0x6782a
     g_game.input.StopRumble();          // 0x1679a: lea edi,[ebp+0x706c]; mov eax,edi
-    if (g_game.input.StartPressed())    // 0x153ed4: mov edx,0x4ae20c
+    if (g_game.input.BlackButtonPressed())    // 0x153ed4: mov edx,0x4ae20c
         g_sink = 4;
 }

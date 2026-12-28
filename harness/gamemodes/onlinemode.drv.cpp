@@ -596,7 +596,7 @@ void __stdcall AddCrashDamage(int delta, SProfileRecord *profile, int a, int b)
 // 0x1BE60: record=EAX.
 void ApplyProfile(SProfileRecord *record) { g_sink13 = (int)record; g_fp(); }
 // 0x62470: req on the stack (ret 4).
-void __stdcall RefreshMenuLists(CFrontEndRequest *req) { CONV_STACK(req); g_sink13 = (int)req; g_fp(); }
+void __stdcall FindNewAwards(CFrontEndRequest *req) { CONV_STACK(req); g_sink13 = (int)req; g_fp(); }
 #include "gamemodes/modec.v02.standins.h"
 #include "gamemodes/moderules.standins.h"
 

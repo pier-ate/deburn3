@@ -34,13 +34,13 @@ void AlignedCaller(int n)
     ONL_ALIGNED_FRAME();
     g_screen.AddEntry(0x4e, 0xf, false);
     g_screen.EnterBrowse();
-    g_screen.PollDialog4();
-    g_screen.PollPageInput();
-    g_screen.PollDialog8();
-    g_screen.PollUninvitePrompt();
-    g_screen.PollMarkPrompt();
-    g_screen.PollDialog14();
-    g_screen.PollDialog10();
+    g_screen.PollJoinMessage();
+    g_screen.PollMessageKeyboard();
+    g_screen.PollMailSent();
+    g_screen.PollUnmutePrompt();
+    g_screen.PollMutePrompt();
+    g_screen.PollInsertDisc();
+    g_screen.PollFriendSearch();
     g_screen.CloseBusyDialog();
 }
 void AlignedCaller2(int n)
@@ -52,7 +52,7 @@ void AlignedCaller2(int n)
     g_screen.AddEntry(0x1e, 6, false);
     g_screen.EnterBrowse();
     g_screen.CloseBusyDialog();
-    g_screen.PollDialog4();
+    g_screen.PollJoinMessage();
 }
 __declspec(noinline) void PlainCaller()
 {
@@ -70,12 +70,12 @@ __declspec(noinline) void PromptCaller()
     ALIGN_PROVIDER();
     CB3OnlineBuddiesMenuPage *s = g_scrPtr;
     switch (s->m_state) {
-    case 0xe: s->PollBlockPrompt(); break;
-    case 0xf: s->PollInvitePrompt0(); break;
-    case 0x10: s->PollInvitePrompt1(); break;
-    case 0x11: s->PollInvitePrompt2(); break;
+    case 0xe: s->PollRevokePrompt(); break;
+    case 0xf: s->PollAcceptPrompt(); break;
+    case 0x10: s->PollRejectPrompt(); break;
+    case 0x11: s->PollBlockPrompt(); break;
     case 0x12: s->PollRosterList(); break;
-    case 0x13: s->PollBuddyPrompt(); break;
+    case 0x13: s->PollRemovePrompt(); break;
     }
 }
 // The aligned frame lives in its own helper: an aligned HarnessEntry made every helper it calls, even through

@@ -18,7 +18,7 @@ CB3Game g_game;                        // 0x004A71A0
 CB3Game *volatile g_racePin = &g_game;
 #define g_raceFrameTime IN_OBJECT(g_game, 0x2e210, float *)  // 0x004D53B0
 volatile int g_sink;
-void *volatile harness_escape[] = { g_flowRecords, g_flowCars, &g_hudCarCount, &g_raceFrameTime };
+void *volatile harness_escape[] = { g_flowRecords, g_flowCars, &g_numFlowCars, &g_raceFrameTime };
 
 bool FlowStepCallback(struct CFlowMsgSrc *src, int msg, struct CFlowMsgArg *arg, float *out);
 bool FlowKindCallback(struct CFlowCbObj *obj, bool *out);
@@ -87,7 +87,7 @@ static CB3CrashCameraDirector *volatile g_updPart;
 static CB3ClusterRig *volatile g_bSnap;
 static CB3CrashCameraDirector *volatile g_bPart;
 static CFlowLeaf *volatile g_bLeaf;
-extern "C" __declspec(dllexport) void HarnessEntry(int which, CB3PlayerCameraManager *flow, CB3CrashAnalyser *rec, CFlowNode *node, CKeyCtx *ctx)
+extern "C" __declspec(dllexport) void HarnessEntry(int which, CB3PlayerCameraManager *flow, CB3CrashAnalyser *rec, CFlowNode *node, CWorldPos *ctx)
 {
     CB3CrashCameraDirector *part = (CB3CrashCameraDirector *)((char *)flow + 0x18);
     switch (which) {

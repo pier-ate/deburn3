@@ -326,7 +326,7 @@ void CCarView::ApplyRamp(const CVec4 *q, CVec4 *p, const CVec4 *n)
 // FUNCTION: 0x00125790
 // Gives the car six collision planes from the six corner points in ch and the axes in target; `flag` chooses along
 // which diagonal the first quad is split.
-void __stdcall ApplyCrashRamp(bool flag, CEnvChannel *ch, CSlotCar *car, void *target)
+void __stdcall ApplyCrashRamp(bool flag, CB3CrashRamp *ch, CSlotCar *car, void *target)
 {
     CVec4 *v = (CVec4 *)ch;
     CVec4 *t = (CVec4 *)target;

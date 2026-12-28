@@ -51,7 +51,7 @@ bool CB3MultiplayerModeSelectPage::Activate()
     }
     m_singlePad = connectedPads <= 1;
     for (int i = 0; i < m_count; i++) {
-        bool enabled = ((m_singlePad && m_multiOnly[i]) || m_alwaysEnabled[i]) ? true : false;
+        bool enabled = ((m_singlePad && m_multiOnly[i]) || m_alwaysDisabled[i]) ? true : false;
         CMenuItem *item = &m_items[i];
         item->text = g_textBank->strings[m_textIds[i]];
         item->disabled = enabled;
@@ -104,7 +104,7 @@ void CB3MultiplayerModeSelectPage::Update()
         for (int i = 0; i < m_count; i++) {
             if (m_multiOnly[i]) {
                 char enabled;
-                if (!m_singlePad && !m_alwaysEnabled[i])
+                if (!m_singlePad && !m_alwaysDisabled[i])
                     enabled = 0;
                 else
                     enabled = 1;

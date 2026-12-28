@@ -1,5 +1,5 @@
 // CB3AIDriver: steering angle and target speed of a computer driver (B3AIDriver.cpp on the PS2).
-#define OWN_g_pickupState
+#define OWN_g_trackDataTables
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -104,7 +104,7 @@ struct CSnapSessionSlots
     virtual void Stop(); virtual void IsFinished(); virtual int GetLapCount();
 };
 
-// The 0x98-byte per-car record at g_pickupState[3] (+0x10/+0x50: two 16-entry blend weight tables).
+// The 0x98-byte per-car record at g_trackDataTables[3] (+0x10/+0x50: two 16-entry blend weight tables).
 struct CAIProfileRec
 {
     char          pad00[0x10];
@@ -114,9 +114,9 @@ struct CAIProfileRec
     signed char   m_difficultyType;
     unsigned char m_flags, m_difficulty;
 };
-// The road speed entries from g_pickupState[0]+0x24 (16 bytes each).
+// The road speed entries from g_trackDataTables[0]+0x24 (16 bytes each).
 struct CAIProfileEntry { float m_speed, m_a, m_b, m_c; };
-// g_pickupState[0] header: +0x10 entry count, entries from +0x24.
+// g_trackDataTables[0] header: +0x10 entry count, entries from +0x24.
 struct CAIProfileRoad { char pad00[0x10]; unsigned m_count; char pad14[0x24 - 0x14]; CAIProfileEntry m_entries[1]; };
 static __forceinline __m128 AIDriftCross(__m128 a, __m128 b)
 {
@@ -717,8 +717,8 @@ int CB3AIDriver::CalcDifficultyIndex()
     CAISortEntry entries[6];
     for (int i = 0; i < g_raceState.numRacers; i++) {
         unsigned v = 0;
-        if (i < g_pickupState[7])
-            v = ((CAIProfileRec *)g_pickupState[3])[i].m_difficulty;
+        if (i < g_trackDataTables[7])
+            v = ((CAIProfileRec *)g_trackDataTables[3])[i].m_difficulty;
         entries[i].m_difficulty = v;
         entries[i].m_index = i;
         entries[i].m_isAI = g_raceState.racers[i]->progress.kind == 1;
@@ -741,7 +741,7 @@ void CB3AIDriver::GenerateProfile()
 {
 #define T7(j, i) (m_earliestTimes[j][i])
 #define T8(j, i) (m_latestTimes[j][i])
-#define ROAD ((CAIProfileRoad *)g_pickupState[0])
+#define ROAD ((CAIProfileRoad *)g_trackDataTables[0])
     if (m_racer->progress.attackMode == 1) {
         m_catchupEndLap = 1.0f;
         m_startAggression = 1.0f;
@@ -757,10 +757,10 @@ void CB3AIDriver::GenerateProfile()
             }
         return;
     }
-    if (g_pickupState[0]) {
+    if (g_trackDataTables[0]) {
         int slot;
-        if (g_pickupState[3] != 0 && (slot = (signed char)m_racer->progress.slot) <g_pickupState[7]) {
-            const CAIProfileRec *rec = (const CAIProfileRec *)g_pickupState[3] + slot;
+        if (g_trackDataTables[3] != 0 && (slot = (signed char)m_racer->progress.slot) <g_trackDataTables[7]) {
+            const CAIProfileRec *rec = (const CAIProfileRec *)g_trackDataTables[3] + slot;
             m_difficultyShare = rec->m_difficulty * kHundredth;
             m_catchupEndLap = rec->m_catchupEnd * kHundredth;
             m_startAggression = kHundredth * rec->m_aggression;
@@ -813,10 +813,10 @@ void CB3AIDriver::GenerateProfile()
 float CB3AIDriver::TargetSpeedA()
 {
     const CAITargetSpeedDriver *d = (const CAITargetSpeedDriver *)this;
-    const CAIProfileRoad *rec = (const CAIProfileRoad *)g_pickupState[0];
+    const CAIProfileRoad *rec = (const CAIProfileRoad *)g_trackDataTables[0];
     if (rec && d->m_checkpoint >= 0 && (int)rec->m_count) {
         int idx = Min(d->m_checkpoint, (int)rec->m_count - 1);
-        const CAIProfileEntry *e = ((const CAIProfileRoad *)g_pickupState[0])->m_entries + idx;
+        const CAIProfileEntry *e = ((const CAIProfileRoad *)g_trackDataTables[0])->m_entries + idx;
         if (e->m_speed == 0.0f)
             return g_aiTuning.m_minSpeedMps;
         int lap = ((CSnapSessionSlots *)g_session)->GetLapCount();
@@ -836,10 +836,10 @@ float CB3AIDriver::TargetSpeedA()
 float CB3AIDriver::TargetSpeedB()
 {
     const CAITargetSpeedDriver *d = (const CAITargetSpeedDriver *)this;
-    const CAIProfileRoad *rec = (const CAIProfileRoad *)g_pickupState[0];
+    const CAIProfileRoad *rec = (const CAIProfileRoad *)g_trackDataTables[0];
     if (rec && d->m_checkpoint >= 0 && (int)rec->m_count) {
         int idx = Min(d->m_checkpoint, (int)rec->m_count - 1);
-        const CAIProfileEntry *e = ((const CAIProfileRoad *)g_pickupState[0])->m_entries + idx;
+        const CAIProfileEntry *e = ((const CAIProfileRoad *)g_trackDataTables[0])->m_entries + idx;
         if (e->m_speed == 0.0f)
             return g_aiTuning.m_topSpeedMps;
         int lap = ((CSnapSessionSlots *)g_session)->GetLapCount();
@@ -916,7 +916,7 @@ float CB3AIDriver::CalcSpeedMatchSpeed(float speed)
             if (other && other->m_kind == 0)
                 flag = false;
         }
-        if (d->m_target->Progress()->LapFraction() == 0.0f && me->m_numLaps > 0 && g_pickupState[0])
+        if (d->m_target->Progress()->LapFraction() == 0.0f && me->m_numLaps > 0 && g_trackDataTables[0])
             flag = false;
         float result = speed;
         CSpeedMatchRacer *t = d->m_target;

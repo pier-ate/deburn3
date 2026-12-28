@@ -357,9 +357,9 @@ void CB3FrontEnd::Update()
                 d->m_stream->Resume();
             if (d->m_voice && d->m_voice->state != 6) {
                 if (g_feMovieIds[d->m_movieIndex] == 0x22)
-                    FadeOutStream(d->m_voice, 0, true);
+                    PlayStream(d->m_voice, 0, true);
                 else
-                    FadeOutStream(d->m_voice, 0, false);
+                    PlayStream(d->m_voice, 0, false);
             }
         }
         if (mode)

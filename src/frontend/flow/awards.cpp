@@ -374,7 +374,7 @@ void __stdcall FlowStepA(CB3AwardPresentationState *state)
 
     switch (s->m_stepA) {
     case 0:
-        i = NextList6(req, s->m_item, g_showAllAwards);
+        i = NextNewVideo(req, s->m_item, g_showAllAwards);
         s->m_item = i;
         if (i >= 0) {
             FlowBMovie(i, 8);
@@ -383,7 +383,7 @@ void __stdcall FlowStepA(CB3AwardPresentationState *state)
         s->m_stepA = 1;
         // fall through
     case 1:
-        i = NextList5(req, s->m_item, g_showAllAwards);
+        i = NextNewSeries(req, s->m_item, g_showAllAwards);
         s->m_item = i;
         if (i >= 0) {
             FlowABeginB();
@@ -414,7 +414,7 @@ void __stdcall FlowStepA(CB3AwardPresentationState *state)
         if ((i = s->m_item = FindCarOfClass(req, g_showAllAwards, 6, s->m_item)) >= 0) { unlock->Show(GetCarId(i), req->m_carColour, 6); return; }
         s->m_stepA = 8;
     case 8:
-        s->m_item = NextList3(req, s->m_item, g_showAllAwards);
+        s->m_item = NextNewSpecialGold(req, s->m_item, g_showAllAwards);
         if (s->m_item >= 0) {
             ((CMovieScreen *)&g_screenMgr.m_movie)->Play(s->m_item, 4, 0);
             return;
@@ -438,7 +438,7 @@ void __stdcall FlowStepA(CB3AwardPresentationState *state)
         if ((i = s->m_item = FindCarOfClass(req, g_showAllAwards, 5, s->m_item)) >= 0) { unlock->Show(GetCarId(i), req->m_carColour, 9); return; }
         s->m_stepA = 0xE;
     case 0xE:
-        s->m_item = NextList1(req, s->m_item, g_showAllAwards);
+        s->m_item = NextNewSignature(req, s->m_item, g_showAllAwards);
         if (s->m_item >= 0) {
             ((CMovieScreen *)&g_screenMgr.m_movie)->Play(s->m_item, 2, 0);
             return;
@@ -455,7 +455,7 @@ void __stdcall FlowStepA(CB3AwardPresentationState *state)
                 return;
             }
             int cur = s->m_item;
-            if (NextList0(req, cur, g_showAllAwards) == i) {
+            if (NextNewTargetGroup(req, cur, g_showAllAwards) == i) {
                 ((CMovieScreen *)&g_screenMgr.m_movie)->Play(i, 1, 0);
                 s->m_item++;
                 s->m_groupShown = 0;
@@ -473,7 +473,7 @@ void __stdcall FlowStepA(CB3AwardPresentationState *state)
         s->m_stepA = 0x12;
     case 0x12: {
         int prev = s->m_item;
-        s->m_item = NextList2(req, prev, g_showAllAwards);
+        s->m_item = NextNewSpecialEvent(req, prev, g_showAllAwards);
         if (s->m_item >= 0) {
             ((CMovieScreen *)&g_screenMgr.m_movie)->Play(s->m_item, 3, 0);
             return;
@@ -517,7 +517,7 @@ void __stdcall FlowStepB(CB3AwardPresentationState *state)
 
     switch (s->m_stepB) {
     case 0:
-        i = NextList6(req, s->m_item, g_showAllAwards);
+        i = NextNewVideo(req, s->m_item, g_showAllAwards);
         s->m_item = i;
         if (i >= 0) {
             FlowBMovie(i, 8);
@@ -541,7 +541,7 @@ void __stdcall FlowStepB(CB3AwardPresentationState *state)
         if ((i = s->m_item = FindCarOfClass(req, g_showAllAwards, 6, s->m_item)) >= 0) { unlock->Show(GetCarId(i), req->m_carColour, 6); return; }
         s->m_stepB = 6;
     case 6:
-        s->m_item = NextList3(req, s->m_item, g_showAllAwards);
+        s->m_item = NextNewSpecialGold(req, s->m_item, g_showAllAwards);
         if (s->m_item >= 0) {
             ((CMovieScreen *)&g_screenMgr.m_movie)->Play(s->m_item, 4, 0);
             return;
@@ -559,7 +559,7 @@ void __stdcall FlowStepB(CB3AwardPresentationState *state)
         s->m_stepB = 10;
     case 10: {
         int prev = s->m_item;
-        s->m_item = NextList2(req, prev, g_showAllAwards);
+        s->m_item = NextNewSpecialEvent(req, prev, g_showAllAwards);
         if (s->m_item >= 0) {
             ((CMovieScreen *)&g_screenMgr.m_movie)->Play(s->m_item, 3, 0);
             return;
@@ -599,7 +599,7 @@ static __forceinline void FlowCTitle()
 
 // FUNCTION: 0x00065bf0 ?FlowStepC@@YGXPAVCB3AwardPresentationState@@@Z
 // The award step machine of mode 2 (CB3AwardPresentationState): like FlowStepB with a shorter list of cars (classes 9, 8,
-// 0xA, 0xE), the BURNOUT POINTS screen (mode 2) and the movie screen of NextList4, then the profile's last
+// 0xA, 0xE), the BURNOUT POINTS screen (mode 2) and the movie screen of NextNewHeadline, then the profile's last
 // unlock movie (list entry 0 counts the profile's movies).
 void __stdcall FlowStepC(CB3AwardPresentationState *state)
 {
@@ -611,7 +611,7 @@ void __stdcall FlowStepC(CB3AwardPresentationState *state)
 
     switch (s->m_stepC) {
     case 0:
-        i = NextList6(req, s->m_item, g_showAllAwards);
+        i = NextNewVideo(req, s->m_item, g_showAllAwards);
         s->m_item = i;
         if (i >= 0) {
             FlowBMovie(i, 8);
@@ -633,7 +633,7 @@ void __stdcall FlowStepC(CB3AwardPresentationState *state)
         if ((i = s->m_item = FindCarOfClass(req, g_showAllAwards, 0xA, s->m_item)) >= 0) { unlock->Show(GetCarId(i), req->m_carColour, 7); return; }
         s->m_stepC = 5;
     case 5:
-        s->m_item = NextList4(req, s->m_item, g_showAllAwards);
+        s->m_item = NextNewHeadline(req, s->m_item, g_showAllAwards);
         if (s->m_item >= 0) {
             ((CMovieScreen *)&g_screenMgr.m_movie)->Play(s->m_item, 5, 0);
             return;

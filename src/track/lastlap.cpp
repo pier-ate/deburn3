@@ -17,7 +17,7 @@
 
 // FUNCTION: 0x0002dd30
 // Two players at once (the stage g_special, 0x4D4798) take half as many turns.
-bool CLapCounter::IsOnLastLap()
+bool CCrashTournamentTurn::IsLastTurn()
 {
     unsigned char laps;
     if (g_game.current && g_game.current == &g_special)

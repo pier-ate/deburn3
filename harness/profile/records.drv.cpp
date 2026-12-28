@@ -7,7 +7,7 @@
 static void (*volatile g_fp)();
 volatile int g_sink;
 
-void __stdcall InsertTime(SRecordTable *table, int mode, float value, int player);
+void __stdcall InsertFloatRecord(SRecordTable *table, int mode, float value, int player);
 void __stdcall InsertRecord(SRecordTable *table, int value, int player, int mode);
 void __stdcall InsertResult(SResultTable *table, int value, int player, int mode);
 bool HasResultFor(const SResultTable *table, int player);
@@ -65,7 +65,7 @@ extern "C" __declspec(dllexport) void HarnessEntry(int player, CgsID id)
     g_out = TrackRecords(&g_records[1], id);
     g_out = EventRecords(&g_records[1], id);
     ClearRecordPlayers(&g_records[1]);
-    InsertTime(&g_ev.times, 3, *(volatile float *)&g_sink, player);
+    InsertFloatRecord(&g_ev.times, 3, *(volatile float *)&g_sink, player);
     InsertRecord(&g_ev.times, g_sink, player, 3);
     InsertResult(&g_ev.results, g_sink, player, 3);
     g_sink = SubmitEventResult(g_sink, player, &g_ev);

@@ -201,7 +201,7 @@ bool CInput::MenuPressedRightTrigger(char player)
 }
 
 // FUNCTION: 0x00017af0
-bool CInput::MenuPressed16(char player)
+bool CInput::MenuLeftTrigger(char player)
 {
     CPad *list[kNumPads];
     GetPads(list, player);
@@ -213,7 +213,7 @@ bool CInput::MenuPressed16(char player)
 }
 
 // FUNCTION: 0x00017b30
-bool CInput::MenuPressed17(char player)
+bool CInput::MenuRightTrigger(char player)
 {
     CPad *list[kNumPads];
     GetPads(list, player);
@@ -494,7 +494,7 @@ void CInput::StopRumble()
 
 // FUNCTION: 0x00018280
 // Button 20 went down this frame on one of player 0's pads.
-bool CInput::StartPressed()
+bool CInput::BlackButtonPressed()
 {
     bool pressed = false;
     CPad *list[kNumPads];

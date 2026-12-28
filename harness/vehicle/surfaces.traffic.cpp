@@ -18,15 +18,15 @@ void *volatile g_tEscape[] = { &g_currentTask };   // esc284: CrashMph/CrashMphR
 // 0x1205E0: this=EAX, impulse=EDI, point on the stack, ret 4: the real body, surfaces.impulse.cpp (w49r; the
 // g_tFp stand-in before it took the impulse in ECX: esc356 / w48a).
 
-// 0x10DCA0: zeroB=EDI, zeroA=ESI, three stack arguments, ret 0xC.
-void __stdcall StartCrashOfRaceCar(void *table, CSlotCar *car, int slot, int zeroB, int zeroA)
+// 0x10DCA0: contactPair=EDI, crashInfo=ESI, three stack arguments, ret 0xC.
+void __stdcall StartCrashOfRaceCar(void *table, CSlotCar *car, int slot, int contactPair, int crashInfo)
 {
     CONV_STACK(table); CONV_STACK(car); CONV_STACK(slot);
     g_tS[4] = (int)table + (int)car + slot;
     g_tFp();
-    g_tS[2] = zeroA;
-    g_tS[3] = zeroB;
+    g_tS[2] = crashInfo;
+    g_tS[3] = contactPair;
     g_tFp();
-    g_tS[3] += zeroA;
-    g_tS[2] += zeroB;
+    g_tS[3] += crashInfo;
+    g_tS[2] += contactPair;
 }

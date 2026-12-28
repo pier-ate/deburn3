@@ -134,9 +134,9 @@ void ConstructVehiclePhysics(CVehicle *car)
     g_clob(2);
     g_s += (int)car;
 }
-struct CRumbleSlot;
-struct CRumbleSlotB;
-void ResetRumbleSlot(CRumbleSlot *s)
+struct CLooseProp;
+struct CLooseBodyPart;
+void ConstructProp(CLooseProp *s)
 {
     g_clob(7);
     g_t2 += (int)s;
@@ -358,10 +358,10 @@ bool CVehicle::BindModel(const void *a, const void *b)
     g_s += (int)this + (int)b;
     return true;
 }
-// 0x134ED0 SetTrafficAudioParams (car=EAX, params=ECX).
+// 0x134ED0 SetTrafficMassAndSuspension (car=EAX, params=ECX).
 // The real body (src/audio/vehicleaudiomgr.cpp).
 #include "audio/vehicleaudiomgr.h"
-void SetTrafficAudioParams(CTrafficAudioCar *car, const CTrafficAudioParams *params)
+void SetTrafficMassAndSuspension(CTrafficBodyView *car, const CTrafficModelStats *params)
 {
     car->m_model = params->m_model;
     car->m_front[3] = params->m_front[3];
@@ -383,8 +383,8 @@ void SetTrafficAudioParams(CTrafficAudioCar *car, const CTrafficAudioParams *par
 extern struct CVehicleStats g_vehicleStats[];  // 0x00479560
 #define g_vehicleStatsBytes IN_OBJECT(g_vehicleStats, 0, char (*)[0xB0 * 40])  // 0x00479560 g_vehicleStats (0xB0-byte records)
 void *volatile harness_escape_crash[] = { g_vehicleStatsBytes };
-#define g_hudCarCount IN_OBJECT(g_world, 0x12359c, int *)  // 0x00731F9C
-void *volatile harness_escape_flow[] = { &g_hudCarCount };
+#define g_numFlowCars IN_OBJECT(g_world, 0x12359c, int *)  // 0x00731F9C
+void *volatile harness_escape_flow[] = { &g_numFlowCars };
 // 0x10E580 (index=EAX, owner=ECX, table=ESI; ESI used twice after an opaque call).
 void StartTrafficCrashing(CRecordTable *table, ICrashSlotOwner *owner, int index)
 {
@@ -436,13 +436,13 @@ bool PrepareVehiclePhysics(CVehicle *car)
     g_t3 += (int)car;
     return true;
 }
-#define g_cueRows IN_OBJECT(g_world, 0x128c86, unsigned char *)  // 0x00737686
-#define g_cueCounts IN_OBJECT(g_world, 0x128c88, unsigned char ***)  // 0x00737688
-struct SCueRec;
-#define g_cueRecs IN_OBJECT(g_world, 0x128c8c, SCueRec ****)  // 0x0073768C
-#define g_cueMatrices IN_OBJECT(g_world, 0x128c78, char **)  // 0x00737678
+#define g_numPropTypes IN_OBJECT(g_world, 0x128c86, unsigned char *)  // 0x00737686
+#define g_propCounts IN_OBJECT(g_world, 0x128c88, unsigned char ***)  // 0x00737688
+struct SPropRecord;
+#define g_propLists IN_OBJECT(g_world, 0x128c8c, SPropRecord ****)  // 0x0073768C
+#define g_propMatrices IN_OBJECT(g_world, 0x128c78, char **)  // 0x00737678
 #define g_netPlayers IN_OBJECT(g_netSession, 0x8, int *(*)[8])  // 0x00572988
-void *volatile harness_escape_110420[] = { &g_raceState, &g_localSlotA, g_worldStreams, g_netPlayers, &g_streamIndex, &g_cueRows, &g_cueCounts,&g_cueRecs, &g_cueMatrices };
+void *volatile harness_escape_110420[] = { &g_raceState, &g_localSlotA, g_worldStreams, g_netPlayers, &g_streamIndex, &g_numPropTypes, &g_propCounts,&g_propLists, &g_propMatrices };
 struct CVehicleBank;
 bool ResetEntityTable(CVehicleBank *bank);
 extern "C" __declspec(dllexport) void HarnessEntry20(CVehicleBank *bank)

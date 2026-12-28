@@ -66,7 +66,7 @@ struct CChaseCar
     char          pad00[0x204];
     CShotLiveEye *m_live;       // +0x204
     char          pad208[0x13F4 - 0x208];
-    CKeyObj      *m_key;        // +0x13F4
+    CRacerRoadPlace      *m_key;        // +0x13F4
 };
 struct CLaneSeg                 // 10 bytes
 {

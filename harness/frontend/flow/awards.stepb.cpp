@@ -161,7 +161,7 @@ int __stdcall FindCarOfClass(CFrontEndRequest *req, bool plain, int cls, int cur
     g_sbSink[34] = cur;
     return g_sbSink[33];
 }
-// 0x62920 NextList3, 0x628D0 NextList2, 0x62970 NextList6, 0x629C0 NextList4: plain=AL, req=ESI, cur=EDI (cdecl).
+// 0x62920 NextNewSpecialGold, 0x628D0 NextNewSpecialEvent, 0x62970 NextNewVideo, 0x629C0 NextNewHeadline: plain=AL, req=ESI, cur=EDI (cdecl).
 // req is used more often after the opaque calls than cur, so req takes ESI (p495_mix; the old versions had req=EDI).
 // esc372: read-only copies of the matched bodies (these, FindCarOfClass, GetCarId) were neutral; kept the old forms.
 static volatile int g_sbN[16];
@@ -175,10 +175,10 @@ static volatile int g_sbN[16];
     g_sbClob();                                     \
     g_sbN[(base) + 1] = *(volatile int *)req;       \
     return g_sbN[(base) + 2] + cur;
-int NextList3(CFrontEndRequest *req, int cur, bool plain) { NEXTLIST_BODY(0) }
-int NextList2(CFrontEndRequest *req, int cur, bool plain) { NEXTLIST_BODY(4) }
-int NextList6(CFrontEndRequest *req, int cur, bool plain) { NEXTLIST_BODY(8) }
-int NextList4(CFrontEndRequest *req, int cur, bool plain) { NEXTLIST_BODY(12) }
+int NextNewSpecialGold(CFrontEndRequest *req, int cur, bool plain) { NEXTLIST_BODY(0) }
+int NextNewSpecialEvent(CFrontEndRequest *req, int cur, bool plain) { NEXTLIST_BODY(4) }
+int NextNewVideo(CFrontEndRequest *req, int cur, bool plain) { NEXTLIST_BODY(8) }
+int NextNewHeadline(CFrontEndRequest *req, int cur, bool plain) { NEXTLIST_BODY(12) }
 
 // 0x1E180 (profile.cpp): stdcall, the record on the stack, ret 4.
 int __stdcall HighestCrashEventGroup(SProfileArg unused)      // esc692: the record in a one-member struct by value

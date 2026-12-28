@@ -104,7 +104,7 @@ bool CB3MyBurnoutSettingsControllerPage::Prepare(bool x)
     if (x) {
         unsigned char type = g_widgetMgr.m_vOptionsSelect.Items()[0].kind;
         if (type != 0 && type != 6)
-            g_widgetMgr.m_vOptionsSelect.SetItem(0, (int)(g_game.padSwitch[player] == 0), krItemTextCentreX[type]);
+            g_widgetMgr.m_vOptionsSelect.SetItem(0, (int)(g_game.padRumble[player] == 0), krItemTextCentreX[type]);
         g_widgetMgr.m_heading.SetText(5, g_textBank->strings[0x2B8 / 4]);
         // Open (0xB9620), written out. The two layers must be read from the widget itself, not through `fader`.
         CONV_ALIGN16_OBJ();
@@ -126,7 +126,7 @@ bool CB3MyBurnoutSettingsControllerPage::Prepare(bool x)
         for (int i = 0; i < 4; i++) {
             unsigned char type = g_widgetMgr.m_vOptionsSelect.Items()[i].kind;
             if (type != 0 && type != 6)
-                g_widgetMgr.m_vOptionsSelect.SetItem(i, (int)(g_game.padSwitch[i] == 0), krItemTextCentreX[type]);
+                g_widgetMgr.m_vOptionsSelect.SetItem(i, (int)(g_game.padRumble[i] == 0), krItemTextCentreX[type]);
         }
         g_widgetMgr.m_heading.SetText(0xE, g_textBank->strings[0x2B8 / 4]);
         g_widgetMgr.m_background.Open(0);
@@ -171,10 +171,10 @@ void CB3MyBurnoutSettingsControllerPage::Update()
             slot = !g_game.input.padAssigned[player] ? (char)-1 : padIndex;
         else
             slot = m_cursor;
-        g_game.padSwitch[slot] = !g_game.padSwitch[slot];
+        g_game.padRumble[slot] = !g_game.padRumble[slot];
         unsigned char type = g_widgetMgr.m_vOptionsSelect.Items()[m_cursor].kind;
         if (type != 0 && type != 6)
-            g_widgetMgr.m_vOptionsSelect.SetItem(m_cursor, (int)!g_game.padSwitch[slot], krItemTextCentreX[type]);
+            g_widgetMgr.m_vOptionsSelect.SetItem(m_cursor, (int)!g_game.padRumble[slot], krItemTextCentreX[type]);
         g_sfx.PlayVertical();
         if (g_menuFlow.m_current)
             g_menuFlow.m_current->OnMessage(STATEMSG_NOTIFY, g_menuFlow.m_context, 0x4B, 0);

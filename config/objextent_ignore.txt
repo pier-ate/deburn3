@@ -13,7 +13,7 @@ INSIDE 0x4D532C # g_textBank in g_game
 INSIDE 0x64B288 # g_snapshot in g_world
 INSIDE 0x667E90 # g_localSlotA in g_world
 INSIDE 0x734FA0 # g_fxContactCount in g_world
-INSIDE 0x73A164 # g_pickupState in g_world
+INSIDE 0x73A164 # g_trackDataTables in g_world
 APART 0x60EA00 # g_slotCars in g_world
 
 # RenderWare's own variables: ours are names for them, the memory comes with RenderWare's extracted code

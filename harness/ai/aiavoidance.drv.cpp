@@ -46,7 +46,7 @@ typedef void (__fastcall CB3AIAvoidanceMap::*PFN_GetChannelRisk)(int, float *, f
 PIN_METHOD(CB3AIAvoidanceMap, GetChannelRisk, PFN_GetChannelRisk);
 
 // c1x: the road callees (RoadStepFind 0x175190, StepSeg 0x175250, AILaneLength 0x1742F0, AILanePoint 0x175390, AILaneRight 0x174880,
-// KeyNodeFlags 0x174050, Point 0x174740, ..) are the real src/ai/aiplanner.cpp now: aiavoidance.sweep.cpp.
+// OutsideFlags 0x174050, Point 0x174740, ..) are the real src/ai/aiplanner.cpp now: aiavoidance.sweep.cpp.
 
 // 0x16A9F0: ECX is the only register convprobe saw read.
 // esc186: kept opaque although both are leaves in the game: they write globals (0x3F7290, 0x3F72D8, 0x3F72C0,

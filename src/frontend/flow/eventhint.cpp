@@ -99,46 +99,46 @@ void CB3PreEventVideosState::OnMessage(int msg, int a, int b, int c)
         m_showing = false;
         if (crashEvent) {
             int medals = TotalMedals(1);
-            g_flowMessage.textId = 0x983;
-            g_flowMessage.value = krShortMovieSeconds;
+            g_flowFilm.textId = 0x983;
+            g_flowFilm.value = krShortMovieSeconds;
             if (medals == 0) {
                 bool first = !m_crashHintSeen;
                 m_crashHintSeen = true;
                 m_showing = first;
                 switch (g_language) {   // cases in the game's order (jump table 0x6C0FC)
-                case 10: g_flowMessage.style = 0x0A; break;
-                case 11: g_flowMessage.style = 0x11; break;
-                case 5:  g_flowMessage.style = 0x10; break;
-                case 3:  g_flowMessage.style = 0x0D; break;
-                case 4:  g_flowMessage.style = 0x0C; break;
-                case 6:  g_flowMessage.style = 0x0E; break;
-                case 2:  g_flowMessage.style = 0x0F; break;
-                default: g_flowMessage.style = 0x0B; break;
+                case 10: g_flowFilm.style = 0x0A; break;
+                case 11: g_flowFilm.style = 0x11; break;
+                case 5:  g_flowFilm.style = 0x10; break;
+                case 3:  g_flowFilm.style = 0x0D; break;
+                case 4:  g_flowFilm.style = 0x0C; break;
+                case 6:  g_flowFilm.style = 0x0E; break;
+                case 2:  g_flowFilm.style = 0x0F; break;
+                default: g_flowFilm.style = 0x0B; break;
                 }
             }
         } else {
             int medals = TotalMedals(0);
-            g_flowMessage.textId = 0x982;
-            g_flowMessage.value = krLongMovieLength;
+            g_flowFilm.textId = 0x982;
+            g_flowFilm.value = krLongMovieLength;
             if (medals == 0) {
                 bool first = !m_racesHintSeen;
                 m_racesHintSeen = true;
                 m_showing = first;
                 switch (g_language) {   // jump table 0x6C124
-                case 10: g_flowMessage.style = 0x12; break;
-                case 11: g_flowMessage.style = 0x19; break;
-                case 5:  g_flowMessage.style = 0x18; break;
-                case 3:  g_flowMessage.style = 0x15; break;
-                case 4:  g_flowMessage.style = 0x14; break;
-                case 6:  g_flowMessage.style = 0x16; break;
-                case 2:  g_flowMessage.style = 0x17; break;
-                default: g_flowMessage.style = 0x13; break;
+                case 10: g_flowFilm.style = 0x12; break;
+                case 11: g_flowFilm.style = 0x19; break;
+                case 5:  g_flowFilm.style = 0x18; break;
+                case 3:  g_flowFilm.style = 0x15; break;
+                case 4:  g_flowFilm.style = 0x14; break;
+                case 6:  g_flowFilm.style = 0x16; break;
+                case 2:  g_flowFilm.style = 0x17; break;
+                default: g_flowFilm.style = 0x13; break;
                 }
             }
         }
         if (m_showing) {
             g_musicPlayer.SetMode(3);
-            g_screenMgr.m_playVideo.Show(g_flowMessage.textId, g_flowMessage.style, false, g_flowMessage.value);
+            g_screenMgr.m_playVideo.Show(g_flowFilm.textId, g_flowFilm.style, false, g_flowFilm.value);
             return;
         }
         g_eventRequest.Start();

@@ -1110,7 +1110,7 @@ void CTrackAudio::PlayTrafficWorldHit(CCarEntity *car)
         return;
     if (m_trafficHitCooldown)
         return;
-    float cueTime = ((CCueCar *)car)->m_hitStrength;
+    float cueTime = ((CCollidingBody *)car)->m_hitStrength;
     if (m_trafficWorldHit.min > cueTime)
         return;
     CVec4 carPos = car->m_matrix->row[3];
@@ -1333,7 +1333,7 @@ static __forceinline bool ListenerFaces(CTrackAudio *audio, int racer, const CVe
 void CTrackAudio::PlayPayloadHit(CCarEntity *car, float t)
 {
     CONV_STACK_ASM(car);
-    const SCarPayloadPart *rec = ((CCueCar *)car)->m_ownerCar->m_damage->payload->parts + ((CCueCar *)car)->m_partIndex;
+    const SCarPayloadPart *rec = ((CCollidingBody *)car)->m_ownerCar->m_damage->payload->parts + ((CCollidingBody *)car)->m_partIndex;
     unsigned __int64 key = *(const unsigned __int64 *)rec;
     if (krCueRepeatTime > t || m_payloadCooldown)
         return;
@@ -1497,7 +1497,7 @@ struct CCueCarLoop
 // FUNCTION: 0x0014e7d0
 // Starts the layered loop of each car (type-2 emitter) taking part in a cue, at the cue position, 2.5 times as loud
 // when the other side is a type 0/1/2 emitter; then the plain start for a type 3/4 pair.
-void CTrackAudio::PlayCarHit(const CVec4 *pos, const CTrackCue *cue, float t)
+void CTrackAudio::PlayCarHit(const CVec4 *pos, const CCollidingPair *cue, float t)
 {
     float scale = 1.0f;
     if (cue->m_a->m_type == 2) {
@@ -1551,21 +1551,21 @@ void CTrackAudio::PlayCarHit(const CVec4 *pos, const CTrackCue *cue, float t)
     }
 }
 
-// CueDispatch and CueStart must stay wrappers without an aligned object: called straight from PlayCue, which has a
+// CallBodyPartHit and CallPropHit must stay wrappers without an aligned object: called straight from DealWithObjectObjectCollision, which has a
 // CVec4 of its own, the functions below them get other registers.
-static __forceinline void CueDispatch(CTrackAudio *ta, char flag, int type, const CVec4 *pos, float t)
+static __forceinline void CallBodyPartHit(CTrackAudio *ta, char flag, int type, const CVec4 *pos, float t)
 {
     ta->PlayBodyPartHit(flag, type, pos, t);
 }
 
-static __forceinline void CueStart(CTrackAudio *ta, int idx, const CVec4 *pos, float t)
+static __forceinline void CallPropHit(CTrackAudio *ta, int idx, const CVec4 *pos, float t)
 {
     ta->PlayPropHit(idx, pos, 0, t);
 }
 
 // FUNCTION: 0x0014e960
 // Starts the sound of a cue from the types of its two emitters (0-4 / 5-6 / car).
-void CTrackAudio::PlayCue(const CTrackCue *cue)
+void CTrackAudio::DealWithObjectObjectCollision(const CCollidingPair *cue)
 {
     signed char typeA = cue->m_a->m_type;
     CVec4 pos;
@@ -1578,17 +1578,17 @@ void CTrackAudio::PlayCue(const CTrackCue *cue)
             return;
         case 5: case 6:
             if (typeA != 0) {
-                CCueCar *carB = cue->m_b->m_car;
-                if (carB->m_cueFlags)
-                    CueStart(this, g_cueTable[carB->m_cueFlags[2]], &pos, cue->m_t);
+                CCollidingBody *carB = cue->m_b->m_car;
+                if (carB->m_prop)
+                    CallPropHit(this, g_propKinds[carB->m_prop[2]], &pos, cue->m_t);
             }
             return;
         case 7: {
-            CCueCar *carB = cue->m_b->m_car;
+            CCollidingBody *carB = cue->m_b->m_car;
             if (!carB->m_partKind)
                 PlayWheelHit(false, &carB->m_matrix->row[3], carB->m_hitStrength);
             else
-                CueDispatch(this, 0, carB->m_partIndex, &carB->m_matrix->row[3], carB->m_hitStrength);
+                CallBodyPartHit(this, 0, carB->m_partIndex, &carB->m_matrix->row[3], carB->m_hitStrength);
             return;
         }
         }
@@ -1600,17 +1600,17 @@ void CTrackAudio::PlayCue(const CTrackCue *cue)
             return;
         case 5: case 6:
             if (cue->m_b->m_type != 0) {
-                CCueCar *carB = cue->m_b->m_car;
-                if (carB->m_cueFlags)
-                    CueStart(this, g_cueTable[carB->m_cueFlags[2]], &pos, cue->m_t);
+                CCollidingBody *carB = cue->m_b->m_car;
+                if (carB->m_prop)
+                    CallPropHit(this, g_propKinds[carB->m_prop[2]], &pos, cue->m_t);
             }
             return;
         case 7: {
-            CCueCar *carB = cue->m_b->m_car;
+            CCollidingBody *carB = cue->m_b->m_car;
             if (!carB->m_partKind)
                 PlayWheelHit(false, &carB->m_matrix->row[3], carB->m_hitStrength);
             else
-                CueDispatch(this, 0, carB->m_partIndex, &carB->m_matrix->row[3], carB->m_hitStrength);
+                CallBodyPartHit(this, 0, carB->m_partIndex, &carB->m_matrix->row[3], carB->m_hitStrength);
             return;
         }
         }

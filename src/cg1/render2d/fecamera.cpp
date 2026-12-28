@@ -18,7 +18,7 @@
 #include "cg1/spheretree.h"            // CPool
 #include "app/racetask.h"               // HudBeginBatch / HudEndBatch
 #include "frontend/fecommon.h"          // CFeCamera
-#include "frontend/feview.h"            // Present2D
+#include "frontend/feview.h"            // Set2DRenderStates
 #include <xtl.h>
 #include "rw/rwcore.h"                // RwXbSetVertexShader / RwXbSetPixelShader
 
@@ -35,7 +35,7 @@ extern PFN_FeSpriteDraw const g_2dRectDraw[] = {            // 0x003A7BCC
 
 // Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
 inline float UnplacedConstants565(float r) { return r * krColourScale; }
-void Present2D();
+void Set2DRenderStates();
 void HudEndBatch();
 void Draw2DRects(const C2DColour *colour, const CVec2 *origin, const CVec2 *corners, int count, const CVec2 *uvs);
 void Draw2DFlatRects(const CVec4 *colour, const CVec2 *origin, const CVec2 *rects, int count);
@@ -108,7 +108,7 @@ static __forceinline void Flush2DInline()
     g_2dBatchCount = 0;
 }
 
-// Set2DTexelBias (0x1C8650) and Set2DState8F (0x1C8690, state2d.cpp) expanded in place.
+// Set2DTexelBias (0x1C8650) and Set2DZTest (0x1C8690, state2d.cpp) expanded in place.
 static __forceinline void SetTexelBiasInline(float x, float y)
 {
     if (g_2dBatchCount > 0)
@@ -117,9 +117,9 @@ static __forceinline void SetTexelBiasInline(float x, float y)
     g_2dTexelBias.y = y;
 }
 
-static __forceinline void SetState8FInline(bool enable)
+static __forceinline void Set2DZTestInline(bool enable)
 {
-    if (g_2dState8F != enable) {
+    if (g_2dZTest != enable) {
         if (g_2dBatchCount > 0)
             Flush2D();
         if (!g_rsQueuedTab[0x8F]) {
@@ -128,7 +128,7 @@ static __forceinline void SetState8FInline(bool enable)
             g_rsCount++;
         }
         g_rsValueTab[0x8F] = enable;
-        g_2dState8F = enable;
+        g_2dZTest = enable;
     }
 }
 
@@ -221,7 +221,7 @@ void DrawFeCameraSprite(CFeSpriteDef *spr, void *vctx)
     uvs[0].y = 0.0f;
     vsize.y = (float)vp->height;        // must be stored after the first uv
     SetTexelBiasInline(0.1f, 0.1f);
-    SetState8FInline(true);
+    Set2DZTestInline(true);
     if (ctx->backdrop) {
         // Equal arms: they turn the operands of both products to the game's order.
         CVec2 off = MulXY(ctx ? ctx->pivot : ctx->pivot, spr->size);
@@ -250,10 +250,10 @@ void DrawFeCameraSprite(CFeSpriteDef *spr, void *vctx)
         Flush2DInline();
     HudEndBatch();
     g_2dBoundTexture = (C2DTexture *)vp;
-    Present2D();
+    Set2DRenderStates();
     Draw2DRects(col, &origin, corners, 1, uvsP);
     SetTexelBiasInline(0.1f, 0.1f);
-    SetState8FInline(false);
+    Set2DZTestInline(false);
     } else
         g_2dBoundTexture = 0;
 }

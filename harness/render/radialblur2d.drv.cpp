@@ -57,7 +57,7 @@ void FeViewPassA(CFeViewRecord *rec)
 void FeViewPassB(CFeViewRecord *rec) { ALIGN_NEED(); g_clob(); g_sink2 = (int)rec; g_clob(); g_sink2 += rec->m_2C; }
 void RwObjectRelease(int handle) { g_sink2 = handle; g_clob(); }     // esc230: was FeReleaseHandle
 PIN_FUNC(RwObjectRelease);
-// esc676: Present2D = the real batch2d.cpp body (r2d6 case file).
+// esc676: Set2DRenderStates = the real batch2d.cpp body (r2d6 case file).
 // 0x3D9E0: this=ESI, pass=EDI (both direct), same shape as harness/app/worldtime.standins.cpp
 void CGraphicsManager::RenderWater(int pass)
 {

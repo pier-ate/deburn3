@@ -1,5 +1,5 @@
 // The pickups on the road in crash mode (boost, cash bonuses, heartbreaker, score multipliers, crashbreaker, steal): the
-// test whether a car drives through one, with its award (CEnvSlot), and the drawing of a flat image that faces the camera
+// test whether a car drives through one, with its award (CB3CrashPickup), and the drawing of a flat image that faces the camera
 // (CModelFx1).
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
@@ -45,7 +45,7 @@
 
 // The file's own constants, in the game's order.
 const float krEnvSlotRange     = 15.0f;
-const float krEnvSlotSeconds   = 30.0f;
+const float krPickupSeconds   = 30.0f;
 const float krEnvRadiusB       = 2.5f;
 const float krEnvRadiusC       = 2.7f;
 const float krEnvRadiusA       = 1.3f;
@@ -80,7 +80,7 @@ void NetSendScoreStealer(CNetSession *s)
     }
 }
 
-// What CEnvSlot::Update reads.
+// What CB3CrashPickup::Update reads.
 struct SEnvMode                         // the session's mode: the game-mode rules, slots 16 / 39 / 40
 {
     virtual void Construct() = 0; virtual void Prepare() = 0; virtual void Update() = 0; virtual void UpdateCameras() = 0;
@@ -107,9 +107,9 @@ struct SEnvCar                          // the slot car's vtable (slots 2 and 8;
 };
 
 // The award of a pickup: a score event (`level`) in the racer's combo (racer+0x11F4), unless one with a higher number is there
-// (0x17C3C8 / 0x17C409, repeated in every case of CEnvSlot::Update). It is CScoreCombo::Post without a value.
+// (0x17C3C8 / 0x17C409, repeated in every case of CB3CrashPickup::Update). It is CScoreCombo::Post without a value.
 #define SESSION_MODE() ((SEnvMode *)((CStageBase *)g_session)->mode)
-#define ENV_AWARD(racer, level)                                                                     \
+#define PICKUP_AWARD(racer, level)                                                                     \
     {                                                                                               \
         CScoreCombo *combo = &(racer)->progress.combo;                                              \
         if (!g_game.IsCrashMode() && combo->m_award > (level)) {                                    \
@@ -127,11 +127,11 @@ struct SEnvCar                          // the slot car's vtable (slots 2 and 8;
         }                                                                                           \
     }
 
-// FUNCTION: 0x0017c170 ?Update@CEnvSlot@@QAEXM@Z
+// FUNCTION: 0x0017c170 ?Update@CB3CrashPickup@@QAEXM@Z
 // One pickup of a crash event, against each racer: when a car's box touches the sphere round it, the pickup is taken (m_taken,
 // the racer in m_takenBy, an entry of type 0x1D in the crash recorder) and gives what its kind (EPickupKind) says.
-// A boost pickup that has been taken also keeps that car boosting (m_autoBoost) for krEnvSlotSeconds.
-void CEnvSlot::Update(float time)
+// A boost pickup that has been taken also keeps that car boosting (m_autoBoost) for krPickupSeconds.
+void CB3CrashPickup::Update(float time)
 {
     // ONLY-MATCHING: i and cur always hold the same racer index, i in memory and cur in a register; the memset is `i = 0`.
     int i;
@@ -201,7 +201,7 @@ void CEnvSlot::Update(float time)
                         CBoostBar *bar = &racer->progress.boostBar;
                         bar->m_full = true;
                         bar->Add(bar->m_size);
-                        ENV_AWARD(car->m_racer, 200);
+                        PICKUP_AWARD(car->m_racer, 200);
                         break;
                     }
                     case PICKUP_CRASHBREAKER:
@@ -225,39 +225,39 @@ void CEnvSlot::Update(float time)
                         break;
                     case PICKUP_CASH_1:
                         g_breakerState.AddAward(i, 1);
-                        ENV_AWARD(car->m_racer, 201);
+                        PICKUP_AWARD(car->m_racer, 201);
                         g_sfx.PlayCashBonus();
                         break;
                     case PICKUP_CASH_2:
                         g_breakerState.AddAward(i, 2);
-                        ENV_AWARD(car->m_racer, 202);
+                        PICKUP_AWARD(car->m_racer, 202);
                         g_sfx.PlayCashBonus();
                         break;
                     case PICKUP_CASH_3:
                         g_breakerState.AddAward(i, 3);
-                        ENV_AWARD(car->m_racer, 203);
+                        PICKUP_AWARD(car->m_racer, 203);
                         g_sfx.PlayCashBonus();
                         break;
                     case PICKUP_HEARTBREAKER:
                         g_breakerState.m_multiplierPickups[i][MULTIPLIER_HEARTBREAKER] = 1;
-                        ENV_AWARD(car->m_racer, 204);
+                        PICKUP_AWARD(car->m_racer, 204);
                         if (cooperative) {
                             int other = (i == 0);
                             // ONLY-MATCHING: the test has no effect, the value is the car
                             SFxCar *oc = ((SFxCar *)g_slotCars[other].car) ? ((SFxCar *)g_slotCars[other].car) : 0;
                             g_breakerState.m_multiplierPickups[other][MULTIPLIER_HEARTBREAKER] = 1;
-                            ENV_AWARD(oc->m_racer, 204);
+                            PICKUP_AWARD(oc->m_racer, 204);
                         }
                         g_sfx.PlayHBreak();
                         break;
                     case PICKUP_MULTIPLIER_1:
                         g_breakerState.m_multiplierPickups[i][MULTIPLIER_1] = 1;
-                        ENV_AWARD(car->m_racer, 205);
+                        PICKUP_AWARD(car->m_racer, 205);
                         g_sfx.PlayMulti();
                         break;
                     case PICKUP_MULTIPLIER_2:
                         g_breakerState.m_multiplierPickups[i][MULTIPLIER_2] = 1;
-                        ENV_AWARD(car->m_racer, 206);
+                        PICKUP_AWARD(car->m_racer, 206);
                         g_sfx.PlayMulti();
                         break;
                     case PICKUP_STEAL:
@@ -265,7 +265,7 @@ void CEnvSlot::Update(float time)
                             return;
                         g_breakerState.m_scoreStealer = 1;
                         if (g_onlineStage) {
-                            ENV_AWARD(car->m_racer, 208);
+                            PICKUP_AWARD(car->m_racer, 208);
                             g_sfx.PlaySteal();
                             NetSendScoreStealer(&g_netSession);
                         }
@@ -274,9 +274,9 @@ void CEnvSlot::Update(float time)
                 }
             }
         } else {
-            SEnvPoint *pt = m_rec;
+            SPickupPlace *pt = m_rec;
             if (g_raceState.racers[cur]->progress.kind == 0 && cur == m_takenBy && pt->kind == PICKUP_BOOST) {
-                if (krEnvSlotSeconds > time - m_takenTime)
+                if (krPickupSeconds > time - m_takenTime)
                     car->m_autoBoost = true;
                 else
                     car->m_autoBoost = false;

@@ -39,7 +39,7 @@ inline float UnplacedConstants230(float r) { return r * krPopupWidth; }
 #include "core/textbank.h"
 
 extern const float krItemTextCentreX[9];  // 0x00572104 the scale per item type
-#define g_hudShowIcon IN_OBJECT(g_game, 0x703c, bool *)  // 0x004AE1DC the second row: impact time comes on by itself
+#define g_autoImpactTime IN_OBJECT(g_game, 0x703c, bool *)  // 0x004AE1DC the second row: impact time comes on by itself
 extern int   g_onOffTextIds[];             // 0x003EAFE4 the texts of the first row
 extern int   g_manualAutomaticTextIds[];             // 0x003EAFEC and of the second
 
@@ -88,7 +88,7 @@ bool CB3MyBurnoutSettingsGameplayPage::Prepare()
         g_widgetMgr.m_vOptionsSelect.SetItem(0, (int)((char *)&g_options)[0x3B], krItemTextCentreX[type]);
     type = g_widgetMgr.m_vOptionsSelect.Items()[1].kind;
     if (type != 0 && type != 6)
-        g_widgetMgr.m_vOptionsSelect.SetItem(1, (int)(*(char *)&g_hudShowIcon != 0), krItemTextCentreX[type]);
+        g_widgetMgr.m_vOptionsSelect.SetItem(1, (int)(*(char *)&g_autoImpactTime != 0), krItemTextCentreX[type]);
     g_widgetMgr.m_heading.SetText(0xe, g_textBank->strings[2429]);    // +0x25F4
     g_widgetMgr.m_background.Open(0);
     g_widgetMgr.m_prompts.Prepare(0x10a, 0xf);
@@ -157,8 +157,8 @@ void CB3MyBurnoutSettingsGameplayPage::Update()
             break;
         }
     case 1 :
-        g_hudShowIcon = !g_hudShowIcon;
-        g_widgetMgr.m_vOptionsSelect.SetItemOn(v->m_list.pos, (int)(*(char *)&g_hudShowIcon != 0));
+        g_autoImpactTime = !g_autoImpactTime;
+        g_widgetMgr.m_vOptionsSelect.SetItemOn(v->m_list.pos, (int)(*(char *)&g_autoImpactTime != 0));
         break;
     }
     g_sfx.PlayVertical();

@@ -24,10 +24,10 @@ void *volatile harness_escape[] = { &g_carMgr, &g_trackAudio, g_flowRecords, &g_
 // Round M8: the physics set-up helpers.
 struct CVehicle;
 #include "vehicle/contactstore.h"
-CRumbleHead g_rumbleHead;               // 0x005A3AA0
+CContactStore g_contactStore;               // 0x005A3AA0
 #include "core/vec4init.h"
 extern CVec4F g_carVecZero;                 // 0x004A3830
-void *volatile harness_escape_m8[] = { &g_rumbleHead, g_rumblePoolA, g_rumblePoolB, &g_carVecZero };
+void *volatile harness_escape_m8[] = { &g_contactStore, g_contactStoreTris, g_contactStoreIds, &g_carVecZero };
 int __stdcall ResetPartRecord(CInertiaView *rec);
 void SetPartInertia(CInertiaView *rec, const float *box);
 float __stdcall PartContactImpulse(CInertiaView *part, const CVec4 *n, const CVec4 *point, const CVec4 *v, float e,
@@ -115,7 +115,7 @@ extern "C" __declspec(dllexport) void HarnessEntry(CCarView *car, CBodyView *bod
 }
 
 // 0x17D0F0 (the caller of 0x125790) holds CVec4 locals, so the target stays on the stack (R7d).
-static __declspec(noinline) void CallEnvChannelApply(bool flag, CEnvChannel *ch, CSlotCar *sc, void *target)
+static __declspec(noinline) void CallEnvChannelApply(bool flag, CB3CrashRamp *ch, CSlotCar *sc, void *target)
 {
     CVec4 d; g_aligned = &d;
     if (flag)
@@ -132,7 +132,7 @@ extern "C" __declspec(dllexport) void HarnessEntryP566(CVehicle *car, int part, 
 PIN_FUNC(UpdateHingedPart);                  // esc465: vtable-reached, all-stack in the game (ours took car in EAX)
 
 // p422_traffic: 0x125490 (caller 0x10DAC0: eax = car, ecx = q, p and n pushed) and 0x125790 (caller 0x17D1B4).
-extern "C" __declspec(dllexport) void HarnessEntryP422(CCarView *car, CVec4 *q, CVec4 *p, CVec4 *n, CEnvChannel *ch,
+extern "C" __declspec(dllexport) void HarnessEntryP422(CCarView *car, CVec4 *q, CVec4 *p, CVec4 *n, CB3CrashRamp *ch,
                                                        CSlotCar *sc, void *target, int flag)
 {
     car->ApplyRamp(q, p, n);

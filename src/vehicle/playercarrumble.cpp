@@ -131,7 +131,7 @@ bool BoxContactTriangles(void *box, CMatrix *m, void *prev, void *list, CVec4 *p
 // The two limits 0x109EA0 reads are vtcar.cpp's constants (start-up functions 0x2B92A0, 0x2B9280).
 extern const float krSkidMinSq;                          // 1200 squared
 extern const float krRestSpin2;                          // 0.3 squared
-float g_rumbleAnchorPad = 0.5f;                          // 0x003EBF5C
+float g_propAnchorPad = 0.5f;                          // 0x003EBF5C
 int g_raceCarPhysicsMonitorId = -1;                                       // 0x003EBF60
 
 
@@ -827,7 +827,7 @@ void CVehicle::SetDrivingInertia()
     else if (!strncmp(name, "HEVY", 4))
         SetInertia(g_hevyTuning[2], g_hevyTuning[1], g_hevyTuning[0]);
 }
-#include "vehicle/contactstore.h"       // g_rumbleHead 0x005A3AA0
+#include "vehicle/contactstore.h"       // g_contactStore 0x005A3AA0
 
 struct CZero4 { int a, b, c, d; void Clear() { a = 0; b = 0; c = 0; d = 0; } };
 
@@ -1174,9 +1174,9 @@ void CPlayerCar::AdvanceSteps(int a, int steps)
 }
 
 // Must stay a wrapper: a direct call from the functions below changes the registers of 0x10DCA0 and 0x10DD20.
-static __forceinline void CrashStartRacer(void *car, int slot, int zeroB, int zeroA)
+static __forceinline void CrashStartRacer(void *car, int slot, int contactPair, int crashInfo)
 {
-    StartCrashOfRaceCar(g_crashActionDirector, (CSlotCar *)car, slot, zeroB, zeroA);
+    StartCrashOfRaceCar(g_crashActionDirector, (CSlotCar *)car, slot, contactPair, crashInfo);
 }
 static inline float MvpSinPoly(float x)
 {
@@ -1192,7 +1192,7 @@ static inline CVec4 MvpAdd(const CVec4 &a, const CVec4 &b) { CVec4 r; r.v = _mm_
 // +0x88C/+0x890 model scale, +0x894 rest height, +0x8D0 surface id, +0x8D2 bump flag, +0x8D3 contact,
 // +0x8D4 impulse flag). Per-axle tuning: +0xCA4 damping, +0xCA8 stiffness, +0xCAC travel (front), +0xCB4..+0xCBC (rear).
 void __stdcall GetCrashingDrivingControls(CVehicle *car);            // 0x00118410 (vehicle/localplayercar.cpp)
-#define g_envSlotValue IN_OBJECT(g_world, 0x1269e8, int (*)[])  // 0x007353E8 (world/worldenv.h) per racer slot: the kind of the crash ramp nearest to the car
+#define g_nearRampKinds IN_OBJECT(g_world, 0x1269e8, int (*)[])  // 0x007353E8 (world/worldenv.h) per racer slot: the kind of the crash ramp nearest to the car
 bool IntersectSegmentTriangle(const CVec4 *seg, const CVec4 *v0, const CVec4 *v1, const CVec4 *v2,
                               float *t, float *u, float *v);  // 0x001B2230 (src/cg1/math/intersection.cpp)
 // CVehicle::CrashStep (0x123000) must be called directly from StepPhysics and PoolCarUpdate (trafficwreck.cpp), not through a
@@ -1771,7 +1771,7 @@ struct CMvpModeSlots
     virtual void S20(); virtual void S21(); virtual void S22(); virtual void S23(); virtual void S24();
     virtual void S25(int kind, int obj, void *car, float scale);
 };
-// The crash record 0x11AEF0 builds on its stack for 0x10DD20 (passed in ESI through 0x10DCA0's zeroA).
+// The crash record 0x11AEF0 builds on its stack for 0x10DD20 (passed in ESI through 0x10DCA0's crashInfo).
 struct CMvpWallCrash
 {
     char kind;          // +0 1
@@ -2895,7 +2895,7 @@ tail:
 
 // StartCrashOfRaceCar 0x10DCA0's body (crashprops.cpp), which the game expands in 0x11BE50: starts the car's crash for `slot`,
 // or for the racer's own slot in a replay and in the shared-crash modes.
-static __forceinline void StartCrashInline(void *table, CSlotCar *car, int slot, int zeroB, int zeroA)
+static __forceinline void StartCrashInline(void *table, CSlotCar *car, int slot, int contactPair, int crashInfo)
 {
     CB3StageLogic *mode = g_session->m_mode;
     if (!mode->IsCrashBattle()) {
@@ -2904,11 +2904,11 @@ static __forceinline void StartCrashInline(void *table, CSlotCar *car, int slot,
             if (m == (void *)&g_teamCrashLogic || m == (void *)&g_crashRules2P || m == (void *)g_modeA)
                 goto usePlayerSlot;
         }
-        car->StartRaceCarCrashing(table, zeroB, slot, zeroA);
+        car->StartRaceCarCrashing(table, contactPair, slot, crashInfo);
         return;
     }
 usePlayerSlot:
-    car->StartRaceCarCrashing(table, zeroB, ((CVehicle *)car)->m_racer->progress.slot, zeroA);
+    car->StartRaceCarCrashing(table, contactPair, ((CVehicle *)car)->m_racer->progress.slot, crashInfo);
 }
 
 // True (and `half` set) when the physics runs as two half steps: for a player at this console, and for network players in the
@@ -3065,7 +3065,7 @@ void CCarSlot9Base::StepPhysics(int arg)
     rec.z8 = 0;
     rec.zC = 0;
     StartCrashInline(g_crashActionDirector, (CSlotCar *)this, m_racer->progress.slot, 0, (int)&rec);
-    int finish = g_envSlotValue[m_racer->progress.slot];
+    int finish = g_nearRampKinds[m_racer->progress.slot];
     if (finish == 2) {
         ((CSlotCar *)this)->FireAirRamWithDirection(0x10, 0.65f, &m_matrix->row[1]);
         ((CSlotCar *)this)->FireAirRamWithDirection(8, 0.9f, &m_matrix->row[1]);
@@ -3100,24 +3100,24 @@ void __fastcall CarGatherContacts(CVehicle *car)
     CVehicle *c = car;
     if (!c->m_crashed || (c->m_collisionOff & 5))
         return;
-    c->m_contacts = (CContactList *)&g_rumbleHead;
-    g_rumbleHead.m_count = 0;
-    g_rumbleHead.m_triList = g_rumblePoolA;
-    g_rumbleHead.m_idList = g_rumblePoolB;
+    c->m_contacts = (CContactList *)&g_contactStore;
+    g_contactStore.m_count = 0;
+    g_contactStore.m_triList = g_contactStoreTris;
+    g_contactStore.m_idList = g_contactStoreIds;
     ((CB3CollidingBody *)c)->CollectSurfaces();
     // Every statement must read the list head at +0x200 again.
-#define RUMBLE_HEAD ((CRumbleHead *)c->m_contacts)
+#define CONTACT_STORE ((CContactStore *)c->m_contacts)
 #define RUMBLE_TAIL(surf_) \
-    ((CSurfaceId *)RUMBLE_HEAD->m_idList)[RUMBLE_HEAD->m_count].word = 0; \
-    ((CSurfaceId *)RUMBLE_HEAD->m_idList)[RUMBLE_HEAD->m_count].SetType(surf_); \
-    RUMBLE_HEAD->m_count++
-    int n0 = RUMBLE_HEAD->m_count;
+    ((CSurfaceId *)CONTACT_STORE->m_idList)[CONTACT_STORE->m_count].word = 0; \
+    ((CSurfaceId *)CONTACT_STORE->m_idList)[CONTACT_STORE->m_count].SetType(surf_); \
+    CONTACT_STORE->m_count++
+    int n0 = CONTACT_STORE->m_count;
     if (c->m_frontFacesOn) {
         if (n0 < 0x5C) {
             const char *src = (const char *)&c->m_hullFaces[0].row[2];   // 0x20 into each triangle, as in the game
             int i = 4;
             do {
-                CRumbleHead *h = RUMBLE_HEAD;
+                CContactStore *h = CONTACT_STORE;
                 ((CContactTri *)h->m_triList)[h->m_count] = *(const CContactTri *)(src - 0x20);
                 src += 0x40;
                 RUMBLE_TAIL(0x26);
@@ -3131,7 +3131,7 @@ void __fastcall CarGatherContacts(CVehicle *car)
             const char *src = (const char *)&c->m_hullFaces[0].row[2];
             int i = 6;
             do {
-                CRumbleHead *h = RUMBLE_HEAD;
+                CContactStore *h = CONTACT_STORE;
                 ((CContactTri *)h->m_triList)[h->m_count] = *(const CContactTri *)(src - 0x20);
                 RUMBLE_TAIL(0x26);
                 src += 0x40;
@@ -3143,7 +3143,7 @@ void __fastcall CarGatherContacts(CVehicle *car)
     if (c->m_driverKind == 1) {
         if (c->m_numWallQuads > 0) {
             for (int i = 0; i < c->m_numWallQuads; i++) {
-                CRumbleHead *h = RUMBLE_HEAD;
+                CContactStore *h = CONTACT_STORE;
                 int n = h->m_count;
                 if (n >= 0x60)
                     break;
@@ -3153,7 +3153,7 @@ void __fastcall CarGatherContacts(CVehicle *car)
         }
         if (c->m_numWallTris > 0) {
             for (int i = 0; i < c->m_numWallTris; i++) {
-                CRumbleHead *h = RUMBLE_HEAD;
+                CContactStore *h = CONTACT_STORE;
                 int n = h->m_count;
                 if (n >= 0x60)
                     break;
@@ -3163,7 +3163,7 @@ void __fastcall CarGatherContacts(CVehicle *car)
         }
     }
 #undef RUMBLE_TAIL
-#undef RUMBLE_HEAD
+#undef CONTACT_STORE
     ((CVehicleBaseView *)c)->CVehicleBaseView::CollideWithWorld();
     SCarDefinition *def = c->m_def;
     for (int p = 0; p < def->model->numParts; p++) {

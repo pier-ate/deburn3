@@ -334,13 +334,13 @@ private:
     char m_pad68[0x6c - 0x68];
 public:
     float m_stripTime;                  // +0x6C the strip's own clock (it fades in while below 0.25)
-    int   m_regionFinished[3];          // +0x70 events and junctions finished with gold, per region
+    int   m_regionGolds[3];          // +0x70 events and junctions finished with gold, per region
     int   m_regionTotal[3];             // +0x7C all of them, per region
     int   m_finished;                   // +0x88 the same for the whole world; Prepare counts it three times over
     int   m_total;                      // +0x8C
-    unsigned short m_regionFinishedText[6];     // +0x90 "n/"
+    unsigned short m_regionGoldsText[6];     // +0x90 "n/"
     unsigned short m_regionTotalText[6];        // +0x9C
-    unsigned short m_finishedText[6];           // +0xA8 "n/"
+    unsigned short m_goldsText[6];           // +0xA8 "n/"
     unsigned short m_totalText[6];              // +0xB4
 };
 typedef char CheckSize_CB3GlobeComponent[sizeof(CB3GlobeComponent) == 0xc0 ? 1 : -1];

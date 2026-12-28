@@ -2,7 +2,7 @@
 // HARNESS-LINK: /d2:"-inlT57 -inlfcsw20" /FORCE:UNRESOLVED
 // (esc193: near the game's inliner thresholds, so TransformPoint 0x13CA0 is called out of line in 0x11AEF0 and
 // 0x11D460 as in the game; -inlT56 also out-lines CVec4::Length in 0x11A330, which the game expands: T57 keeps it.)
-#define OWN_g_envSlotValue            // (b6x) config/inobject_keep.txt
+#define OWN_g_nearRampKinds            // (b6x) config/inobject_keep.txt
 #define OWN_g_fe_5A3759
 #define OWN_g_hudShowIcon
 #define OWN_g_modeA
@@ -119,15 +119,15 @@ extern "C" __declspec(dllexport) void HarnessEntry2(CVehicle *car)
 }
 
 // 0x119F40: this=ESI (callers 0x110370 / 0x110764: lea esi,[ebp+0xc4380]; loop over 0x20 slots of 0x780).
-struct CRumbleSlot;
-void ResetRumbleSlot(CRumbleSlot *s);
+struct CLooseProp;
+void ConstructProp(CLooseProp *s);
 #include "vehicle/contactstore.h"
-CRumbleHead g_rumbleHead;                   // 0x005A3AA0
-void *volatile harness_escape_rumble[] = { &g_rumbleHead, g_rumblePoolA, g_rumblePoolB };
+CContactStore g_contactStore;                   // 0x005A3AA0
+void *volatile harness_escape_rumble[] = { &g_contactStore, g_contactStoreTris, g_contactStoreIds };
 extern "C" __declspec(dllexport) void HarnessEntry3(char *base)
 {
     for (int i = 0; i < 0x20; i++)
-        ResetRumbleSlot((CRumbleSlot *)(base + 0xc4380 + i * 0x780));
+        ConstructProp((CLooseProp *)(base + 0xc4380 + i * 0x780));
 }
 
 // 0x1121F0 / 0x112E70: car in EAX, impulse in EDI, point on the stack.

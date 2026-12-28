@@ -333,7 +333,7 @@ extern "C" __declspec(dllexport) int HarnessEntry(int which, int a, int b, float
     case 14: g_pool.SetPaused(c != 0); return 0;
     case 15: return g_fmt.FormatTime();
     case 35: return (int)g_pool.AllocStream();   // 0x1495A6 (this=EBX)
-    case 16: FadeOutStream(&g_sv, 0, c != 0); return 0;
+    case 16: PlayStream(&g_sv, 0, c != 0); return 0;
     case 17: g_vpool.StopAll(); return 0;
     case 34: g_player.StopAll(); return 0;        // 0x13530F (this pushed)
     case 19: g_fbuf.Release(); return 0;

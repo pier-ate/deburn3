@@ -63,7 +63,7 @@ public:
     bool  m_started;                    // +0xB4
 };
 
-// The one instance: g_game's member in the place of its lapCounter.
+// The one instance: g_game's member in the place of its crashTournament.
 #include "core/inobject.h"
 #define g_turnBasedChallenge IN_OBJECT(g_game, 0x2e0d0, CB3TurnBasedCrashChallenge *)   // 0x004D5270
 

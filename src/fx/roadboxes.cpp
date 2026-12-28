@@ -1,4 +1,4 @@
-// CEnvChannel: a crash ramp on the road, as a wedge of six corner points; Update finds the one nearest to each racer's car and
+// CB3CrashRamp: a crash ramp on the road, as a wedge of six corner points; Update finds the one nearest to each racer's car and
 // gives the car the ramp's faces to collide with. CModelFx2 draws the box with a texture.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
@@ -82,11 +82,11 @@ struct SModelFxVert                     // 0x20 bytes
 // pair at +-h along row 2 and +-w along row 0, then two raised points; the extents depend on the
 // ramp's kind. Kinds outside 0..3 leave them unset (the game reads uninitialised floats).
 // Always returns true.
-bool CEnvChannel::Setup(const char *rec)
+bool CB3CrashRamp::Setup(const char *rec)
 {
     float h, up5, up4, w;
-    const CEnvTarget *t = (const CEnvTarget *)rec;
-    m_rec = (const CEnvTarget *)rec;
+    const CB3CrashModeRampStruct *t = (const CB3CrashModeRampStruct *)rec;
+    m_rec = (const CB3CrashModeRampStruct *)rec;
     int kind = t->kind;
     if (kind == 0) {
         h = krSmallHeight; up5 = krSmallUp; up4 = krSmallUp; w = krSmallWidth;
@@ -112,14 +112,14 @@ bool CEnvChannel::Setup(const char *rec)
     return true;
 }
 
-// FUNCTION: 0x0017d0f0 ?Update@CEnvChannel@@QAEXPAM0H@Z
-void CEnvChannel::Update(float *a, float *b, int numRacers)
+// FUNCTION: 0x0017d0f0 ?Update@CB3CrashRamp@@QAEXPAM0H@Z
+void CB3CrashRamp::Update(float *a, float *b, int numRacers)
 {
     for (int i = 0; i < numRacers; i++) {
         float *dst = (i == 0) ? a : b;
         CSlotCar *car = g_slotCars[i].car;
         CVec4 carPos = ((SFxCar *)car)->m_matrix->row[3];
-        CEnvTarget *t = (CEnvTarget *)m_rec;
+        CB3CrashModeRampStruct *t = (CB3CrashModeRampStruct *)m_rec;
         CVec4 d;
         d.v = _mm_sub_ps(carPos.v, t->pos.v);
         float dist = d.Length();
@@ -128,7 +128,7 @@ void CEnvChannel::Update(float *a, float *b, int numRacers)
                 ApplyCrashRamp(true, this, car, t);
             else
                 ApplyCrashRamp(false, this, car, t);
-            g_envSlotValue[i] = m_rec->kind;
+            g_nearRampKinds[i] = m_rec->kind;
             *dst = dist;
         }
     }
@@ -137,9 +137,9 @@ void CEnvChannel::Update(float *a, float *b, int numRacers)
 extern SVec4Init g_fxModel2ColourData;  // 0x00416010 (vertex colour of the second debug box)
 #define g_fxModel2Colour ((CVec4 &)g_fxModel2ColourData)
 
-// The second debug-draw effect object: a CEnvChannel (six corner points and the ramp's record, whose kind selects the
+// The second debug-draw effect object: a CB3CrashRamp (six corner points and the ramp's record, whose kind selects the
 // shape of the last quad).
-struct SModelFx2Data { CVec4 m_p[6]; CEnvTarget *m_target; };
+struct SModelFx2Data { CVec4 m_p[6]; CB3CrashModeRampStruct *m_target; };
 
 static __forceinline void Fx2Vert(SModelFxVert &d, const CVec4 &p, float u, float v)
 {

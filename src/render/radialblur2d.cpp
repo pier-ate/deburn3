@@ -56,5 +56,5 @@ void FeEndView(int unused, const CFeBounds *bounds)
     g_feView = 0;
     g_feViewRecord = 0;
     g_graphicsManager.RenderWater(0);
-    Present2D();
+    Set2DRenderStates();
 }

@@ -194,7 +194,7 @@ void __stdcall CPlayerCar_TyreBicycle(CVehicle *car, float dt);
 void __stdcall UpdateHingedPart(CVehicle *car, int part, float dt);
 // 0x0018DA00 (racer=ESI; vehiclemodel.cpp).
 void UpdateWobble(void *racer);
-extern float g_rumbleAnchorPad;         // 0x003EBF5C (.data, 0.5)
+extern float g_propAnchorPad;         // 0x003EBF5C (.data, 0.5)
 extern int   g_raceCarPhysicsMonitorId;                  // 0x003EBF60 (.data, init -1)
 
 // A box with a basis/position matrix at +0x20 and the three half-extents at +0x60 (0x00108240's `this`).

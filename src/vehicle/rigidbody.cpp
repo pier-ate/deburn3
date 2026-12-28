@@ -109,12 +109,12 @@ extern inline float __stdcall ContactImpulse(CImpulseBody *car, const CVec4 *nor
 }
 
 // ---- 0x1068A0: resets one 0x4E0-byte slot record (the 0x40-entry array walked by 0x110280) ----
-// Sibling of ResetRumbleSlot (0x119F40, propphysics.cpp) with the +0x220 block set to the unit axes.
-struct CRumbleSlot;
-bool __stdcall PrepareCollidingBody(CRumbleSlot *s);     // 0x00109270
-#include "vehicle/contactstore.h"       // g_rumbleHead 0x005A3AA0
+// Sibling of ConstructProp (0x119F40, propphysics.cpp) with the +0x220 block set to the unit axes.
+struct CLooseProp;
+bool __stdcall PrepareCollidingBody(CLooseProp *s);     // 0x00109270
+#include "vehicle/contactstore.h"       // g_contactStore 0x005A3AA0
 struct CZero8 { int v[8]; void Clear() { v[0] = 0; v[1] = 0; v[2] = 0; v[3] = 0; v[4] = 0; v[5] = 0; v[6] = 0; v[7] = 0; } };
-struct CRumbleTable
+struct CBodyPartHull
 {
     // A CHull (vehicle/collisionhull.h): five pointers to the arrays of a box, which stand behind it.
     char *m_tris;                       // +0x00
@@ -129,7 +129,7 @@ struct CRumbleTable
     char  m_edgeStore[0x1A4 - 0x180];   // +0x180
     char  m_store10[0x210 - 0x1A4];     // +0x1A4
 };
-struct CRumbleSlotB
+struct CLooseBodyPart
 {
     char         pad000[0x200];
     void        *m_contacts;                 // +0x200
@@ -150,24 +150,24 @@ struct CRumbleSlotB
     char         m_partKind;                 // +0x2BA
     char         m_2bb;                 // +0x2BB
     char         pad2bc[4];
-    CRumbleTable m_hullStorage;                 // +0x2C0
+    CBodyPartHull m_hullStorage;                 // +0x2C0
 };
-typedef char CheckSize_RumbleSlotB[sizeof(CRumbleSlotB) == 0x4D0 ? 1 : -1];
+typedef char CheckSize_CLooseBodyPart[sizeof(CLooseBodyPart) == 0x4D0 ? 1 : -1];
 
 
 // FUNCTION: 0x001068a0
 // Initialises a loose-part object: links it to the shared contact list, resets its transform to identity,
 // zeroes its state and points its box hull at the tables inside the object. The two blocks at +0x270 and +0x290 must
 // be cleared with memset.
-void ConstructBodyPart(CRumbleSlotB *slot)
+void ConstructBodyPart(CLooseBodyPart *slot)
 {
     slot->m_driverKind = 0;
     slot->m_matrix = 0;
-    slot->m_contacts = &g_rumbleHead;
-    g_rumbleHead.m_count = 0;
-    g_rumbleHead.m_triList = g_rumblePoolA;
-    g_rumbleHead.m_idList = g_rumblePoolB;
-    PrepareCollidingBody((CRumbleSlot *)slot);
+    slot->m_contacts = &g_contactStore;
+    g_contactStore.m_count = 0;
+    g_contactStore.m_triList = g_contactStoreTris;
+    g_contactStore.m_idList = g_contactStoreIds;
+    PrepareCollidingBody((CLooseProp *)slot);
     slot->m_driverKind = 7;
     slot->m_partMatrixRight = g_vecX;
     slot->m_partMatrixUp = g_vecY;
@@ -181,8 +181,8 @@ void ConstructBodyPart(CRumbleSlotB *slot)
     slot->m_age = 0.0f;
     memset(&slot->m_scrapeEmitter, 0, sizeof(slot->m_scrapeEmitter));
     memset(&slot->m_trailScrape, 0, sizeof(slot->m_trailScrape));
-    CRumbleTable *table = &slot->m_hullStorage;
-    memset(table, 0, sizeof(CRumbleTable));
+    CBodyPartHull *table = &slot->m_hullStorage;
+    memset(table, 0, sizeof(CBodyPartHull));
     table->m_planes = table->m_planeStore;
     table->m_tris = table->m_triStore;
     table->m_verts = table->m_vertStore;
@@ -228,7 +228,7 @@ struct CBindObj
     char          m_partKind;                // +0x2BA kind
     unsigned char m_2bb;                // +0x2BB
     char          pad2bc[4];
-    CRumbleTable  m_hullStorage;                // +0x2C0
+    CBodyPartHull  m_hullStorage;                // +0x2C0
     char          m_skipNextStep;                // +0x4D0
     char          pad4d1[0x4E0 - 0x4D1];
 };
@@ -243,7 +243,7 @@ static __forceinline CVec4 BoxSum(const CVec4 &a, const CVec4 &b)
 
 template <class T> static __forceinline void InitBoxHull(T *o)
 {
-    CRumbleTable *b = &o->m_hullStorage;
+    CBodyPartHull *b = &o->m_hullStorage;
     b->m_planes = b->m_planeStore;
     b->m_tris = b->m_triStore;
     b->m_verts = b->m_vertStore;
@@ -259,7 +259,7 @@ bool __stdcall BindMgrObj(struct CCarObject *car, int part, char kind, struct CM
 {
     CBindObj *bound = (CBindObj *)obj;
     CBindCar *owner = (CBindCar *)car;
-    PrepareCollidingBody((CRumbleSlot *)bound);
+    PrepareCollidingBody((CLooseProp *)bound);
     bound->m_ownerCar = owner;
     bound->m_partIndex = (short)part;
     bound->m_partKind = kind;
@@ -400,7 +400,7 @@ struct CBoxCar
     short         m_partIndex;                // +0x2B8 part
     char          m_partKind;                // +0x2BA kind
     char          pad2bb[5];
-    CRumbleTable  m_hullStorage;                // +0x2C0
+    CBodyPartHull  m_hullStorage;                // +0x2C0
 };
 typedef char CheckOff_BoxCar[offsetof(CBoxCar, m_hullStorage) == 0x2C0 && offsetof(CBoxCar, m_invMatrix) == 0x70 && offsetof(CBoxCar, m_matrix) == 0x204 && offsetof(CBoxCar, m_partKind) == 0x2BA ? 1 : -1];
 extern float g_breakerRandScale;        // 0x0054F46C (fx/fxtypes.h)
@@ -487,10 +487,10 @@ void CB3CollidingBody::CollideLoosePart()
             MoveByOffset(this);
         return;
     }
-    m_contacts = (CContactList *)&g_rumbleHead;
-    g_rumbleHead.m_count = 0;
-    g_rumbleHead.m_triList = g_rumblePoolA;
-    g_rumbleHead.m_idList = g_rumblePoolB;
+    m_contacts = (CContactList *)&g_contactStore;
+    g_contactStore.m_count = 0;
+    g_contactStore.m_triList = g_contactStoreTris;
+    g_contactStore.m_idList = g_contactStoreIds;
     if (m_partKind == 0) {
         CollectSurfaces();
         CollideWheelWithWorld(this);
@@ -1050,7 +1050,7 @@ void CVehicle::SetInertia(float a, float b, float c)
 }
 
 // ---- 0x109270: resets the rigid body of a car, a loose part or a crash object ----
-// The layout is the first 0x219 bytes shared by CRumbleSlot (propphysics.cpp), CRumbleSlotB and CCrashObj.
+// The layout is the first 0x219 bytes shared by CLooseProp (propphysics.cpp), CLooseBodyPart and CCrashObj.
 struct CBodyReset
 {
     char          pad00[0x10];
@@ -1072,7 +1072,7 @@ struct CBodyReset
     float         m_boundCentreX, m_boundCentreY, m_boundCentreZ, m_boundRadius;   // +0x1C0
     CVec4         m_boxMax, m_boxMin;         // +0x1D0
     float         m_mass, m_comHeight, m_restitution, m_1fc;   // +0x1F0
-    CRumbleHead  *m_contacts;                // +0x200
+    CContactStore  *m_contacts;                // +0x200
     int           m_matrix, m_hull;         // +0x204
     char          m_hullReady, m_debugSlot, m_atRest, m_20f, m_crashed, m_touchingCar, m_touching, m_pushedBack, m_fixedAxis;
     char          pad215;
@@ -1084,7 +1084,7 @@ typedef char CheckOff_BodyReset2[offsetof(CBodyReset, m_mass) == 0x1f0 && offset
 // FUNCTION: 0x00109270
 // Puts a rigid body in its start state: no speed, no forces, no contacts, mass 1, not at rest, no racer (-1), and
 // empties the shared contact list. m_hullReady and m_hull must be stored through pointers.
-bool __stdcall PrepareCollidingBody(CRumbleSlot *slot)
+bool __stdcall PrepareCollidingBody(CLooseProp *slot)
 {
     CBodyReset *s = (CBodyReset *)slot;
     CMat3 r;
@@ -1161,9 +1161,9 @@ bool __stdcall PrepareCollidingBody(CRumbleSlot *slot)
     s->m_streamSection = 0;
     s->m_streamIndex = 0;
     s->m_racerIndex = -1;
-    g_rumbleHead.m_count = 0;
-    g_rumbleHead.m_triList = g_rumblePoolA;
-    g_rumbleHead.m_idList = g_rumblePoolB;
+    g_contactStore.m_count = 0;
+    g_contactStore.m_triList = g_contactStoreTris;
+    g_contactStore.m_idList = g_contactStoreIds;
     return true;
 }
 

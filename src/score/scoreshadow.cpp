@@ -59,7 +59,7 @@ inline float UnplacedConstants497(float r) { return r * krShadowValueA + r * krS
 
 #define g_worldStreams IN_OBJECT(g_world, 0x12adc8, CWorldStream (*)[])  // 0x007397C8 (world/worldstream.h; stride 0x1CC)
 struct CHudCar;
-#define g_hudCarCount IN_OBJECT(g_world, 0x12359c, int *)  // 0x00731F9C (cartags.cpp)
+#define g_numFlowCars IN_OBJECT(g_world, 0x12359c, int *)  // 0x00731F9C (cartags.cpp)
 #define g_hudCars IN_OBJECT(g_world, 0x123490, CHudCar *(*)[])  // 0x00731E90 (cartags.cpp)
 
 struct CLightBlock { unsigned int v[4]; };  // CScoreShadowView::light, copied at once
@@ -159,7 +159,7 @@ void __stdcall DrawBlobShadows(CScoreShadowView *sv, int view)
             continue;
         ((CScoreShadowCaster *)&d->m_matrix)->DrawShadow(&d->m_matrix.row[1], model->wheelScale, krShadowPlaneOffset);
     }
-    for (int i = 0; i < g_hudCarCount; i++) {
+    for (int i = 0; i < g_numFlowCars; i++) {
         CPoolCar *c = (CPoolCar *)g_hudCars[i];
         if (!c->m_ownDef.visible)
             continue;

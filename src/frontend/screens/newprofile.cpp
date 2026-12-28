@@ -502,10 +502,10 @@ __declspec(noinline) void FeProfileMenuSetup(int mode, CB3MyBurnoutProfileCreate
     }
 }
 
-// FUNCTION: 0x0007dbd0 ?FeProfileMenuKey@@YAXPAVCB3MyBurnoutProfileCreateNewPage@@H@Z
+// FUNCTION: 0x0007dbd0 ?ProcessNewProfileCardEvent@@YAXPAVCB3MyBurnoutProfileCreateNewPage@@H@Z
 // The save system reports what happened (`key`, from the flow state at 0x68620): moves the screen to the next state and
 // opens its message. The arms must end in `break`, not `return`, and equal arms must stay separate.
-void FeProfileMenuKey(CB3MyBurnoutProfileCreateNewPage *screen, int key)
+void ProcessNewProfileCardEvent(CB3MyBurnoutProfileCreateNewPage *screen, int key)
 {
     int &state = screen->m_state;
     int mode = 0x10;

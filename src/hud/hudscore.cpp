@@ -342,7 +342,7 @@ void __stdcall UpdateSmallMessage(CB3HUDScore *widget, float dt)
     // in the order the game clears them, which is the order of the message chain below
     bool  gapMsg = false;
     bool  splitMsg = false;
-    bool  boostLow = false;
+    bool  heavyDamage = false;
     bool  bonusMsg = false;
     bool  frontMsg = false;
     bool  rearMsg = false;
@@ -484,7 +484,7 @@ afterRank:
         bool low = widget->m_progress->carHealth < 0.1f;
         if (low != widget->m_messageShown[3]) {
             if (low)
-                boostLow = true;
+                heavyDamage = true;
             else
                 widget->m_messageShown[3] = false;
         }
@@ -616,7 +616,7 @@ afterRank:
         type = 0x18;
         fresh = true;
         show = false;
-    } else if (boostLow && BarWindow(widget, entry, widget->m_progress->time)) {
+    } else if (heavyDamage && BarWindow(widget, entry, widget->m_progress->time)) {
         widget->m_messageShown[3] = true;
         shown = BarText(0x88C);
         type = 9;

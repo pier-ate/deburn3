@@ -23,14 +23,14 @@ static volatile int g_sink, g_sink2;
 #include "vehicle/netsnapshot.h"
 CB3CrashScore g_vtObj;
 CB3CrashScore *volatile g_vtp = &g_vtObj;
-CEnvChannel g_envChannel;
-extern CEnvSlot g_envSlot;              // defined in crashcount.envslot.cpp
+CB3CrashRamp g_envChannel;
+extern CB3CrashPickup g_envSlot;              // defined in crashcount.envslot.cpp
 float g_envA, g_envB;
 char g_netStorage[0x31000];
 #define g_netSession (*(CNetSession *)g_netStorage)
 char g_player[0x20000];
 char g_car[0x2000];
-void *volatile harness_escape[] = { &g_game, &g_raceState, &g_currentEvent, g_trafficVehicleIds, g_laneValues, g_breakerIdBase, &g_breakerRandScale, &g_breakerState, g_netStorage, g_player, g_car, g_slotCars, g_envSlotValue, &g_envChannel, &g_envA, &g_envB, &g_session, &g_vtObj };
+void *volatile harness_escape[] = { &g_game, &g_raceState, &g_currentEvent, g_trafficVehicleIds, g_laneValues, g_breakerIdBase, &g_breakerRandScale, &g_breakerState, g_netStorage, g_player, g_car, g_slotCars, g_nearRampKinds, &g_envChannel, &g_envA, &g_envB, &g_session, &g_vtObj };
 
 // 0x17310 CB3Game::IsCrashMode stand-in: this=EAX, ret AL.
 bool CB3Game::IsCrashMode()
@@ -40,8 +40,8 @@ bool CB3Game::IsCrashMode()
     return g_sink != 0;
 }
 
-// p419_mix: CEnvChannel::Update (0x17D0F0) and its callee 0x125790 (flag=AL, ch=EDI, car=ESI, target on the stack).
-void __stdcall ApplyCrashRamp(bool flag, CEnvChannel *ch, CSlotCar *car, void *target)
+// p419_mix: CB3CrashRamp::Update (0x17D0F0) and its callee 0x125790 (flag=AL, ch=EDI, car=ESI, target on the stack).
+void __stdcall ApplyCrashRamp(bool flag, CB3CrashRamp *ch, CSlotCar *car, void *target)
 {
     ALIGN_NEED();
     CONV_STACK(target);

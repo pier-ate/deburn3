@@ -14,13 +14,13 @@ void FeProfileNameConfirm(CB3MyBurnoutProfileCreateNewPage *screen);
 
 // 0x7DBD0 (key=EAX, screen=ECX; called with g_screenMgr.m_myBurnoutProfileCreateNew from 0x68620): profile/save menu
 // key handler.
-void FeProfileMenuKey(CB3MyBurnoutProfileCreateNewPage *screen, int key);
+void ProcessNewProfileCardEvent(CB3MyBurnoutProfileCreateNewPage *screen, int key);
 // 0x7D8B0 (mode=EDI, screen=ESI): opens the prompt for a state.
 void FeProfileMenuSetup(int mode, CB3MyBurnoutProfileCreateNewPage *screen);
 
 // 0x7E0D0 (screen=ESI; called with g_screenMgr.m_myBurnoutProfileLoad from 0x68980): opens the LOAD PROFILE screen.
 bool PrepareProfileLoadPage(CB3MyBurnoutProfileLoadPage *screen);
 // 0x7E660 (src/frontend/screens/choicebox.cpp): hands an event of the save system to the LOAD PROFILE screen.
-void SaveMenuKey(CB3MyBurnoutProfileLoadPage *s, int key);
+void ProcessLoadPageCardEvent(CB3MyBurnoutProfileLoadPage *s, int key);
 
 #endif

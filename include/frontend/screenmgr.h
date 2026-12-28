@@ -269,7 +269,7 @@ public:
     int        m_cursor;                // +0x08
     int        m_titleId;               // +0x0C
     int        m_textIds[10];           // +0x10
-    bool       m_alwaysEnabled[10];     // +0x38
+    bool       m_alwaysDisabled[10];     // +0x38
     bool       m_multiOnly[10];         // +0x42: enabled only with fewer than two pads
     bool       m_singlePad;             // +0x4C
     union {
@@ -1313,7 +1313,7 @@ public:
     void QueueCrashBreakerRows();                  // 0x732E0 (this=ESI): queues the crash-breaker award rows
     void QueueTwoPlayerRows(bool flag);         // 0x739F0 (this=EAX, flag=DL): queues the result rows
     void QueueRows();                  // 0x73060 (this=EAX): queues all the result rows
-    void QueueTakedownRows(bool flag);         // 0x73490 (this=ESI, flag on the stack, ret 4)
+    void QueueMultiplierRows(bool flag);         // 0x73490 (this=ESI, flag on the stack, ret 4)
 private:
     char m_data[0x178];
 };

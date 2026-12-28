@@ -1250,7 +1250,7 @@ void CChannelLevels::SetLevel(int channel, float level)
 }
 
 // FUNCTION: 0x001cba10
-void FadeOutStream(CStreamVoice *voice, int unused, bool flag)
+void PlayStream(CStreamVoice *voice, int unused, bool flag)
 {
     if (voice->state == 6) {
         voice->m_paused = 0;

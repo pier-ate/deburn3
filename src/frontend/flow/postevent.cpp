@@ -120,7 +120,7 @@ static __forceinline void FlowEndSequence()
     }
     g_menuFlow.SetState(kMenuStateLoading, 0);
     g_game.state = 7;
-    g_raceOver = false;
+    g_replayRunning = false;
 }
 
 // FUNCTION: 0x0006b920 ?OnMessage@CB3PostEventState@@UAEXHHHH@Z

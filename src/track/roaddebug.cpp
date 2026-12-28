@@ -81,7 +81,7 @@ inline void DrawShadowConst5(int vertices, int count)
 // The two end points of a link.
 static __forceinline void RoadLinkEnds(const CRoadSeg *seg, int node, CVec4 &a, CVec4 &b)
 {
-    const CVec4 *points = (const CVec4 *)g_pickupState[4];
+    const CVec4 *points = (const CVec4 *)g_trackDataTables[4];
     const SRoadDbgLink &link = ((const SRoadDbgLink *)seg->m_track->m_points)[node];
     a = points[link.m_a];
     b = points[link.m_b];

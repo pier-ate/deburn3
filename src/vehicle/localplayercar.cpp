@@ -120,7 +120,7 @@ static __forceinline CVec4 AbsOfQ(const CVec4 &a)
 
 // Members of the game's big objects; must not be globals of their own.
 #define g_onlineStage IN_OBJECT(g_netSession, 0x30dd9, bool *)    // 0x005A3759 (app/racetask.h)
-#define g_hudShowIcon IN_OBJECT(g_game, 0x703c, bool *)         // 0x004AE1DC (hud/hudwidget.h)
+#define g_autoImpactTime IN_OBJECT(g_game, 0x703c, bool *)         // 0x004AE1DC (hud/hudwidget.h)
 #define g_racers IN_OBJECT(g_world, 0x12b7d0, char (*)[])       // 0x0073A1D0 (0x27E0 bytes each)
 
 // CMemStream::Write and Read (0x1C9500, 0x1C9580) must be called through these wrappers.
@@ -161,9 +161,9 @@ static __forceinline void JoltSmallInline(CInput *in, char player, float time)
 #include "traffic/carview.h"
 
 // This file must start a crash (0x10DCA0) through this wrapper, or 0x10DCA0 and 0x10DD20 change.
-static __forceinline void CrashStartRacer(void *car, int slot, int zeroB, int zeroA)
+static __forceinline void CrashStartRacer(void *car, int slot, int contactPair, int crashInfo)
 {
-    StartCrashOfRaceCar(g_crashActionDirector, (CSlotCar *)car, slot, zeroB, zeroA);
+    StartCrashOfRaceCar(g_crashActionDirector, (CSlotCar *)car, slot, contactPair, crashInfo);
 }
 
 struct CImpulseBody;
@@ -1005,7 +1005,7 @@ void __stdcall GetCrashingDrivingControls(CVehicle *car)
     bool showIcon;
     if (replay) {
         if (car->m_boost < krMinBoostToShow) {      // must stay nested ifs
-            if ((car->m_buttons & 4) || g_hudShowIcon)
+            if ((car->m_buttons & 4) || g_autoImpactTime)
                 showIcon = true;
             else
                 showIcon = false;

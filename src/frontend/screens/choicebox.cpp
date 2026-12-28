@@ -60,7 +60,7 @@ void FormatUnsigned(const unsigned *value, UTF16 *dst, const UTF16 *fmt);   // 0
 // FUNCTION: 0x0007e660
 // An event of the save system (`key`, not a key press) for the LOAD PROFILE screen (0x55AB68): each state shows its
 // message and prompts and moves on. In state 2 the events 0x30 and 0x32 must each have an arm of their own.
-void SaveMenuKey(CB3MyBurnoutProfileLoadPage *s, int key)
+void ProcessLoadPageCardEvent(CB3MyBurnoutProfileLoadPage *s, int key)
 {
     switch (s->m_state) {
     case 1:

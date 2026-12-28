@@ -333,7 +333,7 @@ static __forceinline void AddWallAt(N how, SDebugWallBuffer *w, const CRoadSeg *
                                     CVec4 &q0, CVec4 &q1, CVec4 &q2, CVec4 &q3)
 {
     const unsigned short *pr = (const unsigned short *)rs->m_track->m_points + nd * 2;
-    const CVec4 *pts = (const CVec4 *)g_pickupState[4];
+    const CVec4 *pts = (const CVec4 *)g_trackDataTables[4];
     q0.v = pts[pr[0]].v;
     q1.v = pts[pr[1]].v;
     q2.v = q0.v;
@@ -382,8 +382,8 @@ template <class C>
 static __forceinline void GatherQuad(C how, SDebugWallBuffer *w, const CRoadSeg *rs, int nd, unsigned short a, unsigned short b, const CVec4 &wall,
                                      const CVec4 &fade, CVec4 &q0, CVec4 &q1, CVec4 &q2, CVec4 &q3, CVec4 &d, CVec4 &e1, CVec4 &e2)
 {
-    q0.v = ((const CVec4 *)g_pickupState[4])[a].v;
-    q1.v = ((const CVec4 *)g_pickupState[4])[b].v;
+    q0.v = ((const CVec4 *)g_trackDataTables[4])[a].v;
+    q1.v = ((const CVec4 *)g_trackDataTables[4])[b].v;
     q2.v = q0.v;
     q3.v = q1.v;
     q0.y -= 5.0f;

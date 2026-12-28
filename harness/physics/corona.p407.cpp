@@ -12,7 +12,7 @@ static volatile float g_f407;
 static void *volatile g_esc407[2];
 static __declspec(noinline) void __fastcall FSink407(int a, int b) { g_s407 = a + b; }
 void (__fastcall *volatile g_pinFSink407)(int, int) = &FSink407;
-void *volatile g_esc407t[] = {&g_cueTable};
+void *volatile g_esc407t[] = {&g_propKinds};
 
 void CScrapeMgr::AddPoint(CScrapeEmitter *emitter, const CVec4 &pos, const CVec4 &normal, int type, const CMatrix *mat)
 {
@@ -63,7 +63,7 @@ void CTrackAudio::PlayBodyPartHit(char flag, int type, const CVec4 *pos, float t
     g_s407 = (int)pos + (int)t + m_randA;
 }
 // 0x14E960: this=EAX, cue=ECX, caller-pop.
-void CTrackAudio::PlayCue(const CTrackCue *cue)
+void CTrackAudio::DealWithObjectObjectCollision(const CCollidingPair *cue)
 {
     g_s407 = m_randA << (int)cue;          // esc219: cue as a shift count = ECX (was EDX)
     g_s407 += (int)cue->m_t;

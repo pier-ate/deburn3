@@ -62,7 +62,7 @@ bool CB3PlayVideoPage::Show(int textId, int style, bool arg, float value)
     return true;
 }
 void CScreenFade::Reset() { a = 0; b = c; c = 0; g_clob1(); }
-void SetRect(float *r) { g_flowMessage.value = r[0] + r[1]; }
+void SetRect(float *r) { g_flowFilm.value = r[0] + r[1]; }
 
 
 

@@ -27,8 +27,8 @@ static int (*volatile g_coclob)(int) = CoSink;
 static void (*volatile g_cofp)();
 
 // 0x109270: the real body (surfaces.bind.cpp).
-struct CRumbleSlot;
-bool __stdcall PrepareCollidingBody(CRumbleSlot *s);
+struct CLooseProp;
+bool __stdcall PrepareCollidingBody(CLooseProp *s);
 
 // 0xFFC80 (v=EAX, this=ESI): writes the speed and direction, calls sqrt.
 void CVehicle::SetVelocity(const CVec4 &v)
@@ -37,18 +37,18 @@ void CVehicle::SetVelocity(const CVec4 &v)
     g_coclob(1);
     m_speed = x;
     g_coclob(2);
-    m_cueFlags = (int)this;
+    m_prop = (int)this;
 }
 
 // The real Init and what it touches of the object (src/vehicle/playercarrumble.cpp).
-struct CRumbleBufA
+struct CPropContacts
 {
     int   m_head;                       // +0x00 (-1 = empty)
     char *m_lo;                         // +0x04 start of the data (+0x10)
     char *m_hi;                         // +0x08 end of the data (+0x310)
     char  m_data[0x330 - 12];
 };
-struct CRumbleBufB
+struct CPropHull
 {
     char *m_0;                          // +0x00 (+0x1C)
     char *m_planes;                          // +0x04 (+0x40)
@@ -66,17 +66,17 @@ struct CCrashObjView
     float        m_mass;                 // +0x1F0
     float        m_comHeight;                 // +0x1F4
     char         pad1f8[0x200 - 0x1F8];
-    CRumbleBufA *m_contacts;                 // +0x200
+    CPropContacts *m_contacts;                 // +0x200
     CMatrix     *m_matrix;                 // +0x204 the model matrix
-    CRumbleBufB *m_hull;                 // +0x208
+    CPropHull *m_hull;                 // +0x208
     char         pad20c;                // +0x20C (1)
     char         pad20d[0x220 - 0x20D];
-    unsigned    *m_cueFlags;                 // +0x220
+    unsigned    *m_prop;                 // +0x220
     float        m_endTime;                 // +0x224
     char         pad228[0x230 - 0x228];
-    CRumbleBufA  m_contactBuffer;                 // +0x230
-    char         pad560[0x570 - 0x230 - sizeof(CRumbleBufA)];
-    CRumbleBufB  m_hullStorage;                 // +0x570
+    CPropContacts  m_contactBuffer;                 // +0x230
+    char         pad560[0x570 - 0x230 - sizeof(CPropContacts)];
+    CPropHull  m_hullStorage;                 // +0x570
 };
 
 static __forceinline void CrashMakeBox(CHull *h, const CVec4 *v)
@@ -87,20 +87,20 @@ static __forceinline void CrashMakeBox(CHull *h, const CVec4 *v)
 bool CCrashObj::Init(const CMatrix *model, const float *boxVec, unsigned *cue)
 {
     CCrashObjView *obj = (CCrashObjView *)this;
-    PrepareCollidingBody((CRumbleSlot *)this);
+    PrepareCollidingBody((CLooseProp *)this);
     CMatrix savedMatrix;
     savedMatrix.row[0] = model->row[0];
     savedMatrix.row[1] = model->row[1];
     savedMatrix.row[2] = model->row[2];
     savedMatrix.row[3] = model->row[3];
-    obj->m_cueFlags = cue;
+    obj->m_prop = cue;
     obj->m_matrix = (CMatrix *)model;
     SetCarMatrix((CB3CollidingBody *)this, model);
     ((CMatrix *)model)->row[0].w = savedMatrix.row[0].w;
     ((CMatrix *)model)->row[1].w = savedMatrix.row[1].w;
     ((CMatrix *)model)->row[2].w = savedMatrix.row[2].w;
     ((CMatrix *)model)->row[3].w = savedMatrix.row[3].w;
-    CRumbleBufB *hullBuf = &obj->m_hullStorage;
+    CPropHull *hullBuf = &obj->m_hullStorage;
     obj->m_hull = hullBuf;
     const CVec4 *box = (const CVec4 *)boxVec;
     obj->m_boxMax = box[0];
@@ -116,10 +116,10 @@ bool CCrashObj::Init(const CMatrix *model, const float *boxVec, unsigned *cue)
     obj->m_mass = MaxF((obj->m_boxMax.x - obj->m_boxMin.x) * (obj->m_boxMax.z - obj->m_boxMin.z) * 200.0f, 100.0f);
     ((CVehicle *)this)->SetRealisticMomentsOfInertia();
     obj->m_endTime = g_worldTime + 10.0f;
-    CRumbleBufA *bufA = &obj->m_contactBuffer;
+    CPropContacts *bufA = &obj->m_contactBuffer;
     bufA->m_head = -1;
     obj->m_contacts = bufA;
-    CRumbleBufA *buf = obj->m_contacts;
+    CPropContacts *buf = obj->m_contacts;
     buf->m_head = 0;
     buf->m_lo = (char *)buf + 0x10;
     buf->m_hi = (char *)buf + 0x310;

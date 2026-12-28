@@ -31,7 +31,7 @@ static volatile int g_sink[16];
 CB3Game g_game;
 CFrontEndRequest g_frontEndRequest;
 CGraphicsManager g_graphicsManager;
-void *volatile g_escape[] = { &g_game, &g_frontEndRequest, &g_initialMenuState, &g_graphicsManager, &g_raceOver, &g_session };
+void *volatile g_escape[] = { &g_game, &g_frontEndRequest, &g_initialMenuState, &g_graphicsManager, &g_replayRunning, &g_session };
 
 int *g_lsBase;
 // 0x2D5B0: this=EDX, stage=EAX.

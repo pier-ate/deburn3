@@ -336,7 +336,7 @@ struct CModelSlot1
     char            pad10DC[0x1798 - 0x10DC];
     int            *m_carSlot;             // +0x1798
     char            pad179C[0x18C4 - 0x179C];
-    CKeyHandle     *m_key;              // +0x18C4
+    CRoadSegView     *m_key;              // +0x18C4
     unsigned short  m_node;             // +0x18C8
     unsigned char   m_keyFlag;          // +0x18CA
     char            pad18CB;
@@ -918,7 +918,7 @@ struct CBgvModelView
     char              pad17a0[0x18A0 - 0x17A0];
     int               m_lightSet;               // +0x18A0
     float             m_gap0, m_gap1, m_gap2, m_gap3, m_gap4, m_gap5, m_18bc, m_18c0;   // +0x18A4
-    CKeyHandle       *m_seg;               // +0x18C4
+    CRoadSegView       *m_seg;               // +0x18C4
     unsigned short    m_node;               // +0x18C8
     unsigned char     m_lane;               // +0x18CA
     char              pad18cb;
@@ -1134,8 +1134,8 @@ bool CB3RaceCar::Prepare()
         v->m_19b8 = 1.2f;
         v->m_lightFlags = false;
         CMatrix *start = *v->m_carSlot;
-        if (start && g_pickupState[5] > 0) {
-            KeyAcquire(&v->m_seg, &v->m_lane, &v->m_nodeProgress, false, &v->m_node, (CKeyCtx *)&start->row[3]);
+        if (start && g_trackDataTables[5] > 0) {
+            UpdateCurrentAILaneSegment(&v->m_seg, &v->m_lane, &v->m_nodeProgress, false, &v->m_node, (CWorldPos *)&start->row[3]);
             v->m_slice = ((CRoadSeg *)v->m_seg)->m_track->m_nodes[v->m_node].m_slice;
         }
         v->m_framesOffRoad = 0;
@@ -1143,7 +1143,7 @@ bool CB3RaceCar::Prepare()
         v->m_speedSpread = 0.0f; v->m_speedSample0 = 0.0f; v->m_speedSample1 = 0.0f; v->m_speedSample2 = 0.0f; v->m_speedSample3 = 0.0f;
         if (g_raceState.trackIdHi | g_raceState.trackIdLo) {    // trackIdHi must stay first
             ((CB3Score *)&((CRacer *)v)->progress)->Prepare(v->m_slot);
-            if (!g_raceOver)
+            if (!g_replayRunning)
                 ((CB3FinishedScore *)&((CRacer *)v)->progress.finalScore)->Prepare((short)(unsigned)v->m_slot);
         }
         v->m_stoppedCrashing = true;
@@ -1193,14 +1193,14 @@ void CB3RaceCar::Update()
         car->m_collisionOff |= 0x18;
         ClearContactState(0, car);
     }
-    if (g_pickupState[5] > 0) {
-        CKeyHandle *key = m->m_key;
+    if (g_trackDataTables[5] > 0) {
+        CRoadSegView *key = m->m_key;
         int mode = m->m_kind;
         unsigned char flag = m->m_keyFlag;
         float out = m->m_keyOut;
         unsigned short idx = m->m_node;
         // ONLY-MATCHING: the choice between two equal addresses.
-        if (!KeyAcquire(&key, &flag, &out, mode != 0, &idx, (CKeyCtx *)(idx && flag && key ? &m->m_pos : &m->m_pos)))
+        if (!UpdateCurrentAILaneSegment(&key, &flag, &out, mode != 0, &idx, (CWorldPos *)(idx && flag && key ? &m->m_pos : &m->m_pos)))
             m->m_framesOffRoad++;
         if (key) {
             m->m_key = key;
@@ -1719,7 +1719,7 @@ void __stdcall RepositionCarInLane(CB3PlayerCar *self)
     }
     // The road edge points of the node and the next one. The two tables must be macros, not locals.
 #define PAIRS ((const SRoadPtPair2 *)m->m_seg->m_track->m_points)
-#define ROADPT(i) (((const CVec4 *)g_pickupState[4])[i])
+#define ROADPT(i) (((const CVec4 *)g_trackDataTables[4])[i])
     unsigned short a0 = PAIRS[m->m_node].m_a, b0 = PAIRS[m->m_node].m_b;
     unsigned short a1 = PAIRS[m->m_node + 1].m_a, b1 = PAIRS[m->m_node + 1].m_b;
     float progress = m->m_progress;

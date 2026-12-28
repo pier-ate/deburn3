@@ -11,7 +11,7 @@ volatile int g_upSink;
 volatile float g_upF;
 
 // 0x17C170: this and time on the stack, ret 8.
-void CEnvSlot::Update(float time)
+void CB3CrashPickup::Update(float time)
 {
     CONV_STACK_THIS();
     CONV_STACK(time);
@@ -22,7 +22,7 @@ void CEnvSlot::Update(float time)
 
 // 0x17D0F0: this=EAX, a/b/numRacers on the stack, ret 0xC.
 float *volatile g_upP;
-void CEnvChannel::Update(float *a, float *b, int numRacers)
+void CB3CrashRamp::Update(float *a, float *b, int numRacers)
 {
     CONV_STACK(a);
     CONV_STACK(b);

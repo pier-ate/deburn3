@@ -360,7 +360,7 @@ void CB3OnePlayerStage::Stop()
     g_raceViewReset = true;
     g_raceViewFlag = true;
     g_frameTimerMode = 1;
-    g_raceOver = false;
+    g_replayRunning = false;
     g_raceStartTime = now;
     g_raceStartTime2 = now;
     g_frameSaverOn = false;
@@ -371,7 +371,7 @@ void CB3OnePlayerStage::Stop()
 bool CTaskLink::IsFinished()
 {
     if (mode->IsFinished()) {
-        g_raceOver = true;
+        g_replayRunning = true;
         return true;
     }
     return false;

@@ -1,5 +1,5 @@
 // Stand-ins for the callees of FlowStepA (0x64BD0) that this unit's link has no definition for: FindGoalSlot
-// (0x627B0), NextList0 (0x62830), NextList1 (0x62880), NextList5 (0x62A10) and CB3AwardPresentationPage::Show
+// (0x627B0), NextNewTargetGroup (0x62830), NextNewSignature (0x62880), NextNewSeries (0x62A10) and CB3AwardPresentationPage::Show
 // (esc251: ported from decompdecomp's live harness).
 #include "frontend/loadscreen.h"
 #include "frontend/screenmgr.h"
@@ -28,7 +28,7 @@ int __stdcall FindGoalSlot(CFrontEndRequest *req, int cur, int key, bool plain)
     return g_snSink[1];
 }
 
-// 0x62830 NextList0, 0x62880 NextList1, 0x62A10 NextList5: plain=AL, req=ESI, cur=EDI (cdecl).
+// 0x62830 NextNewTargetGroup, 0x62880 NextNewSignature, 0x62A10 NextNewSeries: plain=AL, req=ESI, cur=EDI (cdecl).
 // esc372: the matched read-only bodies of all these callees (NextList*, FindGoalSlot, FindCarOfClass, GetCarId)
 // were neutral for 0x64BD0/0x655A0/0x65BF0 (15 each, a register choice); kept the old forms.
 #define NEXTLIST_BODY(base)                         \
@@ -41,9 +41,9 @@ int __stdcall FindGoalSlot(CFrontEndRequest *req, int cur, int key, bool plain)
     g_snClob();                                     \
     g_snN[(base) + 1] = *(volatile int *)req;       \
     return g_snN[(base) + 2] + cur;
-int NextList0(CFrontEndRequest *req, int cur, bool plain) { NEXTLIST_BODY(0) }
-int NextList1(CFrontEndRequest *req, int cur, bool plain) { NEXTLIST_BODY(4) }
-int NextList5(CFrontEndRequest *req, int cur, bool plain) { NEXTLIST_BODY(8) }
+int NextNewTargetGroup(CFrontEndRequest *req, int cur, bool plain) { NEXTLIST_BODY(0) }
+int NextNewSignature(CFrontEndRequest *req, int cur, bool plain) { NEXTLIST_BODY(4) }
+int NextNewSeries(CFrontEndRequest *req, int cur, bool plain) { NEXTLIST_BODY(8) }
 
 // CB3AwardPresentationPage::Show: this=EAX, index=ESI, bool result.
 bool CB3AwardPresentationPage::Show(int index)

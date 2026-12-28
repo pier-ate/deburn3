@@ -18,15 +18,15 @@ CLocalSlot g_localSlotA;
 void *volatile harness_escape_shunt[] = { &g_localSlotA, &g_sfx, &g_localCountA };
 
 // 0x10DCA0: two zeros in EDI/ESI, three stack arguments, ret 0xC.
-void __stdcall StartCrashOfRaceCar(void *table, CSlotCar *car, int slot, int zeroB, int zeroA)
+void __stdcall StartCrashOfRaceCar(void *table, CSlotCar *car, int slot, int contactPair, int crashInfo)
 {
     CONV_STACK(table); CONV_STACK(car); CONV_STACK(slot);
     g_fpS();
-    g_sS = zeroA;
-    g_sS2 = zeroB;
+    g_sS = crashInfo;
+    g_sS2 = contactPair;
     g_fpS();
-    g_sS2 += zeroA;
-    g_sS += zeroB;
+    g_sS2 += crashInfo;
+    g_sS += contactPair;
 }
 // 0x141010 CSfxPlayer::Play: channel=EAX, id/volume/pitch/loop/fade on the stack, ret 0x18.
 void CSfxPlayer::Play(void *bank, CgsID id, float volume, float pitch, bool loop, float fade)

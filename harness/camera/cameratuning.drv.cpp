@@ -48,7 +48,7 @@ CVec4 g_vecOrigin;                      // 0x004A1F70
 #include "core/vec4init.h"
 CVec4F g_camUp(0.0f, 1.0f, 0.0f, 0.0f); // 0x00414AE0
 int g_cameraBuffer;                 // 0x0047A134
-#define g_pickupState IN_OBJECT(g_world, 0x12b764, int (*)[10])  // 0x0073A164
+#define g_trackDataTables IN_OBJECT(g_world, 0x12b764, int (*)[10])  // 0x0073A164
 
 void CCameraBase::Construct() { g_sink = (int)this; }
 // 0xBFBE0: from in EAX, to in ECX, the return slot and up on the stack (caller-pop); keeps EDX.
@@ -95,7 +95,7 @@ extern float g_camMountSpeedMax;  extern float g_camMountPull;  extern float g_c
 // esc416: render/normaliselook_real.h here took 0x15F5E0 1021 -> 1012 but 0x162440 83 -> 143: kept opaque.
 static void *volatile g_normEscape;
 void __stdcall NormaliseLook(CMatrix *m) { CONV_STACK(m); ALIGN_NEED(); g_normEscape = m; g_fp(); }
-void *volatile harness_escape_mount[] = { &g_camRight, &g_camMountFov, g_flowCars, &g_hudCarCount, &g_trafficSystem, g_trafficDrivers };
+void *volatile harness_escape_mount[] = { &g_camRight, &g_camMountFov, g_flowCars, &g_numFlowCars, &g_trafficSystem, g_trafficDrivers };
 CB3BehaviourRaceCarFollow g_mountCam;
 CB3BehaviourRotate g_chase;
 
@@ -183,8 +183,8 @@ bool AILaneRight2(CAILaneView *v, unsigned short i, CVec4 *out)
     // the matched body of src/ai/aiplanner.cpp (mvploop86: the callee-saved v/out homes need this shape)
     unsigned a = v->m_links->m_links[i].m_a, b = v->m_links->m_links[i].m_b;
     if (a == b) {
-        __m128 d = _mm_sub_ps(((const CVec4 *)g_pickupState[4])[v->m_links->m_links[i + 1].m_a].v,
-                              ((const CVec4 *)g_pickupState[4])[v->m_links->m_links[i + 1].m_b].v);
+        __m128 d = _mm_sub_ps(((const CVec4 *)g_trackDataTables[4])[v->m_links->m_links[i + 1].m_a].v,
+                              ((const CVec4 *)g_trackDataTables[4])[v->m_links->m_links[i + 1].m_b].v);
         __m128 a1 = _mm_shuffle_ps(d, d, 0xC9);
         __m128 b1 = _mm_shuffle_ps(g_vecUp.v, g_vecUp.v, 0xD2);
         __m128 a2 = _mm_shuffle_ps(a1, a1, 0xC9);
@@ -192,7 +192,7 @@ bool AILaneRight2(CAILaneView *v, unsigned short i, CVec4 *out)
         out->v = _mm_sub_ps(_mm_mul_ps(a1, b1), _mm_mul_ps(a2, b2));
         return false;
     }
-    __m128 d = _mm_sub_ps(((const CVec4 *)g_pickupState[4])[a].v, ((const CVec4 *)g_pickupState[4])[b].v);
+    __m128 d = _mm_sub_ps(((const CVec4 *)g_trackDataTables[4])[a].v, ((const CVec4 *)g_trackDataTables[4])[b].v);
     __m128 a1 = _mm_shuffle_ps(d, d, 0xC9);
     __m128 b1 = _mm_shuffle_ps(g_vecUp.v, g_vecUp.v, 0xD2);
     __m128 a2 = _mm_shuffle_ps(a1, a1, 0xC9);
@@ -305,14 +305,14 @@ void CShotTree::Cast(const CVec4 *seg, bool (*cb)(CShotPick *, float *), float *
 }
 
 // 0x175570: ECX unused, id in EDX, idx and ctx on the stack, ret 8 (a plain __fastcall: pinned).
-CKeyHandle * __fastcall KeyLookup(unsigned short idxHint, unsigned id, unsigned short *idx, CKeyCtx *ctx)
+CRoadSegView * __fastcall WalkLanesToFindPosition(unsigned short idxHint, unsigned id, unsigned short *idx, CWorldPos *ctx)
 {
     *idx = (unsigned short)id;
     g_sink = (int)ctx;
     g_fp();
-    return (CKeyHandle *)ctx;
+    return (CRoadSegView *)ctx;
 }
-PIN_FUNC(KeyLookup);
+PIN_FUNC(WalkLanesToFindPosition);
 // 0x174610 / 0x174680 (ai/b3aicar.road.cpp), called from the V02 shot (0x15F5E0): v=ECX, i=EAX, out on the stack.
 bool CAILaneView::Right0(unsigned short i, CVec4 *out)
 {
@@ -334,8 +334,8 @@ bool AILaneRight3(unsigned short i, CAILaneView *v, CVec4 *out)
 {
     unsigned a = v->m_links->m_links[i].m_a, b = v->m_links->m_links[i].m_b;
     if (a == b) {
-        __m128 d = _mm_sub_ps(((const CVec4 *)g_pickupState[4])[v->m_links->m_links[i + 1].m_b].v,
-                              ((const CVec4 *)g_pickupState[4])[v->m_links->m_links[i + 1].m_a].v);
+        __m128 d = _mm_sub_ps(((const CVec4 *)g_trackDataTables[4])[v->m_links->m_links[i + 1].m_b].v,
+                              ((const CVec4 *)g_trackDataTables[4])[v->m_links->m_links[i + 1].m_a].v);
         __m128 a1 = _mm_shuffle_ps(d, d, 0xC9);
         __m128 b1 = _mm_shuffle_ps(g_vecUp.v, g_vecUp.v, 0xD2);
         __m128 a2 = _mm_shuffle_ps(a1, a1, 0xC9);
@@ -343,7 +343,7 @@ bool AILaneRight3(unsigned short i, CAILaneView *v, CVec4 *out)
         out->v = _mm_sub_ps(_mm_mul_ps(a1, b1), _mm_mul_ps(a2, b2));
         return false;
     }
-    __m128 d = _mm_sub_ps(((const CVec4 *)g_pickupState[4])[b].v, ((const CVec4 *)g_pickupState[4])[a].v);
+    __m128 d = _mm_sub_ps(((const CVec4 *)g_trackDataTables[4])[b].v, ((const CVec4 *)g_trackDataTables[4])[a].v);
     __m128 a1 = _mm_shuffle_ps(d, d, 0xC9);
     __m128 b1 = _mm_shuffle_ps(g_vecUp.v, g_vecUp.v, 0xD2);
     __m128 a2 = _mm_shuffle_ps(a1, a1, 0xC9);
@@ -389,10 +389,10 @@ CRoadSeg *CRoadSeg::Step(unsigned short *node, int link)
     RoadFind(this, *node, link, &id, node, true);
     return &g_roadSegs[id];
 }
-float CKeyHandle::Score(unsigned short idx, CKeyCtx *ctx)
+float CRoadSegView::Score(unsigned short idx, CWorldPos *ctx)
 {
     CONV_STACK(ctx);
-    ALIGN_NEED();                       // 0x173790 has an 8-aligned EBP frame: KeyUpdate pads for it
+    ALIGN_NEED();                       // 0x173790 has an 8-aligned EBP frame: NearestPointOnRoad pads for it
     // esc189: kept opaque. The game's Score is a leaf that writes nothing, but every leaf form lost 0x1633F0's MATCH:
     // a plain leaf (0 -> 50), and any __asm clobber (LEAF_CLOBBER, XMM1-7 + EDX) turns this stand-in into a plain
     // __thiscall (idx on the stack, ret 8, x87 return) in this harness (0 -> 15/24).
@@ -409,9 +409,9 @@ PIN_FUNC(CameraRayFilter);
 
 // The CVec4-returning targets need an aligned frame; keep it out of HarnessEntry so the other
 // targets' call chains are not put in stack-alignment mode (see esc1 report).
-static __declspec(noinline) void CallVecs(CKey *keys, CKeyIndex *ki, float t, int n)
+static __declspec(noinline) void CallVecs(CKey *keys, CRoadTrackNodes *ki, float t, int n)
 {
-    CVec4 c = BlendKeys((unsigned short)n, ki, 1, t);
+    CVec4 c = GetPositionAtParam((unsigned short)n, ki, 1, t);
     g_fsink = c.x;
     CVec4 d = keys->Tangent(0);
     g_fsink = d.x;
@@ -424,17 +424,17 @@ static __declspec(noinline) void CallVecs(CKey *keys, CKeyIndex *ki, float t, in
     g_fsink = mm.row[0].x;
 }
 
-// esc10 (R7d): the game's three callers of KeyUpdate (0x159D60/0x159E80/0x15A790) all have `and esp,-16` frames
-// with a live CVec4 local, and KeyUpdate re-homes `arg` on the stack (push ebx; mov ebx,[esp+0xc]). Reproduce
+// esc10 (R7d): the game's three callers of NearestPointOnRoad (0x159D60/0x159E80/0x15A790) all have `and esp,-16` frames
+// with a live CVec4 local, and NearestPointOnRoad re-homes `arg` on the stack (push ebx; mov ebx,[esp+0xc]). Reproduce
 // that caller: a noinline helper holding an escaping CVec4 local.
 static CVec4 *volatile g_keyUpdateSink;
-static __declspec(noinline) void CallKeyUpdate(CKeyObj *ko, int n, CKeyCtx *kc)
+static __declspec(noinline) void CallNearestPointOnRoad(CRacerRoadPlace *ko, int n, CWorldPos *kc)
 {
     CVec4 keep;
     keep.x = keep.y = keep.z = keep.w = 0.0f;
     g_keyUpdateSink = &keep;
     ALIGN_PROVIDER();
-    g_sink = KeyUpdate(ko, n, kc);
+    g_sink = NearestPointOnRoad(ko, n, kc);
 }
 // The ground-snap callers (0x159D60/0x159E80/0x15A790, 0x15F270) hold aligned CVec4 locals.
 static __declspec(noinline) void CallSnap(CKey *keys, int n)
@@ -471,8 +471,8 @@ static __declspec(noinline) void CallChase(CChaseState *cs, int slot, int mode) 
 static __declspec(noinline) void CallBox(void *p, int slot) { g_sink = IsCameraInVehicle(*(const CVec4 *)p, slot); }
 extern "C" __declspec(dllexport) void HarnessEntry(CB3BehaviourOffset *v, CShotParams *sp, unsigned __int64 id,
                                                    CCamPath *path, CCamCtl *ctl, CShotSubject *sub,
-                                                   CKeyObj *ko, CKeyCtx *kc, CKey *keys,
-                                                   CKeyIndex *ki, float t, int n, CChaseState *cs)
+                                                   CRacerRoadPlace *ko, CWorldPos *kc, CKey *keys,
+                                                   CRoadTrackNodes *ki, float t, int n, CChaseState *cs)
 {
     v->Prepare(sp);
     CB3BehaviourRaceCarFollow *mc = (CB3BehaviourRaceCarFollow *)ko;
@@ -485,7 +485,7 @@ extern "C" __declspec(dllexport) void HarnessEntry(CB3BehaviourOffset *v, CShotP
     ReleaseSlot(id);
     Place(path, n, t, n + 1);
     ctl->Select(sub);
-    CallKeyUpdate(ko, n, kc);
+    CallNearestPointOnRoad(ko, n, kc);
     CallChase(cs, n, (int)t);
     CallVecs(keys, ki, t, n);
     CallSnap(keys, n);

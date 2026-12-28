@@ -63,7 +63,7 @@ void CB3PauseState::OnMessage(int msg, int a, int b, int c)
                 break;
             }
             g_game.state = 7;
-            g_raceOver = false;
+            g_replayRunning = false;
             g_menuFlow.SetState(kMenuStateLoading, 0);
             break;
         }

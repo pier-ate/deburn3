@@ -122,7 +122,7 @@ bool CB3CrashAnalyser::Begin(CFlowCar *owner)
 // FUNCTION: 0x00164040
 void CB3CrashAnalyser::ForCars()
 {
-    for (int i = 0; i < g_hudCarCount; i++) {
+    for (int i = 0; i < g_numFlowCars; i++) {
         CFlowCar *car = g_flowCars[i];
         if (car->m_slot == m_slot)
             AddCollidingBody(car);

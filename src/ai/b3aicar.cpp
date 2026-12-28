@@ -320,7 +320,7 @@ void __stdcall CB3AICar::PutBackOnRoad(CB3AICar *d, bool toPoint)
         RepositionCarInLane((CB3PlayerCar *)d);
 }
 
-// The spline table g_pickupState[0] points at (as 0x1711B0 reads it): a length at +0x8, the entry count at +0x10
+// The spline table g_trackDataTables[0] points at (as 0x1711B0 reads it): a length at +0x8, the entry count at +0x10
 // and 16-byte entries from +0x30 whose first word is the entry's position.
 struct CAISplineEntry { unsigned short m_pos; char pad02[14]; };
 struct CAISplineTable
@@ -348,7 +348,7 @@ struct CAIDriverSplineView
     signed char     m_nextCheckpoint;             // +0x245C
 };
 
-static inline CAISplineTable *SplineTable() { return (CAISplineTable *)g_pickupState[0]; }
+static inline CAISplineTable *SplineTable() { return (CAISplineTable *)g_trackDataTables[0]; }
 // The driver fields CPlannedCar::UpdateOutOfRange touches: the model matrix (rows right, up, at, position) at +0x10, the road
 // position, the wanted direction and its previous value, and the car (the tuning/physics object at +0x2440).
 struct CAIMoveCar
@@ -423,7 +423,7 @@ void CPlannedCar::UpdateOutOfRange()
     } else {
         v->m_driveDir.v = v->m_wantedDir.v;
     }
-    CVec4 dir = Vec4Sub(((const CVec4 *)g_pickupState[4])[p1], ((const CVec4 *)g_pickupState[4])[p0]);   // must be used again below as the lane's right vector
+    CVec4 dir = Vec4Sub(((const CVec4 *)g_trackDataTables[4])[p1], ((const CVec4 *)g_trackDataTables[4])[p0]);   // must be used again below as the lane's right vector
     AiNormalise(dir);
     m.row[2].v = v->m_driveDir.v;
     m.row[2].y = m.row[2].y + dir.y;
@@ -461,7 +461,7 @@ void CPlannedCar::UpdateOutOfRange()
             }
         } while (cnt);
     }
-    seg = KeyLookupSeg(0, seg, (unsigned short *)&node, (CKeyCtx *)&m.row[3]);
+    seg = WalkDrivableLanesToFindPosition(0, seg, (unsigned short *)&node, (CWorldPos *)&m.row[3]);
     unsigned flags = ((CAILaneView *)seg)->SideFlags(&m.row[3], node, v->m_carWidth * -0.5f);
     CRoadTrack *track;                  // must be a local kept over ClearAhead
     if (flags & 1) {
@@ -470,7 +470,7 @@ void CPlannedCar::UpdateOutOfRange()
         if (nd->m_seg[0] == 0xFF || !g_roadSegs[nd->m_seg[0]].m_track->ClearAhead(nd->m_next[0], 1)) {
             ((CAILaneView *)seg)->Right0(node, &dir);
             AiNormalise(dir);
-            m.row[3] += dir * (0.0f - (v->m_carWidth * 0.5f + dir.Dot(Vec4Sub(m.row[3], ((const CVec4 *)g_pickupState[4])[((const unsigned short *)track->m_points)[node * 2]]))));
+            m.row[3] += dir * (0.0f - (v->m_carWidth * 0.5f + dir.Dot(Vec4Sub(m.row[3], ((const CVec4 *)g_trackDataTables[4])[((const unsigned short *)track->m_points)[node * 2]]))));
             goto placed;
         }
     }
@@ -481,7 +481,7 @@ void CPlannedCar::UpdateOutOfRange()
         if (nd->m_seg[1] == 0xFF || !g_roadSegs[nd->m_seg[1]].m_track->ClearAhead(nd->m_next[1], 1)) {
             ((CAILaneView *)seg)->Right1(node, &dir);
             AiNormalise(dir);
-            m.row[3] += dir * (0.0f - (v->m_carWidth * 0.5f + dir.Dot(Vec4Sub(m.row[3], ((const CVec4 *)g_pickupState[4])[((const unsigned short *)track->m_points)[n * 2 + 1]]))));
+            m.row[3] += dir * (0.0f - (v->m_carWidth * 0.5f + dir.Dot(Vec4Sub(m.row[3], ((const CVec4 *)g_trackDataTables[4])[((const unsigned short *)track->m_points)[n * 2 + 1]]))));
         }
     }
 placed:
@@ -615,7 +615,7 @@ void CB3AICar::CheckSunkBelowRoad()
         unsigned a = p[0].m_a, c = p[1].m_a, b = p[0].m_b, d = p[1].m_b;
         float t1 = ClampF(v->m_carAcross, 0.0f, 1.0f);
         float t2 = ClampF(m_planner.DistanceToCarSegFwd(), 0.0f, 1.0f);
-        const CVec4 *T = (const CVec4 *)g_pickupState[4];
+        const CVec4 *T = (const CVec4 *)g_trackDataTables[4];
         float ya = T[a].y;
         float yb = T[b].y;
         float bd = (T[d].y - yb) * t1 + yb;
