@@ -191,7 +191,7 @@ struct SFxCrashCarEx : public SCarBody
 };
 typedef char CheckSize_SFxCrashCarEx[((char *)&((SFxCrashCarEx *)0)->playerRacer - (char *)0) == 0x1580 ? 1 : -1];
 // 0x180EE0 (racer=EAX, fx and pts on the stack, ret 8).
-void __stdcall SpawnDamageSteam(CRacer *racer, CB3EffectsManager *fx, SFxPoints *pts);
+void __stdcall SpawnExhaustSmoke(CRacer *racer, CB3EffectsManager *fx, SFxPoints *pts);
 // 0x17FB10 and 0x17FFF0 (fx and car on the stack, ret 8).
 void __stdcall FxWheelLineSparks(CB3EffectsManager *fx, SFxCrashCarEx *car);
 void __stdcall SpawnCrashSmokeTrail(CB3EffectsManager *fx, SFxCrashCarEx *car);

@@ -29,13 +29,13 @@ CVec4 CPartFxEnd::PartAnchor(bool wide, unsigned char fromModel)
     }
     CVec4 v;
     if (fromModel) {
-        CVec4 t = m_model->ent[idx].a * m_model->scale[idx];
-        v.v = _mm_add_ps(m_model->ent[idx].b.v, t.v);
+        CVec4 t = m_model->inputRest[idx].row[2] * m_model->partScale[idx];
+        v.v = _mm_add_ps(m_model->inputRest[idx].row[3].v, t.v);
     } else {
-        CVec4 t = m_pose->mats[0x1C + idx].row[2] * m_model->scale[idx];
-        v.v = _mm_add_ps(m_pose->mats[0x1C + idx].row[3].v, t.v);
+        CVec4 t = m_pose->partInput[idx].row[2] * m_model->partScale[idx];
+        v.v = _mm_add_ps(m_pose->partInput[idx].row[3].v, t.v);
     }
-    float d = m_model->ent[other].b.y - m_model->ent[idx].b.y;
+    float d = m_model->inputRest[other].row[3].y - m_model->inputRest[idx].row[3].y;
     v.y += wide ? d * 0.4f : d * 0.5f;
     return v;
 }

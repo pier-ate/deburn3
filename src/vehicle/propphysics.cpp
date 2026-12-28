@@ -93,23 +93,32 @@ struct CDragView
 #define CROSS(r, a, b)     { __m128 a1 = _mm_shuffle_ps((a), (a), 0xC9);       __m128 b1 = _mm_shuffle_ps((b), (b), 0xD2);       __m128 a2 = _mm_shuffle_ps(a1, a1, 0xC9);       __m128 b2 = _mm_shuffle_ps(b1, b1, 0xD2);       (r) = _mm_sub_ps(_mm_mul_ps(a1, b1), _mm_mul_ps(a2, b2)); }
 
 // ---- 0x119F40: resets one 0x780-byte slot record (the 0x20-entry array walked by 0x110280) ----
-// The two work areas inside the record: a counted buffer (+0x230) and a table of five pointers (+0x570).
-struct CRumbleBufA
+// The two work areas inside the record: the prop's own contact list (+0x230) and its hull (+0x570).
+struct CRumbleBufA                      // a contact list (vehicle/contactstore.h) with room for 8 triangles
 {
-    int   m_head;                       // +0x00 (-1 = empty)
-    char *m_lo;                         // +0x04 start of the data (+0x10)
-    char *m_hi;                         // +0x08 end of the data (+0x310)
-    char  m_data[0x330 - 12];
+    int   m_head;                       // +0x00 number of contacts (-1 = not gathered)
+    char *m_triList;                    // +0x04 = m_tris
+    char *m_idList;                     // +0x08 = m_ids
+    char  pad0c[4];
+    char  m_tris[8][0x60];              // +0x10
+    char  m_ids[0x20];                  // +0x310
 };
-struct CRumbleBufB
+typedef char CheckSize_RumbleBufA[sizeof(CRumbleBufA) == 0x330 ? 1 : -1];
+struct CRumbleBufB                      // a CHull (vehicle/collisionhull.h) with the arrays of a box behind it
 {
-    char *m_0;                          // +0x00 (+0x1C)
-    char *m_planes;                          // +0x04 (+0x40)
-    char *m_verts;                          // +0x08 (+0x100)
-    char *m_c;                          // +0x0C (+0x180)
-    char *m_10;                         // +0x10 (+0x1A4)
-    char  m_data[0x210 - 20];
+    char *m_tris;                       // +0x00 = m_triStore
+    char *m_planes;                     // +0x04 = m_planeStore
+    char *m_verts;                      // +0x08 = m_vertStore
+    char *m_edges;                      // +0x0C = m_edgeStore
+    char *m_10;                         // +0x10 = m_store10
+    char  m_counts[8];                  // +0x14
+    char  m_triStore[0x40 - 0x1C];      // +0x1C
+    char  m_planeStore[0x100 - 0x40];   // +0x40
+    char  m_vertStore[0x180 - 0x100];   // +0x100
+    char  m_edgeStore[0x1A4 - 0x180];   // +0x180
+    char  m_store10[0x210 - 0x1A4];     // +0x1A4
 };
+typedef char CheckSize_RumbleBufB[sizeof(CRumbleBufB) == 0x210 ? 1 : -1];
 struct CRumbleSlot
 {
     char         pad000[0x200];
@@ -142,7 +151,7 @@ struct CCrashObjView
     CRumbleBufA *m_contacts;                 // +0x200
     CMatrix     *m_matrix;                 // +0x204 the model matrix
     CRumbleBufB *m_hull;                 // +0x208
-    char         pad20c;                // +0x20C (1)
+    char         m_hullReady;           // +0x20C
     char         pad20d[0x220 - 0x20D];
     unsigned    *m_cueFlags;                 // +0x220
     float        m_endTime;                 // +0x224
@@ -186,7 +195,7 @@ extern CVec4F g_debrisScaleA;           // 0x0040AF40 (also declared in src/phys
 extern CVec4F g_debrisScaleB;           // 0x0040AF50
 // ImpactVehicleDeform (0x12FA40, src/physics/partdamage.cpp), statement for statement, as expanded in SuspensionStep:
 // applies one hit of strength `dist` at `at` to the parts of a car.
-static __forceinline void SpawnDebrisPieceInl(SPartPoseDyn *damage, int c, CPartDyn *D, CVehicle *car, SPartOwner *def, unsigned __int64 id,
+static __forceinline void SpawnDebrisPieceInl(SCarDamage *damage, int c, CPartDyn *D, CVehicle *car, SCarDefinition *def, unsigned __int64 id,
                                               int two, int one, const CVec4 *at, const CVec4 *dir, float dist, bool one2)
 {
     D->m_pose = damage;
@@ -195,7 +204,7 @@ static __forceinline void SpawnDebrisPieceInl(SPartPoseDyn *damage, int c, CPart
     D->m_owner = def;
     if (!def)
         return;
-    D->m_model = (SPartModelDyn *)D->m_owner->m_model;
+    D->m_model = D->m_owner->model;
     if (!D->m_model)
         return;
     if (0.0f >= dist)
@@ -213,7 +222,7 @@ static __forceinline void SpawnDebrisPieceInl(SPartPoseDyn *damage, int c, CPart
             return;
         d.Normalise();
     }
-    float length = def->m_model->m_anchorA.z - def->m_model->m_anchorB.z;
+    float length = def->model->anchorA.z - def->model->anchorB.z;
     if (c >= 6 && c <= 10) {
         D->m_weightClass = 3;
     } else {
@@ -259,8 +268,8 @@ static __forceinline void SpawnDebrisPieceInl(SPartPoseDyn *damage, int c, CPart
     NormaliseLook(&inv);
     D->m_hitPos = TransformPoint(inv, *at);
     *(CVec4 *)D->m_hitDir = TransformDirection(inv, d);
-    for (int i = 0; i < D->m_owner->m_model->m_numParts; i++)
-        D->m_wearBefore[i] = D->m_pose->m_partWear[i];
+    for (int i = 0; i < D->m_owner->model->numParts; i++)
+        D->m_wearBefore[i] = D->m_pose->partWear[i];
     if (D->m_hitStrength > 5.0f)
         D->WearByHit(D->m_hitStrength);
     CVec4 *hd = (CVec4 *)D->m_hitDir;
@@ -278,7 +287,7 @@ static __forceinline void SpawnDebrisPieceInl(SPartPoseDyn *damage, int c, CPart
         if (IsNearZero(*hd))
             return;
         hd->Normalise();
-        if (D->m_model->m_canDeform) {
+        if (D->m_model->canDeform) {
             ((CPartFx *)D)->NearestParts(&D->m_hitPos, (char *)&D->m_nearestPartA, (char *)&D->m_nearestPartB, &D->m_nearestDist);
             D->ClearOpposedHit(D->m_nearestPartA);
             D->ClearOpposedHit(D->m_nearestPartB);
@@ -402,8 +411,7 @@ __forceinline void CVehicle::SuspensionStep(float dt)
                     // 0x1243DB: a crashed player car's hard landing on a front wheel damages its parts.
                     if (m_crashed && m_driverKind == 1 && w < 2 && j > 2000.0f) {
                         CgsID id = m_racer->progress.CarId();
-                        SpawnDebrisPieceInl((SPartPoseDyn *)m_damage, 0, (CPartDyn *)&m_damage->fx, this,
-                                            (SPartOwner *)m_def, id, 2, 2, &pos, &nrm, j * 0.5f, false);
+                        SpawnDebrisPieceInl(m_damage, 0, (CPartDyn *)&m_damage->fx, this, m_def, id, 2, 2, &pos, &nrm, j * 0.5f, false);
                     }
                 }
             }
@@ -565,14 +573,14 @@ void ResetRumbleSlot(CRumbleSlot *s)
     memset(&s->m_anchor, 0, sizeof(s->m_anchor));
     CRumbleBufB *b = &s->m_hullStorage;
     memset(b, 0, sizeof(CRumbleBufB));
-    b->m_planes = (char *)b + 0x40;
-    b->m_0 = (char *)b + 0x1C;
-    b->m_verts = (char *)b + 0x100;
-    b->m_c = (char *)b + 0x180;
-    b->m_10 = (char *)b + 0x1A4;
+    b->m_planes = b->m_planeStore;
+    b->m_tris = b->m_triStore;
+    b->m_verts = b->m_vertStore;
+    b->m_edges = b->m_edgeStore;
+    b->m_10 = b->m_store10;
     a->m_head = 0;
-    a->m_lo = (char *)a + 0x10;
-    a->m_hi = (char *)a + 0x310;
+    a->m_triList = a->m_tris[0];
+    a->m_idList = a->m_ids;
     s->m_contactBuffer.m_head = -1;
     s->m_contacts = a;
 }
@@ -603,12 +611,12 @@ bool CCrashObj::Init(const CMatrix *model, const float *vec, unsigned *cue)
     o->m_boxMax = v[0];
     o->m_boxMin = v[1];
     o->m_boundRadius = v[0].Length();
-    b->m_planes = (char *)b + 0x40;
-    b->m_0 = (char *)b + 0x1C;
-    b->m_verts = (char *)b + 0x100;
-    b->m_c = (char *)b + 0x180;
-    b->m_10 = (char *)b + 0x1A4;
-    o->pad20c = 1;
+    b->m_planes = b->m_planeStore;
+    b->m_tris = b->m_triStore;
+    b->m_verts = b->m_vertStore;
+    b->m_edges = b->m_edgeStore;
+    b->m_10 = b->m_store10;
+    o->m_hullReady = 1;
     CrashMakeBox((CHull *)b, v);
     o->m_mass = MaxF((o->m_boxMax.x - o->m_boxMin.x) * (o->m_boxMax.z - o->m_boxMin.z) * krPropMassPerArea, 100.0f);
     ((CVehicle *)this)->SetRealisticMomentsOfInertia();
@@ -618,8 +626,8 @@ bool CCrashObj::Init(const CMatrix *model, const float *vec, unsigned *cue)
     o->m_contacts = a;
     CRumbleBufA *p = o->m_contacts;
     p->m_head = 0;
-    p->m_lo = (char *)p + 0x10;
-    p->m_hi = (char *)p + 0x310;
+    p->m_triList = p->m_tris[0];
+    p->m_idList = p->m_ids;
     CRandom &rng = *(CRandom *)g_crashActionDirector;
     CVec4 vel;
     vel.x = (float)(unsigned)rng.Int() * g_breakerRandScale;

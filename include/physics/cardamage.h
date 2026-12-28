@@ -38,14 +38,6 @@ struct SCarFxPoint
 };
 typedef char CheckSize_SCarFxPoint[sizeof(SCarFxPoint) == 0x30 ? 1 : -1];
 
-// One part-anchor record of the part model (0x40 bytes; physics/partfx.h SPartFxEnt / SPartSlot).
-struct SCarPartAnchor
-{
-    CVec4 a;                            // +0x00
-    CVec4 b;                            // +0x10 (SPartSlot::pos; .y read by 0x130C80 as the box height)
-    char  pad20[0x20];
-};
-
 // What a lorry carries: `count` loose bodies (0x125AC0 drops them, 0x1069C0 binds one to its record).
 struct SCarPayloadPart
 {
@@ -95,21 +87,21 @@ struct SCarPartModel
     float          wheelRadius[6];      // +0x01C
     char           pad034[0x60 - 0x34];
     struct CPackedTexture *colourTexture;   // +0x060 0 = none; its m_numSurfaces is the number of colours (the car viewer 0x12AC0)
-    char           pad064[0x90 - 0x64];
-    SCarPartAnchor anchors[7];          // +0x090 (0x128C30, 0x12AD60, 0x12D460, 0x12E450 .y/.z, 0x130C80)
-    // +0x070..+0x270 is also an array of eight CMatrix ("inputs", 0x40 each; 0x12FEE0 copies them to damage
-    // partInput[i]); anchors[] above is a view of the same bytes (anchors[i].a = inputs[i].row[2]).
-    // +0x270..+0x570: twelve CMatrix, two per part (0x12FEE0 copies pairRest[2*part + j] to damage partPairB).
-    char           pad250[0x270 - 0x250];
-    CMatrix        pairRest[12];        // +0x270
+    char           pad064[0x70 - 0x64];
+    CMatrix        inputRest[8];        // +0x070 the bones' rest places, copied to damage partInput (0x12FEE0); row 3 = position
+    CMatrix        pairRest[12];        // +0x270 two per part, copied to damage partPairB (0x12FEE0)
     CMatrix        partRest[20];        // +0x570 rest matrix per part (0x128680 ModelPartMatrix)
     float          partScale[8];        // +0xA70 (0x128C30, 0x12AD60, 0x130C80 reads [0] and [3])
     float          pairLength[12];      // +0xA90 copied to damage +0xF30, two per part (0x12FEE0)
     int            canDeform;           // +0xAC0 0 = the parts never bend, the car only wears (0x12B390, 0x12E4D0)
     int            partType[CAR_MAX_PARTS]; // +0xAC4 one type id per part (0x12B280; gamemodes CPartLayout)
-    unsigned char  partKind[0x20];      // +0xADC the axis of the part's hinge: 0 = x, 1 = y, 2 = z (0x126520, 0x12B590)
-    float          hingeLimit[8];       // +0xAFC per part: how far it opens, degrees (0x126D40)
-    char           padb1c[0xB80 - 0xB1C];
+    unsigned char  partKind[CAR_MAX_PARTS]; // +0xADC the axis of the part's hinge: 0 = x, 1 = y, 2 = z (0x126520, 0x12B590)
+    unsigned char  bone[CAR_MAX_PARTS][2];  // +0xAE2 two bones per part (BlendPartSkin 0x12B390)
+    unsigned char  wheelBone[6][2];     // +0xAEE two bones per wheel
+    float          hingeLimit[CAR_MAX_PARTS];   // +0xAFC per part: how far it opens, degrees (0x126D40)
+    float          weight[CAR_MAX_PARTS][2];    // +0xB14 how much each bone moves the part
+    float          wheelWeight[6][2];   // +0xB44
+    char           padb74[0xB80 - 0xB74];
     CMatrix        wheelRest[6];         // +0xB80 copied to damage +0x000 (0x12FEE0)
     CMatrix        partBase[CAR_MAX_PARTS]; // +0xD00 copied to damage +0x180; row 3 read by 0x12B590
     CVec4          anchorA;             // +0xE80 probe segment end a (0x130B40, 0x12C670, 0x18EF10)
@@ -123,10 +115,9 @@ struct SCarPartModel
     SCarPayload   *payloads;            // +0x16C0 the loads a lorry can carry (0x120BA0)
     char           pad16C4[4];
     signed char    numPayloads;         // +0x16C8
-    const CMatrix *inputs() const { return (const CMatrix *)((const char *)this + 0x70); }   // 8 matrices
 };
+CARDAMAGE_OFFSET_CHECK(SCarPartModel, inputRest, 0x70);
 CARDAMAGE_OFFSET_CHECK(SCarPartModel, pairRest, 0x270);
-CARDAMAGE_OFFSET_CHECK(SCarPartModel, anchors, 0x90);
 CARDAMAGE_OFFSET_CHECK(SCarPartModel, partRest, 0x570);
 CARDAMAGE_OFFSET_CHECK(SCarPartModel, partScale, 0xA70);
 CARDAMAGE_OFFSET_CHECK(SCarPartModel, partType, 0xAC4);
@@ -161,7 +152,7 @@ typedef char CheckSize_SCarDefinition[sizeof(SCarDefinition) == 0x80 ? 1 : -1];
 // NOTE 0x183EF0 / 0x185360 read def+0x34 as a float = m.row[3].y (the position height).
 
 // ---------------------------------------------------------------------------------------------------------
-// One hit slot of the part effects (0x30 bytes, four at SCarPartFx+0x80; partfx.h SPartHitSlot, 0x12F9B0).
+// One hit slot of the part effects (0x30 bytes, four at SCarPartFx+0x80; filled by AddHit 0x12F9B0).
 struct SCarPartHit
 {
     CVec4         pos;                  // +0x00
@@ -180,10 +171,10 @@ struct SCarPartFx
     int             rngSeed;            // +0x000 x87 CRandom state (0x12FEE0: seed = seed*0x10000 + (seed>>16) + step)
     int             rngStep;            // +0x004
     CgsID           m_owner;            // +0x008 the piece owner's id (0x12FA40), zeroed by 0x12FEE0, 0x12AD60, 0x1314D0
-    SCarDefinition *def;                // +0x010 (CPartFx::m_matrix, CPartDyn::m_owner)
+    SCarDefinition *def;                // +0x010 (CPartFx::m_def, CPartDyn::m_owner)
     SCarDamage     *damage;             // +0x014 the containing block (CPartFx::m_pose, CPartDyn::m_pose)
     SCarPartModel  *model;              // +0x018
-    int             car;              // +0x01C (gamemodes CPartEffects::m_car)
+    struct SCarBody *car;               // +0x01C (gamemodes CPartEffects::m_car)
     char            pad020[4];
     float           damageScale;              // +0x024 = 1.0 on reset
     float           meshExtents[4];           // +0x028 (CPartBoxProbe::m_s, 0x130C80)
@@ -234,7 +225,7 @@ struct SCarDamage
     char           pad4a0[0x4AC - 0x4A0];
     unsigned char  wheelState[6];       // +0x4AC per wheel, 3 = gone (0x125CF0, 0x125E20; reset loop of 6)
     unsigned char  partState[CAR_MAX_PARTS]; // +0x4B2 per part (EPartState; 0x12A8B0, 0x12D640, 0x11C490)
-    int            wheelTimer[6];       // +0x4B8 zeroed with wheelState (0x12FEE0)
+    float          wheelTimer[6];       // +0x4B8 zeroed with wheelState (0x12FEE0)
     float          wheelRadius[6];      // +0x4D0 (0x120BA0)
     float          wheelSpinRate[6];    // +0x4E8 rad/s (0x123FD0)
     CMatrix        partResult[8];       // +0x500 identity on reset; PosePart 0x128FE0 writes [part]
@@ -243,7 +234,7 @@ struct SCarDamage
     CMatrix        partPairA[12];       // +0x900 identity on reset, two per part (rows +0xC30/+0xC70 by 0x12A8B0
                                         //        index past [11]: they belong to partPairB)
     CMatrix        partPairB[12];       // +0xC00 from model +0x270 + k*0x40 (0x12FEE0)
-    int            pairFlag[12];        // +0xF00 zeroed per pair (0x12FEE0)
+    float          pairAngle[12];       // +0xF00 how far each piece of a hinged part is bent, degrees (0x12A8B0)
     float          pairLength[12];      // +0xF30 from model->pairLength (0x12FEE0)
     float          hingeAngle[6];       // +0xF60 per part: how far it is open, degrees (the car viewer 0x12930)
     float          wheelWear[6];        // +0xF78 above 0.3 the wheel tilts (state 2), above 0.5 it comes off (0x123000)

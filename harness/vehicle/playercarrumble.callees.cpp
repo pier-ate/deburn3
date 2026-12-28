@@ -138,10 +138,10 @@ bool CPartDyn::IsRoofHit()
     else if (m_hitDir[1] >= -0.5f)
         return false;
     const SCarPartModel *model = (const SCarPartModel *)m_model;
-    float quarter = model->anchors[1].b.z * 0.25f;
-    if (m_hitPos.z > model->anchors[4].b.z * 0.75f + quarter)
+    float quarter = model->inputRest[1].row[3].z * 0.25f;
+    if (m_hitPos.z > model->inputRest[4].row[3].z * 0.75f + quarter)
         return false;
-    if (0.75f * model->anchors[1].b.z + model->anchors[4].b.z * 0.25f > m_hitPos.z)
+    if (0.75f * model->inputRest[1].row[3].z + model->inputRest[4].row[3].z * 0.25f > m_hitPos.z)
         return false;
     return true;
 }

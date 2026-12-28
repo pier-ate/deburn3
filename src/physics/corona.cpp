@@ -932,7 +932,7 @@ void SFxCrashCarEx::UpdateEffects(CB3EffectsManager *fx)
     if (wet)
         FxUpdatePoints(fx, this, &pts);
     else
-        SpawnDamageSteam(racer, fx, &pts);
+        SpawnExhaustSmoke(racer, fx, &pts);
     // carHealth < 0.1f (0x3A69C4); must be the intrinsic compare, not a plain `<`.
     if (_mm_comigt_ss(_mm_set_ss(kTenth), _mm_set_ss(racer->progress.carHealth))) {
         FxWheelLineSparks(fx, this);
@@ -1151,7 +1151,7 @@ void __stdcall FxWheelEffect(CB3EffectsManager *fxArg, SCarBody *car, int wheelI
         SpawnSparksAlongLine(kindIdx, fxArg, &newPos, &oldPos, &vel, len, fade, uv, 1.0f, &w->flags[3], 0, flag);
 }
 
-// TransformPoint and TransformDirection (core/matrix.h), always expanded: SpawnDamageSteam 0x180EE0 and DoVehicleFire
+// TransformPoint and TransformDirection (core/matrix.h), always expanded: SpawnExhaustSmoke 0x180EE0 and DoVehicleFire
 // 0x181780 must use these two.
 static __forceinline CVec4 FxTransformPointExpand(const CMatrix &m, const CVec4 &p)
 {
@@ -1209,7 +1209,7 @@ static __forceinline CVec4 FxTransformDirectionExpand(const CMatrix &m, const CV
 // FUNCTION: 0x00180EE0
 // The exhaust smoke of a slow car (under 9 m/s) while its engine turns below 9999 rpm: a puff at every exhaust, bigger
 // and more of them the faster the engine turns.
-void __stdcall SpawnDamageSteam(CRacer *racer, CB3EffectsManager *fx, SFxPoints *pts)
+void __stdcall SpawnExhaustSmoke(CRacer *racer, CB3EffectsManager *fx, SFxPoints *pts)
 {
     CONV_STACK_ASM(fx); CONV_STACK_ASM(pts);    // must stay
     static const float kBurnTime = 9.0f;                // 0x003B03FC (must be the function's own, like the next one)
@@ -2134,7 +2134,7 @@ void __stdcall FxUpdateContacts(CB3EffectsManager *fx)
 
 // FxImpact's spray (kinds 3, 5, 6, 8). vel2 must come in by value.
 static __forceinline void FxImpactSpray(int kind, SCarBody *car, void *arg, const CVec4 &p, const CVec4 &vel1,
-                                        __m128 vel2, bool noRacer, bool flag)
+                                        __m128 vel2, bool isPlayer, bool flag)
 {
     float h = p.y - car->def->m.row[3].y + car->damage->groundDist;
     switch (kind) {
@@ -2143,7 +2143,7 @@ static __forceinline void FxImpactSpray(int kind, SCarBody *car, void *arg, cons
     case 6:
     case 8: {
         float f;
-        if (noRacer)
+        if (isPlayer)
             f = 1.5f;
         else
             f = 1.0f;
@@ -2179,7 +2179,7 @@ static __forceinline void CallFxHitEffects(const SFxHitSrc *src, SCarBody *car, 
 // car-on-car contact is it with kind 8.
 static __forceinline void FxImpactBody(SCarBody *car, void *arg, const CPlayerCar *car2, const CVec4 *pos, int kind)
 {
-    bool noRacer = car->racer->progress.kind == RACERKIND_PLAYER;
+    bool isPlayer = car->racer->progress.kind == RACERKIND_PLAYER;
     bool flag;
     if (car->crashed || kind == 8)
         flag = true;
@@ -2190,7 +2190,7 @@ static __forceinline void FxImpactBody(SCarBody *car, void *arg, const CPlayerCa
     CVec4 vel1;
     vel1 = ((const CPlayerCar *)car)->VelocityAt(&p);
     __m128 vel2 = car2->VelocityAt(&p).v;
-    FxImpactSpray(kind, car, arg, p, vel1, vel2, noRacer, flag);
+    FxImpactSpray(kind, car, arg, p, vel1, vel2, isPlayer, flag);
 }
 void __stdcall FxImpact(SCarBody *car, void *arg, const CPlayerCar *car2, const CVec4 *pos, int kind);
 
@@ -2449,7 +2449,7 @@ void __stdcall FxHitEffects(SCarBody *car, const SFxHitSrc *src, CB3EffectsManag
     {
     CVec4 vel2;
     vel2 = FxHitVelocity(e, &p);
-    bool noRacer = car->racer->progress.kind == RACERKIND_PLAYER;
+    bool isPlayer = car->racer->progress.kind == RACERKIND_PLAYER;
     bool hit = car->crashed;
     float k;
     if (hit) {
@@ -2488,10 +2488,10 @@ void __stdcall FxHitEffects(SCarBody *car, const SFxHitSrc *src, CB3EffectsManag
         if (k > 0.0f)
             FxSpawnSteam(2, fx, &p, &vel1, &vel2, k, &pts, 1.0f, 0, false, true);
     }
-    if (noRacer)
+    if (isPlayer)
         p = FxPlacePos(car, &p);
     SpawnImpactSparks(fx, &p, &vel1, &vel2, (const char *)&g_fxHitSparkRange, h, 1.0f, hit);
-    if (noRacer) {
+    if (isPlayer) {
         CVec4 d;
         d.v = _mm_sub_ps(vel1.v, vel2.v);
         CRacer *racer = car->racer;
@@ -2515,7 +2515,7 @@ void __stdcall FxHitEffects(SCarBody *car, const SFxHitSrc *src, CB3EffectsManag
 // pos above the car's reference point go to the effect spawner (0x188600).
 void __stdcall FxImpact(SCarBody *car, void *arg, const CPlayerCar *car2, const CVec4 *pos, int kind)
 {
-    bool noRacer = car->racer->progress.kind == RACERKIND_PLAYER;
+    bool isPlayer = car->racer->progress.kind == RACERKIND_PLAYER;
     bool flag;
     if (car->crashed || kind == 8)
         flag = true;
@@ -2526,7 +2526,7 @@ void __stdcall FxImpact(SCarBody *car, void *arg, const CPlayerCar *car2, const 
     p = *pos;
     vel1 = ((const CPlayerCar *)car)->VelocityAt(&p);
     __m128 vel2 = car2->VelocityAt(&p).v;
-    FxImpactSpray(kind, car, arg, p, vel1, vel2, noRacer, flag);
+    FxImpactSpray(kind, car, arg, p, vel1, vel2, isPlayer, flag);
 }
 
 // The effects manager as 0x184BE0 reads it.
