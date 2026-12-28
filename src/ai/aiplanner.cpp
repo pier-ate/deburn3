@@ -228,8 +228,6 @@ CVec4Raw CAIPathState::GetDirection()
     return *((const CVec4Raw *) & m_direction);
 }
 
-struct CRoadDist { float m_d; float m_pad; };       // 8-byte entries at CRoadTrack+0x04
-
 // FUNCTION: 0x00175190
 // Follows `link` from `node` of `seg` through successive segments while the node reached is
 // clear (CRoadTrack::ClearAhead(next, 1)); outSeg/outNode get the last clear segment and node
@@ -317,7 +315,7 @@ static __forceinline float RoadNodeEnd(CRoadSeg *s, unsigned short n)
     int i = n - 1;
     if (i < 0)
         return 0.0f;
-    return ((const CRoadDist *)s->m_track->m_distances)[i].m_d;
+    return s->m_track->m_distances[i].m_atEnd;
 }
 
 // FUNCTION: 0x00174a90
@@ -329,12 +327,12 @@ float CRoadSeg::Span(unsigned short a, unsigned short b)
     float fb = 0.0f;
     int ib = b - 1;
     if (ib >= 0)
-        fb = ((const CRoadDist *)m_track->m_distances)[ib].m_d;
+        fb = m_track->m_distances[ib].m_atEnd;
     float r;
     if (b <= a)
         r = fa - fb;
     else
-        r = ((const CRoadDist *)m_track->m_distances)[m_track->m_count - 1].m_d - fb + fa;
+        r = m_track->m_distances[m_track->m_count - 1].m_atEnd - fb + fa;
     return r;
 }
 
@@ -387,15 +385,15 @@ float CRoadSeg::DistanceAtNode(float t)
 {
     CRoadTrack *tr = m_track;
     int count = tr->m_count;
-    const CRoadDist *d = (const CRoadDist *)tr->m_distances;
+    const CRoadDistance *d = tr->m_distances;
     unsigned short k = (unsigned short)(unsigned)t;
     if (k > count)
         k = (unsigned short)count;
     int i = k;
     int im1 = i - 1;
-    float lo = (im1 >= 0) ? d[im1].m_d : 0.0f;
+    float lo = (im1 >= 0) ? d[im1].m_atEnd : 0.0f;
     if (i < count)
-        return lo + (d[i].m_d - lo) * (t - (float)i);
+        return lo + (d[i].m_atEnd - lo) * (t - (float)i);
     return lo;
 }
 
@@ -1627,9 +1625,9 @@ float CRoadSeg::DistanceTo(unsigned short node, CVec4 *pos)
     // Every distance must be read through m_track again, without a local.
     float len;
     if (node > 0)
-        len = ((const CRoadDist *)m_track->m_distances)[node].m_d - ((const CRoadDist *)m_track->m_distances)[node - 1].m_d;
+        len = m_track->m_distances[node].m_atEnd - m_track->m_distances[node - 1].m_atEnd;
     else
-        len = ((const CRoadDist *)m_track->m_distances)[node].m_d;
+        len = m_track->m_distances[node].m_atEnd;
     CVec4 dir;
     Point(node, &dir);
     DistNormalise(dir);                 // 0x175860 calls CVec4::Normalise (0x11640) and Point out of line
@@ -1895,15 +1893,15 @@ bool CAIPlanner::Prepare()
 static __forceinline float SegDistanceAt(CRoadSeg *s, float t)
 {
     int n = s->m_track->m_count;
-    const CRoadDist *d = (const CRoadDist *)s->m_track->m_distances;
+    const CRoadDistance *d = s->m_track->m_distances;
     unsigned short k = (unsigned short)(unsigned)t;
     if (k > n)
         k = (unsigned short)n;
     int i = k;
     int im1 = i - 1;
-    float r = (im1 >= 0) ? d[im1].m_d : 0.0f;
+    float r = (im1 >= 0) ? d[im1].m_atEnd : 0.0f;
     if (i < n)
-        r = r + (d[i].m_d - r) * (t - (float)i);
+        r = r + (d[i].m_atEnd - r) * (t - (float)i);
     return r;
 }
 
@@ -2008,9 +2006,9 @@ float CRoadSeg::LateralOffset(CVec4 *pos, unsigned short node)
     // m_track->m_distances must be read at every use, without a local, as in DistanceTo 0x175860.
     float len;
     if (node > 0)
-        len = ((const CRoadDist *)m_track->m_distances)[node].m_d - ((const CRoadDist *)m_track->m_distances)[node - 1].m_d;
+        len = m_track->m_distances[node].m_atEnd - m_track->m_distances[node - 1].m_atEnd;
     else
-        len = ((const CRoadDist *)m_track->m_distances)[node].m_d;
+        len = m_track->m_distances[node].m_atEnd;
     CVec4 diff;
     diff.v = _mm_sub_ps(pos->v, ((const CVec4 *)g_pickupState[4])[((const SRoadPtPair *)m_track->m_points)[node].m_a].v);
     CVec4 right;

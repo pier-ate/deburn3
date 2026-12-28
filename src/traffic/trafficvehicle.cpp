@@ -101,7 +101,7 @@ static __forceinline void ResetRouteFields(CTrafficCar *c)
     c->type = 0;
     c->speedChange = 0.0f;
     c->m_owner = 0xFF;
-    c->m_24 = 0.0f;
+    c->flow = 0.0f;
     c->exitSide = 0;
     c->exitOffset = 0;
     c->sidePathA = 0xFF;
@@ -277,7 +277,7 @@ void CB3TrafficVehicle::Update(CTrafficRacer *racers, int count)
 }
 extern const float g_trafficTypeLean[];                 // 0x003A5E74 (by CB3TrafficVehicle::m_type; -> +0x15C)
 #include "physics/vehiclestats.h"       // g_vehicleStats 0x00479560
-#define g_trafficModelTab IN_OBJECT(g_vehicleStats, 0x88, const int (*)[])  // 0x004795E8 (0xB0 bytes per vehicle, indexed by m_modelIndex; the first dword goes to m_168)
+#define g_trafficModelTab IN_OBJECT(g_vehicleStats, 0x88, const int (*)[])  // 0x004795E8 (0xB0 bytes per vehicle, indexed by m_modelIndex): CVehicleStats::m_springs, which starts with the mass
 #define g_trafficScriptLock IN_OBJECT(g_world, 0x3b199, unsigned char *)  // 0x00649B99
 #define g_trafficScriptDriver IN_OBJECT(g_world, 0x12b268, CB3TrafficVehicle **)  // 0x00739C68
 
@@ -350,7 +350,7 @@ bool CB3TrafficVehicle::Setup(int type, unsigned char flags)
     m_light[6] = -0.0785328001f;
     m_light[7] = -0.118749999f;
     m_light[8] = 0.065624997f;
-    *(int *)&m_168 = g_trafficModelTab[m_modelIndex * 0x2C];
+    *(int *)&m_mass = g_trafficModelTab[m_modelIndex * 0x2C];
     if (flags & 1) {
         if (g_trafficScriptLock)
             return false;
@@ -795,7 +795,7 @@ void CB3TrafficVehicle::Reset()
     m_rollGain = 0.0f;
     m_pitchGain = 0.0f;
     m_maxLean = 0.0f;
-    m_168 = 0.0f;
+    m_mass = 0.0f;
     m_pos = 0.0f;
     m_nextScan = 0.0f;
     m_rearHitch = 0.0f;

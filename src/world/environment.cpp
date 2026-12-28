@@ -581,7 +581,7 @@ void UpdateSunByPlace(CEnvironment *env, int racer)
     CEnvEntry *entry = &env->m_entries[racer];
     CVec4 pos;
     pos = g_raceState.racerPool[racer].Position();
-    // f0c, f10: the track ID (must stay read in the call)
+    // The id of the track. It must stay read in the call.
     switch (g_game.trackList.GetRegion(*(const CgsID *)&g_raceState.f0c)) {
     case REGION_AS: {
         float t = (pos.z - 3290.0f) * 0.00714285718f;

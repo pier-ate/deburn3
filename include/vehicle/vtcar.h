@@ -30,7 +30,7 @@ public:
     // In the game the functions marked "slot" are virtual and the object starts with a table pointer. Here they are
     // not, because the 16-aligned members would pad that pointer to 16 bytes and shift every offset.
     void UpdateBodyPart(float dt);                         // 0x106D00 (slot 0, this=ECX, ret 4)
-    bool &Flag4D0() { return *(bool *)((char *)this + 0x4D0); }   // +0x4D0 lies in the derived object
+    bool &SkipUpdate() { return *(bool *)((char *)this + 0x4D0); }   // the next UpdateBodyPart does nothing; +0x4D0 lies in the derived object
     void ResetTarget();                                 // 0x106EF0 (slot 1, this=ECX)
     void Arm(char value, int unused);                   // 0x109E10 (slot 2, ret 8)
     void Reset();                                       // 0x109E40 (slot 3 of C_vt_003B1120, this=ECX)

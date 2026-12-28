@@ -77,7 +77,7 @@ void UnpackLight(const SPackedLight *p, SLight *light)
 // FUNCTION: 0x0019c6e0 ?Reset@CWorldStream@@
 void CWorldStream::Reset()
 {
-    m_18 = false;
+    m_splitScreen = false;
     m_flush = false;
     m_doneA = false;
     m_doneB = false;
@@ -109,14 +109,14 @@ void CWorldStream::Reset()
 // FUNCTION: 0x0019c740 ?Start@CWorldStream@@
 // Run the start-up states: claim the slots, queue the first blocks, then stream until the ring
 // is full. Returns true once streaming (or when there is nothing to do).
-bool CWorldStream::Start(bool flag, int owner)
+bool CWorldStream::Start(bool splitScreen, int owner)
 {
     int i;
     switch (m_state) {
     case 1 :
     case 24 :
         g_streamOwner = -1;
-        m_18 = flag;
+        m_splitScreen = splitScreen;
         m_owner = owner;
         m_flush = m_locked = false;
         m_doneA = false;

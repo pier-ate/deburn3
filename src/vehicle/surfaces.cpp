@@ -2195,7 +2195,7 @@ static __forceinline void ResetRouteFields(CTrafficCar *c)
     c->type = 0;
     c->speedChange = 0.0f;
     c->m_owner = 0xFF;
-    c->m_24 = 0.0f;
+    c->flow = 0.0f;
     c->exitSide = 0;
     c->exitOffset = 0;
     c->sidePathA = 0xFF;

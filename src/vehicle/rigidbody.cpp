@@ -321,8 +321,8 @@ bool __stdcall BindMgrObj(struct CCarObject *car, int part, char kind, struct CM
 // centre of mass to its own origin.
 void CB3CollidingBody::UpdateBodyPart(float dt)
 {
-    if (Flag4D0()) {
-        Flag4D0() = false;
+    if (SkipUpdate()) {
+        SkipUpdate() = false;
         return;
     }
     if (m_section == -1)
@@ -664,7 +664,7 @@ void __stdcall CollideWheelWithWorld(CB3CollidingBody *carIn)
 // FUNCTION: 0x00107940
 void CB3CollidingBody::SetFlagAndReset()
 {
-    Flag4D0() = true;
+    SkipUpdate() = true;
     Reset();
 }
 

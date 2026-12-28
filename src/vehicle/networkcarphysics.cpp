@@ -301,7 +301,7 @@ __forceinline void CPlayerCar::UpdateNetworkCar(int arg)
             if (m_crashed == 0 && m_input->m_netCrashed == 0) {
                 float t = m_speed;
                 ResetOnTrack(0, 0);
-                Func_1204C0(t);
+                SetForwardSpeed(t);
             } else {
                 ((CVehicle *) this)->Refresh();
             }

@@ -1189,7 +1189,7 @@ void CPlayerCar::EnterFullPhysics()
     SetCarMatrix((CB3CollidingBody *)this, m_matrix);
     ZeroForcesV();
     if (ResetOnTrack(0, 0)) {
-        Func_1204C0(t);
+        SetForwardSpeed(t);
         s->m_fullPhysics = true;
     }
 }

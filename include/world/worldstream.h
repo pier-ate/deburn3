@@ -140,7 +140,7 @@ class CWorldStream
 {
 public:
     void Reset();                                           // 0x19C6E0 (this=EAX)
-    bool Start(bool flag, int owner);                       // 0x19C740 (all on the stack, ret 0xC)
+    bool Start(bool splitScreen, int owner);                // 0x19C740 (all on the stack, ret 0xC)
     void Stop();                                            // 0x19CA30 (this on the stack, ret 4)
     bool QueueNext();                                       // 0x19CB40 (this=ESI)
     bool StepB();                                           // 0x19CBB0 (this=EBX)
@@ -180,7 +180,7 @@ public:
     int           m_numB;               // +0x00C
     int           m_state;              // +0x010
     SStreamSection *m_section;          // +0x014
-    bool          m_18;                 // +0x018
+    bool          m_splitScreen;        // +0x018 two human players, each with a stream
     bool          m_busy;               // +0x019
     char          pad1A[2];
     int           m_owner;              // +0x01C

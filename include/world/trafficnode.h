@@ -52,7 +52,7 @@ struct CLaneInfo
 // A lane entry of the 0x00625BAC table (0x1A0B00).
 struct CLaneEntry
 {
-    int        percents;
+    const int *percents;                // +0x00 18 percentages: [way out][vehicle type - 1] (three ways, six types; CarCheckLane)
     CLaneInfo *info;                    // +0x04
 };
 #define g_laneEntries IN_OBJECT(g_world, 0x171ac, CLaneEntry (*)[])  // 0x00625BAC
@@ -65,8 +65,8 @@ struct CPathLanes
     unsigned char numLanes;             // +0x49
 };
 
-// 0x001A1000 (this=ECX, v=EDX, p48=EDI, p4c=EBX, entry on the stack, ret 4): a random pick over the percentages of a lane entry.
-bool __stdcall CarCheckLane(CTrafficCar *car, int v, unsigned char *p4c, unsigned char *p48, const CLaneEntry *entry);
+// 0x001A1000 (car=ECX, type=EDX, exits=EDI, side=EBX, entry on the stack, ret 4): a random pick over the percentages of a lane entry.
+bool __stdcall CarCheckLane(CTrafficCar *car, int type, unsigned char *side, unsigned char *exits, const CLaneEntry *entry);
 // 0x001A0B00 (this=ESI car, path=EAX, offset=EDX): set or clear the car's pending-link flag.
 void UpdateLaneLink(CPathLanes *path, int offset, CTrafficCar *car);
 

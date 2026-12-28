@@ -454,8 +454,6 @@ static __forceinline bool ClearAheadSeen(CRoadTrack *t, unsigned short from, uns
     return clear;
 }
 
-// An entry of a track's cumulative length table (m_distances): the distance reached at each node.
-struct SSweepDist { float m_d, m_e; };
 // An entry of a track's point list: two indices into the road point table.
 struct SSweepPtPair { unsigned short m_a, m_b; };
 
@@ -561,7 +559,7 @@ static __forceinline int SweepFind(CRoadSeg *from, unsigned short start, const C
 // caller's own parameter, and the subtraction must be written in each arm.
 static __forceinline void SweepStep(CRoadSeg **outSeg, unsigned short *outNode, float &side)
 {
-#define DIST(n) (((const SSweepDist *)seg->m_track->m_distances)[n].m_d)
+#define DIST(n) (seg->m_track->m_distances[n].m_atEnd)
     CRoadSeg *seg = *outSeg;
     unsigned short node = *outNode;
     if (!seg->m_track->ClearAhead(node, 1)) {

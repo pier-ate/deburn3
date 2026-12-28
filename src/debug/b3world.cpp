@@ -221,7 +221,7 @@ void CB3World::Construct()
     w->m_crashDirector.m_ramWorld = 0.0833f;            // .rdata 0x3B17C0
     w->m_crashDirector.m_ramLowSpeed = 1.0f;
     w->m_crashDirector.m_registered = false;
-    w->m_crashDirector.m_598 = 0;
+    w->m_crashDirector.m_prepared = 0;
     w->m_crashDirector.m_startValue0C = false;
     w->m_crashDirector.m_startValue08 = 0;
     int *snap = &w->m_snapshot.f60;

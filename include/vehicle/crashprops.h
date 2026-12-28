@@ -219,9 +219,9 @@ struct SCrashTableInit
     float         m_ramBack;            // +0x58C
     float         m_ramWorld;           // +0x590
     float         m_ramLowSpeed;        // +0x594
-    int           m_598;                // +0x598
+    int           m_prepared;           // +0x598 0 at the start of the game, 1 from the first Prepare on
 };
-typedef char CheckSize_SCrashTableInit598[offsetof(SCrashTableInit, m_598) == 0x598 ? 1 : -1];
+typedef char CheckSize_SCrashTableInit598[offsetof(SCrashTableInit, m_prepared) == 0x598 ? 1 : -1];
 typedef char CheckSize_SCrashTableInitMarks[offsetof(SCrashTableInit, marks) == 0x278 ? 1 : -1];
 // 0x0010C5F0 (table on the stack, ret 4; caller 0x1AA33C CB3World::Prepare): clears the records and flow marks,
 // registers the air-ram tuning floats with the ValueDB and seeds the generator. Always true.

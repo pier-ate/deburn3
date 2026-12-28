@@ -302,8 +302,8 @@ struct SCarWheel
     float          radius;              // +0x50 (CWheelState::m_00; 0x1069C0 etc.)
     char           pad54[8];
     float          spinRate;          // +0x5C vehicle speed / radius (CPlayerWheel::m_0C)
-    int            lastRideHeight;                // +0x60 (CPlayerWheel::m_10)
-    int            rideHeight;                // +0x64 (CPlayerWheel::m_14)
+    float          lastRideHeight;                // +0x60 (CPlayerWheel::m_10)
+    float          rideHeight;                // +0x64 (CPlayerWheel::m_14)
     char           pad68[0x74 - 0x68];
     float          audioParam;          // +0x74 (vehicleaudiomgr.h CTrafficWheel at car+0x894)
     int            mode;                // +0x78 (CPlayerWheel::m_28)

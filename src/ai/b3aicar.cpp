@@ -101,14 +101,14 @@ struct CAIDriverSlotView
     virtual void S5(); virtual void S6(); virtual void S7(); virtual void S8(); virtual void S9();
 };
 
-// What Prepare (0x1706A0) reads off the session: the object at +0x1B8 whose vtable slot 14 returns a car.
+// What Prepare (0x1706A0) reads off the session: the object at +0x1B8 (a CB3StageLogic), whose slot 14 gives the AI's mode.
 // Never instantiated, so no vtable is emitted.
 struct CSessionSlotObj
 {
     virtual void S0(); virtual void S1(); virtual void S2(); virtual void S3(); virtual void S4();
     virtual void S5(); virtual void S6(); virtual void S7(); virtual void S8(); virtual void S9();
     virtual void S10(); virtual void S11(); virtual void S12(); virtual void S13();
-    virtual CRacer *GetAIMode();
+    virtual int GetAIMode();
 };
 struct CSnapSessionView
 {
@@ -136,7 +136,7 @@ struct CAIDriverStartView
     float          m_carWidth;              // +0x2444
     float          m_carLength;              // +0x2448
     float          m_roadHeight;              // +0x244C
-    CRacer        *m_attackMode;              // +0x2450
+    int            m_attackMode;             // +0x2450
     float          m_lastCheckpointTime;              // +0x2454
     unsigned short m_lastSlice;              // +0x2458
     unsigned short m_lastGoodSlice;              // +0x245A

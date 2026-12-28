@@ -167,7 +167,7 @@ public:
     bool UpdateModelLoad();                             // 0x1A4260 (this on the stack, ret 4): steps the .btv traffic model loads, true when done
     // 0x1A2B20 (this on the stack, ret 0x38).
     CB3TrafficVehicle *SpawnOnLink(int type, int key0, int key1, int mask, int e2, int e3, struct CTrafficPath *path, float pathParam,
-                     float nodeValue, float timeValue, unsigned char a0, unsigned char a1, unsigned char a2);
+                     float nodeValue, float flow, unsigned char a0, unsigned char a1, unsigned char a2);
 };
 typedef char CheckSize_TrafficWorldSeed[offsetof(CB3TrafficSystem, m_seedA) == 0x36348 ? 1 : -1];
 typedef char CheckSize_TrafficWorldDist[offsetof(CB3TrafficSystem, m_racerDist) == 0x34454 ? 1 : -1];

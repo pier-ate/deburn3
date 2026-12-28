@@ -15,11 +15,18 @@ struct CRoadNode
     unsigned short m_next[2];           // +0x06 node reached along link 0/1
 };
 
+// How far along its segment a node lies. 8 bytes.
+struct CRoadDistance
+{
+    float          m_atEnd;             // +0x00 length of the segment up to the end of this node
+    float          m_pad04;
+};
+
 // The points and nodes of a road segment, in driving order.
 struct CRoadTrack
 {
     void          *m_points;            // +0x00 (read by 0x174740)
-    int            m_distances;
+    const CRoadDistance *m_distances;   // +0x04 one for each node
     CRoadNode     *m_nodes;             // +0x08
     unsigned short m_count;             // +0x0C
     bool           m_loops;             // +0x0E
@@ -120,11 +127,12 @@ int CompareSortEntries(const CAISortEntry *a, const CAISortEntry *b);   // 0x172
 // The two edges of a lane at a node, as indices into the point table.
 struct CAILaneLink { unsigned short m_a, m_b; };            // 4 bytes
 struct CAILaneLinks { CAILaneLink *m_links; };
-// A lane whose links index the point table g_pickupState[4] (a CVec4 array).
+// A road segment (CRoadSeg) whose links index the point table g_pickupState[4] (a CVec4 array).
 struct CAILaneView
 {
-    int           m_00;
-    CAILaneLinks *m_links;              // +0x04
+    unsigned char m_id;                 // +0x00
+    char          m_pad01[3];
+    CAILaneLinks *m_links;              // +0x04 its track (CRoadTrack), of which only the points are read
     float SegLength(unsigned short i);  // 0x1748D0 (this=ECX, i=EAX): horizontal length of link i
     unsigned SideFlags(CVec4 *pos, unsigned short node, float thr);   // 0x173E40 (this=EAX, three stack args; ret 0xC)
     bool Right0(unsigned short i, CVec4 *out);  // 0x174610 (this=ECX, i=EAX, out on the stack; ret 4)
