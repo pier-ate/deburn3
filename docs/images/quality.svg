@@ -27,7 +27,7 @@
 <rect x="870" y="100" width="197" height="104" rx="8" fill="#1a212b" stroke="#2c3542"/>
 <text x="883.8" y="125" font-size="13" fill="#c5ccd8" font-weight="400" text-anchor="start">Work notes</text>
 <text x="883.8" y="158" font-size="26" fill="#ffffff" font-weight="700" text-anchor="start">99%</text>
-<text x="1053.0" y="158" font-size="12" fill="#9aa3b2" font-weight="400" text-anchor="end">8 files to do</text>
+<text x="1053.0" y="158" font-size="12" fill="#9aa3b2" font-weight="400" text-anchor="end">9 files to do</text>
 <text x="883.8" y="178" font-size="11" fill="#7f8999" font-weight="400" text-anchor="start">the matching diary in a comment</text>
 <rect x="33" y="222" width="12" height="12" rx="2" fill="#4f9cf0"/>
 <text x="52" y="232" font-size="13" fill="#c5ccd8" font-weight="400" text-anchor="start">nothing found</text>
@@ -95,7 +95,7 @@
 <rect x="159" y="318" width="11" height="11" rx="2" fill="#4f9cf0"><title>include/frontend/online/crashboard.h: nothing found</title></rect>
 <rect x="173" y="318" width="11" height="11" rx="2" fill="#4f9cf0"><title>include/frontend/online/creategame.h: nothing found</title></rect>
 <rect x="187" y="318" width="11" height="11" rx="2" fill="#4f9cf0"><title>include/frontend/online/friendslist.h: nothing found</title></rect>
-<rect x="201" y="318" width="11" height="11" rx="2" fill="#8a93a3"><title>include/frontend/online/gamebrowser.h: 2 members</title></rect>
+<rect x="201" y="318" width="11" height="11" rx="2" fill="#8a93a3"><title>include/frontend/online/gamebrowser.h: 2 members, 1 work notes</title></rect>
 <rect x="215" y="318" width="11" height="11" rx="2" fill="#4f9cf0"><title>include/frontend/online/gameoptions.h: nothing found</title></rect>
 <rect x="229" y="318" width="11" height="11" rx="2" fill="#4f9cf0"><title>include/frontend/online/joingame.h: nothing found</title></rect>
 <rect x="243" y="318" width="11" height="11" rx="2" fill="#4f9cf0"><title>include/frontend/online/lobbyflow.h: nothing found</title></rect>
