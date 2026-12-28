@@ -320,7 +320,7 @@ void FillCrashPartyResults(CFrontEndRequest *block)
     if (block->m_online) {
         CB3StageLogic *mode = g_game.current->mode;
         block->m_round = (signed char)mode->GetNumRoundsPlayed();
-        signed char total = (signed char)g_game.current->GetLapCount();
+        signed char total = (signed char)g_game.current->GetNumLaps();
         block->m_numRounds = total;
         block->m_roundOver = true;
         block->m_moreRounds = block->m_round < total;
@@ -576,7 +576,7 @@ void FillFaceOffResults(CFrontEndRequest *block)
     block->m_recordRows = 13;
     block->m_statRows = 9;
     block->m_statsTextId = 0xB19;
-    CLinkSetup *setup = ((CLink *)g_session)->Setup();
+    CLinkSetup *setup = ((CStageBase *)g_session)->Setup();
     if (setup)
         block->m_carColour = (char)setup->colours[2];
     int t0, t1, t2;
@@ -1205,7 +1205,7 @@ void __stdcall FindNewAwards(CFrontEndRequest *request);
 void __stdcall OnRaceFinished(const void *request)
 {
     CFrontEndRequest *req = (CFrontEndRequest *)request;
-    CLink *cur = g_game.current;
+    CStageBase *cur = g_game.current;
     CB3StageLogic *mode = cur->mode;
     ResetFrontEndRequest(req);
     req->CacheSessionFlags();
@@ -1283,7 +1283,7 @@ void __stdcall OnRaceFinished(const void *request)
         SetChallengeMedalPending(level, g_profile);
     }
     SProfileRecord *prof = g_profile;
-    CLink *link = g_game.current;
+    CStageBase *link = g_game.current;
     CB3StageLogic *m2 = link->mode;
     bool counted = !(link == &g_special || m2 == &g_teamCrashLogic || m2 == &g_modeNoGoalsB
                      || m2 == &g_crashBattleLogic);
@@ -1343,7 +1343,7 @@ void __stdcall OnRaceFinished(const void *request)
         req->m_promptRows &= ~6;
 }
 
-// The menu lists: what g_calculatedData has open and g_profileCopyB, its copy from before the race, has not.
+// The new awards: what g_calculatedData has open and g_profileCopyB, its copy from before the race, has not.
 #define g_tourRaceArgs IN_OBJECT(g_eventRequest, 0xc0, int (*)[])  // 0x00463BB0 (src/track/tournament.cpp)
 int __fastcall FindNewTargetGroup(int cup, int unusedEdx, int unusedStack);    // 0x1BDB0 (profile.cpp)
 bool __stdcall RegionHasNewEvent(bool flag, SProfileRecord *record, int region);   // 0x1E3D0 (profile.cpp)
@@ -1368,8 +1368,8 @@ static __forceinline bool IsPlain(const SProfileRecord *p)
 }
 
 // FUNCTION: 0x00062470
-// Rebuilds the menu lists of the request block (one pass per list), then picks the region the
-// menu starts on.
+// Works out what the race just won: one list for each kind of award (their order is in frontendrequest.h). Then it looks
+// for another region that has a new event, whose movie the award screens show last (m_regionMovie, -1 = none).
 void __stdcall FindNewAwards(CFrontEndRequest *request)
 {
     SProfileRecord *profile = g_profile;

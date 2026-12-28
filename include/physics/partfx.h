@@ -1,7 +1,15 @@
-// The loose and damaged parts of a car (bonnet, doors, bumpers, ...): how they bend, swing and follow the body
-// (src/physics/partdamage.cpp, 0x127340-0x1319C0). One object per car, SCarPartFx in physics/cardamage.h, seen
-// here through several views; also CPartEffects (gamemodes/carparts.h) and CPhysicsDebug (physics/physicsdebug.h):
-// +0x10 the car's matrix (+0x30 = position), +0x14 the per-part pose/state block, +0x18 the part model.
+// The damage solver of a car: how a hit dents the body and bends its parts (src/physics/partdamage.cpp, 0x127340-0x1319C0).
+// One object per car, SCarPartFx in physics/cardamage.h, seen here through several views; also CPartEffects
+// (gamemodes/carparts.h) and CPhysicsDebug (physics/physicsdebug.h).
+//
+// Three sets of numbers, which the names do not tell apart:
+// - Bones 0..7 of the body: SCarDamage::partInput (where they are now) and partResult (what they do to the vertices).
+//   4, 5 the front corners, 1, 2 the rear corners, 3 the middle in front, 0 the middle at the rear, 7, 6 the roof's front and
+//   rear. g_partPairTable gives the bone on the other side.
+// - Points 0..6 that a hit can push ("part" in most methods of CPartFx, m_nearestPartA/B): 0, 1 the front corners, 2, 3 the
+//   two sides, 4, 5 the rear corners, 6 the roof. g_partSlotTable gives the bone; both sides belong to bone 3.
+// - The car's parts, by number (partState, partWear, partBase) or type (partType): 0 and 1 the doors, 2 the front bumper,
+//   3 and 6 parts across the rear, 4 the bonnet, 5 a large part at the rear, probably the boot. Each is drawn in two pieces.
 #ifndef PHYSICS_PARTFX_H
 #define PHYSICS_PARTFX_H
 
@@ -10,9 +18,9 @@
 // The full layouts: the object itself is SCarPartFx (damage+0x300).
 #include "physics/cardamage.h"
 
-extern int g_partSlotTable[];           // 0x003EBFAC (part type -> index of its matrix in partInput / inputRest)
+extern int g_partSlotTable[];           // 0x003EBFAC (point -> bone)
 
-// The main view: places and bends the parts.
+// The main view: moves the points and bends the parts.
 struct CPartFx
 {
     char        pad00[0x10];
@@ -20,7 +28,7 @@ struct CPartFx
     SCarDamage     *m_pose;             // +0x14
     SCarPartModel  *m_model;            // +0x18
     char        pad1C[0x50 - 0x1C];
-    CVec4       m_part2Pos;                   // +0x50
+    CVec4       m_part2Pos;                   // +0x50 where the two sides (points 2 and 3) are on the undamaged car
     CVec4       m_part3Pos;                   // +0x60
 
     void  MarkPart(int id);                                     // 0x128830 (this=ESI, id=EDI)
@@ -33,30 +41,29 @@ struct CPartFx
     void  SwingType6(int part, float a, float t);              // this=EAX, part=ECX, ret 8
     void  SwingType3(int part, float a, float t);              // this=EAX, part=ECX, ret 8
     void  SwingType2(int part, float a, float t);              // this=EAX, part=ECX, ret 8
-    // 0x12A8B0 (this=ESI, ret 0x14).
+    // 0x12A8B0 (this=ESI, ret 0x14): bends the part of type a, which lies across an end of the car, for a hit at corner b.
     void  DeformBumperLikeThing(int a, int b, int c, int d, float e);
-    // 0x129D00 (this=EAX, ret 8, intensity in XMM1).
+    // 0x129D00 (this=EAX, ret 8, intensity in XMM1): `duration` is the loudness of the sound, here and below.
     void  DeformDoor(int type, float duration, float intensity);
-    // 0x12A210 (this=EAX, ret 0xC).
+    // 0x12A210 (this=EAX, ret 0xC): folds the bonnet.
     void  SolvePairBend(float intensity, float duration, int flag);
-    // 0x12E3A0 (this=EBX, part=ESI, caller-pop): projects the paired part's position off the part's
-    // normalised +0x1C0.. row 0 and hands the result to 0x1293D0.
+    // 0x12E3A0 (this=EBX, part=ESI, caller-pop): turns bone `part` towards the one on the other side.
     void  AimAtPartner(int part);
-    // 0x128A20 (this=EDI, ret 0x10): the two parts nearest pos and the position along their segment.
+    // 0x128A20 (this=EDI, ret 0x10): the two points nearest pos and the share of the nearest.
     void  NearestParts(CVec4 *pos, char *nearA, char *nearB, float *t);
-    // 0x129FF0 (this on the stack, ret 0x14): pair-of-parts angle (angleOut), gap (zOut) and length ratio.
+    // 0x129FF0 (this on the stack, ret 0x14): how the bonnet must fold: its new length, angle (angleOut) and shift (zOut).
     float GetPairAngle(float f, unsigned char flag, float *zOut, float *angleOut);
-    // 0x1298B0 (this on the stack, t=XMM3, ret 4): opens the flap parts by t (0..1) and plays the creak.
+    // 0x1298B0 (this on the stack, t=XMM3, ret 4): presses the roof down by t.
     void DeformRoof(float t);
 };
 
-extern int g_partPairTable[];           // 0x003EBF8C (part -> paired part)
+extern int g_partPairTable[];           // 0x003EBF8C (bone -> the bone on the other side)
 
-// 0x1293D0 (part=EDX, ECX unused, fx and v on the stack, ret 8).
+// 0x1293D0 (part=EDX, ECX unused, fx and v on the stack, ret 8): turns bone `part` towards v.
 void __stdcall AimPartAt(int part, CPartFx *fx, const CVec4 *v);
 
-// 0x1280C0 (this=EDI, a=ECX, b=EDX, c and d on the stack, ret 8): view of an object whose +4 holds
-// a block with the point array at +8.
+// The hull that is being built (g_partVerts seen another way): +4 is the hull, whose points are at +8.
+// 0x1280C0 IsPointInFront: this=EDI, a=ECX, b=EDX, c and d on the stack, ret 8.
 struct SPointArray { char pad00[8]; CVec4 *pts; };
 struct CPartHull
 {
@@ -67,10 +74,10 @@ struct CPartHull
 
 // 0x14ECB0 is CTrackAudio::PlaySmallPartDeform (audio/trackaudio.h): this=EAX, pos=EBX, t=XMM0.
 
-// 0x128FE0 (this=EDI, part=ESI, caller-pop): pose partResult[part] = model partRest[part] * pose partInput[part].
+// 0x128FE0 (this=EDI, part=ESI, caller-pop): for bone `part`, partResult = the model's partRest * partInput.
 void PosePart(CPartFx *fx, int part);
 
-// ---- the same object as the movement code sees it (0x12C5F0, 0x12E450, 0x12F9B0..) ----
+// ---- the same object as the code that works the hits in sees it (0x12C5F0, 0x12E450, 0x12F9B0..) ----
 
 // How heavy the car counts in a hit: the divisor of the hit's strength (0x12FA40).
 enum EHitWeight
@@ -110,17 +117,17 @@ struct CPartDyn                         // SCarPartFx (physics/cardamage.h)
     void          AddWear(float t);                                 // 0x12C530 (this=EAX, t on the stack, ret 4)
     bool          ClearOpposedHit(int type);                                // 0x12F8E0 (type=EAX, this=ECX)
     void          WearByHit(float a);                                 // 0x12C670 (this=EAX, a on the stack, ret 4)
-    // 0x12BEB0 (this=EAX, a/b on the stack, ret 8): per-part sound/effect update for the two parts at +0x184/+0x185.
+    // 0x12BEB0 (this=EAX, a/b on the stack, ret 8): bends the parts at the two points nearest to the hit.
     void          UpdateFlyingBitsBones(float a, float b);
-    // 0x12C860 (this=EAX): marks/rotates parts according to the pose state.
+    // 0x12C860 (this=EAX): which parts come loose or off by their wear.
     void          UpdatePartStates();
     char           pad15C[0x160 - 0x15C];
-    float          m_wearBefore[6];            // +0x160
-    float          m_nearestDist;               // +0x178
-    float          m_hitStrength;               // +0x17C
-    float          m_fullHitStrength;               // +0x180
-    signed char    m_nearestPartA;               // +0x184 (part kind of the first pair member)
-    signed char    m_nearestPartB;               // +0x185
+    float          m_wearBefore[6];            // +0x160 partWear before this hit
+    float          m_nearestDist;               // +0x178 no distance: the share of the nearest point in the hit, 0..1
+    float          m_hitStrength;               // +0x17C what is worked in this frame
+    float          m_fullHitStrength;               // +0x180 the whole hit, 0 in its later frames: the loudness of the sounds
+    signed char    m_nearestPartA;               // +0x184 the point nearest to the hit
+    signed char    m_nearestPartB;               // +0x185 the second nearest
     char           pad186[2];
     int            m_188;               // +0x188
 };
@@ -138,7 +145,7 @@ CVec4 ClampToBounds(const CVec4 *v, const CVec4 *bounds);
 // The parameter order is the original's and must stay (0x12E07D).
 CMatrix __stdcall RotateAbout(const CMatrix *m, const CMatrix *b, const CVec4 *origin);
 
-// ---- the points where parts are attached (0x128C30, 0x12D460) ----
+// ---- the two ends of the car, front (`wide`) and rear (0x128C30, 0x12D460) ----
 struct CPartFxEnd
 {
     char           pad00[0x14];
@@ -148,47 +155,47 @@ struct CPartFxEnd
     CVec4 PartAnchor(bool wide, unsigned char fromModel);
     // 0x12D460 (partdamage.cpp; edge=EAX, this=ESI, return slot on the stack, ret 4).
     CVec4 EdgeAnchor(int edge);
-    // 0x12CEF0 (this=EAX, wide on the stack, ret 4): re-aims the chain end's two link parts.
+    // 0x12CEF0 (this=EAX, wide on the stack, ret 4): turns the end's two corner bones to its new shape.
     void AimLinkParts(bool wide);
 };
 
 // 0x12D310 (a=EAX, b on the stack, angle=EDI, return slot=ESI, ret 4): axis and signed angle from a to b.
 CVec4 __stdcall AxisAngleBetween(const CVec4 *a, float *angle, const CVec4 *b);
 
-// 0x1309F0 / 0x130B40 / 0x130700: closest-point queries on a part's collision mesh.
+// 0x1309F0 / 0x130B40 / 0x130700: closest-point queries on the mesh of a car's hull.
 struct SPartMesh                        // the mesh block the queries walk
 {
     const unsigned char *tris;          // +0x00 three vertex indices per triangle
     const CVec4         *normals;       // +0x04 one plane normal per triangle
     char                 pad08[8];
-    const unsigned char *edges;         // +0x10 twelve-byte records; bytes 8 and 9 are two type ids
+    const unsigned char *edges;         // +0x10 no edges: twelve bytes per vertex; bytes 8 and 9 are the bones it follows
     char                 pad14[4];
-    unsigned char        edgeCount;     // +0x18
+    unsigned char        edgeCount;     // +0x18 the number of vertices
     unsigned char        triCount;      // +0x19
 };
-// The view for the closest-point queries. The probe segment runs between the model's anchorA and anchorB.
+// The view for the closest-point queries. Places are given as shares (0..1) of the car's box, from anchorB to anchorA.
 struct CPartProbe
 {
     char              pad00[0x10];
     SCarDefinition   *m_owner;          // +0x10
-    // 0x130B40 (this=EDX, five stack dwords, ret 0x14): the vertex of `verts` nearest a point on the probe
-    // segment among those whose edge record carries `type` (falls back to the triangle query).
+    // 0x130B40 (this=EDX, five stack dwords, ret 0x14): the vertex of `verts` nearest to the place t, among those that
+    // follow bone `type` (falls back to the triangle query).
     void FindPointNearestTo(const CVec4 *t, const SPartMesh *mesh, const CVec4 *verts, int type, CVec4 *out);
 };
-// Probe fractions passed to FindPointNearestTo by 0x131780 (.data): seven CVec4 from 0x40B050, and one at 0x4A38F0.
+// The eight corners of the car's box, for FindPointNearestTo in 0x131780 (.data): seven CVec4 from 0x40B050, and one at 0x4A38F0.
 #include "core/vec4init.h"
 extern CVec4F g_partProbeT[7];          // 0x0040B050
 #include "core/vec4init.h"
 extern CVec4F g_partProbeTZero;         // 0x004A38F0
 struct SPartMeshVerts { char pad00[8]; const CVec4 *verts; };   // SPartMesh +0x08 is the vertex array
-// 0x131780 (probe=EDI, out=EBX, mesh=ESI, caller-pop): four extents of the mesh along the probe axes, at least 0.05.
+// 0x131780 (probe=EDI, out=EBX, mesh=ESI, caller-pop): the height of the mesh at the four corners of the car, at least 0.05.
 // Must take (mesh, probe, out) in this order.
 void PartProbeExtents(const SPartMesh *mesh, CPartProbe *probe, float *out);
-// 0x1309F0 (mesh=EAX, three stack args, caller-pop): distance from p to the nearest triangle whose plane
-// projection lands inside it; *out = that projected point. FLT_MAX when none.
+// 0x1309F0 (mesh=EAX, three stack args, caller-pop): distance from p to the nearest point of the mesh's
+// surface; *out = that point. FLT_MAX for a mesh without triangles.
 float MeshClosest(const SPartMesh *mesh, const CVec4 *verts, const CVec4 *p, CVec4 *out);
 // 0x130700 (n=EAX, v2=EDX, v1=ESI, out=EDI, p/v0/maxSq on the stack, caller-pop; src/physics/partdamage.cpp):
-// projects p onto the plane of triangle (v0,v1,v2) with normal n; true when within maxSq of the plane and inside.
+// *out = the point of triangle (v0,v1,v2) with normal n nearest to p; false when p is further than sqrt(maxSq) from its plane.
 // n must come after v0.
 bool TriProject(const CVec4 *v1, const CVec4 *v2, const CVec4 *p, const CVec4 *v0, const CVec4 *n, CVec4 *out, float maxSq);
 
@@ -196,18 +203,17 @@ bool TriProject(const CVec4 *v1, const CVec4 *v2, const CVec4 *p, const CVec4 *v
 // matrix m rotated by `angle` degrees about `axis`, turning about the point k along m's row 2.
 CMatrix __stdcall RotateMatrixAbout(const CMatrix *m, float angle, const CVec4 *axis, float k);
 
-// ---- fitting a box around a part's vertices ----
+// ---- the car's hull of twelve points, made from sixteen points of the deformed mesh (PartMeshRefit) ----
 struct SPartVert { CVec4 pos; CVec4 aux; };                 // 0x20 bytes
 struct SPartVertRef { const SPartVert *verts; };            // the global at 0x478A48 starts with the vertex pointer
-struct SPartBoxPts { CVec4 c[12]; };                           // twelve points: 8 corners, then 4 fitted ones
-// 0x127CC0 (box=EAX, src=EDX, caller-pop; returns box): fits the part box from sixteen vertices.
+struct SPartBoxPts { CVec4 c[12]; };                           // 8 corners, then the 4 of the roof
+// 0x127CC0 (box=EAX, src=EDX, caller-pop; returns box): the roof's four points.
 SPartBoxPts *PartBoxFromVerts(const SPartVertRef *src, SPartBoxPts *box);
 
 // 0x128180 (hull=EAX, src=EDX, caller-pop): fills the twelve-point hull block at hull->m_arr.
 void BuildPartHull(CPartHull *hull, const CVec4 *src);
 
-// 0x130C80: probes the part box corners against the collision mesh (this=EDX, eighteen stack pointers, ret 0x48).
-// The view for the box-against-mesh probe.
+// The view for the hull. GetHullPoints (0x130C80, this=EDX, eighteen stack pointers, ret 0x48) gives the sixteen points.
 struct CPartBoxProbe
 {
     char              pad00[0x10];
@@ -215,7 +221,7 @@ struct CPartBoxProbe
     SCarDamage       *m_pose;           // +0x14
     SCarPartModel    *m_model;          // +0x18
     char              pad1c[0x28 - 0x1C];
-    float             m_s[4];           // +0x28..+0x34
+    float             m_s[4];           // +0x28..+0x34 the height of the body at its four corners
     void GetHullPoints(CVec4 *o1, CVec4 *o2, CVec4 *o3, CVec4 *o4, CVec4 *e1, CVec4 *e2, CVec4 *e3, CVec4 *e4,
                      CVec4 *o5, CVec4 *o6, CVec4 *o7, CVec4 *o8, CVec4 *c1, CVec4 *c2, CVec4 *c3, CVec4 *c4,
                      const SPartMesh *mesh, const CVec4 *verts);
@@ -225,8 +231,8 @@ extern CVec4F g_partProbeAxis[4];       // 0x0040AFA0
 // 0x478A48 as 0x1314D0 writes it: the vertex array of the box fit, then the mesh the fit belongs to.
 struct SPartVertRefEx : SPartVertRef { const void *mesh; };
 extern SPartVertRefEx g_partVerts;      // 0x00478A48
-// 0x127340 (box=EAX, ref=ECX, probe floats on the stack, ret 4): fits the part box from
-// the sixteen vertices `ref` points at.
+// 0x127340 (box=EAX, ref=ECX, probe floats on the stack, ret 4): the hull's lower eight
+// points, from the sixteen that `ref` points at.
 void __stdcall PartBoxFit(SPartVertRefEx *ref, SPartBoxPts *box, const float *scale);
 struct SPartRefitHull                   // the mesh block 0x1314D0 rebuilds (collision hull layout)
 {

@@ -102,25 +102,6 @@ SStreamGroupDef g_streamGroupDefs[180] = {               // 0x004191B0
     { 1.0f, 0.0f, 0 }, { 1.0f, 0.0f, 0 }, { 1.0f, 0.0f, 0 },
 };
 
-// The game-mode rules object's type queries, slots 36 and 37 (+0x90/+0x94).
-// TODO(header): gamemodes/gamemode.h declares them as `void V36()`/`void V37()`; they return ints
-// (the mode type and its sub-type). This view only gives the calls the right slots and returns.
-class CGameModeTypes
-{
-public:
-    virtual void Construct(); virtual void Prepare(); virtual void Update(); virtual void UpdateCameras();
-    virtual void Release(); virtual void Destruct(); virtual void StartLoadingTrack(); virtual void OnQuit();
-    virtual void HasStageFinished(); virtual void StartReplay(); virtual void GetHUDType(); virtual void GetRacePositionType();
-    virtual void GetResultsPageType(); virtual void GetTitleType(); virtual void GetAIMode(); virtual void GetCheckpointMarkerFlags();
-    virtual void GetScoreModeFlags(); virtual void GetResultsPageString(); virtual void OnCrashStart(); virtual void OnPreCrashReset();
-    virtual void OnPostCrashReset(); virtual void OnNonFatalCollision(); virtual void OnPropHit(); virtual void OnTakedown();
-    virtual void OnBoostStart(); virtual void OnRaceCarCollision(); virtual void OnRaceCarStartNewLap(); virtual void OnWorldPrepared();
-    virtual void UpdateLoading(); virtual void OnPlayerCarDeath(); virtual void OnNetworkCarDeath(); virtual void OnRaceCarFinished();
-    virtual void OnGameOwnerChanged(); virtual void ClearUpCrash(); virtual void PlayerCarShouldResetAtFrontOfPack(); virtual void CarsBecomeFragileAfterBeingSlammed();
-    virtual int  GetType();             // slot 36 (+0x90)
-    virtual int  GetSubType();          // slot 37 (+0x94)
-};
-
 // The file's initialised globals 0x3EC22C-0x3EC26C in the game's order: the compiler lays them out as defined.
 // The in-game sound banks, one per kind of event (0x003EC230-0x003EC23C).
 const char *g_bankSingle   = "sound\\single.awd";     // 0x003EC230
@@ -227,9 +208,10 @@ static __forceinline void MusicSetModeReread(CMusicPlayer *mp, int mode)
 }
 
 // FUNCTION: 0x0013ea20
-// The staged audio prepare step (called by CB3World::Prepare): switches the music
-// player to mode 5, then runs the load stages 1..11 in turn (a state machine in m_prepareStage), returning true when
-// the last stage is done and false whenever a stage is still busy or failed.
+// Gets all sounds ready for an event; CB3World::Prepare calls it until it returns true. With no track chosen it only runs through
+// the stages. m_prepareStage: 1 the music player, 2 lets go of the ident and the crash streams, 3 the banks of the effects,
+// 4 the track's and the game's bank, 5 stops all voices and sets the number of listeners, 8 clears the times of the proximity
+// sounds, 9 the world's sounds (trackaudio.cpp), 10 the traffic's (trafficaudio.cpp), 11 and 23 done.
 bool CAudioGame::PrepareStep()
 {
     CONV_STACK_THIS();
@@ -683,9 +665,9 @@ void SelectStreamGroupLevels(SStreamGroupSet *set)
 const char *GetGameBankName()
 {
     if (g_game.current) {
-        CGameModeTypes *mode = reinterpret_cast<CGameModeTypes *>(g_game.current->mode);
-        int type = mode->GetType();
-        int subType = mode->GetSubType();
+        CB3StageLogic *mode = g_game.current->mode;
+        int type = mode->GetOfflineGameModeType();
+        int subType = mode->GetOnlineGameModeType();
         switch (type) {
         case 1:
             return g_bankElim;

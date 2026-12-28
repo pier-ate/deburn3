@@ -65,8 +65,8 @@ static __forceinline CPad *ActiveOnlinePad()
     return (CPad *)&g_onlinePlayers[g_onlineActivePlayer];
 }
 
-// The viewer's questions to the pad. The number in a name is the pad's input (CPad::Value). "Latch" ones are true only in
-// the frame in which the input is pressed; `obj` is the task, which keeps the "is held" flags.
+// The viewer's questions to the pad; the numbers are the inputs of include/game/input.h (kPadUp ..). The "...Pressed" ones are
+// true only in the frame in which the input goes down; `obj` is the viewer, which keeps the "is held" flags.
 
 // FUNCTION: 0x00011FB0
 bool OnlinePadLeftThumbPressed(char *obj)
@@ -242,7 +242,7 @@ float OnlinePadLeftStickY()
 }
 
 // FUNCTION: 0x00012760
-void CCarViewer::Reset()
+void CCarViewer::Construct()
 {
     mode = 0;
     owner = 0;
@@ -251,7 +251,7 @@ void CCarViewer::Reset()
     m_step = 1;
 }
 
-// The task's own fields. m_cameraPitch / m_cameraYaw are the camera's angles, m_cameraDistance its distance, m_wheelSpin the turning of the wheels.
+// The viewer's own fields. m_cameraPitch / m_cameraYaw are the camera's angles, m_cameraDistance its distance, m_wheelSpin the turning of the wheels.
 struct SBootState
 {
     char  m_pad000[0x1E0];
@@ -269,8 +269,8 @@ struct SBootState
     int   m_viewerMode;
     bool  m_overlayButton, m_showOverlay;   // +0x24C the button is held, the debug drawing is on
     char  m_pad24e[2];
-    float m_partsOpen;                       // +0x250 fade level 0..1
-    int   m_partsState;                  // +0x254 0 off, 1 fading in, 2 on, 3 fading out
+    float m_partsOpen;                       // +0x250 how far the moving parts are swung out, 0..1
+    int   m_partsState;                  // +0x254 0 shut, 1 opening, 2 open, 3 shutting
     char  m_pad258[8];
     float m_hingeAxes[3][4];            // +0x260 x, y and z axis, by SCarPartModel::partKind
     float m_290;
@@ -280,8 +280,8 @@ struct SBootState
 };
 
 // FUNCTION: 0x00012790
-// Starts the viewer once the mode has settled. The `return false` must stay the else arm.
-bool CCarViewer::Start()
+// Starts the viewer once the memory manager lets go of what ran before. The `return false` must stay the else arm.
+bool CCarViewer::Prepare()
 {
     SBootState *d = (SBootState *)this;
     switch (d->m_step) {
@@ -321,7 +321,7 @@ bool CCarViewer::Start()
         d->m_234 = false;
         } else return false;
     case 2:
-        ((CTaskLink *)this)->CTaskLink::Start();
+        CStageBase::Prepare();
         d->m_debrisAButton = false;
         d->m_debrisBButton = false;
         d->m_colourButton = false;
@@ -337,8 +337,8 @@ bool CCarViewer::Start()
 }
 
 // FUNCTION: 0x00012930
-// The pad's input 0 swings all moving parts of the car (probably doors, bonnet and boot) out within half a
-// second, or back in. Not a fade of the screen: Update turns the parts by these angles.
+// Up on the cross swings all moving parts of the car (probably doors, bonnet and boot) out within half a second, or back in.
+// Update turns the parts by these angles.
 void CCarViewer::UpdateMovingParts(SCarDefinition *car, SCarDamage *damage)
 {
     SBootState *d = (SBootState *)this;
@@ -404,10 +404,11 @@ struct SBootPadBits
 };
 
 // FUNCTION: 0x00012ac0 ?Update@CCarViewer@@UAEXXZ
-// One frame of the car viewer. The pad turns the camera round the first racer's car (24, 25), zooms (27) and spins its
-// wheels (23); 14 shows the drawing of the car's body, 1 and 15 send a debris piece at the car from the camera's side and from
-// above (probably to see it take damage), 26 and 12 choose another load of a lorry and another colour, six more switch the car's lights. 13 goes to the
-// front end.
+// One frame of the car viewer. The left stick turns the camera round the first racer's car, the right one zooms (up and down) and
+// chooses the load of a lorry (left and right); the right trigger spins the wheels. Pressing the left stick shows the drawing of
+// the car's body, down on the cross and pressing the right stick send a debris piece at the car from the camera's side and from
+// above (probably to see it take damage). Start gives the next colour; A, B, X, Y, Black and White switch the car's lights while
+// they are held; Back goes to the front end.
 // Must stay: one `pos` for both pieces, `car` set before `damage`, `orient` as a copy, the loop that clears the six flags.
 void CCarViewer::Update()
 {
@@ -592,9 +593,9 @@ static __forceinline void BtBeginFrame()
 }
 
 // FUNCTION: 0x000134d0 ?Render@CCarViewer@@UAEXXZ
-// Clears the screen, starts the first racer's camera and, when the task's draw flag (+0x24D) is set, draws the
-// racer's debug overlay: through CPhysicsBody::DrawOverlay in mode 2, else 20 arrows (8 suspension axes + 12
-// wheel axes) drawn as one line list. Both loops must count the arrows with the one `n`.
+// Draws the car and, when m_showOverlay is set, the debug drawing of its body: CPhysicsBody::DrawOverlay in m_viewerMode 2, the
+// only mode Start sets. The other modes would draw 20 arrows as one list of lines: a red one for each of the body's eight
+// bones, two yellow ones for each of six moving parts. Both loops must count the arrows with the one `n`.
 void CCarViewer::Render()
 {
     D3DDevice_Clear(0, NULL, 0xF3, 0, 1.0f, 0);
@@ -673,13 +674,13 @@ void CCarViewer::Render()
 }
 
 // FUNCTION: 0x00013ad0
-void CCarViewer::Stop()
+void CCarViewer::Release()
 {
     reset = true;
     if (owner)
         owner->Release();
     if (mode)
-        mode->Stop();
+        mode->Release();
     m_camera.Release();
     int *delay = &g_memoryManager.m_modeHold;
     *delay = 2;

@@ -57,8 +57,6 @@ void CNetPlayer::ClearPendingMessages()          // this=ESI
 }
 bool CLobbyIface::IsConnected() { g_fp(); return g_sink9 != 0; }
 bool CLobbyIface::IsGameOwner() { g_fp(); return g_sink9 == 3; }
-int  CLink::GetLapCount() { g_fp(); return g_sink9; }
-void CLink::Reset() {} void CLink::Start() {} void CLink::Update() {} void CLink::Render() {} void CLink::Stop() {} void CLink::IsFinished() {}
 void CStateMachine::Notify(int a, int b) { g_sink9 = a + b; }
 void CModeCOnline::OnQuit() { g_fp(); g_sink9 = 3; }     // 0x29BF0
 void CModeCOnline::Construct() { g_fp(); g_sink9 = 2; }        // 0x29B40 ResetState

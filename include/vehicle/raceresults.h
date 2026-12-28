@@ -11,10 +11,10 @@ bool __fastcall RaceProgressAhead(const CRaceProgress *b, const CRaceProgress *a
 
 struct CRaceResults                     // world+0x126B50
 {
-    int  enabled[6];                    // +0x00
-    int  count;                         // +0x18
-    int  localSlot;                     // +0x1C
-    int  modeValue;                     // +0x20 the game mode's slot 11
+    int  enabled[6];                    // +0x00 the rival's tag is near enough for a text (by order of distance, DrawResultTags)
+    int  count;                         // +0x18 frames 0 to 29; at 0 the order is worked out again
+    int  localSlot;                     // +0x1C the best placed local player
+    int  modeValue;                     // +0x20 the style of the tags, 0 = none: the game mode's slot 11
 
     bool Init();                        // 0x0018E820 (this=ESI)
 };

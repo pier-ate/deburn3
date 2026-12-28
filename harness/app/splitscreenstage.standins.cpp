@@ -32,7 +32,7 @@ void CB3HUDManager::SetViews(int count)
 int (*volatile g_replayModeSlot)(void *mode);
 bool CB3Game::IsCrashMode()
 {
-    CLink *cur = current;
+    CStageBase *cur = current;
     if (!cur)
         return false;
     CB3StageLogic *m = cur->mode;
@@ -45,12 +45,12 @@ bool CB3Game::IsCrashMode()
     return false;
 }
 // The base slots 5/6 (0x1A8B0, 0x1A8D0; src/app/oneplayerstage.cpp).
-bool CTaskLink::IsFinished()
+bool CRaceStage::StartReplay()
 {
-    if (mode->IsFinished()) {
+    if (mode->StartReplay()) {
         g_replayRunning = true;
         return true;
     }
     return false;
 }
-int CTaskLink::GetLapCount() { return g_sink; }
+int CRaceStage::GetNumLaps() { return g_sink; }

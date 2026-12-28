@@ -42,7 +42,7 @@ public:
 
     void         *m_vtable;                             // +0x00
     char          pad04[0x70 - 4];
-    CMatrix       m_invMatrix;                                 // +0x70 copy of the world matrix
+    CMatrix       m_invMatrix;                                 // +0x70 the inverse of the world matrix
     char          padB0[0xBC - 0xB0];
     float         m_speed;                                 // +0xBC
     CVec4         m_direction;                                 // +0xC0

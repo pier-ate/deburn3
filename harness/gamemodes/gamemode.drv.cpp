@@ -154,7 +154,7 @@ void CRacerSlotObject::StartCrashing() {}
 void CRacerSlotObject::OnBoostRefilled() { g_sink++; }
 CRacerSlotObject g_slotObject;
 
-extern "C" __declspec(dllexport) void HarnessEntry_gamemodes_004(CB3StageLogic *mode, CRacer *racer, CModeQuery *q)
+extern "C" __declspec(dllexport) void HarnessEntry_gamemodes_004(CB3StageLogic *mode, CRacer *racer, CB3FinishedScore *q)
 {
     int v;
     mode->GetGameModeScore(0, q, &v);
@@ -166,13 +166,6 @@ extern "C" __declspec(dllexport) void HarnessEntry_gamemodes_004(CB3StageLogic *
 
 // ---- the driver of gamemodes_005.cpp before the merge (tools/filemerge.py) ----
 extern const float g_k3A7F34 = 10.0f;   // 0x003A7F34 (rdataconst.h)
-void CLink::Reset() {}
-void CLink::Start() {}
-void CLink::Update() {}
-void CLink::Render() {}
-void CLink::Stop() {}
-void CLink::IsFinished() {}
-int  CLink::GetLapCount() { return 0; }
 #define g_modeNoGoalsB IN_OBJECT(g_game, 0x2dbac, CB3StageLogic *)  // 0x004D4D4C
 #define g_crashBattleLogic IN_OBJECT(g_game, 0x2dc5c, CB3StageLogic *)  // 0x004D4DFC
 SProfileRecord *g_profile;              // 0x44CFBC
@@ -250,7 +243,7 @@ public:
     // q31x: the slots every mode overrides are pure in the base
     virtual void Construct() {} virtual bool Prepare() { return true; } virtual void Update() {} virtual void UpdateCameras() {} virtual void Release() {} virtual void OnQuit() {}
     virtual int GetHUDType() { return 10; } virtual int GetTitleType() { return 13; } virtual void OnPostCrashReset(CCarEntity *) {} virtual void OnTakedown(CRacer *, CRacer *) {}
-    virtual bool OnRaceCarCollision(int, CCarEntity *, CCarEntity *, int) { return false; }
+    virtual bool OnRaceCarCollision(int, CCarEntity *, CCarEntity *, float) { return false; }
     virtual bool IsCrashType();
     void Caller(const CRaceEvent *event, CRacer *racer)
     {

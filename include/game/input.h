@@ -258,9 +258,9 @@ struct CInput
     // Menu queries (input/menuinput.cpp, 0x17750-0x17C4F). `player` is a local player (0/1) or -1
     // for any pad; it arrives in AL and is passed straight on to GetPads.
     bool ActivePadsConnected();                         // 0x00017750 (this=EDX)
-    bool MenuAccept(char player);                       // 0x00017790 rep 4, sets acceptPad
-    bool MenuSelect(char player);                       // 0x000177D0 rep 5, sets acceptPad
-    bool MenuBack(char player);                         // 0x00017810 rep 6
+    bool MenuAccept(char player);                       // 0x00017790 rep 4: A or Start; sets acceptPad
+    bool MenuSelect(char player);                       // 0x000177D0 rep 5: only A; sets acceptPad
+    bool MenuBack(char player);                         // 0x00017810 rep 6: B or Back
     bool MenuUp(char player);                           // 0x00017850 rep 2
     bool MenuDown(char player);                         // 0x00017890 rep 3
     bool MenuLeft(char player);                         // 0x000178D0 rep 0
@@ -271,8 +271,8 @@ struct CInput
     bool StartButtonPressed(bool edge, char player);        // 0x000179D0 (value 12), sets acceptPad
     bool MenuPressedLeftTrigger(char player);                    // 0x00017A70
     bool MenuPressedRightTrigger(char player);                    // 0x00017AB0
-    bool MenuLeftTrigger(char player);                    // 0x00017AF0 (no callers)
-    bool MenuRightTrigger(char player);                    // 0x00017B30 (no callers)
+    bool MenuLeftTrigger(char player);                    // 0x00017AF0 the left trigger again (slot 16; no callers)
+    bool MenuRightTrigger(char player);                    // 0x00017B30 the right trigger again (slot 17; no callers)
     bool AnyComboHeld();                                // 0x00017B70 (any pad)
     void GetPads(CPad *out[kNumPads], char player);     // 0x00017BB0 (this=EDX, out=EDI, player=AL)
 
@@ -282,7 +282,7 @@ struct CInput
     float IdleTime(char player);                        // 0x000181C0 time since the last input
     void  MarkActive(char player);                      // 0x00018210
     void  StopRumble();                                 // 0x00018250 (this=EAX)
-    bool  BlackButtonPressed();                               // 0x00018280 (player 0's pads)
+    bool  BlackButtonPressed();                               // 0x00018280 the Black button of player 0's pads
     void  OutputRumble();                               // 0x00021B40 (this=EDI)
     void  ReleasePlayers();                             // 0x00021920 (this=EDI)
     void  ReleasePlayer(char player);                   // 0x000219C0 (this=EDI, player=BL)

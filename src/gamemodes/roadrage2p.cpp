@@ -79,7 +79,7 @@ void ProgressReplayHook(CRaceProgress *p);      // 0x198390
 // progress as finished and, outside replays, copy the score to finalScore.
 static __forceinline void FinishLocalRacer(CRacer *r, int reason)
 {
-    ((CLink *)g_session)->mode->OnRaceCarFinished(r, reason);
+    ((CStageBase *)g_session)->mode->OnRaceCarFinished(r, reason);
     r->progress.retiredSlice = r->progress.slice;
     r->progress.retiredSection = ((CCarEntity *)g_slotCars[r->progress.slot].car)->m_streamSection;
     CRaceProgress *p = &r->progress;

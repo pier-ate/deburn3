@@ -1094,22 +1094,6 @@ struct CRacerTimerRec { float timeLeft; char pad04[0x3C - 4]; };
 
 void __stdcall ClearCrashingBodies(CEntityTable *table, int index);     // 0x00114D10 (entitytable.cpp)
 
-// The game-mode object at g_session+0x1B8; only slot 44 (+0xB0) is called here.
-struct CSessionModeV44
-{
-    virtual void S00(); virtual void S01(); virtual void S02(); virtual void S03();
-    virtual void S04(); virtual void S05(); virtual void S06(); virtual void S07();
-    virtual void S08(); virtual void S09(); virtual void S10(); virtual void S11();
-    virtual void S12(); virtual void S13(); virtual void S14(); virtual void S15();
-    virtual void S16(); virtual void S17(); virtual void S18(); virtual void S19();
-    virtual void S20(); virtual void S21(); virtual void S22(); virtual void S23();
-    virtual void S24(); virtual void S25(); virtual void S26(); virtual void S27();
-    virtual void S28(); virtual void S29(); virtual void S30(); virtual void S31();
-    virtual void S32(); virtual void S33(); virtual void S34(); virtual void S35();
-    virtual void S36(); virtual void S37(); virtual void S38(); virtual void S39();
-    virtual void S40(); virtual void S41(); virtual void S42(); virtual void S43();
-    virtual bool IsRoadRage();
-};
 // What 0x106150 reads and clears of the racer record.
 struct CResetRacer
 {
@@ -1143,7 +1127,7 @@ void CPlayerCar::LeaveFullPhysics()
         int slot = c->m_racerIndex;
         g_racerTimers[slot].timeLeft = -1.0f;
         ClearCrashingBodies((CEntityTable *)&g_carMgr, slot);
-    } else if (((CSessionModeV44 *)g_session->m_mode)->IsRoadRage()) {
+    } else if (g_session->m_mode->IsRoadRage()) {
         ((CEntityTable *)&g_carMgr)->ResetRacerSlot(c->m_racer->m_slot);
     }
     ZeroForcesV();

@@ -26,13 +26,6 @@ __declspec(align(16)) char g_statusTableStorage[0x9F8];
 #pragma comment(linker, "/ALTERNATENAME:?g_memoryManager@@3UCB3MemoryManagerXBox@@A=?g_statusTableStorage@@3PADA")
 CB3Game      g_game;                   // 0x004A71A0 (current, 0x4D5370)
 CFileDevice **volatile g_fileDeviceAddr = &g_fileDevice;
-void CLink::Reset() {}
-void CLink::Start() {}
-void CLink::Update() {}
-void CLink::Render() {}
-void CLink::Stop() {}
-void CLink::IsFinished() {}
-int  CLink::GetLapCount() { return 0; }
 // 0x18CAF0 (racer=EAX): the section of a racer's stream position
 // h5p: the game's body and its callee 0x1AD4A0 only read memory, so Follow keeps m_owner in a register across the call.
 #define g_crashSceneActive IN_OBJECT(g_world, 0x144380, bool *)  // 0x00752D80

@@ -162,7 +162,7 @@ static __forceinline int ProfileLevelAt(const SProfileRecord *profile, int base,
 
 // FUNCTION: 0x000c5b20 ?Prepare@CB3GlobeComponent@@QAE_NH@Z
 // Opens the globe and its strip for region `sel`: counts, per region and in all, the race events and crash junctions
-// that the profile has finished (level 3), then creates the strip's nine sprites (the plate, two icons with "n/" and
+// that the profile has won with gold (level 3), then creates the strip's nine sprites (the plate, two icons with "n/" and
 // "m" for the region, and the same for the totals). They start invisible.
 bool CB3GlobeComponent::Prepare(int sel)
 {

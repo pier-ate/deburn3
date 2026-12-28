@@ -20,7 +20,7 @@ void *volatile g_escapeCam[] = { &g_feFade.m_white, &g_feFade.m_phase, &g_feFade
 void *volatile g_escapeRace = &g_game;          // the game takes its address
 extern "C" char g_specialStorage[0x1C0];
 char g_specialStorage[0x1C0];
-#pragma comment(linker, "/alternatename:?g_special@@3VCLink@@A=_g_specialStorage")
+#pragma comment(linker, "/alternatename:?g_special@@3VCStageBase@@A=_g_specialStorage")
 
 #include "common/xmmparam.h"
 #include "common/align.h"

@@ -81,22 +81,6 @@ void NetSendScoreStealer(CNetSession *s)
 }
 
 // What CB3CrashPickup::Update reads.
-struct SEnvMode                         // the session's mode: the game-mode rules, slots 16 / 39 / 40
-{
-    virtual void Construct() = 0; virtual void Prepare() = 0; virtual void Update() = 0; virtual void UpdateCameras() = 0;
-    virtual void Release() = 0; virtual void Destruct() = 0; virtual void StartLoadingTrack() = 0; virtual void OnQuit() = 0;
-    virtual void HasStageFinished() = 0; virtual void StartReplay() = 0; virtual void GetHUDType() = 0; virtual void GetRacePositionType() = 0;
-    virtual void GetResultsPageType() = 0; virtual void GetTitleType() = 0; virtual void GetAIMode() = 0; virtual void GetCheckpointMarkerFlags() = 0;
-    virtual int  GetScoreModeFlags() = 0;             // +0x40 scoring flags
-    virtual void GetResultsPageString() = 0; virtual void OnCrashStart() = 0; virtual void OnPreCrashReset() = 0; virtual void OnPostCrashReset() = 0;
-    virtual void OnNonFatalCollision() = 0; virtual void OnPropHit() = 0; virtual void OnTakedown() = 0; virtual void OnBoostStart() = 0;
-    virtual void OnRaceCarCollision() = 0; virtual void OnRaceCarStartNewLap() = 0; virtual void OnWorldPrepared() = 0; virtual void UpdateLoading() = 0;
-    virtual void OnPlayerCarDeath() = 0; virtual void OnNetworkCarDeath() = 0; virtual void OnRaceCarFinished() = 0; virtual void OnGameOwnerChanged() = 0;
-    virtual void ClearUpCrash() = 0; virtual void PlayerCarShouldResetAtFrontOfPack() = 0; virtual void CarsBecomeFragileAfterBeingSlammed() = 0; virtual void GetOfflineGameModeType() = 0;
-    virtual void GetOnlineGameModeType() = 0; virtual void IsTurnBased() = 0;
-    virtual bool IsCooperative() = 0;             // +0x9C
-    virtual bool IsCrashBattle() = 0;             // +0xA0
-};
 struct SEnvCar                          // the slot car's vtable (slots 2 and 8; names as in vehicle/playercar.h)
 {
     virtual void Update() = 0; virtual void Release() = 0;
@@ -108,17 +92,16 @@ struct SEnvCar                          // the slot car's vtable (slots 2 and 8;
 
 // The award of a pickup: a score event (`level`) in the racer's combo (racer+0x11F4), unless one with a higher number is there
 // (0x17C3C8 / 0x17C409, repeated in every case of CB3CrashPickup::Update). It is CScoreCombo::Post without a value.
-#define SESSION_MODE() ((SEnvMode *)((CStageBase *)g_session)->mode)
 #define PICKUP_AWARD(racer, level)                                                                     \
     {                                                                                               \
         CScoreCombo *combo = &(racer)->progress.combo;                                              \
         if (!g_game.IsCrashMode() && combo->m_award > (level)) {                                    \
-            SEnvMode *mode = SESSION_MODE();                                                        \
+            CB3StageLogic *mode = g_session->m_mode;                                                \
             if (mode->GetScoreModeFlags())                                                          \
                 combo->m_awardValue = Max(0, combo->m_awardValue);                                  \
         } else {                                                                                    \
             (&combo->m_showAward)[1] = true;    /* +0x11: posted by force */                        \
-            SEnvMode *mode = SESSION_MODE();                                                        \
+            CB3StageLogic *mode = g_session->m_mode;                                                \
             mode->GetScoreModeFlags();                                                              \
             combo->m_award = (level);                                                               \
             combo->m_awardValue = Max(0, combo->m_awardValue);                                      \
@@ -180,7 +163,7 @@ void CB3CrashPickup::Update(float time)
                 else
                     sphere.w = krEnvRadiusC;
                 if (SphereBoxClass(&sphere, &box)) {
-                    SEnvMode *mode = SESSION_MODE();
+                    CB3StageLogic *mode = g_session->m_mode;
                     bool battle = mode->IsCrashBattle();
                     bool cooperative = mode->IsCooperative();
                     m_taken = 1;

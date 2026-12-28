@@ -257,7 +257,7 @@ void CModeRaceSlots::Update()
 // FUNCTION: 0x00027170
 int CB3OfflineSingleRaceLogic::GetTitleType()
 {
-    CTaskView *owner = (CTaskView *)((CLink *)g_session)->owner;
+    CTaskView *owner = (CTaskView *)((CStageBase *)g_session)->owner;
     if (owner) {
         switch (owner->m_state) {
         case 0:
@@ -343,64 +343,64 @@ void CB3StageLogic::OnNonFatalCollision(CCarEntity *car, CB3TrafficVehicle *vehi
 }
 
 // FUNCTION: 0x000273f0 ?OnTakedown@CModeSlots@@UAEXPAUCRacer@@0@Z
-// Race-event handler (vtable slot 23): runs the base race-event handling, steps the second racer's boost level
-// up (capped at 3) and awards boost, scaled by the game mode; no award during replays.
-void CModeSlots::OnTakedown(CRacer *racerA, CRacer *racerB)
+// Slot 23: the base's handling; then the attacker's boost bar goes up a level
+// (3 at most) and gets boost, scaled by the game mode; none in the crash modes.
+void CModeSlots::OnTakedown(CRacer *victim, CRacer *attacker)
 {
-    CModeSlotsBase::OnTakedown(racerA, racerB);
-    if (racerB->progress.boostBar.m_level < 3)
-        StepBoostLevel(racerB->progress.boostBar);
+    CModeSlotsBase::OnTakedown(victim, attacker);
+    if (attacker->progress.boostBar.m_level < 3)
+        StepBoostLevel(attacker->progress.boostBar);
     float boostEarned = g_takedownBoost;
     if (g_game.IsCrashMode()) {
         return;
     }
     CB3StageLogic *mode;
-    boostEarned = (racerB->progress.boostBar.m_multiplier + racerB->progress.boostBar.m_bonus) * boostEarned;
+    boostEarned = (attacker->progress.boostBar.m_multiplier + attacker->progress.boostBar.m_bonus) * boostEarned;
     if (g_game.current) {
         if (g_game.current && (mode = g_game.current->mode) != 0)
             boostEarned = boostEarned * ((*mode).GetBoostEarnScale());
     }
-    racerB->progress.boostBar.m_earned += boostEarned;
-    racerB->progress.boostBar.m_fill += boostEarned;
-    if (racerB->progress.boostBar.m_size < racerB->progress.boostBar.m_fill) {
-        racerB->progress.boostBar.m_fill = racerB->progress.boostBar.m_size;
+    attacker->progress.boostBar.m_earned += boostEarned;
+    attacker->progress.boostBar.m_fill += boostEarned;
+    if (attacker->progress.boostBar.m_size < attacker->progress.boostBar.m_fill) {
+        attacker->progress.boostBar.m_fill = attacker->progress.boostBar.m_size;
     }
 }
 
 #pragma inline_depth(0)
-// FUNCTION: 0x00027500 ?OnRaceCarCollision@CModeRaceSlots@@UAE_NHPAUCCarEntity@@0H@Z
+// FUNCTION: 0x00027500 ?OnRaceCarCollision@CModeRaceSlots@@UAE_NHPAUCCarEntity@@0M@Z
 // Rule check for slot 25's event kinds 1..6 (the jump table at 0x27658): kind 1 marks the two cars as touching,
 // 2 is grinding, 3/4 trading paint and 5/6 slams; for 5/6 the result also counts
-// towards the "second hit" bonus (m_slamCount reaching 2 posts message 0x90 to the combo of B's racer).
-bool CModeRaceSlots::OnRaceCarCollision(int kind, CCarEntity *carA, CCarEntity *carB, int extra)
+// towards the "second hit" bonus (m_slamCount reaching 2 posts message 0x90 to the combo of the victim's racer).
+bool CModeRaceSlots::OnRaceCarCollision(int kind, CCarEntity *attacker, CCarEntity *victim, float strength)
 {
     bool passed;
     bool bonusEligible = false;
     switch (kind) {
     case 1:
-        ScoreMarkTouching(&carA->m_racer->progress, carB->m_racer);
-        ScoreMarkTouching(&carB->m_racer->progress, carA->m_racer);
+        ScoreMarkTouching(&attacker->m_racer->progress, victim->m_racer);
+        ScoreMarkTouching(&victim->m_racer->progress, attacker->m_racer);
         passed = true;
         break;
     case 2:
-        passed = ConfirmGrinding(carA->m_racer, carB->m_racer);
+        passed = ConfirmGrinding(attacker->m_racer, victim->m_racer);
         break;
     case 3:
-        passed = ConfirmTradePaint(carA, carB, (int)extra, 0);
+        passed = ConfirmTradePaint(attacker, victim, strength, 0);
         break;
     case 4:
-        passed = ConfirmTradePaint(carA, carB, (int)extra, 1);
+        passed = ConfirmTradePaint(attacker, victim, strength, 1);
         break;
     case 5:
-        passed = ConfirmSlam(carA, false, carB, (int)extra);
-        if (carB->m_racer->progress.kind == 0)
+        passed = ConfirmSlam(attacker, false, victim, strength);
+        if (victim->m_racer->progress.kind == 0)
             bonusEligible = true;
         else
             m_secondHitPossible = false;
         break;
     case 6:
-        passed = ConfirmSlam(carA, true, carB, (int)extra);
-        if (carB->m_racer->progress.kind == 0)
+        passed = ConfirmSlam(attacker, true, victim, strength);
+        if (victim->m_racer->progress.kind == 0)
             bonusEligible = true;
         else
             m_secondHitPossible = false;
@@ -412,7 +412,7 @@ bool CModeRaceSlots::OnRaceCarCollision(int kind, CCarEntity *carA, CCarEntity *
     if (m_secondHitPossible && bonusEligible && passed) {
         char &hitCount = reinterpret_cast<char &>(m_slamCount);
         if (++hitCount == 2) {
-            carB->m_racer->progress.combo.Post(0x90, 0, -1, false);
+            victim->m_racer->progress.combo.Post(0x90, 0, -1, false);
             m_secondHitPossible = false;
         }
     }

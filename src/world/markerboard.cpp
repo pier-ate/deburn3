@@ -1,4 +1,4 @@
-// The textured board over a check, finish or split line (world/eventmarkers.h).
+// Draws one marker over the road: start, finish or checkpoint (world/eventmarkers.h).
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -34,7 +34,7 @@ inline float UnplacedConstants499(float r) { return r * krHalfFrame; }
 extern "C" void RwXbDrawWithState(int mode, int b, int a, int size);   // 0x001D7D50
 extern float g_debugQuadAlpha;         // 0x004A1D34 (the float after g_blendMode 0x4A1D30)
 
-// The place of a marker in the event's data: position and facing.
+// Where the marker is and which way it faces.
 struct SMarkerPose
 {
     CVec4 pos;                          // +0x00
@@ -61,9 +61,8 @@ static __forceinline void PackColour(CRGBA *c, const CVec4 *colour)
 #pragma inline_depth()
 
 // FUNCTION: 0x0019aac0
-// Draws the board: a quad of 20 x 10 units across the marker's facing, its centre 11 above the marker,
-// textured with `material` and tinted with `colour`, as a four-vertex triangle strip
-// through the debug-draw state. `this` is a slot whose first field points to the marker's place.
+// Draws the marker: an upright banner across the road, 20 m wide and 10 m high, its middle 11 m above the place, with the
+// texture `material` in the colour `colour`. `this` is a slot whose first field points to the place.
 // Must stay: `posv` and `liftv` as __m128 locals, and the position read again before the last corner.
 void CMarkerBoard::Draw(int material, const CVec4 *colour)
 {

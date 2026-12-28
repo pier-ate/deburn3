@@ -41,7 +41,7 @@ CgsID g_recordsCrashEventId;                                          // 0x0044D
 #define g_recordsTrackIdHi (((int *)&g_recordsTrackId)[1])
 #define g_recordsCrashEventId (*(int *)&g_recordsCrashEventId)
 #define g_recordsCrashEventIdHi (((int *)&g_recordsCrashEventId)[1])
-extern int g_recordsKind;                    // 0x0044D670
+extern int g_recordsKind;                    // 0x0044D670 what the last event was: 0 a race, 1 a crash event alone, 2 as a team, 3 none
 
 #define g_playerNames IN_OBJECT(g_game, 0x28934, UTF16 (*)[][18])  // 0x004CFAD4 (g_game+0x28934), 0x24 bytes per player
 
@@ -69,7 +69,7 @@ void FillRecordRow(int player, SRecordRow *row)
     } else {
         CopyName(row->name, g_playerNames[player]);
     }
-    CLinkSetup *setup = ((CLink *)g_session)->Setup();
+    CLinkSetup *setup = ((CStageBase *)g_session)->Setup();
     row->car = (char)FindCarIndex(setup->cars[player]);
     row->colour = (char)setup->colours[player];
     row->player = (char)player;
@@ -85,7 +85,7 @@ void FillResultRow(SResultRow *row, int player)
     FillRecordRow(player, (SRecordRow *)row);
     int local = g_raceState.racerPool[player].progress.slot == 0;
     CopyName(row->name2, g_raceState.racers[local]->progress.name);
-    CLink *session = (CLink *)g_session;
+    CStageBase *session = (CStageBase *)g_session;
     if (g_onlineStage) {
         CgsID id = session->Setup()->cars[7];
         row->colour2 = (char)session->Setup()->colours[7];
@@ -97,7 +97,7 @@ void FillResultRow(SResultRow *row, int player)
     }
 }
 
-// The float flavour (0x1E760): 3 = greater, 1 = equal, 0 = less.
+// How a new time or distance compares with a row's: 3 = greater, 1 = equal, 0 = less.
 static inline int CompareFloat(float value, const float *rowValue)
 {
     if (value > *rowValue)
@@ -108,7 +108,7 @@ static inline int CompareFloat(float value, const float *rowValue)
 }
 
 // FUNCTION: 0x0001e760
-// Insert a new row into a time table (values are floats) at the first row whose comparison equals mode.
+// Insert a new row into a table of times or distances (values are floats) at the first row whose comparison equals mode.
 void __stdcall InsertFloatRecord(SRecordTable *table, int mode, float value, int player)
 {
     unsigned i = 0;
@@ -283,7 +283,7 @@ void __stdcall MergeResults(SResultTable *dstTable, int mode, const SResultTable
 }
 
 // FUNCTION: 0x0001ece0
-// Submit a player's results to a track's four tables (flags: 1 = time, 2 = score, 4 and 8 = the other two times);
+// Submit a player's results to a track's four tables (flags: 1 best lap time, 2 takedowns, 4 longest drift, 8 longest oncoming);
 // true if the player ended up listed in any of them.
 bool __stdcall SubmitTrackResult(STrackRecords *tracks, int player, unsigned char flags)
 {
@@ -369,7 +369,7 @@ bool __stdcall SubmitRaceRecords(SRecords *records, int flags, bool twoPlayers)
     if (!flags)
         return false;
     bool ranked = false;
-    CLink *session = (CLink *)g_session;
+    CStageBase *session = (CStageBase *)g_session;
     if (flags & 0x30) {
         CgsID id = session->Setup()->event;
         g_recordsCrashEventId = (int)id;
@@ -424,8 +424,8 @@ static __forceinline void ResetResultRow(SResultRow *row)
 }
 
 // FUNCTION: 0x0001efe0
-// Reset every event leaderboard: five time rows and five result rows per event get the placeholder
-// name, no car/colour/player and a zero value. The rows must be written out, not looped over.
+// Reset both tables of every crash event, five rows for single players and five for teams: they get the placeholder name,
+// no car/colour/player and a zero value. The rows must be written out, not looped over.
 void __stdcall ResetEventRecords(SRecords *records)
 {
     for (int e = 0; e < kNumRecordEvents; e++) {

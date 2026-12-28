@@ -361,9 +361,10 @@ static __forceinline void FlowStartMovie(int movie, int text, float fadeTime, bo
 
 // FUNCTION: 0x00064bd0 ?FlowStepA@@YGXPAVCB3AwardPresentationState@@@Z
 // The award step machine (mode 0 of CB3AwardPresentationState): each call shows the next post-race screen and returns; a
-// step whose list is empty falls through to the next. 0/1: unlock movies; 2..7, 9, 0xB, 0xD, 0xF, 0x11: the
-// car of a class the race unlocked (0x71000); 8, 0xE, 0x12: movie screen Play; 0xA: BURNOUT POINTS, 0xC:
-// TAKEDOWN BREAKDOWN; 0x10: the goal screens; 0x13: the profile's unlock movie; then m_done (done).
+// step whose list is empty falls through to the next. 0: videos; 1: race series; 2..7, 9, 0xB, 0xD, 0xF, 0x11: the new
+// cars of one class; 8: special event postcards; 0xA: BURNOUT POINTS; 0xC: TAKEDOWN BREAKDOWN; 0xE: signature takedowns;
+// 0x10: the takedown targets of each group and the movie of its trophy; 0x12: new special events; 0x13: the movie of
+// another region that has a new event; then m_done.
 void __stdcall FlowStepA(CB3AwardPresentationState *state)
 {
     CONV_STACK(state);
@@ -504,9 +505,9 @@ static __forceinline int FindCar(CFrontEndRequest *req, bool plain, int cls, int
 
 // FUNCTION: 0x000655a0 ?FlowStepB@@YGXPAVCB3AwardPresentationState@@@Z
 // The award step machine of mode 1 (CB3AwardPresentationState): each call shows the next post-race screen and
-// returns; a step whose list is empty falls through to the next. 0: unlock movies; 1..5, 7, 9: the car
-// of a class the race unlocked (0x71000); 6, 10: movie screen Play; 8: BURNOUT POINTS; 11: the profile's
-// unlock movie; then m_done (done).
+// returns; a step whose list is empty falls through to the next. 0: videos; 1..5, 7, 9: the new cars of one class;
+// 6: special event postcards; 8: BURNOUT POINTS; 10: new special events; 11: the movie of another region that
+// has a new event; then m_done.
 void __stdcall FlowStepB(CB3AwardPresentationState *state)
 {
     CONV_STACK(state);
@@ -582,9 +583,9 @@ void __stdcall FlowStepB(CB3AwardPresentationState *state)
     s->m_done = true;
 }
 
-// HighestCrashEventGroup 0x1E180 (profile.cpp, the unlock-movie count): declared in game/savegame.h (SProfileArg by value).
+// HighestCrashEventGroup 0x1E180 (profile.cpp): declared in game/savegame.h (SProfileArg by value).
 
-// The title block of the last unlock movie (case 8 of FlowStepC with list entry 0): style 7, fixed text.
+// Ends the set-up of the movie screen when the new region is the USA (case 8 of FlowStepC): style 7, fixed title.
 static __forceinline void FlowCTitle()
 {
     CB3MoviePage &scr = g_screenMgr.m_movie;
@@ -599,8 +600,8 @@ static __forceinline void FlowCTitle()
 
 // FUNCTION: 0x00065bf0 ?FlowStepC@@YGXPAVCB3AwardPresentationState@@@Z
 // The award step machine of mode 2 (CB3AwardPresentationState): like FlowStepB with a shorter list of cars (classes 9, 8,
-// 0xA, 0xE), the BURNOUT POINTS screen (mode 2) and the movie screen of NextNewHeadline, then the profile's last
-// unlock movie (list entry 0 counts the profile's movies).
+// 0xA, 0xE), the BURNOUT POINTS screen (mode 2), the crash headlines, and at the end the movie of another region that
+// has a new event.
 void __stdcall FlowStepC(CB3AwardPresentationState *state)
 {
     CONV_STACK(state);

@@ -13,13 +13,13 @@ struct SRecordRow
     char           player;              // +0x14 -1 = empty
     unsigned char  date;                // +0x15 minute * 3 + second (up to 236), 0xFF = empty (must stay unsigned, for 0x1EFE0 and 0x1F450)
     char           pad16[2];
-    int            value;               // +0x18 time (float for some tables) or score
+    int            value;               // +0x18 a count or a sum of money; in the tables of times and distances a float
 };
 struct SRecordTable                     // 0x8C
 {
     SRecordRow rows[5];
 };
-// A wider row (0x30 bytes) for event results.
+// A row (0x30 bytes) of a crash event's table for teams of two.
 struct SResultRow
 {
     unsigned short name[9];             // +0x00 (BuildPage 0xEAC60 mode 2: first column)
@@ -41,12 +41,12 @@ struct SResultTable                     // 0xF0
 
 struct STrackRecords                    // 0x230: four tables per track
 {
-    SRecordTable tables[4];
+    SRecordTable tables[4];             // best lap time, takedowns, longest drift, longest drive in the oncoming lane
 };
 struct SEventRecords                    // 0x17C
 {
-    SRecordTable crashTotals;
-    SResultTable results;
+    SRecordTable crashTotals;                 // the crash totals of single players
+    SResultTable results;               // the crash totals of teams of two
 };
 
 enum { kNumRecordTracks = 0x24, kNumRecordEvents = 100 };

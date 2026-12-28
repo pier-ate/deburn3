@@ -1,4 +1,4 @@
-// Stand-ins for the callees and data of CB3FrontEnd::Start (0x14860), shaped like the game's
+// Stand-ins for the callees and data of CB3FrontEnd::Prepare (0x14860), shaped like the game's
 // (registers from the call sites in the original). From the decompdecomp project's harness (esc245).
 #include "core/inobject.h"
 #include "common/conv.h"

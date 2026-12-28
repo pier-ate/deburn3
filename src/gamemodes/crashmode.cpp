@@ -338,9 +338,9 @@ void CB3OfflineSingleCrashLogic::StartLoadingTrack()
 int CB3OfflineSingleCrashLogic::GetHUDType() { return 10; }
 
 // FUNCTION: 0x000269d0
-bool CB3OfflineSingleCrashLogic::ClearUpCrash(int id)
+bool CB3OfflineSingleCrashLogic::ClearUpCrash(int racerIndex)
 {
-    CRacer *racer = g_raceState.racers[id];
+    CRacer *racer = g_raceState.racers[racerIndex];
     int reason = racer->progress.finalScore.finishReason;
     if (reason != FINISH_FINISHED && reason != FINISH_OUT)
         racer->Retire(FINISH_CRASHED);
@@ -397,18 +397,18 @@ bool CB3OfflineSingleCrashLogic::HasStageFinished() { return m_finished51; }
 // FUNCTION: 0x00026b50
 void CB3OfflineSingleCrashLogic::OnPostCrashReset(CCarEntity *car)
 {
-    CRacer *other = car->m_racer;
-    if (other->progress.kind == 0) {
-        int player = other->progress.playerIndex;
+    CRacer *racer = car->m_racer;
+    if (racer->progress.kind == 0) {
+        int player = racer->progress.playerIndex;
         m_timerB[player] = 4.0f;
         m_timerC[player] = 4.0f;
     }
 }
 
 // FUNCTION: 0x00026b90 ?OnTakedown@CB3OfflineBurningLapLogic@@UAEXPAUCRacer@@0@Z
-void CB3OfflineBurningLapLogic::OnTakedown(CRacer *a, CRacer *b) { CModeSlotsBase::OnTakedown(a, b); }
+void CB3OfflineBurningLapLogic::OnTakedown(CRacer *victim, CRacer *attacker) { CModeSlotsBase::OnTakedown(victim, attacker); }
 // The crash modes' own, the same body once more; the linker folds the two.
-void CB3OfflineSingleCrashLogic::OnTakedown(CRacer *a, CRacer *b) { CModeSlotsBase::OnTakedown(a, b); }
+void CB3OfflineSingleCrashLogic::OnTakedown(CRacer *victim, CRacer *attacker) { CModeSlotsBase::OnTakedown(victim, attacker); }
 
 // The single crash's and the crash party's (slot 18 of 0x3A9170 and 0x3A9650), the body of CModeCRacing's 0x2BFE0 once more; the linker folds the two.
 void CB3OfflineSingleCrashLogic::OnCrashStart(CCarEntity *car, const CRaceResult *result)
@@ -417,13 +417,13 @@ void CB3OfflineSingleCrashLogic::OnCrashStart(CCarEntity *car, const CRaceResult
     m_numCrashes[car->m_racer->progress.slot] = car->m_racer->progress.roadNode;
 }
 
-// FUNCTION: 0x00026ba0 ?OnRaceCarCollision@CB3OfflineSingleCrashLogic@@UAE_NHPAUCCarEntity@@0H@Z
-bool CB3OfflineSingleCrashLogic::OnRaceCarCollision(int, CCarEntity *, CCarEntity *, int) { return true; }
+// FUNCTION: 0x00026ba0 ?OnRaceCarCollision@CB3OfflineSingleCrashLogic@@UAE_NHPAUCCarEntity@@0M@Z
+bool CB3OfflineSingleCrashLogic::OnRaceCarCollision(int, CCarEntity *, CCarEntity *, float) { return true; }
 
-// FUNCTION: 0x00026bb0 ?GetGameModeScore@CB3OfflineSingleCrashLogic@@UAEXHPBUCModeQuery@@PAH@Z
-void CB3OfflineSingleCrashLogic::GetGameModeScore(int, const CModeQuery *query, int *out)
+// FUNCTION: 0x00026bb0 ?GetGameModeScore@CB3OfflineSingleCrashLogic@@UAEXHPBUCB3FinishedScore@@PAH@Z
+void CB3OfflineSingleCrashLogic::GetGameModeScore(int, const CB3FinishedScore *score, int *out)
 {
-    *out = query->crashDamage;
+    *out = score->crashDamage;
 }
 
 // FUNCTION: 0x00026bd0
@@ -446,7 +446,7 @@ void CB3OfflineSingleCrashLogic::EndEvent()
     bool paused = g_noFrontEndReturn;
     if (!paused) {
         void *session = (void *)g_session;
-        CTask *owner = ((CLink *)session)->owner;
+        CTask *owner = ((CStageBase *)session)->owner;
 #if defined(_M_IX86) && defined(_MSC_VER) && _MSC_VER < 1400
         // ONLY-MATCHING: owner->OnChallengeFinishDriving() (slot 7) through the vtable, with an argument that the callee does not
         // read.

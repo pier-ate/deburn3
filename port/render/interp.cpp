@@ -1868,7 +1868,7 @@ int CFrameTimer::Update(int minFrames, int maxFrames)
     auto c0 = std::chrono::steady_clock::now();
     // a switch between the front end and a race passes a loading arm without this hook, so `on` may not go off in
     // between: another task is a new start (nothing of one is paired with the other)
-    static CLink *s_task;
+    static CStageBase *s_task;
     if (g_game.current != s_task) {
         s_task = g_game.current;
         s_cur.valid = false;

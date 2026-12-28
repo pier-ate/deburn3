@@ -2,11 +2,10 @@
 // CB3Game::current (0x4D5370).
 //
 //   vtable 0x3A9ACC  CB3OnePlayerStage             g_game+0x2D430 (src/app/oneplayerstage.cpp)     one player
-//   vtable 0x3A9E5C  CB3OnlineStage                g_game+0x2D7C8 (src/app/oneplayerstage.cpp)     online
+//   vtable 0x3A9E5C  CB3OnlineStage                g_game+0x2D7C8 (src/app/onlinestage.cpp)   online
 //   vtable 0x3A939C  CB3TwoPlayerSplitScreenStage  g_game+0x2D5F8 (src/app/splitscreenstage.cpp) split screen
 //
-// Slots 5 (0x1A8B0) and 6 (0x1A8D0) are the base class's, defined in oneplayerstage.cpp. game/raceobj.h's CLink is the same
-// class as CTaskLink here, declared a second time.
+// The base of all stages is CStageBase (app/stagebase.h). What these three share is in CRaceStage; its functions are in oneplayerstage.cpp.
 #ifndef APP_RACETASK_H
 #define APP_RACETASK_H
 
@@ -14,90 +13,57 @@
 #include "core/defs.h"
 #include "gamemodes/task.h"
 #include "app/stagebase.h"
+#include "gamemodes/stagelogic.h"       // the rules of the game mode, CStageBase::mode
 
-// The rules of the game mode as the stages see them: the same class as gamemodes/gamemode.h's CB3StageLogic. Where a slot has
-// another name here, the name there ("= ...") is the better one.
-class CTaskMode
+// What the three race stages share. In the PS2 prototype each has these functions of its own; here the linker keeps one of each.
+class CRaceStage : public CStageBase
 {
 public:
-    virtual void Construct(); virtual void Prepare();
-    virtual void Update();                              // slot 2 (+0x08)
-    virtual void Render();                              // slot 3 (+0x0C) = UpdateCameras
-    virtual void Stop();                                // slot 4 (+0x10) = Release
-    virtual void Destruct(); virtual void StartLoadingTrack(); virtual void OnQuit();
-    virtual bool WantsExit();                           // slot 8 (+0x20) = HasStageFinished
-    virtual bool IsFinished();                          // slot 9 (+0x24) = StartReplay: sets the replay up, false if there is none
-    virtual int  HudLayout();                           // slot 10 (+0x28) = GetHUDType, for CB3HUDManager::hudLayout
-    virtual void GetRacePositionType(); virtual void GetResultsPageType(); virtual void GetTitleType(); virtual void GetAIMode();
-    virtual void GetCheckpointMarkerFlags(); virtual void GetScoreModeFlags(); virtual void GetResultsPageString(); virtual void OnCrashStart();
-    virtual void OnPreCrashReset(); virtual void OnPostCrashReset(); virtual void OnNonFatalCollision(); virtual void OnPropHit();
-    virtual void OnTakedown(); virtual void OnBoostStart(); virtual void OnRaceCarCollision(); virtual void OnRaceCarStartNewLap();
-    virtual void OnWorldPrepared(); virtual void UpdateLoading(); virtual void OnPlayerCarDeath(); virtual void OnNetworkCarDeath();
-    virtual void OnRaceCarFinished(); virtual void OnGameOwnerChanged(); virtual void ClearUpCrash(); virtual void PlayerCarShouldResetAtFrontOfPack();
-    virtual void CarsBecomeFragileAfterBeingSlammed(); virtual void GetOfflineGameModeType();
-    virtual int  ReplayType();                          // slot 37 (+0x94; 3 = no ghost link) = GetOnlineGameModeType
-    virtual void IsTurnBased(); virtual void IsCooperative(); virtual void IsCrashBattle();
-    virtual bool ShowsReplayWorld();                    // slot 41 (+0xA4) = IsCrashIntroPlaying
-    virtual void UseCrashBattleScoring(); virtual void GetBoostEarnScale(); virtual void IsRoadRage(); virtual void IsCrashType();
-    virtual bool CanRestart();                          // slot 46 (+0xB8)
-    virtual void DisplayDollarValuesAboveTraffic(); virtual void DoAfterTouchNotSlowMo(); virtual void SetGameModeStatusMessageDelivered(); virtual void SetGameModeStatusMessageArrived();
-    virtual void LeaveLobby(); virtual void AllowRestartButton(); virtual void CanEndEarly(); virtual void SetFirstResultsPageContinuePressed();
-    virtual void SetSecondResultsPageContinuePressed();
-    virtual bool IsPaused(int player);                  // slot 56 (+0xE0) = IsUsingTakedownCamera
-};
-
-// The common base of the race stages.
-class CTaskLink : public CStageBase                     // slots 0, 2, 3 and 4 and the data: app/stagebase.h
-{
-public:
-    // slot 1, 0x00017450 (base, game/gameobj.cpp): starts the race the task was set up for. Must stay
-    // virtual, although no vtable holds it: the overrides call it qualified (`CTaskLink::Start()`).
-    virtual bool Start();
-    virtual bool IsFinished();                          // slot 5, 0x0001A8B0 (base): not a question; it starts the replay and sets g_replayRunning
-    virtual int  GetLapCount();                         // slot 6, 0x0001A8D0 (base)
-    virtual void StartReplay() = 0;                           // slot 7 (NullFunction 0x20CD0 in most)
+    virtual bool StartReplay();                         // slot 5, 0x0001A8B0: starts the mode's replay and sets g_replayRunning; false = there is none
+    virtual int  GetNumLaps();                          // slot 6, 0x0001A8D0: of the event
+    virtual void Destruct() = 0;                        // slot 7 (NullFunction 0x20CD0 in most)
 };
 
 // 0x3A9ACC: the single-player race.
-class CB3OnePlayerStage : public CTaskLink
+class CB3OnePlayerStage : public CRaceStage
 {
 public:
-    virtual void Reset();                               // 0x00019FE0
-    virtual bool Start();                               // 0x0001A000
+    virtual void Construct();                           // 0x00019FE0
+    virtual bool Prepare();                             // 0x0001A000
     virtual void Update();                              // 0x0001A130
     virtual void Render();                              // 0x0001A6A0
-    virtual void Stop();                                // 0x0001A830
-    virtual void StartReplay() {}                             // NullFunction (0x20CD0)
+    virtual void Release();                             // 0x0001A830
+    virtual void Destruct() {}                          // NullFunction (0x20CD0)
 };
 
 // 0x3A9E5C: the online race (net session 0x572980).
-class CB3OnlineStage : public CTaskLink
+class CB3OnlineStage : public CRaceStage
 {
 public:
-    virtual void Reset();                               // 0x0001A910
-    virtual bool Start();                               // 0x0001A930
+    virtual void Construct();                           // 0x0001A910
+    virtual bool Prepare();                             // 0x0001A930
     virtual void Update();                              // 0x0001AC30
     virtual void Render();                              // 0x0001AD00
-    virtual void Stop();                                // 0x0001ADF0
-    virtual int  GetLapCount();                         // 0x0001AF30 (oneplayerstage.cpp; returns m_lapCount)
-    virtual void StartReplay();                               // 0x0001AF20
+    virtual void Release();                             // 0x0001ADF0
+    virtual int  GetNumLaps();                          // 0x0001AF30 (oneplayerstage.cpp; returns m_lapCount)
+    virtual void Destruct();                            // 0x0001AF20
 
     char  pad1c4[4];
-    int   m_1c8;                                        // +0x1C8 cleared by Start
+    int   m_1c8;                                        // +0x1C8 cleared by Prepare
     int   m_lapCount;                                   // +0x1CC
-    int   step;                                         // +0x1D0 start-up step (1..0x19)
+    int   step;                                         // +0x1D0 step of Start; 0x17 running, 0x18 stopped, 0x19 after StartReplay
 };
 
 // 0x3A939C: the two-player split-screen race.
-class CB3TwoPlayerSplitScreenStage : public CTaskLink
+class CB3TwoPlayerSplitScreenStage : public CRaceStage
 {
 public:
-    virtual void Reset();                               // 0x00020970
-    virtual bool Start();                               // 0x000209A0
+    virtual void Construct();                           // 0x00020970
+    virtual bool Prepare();                             // 0x000209A0
     virtual void Update();                              // 0x00020AC0
     virtual void Render();                              // 0x00020B30
-    virtual void Stop();                                // 0x00020C70
-    virtual void StartReplay() {}                             // NullFunction (0x20CD0)
+    virtual void Release();                             // 0x00020C70
+    virtual void Destruct() {}                          // NullFunction (0x20CD0)
 
     char  pad1c4[0x1C8 - 0x1C4];
     int   m_1c8;                                        // +0x1C8

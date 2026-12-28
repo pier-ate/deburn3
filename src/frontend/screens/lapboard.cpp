@@ -229,7 +229,8 @@ void CB3RaceResultsPage::Update()
 
 // FUNCTION: 0x00088cf0 ?AddRow@CB3RaceResultsPage@@UAEXH@Z
 // Takes in a change of the board (StoreRow), re-sorts the eight records and
-// lays the four columns of the board out: names, two times (or --) and the scores.
+// lays the four columns of the board out: name ("Pending" until the player's result is in), best lap, total time
+// ("Timed Out" without one) and takedowns.
 void CB3RaceResultsPage::AddRow(int arg)
 {
     ((CB3OnlineCrashResultsPage *)this)->StoreRow(arg);

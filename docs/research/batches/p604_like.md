@@ -4,7 +4,7 @@ va | size | status | attempts | note
 0x1BE9B0 | 0xa7 | NONMATCHING | 1 | inline both search loops (no FirstLiveMsg helper): worse (67 insns vs 61); reverted. Original keeps slot base lea after the count test; ours hoists lea into EDI.
 0xFE170 | 0x69 | NONMATCHING | 1 | pure regalloc (player ESI/EDI swap); `off + g_snapshotInData` operand order: no change; reverted.
 0xFE520 | - | NONMATCHING | 4 | operand-only (22 rows: loop base slot+0x14 vs orig slot+0x16). Finding: the base is the address of the 3rd store in SOURCE order (m_14 3rd -> +0x14; m_15 3rd -> +0x15; m_16 3rd -> +0x16, which gave 3 operand rows) but then emission order follows source (16,14,15,17) so 3 rows remain. Pointer form b=&m_16 gives base +0x15. Left at the original order (22 rows). Hint for next attempt: need 3rd store at +0x16 yet emitted order 14,15,16,17.
-0x2D5B0 | - | NONMATCHING | 0 | looked: orig keeps `add ecx,8` explicit (current is CLink*, setup = current+8 not folded); no cheap source form found.
+0x2D5B0 | - | NONMATCHING | 0 | looked: orig keeps `add ecx,8` explicit (current is CStageBase*, setup = current+8 not folded); no cheap source form found.
 0x1B2B0 | - | NONMATCHING | 0 | zero register (orig re-zeroes EAX/ECX after rep stosd, ours holds EBX); earlier note stands.
 0x1C8C10 | - | NONMATCHING | 0 | 2 moved rows (`add esp,0x38` position); earlier note stands.
 0x137D90 | - | NONMATCHING | 0 | 1 operand row: orig null-voice exit jumps to a separate final epilogue (je 0x137e18), ours tail-merges onto the Stop path's epilogue; earlier note lists forms tried.

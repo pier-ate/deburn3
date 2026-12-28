@@ -6,7 +6,7 @@
 // front-end loader is the current task, picks the menu state to start in.
 void CB3MenuFlowFSM::EnterFromGame()
 {
-    if (g_game.current == (CLink *)&g_frontEnd)
+    if (g_game.current == (CStageBase *)&g_frontEnd)
         return;
 
     if (g_noFrontEndReturn) {

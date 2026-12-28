@@ -327,7 +327,7 @@ static __forceinline int TextLen(const unsigned short *s)
 // FUNCTION: 0x000ef600
 // Shows `value` in row `item`, at the column `x`: the value box (m_boxes), then by type the text (1/2 a fixed string,
 // 3 from a string table, 4 from a table of text ids, 5 a number, 6 0 = Yes / 1 = No), or the bar and its level
-// (m_values, m_levels; 7 volume 0..20, 8 balance -9..). A long text is cut with an ellipsis in the item's buffer at +4.
+// (m_values, m_levels; 7 volume 0..20, 8 balance -9..). A long text is cut with an ellipsis in the item's `shortened`.
 // The constants must be named here, at least six of them, and the pairs of the sprite calls must be shared as they are.
 void CB3VOptionsSelectComponent::SetItem(int item, int value, float x)
 {
@@ -686,8 +686,8 @@ static __forceinline void OptionsMoveCue()
 // FUNCTION: 0x000eff90 ?UpdateFrame@CB3VOptionsSelectComponent@@
 // Slot 0, the per-frame update: phase 2 slides the labels in (staggered) and the
 // value column from the right; phases 3/4 slide out (3 keeps the selected label and fades it); phase 5
-// redraws the old and new selection when it changes, then runs the label flash (+0xE0) and the arrow bob
-// (+0xE8/+0xEC).
+// redraws the old and new selection when it changes, then runs the label's flash (m_flashTime) and the arrows'
+// movement (m_arrowTime, m_arrowDirection).
 // `tmp` must be one variable for the function; Items()[sel] must be read at every use; the order of the cases must stay.
 void CB3VOptionsSelectComponent::UpdateFrame(int arg)
 {

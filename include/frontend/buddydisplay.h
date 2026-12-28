@@ -34,7 +34,7 @@ public:
     bool UpdateCursor();                  // 0xBC2F0 (this=EAX): list navigation by the menu pad
     void RefreshPage(bool keepCursor);   // 0xBBB90 (this=EDI, ret 4; the flag is read as a byte, `mov al,[ebp+8]`)
 
-    int           m_numOffline;             // +0x0C number of buddies online at the last refresh
+    int           m_numOffline;             // +0x0C number of friends OFFLINE at the last refresh
     bool          m_hadMsg;             // +0x10 a buddy had a message at the last poll
     char          m_pad11[0x18 - 0x11];
     CFeGrid       m_table;              // +0x18
@@ -44,13 +44,14 @@ public:
     SBuddyRowSlot m_rows[9];            // +0x110
     SBuddyIcon    m_icons[9];           // +0x2C0 first icon of each row
     SBuddyIcon    m_icons2[9];          // +0x500 second icon of each row
-    CFeStyledCell m_states[9];           // +0x740
-    CFeStyledCell m_names[9];          // +0xA10
+    // The names of these two are crossed.
+    CFeStyledCell m_states[9];           // +0x740 the column with what the friend does
+    CFeStyledCell m_names[9];          // +0xA10 the column with the friend's name
     char          m_padCE0[0xD80 - 0xCE0];
     CFeStyledCell m_titles[2];          // +0xD80 the headings of the two text columns
-    unsigned short *m_stateText[9];         // +0xE20 display name buffers
-    unsigned short *m_nameText[9];         // +0xE44 roster name buffers
-    unsigned short *m_textEnd;              // +0xE68 end of the name buffers
+    unsigned short *m_stateText[9];         // +0xE20 text of m_states (what the friend does)
+    unsigned short *m_nameText[9];         // +0xE44 text of m_names (the friend's name)
+    unsigned short *m_textEnd;              // +0xE68 end of these buffers
     CFeSpriteDef *m_tableSprite;               // +0xE6C on layer m_layer + 2
     CFeSpriteDef *m_panel;                // +0xE70 on layer m_layer
     CFeSpriteDef *m_root;               // +0xE74 root node

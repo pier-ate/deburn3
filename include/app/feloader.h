@@ -7,12 +7,12 @@
 
 struct CB3FrontEnd : CStageBase         // slots 5 and 6: the base's
 {
-    virtual void Reset();               // slot 0, 0x14760
-    virtual bool Start();               // slot 1, 0x14860: the front-end load steps
-    virtual void Update();              // slot 2, 0x14C80: per-frame movie/audio keep-alive
+    virtual void Construct();           // slot 0, 0x14760
+    virtual bool Prepare();             // slot 1, 0x14860: the front-end load steps
+    virtual void Update();              // slot 2, 0x14C80: runs the open movie and its sound
     virtual void Render();              // slot 3, 0x14D20: clears the screen; the lobby's 3D pass on the car-pick screens
-    virtual void Stop();                // slot 4, 0x14D80: leaves the front end
-    virtual void StartReplay();               // slot 7, 0x15500: stores 0x19 at +0x238
+    virtual void Release();             // slot 4, 0x14D80: leaves the front end
+    virtual void Destruct();            // slot 7, 0x15500: stores 0x19 at +0x238
     bool LoadMovie();                   // 0x14FB0 (this on the stack)
     bool StreamReady();                 // 0x151D0 (this ESI)
     void CloseMovie();                  // 0x154A0
@@ -23,10 +23,10 @@ struct CB3FrontEnd : CStageBase         // slots 5 and 6: the base's
     char pad230[2];
     bool m_worldMapMoving;                         // +0x232 (0x004D423A) the movie's CXmvMovie::m_62; the world map sets it while its pictures move
     char pad233;
-    bool m_profileResetPending;         // +0x234 (0x004D423C) the profile was reset: the menus go straight to making a new one
+    bool m_profileResetPending;         // +0x234 (0x004D423C) no profile has been loaded or made yet: the main menu goes back to the search for a saved game
     bool m_saveFromStart;               // +0x235 (0x004D423D) the autosave was left from its first step
     char pad236[0x238 - 0x236];
-    int  m_loadState;                   // +0x238 step of Start and Stop
+    int  m_loadState;                   // +0x238 step of Prepare and Release
     int  m_movieState;                  // +0x23C (0x004D4244) step of the movie; 0x18: closed
     int  m_movieNumber;                 // +0x240 (0x004D4248) which movie
     char pad244[0x260 - 0x244];

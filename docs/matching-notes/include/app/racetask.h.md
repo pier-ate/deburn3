@@ -6,7 +6,7 @@ How this file was matched, copied from its comments by tools/matchnotes.py. A re
 
 slot 1, 0x00017450 (base, game/gameobj.cpp): starts the race the task was set up for. In no
 vtable of the image (esc56 dead base-class virtual): the five overrides call it qualified
-(`CTaskLink::Start()`), which is what keeps its `this` in ECX in the whole-program link (esc681).
+(`CStageBase::Prepare()`), which is what keeps its `this` in ECX in the whole-program link (esc681).
 
 b7x: the two views' cameras are places in the graphics manager, not objects of their own
 

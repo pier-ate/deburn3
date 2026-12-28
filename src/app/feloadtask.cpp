@@ -137,7 +137,7 @@ void FixupTextureTable(CPackedTable *table)
 }
 
 // FUNCTION: 0x00014760
-void CB3FrontEnd::Reset()
+void CB3FrontEnd::Construct()
 {
     SFeLoaderData *d = (SFeLoaderData *)this;
     static bool s_gainRegistered;       // 0x004A1C7B
@@ -185,7 +185,7 @@ extern int g_language;                      // 0x0045B9BC
 bool PlayerListChangedCallback(void *unused, CNetSession *session);   // 0x000FD710 (cdecl lobby callback)
 bool NotifyLobbyEvent(int value, CNetSession *session); // 0x000FD720
 
-// CMusicPlayer::SetMode (audio/musicplayer.h) once more for Start alone. ONLY-MATCHING: it must read m_mode through a
+// CMusicPlayer::SetMode (audio/musicplayer.h) once more for Prepare alone. ONLY-MATCHING: it must read m_mode through a
 // plain reference, not the header's volatile one.
 static __forceinline void MusicSetModeFwd(CMusicPlayer &m, int mode)
 {
@@ -248,19 +248,19 @@ static __forceinline void MusicSetModeFwd(CMusicPlayer &m, int mode)
     }
 }
 
-// FUNCTION: 0x00014860 ?Start@CB3FrontEnd@@
-// Front-end loader start (virtual slot 1): status table mode 0, stop the sounds, then the steps
-// (+0x238) 1..0xC: the buffers for Data/Frontend.txd and Data/stagehed.bin, the environment,
-// the bloom, the music player and the SFX banks; then the online lobby hookup, the menu flow's first
-// state, the race task start and the view. Returns true when the front end can run.
-bool CB3FrontEnd::Start()
+// FUNCTION: 0x00014860 ?Prepare@CB3FrontEnd@@
+// Loads the menus, called every frame until it returns true. The steps (m_step) fall through one another: memory plan 0 and
+// silence (1), the memory for movies (2), the menu textures (3, 4), the stage headers (5, 6), light and bloom (7, 8), the music
+// player (9, 10) and the sound effects (11). When all are done it listens to the online lobby again if there is a connection,
+// and sets the menu flow to its first state.
+bool CB3FrontEnd::Prepare()
 {
     SFeLoaderData *d = (SFeLoaderData *)this;
     if (g_feFade.m_carSlotsWait)
         return false;
     int &state = d->m_step;
     switch (state) {
-    case 0x18:                          // left by Stop (0x14D80): begin again
+    case 0x18:                          // left by Release (0x14D80): begin again
     case 1:
         if (!g_memoryManager.SetMode(0))
             return false;
@@ -330,7 +330,7 @@ bool CB3FrontEnd::Start()
     if (g_netSession.m_state0 == 0x17)
         g_netSession.ClearAllPlayers();
     ((CStateMachine *)&g_menuFlow)->SetState(*(CgsID *)d->m_menuState, 0);
-    ((CTaskLink *)this)->CTaskLink::Start();
+    CStageBase::Prepare();
     g_frameTimerMode = 1;
     g_frameSaverOn = false;
     if (!g_rsQueuedTab[0x7F]) {
@@ -345,8 +345,9 @@ bool CB3FrontEnd::Start()
 }
 
 // FUNCTION: 0x00014c80 ?Update@CB3FrontEnd@@
-// Runs the movie on the screen and fades out its sound once it is over. The mode and the owner must be read twice, for
-// the test and for the call.
+// While a movie is open (MOVIESTATE_DONE is the end of the opening steps, not of the movie): shows its next picture and starts
+// its sound if that does not play yet. The last argument of PlayStream makes it repeat, as
+// the sound of the main menu does. The mode and the owner must be read twice, for the test and for the call.
 void CB3FrontEnd::Update()
 {
     SFeLoaderData *d = (SFeLoaderData *)this;
@@ -370,6 +371,7 @@ void CB3FrontEnd::Update()
 }
 
 // FUNCTION: 0x00014d20 ?Render@CB3FrontEnd@@
+// Clears the screen and draws the 3D car on the four screens that show one. The menus' own pictures are drawn elsewhere.
 void CB3FrontEnd::Render()
 {
     D3DDevice_Clear(0, NULL, 0xF3, 0, 1.0f, 0);
@@ -381,11 +383,9 @@ void CB3FrontEnd::Render()
 }
 
 // FUNCTION: 0x00014d80
-// Leaving the front end: stops the movie and its soundtrack, gives back the three buffers
-// (+0x25C, Frontend.txd +0x1C8, stagehed.bin +0x1CC), releases the stream buffer and the lobby, resets the
-// lighting and the bloom, stops the owner and the mode, puts the music player back to mode 0
-// and clears the menu-selection block.
-void CB3FrontEnd::Stop()
+// Leaving the menus: stops the movie and its sound, gives back the memory for movies, menu textures and stage headers, lets go
+// of the lobby, resets lighting and bloom, stops the music, and clears the points of the series and the awards to show.
+void CB3FrontEnd::Release()
 {
     SFeLoaderData *d = (SFeLoaderData *)this;
     CloseMovie();
@@ -409,12 +409,11 @@ void CB3FrontEnd::Stop()
         g_rsCount++;
     }
     g_rsValueTab[0x7F] = 0x80000001;
-    CTaskLink *task = (CTaskLink *)this;
-    task->reset = true;
-    if (task->owner)
-        task->owner->Release();
-    if (task->mode)
-        task->mode->Stop();
+    reset = true;
+    if (owner)
+        owner->Release();
+    if (mode)
+        mode->Release();
     g_memoryManager.m_modeHold = 2;
     if (g_musicPlayer.m_djMenuMode) {
         g_musicPlayer.m_djDone = false;
@@ -429,9 +428,10 @@ void CB3FrontEnd::Stop()
 }
 
 // FUNCTION: 0x00014fb0 ?LoadMovie@CB3FrontEnd@@
-// Opens the soundtrack of the current movie (voice or stream) and sets its volume from the music
-// and sfx percentages. Returns false only when the engine refuses to open it. Each of the four calls must keep its own
-// `if (!..) return false`.
+// Opens the sound of the current movie, called until it returns true. The main menu's (id 0x22) is a file of its own played by a
+// voice, the others are entries of ovid\movie.xwb, id 0x24 has none. Its volume is the louder of the player's settings for
+// music and sound effects, for most movies times 0.7. No movie has flag 2, so the first half of the branch on it never runs.
+// Each of the four calls must keep its own `if (!..) return false`.
 bool CB3FrontEnd::LoadMovie()
 {
     CONV_STACK_THIS();
@@ -505,8 +505,8 @@ static __forceinline void FeBufInit(CFeStreamBuffer *b, unsigned base, int size)
 }
 
 // FUNCTION: 0x000151d0 ?StreamReady@CB3FrontEnd@@
-// Once the loader is closed (0x18) sets up its packet buffer, then opens the current movie's file
-// (one step per call); true when the open succeeded or has nothing to do.
+// Opens the file of the movie m_movieIndex, called until it returns true: takes the movie memory as an empty buffer, then tries
+// to open the file. True at once if a movie is open already. The first ten names get a 30 (Titles30.xmv).
 bool CB3FrontEnd::StreamReady()
 {
     SFeLoaderData *d = (SFeLoaderData *)this;
@@ -541,8 +541,8 @@ bool CB3FrontEnd::StreamReady()
     return true;
 }
 
-// Fades a stream voice out (state 5, RenderWare stream state 1) unless it is already stopping, releases it
-// to the voice pool and forgets it. __forceinline must stay.
+// Stops a stream voice (state 5) unless it is stopping already, gives it back to the voice pool and forgets it.
+// __forceinline must stay.
 static __forceinline void FeReleaseVoice(CStreamVoice *&slot)
 {
     CStreamVoice *v = slot;
@@ -559,8 +559,7 @@ static __forceinline void FeReleaseVoice(CStreamVoice *&slot)
 }
 
 // FUNCTION: 0x000152e0
-// Stops the movie's soundtrack: the stream (+0x254) is closed and handed back to the engine's stream pool and the
-// music player goes back to mode 1; the voice (+0x258) is faded out and released to the voice pool.
+// Stops the movie's sound and gives its stream or voice back; after a stream the music player goes on with the menu music (mode 1).
 void CB3FrontEnd::StopMovie()
 {
     CONV_STACK_THIS();
@@ -575,6 +574,7 @@ void CB3FrontEnd::StopMovie()
 }
 
 // FUNCTION: 0x000154a0
+// Ends the movie's picture and waits until the decoder has let go of it.
 void CB3FrontEnd::CloseMovie()
 {
     SFeLoaderData *d = (SFeLoaderData *)this;
@@ -592,7 +592,7 @@ void CB3FrontEnd::CloseMovie()
 
 // FUNCTION: 0x00015500
 // Puts the loader into the step 0x19; what that means is not known.
-void CB3FrontEnd::StartReplay()
+void CB3FrontEnd::Destruct()
 {
     ((SFeLoaderData *)this)->m_step = 0x19;
 }

@@ -20,8 +20,8 @@ struct CVehicleSoundBanks
     char m_pad[0x1150 - 0xC68];
 };
 
-// +0x1150: the world's sounds, audio/trackaudio.h's CTrackAudio (0x0040F270). +0x1A90: traffic and ambient sounds,
-// audio/trafficaudio.h's CAmbientSlots.
+// CAudioGame's two parts at these offsets under names of their own: 0x1150 is the sounds of the world, CTrackAudio of
+// audio/trackaudio.h (0x0040F270); 0x1A90 the traffic and ambient sounds, CAmbientSlots of audio/trafficaudio.h.
 struct CAudioGame1150
 {
     void Init();                        // 0x0014B3D0 (this=ESI)

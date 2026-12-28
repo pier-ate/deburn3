@@ -49,13 +49,6 @@ const float krRowRevealSeconds = 0.25f;
 // Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
 inline float UnplacedConstants193(float r) { return r * krPopupWidth; }
 
-// Slot 38 of the session's mode object (g_session + 0x1B8) read as a bool; the 38 dummies place it.
-struct CModeBoolView38
-{
-    virtual void Construct(); virtual void Prepare(); virtual void Update(); virtual void UpdateCameras(); virtual void Release(); virtual void Destruct(); virtual void StartLoadingTrack(); virtual void OnQuit(); virtual void HasStageFinished(); virtual void StartReplay(); virtual void GetHUDType(); virtual void GetRacePositionType(); virtual void GetResultsPageType(); virtual void GetTitleType(); virtual void GetAIMode(); virtual void GetCheckpointMarkerFlags(); virtual void GetScoreModeFlags(); virtual void GetResultsPageString(); virtual void OnCrashStart(); virtual void OnPreCrashReset(); virtual void OnPostCrashReset(); virtual void OnNonFatalCollision(); virtual void OnPropHit(); virtual void OnTakedown(); virtual void OnBoostStart(); virtual void OnRaceCarCollision(); virtual void OnRaceCarStartNewLap(); virtual void OnWorldPrepared(); virtual void UpdateLoading(); virtual void OnPlayerCarDeath(); virtual void OnNetworkCarDeath(); virtual void OnRaceCarFinished(); virtual void OnGameOwnerChanged(); virtual void ClearUpCrash(); virtual void PlayerCarShouldResetAtFrontOfPack(); virtual void CarsBecomeFragileAfterBeingSlammed(); virtual void GetOfflineGameModeType(); virtual void GetOnlineGameModeType();
-    virtual bool IsTurnBased();
-};
-
 // Restarts the full-screen fader in `style` on its two layers. The layers must be read from g_widgetMgr.m_background, not
 // through `w`.
 static __forceinline int FeFaderBegin(CB3BackgroundComponent *w, char style)
@@ -124,11 +117,11 @@ bool __stdcall PrepareCrashAftermathPage(void *screen)
     g_widgetMgr.m_promptBar.Refresh();
 
     int textOffset;
-    CModeBoolView38 *mode;
-    bool hasMode = false;
-    if (g_session && (mode = (CModeBoolView38 *)g_session->m_mode) != 0)
-        hasMode = mode->IsTurnBased();
-    if (hasMode)
+    CB3StageLogic *mode;
+    bool turnBased = false;
+    if (g_session && (mode = g_session->m_mode) != 0)
+        turnBased = mode->IsTurnBased();
+    if (turnBased)
         textOffset = g_turnBasedChallenge.m_race;
     else
         textOffset = 0;
@@ -175,7 +168,7 @@ bool FlowsPaused();                     // 0x167DC0
 struct CB3EffectsManager;
 extern CB3EffectsManager g_effectsManager;                  // 0x005A9A00 (its head is a timer: value, limit, state)
 struct SModeTimer { float value; float limit; int state; };
-#define g_localCrashPickups IN_OBJECT(g_world, 0x12cf34, unsigned char *)  // 0x0073B934 racer 0's takedown flags (g_raceState.racerPool[0] + 0x1764); racer 1's at +0x27E0
+#define g_localCrashPickups IN_OBJECT(g_world, 0x12cf34, unsigned char *)  // 0x0073B934 racer 0's crash pickups (g_raceState.racerPool[0] + 0x1764); racer 1's at +0x27E0
 
 // FUNCTION: 0x00072cc0 ?Update@CB3CrashAftermathPage@@UAEXXZ
 // Per-frame update of the results screen: a pad press skips ahead to the last rows; while waiting it
@@ -361,7 +354,7 @@ void CB3CrashAftermathPage::QueueRows()
         Value(this)[queue->count] = 0;
         queue->count++;
     }
-    CLink *session = (CLink *)g_session;
+    CStageBase *session = (CStageBase *)g_session;
     if (queue->splitScreen) {
         if (session->mode->IsCrashBattle()) {
             QueueTwoPlayerRows(anyFlag8);
@@ -450,7 +443,8 @@ static __forceinline unsigned char RacerFlags(int i)
     return g_raceState.racerPool[i].progress.finalScore.crashPickups;
 }
 
-// The row a player's takedown flags select (4..6, or 9 for none); `m` = the breaker state flag.
+// What a player's crash pickups do to the total: 4 = half, 5 = twice, 6 = four times, 9 = nothing. In a game of two
+// against each other (`m`) the pickups `c` of the other player count too.
 static __forceinline int PickRow(unsigned char a, unsigned char c, bool m)
 {
     if (a & 1)
@@ -499,8 +493,9 @@ static __forceinline void SetRowAll(void *s, unsigned char a, int start, int kin
 }
 
 // FUNCTION: 0x00073490 ?QueueMultiplierRows@CB3CrashAftermathPage@@QAEX_N@Z
-// Queues the takedown rows (flags 1/2/4 of each player's racer, swapped when `flag`), then the rows
-// that name the winning combinations (kinds 0xB, 3, 0xC, 0xD).
+// The name misleads: queues a row for each crash pickup a player collected (twice, four times, half), then the rows of
+// the multiplier that comes out of them (kinds 0xB, 0xC, 3, 0xD). With `flag` (a score stealer was picked up) the two
+// players change places.
 // The equal SetRowArg calls in both arms of the split-screen test must stay.
 void CB3CrashAftermathPage::QueueMultiplierRows(bool flag)
 {
@@ -589,7 +584,7 @@ void CB3CrashAftermathPage::QueueMultiplierRows(bool flag)
         }
         rb = RowArg(PickRow((&g_localCrashPickups)[idxB * 0x27e0], (&g_localCrashPickups)[idxA * 0x27e0], m));
     }
-    CB3StageLogic *mode = ((CLink *)g_session)->mode;     // must be read before the split-screen test (0x737A7)
+    CB3StageLogic *mode = ((CStageBase *)g_session)->mode;     // must be read before the split-screen test (0x737A7)
     if (q->splitScreen && mode->IsCooperative()) {
         Kind(this)[q->count] = 0xB;
         if (ra == 0 && rb == 0) {

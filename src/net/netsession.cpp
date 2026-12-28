@@ -119,8 +119,7 @@ static struct SNetSessionInit
 } s_netSessionInit;
 #endif
 
-// Virtual slots reached through the vtable (the lobby's slot 19 and the screen listener's slot 32).
-// (views of the vtable layout only: never constructed, so no vtable is emitted).
+// The lobby's virtual slot 19 (a view of the vtable's layout only: never constructed, so no vtable is emitted).
 typedef bool (*LobbyPlayerCb)(const char *, int, bool, int, int, unsigned, const char *, bool, CNetSession *);
 struct SLobbySlot19View
 {
@@ -129,17 +128,6 @@ struct SLobbySlot19View
     virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
     virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18();
     virtual void Start(int a, int b, int c, int maxPlayers, LobbyPlayerCb cb, CNetSession *session);
-};
-struct SListenerSlot32View
-{
-    virtual void s00(); virtual void s01(); virtual void s02(); virtual void s03(); virtual void s04();
-    virtual void s05(); virtual void s06(); virtual void s07(); virtual void s08(); virtual void s09();
-    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
-    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
-    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
-    virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28(); virtual void s29();
-    virtual void s30(); virtual void s31();
-    virtual void HostChanged(int oldHost, int newHost);
 };
 
 class __single_inheritance Unk;
@@ -622,9 +610,9 @@ void CNetSession::SetNewHost(int newHostId)
     m_hostPlayerId = newHostId;
     char *screen = g_activeScreen;                      // 0x4D5370, also named g_session (CSnapSession *)
     if (screen) {                                       // (reloaded after the host-id store: escaped in the driver)
-        void *listener = ((CStageBase *)screen)->mode;
-        if (listener)
-            ((SListenerSlot32View *)listener)->HostChanged(oldHostId, newHostId);
+        CB3StageLogic *mode = ((CStageBase *)screen)->mode;
+        if (mode)
+            mode->OnGameOwnerChanged(oldHostId, newHostId);
     }
     if ((lobby->AmIInGame() || g_onlineStage) && IsSessionHost(lobby))
         ((CNetMsgPairTable *)(base + 0x30D90))->RegisterAll();

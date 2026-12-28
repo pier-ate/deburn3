@@ -1,6 +1,7 @@
 // The developers' car viewer (CCarViewer, vtable 0x3A9154, g_game+0x2D0F0; src/app/carviewer.cpp): one car on an empty stage, with a camera
-// that the pad turns round it. The menus of the retail game never start it; SetupTracker (game/eventrequest.h) would.
-// Also the viewer's reads of the pad (0x11FB0-0x126A0). "OnlinePad" is a misnomer too: they read the active player's pad, an
+// that the pad turns round it (what each button does: CCarViewer::Update). The menus of the retail game never start
+// it; SetupTracker (game/eventrequest.h) would.
+// Also the viewer's reads of the pad (0x11FB0-0x126A0). "OnlinePad" is a misnomer: they read the active player's pad, an
 // entry of g_onlinePlayers, which is the array of all CPads (0x188 bytes each).
 #ifndef APP_CARVIEWER_H
 #define APP_CARVIEWER_H
@@ -15,18 +16,18 @@ struct SCarDamage;
 class CCarViewer : public CStageBase
 {
 public:
-    virtual void Reset();               // 0x00012760
-    virtual bool Start();
+    virtual void Construct();               // 0x00012760
+    virtual bool Prepare();
     virtual void Update();
     virtual void Render();
-    virtual void Stop();                // 0x00013AD0
+    virtual void Release();                // 0x00013AD0
 
     void UpdateMovingParts(SCarDefinition *car, SCarDamage *damage);    // 0x00012930 (this=ESI, car=EAX, damage on the stack, ret 4)
 
     char     pad1c4[0x1D0 - 0x1C4];
     CGtCamera m_camera;                  // +0x1D0 (g_game+0x2D2C0); m_40 = the view camera
     char     pad_sub[0x74 - sizeof(CGtCamera)];
-    int      m_step;                    // +0x244 start-up step (1 after Reset, 0x18 after Stop)
+    int      m_step;                    // +0x244 start-up step (1 after Construct, 0x18 after Release)
 };
 
 extern int g_bootKeepView;              // 0x004A1C70 (non-zero keeps the camera preset)

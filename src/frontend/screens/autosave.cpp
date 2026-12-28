@@ -123,9 +123,11 @@ static inline void AutosaveBackToAsk(CB3AutoSavePage *s)
 }
 
 // FUNCTION: 0x0006fda0 ?Update@CB3AutoSavePage@@
-// Per-frame update while the screen is shown (phase 5): step 0x10 (device not ready) waits for the save
-// device, then starts the save flows; otherwise the message box's result (0..3) drives the steps, and the
-// timed steps (0/8: leave after 3 s in an online game, 6: count, 7: 1 s then step 8) run. The body is at the
+// Per-frame update while the screen is shown (phase 5): the message box's answer (0 YES, 1 NO, 2 CONTINUE, 3 RETRY)
+// moves the screen on, and some steps run by time. The steps: 0 "Would you like to save your profile?", 1 go on without
+// autosave?, 2 and 3 the save device is looked at, 6 saving, 7 saved but the message stays for krSavedMessageSeconds,
+// 8 "Autosave successful", 9 failed (CONTINUE asks again, RETRY starts over), 0x10 waits until the save device is free.
+// In the online menus steps 0 and 8 leave by themselves after krLeaveDelaySeconds. The body is at the
 // end of the file; there the timer must be used as `view->m_timer`, and steps 1 and 3 must keep their equal arms.
 struct CAutosaveView
 {
@@ -137,8 +139,8 @@ struct CAutosaveView
 extern CStateMachine g_memCardSlave;  // 0x003F9A30 (vtable 0x3AAE00)
 
 // FUNCTION: 0x00070400 ?OnSaveEvent@CB3AutoSavePage@@QAEXH@Z
-// Key handler of the save-confirm screen (this+4 = its step: 2 asks, 3 saves, 6 reports): moves the screen
-// to the next step and rebuilds the help/message widgets for it.
+// An event of the save system (`key`). While the save device is looked at (steps 2 and 3), 0x38 starts the save; during
+// the save (step 6), 0x35 = done and 0x34 = failed. The messages on the screen are made anew for the next step.
 void CB3AutoSavePage::OnSaveEvent(int key)
 {
     int *step = &m_state;

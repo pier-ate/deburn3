@@ -151,7 +151,7 @@ racer table `0x73A1A8`, racer objects `0x73A1D0` stride `0x27E0`, progress sub-o
   `MaxInt` conflict with core `Min`/`Max` (forced inlining, operand order; rule 3).
 - `include/hud/racestate.h` (racers, player cars, splits) belongs to the race code.
 - `hudwidget.h` declares `g_currentMode`, `g_raceSub`, `g_game.IsShowingReplay()` (`0x17310`),
-  which are `g_game` members (`raceobj.h`'s `CLink` is really the polymorphic game mode with
+  which are `g_game` members (`raceobj.h`'s `CStageBase` is really the polymorphic game mode with
   `owner` at `+0x1BC`; `0x4D521C` is `g_game.sub+0xC`). The `current && current->owner == &sub` test
   inlined at `0x511F7` is `CB3Game::Is370`, so that function is probably a header inline.
 - Static widget instances (`0x3FD4F8`, `0x3FE648`, `0x3FE410`, `0x3FDD48`, `0x3FEE98`, `0x3FF304`) are

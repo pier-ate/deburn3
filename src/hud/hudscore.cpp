@@ -193,7 +193,7 @@ bool CB3HUDScore::Prepare(int anchor, int flags, int player, int mask)
     m_bonus = false;
     if (g_game.current && g_game.current->owner == reinterpret_cast<CTask *>(&g_game.series) && g_game.series.event)
         m_bonus = IsBonusEvent(g_game.series.event->id);
-    int laps = g_game.current->GetLapCount();   // must be called before the test of pointToPoint
+    int laps = g_game.current->GetNumLaps();   // must be called before the test of pointToPoint
     if (g_raceState.pointToPoint || laps <= 1)
         m_showFinalLap = false;
     m_scoreTimeLeft = -1.0f;
@@ -322,8 +322,11 @@ void FormatInt(const int *value, UTF16 *dst, const UTF16 *fmt);
 void FormatIntUnit(const int *value, UTF16 *dst, const UTF16 *fmt, const UTF16 **unit);
 
 // FUNCTION: 0x00057040 ?UpdateSmallMessage@@YGXPAVCB3HUDScore@@M@Z
-// Per-frame step of the message line under the race HUD: picks the message of the frame (gap to the next rival, rank reached,
-// boost low, bonus, distance to go, countdown), shows it and plays its sound.
+// Per-frame step of the message line under the race HUD. First it finds out which messages are due: the gap to the next rival at
+// a gate (gapMsg), how many takedowns the next medal or the win needs (splitMsg), heavy damage (heavyDamage), how to
+// boost (bonusMsg), in online road rage where the blue team is (frontMsg: all behind, rearMsg: all escaping, distMsg: miles to go,
+// lastMsg: one left), and online lost players and the way out to the lobby. The first due one in that order of the chain below is
+// shown, the network's before all others and the final lap after the damage; then its sound plays.
 // Must stay: `#pragma inline_depth(0)` around Post and Max only (the game calls these two), RaceLength in both arms of each
 // point-to-point test, and `entry` declared before `fresh`.
 void __stdcall UpdateSmallMessage(CB3HUDScore *widget, float dt)
@@ -479,7 +482,7 @@ void __stdcall UpdateSmallMessage(CB3HUDScore *widget, float dt)
     }
 afterRank:
 
-    if (!g_game.current || g_game.current != (CLink *)&g_game.crashSetup2P ||
+    if (!g_game.current || g_game.current != (CStageBase *)&g_game.crashSetup2P ||
         g_game.current->mode == &g_roadRage2PLogic) {
         bool low = widget->m_progress->carHealth < 0.1f;
         if (low != widget->m_messageShown[3]) {
@@ -594,7 +597,7 @@ afterRank:
             widget->m_finishCountdown = 20.0f;
         }
     }
-    int lapsLeft = g_game.current->GetLapCount();
+    int lapsLeft = g_game.current->GetNumLaps();
 
     if (allDone) {
         shown = BarText(0xC44);

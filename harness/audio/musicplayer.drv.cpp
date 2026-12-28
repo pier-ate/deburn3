@@ -20,9 +20,9 @@ char g_widgetMgrStorage[sizeof(CWidgetMgr)];
 CB3Game g_game;
 // PrepareStep (0x153BE0): the race mode compared against two mode objects, the random scale and two volume scales.
 #define g_currentTask IN_OBJECT(g_game, 0x2e1d0, void **)  // 0x004D5370
-extern "C" char g_specialStorage[sizeof(CLink)];    // 0x004D4798 g_special (CLink's virtuals stay undefined here)
-char g_specialStorage[sizeof(CLink)];
-#pragma comment(linker, "/alternatename:?g_special@@3VCLink@@A=_g_specialStorage")
+extern "C" char g_specialStorage[sizeof(CStageBase)];    // 0x004D4798 g_special (CStageBase's virtuals stay undefined here)
+char g_specialStorage[sizeof(CStageBase)];
+#pragma comment(linker, "/alternatename:?g_special@@3VCStageBase@@A=_g_specialStorage")
 float g_breakerRandScale;   // the two volume scales are g_sfxScaleA/B (0x3EC928/C), musicplayer.standins.cpp
 void *volatile harness_escape_153be0[] = {&g_currentTask, &g_breakerRandScale};
 

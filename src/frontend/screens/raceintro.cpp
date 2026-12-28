@@ -42,7 +42,7 @@ extern struct CFeHelpText g_feHelp;  // 0x0046889C
 // crash modes it is the name of the crash event (texts from 0x549).
 bool CB3ChallengeInfoPage::Open(bool canRestart, bool b)
 {
-    CLink *link = g_game.current;
+    CStageBase *link = g_game.current;
     int mode = link->mode->GetTitleType();
     SetCurrentScreen(this);
     m_waitForAccept = b;

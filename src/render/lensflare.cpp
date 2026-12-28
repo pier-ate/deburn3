@@ -1,5 +1,5 @@
-// The sun's lens flare, the light trails that particles leave behind (seen through the last camera positions), and the draw pass
-// of all effects of a view (CoronaFxDraw).
+// The sun's lens flare, the flying sparks (DrawLightTrails: drawn as lines, as seen through the last camera positions), and the
+// draw pass of all effects of a view (CoronaFxDraw).
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -36,8 +36,8 @@ const float krFlarePixelCentre = 0.53125f;                              // half 
 
 const float krLensDim = 50.0f / 255.0f * krUnitScale;                   // 0x004D93F8 0.196078 our reading of 0.196078; nothing reads it
 
-// The styles of the car light trails (read by CStreak::Init, streaks.cpp). The compiler does not fold a product with
-// krUnitScale, so everything behind the first one is filled at start-up (0x25EE20).
+// The types of particles: smoke, fire, dust, glass, debris (read by CStreak::Init; render/trails.h lists them). The
+// compiler does not fold a product with krUnitScale, so everything behind the first one is filled at start-up (0x25EE20).
 #include "render/trails.h"
 CStreakDef g_streakDefs[24] = {                                         // 0x004182A0
 #include "streakdefs.inc"
@@ -886,9 +886,9 @@ static __forceinline float PlayerFlashTime(int view)
 }
 
 // FUNCTION: 0x0017f7e0 CoronaFxDraw
-// Draws all effects of one view after CB3EffectsManager::Render: sparks (only in the crash state), the 24 car light streaks,
-// the shape particles, the particle trails, then full-screen tints: a short flash after the player's car started one, and blue
-// while g_aftermathTint is set.
+// Draws all effects of one view after CB3EffectsManager::Render: the small debris of a crash (only while the view's player is
+// crashing), the 24 types of smoke, fire, dust and glass, the glows of the lamps, the flying sparks, then full-screen tints: a
+// short flash after the player's car started one, and blue while g_aftermathTint is set.
 void __stdcall CoronaFxDraw(CB3EffectsManager *fx, int view)
 {
     CB3EffectsManager *f = fx;          // must stay: without the copy other functions change in the whole-program link

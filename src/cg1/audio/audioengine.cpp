@@ -1124,6 +1124,7 @@ bool CStreamVoice::OpenFile(const char *path, int b)
 }
 
 // FUNCTION: 0x001cb6c0
+// Opens the file and reads its beginning so that it can start at once: called every frame until it returns true.
 bool CFeStreamVoice::Open(const char *path, int a, int b, int c)
 {
     SStreamVoiceFile *v = (SStreamVoiceFile *)this;
@@ -1250,6 +1251,7 @@ void CChannelLevels::SetLevel(int channel, float level)
 }
 
 // FUNCTION: 0x001cba10
+// Starts the open stream, or lets a paused one go on. `flag`: it repeats.
 void PlayStream(CStreamVoice *voice, int unused, bool flag)
 {
     if (voice->state == 6) {
@@ -1264,6 +1266,7 @@ void PlayStream(CStreamVoice *voice, int unused, bool flag)
 }
 
 // FUNCTION: 0x001cba60
+// Sends the volume of each voice (its own times its group's) and of the whole stream to RenderWare Audio.
 void CStreamVoice::ApplyVolume()
 {
     if (RwStreamGetState(handle) == 6 || RwStreamGetState(handle) == 5) {
@@ -1340,6 +1343,7 @@ struct SStreamVoiceRaw
 };
 
 // FUNCTION: 0x001cbca0
+// How loud voice `a` (-1: every voice) is in the front, rear, centre and low-frequency loudspeakers.
 void CStreamVoice::SetMixLevels(int a, float b, float c, float d, float e)
 {
     SStreamVoiceRaw *v = (SStreamVoiceRaw *)this;

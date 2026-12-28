@@ -717,8 +717,8 @@ void __stdcall LightVolumeDrawInstancesLit(char count, const float *m, CLightVol
 
 // FUNCTION: 0x001ace00
 // The crash props (gm+0x5B): per light-volume type of the stream, the props still standing in the 17 linked
-// sections (state 2 = knocked loose, drawn as an object) and the loose ones. Skipped while the session's
-// mode object (slot 44) says so. numLinks, base, offs: the number of linked sections, the first one, the others from it.
+// sections (state 2 = knocked loose, drawn as an object) and the loose ones. None are drawn in
+// Road Rage. numLinks, base, offs: the number of linked sections, the first one, the others from it.
 void SCrashPropTable::Draw(char numLinks, short base, const signed char *offs)
 {
     CONV_ALIGN16_OBJ();

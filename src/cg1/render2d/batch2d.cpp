@@ -270,9 +270,11 @@ extern int g_2dModeTab3[];              // 0x004A1B34
 extern unsigned long       g_2dVSHandle;        // 0x004A1B94
 
 // FUNCTION: 0x001c6b30
-// Puts the device into the 2D library's state: the 2D vertex shader and no pixel shader, the index
-// buffer released, the shader constants uploaded, and the queued render states (blur slots 0xE, 0xF,
-// 0x12, 0x13, the mode's table values, ids 0x3B, 0x3C, the state-A/B tables, 0x40, 0x90, 0x93, 0x8F).
+// The name misleads, nothing is shown yet: puts the device into the 2D library's state. The 2D vertex shader and no
+// pixel shader, the index buffer released, the shader constants uploaded, then the queued states: texture stage 0xE, 0xF
+// and 0x12, 0x13 = diffuse colour and texture for colour and alpha; the blend factors, blend operation and colour mask
+// (0x3E, 0x3F, 0x4A, 0x43) of g_2dMode; 0x3B blending on; 0x3C alpha test off; texture wrapping (stage 0, 1) by g_2dStateA;
+// the filter (stage 3, 4) by g_2dStateB; 0x40 no z write; 0x90 no stencil; 0x93 no culling; 0x8F the z test by g_2dZTest.
 void Set2DRenderStates()
 {
     g_2dTexture = NULL;

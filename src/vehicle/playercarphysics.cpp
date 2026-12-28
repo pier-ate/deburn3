@@ -1,5 +1,6 @@
-// The player's car: the per-frame update (controls, tyres, body contact, landing, stuck and wreck checks) and the
-// collision response against other cars and the world.
+// The physics of a racer's car, a player's or an AI's: its set-up, the step while it is driven (StepPhysics: controls, tyres,
+// contact with the world, suspension) and after it has crashed (CrashStep), and the start and end of a crash. Despite the
+// file's name only the jolt at the start of a crash has to do with the controller's rumble.
 // All code reads this file's copy of the shared 0.35 (0x0039B2B0), so other files refer to it by this name.
 #define krFadeLevel g_k39B2B0
 extern const float g_k39B2B0;
@@ -138,11 +139,11 @@ int g_raceCarPhysicsMonitorId = -1;                                       // 0x0
 
 
 // FUNCTION: 0x00109ea0 ?CollideWithWorld@CVehicleBaseView@@
-// Body contact of a car against its gathered triangle list (m_contacts). SetupPairFromBody (0x10AAD0) gives the hit flag,
-// contact point, normal, surface and the push-out, which is added to m_pushOut.
-// A hit applies the restitution impulse, then friction: the tangential velocity (plus gravity for a car
-// that is not driven, m_driverKind not 1..3) times mass * -0.6 as an impulse when large enough, else plain damping by state.
-// Last come spin damping and the at-rest test for a slow car that lies flat on one of its faces.
+// Contact of a crashed car's body, or of a loose object's, with the world's triangles near it (m_contacts).
+// SetupPairFromBody (0x10AAD0) gives the hit flag, contact point, normal, surface and the push-out, which is added to
+// m_pushOut. A hit applies the restitution impulse, then friction: the velocity along the surface (plus gravity for a body
+// that is not a racer's car, m_driverKind not 1..3) times mass * -0.6 when that is large enough; else the velocity is
+// scaled down, by the kind of body. Last the spin dies down, and a slow body that lies flat on one of its faces comes to rest.
 //
 // Must stay: `driven` as one expression, `v` as the one work vector, the first spin damping and m_speed through
 // the object rather than through `w` / `vel`, and m_touching / m_fixedAxis / m_contactSurface written through pointers.
@@ -284,6 +285,7 @@ static __forceinline CVec4 AbsOfQ(const CVec4 &a)
 #define g_modeB IN_OBJECT(g_game, 0x2ded0, char (*)[])          // 0x004D5070 (app/racetask.h)
 
 // FUNCTION: 0x0011a7b0
+// One gear up. A CListCursor is the gear part of a CGearbox: the names suggest a list, but nothing else uses it.
 // Must stay `extern inline`: it changes the code of the callers.
 extern inline void CListCursor::Next()
 {
@@ -295,6 +297,7 @@ extern inline void CListCursor::Next()
 }
 
 // FUNCTION: 0x0011a7e0
+// One gear down.
 extern inline void CListCursor::Prev()
 {
     if (m_index >= 2) {
@@ -324,12 +327,13 @@ struct SGroundHit                       // QueryB result, 0x70 bytes (the rest i
 };
 
 // FUNCTION: 0x0011f890 ?ResetOnTrack@CVehicle@@QAE_N_NH@Z
-// Puts the car back on the road: clears its forces, steering and spin, looks for the ground from 4 above to 5 below it and
-// stands it there, upright on the surface. `a`: also gives it a speed, that of car `b` less 9, at least 55 mph.
+// Puts the car back on the road: clears its forces, drift and spin, looks for the ground from 4 m above to 5 m below it and
+// stands it there, upright on the surface. `a`: also gives it a speed of 55 mph, or that of car `b` (a pointer passed as an
+// int) less a little, if that is more.
 // Returns false when there is no ground or no streamed section under the car.
 //
-// Must stay: +0x1430 and +0x1440 each copied straight from +0x1390, the matrix pointer re-read at each use, and the
-// _mm_store_ps stores (the compiler does not move other loads above them).
+// Must stay: m_lastSlideBlend and m_slideBlend each copied straight from m_driftSlideMax, the matrix pointer re-read at
+// each use, and the _mm_store_ps stores (the compiler does not move other loads above them).
 bool CVehicle::ResetOnTrack(bool a, int b)
 {
     CMatrix *m = m_matrix;
@@ -414,6 +418,7 @@ bool CVehicle::ResetOnTrack(bool a, int b)
 }
 
 // FUNCTION: 0x0011fc10
+// Finds the world around the car again and lets its wheels and springs settle there, after the car has been moved.
 void CVehicle::Refresh()
 {
     m_streamSection = WorldSectionAt(&g_worldStreams[m_streamIndex], &m_matrix->row[3]);
@@ -423,6 +428,7 @@ void CVehicle::Refresh()
 }
 
 // FUNCTION: 0x00120470
+// Gives the car the velocity v, and each wheel the spin with which it rolls at that speed.
 void CVehicle::SetVelocityRatios(const CVec4 &v)
 {
     SetVelocity(v);
@@ -436,8 +442,7 @@ struct CSurfaceFlags { char pad00[4]; unsigned short word; };
 struct CContactItem { char pad00[0x10]; CVec4 normal; char pad20[0x60 - 0x20]; CSurfaceFlags *surface; };
 
 // FUNCTION: 0x0011abb0
-// True when the two points lie within half a unit in height and close together on the ground plane.
-// The callers pass the near corner first and the far one second.
+// True when the two points lie within half a metre in height and closer than 0.45 m (0.2 squared) on the ground plane.
 bool PointsClose(const CVec4 *b, const CVec4 *a)
 {
     CVec4 d = Vec4Sub(*b, *a);
@@ -449,9 +454,9 @@ bool PointsClose(const CVec4 *b, const CVec4 *a)
 // CVec4::Dot (0x13C60) must be called here, not expanded.
 #pragma inline_depth(0)
 // FUNCTION: 0x0011bbe0
-// WalkMesh callback: adds a mesh triangle to the car's contact list. Skips surface types 0x22 and 0x23, surfaces with bit
-// 12 set, faces that point down, and types 0x15..0x20 when the car moves along their normal. Always continues the walk
-// except when AddContactTri says that the list is full.
+// WalkMesh callback: adds a mesh triangle to the car's contact list. Skips the surfaces only for the camera (0x22) and for
+// shadows (0x23; the names of the types are g_surfaceNames, vehicle/entitytable.cpp), surfaces with bit 12 set, faces that point
+// down, and walls (0x15..0x20) that the car moves away from. Returns false, which ends the walk, only when AddContactTri does.
 bool PlayerContactCallback(CMeshItem *item, CB3CollidingBody *car)
 {
     CContactItem *it = (CContactItem *)item;
@@ -476,9 +481,10 @@ void __stdcall WalkMesh(int mesh, void *pos, void *fn, void *ctx);      // 0x001
 extern char g_contactLock;              // 0x00478A30
 
 // FUNCTION: 0x0011bc60 ?CacheWorldTriangles@CVehicle@@
-// Collects the contact triangles around the player car: queries the world mesh of the streamed
-// block under it (radius = distance to the corner of the car's box at +0x1D0, plus the way covered in `a` frames),
-// then adds the six triangles of +0x11D0 when +0x1351 is set.
+// Collects the world's triangles near a driven car in m_contacts: from the collision mesh of the streamed section under it,
+// within the reach of the car's box (its corner m_boxMax) plus the way the car covers in one frame (a local player's car)
+// or in `a` frames (any other). Then adds the six triangles of the nearest crash ramp (ApplyCrashRamp, m_hullFaces) when the
+// car has one: two of them its slope (type 0x26, crash ramp), the others its sides (0x1A).
 // Must stay: SetType in each arm of the if, and the stream looked up again for `ws`.
 void CVehicle::CacheWorldTriangles(int a)
 {
@@ -523,7 +529,7 @@ void CVehicle::CacheWorldTriangles(int a)
 }
 
 // FUNCTION: 0x0011f800
-// Damps the part of the car's spin that turns about its forward axis.
+// Damps the car's roll, the part of its spin about the forward axis (in the air only). It does not touch the velocity.
 // Must stay: `s` scaled in place, and m_angMomentum without a reference local.
 void CVehicle::ClipVelocity()
 {
@@ -534,8 +540,8 @@ void CVehicle::ClipVelocity()
 }
 
 // FUNCTION: 0x0011c720
-// Copies the driving state (speed, gear, engine rev/min, drifting) to the car's definition and damage records, probably
-// for the effects.
+// Copies the driving state (speed, gear, engine rev/min, in the air, drifting, boosting) to the car's definition and damage
+// records, where the code that draws the car reads it.
 void CVehicle::CopyDriveState()
 {
     m_def->speed = m_speed;
@@ -627,9 +633,9 @@ static __forceinline void JoltLargeInline(CInput *in, char player, float amount,
 }
 
 // FUNCTION: 0x0011fc60 ?StartCrashing@CVehicle@@
-// The car crashes: arms the crash state (`a` = the reason, `b` is handed on to the racer), tells the racer and, for the
-// human player, the player flow and the controller's motors, and empties the boost bar. Does nothing if +0x210 is already set.
-// During a replay the heavy cars ("HEVY..") get three times their mass (+0x1F0).
+// The car crashes: marks it as crashed by racer `a` (its slot), tells the racer (`b` is handed on to it) and, for a local
+// player, the player flow and the controller's motors. Does nothing if the car has already crashed.
+// In a crash event the heavy cars ("HEVY..") get three times their mass until StopCrashing.
 void CVehicle::StartCrashing(int a, int b)
 {
     if (m_crashed)
@@ -667,8 +673,9 @@ void CVehicle::StartCrashing(int a, int b)
 }
 
 // FUNCTION: 0x0011fe90
-// Undoes a crash (see 0x11FC60): resets the crash state and tells the racer, puts the car back on the road at speed where
-// its driver state (+0x215) allows it, gives heavy cars their normal mass back in a replay, and clears the crash fields.
+// Ends the crash that StartCrashing began: resets the crash state and tells the racer, puts the car back on the road at
+// speed (not a network player's car, nor an AI's that runs on simple physics), gives heavy cars their normal mass back
+// in a crash event, and makes the car invincible for a second.
 // Must stay: `rc` assigned inside the condition.
 void CVehicle::StopCrashing()
 {
@@ -710,8 +717,9 @@ inline float WheelDot(const CVec4 *a, const CVec4 &b)
 }
 
 // FUNCTION: 0x0011ffa0 ?UpdateWheelStates@CVehicle@@
-// Classifies each wheel's surface state from its slip (|wheel speed ratio| against the ground speed), the player's
-// gear/handbrake state and the speed, then adds the drag of the surface type.
+// Sets what each wheel does (m_skidState, EWheelSkid), which decides its smoke, skid marks and sound: from the difference
+// between its rim's speed and the ground's, the drift, the pedals and the speed. Then adds the drag of the surface under it.
+// Before the start (driveStage 0) it only looks for wheels that spin on the spot.
 #pragma inline_depth(1)
 void CVehicle::UpdateWheelStates()
 {
@@ -777,8 +785,8 @@ void CVehicle::UpdateWheelStates()
 #pragma inline_depth()
 
 // FUNCTION: 0x001202a0
-// Drag of loose surfaces: a force (+0xF0) against the direction of travel, proportional to speed and mass, with a factor
-// per surface type (12..20; the others have none).
+// The drag off the road: a force against the direction of travel, proportional to speed and mass, with a factor per surface
+// type (12..20, the eCS_Offline... ones; the others have none). Called once per wheel on the ground.
 // Must stay Vec4Add: `+=` is not always expanded here.
 void CVehicle::DoPhysicalEffects(int type)
 {
@@ -814,6 +822,8 @@ void CVehicle::DoPhysicalEffects(int type)
 }
 
 // FUNCTION: 0x001203a0
+// The inverse inertia of a car that is driven: fixed values, whatever its size. A crashed car gets the real ones
+// (SetRealisticMomentsOfInertia, vehicle/rigidbody.cpp).
 void CVehicle::SetDrivingInertia()
 {
     SetInertia(0.0008f, 0.0011f, 0.0013f);
@@ -831,7 +841,6 @@ void CVehicle::SetDrivingInertia()
 
 struct CZero4 { int a, b, c, d; void Clear() { a = 0; b = 0; c = 0; d = 0; } };
 
-// ---- 0x1205E0: impulse with the angular part dropped while the spin and the induced torque agree ----
 // True when a and b have the same sign: each is turned into +-1 (the sign bit kept, the magnitude
 // bits of 1.0f forced) through one union that stays in memory, as the game does.
 static __forceinline bool SameSign(float a, float b)
@@ -862,7 +871,7 @@ float g_impulseCapSpin = 3.0f;            // 0x003EBF64
 float g_forceCapSpin = 2.0f;          // 0x003EBF68
 
 // FUNCTION: 0x001205e0
-// ApplyForce, but only the straight push when the car drifts (+0x1524 is 1 or 2), or when it already turns faster than
+// ApplyForce, but only the straight push when the car drifts to one side (m_powerslide), or when it already turns faster than
 // g_forceCapSpin the way the force would turn it.
 // Must stay: `extern inline`, and `plain` as a bool.
 extern inline void CCarEntity::ApplyForceCapped(const CVec4 &force, const CVec4 &point)
@@ -880,9 +889,9 @@ extern inline void CCarEntity::ApplyForceCapped(const CVec4 &force, const CVec4 
         ApplyForceOutOfLine(this, force, point);
 }
 
-// ---- 0x1204C0: set the velocity along the up row, refresh the wheel ratios and the gear ----
 #include "traffic/carview.h"
 // FUNCTION: 0x001204c0
+// Sets the car going straight ahead at t m/s, with the wheels' spin and the gear that belong to that speed.
 void CVehicle::SetForwardSpeed(float t)
 {
     if (IsNearZero(t))
@@ -900,8 +909,7 @@ void CVehicle::SetForwardSpeed(float t)
     m_gearbox.m_shifting = 0;
 }
 
-// ---- 0x1206D0: an impulse with its turn dropped while the car already spins that way ----
-// The impulse twin of 0x1205E0; the turn is taken about the matrix position.
+// ApplyImpulse with the limit of ApplyForceCapped, at the spin g_impulseCapSpin.
 // FUNCTION: 0x001206d0
 // `plain` must stay a bool: the condition inside the if gives another order of the two arms.
 void ApplyImpulseCapped(CVehicle *car, const CVec4 &point, const CVec4 &impulse)
@@ -931,15 +939,15 @@ static __forceinline void SetIdentityRows(CMatrix *basis)
     basis->row[3] = row;
 }
 
-// A 64-bit car id compared as two words (the id the input record carries at +0x1970).
+// A 64-bit car id compared as two words.
 static __forceinline bool IdIs(unsigned lo, unsigned hi, unsigned kLo, unsigned kHi)
 {
     return lo == kLo && hi == kHi;
 }
 
 // FUNCTION: 0x0011a8f0 ?PrepareCar@CCarSlot9Base@@
-// Attaches the car to its racer record: matrices, tuning record, gearbox, a wider collision box for three car models
-// (m_boxMax / m_boxMin), and clears every per-run state field.
+// Attaches the car to its racer: `in` is a CRacer, not a player's input. Sets the matrices, tuning record and gearbox, a
+// collision box of fixed width for three car models (m_boxMax / m_boxMin), and clears what the last race left.
 // Must stay: m_lastSlideBlend and m_slideBlend both copied straight from m_driftSlideMax, and m_buttons cleared in front of
 // the first copy.
 bool CCarSlot9Base::PrepareCar(CPlayerInput *in)
@@ -1024,10 +1032,9 @@ struct CContactTri
     CVec4 v[3];                         // +0x00
     CVec4 n;                            // +0x30
 };
-// What the contact collector fills: the matrix mapping the triangle into the car's frame, running sums of the contact
-// centroids, the clip box, the counts and the lowest non-zero surface id. The names "flat" and "wall" of the sums and
-// counts are the wrong way round: faces that point up go to sumFloor / nFloor / countFloor, steep ones to sumSteep /
-// countSteep, with the least and greatest normal in nLo / nHi.
+// What AddContactTriangle fills for DoDrivingWorldCollision: the matrix from the world to the car, the car's box, the sums and
+// counts of the places touched, and the lowest surface type that is not 0. Faces that point up go to sumFloor / nFloor /
+// countFloor, steep ones to sumSteep / countSteep, with the least and greatest component of their normals in nLo / nHi.
 struct CContactAccum
 {
     CMatrix        m;                   // +0x00
@@ -1048,8 +1055,9 @@ struct CContactAccum
 };
 
 // FUNCTION: 0x0011ac30
-// Adds one world-mesh triangle to the car's contact sums: skipped in the replay when the surface or any wheel is
-// surface 0x26, when its corners are all close together, or when the clip against the box leaves less than a triangle.
+// Adds one triangle to the car's contact sums, if it cuts the car's box. Left out: in a crash event a crash ramp (surface
+// 0x26), and everything while a wheel is on one; a wall with two corners close together; and a floor that touches the box
+// higher than 0.35 m above the car's origin.
 void __stdcall AddContactTriangle(CVehicle *car, const CContactTri *tri, unsigned short surface, CContactAccum *acc)
 {
     if (g_game.IsCrashMode()) {
@@ -1097,8 +1105,9 @@ void __stdcall AddContactTriangle(CVehicle *car, const CContactTri *tri, unsigne
 }
 
 // FUNCTION: 0x0011c490 ?AdvanceSteps@CPlayerCar@@
-// Advances the car by `steps` physics steps of dt (the first argument is a float passed as raw bits: the
-// caller, networkcarphysics.cpp, declares it int). Steps run two at a time while more than one remains.
+// Moves a network player's car on by `steps` steps of dt, from the last place received to now (net/networkcarphysics.cpp).
+// `a` is dt, a float passed as an int. The controls and the driving forces are worked out once, for all steps. While
+// more than one step remains, two are done as one of double length.
 void CPlayerCar::AdvanceSteps(int a, int steps)
 {
     float dt = *(float *)&a;
@@ -1187,10 +1196,6 @@ static inline float MvpSinPoly(float x)
 static inline float MvpDot3(const CVec4 &a, const CVec4 &b) { return a.x * b.x + a.y * b.y + a.z * b.z; }
 static inline CVec4 MvpAdd(const CVec4 &a, const CVec4 &b) { CVec4 r; r.v = _mm_add_ps(a.v, b.v); return r; }
 
-// Offsets of a car's wheels. The per-wheel record is 0xC0 bytes from +0x820 (+0x820 world position, +0x830 contact
-// point, +0x840 contact normal, +0x850/+0x860 the previous position and contact point, +0x870 radius, +0x878 spin angle, +0x87C spin rate, +0x880/+0x884 suspension height last/now,
-// +0x88C/+0x890 model scale, +0x894 rest height, +0x8D0 surface id, +0x8D2 bump flag, +0x8D3 contact,
-// +0x8D4 impulse flag). Per-axle tuning: +0xCA4 damping, +0xCA8 stiffness, +0xCAC travel (front), +0xCB4..+0xCBC (rear).
 void __stdcall GetCrashingDrivingControls(CVehicle *car);            // 0x00118410 (vehicle/localplayercar.cpp)
 #define g_nearRampKinds IN_OBJECT(g_world, 0x1269e8, int (*)[])  // 0x007353E8 (world/eventdata.h) per racer slot: the kind of the crash ramp nearest to the car
 bool IntersectSegmentTriangle(const CVec4 *seg, const CVec4 *v0, const CVec4 *v1, const CVec4 *v2,
@@ -1223,7 +1228,8 @@ bool IntersectSegmentTriangle(const CVec4 *seg, const CVec4 *v0, const CVec4 *v1
                               float *t, float *u, float *v);  // 0x001B2230 (src/cg1/math/intersection.cpp)
 
 // FUNCTION: 0x0011be40 ?PlayerCar_GatherCrashContacts@@
-// Slot 4 of the local player's car: the contact gather of a crashed car.
+// The virtual GatherContacts (slot 4) of a player's car: nothing unless it has crashed, because StepPhysics does it for a
+// driven one.
 void __fastcall PlayerCar_GatherCrashContacts(CVehicle *car)
 {
     if (car->m_crashed)
@@ -1231,9 +1237,10 @@ void __fastcall PlayerCar_GatherCrashContacts(CVehicle *car)
 }
 
 // FUNCTION: 0x00123790 ?CastWheelRay@CVehicle@@
-// Casts top -> bottom through the car's contact triangles (+0x200); keeps the nearest hit (index, distance along the
-// segment in metres). While the car is driven (+0x215 in 1..3) only road surfaces (ids 0..20, 0x26) count; a crashed
-// car ignores triangles facing away from its up row. Surface 0x26 sets the part state's +0x324 to 0.2.
+// Casts a line from top to bot through the triangles near the car (m_contacts) and gives the nearest hit: the triangle's
+// index and the distance from top in metres. For a racer's car that has not crashed only ground (types 0..20) and crash ramps
+// (0x26) count; a crashed car ignores triangles that do not face the same way as its roof. As a side effect the damage that
+// the car takes from hits (damageScale) is 0.2 while a crash ramp comes last in the list, and goes back to 1.2 after it.
 bool CVehicle::CastWheelRay(const CVec4 *top, const CVec4 *bot, int *idx, float *dist)
 {
     CVehicle *car = this;
@@ -1248,7 +1255,7 @@ bool CVehicle::CastWheelRay(const CVec4 *top, const CVec4 *bot, int *idx, float 
         int id = ((const CSurfaceId *)car->m_contacts->ids)[i].Type();
         bool ok = !driven || car->m_crashed || id == 0x26 || (id >= 0 && id <= 0xB) || (id >= 0xC && id <= 0x14);
         if ((!car->m_crashed || !(car->m_contacts->tris[i].row[3].Dot(car->m_matrix->row[1]) < 0.25f)) && ok) {
-            // Each corner must be reached through +0x200 again: a local pointer to the triangle gives other registers.
+            // Each corner must be reached through m_contacts again: a local pointer to the triangle gives other registers.
             float t, u, v;
             if (IntersectSegmentTriangle(seg, &car->m_contacts->tris[i].row[0],
                                          &car->m_contacts->tris[i].row[1],
@@ -1283,11 +1290,12 @@ struct SWheelRide                       // CWheelRec from its radius on
 };
 
 // FUNCTION: 0x001239c0 ?CollideWheels@CVehicle@@
-// Wheel ground contacts: keeps last frame's position/contact (+0x850/+0x860), casts each wheel from the top of its
-// travel to full droop (CastWheelRay); a hit stores the contact point, normal (the car's up row on steep triangles),
-// surface id and the compressed height +0x884, a miss hangs the wheel. Then a 30 m drop probe under the car for the
-// shadow (part state +0x490 normal, +0x49C height).
-// Must stay: no local pointers to the triangle, the list or the part state; each use reads them again.
+// Finds the ground under each wheel. Keeps the wheel's last place and contact point, then casts a line from the top of its
+// travel to its lowest place (CastWheelRay). A hit gives the contact point, the normal (the car's up axis on steep
+// triangles), the surface and the wheel's height in the car (m_rideHeight); without one the wheel hangs in the air. Last,
+// a line of 30 m straight down from the car's origin: the height above the ground and the ground's normal there
+// (groundDist, groundNormal), for the shadow and the effects.
+// Must stay: no local pointers to the triangle, the list or the damage record; each use reads them again.
 void CVehicle::CollideWheels()
 {
     CONV_STACK_THIS();
@@ -1369,15 +1377,7 @@ void CVehicle::CollideWheels()
 }
 
 
-// UpdateSuspension 0x123FD0 (annotated below SuspensionStep). Suspension and wheels. Per wheel on the ground (+0x8D3): a spring/damper force along the contact normal from the
-// compression (stiffness +0xCA8/+0xCB8, damping +0xCA4/+0xCB4, travel +0xCAC/+0xCBC; the velocity term divides by
-// 1.2 * dt when the 0x4D617E flag is set), penetration below a quarter of the travel pushes the car out (+0x130,
-// averaged) and becomes a contact impulse along the car's up row (0x106720, averaged over the hit wheels); a crashed
-// car's hard front-wheel landing (impulse > 2000) feeds the part-damage object at +0xCC4 +0x300 (0x12C670, 0x12E450,
-// AddHit 0x12F9B0, 0x12E4D0); a crashed car's tyres drag against the direction of travel (0x1248EA). Airborne
-// wheels droop. Then each wheel's spin and its model matrix (front wheels steered by +0x1164 degrees, state-2
-// wheels tilted 20 degrees about z, then scaled).
-#include "physics/partfx.h"         // CPartDyn / CPartFx (the part-damage object at +0xCC4 +0x300), AddHit
+#include "physics/partfx.h"         // CPartDyn / CPartFx (other views of SCarDamage::fx), AddHit
 #include "render/water.h"           // NormaliseLook 0x40AE0
 // The sine as the game computes it: P(x2) * (x2 * x) + x (0x124C3F, 0x124DF4).
 // `x` must be a reference here: it decides the order of the factors of `dt * rate` in SuspensionStep.
@@ -1401,6 +1401,7 @@ static inline float SteerSin(float angle)
 extern CVec4F g_dentScaleA;           // 0x0040AF40 (also declared in src/physics/partdamage.cpp)
 extern CVec4F g_dentScaleB;           // 0x0040AF50
 // ImpactVehicleDeform 0x12FA40 (src/physics/partdamage.cpp) as the game expands it in SuspensionStep: the same statements.
+// Damages the car by one hit; no debris is made here.
 static __forceinline void SpawnDebrisPieceInl(SCarDamage *damage, int c, CPartDyn *D, CVehicle *car, SCarDefinition *def, unsigned __int64 id,
                                               int two, int one, const CVec4 *at, const CVec4 *dir, float dist, bool one2)
 {
@@ -1513,6 +1514,8 @@ static __forceinline void SpawnDebrisPieceInl(SCarDamage *damage, int c, CPartDy
     }
     D->WorkInHit();
 }
+// The suspension and the wheels, the body of UpdateSuspension 0x123FD0 below. Three loops over the wheels: the springs, the
+// landing impulses, and the wheels' spin and model matrices.
 __forceinline void CVehicle::SuspensionStep(float dt)
 {
 // The wheel must be indexed at every use, not walked with a pointer.
@@ -1527,7 +1530,7 @@ __forceinline void CVehicle::SuspensionStep(float dt)
     sumN.y = 0.0f;
     sumN.z = 0.0f;
     int pen = 0;
-    CVec4 zAxis;                        // the state-2 wheel tilt axis
+    CVec4 zAxis;                        // the axis about which a bent wheel is tilted
     zAxis.x = 0.0f;
     zAxis.y = 0.0f;
     zAxis.z = 1.0f;
@@ -1555,6 +1558,8 @@ __forceinline void CVehicle::SuspensionStep(float dt)
             damp = m_dampingRear;
         }
         if (WHEEL.m_onGround) {
+            // The wheel cannot go up further than to a quarter of the travel: what is missing pushes the car out of the
+            // ground instead, and the wheel lands with an impulse (doImp).
             int doImp = 0;
             WHEEL.m_bump = 0;
             if (y1 - y0 > 0.12f)
@@ -1574,6 +1579,8 @@ __forceinline void CVehicle::SuspensionStep(float dt)
             } else if (m_crashed && comp > travel * 0.75f) {
                 comp = travel * 0.75f;
             }
+            // The force of the spring and its damper, along the ground's normal. On a 50 Hz PAL console a frame is 1.2 times
+            // as long, and only the damper takes that into account here.
             float x = comp - travel;
             float dy = y1 - y0;
             float vel;
@@ -1591,8 +1598,7 @@ __forceinline void CVehicle::SuspensionStep(float dt)
             float F = (0.0f - x * k) + vel * damp;
             CVec4 f = nrm * F;
             if (m_crashed) {
-                // 0x1242E5: a wreck's spring gives way when deeply compressed: above half of the usable travel
-                // (0.75 * travel) the force is scaled by (1 - t) * 2.
+                // A wreck's spring gets weaker the further the wheel hangs down, from half of the way to its lowest place on.
                 float t = comp / (travel * 0.75f);
                 if (t > 0.5f)
                     f *= (1.0f - t) * 2.0f;
@@ -1605,22 +1611,21 @@ __forceinline void CVehicle::SuspensionStep(float dt)
             if (doImp) {
                 CVec4 v;
                 v.v = ((CPlayerCar *)this)->VelocityAt(&pos).v;
-                // The impulse goes along the car's up row, not along the wheel's contact normal (0x1243AD).
+                // The impulse goes along the car's up row, not along the wheel's contact normal.
                 float j = ContactImpulse((CImpulseBody *)this, up, &pos, &v, 0.0f, &imp[w]);
                 if (j > 0.0f) {
                     WHEEL.m_landed = 1;
                     hits++;
-                    // 0x1243DB: a crashed car's hard landing on a front wheel damages the parts.
+                    // A hard landing on a front wheel damages the local player's crashed car.
                     if (m_crashed && m_driverKind == 1 && w < 2 && j > 2000.0f) {
                         CgsID id = m_racer->progress.CarId();
                         SpawnDebrisPieceInl(m_damage, 0, (CPartDyn *)&m_damage->fx, this, m_def, id, 2, 2, &pos, &nrm, j * 0.5f, false);
                     }
                 }
             }
-            // 0x1248EA: the wreck's tyre friction. A crashed car (+0x210) whose wheels are not all gone
-            // (+0x116B clear) and that is moving faster than 0.1 gets, per wheel on the ground, an impulse against its
-            // direction of travel at the wheel's contact point (+0x830): -0.75 * mass * wheels * (|lateral| + 1),
-            // halved for a car not driven (+0x215 not 1..3) unless the damage block's +0x101B is set.
+            // The tyre friction of a crashed car that no longer steers (UpdateCrashSteering): at each wheel on the ground a
+            // force against its direction of travel, 0.75 * mass * number of wheels, up to twice that when the car slides
+            // sideways, and half for a car that is no racer's until its body is dented.
             char st2 = m_driverKind;
             bool drv = st2 == 1 || st2 == 2 || st2 == 3;
             if (m_crashed && !m_crashSteering) {
@@ -1640,6 +1645,7 @@ __forceinline void CVehicle::SuspensionStep(float dt)
                 }
             }
         } else {
+            // In the air: the wheel hangs at its lowest place.
             float maxd = travel * 0.75f;
             y0 = rest - maxd;
             float fr = ClampF(1.0f - travel / (rest - y0), 0.0f, 1.0f);
@@ -1657,6 +1663,7 @@ __forceinline void CVehicle::SuspensionStep(float dt)
     }
     if (pen > 0)
         m_pushOut = Vec4Add(m_pushOut, sumN * (1.0f / (float)pen));
+    // The landing impulses, shared among the wheels that landed. They replace the upward part of the impulses so far.
     if (hits > 0) {
         CVec4 upr;
         upr.v = m_matrix->row[1].v;
@@ -1672,6 +1679,7 @@ __forceinline void CVehicle::SuspensionStep(float dt)
             }
         }
     }
+    // Each wheel's spin angle, and its model's matrix from the steering angle (front wheels), the spin and the model's scale.
     float s = SteerSin(m_steerAngle * -0.017453292f);
     float cs = Sqrt(MaxF(0.0f, 1.0f - s * s));
     for (w = 0; w < m_numWheels; w++) {
@@ -1728,7 +1736,7 @@ __forceinline void CVehicle::SuspensionStep(float dt)
         r2->y = 0.0f - sa;
         r2->z = cy * ca;
         *(int *)&wm->row[3].y = *(int *)&WHEEL.m_lastRideHeight;    // copied as an integer
-        // 0x124F53: a state-2 wheel is tilted 20 degrees about z.
+        // A bent wheel is tilted by 20 degrees.
         if (m_damage->wheelState[w] == 2) {
             CMatrix rot;
             rot = CMatrix::Rotation(zAxis, 20.0f);
@@ -1752,6 +1760,7 @@ __forceinline void CVehicle::SuspensionStep(float dt)
 }
 
 // FUNCTION: 0x00123fd0 ?UpdateSuspension@CVehicle@@QAEXM@Z
+// The suspension and the wheels of one step: see SuspensionStep.
 // The body must stay in a forceinline member: CONV_STACK_THIS would make every use read `this` from the stack again.
 void CVehicle::UpdateSuspension(float dt)
 {
@@ -1761,20 +1770,10 @@ void CVehicle::UpdateSuspension(float dt)
 
 #define g_scoreRacers IN_OBJECT(g_world, 0x12b7a8, char (*)[])       // 0x0073A1A8 racer pointers
 #define g_racerSlotCars IN_OBJECT(g_world, 0x3c98c, char (*)[])     // 0x0064B38C g_racerSlots[i].m_object (stride 0x30)
-// The session mode's vtable as an interface with no definitions (slot 25 = +0x64: the scrape/contact event).
-struct CMvpModeSlots
-{
-    virtual void S0(); virtual void S1(); virtual void S2(); virtual void S3(); virtual void S4();
-    virtual void S5(); virtual void S6(); virtual void S7(); virtual void S8(); virtual void S9();
-    virtual void S10(); virtual void S11(); virtual void S12(); virtual void S13(); virtual void S14();
-    virtual void S15(); virtual void S16(); virtual void S17(); virtual void S18(); virtual void S19();
-    virtual void S20(); virtual void S21(); virtual void S22(); virtual void S23(); virtual void S24();
-    virtual void S25(int kind, int obj, void *car, float scale);
-};
-// The crash record 0x11AEF0 builds on its stack for 0x10DD20 (passed in ESI through 0x10DCA0's crashInfo).
+// What a car that crashes against the world hands to CSlotCar::StartRaceCarCrashing (0x10DD20): what it hit.
 struct CMvpWallCrash
 {
-    char kind;          // +0 1
+    char kind;          // +0 1 = the world
     char b1;            // +1 0
     char pad[2];
     int  surface;       // +4 the contact surface's low byte
@@ -1783,18 +1782,21 @@ struct CMvpWallCrash
 };
 
 // FUNCTION: 0x0011aef0 ?DoDrivingWorldCollision@CVehicle@@
-// Body contact of a driven car: the contact triangles (+0x200 list) and, for a player's car, its extra triangles
-// (+0x1590, count +0x3A50, surface 0x20) are clipped against the body box (AddContactTriangle 0x11AC30).
-// Hits on steep faces (countSteep, misnamed: see CContactAccum) are a scrape along a wall: kind 1 at +0x198, point +0x160
-// at a third of the box height, normal +0x170, push-out (+0x130) by the smallest box overlap, loss of speed, friction
-// (+0x194) and the crash test. With only ground hits it is kind 2, with the impulse in +0x194. Returns countSteep.
+// Contact of a driven car's body with the world. The triangles near the car (m_contacts) and, for a local player's car, the
+// chevron walls near it (m_wallQuads, surface 0x20, which also push the car back) are cut with the body's box
+// (AddContactTriangle).
+// Steep faces touched (countSteep) are a wall. The contact point is taken at a third of the box's height; the car is pushed
+// out, loses speed and gets a push along the wall's normal; if it hit fast and head-on enough it crashes (not a network
+// player's). If a car that rubs this one touches it on the side away from the wall, the game mode is told that that car
+// pushes this one into the wall.
+// With only ground touched, just the contact is noted. Returns countSteep.
 //
 // ONLY-MATCHING: the volatile store of countSteep, the volatile last read, and the tests whose arms are equal. The mass in
 // `fr` must be read through `this`, and the vector `tg` through c, not through n.
 int CVehicle::DoDrivingWorldCollision()
 {
     CVehicle *c = this;
-    CMvpModeSlots *mode = (CMvpModeSlots *)g_session->m_mode;
+    CB3StageLogic *mode = g_session->m_mode;
     if (!(c->m_collisionOff & 5)) {
         int i = 0;                      // must be set first and used as the counts' zero
         CContactAccum acc;
@@ -1840,7 +1842,7 @@ int CVehicle::DoDrivingWorldCollision()
         c->m_contactKind = 0;
         if (acc.countSteep != 0) {
             CVec4 s;
-            // Horizontal wall direction: nLo + nHi, or the one facing the car's right row when they cancel.
+            // The wall's normal, made horizontal: nLo + nHi or, when they cancel (walls on both sides), one of the two.
             CVec4 dir = MvpAdd(acc.nLo, acc.nHi);
             if (dir.Dot(dir) < 2.3283064e-10f) {
                 if (0.0f > m_matrix->row[0].Dot(acc.nHi))
@@ -1957,7 +1959,7 @@ int CVehicle::DoDrivingWorldCollision()
                 int other = racer->progress.rubbingSlot;
                 CRacer *o = other != -1 ? ((CRacer **)g_scoreRacers)[other] : 0;
                 if (o && (o->progress.touching[slot] || o->progress.touchedBefore[slot])) {
-                    mode->S25(2, *(int *)(g_racerSlotCars + o->progress.slot * 0x30), c, 1.0f);
+                    mode->OnRaceCarCollision(2, *(CCarEntity **)(g_racerSlotCars + o->progress.slot * 0x30), (CCarEntity *)c, 1.0f);
                     return acc.countSteep;
                 }
             }
@@ -2003,18 +2005,18 @@ static __forceinline bool InGap(const CRacer *racer, float CRaceProgress::*at, f
         return false;
     return true;
 }
-// How far the gap still is from its far end: 1 at `edge`, 0 at `edge` + `span`.
+// What is left of a span of time: 1 at `edge`, 0 at `edge` + `span`.
 static __forceinline float GapShare(float edge, const float &span, const float &gap) { return 1.0f - (gap - edge) / span; }
-// The gearbox shifts by itself. Must return an int.
+// True before the race has started (the gearbox's Step takes it as its last argument). Must return an int.
 static __forceinline int AutoBox(const CRacer *racer) { return racer->progress.driveStage == 0; }
 // A float field read by value: the compiler then loads it before the other factor.
 static __forceinline float FieldValue(const float &v) { return v; }
 
 // FUNCTION: 0x0011ecf0 ?GetDrivingControls@CCarSlot9Base@@UAEXXZ
-// Turns the controls into what the car does this frame, after the pad was read: the steering lock against speed and the
-// time since the last hit, the gear direction (m_gear: -1 reverse, 0 neutral, 1.. forward) and manual
-// shifts, the start-line launch (m_boostStart), the limit on the change of steer per frame (m_steerResponse),
-// the wheel angle, the drive force from the engine, and the powerslide's start and blend.
+// Turns the controls into what the car does this frame (a local player's own version reads the pad first): the largest
+// steering angle, the gear (m_gear: -1 reverse, 0 neutral, 1.. forward) and the boost start (m_boostStart), the limit on
+// the change of steer per frame (m_steerResponse), the wheels' angle, the drive force from the engine, and the start and
+// strength of a powerslide.
 //
 // Must stay: stores and calls written out in both arms of an if, and fields read again rather than kept in locals.
 void CCarSlot9Base::GetDrivingControls()
@@ -2077,7 +2079,8 @@ void CCarSlot9Base::GetDrivingControls()
 haveLock:
     CRacer *racer = c->m_racer;
     if (racer->progress.driveStage == 1) {
-        // Racing: full throttle for the first 3 s of a boost start, then reverse or first gear, then manual shifts.
+        // Racing: full throttle for the first 3 s of a boost start; the choice of reverse or first gear by the pedal that is
+        // held at low speed; and the shifts of a manual gearbox.
         if (c->m_boostStart) {
             c->m_brake = 0.0f;
             c->m_throttle = 1.0f;
@@ -2122,7 +2125,8 @@ haveLock:
                 c->m_gearbox.m_shiftDownHeld = 0;
         }
     } else if (c->m_driverKind != 3) {
-        // Countdown: the launch. Throttle held through the last second and released/re-pressed at "go" sets m_boostStart.
+        // Before the start: the boost start. The wheels must spin (m_goodStart: revving with the brake held, stage A) in the
+        // second before the last half; in the last half second the throttle must be let go (stage B) and pressed again.
         float left = racer->progress.startTime - g_worldTime;
         if (c->m_brake > 0.5f)
             c->m_goodStart = 1;
@@ -2178,7 +2182,8 @@ haveLock:
     float turn = c->m_steer;
     turn *= lock;
     c->m_steerAngle = 0.0f - turn;
-    // The drive force, from the faster of the back wheels; none above the car's top speed with boost.
+    // The drive force, from the faster of the back wheels; none above the car's top speed with boost. While it boosts in top
+    // gear below that speed, the engine never brakes it.
     CGearbox *gearbox = &c->m_gearbox;  // must be declared here, not at the top
     if (c->m_wheels[2].m_spinRate > c->m_wheels[3].m_spinRate)
         c->m_driveForce = gearbox->Step(c->m_throttle - c->m_brake, c->m_wheels[2].m_spinRate,
@@ -2275,8 +2280,7 @@ static inline float SteerRadians(float deg) { return deg * kDegToRad; }
 // A matrix row times a scalar.
 static __forceinline __m128 ScaleRow(__m128 v, float s) { return _mm_mul_ps(v, _mm_load1_ps(&s)); }
 
-// 0x001066A0 (CPlayerCar::VelocityAt; GetPointVelocity in the PS2 prototype), which the game expands here: the velocity of
-// the car's body at the world point p, m_velocityX + m_angVelocity x (p - position).
+// CPlayerCar::VelocityAt (0x001066A0), which the game expands here: the velocity of the car's body at the world point p.
 static __forceinline CVec4 PointVelocity(const CPlayerCar *car, const CVec4 &p)
 {
     CVec4 turn;
@@ -2287,10 +2291,11 @@ static __forceinline CVec4 PointVelocity(const CPlayerCar *car, const CVec4 &p)
 }
 
 // FUNCTION: 0x0011c7c0 ?CPlayerCar_TyreBicycle@@YGXPAUCVehicle@@M@Z
-// The tyre model at low speed (called only from ApplyDrivingForces). The car is treated as a bicycle in its own frame, in four
-// sub-steps: front slip (at most 8 degrees) from the wheel angle, rear slip (at most 3 degrees) against the rear wheels'
-// spin +0xABC, which +0x1520 * throttle drives and +0x138C * brake slows. Writes the force and torque, the rear spins,
-// and the front wheels' free-rolling spins.
+// The tyre model at low speed and in reverse (called only from ApplyDrivingForces). The car is treated as a bicycle in its own
+// frame, one wheel in front and one behind, in four sub-steps: the front tyre's force from its slip angle (at most 8
+// degrees), the rear one's from its slip (at most 3 degrees) against the rear wheels' spin, which the engine drives and the
+// brake slows. Then the car gets the force and the turn that give the change of speed worked out so, and a torque that
+// damps its turning; the front wheels roll. A car that stands almost still out of gear is slowed to a stop.
 //
 // The place of each declaration and the order of the statements must stay: both change the registers and the rounding.
 void __stdcall CPlayerCar_TyreBicycle(CVehicle *car, float dt)
@@ -2437,8 +2442,8 @@ void __stdcall CPlayerCar_TyreBicycle(CVehicle *car, float dt)
 static inline CVec4 MvpScale(const CVec4 &a, float s) { return a * s; }
 static inline void MvpAddTo(CVec4 &acc, const CVec4 &a) { acc.v = _mm_add_ps(acc.v, a.v); }
 
-// The powerslide's yaw target from the steer input (slide grip left after the blend, +0x1440, times the tuning
-// +0x13A4).
+// The torque with which the steering turns a car in a powerslide: grows with the square of the steering, less the more the
+// car slides (m_slideBlend).
 static __forceinline float MvpSlideTarget(CVehicle *c, const float &steer, float k)
 {
     float a = Abs(steer);
@@ -2447,15 +2452,15 @@ static __forceinline float MvpSlideTarget(CVehicle *c, const float &steer, float
     t = t * a;
     return t * k;
 }
-// (the state-2 left-steer arm multiplies the magnitude before the signed input)
+// The same with the factors in another order, for steering left in a slide to the right.
 static __forceinline float MvpSlideTargetAbsFirst(CVehicle *c, const float &steer, float k)
 {
     float a = Abs(steer);
     return (1.0f - c->m_slideBlend * 0.75f) * c->m_driftTurnRate * a * steer * k;
 }
 
-// One damping probe of ApplyDrivingForces: a point on the car's length axis (z; x/y 0), the damped direction (the up
-// row, or the sideways row) and the damping rate; the 4th lane of p and d stays unset as in the game.
+// A point at which ApplyDrivingForces damps the motion of a car in the air: on the car's length axis (z), the direction that is
+// damped (up or sideways) and how much. The w of p and d stays unset, as in the game.
 struct MvpProbe { CVec4 p, d; float k, pad[3]; };
 static __forceinline void MvpInitProbe(MvpProbe &pr, float z, bool side)
 {
@@ -2476,7 +2481,7 @@ struct MvpWheel
     float spinAngle;        // +0x58
     float spin;             // +0x5C
     void AddTorque(float t) { torque = t + torque; }
-    // One factor per statement: the game multiplies by 0.04 first (0x11E245), which rounds differently.
+    // Turns the wheel by the torque so far. One factor per statement: the game multiplies by 0.04 first, which rounds differently.
     void Step(float dt) { float s = torque; s *= 0.04f; s *= dt; spin = s + spin; torque = 0.0f; }
 };
 
@@ -2493,10 +2498,11 @@ static __forceinline float MvpLimitYaw(float target, float yaw, float lim)
 #define MvpDot3(a, b) ((a).Dot(b))
 
 // FUNCTION: 0x0011D460 ApplyDrivingForces
-// The driving forces of one physics step. In the air (no wheel of the first four on the ground): four damping probes along
-// the car's length and the air time. Slow (below +0x13AC mph) or in reverse: CPlayerCar_TyreBicycle (0x11C7C0). Otherwise a slip
-// model per wheel (the front ones in the steered frame), the powerslide's yaw control, and at the end gravity turned to
-// the car's up row.
+// The driving forces of one physics step. In the air (none of the first four wheels on the ground): damping at four points and
+// a downforce, nothing else. Slow (below m_lsdmSpeedLimit mph) or in reverse, but not in a boost start:
+// CPlayerCar_TyreBicycle. Otherwise a slip model per wheel (the front ones along the steered direction), and the steering
+// of a powerslide. Last, on the ground, uphill: gravity pulls towards the car's floor instead of straight down, so that a
+// climb does not slow it.
 //
 // ONLY-MATCHING: `i < 2 ? pull : pull`, and the yaw limit in both arms of a test of `sl`. The scope of the vectors matters
 // too, and any new named variable in this function changes the order of factors elsewhere in it.
@@ -2580,7 +2586,8 @@ void __stdcall ApplyDrivingForces(CVehicle *car, float dt)
         }
         c->m_inAir = 0;
     }
-    // Rolling/steering drag (off while the boost or the launch pulls, below the top speed).
+    // Drag against the velocity, more when steering; none below the top speed while the car boosts in top gear or below the
+    // revs at which it shifts up.
     float sq;
     if (c->m_powerslide == 0 && !c->m_noSteerDrag) {
         sq = c->m_steerDragCoef * spd;
@@ -2599,7 +2606,7 @@ void __stdcall ApplyDrivingForces(CVehicle *car, float dt)
     }
     MvpAddTo(c->m_force, rollF);
     if (c->m_inAir) {
-        // Airborne: four probes (front/rear along the length, up and sideways) damp the point velocities.
+        // In the air: at a point near the front and at one behind the car the up and the sideways motion are damped.
         MvpProbe probes[4];
         float zf = c->m_boxMax.z * 0.5f;
         MvpInitProbe(probes[0], zf, false);
@@ -2660,7 +2667,7 @@ void __stdcall ApplyDrivingForces(CVehicle *car, float dt)
         }
         fl = MvpScale(c->m_direction, fA);
         ent->ApplyForce(fl, pt);
-        // The front wheels' frame: the car rotated about its up axis by the wheel angle (+0x14E0..+0x151C).
+        // The front wheels' axes: the car's, turned about its up axis by the steering angle.
         c->m_steerMatrix.row[0].v = M.row[0].v;     // must be copied before `steered` is declared
         CMatrix &steered = c->m_steerMatrix;
         steered.row[1].v = M.row[1].v;
@@ -2672,6 +2679,8 @@ void __stdcall ApplyDrivingForces(CVehicle *car, float dt)
         T0.v = c->m_torque.v;
         // Both must be walked as pointers.
         const CMatrix *const *mnt = &CAR_AT(const CMatrix *, m_wheelMounts);
+        // Per wheel: the slip of the tyre over the ground gives a force sideways (lat) and lengthways (lonF), which push the car
+        // and turn the wheel.
         // Must be a pointer to the wheel's drive torque, not to the start of the wheel.
 #define wheel ((CWheelRec *)(torque - 0x54))
 #define drivePart ((MvpWheel *)(torque - 4))
@@ -2733,7 +2742,8 @@ void __stdcall ApplyDrivingForces(CVehicle *car, float dt)
             lat *= g;                                 // must come before slon
             float lonF = slon * g;
             if (c->m_boostStart && lonF > 0.0f) {
-                // Launch: the tyres pull harder (x4 in the two special session modes, else x8).
+                // Boost start: the tyres pull harder (4 times in the two online crash modes, else 8). Two heavy cars do not
+                // turn in the first moment.
                 void *mode = g_onlineStage ? g_session->m_mode : 0;
                 if (mode && (mode == (void *)g_modeA || mode == (void *)g_modeB))
                     lonF *= krLaunchPullSpecial;
@@ -2810,7 +2820,7 @@ void __stdcall ApplyDrivingForces(CVehicle *car, float dt)
             c->m_wheels[4].m_spinRate = c->m_wheels[2].m_spinRate;
             c->m_wheels[5].m_spinRate = c->m_wheels[3].m_spinRate;
         }
-        // Powerslide exit.
+        // The powerslide ends when the car goes straight again and is not steered into the slide, or slow without pedals.
         st = CAR_AT(int, m_powerslide);
         float sl = MvpDot3(c->m_direction, M.row[0]);
         if ((st == 2 || st == 1) && c->m_slideTime > 0.5f) {
@@ -2824,7 +2834,8 @@ void __stdcall ApplyDrivingForces(CVehicle *car, float dt)
         if ((st == 2 || st == 1) && c->m_throttle < 0.5f && c->m_brake < 0.5f
             && c->m_steer == 0.0f && mph < 40.0f)
             c->m_powerslide = 0;
-        // Yaw control: replace this step's yaw torque by the slide's target, limited by the yaw momentum.
+        // Turning. In a powerslide the steering turns the car directly: its torque takes the place of the one the wheels'
+        // forces gave in this step. In any case the torque is cut when the car turns too fast already.
         CVec4 &T = c->m_torque;
         CVec4 dT = Vec4Sub(T, T0);
         float target = MvpDot3(dT, M.row[1]);
@@ -2868,7 +2879,8 @@ void __stdcall ApplyDrivingForces(CVehicle *car, float dt)
             target = MvpLimitYaw(target, yawL, lim);
         MvpAddTo(dT, MvpScale(M.row[1], target));
         T = MvpAdd(T0, dT);
-        // While sliding with throttle, cancel the lateral force's pull against the direction of travel.
+        // In a powerslide on the throttle the tyres' sideways force does not slow the car: the part of it against the
+        // direction of travel is turned sideways instead.
         CVec4 across = Vec4Cross(M.row[1], c->m_direction);
         const CVec4 &dir = c->m_direction;
         float back = MvpDot3(sumLat, dir);
@@ -2881,8 +2893,8 @@ void __stdcall ApplyDrivingForces(CVehicle *car, float dt)
         }
     }
 tail:
-    // Above 1 m/s and nose-up (y of matrix row 2, +0x24): the world gravity g_gravity4 (0x40A8A0 = (0,-20,0,0)) is
-    // taken out of the force and re-applied along the car's up row.
+    // Uphill, above 1 m/s: takes away the gravity (20 m/s2) that Integrate will add, and puts as much along the car's own
+    // down axis.
     if (c->m_speed > 1.0f && car->m_matrix->row[2].y > 0.0f) {
         c->m_force = Vec4Sub(c->m_force, MvpScale(g_gravity4, c->m_mass));
         MvpAddTo(c->m_force, MvpScale(M.row[1], c->m_mass * -20.0f));
@@ -2893,8 +2905,8 @@ tail:
 #define g_teamCrashLogic IN_OBJECT(g_game, 0x2db54, CB3StageLogic *)            // 0x004D4CF4
 #define g_crashRules2P IN_OBJECT(g_game, 0x2dc04, CB3StageLogic *)          // 0x004D4DA4
 
-// StartCrashOfRaceCar 0x10DCA0's body (crashprops.cpp), which the game expands in 0x11BE50: starts the car's crash for `slot`,
-// or for the racer's own slot in a replay and in the shared-crash modes.
+// StartCrashOfRaceCar 0x10DCA0's body (crashprops.cpp), which the game expands in StepPhysics: starts the car's crash, caused by
+// racer `slot`, or by its own racer in the modes in which several players crash together.
 static __forceinline void StartCrashInline(void *table, CSlotCar *car, int slot, int contactPair, int crashInfo)
 {
     CB3StageLogic *mode = g_session->m_mode;
@@ -2959,8 +2971,8 @@ void CCarSlot9Base::StepPhysics(int arg)
     }
     car->CacheWorldTriangles(0);
     ((CMvpCarSlots *)this)->GetDrivingControls();
-    // Light flags at +0x58 of the definition: 0x10 while the car brakes, 0x80 in reverse, the rest from the racer's +0x18FF.
-    // The definition (+0xCC0) and the racer (+0x13F4) must be read again in each statement.
+    // The lights that are on: 0x10 the brake lights, 0x80 the reversing lights, the rest from the racer.
+    // m_def and m_racer must be read again in each statement.
     m_def->lights = 0;
     if (!m_crashed && !m_damage->deformed) {
         if (m_gearbox.m_gear != 0) {
@@ -3057,7 +3069,8 @@ void CCarSlot9Base::StepPhysics(int arg)
     for (int w = 0; w < m_numWheels; w++)
         if (m_wheels[w].m_onGround)
             return;
-    // A wheel has touched surface 0x26 and now no wheel is on the ground: crash, with a record of that surface.
+    // The car has been on a crash ramp and now no wheel is on the ground: it crashes. A tilted ramp (kinds 2 and 3) also
+    // throws it to one side.
     CMvpWallCrash rec;
     rec.b1 = 0;
     rec.kind = 1;
@@ -3075,7 +3088,7 @@ void CCarSlot9Base::StepPhysics(int arg)
     }
 }
 
-// ---- The wreck step of a crashed car (+0x210) ----
+// ---- The physics of a crashed car ----
 #include "gamemodes/carparts.h"
 #include "vehicle/crashprops.h"
 #include "audio/trackaudio.h"
@@ -3089,11 +3102,11 @@ extern CVec4 g_contactScratch[];                                    // 0x005A62D
 #include "vehicle/crashprops.h"
 
 // FUNCTION: 0x00122d00 CarGatherContacts
-// The contact gather of a crashed car (slot 4 of the car vtable, while +0x210 and not (+0x1353 & 5)): collects the
-// world triangles into the contact list, adds the triangles of a ramp (+0x1350: 4) or a crash ramp (+0x1351: 6) at
-// +0x11D0 (surface 0x26) and, while +0x215 == 1, the extra lists +0x1590 (+0x3A50) and +0x2010 (+0x3A58) up to 0x60
-// (surface 0x21); then the contact pass 0x109EA0, the broken parts (state 2) 0x126D40, the wheels 0x1239C0 and
-// (+0x212) the part target 0x10ED30.
+// The contact of a crashed car with the world. Collects the world's triangles near it in one list that all cars share
+// (g_contactStore), at most 0x60. Adds the ramp the car has been given, if any (m_hullFaces: four
+// triangles from ApplyRamp or six from ApplyCrashRamp, surface 0x26), and for a local player's car the walls near it
+// (surface 0x21). Then the contact of the body, the parts that hang loose and the wheels; a car that touches something is
+// reported to the crash director.
 // Must stay: do-while loops with a walking pointer, stepped before the tail in the first and after it in the second.
 void __fastcall CarGatherContacts(CVehicle *car)
 {
@@ -3105,7 +3118,7 @@ void __fastcall CarGatherContacts(CVehicle *car)
     g_contactStore.m_triList = g_contactStoreTris;
     g_contactStore.m_idList = g_contactStoreIds;
     ((CB3CollidingBody *)c)->CollectSurfaces();
-    // Every statement must read the list head at +0x200 again.
+    // Every statement must read m_contacts again.
 #define CONTACT_STORE ((CContactStore *)c->m_contacts)
 #define CONTACT_TAIL(surf_) \
     ((CSurfaceId *)CONTACT_STORE->m_idList)[CONTACT_STORE->m_count].word = 0; \
@@ -3137,7 +3150,7 @@ void __fastcall CarGatherContacts(CVehicle *car)
                 src += 0x40;
             } while (--i);
         } else {
-            c->m_rampFacesOn = 0;     // sic: the original clears +0x1350 here too
+            c->m_rampFacesOn = 0;     // sic: the original clears this one here too, not m_crashRampFacesOn
         }
     }
     if (c->m_driverKind == 1) {
@@ -3185,10 +3198,10 @@ static __forceinline CCarView *CrashFindWheel(CCarView *car, int wheel)
 
 // FUNCTION: 0x00123000 ?CrashStep@CVehicle@@QAEXM@Z
 // The physics step of a crashed car. Air drag; parts and wheels that are worn enough hang loose (state 2), then come off;
-// steering while the front wheels are whole. Then one step (two half steps in the two online crash modes at 30 frames a
-// second): spin and speed die down, and a car that is slow, hardly spins and rests on its wheels or on a face for more than
-// g_crashSettleFrames comes to rest (m_atRest, and the alarm goes off); any other goes on (UpdateSuspension). Last, the
-// parts that hang loose swing.
+// steering while both front wheels are whole and the car is faster than 5 m/s. Then one step (two half steps in the two online
+// crash modes at 30 frames a second): spin and speed die down, and a car that is slow, hardly spins and has rested on its
+// wheels or on a face for more than g_crashSettleFrames comes to rest (m_atRest; the alarm goes off unless it is a local
+// player's); any other goes on (UpdateSuspension). Last, the parts that hang loose swing.
 void CVehicle::CrashStep(float dt)
 {
     CVehicle *c = this;
@@ -3237,7 +3250,7 @@ void CVehicle::CrashStep(float dt)
     }
     i = 0;
     if (c->m_numWheels > 0) {
-        int off = 0xF78;    // wheelWear; the wheel's spare time (+0x4D0) is 0xAA8 below it
+        int off = 0xF78;    // wheelWear; the wheel's radius (wheelRadius, +0x4D0) is 0xAA8 below it
         do {
             SCarDamage *damage = c->m_damage;
             if (CarAt<float>(damage, off) > 0.3f) {

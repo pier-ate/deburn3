@@ -1,5 +1,6 @@
-// Car models: DrawModelAtLod draws a car with its panels, wheels and loose parts; the rest turns the file offsets of a
-// loaded model into pointers. The names with "Blur" are ours and mislead: a "blur set" is a mesh of the model.
+// Car models: DrawModelAtLod draws a car with its panels, wheels and load; the rest turns the file offsets of a loaded
+// model into pointers. The names with "Blur" are ours and mislead: a "blur set" is a mesh of the model, a "blur file" one
+// level of detail.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -68,7 +69,7 @@ inline float UnplacedConstants62(float r)
 #include "cg1/intersection.h"               // SphereInFrustum, CFrustumPlanes
 void SetPartMode(SBlurSet *s, int mode);
 
-// 0x45BB20..0x45BB8C: constant block written by ResetBlurSlotTable.
+// 0x45BB20..0x45BB8C: one object, SBlurTuneTab (render/radialblur.h): the levels of the reflection on a car's paint.
 extern int   g_blurTabA;                                // 0x0045BB20
 extern int   g_blurTabB;                                // 0x0045BB24
 extern float g_blurLevelLo[8];                          // 0x0045BB28
@@ -80,8 +81,8 @@ void __stdcall DrawBlurParts(CGraphicsManager *gm, int unused1, const CMatrix *v
 void __stdcall DrawBlurPartsSkinned(CGraphicsManager *gm, int unused1, const CMatrix *view, int matrixCount, SBlurSet *set, float unused2, unsigned short partMask, unsigned short partArg, const CMatrix *matrices);
 
 // FUNCTION: 0x00030150
-// Replaces the -1 ("unset") entries of the six-int slot table with 0, clears its flag byte and
-// restores the default radial-blur level tables.
+// Sets up what the draws of all cars share: `table` is the SModelDrawState (its slots of -1 become 0), and the levels of the
+// reflection on the paint get their defaults. It has nothing to do with blur.
 bool ResetBlurSlotTable(void *table)
 {
     int *slots = (int *)table;
@@ -102,8 +103,8 @@ bool ResetBlurSlotTable(void *table)
 }
 
 // FUNCTION: 0x000302a0
-// Builds a 3x3 rotation-like matrix (row 3 zero, the w column left unset) from the direction `n`:
-// diagonal 1 - (1 - n) * (1 - b), off-diagonals n * a with alternating signs.
+// The rotation about the axis `n` by the angle with sine a and cosine b. Right only when n is the x, y or z axis, as here:
+// the terms with two components of n are left out. Row 3 is zero, the w column is not set.
 // Must stay: t in front of `one`, and both read from kUnity (1.0).
 CMatrix BuildDirectionMatrix(const CVec4 *n, float a, float b)
 {
@@ -152,8 +153,7 @@ static __forceinline void SkinnedDraw(const CMatrix *view, int count, SModelDraw
     DrawBlurPartsSkinned((CGraphicsManager *)state, unused1, view, count, set, unused2, mask, arg, matrices);
 }
 
-// The car manager's pool of detached parts (g_carMgr + 0xD3380, 64 x 0x4E0; in-use bits at g_carMgr + 0xE9C98 =
-// 0x734FA8), as DoCrashBreakerBlast (vehicle/entitytable.cpp) walks it.
+// The entity table's pool of loose car parts (vehicle/entitytable.h; +0xD3380, 64 x 0x4E0, with in-use bits at 0x734FA8).
 struct SPartOwner { char pad000[0xCC4]; void *m_damage; };      // +0xCC4: the block the part came from
 struct SPartPoolEntry
 {
@@ -162,8 +162,8 @@ struct SPartPoolEntry
     char          pad208[0x2B0 - 0x208];
     SPartOwner   *m_owner;              // +0x2B0
     char          pad2B4[4];
-    short         m_part;               // +0x2B8 index into the block's attached-part list
-    unsigned char m_state;              // +0x2BA 2 = flying
+    short         m_part;               // +0x2B8 for a piece of load: which one of the payload
+    unsigned char m_state;              // +0x2BA the kind: 0 a wheel, 1 a body part, 2 a piece of load
     char          tail[0x4E0 - 0x2BB];
 };
 struct SPartPoolMgr
@@ -187,10 +187,11 @@ struct SMatrixPair { CMatrix m[2]; };
 void __stdcall SetBlurGeometry(const SBlurGeometrySrc *src, SBlurGeometry *geo, float constant, float scale);
 
 // FUNCTION: 0x000303d0
-// Draws a car model at the level of detail nearest to `lod` that it has: the body, the panels (farthest first), the wheels
-// (three meshes, chosen by the spin) and the attached parts, or the car's parts that fly about on their own.
-// placement is the car's SCarDefinition, block its SCarDamage: body[] = the wheels' matrices, partBase[] = the panels',
-// partResult[] the skin matrices of a dented body, partPairA[] those of a dented panel.
+// Draws a car model at level of detail `lod`, or the next higher number it has, else the next lower: the body, the panels
+// (farthest first) and the glass, the wheels (three meshes, chosen by the spin) and the load, on the car or lying about.
+// placement is the car's SCarDefinition, block its SCarDamage: wheelMatrix[] = the wheels' matrices, partBase[] = the
+// panels', partResult[] the skin matrices of a dented body, partPairA[] those of a dented panel.
+// visible: 0 = outside the view, 1 = wholly in it, else partly. An undamaged car is one mesh, body and panels together (set60).
 // Must stay: fields and loop limits read again at each use, one counter `i` for all loops, products assigned to locals.
 void __stdcall DrawModelAtLod(CModelBlurState *stateArg, CMatrix *placement, void *block, int lod)
 {
@@ -208,7 +209,7 @@ void __stdcall DrawModelAtLod(CModelBlurState *stateArg, CMatrix *placement, voi
     M = *placement;
     if (!pl->visible && !anyPartOff)
         return;
-    SModelBlurFile **lods = model->blur;                            // the nearest present LOD, then the nearest lower one
+    SModelBlurFile **lods = model->blur;                            // find a level of detail that the model has
     SModelBlurFile **slot = &lods[lod];
     SModelBlurFile *lo = *slot;
     while (!lo && lod < 4) {
@@ -224,6 +225,7 @@ void __stdcall DrawModelAtLod(CModelBlurState *stateArg, CMatrix *placement, voi
     }
 
     const SModelBlurFile *sets = lo;
+    // The paint: the more a car is worn the less it reflects (c), and one that has exploded turns dark within 0.4 s.
     {
         float c = 1.0f, scale = 1.0f;
         if (blk->deformed)
@@ -251,7 +253,8 @@ void __stdcall DrawModelAtLod(CModelBlurState *stateArg, CMatrix *placement, voi
     } else {
         state->textures[0] = 0;
     }
-    SetPartMode(lo->mainSet, blk->level);
+    SetPartMode(lo->mainSet, blk->level);                           // whole, cracked or smashed glass
+    // The body leans on its suspension: roll, then pitch.
     CMatrix rot;
     rot = BuildDirectionMatrix((const CVec4 *)&kTiltAxisZ, pl->rollSin, pl->rollCos);
     CMatrix T;
@@ -277,6 +280,7 @@ void __stdcall DrawModelAtLod(CModelBlurState *stateArg, CMatrix *placement, voi
         SetRenderStateInline(0x93, 0);
     else
         SetRenderStateInline(0x93, 0);
+    // The panels of a damaged car, farthest first. State 3 = came off: its matrix is its place in the world; 4 = gone.
     if (blk->deformed) {
         const CMatrix *viewMatrix = (const CMatrix *)g_graphicsManager.m_currentView->m_target;
         const CVec4 cam = viewMatrix->row[3];
@@ -327,6 +331,7 @@ void __stdcall DrawModelAtLod(CModelBlurState *stateArg, CMatrix *placement, voi
             else
                 Mvp_DrawParts(&parts[idx], sets->setsA[idx], state, pass, 0x3FF, arg);
         }
+        // The body's glass last (pass mask 0x300; the body itself was 0xFF).
         if (pl->visible) {
             M = T;
             if (blk->deformed)
@@ -335,7 +340,7 @@ void __stdcall DrawModelAtLod(CModelBlurState *stateArg, CMatrix *placement, voi
                 Mvp_DrawParts(&M, lo->mainSet, state, pl->visible, 0x300, arg);
         }
     }
-    // Wheels: the plain placement, each wheel's blur set chosen by its spin.
+    // The wheels, which do not lean with the body; above 25 and 50 rad/s a wheel has a mesh that looks blurred.
     M = *placement;
     for (i = 0; i < model->numWheels; i++) {
         int sel = 0;
@@ -354,6 +359,7 @@ void __stdcall DrawModelAtLod(CModelBlurState *stateArg, CMatrix *placement, voi
         if (pass)
             Mvp_DrawParts(&W, sets->setsB[sel], state, pass, 0x3FF, arg);
     }
+    // The load: on the car, or once it has dropped the pieces of it in the pool of loose parts.
     if (!model->attachedParts)
         return;
     int attPass = pl->visible;
@@ -366,7 +372,6 @@ void __stdcall DrawModelAtLod(CModelBlurState *stateArg, CMatrix *placement, voi
             Mvp_DrawParts(&W, sets->setsC[blk->payload->parts[i].box], state, attPass, 0x3FF, arg);
         }
     } else {
-        // The car's detached parts live in the car manager's part pool: draw the ones this block owns.
         SPartPoolMgr *pool = (SPartPoolMgr *)&g_carMgr;
         for (i = 0; i < 64; i++) {
             SPartPoolEntry *p = &pool->m_parts[i];
@@ -397,7 +402,7 @@ static __forceinline void RelocateEntry(SBlurFile *file, SBlurSet **slot)
 }
 
 // FUNCTION: 0x00031010
-// Turns the file offsets of a freshly loaded blur file (one level of detail of a model) into pointers.
+// Turns the file offsets of one level of detail of a freshly loaded model into pointers.
 void RelocateBlurFile(SBlurFile *file)
 {
     if (file->mainOff) {
@@ -422,6 +427,7 @@ static __forceinline void RelocateSetInline(SBlurSet *set)
     }
 }
 
+// A vertex buffer's data address.
 static __forceinline void RelocBlob(SModelBlurFile::SData *b, void *f)
 {
     unsigned int d = b->data + (unsigned int)f;
@@ -431,7 +437,8 @@ static __forceinline void RelocBlob(SModelBlurFile::SData *b, void *f)
 }
 
 // FUNCTION: 0x000310f0
-// Turns the offsets of a freshly loaded model block into pointers. RelocBlob must stay a helper with a pointer: indexed
+// Turns the offsets of a freshly loaded car model into pointers: its texture, the meshes of its levels of detail, the load
+// and the settings of its engine sound. RelocBlob must stay a helper with a pointer: indexed
 // fields let the compiler exchange a load and a store.
 bool FixupLoadedModel(void *buffer)
 {

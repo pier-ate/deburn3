@@ -13,12 +13,12 @@ Not done: about 35 of the 60 files to read from the top; most of the 90 function
 
 ## Hindering, worst first (not changed)
 
-1. The game mode is declared twice with different names: CTaskMode (app/racetask.h) and CB3StageLogic (gamemodes/gamemode.h): WantsExit/HasStageFinished, IsFinished/StartReplay, ReplayType/GetOnlineGameModeType. About 12 .cpp files hold further private copies of its vtable.
+1. (Done in gm1.) The game mode was declared twice with different names: CTaskMode (app/racetask.h) and CB3StageLogic (gamemodes/gamemode.h): WantsExit/HasStageFinished, IsFinished/StartReplay, ReplayType/GetOnlineGameModeType. About 12 .cpp files held further private copies of its vtable.
 2. Names that say the opposite: `g_paused` / `CAppState::paused` true = running; `CB3Game::IsRunning` returns 0 while running; `g_raceOver` = a replay runs.
 3. "Vehicle" for crash junctions: `g_vehicleDb`, `CVehicleGroup/Class/Info`, `VehicleSlot`, `FindVehicleIdByKey` are the database of events.
 4. `racer` parameters of the mode's crash and hit slots are cars (CCarEntity) behind a CRacer pointer.
 5. World code under src/debug (b3world.cpp, entitymgr.cpp); CB3World is a char array in racetask.h, its layout is SEntityLayout in debug/entitylayout.h.
-6. CLink (raceobj.h) = CTaskLink = CStageBase. CB3Game's members are also reached by raw offsets (RaceField).
+6. (First half done in gm1.) CLink (raceobj.h) = CTaskLink = CStageBase. CB3Game's members are also reached by raw offsets (RaceField).
 7. Wrong place: main() in src/assets; app/boottask.cpp is the car viewer; app/worldtime.cpp the one-player stage; race/racingstate.cpp the crash camera's state; fx/crashrecorder.cpp has the score message texts; CGearbox is in traffic/trafficwreck.cpp; camera/ holds car and track tables; online_r273.cpp, eaonline_21c3e0/21c5c0.cpp.
 8. Names without meaning: ConstructRaceObj, raceobj.h, CModeRaceSlots, padSwitch, CAudioGame1150/1A90, CScreenView0D78 (= CB3ConfirmPage), CLightVolume (scenery meshes), CB3HUDLap (a button prompt), NameEntryKey (an event of the save system), modeNoGoalsB, onlineRules0/1; ShutdownRace ends the program.
 9. Twins: the `...PageStorage` classes in screenmgr.h; CB3FrontEnd split over feloader.h and SFeLoaderData; the respawn code of RacerOf/CB3PlayerCar.

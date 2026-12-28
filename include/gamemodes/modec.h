@@ -157,59 +157,6 @@ struct CPlayerKey
 };
 #define g_localPlayerKey IN_OBJECT(g_netSession, 0x9a18, CPlayerKey *)  // 0x0057C398
 
-// A view of CB3StageLogic's vtable with the signatures the base class leaves out: slot 29 takes a racer,
-// slot 37 returns an int (CB3StageLogic declares them void / argument-less). Cast with ModeIface().
-class CModeIface
-{
-public:
-    virtual void Construct();
-    virtual void Prepare();
-    virtual void Update();
-    virtual void UpdateCameras();
-    virtual void Release();
-    virtual void Destruct();
-    virtual void StartLoadingTrack();
-    virtual void OnQuit();
-    virtual void HasStageFinished();
-    virtual void StartReplay();
-    virtual void GetHUDType();
-    virtual void GetRacePositionType();
-    virtual void GetResultsPageType();
-    virtual void GetTitleType();
-    virtual void GetAIMode();
-    virtual void GetCheckpointMarkerFlags();
-    virtual void GetScoreModeFlags();
-    virtual void GetResultsPageString();
-    virtual void OnCrashStart();
-    virtual void OnPreCrashReset();
-    virtual void OnPostCrashReset();
-    virtual void OnNonFatalCollision();
-    virtual void OnPropHit();
-    virtual void OnTakedown();
-    virtual void OnBoostStart();
-    virtual void OnRaceCarCollision();
-    virtual void OnRaceCarStartNewLap();
-    virtual void OnWorldPrepared();
-    virtual void UpdateLoading();
-    virtual void OnPlayerCarDeath(CRacer *racer);                       // slot 29 (+0x74)
-    virtual void OnNetworkCarDeath();
-    virtual void OnRaceCarFinished();
-    virtual void OnGameOwnerChanged();
-    virtual void ClearUpCrash();
-    virtual void PlayerCarShouldResetAtFrontOfPack();
-    virtual void CarsBecomeFragileAfterBeingSlammed();
-    virtual void GetOfflineGameModeType();
-    virtual int  GetOnlineGameModeType();                                      // slot 37 (+0x94)
-    virtual void IsTurnBased(); virtual void IsCooperative(); virtual void IsCrashBattle(); virtual void IsCrashIntroPlaying();
-    virtual void UseCrashBattleScoring(); virtual void GetBoostEarnScale(); virtual void IsRoadRage(); virtual void IsCrashType();
-    virtual void CanRestart(); virtual void DisplayDollarValuesAboveTraffic(); virtual void DoAfterTouchNotSlowMo(); virtual void SetGameModeStatusMessageDelivered();
-    virtual void SetGameModeStatusMessageArrived(); virtual void LeaveLobby(); virtual void AllowRestartButton(); virtual void CanEndEarly();
-    virtual void SetFirstResultsPageContinuePressed(); virtual void SetSecondResultsPageContinuePressed(); virtual void IsUsingTakedownCamera(); virtual void GetGameModeScore();
-    virtual void GetTotalScore();
-    virtual void IncrementTotalScore(int value);                             // slot 59 (+0xEC; takes the slot 57 result)
-};
-inline CModeIface &ModeIface(CB3StageLogic *m) { return *reinterpret_cast<CModeIface *>(m); }
-
 void HandleCrashReset(CRaceProgress *progress);  // 0x00197840 (progress=ESI)
 void DetachNextPart(CRacer *racer);     // 0x00023CF0 (racer=EAX; gamemodes/gamemode.cpp)
 bool UpdateSyncResults();                      // 0x0002AB80 (no arguments): every recent player has a lobby slot; saves a block
@@ -229,8 +176,8 @@ int __stdcall PlaceByScoreF(float key, int id);   // 0x0002B4C0 (ret 8): the loc
 
 // Score functions called by the online modes' OnRaceCarCollision (0x29F30); they are in score.cpp.
 bool ConfirmGrinding(CRacer *a, CRacer *b);                                 // 0x00197EA0 (a=ECX, b=EAX; returns AL)
-bool ConfirmTradePaint(CCarEntity *a, CCarEntity *b, int d, bool flag);       // 0x00197D20 (a=EAX, b=EBX, two stack arguments, caller pops; returns AL)
-bool ConfirmSlam(CCarEntity *a, bool flag, CCarEntity *b, int d);       // 0x00197BE0 (flag=AL, a=ECX, b=EDI, d on the stack, caller pops; returns AL)
+bool ConfirmTradePaint(CCarEntity *a, CCarEntity *b, float strength, bool flag);     // 0x00197D20 (a=EAX, b=EBX, two stack arguments, caller pops; returns AL)
+bool ConfirmSlam(CCarEntity *a, bool flag, CCarEntity *b, float strength);       // 0x00197BE0 (flag=AL, a=ECX, b=EDI, d on the stack, caller pops; returns AL)
 int __stdcall PlaceByScore(int key, int id);   // 0x0002B3B0 (ret 8): the place of (score, player id) among the lobby sorted by CompareRankEntries, 7 if absent
 bool __stdcall UpdateWaitInitCountdownClient(CModeCOnline *mode);   // 0x0002A440 (mode on the stack, ret 4): per-frame online clock sync and host-migration check; returns g_netStartReceived
 void PostMsg0A(CNetMsgHeader *m);       // 0x00102C70 (m=EAX; src/net/networkplayer.cpp)

@@ -20,4 +20,4 @@ List: `build/names2/nn3.csv`, 286 rows (213 members, 20 methods, 6 functions, 47
 
 **Noticed in the code**
 - BuddyApiUnmute's callback passes the callback itself as the user value (a slip of the game). CB3HUDManager::Construct sets rectMin twice.
-- `CLink::VehicleId()` returns the id of the crash event. `LobbyPromptCb0 / Cb1` are the "muted" and "unmuted" callbacks. The front end's `SetPlayerHeadsetStatus` shows ranks. `CB3Game::Is370` tells that the event belongs to a series.
+- `CStageBase::VehicleId()` returns the id of the crash event. `LobbyPromptCb0 / Cb1` are the "muted" and "unmuted" callbacks. The front end's `SetPlayerHeadsetStatus` shows ranks. `CB3Game::Is370` tells that the event belongs to a series.

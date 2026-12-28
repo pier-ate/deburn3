@@ -22,17 +22,17 @@ inline void SetSlotBit(unsigned *bits, unsigned char n)
     bits[word] |= 1 << (n % 32);
 }
 
-extern unsigned char g_trafficLaneMask[0x3E80];          // 0x00494F00 (0xFF = free; CB3TrafficSystem::m_laneMask)
-extern unsigned char g_edgeBits[];                      // 0x00498D80 (2 bits per lane edge point)
+extern unsigned char g_trafficLaneMask[0x3E80];          // 0x00494F00 the lane record at each point of all lanes, 0xFF = none
+extern unsigned char g_edgeBits[];                      // 0x00498D80 for each of these points two bits: in the stretch of player 0, 1
 
-// One spawn entry (0x18 bytes) of the level's traffic description; the first table's entries also carry the lane keys.
+// A vehicle that can appear on the track (0x18 bytes).
 struct CSpawnEntry
 {
     int keyA;                           // +0x00 the vehicle's id (a CgsID)
     int keyB;                           // +0x04
-    int m_08;
+    int m_08;                           // +0x08 eight bytes: how often each colour (CSpawnWeights, world/trafficnode.h)
     int m_0C;
-    int weight;                         // +0x10
+    int weight;                         // +0x10 how often among its kind (PickSpawnEntry)
     int m_14;
 };
 // The entries of one kind of vehicle.
@@ -57,7 +57,7 @@ struct CTrafficData
     int           numNodes;             // +0x40
     struct CLaneInfo *laneInfos;        // +0x44
     int           numLaneInfos;         // +0x48
-    struct CLoadSection *sections;      // +0x4C
+    struct CLoadSection *sections;      // +0x4C sets of figures, one after the other in force (world/trafficmodels.cpp)
     int           numSections;          // +0x50
     CSpawnTable   tables[6];            // +0x54 kinds 1, 2, 5, 3, 4, 11
     char          m_pad9C[0xAC - 0x9C];
@@ -69,7 +69,7 @@ struct CTrafficData
 };
 enum
 {
-    TRAFFICDATA_TIMED_SECTIONS = 1,
+    TRAFFICDATA_TIMED_SECTIONS = 1,     // the sets of figures change at times, not at places
     TRAFFICDATA_CROSSING_SIDE  = 2,     // the CTrafficCar::exitSide of the turn that crosses the oncoming lanes: the side the
                                         // country drives on (which value is which is not certain)
     TRAFFICDATA_SCRIPTED       = 4
@@ -91,18 +91,18 @@ public:
     unsigned __int64 m_modelIds[12];        // +0x34390 (CgsID) the vehicles of this track
     int             m_models[12];           // +0x343F0 their models (SCarPartModel *, physics/cardamage.h), by CB3TrafficVehicle::m_modelIndex:
                                             //          the memory locks held for them
-    int             m_modelCrashValues[12];  // +0x34420 g_vehicleCrashValues of each (SetModelCrashValue)
+    int             m_modelCrashValues[12];  // +0x34420 what each is worth in a crash (g_vehicleCrashValues, SetModelCrashValue)
     signed char     m_numModels;            // +0x34450
     char            m_pad34451[3];
     float           m_racerDist[6][254];    // +0x34454 distance from each racer to each traffic car (g_trafficRacerDist)
-    unsigned char   m_racerFlag[6][254];    // +0x35C24
+    unsigned char   m_racerFlag[6][254];    // +0x35C24 per racer the m_numInRange vehicles in range of it (CB3TrafficVehicle::m_index)
     unsigned char   m_aiNearCarIds[6][0x19];       // +0x36218
     unsigned char   m_nearCarIds[6][8];          // +0x362AE
     char            m_pad362DE[0x362E0 - 0x362DE];
-    unsigned        m_usedDrivers[8];       // +0x362E0 bitmap by CB3TrafficVehicle::m_index: set = in use
-    unsigned        m_usedRoutes[8];        // +0x36300 bitmap by CTrafficRoute::m_index: set = in use
-    unsigned        m_controlledGlows[8];             // +0x36320
-    unsigned        m_sectionWindow;                // +0x36340
+    unsigned        m_usedDrivers[8];       // +0x362E0 bitmap by CB3TrafficVehicle::m_index: set = in use, not free
+    unsigned        m_usedRoutes[8];        // +0x36300 bitmap by CTrafficRoute::m_index: set = in use, not free
+    unsigned        m_controlledGlows[8];             // +0x36320 bitmap by glow point: set = a lamp that a traffic light switches
+    unsigned        m_sectionWindow;                // +0x36340 slices behind its start in which a set of figures can still begin
     char            m_pad36344[0x36348 - 0x36344];
     int             m_seedA;                // +0x36348 (g_trafficRandom, 0x00649B28)
     int             m_seedB;                // +0x3634C
@@ -110,37 +110,37 @@ public:
     unsigned char   m_numAiNearCars[6];             // +0x36356
     unsigned char   m_numNearCars[6];             // +0x3635C
     char            m_pad36362[0x36364 - 0x36362];
-    CB3TrafficVehicle *m_freeHead;          // +0x36364 queue of the free drivers
+    CB3TrafficVehicle *m_freeHead;          // +0x36364 list of the free vehicles
     CB3TrafficVehicle *m_freeTail;          // +0x36368
     CTrafficCar    *m_routeCursor;          // +0x3636C head of the free route list (linked through CTrafficCar::carInFront)
-    CB3TrafficVehicle *m_removedHead;          // +0x36370 queue of removed drivers
+    CB3TrafficVehicle *m_removedHead;          // +0x36370 online: list of removed vehicles that are not free yet
     CB3TrafficVehicle *m_removedTail;          // +0x36374
-    unsigned char   m_removedRing[0x20];    // +0x36378
+    unsigned char   m_removedRing[0x20];    // +0x36378 frames that each of them still waits, in the same order
     unsigned char   m_removedRingHead;      // +0x36398 place of the oldest driver of the queue in m_removedRing
     unsigned char   m_removedRingPos;       // +0x36399 and of the next one
     char            m_pad3639A[0x3639C - 0x3639A];
-    unsigned char  *m_laneMask;             // +0x3639C 0x3E80 bytes (g_laneMask, 0xFF = free)
-    float           m_nextSectionTime;                // +0x363A0
-    unsigned short  m_nextSectionSlice;                // +0x363A4
-    unsigned char   m_nextSectionLap;                // +0x363A6
-    unsigned char   m_racerSection[2];             // +0x363A7
-    unsigned char   m_spansLeft[2];             // +0x363A9
+    unsigned char  *m_laneMask;             // +0x3639C 0x3E80 bytes (g_trafficLaneMask)
+    float           m_nextSectionTime;                // +0x363A0 when the next set of figures begins: its race time,
+    unsigned short  m_nextSectionSlice;                // +0x363A4 or slice of the track
+    unsigned char   m_nextSectionLap;                // +0x363A6 and lap
+    unsigned char   m_racerSection[2];             // +0x363A7 per local player the stretch of the track it is in
+    unsigned char   m_spansLeft[2];             // +0x363A9 and how many of its pieces of lanes are still to be filled or emptied
     unsigned char   m_maxDrivers;                // +0x363AB
-    unsigned char   m_numUsedDrivers;           // +0x363AC
+    unsigned char   m_numUsedDrivers;           // +0x363AC vehicles in use
     unsigned char   m_numNodes;             // +0x363AD live entries of the node table at +4
     unsigned char   m_numLaneEntries;       // +0x363AE
     unsigned char   m_numLights;            // +0x363AF
     unsigned char   m_numJunctions;         // +0x363B0
-    unsigned char   m_section;                // +0x363B1
-    unsigned char   m_stage;                // +0x363B2 step of the load of m_section (StepSectionLoad)
-    unsigned char   m_sub;                  // +0x363B3
-    unsigned char   m_laneChoice[3];        // +0x363B4
-    unsigned char   m_timedSections;        // +0x363B7 TRAFFICDATA_TIMED_SECTIONS: the next section starts at a time
+    unsigned char   m_section;                // +0x363B1 the set of figures that comes next (CTrafficData::sections)
+    unsigned char   m_stage;                // +0x363B2 step of the change to it (StepSectionLoad)
+    unsigned char   m_sub;                  // +0x363B3 and how many of its pieces of lanes are done
+    unsigned char   m_laneChoice[3];        // +0x363B4 the loads that trailers carry on this track (RandomLane)
+    unsigned char   m_timedSections;        // +0x363B7 TRAFFICDATA_TIMED_SECTIONS: the next set of figures begins at a time
     unsigned char   m_scripted;             // +0x363B8 TRAFFICDATA_SCRIPTED: the cars start from the nodes' schedules
-    unsigned char   m_hasEdgeBits;          // +0x363B9
+    unsigned char   m_hasEdgeBits;          // +0x363B9 two local players: g_edgeBits tells their stretches apart
     unsigned char   m_crossingSide;         // +0x363BA TRAFFICDATA_CROSSING_SIDE; with 0 the traffic lights' lamps lie side by side
     unsigned char   m_active;               // +0x363BB
-    unsigned char   m_movingForward;                // +0x363BC
+    unsigned char   m_movingForward;                // +0x363BC the player drives round the track the right way
     unsigned char   m_loadingSection;       // +0x363BD StepSectionLoad runs
     unsigned char   m_spawnStopped;                // +0x363BE
     char            m_pad363BF;
@@ -186,7 +186,7 @@ typedef char CheckSize_TrafficWorldEnd[offsetof(CB3TrafficSystem, m_movingForwar
 
 // 0x00111680: eax = 0x0064B310, ebx = the car.
 void RemoveTrafficVehicle(void *mgr, CB3TrafficVehicle *car);
-#define g_trafficFrozen2 IN_OBJECT(g_netSession, 0x30dd9, char *)  // 0x005A3759 (selects which queue ReleaseCar uses)
+#define g_trafficFrozen2 IN_OBJECT(g_netSession, 0x30dd9, char *)  // 0x005A3759 g_onlineStage: a race against other consoles
 #define g_driverMgr IN_OBJECT(g_world, 0x3c910, char (*)[])  // 0x0064B310
 
 // Qsort comparators of 0x1A4710.

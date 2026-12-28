@@ -161,7 +161,7 @@ No row's evidence column said "not a TU" or "header-inline copies".
 0x00463AF0,g_fe_463AF0,data,,guess,,"3 = race result to show"
 0x004D5220,g_seriesStage,data,,likely,,"CSeries::m_stage of g_game.sub"
 0x004A1D47,g_debugSwitch_4A1D47,data,,guess,,
-0x004D4C28,g_mode_4D4C28,data,,guess,,"a CLink::mode object"
+0x004D4C28,g_mode_4D4C28,data,,guess,,"a CStageBase::mode object"
 ```
 
 ## Split corrections

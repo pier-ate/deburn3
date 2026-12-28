@@ -31,7 +31,7 @@ Merge items for header owners
 - include/ai/aidriver.h: C_vt_003B1204::Slot0 (0x1706A0) should return bool (AL flag used by 0x18C470). vehiclemodel.cpp works around it with a local struct CAIDriverSlot0 { bool Func_1706A0(); } (non-virtual alias of the same address); replace once aidriver.h is changed, and in the driver replace the CAIDriverSlot0 stand-in.
 - include/vehicle/playercar.h: added CPlayerCar::Func_104CA0(float).
 - include/vehicle/vehiclesim.h:80 declares `char __stdcall WorldSectionAt(...)` but src/debug/entitymgr.cpp defines it returning int (and 0x18CAF0 returns it unconverted); vehiclemodel.cpp re-declares it as int locally.
-- include/vehicle/netsnapshot.h: g_session (0x4D5370) is the current CTaskLink (g_race task); its +0x1B8 member is the CTaskMode whose slot 31 (+0x7C) is called as OnRetire(CRacer*, int) by 0x18E050 (racetask.h's CTaskMode::V31 has no args).
+- include/vehicle/netsnapshot.h: g_session (0x4D5370) is the current CRaceStage (g_race task); its +0x1B8 member is the CB3StageLogic whose slot 31 (+0x7C) is called as OnRetire(CRacer*, int) by 0x18E050 (racetask.h's CB3StageLogic::V31 has no args).
 - 0x1986A0 is a CRaceProgress member (this=ESI, reason on the stack, ret 4); currently an unnamed CProgressRetire view in vehiclemodel.cpp.
 - 0x10A960 (this=EAX = slot car/CPlayerCar, leaf zeroing +0xB0..+0x11x forces, copying matrix row +0x20 to +0xC0), 0x17A8B0 (fx=EAX), 0x179760 are callees; stand-ins live in harness/vehicle/vehiclemodel.drv.cpp.
 - harness: vehiclemodel.drv.cpp now defines g_session, g_64B30C, g_slotCars, g_streamPool, g_localCountA, g_worldStreams, storage for g_localSlotA/g_tracker/g_feLoader/g_vehicleAudioMgr; vehicle_001.drv.cpp defines g_worldTime.

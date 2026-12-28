@@ -97,12 +97,6 @@ struct CAITargetSpeedDriver
     char    padA08[0xA10 - 0xA08];
     signed char m_checkpoint;
 };
-// g_session's vtable: slot 6 (+0x18) is read by 0x172BC0 / 0x172D20.
-struct CSnapSessionSlots
-{
-    virtual void Reset(); virtual void Start(); virtual void Update(); virtual void Render();
-    virtual void Stop(); virtual void IsFinished(); virtual int GetLapCount();
-};
 
 // The 0x98-byte per-car record at g_trackDataTables[3] (+0x10/+0x50: two 16-entry blend weight tables).
 struct CAIProfileRec
@@ -769,19 +763,19 @@ void CB3AIDriver::GenerateProfile()
             m_aggression = m_startAggression;
             m_difficultyType = rec->m_difficultyType;
             m_goodStart = (rec->m_flags & 1) == 1;
-            int laneCount = ((CSnapSessionSlots *)g_session)->GetLapCount();
-            if (laneCount == 0) {
-                laneCount = 1;
+            int numLaps = ((CStageBase *)g_session)->GetNumLaps();
+            if (numLaps == 0) {
+                numLaps = 1;
             }
-            unsigned total = ROAD->m_count * laneCount;
-            for (int lane = 0; lane < laneCount; lane++) {
+            unsigned total = ROAD->m_count * numLaps;
+            for (int lap = 0; lap < numLaps; lap++) {
                 for (unsigned entry = 0; entry < ROAD->m_count; entry++) {
-                    unsigned weightIdx = ((ROAD->m_count * lane + entry) * 16) / total;
+                    unsigned weightIdx = ((ROAD->m_count * lap + entry) * 16) / total;
                     const CAIProfileEntry *e = &ROAD->m_entries[entry];
                     float weightB = rec->m_wB[weightIdx];
                     float weightA = rec->m_wA[weightIdx];
-                    T7(entry, lane) = LerpF(e->m_b, e->m_a, weightB);
-                    T8(entry, lane) = LerpF(e->m_b, e->m_a, weightA);
+                    T7(entry, lap) = LerpF(e->m_b, e->m_a, weightB);
+                    T8(entry, lap) = LerpF(e->m_b, e->m_a, weightA);
                 }
             }
         } else {
@@ -793,11 +787,11 @@ void CB3AIDriver::GenerateProfile()
             m_aggression = 0.0f;
             m_difficultyType = 1;
             m_goodStart = false;
-            for (int lane = 0; lane < 8; lane++) {
+            for (int lap = 0; lap < 8; lap++) {
                 for (unsigned entry = 0; entry < ROAD->m_count; entry++) {
                     const CAIProfileEntry *e = &ROAD->m_entries[entry];
-                    T7(entry, lane) = e->m_speed / g_aiTuning.m_topSpeedMps;
-                    T8(entry, lane) = e->m_speed / g_aiTuning.m_minSpeedMps;
+                    T7(entry, lap) = e->m_speed / g_aiTuning.m_topSpeedMps;
+                    T8(entry, lap) = e->m_speed / g_aiTuning.m_minSpeedMps;
                 }
             }
         }
@@ -819,7 +813,7 @@ float CB3AIDriver::TargetSpeedA()
         const CAIProfileEntry *e = ((const CAIProfileRoad *)g_trackDataTables[0])->m_entries + idx;
         if (e->m_speed == 0.0f)
             return g_aiTuning.m_minSpeedMps;
-        int lap = ((CSnapSessionSlots *)g_session)->GetLapCount();
+        int lap = ((CStageBase *)g_session)->GetNumLaps();
         if (lap)
             lap = Clamp(d->m_racer->m_lap, 0, 7);
         float adj = ClampF(d->m_timeError,-krMaxTargetShift, krMaxTargetShift);
@@ -842,7 +836,7 @@ float CB3AIDriver::TargetSpeedB()
         const CAIProfileEntry *e = ((const CAIProfileRoad *)g_trackDataTables[0])->m_entries + idx;
         if (e->m_speed == 0.0f)
             return g_aiTuning.m_topSpeedMps;
-        int lap = ((CSnapSessionSlots *)g_session)->GetLapCount();
+        int lap = ((CStageBase *)g_session)->GetNumLaps();
         if (lap)
             lap = Clamp(d->m_racer->m_lap, 0, 7);
         float adj = ClampF(d->m_timeError,-krMaxTargetShift, krMaxTargetShift);

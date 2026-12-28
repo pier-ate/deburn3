@@ -326,8 +326,8 @@ void CB3ReplayPage::Update()
         if (g_game.input.MenuAccept(0)) {
             BeginScreenExit(false);
         } else if (view->m_showText) {
-            ISessionText *obj = (ISessionText *)g_session->m_mode;
-            const unsigned short *text = obj->Text();
+            CB3StageLogic *mode = g_session->m_mode;
+            const unsigned short *text = mode->GetResultsPageString();
             if (view->m_shownText != text) {
                 view->m_shownText = text;
                 g_widgetMgr.m_helpBar.SetText(text, 1, 0, 140.0f);        // must be a plain number

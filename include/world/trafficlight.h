@@ -10,7 +10,7 @@
 struct CTrafficFrame;
 
 // CTrafficCar::m_flags
-enum { CARFLAG_PENDING_LINK = 4, CARFLAG_USED = 8 };
+enum { CARFLAG_PENDING_LINK = 4, CARFLAG_USED = 8 };    // CARFLAG_USED: set while the record is out of the pool
 
 // A traffic car as a place on a lane: which path, how far along it, how fast, and its neighbours on the lane. 0x50 bytes each at
 // 0x0063DCB0. Its body and its behaviour are CB3TrafficVehicle (traffic/trafficcar.h), whose CTrafficRoute is this same record.

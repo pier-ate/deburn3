@@ -698,7 +698,7 @@ address,name,kind,convention,confidence,source,notes
 0x00158400,GetRegionCourseStatus,func,cdecl,guess,assets/events,
 0x004D2000,g_vehicleList,data,,likely,vehiclelist,CIdList (pveh/vlist.bin)
 0x004D3000,g_game.trackList,data,,likely,vehiclelist,CIdList (Tracks/tlist.bin); CB3Game+0x2BE60 (esc131; was g_trackList)
-0x004D4798,g_game.crashSetup2P,data,,likely,src/game/eventrecords.cpp,CRaceSetup at CB3Game+0x2D5F8; two-player team-crash set-up (also g_special CLink) (esc131)
+0x004D4798,g_game.crashSetup2P,data,,likely,src/game/eventrecords.cpp,CRaceSetup at CB3Game+0x2D5F8; two-player team-crash set-up (also g_special CStageBase) (esc131)
 0x0039DF38,g_events,data,,likely,assets/events,73 x CgsID or group index
 0x003ED0F8,g_eventGroups,data,,likely,assets/events,7 pointers
 0x0039E778,g_eventGroupSizes,data,,likely,assets/events,
@@ -874,7 +874,7 @@ address,name,kind,convention,confidence,source,notes
 0x00463AF0,g_eventRequest,data,,likely,,"CEventRequest, one object of 0x178 bytes (Reset 0x5E6C0 clears it through one pointer; include/game/eventrequest.h); first int: 3 = race result to show"
 0x004D5220,g_seriesStage,data,,likely,,CB3ChampionshipChallenge::m_stage of g_game.sub
 0x004A1D47,g_showRacePosition,data,,guess,,
-0x004D4C28,g_onlineCrashRulesMode,data,,guess,,a CLink::mode object
+0x004D4C28,g_onlineCrashRulesMode,data,,guess,,a CStageBase::mode object
 0x0016AFD0,CAITuning::Init,func,this=eax,guess,src/ai/aituning.cpp,defaults + 73 ValueDB registrations; matches with RegisterFloat reordered
 0x003F7294,g_aiTuningGroups,data,,likely,src/ai/aituning.cpp,const char *[10]
 0x003F72BC,g_aiTuningCfg,data,,likely,src/ai/aituning.cpp,
@@ -1795,8 +1795,8 @@ address,name,kind,convention,confidence,source,notes
 0x00012300,OnlinePadBlackHeld,func,cdecl,medium,n2_app,|value[20]| >= 0.3 on the active online pad
 0x00012380,OnlinePadYHeld,func,cdecl,medium,n2_app,|value[19]| >= 0.3 on the active online pad
 0x00012580,OnlinePadRightStickX,func,cdecl,medium,n2_app,returns CPad::Value(26) of the active online pad (result ignored)
-0x00012760,CCarViewer::Reset,method,thiscall,high,n2_app,vtable 0x3A9154 slot 0
-0x00013AD0,CCarViewer::Stop,method,thiscall,high,n2_app,vtable 0x3A9154 slot 4
+0x00012760,CCarViewer::Construct,method,thiscall,high,n2_app,vtable 0x3A9154 slot 0
+0x00013AD0,CCarViewer::Release,method,thiscall,high,n2_app,vtable 0x3A9154 slot 4
 0x00014730,FixupTextureTable,func,custom,high,n2_app,table in ESI; fixes up the packed table then each CPackedTexture
 0x00014D20,CB3FrontEnd::Render,method,thiscall,medium,n2_app,vtable 0x3A9E7C slot 3; clears screen and sets lobby cursor on entity mgr
 0x00014FB0,CB3FrontEnd::LoadMovie,method,thiscall,high,n2_app,this on stack ret 4; function spans 0x14FB0-0x151D0
@@ -3650,7 +3650,7 @@ address,name,kind,convention,confidence,source,notes
 0x003C7F70,g_glyphPunct,data,,medium,p134_app,CGlyph3D[] stroke font ':'..'@' (indexed from '!')
 0x003C8018,g_glyphDigits,data,,medium,p134_app,CGlyph3D[10] 24 bytes each
 0x003C8108,g_glyphLetters,data,,medium,p134_app,CGlyph3D[26] 24 bytes each
-0x0074A7C0,g_netRaceCars,data,,low,p134_app,racer/car objects 0x1AB0 apart linked to net players by CB3OnlineStage::Start
+0x0074A7C0,g_netRaceCars,data,,low,p134_app,racer/car objects 0x1AB0 apart linked to net players by CB3OnlineStage::Prepare
 0x00163E70,CB3CrashAnalyser::Setup,function,thiscall(ecx),medium,p135_race,sphere-tree level radii + 10 node leaf slots; called from CB3World::Construct for each record
 0x00164480,FlowSegDist,function,stdcall(a=eax;b=ecx;c,d stack;outT=edi;outDist=esi),medium,p135_race,squared distance to the line through a->b and param along it; matches in harness
 0x00164C80,CB3CrashAnalyser::GetFrustumInterest,function,member(this=eax;ret 8),low,p135_race,frustum/query best weight; replay path tries reversed near plane first
@@ -3706,12 +3706,12 @@ address,name,kind,convention,confidence,source,notes
 0x0008B0B0,CB3OnlineCrashResultsPage::UpdateAutoLeave,function,thiscall(esi),likely,p144_fe,115 s countdown of the board screen
 0x000AFC00,SentMailCallback,function,cdecl,likely,p144_fe,callback: two-button prompt 2 + clears roster mark
 0x000D6250,CB3RewardImageComponent::BuildMilestoneTexts,function,thiscall(ecx),likely,p144_fe,formats 10 milestone texts into g_feTextHeap once
-0x00014760,CB3FrontEnd::Reset,function,thiscall,medium,p147_app,virtual slot 0 of 0x3A9E7C; resets the loader state and registers the movie Gain value
+0x00014760,CB3FrontEnd::Construct,function,thiscall,medium,p147_app,virtual slot 0 of 0x3A9E7C; resets the loader state and registers the movie Gain value
 0x000151D0,CB3FrontEnd::StreamReady,function,custom(esi=this),medium,p147_app,opens the current movie file one step per call
 0x00012930,CCarViewer::UpdateMovingParts,function,custom(eax=a;esi=this;stack=b;ret 4),medium,p147_app,boot screen fade level 0..1 from pad axis 0
-0x00012790,CCarViewer::Start,function,thiscall,medium,p147_app,virtual slot 1 of 0x3A9154
-0x004A1C70,g_bootKeepView,data,int,low,p147_app,non-zero keeps the camera preset in CCarViewer::Start
-0x004A1C7B,s_feMovieGainRegistered,data,bool,low,p147_app,static flag in CB3FrontEnd::Reset
+0x00012790,CCarViewer::Prepare,function,thiscall,medium,p147_app,virtual slot 1 of 0x3A9154
+0x004A1C70,g_bootKeepView,data,int,low,p147_app,non-zero keeps the camera preset in CCarViewer::Prepare
+0x004A1C7B,s_feMovieGainRegistered,data,bool,low,p147_app,static flag in CB3FrontEnd::Construct
 0x003C8384,g_feMovieCfg,data,const char *,high,p147_app,"../export/ValueDB/Sound/Movie.cfg"
 0x003C8388,g_feMovieGroup,data,const char *,high,p147_app,"Sound/Front End"
 0x00383600,g_feMovieNames,data,const char *[],medium,p147_app,sprintf formats of movie file names
@@ -3798,7 +3798,7 @@ address,name,kind,convention,confidence,source,notes
 0x00026C10,CB3OfflineSingleCrashLogic::Is40Eq4,function,thiscall,medium,consolidation4,slot 63 of the 0x3A9170 family
 0x000271E0,CB3StageLogic::Ret2,function,thiscall,medium,consolidation4,8 slots
 0x000278A0,CB3StageLogic::IsUsingTakedownCamera,function,thiscall,medium,consolidation4,slot 56 of the slot-pair modes; ret 4
-0x0001AF30,CB3OnlineStage::GetLapCount,function,thiscall,medium,consolidation4,slot 6 of 0x3A9E5C; returns +0x1CC
+0x0001AF30,CB3OnlineStage::GetNumLaps,function,thiscall,medium,consolidation4,slot 6 of 0x3A9E5C; returns +0x1CC
 0x0013F840,SelectStreamGroupLevels,function,custom(eax),medium,p154_aud,picks per group the exclusive/loudest (else quietest) track def and rearms the stream-group slots
 0x00142B00,CAmbientLoop::UpdateVoices,function,custom(esi),medium,p154_aud,updates the two pitched ambient voices
 0x00148820,CAmbientSlot::UpdateParamsB,function,custom(esi) ret 4,medium,p154_aud,re-applies params to the second looped voice (+0xC4)
@@ -4097,7 +4097,7 @@ address,name,kind,convention,confidence,source,notes
 0x0005F4A0,SetupMultiRace,function,custom(eax=request),medium,p199_game,multi-car race set-up (mode 1); fills g_crashSetup1P
 0x0005F7B0,SetupTeamRace,function,custom(eax=request),medium,p199_game,two-player race set-up (mode 2 rule != 4); fills g_crashSetup2P
 0x0005DD40,DrawFadeQuads,function,custom(eax=dir ecx=span; 8 stack args; cdecl),medium,p199_game,quads faded along an axis between two tinted colours; callers 0x5B63F 0x5BFCA 0x5C334
-0x00017450,CTaskLink::Start,function,thiscall(ecx=this),medium,p199_game,the base's own virtual slot 1 (esc681; was ?StartRace@CTaskLink@@QAE_NXZ); copies the set-up's cars into racer/AI/opponent slots then starts mode and owner
+0x00017450,CStageBase::Prepare,function,thiscall(ecx=this),medium,p199_game,the base's own virtual slot 1 (esc681; was ?StartRace@CTaskLink@@QAE_NXZ); copies the set-up's cars into racer/AI/opponent slots then starts mode and owner
 0x001AACB0,SetWorldCarNumbers,function,custom(eax=mgr ecx=numOpponents edx=numB; numA stack; ret 4),low,p199_game,not decompiled; clears entity slot lists for numA/numB/numOpponents cars
 0x004D4B40,g_singleRaceLogic,data,-,low,p199_game,CB3StageLogic inside g_game; SetupMultiRace rule 0
 0x004D4B8C,g_burningLapLogic,data,-,low,p199_game,CB3StageLogic inside g_game; SetupMultiRace rule 1
@@ -5314,7 +5314,7 @@ address,name,kind,convention,confidence,source,notes
 0x0041A500,g_crashKickLong,data,float,medium,match_m15,"1.2 (.data); CSlotCar::FireAirRamWithDirection 0x125100 front/back kick scale factor"
 0x0041A504,g_crashKickScale,data,float,medium,match_m15,"10.0 (.data); CSlotCar::FireAirRamWithDirection 0x125100 impulse scale"
 0x000152E0,CB3FrontEnd::StopMovie,func,custom,likely,match_m16,this on the stack ret 4; inlines CMusicPlayer::SetMode(1); fades/releases the movie voice
-0x00014D80,CB3FrontEnd::Stop,func,thiscall,likely,match_m16,vtable 0x3A9E7C slot 4; tail-jumps to 0x61BF0
+0x00014D80,CB3FrontEnd::Release,func,thiscall,likely,match_m16,vtable 0x3A9E7C slot 4; tail-jumps to 0x61BF0
 0x001AD120,RenderStreamWater,func,renderer/fov/refl pushed list=EDI ret 0xC,medium,mvp_loop18,the stream's water groups (MVP draft in entitymgr.cpp)
 0x003FCD30,g_hudPopupBarScale,data,float,medium,mvp_loop70,"0 in the image, 0.0015625 at run time (XCU); HudDrawCrashComboLine 0x4E450 scale"
 0x00167F50,CB3PlayerCameraStateCrashMode::OnMessage,func,"I01 slot: msg, context(flow), a, b on the stack, ret 0x10",medium,mvp_loop72,"player flow race state: NOTIFY 0xE/0xF/0x11/0x12/0x14/0x16 SetState into crash/takedown/finish states; MVP draft playerflow.cpp (gated B3_MVP_R72)"
@@ -5497,7 +5497,7 @@ address,name,kind,convention,confidence,source,notes
 0x00478A40,g_playerCarRandom,data,,medium,p429_mix,CRandom {a b} seeded from g_worldTime*300 by 0x119D60
 0x0040ADE0,kPartAxisX,data,CVec4F,low,p429_mix,const CVec4F (1 0 0 0) of wreckparts.cpp (q21x; was g_40ADE0); alternative impulse axis
 0x0019F1C0,CTrafficCar::Advance,function,custom (this=EAX; flags stack; ret 4),medium,p429_mix,advances lane car along path
-0x00015500,CB3FrontEnd::StartReplay,function,thiscall,medium,p431_tiny,virtual slot 7 of 0x3A9E7C; stores 0x19 at +0x238
+0x00015500,CB3FrontEnd::Destruct,function,thiscall,medium,p431_tiny,virtual slot 7 of 0x3A9E7C; stores 0x19 at +0x238
 0x00081290,CB3MyBurnoutRewardsHeadlinesPage::Release,function,thiscall,medium,p431_tiny,virtual slot 1; clears g_widgetMgr+0x5D38
 0x000FD710,PlayerListChangedCallback,function,cdecl,medium,p431_tiny,lobby callback (void*, CNetSession*) -> RebuildPlayerList; returns true
 0x00107940,CB3CollidingBody::SetFlagAndReset,function,thiscall,medium,p431_tiny,virtual slot 3 of 0x3B1108; sets +0x4D0 then tail-jumps to Reset 0x109E40
@@ -5879,7 +5879,7 @@ address,name,kind,convention,confidence,source,notes
 0x0054FA30,g_hudManager.white,data,,likely,src/hud/timewidget.cpp,CB3HUDManager+0x130 CVec4 (141;185;255)/255 light blue
 0x0054FA40,g_hudManager.colourMid,data,,likely,src/hud/timewidget.cpp,CB3HUDManager+0x140 CVec4 (194;41;35)/255
 0x0054FA50,g_hudManager.colourLo,data,,likely,src/hud/timewidget.cpp,CB3HUDManager+0x150 CVec4 (249;240;40)/255
-0x004D4798,g_game.crashSetup2P,data,,likely,src/game/eventrecords.cpp,CRaceSetup at CB3Game+0x2D5F8; two-player team-crash set-up (also g_special CLink)
+0x004D4798,g_game.crashSetup2P,data,,likely,src/game/eventrecords.cpp,CRaceSetup at CB3Game+0x2D5F8; two-player team-crash set-up (also g_special CStageBase)
 0x00567174,g_menuFlow.m_current,data,,likely,src/frontend/flow/menuflow.cpp,CStateMachine::m_current of g_menuFlow; was g_netEventSink (esc132)
 0x00567178,g_menuFlow.m_context,data,,likely,src/frontend/flow/menuflow.cpp,CStateMachine::m_context of g_menuFlow; was g_netEventArg (esc132)
 0x00567820,g_menuFlow.m_state630.m_80,data,,likely,src/frontend/flow/signin.cpp,CB3OnlineLoginToLobbyState +0x80 gamertag copied flag; was g_fe_567820 (esc132)
@@ -5911,16 +5911,16 @@ address,name,kind,convention,confidence,source,notes
 0x00135F40,CVehicleAudio::Init,method,thiscall-callee-pop(ret 0xc),high,harness,virtual slot 0; ret 0xc
 0x000A4CB0,?Update@CB3OnlineLobbySelectPage@@UAEXXZ,function,thiscall,high,ghidra,virtual slot 0 of CB3OnlineLobbySelectPageStorage; realign8 provider; case-0 failure tail merges with case 2
 0x0001F450,ResetTrackRecords,function,__stdcall,high,ctx,resets every track leaderboard row (placeholder name, car/colour/player/date = -1/0, value FLT_MAX or 0)
-0x000209A0,?Start@CB3TwoPlayerSplitScreenStage@@UAE_NXZ,function,thiscall,high,src/app/splitscreenstage.cpp,start of the two-player split-screen stage's Start; g_audioTime at 0x4AE200 is the game's time source
+0x000209A0,?Prepare@CB3TwoPlayerSplitScreenStage@@UAE_NXZ,function,thiscall,high,src/app/splitscreenstage.cpp,start of the two-player split-screen stage's Start; g_audioTime at 0x4AE200 is the game's time source
 0x00059850,CB3HUDSpeedo::Init,method,thiscall-custom(EAX/EBX),high,src/hud/speedo.cpp,member Init(int player,int anchor,int flags); ret 0xC-equivalent via callee-pop unchanged; src annotated NONMATCHING
 0x0019DDF0,CTrafficAxle::Probe,function,thiscall,high,world/trafficaxle,Probe returns bool; hit test of a vertical probe against two quad triangles, snaps m_pos and sets m_dir to the quad normal. Scoring 74 (NONMATCHING).
-0x0001A930,?Start@CB3OnlineStage@@UAE_NXZ,method,thiscall,high,src/app/onlinestage.cpp,the switch table covers labels 1..24 (cases 7..24 share the default body); the car walk indexes g_netRaceCars by player id
+0x0001A930,?Prepare@CB3OnlineStage@@UAE_NXZ,method,thiscall,high,src/app/onlinestage.cpp,the switch table covers labels 1..24 (cases 7..24 share the default body); the car walk indexes g_netRaceCars by player id
 0x00098680,?UpdateKeyboard@CB3OnlineGameCreateOptionsPage@@,method,thiscall,high,harness,the keyboard widget navigation of states 1 and 2 of Slot0
 0x0012E4D0,?WorkInHit@CPartDyn@@QAEXXZ,method,thiscall,low,physics/partdamage harness,MVP draft; body is a long sketch with many unresolved locals
 0x00053700,CB3HUDManager::SetViews,method,,likely,takedawn,"name from src/hud/hudmanager.cpp; takedawn patches.json: writes the HUD layout rectangles for 1/2 players (left 30.0 from 0x3A7964, right 640-30 at 0x54FA98)"
 0x0001A130,CB3OnePlayerStage::Update,method,,likely,takedawn,"name from src/app/oneplayerstage.cpp; takedawn crash60.md: the stage update chooses the frame rate (cmp byte [0x73BACA] at 0x1A17A; mode stores 0x1A18B/0x1A19E); vtable 0x3A9ACC +8"
 0x0001A6A0,CB3OnePlayerStage::Render,method,,likely,takedawn,"name from src/app/oneplayerstage.cpp; takedawn: 3D world then the HUD scenes via 0x536C0 (patches.json display.ultrawide)"
-0x0001A830,CB3OnePlayerStage::Stop,method,,likely,takedawn,"name from src/app/oneplayerstage.cpp; takedawn crash60.md: stage release puts the stepper back to full rate (mode 1 at 0x1A872)"
+0x0001A830,CB3OnePlayerStage::Release,method,,likely,takedawn,"name from src/app/oneplayerstage.cpp; takedawn crash60.md: stage release puts the stepper back to full rate (mode 1 at 0x1A872)"
 0x0001AC30,CB3OnlineStage::Update,method,,likely,takedawn,"name from src/app/oneplayerstage.cpp; takedawn crash60.md: the same crash-camera byte test at 0x1ACB5; vtable 0x3A9E5C +8"
 0x0001AD00,CB3OnlineStage::Render,method,,likely,takedawn,name from src/app/oneplayerstage.cpp; takedawn patches.json (online stage render)
 0x00020AC0,CB3TwoPlayerSplitScreenStage::Update,method,,likely,takedawn,"name from src/app/splitscreenstage.cpp; takedawn split-screen.md: never reads the crash-camera bytes"

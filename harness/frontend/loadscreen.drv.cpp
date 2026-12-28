@@ -47,7 +47,7 @@ extern float g_feFadeDuration;                      // 0x00557838
 CB3Game g_game;                        // 0x004A71A0 (the game takes its address)
 extern "C" char g_specialStorage[0x1C0];
 char g_specialStorage[0x1C0];
-#pragma comment(linker, "/alternatename:?g_special@@3VCLink@@A=_g_specialStorage")
+#pragma comment(linker, "/alternatename:?g_special@@3VCStageBase@@A=_g_specialStorage")
 int g_recordsKind;                           // 0x0044D670
 const int g_goalCarTable[20] = { 1, 2 };
 static void (*volatile g_ldClob)();

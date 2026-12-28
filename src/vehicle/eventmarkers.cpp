@@ -1,4 +1,5 @@
-// Draws the markers of the event for one player's view (0x18BF70): the check, finish and split lines, the pickups and the ramps.
+// Draws the markers over the road: start, checkpoints, finish, and a crash event's pickups and ramps (0x18BF70).
+// See world/eventmarkers.h.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -32,24 +33,13 @@ const float krModelFxScale = 2.1f;
 // The original file has these constants too, but where it reads them is not known. This function only keeps them.
 inline float UnplacedConstants485(float r) { return r * krModelFxTime + r * krModelFxScale; }
 
-// The game-mode rules object's slot 15 (+0x3C): which markers to show. gamemode.h declares
-// the slot as `void V15()`.
-class CMarkerRules
-{
-public:
-    virtual void Construct(); virtual void Prepare(); virtual void Update(); virtual void UpdateCameras();
-    virtual void Release(); virtual void Destruct(); virtual void StartLoadingTrack(); virtual void OnQuit();
-    virtual void HasStageFinished(); virtual void StartReplay(); virtual void GetHUDType(); virtual void GetRacePositionType();
-    virtual void GetResultsPageType(); virtual void GetTitleType(); virtual void GetAIMode();
-    virtual unsigned int MarkerFlags();  // slot 15
-};
-
+// Which markers the mode wants (CB3StageLogic::GetCheckpointMarkerFlags).
 enum
 {
-    kMarkerCheck         = 0x01,        // the check lines before the first lap
-    kMarkerFinishLastLap = 0x02,        // the finish line in the last lap
-    kMarkerSplit         = 0x04,        // the split lines
-    kMarkerLapLine       = 0x18         // the finish line in the other laps, with its second texture
+    kMarkerCheck         = 0x01,        // the start markers, until the racer has crossed the line
+    kMarkerFinishLastLap = 0x02,        // the finish markers, in the last lap
+    kMarkerSplit         = 0x04,        // the checkpoints
+    kMarkerLapLine       = 0x18         // the finish markers in every lap, before the last one as checkpoints
 };
 
 // DrawMarkers must call CPickupMarker::Update through this wrapper, or both change.
@@ -59,7 +49,8 @@ static __forceinline void UpdatePickupMarker(CPickupMarker *fx, int player)
 }
 
 // FUNCTION: 0x0018bf70
-// Draws the boards over the lines that the game mode wants to show the given player, then the pickups and the ramps.
+// Draws the markers that the game mode asks for and the racer's lap calls for, as `player` sees them; then, in any game mode,
+// the pickups and the ramps' boxes.
 void CEventMarkers::DrawMarkers(int player)
 {
     bool crashMode = g_game.IsCrashMode();
@@ -67,7 +58,7 @@ void CEventMarkers::DrawMarkers(int player)
     unsigned int flags;
     if (g_game.current->mode) {
         CB3StageLogic *mode = g_game.current->mode;     // must be a local
-        flags = ((CMarkerRules *)mode)->MarkerFlags();
+        flags = mode->GetCheckpointMarkerFlags();
     } else
         flags = 0;
     bool lastLap = false;

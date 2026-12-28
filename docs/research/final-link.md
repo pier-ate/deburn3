@@ -1355,7 +1355,7 @@ build/agent_esc489/classify.py (-> unres_classified.tsv):
 - **Guarded drafts referenced from compiled code:** PickEventCar 0x5EC40, SetItem 0xEF600 (above); Func_D2020
   0xD2020 is compiled now (esc489: 0xD1660 MATCH in the full link too).
 - **Undecompiled code:** ~250 code symbols, most of them vtable slots of classes not decompiled yet (Slot0/Slot1,
-  CLobbyClient::VfnNN, CLink::V0N) plus RW (RwCameraSetup, RwObjectRelease, RwDspPushParam) and XDK-internal
+  CLobbyClient::VfnNN, CStageBase::V0N) plus RW (RwCameraSetup, RwObjectRelease, RwDspPushParam) and XDK-internal
   names (D3D_SetVSConstNotInlineFast).
 - **Data:** 2073 symbols; the data stand-in pass defines only header-declared globals (540, 9 headers do not
   compile alone), so `.cpp`-local externs of data owned by undecompiled TUs stay unresolved.
@@ -2022,7 +2022,7 @@ Report build/reports/esc648.txt -> docs/research/batches/esc648.md; scratch buil
 - Seven hex names renamed to descriptive ones in symbols.csv and the source (`tools/aliasfix.py --rename`, new);
   0x752D33 left for vehiclemodel's owner.
 - Different-type groups: 0x395D54 (const pool name), 0x4608F0, 0x4D4008 (`&g_frontEnd` for two char[] stand-ins),
-  0x4D4798 (audio/musicplayer's char[] -> `&g_special`; the driver needs the storage + /alternatename form because CLink has
+  0x4D4798 (audio/musicplayer's char[] -> `&g_special`; the driver needs the storage + /alternatename form because CStageBase has
   virtuals), 0x4D532C (`g_textBank->strings[0x2FC + ..]` for `Field<char *>(char *, 0xC)`). aliasscan 153 -> 149.
   Like esc647's renames, none moved ltcgfull: the value is one object per game global and readable source.
 

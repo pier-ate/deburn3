@@ -106,7 +106,7 @@ public:
     int   m_numA;                       // +0xA8
     int   m_numB;                       // +0xAC
     char  padB0[0x1B8 - 0xB0];
-    // Added for 0x5FB20/0x5FD30 (the set-ups are CLink-like tasks: game/raceobj.h).
+    // Added for 0x5FB20/0x5FD30 (the set-ups are stages: CStageBase, app/stagebase.h).
     class CB3StageLogic *m_mode;            // +0x1B8 the mode's rules object
     void       *m_owner;                // +0x1BC the owning task
     // m_trackLo..padB0 are an SRaceSetupData.

@@ -624,13 +624,15 @@ void CMusicPlayer::Init()
 }
 
 // FUNCTION: 0x00153be0 ?PrepareStep@CMusicPlayer@@QAE_NH@Z (this=EAX, a on the stack, ret 4)
-// The music player's start step, polled by CB3FrontEnd::Start (state 9, a=0) and 0x13EC1D (a=5). Its m_prepareState:
-// 1/0x18/0x19 restart; 2 cue-bank load tail (unless the race mode is 0x4D4008); 4 stop/reset (unless 0x4D4798);
-// 6/0x17 pick a random start offset and restart the stream; 7 play; then (8+) apply the mode and the volume.
+// Gets the music ready for mode `a`: 1 when the menus start (CB3FrontEnd::Prepare), 5 for an event (CAudioGame::PrepareStep 0x13EA20);
+// called until it returns true. m_prepareState: 1, 0x18, 0x19 begin; 2 loads the next ident (not in the menus); 4 stops the
+// old song and takes over which songs are switched on; 6, 0x17 wait a random time for the DJ and choose a song; 7 waits until
+// the song can play; at the end sets the mode and the volumes. The body is further down.
 #define g_currentTask IN_OBJECT(g_game, 0x2e1d0, void **)  // 0x004D5370 (g_game's current mode)
 
 // FUNCTION: 0x00153e50
-// CMusicPlayer::Update (this=EAX): per-frame control: Start restarts the playlist, then the mode's step.
+// CMusicPlayer::Update (this=EAX), every frame: the Black button goes on to the next song in an event
+// (not while the DJ speaks), then the mode's step.
 void CMusicPlayer::Update()
 {
     CMusicPlayerImpl *p = (CMusicPlayerImpl *)this;
@@ -894,8 +896,9 @@ extern float g_musicCueVolume;              // 0x003EC95C, defined at the end of
 extern float g_musicCueVolumeSurround;      // 0x003EC960
 
 // FUNCTION: 0x001544c0 ?UpdateMenuMusic@CMusicPlayerImpl@@QAEXXZ
-// Mode 1/2 (menu music from the stream pool) step of CMusicPlayer::Update: modes 0-2 reset the stream,
-// 3/4 pick the bank of the current track and start a song of it, then m_state steps the resume request.
+// The menus' part of CMusicPlayer::Update (modes 1 and 2). First the DJ: when the world map shows an event (m_djMenuMode 3) or
+// the cars are up (4) one piece about the chosen track plays on m_streamObj2, elsewhere the DJ is silent. Then the song, by
+// m_state: 0 wait until it can play, 1 start it or go on with the one that was held, 2 play the next when it is over.
 void CMusicPlayerImpl::UpdateMenuMusic()
 {
     CONV_STACK_THIS();
@@ -1001,9 +1004,10 @@ step:
 
 // FUNCTION: 0x00154800 ?UpdatePreRaceMusic@CMusicPlayerImpl@@QAEXXZ
 // The `stream` locals of the cases 5 and 8 must stay as they are.
-// Mode 4 (race soundtrack from the DJ banks) step of CMusicPlayer::Update: m_state 0/0xB stop and reset,
-// 4 allocate a stream and pick the bank, 5 load it and pick the start song, 6 play it, 7 start the
-// cue and wait for the stream, 8 hand over once the stream runs; any other state is left alone.
+// The part of CMusicPlayer::Update for mode 4, before a race: an ident, then the DJ says something about the event. m_state:
+// 0, 0xB stop the music; 4 the ident, a stream and the bank of pieces; 5 load the bank and choose a piece; 6 open it; 7 wait
+// for the ident to end and let the DJ speak; 8 wait for the end; 0xD nothing more. With the DJ switched off, in split screen
+// and online there is nothing at all.
 void CMusicPlayerImpl::UpdatePreRaceMusic()
 {
     if (m_djOff || g_numLocalRacers > 1 || g_onlineStage || g_gameMode != 0) {
@@ -1291,21 +1295,6 @@ struct CSessionRec
     int              m_state;              // +0x04
     CSessionModeObj *m_series;              // +0x08
 };
-struct CSessionInfo                     // g_session as seen by the music code
-{
-    virtual void s00(); virtual void s01(); virtual void s02(); virtual void s03();
-    virtual void s04(); virtual void s05(); virtual void s06(); virtual void s07();
-    virtual void s08(); virtual void s09(); virtual void s10(); virtual void s11();
-    virtual void s12(); virtual void s13(); virtual void s14(); virtual void s15();
-    virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
-    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23();
-    virtual void s24(); virtual void s25(); virtual void s26(); virtual void s27();
-    virtual void s28(); virtual void s29(); virtual void s30(); virtual void s31();
-    virtual void s32(); virtual void s33(); virtual void s34(); virtual void s35();
-    virtual int  GetKind();             // slot 36 (+0x90)
-    virtual int  GetSubKind();          // slot 37 (+0x94)
-};
-struct CSessionView { char pad00[0x1B8]; CSessionInfo *m_info; CSessionRec *m_rec; };   // g_session +0x1B8 / +0x1BC
 
 // FUNCTION: 0x001550b0
 // Builds the bank path "tracks\<id[0..1]>\<id[3..4]>_<id[6]>1\<lang><djrace>.xwb" of a track and returns the
@@ -1345,11 +1334,11 @@ void __stdcall LoadTrackBank(int *b, int *a, CgsID track, char *path, bool kind,
 void __stdcall BuildEventDjBankPath(char *path)
 {
     CONV_STACK(path);
-    CSessionView *session = (CSessionView *)g_session;
-    CSessionInfo *info = session->m_info;
-    int kind = info->GetKind();
+    CSnapSession *session = g_session;
+    CB3StageLogic *mode = session->m_mode;
+    int kind = mode->GetOfflineGameModeType();
     if (kind == 7) {
-        switch (info->GetSubKind()) {
+        switch (mode->GetOnlineGameModeType()) {
         case 0: kind = 0; break;
         case 1: kind = 2; break;
         case 2: kind = 3; break;
@@ -1362,7 +1351,7 @@ void __stdcall BuildEventDjBankPath(char *path)
         if (g_raceState.numAIDrivers == 1) {
             name = "djmfo";
         } else {
-            CSessionRec *rec = ((CSessionView *)g_session)->m_rec;
+            CSessionRec *rec = (CSessionRec *)g_session->m_owner;
             bool multi = false;
             if (rec->m_state == 1)
                 multi = rec->m_series->m_numRaces > 1;

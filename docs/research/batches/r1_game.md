@@ -10,7 +10,7 @@ Rules:
 - Stand-ins need distinct bodies or the linker folds them.
 - A global of a class with virtuals needs raw storage plus /ALTERNATENAME (the STORAGE macro in gameobj.drv.cpp).
 Merge items:
-- CLink::V01 returns bool.
+- CStageBase::V01 returns bool.
 - gamemode.h slot 36 returns int (6 means replay).
 - CFrameTimer at g_race+0x2E198 (0x4D5338) should be a CRaceObj member.
 - g_screenOffset (0x4D6198) is the same storage as options.h's g_screenOffsetX/Y.

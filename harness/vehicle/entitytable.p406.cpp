@@ -24,7 +24,7 @@ void *volatile harness_escape_p406[] = { &g_game, g_trafficCarIds };
 // 0x17310 (this=EAX, ret AL).
 bool CB3Game::IsCrashMode()
 {
-    CLink *cur = current;
+    CStageBase *cur = current;
     if (!cur)
         return false;
     CB3StageLogic *m = cur->mode;

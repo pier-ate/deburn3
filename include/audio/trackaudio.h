@@ -11,8 +11,7 @@
 
 enum { kMaxCarAlarms = 4 };
 
-// Two objects that touch (CCollidingPair, 0x30 bytes): the place, the strength and the two entity slots. 0x14E960 picks the
-// sound by the types of the slots.
+// The car or the loose part behind one side of a contact (CCollidingPair), with the fields the sounds look at.
 struct CCollidingBody
 {
     char     pad000[0x194];
@@ -27,6 +26,7 @@ struct CCollidingBody
     short    m_partIndex;               // +0x2B8 of a loose part: which one of m_partKind it is
     bool     m_partKind;                     // +0x2BA
 };
+// One side of a contact. DealWithObjectObjectCollision picks the sound by the types of the two.
 struct CCollidingSlot
 {
     signed char m_type;                 // +0x00 0-4 and 5-6 and 7 (a car)
@@ -324,7 +324,7 @@ struct CStreamVoice
     float         m_levels[2];          // +0x15C volumes of the stream's voices
     char          pad164[0x16C - 0x164];
     int           handle;               // +0x16C RenderWare audio stream handle
-    int           state;                // +0x170 4 and 5 = stopping, 6 = faded out
+    int           state;                // +0x170 1 opening, 2 ready, 4 at its end, 5 stopping, 6 playing, 7 paused, 8 pausing
     int           m_channels[6];        // +0x174 left and right in front, left and right behind, centre, low frequency
     unsigned char m_streamGroup;                // +0x18C
     unsigned char flags18D;             // +0x18D bit 4

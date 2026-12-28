@@ -183,7 +183,7 @@ bool CSfxPlayer::LoadBanks(bool inGame)
     return true;
 }
 
-#define g_onlineCrashRulesMode IN_OBJECT(g_game, 0x2da88, char (*)[])  // 0x004D4C28 a game-mode rules object (CLink::mode)
+#define g_onlineCrashRulesMode IN_OBJECT(g_game, 0x2da88, char (*)[])  // 0x004D4C28 a game-mode rules object (CStageBase::mode)
 
 // FUNCTION: 0x001401f0
 // Per-frame tick of the cue player: counts every cue's cooldown down, plays
@@ -192,7 +192,7 @@ bool CSfxPlayer::LoadBanks(bool inGame)
 void CSfxPlayer::Update()
 {
     g_soundRandom.Int();
-    if (g_session && (char *)((CLink *)g_session)->mode == g_onlineCrashRulesMode)
+    if (g_session && (char *)((CStageBase *)g_session)->mode == g_onlineCrashRulesMode)
         PlayCountdownTick10(g_raceState.racerPool[0].progress.timeLimit - g_raceState.racerPool[0].progress.time);
     int &cooldownA = m_cooldown;
     int &cooldownB = m_shuntCooldown;
@@ -330,9 +330,11 @@ void CSfxPlayer::PlaySlam(const CVec4 &pos, CCarEntity *other, CCarEntity *car)
 }
 
 // FUNCTION: 0x001407b0
-// The award/cue sound for a result kind (and, for kind 4, the takedown level from the award id).
-// Kinds 9, 14 and 10-12 play one cue; kind 4 plays the takedown sting; then the award id picks the
-// bonus cue chain (CASH/DING pairs by medal, speed-up, count cues). The one PlayTakedownHit call behind the `hit:` label must stay.
+// The sound of an award message (kind and award: a row of g_awardRowTab, hud/primarymessage.cpp). By kind: 9 (bad news) BAD, 14 (a
+// target reached) TROPHY, 4 the sounds of a takedown, higher for a double, triple.. or a row of them (a signature takedown has
+// its own), 10 to 12 (medals) a DING first. Otherwise by the award: a SWOOSH and a DING that is higher for the better grades
+// of rubbing, tailgating, slams.. and for the lead; MEDAL1/2; for boost skills one STAR for each level (`extra`).
+// The one PlayTakedownHit call behind the `hit:` label must stay.
 void CSfxPlayer::PlayAward(int kind, int award, int extra)
 {
     switch (kind) {
@@ -367,7 +369,7 @@ void CSfxPlayer::PlayAward(int kind, int award, int extra)
                 level = 3;
             else if (award == 0xA6 || award == 0xA2)
                 level = 4;
-            if (g_session && g_game.IsInSeries() && (char *)((CLink *)g_session)->mode == g_onlineCrashRulesMode) {
+            if (g_session && g_game.IsInSeries() && (char *)((CStageBase *)g_session)->mode == g_onlineCrashRulesMode) {
                 const int *targets = g_raceState.racerPool[0].progress.takedownTargets;
                 d = g_raceState.racerPool[0].progress.takedowns - targets[2];
                 if (d > 0) {

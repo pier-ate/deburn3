@@ -111,8 +111,8 @@ static __forceinline void ProfileCopyName(unsigned short *dst, const unsigned sh
 }
 
 // FUNCTION: 0x0001af70
-// Resets a profile record to a fresh profile: default name ("BURNOUT") and two other default
-// strings, all counters and best times cleared, id tables set to -1, record marked empty.
+// Resets a profile record to a fresh profile: default name ("BURNOUT"), the names "P1" and "P2" of the two players, all
+// counters and best times cleared, id tables set to -1, record marked empty.
 void ResetProfileRecord(SProfileRecord *record)
 {
     record->playTime = 0.0f;
@@ -610,8 +610,8 @@ void SProfileRecord::Stamp()
 bool AllGoalsDoneFor(int key);                          // 0x1D010 (key=ECX)
 
 // FUNCTION: 0x0001bdb0
-// The next cup after `cup` whose goals are done but which still has fewer than five car goals
-// done in the copy (-1 = none). The second argument is unused.
+// The next group of takedown targets (0 to 3, five targets each) after `cup` that has been completed since g_profileCopyB was
+// taken, or -1: the awards to show after a race. The second argument is unused.
 int __fastcall FindNewTargetGroup(int cup, int unusedEdx, int unusedStack)
 {
     CONV_STACK(unusedStack);
@@ -726,8 +726,8 @@ void UnlockEverything(SProfileRecord *record)
 }
 
 // FUNCTION: 0x0001c1d0
-// Start a fresh profile: restore the live block from copy A, mark every event and vehicle level unset and zero the record's
-// goals, owned cars, per-track counters and bests, then snapshot the block into copy B.
+// Start a fresh profile: restore the live block from copy A, take all medals of races and crash events away and zero the
+// record's goals, owned cars, per-track counters and bests, then snapshot the block into copy B.
 void LockEverything(SProfileRecord *record)
 {
     memcpy(&g_calculatedData, &g_profileCopyA, sizeof(g_calculatedData));
@@ -1264,7 +1264,7 @@ __declspec(noinline) void EvaluateMovieUnlocking(SProfileRecord *r)
 }
 
 // FUNCTION: 0x0001d010
-// Whether five or more of the goals tied to `key` are done.
+// Whether all five takedown targets of the group `key` (0 to 3) are met.
 bool AllGoalsDoneFor(int key)
 {
     int count = 0;
@@ -1671,6 +1671,8 @@ int HighestCrashEventRank()
 }
 
 // FUNCTION: 0x0001e180
+// The highest of the five groups of 20 crash events in which one is unlocked (0 also if none is). The awards after a race pick
+// their film and text by it.
 int __stdcall HighestCrashEventGroup(SProfileArg unused)
 {
     return HighestCrashEventRank() / 13;

@@ -39,7 +39,7 @@ extern char *g_slotData;                                 // 0x003C838C &g_saveGa
 #include <string.h>
 
 // FUNCTION: 0x00021be0
-// Copies a name (or the default when empty) into the shared name buffer (placeholder name).
+// Copies a name (or the default when empty) into the shared name buffer.
 char *CopySlotName(const char **name)
 {
     const char *s = *name;
@@ -98,7 +98,8 @@ void CSaveJob::Setup()
 }
 
 // FUNCTION: 0x00021ce0
-// Start saving profile `slot` (placeholder name); a slot already being deleted resets the flows.
+// Starts saving profile `slot`. If the slot's file on the disc is damaged (status 2) nothing is saved: the save flows go back to
+// idle and the menu is told that saving failed (0x34).
 void CSaveJob::StartSlot(int slot, const unsigned short *name, int resetProfile)
 {
     if (m_blocks[slot].status == 2) {
@@ -163,8 +164,8 @@ void CB3MCSlaveCheckForCardState::OnMessage(int msg, int context, int a, int b)
 }
 
 // FUNCTION: 0x00021eb0 ?OnMessage@CB3MCSlaveExistingDataSizeCheckState@@UAEXHHHH@Z
-// Save-flow state that walks the profile slots looking for each one's file: ENTER sets the job up over the current unit,
-// UPDATE advances m_step (the poll's out-size reuses the message argument).
+// Save-flow state that looks for the file of each profile slot and whether it has the right size: ENTER sets the job
+// up over the current unit, UPDATE advances m_step (the poll's out-size reuses the message argument).
 void CB3MCSlaveExistingDataSizeCheckState::OnMessage(int msg, int context, int a, int b)
 {
     switch (msg) {
@@ -435,8 +436,8 @@ void CB3MCSlaveLoadingState::OnMessage(int msg, int context, int a, int b)
     }
 }
 
-// The save flow's master with its six states (g_memCardSlaveStates above holds their offsets). The other files declare it
-// with a base class, so the names they use are aliases of this object.
+// The save flow's slave, g_memCardSlave, with its six states (the name "master" is wrong; g_memCardSlaveStates above holds
+// their offsets). The other files declare it with a base class, so the names they use are aliases of this object.
 class CSaveFlowSlaveObject : public CMemCardSlaveView
 {
 public:

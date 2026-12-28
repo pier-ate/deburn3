@@ -90,7 +90,7 @@ enum EWheelSkid
     WHEEL_SLIPS = 2,                    // turns faster than the car moves, at low speed or in reverse
     WHEEL_SKIDS = 3,                    // the same at speed, or braked or driven hard in a drift
     WHEEL_DRIFTS = 4,                   // moves sideways
-    WHEEL_REPLAY = 6                    // the car is drawn at the replay's place
+    WHEEL_REPLAY = 6                    // a slam shakes the drawn car (CRaceProgress::atReplayPlace)
 };
 
 // The car's data. CBefore is what lies in front of it: CCarVtbl, or nothing (CCarFields) for a class with virtual
@@ -110,6 +110,8 @@ struct CCarFieldsAfter : public CBefore
     CVec4         m_direction;             // +0xC0 the velocity's direction
     CVec4         m_angVelocity;             // +0xD0
     CVec4         m_angMomentum;             // +0xE0
+    // The names of these four are crossed: Integrate multiplies the first two by the time step, so they are a force and a
+    // torque; the other two change the momentum at once, so they are impulses.
     CVec4         m_force;        // +0xF0
     CVec4         m_torque;     // +0x100
     CVec4         m_impulse;          // +0x110

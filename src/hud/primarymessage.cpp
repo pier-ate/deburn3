@@ -44,7 +44,13 @@
 // The file's own constants, in the game's order.
 const float krMessageCentreX = 0.5f;
 
-// The awards: award number, kind and the two bytes of its text id (FindAward).
+// The awards: award number, kind and the two bytes of its text id (FindAward). The kinds, which choose the animation and the sound:
+//   1 good news of the race (LAP LEADER, TOOK 1st)      9 bad news (SLAM by another, ELIMINATED); 131 SPEED UP is one too
+//   3 the player crashed or was taken out               10, 11, 12 a bronze, silver, gold medal
+//   4 a takedown by the player                          13 a boost skill (DRIFT, AIR, ONCOMING, NEAR MISS)
+//   5 escapes, 6 stunts of a crash (the texts say so)   14 a target or trophy reached
+//   7 hits by the player (SLAM, SHUNT, SIDESWIPE)       15 to 22 what is picked up in a crash event (cash, multipliers,
+//   8 RUBBIN', TAILGATING, NUDGE                          HEARTBREAKER, CRASHBREAKER), 23 STEALER
 extern const SAwardRow g_awardRowTab[206] = {            // 0x00389160
     { 118, 1, 240, 7 }, { 119, 1, 239, 7 }, { 120, 1, 238, 7 }, { 121, 1, 66, 8 }, { 122, 1, 236, 7 },
     { 123, 1, 235, 7 }, { 124, 1, 234, 7 }, { 125, 1, 233, 7 }, { 126, 1, 232, 7 }, { 1, 6, 69, 8 }, { 2, 6, 70, 8 },
@@ -117,8 +123,10 @@ bool CB3HUDPrimaryMessage::Init(int player, int anchor, int flags, int arg)
 }
 
 // FUNCTION: 0x00054700 ?Refresh@CB3HUDPrimaryMessage@@QAEXXZ
-// Called every update: when a new award is posted (the score combo's row), picks the icon animation for its kind
-// and places it (above the player's anchor, or at the pivot), then clears the posted award.
+// Called every update: when a new award is posted (CScoreCombo::m_award), starts its message with the animation of its kind, plays its
+// sound and clears the post. It stands in the middle of the player's view; while the picture has black bars (a takedown or a
+// crash) only crashes, takedowns and medals are shown, and at the left edge. Outside crash events (`crashMode`) a
+// new award waits until the last message has gone.
 void CB3HUDPrimaryMessage::Refresh()
 {
     int extra = 0;

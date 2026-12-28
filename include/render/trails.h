@@ -1,5 +1,6 @@
-// The light streaks behind a car's lamps (CStreak) and the trails that particles leave behind (CTrail); src/render/streaks.cpp
-// and lensflare.cpp.
+// The particles of the effects: smoke, fire, dust, glass and debris (CStreak) and flying sparks (CTrail); src/render/streaks.cpp
+// and lensflare.cpp. The names mislead: a "streak" is one type of particle with all its live particles, a "segment" one
+// particle, drawn as a quad that faces the camera; a "trail" is one type of spark, a "point" one spark.
 #ifndef RENDER_TRAILS_H
 #define RENDER_TRAILS_H
 
@@ -13,60 +14,60 @@ enum ETrailBlend
     TRAILBLEND_ADD      = 2,            // src alpha, one
 };
 
-// One ribbon segment (0x30 bytes).
+// One particle (0x30 bytes). Most names are wrong; the comments say what CStreak::DrawList does with each.
 struct CStreakSegment
 {
-    float pos[3];                       // +0x00
-    float time;                         // +0x0C
-    float colour[3];                    // +0x10
-    float alpha;                        // +0x1C
-    float outer;                        // +0x20 inner + width/2
-    float inner;                        // +0x24 width/2
-    float u;                            // +0x28
-    float v;                            // +0x2C
+    float pos[3];                       // +0x00 where it began
+    float time;                         // +0x0C when it began
+    float colour[3];                    // +0x10 its velocity
+    float alpha;                        // +0x1C its spin, turns per second
+    float outer;                        // +0x20 its brightness: the middle between the dark and the light side
+    float inner;                        // +0x24 half the difference between the two sides
+    float u;                            // +0x28 its size, times the type's
+    float v;                            // +0x2C its opacity, times the type's
 };
 
-// A ring of segments.
+// A ring of particles; the newest overwrites the oldest.
 struct CStreakList
 {
     CStreakSegment *segs;               // +0x00
     int             count;              // +0x04
     int             next;               // +0x08 written backwards
     char            _padC[0x14 - 0xC];
-    float           interval;           // +0x14 minimum time between segments
-    float           lastTime;           // +0x18
+    float           interval;           // +0x14 how long a particle lives; AddSegment does not overwrite a younger one
+    float           lastTime;           // +0x18 when the newest began
 };
 
-// A streak's style (CStreak+0x3C).
+// The end of a CStreakDef (CStreak+0x3C points to one), as Update and the drawing read it.
 struct CStreakStyle
 {
     char  _pad00[0x50];
-    float scaleA;                       // +0x50 colour scale of the first pair
-    float scaleB;                       // +0x54 colour scale of the second
-    float dirY;                         // +0x58 vertical squash of the direction
+    float scaleA;                       // +0x50 brightness of the side away from the sun (ColourA)
+    float scaleB;                       // +0x54 brightness of the side in the sun (ColourB)
+    float dirY;                         // +0x58 vertical squash of the direction to the sun
     bool  bright;                       // +0x5C clamps the colours at 1.99 instead of 1
-    bool  f5D;                          // +0x5D drawn in the first pass too (CoronaFxDraw 0x17F7E0)
+    bool  f5D;                          // +0x5D also drawn when the player looks back (CoronaFxDraw 0x17F7E0); only the exhaust is not
 };
 
-// A streak type (g_streakDefs, 0x004182A0, stride 0x80; read by CStreak::Init 0x35740).
+// The settings of a type of particle (g_streakDefs, 0x004182A0, stride 0x80; read by CStreak::Init 0x35740).
 struct CStreakDef
 {
     const char   *name;                 // +0x00 the texture
-    unsigned char spins;             // +0x04 (selects the mode in CStreak::Init)
-    int           mode;                 // +0x08 0..3
-    int           blend;                // +0x0C
-    float         life;                  // +0x10
-    float         peakFrac;                  // +0x14
-    unsigned char colour[3][4];         // +0x18 three RGBA byte colours
+    unsigned char spins;             // +0x04
+    int           mode;                 // +0x08 0 not lit, 1 lit, 2 lit per corner, 3 flickers; with `spins` the mode of DrawList
+    int           blend;                // +0x0C ETrailBlend
+    float         life;                  // +0x10 seconds
+    float         peakFrac;                  // +0x14 share of the life after which it has peakSize and colour[1]
+    unsigned char colour[3][4];         // +0x18 RGBA at the start, the peak and the end
     unsigned char brighter;                  // +0x24 (0 = quarter brightness, else half)
     float         startSize, peakSize, endSize, nearFadeStart, farLimit, nearFadeRange, farFadeRange;
-    float         accelY, f48;
+    float         accelY, f48;          // +0x44; f48: how much the wind sways it (CB3EffectsManager::Update)
     float         cornerNormalZ;                  // +0x4C
-    float         unlitColourScale, litColourScale;
+    float         unlitColourScale, litColourScale;     // +0x50 CStreakStyle::scaleA, scaleB
     float         dirY;                  // +0x58
     unsigned char bright, f5D;             // +0x5C
-    int           count0;               // +0x60 segments of the first ring
-    int           count1;               // +0x64 segments of the second ring
+    int           count0;               // +0x60 particles of the first ring
+    int           count1;               // +0x64 particles of the second ring
     int           f68;
     float         maxPixelSize, minHalf, f74;        // +0x6C, +0x70, +0x74
     float         f78, f7C;             // +0x78
@@ -74,8 +75,10 @@ struct CStreakDef
 typedef char CheckSize_CStreakDef[sizeof(CStreakDef) == 0x80 ? 1 : -1];
 extern CStreakDef g_streakDefs[];       // 0x004182A0
 
-// A light streak (car light trails): two segment rings, the texture and blend mode, and the
-// colours derived from its type. 0x34130 draws it (in EDI); 0x35A80 sets it up per frame.
+// One type of particle with all its live particles, 24 of them in g_effectsManager.streaks: 0, 1 debris; 2 gravel; 3 snow;
+// 4 glass, 5 orange glass of an indicator; 6 steam; 7, 8 tyre smoke; 9 to 12 smoke, dust and dirt in several colours;
+// 13 exhaust; 14, 15, 17, 18, 20, 22 smoke of an explosion; 16, 19 fire; 21 fire of an explosion; 23 flash of one.
+// The second ring is for crashes: it is only drawn while the player of the view is crashing.
 struct CStreak
 {
     CStreakList lists[2];               // +0x00, +0x1C
@@ -85,34 +88,36 @@ struct CStreak
     char        _padC0[0xF8 - 0xC0];
     int         blend;                  // +0xF8 ETrailBlend
 
+    // colour = velocity, inner = brightness of the dark side, width = how much brighter the light side is, u = size,
+    // v = opacity, alpha = spin
     bool AddSegment(const CVec4 &pos, const CVec4 &colour, float time, float inner, float width,
                     float u, float v, float alpha, bool force, bool second);    // 0x35C00
 
     // Fields inside _pad3C, for Update (0x35A80).
     CStreakStyle *&Style() { return *(CStreakStyle **)_pad3C; }                       // +0x3C
-    CVec4 &ColourA() { return *(CVec4 *)(_pad3C + (0x70 - 0x3C)); }                   // +0x70
-    CVec4 &ColourB() { return *(CVec4 *)(_pad3C + (0x80 - 0x3C)); }                   // +0x80
-    float *Dir() { return (float *)(_pad3C + (0x90 - 0x3C)); }                        // +0x90
+    CVec4 &ColourA() { return *(CVec4 *)(_pad3C + (0x70 - 0x3C)); }                   // +0x70 light on the dark side
+    CVec4 &ColourB() { return *(CVec4 *)(_pad3C + (0x80 - 0x3C)); }                   // +0x80 light on the side in the sun
+    float *Dir() { return (float *)(_pad3C + (0x90 - 0x3C)); }                        // +0x90 the direction to the sun
     void DrawList(CStreakList *list);                       // 0x34130 (this in EDI, list pushed, ret 4)
     void Init(int type);                                    // 0x35740 (this in ESI, type in EAX)
     void Update(const CVec4 &colour, const CVec4 &dir);     // 0x35A80 (this on the stack, colour=ECX, dir=EDX, ret 4)
 };
 
-// One point of a ribbon: position and velocity.
+// One spark: where it began and its velocity; the two w are for its bounce (CTrail::AddPoint).
 struct CTrailPoint
 {
     CVec4 pos;                          // +0x00
     CVec4 vel;                          // +0x10
 };
 
-// Points are stored in groups of four with their birth times first (0x90 bytes).
+// Sparks are stored in groups of four with their birth times first (0x90 bytes).
 struct CTrailGroup
 {
     float       time[4];                // +0x00 (-9999 = unused)
     CTrailPoint points[4];              // +0x10
 };
 
-// A ring of points carved out of the shared trail memory.
+// A ring of sparks that live equally long, carved out of the shared trail memory.
 struct CTrailRing
 {
     CTrailGroup *groups;                // +0x00
@@ -122,15 +127,16 @@ struct CTrailRing
     float        lastTime;              // +0x10
 };
 
-// Tuning for one trail type (g_trailDefs, 0x00418EA0, stride 0x7C).
+// The settings of one type of spark (g_trailDefs, 0x00418EA0, stride 0x7C): 0 the usual ones; 1 to 5 red, orange, yellow,
+// green and violet, for the pickups of the crash events.
 struct CTrailDef
 {
     float colour[4][4];                 // +0x00
     float life[4];                      // +0x40 lifetime of each ring
     float gravity;                      // +0x50
     float drag;                         // +0x54
-    float width;                        // +0x58 half the ribbon's width (DrawTrailRing)
-    float length;                       // +0x5C seconds of the view's history that the ribbon covers
+    float width;                        // +0x58 half the width of the line it is drawn as (DrawTrailRing)
+    float length;                       // +0x5C how long that line is: seconds of the view's history
     int   points;                       // +0x60 points for the normal pool
     int   pointsBig;                    // +0x64 for the big pool (scaled by 2/3)
     const char *texture;                // +0x68 "fxspark"
@@ -139,7 +145,7 @@ struct CTrailDef
 };
 typedef char CheckSize_CTrailDef[sizeof(CTrailDef) == 0x7C ? 1 : -1];
 
-// Four rings sharing one point budget; `current` rotates through them.
+// Four rings sharing one budget of sparks; `current` rotates through them, so that the lives are mixed.
 struct CTrailPool
 {
     CTrailRing ring[4];                 // +0x00
@@ -149,7 +155,8 @@ struct CTrailPool
     void Clear();                                   // 0x363C0 (this on the stack, ret 4)
 };
 
-// One particle-trail emitter (owner+0x39DD0, set up by 0x17ED35).
+// One type of spark with all its live sparks (g_effectsManager has them at +0x39DD0). The second pool ("big") holds extra
+// sparks that are only drawn while the player of the view is crashing.
 struct __declspec(align(16)) CTrail
 {
     CVec4            colour[4];         // +0x00 def colours * 128
@@ -165,7 +172,7 @@ extern CTrailDef g_trailDefs[];         // 0x00418EA0
 extern char g_trailMemory[];            // 0x0047A270
 extern int  g_trailMemoryUsed;          // 0x003F7318 (bytes; starts at -1)
 
-// The point memory of every trail, allocated once by AllocTrailMemory (0x0045D194).
+// Allocated once by AllocTrailMemory (0x0045D194); none of our code reads it.
 extern void *g_trailBuffer;
 // How many entries of g_trailDefs AllocTrailMemory walks (its loop ends at 0x4191EC).
 enum { kNumTrailDefs = 6 };
@@ -176,7 +183,7 @@ void ResetTrailBlend(const CStreak *style);     // 0x35EA0 (style in EAX)
 void BeginTrails(bool passB, bool passA);           // 0x35F40 (cdecl)
 void EndTrails();                                   // 0x36070
 
-extern bool g_trailsPassB;              // 0x0045D190
-extern bool g_trailsPassA;              // 0x0045D191
+extern bool g_trailsPassB;              // 0x0045D190 the player of the view is crashing: draw the second rings and big pools too
+extern bool g_trailsPassA;              // 0x0045D191 the camera looks back: skip the types without f5D
 
 #endif

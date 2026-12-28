@@ -174,16 +174,16 @@ void CModeSlotsBase::UpdateCameras()
 }
 
 // FUNCTION: 0x000278a0 ?IsUsingTakedownCamera@CB3StageLogic@@UAEEH@Z
-unsigned char CB3StageLogic::IsUsingTakedownCamera(int i) { return ((CModeSlotsBase *)this)->m_takedownCameras[i].active; }
+unsigned char CB3StageLogic::IsUsingTakedownCamera(int player) { return ((CModeSlotsBase *)this)->m_takedownCameras[player].active; }
 
 // FUNCTION: 0x000278b0 ?OnTakedown@CModeSlotsBase@@UAEXPAUCRacer@@0@Z
-// Slot 23: racer b has taken a down. Counts it for the goals and, if the option is on, starts showing it to b's player.
-void CModeSlotsBase::OnTakedown(CRacer *a, CRacer *b)
+// Slot 23: counts the takedown for the goals and, if the option is on, starts showing it to the attacker's player.
+void CModeSlotsBase::OnTakedown(CRacer *victim, CRacer *attacker)
 {
-    RecordGoals((const CRaceEvent *)a, b);
-    if (b->progress.kind == 0) {
-        int player = b->progress.playerIndex;
-        if (a && g_options.takedownCamera && UseTakedownCamera(b, a)) {
+    RecordGoals((const CRaceEvent *)victim, attacker);
+    if (attacker->progress.kind == 0) {
+        int player = attacker->progress.playerIndex;
+        if (victim && g_options.takedownCamera && UseTakedownCamera(attacker, victim)) {
             if (m_takedownCameras[player].Check())
                 m_takedownCameras[player].Activate();
         }

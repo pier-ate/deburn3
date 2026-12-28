@@ -119,9 +119,10 @@ static __forceinline void StartBack(int result, bool flag)
 }
 
 // FUNCTION: 0x0007af50 ?Update@CB3MyBurnoutDevelopmentPage@@UAEXXZ
-// Per-frame input of the debug unlock menu: accept runs the chosen row (unlock/lock all, show the
-// award screens, step a goal), back leaves, up/down move the cursor and left/right change the
-// value of the row (two profile counters, the goal index, the mode index, the DNAS error).
+// Per-frame input of the debug unlock menu: accept runs the chosen row, back leaves, up/down move the cursor and
+// left/right change the row's value. The rows: unlock all, lock all, show all awards of a race, show all awards of a
+// crash event, Burnout points, crash damage, a takedown target (accept raises its count to the target), a signature
+// takedown (accept turns it on or off), the DNAS error.
 void CB3MyBurnoutDevelopmentPage::Update()
 {
     if (g_feFade.m_phase != 5) {

@@ -17,7 +17,7 @@ CB3EffectsManager g_effectsManager;                         // 0x005A9A00
 void *volatile g_p318Esc[] = { &g_effectsManager, g_crashAftermathPage, &g_hudHidden, &g_breakerState };
 
 // 0x17390 (real body shape): this=EAX, returns AL.
-CLink *volatile g_special318;
+CStageBase *volatile g_special318;
 bool CB3Game::IsTeamCrashTwoPlayer()
 {
     if (current && current == g_special318)

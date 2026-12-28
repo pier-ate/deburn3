@@ -1,4 +1,4 @@
-// Harness driver for src/app/carviewer.cpp: the boot task's Reset/Release through its vtable (the
+// Harness driver for src/app/carviewer.cpp: the car viewer's Construct/Release through its vtable (the
 // task base pointer) and the online pad reads.
 // HARNESS-LINK: /d2:"-inlT56 -inlfcsw20"
 // (esc525: the game's inline budget; without it LTCG expands Render's `vector constructor iterator` call 0x135FA.)
@@ -27,11 +27,9 @@ bool CGtCamera::Prepare() { g_sink = 2; return g_sink != 0; }
 void CGtCamera::Release() { g_sink = 3; }
 void CGtCamera::Update(float dt) { g_sink = (int)dt; }
 void CGtCamera::SetBehaviours(CGtCameraBehaviourDef *, int count) { g_sink = count; }
-bool CTaskLink::IsFinished() { return false; }
-int CTaskLink::GetLapCount() { return 0; }
 // 0x17450: this=ECX.
 static void (*volatile g_fp)();
-bool CTaskLink::Start()                 // the base's own virtual slot 1 (esc681): no pin needed
+bool CStageBase::Prepare()                // the base's own virtual slot 1 (esc681): no pin needed
 {
     g_fp();
     g_sink = reset;
@@ -40,16 +38,16 @@ bool CTaskLink::Start()                 // the base's own virtual slot 1 (esc681
 }
 
 extern int g_bootKeepView;                     // 0x004A1C70
-// g_bootKeepView not escaped: the game hoists its load above the m_step store in Start 0x12790 (esc33)
+// g_bootKeepView not escaped: the game hoists its load above the m_step store in Prepare 0x12790 (esc33)
 void *volatile harness_escape[] = { &g_bootTask, &g_memoryManager.mode, &g_raceViewReset, &g_raceViewFlag, &g_frameTime,
                                     &g_onlineActivePlayer };
 
 extern "C" __declspec(dllexport) void HarnessEntry(int i)
 {
     CStageBase *t = g_task;
-    t->Reset();
-    g_sink = t->Start();
-    t->Stop();
+    t->Construct();
+    g_sink = t->Prepare();
+    t->Release();
     t->Update();                // slot 2 (virtual only)
     t->Render();                // slot 3 (virtual only)
     g_bootTask.UpdateMovingParts((SCarDefinition *)g_task, (SCarDamage *)g_task);

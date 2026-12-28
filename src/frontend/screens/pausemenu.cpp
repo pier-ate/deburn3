@@ -64,12 +64,6 @@ struct CActivateView
     bool        m_headset;              // +0x68
 };
 
-typedef bool (__fastcall *PFN_ActivateSessionBool)(void *);     // a virtual without arguments
-static __forceinline bool ActivateSessionBool(void *obj, int offset)
-{
-    return (*(PFN_ActivateSessionBool *)(*(char **)obj + offset))(obj);
-}
-
 // Restarts the full-screen fader in `style` on its two layers. All of it must stay as it is, the equal arms too.
 static __forceinline int FeFaderBegin(CB3BackgroundComponent *w, char style)
 {
@@ -97,29 +91,6 @@ static __forceinline int FeFaderBegin(CB3BackgroundComponent *w, char style)
     return layer;
 }
 
-// The game-mode object at g_session+0x1B8 as Activate sees it (slots 38 and 53).
-class IActivateMode
-{
-public:
-    virtual void Construct(); virtual void Prepare(); virtual void Update(); virtual void UpdateCameras();
-    virtual void Release(); virtual void Destruct(); virtual void StartLoadingTrack(); virtual void OnQuit();
-    virtual void HasStageFinished(); virtual void StartReplay(); virtual void GetHUDType(); virtual void GetRacePositionType();
-    virtual void GetResultsPageType(); virtual void GetTitleType(); virtual void GetAIMode(); virtual void GetCheckpointMarkerFlags();
-    virtual void GetScoreModeFlags(); virtual void GetResultsPageString(); virtual void OnCrashStart(); virtual void OnPreCrashReset();
-    virtual void OnPostCrashReset(); virtual void OnNonFatalCollision(); virtual void OnPropHit(); virtual void OnTakedown();
-    virtual void OnBoostStart(); virtual void OnRaceCarCollision(); virtual void OnRaceCarStartNewLap(); virtual void OnWorldPrepared();
-    virtual void UpdateLoading(); virtual void OnPlayerCarDeath(); virtual void OnNetworkCarDeath(); virtual void OnRaceCarFinished();
-    virtual void OnGameOwnerChanged(); virtual void ClearUpCrash(); virtual void PlayerCarShouldResetAtFrontOfPack(); virtual void CarsBecomeFragileAfterBeingSlammed();
-    virtual void GetOfflineGameModeType(); virtual void GetOnlineGameModeType();
-    virtual bool IsTurnBased();                      // +0x98
-    virtual void IsCooperative(); virtual void IsCrashBattle(); virtual void IsCrashIntroPlaying(); virtual void UseCrashBattleScoring();
-    virtual void GetBoostEarnScale(); virtual void IsRoadRage(); virtual void IsCrashType(); virtual void CanRestart();
-    virtual void DisplayDollarValuesAboveTraffic(); virtual void DoAfterTouchNotSlowMo(); virtual void SetGameModeStatusMessageDelivered(); virtual void SetGameModeStatusMessageArrived();
-    virtual void LeaveLobby(); virtual void AllowRestartButton();
-    virtual bool CanEndEarly();                      // +0xD4
-};
-static inline IActivateMode *ActivateMode() { return (IActivateMode *)g_session->m_mode; }
-
 #pragma inline_depth(0)             // ONLY-MATCHING: Max (0x11510) must stay a call here
 static __forceinline int ActivateMax(int a, int b)
 {
@@ -127,20 +98,23 @@ static __forceinline int ActivateMax(int a, int b)
 }
 #pragma inline_depth()
 
-// The session mode's slot 38 flag; false without a session or a mode.
+// The rules of the running mode. Must stay a helper: 0x85F70 changes without it.
+static inline CB3StageLogic *SessionMode() { return g_session->m_mode; }
+
+// Whether the players take turns; false without a stage or a mode.
 static __forceinline bool ActivateModeFlag38()
 {
     bool flag = false;
-    if (g_session && ActivateMode())
-        flag = ActivateMode()->IsTurnBased();
+    if (g_session && SessionMode())
+        flag = SessionMode()->IsTurnBased();
     return flag;
 }
 
 // FUNCTION: 0x00085f70?Activate@CB3PausePage@@QAE_N_N0@Z
-// Makes the screen current and builds its menu: the online form lists seven fixed captions, the other
-// builds the action table (the third row only in a running series, the last caption by session state),
-// captions the title (in the two-player crash game with the local player's number), lays the list out,
-// opens the fader and, for the online form, rebuilds the voice row and reads the voice state.
+// Makes the screen current and builds its menu. The online form (`a`) has seven fixed rows. The other one has RESUME,
+// restart (not in Crash Party), restart the Grand Prix (in a series, after its first race), audio, controllers and a last
+// row that retires, ends the session or quits. The title is "PAUSED", in the two-player crash game with the number
+// of the player who paused. The online form also builds the voice row and reads the voice state.
 bool CB3PausePage::Activate(bool a, bool instant)
 {
     CActivateView *v = (CActivateView *)this;
@@ -210,7 +184,7 @@ bool CB3PausePage::Activate(bool a, bool instant)
         v->m_items[n].isNew = false;
         v->m_action[n] = 4;
         n++;
-        if (g_session && ActivateMode()->CanEndEarly()) {
+        if (g_session && SessionMode()->CanEndEarly()) {
             v->m_retireRow = true;
             bool none = g_raceState.racerPool[0].progress.finishReason == 0;
             v->m_items[n].text = g_textBank->strings[0x470 / 4];
@@ -269,8 +243,8 @@ struct CExitMenuView
     int         m_voiceMode;            // +0x64
     bool        m_headset;              // +0x68
 };
-// The pad record of the active online player (COnlinePlayerInput): the pad state pointer (+0x04), the
-// up/down/accept words and the activity stamp.
+// The pad record of the active online player (COnlinePlayerInput): the pad's state (+0x04), the up/down/accept words and
+// the activity stamp. Of the pad's state only the START button is read here: it closes the menu.
 struct SPausePad
 {
     char  m_pad00[8];
@@ -280,7 +254,7 @@ struct SPausePad
     char  m_pad16[0x31 - 0x16];
     bool  m_isDown;                        // +0x31
     char  m_pad32[0x74 - 0x32];
-    float m_startValue;                        // +0x74 stick value
+    float m_startValue;                        // +0x74 how far START is pressed
 };
 struct SPausePlayer
 {
@@ -314,7 +288,7 @@ void ToggleOnlinePresence(CB3PausePage *screen);
 // FUNCTION: 0x000863f0
 // The menu's input while no prompt is open (state 6). On accept it runs the row's action (leave, change
 // the voice mode or buddy presence, or open a prompt with the two button captions); otherwise up/down move
-// the cursor, a changed headset state rebuilds the voice row, and the control behind m_startValue backs out.
+// the cursor, a changed headset state rebuilds the voice row, and START closes the menu.
 // The rows online (m_local): 0 resume, 1 retire, 2 audio, 3 controllers, 4 quit to the lobby, 5 the voice's output,
 // 6 appear offline. Otherwise m_action says it: 0 resume, 1 restart, 2 restart the Grand Prix, 3 audio, 4 controllers,
 // 5 end the session or quit.

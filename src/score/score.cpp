@@ -546,19 +546,19 @@ void ScoreMarkTouching(CRaceProgress *progress, CRacer *other)
 
 // FUNCTION: 0x00197680 RegisterNetworkSlam
 // A slam that another console reports (net callers at 0x102A86..): the two racers' cars go to SlamImpl.
-void __stdcall RegisterNetworkSlam(bool flag, CRacer *racer, CRaceProgress *other, int value)
+void __stdcall RegisterNetworkSlam(bool flag, CRacer *racer, CRaceProgress *other, float strength)
 {
-    CONV_STACK(value);
+    CONV_STACK(strength);
     SlamImpl(g_slotCars[other->racer->progress.slot].car, g_slotCars[racer->progress.slot].car,
-             value, flag);
+             strength, flag);
 }
 
 // FUNCTION: 0x001976d0 RegisterNetworkTradingPaint
 // The same for trading paint.
-void __stdcall RegisterNetworkTradingPaint(bool flag, CRacer *racer, CRaceProgress *other, int arg)
+void __stdcall RegisterNetworkTradingPaint(bool flag, CRacer *racer, CRaceProgress *other, float strength)
 {
-    CONV_STACK(arg);
-    TradingPaintImpl(g_slotCars[other->racer->progress.slot].car, g_slotCars[racer->progress.slot].car, MeetArg(arg), MeetFlag(flag));
+    CONV_STACK(strength);
+    TradingPaintImpl(g_slotCars[other->racer->progress.slot].car, g_slotCars[racer->progress.slot].car, MeetArg(strength), MeetFlag(flag));
 }
 
 // FUNCTION: 0x00194550
@@ -836,7 +836,7 @@ void ProgressStartLap(CRaceProgress *p)
 
 // The rules of the session's game mode. A macro for the code below that is compiled with inline_depth(0), and a function,
 // which some places need to match.
-#define SESSION_MODE() (((CLink *)g_session)->mode)
+#define SESSION_MODE() (((CStageBase *)g_session)->mode)
 static inline CB3StageLogic *&SessionMode() { return SESSION_MODE(); }
 
 extern int g_positionPoints[];                  // 0x003F74F4
@@ -1391,7 +1391,7 @@ void UpdateGrinding(CRaceProgress *p)
 // FUNCTION: 0x00197be0 ConfirmSlam
 // Two cars hit each other: registers the slam unless one of the racers was just hit by the other,
 // and flags it for the network.
-bool ConfirmSlam(CCarEntity *a, bool flag, CCarEntity *b, int d)
+bool ConfirmSlam(CCarEntity *a, bool flag, CCarEntity *b, float strength)
 {
     CRacer *racerB = b->m_racer;
     CRacer *racerA = a->m_racer;
@@ -1401,7 +1401,7 @@ bool ConfirmSlam(CCarEntity *a, bool flag, CCarEntity *b, int d)
     CRacer *contactB = RecentContact(&racerB->progress);
     if (contactB == racerA || contactA == racerB)
         return false;
-    SlamImpl((CSlotCar *)a, (CSlotCar *)b, d, flag);
+    SlamImpl((CSlotCar *)a, (CSlotCar *)b, strength, flag);
     CRacer *ra = a->m_racer;
     if (ra->progress.kind == RACERKIND_NETWORK) {
         if (b->m_racer->progress.kind == RACERKIND_PLAYER) {
@@ -1420,7 +1420,7 @@ bool ConfirmSlam(CCarEntity *a, bool flag, CCarEntity *b, int d)
 // FUNCTION: 0x00197d20 ConfirmTradePaint
 // Two cars trade paint: registers it unless the racers' last contacts say it was already counted,
 // and flags it for the network.
-bool ConfirmTradePaint(CCarEntity *a, CCarEntity *b, int d, bool flag)
+bool ConfirmTradePaint(CCarEntity *a, CCarEntity *b, float strength, bool flag)
 {
     CRaceProgress *q = &b->m_racer->progress;
     CRacer *racerA = a->m_racer;
@@ -1436,7 +1436,7 @@ bool ConfirmTradePaint(CCarEntity *a, CCarEntity *b, int d, bool flag)
         return false;
     if (q->TimeSinceMarkA(1.0f))
         return false;
-    TradingPaintImpl((CSlotCar *)a, (CSlotCar *)b, MeetArg(d), MeetFlag(flag));
+    TradingPaintImpl((CSlotCar *)a, (CSlotCar *)b, MeetArg(strength), MeetFlag(flag));
     CRacer *ra = a->m_racer;
     if (ra->progress.kind == RACERKIND_NETWORK) {
         if (b->m_racer->progress.kind == RACERKIND_PLAYER) {
@@ -1452,8 +1452,8 @@ bool ConfirmTradePaint(CCarEntity *a, CCarEntity *b, int d, bool flag)
     return true;
 }
 
-// CarsMeeting's third argument is never read, yet the game's callers pass it. It must be a one-int struct passed by value
-// (SMeetArg, score/scoreprogress.h): the compiler would drop a plain int.
+// CarsMeeting's third argument is never read, yet the game's callers pass it. It must be a struct with one member passed
+// by value (SMeetArg, score/scoreprogress.h): the compiler would drop a plain float.
 
 // The orientation matrix (four CVec4 rows, position in row 3) of a car.
 static __forceinline CVec4 *CarMatrix(CCarEntity *car) { return car->m_matrix->row; }
@@ -3323,11 +3323,11 @@ static __forceinline void SlamAnnounce(CSlotCar *who, int kindFlag, int kindSide
 // its slam counters and boost (the bar's unit over its segment count, scaled by the bar and the mode,
 // capped at the bar's size) grow; the victim's boost shrinks by the same unit. Each records the other and the time
 // (read by the takedown detectors). An AI victim of a human gets angrier and may
-// start a headlight flash (the pattern from g_flashPatterns). `arg` carries a float (the anger per slam).
+// start a headlight flash (the pattern from g_flashPatterns). `strength` (0 to 1) scales the anger.
 // Must stay: SlotRacer() asked for again at each use, and the order of the reads and stores.
-bool SlamImpl(CSlotCar *other, CSlotCar *mine, int arg, bool flag)
+bool SlamImpl(CSlotCar *other, CSlotCar *mine, float strength, bool flag)
 {
-    float s = *(float *)&arg;
+    float s = strength;
     CVec4 pos;
     pos.v = SlotRacer(other)->Position().v;
     CRacer *rO = SlotRacer(other);
@@ -3339,7 +3339,7 @@ bool SlamImpl(CSlotCar *other, CSlotCar *mine, int arg, bool flag)
     if (SlotRacer(mine)->progress.stoppedCrashing || pM->resetTime + 3.0f > pM->time
         || 70.0f > ((CCarEntity *)mine)->m_speed * kMpsToMph)
         weak = true;
-    int kind = CarsMeeting((CCarEntity *)other, (CCarEntity *)mine, MeetArg(arg));
+    int kind = CarsMeeting((CCarEntity *)other, (CCarEntity *)mine, MeetArg(strength));
     CRacer *rMine = SlotRacer(mine);
     CScoreCombo *combo = &rO->progress.combo;
     combo->m_slamWeakVictim = weak;

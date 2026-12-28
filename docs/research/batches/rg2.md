@@ -18,7 +18,7 @@ Flagged lines in these folders, counted by a script like tools/qualitymap.py wit
 **Left, and why**
 - entitymgr.cpp, b3world.cpp: about 250 `Field<T>(base, offset)` accesses. CB3World has no layout yet; relative or absolute addressing changes the bytes, so this is a job of its own.
 - partdamage.cpp `WearByHit`, trackaudio.cpp's seed pair and the listener's position: written so on purpose (ONLY-MATCHING). engineemitter.cpp +0xB0: the car class there is another view.
-- propphysics.cpp's pointers into their own block; `CLink::Setup()` and `VehicleId()` (a member would make the class 8-aligned).
+- propphysics.cpp's pointers into their own block; `CStageBase::Setup()` and `VehicleId()` (a member would make the class 8-aligned).
 - No reader or writer that tells the meaning: offline modes m_48/m_4d, CModeCStates m_72, CNetSession m_30DCx/m_30E0x/m_9A5x, CEventRequest m_*, game options m_32.., CTrackAudio m_594/m_718/m_7c4/m_8c5.., SSoundMgr +0x6B4D and up, CMenuFlow +0x6B1, CB3TrafficSystem m_363BA/m_374xx, the car viewer's m_248/m_290/m_294.
 - Partial views of the car (localplayercar, playercarrumble, corona) are still there: only single accesses moved to the real classes.
 

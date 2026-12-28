@@ -19,7 +19,10 @@ const float krRepeatFast    = 0.4f;
 const float krRepeatPressed = 0.9f;
 const float krRepeatSpeedUp = 3.0f;
 const float krRepeatIdle    = 0.0f;
-extern const int g_menuButtons[31] = {                   // 0x00384168
+// The input of each menu slot (kPadUp ..): 0-3 the cross, 4 A (or Start), 5 A, 6 Back (or B), 7 X, 8 White, 9 Start, 10 and 11 Y,
+// 12 and 13 the triggers, 14 Black, 15 White, 16 and 17 the triggers, 18-20 X, 21 Y, 22 X, 23-26 the cross without repeat,
+// 27 and 28 the triggers, 29 X, 30 Y. The slots with the same input are pressed together.
+extern const int g_menuButtons[31] = {                  // 0x00384168
     2, 3, 0, 1, 16, 16, 13, 18, 21, 12, 19, 19, 22, 23, 20, 21, 22, 23, 18, 18, 18, 19, 18, 0, 1, 2, 3, 22, 23, 18, 19,
 };
 

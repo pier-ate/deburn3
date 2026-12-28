@@ -524,23 +524,6 @@ extern const CgsID kCarFireSound;       // 0x0039CB50 (track bank -> +0x858)
 extern const CgsID kHeartSound;       // 0x0039CB60 (track bank -> +0x85C)
 extern const CgsID kGlassDebrisSound;        // 0x0039CB80 (track bank, looped -> +0x854, the scrape loop)
 
-// The game-mode rules object's type queries, slots 36/37 (the same view as sfxplayer.cpp's).
-class CTrkModeTypes
-{
-public:
-    virtual void Construct(); virtual void Prepare(); virtual void Update(); virtual void UpdateCameras();
-    virtual void Release(); virtual void Destruct(); virtual void StartLoadingTrack(); virtual void OnQuit();
-    virtual void HasStageFinished(); virtual void StartReplay(); virtual void GetHUDType(); virtual void GetRacePositionType();
-    virtual void GetResultsPageType(); virtual void GetTitleType(); virtual void GetAIMode(); virtual void GetCheckpointMarkerFlags();
-    virtual void GetScoreModeFlags(); virtual void GetResultsPageString(); virtual void OnCrashStart(); virtual void OnPreCrashReset();
-    virtual void OnPostCrashReset(); virtual void OnNonFatalCollision(); virtual void OnPropHit(); virtual void OnTakedown();
-    virtual void OnBoostStart(); virtual void OnRaceCarCollision(); virtual void OnRaceCarStartNewLap(); virtual void OnWorldPrepared();
-    virtual void UpdateLoading(); virtual void OnPlayerCarDeath(); virtual void OnNetworkCarDeath(); virtual void OnRaceCarFinished();
-    virtual void OnGameOwnerChanged(); virtual void ClearUpCrash(); virtual void PlayerCarShouldResetAtFrontOfPack(); virtual void CarsBecomeFragileAfterBeingSlammed();
-    virtual int  GetType();             // slot 36 (+0x90)
-    virtual int  GetSubType();          // slot 37 (+0x94)
-};
-
 // CVoiceList::CountKind1 0x1CC110, expanded inline in 0x14B600.
 static __forceinline int TrkCountKind1(CVoiceList *list)
 {
@@ -565,11 +548,11 @@ static __forceinline void TrkStopSfxVoice(CSfxVoice *v)
 }
 
 // FUNCTION: 0x0014b600 Prepare
-// The track audio load step (g_trackAudio, polled until it returns true). State (+0x00) 1/0x17/0x18 loads
-// the prop bank into +0x880 ("sound\crashmod.awd" in a replay, else MakeSoundPath("g_crsh04")), registers the
-// prop impulse/volume values from "Sound/Tracks/<track>.cfg", finds the track sounds, resets the voices,
-// the six loops and the crash stream (+0x884, "tracks\crash%d.rws"); state 2 opens the road-rage/crash-mode
-// stream (+0x888) for mode type 6 or sub-type 3..5; state 3 waits for it. Other states return true.
+// Gets the world's sounds ready for an event (g_trackAudio, called until it returns true). State 1, 0x17 or 0x18: loads the bank
+// of crash sounds ("sound\crashmod.awd" in a crash event, "g_crsh04" otherwise), registers how loud each kind of prop is on this
+// track ("Sound/Tracks/<track>.cfg"), finds the sounds, stops the voices and loops of the last event and names the next crash
+// stream ("tracks\crash%d.rws"). State 2: takes a stream for crash3.rws in crash events, offline (type 6) or online (3 to 5);
+// state 3 opens it. Other states return true.
 bool CAudioGame1150::Prepare()
 {
     CONV_STACK_THIS();
@@ -722,10 +705,10 @@ bool CAudioGame1150::Prepare()
         return true;
     }
     {
-        CLink *cur = g_game.current;
-        CTrkModeTypes *mode = cur ? (CTrkModeTypes *)cur->mode : 0;
-        if (!mode || !(mode->GetType() == 6 || mode->GetSubType() == 3 || mode->GetSubType() == 4 ||
-                       mode->GetSubType() == 5)) {
+        CStageBase *cur = g_game.current;
+        CB3StageLogic *mode = cur ? cur->mode : 0;
+        if (!mode || !(mode->GetOfflineGameModeType() == 6 || mode->GetOnlineGameModeType() == 3 ||
+                       mode->GetOnlineGameModeType() == 4 || mode->GetOnlineGameModeType() == 5)) {
             t->m_prepareState = 0x17;
             return true;
         }
@@ -832,15 +815,6 @@ void CTrackAudio::SelectTrackIndex()
 }
 #define g_clockState IN_OBJECT(g_world, 0x18, int *)  // 0x0060EA18 (+0x18 of the entity manager; 1 = running)
 
-// The game-mode rules object's slot 36 (+0x90) returns an int (as in src/game/gameobj.cpp).
-struct CModeSlot36
-{
-#define S4(n) virtual void V##n##a(); virtual void V##n##b(); virtual void V##n##c(); virtual void V##n##d();
-    S4(0) S4(1) S4(2) S4(3) S4(4) S4(5) S4(6) S4(7) S4(8)
-#undef S4
-    virtual int GetOfflineGameModeType();
-};
-
 #define g_clockState IN_OBJECT(g_world, 0x18, int *)  // 0x0060EA18 (+0x18 of the entity manager; 1 = running)
 
 // The listener matrix of a camera: the quaternion's rotation with the camera position as the
@@ -873,7 +847,7 @@ static __forceinline void TrackLoopUpdate(CLayeredLoop *loop, bool active)
 // byte at racer +0x18FA is set (g_hudHidden: crash, Impact Time, replay), except in mode type 3 with no boost left.
 void CTrackAudio::Update()
 {
-    CLink *currentLink = g_game.current;
+    CStageBase *currentLink = g_game.current;
     bool active = false;
     bool boostModeActive = false;
     bool boostEmpty = false;
@@ -901,7 +875,7 @@ void CTrackAudio::Update()
     Tick(m_propCooldown[6]);
     Tick(m_propCooldown[7]);
     if (currentLink) {
-        CModeSlot36 *mode = (CModeSlot36 *)g_game.current->mode;
+        CB3StageLogic *mode = g_game.current->mode;
         if (mode && mode->GetOfflineGameModeType() == 3)
             boostModeActive = true;
     }

@@ -510,7 +510,7 @@ void DrawGlobe(CFeSpriteDef *spr, void *ctxp)
     else
         lim = 0;
 
-    // Latitude lines: every other column, rows 2..30.
+    // The meridians: every other column, rows 2..30.
     for (i = parity; i < 65; i += 2) {
         if (i < lim)
             continue;
@@ -540,7 +540,7 @@ void DrawGlobe(CFeSpriteDef *spr, void *ctxp)
             count = 0;
         }
     }
-    // Longitude lines: every other row.
+    // The parallels: every other row.
     for (j = 0; j < 33; j += 2) {
         for (i = 0; i < 64; i++) {
             if (i < lim)
@@ -600,7 +600,7 @@ void DrawGlobe(CFeSpriteDef *spr, void *ctxp)
         colA.Set(cA);
         unsigned stripColour = *(unsigned *)&colA;
 
-        // Three billboard strips (the sky, the ring, the clouds) of the up vectors, picked by `mode`: 16 columns each.
+        // The picture of the chosen region laid over the globe, 16 columns wide: `mode` 0 USA, 1 Europe, 2 Far East.
         switch (ctx->mode) {
         case 2:
             BindDrawTexture(g_farEastTexture);

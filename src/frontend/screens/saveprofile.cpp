@@ -117,7 +117,8 @@ void CheckSaveFlow();                   // 0x18AC0
 // frontend/widgets/profilemessagebox.cpp) moves the screen on, and the "saving" message stays for at least krMessageHoldSeconds.
 // The steps (m_step) we are sure of: 0 looks at the save device, 2 not enough space, 4 the choice of a slot, 0xC the slot
 // is in use: overwrite it?, 0xE the keyboard for the name, 5 saving, 6 saved but the message still stands, 7 done, 8 failed,
-// 0x11 go on without autosave? ProcessSavePageCardEvent below moves on by the events of the save system.
+// 0x10 "Would you like to save your profile?", 0x11 go on without autosave? ProcessSavePageCardEvent below moves on by the events of
+// the save system.
 // The gotos, the arms written out twice, and the differences between results 9, 10 and 11 must stay.
 void CB3MyBurnoutProfileSavePage::Update()
 {

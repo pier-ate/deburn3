@@ -5,7 +5,7 @@ va | size | status | attempts | note
 0x172870 | 0x34c | NONMATCHING | 1 | GenerateProfile: ddc body (record arm first, LerpF blend) score 8; 1 extra mov ecx,[g_session] hoisted above the m_9f4 store, m_a12 byte store after it. ddc's own copy was also NONMATCHING (stale claim)
 0x179c90 | 0x298 | MATCH | 1 | ComputeBoostFx: needs `__stdcall` (header declaration changed, see merge items) + CONV_ALIGN_NEED + MATCH_VOLATILE scale pointer + per-arm quat copy
 0x01a000 | 0x127 | MATCH | 1 | CB3OnePlayerStage::Start: `bool raceStarted` flag set inside `if (delay <= 0)`
-0x01a6a0 | 0x181 | MATCH | 1 | CB3OnePlayerStage::Render: `CViewCamera *camera = &g_viewCamera` + `CTaskMode *currentMode = mode` locals
+0x01a6a0 | 0x181 | MATCH | 1 | CB3OnePlayerStage::Render: `CViewCamera *camera = &g_viewCamera` + `CB3StageLogic *currentMode = mode` locals
 0x01a930 | 0x2be | MATCH | 1 | CB3OnlineStage::Start: `bool started` flag, case 24 with case 1, buddy login written out (BuddyApiLogin/Presence), m_174 store after g_40E128
 0x158120 | 0xc6 | MATCH | 1 | GetEventCourse: `int start = CourseStart(region); int i;` then indexed g_courses[start + i] (the old note said indexed was worse; with i declared after start it matches)
 0x146360 | 0x11e | MATCH | 1 | NextHornSoundId: early return per counter arm for letters 10..35, shared `variant <= 10 -> '0'+variant` tail with an uninitialised fallback char

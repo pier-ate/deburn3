@@ -56,7 +56,8 @@ float g_sfxVolumeStep = 0.01f;                           // 0x003EC064
 int g_aiCarSoundMonitorId = -1;                           // 0x003EC068 reset to 0 once the AI voices are cleared (vehicleaudio.cpp)
 
 // FUNCTION: 0x00134ed0
-// The first two wheels take the front value, the rest the rear one.
+// Has nothing to do with sounds: gives a traffic car that becomes a crashed car the mass and the
+// suspension of its model. The first two wheels are the front ones.
 void SetTrafficMassAndSuspension(CTrafficBodyView *car, const CTrafficModelStats *params)
 {
     car->m_model = params->m_model;
