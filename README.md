@@ -34,9 +34,9 @@ The game plays the way it did on the Xbox, with PC options on top.
 ![Decompilation progress: every kilobyte of the game's executable by where it comes from](docs/images/progress.svg)
 
 The original compiler and linker build the game's executable from this source, and the result is identical to the
-original file. Two things belong to that statement: the bytes in the "still copied" row are taken from the original (parts
-of the game's data tables, network libraries for which no matching version is available, the title pictures), and our build
-tool, not the linker, puts much of the data at its address.
+original file. Two things belong to that statement: the bytes in the "still copied" row are taken from the original (a bit more
+than half are artwork, the fonts and the title pictures; most of the rest are parts of Microsoft's network and voice libraries
+for which no matching version is available), and our build tool, not the linker, puts much of the data at its address.
 [How the final link works](docs/research/final-link.md) has the exact list, and [PROGRESS.md](PROGRESS.md) is the log.
 
 ## Source quality
