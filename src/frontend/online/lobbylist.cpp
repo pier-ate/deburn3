@@ -305,8 +305,7 @@ void CB3OnlineLobbySelectPage::Update()
 }
 
 // FUNCTION: 0x000a5250 ?RefreshCounts@CB3OnlineLobbySelectPage@@
-// Writes the selected entry's two signed counts, separated by a caption, into the text buffer and
-// shows it in the caption widget.
+// Shows "<n> players in room of <m>" for the selected lobby in the help bar.
 void CB3OnlineLobbySelectPage::RefreshCounts()
 {
     unsigned short minus = g_minusSign;

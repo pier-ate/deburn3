@@ -277,9 +277,8 @@ static __forceinline void LobbyStartForward(int result, bool flag)
 }
 
 // FUNCTION: 0x0009ee60 ?Update@CB3OnlineLobbyPage@@UAEXXZ
-// Per-frame update of the lobby screen (CB3OnlineLobbyPage): follows the lobby request status
-// (join / create / error prompts), refreshes the rows, hints and NAT data, then runs the page
-// handler for the current state (+0x13AC).
+// Per-frame update, in four steps: an open error message; the next request to the lobby server, one at a time, once the last one
+// is answered; the table and the button prompts; then the input of the current state (EState).
 void CB3OnlineLobbyPage::Update()
 {
     COnlinePlayerInput *player = &g_onlinePlayers[g_onlineActivePlayer];
@@ -344,7 +343,7 @@ void CB3OnlineLobbyPage::Update()
             ShowRows();
             return;
         } else if (!m_gameInfoChanged && g_netSession.IsGameOwner() &&
-                   ((unsigned char)(g_netSession.m_lobby.m_game->m_sysFlags >> 12) & 1) && m_state != STATE_LOCKING) {
+                   ((unsigned char)(g_netSession.m_lobby.m_game->m_sysFlags >> 12) & 1) && m_state != STATE_LOCKING) {     // locked
             lobby->UnlockGame();
             m_state = STATE_UPDATING_GAME;
             if (g_widgetMgr.m_messageBox.m_active)
@@ -399,6 +398,7 @@ void CB3OnlineLobbyPage::Update()
     }
     }
     if (m_state != STATE_LEAVING) {
+        // The table and its menus differ for the game's owner: start them again when that changes.
         if (!g_widgetMgr.m_messageBox.m_active) {
             if (m_wasOwner) {
                 if (!g_netSession.IsGameOwner()) {
@@ -1370,8 +1370,9 @@ void CB3OnlineLobbyPage::PollKickPrompt()
 void OnlineLoadGameInfo();
 
 // FUNCTION: 0x000a1560 ?UpdateLaunchGame@CB3OnlineLobbyPage@@
-// Locks the game once the controller may start it (state 0x11); a ranked game being set up
-// (flags bit 19) opens the "waiting" prompt instead (state 0xB).
+// The start of the race, in two halves. The owner presses Start when everybody is ready: the game is locked
+// (STATE_LOCKING). On every console, once the lobby says that the game has started (0x80000 of its flags): takes over the players and the
+// event and shows "PLEASE WAIT, THE GAME IS ABOUT TO LAUNCH..." (STATE_LAUNCHING).
 void CB3OnlineLobbyPage::UpdateLaunchGame()
 {
     COnlinePlayerInput *player = &g_onlinePlayers[g_onlineActivePlayer];
@@ -1467,7 +1468,7 @@ void CB3OnlineLobbyPage::UpdateLatency()
 }
 
 // FUNCTION: 0x000a1870 ?UpdateConfirmLeave@CB3OnlineLobbyPage@@
-// Polls the prompt: answered 4 asks again (state 10), answered 5 goes back to the rows.
+// "ARE YOU SURE YOU WANT TO LEAVE THE GAME?": yes leaves it (STATE_LEAVING), no goes back to the players.
 void CB3OnlineLobbyPage::UpdateConfirmLeave()
 {
     bool controller = OnlineIsController();
@@ -1486,8 +1487,8 @@ void CB3OnlineLobbyPage::UpdateConfirmLeave()
 }
 
 // FUNCTION: 0x000a19b0 ?OnlineCheckLobbyReady@@
-// Polls the prompt and, once it is answered and the lobby request is done (2), leaves the screen
-// with result 0x1E.
+// STATE_CAR_NOT_ALLOWED: OK on the message that the allowed cars have changed leads to the choice of a car (result 0x1E), once
+// the lobby has answered.
 void OnlineCheckLobbyReady()
 {
     CLobbyClient *lobby = &g_netSession.m_lobby;
@@ -2224,9 +2225,10 @@ static __forceinline BuddyRosterT *OnlineFindBuddy(CBuddyClient *client, const c
 }
 
 // FUNCTION: 0x000a3460 ?RebuildList@CB3OnlineLobbyPage@@
-// Rebuilds every visible row of the lobby list from the session's players: name, rank,
-// vehicle icon, style, buddy-block icon and voice cell, then fixes the selection window and the
-// scroll widget.
+// Rebuilds every visible row of the lobby list from the session's players: name, rank, car, voice icon and the icon of a
+// friend request, then fixes the selection window and the scroll bar. On the way it finds out whether the race can start
+// (m_allCarsAllowed). An empty slot is this console's own player. `flagA` = the player has no car that the game allows;
+// `blocked` = we have asked the player to be a friend.
 void CB3OnlineLobbyPage::RebuildList()
 {
     SLobbyGameInfo info;
@@ -2262,8 +2264,8 @@ void CB3OnlineLobbyPage::RebuildList()
         }
         if (_stricmp(e->m_name, m_playerName) == 0)
             foundSelf = true;
-        int iconParam;
-        if (info.m_mode == 1) {
+        int iconParam;      // the colour of the car's picture
+        if (info.m_mode == 1) {     // a road rage: the team's colour
             if (e->m_redTeam) {
                 m_redTeamHasPlayer = true;
                 iconParam = 6;
@@ -2304,6 +2306,7 @@ void CB3OnlineLobbyPage::RebuildList()
         m_allCarsAllowed = false;
     if (!foundSelf)
         m_playerName[0] = 0;
+    // The voice icon of the own row, from the headset and the chosen voice mode.
     int slot = OnlineFreeSlot();
     if (slot > -1) {
         int style;
@@ -2398,7 +2401,7 @@ void CB3OnlineLobbyPage::RebuildList()
 }
 
 // FUNCTION: 0x000a3aa0 ?OnlineLoadGameInfo@@
-// Copies the joined game's event and track into the tour settings.
+// Copies the joined game's mode, track or crash event and laps into the request that the race is loaded from.
 void OnlineLoadGameInfo()
 {
     SLobbyGameInfo info;

@@ -1,5 +1,5 @@
-// The online game-browser screen CB3OnlineOptimatchMenuPageStorage (0xA9560-0xAB320). A table of up to ten sessions (m_entries) found through the lobby client's
-// game-list query, drawn as rows of five cells.
+// The screen that finds a game to join, CB3OnlineOptimatchMenuPage (0xA9560-0xAB320). As OPTIMATCH it shows a table of up to nine games
+// that fit the player's wishes, those of players of a similar rank first; as QUICK MATCH it joins the best one at once.
 #ifndef FRONTEND_ONLINE_GAMEBROWSER_H
 #define FRONTEND_ONLINE_GAMEBROWSER_H
 
@@ -123,7 +123,9 @@ bool OnlineListAddId(int id, int b, int c, int d, char flag, CB3OnlineOptimatchM
 int  __cdecl CompareGameEntries(const void *a, const void *b);                             // 0xAA1F0
 
 // The callback that ListGames (0x1BB370) calls for each game of the lobby.
-// `kind`: low byte = video format (0x24 NTSC / 0x14 PAL), top byte = group; `cls`: low byte = distance class 1..3, second byte stored at entry +0x48; flags bits 1, 2, 4 reject the session.
+// `value` = the rank of the game's players, `level` = its mode, `kind`: low byte = video format (0x14 = 50 Hz, else 0x24), top byte =
+// language; `cls`: low byte = who may join (1..3: a rank at most 1000, 2000, 5000 away), second byte = the cars allowed; flags bits 1, 2, 4
+// reject the session.
 typedef bool (*OnlineAddGameFn)(const char *name, int id, int trackLo, unsigned value, int level, int players,
                                 int maxPlayers, int roomId, int kind, int cls, int trackHi, int trackExtra, int crashEventHi,
                                 unsigned char flags, CB3OnlineOptimatchMenuPage *screen);

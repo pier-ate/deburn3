@@ -1,5 +1,5 @@
-// CB3OnlineGameOptionsPageStorage (g_screenMgr+0x4CEC..., 0x99510-0x9C330): the online "game setup" screen with a
-// text-id / option-id list built by BuildOptionList.
+// The options of an online game, CB3OnlineGameOptionsPage (0x99510-0x9C330): race type, region, track or crash event, laps or rounds,
+// and the car classes allowed. Opened when a game is made and, by its owner, from the lobby.
 #ifndef FRONTEND_ONLINE_GAMEOPTIONS_H
 #define FRONTEND_ONLINE_GAMEOPTIONS_H
 

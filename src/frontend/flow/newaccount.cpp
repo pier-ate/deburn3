@@ -39,14 +39,15 @@
 
 // FUNCTION: 0x0006cc60
 // msg 3 = enter (sets the country and language codes from g_language and opens the form), msg 5 = a result of the shown
-// screen (b); s->m_screen is that screen. A finished account's name and password are copied for the sign-in.
+// screen (b); s->m_screen is that screen: 0 the first page, 1 the second, 2 the choice of another name, 3 the account is made. A
+// finished account's name and password are copied for the sign-in.
 void CB3OnlineCreateAccountState::OnMessage(int msg, int a, int b, int c)
 {
     CB3OnlineCreateAccountState *s = this;
     switch (msg) {
     case STATEMSG_NOTIFY:
         switch (b) {
-        case 1:
+        case 1:                         // done: on to the next screen
             switch (s->m_screen) {
             case 0:
                 s->m_screen = 1;
@@ -84,7 +85,7 @@ void CB3OnlineCreateAccountState::OnMessage(int msg, int a, int b, int c)
             }
             break;
 
-        case 3:
+        case 3:                         // back
             switch (s->m_screen) {
             case 0:
                 g_menuFlow.SetState(kMenuStateOnlineLoginToLobby, 0);
@@ -103,12 +104,12 @@ void CB3OnlineCreateAccountState::OnMessage(int msg, int a, int b, int c)
         case 0x19:
             return;
 
-        case 0x22:
+        case 0x22:                      // the name is taken
             s->m_screen = 2;
             NAMESCREEN->Activate(true, false);
             break;
 
-        case 0x1B:
+        case 0x1B:                      // a text was typed on the keyboard
             switch (s->m_screen) {
             case 2:
                 NAMESCREEN->ConfirmName();
@@ -122,7 +123,7 @@ void CB3OnlineCreateAccountState::OnMessage(int msg, int a, int b, int c)
             }
             break;
 
-        case 0x1A:
+        case 0x1A:                      // the keyboard was cancelled
             switch (s->m_screen) {
             case 2:
                 NAMESCREEN->CloseCursor();

@@ -1,5 +1,5 @@
-// The online game's options screen: race type, region, track (or event), number of players and the allowed car
-// categories. The host sets a game up with it; the same screen is opened to search for games.
+// The online game's options screen: race type, region, track (or crash event), laps (or rounds) and the allowed car
+// classes. A player who makes a game sets it up here ("CREATE"), and its owner can change it from the lobby ("CONFIRM").
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -59,8 +59,8 @@ const CVec2 kHelpPanelSize(512.0f, 96.0f);                              // 0x004
 inline float UnplacedConstants256(float r) { return r * krPopupWidth; }
 
 // FUNCTION: 0x00099510 ?BuildOptionList@CB3OnlineGameOptionsPage@@
-// Builds the list of selectable categories: two fixed entries, then every vehicle category (2-8)
-// that has at least one unlocked vehicle (category 8 is hidden in modes 0 and 1).
+// Builds the list of the car classes a game can be limited to: "None", "Same as Host", then every class (2-8)
+// of which the player has at least one car (8 not in a race or a road rage).
 void CB3OnlineGameOptionsPage::BuildOptionList()
 {
     m_numCarClasses = 0;
@@ -132,8 +132,8 @@ CgsID __stdcall PickRandomTrackInRegion(int region);
 void __stdcall SelectOnlineTrack(CB3OnlineGameOptionsPage *screen, CgsID id);
 
 // FUNCTION: 0x000995f0 ?OpenOnlineGameOptions@@YG_NPAX0_N@Z
-// Opens the options screen for the lobby game record `request`, whose earlier choices are selected again. `flag`
-// picks one of two captions and starts from random choices instead. Returns true.
+// Opens the options screen for the lobby game record `request`. `flag` = a new game: "CREATE GAME", with a random track or
+// event; else the choices in the record are selected again. Returns true.
 bool __stdcall OpenOnlineGameOptions(void *request, void *screenArg, bool flag)
 {
     CB3OnlineGameOptionsPage *screen = (CB3OnlineGameOptionsPage *)screenArg;
@@ -164,6 +164,7 @@ bool __stdcall OpenOnlineGameOptions(void *request, void *screenArg, bool flag)
     g_widgetMgr.m_background.Open(0);
     g_widgetMgr.m_prompts.Prepare(0x111, 3);
     g_widgetMgr.m_promptBar.Refresh();
+    // Take the choices from the record, and gray out the modes that its number of players does not allow.
     screen->m_game = (SLobbyGameInfo *)request;
     screen->m_state = CB3OnlineGameOptionsPage::STATE_MENU;
     screen->m_mode = ((SLobbyGameInfo *)request)->m_mode;
@@ -187,6 +188,7 @@ bool __stdcall OpenOnlineGameOptions(void *request, void *screenArg, bool flag)
         if (screen->m_mode == CB3OnlineGameOptionsPage::MODE_TEAM_CRUSH || screen->m_mode == CB3OnlineGameOptionsPage::MODE_DOUBLE_IMPACT)
             screen->m_mode = CB3OnlineGameOptionsPage::MODE_RACE;
     }
+    // Build the rows for the mode.
     screen->m_list.pos = 0;
     screen->m_list.count = 5;
     screen->BuildOptionList();
@@ -211,6 +213,7 @@ bool __stdcall OpenOnlineGameOptions(void *request, void *screenArg, bool flag)
         screen->SetupCrashOptions();
         break;
     }
+    // Select the track or the event. A choice that was random is drawn again.
     if (flag) {
         screen->m_trackChoice = 0;
         switch (screen->m_mode) {
@@ -556,6 +559,7 @@ CgsID __stdcall PickRandomTrackInRegion(int region);
 // The `profile` local must come before `region`.
 void CB3OnlineGameOptionsPage::ChangeTrackOption()
 {
+    // The value that the row changes, from lo to hi - 1.
     int *sel;
     int hi;
     int lo;
@@ -613,7 +617,7 @@ void CB3OnlineGameOptionsPage::ChangeTrackOption()
         m_state = STATE_MENU;
         PlayOptionsSelect();
         if (m_list.pos == ROW_RED_TEAM_BOOST) {
-            // SetSeparatorOn (0xF0CF0) expanded: only a separator item (type 6) takes the value.
+            // SetSeparatorOn (0xF0CF0) expanded: only a yes / no row (OPTION_YES_NO) takes the value.
             if (m_infiniteBoost == 1) {
                 if (g_widgetMgr.m_vOptionsSelect.Items()[ROW_RED_TEAM_BOOST].kind == 6)
                     g_widgetMgr.m_vOptionsSelect.SetItem(ROW_RED_TEAM_BOOST, 0, krItemTextCentreX[6]);
@@ -625,6 +629,7 @@ void CB3OnlineGameOptionsPage::ChangeTrackOption()
             g_widgetMgr.m_vOptionsSelect.SetItemOn(m_list.pos, *sel);
         }
     }
+    // Another mode has other rows, another region other tracks: build the menu again.
     if (m_list.pos == ROW_MODE) {
         unsigned char oldMode = m_oldMode;
         m_state = STATE_MENU;

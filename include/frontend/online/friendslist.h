@@ -1,5 +1,5 @@
-// The online lobby / race-room screen CB3OnlineBuddiesMenuPageStorage (src/frontend/online/friendslist.cpp,
-// 0x92160-0x95F10).
+// The online friends list, CB3OnlineBuddiesMenuPage (src/frontend/online/friendslist.cpp, 0x92160-0x95F10): the list, the menu
+// of what can be done with one friend, and the questions and keyboards that belong to its entries.
 #ifndef FRONTEND_ONLINE_FRIENDSLIST_H
 #define FRONTEND_ONLINE_FRIENDSLIST_H
 
@@ -39,7 +39,7 @@ public:
     struct SEntry
     {
         const unsigned short *text;     // +0x00
-        bool                  enabled;  // +0x04
+        bool                  enabled;  // +0x04 the other way round: true = the entry cannot be chosen
         char                  pad[3];
     };
 
@@ -52,9 +52,16 @@ public:
     unsigned short m_pos;               // +0x060 the selected entry (0x931B0)
     unsigned short m_count;             // +0x062 entries in the list
     SEntry m_entries[17];               // +0x064 (8 bytes each)
-    int    m_state;                     // +0x0EC
-    int    m_pad0f0;
-    int    m_values[17];                // +0x0F4
+    // +0x0EC what the screen is doing:
+    //   0 signing in to the friends server    1 that failed          2 the list            3 the menu of one friend
+    //   4 a message, back to the list on OK   5 ready to go to the friend's game           6 keyboard: password of that game
+    //   7 keyboard: a message                 8 the message is sent  9 keyboard: a name to add
+    //   10 looking that name up               11 remove the friend?  12 block mail?        13 unblock it?
+    //   14 take our request back?             15 accept a request?   16 reject it?         17 block it?
+    //   18 a game invitation is sent          19 as 4                20 the friend plays another game: insert its disc
+    int    m_state;
+    int    m_pad0f0;                    // SubState(): the step within state 11
+    int    m_values[17];                // +0x0F4 what each entry of the menu does (the cases of RunMenuEntry)
     unsigned short *m_messageBuffer;    // +0x138 0x180 characters: the text about where the friend is
     char   m_name[0x14];                // +0x13C the buddy's name (0x94690)
     bool   m_nameFound;                       // +0x150

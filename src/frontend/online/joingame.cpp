@@ -442,7 +442,9 @@ static __forceinline void ListCaptionPanel(CB3TextComponent *w, int flags, const
 // markers and shows the help text. After 60 frames without entries it asks the lobby again.
 bool CB3OnlineJoinGamePage::UpdateList()
 {
+    // Once a second (Update sets m_ticks to 0x3D to have it now): empty the first table and ask the lobby again.
     if (++m_ticks > 0x3C) {
+        // Nothing came since the last request: "no games", in place of the table.
         if (m_count == 0) {
             m_state = STATE_NO_GAMES;
             if (g_widgetMgr.m_text.m_active)
@@ -491,6 +493,7 @@ bool CB3OnlineJoinGamePage::UpdateList()
         return false;
     m_state = STATE_BROWSING;
     m_listChanged = false;
+    // The first games are here: the table with its cursor bar and scroll bar replaces the text box.
     if (g_widgetMgr.m_text.m_active) {
         g_widgetMgr.m_text.Release();
         CVec2 size(krTablePixelWidth, krTableFullHeight);
@@ -506,6 +509,7 @@ bool CB3OnlineJoinGamePage::UpdateList()
         g_widgetMgr.m_table.FitToText();
         g_widgetMgr.m_scrollBar.Init(&kScrollBarOriginPixels, &kScrollBarPivot, &m_scroll, krSessionScrollTrackFullHeight);
     }
+    // The rows with a game, then the empty ones.
     m_numShown = m_count;
     int i = 0;
     for (; i < m_count; i++) {
@@ -545,6 +549,7 @@ bool CB3OnlineJoinGamePage::UpdateList()
         m_cells[i + 1][COL_PLAYERS].draw = 0;
     }
     g_widgetMgr.m_table.FitToText();
+    // The cursor stays inside the list; the scroll bar shows its place among all games found.
     int count = m_count;
     unsigned short pos = m_cursor.pos;
     int oldPos = pos;
@@ -556,6 +561,8 @@ bool CB3OnlineJoinGamePage::UpdateList()
         SetScroll(&m_scroll, LobbyTotalGames() - 1, LobbyTotalGames());
     else
         SetScroll(&m_scroll, m_cursor.pos + m_first, LobbyTotalGames());
+    // Colours of the row the cursor left and of the one it is on, the button prompts, and the help text, which says so when a
+    // game runs at the other frame rate (50 or 60 Hz).
     if (oldPos != -1) {
         int k = 0;
         do {                            // must be a do-while: a `for` is unrolled
@@ -733,7 +740,7 @@ void CB3OnlineJoinGamePage::Update()
             g_feFade.m_result = 3;
             goto leaveBack;
         }
-        if (g_game.input.MenuPressedY(0)) {
+        if (g_game.input.MenuPressedY(0)) {     // Y = the friends list
             g_feFade.m_result = 0x24;
             g_feFade.m_startFlag = false;
             g_feFade.m_timer = g_feFadeDuration;

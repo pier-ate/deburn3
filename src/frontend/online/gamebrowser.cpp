@@ -236,8 +236,9 @@ union SOnlineTrackRef
 };
 
 // FUNCTION: 0x000a9a90 ?OnlineAddGame@@YA_NPBDHHIHHHHHHHHHEPAVCB3OnlineOptimatchMenuPage@@@Z
-// Callback of the game-list query: filters one found session (video format, distance class, full, flags,
-// the filter) and inserts it into the table, keeping the tenth slot as the "worst" for the sort.
+// Callback of the game-list query: filters one found session (video format, whom its owner lets in, full, flags,
+// the player's own wishes) and inserts it into the table, keeping the tenth slot as the "worst" for the sort.
+// `distance` is the player's own rank, `diff` how far the game's is from it.
 // Returns false once the join progress is shown (stop listing), true to continue.
 // `kind` must be signed for the shift, the entry written as full member paths.
 bool OnlineAddGame(const char *name, int id, int trackLo, unsigned value, int level, int players,
@@ -292,7 +293,7 @@ bool OnlineAddGame(const char *name, int id, int trackLo, unsigned value, int le
                 return true;
             break;
         }
-        int want = f->gameMode;
+        int want = f->gameMode;     // 5 = any
         if (want != 5 && want != level)
             return true;
         if (f->language != 0 && (unsigned)f->language != group && (f->language != 1 || group != 0))
@@ -451,7 +452,7 @@ bool CB3OnlineOptimatchMenuPage::ShowResults()
 #pragma inline_depth()
 
 // FUNCTION: 0x000aa1f0 ?CompareGameEntries@@YAHPBX0@Z
-// qsort order: ascending distance, then descending players and capacity, then by name.
+// qsort order: the nearest rank first, then the most players, then the most places, then by name.
 int __cdecl CompareGameEntries(const void *pa, const void *pb)
 {
     const SOnlineGameEntry *a = (const SOnlineGameEntry *)pa;
@@ -582,8 +583,8 @@ static __forceinline void JoinSfxMove() { g_sfx.PlayVertical(); }
 static __forceinline void JoinSfxJoined() { g_sfx.PlayJoinedGame(); }
 
 // FUNCTION: 0x000aa4d0 ?Update@CB3OnlineOptimatchMenuPage@@
-// Per-frame update of the game browser (virtual slot 0): runs only in screen phase 5 and dispatches on the
-// state (EState).
+// Per-frame update, by state. To join a game: SEARCHING, BROWSING, JOIN_CHOSEN, ENTERING_ROOM, JOINING, done (result 1). When no
+// game was found: NO_GAMES, LISTING_ROOMS, TRYING_ROOMS, and result 0x2D opens the screen that makes a game.
 void CB3OnlineOptimatchMenuPage::Update()
 {
     if (g_feFade.m_phase != 5)

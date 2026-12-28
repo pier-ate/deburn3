@@ -64,6 +64,8 @@ public:
 // widget's style up and activates it.
 bool __stdcall FeTitleSetStyle(CB3HeadingComponent *w, int style);
 
+// The panel along the bottom of the screen, behind the button prompts (widgets/bottompanel.cpp). It has no prompts of its
+// own: those are CB3PromptsComponent.
 class CB3PromptBarComponent : public CFeWidget       // size <= 0x1c
 {
     DECLARE_WIDGET_METHODS
@@ -187,6 +189,7 @@ public:
 
 // CB3PostEventComponent (size 0x208): include/frontend/postevent.h
 
+// A message from another player, with its sender and date (screen CB3OnlineReadMailMenuPage).
 class CB3BuddyReadMailComponent : public CFeWidget       // size <= 0x50
 {
     DECLARE_WIDGET_METHODS
@@ -205,6 +208,7 @@ public:
     int                  m_pad4C;
 };
 
+// What stands on the title screen: the logo, the makers' lines and the blinking prompt.
 class CB3TitleScreenComponent : public CFeWidget       // size <= 0x30
 {
     DECLARE_WIDGET_METHODS
@@ -222,6 +226,7 @@ public:
     float                m_openTime;    // +0x2C g_audioTime when the screen was opened
 };
 
+// The credits that scroll up over the last movie.
 class CB3CreditsComponent : public CFeWidget       // size <= 0xb4
 {
     DECLARE_WIDGET_METHODS
@@ -248,7 +253,8 @@ public:
 };
 void __stdcall AddNextCreditsLine(CB3CreditsComponent *w);            // 0xC3D00 (this on the stack, ret 4)
 
-// A list the player can move through, with the selected entry highlighted.
+// The records and trophies: a list of categories on the left, and on the right the page of the chosen one (the five best of a
+// track or car, or the five targets of a trophy). widgets/recordlist.cpp.
 class CB3TabbedDisplayComponent : public CFeWidget       // size <= 0x1c8
 {
     DECLARE_WIDGET_METHODS
@@ -339,7 +345,8 @@ public:
 };
 typedef char CheckSize_CB3GlobeComponent[sizeof(CB3GlobeComponent) == 0xc0 ? 1 : -1];
 
-// The message box: a text over the screen with one or more answers to choose from.
+// The larger message box, with up to five answers; also the list of the three save slots (widgets/messagebox.cpp). Most
+// questions of the menus use the smaller CB3MessageBoxComponent below.
 class CB3ProfileMessageBoxComponent : public CFeWidget       // size <= 0x5e0
 {
     DECLARE_WIDGET_METHODS
@@ -483,7 +490,7 @@ public:
     bool                 m_centred;             // +0xD4
 };
 
-// The bar with the milestones.
+// The picture of a reward in the player's collection, dark until it is won, and the texts that say what it takes.
 class CB3RewardImageComponent : public CFeWidget       // size <= 0x40
 {
     DECLARE_WIDGET_METHODS
@@ -526,6 +533,7 @@ public:
     bool                 m_showGreyed;          // +0x5A also: the labels do not fade with the distance
 };
 
+// The bar behind the chosen row of a CB3TableComponent.
 class CB3TableSelectComponent : public CFeWidget       // size <= 0x20
 {
     DECLARE_WIDGET_METHODS
@@ -537,7 +545,10 @@ public:
     int                  m_firstCell;           // +0x1C
 };
 
-// The button-prompt bar (g_widgetMgr+0xE70).
+// The usual message box (g_widgetMgr+0xE70; widgets/promptbox.cpp): a text with up to two answers under it. `prompt` is the kind
+// of box, a row of g_promptButtons: 0 and 1 no answer, 2 OK, 3 CANCEL, 4 OK / CANCEL, 5 RETRY / CANCEL, 6 RETRY / CONTINUE,
+// 7 YES / NO, 8 the choice of a language. Poll returns the answer: 0 OK, 1 CANCEL, 2 RETRY, 3 CONTINUE, 4 YES, 5 NO,
+// 6 to 8 a language, 15 none yet (also when no box is open).
 class CB3MessageBoxComponent : public CFeWidget       // size <= 0x98
 {
     DECLARE_WIDGET_METHODS
@@ -587,8 +598,7 @@ public:
     bool                 m_tall;                // +0x95
 };
 
-// Button prompts (0x3EBC98): the two button glyphs of each prompt, as indexes into
-// g_buttonTextIds (10 or more = none).
+// The two answers of each kind of message box, as indexes into g_buttonTextIds (10 or more = none).
 struct CPromptButtons { int first, second; };
 extern CPromptButtons g_promptButtons[];    // 0x003EBC98
 extern int            g_buttonTextIds[];    // 0x003EBC5C (15:text ids of the button names)
@@ -608,6 +618,7 @@ public:
     char                 m_padE4[0xF0 - 0xE4];
 };
 
+// The strip at the bottom of the loading screen: a text and two small pictures that step towards each other.
 class CB3LoadingBarComponent : public CFeWidget       // size <= 0x38
 {
     DECLARE_WIDGET_METHODS
@@ -630,7 +641,10 @@ public:
 // The 64-bit prompt-flag mask of CB3PromptsComponent::Prepare and SetPrompts from its two halves.
 inline unsigned __int64 PromptMask(unsigned lo, unsigned hi) { return (unsigned __int64)hi << 32 | lo; }
 
-// The line of button prompts at the bottom of a screen ("A Select", "B Back"), one per flag of a mask.
+// The line of button prompts at the bottom of a screen ("A Select", "B Back"), one per flag of a mask. The usual flags:
+//   1 Back, 2 Cancel, 4 Select, 8 Confirm, 0x10 Continue, 0x20 Profile, 0x40 Friends, 0x80 Resume, 0x100 Change (with a
+//   picture of arrows, those in `c` bright: 1 up, 2 down, 4 left, 8 right), 0x400 Start Game, 0x800 YES, 0x1000 NO, 0x4000 OK
+// The rest is in Prepare (widgets/prompts.cpp).
 class CB3PromptsComponent: public CFeWidget       // size <= 0xb8
 {
     DECLARE_WIDGET_METHODS

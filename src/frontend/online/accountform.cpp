@@ -1,5 +1,7 @@
-// The form for an EA account (CB3CreateAccount1MenuPage): name, password, its confirmation, e-mail address and two yes/no
-// answers. `flag` marks an account that exists already: its name can't be changed.
+// The first page of making an EA account, "CREATE NEW ACCOUNT - STEP 1" (CB3CreateAccount1MenuPage): name, password, its
+// confirmation, e-mail address and two yes/no answers (may EA write to the player, may it pass the address on). The second page is
+// online/eatos.cpp, the menu-flow state of both flow/newaccount.cpp. `flag` marks an account that exists already: its name
+// can't be changed (the only caller passes false).
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -58,10 +60,10 @@ struct SEaFormView
     char           confirm[0x20];       // +0x04
     COption        body[7];             // +0x24 the menu's rows
     unsigned short *text[4];            // +0xB0 name, password, confirmation, e-mail (UTF-16)
-    unsigned short count;               // +0xC0 (header)
-    unsigned short columns;             // +0xC2
+    unsigned short count;               // +0xC0 the menu's header: this is the chosen row, not a count
+    unsigned short columns;             // +0xC2 the number of rows
     SEaAccount     *account;            // +0xC4
-    char           state;               // +0xC8
+    char           state;               // +0xC8 see Update
     bool           flag;                // +0xC9
 };
 
@@ -197,9 +199,10 @@ bool __stdcall EaFormShow(CB3CreateAccount1MenuPage *screen, bool flag)
 }
 
 // FUNCTION: 0x0008e0c0 ?Update@CB3CreateAccount1MenuPage@@UAEXXZ
-// Per-frame update in phase 5 for the account form. State 0: the form's list (up/down move, left/right
-// edit the entry under the cursor, accept on the last entry leaves, back goes back); 1: the keyboard
-// (as the lobby name screen's); 2: the error prompt; 3: waits for the account request.
+// Per-frame update while the screen is fully open (phase 5). State 0: the form's rows (up/down move, left/right
+// edit the row under the cursor, accept on the last row goes on, back goes back); 1: the keyboard; 2: a message
+// about a refused entry; 3: waits for an answer of the lobby server (nothing in this file enters it: the account is
+// sent from the second page).
 void CB3CreateAccount1MenuPage::Update()
 {
     CONV_ALIGN_NEED();                  // ONLY-MATCHING
@@ -208,16 +211,17 @@ void CB3CreateAccount1MenuPage::Update()
         return;
     CB3OnScreenKeyboardComponent &w = g_widgetMgr.m_onScreenKeyboard;
     switch ((unsigned char)s->state) {
-    case 2:
+    case 2:                             // the message about a refused entry
         if (g_widgetMgr.m_messageBox.Poll(0, true) != 0)
             return;
         g_widgetMgr.m_messageBox.DoRelease();
         s->state = 0;
         return;
-    case 0:
+    case 0:                             // the form
         if (g_game.input.MenuUp(0) && ((CFeListPos *)&s->count)->Prev()
             || g_game.input.MenuDown(0) && ((CFeListPos *)&s->count)->Next()) {
             g_sfx.PlayVertical();
+            // The prompt for A only on CONTINUE, and only when the form is complete.
             if (s->count == 6 && s->body[6].disabled == 0) {
                 unsigned __int64 *d = &g_widgetMgr.m_prompts.m_prompts;
                 g_widgetMgr.m_prompts.SetPrompts(*d | 4, 3);
@@ -228,6 +232,7 @@ void CB3CreateAccount1MenuPage::Update()
             return;
         }
         if (g_game.input.MenuLeft(0) || g_game.input.MenuRight(0)) {
+            // Rows 0 to 3 open the keyboard (the password's rows masked), 4 and 5 are switched here.
             switch (s->count) {
             case 0:
                 if (s->flag)
@@ -283,7 +288,7 @@ void CB3CreateAccount1MenuPage::Update()
             g_sfx.PlaySelect();
             if (s->count != 6)
                 return;
-            if (((char *)s)[0xAA] != 0)
+            if (((char *)s)[0xAA] != 0) // body[6].disabled: the form is not complete
                 return;
             g_feFade.m_result = 1;
             g_feFade.m_startFlag = false;
@@ -307,7 +312,7 @@ void CB3CreateAccount1MenuPage::Update()
             PlayFeBackSound();
         }
         return;
-    case 1: {
+    case 1: {                           // the keyboard; its "done" key comes back through OnKeyboardDone
         if (g_game.input.MenuLeft(0)) {
             w.SelectNextLeft();
             g_sfx.PlayKbMove();
@@ -374,7 +379,7 @@ void CB3CreateAccount1MenuPage::Update()
         }
         return;
     }
-    case 3:
+    case 3:                             // the lobby's answer: 0 none yet, 1 an error, 2 done
         CLobbyClient *lobby = &g_netSession.m_lobby;    // must stay a pointer: the call below stays virtual
         switch (lobby->GetLobbyStatus()) {
         case 0:
@@ -522,6 +527,7 @@ ok:
 }
 
 // FUNCTION: 0x0008eec0 ?FinishForm@CB3CreateAccount1MenuPage@@
+// The keyboard was left without accepting: back to the form, nothing stored.
 void CB3CreateAccount1MenuPage::FinishForm()
 {
     if (m_state == 1) {
@@ -533,6 +539,7 @@ void CB3CreateAccount1MenuPage::FinishForm()
 }
 
 // FUNCTION: 0x0008ef10 ?CheckForm@CB3CreateAccount1MenuPage@@
+// CONTINUE can be chosen only when all fields are acceptable.
 void CB3CreateAccount1MenuPage::CheckForm()
 {
     g_widgetMgr.m_vOptionsSelect.SetItemEnabled(6, IsFormValid());
