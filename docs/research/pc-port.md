@@ -1,7 +1,11 @@
 # PC port: plan and census
 
-Plan for PLAN.md Phase 6: a native PC build from the matched source. Started 2026-11-23. The matching
-build stays the reference; port code sits behind configuration and never changes the XBE build.
+Plan and work log of PLAN.md Phase 6: a native PC build from the matched source. Started 2026-11-23; the game is playable since then
+([../../port/README.md](../../port/README.md)). The matching build stays the reference; port code lives in `port/` and never changes the XBE build.
+
+Sections say on which day they were written. Notes like "NONMATCHING" or "a draft bug" are from before every function matched. A name that is not in the
+source any more (`C_vt_003AC0C8`, `Func_61FC0`) can be looked up in `config/class_renames.csv` and `config/name_renames.csv`, or by its address in
+`config/symbols.csv`.
 
 ## Decisions (2026-11-23)
 
@@ -362,7 +366,7 @@ and widescreen".)
 - Title screen (movie index 0x1A, `_FEMain.xmv`, music-player mode 0): sound id 0x22 = **`tracks\_femain.rws`**, a
   RenderWare Audio stream played by `CFeStreamVoice` (CB3FrontEnd::LoadMovie 0x14FB0). **Not playing yet**: the RW
   stream API is still a stub (`CFeStreamVoice::Open` waits for stream state 9 forever, harmlessly).
-- Main menu and the other screens (mode 1): the **EA Trax** songs. `CMusicPlayerImpl::Func_152F30` (0x152F30)
+- Main menu and the other screens (mode 1): the **EA Trax** songs. `CMusicPlayerImpl::UpdateStream` (0x152F30)
   plays a random song of `tracks\_EATrax0/1.xwb` on a `CAudioStream` from start-up, paused, and resumes it once the
   menu step (Func_1544C0, g_musicPlayer+0x5FC = the screen's music state, set by the screens: 1/2 Crash Nav, 3 / 4
   other screens) calls Func_1532D0. The songs are **WMA v2 in ASF** (docs/research/xbox-platform.md "Audio
@@ -811,7 +815,7 @@ B3_FPS=0 (virtual clock) B3_HDD=<empty dir> B3_AUDIO=null B3_FRAMES=30000 B3_SCR
   build/agent_port6/nopslots.py (trap table x XBE vtables). The remaining trapped `Slot0()` names of 0x3ABDEC..0x3AC0F0
   are online screens with real bodies under other names.
 - **Helpers only the MVP link defined** (port/gamegaps/racegaps.cpp): Vec4LengthPlain, Vec4NegPlain (camera
-  C_vt_003AA0C4, corona), Mvp_RenderStreamCube_1ADA40 (water.cpp's name for RenderStreamCube), SetScreenSpaceOffsetCall.
+  race/blendcamera, corona), Mvp_RenderStreamCube_1ADA40 (water.cpp's name for RenderStreamCube), SetScreenSpaceOffsetCall.
 - **RenderWare camera frustum sync** (port/rw/bacamera.cpp, RW 0x1D9130 with 0x1D88E0 / 0x1D7D90 perspective,
   0x1D8FA0 / 0x1D8A80 parallel, the bounding box 0x1E1370): view matrix, the 8 frustum corners, 6 planes with their
   closest-corner flags. The game copies the camera's planes into the SSE frustum at g_graphicsManager+0x680 that
@@ -864,7 +868,7 @@ fixed-function fog / texgen and visibility tests):
 
 ### Race rendering (agent 8, 2026-11-24): water, point sprites, fixed-function fog / texgen, visibility tests
 
-**How the water is drawn** (CMeshRenderer::RenderWater 0x1AD120, src/debug/entitymgr.cpp; every lake / river
+**How the water is drawn** (CMeshRenderer::RenderStreamWater 0x1AD120, src/debug/entitymgr.cpp; every lake / river
 group of the stream, after the world's opaque groups):
 1. Before the main view, EntityMgr_Prepare 0x1AE340 renders the **sky only** into the 128x128 reflection target
    (gm+0x870 / surface gm+0x880, Data 0x02201600 in our runs): PushRenderTarget(1), ReflectView(fov) 0x40500 (the
@@ -1206,7 +1210,7 @@ src/ fixes (all behaviour, from the disassembly; tuscore before/after, 0 lost):
 - **C_vt_003AB520::Setup 0xE9DA0** (263 -> 217): the tab labels are allocated on layer `m_layer + 1` (`inc eax` before
   each second Alloc, 0xE9F79 ..); the draft used `m_layer`, so the half-transparent tab bars were drawn over the labels:
   every tab text came out at half brightness (selected (107,117,129) instead of (228,240,255) in xemu).
-- **CB3SatNavComponent::Func_DB4E0 0xDB4E0** (satnav.cpp, 872 -> 843): FeSetPulseRect 0xD7E00 (anchor = EDX,
+- **CB3SatNavComponent::UpdateEntryView 0xDB4E0** (satnav.cpp, 872 -> 843): FeSetPulseRect 0xD7E00 (anchor = EDX,
   size = ECX) and CFeFlashSprite::Init 0xD7610 (anchor = EDI, pivot = ESI, size = ECX) had anchor and size crossed at
   all six call sites of the function (0xDB762, 0xDBDA0, 0xDBDF9, 0xDC0B9, 0xDC2FF, 0xDC3AB): the event markers on the
   Crash Nav map (the orange crash-junction sign, the start flag) were drawn map-point-sized (300-500 px) over the top
@@ -1333,7 +1337,7 @@ modes 0x3A9170 / 0x3A93E8 / 0x3A9650 / 0x3A9C40, slot 2 = C_vt_003A9170::V02 0x2
 g_screenMgr.m_s0D90 (C_vt_003AC0A4, 0x55A120) current, NotifyLeader sends the player flows message 0xC (the after
 clip, flow sub-state 13). The screen plays its tally rows (phase 0 -> 1 sends the flows 0x19 = sub-state 6, the live
 "framing" camera that looked frozen), then phase 2 sets the fade result `g_fe_557A68 = 0x40` and screen phase 3
-(0x72D92 / 0x72DAA). CFeObject::Func_636D0 (0x636D0) ends the fade and hands the result to the menu flow's current
+(0x72D92 / 0x72DAA). CFeFade::Update (0x636D0) ends the fade and hands the result to the menu flow's current
 state: g_menuFlow.m_state030 (C_vt_003AC148, the in-race state) -> FlowOptionsResult 0x674A0 with code 0x40. In the
 game, code 64 (0x40: byte table 0x67620, `add ecx,-6; cmp ecx,0x47`, index 3 -> 0x675CA) calls
 C_vt_003A9170::Func_26C20 0x26C20 when the session's mode answers slot 36 (+0x90) with 6: m_51 = true, the owner
@@ -1416,7 +1420,7 @@ build/agent_port15/events.py lists the 73 events (id, kind, rank, profile byte a
 | Every menu's title bar (blue arc, band, right-hand caption: SELECT OPTION, LOAD PROFILE, SELECT REGION / LOCATION / EVENT ...) | **fixed** (port build) | hd1 |
 | Every menu's selection bar (the bracket arrows on the selected item: main menu, profile list, Crash Nav event list ...) | **fixed** (port) | hd2 |
 | Driver Details: Progress (race / crash / total tabs), Rewards (trophies, garage, signature takedowns, special-event postcards, crash headlines), Records (race / crash / team crush), Profile, Settings (gameplay, audio, controllers, EA Trax jukebox), Training, Extras | OK, except the Trophies page below | dd3, set1, trax1 |
-| Driver Details -> Rewards -> Trophies: a solid light-blue 70x110 rectangle over the right end of the title bar | a src/ draft bug in FeListUpdate 0xEC2E0 (agent 16, below) | dd3, tro1 |
+| Driver Details -> Rewards -> Trophies: a solid light-blue 70x110 rectangle over the right end of the title bar | a src/ draft bug in DrawListConnectorLines 0xEC2E0 (agent 16, below) | dd3, tro1 |
 
 **Fixed, port side:**
 - **Saved profiles never loaded** (two bugs, port/platform/xsave.cpp and xapi.cpp). (1) CSaveDevice::CountSaves 0x1B4520
@@ -1517,7 +1521,7 @@ both read-only; kFlowMovieA/B vs kPlayMovieA/B and the port's own RenderWare def
 s_up / s_back: function-local, overlapping only through the gap-based size). Checked: Driver Details crawl (16
 pages), a World Tour race to frame 17150.
 
-**The Trophies rectangle is not a data bug.** It is FeListUpdate 0xEC2E0 (src/frontend/widgets/recordlist.cpp,
+**The Trophies rectangle is not a data bug.** It is DrawListConnectorLines 0xEC2E0 (src/frontend/widgets/recordlist.cpp,
 NONMATCHING 222): every CFeBarSprite::Setup(anchor, pivot, size, ..) call but index 0's first (vertical) bar passes
 the bar's position as its size and its size as its position (the game's: 0xEC411 / 0xEC50F / 0xEC5AF / 0xEC63B /
 0xEC6B7 / 0xEC733 / 0xEC7C2 / 0xEC888; `[ebp-8]` = position is always the last push). Index 0's right bar became a
@@ -1627,18 +1631,18 @@ Nothing needs a restart. Details:
 **The menu** (port/frontend/pcsettings.cpp; all game-side hooks are port overrides, src/ untouched). Driver Details >
 SETTINGS is screen C_vt_003AC0C8 (g_screenMgr+0x1834, Activate 0x85170: GAMEPLAY / AUDIO / CONTROLLERS / EA GAMES
 TRAX, text ids 0x97D / 0x183 / 0xAE / 0x184, caption 0x1B1 SETTINGS) under flow state C_vt_003AC1AC (g_menuFlow
-+0x3C8, OnMessage 0x696D0), which sends items 0-2 to the options flow state C_vt_003AC174 (+0x400, 0x69460) with
-ENTER argument 0 / 1 / 3 (GAMEPLAY C_vt_003AC04C 0x84E20, AUDIO C_vt_003ABFD4 0x828F0, CONTROLLERS C_vt_003AC0D0
++0x3C8, OnMessage 0x696D0), which sends items 0-2 to the options flow state CB3MyBurnoutSettingsDetailState (+0x400, 0x69460) with
+ENTER argument 0 / 1 / 3 (GAMEPLAY CB3MyBurnoutSettingsGameplayPage 0x84E20, AUDIO CB3MyBurnoutSettingsAudioPage 0x828F0, CONTROLLERS CB3MyBurnoutSettingsControllerPage
 0x82FC0) and item 3 to state +0x3E0. Hooks:
 - port/src/frontend/screens/optionsmenu.cpp: a fifth row, PC SETTINGS. The screen object has room for four
   `CMenuItem`s only (the next screen starts at +0x185C), so the five rows live in a static array
   (`CB3VSelectComponent::Setup` keeps the pointer it is given).
-- port/src/frontend/flow/optionsmenu.cpp: row 4 -> `SetState(kState_400, kPcSettingsFlowArg = 5)`.
+- port/src/frontend/flow/optionsmenu.cpp: row 4 -> `SetState(kMenuStateMyBurnoutSettingsDetail, kPcSettingsFlowArg = 5)`.
 - port/src/frontend/flow/options.cpp: ENTER with 5 -> `PcSettingsEnter()`; RESULT codes go to
   `PcSettingsResult` first (0x70 / 0x71 / 0x72 = a page change, only while the screen is active). The screen leaves
   with code 1 (Confirm and Cancel), which returns to state +0x3C8 as the game's option screens do (no g_options copy).
 - The screen is a port class deriving `CScreen` (slot 0 = the per-frame tick the front end calls through
-  g_feCurrentScreen, CFeObject::Func_636D0; slot 1 = Release, called by CFeFade::Reset, empty) and is built like
+  g_feCurrentScreen, CFeFade::Update; slot 1 = Release, called by CFeFade::Reset, empty) and is built like
   GAMEPLAY / AUDIO: `SetCurrentScreen`, `CB3VOptionsSelectComponent::Func_EF170` (g_widgetMgr+0xB9C) with
   `SMenuBody` rows, `SetItem` per value, the heading `SetText(0xE, caption)`, the fader `m_w0000.Open(0)`, the
   prompts `m_w0D80.Func_D4700(0x10A, 0xF)` (Cancel / Change / Confirm; 0x105 / 3 Back / Change / Select on the
@@ -1969,7 +1973,7 @@ feet, miles; others km/h, metres, km) with the text bank's own unit strings (0x7
 0x7C7 km, 0x7C8 miles; 0x7D6 / 0x7D7 in the goal lists). The internal speeds in mph (AI, cameras, audio, scoring:
 m/s x 2.2369363 = g_k38994C) do not depend on it. The display sites: CB3HUDSpeedo::Init 0x59850 (unit text) / Update
 0x59BD0 (x 2.2369 or x 3.6, takedawn's 0x59BF7), CB3HUDEscapeDistance 0x503E0 (x 0.000621 miles or x 0.001 km,
-0x5051A), StepBarWidget 0x57040 (distance left, 0x57910), Func_58F80 0x58F80 (score list distance),
+0x5051A), StepBarWidget 0x57040 (distance left, 0x57910), RefreshScoreList 0x58F80 (score list distance),
 GetScoreMessageText 0x17A720 (feet x 3.28084 or metres), FormatDistance 0x640B0 (0x640B4), FormatDistanceText
 0x81800. `[gameplay] units` / `B3_UNITS` = 1 (PC SETTINGS > GAMEPLAY > UNITS: Original / Metric): port/hud/units.cpp's
 `PortUnitsLanguage` answers 2 for English, and partial overrides of the seven TUs (port/src/hud/escapedistance.cpp,
@@ -2034,8 +2038,8 @@ index), written for each extra frame (`ApplyExtras`) and put back to S_n after i
   at the effects clock g_effectsManager+0x64578), so the clock is interpolated (X_FLOAT).
 - **Already smooth since agent 28** (no change needed): the point sparks (DrawSparkList 0x44170: pos + vel dt +
   gravity at g_worldTime, which agent 28 interpolates), the particle light trails (CTrail, birth times + camera
-  history), the glow sprites and car lights (queued at draw time from the interpolated car matrices: FxSub187C70,
-  Func_1871E0), the flash quad.
+  history), the glow sprites and car lights (queued at draw time from the interpolated car matrices: DrawCarLightGlow,
+  DrawBoostFlameGlow), the flash quad.
 - **Split screen** (CB3TwoPlayerSplitScreenStage, g_game+0x2D5F8): eligible now; its Render 0x20B30 updates both
   cameras, so g_viewCamera2's target is interpolated like the first (`State::cam2*`). Put back in addition (found
   with `B3_INTERPDIFF=1` in a split race): g_boostEffectView2 0x4D63E0, the second view's trail camera history
@@ -2079,7 +2083,7 @@ index), written for each extra frame (`ApplyExtras`) and put back to S_n after i
   and the widgets' own floats; "The HUD and the front end at the display rate" below.)*
 - The front end: mode 4 runs the menu update and draws in one pass with no CFrameTimer::Update call between them, and
   the car-select 3D (FeLoaderSlot3 -> EntityMgrSetLobbyCursor 0x1AE6F0) is drawn from inside the update
-  (g_feObject.Func_636D0), so there is no render-only half to repeat; it needs its own hook and a split of that
+  (g_feFade.Update), so there is no render-only half to repeat; it needs its own hook and a split of that
   update. *(Wrong, agent 34: mode 4 is only the loading arm; the menus run in case 5 as the task g_game+0x2CE68, with
   CFrameTimer::Update between their steps and FeLoaderSlot3 = the task's Render; see below.)*
 - Online races (CB3OnlineStage): not reachable in the offline port.
@@ -2103,7 +2107,7 @@ lines; cropsheet.py tiles one box of consecutive presents). All in port/render/i
 **The front end is a task like a race.** Agent 32's "mode 4" was wrong: CB3Game::Update's case 4 is only the loading
 arm. The menus run in case 5 with g_game.current = the loader task CB3FrontEnd at g_game+0x2CE68 (vtable 0x3A9E7C;
 `interp check ... mode 5 ... current +0x2CE68` in every agent 32 log): per step the menu flow's message 4 and
-CFeObject::Func_636D0 0x636D0 (the fade, the current screen's Tick, the widgets' Slot0), the task's Update
+CFeFade::Update 0x636D0 (the fade, the current screen's Tick, the widgets' Slot0), the task's Update
 (CB3FrontEnd::Slot2 0x14C80: the movie, sub-objects); then FrameService, **CFrameTimer::Update**, RenderCurrent = the
 task's Render (FeLoaderSlot3 0x14D20: the clear and, on the car-pick screens, the lobby 3D pass
 EntityMgrSetLobbyCursor 0x1AE6F0) and the Update tail (the front-end sprites, EA Trax, the Swap). So the existing
@@ -2216,15 +2220,15 @@ either exe differ by load timing (out_vk32 / out_vk34).
 Runs: build/agent_port30/ (run.ps1 = agent 28's runner with `-exe deburn30.exe`), outputs out_<tag>/, contact sheets
 p1_sheet.png .. p4_sheet.png, menu_sheet.png.
 
-**The pause menu.** Start in a race enters the menu-flow state C_vt_003AC118 (g_menuFlow+0x90, OnMessage 0x6B5B0 in
+**The pause menu.** Start in a race enters the menu-flow state CB3PauseState (g_menuFlow+0x90, OnMessage 0x6B5B0 in
 src/frontend/flow/crashtour.cpp), whose ENTER calls `g_screenMgr.m_s0054.Activate(false, instant)`: screen
-C_vt_003ABEEC (g_screenMgr+0x54), Activate 0x85F70. For a race (a = false) it lists RESUME (text 0x468), RESTART
+CB3PausePage (g_screenMgr+0x54), Activate 0x85F70. For a race (a = false) it lists RESUME (text 0x468), RESTART
 (0x474, unless the mode's slot 38 says it cannot), RESTART EVENT (0x2720, a series past its first stage), AUDIO (0x60C),
 CONTROLLERS (0x2B8) and QUIT (0x47C / 0x480 / 0x470 by session), with an action per row at +0x44 (0 resume, 1 / 2 the
-restart prompts, 3 AUDIO, 4 CONTROLLERS, 5 QUIT's prompt) that Func_863F0 0x863F0 dispatches on A. AUDIO and CONTROLLERS
-leave the screen with result 0x4C / 0x4D, which C_vt_003AC118 turns into the options state C_vt_003AC174 (+0x400,
-0x69460) with argument 1 / 3; that state's `m_fromMain` (+0x58) is set when it was entered from +0x90, i.e. **from the
-pause menu** (the name is the draft's), and it gives the AUDIO screen (Func_828F0 0x828F0) its in-race flag. Its code 1
+restart prompts, 3 AUDIO, 4 CONTROLLERS, 5 QUIT's prompt) that UpdatePauseMakeChoice 0x863F0 dispatches on A. AUDIO and CONTROLLERS
+leave the screen with result 0x4C / 0x4D, which CB3PauseState turns into the options state CB3MyBurnoutSettingsDetailState (+0x400,
+0x69460) with argument 1 / 3; that state's `m_fromPause` (+0x58) is set when it was entered from +0x90, i.e. **from the
+pause menu**, and it gives the AUDIO screen (Prepare 0x828F0) its in-race flag. Its code 1
 returns to +0x90, which re-opens the pause menu with the cursor kept (ENTER from +0x400: not `instant`); code 6 resumes
 the race (state +0x30). The same screen object with a = true is the online lobby's seven-row menu, so it has room for
 seven rows (+0x08, 8 bytes each) and seven actions; the race menu has six at most.
@@ -2232,22 +2236,22 @@ seven rows (+0x08, 8 bytes each) and seven actions; the race menu has six at mos
 **Hooks** (port code only, src/ untouched):
 - port/src/frontend/screens/pausemenu.cpp, a partial override: `#define Activate Activate_Xbox` around the
   original TU (nothing else in it calls an Activate), plus `PortPauseActivateXbox`. The real
-  `C_vt_003ABEEC::Activate` is port/frontend/pausemenu.cpp's: it runs the original (with the cursor parked at 0 so the
+  `CB3PausePage::Activate` is port/frontend/pausemenu.cpp's: it runs the original (with the cursor parked at 0 so the
   original's list never holds a cursor beyond its own rows), then for a = false moves QUIT down one and puts PC
   SETTINGS (`PcSettingsMenuLabel`) in its place with **action 3, AUDIO's**, and lays the list out again
   (`m_w0AC4.Release()` + `Setup(84, 240, 30, 40, ..)`, as Func_86D90 does for the lobby's voice row). Rows: RESUME /
   RESTART / AUDIO / CONTROLLERS / PC SETTINGS / QUIT.
 - port/src/frontend/flow/options.cpp: ENTER with argument 1 from the pause menu opens PC SETTINGS instead of
   AUDIO when the pause menu's cursor is on that row (`PortPausePcSettingsChosen`: the cursor at +0x04 survives the
-  screen's release). Sharing AUDIO's action means Func_863F0 and C_vt_003AC118 stay the original code. The front end's
+  screen's release). Sharing AUDIO's action means UpdatePauseMakeChoice and CB3PauseState stay the original code. The front end's
   path (argument kPcSettingsFlowArg) is unchanged.
 - port/frontend/pcsettings.cpp, `PcSettingsEnter(bool fromPause)`. In the race the pages are drawn as the pause menu's
-  AUDIO page (Func_828F0 modes 1 / 2): heading `SetText(5, caption)` (the pause style, no DRIVER DETAILS logo, so no
+  AUDIO page (Prepare modes 1 / 2): heading `SetText(5, caption)` (the pause style, no DRIVER DETAILS logo, so no
   g_feCurrentScreen trick), the fader in style 7 with the fader layers' modes 16 / 8 (the translucent panel over the
   race, as the pause menu's FeFaderBegin), prompts with 0x80 added (0x18A on category pages as AUDIO's in-race
   prompts, 0x185 on the top / keyboard pages: the Start Resume hint appears). The pad is the pausing player's
   (`padOfPlayer[g_game.feLocalPlayer]`, as the AUDIO screen's Slot0). **Start resumes** from any page (code 6 with the
-  slide-out, as AUDIO's Start, CPad::Button12 0x20D40): the settings stay as they are (all already live) and are saved
+  slide-out, as AUDIO's Start, CPad::StartButton 0x20D40): the settings stay as they are (all already live) and are saved
   as a Confirm would. B on the top page returns to the pause menu (code 1).
 
 **What applies mid-race.** Everything is live; none needed a "next race" mark.
@@ -2290,7 +2294,7 @@ pc.ini, fill.ini, old.ini; outputs out_<tag>/).
 **Where each kind of sound comes from** (B3_AUDIOLOG, B3_FILELOG and B3_WATCH traces of g_musicPlayer 0x4115E8):
 - **Music** = every DirectSound stream except the DJ's, and every RenderWare Audio stream. The EA Trax songs
   (`tracks\_EATrax0/1.xwb`, WMA) play on a pool `CAudioStream` (g_audioStreamPool 0x40B318, two streams) with
-  `m_group` (+0x2E) = 13 (CMusicPlayerImpl::Func_152F30 0x152F30); the front end's movie soundtracks
+  `m_group` (+0x2E) = 13 (CMusicPlayerImpl::UpdateStream 0x152F30); the front end's movie soundtracks
   (`ovid\movie.xwb`, CFeLoadTask) on a pool stream with group 0; user soundtracks on CMusicStream (0x155720, its own
   stream). Every `.rws` on the disc is music: `tracks\_femain.rws` (title), `crash1..20.rws` and the tracks'
   CRASH1-3.RWS (crash cameras, Crash mode) on the RW stream voices (port/rw/audio/rwastream.cpp).
@@ -2307,7 +2311,7 @@ pc.ini, fill.ini, old.ini; outputs out_<tag>/).
 - **Game audio** = everything else: the RW voice handles (the player car's channels and FX-in engine voices, menu
   cues) and the pool sounds (3D: AI engines, tyres, scrapes, impacts, ambience).
 
-**The game's own sliders** (Driver Details > Settings > AUDIO, C_vt_003ABFD4 0x82BB0): row 0 = g_audioVolumeB
+**The game's own sliders** (Driver Details > Settings > AUDIO, CB3MyBurnoutSettingsAudioPage 0x82BB0): row 0 = g_audioVolumeB
 0x4AE1D4 (effects, percent), row 1 = g_audioVolumeA 0x4AE1D5 (music, percent). The music player scales
 the EA Trax stream, the DJ stream and the ident by A (Func_153BE0 0x153BE0: +0x620 = g_sfxScaleA x A / 100, +0x628
 = g_sfxScaleB x A / 100), the movie soundtracks by the louder of A and B (feloadtask.cpp). So on the Xbox the DJ
@@ -2377,7 +2381,7 @@ before (the dials multiply by 1; the category stats are only with B3_AUDIO_STATS
 ### Car body deformation (agent 22, 2026-11-25): a local named `cl` in inline asm
 
 User report: the bodywork never crumples in crashes. **Cause: a src/ bug, not the renderer.** In
-`SpawnDebrisPiece` 0x12FA40 (src/physics/partdamage.cpp), the hand-expanded ClampF stored its result with
+`ImpactVehicleDeform` 0x12FA40 (src/physics/partdamage.cpp), the hand-expanded ClampF stored its result with
 `__asm movss cl, xmm0`, `cl` being the C local. Inline asm reads `cl` as the register CL (number 1), so it
 assembled as `movss xmm1, xmm0` (port exe: `F3 0F 10 C8`): the clamped hit strength never reached the variable, and
 `fx->m_17c` / `m_180` got the stale stack slot (0.0). 0x12E4D0 then returns at its `0.0002 > m_17c` test, so no
@@ -2399,7 +2403,7 @@ How it was found (in order; each step ruled a layer out):
   impulse (car 0x667E90 = `*0x73C610`, +0x194) was 100-5000 per contact; the original (xemu, race scrape) has the
   same partResult shape for a light hit, so the light deformation the port did show came from the other entry
   points (0x1243DB landing, PlayEffect).
-- The disassembly of the port's `SpawnDebrisPiece` (dumpbin /disasm /range on the exe, address from
+- The disassembly of the port's `ImpactVehicleDeform` (dumpbin /disasm /range on the exe, address from
   build/port/b3port22.map) showed the `movss xmm1, xmm0`.
 
 Lesson for drafts: never give a local the name of an x86 register (al, cl, dx, si, bp, ...) if inline asm uses it.
@@ -2589,8 +2593,8 @@ With the wt3 unstick presses the car turns round and races the wrong way (road n
 falling 0x3A7 -> 0x318 at 176 mph), leaves the road into the lake, and from then on the event never ends: every
 respawn puts it on g_roadSegs[5] (0x60EA54) nodes 0x31E-0x320, it rolls forward 3-4 nodes at 8-38 mph, drops into
 the water ("Air bonus", "Cut without wings!") and crashes again; 11+ minutes of game time (r1wt, r3wt; watches
-0x73BA94 m_seg / 0x73BA98 m_node / 0x73BA9C progress of racerPool[0]). The placement (Func_18C940 0x18C940 ->
-Func_18E3E0 0x18E3E0, src/vehicle/vehiclemodel.cpp) was checked against the XBE: same branches, same constants
+0x73BA94 m_seg / 0x73BA98 m_node / 0x73BA9C progress of racerPool[0]). The placement (ResetCarInAILanes 0x18C940 ->
+RepositionCarInLane 0x18E3E0, src/vehicle/vehiclemodel.cpp) was checked against the XBE: same branches, same constants
 (0.2 / 0.8 / 0.5 lane, up 1.0), same Lerp operand order. Whether the original also respawns there (segment 5 looks
 like a branch whose next nodes run off into the water) needs the same spot in xemu; until then it is not known to
 be a port or decomp bug. A human player would not normally get there (wrong-way off-road at speed).
@@ -2660,7 +2664,7 @@ names).
 **Fixed (port): main menu > XBOX LIVE aborted the port** (`TRAP: _TagFieldSetString`, out_xl1). The original with no
 network (xemu, xxl_sheet.png): the TV-standard notice, then SELECT GAMERTAG with only CREATE NEW ACCOUNT, its
 "Continuing to the Xbox Dashboard ..." prompt, NO / Back return to the main menu. The path: COnlineScreen3ABE34::Slot0
-0xB31D0 -> Func_B44D0 0xB44D0 -> CNetSession::Func_FC5D0 0xFC5D0 returns true also when the link FAILED (offline.cpp's
+0xB31D0 -> CB3OnlineSignInPage::UpdateSessionStart 0xB44D0 -> CNetSession::Func_FC5D0 0xFC5D0 returns true also when the link FAILED (offline.cpp's
 XlUser stubs), so CLobbyClient::Func_1B9480 0x1B9480 opens the lobby (tagged start-up record, LobbyApiCreate, handlers,
 five lists, tracker) and Func_B3340 lists the users, as on the console. port/online/offline.cpp now has the EA lobby
 library offline (44 functions, each with its `// PORT 0x..` address): TagFieldSet{String,Number,Flags,Hex} (real
@@ -2674,13 +2678,13 @@ never connects (handles are zeroed blocks: callers read list counts at +0x14). N
 
 | Group | n | Reached from | Offline? |
 |---|---|---|---|
-| EA buddy API (Buddy*) | 49 | CBuddyClient (cg1/online_007/008), online screens, CB3OnlineStage::Start 0x1A930, the friends widget C_vt_003AB560, Func_86E70 (presence toggle) | no: the client exists only after a sign-in (BuddyApiCreate is itself a trap; never hit) |
+| EA buddy API (Buddy*) | 49 | CBuddyClient (cg1/online_007/008), online screens, CB3OnlineStage::Start 0x1A930, the friends widget CB3BuddyDisplayComponent, Func_86E70 (presence toggle) | no: the client exists only after a sign-in (BuddyApiCreate is itself a trap; never hit) |
 | RankQuery* (leaderboards) 11, ProtoHttp* (news) 6, LobbyApiSetPlayInfo, TagFieldGetDate, SocketInTextGetAddr, CBuddyClient::GetMessageA | 21 | signed-in online screens | no |
 | Voip* | 8 | CNetComms with m_voip != 0 (0x104770, 0x67B40, 0x863F0) | no: m_voip is set by VoipStartup (a trap, never hit) |
 | net session: Crt_2147A0/214820/214840/214910/2425D0/NullSub20CD0, KeWaitForSingleObject, HandleFD7D0/FE100 | 9 | session set-up 0xFD490/0xFD830, tear-down 0xFC9F0, network message handlers | no: online / system-link sessions only (backing out of XBOX LIVE does not reach 0xFC9F0) |
 | callbacks handed to the (stubbed) lobby: NetSessionLobbyCallbackA/B, LobbyAddDone, LobbyStateCallback, LobbyEventTrace; XlUserDefaultConfig (passed as a value) | 6 | never called | no |
 | GetOnlineMemHooks (= RW's memory-function table getter 0x1E0E00) | 1 | CFeStreamBuffer::Release when `this == g_memHookOwner` | dead: 0x4A1ED8 is only read or cleared in the XBE |
-| screen members by their C++ names: Slot0/1/2/3 of 0x3ABDEC..0x3AC0F0, CB3ChatDisplayComponent::Slot0, C_vt_003ABFA4::Activate, COnlineScreen3ABF84::ApplyIncrease | 42 | the port's own compiled vtables (and two online-only flows: state C_vt_003AC128 = online news, ApplyIncrease from an online Slot3) | no: the live screen objects carry the XBE vtables (watched: g_screenMgr+0x3174 = 0x3ABE4C, the main menu 0x3ABFEC, the results screen 0x3AC0A4), whose slots the code table binds by address |
+| screen members by their C++ names: Slot0/1/2/3 of 0x3ABDEC..0x3AC0F0, CB3ChatDisplayComponent::Slot0, C_vt_003ABFA4::Activate, COnlineScreen3ABF84::ApplyIncrease | 42 | the port's own compiled vtables (and two online-only flows: state CB3OnlineNewsState = online news, ApplyIncrease from an online Slot3) | no: the live screen objects carry the XBE vtables (watched: g_screenMgr+0x3174 = 0x3ABE4C, the main menu 0x3ABFEC, the results screen 0x3AC0A4), whose slots the code table binds by address |
 
 (on1, 2026-11-29: the port now builds src/eaonline/; the net-session row's 9 traps, 5 of the 6 lobby callbacks
 (LobbyAddDone left) and XlUserDefaultConfig have bodies, aliases or their Xbox address, the EA SDK's own gaps are in port/online/eagaps.cpp; 57 traps are left,
@@ -2696,7 +2700,7 @@ reachable on either side.
 | XBOX LIVE: TV notice, SELECT GAMERTAG, dashboard prompt, back | yes (after the fix) | yes | same | xl2/xl3 vs xxl |
 | Party Crash, one pad: set-up page, car select, Trailer Trash junction, players 1 / 2, ROUND RESULTS, FINAL STANDINGS | yes | yes (to round results) | same | pc1_sheet / xpc_sheet |
 | World Tour first race won: CONGRATULATIONS gold card, RACE RESULTS "3 NEW EVENTS UNLOCKED", Burnout points, Takedown breakdown | yes | yes | same; unlock counters watched in both (0x44D15C events 1 -> 4, 0x44D160 vehicles 1) | r1_sheet, res_cmp.png / xch1_a |
-| EASY / ADVANCED TAKEDOWN ACHIEVED trophy screens | agent 15 (before the FeListUpdate fix 33141712; it drew the blue box there too) | yes | layout same; no current port shot (the scripted port car scored no takedowns) | trophy_cmp.png |
+| EASY / ADVANCED TAKEDOWN ACHIEVED trophy screens | agent 15 (before the DrawListConnectorLines fix 33141712; it drew the blue box there too) | yes | layout same; no current port shot (the scripted port car scored no takedowns) | trophy_cmp.png |
 | Road Rage end: no medal (Continue / Retry -> same event again), bronze "TOTALED! Nice work!" | yes (bronze) | yes (both) | same layout | ch1_0 / xch1_d, xch1_e |
 | SAVE PROFILE prompt after events (profile with autosave off) | - | yes | original behaviour for that profile setting | xch1_a |
 | Face-Off: race, FACE-OFF RESULTS won, "YOU GOT GOLD! a new car has been delivered", Burnout points | yes | lost (Continue / Retry) | car-unlock card port only | ch1_a / xch1_e |
@@ -2720,9 +2724,9 @@ B3_FIXEDTIME, agent 29's wt3 inputs; also ch3 with a 90-step reverse): an unstic
 ~0x3A7-0x3BE, it drives the wrong way along g_roadSegs[7] (0x60EA64) to node 0x317, leaves the road into the lake, and
 from then on each respawn puts it over the water (HUD "Fly boy bonus", Air timer, the tracker on seg 5 nodes 0x317-0x322,
 8-43 mph), or it lies in the water at 0 mph (ch3). Checked:
-- The respawn chain is the original's: Func_18C940 0x18C940 (MATCH) and FindFreeRoadNode 0x18E2F0 compared with the
+- The respawn chain is the original's: ResetCarInAILanes 0x18C940 (MATCH) and FindFreeRoadNode 0x18E2F0 compared with the
   XBE instruction by instruction (walk on m_seg[pointToPoint], search on m_seg[!pointToPoint], node kinds 5 / 7
-  skipped, flags & 0xC0, IsRacerIdFree 0x18E2A0 the same); both tail arms call 0x18E3E0 in the XBE too.
+  skipped, flags & 0xC0, IsRoadPlaceFree 0x18E2A0 the same); both tail arms call 0x18E3E0 in the XBE too.
 - Teleport test, same in both (`B3_POKE32` / `--poke race+32`): racer 0's position (racerPool[0] + 0x40 =
   0x73A210, matrix rows from +0x10) set to the loop's respawn point (4693.56, 141.76, 1460.56) while driving forward:
   the car falls (y -315 / -470) and the respawn puts it back on the road ahead (port node 0x370, xemu ~0x35D;
@@ -2875,17 +2879,17 @@ change no symbol) and compiles those sources and port/ again (port/ includes the
   `(int)`), dspfilter MinSS, render/radialblur.h CosF, vehicle/collisionhull.h Vec4Min / Vec4Max. Replacement: the
   `#else` bodies (SSE intrinsics / plain C), with the SUBSTs below.
 - *TU-local copies of those helpers* (forceinline twins kept for matching): LerpDirect (math/intersection, hud/stylisedtext2d,
-  C_vt_003AB368, sparks), LerpSpillA (hud/stylisedtext2d, C_vt_003AB500), LerpAB (hud/stylisedtext2d), LerpVecAsm (trafficmodels);
-  AbsVec (C_vt_003AC6E8), AbsVec4 (math/intersection), AbsOf (C_vt_003B1108), AbsOfQ (playercarrumble), AbsOfV (vehicle/hullcollision);
+  render/hudboostbar, sparks), LerpSpillA (hud/stylisedtext2d, widgets/postevent), LerpAB (hud/stylisedtext2d), LerpVecAsm (trafficmodels);
+  AbsVec (net/networkplayer), AbsVec4 (math/intersection), AbsOf (vehicle/rigidbody), AbsOfQ (playercarrumble), AbsOfV (vehicle/hullcollision);
   MaxZeroVec4 / MaxF3 (math/intersection), FxMaxF3 (corona), StreakMin3 (render/streaks), MinForced / MaxForced (trafficmodels),
-  MinU (render2d/batch2d, `cmova`), FeVec4Min (frontend/render/textsprites), FeVec4Equal (C_vt_003AB5A8, `cmovne`),
-  ClampVec (C_vt_003AC6E8), ClampToBounds (physics/partdamage), ClampInto (race/crashcamera), Dot4 (C_vt_003AA0C4), AbsIntCopy
+  MinU (render2d/batch2d, `cmova`), FeVec4Min (frontend/render/textsprites), FeVec4Equal (widgets/onscreenkeyboard, `cmovne`),
+  ClampVec (net/networkplayer), ClampToBounds (physics/partdamage), ClampInto (race/crashcamera), Dot4 (race/blendcamera), AbsIntCopy
   (worldstream). Replacement: their `#else` bodies.
 - *Transforms and whole functions:* FxTransformPointExpand / FxTransformDirectionExpand (corona),
   TransformDirectionsInline and the TRANSFORM_POINTS_ASM macro (vehicle/hullcollision: CollideHulls' inline copy ->
   TransformPointsSSE), TransformPointsSSE (render/trailend), TransformVec3Array (render/lensflare), TagTransformPoint
   (vehicle/cartags), NormaliseLook (water), CBoxCorners::Build and FrustumTest (math/intersection; naked asm, scalar C `#else`).
-- *Statements inside long functions:* physics/partdamage (GetBoxFrom's corner min / max blocks, Func_1298B0's two ClampF
+- *Statements inside long functions:* physics/partdamage (GetBoxFrom's corner min / max blocks, DeformRoof's two ClampF
   expansions, the Vec4Min / Vec4Max and MaxF expansions after it, two ClampF expansions in the pose code, the
   damage clamp of `fx->m_17c` where the `cl` bug was) and traffic/trafficwreck's written-out Abs (the only unguarded block).
 
@@ -2906,7 +2910,7 @@ change no symbol) and compiles those sources and port/ again (port/ includes the
   /O2 gave a third result: inlining-dependent, the ST0 signature. With __forceinline the object matches at /O1 and /O2.
 - physics/partdamage: `c = c2 = t < 0 ? 0 : (t > 1 ? 1 : t)`, `m = a; if (m < b) m = b` and the m_17c clamp -> ClampF /
   MaxF (maxss / minss keep the second operand for NaN and equal zeros: -0.0 -> +0.0, NaN -> 0).
-- C_vt_003AC6E8 ClampVec: `_mm_min_ps(max, hi)` operand order (minps t, [hi]).
+- net/networkplayer ClampVec: `_mm_min_ps(max, hi)` operand order (minps t, [hi]).
 - math/intersection FrustumTest: the `< 0.0f` plane test -> the sign bit (movmskps counts -0.0 and negative NaNs).
 - vehicle/hullcollision: the C TRANSFORM_POINTS_ASM needs a `;` (the asm macro was a statement).
 - traffic/trafficwreck: the unguarded `fld / fabs / fstp ad` -> a bit and.
@@ -2945,7 +2949,7 @@ B3_FIXEDTIME B3_STATELOG=60 V; cmpstate40.py also compares festate lines and eve
   camera noise) and every front-end sample identical.
 - Data dumps (B3_STATEDUMP, dumpcmp40.py: exe pointers mapped through each exe's .map, heap offsets, run-to-run noise
   removed) show the other differences between any two builds: NaN signs in w lanes (both NaN), and stack garbage in
-  CB3EffectsManager's skid / scrape records (stack addresses, return addresses into FxSub180EE0) and showroom /
+  CB3EffectsManager's skid / scrape records (stack addresses, return addresses into SpawnDamageSteam) and showroom /
   AI-slot scratch: fields read uninitialised, which take whatever the build's stack held. Leads, not no-asm issues.
 
 **Recommendation:** keep the asm in the default x86 build (bit-identical to before: deburn40.exe vs one linked by the
@@ -3122,7 +3126,7 @@ the racer's stream section. The section is RacerSection 0x18CAF0, the slot car's
 both builds, so 0x6680A6. The ring advances only when the section is ahead of m_curB (0x7397CC) by at most 8.
 When no loaded block holds the car, the section is -1 (0xFF), and Follow then uses m_curB, so the ring never moves
 back. The ground the car drives on is in those blocks, so a car outside the ring falls through the world.
-Each respawn (Func_18C940 0x18C940 / FindFreeRoadNode 0x18E2F0) starts from the road tracker, which follows the
+Each respawn (ResetCarInAILanes 0x18C940 / FindFreeRoadNode 0x18E2F0) starts from the road tracker, which follows the
 falling car's x/z. So the respawn lands near the same nodes (seg 5 = 0x60EA54, nodes 0x312-0x322). Those nodes
 are outside the ring too, so the car falls again, every 4-7 s. A wrong-way drive leaves the ring
 behind, which is how agent 29/31's script got there.
@@ -3314,7 +3318,7 @@ second crash at t 36-38 s), old option vs off (build/a48/before_race_rng.txt):
   - g_game + 0x2AE38 = **0x4D1FD8** (the same object as g_feRandom): CB3Game::Update **0x165F0** steps it once per
     call, i.e. once per Swap (src/game/gameobj.cpp:798, `idLo = (idLo << 16) + ...`). Its other users are the front
     end's random picks (PickEventCar 0x5EC40, CEventCars::PickRandomCars 0x5FFD0, PickRandomTrackA 0x79BF0 /
-    PickRandomTrackB 0x9AC40, PickRandomUnlocked 0x8D630, SetupSingleRace, the loading hints Func_EDDC0): with the
+    PickRandomTrackB 0x9AC40, PickRandomCrashEvent 0x8D630, SetupSingleRace, the loading hints ShowHintPanel): with the
     old option every event car / track / hint picked after a crash camera differed from the original's.
   - g_dspJitterRandom: CDspFilter::Commit **0x152CC0** (a filter wobble every m_5c-th call, period 15 + rand % 10), called
     from g_soundMgr.Service in CB3Game::FrameService **0x170B0** (once per Swap).
@@ -3400,8 +3404,8 @@ with the flag as before).
 
 The "noise floor" of the off / on comparisons above (the intro fly-by's camera in a race's first 4 s, different in
 two runs of one script) was not noise: **EnterCrash 0x169390** (src/race/crashcamerastate.cpp, the ENTER of the flow state
-C_vt_003A94F4, at every race start) seeds a CRandom from `QueryPerformanceCounter`'s low dword and stores
-`rnd.Int() % 12` into CPlayerFlow +0x408 / +0x448 / +0x488, the flow cameras' variant: which intro fly-by (and crash
+CB3PlayerCameraStateRollingStart, at every race start) seeds a CRandom from `QueryPerformanceCounter`'s low dword and stores
+`rnd.Int() % 12` into CB3PlayerCameraManager +0x408 / +0x448 / +0x488, the flow cameras' variant: which intro fly-by (and crash
 camera) the race plays. The port's virtual game clock (device.cpp PortQueryPerformanceCounter) added the vertical
 blanks to the host counter's value at its first read, so the low dword, and the fly-by, differed per run. The
 original picks a random fly-by per race too (its counter is the console's). Found with porttest's
@@ -3424,13 +3428,13 @@ t 0-4 s listed as `[[known_state]]`, now empty).
 User request (pc-port-online.md plan item 6): one MULTIPLAYER row in the main menu that opens a LOCAL / ONLINE choice,
 leading into the game's own split-screen and Xbox Live flows. Report: docs/research/batches/mm1.md.
 
-**The main menu in the game.** Screen C_vt_003ABFEC = `g_screenMgr.m_s0000` (0x559390, vtable 0x3ABFEC; the "main
+**The main menu in the game.** Screen CB3MainMenuPage = `g_screenMgr.m_s0000` (0x559390, vtable 0x3ABFEC; the "main
 menu" of the screen tables). Its fields sit at the front of CScreenMgr (src/frontend/screens/mainmenu.cpp
-`SMainMenuView`): +0x04 the row to start on (an int: Func_67B40 reads all of it, Func_77DC0 the low word), +0x08 five
+`SMainMenuView`): +0x04 the row to start on (an int: MainMenuNextPage reads all of it, PrepareMainMenuPage the low word), +0x08 five
 "greyed" bytes (the decomp calls them `enabled`; set = greyed), +0x10 the screen state (0 the prompt box is up, 1 the
 list runs), +0x14 the CFeListPos (pos 0x5593A4, count 0x5593A6), +0x18 five CMenuItem rows, +0x40 five help texts.
-- **Open**: menu-flow state C_vt_003AC12C (g_menuFlow+0xC0 = 0x567230; `kState_0C0`) ENTER: unless g_game+0x2D09C
-  sends it on to +0x4F0, it releases the pads, clears the five greyed bytes and calls Func_77DC0 0x77DC0: rows 0xD0
+- **Open**: menu-flow state CB3MainMenuState (g_menuFlow+0xC0 = 0x567230; `kMenuStateMainMenu`) ENTER: unless g_game+0x2D09C
+  sends it on to +0x4F0, it releases the pads, clears the five greyed bytes and calls PrepareMainMenuPage 0x77DC0: rows 0xD0
   BURNOUT 3 WORLD TOUR, 0xD1 SINGLE EVENT, 0xD2 MULTIPLAYER, 0x90 XBOX LIVE, 0xD3 DRIVER DETAILS; help lines 0xD4..0xD8
   (RACE AND CRASH AROUND THE WORLD, SET UP YOUR OWN RACE OR CRASH EVENTS, RACE OR CRASH AGAINST ANOTHER PLAYER, PLAY
   BURNOUT 3 ONLINE, BURNOUT 3 DRIVER DETAILS); the list at (84, 240), heading style 4 with 0xC9 SELECT OPTION, fader
@@ -3446,10 +3450,10 @@ list runs), +0x14 the CFeListPos (pos 0x5593A4, count 0x5593A6), +0x18 five CMen
   prompt 2 (g_widgetMgr+0xE70, style 15) with the screen in state 0; PollPrompt 0x780D0 leaves with code 0 once it is
   dismissed. CNetSession clears the flag again (src/net/netsession.cpp, `self[0x9A55] = 0`), so the notice comes
   once per network session.
-- **Dispatch**: the flow state's RESULT with code 0 calls Func_67B40 0x67B40, which switches on +0x04: 0 World Tour
-  (`kState_1A8`, g_gameMode 0), 1 Single Event (+0xE0, mode 1), 2 MULTIPLAYER: both view-slot names from the profile,
-  the Team Crash tally cleared, g_gameMode 2, state +0x100 (C_vt_003AC1D4, OnMessage 0x6C410: SELECT MODE, screen
-  0x55C460 = g_screenMgr+0x30D0), 3 XBOX LIVE: g_fe_5A375A set, g_gameMode 3, state +0x610 (C_vt_003AC17C: SELECT
+- **Dispatch**: the flow state's RESULT with code 0 calls MainMenuNextPage 0x67B40, which switches on +0x04: 0 World Tour
+  (`kMenuStateCrashNav`, g_gameMode 0), 1 Single Event (+0xE0, mode 1), 2 MULTIPLAYER: both view-slot names from the profile,
+  the Team Crash tally cleared, g_gameMode 2, state +0x100 (CB3TwoPlayerModeSelectState, OnMessage 0x6C410: SELECT MODE, screen
+  0x55C460 = g_screenMgr+0x30D0), 3 XBOX LIVE: g_fe_5A375A set, g_gameMode 3, state +0x610 (CB3OnlineOpenConnectionState: SELECT
   GAMERTAG +0x684C), 4 DRIVER DETAILS (+0x138 with argument 2).
 - **Back to the main menu** is always ENTER of +0xC0: the split-screen flow's Back from SELECT MODE, the Xbox Live
   flow's result handlers FlowState17C_6EC60 / 6ED80 (code 3 = Back; NO on the dashboard prompt), quitting races.
@@ -3457,14 +3461,14 @@ list runs), +0x14 the CFeListPos (pos 0x5593A4, count 0x5593A6), +0x18 five CMen
 
 **The port** (`[gameplay] classic_menu`, `B3_CLASSIC_MENU`; default 0 = merged, 1 = the original rows; no menu row:
 see below). Files: port/frontend/mpmenu.cpp (+ port/include/port/mpmenu.h), port/src/frontend/flow/mainmenu.cpp
-(whole-file override: Func_77DC0 -> `PortMainMenuOpen`, RESULT asks `PortMainMenuResult` first; Func_67B40 as in
+(whole-file override: PrepareMainMenuPage -> `PortMainMenuOpen`, RESULT asks `PortMainMenuResult` first; MainMenuNextPage as in
 src/), settings.cpp/h (`classicMenu`), testscript.cpp (`screen=mpchoice`, `cursor mpchoice`).
-- **The merged main menu** is Func_77DC0 with four rows in the same screen object (WORLD TOUR, SINGLE EVENT,
+- **The merged main menu** is PrepareMainMenuPage with four rows in the same screen object (WORLD TOUR, SINGLE EVENT,
   MULTIPLAYER, DRIVER DETAILS, their own help lines and greyed bytes), so the game's own Slot0 / Func_78160 run it.
-  Func_78160 then stores the merged row; `PortMainMenuResult` maps it back (3 -> 4) before Func_67B40. Its notice on
+  Func_78160 then stores the merged row; `PortMainMenuResult` maps it back (3 -> 4) before MainMenuNextPage. Its notice on
   row 3 would now fire on DRIVER DETAILS, so while the merged menu is up the port keeps g_netSession+0x9A55 set and
   remembers in `s_noticeDue` whether the notice is still owed (restored when another row or LOCAL is taken, or the
-  classic menu opens). No src/ code changes and C_vt_003ABFEC needs no override.
+  classic menu opens). No src/ code changes and CB3MainMenuPage needs no override.
 - **The choice** is a port screen (`CMpChoiceScreen`, a CScreen like PC SETTINGS: slot 0 = the per-frame input, slot
   1 empty) built from the game's widgets the way the MULTIPLAYER screens and Driver Details > SETTINGS are: the list
   g_widgetMgr+0xAC4 at (84, 240) with LOCAL (port string) and ONLINE (the game's text 0x1C0), the heading style 0xE
@@ -3476,7 +3480,7 @@ src/), settings.cpp/h (`classicMenu`), testscript.cpp (`screen=mpchoice`, `curso
   A on ONLINE shows the notice first when it is owed (Func_78160's prompt, same text and style) and polls it as
   PollPrompt does.
 - **Codes**: the choice leaves with code 0 (A) or 0x61 (B) to the same flow state +0xC0. Code 0 sets +0x04 = 2
-  (LOCAL) or 3 (ONLINE) and runs Func_67B40 unchanged: the flows start exactly as from the original rows (g_gameMode,
+  (LOCAL) or 3 (ONLINE) and runs MainMenuNextPage unchanged: the flows start exactly as from the original rows (g_gameMode,
   names, tally, g_fe_5A375A). 0x61 sets +0x04 = 2 and re-opens the main menu with MULTIPLAYER selected.
 - **Coming back**: ENTER of +0xC0 with +0x04 = 2 or 3 opens the choice (LOCAL or ONLINE selected) instead of the main
   menu, so Back out of SELECT MODE or SELECT GAMERTAG lands on the choice. (Quitting a split-screen or online race to

@@ -30,7 +30,9 @@
 #include "render/graphicsmgr.h"
 #include "gamemodes/memorytable.h"
 
-// main() drives g_game through CB3Game::Init (0x15A60), LoadStep (0x15F10), Update (0x165F0) and ShutdownRace (0x16D00).
+// main() sets the game object up (CB3Game::Init 0x15A60), loads what is always in memory while the screen shows a loading
+// frame (LoadStep 0x15F10), and then runs Update (0x165F0) once per frame until something sets `quit`. All of these are in
+// game/gameobj.cpp.
 
 void __stdcall RenderLoadingFrame(float t);         // 0x0002F650 (radialblur.cpp)
 extern "C" int RwCameraShowRaster(void *camera, void *dev, unsigned int flags); // 0x001D9420
@@ -61,7 +63,7 @@ int main()
     CONV_ALIGN_NEED();
     _controlfp(_PC_24, _MCW_PC);
     _controlfp(_DN_FLUSH, _MCW_DN);
-    // sets CDevice::m_PushBufferSize 0x360A00 and m_PushSegmentSize 0x3609FC
+    // Direct3D's command buffer: 2 MB, handed to the graphics chip in pieces of 512 KB
     Direct3D_SetPushBufferSize(0x200000, 0x80000);
 
     CB3Game *game = &g_game;
