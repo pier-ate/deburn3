@@ -416,6 +416,8 @@ def main():
     # finaldiff compares the file before xbe_finalize.py copies the header fields that cannot be made (default.retail.xbe); the finished one is default.final.xbe
     done = os.path.join(d, "default.final.xbe")
     sha = hashlib.sha1(open(done, "rb").read()).hexdigest() if os.path.exists(done) else diff["sha1"]["ours"]
+    if not full and diff["sha1"]["orig"] == sha:        # every function is the game's then, no comparison needed (tools/fullbuild.py makes none)
+        full = dict(matched=len(diff["rows"]), total=len(diff["rows"]))
     res = dict(date=datetime.date.today().isoformat(), link=os.path.basename(d), size=size, sha1_equal=diff["sha1"]["orig"] == sha,
                full_matched=full.get("matched"), full_total=full.get("total"),
                final=dict(total=len(diff["rows"]), **{k.replace("-", "_"): v for k, v in ct.items()}), at_address=diff["same_addr"],

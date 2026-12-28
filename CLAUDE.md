@@ -54,7 +54,7 @@ A file that fails to compile is only missing from progress.py's totals, so read 
 
 ```sh
 # the full link: compile, link, compare the SHA-1; it looks into functions only when that differs. One at a time (some 2 GB of free memory);
-# the sources must not change meanwhile. --inventory also counts what is copied, for the maps
+# the sources must not change meanwhile. 8 minutes, or about 35 when a function differs. --inventory also counts what is copied, for the maps
 python -X utf8 tools/fullbuild.py NAME
 ```
 
