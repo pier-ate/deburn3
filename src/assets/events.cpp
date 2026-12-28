@@ -179,13 +179,13 @@ int FindEvent(CgsID id)
 // The challenge that is made of this event.
 CChallengeInfo *FindEventChallenge(int event)
 {
-    for (int g = 0; g < g_progressionData->numGroups; g++) {
-        CChallengeSet *group = &g_progressionData->groups[g];
-        for (int c = 0; c < group->numClasses; c++) {
-            CChallengeGroup *cls = &group->classes[c];
-            for (int v = 0; v < cls->numVehicles; v++) {
-                CChallengeInfo *challenge = &cls->vehicles[v];
-                if (FindEvent(challenge->info->id) == event)
+    for (int g = 0; g < g_progressionData->numSets; g++) {
+        CChallengeSet *group = &g_progressionData->sets[g];
+        for (int c = 0; c < group->numGroups; c++) {
+            CChallengeGroup *cls = &group->groups[c];
+            for (int v = 0; v < cls->numChallenges; v++) {
+                CChallengeInfo *challenge = &cls->challenges[v];
+                if (FindEvent(challenge->stages->id) == event)
                     return challenge;
             }
         }
@@ -196,12 +196,12 @@ CChallengeInfo *FindEventChallenge(int event)
 // FUNCTION: 0x00157f90
 CChallengeGroup *FindEventChallengeGroup(int event)
 {
-    for (int g = 0; g < g_progressionData->numGroups; g++) {
-        CChallengeSet *group = &g_progressionData->groups[g];
-        for (int c = 0; c < group->numClasses; c++) {
-            CChallengeGroup *cls = &group->classes[c];
-            for (int v = 0; v < cls->numVehicles; v++) {
-                if (FindEvent(cls->vehicles[v].info->id) == event)
+    for (int g = 0; g < g_progressionData->numSets; g++) {
+        CChallengeSet *group = &g_progressionData->sets[g];
+        for (int c = 0; c < group->numGroups; c++) {
+            CChallengeGroup *cls = &group->groups[c];
+            for (int v = 0; v < cls->numChallenges; v++) {
+                if (FindEvent(cls->challenges[v].stages->id) == event)
                     return cls;
             }
         }

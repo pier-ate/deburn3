@@ -398,7 +398,7 @@ void CB3OnlineRoadRageRaceLogic::OnPostCrashReset(CCarEntity *car)
 void CB3OnlineRoadRageRaceLogic::OnWorldPrepared()
 {
     float startTime;
-    switch (*(CgsID *)&g_raceState.f0c) {
+    switch (*(CgsID *)&g_raceState.trackIdLo) {
     case 0x67E5FE5A1F445000i64:
     case 0x67E5FE5A1F1D4000i64:
         startTime = 180.0f;

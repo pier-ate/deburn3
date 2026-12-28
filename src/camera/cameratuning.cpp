@@ -371,7 +371,7 @@ static __forceinline int KfsRunState(CB3CameraEditor *ld, void *buf, int mode)
         } else if (mode == 1) {
             id = g_tourEvent;
         } else {
-            id = *(CgsID *)&g_raceState.f0c;
+            id = *(CgsID *)&g_raceState.trackIdLo;
         }
         bool found = false;
         int i;

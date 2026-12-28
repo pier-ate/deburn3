@@ -571,7 +571,7 @@ void __stdcall RenderTraffic(CB3TrafficSystem *traffic, int view)
                     break;
                 }
             }
-            glow->Streak(idx, &origin, &vel, (const CTrafficRacer *)cam);
+            glow->DrawLightGlow(idx, &origin, &vel, (const CTrafficRacer *)cam);
         }
     }
     unsigned word = traffic->m_controlledGlows[0];
@@ -586,7 +586,7 @@ void __stdcall RenderTraffic(CB3TrafficSystem *traffic, int view)
                 origin = Vec4Cross(up, pu);
                 origin *= krHalfWidth;
             }
-            glow->Streak(i, &origin, &vel, (const CTrafficRacer *)cam);
+            glow->DrawLightGlow(i, &origin, &vel, (const CTrafficRacer *)cam);
         }
         if (bit < 0x7f000000) {
             bit <<= 1;
@@ -600,7 +600,7 @@ void __stdcall RenderTraffic(CB3TrafficSystem *traffic, int view)
 // FUNCTION: 0x001a55d0
 // The glow of one traffic light, larger with its distance from the camera (passed as `racer`). `vel` holds its colour.
 // `m_data->glowPoints[i]` must stay written out twice.
-void CB3TrafficSystem::Streak(int i, const CVec4 *origin, const CVec4 *vel, const CTrafficRacer *racer)
+void CB3TrafficSystem::DrawLightGlow(int i, const CVec4 *origin, const CVec4 *vel, const CTrafficRacer *racer)
 {
     CVec4 up = m_data->glowPoints[i].up * -1.0f;
     CVec4 pos = Vec4Add(m_data->glowPoints[i].pos, *origin);

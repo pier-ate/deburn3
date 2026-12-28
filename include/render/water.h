@@ -11,7 +11,7 @@ struct SWaterView
     char  pad0[0x500];
     float view[16];                     // +0x500
     float proj[16];                     // +0x540
-    char  pad580[0x40];
+    float viewProj[16];                 // +0x580
     float vsConst[45];                  // +0x5C0 (to the end of the block at +0x674)
     char  pad674[0x6E0 - 0x674];
     char  saved[0x174];                 // +0x6E0 copy of the block
@@ -41,7 +41,8 @@ struct D3DSurface;
 struct SCubeProbe
 {
     float           proj[16];           // +0x00 XGMatrixPerspectiveFovLH(pi/2, 1, 0.2, 10000)
-    char            pad40[0xC0 - 0x40];
+    float           view[16];           // +0x40 the view of the current face
+    float           camera[16];         // +0x80 and its camera matrix
     D3DCubeTexture *cube;               // +0xC0
     D3DSurface     *depth;              // +0xC4
     D3DSurface     *faces[6];           // +0xC8

@@ -18,7 +18,7 @@ struct CBodyObject { char pad00[0x1060]; CDebugShape shape; };   // the shape is
 
 struct CCarPartInfo { char pad00[0x0C]; signed char count; };   // +0x0C part count
 struct CCarModelInfo { char pad00[0x40]; CCarPartInfo *parts; };    // +0x40
-struct CCarPartState { char pad00[0x4B2]; char state[1]; };         // per-part state bytes at +0x4B2
+struct CCarPartState { char pad00[0x4AC]; char wheelState[6]; char state[1]; };     // state bytes per wheel at +0x4AC, per part at +0x4B2
 
 // An entity's object: a car.
 struct CCarObject

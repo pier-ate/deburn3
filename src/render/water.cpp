@@ -443,7 +443,7 @@ void __stdcall SetCubeFaceView(SCubeProbe *probe, const CVec4 *pos, int face);
 void __stdcall RenderEnvCube(CGraphicsManager *gmObj, const CVec4 *pos, int view)
 {
     SCubeView *gm = (SCubeView *)gmObj;
-    const int *cubeFlags = (const int *)((char *)&g_raceState + 0x0C);   // 0x73A190 / 0x73A194
+    const int *cubeFlags = &g_raceState.trackIdLo;   // 0x73A190 / 0x73A194
     if (!(cubeFlags[0] | cubeFlags[1])) {
         D3DDevice_SetRenderTarget((D3DSurface *)gm->backBuffer, gm->depth);
         return;
@@ -651,8 +651,8 @@ void CGraphicsManager::ReflectView(float height)
     XGMATRIX reflect;
     XGMatrixReflect(&reflect, &plane);
     XGMatrixMultiply((XGMATRIX *)m, &reflect, (XGMATRIX *)m);
-    XGMatrixMultiply((XGMATRIX *)((char *)view + 0x580), (XGMATRIX *)m, (XGMATRIX *)view->proj);
-    XGMatrixTranspose((XGMATRIX *)view->vsConst, (XGMATRIX *)((char *)view + 0x580));
+    XGMatrixMultiply((XGMATRIX *)view->viewProj, (XGMATRIX *)m, (XGMATRIX *)view->proj);
+    XGMatrixTranspose((XGMATRIX *)view->vsConst, (XGMATRIX *)view->viewProj);
     D3DDevice_SetVertexShaderConstant4(0x70, view->vsConst);
     view->dirty = 0x901;
 }
@@ -874,14 +874,14 @@ void __stdcall SetCubeFaceView(SCubeProbe *probe, const CVec4 *pos, int face)
     CVec4 p;
     p = *pos;
     m.row[3] = p;                       // must stand in front of the world copy
-    CMatrix *world = (CMatrix *)((char *)probe + 0x80);
+    CMatrix *world = (CMatrix *)probe->camera;
     world->row[0] = m.row[0];
     world->row[1] = m.row[1];
     world->row[2] = m.row[2];
     world->row[3] = p;
     NormaliseLook(&m);
     // ONLY-MATCHING: the last four stores must go through a byte pointer taken after the memcpy.
-    memcpy((char *)probe + 0x40, &m, sizeof(CMatrix));
+    memcpy(probe->view, &m, sizeof(CMatrix));
     char *base = (char *)probe;
     ((CMatrix *)(base + 0x40))->row[0].w = 0.0f;
     ((CMatrix *)(base + 0x40))->row[1].w = 0.0f;

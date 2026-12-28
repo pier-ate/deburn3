@@ -582,19 +582,19 @@ extern bool  g_eventListBuilt;                // 0x004A1D54
 // Whether any vehicle of the database has this event's id. `count` must be a variable of the caller (NextEvent below).
 static __forceinline bool ChallengeExists(CgsID id, int &count)
 {
-    for (int g = 0; g < g_progressionData->numGroups; g++) {
-        CChallengeSet *grp = &g_progressionData->groups[g];
+    for (int g = 0; g < g_progressionData->numSets; g++) {
+        CChallengeSet *grp = &g_progressionData->sets[g];
         int c = 0;                          // must be set before the count is read
-        count = grp->numClasses;
+        count = grp->numGroups;
         for (; c < count; c++) {
-            CChallengeGroup *cls = &grp->classes[c];
+            CChallengeGroup *cls = &grp->groups[c];
             // Must stay a guarded do-while, which reads the count twice.
             int v = 0;
-            if (cls->numVehicles > 0) {
+            if (cls->numChallenges > 0) {
                 do {
-                    if (cls->vehicles[v].info->id == id)
+                    if (cls->challenges[v].stages->id == id)
                         return true;
-                } while (++v < cls->numVehicles);
+                } while (++v < cls->numChallenges);
             }
         }
     }

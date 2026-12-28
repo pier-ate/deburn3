@@ -119,7 +119,7 @@ void CMusicPlayerImpl::UpdateStream()
     case 5:
         // The game loads g_numLocalRacers in an event and does not use it: two arms with the same statement, merged
         // after code generation. What the arms tested or did differently is not known.
-        if (*(const __int64 *)&g_raceState.f0c && g_numLocalRacers > 1)
+        if (*(const __int64 *)&g_raceState.trackIdLo && g_numLocalRacers > 1)
             m_streamObj = g_audioStreamPool.Allocate();
         else
             m_streamObj = g_audioStreamPool.Allocate();
@@ -408,7 +408,7 @@ int CMusicPlayer::NextSong()
     CMusicPlayerImpl *p = (CMusicPlayerImpl *)this;
     int song = -1;
     unsigned char mask;
-    if ((g_raceState.f10 | g_raceState.f0c) == 0)
+    if ((g_raceState.trackIdHi | g_raceState.trackIdLo) == 0)
         mask = 4;
     else
         mask = (g_game.IsCrashMode() ? 2 : 1);
@@ -575,7 +575,7 @@ bool CMusicPlayer::IsReady()
     if ((unsigned)m_song >= m_numSongs)
         return false;
     unsigned char mask;
-    if ((g_raceState.f10 | g_raceState.f0c) == 0)
+    if ((g_raceState.trackIdHi | g_raceState.trackIdLo) == 0)
         mask = 4;
     else
         mask = (g_game.IsCrashMode() ? 2 : 1);
@@ -638,7 +638,7 @@ void CMusicPlayer::Update()
     int mode = m_mode;
     p->m_skipped = false;
     bool allowStart;
-    if (mode != 3 && p->m_canSkip && (g_raceState.f10 | g_raceState.f0c) && m_state == 2)
+    if (mode != 3 && p->m_canSkip && (g_raceState.trackIdHi | g_raceState.trackIdLo) && m_state == 2)
         allowStart = true;
     else
         allowStart = false;
@@ -1469,14 +1469,14 @@ void CMusicPlayerImpl::PickRaceDjBank(char *path, int *b, int *a)
         *a = 0;
         return;
     }
-    LoadTrackBank(b, a, *(CgsID *)&g_raceState.f0c, path, 0, 0);
+    LoadTrackBank(b, a, *(CgsID *)&g_raceState.trackIdLo, path, 0, 0);
 }
 
 // FUNCTION: 0x00155590
 void CMusicPlayerImpl::PickIntroDjBank(char *MATCH_VOLATILE path, int *b, int *a)  // MATCH_VOLATILE: path reloaded from its slot at every use; plain pointer differs
 {
     CONV_STACK_THIS();
-    CgsID track = *(CgsID *)&g_raceState.f0c;
+    CgsID track = *(CgsID *)&g_raceState.trackIdLo;
     if (g_game.IsCrashMode()) {
         LoadTrackBank(b, a, track, path, 1, 0);
         return;

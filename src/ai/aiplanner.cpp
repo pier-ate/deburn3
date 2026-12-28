@@ -1068,7 +1068,7 @@ void CAIPlanner::ResetLanes()
     m_targetNode = m_node;
     *(unsigned short *)& m_cornerApexNode = 0xFFFF;
     *(unsigned short *)& m_2a4 = 0xFFFF;
-    *(unsigned short *)& m_2a6 = 0xFFFF;
+    *(unsigned short *)& m_cornerSearchNode = 0xFFFF;
     m_cornerStart.v = _mm_setzero_ps();
     m_cornerApex.v = _mm_setzero_ps();
     m_cornerExit.v = _mm_setzero_ps();
@@ -1336,7 +1336,7 @@ void CAIPlanner::CalculateNextTargetPosition()
                     ok = AILaneStep(this, SegOf(this), (unsigned short)m_cornerApexNode, (short *)&a, (short *)&b, (short *)&c, &d, &e,
                                     &f, &g, &h, &i, &j);
                 else
-                    ok = AILaneStep(this, SegOf(this), (unsigned short)m_2a6, (short *)&a, (short *)&b, (short *)&c, &d, &e,
+                    ok = AILaneStep(this, SegOf(this), (unsigned short)m_cornerSearchNode, (short *)&a, (short *)&b, (short *)&c, &d, &e,
                                     &f, &g, &h, &i, &j);
                 if (ok && g != 0) {
                     CRoadSeg *road = SegOf(this);
@@ -1871,7 +1871,7 @@ bool CAIPlanner::Prepare()
     m_294 = 0;
     m_295 = 0;
     m_2a4 = 0;
-    m_2a6 = 0;
+    m_cornerSearchNode = 0;
     m_wideApex = 0;
     m_cornerSpeed = 0.0f;
     m_29c = 0.0f;

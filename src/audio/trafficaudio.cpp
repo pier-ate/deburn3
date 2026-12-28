@@ -84,7 +84,7 @@ static __forceinline void AmbientLoopResetFields(CAmbientLoop *loop)
     loop->m_framesLeft = 0;
     loop->m_owner = (CSlotCar *)loop->m_framesLeft;
     loop->m_wheelFade = 1.0f;
-    loop->m_24 = 0.0f;
+    loop->m_skidPitchOffset = 0.0f;
     loop->m_skidLevel = loop->m_skidPitch = 1.0f;
 }
 
@@ -341,7 +341,7 @@ void __stdcall AmbientLoopStartSkid(CAmbientLoop *loop)
     params.m_z = pos->z;
     params.m_looped = true;
     params.m_volume = 0.0f;
-    loop->m_24 = 0.0f;
+    loop->m_skidPitchOffset = 0.0f;
     loop->m_riseFrames = g_trafficSoundRandom.Int() % 30 + 30;
     loop->m_fallFrames = 0;
     int kind = loop->m_owner->trafficKind;
@@ -394,12 +394,12 @@ void CAmbientLoop::UpdateSkid()
         float t = ClampF((m_owner->velocity.w - c[1].minSpeed) / (c[1].maxSpeed - c[1].minSpeed), 0.0f, 1.0f);
         volume = (c[1].maxVolume - c[1].minVolume) * t + c[1].minVolume;
         params.m_frequency = (float)m_skidLarge->m_data->m_sampleRate *
-                             (((c[1].maxPitch - c[1].minPitch) * t + c[1].minPitch) * (m_24 + 1.0f) * m_skidPitch);
+                             (((c[1].maxPitch - c[1].minPitch) * t + c[1].minPitch) * (m_skidPitchOffset + 1.0f) * m_skidPitch);
     } else {
         float t = ClampF((m_owner->velocity.w - c[0].minSpeed) / (c[0].maxSpeed - c[0].minSpeed), 0.0f, 1.0f);
         volume = (c[0].maxVolume - c[0].minVolume) * t + c[0].minVolume;
         params.m_frequency = (float)m_skidSmall1->m_data->m_sampleRate *
-                             (((c[0].maxPitch - c[0].minPitch) * t + c[0].minPitch) * (m_24 + 1.0f) * m_skidPitch);
+                             (((c[0].maxPitch - c[0].minPitch) * t + c[0].minPitch) * (m_skidPitchOffset + 1.0f) * m_skidPitch);
     }
     params.m_volume = m_wheelFade * m_skidLevel * volume;
     CVec4 vel;

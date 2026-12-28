@@ -77,6 +77,13 @@ struct SModelBlurFile : SBlurFile
 struct CPackedTexture;
 struct CEngineSoundCfg;
 
+// One of a model's attached parts.
+struct SAttachedPart
+{
+    char pad00[8];
+    int  data;                          // +0x08 offset from the model, then an address
+};
+
 // A loaded car model (0x1C8E20 / 0x31010 / 0x159470 turn the offsets of its parts into pointers). The same object as
 // SCarPartModel (physics/cardamage.h), which has the rest poses of the parts.
 struct SLoadedModel
@@ -97,9 +104,9 @@ struct SLoadedModel
     char            pad1074[0x1664 - 0x1074];
     int             tab1664[3][6];      // +0x1664
     char            pad16ac[0x16c0 - 0x16AC];
-    char           *list16c0;           // +0x16C0 the attached parts (0: none); 12 bytes each
+    char           *attachedParts;      // +0x16C0 SAttachedPart each (0: none)
     char           *p16c4;              // +0x16C4
-    signed char     count16c8;          // +0x16C8
+    signed char     numAttachedParts;   // +0x16C8
     char            pad16c9[0x16dc - 0x16C9];
     CEngineSoundCfg *cfg[2];            // +0x16DC
 };
@@ -119,7 +126,7 @@ struct SBlurTuneTab
 struct SModelDrawState
 {
     int           m_slots[6];           // +0x000
-    bool          m_pad18;                 // +0x018
+    bool          m_blur;               // +0x018 (CModelBlurState::m_blur)
     char          pad019[0x334 - 0x19];
     CTexture     *textures[5];          // +0x334 by SBlurPart::mode: the car's own, the underside, whole, cracked and smashed glass
     char          pad348[0x350 - 0x348];

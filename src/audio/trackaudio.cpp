@@ -610,7 +610,7 @@ bool CAudioGame1150::Prepare()
             t->m_tuningRegistered = false;
         }
         char track[0x10];
-        CgsIDToTrimmedString(*(const CgsID *)&g_raceState.f0c, track);
+        CgsIDToTrimmedString(*(const CgsID *)&g_raceState.trackIdLo, track);
         char *cfg = t->m_tuningPath;
         sprintf(cfg, "../export/ValueDB/Sound/Tracks/%s.cfg", track);
 #define TRK_REG_GROUP(grp, prop) \
@@ -760,7 +760,7 @@ wait_stream:
 // has a "_v1" and a "_v2" variant name (us_, eu_ and AS_ regions; c = circuit, m = marathon, p = point-to-point).
 void CTrackAudio::SelectTrackIndex()
 {
-    CgsID trackId = *(CgsID *)&g_raceState.f0c;
+    CgsID trackId = *(CgsID *)&g_raceState.trackIdLo;
     if (trackId == CgsIDFromString("us_c1_v1") || trackId == CgsIDFromString("us_c1_v2")) {
         m_trackIndex = 0;
         return;
@@ -2547,7 +2547,7 @@ void CTrackAudio::StartHeartbeat()
 void CTrackAudio::GetTrackSoundDir(char *buf)
 {
     char name[16];
-    CgsID id = *(const CgsID *)&g_raceState.f0c;
+    CgsID id = *(const CgsID *)&g_raceState.trackIdLo;
     strcpy(buf, "tracks\\");
     CgsIDToString(id, name);
     strncat(buf, name, 2);

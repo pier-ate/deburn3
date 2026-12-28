@@ -896,7 +896,7 @@ CCarView *__stdcall AddBodyPart(CCarMgr *mgr, CCarView *car, int part, int kind)
         // Kind and part must be read through m->objs[idx], the target through obj.
         switch (m->objs[idx].m_kind) {
         case 0 :
-            ((char *) obj->m_target->partState)[m->objs[idx].m_part + 0x4AC] = 4;
+            obj->m_target->partState->wheelState[m->objs[idx].m_part] = 4;
             break;
         case 1 :
             obj->m_target->partState->state[m->objs[idx].m_part] = 4;

@@ -106,7 +106,7 @@ struct __declspec(align(16)) CAIPlanner
     float           m_29c;              // +0x29C
     float           m_cornerAngle;      // +0x2A0 degrees between its first and its last node (0x1772A0)
     short           m_2a4;              // +0x2A4
-    short           m_2a6;              // +0x2A6
+    short           m_cornerSearchNode;              // +0x2A6
     char            m_pad2A8[0x2B0 - 0x2A8];
     CAILanePicker   m_lanes;            // +0x2B0
     char            m_pad2B1[0x720 - 0x2B1];

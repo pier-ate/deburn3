@@ -137,10 +137,10 @@ public:
     DWORD       m_trackKind8PS;                 // +0x428
     DWORD       m_trackKind8Flag18PS;           // +0x42C the same with flag 8 or 0x10,
     DWORD       m_trackKind8Flag80PS;           // +0x430 with flag 0x80
-    DWORD       m_434;                          // +0x434 a vertex shader nobody has been seen to use
+    DWORD       m_unusedVS;                          // +0x434 a vertex shader nobody has been seen to use
     DWORD       m_blobShadowVS;                 // +0x438
     DWORD       m_blobShadowPS;                 // +0x43C
-    DWORD       m_440;                          // +0x440 a pixel shader nobody has been seen to use
+    DWORD       m_unusedPS;                          // +0x440 a pixel shader nobody has been seen to use
     DWORD       m_skyDomeVS;                    // +0x444
     DWORD       m_skyDomeMode4VS;               // +0x448 (DrawSkyDome 0x32580)
     DWORD       m_skyDomePS;                    // +0x44C

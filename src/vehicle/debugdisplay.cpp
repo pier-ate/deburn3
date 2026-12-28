@@ -33,7 +33,7 @@ extern int g_maxMaskB;                  // 0x004A1DBC
 void UpdateDebugMaxima();               // 0x00116110
 
 extern int g_debugVertCount;            // 0x004A1DA4 vertices queued by the streamed-mesh debug callbacks
-extern int g_debugVertCountB;           // 0x004A1DA8 the last surface id, not a count
+extern int g_debugLastSurfaceId;           // 0x004A1DA8 the last surface id, not a count
 extern CRandom g_debugColourRandom;          // 0x00478A38
 // A queued debug vertex (0x20 bytes).
 struct SDebugVert
@@ -231,7 +231,7 @@ struct SDebugTri
     char  pad50[0x60 - 0x50];
     const struct SDebugSurf *surf;      // +0x60 (surface record; flags at +4)
     int   pad64;
-    int   m_68;                        // +0x68 (colour changes when it does)
+    int   surfaceId;                        // +0x68 (colour changes when it does)
 };
 
 // Sets a queued vertex's position. The two callbacks must use it, after they have lifted all three corners.
@@ -422,8 +422,8 @@ typedef char CheckSize_SDebugVert[sizeof(SDebugVert) == 0x20 ? 1 : -1];
 // Each random colour must be computed in two statements.
 bool StreamDebugCallbackTris(SDebugTri *tri)
 {
-    if (tri->m_68 != g_debugVertCountB) {
-        g_debugVertCountB = tri->m_68;
+    if (tri->surfaceId != g_debugLastSurfaceId) {
+        g_debugLastSurfaceId = tri->surfaceId;
         float r;
         r = (float)NEXT_RANDOM(g_debugColourRandom) * g_breakerRandScale;
         g_debugColour.x = r * 0.416666657f;
@@ -505,7 +505,7 @@ void DrawStreamDebug(CDebugDisplay *d)
     query = pos;
     int slot = WorldSectionAt(ws, &query);
     if (d->showTrackMesh) {
-        g_debugVertCountB = 0;
+        g_debugLastSurfaceId = 0;
         g_debugColourRandom.b = 0x2B9D6F8;
         g_debugColourRandom.a = 0xFD462907;
         SStreamBlock *blk = ws->ReadyB(slot);
@@ -525,7 +525,7 @@ void DrawStreamDebug(CDebugDisplay *d)
 // ==== data this file owns ====
 CRandom g_debugColourRandom;                                  // 0x00478A38
 int g_debugVertCount = 0;                                // 0x004A1DA4
-int g_debugVertCountB = 0;                               // 0x004A1DA8
+int g_debugLastSurfaceId = 0;                               // 0x004A1DA8
 int g_maxEntities = 0;                                   // 0x004A1DAC
 int g_maxContacts = 0;                                   // 0x004A1DB0
 int g_maxSlotsC = 0;                                     // 0x004A1DB4

@@ -200,20 +200,20 @@ int CIdList::GetRegion(CgsID id)
 // asserts, which are compiled out of the retail build; the loops remain.
 void CheckProgressionData()
 {
-    CChallengeSet *groups = g_progressionData->groups;
+    CChallengeSet *groups = g_progressionData->sets;
     for (int i = 0; i < kNumCrashEventIds; i++) {
         int n = i;
-        for (int c = 0; c < groups[1].numClasses; c++) {
-            if (n < groups[1].classes[c].numVehicles)
+        for (int c = 0; c < groups[1].numGroups; c++) {
+            if (n < groups[1].groups[c].numChallenges)
                 break;
-            n -= groups[1].classes[c].numVehicles;
+            n -= groups[1].groups[c].numChallenges;
         }
     }
     CChallengeSet *g1 = &groups[1];
-    for (int c = 0; c < g1->numClasses; c++) {
-        CChallengeGroup *cls = &g1->classes[c];
-        for (int v = 0; v < cls->numVehicles; v++) {
-            CgsID id = cls->vehicles[v].info->id;
+    for (int c = 0; c < g1->numGroups; c++) {
+        CChallengeGroup *cls = &g1->groups[c];
+        for (int v = 0; v < cls->numChallenges; v++) {
+            CgsID id = cls->challenges[v].stages->id;
             for (const CgsID *p = g_crashEventIds; (int)p < (int)(g_crashEventIds + kNumCrashEventIds); p++)
                 if (*p == id)
                     break;
@@ -234,13 +234,13 @@ int FindCrashEventIndex(CgsID id)
 // FUNCTION: 0x00157760
 CChallengeInfo *FindCrashEventChallenge(int index)
 {
-    for (int g = 0; g < g_progressionData->numGroups; g++) {
-        CChallengeSet *group = &g_progressionData->groups[g];
-        for (int c = 0; c < group->numClasses; c++) {
-            CChallengeGroup *cls = &group->classes[c];
-            for (int v = 0; v < cls->numVehicles; v++) {
-                CChallengeInfo *challenge = &cls->vehicles[v];
-                CgsID id = challenge->info->id;
+    for (int g = 0; g < g_progressionData->numSets; g++) {
+        CChallengeSet *group = &g_progressionData->sets[g];
+        for (int c = 0; c < group->numGroups; c++) {
+            CChallengeGroup *cls = &group->groups[c];
+            for (int v = 0; v < cls->numChallenges; v++) {
+                CChallengeInfo *challenge = &cls->challenges[v];
+                CgsID id = challenge->stages->id;
                 if (CrashEventIndexOf(id) == index)
                     return challenge;
             }
@@ -252,12 +252,12 @@ CChallengeInfo *FindCrashEventChallenge(int index)
 // FUNCTION: 0x00157850
 CChallengeGroup *FindCrashEventChallengeGroup(int index)
 {
-    for (int g = 0; g < g_progressionData->numGroups; g++) {
-        CChallengeSet *group = &g_progressionData->groups[g];
-        for (int c = 0; c < group->numClasses; c++) {
-            CChallengeGroup *cls = &group->classes[c];
-            for (int v = 0; v < cls->numVehicles; v++) {
-                CgsID id = cls->vehicles[v].info->id;
+    for (int g = 0; g < g_progressionData->numSets; g++) {
+        CChallengeSet *group = &g_progressionData->sets[g];
+        for (int c = 0; c < group->numGroups; c++) {
+            CChallengeGroup *cls = &group->groups[c];
+            for (int v = 0; v < cls->numChallenges; v++) {
+                CgsID id = cls->challenges[v].stages->id;
                 if (CrashEventIndexOf(id) == index)
                     return cls;
             }

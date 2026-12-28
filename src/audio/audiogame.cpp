@@ -234,7 +234,7 @@ bool CAudioGame::PrepareStep()
 {
     CONV_STACK_THIS();
     bool run;
-    if (g_raceState.f10 | g_raceState.f0c) {
+    if (g_raceState.trackIdHi | g_raceState.trackIdLo) {
         m_fadeInStep = 0;
         g_sfxVolumeScale = 0.0f;
         g_engineVolumeScale = 0.0f;
@@ -276,7 +276,7 @@ bool CAudioGame::PrepareStep()
             char name[0x10];
             char path[0x40];
             strcpy(dir, "tracks\\");    // must stay strcpy, not an initialiser
-            CgsIDToString(*(const CgsID *)&g_raceState.f0c, name);
+            CgsIDToString(*(const CgsID *)&g_raceState.trackIdLo, name);
             strncat(dir, name, 2);
             strcat(dir, "\\");
             strncat(dir, name + 3, 2);
@@ -396,7 +396,7 @@ void CVehicleAudioMgr::UpdateGameAudio()
         g_soundMgr.m_sfxGainC = gain * g_sfxGainCScale;
         (*fade)++;
     }
-    int players = *(int *)((char *)session + 0xA8);
+    int players = session->m_numPlayerCars;
     if (players > 0) {
         for (int k = 0; k < players; k++)
             any |= *(unsigned char *)&g_raceState.racerPool[k].progress.boostBar.m_boosting;

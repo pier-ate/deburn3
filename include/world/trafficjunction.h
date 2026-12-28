@@ -13,7 +13,7 @@ struct CJunctionLaneSet                 // 0x58 bytes
     int minParam[4];                    // +0x18 per lane
     int maxParam[4];                    // +0x28 per lane
     int limit[6];                       // +0x38 per lane: cars past this parameter block the lane
-    int m_50;                           // +0x50 4 = the junction has a second entry (lane 1 is used)
+    int kind;                           // +0x50 4 = the junction has a second entry (lane 1 is used)
     int count;                          // +0x54 number of lanes
 };
 

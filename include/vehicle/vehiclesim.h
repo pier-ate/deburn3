@@ -134,9 +134,6 @@ char *SkipBlockHeader(char *text);
 struct CNetSession;
 void ResetPeerStates(CNetSession *session);
 
-// 0x00118E60 (partState=EDI, sub-object=ESI, no stack arguments; saves EBX).
-void Func_118E60(void *partState, void *sub);
-
 extern struct CTuningBank g_tuningBank; // 0x00478A50 the six registered tuning records: physics/vehicletuning.h
 
 // A scroll position in a short list (the object at CVehicle+0x1448): index at +0x80, count at +0x84.

@@ -29,7 +29,8 @@ extern const float g_k3A7ED8 = 0.01f;
 
 struct SRec16 { int a, b, c, d; };
 struct SObjD0 { char pad[0xd0]; SRec16 rec; SRec16 GetRec() const; };
-bool IsStampNewer(const char *obj, unsigned short stamp);
+struct SRingEntry;
+bool IsStampNewer(const SRingEntry *entry, unsigned short stamp);
 unsigned short NetClockSinceBase();
 void PostMsg08(CNetMsgHeader *m);
 void PostMsg0A(CNetMsgHeader *m);
@@ -290,7 +291,7 @@ extern "C" __declspec(dllexport) void HarnessEntry(char *obj, CNetPlayer *p, CMs
 {
     SRec16 r = ((SObjD0 *)obj)->GetRec();
     g_sink = r.a + r.b + r.c + r.d;
-    if (IsStampNewer((char *)p, s))
+    if (IsStampNewer((const SRingEntry *)p, s))
         g_sink++;
     g_sink += NetClockSinceBase();
     PostMsg08(m);

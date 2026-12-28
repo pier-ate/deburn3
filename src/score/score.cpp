@@ -3528,7 +3528,7 @@ extern const unsigned char g_slamMessages[5];   // 0x003A4B38
 // A signature-takedown zone: a track section range where a racer takedown gets its own message (67 entries).
 struct STakedownZone
 {
-    CgsID         track;                // +0x00 the track id (compared with g_raceState.f0c/f10)
+    CgsID         track;                // +0x00 the track id (compared with g_raceState.trackIdLo/Hi)
     unsigned char msg;                  // +0x08
     unsigned char sectionMin;           // +0x09
     unsigned char sectionMax;           // +0x0A

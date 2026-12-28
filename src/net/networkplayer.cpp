@@ -454,11 +454,24 @@ void CVehicle::SetVelocity(const CVec4 &v)
     m_speed = dir->NormaliseLength();
 }
 
-// FUNCTION: 0x000ffd20
-// Wrapped 16-bit comparison of `stamp` with the player's stamp at +0x26 (0x5555/0xAAAA window).
-bool IsStampNewer(const char *obj, unsigned short stamp)
+// Ring of sixteen 0x240-byte entries at +0x176C with the count after them (+0x3B6C).
+struct SRingEntry
 {
-    unsigned short mine = *(const unsigned short *)(obj + 0x26);
+    char           data[0x26];
+    unsigned short m_stamp;     // +0x26
+    char           pad28[3];
+    unsigned char  m_count;     // +0x2B cars in the message
+    unsigned char  m_flags;     // +0x2C bit 2 = carries pose records
+    char           pad2d[3];
+    char           m_poses[0x18][0x16];     // +0x30 SCarPoseMsg records
+};
+typedef char CheckSize_SRingEntry[sizeof(SRingEntry) == 0x240 ? 1 : -1];
+
+// FUNCTION: 0x000ffd20
+// Wrapped 16-bit comparison of the message's stamp with `stamp` (0x5555/0xAAAA window).
+bool IsStampNewer(const SRingEntry *entry, unsigned short stamp)
+{
+    unsigned short mine = entry->m_stamp;
     if (mine < 0x5555 && stamp > 0xaaaa)
         return true;
     if (stamp < 0x5555 && mine > 0xaaaa)
@@ -888,19 +901,6 @@ void SSampleRing::Add(unsigned short now, unsigned short last)
         m_avg += m_ring[i];
     m_avg /= n;
 }
-
-// Ring of sixteen 0x240-byte entries at +0x176C with the count after them (+0x3B6C).
-struct SRingEntry
-{
-    char           data[0x26];
-    unsigned short m_stamp;     // +0x26
-    char           pad28[3];
-    unsigned char  m_count;     // +0x2B cars in the message
-    unsigned char  m_flags;     // +0x2C bit 2 = carries pose records
-    char           pad2d[3];
-    char           m_poses[0x18][0x16];     // +0x30 SCarPoseMsg records
-};
-typedef char CheckSize_SRingEntry[sizeof(SRingEntry) == 0x240 ? 1 : -1];
 
 // Wrapped 16-bit stamp order: s is newer than o (s just past the wrap while o is near the top counts as newer).
 // The form with branches and unsigned short parameters must stay.
@@ -1567,7 +1567,7 @@ void CNetPlayer::UpdateReceive()
         SEntryRing *ring = (SEntryRing *)this;
         SRingEntry *e = ring->FindAndPrune(d);
         if (e) {
-            if (m_appliedStamp == -1 || IsStampNewer((const char *)e, *(unsigned short *)&m_appliedStamp))
+            if (m_appliedStamp == -1 || IsStampNewer(e, *(unsigned short *)&m_appliedStamp))
                 ApplyBufferedUpdate(e);
             RemoveEntry(ring, e);
         }

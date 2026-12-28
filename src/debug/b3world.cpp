@@ -193,8 +193,8 @@ void CB3World::Construct()
     CONV_STACK_THIS();
     SEntityLayout *w = WorldMembers(this);
     CRaceState *track = &w->Race();
-    track->f0c = 0;
-    track->f10 = 0;
+    track->trackIdLo = 0;
+    track->trackIdHi = 0;
     track->pointToPoint = false;
     track->trackNameHasM = false;
     track->numRacers = 0;

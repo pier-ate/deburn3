@@ -32,8 +32,8 @@ bool CSnapshotBuffer::FillHeader()
     hdr.state = 1;
     hdr.numLocal = g_raceState.numLocal;
     hdr.numRemote = g_raceState.numRemote;
-    hdr.trackLo = g_raceState.f0c;
-    hdr.trackHi = g_raceState.f10;
+    hdr.trackLo = g_raceState.trackIdLo;
+    hdr.trackHi = g_raceState.trackIdHi;
     hdr.sessionId = g_session->id;
 
     // Must be a switch with case 1 written out.

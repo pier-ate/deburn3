@@ -321,15 +321,15 @@ bool ResetProfile(SProfileRecord *record)
 // The event id of the first challenge whose key matches (0 = none).
 CgsID __stdcall FindEventIdByKey(int key)
 {
-    for (int g = 0; g < g_progressionData->numGroups; g++) {
-        CChallengeSet *group = &g_progressionData->groups[g];
-        for (int c = 0; c < group->numClasses; c++) {
-            CChallengeGroup *cls = &group->classes[c];
-            int count = cls->numVehicles;
+    for (int g = 0; g < g_progressionData->numSets; g++) {
+        CChallengeSet *group = &g_progressionData->sets[g];
+        for (int c = 0; c < group->numGroups; c++) {
+            CChallengeGroup *cls = &group->groups[c];
+            int count = cls->numChallenges;
             for (int i = 0; i < count; i++) {
-                CChallengeInfo *challenge = &cls->vehicles[i];
+                CChallengeInfo *challenge = &cls->challenges[i];
                 if (challenge->key == key)
-                    return challenge->info->id;
+                    return challenge->stages->id;
             }
         }
     }
@@ -801,13 +801,13 @@ void __stdcall EvaluateChallengeUnlocking(SProfileRecord *r)
         g_calculatedData.m_crashUnlocked[i] = 0;
     g_calculatedData.m_numEventsUnlocked = 0;
     g_calculatedData.m_numCrashesUnlocked = 0;
-    for (g = 0; g < g_progressionData->numGroups; g++) {
-        group = &g_progressionData->groups[g];
-        for (c = 0; c < group->numClasses; c++) {
-            cls = &group->classes[c];
-            for (i = 0; i < cls->numVehicles; i++) {
-                e = &cls->vehicles[i];
-                int ev = FindEvent(e->info->id);
+    for (g = 0; g < g_progressionData->numSets; g++) {
+        group = &g_progressionData->sets[g];
+        for (c = 0; c < group->numGroups; c++) {
+            cls = &group->groups[c];
+            for (i = 0; i < cls->numChallenges; i++) {
+                e = &cls->challenges[i];
+                int ev = FindEvent(e->stages->id);
                 if (ev == -1)
                     continue;
                 if (e->flags & 0x1C00)
@@ -873,7 +873,7 @@ void __stdcall EvaluateChallengeUnlocking(SProfileRecord *r)
                     flags = e->flags;
                     result = true;
                     for (int j = 0; j < i; j++) {
-                        int ev2 = FindEvent(cls->vehicles[j].info->id);
+                        int ev2 = FindEvent(cls->challenges[j].stages->id);
                         if (ev2 == -1)
                             continue;
                         level = r->raceMedal[ev2];
@@ -894,13 +894,13 @@ void __stdcall EvaluateChallengeUnlocking(SProfileRecord *r)
             }
         }
     }
-    for (g = 0; g < g_progressionData->numGroups; g++) {
-        group = &g_progressionData->groups[g];
-        for (c = 0; c < group->numClasses; c++) {
-            cls = &group->classes[c];
-            for (i = 0; i < cls->numVehicles; i++) {
-                e = &cls->vehicles[i];
-                int v = VehicleSlot(e->info->id);
+    for (g = 0; g < g_progressionData->numSets; g++) {
+        group = &g_progressionData->sets[g];
+        for (c = 0; c < group->numGroups; c++) {
+            cls = &group->groups[c];
+            for (i = 0; i < cls->numChallenges; i++) {
+                e = &cls->challenges[i];
+                int v = VehicleSlot(e->stages->id);
                 if (v == -1)
                     continue;
                 if (e->flags & 0x1C00)
@@ -965,7 +965,7 @@ void __stdcall EvaluateChallengeUnlocking(SProfileRecord *r)
                     flags = e->flags;
                     result = true;
                     for (int j = 0; j < i; j++) {
-                        int v2 = VehicleSlot(cls->vehicles[j].info->id);
+                        int v2 = VehicleSlot(cls->challenges[j].stages->id);
                         if (v2 == -1)
                             continue;
                         level = r->crashMedal[v2];
@@ -1430,16 +1430,16 @@ void __stdcall EvaluateMedals(SProfileRecord *r)
     s.m_medalsByKind[3].total = 0;
     s.m_medalsByKind[4].total = 0;
     s.m_medalsByKind[5].total = 0;
-    for (g = 0; g < g_progressionData->numGroups; g++) {
-        group = &g_progressionData->groups[g];
-        for (c = 0; c < group->numClasses; c++) {
-            CChallengeGroup *cls = &group->classes[c];
-            for (i = 0; i < cls->numVehicles; i++) {
-                CChallengeInfo *e = &cls->vehicles[i];
-                int ev = FindEvent(e->info->id);
+    for (g = 0; g < g_progressionData->numSets; g++) {
+        group = &g_progressionData->sets[g];
+        for (c = 0; c < group->numGroups; c++) {
+            CChallengeGroup *cls = &group->groups[c];
+            for (i = 0; i < cls->numChallenges; i++) {
+                CChallengeInfo *e = &cls->challenges[i];
+                int ev = FindEvent(e->stages->id);
                 if (ev == -1)
                     continue;
-                int t = TrackIndexOf(e->info->track);
+                int t = TrackIndexOf(e->stages->track);
                 if (t == -1)
                     continue;
                 int region = TrackRegionAt(t);
@@ -1494,16 +1494,16 @@ void __stdcall EvaluateMedals(SProfileRecord *r)
             }
         }
     }
-    for (g = 0; g < g_progressionData->numGroups; g++) {
-        group = &g_progressionData->groups[g];
-        for (c = 0; c < group->numClasses; c++) {
-            CChallengeGroup *cls = &group->classes[c];
-            for (i = 0; i < cls->numVehicles; i++) {
-                CChallengeInfo *e = &cls->vehicles[i];
-                int v = VehicleSlot(e->info->id);
+    for (g = 0; g < g_progressionData->numSets; g++) {
+        group = &g_progressionData->sets[g];
+        for (c = 0; c < group->numGroups; c++) {
+            CChallengeGroup *cls = &group->groups[c];
+            for (i = 0; i < cls->numChallenges; i++) {
+                CChallengeInfo *e = &cls->challenges[i];
+                int v = VehicleSlot(e->stages->id);
                 if (v == -1)
                     continue;
-                int t = TrackIndexOf(e->info->track);
+                int t = TrackIndexOf(e->stages->track);
                 if (t == -1)
                     continue;
                 int region = TrackRegionAt(t);
@@ -1612,7 +1612,7 @@ void EvaluateGameCounts(SProfileRecord *record)
 // `vehicle` and `index` must stay three variables.
 void SetChallengeMedalPending(int level, SProfileRecord *r)
 {
-    CgsID id = ((CChallengeInfo *)g_pickedSeriesSlot)->info->id;
+    CgsID id = ((CChallengeInfo *)g_pickedSeriesSlot)->stages->id;
     int index;
     int event = FindEvent(id);
     char isEvent;

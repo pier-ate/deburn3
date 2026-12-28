@@ -6,6 +6,7 @@
 #include "core/conv.h"
 #include "camera/emitterspec.h"
 #include "vehicle/carentity.h"
+#include "audio/sound3d.h"              // CSlotCar
 
 extern "C" int RwSoundHandleBusy(void *handle);                       // 0x0020BD20 (cg1/audioengine.h)
 // PlaceVoice 0x1CA9A0 is in camera/emitterspec.h
@@ -51,7 +52,7 @@ void SBalance::PlaceEmitter(SVoice *voice, const CEngineEmitterPlayer *player, f
     p.b45 = 0;
     p.b46 = 0;
 
-    const CVec4 &carVel = *(const CVec4 *)((char *)g_playerSlots[player->m_slot].car + 0xB0);    // CSlotCar::velocity
+    const CVec4 &carVel = ((const CSlotCar *)g_playerSlots[player->m_slot].car)->velocity;
     CVec4 v(carVel.v);
     p.vel[0] = v.x;
     p.vel[1] = v.y;

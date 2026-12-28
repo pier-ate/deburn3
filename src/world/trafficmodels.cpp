@@ -724,7 +724,7 @@ void CB3TrafficSystem::ResetAll()
     m_numModels = 0;
     m_loadState = 1;
     m_modelLoadState = 1;
-    float *weights = m_37408;
+    float *weights = m_paintLevels;
     weights[24] = 0.225f;
     weights[25] = 0.925f;
     m_37400 = 0;
@@ -1376,7 +1376,7 @@ bool CB3TrafficSystem::UpdateLoad()
                 j->m_lane2Waiting = 0;
                 j->m_lane3Waiting = 0;
                 j->m_crossing = 0;
-                j->m_hasSecondEntry = rec->m_50 == 4;
+                j->m_hasSecondEntry = rec->kind == 4;
             }
             tw->m_numNodes = (unsigned char)tw->m_data->numNodes;
             for (int i = 0; i < tw->m_numNodes; i++) {
@@ -1421,7 +1421,7 @@ bool CB3TrafficSystem::UpdateLoad()
             tw->m_numLaneEntries = 0;
             tw->m_numLights = 0;
         }
-        int v = TrackIndexOf(*(const CgsID *)&g_raceState.f0c);
+        int v = TrackIndexOf(*(const CgsID *)&g_raceState.trackIdLo);
         tw->m_laneChoice[0] = g_trackVariantLanes[v][0];
         tw->m_laneChoice[1] = g_trackVariantLanes[v][1];
         tw->m_laneChoice[2] = g_trackVariantLanes[v][2];

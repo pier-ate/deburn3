@@ -155,7 +155,7 @@ bool CB3AICar::Prepare()
 {
     if (!((CB3RaceCar *)this)->CB3RaceCar::Prepare())
         return false;
-    if ((g_raceState.f10 | g_raceState.f0c) == 0)
+    if ((g_raceState.trackIdHi | g_raceState.trackIdLo) == 0)
         goto done;
     CAIDriverStartView *v = (CAIDriverStartView *)this;
     switch (m_loadState) {
@@ -514,7 +514,7 @@ struct CAIVoiceFlag
 bool CB3AICar::PrepareSound()
 {
     CB3NetworkCar *car = (CB3NetworkCar *)this;
-    if ((g_raceState.f10 | g_raceState.f0c) == 0)   // the order of the two must stay
+    if ((g_raceState.trackIdHi | g_raceState.trackIdLo) == 0)   // the order of the two must stay
         return true;
     if (car->m_voice == 0) {
         CVehicleAudioAI *found = 0;

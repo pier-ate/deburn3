@@ -1709,7 +1709,7 @@ address,name,kind,convention,confidence,source,notes
 0x0011FC10,CVehicle::Refresh,func,this=eax,matched,vehicle/playercarrumble,"m_216 = WorldSectionAt(streams[m_217], pos); 11BC60; 1239C0; 123FD0(dt)"
 0x000FFC80,CVehicle::SetVelocity,func,v=eax this=esi,likely,,stand-in only
 0x001AD4A0,WorldSectionAt,func,"stream,pos on stack ret 8; ret=al",likely,,CWorldStream member in the original
-0x00118E60,Func_118E60,func,partState=edi sub=esi,likely,,block copy partState -> vehicle+0x3A80 sub-object
+0x00118E60,CCarSimState::operator=,func,partState=edi sub=esi,likely,,block copy partState -> vehicle+0x3A80 sub-object
 0x0011FC60,CVehicle::StartCrashing,func,"this=ecx a,b stack ret 8",likely,,callee of 0x118E30
 0x0011BC60,CVehicle::CacheWorldTriangles,func,a=eax this=esi,likely,,called from Refresh with 0
 0x001239C0,CVehicle::CollideWheels,func,this on stack ret 4,likely,,called from Refresh
@@ -3269,7 +3269,7 @@ address,name,kind,convention,confidence,source,notes
 0x0044D240,g_profileCopyA,data,0x278 bytes,low,p82_prof,copy of g_carUnlocked area made by ResetProfile
 0x0044D4B8,g_profileCopyB,data,0x162 bytes,low,p82_prof,copy of g_carUnlocked area made by ResetProfile
 0x001A4490,FindStreamUnitAt,function,custom(pos=ECX;batch=ESI),medium,p84_world,first batch matrix whose 4 plane tests pass else -1
-0x001A55D0,CB3TrafficSystem::Streak,function,thiscall(this=ECX;i=EAX;ret 0xC),medium,p84_world,queues FxGlowStreak for glow point i
+0x001A55D0,CB3TrafficSystem::DrawLightGlow,function,thiscall(this=ECX;i=EAX;ret 0xC),medium,p84_world,queues FxGlowStreak for glow point i
 0x001A0F50,TrafficCarGap,function,custom(self=ECX;other=EDX),medium,p84_world,gap between two traffic cars
 0x001A33B0,CB3TrafficSystem::StepLaneChoice,function,thiscall(this=ESI;ret 8),medium,p84_world,steps lane/segment byte at +0x363A7+idx
 0x0019FEC0,TrafficCarJitter,function,custom(car=EAX),medium,p84_world,m_1C or clamped random
@@ -3294,12 +3294,12 @@ address,name,kind,convention,confidence,source,notes
 0x00114730,DynamisePropBody,function,custom(eax=world;esi=slot),low,p86_veh,callee of 0x113890; not decompiled
 0x00113960,BodyBodyResponse,function,stdcall ret8 aligned,low,p86_veh,callee of 0x113890; not decompiled
 0x00109190,SetInertia,function,custom(this=eax;xmm0;xmm1;stack ret4),medium,p86_veh,CVehicle 3-float tuning setter
-0x0041A4D4,g_rumble41A4D4,data,float,medium,w43b,"3.0: amount of the second +0x1015&8 rumble set (0x117870)"
-0x0041A4D8,g_rumble41A4D8,data,float,medium,w43b,"0.3: time of the second set"
-0x0041A4DC,g_rumble41A4DC,data,float,medium,w43b,"0.3: fade of the first set"
-0x0041A4E0,g_rumble41A4E0,data,float,medium,w43b,"1.0: amount of the first set"
-0x0041A4E4,g_rumble41A4E4,data,float,medium,w43b,"1.0: time (and small-jolt time) of the first set"
-0x0041A4E8,g_rumble41A4E8,data,int,medium,w43b,"jolt type (0=small,1=large) of the first +0x1015&8 set read by 0x117870; 1 in the image"
+0x0041A4D4,g_rumbleExplosionJolt2Amount,data,float,medium,w43b,"3.0: amount of the second +0x1015&8 rumble set (0x117870)"
+0x0041A4D8,g_rumbleExplosionJolt2Time,data,float,medium,w43b,"0.3: time of the second set"
+0x0041A4DC,g_rumbleExplosionJoltFade,data,float,medium,w43b,"0.3: fade of the first set"
+0x0041A4E0,g_rumbleExplosionJoltAmount,data,float,medium,w43b,"1.0: amount of the first set"
+0x0041A4E4,g_rumbleExplosionJoltTime,data,float,medium,w43b,"1.0: time (and small-jolt time) of the first set"
+0x0041A4E8,g_rumbleExplosionJoltType,data,int,medium,w43b,"jolt type (0=small,1=large) of the first +0x1015&8 set read by 0x117870; 1 in the image"
 0x0041A4EC,g_hevyTuning,data,float[3],medium,p86_veh,heavy-car tuning triple (c,b,a) read by 0x1203A0
 0x00171650,CPlannedCar::OnSetActive,function,thiscall,high,p88_ai,virtual slot 8; ret 4 bool restart
 0x001744F0,AILaneRight2,function,custom(eax=i;esi=view;edi=out),medium,p88_ai,right vector of lane link; returns true if link ends distinct
@@ -3901,8 +3901,8 @@ address,name,kind,convention,confidence,source,notes
 0x00187AC0,FxGlowStreaksSided,func,fastcall,medium,p165_phys,"index=EDX ECX unused six stack ret 0x18"
 0x00188600,SpawnImpactSparks,func,custom,low,p165_phys,"tbl=EAX vel2=ECX arg=ESI five stack ret 0x14 (not decompiled)"
 0x0041A514,g_fxSparkKinds,data,,medium,p165_phys,"int[3] 0x14 0x15 0x16 spark kinds for 0x186D50"
-0x007547C4,g_rumble7547C4,data,float,medium,w43b,"0.0: fade of the second +0x1015&8 rumble set (0x117870)"
-0x007547C8,g_rumble7547C8,data,int,medium,w43b,"jolt type of the second set; 0 in the image"
+0x007547C4,g_rumbleExplosionJolt2Fade,data,float,medium,w43b,"0.0: fade of the second +0x1015&8 rumble set (0x117870)"
+0x007547C8,g_rumbleExplosionJolt2Type,data,int,medium,w43b,"jolt type of the second set; 0 in the image"
 0x007547CC,g_fxSparkFlags,data,,medium,p165_phys,"char[3] flags for 0x186D50 sparks"
 0x00188750,CScreenFade::Update,function,custom(eax=this),medium,p167_world,per-frame screen fade pulse (modes 1,2); calls CGraphicsManager::DrawScreenQuad
 0x001A5680,CRoadNode::Init,function,custom(eax=this edx=links),medium,p167_world,zeroes schedule/cursor state then RefreshTimes(0,false)
@@ -4033,8 +4033,8 @@ address,name,kind,convention,confidence,source,notes
 0x000988D0,CB3OnlineGameCreateOptionsPage::UpdateScroll,function,member-this-ebx,low,p191_fe,left/right cursor step on the keyboard list pages; tail-jumps to 0x98BC0
 0x00098BC0,CB3OnlineGameCreateOptionsPage::RefreshHelpText,function,member-this-eax,low,p191_fe,not decompiled; tail of 0x988D0
 0x000E4CF0,CB3PostEventComponent::LayoutSpreadRows,function,member-eax-edi-stack,low,p191_fe,E4BD0 then moves the end sprites out by the pad at 0x4083D8
-0x000E4E10,FeFindRowSource,function,stdcall,low,p191_fe,(flag mode bool*) returns sprite string or null; not decompiled
-0x000E5B90,FeFindRowSprite,function,stdcall-eax,low,p191_fe,(index=EAX w bit mode) not decompiled
+0x000E4E10,FeRecordRowText,function,stdcall,low,p191_fe,(flag mode bool*) returns sprite string or null; not decompiled
+0x000E5B90,FeResultRowText,function,stdcall-eax,low,p191_fe,(index=EAX w bit mode) not decompiled
 0x000E6200,CB3PostEventComponent::AddRaceResultRows,function,member-this-eax,low,p191_fe,row pass for the 0x463C98 bit flags
 0x000B8730,CFeTallyObj::RebuildPair,function,member-ecx-eax-stack,low,p191_fe,rebuilds m_extra[0] and [1] when their inverse word is set
 0x004083D8,g_feRowEndPad,data,CVec2,low,p191_fe,pad of the row end sprites (second pair after g_feRowTextScale 0x4083D0)
@@ -4054,7 +4054,7 @@ address,name,kind,convention,confidence,source,notes
 0x00116A10,StreamDebugCallbackTris,function,cdecl,guess,disasm,WalkMesh callback of DrawStreamDebug (uses CRandom 0x478A38)
 0x00116520,StreamDebugCallbackLines,function,cdecl,guess,disasm,WalkMesh callback of DrawStreamDebug (ctx = CDebugDisplay+0x14)
 0x004A1DA4,g_debugVertCount,data,int,guess,disasm,vertices queued by the debug WalkMesh callbacks
-0x004A1DA8,g_debugVertCountB,data,int,guess,disasm,zeroed with the seed in DrawStreamDebug
+0x004A1DA8,g_debugLastSurfaceId,data,int,guess,disasm,zeroed with the seed in DrawStreamDebug
 0x005A7770,g_debugVerts,data,char[],guess,disasm,0x20-byte debug vertices drawn via 0x1D7D50
 0x0007DFA0,FeProfileNameConfirm,func,"custom (screen=EAX)",likely,p195_fe,name-screen confirm: state 0x11 -> leave or back to state 1
 0x0007E0D0,PrepareProfileLoadPage,func,custom (screen=ESI),likely,p195_fe,starts the save-delete screen (g_screenMgr+0x17D8); calls StartLoad when g_game+0x2D09C
@@ -5189,6 +5189,7 @@ address,name,kind,convention,confidence,source,notes
 0x004054E0,s_popupAnchor,data,,likely,p410_fron,CVec2 (48,192) pop-up panel anchor (g2: anchor / size names were exchanged)
 0x004054E8,s_popupSize,data,,likely,p410_fron,CVec2 (544,176) pop-up panel size
 0x004A2FD8,g_lobbyPopupPivot,data,,likely,p410_fron,CVec2 (0,0) pivot
+0x0008DC60,COption::InitYesNo,func,thiscall,medium,nn5,frontend/online/accountform.cpp: an option with the two choices yes and no
 0x0008DCA0,EaFormShow,func,stdcall,medium,p412_fron,second terms/account form screen entry (screen on stack + flag; ret 8); called from 0x6CC60
 0x0008F080,EaDobShow,func,stdcall,medium,p412_fron,date-of-birth screen entry (screen on stack; ret 4); called from 0x6CC60
 0x00392C60,s_countryIds,data,none,medium,p412_fron,11 text ids of the country list (rdata)
@@ -5415,7 +5416,7 @@ address,name,kind,convention,confidence,source,notes
 0x0006FDA0,CB3AutoSavePage::Update,function,thiscall,medium,mvp_loop55,"AUTOSAVE screen per-frame update (phase 5): save-device wait (step 0x10), message-box result steps, timed steps; MVP draft screens/autosave.cpp (B3_MVP_R55)"
 0x0015E040,CB3BehaviourOffset::Destruct,function,thiscall,high,mvp_loop55,"ReleaseSlot(*(u64*)(this+0x20)); called by CPlayerFlow_Stop; MVP draft cameratuning.cpp"
 0x0015EF00,CB3BehaviourRaceCarFollow::Destruct,function,thiscall,high,mvp_loop55,"ReleaseSlot(*(u64*)(this+0x10)); called by CPlayerFlow_Stop; MVP draft cameratuning.cpp"
-0x00739C60,g_breakerState739C60,data,struct,low,mvp_loop55,"state BreakerKind 0x17DC40 reads (EDX) in FeFindRowSprite; +0x1CD4 = racerPool[0] result +0x94"
+0x00739C60,g_breakerState739C60,data,struct,low,mvp_loop55,"state BreakerKind 0x17DC40 reads (EDX) in FeResultRowText; +0x1CD4 = racerPool[0] result +0x94"
 0x004D423D,g_saveFromStart,data,bool,low,mvp_loop55,"set by the AUTOSAVE update 0x6FDA0 when leaving from step 0 on box result 0"
 0x0073B564,g_player0NumLaps,data,int,high,mvp_loop52,"g_raceState.racerPool[0].progress.numLaps (racer+0x10D0+0x2C4); xemurun --poke race+3:0x73B564=1 gives a 1-lap race"
 0x0073B8A0,g_player0Result,data,struct,medium,mvp_loop52,"racerPool[0]+0x16D0: the CRaceProgress copy CRacer::Retire makes; read by Func_61FC0/FeFindRowSource"

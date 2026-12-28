@@ -25,28 +25,28 @@ struct CChallengeInfo                   // 0x40 bytes; track/series.h's CSeriesI
     int           key;                  // +0x28 its own key (FindEventIdByKey)
     char          pad2C[0x30 - 0x2C];
     int           kind;                 // +0x30 2 = a series for points
-    CChallengeStage *info;              // +0x34
+    CChallengeStage *stages;              // +0x34
     char          pad38[0x40 - 0x38];
 };
 
 struct CChallengeGroup                  // 0x18 bytes
 {
     char      pad00[0x10];
-    CChallengeInfo *vehicles;           // +0x10
-    int       numVehicles;              // +0x14
+    CChallengeInfo *challenges;           // +0x10
+    int       numChallenges;              // +0x14
 };
 
 struct CChallengeSet                    // 8 bytes
 {
-    CChallengeGroup *classes;           // +0x00
-    int            numClasses;          // +0x04
+    CChallengeGroup *groups;           // +0x00
+    int            numGroups;          // +0x04
 };
 
 struct CB3ProgressionDataStruct
 {
     int            f00;
-    CChallengeSet *groups;              // +0x04 [1]: the crash events
-    int            numGroups;           // +0x08
+    CChallengeSet *sets;              // +0x04 [1]: the crash events
+    int            numSets;           // +0x08
 };
 
 enum

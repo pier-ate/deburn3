@@ -58,7 +58,7 @@ struct CSfxPlayer
     bool       m_started;               // +0x11 front-end start cue played once (0x411571)
     bool       m_backStarted;           // +0x12 front-end back cue played once (0x411572)
     bool       m_swooshAlt;             // +0x13 alternates the two swoosh cues (0x142340)
-    int        m_14;                    // +0x14 counted down by Update, never set
+    int        m_unusedTimer;                    // +0x14 counted down by Update, never set
     char       pad18[4];
     float      m_testLevel;             // +0x1C 1 for the speaker test, 0 for the effects test
     // The volumes of the messages. They must be real members: the compiler then knows that two of them never overlap.
@@ -83,7 +83,7 @@ struct CSfxPlayer
     char       m_paint2Delay;                    // +0x68
     char       m_busy;                  // +0x69 nonzero while a one-shot cue is playing
     char       m_satNavDelay;           // +0x6A frames before the sat nav's opening sound may play again (30)
-    char       m_6B;                    // +0x6B counted down by Update, never set
+    char       m_unusedDelay;                    // +0x6B counted down by Update, never set
     char       m_countBusy;             // +0x6C nonzero while the COUNT cue is playing (0x140FE0)
     char       pad6D[0x70 - 0x6D];
     int        m_lastPlayers;           // +0x70 players in the lobby last frame (-1: not known yet)

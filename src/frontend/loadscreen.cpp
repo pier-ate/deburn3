@@ -484,7 +484,7 @@ void FillLapResults(CFrontEndRequest *screen)
     } else {
         float bestTime = FLT_MAX;
         screen->m_statsTextId = 0x9B1;
-        CgsID track = *(CgsID *)&g_raceState.f0c;
+        CgsID track = *(CgsID *)&g_raceState.trackIdLo;
         STrackRecords *trackRecord = &((SRecords *)&g_progress)->tracks[FindTrackIndex(track)];
         if (trackRecord)
             bestTime = *(float *)&trackRecord->tables[0].rows[4].value;
@@ -841,7 +841,7 @@ void FillRoadRageResults(CFrontEndRequest *block)
         }
     } else {
         int bestRecord = 0x7FFFFFFF;
-        CgsID track = *(CgsID *)&g_raceState.f0c;
+        CgsID track = *(CgsID *)&g_raceState.trackIdLo;
         STrackRecords *record = &((SRecords *)&g_progress)->tracks[FindTrackIndex(track)];
         if (record)
             bestRecord = record->tables[1].rows[4].value;

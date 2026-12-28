@@ -772,9 +772,9 @@ bool CB3Game::LoadStep()
         ((CRelocSet *)RaceField<int>(this, 0x2AE48))->Relocate((char *)RaceField<int>(this, 0x2AE48));   // base = the loaded file itself
         {
             // must stay: the header is reached through the file twice
-            char *file = (char *)RaceField<int>(this, 0x2AE48);
-            if (*(int *)(*(char **)(file + 4) + 4) >= 7)
-                (*(int *)(*(char **)(file + 4) + 4))--;
+            CRelocSet *file = (CRelocSet *)RaceField<int>(this, 0x2AE48);
+            if (file->groups->numItems >= 7)
+                file->groups->numItems--;
         }
         CountCourseEvents();
         CheckProgressionData();

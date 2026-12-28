@@ -201,7 +201,7 @@ void CAudioGame1A90::Init()
         loop->m_genericBank = 0;
         loop->m_voiceId = 0;
         loop->m_wheelFade = 1.0f;
-        loop->m_24 = 0.0f;
+        loop->m_skidPitchOffset = 0.0f;
         loop->m_skidPitch = 1.0f;
         loop->m_skidLevel = 1.0f;
     }

@@ -362,8 +362,8 @@ struct CRaceState
     CSplit  *splits;                    // 0x00 (0x73A184)
     int      numSplits;                 // 0x04 (0x73A188)
     int      numFinished;               // 0x08 (0x73A18C) racers that came to the end of the race; the next one's rank
-    int      f0c;                       // 0x0C (0x73A190) the loaded track, a CgsID, 0 for none (SetWorldTrackID 0x1AAE30)
-    int      f10;                       // 0x10 (0x73A194)
+    int      trackIdLo;                       // 0x0C (0x73A190) the loaded track, a CgsID, 0 for none (SetWorldTrackID 0x1AAE30)
+    int      trackIdHi;                       // 0x10 (0x73A194)
     bool     pointToPoint;              // 0x14 (0x73A198) probably
     bool     trackNameHasM;             // 0x15 (0x73A199) the fourth letter of the track's name is an M
     bool     roadDirection;             // 0x16 (0x73A19A) the way the road is driven
