@@ -21,16 +21,16 @@
   },
   "Game data": {
    "copied": 128810,
-   "done": 466352,
-   "other": 40
+   "done": 466340,
+   "other": 52
   },
   "Graphics libraries": {
    "libdone": 77584
   },
   "Library data": {
    "copied": 15408,
-   "libdone": 82014,
-   "other": 36
+   "libdone": 82018,
+   "other": 32
   },
   "Network libraries": {
    "copied": 104907,
@@ -63,15 +63,15 @@
    "todo": 140
   }
  },
- "placed_by_tool": 434184,
+ "placed_by_tool": 434172,
  "redirected_operands": 46,
  "sha1_equal": true,
  "size": 4308992,
  "states": {
   "copied": 271291,
-  "done": 3121286,
-  "libdone": 875490,
-  "other": 40773,
+  "done": 3121274,
+  "libdone": 875494,
+  "other": 40781,
   "todo": 152,
   "wrong": 0
  }
