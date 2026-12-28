@@ -287,6 +287,9 @@ def main():
     ap.add_argument("--jobs", type=int, default=os.cpu_count() or 4)
     ap.add_argument("--reuse", action="store_true", help="skip compile and link; re-compare the last build")
     ap.add_argument("--relink", action="store_true", help="skip compile; relink the last objects and compare")
+    ap.add_argument("--prepare", action="store_true",
+                    help="everything tools/finallink.py --snapshot needs and no more: the last link's response file is written but that "
+                         "link is not made, and nothing is compared (tools/fullbuild.py; --relink does the rest later)")
     ap.add_argument("--no-export", dest="export", action="store_false",
                     help="don't /EXPORT the decompiled functions the original takes the address of (see export_names)")
     ap.add_argument("--no-export-data", dest="export_data", action="store_false",
@@ -348,7 +351,10 @@ def main():
                 src_of = {o: s for s, o in pairs}
                 pairs = [(src_of.get(o), o) for o in linkpad.apply_pads(
                     [o for _s, o in pairs], linkpad.build_all(OUT, pads, shlex.split(FLAGS), xdk.run))]
-            link(pairs, exports)
+            link(pairs, exports, a.prepare)
+    if a.prepare:
+        print(f"prepared: {len(objs)} source objects, {len(failed)} files failed to compile; {os.path.join(OUT, 'link.rsp')}")
+        sys.exit(1 if failed else 0)
     compare_all(a, objs, failed)
 
 
@@ -596,7 +602,8 @@ def _pick(syms, objof, name, src):
     return cand
 
 
-def link(objs, exports):
+def link(objs, exports, rsp_only=False):
+    """rsp_only: write link.rsp and the objects it names, without linking (--prepare)"""
     # Minimal CRT stubs (as in tools/harness.py), in a .lib so real definitions win.
     support = os.path.join(OUT, "support.lib")
     stub_c = os.path.join(OUT, "stubs.c")
@@ -672,6 +679,8 @@ def link(objs, exports):
     open(rsp, "w").write("\n".join(f'"{o}"' for _, o in objs) + f'\n"{support}"\n' + extra_libs
                          # (/EXPORT takes C names undecorated: the linker adds the leading underscore back)
                          + "".join(f"/EXPORT:{e[1:] if e.startswith('_') else e}\n" for e in exports))
+    if rsp_only:
+        return
     # (esc692) B3_LTCGFULL_ICF=1: identical-COMDAT folding, as the game's link did (twins written twice in the source
     # share one address there: FlowState130_PromptResult/2 0x6F0C0, FlowState164_6EBA0/Mode4 0x6EBA0, CMatrix::GetQuat /
     # GetQuatOf 0x11B10). (i8t) Default on: no two of the game's functions are identical (build/reports/i8t.txt);

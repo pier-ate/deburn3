@@ -3,15 +3,13 @@
 **Where it stands: the result has the original's SHA-1** since 2026-12-27. This file is a diary, oldest entry first; what an entry says about the state of
 the link was true on its date only. What you need today:
 
-- **How to do it.** Three steps, the first two slow, on a machine that can build single files (docs/CONTRIBUTING.md "Setting up"); SNAP and OUT are
-  new folders under `build/`:
+- **How to do it.** On a machine that can build single files (docs/CONTRIBUTING.md "Setting up"):
 
-      B3_HEADER_CONSTS=1 B3_LTCGFULL_OUT=SNAP python tools/ltcgfull.py
-      B3_HEADER_CONSTS=1 python -X utf8 tools/finallink.py --snapshot SNAP --out OUT --own-data --blob-libs --fill-missing --own-inits --own-rw
-      python -X utf8 tools/finaldiff.py --dir OUT; python -X utf8 tools/imagestatus.py --dir OUT
+      python -X utf8 tools/fullbuild.py NAME
 
-  The first compiles all files and links them once to compare every function; the second makes the file (`default.final.xbe`); the third says what differs
-  and what was copied from the original.
+  It compiles all files, makes the game's file and compares the SHA-1. The original's: done. Another one: it compares every function, searches the
+  symbol pads, links again and says what differs; its docstring lists the steps and the single tools. `config/finallink_steers.json` holds what the last
+  proven build found out (names the libraries lack, second names of folded functions, pads); it only saves links, and a build without it gets there too.
 - **What is not built from source** and which bytes the tool puts in place instead of the linker: "q38x" near the end, with "q26x" for how the data gets its
   addresses and "rwl" for RenderWare.
 - **Which file a piece of data belongs to:** "dp1" at the end.

@@ -48,15 +48,14 @@ Changes that look harmless and are not:
 | only comments | `python tools/commentcheck.py [REV]` | 0 files with other code or annotations |
 | code in a file | `python tools/progress.py --no-map <file>` | every function still matches |
 | names, types, shared headers | `python tools/progress.py --no-map --jobs 4`, then `python tools/datacheck.py --report` | 4254 of 4254 *attempted* and matched, EA 433 of 433, no ` ERROR` or `DRIFT` line; the same WRONG and ORDER rows as before |
-| a round of work, before calling it proven | the full link, below | 4,257 of 4,257 and the original's SHA-1 |
+| several rounds of work, before calling them proven | the full link, below | `PROVEN`: the original's SHA-1 |
 
 A file that fails to compile is only missing from progress.py's totals, so read the "attempted" number. `C1083 Permission denied` and `LNK1257` are passing tool errors: run it again.
 
 ```sh
-# the full link (about an hour; one at a time, the linker needs some 2 GB free; SNAP and OUT are new folders under build/)
-B3_HEADER_CONSTS=1 B3_LTCGFULL_OUT=SNAP python tools/ltcgfull.py
-B3_HEADER_CONSTS=1 python -X utf8 tools/finallink.py --snapshot SNAP --out OUT --own-data --blob-libs --fill-missing --own-inits --own-rw
-python -X utf8 tools/finaldiff.py --dir OUT ; python -X utf8 tools/imagestatus.py --dir OUT
+# the full link: compile, link, compare the SHA-1; it looks into functions only when that differs. One at a time (some 2 GB of free memory);
+# the sources must not change meanwhile. --inventory also counts what is copied, for the maps
+python -X utf8 tools/fullbuild.py NAME
 ```
 
 If a function or an alignment differs only there: `docs/research/final-link.md` (recipe at the top) and `docs/research/ltcgfull-gap.md`.

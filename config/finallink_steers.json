@@ -1,0 +1,1424 @@
+{
+"late": {
+"??1CLocalTalker@XHVNamespace@@QAE@XZ": "library-use",
+"??1SVecDtor@@QAE@XZ": "trap",
+"?AssignUSRInfoToLocalTalkers@CLocalTalker@XHVNamespace@@QAEJPAX0K@Z": "trap",
+"?ClearAllTicketCache@CXo@@IAEXXZ": "trap",
+"?ClearUSRInfo@CLocalTalker@XHVNamespace@@QAEXXZ": "trap",
+"?GetLocalTalkerStatus@CLocalTalker@XHVNamespace@@QAEJPAU_XHV_LOCAL_TALKER_STATUS@@@Z": "trap",
+"?GetProcessingMode@CLocalTalker@XHVNamespace@@QAEJPAPAX@Z": "trap",
+"?IpCreateKey@CXnIp@@QAEHPAUXNKID@@PAUXNKEY@@@Z": "trap",
+"?IpGetBroadcastVersionStatus@CXnIp@@QAEKH@Z": "trap",
+"?IpInAddrToServer@CXnIp@@QAEHUCIpAddr@@PAUin_addr@@@Z": "trap",
+"?IpInAddrToXnAddr@CXnIp@@QAEHUCIpAddr@@PAUXNADDR@@PAUXNKID@@@Z": "trap",
+"?IpTsAddrToInAddr@CXnIp@@QAEHPBUXNADDR@@KPBUXNKID@@PAUCIpAddr@@@Z": "trap",
+"?IpXnAddrToMachineId@CXnIp@@QAEHPBUXNADDR@@PA_K@Z": "trap",
+"?IsUserLoggedOn@CXo@@IAEH_K@Z": "trap",
+"?MessagingEnumerateInternal@CXo@@IAEXKPAPAUQ_MESSAGE_SUMMARY@@PAK@Z": "trap",
+"?MessagingGetMessageContext@CXo@@IAE_KPAUXONLINE_MSG_HANDLE__@@@Z": "trap",
+"?MessagingGetUnusedProperties@CXo@@IAEGPAUXONLINE_MSG_HANDLE__@@@Z": "trap",
+"?SelectVocabulary@CLocalTalker@XHVNamespace@@QAEJKPBK@Z": "trap",
+"?StatsContinueUpload@CXo@@IAEJPAUXONLINETASK_HANDLE__@@PAEK@Z": "trap",
+"?XOnlineChangeLogonUsers@CXo@@QAEJPBU_XONLINE_USER@@PAXPAPAUXONLINETASK_HANDLE__@@@Z": "trap",
+"?XOnlineChangeLogonUsersTaskGetResults@CXo@@QAEJPAUXONLINETASK_HANDLE__@@PAJ@Z": "trap",
+"?XOnlineFriendsGetLatestByFocus@CXo@@QAEJKU_XUID@@KPAKPAU_XONLINE_FRIEND@@11@Z": "trap",
+"?XOnlineFriendsRequest@CXo@@QAEJKU_XUID@@@Z": "trap",
+"?XOnlineGetNatType@CXo@@QAE?AW4XONLINE_NAT_TYPE@@XZ": "trap",
+"?XOnlineGetNotification@CXo@@QAEHKW4XONLINE_NOTIFICATION_TYPE@@@Z": "trap",
+"?XOnlineGetNotificationEx@CXo@@QAEHKPAUXONLINE_NOTIFICATION_EX_INFO@@PAK@Z": "trap",
+"?XOnlineMessageDetailsGetResultsProperty@CXo@@QAEJPAUXONLINETASK_HANDLE__@@GKPAXPAK2@Z": "trap",
+"?XOnlineMessageSetProperty@CXo@@QAEJPAUXONLINE_MSG_HANDLE__@@GKPBXK@Z": "trap",
+"?XOnlineMutelistRemove@CXo@@QAEJKU_XUID@@@Z": "trap",
+"?XOnlineMutelistStartup@CXo@@QAEJPAXPAPAUXONLINETASK_HANDLE__@@@Z": "trap",
+"?XOnlineRetrieveLogonState@CXo@@QAEJPBU_XONLINE_LOGON_STATE@@PAU_XONLINE_USER@@PAK2@Z": "trap",
+"?XOnlineSilentLogon@CXo@@QAEJPBKKPAXPAPAUXONLINETASK_HANDLE__@@@Z": "trap",
+"?XOnlineTitleIdIsSamePublisher@CXo@@QAEHK@Z": "trap",
+"?_XOnlineClearServiceTicketCache@CXo@@QAEJXZ": "trap",
+"?_XOnlineDontUseTicketCacheOnNextLogon@CXo@@QAEHXZ": "trap",
+"?_XOnlineGetLogonUserPrivateFlags@CXo@@QAEPAEXZ": "trap",
+"?_XOnlineIsLoggedOn@CXo@@QAEHXZ": "trap",
+"?_XOnlineLogonTaskGetStatus@CXo@@QAEKPAUXONLINETASK_HANDLE__@@PAK@Z": "trap",
+"?_XOnlineMessageGetProperty@CXo@@QAEJPAUXONLINE_MSG_HANDLE__@@GKPAXPAK2@Z": "trap",
+"?_XOnlineReadAcceptedGameInvite@CXo@@QAEJPAU_XONLINE_ACCEPTED_GAMEINVITE@@@Z": "trap",
+"_d_0032514c": "libhits",
+"_d_003259a5": "libhits",
+"_d_00325b27": "libhits",
+"_d_00325b53": "libhits",
+"_d_0032660d": "libhits",
+"_d_0034c000": "libhits",
+"_d_0034c060": "libhits",
+"_d_00362c54": "libhits",
+"_d_0036bb28": "libhits",
+"_d_0036bf08": "libhits",
+"_d_00374e58": "libhits",
+"_d_003c5d94": "libhits",
+"_d_0041cc8c": "libhits",
+"_d_00420674": "libhits",
+"_d_00420678": "libhits",
+"_d_00772c08": "libhits",
+"_d_00772c1c": "libhits",
+"_f_00011000": "src",
+"_f_001cf7e1": "libhits",
+"_f_001cf843": "libhits",
+"_f_001cf857": "libhits",
+"_f_001cf8a5": "libhits",
+"_f_001cf95c": "libhits",
+"_f_001cf98c": "libhits",
+"_f_001d0e3c": "libhits",
+"_f_001d0fc7": "libhits",
+"_f_001d10b4": "libhits",
+"_f_001d1308": "libhits",
+"_f_001d13d0": "libhits",
+"_f_001d13f7": "libhits",
+"_f_001d1470": "libhits",
+"_f_001d14d1": "libhits",
+"_f_001d192b": "libhits",
+"_f_001d19fd": "libhits",
+"_f_001d1a1b": "libhits",
+"_f_001d1a41": "libhits",
+"_f_001d1ac3": "libhits",
+"_f_001d1d5f": "libhits",
+"_f_001d1e1a": "libhits",
+"_f_001d3c56": "libhits",
+"_f_001d407c": "libhits",
+"_f_001d4099": "libhits",
+"_f_001d7012": "libhits",
+"_f_001d7018": "libhits",
+"_f_001d701e": "libhits",
+"_f_001d7024": "libhits",
+"_f_001d702a": "libhits",
+"_f_0020f9ae": "libhits",
+"_f_0020fde2": "libhits",
+"_f_0021004a": "libhits",
+"_f_00210094": "libhits",
+"_f_00210425": "libhits",
+"_f_0021070a": "libhits",
+"_f_002276e9": "libhits",
+"_f_00243215": "libhits",
+"_f_00243a41": "libhits",
+"_f_00243ad0": "libhits",
+"_f_00243f9e": "libhits",
+"_f_002442a0": "libhits",
+"_f_002445e0": "libhits",
+"_f_00244750": "libhits",
+"_f_00244c10": "libhits",
+"_f_00244c51": "libhits",
+"_f_00244ca0": "libhits",
+"_f_00245df0": "libhits",
+"_f_00245ea2": "libhits",
+"_f_0024d3d0": "libhits",
+"_f_0024d564": "libhits",
+"_f_0024d56a": "libhits",
+"_f_0024d570": "libhits",
+"_f_0024d576": "libhits",
+"_f_0024d57c": "libhits",
+"_f_0024d582": "libhits",
+"_f_0024d588": "libhits",
+"_f_0024dfa1": "libhits",
+"_f_0024efc3": "libhits",
+"_f_0024effb": "libhits",
+"_f_0024f023": "libhits",
+"_f_0024f094": "libhits",
+"_f_0024f0c9": "libhits",
+"_f_0024f0e5": "libhits",
+"_f_0024f0f5": "libhits",
+"_f_0024f109": "libhits",
+"_f_0024f15a": "libhits",
+"_f_0024f18c": "libhits",
+"_f_0024f1a3": "libhits",
+"_f_0024fc8c": "libhits",
+"_f_0031af0e": "libhits",
+"_f_0031b4c7": "libhits",
+"_f_0031b4d8": "libhits",
+"_f_0031b4ed": "libhits",
+"_f_0031ba80": "libhits",
+"_f_00320c21": "libhits",
+"_f_00320c60": "libhits",
+"_f_0032501f": "libhits",
+"_f_0032537b": "libhits",
+"_f_003259b8": "libhits",
+"_f_00325c56": "libhits",
+"_f_00325c9d": "libhits",
+"_f_00325d3b": "libhits",
+"_f_003263e7": "libhits",
+"_f_00326522": "libhits",
+"_f_00326884": "libhits",
+"_f_0032698e": "libhits",
+"_f_0032a258": "libhits",
+"_f_0032a2ff": "libhits",
+"_f_0032b0cc": "libhits",
+"_f_0032b105": "libhits",
+"_f_0032b1ba": "libhits",
+"_f_0032b210": "libhits",
+"_f_0032b5b0": "libhits",
+"_f_0032bc72": "libhits",
+"_f_0032bd6f": "libhits",
+"_f_0032bdad": "libhits",
+"_f_0032c2c5": "libhits",
+"_f_0032cad1": "libhits",
+"_f_0032cbe9": "libhits",
+"_f_0032cbee": "libhits",
+"_f_0032cc20": "libhits",
+"_f_0032cc25": "libhits",
+"_f_0032cc33": "libhits",
+"_f_0032cc47": "libhits",
+"_f_0032cc5b": "libhits",
+"_f_0032cce3": "libhits",
+"_f_0032cd43": "libhits",
+"_f_0032cd9b": "libhits",
+"_f_0032cdd0": "libhits",
+"_f_0032cfd8": "libhits",
+"_f_0032d055": "libhits",
+"_f_00331e20": "libhits",
+"_f_0033264e": "libhits",
+"_f_00332c95": "libhits",
+"_f_00333211": "libhits",
+"_f_00333274": "libhits",
+"_f_003336ec": "libhits",
+"_f_0033393e": "libhits",
+"_f_00333bc9": "libhits",
+"_f_00335ed8": "libhits",
+"_f_003383ab": "libhits",
+"_f_003383bf": "libhits",
+"_f_003383e2": "libhits",
+"_f_003383fc": "libhits",
+"_f_00338619": "libhits",
+"_f_0033865b": "libhits",
+"_f_003387d2": "libhits",
+"_f_0033880d": "libhits",
+"_f_003388aa": "libhits",
+"_f_003390c9": "libhits",
+"_f_00339288": "libhits",
+"_f_00339293": "libhits",
+"_f_0033929e": "libhits",
+"_f_003392d6": "libhits",
+"_f_003392ed": "libhits",
+"_f_0033932e": "libhits",
+"_f_00339365": "libhits",
+"_f_003393c9": "libhits",
+"_f_00339426": "libhits",
+"_f_003394d9": "libhits",
+"_f_0033985a": "libhits",
+"_f_0033997a": "libhits",
+"_f_003399f6": "libhits",
+"_f_00339cd7": "libhits",
+"_f_00339fd3": "libhits",
+"_f_0033a30c": "libhits",
+"_f_0033a35e": "libhits",
+"_f_0033b0c1": "libhits",
+"_f_003410ed": "libhits",
+"_f_003411e4": "libhits",
+"_f_00341200": "libhits",
+"_f_00341214": "libhits",
+"_f_0034124e": "libhits",
+"_f_003412d4": "libhits",
+"_f_00341355": "libhits",
+"_f_00341395": "libhits",
+"_f_003413ce": "libhits",
+"_f_00341406": "libhits",
+"_f_00341430": "libhits",
+"_f_00341482": "libhits",
+"_f_00341585": "libhits",
+"_f_003415b7": "libhits",
+"_f_003416e0": "libhits",
+"_f_00341721": "libhits",
+"_f_0034173c": "libhits",
+"_f_00341750": "libhits",
+"_f_00341760": "libhits",
+"_f_0034180b": "libhits",
+"_f_00341853": "libhits",
+"_f_00341894": "libhits",
+"_f_003418f9": "libhits",
+"_f_00341a84": "libhits",
+"_f_00341b98": "libhits",
+"_f_003423ef": "libhits",
+"_f_00342dc3": "libhits",
+"_f_003453c6": "libhits",
+"_f_00345726": "libhits",
+"_f_00345871": "libhits",
+"_f_00346232": "libhits",
+"_f_003468ed": "libhits",
+"_f_00346fa4": "libhits",
+"_f_003484b9": "libhits",
+"_f_003485c3": "libhits",
+"_f_003486f4": "libhits",
+"_f_00348730": "libhits",
+"_f_00348ce5": "libhits",
+"_f_00348e40": "libhits",
+"_f_00348e95": "libhits",
+"_f_00348ea7": "libhits",
+"_f_00348f05": "libhits",
+"_f_0034ae6d": "libhits",
+"_f_0034b8ec": "libhits",
+"_f_0034ba28": "libhits",
+"_f_0034bdd8": "libhits",
+"_f_0034be16": "libhits",
+"_f_0034bf44": "libhits",
+"_f_00369c87": "libhits"
+},
+"bad": [],
+"folded": [
+[
+"??_H@YGXPAXIHP6EPAX0@Z@Z",
+"?func_00011000@@YGXPAVUnk@@HHP81@AEXXZ@Z"
+],
+[
+"?Min@@YAHHH@Z",
+"_Min_114E0"
+],
+[
+"?GetQuat@CMatrix@@QBEXAAUCVec4@@@Z",
+"?GetQuatOf@@YAXAAUCVec4@@ABUCMatrix@@@Z"
+],
+[
+"?Length@CVec4@@QBEMXZ",
+"?CrashLengthOf@@YAMABUCVec4@@@Z"
+],
+[
+"?Length@CVec4@@QBEMXZ",
+"?LengthOf@@YAMABUCVec4@@@Z"
+],
+[
+"?Length@CVec4@@QBEMXZ",
+"?ResultLengthOf@@YAMABUCVec4@@@Z"
+],
+[
+"?Dot@CVec4@@QBAMABU1@@Z",
+"?WheelDot@@YAMPBUCVec4@@ABU1@@Z"
+],
+[
+"?GetOfflineGameModeType@CModeCOnline@@UAEHXZ",
+"?GetHUDType@CB3OfflineRoadRageLogic@@UAEHXZ"
+],
+[
+"?GetOnlineGameModeType@CB3StageLogic@@UAEHXZ",
+"?GetHUDType@CB3OfflineLapEliminatorLogic@@UAEHXZ"
+],
+[
+"?GetOnlineGameModeType@CB3StageLogic@@UAEHXZ",
+"?GetOfflineGameModeType@CB3StageLogic@@UAEHXZ"
+],
+[
+"?GetHUDType@CB3OnlineCoOpCrashLogic@@UAEHXZ",
+"?GetTitleType@CB3OfflineTeamCrashLogic@@UAEHXZ"
+],
+[
+"?GetHUDType@CB3OnlineCompCrashLogic@@UAEHXZ",
+"?GetTitleType@CB3Offline2PCrashPartyLogic@@UAEHXZ"
+],
+[
+"?GetHUDType@CB3OnlineCompCrashLogic@@UAEHXZ",
+"?GetTitleType@CB3OfflineCrashPartyLogic@@UAEHXZ"
+],
+[
+"?IsTurnBased@CB3Offline2PCrashPartyLogic@@UAE_NXZ",
+"?IsTurnBased@CB3OfflineCrashPartyLogic@@UAE_NXZ"
+],
+[
+"?GetCheckpointMarkerFlags@CB3OfflineBurningLapLogic@@UAEHXZ",
+"?GetTitleType@CB3OnlineCoOpCrashLogic@@UAEHXZ"
+],
+[
+"?GetCheckpointMarkerFlags@CB3StageLogic@@UAEHXZ",
+"?GetHUDType@CB3OnlineSingleRaceLogic@@UAEHXZ"
+],
+[
+"?GetCheckpointMarkerFlags@CB3StageLogic@@UAEHXZ",
+"?GetNumLaps@CStageBase@@UAEHXZ"
+],
+[
+"?GetCheckpointMarkerFlags@CB3StageLogic@@UAEHXZ",
+"?GetOfflineGameModeType@CB3OfflineRoadRageLogic@@UAEHXZ"
+],
+[
+"?GetCheckpointMarkerFlags@CB3StageLogic@@UAEHXZ",
+"?GetOnlineGameModeType@CB3OnlineTurnBasedCrashLogic@@UAEHXZ"
+],
+[
+"?GetCheckpointMarkerFlags@CB3StageLogic@@UAEHXZ",
+"?GetResultsPageType@CB3OfflineRoadRageLogic@@UAEHXZ"
+],
+[
+"?GetCheckpointMarkerFlags@CB3StageLogic@@UAEHXZ",
+"?GetResultsPageType@CB3OnlineRoadRageRaceLogic@@UAEHXZ"
+],
+[
+"?NullFunction@@YAXXZ",
+"?Activate@CB3CheatBoolItem@@UAEXXZ"
+],
+[
+"?NullFunction@@YAXXZ",
+"?Activate@CB3CheatIntItem@@UAEXXZ"
+],
+[
+"?NullFunction@@YAXXZ",
+"?Activate@CB3CheatTimeItem@@UAEXXZ"
+],
+[
+"?NullFunction@@YAXXZ",
+"?ClearSendBuffer@CXNetLink@@UAEXXZ"
+],
+[
+"?NullFunction@@YAXXZ",
+"?Construct@CB3BehaviourAftermath@@UAEXXZ"
+],
+[
+"?NullFunction@@YAXXZ",
+"?Construct@CB3BehaviourFlyAround@@UAEXXZ"
+],
+[
+"?NullFunction@@YAXXZ",
+"?Construct@CB3BehaviourTrackSide@@UAEXXZ"
+],
+[
+"?NullFunction@@YAXXZ",
+"?Construct@CB3CrashScore@@UAEXXZ"
+],
+[
+"?NullFunction@@YAXXZ",
+"?Decrease@CB3CheatFunctionItem@@UAEXXZ"
+],
+[
+"?NullFunction@@YAXXZ",
+"?Destruct@CB3BehaviourAftermath@@UAEXXZ"
+],
+[
+"?NullFunction@@YAXXZ",
+"?Destruct@CB3BehaviourFlyAround@@UAEXXZ"
+],
+[
+"?NullFunction@@YAXXZ",
+"?Destruct@CB3BehaviourTrackSide@@UAEXXZ"
+],
+[
+"?NullFunction@@YAXXZ",
+"?Destruct@CB3ChampionshipChallenge@@UAEXXZ"
+],
+[
+"?NullFunction@@YAXXZ",
+"?Destruct@CB3CrashScore@@UAEXXZ"
+],
+[
+"?NullFunction@@YAXXZ",
+"?Destruct@CB3OnePlayerStage@@UAEXXZ"
+],
+[
+"?NullFunction@@YAXXZ",
+"?Destruct@CB3SingleChallenge@@UAEXXZ"
+],
+[
+"?NullFunction@@YAXXZ",
+"?Destruct@CB3StageLogic@@UAEXXZ"
+],
+[
+"?NullFunction@@YAXXZ",
+"?Destruct@CB3TurnBasedCrashChallenge@@UAEXXZ"
+],
+[
+"?NullFunction@@YAXXZ",
+"?Destruct@CB3TwoPlayerSplitScreenStage@@UAEXXZ"
+],
+[
+"?NullFunction@@YAXXZ",
+"?Destruct@CCameraBase@@UAEXXZ"
+],
+[
+"?NullFunction@@YAXXZ",
+"?Destruct@CFlowBlend@@UAEXXZ"
+],
+[
+"?NullFunction@@YAXXZ",
+"?Destruct@CLobbyClient@@UAEXXZ"
+],
+[
+"?NullFunction@@YAXXZ",
+"?Increase@CB3CheatFunctionItem@@UAEXXZ"
+],
+[
+"?NullFunction@@YAXXZ",
+"?LeaveLobby@CB3StageLogic@@UAEXXZ"
+],
+[
+"?NullFunction@@YAXXZ",
+"?LobbyEventTrace@@YAXPAULobbyApiRefT@@PBUSLobbyEvent@@@Z"
+],
+[
+"?NullFunction@@YAXXZ",
+"?None@SCarNoSlot@@QAEXXZ"
+],
+[
+"?NullFunction@@YAXXZ",
+"?OnChallengeFinishDriving@CB3SingleChallenge@@UAEXXZ"
+],
+[
+"?NullFunction@@YAXXZ",
+"?OnNetBlockFreed@@YAXPAX@Z"
+],
+[
+"?NullFunction@@YAXXZ",
+"?Pause@CVehicleAudio@@UAEXXZ"
+],
+[
+"?NullFunction@@YAXXZ",
+"?Release@CB3ChallengeInfoPage@@UAEXXZ"
+],
+[
+"?NullFunction@@YAXXZ",
+"?Release@CB3ConfirmPage@@UAEXXZ"
+],
+[
+"?NullFunction@@YAXXZ",
+"?Release@CB3ControllerRemovedComponent@@UAEXXZ"
+],
+[
+"?NullFunction@@YAXXZ",
+"?Release@CB3CrashAftermathPage@@UAEXXZ"
+],
+[
+"?NullFunction@@YAXXZ",
+"?Release@CB3CrashIntroPage@@UAEXXZ"
+],
+[
+"?NullFunction@@YAXXZ",
+"?Release@CB3CrashJunctionSelectPage@@UAEXXZ"
+],
+[
+"?NullFunction@@YAXXZ",
+"?Release@CB3CrashResultsPage@@UAEXXZ"
+],
+[
+"?NullFunction@@YAXXZ",
+"?Release@CB3CrashScore@@UAEXXZ"
+],
+[
+"?NullFunction@@YAXXZ",
+"?Release@CB3CreateAccount1MenuPage@@UAEXXZ"
+],
+[
+"?NullFunction@@YAXXZ",
+"?Release@CB3ErrorPage@@UAEXXZ"
+],
+[
+"?NullFunction@@YAXXZ",
+"?Release@CB3EventFinishedPage@@UAEXXZ"
+],
+[
+"?NullFunction@@YAXXZ",
+"?Release@CB3EventPointsPage@@UAEXXZ"
+],
+[
+"?NullFunction@@YAXXZ",
+"?Release@CB3GenericVSelectPage@@UAEXXZ"
+],
+[
+"?NullFunction@@YAXXZ",
+"?Release@CB3InGameCheatPage@@UAEXXZ"
+],
+[
+"?NullFunction@@YAXXZ",
+"?Release@CB3LoadingScreenPage@@UAEXXZ"
+],
+[
+"?NullFunction@@YAXXZ",
+"?Release@CB3MainMenuPage@@UAEXXZ"
+],
+[
+"?NullFunction@@YAXXZ",
+"?Release@CB3MoviePage@@UAEXXZ"
+],
+[
+"?NullFunction@@YAXXZ",
+"?Release@CB3MultiplayerGameOptionsPage@@UAEXXZ"
+],
+[
+"?NullFunction@@YAXXZ",
+"?Release@CB3MultiplayerModeSelectPage@@UAEXXZ"
+],
+[
+"?NullFunction@@YAXXZ",
+"?Release@CB3MultiplayerNamesPage@@UAEXXZ"
+],
+[
+"?NullFunction@@YAXXZ",
+"?Release@CB3MyBurnoutAutoSavePage@@UAEXXZ"
+],
+[
+"?NullFunction@@YAXXZ",
+"?Release@CB3MyBurnoutDevelopmentPage@@UAEXXZ"
+],
+[
+"?NullFunction@@YAXXZ",
+"?Release@CB3MyBurnoutExtrasPage@@UAEXXZ"
+],
+[
+"?NullFunction@@YAXXZ",
+"?Release@CB3MyBurnoutPage@@UAEXXZ"
+],
+[
+"?NullFunction@@YAXXZ",
+"?Release@CB3MyBurnoutProfilePage@@UAEXXZ"
+],
+[
+"?NullFunction@@YAXXZ",
+"?Release@CB3MyBurnoutProfileRenamePage@@UAEXXZ"
+],
+[
+"?NullFunction@@YAXXZ",
+"?Release@CB3MyBurnoutProgressPage@@UAEXXZ"
+],
+[
+"?NullFunction@@YAXXZ",
+"?Release@CB3MyBurnoutRewardsCarPage@@UAEXXZ"
+],
+[
+"?NullFunction@@YAXXZ",
+"?Release@CB3MyBurnoutRewardsPage@@UAEXXZ"
+],
+[
+"?NullFunction@@YAXXZ",
+"?Release@CB3MyBurnoutRewardsStatsPage@@UAEXXZ"
+],
+[
+"?NullFunction@@YAXXZ",
+"?Release@CB3MyBurnoutRewardsTrophiesPage@@UAEXXZ"
+],
+[
+"?NullFunction@@YAXXZ",
+"?Release@CB3MyBurnoutSettingsGameplayPage@@UAEXXZ"
+],
+[
+"?NullFunction@@YAXXZ",
+"?Release@CB3MyBurnoutSettingsPage@@UAEXXZ"
+],
+[
+"?NullFunction@@YAXXZ",
+"?Release@CB3MyBurnoutTrainingPage@@UAEXXZ"
+],
+[
+"?NullFunction@@YAXXZ",
+"?Release@CB3NFSConfirmPage@@UAEXXZ"
+],
+[
+"?NullFunction@@YAXXZ",
+"?Release@CB3OnlineBuddiesMenuPage@@UAEXXZ"
+],
+[
+"?NullFunction@@YAXXZ",
+"?Release@CB3OnlineConnectingPage@@UAEXXZ"
+],
+[
+"?NullFunction@@YAXXZ",
+"?Release@CB3OnlineCrashRecordsMenuPage@@UAEXXZ"
+],
+[
+"?NullFunction@@YAXXZ",
+"?Release@CB3OnlineCrashResultsPage@@UAEXXZ"
+],
+[
+"?NullFunction@@YAXXZ",
+"?Release@CB3OnlineDupNameMenuPage@@UAEXXZ"
+],
+[
+"?NullFunction@@YAXXZ",
+"?Release@CB3OnlineFeedbackPage@@UAEXXZ"
+],
+[
+"?NullFunction@@YAXXZ",
+"?Release@CB3OnlineGameCreateOptionsPage@@UAEXXZ"
+],
+[
+"?NullFunction@@YAXXZ",
+"?Release@CB3OnlineGameCreatePage@@UAEXXZ"
+],
+[
+"?NullFunction@@YAXXZ",
+"?Release@CB3OnlineGameOptionsPage@@UAEXXZ"
+],
+[
+"?NullFunction@@YAXXZ",
+"?Release@CB3OnlineJoinGamePage@@UAEXXZ"
+],
+[
+"?NullFunction@@YAXXZ",
+"?Release@CB3OnlineLobbySelectPage@@UAEXXZ"
+],
+[
+"?NullFunction@@YAXXZ",
+"?Release@CB3OnlineMenuPage@@UAEXXZ"
+],
+[
+"?NullFunction@@YAXXZ",
+"?Release@CB3OnlineOptimatchMenuPage@@UAEXXZ"
+],
+[
+"?NullFunction@@YAXXZ",
+"?Release@CB3OnlineOptimatchOptionsPage@@UAEXXZ"
+],
+[
+"?NullFunction@@YAXXZ",
+"?Release@CB3OnlinePlayerStatsPage@@UAEXXZ"
+],
+[
+"?NullFunction@@YAXXZ",
+"?Release@CB3OnlinePlayersMenuPage@@UAEXXZ"
+],
+[
+"?NullFunction@@YAXXZ",
+"?Release@CB3OnlineRankingsMenuPage@@UAEXXZ"
+],
+[
+"?NullFunction@@YAXXZ",
+"?Release@CB3OnlineReadMailMenuPage@@UAEXXZ"
+],
+[
+"?NullFunction@@YAXXZ",
+"?Release@CB3OnlineRecordsDisplayMenuPage@@UAEXXZ"
+],
+[
+"?NullFunction@@YAXXZ",
+"?Release@CB3OnlineSelectTrackPage@@UAEXXZ"
+],
+[
+"?NullFunction@@YAXXZ",
+"?Release@CB3OnlineSignInPage@@UAEXXZ"
+],
+[
+"?NullFunction@@YAXXZ",
+"?Release@CB3OnlineUploadResultsPage@@UAEXXZ"
+],
+[
+"?NullFunction@@YAXXZ",
+"?Release@CB3OnlineWaitPage@@UAEXXZ"
+],
+[
+"?NullFunction@@YAXXZ",
+"?Release@CB3OnlineWaitingForPlayersPage@@UAEXXZ"
+],
+[
+"?NullFunction@@YAXXZ",
+"?Release@CB3PartyCrashSetupPage@@UAEXXZ"
+],
+[
+"?NullFunction@@YAXXZ",
+"?Release@CB3PlayVideoPage@@UAEXXZ"
+],
+[
+"?NullFunction@@YAXXZ",
+"?Release@CB3PostEventPage@@UAEXXZ"
+],
+[
+"?NullFunction@@YAXXZ",
+"?Release@CB3RaceResultsPage@@UAEXXZ"
+],
+[
+"?NullFunction@@YAXXZ",
+"?Release@CB3RecordsSelectPage@@UAEXXZ"
+],
+[
+"?NullFunction@@YAXXZ",
+"?Release@CB3ReplayPage@@UAEXXZ"
+],
+[
+"?NullFunction@@YAXXZ",
+"?Release@CB3RoadRageResultsPage@@UAEXXZ"
+],
+[
+"?NullFunction@@YAXXZ",
+"?Release@CB3SingleChallenge@@UAEXXZ"
+],
+[
+"?NullFunction@@YAXXZ",
+"?Release@CB3SingleEventGameOptionsPage@@UAEXXZ"
+],
+[
+"?NullFunction@@YAXXZ",
+"?Release@CB3TitleScreenPage@@UAEXXZ"
+],
+[
+"?NullFunction@@YAXXZ",
+"?Release@CWaitForButtonPage@@UAEXXZ"
+],
+[
+"?NullFunction@@YAXXZ",
+"?SetFirstResultsPageContinuePressed@CB3StageLogic@@UAEXXZ"
+],
+[
+"?NullFunction@@YAXXZ",
+"?SetSecondResultsPageContinuePressed@CB3StageLogic@@UAEXXZ"
+],
+[
+"?NullFunction@@YAXXZ",
+"?StartLoadingTrack@CB3StageLogic@@UAEXXZ"
+],
+[
+"?NullFunction@@YAXXZ",
+"?SuspendSocket@CXNetLink@@UAEXXZ"
+],
+[
+"?NullFunction@@YAXXZ",
+"?TCPCreate@CXNetLink@@UAEXXZ"
+],
+[
+"?NullFunction@@YAXXZ",
+"?TCPDestroy@CXNetLink@@UAEXXZ"
+],
+[
+"?NullFunction@@YAXXZ",
+"?Update@CB3ChampionshipChallenge@@UAEXXZ"
+],
+[
+"?NullFunction@@YAXXZ",
+"?Update@CB3CrashScore@@UAEXXZ"
+],
+[
+"?NullFunction@@YAXXZ",
+"?Update@CB3OnlineWaitPage@@UAEXXZ"
+],
+[
+"?NullFunction@@YAXXZ",
+"?Update@CB3OnlineWaitingForPlayersPage@@UAEXXZ"
+],
+[
+"?NullFunction@@YAXXZ",
+"?Update@CB3SingleChallenge@@UAEXXZ"
+],
+[
+"?NullFunction@@YAXXZ",
+"?Update@CB3TurnBasedCrashChallenge@@UAEXXZ"
+],
+[
+"?NullFunction@@YAXXZ",
+"?UpdateLoading@CB3StageLogic@@UAEXXZ"
+],
+[
+"?NullFunction@@YAXXZ",
+"__rpDestroyPlatformMaterialPipelines"
+],
+[
+"?NullFunction@@YAXXZ",
+"__rwFileSystemClose"
+],
+[
+"?NullFunction@@YAXXZ",
+"__rwPipeInitForCamera"
+],
+[
+"?NullFunction@@YAXXZ",
+"__rwStringClose"
+],
+[
+"?NullFunction@@YAXXZ",
+"__rwaMemoryClose"
+],
+[
+"?NullFunction@@YAXXZ",
+"__rwaWaveQueueNothing"
+],
+[
+"?Construct@CB3MemoryManagerXBox@@UAEXXZ",
+"?Construct@CB3MemoryManager@@UAEXXZ"
+],
+[
+"?Destruct@CB3MemoryManagerXBox@@UAEXXZ",
+"?Destruct@CB3MemoryManager@@UAEXXZ"
+],
+[
+"?GetOwnerValue@CB3MemoryManagerXBox@@QAEHHH@Z",
+"?QueryBlock@CB3MemoryManager@@UAEXXZ"
+],
+[
+"?IsAftermathPlaying@CB3StageLogic@@UAE_NXZ",
+"?AllResultsAreIn@CB3StageLogic@@UAE_NXZ"
+],
+[
+"?IsAftermathPlaying@CB3StageLogic@@UAE_NXZ",
+"?AllowRestartButton@CB3StageLogic@@UAE_NXZ"
+],
+[
+"?IsAftermathPlaying@CB3StageLogic@@UAE_NXZ",
+"?CanEndEarly@CB3StageLogic@@UAE_NXZ"
+],
+[
+"?IsAftermathPlaying@CB3StageLogic@@UAE_NXZ",
+"?CanRestart@CB3StageLogic@@UAE_NXZ"
+],
+[
+"?IsAftermathPlaying@CB3StageLogic@@UAE_NXZ",
+"?CarsBecomeFragileAfterBeingSlammed@CB3StageLogic@@UAE_NXZ"
+],
+[
+"?IsAftermathPlaying@CB3StageLogic@@UAE_NXZ",
+"?DisplayDollarValuesAboveTraffic@CB3StageLogic@@UAE_NXZ"
+],
+[
+"?IsAftermathPlaying@CB3StageLogic@@UAE_NXZ",
+"?DoAfterTouchNotSlowMo@CB3StageLogic@@UAE_NXZ"
+],
+[
+"?IsAftermathPlaying@CB3StageLogic@@UAE_NXZ",
+"?IsCooperative@CB3StageLogic@@UAE_NXZ"
+],
+[
+"?IsAftermathPlaying@CB3StageLogic@@UAE_NXZ",
+"?IsCrashBattle@CB3StageLogic@@UAE_NXZ"
+],
+[
+"?IsAftermathPlaying@CB3StageLogic@@UAE_NXZ",
+"?IsCrashIntroPlaying@CB3StageLogic@@UAE_NXZ"
+],
+[
+"?IsAftermathPlaying@CB3StageLogic@@UAE_NXZ",
+"?IsCrashType@CB3StageLogic@@UAE_NXZ"
+],
+[
+"?IsAftermathPlaying@CB3StageLogic@@UAE_NXZ",
+"?IsRoadRage@CB3StageLogic@@UAE_NXZ"
+],
+[
+"?IsAftermathPlaying@CB3StageLogic@@UAE_NXZ",
+"?IsTurnBased@CB3OfflineTeamCrashLogic@@UAE_NXZ"
+],
+[
+"?IsAftermathPlaying@CB3StageLogic@@UAE_NXZ",
+"?IsTurnBased@CB3StageLogic@@UAE_NXZ"
+],
+[
+"?IsAftermathPlaying@CB3StageLogic@@UAE_NXZ",
+"?PlayerCarShouldResetAtFrontOfPack@CB3StageLogic@@UAE_NXZ"
+],
+[
+"?IsAftermathPlaying@CB3StageLogic@@UAE_NXZ",
+"?SocketIsSuspended@CXNetLink@@UAE_NXZ"
+],
+[
+"?IsAftermathPlaying@CB3StageLogic@@UAE_NXZ",
+"?StartReplay@CB3StageLogic@@UAE_NXZ"
+],
+[
+"?IsAftermathPlaying@CB3StageLogic@@UAE_NXZ",
+"?StartReplay@CStageBase@@UAE_NXZ"
+],
+[
+"?IsAftermathPlaying@CB3StageLogic@@UAE_NXZ",
+"?UseCrashBattleScoring@CB3StageLogic@@UAE_NXZ"
+],
+[
+"?UseTakedownCamera@CB3Offline2PRoadRageLogic@@UAE_NPBUCRacer@@0@Z",
+"?UseTakedownCamera@CB3Offline2PRaceLogic@@UAE_NPBUCRacer@@0@Z"
+],
+[
+"?Release@CModeSlots@@UAEXXZ",
+"?Destruct@CModeSlots@@UAEXXZ"
+],
+[
+"?OnCrashStart@CB3OfflineBurningLapLogic@@UAEXPAUCCarEntity@@PBUCRaceResult@@@Z",
+"?OnCrashStart@CModeCStated@@UAEXPAUCCarEntity@@PBUCRaceResult@@@Z"
+],
+[
+"?OnPropHit@CB3StageLogic@@UAEXPAUCCarEntity@@@Z",
+"?ChangePort@CXNetLink@@UAEXH@Z"
+],
+[
+"?OnPropHit@CB3StageLogic@@UAEXPAUCCarEntity@@@Z",
+"?IncrementTotalScore@CB3StageLogic@@UAEXH@Z"
+],
+[
+"?OnPropHit@CB3StageLogic@@UAEXPAUCCarEntity@@@Z",
+"?Notify@CValueRegistry@@UAEXPAUCValueEntry@@@Z"
+],
+[
+"?OnPropHit@CB3StageLogic@@UAEXPAUCCarEntity@@@Z",
+"?OnBoostStart@CB3StageLogic@@UAEXPAUCCarEntity@@@Z"
+],
+[
+"?OnPropHit@CB3StageLogic@@UAEXPAUCCarEntity@@@Z",
+"?OnNetworkCarDeath@CB3StageLogic@@UAEXPAUCRacer@@@Z"
+],
+[
+"?OnPropHit@CB3StageLogic@@UAEXPAUCCarEntity@@@Z",
+"?OnPlayerCarDeath@CB3StageLogic@@UAEXPAUCRacer@@@Z"
+],
+[
+"?OnPropHit@CB3StageLogic@@UAEXPAUCCarEntity@@@Z",
+"?OnPreCrashReset@CB3OfflineSingleCrashLogic@@UAEXPAUCCarEntity@@@Z"
+],
+[
+"?OnPropHit@CB3StageLogic@@UAEXPAUCCarEntity@@@Z",
+"?OnRaceCarStartNewLap@CB3StageLogic@@UAEXPAUCRacer@@@Z"
+],
+[
+"?OnPropHit@CB3StageLogic@@UAEXPAUCCarEntity@@@Z",
+"?Release@CB3BehaviourCluster@@UAEXH@Z"
+],
+[
+"?OnPropHit@CB3StageLogic@@UAEXPAUCCarEntity@@@Z",
+"?Release@CB3BehaviourFlyAround@@UAEXH@Z"
+],
+[
+"?OnPropHit@CB3StageLogic@@UAEXPAUCCarEntity@@@Z",
+"?Release@CB3BehaviourInterpolate@@UAEXH@Z"
+],
+[
+"?OnPropHit@CB3StageLogic@@UAEXPAUCCarEntity@@@Z",
+"?Release@CB3BehaviourKeyFrame@@UAEXH@Z"
+],
+[
+"?OnPropHit@CB3StageLogic@@UAEXPAUCCarEntity@@@Z",
+"?Release@CB3BehaviourOffset@@UAEXH@Z"
+],
+[
+"?OnPropHit@CB3StageLogic@@UAEXPAUCCarEntity@@@Z",
+"?Release@CB3BehaviourRaceCarFollow@@UAEXH@Z"
+],
+[
+"?OnPropHit@CB3StageLogic@@UAEXPAUCCarEntity@@@Z",
+"?Release@CB3BehaviourRotate@@UAEXH@Z"
+],
+[
+"?OnPropHit@CB3StageLogic@@UAEXPAUCCarEntity@@@Z",
+"?Release@CB3BehaviourTrackSide@@UAEXH@Z"
+],
+[
+"?OnPropHit@CB3StageLogic@@UAEXPAUCCarEntity@@@Z",
+"?Release@CFlowBlend@@UAEXM@Z"
+],
+[
+"?OnPropHit@CB3StageLogic@@UAEXPAUCCarEntity@@@Z",
+"?ResumeSocket@CXNetLink@@UAEXH@Z"
+],
+[
+"?OnPropHit@CB3StageLogic@@UAEXPAUCCarEntity@@@Z",
+"?Update@CB3HUDComponent@@UAEXM@Z"
+],
+[
+"?OnPropHit@CB3StageLogic@@UAEXPAUCCarEntity@@@Z",
+"?UpdateFrame@CB3BuddyReadMailComponent@@UAEXH@Z"
+],
+[
+"?OnPropHit@CB3StageLogic@@UAEXPAUCCarEntity@@@Z",
+"?UpdateFrame@CB3ChatDisplayComponent@@UAEXH@Z"
+],
+[
+"?OnPropHit@CB3StageLogic@@UAEXPAUCCarEntity@@@Z",
+"?UpdateFrame@CB3HSelectComponent@@UAEXH@Z"
+],
+[
+"?OnPropHit@CB3StageLogic@@UAEXPAUCCarEntity@@@Z",
+"?UpdateFrame@CB3ImageRowComponent@@UAEXH@Z"
+],
+[
+"?OnPropHit@CB3StageLogic@@UAEXPAUCCarEntity@@@Z",
+"?UpdateFrame@CB3MultiplayerWinsComponent@@UAEXH@Z"
+],
+[
+"?OnPropHit@CB3StageLogic@@UAEXPAUCCarEntity@@@Z",
+"?UpdateFrame@CB3PageTextComponent@@UAEXH@Z"
+],
+[
+"?OnPropHit@CB3StageLogic@@UAEXPAUCCarEntity@@@Z",
+"?UpdateFrame@CB3PassCodeComponent@@UAEXH@Z"
+],
+[
+"?OnPropHit@CB3StageLogic@@UAEXPAUCCarEntity@@@Z",
+"?UpdateFrame@CB3ProgressComponent@@UAEXH@Z"
+],
+[
+"?OnPropHit@CB3StageLogic@@UAEXPAUCCarEntity@@@Z",
+"?UpdateFrame@CB3RewardImageComponent@@UAEXH@Z"
+],
+[
+"?OnPropHit@CB3StageLogic@@UAEXPAUCCarEntity@@@Z",
+"?UpdateFrame@CB3TableComponent@@UAEXH@Z"
+],
+[
+"?OnPropHit@CB3StageLogic@@UAEXPAUCCarEntity@@@Z",
+"?UpdateFrame@CB3TextComponent@@UAEXH@Z"
+],
+[
+"?OnPropHit@CB3StageLogic@@UAEXPAUCCarEntity@@@Z",
+"?UpdateFrame@CB3TipComponent@@UAEXH@Z"
+],
+[
+"?OnPropHit@CB3StageLogic@@UAEXPAUCCarEntity@@@Z",
+"?UpdateFrame@CB3VListComponent@@UAEXH@Z"
+],
+[
+"?GetHUDType@CB3Offline2PCrashPartyLogic@@UAEHXZ",
+"?GetHUDType@CB3OfflineCrashBattleLogic@@UAEHXZ"
+],
+[
+"?GetHUDType@CB3Offline2PCrashPartyLogic@@UAEHXZ",
+"?GetTitleType@CB3OfflineCrashBattleLogic@@UAEHXZ"
+],
+[
+"?GetAIMode@CB3StageLogic@@UAEHXZ",
+"?Cancel@CHddFile@@UAEHXZ"
+],
+[
+"?GetAIMode@CB3StageLogic@@UAEHXZ",
+"?DvdFFlush@@YAHPAX@Z"
+],
+[
+"?GetAIMode@CB3StageLogic@@UAEHXZ",
+"?DvdFGets@@YAPADPADHPAX@Z"
+],
+[
+"?GetAIMode@CB3StageLogic@@UAEHXZ",
+"?GetCheckpointMarkerFlags@CB3OfflineRoadRageLogic@@UAEHXZ"
+],
+[
+"?GetAIMode@CB3StageLogic@@UAEHXZ",
+"?GetNumRoundsPlayed@CB3StageLogic@@UAEHXZ"
+],
+[
+"?GetAIMode@CB3StageLogic@@UAEHXZ",
+"?GetOfflineGameModeType@CB3OfflineSingleRaceLogic@@UAEHXZ"
+],
+[
+"?GetAIMode@CB3StageLogic@@UAEHXZ",
+"?GetOnlineGameModeType@CB3OnlineSingleRaceLogic@@UAEHXZ"
+],
+[
+"?GetAIMode@CB3StageLogic@@UAEHXZ",
+"?GetRacePositionType@CB3StageLogic@@UAEHXZ"
+],
+[
+"?GetAIMode@CB3StageLogic@@UAEHXZ",
+"?GetResultsPageString@CB3StageLogic@@UAEPBGXZ"
+],
+[
+"?GetAIMode@CB3StageLogic@@UAEHXZ",
+"?GetResultsPageType@CB3StageLogic@@UAEHXZ"
+],
+[
+"?GetAIMode@CB3StageLogic@@UAEHXZ",
+"?GetTotalScore@CB3StageLogic@@UAEHXZ"
+],
+[
+"?GetAIMode@CB3StageLogic@@UAEHXZ",
+"?HookReturnsZero@@YAHXZ"
+],
+[
+"?GetAIMode@CB3StageLogic@@UAEHXZ",
+"__rwaNodeOutputNone"
+],
+[
+"?GetAIMode@CB3StageLogic@@UAEHXZ",
+"_rwfold_00024b90"
+],
+[
+"?OnRaceCarFinished@CB3StageLogic@@UAEXPAUCRacer@@H@Z",
+"?OnCrashStart@CB3OfflineCrashBattleLogic@@UAEXPAUCCarEntity@@PBUCRaceResult@@@Z"
+],
+[
+"?OnRaceCarFinished@CB3StageLogic@@UAEXPAUCRacer@@H@Z",
+"?OnGameOwnerChanged@CB3StageLogic@@UAEXHH@Z"
+],
+[
+"?OnRaceCarFinished@CB3StageLogic@@UAEXPAUCRacer@@H@Z",
+"?SetGameModeStatusMessageArrived@CB3StageLogic@@UAEXHE@Z"
+],
+[
+"?OnRaceCarFinished@CB3StageLogic@@UAEXPAUCRacer@@H@Z",
+"?SetGameModeStatusMessageDelivered@CB3StageLogic@@UAEXGH@Z"
+],
+[
+"?OnRaceCarFinished@CB3StageLogic@@UAEXPAUCRacer@@H@Z",
+"?SetMemoryBuffer@CLobbyClient@@UAEXHH@Z"
+],
+[
+"?OnTakedown@CB3OfflineBurningLapLogic@@UAEXPAUCRacer@@0@Z",
+"?OnTakedown@CB3OfflineSingleCrashLogic@@UAEXPAUCRacer@@0@Z"
+],
+[
+"?GetRacePositionType@CB3OfflineSingleRaceLogic@@UAEHXZ",
+"?GetHUDType@CB3Offline2PRaceLogic@@UAEHXZ"
+],
+[
+"?GetRacePositionType@CB3OfflineSingleRaceLogic@@UAEHXZ",
+"?GetOnlineGameModeType@CB3OnlineRoadRageRaceLogic@@UAEHXZ"
+],
+[
+"?GetRacePositionType@CB3OfflineSingleRaceLogic@@UAEHXZ",
+"?GetRacePositionType@CB3OfflineLapEliminatorLogic@@UAEHXZ"
+],
+[
+"?GetRacePositionType@CB3OfflineSingleRaceLogic@@UAEHXZ",
+"?GetResultsPageType@CB3OfflineBurningLapLogic@@UAEHXZ"
+],
+[
+"?GetRacePositionType@CB3OfflineSingleRaceLogic@@UAEHXZ",
+"?GetScoreModeFlags@CB3OfflineRoadRageLogic@@UAEHXZ"
+],
+[
+"?GetHUDType@CB3OnlineRoadRageRaceLogic@@UAEHXZ",
+"?GetCheckpointMarkerFlags@CB3OfflineLapEliminatorLogic@@UAEHXZ"
+],
+[
+"?GetRacePositionType@CB3OnlineRoadRageRaceLogic@@UAEHXZ",
+"?GetOnlineGameModeType@CB3OnlineCoOpCrashLogic@@UAEHXZ"
+],
+[
+"?ModeReturnTrue@@YA_NXZ",
+"?CanRestart@CModeSlots@@UAE_NXZ"
+],
+[
+"?ModeReturnTrue@@YA_NXZ",
+"?CarsBecomeFragileAfterBeingSlammed@CB3Offline2PRoadRageLogic@@UAE_NXZ"
+],
+[
+"?ModeReturnTrue@@YA_NXZ",
+"?CarsBecomeFragileAfterBeingSlammed@CB3OnlineRoadRageRaceLogic@@UAE_NXZ"
+],
+[
+"?ModeReturnTrue@@YA_NXZ",
+"?DoAfterTouchNotSlowMo@CModeCStates@@UAE_NXZ"
+],
+[
+"?ModeReturnTrue@@YA_NXZ",
+"?IsCooperative@CB3Offline2PCrashPartyLogic@@UAE_NXZ"
+],
+[
+"?ModeReturnTrue@@YA_NXZ",
+"?IsCooperative@CB3OnlineCoOpCrashLogic@@UAE_NXZ"
+],
+[
+"?ModeReturnTrue@@YA_NXZ",
+"?IsCrashBattle@CB3OfflineCrashBattleLogic@@UAE_NXZ"
+],
+[
+"?ModeReturnTrue@@YA_NXZ",
+"?IsCrashBattle@CB3OnlineCompCrashLogic@@UAE_NXZ"
+],
+[
+"?ModeReturnTrue@@YA_NXZ",
+"?IsCrashType@CB3OfflineSingleCrashLogic@@UAE_NXZ"
+],
+[
+"?ModeReturnTrue@@YA_NXZ",
+"?IsCrashType@CModeCRacing@@UAE_NXZ"
+],
+[
+"?ModeReturnTrue@@YA_NXZ",
+"?IsRoadRage@CB3OfflineRoadRageLogic@@UAE_NXZ"
+],
+[
+"?ModeReturnTrue@@YA_NXZ",
+"?IsRoadRage@CB3OnlineRoadRageRaceLogic@@UAE_NXZ"
+],
+[
+"?ModeReturnTrue@@YA_NXZ",
+"?IsTurnBased@CB3OnlineTurnBasedCrashLogic@@UAE_NXZ"
+],
+[
+"?ModeReturnTrue@@YA_NXZ",
+"?Prepare@CB3SingleChallenge@@UAE_NXZ"
+],
+[
+"?ModeReturnTrue@@YA_NXZ",
+"?UseCrashBattleScoring@CB3Offline2PCrashPartyLogic@@UAE_NXZ"
+],
+[
+"?ModeReturnTrue@@YA_NXZ",
+"?UseCrashBattleScoring@CB3OfflineCrashBattleLogic@@UAE_NXZ"
+],
+[
+"?ModeReturnTrue@@YA_NXZ",
+"?UseCrashBattleScoring@CModeCStates@@UAE_NXZ"
+],
+[
+"?ClearUpCrash@CB3StageLogic@@UAE_NH@Z",
+"?ClearUpCrash@CB3Offline2PRoadRageLogic@@UAE_NH@Z"
+],
+[
+"?OnCrashStart@CModeCRacing@@UAEXPAUCCarEntity@@PBUCRaceResult@@@Z",
+"?OnCrashStart@CB3OfflineSingleCrashLogic@@UAEXPAUCCarEntity@@PBUCRaceResult@@@Z"
+],
+[
+"?SeriesAbort@@YAXXZ",
+"?OnChallengeRestart@CRaceTaskBase@@UAEXXZ"
+],
+[
+"?Construct@CB3TurnBasedCrashChallenge@@UAEXXZ",
+"?Release@CB3TurnBasedCrashChallenge@@UAEXXZ"
+],
+[
+"?FlowStepD@@YAXPAVCB3TwoPlayerModeSelectState@@@Z",
+"?FlowStepDEnter@@YAXPAVCB3TwoPlayerModeSelectState@@@Z"
+],
+[
+"?JoinResult@CLobbyFlowState@@QAEXH@Z",
+"?RejoinResult@CLobbyFlowState@@QAEXH@Z"
+],
+[
+"?OnlineMenuReportResult@@YGXHPAVCB3OnlineMenuState@@@Z",
+"?FlowState164_Mode4@@YGXHPAVCB3OnlineMenuState@@@Z"
+],
+[
+"?FlowState130_PromptResult@@YGXHPAVCB3OnlineOpenLobbyState@@@Z",
+"?FlowState130_PromptResult2@@YGXHPAVCB3OnlineOpenLobbyState@@@Z"
+],
+[
+"?Release@CB3BootMemoryCardPage@@UAEXXZ",
+"?Release@CB3AutoSavePage@@UAEXXZ"
+],
+[
+"?Release@CB3BootMemoryCardPage@@UAEXXZ",
+"?Release@CB3MyBurnoutProfileLoadPage@@UAEXXZ"
+],
+[
+"?Release@CB3BootMemoryCardPage@@UAEXXZ",
+"?Release@CB3MyBurnoutProfileSavePage@@UAEXXZ"
+],
+[
+"?Update@CB3RaceResultsPage@@UAEXXZ",
+"?Update@CB3RoadRageResultsPage@@UAEXXZ"
+],
+[
+"?ReplaceRow@CB3RoadRageResultsPage@@UAEXH@Z",
+"?ReplaceRow@CB3CrashResultsPage@@UAEXH@Z"
+],
+[
+"?ReplaceRow@CB3RoadRageResultsPage@@UAEXH@Z",
+"?ReplaceRow@CB3RaceResultsPage@@UAEXH@Z"
+],
+[
+"?ShowMenuTwo@CB3SingleEventGameOptionsPage@@QAEXG@Z",
+"?ShowMenuMode2@CB3SingleEventGameOptionsPage@@QAEXG@Z"
+],
+[
+"?Update@CWaitForButtonPage@@UAEXXZ",
+"?Update@CB3AwardPresentationPage@@UAEXXZ"
+],
+[
+"?PollJoinMessage@CB3OnlineBuddiesMenuPage@@QAEXXZ",
+"?PollFriendRequestMessage@CB3OnlineBuddiesMenuPage@@QAEXXZ"
+],
+[
+"?Update@CB3OnlineCrashResultsPage@@UAEXXZ",
+"?Update@CB3CrashResultsPage@@UAEXXZ"
+],
+[
+"?Release@CB3OnlineLobbyPage@@UAEXXZ",
+"?Release@CB3OnlineOpenLobbyPage@@UAEXXZ"
+],
+[
+"?FreeBuffers@CB3OnlineLoginToLobbyPage@@QAEXXZ",
+"?Release@CB3OnlineLoginToLobbyPage@@UAEXXZ"
+],
+[
+"?DoRelease@CB3MessageBoxComponent@@QAEXXZ",
+"?Release@CB3MessageBoxComponent@@UAEXXZ"
+],
+[
+"?DoRelease@CB3ScrollVSelectComponent@@QAEXXZ",
+"?Release@CB3ScrollVSelectComponent@@UAEXXZ"
+],
+[
+"?DoRelease@CB3TableComponent@@QAEXXZ",
+"?Release@CB3TableComponent@@UAEXXZ"
+],
+[
+"?PlayerListChangedCallback@@YA_NPAXPAUCNetSession@@@Z",
+"?NetSessionLobbyCallbackA@@YAXPAX@Z"
+],
+[
+"?NotifyLobbyEvent@@YA_NHPAUCNetSession@@@Z",
+"?NetSessionLobbyCallbackB@@YAXPAX@Z"
+],
+[
+"?ReleaseCrashed@CB3TrafficPhysics@@QAEXXZ",
+"?EndGame@CLobbyClient@@UAEHXZ"
+],
+[
+"?Construct@CCameraBase@@UAEXXZ",
+"?Release@CB3AwardPresentationPage@@UAEXXZ"
+],
+[
+"?AIAcosf@@YAMM@Z",
+"_acosf"
+],
+[
+"?EmptyConstructor@SVehicleFlags@@QAEPAU1@XZ",
+"??0CVec2@@QAE@XZ"
+],
+[
+"?EmptyConstructor@SVehicleFlags@@QAEPAU1@XZ",
+"??0CVec4@@QAE@XZ"
+],
+[
+"?EmptyConstructor@SVehicleFlags@@QAEPAU1@XZ",
+"??0SBtVertex@@QAE@XZ"
+],
+[
+"?EmptyConstructor@SVehicleFlags@@QAEPAU1@XZ",
+"??0SEntRec20@@QAE@XZ"
+],
+[
+"?EmptyConstructor@SVehicleFlags@@QAEPAU1@XZ",
+"??0SEntRec40@@QAE@XZ"
+],
+[
+"?EmptyConstructor@SVehicleFlags@@QAEPAU1@XZ",
+"??0SEntRecC0@@QAE@XZ"
+],
+[
+"?DvdFTell@@YAJPAX@Z",
+"_LobbyListTotal"
+],
+[
+"?DvdFTell@@YAJPAX@Z",
+"_LobbyRequestGetId"
+],
+[
+"?Alloc@CFeTexDict@@QAEPAUCFeSpriteDef@@HH@Z",
+"?AllocNode@CTexDictNodes@@QAEPAUCFeSpriteDef@@HH@Z"
+]
+],
+"icf": {
+".text": [
+[
+35,
+1
+],
+[
+43,
+4096
+],
+[
+57,
+48
+]
+],
+"XONLINE": [
+[
+34,
+1
+],
+[
+26,
+8
+],
+[
+54,
+26
+]
+],
+"XNET": [
+[
+7,
+1
+],
+[
+4,
+96
+],
+[
+44,
+512
+]
+]
+},
+"pad": 0,
+"tie_pads": "35@app/feloadtask,45@game/eventrecords"
+}

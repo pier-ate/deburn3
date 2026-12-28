@@ -113,8 +113,8 @@ Write for someone who knows C++ but not this game and not how it was matched.
 |---|---|---|
 | only comments | `python tools/commentcheck.py` | 0 with other code or annotations |
 | code in one file | `python tools/progress.py --no-map <file>` | every function still matches |
-| names, types, anything shared | `python tools/progress.py`, then `python tools/ltcgfull.py` | nothing lost |
-| anything, at the end of a round | the final link ([research/final-link.md](research/final-link.md)) | the original's SHA-1 |
+| names, types, anything shared | `python tools/progress.py --no-map`, then `python tools/datacheck.py --report` | nothing lost |
+| anything, after a few rounds | `python -X utf8 tools/fullbuild.py NAME` ([research/final-link.md](research/final-link.md)) | `PROVEN`: the original's SHA-1 |
 
 `python tools/qualitymap.py` draws the picture above; `--show <file>` lists what it found in a file, `--against <commit>` tells whether a change made it
 worse. It only searches text: blue means that nothing was found, not that the file reads well.

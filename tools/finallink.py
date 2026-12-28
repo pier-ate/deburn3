@@ -977,9 +977,33 @@ def build_xbe(x, out):
     return r
 
 
+def read_steers(path):
+    """What an earlier link of ours found out, as a first guess for this one (--steers), or {}:
+    late    {name: how it was resolved} of the names that only the second pass reports as unresolved;
+    bad     names whose first answer did not work;
+    folded  [function, second name of the same code] pairs for the /ORDER file;
+    icf     {section: [[number, size], ..]} of unreferenced COMDATs that make the linker keep the game's copy of equal functions;
+    pad     bytes behind .text.
+    A guess only saves links: every step still checks its result and does the old work when the guess does not hold."""
+    if not path or not os.path.exists(path):
+        return {}
+    with open(path, encoding="utf-8") as f:
+        return json.load(f)
+
+
+def order_with_twins(order, folded):
+    """the /ORDER names with the second names of folded functions right behind the function's own"""
+    twins = {}
+    for s, t in folded:
+        twins.setdefault(s, []).append(t)
+    return [n for s in order for n in [s, *twins.get(s, [])]]
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--jobs", type=int, default=os.cpu_count() or 4)
+    ap.add_argument("--steers", metavar="FILE", help="start from what an earlier link found out (read_steers); saves two or three of the links and the search "
+                                                     "for the right copies of equal functions. What this link found is in OUT/steers.json")
     ap.add_argument("--relink", action="store_true")
     ap.add_argument("--no-order", action="store_true")
     ap.add_argument("--passes", type=int, default=4)
@@ -1239,8 +1263,11 @@ def main():
     for va, _ in gfuncs:
         order.append(src_va[va] if va in src_va else f"_f_{va:08x}")
     orderf = os.path.join(OUT, "order.txt")
+    steers = read_steers(a.steers)
+    in_order = set(order)
+    ordered = order_with_twins(order, [(s, t) for s, t in steers.get("folded", []) if t not in in_order])      # as written to the file
     with open(orderf, "w") as f:
-        f.write("\n".join(order_name(s) for s in order) + "\n")
+        f.write("\n".join(order_name(s) for s in ordered) + "\n")
     # (p6x) /OPT:ICF as a switch of its own: it also folds equal read-only data COMDATs, the one /OPT:REF implies only
     # functions. The game has one copy of the inverse DCT's constants (0x2D46E0), XMV was 0x88 bytes too long without it
     extra_args = multi + ["/OPT:ICF"] + ([] if a.no_order else [f"/ORDER:@{orderf}"]) + \
@@ -1307,8 +1334,29 @@ def main():
             for n, va in q["names"].items():
                 if not n.startswith(("??_C@", "__real@")) and len(libs.pl.defs[n]) == 1 and blobs.region_of(va):
                     qfe_names[n] = seen[va] = va
-    aliases, traps, zeros, why, bad = {}, {}, {}, {}, set()
+    def pad_obj(size, comdats):
+        """textpad.obj: `size` int3 bytes behind all of .text, and unreferenced COMDATs {section: [(number, size), ..]} (steers only, LIBRARY_PADS)"""
+        pc = Coff()
+        pc.section(".text$ya", b"\xcc" * size, Coff.CODE & ~0x00F00000 | Coff.align_flag(16))
+        for g, spec in comdats.items():
+            flags, i = Coff.CODE if g == ".text" else Coff.CODE & ~0x00F00000 | Coff.align_flag(1), 0
+            for n, bytes_ in spec:
+                for _ in range(n):
+                    pc.symbol(f"_icfpad_{g.strip('.')}_{i}", pc.section(g, b"\xc3" * bytes_, flags, comdat=2), 0)
+                    i += 1
+        p = os.path.join(OUT, "textpad.obj")
+        pc.write(p)
+        return p
+    aliases, traps, zeros, why, bad = {}, {}, {}, {}, set(steers.get("bad", []))
     library_uses = libs.game_targets() if a.own_data and libs else {}
+    # (--steers) the names the second pass would report, asked for at once; one that is resolved in another way than last time (it has been renamed or
+    # is gone) waits until the linker names it. With them that pass may be the last, so it gets the pads of the earlier link too
+    guess = {s: how for s, how in steers.get("late", {}).items() if s not in unres}
+    first_unres, late = set(unres), set()
+    unres = unres | set(guess)
+    icf_pads = {g: [tuple(q) for q in spec] for g, spec in steers["icf"].items()} if steers.get("icf") else dict(LIBRARY_PADS)
+    pad = steers.get("pad", 0) if a.own_data and libs else 0
+    guessed = [pad_obj(pad, icf_pads)] if steers and a.own_data and libs else []
     rc = None
     for p in range(2, a.passes + 2):
         extra = set()
@@ -1345,6 +1393,8 @@ def main():
                         target, va, how = t, use, "library-use"
                 elif how == "trap" and va in src_va and compiler_helper(s, src_va[va]) and s not in bad:            # (q29x)
                     target, how = src_va[va], "src-other-name"
+            if p == 2 and s in guess and guess[s] != (how if target or how == "trap" else "zero"):
+                continue
             if target:
                 aliases[s], why[s] = target, how
                 if target.startswith(("_f_", "_d_")):
@@ -1405,28 +1455,17 @@ def main():
             run = [o for b in ("rdata", "data", "bss") for o in rest if os.path.basename(o) == b + ".obj"]
             game_objs = run + game_objs
             rest = [o for o in rest if o not in run]
-        rc, log, unres, dups, ok = mvplink.link(first + game_objs + rest + init + sup + [stub], link_aliases, False,
+        rc, log, unres, dups, ok = mvplink.link(first + game_objs + rest + init + sup + [stub] + guessed, link_aliases, False,
                                                 f"pass{p}",
                                                 extra_args)
+        late |= unres - first_unres
         print(f"pass {p}: rc={rc} unresolved={len(unres)} duplicates={len(dups)} aliases={len(aliases)} "
               f"traps={len(traps)} zero-data={len(zeros)} image={'yes' if ok else 'no'}", flush=True)
         if (ok and rc == 0 and not unres) or p == a.passes + 1:
             break
-    def pad_obj(size, comdats):
-        """textpad.obj: `size` int3 bytes behind all of .text, and unreferenced COMDATs {section: [(number, size), ..]} (steers only, LIBRARY_PADS)"""
-        pc = Coff()
-        pc.section(".text$ya", b"\xcc" * size, Coff.CODE & ~0x00F00000 | Coff.align_flag(16))
-        for g, spec in comdats.items():
-            flags, i = Coff.CODE if g == ".text" else Coff.CODE & ~0x00F00000 | Coff.align_flag(1), 0
-            for n, bytes_ in spec:
-                for _ in range(n):
-                    pc.symbol(f"_icfpad_{g.strip('.')}_{i}", pc.section(g, b"\xc3" * bytes_, flags, comdat=2), 0)
-                    i += 1
-        p = os.path.join(OUT, "textpad.obj")
-        pc.write(p)
-        return p
+    last_link = f"link_pass{p}.rsp"
     # (q29x) with the last known numbers from the first complete link on: where they still hold, no list and no further link is needed
-    textpad = [pad_obj(0, LIBRARY_PADS)] if a.own_data and libs else []
+    textpad = [pad_obj(pad, icf_pads)] if a.own_data and libs else []
     folded = []
     if ok and rc == 0 and not a.no_order:
         # (p2x) identical-code folding may keep the copy /ORDER does not name (a second name of the same function:
@@ -1441,6 +1480,7 @@ def main():
             names += [s] + twins
             inorder |= set(twins)
             folded += [(s, t) for t in twins]
+        gone = []
         if a.fill_missing:
             # (p6x) int3 bytes in the place of each game function the link did not emit, so that what follows keeps its
             # address. Plain bytes and not the original's code: a blob's calls would pin its callees' conventions
@@ -1456,18 +1496,20 @@ def main():
             sup.append(os.path.join(OUT, "fillers.obj"))
             fc.write(sup[-1])
             print(f"fillers: {len(gone)} functions the link did not emit: {' '.join(hex(v) for v in gone)}", flush=True)
-        if folded or a.fill_missing:
+        if guessed and names == ordered and not gone:
+            print(f"order: the earlier link's {len(folded)} second names of folded functions still hold", flush=True)
+        elif folded or a.fill_missing:
+            last_link = "link_folded.rsp"
             with open(orderf, "w") as f:
                 f.write("\n".join(order_name(s) for s in names) + "\n")
             rc, log, unres, dups, ok = mvplink.link(first + game_objs + rest + init + sup + [stub] + textpad, link_aliases,
                                                     False, "folded", extra_args)
             print(f"order: {len(folded)} second names of folded functions added; rc={rc}", flush=True)
-    pad = 0
     if (a.data_at_orig or a.own_data) and ok and rc == 0:
         # pad .text (a .text$ya group: after every .text contribution, before the initialiser bodies) until the
         # .rdata section, i.e. the thunk table and the data run behind it, starts at the original's VA
         rd_orig = next(s["va"] for s in x.sections if s["name"] == ".rdata")
-        icf_pads, icf_tries = dict(LIBRARY_PADS) if a.own_data else {}, [1, 2, 3, 4, 6, 9, 14, 23]         # (q25x)
+        icf_pads, icf_tries = icf_pads if a.own_data else {}, [1, 2, 3, 4, 6, 9, 14, 23]         # (q25x)
         icf_open = bool(libs and libs.ea_objs)
 
         def icf_wrong():
@@ -1483,7 +1525,7 @@ def main():
             """(q27x) the COMDATs with which the linker's sort keeps the copies the game has, from the lists of the link itself (4 minutes)"""
             import earaw
             import linkicf
-            res = linkicf.lists(os.path.join(OUT, "link_folded.rsp" if folded or a.fill_missing else f"link_pass{p}.rsp"), os.path.join(OUT, "icf.exe"),
+            res = linkicf.lists(os.path.join(OUT, last_link), os.path.join(OUT, "icf.exe"),
                                 ["/nologo", "/MACHINE:I386", "/SUBSYSTEM:XBOX", "/NODEFAULTLIB", *mvplink.ENTRY, "/LTCG", "/OPT:REF", "/FIXED:NO", *extra_args])
             linkicf.write_lists(res, os.path.join(OUT, "icf.tsv"))
             obj = next(o for o in libs.ea_objs if os.path.basename(o) == "buddyapi.obj")
@@ -1544,6 +1586,12 @@ def main():
             runs = code_elsewhere(OUT, x, {**(libs.names if libs else {}), **src_va})
             print(f"code at another place than the game's: {sum(r[3] for r in runs)} names in {len(runs)} runs of two or more" +
                   "".join(f"; {a:#x}-{b:#x} {d:+#x} ({n})" for a, b, d, n in runs[:12]), flush=True)
+    if ok and rc == 0:
+        found = {s: "trap" if s in traps else "zero" if s in zeros else why.get(s) for s in sorted(late | set(guess))}
+        with open(os.path.join(OUT, "steers.json"), "w", encoding="utf-8", newline="\n") as f:
+            json.dump(dict(late={s: how for s, how in found.items() if how}, bad=sorted(bad), folded=folded,
+                           icf=icf_pads, pad=pad), f, indent=0)
+            f.write("\n")
     redir = None
     if a.own_data and ok and rc == 0:           # (q26x) our data at the game's addresses, no second copy in the image
         import finaldata
