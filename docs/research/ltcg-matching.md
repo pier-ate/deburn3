@@ -10,10 +10,10 @@ case in `research/phase1/harness/` that demonstrates it.
 This doc is split by era (`tools/docsplit.py`, esc650) so that no file passes the merge gate's 1 MB limit. The oldest sections live in the part files listed below, unchanged; the newest follow this index, and **new sections are appended at the end of this file** as before. A citation `ltcg-matching.md "<name>"` names a section heading: search the table for it and open the listed file. Re-run `python tools/docsplit.py` after adding sections to refresh the table (it also archives the oldest sections into a new part once this file grows too big); `--check` verifies the split.
 
 - [ltcg-matching-1.md](ltcg-matching-1.md): the early notes (before esc numbering), then esc2 to esc145, dated headings 2026-10-07 .. 2026-10-15; 150 sections, 436 KB
-- [ltcg-matching-2.md](ltcg-matching-2.md): esc146 to esc399, dated headings 2026-11-02 .. 2026-11-04; 128 sections, 433 KB
-- [ltcg-matching-3.md](ltcg-matching-3.md): esc400 to esc532, dated headings 2026-11-04 .. 2026-11-06; 132 sections, 431 KB
-- [ltcg-matching-4.md](ltcg-matching-4.md): esc533 to esc688, dated headings 2026-11-06 .. 2026-11-17; 134 sections, 400 KB
-- this file: esc689 to esc698, dated headings 2026-11-17 .. 2026-12-26; 114 sections, 327 KB
+- [ltcg-matching-2.md](ltcg-matching-2.md): esc146 to esc399, dated headings 2026-11-02 .. 2026-11-04; 128 sections, 434 KB
+- [ltcg-matching-3.md](ltcg-matching-3.md): esc400 to esc532, dated headings 2026-11-04 .. 2026-11-06; 132 sections, 432 KB
+- [ltcg-matching-4.md](ltcg-matching-4.md): esc533 to esc688, dated headings 2026-11-06 .. 2026-11-17; 134 sections, 401 KB
+- this file: esc689 to esc698, dated headings 2026-11-17 .. 2026-12-28; 115 sections, 328 KB
 
 | # | Section | File |
 |---|---|---|
@@ -675,6 +675,7 @@ This doc is split by era (`tools/docsplit.py`, esc650) so that no file passes th
 | 656 | q17x: wrong objects behind masked MATCHes, and forms that keep a function when an object is corrected (2026-12-26) | this file |
 | 657 | q19x: what decides where a constant is loaded: value, memory or another file's copy (2026-12-26) | this file |
 | 658 | q23x: what a load-order tie depends on, and how to settle all of them in one run (2026-12-26) | this file |
+| 659 | i56: a load that moves only in the whole-program link, found with links of 74 files (2026-12-28) | this file |
 
 <!-- docsplit:index-end -->
 
@@ -3831,4 +3832,17 @@ Settles q19x 7, on top of "k2x". The 12 ties of `config/ties.csv` in the links l
    five audio functions (0x152ED0 0x153310 0x155900 0x155C00 0x16D00) hang on the walk order of a call cycle ("g9"), which the split of a file had turned. A tie that is wrong has the same small score in every link, and a pad
    turns it in the harness too (`tools/padscan.py`).
 7. A new tie: a row in `config/ties.csv` (address, part of the decorated name, no rule). `tiepads.py learn 0xVA` makes the 64 harness links; without a rule the tool uses all pairs that explain them and every link traced so far.
+
+## i56: a load that moves only in the whole-program link, found with links of 74 files (2026-12-28)
+
+0x185360 FxRacerEffects matched in link i54own and in the harness, but links i55 and i56 had `movaps xmm4,[esp+0x90]` two instructions early (in front of `xorps xmm3,xmm3`).
+
+1. **It is not a symbol-order tie:** the function matches at all 64 pads of the harness.
+2. **A small link shows it.** corona.cpp with all of render/ and vehicle/ (74 objects) has the early load; with render/ or vehicle/ alone it has not. Such a link has other differences of its own (score 17 when
+   right, 23 when wrong), so look for the one row, not for score 0. Compile and link take 6 s, so all 44 commits between the good and the bad link could be tried: 607a0ee6f brought it in, with its corona.cpp alone.
+3. **The cause:** that commit removed the function's `char *f = (char *)fx;` and wrote `fx->m_frameTime` and `fx->scrapeMgr` for the two reads through `f`. With the function's old text the load is right. No single
+   edit of the 66 in the file brings it back.
+4. **The form:** a typed copy, `CB3EffectsManager *effects = fx;`, used for both reads. For only one of them the load stays wrong. Why the copy of a parameter matters here is not known; the harness matches either way.
+
+So: raw-pointer copies of a parameter may be load-bearing in the whole-program link even when the harness does not show it. Keep the copy and give it the type.
 

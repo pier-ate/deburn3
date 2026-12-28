@@ -2747,6 +2747,9 @@ void __stdcall FxRacerEffects(CCueCar *carArg, CB3EffectsManager *fx, bool playe
 {
     static float g_fxSkidStep = 1.0f;           // 0x0041A528 (.data): max distance between skid points
     static float g_fxRumbleRoll = 20.0f;        // 0x0041A524
+    // ONLY-MATCHING: a copy of fx, for the frame time and the scrape manager below. With fx itself a load moves in the whole-program
+    // link; the function compiled on its own matches either way.
+    CB3EffectsManager *effects = fx;
     SCarBody *car = (SCarBody *)carArg;
     SFxTrailFx *tf = (SFxTrailFx *)fx;
     CVec4 A;
@@ -2769,7 +2772,7 @@ void __stdcall FxRacerEffects(CCueCar *carArg, CB3EffectsManager *fx, bool playe
         else
             count = (int)((t - krSteamNear) * 0.00075129536f);
     }
-    float sv = fx->m_frameTime * car->vel.w;
+    float sv = effects->m_frameTime * car->vel.w;
     SFxPoints pts;
     FxPoints180650(car->def->light, &pts);
     {
@@ -2789,7 +2792,7 @@ void __stdcall FxRacerEffects(CCueCar *carArg, CB3EffectsManager *fx, bool playe
             CVec4 *skid = (CVec4 *)car->scrapeEmitter;
             CVec4 d = Vec4Sub(P, *skid);
             if (g_fxSkidStep * g_fxSkidStep > d.Dot(d))
-                FxScrapeAddPoint((CScrapeEmitter *)skid, (CScrapeMgr *)fx->scrapeMgr, P, U, 0, 0);
+                FxScrapeAddPoint((CScrapeEmitter *)skid, (CScrapeMgr *)effects->scrapeMgr, P, U, 0, 0);
             *skid = P;
         }
     }
