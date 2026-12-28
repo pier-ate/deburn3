@@ -3234,9 +3234,11 @@ static __forceinline void SatNavResolveCue()
 }
 
 // FUNCTION: 0x000de220 ?UpdateIntro@CB3SatNavComponent@@QAEXM@Z
-// Per-frame intro animation of the picker: advances the clocks, blanks the sprites, then by phase (+0x21C, 0..11,
-// past it the end) zooms the backdrop images in and fades them, cueing the sounds, and moves to the next phase when the
-// clock passes its time. The names of the zoom factors and the early returns of cases 1, 5 and 7 must stay.
+// The map's intro, a flight down to the region, one frame of it: every sprite is made invisible, then the phase shows its
+// own and goes to the next at its time. m_introPhase: 0, 1, 3 the first picture (m_introFront[0]) fades in and is zoomed into;
+// 4 the second fades in over it; 5, 7 it is zoomed into; 9 the two pictures behind (m_introBack), the second fading in; 10 the
+// six map tiles fade in; 11 the cursor lines come in; 12 the end. Phases 2, 6 and 8 are left out: 1, 5 and 7 jump over them.
+// The names of the zoom factors and the early returns of cases 1, 5 and 7 must stay.
 void CB3SatNavComponent::UpdateIntro(float t)
 {
     m_stateTime = t + m_stateTime;

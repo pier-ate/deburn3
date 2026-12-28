@@ -666,7 +666,10 @@ static __forceinline void BrowseTextBoxParams()
 }
 
 // FUNCTION: 0x0009d580 ?Update@CB3OnlineJoinGamePage@@
-// Per-frame update of the online game list screen (vtable slot 0). Only runs in front-end phase 5.
+// Per-frame update of the online game list screen (vtable slot 0). Only runs in front-end phase 5 (the screen is up and no
+// fade is running). By m_state: the list with its cursor; waiting to be let into the chosen game; moving to a room of
+// the lobby first, then joining; no games found; an error message; the keyboard for a game's password.
+// GetLobbyStatus: 0 busy, 1 failed, 2 done.
 // The locals `request` and `name` must be declared at the top.
 void CB3OnlineJoinGamePage::Update()
 {

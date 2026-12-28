@@ -328,6 +328,7 @@ void CAwardTracker::Credit(CScoreCombo *combo, CRacer *victim, unsigned char fla
         points = g_aftertouchTakedownPoints;
         combo->Post(msg, points, 3, true);
     } else {
+        // Signature takedowns (1500 points): at certain places of a track, or into certain cars of the traffic. One player only.
         bool special = false;
         if (this) {
             if (m_byRacer) {
@@ -409,6 +410,7 @@ void CAwardTracker::Credit(CScoreCombo *combo, CRacer *victim, unsigned char fla
         } else {
             combo->m_racer->progress.numStandard++;
         }
+        // More takedowns within the short time (double takedown ...) and within the long one (spree) add points.
         float &quick = combo->m_doubleEnd;
         if (quick > now || quick == -1.0f) {
             int n = ++combo->m_doubleCount;

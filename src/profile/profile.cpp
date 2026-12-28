@@ -796,8 +796,8 @@ void LockEverything(SProfileRecord *record)
 
 // ---- what ApplyProfile unlocks ----
 
-// An entry of a vehicle-db class (0x40 bytes) as the unlock passes see it. Its info names either an
-// event (FindEvent) or a vehicle (g_crashEventIds); info's own first id is the track variant.
+// An entry of the event database (0x40 bytes) as the unlock passes see it. Its info names either a
+// race (FindEvent) or a crash junction (g_crashEventIds); info's own first id is the track variant.
 struct SUnlockEntry
 {
     char          pad00[0x1C];
@@ -820,9 +820,11 @@ static inline int VehicleSlot(CgsID id)
     return -1;
 }
 // FUNCTION: 0x0001c340
+// Which races (m_eventUnlocked) and crash junctions (m_crashUnlocked) a profile has unlocked, from the rules of the event
+// database's entries (SUnlockEntry::flags above). g_vehicleDb and its CVehicle... types are the database of events, not of
+// cars. The first pass handles the races, the second the crash junctions by the same rules. A later rule overwrites an
+// earlier one.
 // Must stay: one set of variables for both passes, and the arrays cleared by loops.
-// Which events (g_calculatedData.m_eventUnlocked) and vehicles (g_calculatedData.m_crashUnlocked) a record has unlocked, from the
-// unlock rules of the vehicle database's entries.
 void __stdcall EvaluateChallengeUnlocking(SProfileRecord *r)
 {
     unsigned flags;
@@ -1411,8 +1413,9 @@ static __forceinline void CountLevel(int region, int kind, int level)
 }
 
 // FUNCTION: 0x0001d4c0
-// Counts the medals of the races and of the crash events per region, and sets the flags of the special events. `e->info` must
-// be read anew at each use.
+// Counts the medals of the races and of the crash events per region, and sets the flags of the special events. m_medals has a
+// row per region (US, Europe, Asia) and one for all; m_medalsByKind two per region, races and crash events. `total` counts the
+// events there are, unlocked or not (in the row for all: those with a medal). `e->info` must be read anew at each use.
 void __stdcall EvaluateMedals(SProfileRecord *r)
 {
     CB3ProfileCalculatedData &s = g_calculatedData;
