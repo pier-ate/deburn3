@@ -198,7 +198,7 @@ static void *StreamSourceGetBuffer(RwaObject *object, void *data)
             buffer->position->segment.index =
                 ((RwUInt32)entry->segment - (RwUInt32)file->header->segments) / sizeof(RwaStreamSegment);
             buffer->position->offset.samples = RwaFileStreamGetOffset(file, entry, 0);
-            if (!file->cuesLeft && !(file->flags & rwaFILESTREAMFLAGLOOPED)) {
+            if (!file->segmentBuffersLeft && !(file->flags & rwaFILESTREAMFLAGLOOPED)) {
                 /* the last one, and it need not be full */
                 RwaSubstream *substream = file->header->substreams;
                 RwUInt32      numSamples = RwaWaveGetSamplesFromBytes(substream->format, substream->format->dataSize);

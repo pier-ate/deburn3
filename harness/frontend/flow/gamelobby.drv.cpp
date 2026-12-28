@@ -321,12 +321,12 @@ void FormatWithText(const CUtf8Text &name, UTF16 *dst, const UTF16 *fmt)
     g_e6[3] = (void *)name.text;
     g_clob();
 }
-// 0x1BDA40 CBuddyClient::SetLogin: user=EAX, this=ECX, password and locale on the stack (ret 8).
+// 0x1BDA40 CBuddyClient::SetStatusTexts: user=EAX, this=ECX, password and locale on the stack (ret 8).
 struct CPin6D { void Touch(); };
 void CPin6D::Touch() { g_s6[22] = (int)this; g_clob(); }
 typedef void (CPin6D::*PFN_Touch6D)();
 PFN_Touch6D volatile g_pinTouch6D = &CPin6D::Touch;
-void CBuddyClient::SetLogin(const char *user, const char *password, const char *locale)
+void CBuddyClient::SetStatusTexts(const char *user, const char *password, const char *locale)
 {
     CONV_STACK(password);
     CONV_STACK(locale);
@@ -335,11 +335,11 @@ void CBuddyClient::SetLogin(const char *user, const char *password, const char *
     g_s6[0] = (int)password + (int)locale;
 }
 // EA's non-LTCG buddy API (cdecl, pointer arguments escape).
-extern "C" void BuddyApiLogin(BuddyApiRefT *ref, const char *password, const char *locale)
+extern "C" void BuddyApiPresenceDiff(BuddyApiRefT *ref, const char *password, const char *locale)
 { g_e6[4] = ref; g_e6[5] = (void *)password; g_e6[6] = (void *)locale; g_clob(); }
 extern "C" void BuddyApiPresence(BuddyApiRefT *ref, int state, int info, void *user, int flags)
 { g_e6[4] = ref; g_e6[7] = user; g_s6[1] = state + info + flags; g_clob(); }
-PIN_FUNC(BuddyApiLogin);
+PIN_FUNC(BuddyApiPresenceDiff);
 PIN_FUNC(BuddyApiPresence);
 // esc312: re-escaped g_feFade.m_screen (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
 void *volatile g_escape6D[] = { &g_sfx, &g_textBank, &g_feFade, &g_feFade, &g_inLobbyGame, g_buddyClientStorage, &g_feFade.m_screen };

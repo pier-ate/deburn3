@@ -22,12 +22,12 @@ void DirtyMemFree(void *pMem);                                      // 0x1B9050
 int NetConnStatus(unsigned int uSelect, void *pBuf, int iBufSize);  // 0x2155A0
 int BuddyClientSendRaw(BuddyClientT *pClient, int iTag, const char *pRec, BuddyReqReplyT pReply, void *pArg, int iSeconds);   // 0x21D780
 // the Xbox friends hook (BuddyXboxHookT)
-void BuddyClientFn21E590(struct BuddyXboxT *pX, const char *pName, int iFlag, unsigned int uState, unsigned int uTitle, void *pUser);   // 0x21E590
+void BuddyClientXboxAccepted(struct BuddyXboxT *pX, const char *pName, int iFlag, unsigned int uState, unsigned int uTitle, void *pUser);   // 0x21E590
 int BuddyLookupResolve(BuddyLookupT *pLookup);                             // 0x220FC0 (BuddyLookupT handler A)
 int __stdcall CrtWaitForSingleObject(int hObject, unsigned int uMs);        // 0x1D1608 (XAPI)
 int __stdcall XnetCreateEvent(void);                                            // 0x3398C9 (event create)
 int __stdcall XNetDnsLookup(const char *pName, int iEvent, void **ppHandle);  // 0x3392D6 (name lookup start)
-void BuddyClientFn220830(void *pArg);                               // 0x220830 (idle callback: EaCallbackAdd)
+void SocketIdleCallback(void *pArg);                               // 0x220830 (idle callback: EaCallbackAdd)
 
 // XDK network calls (stdcall, in the XNET section)
 int __stdcall XnetSocket(int iFamily, int iType, int iProto);               // 0x339339
@@ -74,12 +74,12 @@ const char *g_apBuddyStateName[9] =                                         // 0
     "idle", "connecting", "name lookup fail", "server timeout", "misc connection fail", "online", "disconnected",
     "reconnect wait", ""
 };
-// The letters of the Xbox Live actions (BuddyXboxSetCb for friends, BuddyXboxCommand for game invites). By answer: accept,
+// The letters of the Xbox Live actions (BuddyXboxFriendAction for friends, BuddyXboxGameAction for game invites). By answer: accept,
 // reject, take back, block, remove
 static int s_aReplyModes[5] = { 'E', 'J', 'V', 'B', 'R' };                  // 0x3C5E9C
-int g_iBuddyMode0 = 'I';                            // 0x3C5EB0 ask to be a friend / invite to the game
-int g_iBuddyModeM = 'M';                            // 0x3C5EB4 mute
-int g_iBuddyMode2 = 'N';                            // 0x3C5EB8 join the friend's game
+int g_iBuddyActionAsk = 'I';                            // 0x3C5EB0 ask to be a friend / invite to the game
+int g_iBuddyActionMute = 'M';                            // 0x3C5EB4 mute
+int g_iBuddyActionJoin = 'N';                            // 0x3C5EB8 join the friend's game
 static char s_aHexDigits[16] = { '0', '1', '2', '3', '4', '5', '6', '7', '8', '9', 'a', 'b', 'c', 'd', 'e', 'f' };    // 0x3C5EBC, no NUL
 // These must be static, and all must have an initialiser, which keeps them in this order in memory.
 
@@ -106,7 +106,7 @@ static int g_iBuddyXdns = 0;                        // 0x41CFF0 the address ever
 
 // ---- the presence / roster handlers, the connect call and the update pump ----
 
-void BuddyClientFn21DB40(struct BuddyXboxT *pX, const char *pText, void *pUser);    // 0x21DB40 (BuddyXboxNotifyT)
+void BuddyClientSendMuteList(struct BuddyXboxT *pX, const char *pText, void *pUser);    // 0x21DB40 (BuddyXboxNotifyT)
 
 // The name of the first language of pLangs the product iKey lists, copied to pDst; returns its code, or 0.
 // Two copies: the game calls it for the client's own languages and expands it for the single code of a record.
@@ -179,18 +179,18 @@ void BuddyClientInitLists(BuddyClientT *pClient)
     }
 }
 
-// FUNCTION: 0x0021CA20 _BuddyClientDeviceId (the seed of the random reconnect delay: four characters of the login text at +0xA8, read as hex, else the clock)
-unsigned short BuddyClientDeviceId(BuddyClientT *pClient)
+// FUNCTION: 0x0021CA20 _BuddyClientRandomSeed (the seed of the random reconnect delay: four characters of the login text at +0xA8, read as hex, else the clock)
+unsigned short BuddyClientRandomSeed(BuddyClientT *pClient)
 {
     char aText[0x14];
     unsigned char aValue[0x11];
 
     memset(aValue, 0, 0x10);
     aValue[0x10] = 0;
-    if (pClient->aDevice != 0 && pClient->aDevice[0] != 0 && pClient->aDevice[0xF] != 0)
+    if (pClient->aLoginKey != 0 && pClient->aLoginKey[0] != 0 && pClient->aLoginKey[0xF] != 0)
     {
-        sprintf(aText, "$%c%c%c%c", pClient->aDevice[0xC], pClient->aDevice[0xD], pClient->aDevice[0xE],
-                pClient->aDevice[0xF]);
+        sprintf(aText, "$%c%c%c%c", pClient->aLoginKey[0xC], pClient->aLoginKey[0xD], pClient->aLoginKey[0xE],
+                pClient->aLoginKey[0xF]);
         TagFieldGetHex(aText, aValue, 0x11);
         return *(unsigned short *)aValue;
     }
@@ -296,7 +296,7 @@ static __inline BuddyRecT *BuddyClientFindRec(BuddyClientT *pClient, const char 
         pFound = EaTableFind(pClient->pTable, pName);
         if (pFound != 0)
         {
-            pRec = (BuddyRecT *)LobbyListFn_21C180(pClient->pList, (void **)pFound);
+            pRec = (BuddyRecT *)LobbyListRecord(pClient->pList, (void **)pFound);
         }
     }
     return pRec;
@@ -398,7 +398,7 @@ int BuddyClientParsePresence(BuddyClientT *pClient, BuddyEventT *pEv, BuddyRecT 
         pRec->aExtra[0] = 0;
     }
     TagFieldGetString(TagFieldFind(pEv->pRec, "STAT"), aStat, 0x100, "");
-    pRec->iMsg = TagFieldGetNumber(TagFieldFind(aStat, "EX"), 0);
+    pRec->iPresence = TagFieldGetNumber(TagFieldFind(aStat, "EX"), 0);
     pRec->uFlags &= ~0x1000;
     pRec->uFlags |= (TagFieldGetFlags(TagFieldFind(pEv->pRec, "ATTR"), 0) & 0x400) << 2;
     TagFieldGetString(pProd, pRec->aStatus, 0x50, "");
@@ -450,32 +450,32 @@ static void BuddyClientSendPresence(BuddyClientT *pClient)
     char aRec[0x200];
     unsigned char aDisk[8];
 
-    TagFieldSetNumber(pClient->aLocale, 0x100, "EX", pClient->iPresence);
+    TagFieldSetNumber(pClient->aPresDiff, 0x100, "EX", pClient->iPresence);
     if (pClient->iSku != 0)
     {
-        TagFieldSetToken(pClient->aLocale, 0x100, "P", pClient->iSku);
+        TagFieldSetToken(pClient->aPresDiff, 0x100, "P", pClient->iSku);
     }
     TagFieldCopyStr(aRec, 0x200, pClient->aText454);
-    if (pClient->aLocale[0] != 0)
+    if (pClient->aPresDiff[0] != 0)
     {
-        TagFieldSetString(aRec, 0x200, "STAT", pClient->aLocale);
+        TagFieldSetString(aRec, 0x200, "STAT", pClient->aPresDiff);
     }
-    if (pClient->aName[0] != 0)
+    if (pClient->aPresSame[0] != 0)
     {
-        TagFieldSetString(aRec, 0x200, "PROD", pClient->aName);
+        TagFieldSetString(aRec, 0x200, "PROD", pClient->aPresSame);
     }
-    if (pClient->aUnk3D4[0] != 0)
+    if (pClient->aPresExtra[0] != 0)
     {
-        TagFieldSetString(aRec, 0x200, "EXTR", pClient->aUnk3D4);
+        TagFieldSetString(aRec, 0x200, "EXTR", pClient->aPresExtra);
     }
     NetConnStatus('xkid', aDisk, 8);
     TagFieldSetHex(aRec, 0x200, "SESS", aDisk, 8);
-    if (pClient->iUnk4D4 != 0)
+    if (pClient->bPresJoin != 0)
     {
         TagFieldSetString(aRec, 0x200, "ATTR", "J");
     }
     ProtoAriesSend(pClient->pAries, 'PSET', 0, aRec, -1);
-    pClient->uUnk4DC = 0;
+    pClient->uPresDeadline = 0;
 }
 
 // FUNCTION: 0x0021D230 _BuddyClientSetState
@@ -576,7 +576,7 @@ static int BuddyClientRosterItem(BuddyClientT *pClient, BuddyEventT ev)
     }
     if (pNode != 0)
     {
-        pRec = (BuddyRecT *)LobbyListFn_21C180(pClient->pList, (void **)pNode);
+        pRec = (BuddyRecT *)LobbyListRecord(pClient->pList, (void **)pNode);
         if (pRec != 0)
         {
             if (uList != 0)
@@ -612,7 +612,7 @@ void BuddyClientOnPresence(BuddyClientT *pClient, BuddyEventT ev)
     {
         return;
     }
-    pRec = (BuddyRecT *)LobbyListFn_21C180(pClient->pList, (void **)pNode);
+    pRec = (BuddyRecT *)LobbyListRecord(pClient->pList, (void **)pNode);
     tOld = *pRec;
     if (BuddyClientParsePresence(pClient, &ev, pRec) == 1)
     {
@@ -624,7 +624,7 @@ void BuddyClientOnPresence(BuddyClientT *pClient, BuddyEventT ev)
     }
     if (memcmp(&tOld, pRec, 0x108) != 0)
     {
-        LobbyListSetMode(pClient->pList, 1);
+        LobbyListDirty(pClient->pList, 1);
         if (pClient->pChange != 0)
         {
             pClient->pChange(pClient, pRec, 'pget', iOld, pClient->pChangeUser);
@@ -689,10 +689,10 @@ int BuddyClientSendReply(BuddyClientT *pClient, const char *pUser, int iTag, con
     int iLen;
 
     aRec[0] = 0;
-    TagFieldSetString(aRec, 0xFA, "LRSC", pClient->aUnk6B0);
+    TagFieldSetString(aRec, 0xFA, "LRSC", pClient->aResourceHead);
     if (iTag == 'GRSP')
     {
-        TagFieldSetString(aRec, 0xFA, "RSRC", pClient->aBuf128);
+        TagFieldSetString(aRec, 0xFA, "RSRC", pClient->aResource);
     }
     TagFieldSetNumber(aRec, 0xFA, "ID", iId);
     TagFieldSetString(aRec, 0xFA, "USER", pUser);
@@ -727,7 +727,7 @@ BuddyRecT *BuddyClientAddRec(BuddyClientT *pClient, const BuddyRecT *pRec)
         }
         else
         {
-            pDst = (BuddyRecT *)LobbyListFn_21C180(pClient->pList, (void **)pFound);
+            pDst = (BuddyRecT *)LobbyListRecord(pClient->pList, (void **)pFound);
         }
         pDst->uFlags |= pRec->uFlags;
     }
@@ -744,13 +744,13 @@ unsigned int BuddyClientClearFlags(BuddyClientT *pClient, const char *pName, uns
     pFound = EaTableFind(pClient->pTable, pName);
     if (pFound != 0)
     {
-        pRec = (BuddyRecT *)LobbyListFn_21C180(pClient->pList, (void **)pFound);
+        pRec = (BuddyRecT *)LobbyListRecord(pClient->pList, (void **)pFound);
         uCleared = pRec->uFlags & uMask;
         pRec->uFlags ^= uCleared;
         if ((pRec->uFlags & 0x1C0204) == 0)
         {
             EaTableRemove(pClient->pTable, pName);
-            pClient->pRemoved(LobbyListRemove(pClient->pList, (void **)pFound));
+            pClient->pFree(LobbyListRemove(pClient->pList, (void **)pFound));
         }
     }
     return uCleared;
@@ -803,8 +803,8 @@ int BuddyClientApplyFlags(BuddyClientT *pClient, BuddyRecT *pRec, unsigned int u
     return iEvent;
 }
 
-// FUNCTION: 0x0021DB40 _BuddyClientFn21DB40 (the BuddyXbox notify callback: sends the server the ids of the users muted on Xbox Live, pText = "id,id,..", as 'MLST')
-void BuddyClientFn21DB40(struct BuddyXboxT *pX, const char *pText, void *pUser)
+// FUNCTION: 0x0021DB40 _BuddyClientSendMuteList (the BuddyXbox notify callback: sends the server the ids of the users muted on Xbox Live, pText = "id,id,..", as 'MLST')
+void BuddyClientSendMuteList(struct BuddyXboxT *pX, const char *pText, void *pUser)
 {
     BuddyClientT *pClient;
     int iLen;
@@ -815,14 +815,14 @@ void BuddyClientFn21DB40(struct BuddyXboxT *pX, const char *pText, void *pUser)
     {
         pClient = (BuddyClientT *)pUser;
         aRec[0] = 0;
-        TagFieldSetString(aRec, sizeof(aRec), "RSRC", pClient->aUnk6B0);
+        TagFieldSetString(aRec, sizeof(aRec), "RSRC", pClient->aResourceHead);
         TagFieldSetString(aRec, sizeof(aRec), "USER", pText);
         ProtoAriesSend(pClient->pAries, 'MLST', 0, aRec, -1);
     }
 }
 
-// FUNCTION: 0x0021DBD0 _BuddyClientAddReply (a handler: 'USER', one user found by the search of BuddyClientAdd, goes into the first free name slot; 0, or -1 if it is no answer to it)
-int BuddyClientAddReply(BuddyClientT *pClient, BuddyEventT ev)
+// FUNCTION: 0x0021DBD0 _BuddyClientUserFoundReply (a handler: 'USER', one user found by the search of BuddyClientFindUsers, goes into the first free name slot; 0, or -1 if it is no answer to it)
+int BuddyClientUserFoundReply(BuddyClientT *pClient, BuddyEventT ev)
 {
     char aText[0x64];
     char *pCut;
@@ -850,16 +850,16 @@ int BuddyClientAddReply(BuddyClientT *pClient, BuddyEventT ev)
         }
         for (i = 0; i <= 20; i++)
         {
-            if (pClient->aNames[i][0] == 0)
+            if (pClient->aFound[i][0] == 0)
             {
                 break;
             }
         }
         if (i < 20)
         {
-            strncpy(pClient->aNames[i], aText, 0x11);
+            strncpy(pClient->aFound[i], aText, 0x11);
             TagFieldGetString(TagFieldFind(ev.pRec, "RSRC"), aText, 0x64, "");
-            BuddyNameSplit(4, 0x10, aText, pClient->aNames[i] + 0x11, pClient->aNames[i] + 0x16);
+            BuddyNameSplit(4, 0x10, aText, pClient->aFound[i] + 0x11, pClient->aFound[i] + 0x16);
         }
     }
     return iResult;
@@ -881,26 +881,26 @@ BuddyClientT *BuddyClientCreate(void *(*pAlloc)(int), void (*pFree)(void *), con
     {
         memset(pClient, 0, 0xD6C);
         pClient->pAlloc = pAlloc;
-        pClient->pRemoved = pFree;
+        pClient->pFree = pFree;
         TagFieldCopyStr(pClient->aTitle530, 0x40, pProduct);
         TagFieldCopyStr(pClient->aVersion570, 0x40, pVersion);
         pClient->pAries = ProtoAriesCreate(0x8000);
         if (pClient->pAries != 0)
         {
-            ProtoAriesControl(pClient->pAries, 0);
+            ProtoAriesSecure(pClient->pAries, 0);
         }
         uFlags = pClient->uFlags8C0 | 0x100;
         pClient->iSeq = 0x64;
         pClient->uFlags8C0 = uFlags;
     }
-    pClient->pXbox = BuddyXboxNew(pClient->pAlloc, pClient->pRemoved);
+    pClient->pXbox = BuddyXboxNew(pClient->pAlloc, pClient->pFree);
     return pClient;
 }
 
-// FUNCTION: 0x0021DDD0 _BuddyClientGetBuf (the resource given to BuddyClientConnect, the game's "/XBL/BURNOUT-CONSOLE-2005")
-char *BuddyClientGetBuf(BuddyClientT *pClient)
+// FUNCTION: 0x0021DDD0 _BuddyClientResource (the resource given to BuddyClientConnect, the game's "/XBL/BURNOUT-CONSOLE-2005")
+char *BuddyClientResource(BuddyClientT *pClient)
 {
-    return pClient->aBuf128;
+    return pClient->aResource;
 }
 
 // FUNCTION: 0x0021DDE0 _BuddyClientSetDebug
@@ -911,7 +911,7 @@ void BuddyClientSetDebug(BuddyClientT *pClient, int iLevel, void *pCb)
 }
 
 // FUNCTION: 0x0021DE00 _BuddyClientSetProduct (title, sku, up to four two-letter language codes in one string, names may have dots, reconnect after a loss)
-int BuddyClientSetProduct(BuddyClientT *pClient, const char *pTitle, int iSku, const char *pLocale, int iAllowDots, int iUnk)
+int BuddyClientSetProduct(BuddyClientT *pClient, const char *pTitle, int iSku, const char *pLanguages, int iAllowDots, int bReconnect)
 {
     int i;
 
@@ -919,16 +919,16 @@ int BuddyClientSetProduct(BuddyClientT *pClient, const char *pTitle, int iSku, c
     pClient->iSku = iSku;
     for (i = 0; i < 4; i++)
     {
-        if (pLocale[i * 2] < 'a' || pLocale[i * 2 + 1] < 'a')
+        if (pLanguages[i * 2] < 'a' || pLanguages[i * 2 + 1] < 'a')
         {
             break;
         }
         pClient->aLang[i] = 0;
-        pClient->aLang[i] = (short)(pLocale[i * 2] << 8);
-        pClient->aLang[i] |= (short)pLocale[i * 2 + 1];
+        pClient->aLang[i] = (short)(pLanguages[i * 2] << 8);
+        pClient->aLang[i] |= (short)pLanguages[i * 2 + 1];
     }
     pClient->iLangs = i;
-    pClient->iUnk1A8 = iUnk;
+    pClient->bReconnect = bReconnect;
     pClient->iAllowDots = iAllowDots;
     return 0;
 }
@@ -944,7 +944,7 @@ void BuddyClientClear(BuddyClientT *pClient)
         pNode = EaTablePop(pClient->pTable);
         while (pNode != 0)
         {
-            pClient->pRemoved(LobbyListRemove(pClient->pList, (void **)pNode));
+            pClient->pFree(LobbyListRemove(pClient->pList, (void **)pNode));
             pNode = EaTablePop(pClient->pTable);
         }
         if (pClient->pRosterCb != 0)
@@ -975,25 +975,25 @@ struct LobbyListT *BuddyClientRosterOpen(BuddyClientT *pClient, BuddyClientEvent
         pClient->pRosterUser = pUser;
         BuddyClientInitLists(pClient);
         aRec[0] = 0;
-        TagFieldSetString(aRec, 0x100, "LRSC", pClient->aUnk6B0);
+        TagFieldSetString(aRec, 0x100, "LRSC", pClient->aResourceHead);
         TagFieldSetNumber(aRec, 0x100, "ID", 4);
         ProtoAriesSend(pClient->pAries, 'EPGT', 0, aRec, -1);
         pClient->iRosterDone = 0;
         aRec[0] = 0;
-        TagFieldSetString(aRec, 0x100, "LRSC", pClient->aUnk6B0);
+        TagFieldSetString(aRec, 0x100, "LRSC", pClient->aResourceHead);
         TagFieldSetString(aRec, 0x100, "LIST", "B");
         TagFieldSetString(aRec, 0x100, "PRES", "Y");
         TagFieldSetString(aRec, 0x100, "PEND", "Y");
         TagFieldSetNumber(aRec, 0x100, "ID", 1);
         ProtoAriesSend(pClient->pAries, 'RGET', 0, aRec, -1);
         aRec[0] = 0;
-        TagFieldSetString(aRec, 0x100, "LRSC", pClient->aUnk6B0);
+        TagFieldSetString(aRec, 0x100, "LRSC", pClient->aResourceHead);
         TagFieldSetString(aRec, 0x100, "LIST", "I");
         TagFieldSetString(aRec, 0x100, "PRES", "Y");
         TagFieldSetString(aRec, 0x100, "PEND", "Y");
         TagFieldSetNumber(aRec, 0x100, "ID", 2);
         ProtoAriesSend(pClient->pAries, 'RGET', 0, aRec, -1);
-        LobbyListSetMode(pClient->pList, 1);
+        LobbyListDirty(pClient->pList, 1);
     }
     return pClient->pList;
 }
@@ -1020,14 +1020,14 @@ BuddyRecT *BuddyClientFind(BuddyClientT *pClient, const char *pName)
         pFound = EaTableFind(pClient->pTable, pName);
         if (pFound != 0)
         {
-            pRec = (BuddyRecT *)LobbyListFn_21C180(pClient->pList, (void **)pFound);
+            pRec = (BuddyRecT *)LobbyListRecord(pClient->pList, (void **)pFound);
         }
     }
     return pRec;
 }
 
-// FUNCTION: 0x0021E1E0 _BuddyClientAdd (searches the server for users by name: slot 3, 'USCH' for at most 20 results, which BuddyClientNameAt gives; the old ones are cleared)
-int BuddyClientAdd(BuddyClientT *pClient, const char *pName, BuddyReqReplyT pReply, void *pArg, int iSeconds)
+// FUNCTION: 0x0021E1E0 _BuddyClientFindUsers (searches the server for users by name: slot 3, 'USCH' for at most 20 results, which BuddyClientNameAt gives; the old ones are cleared)
+int BuddyClientFindUsers(BuddyClientT *pClient, const char *pName, BuddyReqReplyT pReply, void *pArg, int iSeconds)
 {
     char aRec[0xFF];
 
@@ -1035,20 +1035,20 @@ int BuddyClientAdd(BuddyClientT *pClient, const char *pName, BuddyReqReplyT pRep
     {
         return -3;
     }
-    memset(pClient->aNames, 0, sizeof(pClient->aNames));
+    memset(pClient->aFound, 0, sizeof(pClient->aFound));
     BuddyClientReqSet(3, iSeconds, pClient, pReply, pArg);
     aRec[0] = 0;
     TagFieldSetNumber(aRec, 0xFF, "ID", 3);
-    TagFieldSetString(aRec, 0xFF, "RSRC", pClient->aUnk6B0);
+    TagFieldSetString(aRec, 0xFF, "RSRC", pClient->aResourceHead);
     TagFieldSetString(aRec, 0xFF, "USER", pName);
     TagFieldSetNumber(aRec, 0xFF, "MAXR", 0x14);
-    pClient->iUnk9C0 = 0x270F;
+    pClient->iSearchLeft = 0x270F;
     ProtoAriesSend(pClient->pAries, 'USCH', 0, aRec, -1);
     return 0;
 }
 
 // Not in the game: nothing calls it, so the linker drops it. It is here for its literals. One or more functions of the
-// original file between BuddyClientAdd and BuddyClientXboxFriends used these literals: "ENAB", the action text, "Bud ",
+// original file between BuddyClientFindUsers and BuddyClientXboxFriends used these literals: "ENAB", the action text, "Bud ",
 // "Game" and the event format stand at 0x370500-0x370542, in front of their first users' other literals. What they did
 // is a guess; only the literals and their order are known.
 void BuddyClientXboxText(BuddyClientT *pClient, const char *pRec, char *pText, int iGame)
@@ -1065,7 +1065,7 @@ const char *BuddyClientNameAt(BuddyClientT *pClient, int iIndex)
 
     if (iIndex < 20)
     {
-        const char *pEntry = pClient->aNames[iIndex];
+        const char *pEntry = pClient->aFound[iIndex];
 
         if (*pEntry != 0)
         {
@@ -1075,29 +1075,29 @@ const char *BuddyClientNameAt(BuddyClientT *pClient, int iIndex)
     return pName;
 }
 
-// FUNCTION: 0x0021E300 _BuddyClientResetLogin (clears the status texts and the number of the own presence)
-void BuddyClientResetLogin(BuddyClientT *pClient)
+// FUNCTION: 0x0021E300 _BuddyClientPresInit (clears the status texts and the number of the own presence)
+void BuddyClientPresInit(BuddyClientT *pClient)
 {
-    pClient->aName[0] = 0;
-    pClient->aLocale[0] = 0;
+    pClient->aPresSame[0] = 0;
+    pClient->aPresDiff[0] = 0;
     pClient->iPresence = 0;
 }
 
-// FUNCTION: 0x0021E320 _BuddyClientSetUnk (sets the status text of the own presence, PROD, once a product is set)
-void BuddyClientSetUnk(BuddyClientT *pClient, const char *pName)
+// FUNCTION: 0x0021E320 _BuddyClientPresSame (sets the status text of the own presence, PROD, once a product is set)
+void BuddyClientPresSame(BuddyClientT *pClient, const char *pText)
 {
     if (pClient->aProduct[0] != 0)
     {
-        TagFieldCopyStr(pClient->aName, 0x100, pName);
+        TagFieldCopyStr(pClient->aPresSame, 0x100, pText);
     }
 }
 
-// FUNCTION: 0x0021E350 _BuddyClientLogin (no login: sets the status text of the own presence, pPass, for the two-letter language pLocale)
-void BuddyClientLogin(BuddyClientT *pClient, const char *pPass, const char *pLocale)
+// FUNCTION: 0x0021E350 _BuddyClientPresDiff (sets the status text of the own presence for the two-letter language pLanguage)
+void BuddyClientPresDiff(BuddyClientT *pClient, const char *pText, const char *pLanguage)
 {
-    if (pLocale[0] != 0 && pLocale[1] != 0 && pLocale[2] == 0 && pPass[0] != 0)
+    if (pLanguage[0] != 0 && pLanguage[1] != 0 && pLanguage[2] == 0 && pText[0] != 0)
     {
-        TagFieldSetString(pClient->aLocale, 0x100, pLocale, pPass);
+        TagFieldSetString(pClient->aPresDiff, 0x100, pLanguage, pText);
     }
 }
 
@@ -1126,13 +1126,13 @@ int BuddyClientSendIdle(BuddyClientT *pClient, const char *pRes, int iPres, int 
     pClient->aText454[0] = 0;
     TagFieldSetString(pClient->aText454, 0x80, "RSRC", pRes);
     TagFieldSetString(pClient->aText454, 0x80, "SHOW", pShow);
-    if (pClient->uUnk4DC == 0)
+    if (pClient->uPresDeadline == 0)
     {
-        pClient->uUnk4DC = uNow + iDelay;
+        pClient->uPresDeadline = uNow + iDelay;
     }
-    if (pClient->iMode4E0 != iPres)
+    if (pClient->iSentShow != iPres)
     {
-        if ((pClient->iMode4E0 == 5 || pClient->iMode4E0 == 6) && iPres == 1)
+        if ((pClient->iSentShow == 5 || pClient->iSentShow == 6) && iPres == 1)
         {
             BuddyXboxStartTail(pClient->pXbox);
         }
@@ -1140,10 +1140,10 @@ int BuddyClientSendIdle(BuddyClientT *pClient, const char *pRes, int iPres, int 
         {
             BuddyXboxReset(pClient->pXbox);
         }
-        pClient->iMode4E0 = iPres;
-        pClient->uUnk4DC = uNow;
+        pClient->iSentShow = iPres;
+        pClient->uPresDeadline = uNow;
     }
-    if (uNow >= pClient->uUnk4DC)
+    if (uNow >= pClient->uPresDeadline)
     {
         BuddyClientSendPresence(pClient);
     }
@@ -1172,23 +1172,23 @@ int BuddyClientBroadcast(BuddyClientT *pClient, const char *pRec, BuddyReqReplyT
     return 0;
 }
 
-// FUNCTION: 0x0021E550 _BuddyClientSet8D0
-void BuddyClientSet8D0(BuddyClientT *pClient, BuddyClientEventT pCb, void *pUser)
+// FUNCTION: 0x0021E550 _BuddyClientSetMsgCallback
+void BuddyClientSetMsgCallback(BuddyClientT *pClient, BuddyClientEventT pCb, void *pUser)
 {
     pClient->pMsgCb = pCb;
     pClient->pMsgUser = pUser;
 }
 
-// FUNCTION: 0x0021E570 _BuddyClientSet8E8
-void BuddyClientSet8E8(BuddyClientT *pClient, BuddyClientChangeT pCb, void *pUser)
+// FUNCTION: 0x0021E570 _BuddyClientSetChangeCallback
+void BuddyClientSetChangeCallback(BuddyClientT *pClient, BuddyClientChangeT pCb, void *pUser)
 {
     pClient->pChange = pCb;
     pClient->pChangeUser = pUser;
 }
 
-// FUNCTION: 0x0021E590 _BuddyClientFn21E590 (the hook of the Xbox friends list: a friend who accepted our game invite
+// FUNCTION: 0x0021E590 _BuddyClientXboxAccepted (the hook of the Xbox friends list: a friend who accepted our game invite
 // has come online in this title; his presence is awaited from now on, BuddyClientOnPresence)
-void BuddyClientFn21E590(struct BuddyXboxT *pX, const char *pName, int iFlag, unsigned int uState, unsigned int uTitle, void *pUser)
+void BuddyClientXboxAccepted(struct BuddyXboxT *pX, const char *pName, int iFlag, unsigned int uState, unsigned int uTitle, void *pUser)
 {
     BuddyClientT *pClient;
     void *pNode;
@@ -1199,7 +1199,7 @@ void BuddyClientFn21E590(struct BuddyXboxT *pX, const char *pName, int iFlag, un
         if (pClient->pTable != 0 && pName != 0)
         {
             pNode = EaTableFind(pClient->pTable, pName);
-            if (pNode != 0 && LobbyListFn_21C180(pClient->pList, (void **)pNode) != 0)
+            if (pNode != 0 && LobbyListRecord(pClient->pList, (void **)pNode) != 0)
             {
                 strcpy(pClient->aInvite, pName);
             }
@@ -1248,7 +1248,7 @@ int BuddyClientDisconnect(BuddyClientT *pClient)
     {
         BuddyXboxStop(pClient->pXbox);
     }
-    if (pClient->iUnk1A8 == 0)
+    if (pClient->bReconnect == 0)
     {
         pClient->pEvent = 0;
     }
@@ -1291,7 +1291,7 @@ int BuddyClientOnRoster(BuddyClientT *pClient, BuddyEventT ev)
                 pNode = EaTableFind(pClient->pTable, tRec.aName);
                 if (pNode != 0)
                 {
-                    pOld = (BuddyRecT *)LobbyListFn_21C180(pClient->pList, (void **)pNode);
+                    pOld = (BuddyRecT *)LobbyListRecord(pClient->pList, (void **)pNode);
                     if (pOld != 0)
                     {
                         if (((pOld->uFlags & 0x80000) > 0 && !(tRec.uFlags & 0x80000)) ||
@@ -1337,7 +1337,7 @@ void BuddyClientXboxFriends(struct BuddyXboxT *pX, int iCount, int iSend, BuddyX
     {
         if (iCount <= 25 && iLen <= 0x76C)
         {
-            sprintf(aItem, "%s|%c|%x|%x,", pEvents[i].szName, pEvents[i].iType, pEvents[i].iUnk14, pEvents[i].uFlags);
+            sprintf(aItem, "%s|%c|%x|%x,", pEvents[i].szName, pEvents[i].iType, pEvents[i].iState, pEvents[i].uFlags);
             strcpy(aList + iLen, aItem);
             iLen += strlen(aItem);
         }
@@ -1345,7 +1345,7 @@ void BuddyClientXboxFriends(struct BuddyXboxT *pX, int iCount, int iSend, BuddyX
         {
             aList[0] = 0;
         }
-        if (pEvents[i].iType == 'A' && (pEvents[i].iUnk14 & 0x40000000))
+        if (pEvents[i].iType == 'A' && (pEvents[i].iState & 0x40000000))
         {
             aRec[0] = 0;
             TagFieldSetNumber(aRec, 0x64, "ID", 1);
@@ -1358,14 +1358,14 @@ void BuddyClientXboxFriends(struct BuddyXboxT *pX, int iCount, int iSend, BuddyX
             BuddyClientRosterItem(pClient, ev);
         }
         pRec = BuddyClientFindRec(pClient, pEvents[i].szName);
-        if (pRec == 0 && (pEvents[i].iUnk14 & 0x3C000000))
+        if (pRec == 0 && (pEvents[i].iState & 0x3C000000))
         {
             memset(&tRec, 0, 0x108);
             strncpy(tRec.aName, pEvents[i].szName, 0x21);
             BuddyClientAddRec(pClient, &tRec);
             pRec = BuddyClientFindRec(pClient, pEvents[i].szName);
         }
-        iBits = BuddyClientApplyFlags(pClient, pRec, pEvents[i].iUnk14, pEvents[i].uFlags);
+        iBits = BuddyClientApplyFlags(pClient, pRec, pEvents[i].iState, pEvents[i].uFlags);
         if (iBits != 0 && pClient->pChange != 0 && pRec != 0)
         {
             pClient->pChange(pClient, pRec, 'ginv', iBits, pClient->pChangeUser);
@@ -1373,7 +1373,7 @@ void BuddyClientXboxFriends(struct BuddyXboxT *pX, int iCount, int iSend, BuddyX
     }
     if (iSend != 0)
     {
-        TagFieldSetString(aMsg, 0x834, "RSRC", pClient->aUnk6B0);
+        TagFieldSetString(aMsg, 0x834, "RSRC", pClient->aResourceHead);
         TagFieldSetString(aMsg, 0x834, "USER", aList);
         ProtoAriesSend(pClient->pAries, 'TCKL', 0, aMsg, -1);
     }
@@ -1392,7 +1392,7 @@ void BuddyClientDestroy(BuddyClientT *pClient)
     BuddyXboxDelete(pClient->pXbox);
     BuddyClientClear(pClient);
     ProtoAriesDestroy(pClient->pAries);
-    pClient->pRemoved(pClient);
+    pClient->pFree(pClient);
 }
 
 // FUNCTION: 0x0021EBD0 _BuddyClientConnect
@@ -1413,14 +1413,14 @@ int BuddyClientConnect(BuddyClientT *pClient, const char *pHost, int iPort, int 
     BuddyClientDisconnect(pClient);
     pClient->pEventUser = pEventUser;
     pClient->pEvent = pEvent;
-    pClient->iUnk18 = iPort;
-    pClient->iUnkA4 = iTimeout;     // BuddyClientReconnect allows half of it plus 15 to 99 seconds
-    strncpy(pClient->aHost24, pHost, 0x80);
-    strncpy(pClient->aDevice, pUser, 0x80);
-    strncpy(pClient->aBuf128, pResource, 0x80);
-    if (pClient->iUnk1AC == 0)
+    pClient->iPort = iPort;
+    pClient->iConnectTimeout = iTimeout;     // BuddyClientReconnect allows half of it plus 15 to 99 seconds
+    strncpy(pClient->aHost, pHost, 0x80);
+    strncpy(pClient->aLoginKey, pUser, 0x80);
+    strncpy(pClient->aResource, pResource, 0x80);
+    if (pClient->iRandom == 0)
     {
-        pClient->iUnk1AC = BuddyClientDeviceId(pClient);
+        pClient->iRandom = BuddyClientRandomSeed(pClient);
     }
     pLogin = pClient->aLogin;
     *pLogin = 0;
@@ -1456,12 +1456,12 @@ int BuddyClientConnect(BuddyClientT *pClient, const char *pHost, int iPort, int 
             }
         }
     }
-    TagFieldCopyStr(pClient->aUnk6B0, 0x10, pResource);
-    if (pClient->aUnk6B0[0] == '/')
+    TagFieldCopyStr(pClient->aResourceHead, 0x10, pResource);
+    if (pClient->aResourceHead[0] == '/')
     {
-        strcpy(pClient->aUnk6B0, pClient->aUnk6B0 + 1);
+        strcpy(pClient->aResourceHead, pClient->aResourceHead + 1);
     }
-    pCut = strchr(pClient->aUnk6B0, '/');
+    pCut = strchr(pClient->aResourceHead, '/');
     if (pCut != 0)
     {
         *pCut = 0;
@@ -1475,35 +1475,35 @@ int BuddyClientConnect(BuddyClientT *pClient, const char *pHost, int iPort, int 
     BuddyClientSetStateInline(pClient, 1);
     if (iTimeout > 0)
     {
-        pClient->iUnk14 = NetTick(pClient->pAries) + iTimeout * 1000;
+        pClient->iDeadline = NetTick(pClient->pAries) + iTimeout * 1000;
     }
     else
     {
-        pClient->iUnk14 = 0;
+        pClient->iDeadline = 0;
     }
-    pClient->iMode4E0 = -1;
+    pClient->iSentShow = -1;
     return 0;
 }
 
-// The next connection attempt after a loss, if the client may reconnect by itself (iUnk1A8). iNow = 0: waits a random 15 to
+// The next connection attempt after a loss, if the client may reconnect by itself (bReconnect). iNow = 0: waits a random 15 to
 // 99 seconds (state 7); 1: connects at once, and the random time only lengthens the time-out.
 // FUNCTION: 0x0021EEE0 _BuddyClientReconnect
 int BuddyClientReconnect(BuddyClientT *pClient, int iNow)
 {
     int iDelay;
 
-    if (pClient->iUnk1A8 == 0)
+    if (pClient->bReconnect == 0)
     {
         return 0;
     }
-    iDelay = (int)((unsigned int)(pClient->iUnk1AC & 0xFFFF) % 0x55) + 0xF;
-    pClient->iUnk1AC = pClient->iUnk1AC * 0x19660D + 0x3C6EF35F;
+    iDelay = (int)((unsigned int)(pClient->iRandom & 0xFFFF) % 0x55) + 0xF;
+    pClient->iRandom = pClient->iRandom * 0x19660D + 0x3C6EF35F;
     if (iNow != 0)
     {
-        return BuddyClientConnect(pClient, pClient->aHost24, pClient->iUnk18, pClient->iUnkA4 / 2 + iDelay, pClient->aDevice,
-                                  pClient->aBuf128, pClient->pEvent, pClient->pEventUser);
+        return BuddyClientConnect(pClient, pClient->aHost, pClient->iPort, pClient->iConnectTimeout / 2 + iDelay, pClient->aLoginKey,
+                                  pClient->aResource, pClient->pEvent, pClient->pEventUser);
     }
-    pClient->iUnk14 = NetTick(pClient->pAries) + iDelay * 1000;
+    pClient->iDeadline = NetTick(pClient->pAries) + iDelay * 1000;
     if (pClient->iState != 7)
     {
         pClient->iState = 7;
@@ -1527,7 +1527,7 @@ int BuddyClientUpdateRec(BuddyClientT *pClient, BuddyRecT *pRec, BuddyReqReplyT 
         if (pClient->iXboxOn != 0)
         {
             sprintf(aText, "BuddyApi: Doing %s Action", "Bud ");
-            BuddyXboxSetCb(pClient->pXbox, pRec->aName, g_iBuddyModeM);
+            BuddyXboxFriendAction(pClient->pXbox, pRec->aName, g_iBuddyActionMute);
         }
     }
     else if (pRec->uFlags & 4)
@@ -1535,7 +1535,7 @@ int BuddyClientUpdateRec(BuddyClientT *pClient, BuddyRecT *pRec, BuddyReqReplyT 
         if (pClient->iXboxOn != 0)
         {
             sprintf(aText, "BuddyApi: Doing %s Action", "Bud ");
-            BuddyXboxSetCb(pClient->pXbox, pRec->aName, g_iBuddyMode0);
+            BuddyXboxFriendAction(pClient->pXbox, pRec->aName, g_iBuddyActionAsk);
         }
     }
     if (pRec->uFlags == 0 || BuddyClientCheckName(pClient, pRec->aName) != 0)
@@ -1549,13 +1549,13 @@ int BuddyClientUpdateRec(BuddyClientT *pClient, BuddyRecT *pRec, BuddyReqReplyT 
         return 0;
     }
     aRec[0] = 0;
-    TagFieldSetString(aRec, 0x100, "LRSC", pClient->aUnk6B0);
+    TagFieldSetString(aRec, 0x100, "LRSC", pClient->aResourceHead);
     TagFieldSetString(aRec, 0x100, "USER", pRec->aName);
     if ((pRec->uFlags & 0x80204) > 0)
     {
         TagFieldSetNumber(aRec, 0x100, "ID", iId);
         pNew->uFlags |= 0x10000;
-        pNew->iUnkFC = iId;
+        pNew->iRequestId = iId;
     }
     if (pRec->uFlags & 4)
     {
@@ -1582,54 +1582,54 @@ fail:
     return -3;
 }
 
-// FUNCTION: 0x0021F210 _BuddyClientBlockRec (asks the user to be a friend: BUDDY_ASKED, then the update sends 'RADM')
-int BuddyClientBlockRec(BuddyClientT *pClient, BuddyRecT *pRec, BuddyReqReplyT pReply, void *pArg, int iSeconds)
+// FUNCTION: 0x0021F210 _BuddyClientBuddyInvite (asks the user to be a friend: BUDDY_ASKED, then the update sends 'RADM')
+int BuddyClientBuddyInvite(BuddyClientT *pClient, BuddyRecT *pRec, BuddyReqReplyT pReply, void *pArg, int iSeconds)
 {
     char aText[0x50];
 
     if (pClient->iXboxOn != 0)
     {
         sprintf(aText, "BuddyApi: Doing %s Action", "Bud ");
-        BuddyXboxSetCb(pClient->pXbox, pRec->aName, g_iBuddyMode0);
+        BuddyXboxFriendAction(pClient->pXbox, pRec->aName, g_iBuddyActionAsk);
     }
     pRec->uFlags |= 0x80000;
     return BuddyClientUpdateRec(pClient, pRec, pReply, pArg, iSeconds);
 }
 
-// FUNCTION: 0x0021F290 _BuddyClientAction (invites the friend to the game through Xbox Live, then BUDDY_GAME_SENT; no reply comes)
-int BuddyClientAction(BuddyClientT *pClient, BuddyRecT *pRec, BuddyReqReplyT pReply, void *pArg, int iSeconds, int iArg)
+// FUNCTION: 0x0021F290 _BuddyClientGameInvite (invites the friend to the game through Xbox Live, then BUDDY_GAME_SENT; no reply comes)
+int BuddyClientGameInvite(BuddyClientT *pClient, BuddyRecT *pRec, BuddyReqReplyT pReply, void *pArg, int iSeconds, int iArg)
 {
     char aText[0x50];
 
     sprintf(aText, "BuddyApi: Doing %s Action", "Game");
-    if (g_iBuddyMode0 == 'I')
+    if (g_iBuddyActionAsk == 'I')
     {
-        BuddyXboxSetHook(pClient->pXbox, BuddyClientFn21E590, pClient);
+        BuddyXboxSetHook(pClient->pXbox, BuddyClientXboxAccepted, pClient);
     }
-    if (g_iBuddyMode0 == 'V')
+    if (g_iBuddyActionAsk == 'V')
     {
         BuddyXboxSetHook(pClient->pXbox, 0, 0);
     }
-    BuddyXboxCommand(pClient->pXbox, pRec->aName, g_iBuddyMode0);
+    BuddyXboxGameAction(pClient->pXbox, pRec->aName, g_iBuddyActionAsk);
     pRec->uFlags |= 0x20000;
     return 0;
 }
 
-// FUNCTION: 0x0021F320 _BuddyClientRosterSend (joins the friend's game through Xbox Live, action 'N')
-int BuddyClientRosterSend(BuddyClientT *pClient, BuddyRecT *pRec, BuddyReqReplyT pReply, void *pArg, int iSeconds)
+// FUNCTION: 0x0021F320 _BuddyClientJoinGame (joins the friend's game through Xbox Live, action 'N')
+int BuddyClientJoinGame(BuddyClientT *pClient, BuddyRecT *pRec, BuddyReqReplyT pReply, void *pArg, int iSeconds)
 {
     char aText[0x50];
 
     sprintf(aText, "BuddyApi: Doing %s Action", "Game");
-    if (g_iBuddyMode2 == 'I')
+    if (g_iBuddyActionJoin == 'I')
     {
-        BuddyXboxSetHook(pClient->pXbox, BuddyClientFn21E590, pClient);
+        BuddyXboxSetHook(pClient->pXbox, BuddyClientXboxAccepted, pClient);
     }
-    if (g_iBuddyMode2 == 'V')
+    if (g_iBuddyActionJoin == 'V')
     {
         BuddyXboxSetHook(pClient->pXbox, 0, 0);
     }
-    BuddyXboxCommand(pClient->pXbox, pRec->aName, g_iBuddyMode2);
+    BuddyXboxGameAction(pClient->pXbox, pRec->aName, g_iBuddyActionJoin);
     return 0;
 }
 
@@ -1659,7 +1659,7 @@ int BuddyClientDropRec(BuddyClientT *pClient, BuddyRecT *pRec, BuddyReqReplyT pR
         {
             aRec[0] = 0;
             TagFieldSetNumber(aRec, 0x100, "ID", iId);
-            TagFieldSetString(aRec, 0x100, "LRSC", pClient->aUnk6B0);
+            TagFieldSetString(aRec, 0x100, "LRSC", pClient->aResourceHead);
             TagFieldSetString(aRec, 0x100, "LIST", "B");
             TagFieldSetString(aRec, 0x100, "PRES", "Y");
             TagFieldSetString(aRec, 0x100, "USER", pRec->aName);
@@ -1667,7 +1667,7 @@ int BuddyClientDropRec(BuddyClientT *pClient, BuddyRecT *pRec, BuddyReqReplyT pR
             if (pClient->iXboxOn != 0)
             {
                 sprintf(aText, "BuddyApi: Doing %s Action", "Bud ");
-                BuddyXboxSetCb(pClient->pXbox, pRec->aName, s_aReplyModes[4]);
+                BuddyXboxFriendAction(pClient->pXbox, pRec->aName, s_aReplyModes[4]);
             }
             TagFieldSetNumber(aRec, 0x100, "ID", -1);
             ProtoAriesSend(pClient->pAries, 'RDEL', 0, aRec, -1);
@@ -1676,7 +1676,7 @@ int BuddyClientDropRec(BuddyClientT *pClient, BuddyRecT *pRec, BuddyReqReplyT pR
         {
             aRec[0] = 0;
             TagFieldSetNumber(aRec, 0x100, "ID", iId);
-            TagFieldSetString(aRec, 0x100, "LRSC", pClient->aUnk6B0);
+            TagFieldSetString(aRec, 0x100, "LRSC", pClient->aResourceHead);
             TagFieldSetString(aRec, 0x100, "LIST", "I");
             TagFieldSetString(aRec, 0x100, "USER", pRec->aName);
             ProtoAriesSend(pClient->pAries, 'RDEL', 0, aRec, -1);
@@ -1684,7 +1684,7 @@ int BuddyClientDropRec(BuddyClientT *pClient, BuddyRecT *pRec, BuddyReqReplyT pR
         if (uCleared & 0x800000)
         {
             aRec[0] = 0;
-            TagFieldSetString(aRec, 0x100, "LRSC", pClient->aUnk6B0);
+            TagFieldSetString(aRec, 0x100, "LRSC", pClient->aResourceHead);
             TagFieldSetString(aRec, 0x100, "USER", pRec->aName);
             ProtoAriesSend(pClient->pAries, 'PDEL', 0, aRec, -1);
         }
@@ -1727,18 +1727,18 @@ unsigned int BuddyClientUpdate(BuddyClientT *pClient)
         {
             if (iPoll > 0)
             {
-                pHost = (pClient->aHost24[0] == '*') ? pClient->aHost24 + 1 : pClient->aHost24;
-                ProtoAriesConnect(pClient->pAries, pHost, pClient->pPeer->uAddress, pClient->iUnk18);
-                if (pHost != pClient->aHost24)
+                pHost = (pClient->aHost[0] == '*') ? pClient->aHost + 1 : pClient->aHost;
+                ProtoAriesConnect(pClient->pAries, pHost, pClient->pPeer->uAddress, pClient->iPort);
+                if (pHost != pClient->aHost)
                 {
-                    ProtoAriesControl(pClient->pAries, 1);
+                    ProtoAriesSecure(pClient->pAries, 1);
                 }
                 ProtoAriesSend(pClient->pAries, 'AUTH', 0, pClient->aLogin, -1);
             }
             if (iPoll < 0)
             {
                 BuddyClientSetState(pClient, 2);
-                if (pClient->iUnk1A8 == 0)
+                if (pClient->bReconnect == 0)
                 {
                     pClient->pEvent = 0;
                 }
@@ -1748,7 +1748,7 @@ unsigned int BuddyClientUpdate(BuddyClientT *pClient)
         }
     }
     // the wait before a reconnection is over, or the attempt has taken too long
-    if (pClient->iUnk14 != 0 && uNow > (unsigned int)pClient->iUnk14)
+    if (pClient->iDeadline != 0 && uNow > (unsigned int)pClient->iDeadline)
     {
         if (pClient->iState == 7)
         {
@@ -1757,7 +1757,7 @@ unsigned int BuddyClientUpdate(BuddyClientT *pClient)
         else
         {
             BuddyClientSetStateInline(pClient, 3);
-            if (pClient->iUnk1A8 == 0)
+            if (pClient->bReconnect == 0)
             {
                 pClient->pEvent = 0;
             }
@@ -1765,7 +1765,7 @@ unsigned int BuddyClientUpdate(BuddyClientT *pClient)
     }
     if (pClient->iState == 5)
     {
-        if (pClient->uUnk4DC != 0 && uNow >= pClient->uUnk4DC)
+        if (pClient->uPresDeadline != 0 && uNow >= pClient->uPresDeadline)
         {
             BuddyClientSendPresence(pClient);
         }
@@ -1856,7 +1856,7 @@ unsigned int BuddyClientUpdate(BuddyClientT *pClient)
         }
         if (ev.iB == 'AUTH')
         {
-            pClient->iUnk14 = 0;
+            pClient->iDeadline = 0;
             if (ev.iC != 0)
             {
                 ev.iA = 'auth';
@@ -1870,7 +1870,7 @@ unsigned int BuddyClientUpdate(BuddyClientT *pClient)
             else
             {
                 pClient->iTitleId = TagFieldGetNumber(TagFieldFind(ev.pRec, "TIID"), -1);
-                BuddyXboxSetNotify(pClient->pXbox, BuddyClientFn21DB40, pClient);
+                BuddyXboxSetNotify(pClient->pXbox, BuddyClientSendMuteList, pClient);
                 BuddyXboxSetup(pClient->pXbox, 0, (void *)BuddyClientXboxFriends, pClient);
                 BuddyXboxGetName(pClient->pXbox, pClient->iTitleId, "", 0x64, pClient->aXboxName);
                 ev.iA = 'auth';
@@ -1923,7 +1923,7 @@ unsigned int BuddyClientUpdate(BuddyClientT *pClient)
             }
             if (BuddyClientOnRoster(pClient, ev) == 0)
             {
-                LobbyListSetMode(pClient->pList, 1);
+                LobbyListDirty(pClient->pList, 1);
             }
         }
         if (ev.iB == 'PGET')
@@ -1943,7 +1943,7 @@ unsigned int BuddyClientUpdate(BuddyClientT *pClient)
             for (pRec = (BuddyRecT *)LobbyListGet(pClient->pList, i); pRec != 0;
                  pRec = (BuddyRecT *)LobbyListGet(pClient->pList, ++i))
             {
-                if ((pRec->uFlags & 0x10000) && pRec->iUnkFC == iId)
+                if ((pRec->uFlags & 0x10000) && pRec->iRequestId == iId)
                 {
                     break;
                 }
@@ -1966,7 +1966,7 @@ unsigned int BuddyClientUpdate(BuddyClientT *pClient)
                         pClient->aSlots[0].pReply(pClient, &ev, pClient->aSlots[0].pArg);
                     }
                     LobbyListRemove(pClient->pList, (void **)EaTableRemove(pClient->pTable, pRec->aName));
-                    pClient->pRemoved(pRec);
+                    pClient->pFree(pRec);
                 }
                 else
                 {
@@ -1984,11 +1984,11 @@ unsigned int BuddyClientUpdate(BuddyClientT *pClient)
                         ev.pRec = (const char *)pRec;
                         pClient->aSlots[0].pReply(pClient, &ev, pClient->aSlots[0].pArg);
                     }
-                    pRec->iUnkFC = 0;
+                    pRec->iRequestId = 0;
                     pRec->uFlags ^= 0x10000;
                 }
             }
-            LobbyListSetMode(pClient->pList, 1);
+            LobbyListDirty(pClient->pList, 1);
         }
         if (ev.iB == 'PADD')
         {
@@ -2040,7 +2040,7 @@ unsigned int BuddyClientUpdate(BuddyClientT *pClient)
             {
                 goto next;
             }
-            LobbyListSetMode(pClient->pList, 1);
+            LobbyListDirty(pClient->pList, 1);
         }
         if (ev.iB == 'EPST')
         {
@@ -2068,7 +2068,7 @@ unsigned int BuddyClientUpdate(BuddyClientT *pClient)
                 {
                     if (ev.iC == 'susr')
                     {
-                        pClient->iUnk9C0 = 0;
+                        pClient->iSearchLeft = 0;
                     }
                     else
                     {
@@ -2082,19 +2082,19 @@ unsigned int BuddyClientUpdate(BuddyClientT *pClient)
                 }
                 else
                 {
-                    pClient->iUnk9C0 = TagFieldGetNumber(TagFieldFind(ev.pRec, "SIZE"), 0);
+                    pClient->iSearchLeft = TagFieldGetNumber(TagFieldFind(ev.pRec, "SIZE"), 0);
                 }
             }
         }
         if (ev.iB == 'USER')
         {
-            if (BuddyClientAddReply(pClient, ev) == 0)
+            if (BuddyClientUserFoundReply(pClient, ev) == 0)
             {
-                pClient->iUnk9C0--;
+                pClient->iSearchLeft--;
             }
         }
 next:
-        if (pClient->iUnk9C0 == 0 && pClient->aSlots[3].pReply != 0)
+        if (pClient->iSearchLeft == 0 && pClient->aSlots[3].pReply != 0)
         {
             ev.iA = 'user';
             ev.iB = 0;
@@ -2107,7 +2107,7 @@ next:
     }
     if (pClient->iRosterDone != 0 && iRosterDone == 0 && pClient->pList != 0)
     {
-        LobbyListSetMode(pClient->pList, 1);
+        LobbyListDirty(pClient->pList, 1);
     }
     if (pClient->pRosterCb != 0 && LobbyListUpdate(pClient->pList) > 0)
     {
@@ -2122,8 +2122,8 @@ next:
 
 // Friend requests: answers the one from this user (iKind 0 accept, 1 reject, 3 block) or takes ours to him back (2: 'RDEM'),
 // then sets the record's flags as if the server had agreed. -3 for another kind.
-// FUNCTION: 0x002202C0 _BuddyClientRequest
-int BuddyClientRequest(BuddyClientT *pClient, BuddyRecT *pRec, int iKind, BuddyReqReplyT pReply, void *pArg, int iSeconds)
+// FUNCTION: 0x002202C0 _BuddyClientRespondBuddy
+int BuddyClientRespondBuddy(BuddyClientT *pClient, BuddyRecT *pRec, int iKind, BuddyReqReplyT pReply, void *pArg, int iSeconds)
 {
     char aText[0x50];
     int iPres = 0;
@@ -2158,7 +2158,7 @@ int BuddyClientRequest(BuddyClientT *pClient, BuddyRecT *pRec, int iKind, BuddyR
     if (pClient->iXboxOn != 0)
     {
         sprintf(aText, "BuddyApi: Doing %s Action", "Bud ");
-        BuddyXboxSetCb(pClient->pXbox, pRec->aName, s_aReplyModes[iKind]);
+        BuddyXboxFriendAction(pClient->pXbox, pRec->aName, s_aReplyModes[iKind]);
     }
     iResult = BuddyClientSendReply(pClient, pRec->aName, iTag, pAnswer, iPres, iId);
     if (iResult == 0)
@@ -2188,10 +2188,10 @@ int BuddyClientRequest(BuddyClientT *pClient, BuddyRecT *pRec, int iKind, BuddyR
     return iResult;
 }
 
-// FUNCTION: 0x00220460 _BuddyClientInviteReply
+// FUNCTION: 0x00220460 _BuddyClientRespondGame
 // Game invites through Xbox Live: iAnswer 0 accept, 1 decline, 2 take ours back, 4 remove; -3 for another answer, or for 2
 // without a record. The order of the cases and the volatile read of the client must stay.
-int BuddyClientInviteReply(BuddyClientT *pClient, BuddyRecT *pRec, int iAnswer, BuddyReqReplyT pReply, void *pArg,
+int BuddyClientRespondGame(BuddyClientT *pClient, BuddyRecT *pRec, int iAnswer, BuddyReqReplyT pReply, void *pArg,
                            int iSeconds, int iUnused)
 {
     char aText[0x50];
@@ -2223,13 +2223,13 @@ int BuddyClientInviteReply(BuddyClientT *pClient, BuddyRecT *pRec, int iAnswer, 
     pRef = *(BuddyClientT *volatile *)&pClient;     // matching: keeps the client's register behind iAnswer's
     if (s_aReplyModes[iAnswer] == 'I')
     {
-        BuddyXboxSetHook(pRef->pXbox, BuddyClientFn21E590, pRef);
+        BuddyXboxSetHook(pRef->pXbox, BuddyClientXboxAccepted, pRef);
     }
     if (s_aReplyModes[iAnswer] == 'V')
     {
         BuddyXboxSetHook(pRef->pXbox, 0, 0);
     }
-    BuddyXboxCommand(pRef->pXbox, pRec->aName, s_aReplyModes[iAnswer]);
+    BuddyXboxGameAction(pRef->pXbox, pRec->aName, s_aReplyModes[iAnswer]);
     iResult = 0;
 done:
     return iResult;
@@ -2476,9 +2476,9 @@ static int BuddyXnetResult(int iResult)
     return BuddyXnetMapResult(iResult);
 }
 
-// FUNCTION: 0x00220830 _BuddyClientFn220830 (the idle callback of the socket layer, argument = the head of the
+// FUNCTION: 0x00220830 _SocketIdleCallback (the idle callback of the socket layer, argument = the head of the
 // socket list: every socket's own callback when its period has passed; then the closed sockets are freed)
-void BuddyClientFn220830(void *pArg)
+void SocketIdleCallback(void *pArg)
 {
     BuddySockT *pSock;
     BuddySockT *pFree;
@@ -2508,7 +2508,7 @@ void BuddyClientFn220830(void *pArg)
 void SocketCreate(int iArg)
 {
     EaNetStart(iArg);
-    EaCallbackAdd(BuddyClientFn220830, &g_pBuddySocks);
+    EaCallbackAdd(SocketIdleCallback, &g_pBuddySocks);
     g_iBuddyXmap = 0;
 }
 
@@ -2869,8 +2869,8 @@ int BuddySockControl(BuddySockT *pSock, int iSelect, void *pBuf, int iLen)
     return -1;
 }
 
-// FUNCTION: 0x00220F90 _BuddyXboxControl (socket settings: 'xmap' the address rules iB, 'xdns' the address iA for every name; always -1)
-int BuddyXboxControl(int iTag, int iA, int iB, int iC)     // the callers pass four arguments; the last one is not read
+// FUNCTION: 0x00220F90 _SocketControl (socket settings: 'xmap' the address rules iB, 'xdns' the address iA for every name; always -1)
+int SocketControl(int iTag, int iA, int iB, int iC)     // the callers pass four arguments; the last one is not read
 {
     if (iTag == 'xmap')
     {
@@ -3058,7 +3058,7 @@ int BuddyAddrLocalize(BuddyInetAddrT *pOut, unsigned int uOutLen, const BuddyIne
 // FUNCTION: 0x00221250 _SocketDestroy (hook removal, every open socket closed, XDK cleanup tail call)
 int SocketDestroy(void)
 {
-    EaCallbackRemove(BuddyClientFn220830, &g_pBuddySocks);
+    EaCallbackRemove(SocketIdleCallback, &g_pBuddySocks);
     EaNetSync();
     while (g_pBuddySocks != 0)
     {

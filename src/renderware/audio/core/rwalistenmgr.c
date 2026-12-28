@@ -96,7 +96,7 @@ static void ListenerTransform(RwaListener *listener, RwaSoundPlace *place)
 /* Without a listener in the list the NULL is used all the same. */
 // FUNCTION: 0x001F79B0
 void _rwaListenerFindNearest(RwaPhysListener *physListener, void *data, RwaSoundPlace *place, RwaSoundHeard *heard,
-                             RwUInt32 numSpeakers, RwUInt32 what)
+                             RwUInt32 speakers, RwUInt32 what)
 {
     switch (selection) {
     case rwaLISTENERSELECTSET:
@@ -128,5 +128,5 @@ void _rwaListenerFindNearest(RwaPhysListener *physListener, void *data, RwaSound
         break;
     }
     }
-    _rwaPhysListenerHear(physListener, place, heard, numSpeakers, what);
+    _rwaPhysListenerHear(physListener, place, heard, speakers, what);
 }

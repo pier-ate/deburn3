@@ -52,7 +52,7 @@ typedef struct RwaWaveFormat {
     RwUInt8       pad19[3];             /* +0x19, the first is written 0 with every initialisation and read from files */
 } RwaWaveFormat;                        /* 0x1C */
 
-#define rwaWAVEFORMATFLAGUNSIGNED    1  /* samples without a sign; must agree with the class's (RwaWaveFormatIsSame) */
+#define rwaWAVEFORMATFLAGUNSIGNED    1  /* samples without a sign; must agree with the class's (RwaWaveFormatIsInRange) */
 #define rwaWAVEFORMATFLAGSTATICEXTRA 2  /* extra is not freed */
 #define rwaWAVEFORMATFLAG4           4  /* the samples of a wave are not divided by its channels (RwaWaveGetSamplesFromBytes) */
 
@@ -85,7 +85,7 @@ void     RwaWaveFormatDestroy(RwaWaveFormat *format);
 void     _rwaWaveFormatFromRange(const RwaWaveFormatRange *range, RwaWaveFormat *format, RwBool initialize);
 /* whether format is in the range */
 // EXTERN: 0x001FA070
-RwBool   RwaWaveFormatIsSame(const RwaWaveFormatRange *range, const RwaWaveFormat *format);
+RwBool   RwaWaveFormatIsInRange(const RwaWaveFormatRange *range, const RwaWaveFormat *format);
 /* bytes that _rwaWaveFormatStream writes */
 // EXTERN: 0x001FA110
 RwUInt32 _rwaWaveFormatGetStreamSize(const RwaWaveFormat *format);

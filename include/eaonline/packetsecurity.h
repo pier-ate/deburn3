@@ -30,12 +30,12 @@ struct BuddyLookupT;   // include/eaonline/buddyclient.h
 struct BuddyLookupT *EaLookupCreate(const char *pName, int iTimeoutMs);                    // 0x2262E0 (tail jump to BuddyLookupCreate 0x221050)
 int   EaSecretGet(const EaSecretT *pSecret, EaSecretHalfAT *pHalfA, EaSecretHalfBT *pHalfB); // 0x2262F0
 int   EaSecInit(EaSecT *pSec, const unsigned char *pKey);                                   // 0x226330
-void  EaSecEncrypt(EaSecT *pSec, unsigned char *pData, int iLen);                           // 0x226380
+void  EaSecDecrypt(EaSecT *pSec, unsigned char *pData, int iLen);                           // 0x226380
 int   EaSecCheck(EaSecT *pSec, const unsigned char *pData, int iLen);                       // 0x2263B0
 int   EaSecPayloadLen(const EaSecT *pSec, int iLen);                                        // 0x226430
 int   EaSecPacketLen(const EaSecT *pSec, int iLen);                                         // 0x226460
 int   EaSecSign(EaSecT *pSec, unsigned char *pData, int iLen);                              // 0x226480
-void  EaSecDecrypt(EaSecT *pSec, unsigned char *pData, int iLen);                           // 0x2264E0
+void  EaSecEncrypt(EaSecT *pSec, unsigned char *pData, int iLen);                           // 0x2264E0
 
 #ifdef __cplusplus
 }

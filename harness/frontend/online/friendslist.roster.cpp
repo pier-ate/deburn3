@@ -79,10 +79,10 @@ void (*volatile g_rsBarSite2)(float, float) = RosterBarSite2;
 extern "C" {
 int BuddyRosterMsgCount(BuddyRosterT *e) { g_rsEsc[3] = e; g_rsClob(); return g_rsSink[0]; }
 unsigned BuddyRosterGetFlags(BuddyRosterT *e) { g_rsEsc[3] = e; g_rsSink[1] = 6; g_rsClob(); return g_rsSink[2]; }
-int BuddyRosterKind(BuddyRosterT *e) { g_rsEsc[3] = e; g_rsSink[3] = 7; g_rsClob(); return g_rsSink[4]; }
+int BuddyRosterIsNoReply(BuddyRosterT *e) { g_rsEsc[3] = e; g_rsSink[3] = 7; g_rsClob(); return g_rsSink[4]; }
 }
 PIN_FUNC(BuddyRosterMsgCount);
 extern "C" int BuddyRosterState(BuddyRosterT *e) { g_rsEsc[3] = e; g_rsSink[5] = 8; g_rsClob(); return g_rsSink[6]; }
 PIN_FUNC(BuddyRosterState);
 PIN_FUNC(BuddyRosterGetFlags);
-PIN_FUNC(BuddyRosterKind);
+PIN_FUNC(BuddyRosterIsNoReply);

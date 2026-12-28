@@ -5,7 +5,7 @@
 
 char        *g_lobbyRecord;
 #include "eaonline/lobbyroom.h"
-LobbyApiRoomT g_lobbyPlayInfo;          // 0x49F550 (p8x)
+LobbyApiGameT g_lobbyPlayInfo;          // 0x49F550 (p8x)
 int g_sink;
 // The lobby state block (0x49F548-0x49FA00) is passed around by address in the lobby client's file.
 void *volatile g_lobbyStateAddr[] = { &g_lobbyPlayInfo.uWhen, g_lobbyPlayInfo.aAuth, &g_lobbyPlayInfo.iCount, g_lobbyPlayInfo.aOpp, &g_lobbyRecord };

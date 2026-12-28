@@ -94,12 +94,12 @@ void CB3OnlineMenuState::OnMessage(int msg, int a, int b, int c)
         } else if (from == kMenuStateOnlineOpenLobby) {
             m_mode = 1;
             OnlineListOpen(&g_screenMgr.m_onlineLobbySelect, -1, 0);
-            char user[104];
-            char password[104];
-            UnicodeToUtf8(g_textBank->strings[0x16], user, 100);
-            UnicodeToUtf8(g_textBank->strings[0xBF3], password, 100);
-            g_buddyClient.SetLogin(user, password, g_onlineLocales[g_language]);
-            FeBuddyLogin(&g_buddyClient);
+            char sameGame[104];
+            char otherGame[104];
+            UnicodeToUtf8(g_textBank->strings[0x16], sameGame, 100);
+            UnicodeToUtf8(g_textBank->strings[0xBF3], otherGame, 100);
+            g_buddyClient.SetStatusTexts(sameGame, otherGame,g_onlineLocales[g_language]);
+            FeBuddySendPresence(&g_buddyClient);
             return;
         } else {
             m_mode = 0;

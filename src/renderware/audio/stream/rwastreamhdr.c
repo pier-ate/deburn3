@@ -64,7 +64,7 @@ void RwaFileStreamDefaultParams(RwaFileStreamParams *params)
     params->entries = NULL;
     params->memorySize2 = 0;
     params->memory2 = NULL;
-    params->minFree = 0;
+    params->refillLevel = 0;
     params->maxRead = 0;
     params->numBuffers2 = 0;
     params->format = NULL;

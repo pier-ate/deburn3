@@ -16,7 +16,7 @@ RwaMixDesc *RwaMixDescInitialize(RwaMixDesc *desc, RwInt32 numChannels, RwInt32 
 {
     desc->numChannels = numChannels;
     desc->numEntries = 0;
-    desc->hasSpeakers = FALSE;
+    desc->hasCornerSpeakers = FALSE;
     desc->maxEntries = maxEntries;
     desc->entries = (RwaMixEntry *)(desc + 1);
     return desc;
@@ -41,7 +41,7 @@ RwInt32 RwaMixDescAddEntry(RwaMixDesc *desc, RwInt32 channel, RwInt32 output)
     entry->channel = channel;
     entry->output = output;
     if (output > 0 && output < 5) {
-        desc->hasSpeakers = TRUE;
+        desc->hasCornerSpeakers = TRUE;
     }
     return desc->numEntries++;
 }

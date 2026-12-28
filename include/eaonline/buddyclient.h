@@ -55,57 +55,57 @@ typedef void (*BuddyClientChangeT)(struct BuddyClientT *pClient, struct BuddyRec
 typedef struct BuddyClientT
 {
     void *(*pAlloc)(int iSize);     // +0x00
-    void (*pRemoved)(void *pRec);   // +0x04 the free function (records dropped from the list, the client itself)
+    void (*pFree)(void *pRec);   // +0x04 the free function (records dropped from the list, the client itself)
     BuddyPeerT *pPeer;              // +0x08 the host lookup while it runs
     struct ProtoAriesT *pAries;     // +0x0C the ProtoAries connection (ProtoAriesSend 0x221B40)
     int iState;                     // +0x10 connection state 0..7 (0 offline, 1 connecting, 2 lookup failed, 3 timed out,
                                     // 5 online, 6 dropped, 7 = no event / waiting to reconnect)
-    int iUnk14;                     // +0x14 deadline of the connection attempt / the reconnect timer (0 = none)
-    int iUnk18;                     // +0x18 server port
+    int iDeadline;                     // +0x14 deadline of the connection attempt / the reconnect timer (0 = none)
+    int iPort;                     // +0x18 server port
     int iSeq;                       // +0x1C request id counter
     int iAllowDots;                 // +0x20 names may contain '.'
-    char aHost24[0xA4 - 0x24];      // +0x24 host name (BuddyClientConnect's second argument; a leading '*' = secure)
-    int iUnkA4;                     // +0xA4 connect timeout in seconds
-    char aDevice[0x128 - 0xA8];     // +0xA8 the login text of BuddyClientConnect (the login key), for a reconnection
-    char aBuf128[0x1A8 - 0x128];    // +0x128 the resource of BuddyClientConnect, "/XBL/.." (BuddyClientGetBuf)
-    int iUnk1A8;                    // +0x1A8 reconnect by itself after a loss (BuddyClientSetProduct's last argument)
-    int iUnk1AC;                    // +0x1AC state of the random numbers for the reconnect delay
+    char aHost[0xA4 - 0x24];      // +0x24 host name (BuddyClientConnect's second argument; a leading '*' = secure)
+    int iConnectTimeout;                     // +0xA4 connect timeout in seconds
+    char aLoginKey[0x128 - 0xA8];     // +0xA8 the login text of BuddyClientConnect (the login key), for a reconnection
+    char aResource[0x1A8 - 0x128];    // +0x128 the resource of BuddyClientConnect, "/XBL/.." (BuddyClientResource)
+    int bReconnect;                    // +0x1A8 reconnect by itself after a loss (BuddyClientSetProduct's last argument)
+    int iRandom;                    // +0x1AC state of the random numbers for the reconnect delay
     int iSku;                       // +0x1B0
     char aUnk1B4[0x1D4 - 0x1B4];
-    char aName[0x100];              // +0x1D4 own presence: PROD, the status text for users of the same game
-    char aLocale[0x100];            // +0x2D4 own presence: STAT, a record of status texts by language, EX and P
-    char aUnk3D4[0x454 - 0x3D4];    // +0x3D4 own presence: EXTR (never set)
+    char aPresSame[0x100];              // +0x1D4 own presence: PROD, the status text for users of the same game
+    char aPresDiff[0x100];            // +0x2D4 own presence: STAT, a record of status texts by language, EX and P
+    char aPresExtra[0x454 - 0x3D4];    // +0x3D4 own presence: EXTR (never set)
     char aText454[0x80];            // +0x454 presence record text (RSRC, SHOW)
-    int iUnk4D4;                    // +0x4D4 own presence: ATTR J, can be joined (never set)
+    int bPresJoin;                    // +0x4D4 own presence: ATTR J, can be joined (never set)
     int iPresence;                  // +0x4D8 own presence: the number EX in STAT
-    unsigned int uUnk4DC;           // +0x4DC deadline of the next presence update
-    int iMode4E0;                   // +0x4E0 last presence mode sent
+    unsigned int uPresDeadline;           // +0x4DC deadline of the next presence update
+    int iSentShow;                   // +0x4E0 last presence mode sent
     char aProduct[0x40];            // +0x4E4
     int iLangs;                     // +0x524
     short aLang[4];                 // +0x528 the player's languages, two letters each
     char aTitle530[0x40];           // +0x530 product name (BuddyClientCreate)
     char aVersion570[0x40];         // +0x570 version string
     char aLogin[0x100];             // +0x5B0 login record sent as 'AUTH' (PROD / VERS / PRES / USER / LKEY or PASS)
-    char aUnk6B0[0x10];             // +0x6B0 first part of the resource, "XBL" (LRSC / RSRC fields)
+    char aResourceHead[0x10];             // +0x6B0 first part of the resource, "XBL" (LRSC / RSRC fields)
     char aAddr6C0[0x8C0 - 0x6C0];   // +0x6C0 'EPGT' reply ADDR
     unsigned int uFlags8C0;         // +0x8C0 bit 0: 'EPGT' ENAB = "T"; bit 8 cleared by the reply
     struct EaTableT *pTable;        // +0x8C4 name -> list node (include/eaonline/hashtable.h)
     struct LobbyListT *pList;       // +0x8C8
     void *pMsgUser;                 // +0x8CC
-    BuddyClientEventT pMsgCb;       // +0x8D0 'chat' / 'admn' messages (BuddyClientSet8D0)
+    BuddyClientEventT pMsgCb;       // +0x8D0 'chat' / 'admn' messages (BuddyClientSetMsgCallback)
     void *pRosterUser;              // +0x8D4 roster event callback user (BuddyClientClear: event 'rost')
     BuddyClientEventT pRosterCb;    // +0x8D8
     int iRosterLeft;                // +0x8DC 'ROST' records of the second list (muted users) still to come ('RGET' SIZE)
     void *pEventUser;               // +0x8E0
     BuddyClientEventT pEvent;       // +0x8E4
-    BuddyClientChangeT pChange;     // +0x8E8 (BuddyClientSet8E8)
+    BuddyClientChangeT pChange;     // +0x8E8 (BuddyClientSetChangeCallback)
     void *pChangeUser;              // +0x8EC
     char aInvite[0x904 - 0x8F0];    // +0x8F0 a friend who accepted our game invite ('ginv' once his presence arrives)
     BuddyReqSlotT aSlots[9];        // +0x904 'addu' 'delu' 'send' 'user' 'brdc' 'epst' 'invt' 'ginv' 'ginv'
     int iDebugLevel;                // +0x9B8
     void *pDebugCb;                 // +0x9BC
-    int iUnk9C0;                    // +0x9C0 'USCH' results still to come
-    char aNames[21][0x27];          // +0x9C4 the users found by the last search (name, 4-char tag at +0x11, resource at +0x16)
+    int iSearchLeft;                    // +0x9C0 'USCH' results still to come
+    char aFound[21][0x27];          // +0x9C4 the users found by the last search (name, 4-char tag at +0x11, resource at +0x16)
     char cUnkCF7;
     int iRosterDone;                // +0xCF8 the roster arrived complete
     char aXboxName[0x64];           // +0xCFC the title iTitleId's name (BuddyXboxGetName after 'AUTH')
@@ -151,38 +151,38 @@ struct LobbyListT;
 // Requests take (reply callback, its argument, timeout in seconds); some of them ignore the trailing arguments
 // BuddyApi passes.
 BuddyClientT *BuddyClientCreate(void *(*pAlloc)(int), void (*pFree)(void *), const char *pProduct, const char *pVersion); // 0x21DD10
-char *BuddyClientGetBuf(BuddyClientT *pClient);                     // 0x21DDD0 (the resource "/XBL/..")
+char *BuddyClientResource(BuddyClientT *pClient);                     // 0x21DDD0 (the resource "/XBL/..")
 void BuddyClientSetDebug(BuddyClientT *pClient, int iLevel, void *pCb); // 0x21DDE0
-int BuddyClientSetProduct(BuddyClientT *pClient, const char *pTitle, int iSku, const char *pLocale, int iAllowDots, int iUnk); // 0x21DE00
+int BuddyClientSetProduct(BuddyClientT *pClient, const char *pTitle, int iSku, const char *pLanguages, int iAllowDots, int bReconnect); // 0x21DE00
 void BuddyClientClear(BuddyClientT *pClient);                       // 0x21DE90
 struct LobbyListT *BuddyClientRosterOpen(BuddyClientT *pClient, BuddyClientEventT pCallback, void *pUser); // 0x21DF60 (the roster list)
 struct BuddyRecT *BuddyClientFind(BuddyClientT *pClient, const char *pName); // 0x21E1A0
-int BuddyClientAdd(BuddyClientT *pClient, const char *pName, BuddyReqReplyT pReply, void *pArg, int iSeconds); // 0x21E1E0 (search by name)
+int BuddyClientFindUsers(BuddyClientT *pClient, const char *pName, BuddyReqReplyT pReply, void *pArg, int iSeconds); // 0x21E1E0 (search by name)
 const char *BuddyClientNameAt(BuddyClientT *pClient, int iIndex);   // 0x21E2D0 (its results)
-void BuddyClientResetLogin(BuddyClientT *pClient);                  // 0x21E300
-void BuddyClientSetUnk(BuddyClientT *pClient, const char *pName);   // 0x21E320
-void BuddyClientLogin(BuddyClientT *pClient, const char *pPass, const char *pLocale); // 0x21E350 (a status text)
+void BuddyClientPresInit(BuddyClientT *pClient);                  // 0x21E300
+void BuddyClientPresSame(BuddyClientT *pClient, const char *pText);   // 0x21E320 (status text for users of the same game)
+void BuddyClientPresDiff(BuddyClientT *pClient, const char *pText, const char *pLanguage); // 0x21E350 (.. and for the others)
 void BuddyClientSetPresence(BuddyClientT *pClient, int iPresence);  // 0x21E390
 int BuddyClientSendIdle(BuddyClientT *pClient, const char *pRes, int iPres, int iDelay); // 0x21E3A0
 int BuddyClientSend(BuddyClientT *pClient, const char *pRec, BuddyReqReplyT pReply, void *pArg, int iSeconds);      // 0x21E490
 int BuddyClientBroadcast(BuddyClientT *pClient, const char *pRec, BuddyReqReplyT pReply, void *pArg, int iSeconds); // 0x21E4C0
-void BuddyClientSet8D0(BuddyClientT *pClient, BuddyClientEventT pCb, void *pUser);  // 0x21E550 message handler
-void BuddyClientSet8E8(BuddyClientT *pClient, BuddyClientChangeT pCb, void *pUser); // 0x21E570 roster change handler
+void BuddyClientSetMsgCallback(BuddyClientT *pClient, BuddyClientEventT pCb, void *pUser);  // 0x21E550 message handler
+void BuddyClientSetChangeCallback(BuddyClientT *pClient, BuddyClientChangeT pCb, void *pUser); // 0x21E570 roster change handler
 int BuddyClientDisconnect(BuddyClientT *pClient);                   // 0x21E5F0
 void BuddyClientDestroy(BuddyClientT *pClient);                     // 0x21EB80
 int BuddyClientConnect(BuddyClientT *pClient, const char *pHost, int iPort, int iTimeout, const char *pUser,
                        const char *pResource, BuddyClientEventT pEvent, void *pEventUser); // 0x21EBD0
 int BuddyClientUpdateRec(BuddyClientT *pClient, struct BuddyRecT *pRec, BuddyReqReplyT pReply, void *pArg, int iSeconds);  // 0x21EFA0
-int BuddyClientBlockRec(BuddyClientT *pClient, struct BuddyRecT *pRec, BuddyReqReplyT pReply, void *pArg, int iSeconds);   // 0x21F210 (friend request)
-int BuddyClientAction(BuddyClientT *pClient, struct BuddyRecT *pRec, BuddyReqReplyT pReply, void *pArg, int iSeconds,
+int BuddyClientBuddyInvite(BuddyClientT *pClient, struct BuddyRecT *pRec, BuddyReqReplyT pReply, void *pArg, int iSeconds);   // 0x21F210 (friend request)
+int BuddyClientGameInvite(BuddyClientT *pClient, struct BuddyRecT *pRec, BuddyReqReplyT pReply, void *pArg, int iSeconds,
                       int iArg);                                    // 0x21F290 (reads only the record)
-int BuddyClientRosterSend(BuddyClientT *pClient, struct BuddyRecT *pRec, BuddyReqReplyT pReply, void *pArg,
+int BuddyClientJoinGame(BuddyClientT *pClient, struct BuddyRecT *pRec, BuddyReqReplyT pReply, void *pArg,
                           int iSeconds);                            // 0x21F320 (reads only the record)
 int BuddyClientDropRec(BuddyClientT *pClient, struct BuddyRecT *pRec, BuddyReqReplyT pReply, void *pArg, int iSeconds);    // 0x21F3A0
 unsigned int BuddyClientUpdate(BuddyClientT *pClient);              // 0x21F630 (returns the client clock)
-int BuddyClientRequest(BuddyClientT *pClient, struct BuddyRecT *pRec, int iKind, BuddyReqReplyT pReply, void *pArg,
+int BuddyClientRespondBuddy(BuddyClientT *pClient, struct BuddyRecT *pRec, int iKind, BuddyReqReplyT pReply, void *pArg,
                        int iSeconds);                               // 0x2202C0
-int BuddyClientInviteReply(BuddyClientT *pClient, struct BuddyRecT *pRec, int iAnswer, BuddyReqReplyT pReply,
+int BuddyClientRespondGame(BuddyClientT *pClient, struct BuddyRecT *pRec, int iAnswer, BuddyReqReplyT pReply,
                            void *pArg, int iSeconds, int iUnused);  // 0x220460 (reads only the first 3)
 BuddyLookupT *BuddyLookupCreate(const char *pName, int iTimeout);   // 0x221050 (name or dotted quad; the timeout only must not be negative)
 

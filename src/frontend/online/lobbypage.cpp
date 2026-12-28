@@ -1298,7 +1298,7 @@ void CB3OnlineLobbyPage::UpdateBuddyBanningMode()
         if (error == 0) {
             BuddyRosterT *entry = BuddyApiFind(g_buddyClient.m_ref, m_playerName);
             if (entry)
-                BuddyRosterSetMark(entry, error);
+                BuddyRosterFreeMsgs(entry, error);
             g_widgetMgr.m_messageBox.DoRelease();
             const unsigned short *const *strings = g_textBank->strings;
             const unsigned short *text = strings[0x48];

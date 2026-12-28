@@ -22,6 +22,6 @@ int CBuddyList::IsJoinable(const char *name, bool *joinable)
     BuddyT *buddy = BuddyApiFind(m_buddyApi, name);
     if (buddy == 0)
         return BUDDY_ERR_NOT_FOUND;
-    *joinable = BuddyRosterIsJoinable(buddy) != 0;
+    *joinable = BuddyRosterIsSameProduct(buddy) != 0;
     return 0;
 }

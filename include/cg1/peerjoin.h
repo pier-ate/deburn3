@@ -96,7 +96,7 @@ struct BuddyT;
 extern "C" {
 BuddyT     *BuddyApiFind(BuddyApiRefT *ref, const char *name);   // 0x211580
 const char *BuddyGetPresence(BuddyT *buddy);                     // 0x211380
-int         BuddyRosterIsJoinable(BuddyT *buddy);                      // 0x2113D0
+int         BuddyRosterIsSameProduct(BuddyT *buddy);                      // 0x2113D0
 }
 
 enum { BUDDY_ERR_NOT_FOUND = 5 };

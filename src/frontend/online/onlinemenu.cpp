@@ -69,12 +69,12 @@ bool CB3OnlineMenuPage::Activate()
         SetListPos(&m_list, 0, m_list.count - 1);
     g_widgetMgr.m_vSelect.Setup(84.0f, 240.0f, 30.0f, 40.0f, &m_list, m_items, false, krScreenWidth, false);
 
-    char user[104];
-    char password[104];
-    UnicodeToUtf8(g_textBank->strings[0x16], user, 100);
-    UnicodeToUtf8(g_textBank->strings[0xBF3], password, 100);
-    FeBuddySetLogin(&g_buddyClient, user, password, g_onlineLocales[g_language]);
-    FeBuddyLogin(&g_buddyClient);
+    char sameGame[104];
+    char otherGame[104];
+    UnicodeToUtf8(g_textBank->strings[0x16], sameGame, 100);
+    UnicodeToUtf8(g_textBank->strings[0xBF3], otherGame, 100);
+    FeBuddySetStatusTexts(&g_buddyClient, sameGame, otherGame,g_onlineLocales[g_language]);
+    FeBuddySendPresence(&g_buddyClient);
 
     if (g_inLobbyGame) {
         m_state = 0;

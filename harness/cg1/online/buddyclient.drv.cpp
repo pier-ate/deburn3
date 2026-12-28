@@ -27,7 +27,7 @@ int  BuddyApiRemoveFriend(BuddyApiRefT *r, const char *n, BuddyRequestCallbackT 
 int  BuddyApiUnmute(BuddyApiRefT *r, const char *n, BuddyRequestCallbackT cb, void *u) { ESC(r); ESC(n); ESC(u); g_lib((int)cb + 4); return g_sink; }
 void BuddyApiSetFlags(BuddyApiRefT *r, const char *n, int f) { ESC(r); ESC(n); g_lib(f); }
 int  BuddyApiRemove(BuddyApiRefT *r, const char *n) { ESC(r); ESC(n); g_lib(17); return g_sink; }
-int  BuddyRosterSend(BuddyRosterT *e, int a, int b) { ESC(e); g_lib(a + b); return g_sink; }
+int  BuddyRosterJoinGame(BuddyRosterT *e, int a, int b) { ESC(e); g_lib(a + b); return g_sink; }
 BuddyRosterMsgT *BuddyRosterGetMsg(BuddyRosterT *e, int i, int p) { ESC(e); g_lib(i + p); return (BuddyRosterMsgT *)g_escape; }
 int  BuddyRosterMsgCount(BuddyRosterT *e) { ESC(e); g_lib(18); return g_sink; }
 void BuddyRosterFreeMsg(BuddyRosterT *e, int i) { ESC(e); g_lib(i); }
@@ -44,7 +44,7 @@ PIN_FUNC(BuddyApiGetRoster); PIN_FUNC(BuddyApiFind); PIN_FUNC(BuddyRosterState);
 PIN_FUNC(TagFieldFind); PIN_FUNC(TagFieldGetString); PIN_FUNC(_snprintf); PIN_FUNC(_stricmp);
 PIN_FUNC(BuddyApiFindUser); PIN_FUNC(BuddyApiAskFriend); PIN_FUNC(BuddyApiInviteToGame); PIN_FUNC(BuddyApiRespond);
 PIN_FUNC(BuddyApiRemoveFriend); PIN_FUNC(BuddyApiUnmute); PIN_FUNC(BuddyApiSetFlags); PIN_FUNC(BuddyApiRemove);
-PIN_FUNC(BuddyRosterSend); PIN_FUNC(BuddyRosterGetMsg); PIN_FUNC(BuddyRosterMsgCount); PIN_FUNC(BuddyRosterFreeMsg);
+PIN_FUNC(BuddyRosterJoinGame); PIN_FUNC(BuddyRosterGetMsg); PIN_FUNC(BuddyRosterMsgCount); PIN_FUNC(BuddyRosterFreeMsg);
 PIN_FUNC(BuddyRosterAskedUs); PIN_FUNC(BuddyRosterIsAsked); PIN_FUNC(BuddyRosterIsFriend);
 PIN_FUNC(BuddyRosterIsTemp); PIN_FUNC(BuddyRosterGetFlags); PIN_FUNC(NetTime); PIN_FUNC(TagFieldGetDate);
 

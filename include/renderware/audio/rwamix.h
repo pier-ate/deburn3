@@ -20,7 +20,7 @@ typedef struct RwaMixDesc {
     RwUInt32     numEntries;            /* +0x04, RW */
     RwUInt32     maxEntries;           /* +0x08, R RwaMixLevelsGetSize */
     RwaMixEntry *entries;               /* +0x0C, behind this structure */
-    RwBool       hasSpeakers;           /* +0x10, an entry goes to one of the four corners, outputs 1 .. 4 */
+    RwBool       hasCornerSpeakers;     /* +0x10, an entry goes to one of the four corners, outputs 1 .. 4 */
 } RwaMixDesc;                           /* 0x14 */
 
 typedef struct RwaMixLevels {

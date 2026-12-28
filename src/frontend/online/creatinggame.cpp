@@ -166,19 +166,19 @@ void CB3OnlineGameCreatePage::ShowLobbyError(int code)
     FeSetPrompt(2, g_textBank->strings[g_netSession.ErrorTextId(code)], 0, false);
 }
 
-// Logs the buddy client in with "Playing <game's name>" as what friends see. The format string must be a parameter.
-static __forceinline void BuddyLoginAs(const char *name, const UTF16 *fmt)
+// Tells friends what we do: "Playing <game's name>". The format string must be a parameter.
+static __forceinline void BuddyShowStatus(const char *name, const UTF16 *fmt)
 {
-    unsigned short wideUser[100];
-    char user[100];
-    char password[100];
+    unsigned short wideStatus[100];
+    char sameGame[100];
+    char otherGame[100];
     CUtf8Text text;
     text.text = name;
-    FormatWithText(text, wideUser, fmt);
-    UnicodeToUtf8(wideUser, user, 100);
-    UnicodeToUtf8(g_textBank->strings[0xBF3], password, 100);
-    g_buddyClient.SetLogin(user, password, g_onlineLocales[g_language]);
-    FeBuddyLogin(&g_buddyClient);
+    FormatWithText(text, wideStatus, fmt);
+    UnicodeToUtf8(wideStatus, sameGame, 100);
+    UnicodeToUtf8(g_textBank->strings[0xBF3], otherGame, 100);
+    g_buddyClient.SetStatusTexts(sameGame, otherGame,g_onlineLocales[g_language]);
+    FeBuddySendPresence(&g_buddyClient);
 }
 
 // FUNCTION: 0x000991f0 ?Update@CB3OnlineGameCreatePage@@
@@ -239,7 +239,7 @@ void CB3OnlineGameCreatePage::Update()
                 g_feFade.m_pad = g_game.input.acceptPad;
                 PlayFeStartSound();
 
-                BuddyLoginAs(m_gameName, g_textBank->strings[0xBF2]);
+                BuddyShowStatus(m_gameName, g_textBank->strings[0xBF2]);
             }
             return;
         }

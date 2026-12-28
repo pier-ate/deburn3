@@ -16,8 +16,8 @@ const RwUUID rwaUUIDDeviceGetReverb = {0x64D0BEC0, 0x622C, 0x4FCA, {0x98, 0x62, 
 const RwUUID rwaUUIDDeviceSetSpeakers      = {0x1E0342F6, 0x6F95, 0x438D, {0x8F, 0xCF, 0x1A, 0x80, 0xAD, 0x59, 0x56, 0xC8}};
 const RwUUID rwaUUIDDeviceGetSpeakers      = {0x99983CAB, 0x6F41, 0x475F, {0xAD, 0x4F, 0x82, 0xF5, 0x2C, 0xD1, 0x1A, 0xF1}};
 const RwUUID rwaUUIDDeviceSet5             = {0xEC1C3CF8, 0x7410, 0x4865, {0x8E, 0x3A, 0xC6, 0x1B, 0xC3, 0xB9, 0xE8, 0xA4}};
-const RwUUID rwaUUIDDeviceSetSoundList        = {0xFC94F894, 0x672F, 0x4DB2, {0xA4, 0xB2, 0xBA, 0x8B, 0xE9, 0x5C, 0xAB, 0x59}};
-const RwUUID rwaUUIDDeviceGetSoundList     = {0x81F44747, 0xB3F3, 0x438F, {0x94, 0xE4, 0x7B, 0x90, 0x20, 0x23, 0x94, 0xD4}};
+const RwUUID rwaUUIDDeviceSetVoices        = {0xFC94F894, 0x672F, 0x4DB2, {0xA4, 0xB2, 0xBA, 0x8B, 0xE9, 0x5C, 0xAB, 0x59}};
+const RwUUID rwaUUIDDeviceGetFreeVoice     = {0x81F44747, 0xB3F3, 0x438F, {0x94, 0xE4, 0x7B, 0x90, 0x20, 0x23, 0x94, 0xD4}};
 
 // GLOBAL: 0x003C1CF0
 static RwaInterfaceAttribute deviceSetTable[] = {
@@ -26,7 +26,7 @@ static RwaInterfaceAttribute deviceSetTable[] = {
     RWAINTERFACEROW(rwaUUIDDeviceSetReverb, rwaUUIDTypePointer),
     RWAINTERFACEROW(rwaUUIDDeviceSetSpeakers, rwaUUIDTypeInt32),
     RWAINTERFACEROW(rwaUUIDDeviceSet5, rwaUUIDTypePointer),
-    RWAINTERFACEROW(rwaUUIDDeviceSetSoundList, rwaUUIDTypePointer),
+    RWAINTERFACEROW(rwaUUIDDeviceSetVoices, rwaUUIDTypePointer),
 };
 
 // GLOBAL: 0x003C1D68
@@ -35,7 +35,7 @@ static RwaInterfaceAttribute deviceGetTable[] = {
     RWAINTERFACEROW(rwaUUIDDeviceGetListener, rwaUUIDTypePointer),
     RWAINTERFACEROW(rwaUUIDDeviceGetReverb, rwaUUIDTypePointer),
     RWAINTERFACEROW(rwaUUIDDeviceGetSpeakers, rwaUUIDTypeInt32),
-    RWAINTERFACEROW(rwaUUIDDeviceGetSoundList, rwaUUIDTypePointer),
+    RWAINTERFACEROW(rwaUUIDDeviceGetFreeVoice, rwaUUIDTypePointer),
 };
 
 // GLOBAL: 0x0041B934

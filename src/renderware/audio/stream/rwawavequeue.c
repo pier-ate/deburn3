@@ -484,7 +484,7 @@ RwaWaveFormat *_rwaWaveQueueFindFormat(const RwaWaveFormat *source, RwaWaveForma
     range = pins->list.formats;
     do {
         for (i = 0; i < pins->numFormats; i++, range++) {
-            if (RwaWaveFormatIsSame(*range, format)) {
+            if (RwaWaveFormatIsInRange(*range, format)) {
                 return format;
             }
         }

@@ -42,9 +42,9 @@ int EaSecInit(EaSecT *pSec, const unsigned char *pKey)
     return pSec->bSecure;
 }
 
-// despite its name: deciphers received bytes
-// FUNCTION: 0x00226380 _EaSecEncrypt
-void EaSecEncrypt(EaSecT *pSec, unsigned char *pData, int iLen)
+// deciphers received bytes
+// FUNCTION: 0x00226380 _EaSecDecrypt
+void EaSecDecrypt(EaSecT *pSec, unsigned char *pData, int iLen)
 {
     if (pSec->bSecure)
     {
@@ -106,9 +106,9 @@ int EaSecSign(EaSecT *pSec, unsigned char *pData, int iLen)
     return 0;
 }
 
-// despite its name: enciphers a packet to be sent
-// FUNCTION: 0x002264E0 _EaSecDecrypt
-void EaSecDecrypt(EaSecT *pSec, unsigned char *pData, int iLen)
+// enciphers a packet to be sent
+// FUNCTION: 0x002264E0 _EaSecEncrypt
+void EaSecEncrypt(EaSecT *pSec, unsigned char *pData, int iLen)
 {
     if (pSec->bSecure)
         EaArc4Apply(&pSec->cipherOut, pData, iLen);

@@ -293,7 +293,7 @@ bool CLobbyClient::Prepare(int port, void (*cbA)(void *), void *userA, void (*cb
     m_joinedGameList = LobbyApiOpenList(m_lobby, 4, 0, 0);
     m_playerList = LobbyApiOpenList(m_lobby, 1, 0, 0);
     LobbyListSetSort(m_playerList, 0, 0, LobbyCompareEntries);
-    LobbyListSetMode(m_playerList, 1);
+    LobbyListDirty(m_playerList, 1);
     m_statsTracker = LobbyTrackerCreate(m_lobby, 10);
     m_playersCb = (LobbyListenerT)cbA;
     m_playersArg = (int)userA;
@@ -552,7 +552,7 @@ bool CLobbyClient::CheckKicked()
 bool CLobbyClient::DispatchListDone()
 {
     if (m_searchCount > -1) {
-        if (LobbyListAdvance(m_joinedGameList, 0) > 0) {
+        if (LobbyListChange(m_joinedGameList, 0) > 0) {
             int id = m_searchCount;
             if (LobbyRequestGetId(m_joinedGameList) == id) {
                 if (m_searchDoneCb) {
@@ -605,7 +605,7 @@ bool CLobbyClient::ProcessLoginState()
     case 2:
         if (m_failed) {
             m_error = 0;
-            LobbyApiLogout(m_lobby, 0);
+            LobbyApiDisconnect(m_lobby, 0);
             m_requestDone = false;
             m_error = 3;
             return true;
@@ -649,7 +649,7 @@ bool CLobbyClient::ProcessLoginState()
             return true;
         }
         if (m_failed) {
-            LobbyApiLogout(m_lobby, 0);
+            LobbyApiDisconnect(m_lobby, 0);
             m_error = 0;
         }
         break;
@@ -663,7 +663,7 @@ bool CLobbyClient::ProcessLoginState()
 bool CLobbyClient::CheckJoined()
 {
     if (++m_joinPolls > 600) {
-        LobbyApiLogout(m_lobby, 0);
+        LobbyApiDisconnect(m_lobby, 0);
         return false;
     }
     LobbyListUpdate(m_searchList);
@@ -788,7 +788,7 @@ int CLobbyClient::Update()
         }
     }
     if (m_statsPending) {
-        int status = LobbyTrackerGetRowSize(m_statsTracker, 0);
+        int status = LobbyTrackerGetStatus(m_statsTracker, 0);
         if (status > 0) {
             m_requestDone = true;
             m_statsPending = false;
@@ -912,7 +912,7 @@ void LobbyLoginCallback(int a, int b, int status, CLobbyClient *client)
             client->m_error = 1;
             if (!client->m_statsTracker)
                 client->m_statsTracker = LobbyTrackerCreate(client->m_lobby, 10);
-            if (!LobbyTrackerGetRows(client->m_statsTracker) || !LobbyTrackerGetRowSize(client->m_statsTracker, 0))
+            if (!LobbyTrackerGetRows(client->m_statsTracker) || !LobbyTrackerGetStatus(client->m_statsTracker, 0))
                 LobbyTrackerReset(client->m_statsTracker);
             LobbyTrackerSetView(client->m_statsTracker, "PS2");
         }
@@ -1038,7 +1038,7 @@ int CLobbyClient::DisconnectFromServer()
 {
     LobbyApiDestroySession(m_session);
     m_session = 0;
-    LobbyApiLogout(m_lobby, 0);
+    LobbyApiDisconnect(m_lobby, 0);
     m_loggedIn = false;
     return GetLobbyStatus();
 }
@@ -1296,7 +1296,7 @@ int CLobbyClient::StartListGames(int count, int room, bool async, void *cb, int 
     s_listKind = 4;
     m_joinedGameList = LobbyApiOpenList(m_lobby, 4, 0, 0);
     LobbyListClear(m_joinedGameList);
-    LobbyListAdvance(m_joinedGameList, 1);
+    LobbyListChange(m_joinedGameList, 1);
     char *record = g_lobbyRecord;
     record[0] = 0;
     TagFieldSetNumber(record, LOBBY_RECORD_SIZE, "START", 0);
@@ -2172,7 +2172,7 @@ int LobbyTranslateError(int code)
 // ==== data this file owns (values and order from the XBE) ====
 char g_lobbyMessages[8][0x80];                           // 0x0049F148
 char *g_lobbyRecord;                                     // 0x0049F548
-LobbyApiRoomT g_lobbyPlayInfo;                           // 0x0049F550 (0x4E0 bytes)
+LobbyApiGameT g_lobbyPlayInfo;                           // 0x0049F550 (0x4E0 bytes)
 int g_lobbyMsgCount;                                     // 0x0049FA30
 // ==== end of data ====
 
@@ -2187,11 +2187,11 @@ void BuddyKickCallback(BuddyApiRefT *ref, int a, int b, void *user);
 // FUNCTION: 0x001bd9d0
 bool CBuddyClient::Reset()
 {
-    m_user[0]     = 0;
-    m_password[0] = 0;
-    m_locale[0]   = 0;
-    m_kicked      = false;
-    m_busy        = false;
+    m_statusSameGame[0]  = 0;
+    m_statusOtherGame[0] = 0;
+    m_statusLanguage[0]  = 0;
+    m_kicked = false;
+    m_busy   = false;
     m_E0[0] = 0;
     m_E0[1] = 0;
     m_E0[2] = 0;
@@ -2208,15 +2208,15 @@ bool CBuddyClient::Reset()
 }
 
 // FUNCTION: 0x001bda40
-void CBuddyClient::SetLogin(const char *user, const char *password, const char *locale)
+void CBuddyClient::SetStatusTexts(const char *sameGame, const char *otherGame, const char *locale)
 {
-    strncpy(m_user, user, sizeof(m_user));
-    strncpy(m_password, password, sizeof(m_password));
-    strncpy(m_locale, locale, sizeof(m_locale));
+    strncpy(m_statusSameGame, sameGame, sizeof(m_statusSameGame));
+    strncpy(m_statusOtherGame, otherGame, sizeof(m_statusOtherGame));
+    strncpy(m_statusLanguage, locale, sizeof(m_statusLanguage));
 }
 
 // FUNCTION: 0x001bda80
-bool CBuddyClient::Create(const char *user, const char *password, const char *locale, int language)
+bool CBuddyClient::Create(const char *sameGame, const char *otherGame, const char *locale, int language)
 {
     if (m_created == true)
         return true;
@@ -2225,9 +2225,9 @@ bool CBuddyClient::Create(const char *user, const char *password, const char *lo
     m_connected = false;
     m_created   = true;
     m_language  = language;
-    strncpy(m_user, user, sizeof(m_user));
-    strncpy(m_password, password, sizeof(m_password));
-    strncpy(m_locale, locale, sizeof(m_locale));
+    strncpy(m_statusSameGame, sameGame, sizeof(m_statusSameGame));
+    strncpy(m_statusOtherGame, otherGame, sizeof(m_statusOtherGame));
+    strncpy(m_statusLanguage, locale, sizeof(m_statusLanguage));
 
     m_ref = BuddyApiCreate("Burnout3", "1.0");
     BuddyApiSetDebug(m_ref, 0, NullFunction);
@@ -2352,7 +2352,7 @@ void BuddyStateCallback(BuddyApiRefT *ref, int unused, int event, void *user)
     if (event == 2) {
         if (client->m_state != BUDDYSTATE_6) {
             client->m_state = BUDDYSTATE_ONLINE;
-            BuddyApiLogin(client->m_ref, client->m_password, client->m_locale);
+            BuddyApiPresenceDiff(client->m_ref, client->m_statusOtherGame, client->m_statusLanguage);
             BuddyApiPresence(client->m_ref, 1, client->m_presence, client, 0);
         }
         client->m_connected = true;

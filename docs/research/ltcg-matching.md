@@ -2241,13 +2241,13 @@ static's body sets its convention, and that convention moves its callers (ea3e).
 **Open (two cases of one shape).** An indexed address `[edi+ecx]` / `lea esi,[edi+eax]` (pointer register printed
 first) comes out as `[ecx+edi]` / `[eax+edi]` in ours with the same registers: LobbyApiUpdate's '+rom' strcpy
 (`sub edi,ecx; mov dl,[ecx]; mov [edi+ecx],dl`) and protoaries 0x221320's memcpy source (score 1). Neither
-`p + i`, `i + p`, `&p[i]` nor another destination expression changed it. In LobbyApiIdle 0x215CD0 the same strcpy
+`p + i`, `i + p`, `&p[i]` nor another destination expression changed it. In LobbyApiUpdatePing 0x215CD0 the same strcpy
 shape matches (`[edx+eax]`); its destination is `pUser + 0x18`, its source a local array.
 (ea10e: the protoaries lea is solved, see the next section; the strcpy row is still open.)
 
 ## ea10e: a non-/GL static's parameter order picks its registers; base/index order; flat && chains
 
-Batch ea10e (2026-11-28), src/eaonline: cryptrsa 3 -> 12 / 16, protoaries 11 / 11, eaonline/hostlookup 8 / 10, tagfield
+Batch ea10e (2026-11-28), src/eaonline: cryptrsa 3 -> 12 / 16, protoaries 11 / 11, eaonline/protoping 8 / 10, tagfield
 12 / 18; `tools/tuscore.py --cmp` per TU: 12 gained, 0 lost. Scratch: build/ea10e/ (var.py + the v_*.py variant lists).
 
 **Rule 1: the parameter ORDER of a `static` decides which register each parameter gets (and which one stays on the
@@ -2290,7 +2290,7 @@ for a fresh read. LobbyApiUpdate's strcpy row (`[edi+ecx]`) has no member to re-
 - A second counter the game computes as `N - 1 - i` is written that way: BnModMul's word index is
   `(iDigits * 16 - iBit - 1) / 16`; the start value appears unsimplified in the game (`sub eax,ecx; dec eax`).
 - `m[i] & (unsigned short)(1 << k)` gives `test word ptr [m],di`; without the cast `movzx` + `test r,r`.
-- Tail walk of a singly linked list: `for (pp = &head; *pp != 0; pp = &(*pp)->pNext) {}` then `*pp = node` (EaDnsAdd
+- Tail walk of a singly linked list: `for (pp = &head; *pp != 0; pp = &(*pp)->pNext) {}` then `*pp = node` (ProtoPingAdd
   0x226500 6 -> MATCH); the same walk as `while` scores 33, a cursor / tail pair swaps EAX / ECX.
 - A parameter used as `*pOut++` in a loop stays in its stack slot (reload + store every iteration); the game's copy in
   a register is a local (`pDst = pOut;` EaRsaModExp 0x2271F0).
@@ -2312,15 +2312,15 @@ one-member struct or a one-element array (build/agent_ea11e/ig.cpp V1-V9, V6, V7
 value is the result of an inlined `static __inline` function that assigns it on two paths: the exported getter
 BuddyRosterIsPending 0x211390's body `if (p != 0) { return (p->pRec->uFlags >> 2) & 1; } return 0;` inlined into
 BuddyRosterIsInGame 0x211C80 gives the exact store (V10 18, V20 0). The same holds for a helper with a local set
-in a branch: `int r = 1; if (total >= limit) { r = (BuddyApiProbeAll(p) == 0); } return r;` inlined into 0x212C60 gives
+in a branch: `int r = 1; if (total >= limit) { r = (BuddyApiJettisonOldMsg(p) == 0); } return r;` inlined into 0x212C60 gives
 its `neg/sbb/inc; mov [esp+0x14],eax` (47 -> 34 with a two-return helper, 0 with the local). /Ob1 vs /Ob2 makes no
 difference to the TU (76 identical scores), so the SDK marked these helpers inline (or used macros that expand to
 the same IL); the exported getters at 0x211340..0x2113D0 are separate copies. In src: TU-local `static __inline`
 helpers above their first caller, each documented as the inline copy of its exported twin.
 - BuddyRosterIsInGame 0x211C80 52 -> 0: `int iIn = 1; unsigned f = p->pRec->uFlags; if (((Blocked(f) || Invited(f)) ? 1 : 0)
   | ((Pending(p) || Busy(f)) ? 1 : 0)) iIn = 0;` (the declaration order matters: uFlags first gives 3 regalloc rows),
-  and the same inline helper in BuddyApiProbeLimit 0x212320 (59 -> 0 with rule 3) and BuddyApiDropOldest 0x212450.
-- BuddyRosterSend 0x211CD0 24 -> 0: `if (Pending(pEntry) == 0 || ..)`.
+  and the same inline helper in BuddyApiRemoveFirstTemp 0x212320 (59 -> 0 with rule 3) and BuddyApiDropOldest 0x212450.
+- BuddyRosterJoinGame 0x211CD0 24 -> 0: `if (Pending(pEntry) == 0 || ..)`.
 
 **Rule 2: inlined lookups fix early-return block order.** A `||` chain of pointer tests ending in a shared
 `return -8` puts the return at the end of the function; the game's has it inline after the last test (BuddyApiLookup
@@ -2334,7 +2334,7 @@ moved BuddyApiRequest 0x211960's `return -4` inline (80 -> 6; the last 6 were tM
 **Rule 3: zeroed before the first test.** ea1's "a local initialised before an early return is set before the
 branch" for loop counters: the game's `xor ebx,ebx` / `xor esi,esi` before `if (p->pRoster)` is `int iIndex = 0;` at
 the declaration + `for (; iIndex < n; iIndex++)` (BuddyApiCountFlag 0x211AD0 44 -> 0, BuddyApiRosterCb 0x211880 27 -> 0,
-BuddyApiProbeLimit 0x212320 16 -> 0); `iIndex = 0;` just before the count call when the game zeroes it after the push
+BuddyApiRemoveFirstTemp 0x212320 16 -> 0); `iIndex = 0;` just before the count call when the game zeroes it after the push
 (0x211150 61 -> 53).
 
 **Smaller rules.**
@@ -2415,13 +2415,13 @@ src/eaonline/buddyapi.cpp, buddyclient.cpp (non-/GL `/O2 /Ob1`; docs/research/ba
   the eax/ecx tie of the later `push [node+0x14]` in BuddyRosterFreeMsg 0x2114B0 (2 -> MATCH; the permuter found it
   in 4 s with introduce_temp). The inlined BuddyEntryDropMsg in the same function already reads the list that way.
 - **Cross-module prototypes for non-/GL cdecl callees** may list trailing parameters the body never reads.
-  BuddyClientInviteReply 0x220460, BuddyClientAction 0x21F290 and BuddyClientRosterSend 0x21F320 read 3 / 2 / 2
+  BuddyClientRespondGame 0x220460, BuddyClientGameInvite 0x21F290 and BuddyClientJoinGame 0x21F320 read 3 / 2 / 2
   arguments, but BuddyApi passes 7 / 6 / 5. They are declared in include/eaonline/buddyclient.h with every argument
   the callers push. The callee's code doesn't change (cdecl, caller pops), and neither TU loses a match.
 
 ## ea16e: non-/GL cursors are local copies; a shared name copy is an inline function; a test in a flag local
 
-Batch ea16e (2026-11-28, docs/research/batches/ea16e.md), src/eaonline: tagfield 14 / 27 -> 21 / 28, eaonline/hostlookup
+Batch ea16e (2026-11-28, docs/research/batches/ea16e.md), src/eaonline: tagfield 14 / 27 -> 21 / 28, eaonline/protoping
 8 / 10 -> 10 / 10, dirtynetxbox 5 / 10 -> 6 / 10; tuscore --cmp per TU: 10 gained, 0 lost. Plain `/O2 /Ob1` evidence:
 
 - **A stepped pointer is a local copy of the parameter, unless the game's code says otherwise.** When the game
@@ -2437,7 +2437,7 @@ Batch ea16e (2026-11-28, docs/research/batches/ea16e.md), src/eaonline: tagfield
   cursor's register (25-180). `static __inline char *TagFieldPutName(char *pOut, ..) { ..; return pOut; }` with
   `pOut = TagFieldPutName(aField, ..)` matched all four (SetDate's "sprintf argument order" note was this too), while
   SetToken / SetHex / SetCrypt keep matching with the macro: those were already MATCH, so leave them alone.
-- **A two-word compare laid out "else arm last" is a flag local.** EaDnsStepUser 0x2265E0: the game's `cmp; jne
+- **A two-word compare laid out "else arm last" is a flag local.** ProtoPingStepUser 0x2265E0: the game's `cmp; jne
   lookup; cmp; je same; lookup ..; jmp; same: ..` came from `int bSame = (a == x) && (b == y); if (!bSame) {lookup}
   else {same}` (28 -> MATCH); `||`, `&&` with swapped arms, nested ifs and gotos all gave 28.
 - **Byte swaps through a byte array.** SocketHtonl 0x214BF0 (`xor ecx,ecx; mov ch,al; movzx edx,ah` and a reload of
@@ -2447,7 +2447,7 @@ Batch ea16e (2026-11-28, docs/research/batches/ea16e.md), src/eaonline: tagfield
   pLast, pRec = pData - 1; ..; --pTag, --pRec)` with `aUpper[*pRec] != aUpper[*pTag]` MATCH; either change alone
   stays at 2 / 4.
 - **Fresh-allocation zeroing through a pointer copy is memset** (`xor ecx,ecx; mov edx,eax; mov [edx],ecx;
-  mov [edx+4],ecx`), also for 8 bytes: EaDnsCreate 0x2267E0 15 -> MATCH (ea8e / ea11e found 20 / 28 bytes).
+  mov [edx+4],ecx`), also for 8 bytes: ProtoPingCreate 0x2267E0 15 -> MATCH (ea8e / ea11e found 20 / 28 bytes).
 - **Read a parameter order off the body when the callers are unwritten.** EaRandomBytes 0x222EB0 was declared
   (iLen, pState, pData); its body calls Init(arg3, ..) and Apply(arg3, arg1, arg2) and tests arg1, and the caller
   0x2247CC pushes (buffer, n, state): the real order is (pData, iLen, pState) (31 -> 29; header + driver fixed).
@@ -2510,7 +2510,7 @@ Batch ea20e (2026-11-29, docs/research/batches/ea20e.md), src/eaonline (plain `/
 - **`jb` loop tests and `xor edx,edx; div` for `i % n` mean an unsigned index.** EaArc4Init 0x226970 38 -> MATCH
   with `unsigned int i` (iKeyLen stays int: the mixed `%` is unsigned).
 - **`add eax, ecx; and eax, 0xff` is the int sum masked.** EaArc4Apply 0x226AD0 `aState[(ucA + ucB) & 0xFF]` 67 ->
-  MATCH (the `(unsigned char)` cast gave other registers and a byte add); EaCacheOldest 0x222340 `(ucClock -
+  MATCH (the `(unsigned char)` cast gave other registers and a byte add); PingManagerFindRecordLRU 0x222340 `(ucClock -
   ucStamp) & 0xFF` with the bound in a local (`mov ebp,[ecx+4]` before the zeroing) 47 -> 3, then `unsigned int i =
   0;` at the declaration (the counter zeroed first: the common brief's rule) -> MATCH.
 - **A loop that reloads `p->field` every pass, where the rest of the function caches it, stores through a pointer to
@@ -2522,7 +2522,7 @@ Batch ea20e (2026-11-29, docs/research/batches/ea20e.md), src/eaonline (plain `/
   pushes ESI only inside the `if (pData)` block).
 - **A byte local stored after every write is address-taken; one slot can be two roles.** CryptArc4Text 0x2229C0 (71):
   the game's `mov [esp+0x12], bl` after each assignment of the character is the same byte the first keystream call
-  writes, so the source draws the test-stream byte into the character itself (`CryptArc4Apply(&g_Arc4Test, &ucChar,
+  writes, so the source draws the test-stream byte into the character itself (`CryptArc4Apply(&g_Arc4Random, &ucChar,
   1); ucChar = (ucChar & 0x3F) + 0x20;`); it also returns int 0 (`xor eax,eax` before the pops; header fixed).
   71 -> 63; the seed arm laid out right after the stream arm (ours: at the end of the function) came from `if
   ((ucChar = *pSeed++) == 0) pSeed = 0;` (63 -> MATCH; a separate assignment, `if (pSeed != 0)` first, for loops and
@@ -2554,7 +2554,7 @@ Batch ea22e (2026-11-29, docs/research/batches/ea22e.md), src/eaonline (plain `/
   matches, build/ea22e/slp_vars.txt). VC copies an aggregate of bytes through the destination address; it
   propagates the address of an int pair.
 - **When a search loop's normal exit is jump-threaded into the not-found arm, write the found arm first.**
-  EaCacheTouch 0x222710 (94; ea20e suspected an inlined find helper): `iFound = -1; for (..) if (match) { iFound = i;
+  PingManagerPingAddress 0x222710 (94; ea20e suspected an inlined find helper): `iFound = -1; for (..) if (match) { iFound = i;
   break; }` then `if (iFound == -1) { add } else { found }` put the found block at the end. The game's break goes to
   `cmp eax,-1; je add` placed with the found block, after the add arm's head: `if (iFound != -1) { found } else
   { add }` MATCH (an inline find helper returning -1 matches only with the same swap; without it 94).
@@ -2598,7 +2598,7 @@ Batch ea23e (2026-11-29, docs/research/batches/ea23e.md), src/eaonline (plain `/
   (pSsl, iSelect, void *pBuf, int iLen). With that order (checked with casts) ProtoAriesUpdate MATCHes: a merge
   item for protossl.h / protossl.cpp.
 - **A selector switch whose compare tree falls straight into the default is written default first.**
-  RankQueryFunc_21AD80 0x21AD80 (`cmp -0x62; je; cmp -0x5c; je; sete`-tail for -91 / -7): `switch (iSel) {
+  RankQueryGetSize 0x21AD80 (`cmp -0x62; je; cmp -0x5c; je; sete`-tail for -91 / -7): `switch (iSel) {
   default: return -7; case -91: return 0; case -92: ..; case -98: .. }` -> MATCH (15); an if chain, a result
   variable and a ternary tail scored 30-48. The same layout in RankQueryGetField 0x21ACA0 (99) did not move: its
   difference is iField kept in EDI across the call.
@@ -2655,7 +2655,7 @@ buddyclient 61 -> 63 / 73; 5 new MATCH, 0 lost (tuscore --cmp per TU).
 
 **Open.** BuddyApiDropOldest 0x212450 58 (the two result registers; a 240-s permuter run reached 31 only with a
 volatile local and dead statements). BuddyApiConnectCb 0x212B00 36 ('bsod' compare; permuter 29 only with an unused
-stack local). BuddyClientInviteReply 0x220460 64: the game loads -3 into EAX before the switch range test and returns
+stack local). BuddyClientRespondGame 0x220460 64: the game loads -3 into EAX before the switch range test and returns
 it from case 2's null exit; `goto done` with `iResult = -3` in the default (both defs -3) is still folded. RecvChat
 0x21CB70 78: the no-'@' USER call is laid out after the tail and cross-jumps into the RSRC call; swapping the arms puts
 it first (worse).

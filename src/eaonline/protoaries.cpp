@@ -7,12 +7,12 @@
 
 extern "C" {
 
-int EaFn1D2238(void);                                       // 0x1D2238 (the millisecond tick, as NetTick)
+int CrtGetTickCount(void);                                       // 0x1D2238 (the millisecond tick, as NetTick)
 int EaSecretGet(void *pCert, void *pKey, void *pTicket);     // 0x2262F0 (what '@tic' sent -> 0x20-byte key + 0x34-byte ticket)
 void EaSecInit(void *pCrypt, void *pKey);                  // 0x226330 (set the cipher key, 0 = off)
 int EaSecPacketLen(void *pCrypt, int iSize);                    // 0x226460 (packet size as sent)
 void EaSecSign(void *pCrypt, unsigned char *pPacket, int iSize); // 0x226480
-void EaSecDecrypt(void *pCrypt, unsigned char *pPacket, int iSize); // 0x2264E0 (enciphers the packet)
+void EaSecEncrypt(void *pCrypt, unsigned char *pPacket, int iSize); // 0x2264E0 (enciphers the packet)
 unsigned short __stdcall XdkNtohs(unsigned short uPort);    // XDK 0x33A271
 unsigned int __stdcall XdkNtohl(unsigned int uAddr);        // XDK 0x33A280
 
@@ -76,7 +76,7 @@ ProtoAriesT *ProtoAriesCreate(int iBufSize)
 
     if (g_iAriesInit == 0)
     {
-        g_iAriesInit = EaFn1D2238();
+        g_iAriesInit = CrtGetTickCount();
     }
     pAries = (ProtoAriesT *)malloc(sizeof(ProtoAriesT));
     if (pAries != 0)
@@ -84,7 +84,7 @@ ProtoAriesT *ProtoAriesCreate(int iBufSize)
         memset(pAries, 0, sizeof(ProtoAriesT));
         pAries->pSsl = 0;
         pAries->iState = 0;
-        pAries->sCertSet = 0;
+        pAries->sKeySet = 0;
     }
     return pAries;
 }
@@ -172,34 +172,34 @@ int ProtoAriesDisconnect(ProtoAriesT *pAries)
 }
 
 // 1 = connect with SSL. To be called after ProtoAriesConnect, which clears it
-// FUNCTION: 0x002215B0 _ProtoAriesControl
-void ProtoAriesControl(ProtoAriesT *pAries, int iSelect)
+// FUNCTION: 0x002215B0 _ProtoAriesSecure
+void ProtoAriesSecure(ProtoAriesT *pAries, int iSelect)
 {
     pAries->sSecure = (iSelect == 1);
 }
 
-// no certificate: keeps the key and the ticket (0x54 bytes) that the server sent for '@tic' for the next ProtoAriesConnect,
+// keeps the key and the ticket (0x54 bytes) that the server sent for '@tic' for the next ProtoAriesConnect,
 // or drops them and turns the cipher off
-// FUNCTION: 0x002215D0 _ProtoAriesSetCert
-void ProtoAriesSetCert(ProtoAriesT *pAries, const void *pCert, int iSize)
+// FUNCTION: 0x002215D0 _ProtoAriesSetKey
+void ProtoAriesSetKey(ProtoAriesT *pAries, const void *pKey, int iSize)
 {
-    if (pCert != 0)
+    if (pKey != 0)
     {
         if (iSize != 0)
         {
             if (iSize == 0x54)
             {
-                pAries->sCertSet = 1;
-                memcpy(pAries->aCert, pCert, 0x54);
+                pAries->sKeySet = 1;
+                memcpy(pAries->aKey, pKey, 0x54);
                 return;
             }
         }
     }
-    pAries->sCertSet = 0;
+    pAries->sKeySet = 0;
     EaSecInit(pAries->aCrypt, 0);
 }
 
-void EaSecEncrypt(void *pCrypt, unsigned char *pData, int iLen);     // 0x226380 (deciphers received data)
+void EaSecDecrypt(void *pCrypt, unsigned char *pData, int iLen);     // 0x226380 (deciphers received data)
 int  EaSecCheck(void *pCrypt, unsigned char *pData, int iLen);       // 0x2263B0 (checks the packet's trailing hash, < 0 = bad)
 int  EaSecPayloadLen(void *pCrypt, int iSize);                         // 0x226430 (packet size without the hash)
 
@@ -256,7 +256,7 @@ void ProtoAriesUpdate(ProtoAriesT *pAries)
     if (pAries->iState == 4 && pAries->pBuf != 0)
     {
         pAries->iState = 2;
-        pAries->iUnk60 = 0;
+        pAries->iRetryTick = 0;
     }
     if (pAries->iState == 1)
     {
@@ -274,7 +274,7 @@ void ProtoAriesUpdate(ProtoAriesT *pAries)
     }
     if (pAries->iState == 2)
     {
-        if ((unsigned int)EaFn1D2238() > (unsigned int)pAries->iUnk60)
+        if ((unsigned int)CrtGetTickCount() > (unsigned int)pAries->iRetryTick)
         {
             if (pAries->pSsl != 0)
             {
@@ -290,7 +290,7 @@ void ProtoAriesUpdate(ProtoAriesT *pAries)
             {
                 return;
             }
-            pAries->iUnk60 = EaFn1D2238() + 30000;
+            pAries->iRetryTick = CrtGetTickCount() + 30000;
             EaSecInit(pAries->aCrypt, 0);
         }
         if (pAries->pSsl == 0)
@@ -361,7 +361,7 @@ void ProtoAriesUpdate(ProtoAriesT *pAries)
         {
             unsigned char *pHead = pAries->aHead;
 
-            EaSecEncrypt(pAries->aCrypt, pHead, 12);
+            EaSecDecrypt(pAries->aCrypt, pHead, 12);
             pAries->iRecvTotal = ARIES_GET32(pHead + 8);
             if (pAries->iRecvTotal < 12 || pAries->iRecvTotal > 0x8000)
             {
@@ -399,7 +399,7 @@ void ProtoAriesUpdate(ProtoAriesT *pAries)
         }
         if (pAries->iRecvGot == pAries->iRecvTotal)
         {
-            EaSecEncrypt(pAries->aCrypt, pAries->pRecv + 12, pAries->iRecvGot - 12);
+            EaSecDecrypt(pAries->aCrypt, pAries->pRecv + 12, pAries->iRecvGot - 12);
             if (EaSecCheck(pAries->aCrypt, pAries->pRecv, pAries->iRecvTotal) < 0)
             {
                 SslDestroy(pAries->pSsl);
@@ -453,10 +453,10 @@ int ProtoAriesSend(ProtoAriesT *pAries, int iKind, int iType, const void *pData,
     pPacket[6] = (unsigned char)(iType >> 8);
     pPacket[7] = (unsigned char)iType;
     EaSecSign(pAries->aCrypt, pPacket, iTotal);
-    EaSecDecrypt(pAries->aCrypt, pPacket, iTotal);
+    EaSecEncrypt(pAries->aCrypt, pPacket, iTotal);
     if (iKind == '@tic')
     {
-        pAries->sCertSet = 0;
+        pAries->sKeySet = 0;
     }
     ProtoAriesUpdate(pAries);
     return 0;
@@ -554,17 +554,17 @@ int ProtoAriesConnect(ProtoAriesT *pAries, const char *pName, int iAddr, int iPo
         pAries->acName[0x3F] = 0;
     }
     pAries->iState = 2;
-    pAries->iUnk60 = 0;
+    pAries->iRetryTick = 0;
     pAries->sSecure = 0;
-    if (pAries->sCertSet != 0)
+    if (pAries->sKeySet != 0)
     {
-        if (EaSecretGet(pAries->aCert, acKey, acTicket) > 0)
+        if (EaSecretGet(pAries->aKey, acKey, acTicket) > 0)
         {
             ProtoAriesSend(pAries, '?tic', 0, acTicket, 0x34);
             EaSecInit(pAries->aCrypt, acKey);
             return 0;
         }
-        pAries->sCertSet = 0;
+        pAries->sKeySet = 0;
     }
     return 0;
 }

@@ -6,13 +6,13 @@ void *g_eaHandle;
 
 extern "C" __declspec(dllexport) void HarnessEntry()
 {
-    LobbyListFn_21C180(&g_eaList, &g_eaHandle);
+    LobbyListRecord(&g_eaList, &g_eaHandle);
     LobbyListCount(&g_eaList);
     LobbyListGet(&g_eaList, 0);
     LobbyListSetSort(&g_eaList, 0, 0, 0);
     LobbyListSetFilter(&g_eaList, 0, 0, 0);
-    LobbyListAdvance(&g_eaList, 1);
-    LobbyListSetMode(&g_eaList, 1);
+    LobbyListChange(&g_eaList, 1);
+    LobbyListDirty(&g_eaList, 1);
     LobbyListCompare(&g_eaList, 0, 0);
     LobbyListDestroy(LobbyListCreate(4, 2, 3));
     LobbyListClear(&g_eaList);

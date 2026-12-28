@@ -116,7 +116,7 @@ extern const RwUUID rwaUUIDPhysListenerSetRolloffFactor;
 // GLOBAL: 0x0036E280
 extern const RwUUID rwaUUIDPhysListenerGetRolloffFactor;
 
-/* ---- the node interface (stream/rwaifnode.c): what wave source, mixer and stream sources have in common ------------------------------ */
+/* ---- the node interface (stream/rwaifnode.c): what wave source, fan-out and stream sources have in common ---------------------------- */
 
 // GLOBAL: 0x0036E9C8
 extern const RwUUID rwaUUIDNodeInterface;

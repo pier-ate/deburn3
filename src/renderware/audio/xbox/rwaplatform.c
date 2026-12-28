@@ -15,7 +15,7 @@ RwaOpenFn _rwaXboxClassRegisterTable[] = {
     (RwaOpenFn)_rwaStreamClassRegister,
     (RwaOpenFn)_rwaWaveSourceClassOpen,
     (RwaOpenFn)_rwaStreamSourceClassOpen,
-    (RwaOpenFn)_rwaMixerClassOpen,
+    (RwaOpenFn)_rwaStreamFanOutClassOpen,
     (RwaOpenFn)_rwaWmaSourceClassOpen,
 };
 // GLOBAL: 0x003C381C
@@ -25,12 +25,12 @@ static RwaOpenFn classOpenTable[] = {
     (RwaOpenFn)_rwaStreamClassOpen,
     (RwaOpenFn)_rwaWaveSourceClassOpen,
     (RwaOpenFn)_rwaStreamSourceClassOpen,
-    (RwaOpenFn)_rwaMixerClassOpen,
+    (RwaOpenFn)_rwaStreamFanOutClassOpen,
     (RwaOpenFn)_rwaWmaSourceClassOpen,
 };
 // GLOBAL: 0x003C3838
 static RwaOpenFn classCloseTable[] = {
-    _rwaMixerClassClose,
+    _rwaStreamFanOutClassClose,
     _rwaStreamSourceClassClose,
     _rwaWaveSourceClassClose,
     _rwaStreamClassClose,

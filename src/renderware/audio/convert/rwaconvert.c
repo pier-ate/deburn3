@@ -405,7 +405,7 @@ static __forceinline const RwaWaveFormatRange *FindSourceRange(const RwaWaveForm
     RwUInt32 i;
 
     for (i = 0; i < NUMCONVERTERS; i++) {
-        if (RwaWaveFormatIsSame(converters[i].info->from, format)) {
+        if (RwaWaveFormatIsInRange(converters[i].info->from, format)) {
             return converters[i].info->from;
         }
     }
@@ -418,7 +418,7 @@ static __forceinline const RwaWaveFormatRange *FindTargetRange(const RwaWaveForm
     RwUInt32 i;
 
     for (i = 0; i < NUMCONVERTERS; i++) {
-        if (RwaWaveFormatIsSame(converters[i].info->to, format)) {
+        if (RwaWaveFormatIsInRange(converters[i].info->to, format)) {
             return converters[i].info->to;
         }
     }

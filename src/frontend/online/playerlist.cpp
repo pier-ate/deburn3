@@ -579,7 +579,7 @@ void CB3OnlinePlayersMenuPage::PollMutePrompt()
         if (error == 0) {
             BuddyRosterT *entry = BuddyApiFind(g_buddyClient.m_ref, m_name);
             if (entry)
-                BuddyRosterSetMark(entry, error);
+                BuddyRosterFreeMsgs(entry, error);
             g_widgetMgr.m_messageBox.DoRelease();
             const unsigned short *const *strings = g_textBank->strings;
             const unsigned short *text = strings[0x48];
@@ -612,7 +612,7 @@ void CB3OnlinePlayersMenuPage::PollMutePrompt()
 }
 
 // The cell callbacks DrawFeCellFitB (0x001C3750) and FeGetCellTextSize (0x001C4750): cg1/fenode.h.
-extern "C" int BuddyRosterHasMessage(BuddyRosterT *entry);     // 0x211460 (its name is a guess)
+extern "C" int BuddyRosterPresence(BuddyRosterT *entry);     // 0x211460 (its name is a guess)
 struct CFont;
 
 // Whether the named player was asked to be a friend. Returns 0, or 5 when the library does not know the player (as
@@ -775,7 +775,7 @@ void CB3OnlinePlayersMenuPage::LayoutTable()
                 if (g_buddyClient.m_connected && row - 1 < g_numFriends) {
                     BuddyRosterT *entry = BuddyApiFind(g_buddyClient.m_ref, g_recentPlayers.names[(unsigned char)(row - 1)]);
                     if (entry)
-                        message = BuddyRosterHasMessage(entry);
+                        message = BuddyRosterPresence(entry);
                 }
                 if (message == 0) {
                     t->m_cells[row][col].draw = 0;

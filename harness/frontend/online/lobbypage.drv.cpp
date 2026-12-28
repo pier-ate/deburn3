@@ -151,11 +151,11 @@ static const void *volatile g_budEsc;
 extern "C" {
 int BuddyApiMute(BuddyApiRefT *r, const char *n, BuddyRequestCallbackT cb, void *u)
 { g_budEsc = n; g_budEsc = u; g_onlSink[19] = (int)r + (int)cb; g_onlClob(); return g_onlSink[19]; }
-void BuddyRosterSetMark(BuddyRosterT *e, int m) { g_budEsc = e; g_onlSink[21] = m; g_onlClob(); }
+void BuddyRosterFreeMsgs(BuddyRosterT *e, int m) { g_budEsc = e; g_onlSink[21] = m; g_onlClob(); }
 BuddyRosterT *BuddyApiFind(BuddyApiRefT *r, const char *n) { g_budEsc = n; g_onlSink[22] = (int)r; g_onlClob(); return (BuddyRosterT *)g_budEsc; }
 }
 PIN_FUNC(BuddyApiMute);
-PIN_FUNC(BuddyRosterSetMark);
+PIN_FUNC(BuddyRosterFreeMsgs);
 PIN_FUNC(BuddyApiFind);
 int BuddyTranslateError(int code)
 {

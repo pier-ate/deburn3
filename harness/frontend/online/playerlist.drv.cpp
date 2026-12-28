@@ -92,12 +92,12 @@ extern "C" {
 BuddyRosterT *BuddyApiFind(BuddyApiRefT *r, const char *n) { g_budEsc = n; g_onlSink[19] = (int)r; g_onlClob(); return (BuddyRosterT *)g_budEsc; }
 int BuddyApiMute(BuddyApiRefT *r, const char *n, BuddyRequestCallbackT cb, void *u)
 { g_budEsc = n; g_budEsc = u; g_onlSink[21] = (int)r + (int)cb; g_onlClob(); return g_onlSink[21]; }
-void BuddyRosterSetMark(BuddyRosterT *e, int m) { g_budEsc = e; g_onlSink[22] = m; g_onlClob(); }
+void BuddyRosterFreeMsgs(BuddyRosterT *e, int m) { g_budEsc = e; g_onlSink[22] = m; g_onlClob(); }
 int BuddyRosterIsAsked(BuddyRosterT *e) { g_budEsc = e; g_onlClob(); return g_onlSink[19]; }
 int BuddyRosterIsFriend(BuddyRosterT *e) { g_budEsc = e; g_onlClob(); return g_onlSink[17]; }
 int BuddyRosterIsMuted(BuddyRosterT *e) { g_budEsc = e; g_onlClob(); return g_onlSink[18]; }
 int BuddyRosterAskedUs(BuddyRosterT *e) { g_budEsc = e; g_onlClob(); return g_onlSink[19] + 1; }
-int BuddyRosterHasMessage(BuddyRosterT *e) { g_budEsc = e; g_onlClob(); return g_onlSink[19] + 2; }     // 0x211460
+int BuddyRosterPresence(BuddyRosterT *e) { g_budEsc = e; g_onlClob(); return g_onlSink[19] + 2; }     // 0x211460
 int BuddyApiAnswerFriend(BuddyApiRefT *r, const char *n, int m, BuddyRequestCallbackT cb, void *u)
 { g_budEsc = n; g_budEsc = u; g_onlSink[19] = (int)r + m + (int)cb; g_onlClob(); return g_onlSink[19]; }
 }
@@ -106,14 +106,14 @@ int BuddyApiSendText(BuddyApiRefT *r, const char *n, const char *t, BuddyRequest
 PIN_FUNC(BuddyApiSendText);
 PIN_FUNC(BuddyApiFind);
 PIN_FUNC(BuddyApiMute);
-PIN_FUNC(BuddyRosterSetMark);
+PIN_FUNC(BuddyRosterFreeMsgs);
 void BuddyMuteCallback(BuddyApiRefT *ref, int event, int error, void *user) { g_onlClob(); g_onlSink[25] = error; }
 void LobbyMuteDone(bool ok, void *user) { g_onlClob(); g_onlSink[24] = ok; }
 PIN_FUNC(BuddyRosterIsAsked);
 PIN_FUNC(BuddyRosterIsFriend);
 PIN_FUNC(BuddyRosterIsMuted);
 PIN_FUNC(BuddyRosterAskedUs);
-PIN_FUNC(BuddyRosterHasMessage);
+PIN_FUNC(BuddyRosterPresence);
 PIN_FUNC(BuddyApiAnswerFriend);
 // online/buddyclient 0x1BE3A0: error code (EAX) -> game error; a leaf that only touches EAX.
 int BuddyTranslateError(int code)

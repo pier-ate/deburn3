@@ -1,7 +1,7 @@
 // EA online SDK: BuddyXbox, the Xbox Live friends wrapper under the buddy client. C code, compiled without /GL
 // (see tagfield.cpp).
 // It keeps two snapshots of the friends list (aList[iCur] is the older one, the other is up to date), polls the XOnline
-// friends enumeration tasks, reports the differences through pCallback4630 and pHook, and hands the mute list to pNotify.
+// friends enumeration tasks, reports the differences through pChange and pHook, and hands the mute list to pNotify.
 // The Xbox-only parts are the XOnline* imports.
 #include <stdarg.h>
 #include <stdio.h>
@@ -101,27 +101,27 @@ void BuddyXboxNotify(BuddyXboxT *pX, int iCount, BuddyXboxListT *pList, BuddyXbo
     }
 }
 
-// FUNCTION: 0x002258E0 _BuddyXboxClose
+// FUNCTION: 0x002258E0 _BuddyXboxPollMuteList
 // once the mute list has arrived: formats its xuids as "%I64x," and hands the text to pNotify.
 // `iLen = i = 0` must stand in front of the close call
-void BuddyXboxClose(BuddyXboxT *pX)
+void BuddyXboxPollMuteList(BuddyXboxT *pX)
 {
     char acBuf[0xFA0];
     int iLen;
 
-    if (pX->hEnum && XOnlineTaskContinue(pX->hEnum))
+    if (pX->hMuteTask && XOnlineTaskContinue(pX->hMuteTask))
     {
         unsigned int i;
 
         iLen = i = 0;
-        XOnlineTaskClose(pX->hEnum);
-        pX->hEnum = 0;
+        XOnlineTaskClose(pX->hMuteTask);
+        pX->hMuteTask = 0;
         acBuf[0] = 0;
-        for (; i < (unsigned int)pX->iEnumCount; i++)
+        for (; i < (unsigned int)pX->iMutedCount; i++)
         {
             if (iLen >= 0xF8C)
                 break;
-            iLen += sprintf(&acBuf[iLen], "%I64x,", pX->aEnum[i].qwXuid);
+            iLen += sprintf(&acBuf[iLen], "%I64x,", pX->aMuted[i].qwXuid);
         }
         if (pX->pNotify)
             pX->pNotify(pX, acBuf, pX->pNotifyUser);
@@ -133,21 +133,21 @@ int BuddyXboxStop(BuddyXboxT *pX)
 {
     int iResult;
 
-    if (pX->hTask10)
+    if (pX->hFriendsTask)
     {
-        XOnlineFriendsEnumerateFinish(pX->hTask10);
+        XOnlineFriendsEnumerateFinish(pX->hFriendsTask);
         do
         {
-            iResult = XOnlineTaskContinue(pX->hTask10);
-            XOnlineTaskContinue(pX->hTask0C);
+            iResult = XOnlineTaskContinue(pX->hFriendsTask);
+            XOnlineTaskContinue(pX->hStartupTask);
         } while (iResult == 0);
-        XOnlineTaskClose(pX->hTask10);
-        pX->hTask10 = 0;
+        XOnlineTaskClose(pX->hFriendsTask);
+        pX->hFriendsTask = 0;
     }
-    if (pX->hTask0C)
+    if (pX->hStartupTask)
     {
-        XOnlineTaskClose(pX->hTask0C);
-        pX->hTask0C = 0;
+        XOnlineTaskClose(pX->hStartupTask);
+        pX->hStartupTask = 0;
     }
     if (pX->hTask55F8)
     {
@@ -161,15 +161,15 @@ int BuddyXboxStop(BuddyXboxT *pX)
 // FUNCTION: 0x002259F0 _BuddyXboxStart
 int BuddyXboxStart(BuddyXboxT *pX)
 {
-    if (pX && (XOnlineFriendsStartup(0, &pX->hTask0C) < 0 || (pX->hTask10 == 0 && XOnlineFriendsEnumerate(0, 0, &pX->hTask10) < 0)))
+    if (pX && (XOnlineFriendsStartup(0, &pX->hStartupTask) < 0 || (pX->hFriendsTask == 0 && XOnlineFriendsEnumerate(0, 0, &pX->hFriendsTask) < 0)))
     {
         BuddyXboxLog(pX, " ERROR: XOnlineFriendsStartup returned FAILURE\n");
         return -1;
     }
-    pX->iEnumCount = -1;
-    if (XOnlineMutelistGet(0, BUDDYXBOX_MAX_ENUM, 0, &pX->hEnum, pX->aEnum, &pX->iEnumCount) < 0)
-        pX->hEnum = 0;
-    BuddyXboxClose(pX);
+    pX->iMutedCount = -1;
+    if (XOnlineMutelistGet(0, BUDDYXBOX_MAX_MUTED, 0, &pX->hMuteTask, pX->aMuted, &pX->iMutedCount) < 0)
+        pX->hMuteTask = 0;
+    BuddyXboxPollMuteList(pX);
     return 0;
 }
 
@@ -180,8 +180,8 @@ int BuddyXboxSetup(BuddyXboxT *pX, int iUnused, void *pCallback, void *pUser)
 
     if (pX)
     {
-        pX->pCallback4630 = pCallback;
-        pX->pUser462C = pUser;
+        pX->pChange = pCallback;
+        pX->pChangeUser = pUser;
         iResult = BuddyXboxStart(pX);
     }
     return iResult;
@@ -200,7 +200,7 @@ int BuddyXboxReset(BuddyXboxT *pX)
     BuddyXboxStop(pX);
     pX->iCur = 0;
     memset(pX->aList, 0, sizeof(pX->aList));
-    memset(pX->aBuf4354, 0, sizeof(pX->aBuf4354));
+    memset(pX->aEventBuf, 0, sizeof(pX->aEventBuf));
     pX->iState = 1;
     return 0;
 }
@@ -234,8 +234,8 @@ void BuddyXboxDelete(BuddyXboxT *pX)
 }
 
 // Not in the game's image: nothing calls it and the linker dropped it (/OPT:REF). A function of the original file
-// between BuddyXboxStart and BuddyXboxSetCb used this literal, because "EA::CrossGame" (0x37101C) stands in front of
-// BuddyXboxSetCb's literals and only BuddyXboxCommand, behind it, uses it. What that function did is a guess.
+// between BuddyXboxStart and BuddyXboxFriendAction used this literal, because "EA::CrossGame" (0x37101C) stands in front of
+// BuddyXboxFriendAction's literals and only BuddyXboxGameAction, behind it, uses it. What that function did is a guess.
 int BuddyXboxAnnounce(BuddyXboxT *pX, int iState)
 {
     return XOnlineNotificationSetState(0, iState, pX->session, 13, "EA::CrossGame");
@@ -260,10 +260,10 @@ int BuddyXboxRequest(BuddyXboxT *pX, const char *pName)
     return iResult;
 }
 
-// FUNCTION: 0x00225BD0 _BuddyXboxSetCb
+// FUNCTION: 0x00225BD0 _BuddyXboxFriendAction
 // one friends operation on pName (his record in the newer list): 'D' / 'R' / 'V' remove, 'E' / 'J' say yes / no to his friend
 // request, 'I' ask him, 'M' mute
-int BuddyXboxSetCb(BuddyXboxT *pX, const char *pName, int iAction)
+int BuddyXboxFriendAction(BuddyXboxT *pX, const char *pName, int iAction)
 {
     BuddyXboxFriendT *pFriend;
     int iResult = -1;
@@ -309,10 +309,10 @@ int BuddyXboxSetCb(BuddyXboxT *pX, const char *pName, int iAction)
     return iResult;
 }
 
-// FUNCTION: 0x00225D20 _BuddyXboxCommand
+// FUNCTION: 0x00225D20 _BuddyXboxGameAction
 // the game invitation side: 'E' / 'J' say yes / no to his invite, 'R' remove it, 'I' invite him (announces the "EA::CrossGame"
 // session), 'V' revoke that, 'N' join his game
-int BuddyXboxCommand(BuddyXboxT *pX, const char *pName, int iAction)
+int BuddyXboxGameAction(BuddyXboxT *pX, const char *pName, int iAction)
 {
     BuddyXboxFriendT *pFriend;
     BuddyXboxFriendT aCopy;
@@ -380,7 +380,7 @@ int BuddyXboxGetName(BuddyXboxT *pX, int iIndex, void *pUnused, int iSize, char 
     int i;
 
     pOut[0] = 0;
-    if (pX->hTask0C && pX->hTask10 && iIndex > 0)
+    if (pX->hStartupTask && pX->hFriendsTask && iIndex > 0)
     {
         iResult = XOnlineFriendsGetTitleName(iIndex, 1, 100, awName);
         for (i = 0; i < lstrlenW(awName) && i < iSize - 1; i++)
@@ -419,7 +419,7 @@ static __forceinline void BuddyXboxPutEvent(BuddyXboxEventT *pEvents, int iEvent
     BuddyXboxEventT *pEvent = &pEvents[iEvents];
 
     pEvent->iType = iType;
-    pEvent->iUnk14 = (int)oFriend.dwState;
+    pEvent->iState = (int)oFriend.dwState;
     pEvent->uFlags = uFlags;
     strncpy(pEvent->szName, oFriend.szName, 16);
 }
@@ -427,14 +427,14 @@ static __forceinline void BuddyXboxPutEvent(BuddyXboxEventT *pEvents, int iEvent
 // hands the collected events on
 static __forceinline void BuddyXboxFlushEvents(BuddyXboxT *pX, int iEvents, BuddyXboxListT *pNew)
 {
-    BuddyXboxNotify(pX, iEvents, pNew, (BuddyXboxEventT *)pX->aBuf4354);
-    if (pX->pCallback4630)
-        ((void (*)(BuddyXboxT *, int, int, void *, void *))pX->pCallback4630)(pX, iEvents, pX->iState, pX->aBuf4354, pX->pUser462C);
+    BuddyXboxNotify(pX, iEvents, pNew, (BuddyXboxEventT *)pX->aEventBuf);
+    if (pX->pChange)
+        ((void (*)(BuddyXboxT *, int, int, void *, void *))pX->pChange)(pX, iEvents, pX->iState, pX->aEventBuf, pX->pChangeUser);
 }
 
 // FUNCTION: 0x00225FD0 _BuddyXboxDiff
 // compare the previous friends list with the freshly polled one and write one event per difference into pEvents,
-// handing every 25 events to BuddyXboxNotify and the pCallback4630 callback
+// handing every 25 events to BuddyXboxNotify and the pChange callback
 void BuddyXboxDiff(BuddyXboxT *pX, BuddyXboxListT *pPrev, BuddyXboxListT *pNew, void *pOut)
 {
     BuddyXboxEventT *pEvents = (BuddyXboxEventT *)pOut;
@@ -481,21 +481,21 @@ void BuddyXboxDiff(BuddyXboxT *pX, BuddyXboxListT *pPrev, BuddyXboxListT *pNew, 
     }
 }
 
-// per-frame update: a new friends list goes into the older of the two and is compared with the other (pOld is the new one)
+// per-frame update: a new friends list goes into the older of the two and is compared with the other
 // FUNCTION: 0x00226240 _BuddyXboxUpdate
 void BuddyXboxUpdate(BuddyXboxT *pX)
 {
-    BuddyXboxListT *pOld;
+    BuddyXboxListT *pNew;
     int iResult;
 
     if (!pX)
         return;
-    pOld = &pX->aList[pX->iCur];
-    iResult = BuddyXboxPoll(pX, 0, pX->hTask0C, pX->hTask10, pOld);
+    pNew = &pX->aList[pX->iCur];
+    iResult = BuddyXboxPoll(pX, 0, pX->hStartupTask, pX->hFriendsTask, pNew);
     if (iResult == 0)
     {
         pX->iCur = (pX->iCur + 1) % 2;
-        BuddyXboxDiff(pX, &pX->aList[pX->iCur], pOld, pX->aBuf4354);
+        BuddyXboxDiff(pX, &pX->aList[pX->iCur], pNew, pX->aEventBuf);
         pX->iState = 1;
     }
     else if (iResult == -2)
@@ -504,7 +504,7 @@ void BuddyXboxUpdate(BuddyXboxT *pX)
     }
     if (pX->hTask55F8)
         XOnlineTaskContinue(pX->hTask55F8);
-    BuddyXboxClose(pX);
+    BuddyXboxPollMuteList(pX);
 }
 
 }   // extern "C"

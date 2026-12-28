@@ -75,7 +75,7 @@ void MeasureSpriteGrid(CFeSpriteDef *spr);    // 0x1C4A60
 struct CFeStyledCell;
 void DrawFeCellFitB(const CVec2 *pos, const CVec2 *limit, unsigned short *buf, const CFeIconXform *xf, CFeStyledCell *cell);   // 0x1C3750
 void FeGetCellTextSize(CVec2 *out, int unused, CFeStyledCell *cell);       // 0x1C4750
-extern "C" int BuddyRosterHasMessage(BuddyRosterT *entry);     // 0x211460 (the name is a guess)
+extern "C" int BuddyRosterPresence(BuddyRosterT *entry);     // 0x211460 (the name is a guess)
 extern "C" {
 extern const float g_k3A7F34;  // 0x003A7F34
 }
@@ -408,7 +408,7 @@ void CB3BuddyDisplayComponent::UpdateFrame(int arg)
         if (e == NULL)
             hasMsg = 0;
         else
-            hasMsg = BuddyRosterHasMessage(e);
+            hasMsg = BuddyRosterPresence(e);
         m_rows[i - m_scroll].cell[0].draw = (void *)DrawFeIcon;
         if (hasMsg)
             m_rows[i - m_scroll].cell[1].draw = (void *)DrawFeIcon;

@@ -2,15 +2,13 @@
 // C code, compiled without /GL (see tagfield.cpp).
 #include <string.h>
 #include "eaonline/hashtable.h"
+#include "eaonline/protoping.h"
 
 extern "C" {
 
 void *DirtyMemAlloc(unsigned int uSize);                       // 0x1B9070
 void DirtyMemFree(void *pMem);                                 // 0x1B9050
 int NetTick(void);                                       // 0x243210 (tick)
-void *EaDnsCreate(void);                                     // 0x2267E0
-void EaDnsDestroy(void *pHandle);                             // 0x226800
-int EaDnsAddHost(void *pHandle, int iArg, int iA, int iB);    // 0x2268A0
 
 // 0x370558: case folding for the name compare, 1 = skipped character
 static const unsigned char g_aEaCharMap[256] =
@@ -18,8 +16,8 @@ static const unsigned char g_aEaCharMap[256] =
 #include "eacharmap.inc"
 };
 
-EaCacheT *g_pEaCache;   // 0x41CFF8
-int g_iEaCacheRefs;     // 0x41CFFC
+PingManagerT *g_pPingManager;   // 0x41CFF8
+int g_iPingManagerRefs;     // 0x41CFFC
 
 // FUNCTION: 0x00221E80 _EaTableDestroy
 void EaTableDestroy(EaTableT *pTable)
@@ -329,9 +327,9 @@ EaTableT *EaTableCreate(int iNodes, int iBuckets)
     return pTable;
 }
 
-// FUNCTION: 0x00222340 _EaCacheOldest
+// FUNCTION: 0x00222340 _PingManagerFindRecordLRU
 // index of the entry that nobody has asked for the longest. The age must be the int difference masked with & 0xFF
-static unsigned int EaCacheOldest(EaCacheT *pCache)
+static unsigned int PingManagerFindRecordLRU(PingManagerT *pCache)
 {
     unsigned int uIndex;
     unsigned int uBest;
@@ -353,67 +351,55 @@ static unsigned int EaCacheOldest(EaCacheT *pCache)
     return uIndex;
 }
 
-// FUNCTION: 0x00222390 _EaCacheCreate (ref counted: later calls return the first cache)
-EaCacheT *EaCacheCreate(int iEntries)
+// FUNCTION: 0x00222390 _PingManagerCreate (ref counted: later calls return the first cache)
+PingManagerT *PingManagerCreate(int iEntries)
 {
-    EaCacheT *pCache;
+    PingManagerT *pCache;
 
-    if (g_pEaCache != 0)
+    if (g_pPingManager != 0)
     {
-        g_iEaCacheRefs++;
-        return g_pEaCache;
+        g_iPingManagerRefs++;
+        return g_pPingManager;
     }
-    pCache = (EaCacheT *)DirtyMemAlloc((iEntries + 1) * 32);
+    pCache = (PingManagerT *)DirtyMemAlloc((iEntries + 1) * 32);
     if (pCache == 0)
     {
         return 0;
     }
     memset(pCache, 0, (iEntries + 1) * 32);
     pCache->uMax = iEntries;
-    pCache->iTick0C = pCache->iTick10 = NetTick();
-    pCache->pHandle = EaDnsCreate();
-    if (pCache->pHandle == 0)
+    pCache->iClockTick = pCache->iLastPingTick = NetTick();
+    pCache->pPing = ProtoPingCreate();
+    if (pCache->pPing == 0)
     {
         DirtyMemFree(pCache);
         return 0;
     }
-    g_pEaCache = pCache;
-    g_iEaCacheRefs = 1;
+    g_pPingManager = pCache;
+    g_iPingManagerRefs = 1;
     return pCache;
 }
 
-// FUNCTION: 0x00222410 _EaCacheDestroy
-void EaCacheDestroy(EaCacheT *pCache)
+// FUNCTION: 0x00222410 _PingManagerDestroy
+void PingManagerDestroy(PingManagerT *pCache)
 {
-    if (--g_iEaCacheRefs > 0)
+    if (--g_iPingManagerRefs > 0)
     {
         return;
     }
-    EaDnsDestroy(pCache->pHandle);
+    ProtoPingDestroy(pCache->pPing);
     DirtyMemFree(pCache);
-    g_pEaCache = 0;
-    g_iEaCacheRefs = 0;
+    g_pPingManager = 0;
+    g_iPingManagerRefs = 0;
 }
 
-// a finished ping from EaDnsGetResult 0x2268C0: EaDnsInfoT of hostlookup.h under other names
-typedef struct EaDnsResultT
-{
-    EaKeyT key;                     // +0x00 the user's address text, "$" and 16 hex digits
-    int iUnk14;                     // +0x14 the last four bytes of that text's field, always 0
-    int iResult;                    // +0x18 the ping in ms
-    int aUnk1C[2];                  // +0x1C the ping's id; nothing
-    int iStatus;                   // +0x24 1 = the ping of EA's server (EaCacheStart)
-} EaDnsResultT;
-
-int EaDnsAddUser(void *pHandle, const char *pName, char *pText, int iFlag);                  // 0x226860
-int EaDnsGetResult(void *pHandle, char *pName, int *piLen, EaDnsResultT *pResult);              // 0x2268C0
 int TagFieldSetNumber(char *pRecord, int iLength, const char *pName, int iValue);          // 0x213630
 int TagFieldSetString(char *pRecord, int iLength, const char *pName, const char *pValue);  // 0x213970
 const char *TagFieldFind(const char *pRecord, const char *pName);                           // 0x2134B0
 int TagFieldGetNumber(const char *pData, int iDefval);                                      // 0x213DA0
 
 // the index of the entry with key pKey, or -1
-static __forceinline int EaCacheIndex(EaCacheT *pCache, EaKeyT *pKey)
+static __forceinline int PingManagerFindRecord(PingManagerT *pCache, EaKeyT *pKey)
 {
     unsigned int i;
 
@@ -427,17 +413,17 @@ static __forceinline int EaCacheIndex(EaCacheT *pCache, EaKeyT *pKey)
     return -1;
 }
 
-// FUNCTION: 0x00222450 _EaCacheUpdate
+// FUNCTION: 0x00222450 _PingManagerUpdate
 // The cache's work of a frame. An entry is pinged when it is new and again 255 seconds after its last ping (the clock is a
 // byte that counts seconds), or dropped then when nobody has asked for it for 60 seconds. At most one ping starts per 100 ms
 // since the last. A ping without an answer after 4 seconds has failed; then the pings that have ended are stored
-void EaCacheUpdate(EaCacheT *pCache)
+void PingManagerUpdate(PingManagerT *pCache)
 {
     char aText[0x80];
-    EaDnsResultT oResult;
-    EaCacheEntryT *pEntries = pCache->aEntry;
+    ProtoPingResponseT oResult;
+    PingRecordT *pEntries = pCache->aEntry;
     unsigned int uNow = (unsigned int)NetTick();
-    unsigned int uSecs = (uNow - pCache->iTick0C) / 1000;
+    unsigned int uSecs = (uNow - pCache->iClockTick) / 1000;
     unsigned int uDue;
     unsigned int uSent;
     unsigned int i;
@@ -446,14 +432,14 @@ void EaCacheUpdate(EaCacheT *pCache)
     if (uSecs > 0)
     {
         pCache->ucClock += (unsigned char)uSecs;
-        pCache->iTick0C += uSecs * 1000;
+        pCache->iClockTick += uSecs * 1000;
     }
-    uDue = (uNow - pCache->iTick10) / 100;
+    uDue = (uNow - pCache->iLastPingTick) / 100;
     for (uSent = i = 0; i < pCache->uUsed; i++)
     {
-        EaCacheEntryT *pEntry = &pEntries[i];
+        PingRecordT *pEntry = &pEntries[i];
 
-        if (pEntry->ucAge16 == pCache->ucClock)
+        if (pEntry->ucPingTime == pCache->ucClock)
         {
             if (((pCache->ucClock - pEntry->ucStamp) & 0xFF) >= 60u)
             {
@@ -463,7 +449,7 @@ void EaCacheUpdate(EaCacheT *pCache)
             else
             {
                 pEntry->uFlags = 0x8000;
-                pEntry->ucAge16 = pEntry->ucStamp = (unsigned char)(pCache->ucClock - 1);
+                pEntry->ucPingTime = pEntry->ucStamp = (unsigned char)(pCache->ucClock - 1);
             }
         }
         if ((pEntry->uFlags & 0x8000) && (uSent < uDue))
@@ -471,66 +457,66 @@ void EaCacheUpdate(EaCacheT *pCache)
             aText[0] = 0;
             TagFieldSetNumber(aText, 0x80, "ID", i);     // the entry's index: the answer comes back with it
             TagFieldSetString(aText, 0x80, "ADDR", (const char *)&pEntry->key);
-            EaDnsAddUser(pCache->pHandle, (const char *)&pEntry->key, aText, -1);
+            ProtoPingRequest(pCache->pPing, (const unsigned char *)&pEntry->key, aText, -1);
             pEntry->uFlags = (pEntry->uFlags & 0xFFF) | 0x4000;
-            pEntry->ucAge16 = pEntry->ucStamp = (unsigned char)(pCache->ucClock - 1);
-            pCache->iTick10 = (int)uNow;
+            pEntry->ucPingTime = pEntry->ucStamp = (unsigned char)(pCache->ucClock - 1);
+            pCache->iLastPingTick = (int)uNow;
             uSent++;
         }
-        if ((pEntry->uFlags & 0x4000) && (((pCache->ucClock - pEntry->ucAge16 - 1) & 0xFF) == 4))
+        if ((pEntry->uFlags & 0x4000) && (((pCache->ucClock - pEntry->ucPingTime - 1) & 0xFF) == 4))
         {
             pEntry->uFlags = 0x2000;
-            if (pEntry->iArg0)
+            if (pEntry->iCallback)
             {
-                ((void (*)(EaKeyT *, int, int))pEntry->iArg0)(&pEntry->key, 0x2000, pEntry->iArg1);
+                ((void (*)(EaKeyT *, int, int))pEntry->iCallback)(&pEntry->key, 0x2000, pEntry->iCallbackArg);
             }
         }
     }
     iLen = 0x80;
-    while (EaDnsGetResult(pCache->pHandle, aText, &iLen, &oResult))
+    while (ProtoPingResponse(pCache->pPing, aText, &iLen, &oResult))
     {
-        if ((oResult.iStatus == 1) && (pCache->iArg14 != 0))
+        if ((oResult.bServer == 1) && (pCache->iServerCallback != 0))
         {
-            ((void (*)(EaKeyT *, int, int))pCache->iArg14)(&oResult.key, oResult.iResult, pCache->iArg18);
+            ((void (*)(EaKeyT *, int, int))pCache->iServerCallback)((EaKeyT *)oResult.aText, oResult.iPing, pCache->iServerCallbackArg);
         }
         else
         {
             int iIndex = TagFieldGetNumber(TagFieldFind(aText, "ID"), 0);
-            EaCacheEntryT *pEntry;
+            PingRecordT *pEntry;
 
             if (iIndex >= 0 && iIndex < (int)pCache->uUsed
-                && memcmp(&pEntries[iIndex].key, &oResult.key, sizeof(EaKeyT)) == 0)
+                && memcmp(&pEntries[iIndex].key, oResult.aText, sizeof(EaKeyT)) == 0)
             {
                 pEntry = pEntries + iIndex;
             }
             else
             {
-                iIndex = EaCacheIndex(pCache, &oResult.key);
+                iIndex = PingManagerFindRecord(pCache, (EaKeyT *)oResult.aText);
                 pEntry = (iIndex == -1) ? 0 : pEntries + iIndex;
             }
             if (pEntry != 0)
             {
-                if (oResult.iResult > 0xFFF)
+                if (oResult.iPing > 0xFFF)
                 {
-                    oResult.iResult = 0xFFF;
+                    oResult.iPing = 0xFFF;
                 }
-                pEntry->uFlags = (unsigned short)oResult.iResult;
-                if (pEntry->iArg0)
+                pEntry->uFlags = (unsigned short)oResult.iPing;
+                if (pEntry->iCallback)
                 {
-                    ((void (*)(EaKeyT *, int, int))pEntry->iArg0)(&oResult.key, oResult.iResult, pEntry->iArg1);
+                    ((void (*)(EaKeyT *, int, int))pEntry->iCallback)((EaKeyT *)oResult.aText, oResult.iPing, pEntry->iCallbackArg);
                 }
             }
         }
     }
 }
 
-// FUNCTION: 0x00222710 _EaCacheTouch
+// FUNCTION: 0x00222710 _PingManagerPingAddress
 // the ping of the address pKey in ms, -1 = not known yet, -2 = no answer. A new address gets an entry (in a full cache the
-// one of the address that nobody has asked for the longest) and is pinged by the next EaCacheUpdate; iArg0 is then called
-// with the key, the result and iArg1
-int EaCacheTouch(EaCacheT *pCache, const EaKeyT *pKey, int iArg0, int iArg1)
+// one of the address that nobody has asked for the longest) and is pinged by the next PingManagerUpdate; iCallback is then
+// called with the key, the result and iCallbackArg
+int PingManagerPingAddress(PingManagerT *pCache, const EaKeyT *pKey, int iCallback, int iCallbackArg)
 {
-    EaCacheEntryT *pEntry;
+    PingRecordT *pEntry;
     unsigned int i;
     unsigned int uFlags;
     int iFound;
@@ -554,7 +540,7 @@ int EaCacheTouch(EaCacheT *pCache, const EaKeyT *pKey, int iArg0, int iArg1)
     {
         if (pCache->uUsed == pCache->uMax)
         {
-            i = EaCacheOldest(pCache);
+            i = PingManagerFindRecordLRU(pCache);
             pEntry = &pCache->aEntry[i];
         }
         else
@@ -562,10 +548,10 @@ int EaCacheTouch(EaCacheT *pCache, const EaKeyT *pKey, int iArg0, int iArg1)
             pEntry = &pCache->aEntry[pCache->uUsed++];
         }
         pEntry->key = *pKey;
-        pEntry->iArg0 = iArg0;
-        pEntry->iArg1 = iArg1;
+        pEntry->iCallback = iCallback;
+        pEntry->iCallbackArg = iCallbackArg;
         pEntry->uFlags = 0x8000;
-        pEntry->ucAge16 = pEntry->ucStamp = pCache->ucClock - 1;
+        pEntry->ucPingTime = pEntry->ucStamp = pCache->ucClock - 1;
     }
     uFlags = pEntry->uFlags;
     if (uFlags & 0x2000)
@@ -580,14 +566,14 @@ int EaCacheTouch(EaCacheT *pCache, const EaKeyT *pKey, int iArg0, int iArg1)
     return uFlags;
 }
 
-// FUNCTION: 0x002227F0 _EaCacheStart
-// pings EA's server. EaCacheUpdate then calls iArg14 with the key of user 0, the ping in ms and iArg18; without an answer it
-// calls nothing. iArg, the server's address, is not used
-int EaCacheStart(EaCacheT *pCache, int iArg, int iArg14, int iArg18)
+// FUNCTION: 0x002227F0 _PingManagerPingServer
+// pings EA's server. PingManagerUpdate then calls iCallback with the key of user 0, the ping in ms and iCallbackArg; without an
+// answer it calls nothing. iAddr, the server's address, is not used
+int PingManagerPingServer(PingManagerT *pCache, int iAddr, int iCallback, int iCallbackArg)
 {
-    pCache->iArg14 = iArg14;
-    pCache->iArg18 = iArg18;
-    return EaDnsAddHost(pCache->pHandle, iArg, 0, 0);
+    pCache->iServerCallback = iCallback;
+    pCache->iServerCallbackArg = iCallbackArg;
+    return ProtoPingRequestServer(pCache->pPing, iAddr, 0, 0);
 }
 
 }

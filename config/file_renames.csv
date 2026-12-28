@@ -683,3 +683,8 @@ src/race/replaycamerastate,src/race/introcamerastate,CB3PlayerCameraStateIntro,s
 src/race/watchotherstate,src/race/replaycamerastate,CB3PlayerCameraStateReplay,sure
 src/race/returnstate,src/race/debugcamerastate,CB3PlayerCameraStateDebug,sure
 src/assets/milestones,src/assets/headlines,the crash headlines: CB3HardCodedHeadlineList on the PS2,sure
+src/eaonline/hostlookup,src/eaonline/protoping,the list of running pings (protoping-e.o on the PS2); no names are looked up,sure
+include/eaonline/hostlookup,include/eaonline/protoping,the list of running pings (protoping-e.o on the PS2),sure
+src/renderware/audio/stream/rwamixer,src/renderware/audio/stream/rwastreamfanout,splits a buffer among the substreams (rwastreamfanout on the PS2),sure
+src/renderware/audio/xbox/rwaeffectparam,src/renderware/audio/xbox/rwadevicevoices,the device's list of voices,sure
+src/renderware/audio/core/rwanamed,src/renderware/audio/core/rwatypelist,_rwaTypeList*: the list of types,sure

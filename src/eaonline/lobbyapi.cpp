@@ -8,14 +8,14 @@
 
 extern "C" {
 
-// EaTable* / EaCacheDestroy (hashtable.h), ProtoAriesDestroy (protoaries.h), LobbyListSetUser/GetUser
+// EaTable* / PingManagerDestroy (hashtable.h), ProtoAriesDestroy (protoaries.h), LobbyListSetUser/GetUser
 // (lobbylist.h) come in through lobbyapi.h
 void DirtyMemFree(void *pMem);                  // 0x1B9050
 void *DirtyMemAlloc(int iSize);                 // 0x1B9070
 // a jmp to the tick at 0x1D2238 (netconnxbox.h: no parameter); the request timers of this module and of the buddy client
 // pass it the transport all the same
 int NetTick(...);                               // 0x243210
-void EaCacheUpdate(EaCacheT *pCache);           // 0x222450
+void PingManagerUpdate(PingManagerT *pCache);           // 0x222450
 int TagFieldSetMulti(char *pRecord, int iLength, const char *pFields);    // 0x213D40 (copies name=value fields in)
 int TagFieldSetCrypt(char *pRecord, int iLength, const char *pName, const char *pKey, const char *pValue); // 0x213B70
 int BuddyHexFormat(char *pDst, const unsigned __int64 *pValue);        // 0x220700
@@ -129,12 +129,12 @@ static void LobbyApiSetRoomCount(LobbyApiT *pApi, int iRoom, int iCount)
     void **pHandle;
     LobbyApiRoomInfoT *pRoom;
 
-    if (pApi->aList[0].pQueue != 0)
+    if (pApi->aList[0].pTable != 0)
     {
-        pHandle = (void **)EaTableFindInt(pApi->aList[0].pQueue, iRoom);
+        pHandle = (void **)EaTableFindInt(pApi->aList[0].pTable, iRoom);
         if (pHandle != 0)
         {
-            pRoom = (LobbyApiRoomInfoT *)LobbyListFn_21C180(pApi->aList[0].pList, pHandle);
+            pRoom = (LobbyApiRoomInfoT *)LobbyListRecord(pApi->aList[0].pList, pHandle);
             if (pRoom != 0 && iCount != pRoom->iCount)
             {
                 pRoom->iCount = iCount;
@@ -173,22 +173,22 @@ static void LobbyApiListPoll(LobbyApiT *pApi)
     for (i = 0; i < 16; i++)
     {
         pSlot = &pApi->aList[i];
-        if (pSlot->pQueue != 0 && pSlot->iArg0 != 0 && LobbyListUpdate(pSlot->pList) > 0)
+        if (pSlot->pTable != 0 && pSlot->iCallback != 0 && LobbyListUpdate(pSlot->pList) > 0)
         {
             Event.iId = 0;
             Event.iKind = 2;
             Event.iCmd = i;
             Event.iArg = 0;
             Event.pData = pSlot->pList;
-            ((LobbyApiCallbackT)pSlot->iArg0)(pApi, &Event, (void *)pSlot->iArg1);
+            ((LobbyApiCallbackT)pSlot->iCallback)(pApi, &Event, (void *)pSlot->iCallbackArg);
         }
     }
 }
 
-// FUNCTION: 0x00215CD0 _LobbyApiIdle
+// FUNCTION: 0x00215CD0 _LobbyApiUpdatePing
 // the pings: moves the ping cache on, answers 'ping' requests that have timed out (PING 0), then asks the cache for the ping
-// of one user of our room, the next one each time, and writes it as text into his record (+0x18, aPers)
-static void LobbyApiIdle(LobbyApiT *pApi)
+// of one user of our room, the next one each time, and writes it as text into his record (+0x18, aPing)
+static void LobbyApiUpdatePing(LobbyApiT *pApi)
 {
     LobbyApiReqT Req;
     char aRecord[0x200];
@@ -196,7 +196,7 @@ static void LobbyApiIdle(LobbyApiT *pApi)
     char *pUser;
     int iPing;
 
-    EaCacheUpdate(pApi->pIdle);
+    PingManagerUpdate(pApi->pPing);
     iTime = NetTick(pApi->pProto);
     while (LobbyApiPingTake(pApi, (const char *)-1, &Req, iTime))
     {
@@ -216,19 +216,19 @@ static void LobbyApiIdle(LobbyApiT *pApi)
             Req.pCallback(pApi, &Event, Req.pUser);
         }
     }
-    if (pApi->aList[1].pQueue != 0)
+    if (pApi->aList[1].pTable != 0)
     {
-        pUser = (char *)LobbyListGet(pApi->aList[1].pList, pApi->iPollIndex);
+        pUser = (char *)LobbyListGet(pApi->aList[1].pList, pApi->iPingIndex);
         if (pUser == 0)
         {
-            pApi->iPollIndex = 0;
+            pApi->iPingIndex = 0;
             pUser = (char *)LobbyListGet(pApi->aList[1].pList, 0);
             if (pUser == 0)
             {
                 return;
             }
         }
-        iPing = EaCacheTouch(pApi->pIdle, (const EaKeyT *)(pUser + 0x198), 0, 0);
+        iPing = PingManagerPingAddress(pApi->pPing, (const EaKeyT *)(pUser + 0x198), 0, 0);
         if (iPing > 0)
         {
             char aText[32];
@@ -237,16 +237,16 @@ static void LobbyApiIdle(LobbyApiT *pApi)
             if (strcmp(pUser + 0x18, aText) != 0)
             {
                 strcpy(pUser + 0x18, aText);
-                LobbyListSetMode(pApi->aList[1].pList, 1);
+                LobbyListDirty(pApi->aList[1].pList, 1);
             }
         }
-        pApi->iPollIndex++;
+        pApi->iPingIndex++;
     }
 }
 
 // the ping of EA's server has ended: iResult in ms; the next one comes in 30 seconds. 0 = no answer: tried again at once, at
 // most three times in a row. The cache drops failed pings, so in fact it never calls this with 0
-// FUNCTION: 0x00215EB0 _LobbyApiPingDone (EaCacheStart callback)
+// FUNCTION: 0x00215EB0 _LobbyApiPingDone (PingManagerPingServer callback)
 void LobbyApiPingDone(int iUnused, int iResult, LobbyApiT *pApi)
 {
     if (iResult == 0)
@@ -268,7 +268,7 @@ void LobbyApiPingDone(int iUnused, int iResult, LobbyApiT *pApi)
 // FUNCTION: 0x00215EF0 _LobbyApiPingStart
 static void LobbyApiPingStart(LobbyApiT *pApi)
 {
-    EaCacheStart(pApi->pIdle, pApi->uServAddr, (int)LobbyApiPingDone, (int)pApi);
+    PingManagerPingServer(pApi->pPing, pApi->uServAddr, (int)LobbyApiPingDone, (int)pApi);
 }
 
 // FUNCTION: 0x00215F10 _LobbyApiMoved
@@ -289,16 +289,16 @@ static void LobbyApiMoved(LobbyApiT *pApi, int iRoom, int iCount, const char *pN
     Event.iArg = 0;
     Event.pData = pApi->aRoom;
     LobbyApiDispatch(pApi, &Event);
-    if (pApi->aList[1].pQueue != 0)
+    if (pApi->aList[1].pTable != 0)
     {
-        while ((pNode = EaTablePop(pApi->aList[1].pQueue)) != 0)
+        while ((pNode = EaTablePop(pApi->aList[1].pTable)) != 0)
         {
             DirtyMemFree(LobbyListRemove(pApi->aList[1].pList, (void **)pNode));
         }
     }
-    if (pApi->aList[5].pQueue != 0)
+    if (pApi->aList[5].pTable != 0)
     {
-        while ((pNode = EaTablePop(pApi->aList[5].pQueue)) != 0)
+        while ((pNode = EaTablePop(pApi->aList[5].pTable)) != 0)
         {
             DirtyMemFree(LobbyListRemove(pApi->aList[5].pList, (void **)pNode));
         }
@@ -306,8 +306,8 @@ static void LobbyApiMoved(LobbyApiT *pApi, int iRoom, int iCount, const char *pN
 }
 
 // reads a '+uss' or '+ust' record, which describes a set of users, probably
-// FUNCTION: 0x00216000 _LobbyApiServDecode
-static void LobbyApiServDecode(LobbyApiServT *pServ, const char *pRecord)
+// FUNCTION: 0x00216000 _LobbyApiUserSetDecode
+static void LobbyApiUserSetDecode(LobbyApiUserSetT *pServ, const char *pRecord)
 {
     pServ->iIdent = TagFieldGetNumber(TagFieldFind(pRecord, "I"), 0);
     pServ->iT = TagFieldGetNumber(TagFieldFind(pRecord, "T"), 0);
@@ -320,10 +320,10 @@ static void LobbyApiServDecode(LobbyApiServT *pServ, const char *pRecord)
     TagFieldGetString(TagFieldFind(pRecord, "P"), pServ->aP, sizeof(pServ->aP), "");
 }
 
-// FUNCTION: 0x00216120 _LobbyApiOnConnect
+// FUNCTION: 0x00216120 _LobbyApiConfigCb
 // the answer to the 'news' request that LobbyApiUpdate sends after connecting: news number 7 ('new7') is the server's
 // configuration ('conf'). Only now do the handlers hear that the connection stands ('conn')
-void LobbyApiOnConnect(LobbyApiT *pApi, LobbyApiEventT *pEvent, void *pUser)
+void LobbyApiConfigCb(LobbyApiT *pApi, LobbyApiEventT *pEvent, void *pUser)
 {
     LobbyApiEventT Event;
 
@@ -339,9 +339,9 @@ void LobbyApiOnConnect(LobbyApiT *pApi, LobbyApiEventT *pEvent, void *pUser)
     LobbyApiDispatch(pApi, &Event);
 }
 
-// FUNCTION: 0x00216190 _LobbyApiLogout
+// FUNCTION: 0x00216190 _LobbyApiDisconnect
 // disconnects: tells the handlers ('disc' with iCmd as the reason), empties all lists and drops the open requests
-int LobbyApiLogout(LobbyApiT *pApi, int iCmd)
+int LobbyApiDisconnect(LobbyApiT *pApi, int iCmd)
 {
     LobbyApiEventT Event;
     LobbyApiListSlotT *pSlot;
@@ -363,9 +363,9 @@ int LobbyApiLogout(LobbyApiT *pApi, int iCmd)
     for (i = 0; i < 16; i++)
     {
         pSlot = &pApi->aList[i];
-        if (pSlot->pQueue != 0)
+        if (pSlot->pTable != 0)
         {
-            while ((pNode = EaTablePop(pSlot->pQueue)) != 0)
+            while ((pNode = EaTablePop(pSlot->pTable)) != 0)
             {
                 DirtyMemFree(LobbyListRemove(pSlot->pList, (void **)pNode));
             }
@@ -422,20 +422,20 @@ int LobbyApiDelHandler(LobbyApiT *pApi, int iHandler)
     return 1;
 }
 
-// makes list iSlot (LobbyApiT::aList); what the server sends for it is kept only from here on. iArg0 = callback for changes,
-// iArg1 = its last argument
+// makes list iSlot (LobbyApiT::aList); what the server sends for it is kept only from here on. iCallback hears of changes and
+// gets iCallbackArg as its last argument
 // FUNCTION: 0x00216330 _LobbyApiOpenList
-LobbyListT *LobbyApiOpenList(LobbyApiT *pApi, int iSlot, int iArg0, int iArg1)
+LobbyListT *LobbyApiOpenList(LobbyApiT *pApi, int iSlot, int iCallback, int iCallbackArg)
 {
     LobbyListT *pList = 0;
 
     if (iSlot >= 0 && iSlot < 16)
     {
-        pApi->aList[iSlot].iArg0 = iArg0;
-        pApi->aList[iSlot].iArg1 = iArg1;
-        pApi->aList[iSlot].pQueue = EaTableCreate(1000, 2000);
+        pApi->aList[iSlot].iCallback = iCallback;
+        pApi->aList[iSlot].iCallbackArg = iCallbackArg;
+        pApi->aList[iSlot].pTable = EaTableCreate(1000, 2000);
         pApi->aList[iSlot].pList = LobbyListCreate(100, 100, 0);
-        LobbyListSetUser(pApi->aList[iSlot].pList, pApi->aList[iSlot].pQueue);
+        LobbyListSetUser(pApi->aList[iSlot].pList, pApi->aList[iSlot].pTable);
         pList = pApi->aList[iSlot].pList;
     }
     return pList;
@@ -464,11 +464,11 @@ void LobbyApiCloseList(LobbyApiT *pApi, int iSlot, LobbyListT *pList)
     LobbyListDestroy(pList);
     if (pApi->aList[iSlot].pList == pList)
     {
-        pApi->aList[iSlot].pQueue = 0;
+        pApi->aList[iSlot].pTable = 0;
         pApi->aList[iSlot].pList = 0;
     }
-    pApi->aList[iSlot].iArg0 = 0;
-    pApi->aList[iSlot].iArg1 = 0;
+    pApi->aList[iSlot].iCallback = 0;
+    pApi->aList[iSlot].iCallbackArg = 0;
 }
 
 // FUNCTION: 0x00216460 _LobbyApiGetRecord
@@ -558,9 +558,9 @@ int LobbyApiRequest(LobbyApiT *pApi, int iCmd, const char *pRecord, LobbyApiCall
         if (iChan >= 6 && iChan <= 9)
         {
             pSlot = &pApi->aList[iChan];
-            if (pSlot->pQueue != 0)
+            if (pSlot->pTable != 0)
             {
-                while ((pNode = EaTablePop(pSlot->pQueue)) != 0)
+                while ((pNode = EaTablePop(pSlot->pTable)) != 0)
                 {
                     DirtyMemFree(LobbyListRemove(pApi->aList[iChan].pList, (void **)pNode));
                 }
@@ -572,15 +572,15 @@ int LobbyApiRequest(LobbyApiT *pApi, int iCmd, const char *pRecord, LobbyApiCall
     else if (iCmd == 'move')
     {
         // a move by room name gets the room's IDENT
-        if (pApi->aList[0].pQueue != 0)
+        if (pApi->aList[0].pTable != 0)
         {
             TagFieldGetString(TagFieldFind(pRecord, "NAME"), aText, sizeof(aText), "");
             if (aText[0] != 0)
             {
-                EaTableIterReset(pApi->aList[0].pQueue);
-                while ((pHandle = (void **)EaTableIterNext(pApi->aList[0].pQueue, 0)) != 0)
+                EaTableIterReset(pApi->aList[0].pTable);
+                while ((pHandle = (void **)EaTableIterNext(pApi->aList[0].pTable, 0)) != 0)
                 {
-                    pRoom = (char *)LobbyListFn_21C180(pApi->aList[0].pList, pHandle);
+                    pRoom = (char *)LobbyListRecord(pApi->aList[0].pList, pHandle);
                     if (_stricmp(pRoom + 0x1C, aText) == 0)
                     {
                         TagFieldCopyStr(aBuffer, sizeof(aBuffer), pRecord);
@@ -598,8 +598,8 @@ int LobbyApiRequest(LobbyApiT *pApi, int iCmd, const char *pRecord, LobbyApiCall
 
 // reads the record of a game: its settings, COUNT players and NUMPART parts (nobody checks that they fit the arrays of 8 and
 // 2). Without SESS the session's name is made of the first two players and WHEN
-// FUNCTION: 0x00216810 _LobbyApiRoomDecode
-void LobbyApiRoomDecode(LobbyApiRoomT *pRoom, const char *pRecord)
+// FUNCTION: 0x00216810 _LobbyApiGameDecode
+void LobbyApiGameDecode(LobbyApiGameT *pRoom, const char *pRecord)
 {
     char aName[32];
     const char *pSess;
@@ -758,17 +758,17 @@ LobbyApiT *LobbyApiCreate(const char *pVers, int iArg2, int iArg3)
             }
         }
         pApi->pProto = ProtoAriesCreate(0x8000);
-        pApi->pIdle = EaCacheCreate(0x100);
+        pApi->pPing = PingManagerCreate(0x100);
         pApi->iCreate1290 = iArg2;
         pApi->iCreate1294 = iArg3;
-        pApi->iTimeout = 120000;
-        pApi->iTimeout28 = 60000;
-        pApi->iTimeout2C = 30000;
+        pApi->iConnectTimeout = 120000;
+        pApi->iIdleTimeout = 60000;
+        pApi->iRequestTimeout = 30000;
         for (i = 0; i < 32; i++)
         {
             pApi->aHandler[i].iCmd = -1;
         }
-        LobbyApiLogout(pApi, 0);
+        LobbyApiDisconnect(pApi, 0);
         pApi->uServerTime = TagFieldGetTime(0, 0);
     }
     return pApi;
@@ -779,16 +779,16 @@ void LobbyApiDestroy(LobbyApiT *pApi)
 {
     int i;
 
-    LobbyApiLogout(pApi, 'term');
+    LobbyApiDisconnect(pApi, 'term');
     for (i = 0; i < 16; i++)
     {
-        if (pApi->aList[i].pQueue != 0)
+        if (pApi->aList[i].pTable != 0)
         {
-            EaTableDestroy(pApi->aList[i].pQueue);
+            EaTableDestroy(pApi->aList[i].pTable);
             LobbyListDestroy(pApi->aList[i].pList);
         }
     }
-    EaCacheDestroy(pApi->pIdle);
+    PingManagerDestroy(pApi->pPing);
     ProtoAriesDestroy(pApi->pProto);
     DirtyMemFree(pApi);
 }
@@ -805,7 +805,7 @@ int LobbyApiConnect(LobbyApiT *pApi, const char *pName, int iPort, LobbyApiCallb
     pApi->iPort = iPort;
     pApi->iPort2 = iPort;
     pApi->uServAddr = 0;
-    pApi->iTimeout = iTimeout;
+    pApi->iConnectTimeout = iTimeout;
     do
     {
         pReq = pApi->pReqList;
@@ -865,7 +865,7 @@ void LobbyApiUserDecode(LobbyApiUserT *pUser, const char *pRecord)
     TagFieldGetString(TagFieldFind(pRecord, "N"), pUser->aName, sizeof(pUser->aName), "");
     pUser->iFlags = TagFieldGetFlags(TagFieldFind(pRecord, "F"), 0);
     pUser->uAddr = TagFieldGetAddress(TagFieldFind(pRecord, "A"), 0);
-    TagFieldGetString(TagFieldFind(pRecord, "P"), pUser->aPers, sizeof(pUser->aPers), "");
+    TagFieldGetString(TagFieldFind(pRecord, "P"), pUser->aPing, sizeof(pUser->aPing), "");
     TagFieldGetString(TagFieldFind(pRecord, "S"), pUser->aStats, sizeof(pUser->aStats), "");
     TagFieldGetString(TagFieldFind(pRecord, "X"), pUser->aExtra, sizeof(pUser->aExtra), "");
     pUser->iG = TagFieldGetNumber(TagFieldFind(pRecord, "G"), 0);
@@ -934,14 +934,14 @@ void LobbyApiUpdate(LobbyApiT *pApi)
         if (bSecure && ProtoAriesStatus(pApi->pProto, 'cryp') == 0)
         {
             ProtoAriesConnect(pApi->pProto, pName, 0, pApi->iPort2 + 1);
-            ProtoAriesControl(pApi->pProto, 1);
+            ProtoAriesSecure(pApi->pProto, 1);
         }
         else
         {
             ProtoAriesConnect(pApi->pProto, pName, 0, pApi->iPort2);
         }
         pApi->iState = 'rdir';
-        pApi->iDeadline = NetTick(pApi->pProto) + pApi->iTimeout;
+        pApi->iDeadline = NetTick(pApi->pProto) + pApi->iConnectTimeout;
     }
     iTime = NetTick(pApi->pProto);
     if (pApi->iState != 'offl')
@@ -954,11 +954,11 @@ void LobbyApiUpdate(LobbyApiT *pApi)
         }
         if (pApi->iDeadline - iTime < 0)
         {
-            LobbyApiLogout(pApi, 'time');
+            LobbyApiDisconnect(pApi, 'time');
         }
-        if (pApi->pReqList != 0 && iTime - pApi->pReqList->iTime > pApi->iTimeout2C)
+        if (pApi->pReqList != 0 && iTime - pApi->pReqList->iTime > pApi->iRequestTimeout)
         {
-            LobbyApiLogout(pApi, 'time');
+            LobbyApiDisconnect(pApi, 'time');
         }
     }
     pApi->iLastTick = iTime;
@@ -975,11 +975,11 @@ void LobbyApiUpdate(LobbyApiT *pApi)
     {
         return;
     }
-    LobbyApiIdle(pApi);
+    LobbyApiUpdatePing(pApi);
     // each packet: iKind = what it is, iType = 0 or the 4cc of an error. (-1, -1) = connected, (-1, 0xFEFEFEFE) = connection lost
     while ((iLen = ProtoAriesPeek(pApi->pProto, (unsigned int *)&iKind, (unsigned int *)&iType, &pData)) >= 0)
     {
-        pApi->iDeadline = pApi->iTimeout28 + iTime;
+        pApi->iDeadline = pApi->iIdleTimeout + iTime;
         if (iKind == '~png')
         {
             // server ping: echoed, with our last ping result as TIME; REF sets the server clock
@@ -1020,7 +1020,7 @@ void LobbyApiUpdate(LobbyApiT *pApi)
                 }
                 if (iKind == '@tic')
                 {
-                    ProtoAriesSetCert(pApi->pProto, pData, iLen);
+                    ProtoAriesSetKey(pApi->pProto, pData, iLen);
                 }
                 if (iKind == '@dir')
                 {
@@ -1052,7 +1052,7 @@ void LobbyApiUpdate(LobbyApiT *pApi)
                 if (iKind == -1 && iType == (int)0xFEFEFEFE && ProtoAriesStatus(pApi->pProto, 'cryp') != 0)
                 {
                     // lost while enciphered: drop the old ticket and start over
-                    ProtoAriesSetCert(pApi->pProto, 0, 0);
+                    ProtoAriesSetKey(pApi->pProto, 0, 0);
                     pApi->iState = 'init';
                     return;
                 }
@@ -1074,7 +1074,7 @@ void LobbyApiUpdate(LobbyApiT *pApi)
                 pApi->iState = 'skey';
                 iKind = 'conn';
                 iType = 0;
-                if (LobbyApiReqNew(pApi, 'news', (LobbyApiCallbackT)LobbyApiOnConnect, 0) != 0)
+                if (LobbyApiReqNew(pApi, 'news', (LobbyApiCallbackT)LobbyApiConfigCb, 0) != 0)
                 {
                     ProtoAriesSend(pApi->pProto, 'news', 0, "NAME=7", -1);
                 }
@@ -1092,11 +1092,11 @@ void LobbyApiUpdate(LobbyApiT *pApi)
             }
             if (iKind == -1 && iType == (int)0xFEFEFEFE && pApi->iState != 'conn')
             {
-                LobbyApiLogout(pApi, 'serv');
+                LobbyApiDisconnect(pApi, 'serv');
             }
             if (iType == 'auth')
             {
-                LobbyApiLogout(pApi, 'auth');
+                LobbyApiDisconnect(pApi, 'auth');
             }
             if (iKind == 'auth' && iType == 0)
             {
@@ -1203,7 +1203,7 @@ void LobbyApiUpdate(LobbyApiT *pApi)
                     LobbyApiMoved(pApi, iRoom, iCount, aName, TagFieldGetFlags(TagFieldFind(pData, "RF"), 0));
                 }
             }
-            if (iKind == '+rom' && pApi->aList[0].pQueue != 0)
+            if (iKind == '+rom' && pApi->aList[0].pTable != 0)
             {
                 // a room of the room list: added / updated (keeps a measured ping), or removed (no N)
                 int iIdent = TagFieldGetNumber(TagFieldFind(pData, "I"), -1);
@@ -1241,10 +1241,10 @@ void LobbyApiUpdate(LobbyApiT *pApi)
                         {
                             sprintf(pPing, "~%dms", iPing);
                         }
-                        pHandle = (void **)EaTableFindInt(pApi->aList[0].pQueue, pRoom->iIdent);
+                        pHandle = (void **)EaTableFindInt(pApi->aList[0].pTable, pRoom->iIdent);
                         if (pHandle != 0)
                         {
-                            pPrev = (LobbyApiRoomInfoT *)LobbyListFn_21C180(pApi->aList[0].pList, pHandle);
+                            pPrev = (LobbyApiRoomInfoT *)LobbyListRecord(pApi->aList[0].pList, pHandle);
                             if (pPrev != 0 && pPrev->aPing[0] >= '0' && pPrev->aPing[0] <= '9')
                             {
                                 strcpy(pRoom->aPing, pPrev->aPing);
@@ -1254,22 +1254,22 @@ void LobbyApiUpdate(LobbyApiT *pApi)
                         }
                         else
                         {
-                            EaTableInsertInt(pApi->aList[0].pQueue, pRoom->iIdent, LobbyListAdd(pApi->aList[0].pList, pRoom));
+                            EaTableInsertInt(pApi->aList[0].pTable, pRoom->iIdent, LobbyListAdd(pApi->aList[0].pList, pRoom));
                         }
                     }
                     else
                     {
-                        void **pGone = (void **)EaTableFindInt(pApi->aList[0].pQueue, iIdent);
+                        void **pGone = (void **)EaTableFindInt(pApi->aList[0].pTable, iIdent);
 
                         if (pGone != 0)
                         {
-                            EaTableRemoveInt(pApi->aList[0].pQueue, iIdent);
+                            EaTableRemoveInt(pApi->aList[0].pTable, iIdent);
                             DirtyMemFree(LobbyListRemove(pApi->aList[0].pList, pGone));
                         }
                     }
                 }
             }
-            if (iKind == '+pop' && pApi->aList[0].pQueue != 0)
+            if (iKind == '+pop' && pApi->aList[0].pTable != 0)
             {
                 // room populations: Z = "room,count,room,count..."
                 char *p;
@@ -1305,12 +1305,12 @@ void LobbyApiUpdate(LobbyApiT *pApi)
                         {
                             p++;
                         }
-                        if (iRoom != pApi->iRoomId && pApi->aList[0].pQueue != 0)
+                        if (iRoom != pApi->iRoomId && pApi->aList[0].pTable != 0)
                         {
-                            pHandle = (void **)EaTableFindInt(pApi->aList[0].pQueue, iRoom);
+                            pHandle = (void **)EaTableFindInt(pApi->aList[0].pTable, iRoom);
                             if (pHandle != 0)
                             {
-                                pRoom = (LobbyApiRoomInfoT *)LobbyListFn_21C180(pApi->aList[0].pList, pHandle);
+                                pRoom = (LobbyApiRoomInfoT *)LobbyListRecord(pApi->aList[0].pList, pHandle);
                                 if (pRoom != 0 && iCount != pRoom->iCount)
                                 {
                                     pRoom->iCount = iCount;
@@ -1322,7 +1322,7 @@ void LobbyApiUpdate(LobbyApiT *pApi)
                     } while (*p != 0);
                 }
             }
-            if (iKind == '+usr' && pApi->aList[1].pQueue != 0)
+            if (iKind == '+usr' && pApi->aList[1].pTable != 0)
             {
                 // a user of our room: added / updated (F bit 21 = ourselves), or removed (no N)
                 int iIdent = TagFieldGetNumber(TagFieldFind(pData, "I"), -1);
@@ -1336,10 +1336,10 @@ void LobbyApiUpdate(LobbyApiT *pApi)
                         pUser = (LobbyApiUserT *)DirtyMemAlloc(sizeof(*pUser));
                         memset(pUser, 0, sizeof(*pUser));
                         LobbyApiUserDecode(pUser, pData);
-                        pHandle = (void **)EaTableFindInt(pApi->aList[1].pQueue, pUser->iIdent);
+                        pHandle = (void **)EaTableFindInt(pApi->aList[1].pTable, pUser->iIdent);
                         if (pHandle != 0)
                         {
-                            pOld = LobbyListFn_21C180(pApi->aList[1].pList, pHandle);
+                            pOld = LobbyListRecord(pApi->aList[1].pList, pHandle);
                             *(LobbyApiUserT *)pOld = *pUser;
                             LobbyListNotify(pApi->aList[1].pList, (int *)pHandle, (int)pOld);
                             DirtyMemFree(pUser);
@@ -1347,7 +1347,7 @@ void LobbyApiUpdate(LobbyApiT *pApi)
                         }
                         else
                         {
-                            EaTableInsertInt(pApi->aList[1].pQueue, pUser->iIdent, LobbyListAdd(pApi->aList[1].pList, pUser));
+                            EaTableInsertInt(pApi->aList[1].pTable, pUser->iIdent, LobbyListAdd(pApi->aList[1].pList, pUser));
                         }
                         if (pUser->iFlags & 0x200000)
                         {
@@ -1356,11 +1356,11 @@ void LobbyApiUpdate(LobbyApiT *pApi)
                     }
                     else
                     {
-                        void **pGone = (void **)EaTableFindInt(pApi->aList[1].pQueue, iIdent);
+                        void **pGone = (void **)EaTableFindInt(pApi->aList[1].pTable, iIdent);
 
                         if (pGone != 0)
                         {
-                            EaTableRemoveInt(pApi->aList[1].pQueue, iIdent);
+                            EaTableRemoveInt(pApi->aList[1].pTable, iIdent);
                             DirtyMemFree(LobbyListRemove(pApi->aList[1].pList, pGone));
                         }
                     }
@@ -1370,20 +1370,20 @@ void LobbyApiUpdate(LobbyApiT *pApi)
             if (iKind == '+uss')
             {
                 // a row of list slot 10, keyed by name
-                LobbyApiServT *pServ = (LobbyApiServT *)DirtyMemAlloc(sizeof(LobbyApiServT));
+                LobbyApiUserSetT *pServ = (LobbyApiUserSetT *)DirtyMemAlloc(sizeof(LobbyApiUserSetT));
 
-                LobbyApiServDecode(pServ, pData);
-                if (pApi->aList[10].pQueue != 0)
+                LobbyApiUserSetDecode(pServ, pData);
+                if (pApi->aList[10].pTable != 0)
                 {
-                    pHandle = (void **)EaTableFind(pApi->aList[10].pQueue, pServ->aName);
+                    pHandle = (void **)EaTableFind(pApi->aList[10].pTable, pServ->aName);
                     if (pHandle == 0)
                     {
-                        EaTableInsert(pApi->aList[10].pQueue, pServ->aName, LobbyListAdd(pApi->aList[10].pList, pServ));
+                        EaTableInsert(pApi->aList[10].pTable, pServ->aName, LobbyListAdd(pApi->aList[10].pList, pServ));
                     }
                     else
                     {
-                        pOld = LobbyListFn_21C180(pApi->aList[10].pList, pHandle);
-                        *(LobbyApiServT *)pOld = *pServ;
+                        pOld = LobbyListRecord(pApi->aList[10].pList, pHandle);
+                        *(LobbyApiUserSetT *)pOld = *pServ;
                         LobbyListNotify(pApi->aList[10].pList, (int *)pHandle, (int)pOld);
                         DirtyMemFree(pServ);
                     }
@@ -1400,11 +1400,11 @@ void LobbyApiUpdate(LobbyApiT *pApi)
 
                     for (i = 0; i < 4; i++)
                     {
-                        if (pApi->aStat[i].iIdent == 0)
+                        if (pApi->aUserSet[i].iIdent == 0)
                         {
                             iSlot = i;
                         }
-                        if (pApi->aStat[i].iIdent == iIdent)
+                        if (pApi->aUserSet[i].iIdent == iIdent)
                         {
                             iSlot = i;
                             break;
@@ -1412,16 +1412,16 @@ void LobbyApiUpdate(LobbyApiT *pApi)
                     }
                     if (iSlot != -1)
                     {
-                        LobbyApiServDecode(&pApi->aStat[iSlot], pData);
+                        LobbyApiUserSetDecode(&pApi->aUserSet[iSlot], pData);
                     }
                 }
                 else
                 {
                     for (i = 0; i < 4; i++)
                     {
-                        if (pApi->aStat[i].iIdent == iIdent)
+                        if (pApi->aUserSet[i].iIdent == iIdent)
                         {
-                            memset(&pApi->aStat[i], 0, sizeof(pApi->aStat[i]));
+                            memset(&pApi->aUserSet[i], 0, sizeof(pApi->aUserSet[i]));
                             break;
                         }
                     }
@@ -1444,7 +1444,7 @@ void LobbyApiUpdate(LobbyApiT *pApi)
                 // a member of user set S (0..3), a row of list slot 11 + S; no N = removed
                 int iSlot = TagFieldGetNumber(TagFieldFind(pData, "S"), -1);
 
-                if (iSlot >= 0 && iSlot < 4 && pApi->aList[11 + iSlot].pQueue != 0)
+                if (iSlot >= 0 && iSlot < 4 && pApi->aList[11 + iSlot].pTable != 0)
                 {
                     int iIdent = TagFieldGetNumber(TagFieldFind(pData, "I"), 0);
                     LobbyApiListSlotT *pSlot = &pApi->aList[11 + iSlot];
@@ -1458,39 +1458,39 @@ void LobbyApiUpdate(LobbyApiT *pApi)
                         TagFieldGetString(TagFieldFind(pData, "N"), (char *)&pRow[1], 0x10, "");
                         pRow[5] = TagFieldGetFlags(TagFieldFind(pData, "F"), 0);
                         pRow[6] = TagFieldGetNumber(TagFieldFind(pData, "G"), 0);
-                        pHandle = (void **)EaTableFindInt(pSlot->pQueue, pRow[0]);
+                        pHandle = (void **)EaTableFindInt(pSlot->pTable, pRow[0]);
                         if (pHandle != 0)
                         {
                             LobbyListT **ppList = &pApi->aList[11 + iSlot].pList;
 
-                            pOld = LobbyListFn_21C180(*ppList, pHandle);
+                            pOld = LobbyListRecord(*ppList, pHandle);
                             memcpy(pOld, pRow, 0x1C);
                             LobbyListNotify(*ppList, (int *)pHandle, (int)pOld);
                             DirtyMemFree(pRow);
                         }
                         else
                         {
-                            EaTableInsertInt(pSlot->pQueue, pRow[0], LobbyListAdd(pApi->aList[11 + iSlot].pList, pRow));
+                            EaTableInsertInt(pSlot->pTable, pRow[0], LobbyListAdd(pApi->aList[11 + iSlot].pList, pRow));
                         }
                     }
                     else
                     {
-                        void **pGone = (void **)EaTableFindInt(pSlot->pQueue, iIdent);
+                        void **pGone = (void **)EaTableFindInt(pSlot->pTable, iIdent);
 
                         if (pGone != 0)
                         {
-                            EaTableRemoveInt(pSlot->pQueue, iIdent);
+                            EaTableRemoveInt(pSlot->pTable, iIdent);
                             DirtyMemFree(LobbyListRemove(pApi->aList[11 + iSlot].pList, pGone));
                         }
                     }
                 }
             }
-            if (iKind == '+rnk' && pApi->aList[2].pQueue != 0)
+            if (iKind == '+rnk' && pApi->aList[2].pTable != 0)
             {
                 // a rank row (D = -2: the list is cleared; A < 1 removes)
                 if (TagFieldGetNumber(TagFieldFind(pData, "D"), 0) == -2)
                 {
-                    while ((pOld = EaTablePop(pApi->aList[2].pQueue)) != 0)
+                    while ((pOld = EaTablePop(pApi->aList[2].pTable)) != 0)
                     {
                         DirtyMemFree(LobbyListRemove(pApi->aList[2].pList, (void **)pOld));
                     }
@@ -1504,22 +1504,22 @@ void LobbyApiUpdate(LobbyApiT *pApi)
                     pRank->iValue = TagFieldGetNumber(TagFieldFind(pData, "A"), 0);
                     TagFieldGetString(TagFieldFind(pData, "N"), pRank->aName, sizeof(pRank->aName), "");
                     TagFieldGetString(TagFieldFind(pData, "S"), pRank->aStats, sizeof(pRank->aStats), "");
-                    pHandle = (void **)EaTableFind(pApi->aList[2].pQueue, pRank->aName);
+                    pHandle = (void **)EaTableFind(pApi->aList[2].pTable, pRank->aName);
                     // must be one `&&`, not nested ifs
                     if (pHandle == 0 && pRank->iValue > 0)
                     {
-                        EaTableInsert(pApi->aList[2].pQueue, pRank->aName, LobbyListAdd(pApi->aList[2].pList, pRank));
+                        EaTableInsert(pApi->aList[2].pTable, pRank->aName, LobbyListAdd(pApi->aList[2].pList, pRank));
                     }
                     else if (pHandle != 0 && pRank->iValue > 0)
                     {
-                        pOld = LobbyListFn_21C180(pApi->aList[2].pList, pHandle);
+                        pOld = LobbyListRecord(pApi->aList[2].pList, pHandle);
                         *(LobbyApiRankT *)pOld = *pRank;
                         LobbyListNotify(pApi->aList[2].pList, (int *)pHandle, (int)pOld);
                         DirtyMemFree(pRank);
                     }
                     else if (pHandle != 0 && pRank->iValue < 1)
                     {
-                        DirtyMemFree(LobbyListRemove(pApi->aList[2].pList, (void **)EaTableRemove(pApi->aList[2].pQueue, pRank->aName)));
+                        DirtyMemFree(LobbyListRemove(pApi->aList[2].pList, (void **)EaTableRemove(pApi->aList[2].pTable, pRank->aName)));
                         DirtyMemFree(pRank);
                     }
                     else
@@ -1528,7 +1528,7 @@ void LobbyApiUpdate(LobbyApiT *pApi)
                     }
                 }
             }
-            if (iKind == '+snp' && pApi->iSnapChan >= 6 && pApi->iSnapChan <= 9 && pApi->aList[pApi->iSnapChan].pQueue != 0)
+            if (iKind == '+snp' && pApi->iSnapChan >= 6 && pApi->iSnapChan <= 9 && pApi->aList[pApi->iSnapChan].pTable != 0)
             {
                 // a 'snap' (ranking snapshot) row into channel slot iSnapChan
                 LobbyApiRankT *pSnap = (LobbyApiRankT *)DirtyMemAlloc(sizeof(LobbyApiRankT));
@@ -1546,21 +1546,21 @@ void LobbyApiUpdate(LobbyApiT *pApi)
                 {
                     pSnap->iFlags |= 1;
                 }
-                pHandle = (void **)EaTableFind(pApi->aList[pApi->iSnapChan].pQueue, pSnap->aName);
+                pHandle = (void **)EaTableFind(pApi->aList[pApi->iSnapChan].pTable, pSnap->aName);
                 if (pHandle == 0)
                 {
-                    EaTableInsert(pApi->aList[pApi->iSnapChan].pQueue, pSnap->aName,
+                    EaTableInsert(pApi->aList[pApi->iSnapChan].pTable, pSnap->aName,
                                   LobbyListAdd(pApi->aList[pApi->iSnapChan].pList, pSnap));
                 }
                 else
                 {
-                    pOld = LobbyListFn_21C180(pApi->aList[pApi->iSnapChan].pList, pHandle);
+                    pOld = LobbyListRecord(pApi->aList[pApi->iSnapChan].pList, pHandle);
                     *(LobbyApiRankT *)pOld = *pSnap;
                     LobbyListNotify(pApi->aList[pApi->iSnapChan].pList, (int *)pHandle, (int)pOld);
                     DirtyMemFree(pSnap);
                 }
             }
-            if (iKind == '+agm' && pApi->aList[5].pQueue != 0)
+            if (iKind == '+agm' && pApi->aList[5].pTable != 0)
             {
                 // an open game of list slot 5, keyed by IDENT; no NAME = removed
                 int iIdent = TagFieldGetNumber(TagFieldFind(pData, "IDENT"), -1);
@@ -1569,65 +1569,65 @@ void LobbyApiUpdate(LobbyApiT *pApi)
                 {
                     if (TagFieldFind(pData, "NAME") != 0)
                     {
-                        LobbyApiRoomT *pGame = (LobbyApiRoomT *)DirtyMemAlloc(sizeof(LobbyApiRoomT));
+                        LobbyApiGameT *pGame = (LobbyApiGameT *)DirtyMemAlloc(sizeof(LobbyApiGameT));
 
                         memset(pGame, 0, sizeof(*pGame));
-                        LobbyApiRoomDecode(pGame, pData);
-                        pHandle = (void **)EaTableFindInt(pApi->aList[5].pQueue, iIdent);
+                        LobbyApiGameDecode(pGame, pData);
+                        pHandle = (void **)EaTableFindInt(pApi->aList[5].pTable, iIdent);
                         if (pHandle != 0)
                         {
-                            pOld = LobbyListFn_21C180(pApi->aList[5].pList, pHandle);
-                            *(LobbyApiRoomT *)pOld = *pGame;
+                            pOld = LobbyListRecord(pApi->aList[5].pList, pHandle);
+                            *(LobbyApiGameT *)pOld = *pGame;
                             LobbyListNotify(pApi->aList[5].pList, (int *)pHandle, (int)pOld);
                             DirtyMemFree(pGame);
                         }
                         else
                         {
-                            EaTableInsertInt(pApi->aList[5].pQueue, iIdent, LobbyListAdd(pApi->aList[5].pList, pGame));
+                            EaTableInsertInt(pApi->aList[5].pTable, iIdent, LobbyListAdd(pApi->aList[5].pList, pGame));
                         }
                     }
                     else
                     {
-                        void **pGone = (void **)EaTableFindInt(pApi->aList[5].pQueue, iIdent);
+                        void **pGone = (void **)EaTableFindInt(pApi->aList[5].pTable, iIdent);
 
                         if (pGone != 0)
                         {
-                            EaTableRemoveInt(pApi->aList[5].pQueue, iIdent);
+                            EaTableRemoveInt(pApi->aList[5].pTable, iIdent);
                             DirtyMemFree(LobbyListRemove(pApi->aList[5].pList, pGone));
                         }
                     }
                 }
             }
-            if (iKind == '+gam' && pApi->aList[4].pQueue != 0)
+            if (iKind == '+gam' && pApi->aList[4].pTable != 0)
             {
                 // a game of list slot 4, the results of a 'gsea' search; no NAME = removed (by IDENT)
                 if (TagFieldFind(pData, "NAME") != 0)
                 {
-                    LobbyApiRoomT *pGame = (LobbyApiRoomT *)DirtyMemAlloc(sizeof(LobbyApiRoomT));
+                    LobbyApiGameT *pGame = (LobbyApiGameT *)DirtyMemAlloc(sizeof(LobbyApiGameT));
 
                     memset(pGame, 0, sizeof(*pGame));
-                    LobbyApiRoomDecode(pGame, pData);
-                    pHandle = (void **)EaTableFindInt(pApi->aList[4].pQueue, pGame->iIdent);
+                    LobbyApiGameDecode(pGame, pData);
+                    pHandle = (void **)EaTableFindInt(pApi->aList[4].pTable, pGame->iIdent);
                     if (pHandle != 0)
                     {
-                        pOld = LobbyListFn_21C180(pApi->aList[4].pList, pHandle);
-                        *(LobbyApiRoomT *)pOld = *pGame;
+                        pOld = LobbyListRecord(pApi->aList[4].pList, pHandle);
+                        *(LobbyApiGameT *)pOld = *pGame;
                         LobbyListNotify(pApi->aList[4].pList, (int *)pHandle, (int)pOld);
                         DirtyMemFree(pGame);
                     }
                     else
                     {
-                        EaTableInsertInt(pApi->aList[4].pQueue, pGame->iIdent, LobbyListAdd(pApi->aList[4].pList, pGame));
+                        EaTableInsertInt(pApi->aList[4].pTable, pGame->iIdent, LobbyListAdd(pApi->aList[4].pList, pGame));
                     }
                 }
                 else
                 {
                     int iIdent = TagFieldGetNumber(TagFieldFind(pData, "IDENT"), -1);
-                    void **pGone = (void **)EaTableFindInt(pApi->aList[4].pQueue, iIdent);
+                    void **pGone = (void **)EaTableFindInt(pApi->aList[4].pTable, iIdent);
 
                     if (pGone != 0)
                     {
-                        EaTableRemoveInt(pApi->aList[4].pQueue, iIdent);
+                        EaTableRemoveInt(pApi->aList[4].pTable, iIdent);
                         DirtyMemFree(LobbyListRemove(pApi->aList[4].pList, pGone));
                     }
                 }
@@ -1713,7 +1713,7 @@ void LobbyApiUpdate(LobbyApiT *pApi)
     // the ping of EA's server, every 30 seconds
     if (pApi->uPingTime != 0 && (unsigned int)iTime >= pApi->uPingTime)
     {
-        EaCacheStart(pApi->pIdle, pApi->uServAddr, (int)LobbyApiPingDone, (int)pApi);
+        PingManagerPingServer(pApi->pPing, pApi->uServAddr, (int)LobbyApiPingDone, (int)pApi);
         pApi->uPingTime = iTime + 30000;
     }
     Event.iId = 0;

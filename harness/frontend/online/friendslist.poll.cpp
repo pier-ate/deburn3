@@ -25,12 +25,12 @@ void CB3OnScreenKeyboardComponent::SetAllowableCharacters(int value) { g_plSink[
 
 extern "C" {
 int BuddyApiRosterCount(BuddyApiRefT *r) { g_plEsc[1] = r; g_plClob(); return g_plSink[8]; }
-void BuddyApiLogin(BuddyApiRefT *ref, const char *password, const char *locale)
+void BuddyApiPresenceDiff(BuddyApiRefT *ref, const char *password, const char *locale)
 { g_plEsc[1] = ref; g_plEsc[2] = (void *)password; g_plEsc[3] = (void *)locale; g_plClob(); }
 void BuddyApiPresence(BuddyApiRefT *ref, int state, int info, void *user, int flags)
 { g_plEsc[1] = ref; g_plEsc[4] = user; g_plSink[9] = state + info + flags; g_plClob(); }
 int BuddyRosterIsTemp(BuddyRosterT *e) { g_plEsc[5] = e; g_plClob(); return g_plSink[10]; }
-int BuddyRosterIsJoinable(BuddyRosterT *e) { g_plEsc[5] = e; g_plClob(); return g_plSink[6]; }  // esc333: own sink (was ICF-folded with BuddyRosterIsTemp)
+int BuddyRosterIsSameProduct(BuddyRosterT *e) { g_plEsc[5] = e; g_plClob(); return g_plSink[6]; }  // esc333: own sink (was ICF-folded with BuddyRosterIsTemp)
 int BuddyRosterIsFriend(BuddyRosterT *e) { g_plEsc[5] = e; g_plSink[11] = 3; g_plClob(); return g_plSink[10]; }
 int BuddyApiRemoveFriend(BuddyApiRefT *r, const char *n, BuddyRequestCallbackT cb, void *u)
 { g_plEsc[5] = n; g_plEsc[6] = u; g_plSink[10] = (int)r + 13 + (int)cb; g_plClob(); return g_plSink[10]; }
@@ -41,11 +41,11 @@ int BuddyApiRemove(BuddyApiRefT *r, const char *n) { g_plEsc[5] = n; g_plSink[12
 int __cdecl _stricmp(const char *a, const char *b) { g_plEsc[7] = (void *)a; g_plEsc[7] = (void *)b; g_plClob(); return *a - *b; }
 }
 PIN_FUNC(BuddyApiRosterCount);
-PIN_FUNC(BuddyApiLogin);
+PIN_FUNC(BuddyApiPresenceDiff);
 PIN_FUNC(BuddyApiPresence);
 PIN_FUNC(BuddyRosterIsTemp);
 PIN_FUNC(BuddyRosterIsFriend);
-PIN_FUNC(BuddyRosterIsJoinable);
+PIN_FUNC(BuddyRosterIsSameProduct);
 PIN_FUNC(BuddyApiRemoveFriend);
 PIN_FUNC(BuddyApiFindUser);
 PIN_FUNC(BuddyApiSetFlags);

@@ -691,7 +691,7 @@ void CB3OnlineRecordsDisplayMenuPage::UpdateWaitRanks()
             }
             if (SetupRankingData(this, *first)) {
                 m_phase = PHASE_BROWSING;
-                m_startCopy = m_start = RankQueryFunc_21AD80(g_netSession.m_lobby.m_rankQuery, 0, -0x5B);
+                m_startCopy = m_start = RankQueryGetSize(g_netSession.m_lobby.m_rankQuery, 0, -0x5B);
                 int rows = Max(m_total, RankQueryCount(g_netSession.m_lobby.m_rankQuery) + m_start);
                 // The store and the reads must go through `list` (+0x20 = m_total, +0x18 = m_start, +0x10 = m_first).
                 *(int *)((char *)list + 0x20) = rows;

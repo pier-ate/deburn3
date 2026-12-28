@@ -28,45 +28,45 @@ typedef struct NetConnQueryT
     char aName[0xF8];           // +0x08 gamertag
 } NetConnQueryT;
 
-typedef struct NetConnDnsT    // no DNS: the start of the XDK's XNQOS, the result of a QoS probe (EaDnsResultT in hostlookup.h)
+typedef struct NetConnQosT    // the start of the XDK's XNQOS, the result of a QoS probe (ProtoPingQosT in protoping.h)
 {
     char aUnk00[8];
     unsigned int uStatus;       // +0x08 bit 0 = finished, bit 3 = data received
     char aUnk0C[0xA];
-    unsigned short uTtrm;       // +0x16 median round trip time in ms
+    unsigned short uRttMed;       // +0x16 median round trip time in ms
     int iBpsUp;                 // +0x18 bits per second
     int iBpsDown;               // +0x1C
-} NetConnDnsT;
+} NetConnQosT;
 
 // the connection state (the pointer lives at .bss 0x41CD54, the object is heap allocated: 0x7AC bytes)
 typedef struct NetConnRefT
 {
     char aUnk0000[8];
-    int iField08;               // +0x008 the memory units in the pads (XGetDevices), -1 = not asked yet
-    int iField0C;               // +0x00C 1 = the saved accounts have to be read (at the start, after a memory unit came or went)
+    int iMemUnits;               // +0x008 the memory units in the pads (XGetDevices), -1 = not asked yet
+    int bReadUsers;               // +0x00C 1 = the saved accounts have to be read (at the start, after a memory unit came or went)
     NetConnUserT aUser[16];     // +0x010 the saved accounts
-    int hSock;                // +0x710 no socket: the XOnline task of the sign-in, 0 = none
+    int hLogonTask;             // +0x710 the XOnline task of the sign-in, 0 = none
     int iServ;                  // +0x714 'serv': EA's service id. From here on an XONLINE_SERVICE_INFO
     int iHost;                  // +0x718 'host': the address of EA's server, network order
     char aUnk071C[4];           // +0x71C its port
-    int hBuffer;                // +0x720 no handle: the service id to sign in for (NetConnTitleId)
-    NetConnDnsT *pBuffer;       // +0x724 the running QoS probe of Xbox Live, 0 = none
+    int iServiceId;             // +0x720 the service id to sign in for (NetConnServiceId)
+    NetConnQosT *pQos;       // +0x724 the running QoS probe of Xbox Live, 0 = none
     char aUnk0728[0xA];         // +0x728 this Xbox's address: an XNADDR of 0x24 bytes, mac among them
     NetConnMacT mac;            // +0x732 'macx'
     char aUnk0738[0x14];
     NetConnXuidT xuid;          // +0x74C 'xuid' (12 bytes)
     unsigned int aXkid[2];      // +0x758 'xkid': the session's id (XNKID)
     char aUnk0760[0x10];        // +0x760 the session's key (XNKEY)
-    int iOpen;                  // +0x770 step of the sign-in, see NetConnIdleProcDirty
+    int iStep;                  // +0x770 step of the sign-in, see NetConnIdleProcDirty
     unsigned int uFlags;        // +0x774 how the network is set up (XNET_GET_XNADDR_*); 'type' is made of it
     int iConn;                  // +0x778 'star' / 'conn': the state as a tag, '~' = under way, '+' = reached, '-' = failed
     char aUnk077C[4];
     int iBpsUp;                 // +0x780 'bpsu'
     int iBpsDown;               // +0x784 'bpsd'
-    int iTtrm;                  // +0x788 'mrtt'
-    int aStat[6];               // +0x78C the address rule for the sockets (BuddyXmapT, buddyclient.cpp): any address becomes
+    int iRttMed;                  // +0x788 'mrtt'
+    int aXmap[6];               // +0x78C the address rule for the sockets (BuddyXmapT, buddyclient.cpp): any address becomes
                                 //        [2], the address of EA's server in host order; [3] to [5] = 0 end the list
-    unsigned char bHost;        // +0x7A4 'secu': 1 = the Xbox's secure sockets are used
+    unsigned char bSecure;        // +0x7A4 'secu': 1 = the Xbox's secure sockets are used
     unsigned char bConn;        // +0x7A5 1 = the network has a gateway or a DNS server
     unsigned char bOnline;      // +0x7A6 'onln': 1 = signed in to Xbox Live
     char aUnk07A7[5];           // +0x7A7 [0] = '-msg' has been reported, [1] = the QoS probe is still to be made
@@ -96,7 +96,7 @@ static int NetConnXnetStart(NetConnRefT *pRef, int bNoSecure)
     if (bNoSecure == 1)
     {
         xnsp.cfgFlags = 1;
-        pRef->bHost = 0;
+        pRef->bSecure = 0;
     }
     if (XNetStartup(&xnsp) != 0)
     {
@@ -106,11 +106,11 @@ static int NetConnXnetStart(NetConnRefT *pRef, int bNoSecure)
 }
 
 // what the helpers below call
-int __stdcall XOnlineGetServiceInfo(int hBuffer, int *pStatus);                 // 0x31AAC6
+int __stdcall XOnlineGetServiceInfo(int iServiceId, int *pInfo);                // 0x31AAC6
 unsigned char *__stdcall XOnlineGetLogonUsers(void);                          // 0x31AABB (the signed-in user record)
-int __stdcall XOnlineTaskContinue(int hSock);                                 // 0x31AA80
-int __stdcall XOnlineLogonTaskGetResults(int hSock);                                 // 0x31AAB0
-void BuddyXboxControl(unsigned int uSelect, int iValue, void *pBuf, int iBufSize);   // 0x220F90 (another module)
+int __stdcall XOnlineTaskContinue(int hTask);                                 // 0x31AA80
+int __stdcall XOnlineLogonTaskGetResults(int hTask);                          // 0x31AAB0
+void SocketControl(unsigned int uSelect, int iValue, void *pBuf, int iBufSize);   // 0x220F90 (another module)
 long strtol(const char *pText, char **ppEnd, int iBase);                 // 0x246111
 int _stricmp(const char *pA, const char *pB);                             // 0x244C51
 unsigned int __stdcall XNetGetTitleXnAddr(void *pAddr);                   // 0x33932E
@@ -119,7 +119,7 @@ int __stdcall XNetGetConnectStatus(int iHost);                                  
 int __stdcall XOnlineGetSession(void *pAddr, void *pKid, void *pKey);         // 0x31AB0B
 int __stdcall XNetRegisterKey(void *pKid, void *pKey);                      // 0x3392A9
 int __stdcall XNetQosListen(void *pKid, int iA, int iB, int iC, int iD);  // 0x3392F8
-int __stdcall XNetQosServiceLookup(int iA, int iB, void *ppDns);                 // 0x339511 (starts a QoS probe of Xbox Live)
+int __stdcall XNetQosServiceLookup(int iA, int iB, void *ppQos);                 // 0x339511 (starts a QoS probe of Xbox Live)
 int __stdcall XOnlineLogon(void *pUsers, void *pServices, int iCount, int iEvent, int *phTask);   // 0x31AAA1
 int __stdcall XOnlineGetUsers(void *pUsers, int *pCount);                // 0x31AA96
 unsigned int __stdcall XGetDevices(const void *pType);                    // 0x363D8F
@@ -169,9 +169,9 @@ static unsigned int NetConnFlagTag(unsigned int uFlags, NetConnRefT *pRef)
     return (uFlags & 0x10) ? 0x7E707070 : 0x3F3F2D3F;      // '~ppp' / "??-?" (a trigraph as a character constant)
 }
 
-// FUNCTION: 0x00214DB0 _NetConnTitleId
+// FUNCTION: 0x00214DB0 _NetConnServiceId
 // the id of the Xbox Live service to sign in for: EA's for "dev" and "prod", else pText is the id in hex
-static unsigned int NetConnTitleId(const char *pText)
+static unsigned int NetConnServiceId(const char *pText)
 {
     if (pText == 0)
     {
@@ -193,16 +193,16 @@ static unsigned int NetConnTitleId(const char *pText)
 // FUNCTION: 0x00214E00 _NetConnXblQuery
 static int NetConnXblQuery(NetConnRefT *pRef)
 {
-    if (XOnlineGetServiceInfo(pRef->hBuffer, &pRef->iServ) != 0)
+    if (XOnlineGetServiceInfo(pRef->iServiceId, &pRef->iServ) != 0)
     {
         return -1;
     }
-    memset(pRef->aStat, 0, sizeof(pRef->aStat));
-    pRef->aStat[0] = 0;
-    pRef->aStat[1] = 0;
-    pRef->aStat[2] = SocketNtohl(pRef->iHost);
-    BuddyXboxControl('xmap', 0, pRef->aStat, 0);
-    BuddyXboxControl('xdns', 0x7F000001, 0, 0);
+    memset(pRef->aXmap, 0, sizeof(pRef->aXmap));
+    pRef->aXmap[0] = 0;
+    pRef->aXmap[1] = 0;
+    pRef->aXmap[2] = SocketNtohl(pRef->iHost);
+    SocketControl('xmap', 0, pRef->aXmap, 0);
+    SocketControl('xdns', 0x7F000001, 0, 0);
     return 0;
 }
 
@@ -248,7 +248,7 @@ static unsigned int NetConnXblTag(NetConnRefT *pRef)
     unsigned int uTag;
     int iResult;
 
-    if (pRef->hSock == 0)
+    if (pRef->hLogonTask == 0)
     {
         return 0;
     }
@@ -256,7 +256,7 @@ static unsigned int NetConnXblTag(NetConnRefT *pRef)
     {
         return '-svc';
     }
-    iResult = XOnlineTaskContinue(pRef->hSock);
+    iResult = XOnlineTaskContinue(pRef->hLogonTask);
     if (iResult == 0)
     {
         return '~xbl';
@@ -268,7 +268,7 @@ static unsigned int NetConnXblTag(NetConnRefT *pRef)
         {
             return uTag;
         }
-        if (pRef->bHost == 1)
+        if (pRef->bSecure == 1)
         {
             if (NetConnXblQuery(pRef) < 0)
             {
@@ -277,7 +277,7 @@ static unsigned int NetConnXblTag(NetConnRefT *pRef)
         }
         return '+xbl';
     }
-    iResult = XOnlineLogonTaskGetResults(pRef->hSock);
+    iResult = XOnlineLogonTaskGetResults(pRef->hLogonTask);
     if (iResult == 0x80151001)
     {
         return '-svc';
@@ -306,17 +306,17 @@ static unsigned int NetConnXblTag(NetConnRefT *pRef)
 }
 
 // FUNCTION: 0x00214FC0 _NetConnIdleProcDirty
-// the idle callback: the steps of the sign-in (iOpen). 1 waits for the network, 2 signs in to Xbox Live, 3 connects to EA's
+// the idle callback: the steps of the sign-in (iStep). 1 waits for the network, 2 signs in to Xbox Live, 3 connects to EA's
 // server (secure sockets only), 4 registers the session's key and answers QoS probes ('+onl'), 0 nothing under way: while
 // signed in it watches the connection and measures its speed once
 void NetConnIdleProcDirty(void *pData, unsigned int uTick)
 {
     NetConnRefT *pRef = (NetConnRefT *)pData;
-    NetConnDnsT *pDns;
+    NetConnQosT *pDns;
     int iResult;
 
     pRef->uFlags = XNetGetTitleXnAddr(pRef->aUnk0728);
-    switch (pRef->iOpen)
+    switch (pRef->iStep)
     {
     case 1:
         pRef->iConn = NetConnFlagTag(pRef->uFlags, pRef);
@@ -330,23 +330,23 @@ void NetConnIdleProcDirty(void *pData, unsigned int uTick)
         {
             break;
         }
-        if (pRef->bHost)
+        if (pRef->bSecure)
         {
             if (XNetConnect(pRef->iHost) != 0)
             {
                 pRef->iConn = '-gat';
-                pRef->iOpen = 0;
+                pRef->iStep = 0;
             }
-            pRef->iOpen = 3;
+            pRef->iStep = 3;
             return;
         }
-        pRef->iOpen = 4;
+        pRef->iStep = 4;
         return;
     case 3:
         iResult = XNetGetConnectStatus(pRef->iHost);    // 0 not started, 1 pending, 2 connected, 3 lost
         if (iResult == 2)
         {
-            pRef->iOpen = 4;
+            pRef->iStep = 4;
             return;
         }
         if (iResult == 0)
@@ -359,7 +359,7 @@ void NetConnIdleProcDirty(void *pData, unsigned int uTick)
         }
         if (iResult == 3)
         {
-            pRef->iOpen = 0;
+            pRef->iStep = 0;
             return;
         }
         break;
@@ -374,37 +374,37 @@ void NetConnIdleProcDirty(void *pData, unsigned int uTick)
                 }
             }
         }
-        pRef->iOpen = 0;
+        pRef->iStep = 0;
         // fall through
     case 0:
         if (pRef->bOnline)
         {
-            if (pRef->hSock != 0)
+            if (pRef->hLogonTask != 0)
             {
-                if (XOnlineTaskContinue(pRef->hSock) != 0x1510F0)
+                if (XOnlineTaskContinue(pRef->hLogonTask) != 0x1510F0)
                 {
-                    pRef->iConn = (XOnlineLogonTaskGetResults(pRef->hSock) == 0x80151005) ? '-dup' : '-lst';
+                    pRef->iConn = (XOnlineLogonTaskGetResults(pRef->hLogonTask) == 0x80151005) ? '-dup' : '-lst';
                     pRef->bOnline = 0;
                     return;
                 }
-                pDns = pRef->pBuffer;
+                pDns = pRef->pQos;
                 if (pDns != 0)
                 {
                     if (pDns->uStatus & 9)
                     {
                         pRef->iBpsDown = pDns->iBpsDown;
                         pRef->iBpsUp = pDns->iBpsUp;
-                        pRef->iTtrm = pDns->uTtrm;
+                        pRef->iRttMed = pDns->uRttMed;
                     }
                     if (pDns->uStatus & 1)
                     {
                         XNetQosRelease(pDns);
-                        pRef->pBuffer = 0;
+                        pRef->pQos = 0;
                     }
                 }
                 else if (pRef->aUnk07A7[1] == 1)
                 {
-                    XNetQosServiceLookup(0, 0, &pRef->pBuffer);
+                    XNetQosServiceLookup(0, 0, &pRef->pQos);
                     pRef->aUnk07A7[1] = 0;
                 }
             }
@@ -439,15 +439,15 @@ int NetConnStartup(const char *pParams)
     }
     memset(pRef, 0, sizeof(NetConnRefT));
     SocketCreate(2);
-    pRef->bHost = 1;
+    pRef->bSecure = 1;
     if (NetConnXnetStart(pRef, strstr(pParams, "-nosecure") != 0) != 0)
     {
         return -3;
     }
     XOnlineStartup(0);
-    pRef->iOpen = 1;
-    pRef->iField08 = -1;
-    pRef->iField0C = 1;
+    pRef->iStep = 1;
+    pRef->iMemUnits = -1;
+    pRef->bReadUsers = 1;
     NetConnIdleAdd(NetConnIdleProcDirty, pRef);
     g_pNetConn = pRef;
     return 0;
@@ -465,15 +465,15 @@ int NetConnQuery(const char *pAddr, void *pBuf, int iMax)
     int iCount;
     int iUser;
 
-    if (pRef->iField08 == -1)
+    if (pRef->iMemUnits == -1)
     {
-        pRef->iField08 = (int)XGetDevices(g_XDeviceTypeMu);
+        pRef->iMemUnits = (int)XGetDevices(g_XDeviceTypeMu);
     }
     else if (XGetDeviceChanges(g_XDeviceTypeMu, &uIns, &uRem) != 0)
     {
-        pRef->iField0C = 1;
+        pRef->bReadUsers = 1;
     }
-    if (pRef->iField0C == 1)
+    if (pRef->bReadUsers == 1)
     {
         if (XGetDeviceEnumerationStatus() == 1)
         {
@@ -487,7 +487,7 @@ int NetConnQuery(const char *pAddr, void *pBuf, int iMax)
                 pOut[iUser].uFlags = pRef->aUser[iUser].uFlags;
                 strcpy(pOut[iUser].aName, pRef->aUser[iUser].aName);
             }
-            pRef->iField0C = 0;
+            pRef->bReadUsers = 0;
         }
         else
         {
@@ -502,7 +502,7 @@ int NetConnQuery(const char *pAddr, void *pBuf, int iMax)
 }
 
 // FUNCTION: 0x002153B0 _NetConnConnect
-// starts to sign in the saved account that the config names, for the service pParams (NetConnTitleId). 1 = started, 0 = wrong
+// starts to sign in the saved account that the config names, for the service pParams (NetConnServiceId). 1 = started, 0 = wrong
 // pass code, -1 = no network yet, -2 = bad service id, -3 = no such account, -4 = the XDK refused
 int NetConnConnect(const void *pConfig, const char *pParams)
 {
@@ -511,15 +511,15 @@ int NetConnConnect(const void *pConfig, const char *pParams)
     NetConnUserT aUser[16];
     int iUser;
 
-    pRef->iBpsDown = pRef->iBpsUp = pRef->iTtrm - 1;
+    pRef->iBpsDown = pRef->iBpsUp = pRef->iRttMed - 1;
     pRef->iConn = 0;
     pRef->aUnk07A7[1] = 1;
     if (!pRef->bConn)
     {
         return -1;
     }
-    pRef->hBuffer = NetConnTitleId(pParams);
-    if (pRef->hBuffer == 0)
+    pRef->iServiceId = NetConnServiceId(pParams);
+    if (pRef->iServiceId == 0)
     {
         return -2;
     }
@@ -544,16 +544,16 @@ int NetConnConnect(const void *pConfig, const char *pParams)
             return 0;
         }
     }
-    if (pRef->hSock != 0)
+    if (pRef->hLogonTask != 0)
     {
-        XOnlineTaskClose(pRef->hSock);
-        pRef->hSock = 0;
+        XOnlineTaskClose(pRef->hLogonTask);
+        pRef->hLogonTask = 0;
     }
-    if (XOnlineLogon(aUser, &pRef->hBuffer, 1, 0, &pRef->hSock) != 0)
+    if (XOnlineLogon(aUser, &pRef->iServiceId, 1, 0, &pRef->hLogonTask) != 0)
     {
         return -4;
     }
-    pRef->iOpen = 2;
+    pRef->iStep = 2;
     return 1;
 }
 
@@ -563,17 +563,17 @@ int NetConnClose(void)
 {
     NetConnRefT *pRef = g_pNetConn;
 
-    if (pRef->hSock != 0)
+    if (pRef->hLogonTask != 0)
     {
-        XOnlineTaskClose(pRef->hSock);
-        pRef->hSock = 0;
+        XOnlineTaskClose(pRef->hLogonTask);
+        pRef->hLogonTask = 0;
     }
-    if (pRef->pBuffer != 0)
+    if (pRef->pQos != 0)
     {
-        XNetQosRelease(pRef->pBuffer);
-        pRef->pBuffer = 0;
+        XNetQosRelease(pRef->pQos);
+        pRef->pQos = 0;
     }
-    g_pNetConn->iOpen = 0;
+    g_pNetConn->iStep = 0;
     return 0;
 }
 
@@ -608,7 +608,7 @@ int NetConnStatus(unsigned int uSelect, void *pBuf, int iBufSize)
     }
     if (uSelect == 'host')
     {
-        if ((pRef->bOnline == 0) || (pRef->bHost == 0))
+        if ((pRef->bOnline == 0) || (pRef->bSecure == 0))
         {
             return 0;
         }
@@ -656,15 +656,15 @@ int NetConnStatus(unsigned int uSelect, void *pBuf, int iBufSize)
     }
     if (uSelect == 'mrtt')
     {
-        return pRef->iTtrm;
+        return pRef->iRttMed;
     }
     if (uSelect == 'secu')
     {
-        return pRef->bHost;
+        return pRef->bSecure;
     }
     if (uSelect == 'serv')
     {
-        if ((pRef->bOnline == 0) || (pRef->bHost == 0))
+        if ((pRef->bOnline == 0) || (pRef->bSecure == 0))
         {
             return 0;
         }

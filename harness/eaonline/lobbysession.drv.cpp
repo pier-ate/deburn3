@@ -1,9 +1,10 @@
 // Driver for src/eaonline/lobbysession.cpp (non-/GL EA online SDK, tools/srcsets.py): keeps every function referenced.
 #include "eaonline/lobbysession.h"
+#include "eaonline/lobbyapi.h"
 
 LobbySessionT g_eaSession;
 LobbySessionInfoT g_eaInfo;
-LobbySessionMsgT g_eaMsg;
+LobbyApiEventT g_eaMsg;
 
 extern "C" __declspec(dllexport) void HarnessEntry()
 {

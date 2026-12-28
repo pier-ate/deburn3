@@ -224,11 +224,11 @@ void CNetMsgPairTable::UnregisterAll() { CONV_STACK_THIS(); g_wtEsc[0] = this; g
 // 0x1B88F0: this=EAX.
 void SNetMsgPair::Unregister() { g_wtEsc[1] = this; g_op(); }
 // EA's non-LTCG buddy API (cdecl, pointer arguments escape).
-extern "C" void BuddyApiLogin(BuddyApiRefT *ref, const char *password, const char *locale)
+extern "C" void BuddyApiPresenceDiff(BuddyApiRefT *ref, const char *password, const char *locale)
 { g_wtEsc[2] = ref; g_wtEsc[3] = (void *)password; g_wtEsc[4] = (void *)locale; g_op(); }
 extern "C" void BuddyApiPresence(BuddyApiRefT *ref, int state, int info, void *user, int flags)
 { g_wtEsc[2] = ref; g_wtEsc[5] = user; g_sink = state + info + flags; g_op(); }
-PIN_FUNC(BuddyApiLogin);
+PIN_FUNC(BuddyApiPresenceDiff);
 PIN_FUNC(BuddyApiPresence);
 
 // ---- p134_app: CB3OnlineStage::Prepare callees ----

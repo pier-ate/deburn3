@@ -72,7 +72,7 @@ static void FileStep(void *handle, RwUInt32 size, RwUInt32 firstStatus, RwUInt32
 
     switch (event) {
     case rwaFILEEVENTSTART:
-    case rwaFILEEVENT5:
+    case rwaFILEEVENTREAD:
 start:
         WaitForSingleObject(module.stepLock, INFINITE);
         do {
@@ -172,7 +172,7 @@ finished:
         ReleaseSemaphore(module.stepLock, 1, NULL);
         break;
 
-    case rwaFILEEVENTFINISHED:
+    case rwaFILEEVENTOPENED:
         job->bytesRead = size;
         /* fall through */
 

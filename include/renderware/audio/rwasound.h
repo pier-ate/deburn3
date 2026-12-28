@@ -86,9 +86,10 @@ typedef struct RwaSoundSource {
     RwLLLink   link;                    /* +0x00 (0x28 of the sound), in _rwaActiveSounds or _rwaIdleSounds */
     RwV3d      position;                /* +0x08 (0x30) */
     RwV3d      velocity;                /* +0x14 (0x3C) */
-    RwV3d      up;                      /* +0x20 (0x48), the same offsets as RwaListener's, whose getters are shared. But with a positional
-                                           wave SoundUpdateAudibility (0x1FC130) puts the sound's position here, */
-    RwV3d      at;                      /* +0x2C (0x54), and its velocity here, both in the nearest listener's axes */
+    RwV3d      listenerRelativePos;     /* +0x20 (0x48), the sound's position in the nearest listener's axes: SoundUpdateAudibility (0x1FC130)
+                                           writes it for a positional wave. The offsets are those of RwaListener.up and .at, whose getters are
+                                           shared: the linker folded them */
+    RwV3d      listenerRelativeVel;     /* +0x2C (0x54), its velocity in the same axes */
     RwaObjectRef *voice;                /* +0x38 (0x60), while the sound has one; W the manager; NULL = attributes are only kept */
     RwaWave   *wave;                    /* +0x3C (0x64) */
     RwaMixLevels *mixLevels;            /* +0x40 (0x68), handed to the voice; never read by the sound */
@@ -181,8 +182,8 @@ void   _rwaSoundManagerRequest(RwaSoundSource *source, RwaSoundRequest request);
 typedef enum RwaVoice3DSlot {
     rwaVOICEPOSITION = 0,               /* (RwV3d) */
     rwaVOICEVELOCITY = 1,               /* (RwV3d) */
-    rwaVOICEUP = 2,                     /* (RwV3d); the Xbox voice takes it as the position of its buffer, */
-    rwaVOICEAT = 3,                     /* (RwV3d); and this as the velocity, both as the listener has them */
+    rwaVOICELISTENERRELATIVEPOS = 2,    /* (RwV3d); the Xbox voice takes it as the position of its buffer, */
+    rwaVOICELISTENERRELATIVEVEL = 3,    /* (RwV3d); and this as the velocity */
     rwaVOICEMINDISTANCE = 4,            /* (RwReal) */
     rwaVOICEMAXDISTANCE = 5,            /* (RwReal) */
     rwaVOICEFREQUENCY = 6,              /* (RwReal) */
@@ -258,9 +259,9 @@ extern const RwUUID rwaUUIDDeviceGetSpeakers;
 // GLOBAL: 0x0036DF4C
 extern const RwUUID rwaUUIDDeviceSet5;
 // GLOBAL: 0x0036DF5C
-extern const RwUUID rwaUUIDDeviceSetSoundList;
+extern const RwUUID rwaUUIDDeviceSetVoices;
 // GLOBAL: 0x0036DF6C
-extern const RwUUID rwaUUIDDeviceGetSoundList;
+extern const RwUUID rwaUUIDDeviceGetFreeVoice;
 
 // EXTERN: 0x001FC8D0
 RwaInterface *_rwaDeviceInterfaceOpen(void);

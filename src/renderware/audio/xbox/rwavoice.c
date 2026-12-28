@@ -108,7 +108,7 @@ static void *VoiceAttrSetWave(RwaObject *object, RwInt32 index, void *value);
 static void *VoiceAttrGetWave(RwaObject *object, RwInt32 index, void *value);
 static void *VoiceAttrSetPan(RwaObject *object, RwInt32 index, void *value);
 static void *VoiceAttrGetPan(RwaObject *object, RwInt32 index, void *value);
-static void *VoiceAttrGetState(RwaObject *object, RwInt32 index, void *value);
+static void *VoiceAttrGet2D(RwaObject *object, RwInt32 index, void *value);
 static void *VoiceAttrSetReverbLevel(RwaObject *object, RwInt32 index, void *value);
 static void *VoiceAttrGetReverbLevel(RwaObject *object, RwInt32 index, void *value);
 static void *VoiceAttrSetMixLevels(RwaObject *object, RwInt32 index, void *value);
@@ -134,8 +134,8 @@ static RwaAttribute voiceSetTable[] = {
     RWAATTRIBUTEROW(rwaUUIDXboxVoiceSetReverb, rwaUUIDTypePointer, VoiceAttrSetReverb),
     RWAATTRIBUTEROW(rwaUUIDVoiceSetPosition, rwaUUIDTypeV3d, VoiceAttrSetPosition),
     RWAATTRIBUTEROW(rwaUUIDVoiceSetVelocity, rwaUUIDTypeV3d, VoiceAttrSetVelocity),
-    RWAATTRIBUTEROW(rwaUUIDVoiceSetUp, rwaUUIDTypeV3d, VoiceAttrSetBufferPosition),
-    RWAATTRIBUTEROW(rwaUUIDVoiceSetAt, rwaUUIDTypeV3d, VoiceAttrSetBufferVelocity),
+    RWAATTRIBUTEROW(rwaUUIDVoiceSetListenerRelativePos, rwaUUIDTypeV3d, VoiceAttrSetBufferPosition),
+    RWAATTRIBUTEROW(rwaUUIDVoiceSetListenerRelativeVel, rwaUUIDTypeV3d, VoiceAttrSetBufferVelocity),
     RWAATTRIBUTEROW(rwaUUIDVoiceSetMinDistance, rwaUUIDTypeReal, VoiceAttrSetMinDistance),
     RWAATTRIBUTEROW(rwaUUIDVoiceSetMaxDistance, rwaUUIDTypeReal, VoiceAttrSetMaxDistance),
     RWAATTRIBUTEROW(rwaUUIDVoiceSetFrequency, rwaUUIDTypeReal, VoiceAttrSetFrequency),
@@ -164,8 +164,8 @@ static RwaAttribute voiceGetTable[] = {
     RWAATTRIBUTEROW(rwaUUIDXboxVoiceGetReverb, rwaUUIDTypePointer, VoiceAttrGetReverb),
     RWAATTRIBUTEROW(rwaUUIDVoiceGetPosition, rwaUUIDTypeV3d, VoiceAttrGetPosition),
     RWAATTRIBUTEROW(rwaUUIDVoiceGetVelocity, rwaUUIDTypeV3d, VoiceAttrGetVelocity),
-    RWAATTRIBUTEROW(rwaUUIDVoiceGetUp, rwaUUIDTypeV3d, VoiceAttrGetBufferPosition),
-    RWAATTRIBUTEROW(rwaUUIDVoiceGetAt, rwaUUIDTypeV3d, VoiceAttrGetBufferVelocity),
+    RWAATTRIBUTEROW(rwaUUIDVoiceGetListenerRelativePos, rwaUUIDTypeV3d, VoiceAttrGetBufferPosition),
+    RWAATTRIBUTEROW(rwaUUIDVoiceGetListenerRelativeVel, rwaUUIDTypeV3d, VoiceAttrGetBufferVelocity),
     RWAATTRIBUTEROW(rwaUUIDVoiceGetMinDistance, rwaUUIDTypeReal, VoiceAttrGetMinDistance),
     RWAATTRIBUTEROW(rwaUUIDVoiceGetMaxDistance, rwaUUIDTypeReal, VoiceAttrGetMaxDistance),
     RWAATTRIBUTEROW(rwaUUIDVoiceGetFrequency, rwaUUIDTypeReal, VoiceAttrGetFrequency),
@@ -175,7 +175,7 @@ static RwaAttribute voiceGetTable[] = {
     RWAATTRIBUTEROW(rwaUUIDVoiceGetLooped, rwaUUIDTypeBool, VoiceAttrGetLooped),
     RWAATTRIBUTEROW(rwaUUIDVoiceGetWave, rwaUUIDTypePointer, VoiceAttrGetWave),
     RWAATTRIBUTEROW(rwaUUIDVoiceGetPan, rwaUUIDTypeReal, VoiceAttrGetPan),
-    RWAATTRIBUTEROW(rwaUUIDVoiceGetState, rwaUUIDTypeBool, VoiceAttrGetState),
+    RWAATTRIBUTEROW(rwaUUIDVoiceGet2D, rwaUUIDTypeBool, VoiceAttrGet2D),
     RWAATTRIBUTEROW(rwaUUIDVoiceGetSendLevel, rwaUUIDTypeReal, VoiceAttrGetReverbLevel),
     RWAATTRIBUTEROW(rwaUUIDVoiceGetOutput, rwaUUIDTypePointer, VoiceAttrGetMixLevels),
 };
@@ -1159,7 +1159,7 @@ static void *VoiceAttrGetPan(RwaObject *object, RwInt32 index, void *value)
 
 /* does the voice play without a position? */
 // FUNCTION: 0x0020C970
-static void *VoiceAttrGetState(RwaObject *object, RwInt32 index, void *value)
+static void *VoiceAttrGet2D(RwaObject *object, RwInt32 index, void *value)
 {
     RwaVoice *voice = (RwaVoice *)object;
     RwBool    state = FALSE;

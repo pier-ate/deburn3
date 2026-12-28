@@ -324,7 +324,7 @@ cryptstrcmp.cpp); the csv has the exact limits:
 | 0x224CA0-0x2256C0 | cryptmd5.cpp | MD5 transform + hex digest | 4 | low |
 | 0x2256C0-0x2262E0 | buddyxbox.cpp | Xbox Live friends wrapper (XOnlineFriendsStartup, EA::CrossGame) | 20 | low |
 | 0x2262E0-0x226500 | packetsecurity.cpp | single-caller helpers of the transport / SSL | 9 | low |
-| 0x226500-0x226970 | hostlookup.cpp | XDK socket wrappers | 10 | low |
+| 0x226500-0x226970 | protoping.cpp | XDK socket wrappers | 10 | low |
 | 0x226970-0x2276E9 | cryptrsa.cpp | big-number / RSA for the certificate checks | 16 | low |
 
 The buddy code is two layers: buddyapi.cpp (what the game calls) calls down into buddyclient.cpp at 0x21C930+
@@ -348,7 +348,7 @@ BuddyLookupCreate 0x221050; a leading '*' on the host means "secure"), enters st
 reconnect; each change fires a 'conn' event (BuddyClientSetState 0x21D230; 7 fires none).
 
 **The pump, per call.** (1) clock = NetConnElapsed; ProtoAriesUpdate. (2) The lookup's poll (+8): resolved ->
-ProtoAriesConnect(host, address, port), ProtoAriesControl(1) for a '*' host, send 'AUTH' with the login record;
+ProtoAriesConnect(host, address, port), ProtoAriesSecure(1) for a '*' host, send 'AUTH' with the login record;
 failed -> state 2 (and the event callback dropped unless +0x1A8 keeps it); either way the lookup is closed. (3) The
 deadline +0x14 passed: state 7 -> BuddyClientReconnect(1), else state 3. (4) Online: the presence refresh
 (BuddyClientSendPresence 0x21D0E0 'PSET' when +0x4DC is due), BuddyXboxUpdate, and the 'addu' request time-out
@@ -373,9 +373,9 @@ is the kind and iC the code:
 | RADD / RADM | answer of an add / block (slot 0 'addu'): the record whose pending id (+0xFC, flag 0x10000) matches ID; code 'blck' -> 0, 'full' -> -5, else -2, the record dropped; success: FUSR renames the record, the flag cleared |
 | PADD / PDEL | clear the slot 0 / slot 1 deadline on an empty record |
 | RDEL / RDEM, RRSP, GRSP / GRVK, GINV, EPST | BuddyClientReply 0x21D700 with ev.iA 'delu' / 'invt' / 'ginv' / 'ginv' / 'epst' for slot 1 / 6 / 7 / 8 / 5 |
-| GNOT | roster dirty (LobbyListSetMode 1) |
+| GNOT | roster dirty (LobbyListDirty 1) |
 | EPGT | ID 4, code 0: ADDR -> +0x6C0, ENAB "T" -> flag bit 0 of +0x8C0 (bit 8 cleared) |
-| USCH / USER | user search (slot 3 'user'): ID 3 SIZE = results to come (+0x9C0); each USER result goes to BuddyClientAddReply 0x21DBD0; when none is left the request is answered |
+| USCH / USER | user search (slot 3 'user'): ID 3 SIZE = results to come (+0x9C0); each USER result goes to BuddyClientUserFoundReply 0x21DBD0; when none is left the request is answered |
 
 (7) After the packets: the roster callback +0x8D8 gets 'rost' with the list when LobbyListUpdate reports changes,
 and the list is marked dirty once the roster completed this call. The return value is the clock.
@@ -388,7 +388,7 @@ add pending (id at +0xFC), 0x40000 / 0x80000 invited / blocked, 0x100000 ATTR bi
 ### LobbyApi: the lobby connection and its message pump (ea8e)
 
 src/eaonline/lobbyapi.cpp; the pump is LobbyApiUpdate 0x217360. `LobbyApiT` (include/eaonline/lobbyapi.h, 0x15F8 bytes, LobbyApiCreate 0x216E10) owns a
-ProtoAries transport (+0), the shared address cache used for pings (+4), a 4cc state (+8), sixteen list slots
+ProtoAries transport (+0), the shared ping cache (PingManager, +4), a 4cc state (+8), sixteen list slots
 (+0xF60: an EaTable keyed by IDENT or name + a LobbyList + an optional change callback), 32 event handlers (+0x1108,
 LobbyApiSetHandler: kind, callback, user; id | 0x1000) and a list of pending requests (+0x1288, 0x5C-byte records).
 
@@ -410,23 +410,23 @@ up in slot 0 and adds its IDENT.
 
 **State machine** (LobbyApiUpdate). 'init' (LobbyApiConnect 0x216F50: host name, a leading '*' = secure, port + 1 when
 the transport has no 'cryp' yet) -> connect to the redirector, 'rdir'. In 'rdir': on connect (kind -1, type -1)
-send '@tic' "RC4+MD5-V2" and '@dir' with the VERS record; '@tic' installs the certificate; '@dir' gives ADDR/PORT of
+send '@tic' "RC4+MD5-V2" and '@dir' with the VERS record; '@tic' installs the key of the packet cipher; '@dir' gives ADDR/PORT of
 the lobby server (or DIRECT), SESS, MASK, and the local address ('ladr'): with an address -> disconnect, start the
-server ping (EaCacheStart, LobbyApiPingDone 0x215EB0 keeps the result in +0x18, retries 3 times, re-pings every 30 s),
+server ping (PingManagerPingServer, LobbyApiPingDone 0x215EB0 keeps the result in +0x18, retries 3 times, re-pings every 30 s),
 connect to the server, state 'conn' and leave the pump for this frame; without one -> kind-3 'disc' 'down'. A failed
-secure connect (type 0xFEFEFEFE with 'cryp') drops the certificate and goes back to 'init'. In 'conn', on connect:
+secure connect (type 0xFEFEFEFE with 'cryp') drops the key and goes back to 'init'. In 'conn', on connect:
 send 'addr' (ADDR + PORT 'lprt'), 'skey' (SKEY = "Public Key"), state 'skey', and a 'news' request ("NAME=7") whose
-reply handler LobbyApiOnConnect 0x216120 keeps 'new7' text in the 'conf' record and raises kind-3 'conn'. The 'skey'
+reply handler LobbyApiConfigCb 0x216120 keeps 'new7' text in the 'conf' record and raises kind-3 'conn'. The 'skey'
 or 'sele' reply (type 0) moves 'skey' -> 'idle' (SKEY = the 16-byte password key). A server disconnect (type
 0xFEFEFEFE outside 'conn') logs out with 'serv'; any reply typed 'auth' logs out with 'auth'; 'auth' (type 0) ->
-state 'auth' + our name (+0xD44) + our address as the server sees it; 'acct' -> 'acct'. LobbyApiLogout 0x216190
+state 'auth' + our name (+0xD44) + our address as the server sees it; 'acct' -> 'acct'. LobbyApiDisconnect 0x216190
 (state 'offl', kind-3 'disc' with the reason, drops the transport, all list rows and requests); 'term' at destroy.
 
 **Timeouts and clock.** Every packet moves the deadline (+0xC) to now + 60 s (+0x28); a pending request older than
 30 s (+0x2C) or a passed deadline logs out with 'time'; a gap of more than 5 s between updates (paused title)
 pushes the deadline by the gap. The server clock (+0x129C, seconds) is set from '~png' REF and advanced by the tick
-(+0x12A0/+0x12A4); '~png' is echoed with TIME = our last ping result. LobbyApiIdle 0x215CD0 (every update) times out
-'ping' requests (kind-0 'ping' event, argument -1) and touches one user of slot 1 per update in the address cache,
+(+0x12A0/+0x12A4); '~png' is echoed with TIME = our last ping result. LobbyApiUpdatePing 0x215CD0 (every update) times out
+'ping' requests (kind-0 'ping' event, argument -1) and asks the ping cache for one user of slot 1 per update,
 writing its ping ("%d") into the user row.
 
 **Lobby records** (by packet kind; rows are added, updated in place with LobbyListNotify, or removed when the
@@ -434,10 +434,10 @@ name field is missing): '+who' our user record (LobbyApiUserDecode 0x217070 -> '
 room: LobbyApiMoved 0x215F10, kind-4 'move', clears slots 1 and 5); '+rom' room list (slot 0, LobbyApiRoomInfoT
 0x10C bytes: I N H D F A T L C P; a measured ping is kept), '+pop' room populations (Z = "room,count,..."), '+usr'
 users of our room (slot 1, LobbyApiUserT; F bit 21 = ourselves, copied to 'self'; T = room count), '+uss' (slot 10,
-LobbyApiServT by N), '+ust' four stat rows at +0x12A8 by I (kind-4 'uset'), '+usm' member rows of slots 11..14
+LobbyApiUserSetT by N), '+ust' our four user sets at +0x12A8 by I (kind-4 'uset'), '+usm' member rows of slots 11..14
 (S = slot - 11; I N F G, 0x1C bytes), '+rnk' ranks (slot 2, by N; D = -2 clears, A < 1 removes), '+snp' snapshot rows
 of channel slot CHAN from the last 'snap' reply (LobbyApiRankT; flag 1 = ourselves, 4 = O), '+agm' / '+gam' games
-(slots 5 / 4, LobbyApiRoomT 0x4E0 bytes from LobbyApiRoomDecode 0x216810: IDENT NAME HOST PARAMS ROOM flags sizes
+(slots 5 / 4, LobbyApiGameT 0x4E0 bytes from LobbyApiGameDecode 0x216810: IDENT NAME HOST PARAMS ROOM flags sizes
 SEED WHEN AUTH, OPIDn.. per opponent, PARTSIZEn.., SESS or "<opp0>-<opp1>-<when>"), '+sst' server statistics
 (UIL UIR UIG GIP GCR GCM, kind-4 'stat'), 'sele' (MORE, SLOTS, STATS), 'pers' (PERS name; 'perd' record), 'move' /
 'room' replies (LIDENT/LCOUNT = the room left, IDENT/COUNT/NAME/FLAGS = the room entered), '+bud' (kind-4 'budd').

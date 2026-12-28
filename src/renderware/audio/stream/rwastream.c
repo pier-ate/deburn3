@@ -22,7 +22,7 @@ static void *StreamAttrGetSourceState(RwaObject *object, RwInt32 index, void *va
 static void *StreamAttrGetVoiceState(RwaObject *object, RwInt32 index, void *value);
 static void *StreamAttrSetSubstreamVolume(RwaObject *object, RwInt32 index, void *value);
 static void *StreamAttrGetSubstreamVolume(RwaObject *object, RwInt32 index, void *value);
-static void *StreamAttrSetVolume(RwaObject *object, RwInt32 index, void *value);
+static void *StreamAttrSetPitch(RwaObject *object, RwInt32 index, void *value);
 static void *StreamAttrGetVolume(RwaObject *object, RwInt32 index, void *value);
 static void *StreamAttrGetNumSegments(RwaObject *object, RwInt32 index, void *value);
 static void *StreamAttrGetSegmentInfo(RwaObject *object, RwInt32 index, void *value);
@@ -50,7 +50,7 @@ static RwaAttribute streamSetTable[] = {
     RWAATTRIBUTEROW(rwaUUIDStreamOpen, rwaUUIDTypePointer, StreamAttrOpen),
     RWAATTRIBUTEROW(rwaUUIDStreamSetPlayState, rwaUUIDTypeUInt32, StreamAttrSetPlayState),
     RWAATTRIBUTEROW(rwaUUIDStreamSetSubstreamVolume, rwaUUIDTypePointer, StreamAttrSetSubstreamVolume),
-    RWAATTRIBUTEROW(rwaUUIDStreamSetVolume, rwaUUIDTypeReal, StreamAttrSetVolume),
+    RWAATTRIBUTEROW(rwaUUIDStreamSetPitch, rwaUUIDTypeReal, StreamAttrSetPitch),
 };
 
 // GLOBAL: 0x003C1490
@@ -107,10 +107,10 @@ static __inline void StreamSetSubstreamVolume(RwaStream *stream, const RwaStream
     ReleaseSemaphore(_rwaStreamSemaphore, 1, NULL);
 }
 
-static __inline void StreamSetVolume(RwaStream *stream, RwReal volume)
+static __inline void StreamSetPitch(RwaStream *stream, RwReal pitch)
 {
     WaitForSingleObject(_rwaStreamSemaphore, INFINITE);
-    _rwaStreamCommandSetVolume(&stream->data.engine.command, volume, &stream->data.engine.graph);
+    _rwaStreamCommandSetPitch(&stream->data.engine.command, pitch, &stream->data.engine.graph);
     ReleaseSemaphore(_rwaStreamSemaphore, 1, NULL);
 }
 
@@ -265,9 +265,9 @@ void RwaStreamSetSubstreamVolume(RwaStream *stream, const RwaStreamSubstreamVolu
 }
 
 // FUNCTION: 0x001F9460
-void RwaStreamSetVolume(RwaStream *stream, RwReal volume)
+void RwaStreamSetPitch(RwaStream *stream, RwReal pitch)
 {
-    StreamSetVolume(stream, volume);
+    StreamSetPitch(stream, pitch);
 }
 
 // FUNCTION: 0x001F94A0
@@ -415,16 +415,16 @@ static void *StreamAttrGetSubstreamVolume(RwaObject *object, RwInt32 index, void
 }
 
 // FUNCTION: 0x001F9840
-static void *StreamAttrSetVolume(RwaObject *object, RwInt32 index, void *value)
+static void *StreamAttrSetPitch(RwaObject *object, RwInt32 index, void *value)
 {
-    StreamSetVolume((RwaStream *)object,*(const RwReal *)value);
+    StreamSetPitch((RwaStream *)object,*(const RwReal *)value);
     return object;
 }
 
 // FUNCTION: 0x001F9890
 static void *StreamAttrGetVolume(RwaObject *object, RwInt32 index, void *value)
 {
-    *(RwReal *)value = ((RwaStream *)object)->data.engine.volume;
+    *(RwReal *)value = ((RwaStream *)object)->data.engine.pitch;
     return object;
 }
 

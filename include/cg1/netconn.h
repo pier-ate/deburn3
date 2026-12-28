@@ -29,7 +29,7 @@ int          XlUserGetError(XlUserRefT *ref, int state);              // 0x210C6
 void         XlUserSetState(XlUserRefT *ref, int state);              // 0x210C80
 int          XlUserGetState(XlUserRefT *ref);                         // 0x210CB0
 int          XlUserGetMessage(XlUserRefT *ref, int state);             // 0x210BB0
-int          XlUserEntryIndex(XlUserRefT *ref, int value);             // 0x210C40 (returns the error kind)
+int          XlUserMessageIndex(XlUserRefT *ref, int value);             // 0x210C40 (returns the error kind)
 int          XlUserAnswer(XlUserRefT *ref, int state, const char *record);   // 0x210A80 (sets the user's record)
 int          XlUserGetAcceptedInvite(char *buf, int size);            // 0x210D80 1 = there is one; buf: the state text of the friend who invited
 

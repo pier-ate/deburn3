@@ -13,9 +13,9 @@ extern "C" {
 static int g_XlUserLastState = 0;
 static unsigned int g_XlUserLastTag = 0;
 
-// FUNCTION: 0x00210710 _XlUserConnect
+// FUNCTION: 0x00210710 _XlUserSignIn
 // signs in with the account pCfg; state 4 = the account wants its pass code first
-static void XlUserConnect(XlUserRefT *pRef, void *pCfg)
+static void XlUserSignIn(XlUserRefT *pRef, void *pCfg)
 {
     const char *pSrc;
     char *pDst;
@@ -43,10 +43,10 @@ static void XlUserConnect(XlUserRefT *pRef, void *pCfg)
         {
             pRef->uTag = '-svc';
             pRef->iError = 3;
-            pRef->iIndex = 0;
+            pRef->iMessage = 0;
         }
         pRef->iPending = 0;
-        pRef->bFlag = 0;
+        pRef->bAutoSignIn = 0;
     }
 }
 
@@ -87,7 +87,7 @@ void XlUserUpdate(XlUserRefT *pRef)
         if (iResult == -3)
         {
             pRef->iError = 3;
-            pRef->iIndex = 8;
+            pRef->iMessage = 8;
             pRef->iPending = 0;
         }
         else if (iResult == -2)
@@ -101,15 +101,15 @@ void XlUserUpdate(XlUserRefT *pRef)
         }
         else
         {
-            pRef->iNetCfg = iResult;
-            if (pRef->bFlag == 0)
+            pRef->iAccounts = iResult;
+            if (pRef->bAutoSignIn == 0)
             {
                 pRef->iState = 2;
                 pRef->iError = 0;
             }
             else
             {
-                XlUserConnect(pRef, pRef);
+                XlUserSignIn(pRef, pRef);
             }
         }
     }
@@ -122,7 +122,7 @@ void XlUserUpdate(XlUserRefT *pRef)
             pRef->bVoice = (unsigned char)((aVoice[2] >> 16) & 1);
             pRef->iState = 5;
             pRef->iError = 0;
-            pRef->bFlag = 0;
+            pRef->bAutoSignIn = 0;
         }
         if ((pRef->uTag & 0xff000000) == 0x2d000000)
         {
@@ -133,7 +133,7 @@ void XlUserUpdate(XlUserRefT *pRef)
 }
 
 // FUNCTION: 0x00210940 _XlUserCreate
-XlUserRefT *XlUserCreate(XlUserEntryT *pUsers)
+XlUserRefT *XlUserCreate(OnlineMessageT *pMessages)
 {
     XlUserRefT *pRef;
 
@@ -143,7 +143,7 @@ XlUserRefT *XlUserCreate(XlUserEntryT *pUsers)
         return 0;
     }
     memset(pRef, 0, sizeof(XlUserRefT));
-    pRef->pUsers = pUsers;
+    pRef->pMessages = pMessages;
     pRef->iState = 1;
     pRef->iError = 0;
     pRef->iPending = 1;
@@ -172,7 +172,7 @@ char *XlUserStatus(XlUserRefT *pRef, int iState)
     {
         if ((iState == 3) || (iState == 4))
         {
-            TagFieldSetNumber(pRef->aStatus, 128, "NUMUSR", pRef->iNetCfg);
+            TagFieldSetNumber(pRef->aStatus, 128, "NUMUSR", pRef->iAccounts);
             TagFieldSetNumber(pRef->aStatus, 128, "USRPTR", (int)pRef);
         }
         if (iState == 5)
@@ -201,7 +201,7 @@ int XlUserAnswer(XlUserRefT *pRef, int iState, const char *pRecord)
         if (pCfg != 0)
         {
             TagFieldGetString(TagFieldFind(pRecord, "SERVICEID"), pRef->aServer, 16, "dev");
-            XlUserConnect(pRef, pCfg);
+            XlUserSignIn(pRef, pCfg);
         }
         return 0;
     }
@@ -229,7 +229,7 @@ int XlUserAnswer(XlUserRefT *pRef, int iState, const char *pRecord)
             {
                 pRef->iError = 3;
                 pRef->uTag = '-svc';
-                pRef->iIndex = 0;
+                pRef->iMessage = 0;
             }
         }
     }
@@ -244,11 +244,11 @@ static const unsigned int _XlUser_aTags[9] =
 };
 
 // FUNCTION: 0x00210BB0 _XlUserGetMessage
-// the message for a failure in the state iState, if that is the current one: in states 1 and 2 the one iIndex names, in 3 and
+// the message for a failure in the state iState, if that is the current one: in states 1 and 2 the one iMessage names, in 3 and
 // 4 the one for the NetConn status ("Error Loading" when it has none). With that the failure counts as dealt with
-XlUserEntryT *XlUserGetMessage(XlUserRefT *pRef, int iState)
+OnlineMessageT *XlUserGetMessage(XlUserRefT *pRef, int iState)
 {
-    XlUserEntryT *pEntry = 0;
+    OnlineMessageT *pEntry = 0;
     unsigned int uIndex;
 
     if (iState != pRef->iState)
@@ -257,7 +257,7 @@ XlUserEntryT *XlUserGetMessage(XlUserRefT *pRef, int iState)
     }
     if ((iState == 1) || (iState == 2))
     {
-        pEntry = pRef->pUsers + pRef->iIndex;
+        pEntry = pRef->pMessages + pRef->iMessage;
     }
     if ((iState == 3) || (iState == 4))
     {
@@ -273,17 +273,17 @@ XlUserEntryT *XlUserGetMessage(XlUserRefT *pRef, int iState)
             {
             }
         }
-        pEntry = pRef->pUsers + uIndex;
+        pEntry = pRef->pMessages + uIndex;
     }
     pRef->iError = 0;
-    pRef->bFlag = 0;
+    pRef->bAutoSignIn = 0;
     return pEntry;
 }
 
-// FUNCTION: 0x00210C40 _XlUserEntryIndex
-int XlUserEntryIndex(XlUserRefT *pRef, XlUserEntryT *pEntry)
+// FUNCTION: 0x00210C40 _XlUserMessageIndex
+int XlUserMessageIndex(XlUserRefT *pRef, OnlineMessageT *pEntry)
 {
-    return (int)(pEntry - pRef->pUsers);
+    return (int)(pEntry - pRef->pMessages);
 }
 
 // FUNCTION: 0x00210C60 _XlUserGetError

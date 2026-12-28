@@ -10,7 +10,7 @@ extern "C" {
 RankQueryT *RankQueryCreate(LobbyApiRefT *lobby, int flags) { g_lib(30); return (RankQueryT *)((char *)lobby + flags); }
 void RankQueryOpen(RankQueryT *q, const char *product, LobbyCallbackT cb, void *user) { g_lib((int)q + *product + (int)cb + (int)user); }
 int  RankQueryStatus(RankQueryT *q, int sel) { g_lib(1); return (int)q + sel; }
-int  RankQuerySetRange(RankQueryT *q, int board, int first, int count) { g_lib(2); return (int)q + board + first + count; }
+int  RankQuerySelectBoard(RankQueryT *q, int board, int first, int count) { g_lib(2); return (int)q + board + first + count; }
 void RankQueryReset(RankQueryT *q, int clear) { g_lib((int)q + clear); }
 int  RankQueryRequest(RankQueryT *q, int mode, int around, int count, const void *users, int n,
                       LobbyCallbackT cb, void *user) { g_lib(4); return (int)q + mode + around + count + (int)users + n + (int)cb + (int)user; }
@@ -33,7 +33,7 @@ char *strncat(char *dst, const char *src, size_t n) { g_lib(14); dst[n] = *src; 
 PIN_FUNC(RankQueryCreate);
 PIN_FUNC(RankQueryOpen);
 PIN_FUNC(RankQueryStatus);
-PIN_FUNC(RankQuerySetRange);
+PIN_FUNC(RankQuerySelectBoard);
 PIN_FUNC(RankQueryReset);
 PIN_FUNC(RankQueryRequest);
 PIN_FUNC(RankQueryDestroy);

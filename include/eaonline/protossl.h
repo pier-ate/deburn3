@@ -71,10 +71,10 @@ typedef struct SslRecT
     unsigned char aCipher[4];       // +0x8020 cipher spec the server chose (3 bytes; [2] = key bits)
     int iKeyLen;                    // +0x8024 master key length in bytes (aCipher[2] >> 3)
     unsigned char aMaster[0x80];    // +0x8028 master key (random)
-    int iMacLen;                    // +0x80A8 length of the read key, 0 = not agreed yet, records come in clear
-    unsigned char aMacSecret[0x80]; // +0x80AC read key: deciphers and checks what comes in
-    int iCipherLen;                 // +0x812C length of the write key, 0 = records go out in clear
-    unsigned char aCipherKey[0x80]; // +0x8130 write key: enciphers and signs what goes out
+    int iReadKeyLen;                    // +0x80A8 length of the read key, 0 = not agreed yet, records come in clear
+    unsigned char aReadKey[0x80]; // +0x80AC read key: deciphers and checks what comes in
+    int iWriteKeyLen;                 // +0x812C length of the write key, 0 = records go out in clear
+    unsigned char aWriteKey[0x80]; // +0x8130 write key: enciphers and signs what goes out
     int iBlockLen;                  // +0x81B0 cipher block size (0 = stream)
     int iIdLen;                     // +0x81B4
     unsigned char aId[0x10];        // +0x81B8 challenge ("0123456789:;<=>?")
@@ -82,7 +82,7 @@ typedef struct SslRecT
     int iConnIdLen;                 // +0x81D0 connection id from SERVER-HELLO
     unsigned char aConnId[0x20];    // +0x81D4
     SslCertT Cert;                  // +0x81F4
-    EaArc4T aStream;                // +0x86BC incoming cipher state
+    EaArc4T aStreamIn;                // +0x86BC incoming cipher state
     EaArc4T aStreamOut;             // +0x87BE outgoing cipher state
 } SslRecT;                          // 0x88C0 bytes
 
@@ -93,8 +93,8 @@ typedef struct SslT
     SslObjT *pObj;                  // +0x004 the running lookup of the host name
     char aName[0x100];              // +0x008 host name
     unsigned char aAddr[0x10];      // +0x108 sockaddr_in: family, port, ip
-    int iType;                      // +0x118 state (SslUpdate): 0x10 = ssl and open, 0x14 = plain and open
-    int iFlag;                      // +0x11C 1 = not connected, or closed by the other side
+    int iState;                      // +0x118 state (SslUpdate): 0x10 = ssl and open, 0x14 = plain and open
+    int bClosed;                      // +0x11C 1 = not connected, or closed by the other side
     SslRecT *pRec;                  // +0x120 0 = a plain connection
 } SslT;                             // 0x124 bytes
 

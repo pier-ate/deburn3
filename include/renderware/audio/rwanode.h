@@ -4,7 +4,7 @@
  * Written from the game's code; no source of this file is known. Every name in it is a guess after what the code does.
  *
  * A node is an object that makes, changes or plays buffers: a stream source (reads the file), a WMA source (decodes), a wave source, a
- * mixer. Each has an RwaNodeData as the first private data, which the functions of rwanode.c work on, and implements the node interface
+ * fan-out (one output for each substream). Each has an RwaNodeData as the first private data, which the functions of rwanode.c work on, and implements the node interface
  * (state, output). Two nodes are connected by giving the one the address of the other's RwaNodeOutput.
  */
 #ifndef RENDERWARE_AUDIO_RWANODE_H
@@ -119,7 +119,7 @@ struct RwaStreamHeader;                 /* rwastream.h */
 typedef struct RwaNodeParams {
     RwInt32          numInputs;         /* +0x00, -1 = 1 */
     RwInt32          numOutputs;        /* +0x04, -1 = 1 */
-    struct RwaStreamHeader *header;     /* +0x08, NULL by default; the splitter of stream/rwamixer.c needs it */
+    struct RwaStreamHeader *header;     /* +0x08, NULL by default; the splitter of stream/rwastreamfanout.c needs it */
     RwUInt32         numBuffers;        /* +0x0C, 1 by default */
     RwaNodeCallBack *callBack;          /* +0x10 */
     RwaMallocFn      mallocFn;          /* +0x14, R _rwaNodeConstruct for the implementation */
@@ -214,7 +214,7 @@ typedef struct RwaStreamSourceSeek {
 // GLOBAL: 0x0036E898
 extern const RwUUID rwaUUIDWaveSourceClass;
 // GLOBAL: 0x0036E8A8
-extern const RwUUID rwaUUIDMixerClass;
+extern const RwUUID rwaUUIDStreamFanOutClass;
 
 // EXTERN: 0x00208EA0
 RwaInterface *_rwaStreamSourceInterfaceOpen(void);
@@ -250,7 +250,7 @@ void          *_rwaNodeDefaultParams(void *unused, RwaNodeParams *params);
 void           _rwaNodeDeinitialize(RwaObject *object, void *callBack, void *data);
 // EXTERN: 0x00202130
 void          *_rwaNodeGetState(RwaObject *object, RwInt32 index, void *value);
-/* the same through _rwaNodeGetStateWord; stands in the file of the mixer (0x208990..) and is also in the wave source's table */
+/* the same through _rwaNodeGetStateWord; stands in rwastreamfanout.c (0x208990..) and is also in the wave source's table */
 // EXTERN: 0x002089F0
 void          *_rwaNodeAttrGetState(RwaObject *object, RwInt32 index, void *value);
 // EXTERN: 0x00202150
@@ -286,9 +286,9 @@ void          *_rwaNodeConnect(RwaNode *node, void *data, RwaNode *target, void 
 
 /* the classes of nodes that have no header of their own */
 // EXTERN: 0x002086D0
-RwBool         _rwaMixerClassClose(void);
+RwBool         _rwaStreamFanOutClassClose(void);
 // EXTERN: 0x00208E40
-RwaClass      *_rwaMixerClassOpen(void);
+RwaClass      *_rwaStreamFanOutClassOpen(void);
 // EXTERN: 0x00208F00
 RwBool         _rwaStreamSourceClassClose(void);
 // EXTERN: 0x00209910

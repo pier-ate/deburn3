@@ -2,7 +2,7 @@
 #include "eaonline/hashtable.h"
 
 EaTableT g_eaTable;
-EaCacheT g_eaCache;
+PingManagerT g_eaCache;
 EaKeyT g_eaKey;
 
 extern "C" __declspec(dllexport) void HarnessEntry()
@@ -20,9 +20,9 @@ extern "C" __declspec(dllexport) void HarnessEntry()
     EaTableRemoveInt(&g_eaTable, 5);
     EaTableIterReset(&g_eaTable);
     EaTableIterNext(&g_eaTable, &iKey);
-    EaCacheCreate(8);
-    EaCacheDestroy(&g_eaCache);
-    EaCacheTouch(&g_eaCache, &g_eaKey, 1, 2);
-    EaCacheStart(&g_eaCache, 3, 4, 5);
-    EaCacheUpdate(&g_eaCache);
+    PingManagerCreate(8);
+    PingManagerDestroy(&g_eaCache);
+    PingManagerPingAddress(&g_eaCache, &g_eaKey, 1, 2);
+    PingManagerPingServer(&g_eaCache, 3, 4, 5);
+    PingManagerUpdate(&g_eaCache);
 }

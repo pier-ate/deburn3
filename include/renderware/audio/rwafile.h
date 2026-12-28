@@ -27,9 +27,9 @@ typedef void (*RwaFileCallBack)(void *handle, RwUInt32 size, RwUInt32 status, Rw
 #define rwaFILESTATUSOK     2
 #define rwaFILESTATUSFAILED 4
 
-#define rwaFILEEVENTSTART    1
-#define rwaFILEEVENTFINISHED 2          /* = rwaFILEPENDINGOPEN: the file is open */
-#define rwaFILEEVENT5        5          /* = rwaFILEPENDINGREAD: a read is done; 4 (a seek) has no name here. W _rwaFileRequestPoll */
+#define rwaFILEEVENTSTART   1
+#define rwaFILEEVENTOPENED  2           /* = rwaFILEPENDINGOPEN: the file is open */
+#define rwaFILEEVENTREAD    5           /* = rwaFILEPENDINGREAD: a read is done; 4 (a seek) has no name here. W _rwaFileRequestPoll */
 
 /* the start of every piece of a RenderWare stream */
 typedef struct RwaFileChunkHeader {
@@ -47,7 +47,7 @@ typedef struct RwaFileJob {
     RwUInt8                *dst;        /* +0x18 */
     void                   *handle;     /* +0x1C */
     RwUInt32                pad20;      /* +0x20, W 0 */
-    RwUInt32                bytesRead;  /* +0x24, W the size with rwaFILEEVENTFINISHED, which is always 0; never read */
+    RwUInt32                bytesRead;  /* +0x24, W the size with rwaFILEEVENTOPENED, which is always 0; never read */
     RwUInt32                readPosition;   /* +0x28, the read that is going on */
     RwUInt32                readSize;       /* +0x2C */
     RwUInt8                *readDst;        /* +0x30 */

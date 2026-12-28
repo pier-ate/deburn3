@@ -83,11 +83,11 @@ void FeStartScreenBack(CFeFade *fade, int result, bool flag)
 int XlUserGetState(XlUserRefT *r) { g_b34Ptr[3] = r; g_onlClob(); return g_onlSink[6]; }
 int XlUserGetError(XlUserRefT *r, int s) { g_b34Ptr[3] = r; g_onlClob(); return s + g_onlSink[7]; }
 int XlUserGetMessage(XlUserRefT *r, int s) { g_b34Ptr[3] = r; g_onlClob(); return s + g_onlSink[8]; }
-int XlUserEntryIndex(XlUserRefT *r, int v) { g_b34Ptr[3] = r; g_onlClob(); return v + g_onlSink[9]; }
+int XlUserMessageIndex(XlUserRefT *r, int v) { g_b34Ptr[3] = r; g_onlClob(); return v + g_onlSink[9]; }
 PIN_FUNC(XlUserGetState);
 PIN_FUNC(XlUserGetError);
 PIN_FUNC(XlUserGetMessage);
-PIN_FUNC(XlUserEntryIndex);
+PIN_FUNC(XlUserMessageIndex);
 // 0x3EB0D0: the message table (filled by a dynamic initialiser, or LTCG folds it).
 struct SOnlineMessage { int textId; int prompt; };
 extern SOnlineMessage g_onlineMessages[];

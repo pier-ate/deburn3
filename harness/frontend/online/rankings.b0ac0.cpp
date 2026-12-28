@@ -13,7 +13,7 @@ enum { RANK_AROUND_TOP = -0x5d };
 int CLobbyClient::RequestRankRange(int board, int column, int sort, int around, int count)
 {
     RankQueryReset(m_rankQuery, 1);
-    if (RankQuerySetRange(m_rankQuery, board, column, sort) != 0)
+    if (RankQuerySelectBoard(m_rankQuery, board, column, sort) != 0)
         return LOBBYREQ_FAILED;
     m_busy = true;
     m_requestDone = false;
@@ -29,7 +29,7 @@ int CLobbyClient::RequestRankRange(int board, int column, int sort, int around, 
 int CLobbyClient::RequestRankTop(int board, int column, int sort, int count)
 {
     RankQueryReset(m_rankQuery, 1);
-    if (RankQuerySetRange(m_rankQuery, board, column, sort) != 0)
+    if (RankQuerySelectBoard(m_rankQuery, board, column, sort) != 0)
         return LOBBYREQ_FAILED;
     m_requestDone = false;
     m_failed = false;
@@ -46,7 +46,7 @@ int CLobbyClient::RequestRankUsers(int board, int column, int sort, int around, 
                                    int numUsers)
 {
     RankQueryReset(m_rankQuery, 1);
-    if (RankQuerySetRange(m_rankQuery, board, column, sort) != 0)
+    if (RankQuerySelectBoard(m_rankQuery, board, column, sort) != 0)
         return LOBBYREQ_FAILED;
     m_busy = true;
     m_requestDone = false;

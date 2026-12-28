@@ -24,8 +24,8 @@ int ProtoAriesSend(void *pAries, int iKind, int iType, const void *pData, int iS
     g_eaSink += (int)(long)pAries + iKind + iType + (int)(long)pData + iSize + 12;
     return g_eaSink;
 }
-void BuddyXboxSetCb(void *pXbox, void *pRec, int iMode) { g_eaSink += (int)(long)pXbox + (int)(long)pRec + iMode + 13; }   // 0x225BD0
-void BuddyXboxCommand(void *pXbox, int iMode, int iArg) { g_eaSink += (int)(long)pXbox + iMode + iArg + 14; }              // 0x225D20
+void BuddyXboxFriendAction(void *pXbox, void *pRec, int iMode) { g_eaSink += (int)(long)pXbox + (int)(long)pRec + iMode + 13; }   // 0x225BD0
+void BuddyXboxGameAction(void *pXbox, int iMode, int iArg) { g_eaSink += (int)(long)pXbox + iMode + iArg + 14; }              // 0x225D20
 void BuddyXboxSetHook(void *pXbox, void (*pFn)(void), void *pArg) { g_eaSink += (int)(long)pXbox + (int)(long)pFn + (int)(long)pArg + 15; }   // 0x225FB0
 int __stdcall CrtWaitForSingleObject(int hObject, unsigned int uMs) { g_eaSink += hObject + (int)uMs + 65; return g_eaSink; }   // 0x1D1608
 void *EaLookupCreate(int iA, int iB) { g_eaSink += iA + iB + 75; return &g_eaSink; }                           // 0x2262E0
@@ -102,12 +102,12 @@ int TagFieldGetNumber(const char *pData, int iDefval) { g_eaSink += (int)(long)p
 int TagFieldGetFlags(const char *pData, int iDefval) { g_eaSink += (int)(long)pData + iDefval + 31; return g_eaSink; }
 LobbyListT *LobbyListCreate(int iInitial, int iGrowA, int iGrowB) { g_eaSink += iInitial + iGrowA + iGrowB + 32; return (LobbyListT *)&g_eaSink; }
 void **LobbyListAdd(LobbyListT *pList, void *pData) { g_eaSink += (int)(long)pList + (int)(long)pData + 33; return (void **)&g_eaSink; }
-void *LobbyListFn_21C180(LobbyListT *pList, void **pHandle) { g_eaSink += (int)(long)pList + (int)(long)pHandle + 34; return &g_eaSink; }
+void *LobbyListRecord(LobbyListT *pList, void **pHandle) { g_eaSink += (int)(long)pList + (int)(long)pHandle + 34; return &g_eaSink; }
 int TagFieldGetHex(const char *pData, void *pOut, int iSize) { g_eaSink += (int)(long)pData + (int)(long)pOut + iSize + 56; return g_eaSink; }   // 0x2141D0
 void ProtoAriesDestroy(void *pAries) { g_eaSink += (int)(long)pAries + 53; }                                   // 0x221470
 void DirtyMemFree(void *pMem) { g_eaSink += (int)(long)pMem + 57; }                                            // 0x1B9050
 void *ProtoAriesCreate(int iSize) { g_eaSink += iSize + 58; return &g_eaSink; }                                  // 0x221420
-void ProtoAriesControl(void *pAries, int iSel) { g_eaSink += (int)(long)pAries + iSel + 59; }                    // 0x2215B0
+void ProtoAriesSecure(void *pAries, int iSel) { g_eaSink += (int)(long)pAries + iSel + 59; }                    // 0x2215B0
 int ProtoAriesDisconnect(void *pAries) { g_eaSink += (int)(long)pAries + 60; return g_eaSink; }                  // 0x221570
 void *BuddyXboxNew(void *(*pAlloc)(int), void (*pFree)(void *))                                                  // 0x225B20
 {
@@ -123,7 +123,7 @@ int TagFieldSetNumber(char *pRecord, int iLength, const char *pName, int iValue)
 char *strncpy(char *pDst, const char *pSrc, unsigned int uLen) { g_eaSink += (int)(long)pDst + (int)(long)pSrc + (int)uLen + 68; return pDst; }   // 0x243880
 int BuddyXboxStartTail(void *pXbox) { g_eaSink += (int)(long)pXbox + 69; return g_eaSink; }                      // 0x225AB0
 int BuddyXboxReset(void *pXbox) { g_eaSink += (int)(long)pXbox + 70; return g_eaSink; }                          // 0x225AC0
-int LobbyListSetMode(LobbyListT *pList, int bAdvance) { g_eaSink += (int)(long)pList + bAdvance + 74; return g_eaSink; }   // 0x21C2F0
+int LobbyListDirty(LobbyListT *pList, int bAdvance) { g_eaSink += (int)(long)pList + bAdvance + 74; return g_eaSink; }   // 0x21C2F0
 int NetConnStatus(unsigned int uSelect, void *pBuf, int iBufSize) { g_eaSink += (int)uSelect + (int)(long)pBuf + iBufSize + 71; return g_eaSink; }   // 0x2155A0
 int TagFieldSetToken(char *pRecord, int iLength, const char *pName, int iToken) { g_eaSink += (int)(long)pRecord + iLength + (int)(long)pName + iToken + 72; return g_eaSink; }   // 0x2138E0
 int TagFieldSetHex(char *pRecord, int iLength, const char *pName, const void *pData, int iDataLen) { g_eaSink += (int)(long)pRecord + iLength + (int)(long)pName + (int)(long)pData + iDataLen + 73; return g_eaSink; }   // 0x213AB0

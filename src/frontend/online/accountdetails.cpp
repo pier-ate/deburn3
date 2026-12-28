@@ -726,7 +726,7 @@ void StartEaTosDownload()
     lobby->m_webReceived = 0;
     lobby->m_webSize = 0;
     lobby->m_webPollsLeft = 0x708;
-    ProtoHttpGet(g_termsRequest, source, 3);
+    ProtoHttpRequest(g_termsRequest, source, 3);
     g_termsBuffer = 0;
 }
 

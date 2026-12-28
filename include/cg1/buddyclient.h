@@ -45,10 +45,10 @@ BuddyRosterT *BuddyApiGetRoster(BuddyApiRefT *ref, int index);                  
 int  BuddyApiRosterCount(BuddyApiRefT *ref);                                                    // 0x2115F0
 const char *BuddyRosterName(BuddyRosterT *entry);                                              // 0x211310
 int  BuddyRosterState(BuddyRosterT *entry);                                                    // 0x2113B0
-int  BuddyRosterKind(BuddyRosterT *entry);                                                     // 0x211440 (1 = the row's kind the prompt screen tests)
+int  BuddyRosterIsNoReply(BuddyRosterT *entry);                                                     // 0x211440 (1 = the row's kind the prompt screen tests)
 int  BuddyRosterIsMuted(BuddyRosterT *entry);                                                     // 0x211320
 void BuddyRosterStatusText(BuddyRosterT *entry, char *out);                                    // 0x2113F0
-void BuddyApiLogin(BuddyApiRefT *ref, const char *password, const char *locale);               // 0x2116D0
+void BuddyApiPresenceDiff(BuddyApiRefT *ref, const char *text, const char *language);           // 0x2116D0 (a status text)
 void BuddyApiPresence(BuddyApiRefT *ref, int state, int info, void *user, int flags);          // 0x2116E0
 
 const char *TagFieldFind(const char *record, const char *tag);                                 // 0x2134B0
@@ -59,7 +59,7 @@ int  TagFieldGetString(const char *field, char *buf, int size, const char *defva
 typedef void (*BuddyRequestCallbackT)(BuddyApiRefT *ref, int event, int error, void *user);
 int  BuddyApiMute(BuddyApiRefT *ref, const char *name, BuddyRequestCallbackT cb, void *user);  // 0x2129F0
 int  BuddyApiSendText(BuddyApiRefT *ref, const char *name, const char *text, BuddyRequestCallbackT cb, void *user); // 0x2120C0
-void BuddyRosterSetMark(BuddyRosterT *entry, int mark);                                        // 0x211500
+void BuddyRosterFreeMsgs(BuddyRosterT *entry, int readOnly);                                    // 0x211500
 int  BuddyApiFindUser(BuddyApiRefT *ref, const char *name, BuddyRequestCallbackT cb, void *user);    // 0x211C20
 int  BuddyApiAskFriend(BuddyApiRefT *ref, const char *name, BuddyRequestCallbackT cb, void *user);  // 0x211DA0
 int  BuddyApiInviteToGame(BuddyApiRefT *ref, const char *name, BuddyRequestCallbackT cb, void *user); // 0x211FC0
@@ -70,7 +70,7 @@ int  BuddyApiRemoveFriend(BuddyApiRefT *ref, const char *name, BuddyRequestCallb
 int  BuddyApiUnmute(BuddyApiRefT *ref, const char *name, BuddyRequestCallbackT cb, void *user); // 0x211D70
 void BuddyApiSetFlags(BuddyApiRefT *ref, const char *name, int flags);                         // 0x211610
 int  BuddyApiRemove(BuddyApiRefT *ref, const char *name);                                       // 0x2120A0
-int  BuddyRosterSend(BuddyRosterT *entry, int a, int b);                                        // 0x211CD0
+int  BuddyRosterJoinGame(BuddyRosterT *entry, int a, int b);                                        // 0x211CD0
 // A message that a friend has sent, such as an invitation to a game.
 struct BuddyRosterMsgT { char m_pad[0x14]; const char *m_text; };
 BuddyRosterMsgT *BuddyRosterGetMsg(BuddyRosterT *entry, int index, int peek);                  // 0x211470
@@ -117,9 +117,11 @@ class CBuddyClient
 {
 public:
     bool Reset();                                                       // 0x1BD9D0 (this=EAX)
-    void SetLogin(const char *user, const char *password, const char *locale); // 0x1BDA40 (this=ECX, user=EAX; ret 8)
+    // What others see us doing: sameGame for players of this game ("Playing <room>"), otherGame, in the language of the locale, for the
+    // rest ("Playing Burnout 3: Takedown"). They go out with the next presence.
+    void SetStatusTexts(const char *sameGame, const char *otherGame, const char *locale); // 0x1BDA40 (this=ECX, sameGame=EAX; ret 8)
     // 0x1BDA80 (this=ESI; ret 0x10). language is stored as a byte but must stay an int here.
-    bool Create(const char *user, const char *password, const char *locale, int language);
+    bool Create(const char *sameGame, const char *otherGame, const char *locale, int language);
     void Destroy();                                                     // 0x1BDB70 (this=ESI)
     int  Connect(const char *account, const char *persona, int addr, int port);  // 0x1BDBD0 (persona=EAX, account=ECX, this=ESI; ret 8)
     int  GetBuddyName(int index, char *out);                           // 0x1BDC90 (this=ECX, index=EAX; ret 4)
@@ -145,9 +147,9 @@ public:
     int  CancelInvite(const char *name, BuddyDoneT done, void *user);        // 0x1BE710 (this=EAX, done=ECX, user=EDX; ret 4)
 
 public:
-    char          m_user[0x64];         // +0x000
-    char          m_password[0x64];     // +0x064
-    char          m_locale[3];          // +0x0C8
+    char          m_statusSameGame[0x64];   // +0x000 the texts of SetStatusTexts
+    char          m_statusOtherGame[0x64];  // +0x064
+    char          m_statusLanguage[3];  // +0x0C8 two letters
     bool          m_kicked;             // +0x0CB
     bool          m_busy;               // +0x0CC
     int           m_state;              // +0x0D0

@@ -44,22 +44,22 @@ __forceinline void FeSetPrompt(int prompt, const unsigned short *text, int style
 #include "cg1/buddyclient.h"
 #define g_buddyClient IN_OBJECT(g_netSession, 0x984c, CBuddyClient *)  // 0x0057C1CC
 
-// CBuddyClient::SetLogin (0x1BDA40) as the game inlines it into 0xA6140 (0x99360 calls it).
-__forceinline void FeBuddySetLogin(CBuddyClient *buddy, const char *user, const char *password,
-                                   const char *locale)
+// CBuddyClient::SetStatusTexts (0x1BDA40) as the game inlines it into 0xA6140 (0x99360 calls it).
+__forceinline void FeBuddySetStatusTexts(CBuddyClient *buddy, const char *sameGame, const char *otherGame,
+                                         const char *locale)
 {
-    strncpy(buddy->m_user, user, sizeof(buddy->m_user));
-    strncpy(buddy->m_password, password, sizeof(buddy->m_password));
-    strncpy(buddy->m_locale, locale, sizeof(buddy->m_locale));
+    strncpy(buddy->m_statusSameGame, sameGame, sizeof(buddy->m_statusSameGame));
+    strncpy(buddy->m_statusOtherGame, otherGame, sizeof(buddy->m_statusOtherGame));
+    strncpy(buddy->m_statusLanguage, locale, sizeof(buddy->m_statusLanguage));
 }
 
-// Logs the buddy client in and sets its presence (inlined at 0xA6333 and 0x99336).
-__forceinline void FeBuddyLogin(CBuddyClient *buddy)
+// Tells the buddy server that the player is online, with the status texts (inlined at 0xA6333 and 0x99336).
+__forceinline void FeBuddySendPresence(CBuddyClient *buddy)
 {
     if (buddy->m_state != BUDDYSTATE_6) {
         buddy->m_state = BUDDYSTATE_ONLINE;
-        BuddyApiLogin(buddy->m_ref, buddy->m_password, buddy->m_locale);
-        BuddyApiPresence(buddy->m_ref, 1, buddy->m_presence, buddy->m_user, 0);
+        BuddyApiPresenceDiff(buddy->m_ref, buddy->m_statusOtherGame, buddy->m_statusLanguage);
+        BuddyApiPresence(buddy->m_ref, 1, buddy->m_presence, buddy->m_statusSameGame, 0);
     }
 }
 

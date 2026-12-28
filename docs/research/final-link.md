@@ -2591,7 +2591,7 @@ are defined as in the game now; whether the final link keeps them apart is not m
 | 7 | Tables src/ does not define | our objects cover 30 KB of the 160 KB const block and 82 KB of the 371 KB .data; the largest gap in .data is about 82 KB of fonts (0x3C9BB8, 0x3DA2B8, 0x3E3A98) | no function; blob bytes | tools/gentables.py for the fonts | yes |
 | 8 | Second names and vtable placeholders | 27 aliases to another src name, 194 traps without an address, 44 vtables with unmapped slots | vtable order (47 of 184 in order), vtable bytes | the list below | yes |
 | 9 | Texts the game keeps as `const char x[]` | 36 texts, 31 functions, 178 moved reads; 156 of them the Score.cfg path in 0x190430 (0x3A4990), 7 in 0x17A0F0 (0x3A2E48) | 14 functions | turn the literal into a file-level const array at the game's place in the block | yes, small |
-| 10 (done: q4x) | EA objects instead of the b3ea blob | 449 of 450 equal | 90 KB of blob | add the plain objects as a library behind xonlines in tools/finallink.py; `_EaDnsPoll` must be the function at 0x2268C0 (calls at 0x2225FA, 0x2226F6) | yes |
+| 10 (done: q4x) | EA objects instead of the b3ea blob | 449 of 450 equal | 90 KB of blob | add the plain objects as a library behind xonlines in tools/finallink.py; `_ProtoPingResponse` must be the function at 0x2268C0 (calls at 0x2225FA, 0x2226F6) | yes |
 
 Items 1, 3 and 4 raise the count of equal functions; 2, 5, 7 and 10 replace blobs. *Guess*: with 1 and 3 done, the 1,972 functions follow without
 further work, since nothing else in them moves.
@@ -2981,7 +2981,7 @@ and a literal that a later file of ours also has is given its own name (presence
   (`.text`), so the sort cannot be made to agree except by chance. Nothing behind them moves, apart from alignment.
 - XON_RD +0x40: `CONTENT-LENGTH`, `serviceType`, `errorDescription`, `errorCode` (0x3B1340-0x3B1379) and `" "` 0x3AC8D8 are read only by upnpnat.obj but stand in the game's `.rdata`: a file
   linked before xonlines.lib had the same literals, and nothing else of it is left. The first four stand between the strings of 0x1B6023 (`NUMUSR`) and 0x1BD7E3 (`<html>`), so it was a game file.
-- `_strtol` 0x246111: our `NetConnTitleId` calls `strtoul` (src/eaonline/netconnxbox.cpp), the game `strtol` (0x214DEC).
+- `_strtol` 0x246111: our `NetConnServiceId` calls `strtoul` (src/eaonline/netconnxbox.cpp), the game `strtol` (0x214DEC).
 
 **A link of an older snapshot.** `finallink.py --snapshot DIR --src-va OLDLINK/src_va.csv` takes the list of defined functions from an earlier link when source files have been renamed since.
 Start-up code of the renamed files is then carried over from the original (4,830 functions of ours instead of 12,185), so only code addresses are comparable with q12a.

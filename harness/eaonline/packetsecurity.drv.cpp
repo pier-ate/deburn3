@@ -12,10 +12,10 @@ extern "C" __declspec(dllexport) void HarnessEntry()
     EaLookupCreate((const char *)g_eaData, 2);
     EaSecretGet(&g_eaSecret, &g_eaHalfA, &g_eaHalfB);
     EaSecInit(&g_eaSec, g_eaData);
-    EaSecEncrypt(&g_eaSec, g_eaData, 8);
+    EaSecDecrypt(&g_eaSec, g_eaData, 8);
     EaSecCheck(&g_eaSec, g_eaData, 16);
     EaSecPayloadLen(&g_eaSec, 16);
     EaSecPacketLen(&g_eaSec, 16);
     EaSecSign(&g_eaSec, g_eaData, 16);
-    EaSecDecrypt(&g_eaSec, g_eaData, 8);
+    EaSecEncrypt(&g_eaSec, g_eaData, 8);
 }

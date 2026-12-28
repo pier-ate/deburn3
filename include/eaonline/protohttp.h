@@ -17,7 +17,7 @@ typedef struct ProtoHttpT
                                 //        the buffer has no room for thrown away, else the body
     int iCode;                  // +0x110 HTTP result code ('code')
     int iDate;                  // +0x114 'date', always 0
-    int iUnk118;                // +0x118 1 = the server closes the connection after this answer
+    int iClose;                // +0x118 1 = the server closes the connection after this answer
     int iHeadSize;              // +0x11C 'head'
     int iBodySize;              // +0x120 'body' (Content-Length, -1 = not told)
     char *pBuf;                 // +0x124 receive buffer

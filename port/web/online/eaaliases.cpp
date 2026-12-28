@@ -9,12 +9,12 @@ class CLobbyClient;
 
 extern "C" {
 unsigned int PortEaTick(void);    // port/online/eagaps.cpp (GetTickCount)
-void LobbyApiRoomDecode(void *pRoom, const char *pRecord);
+void LobbyApiGameDecode(void *pRoom, const char *pRecord);
 
 // 0x243210 (KeTickCount) under two names (p4x: src/ has one name per function for the others now)
 unsigned int NetTick(void) { return PortEaTick(); }
-int EaFn1D2238(void) { return (int)PortEaTick(); }
-void LobbyApiSetPlayInfo(char *info, const char *record) { LobbyApiRoomDecode(info, record); }          // 0x216810
+int CrtGetTickCount(void) { return (int)PortEaTick(); }
+void LobbyApiSetPlayInfo(char *info, const char *record) { LobbyApiGameDecode(info, record); }          // 0x216810
 
 // the kernel imports (eagaps.cpp's __imp_ pointers)
 void __stdcall RtlEnterCriticalSection(void *cs) { EnterCriticalSection((CRITICAL_SECTION *)cs); }

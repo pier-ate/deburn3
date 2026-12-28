@@ -19,7 +19,7 @@ typedef struct NetConnConfigT
 } NetConnConfigT;
 
 int  NetConnStartup(const char *pParams);                                // 0x2151D0
-int  NetConnQuery(const char *pAddr, void *pBuf, int iBufSize);            // 0x2152A0 (iBufSize = the number of records)
+int  NetConnQuery(const char *pAddr, void *pBuf, int iMax);                // 0x2152A0 (at most iMax records)
 int  NetConnConnect(const void *pConfig, const char *pParams);             // 0x2153B0
 int  NetConnStatus(unsigned int uSelect, void *pBuf, int iBufSize);        // 0x2155A0
 int  NetConnIdleAdd(NetConnIdleProcT *pProc, void *pData);                 // 0x215910 (-2 table full, -1 duplicate)
@@ -34,7 +34,7 @@ void NetConnIdleProcDirty(void *pData, unsigned int uTick);                // 0x
 int  BuddyLocalIp(void);                                              // 0x221290
 int  SocketNtohl(int iHost);                                         // 0x214C20
 int  NetConnPlugStatus(void);                                              // 0x20F9AE (bit 0 = the cable is in)
-int  __stdcall XOnlineTaskClose(int hSock);                                 // 0x31AA8B (XDK, callee pops)
+int  __stdcall XOnlineTaskClose(int hTask);                              // 0x31AA8B (XDK, callee pops)
 void __stdcall XNetQosRelease(void *pMem);                                 // 0x339323 (XDK, callee pops)
 void SocketCreate(int iMode);                                              // 0x2208D0
 // NetConnXnetStart 0x214CD0 is `static` in src/eaonline/netconnxbox.cpp and must stay so (flag in ECX)

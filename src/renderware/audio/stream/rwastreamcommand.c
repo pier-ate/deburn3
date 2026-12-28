@@ -14,7 +14,7 @@ void _rwaStreamCommandInitialize(RwaStreamCommand *command)
     command->playState = rwaNODEREQUESTSTOP;
     command->file = NULL;
     command->seek = NULL;
-    command->volume = 1.0f;
+    command->pitch = 1.0f;
     command->looped = FALSE;
 }
 
@@ -34,7 +34,7 @@ void _rwaStreamCommandOpen(RwaStreamCommand *command, RwaStreamFile *file)
     command->file = file;
     command->flags = (command->flags & ~rwaSTREAMCOMMANDSEEK) | rwaSTREAMCOMMANDOPEN;
     command->seek = NULL;
-    command->volume = 1.0f;
+    command->pitch = 1.0f;
     command->playState = rwaNODEREQUESTSTOP;
     command->looped = FALSE;
 }
@@ -47,13 +47,13 @@ void _rwaStreamCommandSeek(RwaStreamCommand *command, RwaStreamSeek *seek)
 }
 
 // FUNCTION: 0x00201F00
-RwBool _rwaStreamCommandSetVolume(RwaStreamCommand *command, RwReal volume, const RwaStreamGraphInfo *graph)
+RwBool _rwaStreamCommandSetPitch(RwaStreamCommand *command, RwReal pitch, const RwaStreamGraphInfo *graph)
 {
     if (graph->flags & rwaSTREAMGRAPHFIXEDRATE) {
         return FALSE;
     }
-    command->flags |= rwaSTREAMCOMMANDVOLUME;
-    command->volume = volume;
+    command->flags |= rwaSTREAMCOMMANDPITCH;
+    command->pitch = pitch;
     return TRUE;
 }
 

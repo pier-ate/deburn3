@@ -69,7 +69,7 @@ extern D3DBaseTexture *g_rwXbStageTexture[D3DTSS_MAXSTAGES];
 void RwXbSetRenderStateNow(D3DRENDERSTATETYPE state, DWORD value);
 void RwXbSetTextureStageStateNow(RwUInt32 stage, D3DTEXTURESTAGESTATETYPE type, DWORD value);
 void _rwXbCacheOpen(void);
-void RwXbDrawIndexedPrimitive(D3DPRIMITIVETYPE primType, RwUInt32 numVertices, const RwUInt16 *indices);
+void RwXbDrawIndexedPrimitive(D3DPRIMITIVETYPE primType, RwUInt32 numIndices, const RwUInt16 *indices);
 void RwXbDrawPrimitive(D3DPRIMITIVETYPE primType, RwUInt32 startVertex, RwUInt32 numVertices);
 void RwXbDrawPrimitiveUP(D3DPRIMITIVETYPE primType, RwUInt32 numVertices, const void *vertices, RwUInt32 stride);
 void RwXbSetRenderTarget(D3DSurface *renderTarget, D3DSurface *depthStencil);

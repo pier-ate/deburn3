@@ -318,10 +318,10 @@ void _rwXbCacheOpen(void)
 }
 
 // FUNCTION: 0x001D7D10
-void RwXbDrawIndexedPrimitive(D3DPRIMITIVETYPE primType, RwUInt32 numVertices, const RwUInt16 *indices)
+void RwXbDrawIndexedPrimitive(D3DPRIMITIVETYPE primType, RwUInt32 numIndices, const RwUInt16 *indices)
 {
     RwXbFlushRenderStates();
-    D3DDevice_DrawIndexedVertices(primType, numVertices, indices);
+    D3DDevice_DrawIndexedVertices(primType, numIndices, indices);
 }
 
 // FUNCTION: 0x001D7D30

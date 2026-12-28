@@ -147,8 +147,8 @@ class Plan:
                 if key in seen:
                     self.errors.append(f"line {r.line}: {key} stands twice (line {seen[key]})")
                 seen[key] = r.line
-            if not any(r.old + e in self.fileset for e in (".cpp", ".h", ".inc")):
-                self.errors.append(f"line {r.line}: no file {r.old}.cpp / .h / .inc")
+            if not any(r.old + e in self.fileset for e in (".cpp", ".c", ".h", ".inc")):
+                self.errors.append(f"line {r.line}: no file {r.old}.cpp / .c / .h / .inc")
             if not re.fullmatch(r"[a-z0-9/]+", r.newfolder + r.newstem):
                 self.errors.append(f"line {r.line}: {r.new}: lower case letters and digits only")
 

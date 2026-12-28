@@ -3,7 +3,7 @@
 #ifndef EAONLINE_LOBBYROOM_H
 #define EAONLINE_LOBBYROOM_H
 
-// LobbyApiRoomDecode 0x216810 output (0x4E0 bytes): a room / game record from the server
+// LobbyApiGameDecode 0x216810 output (0x4E0 bytes): a room / game record from the server
 typedef struct LobbyApiOppT
 {
     int iId;                    // +0x00 OPIDn
@@ -22,7 +22,7 @@ typedef struct LobbyApiPartT
     char aParams[0x24];         // +0x04 PARTPARAMSn
 } LobbyApiPartT;
 
-typedef struct LobbyApiRoomT
+typedef struct LobbyApiGameT
 {
     int iIdent;                 // +0x000 IDENT
     char aName[0x24];           // +0x004 NAME
@@ -42,6 +42,6 @@ typedef struct LobbyApiRoomT
     LobbyApiPartT aPart[2];     // +0x16C
     int iCount;                 // +0x1BC COUNT
     LobbyApiOppT aOpp[8];       // +0x1C0 COUNT entries
-} LobbyApiRoomT;
+} LobbyApiGameT;
 
 #endif

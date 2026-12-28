@@ -2,7 +2,7 @@
 #include "eaonline/xluserxbox.h"
 
 XlUserRefT g_eaUser;
-XlUserEntryT g_eaEntry;
+OnlineMessageT g_eaEntry;
 
 extern "C" __declspec(dllexport) void HarnessEntry()
 {
@@ -12,7 +12,7 @@ extern "C" __declspec(dllexport) void HarnessEntry()
     XlUserUpdate(&g_eaUser);
     XlUserAnswer(&g_eaUser, 3, "x");
     XlUserGetMessage(&g_eaUser, 3);
-    XlUserEntryIndex(&g_eaUser, &g_eaEntry);
+    XlUserMessageIndex(&g_eaUser, &g_eaEntry);
     XlUserGetError(&g_eaUser, 1);
     XlUserSetState(&g_eaUser, 2);
     XlUserGetState(&g_eaUser);

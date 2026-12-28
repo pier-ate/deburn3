@@ -2,7 +2,7 @@
 // measure them; the functions here are polled until one has ended. No names are looked up. The ping cache (hashtable.cpp)
 // uses it.
 // C code, compiled without /GL (see tagfield.cpp).
-#include "eaonline/hostlookup.h"
+#include "eaonline/protoping.h"
 #include <string.h>   // strlen / memcpy: intrinsics under /O2
 
 extern "C" {
@@ -16,34 +16,34 @@ int BuddyHexFormat(char *pDst, const unsigned __int64 *pValue);                 
 
 // XDK (xnet / xonline) calls, called from here with these shapes (callee pops)
 int __stdcall XNetQosRelease(void *pXn);                            // 0x339323
-int __stdcall XNetQosLookup(int iA, void *pB, void *pC, void *pD, int iE, void *pF, void *pG, int iH, int iI, int iJ, int iK, EaDnsResultT **ppResult);   // 0x339307
+int __stdcall XNetQosLookup(int iA, void *pB, void *pC, void *pD, int iE, void *pF, void *pG, int iH, int iI, int iJ, int iK, ProtoPingQosT **ppResult);   // 0x339307
 int __stdcall XOnlineGetUserSession(int iA, EaXuidT xuid, int iB, int *pTask, void *pResult);   // 0x31AB16
 int __stdcall XOnlineTaskContinue(int hTask);                       // 0x31AA80
 int __stdcall XOnlineTaskClose(int hTask);                          // 0x31AA8B
 
-// FUNCTION: 0x00226500 _EaDnsAdd
-// adds a ping at the end of the list; pName (iNameLen bytes, < 0 = a text) is any data that the caller gets back with the
+// FUNCTION: 0x00226500 _ProtoPingAdd
+// adds a ping at the end of the list; pUserData (iUserDataLen bytes, < 0 = a text) is any data that the caller gets back with the
 // result. The walk to the end must be a `for` with an empty body
-static EaDnsNodeT *EaDnsAdd(const char *pName, int iNameLen, EaDnsListT *pList, int iType)
+static ProtoPingNodeT *ProtoPingAdd(const char *pUserData, int iUserDataLen, ProtoPingRefT *pList, int iType)
 {
-    EaDnsNodeT *pNode = (EaDnsNodeT *)DirtyMemAlloc(sizeof(EaDnsNodeT));
-    EaDnsNodeT **ppLink;
+    ProtoPingNodeT *pNode = (ProtoPingNodeT *)DirtyMemAlloc(sizeof(ProtoPingNodeT));
+    ProtoPingNodeT **ppLink;
 
     if (pNode == 0)
         return 0;
-    memset(pNode, 0, sizeof(EaDnsNodeT));
+    memset(pNode, 0, sizeof(ProtoPingNodeT));
     pNode->iType = iType;
     pNode->iId = pList->iNextId;
     pList->iNextId++;
-    if (iNameLen < 0)
-        iNameLen = (int)strlen(pName) + 1;
-    if (iNameLen > 0x100)
-        iNameLen = 0x100;
-    else if (iNameLen == 0)
+    if (iUserDataLen < 0)
+        iUserDataLen = (int)strlen(pUserData) + 1;
+    if (iUserDataLen > 0x100)
+        iUserDataLen = 0x100;
+    else if (iUserDataLen == 0)
         goto nocopy;
-    memcpy(pNode->aName, pName, iNameLen);
+    memcpy(pNode->aUserData, pUserData, iUserDataLen);
 nocopy:
-    pNode->iNameLen = iNameLen;
+    pNode->iUserDataLen = iUserDataLen;
     for (ppLink = &pList->pFirst; *ppLink != 0; ppLink = &(*ppLink)->pNext)
     {
     }
@@ -51,16 +51,16 @@ nocopy:
     return pNode;
 }
 
-// FUNCTION: 0x002265A0 _EaDnsRemove
-static void EaDnsRemove(EaDnsNodeT *pPrev, EaDnsNodeT *pNode)
+// FUNCTION: 0x002265A0 _ProtoPingRemove
+static void ProtoPingRemove(ProtoPingNodeT *pPrev, ProtoPingNodeT *pNode)
 {
     // pPrev: the list head (cast: pFirst is the first member) or a node whose pNext is searched
     while (pPrev->pNext != 0)
     {
         if (pPrev->pNext == pNode)
         {
-            if (pPrev->pNext->pXn)
-                XNetQosRelease(pPrev->pNext->pXn);
+            if (pPrev->pNext->pQos)
+                XNetQosRelease(pPrev->pNext->pQos);
             pPrev->pNext = pPrev->pNext->pNext;
             OnlineFree(pNode);
             return;
@@ -69,10 +69,10 @@ static void EaDnsRemove(EaDnsNodeT *pPrev, EaDnsNodeT *pNode)
     }
 }
 
-// FUNCTION: 0x002265E0 _EaDnsStepUser
+// FUNCTION: 0x002265E0 _ProtoPingStepUser
 // one step of the ping of a user: first the user's session from Xbox Live, then a QoS probe of that Xbox. The player's own
 // id gets 1 ms at once. States: 0 new, 1 waits for the session, 2 waits for the probe, 3 done, 4 failed
-static void EaDnsStepUser(EaDnsNodeT *pNode)
+static void ProtoPingStepUser(ProtoPingNodeT *pNode)
 {
     if (pNode->iState == 0)
     {
@@ -88,7 +88,7 @@ static void EaDnsStepUser(EaDnsNodeT *pNode)
         }
         else
         {
-            pNode->iFlag = 1;
+            pNode->iPing = 1;
             pNode->iState = 3;
         }
     }
@@ -100,10 +100,10 @@ static void EaDnsStepUser(EaDnsNodeT *pNode)
             unsigned char *pOut58;
             unsigned char *pOut34;
 
-            pOut34 = pNode->aOut34;
-            pOut58 = pNode->aOut58;
-            pOut60 = pNode->aOut60;
-            pNode->iState = XNetQosLookup(1, &pOut34, &pOut58, &pOut60, 0, 0, 0, 1, 0, 0, 0, &pNode->pXn) ? 4 : 2;
+            pOut34 = pNode->aXnAddr;
+            pOut58 = pNode->aXnKid;
+            pOut60 = pNode->aXnKey;
+            pNode->iState = XNetQosLookup(1, &pOut34, &pOut58, &pOut60, 0, 0, 0, 1, 0, 0, 0, &pNode->pQos) ? 4 : 2;
         }
         if (pNode->iState != 1)
         {
@@ -114,8 +114,8 @@ static void EaDnsStepUser(EaDnsNodeT *pNode)
 }
 
 // starts the ping of EA's server: its address and its service id come from NetConn
-// FUNCTION: 0x002266D0 _EaDnsStepHost
-static void EaDnsStepHost(EaDnsNodeT *pNode)
+// FUNCTION: 0x002266D0 _ProtoPingStepServer
+static void ProtoPingStepServer(ProtoPingNodeT *pNode)
 {
     if (pNode->iState == 0)
     {
@@ -124,16 +124,16 @@ static void EaDnsStepHost(EaDnsNodeT *pNode)
 
         uHost = SocketNtohl(NetConnStatus('host', 0, 0));
         uServ = NetConnStatus('serv', 0, 0);
-        pNode->iState = XNetQosLookup(0, 0, 0, 0, 1, &uHost, &uServ, 1, 0, 0, 0, &pNode->pXn) ? 4 : 2;
+        pNode->iState = XNetQosLookup(0, 0, 0, 0, 1, &uHost, &uServ, 1, 0, 0, 0, &pNode->pQos) ? 4 : 2;
     }
 }
 
-// FUNCTION: 0x00226740 _EaDnsPoll
+// FUNCTION: 0x00226740 _ProtoPingPoll
 // lets the pings go on up to the first one that is done or has failed and returns that one, else 0. Without Xbox Live every
 // ping fails. The result is the median round trip in ms: 1 for less than 1, 0 for no answer (the XDK's 0xFFFF)
-static EaDnsNodeT *EaDnsPoll(EaDnsListT *pList)
+static ProtoPingNodeT *ProtoPingPoll(ProtoPingRefT *pList)
 {
-    EaDnsNodeT *pNode;
+    ProtoPingNodeT *pNode;
 
     for (pNode = pList->pFirst; pNode != 0; pNode = pNode->pNext)
     {
@@ -142,19 +142,19 @@ static EaDnsNodeT *EaDnsPoll(EaDnsListT *pList)
         if (pNode->iState < 2)
         {
             if (pNode->iType == 0)
-                EaDnsStepUser(pNode);
+                ProtoPingStepUser(pNode);
             if (pNode->iType == 1)
-                EaDnsStepHost(pNode);
+                ProtoPingStepServer(pNode);
         }
         if (pNode->iState == 2)
         {
-            if (pNode->pXn->uFlags & 1)
+            if (pNode->pQos->uFlags & 1)
             {
-                pNode->iFlag = pNode->pXn->uPort;
-                if (pNode->iFlag == 0)
-                    pNode->iFlag = 1;
-                else if (pNode->iFlag == 0xFFFF)
-                    pNode->iFlag = 0;
+                pNode->iPing = pNode->pQos->uRttMed;
+                if (pNode->iPing == 0)
+                    pNode->iPing = 1;
+                else if (pNode->iPing == 0xFFFF)
+                    pNode->iPing = 0;
                 pNode->iState = 3;
             }
         }
@@ -164,34 +164,34 @@ static EaDnsNodeT *EaDnsPoll(EaDnsListT *pList)
     return 0;
 }
 
-// FUNCTION: 0x002267E0 _EaDnsCreate
-EaDnsListT *EaDnsCreate(void)
+// FUNCTION: 0x002267E0 _ProtoPingCreate
+ProtoPingRefT *ProtoPingCreate(void)
 {
-    EaDnsListT *pList = (EaDnsListT *)DirtyMemAlloc(sizeof(EaDnsListT));
+    ProtoPingRefT *pList = (ProtoPingRefT *)DirtyMemAlloc(sizeof(ProtoPingRefT));
 
     if (pList == 0)
         return 0;
-    memset(pList, 0, sizeof(EaDnsListT));
+    memset(pList, 0, sizeof(ProtoPingRefT));
     pList->iNextId = 1;
     return pList;
 }
 
-// FUNCTION: 0x00226800 _EaDnsDestroy
-void EaDnsDestroy(EaDnsListT *pList)
+// FUNCTION: 0x00226800 _ProtoPingDestroy
+void ProtoPingDestroy(ProtoPingRefT *pList)
 {
-    EaDnsNodeT *pNode;
+    ProtoPingNodeT *pNode;
 
     for (pNode = pList->pFirst; pNode != 0; pNode = pList->pFirst)
     {
-        EaDnsNodeT *pPrev = (EaDnsNodeT *)pList;
+        ProtoPingNodeT *pPrev = (ProtoPingNodeT *)pList;
 
-        // EaDnsRemove, expanded in place
+        // ProtoPingRemove, expanded in place
         while (pPrev->pNext != 0)
         {
             if (pPrev->pNext == pNode)
             {
-                if (pPrev->pNext->pXn)
-                    XNetQosRelease(pPrev->pNext->pXn);
+                if (pPrev->pNext->pQos)
+                    XNetQosRelease(pPrev->pNext->pQos);
                 pPrev->pNext = pPrev->pNext->pNext;
                 OnlineFree(pNode);
                 break;
@@ -203,10 +203,10 @@ void EaDnsDestroy(EaDnsListT *pList)
 }
 
 // starts a ping of the user pHex ("$" and 16 hex digits). Returns the ping's id, 0 without memory
-// FUNCTION: 0x00226860 _EaDnsAddUser
-int EaDnsAddUser(EaDnsListT *pList, const unsigned char *pHex, const char *pName, int iNameLen)
+// FUNCTION: 0x00226860 _ProtoPingRequest
+int ProtoPingRequest(ProtoPingRefT *pList, const unsigned char *pHex, const char *pUserData, int iUserDataLen)
 {
-    EaDnsNodeT *pNode = EaDnsAdd(pName, iNameLen, pList, 0);
+    ProtoPingNodeT *pNode = ProtoPingAdd(pUserData, iUserDataLen, pList, 0);
 
     if (pNode == 0)
         return 0;
@@ -214,11 +214,11 @@ int EaDnsAddUser(EaDnsListT *pList, const unsigned char *pHex, const char *pName
     return pNode->iId;
 }
 
-// starts a ping of EA's server; the caller's address (iUnused) is not used, see EaDnsStepHost
-// FUNCTION: 0x002268A0 _EaDnsAddHost
-int EaDnsAddHost(EaDnsListT *pList, int iUnused, const char *pName, int iNameLen)
+// starts a ping of EA's server; the caller's address (iUnused) is not used, see ProtoPingStepServer
+// FUNCTION: 0x002268A0 _ProtoPingRequestServer
+int ProtoPingRequestServer(ProtoPingRefT *pList, int iUnused, const char *pUserData, int iUserDataLen)
 {
-    EaDnsNodeT *pNode = EaDnsAdd(pName, iNameLen, pList, 1);
+    ProtoPingNodeT *pNode = ProtoPingAdd(pUserData, iUserDataLen, pList, 1);
 
     if (pNode == 0)
         return 0;
@@ -227,31 +227,31 @@ int EaDnsAddHost(EaDnsListT *pList, int iUnused, const char *pName, int iNameLen
 
 // takes a finished ping out of the list: its data into pBuf, the rest into pInfo. Returns the ping in ms, 0 when none has
 // finished. A failed one is taken out too and also gives 0, so the caller doesn't hear of it
-// FUNCTION: 0x002268C0 _EaDnsGetResult
-int EaDnsGetResult(EaDnsListT *pList, void *pBuf, int *pLen, EaDnsInfoT *pInfo)
+// FUNCTION: 0x002268C0 _ProtoPingResponse
+int ProtoPingResponse(ProtoPingRefT *pList, void *pBuf, int *pLen, ProtoPingResponseT *pInfo)
 {
-    EaDnsNodeT *pNode = EaDnsPoll(pList);
+    ProtoPingNodeT *pNode = ProtoPingPoll(pList);
     int iFlag;
 
     if (pNode == 0)
         return 0;
     if (pInfo)
     {
-        memset(pInfo, 0, sizeof(EaDnsInfoT));
-        pInfo->iFlag = pNode->iFlag;
+        memset(pInfo, 0, sizeof(ProtoPingResponseT));
+        pInfo->iPing = pNode->iPing;
         pInfo->iId = pNode->iId;
-        pInfo->bHost = pNode->iType == 1;
+        pInfo->bServer = pNode->iType == 1;
         BuddyHexFormat(pInfo->aText, (const unsigned __int64 *)&pNode->xuid);
     }
     if (pLen)
     {
-        if (*pLen > pNode->iNameLen)
-            *pLen = pNode->iNameLen;
+        if (*pLen > pNode->iUserDataLen)
+            *pLen = pNode->iUserDataLen;
         if (*pLen != 0)
-            memcpy(pBuf, pNode->aName, *pLen);
+            memcpy(pBuf, pNode->aUserData, *pLen);
     }
-    iFlag = pNode->iFlag;
-    EaDnsRemove((EaDnsNodeT *)pList, pNode);
+    iFlag = pNode->iPing;
+    ProtoPingRemove((ProtoPingNodeT *)pList, pNode);
     return iFlag;
 }
 

@@ -86,11 +86,11 @@ void             RwaListenerSetCurrent(RwaListener *listener);
 /* changes place! */
 // EXTERN: 0x001F79B0
 void             _rwaListenerFindNearest(RwaPhysListener *physListener, void *data, RwaSoundPlace *place, RwaSoundHeard *heard,
-                                         RwUInt32 numSpeakers, RwUInt32 what);
-/* numSpeakers is the device's rwaSPEAKERS*, not a number of speakers. 2 (mono): RwaSoundHeard.right is always 0.5; 3 (headphones):
+                                         RwUInt32 speakers, RwUInt32 what);
+/* speakers is the device's rwaSPEAKERS*. 2 (mono): RwaSoundHeard.right is always 0.5; 3 (headphones):
    (right + 0.5) / 2 */
 // EXTERN: 0x001F7BC0
-void             _rwaPhysListenerHear(RwaPhysListener *listener, RwaSoundPlace *place, RwaSoundHeard *heard, RwUInt32 numSpeakers,
+void             _rwaPhysListenerHear(RwaPhysListener *listener, RwaSoundPlace *place, RwaSoundHeard *heard, RwUInt32 speakers,
                                       RwUInt32 what);
 
 // EXTERN: 0x001F7150

@@ -3,8 +3,8 @@
 #define EAONLINE_LOBBYAPI_H
 
 #include "eaonline/lobbylist.h"
-#include "eaonline/lobbyroom.h"         // LobbyApiRoomT
-#include "eaonline/hashtable.h"         // EaTableT, EaCacheT
+#include "eaonline/lobbyroom.h"         // LobbyApiGameT
+#include "eaonline/hashtable.h"         // EaTableT, PingManagerT
 #include "eaonline/protoaries.h"        // ProtoAriesT
 
 #ifdef __cplusplus
@@ -35,11 +35,11 @@ typedef struct LobbyApiHandlerT
 
 typedef struct LobbyApiListSlotT
 {
-    EaTableT *pQueue;           // +0 finds a record of the list by its number or name; 0 = the slot is closed. The list knows
+    EaTableT *pTable;           // +0 finds a record of the list by its number or name; 0 = the slot is closed. The list knows
                                 //    it too (LobbyListSetUser 0x21C3E0)
     LobbyListT *pList;          // +4 the slot's LobbyList
-    int iArg0;                  // +8 the slot's LobbyApiCallbackT (called with a kind-2 event when the list changed)
-    int iArg1;                  // +0xC its user pointer
+    int iCallback;                  // +8 the slot's LobbyApiCallbackT (called with a kind-2 event when the list changed)
+    int iCallbackArg;                  // +0xC its user pointer
     int iUnk10;                 // +0x10
 } LobbyApiListSlotT;
 
@@ -66,7 +66,7 @@ typedef struct LobbyApiUserT
     int iIdent;                 // +0x000 I
     int iFlags;                 // +0x004 F (bit 21: ourselves)
     char aName[0x10];           // +0x008 N ('pers' = +0xD60)
-    char aPers[8];              // +0x018 P: the ping in ms as text, LobbyApiIdle writes the measured one
+    char aPing[8];              // +0x018 P: the ping in ms as text, LobbyApiUpdatePing writes the measured one
     unsigned int uAddr;         // +0x020 A
     int iRoom;                  // +0x024 R, probably not the room but the rank: the game shows it so (GetPlayerRank)
     char aStats[0x84];          // +0x028 S
@@ -87,7 +87,7 @@ typedef struct LobbyApiUserT
 } LobbyApiUserT;
 
 // a '+uss' or '+ust' record as 0x216000 reads it (0xBC bytes): a set of users, probably; no server
-typedef struct LobbyApiServT
+typedef struct LobbyApiUserSetT
 {
     int iIdent;                 // +0x00 I
     int iT;                     // +0x04 T
@@ -98,12 +98,12 @@ typedef struct LobbyApiServT
     char aName[0x10];           // +0x24 N
     char aD[0x44];              // +0x34 D
     char aP[0x44];              // +0x78 P
-} LobbyApiServT;
+} LobbyApiUserSetT;
 
 typedef struct LobbyApiT
 {
     ProtoAriesT *pProto;                    // +0x00 the packet transport (ProtoAriesDestroy 0x221470)
-    EaCacheT *pIdle;                        // +0x04 the shared ping cache (EaCacheCreate 0x222390 / EaCacheDestroy 0x222410)
+    PingManagerT *pPing;                        // +0x04 the shared ping cache (PingManagerCreate 0x222390 / PingManagerDestroy 0x222410)
     int iState;                             // +0x08 4cc: 'offl' not connected, 'init' about to connect, 'rdir' to the redirector,
                                             //       'conn' to the lobby server, 'skey' waits for the key, 'idle' connected,
                                             //       'auth' / 'acct' signed in / account made; 'term' is tested but never set
@@ -112,10 +112,10 @@ typedef struct LobbyApiT
     unsigned int uPingTime;                 // +0x14 next server ping tick (LobbyApiPingDone 0x215EB0), 0 = off
     int iPingResult;                        // +0x18 last ping of EA's server in ms, -1 none
     int iPingTries;                         // +0x1C
-    int iPollIndex;                         // +0x20 the user of list slot 1 whose ping LobbyApiIdle asks for next
-    int iTimeout;                           // +0x24 ms to connect in: 120000, or LobbyApiConnect's last argument
-    int iTimeout28;                         // +0x28 ms the server may be silent: 60000
-    int iTimeout2C;                         // +0x2C ms a request may wait for its answer: 30000
+    int iPingIndex;                         // +0x20 the user of list slot 1 whose ping LobbyApiUpdatePing asks for next
+    int iConnectTimeout;                           // +0x24 ms to connect in: 120000, or LobbyApiConnect's last argument
+    int iIdleTimeout;                         // +0x28 ms the server may be silent: 60000
+    int iRequestTimeout;                         // +0x2C ms a request may wait for its answer: 30000
     char aKey[0x10];                        // +0x30 password cipher key (empty: plain PASS)
     char aVers[0x100];                      // +0x40 VERS record (LobbyApiCreate)
     char aAutd[0x200];                      // +0x140 'autd': the last 'auth' reply
@@ -150,7 +150,7 @@ typedef struct LobbyApiT
     unsigned int uServerTime;               // +0x129C server clock, seconds ('~png' REF; TagFieldGetTime(0, 0) at create)
     unsigned int uClockTick;                // +0x12A0 tick the clock was last advanced
     unsigned int uClockMs;                  // +0x12A4 milliseconds not yet in uServerTime
-    LobbyApiServT aStat[4];                 // +0x12A8 our user sets ('+ust'), no statistics; iIdent 0 = free
+    LobbyApiUserSetT aUserSet[4];                 // +0x12A8 our user sets ('+ust'), no statistics; iIdent 0 = free
     int iStats;                             // +0x1598 'serv' record: 'sele' STATS != 0
     int iStatsValid;                        // +0x159C '+sst' seen
     int aServStat[6];                       // +0x15A0 '+sst' UIL UIR UIG GIP GCR GCM
@@ -187,13 +187,13 @@ typedef struct LobbyApiRankT
 
 int   LobbyApiSetHandler(LobbyApiT *pApi, int iCmd, void *pCallback, void *pUser);                  // 0x216290 (slot | 0x1000, -1 full)
 int   LobbyApiDelHandler(LobbyApiT *pApi, int iHandler);                                              // 0x2162F0 (drops a handler)
-LobbyListT *LobbyApiOpenList(LobbyApiT *pApi, int iSlot, int iArg0, int iArg1);                      // 0x216330
+LobbyListT *LobbyApiOpenList(LobbyApiT *pApi, int iSlot, int iCallback, int iCallbackArg);           // 0x216330
 void  LobbyApiCloseList(LobbyApiT *pApi, int iSlot, LobbyListT *pList);                              // 0x2163B0
 void  LobbyApiDestroy(LobbyApiT *pApi);                                                              // 0x216EF0
 void *LobbyApiGetRecord(LobbyApiT *pApi, int iTag);                                                  // 0x216460
-int   LobbyApiLogout(LobbyApiT *pApi, int iCmd);                                                     // 0x216190 (state 'offl', 'disc' event)
+int   LobbyApiDisconnect(LobbyApiT *pApi, int iCmd);                                                     // 0x216190 (state 'offl', 'disc' event)
 int   LobbyApiRequest(LobbyApiT *pApi, int iCmd, const char *pRecord, LobbyApiCallbackT pCallback, void *pUser); // 0x216500 (id, -1 state, -2 memory)
-void  LobbyApiRoomDecode(LobbyApiRoomT *pRoom, const char *pRecord);                                 // 0x216810
+void  LobbyApiGameDecode(LobbyApiGameT *pRoom, const char *pRecord);                                 // 0x216810
 void  LobbyApiExpandColor(unsigned char *pRgba, int iColor);                                         // 0x216C90
 int   LobbyApiOnce(LobbyApiT *pApi, int iKind, LobbyApiCallbackT pCallback, void *pUser);            // 0x216D50
 LobbyApiT *LobbyApiCreate(const char *pVers, int iArg2, int iArg3);                                  // 0x216E10

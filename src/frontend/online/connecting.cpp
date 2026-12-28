@@ -141,11 +141,11 @@ bool CB3OnlineConnectingPage::StartConnect()
     g_widgetMgr.m_text.ShowTextPanel(3, &kMessagePosition, &kMessagePivot, &kPanelAnchor, &g_connectPanelPivot, &kPanelSize,
                                       (int)g_textBank->strings[0x69], krMessageTextHeight, true, krBoxPixelWidth, 0x67, 0);
     g_netSession.m_lobby.ConnectToServer(kLobbyServer, 0x5532);
-    char user[100];
-    char password[100];
-    UnicodeToUtf8(g_textBank->strings[0x16], user, 100);
-    UnicodeToUtf8(g_textBank->strings[0xBF3], password, 100);
-    g_buddyClient.Create(user, password, g_onlineLocales[g_language], g_language);
+    char sameGame[100];
+    char otherGame[100];
+    UnicodeToUtf8(g_textBank->strings[0x16], sameGame, 100);
+    UnicodeToUtf8(g_textBank->strings[0xBF3], otherGame, 100);
+    g_buddyClient.Create(sameGame, otherGame,g_onlineLocales[g_language], g_language);
     m_text = g_textBank->strings[0x69];
     if (g_widgetMgr.m_helpBar.m_active) {
         g_widgetMgr.m_helpBar.SetText(m_text, 0, 0, 80.0f);

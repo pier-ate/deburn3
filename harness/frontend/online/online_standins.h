@@ -289,11 +289,11 @@ extern "C" char g_buddyClientStorage[0x124];
 char g_buddyClientStorage[0x124];
 #pragma comment(linker, "/alternatename:?g_buddyClient@@3VCBuddyClient@@A=_g_buddyClientStorage")
 static void *volatile g_onlEsc[8];
-extern "C" void BuddyApiLogin(BuddyApiRefT *ref, const char *password, const char *locale)
+extern "C" void BuddyApiPresenceDiff(BuddyApiRefT *ref, const char *password, const char *locale)
 { g_onlEsc[0] = ref; g_onlEsc[1] = (void *)password; g_onlEsc[2] = (void *)locale; g_onlClob(); }
 extern "C" void BuddyApiPresence(BuddyApiRefT *ref, int state, int info, void *user, int flags)
 { g_onlEsc[0] = ref; g_onlEsc[3] = user; g_onlSink[21] = state + info + flags; g_onlClob(); }
-PIN_FUNC(BuddyApiLogin);
+PIN_FUNC(BuddyApiPresenceDiff);
 PIN_FUNC(BuddyApiPresence);
 char *strncpy(char *dst, const char *src, size_t n)
 { g_onlEsc[4] = dst; g_onlEsc[5] = (void *)src; g_onlSink[22] = (int)n; g_onlClob(); return dst; }
@@ -422,12 +422,12 @@ int CNetSession::FindFreeSlot()
             return i;
     return -1;
 }
-// 0x1BDA40 CBuddyClient::SetLogin: the real body (src/cg1/online/online_007.cpp); user=EAX, this=ECX.
-void CBuddyClient::SetLogin(const char *user, const char *password, const char *locale)
+// 0x1BDA40 CBuddyClient::SetStatusTexts: the real body (src/cg1/online/online_007.cpp); user=EAX, this=ECX.
+void CBuddyClient::SetStatusTexts(const char *user, const char *password, const char *locale)
 {
-    strncpy(m_user, user, sizeof(m_user));
-    strncpy(m_password, password, sizeof(m_password));
-    strncpy(m_locale, locale, sizeof(m_locale));
+    strncpy(m_statusSameGame, user, sizeof(m_statusSameGame));
+    strncpy(m_statusOtherGame, password, sizeof(m_statusOtherGame));
+    strncpy(m_statusLanguage, locale, sizeof(m_statusLanguage));
 }
 // 0x1415E0 CSfxPlayer::PlayGameMade: the real body (src/audio/sfxplayer.cpp).
 void CSfxPlayer::PlayGameMade()

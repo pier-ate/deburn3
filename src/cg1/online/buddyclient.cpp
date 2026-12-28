@@ -288,7 +288,7 @@ int CBuddyClient::Accept(const char *name, BuddyDoneT done, void *user)
     m_respondDone = done;
     m_respondUser = user;
     BuddyApiRespond(m_ref, name, 0, BuddyRespondCallback, this);
-    return BuddyTranslateError(BuddyRosterSend(entry, 0, 0));
+    return BuddyTranslateError(BuddyRosterJoinGame(entry, 0, 0));
 }
 
 // FUNCTION: 0x001be6e0

@@ -126,13 +126,6 @@ typedef struct RwaEffectData {
     DWORD size;                                 /* +0x0C */
 } RwaEffectData;                                /* 0x10 */
 
-/* the voices that RwaSoundManagerSetVoices gives the device (RwaDeviceVoices of rwasound.h under another name). The attribute first stops the
-   voices of the old list, then takes the new one (NULL: none); reading it gives the first voice that does not play (rwaeffectparam.c). */
-typedef struct RwaSoundList {
-    RwUInt32              count;                /* +0x00 */
-    struct RwaObjectRef **sounds;               /* +0x04 */
-} RwaSoundList;                                 /* 0x08 */
-
 // EXTERN: 0x00209FF0
 RwaObject *RwaDeviceCreate(RwaObject *parent, void *params, RwUInt32 flags, RwaObjectAllocFn alloc, void *data);
 // EXTERN: 0x0020A020
@@ -152,9 +145,9 @@ RwaClass  *_rwaDeviceClassRegister(void);
 RwaClass  *_rwaDeviceClassOpen(void);
 
 // EXTERN: 0x0024D5E0
-void      *_rwaSoundListSet(RwaObject *object, RwInt32 index, void *value);
+void      *_rwaDeviceSetVoices(RwaObject *object, RwInt32 index, void *value);
 // EXTERN: 0x0024D650
-void      *_rwaSoundListGet(RwaObject *object, RwInt32 index, void *value);
+void      *_rwaDeviceGetFreeVoice(RwaObject *object, RwInt32 index, void *value);
 
 // EXTERN: 0x0020E450
 RwaInterface *_rwaXboxDeviceInterfaceOpen(void);
@@ -372,8 +365,8 @@ extern const RwUUID rwaUUIDDeviceGetSpeakers;
 // GLOBAL: 0x0036DF4C
 extern const RwUUID rwaUUIDDeviceSet5;          /* the Xbox device does nothing for it */
 // GLOBAL: 0x0036DF5C
-extern const RwUUID rwaUUIDDeviceSetSoundList;
+extern const RwUUID rwaUUIDDeviceSetVoices;
 // GLOBAL: 0x0036DF6C
-extern const RwUUID rwaUUIDDeviceGetSoundList;
+extern const RwUUID rwaUUIDDeviceGetFreeVoice;
 
 #endif /* RENDERWARE_AUDIO_RWAVOICE_H */

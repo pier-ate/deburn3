@@ -630,12 +630,12 @@ void ToggleOnlinePresence(CB3PausePage *screen)
     int text;
     if (BUDDYSTATE_6 == g_buddyClient.m_state) {
         g_buddyClient.m_state = BUDDYSTATE_ONLINE;
-        BuddyApiLogin(g_buddyClient.m_ref, g_buddyClient.m_password, g_buddyClient.m_locale);
+        BuddyApiPresenceDiff(g_buddyClient.m_ref, g_buddyClient.m_statusOtherGame, g_buddyClient.m_statusLanguage);
         BuddyApiPresence(g_buddyClient.m_ref, 1, g_buddyClient.m_presence, &g_buddyClient, 0);
         text = 0xD5E;
     } else {
         g_buddyClient.m_state = BUDDYSTATE_6;
-        BuddyApiLogin(g_buddyClient.m_ref, g_buddyClient.m_password, g_buddyClient.m_locale);
+        BuddyApiPresenceDiff(g_buddyClient.m_ref, g_buddyClient.m_statusOtherGame, g_buddyClient.m_statusLanguage);
         BuddyApiPresence(g_buddyClient.m_ref, 0, g_buddyClient.m_presence, &g_buddyClient, 0);
         text = 0xD5F;
     }

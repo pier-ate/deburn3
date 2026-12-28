@@ -16,9 +16,9 @@ int NetConnStatus(unsigned int uSelect, void *pBuf, int iBufSize);   // 0x2155A0
 const char *LobbyGetMachineId(void);            // 0x2157E0
 int sscanf(const char *pText, const char *pFormat, ...);                   // 0x243B8E (CRT)
 unsigned int SocketInTextGetAddr(const char *pText);                      // 0x214C90
-int BuddyXboxControl(int iTag, int iA, int iB, int iC);                   // 0x220F90 (the game passes four arguments)
-void LobbySessionOnReply(void *pApi, LobbySessionMsgT *pMsg, LobbySessionT *pSession);       // 0x21B2A0
-void LobbySessionOnSendReply(void *pApi, LobbySessionMsgT *pMsg, LobbySessionT *pSession);   // 0x21B220
+int SocketControl(int iTag, int iA, int iB, int iC);                   // 0x220F90 (the game passes four arguments)
+void LobbySessionOnReply(void *pApi, LobbyApiEventT *pMsg, LobbySessionT *pSession);       // 0x21B2A0
+void LobbySessionOnSendReply(void *pApi, LobbyApiEventT *pMsg, LobbySessionT *pSession);   // 0x21B220
 
 // the four PERSONAS names the lobby sent (+0x80 of the session) and their count
 typedef struct LobbyPersonaListT
@@ -97,8 +97,8 @@ static void LobbyRemapInit(LobbySessionT *pSession)
     {
         if (NetConnStatus('secu', 0, 0) != 0)
         {
-            BuddyXboxControl('xmap', 0, (int)g_aLobbyHosts, 0);
-            BuddyXboxControl('xdns', g_aLobbyHosts[0].uAddr, 0, 0);
+            SocketControl('xmap', 0, (int)g_aLobbyHosts, 0);
+            SocketControl('xdns', g_aLobbyHosts[0].uAddr, 0, 0);
         }
     }
 }
@@ -130,8 +130,8 @@ static void LobbySessionAddInfo(char *pRecord, int iLength)
 // FUNCTION: 0x0021B0A0 _LobbySessionDestroy
 void LobbySessionDestroy(LobbySessionT *pSession)
 {
-    LobbyApiDelHandler(SESSION_API(pSession->pApi),pSession->hReq68);
-    LobbyApiDelHandler(SESSION_API(pSession->pApi),pSession->hReq6C);
+    LobbyApiDelHandler(SESSION_API(pSession->pApi),pSession->iMsgHandler);
+    LobbyApiDelHandler(SESSION_API(pSession->pApi),pSession->iPollHandler);
     OnlineFree(pSession);
 }
 
@@ -158,12 +158,12 @@ void LobbySessionGetInfo(LobbySessionT *pSession, LobbySessionInfoT *pInfo)
 {
     memset(pInfo, 0, sizeof(*pInfo));
     pInfo->iInfo294 = pSession->iInfo294;
-    pInfo->iInfo298 = pSession->iInfo298;
-    pInfo->pName = pSession->aName;
+    pInfo->iLastError = pSession->iLastError;
+    pInfo->pLastRecord = pSession->aLastRecord;
 }
 
 // called in each LobbyApiUpdate (event kind 5): tells the caller of LobbySessionSend that the step has ended (3) or failed
-// (2). After a disconnect (iUnk64 0) the callback isn't dropped and is called again every time
+// (2). After a disconnect (iError 0) the callback isn't dropped and is called again every time
 // FUNCTION: 0x0021B140 _LobbySessionPoll
 void LobbySessionPoll(int iA, int iB, LobbySessionT *pSession)
 {
@@ -184,7 +184,7 @@ void LobbySessionPoll(int iA, int iB, LobbySessionT *pSession)
     if (iResult == 3 || iResult == 2)
     {
         pSession->pCallback(pSession, pSession->iPending, iResult, pSession->pUser);
-        if (iResult == 3 || pSession->iUnk64 == -1)
+        if (iResult == 3 || pSession->iError == -1)
         {
             pSession->pCallback = 0;
             pSession->iPending = -1;
@@ -230,19 +230,19 @@ void LobbySessionSetState(LobbySessionT *pSession, int iState, int iAdvance)
 
 // the answer to the request for the persona ('pers'), the last step: signed in (state 6), or an error
 // FUNCTION: 0x0021B220 _LobbySessionOnSendReply
-void LobbySessionOnSendReply(void *pApi, LobbySessionMsgT *pMsg, LobbySessionT *pSession)
+void LobbySessionOnSendReply(void *pApi, LobbyApiEventT *pMsg, LobbySessionT *pSession)
 {
     (void)pApi;
-    if (pMsg->pText != 0)
+    if (pMsg->pData != 0)
     {
-        TagFieldCopyStr(pSession->aName, 0x200, pMsg->pText);
+        TagFieldCopyStr(pSession->aLastRecord, 0x200, (const char *)pMsg->pData);
     }
     else
     {
-        pSession->aName[0] = 0;
+        pSession->aLastRecord[0] = 0;
     }
-    pSession->iInfo298 = pMsg->iCode;
-    if (pMsg->iCode == 0)
+    pSession->iLastError = pMsg->iArg;
+    if (pMsg->iArg == 0)
     {
         if (pSession->iDepth < 15)
         {
@@ -250,50 +250,50 @@ void LobbySessionOnSendReply(void *pApi, LobbySessionMsgT *pMsg, LobbySessionT *
             pSession->aState[pSession->iDepth] = 6;
         }
         pSession->iStatus = 0;
-        pSession->cFlag8F5 = 0;
+        pSession->cAutoSignIn = 0;
         return;
     }
-    pSession->cFlag8F5 = 0;
+    pSession->cAutoSignIn = 0;
     pSession->iStatus = 2;
-    pSession->iUnk64 = -1;
+    pSession->iError = -1;
 }
 
 // FUNCTION: 0x0021B2A0 _LobbySessionOnReply
 // the answer to the sign-in ('auth'). When it is good, the persona is asked for at once; the refusals 'tosa', 'shar' and
 // 'dupl' lead to the states 3 (terms of service), 4 and 5
-void LobbySessionOnReply(void *pApi, LobbySessionMsgT *pMsg, LobbySessionT *pSession)
+void LobbySessionOnReply(void *pApi, LobbyApiEventT *pMsg, LobbySessionT *pSession)
 {
     char aRec[0x100];
     char aTmp[0x100];
     int iCode;
 
     (void)pApi;
-    if (pMsg->pText != 0)
+    if (pMsg->pData != 0)
     {
-        TagFieldCopyStr(pSession->aName, 0x200, pMsg->pText);
+        TagFieldCopyStr(pSession->aLastRecord, 0x200, (const char *)pMsg->pData);
     }
     else
     {
-        pSession->aName[0] = 0;
+        pSession->aLastRecord[0] = 0;
     }
-    pSession->iInfo298 = pMsg->iCode;
-    iCode = pMsg->iCode;
+    pSession->iLastError = pMsg->iArg;
+    iCode = pMsg->iArg;
     if (iCode == 0)
     {
-        TagFieldGetString(TagFieldFind(pMsg->pText, "NAME"), pSession->aUnk49C, 0x14, "");
-        LobbySessionParseList((LobbyPersonaListT *)pSession->aUnk80, "PERSONAS", pMsg->pText);
+        TagFieldGetString(TagFieldFind((const char *)pMsg->pData, "NAME"), pSession->aAccount, 0x14, "");
+        LobbySessionParseList((LobbyPersonaListT *)pSession->aPersonas, "PERSONAS", (const char *)pMsg->pData);
         LobbyRemapInit(pSession);
         aRec[0] = 0;
-        TagFieldSetString(aRec, 0x100, "GTAG", pSession->aUnk49C);
-        const char *pCpat = TagFieldFind(pMsg->pText, "CPAT");
+        TagFieldSetString(aRec, 0x100, "GTAG", pSession->aAccount);
+        const char *pCpat = TagFieldFind((const char *)pMsg->pData, "CPAT");
         if (pCpat != 0)
         {
             TagFieldGetString(pCpat, aTmp, 0x100, "");
-            NetMd5Digest(aTmp, -1, pSession->aUnk8D4, 0x21);
-            TagFieldSetString(aRec, 0x100, "CDEV", pSession->aUnk8D4);
+            NetMd5Digest(aTmp, -1, pSession->aCdev, 0x21);
+            TagFieldSetString(aRec, 0x100, "CDEV", pSession->aCdev);
         }
         LobbySessionAddInfo(aRec, 0x100);
-        pSession->hReq70 = LobbyApiRequest(SESSION_API(pSession->pApi), 'pers', aRec, (LobbyApiCallbackT)LobbySessionOnSendReply, pSession);
+        pSession->iRequest = LobbyApiRequest(SESSION_API(pSession->pApi), 'pers', aRec, (LobbyApiCallbackT)LobbySessionOnSendReply, pSession);
         pSession->iStatus = 1;
         return;
     }
@@ -326,35 +326,35 @@ void LobbySessionOnReply(void *pApi, LobbySessionMsgT *pMsg, LobbySessionT *pSes
         return;
     }
     pSession->iStatus = 2;
-    pSession->iUnk64 = -1;
+    pSession->iError = -1;
 }
 
 // FUNCTION: 0x0021B470 _LobbySessionOnMsg
 // the lobby's connection has changed: once connected, signs in with the gamertag (or waits in state 2 for the caller to
 // do it); a disconnect ends the session with an error
-void LobbySessionOnMsg(void *pApi, LobbySessionMsgT *pMsg, LobbySessionT *pSession)
+void LobbySessionOnMsg(void *pApi, LobbyApiEventT *pMsg, LobbySessionT *pSession)
 {
     char *pRecord;
 
     (void)pApi;
-    if (pMsg->pText != 0)
+    if (pMsg->pData != 0)
     {
-        TagFieldCopyStr(pSession->aName, 0x200, pMsg->pText);
+        TagFieldCopyStr(pSession->aLastRecord, 0x200, (const char *)pMsg->pData);
     }
     else
     {
-        pSession->aName[0] = 0;
+        pSession->aLastRecord[0] = 0;
     }
-    pSession->iInfo298 = pMsg->iCode;
-    if (pMsg->iType == 'conn')
+    pSession->iLastError = pMsg->iArg;
+    if (pMsg->iCmd == 'conn')
     {
-        if (pSession->cFlag8F5 == 1)
+        if (pSession->cAutoSignIn == 1)
         {
             pRecord = pSession->aRequest;
             *pRecord = 0;
             TagFieldSetString(pRecord, 0x200, "GTAG", pSession->aGtag);
             LobbySessionAddInfo(pRecord, 0x200);
-            pSession->hReq70 = LobbyApiRequest(SESSION_API(pSession->pApi), 'auth', pRecord, (LobbyApiCallbackT)LobbySessionOnReply, pSession);
+            pSession->iRequest = LobbyApiRequest(SESSION_API(pSession->pApi), 'auth', pRecord, (LobbyApiCallbackT)LobbySessionOnReply, pSession);
             pSession->iStatus = 1;
         }
         else
@@ -367,13 +367,13 @@ void LobbySessionOnMsg(void *pApi, LobbySessionMsgT *pMsg, LobbySessionT *pSessi
             pSession->iStatus = 0;
         }
     }
-    if (pMsg->iType == 'disc')
+    if (pMsg->iCmd == 'disc')
     {
         pSession->iStatus = 2;
-        pSession->iUnk64 = 0;
-        if (pMsg->iCode != 'down' && pMsg->iCode != 'time')
+        pSession->iError = 0;
+        if (pMsg->iArg != 'down' && pMsg->iArg != 'time')
         {
-            pSession->iInfo298 = 'disc';
+            pSession->iLastError = 'disc';
         }
     }
 }
@@ -394,9 +394,9 @@ LobbySessionT *LobbySessionCreate(void *pApi, int iArg)
     pSession->aState[0] = 0;
     pSession->iDepth = 0;
     pSession->iStatus = 0;
-    pSession->iUnk08 = iArg;
-    pSession->hReq68 = LobbyApiSetHandler(SESSION_API(pApi),3, (void *)LobbySessionOnMsg, pSession);
-    pSession->hReq6C = LobbyApiSetHandler(SESSION_API(pApi),5, (void *)LobbySessionPoll, pSession);
+    pSession->iMessages = iArg;
+    pSession->iMsgHandler = LobbyApiSetHandler(SESSION_API(pApi),3, (void *)LobbySessionOnMsg, pSession);
+    pSession->iPollHandler = LobbyApiSetHandler(SESSION_API(pApi),5, (void *)LobbySessionPoll, pSession);
     return pSession;
 }
 
@@ -435,15 +435,15 @@ int LobbySessionSend(LobbySessionT *pSession, int iState, const char *pParam, Lo
         {
             TagFieldCopyStr(pSession->aRequest, 0x200, pParam);
             LobbySessionAddInfo(pSession->aRequest, 0x200);
-            pSession->hReq70 = LobbyApiRequest(SESSION_API(pSession->pApi), 'auth', pSession->aRequest, (LobbyApiCallbackT)LobbySessionOnReply, pSession);
+            pSession->iRequest = LobbyApiRequest(SESSION_API(pSession->pApi), 'auth', pSession->aRequest, (LobbyApiCallbackT)LobbySessionOnReply, pSession);
             pSession->iStatus = 1;
         }
         else if (iState == 3)
         {
             TagFieldSetText(pSession->aRequest, 0x200, "TOS", pParam);
-            if (pSession->iInfo298 == 'tosa')
+            if (pSession->iLastError == 'tosa')
             {
-                pSession->hReq70 = LobbyApiRequest(SESSION_API(pSession->pApi), 'auth', pSession->aRequest, (LobbyApiCallbackT)LobbySessionOnReply, pSession);
+                pSession->iRequest = LobbyApiRequest(SESSION_API(pSession->pApi), 'auth', pSession->aRequest, (LobbyApiCallbackT)LobbySessionOnReply, pSession);
                 pSession->iStatus = 1;
             }
             else if (pSession->iDepth < 15)
@@ -455,7 +455,7 @@ int LobbySessionSend(LobbySessionT *pSession, int iState, const char *pParam, Lo
         {
             TagFieldSetText(pSession->aRequest, 0x200, "SPAM", pParam);
             TagFieldSetNumber(pSession->aRequest, 0x200, "SHARE", 1);
-            pSession->hReq70 = LobbyApiRequest(SESSION_API(pSession->pApi), 'auth', pSession->aRequest, (LobbyApiCallbackT)LobbySessionOnReply, pSession);
+            pSession->iRequest = LobbyApiRequest(SESSION_API(pSession->pApi), 'auth', pSession->aRequest, (LobbyApiCallbackT)LobbySessionOnReply, pSession);
             pSession->iStatus = 1;
         }
     }

@@ -55,14 +55,14 @@ static void *DeviceAttrSetEffectData(RwaObject *object, RwInt32 index, void *val
 static void *DeviceAttrSetVolume(RwaObject *object, RwInt32 index, void *value);
 static void *DeviceAttrSetListener(RwaObject *object, RwInt32 index, void *value);
 static void *DeviceAttrSetI3DL2(RwaObject *object, RwInt32 index, void *value);
-static void *DeviceAttrSetSoundList(RwaObject *object, RwInt32 index, void *value);
+static void *DeviceAttrSetVoices(RwaObject *object, RwInt32 index, void *value);
 static void *DeviceAttrGetOutputLevels(RwaObject *object, RwInt32 index, void *value);
 static void *DeviceAttrGetEffectData(RwaObject *object, RwInt32 index, void *value);
 static void *DeviceAttrGetVolume(RwaObject *object, RwInt32 index, void *value);
 static void *DeviceAttrGetListener(RwaObject *object, RwInt32 index, void *value);
 static void *DeviceAttrGetI3DL2(RwaObject *object, RwInt32 index, void *value);
 static void *DeviceAttrGetSpeakers(RwaObject *object, RwInt32 index, void *value);
-static void *DeviceAttrGetSoundList(RwaObject *object, RwInt32 index, void *value);
+static void *DeviceAttrGetFreeVoice(RwaObject *object, RwInt32 index, void *value);
 
 // GLOBAL: 0x003C36B0
 static RwaAttribute deviceSetTable[] = {
@@ -72,7 +72,7 @@ static RwaAttribute deviceSetTable[] = {
     RWAATTRIBUTEROW(rwaUUIDDeviceSetReverb, rwaUUIDTypePointer, DeviceAttrSetI3DL2),
     RWAATTRIBUTEROW(rwaUUIDDeviceSetSpeakers, rwaUUIDTypeInt32, RwaNop),
     RWAATTRIBUTEROW(rwaUUIDDeviceSet5, rwaUUIDTypePointer, RwaNop),
-    RWAATTRIBUTEROW(rwaUUIDDeviceSetSoundList, rwaUUIDTypePointer, DeviceAttrSetSoundList),
+    RWAATTRIBUTEROW(rwaUUIDDeviceSetVoices, rwaUUIDTypePointer, DeviceAttrSetVoices),
 };
 
 // GLOBAL: 0x003C3758
@@ -83,7 +83,7 @@ static RwaAttribute deviceGetTable[] = {
     RWAATTRIBUTEROW(rwaUUIDDeviceGetListener, rwaUUIDTypePointer, DeviceAttrGetListener),
     RWAATTRIBUTEROW(rwaUUIDDeviceGetReverb, rwaUUIDTypePointer, DeviceAttrGetI3DL2),
     RWAATTRIBUTEROW(rwaUUIDDeviceGetSpeakers, rwaUUIDTypeInt32, DeviceAttrGetSpeakers),
-    RWAATTRIBUTEROW(rwaUUIDDeviceGetSoundList, rwaUUIDTypePointer, DeviceAttrGetSoundList),
+    RWAATTRIBUTEROW(rwaUUIDDeviceGetFreeVoice, rwaUUIDTypePointer, DeviceAttrGetFreeVoice),
 };
 
 // GLOBAL: 0x0041CA10
@@ -307,18 +307,18 @@ static void *DeviceAttrGetSpeakers(RwaObject *object, RwInt32 index, void *value
 }
 
 // FUNCTION: 0x0020A3A0
-static void *DeviceAttrSetSoundList(RwaObject *object, RwInt32 index, void *value)
+static void *DeviceAttrSetVoices(RwaObject *object, RwInt32 index, void *value)
 {
-    _rwaSoundListSet(object, 0, value);
+    _rwaDeviceSetVoices(object, 0, value);
     return object;
 }
 
 // FUNCTION: 0x0020A3C0
-static void *DeviceAttrGetSoundList(RwaObject *object, RwInt32 index, void *value)
+static void *DeviceAttrGetFreeVoice(RwaObject *object, RwInt32 index, void *value)
 {
     void *sound;
 
-    _rwaSoundListGet(object, 0, &sound);
+    _rwaDeviceGetFreeVoice(object, 0, &sound);
     *(void **)value = sound;
     return object;
 }

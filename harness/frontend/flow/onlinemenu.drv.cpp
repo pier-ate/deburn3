@@ -90,18 +90,18 @@ void *volatile g_flow164Escape[] = { g_buddyClientStorage, &g_textBank };
 #include "common/utf8tables.h"
 static void *volatile g_bdEsc[8];
 // EA's non-LTCG buddy API (cdecl, pointer arguments escape).
-extern "C" void BuddyApiLogin(BuddyApiRefT *ref, const char *password, const char *locale)
+extern "C" void BuddyApiPresenceDiff(BuddyApiRefT *ref, const char *password, const char *locale)
 { g_bdEsc[2] = ref; g_bdEsc[3] = (void *)password; g_bdEsc[4] = (void *)locale; g_clob(); }
 extern "C" void BuddyApiPresence(BuddyApiRefT *ref, int state, int info, void *user, int flags)
 { g_bdEsc[2] = ref; g_bdEsc[5] = user; g_sink[14] = state + info + flags; g_clob(); }
-PIN_FUNC(BuddyApiLogin);
+PIN_FUNC(BuddyApiPresenceDiff);
 PIN_FUNC(BuddyApiPresence);
-// 0x1BDA40 CBuddyClient::SetLogin: user=EAX, this=ECX, password and locale on the stack (ret 8).
+// 0x1BDA40 CBuddyClient::SetStatusTexts: user=EAX, this=ECX, password and locale on the stack (ret 8).
 struct CPin164 { void Touch(); };
 void CPin164::Touch() { g_sink[15] = (int)this; g_clob(); }
 typedef void (CPin164::*PFN_Touch164)();
 PFN_Touch164 volatile g_pinTouch164 = &CPin164::Touch;
-void CBuddyClient::SetLogin(const char *user, const char *password, const char *locale)
+void CBuddyClient::SetStatusTexts(const char *user, const char *password, const char *locale)
 {
     CONV_STACK(password);
     CONV_STACK(locale);

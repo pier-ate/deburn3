@@ -31,10 +31,10 @@ int RankQueryGetFlags(RankQueryT *q, int entry, unsigned *flags)
 }
 PIN_FUNC(RankQueryGetFlags);
 // 0x21AD80: cdecl (q, a, b).
-int RankQueryFunc_21AD80(RankQueryT *q, int a, int b)
+int RankQueryGetSize(RankQueryT *q, int a, int b)
 {
     g_beSink[3] = (int)q + a + b;
     g_beClob();
     return g_beSink[4];
 }
-PIN_FUNC(RankQueryFunc_21AD80);
+PIN_FUNC(RankQueryGetSize);

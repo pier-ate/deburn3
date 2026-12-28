@@ -11,7 +11,7 @@ extern "C" {
 void DirtyMemFree(void *pMem);                              // 0x1B9050
 void *DirtyMemAlloc(int iSize);                             // 0x1B9070
 // LobbyApi* come from eaonline/lobbyapi.h; LobbyTrackerT::pApi is untyped
-void LobbyTrackerOnColumn(void *pApi, LobbyTrackerMsgT *pMsg, LobbyTrackerT *pView);     // 0x21BA90 (reply to the column request)
+void LobbyTrackerOnColumn(void *pApi, LobbyApiEventT *pMsg, LobbyTrackerT *pView);     // 0x21BA90 (reply to the column request)
 
 // gives each column its cells. A mistake of the original, it seems: they start 32 bytes apart, the size of one cell, but a
 // column has one for each row
@@ -33,9 +33,9 @@ void LobbyTrackerSetCells(LobbyTrackerT *pView, char *pBase)
 // the server's reply to a request for a view: the rows' names, descriptions and so on, no numbers yet. The memory is enough
 // for the rows and one column of cells. The switch must have its fifth value, with a body of its own (which value
 // the original had there is not known)
-void LobbyTrackerOnView(void *pApi, LobbyTrackerMsgT *pMsg, LobbyTrackerT *pView)
+void LobbyTrackerOnView(void *pApi, LobbyApiEventT *pMsg, LobbyTrackerT *pView)
 {
-    LobbyTrackerNameT *pCol;
+    LobbyTrackerRowT *pCol;
     const char *pNames;
     const char *pDescs;
     const char *pParams;
@@ -46,54 +46,54 @@ void LobbyTrackerOnView(void *pApi, LobbyTrackerMsgT *pMsg, LobbyTrackerT *pView
     int i;
 
     (void)pApi;
-    if (!(pView->iUnk08 & 1))
+    if (!(pView->iRequest & 1))
     {
         return;
     }
-    pView->iUnk08 ^= 1;
-    switch (pMsg->iCode)
+    pView->iRequest ^= 1;
+    switch (pMsg->iArg)
     {
     case 0:
         break;
     case 'time':
-        pView->iRowSize = -7;
+        pView->iStatus = -7;
         return;
     case 'uviw':
-        pView->iRowSize = -2;
+        pView->iStatus = -2;
         return;
     case 'over':
-        pView->iRowSize = -1;
+        pView->iStatus = -1;
         return;
     // The original has a fifth code below 'over' with the default's action: it roots the compare tree at 'over' and
     // leaves no compare of its own, so its spelling is lost ('busy' stands in, no effect either way).
     case 'busy':
-        pView->iRowSize = -1;
+        pView->iStatus = -1;
         return;
     default:
-        pView->iRowSize = -1;
+        pView->iStatus = -1;
         return;
     }
-    iCount = TagFieldGetNumber(TagFieldFind(pMsg->pText, "N"), 0);
+    iCount = TagFieldGetNumber(TagFieldFind((const char *)pMsg->pData, "N"), 0);
     iSize = iCount * 0x88;
-    if (pView->pNames != 0)
+    if (pView->pRows != 0)
     {
-        DirtyMemFree(pView->pNames);
+        DirtyMemFree(pView->pRows);
     }
-    pCol = (LobbyTrackerNameT *)DirtyMemAlloc(iSize);
+    pCol = (LobbyTrackerRowT *)DirtyMemAlloc(iSize);
     if (pCol == 0)
     {
-        pView->iRowSize = -1;
+        pView->iStatus = -1;
         return;
     }
-    pView->pNames = pCol;
+    pView->pRows = pCol;
     LobbyTrackerSetCells(pView, (char *)(pCol + iCount));
-    pNames = TagFieldFind(pMsg->pText, "NAMES");
-    pDescs = TagFieldFind(pMsg->pText, "DESCS");
-    pParams = TagFieldFind(pMsg->pText, "PARAMS");
-    pWidths = TagFieldFind(pMsg->pText, "WIDTHS");
+    pNames = TagFieldFind((const char *)pMsg->pData, "NAMES");
+    pDescs = TagFieldFind((const char *)pMsg->pData, "DESCS");
+    pParams = TagFieldFind((const char *)pMsg->pData, "PARAMS");
+    pWidths = TagFieldFind((const char *)pMsg->pData, "WIDTHS");
     for (i = 0; i != iCount; i++)
     {
-        pCol = &pView->pNames[i];
+        pCol = &pView->pRows[i];
         if (TagFieldGetListItem(pNames, pCol->aName, 0x30, "", i, ',') <= 0 || pCol->aName[0] == 0)
         {
             break;
@@ -114,12 +114,12 @@ void LobbyTrackerOnView(void *pApi, LobbyTrackerMsgT *pMsg, LobbyTrackerT *pView
         pCol->iWidth = atoi(aTmp);
     }
     pView->uRows = (unsigned short)i;
-    pView->iRowSize = 0;
+    pView->iStatus = 0;
     pView->uFlags |= 2;
 }
 
 // FUNCTION: 0x0021BA90 _LobbyTrackerOnColumn (the reply to LobbyTrackerSetColumn's 'sdta' request: one cell per row)
-void LobbyTrackerOnColumn(void *pApi, LobbyTrackerMsgT *pMsg, LobbyTrackerT *pView)
+void LobbyTrackerOnColumn(void *pApi, LobbyApiEventT *pMsg, LobbyTrackerT *pView)
 {
     LobbyTrackerColT *pCol;
     const char *pStats;
@@ -128,38 +128,38 @@ void LobbyTrackerOnColumn(void *pApi, LobbyTrackerMsgT *pMsg, LobbyTrackerT *pVi
     int i;
 
     (void)pApi;
-    if (!(pView->iUnk08 & 2))
+    if (!(pView->iRequest & 2))
     {
         return;
     }
-    pView->iUnk08 ^= 2;
-    switch (pMsg->iCode)
+    pView->iRequest ^= 2;
+    switch (pMsg->iArg)
     {
     case 0:
         break;
     case 'iper':
-        pView->iRowSize = -3;
+        pView->iStatus = -3;
         return;
     case 'time':
-        pView->iRowSize = -7;
+        pView->iStatus = -7;
         return;
     case 'over':
-        pView->iRowSize = -1;
+        pView->iStatus = -1;
         return;
     // as in LobbyTrackerOnView: a fifth code below 'iper' with the default's action roots the compare tree at 'iper'
     case 'busy':
-        pView->iRowSize = -1;
+        pView->iStatus = -1;
         return;
     default:
-        pView->iRowSize = -1;
+        pView->iStatus = -1;
         return;
     }
-    iCol = TagFieldGetNumber(TagFieldFind(pMsg->pText, "SLOT"), -1);
+    iCol = TagFieldGetNumber(TagFieldFind((const char *)pMsg->pData, "SLOT"), -1);
     if (iCol != pView->uCol)
     {
         return;
     }
-    pStats = TagFieldFind(pMsg->pText, "STATS");
+    pStats = TagFieldFind((const char *)pMsg->pData, "STATS");
     pCol = &pView->pCols[iCol];
     for (i = 0; i != pView->uRows; i++)
     {
@@ -169,8 +169,8 @@ void LobbyTrackerOnColumn(void *pApi, LobbyTrackerMsgT *pMsg, LobbyTrackerT *pVi
             break;
         }
     }
-    pCol->iWidth = 1;
-    pView->iRowSize = 0;
+    pCol->iLoaded = 1;
+    pView->iStatus = 0;
 }
 
 // FUNCTION: 0x0021BBA0 _LobbyTrackerCreate
@@ -188,11 +188,11 @@ LobbyTrackerT *LobbyTrackerCreate(void *pApi, unsigned int uCols)
     {
         pView->pApi = pApi;
         pView->uFlags = 0;
-        pView->iUnk08 = 0;
-        pView->iRowSize = 0;
+        pView->iRequest = 0;
+        pView->iStatus = 0;
         memset(pView->aView, 0, sizeof(pView->aView));
         pView->pCols = (LobbyTrackerColT *)(pView + 1);
-        pView->pNames = 0;
+        pView->pRows = 0;
         memset(pView->pCols, 0, uCols * sizeof(LobbyTrackerColT));
         pView->uRows = 0;
         pView->uCols = (unsigned short)uCols;
@@ -206,13 +206,13 @@ LobbyTrackerT *LobbyTrackerCreate(void *pApi, unsigned int uCols)
 // FUNCTION: 0x0021BC20 _LobbyTrackerReset
 void LobbyTrackerReset(LobbyTrackerT *pView)
 {
-    pView->iUnk08 = 0;
+    pView->iRequest = 0;
 }
 
 // FUNCTION: 0x0021BC30 _LobbyTrackerFree
 void LobbyTrackerFree(LobbyTrackerT *pView)
 {
-    DirtyMemFree(pView->pNames);
+    DirtyMemFree(pView->pRows);
     DirtyMemFree(pView);
 }
 
@@ -231,18 +231,18 @@ int LobbyTrackerSetView(LobbyTrackerT *pView, const char *pName)
         }
         pView->uFlags &= ~2;
     }
-    if (pView->iUnk08 == 1 && pView->iRowSize == 0)
+    if (pView->iRequest == 1 && pView->iStatus == 0)
     {
         return 0;
     }
-    if (pView->iUnk08 == 2)
+    if (pView->iRequest == 2)
     {
         return -6;
     }
     aRecord[0] = 0;
     TagFieldSetString(aRecord, 0x20, "VIEW", pName);
-    pView->iUnk08 = 1;
-    pView->iRowSize = 0;
+    pView->iRequest = 1;
+    pView->iStatus = 0;
     pView->uRows = 0;
     strncpy(pView->aView, pName, 11);
     memset(pView->pCols, 0, pView->uCols * sizeof(LobbyTrackerColT));
@@ -251,7 +251,7 @@ int LobbyTrackerSetView(LobbyTrackerT *pView, const char *pName)
 }
 
 // FUNCTION: 0x0021BD40 _LobbyTrackerSetColumn
-// asks for the numbers of the player pName ("" = the signed-in one) for column uCol ('sdta'). Errors: see iRowSize
+// asks for the numbers of the player pName ("" = the signed-in one) for column uCol ('sdta'). Errors: see iStatus
 int LobbyTrackerSetColumn(LobbyTrackerT *pView, unsigned int uCol, const char *pName)
 {
     char aRecord[0x40];
@@ -260,7 +260,7 @@ int LobbyTrackerSetColumn(LobbyTrackerT *pView, unsigned int uCol, const char *p
     {
         return -4;
     }
-    if (pView->iUnk08 & 2)
+    if (pView->iRequest & 2)
     {
         return -6;
     }
@@ -275,27 +275,27 @@ int LobbyTrackerSetColumn(LobbyTrackerT *pView, unsigned int uCol, const char *p
     }
     TagFieldSetString(aRecord, 0x40, "PERS", pName);
     TagFieldSetNumber(aRecord, 0x40, "SLOT", uCol);
-    pView->iRowSize = 0;
-    pView->iUnk08 = 2;
+    pView->iStatus = 0;
+    pView->iRequest = 2;
     pView->uCol = (unsigned short)uCol;
-    pView->pCols[uCol].iWidth = 0;
+    pView->pCols[uCol].iLoaded = 0;
     LobbyApiRequest((LobbyApiT *)pView->pApi, 'sdta', aRecord, (LobbyApiCallbackT)LobbyTrackerOnColumn, pView);
     return 0;
 }
 
-// no size: 1 = the column's numbers are here, 0 = not yet, < 0 = the error of the last request (iRowSize)
-// FUNCTION: 0x0021BE10 _LobbyTrackerGetRowSize
-int LobbyTrackerGetRowSize(LobbyTrackerT *pView, unsigned int uCol)
+// 1 = the column's numbers are here, 0 = not yet, < 0 = the error of the last request (iStatus)
+// FUNCTION: 0x0021BE10 _LobbyTrackerGetStatus
+int LobbyTrackerGetStatus(LobbyTrackerT *pView, unsigned int uCol)
 {
     if (uCol >= pView->uCols)
     {
         return -5;
     }
-    if (pView->iRowSize == 0)
+    if (pView->iStatus == 0)
     {
-        return pView->pCols[uCol].iWidth;
+        return pView->pCols[uCol].iLoaded;
     }
-    return pView->iRowSize;
+    return pView->iStatus;
 }
 
 // the text of a cell, also copied to pDst if given; 0 = not there
@@ -310,7 +310,7 @@ char *LobbyTrackerGetCell(LobbyTrackerT *pView, unsigned int uCol, unsigned int 
         return 0;
     }
     pCol = &pView->pCols[uCol];
-    if (pCol->iWidth == 0)
+    if (pCol->iLoaded == 0)
     {
         return 0;
     }
@@ -338,7 +338,7 @@ int LobbyTrackerGetRows(LobbyTrackerT *pView)
     {
         return 0;
     }
-    return pView->iRowSize;
+    return pView->iStatus;
 }
 
 }

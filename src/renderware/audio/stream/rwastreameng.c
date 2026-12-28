@@ -45,7 +45,7 @@ typedef struct EngineSourceParams {
     RwUInt32            kind;           /* +0x30 */
     const RwUUID       *uuid;           /* +0x34 */
     RwChar             *name;           /* +0x38 */
-    RwUInt32            minFree;        /* +0x3C */
+    RwUInt32            refillLevel;    /* +0x3C */
     RwUInt32            maxRead;        /* +0x40 */
     RwUInt32            memorySize;     /* +0x44 */
     void               *memory;         /* +0x48 */
@@ -84,7 +84,7 @@ typedef struct EngineConversion {
     RwaWaveFormatRange *to;             /* +0x04 */
 } EngineConversion;
 
-/* a node that is to be made. They form chains: from a wave source by way of converters to the stream source or the mixer. */
+/* a node that is to be made. They form chains: from a wave source by way of converters to the stream source or the fan-out. */
 typedef struct EngineGraphNode {
     RwaNode                *node;       /* +0x00, NULL = not made yet */
     RwaClass               *cls;        /* +0x04 */
@@ -113,8 +113,8 @@ static void EngineNodeCallBack(RwaObject *object, void *data)
     InterlockedDecrement((LONG *)&engine->pending);
 }
 
-/* From each wave source to the front, as far as the nodes belong to it alone. Returns the first that they share: the mixer, or the stream
-   source. Without a callback only that is looked for. */
+/* From each wave source to the front, as far as the nodes belong to it alone. Returns the first that they share: the fan-out, or the
+   stream source. Without a callback only that is looked for. */
 // FUNCTION: 0x00200200
 RwaNode *_rwaStreamEngineForAllVoiceNodes(RwaStreamEngine *engine, RwaNodeCallBackFn callBack, void *data)
 {
@@ -129,7 +129,7 @@ RwaNode *_rwaStreamEngineForAllVoiceNodes(RwaStreamEngine *engine, RwaNodeCallBa
             RwaNode  *source = (RwaNode *)node->node.output.object;
             RwaClass *cls = node->object.cls;
 
-            if ((RwaNode *)engine->source == node || RwaUUIDCompare(cls->id.uuid, &rwaUUIDMixerClass) == 0) {
+            if ((RwaNode *)engine->source == node || RwaUUIDCompare(cls->id.uuid, &rwaUUIDStreamFanOutClass) == 0) {
                 shared = node;
                 break;
             }
@@ -360,18 +360,18 @@ static void EngineSetPlayState(RwaStreamEngine *engine, const RwaStreamGraphInfo
     } while (node);
 }
 
-/* The stream's volume is really a factor for its sample rate (rwastream.h) */
+/* the stream's pitch: a factor for the sample rate of all its substreams */
 // FUNCTION: 0x00200680
-static void EngineSetVolume(RwaStreamEngine *engine, RwaStreamCommand *command)
+static void EngineSetPitch(RwaStreamEngine *engine, RwaStreamCommand *command)
 {
     RwLLLink     *link;
     RwaSubstream *substream;
 
-    engine->volume = command->volume;
+    engine->pitch = command->pitch;
     substream = engine->header->substreams;
     for (link = rwLinkListGetFirstLLLink(&engine->voices); link != rwLinkListGetTerminator(&engine->voices);
          link = rwLLLinkGetNext(link)) {
-        RwReal   rate = (RwReal)(substream++)->format->sampleRate * engine->volume;
+        RwReal   rate = (RwReal)(substream++)->format->sampleRate * engine->pitch;
         RwaNode *node = NodeFromLink(link);
 
         _rwaImplementationSetWord(&node->object, NodeGetImplementation(node), rwaWAVESOURCESETFREQUENCY, (RwUInt32)rate);
@@ -435,7 +435,7 @@ static RwBool EngineCreateSource(RwaStreamEngine *engine, RwaStreamFile *file)
             RwUInt32          i;
 
             for (i = 0; i < pins->numFormats; i++) {
-                if (RwaWaveFormatIsSame(pins->formats[i], file->format)) {
+                if (RwaWaveFormatIsInRange(pins->formats[i], file->format)) {
                     cls = candidate;
                     break;
                 }
@@ -480,7 +480,7 @@ static RwBool EngineCreateSource(RwaStreamEngine *engine, RwaStreamFile *file)
     } else {
         params->numBuffers2 = 0;
     }
-    params->minFree = 0;
+    params->refillLevel = 0;
     params->memory = file->memory;
     params->entries = file->entries;
     params->memory2 = NULL;
@@ -712,7 +712,7 @@ RwaStreamEngine *_rwaStreamEngineSetUp(RwaStreamEngine *engine, RwaStreamGraphIn
     engine->callBack.data = engine;
     engine->looped = FALSE;
     engine->playState = rwaNODEREQUESTSTOP;
-    engine->volume = 1.0f;
+    engine->pitch = 1.0f;
     engine->stage = rwaSTREAMSTAGEIDLE;
     engine->header = NULL;
     engine->source = NULL;
@@ -785,8 +785,8 @@ RwBool _rwaStreamEngineFindConverters(const RwaWaveFormat *from, const RwaWaveFo
             }
         } else {
             for (i = 0; i < pins->numFormats; i++) {
-                if (RwaWaveFormatIsSame(((EngineConversion **)pins->list.formats)[i]->from, from)) {
-                    if (RwaWaveFormatIsSame(((EngineConversion **)pins->list.formats)[i]->to, to)) {
+                if (RwaWaveFormatIsInRange(((EngineConversion **)pins->list.formats)[i]->from, from)) {
+                    if (RwaWaveFormatIsInRange(((EngineConversion **)pins->list.formats)[i]->to, to)) {
                         node = GraphNodeCreate(list, from, to, cls, interfaceDef, substream, NULL);
                         if (!node) {
                             return FALSE;
@@ -982,7 +982,7 @@ static RwaObject *EngineCreateVoice(RwaStreamEngine *engine, RwaWaveSourceParams
     return RwaObjectCreate(node->cls, engine->device, rwaOBJECTFLAG4, params, engine->allocFn, engine->memoryData);
 }
 
-/* Makes all nodes behind the stream source, when the header is there: plans them first as a list of EngineGraphNode (the mixer if there are
+/* Makes all nodes behind the stream source, when the header is there: plans them first as a list of EngineGraphNode (the fan-out if there are
    several substreams, a wave source for each, converters where they are needed), finds out what the voices can do with the sample rates, then
    creates and connects the nodes, one chain after the other from the front. */
 // FUNCTION: 0x00201500
@@ -1015,14 +1015,14 @@ RwBool _rwaStreamEngineBuildGraph(RwaStreamEngine *engine, RwaStreamGraphInfo *g
     /* where the substreams come from */
     if (graph->numSubstreams > 1) {
         RwaInterface *nodeInterface = RwaInterfaceFind(&rwaUUIDNodeInterface);
-        RwaClass     *mixerClass = RwaClassFindByUUID(NULL, &rwaUUIDMixerClass, NULL);
+        RwaClass     *fanOutClass = RwaClassFindByUUID(NULL, &rwaUUIDStreamFanOutClass, NULL);
 
         node = (EngineGraphNode *)RwaMalloc(sizeof(EngineGraphNode), rwaID_STREAM | 0x30000);
         if (!node) {
             return FALSE;
         }
         rwLinkListAddLLLink(&list, &node->link);
-        node->cls = mixerClass;
+        node->cls = fanOutClass;
         node->interfaceDef = nodeInterface;
         node->substream = (RwUInt32)-1;
         node->source = NULL;
@@ -1330,9 +1330,9 @@ RwBool _rwaStreamEngineDoCommand(RwaStreamEngine *engine, RwaStreamGraphInfo *gr
             EngineSeek(engine, graph, command);
             command->flags &= ~rwaSTREAMCOMMANDSEEK;
         }
-        if (command->flags & rwaSTREAMCOMMANDVOLUME) {
-            EngineSetVolume(engine, command);
-            command->flags &= ~rwaSTREAMCOMMANDVOLUME;
+        if (command->flags & rwaSTREAMCOMMANDPITCH) {
+            EngineSetPitch(engine, command);
+            command->flags &= ~rwaSTREAMCOMMANDPITCH;
         }
         if (command->flags & rwaSTREAMCOMMANDSUBSTREAMVOLUMES) {
             EngineSetSubstreamVolumes(engine, graph, command);
@@ -1367,7 +1367,7 @@ RwBool _rwaStreamEngineUpdate(RwaStreamEngine *engine)
                 _rwaFileRequestPoll(&file->request);
             }
             if (file->flags & rwaFILESTREAMFLAGPREPARED) {
-                _rwaFileStreamCallBack(NULL, 0, rwaFILESTATUSOK, rwaFILEEVENT5, file);
+                _rwaFileStreamCallBack(NULL, 0, rwaFILESTATUSOK, rwaFILEEVENTREAD, file);
             }
         }
         _rwaStreamEngineGetStatus(engine, &engine->graph, &engine->status);

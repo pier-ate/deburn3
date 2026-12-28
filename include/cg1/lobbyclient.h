@@ -14,7 +14,7 @@ extern "C" {
 RankQueryT *RankQueryCreate(LobbyApiRefT *lobby, int flags);                  // 0x21A500
 void RankQueryOpen(RankQueryT *query, const char *product, LobbyCallbackT callback, void *user); // 0x21A5D0
 int  RankQueryStatus(RankQueryT *query, int selector);                        // 0x21A6E0
-int  RankQuerySetRange(RankQueryT *query, int board, int first, int count);  // 0x21A770
+int  RankQuerySelectBoard(RankQueryT *query, int board, int first, int count);  // 0x21A770
 void RankQueryReset(RankQueryT *query, int clear);                            // 0x21A860
 int  RankQueryRequest(RankQueryT *query, int mode, int around, int count, const void *users,
                       int numUsers, LobbyCallbackT callback, void *user);     // 0x21A8B0
@@ -22,7 +22,7 @@ void RankQueryDestroy(RankQueryT *query);                                     //
 int  RankQueryCount(RankQueryT *query);                                       // 0x21AC60
 int  RankQueryGetFlags(RankQueryT *query, int entry, unsigned *flags);        // 0x21ABF0
 int  RankQueryGetField(RankQueryT *query, int column, int entry, char *buf, int size); // 0x21ACA0
-int  RankQueryFunc_21AD80(RankQueryT *query, int a, int b);                       // 0x21AD80 (called (q, 0, -0x5b))
+int  RankQueryGetSize(RankQueryT *query, int a, int b);                       // 0x21AD80 (called (q, 0, -0x5b))
 
 // Tagged "KEY=value" text records.
 int  TagFieldSetNumber(char *buf, int size, const char *tag, int value);      // 0x213630
@@ -37,7 +37,7 @@ int  LobbyApiRequest(LobbyApiRefT *lobby, int command, const char *record, Lobby
 // HTTP transfers (news and web text).
 struct ProtoHttpRefT;
 ProtoHttpRefT *ProtoHttpCreate(int bufSize);                                  // 0x219020
-int  ProtoHttpGet(ProtoHttpRefT *http, const char *url, int mode);            // 0x219570
+int  ProtoHttpRequest(ProtoHttpRefT *http, const char *url, int mode);            // 0x219570
 void ProtoHttpDestroy(ProtoHttpRefT *http);                                   // 0x2190B0
 void ProtoHttpUpdate(ProtoHttpRefT *http);                                    // 0x2190E0
 int  ProtoHttpStatus(ProtoHttpRefT *http, int selector);                      // 0x219930
@@ -92,7 +92,7 @@ struct SLobbyUser
     int      m_id;                         // +0x00
     int      m_flags;                      // +0x04
     char     m_name[0x10];                 // +0x08
-    char     m_persona[8];                 // +0x18
+    char     m_ping[8];                 // +0x18
     unsigned m_address;                    // +0x20
     int      m_rank;                         // +0x24 probably; shown under "RANK" (GetPlayerRank). EA's code calls it the room
     char     m_pad28[0x130 - 0x28];
@@ -459,8 +459,8 @@ extern "C" void *DirtyMemAlloc(int size);     // 0x1B9070
 
 extern "C" {
 void LobbyApiDestroySession(void *session);                     // 0x21B0A0
-void LobbyApiLogout(LobbyApiRefT *lobby, int flags);            // 0x216190
-void LobbyApiSetPlayInfo(struct LobbyApiRoomT *info, const char *record);       // 0x216810 (LobbyApiRoomDecode in src/eaonline/lobbyapi.cpp)
+void LobbyApiDisconnect(LobbyApiRefT *lobby, int flags);            // 0x216190
+void LobbyApiSetPlayInfo(struct LobbyApiGameT *info, const char *record);       // 0x216810 (LobbyApiGameDecode in src/eaonline/lobbyapi.cpp)
 void LobbyApiCancel(void *request);                             // 0x1B35F0 (the linker folded it into an equal getter, LobbyRequestGetId below)
 int  _stricmp(const char *a, const char *b);
 const char *TagFieldFind(const char *record, const char *tag);   // 0x2134B0 (also cg1/netconn.h)
@@ -477,7 +477,7 @@ int  LobbyListCount(void *list);                                // 0x21C230
 typedef int (*LobbyListFilterT)(void *ctx, void *list, const int *entry);
 void LobbyListSetFilter(void *list, int a, int b, LobbyListFilterT filter);   // 0x21C2A0
 void *LobbyListGet(void *list, int index);                      // 0x21C240 (0 when out of range)
-int  LobbyListAdvance(void *list, int advance);                 // 0x21C2D0 (bumps list+8 if `advance`; list+8 > 0)
+int  LobbyListChange(void *list, int advance);                 // 0x21C2D0 (bumps list+8 if `advance`; list+8 > 0)
 int  LobbyRequestGetId(void *request);                          // 0x1B35F0 (+0x18, the number of entries of a list; same address as LobbyApiCancel)
 // The server's last answer to the log in or to another request: the error code, and the text with the values it sent (+0x10).
 struct SSessionError { int m_w[5]; };                           // 0x14 bytes; +0x0C = error code
@@ -489,12 +489,12 @@ void LobbyApiUpdate(LobbyApiRefT *lobby);                       // 0x217360
 void *LobbySessionCreate(LobbyApiRefT *lobby, const char *name);   // 0x21B560
 int  LobbySessionGetResult(void *session, int id);               // 0x21B0D0 (0 = ok)
 void LobbySessionTransition(void *session, int kind, int flags, void *user);   // 0x21B7D0
-int  LobbyTrackerGetRowSize(void *op, int which);                          // 0x21BE10 (>0 done, <0 failed, 0 pending)
+int  LobbyTrackerGetStatus(void *op, int which);                          // 0x21BE10 (>0 done, <0 failed, 0 pending)
 }
 // Library sort/filter callbacks over entries with a tagged header (+8): 0x1BBB20, 0x1BC8E0.
 int LobbyRoomHasFlag8(void *ctx, void *list, const int *entry);
 int LobbyCompareEntries(void *ctx, void *list, const char *a, const char *b);
-extern struct LobbyApiRoomT g_lobbyPlayInfo;    // 0x49F550 the record of the game being played (eaonline/lobbyroom.h, 0x4E0 bytes)
+extern struct LobbyApiGameT g_lobbyPlayInfo;    // 0x49F550 the record of the game being played (eaonline/lobbyroom.h, 0x4E0 bytes)
 extern int  g_lobbyMsgCount;            // 0x49FA30
 extern char g_lobbyMessages[8][0x80];   // 0x49F148 (the queue: 8 texts, up to g_lobbyRecord 0x49F548)
 
@@ -512,7 +512,7 @@ void LobbyListClear(void *list);                                // 0x21C070
 LobbyApiRefT *LobbyApiCreate(char *tags, int a, int b);                  // 0x216E10 (tagged startup record; returns the lobby)
 void *LobbyApiSetHandler(LobbyApiRefT *lobby, int kind, LobbyCallbackT cb, void *user);   // 0x216290
 void LobbyListSetSort(void *list, int a, int b, int (*cmp)(void *, void *, const char *, const char *));   // 0x21C270
-void LobbyListSetMode(void *list, int mode);                    // 0x21C2F0
+void LobbyListDirty(void *list, int mode);                    // 0x21C2F0
 const char *LobbyGetMachineId();                                // 0x2157E0
 }
 

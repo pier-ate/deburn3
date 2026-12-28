@@ -10,7 +10,7 @@ int LobbyListTotal(void *pList);                                    // 0x1B35F0 
 void *LobbyListGet(void *pList, int iIndex);                        // 0x21C240
 void LobbyListDestroy(void *pList);                                 // 0x21C030
 void *LobbyListCreate(int iInitial, int iGrowA, int iGrowB);        // 0x21BFF0
-int LobbyListSetMode(void *pList, int bMode);                       // 0x21C2F0
+int LobbyListDirty(void *pList, int bMode);                       // 0x21C2F0
 // the buddy client's functions are declared in include/eaonline/buddyclient.h. BuddyApi's callbacks keep
 // their BuddyApi argument types and are cast to the client's callback types where they are registered.
 int TagFieldSetString(char *pRecord, int iLength, const char *pName, const char *pValue); // 0x213970
@@ -22,7 +22,7 @@ char *BuddyUtf8ToAnsi(char *pOut, int iSize, const char *pText, int iLen, int iA
 const char *TagFieldFind(const char *pRecord, const char *pName);   // 0x2134B0
 int TagFieldGetString(const char *pData, char *pBuf, int iLength, const char *pDefault); // 0x214040
 void LobbyListSetSort(void *pList, void *pSortA, int iSortB, void *pSort); // 0x21C270
-int LobbyListAdvance(void *pList, int bAdvance);                    // 0x21C2D0
+int LobbyListChange(void *pList, int bAdvance);                    // 0x21C2D0
 int LobbyListUpdate(void *pList);                                   // 0x21C310
 void *LobbyListRemoveAt(void *pList, int iIndex);                   // 0x21C190
 void *LobbyListAdd(void *pList, void *pData);                       // 0x21C0C0
@@ -190,8 +190,8 @@ int BuddyApiEventCode(int iCmd)
 }
 
 // The result of starting a request: 0 (started) is kept as -1, "it still runs".
-// FUNCTION: 0x00210E50 _BuddyApiSetUnk10
-void BuddyApiSetUnk10(BuddyApiT *pApi, int iValue)
+// FUNCTION: 0x00210E50 _BuddyApiSetLastOpState
+void BuddyApiSetLastOpState(BuddyApiT *pApi, int iValue)
 {
     if (iValue == 0)
     {
@@ -204,8 +204,8 @@ void BuddyApiSetUnk10(BuddyApiT *pApi, int iValue)
 }
 
 // event 5: the roster has changed
-// FUNCTION: 0x00210E70 _BuddyApiNotifyReady
-void BuddyApiNotifyReady(BuddyApiT *pApi)
+// FUNCTION: 0x00210E70 _BuddyApiSignalListChanged
+void BuddyApiSignalListChanged(BuddyApiT *pApi)
 {
     pApi->bRosterChanged = 1;
     if (pApi->pEventCb != 0)
@@ -317,7 +317,7 @@ BuddyEntryT *BuddyApiMakeEntry(BuddyApiT *pApi, BuddyRecT *pRec)
     pEntry = (BuddyEntryT *)pApi->pAlloc(sizeof(BuddyEntryT));
     memset(pEntry, 0, sizeof(BuddyEntryT));
     pList = LobbyListCreate(5, 5, 0);
-    LobbyListSetMode(pList, 1);
+    LobbyListDirty(pList, 1);
     pEntry->pMsgs = pList;
     pEntry->pOwner = pApi;
     pEntry->pRec = pRec;
@@ -400,13 +400,13 @@ void BuddyApiSetDebug(BuddyApiT *pApi, int iLevel, void *pCb)
 }
 
 // FUNCTION: 0x00211220 _BuddyApiSetProduct
-int BuddyApiSetProduct(BuddyApiT *pApi, const char *pTitle, int iSku, const char *pLocale)
+int BuddyApiSetProduct(BuddyApiT *pApi, const char *pTitle, int iSku, const char *pLanguages)
 {
     if (pApi == 0)
     {
         return -8;
     }
-    return BuddyClientSetProduct(pApi->pClient, pTitle, iSku, pLocale, 1, 1);
+    return BuddyClientSetProduct(pApi->pClient, pTitle, iSku, pLanguages, 1, 1);
 }
 
 // FUNCTION: 0x00211250 _BuddyApiSetStateCallback
@@ -518,8 +518,8 @@ int BuddyRosterState(BuddyEntryT *pEntry)
 }
 
 // 1 if his presence had a PROD field, which is this game's status text
-// FUNCTION: 0x002113D0 _BuddyRosterIsJoinable
-int BuddyRosterIsJoinable(BuddyEntryT *pEntry)
+// FUNCTION: 0x002113D0 _BuddyRosterIsSameProduct
+int BuddyRosterIsSameProduct(BuddyEntryT *pEntry)
 {
     return (pEntry->pRec->uFlags >> 13) & 1;
 }
@@ -535,18 +535,18 @@ void BuddyRosterStatusText(BuddyEntryT *pEntry, char *pOut)
     strncpy(pOut, pEntry->pRec->aStatus, 100);
 }
 
-// FUNCTION: 0x00211440 _BuddyRosterKind
+// FUNCTION: 0x00211440 _BuddyRosterIsNoReply
 // BUDDY_NO_REPLY: no message goes back to this user
-int BuddyRosterKind(BuddyEntryT *pEntry)
+int BuddyRosterIsNoReply(BuddyEntryT *pEntry)
 {
     return (pEntry->pRec->uFlags >> 25) & 1;
 }
 
 // the number of his presence (STAT EX), nothing about messages
-// FUNCTION: 0x00211460 _BuddyRosterHasMessage
-int BuddyRosterHasMessage(BuddyEntryT *pEntry)
+// FUNCTION: 0x00211460 _BuddyRosterPresence
+int BuddyRosterPresence(BuddyEntryT *pEntry)
 {
-    return pEntry->pRec->iMsg;
+    return pEntry->pRec->iPresence;
 }
 
 // FUNCTION: 0x00211470 _BuddyRosterGetMsg
@@ -591,9 +591,9 @@ void BuddyRosterFreeMsg(BuddyEntryT *pEntry, int iIndex)
     BuddyEntryDropMsg(pEntry, iIndex);
 }
 
-// frees the entry's queued messages: all of them (iMark 0) or only the read ones
-// FUNCTION: 0x00211500 _BuddyRosterSetMark
-void BuddyRosterSetMark(BuddyEntryT *pEntry, int iMark)
+// frees the entry's queued messages: all of them (bReadOnly 0) or only the read ones
+// FUNCTION: 0x00211500 _BuddyRosterFreeMsgs
+void BuddyRosterFreeMsgs(BuddyEntryT *pEntry, int bReadOnly)
 {
     int iIndex;
     BuddyMsgT *pMsg;
@@ -604,7 +604,7 @@ void BuddyRosterSetMark(BuddyEntryT *pEntry, int iMark)
         {
             void *pList = pEntry->pMsgs;
             pMsg = (BuddyMsgT *)LobbyListGet(pList, iIndex);
-            if (pMsg != 0 && (iMark == 0 || (pMsg->uFlags & 1) != 0))
+            if (pMsg != 0 && (bReadOnly == 0 || (pMsg->uFlags & 1) != 0))
             {
                 BuddyEntryDropMsg(pEntry, iIndex);
                 pEntry->pOwner->iMsgTotal--;
@@ -705,17 +705,17 @@ int BuddyApiUpdate(BuddyApiT *pApi)
     if (pApi->pRoster != 0)
     {
         LobbyListSetSort(pApi->pRoster, pApi, 0, pApi->pSort);
-        LobbyListAdvance(pApi->pRoster, 1);
+        LobbyListChange(pApi->pRoster, 1);
         LobbyListUpdate(pApi->pRoster);
     }
     return 0;
 }
 
-// no login: sets the status text pPass that others see, for the two-letter language pLocale (sent with the next presence)
-// FUNCTION: 0x002116D0 _BuddyApiLogin
-void BuddyApiLogin(BuddyApiT *pApi, const char *pPass, const char *pLocale)
+// sets the status text that others see, for the two-letter language pLanguage (sent with the next presence)
+// FUNCTION: 0x002116D0 _BuddyApiPresenceDiff
+void BuddyApiPresenceDiff(BuddyApiT *pApi, const char *pText, const char *pLanguage)
 {
-    BuddyClientLogin(pApi->pClient, pPass, pLocale);
+    BuddyClientPresDiff(pApi->pClient, pText, pLanguage);
 }
 
 // FUNCTION: 0x002116E0 _BuddyApiPresence
@@ -732,7 +732,7 @@ int BuddyApiPresence(BuddyApiT *pApi, int iState, int iPresence, int iArg, int i
     {
         return -4;
     }
-    BuddyClientSetUnk(pApi->pClient, (const char *)iArg);
+    BuddyClientPresSame(pApi->pClient, (const char *)iArg);
     if (iPresence != -1)
     {
         BuddyClientSetPresence(pApi->pClient, iPresence);
@@ -779,7 +779,7 @@ void BuddyRosterFree(BuddyEntryT *pEntry)
 {
     if (pEntry != 0)
     {
-        BuddyRosterSetMark(pEntry, 0);
+        BuddyRosterFreeMsgs(pEntry, 0);
         LobbyListDestroy(pEntry->pMsgs);
         pEntry->pMsgs = 0;
         pEntry->pOwner->pFree(pEntry);
@@ -812,7 +812,7 @@ void BuddyApiReset(BuddyApiT *pApi)
                     pEntry = pRec->pEntry;
                     if (pEntry != 0)
                     {
-                        BuddyRosterSetMark(pEntry, 0);
+                        BuddyRosterFreeMsgs(pEntry, 0);
                         LobbyListDestroy(pEntry->pMsgs);
                         pEntry->pMsgs = 0;
                         pEntry->pOwner->pFree(pEntry);
@@ -938,7 +938,7 @@ int BuddyApiRequest(BuddyApiT *pApi, const char *pName, int iFlags, BuddyApiCall
                 tMsg.pText = 0;
                 BuddyApiAddCb(pApi->pClient, &tMsg, pApi);
             }
-            BuddyApiNotifyReady(pApi);
+            BuddyApiSignalListChanged(pApi);
         }
     }
     return iResult;
@@ -1029,7 +1029,7 @@ void BuddyApiFindUser(BuddyApiT *pApi, const char *pName, BuddyApiCallbackT pCb,
     {
         BuddyClientFind(pApi->pClient, pName);
     }
-    iId = BuddyClientAdd(pApi->pClient, pName, (BuddyReqReplyT)BuddyApiAddCb, pApi, pApi->iRequestTimeout);
+    iId = BuddyClientFindUsers(pApi->pClient, pName, (BuddyReqReplyT)BuddyApiAddCb, pApi, pApi->iRequestTimeout);
     if (iId == 0)
     {
         pApi->iLastResult = -1;
@@ -1047,10 +1047,10 @@ int BuddyRosterIsTemp(BuddyEntryT *pEntry)
     return BuddyEntryIsTemp(pEntry);
 }
 
-// FUNCTION: 0x00211CD0 _BuddyRosterSend
+// FUNCTION: 0x00211CD0 _BuddyRosterJoinGame
 // joins a friend who plays another title (Xbox command 'N'; bit 12 = can be joined set, bit 13 = this title clear). 0x1BE680 calls it
 // after accepting his invite, and the game says "Insert %1 disc"
-int BuddyRosterSend(BuddyEntryT *pEntry, BuddyApiCallbackT pCb, void *pUser)
+int BuddyRosterJoinGame(BuddyEntryT *pEntry, BuddyApiCallbackT pCb, void *pUser)
 {
     BuddyApiT *pApi;
     int iResult;
@@ -1068,8 +1068,8 @@ int BuddyRosterSend(BuddyEntryT *pEntry, BuddyApiCallbackT pCb, void *pUser)
     {
         return -8;
     }
-    iResult = BuddyClientRosterSend(pApi->pClient, pEntry->pRec, (BuddyReqReplyT)BuddyApiAddCb, pApi, pApi->iRequestTimeout);
-    BuddyApiSetUnk10(pApi, iResult);
+    iResult = BuddyClientJoinGame(pApi->pClient, pEntry->pRec, (BuddyReqReplyT)BuddyApiAddCb, pApi, pApi->iRequestTimeout);
+    BuddyApiSetLastOpState(pApi, iResult);
     if (iResult == 0)
     {
         pApi->iDoneCode = 9;
@@ -1106,7 +1106,7 @@ int BuddyApiAskFriend(BuddyApiT *pApi, const char *pName, BuddyApiCallbackT pCb,
         BuddyClientFind(pApi->pClient, pName);
     }
     strncpy(tRec.aName, pName, 0x21);
-    iResult = BuddyClientBlockRec(pApi->pClient, &tRec, (BuddyReqReplyT)BuddyApiAddCb, pApi, pApi->iRequestTimeout);
+    iResult = BuddyClientBuddyInvite(pApi->pClient, &tRec, (BuddyReqReplyT)BuddyApiAddCb, pApi, pApi->iRequestTimeout);
     if (iResult == 0)
     {
         pApi->iLastResult = -1;
@@ -1129,7 +1129,7 @@ int BuddyApiAnswerFriend(BuddyApiT *pApi, const char *pName, int iAnswer, BuddyA
     {
         return -8;
     }
-    iResult = BuddyClientRequest(pApi->pClient, pInner, iAnswer, (BuddyReqReplyT)BuddyApiAddCb, pApi, pApi->iRequestTimeout);
+    iResult = BuddyClientRespondBuddy(pApi->pClient, pInner, iAnswer, (BuddyReqReplyT)BuddyApiAddCb, pApi, pApi->iRequestTimeout);
     if (iResult == 0)
     {
         pApi->iLastResult = -1;
@@ -1156,7 +1156,7 @@ int BuddyApiRespond(BuddyApiT *pApi, const char *pName, int iAnswer, BuddyApiCal
         pApi->uInviteTime = 0;
         pApi->aInviteName[0] = 0;
     }
-    iResult = BuddyClientInviteReply(pApi->pClient, pRec, iAnswer, (BuddyReqReplyT)BuddyApiAddCb, pApi, pApi->iRequestTimeout,
+    iResult = BuddyClientRespondGame(pApi->pClient, pRec, iAnswer, (BuddyReqReplyT)BuddyApiAddCb, pApi, pApi->iRequestTimeout,
                                      pApi->iInviteArg);
     if (iResult == 0)
     {
@@ -1197,7 +1197,7 @@ int BuddyApiInviteToGame(BuddyApiT *pApi, const char *pName, BuddyApiCallbackT p
     {
         return -8;
     }
-    iResult = BuddyClientAction(pApi->pClient, (BuddyRecT *)pRecName, (BuddyReqReplyT)BuddyApiAddCb, pApi, pApi->iRequestTimeout,
+    iResult = BuddyClientGameInvite(pApi->pClient, (BuddyRecT *)pRecName, (BuddyReqReplyT)BuddyApiAddCb, pApi, pApi->iRequestTimeout,
                                 pApi->iInviteArg);
     if (iResult == 0)
     {
@@ -1247,13 +1247,13 @@ int BuddyApiSendText(BuddyApiT *pApi, const char *pName, const char *pText, Budd
     TagFieldSetString(aRecord, sizeof(aRecord), "TYPE", "C");
     if (strchr(pName, '/') == 0)
     {
-        if (*BuddyClientGetBuf(pApi->pClient) == '/')
+        if (*BuddyClientResource(pApi->pClient) == '/')
         {
-            strcpy(aResource, BuddyClientGetBuf(pApi->pClient) + 1);
+            strcpy(aResource, BuddyClientResource(pApi->pClient) + 1);
         }
         else
         {
-            strcpy(aResource, BuddyClientGetBuf(pApi->pClient));
+            strcpy(aResource, BuddyClientResource(pApi->pClient));
         }
         pSlash = strchr(aResource, '/');
         if (pSlash != 0)
@@ -1303,9 +1303,9 @@ int BuddyApiSendText(BuddyApiT *pApi, const char *pName, const char *pText, Budd
     return iResult;
 }
 
-// FUNCTION: 0x00212320 _BuddyApiProbeLimit
+// FUNCTION: 0x00212320 _BuddyApiRemoveFirstTemp
 // makes room for one more: removes the first user that is only in the roster; -5 if there is none
-int BuddyApiProbeLimit(BuddyApiT *pApi)
+int BuddyApiRemoveFirstTemp(BuddyApiT *pApi)
 {
     int iIndex = 0;
     int iCount;
@@ -1342,7 +1342,7 @@ int BuddyApiCanRequest(BuddyApiT *pApi, int iFlags)
 {
     if (iFlags == BUDDY_TEMP)
     {
-        if (BuddyApiCountFlag(pApi, iFlags) >= pApi->iMaxTemp && BuddyApiProbeLimit(pApi) != 0)
+        if (BuddyApiCountFlag(pApi, iFlags) >= pApi->iMaxTemp && BuddyApiRemoveFirstTemp(pApi) != 0)
         {
             return 0;
         }
@@ -1419,9 +1419,9 @@ int BuddyApiDropOldest(BuddyApiT *pApi, int bTempOnly, int bReadOnly)
     return iResult;
 }
 
-// FUNCTION: 0x002125A0 _BuddyApiProbeAll
+// FUNCTION: 0x002125A0 _BuddyApiJettisonOldMsg
 // frees one queued message: the oldest read one of a user that is no friend, else his oldest, else the same of any user
-int BuddyApiProbeAll(BuddyApiT *pApi)
+int BuddyApiJettisonOldMsg(BuddyApiT *pApi)
 {
     int iRet = BuddyApiDropOldest(pApi, 1, 1);
 
@@ -1519,7 +1519,7 @@ int BuddyApiRequestEx(BuddyApiT *pApi, const char *pName, int iFlags, int iMarks
         tMsg.iCode = 0;
         tMsg.pText = 0;
         BuddyApiAddCb(pApi->pClient, &tMsg, pApi);
-        BuddyApiNotifyReady(pApi);
+        BuddyApiSignalListChanged(pApi);
     }
     return 0;
 }
@@ -1562,7 +1562,7 @@ void BuddyApiRosterEventCb(void *pClient, BuddyRecT *pRec, int iKind, int iWhat,
         pApi->uInviteTime = 0;
         if (iWhat == BUDDY_GAME_REJECTED)
         {
-            BuddyClientInviteReply(pApi->pClient, pEntry->pRec, 2, 0, 0, 0, pApi->iInviteArg);
+            BuddyClientRespondGame(pApi->pClient, pEntry->pRec, 2, 0, 0, 0, pApi->iInviteArg);
         }
     }
     if (pApi->pRosterCb != 0)
@@ -1615,7 +1615,7 @@ void BuddyApiFlush(BuddyApiT *pApi)
                     pApi->pEventCb(pApi, 5, 0, pApi->pEventUser);
                 }
             }
-            BuddyApiNotifyReady(pApi);
+            BuddyApiSignalListChanged(pApi);
         }
     }
     if (pApi->iDoneCode != 0)
@@ -1774,7 +1774,7 @@ void BuddyApiConnectCb(void *pClient, BuddyMsgT *pMsg, BuddyApiT *pApi)
     }
 }
 
-// 1 if another message may be queued: at the limit, BuddyApiProbeAll has to free one first (inlined in 0x212C60:
+// 1 if another message may be queued: at the limit, BuddyApiJettisonOldMsg has to free one first (inlined in 0x212C60:
 // the two-return inline leaves `!ProbeAll()` in a stack home)
 static __inline int BuddyApiMsgRoom(BuddyApiT *pApi)
 {
@@ -1782,7 +1782,7 @@ static __inline int BuddyApiMsgRoom(BuddyApiT *pApi)
 
     if (pApi->iMsgTotal >= pApi->iMsgLimit)
     {
-        iRoom = (BuddyApiProbeAll(pApi) == 0);
+        iRoom = (BuddyApiJettisonOldMsg(pApi) == 0);
     }
     return iRoom;
 }
@@ -1827,7 +1827,7 @@ void BuddyApiChatDispatch(BuddyApiT *pApi, const char *pUser, BuddyMsgT *pMsg)
     if (iNoReply == 1)
     {
         pEntry->pRec->uFlags |= BUDDY_NO_REPLY;
-        BuddyApiNotifyReady(pApi);
+        BuddyApiSignalListChanged(pApi);
     }
     if (pApi->pMsgCb != 0)
     {
@@ -1870,10 +1870,10 @@ BuddyApiT *BuddyApiInit(BuddyApiT *pApi, const char *pProduct, const char *pVers
     else
     {
         pList = LobbyListCreate(5, 5, 0);
-        LobbyListSetMode(pList, 1);
+        LobbyListDirty(pList, 1);
         pApi->pWaiting = pList;
-        BuddyClientSet8D0(pApi->pClient, (BuddyClientEventT)BuddyApiHandleMsg, pApi);
-        BuddyClientSet8E8(pApi->pClient, (BuddyClientChangeT)BuddyApiRosterEventCb, pApi);
+        BuddyClientSetMsgCallback(pApi->pClient, (BuddyClientEventT)BuddyApiHandleMsg, pApi);
+        BuddyClientSetChangeCallback(pApi->pClient, (BuddyClientChangeT)BuddyApiRosterEventCb, pApi);
         pApi->iMaxFriends = 100;
         pApi->iMsgLimit = 100;
         pApi->iConnectTimeout = 60;
@@ -1882,7 +1882,7 @@ BuddyApiT *BuddyApiInit(BuddyApiT *pApi, const char *pProduct, const char *pVers
         pApi->iTextMax = 200;
         pApi->iMaxMuted = 55;
         BuddyClientSetProduct(pApi->pClient, "unknown", -1, "en", 1, 1);
-        BuddyClientResetLogin(pApi->pClient);
+        BuddyClientPresInit(pApi->pClient);
     }
     return pApi;
 }

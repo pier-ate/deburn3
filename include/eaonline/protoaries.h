@@ -27,7 +27,7 @@ typedef struct ProtoAriesT
     int iLocalPort;                 // +0x18 'lprt'
     char acName[0x40];              // +0x1C host name (0x3F chars + NUL at +0x5B)
     int iState;                     // +0x5C 'stat': 0 new, 1 waits for a caller, 2 connecting, 3 connected, 4 not connected
-    int iUnk60;                     // +0x60 tick at which connecting is started again (30 seconds), 0 = now
+    int iRetryTick;                 // +0x60 tick at which connecting is started again (30 seconds), 0 = now
     int iBufLen;                    // +0x64 bytes queued in the send buffer
     int iBufPos;                    // +0x68 bytes already handed to the socket
     int iBufCap;                    // +0x6C send buffer capacity
@@ -36,9 +36,9 @@ typedef struct ProtoAriesT
     int iRecvGot;                   // +0x78 bytes of it received
     unsigned char *pRecv;           // +0x7C received packet (malloc)
     unsigned char aHead[0x0C];      // +0x80 the 12-byte header of the packet being received
-    short sSecure;                  // +0x8C 'secu': connect with SSL (set by ProtoAriesControl(1))
-    short sCertSet;                 // +0x8E 1 = aCert is set
-    char aCert[0x54];               // +0x90 no certificate: the key and the ticket for the packet security (EaSecretT)
+    short sSecure;                  // +0x8C 'secu': connect with SSL (set by ProtoAriesSecure(1))
+    short sKeySet;                  // +0x8E 1 = aKey is set
+    char aKey[0x54];                // +0x90 the key and the ticket for the packet security (EaSecretT)
     char aCrypt[0x2F0 - 0xE4];      // +0xE4 the packet security (EaSecT)
 } ProtoAriesT;                      // 0x2F0 bytes
 
@@ -46,8 +46,8 @@ ProtoAriesT *ProtoAriesCreate(int iBufSize);                                    
 void ProtoAriesDestroy(ProtoAriesT *pAries);                                                // 0x221470
 int  ProtoAriesStatus(ProtoAriesT *pAries, int iSelect);                                    // 0x2214B0
 int  ProtoAriesDisconnect(ProtoAriesT *pAries);                                             // 0x221570
-void ProtoAriesControl(ProtoAriesT *pAries, int iSelect);                                   // 0x2215B0
-void ProtoAriesSetCert(ProtoAriesT *pAries, const void *pCert, int iSize);                  // 0x2215D0
+void ProtoAriesSecure(ProtoAriesT *pAries, int iSelect);                                   // 0x2215B0
+void ProtoAriesSetKey(ProtoAriesT *pAries, const void *pKey, int iSize);                    // 0x2215D0
 void ProtoAriesUpdate(ProtoAriesT *pAries);                                                 // 0x221630
 int  ProtoAriesSend(ProtoAriesT *pAries, int iKind, int iType, const void *pData, int iSize); // 0x221B40
 int  ProtoAriesPeek(ProtoAriesT *pAries, unsigned int *pKind, unsigned int *pType, char **ppData); // 0x221C60

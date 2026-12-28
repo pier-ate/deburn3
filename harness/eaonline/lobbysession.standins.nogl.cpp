@@ -118,7 +118,7 @@ unsigned int SocketInTextGetAddr(const char *pText)
     return g_eaSink;
 }
 
-int BuddyXboxControl(int iTag, int iA, int iB, int iC)
+int SocketControl(int iTag, int iA, int iB, int iC)
 {
     g_eaSink += iTag + iA + iB + iC + 20;
     return g_eaSink;

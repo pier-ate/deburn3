@@ -198,7 +198,7 @@ void _rwaWaveFormatFromRange(const RwaWaveFormatRange *range, RwaWaveFormat *for
 }
 
 // FUNCTION: 0x001FA070
-RwBool RwaWaveFormatIsSame(const RwaWaveFormatRange *range, const RwaWaveFormat *format)
+RwBool RwaWaveFormatIsInRange(const RwaWaveFormatRange *range, const RwaWaveFormat *format)
 {
     if (format->numChannels == range->numChannels && format->bitDepth == range->bitDepth
         && format->sampleRate >= range->minSampleRate && format->sampleRate <= range->maxSampleRate
@@ -247,7 +247,7 @@ RwBool RwaWaveClassSupportsFormat(const RwaWaveClass *waveClass, const RwaWaveFo
     if (num != 0) {
         formats = waveClass->formats;
         for (i = 0; i < num; i++) {
-            if (RwaWaveFormatIsSame(formats[i], format)) {
+            if (RwaWaveFormatIsInRange(formats[i], format)) {
                 supported = TRUE;
                 break;
             }

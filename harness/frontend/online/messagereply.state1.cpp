@@ -130,9 +130,9 @@ bool CB3BuddyReadMailComponent::Prepare(const char *a, const char *b, const char
 }
 // 0x211440 (EA buddy library, non-LTCG cdecl).
 extern "C" {
-int BuddyRosterKind(BuddyRosterT *e) { g_s1Esc = e; g_s1Clob(); return g_s1Sink[35]; }
+int BuddyRosterIsNoReply(BuddyRosterT *e) { g_s1Esc = e; g_s1Clob(); return g_s1Sink[35]; }
 }
-PIN_FUNC(BuddyRosterKind);
+PIN_FUNC(BuddyRosterIsNoReply);
 // 0x63670 CFeFade::Reset: this=EAX, calls out (the game's g_feFade is escaped by the driver).
 void CFeFade::Reset() { char *d = (char *)this; d[0] = 0; d[1] = 0; g_s1Clob(); }
 bool CPad::IsComboHeld() { g_s1Clob(); return g_s1Sink[36] != 0; }

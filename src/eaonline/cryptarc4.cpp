@@ -12,7 +12,7 @@ static const unsigned int g_auArc4Crc[256] =
 };
 
 // the initialisers must stay: with them the zero data stand in this order in memory
-CryptArc4T g_Arc4Test = { 0 };  // 0x41D000 (the random bytes of CryptArc4Text)
+CryptArc4T g_Arc4Random = { 0 };  // 0x41D000 (the random bytes of CryptArc4Text)
 int g_iArc4Init = 0;            // 0x41D108
 
 #define ARC4_CRC(uCrc, uByte) (((uCrc) >> 8) ^ g_auArc4Crc[((uCrc) & 0xFF) ^ (uByte)])
@@ -29,7 +29,7 @@ void CryptArc4Init(CryptArc4T *pState, const unsigned char *pKey, int iKeyLen, i
     if (g_iArc4Init == 0)
     {
         g_iArc4Init = 1;
-        CryptArc4Init(&g_Arc4Test, (const unsigned char *)"hello world", -1, 10);
+        CryptArc4Init(&g_Arc4Random, (const unsigned char *)"hello world", -1, 10);
     }
     if (iIter < 0)
     {
@@ -106,14 +106,14 @@ int CryptArc4Text(char *pOut, int iLen, const char *pSeed, const unsigned char *
 
     ucKey = 0;
     CryptArc4Init(&local, pKey, iKeyLen, iIter);
-    CryptArc4Init(&g_Arc4Test, pKey, iKeyLen, -iIter);
-    CryptArc4Init(&g_Arc4Test, (const unsigned char *)"ru paranoid?", -1, -1);
+    CryptArc4Init(&g_Arc4Random, pKey, iKeyLen, -iIter);
+    CryptArc4Init(&g_Arc4Random, (const unsigned char *)"ru paranoid?", -1, -1);
     while (iLen > 1)
     {
         if (pSeed == 0)
         {
             // the random byte must be drawn into the character itself
-            CryptArc4Apply(&g_Arc4Test, &ucChar, 1);
+            CryptArc4Apply(&g_Arc4Random, &ucChar, 1);
             ucChar = (unsigned char)((ucChar & 0x3F) + 0x20);
         }
         else

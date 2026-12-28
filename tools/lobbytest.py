@@ -435,7 +435,7 @@ class Player:
         self.until("skey reply", lambda: any(k == "skey" for k, _, _ in self.inbox))
         typ, conf = self.reply("news")
         if typ != fourcc("new7"):
-            raise ProtocolError("news reply typed %s, LobbyApiOnConnect wants 'new7'" % fourcc_text(typ))
+            raise ProtocolError("news reply typed %s, LobbyApiConfigCb wants 'new7'" % fourcc_text(typ))
         self.conf = conf
         self.request("sele", "MYGAME=1 GAMES=1 ROOMS=1 USERS=1 MESGS=1 STATS=1 RANKS=0")
         gtag = gtag or self.name

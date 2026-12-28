@@ -116,9 +116,9 @@ float acosf(float x);
 #define HEARTWOPI        6.28318548f
 
 /* what the listener hears of a sound at that place: Doppler factor, volume by distance, direction. For the direction the height of the sound
-   does not count: the y of `at` stands in for it. numSpeakers is the device's rwaSPEAKERS*; 2 (mono) and 3 (headphones) change heard->right. */
+   does not count: the y of `at` stands in for it. speakers is the device's rwaSPEAKERS*; 2 (mono) and 3 (headphones) change heard->right. */
 // FUNCTION: 0x001F7BC0
-void _rwaPhysListenerHear(RwaPhysListener *listener, RwaSoundPlace *place, RwaSoundHeard *heard, RwUInt32 numSpeakers, RwUInt32 what)
+void _rwaPhysListenerHear(RwaPhysListener *listener, RwaSoundPlace *place, RwaSoundHeard *heard, RwUInt32 speakers, RwUInt32 what)
 {
     RwV3d  direction;
     RwReal distance, value;     /* one variable for two purposes, or its place in the frame is another */
@@ -192,7 +192,7 @@ void _rwaPhysListenerHear(RwaPhysListener *listener, RwaSoundPlace *place, RwaSo
             heard->angle = HEARTWOPI - heard->angle;
         }
 
-        switch (numSpeakers) {
+        switch (speakers) {
         case 2:
             heard->right = (heard->right - 0.5f) * 0.0f + 0.5f;
             break;

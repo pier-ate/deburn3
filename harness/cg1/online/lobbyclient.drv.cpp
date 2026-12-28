@@ -22,8 +22,8 @@ int  LobbyApiRequest(LobbyApiRefT *lobby, int command, const char *record, Lobby
 const char *TagFieldFind(const char *record, const char *tag) { g_lib(13); return record + *tag; }
 int  TagFieldGetNumber(const char *field, int defval) { g_lib(14); return *field + defval; }
 void LobbyApiDestroySession(void *session) { g_lib((int)session + 15); }
-void LobbyApiLogout(LobbyApiRefT *lobby, int flags) { g_lib((int)lobby + flags); }
-void LobbyApiSetPlayInfo(LobbyApiRoomT *info, const char *record) { g_lib(16); *(char *)info = *record; }
+void LobbyApiDisconnect(LobbyApiRefT *lobby, int flags) { g_lib((int)lobby + flags); }
+void LobbyApiSetPlayInfo(LobbyApiGameT *info, const char *record) { g_lib(16); *(char *)info = *record; }
 void LobbyApiCancel(void *request) { ESC(*(int *)((char *)request + 0x18)); }   // 0x1B35F0 is a leaf getter
 int  _stricmp(const char *a, const char *b) { g_lib(18); return *a - *b; }
 int  NetConnStatus(int selector, void *buf, int size) { g_lib(selector); return size + (int)buf; }
@@ -41,7 +41,7 @@ int  sprintf(char *buf, const char *fmt, ...) { ESC(buf); ESC(fmt); g_lib(40); b
 void LobbySessionGetInfo(void *session, SSessionError *out) { ESC(session); ESC(out); g_lib(41); out->m_w[3] = 7; }
 int  LobbySessionGetState(void *session) { ESC(session); g_lib(42); return (int)g_escape; }
 int  LobbySessionSend(void *session, int id, const char *record, LobbySessionCallbackT cb, void *user) { ESC(record); ESC(user); g_lib(id + (int)cb); return (int)session; }
-int  LobbyListAdvance(void *list, int advance) { ESC(list); g_lib(advance + 43); return (int)g_escape; }
+int  LobbyListChange(void *list, int advance) { ESC(list); g_lib(advance + 43); return (int)g_escape; }
 int  LobbyRequestGetId(void *request) { ESC(request); g_lib(44); return (int)g_escape; }
 int  TagFieldSetFlags(char *buf, int size, const char *tag, unsigned value) { g_lib(50); buf[size] = *tag; return value; }
 void LobbyListSetFilter(void *list, int a, int b, LobbyListFilterT filter) { ESC(list); g_lib(a + b + (int)filter); }
@@ -61,9 +61,9 @@ void LobbyListClear(void *list) { ESC(list); g_lib(84); }
 LobbyApiRefT *LobbyApiCreate(char *tags, int a, int b) { ESC(tags); g_lib(a + b + 90); return (LobbyApiRefT *)g_escape; }
 void *LobbyApiSetHandler(LobbyApiRefT *lobby, int kind, LobbyCallbackT cb, void *user) { ESC(lobby); ESC(user); g_lib(kind + (int)cb); return (void *)g_escape; }
 void LobbyListSetSort(void *list, int a, int b, int (*cmp)(void *, void *, const char *, const char *)) { ESC(list); g_lib(a + b + (int)cmp); }
-void LobbyListSetMode(void *list, int mode) { ESC(list); g_lib(mode + 91); }
+void LobbyListDirty(void *list, int mode) { ESC(list); g_lib(mode + 91); }
 const char *LobbyGetMachineId() { g_lib(92); return (const char *)g_escape; }
-int  LobbyTrackerGetRowSize(void *op, int which) { ESC(op); g_lib(which + 73); return (int)g_escape; }
+int  LobbyTrackerGetStatus(void *op, int which) { ESC(op); g_lib(which + 73); return (int)g_escape; }
 }
 const char *SocketInAddrGetText(unsigned a) { g_lib(6); return (const char *)a + g_libSink; }
 PIN_FUNC(SocketInAddrGetText);
@@ -88,7 +88,7 @@ PIN_FUNC(LobbyApiUpdate);
 PIN_FUNC(LobbySessionCreate);
 PIN_FUNC(LobbySessionGetResult);
 PIN_FUNC(LobbySessionTransition);
-PIN_FUNC(LobbyTrackerGetRowSize);
+PIN_FUNC(LobbyTrackerGetStatus);
 PIN_FUNC(LobbyTrackerCreate);
 PIN_FUNC(LobbyTrackerGetRows);
 PIN_FUNC(LobbyTrackerReset);
@@ -98,7 +98,7 @@ PIN_FUNC(LobbyListClear);
 PIN_FUNC(LobbyApiCreate);
 PIN_FUNC(LobbyApiSetHandler);
 PIN_FUNC(LobbyListSetSort);
-PIN_FUNC(LobbyListSetMode);
+PIN_FUNC(LobbyListDirty);
 PIN_FUNC(LobbyGetMachineId);
 PIN_FUNC(LobbyLoginCallback);
 PIN_FUNC(LobbyOptsCallback);
@@ -108,7 +108,7 @@ PIN_FUNC(LobbyApiRequest);
 PIN_FUNC(TagFieldFind);
 PIN_FUNC(TagFieldGetNumber);
 PIN_FUNC(LobbyApiDestroySession);
-PIN_FUNC(LobbyApiLogout);
+PIN_FUNC(LobbyApiDisconnect);
 PIN_FUNC(LobbyApiSetPlayInfo);
 PIN_FUNC(LobbyApiCancel);
 PIN_FUNC(_stricmp);
@@ -118,7 +118,7 @@ PIN_FUNC(sprintf);
 PIN_FUNC(LobbySessionGetInfo);
 PIN_FUNC(LobbySessionGetState);
 PIN_FUNC(LobbySessionSend);
-PIN_FUNC(LobbyListAdvance);
+PIN_FUNC(LobbyListChange);
 PIN_FUNC(LobbyRequestGetId);
 PIN_FUNC(LobbyIdentCallback);
 PIN_FUNC(LobbyNewCallback);
@@ -352,7 +352,7 @@ BuddyRosterT *BuddyApiFind(BuddyApiRefT *r, const char *name) { g_lib((int)r + (
 const char *BuddyRosterName(BuddyRosterT *e) { g_lib((int)e + 11); return (const char *)g_escape; }
 int  BuddyRosterState(BuddyRosterT *e) { g_lib((int)e + 12); return (int)g_escape; }
 int  BuddyRosterIsMuted(BuddyRosterT *e) { g_lib((int)e + 13); return (int)g_escape + 1; }
-void BuddyApiLogin(BuddyApiRefT *r, const char *pw, const char *l) { ESC(pw); ESC(l); g_lib((int)r + 14); }
+void BuddyApiPresenceDiff(BuddyApiRefT *r, const char *pw, const char *l) { ESC(pw); ESC(l); g_lib((int)r + 14); }
 void BuddyApiPresence(BuddyApiRefT *r, int s, int i, void *u, int f) { ESC(u); g_lib((int)r + s + i + f); }
 PIN_FUNC(BuddyApiCreate);
 PIN_FUNC(BuddyApiSetDebug);
@@ -371,7 +371,7 @@ PIN_FUNC(BuddyApiFind);
 PIN_FUNC(BuddyRosterName);
 PIN_FUNC(BuddyRosterState);
 PIN_FUNC(BuddyRosterIsMuted);
-PIN_FUNC(BuddyApiLogin);
+PIN_FUNC(BuddyApiPresenceDiff);
 PIN_FUNC(BuddyApiPresence);
 int BuddyCompareEntries(BuddyApiRefT *, void *, const char *a, const char *b) { ASM_OPAQUE(); return (int)a - (int)b; }
 
@@ -402,7 +402,7 @@ bool  g_flag;
 extern "C" __declspec(dllexport) void HarnessEntry_online_007(int which, const char *a, const char *b, char c)
 {
     switch (which) {
-    case 0: g_buddy.SetLogin(a, b, g_buddyLocales[c]); break;          // 0x6D93A
+    case 0: g_buddy.SetStatusTexts(a, b, g_buddyLocales[c]); break;          // 0x6D93A
     case 1: g_buddy.Create(a, b, g_buddyLocales[c], c); break;          // 0x96477
     case 2: g_buddy.Destroy(); break;                                   // 0xFE609
     case 3: g_result = g_buddy.Connect(g_account, "", (int)a, c); break; // 0x923AA

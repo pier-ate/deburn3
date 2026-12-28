@@ -4,7 +4,7 @@
  * Written from the game's code; no source of this file is known. Every name in it is a guess after what the code does.
  *
  * The object (stream/rwastream.c) only posts commands, under the semaphore 0x76411C. The engine (stream/rwastreameng.c), a member of the
- * object at 0xEC, carries them out at the end of each frame with a graph of nodes (rwanode.h): stream source -> (mixer, if there are
+ * object at 0xEC, carries them out at the end of each frame with a graph of nodes (rwanode.h): stream source -> (fan-out, if there are
  * several substreams) -> (a converter, if the voices cannot play the format) -> a wave source for each substream. The stream source's
  * file (stream/rwafilestream.c) is read in the background. port/rw/audio/rwastream.cpp describes the .rws file.
  *
@@ -45,7 +45,7 @@ typedef struct RwaSubstream {
     RwUInt16       interleave;          /* +0x1C, how many such pieces of a channel are in a buffer */
     RwUInt16       pad1E;               /* +0x1E */
     RwUInt32       bufferSize;          /* +0x20, bytes of all channels */
-    RwUInt32       bufferOffset;        /* +0x24, of its part in a buffer of the stream source; R stream/rwamixer.c */
+    RwUInt32       bufferOffset;        /* +0x24, of its part in a buffer of the stream source; R stream/rwastreamfanout.c */
 } RwaSubstream;                         /* 0x28 */
 
 typedef struct RwaStreamHeader {
@@ -168,8 +168,8 @@ typedef struct RwaFileStreamParams {
     };                                  /* +0x1C, the same by its name */
     union {
         RwUInt32            pad20;
-        RwUInt32            minFree;
-    };                                  /* +0x20, in spite of its name: more are read when no more than this many buffers are in use,
+        RwUInt32            refillLevel;
+    };                                  /* +0x20, more are read when no more than this many buffers are in use,
                                            0 = half of them */
     union {
         RwUInt32            pad24;
@@ -236,7 +236,7 @@ typedef struct RwaFileStream {
     RwUInt32              lastStart;    /* +0x104, start, as the buffers asked for so far have it */
     RwUInt32              start;        /* +0x108, where in the first buffer the wanted data begins */
     RwUInt32              buffersLeft;  /* +0x10C, not yet asked for, of the segment */
-    RwUInt32              cuesLeft;     /* +0x110 (0x16C of the stream source), buffers of the segment, not cues, that are not yet given on;
+    RwUInt32              segmentBuffersLeft;   /* +0x110 (0x16C of the stream source), buffers of the segment that are not yet given on;
                                            0 = the segment's last has been */
     RwUInt32              numSegmentBuffers;    /* +0x114 */
     void               *(*mallocFn)(size_t size, void *data);   /* +0x118 */
@@ -267,7 +267,7 @@ typedef struct RwaFileStream {
     RwUInt32              numBuffers2;  /* +0x190 */
     RwUInt32              memoryKind;   /* +0x194 */
     RwUInt32              maxRead;      /* +0x198, buffers at once */
-    RwUInt32              minFree;      /* +0x19C, more are read when no more than this many buffers are in use */
+    RwUInt32              refillLevel;  /* +0x19C, more are read when no more than this many buffers are in use */
     volatile RwUInt32     flags;        /* +0x1A0 (0x1FC), rwaFILESTREAMFLAG* */
     void                 *lock;         /* +0x1A4, HANDLE of a semaphore for the indices and entries */
     RwUInt32              closeResult;  /* +0x1A8 */
@@ -395,7 +395,7 @@ typedef struct RwaStreamCommand {
     RwUInt32       playState;           /* +0x04, RwaNodeRequest */
     RwaStreamFile *file;                /* +0x08 */
     RwaStreamSeek *seek;                /* +0x0C */
-    RwReal         volume;              /* +0x10, in spite of its name a factor for the sample rate of all substreams (EngineSetVolume, 0x200680) */
+    RwReal         pitch;               /* +0x10, a factor for the sample rate of all substreams (EngineSetPitch, 0x200680) */
     RwBool         looped;              /* +0x14 */
     RwReal         substreamVolumes[rwaSTREAMMAXSUBSTREAMS];    /* +0x18 (0x174 of the stream) */
 } RwaStreamCommand;                     /* 0xD8 */
@@ -403,7 +403,7 @@ typedef struct RwaStreamCommand {
 #define rwaSTREAMCOMMANDOPEN             0x04
 #define rwaSTREAMCOMMANDSEEK             0x08
 #define rwaSTREAMCOMMANDSUBSTREAMVOLUMES 0x10
-#define rwaSTREAMCOMMANDVOLUME           0x20
+#define rwaSTREAMCOMMANDPITCH           0x20
 #define rwaSTREAMCOMMANDLOOPED           0x40
 #define rwaSTREAMCOMMANDPLAYSTATE        0x80
 
@@ -437,7 +437,7 @@ typedef struct RwaStreamEngine {
     RwLinkList         voices;          /* +0x20, the wave sources in the order of the substreams */
     RwaNodeCallBack    callBack;        /* +0x28, of all nodes */
     RwBool             looped;          /* +0x30 */
-    RwReal             volume;          /* +0x34 (0x120), the last RwaStreamCommand.volume */
+    RwReal             pitch;           /* +0x34 (0x120), the last RwaStreamCommand.pitch */
     RwUInt32           playState;       /* +0x38 (0x124), RwaNodeRequest: what the nodes were told */
     volatile RwInt32   numPlaying;      /* +0x3C, wave sources that were started; nobody counts it down in this build (EngineVoiceEnded, 0x200BB0) */
     RwUInt32           maxRate;         /* +0x40, the highest sample rate of a substream whose voice can change it */
@@ -488,9 +488,9 @@ void   _rwaStreamCommandResetVolumes(RwaStreamCommand *command, const RwaStreamG
 void   _rwaStreamCommandOpen(RwaStreamCommand *command, RwaStreamFile *file);
 // EXTERN: 0x00201EF0
 void   _rwaStreamCommandSeek(RwaStreamCommand *command, RwaStreamSeek *seek);
-/* FALSE if the voices' rate cannot be changed (rwaSTREAMGRAPHFIXEDRATE): this volume is a factor for it */
+/* FALSE if the voices' rate cannot be changed (rwaSTREAMGRAPHFIXEDRATE): the pitch is a factor for it */
 // EXTERN: 0x00201F00
-RwBool _rwaStreamCommandSetVolume(RwaStreamCommand *command, RwReal volume, const RwaStreamGraphInfo *graph);
+RwBool _rwaStreamCommandSetPitch(RwaStreamCommand *command, RwReal pitch, const RwaStreamGraphInfo *graph);
 /* -1 = all */
 // EXTERN: 0x00201F20
 void   _rwaStreamCommandSetSubstreamVolume(RwaStreamCommand *command, const RwaStreamGraphInfo *graph, RwInt32 substream, RwReal volume);
@@ -573,7 +573,7 @@ RwUInt32   RwaStreamGetState(const RwaStream *stream);
 // EXTERN: 0x001F9410
 void       RwaStreamSetSubstreamVolume(RwaStream *stream, const RwaStreamSubstreamVolume *volume);
 // EXTERN: 0x001F9460
-void       RwaStreamSetVolume(RwaStream *stream, RwReal volume);
+void       RwaStreamSetPitch(RwaStream *stream, RwReal pitch);
 // EXTERN: 0x001F94A0
 void       RwaStreamGetSegmentInfo(RwaStream *stream, RwaStreamSegmentInfo *info);
 // EXTERN: 0x001F95D0
@@ -620,7 +620,7 @@ extern const RwUUID rwaUUIDStreamSetSubstreamVolume;    /* RwaStreamSubstreamVol
 // GLOBAL: 0x0036E330
 extern const RwUUID rwaUUIDStreamGetSubstreamVolume;
 // GLOBAL: 0x0036E340
-extern const RwUUID rwaUUIDStreamSetVolume;
+extern const RwUUID rwaUUIDStreamSetPitch;
 // GLOBAL: 0x0036E350
 extern const RwUUID rwaUUIDStreamGetVolume;
 // GLOBAL: 0x0036E360

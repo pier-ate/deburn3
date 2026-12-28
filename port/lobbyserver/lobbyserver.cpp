@@ -118,7 +118,7 @@ struct Config
                                         // PORT_LOBBY_PROTOCOL (port/include/port/online.h)
     int maxSessions = 64;
     int maxGames = 32;
-    int maxPlayers = 8;                 // the game's own maximum (8 opponents in LobbyApiRoomT, 8 net players)
+    int maxPlayers = 8;                 // the game's own maximum (8 opponents in LobbyApiGameT, 8 net players)
     int idleTimeout = 120;              // seconds without a packet before a session is dropped
     int pingInterval = 20;              // seconds between '~png' (the client drops the link after 60 s of silence)
     std::string rooms = "Room 1,Room 2,Room 3";
@@ -720,7 +720,7 @@ private:
         return rec;
     }
 
-    // a game (LobbyApiRoomDecode: '+agm', '+gam', '+ses', the 'gget' reply)
+    // a game (LobbyApiGameDecode: '+agm', '+gam', '+ses', the 'gget' reply)
     Record game_record(const Game &g)
     {
         Record rec;
@@ -770,7 +770,7 @@ private:
             .num("GCR", (int)m_games.size()).num("GCM", m_cfg.maxGames);
     }
 
-    // the 'conf' record (the 'news' NAME=7 reply, kept by LobbyApiOnConnect)
+    // the 'conf' record (the 'news' NAME=7 reply, kept by LobbyApiConfigCb)
     Record conf_record() const
     {
         Record rec;
@@ -1074,7 +1074,7 @@ private:
     {
         int n = tagfield::get_number(rec, "NAME", -1);
         if (n < 0 || n > 9) { fail(s, p, "nfnd"); return; }
-        // the reply's type is 'new0' + NAME: LobbyApiOnConnect wants 'new7', LobbyNewCallback 'new0' + id
+        // the reply's type is 'new0' + NAME: LobbyApiConfigCb wants 'new7', LobbyNewCallback 'new0' + id
         send(s, p.kind, fourcc("new0") + (uint32_t)n, n == 7 ? conf_record() : Record());
     }
 

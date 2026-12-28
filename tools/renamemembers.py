@@ -397,6 +397,19 @@ class Clang:
         self._visit(record, self.VISIT(visit), None)
         return found[0] if found else None
 
+    def _child_at(self, record, name, off):
+        """The member that is declared at the offset, at any depth."""
+        found = []
+
+        def visit(c, _data):
+            c = _Cur.from_buffer_copy(c)
+            if c.kind in (FIELD, METHOD, VAR) and self.s(self._spelling(c)) == name and self.place(self.location(c))[2] == off:
+                found.append(c)
+                return 0
+            return 2 if c.kind in RECORDS else 1
+        self._visit(record, self.VISIT(visit), None)
+        return found[0] if found else None
+
     def _inherited_child(self, record, name):
         got = self._named_child(record, name)
         if got:
@@ -423,9 +436,14 @@ class Clang:
         ref = self.referenced(cur)
         if ref.kind == OVERLOADED:
             ref = self._overload(ref, 0)
-        if self.s(self._spelling(ref)) == name:
+        if self.s(self._spelling(ref)) == name and cur.kind not in RECORDS:
             return ref
-        if ref.kind == FIELD:               # reached through an anonymous union: the innermost expression names the union
+        if cur.kind in RECORDS:             # `typedef struct X { .. } X;` in an extern "C" block: libclang gives X for all that is in it
+            got = self._child_at(cur, name, off)
+            if got or self.s(self._spelling(ref)) != name:
+                return got
+            return ref
+        if ref.kind == FIELD:              # reached through an anonymous union: the innermost expression names the union
             rec = self._decl(self._type(ref))
             if rec.kind in RECORDS and self.anonymous(rec):
                 return self._named_child(rec, name)

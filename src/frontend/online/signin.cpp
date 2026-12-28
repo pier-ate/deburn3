@@ -461,7 +461,7 @@ void CB3OnlineSignInPage::PollUserState()
         }
         return;
     case 3: {
-        int kind = XlUserEntryIndex(ref, XlUserGetMessage(ref, state));
+        int kind = XlUserMessageIndex(ref, XlUserGetMessage(ref, state));
         int group = OnlineMessageGroup(kind);
         m_error = group;
         if (group == 6) {

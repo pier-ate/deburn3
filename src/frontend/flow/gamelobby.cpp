@@ -229,12 +229,12 @@ void CB3OnlineLobbyState::OnMessage(int msg, int a, int b, int c)
             name.text = info.m_name;
             UTF16 text[100];
             FormatUserName(name, text, g_textBank->strings[0xBF2]);
-            char user[104];
-            char password[104];
-            UnicodeToUtf8(text, user, 100);
-            UnicodeToUtf8(g_textBank->strings[0xBF3], password, 100);
-            g_buddyClient.SetLogin(user, password, g_onlineLocales[g_language]);
-            FeBuddyLogin(&g_buddyClient);
+            char sameGame[104];
+            char otherGame[104];
+            UnicodeToUtf8(text, sameGame, 100);
+            UnicodeToUtf8(g_textBank->strings[0xBF3], otherGame, 100);
+            g_buddyClient.SetStatusTexts(sameGame, otherGame,g_onlineLocales[g_language]);
+            FeBuddySendPresence(&g_buddyClient);
             g_netSession.ResetNetworkTime();
         }
         break;
@@ -336,7 +336,7 @@ void CLobbyFlowState::HandleResult(int result)
         }
         LobbyApiDestroySession(g_netSession.m_lobby.m_session);
         g_netSession.m_lobby.m_session = 0;
-        LobbyApiLogout(g_netSession.m_lobby.m_lobby, 0);
+        LobbyApiDisconnect(g_netSession.m_lobby.m_lobby, 0);
         CLobbyClient *lobby = &g_netSession.m_lobby;
         lobby->m_loggedIn = false;
         lobby->GetLobbyStatus();

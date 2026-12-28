@@ -40,7 +40,7 @@ void EaSha1Update(EaSha1T *pCtx, const unsigned char *pData, unsigned int uLen);
 void EaSha1Final(EaSha1T *pCtx, unsigned char *pOut, int iLen);                         // 0x226E70
 void EaRsaSetKey(EaRsaT *pRsa, const unsigned char *pMod, int iModLen, const unsigned char *pExp, int iExpLen); // 0x2275A0
 void EaRsaPad(EaRsaT *pRsa, const unsigned char *pData, int iLen);                      // 0x227600
-void EaMemCopy(void *pDst, const void *pSrc, int iLen);                                  // 0x2276A0
+void EaRsaSetBlock(void *pDst, const void *pSrc, int iLen);                                  // 0x2276A0
 void EaRsaPublic(EaRsaT *pRsa);                                                          // 0x2276C0
 
 #ifdef __cplusplus

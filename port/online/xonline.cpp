@@ -275,7 +275,7 @@ struct XnAddr {
 static_assert(sizeof(XnAddr) == 0x24, "XNADDR");
 
 // XNQOS with one XNQOSINFO (what XNetQosLookup / XNetQosServiceLookup hand out): bFlags at +8, the median round
-// trip at +0x16, the bit rates at +0x18 / +0x1C (NetConnDnsT, EaDnsResultT)
+// trip at +0x16, the bit rates at +0x18 / +0x1C (NetConnQosT, ProtoPingQosT)
 struct XnQos {
     uint32_t cxnqos, cxnqosPending;
     uint8_t bFlags, bReserved;
@@ -391,7 +391,7 @@ int __stdcall XNetQosServiceLookup(int, int, void *ppqos)
         *(XnQos **)ppqos = NewQos();
     return 0;
 }
-// 0x339307 XNetQosLookup (12 arguments, the result object last): the EA SDK's server ping (EaDns*, 0x2266D0)
+// 0x339307 XNetQosLookup (12 arguments, the result object last): the EA SDK's server ping (ProtoPing*, 0x2266D0)
 int __stdcall XNetQosLookup(int, void *, void *, void *, int, void *, void *, int, int, int, int, void **ppqos)
 {
     if (ppqos)
@@ -544,7 +544,7 @@ int __stdcall XOnlineFriendsGetAcceptedGameInvite(void *info)
     return 0;
 }
 // 0x31AB16 XOnlineGetUserSession: another user's session by XUID (12 bytes by value) into a result block whose XNADDR is at
-// +0x18, XNKID +0x3C, XNKEY +0x44 (SocketLookupT, EaDnsNodeT+0x1C). The port's XUIDs carry the IPv4 (LocalXuid).
+// +0x18, XNKID +0x3C, XNKEY +0x44 (SocketLookupT, ProtoPingNodeT+0x1C). The port's XUIDs carry the IPv4 (LocalXuid).
 static int LookupUser(uint32_t lo, uint32_t hi, int *task, void *result)
 {
     if (result) {

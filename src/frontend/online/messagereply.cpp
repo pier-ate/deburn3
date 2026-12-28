@@ -63,7 +63,7 @@ bool CB3OnlineReadMailMenuPage::Activate()
         entry = BuddyApiFind(tmp7, g_menuFlow.m_onlineBuddies.m_name);
     }
     if (entry) {
-        single = (BuddyRosterKind(entry) == 1);
+        single = (BuddyRosterIsNoReply(entry) == 1);
     }
     if (single) {
         m_list.pos = 0;
@@ -382,7 +382,7 @@ void CB3OnlineReadMailMenuPage::PollMutePrompt()
         if (error == 0) {
             BuddyRosterT *entry = BuddyApiFind(g_buddyClient.m_ref, g_menuFlow.m_onlineBuddies.m_name);
             if (entry)
-                BuddyRosterSetMark(entry, error);
+                BuddyRosterFreeMsgs(entry, error);
             FeSetPrompt(0, g_textBank->strings[0x48], 0xF, false);
         } else {
             FeSetPrompt(2, g_textBank->strings[0x4A], 0, false);

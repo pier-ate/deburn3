@@ -168,8 +168,8 @@ void LobbyListNotify(LobbyListT *pList, int *pPrev, int iNew)
 }
 
 // the record of a node
-// FUNCTION: 0x0021C180 _LobbyListFn_21C180
-void *LobbyListFn_21C180(LobbyListT *pList, void **pHandle)
+// FUNCTION: 0x0021C180 _LobbyListRecord
+void *LobbyListRecord(LobbyListT *pList, void **pHandle)
 {
     if (pHandle != 0)
     {
@@ -277,8 +277,8 @@ void LobbyListSetFilter(LobbyListT *pList, int iFilterA, int iFilterB, LobbyList
 }
 
 // bAdvance: asks for the list to be filtered and sorted again. Returns 1 when that is still to be done
-// FUNCTION: 0x0021C2D0 _LobbyListAdvance
-int LobbyListAdvance(LobbyListT *pList, int bAdvance)
+// FUNCTION: 0x0021C2D0 _LobbyListChange
+int LobbyListChange(LobbyListT *pList, int bAdvance)
 {
     if (bAdvance)
     {
@@ -289,8 +289,8 @@ int LobbyListAdvance(LobbyListT *pList, int bAdvance)
 
 // no mode: bAdvance says that a record has changed without a need to sort. Returns 1 when LobbyListUpdate has yet to
 // report it
-// FUNCTION: 0x0021C2F0 _LobbyListSetMode
-int LobbyListSetMode(LobbyListT *pList, int bAdvance)
+// FUNCTION: 0x0021C2F0 _LobbyListDirty
+int LobbyListDirty(LobbyListT *pList, int bAdvance)
 {
     if (bAdvance)
     {
@@ -301,7 +301,7 @@ int LobbyListSetMode(LobbyListT *pList, int bAdvance)
 
 // FUNCTION: 0x0021C310 _LobbyListUpdate
 // filters and sorts the list after a change: the entries that the filter shows come first, sorted, the hidden ones behind.
-// Returns 2 when it did so, 1 when only a record has changed (LobbyListSetMode), 0 when nothing has
+// Returns 2 when it did so, 1 when only a record has changed (LobbyListDirty), 0 when nothing has
 int LobbyListUpdate(LobbyListT *pList)
 {
     void ***pIn;

@@ -16,8 +16,8 @@ extern "C" __declspec(dllexport) void HarnessEntry()
     BuddyXboxReset(pX);
     BuddyXboxSetNotify(pX, 0, pX);
     BuddyXboxSetHook(pX, 0, pX);
-    BuddyXboxSetCb(pX, g_eaText, 'D');
-    BuddyXboxCommand(pX, g_eaText, 'I');
+    BuddyXboxFriendAction(pX, g_eaText, 'D');
+    BuddyXboxGameAction(pX, g_eaText, 'I');
     BuddyXboxGetName(pX, 1, g_eaText, 0x64, g_eaText);
     BuddyXboxUpdate(pX);
     BuddyXboxNotify(pX, 25, &g_eaX.aList[0], g_eaEvents);

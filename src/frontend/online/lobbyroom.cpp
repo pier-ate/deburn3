@@ -115,17 +115,17 @@ bool CB3OnlineOpenLobbyPage::Open()
         name = lobbyName.text;
     unsigned short wide[100];
     WStrFormat(wide, format, name, 0, 0, 0);
-    char user[104];
-    char password[104];
-    UnicodeToUtf8(wide, user, 100);
-    UnicodeToUtf8(g_textBank->strings[0xBF3], password, 100);
+    char sameGame[104];
+    char otherGame[104];
+    UnicodeToUtf8(wide, sameGame, 100);
+    UnicodeToUtf8(g_textBank->strings[0xBF3], otherGame, 100);
     const char *locale = g_onlineLocales[g_language];
-    strncpy(g_buddyClient.m_user, user, 100);
-    strncpy(g_buddyClient.m_password, password, 100);
-    strncpy(g_buddyClient.m_locale, locale, 3);
+    strncpy(g_buddyClient.m_statusSameGame, sameGame, 100);
+    strncpy(g_buddyClient.m_statusOtherGame, otherGame, 100);
+    strncpy(g_buddyClient.m_statusLanguage, locale, 3);
     if (g_buddyClient.m_state != BUDDYSTATE_6) {
         g_buddyClient.m_state = BUDDYSTATE_ONLINE;
-        BuddyApiLogin(g_buddyClient.m_ref, g_buddyClient.m_password, g_buddyClient.m_locale);
+        BuddyApiPresenceDiff(g_buddyClient.m_ref, g_buddyClient.m_statusOtherGame, g_buddyClient.m_statusLanguage);
         BuddyApiPresence(g_buddyClient.m_ref, 1, g_buddyClient.m_presence, &g_buddyClient, 0);
     }
     return true;
@@ -947,7 +947,7 @@ void CB3OnlineOpenLobbyPage::PollMutePrompt()
         if (error == 0) {
             BuddyRosterT *entry = BuddyApiFind(g_buddyClient.m_ref, m_name);
             if (entry)
-                BuddyRosterSetMark(entry, error);
+                BuddyRosterFreeMsgs(entry, error);
             g_widgetMgr.m_messageBox.DoRelease();
             const unsigned short *const *strings = g_textBank->strings;
             const unsigned short *text = strings[0x48];

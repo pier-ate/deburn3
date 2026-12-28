@@ -485,8 +485,8 @@ void EaRsaPad(EaRsaT *pRsa, const unsigned char *pData, int iLen)
     memcpy(&pRsa->aBlock[i], pData, iLen);
 }
 
-// FUNCTION: 0x002276A0 EaMemCopy
-void EaMemCopy(void *pDst, const void *pSrc, int iLen)
+// FUNCTION: 0x002276A0 EaRsaSetBlock
+void EaRsaSetBlock(void *pDst, const void *pSrc, int iLen)
 {
     memcpy(pDst, pSrc, iLen);
 }

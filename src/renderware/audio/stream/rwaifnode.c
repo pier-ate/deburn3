@@ -1,5 +1,5 @@
 /*
- * RenderWare Audio, streams: the interface that all nodes of a stream's graph have (wave source, mixer, stream sources).
+ * RenderWare Audio, streams: the interface that all nodes of a stream's graph have (wave source, fan-out, stream sources).
  *
  * Written from the game's code; no source of this file is known. File and function names are guesses.
  */

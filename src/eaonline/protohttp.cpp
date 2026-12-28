@@ -173,7 +173,7 @@ void ProtoHttpUpdate(ProtoHttpT *pHttp)
                 }
             }
             pHttp->iDate = 0;
-            pHttp->iUnk118 = strstr(pHttp->pBuf, "\nConnection: close") != 0;
+            pHttp->iClose = strstr(pHttp->pBuf, "\nConnection: close") != 0;
             pHttp->pBuf[pHttp->iHeadSize - 2] = '\r';
             pHttp->pBuf[pHttp->iHeadSize - 1] = '\n';
             if (pHttp->iMode == 1)
@@ -333,7 +333,7 @@ int ProtoHttpRequest(ProtoHttpT *pHttp, const char *pUrl, int iMode)
         SslDisconnect(pHttp->pSsl);
         pHttp->iState = 0;
     }
-    if (pHttp->iState != 6 || pHttp->iUnk118 != 0 || pHttp->pSsl == 0)
+    if (pHttp->iState != 6 || pHttp->iClose != 0 || pHttp->pSsl == 0)
     {
         SslDisconnect(pHttp->pSsl);
         pHttp->iState = 0;

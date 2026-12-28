@@ -393,7 +393,7 @@ void *RwaFileStreamGetBuffer(RwaFileStream *stream, RwaFileStreamEntry **entry)
             stream->nextCopied = next;
         }
     }
-    stream->cuesLeft--;
+    stream->segmentBuffersLeft--;
     FileStreamUnlock(stream);
     return data;
 }
@@ -530,7 +530,7 @@ RwBool RwaFileStreamSeek(RwaFileStream *stream, RwUInt32 substreamIndex, RwUInt3
         stream->start = start;
         stream->numSegmentBuffers = stream->segment->size / stream->header->bufferSize;
         stream->buffersLeft = stream->numSegmentBuffers - buffer;
-        stream->cuesLeft = stream->numSegmentBuffers - buffer;
+        stream->segmentBuffersLeft = stream->numSegmentBuffers - buffer;
         FileStreamUnlock(stream);
         return TRUE;
     }
@@ -672,7 +672,7 @@ RwUInt32 RwaFileStreamGetStatus(RwaFileStream *stream)
     } else {
         numFree = stream->oldestUsed - stream->nextAsked;
     }
-    if (numFree < stream->numBuffers - stream->minFree) {
+    if (numFree < stream->numBuffers - stream->refillLevel) {
         FileStreamUnlock(stream);
         return rwaFILESTREAMSTATUSWAITING;
     }
@@ -1006,14 +1006,14 @@ void _rwaFileStreamCallBack(void *handle, RwUInt32 size, RwUInt32 status, RwUInt
             }
             stream->entries2 = (RwaFileStreamEntry *)(stream->memory2 + stream->memorySize2);
 
-            if (!stream->minFree) {
-                stream->minFree = stream->numBuffers / 2;
-                if (!stream->minFree) {
-                    stream->minFree = 1;
+            if (!stream->refillLevel) {
+                stream->refillLevel = stream->numBuffers / 2;
+                if (!stream->refillLevel) {
+                    stream->refillLevel = 1;
                 }
             }
-            if (stream->minFree >= stream->numBuffers) {
-                stream->minFree = stream->numBuffers;
+            if (stream->refillLevel >= stream->numBuffers) {
+                stream->refillLevel = stream->numBuffers;
             }
             if (!stream->maxRead) {
                 stream->maxRead = stream->numBuffers / 2;
@@ -1085,14 +1085,14 @@ RwBool RwaFileStreamOpen(RwaFileStream *stream, const RwaFileStreamParams *const
     stream->lastStart = 0;
     stream->start = 0;
     stream->buffersLeft = 0;
-    stream->cuesLeft = 0;
+    stream->segmentBuffersLeft = 0;
     stream->header = NULL;
     stream->mallocFn = params->mallocFn;
     stream->freeFn = params->freeFn;
     stream->memoryData = params->memoryData;
     stream->openCallBack = params->openCallBack;
     stream->openCallBackData = params->openCallBackData;
-    stream->minFree = params->minFree;
+    stream->refillLevel = params->refillLevel;
     stream->maxRead = params->maxRead;
     RwaUniqueIDInitialize(&stream->wanted);
     RwaUniqueIDSetName(&stream->wanted, params->name);

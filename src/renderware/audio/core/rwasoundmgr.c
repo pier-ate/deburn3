@@ -223,8 +223,8 @@ static void SoundUpdateAudibility(RwaSoundSource *source)
             place.maxDistance = source->maxDistance;
             /* the second argument is meant to be the sound, but the subtraction counts in objects; nobody reads it */
             _rwaListenerFindNearest(physListener, (RwaObject *)source - sizeof(RwaSoundSource), &place, &heard, 0, rwaHEARROLLOFF);
-            source->up = place.position;
-            source->at = place.velocity;
+            source->listenerRelativePos = place.position;
+            source->listenerRelativeVel = place.velocity;
             gain = (RwReal)source->volume * (1.0f / 255.0f);
             gain *= heard.rolloff;
         } else {

@@ -131,8 +131,8 @@ bool CB3OnlineStage::Prepare()
         }
         if (g_buddyClient.m_state != BUDDYSTATE_6) {
             g_buddyClient.m_state = (EBuddyState)5;
-            BuddyApiLogin(g_buddyClient.m_ref, g_buddyClient.m_password, g_buddyClient.m_locale);
-            BuddyApiPresence(g_buddyClient.m_ref, 5, g_buddyClient.m_presence, g_buddyClient.m_user, 0);
+            BuddyApiPresenceDiff(g_buddyClient.m_ref, g_buddyClient.m_statusOtherGame, g_buddyClient.m_statusLanguage);
+            BuddyApiPresence(g_buddyClient.m_ref, 5, g_buddyClient.m_presence, g_buddyClient.m_statusSameGame, 0);
         }
         step = 7;
         g_sessionClock = 0.0f;
@@ -248,7 +248,7 @@ void CB3OnlineStage::Release()
         *p = 0;
     step = 0x18;
     g_frameTimerMode = 1;
-    FeBuddyLogin(&g_buddyClient);
+    FeBuddySendPresence(&g_buddyClient);
     g_memoryManager.m_modeHold = 2;
 }
 

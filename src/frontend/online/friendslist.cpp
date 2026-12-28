@@ -515,12 +515,12 @@ void CB3OnlineBuddiesMenuPage::PollRosterList()
                 g_sfx.PlaySelect();
                 if (g_buddyClient.m_state == BUDDYSTATE_6) {
                     g_buddyClient.m_state = BUDDYSTATE_ONLINE;
-                    BuddyApiLogin(g_buddyClient.m_ref, g_buddyClient.m_password, g_buddyClient.m_locale);
+                    BuddyApiPresenceDiff(g_buddyClient.m_ref, g_buddyClient.m_statusOtherGame, g_buddyClient.m_statusLanguage);
                     BuddyApiPresence(g_buddyClient.m_ref, 1, g_buddyClient.m_presence, &g_buddyClient, 0);
                     flags |= 0x100000000ULL;
                 } else {
                     g_buddyClient.m_state = BUDDYSTATE_6;
-                    BuddyApiLogin(g_buddyClient.m_ref, g_buddyClient.m_password, g_buddyClient.m_locale);
+                    BuddyApiPresenceDiff(g_buddyClient.m_ref, g_buddyClient.m_statusOtherGame, g_buddyClient.m_statusLanguage);
                     BuddyApiPresence(g_buddyClient.m_ref, 0, g_buddyClient.m_presence, &g_buddyClient, 0);
                     flags |= 0x200000000ULL;
                 }
@@ -1080,7 +1080,7 @@ void CB3OnlineBuddiesMenuPage::PollMutePrompt()
             if (BuddyTranslateError(BuddyApiMute(g_buddyClient.m_ref, m_name, BuddyMuteCallback, &g_buddyClient)) == 0) {
                 entry = BuddyApiFind(g_buddyClient.m_ref, m_name);
                 if (entry)
-                    BuddyRosterSetMark(entry, 0);
+                    BuddyRosterFreeMsgs(entry, 0);
                 g_widgetMgr.m_messageBox.DoRelease();
                 FeSetPrompt(0, g_textBank->strings[0x48], 0xF, false);
                 return;
@@ -1544,7 +1544,7 @@ void CB3OnlineBuddiesMenuPage::EnterBrowse()
     g_widgetMgr.m_prompts.Prepare(flags, 3);
 }
 
-extern "C" int BuddyRosterIsJoinable(BuddyRosterT *entry);   // 0x002113D0 (peerjoin.h declares it over BuddyT)
+extern "C" int BuddyRosterIsSameProduct(BuddyRosterT *entry);   // 0x002113D0 (peerjoin.h declares it over BuddyT)
 extern const float krOnlineDownArrowAnchorX;  // 0x00571968
 extern const float krLobbyLabelPivotX;  // 0x00571920
 extern const float krScrollLobbyAnchorY;  // 0x005718A4
@@ -1665,13 +1665,13 @@ void CB3OnlineBuddiesMenuPage::BuildFriendMenu(bool arg)
     bool joinable;
     entry = BuddyApiFind(g_buddyClient.m_ref, m_name);
     if (entry)
-        joinable = BuddyRosterIsJoinable(entry) != 0;
+        joinable = BuddyRosterIsSameProduct(entry) != 0;
     bool kindIs1;
     entry = BuddyApiFind(g_buddyClient.m_ref, m_name);
     if (entry == 0)
         kindIs1 = false;
     else
-        kindIs1 = BuddyRosterKind(entry) == 1;
+        kindIs1 = BuddyRosterIsNoReply(entry) == 1;
 
     m_numEntries = 0;
     entry = BuddyApiFind(g_buddyClient.m_ref, m_name);

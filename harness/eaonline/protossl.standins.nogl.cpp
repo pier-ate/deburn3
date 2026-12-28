@@ -105,7 +105,7 @@ int BuddySockConnect(int iSock, const void *pAddr, int iAddrLen)                
     s_iSink += iSock + (int)pAddr + iAddrLen + 17;
     return s_iSink;
 }
-void EaMemCopy(void *pDst, const void *pSrc, int iLen)                               // 0x2276A0
+void EaRsaSetBlock(void *pDst, const void *pSrc, int iLen)                               // 0x2276A0
 {
     s_iSink += (int)pDst + (int)pSrc + iLen + 18;
     *(int *)pDst = 8;

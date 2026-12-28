@@ -80,10 +80,10 @@ int BuddyApiRespond(BuddyApiRefT *ref, const char *name, int answer, BuddyReques
     g_p5Clob();
     return g_p5Sink[2];
 }
-int BuddyRosterSend(BuddyRosterT *entry, int a, int b) { g_p5Esc[3] = entry; g_p5Sink[3] = a + b; g_p5Clob(); return g_p5Sink[4]; }
+int BuddyRosterJoinGame(BuddyRosterT *entry, int a, int b) { g_p5Esc[3] = entry; g_p5Sink[3] = a + b; g_p5Clob(); return g_p5Sink[4]; }
 void BuddyRespondCallback(BuddyApiRefT *ref, int event, int error, void *user) { g_p5Clob(); g_p5Sink[5] = error; }
 PIN_FUNC(BuddyApiRespond);
-PIN_FUNC(BuddyRosterSend);
+PIN_FUNC(BuddyRosterJoinGame);
 PIN_FUNC(BuddyRespondCallback);
 int CBuddyClient::Accept(const char *name, BuddyDoneT done, void *user)
 {
@@ -93,7 +93,7 @@ int CBuddyClient::Accept(const char *name, BuddyDoneT done, void *user)
     m_respondDone = done;
     m_respondUser = user;
     BuddyApiRespond(m_ref, name, 0, BuddyRespondCallback, this);
-    return BuddyTranslateError(BuddyRosterSend(entry, 0, 0));
+    return BuddyTranslateError(BuddyRosterJoinGame(entry, 0, 0));
 }
 // 0x1BE940 GetPresence / 0x1BE970 IsJoinable: name=EAX, this=ECX, out on the stack, ret 4.
 // esc357: the game body's shape (peerjoin.cpp: find through this+0x118 first, then the getter); the sink

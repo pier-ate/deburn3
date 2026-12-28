@@ -196,4 +196,124 @@ mistake: *read in the code* means that the code contradicts itself or can never 
 | 0xB4B10 | CB3OnlineUploadResultsPage::SubmitRanking | For the damage of a crash event it reads the values of the mode for a team, and for a team those of the event played in turns; the takedowns are sent as the "distance survived" | The other way round; not known | Perhaps 0 or a wrong damage in the online rankings | probably |
 | 0x1BE020 | BuddyUnmuteCallback | Hands its caller the address of the function to call, not the value that belongs to it | The caller's value | Not known | read in the code |
 | 0x1B7AB0 | CNetSession::SetGameID | In the second ten of a list it tests entry 10 + i but clears entry i | Entry 10 + i | Not known | read in the code |
-| 0x216DB0 | LobbyApiCancelOnce (EA's library) | Accepts only the numbers 0 to 5, although the numbers it has given out begin at 0x1000 | The numbers it gave out | Nothing | read in the code |
+
+## EA's online library
+
+**The PC version still runs this code.** `tools/portbuild.py` builds all of `src/eaonline/`; `port/src/eaonline/lobbyapi.cpp` only adds fields to it, and `port/online/`
+replaces the console's network functions below it. What decides whether a mistake can be reached there is `docs/research/pc-port-online.md`:
+
+- The lobby connection is plain TCP to our own server (`port/lobbyserver/`), so the marked rows can be reached. The one that matters is **0x216810**: a server that lies
+  about the number of players writes past the end of a block of memory. Our server allows no game with more than 8 players, so this takes a hostile or foreign server.
+  A limit in an override would close it.
+- SSL is used only for a server name that begins with `*`, which the game never passes for the lobby. There is no server for friends, rankings or web pages.
+
+| Address | Function | What the code does | Probably meant | What a player would see | Sure |
+|---|---|---|---|---|---|
+| 0x216810 | LobbyApiGameDecode | Reads as many players (COUNT) and parts (NUMPART) as the server says into arrays of 8 and 2, without a test. **Reached in the PC version** | At most 8 and 2 | Nothing with an honest server; otherwise a crash, or worse | read in the code |
+| 0x224400 | SslUpdate | Accepts a record of up to 0x7FFF bytes and more into a buffer of 0x4000; copies the server's connection id with the length the server gives into 32 bytes; does not compare the server's last two answers with what they must be | Tests of the lengths and of the answers | Nothing with an honest server | read in the code |
+| 0x223500 | SslCertVerify | Stores the dates of a certificate but never compares them with the clock; an unknown kind of signature passes | Out of date or unknown: refused | Nothing | probably |
+| 0x224B40 | SslRecv | A record with a wrong checksum stays and is read again at the next call; what is left of a record after a short read is overwritten by the next | An error; the rest kept | Not known; the game asks for enough at once | read in the code |
+| 0x224C50 | SslControl | For two states with the connection open it answers "not yet" to 'stat' | Open | Nothing | probably |
+| 0x219570 | ProtoHttpRequest | Chooses HEAD or GET by the way of the request before this one | By this one's | Nothing: the game always asks in the same way | read in the code |
+| 0x219020 | ProtoHttpCreate | When the buffer or the SSL part cannot be had, it frees the object and still returns its address | 0 | Nothing: there is always memory | read in the code |
+| 0x2190E0 | ProtoHttpUpdate | When the header of an answer is longer than the buffer it goes on asking for 0 bytes for ever | An error | Nothing with EA's server | read in the code |
+| 0x219B40 | RankQueryViewDone | Trusts the numbers of groups and entries from the server, and fills an array of 8 without counting | Tests | Nothing with an honest server | read in the code |
+| 0x21A5D0 | RankQueryOpen | Compares with the name of the open product, which nobody ever stores, so the same product is always asked for again | The name stored | Nothing; perhaps a short wait | read in the code |
+| 0x21A770 | RankQuerySelectBoard | Uses the lists without a test that the reply has come | An error before that | Nothing: the game waits for it | read in the code |
+| 0x21A8B0 | RankQueryRequest | Marks the rows as held before the request is sent, so after a failed request they count as there | Marked after sending | Perhaps empty rows in the online rankings | read in the code |
+| 0x21A2B0 | RankQueryStepIndex | The command -95 returns the count, one past the last entry | The last entry | Nothing: the game does not use it | probably |
+| 0x214910 | SocketLookupPoll | A lookup that failed counts as "not ready yet", for ever; the handle of the first step is not closed | "Failed" | A wait that only the caller's own time limit ends | read in the code |
+| 0x212C60 | BuddyApiChatDispatch | Copies the text of a chat message up to the length limit without an end mark | An end mark | Nothing with short messages | read in the code |
+| 0x220550 | BuddyUtf8Decode | Reads characters of four bytes and more as if they were three bytes long | Skipped by their length | Not known; such characters do not occur in names | read in the code |
+| 0x21CAF0 | BuddyNameSplit | Splits "name/resource": cuts the text at the slash first and copies the resource from the cut, so it is always empty | From behind the slash | Nothing: nobody reads it | read in the code |
+| 0x21DD10, 0x225B20 | BuddyClientCreate, BuddyXboxNew | Clear the new object before testing whether there is one | The test first | Nothing: there is always memory | read in the code |
+| 0x21F630 | BuddyClientUpdate | Tests only the first open request for being too old | All of them | A lost request of another kind waits for ever | probably |
+| 0x2207E0 | BuddyXnetResult | Counts "connection reset by the other side" as "nothing there yet" | A lost connection | The loss of the friends' server is noticed late | probably |
+| 0x221630 | ProtoAriesUpdate | The second attempt to connect, after 30 s, is made with the cipher off | As the first | Nothing without a cipher | read in the code |
+| 0x210D80 | XlUserGetAcceptedInvite | Copies the text of the friend who invited without an end mark, and does not test the size | An end mark | Not known | read in the code |
+| 0x2151D0 | NetConnStartup | Returns -3 without freeing what it has already made | Freed | Nothing | read in the code |
+| 0x214FC0 | NetConnIdleProcDirty | After '-gat' (no way out to the network) it goes on with the next step instead of ending | The end | Not known | probably |
+| 0x216D50 | LobbyApiOnce | With no free place for the handler it returns -1 but keeps the memory for its record. Reached in the PC version | Freed | Nothing | read in the code |
+| 0x216DB0 | LobbyApiCancelOnce | Accepts only the numbers 0 to 5, although the numbers it has given out begin at 0x1000 | The numbers it gave out | Nothing | read in the code |
+| 0x217360 | LobbyApiUpdate | A '+uss' record is made and then lost when the list it belongs to is not open; at a '+rom' for a known room the old record is freed before the list lets go of it. Reached in the PC version | Freed; the other order | Not known | read in the code |
+| 0x217070 | LobbyApiUserDecode | Without the field MA it makes the address text of the IP address plus the room's number. Reached in the PC version | The address alone, or another number | Not known | probably |
+| 0x215EB0 | LobbyApiPingDone | Is there to ping three times, but a failed ping is reported as 0 (0x2268C0), which it takes for an answer | Three tries | Now and then a wrong delay shown for the server | read in the code |
+| 0x2265E0, 0x2265A0 | ProtoPingStepUser, ProtoPingRemove | A failed request for the user's session counts as "not ready yet" for ever; taking a ping out of the list does not close its request | "Failed"; closed | The bars of one player's connection stay empty | read in the code |
+| 0x21B140 | LobbySessionPoll | After a refused sign-in the callback is called again and again | Once | Nothing: the game closes the session | probably |
+| 0x21B830, 0x21B860 | LobbyTrackerSetCells | Asks for memory for one column of cells, but places the columns only 32 bytes from each other, so they overlap | Rows times columns | Nothing: the game does not show such a table | read in the code |
+| 0x222AE0 | EaSortCtx | The table of the sorted runs is one or two entries too short from 511 elements on | A larger table | Nothing: the lists are shorter | read in the code |
+| 0x222E60, 0x213DF0 | CryptStrCmpI, TagFieldGetFlags | Use a character with its sign as an index, so characters from 0x80 on read in front of the table. TagFieldGetFlags is reached in the PC version | Without the sign | Nothing: these texts are plain ASCII | read in the code |
+| 0x21C680 | EaCallbackAdd | Puts a function into a table of 32 without a test that there is room | A test | Nothing: there are never so many | read in the code |
+| 0x21C550 | NetTime | For the time zone's offset it works with the seconds of the month, so the result is wrong while the local date and the date in Greenwich are in different months | The full date | Times of messages off by a month, for some hours at the end of a month, if the game is started then | read in the code |
+| 0x213630 | TagFieldSetNumber | Writes "-0" for the smallest number there is | -2147483648 | Nothing | read in the code |
+| 0x2142B0 | TagFieldGetStruct | Called without an output (only to count) it takes its own memory, but works out the end from the missing one, and stops after the first item | From its own memory | Nothing: the game always gives an output | read in the code |
+
+## RenderWare (graphics)
+
+RenderWare is a bought library, and most of these need memory to run out or a function used in a way the game does not use it. That is why the fifth column says "Nothing" so often.
+
+| Address | Function | What the code does | Probably meant | What a player would see | Sure |
+|---|---|---|---|---|---|
+| 0x1F3260 | _rpXbVertexFormatGetShader | When the table of vertex shaders is full it grows the block but leaves the entries behind the new place where they are, so one is overwritten | Moved up | Nothing with the few formats of the game | read in the code |
+| 0x1F4B40 | _rxXbInstance | When the callback fails, the entry is freed but its owner still points to it; a strip of fewer than 2 indices gives a huge number of triangles | The pointer cleared; a test | Nothing | read in the code |
+| 0x1F1310, 0x1F1250 | _rpNativeRead, _rpNativeWrite | A failed read leaves a half filled entry behind; a failed write leaves the entry's pointers as offsets | The state before the call | Nothing | read in the code |
+| 0x1EFDB0 | WorldDeInitLightExt | A light that is destroyed is taken out of the world's sectors but not out of the world's own list | Out of both | Nothing if the game removes its lights first | read in the code |
+| 0x1EE0D0 | SortPolygons | Reads the picture's format of every texture, also of one without a picture | A test | Nothing | read in the code |
+| 0x1DF8C0 | RwImageCopy | When it cannot convert between two depths it goes on with a null pointer | "Failed" | Nothing | read in the code |
+| 0x1E2930 | TextureRasterDefaultBuildMipmaps | After a failed reduction to a palette, a `return` inside the loop leaves all images but the first | All freed | Nothing | read in the code |
+| 0x1E2390, 0x1E2480, 0x1E5470 | PalettizeImage, PalettizeMipmaps, _rwXbImageQuantize | One of the two things they allocate is kept when the other cannot be had | Both freed | Nothing | read in the code |
+| 0x1E9E60 | RwPalQuantResolvePalette | When the colours can be divided no further, the rest of the palette is made of boxes that were never set | Black, or a shorter palette | Nothing: no pixel uses these entries | read in the code |
+| 0x1E5870 | _rwXbRasterSetFromImage | Leaves the raster locked when its palette cannot be locked | Unlocked | Nothing | read in the code |
+| 0x1DD330, 0x1DD200 | _rwFrameDeInit, RwFrameDestroyHierarchy | The children of a destroyed frame keep their links to it and to its root; a destroyed tree stays in its parent's list | Unlinked | Nothing: the game destroys whole objects | probably |
+| 0x1E0BF0 | RwFreeListPurge | Returns the number of freed blocks times the size of one entry | Times the entries of a block too | Nothing: nobody reads it | read in the code |
+| 0x1E18B0 | _rwPluginRegistrySetStaticPluginsSize | Compares the plugins' part with the limit for the whole object | Object and plugins together | Nothing | probably |
+| 0x1EAE60 | _NodeCreate | Tests the number of outputs against the largest number of nodes in a pipeline | The number of nodes | Nothing: the pipelines are short | read in the code |
+| 0x1EB320, 0x1E8B10 | RxLockedPipeUnlock, _rwIm3DCreatePlatformTransformPipeline | After a failed test the pipeline stays packed and locked, and its creator loses the address | Unpacked or destroyed | Nothing | read in the code |
+| 0x1E83A0 | PipelineNodeDestroy | Moves the nodes' sorting data from the first node on, not from the deleted one; outputs that name a deleted last node stay | From the deleted one | Nothing: nodes are not deleted in the game | read in the code |
+| 0x1E8640 | _rxPipelineDestroy | On a locked pipeline the nodes move up while the loop also steps on, so every second one is left out | Always the first | Nothing | read in the code |
+| 0x1EC0B0 | _PropagateDependenciesAndKillDeadPaths | Goes through a list from which it deletes; the last entry moves into the free place and is skipped | Looked at again | Nothing | read in the code |
+| 0x1EB9F0 | _rxXbSubmitNoLightNode | Its table of primitive kinds ends before the point list | Points too | Nothing: the game draws no points this way | read in the code |
+| 0x1DDB40 | clearWithRectangle | After clearing it sets the mask of the colour channels to "all", whatever it was | The mask before | Nothing known | read in the code |
+| 0x1DD3D0 | getFormatDepth | Does not know the format A1R5G5B5 and returns 0 for it | 16 | Nothing | read in the code |
+| 0x1DBDE0 | _rwXbRasterLock | A lock for writing only gives out a copy that was not filled, and all of it goes back; for a part of a picture the rest is lost. A raw lock of a part fails after it has locked | Filled first; unlocked | Nothing: the game writes whole pictures | read in the code |
+| 0x1DC760 | createTexture | Does not test whether it got the memory for the texture's header | A test | Nothing | read in the code |
+| 0x1E7790 | _rwXbRasterClearPixels | To clear any camera's raster it clears the one that is drawn to at the moment | The raster given | Nothing | read in the code |
+| 0x1E67B0, 0x1E6A60 | _rwXbNativeTextureWrite, _rwXbNativeTextureRead | Writing a texture without a raster crashes; after a failed read the raster is kept | Tests; freed | Nothing | read in the code |
+
+## RenderWare Audio
+
+| Address | Function | What the code does | Probably meant | What a player would see | Sure |
+|---|---|---|---|---|---|
+| 0x20B550 | VoiceFindSubmix | Looks for a voice of a certain kind among all objects, but answers "stop" at every other object, so it finds only the first of the list | "Go on" for the others | Not known; nothing if no submix is used | read in the code |
+| 0x20B610, 0x20D130 | VoiceEncodeLevels, VoiceEndFrame | When DirectSound refuses the outputs, the first frees the buffer, and the second goes on with a null pointer | A test | Nothing: it is not refused | read in the code |
+| 0x20A540 | DeviceConstruct | With memory given by the caller it only notes that, not the address; it reads the settings for the coded sideways sound, which the defaults (0x20A120) never set | The address kept; defaults for all | Nothing: the caller sets them, or has none | read in the code |
+| 0x20E170 | XboxWaveRead | Copies the whole length of the wave, whatever part was asked for | The part | Nothing | probably |
+| 0x20E640 | WmaSourceGetBuffer | When a piece of music is shorter than the buffer, the rest of the buffer used before is cleared; the new one is given out with what it held | The new one | A short bit of old sound at the end of a piece; for the first piece it clears foreign memory | read in the code |
+| 0x20E750 | WmaSourceGetPosition | Takes a position counted in bytes for milliseconds | Divided by the bytes per second | Not known | read in the code |
+| 0x20F030 | WmaSourceConstruct | Converts the description of a piece with the length of the author's name | Its own length | Nothing: the text is only a name for the stream | read in the code |
+| 0x1FC130 | SoundUpdateAudibility | A sound without a position counts as full volume, whatever its volume | Its volume | A quiet sound can take a voice from a louder one | probably |
+| 0x1FC3A0 | _rwaSoundManagerUpdate | Gives the voice the sideways place as -127 to 127, where -1 to 1 is wanted | Divided by 127 | Nothing where the place is 0; otherwise a sound only on one side | read in the code |
+| 0x1FBE70 | RwaSoundManagerSetVoices | When one voice cannot be used, the block for all is kept | Freed | Nothing | read in the code |
+| 0x1F5C40 | _rwaObjectForAllBeginFrame | Tests a result that was never set if the first class has no function | "Good" to begin with | Nothing | read in the code |
+| 0x1F5D40 | _rwaObjectDisconnect | Ends at the last connection, not behind it, so one always stays | All of them | Not known | read in the code |
+| 0x1FDA50 | _rwaTypeDestroy | Frees a type before it takes it out of the list; without "the derived ones too", a type with derived ones makes it run for ever | The other order | Nothing | read in the code |
+| 0x1F8B70 | RwaClassSetAttributes | Without tables it allocates them but does not note how long they are | The two numbers stored | Nothing: the game's classes bring their tables | read in the code |
+| 0x1F5670 | _rwaFindExtension | With an empty name it runs backwards through memory until it meets a dot | An empty result | Nothing: no empty names | read in the code |
+| 0x1FD130, 0x1FCA50 | _rwaFileOpen, FileStep | A file that cannot be opened is written into a text nobody reads, and the request goes on; the number of bytes read is replaced by the number wanted, so a failed read is not noticed | "Failed" | With a dirty disc, old sound again and again, or silence | read in the code |
+| 0x1F6CA0 | _rwaWaveDictReadData | In one of its two ways every piece is read to the beginning of the block | One behind the other | Nothing with waves read in one piece | read in the code |
+| 0x1F6EB0 | _rwaWaveDictReadHeader | Notes only for one call that a file has the other byte order, so a dictionary that needs a second read is not converted | Kept in the reader | Nothing: the Xbox files have the right order | read in the code |
+| 0x1F6C40 | RwaWaveDictReadCreate | Notes that it allocated the reader, then clears the note, so the reader is never freed | The other order | Nothing | read in the code |
+| 0x1F6720 | RwaWaveDictDestroy | Destroys every wave twice when it is the last dictionary | Once | Not known; only for dictionaries not made as one block | read in the code |
+| 0x2024A0, 0x203910 | FileStreamClose, _rwaFileStreamCallBack | The table of the buffers lies inside the stream's own memory, but is freed as a block of its own; the second memory is allocated with one function and freed with the other | Not freed; the same pair | Not known | read in the code |
+| 0x2043F0 | RwaFileStreamOpen | Copies the caller's memory functions first, and puts in its own for missing ones after that | The other order | Nothing if the caller gives them | read in the code |
+| 0x203610 | RwaFileStreamGetStatus | Notes where in a buffer to begin only when that differs from the last time, so after a second jump to the same place it begins at the buffer's start | At every jump | A piece may begin a moment too early | read in the code |
+| 0x202310 | _rwaBufferRingAdd | With no buffer free it still writes, to an address near 0 | A test | Nothing: the callers ask first | read in the code |
+| 0x200B00 | EngineSetRates | Halves the highest rate while the stream's rate equals it, not until it does, so there are only two results | Until equal | Not known; only for streams of different rates | read in the code |
+| 0x200E90 | _rwaStreamEngineFindConverters | Joins two converters the wrong way round: the first gets its data from the second | The other way round | Nothing: the game's streams need one at most | read in the code |
+| 0x2011B0 | _rwaStreamEngineAddConverters | Takes the last class of the list instead of the cheapest, and does not free the list of converters | The cheapest; freed | Nothing; some lost memory if a stream needs a converter | read in the code |
+| 0x201500 | _rwaStreamEngineBuildGraph | Notices different sample rates only when a later one is higher | Also lower | Not known | read in the code |
+| 0x1F9170 | RwaStreamSetPosition | Keeps copies of the name and the number of a segment, but goes on using the caller's | The copies | Nothing if the caller's are still there | read in the code |
+| 0x2049D0 | _rwaConvertGetSizeAndOffset | When no converter fits it returns a size that was never set | 0 | Nothing | read in the code |
+| 0x2051F0 | ConvertSampleRate | Rounds to whole groups of channels with a mask that is right only for 1, 2, 4 or 8 | A division | Nothing: the game has no such sounds with six channels | read in the code |
+| 0x205560 | ConvertDepth | Subtracts a number of bytes from a number of samples | Both in samples | Nothing when it begins at 0 | read in the code |
+| 0x207430, 0x207A40, 0x207110 | ConvertVAG, ConvertIMA, ConvertGameCube | The first two ignore the place in the target when the channels are mixed, and always decode all blocks, wherever they begin; the third keeps its memory after a failure | The place used; freed | Nothing when they begin at 0 | read in the code |

@@ -305,6 +305,6 @@ void StartTextDownload()
     lobby->m_webReceived = 0;
     lobby->m_webSize = 0;
     lobby->m_webPollsLeft = 0x708;
-    ProtoHttpGet(lobby->m_webHttp, source, 3);
+    ProtoHttpRequest(lobby->m_webHttp, source, 3);
     lobby->m_webText = 0;
 }

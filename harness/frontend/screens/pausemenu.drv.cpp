@@ -129,10 +129,10 @@ void *volatile g_eecEsc3[] = { &g_netComms, &g_buddyClient };
 static void *volatile g_eecCrt[8];
 // EA's voice module and buddy API (non-LTCG, cdecl; pointer arguments escape).
 extern "C" int VoipLocal(VoipRefT *v) { g_eecCrt[0] = v; g_ssClob(); return g_ssSink[21]; }
-extern "C" void BuddyApiLogin(BuddyApiRefT *ref, const char *password, const char *locale)
+extern "C" void BuddyApiPresenceDiff(BuddyApiRefT *ref, const char *password, const char *locale)
 { g_eecCrt[1] = ref; g_eecCrt[2] = (void *)password; g_eecCrt[3] = (void *)locale; g_ssClob(); }
 extern "C" void BuddyApiPresence(BuddyApiRefT *ref, int state, int info, void *user, int flags)
 { g_eecCrt[1] = ref; g_eecCrt[4] = user; g_ssSink[22] = state + info + flags; g_ssClob(); }
 PIN_FUNC(VoipLocal);
-PIN_FUNC(BuddyApiLogin);
+PIN_FUNC(BuddyApiPresenceDiff);
 PIN_FUNC(BuddyApiPresence);
