@@ -1,5 +1,5 @@
-// The online terms-of-service screen CB3OnlineLoginToLobbyPageStorage (0xA52F0-0xA6140):
-// downloads the EA terms text over HTTP and asks the player to accept.
+// CB3OnlineLoginToLobbyPage (0xA52F0-0xA6140): "SIGNING IN TO EA". Logs in to EA's lobby. When the server asks for it, the
+// screen downloads EA's terms and lets the player accept them, or asks the two questions about mail and data sharing.
 #ifndef FRONTEND_ONLINE_TERMS_H
 #define FRONTEND_ONLINE_TERMS_H
 
@@ -21,7 +21,7 @@ public:
     void Release();                       // the vtable slot holds 0xA57A0, FreeBuffers itself
     void PollNewsQuestion();                  // 0xA5E30 (this ESI)
     void AskShareInfo();           // 0xA5E70 (this EAX)
-    void ShowLoadFailedPrompt();        // 0xA5D80 (this EAX)
+    void ShowLoadFailedPrompt();        // 0xA5D80 (this EAX): really asks the first question (news from EA)
     void PollDone();                    // 0xA60C0
     void FreeBuffers();                 // 0xA57A0 (this ECX)
     void HandleLobbyStatus();           // 0xA6030 (this EAX): lobby ready -> start the download / connect the buddy client
@@ -34,7 +34,9 @@ public:
     const char *m_name;                 // +0x08 persona (OnlineTermsShow)
     const char *m_tag;                  // +0x0C
     bool  m_flag;                       // +0x10
-    char  m_state;                      // +0x11
+    // +0x11: 0 waiting for the lobby, 7 error message, 8 waiting before leaving, 9 loading the terms, 10 the terms,
+    // 11 and 12 the two questions, 13 a last message (nothing sets it)
+    char  m_state;
     bool  m_wantsNews;                     // +0x12
     bool  m_sharesInfo;                   // +0x13
     void *m_text;                       // +0x14 the downloaded terms text

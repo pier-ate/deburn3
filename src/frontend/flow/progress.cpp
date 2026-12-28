@@ -25,8 +25,8 @@
 #include "frontend/flow.h"
 
 // FUNCTION: 0x00069160
-// Shows screen CB3MyBurnoutProgressPage (g_screenMgr+0x1004). Result 0 goes on to state +0x300, result 3
-// ("back") returns to +0x138.
+// Shows screen CB3MyBurnoutProgressPage (g_screenMgr+0x1004). Result 0 goes on to the driver's statistics
+// (CB3MyBurnoutStatsState), result 3 ("back") returns to the driver details.
 void CB3MyBurnoutProgressState::OnMessage(int msg, int a, int b, int c)
 {
     switch (msg) {

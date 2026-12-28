@@ -2069,8 +2069,9 @@ void CB3OnlineLobbyPage::ShowDetail()
 
 // FUNCTION: 0x000a30d0 ?UpdateHints@CB3OnlineLobbyPage@@
 // Chooses the button hints (a 64-bit button mask and a caption kind) for the lobby's state and shows them on the hint
-// widget at g_widgetMgr+0xD80 (rebuilt only when they changed); in a game with two or more players the host
-// also gets the "start" caption and the Start entry enabled or disabled by the countdown (+0xC).
+// widget at g_widgetMgr+0xD80 (rebuilt only when they changed). When the game can start, the host reads "PRESS START BUTTON
+// TO START GAME" and, a moment after the screen has opened (krHintDelay), the Start entry works; otherwise the caption
+// says what is missing.
 void CB3OnlineLobbyPage::UpdateHints()
 {
     SLobbyGameInfo info;

@@ -1,4 +1,4 @@
-// Menu-flow state of a message after the title screen (CB3TitleSequenceState, text 0xF90).
+// Menu-flow state of the title film before the title screen (CB3TitleSequenceState).
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -40,8 +40,8 @@
 #include "track/series.h"
 
 // FUNCTION: 0x0006c280
-// State at g_menuFlow+0x568. Entering it remembers the state it came from, stops the music (SetMode(0),
-// inlined) and shows message 0xF90; a result of 0 or 2 goes on to state 0x528.
+// State at g_menuFlow+0x568. Entering it remembers the state it came from, stops the music and plays film 0 (Titles) over
+// the whole screen; when the film is over or was skipped, the title screen follows.
 void CB3TitleSequenceState::OnMessage(int msg, int a, int b, int c)
 {
     switch (msg) {

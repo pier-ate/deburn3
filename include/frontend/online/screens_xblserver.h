@@ -1,5 +1,5 @@
-// The Xbox Live server-connect screen CB3OnlineConnectingPageStorage (g_screenMgr+0x6840; src/frontend/online/xblserver.cpp,
-// 0x95F10-0x967D0).
+// CB3OnlineConnectingPage (g_screenMgr+0x6840; src/frontend/online/xblserver.cpp, 0x95F10-0x967D0): "CONNECTING TO EA".
+// Waits for Xbox Live, then connects to EA's lobby server.
 #ifndef FRONTEND_ONLINE_SCREENS_XBLSERVER_H
 #define FRONTEND_ONLINE_SCREENS_XBLSERVER_H
 

@@ -1,5 +1,5 @@
-// Widget CB3CarStatsComponent (g_widgetMgr+0x6428, size 0x40): two sprites (the lobby's grid cursors)
-// whose size and texture window ease towards a target that comes from the lobby state.
+// Widget CB3CarStatsComponent (g_widgetMgr+0x6428, size 0x40): the two bars under the car on SELECT CAR, TOP SPEED and
+// WEIGHT. Their size and texture window ease towards the values of the car that is shown.
 #ifndef FRONTEND_CARSTATBARS_H
 #define FRONTEND_CARSTATBARS_H
 

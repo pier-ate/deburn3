@@ -1237,14 +1237,14 @@ public:
 extern const int g_feStepTextIds[];     // 0x0038E9BC
 
 // size <= 0x18
-// A notice: the legal text before the intro movies, or a message.
+// Plays a film: the logos and the title film at the start, the training films (screens/notice.cpp).
 class CB3PlayVideoPage : public CScreen
 {
 public:
     void Update();
     void Release();
     // 0x86F70 (this in ECX, textId in EAX, the rest on the stack, ret 0xC): becomes the
-    // current screen showing a message. Returns true (`mov al,1` on both exits; no caller tests it).
+    // current screen and plays film number `style`. Returns true (`mov al,1` on both exits; no caller tests it).
     bool Show(int textId, int style, bool arg, float value);
 private:
     char m_data[0x14];

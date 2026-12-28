@@ -1,7 +1,23 @@
 // The menu flow: which menu follows which. CB3MenuFlowFSM (g_menuFlow, 0x00567170, built by 0x00064230) is a state machine
 // with one state per step of the menus. A state's OnMessage opens a screen (frontend/screenmgr.h), waits for its
-// result and picks the next state. The classes are named after the address of their function table, because their
-// real names are not known. A state is a file of its own in src/frontend/flow/.
+// result and picks the next state. A state is a file of its own in src/frontend/flow/, not named after its class:
+//
+//   the start      BootMemoryCard savesearch, LogoVideos legal, TitleSequence titlemessage, TitleScreen title,
+//                  LanguageSelect language, MainMenu mainmenu
+//   the choice     OnePlayerModeSelect singleevent, TwoPlayerModeSelect twoplayer, PartyCrashSetup crashtour,
+//   of an event    CrashNav worldmap (the World Tour), CarSelect carselect, PreEventVideos eventhint (training film)
+//   the event      Loading loading, ChallengeInfo raceintro, CrashIntro crasheventtitle, Event pausewait, Pause pause,
+//                  Game inevent, InGameCheat cheatmenu, EventFinished resulttitle, Replay modetext
+//   after it       PostEvent postevent, AwardPresentation awards, AutoSave autosave, OnlineEndOfRace afterrace
+//   the driver     MyBurnout drivermenu; Progress progress, Stats driverdetails, Rewards extras, Extras films,
+//   details        NFSConfirm yesno, Records records, Training noticechoice, Videos message (plays a training film),
+//   (MyBurnout..)  Development debugunlock
+//   the profile    Profile profilemenu; ProfileLoad loadprofile, ProfileSave saveprofile, ProfileRename renameprofile,
+//                  ProfileCreateNew newprofile, AutoSave autosaveoff
+//   the options    Settings optionsmenu, SettingsDetail options, SettingsEATrax soundtrack
+//   online         OpenConnection connect, LoginToLobby signin, CreateAccount newaccount, Menu onlinemenu, Optimatch
+//                  findgame, OpenLobby lobbyroom, GameCreate creategame, JoinGame joingame, Lobby gamelobby, Buddies
+//                  friends, News newsandterms, Rankings rankings, ServerDisconnect connectionfailed
 #ifndef FRONTEND_MENUFLOW_H
 #define FRONTEND_MENUFLOW_H
 
@@ -14,7 +30,7 @@ public:
     void OnMessage(int msg, int a, int b, int c);
 };
 
-class CB3GameState : public CState       // +0x30, size <= 0x60: the options dialog
+class CB3GameState : public CState       // +0x30, size <= 0x60: an event is being played, the pause menu's results
 {
 public:
     void OnMessage(int msg, int a, int b, int c);
@@ -46,12 +62,12 @@ public:
     int   m_pad1C;
 };
 
-class CB3OnePlayerModeSelectState : public CState       // +0xe0, size <= 0x20: picks a World Tour event
+class CB3OnePlayerModeSelectState : public CState       // +0xe0, size <= 0x20: a single event for one player
 {
 public:
     void OnMessage(int msg, int a, int b, int c);
-    void ResetPick();                   // 0x69FF0 (this EAX): clears the tour pick, refills the four-item screen
-    void Finish();                      // 0x6A100 (this EAX): sets the done flag, opens the next screen
+    void ResetPick();                   // 0x69FF0 (this EAX): back to step 0, the menu of the four kinds of event
+    void Finish();                      // 0x6A100 (this EAX): not the end: goes on to step 1, the choice of the event
 
     char m_step;                        // +0x18 0 = the menu of the kinds of event, 1 = the screen for choosing the event
     char m_data19[0x7];
@@ -97,8 +113,8 @@ typedef char CheckSize_CB3PartyCrashSetupState[sizeof(CB3PartyCrashSetupState) =
 class CFlowModeView;                    // frontend/afterrace.h
 class CB3PostEventPage;                    // frontend/screenmgr.h
 
-// The online results step (see src/frontend/flow/afterrace.cpp): follows the game mode's
-// replay/ghost type and shows a status mask on the screen at g_screenMgr+0xD28.
+// The time after an online event (src/frontend/flow/afterrace.cpp): opens the result screens and hands them the results of
+// the players.
 class CB3OnlineEndOfRaceState : public CState       // +0x178, size 0x30
 {
 public:
@@ -133,7 +149,7 @@ public:
     int m_profileResets;                // +0x1C compared with g_profileResets
 };
 
-class CB3ChallengeInfoState : public CState       // +0x1c8, size <= 0x18: the pause menu
+class CB3ChallengeInfoState : public CState       // +0x1c8, size <= 0x18: the title at the start of an event
 {
 public:
     void OnMessage(int msg, int a, int b, int c);
@@ -189,7 +205,7 @@ public:
     char m_pad2F;
 };
 
-class CB3MyBurnoutExtrasState : public CState       // +0x290, size <= 0x20: the movie / intro screens
+class CB3MyBurnoutExtrasState : public CState       // +0x290, size <= 0x20: the menu of films
 {
 public:
     void OnMessage(int msg, int a, int b, int c);
@@ -244,13 +260,13 @@ public:
     void OnMessage(int msg, int a, int b, int c);
 };
 
-class CB3MyBurnoutProfileLoadState : public CState       // +0x350, size <= 0x18: asks whether to delete a saved profile
+class CB3MyBurnoutProfileLoadState : public CState       // +0x350, size <= 0x18: loads (or deletes) a saved profile
 {
 public:
     void OnMessage(int msg, int a, int b, int c);
 };
 
-class CB3MyBurnoutProfileSaveState : public CState       // +0x368, size <= 0x18: the name of a new profile
+class CB3MyBurnoutProfileSaveState : public CState       // +0x368, size <= 0x18: saves the profile under a name
 {
 public:
     void OnMessage(int msg, int a, int b, int c);
@@ -262,7 +278,7 @@ public:
     void OnMessage(int msg, int a, int b, int c);
 };
 
-class CB3MyBurnoutProfileCreateNewState : public CState       // +0x398, size <= 0x18: the profile screen
+class CB3MyBurnoutProfileCreateNewState : public CState       // +0x398, size <= 0x18: makes a new profile
 {
 public:
     void OnMessage(int msg, int a, int b, int c);
@@ -319,14 +335,14 @@ private:
     unsigned __int64 m_returnId;        // +0x20: id of the state that entered this one
 };
 
-class CB3PreEventVideosState : public CState       // +0x4b8, size <= 0x20: hints
+class CB3PreEventVideosState : public CState       // +0x4b8, size <= 0x20: the training film before the first event of a kind
 {
 public:
     void OnMessage(int msg, int a, int b, int c);
 
-    bool m_showing;                     // +0x18 the hint is on screen
-    bool m_racesHintSeen;               // +0x19 the hint before a race (text 0x982) was shown
-    bool m_crashHintSeen;               // +0x1A the hint before a crash event (text 0x983) was shown
+    bool m_showing;                     // +0x18 the film is running
+    bool m_racesHintSeen;               // +0x19 the film before a race ("RACE TRAINING") was shown
+    bool m_crashHintSeen;               // +0x1A the film before a crash event ("CRASH TRAINING") was shown
     char m_data1B[0x5];
 };
 
@@ -342,13 +358,13 @@ public:
     void OnMessage(int msg, int a, int b, int c);
 };
 
-class CB3LogoVideosState : public CState       // +0x508, size <= 0x20: the legal / language notice before the intro movies
+class CB3LogoVideosState : public CState       // +0x508, size <= 0x20: the logo films at the start
 {
 public:
     void OnMessage(int msg, int a, int b, int c);
 
     int  m_pad18;
-    bool m_secondPage;                  // +0x1C the notice's second page is still to come
+    bool m_secondPage;                  // +0x1C the second film is still to come
     char m_data1D[0x3];
 };
 
@@ -447,7 +463,7 @@ public:
     void OnMessage(int msg, int a, int b, int c);
 };
 
-class CB3OnlineRankingsState : public CState       // +0x6d8, size <= 0x20: picks the car for an online event
+class CB3OnlineRankingsState : public CState       // +0x6d8, size <= 0x20: the online rankings (leaderboards)
 {
 public:
     void OnMessage(int msg, int a, int b, int c);

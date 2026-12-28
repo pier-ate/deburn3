@@ -1,5 +1,5 @@
-// The lobby/player-list state the front end widgets read. The object
-// is at 0x5560F0; the globals around it (0x556000-0x5560A0) belong to the same screen state.
+// The row of car pictures on SELECT CAR and on the cars' screen of the extras (widget g_carousel at 0x5560F0): another view of
+// the widget class in widgetmgr.h. It has nothing to do with the online lobby, in spite of the file's name.
 #ifndef FRONTEND_FELOBBY_H
 #define FRONTEND_FELOBBY_H
 
@@ -57,7 +57,7 @@ struct CCarouselView
 #include "core/inobject.h"
 #define g_carousel IN_OBJECT(g_widgetMgr, 0x61c0, CCarouselView *)  // 0x005560F0
 
-// The lobby's cursor 0x55609E, busy flag 0x556094 and per-slot pairs 0x556000 are fields of
+// The globals in front of it, 0x55609E, 0x556094 and 0x556000, are fields of the car's 3D view
 // g_widgetMgr.m_carView (CB3CarViewComponent at 0x555FF0: m_slotB +0xAE, m_a4 +0xA4, m_phys +0x10).
 
 #endif

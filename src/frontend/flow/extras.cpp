@@ -58,7 +58,7 @@ void CB3MyBurnoutRewardsState::OnMessage(int msg, int a, int b, int c)
 }
 
 // FUNCTION: 0x00069340
-// A result from the list: "accept" opens the entry's screen, "back" returns to state +0x138.
+// A result from the list: "accept" opens the entry's screen, "back" returns to the driver details.
 // `m_phase = 1` must stand once, after the switch.
 void CB3MyBurnoutRewardsState::ResultMenu(int b)
 {

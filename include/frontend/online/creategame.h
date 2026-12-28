@@ -1,5 +1,6 @@
-// The on-screen keyboard screen CB3OnlineGameCreateOptionsPageStorage (g_screenMgr+0x6B70 area; entry at 0x98050): a name
-// entry with a keyboard widget (g_widgetMgr+0xF40). Source: src/frontend/online/creategame.cpp.
+// CB3OnlineGameCreateOptionsPage (in g_screenMgr, entry at 0x98050): the screen for making an online game. Four rows: the
+// game's name and password (typed on the on-screen keyboard), the rank limit and the number of players.
+// Source: src/frontend/online/creategame.cpp.
 #ifndef FRONTEND_ONLINE_CREATEGAME_H
 #define FRONTEND_ONLINE_CREATEGAME_H
 

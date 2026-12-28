@@ -1,5 +1,7 @@
-// The notice / intro-movie screen (g_screenMgr+0x37F8, 0x55CB88). Menu-flow states (CB3LogoVideosState 0x67880 and others)
-// show it with text 0xF90 (the intro movies) or the number of a message text.
+// The screen that plays a film (CB3PlayVideoPage, g_screenMgr+0x37F8, 0x55CB88): the logos and the title film at the start, and
+// the training films. The names here call it a "notice" or "message", but both kinds are films:
+//  - with text 0xF90 (no text) the film fills the screen;
+//  - with any other text ("RACE TRAINING", "CRASH TRAINING") the film is 352 lines high, with the text as heading.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -42,7 +44,7 @@ inline float UnplacedConstants235(float r) { return r * krPopupWidth; }
 #include "game/raceobj.h"
 #include "core/textbank.h"
 
-#define g_movieNumber IN_OBJECT(g_game, 0x2d0a8, int *)  // 0x004D4248 (g_frontEnd+0x240: the notice style of the last Show)
+#define g_movieNumber IN_OBJECT(g_game, 0x2d0a8, int *)  // 0x004D4248 (g_frontEnd+0x240: the film, an index into the names in app/feloadtask.cpp)
 #define g_acceptPad IN_OBJECT(g_game, 0x7ba4, signed char *)  // 0x004AED44 (g_game+0x7BA4)
 extern const float krBackgroundMenuExtentY;     // 0x0056FDE8 (background.cpp's copy of the screen height)
 
@@ -57,11 +59,11 @@ struct SNoticeScreen
 {
     void *vptr;
     int   step;                         // +0x04 Update's state: 0 load/stream, 1 set up, 2 wait for a button, 3/4 close
-    float value;                        // +0x08 the fade time Show was given
-    bool  needButton;                   // +0x0C
+    float value;                        // +0x08 the time after which the picture fades (the film's length)
+    bool  needButton;                   // +0x0C a button may end the film
     bool  streaming;                    // +0x0D the movie stream is ready (g_frontEnd.StreamReady)
     bool  loaded;                       // +0x0E the movie is loaded (g_frontEnd.LoadMovie)
-    bool  message;                      // +0x0F a message text (not the movie text 0xF90)
+    bool  message;                      // +0x0F a training film: it has a heading
 };
 
 // Restarts the full-screen fader (g_widgetMgr.m_background) in `style` on its two layers. The same block
@@ -86,9 +88,9 @@ static __forceinline int FeFaderBegin(CB3BackgroundComponent *w, char style)
 }
 
 // FUNCTION: 0x00086f70 ?Show@CB3PlayVideoPage@@
-// Becomes the current screen. Text 0xF90 opens the full-screen backdrop for the intro movies; any other text
-// is shown as a message in the caption widget. Returns true. The backdrop's rectangle must be float pairs, not
-// CVec2, and its texture must be read before FeFaderBegin.
+// Becomes the current screen and chooses film number `style`; Update loads and plays it. textId: the heading, 0xF90 for a
+// film over the whole screen; `arg`: a button may end the film; `value`: its length in seconds. Returns true. The
+// backdrop's rectangle must be float pairs, not CVec2, and its texture must be read before FeFaderBegin.
 bool CB3PlayVideoPage::Show(int textId, int style, bool arg, float value)
 {
     SNoticeScreen *s = (SNoticeScreen *)this;
@@ -142,10 +144,10 @@ static __forceinline void NoticeAcceptCue()
 
 // FUNCTION: 0x000871d0 ?Update@CB3PlayVideoPage@@UAEXXZ
 // Per-frame step while the screen is current (phase 5): 0 stops the front-end music and waits for the movie
-// to load and its stream to start; 1 opens the backdrop (message: a 64..352 box) or, for the movie, the plain
-// fade; 2 waits for a button when Show asked for one (or for the movie's end flag 0x4D4239); 3/4 close the
-// screen and the movie and report the result (3 = finished, 4 = skipped). The equal stores in both result arms
-// at the end, and their order, must stay.
+// to load and its stream to start; 1 shows it (a training film between two bars, 352 lines high) or, for a film
+// over the whole screen, opens the plain fade; 2 waits for the film's end (flag 0x4D4239), or for a button if Show allowed
+// it; 3/4 close the screen and the film and report the result (3 = finished, 4 = skipped). The equal stores in both result
+// arms at the end, and their order, must stay.
 void CB3PlayVideoPage::Update()
 {
     SNoticeScreen *s = (SNoticeScreen *)this;

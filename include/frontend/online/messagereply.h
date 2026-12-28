@@ -1,6 +1,5 @@
-// The online prompt screen CB3OnlineReadMailMenuPageStorage (g_screenMgr+0x6DF4, size 0x2C): a state machine (m_state,
-// +0x28) whose states poll the button-prompt bar (g_widgetMgr+0xE70) and the lobby.
-// Source: src/frontend/online/messagereply.cpp.
+// CB3OnlineReadMailMenuPage (g_screenMgr+0x6DF4, size 0x2C): shows a message from another player, with a menu to answer
+// it, mute the sender, report the sender or leave. Source: src/frontend/online/messagereply.cpp.
 #ifndef FRONTEND_ONLINE_MESSAGEREPLY_H
 #define FRONTEND_ONLINE_MESSAGEREPLY_H
 
@@ -25,7 +24,7 @@ public:
 
     CFeListPos m_list;                  // +0x04 the menu cursor (pos, count)
     CMenuItem  m_items[4];              // +0x08 the buttons of the menu shown by Activate
-    int  m_state;                       // +0x28
+    int  m_state;                       // +0x28 0 the menu, 1 the keyboard, 2 a result message, 3 "leave?", 4 "mute?", 5 waiting
 };
 typedef char CheckSize_COnlineScreen3ABE14[sizeof(CB3OnlineReadMailMenuPage) == 0x2c ? 1 : -1];
 

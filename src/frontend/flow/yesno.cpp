@@ -35,8 +35,8 @@
 #include "frontend/flowscreens.h"
 
 // FUNCTION: 0x00067e50
-// Screen CB3NFSConfirmPage (g_screenMgr+0xFF0): entering shows it; the choices 0 and 2 set the race
-// flags 0x4D5378/0x4D53BF, choice 3 goes on to state +0x290.
+// Shows CB3NFSConfirmPage (g_screenMgr+0xFF0). A yes ends the program (0x4D5378 is g_game.quit; nothing reads 0x4D53BF), a no
+// goes to the extras' film menu. No code is known that enters this state.
 void CB3NFSConfirmState::OnMessage(int msg, int a, int b, int c)
 {
     switch (msg) {

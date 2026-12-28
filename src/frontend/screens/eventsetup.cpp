@@ -1,3 +1,7 @@
+// SELECT OPTIONS for a single event (CB3SingleEventGameOptionsPage, g_screenMgr+0x2340): the player picks the region, the
+// track and, in a race, the number of rivals. "Random" is the first entry of the lists. The rows depend on the kind of event
+// (m_mode, g_gameSubMode): 0 race, 1 time attack, 2 road rage, 3 crash. For a crash event there is one row with the junction,
+// but the flow opens another screen for those (flow/singleevent.cpp).
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -27,8 +31,6 @@
 inline float UnplacedConstants243(float r) { return r * krPopupWidth; }
 #include "core/vec2.h"
 #include "core/rdataconst.h"
-// The single event set-up screen (CB3SingleEventGameOptionsPage, g_screenMgr+0x2340): the player picks the region, the track and the
-// number of laps or cars, or a crash event. "Random" is the first entry of each list.
 #include "frontend/widgetmgr.h"
 #include "frontend/screenmgr.h"
 #include "frontend/menudesc.h"

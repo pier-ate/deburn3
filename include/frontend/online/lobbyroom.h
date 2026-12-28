@@ -1,4 +1,4 @@
-// CB3OnlineOpenLobbyPageStorage: the online lobby room at 0x00564490 (src/frontend/online/lobbyroom.cpp,
+// CB3OnlineOpenLobbyPage: the online lobby room at 0x00564490 (src/frontend/online/lobbyroom.cpp,
 // 0xA6EE0-0xA9560): a menu of four entries, the chat, the scrolling list of players and the menu of one of them.
 #ifndef FRONTEND_ONLINE_LOBBYROOM_H
 #define FRONTEND_ONLINE_LOBBYROOM_H

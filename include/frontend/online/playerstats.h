@@ -1,6 +1,6 @@
-// The online option-list screen CB3OnlinePlayerStatsPageStorage (g_screenMgr+0xBDA0, size <= 0xC20, src/frontend/
-// online/playerstats.cpp, 0xAE320-0xAF4D0): a scrolling list of 15 captions drawn as seven rows
-// around the selected one.
+// CB3OnlinePlayerStatsPage (g_screenMgr+0xBDA0, size <= 0xC20, src/frontend/online/playerstats.cpp, 0xAE320-0xAF4D0): the
+// statistics of another player. First a summary of six values, then on request the whole list of 15 values, of which
+// seven rows around the selected one are seen.
 #ifndef FRONTEND_ONLINE_PLAYERSTATS_H
 #define FRONTEND_ONLINE_PLAYERSTATS_H
 
@@ -105,7 +105,7 @@ public:
     // 0xAEE30 (this=EAX, index=ECX, dst and flag on the stack, ret 8).
     bool FormatValue(int index, UTF16 *dst, int flag);
 
-    int     m_score, m_money, m_favouriteCar, m_takedowns, m_trackDistance, m_distanceTrack, m_carDistance, m_distanceCar;   // +0x04 option values read by FormatValue
+    int     m_score, m_money, m_favouriteCar, m_takedowns, m_trackDistance, m_distanceTrack, m_carDistance, m_distanceCar;   // +0x04 the values from the server, read by FormatValue
     int     m_onlineRaces, m_onlineCrashes, m_raceEventsCompleted, m_crashEventsCompleted, m_goldMedals, m_signatureTakedowns, m_takedownTargets, m_gameComplete;   // +0x24
     // +0x44..0x608: the first layout (0xAE800): six captions and value buffers, six rows of two cells,
     // a title cell, an icon cell, and a six-row list state (the same records as m_list below).
@@ -136,7 +136,7 @@ public:
     CFeListPos m_pos;                   // +0xC04 (0xAE320: up/down/accept through Prev/Next)
     CMenuItem m_items[2];               // +0xC08 the menu
     UTF16  *m_name;                     // +0xC18 the player's name
-    signed char m_state;                  // +0xC1C the screen's state (0xAE320 switches on it; movsx)
+    signed char m_state;                  // +0xC1C 0 waiting for the server, 1 summary and menu, 2 whole list, 3 error message
     char    m_pad0c1d[0xc20 - 0xc1d];
 };
 

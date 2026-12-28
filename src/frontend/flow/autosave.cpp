@@ -50,7 +50,7 @@ __declspec(noinline) void FlowPickNext()
     }
 }
 
-// The load-confirm flow state's check byte and the screen state at g_screenMgr+0x3174+4.
+// Set when the autosave screen (m_autoSave) is left to save under a name, not to go on.
 #define g_saveFromStart IN_OBJECT(g_game, 0x2d09d, bool *)  // 0x004D423D (g_game+0x2D09D)
 extern CStateMachine g_memCardSlave;  // 0x003F9A30 (vtable 0x3AAE00)
 extern struct CFeHelpText g_feHelp;  // 0x0046889C
@@ -87,8 +87,8 @@ static __forceinline void OpenSaveFlows()
 }
 
 // FUNCTION: 0x00064580 ?OnMessage@CB3AutoSaveState@@UAEXHHHH@Z
-// The load-confirm flow state (g_menuFlow+0x4D8): forwards screen results to the screen at
-// g_screenMgr+0x3174 and, when the memory unit check passes, opens the save flows.
+// ENTER opens the autosave screen (g_screenMgr+0x3174), unless nothing was won that has to be saved. While it is up, the
+// state runs the save system and hands its events (0x2E to 0x3C) to the screen; the actual save starts in OpenSaveFlows.
 void CB3AutoSaveState::OnMessage(int msg, int a, int b, int c)
 {
     switch (msg) {

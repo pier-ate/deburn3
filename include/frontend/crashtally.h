@@ -1,5 +1,5 @@
-// Widget CB3AftermathComponent (g_widgetMgr+0x6468, size 0xe0): a pair of animated tally rows (a sub-widget
-// at +0x10 and two rows of five sprites whose animation clock runs on the frame time).
+// Widget CB3AftermathComponent (g_widgetMgr+0x6468, size 0xe0): the tally at the end of a crash event. The
+// bonuses of each player stand in a row of small icons and are counted up in the middle of the screen (m_tally).
 #ifndef FRONTEND_CRASHTALLY_H
 #define FRONTEND_CRASHTALLY_H
 

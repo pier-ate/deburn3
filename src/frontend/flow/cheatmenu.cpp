@@ -26,7 +26,7 @@
 #include "frontend/flow.h"
 
 // FUNCTION: 0x00067760
-// The debug/cheat menu (screen CB3InGameCheatPage, g_screenMgr+0xC0); "accept" or "back" go to +0x90.
+// The debug/cheat menu (screen CB3InGameCheatPage, g_screenMgr+0xC0); "accept" and "back" both return to the pause menu.
 void CB3InGameCheatState::OnMessage(int msg, int a, int b, int c)
 {
     switch (msg) {

@@ -28,8 +28,8 @@
 #include "gamemodes/savestate.h"        // g_memCardMaster
 
 // FUNCTION: 0x00067d80
-// The debug unlock menu (CB3MyBurnoutDevelopmentPage, g_screenMgr+0xF14). Choices 2 and 3 open the race-award
-// views (state +0x260); anything else, or "back", returns to +0x138. Choice 2 must have its own SetState and return.
+// The debug unlock menu (CB3MyBurnoutDevelopmentPage, g_screenMgr+0xF14). Choices 2 and 3 show the awards of a
+// race or of a crash event (CB3AwardPresentationState); anything else, or "back", returns to the driver details. Choice 2 must have its own SetState and return.
 void CB3MyBurnoutDevelopmentState::OnMessage(int msg, int a, int b, int c)
 {
     switch (msg) {

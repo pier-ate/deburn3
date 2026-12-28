@@ -25,7 +25,7 @@
 #include "frontend/flow.h"
 
 // FUNCTION: 0x000691d0
-// Shows screen CB3MyBurnoutRewardsStatsPage (g_screenMgr+0x10A0); its "back" result returns to state +0x2E8.
+// Shows screen CB3MyBurnoutRewardsStatsPage (g_screenMgr+0x10A0); its "back" result returns to the PROGRESS screen.
 void CB3MyBurnoutStatsState::OnMessage(int msg, int a, int b, int c)
 {
     switch (msg) {

@@ -1,5 +1,5 @@
-// The Xbox Live sign-in / account screen CB3OnlineSignInPageStorage (g_screenMgr+0x684C; entry 0xB3020, slot 0
-// 0xB31D0). Source: src/frontend/online/signin.cpp.
+// CB3OnlineSignInPage (g_screenMgr+0x684C; entry 0xB3020, slot 0 0xB31D0): the Xbox Live sign-in. The player chooses an
+// account and types its passcode with the pad. Source: src/frontend/online/signin.cpp.
 #ifndef FRONTEND_ONLINE_SIGNIN_H
 #define FRONTEND_ONLINE_SIGNIN_H
 
@@ -27,7 +27,7 @@ public:
     char m_accountName[0x68];           // +0x004 the account that signs in; its real size is not known
     int  m_userCount;                   // +0x06C the signed-in users: an SXlUserList (cg1/xnetlink.h)
     const char *m_userNames[40];        // +0x070
-    int  m_state;                         // +0x110
+    int  m_state;                         // +0x110 0 to 6, listed at Update in signin.cpp
     int  m_error;                         // +0x114 the message group (OnlineMessageGroup)
     char m_pad118[0x17C - 0x118];
     CMenuItem m_items[42];              // +0x17C the sign-in menu: two fixed entries, then one per user

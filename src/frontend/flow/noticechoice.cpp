@@ -1,4 +1,4 @@
-// Menu-flow state of a choice between two notices, each in a picture per language (CB3MyBurnoutTrainingState).
+// Menu-flow state of the TRAINING menu: race training or crash training, a film per language (CB3MyBurnoutTrainingState).
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -26,8 +26,8 @@
 #include "audio/musicplayer.h"
 
 // FUNCTION: 0x000698e0
-// State at g_menuFlow+0x478: a two-item choice on screen 0x3ABFE4 (g_screenMgr+0x2324). The chosen notice is put
-// into g_flowMessage and shown by state +0x490 (CB3MyBurnoutVideosState). The order of the languages must stay.
+// State at g_menuFlow+0x478: the menu is CB3MyBurnoutTrainingPage (g_screenMgr+0x2324). The chosen film's number, heading and
+// length go into g_flowMessage, and CB3MyBurnoutVideosState plays it. The order of the languages must stay.
 void CB3MyBurnoutTrainingState::OnMessage(int msg, int a, int b, int c)
 {
     switch (msg) {
