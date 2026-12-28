@@ -45,7 +45,7 @@
 // An entry of a track's point list: two indices into the road point table.
 struct SRoadPtPair { unsigned short m_a, m_b; };
 
-// The key table behind a CKeyHandle (+0x04): word pairs (the two points of a segment) indexing the point array.
+// A CKeyHandle is a road segment (CRoadSeg). For each node its data has the numbers of the two points at the edges of the road.
 struct CKeySegPoints { unsigned short m_a, m_b; };
 struct CKeyHandleView
 {
@@ -96,10 +96,9 @@ bool AILaneRight2(CAILaneView *v, unsigned short i, CVec4 *out);
 bool AILaneRight3(unsigned short i, CAILaneView *v, CVec4 *out);
 
 // FUNCTION: 0x00173790 ?Score@CKeyHandle@@QAEMGPAUCKeyCtx@@@Z
-// Where `ctx` lies across the quad of the key's two segments (corners A, B of the first segment, C, D of
-// the second), as a 0..1 parameter along A->B: the inverse bilinear solve for the quad A + s*u + t*v +
-// s*t*g (u = B-A, v = C-A, g = A-B-C+D). Segments with a repeated end point are triangles and give the
-// ratio of the cross products against the long edge instead.
+// How far along the road `ctx` is between node `idx` and the next, 0..1. A and B are the edges of the road at the first node, C
+// and D at the second: the result is the t of the point A + s*u + t*v + s*t*g (u = B-A, v = C-A, g = A-B-C+D), found with a
+// quadratic equation. Where the road narrows to a point at a node it is a triangle, and a ratio of cross products does.
 // All arms must use the same four locals a, b, c, d (their meaning differs per arm) and KeyCrossAdd for the sum.
 float CKeyHandle::Score(unsigned short idx, CKeyCtx *ctx)
 {
@@ -140,8 +139,8 @@ float CKeyHandle::Score(unsigned short idx, CKeyCtx *ctx)
 }
 
 // FUNCTION: 0x00173ae0 ?ScoreAlt@CKeyHandle@@QAEMGPAUCKeyCtx@@@Z
-// How far along the line through the key's two segment mid-points `ctx` is: the distance from the first mid-point
-// to the position, over the mid-point separation, clamped to [0, 1] (0 when the mid-points coincide).
+// As Score, but simpler: the distance of `ctx` from the middle of the road at the first node, divided by the distance between the
+// middles at the two nodes, held to 0..1 (0 when they coincide).
 float CKeyHandle::ScoreAlt(unsigned short idx, CKeyCtx *ctx)
 {
     const CKeySegPoints *e = (const CKeySegPoints *)((CKeyHandleView *)this)->m_index->m_idx + idx;

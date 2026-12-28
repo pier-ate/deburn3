@@ -511,6 +511,7 @@ void CB3Game::Init()
     DuplicateHandle(0, (void *)-2, 0, &g_threads[0].handle, 0, 0, 0);
     g_memoryManager.CB3MemoryManagerXBox::Construct();     // 0x22F60
     reinterpret_cast<CGameOptions *>(p + 0x7000)->Reset();
+    // the frame timer: 50 or 60 pictures a second
     g_frameCountNext = 0;
     g_is60Hz = true;
     CFrameTimer *timer = reinterpret_cast<CFrameTimer *>(p + 0x2E198);
@@ -551,6 +552,7 @@ void CB3Game::Init()
     ResetCarSlots(&g_carSlots);
     textBank = 0;
     headBank = 0;
+    // the big parts of the game: files, graphics, network, world, menus, profile and saving
     reinterpret_cast<CLoadQueue *>(p + 0x7C3C)->Init();
     g_graphicsManager.Construct();
     g_app.Init();
@@ -566,7 +568,7 @@ void CB3Game::Init()
     g_profileResets = 0;
     g_profile = reinterpret_cast<SProfileRecord *>(g_profileStorage);
     g_saveJob.Setup();
-    {
+    {                                   // the database of tuning values, still empty
         CValueDB *db = reinterpret_cast<CValueDB *>(p + 0x83E0);
         db->m_registry.m_capacity = 1736;
         db->m_registry.m_cursor = 0;
@@ -582,6 +584,7 @@ void CB3Game::Init()
     current = 0;
     nextTask = 0;
     globalTxdBuf = 0;
+    // the stages, the rules of the game modes and the challenges (game/raceobj.h)
     RESET_PART(frontEnd);
     RESET_PART(carViewer);
     RESET_PART(crashSetup1P);
@@ -606,6 +609,7 @@ void CB3Game::Init()
     RESET_PART(singleChallenge);
     RESET_PART(series);
     RESET_PART(lapCounter);
+    // the two players: their pads and cameras
     RaceField<bool>(this, 0x28950) = false;
     RaceField<int>(this, 0x28948) = 0;
     slot1Active = false;

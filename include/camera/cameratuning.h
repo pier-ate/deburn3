@@ -68,13 +68,18 @@ struct CKey
     CVec4 Hermite(const CVec4 *m0, const CKey *next, const CVec4 *m1, float t);   // 0x163630 (this = the previous key)
 };
 
-// Table of keyframe indices (word pairs) into the point array at g_pickupState[4].
+// ---- the road under a camera ----
+// "Key" in this file means a node of the road (ai/airoad.h). The "key line" is the line straight across the road at a place
+// between two nodes: a camera that keeps to it takes its height from the road, not from what lies on it.
+
+// The start of a road segment's data (CRoadTrack): for each node the numbers of its two edge points in the road's points,
+// g_pickupState[4].
 struct CKeyIndex
 {
     unsigned short *m_idx;      // +0x00 (CKeyPair records)
 };
 
-// One record of CKeyIndex: the point indices of the key line's two ends at that key.
+// One node of CKeyIndex: the points at the two edges of the road.
 struct CKeyPair
 {
     unsigned short k[2];
@@ -120,28 +125,28 @@ struct CCamPath
     CQuatPos m_pose;            // +0x20
 };
 
-// A camera subject: a timer, a cached position and a link to the object holding the live one.
+// The car a camera looks at (a view of SCarBody, physics/cardamage.h). SubjectEye and Emit work out the camera's frame from it.
 struct CShotLive
 {
     char  pad00[0x20];
-    CVec4 m_pos;                // +0x20
+    CVec4 m_pos;                // +0x20 not a position: the row of the car's matrix that points forwards
 };
 struct CShotSubject
 {
     char       pad00[0xBC];
-    float      m_timer;         // +0xBC
-    CVec4      m_cached;        // +0xC0
+    float      m_timer;         // +0xBC the car's speed
+    CVec4      m_cached;        // +0xC0 the direction it moves in
     char       padD0[0x204 - 0xD0];
-    CShotLive *m_live;          // +0x204
+    CShotLive *m_live;          // +0x204 its matrix
 };
 
-// Camera state object: the `this` of 0x162F60.
+// The matrix that Emit fills in: the frame of the car that a camera is placed in.
 class CCamCtl
 {
 public:
     void Select(CShotSubject *s);                                   // 0x162EF0
 };
-void Emit(CCamCtl *ctl, CShotSubject *s, const CVec4 *pos);        // 0x162F60 (ctl in ESI)
+void Emit(CCamCtl *ctl, CShotSubject *s, const CVec4 *pos);        // 0x162F60 (ctl in ESI) pos: the direction it faces
 // 0x162350 RecipExtent: CMoveSegment::RecipExtent() (score/scoregate.h; this in ECX, hidden return in EAX).
 void SubjectEye(CShotSubject *s, CVec4 *out);                       // 0x162D70 (s in EAX, out on the stack)
 
@@ -159,13 +164,15 @@ struct CCamLens
 typedef char CheckSize_CCamLens_84[offsetof(CCamLens, m_nearDistance) == 0x84 ? 1 : -1];
 bool PlaceAt(CCamPath *p, const CVec4 *pos, const CCamLens *lens, int stream);   // 0x162A90 (p=EAX, pos=ECX)
 
-// What 0x1633F0 works on: camera rails ("key lines").
+// CKeyHandle is a road segment (CRoadSeg, ai/airoad.h), `idx` a node in it and CKeyCtx a position (CVec4).
 struct CKeyCtx;
 struct CKeyHandle
 {
+    // How far between node idx and the next the position is, 0..1: by the road's edges, or by its middle line.
     float Score(unsigned short idx, CKeyCtx *ctx);                  // 0x173790 (this in ECX, idx in EAX)
     float ScoreAlt(unsigned short idx, CKeyCtx *ctx);               // 0x173AE0 (this in ECX, idx in EAX; ret 4)
 };
+// The part of a racer (CRacer, game/racers.h) that says where on the road it is.
 struct CKeyObj
 {
     char           pad00[0x18C4];
@@ -175,6 +182,8 @@ struct CKeyObj
     float          m_roadFraction;      // +0x18CC
 };
 
+// KeyLookup walks from a known segment and node to the ones under the position, KeyFind searches all of them, KeyAcquire
+// does either and scores the result. KeyUpdate gives the point of the key line nearest the position.
 CKeyHandle * __fastcall KeyLookup(unsigned short idxHint, unsigned id, unsigned short *idx, CKeyCtx *ctx);  // 0x175570
 unsigned KeyApply(CKeyHandle *h, unsigned arg, CKeyCtx *ctx, unsigned short idx, float f);           // 0x1632E0
 unsigned KeyUpdate(CKeyObj *o, unsigned arg, CKeyCtx *ctx);
@@ -195,7 +204,7 @@ void         ClearSlot(CReplaySlot *s);                             // 0x160AD0
 // Pose helpers.
 CVec4 BlendKeys(unsigned short i, CKeyIndex *tbl, int base, float t);   // 0x163440
 
-// 0x163040
+// A surface of the track that a ray cast by a camera has met: CShotPick for GroundRayFilter, CShotPick2 for CameraRayFilter.
 struct CShotFlags
 {
     char pad00[4];

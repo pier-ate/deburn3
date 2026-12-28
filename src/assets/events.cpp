@@ -176,7 +176,7 @@ int FindEvent(CgsID id)
 }
 
 // FUNCTION: 0x00157ed0
-// The vehicle an event awards.
+// The event's record in the database (CVehicle is an event there, assets/vehicledb.h).
 CVehicle *FindEventVehicle(int event)
 {
     for (int g = 0; g < g_vehicleDb->numGroups; g++) {

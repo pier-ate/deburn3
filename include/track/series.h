@@ -9,6 +9,7 @@
 
 enum { kSeriesRacers = 6 };
 
+// One race of a series.
 struct CSeriesStage                     // 0x20 bytes
 {
     CgsID track;                        // +0x00
@@ -18,6 +19,7 @@ struct CSeriesStage                     // 0x20 bytes
     char  pad18[8];
 };
 
+// An event as the game's data lists it, with the races it is made of. The same record as CVehicle in assets/vehicledb.h.
 struct CSeriesInfo
 {
     CgsID         id;                   // +0x00

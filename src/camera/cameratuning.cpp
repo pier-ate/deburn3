@@ -1,5 +1,5 @@
 // Helpers of the cameras: tuning values registered with the ValueDB, loading of the keyframe clips (intro, aftermath, replay),
-// keeping a camera out of the scenery, camera rails (key lines), walking along the road graph, and smooth Hermite paths.
+// keeping a camera out of the scenery, the road under a camera (its "key line"), walking along the road graph, and smooth Hermite paths.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -473,7 +473,7 @@ extern inline __declspec(noinline) CVec4 CMoveSegment::RecipExtent() const
     return r;
 }
 
-// The car as the box test sees it: pose matrix at +0x70, local box corners at +0x1D0/+0x1E0, the live
+// The car as the box test sees it: the inverse of its matrix at +0x70, local box corners at +0x1D0/+0x1E0, the live
 // record (position at +0x30) at +0x204. Both g_slotCars[].car and g_flowCars[] point at it.
 struct CBoxCar
 {
@@ -589,8 +589,8 @@ bool CameraRayFilter(CShotPick2 *p, float *range)
     return true;
 }
 
-// The point a shot looks at: the live subject position when the timer is low, else the cached
-// one. Must stay a helper: Select below must have one call of Emit, not one per branch.
+// The way a car goes: the direction it moves in, or, when it (nearly) stands, the direction it faces. The names of the members
+// are wrong (camera/cameratuning.h). Must stay a helper: Select below must have one call of Emit, not one per branch.
 static inline CVec4 SubjectPos(const CShotSubject *s)
 {
     if (kTenth > s->m_timer) {
@@ -629,8 +629,8 @@ struct CKeyHandleTable
     CKeyIndex *m_tbl;           // +0x04
 };
 
-// The point on the key line nearest ctx: the key pair of h at idx is lerped by f between g_pickupState[4]
-// points into a line (a, b) (two BlendKeys, inlined), and ctx is projected onto it.
+// The point nearest ctx on the line straight across the road (the "key line", camera/cameratuning.h), `f` of the way from node
+// idx to the next. a and b are where that line meets the two edges of the road (two BlendKeys, inlined).
 // The table must be read from the handle in both calls, not kept in a local (0x162D70, 0x1632E0).
 static __forceinline CVec4 ProjectOnKeyLine(CKeyHandle *h, unsigned short idx, float f, const CVec4 *ctx)
 {
@@ -712,8 +712,9 @@ bool PlaceAt(CCamPath *p, const CVec4 *pos, const CCamLens *lens, int stream)
 }
 
 // FUNCTION: 0x00162d70 SubjectEye
-// Where a shot's eye sits: the live position, or (modes 1-3, not in a replay) that position projected
-// onto the key line of the subject's key object. Mode 1 reads the stored fraction, 2 and 3 score it.
+// The place of a car for a camera: a racer's car, except in the crash mode, is put onto the road under it (the key line), so
+// that bumps and jumps do not move the camera. For driver kind 1 the racer's stored fraction is used, for 2 and 3 it is
+// worked out. m_mode is SCarBody::driverKind.
 void SubjectEye(CShotSubject *s, CVec4 *out)
 {
     CShotSubjectEye *e = (CShotSubjectEye *)s;
@@ -851,7 +852,8 @@ unsigned KeyApply(CKeyHandle *h, unsigned arg, CKeyCtx *ctx, unsigned short idx,
 }
 
 // FUNCTION: 0x001633f0
-// Looks up which part of the key line belongs to ctx now, and puts the nearest point on it into `arg` (a CVec4 *).
+// Finds the place of the road under ctx, starting from the racer's, and puts the nearest point on the line across the road there
+// into `arg` (a CVec4 *).
 unsigned KeyUpdate(CKeyObj *o, unsigned arg, CKeyCtx *ctx)
 {
     unsigned short idx = o->m_roadNode;
@@ -862,7 +864,7 @@ unsigned KeyUpdate(CKeyObj *o, unsigned arg, CKeyCtx *ctx)
 }
 
 // FUNCTION: 0x00163440 ?BlendKeys@@YA?AUCVec4@@GPAUCKeyIndex@@HM@Z
-// The point `t` of the way from key i to key i + 1 along end `base` (0 / 1) of the key line.
+// The point `t` of the way from node i to node i + 1 along one edge of the road (`base` 0 or 1).
 CVec4 BlendKeys(unsigned short i, CKeyIndex *tbl, int base, float t)
 {
     unsigned ia = ((const CKeyPair *)tbl->m_idx)[i].k[base], ib = ((const CKeyPair *)tbl->m_idx)[i + 1].k[base];

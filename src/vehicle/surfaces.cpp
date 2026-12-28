@@ -90,7 +90,7 @@ inline bool CEntitySlot::CanCollide(const CEntitySlot *other) const
 // ---- 0x110280: the vehicle bank (all per-race car and rumble records) reset ----
 struct CRumbleSlot;
 struct CRumbleSlotB;
-void ResetRumbleSlot(CRumbleSlot *s);           // 0x00119F40 (src/vehicle/playercarrumble.cpp)
+void ResetRumbleSlot(CRumbleSlot *s);           // 0x00119F40 (src/vehicle/propphysics.cpp)
 void ConstructBodyPart(CRumbleSlotB *s);              // 0x001068A0 (src/vehicle/rigidbody.cpp)
 
 // The cars of the AI racers and of the players over the network: a CVehicle up to +0x1550. The two differ in what follows.
@@ -120,7 +120,7 @@ struct CVehicleBank
     CBankCarA   m_groupA[5];            // +0x26120
     CBankCarB   m_groupB[5];            // +0x2CCA0
     CPoolCar    m_extra[0x40];          // +0x33780 crashed traffic cars
-    char        m_rumble[0x20][0x780];  // +0xC4380 (ResetRumbleSlot)
+    char        m_rumble[0x20][0x780];  // +0xC4380 props knocked loose (ResetRumbleSlot)
     char        m_rumbleB[0x40][0x4E0]; // +0xD3380 (ConstructBodyPart)
     CPoolCar   *m_crashed[0x40];        // +0xE6B80 the cars of m_extra in use
     int         m_numCars[4];           // +0xE6C80 used records of m_primary, m_groupA, m_groupB; [3]: of m_crashed

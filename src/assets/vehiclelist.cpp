@@ -1,5 +1,5 @@
-// The lists of the game's vehicles and tracks: the class, region and file path that follow from an ID, lookups in the vehicle
-// database, and which vehicle can be won on which crash course.
+// The lists of the game's cars and tracks: the class, region and file path that follow from an ID. Then the 100 crash events:
+// their IDs, lookups in the event database (whose types say "vehicle", assets/vehicledb.h), and which of them is on which course.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -196,7 +196,7 @@ int CIdList::GetRegion(CgsID id)
 }
 
 // FUNCTION: 0x00157680
-// Start-up consistency check of the player-vehicle group (group 1). The results only fed
+// Start-up consistency check of the crash events in the database (group 1). The results only fed
 // asserts, which are compiled out of the retail build; the loops remain.
 void CheckVehicleDb()
 {
@@ -232,6 +232,7 @@ int FindCrashEventIndex(CgsID id)
 }
 
 // FUNCTION: 0x00157760
+// The record of a crash event, by its index in g_crashEventIds.
 CVehicle *FindVehicle(int index)
 {
     for (int g = 0; g < g_vehicleDb->numGroups; g++) {
@@ -250,6 +251,7 @@ CVehicle *FindVehicle(int index)
 }
 
 // FUNCTION: 0x00157850
+// The list that the crash event is in.
 CVehicleClass *FindVehicleClass(int index)
 {
     for (int g = 0; g < g_vehicleDb->numGroups; g++) {
@@ -266,12 +268,12 @@ CVehicleClass *FindVehicleClass(int index)
     return 0;
 }
 
-// 0x0039D870: the vehicle ids by save/unlock slot. tools/gentables.py writes the .inc from the game's executable.
+// 0x0039D870: the ids of the crash events, in the order of the profile's medals and unlocks. tools/gentables.py writes the .inc from the game's executable.
 extern const CgsID g_crashEventIds[kNumCrashEventIds] = {
 #include "vehicleids.inc"
 };
 // The rest of the file's own constants, in the game's order.
-extern const int g_vehicleRegion[kNumCrashEventIds] = {     // 0x0039DB90 region of each vehicle, 1 US, 2 EU, 3 AS; no reader found
+extern const int g_vehicleRegion[kNumCrashEventIds] = {     // 0x0039DB90 region of each crash event, 1 US, 2 EU, 3 AS; no reader found
 #include "vehicleregion.inc"
 };
 extern const signed char g_rankTable[20] = {             // 0x0039DD20
@@ -282,7 +284,7 @@ extern const CgsID g_courseIds[10] = {                   // 0x0039DD38 the crash
     0x67E5FE5A43200000ui64, 0x67E5FE8068C00000ui64, 0x67E5FEA68E600000ui64, 0x5053061BE8C00000ui64,
     0x505305CF9D800000ui64, 0x505305F5C3200000ui64,
 };
-extern const int g_courseVehicles[10] = {                // 0x0039DD88 ten numbers with the sum 100, vehicles per course?; no reader found
+extern const int g_courseVehicles[10] = {                // 0x0039DD88 probably the crash events on each course (their sum is 100); no reader found
     9, 10, 11, 11, 9, 10, 10, 11, 11, 8,
 };
 #ifndef FRONTEND_SATNAV_H                         // a harness that includes this file and the picker's header has no use for the paths
@@ -292,11 +294,11 @@ SPickList2 g_uiPaths419A20[46] = {                       // 0x00419A20 paths on 
 #include "uipathlist.inc"
 };
 extern SPickList5 g_crashEventPaths[kNumCrashEventIds];
-SPickList5 g_crashEventPaths[kNumCrashEventIds] = {               // 0x00419B90 the marker's path to each vehicle (frontend/widgets/satnav.cpp)
+SPickList5 g_crashEventPaths[kNumCrashEventIds] = {               // 0x00419B90 the marker's path to each crash event (frontend/widgets/satnav.cpp)
 #include "vehiclepaths.inc"
 };
 #endif
-// Two objects of the vehicle picker (read in satnav.cpp only) that the game has among this file's constants.
+// Two objects of the screen that picks an event (read in satnav.cpp only) that the game has among this file's constants.
 #include "core/vec2.h"
 CVec2 g_satNavMovieSize(144.0f, 108.0f);                        // 0x004131C0 the unit an entry is scaled with
 CVec2 g_satNavPanelOffsets[4] = {                                  // 0x004131C8 the panel's place per picker kind
@@ -323,7 +325,7 @@ static __forceinline CgsID CourseOf(int entry)
 }
 
 // FUNCTION: 0x00157940
-// Can this vehicle be won in the region? Must stay char, not bool. GetCourseStatus below uses its twin IsInRegionB.
+// Whether the crash event is in the region. Must stay char, not bool. GetCourseStatus below uses its twin IsInRegionB.
 char IsInRegion(int entry, int region)
 {
     char buf[16];

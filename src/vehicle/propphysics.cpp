@@ -119,6 +119,8 @@ struct CRumbleBufB                      // a CHull (vehicle/collisionhull.h) wit
     char  m_store10[0x210 - 0x1A4];     // +0x1A4
 };
 typedef char CheckSize_RumbleBufB[sizeof(CRumbleBufB) == 0x210 ? 1 : -1];
+// A prop of the track that a crash has knocked loose (0x780 bytes, 32 of them in the car manager). Nothing to do with the rumble
+// of the pads.
 struct CRumbleSlot
 {
     char         pad000[0x200];

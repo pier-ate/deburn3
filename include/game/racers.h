@@ -303,6 +303,8 @@ struct CB3Score : public CRaceProgress
     bool Prepare(int slot);                     // 0x00192EA0 (score.cpp; slot=EAX, this=EDI)
 };
 
+// One racer: a player, a computer driver or a player on another console, with the model of the car and all scores. `car` is the
+// body that moves and breaks (CCarEntity). CB3RaceCar (vehicle/modelbase.h) is the same object with its virtual functions.
 struct CRacer                           // 0x27E0 bytes
 {
     char          pad0000[0x10];
@@ -372,8 +374,8 @@ struct CRaceState
     int      numPrepared;               // 0x1C (0x73A1A0) while loading: racers whose car is loaded
     int      numActiveRacers;            // 0x20 (0x73A1A4) really all racers still in the race (0x24F10)
     CRacer  *racers[kMaxRacers];        // 0x24 (0x73A1A8)
-    int      numLocal;                  // 0x3C (0x73A1C0) local racers
-    int      numRemote;                 // 0x40 (0x73A1C4) remote (network) racers
+    int      numLocal;                  // 0x3C (0x73A1C0) players on this console, in racerPool
+    int      numRemote;                 // 0x40 (0x73A1C4) computer drivers, in aiDrivers (not network players)
     int      numNet;                    // 0x44 (0x73A1C8) racers driven over the network (vehicle/surfaces.cpp CNetRacerSlot)
     char     pad48[0x4C - 0x48];
     CRacer   racerPool[2];              // 0x4C (0x73A1D0) indexed by local player
