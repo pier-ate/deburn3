@@ -1,5 +1,5 @@
-// The tags drawn above cars in the world: a rival's place and name in a race, and the money a car is worth in a crash
-// (0x18EA50-0x18FE20).
+// The tags drawn above cars in the world: a rival's place, name or damage in a race, and the money that a crashed car is
+// worth (0x18EA50-0x18FE20).
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -76,7 +76,7 @@ void HudBeginBatch();               // 0x001C72F0 (2D library)
 void HudEndBatch();                     // 0x001C6F30
 void Set2DMode(int mode);               // 0x001C82E0 (batch2d.cpp)
 
-// The cars drawn in the HUD (0x00731E90, count 0x00731F9C): the player car class (carentity.h).
+// The crashed cars (0x00731E90, count 0x00731F9C), the CPoolCar of vehicle/surfaces.cpp: wrecks of racers and of traffic.
 struct CHudCar
 {
     // 0x0018EF10: draws one car's tag.
@@ -96,7 +96,7 @@ static __forceinline void Set2DState8FOff()
     }
 }
 
-// ---- 0x18EA50: the name tags above the rival cars in a race with results (DrawResultTags) ----
+// ---- 0x18EA50: the tags above the rivals (DrawResultTags) ----
 void Set2DState8F(bool enable);         // 0x001C8690 (state2d.cpp)
 void Set2DStateB(int index);            // 0x001C83D0
 
@@ -114,7 +114,7 @@ struct CResultRacer
     char          pad0000[0x10D0];
     CRaceProgress progress;             // +0x10D0 (rank at +0x10D0, finished at +0x1170, slot at +0x19BC)
 };
-// What the tags read of a racer's car: world matrix (row 3 = position) and the height above it.
+// What the tags read of a racer's car: world matrix (row 3 = position) and the top of its body.
 struct CResultCarPart { char pad00[0xE84]; float m_boxMaxY; };
 struct CResultCarDef  { char pad00[0x40]; CResultCarPart *m_model; };
 struct CResultCar
@@ -126,9 +126,9 @@ struct CResultCar
 };
 
 // FUNCTION: 0x0018ea50
-// Draws the "place" tag above every other racer's car for local racer `view`, nearest last:
-// sorts the cars by distance from the camera, ranks each one (the session's own ranking when it
-// has one, else the racer's rank) and draws the tag with the text for that place.
+// Draws a tag with the place in the race above every other racer's car, as local racer `view` sees them, while that one is
+// neither crashing nor out of the race. Sorts the cars by their distance from the camera and draws the nearest last. The place
+// is the racer's rank; in Road Rage it is one more than the number of racers still racing that are ahead.
 void __stdcall DrawResultTags(CRaceResults *results, int view)
 {
     bool begun = false;
@@ -211,7 +211,7 @@ void __stdcall DrawResultTags(CRaceResults *results, int view)
 }
 
 // FUNCTION: 0x0018ee10
-// Draws the money tag of every car in the crash list.
+// Draws the money tag of every crashed car.
 void __stdcall DrawHudCarTags(void *arg)
 {
     bool begun = false;
@@ -247,7 +247,7 @@ struct CHudCarView
     char              pad000[0x204];
     CMatrix          *m_matrix;         // +0x204 world matrix (row 3 = position)
     char              pad208[0x215 - 0x208];
-    char              m_control;        // +0x215 1 = local human player
+    char              m_control;        // +0x215 1 = a local player's car
     char              pad216[0xCC0 - 0x216];
     CTagHeightHolder *m_definition;            // +0xCC0
     char              padCC4[0x13F4 - 0xCC4];
@@ -258,7 +258,7 @@ struct CHudCarView
 #define g_trafficCarIds IN_OBJECT(g_world, 0x39170, CgsID (*)[])  // 0x00647B70 (vehicledamage.cpp)
 extern const int g_hudCarText[];        // 0x003A00C8 text ids of the player cars' tag names (per car)
 extern const int g_hudTrafficText[];    // 0x003A0970 text ids of the traffic models' tag names
-extern float g_hudTagHeight;            // 0x00494E70
+extern float g_hudTagHeight;            // 0x00494E70 the height of the car whose money tag is drawn, in metres
 extern unsigned short g_hudTagName[64]; // 0x00494E78 (the last character is forced to 0)
 
 // 0x18F060: draws the tag.
@@ -274,7 +274,7 @@ typedef char CheckSize_CTagTexts[offsetof(CTagTexts, text) == 0x24 ? 1 : -1];
 
 // FUNCTION: 0x0018ef10 ?DrawTag@CHudCar@@QAEXHPAXHM_N@Z
 // Draws the money tag of one car: the amount as text, and the name of the player's car or the traffic model
-// (cut to 63 characters).
+// (cut to 63 characters). For `scale` see DrawTagSprite.
 void CHudCar::DrawTag(int idx, void *tags, int money, float scale, bool flag)
 {
     CONV_STACK(money);
@@ -341,7 +341,7 @@ static SVec4Init kTagDimData(0.5f, 0.5f, 0.5f, 1.0f);                  // 0x4168
 #define kTagDim ((const CVec4 &)kTagDimData)
 
 
-// A racer as DrawTagSprite reads it (byte offsets into the racer record).
+// What DrawTagSprite reads of a racer. TAG_BUMP is the health of its car, TAG_FLAG its kind (0 = a local player).
 #define TAG_PROGRESS(r) (&((CRacer *)(r))->progress)
 #define TAG_STATE(r)    TAG_PROGRESS(r)->state
 #define TAG_FINISHED(r) TAG_PROGRESS(r)->finished
@@ -388,7 +388,7 @@ static __forceinline void TagTransformPoint(CTagV4 *out, const CTagV3 *v, const 
 // inline_depth(0) here keeps CVec4::operator= (0x116A0) a call in these helpers, while they are expanded themselves.
 #pragma inline_depth(0)
 
-// A colour that is set member by member at first use (the bump bar's black frame).
+// A colour that is set member by member at first use (the health bar's black frame).
 struct CTagColour : CVec4
 {
     CTagColour(float r, float g, float b, float a)
@@ -399,7 +399,8 @@ struct CTagColour : CVec4
         w = a;
     }
 };
-// The bump bar's left offset in bar units (0x3B1F44). Must be a function: the original sets its static at first use.
+// How far left of the middle the health bar begins, in the bar's units (0x3B1F44).
+// Must be a function: the original sets its static at first use.
 static __forceinline float TagBarLeft() { return 16.5f; }
 
 // Hands a set-up sprite to its draw callback.
@@ -412,14 +413,21 @@ static __forceinline void TagDrawSprite(CFeSpriteDef &spr, SFeIconRect &out)
 }
 #pragma inline_depth()
 
-// Must stay as they are: tri at the top of the function, the bar's height written out twice, `inv` as the bump bar's unit,
+// Must stay as they are: tri at the top of the function, the bar's height written out twice, `inv` as the health bar's unit,
 // `bar * 2.0f` again in the money line's call, `name = true` in both cases of case 5, `mine` set in two cases (it keeps
 // the CurrentEvent call in front of CheckIfNeedRevenge), TransformPoint called directly.
 // FUNCTION: 0x0018f060
-// Draws one tag at world position *pos: a name tag (moneyTag false: a triangle marker when far, otherwise
-// the text, a bump bar, a name line), or the money tag (text, money line, backdrop).
-// `tags` is the CRaceResults (enabled[a] = the racer's tag is drawn as a text, modeValue = the style),
-// `b` the racer the tag is for, `c` the local racer.
+// Draws one tag at the world position *pos.
+// - Works out where it is on the screen and how big; gives up if it is behind the camera or off the screen.
+// - Chooses its colour, how far it has faded, and what to draw:
+//   a money tag (moneyTag) is the amount, the car's name under it and an upright line beside both. It takes its colour from the
+//   amount; as `scale` grows it fades in up to 0.5 and out from 1.25 to 1.75, but the one caller always passes 0.5;
+//   a rival's tag is a triangle when far away and `text` when near, as `enabled` and the style (modeValue, from the game mode)
+//   say, with a bar for the car's health (style 3) and the racer's name (styles 4 and 5, or a local player). It is red for
+//   a racer with a revenge due and orange for the one just hit.
+// - Draws the triangle or the text, then the money tag's name and line, the health bar, the racer's name.
+// `tags` is the CRaceResults, `a` the tag's place in the drawing order, `b` the racer it is for, `c` the local racer who sees
+// it. `flagScale` is where the text lies: 0 = to the right of the point, 0.5 = its middle on it.
 void __stdcall DrawTagSprite(CVec4 *pos, void *tags, unsigned short *text, int a, int b, int c,
                              float scale, int money, bool moneyTag, float flagScale)
 {
@@ -431,11 +439,11 @@ void __stdcall DrawTagSprite(CVec4 *pos, void *tags, unsigned short *text, int a
     CMatrix viewM = view->m_texProj;
     float w = (float)view->m_width;
     float h = (float)view->m_height;
-    float halfW = 0.0f, halfBar = 0.0f;     // half the marker's width, half the bar's height
-    bool chevron = false;       // draw the bump bar
-    bool name = false;          // draw the racer's name line
-    float inv = invWindow.y / w;                      // later 1 / z, then the bump bar's unit
-    float aspect = inv * window.x * h;                // the bar-height scale
+    float halfW = 0.0f, halfBar = 0.0f;     // half the triangle's width and height
+    bool chevron = false;       // draw the health bar
+    bool name = false;          // draw the racer's name
+    float inv = invWindow.y / w;                      // later 1 / z, then the health bar's unit
+    float aspect = inv * window.x * h;                // makes a height out of a width
     CVec2 zero(0.0f, 0.0f);     // the triangle's origin
     CVec2 anchor;               // the text position
     CVec2 textScale;            // must be a local of its own
@@ -483,11 +491,11 @@ void __stdcall DrawTagSprite(CVec4 *pos, void *tags, unsigned short *text, int a
     inv = 1.0f / z;
     vp.x = vp.x * inv * w;
     vp.y = vp.y * inv * h;
-    float cw = (1.0f + (z - krTagNearestZ) * 0.013513514f) * invWindow.x * inv * w * 0.75f;    // marker width
+    float cw = (1.0f + (z - krTagNearestZ) * 0.013513514f) * invWindow.x * inv * w * 0.75f;    // the tag's width in pixels
     if (krTagMaxWidth < cw)
         cw = krTagMaxWidth;
     vp.y -= cw * aspect * 0.33333334f;                // must be written out, not taken from `bar`
-    float bar = cw * aspect * 0.33333334f;            // the bar's height
+    float bar = cw * aspect * 0.33333334f;            // the tag's height; a text line is twice that
     const float &sx = vp.x, &sy = vp.y;
     float tagH = invWindow.y * inv;
     tagH *= h;
@@ -509,7 +517,7 @@ void __stdcall DrawTagSprite(CVec4 *pos, void *tags, unsigned short *text, int a
     SFeIconRect out;            // the transformed rectangle handed to its draw callback
     float alpha = krTagFullAlpha;
     if (moneyTag) {
-        // Money tag: the colour follows the amount, the fade follows the tag's scale.
+        // Money tag: the colour follows the amount, the fading `scale`.
         if (money <= 2500)
             col1 = g_hudManager.lightBlue * kTagDim;
         else if (money <= 10000)
@@ -587,7 +595,7 @@ void __stdcall DrawTagSprite(CVec4 *pos, void *tags, unsigned short *text, int a
                 col1 = kTagBlue;
             break;
         }
-        // Fade out with the distance (the far limit is shorter in the 0x5A3759 mode) and very close up.
+        // Fades out with the distance (from 175 to 200 m, online from 100 to 125 m) and very close up.
         if (g_onlineStage) {
             if (krTagMaxZCrash < z)
                 return;
@@ -641,7 +649,7 @@ void __stdcall DrawTagSprite(CVec4 *pos, void *tags, unsigned short *text, int a
     }
 
     if (moneyTag) {
-        // The car's name under the amount, and the bar beside both.
+        // The car's name under the amount, and the upright line beside both, down to the car.
         float line = bar * krTagLines;        // the height of a text line; must not be used in the call below
         anchor.x = sx;
         anchor.y = sy - bar;
@@ -662,7 +670,7 @@ void __stdcall DrawTagSprite(CVec4 *pos, void *tags, unsigned short *text, int a
     }
 
     if (chevron) {
-        // The bump bar: a black frame, filled to the racer's bump amount.
+        // The health bar: a black frame, filled as far as the car is whole.
         static float s_scale = TagBarLeft();       // 0x754BB0 (guard bit 1 of 0x754BB4)
         static CTagColour s_black(0.0f, 0.0f, 0.0f, 1.0f);    // 0x754BA0 (guard bit 2)
         inv = cw * 0.015625f;   // the bar's unit

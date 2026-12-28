@@ -83,8 +83,8 @@ enum { TRAFFIC_MAX_RACERS = 6, TRAFFIC_MAX_CARS = 254 };
 #define g_trafficRacerDist IN_OBJECT(g_world, 0x39234, float (*)[][TRAFFIC_MAX_CARS])  // 0x00647C34
 extern unsigned char g_trafficHornCycle;                // 0x00499D20 (0-4)
 extern const float g_trafficDodgeTime[];                // 0x003A5EA4 (by CB3TrafficVehicle::m_type)
-#define g_trafficFrozen IN_OBJECT(g_world, 0x3b197, unsigned char *)  // 0x00649B97
-#define g_trafficNoBlink IN_OBJECT(g_world, 0x3b198, unsigned char *)  // 0x00649B98
+#define g_trafficFrozen IN_OBJECT(g_world, 0x3b197, unsigned char *)  // 0x00649B97 CB3TrafficSystem::m_timedSections
+#define g_trafficNoBlink IN_OBJECT(g_world, 0x3b198, unsigned char *)  // 0x00649B98 CB3TrafficSystem::m_scripted
 #define g_trafficRandom IN_OBJECT(g_world, 0x3b128, CRandom *)  // 0x00649B28
 
 struct CB3TrafficVehicle;
@@ -159,7 +159,7 @@ struct __declspec(align(16)) CB3TrafficVehicle
     unsigned char  m_payload;           // +0x171 which of the model's loads it carries (SCarPartModel::payloads)
     unsigned char  m_hornState;         // +0x172 0 idle, 1 done, 2 honking
     signed char    m_type;              // +0x173
-    unsigned char  m_flags;               // +0x174 flags (2: trailer, 4: scripted)
+    unsigned char  m_flags;               // +0x174 1: in use, 2: it has crashed, 4: special, the types 6 to 10, 8: g_trafficScriptDriver
     unsigned char  m_blink;             // +0x175 indicator flags (1 right, 4 left)
     unsigned char  m_modelIndex;               // +0x176
     unsigned char  m_index;             // +0x177 index into g_trafficRacerDist rows
