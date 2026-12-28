@@ -182,9 +182,9 @@ bool CB3MyBurnoutSettingsAudioPage::Prepare(bool x)
 }
 
 // FUNCTION: 0x00082bb0 ?Update@CB3MyBurnoutSettingsAudioPage@@UAEXXZ
-// Idle input of the sound-options screen: runs the sound test of the row under the cursor, then (once the
-// screen is showing) up/down move the cursor, left/right change the volume or toggle the option under it, and
-// select/back/accept leave.
+// Input of the sound options screen. The rows: 0 effects volume (its sound test runs while the cursor is on it),
+// 1 music volume, 2 the DJ on or off. Up/down move the cursor, left/right change the row's value (volumes by 5 of 100),
+// back, START and one more button leave.
 void CB3MyBurnoutSettingsAudioPage::Update()
 {
     CSoundScreenView *v = (CSoundScreenView *)this;

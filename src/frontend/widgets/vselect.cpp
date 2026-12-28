@@ -409,9 +409,9 @@ static __forceinline void C558SlideOut(CB3VSelectComponent *w, const float &t, i
 }
 
 // FUNCTION: 0x000f1410 ?UpdateFrame@CB3VSelectComponent@@
-// Slot 0, the per-frame update: the slide in/out of the items (timer +0xC4, or
-// the screen transition in phases 2-4), and in phase 5 the pulse of the root's alpha, the selection change (sound, the
-// old and new items redrawn, the bar moved) and the flash of the selected item (+0xC8).
+// Slot 0, the per-frame update: the slide in/out of the items (m_slideTime, or
+// the screen transition in phases 2-4), and in phase 5 the pulse of the root's alpha (m_glowTime), the selection change
+// (sound, the old and new items redrawn, the bar moved) and the flash of the selected item (m_pulseTime).
 // The order of the arms, and the x written out in each arm, must stay.
 void CB3VSelectComponent::UpdateFrame(int arg)
 {

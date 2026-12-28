@@ -694,8 +694,9 @@ static __forceinline void ListPanel(CB3TabbedDisplayComponent *w, CGt2dFrame *ow
 }
 
 // FUNCTION: 0x000eac60 ?BuildPage@CB3TabbedDisplayComponent@@QAEXH@Z
-// Builds the page on the right for row `cur`: frees the old sprites, then fills a table with the five best of the car's
-// Crash records (mode 1), Team Crush records (2) or the track's records (0), or lists the five targets of the trophy (3, 4).
+// Builds the page on the right for row `cur`: frees the old sprites, then fills a table with the five best of the crash
+// junction's Crash records (mode 1), its Team Crush records (2) or the track's records (0; `cur` 0 best lap, 1 takedowns,
+// 2 longest drift, 3 longest time in oncoming traffic), or lists the five targets of the trophy (3, 4).
 // The declaration order and sizes of the arrays must stay.
 void CB3TabbedDisplayComponent::BuildPage(int cur)
 {

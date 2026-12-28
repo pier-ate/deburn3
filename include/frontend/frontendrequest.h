@@ -62,7 +62,7 @@ struct CFrontEndRequest
 
     // What became open, per kind: entries ending with -1, counts in m_count (index = the numbers in front).
     int  m_listA[21];                   // +0xE4  0: takedown targets
-    int  m_list0[5];                    // +0x138 1: thresholds
+    int  m_list0[5];                    // +0x138 1: completed groups of takedown targets
     int  m_list1[21];                   // +0x14C 2: signature takedowns
     int  m_list2[11];                   // +0x1A0 3: special events
     int  m_list3[11];                   // +0x1CC 4: special events won with gold
@@ -72,7 +72,7 @@ struct CFrontEndRequest
     int  m_list6[4];                    // +0x34C 8: videos
     signed char m_count[12];            // +0x35C one entry count per list
     int  m_used[12];                    // +0x368 rows already shown per list (0xE66B0 subtracts them from m_count)
-    int  m_regionMovie;                         // +0x398 the list the menu starts on (-1 = none)
+    int  m_regionMovie;                         // +0x398 another region that has a new event, for its movie (-1 = none)
     bool m_dirty;                       // +0x39C
     bool m_awardsShown;                 // +0x39D the award flow has run (CB3FrontEnd::Reset sets it, ResetAwardState clears)
     char pad39E[2];

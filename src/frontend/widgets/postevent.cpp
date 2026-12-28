@@ -905,7 +905,7 @@ static __forceinline bool RecordHeldBy(const SRecordTable *table, int player)
 // FUNCTION: 0x000e4e10 FeFindRowSource
 // The value text of results row `flag` for player `mode` (0/1): 1 best lap time, 2 takedowns (+0x68), 4 longest drift
 // (+0x64), 8 longest oncoming (+0x5C), 0x10 crash money, 0x20 both players' crash money;
-// *found = whether the player holds the record (the track's / car's five-entry tables in g_progress). Online the
+// *found = whether the player holds the record (the five best of the track or crash junction, in g_progress). Online the
 // values come from the net result records. Null when the row has no value.
 const unsigned short * __stdcall FeFindRowSource(int flag, int mode, bool *found)
 {

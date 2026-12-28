@@ -1343,7 +1343,7 @@ void __stdcall OnRaceFinished(const void *request)
         req->m_promptRows &= ~6;
 }
 
-// The menu lists: what g_calculatedData has open and g_profileCopyB, its copy from before the race, has not.
+// The new awards: what g_calculatedData has open and g_profileCopyB, its copy from before the race, has not.
 #define g_tourRaceArgs IN_OBJECT(g_eventRequest, 0xc0, int (*)[])  // 0x00463BB0 (src/track/tournament.cpp)
 int __fastcall NextOpenCup(int cup, int unusedEdx, int unusedStack);    // 0x1BDB0 (profile.cpp)
 bool __stdcall RegionHasNewEvent(bool flag, SProfileRecord *record, int region);   // 0x1E3D0 (profile.cpp)
@@ -1368,8 +1368,8 @@ static __forceinline bool IsPlain(const SProfileRecord *p)
 }
 
 // FUNCTION: 0x00062470
-// Rebuilds the menu lists of the request block (one pass per list), then picks the region the
-// menu starts on.
+// Works out what the race just won: one list for each kind of award (their order is in frontendrequest.h). Then it looks
+// for another region that has a new event, whose movie the award screens show last (m_regionMovie, -1 = none).
 void __stdcall RefreshMenuLists(CFrontEndRequest *request)
 {
     SProfileRecord *profile = g_profile;

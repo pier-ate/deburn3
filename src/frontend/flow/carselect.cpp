@@ -69,7 +69,8 @@ static __forceinline int EventCarClass(CgsID car)
 // FUNCTION: 0x00066490 ?OnMessage@CB3CarSelectState@@
 // The car pick of an event: on enter, shows the first car; a screen result 0 stores the car on show in the
 // current slot and moves on (next slot, random opponents of the class, then CEventRequest::Start or the
-// state 0x4B8), result 3 steps back a slot or leaves to the mode's previous state. c = the pad.
+// videos before the event, kMenuStatePreEventVideos), result 3 steps back a slot or leaves to the mode's previous
+// state. c = the pad.
 // Where EventView() is written instead of `ev`, and the order of the cases, must stay.
 void CB3CarSelectState::OnMessage(int msg, int a, int b, int c)
 {

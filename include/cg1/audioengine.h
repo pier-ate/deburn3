@@ -39,7 +39,7 @@ struct CChannelLevels
     void SetLevel(int channel, float level);
 };
 
-// Slot table (0x1CBF00): `count` 8-byte entries {offset, used}.
+// A block of audio memory cut into slots of one size (Layout), with a mark for each slot in use.
 struct CSlotEntry
 {
     int  m_offset;

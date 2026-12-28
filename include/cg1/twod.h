@@ -32,7 +32,7 @@ extern S2dScratch g_2dScratch;          // 0x0049FAD0
 #define g_2dUVs     (g_2dScratch.uvs)
 extern C2DTexture  *g_2dTexture;        // 0x004A1B78, texture of the batch being built
 extern unsigned int g_2dBatchCount;     // 0x004A1B9C, vertices queued
-extern bool g_2dState8F;                // 0x004A1B98, RenderWare render-state 0x8F mirror (state2d.cpp)
+extern bool g_2dState8F;                // 0x004A1B98, the z test (render state 0x8F, D3DRS_ZENABLE) for what is drawn next (state2d.cpp)
 extern C2DTexture  *g_2dBoundTexture;   // 0x0075DB70
 extern float        g_2dTextSlant;      // 0x00752F70 (slant factor of the glyph quads, FeTextRectsA; 0.0 in the image)
 extern CVec2        g_2dZero;           // 0x004A42C0 (zero origin of the textured sprite draw)

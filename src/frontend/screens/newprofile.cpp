@@ -136,10 +136,10 @@ static __forceinline void FeProfileEnterState(CB3MyBurnoutProfileCreateNewPage *
 __declspec(noinline) void FeProfileMenuSetup(int mode, CB3MyBurnoutProfileCreateNewPage *screen);
 
 // FUNCTION: 0x0007cf30 ?Update@CB3MyBurnoutProfileCreateNewPage@@
-// Per-frame update, only while the front end is in phase 5. State 0x11 is the name keyboard (g_widgetMgr.m_onScreenKeyboard):
-// the pad moves its cursor and A presses the key under it. Every other state polls the message
-// box (m_profileMessageBox) and acts on the chosen item: 0 = the first item, 1 = the second, 2/3 = back,
-// 9..11 = save slot 0..2, 12 = B. State 6 counts the save time, 7 waits 1 s then shows the result (mode 4).
+// Per-frame update, only while the screen is shown (phase 5 of the fade). State 0x11 is the name keyboard
+// (g_widgetMgr.m_onScreenKeyboard): the pad moves its cursor and A presses the key under it. Every other state polls the message
+// box (m_profileMessageBox) and acts on its answer: 0 = YES, 1 = NO, 2 = CONTINUE, 3 = RETRY,
+// 9..11 = save slot 0..2, 12 = back (B). State 6 counts the save time, 7 waits 1 s then shows the result (mode 4).
 // The repeated blocks (state 16, the ways back to the menu, the three save slots) must stay written out one by one.
 void CB3MyBurnoutProfileCreateNewPage::Update()
 {

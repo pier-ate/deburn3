@@ -64,8 +64,8 @@ struct SFeLoaderData
     CFeStreamBuffer m_buffer;           // +0x264
 };
 
-// Views of the audio engine objects LoadMovie drives (the bases' headers declare the other
-// members).
+// The two audio objects LoadMovie uses for a movie's sound, with the one function of each that their own headers do not
+// have: the engine's stream voices, and one of them.
 struct CFeVoicePool : public CVoicePool
 {
     CStreamVoice *Acquire(bool all);   // 0x001CBF30 (this=ECX, ret 4)

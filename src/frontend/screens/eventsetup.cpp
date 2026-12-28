@@ -325,7 +325,7 @@ static const int kStateMode3[1]  = { 2 };               // 0x392824
 
 // FUNCTION: 0x0008d020 ?UpdateScroll@CB3SingleEventGameOptionsPage@@
 // Left/right on the selected row of the event-setup screen: changes the
-// row's value (wrapping), refreshes its item and, for the track row, rebuilds the track list
+// row's value (wrapping), refreshes its item and, for the region row, rebuilds the track list
 // (0x79590 is the same step on the other event screen).
 void CB3SingleEventGameOptionsPage::UpdateScroll()
 {
