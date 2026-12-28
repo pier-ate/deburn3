@@ -72,7 +72,7 @@ static __forceinline void ShowLoadBackdrop(CB3BackgroundComponent *w, bool backd
     g_feFade.m_texDict.m_layers[hi].mode = 0x10;
     g_feFade.m_texDict.m_layers[lo].mode = 8;
     CFeSpriteDef *spr = g_feFade.m_texDict.Alloc(texId, layer);
-    w->m_handle = (int)spr;
+    w->m_picture = spr;
     float size[2] = { g_feBackgroundWidth, krBackgroundMenuExtentY };
     float pivot[2] = { 0.0f, 0.0f };
     float anchor[2] = { 0.0f, 0.0f };
@@ -153,7 +153,7 @@ static const int kTextIdsCars[13] = { 0x8D4, 0x94C, 0x958, 0x95B, 0x937, 0x93A, 
 // FUNCTION: 0x00077bc0
 // Starts the loading overlay: shows the fader with the loaded picture and its hint text; the picture's name
 // begins with GNRL (general), CARS or another kind and a number. m_textureId must be read before the layers,
-// these from g_widgetMgr.m_background and not through `w`, and m_handle set before `pos`.
+// these from g_widgetMgr.m_background and not through `w`, and m_picture set before `pos`.
 void ShowLoadPicture()
 {
     int kind = 0;
@@ -178,7 +178,7 @@ void ShowLoadPicture()
     tint = g_feFade.m_white;
     CVec2 size(g_feBackgroundWidth, 384.0f);
     CVec2 pivot(0.0f, 0.0f);
-    w->m_handle = (int)spr;
+    w->m_picture = (CFeSpriteDef *)spr;
     CVec2 pos(0.0f, 64.0f);
     spr->SetImage(&pos, &pivot, &size, &g_feFade.m_white, (CTexture *)g_carSlots.m_image,
                   &g_iconRects[0].uv0, &g_iconRects[0].uv1, 0);

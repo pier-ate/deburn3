@@ -422,7 +422,7 @@ void DrawFeIconBox(const CVec2 *pos, const CVec2 *size, int a, int b, CFeIconBox
     out.colour = spr.colour;
     XformRect(out.pos, out.size, *xf);
     out.colour = Vec4Min(out.colour * xf->tint, white);
-    ((void (*)(SFeIconRect *, void *))spr.draw)(&out, spr.m_20);
+    ((void (*)(SFeIconRect *, void *))spr.draw)(&out, spr.context);
 }
 
 // A size / position pair, which must be 16-aligned.

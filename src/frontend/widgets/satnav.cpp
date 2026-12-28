@@ -2643,11 +2643,12 @@ static __forceinline void PickSetText(CFeSprite *spr, const CVec2 &pos, const CV
 static __forceinline void PickPlacePanel(CFeSpriteDef *box, const CVec2 &anchor, const CVec2 &pivot, const CVec2 &size, const CVec4 &colour)
 {
     AssignRef(box->invSize, CVec2(1.0f / size.x, 1.0f / size.y));   // must go through a pointer
-    // Both must go through one pointer, and m_2C must be set to an integer zero (the same bits as 0.0f).
-    struct SPanelInts { int m_28, m_2C; };
+    // What DrawFePanelEx reads behind the size. Both must go through one pointer, and style must be set to an
+    // integer zero (the same bits as 0.0f).
+    struct SPanelInts { int flags, style; };
     SPanelInts *ints = (SPanelInts *)&box->drawData;
-    ints->m_28 = 0x48;
-    ints->m_2C = 0;
+    ints->flags = 0x48;
+    ints->style = 0;
     ((CFeSprite *)box)->Place(anchor, pivot, size, colour, (PFN_FeSpriteFn)DrawFePanelEx);
 }
 extern const int           g_pickTitleText[];   // 0x0039F9B0 (per layout row: caption text id)

@@ -437,7 +437,7 @@ void CB3AwardTextComponent::Init()
 {
     CB3BackgroundComponent *background = (CB3BackgroundComponent *)this;
     Register(6);
-    background->m_handle = 0;
+    background->m_picture = 0;
     background->m_extraSprites[0] = 0;
     background->m_extraSprites[1] = 0;
     background->m_extraSprites[2] = 0;

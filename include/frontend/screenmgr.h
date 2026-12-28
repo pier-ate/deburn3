@@ -10,6 +10,7 @@
 #include "core/vec2.h"
 #include "frontend/felist.h"
 #include "frontend/menuoption.h"        // COption
+#include "audio/musicpreset.h"          // CMusicEntry, CMusicPreset
 
 // The base of the screens. Update is the update of each frame, Release closes the screen.
 class CScreen
@@ -551,7 +552,8 @@ public:
     void Release();
     bool Start(bool flag, int a, int b, int c);   // 0x73CE0 (this ECX, flag AL, ret 0xC)
     int        m_picked;                    // +0x04 the picked entry
-    char       m_08[2];
+    bool       m_hasRandomRow;          // +0x08 the first row means "random"
+    char       m_pad09;
     CFeListPos m_list;                  // +0x0A cursor and count
     char       m_pad0E[2];
     struct Item                         // 8 bytes, as CMenuItem
@@ -612,14 +614,14 @@ public:
     char m_pad640[0x92C - 0x640];
     struct CFeSprite *m_rowSprites[3];  // +0x92C
     int  m_song;                        // +0x938 (cleared on entry; the song previewed)
-    int  m_soundtrack;                         // +0x93C option values, cleared by state CB3MyBurnoutSettingsEATraxState
+    int  m_soundtrack;                  // +0x93C option values, cleared by state CB3MyBurnoutSettingsEATraxState
     int  m_940;                         // +0x940
-    char m_944[0x95C - 0x944];
-    int  m_songFlags;                         // +0x95C the flags of the selected song (0x84A00)
-    char m_soundtrackCopy[0x9B8 - 0x960];
-    int  m_player;                         // +0x9B8
-    int  m_preset;                         // +0x9BC
-    int  m_playOrder;                         // +0x9C0 (set to 1)
+    char m_pad944[4];
+    CMusicEntry  m_entry;               // +0x948 the selected song; its flags change with SetSongChoice
+    CMusicPreset m_soundtrackCopy;      // +0x960
+    class CMusicPlayer     *m_player;   // +0x9B8 0 while the screen is closed
+    struct CSoundtrackInfo *m_preset;   // +0x9BC the soundtrack shown: the player's or m_soundtrackCopy
+    int  m_playOrder;                   // +0x9C0 1 or 2 (g_options.customSoundtrack)
     char m_pad9C4[0x9D0 - 0x9C4];
 
     // The soundtrack helpers (0x849D0..0x84DD0). The song's flags choose one of four settings.

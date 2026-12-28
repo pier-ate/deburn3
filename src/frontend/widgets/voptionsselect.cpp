@@ -211,7 +211,7 @@ bool CB3VOptionsSelectComponent::OpenList(const SMenuHeader *header, float centr
     FeResetRect(m_valueNode);
     FeSetPos(m_valueNode, krItemTextCentreX[0], m_top - 48.0f);
     FeSetSize(m_valueNode, kItemBoxSize.x - krBoxInset, h + 64.0f);
-    g_feFade.m_texDict.m_layers[m_layer + 3].m_clipNode = (int)m_valueNode;
+    g_feFade.m_texDict.m_layers[m_layer + 3].m_clipNode = (CGt2dFrame *)m_valueNode;
     m_root = (CFeSpriteDef *)FeAddChildInline(root);
     FeResetRect(m_root);
     if (m_list->count > 0) {

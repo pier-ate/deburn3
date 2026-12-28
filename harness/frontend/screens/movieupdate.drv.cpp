@@ -82,7 +82,7 @@ CFeSpriteDef *CFeTexDict::Alloc(int parent, int layer)
 }
 void CSfxPlayer::PlaySelect() { g_sink[3] = (int)this; g_efOp(); }   // esc355: this=EAX (was unused)
 // w25d: 0xBA990 reads m_layer (+8) and writes +0x65..+0x67, never m_active: an opaque body keeps the caller's
-// `m_active = false` before it (the old `m_active = false; m_handle = 0` stand-in made it a dead store).
+// `m_active = false` before it (the old `m_active = false; m_picture = 0` stand-in made it a dead store).
 void CB3BackgroundComponent::Close() { g_sink[7] = m_layer; g_efOp(); }
 // esc355: 0xB9D10 this=ESI, target on the stack, ret 4 (the plain store made it EAX + XMM0).
 static void (*volatile g_fadeOp)();

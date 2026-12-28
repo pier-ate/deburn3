@@ -199,7 +199,7 @@ bool CCarUnlockScreen::Show(CgsID car, int colour, int kind)
     g_widgetMgr.m_background.m_68 = false;
     g_feFade.m_texDict.m_layers[hi].mode = 0x10;
     g_feFade.m_texDict.m_layers[lo].mode = 8;
-    g_widgetMgr.m_background.m_handle = 0;
+    g_widgetMgr.m_background.m_picture = 0;
     CopyVec4(g_widgetMgr.m_background.m_movieColour, g_feFade.m_white);   // 0x54FF40
     g_widgetMgr.m_background.FadeTo(-1.0f);
     g_widgetMgr.m_background.FadePatternTo(-1.0f);

@@ -18,7 +18,7 @@ struct CFeSprite
         char       context[0x3C - 0x20];        // +0x20 what the draw callback needs, by its kind; it gets a pointer to here
         struct
         {
-            char   m_20[0x28 - 0x20];
+            char   m_pad20[0x28 - 0x20];
             float  time;                // +0x28 (animated by some widgets)
         };
     };

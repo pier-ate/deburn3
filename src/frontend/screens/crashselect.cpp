@@ -220,7 +220,7 @@ bool CB3CrashJunctionSelectPage::Start(bool flag, int a, int b, int c)
     g_feFade.m_timer = 0.0f;
     g_feFade.m_phase = 2;
     m_picked = 0;
-    m_08[0] = flag;
+    m_hasRandomRow = flag;
     int index = 0;
     if (flag) {
         const UTF16 *any = g_textBank->strings[0xB2C / 4];

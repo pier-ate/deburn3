@@ -82,7 +82,7 @@ static __declspec(noinline) void ProviderE47B0(int index, int slot)
     ALIGN_PROVIDER();
     // E6F60's call shape: uv=EAX, index=ECX (m_numItems), this=EDX, slot pushed as 2
     g_w500.AddMainIcon(index);
-    g_w500.SetupRecordRow(4, index, slot, (CFeSpriteDef *)g_feFade.m_widgets, (CFeSpriteDef *)g_feFade.m_texDict.m_layers, g_feIconFlags[0] != 0, g_feIconFlags[1] != 0);
+    g_w500.SetupRecordRow(4, index, slot, (const unsigned short *)g_feFade.m_widgets, (const unsigned short *)g_feFade.m_texDict.m_layers, g_feIconFlags[0] != 0, g_feIconFlags[1] != 0);
 }
 // esc196: E48E0's game callers are E53E0/E5570 only; no direct call from the AlignedHelper chain.
 static __declspec(noinline) void ProviderE48E0(int index, int slot)
@@ -106,7 +106,7 @@ static __declspec(noinline) void ProviderRow(int index, int slot, float f)
     ALIGN_PROVIDER();
     FeRowSetText(&g_w500, index, slot, g_textBank->strings[slot], f, 30.0f);
     FeRowSetCaption(&g_w500, index, slot, slot + 1);
-    FeRowSetLabel(&g_w500, index, (CFeSpriteDef *)g_feFade.m_widgets, slot, f, g_labelPlace);
+    FeRowSetLabel(&g_w500, index, (const unsigned short *)g_feFade.m_widgets, slot, f, g_labelPlace);
 }
 static __declspec(noinline) void CallerSwap(int a, int b)
 {
@@ -151,7 +151,7 @@ static __declspec(noinline) void CallRelease()
 static __declspec(noinline) void ProviderE5B10(int type, int flag)
 {
     ALIGN_PROVIDER();
-    g_w500.SetupFigureRow(type, flag, 7, (CFeSpriteDef *)g_feFade.m_widgets, (CFeSpriteDef *)g_feFade.m_texDict.m_layers);
+    g_w500.SetupFigureRow(type, flag, 7, (const unsigned short *)g_feFade.m_widgets, (const unsigned short *)g_feFade.m_texDict.m_layers);
 }
 static __declspec(noinline) void ProviderE6200()
 {

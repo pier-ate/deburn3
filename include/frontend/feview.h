@@ -21,7 +21,7 @@ struct CFeViewRecord
     CFeBounds    bounds;                // +0x08
     float        m_20, m_24, m_28;      // +0x20 cleared
     int          m_2C;                  // +0x2C
-    bool         m_30;                  // +0x30 set once the record is complete
+    bool         m_oneQuad;             // +0x30 blur with one quad over the whole picture (SFeViewBlurRec in render/water.cpp)
 };
 
 struct CFeView

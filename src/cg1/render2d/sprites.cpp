@@ -1396,7 +1396,7 @@ void DrawFeIcon(CVec2 *pos, const CVec2 *size, int a, int b, CFeIconRow *row)
     }
     out.size = out.size * xf->scale;
     out.colour = Vec4Min(out.colour * xf->tint, white);
-    ((void (*)(SFeIconRect *, void *))spr.draw)(&out, spr.m_20);
+    ((void (*)(SFeIconRect *, void *))spr.draw)(&out, spr.context);
 }
 
 // FUNCTION: 0x001c4510
@@ -1435,7 +1435,7 @@ void DrawFeIconAnchored(const CFeIconXform *xf, const CFeImageBox *icon, const C
     tint = xf->tint;
     tint = out.colour * tint;
     out.colour = Vec4Min(tint, white);
-    ((void(*)(SFeIconRect *, void *)) spr.draw)(&out, spr.m_20);
+    ((void(*)(SFeIconRect *, void *)) spr.draw)(&out, spr.context);
 }
 void Draw2DTextB(CFeSpriteDef *spr, CFeTextCtx *ctx);
 

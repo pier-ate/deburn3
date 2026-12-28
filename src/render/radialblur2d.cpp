@@ -47,7 +47,7 @@ void FeEndView(int unused, const CFeBounds *bounds)
     rec->m_20 = 0.0f;
     rec->m_24 = 0.0f;
     rec->m_28 = 0.0f;
-    rec->m_30 = true;
+    rec->m_oneQuad = true;
     if (g_graphicsManager.m_feViewPasses && g_game.current != &g_special) {
         FeViewPassA(rec);
         FeViewPassB(rec);

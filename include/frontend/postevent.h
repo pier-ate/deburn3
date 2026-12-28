@@ -54,8 +54,9 @@ public:
     bool PrepareSeriesStandings();                          // 0xE54F0 (this=EDI)
     void PrepareStandingsEntry(int row, int racer, int slot);  // 0xE53E0 (this=EAX, slot=ESI, ret 8)
     bool PrepareRaceStats();                          // 0xE5390 (this=EAX)
-    void SetupFigureRow(int a, int index, int textIndex, CFeSpriteDef *spr, CFeSpriteDef *spr2);   // 0xE5B10 (this=ECX, a=EAX, index=ESI, ret 0xC)
-    void SetupValueRow(int type, int index, CFeSpriteDef *spr, int textIndex); // 0xE6C40 (this=ECX, ret 4)
+    void SetupFigureRow(int a, int index, int textIndex, const unsigned short *value,
+                        const unsigned short *value2);   // 0xE5B10 (this=ECX, a=EAX, index=ESI, ret 0xC)
+    void SetupValueRow(int type, int index, const unsigned short *value, int textIndex); // 0xE6C40 (this=ECX, ret 4)
     void __stdcall SetupResultRow(int row, int slot, int racer);    // 0xE5570 (four stack args, ret 0x10)
 
     void SetRowType(int index, int a, int b);   // 0xE3F20 (this=EDI, index=EDX, ret 8)
@@ -66,7 +67,8 @@ public:
     void UpdateStandings(float dt);                  // 0xE84E0 (this=EDI, ret 4)
     void UpdateSummary(int arg);                   // 0xE8BC0 (this=EAX, ret 4)
     void AddTextureIcon(int index, int icon, int slot, float x);   // 0xE48E0 (this=EDX, index=ECX, icon=EAX, ret 8)
-    void SetupRecordRow(int a, int index, int textIndex, CFeSpriteDef *spr1, CFeSpriteDef *spr2, bool flag1, bool flag2);  // 0xE4990 (a=EAX, this=ECX, index=ESI, ret 0x14)
+    void SetupRecordRow(int a, int index, int textIndex, const unsigned short *value,
+                        const unsigned short *value2, bool flag1, bool flag2);  // 0xE4990 (a=EAX, this=ECX, index=ESI, ret 0x14)
     void AddSummaryScoreRows(int mode);                  // 0xE6F60 (this=ECX, mode=EAX)
     void AddNextCarRows(int mode);                  // 0xE7640 (this=ESI, mode=ECX)
     void AddTotalWinsRow(int n, float b, float a);   // 0xE68F0 (this=ESI, n=EDI, floats on the stack, ret 8)
@@ -82,7 +84,7 @@ public:
 
     CFeRowItem    m_items[8];           // +0x0C
     CFeSpriteDef *m_root;                // +0x12C
-    int           m_recordText;         // +0x130 (a pointer) "NEW RECORD"
+    unsigned short *m_recordText;       // +0x130 "NEW RECORD"
     int           m_page;               // +0x134 (0 = idle)
     int           m_numItems;           // +0x138 number of items in use
     float         m_clock;              // +0x13C
@@ -116,8 +118,8 @@ void __fastcall FeRowSetText(CB3PostEventComponent *w, int index, int slot, cons
 void __stdcall FeRowUpdateText(int index, const unsigned short *text, float scale, CB3PostEventComponent *w, int slot);
 
 void __fastcall FeRowSetCaption(CB3PostEventComponent *w, int index, int slot, int textId);   // 0xE4270 (w=EDX, index=ECX, ret 8)
-// spr must stay the third parameter.
-void __fastcall FeRowSetLabel(CB3PostEventComponent *w, int index, CFeSpriteDef *spr, int slot, float scale, float offset);   // 0xE4340 (w=EDX, index=ECX, spr=EBX, scale=XMM2, ret 8)
+// text must stay the third parameter.
+void __fastcall FeRowSetLabel(CB3PostEventComponent *w, int index, const unsigned short *text, int slot, float scale, float offset);   // 0xE4340 (w=EDX, index=ECX, text=EBX, scale=XMM2, ret 8)
 
 void FeRowSetNames(CB3PostEventComponent *w, int a, int index);   // 0xE79A0 (a=EAX, w=ECX, index=EBX; caller-pop)
 
@@ -130,12 +132,12 @@ void FeRowRefreshItem(int index, CB3PostEventComponent *w);   // 0xE6D40 (index=
 void __stdcall FeAddPromptSprite(bool flag, CB3PostEventComponent *w, int index, int dst, int src);  // 0xE4410 (flag=AL, index=ECX, w=EBX, ret 8)
 int FeTextIdForType(int type);          // 0xE4BA0 (type=EAX)
 int FeTextIdForBit(unsigned bit);            // 0xE6160 (bit=EAX)
-// 0xE4E10 (three stack args, ret 0xC): looks up the sprite string of row flag `flag`
-// (mode 0 or 1) and reports in *found whether it is enabled; null when the flag has none.
-CFeSpriteDef * __stdcall FeFindRowSource(int flag, int mode, bool *found);
-// 0xE5B90 (index=EAX, w/bit/mode on the stack, ret 0xC): the sprite string of row bit
-// `bit` (mode 0 or 1), null when it has none.
-CFeSpriteDef * __stdcall FeFindRowSprite(int index, CB3PostEventComponent *w, unsigned bit, int mode);
+// 0xE4E10 (three stack args, ret 0xC): the value text of the row of flag `flag` for player `mode` (0 or 1);
+// *found = whether the player holds the record. Null when the row has no value.
+const unsigned short * __stdcall FeFindRowSource(int flag, int mode, bool *found);
+// 0xE5B90 (index=EAX, w/bit/mode on the stack, ret 0xC): the value text of row bit `bit` for player `mode`
+// (0 or 1), null when it has none.
+const unsigned short * __stdcall FeFindRowSprite(int index, CB3PostEventComponent *w, unsigned bit, int mode);
 int FeTextIdForFlag(int flag);          // 0xE51F0 (flag=EAX)
 
 extern float g_pulseRowOutAnchorX;                 // 0x0057198C

@@ -151,7 +151,7 @@ public:
     // The screens read and write these directly.
     char   m_pad0C[0x10 - 0x0c];
     CVec4  m_movieColour;               // +0x10
-    int    m_handle;                    // +0x20
+    struct CFeSpriteDef *m_picture;     // +0x20 the movie, the still picture or a black rectangle
     struct CFeSpriteDef *m_borders[5];  // +0x24 top bar, its edge, the edge of the bottom bar, bottom bar, middle
     struct CFeSpriteDef *m_pattern[5];  // +0x38 the pattern over them, in the same order
     struct CFeSpriteDef *m_extraSprites[4];       // +0x4C (nothing makes them; Close frees them)
@@ -219,7 +219,7 @@ public:
     struct CFeSpriteDef *m_bottomTextLeft;          // +0x20
     struct CFeSpriteDef *m_bottomTextRight;          // +0x24
     struct CFeSpriteDef *m_logo;          // +0x28
-    int                  m_openTime;
+    float                m_openTime;    // +0x2C g_audioTime when the screen was opened
 };
 
 class CB3CreditsComponent : public CFeWidget       // size <= 0xb4
