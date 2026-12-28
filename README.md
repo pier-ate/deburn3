@@ -60,6 +60,9 @@ the odd-looking parts, the style and how to check a change; `python tools/qualit
 
 ## Quick start
 
+> **At the moment the PC version may not compile from the newest source.** The decompilation went ahead of it; see
+> [Status](#status).
+
 There are no prebuilt downloads yet; you build deburn3 from this repository. On Windows, with the tools listed under
 [Requirements](#requirements):
 
