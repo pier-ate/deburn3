@@ -343,7 +343,7 @@ struct SFxInitView
     CRandom             rng;            // +0x64558
     CTexture           *listTex[3];     // +0x64560
     char                pad6456C[0x64578 - 0x6456C];
-    float               m_poolArg;      // +0x64578
+    float               m_time;      // +0x64578
     char                pad6457C[8];
     unsigned            m_frameCount;        // +0x64584
 };
@@ -495,7 +495,7 @@ bool __stdcall PrepareEffectsManager(CB3EffectsManager *fx)
     if (g_fxMemOff[1] == -1) g_fxMemOff[1] = 0;
     if (g_fxMemOff[2] == -1) g_fxMemOff[2] = 0;
     if (g_fxMemOff[3] == -1) g_fxMemOff[3] = 0;
-    f->m_poolArg = 0.0f;
+    f->m_time = 0.0f;
     f->m_frameCount = 0;
     float ex = FxEnvColour().x;
     float ey = FxEnvColour().y;
@@ -739,7 +739,7 @@ void CB3EffectsManager::Render(int view)
     if (*((bool *)&g_graphicsManager + 0x64)) {
         BeginShapeParticleDraw();
         for (int i = 0; i < 4; i++)
-            DrawShapePool(&pools[i], m_poolArg);
+            DrawShapePool(&pools[i], m_time);
         EndShapeParticleDraw();
         ((CSkidMgr *)skidMgr)->Render();
         if ((&g_hudHidden)[view * 0x27E0])
@@ -1873,14 +1873,14 @@ void __stdcall SpawnSparkBurst(const CVec4 *dir, CB3EffectsManager *fx, const CV
                 v += vec;
                 CVec4 p1;
                 p1.v = _mm_add_ps(p.v, RandPointInRange(&f->rng, &rangeB).v);
-                ((CTrail *)&f->trails[0])->AddPoint(p1, v, height, f->m_poolArg, big);
+                ((CTrail *)&f->trails[0])->AddPoint(p1, v, height, f->m_time, big);
                 f->rng.Int();
                 if (f->rng.a & 1) {
                     float r2 = (float)(unsigned)f->rng.Int() * g_breakerRandScale;
                     CVec4 vec2 = Vec4Add(rangeD.base, rangeD.scale * r2);
                     v = RandPointInRange(&f->rng, &rangeC);
                     v += vec2;
-                    FxAddSpark(&f->sparks[0].pool, *(const RwV3d *)&p1, *(const RwV3d *)&v, height, f->m_poolArg);
+                    FxAddSpark(&f->sparks[0].pool, *(const RwV3d *)&p1, *(const RwV3d *)&v, height, f->m_time);
                 }
                 height += step.y;
                 p.v = _mm_add_ps(p.v, step.v);
@@ -3088,7 +3088,7 @@ void FxTrailSparks(CB3EffectsManager *fx, SCarBody *car)
 // for each of three spark kinds; the trail fades out between 2.5 s and 5 s.
 void __stdcall FxCrashSparks(SCarBody *car, CB3EffectsManager *fx, const CVec2 *uv)
 {
-    float t = fx->m_poolArg - car->damage->partTargetTime;
+    float t = fx->m_time - car->damage->partTargetTime;
     if (t >= 5.0f)
         return;
     float fade;
@@ -3181,7 +3181,7 @@ void __stdcall FxBurstRequest(CB3EffectsManager *fx, SFxBurstReq *req)
         CVec4 v;
         v.v = _mm_add_ps(u.v, vb.v);
         CTrailRing *list = &set->ring[set->current];
-        float now = fx->m_poolArg;
+        float now = fx->m_time;
         int next = list->next;
         CTrailGroup *block = list->groups + next / 4;
         int index = next & 3;

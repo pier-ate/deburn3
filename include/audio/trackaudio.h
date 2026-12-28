@@ -21,8 +21,10 @@ struct CCueCar
     CMatrix *m_matrix;                  // +0x204 world matrix (row 3 = position)
     char     pad208[0x220 - 0x208];
     unsigned char *m_cueFlags;               // +0x220 record whose byte +2 indexes g_cueTable (0x0073767C)
-    char     pad224[0x2B8 - 0x224];
-    short    m_partIndex;                     // +0x2B8 cue type
+    char     pad224[0x2B0 - 0x224];
+    struct CCarEntity *m_ownerCar;      // +0x2B0 of a loose part: the car it came off
+    char     pad2B4[4];
+    short    m_partIndex;               // +0x2B8 of a loose part: which one of m_partKind it is
     bool     m_partKind;                     // +0x2BA
 };
 struct CCueEmitter
@@ -191,7 +193,7 @@ struct CTrackAudio
     unsigned char m_crashRestartCount;      // +0x891 every fifth stream is one of the track's own
     unsigned char m_trackStreamCount;       // +0x892 picks one of the track's two
     char          pad893;
-    float         m_894;                    // +0x894 set to the time at the load
+    float         m_loadTime;                    // +0x894 set to the time at the load
     float         m_898;                    // +0x898
     float         m_airRamMinVolume;        // +0x89C
     float         m_airRamMaxVolume;        // +0x8A0
@@ -206,7 +208,7 @@ struct CTrackAudio
     unsigned char m_crashCopyCooldown;      // +0x8C2
     unsigned char m_largePartCooldown;      // +0x8C3
     unsigned char m_smallPartCooldown;      // +0x8C4
-    unsigned char m_8c5;                    // +0x8C5
+    unsigned char m_unusedCooldown;                    // +0x8C5
     unsigned char m_glassCooldown;          // +0x8C6
     unsigned char m_carHitCooldown;         // +0x8C7
     unsigned char m_worldHitCooldown;       // +0x8C8

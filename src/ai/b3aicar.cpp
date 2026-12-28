@@ -697,7 +697,7 @@ void ResetCarInSlice(int value, void *carField, CRacer *driver)
         id = seg->m_track->m_nodes[node].m_seg[0];
         next = seg->m_track->m_nodes[node].m_next[0];
     }
-    int start = *(short *)&seg->m_track->m_nodes[node];
+    int start = seg->m_track->m_nodes[node].m_slice;
     d->m_seg = seg;
     int delta = d->m_slice - start;
     bool loops = seg->m_track->m_loops;

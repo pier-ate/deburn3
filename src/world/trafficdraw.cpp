@@ -341,7 +341,7 @@ void __stdcall RenderTraffic(CB3TrafficSystem *traffic, int view)
     for (int i = 0; i < sb.count; i++) {
         unsigned char v;
         int id = sb.ids[i];
-        if (!stream->m_flush) {
+        if (!stream->m_ringsLoaded) {
             v = 1;
         } else if (id == -1) {
             v = 0;

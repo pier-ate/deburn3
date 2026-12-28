@@ -209,7 +209,7 @@ void CRoadNode::RefreshTimes(float t, bool onlyDue)
     if (m_scripted || !g_trafficFrozen) {
         for (int g = 0; g < m_links->numLinks; g++) {
             for (int slot = 1; slot < 7; slot++) {
-                if (m_times[g][slot] > 0.0f) {
+                if (m_flows[g][slot] > 0.0f) {
                     if (slot < 6) {
                         if (onlyDue) {
                             float *cell = &((float *)this)[0x27 + g * 7 + slot];
@@ -266,7 +266,7 @@ __declspec(noinline) void CRoadNode::StepLink(int link, int a, unsigned short b,
         last = 6;
     }
     for (unsigned char g = first; g < last; g++) {
-        if (m_times[link][g] > 0.0f) {
+        if (m_flows[link][g] > 0.0f) {
             float *cell = (float *)&m_nextTimes[link][g];
             if (c > *cell) {
                 if (m_ring[link].count < 2) {
@@ -320,7 +320,7 @@ __declspec(noinline) void CRoadNode::StepLink(int link, int a, unsigned short b,
     float nodeValue = *(float *)m_speeds[link];
     CTrafficPath *path = (m_links->path[link] == 0xFF) ? 0 : &g_trafficPaths[m_links->path[link]];
     CB3TrafficVehicle *d = g_trafficSystem.SpawnOnLink(type, key.a, key.b, mask, key2.a, key2.b, path, (float)pos, nodeValue,
-                                                   *(float *)&m_times[link][type], weight, weight2, 0);
+                                                   *(float *)&m_flows[link][type], weight, weight2, 0);
     if (d && !(d->m_flags & 4)) {
         CTrafficCar *route = (CTrafficCar *)d->m_route;
         unsigned char *out = &route->gapTableSlot;
@@ -353,7 +353,7 @@ void __stdcall AdvanceLink(CRoadNode *node, int link, float t)
             int index = node->m_links->path[link];
             float p = LinkPath(index)->curve.ParamAt(sch->t);
             g_trafficSystem.SpawnOnLink(ev->type, ev->key[0], ev->key[1], mask, ev->trailerIdLo, ev->trailerIdHi, LinkPath(index), p,
-                                       nodeValue, node->m_times[link][ev->type], ev->arg[0], ev->arg[1], ev->arg[2]);
+                                       nodeValue, node->m_flows[link][ev->type], ev->arg[0], ev->arg[1], ev->arg[2]);
             node->m_nextEvent[link]++;
         }
     }
@@ -364,7 +364,7 @@ void CRoadNode::Clear()
 {
     for (int i = 0; i < 4; i++) {
         m_speeds[i] = 0;
-        m_times[i] = 0;
+        m_flows[i] = 0;
         m_tables[i] = 0;
         m_nextEvent[i] = 0;
         m_schedules[i] = 0;
@@ -379,7 +379,7 @@ void CRoadNode::Clear()
 float CRoadNode::RandomTime(int group, int slot, float add)
 {
     unsigned u = g_trafficRandom.Int();
-    float base = krSecondsPerMinute / m_times[group][slot];
+    float base = krSecondsPerMinute / m_flows[group][slot];
     float r = (float)u * g_breakerRandScale - 0.5f;     // must stay this global (0x54F46C), not krRandomIntToUnit
     float jitter = (r + r) * base;          // must stay a statement of its own
     return jitter * 0.3f + base + add;
@@ -528,7 +528,7 @@ void CRoadNode::RunLink(int link, int pos, int point, int side, int racers, int 
         span = path->curve.m_table->entries[hi].distance - path->curve.m_table->entries[lo].distance;
     }
     float sum = 0.0f;
-    const float *rate = m_times[link];
+    const float *rate = m_flows[link];
     for (int k = 6; k; k--)
         sum += *rate++;
     if (sum <= 0.0f)
@@ -581,7 +581,7 @@ void CRoadNode::RunLink(int link, int pos, int point, int side, int racers, int 
             mask = 0;
         }
         CB3TrafficVehicle *d = g_trafficSystem.SpawnOnLink(slot, key.a, key.b, mask, key2.a, key2.b, path, p,
-                                                       *(float *)m_speeds[link], m_times[link][slot],
+                                                       *(float *)m_speeds[link], m_flows[link][slot],
                                                        weight, weight2, 0);
         if (!d)
             return;
@@ -628,7 +628,7 @@ int CRoadNode::PickSlot(int group, float scale)
     for (int i = 0; i < 6; i++) {
         if (i == 11)
             continue;
-        sum += m_times[group][i];
+        sum += m_flows[group][i];
         if (sum > limit)
             return i;
     }
@@ -657,7 +657,7 @@ bool CRoadNode::CanUse(int link, int side, int point)
 int CRoadNode::PickOffset(unsigned char *dir, int v, int point, float *pos)
 {
     float r = *pos;
-    float t = m_times[point][v];
+    float t = m_flows[point][v];
     int k = 0;
     if (m_links->numLinks == 1 || m_scripted || t >= *pos) {
         *pos = t;
@@ -666,10 +666,10 @@ int CRoadNode::PickOffset(unsigned char *dir, int v, int point, float *pos)
     } else {
         r -= t;
         for (k = 1; k < m_links->numLinks; k++) {
-            float a = (point - k >= 0) ? m_times[point - k][v] : 0.0f;
+            float a = (point - k >= 0) ? m_flows[point - k][v] : 0.0f;
             float b;
             if (point + k < m_links->numLinks) {
-                b = m_times[point + k][v];
+                b = m_flows[point + k][v];
             } else {
                 b = 0.0f;
             }
@@ -776,7 +776,7 @@ void __stdcall CRoadNode::FlushLink(int link)
                     mask = 0;
                 int c0 = ev->type;
                 g_trafficSystem.SpawnOnLink(c0, ev->key[0], ev->key[1], mask, ev->trailerIdLo, ev->trailerIdHi, path,
-                                            path->curve.ParamAt(ev->param), nodeValue, node->m_times[link][c0],
+                                            path->curve.ParamAt(ev->param), nodeValue, node->m_flows[link][c0],
                                             ev->arg[0], ev->arg[1], ev->arg[2]);
                 i++;
             } while (i < sch->numAll);

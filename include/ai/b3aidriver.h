@@ -30,7 +30,7 @@ struct CB3AIDriver
     bool    m_boostGranted;                      // +0xA18
     bool    m_boostHeld;                      // +0xA19
     char    m_padA1A[0xA1C - 0xA1A];
-    struct CSpeedMatchRacer *m_matchedCar;     // +0xA1C the racer (a CRacer) whose speed was matched last, 0 = none
+    struct CSpeedMatchRacer *m_matchedRacer;     // +0xA1C the racer (a CRacer) whose speed was matched last, 0 = none
     float   m_lastSpeed, m_lastTargetSpeed, m_nextGrantTime;        // +0xA20..0xA28
     float   m_boostGrantTime;                      // +0xA2C world time at which the boost is granted (-1 = none)
     bool    m_wasTargetAhead;                      // +0xA30

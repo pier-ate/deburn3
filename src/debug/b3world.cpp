@@ -849,7 +849,7 @@ void __stdcall RenderWorldRaceCars(CB3World *mgr, int player, int view)
         CWorldStream *stream = &w->m_streams[view];
         DrawnCar(car).streamSection = (signed char)WorldSectionAt(stream, &DrawnCar(car).m.row[3]);
         int section = DrawnCar(list[i].car).streamSection;
-        if (!stream->m_flush)
+        if (!stream->m_ringsLoaded)
             continue;
         if (section == -1) {
             list[i].car = 0;
@@ -888,7 +888,7 @@ void __stdcall RenderWorldRaceCars(CB3World *mgr, int player, int view)
         if (!car)
             continue;
         CWorldStream *stream = &w->m_streams[view];
-        if (stream->m_flush && DrawnCar(car).streamSection >= 0) {
+        if (stream->m_ringsLoaded && DrawnCar(car).streamSection >= 0) {
             CWorldStream *ls = &g_worldStreams[stream->m_owner];
             ls->SampleLight(DrawnCar(car).streamSection, &DrawnCar(car).m.row[3], (SLight *)DrawnCar(car).light, 20.0f);
         }

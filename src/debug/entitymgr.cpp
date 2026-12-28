@@ -897,7 +897,7 @@ void __stdcall DrawTrackMeshLists(CMeshRenderer *renderer, int mode)
 // around the camera's, or -1.
 int __stdcall WorldSectionAt(CWorldStream *stream, const CVec4 *pos)
 {
-    if (!stream->m_flush)               // set while both rings are loaded
+    if (!stream->m_ringsLoaded)               // set while both rings are loaded
         return -1;
     int first = stream->m_lightSection - 4;
     if (first < 0)
@@ -1011,7 +1011,7 @@ static __forceinline float StreamWaterHeight(const SStreamGeometry *block)
 void __stdcall RenderTrackStream(CWorldStream *stream)
 {
     CStaticWorld *index = (CStaticWorld *)g_streamIndex;
-    if (!stream->m_flush)
+    if (!stream->m_ringsLoaded)
         return;
     WorldStream_CullBlocks(stream);
     Render_Begin();
@@ -1079,7 +1079,7 @@ static __forceinline void DrawCubeBlocks(CWorldStream *stream, int type)
 void __stdcall RenderStreamCube(CWorldStream *stream)
 {
     CStaticWorld *index = (CStaticWorld *)g_streamIndex;
-    if (!stream->m_flush)
+    if (!stream->m_ringsLoaded)
         return;
     WorldStream_CullBlocks(stream);
     Render_Begin();
@@ -1153,7 +1153,7 @@ static __forceinline void DrawTypeBlocks(CWorldStream *stream, int type, CStatic
 void __stdcall RenderStreamDecals(CWorldStream *stream)
 {
     CStaticWorld *index = (CStaticWorld *)g_streamIndex;
-    if (!stream->m_flush)
+    if (!stream->m_ringsLoaded)
         return;
     Render_Begin();
     for (int j = 16; j >= 0; j--) {
@@ -1208,7 +1208,7 @@ void __stdcall RenderStreamDecals(CWorldStream *stream)
 void RenderBlurredSection(void *task)
 {
     CWorldStream *stream = (CWorldStream *)task;
-    if (!stream->m_flush)
+    if (!stream->m_ringsLoaded)
         return;
     CStaticWorld *index = (CStaticWorld *)g_streamIndex;
     if (AheadGeometry(stream)->blurredList < 0)
@@ -1331,7 +1331,7 @@ void __stdcall RenderWorldView(CB3World *mgr, int flag)
     PrepareDrawStreamLit(stream);
     EnvDrawEffect();
     g_effectsManager.ResetAnchor();
-    if (w->m_streams[flag].m_flush)
+    if (w->m_streams[flag].m_ringsLoaded)
         RenderTraffic(&w->m_traffic, flag);
     RenderWorldRaceCars(mgr, flag, flag);
     g_effectsManager.ClearLists();

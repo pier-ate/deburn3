@@ -25,7 +25,7 @@ struct CTrafficCar
     float         speedChange;                 // +0x18
     float         panicSpeedChange;                 // +0x1C
     float         stepLength;                 // +0x20
-    float         flow;                 // +0x24 vehicles of its type per minute on its way (from CRoadNode::m_times, split at each exit)
+    float         flow;                 // +0x24 vehicles of its type per minute on its way (from CRoadNode::m_flows, split at each exit)
     float         m_lateral;            // +0x28 lateral offset from the lane centre (dodging)
     float         speedMps;                 // +0x2C
     float         pathParam;            // +0x30

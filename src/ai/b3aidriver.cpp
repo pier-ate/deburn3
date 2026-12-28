@@ -379,7 +379,7 @@ bool CB3AIDriver::Prepare()
     m_catchupOver = false;
     memset(m_earliestTimes, 0, sizeof(m_earliestTimes));
     memset(m_latestTimes, 0, sizeof(m_latestTimes));
-    m_matchedCar = 0;
+    m_matchedRacer = 0;
     m_lastSpeed = 0.0f;
     m_lastTargetSpeed = 0.0f;
     m_nextGrantTime = 0.0f;
@@ -875,13 +875,13 @@ float CB3AIDriver::SpeedForSteering(float speed)
 // FUNCTION: 0x00172fa0 ?CalcSpeedMatchSpeed@CB3AIDriver@@QAEMM@Z
 // The speed the driver aims for while matching another car's pace: the target car's speed adjusted by their
 // gap, the lap distances and the tuned thresholds. Sets the boost request (m_wantsBoost), the "ahead"
-// memory (m_wasTargetAhead) and the remembered target (m_matchedCar). Modes 1/2/3 simply follow the target's
+// memory (m_wasTargetAhead) and the remembered target (m_matchedRacer). Modes 1/2/3 simply follow the target's
 // speed or the road speed, mode 4 is the full catch-up logic, mode 5 clamps to +-1 of the own speed.
 float CB3AIDriver::CalcSpeedMatchSpeed(float speed)
 {
     CSpeedMatchDriver *d = (CSpeedMatchDriver *) this;
     if (d->m_mode == 0) {
-        m_matchedCar = 0;
+        m_matchedRacer = 0;
         return speed;
     }
     float speedA = g_slotCars[d->m_racer->m_slot].car->velocity.w;
@@ -893,7 +893,7 @@ float CB3AIDriver::CalcSpeedMatchSpeed(float speed)
     if (d->m_mode == 5) {
         float r = ClampF(matched, speedA - 1.0f, speedA + 1.0f);
         m_matchedSpeed = r;
-        m_matchedCar = 0;
+        m_matchedRacer = 0;
         CSpeedMatchRacer *t_0 = d->m_target;
         bool boost = false;
         if (t_0->m_boosting && ((CSpeedMatchProg *) t_0->Progress())->BoostedFor(1.5f)) {
@@ -923,7 +923,7 @@ float CB3AIDriver::CalcSpeedMatchSpeed(float speed)
             float myDist = mp->LapDistance();
             float tDist = d->m_target->Progress()->LapDistance();
             float dd = tDist - myDist;
-            if (m_matchedCar == t) {
+            if (m_matchedRacer == t) {
                 bool done = false;
                 float pred = tDist + (speedB + 5.0f) - (myDist + speedA);
                 if (flag && dd > 0.0f) {
@@ -949,12 +949,12 @@ float CB3AIDriver::CalcSpeedMatchSpeed(float speed)
             } else {
                 m_wasTargetAhead = ahead;
             }
-            m_matchedCar = d->m_target;
+            m_matchedRacer = d->m_target;
             m_lastSpeed = speedA;
             m_lastTargetSpeed = speedB;
         } else {
             result = matched;
-            if (m_matchedCar == t) {
+            if (m_matchedRacer == t) {
                 if (m_wasTargetAhead && flag) {
                     if (gap > m_aggression * g_aiTuning.m_extraDistanceFrontBoostRelativeAggression + g_aiTuning.m_farFrontBoostSpeedMatchingPlayer) {
                         result = g_aiTuning.m_topSpeedMps;
@@ -963,7 +963,7 @@ float CB3AIDriver::CalcSpeedMatchSpeed(float speed)
                 }
             } else {
                 m_wasTargetAhead = ahead && gap > 10.0f;
-                m_matchedCar = t;
+                m_matchedRacer = t;
             }
         }
         if (m_wantsBoost) {
@@ -979,7 +979,7 @@ float CB3AIDriver::CalcSpeedMatchSpeed(float speed)
         }
         return result;
     }
-    m_matchedCar = 0;
+    m_matchedRacer = 0;
     if (d->m_mode != 3) {
         if (!ahead) {
             if (d->m_mode != 2)

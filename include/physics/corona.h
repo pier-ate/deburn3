@@ -59,13 +59,15 @@ struct CB3EffectsManager
     char                skidMgr[1];     // +0x3A370 (CSkidMgr)
     char                pad3A371[0x5B9B0 - 0x3A371];
     char                scrapeMgr[1];   // +0x5B9B0 (CScrapeMgr)
-    char                pad5B9B1[0x64540 - 0x5B9B1];
+    char                pad5B9B1[0x64530 - 0x5B9B1];
+    CVec4               m_ambient;      // +0x64530 the environment's ambient light, the tint of the streaks
     CVec4               m_anchor;       // +0x64540
     int                 m_frameSeed;    // +0x64550 a new random number each frame (0x17F360); seeds the exhaust glow's generator
     char                pad64554[4];
     CRandom             m_rng;          // +0x64558
-    char                pad64560[0x64578 - 0x64560];
-    float               m_poolArg;      // +0x64578 the effects' time (0x17E490 stores 0.0f)
+    void               *m_listTextures[3];  // +0x64560 (CTexture) of the three lists
+    char                pad6456C[0x64578 - 0x6456C];
+    float               m_time;     // +0x64578 the effects' time (0x17E490 stores 0.0f)
     float               m_frameTime;    // +0x6457C
     float               m_sparkLift;        // +0x64580 scales the upward push of the sparks along a line (0x181A80)
     unsigned            m_frameCount;        // +0x64584 (bit 0 flips the wheel order)
@@ -364,7 +366,7 @@ struct SFxFlameTune
 };
 // 0x0060DF78, the base of the fire segments' times, is the effects manager's own clock (EndUpdate's m_time).
 extern CB3EffectsManager g_effectsManager;
-#define g_fxEpoch (g_effectsManager.m_poolArg)
+#define g_fxEpoch (g_effectsManager.m_time)
 // 0x1868A0 (fx=EBX, car on the stack, ret 4; caller 0x183B4C in 0x1839E0): scrape sparks under an upright car, hit spray.
 void __stdcall FxScrapeSparks(CB3EffectsManager *fx, SCarBody *car);
 struct CCueCar;

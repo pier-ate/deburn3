@@ -881,10 +881,6 @@ struct CBgvData
     CMatrix       m_wheelRest[6];                 // +0xB80
     CMatrix       m_partBase[6];                 // +0xD00
 };
-// A key handle's table: handle+4 -> +8 -> 10-byte records whose first short 0x18D0E0 reads.
-struct CKeyRecs { char pad00[8]; unsigned char *m_8; };
-struct CKeyHandleView { char pad00[4]; CKeyRecs *m_4; };
-struct CKeyPosHolder { char pad00[0x30]; };
 // What 0x18D0E0 touches of the model object. The offsets are the game's; the object is a CB3NetworkCar.
 struct CBgvModelView
 {
@@ -916,7 +912,7 @@ struct CBgvModelView
     int               m_numIndicators;               // +0x13B0
     void             *m_indicators;               // +0x13B4
     char              pad13b8[0x1798 - 0x13B8];
-    CKeyPosHolder   **m_carSlot;               // +0x1798
+    CMatrix         **m_carSlot;               // +0x1798 where the car starts
     int               m_driveStage;               // +0x179C
     char              pad17a0[0x18A0 - 0x17A0];
     int               m_lightSet;               // +0x18A0
@@ -991,7 +987,7 @@ bool CB3RaceCar::Prepare()
             idx = ((CSessionSlotMap *)g_session->m_mode)->MapSlot(v->m_slot);
         else
             idx = v->m_slot;
-        v->m_carSlot = (CKeyPosHolder **)&g_vehicleModelSet.m_startPlaces[idx];
+        v->m_carSlot = (CMatrix **)&g_vehicleModelSet.m_startPlaces[idx];
         if (g_vehicleModelSet.m_loaded && g_vehicleModelSet.m_altData->m_numBrakeLights > 0 && v->m_lightSet >= 0) {
             int off = v->m_lightSet << 4;
             v->m_brakeLights = (char *)&g_vehicleModelSet.m_brakeLights + off;
@@ -1136,10 +1132,10 @@ bool CB3RaceCar::Prepare()
         v->m_visible = true;
         v->m_19b8 = 1.2f;
         v->m_lightFlags = false;
-        CKeyPosHolder *holder = *v->m_carSlot;
-        if (holder && g_pickupState[5] > 0) {
-            KeyAcquire(&v->m_seg, &v->m_lane, &v->m_nodeProgress, false, &v->m_node, (CKeyCtx *)((char *)holder + 0x30));
-            v->m_slice = *(short *)(((CKeyHandleView *)v->m_seg)->m_4->m_8 + v->m_node * 10);
+        CMatrix *start = *v->m_carSlot;
+        if (start && g_pickupState[5] > 0) {
+            KeyAcquire(&v->m_seg, &v->m_lane, &v->m_nodeProgress, false, &v->m_node, (CKeyCtx *)&start->row[3]);
+            v->m_slice = ((CRoadSeg *)v->m_seg)->m_track->m_nodes[v->m_node].m_slice;
         }
         v->m_framesOffRoad = 0;
         v->m_speedSample = 0;

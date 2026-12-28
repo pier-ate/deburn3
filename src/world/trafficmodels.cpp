@@ -355,7 +355,7 @@ void __stdcall StepSectionLoad(CLoadWorld *world, float t)
     case 3 :
         for (int i = 0; i < rec->numTimes; i++) {
             CRoadNode *node = &world->m_nodes[rec->timesNode[i]];
-            node->m_times[rec->timesGroup[i]] = (float *)(rec->times + i * 0x1C);
+            node->m_flows[rec->timesGroup[i]] = (float *)(rec->times + i * 0x1C);
             if (world->m_section) {
                 node->RefreshTimes(t, false);
             }

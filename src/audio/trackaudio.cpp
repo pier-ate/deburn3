@@ -456,7 +456,7 @@ void CAudioGame1150::Init()
 {
     CTrackAudio *t = (CTrackAudio *)this;
     t->m_7c8 = t->m_7c4 = 0.0f;
-    t->m_8c5 = 0;
+    t->m_unusedCooldown = 0;
     t->m_glassCooldown = 0;
     t->m_carHitCooldown = 0;
     t->m_glassFrontCooldown = 0;
@@ -635,7 +635,7 @@ bool CAudioGame1150::Prepare()
         int *seed2 = &t->m_randA;
         seed2[1] = 0x00024B04;
         seed2[0] = (int)0xFFFDB4FB;
-        t->m_8c5 = 0;
+        t->m_unusedCooldown = 0;
         t->m_7c4 = 0.0f;
         t->m_glassCooldown = 0;
         t->m_7c8 = 0.0f;
@@ -701,7 +701,7 @@ bool CAudioGame1150::Prepare()
         t->m_93e = false;
         t->m_clockNotNormal = false;
         t->m_crashStreamCount = n + 1;
-        t->m_894 = g_worldTime;
+        t->m_loadTime = g_worldTime;
         t->m_898 = 0.0f;
         t->m_heartbeatTime = 0.0f;
         t->m_heartbeatStarted = false;
@@ -877,7 +877,7 @@ void CTrackAudio::Update()
     bool active = false;
     bool boostModeActive = false;
     bool boostEmpty = false;
-    Tick(m_8c5);
+    Tick(m_unusedCooldown);
     Tick(m_glassCooldown);
     Tick(m_carHitCooldown);
     Tick(m_worldHitCooldown);
@@ -1333,9 +1333,7 @@ static __forceinline bool ListenerFaces(CTrackAudio *audio, int racer, const CVe
 void CTrackAudio::PlayPayloadHit(CCarEntity *car, float t)
 {
     CONV_STACK_ASM(car);
-    // +0x2B0 the lorry that lost it, +0x2B8 which part of the load it is
-    const SCarPayloadPart *rec = (*(CCarEntity **)((char *)car + 0x2B0))->m_damage->payload->parts
-                               + *(short *)((char *)car + 0x2B8);
+    const SCarPayloadPart *rec = ((CCueCar *)car)->m_ownerCar->m_damage->payload->parts + ((CCueCar *)car)->m_partIndex;
     unsigned __int64 key = *(const unsigned __int64 *)rec;
     if (krCueRepeatTime > t || m_payloadCooldown)
         return;

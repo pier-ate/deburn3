@@ -97,11 +97,8 @@ struct CRaceCamData
     int           m_introClip[400];   // +0x330 Data\Intro.kfs clip
     char          pad970[0x10];
     int           m_afterClip[2000];  // +0x980 Data\After.kfs clip (+4 count, +0x14 points stride 0x20)
-    char          pad28C0[0xB0];
-    int           m_2970, m_2974;     // +0x2970
-    char          pad2978[0x1A8];
-    int           m_2B20, m_2B24;     // +0x2B20
-    char          pad2B28[0x108];
+    char          pad28C0[0x10];
+    CReplaySlot   m_slots[2];         // +0x28D0, +0x2A80
     char          m_tuning[4];        // +0x2C30 camera tuning (InitCamTuning)
 };
 #define g_raceCamData IN_OBJECT(g_replayCameraBase, 0, CRaceCamData **)  // 0x0047A134
@@ -124,10 +121,8 @@ bool PrepareCameraBuffer()
             return false;
         memset(d->m_afterClip, 0, sizeof(d->m_afterClip));
         memset(d->m_introClip, 0, sizeof(d->m_introClip));
-        d->m_2970 = 0;
-        d->m_2974 = 0;
-        d->m_2B20 = 0;
-        d->m_2B24 = 0;
+        d->m_slots[0].m_id = 0;
+        d->m_slots[1].m_id = 0;
         LoadRaceFlow_InitCamTuning(d->m_tuning);
     }
     switch (g_raceCamStep) {
@@ -278,10 +273,10 @@ struct CFlowReplayShot : CFlowState
         m_kind = kind;
         switch (kind) {
         case 0:
-            m_placement = (char *)AcquireSlot(m_id) + 0x30;
+            m_placement = (char *)AcquireSlot(m_id)->m_bumper;
             break;
         case 1:
-            m_placement = (char *)AcquireSlot(m_id);
+            m_placement = (char *)AcquireSlot(m_id)->m_lookBack;
             break;
         default:
             m_placement = 0;

@@ -194,7 +194,7 @@ public:
     int           m_phase;              // +0x038
     int           m_stepA;              // +0x03C
     int           m_stepB;              // +0x040
-    bool          m_flush;              // +0x044
+    bool          m_ringsLoaded;        // +0x044 set once m_doneA and m_doneB are, cleared when a load starts
     bool          m_doneA;              // +0x045
     bool          m_doneB;              // +0x046
     bool          m_locked;             // +0x047

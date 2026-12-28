@@ -96,23 +96,27 @@ public:
 struct CSessionView { char pad[0x1B8]; CSessionPads *pads; };
 
 // The start of the track's event file: which events it holds and where.
-struct CEventIndex                      // 0x800 bytes are read
+struct CEventIndex
 {
     int     m_00[2];
     __int64 ids[50];                    // +0x008 (CgsID)
     int     offsets[50];                // +0x198 of each event's CEventHeader
     int     count;                      // +0x260
+    char    pad264[0x800 - 0x264];
 };
+typedef char CheckSize_CEventIndex[sizeof(CEventIndex) == 0x800 ? 1 : -1];
 // Behind it in the file: the traffic that the crash events of the track share, picked by CB3GameData::m_kind and m_value.
-struct CEventShared                     // 0x2800 bytes are read
+struct CEventShared
 {
     char profiles[9][0x390];            // +0x0000 per kind: as CEventHeader::profiles
     int  numProfiles[9];                // +0x2010
     int  trafficSize[3];                // +0x2034 per value
     int  trafficOffset[3];              // +0x2040
+    char pad204C[0x2800 - 0x204C];
 };
+typedef char CheckSize_CEventShared[sizeof(CEventShared) == 0x2800 ? 1 : -1];
 // The header of one event.
-struct CEventHeader                     // 0x800 bytes are read
+struct CEventHeader
 {
     char profiles[0x3B4];               // +0x000 0x98 bytes per AI driver (CAIProfileRec, src/ai/b3aidriver.cpp)
     int  numProfiles;                   // +0x3B4
@@ -121,7 +125,9 @@ struct CEventHeader                     // 0x800 bytes are read
     int  trafficSize, trafficOffset;    // +0x3C4, +0x3C8 the CTrackScene
     int  splinesSize, splinesOffset;    // +0x3CC, +0x3D0 the CTrackSplines
     int  trackSize, trackOffset;        // +0x3D4, +0x3D8 the CTrackData
+    char pad3DC[0x800 - 0x3DC];
 };
+typedef char CheckSize_CEventHeader[sizeof(CEventHeader) == 0x800 ? 1 : -1];
 
 // CB3GameData with the types Prepare needs.
 struct CEnvRaw
@@ -213,13 +219,13 @@ bool CB3GameData::Prepare()
     case 3:
         if (!IsIdle())
             return false;
-        e->file->Read(e->lock, 0x800);
+        e->file->Read(e->lock, sizeof(CEventIndex));
         e->mode = 4;
     case 4:
         if (!IsIdle())
             return false;
-        e->sharedTable = (CEventShared *)((char *)e->lock + 0x800);
-        e->file->Read(e->sharedTable, 0x2800);
+        e->sharedTable = (CEventShared *)(e->lock + 1);
+        e->file->Read(e->sharedTable, sizeof(CEventShared));
         e->mode = 5;
     case 5:
         {
@@ -234,14 +240,14 @@ bool CB3GameData::Prepare()
                     break;
                 }
             }
-            e->eventHeader = (CEventHeader *)((char *)e->sharedTable + 0x2800);
+            e->eventHeader = (CEventHeader *)(e->sharedTable + 1);
             e->file->Seek(offset, 0);
             e->mode = 6;
         }
     case 6:
         if (e->file->Poll() - 1 != 0)
             return false;
-        e->file->Read(e->eventHeader, 0x800);
+        e->file->Read(e->eventHeader, sizeof(CEventHeader));
         e->mode = 7;
     case 7:
         if (!IsIdle())
@@ -253,7 +259,7 @@ bool CB3GameData::Prepare()
             g_pickupState[3] = (int)e->eventHeader;
             g_pickupState[7] = e->eventHeader->numProfiles;
         }
-        e->data = (CEnvData *)((char *)e->eventHeader + 0x800);
+        e->data = (CEnvData *)(e->eventHeader + 1);
         {
             int off = e->eventHeader->dataOffset;
             e->file->Seek(off, 0);
