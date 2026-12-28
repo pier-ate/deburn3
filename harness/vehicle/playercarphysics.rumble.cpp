@@ -24,13 +24,13 @@ void *volatile harness_escape_rumbletune[] = {
 static int g_sGather;
 static int (*volatile g_clobGather)(int) = 0;
 
-// 0x1AB820 SDebugWallBuffer::GatherWalls: this=ECX, player pushed, ret 4.
-struct SDebugWallBuffer { void GatherWalls(int player); };
-void SDebugWallBuffer::GatherWalls(int player)
+// 0x1AB820 CB3WrongWayWall::GatherWalls: this=ECX, player pushed, ret 4.
+struct CB3WrongWayWall { void GatherWalls(int player); };
+void CB3WrongWayWall::GatherWalls(int player)
 {
     CONV_STACK(player);
     g_sGather = (int)this + player;
     g_clobGather(0);
 }
-typedef void (SDebugWallBuffer::*PFN_Gather)(int);
-PIN_METHOD(SDebugWallBuffer, GatherWalls, PFN_Gather);      // the game's caller: lea ecx,[esi+0x1590]; push slot
+typedef void (CB3WrongWayWall::*PFN_Gather)(int);
+PIN_METHOD(CB3WrongWayWall, GatherWalls, PFN_Gather);      // the game's caller: lea ecx,[esi+0x1590]; push slot

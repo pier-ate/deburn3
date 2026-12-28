@@ -258,7 +258,7 @@ void StrikePipDrawNear(CHudSprite *spr, void *vctx)
     } while (--n);
 }
 
-extern int            g_strikePipLayers[];     // 0x004608F0 (indexed by type)
+extern int            g_hudIconTextures[];     // 0x004608F0 (indexed by type)
 
 // The score text's draw context (the sprite's +0x20 block; +0x2C/+0x30 are CStrikeText's timer and scale).
 struct CStrikeTextCtx
@@ -332,7 +332,7 @@ void __stdcall StrikeIconStart(int mode, CB3HUDPrimaryMessageHandler *icon, cons
     wchar_t *title = (wchar_t *)&icon->pad03C;
     FormatTitleText(title, (const wchar_t *)text, 0x80, true);
     const StrikeAwardDef *def = &g_strikeAwardDefs[mode];
-    int pipLayer = (def->type == 0x11) ? 0 : g_strikePipLayers[def->type];
+    int pipLayer = (def->type == 0x11) ? 0 : g_hudIconTextures[def->type];
     CVec2 scale;
     float off;
     {   // the title. The block must stay: the game uses the stack place of `p` again below

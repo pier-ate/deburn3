@@ -107,8 +107,8 @@ struct CB3Game
     char        roadRageLogic[0x2DAFC - 0x2DA88];       // 0x2DA88
     char        singleCrashLogic[0x2DB54 - 0x2DAFC];    // 0x2DAFC
     char        teamCrashLogic[0x2DBAC - 0x2DB54];      // 0x2DB54 crash with two players at once
-    char        modeNoGoalsB[0x2DC04 - 0x2DBAC];        // 0x2DBAC g_modeNoGoalsB
-    char        crashRules2P[0x2DC5C - 0x2DC04];        // 0x2DC04 crash with two controllers in turn
+    char        crashParty1PLogic[0x2DC04 - 0x2DBAC];        // 0x2DBAC g_crashParty1PLogic
+    char        crashParty2PLogic[0x2DC5C - 0x2DC04];        // 0x2DC04 crash with two controllers in turn
     char        crashBattleLogic[0x2DCB4 - 0x2DC5C];    // 0x2DC5C
     char        race2PLogic[0x2DD00 - 0x2DCB4];         // 0x2DCB4
     char        roadRage2PLogic[0x2DD74 - 0x2DD00];     // 0x2DD00
@@ -138,9 +138,9 @@ struct CB3Game
     int         resumeRequest;               // 0x2e1e4 (0x004D5384)
     // Start-up loading and the picture rate. Must be members: accesses through a cast compile differently (0x16D00).
     int         loadStep;               // 0x2e1e8 (0x004D5388) LoadStep 0x15F10 state
-    bool        loading;                // 0x2e1ec (0x004D538C) the world has been loaded, in spite of the name (PrepareWorld's result)
-    bool        saverRequest;           // 0x2e1ed (0x004D538D) asks for 30 pictures a second (split screen, crash); not a screen saver
-    bool        saverOn;                // 0x2e1ee (0x004D538E) the same once done: a picture every second vertical blank (render state 0x7F)
+    bool        worldLoaded;               // 0x2e1ec (0x004D538C) the world has been loaded (PrepareWorld's result)
+    bool        halfRateRequest;           // 0x2e1ed (0x004D538D) asks for 30 pictures a second (split screen, crash); not a screen saver
+    bool        halfRateOn;                // 0x2e1ee (0x004D538E) the same once done: a picture every second vertical blank (render state 0x7F)
     char        pad2E1EF;
     int         stepSaver;              // 0x2e1f0 (0x004D5390) the frame timer's m_mode that the stage wants (g_frameTimerMode)
     int         stepNormal;             // 0x2e1f4 (0x004D5394) overrides stepSaver unless it is 3

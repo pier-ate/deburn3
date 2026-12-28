@@ -237,16 +237,16 @@ static __forceinline CVec2 CursorPlus(const CVec2 &t, const CVec2 &o)
 
 // FUNCTION: 0x000bec10 ?Open@CB3CarStatsComponent@@
 // Opens the two bars: labels "TOP SPEED" and "WEIGHT" (texts 0x16E / 0x170), dark and white arrows, all
-// under one node (m_rootPos, which slides) and cut off by another (m_root: the strip at y = 384, 32 high). With `b`
-// they are shown for locked cars too.
-bool CB3CarStatsComponent::Open(bool b)
+// under one node (m_rootPos, which slides) and cut off by another (m_root: the strip at y = 384, 32 high). With
+// `showLocked` they are shown for locked cars too.
+bool CB3CarStatsComponent::Open(bool showLocked)
 {
     m_active = true;
     m_0B = false;
     CGt2dFrame *root = (CGt2dFrame *)g_feFade.m_texDict.m_textureId;
     m_rootPos = (CFeSpriteDef *)CursorAddChild(root);
     CursorResetNode((CGt2dFrame *)m_rootPos);
-    m_hidden = b;
+    m_showLocked = showLocked;
     for (int i = 0; i < 2; i++) {
         m_labels[i] = g_feFade.m_texDict.Alloc((int)m_rootPos, m_layer);
         m_darkArrows[i] = g_feFade.m_texDict.Alloc((int)m_rootPos, m_layer + 1);
@@ -293,14 +293,14 @@ bool CB3CarStatsComponent::Open(bool b)
         CursorSetImage(m_sprites[i], &anchorB, &kCursorArrowPivot, &sizeB, &kCursorArrowColourB, tex,
                        &kCursorArrowUV0, &kCursorArrowUV1);
     }
-    m_want = false;
-    m_shown = false;
+    m_wantHidden = false;
+    m_isHidden = false;
     return true;
 }
 
 // FUNCTION: 0x000bf4c0
 // Takes the values of the shown car (0.1 to 1; 0.1 while there is none), and whether the bars should be
-// hidden (m_want): they are for a locked car.
+// hidden (m_wantHidden): they are for a locked car.
 void CB3CarStatsComponent::RefreshTargets()
 {
     int cur = g_widgetMgr.m_carView.m_slotB;
@@ -309,7 +309,7 @@ void CB3CarStatsComponent::RefreshTargets()
         flag = g_carousel.m_entries[g_carousel.m_selected + 20].unlocked;
     else
         flag = g_carousel.m_entries[g_carousel.m_selected].unlocked;
-    m_want = (flag == 0);
+    m_wantHidden = (flag == 0);
     if (cur > -1 && g_widgetMgr.m_carView.m_loadStep != 1) {
         m_target[0] = ClampF((g_widgetMgr.m_carView.m_phys[cur][1] - krCursorValue140) * (1.0f / 65.0f), kTenth, 1.0f);
         m_target[1] = ClampF((g_widgetMgr.m_carView.m_phys[cur][0] - k500) * 0.0005f, kTenth, 1.0f);
@@ -353,17 +353,17 @@ void CB3CarStatsComponent::Update(float dt)
         p[0] = kCursorArrowUV0;
         p[1] = uv;
     }
-    if (g_carousel.m_state == 0 && m_want != m_shown) {
-        bool hide;
-        if (!m_want || m_hidden)
-            hide = true;
+    if (g_carousel.m_state == 0 && m_wantHidden != m_isHidden) {
+        bool show;
+        if (!m_wantHidden || m_showLocked)
+            show = true;
         else
-            hide = false;
-        int mode = !hide;
+            show = false;
+        int mode = !show;
         g_feFade.m_texDict.m_layers[m_layer].mode = mode;
         g_feFade.m_texDict.m_layers[m_layer + 1].mode = mode;
         g_feFade.m_texDict.m_layers[m_layer + 2].mode = mode;
-        m_shown = m_want;
+        m_isHidden = m_wantHidden;
     }
 }
 

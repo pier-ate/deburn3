@@ -36,7 +36,7 @@ void DrawFeCellFitB(const CVec2 *pos, const CVec2 *limit, unsigned short *buf, c
 struct CTexture;
 SOnlineBoardRow g_onlineBoard[8];
 UTF16 g_feBoardTexts[9][5][35];
-int g_strikePipLayers[17];
+int g_hudIconTextures[17];
 UTF16 g_minusSign = '-';
 // esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_strikePipTexture
 void *volatile g_p30Escape2[] = { g_feBoardTexts, &g_feFade.m_caption,&g_feFade.m_selected };
@@ -95,7 +95,7 @@ void FormatTime(UTF16 *out, float seconds)
     g_ssClob();
     out[0] = 0;
 }
-void FeDrawCellTextA(CVec2 *out, int unused, CFeStyledCell *cell) { g_ssClob2(); }
+void FeGetCellTextSizeA(CVec2 *out, int unused, CFeStyledCell *cell) { g_ssClob2(); }
 // 0xED6C0 (this on the stack, ret 4), 0xECB60 (this and five arguments on the stack, a=EAX, b=ECX, ret 0x18).
 void CB3TableComponent::FitToText() { CONV_STACK_THIS(); SS_ALIGNED_FRAME(); g_ssSink[7] = (int)m_panel; g_ssClob(); }
 bool CB3TableComponent::PrepareRowBackgrounds(void *c, void *b, int a, void *d, bool flag, const void *e, const void *f)
@@ -169,7 +169,7 @@ extern SFeStep g_feBoardCells[][5];
 extern CFeTextRecord g_feBoardRecordTemplate;
 // esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_fe_56DF94
 void *volatile g_bdEscape[] = { g_feBoardRecords, &g_feBoardRecordTemplate, &g_feFade.m_caption, &g_raceState,
-                                (void *)DrawFeCellFitA, (void *)FeDrawCellTextA };
+                                (void *)DrawFeCellFitA, (void *)FeGetCellTextSizeA };
 CGraphicsManager g_graphicsManager;     // 0x004D6170 (tools/partmember.py)
 void *volatile harness_escape_g_graphicsManager[] = { &g_graphicsManager };
 static void *volatile g_crtEsc[8];
@@ -273,7 +273,7 @@ void *volatile g_escape[] = { &g_onlineBoard, &g_widgetMgr.m_table.m_active, g_n
 __declspec(noinline) void AlignedCallerA(CB3RoadRageResultsPage *s, int n)
 {
     SS_ALIGNED_FRAME();
-    BoardShow(s); BoardApply(g_ssSink[19] != 0); g_widgetMgr.m_table.DoRelease(); BoardShow2();
+    BoardShow(s); BoardApply(g_ssSink[19] != 0); g_widgetMgr.m_table.DoRelease(); BoardLeave();
     g_ssSink[12] = n;
 }
 __declspec(noinline) void AlignedCallerB(CB3RoadRageResultsPage *s, int n)
@@ -306,7 +306,7 @@ __declspec(noinline) void AlignedHelper(CB3OnlineCrashResultsPage *s, int n, flo
     UpdateOnlineScreen(s, &g_onlinePlayers[g_onlineActivePlayer]);
     s->ResetDetail((const CPad *)row);
     FormatTextNumber(dst, n, v);
-    if (!AllPlayersReady())
+    if (!NobodyRacing())
         g_ssSink[10] = 1;
 }
 // 0x8A340: no direct callers (called through a pointer): address taken, args from globals.

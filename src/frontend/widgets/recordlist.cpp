@@ -1101,7 +1101,7 @@ void __stdcall BuildTargetList(int page, CB3TabbedDisplayComponent *w, int count
         w->m_page[i].icon = a;
         float y = (float)i * krLapGoalSizeY + x0;
         SetGoalImage(a, CVec2(left, y + 3.0f), pivot, kGoalIconSize, g_feFade.m_white,
-                     g_feArrowTexture[arrow], uv0, uv1);
+                     g_feSharedIconTextures[arrow], uv0, uv1);
         CFeSpriteDef *b = g_feFade.m_texDict.Alloc(parent, w->m_layer + 1);
         w->m_page[i].bar = b;
         anchor.y = y;

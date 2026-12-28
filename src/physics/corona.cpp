@@ -361,7 +361,7 @@ void CB3EffectsManager::Construct()
         s.count = s.config->count;
         s.blendMode = s.config->blendMode;
         *(float *)&s.pointSize = s.config->size * 1.75f;
-        *(int *)&s.fadeHeight = *(const int *)&s.config->fadeHeight;    // the float's bits, copied through a register
+        *(int *)&s.fadeHeight = *(const int *)&s.config->fadeDistance;    // the float's bits, copied through a register
     }
     for (int i = 0; i < 6; i++)
         trails[i].Init(i);
@@ -623,7 +623,7 @@ void CB3EffectsManager::Render(int view)
             DrawShapePool(&pools[i], m_time);
         EndShapeParticleDraw();
         skidMgr.Render();
-        if ((&g_hudHidden)[view * 0x27E0])
+        if ((&g_player1Crashing)[view * 0x27E0])
             ScrapeMgr()->Render();
     }
 }
@@ -2149,7 +2149,7 @@ void __stdcall FxHitContact(CB3EffectsManager *fx, CCollidingPair *pair)
 // `in` must be a parameter, and the level must be indexed at every use.
 static __forceinline void FxJoltSmall(CInput *in, char player, float time, unsigned mask = 1)
 {
-    if (in->rumbleOff || g_noFrontEndReturn || g_feFade.m_screen)
+    if (in->rumbleOff || g_replayPlaying || g_feFade.m_screen)
         return;
     if (in->CanRumble(player, mask) && time > in->smallTime[player])
         in->smallTime[player] = time;
@@ -2158,7 +2158,7 @@ static __forceinline void FxJoltSmall(CInput *in, char player, float time, unsig
 static __forceinline void FxJoltLarge(CInput *in, char player, float amount, float time, float fade,
                                       unsigned mask = 1)
 {
-    if (in->rumbleOff || g_noFrontEndReturn || g_feFade.m_screen)
+    if (in->rumbleOff || g_replayPlaying || g_feFade.m_screen)
         return;
     if (in->CanRumble(player, mask) && amount > in->largeAmount[player]) {
         in->largeAmount[player] = amount;

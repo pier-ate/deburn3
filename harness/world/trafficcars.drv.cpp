@@ -176,7 +176,7 @@ extern "C" __declspec(dllexport) void HarnessEntry_trafficmodels_19EBA0(CTraffic
     ((CB3TrafficSystem *)c)->DrawLightGlow(side, (const CVec4 *)d, (const CVec4 *)node, (const CTrafficRacer *)sw);
     g_fsink = TrafficCarGap((const CTrafficCar *)c, (const CTrafficCar *)d);
     g_fsink = TrafficCarJitter((const CTrafficCar *)c);
-    g_fsink = TrafficCarLaneOffset(c);   // 0x19FE03: mov esi,edi
+    g_fsink = CalcFormationSpeedChange(c);   // 0x19FE03: mov esi,edi
     g_sink += g_trafficSystem.StepLaneChoice(side, idx);
     ((CTrafficRoute *)c)->Attach((CTrafficPath *)d, side != 0, idx != 0);
     g_trafficSystem.SetModelCrashValues();

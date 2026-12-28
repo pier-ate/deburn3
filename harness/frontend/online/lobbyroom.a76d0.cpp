@@ -42,12 +42,12 @@ int CLobbyClient::GetPlayerInLobby(int index, PlayerListCb cb, void *ctx)
 extern "C" int BuddyApiAskFriend(BuddyApiRefT *r, const char *n, BuddyRequestCallbackT cb, void *u)
 { g_l76Esc = n; g_l76Esc = u; g_l76Sink[6] = (int)r + (int)cb; g_l76Clob(); return g_l76Sink[6]; }
 PIN_FUNC(BuddyApiAskFriend);
-void BuddyBlockCallback(BuddyApiRefT *ref, int event, int error, void *user) { g_l76Clob(); g_l76Sink[7] = error; }
+void BuddyAskFriendCallback(BuddyApiRefT *ref, int event, int error, void *user) { g_l76Clob(); g_l76Sink[7] = error; }
 int CBuddyClient::AskFriend(const char *name, BuddyDoneT done, void *user)
 {
-    m_blockDone = done;
-    m_blockUser = user;
-    return BuddyTranslateError(BuddyApiAskFriend(m_ref, name, BuddyBlockCallback, this));
+    m_askDone = done;
+    m_askUser = user;
+    return BuddyTranslateError(BuddyApiAskFriend(m_ref, name, BuddyAskFriendCallback, this));
 }
 // 0xD0120 CB3OnScreenKeyboardComponent::SetAllowableCharacters: this=ECX, value=EAX, tail-called; calls out.
 void CB3OnScreenKeyboardComponent::SetAllowableCharacters(int value) { g_l76Sink[8] = value; g_l76Sink[9] = (int)this; g_l76Clob(); }

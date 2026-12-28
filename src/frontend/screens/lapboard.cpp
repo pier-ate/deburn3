@@ -146,8 +146,8 @@ static __forceinline void BoardSignedDigits(UTF16 *p, unsigned n)
 // The board's row gap [0], column widths [1..4] and column gaps [5..8].
 extern float g_boardCellSizes[9];  // 0x003EAFF4
 void DrawFeCellFitB(const CVec2 *pos, const CVec2 *limit, unsigned short *buf, const CFeIconXform *xf, CFeStyledCell *cell);                                          // 0x1C3750 (callback; only its address is stored)
-void FeDrawCellText(CVec2 *out, int unused, CFeStyledCell *cell);                                          // 0x1C4750 (callback; only its address is stored)
-void FeDrawCellTextA(CVec2 *out, int unused, CFeStyledCell *cell);                                         // 0x1C4850 (callback; only its address is stored)
+void FeGetCellTextSize(CVec2 *out, int unused, CFeStyledCell *cell);                                          // 0x1C4750 (callback; only its address is stored)
+void FeGetCellTextSizeA(CVec2 *out, int unused, CFeStyledCell *cell);                                         // 0x1C4850 (callback; only its address is stored)
 
 // The same copy for LayoutRaceBoard; the two differ in order, and must.
 static __forceinline void CopyCellRecordNA(CFeTextRecord &rec, const CFeTextRecord &tmpl)
@@ -386,7 +386,7 @@ void __stdcall LayoutRaceBoard(CB3RaceResultsPage *screen)
         if (rec.m_text) {
             g_feBoardCells[0][COL_BEST_LAP].draw = (PTableCellCb)DrawFeCellFitB;
             g_feBoardCells[0][COL_BEST_LAP].record = &rec;
-            g_feBoardCells[0][COL_BEST_LAP].measure = (PTableCellCb)FeDrawCellText;
+            g_feBoardCells[0][COL_BEST_LAP].measure = (PTableCellCb)FeGetCellTextSize;
         }
     }
     {
@@ -398,7 +398,7 @@ void __stdcall LayoutRaceBoard(CB3RaceResultsPage *screen)
         if (rec.m_text) {
             g_feBoardCells[0][COL_TOTAL_TIME].draw = (PTableCellCb)DrawFeCellFitB;
             g_feBoardCells[0][COL_TOTAL_TIME].record = &rec;
-            g_feBoardCells[0][COL_TOTAL_TIME].measure = (PTableCellCb)FeDrawCellText;
+            g_feBoardCells[0][COL_TOTAL_TIME].measure = (PTableCellCb)FeGetCellTextSize;
         }
     }
     {
@@ -410,7 +410,7 @@ void __stdcall LayoutRaceBoard(CB3RaceResultsPage *screen)
         if (rec.m_text) {
             g_feBoardCells[0][COL_TAKEDOWNS].draw = (PTableCellCb)DrawFeCellFitB;
             g_feBoardCells[0][COL_TAKEDOWNS].record = &rec;
-            g_feBoardCells[0][COL_TAKEDOWNS].measure = (PTableCellCb)FeDrawCellText;
+            g_feBoardCells[0][COL_TAKEDOWNS].measure = (PTableCellCb)FeGetCellTextSize;
         }
     }
     // The rows must be indexed with full member paths, no row pointer.
@@ -422,7 +422,7 @@ void __stdcall LayoutRaceBoard(CB3RaceResultsPage *screen)
         g_feBoardRecords[i][COL_RANK].m_colour = g_feFade.m_caption;
         g_feBoardCells[i][COL_RANK].draw = (PTableCellCb)DrawFeCellFitA;
         g_feBoardCells[i][COL_RANK].record = &g_feBoardRecords[i][COL_RANK];
-        g_feBoardCells[i][COL_RANK].measure = (PTableCellCb)FeDrawCellTextA;
+        g_feBoardCells[i][COL_RANK].measure = (PTableCellCb)FeGetCellTextSizeA;
     }
 
     {

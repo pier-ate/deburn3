@@ -34,7 +34,7 @@ CVec4F g_vecUp(0.0f, 1.0f, 0.0f, 0.0f);
 char g_obj[0x400];
 CFxSlot g_slot;
 SFxObj g_fxobj;
-void *volatile harness_escape[] = { g_flowCars, &g_numFlowCars, &g_raceState, g_slotCars, &g_fxobj, &g_vecUp, g_fxContacts, &g_fxContactCount, &g_worldTime, &g_obj, &g_slot };
+void *volatile harness_escape[] = { g_crashedTraffic, &g_numCrashedTraffic, &g_raceState, g_slotCars, &g_fxobj, &g_vecUp, g_fxContacts, &g_fxContactCount, &g_worldTime, &g_obj, &g_slot };
 
 extern "C" __declspec(dllexport) void HarnessEntry(int v, const UTF16 **unit, const UTF16 *str, UTF16 *dst, const UTF16 *fmt)
 {

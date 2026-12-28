@@ -79,7 +79,7 @@ void CSfxPlayer::PlayVertical() { m_enabled = false; g_ssClob(); }
 #include "../../../src/cg1/valuedb/cgsid.cpp"
 #include "../../../src/assets/vehiclelist.cpp"
 #include "frontend/randomunlock.h"
-extern const int g_optionTextIds[36]; const int g_optionTextIds[36] = { 0x524, 0x525 };
+extern const int g_trackTextIds[36]; const int g_trackTextIds[36] = { 0x524, 0x525 };
 void *volatile g_escape8D020[] = { &g_game.trackList };
 const CgsID g_trackVariantsB[2] = { 3, 4 };
 int FindTrackIndex(CgsID id)

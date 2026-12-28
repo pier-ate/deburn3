@@ -564,7 +564,7 @@ struct SLocalPeerRef { char pad[8]; int id; };
 #define g_localPeerRef IN_OBJECT(g_world, 0x13d858, SLocalPeerRef **)  // 0x0074C258
 void *volatile harness_escape5[] = { &g_breakerState, &g_profile, &g_localPeerRef, &g_frontEndRequest, &g_netSession, &g_localFinishedScore };
 // 0x102B80: m=EAX, r=ECX, caller-pop.
-void PackPeer(struct SPeerMsg *m, const struct SPeerRec *r) { g_sink13 = *(const int *)m << (int)r; g_fp(); }
+void PackResult(struct SResultMsg *m, const struct SResultRec *r) { g_sink13 = *(const int *)m << (int)r; g_fp(); }
 // 0x198250: this=EDI, force/racer on the stack (ret 8).
 bool CRacerEndBlock::SwapStolenScores(bool force, CRacer *racer)
 {
@@ -610,7 +610,7 @@ void *volatile harness_escape3[] = { &g_hudManager, &g_audioTime, &g_redTeamInfi
 bool CB3OnlineCoOpCrashLogic::Prepare() { return true; }
 bool CB3OnlineCoOpCrashLogic::IsAftermathPlaying() { return m_state == 9; }
 void CB3OnlineCoOpCrashLogic::Update() { ASM_OPAQUE();   /* esc35: original is opaque (asm, tools/standinaudit.py) */ g_sink13 = 2; }
-void CB3OnlineCoOpCrashLogic::OnQuit() { g_sink13 = 7; }
+void CB3OnlineCoOpCrashLogic::OnIntroFinished() { g_sink13 = 7; }
 bool CModeCStates::ClearUpCrash(int) { return false; }
 void CB3OnlineCoOpCrashLogic::SetGameModeStatusMessageDelivered(unsigned short, int) { g_sink13 = 49; }
 void CB3OnlineCoOpCrashLogic::SetGameModeStatusMessageArrived(int, unsigned char) { g_sink13 = 50; }
@@ -623,10 +623,10 @@ CB3OnlineTurnBasedCrashLogic g_mode98a0;
 CRaceResult g_result13;
 
 bool (*volatile g_pReturnTrue)() = ModeReturnTrue;
-// ResetState (0x29B40) and 0x29BF0 are CModeCOnline's own V00/OnQuit overrides (esc56): virtual, so
+// ResetState (0x29B40) and 0x29BF0 are CModeCOnline's own V00/OnIntroFinished overrides (esc56): virtual, so
 // thiscall without a pin.
 // Globals whose address the game takes (they alias the mode's own stores).
-void *volatile harness_escape[] = { &g_game, &g_frameTimerMode, &g_raceClockHeld, &g_racePaused, &g_crashSceneActive };
+void *volatile harness_escape[] = { &g_game, &g_frameTimerMode, &g_raceClockHeld, &g_waitsForTrack, &g_crashSceneActive };
 int  (*volatile g_pCompare)(const SRankEntry *, const SRankEntry *) = CompareRankEntries;
 int  (*volatile g_pCompareF)(const SRankEntryF *, const SRankEntryF *) = CompareRankEntriesF;
 void *volatile harness_escape2[] = { &g_netStartTime, &g_sessionClock, &g_netStartOwner, &g_netStartReceived, &g_localFinishState, &g_snapshot,
@@ -646,7 +646,7 @@ extern "C" __declspec(dllexport) int HarnessEntry(CB3StageLogic *mode, int a, in
     g_modeAA240.GetRacePositionType();
     g_modeAA240.OnNetworkCarDeath(racer);
     g_modeAA240.DamageRaceCar(racer, (CRacer *)a, b);
-    mode->OnQuit();
+    mode->OnIntroFinished();
     g_mode9528.ResetState();
     r += g_mode9528.UpdateStartWait();
     g_mode9528.BeginCountdownSync();
@@ -656,7 +656,7 @@ extern "C" __declspec(dllexport) int HarnessEntry(CB3StageLogic *mode, int a, in
     mode->OnGameOwnerChanged(a, b);
     mode->Release();
     mode->UpdateCameras();
-    mode->OnQuit();
+    mode->OnIntroFinished();
     r += mode->Prepare();
     CModeCOnline *on = (CModeCOnline *)mode;
     r += on->UpdateWaitCountdown();
@@ -682,7 +682,7 @@ extern "C" __declspec(dllexport) int HarnessEntry(CB3StageLogic *mode, int a, in
     r += on->UpdateLaunch(true, true);
     r += on->UpdateLaunch(false, true);
     on->PrepareToSyncReplay();
-    r += PlaceByScoreF(g_localFinishTime, g_netSession.m_localPlayerId);
+    r += PlaceByFinishTime(g_localFinishTime, g_netSession.m_localPlayerId);
     r += PlaceByScore(a, b);
     r += UpdateWaitInitCountdownClient((CModeCOnline *)mode);
     r += UpdateRacing();

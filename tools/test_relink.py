@@ -8,7 +8,7 @@ import unittest
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import relink  # noqa: E402
 
-RSP = ['"D:\\x\\obj\\race__replaycamerastate.obj"',
+RSP = ['"D:\\x\\obj\\race__introcamerastate.obj"',
        '"D:\\x\\obj\\world__entitymgr.obj"',
        '"D:\\x\\obj\\world__firesparks.obj"',
        '"D:\\x\\support.lib"',
@@ -24,7 +24,7 @@ class TestKeys(unittest.TestCase):
             self.assertEqual(relink.obj_key(spec), "world__entitymgr", spec)
 
     def test_absolute_src_path(self):
-        self.assertEqual(relink.obj_key("D:/r/src/race/replaycamerastate.cpp", "D:\\r"), "race__replaycamerastate")
+        self.assertEqual(relink.obj_key("D:/r/src/race/introcamerastate.cpp", "D:\\r"), "race__introcamerastate")
 
     def test_parse_edit(self):
         self.assertEqual(relink.parse_edit("replace", "src/a/b.cpp=a__b"), ("replace", "src/a/b.cpp", "a__b"))
@@ -52,7 +52,7 @@ class TestEdits(unittest.TestCase):
         self.assertEqual(out[:1] + out[2:], RSP[:1] + RSP[2:])
 
     def test_add_after_in_given_order(self):
-        out = relink.apply_edits(RSP, [("add", "A.obj", "race__replaycamerastate"), ("add", "B.obj", "race__replaycamerastate.obj"),
+        out = relink.apply_edits(RSP, [("add", "A.obj", "race__introcamerastate"), ("add", "B.obj", "race__introcamerastate.obj"),
                                        ("add", "C.obj", "world__firesparks")])
         self.assertEqual(out[:4], [RSP[0], '"A.obj"', '"B.obj"', RSP[1]])
         self.assertEqual(out[4:6], [RSP[2], '"C.obj"'])
@@ -68,11 +68,11 @@ class TestEdits(unittest.TestCase):
         with self.assertRaises(LookupError):          # a library is not an object
             relink.apply_edits(RSP, [("add", "N.obj", "support")])
         with self.assertRaises(LookupError):
-            relink.apply_edits(RSP, [("replace", "N.obj", "race__replaycamerastate"), ("replace", "M.obj", "race__replaycamerastate")])
+            relink.apply_edits(RSP, [("replace", "N.obj", "race__introcamerastate"), ("replace", "M.obj", "race__introcamerastate")])
 
     def test_duplicate_reference_is_ambiguous(self):
         with self.assertRaises(LookupError):
-            relink.apply_edits(RSP + ['"E:\\y\\race__replaycamerastate.obj"'], [("add", "A.obj", "race__replaycamerastate")])
+            relink.apply_edits(RSP + ['"E:\\y\\race__introcamerastate.obj"'], [("add", "A.obj", "race__introcamerastate")])
 
 
 class TestDataExports(unittest.TestCase):
@@ -106,22 +106,22 @@ class TestOrder(unittest.TestCase):
             with open(p, "w") as f:
                 f.write("\n".join(RSP) + "\n")
             self.assertEqual(relink.rsp_object_order(p),
-                             ["race__replaycamerastate.obj", "world__entitymgr.obj", "world__firesparks.obj", "nativerefs.obj"])
+                             ["race__introcamerastate.obj", "world__entitymgr.obj", "world__firesparks.obj", "nativerefs.obj"])
             self.assertEqual(relink.rsp_object_order(os.path.join(d, "none.rsp")), [])
 
     def test_order_objs_follows_link_order_then_sorted(self):
-        files = ["z.obj", "world__firesparks.obj", "race__replaycamerastate.obj", "b.obj", "world__entitymgr.obj"]
-        order = ["world__firesparks.obj", "gone.obj", "race__replaycamerastate.obj", "race__replaycamerastate.obj", "world__entitymgr.obj"]
+        files = ["z.obj", "world__firesparks.obj", "race__introcamerastate.obj", "b.obj", "world__entitymgr.obj"]
+        order = ["world__firesparks.obj", "gone.obj", "race__introcamerastate.obj", "race__introcamerastate.obj", "world__entitymgr.obj"]
         self.assertEqual(relink.order_objs(files, order),
-                         ["world__firesparks.obj", "race__replaycamerastate.obj", "world__entitymgr.obj", "b.obj", "z.obj"])
+                         ["world__firesparks.obj", "race__introcamerastate.obj", "world__entitymgr.obj", "b.obj", "z.obj"])
         self.assertEqual(relink.order_objs(files, []), sorted(files))
 
     def test_rebase_line_onto_snapshot(self):
         with tempfile.TemporaryDirectory() as d:
             os.makedirs(os.path.join(d, "obj"))
-            for rel in ("obj/race__replaycamerastate.obj", "support.lib"):
+            for rel in ("obj/race__introcamerastate.obj", "support.lib"):
                 open(os.path.join(d, *rel.split("/")), "w").close()
-            self.assertEqual(relink.rebase_line(RSP[0], d), '"%s"' % os.path.join(d, "obj", "race__replaycamerastate.obj"))
+            self.assertEqual(relink.rebase_line(RSP[0], d), '"%s"' % os.path.join(d, "obj", "race__introcamerastate.obj"))
             self.assertEqual(relink.rebase_line(RSP[3], d), '"%s"' % os.path.join(d, "support.lib"))
             self.assertEqual(relink.rebase_line(RSP[1], d), RSP[1])        # not in the snapshot: unchanged
             self.assertEqual(relink.rebase_line(RSP[6], d), RSP[6])        # /EXPORT lines are kept

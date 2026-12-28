@@ -216,9 +216,9 @@ void CB3PartyCrashSetupPage::UpdateMenu()
         m_rounds = (char)m_roundsChoice;
         m_random = !m_randomChoice;
         if (kModeValues[m_typeChoice] == 1)
-            m_carsPerRound = (char)kValues[m_playersChoice];    // 0x391CB4
+            m_numPlayers = (char)kValues[m_playersChoice];    // 0x391CB4
         else
-            m_carsPerRound = (char)m_playersChoice;
+            m_numPlayers = (char)m_playersChoice;
         g_feFade.m_pad = g_game.input.acceptPad;
         g_feFade.m_result = 0;
         g_feFade.m_startFlag = false;

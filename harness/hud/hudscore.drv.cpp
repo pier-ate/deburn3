@@ -110,8 +110,8 @@ CVec2 CB3HUD::PivotPos(const CVec2 &pivot)
     return rectMin + offset;
 }
 // 0x55C90 StrikeIconStart's tables (0x3895E8 / 0x4608F0) and callees.
-int g_strikePipLayers[32];
-void *volatile harness_escape_strike5[] = { g_strikePipLayers, &g_hudManager, &g_graphicsManager.m_hudWideBar };
+int g_hudIconTextures[32];
+void *volatile harness_escape_strike5[] = { g_hudIconTextures, &g_hudManager, &g_graphicsManager.m_hudWideBar };
 // 0x5AA60 CHudSprite::SetPromptText and 0x5C380 StrikeSpriteDraw: the real bodies, in strikeout.settext.cpp (h8d).
 
 // 0x1407B0 CSfxPlayer::PlayAward (this=EAX, three stack arguments, ret 0xC).

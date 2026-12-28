@@ -15,11 +15,11 @@ void *volatile g_escHudTextures = &g_hudTextures;
 // longer listed.
 void *volatile g_escHud689[] = { &g_textBank };
 
-// ---- 0x17E030 CrashBreakersLeft (state pushed, slot=ESI, ret 4): the slot is used twice after an
+// ---- 0x17E030 CrashBreakerVehiclesRemaining (state pushed, slot=ESI, ret 4): the slot is used twice after an
 //      opaque call so that it lives in ESI.
 static void (*volatile g_leftClobber)();
 static volatile int g_leftSink;
-int __stdcall CrashBreakersLeft(int slot, CBreakerState *state)
+int __stdcall CrashBreakerVehiclesRemaining(int slot, CBreakerState *state)
 {
     CONV_STACK(state);
     g_leftClobber();

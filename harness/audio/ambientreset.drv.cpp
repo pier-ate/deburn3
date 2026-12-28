@@ -24,9 +24,9 @@ CSound *__stdcall FindBankSound(void *bank, const CgsID *id, int flags)
     return (CSound *)((char *)bank + flags);
 }
 
-CAmbientAudio g_ambient;
+CB3SoundScrape g_ambient;
 int g_sink;
-extern "C" __declspec(dllexport) void HarnessEntry(CAmbientAudio *a)
+extern "C" __declspec(dllexport) void HarnessEntry(CB3SoundScrape *a)
 {
     if (a->Reset())                     // 0x14C1D8
         g_sink++;

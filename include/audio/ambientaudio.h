@@ -1,4 +1,4 @@
-// The two looped scraping sounds of a car (CAmbientAudio), the static noise and the "FLASH" sound.
+// The two looped scraping sounds of a car (CB3SoundScrape), the static noise and the "FLASH" sound.
 #ifndef AUDIO_AMBIENTAUDIO_H
 #define AUDIO_AMBIENTAUDIO_H
 
@@ -13,7 +13,7 @@ extern const CgsID kCarScrapeLowSound;      // 0x0039D158
 extern const CgsID kCarScrapeHighSound;      // 0x0039D160
 
 // The low (A) and the high (B) scraping sound of one car, with their levels.
-struct CAmbientAudio
+struct CB3SoundScrape
 {
     char       pad00[0x10];
     CSfxVoice *voiceA;                  // +0x10

@@ -71,7 +71,7 @@ public:
 
 // Race start-up globals.
 #define g_replayRunning IN_OBJECT(g_world, 0x144332, bool *)  // 0x00752D32
-#define g_hudHidden IN_OBJECT(g_world, 0x12d0ca, bool *)  // 0x0073BACA
+#define g_player1Crashing IN_OBJECT(g_world, 0x12d0ca, bool *)  // 0x0073BACA
 #define g_initialMenuState IN_OBJECT(g_game, 0x2d0b0, CgsID *)  // 0x004D4250
 
 // Per-race view state at 0x4CFAD0 (g_game+0x28930).
@@ -86,8 +86,8 @@ struct CPad;
 #define g_raceViewFlag IN_OBJECT(g_game, 0x28974, bool *)  // 0x004CFB14
 
 // Fields of g_game that CB3Game does not name.
-#define g_frameSaverOn IN_OBJECT(g_game, 0x2e1ed, bool *)  // 0x004D538D
-#define g_screenSaverOn IN_OBJECT(g_game, 0x2e1ee, bool *)  // 0x004D538E
+#define g_halfRateRequest IN_OBJECT(g_game, 0x2e1ed, bool *)  // 0x004D538D
+#define g_halfRateOn IN_OBJECT(g_game, 0x2e1ee, bool *)  // 0x004D538E
 #define g_frameTimerMode IN_OBJECT(g_game, 0x2e1f0, int *)  // 0x004D5390
 
 #define g_audioNumPlayers IN_OBJECT(g_vehicleAudioMgr, 0x8, int *)  // 0x0040E128
@@ -146,7 +146,7 @@ public:
     char m_members[0x144388];           // the whole object: names for its places are IN_OBJECT macros (core/inobject.h)
 
     void BeginFrame();                 // 0x001AE2A0 (this=ESI)
-    void BeginReplayFrame();            // 0x001AE2F0 (this=ESI)
+    void RenderTwoPlayer();            // 0x001AE2F0 (this=ESI)
     void Construct();                 // 0x001A9C50 (this on the stack, ret 4; called by CB3Game::Init)
     void Update();                 // 0x001AA720 (this on the stack, ret 4; called by CB3Game::UpdateCurrent)
 };

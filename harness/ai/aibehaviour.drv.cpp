@@ -54,7 +54,7 @@ extern "C" __declspec(dllexport) void HarnessEntry(CAIBehaviour *b, int op)
         return;
     }
     if (op == 1) {
-        b->m_aimAtTarget = AIBehaviour_CanOvertake(0, b);
+        b->m_aimAtTarget = AIBehaviour_CanAimAtTarget(0, b);
         return;
     }
     if (AIBehaviour_SimilarProgress(b))

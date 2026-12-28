@@ -150,19 +150,19 @@ struct SFloatMesh
 // 0x001B1050 (b=ECX, a=EDX, box=EDI, c and out on the stack, caller-pop): does the
 // triangle (a, b, c) touch the sphere (`box` really is one: centre xyz, radius w); out receives its normal.
 // Must keep the order of the parameters, for its caller 0x1073E0.
-bool TriangleBoxTest(const CAabb *box, const CVec4 *c, const CVec4 *b, const CVec4 *a, CVec4 *out);
+bool TriangleSphereTest(const CAabb *box, const CVec4 *c, const CVec4 *b, const CVec4 *a, CVec4 *out);
 
 // 0x001B1780 (mesh=EAX, seg, cb and user on the stack, caller-pop): casts the segment against a
 // float-vertex mesh, calling cb for every triangle hit (a quad's second triangle is p2 p1 p3); stops (0) when cb
 // returns false, else returns whether any was hit.
 int CastSegmentFloatMesh(const CMoveSegment *seg, const SFloatMesh *mesh, PFN_MeshHit cb, void *user);
 
-// 0x001B1D40 (mesh=EAX, box=ECX, cb and user on the stack, caller-pop): calls cb for every triangle of
-// the mesh that touches the sphere (`box` really is one); stops (0) when cb returns false, else returns whether any was hit.
-int WalkMeshBox(const SFloatMesh *mesh, const CAabb *box, PFN_MeshHit cb, void *user);
+// 0x001B1D40 (mesh=EAX, sphere=ECX, cb and user on the stack, caller-pop): calls cb for every triangle of
+// the mesh that touches the sphere (centre and radius: the first vector of the CAabb); stops (0) when cb returns false, else returns whether any was hit.
+int WalkMeshSphere(const SFloatMesh *mesh, const CAabb *sphere, PFN_MeshHit cb, void *user);
 
 // 0x001B2940 (sphere=EAX, mesh, cb and user on the stack, caller-pop): the
-// quantised-mesh counterpart of WalkMeshBox: calls cb for every triangle that touches the sphere (xyz centre, w radius).
+// quantised-mesh counterpart of WalkMeshSphere: calls cb for every triangle that touches the sphere (xyz centre, w radius).
 int WalkQuantMeshSphere(const CVec4 *sphere, const SQuantMesh *mesh, PFN_MeshHit cb, void *user);
 
 // 0x001B26F0 (all four on the stack, caller-pop): casts the segment against the quantised mesh,

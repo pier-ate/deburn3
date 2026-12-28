@@ -35,7 +35,7 @@ inline void CAIBehaviour::Reset()
     m_matchSpeed = false;
     m_hit = false;
     m_endTime = -1.0f;
-    m_running = true;
+    m_mayHitThings = true;
     m_28 = -1.0f;
     m_side = 0.0f;
     // Reseeds the AI random generator (b first, as in ai/aiarbitrator).

@@ -49,7 +49,7 @@ src, driver and extras was checked before and after each one.
 | game/game_004 | 3 | 3 | all MATCH, small |
 | camera/tracklookup | 6 | 6 | all MATCH; table loops (one-past-the-end pointer) |
 | ai/ai_004 | 3 | 3 | all MATCH; base of the synthetic cases |
-| race/watchotherstate | 2 | 1 | mixed; jump table (0x168E50, MATCH) |
+| race/replaycamerastate | 2 | 1 | mixed; jump table (0x168E50, MATCH) |
 | ai/aiarbitrator | 7 | 6 | mixed |
 | net/votecount | 2 | 2 | datacheck WRONG? findings (s_flaggedPlayers/s_players) |
 | camera/placedcamera | 2 | 1 | mixed |
@@ -75,7 +75,7 @@ Functions at 100% per TU under each set-up. ddc = decompdecomp's options; defaul
 | game/game_004 | 3 | 3 | 3 | 3 | 3 | 3 | 3 | 1 |
 | camera/tracklookup | 6 | 6 | 6 | 6 | 6 | 4 | 5 | 0 |
 | ai/ai_004 | 3 | 3 | 3 | 3 | 3 | 3 | 3 | 0 |
-| race/watchotherstate | 2 | 1 | 1 | 1 | 1 | 1 | 1 | 0 |
+| race/replaycamerastate | 2 | 1 | 1 | 1 | 1 | 1 | 1 | 0 |
 | ai/aiarbitrator | 7 | 6 | 6 | 6 | 6 | 6 | 6 | 1 |
 | net/votecount | 2 | 2 | 2 | 2 | 2 | 2 | 0 | 0 |
 | camera/placedcamera | 2 | 1 | 1 | 1 | 1 | 1 | 1 | 0 |

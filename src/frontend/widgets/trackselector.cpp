@@ -106,8 +106,8 @@ CgsID CB3HSelectComponent::Refresh()
     CgsID id;
     if (m_mode != 0) {
         if (m_mode > 0 && m_mode <= 2) {
-            text = g_textBank->strings[m_vehicleText[m_index]];
-            id = m_vehicles[m_index];
+            text = g_textBank->strings[m_crashEventText[m_index]];
+            id = m_crashEvents[m_index];
         }
     } else {
         text = g_textBank->strings[m_trackText[m_index]];
@@ -155,8 +155,8 @@ int CB3HSelectComponent::BuildList()
             if (m_mode > 0 && m_mode <= 2) {
                 for (int i = 0; i < kNumCrashEventIds; i++) {
                     if (IsInRegion(i, m_region)) {
-                        m_vehicles[n] = g_crashEventIds[i];
-                        m_vehicleText[n] = VehicleNameText(i);
+                        m_crashEvents[n] = g_crashEventIds[i];
+                        m_crashEventText[n] = VehicleNameText(i);
                         n++;
                     }
                 }

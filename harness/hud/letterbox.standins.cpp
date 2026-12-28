@@ -5,7 +5,7 @@
 #include "hud_text_standins.h"
 #include "hud/letterboxwidget.h"
 
-extern const int g_messageTextIds[20] = { 0x697, 0x699, 0x69B };        // camera/tracklookup.cpp (q7x)
+extern const int g_signatureTextIds[20] = { 0x697, 0x699, 0x69B };        // camera/tracklookup.cpp (q7x)
 
 // The matched front-end copy of 0xB52A0 (CFeBarSprite::Setup).
 #include "../../src/frontend/widgets/gradientbar.cpp"

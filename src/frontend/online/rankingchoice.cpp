@@ -43,7 +43,7 @@ inline float UnplacedConstants271(float r) { return r * krPopupWidth; }
 #include "frontend/fescreen.h"          // PlayFeStartSound, PlayFeBackSound
 #include "frontend/felist.h"
 
-extern const int g_optionTextIds[];     // 0x0039ED70 (.rdata: 36 text ids)
+extern const int g_trackTextIds[];     // 0x0039ED70 (.rdata: 36 text ids)
 extern const float krItemTextCentreX[9];  // 0x00572104 where the value's text is centred, per kind of row
 
 // TrackIdRegion (trackregion.h), but with a buffer of 13 bytes; that size must stay.
@@ -123,7 +123,7 @@ bool COnlineScreenSelection::Prepare()
         if (TrackIdRegion13(id) == pickedRegion) {
             m_tracks[m_numTracks] = id;
             int variant = TrackIndexOf(id);
-            m_trackTexts[m_numTracks] = variant > -1 ? g_optionTextIds[variant] : 0x4E9;
+            m_trackTexts[m_numTracks] = variant > -1 ? g_trackTextIds[variant] : 0x4E9;
             m_numTracks++;
         }
     }
@@ -321,7 +321,7 @@ moved:
         if (r == region) {
             m_tracks[m_numTracks] = id;
             int index = FindTrackIndex(id);
-            m_trackTexts[m_numTracks] = index > -1 ? g_optionTextIds[index] : 0x4E9;
+            m_trackTexts[m_numTracks] = index > -1 ? g_trackTextIds[index] : 0x4E9;
             m_numTracks++;
         }
     }

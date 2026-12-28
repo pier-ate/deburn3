@@ -2,7 +2,7 @@
 // included here: with another declaration the names in the object file would change.
 struct CHudSprite;
 typedef void (*HudDrawFn)(CHudSprite *spr, void *ctx);
-void HudDrawFontText(CHudSprite *spr, void *ctx);                           // 0x1C5330 cg1/render2d/sprites.cpp
+void Draw2DTextOutlineB(CHudSprite *spr, void *ctx);                           // 0x1C5330 cg1/render2d/sprites.cpp
 
 // ==== data this file owns (values and order from the XBE) ====
 // ONLY-MATCHING: in the game these are plain numbers in the code; some functions must read them by a name.
@@ -15,5 +15,5 @@ extern const float g_k3B16E8 = 0.4f;                     // 0x003B16E8
 extern const float g_k3B174C = 60000.0f;                 // 0x003B174C
 extern const float g_k3B1B54 = 0.099999994f;             // 0x003B1B54
 extern const float g_k3B1B68 = 17.8816f;                 // 0x003B1B68
-HudDrawFn g_hudFontTextDraw = HudDrawFontText;           // 0x003A7B88: in the game slot 2 of g_2dTextDrawB (cg1/render2d/celltext.cpp)
+HudDrawFn g_hudFontTextDraw = Draw2DTextOutlineB;           // 0x003A7B88: in the game slot 2 of g_2dTextDrawB (cg1/render2d/celltext.cpp)
 // ==== end of data ====

@@ -183,7 +183,7 @@ extern "C" __declspec(dllexport) void HarnessEntry(int a, int b)
     LoadHudSlotTextures(&g_slots);
     g_feFade.Reset();
     g_feFade.Init();                              // 0x63050 (this=ESI; called from 0x6BD8E.. in the original; p561)
-    g_ldSink = FindLoadScreenRacerInfo();
+    g_ldSink = FindWinnerName();
     FillCrashResults(&g_lsBlock);
     FillTwoPlayerCrashResults(&g_lsBlock);
     FillGrandPrixResults(&g_lsBlock);

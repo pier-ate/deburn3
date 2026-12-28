@@ -227,7 +227,7 @@ static __forceinline CNetPlayer *FindPlayerInline(CNetSession *session, int id)
 static __forceinline bool HasInSlot(CNetPlayer *player, int type)
 {
     for (int i = 0; i < player->m_numMsgSlots; i++)
-        if (player->m_inSlots[i].type == type)
+        if (player->m_sendSlots[i].type == type)
             return true;
     return false;
 }
@@ -274,7 +274,7 @@ bool __stdcall NetPeerStampStale(int index, CNetSession *session, int id)
     if (session->m_out[index].sentStamp == -1)
         return true;
     unsigned short last = *(unsigned short *)&session->m_out[index].sentStamp;
-    unsigned short now = *(unsigned short *)&session->m_clockStart;
+    unsigned short now = *(unsigned short *)&session->m_lastUpdateClock;
     unsigned short d;
     if (now < 0x5555 && last > 0xaaaa)
         d = now - last - 1;
@@ -294,7 +294,7 @@ void CNetPlayer::Reset(int owner)
     strncpy(m_addressText, "0.0.0.0", 16);
     m_address = -1;
     m_port = -1;
-    int *p = (int *)&m_inSlots[0].msg;
+    int *p = (int *)&m_sendSlots[0].msg;
     for (int i = 0; i < 24; i++) {
         p[-2] = -1;
         p[-1] = -1;
@@ -358,27 +358,27 @@ void CNetPlayer::SendMessages()
     int owner = id;
     unsigned gameId = PlayerSession(this)->m_gameId;
     for (i = 0; i < m_numMsgSlots; i++) {
-        CNetMsgHeader *m = m_inSlots[i].msg;
+        CNetMsgHeader *m = m_sendSlots[i].msg;
         if (m->flags & 1) {
             if (!(m->flags & 2)) {
                 m->seq = localId;
-                m_inSlots[i].msg->ack = owner;
+                m_sendSlots[i].msg->ack = owner;
                 {
                     // ONLY-MATCHING: the byte must be read before the message pointer
                     unsigned char h = (unsigned char)gameId;
-                    CNetMsgHeader *q = *(CNetMsgHeader * MATCH_VOLATILE *)&m_inSlots[i].msg;
+                    CNetMsgHeader *q = *(CNetMsgHeader * MATCH_VOLATILE *)&m_sendSlots[i].msg;
                     q->dest = h;
                 }
-                CNetMsgHeader *msg = m_inSlots[i].msg;
-                int size = m_inSlots[i].size;
+                CNetMsgHeader *msg = m_sendSlots[i].msg;
+                int size = m_sendSlots[i].size;
                 if (msg->reliable & 1) {
                     PlayerSession(this)->AddBufferedReliableMessage(id,(const unsigned char *) msg, size);
-                    m_inSlots[i].msg->flags &= 0xfe;
+                    m_sendSlots[i].msg->flags &= 0xfe;
                     continue;
                 }
                 MarkMsg(msg, size);
-                SealMsg(m_inSlots[i].msg, size);
-                ((CNetTransportRaw *)m_transport)->SendTo(m_inSlots[i].msg, m_inSlots[i].size, m_address, m_port);
+                SealMsg(m_sendSlots[i].msg, size);
+                ((CNetTransportRaw *)m_transport)->SendTo(m_sendSlots[i].msg, m_sendSlots[i].size, m_address, m_port);
             }
         }
     }
@@ -406,15 +406,15 @@ void CNetPlayer::SendMessages()
 void CNetPlayer::ReceiveMessage(CNetMsgHeader *msg, int size)
 {
     for (int i = 0; i < m_numMsgSlots; i++) {
-        if (msg->type == m_outSlots[i].type) {
+        if (msg->type == m_receiveSlots[i].type) {
             if (size > 16)
                 g_netTypeHook(msg->type);
             if (msg->reliable & 1) {
-                ((PFN_NetHandler)m_outSlots[i].handler)(msg, size, m_outSlots[i].arg);
+                ((PFN_NetHandler)m_receiveSlots[i].handler)(msg, size, m_receiveSlots[i].arg);
                 return;
             }
             bool isEcho = msg->type == 2;
-            CNetMsgHeader *dst = m_outSlots[i].msg;
+            CNetMsgHeader *dst = m_receiveSlots[i].msg;
             unsigned short last = dst->stamp;
             if (last == 0xffff || (msg->stamp < 0x5555 && last > 0xaaaa) ||
                 (!(last < 0x5555 && msg->stamp > 0xaaaa) && msg->stamp > last) || isEcho)
@@ -428,13 +428,13 @@ void CNetPlayer::ReceiveMessage(CNetMsgHeader *msg, int size)
 void ReceiveAckOrNack(CNetPlayer *player, CNetMsgHeader *msg)
 {
     for (int i = 0; i < player->m_numMsgSlots; i++) {
-        if (msg->type == player->m_outSlots[i].type) {
-            PFN_NetMsgHandler handler = (PFN_NetMsgHandler)player->m_outSlots[i].ackHandler;
+        if (msg->type == player->m_receiveSlots[i].type) {
+            PFN_NetMsgHandler handler = (PFN_NetMsgHandler)player->m_receiveSlots[i].ackHandler;
             if (handler) {
                 if (msg->reliable & 2)
-                    handler(1, msg, player->m_outSlots[i].arg);
+                    handler(1, msg, player->m_receiveSlots[i].arg);
                 else
-                    handler(0, msg, player->m_outSlots[i].arg);
+                    handler(0, msg, player->m_receiveSlots[i].arg);
             }
             return;
         }
@@ -442,53 +442,53 @@ void ReceiveAckOrNack(CNetPlayer *player, CNetMsgHeader *msg)
 }
 
 // FUNCTION: 0x001b7160
-void __stdcall RegisterMessageType(CNetPlayer *player, int id, CNetMsgHeader *in, CNetMsgHeader *out,
+void __stdcall RegisterMessageType(CNetPlayer *player, int id, CNetMsgHeader *send, CNetMsgHeader *receive,
                                 int size, int a, int b, int c)
 {
-    SNetMsgSlot *inSlot = &player->m_inSlots[player->m_numMsgSlots];
-    inSlot->type = id;
-    inSlot->msg = in;
-    inSlot->size = size;
-    SNetMsgSlot *outSlot = &player->m_outSlots[player->m_numMsgSlots];
-    outSlot->size = size;
-    outSlot->type = id;
-    outSlot->msg = out;
-    player->m_outSlots[player->m_numMsgSlots].handler = a;
-    player->m_outSlots[player->m_numMsgSlots].ackHandler = b;
-    player->m_outSlots[player->m_numMsgSlots].arg = c;
-    in->Reset();
-    if (out)
-        out->Reset();
+    SNetMsgSlot *sendSlot = &player->m_sendSlots[player->m_numMsgSlots];
+    sendSlot->type = id;
+    sendSlot->msg = send;
+    sendSlot->size = size;
+    SNetMsgSlot *receiveSlot = &player->m_receiveSlots[player->m_numMsgSlots];
+    receiveSlot->size = size;
+    receiveSlot->type = id;
+    receiveSlot->msg = receive;
+    player->m_receiveSlots[player->m_numMsgSlots].handler = a;
+    player->m_receiveSlots[player->m_numMsgSlots].ackHandler = b;
+    player->m_receiveSlots[player->m_numMsgSlots].arg = c;
+    send->Reset();
+    if (receive)
+        receive->Reset();
     player->m_numMsgSlots++;
 }
 
 // FUNCTION: 0x001b7240 ?UnRegisterMessageType@@YAXPAUCNetPlayer@@H@Z
-// Removes the message slot with the given id: resets its out message, moves the last slot into the hole.
+// Removes the message slot with the given id: resets the message it receives into, moves the last slot into the hole.
 void UnRegisterMessageType(CNetPlayer *player, int slotId)
 {
     for (int i = 0; i < player->m_numMsgSlots; i++) {
-        if (player->m_inSlots[i].type != slotId)
+        if (player->m_sendSlots[i].type != slotId)
             continue;
-        if (player->m_outSlots[i].msg)
-            player->m_outSlots[i].msg->Reset();
+        if (player->m_receiveSlots[i].msg)
+            player->m_receiveSlots[i].msg->Reset();
         SNetMsgSlot *slot;
         if (player->m_numMsgSlots > 1) {
-            player->m_inSlots[i] = player->m_inSlots[player->m_numMsgSlots - 1];
-            player->m_outSlots[i] = player->m_outSlots[player->m_numMsgSlots - 1];
-            slot = &player->m_inSlots[player->m_numMsgSlots - 1];
+            player->m_sendSlots[i] = player->m_sendSlots[player->m_numMsgSlots - 1];
+            player->m_receiveSlots[i] = player->m_receiveSlots[player->m_numMsgSlots - 1];
+            slot = &player->m_sendSlots[player->m_numMsgSlots - 1];
             slot->type = -1;
             slot->size = -1;
             slot->msg = 0;
-            slot = &player->m_outSlots[player->m_numMsgSlots - 1];
+            slot = &player->m_receiveSlots[player->m_numMsgSlots - 1];
             slot->type = -1;
             slot->size = -1;
             slot->msg = 0;
         } else {
-            slot = &player->m_inSlots[i];
+            slot = &player->m_sendSlots[i];
             slot->type = -1;
             slot->size = -1;
             slot->msg = 0;
-            slot = &player->m_outSlots[i];
+            slot = &player->m_receiveSlots[i];
             slot->type = -1;
             slot->size = -1;
             slot->msg = 0;
@@ -503,7 +503,7 @@ void CNetPlayer::UnRegisterAllMessages()
 {
     int i = 0;
     if (0 < m_numMsgSlots) {
-        int *p = (int *)&m_inSlots[0].msg;      // the loop walks from the first in-slot's msg field
+        int *p = (int *)&m_sendSlots[0].msg;      // the loop walks from the first in-slot's msg field
         do {
             CNetMsgHeader *m = (CNetMsgHeader *)p[0x90];
             if (m)
@@ -525,8 +525,8 @@ void CNetPlayer::UnRegisterAllMessages()
 void CNetPlayer::UpdateSendMessageLength(int type, int size)
 {
     for (int i = 0; i < m_numMsgSlots; i++) {
-        if (m_inSlots[i].type == type) {
-            m_inSlots[i].size = size;
+        if (m_sendSlots[i].type == type) {
+            m_sendSlots[i].size = size;
             return;
         }
     }
@@ -1204,7 +1204,7 @@ void SNetMsgPair::Unregister()
             if (!p)
                 return;
             for (int j = 0; j < p->m_numMsgSlots; j++) {
-                if (p->m_inSlots[j].type == 1) {
+                if (p->m_sendSlots[j].type == 1) {
                     UnRegisterMessageType(p, 1);
                     return;
                 }

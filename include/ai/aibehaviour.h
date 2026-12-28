@@ -34,7 +34,7 @@ struct __declspec(align(16)) CAIBehaviour
     bool   m_aimAtTarget;                        // +0x20
     bool   m_attacking;                        // +0x21
     bool   m_matchSpeed;                        // +0x22
-    bool   m_running;                        // +0x23 (1 after Reset) the car may crash into walls and traffic: while false
+    bool   m_mayHitThings;                        // +0x23 (1 after Reset) the car may crash into walls and traffic: while false
                                              // 0x105BD0 switches that off (m_collisionOff bits 0x18)
     bool   m_hit;                        // +0x24 set only on the racer of a player that was hit (src/score/score.cpp)
     char   m_pad25[0x28 - 0x25];

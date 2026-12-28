@@ -1,4 +1,4 @@
-// Puts the two looped scraping sounds of a car (CAmbientAudio) back to silence.
+// Puts the two looped scraping sounds of a car (CB3SoundScrape) back to silence.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -26,7 +26,7 @@ const CgsID kCarScrapeLowSound =0x5950B33D534E58C0ui64;  // 0x0039D158 "CARSCRAP
 const CgsID kCarScrapeHighSound = 0x5950B33D534A4B40ui64;  // 0x0039D160 "CARSCRAPHI"
 
 // FUNCTION: 0x001521c0
-bool CAmbientAudio::Reset()
+bool CB3SoundScrape::Reset()
 {
     ReleaseVoice(voiceA);
     ReleaseVoice(voiceB);

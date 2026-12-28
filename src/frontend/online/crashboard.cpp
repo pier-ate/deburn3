@@ -163,7 +163,7 @@ extern struct SFeStep g_feBoardCells[][5];  // 0x00467760
 #define g_boardCaptionDraw (g_feBoardCells[6][COL_TOTAL])  // 0x004678E0
 struct CFeIconXform; struct CFeStyledCell; struct CFeTextCell;      // cell callback argument types (cg1/fenode.h)
 void DrawFeCellTextXformA(const CVec2 *pos, const CVec2 *offset, int unused, const CFeIconXform *xf, CFeStyledCell *cell);                    // 0x1C3DB0 (callback; only its address is stored)
-void FeDrawCellTextA(CVec2 *out, int unused, CFeStyledCell *cell);                         // 0x1C4850 (callback; only its address is stored)
+void FeGetCellTextSizeA(CVec2 *out, int unused, CFeStyledCell *cell);                         // 0x1C4850 (callback; only its address is stored)
 
 // The board's cell and step tables (same layouts as src/frontend/screens/boardinput.cpp).
 // g_feBoardCells 0x00467760 (SFeStep[9][5]), g_feBoardTracks 0x00467980: frontend/online/boardinput.h
@@ -252,7 +252,7 @@ void __stdcall LayoutCrashBoard(CB3OnlineCrashResultsPage *screen)
             g_feBoardRecords[i][0].m_colour = colour;
             g_feBoardRecords[i][0].m_height = 20.0f;
             g_feBoardCells[i][0].draw = (PTableCellCb)DrawFeCellFitA;
-            g_feBoardCells[i][0].measure = (PTableCellCb)FeDrawCellTextA;
+            g_feBoardCells[i][0].measure = (PTableCellCb)FeGetCellTextSizeA;
             g_feBoardCells[i][0].record = &rec;
         } else {
             g_feBoardCells[i][0].draw = 0;
@@ -420,7 +420,7 @@ void __stdcall FillCrashBoardColumn(int row, int column)
                 CVec2 centre(1.0f, 0.5f);
                 g_feBoardRecords[j][column].m_pivot = centre;
                 g_feBoardCells[j][column].draw = (PTableCellCb)DrawFeCellFitA;
-                g_feBoardCells[j][column].measure = (PTableCellCb)FeDrawCellTextA;
+                g_feBoardCells[j][column].measure = (PTableCellCb)FeGetCellTextSizeA;
                 g_feBoardCells[j][column].record = &g_feBoardRecords[j][column];
             } else {
                 g_feBoardCells[j][column].draw = 0;
@@ -505,7 +505,7 @@ void CB3OnlineCrashResultsPage::Refresh()
         rec.m_colour = g_feFade.m_caption;
         g_boardCaptionDraw.draw = (PTableCellCb)DrawFeCellTextXformA;
         g_boardCaptionDraw.record = &rec;
-        g_boardCaptionDraw.measure = (PTableCellCb)FeDrawCellTextA;
+        g_boardCaptionDraw.measure = (PTableCellCb)FeGetCellTextSizeA;
     } else if (g_onlineBoard[0].m_used && g_onlineBoard[1].m_used) {
         unsigned short *text = g_feFade.m_strings.m_next;
         const CPlayerKey *key = g_onlineBoard[0].m_player;

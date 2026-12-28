@@ -130,10 +130,10 @@ struct CScoreCombo;
 // What caused a racer's crash. Credit (0x1994D0, combo.cpp) reads it for the takedown kind.
 struct CAwardTracker
 {
-    bool    m_byRacer;                  // +0x00 the car hit a wall, no racer (vehicle/playercarphysics.cpp CMvpWallCrash)
+    bool    m_hitWall;                  // +0x00 the car hit a wall, no racer (vehicle/playercarphysics.cpp CMvpWallCrash)
     bool    m_byTraffic;                // +0x01 the hit came from a traffic car
     char    m_pad02[2];
-    int     m_04;                       // +0x04 the wall's surface when m_byRacer
+    int     m_04;                       // +0x04 the wall's surface when m_hitWall
     char   *m_hitter;                   // +0x08 the traffic car's CB3TrafficVehicle record when m_byTraffic
     CRacer *m_racer;                    // +0x0C the other racer
 
@@ -154,7 +154,7 @@ enum EComboStep
     COMBOSTEP_RUBBING      = 0,
     COMBOSTEP_GRINDING     = 1,
     COMBOSTEP_TRADE_PAINT  = 3,
-    COMBOSTEP_HEAD_ON      = 4,         // a nudge from behind (message NUDGE!), not head-on
+    COMBOSTEP_NUDGE        = 4,         // a nudge from behind (message NUDGE!)
     COMBOSTEP_SLAM         = 5,
     COMBOSTEP_NONE         = 7,
 };
@@ -174,7 +174,7 @@ struct CScoreCombo
     bool    m_revenge;                  // +0x06 the last takedown: revenge
     bool    m_psycheOut;                // +0x07 Psyche Out
     bool    m_aftertouch;               // +0x08 aftertouch
-    bool    m_byRacer;                  // +0x09 CAwardTracker::m_byRacer
+    bool    m_hitWall;                  // +0x09 CAwardTracker::m_hitWall
     char    m_pad00A[2];
     char   *m_hitter;                   // +0x0C CAwardTracker::m_hitter
     bool    m_showAward;                // +0x10 set when an award message is posted

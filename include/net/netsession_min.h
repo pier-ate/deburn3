@@ -24,7 +24,7 @@ struct SNetMsgSlot
     int            type;       // +0x00 the message type, -1 = free
     int            size;
     CNetMsgHeader *msg;         // +0x08
-    // Of the messages that arrive only (m_outSlots); functions and argument as RegisterMessageType got them.
+    // Of the messages that arrive only (m_receiveSlots); functions and argument as RegisterMessageType got them.
     int            handler;     // +0x0C called with a reliable message
     int            ackHandler;  // +0x10 called when the other console took or refused ours
     int            arg;         // +0x14 the last argument of both
@@ -65,7 +65,7 @@ enum
 
 // What the message that starts an event carries (type 0xB, 0x28 bytes): who started it, the time of the session's clock at
 // which it begins, and up to eight players who have been told. Also in CNetPlayer at +0xBE0 (HandleStartCountdown, 0xFDE90).
-struct SPeerList
+struct SStartCountdown
 {
     int   id;                   // +0x00
     float time;                 // +0x04
@@ -108,8 +108,8 @@ struct CNetPlayer
     char         m_addressText[16];             // +0x14 "a.b.c.d"
     int          m_address;                     // +0x24 the same as a number, -1 = none
     int          m_port;                        // +0x28
-    SNetMsgSlot  m_inSlots[NET_PLAYER_MSG_SLOTS];   // +0x02C
-    SNetMsgSlot  m_outSlots[23];                // +0x26C
+    SNetMsgSlot  m_sendSlots[NET_PLAYER_MSG_SLOTS];   // +0x02C
+    SNetMsgSlot  m_receiveSlots[23];                // +0x26C
     char         pad494[0x4ac - 0x494];
     int          m_numMsgSlots;                 // +0x4AC
     bool         m_live;                        // +0x4B0 the other console answered; its delay is measured from now on
@@ -151,7 +151,7 @@ struct CNetPlayer
     char         m_resultMsgData[0x38];
     CNetMsgHeader m_helloMsg;                   // +0xBC0 (type 0xA)
     CNetMsgHeader m_startMsg;                   // +0xBD0 (type 0xB) start of the countdown: the players and the time
-    SPeerList    m_peers;                       // +0xBE0 its payload
+    SStartCountdown    m_peers;                       // +0xBE0 its payload
     SNetTimeStampMsg m_pingMsg;                 // +0xC08 (type 0xD) our time
     SNetTimeStampMsg m_pingMsgIn;               // +0xC1C the player's time
     SNetTimeStampMsg m_pongMsg;                 // +0xC30 (type 0xE) the player's time sent back
@@ -203,15 +203,15 @@ struct CNetPlayer
     char         m_sendBurst;                   // +0x4D79 car messages to send at once, whoever's turn it is
     char         pad4d7a[2];
     float        m_lastReceiveTime;             // +0x4D7C when the player was last heard
-    int          m_savedDriverKind;             // +0x4D80 the racer's driveStage before the connection was lost
+    int          m_savedDriveStage;             // +0x4D80 the racer's driveStage before the connection was lost
     unsigned short m_lastReceiveStamp;          // +0x4D84 the network clock then, 0xFFFF = never
     char         pad4d86[2];
     int          m_lostTicks;                   // +0x4D88 ticks since the connection was lost, 0..60
     bool         m_dropped;                     // +0x4D8C
     unsigned char m_eventFlagsA[6];             // +0x4D8D per racer slot: what that racer did to one of ours,
     unsigned char m_eventFlagsB[6];             // +0x4D93 and what one of ours did to that racer (score/scorenet.h)
-    unsigned char m_eventShunted;               // +0x4D99 not a shunt: our player set off his crashbreaker (0x1176F0)
-    bool         m_eventCrashBreaker;           // +0x4D9A our car took the pickup that blows up the others (HBREAK)
+    unsigned char m_eventUsedCrashBreaker;               // +0x4D99 not a shunt: our player set off his crashbreaker (0x1176F0)
+    bool         m_eventHeartbreaker;           // +0x4D9A our car took the pickup that blows up the others (HBREAK)
     bool         m_eventScoreStealer;           // +0x4D9B our car took a score stealer
     unsigned char m_explodedTraffic;            // +0x4D9C the traffic car our car blew up, 0xFF = none
     unsigned char m_explodedTrafficIn;          // +0x4D9D the traffic car the player blew up, 0xFF = none
@@ -250,7 +250,7 @@ struct SNetSlot
 {
     int            id;              // +0x00 player id, -1 = free
     char           name[16];        // +0x04
-    // +0x14 to +0x43: the player's score as it was sent (SPeerMsg, src/net/networkplayer.cpp)
+    // +0x14 to +0x43: the player's score as it was sent (SResultMsg, src/net/networkplayer.cpp)
     unsigned char  m_tag, finished, retired, playerFinished;     // +0x14
     int            finishReason;            // +0x18
     float          time;            // +0x1C
@@ -301,7 +301,7 @@ struct CNetSession
     CNetTransport *m_transport;                 // +0x7C
     int            m_hostPlayerId;              // +0x80
     int            m_outMsgSize;                // +0x84 size of one message buffer of m_out
-    int            m_clockStart;                // +0x88 the network clock (its low 16 bits) at the last update
+    int            m_lastUpdateClock;                // +0x88 the network clock (its low 16 bits) at the last update
     unsigned char  m_gameId;                    // +0x8C stamped on every message; others are thrown away (SetGameID)
     char           pad8d[3];
     void         (*m_addressHook)(CNetPlayer *player, DWORD address, DWORD oldAddress);     // +0x90 a player's address changed

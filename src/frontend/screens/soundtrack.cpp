@@ -37,7 +37,7 @@ inline float UnplacedConstants229(float r) { return r * krPopupWidth; }
 #include "core/textbank.h"
 #include "input/options.h"            // g_musicUsesStreamObj
 #include "cg1/wstring.h"
-#include "cg1/fenode.h"                 // FeTextCellSize, FeDrawIconTextAt
+#include "cg1/fenode.h"                 // FeTextCellSize, FeGetIconSize
 #include "frontend/fedraw.h"            // DrawFeIcon
 #include "frontend/feicons.h"           // g_graphicsManager.m_font
 #include "frontend/fecommon.h"          // g_feFade.m_white
@@ -74,7 +74,7 @@ static __forceinline void ResetSoundtrackFader()
 
 // FUNCTION: 0x00083500
 // Entering the soundtrack screen: sets up the caption, the hints and the fader, switches the music
-// player to mode 3 and starts the preview of the current soundtrack. g_options.customSoundtrack means "play at random".
+// player to mode 3 and starts the preview of the current soundtrack. g_options.playAtRandom means "play at random".
 bool CB3MyBurnoutSettingsEATraxPage::Activate()
 {
     if (g_feFade.m_screen == &g_screenMgr.m_loadingScreen) {
@@ -88,7 +88,7 @@ bool CB3MyBurnoutSettingsEATraxPage::Activate()
     m_player = &g_musicPlayer;
     m_preset = (CSoundtrackInfo *)&((CMusicPlayerImpl *)&g_musicPlayer)->m_soundtrack;
     int mode;
-    if (g_options.customSoundtrack) {
+    if (g_options.playAtRandom) {
         m_playOrder = 2;
         mode = 1;
     } else {
@@ -121,7 +121,7 @@ bool CB3MyBurnoutSettingsEATraxPage::Activate()
 
 struct CFeIconXform; struct CFeStyledCell; struct CFeTextCell;      // cell callback argument types (cg1/fenode.h)
 void DrawFeCellFitB(const CVec2 *pos, const CVec2 *limit, unsigned short *buf, const CFeIconXform *xf, CFeStyledCell *cell);                      // 0x001C3750
-void FeDrawCellText(CVec2 *out, int unused, CFeStyledCell *cell);                  // 0x001C4750
+void FeGetCellTextSize(CVec2 *out, int unused, CFeStyledCell *cell);                  // 0x001C4750
 void DrawFeCellTextFit(const CVec2 *pos, const CVec2 *limit, unsigned short *buf, const CFeIconXform *xf, CFeTextCell *cell);               // 0x001C4030
 
 static __forceinline CVec4 SongZero()
@@ -217,19 +217,19 @@ void LayoutSongList(CB3MyBurnoutSettingsEATraxPage *s)
         v->m_rightArrows[g].uv1 = g_iconRects[20].uv1;
         v->m_rightArrows[g].texture = g_feSelectArrowTexture;
         v->m_gridCells[g][0].draw = (void *)DrawFeCellFitB;
-        v->m_gridCells[g][0].measure = (void *)FeDrawCellText;
+        v->m_gridCells[g][0].measure = (void *)FeGetCellTextSize;
         v->m_gridCells[g][0].data = &v->m_numberCells[g];
         v->m_gridCells[g][1].draw = (void *)DrawFeCellTextFit;
         v->m_gridCells[g][1].measure = (void *)FeTextCellSize;
         v->m_gridCells[g][1].data = &v->m_textCells[g];
         v->m_gridCells[g][2].draw = (void *)DrawFeIcon;
-        v->m_gridCells[g][2].measure = (void *)FeDrawIconTextAt;
+        v->m_gridCells[g][2].measure = (void *)FeGetIconSize;
         v->m_gridCells[g][2].data = &v->m_leftArrows[g];
         v->m_gridCells[g][3].draw = (void *)DrawFeCellFitB;
-        v->m_gridCells[g][3].measure = (void *)FeDrawCellText;
+        v->m_gridCells[g][3].measure = (void *)FeGetCellTextSize;
         v->m_gridCells[g][3].data = &v->m_choiceCells[g];
         v->m_gridCells[g][4].draw = (void *)DrawFeIcon;
-        v->m_gridCells[g][4].measure = (void *)FeDrawIconTextAt;
+        v->m_gridCells[g][4].measure = (void *)FeGetIconSize;
         v->m_gridCells[g][4].data = &v->m_rightArrows[g];
     }
     CVec2 box(560.0f, 240.0f);
@@ -272,7 +272,7 @@ void CB3MyBurnoutSettingsEATraxPage::Update()
     if (g_feFade.m_phase != 5)
         return;
     if (g_game.input.MenuAccept(0)) {
-        g_options.customSoundtrack = (m_playOrder == 2);
+        g_options.playAtRandom = (m_playOrder == 2);
         ApplySoundtrackFlags(this);
         ((CMusicPlayerImpl *)&g_musicPlayer)->m_soundtrackIndex = m_soundtrack;   // 0x411B50
     } else if (g_game.input.MenuBack(0)) {
@@ -441,18 +441,17 @@ void CB3MyBurnoutSettingsEATraxPage::Release()
     g_musicPlayer.SetMode(1);
 }
 
-enum { SONG_FLAG_MASK = 0xF, CHOICE_ALL = 0, CHOICE_MENUS = 1, CHOICE_RACE = 2, CHOICE_NONE = 3 };
+enum { SONG_FLAG_MASK = 0xF, CHOICE_ALL = 0, CHOICE_RACE = 1, CHOICE_MENUS = 2, CHOICE_NONE = 3 };
 
 // FUNCTION: 0x000849d0 SongFlagsToChoice
-// Which of the four settings a song's flags (bits 1, 2, 4) correspond to. The texts of the settings say it the other way
-// round than CHOICE_MENUS and CHOICE_RACE: 1 is shown as "RACE ONLY", 2 as "MENU ONLY".
+// Which of the four settings a song's flags (bits 1, 2, 4) correspond to: 1 alone is shown as "RACE ONLY", 4 alone as "MENU ONLY".
 int SongFlagsToChoice(unsigned flags)
 {
     switch (flags & 7) {
     case 1:
-        return CHOICE_MENUS;
-    case 4:
         return CHOICE_RACE;
+    case 4:
+        return CHOICE_MENUS;
     case 7:
         return CHOICE_ALL;
     }

@@ -12,7 +12,7 @@ float CarGapOther(const CRacer *a, const CRacer *b);
 // ai/aibehaviour helpers. 0x16A310 this=EAX; 0x16A360 behaviour in EDX;
 // 0x16A3E0 this=EAX; 0x169D70 and 0x16A620 this=ESI.
 void AIBehaviour_End(CAIBehaviour *b);              // 0x16A310
-bool __fastcall AIBehaviour_CanOvertake(int unused, CAIBehaviour *b);      // 0x16A360
+bool __fastcall AIBehaviour_CanAimAtTarget(int unused, CAIBehaviour *b);      // 0x16A360
 bool AIBehaviour_SimilarProgress(CAIBehaviour *b);  // 0x16A3E0
 bool IsLinedUp(CAIBehaviour *b);      // 0x169D70
 bool CanMatchSpeed(CAIBehaviour *b);      // 0x16A620

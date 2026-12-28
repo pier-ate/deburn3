@@ -25,21 +25,21 @@
 void CCarControls::PackFull(CControlPacket *out, char extra)
 {
     out->steer = (signed char)(steer * 127.0f);
-    out->analog = (unsigned char)(shift * 7.0f) << 5;
+    out->analog = (unsigned char)(brake * 7.0f) << 5;
     out->analog -= (unsigned char)(pedal * -31.0f);
     out->buttons = extra << 5;
     out->buttons += buttons & 0x1F;
-    out->value = value;
-    out->aux = (signed char)(aux * 127.0f);
+    out->packedCamera = packedCamera;
+    out->stickY = (signed char)(stickY * 127.0f);
 }
 
 // FUNCTION: 0x0018fef0
 unsigned char UnpackControls(const CControlPacket *in, CCarControls *c)
 {
     unsigned tmp0 = c->UnpackBasic(in);
-    c->value = in->value;
+    c->packedCamera = in->packedCamera;
     tmp0;
-    c->aux = in->aux * (1.0f / 127.0f);
+    c->stickY = in->stickY * (1.0f / 127.0f);
     unsigned tmp1 = c->UnpackBasic(in);
     return tmp1;
 }

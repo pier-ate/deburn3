@@ -92,7 +92,7 @@ void CB3SingleEventGameOptionsPage::ShowMenuMode2(unsigned short count)
     if (type != 0 && type != 6)
         g_widgetMgr.m_vOptionsSelect.SetItem(1, m_track, krItemTextCentreX[type]);
 }
-extern const int g_optionTextIds[];    // 0x0039ED70 (.rdata: 36 text ids)
+extern const int g_trackTextIds[];    // 0x0039ED70 (.rdata: 36 text ids)
 CgsID PickRandomTrackB();               // 0x9AC40 (CB3OnlineGameOptionsPage)
 CgsID __stdcall PickRandomTrackInRegion(int region);    // 0x9ADB0
 
@@ -204,7 +204,7 @@ bool CB3SingleEventGameOptionsPage::Start(int mode)
                 continue;
             m_tracks[countC] = id;
             int index = TrackIndexOf(id);
-            m_trackTexts[countC] = index > -1 ? g_optionTextIds[index] : 0x4E9;
+            m_trackTexts[countC] = index > -1 ? g_trackTextIds[index] : 0x4E9;
             countC++;
         }
     }
@@ -425,7 +425,7 @@ void CB3SingleEventGameOptionsPage::UpdateScroll()
                 continue;
             m_tracks[m_numTracks] = id;
             int index = FindTrackIndex(id);
-            m_trackTexts[m_numTracks] = index > -1 ? g_optionTextIds[index] : 0x4E9;
+            m_trackTexts[m_numTracks] = index > -1 ? g_trackTextIds[index] : 0x4E9;
             m_numTracks++;
         }
     }

@@ -372,7 +372,7 @@ void CEnvironment::SpawnFlareB()
 }
 
 // The sky dome between the pass set-up and restore. ONLY-MATCHING: DrawEffectsAndFlare must use this wrapper.
-static __forceinline void DrawEffectStripPass(int mode)
+static __forceinline void DrawSkyDomePass(int mode)
 {
     BeginEffectPass();
     DrawSkyDome(mode);
@@ -380,7 +380,7 @@ static __forceinline void DrawEffectStripPass(int mode)
 }
 
 // The mirrored sky for the water: the sky dome (mode 6; mode 5 draws nothing) and the sun. RenderWorldView calls it while the
-// 128x128 texture m_blurTextures[1] of CGraphicsManager is the render target; the water's first pass (SetBlurPassStates
+// 128x128 texture m_blurTextures[1] of CGraphicsManager is the render target; the water's first pass (SetMirroredSkyPassStates
 // 0x39D60) then samples that texture in screen space.
 // FUNCTION: 0x00189040
 void CEnvironment::DrawEffectsAndFlare()
@@ -393,7 +393,7 @@ void CEnvironment::DrawEffectsAndFlare()
             c.z = 1.0f;
             c.w = m_skyTime * 2.0f;
             D3DDevice_SetVertexShaderConstant1(0x60, &c);
-            DrawEffectStripPass(6);
+            DrawSkyDomePass(6);
         }
         if (m_hasFlare) {
             CVec4 pos;
@@ -405,7 +405,7 @@ void CEnvironment::DrawEffectsAndFlare()
             SetupFlareA(&colour, &pos, krSunFlareSize, m_flareSize);
             FlushFlareB();
         }
-        DrawEffectStripPass(5);
+        DrawSkyDomePass(5);
     }
 }
 

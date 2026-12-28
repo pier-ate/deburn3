@@ -41,7 +41,7 @@ void AlignedCaller(int n)
     g_screen.PollMutePrompt();
     g_screen.PollInsertDisc();
     g_screen.PollFriendSearch();
-    g_screen.CloseBusyDialog();
+    g_screen.OnKeyboardCancel();
 }
 void AlignedCaller2(int n)
 {
@@ -51,14 +51,14 @@ void AlignedCaller2(int n)
     FeSetPrompt(3, g_textBank->strings[n], 0, true);
     g_screen.AddEntry(0x1e, 6, false);
     g_screen.EnterBrowse();
-    g_screen.CloseBusyDialog();
+    g_screen.OnKeyboardCancel();
     g_screen.PollJoinMessage();
 }
 __declspec(noinline) void PlainCaller()
 {
     CB3OnlineBuddiesMenuPage *s = g_scrPtr;
     s->PollBrowseInput();
-    s->PollNameEntry();
+    s->OnKeyboardDone();
     g_brClob();
     s->AddEntry(1, 2, true);
 }

@@ -132,7 +132,7 @@ static __forceinline SEventRecords *EventRec(CB3OnlineRecordsDisplayMenuPage *s)
 #include "profile/calculateddata.h"
 struct CFeIconXform; struct CFeStyledCell; struct CFeTextCell;      // cell callback argument types (cg1/fenode.h)
 void DrawFeCellFitB(const CVec2 *pos, const CVec2 *limit, unsigned short *buf, const CFeIconXform *xf, CFeStyledCell *cell);                              // 0x001C3750 (a draw callback)
-void FeDrawCellText(CVec2 *out, int unused, CFeStyledCell *cell);                              // 0x001C4750 (a draw callback)
+void FeGetCellTextSize(CVec2 *out, int unused, CFeStyledCell *cell);                              // 0x001C4750 (a draw callback)
 
 // The sign and digits of a signed count.
 static __forceinline void FormatSignedCount(unsigned short *dst, int value)
@@ -225,13 +225,13 @@ void CB3OnlineRecordsDisplayMenuPage::FillOwnRow()
         m_cells[ROW_OWN][COL_CAR].measure = 0;
     }
     m_cells[ROW_OWN][COL_NAME].draw = (PTableCellCb)DrawFeCellFitB;
-    m_cells[ROW_OWN][COL_NAME].measure = (PTableCellCb)FeDrawCellText;
+    m_cells[ROW_OWN][COL_NAME].measure = (PTableCellCb)FeGetCellTextSize;
     m_cells[ROW_OWN][COL_POSITION].draw = (PTableCellCb)DrawFeCellFitB;
-    m_cells[ROW_OWN][COL_POSITION].measure = (PTableCellCb)FeDrawCellText;
+    m_cells[ROW_OWN][COL_POSITION].measure = (PTableCellCb)FeGetCellTextSize;
     m_cells[ROW_OWN][COL_VALUE].draw = (PTableCellCb)DrawFeCellFitB;
-    m_cells[ROW_OWN][COL_VALUE].measure = (PTableCellCb)FeDrawCellText;
+    m_cells[ROW_OWN][COL_VALUE].measure = (PTableCellCb)FeGetCellTextSize;
     m_cells[ROW_OWN][COL_COUNTRY].draw = (PTableCellCb)DrawFeCellFitB;
-    m_cells[ROW_OWN][COL_COUNTRY].measure = (PTableCellCb)FeDrawCellText;
+    m_cells[ROW_OWN][COL_COUNTRY].measure = (PTableCellCb)FeGetCellTextSize;
 }
 
 
@@ -253,7 +253,7 @@ bool __stdcall SetupRankingData(CB3OnlineRecordsDisplayMenuPage *screen, int fir
         screen->m_phase = CB3OnlineRecordsDisplayMenuPage::PHASE_FAILED;
         g_netSession.m_lobby.m_failed = false;
         g_netSession.m_lobby.m_busy = false;
-        g_netSession.m_lobby.m_aborted = true;
+        g_netSession.m_lobby.m_requestDone = true;
         if (g_widgetMgr.m_messageBox.m_active)
             g_widgetMgr.m_messageBox.DoRelease();
         const unsigned short *const *strings = g_textBank->strings;
@@ -291,17 +291,17 @@ bool __stdcall SetupRankingData(CB3OnlineRecordsDisplayMenuPage *screen, int fir
                     }
                     Utf8ToUnicode(field, screen->m_texts[row][col], 0x20);
                     screen->m_cells[row][col].draw = (PTableCellCb)DrawFeCellFitB;
-                    screen->m_cells[row][col].measure = (PTableCellCb)FeDrawCellText;
+                    screen->m_cells[row][col].measure = (PTableCellCb)FeGetCellTextSize;
                 } else if (col == CB3OnlineRecordsDisplayMenuPage::COL_VALUE) {
                     FormatRankFieldW(first, screen->m_texts[row][col], screen->m_board);
                     screen->m_cells[row][col].draw = (PTableCellCb)DrawFeCellFitB;
-                    screen->m_cells[row][col].measure = (PTableCellCb)FeDrawCellText;
+                    screen->m_cells[row][col].measure = (PTableCellCb)FeGetCellTextSize;
                 } else if (col == CB3OnlineRecordsDisplayMenuPage::COL_NAME) {
                     if (first >= 0 && first < RankQueryCount(g_netSession.m_lobby.m_rankQuery))
                         RankQueryGetField(g_netSession.m_lobby.m_rankQuery, -3, first, field, 0x20);
                     Utf8ToUnicode(field, screen->m_texts[row][col], 0x20);
                     screen->m_cells[row][col].draw = (PTableCellCb)DrawFeCellFitB;
-                    screen->m_cells[row][col].measure = (PTableCellCb)FeDrawCellText;
+                    screen->m_cells[row][col].measure = (PTableCellCb)FeGetCellTextSize;
                 } else if (col == CB3OnlineRecordsDisplayMenuPage::COL_COUNTRY) {
                     if (screen->m_board == CB3OnlineRecordsDisplayMenuPage::BOARD_ONCOMING) {
                         if (first >= 0 && first < RankQueryCount(g_netSession.m_lobby.m_rankQuery))
@@ -313,7 +313,7 @@ bool __stdcall SetupRankingData(CB3OnlineRecordsDisplayMenuPage *screen, int fir
                     }
                     Utf8ToUnicode(field, screen->m_texts[row][col], 0x20);
                     screen->m_cells[row][col].draw = (PTableCellCb)DrawFeCellFitB;
-                    screen->m_cells[row][col].measure = (PTableCellCb)FeDrawCellText;
+                    screen->m_cells[row][col].measure = (PTableCellCb)FeGetCellTextSize;
                 } else if (col == CB3OnlineRecordsDisplayMenuPage::COL_CAR) {
                     icon->colour = 0;
                     screen->m_cells[row][col].draw = 0;
@@ -364,7 +364,7 @@ void CB3OnlineRecordsDisplayMenuPage::ShowResultPrompt(int second)
     m_phase = PHASE_FAILED;
     g_netSession.m_lobby.m_failed = false;
     g_netSession.m_lobby.m_busy = false;
-    g_netSession.m_lobby.m_aborted = true;
+    g_netSession.m_lobby.m_requestDone = true;
     if (g_widgetMgr.m_messageBox.m_active)
         g_widgetMgr.m_messageBox.DoRelease();
     if (second == 0)
@@ -373,8 +373,8 @@ void CB3OnlineRecordsDisplayMenuPage::ShowResultPrompt(int second)
         FeSetPrompt(2, g_textBank->strings[0x4DA], 0, false);
 }
 
-extern int g_settingsCaptionIds[5];     // 0x003EB094
-#define g_rankingsValueCaptionId g_settingsCaptionIds[1]     // 0x003EB098 the caption of the value column, set for each board
+extern int g_rankingsCaptionIds[5];     // 0x003EB094
+#define g_rankingsValueCaptionId g_rankingsCaptionIds[1]     // 0x003EB098 the caption of the value column, set for each board
 
 // FUNCTION: 0x000b0460 PrepareRecordsDisplayPage
 // Makes the leaderboard screen the current screen: the 7x5 text slots and the table's work text come from the
@@ -619,7 +619,7 @@ void CB3OnlineRecordsDisplayMenuPage::RequestRows()
         m_phase = PHASE_FAILED;
         g_netSession.m_lobby.m_failed = false;
         g_netSession.m_lobby.m_busy = false;
-        g_netSession.m_lobby.m_aborted = true;
+        g_netSession.m_lobby.m_requestDone = true;
         if (g_widgetMgr.m_messageBox.m_active)
             g_widgetMgr.m_messageBox.DoRelease();
         FeSetPrompt(2, g_textBank->strings[0x4D9], 0, false);
@@ -652,7 +652,7 @@ void CB3OnlineRecordsDisplayMenuPage::RequestOwnRank()
         m_phase = PHASE_FAILED;
         g_netSession.m_lobby.m_failed = false;
         g_netSession.m_lobby.m_busy = false;
-        g_netSession.m_lobby.m_aborted = true;
+        g_netSession.m_lobby.m_requestDone = true;
         if (g_widgetMgr.m_messageBox.m_active)
             g_widgetMgr.m_messageBox.DoRelease();
         FeSetPrompt(2, g_textBank->strings[0x4D9], 0, false);
@@ -707,7 +707,7 @@ void CB3OnlineRecordsDisplayMenuPage::UpdateWaitRanks()
         {
             m_phase = PHASE_FAILED;
             g_netSession.m_lobby.m_busy = g_netSession.m_lobby.m_failed = false;    // m_failed must be stored first
-            g_netSession.m_lobby.m_aborted = true;
+            g_netSession.m_lobby.m_requestDone = true;
             if (g_widgetMgr.m_messageBox.m_active) {
                 g_widgetMgr.m_messageBox.DoRelease();
             }
@@ -890,8 +890,8 @@ void CB3OnlineRecordsDisplayMenuPage::UpdateNormal()
 }
 
 void DrawFeCellFitB(const CVec2 *pos, const CVec2 *limit, unsigned short *buf, const CFeIconXform *xf, CFeStyledCell *cell);                  // 0x001C3750
-void FeDrawCellText(CVec2 *out, int unused, CFeStyledCell *cell);                  // 0x001C4750
-extern int g_settingsCaptionIds[5];     // 0x003EB094 (.data: text ids of the five column captions)
+void FeGetCellTextSize(CVec2 *out, int unused, CFeStyledCell *cell);                  // 0x001C4750
+extern int g_rankingsCaptionIds[5];     // 0x003EB094 (.data: text ids of the five column captions)
 
 // FUNCTION: 0x000b1660 ?BuildTable@CB3OnlineRecordsDisplayMenuPage@@
 // Builds the table: column widths and offsets, the colour / text / font of every cell (row 1
@@ -949,7 +949,7 @@ void CB3OnlineRecordsDisplayMenuPage::BuildTable()
         for (int j = 0; j < COLS; j++) {
             if (i == ROW_CAPTIONS) {
                 Label(i * 5 + j).colour = g_feFade.m_text;
-                Label(i * 5 + j).text = g_textBank->strings[g_settingsCaptionIds[j]];
+                Label(i * 5 + j).text = g_textBank->strings[g_rankingsCaptionIds[j]];
             } else {
                 Label(i * 5 + j).colour = g_feFade.colour;
                 Label(i * 5 + j).text = m_texts[0][i * 5 + j];
@@ -984,7 +984,7 @@ void CB3OnlineRecordsDisplayMenuPage::BuildTable()
             } else {
                 Cell(j + first).draw = (PTableCellCb)DrawFeCellFitB;
                 Cell(j + first).record = &Label(j + first);
-                Cell(j + first).measure = (PTableCellCb)FeDrawCellText;
+                Cell(j + first).measure = (PTableCellCb)FeGetCellTextSize;
             }
             j++;
         } while (j < COLS);
@@ -1041,6 +1041,6 @@ void CB3OnlineRecordsDisplayMenuPage::PollBack()
 // ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
 #include "core/startvalue.h"
 #include "core/vec2init.h"
-int g_settingsCaptionIds[5] = { 670, 674, 671, 672, 646 }; // 0x003EB094
+int g_rankingsCaptionIds[5] = { 670, 674, 671, 672, 646 }; // 0x003EB094
 int g_rankBoardIds[10] = { 0, 1, 2, 3, 4, 7, 6, 8, 9, 0 }; // 0x003EB0A8
 // ==== end of data ====

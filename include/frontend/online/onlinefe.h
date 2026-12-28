@@ -77,7 +77,7 @@ extern int g_language;                          // 0x0045B9BC
 // The request to join a game, for CLobbyClient::Join (0x1BAD70; `this` in ECX, the request on the stack).
 struct SLobbyRequest                    // 0x28 bytes
 {
-    int         slot;                   // +0x00 -1: a new game (otherwise an existing slot)
+    int         gameId;                   // +0x00 -1: a new game (otherwise an existing slot)
     const char *name;                   // +0x04 (the slot >= 0 form only)
     const char *password;               // +0x08 the game's password
     int         a;                      // +0x0C

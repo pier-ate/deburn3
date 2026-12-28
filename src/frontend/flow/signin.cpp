@@ -263,7 +263,7 @@ void FlowState170_Mode7(int result)
 
 // FUNCTION: 0x0006e4c0 ?OnMessage@CB3OnlineLoginToLobbyState@@UAEXHHHH@Z
 // The state's message handler (slot 0). msg 0 resets the flow flags, msg 3 (`a` = the state that was
-// left, in spite of the local's name) picks the first sub-state, msg 5 (`a` = the result code) dispatches to the handler of
+// left) picks the first sub-state, msg 5 (`a` = the result code) dispatches to the handler of
 // the current sub-state (jump table 0x6E660).
 void CB3OnlineLoginToLobbyState::OnMessage(int msg, int context, int a, int b)
 {
@@ -276,8 +276,8 @@ void CB3OnlineLoginToLobbyState::OnMessage(int msg, int context, int a, int b)
         g_signInTermsFlag = 0;
         break;
     case 3: {
-        const CState *next = reinterpret_cast<const CState *>(a);
-        if (next->m_id == kMenuStateOnlineCreateAccount) {
+        const CState *left = reinterpret_cast<const CState *>(a);
+        if (left->m_id == kMenuStateOnlineCreateAccount) {
             if (g_menuFlow.m_onlineCreateAccount.m_created) {
                 s->m_sub = 2;
                 OnlineTermsShow(&g_screenMgr.m_onlineLoginToLobby, g_menuFlow.m_onlineCreateAccount.m_name,
@@ -322,8 +322,8 @@ void FlowState170_ShowLobbyError(CB3OnlineLoginToLobbyState *state)
     state->m_sub = 7;
     g_netSession.m_lobby.m_failed = false;
     g_netSession.m_lobby.m_busy = false;
-    g_netSession.m_lobby.m_aborted = true;
-    int text = g_netSession.ErrorTextId(g_netSession.m_lobby.m_resultCount);
+    g_netSession.m_lobby.m_requestDone = true;
+    int text = g_netSession.ErrorTextId(g_netSession.m_lobby.m_lastError);
     g_screenMgr.m_error.Show(0x62, text, 2);
 }
 

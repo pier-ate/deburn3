@@ -19,7 +19,7 @@ void *volatile g_esc518[] = { &g_creditsMovieTime, &g_feFade.m_texDict.m_texture
 // 0xC3E90 (this=EBX, style=EAX, id on the stack, ret 4) is the real body in src (esc76; FeCentreNodes 0xC40C0
 // keeps its `and esp,-8` since it stores CVec2 temporaries). Its data and callees (SetImage 0x1C19A0 is the real body):
 CFeUVRect g_iconRects[9];               // 0x005576B0
-void *volatile g_esc518b[] = { &g_feFade, &g_textBank, g_iconRects, &g_feBannerTexture, &g_feFade.m_white };
+void *volatile g_esc518b[] = { &g_feFade, &g_textBank, g_iconRects, &g_feLogoTexture, &g_feFade.m_white };
 void Draw2DSprite(CFeSprite *spr, void *ctx) { g_feSink[12] = (int)spr + (int)ctx; }
 #include "frontend/widgets/fe_setimage.h"
 void CGt2dFrame::FreeChildren() { g_feSink[7] = (int)this; g_feClob(); }    // 0x1C1740: this=ECX

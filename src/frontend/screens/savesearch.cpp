@@ -38,7 +38,7 @@ inline float UnplacedConstants188(float r) { return r * krPopupWidth; }
 #include <string.h>
 #include <xtl.h>                        // XLaunchNewImageA, LAUNCH_DATA (Xbox-specific)
 
-void StopSaveFlow();                            // 0x00018810 (src/game/savegame.cpp)
+void StartBootCheck();                            // 0x00018810 (src/game/savegame.cpp)
 
 // FUNCTION: 0x00070bf0 ?Show@CB3BootMemoryCardPage@@QAE_NXZ
 // Opens the prompt: the first page, with the number of saves found on the selected unit.
@@ -54,7 +54,7 @@ bool CB3BootMemoryCardPage::Show()
     m_page = 4;
     m_saveCount = g_saveDevice.CountSaves(0);
     m_result = 0;
-    StopSaveFlow();
+    StartBootCheck();
     Start();
     return true;
 }

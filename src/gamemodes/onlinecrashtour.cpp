@@ -88,8 +88,8 @@ bool CB3OnlineCompCrashLogic::Prepare()
     m_resultsSent = false;
     CStateMachine &flow = g_playerFlows[0];
     flow.Notify(0xF, 0);
-    m_numCrashes[0] = 0;
-    m_numCrashes[1] = 0;
+    m_crashNode[0] = 0;
+    m_crashNode[1] = 0;
     m_statusArrived = false;
     m_quitRequested = false;
     m_worldPrepared = true;
@@ -102,7 +102,7 @@ bool CB3OnlineCompCrashLogic::Prepare()
 // 3 (owner of the game) or 4 (the others) agree on the start time, 5 wait for it. 6 is the run. After it: 7 send my result,
 // 9 wait for everybody's, 10 tell the others that I have them all, 11 wait until they do, 12 (owner) the results are up:
 // Continue orders the next round if one is left, 14 the others wait for that order, 13 wait until the order has arrived,
-// 15 start the round, 17 over. 16 leaves for the menus. In 5, OnQuit leads on to 6.
+// 15 start the round, 17 over. 16 leaves for the menus. In 5, OnIntroFinished leads on to 6.
 // The loops' player count `n` must stay read once.
 void CB3OnlineCompCrashLogic::Update()
 {
@@ -142,11 +142,11 @@ void CB3OnlineCompCrashLogic::Update()
         if (m_hudWasHidden) {
             if (m_clearUpRequested)
                 g_raceState.racerPool[0].Retire(FINISH_CRASHED);
-        } else if (g_hudHidden) {
+        } else if (g_player1Crashing) {
             m_hudWasHidden = true;
         }
         if (UpdateRacing()) {
-            if (!g_noFrontEndReturn) {
+            if (!g_replayPlaying) {
                 int out;
                 GetGameModeScore(g_netSession.m_localPlayerId, (const CB3FinishedScore *)&g_localFinishedScore, &out);
                 IncrementTotalScore(out);
@@ -244,7 +244,7 @@ void CModeCStates::Release()
     RwXbSetRenderState(0x7F, 0x80000001);
     g_frameTimerMode = 1;
     g_raceClockHeld = false;
-    if (!g_racePaused && !g_raceClock.m_running) {
+    if (!g_waitsForTrack && !g_raceClock.m_running) {
         g_raceClock.Update();
         g_raceClock.m_running = true;
     }
@@ -259,7 +259,7 @@ void CModeCRun::Destruct()
 }
 
 // FUNCTION: 0x00028250
-void CB3OnlineCompCrashLogic::OnQuit()
+void CB3OnlineCompCrashLogic::OnIntroFinished()
 {
     LeaveMode();
     for (int i = 0; i < g_netSession.m_numPlayers; i++) {

@@ -19,7 +19,7 @@ void ScoreGateCheckB(CRaceProgress *s);
 
 // 0x00197680 / 0x001976D0 (CB3Score::RegisterNetworkSlam / RegisterNetworkTradingPaint):
 // `other` is the other racer's score object (read at +0xC8), `strength` is passed through.
-void __stdcall RegisterNetworkSlam(bool flag, CRacer *racer, CRaceProgress *other, float strength);
+void __stdcall RegisterNetworkSlam(bool shunt, CRacer *racer, CRaceProgress *other, float strength);
 void __stdcall RegisterNetworkTradingPaint(bool flag, CRacer *racer, CRaceProgress *other, float strength);
 
 // The work of the registration functions.

@@ -81,7 +81,7 @@ void CB3OnePlayerModeSelectState::OnMessage(int msg, int a, int b, int c)
                     break;
                 case 3:
                     g_gameSubMode = 3;
-                    g_tourSetup.cars = 1;
+                    g_tourSetup.players = 1;
                     g_tourSetup.rounds = 1;
                     break;
                 default:

@@ -106,7 +106,7 @@ static __declspec(noinline) void FixupModel() { FixupLoadedModel(g_modelBuf); } 
 static __declspec(noinline) void RelocateFile() { RelocateBlurFile(g_file); }
 char g_modelBlurBlob[0x400];
 void *volatile g_pinBlob = g_modelBlurBlob;
-static __declspec(noinline) void ModelBlur() { SetupModelBlur((SModelBlurLights *)g_modelBlurBlob); }   // 0x1A4F40 etc.: this in EDI
+static __declspec(noinline) void ModelBlur() { BeginVehicleRendering((SModelBlurLights *)g_modelBlurBlob); }   // 0x1A4F40 etc.: this in EDI
 // 0x314F0: view in EDI, flags pushed (called from CB3TrafficSystem::Render, 0x1A4D16).
 char g_trafficView[0x80], g_trafficFlags[0x1040];
 static __declspec(noinline) void TrafficPrepCall() { PrepareTrafficView(g_trafficView, g_trafficFlags); }
@@ -124,7 +124,7 @@ extern "C" __declspec(dllexport) void HarnessEntry(int which, int a, int b)
     BlurSlotSet(a, 1, 3);
     BlurSlotSet(b, 2, 3);
     SetBlurGeometry(g_geoSrc, g_geo, g_blurArg0, g_blurArg1);
-    ResetBlurDeviceState();                 // 0x1A52AA etc.
+    EndVehicleRendering();                 // 0x1A52AA etc.
     QuadAligned(b);
     g_sinkP = (const void *)(int)InitGlassOverlay(&g_graphicsManager);
     g_sinkP = (const void *)(int)InitBlurView((SBlurView *)s);

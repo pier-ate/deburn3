@@ -78,7 +78,7 @@ static const CgsID kFrontEndReturnState = 0x94413EA3518C496Cui64;
 // Called from a mode's update (0x267FF) once its end timer has run out.
 void ReturnToFrontEnd()
 {
-    if (!g_noFrontEndReturn) {
+    if (!g_replayPlaying) {
         g_game.current->owner->OnChallengeFinishDriving();
         OnRaceFinished(&g_frontEndRequest);
         g_frontEndFlow.SetState(kFrontEndReturnState, 0);
@@ -101,17 +101,17 @@ void CB3StageLogic::DamageRaceCar(CRacer *racer, CRacer *attacker, int reason)
     float amount;
 
     switch (reason) {
-    case BOOSTDRAIN_0:
-    case BOOSTDRAIN_1:
-    case BOOSTDRAIN_2:
-    case BOOSTDRAIN_3:
-    case BOOSTDRAIN_7:
-    case BOOSTDRAIN_8:
+    case DAMAGE_SLAM:
+    case DAMAGE_SHUNT:
+    case DAMAGE_LIGHT_SLAM:
+    case DAMAGE_LIGHT_SHUNT:
+    case DAMAGE_TAKEN_DOWN:
+    case DAMAGE_CRASHED:
         amount = krCrashCost[reason];
         break;
-    case BOOSTDRAIN_4:
-    case BOOSTDRAIN_5:
-    case BOOSTDRAIN_6:
+    case DAMAGE_GRINDING:
+    case DAMAGE_TOUCHING:
+    case DAMAGE_PER_SECOND_6:
         amount = krCrashCost[reason] * g_frameTime;
         break;
     default:
@@ -119,7 +119,7 @@ void CB3StageLogic::DamageRaceCar(CRacer *racer, CRacer *attacker, int reason)
         break;
     }
 
-    if (reason == BOOSTDRAIN_7 || reason == BOOSTDRAIN_8) {
+    if (reason == DAMAGE_TAKEN_DOWN || reason == DAMAGE_CRASHED) {
         if (nearlyEmpty)
             amount = racer->progress.carHealth;
         else if (amount >= racer->progress.carHealth)
@@ -277,7 +277,7 @@ void ResetCarDamage(CRacer *racer)
 {
     CRacerSlotObject *object = g_racerSlots[racer->progress.slot].m_object;
     racer->progress.carHealth = 1.0f;
-    object->OnBoostRefilled();
+    object->StopCrashing();
 }
 
 // FUNCTION: 0x000241d0
@@ -289,7 +289,7 @@ void CB3StageLogic::GetGameModeScore(int playerId, const CB3FinishedScore *score
 
 // Game-mode rule objects inside g_game whose races don't count towards the goals.
 #define g_teamCrashLogic IN_OBJECT(g_game, 0x2db54, CB3StageLogic *)  // 0x004D4CF4 (g_game+0x2DB54)
-#define g_modeNoGoalsB IN_OBJECT(g_game, 0x2dbac, CB3StageLogic *)  // 0x004D4D4C (g_game+0x2DBAC)
+#define g_crashParty1PLogic IN_OBJECT(g_game, 0x2dbac, CB3StageLogic *)  // 0x004D4D4C (g_game+0x2DBAC)
 #define g_crashBattleLogic IN_OBJECT(g_game, 0x2dc5c, CB3StageLogic *)  // 0x004D4DFC (g_game+0x2DC5C)
 
 // FUNCTION: 0x000241e0
@@ -320,7 +320,7 @@ void CB3StageLogic::RecordGoals(const CRaceEvent *event, CRacer *racer)
         return;
     g_raceStats.Record(event, IsRoadRage());
     CB3StageLogic *mode = g_game.current->mode;
-    if (g_game.current != &g_special && mode != &g_teamCrashLogic && mode != &g_modeNoGoalsB &&
+    if (g_game.current != &g_special && mode != &g_teamCrashLogic && mode != &g_crashParty1PLogic &&
         mode != &g_crashBattleLogic && racer->progress.kind == 0 && racer->progress.playerIndex == 0) {
         bool any = false;
         for (int i = 0; i < kNumGoals; i++) {

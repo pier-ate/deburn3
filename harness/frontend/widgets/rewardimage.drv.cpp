@@ -8,14 +8,14 @@
 void CB3RewardImageComponent::UpdateFrame(int arg) { g_feClob(); }   // elsewhere in the TU
 CB3RewardImageComponent g_widget;
 #include "core/textbank.h"
-extern const int g_modeTextIdsOn0[], g_modeTextIdsOn1[], g_modeTextIdsOff1[], g_modeTextIdsOff2[], g_modeTextIds3[], g_messageTextIds[];
-const int g_modeTextIdsOn0[16] = { 1, 2 };
+extern const int g_headlineTextIds[], g_modeTextIdsOn1[], g_modeTextIdsOff1[], g_signatureHelpTextIds[], g_modeTextIds3[], g_signatureTextIds[];
+const int g_headlineTextIds[16] = { 1, 2 };
 const int g_modeTextIdsOn1[10] = { 1773, 1764, 1771, 1765, 1768, 1767, 2464, 2465, 1770, 2467 };      // q18x: camera/specialevents.cpp has these two
 const int g_modeTextIdsOff1[10] = { 1818, 1820, 1821, 1822, 2460, 2461, 1824, 1825, 1819, 1827 };
-const int g_modeTextIdsOff2[20] = { 1778, 1779, 1780, 1781, 1782, 1783, 1784, 1785, 1786, 1787, 1788, 1789, 1790, 1791, 1792, 1793, 1794, 1795, 1796, 1797 };  // camera/tracklookup.cpp
+const int g_signatureHelpTextIds[20] = { 1778, 1779, 1780, 1781, 1782, 1783, 1784, 1785, 1786, 1787, 1788, 1789, 1790, 1791, 1792, 1793, 1794, 1795, 1796, 1797 };  // camera/tracklookup.cpp
 const int g_modeTextIds3[16] = { 9, 10 };
-const int g_messageTextIds[16] = { 11, 12 };
-extern const unsigned g_milestoneNeed[10] = { 2 };typedef void (CB3RewardImageComponent::*PFN_BuildMilestoneTexts)();
+const int g_signatureTextIds[16] = { 11, 12 };
+extern const unsigned g_headlineCrashDamage[10] = { 2 };typedef void (CB3RewardImageComponent::*PFN_BuildMilestoneTexts)();
 PIN_METHOD(CB3RewardImageComponent, BuildMilestoneTexts, PFN_BuildMilestoneTexts);
 int g_modeArg[2];
 const unsigned short *volatile g_modeOut[2];

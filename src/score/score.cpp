@@ -54,8 +54,8 @@ const float krScoreSecondsPerMinute = 60.0f;
 const float krScoreSlowestSpeed     = 40.0f;                            // mph
 extern const int g_seriesPointTab[6] = { 6, 4, 3, 2, 1, 0 };   // 0x003A49E4
 const float krScoreValue160         = 160.0f;
-extern const int kScoreAirPoints[3] = { 20, 50, 150 };   // 0x003A4A00
-#pragma comment(linker, "/alternatename:?g_scoreAirPoints@@3PAHA=?kScoreAirPoints@@3QBHB")
+extern const int kFastBoostPoints[3] = { 20, 50, 150 };   // 0x003A4A00
+#pragma comment(linker, "/alternatename:?g_fastBoostPoints@@3PAHA=?kFastBoostPoints@@3QBHB")
 extern const float kScoreEventLevels[4] = { 8.0f, 15.0f, 30.0f, 120.0f };   // 0x003A4A0C
 #pragma comment(linker, "/alternatename:?g_fastBoostMinima@@3PAMA=?kScoreEventLevels@@3QBMB")
 
@@ -364,12 +364,12 @@ bool CSnapshotBuffer::Prepare()
 }
 
 // FUNCTION: 0x00190330
-// A slam for the other consoles: bit 4 when `flag` (a shunt), else 2, in every connected player's record (+0x4D8D).
-void __stdcall NetFlagSet_A(CNetSession *session, int slot, bool flag)
+// A slam for the other consoles: bit 4 for a shunt, 2 for a slam, in every connected player's record (+0x4D8D).
+void __stdcall NetFlagSet_A(CNetSession *session, int slot, bool shunt)
 {
     for (int i = 0; i < session->m_numPlayers; i++)
         if (session->m_players[i]) {
-            if (flag)
+            if (shunt)
                 EventFlagsA(session->m_players[i], slot) |= 4;
             else
                 EventFlagsA(session->m_players[i], slot) |= 2;
@@ -378,11 +378,11 @@ void __stdcall NetFlagSet_A(CNetSession *session, int slot, bool flag)
 
 // FUNCTION: 0x00190380
 // Same for the +0x4D93 table.
-void __stdcall NetFlagSet_B(CNetSession *session, int slot, bool flag)
+void __stdcall NetFlagSet_B(CNetSession *session, int slot, bool shunt)
 {
     for (int i = 0; i < session->m_numPlayers; i++)
         if (session->m_players[i]) {
-            if (flag)
+            if (shunt)
                 EventFlagsB(session->m_players[i], slot) |= 4;
             else
                 EventFlagsB(session->m_players[i], slot) |= 2;
@@ -546,11 +546,11 @@ void ScoreMarkTouching(CRaceProgress *progress, CRacer *other)
 
 // FUNCTION: 0x00197680 RegisterNetworkSlam
 // A slam that another console reports (net callers at 0x102A86..): the two racers' cars go to SlamImpl.
-void __stdcall RegisterNetworkSlam(bool flag, CRacer *racer, CRaceProgress *other, float strength)
+void __stdcall RegisterNetworkSlam(bool shunt, CRacer *racer, CRaceProgress *other, float strength)
 {
     CONV_STACK(strength);
     SlamImpl(g_slotCars[other->racer->progress.slot].car, g_slotCars[racer->progress.slot].car,
-             strength, flag);
+             strength, shunt);
 }
 
 // FUNCTION: 0x001976d0 RegisterNetworkTradingPaint
@@ -600,7 +600,7 @@ void __stdcall HandleCrashStart(const CRaceResult *result, CRaceProgress *progre
         return;
     CAwardTracker *hit = &progress->lastHit;
     if (result == 0) {
-        hit->m_byRacer = false;
+        hit->m_hitWall = false;
         progress->lastHit.m_byTraffic = false;
         progress->lastHit.m_04 = 0;
         progress->lastHit.m_hitter = 0;
@@ -1077,7 +1077,7 @@ CScoreCombo *ScoreComboReset(CScoreCombo *combo)
     combo->m_slamBoosting = false;
     combo->m_revenge = false;
     combo->m_psycheOut = false;
-    combo->m_byRacer = false;
+    combo->m_hitWall = false;
     combo->m_hitter = 0;
     combo->m_doubleEnd = -1.0f;
     combo->m_doubleCount = 0;
@@ -1391,7 +1391,7 @@ void UpdateGrinding(CRaceProgress *p)
 // FUNCTION: 0x00197be0 ConfirmSlam
 // Two cars hit each other: registers the slam unless one of the racers was just hit by the other,
 // and flags it for the network.
-bool ConfirmSlam(CCarEntity *a, bool flag, CCarEntity *b, float strength)
+bool ConfirmSlam(CCarEntity *a, bool shunt, CCarEntity *b, float strength)
 {
     CRacer *racerB = b->m_racer;
     CRacer *racerA = a->m_racer;
@@ -1401,18 +1401,18 @@ bool ConfirmSlam(CCarEntity *a, bool flag, CCarEntity *b, float strength)
     CRacer *contactB = RecentContact(&racerB->progress);
     if (contactB == racerA || contactA == racerB)
         return false;
-    SlamImpl((CSlotCar *)a, (CSlotCar *)b, strength, flag);
+    SlamImpl((CSlotCar *)a, (CSlotCar *)b, strength, shunt);
     CRacer *ra = a->m_racer;
     if (ra->progress.kind == RACERKIND_NETWORK) {
         if (b->m_racer->progress.kind == RACERKIND_PLAYER) {
-            NetFlagSet_A(&g_netSession, ra->progress.slot, flag);
+            NetFlagSet_A(&g_netSession, ra->progress.slot, shunt);
             return true;
         }
     }
     if (ra->progress.kind == RACERKIND_PLAYER) {
         CRacer *rb = b->m_racer;
         if (rb->progress.kind == RACERKIND_NETWORK)
-            NetFlagSet_B(&g_netSession, rb->progress.slot, flag);
+            NetFlagSet_B(&g_netSession, rb->progress.slot, shunt);
     }
     return true;
 }
@@ -1535,9 +1535,9 @@ bool CRacerEndBlock::SwapStolenScores(bool force, CRacer *racer)
     return false;
 }
 
-// The racer's crash multiplier from BreakerKind's answer about the multiplier pickups: 4 half, 5 double, 6 four times, else
+// The racer's crash multiplier from MultiplierKind's answer about the multiplier pickups: 4 half, 5 double, 6 four times, else
 // none (the game expands this at three sites).
-static __forceinline void SetBreakerMode(CRacerEndBlock *e, int kind)
+static __forceinline void SetCrashMultiplier(CRacerEndBlock *e, int kind)
 {
     switch (kind) {
     default:
@@ -1555,8 +1555,8 @@ static __forceinline void SetBreakerMode(CRacerEndBlock *e, int kind)
     }
 }
 
-// BreakerKind with an empty partner (expanded in the single-racer path).
-static __forceinline int SoloBreakerKind(unsigned char a)
+// MultiplierKind with an empty partner (expanded in the single-racer path).
+static __forceinline int SoloMultiplierKind(unsigned char a)
 {
     if (a & 1)
         return 4;
@@ -1616,9 +1616,9 @@ void ProgressReplayHook(CRaceProgress *p)
         CRacer *partner = g_raceState.racers[slot == 0];
         CRacerEndBlock *o = &partner->progress.finalScore;
         if (o->finishReason != 0) {
-            SetBreakerMode(e, BreakerKind(&g_breakerState, e->crashPickups, o->crashPickups));
+            SetCrashMultiplier(e, MultiplierKind(&g_breakerState, e->crashPickups, o->crashPickups));
             e->crashTotal = BreakerScale(e->crashDamage, e->cashBonus, e->crashMultiplier);
-            SetBreakerMode(o, BreakerKind(&g_breakerState, o->crashPickups, e->crashPickups));
+            SetCrashMultiplier(o, MultiplierKind(&g_breakerState, o->crashPickups, e->crashPickups));
             o->crashTotal = BreakerScale(o->crashDamage, o->cashBonus, o->crashMultiplier);
             if (g_onlineStage)
                 goto done;
@@ -1628,7 +1628,7 @@ void ProgressReplayHook(CRaceProgress *p)
             e->crashTotal = 0;
         }
     } else {
-        SetBreakerMode(e, SoloBreakerKind(e->crashPickups));
+        SetCrashMultiplier(e, SoloMultiplierKind(e->crashPickups));
         e->crashTotal = ScaleInline(e->cashBonus, e->crashMultiplier, e->crashDamage);
         if (!g_onlineStage && (SESSION_MODE()->IsCooperative() || SESSION_MODE()->IsCrashBattle())) {
         swap:
@@ -1879,7 +1879,7 @@ bool TradingPaintImpl(CSlotCar *a, CSlotCar *b, SMeetArg m, SMeetFlag flag)
     int points = unit;
     // ONLY-MATCHING: the volatile store of kind and the volatile read of points.
     int kind;
-    *(MATCH_VOLATILE int *)&kind = COMBOSTEP_HEAD_ON;
+    *(MATCH_VOLATILE int *)&kind = COMBOSTEP_NUDGE;
     if (!head)
         kind = COMBOSTEP_TRADE_PAINT;
     int total = combo->m_racer->progress.boostBar.m_boosting
@@ -2094,7 +2094,7 @@ bool CB3Score::Prepare(int slot)
     MoveFrom().v = _mm_setzero_ps();
     MoveTo().v = _mm_setzero_ps();
     ClearLapTable(gateTimes);
-    lastHit.m_byRacer = false;
+    lastHit.m_hitWall = false;
     lastHit.m_byTraffic = false;
     lastHit.m_04 = 0;
     lastHit.m_hitter = 0;
@@ -2237,7 +2237,7 @@ void __stdcall HudSetAllStates(CB3HUDManager *hud);              // 0x00053620 (
 #define g_scoreNumPlayerCars IN_OBJECT(g_world, 0x123590, int *)  // 0x00731F90 local player cars
 #define g_scorePlayerCars IN_OBJECT(g_world, 0x59490, CVehicle (*)[])  // 0x00667E90 two of them
 #define g_burningLapLogic IN_OBJECT(g_game, 0x2d9ec, CB3StageLogic *)  // 0x004D4B8C the burning lap's rules, which alone pay for fast boosting
-extern int   g_scoreAirPoints[];                  // 0x003A4A00 points per level of fast boosting
+extern int   g_fastBoostPoints[];                  // 0x003A4A00 points per level of fast boosting
 
 // Tells a player's camera about something that happened (through a base reference, so the call stays virtual).
 #define NOTIFY_CAMERA(player, what, context) static_cast<CStateMachine &>(g_playerFlows[player]).Notify(what, context)
@@ -2897,7 +2897,7 @@ void DetectAndScoreCrashEscape(CRaceProgress *p)
 // below them get other calling conventions in the whole program.
 static __forceinline int ScoreBreakersLeft(int slot)
 {
-    return CrashBreakersLeft(slot, &g_breakerState);
+    return CrashBreakerVehiclesRemaining(slot, &g_breakerState);
 }
 static __forceinline void ScoreRetire(CRacer *racer, int how)
 {
@@ -3151,9 +3151,9 @@ void ScoreUpdate(CRaceProgress *progress)
     if (!fast) {
         if (!p->racer->progress.crashing && g_session && SessionMode() == &g_burningLapLogic &&
             p->fastBoost.active && p->fastBoost.level >= 0) {
-            int pts = g_scoreAirPoints[p->fastBoost.level];
+            int pts = g_fastBoostPoints[p->fastBoost.level];
             MvpScorePoints(p, pts);
-            pts = g_scoreAirPoints[p->fastBoost.level];
+            pts = g_fastBoostPoints[p->fastBoost.level];
             PostAir(&p->combo, 0x75, pts, false, p->fastBoost.level);
         }
         *(int *)&p->fastBoost.prevValue = *(int *)&p->fastBoost.value;

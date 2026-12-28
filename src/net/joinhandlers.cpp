@@ -61,16 +61,16 @@ extern int g_netClock;                  // 0x004A1D84
 // --- HandlePlayerResult (0xFDBA0) -------------------------------------------------------------
 // The results of a player arrive: a slot record for them, and the scores of the crash modes. Views of objects whose real
 // types are not recovered yet.
-struct SPeerMsg;
-struct SPeerRec;
-void PackPeer(SPeerMsg *m, const SPeerRec *r);              // 0x102B80 (m=EAX, r=ECX; src/net/networkplayer.cpp)
-void UnpackPeer(const SPeerMsg *m, SPeerRec *r);            // 0x102C00 (r=EAX, m=ECX; src/net/networkplayer.cpp)
+struct SResultMsg;
+struct SResultRec;
+void PackResult(SResultMsg *m, const SResultRec *r);              // 0x102B80 (m=EAX, r=ECX; src/net/networkplayer.cpp)
+void UnpackResult(const SResultMsg *m, SResultRec *r);            // 0x102C00 (r=EAX, m=ECX; src/net/networkplayer.cpp)
 
-struct SJoinData { int d[14]; };                            // 0x38 bytes copied into the slot at +0x14
-// The message itself (type 0xC): the results of the player who sent it (SPeerMsg).
-struct CNetMsgJoin : CNetMsgHeader
+struct SPlayerResultData { int d[14]; };                            // 0x38 bytes copied into the slot at +0x14
+// The message itself (type 0xC): the results of the player who sent it (SResultMsg).
+struct CNetMsgPlayerResult : CNetMsgHeader
 {
-    SJoinData data;             // +0x10
+    SPlayerResultData data;             // +0x10
 };
 
 #include "net/networkplayer.h"          // CB3NetworkPlayer: CNetPlayer with its virtual functions
@@ -100,7 +100,7 @@ static __forceinline void ModeMoveScore(int sub, int add)
 // The results of a player arrive (probably of one who has finished a crash event): gives the player a slot, copies the message into the
 // record of the player's racer, adds up the score with its multiplier and, in the online crash modes, tells the profile.
 // Mode() must be read anew at each use, and `n` just before m_numSlots is counted up.
-void HandlePlayerResult(CNetMsgJoin *msg, int unused, CNetSession *session)
+void HandlePlayerResult(CNetMsgPlayerResult *msg, int unused, CNetSession *session)
 {
     if (!g_onlineStage)
         return;
@@ -118,7 +118,7 @@ void HandlePlayerResult(CNetMsgJoin *msg, int unused, CNetSession *session)
     session->m_numSlots = n + 1;
     SNetSlot *ns = &session->m_slots[session->m_numSlots - 1];
     if (msg->flags & NETMSG_PENDING) {
-        *(SJoinData *)&ns->m_tag = msg->data;
+        *(SPlayerResultData *)&ns->m_tag = msg->data;
         msg->flags &= ~NETMSG_PENDING;
     }
     CNetPlayer *p = session->FindPlayer(id);
@@ -126,19 +126,19 @@ void HandlePlayerResult(CNetMsgJoin *msg, int unused, CNetSession *session)
     ns->id = id;
     ns->hasResult = 1;
     if (RACER()) {
-        UnpackPeer((const SPeerMsg *)&ns->m_tag, (SPeerRec *)&RACER()->progress);
+        UnpackResult((const SResultMsg *)&ns->m_tag, (SResultRec *)&RACER()->progress);
         RACER()->Retire(ns->finishReason);
         if (RACER()->progress.finalScore.SwapStolenScores(false, RACER())) {
             CRacerEndBlock *e = &RACER()->progress.finalScore;
             ns->scoreChange += e->crashTotal - g_localCrashScore;
             ModeMoveScore(e->crashTotal, g_localCrashScore);
         }
-        PackPeer((SPeerMsg *)&ns->m_tag, (const SPeerRec *)&RACER()->progress.finalScore);
+        PackResult((SResultMsg *)&ns->m_tag, (const SResultRec *)&RACER()->progress.finalScore);
     }
     if (ModeKind(Mode()) == 5 && Mode()->m_crashResultsSent) {
         if (g_localFinishState) {
             int v;
-            switch (BreakerKind(&g_breakerState, g_localCrashPickups, ns->crashPickups)) {
+            switch (MultiplierKind(&g_breakerState, g_localCrashPickups, ns->crashPickups)) {
             case 4:
                 v = -2;
                 break;
@@ -178,16 +178,16 @@ void HandlePlayerResult(CNetMsgJoin *msg, int unused, CNetSession *session)
 }
 
 // The message that starts an event (type 0xB): who started it, when it begins, and who has been told (payload at +0x10).
-struct CNetMsgPeers : CNetMsgHeader
+struct CNetMsgStartCountdown : CNetMsgHeader
 {
-    SPeerList list;             // +0x10
+    SStartCountdown list;             // +0x10
 };
 
 // FUNCTION: 0x000fde90
 // The start of an event is announced: remembers who started it and the time at which it begins, and passes the message on to
 // every player who is not in its list yet. When that time is already past, the menus go to the loading screen at once.
 // Ignored when an accepted start has begun, or comes from a player ranked before this one.
-void HandleStartCountdown(CNetMsgPeers *msg, int unused, CNetSession *session)
+void HandleStartCountdown(CNetMsgStartCountdown *msg, int unused, CNetSession *session)
 {
     // MATCH_VOLATILE: needed for the unfolded compare.
     if (session->m_startReceived && session->m_sessionClock >= *(const MATCH_VOLATILE float *)&session->m_startTime)
@@ -242,7 +242,7 @@ void HandleStartCountdown(CNetMsgPeers *msg, int unused, CNetSession *session)
             j++;
         } while (j < 8);
         if (!(p->m_startMsg.flags & NETMSG_PENDING)) {
-            SPeerList *dst = &p->m_peers;
+            SStartCountdown *dst = &p->m_peers;
             dst->id = list.id;
             dst->time = list.time;
             int *d = dst->ids;

@@ -16,7 +16,7 @@ void (*g_netTypeHook)(int);
 
 // Address-taken callbacks keep the standard convention.
 bool IsReliableMsgType(int type) { s_fp(); return type != s_sink[0]; }
-bool LeaveOnlineSession(int unused, CNetSession *session) { s_fp(); return (int)session != unused; }
+bool ConnectionDropped(int unused, CNetSession *session) { s_fp(); return (int)session != unused; }
 
 // 0x1B5E70: this=ESI, caller-pop.
 void CXNetLink::Reset()

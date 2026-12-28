@@ -173,7 +173,7 @@ int __cdecl CompareBoardRows(const void *pa, const void *pb)
 extern CFeTextRecord g_feBoardRecords[9][5];         // 0x0056C850 the results board records
 struct CFeIconXform; struct CFeStyledCell; struct CFeTextCell;      // cell callback argument types (cg1/fenode.h)
 void DrawFeCellFitA(const CVec2 *pos, const CVec2 *limit, unsigned short *buf, const CFeIconXform *xf, CFeStyledCell *cell);                          // 0x1C3A80
-void FeDrawCellTextA(CVec2 *out, int unused, CFeStyledCell *cell);                         // 0x1C4850
+void FeGetCellTextSizeA(CVec2 *out, int unused, CFeStyledCell *cell);                         // 0x1C4850
 
 // Copies the record template (0x50 bytes), member by member.
 static __forceinline void CopyRowRecord(CFeTextRecord &rec, const CFeTextRecord &t)
@@ -199,7 +199,7 @@ static __forceinline void FillBoardCell(int row, int col, int textId, const CVec
     g_feBoardRecords[row][col].m_colour.v = caption.v;
     g_feBoardCells[row][col].draw = (PTableCellCb)DrawFeCellFitA;
     g_feBoardCells[row][col].record = &g_feBoardRecords[row][col];
-    g_feBoardCells[row][col].measure = (PTableCellCb)FeDrawCellTextA;
+    g_feBoardCells[row][col].measure = (PTableCellCb)FeGetCellTextSizeA;
 }
 
 // FUNCTION: 0x0008b440 ?BoardRowText@@YAXXZ
@@ -311,7 +311,7 @@ void __stdcall BoardShow(CB3RoadRageResultsPage *screen)
         if (g_feBoardRecords[0][col].m_text) {
             g_feBoardCells[0][col].draw = (PTableCellCb)DrawFeCellFitA;
             g_feBoardCells[0][col].record = &g_feBoardRecords[0][col];
-            g_feBoardCells[0][col].measure = (PTableCellCb)FeDrawCellTextA;
+            g_feBoardCells[0][col].measure = (PTableCellCb)FeGetCellTextSizeA;
         }
     }
     // The points must be made twice from the same four values.
@@ -355,8 +355,8 @@ typedef char CheckSize_SBoardIconSlot[sizeof(SBoardIconSlot) == 0x50 ? 1 : -1];
 
 extern UTF16 g_feBoardTexts[9][5][35];             // 0x00467A28 (shared with 0x96FE0)
 extern SBoardIconSlot g_feBoardIconRows[8];           // 0x0056DB60 the icon-strip contexts
-extern int g_strikePipLayers[17];               // 0x004608F0 the HUD's icon textures
-#define g_strikePipTexture ((struct CTexture *)g_strikePipLayers[1])   // 0x004608F4 the icon texture
+extern int g_hudIconTextures[17];               // 0x004608F0 the HUD's icon textures
+#define g_strikePipTexture ((struct CTexture *)g_hudIconTextures[1])   // 0x004608F4 the icon texture
 void DrawFeCellFitB(const CVec2 *pos, const CVec2 *limit, unsigned short *buf, const CFeIconXform *xf, CFeStyledCell *cell);                          // 0x1C3750
 void __cdecl BoardIconStrip(const CVec2 *origin, const CVec2 *scale, int unused, const struct SBoardTint *tint,
                             const SBoardIconCtx *ctx);

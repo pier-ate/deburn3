@@ -32,8 +32,8 @@ void DrawFeCellFitA(const CVec2 *pos, const CVec2 *limit, unsigned short *buf, c
 // --- 0x89330 (LayoutRaceBoard, p493_fe) callees and tables ---
 // 0x1C3750 / 0x1C4750 / 0x1C4850 (callbacks; only their addresses are stored).
 void DrawFeCellFitB(const CVec2 *pos, const CVec2 *limit, unsigned short *buf, const CFeIconXform *xf, CFeStyledCell *cell) { g_a4Sink[11] = 4; }
-void FeDrawCellText(CVec2 *out, int unused, CFeStyledCell *cell) { g_a4Sink[12] = 5; }
-void FeDrawCellTextA(CVec2 *out, int unused, CFeStyledCell *cell) { g_a4Sink[13] = 6; }
+void FeGetCellTextSize(CVec2 *out, int unused, CFeStyledCell *cell) { g_a4Sink[12] = 5; }
+void FeGetCellTextSizeA(CVec2 *out, int unused, CFeStyledCell *cell) { g_a4Sink[13] = 6; }
 // 0x8A0E0 InitBoardLayout: no arguments, an aligned frame, calls out.
 void InitBoardLayout() { ASM_OPAQUE(); ALIGN_NEED(); CVec4 al; al.x = 1.0f; g_a4Esc[3] = &al; g_a4Sink[14] = 1; g_a4Clob(); }
 // 0xECB60 CB3TableComponent::PrepareRowBackgrounds: a=EAX, b=ECX, this and c,d,flag,e,f on the stack (ret 0x18).

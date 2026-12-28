@@ -195,7 +195,7 @@ picks up `cg1/audio/audiostream.cpp` (18 / 26, not mine), 63 / 87 in all. Nothin
 - **`include/vehicle/carentity.h`** (not owned): +0xB0 velocity (`CVec4`, sound3d.h's `CSlotCar`),
   +0x198 moving flag, wheel contact bools at +0x8D3/+0x993/+0xA53/+0xB13 (stride 0xC0).
 - **`include/core/maths.h`** (not owned): `ClampF` (SSE asm min/max) is now in
-  `include/audio/audiomath.h` and in `src/race/watchotherstate.cpp`; it belongs next to MinF/MaxF.
+  `include/audio/audiomath.h` and in `src/race/replaycamerastate.cpp`; it belongs next to MinF/MaxF.
 - **`include/core/loadqueue.h` vs `include/cg1/filedevice.h`**: two different `CFileDevice` classes
   (the compiler refuses both in one TU). `musicstream.h` redeclares `g_fileDevice` with the cg1 one.
 - **`audio/sound3d.h`**: `CSound3D` = `CVoice`, `CSound3DParams` = `CSoundParams`; unify once

@@ -128,7 +128,7 @@ static inline SCarPartModel *ModelOf(void *model) { return (SCarPartModel *)mode
 // A small mark on one side of the car: where the line from its rear corner to its front corner (the rest places of the bones
 // `lo` and `hi`) passes bone 3.
 // `r` and `d` must be vectors of the caller, the same ones for both ticks.
-static __forceinline void DrawSuspensionTick(CPhysicsDebug *dbg, int lo, int hi, const CVec4 *colour, CVec4 &r, CVec4 &d)
+static __forceinline void DrawSideMark(CPhysicsDebug *dbg, int lo, int hi, const CVec4 *colour, CVec4 &r, CVec4 &d)
 {
     void *m = dbg->m_model;
     CVec4 L;
@@ -218,8 +218,8 @@ void CPhysicsBody::DrawOverlay(CPhysicsDebug *dbg, const CMatrix *matrix)
         dbg->DrawRect(ModelOf(m)->boxMin.x, ModelOf(m)->boxMin.y, b.z, ModelOf(m)->boxMax.x, ModelOf(m)->boxMax.y, b.z, &green);
     }
 
-    DrawSuspensionTick(dbg, 1, 4, &red2, centre, dir);
-    DrawSuspensionTick(dbg, 2, 5, &red2, centre, dir);
+    DrawSideMark(dbg, 1, 4, &red2, centre, dir);
+    DrawSideMark(dbg, 2, 5, &red2, centre, dir);
 
     for (int i = 0; i < ((const SCarDefinition *)dbg->m_matrix)->model->numParts; i++) {
         for (int k = 0; k < 2; k++) {

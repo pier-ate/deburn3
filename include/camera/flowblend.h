@@ -19,8 +19,8 @@ public:
     bool       m_04;                    // +0x04
     CB3PlayerCameraManager *m_owner;    // +0x08
     float      m_time;                    // +0x0C
-    float      m_from;                  // +0x10 how long it lasts, seconds
-    float      m_to;                    // +0x14 its strength, 0 to 1
+    float      m_duration;                  // +0x10 how long it lasts, seconds
+    float      m_strength;                    // +0x14 its strength, 0 to 1
     int        m_mode;                  // +0x18 which waves it adds up, 0 to 3; 2 has no end
     int        m_clockKind;                    // +0x1C 0 = the frame time (slow motion too), 1 = real time
 };

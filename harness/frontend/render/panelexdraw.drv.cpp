@@ -1,6 +1,6 @@
 // Harness driver for src/frontend/render/panelexdraw.cpp (DrawFePanelEx 0xFAE00, a sprite draw callback: cdecl, address taken).
 // HARNESS-LINK: d3d8ltcg.lib xgraphicsltcg.lib xboxkrnl.lib /FORCE:UNRESOLVED
-#define OWN_g_feArrowTexture            // (b6x) config/inobject_keep.txt
+#define OWN_g_feSharedIconTextures            // (b6x) config/inobject_keep.txt
 #include "frontend/barsprites.h"
 #include "frontend/fetextures.h"
 #include "cg1/twod.h"
@@ -22,9 +22,9 @@ extern const CTexRect kPanelRect(CVec2(31.0f, 31.0f), CVec2(32.0f, 32.0f), kPane
 extern const CTexRect kFrameClosedUVs(kPanelCorner[0], CVec2(0.0f, 0.0f), kPanelCorner[0]);
 extern const float krPanelLine = krUnitScale * 1.9f;
 extern const float krPanelRim = krUnitScale;
-struct CTexture *g_feArrowTexture[32];
+struct CTexture *g_feSharedIconTextures[32];
 void *volatile g_keepSetPalette = (void *)&D3DDevice_SetPalette;
-void *volatile g_escPanelEx[] = { g_2dCorners, g_feArrowTexture };
+void *volatile g_escPanelEx[] = { g_2dCorners, g_feSharedIconTextures };
 
 CFeSpriteSetup g_spr[1];
 extern "C" __declspec(dllexport) void HarnessEntry(void *ctx)

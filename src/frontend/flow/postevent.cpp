@@ -109,7 +109,7 @@ void __stdcall FlowStepB(CB3PostEventState *self, bool a, signed char code)
 }
 
 // Starts the event again: through the task it belongs to if there is one, else by loading it anew.
-static __forceinline void FlowEndSequence()
+static __forceinline void FlowRestartEvent()
 {
     if (g_game.current) {
         CTask *task = g_game.current->owner;
@@ -146,7 +146,7 @@ void CB3PostEventState::OnMessage(int msg, int a, int b, int c)
                 }
                 // fall through
             case 7:
-                FlowEndSequence();
+                FlowRestartEvent();
                 break;
             case 3:
             case 4:
@@ -172,7 +172,7 @@ void CB3PostEventState::OnMessage(int msg, int a, int b, int c)
             case 8:
                 if (g_game.IsCrashMode() && !g_onlineStage) {
                     m_asking = true;
-                    FlowEndSequence();
+                    FlowRestartEvent();
                     return;
                 }
                 FlowStepA(this, b);

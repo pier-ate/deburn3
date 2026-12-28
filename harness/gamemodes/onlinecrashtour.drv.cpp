@@ -58,7 +58,7 @@ void CNetPlayer::ClearPendingMessages()          // this=ESI
 bool CLobbyIface::IsConnected() { g_fp(); return g_sink9 != 0; }
 bool CLobbyIface::IsGameOwner() { g_fp(); return g_sink9 == 3; }
 void CStateMachine::Notify(int a, int b) { g_sink9 = a + b; }
-void CModeCOnline::OnQuit() { g_fp(); g_sink9 = 3; }     // 0x29BF0
+void CModeCOnline::OnIntroFinished() { g_fp(); g_sink9 = 3; }     // 0x29BF0
 void CModeCOnline::Construct() { g_fp(); g_sink9 = 2; }        // 0x29B40 ResetState
 void CRaceClock::Update() { g_sink9 = 1 << (int)this; g_fp(); }
 int  g_rwXbRenderStateNumDirty;
@@ -77,7 +77,7 @@ extern "C" __declspec(dllexport) int HarnessEntry(CB3StageLogic *mode, int a, in
     mode->Prepare();
     mode->Update();
     mode->Release();
-    mode->OnQuit();
+    mode->OnIntroFinished();
     mode->OnGameOwnerChanged(a, b);
     mode->SetGameModeStatusMessageDelivered(a, b);
     mode->SetGameModeStatusMessageArrived(a, (unsigned char)b);
@@ -86,7 +86,7 @@ extern "C" __declspec(dllexport) int HarnessEntry(CB3StageLogic *mode, int a, in
     r += g_feFade.CloseScreen();
     return r;
 }
-void *volatile harness_escape[] = { &g_frameTimerMode, &g_raceClockHeld, &g_racePaused, &g_crashSceneActive };
+void *volatile harness_escape[] = { &g_frameTimerMode, &g_raceClockHeld, &g_waitsForTrack, &g_crashSceneActive };
 
 // ---- the driver of gamemodes_010.cpp until q2x (tools/filemerge.py) ----
 int g_sink;

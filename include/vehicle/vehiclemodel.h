@@ -65,7 +65,7 @@ public:
     virtual void Release();
     virtual void StopCrashing();
     virtual bool PrepareSound();                      // 0x18C3D0 (this=ECX): claims an AI engine voice and starts it
-    virtual void OnSetActive(bool restart);           // 0x18E6B0 (ret 4)
+    virtual void OnSetActive(bool active);           // 0x18E6B0 (ret 4)
 
     // 0x18D0E0 (the .bgv loader) is CB3RaceCar::Prepare (vehicle/modelbase.h): call it qualified through a cast.
 

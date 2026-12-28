@@ -40,7 +40,7 @@
   "?UpdateFrame@CB3LoadingBarComponent@@UAEXH@Z",
   "?Spawn@SFxFireSys@@QAEXPAUCVec4@@MM@Z",
   "?UpdateSmallMessage@@YGXPAVCB3HUDScore@@M@Z",
-  "?Update@CAmbientLoop@@QAEXXZ",
+  "?Update@CB3SoundCrashedTraffic@@QAEXXZ",
   "_f_00024750",
   "_f_00026ca0",
   "_f_00107940",

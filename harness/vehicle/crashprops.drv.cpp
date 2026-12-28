@@ -43,7 +43,7 @@ CVehicle *volatile g_vehicle;
 static CVec4 g_vecOut;
 static CCrashState g_stateOut;
 // esc339: re-escaped g_breakerRandScale (esc305 had un-escaped it as DIRECT-RW; escaped, harness --score all 0x10CD10 310 -> 309, nothing worse)
-void *volatile harness_escape[] = { &g_vecOut, &g_stateOut, g_netSessionStorage, &g_carMgr, &g_game, g_modeA, &g_session, &g_worldTime, &g_numFlowCars, &g_breakerRandScale };
+void *volatile harness_escape[] = { &g_vecOut, &g_stateOut, g_netSessionStorage, &g_carMgr, &g_game, g_modeA, &g_session, &g_worldTime, &g_numCrashedTraffic, &g_breakerRandScale };
 
 // The CVec4 temporaries live in their own helper so HarnessEntry stays unaligned (R7d / e43).
 static __declspec(noinline) void VecCalls(CCrashProp *p, CCrashRecords *recs, int idx)
@@ -67,7 +67,7 @@ extern "C" __declspec(dllexport) void HarnessEntry(CCrashProp *p, CCrashRecords 
     StartCrashOfRaceCar(recs, g_car, idx, g_zeroB, g_zeroA);
     g_netSession.SendExplodedTraffic(b);
     StopRaceCarCrashing(idx, recs);
-    SetPartTarget(g_target, g_vehicle);
+    IgniteVehicle(g_target, g_vehicle);
     HandleCrashingVehicleWorldCollision((CRecordTable *)&g_netSessionStorage[0], g_vehicle);
 }
 
@@ -123,7 +123,7 @@ extern float g_flowTune[];     // 0x0041A4B0
 #define g_trafficCarIds IN_OBJECT(g_world, 0x39170, CgsID (*)[64])  // 0x00647B70
 void *volatile harness_escape_p313[] = { g_trafficCarIds };
 static CPoolCar *volatile g_flowCar;
-static CFlowMark *volatile g_flowMark;
+static SCrashedTrafficMark *volatile g_flowMark;
 static CRandom *volatile g_flowRng;
 static volatile float g_flowDt;
 extern "C" __declspec(dllexport) void HarnessEntry6()

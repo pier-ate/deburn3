@@ -141,11 +141,11 @@ extern CCarSlots     g_carSlots;        // 0x00464018
 #define g_onlineSetup IN_OBJECT(g_game, 0x2d7c8, CStageBase *)  // 0x004D4968 online
 extern const char *g_gameDataFile;      // 0x003EAF30 "Gamedata.bgd"
 
-CStageBase  *SetupTeamCrash(CEventRequest *request);    // 0x5FB20 (request=EAX)
+CStageBase  *SetupCrashParty(CEventRequest *request);    // 0x5FB20 (request=EAX)
 CStageBase  *SetupOnlineRace(CEventRequest *request);   // 0x5FD30 (request=EAX)
 
-bool         IsTeamEvent();                             // 0x5EB90
+bool         IsCrashEventRequested();                             // 0x5EB90
 SEventEntry *FindEvent(const SEventKey *key);           // 0x5EBE0 (key=ESI)
-CStageBase  *SetupTracker(CEventRequest *request);      // 0x5FF80 (request=EDX)
+CStageBase  *SetupCarViewer(CEventRequest *request);      // 0x5FF80 (request=EDX)
 
 #endif

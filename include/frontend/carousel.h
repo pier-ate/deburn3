@@ -1,4 +1,4 @@
-// CB3CarouselComponent: the row of cars that turns when the player picks another one (g_widgetMgr+0x61C0, size 0x268).
+// CB3CarouselComponent: the upright list of car names that turns when the player picks another one (g_widgetMgr+0x61C0, size 0x268).
 #ifndef FRONTEND_CAROUSEL_H
 #define FRONTEND_CAROUSEL_H
 

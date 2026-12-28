@@ -60,9 +60,9 @@ void CGlowPool::Add(const RwV3d &pos, const CVec4 &dir, float range, float size,
         s->range = range;
         s->halfSize = size * 0.5f;
         s->pushDistance = m14;
-        s->dir.x = d.x;
-        s->dir.y = d.y;
-        s->dir.z = d.z;
+        s->colour.x = d.x;
+        s->colour.y = d.y;
+        s->colour.z = d.z;
         s->m_2C = 0;
         count++;
     }
@@ -113,9 +113,9 @@ void DrawGlowPool(CGlowPool *pool, C2DTexture *tex)
         float ratio = (t.z - view->nearPlane) / (s->range - view->nearPlane);
         d = d * s->pushDistance;
         unsigned int col = (unsigned int)((1.0f - ratio) * 255.0f);
-        col = (col << 8) | ((int)s->dir.x & 0xff);
-        col = (col << 8) | ((int)s->dir.y & 0xff);
-        col = (col << 8) | ((int)s->dir.z & 0xff);
+        col = (col << 8) | ((int)s->colour.x & 0xff);
+        col = (col << 8) | ((int)s->colour.y & 0xff);
+        col = (col << 8) | ((int)s->colour.z & 0xff);
         q[0].colour = col;
         q[1].colour = col;
         q[2].colour = col;

@@ -29,8 +29,7 @@ inline float UnplacedConstants545(float r) { return r * krTickRange + r * krLink
 
 // FUNCTION: 0x001be780
 // Roster order: first those who asked to be our friend or are only in the roster, then friends online, friends offline,
-// those we asked, and muted players last; ties (those online first) by name. The locals' names mislead: Online = muted,
-// Invited = asked us, Blocked = asked by us, InGame = only in the roster.
+// those we asked, and muted players last; ties (those online first) by name. Temporary = only in the roster.
 int BuddyCompareEntries(BuddyApiRefT *ref, void *user, const char *a, const char *b)
 {
     const char *a_0 = a;
@@ -42,36 +41,36 @@ int BuddyCompareEntries(BuddyApiRefT *ref, void *user, const char *a, const char
         return -1;
     if (eb == NULL)
         return 1;
-    bool aOnline = BuddyRosterIsMuted(ea) == 1;
+    bool aMuted = BuddyRosterIsMuted(ea) == 1;
     bool aOffline = BuddyRosterState(ea) == 0;
-    bool aInvited = BuddyRosterAskedUs(ea) == 1;
-    bool aBlocked = BuddyRosterIsAsked(ea) == 1;
-    bool aInGame = BuddyRosterIsTemp(ea) == 1;
-    bool bOnline = BuddyRosterIsMuted(eb) == 1;
+    bool aAskedUs = BuddyRosterAskedUs(ea) == 1;
+    bool aAsked = BuddyRosterIsAsked(ea) == 1;
+    bool aTemporary = BuddyRosterIsTemp(ea) == 1;
+    bool bMuted = BuddyRosterIsMuted(eb) == 1;
     bool bOffline = BuddyRosterState(eb) == 0;
-    bool bInvited = BuddyRosterAskedUs(eb) == 1;
-    bool bBlocked = BuddyRosterIsAsked(eb) == 1;
-    bool bInGame = BuddyRosterIsTemp(eb) == 1;
+    bool bAskedUs = BuddyRosterAskedUs(eb) == 1;
+    bool bAsked = BuddyRosterIsAsked(eb) == 1;
+    bool bTemporary = BuddyRosterIsTemp(eb) == 1;
     int rankA;
-    if (aOnline)
+    if (aMuted)
         rankA = 1;
-    else if (aInvited || aInGame)
+    else if (aAskedUs || aTemporary)
         rankA = 5;
-    else if (aBlocked)
+    else if (aAsked)
         rankA = 2;
     else
         rankA = aOffline ? 3 : 4;
     int rankB;
-    if (bOnline)
+    if (bMuted)
         rankB = 1;
-    else if (bInvited || bInGame)
+    else if (bAskedUs || bTemporary)
         rankB = 5;
-    else if (bBlocked)
+    else if (bAsked)
         rankB = 2;
     else
         rankB = bOffline ? 3 : 4;
     if (rankA == rankB) {
-        if (!aOnline) {
+        if (!aMuted) {
             if (!aOffline) {
                 if (bOffline)
                     return -1;

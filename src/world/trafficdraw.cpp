@@ -90,8 +90,8 @@ extern SVec4Init g_axisYData;  // 0x00417600 (0, 1, 0, 0)
 extern CB3EffectsManager g_effectsManager;                                   // 0x005A9A00
 extern SVec4Init g_glowVecsData[];  // 0x00417620 (glow colours red / amber / green, then origin offsets (0,0.5,0) (0,-0.5,0))
 #define g_glowVecs ((CVec4 *)g_glowVecsData)
-void SetupModelBlur(SModelBlurLights *s);                // 0x31690
-void ResetBlurDeviceState();                             // 0x31800
+void BeginVehicleRendering(SModelBlurLights *s);                // 0x31690
+void EndVehicleRendering();                             // 0x31800
 void __stdcall DrawModelAtLod(SModelDrawState *state, CMatrix *placement, void *block, int lod);   // 0x303D0
 
 // A drawn traffic car: sorted by distance (CompareByFloat4), then by model (CompareByKeyByte9).
@@ -307,7 +307,7 @@ int CompareByKeyDword12(const void *a, const void *b)
 // 1. which stream blocks show;
 // 2. the traffic drivers near the view's racer: distance (unless the "very important" bit 4 of +0x174 is set), level of detail,
 //    block, frustum, and not when the camera is inside the car (+0x17A bit 1);
-// 3. the flow cars (g_flowCars: cars with a physics body, which a traffic car becomes once it has been hit);
+// 3. the flow cars (g_crashedTraffic: cars with a physics body, which a traffic car becomes once it has been hit);
 // 4. sorted by distance and limited to 8 important ones, 32 cars and 32 flow cars, then lit and drawn with turned wheels;
 // 5. the car lights, and the glows of the traffic lights.
 // This form is fragile: the shared counter, the shared vectors and the statement order must stay.
@@ -417,8 +417,8 @@ void __stdcall RenderTraffic(CB3TrafficSystem *traffic, int view)
     }
 
     int i;                                      // one counter for this loop, the near-list model loop and the two effect loops
-    for (i = 0; i < g_numFlowCars; i++) {
-        CPoolCar *car = (CPoolCar *)g_flowCars[i];
+    for (i = 0; i < g_numCrashedTraffic; i++) {
+        CPoolCar *car = (CPoolCar *)g_crashedTraffic[i];
         float dsq;
         float d2 = DistSq4(((CCarFieldsAfter<CCarVtbl> *)car)->m_matrix->row[3], eye, dsq);
         if (d2 > krCarRangeSq)
@@ -479,7 +479,7 @@ void __stdcall RenderTraffic(CB3TrafficSystem *traffic, int view)
         } while (f < nf);
     }
 
-    SetupModelBlur((SModelBlurLights *)&g_modelBlurState);
+    BeginVehicleRendering((SModelBlurLights *)&g_modelBlurState);
     char *block = traffic->m_drawPose;
     memset(block, 0, 0x410 * 4);
     for (i = n - 1; i >= 0; i--) {
@@ -523,7 +523,7 @@ void __stdcall RenderTraffic(CB3TrafficSystem *traffic, int view)
     }
     for (int i = nf - 1; i >= 0; i--)
         DrawModelAtLod(&g_modelBlurState, &flowCars[i]->m_ownDef.m, &flowCars[i]->m_ownDamage, flowLods[i]);
-    ResetBlurDeviceState();
+    EndVehicleRendering();
 
     for (i = 0; i < n; i++) {
         SCarDefinition *car = DRIVER_DEF(cars[i]);

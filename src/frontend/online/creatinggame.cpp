@@ -198,13 +198,13 @@ void CB3OnlineGameCreatePage::Update()
         case LOBBYREQ_FAILED:
             lobby->m_failed = false;
             lobby->m_busy = false;
-            lobby->m_aborted = true;
-            ShowLobbyError(lobby->m_resultCount);
+            lobby->m_requestDone = true;
+            ShowLobbyError(lobby->m_lastError);
             return;
         case LOBBYREQ_DONE: {
             // Joins the game just made.
             SLobbyRequest request;
-            request.slot = -1;
+            request.gameId = -1;
             request.a = g_onlineCarId;
             request.b = g_onlineCarIdHi;
             request.c = 0;
@@ -226,8 +226,8 @@ void CB3OnlineGameCreatePage::Update()
         case LOBBYREQ_FAILED:
             lobby->m_failed = false;
             lobby->m_busy = false;
-            lobby->m_aborted = true;
-            ShowLobbyError(lobby->m_resultCount);
+            lobby->m_requestDone = true;
+            ShowLobbyError(lobby->m_lastError);
             return;
         case LOBBYREQ_DONE:
             if (g_netSession.IsOnlineFlag5() && g_netSession.FindFreeSlot() > -1) {

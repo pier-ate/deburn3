@@ -37,10 +37,10 @@ inline float UnplacedConstants276(float r) { return r * krPopupWidth; }
 static __forceinline void FailLobbyRequest(int &state, CLobbyClient *lobby)
 {
     state = 2;
-    int code = lobby->m_resultCount;
+    int code = lobby->m_lastError;
     lobby->m_failed = false;
     lobby->m_busy = false;
-    lobby->m_aborted = true;
+    lobby->m_requestDone = true;
     ShowLobbyError(code);
 }
 

@@ -13,9 +13,9 @@
 #include "common/conv.h"
 int CLobbyClient::GetHostPlayerId() { ASM_OPAQUE(); return 3; }
 
-void HandleModeStamp(int unused, CNetMsgHeader *msg, CNetSession *session);
+void HandleModeValueDelivered(int unused, CNetMsgHeader *msg, CNetSession *session);
 void HandleModeValue(CNetMsgHeader *msg, int unused, CNetSession *session);
-bool LeaveOnlineSession(int unused, CNetSession *session);
+bool ConnectionDropped(int unused, CNetSession *session);
 void __cdecl VoipShutdown(void *p);
 int LobbyEventTextId(int kind);
 int LobbyErrorTextId(int code);
@@ -34,9 +34,9 @@ bool (*volatile g_rel)(int) = IsReliableMsgType;
 void CNetPlayer::ClearPendingMessages() { g_fp(); g_sink = id; g_fp(); g_sink += id; }   // this=ESI
 void CNetSession::ClearSeenMessages() { g_sink = (int)this; g_fp(); }                 // this=EAX
  // Handlers are registered as callbacks (cdecl, stack arguments); address taken.
-void (*volatile g_hStamp)(int, CNetMsgHeader *, CNetSession *) = HandleModeStamp;
+void (*volatile g_hStamp)(int, CNetMsgHeader *, CNetSession *) = HandleModeValueDelivered;
 void (*volatile g_hValue)(CNetMsgHeader *, int, CNetSession *) = HandleModeValue;
-bool (*volatile g_hLeave)(int, CNetSession *) = LeaveOnlineSession;
+bool (*volatile g_hLeave)(int, CNetSession *) = ConnectionDropped;
 
 // The mode object behind g_session+0x1B8: slots 49 and 50 are callee-pop (ret 8).
 struct CFakeMode

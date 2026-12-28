@@ -104,7 +104,7 @@ enum
 {
     TEXT_UNIT_METRES = 0x7C4,
     TEXT_UNIT_FEET   = 0x7C5,
-    TEXT_UNIT_7C6    = 0x7C6,           // "s", the seconds of a time in the air
+    TEXT_UNIT_SECONDS    = 0x7C6,           // "s", the seconds of a time in the air
 };
 
 // FUNCTION: 0x0017a720
@@ -135,7 +135,7 @@ void GetScoreMessageText(const CScoreMessage *msg, UTF16 *dst)
         UTF16 wbuf[16];
         sprintf(buf, "%.1f", msg->amount);
         Utf8ToUnicode(buf, wbuf, 16);
-        const UTF16 *unit = g_textBank->strings[TEXT_UNIT_7C6];
+        const UTF16 *unit = g_textBank->strings[TEXT_UNIT_SECONDS];
         FormatStrUnit(wbuf, dst, text, &unit);
     } else if (flags & SCOREMSG_COUNT) {
         if (flags & SCOREMSG_DEGREES) {
@@ -225,7 +225,7 @@ void ResetCrashCombo(SFxObj *o)
     o->m_airRecord = 0;
     o->m_active = false;
     o->m_takenDown = 0;
-    o->m_takedownResult = false;
+    o->m_hitWall = false;
     o->m_slideTestTime = 0.0f;
     o->m_otherModel = 0;
     o->m_startPos.v = _mm_setzero_ps();
@@ -346,7 +346,7 @@ void FxBeginResult(const CRaceResult *result, void *effect)
     o->m_lastPos = o->m_car->m_matrix->row[3];
     o->m_slideStart = o->m_car->m_matrix->row[3];
     o->m_slideOrientation = 1;
-    o->m_takedownResult = false;
+    o->m_hitWall = false;
     o->m_otherModel = 0;
     if (o->m_car->m_usedRamp) {
         CFxRecord *r = FxNewRecord(fx);
@@ -360,7 +360,7 @@ void FxBeginResult(const CRaceResult *result, void *effect)
     if (result) {
         const char *res = (const char *)result;
         if (res[0]) {
-            o->m_takedownResult = true;
+            o->m_hitWall = true;
             CFxRecord *r = FxNewRecord(fx);
             r->a = 0;
             r->b = 0;
@@ -387,8 +387,8 @@ void UpdateComboCollidingPairs(void *effect)
     fx->m_slotKind4 = 0;
     fx->m_slotRacers = 0;
     int slot = owner->m_slot;
-    for (int i = 0; i < g_numFlowCars; i++) {
-        SFxCar *c = (SFxCar *)g_flowCars[i];
+    for (int i = 0; i < g_numCrashedTraffic; i++) {
+        SFxCar *c = (SFxCar *)g_crashedTraffic[i];
         if (c != 0 && c->m_slot == slot) {
             fx->m_slotAll++;
             switch (c->m_trafficKind) {
@@ -917,7 +917,7 @@ void CalculateCrashDescription(char *fx)
         } else if (second == 2) {
             ev = first == 0 ? (half ? 0xF : 0xE) : 0x10;
         }
-    } else if (o->m_takedownResult)
+    } else if (o->m_hitWall)
         ev = 1;
     else if (o->m_itemCount > 0) {
         SFxCar *hit = o->m_items[0];

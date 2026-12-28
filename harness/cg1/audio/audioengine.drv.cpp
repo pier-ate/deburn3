@@ -325,7 +325,7 @@ extern "C" __declspec(dllexport) int HarnessEntry(int which, int a, int b, float
     case 6: g_levels.SetLevel(a, f); return 0;
     case 7: return g_table.Layout(a, b);
     case 8: return g_voices.CountKind1();
-    case 9: return HexDigitValue(c, out);
+    case 9: return Base36DigitValue(c, out);
     case 10: g_voice.Stop(); return 0;
     case 11: return g_slots.Layout(a);
     case 12: g_lset.Release(); return 0;
@@ -361,7 +361,7 @@ extern "C" __declspec(dllexport) int HarnessEntry(int which, int a, int b, float
     case 31: return g_mstream.Read(out, a);
     case 32: { CSoundParams sp; sp.m_looped = c != 0; sp.m_volume = f; sp.m_sound = (CSound *)out; return (int)PlayVoice(&sp, &g_player); }
     case 55: ((CSoundMgr *)g_mgr)->InitEngine((const SSoundConfig *)out); return 0;   // 0x135123 (this=ESI, config pushed)
-    case 57: return (int)g_player.PlayLooped((const CSoundParams *)out);   // 0x137799 (this=EAX, params pushed)
+    case 57: return (int)g_player.PlayOnStream((const CSoundParams *)out);   // 0x137799 (this=EAX, params pushed)
     case 40: g_voice3.SetMixLevels(f, f + 1.0f, f + 2.0f, f + 3.0f, f + 4.0f, f + 5.0f, c); return 0;
     case 56: g_lref.Update((const CVec3f *)out, f); return 0;   // 0x13FCC7 (this=ESI, pos=EAX, time pushed)
     case 41: g_lref.SetAt((const CVec3f *)out); return 0;      // 0x13FCAF (up=EAX, this=ECX)

@@ -22,7 +22,7 @@ const float krFullShare       = 1.0f;
 const float krFullSteer       = 1.0f;
 const float kAISteerRateUp    = 2.4f;                                   // 0x003A2AAC (the game reads the equal 0x003895AC)
 const float kAISteerRateBack  = 8.1f;                                   // 0x003A2AB0
-const float krBoostSpeedShare = 1.45f;                                  // 0x003A2AB4
+const float krDriftSpeedShare = 1.45f;                                  // 0x003A2AB4
 const float krSteerSteps      = 8.0f;
 const float krFullSpeed       = 1.0f;
 
@@ -130,7 +130,7 @@ static inline float BoostMissing(const CBoostBar *bar)
 // 0x00171E30 CB3AIDriver::CalculateSteerAngle (called from Update 0x171A10). Sets m_steerAngle from
 // the angle between the wanted direction (+0x7B0) and the car's heading.
 // - Near a player and slow (car +0x1550 set and below +0x13AC mph), or in a powerslide (m_powerslide 1/2): the heading is the
-//   velocity (+ the forward row unless m_cornerStage == 1); the angle (radians) / m_steerDist against the yaw rate +0xD4 gives a
+//   velocity (+ the forward row unless m_cornerStage == 1); the angle (radians) / m_steerTime against the yaw rate +0xD4 gives a
 //   counter-steer m_steerAngle = (angle - yawRate) * speed^2 * k, clamped to +-90, with m_yawRateError = yawRate - angle
 //   and m_lastSteerAngle = 0.
 // - Otherwise: the heading is velocity * (1 - t) + forward * t (t = g_aiTuning "How much carAt affects
@@ -293,7 +293,7 @@ void CB3AIDriver::Update()
         }
     }
     CopyDriverDir(this);
-    m_steerDist = ((CAIPlanner *)this)->m_steerDist;
+    m_steerDist = ((CAIPlanner *)this)->m_steerTime;
     m_wantedDir.Normalise();
     CalculateSteerAngle();
     CheckForDrift();
@@ -730,7 +730,7 @@ float CB3AIDriver::SpeedForSteering(float speed)
     float v = g_aiTuning.m_minSpeedMps + want;
     float r;
     if (((const CAIPlanner *)this)->m_takeDrifting) {
-        v *= krBoostSpeedShare;
+        v *= krDriftSpeedShare;
         r = MinF(v, speed);
     } else
         r = MinF(v, speed);

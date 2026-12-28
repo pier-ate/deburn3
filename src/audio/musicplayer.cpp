@@ -821,7 +821,7 @@ void CMusicPlayerImpl::PlayIdent()
         params.m_looped = false;
         params.m_priority = 0xD;
         params.m_ignoreVolumeOption = true;
-        CVoice *voice = g_soundMgr.m_player.PlayLooped(&params);
+        CVoice *voice = g_soundMgr.m_player.PlayOnStream(&params);
         m_handle = (CSoundHandle *)voice;
         if (voice) {
             m_flags618 |= 4;
@@ -886,8 +886,8 @@ bool CMusicPlayerImpl::UnloadIdentBank()
 }
 
 // Must be plain floats, not elements of g_sfxScaleDefaults in front of them.
-extern float g_musicCueVolume;              // 0x003EC95C, defined at the end of the file
-extern float g_musicCueVolumeSurround;      // 0x003EC960
+extern float g_djStreamVolume;              // 0x003EC95C, defined at the end of the file
+extern float g_djStreamVolumeSurround;      // 0x003EC960
 
 // FUNCTION: 0x001544c0 ?UpdateMenuMusic@CMusicPlayerImpl@@QAEXXZ
 // The menus' part of CMusicPlayer::Update (modes 1 and 2). First the DJ: when the world map shows an event (m_djMenuMode 3) or
@@ -942,7 +942,7 @@ void CMusicPlayerImpl::UpdateMenuMusic()
                             m_flags618 |= 2;
                             m_streamObj2->SetMixVolumes(krMusicMixFront, krMusicMixRear, krMusicMixCentre, krMusicMixSub);
                             m_streamObj2->Resume();
-                            m_streamObj2->m_volume = g_musicCueVolume * m_djVolume;
+                            m_streamObj2->m_volume = g_djStreamVolume * m_djVolume;
                             m_streamObj2->m_group = 14;
                             m_djDone = true;
                         }
@@ -1054,7 +1054,7 @@ void CMusicPlayerImpl::UpdatePreRaceMusic()
         m_streamObj2->SetMixVolumes(krMusicMixFront, krMusicMixRear, krMusicMixCentre, krMusicMixSub);
         m_streamObj2->Resume();
         m_streamObj2->m_group = 14;
-        m_streamObj2->m_volume = m_djVolume * g_musicCueVolumeSurround;
+        m_streamObj2->m_volume = m_djVolume * g_djStreamVolumeSurround;
         m_flags618 |= 2;
         m_state = 8;
     case 8 :
@@ -1073,7 +1073,7 @@ void CMusicPlayerImpl::UpdatePreRaceMusic()
 }
 
 #define g_frameTime IN_OBJECT(g_world, 0x1c, float *)  // 0x0060EA1C
-#define g_hudHidden IN_OBJECT(g_world, 0x12d0ca, bool *)  // 0x0073BACA (first racer's byte; records are 0x27E0 apart)
+#define g_player1Crashing IN_OBJECT(g_world, 0x12d0ca, bool *)  // 0x0073BACA (first racer's byte; records are 0x27E0 apart)
 
 // The two states of the first player's flow (g_playerFlows[0].m_current, 0x004CFB24) during which the DJ stays quiet and
 // the song goes on: "S_PCREPLAY__" and "S_PCOUTRO___" (their ids are the names packed in base 40).
@@ -1114,7 +1114,7 @@ void CMusicPlayerImpl::UpdateRaceMusic()
         quiet = true;
     if (!quiet) {
         for (int i = 0; i < g_numLocalRacers; i++)
-            all = all && *((const char *)&g_hudHidden + i * 0x27E0);
+            all = all && *((const char *)&g_player1Crashing + i * 0x27E0);
         bool shutdown = all;
         if (shutdown) {                 // every local player is crashing: silence, begin again at 9 later
             ReleaseHandle();
@@ -1213,7 +1213,7 @@ void CMusicPlayerImpl::UpdateRaceMusic()
         m_streamObj2->SetMixVolumes(krMusicMixFront, krMusicMixRear, krMusicMixCentre, krMusicMixSub);
         m_streamObj2->Resume();
         if (g_soundMgr.m_surround)
-            m_streamObj2->m_volume = m_djVolume * g_musicCueVolumeSurround;     // 0x3EC960
+            m_streamObj2->m_volume = m_djVolume * g_djStreamVolumeSurround;     // 0x3EC960
         else
             m_streamObj2->m_volume = m_djVolume * g_sfxScaleDefaults[8];
         m_streamObj2->m_group = 14;
@@ -1281,7 +1281,7 @@ void __stdcall BuildTrackBankPath(CgsID track, char *path)
 // Builds the path of the DJ's bank about a track, "tracks\<id[0..1]>\<id[3..4]>_<id[6]>1\<lang><djrace>.xwb", and returns
 // which of its pieces to choose from (from b to a - 1): 0 to 0x15 about the track; for a crash event (kind) 0x16 to 0x1D in
 // the menus (flag) and 0x1E to 0x25 before the event.
-void __stdcall LoadTrackBank(int *b, int *a, CgsID track, char *path, bool kind, bool flag)
+void __stdcall GetDjTrackBankPath(int *b, int *a, CgsID track, char *path, bool kind, bool flag)
 {
     char idstr[CGSID_MAX_CHARS + 1];
     char buf[0x20];
@@ -1439,7 +1439,7 @@ void CMusicPlayerImpl::PickRaceDjBank(char *path, int *b, int *a)
         *a = 0;
         return;
     }
-    LoadTrackBank(b, a, *(CgsID *)&g_raceState.trackIdLo, path, 0, 0);
+    GetDjTrackBankPath(b, a, *(CgsID *)&g_raceState.trackIdLo, path, 0, 0);
 }
 
 // FUNCTION: 0x00155590
@@ -1448,7 +1448,7 @@ void CMusicPlayerImpl::PickIntroDjBank(char *MATCH_VOLATILE path, int *b, int *a
     CONV_STACK_THIS();
     CgsID track = *(CgsID *)&g_raceState.trackIdLo;
     if (g_game.IsCrashMode()) {
-        LoadTrackBank(b, a, track, path, 1, 0);
+        GetDjTrackBankPath(b, a, track, path, 1, 0);
         return;
     }
     if (g_soundRandom.Int() & 1) {
@@ -1457,7 +1457,7 @@ void CMusicPlayerImpl::PickIntroDjBank(char *MATCH_VOLATILE path, int *b, int *a
         *a = 0;
         return;
     }
-    LoadTrackBank(b, a, track, path, 0, 0);
+    GetDjTrackBankPath(b, a, track, path, 0, 0);
 }
 
 // FUNCTION: 0x00155630
@@ -1472,10 +1472,10 @@ void CMusicPlayerImpl::PickTrackBank(char *path, int *b, int *a)
             *a = 0;
             return;
         }
-        LoadTrackBank(b, a, track, path, 0, 1);
+        GetDjTrackBankPath(b, a, track, path, 0, 1);
         return;
     }
-    LoadTrackBank(b, a, track, path, 1, 1);
+    GetDjTrackBankPath(b, a, track, path, 1, 1);
 }
 void ShuffleBytes(unsigned count, unsigned char *bytes);
 extern float g_breakerRandScale;                // 0x0054F46C
@@ -1600,8 +1600,8 @@ float g_identVolumeScale = 0.85f;                               // 0x003EC92C
 float g_menuMusicFadeScale = 0.455f;                              // 0x003EC930
 float g_sfxScaleD = 0.6f;                                // 0x003EC934
 float g_sfxScaleDefaults[9] = { 1.0f, 1.0f, 0.65f, 0.65f, 0.4f, 0.5f, 0.7f, 0.8f, 1.0f }; // 0x003EC938
-float g_musicCueVolume = 0.75f;                          // 0x003EC95C
-float g_musicCueVolumeSurround = 0.75f;                  // 0x003EC960
+float g_djStreamVolume = 0.75f;                          // 0x003EC95C
+float g_djStreamVolumeSurround = 0.75f;                  // 0x003EC960
 const char *g_musicRadioCfg = "../export/ValueDB/Sound/Radio.cfg"; // 0x003EC964 (nothing reads these three)
 const char *g_musicRadioGroup = "Sound/Radio";           // 0x003EC968
 float g_audio3EC96C = 2.0f;                              // 0x003EC96C

@@ -94,11 +94,11 @@ void *volatile harness_escape_race[] = {&g_raceState};
 // 0x135900 (slot 1 of 0x3AD15C): called through the vtable.
 void CVehicleAudioAI::Update(int a) { g_coreSink = a; g_coreFp(); }
 int g_sink;
-#define g_noFrontEndReturn IN_OBJECT(g_world, 0x144333, bool *)  // 0x00752D33
+#define g_replayPlaying IN_OBJECT(g_world, 0x144333, bool *)  // 0x00752D33
 extern float g_aiBoostOutVolume;
 float g_boostBarSizes[4];
 void *volatile harness_escape_47A020[] = {&g_aiBoostOutVolume, g_boostBarSizes};
-void *volatile harness_escape_752D33 = &g_noFrontEndReturn;
+void *volatile harness_escape_752D33 = &g_replayPlaying;
 
 // Globals read by CEngineLayers::Update (0x13DCA0): the slot table and two layer scales.
 extern float g_layerScaleB;  extern float g_layerScaleA;
@@ -106,15 +106,15 @@ extern float g_layerScaleB;  extern float g_layerScaleA;
 void *volatile harness_escape_layers[] = {&g_slotCars, &g_layerScaleA, &g_layerScaleB, &g_worldTime};
 
 // 0x136610 / 0x13DE10 globals: wheel-sound tuning (0x3EC074/78), sound ids (0x39BBF8), debug record (0x479DA0).
-extern float g_engineStepRight;  extern float g_engineStepForward;
-extern const CgsID g_engineSoundIds[];
-extern CEngineSoundDebug g_engineSoundDebug;
+extern float g_roadNoiseStepRight;  extern float g_roadNoiseStepForward;
+extern const CgsID g_roadNoiseSoundIds[];
+extern CRoadNoiseDebug g_roadNoiseDebug;
 extern float g_slipRateLo;  extern float g_slipRateHi;  extern float g_humanLayerScale;
 extern float g_wheelSlipScale[];
 extern float g_layerPitchBase[];
 extern float g_slipPositiveScale;  extern float g_slipLimitLo;  extern float g_slipLimitHi;
 void *volatile harness_escape_layertune[] = {&g_slipRateLo, &g_slipRateHi, &g_humanLayerScale, g_wheelSlipScale, g_layerPitchBase, &g_slipPositiveScale, &g_slipLimitHi, &g_slipLimitLo};
-void *volatile harness_escape_dbg[] = {&g_engineSoundDebug};
+void *volatile harness_escape_dbg[] = {&g_roadNoiseDebug};
 // CVehicleAudioSet::Init (0x137F50): the tuning globals it loads fresh for every registration.
 extern int g_playerCarSoundMonitorId, g_vehicleSoundMonitorId;
 int g_aiCarSoundMonitorId = -1;          // audio/vehicleaudiomgr.cpp

@@ -17,10 +17,10 @@ static void (*volatile g_upVec)(CVec4 *);
 static void *volatile g_upOther;
 
 #define g_worldTime IN_OBJECT(g_world, 0x20, float *)  // 0x0060EA20
-#define g_numFlowCars IN_OBJECT(g_world, 0x12359c, int *)  // 0x00731F9C
+#define g_numCrashedTraffic IN_OBJECT(g_world, 0x12359c, int *)  // 0x00731F9C
 #define g_trafficFrozenView IN_OBJECT(g_game, 0x28bf0, CQuatPos *)  // 0x004CFD90
 CB3World g_world;                 // 0x0060EA00 (only its address is used)
-void *volatile harness_escape_update[] = { &g_worldTime, &g_numFlowCars, &g_trafficFrozenView, g_entitySlots, &g_world };
+void *volatile harness_escape_update[] = { &g_worldTime, &g_numCrashedTraffic, &g_trafficFrozenView, g_entitySlots, &g_world };
 
 // 0x19F1C0 CTrafficCar::Advance is real source in src/world/trafficmodels.cpp since esc60 (stand-in removed).
 

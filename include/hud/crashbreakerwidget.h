@@ -13,7 +13,7 @@
 // crashbreaker (src/fx/crashcount.cpp). `slot` is in ESI, the object is pushed (ret 4).
 struct CBreakerState;
 #define g_breakerState IN_OBJECT(g_world, 0x12b260, CBreakerState *)  // 0x00739C60
-int __stdcall CrashBreakersLeft(int slot, CBreakerState *state);  // 0x0017E030 (must have slot first)
+int __stdcall CrashBreakerVehiclesRemaining(int slot, CBreakerState *state);  // 0x0017E030 (must have slot first)
 
 class CB3HUDCrashStyle : public CB3HUDComponent
 {

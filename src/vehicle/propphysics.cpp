@@ -107,7 +107,7 @@ extern CVec4F g_dentScaleA;           // 0x0040AF40 (also declared in src/physic
 extern CVec4F g_dentScaleB;           // 0x0040AF50
 // ImpactVehicleDeform (0x12FA40, src/physics/partdamage.cpp), statement for statement, as expanded in SuspensionStep:
 // applies one hit of strength `dist` at `at` to the parts of a car.
-static __forceinline void SpawnDebrisPieceInl(SCarDamage *damage, int c, CPartDyn *D, CVehicle *car, SCarDefinition *def, unsigned __int64 id,
+static __forceinline void ImpactVehicleDeformInl(SCarDamage *damage, int c, CPartDyn *D, CVehicle *car, SCarDefinition *def, unsigned __int64 id,
                                               int two, int one, const CVec4 *at, const CVec4 *dir, float dist, bool one2)
 {
     D->m_pose = damage;
@@ -323,7 +323,7 @@ __forceinline void CVehicle::SuspensionStep(float dt)
                     // 0x1243DB: a crashed player car's hard landing on a front wheel damages its parts.
                     if (m_crashed && m_driverKind == 1 && w < 2 && j > 2000.0f) {
                         CgsID id = m_racer->progress.CarId();
-                        SpawnDebrisPieceInl(m_damage, 0, (CPartDyn *)&m_damage->fx, this, m_def, id, 2, 2, &pos, &nrm, j * 0.5f, false);
+                        ImpactVehicleDeformInl(m_damage, 0, (CPartDyn *)&m_damage->fx, this, m_def, id, 2, 2, &pos, &nrm, j * 0.5f, false);
                     }
                 }
             }

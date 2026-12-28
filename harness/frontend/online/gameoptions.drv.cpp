@@ -166,7 +166,7 @@ void CB3VOptionsSelectComponent::SetItemEnabled(int item, bool on)
     CVec2 v(1.0f, 2.0f);
     g_eccAl = &v;
 }
-extern const int g_optionTextIds[36]; const int g_optionTextIds[36] = { 0x524, 0x525 };
+extern const int g_trackTextIds[36]; const int g_trackTextIds[36] = { 0x524, 0x525 };
 void DrawFePanelEx(CFeSpriteDef *spr, void *ctx) { ASM_OPAQUE(); g_eccSink[0] = (int)spr; }
 #include "../../../src/frontend/render/panelexsprite.cpp"
 // 0x1C6850 CFeTexDict::Alloc: the real body (leaf, clobbers EDX/ECX only).

@@ -660,7 +660,7 @@ bool CAudioGame1150::Prepare()
         t->m_loopStarted = false;
         t->m_8d7 = false;
         for (int i = 0; i < 6; i++)
-            ((CAmbientAudio *)&t->m_loops[i])->Reset();
+            ((CB3SoundScrape *)&t->m_loops[i])->Reset();
         t->m_glassDebrisSound = FindBankSound(t->m_bank, &kGlassDebrisSound, 1);
         TrkStopSfxVoice(SFX_VOICE(t->m_glassDebrisVoice));
         t->m_glassDebrisVoice = 0;
@@ -1152,10 +1152,10 @@ void CTrackAudio::PlayGlassSideOrWindscreen(CCarEntity *car)
     }
 }
 
-#define g_hudHidden IN_OBJECT(g_world, 0x12d0ca, bool *)  // 0x0073BACA (the first racer's byte; stride 0x27E0)
+#define g_player1Crashing IN_OBJECT(g_world, 0x12d0ca, bool *)  // 0x0073BACA (the first racer's byte; stride 0x27E0)
 
 
-#define g_hudHidden IN_OBJECT(g_world, 0x12d0ca, bool *)  // 0x0073BACA (the first racer's byte; stride 0x27E0)
+#define g_player1Crashing IN_OBJECT(g_world, 0x12d0ca, bool *)  // 0x0073BACA (the first racer's byte; stride 0x27E0)
 
 // FUNCTION: 0x0014d5f0 ?PlayGlassFront@CTrackAudio@@QAEXPBUCVec4@@M_N@Z
 // Breaking glass (sound 0x72231F8BBB3BDC00 "GLASSFRONT") at worldPos, only while a local player is crashing. cueTime is the
@@ -1167,7 +1167,7 @@ void CTrackAudio::PlayGlassFront(const CVec4 *worldPos, float cueTime, bool lowP
         return;
     bool hidden = false;
     for (int i = 0; i < g_numLocalRacers; i++)
-        hidden = hidden || (&g_hudHidden)[i * 0x27E0];
+        hidden = hidden || (&g_player1Crashing)[i * 0x27E0];
     if (!hidden)
         return;
     if (m_glassFrontCooldown)
@@ -1213,7 +1213,7 @@ void CTrackAudio::PlayGlassSides(const CVec4 *pos, void *timeBits, bool force)
         return;
     bool hidden = false;
     for (int i = 0; i < g_numLocalRacers; i++)
-        hidden = hidden || (&g_hudHidden)[i * 0x27E0];
+        hidden = hidden || (&g_player1Crashing)[i * 0x27E0];
     if (!hidden)
         return;
     if (m_glassSidesCooldown && !force)
@@ -1259,7 +1259,7 @@ void CTrackAudio::PlayGlassWindscreen(const CVec4 *pos, void *timeBits, bool for
         return;
     bool anyHudHidden = false;
     for (int racer = 0; racer < g_numLocalRacers; racer++)
-        anyHudHidden = anyHudHidden || (&g_hudHidden)[racer * 0x27E0];
+        anyHudHidden = anyHudHidden || (&g_player1Crashing)[racer * 0x27E0];
     if (!anyHudHidden)
         return;
     if (m_glassWindscreenCooldown && !forced)
@@ -2600,7 +2600,7 @@ void CTrackAudio::PlayExplosion(const CVec4 *pos)
     params.m_z = pos->z;
     params.m_pitch = 1.0f;
     for (int player = 0; player < g_raceState.numLocal; player++)
-        if (hudHidden || *((bool *)&g_hudHidden + player * 0x27E0))
+        if (hudHidden || *((bool *)&g_player1Crashing + player * 0x27E0))
             hudHidden = true;
     CSound *sound;
     float volume;

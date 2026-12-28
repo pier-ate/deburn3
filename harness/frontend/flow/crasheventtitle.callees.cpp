@@ -27,7 +27,7 @@ CState *CStateMachine::FindState(CgsID id)
     return 0;
 }
 
-// 0x146E0 (this and id on the stack, arg=EDI, ret 0xC): harness/race/replaycamerastate.statemachine.cpp's copy.
+// 0x146E0 (this and id on the stack, arg=EDI, ret 0xC): harness/race/introcamerastate.statemachine.cpp's copy.
 void CStateMachine::SetState(CgsID id, int arg)
 {
     CONV_STACK_THIS();

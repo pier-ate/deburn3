@@ -15,7 +15,7 @@ void *volatile harness_escape_hudTextures = &g_hudTextures;   // written elsewhe
 CTexture *g_2dTexture, *g_2dBoundTexture;  extern CTexture *g_boostTexture;
 unsigned int   g_2dBatchCount;
 
-extern int g_strikePipLayers[];
+extern int g_hudIconTextures[];
 extern CTexture *g_signHud;
 extern CTexture *g_signHealth;
 extern CTexture *g_signFlare;

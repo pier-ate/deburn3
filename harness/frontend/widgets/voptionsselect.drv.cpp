@@ -108,7 +108,7 @@ void Draw2DSprite(CFeSprite *spr, void *ctx) { g_sink[12] = (int)spr; }
 #define FE_SETIMAGE_UV0_FREE            // i7t: SetItem 0xEF600 14 -> 11 (the pin made its uv local escape)
 #include "frontend/widgets/fe_setimage.h"
 CFeUVRect g_iconRects[24];
-void *volatile g_esc4C8b[] = { g_feArrowTexture, &g_feFade.m_selected, &g_feFade.m_highlight, g_iconRects };
+void *volatile g_esc4C8b[] = { g_feSharedIconTextures, &g_feFade.m_selected, &g_feFade.m_highlight, g_iconRects };
 
 static __declspec(noinline) void ArrowCaller(int item, float x)
 {

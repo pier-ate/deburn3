@@ -21,7 +21,7 @@ public:
     int m_type;
 };
 
-enum { kTourRounds = 5, kTourRaces = 8 };
+enum { kTourRounds = 5, kTourPlayers = 8 };
 
 // The tournament's base class: the task interface (CTask, gamemodes/task.h, whose slot 1 here returns a value). It must be derived,
 // so that the members start at +4, right behind the vtable pointer, though the class holds __int64s.
@@ -32,7 +32,7 @@ public:
 };
 
 // The crash tournament on one console: in each round (one crash junction) every player has a turn, and the totals decide.
-// With two players at once a turn is a pair of them. A "race" is a turn, so m_race also is the player.
+// With two players at once a turn is a pair of them. A "race" is a turn, so m_player also is the player.
 class CB3TurnBasedCrashChallenge : public CTaskBase
 {
 public:
@@ -51,15 +51,15 @@ public:
     int   m_type;                         // +0x04
     CgsID m_events[kTourRounds];        // +0x08
     CgsID m_tracks[kTourRounds];        // +0x30
-    int   m_score[kTourRaces];          // +0x58 this round's score, by player (or pair), like the next two
-    int   m_total[kTourRaces];          // +0x78 the score of all rounds
-    char  m_count[kTourRaces];          // +0x98 cars crashed in all rounds
-    char  m_order[kTourRaces];          // +0xA0 player by position, the highest total first
-    char  m_lastOrder[kTourRaces];      // +0xA8 the same before the round now played
+    int   m_score[kTourPlayers];          // +0x58 this round's score, by player (or pair), like the next two
+    int   m_total[kTourPlayers];          // +0x78 the score of all rounds
+    char  m_count[kTourPlayers];          // +0x98 cars crashed in all rounds
+    char  m_order[kTourPlayers];          // +0xA0 player by position, the highest total first
+    char  m_lastOrder[kTourPlayers];      // +0xA8 the same before the round now played
     unsigned char m_round;              // +0xB0
-    unsigned char m_race;               // +0xB1
+    unsigned char m_player;               // +0xB1
     unsigned char m_numRounds;          // +0xB2
-    unsigned char m_numRaces;           // +0xB3
+    unsigned char m_numPlayers;           // +0xB3
     bool  m_started;                    // +0xB4
 };
 

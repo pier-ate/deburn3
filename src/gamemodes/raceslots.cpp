@@ -211,12 +211,12 @@ void CModeRaceSlots::Update()
         }
         if (allFinished) {
             self->m_state = 3;
-            if (!g_noFrontEndReturn) {
+            if (!g_replayPlaying) {
                 g_game.current->owner->OnChallengeFinishDriving();
                 OnRaceFinished(g_raceRequest);
                 ChangeState(&g_menuFlow, 0x94413EA3518C496Cui64, 0);
             }
-        } else if (g_game.pausedBy == -1 && !g_noFrontEndReturn) {
+        } else if (g_game.pausedBy == -1 && !g_replayPlaying) {
             for (char pad = 0; pad < 2; pad++) {
                 if ((&g_raceViewReset)[pad * 0x24]) {
                     if (g_game.input.StartButtonPressed(true, pad))
@@ -240,7 +240,7 @@ void CModeRaceSlots::Update()
                 }
                 self->m_worldPrepared = false;
                 if (self->CanRestart()) {
-                    self->OnQuit();
+                    self->OnIntroFinished();
                     ArmRacerTimers(krStartCountdown);
                 }
             } else if (self->CanRestart()) {

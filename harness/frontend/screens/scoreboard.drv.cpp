@@ -34,9 +34,9 @@ UTF16 g_thousandSep;
 void *volatile g_p394e[] = { g_feBoardGridBytes, g_onlineBoard, &g_widgetMgr.m_table.m_active, &g_feBoardRecordTemplate, g_feBoardRecords, g_feBoardTexts, g_feBoardCells };
 struct CFeIconXform; struct CFeStyledCell; struct CFeTextCell;      // cell callback argument types (cg1/fenode.h)
 void DrawFeCellFitB(const CVec2 *pos, const CVec2 *limit, unsigned short *buf, const CFeIconXform *xf, CFeStyledCell *cell) { ASM_OPAQUE(); g_ssSink[1] = 1; }
-void FeDrawCellText(CVec2 *out, int unused, CFeStyledCell *cell) { g_ssSink[2] = 2; }
+void FeGetCellTextSize(CVec2 *out, int unused, CFeStyledCell *cell) { g_ssSink[2] = 2; }
 void DrawFeCellFitA(const CVec2 *pos, const CVec2 *limit, unsigned short *buf, const CFeIconXform *xf, CFeStyledCell *cell) { ASM_OPAQUE(); g_ssSink[3] = 3; }
-void FeDrawCellTextA(CVec2 *out, int unused, CFeStyledCell *cell) { g_ssSink[4] = 4; }
+void FeGetCellTextSizeA(CVec2 *out, int unused, CFeStyledCell *cell) { g_ssSink[4] = 4; }
 // 0x8A2B0 (this unused, arg on the stack, ret 4).
 void CB3OnlineCrashResultsPage::StoreRow(int arg) { CONV_STACK(arg); g_ssSink[5] = arg; g_ssClob(); }
 // 0x759F0 LayoutResultCells is real source now (p458_fe); its stand-ins are in scoreboard.layout.cpp.

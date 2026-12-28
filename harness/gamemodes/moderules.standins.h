@@ -80,7 +80,7 @@ int  CB3StageLogic::GetNumRoundsPlayed() { s_modeSink = 62; return 62; }
 #ifndef HAVE_ONRACERRESULT
 void CB3StageLogic::OnCrashStart(CCarEntity *, const CRaceResult *) { s_modeSink = 18; }
 #endif
-void CB3StageLogic::OnQuit() { s_modeSink = 7; }
+void CB3StageLogic::OnIntroFinished() { s_modeSink = 7; }
 int  CB3StageLogic::GetTitleType() { return s_modeSink; }
 #ifndef HAVE_GAMEOBJ_SLOTS
 float CB3StageLogic::GetBoostEarnScale() { return 1.0f; }
@@ -135,7 +135,7 @@ void CModeCRun::Destruct() { s_modeSink = 105; }
 bool CModeCStates::ClearUpCrash(int) { s_modeSink = 133; return false; }
 #endif
 #ifndef HAVE_MODEC_OnQuit
-void CB3OnlineCompCrashLogic::OnQuit() { s_modeSink = 107; }
+void CB3OnlineCompCrashLogic::OnIntroFinished() { s_modeSink = 107; }
 #endif
 #ifndef HAVE_MODEC_V32
 void CB3OnlineCompCrashLogic::OnGameOwnerChanged(int, int) { s_modeSink = 132; }
@@ -160,7 +160,7 @@ bool CB3OnlineCompCrashLogic::AllowRestartButton() { s_modeSink = 152; return fa
 void CModeCOnline::Construct() { s_modeSink = 153; }           // 0x29B40 ResetState (esc56: virtual)
 #endif
 #ifndef HAVE_MODEC_Func_29BF0
-void CModeCOnline::OnQuit() { s_modeSink = 154; }        // 0x29BF0 (esc56: virtual)
+void CModeCOnline::OnIntroFinished() { s_modeSink = 154; }        // 0x29BF0 (esc56: virtual)
 #endif
 #ifndef HAVE_COL_V28
 void CModeCOnline::UpdateLoading() { s_modeSink = 228; }
@@ -212,7 +212,7 @@ void CB3OnlineTurnBasedCrashLogic::UpdateCameras() { s_modeSink = 303; }
 void CB3OnlineTurnBasedCrashLogic::Release() { s_modeSink = 304; }
 #endif
 #ifndef HAVE_M98_OnQuit
-void CB3OnlineTurnBasedCrashLogic::OnQuit() { s_modeSink = 307; }
+void CB3OnlineTurnBasedCrashLogic::OnIntroFinished() { s_modeSink = 307; }
 #endif
 #ifndef HAVE_M98_V32
 void CB3OnlineTurnBasedCrashLogic::OnGameOwnerChanged(int, int) { s_modeSink = 332; }

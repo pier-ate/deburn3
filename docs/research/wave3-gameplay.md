@@ -17,8 +17,8 @@ session was interrupted once by an API limit. TUs listed as "not started" were n
 | `traffic/traffic_004` (leftover) | 1/4 | `TryLink` still matches. NONMATCHING: `Reset` 0x1A8C90 (store scheduling of three `-1.0f` stores), `UpdateLink` 0x1A8EE0 (one missing `test eax,eax`), `EnterLink` 0x1A9040 (the `CRandom::Int` step is scheduled differently, the same problem as screens_031 0x8D630) |
 | `ai/aituning` (leftover) | 0/1 | `CAITuning::Init` 0x16AFD0. **Matches byte for byte once `RegisterFloat` is declared (name, group, var, cfg, min, max, count, flags)**: see merge item 1. All 73 fields are named from their ValueDB keys |
 | `ai/ai_004` | 1/3 | `CAIBehaviour::TryAttack` 0x16A950 matches. `StartFlash` 0x16A830 differs only in the `pop edi`/`fstp` order; `UpdateFlash` 0x16A8C0 in a redundant `and edx,1` and immediate operands |
-| `race/watchotherstate` | 1/2 | `OnMessage` 0x168E50 matches. `PickNext` 0x168D60: one register (EAX vs EDX) |
-| `race/replaycamerastate` | 3/4 | `C_vt_003A9C3C::OnMessage` 0x168A40, `C_vt_003A9C3C::Begin` 0x168B80, `C_vt_003A9044::OnMessage` 0x168CF0 match. `C_vt_003AA0DC::OnMessage` 0x168BF0: the same one register as 0x168D60 |
+| `race/replaycamerastate` | 1/2 | `OnMessage` 0x168E50 matches. `PickNext` 0x168D60: one register (EAX vs EDX) |
+| `race/introcamerastate` | 3/4 | `C_vt_003A9C3C::OnMessage` 0x168A40, `C_vt_003A9C3C::Begin` 0x168B80, `C_vt_003A9044::OnMessage` 0x168CF0 match. `C_vt_003AA0DC::OnMessage` 0x168BF0: the same one register as 0x168D60 |
 | `ai/aibehaviourstart` | 0/1 | Unchanged (4 lines). `g_aiEventId` turned out to be a `CRandom`; renamed `g_aiRandom` |
 | `gamemodes/saveflow` | 6/6 | The save-flow owner `C_vt_003AAE00::Init` 0x22660 and the five `g_saveFlow` states 0x226D0, 0x22790, 0x229E0, 0x22B30, 0x22D30 |
 | `gamemodes/gamemode` | 6/6 attempted | `C_vt_003AAE28::Init` 0x22EF0, and status-table slots 1, 2, 3, 4, 6 (0x237D0, 0x23800, 0x23870, 0x239E0, 0x23B00). Not started: slot 0 0x22F60 (0x870 bytes of XPhysicalAlloc/record set-up). Skipped: slot 5 0x23AB0 (its signature conflicts with game/statustable.h, merge item 5) |
@@ -84,12 +84,12 @@ is a header-inline copy (see the split corrections).
 0x0016A7D0,CAIBehaviour::UpdateGaps,func,"this=eax",likely,ai/aibehaviour,
 0x003A2638,g_flashPatterns,data,,likely,ai_004,"u32[16]"
 0x004A1E24,g_nextFlashPattern,data,,likely,ai_004,
-0x00168D60,C_vt_003A964C::PickNext,func,"this=ecx flow=eax",guess,src/race/watchotherstate.cpp,
-0x00168E50,C_vt_003A964C::OnMessage,func,thiscall,matched,src/race/watchotherstate.cpp,
-0x00168A40,C_vt_003A9C3C::OnMessage,func,thiscall,matched,src/race/replaycamerastate.cpp,
-0x00168B80,C_vt_003A9C3C::Begin,func,"flow=eax",matched,src/race/replaycamerastate.cpp,
-0x00168BF0,C_vt_003AA0DC::OnMessage,func,thiscall,guess,src/race/replaycamerastate.cpp,
-0x00168CF0,C_vt_003A9044::OnMessage,func,thiscall,matched,src/race/replaycamerastate.cpp,
+0x00168D60,C_vt_003A964C::PickNext,func,"this=ecx flow=eax",guess,src/race/replaycamerastate.cpp,
+0x00168E50,C_vt_003A964C::OnMessage,func,thiscall,matched,src/race/replaycamerastate.cpp,
+0x00168A40,C_vt_003A9C3C::OnMessage,func,thiscall,matched,src/race/introcamerastate.cpp,
+0x00168B80,C_vt_003A9C3C::Begin,func,"flow=eax",matched,src/race/introcamerastate.cpp,
+0x00168BF0,C_vt_003AA0DC::OnMessage,func,thiscall,guess,src/race/introcamerastate.cpp,
+0x00168CF0,C_vt_003A9044::OnMessage,func,thiscall,matched,src/race/introcamerastate.cpp,
 0x00166F80,CFlowCamera::Start,func,"this=ebx",likely,race,
 0x00167040,CFlowCamera::Update,func,"this=eax",likely,race,
 0x00167CE0,CPlayerFlow::Func_167CE0,func,"this=esi what=stack ret 4",likely,race,
@@ -156,7 +156,7 @@ is a header-inline copy (see the split corrections).
   status table (vtable 0x3AAE48) would start at 0x22F60.
 - **traffic/trafficvehicle/004/005 are one class's methods** (`CB3TrafficVehicle`, the traffic vehicle) and call
   `world/trafficmodels.cpp` (tu 513) for the lane records.
-- **race/replaycamerastate / C_vt_003A964C** are per-player flow states (race/playerflow.h owners), not AI driving
+- **race/introcamerastate / C_vt_003A964C** are per-player flow states (race/playerflow.h owners), not AI driving
   code. The same holds for wave 2's C_vt_003A9D4C.
 
 ## Merge items (headers I don't own)
@@ -185,7 +185,7 @@ is a header-inline copy (see the split corrections).
 5. `include/game/statustable.h`: slot 5 is `int V05(int type, int index)` (0x23AB0, ret 8). Slot 0
    is the set-up at 0x22F60 and slot 1 frees the buffers.
 6. `include/core/maths.h`: add `ClampF(x, lo, hi)` (one asm block: `maxss` then `minss`, used by
-   0x168D60; local copy in watchotherstate.cpp). MinF's copy is 0x23BB0.
+   0x168D60; local copy in replaycamerastate.cpp). MinF's copy is 0x23BB0.
 7. `include/game/b3game.h`: `float` at +0x2E210 (0x4D53B0, the race frame time).
 8. `include/game/racers.h` / `include/vehicle/carentity.h`:
    - `CRacer +0x64` speed (float);

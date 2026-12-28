@@ -36,7 +36,7 @@ void *volatile harness_escape_cars[] = { g_worldStreams, g_blurSlotTable, g_play
     &g_graphicsManager.m_currentView2, &g_graphicsManager.m_feClearedFlag, &g_graphicsManager.m_feViewPasses, g_blurTuneStorage, g_appStorage, g_trackerStorage };
 
 // 0x167BF0 (this=ESI): reads the flow, returns a bool.
-bool CB3PlayerCameraManager::CanContinue()
+bool CB3PlayerCameraManager::IsPlayerVisible()
 {
     // Tried a store-free, call-free leaf instead (the game keeps the manager's car count in a register across
     // this call): then `this` arrives in EAX and the frame shrinks; the opaque-call form keeps this=ESI.
@@ -96,7 +96,7 @@ void CWorldStream::SampleLight(int slot, const CVec4 *pos, SLight *out, float de
 }
 
 // 0x31690: s=EDI.
-void SetupModelBlur(SModelBlurLights *s)
+void BeginVehicleRendering(SModelBlurLights *s)
 {
     ALIGN_NEED();
     char *loc = (char *)g_pC;
@@ -108,7 +108,7 @@ void SetupModelBlur(SModelBlurLights *s)
 }
 
 // 0x31800.
-void ResetBlurDeviceState() { g_fpC(); }
+void EndVehicleRendering() { g_fpC(); }
 
 // 0x18DE00: m=ESI.
 struct CRacer;

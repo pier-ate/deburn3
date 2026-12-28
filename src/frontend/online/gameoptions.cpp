@@ -541,14 +541,14 @@ static __forceinline bool TrackIsOpen(CgsID id)
     return g_calculatedData.m_trackOpen[t];
 }
 
-extern const int g_optionTextIds[];     // 0x0039ED70 (.rdata: 36 text ids)
+extern const int g_trackTextIds[];     // 0x0039ED70 (.rdata: 36 text ids)
 
 // These two statements must stand in helpers of their own: written straight into ChangeTrackOption / ChangeCrashOption they change
 // the code of functions called further down.
 static __forceinline void PlayOptionsSelect() { g_sfx.PlaySelect(); }
 static __forceinline void PanelTextBoxOffset() { g_feTextBoxParams.offset = CVec2(0.0f, 0.0f); }
 
-extern const int g_optionTextIds[];     // 0x0039ED70 (.rdata: 36 text ids)
+extern const int g_trackTextIds[];     // 0x0039ED70 (.rdata: 36 text ids)
 CgsID PickRandomTrackB();
 CgsID __stdcall PickRandomTrackInRegion(int region);
 
@@ -676,7 +676,7 @@ void CB3OnlineGameOptionsPage::ChangeTrackOption()
                 if (profile->IsTrackOpen(id) && g_game.trackList.GetRegion(id) == region) {
                     m_tracks[m_numTracks] = id;
                     int t = FindTrackIndex(id);
-                    int text = t > -1 ? g_optionTextIds[t] : 0x4e9;
+                    int text = t > -1 ? g_trackTextIds[t] : 0x4e9;
                     m_trackTexts[m_numTracks] = text;
                     m_numTracks++;
                 }
@@ -1276,7 +1276,7 @@ static __forceinline bool IdListIsEnabled(const CIdList *list, CgsID id)
 static __forceinline int TrackTextId(CgsID id)
 {
     int t = TrackIndexOf(id);
-    return t > -1 ? g_optionTextIds[t] : 0x4e9;
+    return t > -1 ? g_trackTextIds[t] : 0x4e9;
 }
 
 // FUNCTION: 0x0009bf20 ?SelectOnlineTrack@@YGXPAVCB3OnlineGameOptionsPage@@_K@Z

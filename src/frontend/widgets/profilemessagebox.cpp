@@ -754,7 +754,7 @@ void FormatTwoNumbers(const unsigned *a, UTF16 *dst, const UTF16 *fmt, const uns
 
 struct CFeIconXform;
 void DrawFeCellFitB(const CVec2 *pos, const CVec2 *limit, unsigned short *buf, const CFeIconXform *xf, CFeStyledCell *cell);   // 0x001C3750
-void FeDrawCellText(CVec2 *out, int unused, CFeStyledCell *cell);                                                              // 0x001C4750
+void FeGetCellTextSize(CVec2 *out, int unused, CFeStyledCell *cell);                                                              // 0x001C4750
 
 struct SPlainVec2 { float x, y; };      // a CVec2 without the 8-byte alignment
 struct SPlainVec4 { float x, y, z, w; };        // and a CVec4 without its alignment
@@ -971,10 +971,10 @@ void CB3ProfileMessageBoxComponent::ShowSaveSlot(int pos)
         m_cells[1][i].font = g_graphicsManager.m_font;
         m_cells[1][i].style = 0;
         m_gridCells[i][0].draw = (void *)DrawFeCellFitB;
-        m_gridCells[i][0].measure = (void *)FeDrawCellText;
+        m_gridCells[i][0].measure = (void *)FeGetCellTextSize;
         m_gridCells[i][0].data = &m_cells[0][i];
         m_gridCells[i][1].draw = (void *)DrawFeCellFitB;
-        m_gridCells[i][1].measure = (void *)FeDrawCellText;
+        m_gridCells[i][1].measure = (void *)FeGetCellTextSize;
         m_gridCells[i][1].data = &m_cells[1][i];
     }
 

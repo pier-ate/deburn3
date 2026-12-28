@@ -181,8 +181,8 @@ bool IsCameraInVehicle(const CVec4 &p, int v);   // 0x162440 (cdecl, camera/came
 void __stdcall FlowSegDist(float *outT, float *outDist, const CVec4 *a, const CVec4 *c, const CVec4 *b, const CVec4 *d);   // 0x164480 (crashcamera.cpp; velocity a at c, velocity b at d)
 
 #define g_flowRecords IN_OBJECT(g_world, 0x128d10, CB3CrashAnalyser (*)[])  // 0x00737710, stride 0x1050; two records (one per local player), ending at 0x7397B0
-#define g_flowCars IN_OBJECT(g_world, 0x123490, CPoolCar *(*)[])  // 0x00731E90 the wrecks of traffic cars
-#define g_numFlowCars IN_OBJECT(g_world, 0x12359c, int *)  // 0x00731F9C
+#define g_crashedTraffic IN_OBJECT(g_world, 0x123490, CPoolCar *(*)[])  // 0x00731E90 the wrecks of traffic cars
+#define g_numCrashedTraffic IN_OBJECT(g_world, 0x12359c, int *)  // 0x00731F9C
 
 struct CMatrix;
 // A flow entry as the start-of-shot code sees it (0x1654F0): the entry is `this` (EDI).

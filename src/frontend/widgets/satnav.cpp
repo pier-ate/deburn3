@@ -388,11 +388,11 @@ void FeSlotSlideTo(CPickSlot *slot, const CVec2 *p, float u)
     CGt2dFrame *ref = g_widgetMgr.m_satNav.m_root;
     CVec2 q = ref->pos + ref->size * *p;
     float dir = 1.0f;
-    if (slot->reverse < 0) {
+    if (slot->opensLeft < 0) {
         if (!(q.x > k320))
             dir = 0.0f;
     } else {
-        dir = (float)slot->reverse;
+        dir = (float)slot->opensLeft;
     }
     CVec2 anchor;
     if (dir > 0.0f)
@@ -441,10 +441,10 @@ void __stdcall FeSlotSlideFrom(const CVec2 *p, CPickSlot *slot, float u, bool fl
     // The reference sprite must be read at each use, not kept in a local.
     CVec2 q = g_widgetMgr.m_satNav.m_root->pos + g_widgetMgr.m_satNav.m_root->size * *p;
     float dir;
-    if (s->reverse < 0)
+    if (s->opensLeft < 0)
         dir = q.x > k320 ? 1.0f : 0.0f;
     else
-        dir = (float)s->reverse;
+        dir = (float)s->opensLeft;
     if (dir > 0.0f)
         q = CVec2(q.x - 5.0f, q.y + 5.0f);
     else
@@ -488,7 +488,7 @@ void __stdcall FeSlotSlideFrom(const CVec2 *p, CPickSlot *slot, float u, bool fl
 
 bool IsOnCourse(int region, int entry, int course);   // 0x1579A0
 
-void __stdcall BuildEventListEntry(void *entry, float alpha, bool selected);   // 0xD6D20
+void __stdcall BuildEventListEntry(void *entry, float offsetX, bool selected);   // 0xD6D20
 
 // The file has its own inline copies of CFeTexDict's Free and Alloc (0x1C6850); this pair is for Rebuild.
 static __forceinline void FreeEntryBlock(void *mem, int layer)
@@ -617,11 +617,11 @@ static __forceinline bool IsSpecialEventIndex(int n)
     return false;
 }
 
-static __forceinline bool IsEntryLocked(int index, bool isVehicle)
+static __forceinline bool IsEntryLocked(int index, bool isCrashJunction)
 {
     if (index == -1)
         return false;
-    if (!isVehicle)
+    if (!isCrashJunction)
         return g_calculatedData.m_eventUnlocked[index] == 0;
     return g_calculatedData.m_crashUnlocked[index] == 0;
 }
@@ -669,8 +669,9 @@ struct CTexture;
 // FUNCTION: 0x000d6d20
 // Builds the sprites of one row of the event list (`entryPtr`, one of m_entries): finds the location's next race event or
 // crash junction, sets the icon of its medal or lock, its name, and a badge for a race that still has a car to win.
+// `offsetX` is how far to the right the row still is.
 // When nothing is left it frees the row's sprites.
-void __stdcall BuildEventListEntry(void *entryPtr, float alpha, bool selected)
+void __stdcall BuildEventListEntry(void *entryPtr, float offsetX, bool selected)
 {
     CB3SatNavComponent &w = g_widgetMgr.m_satNav;
     CB3SatNavComponent::Entry *e = (CB3SatNavComponent::Entry *)entryPtr;
@@ -784,7 +785,7 @@ end:
         {
             // The game has a literal 26 here; only the badge below reads krEntryIconWidth / krEntryIconHeight.
             CVec2 size(26.0f, 26.0f);
-            CVec2 pos(krEntryTextInsetX + alpha, y);
+            CVec2 pos(krEntryTextInsetX + offsetX, y);
             ((CFeSprite *)e->icon)->SetImage(&pos, &pivot, &size, &g_feFade.m_white,
                                           (CTexture *)g_feIconTextures[icon], &g_iconRects[0].uv0,
                                           &g_iconRects[0].uv1, 0);   // 0x5576B0 / 0x5576B8
@@ -793,7 +794,7 @@ end:
             e->label = g_feFade.m_texDict.Alloc((int)w.m_listNode, layerA);
         CFeSpriteDef *label;
         {
-            CVec2 pos(krEntryLabelX + alpha, y);
+            CVec2 pos(krEntryLabelX + offsetX, y);
             label = e->label;       // must be read after the position is built
             label->SetupFontText(labelH, g_graphicsManager.m_font, &pos, &pivot, (const CVec4 *)&(&g_feFade.colour)[sel], (const unsigned short *)g_textBank->strings[textId], DrawFeMenuText);
         }
@@ -807,7 +808,7 @@ end:
             if (!e->badge)
                 e->badge = g_feFade.m_texDict.Alloc((int)w.m_listNode, layerB);
             CVec2 size(krEntryIconWidth, krEntryIconHeight);
-            CVec2 pos(krEntryIconX + alpha, y);
+            CVec2 pos(krEntryIconX + offsetX, y);
             ((CFeSprite *)e->badge)->SetImage(&pos, &pivot, &size, &colour, (CTexture *)g_feIconTextures[0x3D],
                                           &g_iconRects[0].uv0, &g_iconRects[0].uv1, 0);
             return;
@@ -1869,7 +1870,7 @@ static __forceinline CVec2 LayoutPointOff(int layout, int index)
 
 
 // The "NEW" caption (text 244) beside a location's flash sprite, on its left or right side (rev = 1 or 0).
-static __forceinline void EntryCaption(CB3SatNavComponent *w, CFeSpriteDef **slot2, int layer, CVec2 &pt, float rev)
+static __forceinline void PlaceNewLabel(CB3SatNavComponent *w, CFeSpriteDef **slot2, int layer, CVec2 &pt, float rev)
 {
     if (!*slot2)
         *slot2 = g_feFade.m_texDict.Alloc((int)w->m_root, layer);
@@ -1935,7 +1936,7 @@ static __forceinline void EntryFlashCourse(CB3SatNavComponent *w, CFeSpriteDef *
     EntryFlashInit((CFeFlashSprite *)*slot, &pt, &CVec2(0.5f, 0.5f), &size, &white, 0.0f, id, b34, b35, (unsigned char)(tag + id));
     int now = w->m_status[i];
     if (now == 2 || now == 3)
-        EntryCaption(w, slot2, l9, pt, rev);
+        PlaceNewLabel(w, slot2, l9, pt, rev);
 }
 
 static __forceinline void EntryFlashOther(CB3SatNavComponent *w, CFeSpriteDef **slot, CFeSpriteDef **slot2, int i,
@@ -1961,7 +1962,7 @@ static __forceinline void EntryFlashOther(CB3SatNavComponent *w, CFeSpriteDef **
     EntryFlashInit((CFeFlashSprite *)*slot, &pt, &CVec2(0.5f, 0.5f), &size, &white, 0.0f, id, b34, 0x33, 0xFF);
     int now = w->m_status[i];
     if (now == 2 || now == 3)
-        EntryCaption(w, slot2, l9, pt, rev);
+        PlaceNewLabel(w, slot2, l9, pt, rev);
 }
 
 // The number shown on the first location of a region.
@@ -2058,22 +2059,22 @@ void CB3SatNavComponent::UpdateTrackIconsAnim(float t)
     }
     float s;
     for (int i = 0; i < count; i++) {
-        bool unlocked = m_ids[m_region][i] >= limit;
+        bool isJunction = m_ids[m_region][i] >= limit;
         CFeFlashSprite *spr = m_icons[i];
         if (!spr)
             continue;
         switch (m_status[i]) {
         case 4:
             if (i == m_pos) {
-                *(unsigned char *)&spr->p.m_icon = unlocked ? 0x32 : 0x2F;
+                *(unsigned char *)&spr->p.m_icon = isJunction ? 0x32 : 0x2F;
                 float k = t * 0.5f;             // k must stay: the compiler regroups the expression otherwise
                 s = k + 0.5f;
             } else if (i == m_last) {
-                *(unsigned char *)&spr->p.m_icon = unlocked ? 0x34 : 0x31;
+                *(unsigned char *)&spr->p.m_icon = isJunction ? 0x34 : 0x31;
                 float k = t * -0.5f;
                 s = k + 1.0f;
             } else {
-                *(unsigned char *)&spr->p.m_icon = unlocked ? 0x34 : 0x31;
+                *(unsigned char *)&spr->p.m_icon = isJunction ? 0x34 : 0x31;
                 s = 0.5f;
             }
             break;
@@ -2923,7 +2924,6 @@ void CB3SatNavComponent::PlaceBar(float t)
 
 // FUNCTION: 0x000dd740
 // The rows of the list slide in from the right one after the other while t goes 0..1, and the highlight bar with them.
-// (BuildEventListEntry's parameter `alpha` is how far to the right a row still is.)
 void CB3SatNavComponent::UpdateBars(float t)
 {
     CVec2 dead(0.0f, 0.0f); (void)dead;
@@ -3563,8 +3563,8 @@ void CB3SatNavComponent::BuildSlots()
     m_nameSlots[0].spr0 = g_feFade.m_texDict.Alloc(root, l10);
     m_nameSlots[0].spr1 = g_feFade.m_texDict.Alloc(root, l13);
     m_nameSlots[0].spr2 = g_feFade.m_texDict.Alloc(root, l13);
-    char *reverse = (char *)&m_nameSlots[0].reverse;         // must be a pointer, set first
-    *reverse = g_pickReverse[LayoutBase(m_region) + m_pos];
+    char *opensLeft = (char *)&m_nameSlots[0].opensLeft;     // must be a pointer, set first
+    *opensLeft = g_pickReverse[LayoutBase(m_region) + m_pos];
     SfxPlayInline(g_sfx.m_frontEndBank, 0xBCDF4D7A44AC0000ui64, 0.16f, 1.0f, false, 0.0f);
     m_nameSlots[0].spr1->SetupFontText(18.0f, g_graphicsManager.m_font, &zero, &zero, &g_feFade.m_white, g_textBank->strings[g_pickTitleText[LayoutBase(m_region) + m_pos]], (PFN_FeSpriteDraw)Draw2DTextB);
     if (g_pickKindMode[g_pickKindIdx[m_pos + LayoutBase(m_region)]] == 0x2F && m_newLabels[m_pos]) {
@@ -3631,7 +3631,7 @@ void CB3SatNavComponent::BuildSlots()
     CFeSprite *icon;
     slot2->panel = g_feFade.m_texDict.Alloc(root, l11);
     slot2->icon = g_feFade.m_texDict.Alloc(root, l12);
-    slot2->reverse = g_pickReverse[m_pos + LayoutBase(m_region)];
+    slot2->opensLeft = g_pickReverse[m_pos + LayoutBase(m_region)];
     if (m_numWithCar[m_pos] == 0) {
         slot2->won = g_feFade.m_texDict.Alloc(root, l13);
         slot2->unlocked = g_feFade.m_texDict.Alloc(root, l13);
@@ -3689,7 +3689,7 @@ void CB3SatNavComponent::UpdateLocationSlots(float dt)
     CPickSlot *a = &m_nameSlots[0];
     if (!a->spr0)
         BuildSlotsWrapped(this);
-    if (!a->reverse) {
+    if (!a->opensLeft) {
         FeSlotSlideTo(a, &GetLayoutPointAt(m_region, m_pos, m_isCrashJunction), u);
         FeSlotSlideFrom(&(GetLayoutPointAt(m_region, m_pos, m_isCrashJunction)
                           + CVec2(a->spr0->size.x / m_root->size.x, 0.0f)), b, u, 0);
@@ -3791,7 +3791,7 @@ void CB3SatNavComponent::BuildEventSlots()
     CPickSlot *slot = &m_nameSlots[0];
     slot->spr0 = g_feFade.m_texDict.Alloc(root, l10);
     slot->spr1 = g_feFade.m_texDict.Alloc(root, l13);
-    slot->reverse = false;
+    slot->opensLeft = false;
     int trackIdx = FindTrackIndex(GetEventTrack(first));
     CVec2 &s_pos = TrackPointSlot();        // GetTrackPoint's own static (0x7547F0)
     s_pos.x = g_trackPoints[trackIdx].x;
@@ -3806,29 +3806,29 @@ void CB3SatNavComponent::BuildEventSlots()
     int sel = m_entries[g_widgetMgr.m_satNav.m_sel].index;
     CChallengeInfo *challenge = FindEventChallenge(entry);
     profile = (signed char *)g_profile;
-    bool isVehicle = g_widgetMgr.m_satNav.m_isCrashJunction;
+    bool isCrashJunction = g_widgetMgr.m_satNav.m_isCrashJunction;
     int status;
     if (entry == -1)
         status = 3;
-    else if (!isVehicle)
+    else if (!isCrashJunction)
         status = profile[0x386 + sel];
     else
         status = profile[0x3CF + sel];
     bool locked;
     if ((unsigned)sel == 0xFFFFFFFF)    // must be unsigned here, signed above
         locked = false;
-    else if (!isVehicle)
+    else if (!isCrashJunction)
         locked = g_calculatedData.m_eventUnlocked[entry] == 0;
     else
         locked = g_calculatedData.m_crashUnlocked[entry] == 0;
-    if (isVehicle || !challenge || locked)
+    if (isCrashJunction || !challenge || locked)
         return;
     if (!((challenge->m_carToWin != 0 && status != 3) || (challenge->kind == 2 && status <= 0)))
         return;
     m_countSlot.panel = g_feFade.m_texDict.Alloc(root, l11);
     CFeSpriteDef *badge = g_feFade.m_texDict.Alloc(root, l12);
     m_countSlot.icon = badge;
-    m_countSlot.reverse = false;
+    m_countSlot.opensLeft = false;
     {
         CVec2 uv0(0.0f, 0.0f);
         CVec2 uv1(1.0f, 1.0f);
@@ -4234,15 +4234,16 @@ void CB3SatNavComponent::MoveCursorLines(float t)
 
 // FUNCTION: 0x000e1ca0 ?UpdateTrackOutline@CB3SatNavComponent@@QAEXM@Z
 // The outline on the map: it blinks once a second while a location is chosen (state 2), is full in the list of events (3), and
-// has the alpha `dt` otherwise. When m_outlineChanged is set it gets the path of the selected location, junction or track.
-void CB3SatNavComponent::UpdateTrackOutline(float dt)
+// has the given alpha otherwise. When m_outlineChanged is set it gets the path of the selected location, junction or track.
+// In state 2 `alpha` is the frame time.
+void CB3SatNavComponent::UpdateTrackOutline(float alpha)
 {
     CONV_STACK_THIS();
     CVec4 colour;
     int count;
     if (m_viewState == 2) {
         float *blinkT = &m_blinkTime;       // must be written once through the pointer, once as a field
-        *blinkT = m_blinkTime + dt;
+        *blinkT = m_blinkTime + alpha;
         m_blinkTime -= (float)(int)*blinkT;
         // must stay separate statements: the game multiplies by 360 (0x3B1C1C) first
         float ph = m_blinkTime;
@@ -4263,7 +4264,7 @@ void CB3SatNavComponent::UpdateTrackOutline(float dt)
             colour.w = 1.0f;
             count = (int)g_feIconTextures[111];
         } else {
-            colour.w = dt;
+            colour.w = alpha;
             count = (int)g_feIconTextures[112];
         }
     }
@@ -4389,10 +4390,10 @@ void CB3SatNavComponent::Update(float dt)
 }
 
 // Puts the cursor on event `index` of location `course`, which is number `pos` of the region.
-static __forceinline void SelectEntry(CB3SatNavComponent *w, int region, int pos, bool isVehicle, int index, int course)
+static __forceinline void SelectEntry(CB3SatNavComponent *w, int region, int pos, bool isCrashJunction, int index, int course)
 {
     w->m_pos = pos;
-    w->m_isCrashJunction = isVehicle;
+    w->m_isCrashJunction = isCrashJunction;
     w->m_index = index;
     w->m_regionId[region] = course;
     w->m_regionIsCrashJunction[w->m_region] = w->m_isCrashJunction;
@@ -4454,10 +4455,10 @@ bool CB3SatNavComponent::PrevEntry()
 }
 
 // SelectEntry again, for NextEntry.
-static __forceinline void SelectEntry5(CB3SatNavComponent *w, int region, int pos, bool isVehicle, int index, int course)
+static __forceinline void SelectEntry5(CB3SatNavComponent *w, int region, int pos, bool isCrashJunction, int index, int course)
 {
     w->m_pos = pos;
-    w->m_isCrashJunction = isVehicle;
+    w->m_isCrashJunction = isCrashJunction;
     w->m_index = index;
     w->m_regionId[region] = course;
     w->m_regionIsCrashJunction[w->m_region] = w->m_isCrashJunction;

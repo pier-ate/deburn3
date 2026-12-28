@@ -172,7 +172,7 @@ CB3PlayerCameraManager g_flowDummy;   // keeps the vtable (and Shutdown) alive
 char g_graphicsManagerStorage[sizeof(CGraphicsManager)];
 #pragma comment(linker, "/alternatename:?g_graphicsManager@@3VCGraphicsManager@@A=?g_graphicsManagerStorage@@3PADA")
 void *volatile g_pinGraphicsManager = g_graphicsManagerStorage;
-void NotifyLeader();
+void StartAftermathCamera();
 // 0x2F380 CGraphicsManager::SetView: this=EDI (live across two calls), lead on the stack, ret 4.
 void CGraphicsManager::SetView(int lead)
 {
@@ -252,11 +252,11 @@ extern "C" __declspec(dllexport) void HarnessEntry(CB3PlayerCameraManager *flow,
     g_stateDummy.OnMessage(idx, (int)flow, idx + 1, idx + 2);
     g_stateDummy3Ptr->OnMessage(idx, (int)flow, idx + 1, idx + 2);
     flow->Setup(idx);
-    NotifyLeader();
+    StartAftermathCamera();
     flow->m_camera.Start();
     flow->m_camera.Update();
     ((CFlowCameraTrack *)&flow->m_camera)->Advance();
-    g_sink = flow->CanContinue();
+    g_sink = flow->IsPlayerVisible();
     g_fret = flow->ProgressPercent();
     flow->Shutdown();
     // 0x15b7d0 etc.: mov edi, idx; call 0x167c90 (esi = flow)

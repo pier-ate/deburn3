@@ -18,7 +18,7 @@ struct CFeSpriteSetup : CFeSpriteDef
     void SetupMedalPile(const CVec2 *anchor, const CVec2 *pivot, int a, int b, int c, int d);
 };
 
-void DrawFeMeter(CFeSpriteDef *spr, void *ctx);         // 0xFA5F0
+void DrawFeMedalPile(CFeSpriteDef *spr, void *ctx);         // 0xFA5F0
 void DrawFePanel(CFeSpriteDef *spr, void *ctx);         // 0xFA840
 void DrawFePanelEx(CFeSpriteDef *spr, void *ctx);       // 0xFAE00
 void DrawFeBar(CFeSpriteDef *spr, void *ctx);           // 0xFB900

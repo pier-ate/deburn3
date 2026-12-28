@@ -36,7 +36,7 @@ struct CSlotPair
 };
 #define g_slotPairs IN_OBJECT(g_world, 0x3c564, CSlotPair (*)[])  // 0x0064AF64
 struct CPoolCar;                        // vehicle/poolcar.h
-#define g_flowCars IN_OBJECT(g_world, 0x123490, CPoolCar *(*)[])  // 0x00731E90
+#define g_crashedTraffic IN_OBJECT(g_world, 0x123490, CPoolCar *(*)[])  // 0x00731E90
 
 void UnlinkSlot(CEntityTable *table, int index);        // 0x00111BD0 (table=EDX, index=EDI)
 

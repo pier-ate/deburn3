@@ -137,7 +137,7 @@ PIN_FUNC(LobbyCountCallback);
 PIN_FUNC(LobbyRoomCallback);
 PIN_FUNC(LobbyJoinCallback);
 PIN_FUNC(LobbyOnlineCallback);
-PIN_FUNC(LobbyEntryIsBuddy);
+PIN_FUNC(LobbyRoomHasFlag8);
 PIN_FUNC(LobbyCompareEntries);
 
 // Vtable slots 13, 37, 39, 45 and 48 are address-taken in the game, so they keep thiscall.
@@ -205,7 +205,7 @@ bool CLobbyClient::CloseRankQuery()
         if (GetLobbyStatus() != LOBBYREQ_DONE) {
             if (RankQueryStatus(m_rankQuery, RANKSEL_CATEGORIES) == 0
                 || RankQueryStatus(m_rankQuery, RANKSEL_LIST) == 0)
-                m_aborted = true;
+                m_requestDone = true;
         }
         if (m_rankQuery) {
             RankQueryDestroy(m_rankQuery);
@@ -236,7 +236,7 @@ static __declspec(noinline) int JoinCaller(CLobbyClient *c, int *size, int a, in
 {
     SLobbyRequest req;
     memset(&req, 0, sizeof req);
-    req.slot = a; req.a = b;
+    req.gameId = a; req.a = b;
     int r = c->Join(&req);
     SLobbyAccount acct;
     memset(&acct, 0, sizeof acct);

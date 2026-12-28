@@ -70,7 +70,7 @@ inline float UnplacedConstants520(float r) { return r * krDebugWallLow + r * krD
 // Called from the functions below.
 void __stdcall RenderWorldView(CB3World *mgr, int flag);   // 0x1AE340 (mgr on the stack, ret 4, flag=EBX)
 void Render_Begin();                                            // 0x38D10
-void ResetBlurPassStates();                                     // 0x39140 (src/render/trackmesh.cpp; tail-called)
+void ResetWaterPassStates();                                     // 0x39140 (src/render/trackmesh.cpp; tail-called)
 #define g_meshRenderer IN_OBJECT(g_world, 0x12adb0, CMeshRenderer *)  // 0x007397B0 (g_flowRecords[2])
 
 #include "render/water.h"
@@ -153,13 +153,13 @@ struct SWallTri
 {
     CVec4 p0, p1, p2, n;
 };
-struct SDebugWallBuffer
+struct CB3WrongWayWall
 {
     SWallTri       quad[42];            // +0x000 the wall behind the player (GatherWalls, two triangles each)
     SWallTri       tri[42];             // +0xA80 the fixed wall (BuildWalls)
-    char           vertices[0x24C0 - 0x1500];   // +0x1500 what is drawn (SDebugTriBuffer::v)
+    char           vertices[0x24C0 - 0x1500];   // +0x1500 what is drawn (SWrongWayWallMesh::v)
     int            quadCount;           // +0x24C0 entries used in quad[]
-    int            vertCount;           // +0x24C4 (SDebugTriBuffer::count)
+    int            vertCount;           // +0x24C4 (SWrongWayWallMesh::count)
     int            count;               // +0x24C8 entries used in tri[]
     CRoadSeg      *seg;                 // +0x24CC the anchor
     unsigned short node;                // +0x24D0
@@ -173,9 +173,9 @@ struct SDebugWallBuffer
 
 // FUNCTION: 0x001ab5f0
 // Clears the two tables and the counters.
-bool ClearDebugTriBuffer(void *buf)
+bool PrepareWrongWayWall(void *buf)
 {
-    SDebugWallBuffer *b = (SDebugWallBuffer *)buf;
+    CB3WrongWayWall *b = (CB3WrongWayWall *)buf;
     b->quadCount = 0;
     b->vertCount = 0;
     b->count = 0;
@@ -191,17 +191,17 @@ bool ClearDebugTriBuffer(void *buf)
 
 // The same object (0x24DC bytes) as what is drawn sees it: 126 vertices
 // of 32 bytes from +0x1500 (position, colour at +0x18), the vertex count at +0x24C4.
-struct SDebugVertex
+struct SWallVertex
 {
     float x, y, z;
     char  pad0C[0x18 - 0x0C];
     CRGBA colour;
     char  pad1C[4];
 };
-struct SDebugTriBuffer
+struct SWrongWayWallMesh
 {
     char         pad0000[0x1500];
-    SDebugVertex v[126];
+    SWallVertex v[126];
     int          quadCount;
     int          count;                 // +0x24C4
 };
@@ -209,7 +209,7 @@ struct SDebugTriBuffer
 // Spelled as a macro: the helper would stay out of line under inline_depth(0) below.
 #define AddDebugVertex(buf, p, packed)                  \
     do {                                                \
-        SDebugVertex *v = &(buf)->v[(buf)->count];      \
+        SWallVertex *v = &(buf)->v[(buf)->count];      \
         v->x = (p)->x;                                  \
         v->y = (p)->y;                                  \
         v->z = (p)->z;                                  \
@@ -221,7 +221,7 @@ struct SDebugTriBuffer
 // FUNCTION: 0x001ab650
 // Adds one coloured quad (two triangles p1 p2 p3 / p3 p2 p4) to what is drawn of the wall (this=EDI, first
 // colour in ECX) if six vertices still fit.
-void __stdcall AddDebugQuad(SDebugTriBuffer *buf, const CVec4 *colour0, const CVec4 *p1, const CVec4 *p2,
+void __stdcall AddWallTristrip(SWrongWayWallMesh *buf, const CVec4 *colour0, const CVec4 *p1, const CVec4 *p2,
                                       const CVec4 *p3, const CVec4 *p4, const CVec4 *colour1,
                                       const CVec4 *colour2, const CVec4 *colour3)
 {
@@ -241,10 +241,10 @@ void __stdcall AddDebugQuad(SDebugTriBuffer *buf, const CVec4 *colour0, const CV
 }
 #pragma inline_depth()
 
-typedef char CheckOff_WallCount[offsetof(SDebugWallBuffer, count) == 0x24C8 ? 1 : -1];
-typedef char CheckOff_WallTri[offsetof(SDebugWallBuffer, tri) == 0xA80 ? 1 : -1];
-typedef char CheckOff_WallQuadCount[offsetof(SDebugWallBuffer, quadCount) == 0x24C0 ? 1 : -1];
-typedef char CheckOff_WallLast[offsetof(SDebugWallBuffer, lastSplit) == 0x24D4 && offsetof(SDebugWallBuffer, nearPlayer) == 0x24D9 ? 1 : -1];
+typedef char CheckOff_WallCount[offsetof(CB3WrongWayWall, count) == 0x24C8 ? 1 : -1];
+typedef char CheckOff_WallTri[offsetof(CB3WrongWayWall, tri) == 0xA80 ? 1 : -1];
+typedef char CheckOff_WallQuadCount[offsetof(CB3WrongWayWall, quadCount) == 0x24C0 ? 1 : -1];
+typedef char CheckOff_WallLast[offsetof(CB3WrongWayWall, lastSplit) == 0x24D4 && offsetof(CB3WrongWayWall, nearPlayer) == 0x24D9 ? 1 : -1];
 
 // A CVec4 built from four stores (the wall colours are set up by the function, not by data).
 struct SWallColour : CVec4
@@ -292,7 +292,7 @@ struct SCrossInline { static __forceinline void Do(CVec4 &n, const CVec4 &a, con
 // The two triangles of one wall quad (q0, q1 the lower corners, q2, q3 above them), wound the other way when `flip`
 // is set. Every statement goes through tri[count] again; the first corner and the last count++ stand in both arms.
 template <class N>
-static __forceinline void AddWallQuad(N, SDebugWallBuffer *w, const CVec4 &q0, const CVec4 &q1, const CVec4 &q2,
+static __forceinline void AddWallQuad(N, CB3WrongWayWall *w, const CVec4 &q0, const CVec4 &q1, const CVec4 &q2,
                                       const CVec4 &q3, int flip)
 {
     if (flip == 0) {
@@ -327,7 +327,7 @@ static __forceinline void AddWallQuad(N, SDebugWallBuffer *w, const CVec4 &q0, c
 
 // The wall quad over road node `nd` of segment `rs`: its two road points dropped 30, and the same two raised 2020.
 template <class N>
-static __forceinline void AddWallAt(N how, SDebugWallBuffer *w, const CRoadSeg *rs, unsigned short nd, int flip,
+static __forceinline void AddWallAt(N how, CB3WrongWayWall *w, const CRoadSeg *rs, unsigned short nd, int flip,
                                     CVec4 &q0, CVec4 &q1, CVec4 &q2, CVec4 &q3)
 {
     const unsigned short *pr = (const unsigned short *)rs->m_track->m_points + nd * 2;
@@ -359,7 +359,7 @@ static __forceinline float ClampFi(float x, float lo, float hi) { return ClampF(
 // One near-wall triangle: a, b, c, then the normal (c - a) x (b - a). The first quad calls Vec4Cross, the loop's
 // expand it (C).
 template <class C>
-static __forceinline void AddNearTri(C, SDebugWallBuffer *w, const CVec4 &a, const CVec4 &b, const CVec4 &c, CVec4 &da)
+static __forceinline void AddNearTri(C, CB3WrongWayWall *w, const CVec4 &a, const CVec4 &b, const CVec4 &c, CVec4 &da)
 {   // da: the caller's work vector (one stack slot with the ribbon direction, as in the game)
     w->quad[w->quadCount].p0.v = a.v;
     w->quad[w->quadCount].p1.v = b.v;
@@ -377,7 +377,7 @@ static __forceinline void AddNearTri(C, SDebugWallBuffer *w, const CVec4 &a, con
 // tested that they differ); d, e1, e2: the caller's work vectors (one set for both quads).
 // The node index must be an int.
 template <class C>
-static __forceinline void GatherQuad(C how, SDebugWallBuffer *w, const CRoadSeg *rs, int nd, unsigned short a, unsigned short b, const CVec4 &wall,
+static __forceinline void GatherQuad(C how, CB3WrongWayWall *w, const CRoadSeg *rs, int nd, unsigned short a, unsigned short b, const CVec4 &wall,
                                      const CVec4 &fade, CVec4 &q0, CVec4 &q1, CVec4 &q2, CVec4 &q3, CVec4 &d, CVec4 &e1, CVec4 &e2)
 {
     q0.v = ((const CVec4 *)g_trackDataTables[4])[a].v;
@@ -404,7 +404,7 @@ static __forceinline void GatherQuad(C how, SDebugWallBuffer *w, const CRoadSeg 
                 d.v = _mm_sub_ps(q1.v, q0.v);
                 d.y = 0.0f;
                 if (30.0f > d.NormaliseLength()) {
-                    AddDebugQuad((SDebugTriBuffer *)w, &wall, &q0, &q1, &q2, &q3, &wall, &wall, &wall);
+                    AddWallTristrip((SWrongWayWallMesh *)w, &wall, &q0, &q1, &q2, &q3, &wall, &wall, &wall);
                     return;
                 }
             }
@@ -414,7 +414,7 @@ static __forceinline void GatherQuad(C how, SDebugWallBuffer *w, const CRoadSeg 
             len = len > krDebugWallLongest ? 15.0f : len;
             e1 = Vec4Add(q0, d * len);
             e2 = Vec4Add(q2, d * len);
-            AddDebugQuad((SDebugTriBuffer *)w, &wall, &q0, &e1, &q2, &e2, &fade, &wall, &fade);
+            AddWallTristrip((SWrongWayWallMesh *)w, &wall, &q0, &e1, &q2, &e2, &fade, &wall, &fade);
         }
         if (hasB) {
             d.v = _mm_sub_ps(q0.v, q1.v);
@@ -423,10 +423,10 @@ static __forceinline void GatherQuad(C how, SDebugWallBuffer *w, const CRoadSeg 
             len = len > krDebugWallLongest ? 15.0f : len;
             e1 = Vec4Add(q1, d * len);
             e2 = Vec4Add(q3, d * len);
-            AddDebugQuad((SDebugTriBuffer *)w, &fade, &e1, &q1, &e2, &q3, &wall, &fade, &wall);
+            AddWallTristrip((SWrongWayWallMesh *)w, &fade, &e1, &q1, &e2, &q3, &wall, &fade, &wall);
         }
     } else {
-        AddDebugQuad((SDebugTriBuffer *)w, &wall, &q0, &q1, &q2, &q3, &wall, &wall, &wall);
+        AddWallTristrip((SWrongWayWallMesh *)w, &wall, &q0, &q1, &q2, &q3, &wall, &wall, &wall);
     }
 }
 
@@ -451,16 +451,16 @@ static __forceinline int SplitsAhead(int c, int idx)
     return idx - c;
 }
 
-// FUNCTION: 0x001ab820 ?GatherWalls@SDebugWallBuffer@@QAEXH@Z
+// FUNCTION: 0x001ab820 ?GatherWalls@CB3WrongWayWall@@QAEXH@Z
 // The wall that keeps local player `player` from driving back, each frame (car+0x1590, from PlayerCar update 0x117870). Its anchor
 // goes forward with the player's place on the road and never back; the wall stands across the whole road some way behind it.
 // Within 6 slices of it the car can hit it (quad[], read by physics/playercarphysics.cpp); within 20 m, and not while crashing,
 // it is drawn, clearer the nearer the player is. To build it: from the anchor to the outermost lane, 15 nodes back, then
 // lane by lane across the road. BuildWalls adds the track's fixed wall.
-void SDebugWallBuffer::GatherWalls(int player)
+void CB3WrongWayWall::GatherWalls(int player)
 {
     CONV_STACK(player);
-    CONV_DECLARED(SDebugWallBuffer::GatherWalls);   // must stay: its caller 0x117870 depends on it
+    CONV_DECLARED(CB3WrongWayWall::GatherWalls);   // must stay: its caller 0x117870 depends on it
     SWallColour fade(krHalfFrame, 0.0f, 0.0f, 0.0f);
     static SWallColour wallColour(0.5f, 0.0f, 0.0f, 1.0f);    // 0x754B30 (guard 0x754B40)
     struct { CVec4 p0, p1, p2, p3; } q;
@@ -585,12 +585,12 @@ measured:
     BuildWalls(player);
 }
 
-// FUNCTION: 0x001ac430 ?BuildWalls@SDebugWallBuffer@@QAEXH@Z
+// FUNCTION: 0x001ac430 ?BuildWalls@CB3WrongWayWall@@QAEXH@Z
 // The fixed wall across the road that two tracks have, for local player `player`: if the track section the player's
 // stream is in lies in a range of g_wallSections, goes to the outermost lane at the wall's slice and
 // adds two triangles for each lane from there, 30 below the road to 2020 above it. Nothing is drawn. The repeated
 // code in the two arms must stay, and m_track must be read at each use.
-void SDebugWallBuffer::BuildWalls(int player)
+void CB3WrongWayWall::BuildWalls(int player)
 {
     CONV_STACK(player);
     struct { CVec4 p0, p1, p2, p3; } q;     // one block: the four points sit in ascending slots
@@ -657,9 +657,9 @@ void SetBlendMode(int mode);                                // 0x43D40 (mode=EAX
 
 // FUNCTION: 0x001acd20
 // Draws the red, half transparent wall behind the player while the player is near it (GatherWalls).
-void DrawDebugTriBuffer(SDebugWallBuffer *walls)
+void RenderWrongWayWall(CB3WrongWayWall *walls)
 {
-    SDebugWallBuffer *buffer = walls;
+    CB3WrongWayWall *buffer = walls;
     if (buffer->fadeIn && buffer->vertCount > 0) {
         BeginDebugDraw();
         BindDrawTexture(0);
@@ -795,11 +795,11 @@ static __forceinline void RenderReflGroup(CMeshRenderer *r, CMeshGroup *g)
 }
 
 // FUNCTION: 0x001ad120
-// The stream's water; `fov` is really the height of its surface. Frustum-tests the water groups (one bit each), draws the visible
-// ones with the mirrored sky (SetBlurPassStates), then the reflected groups upside down (ReflectView at that height), then the
+// The stream's water; `height` is that of its surface. Frustum-tests the water groups (one bit each), draws the visible
+// ones with the mirrored sky (SetMirroredSkyPassStates), then the reflected groups upside down (ReflectView at that height), then the
 // visible water again with its waves (SetWaterPassStates) and the type's UV scroll in VS constant 0x63. The type's flags at +0x24 are a
 // 16-bit word.
-void CMeshRenderer::RenderWater(float fov, CMeshGroupList *list, CMeshGroupList *refl)
+void CMeshRenderer::RenderWater(float height, CMeshGroupList *list, CMeshGroupList *refl)
 {
     unsigned mask = 0;
     int i;
@@ -811,7 +811,7 @@ void CMeshRenderer::RenderWater(float fov, CMeshGroupList *list, CMeshGroupList 
     }
     if (!mask)
         return;
-    SetBlurPassStates();
+    SetMirroredSkyPassStates();
     for (i = 0; i < list->count; i++) {
         if (mask & (1u << i)) {
             CMeshGroup *g = &list->groups[i];
@@ -821,7 +821,7 @@ void CMeshRenderer::RenderWater(float fov, CMeshGroupList *list, CMeshGroupList 
         }
     }
     if (refl) {
-        g_graphicsManager.ReflectView(fov);
+        g_graphicsManager.ReflectView(height);
         for (i = 0; i < refl->count; i++)
             RenderReflGroup(&g_meshRenderer, &refl->groups[i]);
         SetViewTransforms(&g_graphicsManager);
@@ -888,7 +888,7 @@ void __stdcall DrawTrackMeshLists(CMeshRenderer *renderer, int mode)
             }
         }
     }
-    ResetBlurPassStates();
+    ResetWaterPassStates();
 }
 
 // FUNCTION: 0x001ad4a0
@@ -919,7 +919,7 @@ int __stdcall WorldSectionAt(CWorldStream *stream, const CVec4 *pos)
 // FUNCTION: 0x001ad510
 // Draws the mesh parts of near block `a` (first row) that have material `b` of the current geometry block and that
 // the frustum sees; `all`: without the test. The parts of one material are chained.
-void __stdcall DrawLightChainA(CWorldStream *ws, int a, int b, bool all)
+void __stdcall DrawMeshPartsA(CWorldStream *ws, int a, int b, bool all)
 {
     bool started = false;
     signed char c = CurGeometry(ws)->links[a].farParts[b];
@@ -939,7 +939,7 @@ void __stdcall DrawLightChainA(CWorldStream *ws, int a, int b, bool all)
 
 // FUNCTION: 0x001ad5e0
 // The same for the near blocks of the second row, with SetTypeB.
-void __stdcall DrawLightChainB(CWorldStream *ws, int a, int b, bool all)
+void __stdcall DrawMeshPartsB(CWorldStream *ws, int a, int b, bool all)
 {
     bool started = false;
     signed char c = CurGeometry(ws)->links[a].nearParts[b];
@@ -1019,10 +1019,10 @@ void __stdcall RenderTrackStream(CWorldStream *stream)
     RwXbSetStageState(0, 8, 4);
     for (int j = 0; j < 17; j++) {
         int vis = (unsigned char)stream->m_visible[j] & 3;
-        if (vis && g_graphicsManager.m_farLightChainsOn) {
+        if (vis && g_graphicsManager.m_trackMeshesOn) {
             D3DDevice_SetStreamSource(0, (D3DVertexBuffer *)stream->m_near[0][j]->geometry, 0x1C);
             for (int i = 0; i < CurGeometry(stream)->numOpaque; i++)
-                DrawLightChainA(stream, j, i, vis == 2);
+                DrawMeshPartsA(stream, j, i, vis == 2);
         }
     }
     RwXbSetStageState(0, 3, 2);
@@ -1046,7 +1046,7 @@ void __stdcall RenderTrackStream(CWorldStream *stream)
             g_meshRenderer.RenderWater(height, &index->listsB[water], reflected);
         }
     }
-    ResetBlurPassStates();
+    ResetWaterPassStates();
 }
 
 static __forceinline void DrawInstanceBlock(char count, const float *m, bool all)
@@ -1086,7 +1086,7 @@ void __stdcall RenderStreamCube(CWorldStream *stream)
     RwXbSetStageState(0, 3, 2);
     RwXbSetStageState(0, 4, 2);
     RwXbSetStageState(0, 5, 1);
-    if (g_graphicsManager.m_nearLightChainsOn) {
+    if (g_graphicsManager.m_cubeTrackMeshesOn) {
         for (int j = 0; j < 17; j++) {
             int vis = (unsigned char)stream->m_visible[j] & 3;
             if (!vis)
@@ -1096,7 +1096,7 @@ void __stdcall RenderStreamCube(CWorldStream *stream)
                 continue;
             D3DDevice_SetStreamSource(0, (D3DVertexBuffer *)block->geometry, 0x1C);
             for (int i = 0; i < CurGeometry(stream)->numMaterials; i++)
-                DrawLightChainB(stream, j, i, vis == 2);
+                DrawMeshPartsB(stream, j, i, vis == 2);
         }
     }
     if (g_graphicsManager.m_meshInstancesOn) {
@@ -1118,7 +1118,7 @@ void __stdcall RenderStreamCube(CWorldStream *stream)
 #undef CUBE_REC
         }
     }
-    ResetBlurPassStates();
+    ResetWaterPassStates();
 }
 
 // ---- 0x1ADD60: the stream's second pass (blended materials and scenery) ----
@@ -1157,11 +1157,11 @@ void __stdcall RenderStreamDecals(CWorldStream *stream)
     Render_Begin();
     for (int j = 16; j >= 0; j--) {
         int vis = (unsigned char)stream->m_visible[j] & 3;
-        if (vis && g_graphicsManager.m_farLightChainsOn) {
+        if (vis && g_graphicsManager.m_trackMeshesOn) {
             D3DDevice_SetStreamSource(0, (D3DVertexBuffer *)stream->m_near[0][j]->geometry, 0x1C);
             for (int i = CurGeometry(stream)->numOpaque;
                  i < CurGeometry(stream)->numMaterials; i++)
-                DrawLightChainA(stream, j, i, vis == 2);
+                DrawMeshPartsA(stream, j, i, vis == 2);
         }
     }
     if (g_graphicsManager.m_sceneryOn) {
@@ -1200,7 +1200,7 @@ void __stdcall RenderStreamDecals(CWorldStream *stream)
             offs[k] = block->links[k].offset;
         g_crashPropTable.Draw(17, (short)block->section, offs);
     }
-    ResetBlurPassStates();
+    ResetWaterPassStates();
 }
 
 // Draws a list of meshes of the current section after everything else of the track. RenderWorldView leaves it out while the
@@ -1216,13 +1216,13 @@ void RenderBlurredSection(void *task)
         return;
     if (g_graphicsManager.m_drawBlurredWorld
         && !g_raceState.racerPool[stream->m_owner].progress.crashing
-        && !g_noFrontEndReturn
+        && !g_replayPlaying
         && (!g_game.IsCrashMode()
             || !g_session->mode->IsCrashIntroPlaying())) {
         Render_Begin();
         CMeshGroupList *list = &index->listsD[AheadGeometry(stream)->blurredList];
         g_meshRenderer.RenderList(list);
-        ResetBlurPassStates();
+        ResetWaterPassStates();
     }
 }
 
@@ -1241,8 +1241,8 @@ void CB3World::BeginFrame()
 }
 
 // Draws both halves of a split screen; the "Replay" in the name is ours and wrong (caller: app/splitscreenstage.cpp).
-// FUNCTION: 0x001ae2f0 ?BeginReplayFrame@CB3World@@QAEXXZ
-void CB3World::BeginReplayFrame()
+// FUNCTION: 0x001ae2f0 ?RenderTwoPlayer@CB3World@@QAEXXZ
+void CB3World::RenderTwoPlayer()
 {
     RenderWorldView(this, false);
     RenderWorldView(this, true);
@@ -1314,7 +1314,7 @@ void __stdcall RenderWorldView(CB3World *mgr, int flag)
     // 0x3FA20 renders the six faces of the environment cube map from the player's car when a track is
     // loaded, and always ends by restoring the back buffer.
     RenderEnvCube(&g_graphicsManager, &RacerOf(&w->m_playerCars[flag])->Position(), flag);
-    g_graphicsManager.RenderWater(flag + 1);
+    g_graphicsManager.StartView(flag + 1);
     g_graphicsManager.PushRenderTarget(1);
     PrepareReflect(stream);
     g_environment.DrawEffectsAndFlare();
@@ -1357,7 +1357,7 @@ void __stdcall RenderWorldView(CB3World *mgr, int flag)
             } while (i < n);
         }
     }
-    if (!w->m_noFrontEndReturn && g_graphicsManager.m_viewHasWorld) {
+    if (!w->m_replayPlaying && g_graphicsManager.m_viewHasWorld) {
         if (g_game.IsCrashMode())
             w->m_crashScore.Render();
         else
@@ -1369,7 +1369,7 @@ void __stdcall RenderWorldView(CB3World *mgr, int flag)
     if (flag < g_localCountA) {
         CLocalSlot *slot = &g_localSlotA + flag;
         if (slot)
-            DrawDebugTriBuffer((SDebugWallBuffer *)((CVehicle *)slot)->m_wallQuads);
+            RenderWrongWayWall((CB3WrongWayWall *)((CVehicle *)slot)->m_wallQuads);
     }
     g_environment.SpawnSunFlare();
     g_app.DrawDebug();
@@ -1407,7 +1407,7 @@ void __stdcall RenderWorldView(CB3World *mgr, int flag)
 // m_myBurnoutRewardsCar, m_carAward, or m_awardPresentation if flagged). It is RenderWorldView for view 0 with no world
 // stream: the environment cube map from the lobby car (0x3FEE0), the garage scene (g_meshRenderer's mesh lists,
 // 0x1AD350 modes 0/1/2), and the selected car (entity `cursor`, -1 for none) drawn twice: first mirrored in y with
-// the reflection light set (the reflective floor), then upright with the main set, around SetupModelBlur. Ends
+// the reflection light set (the reflective floor), then upright with the main set, around BeginVehicleRendering. Ends
 // with the same bloom and composite steps as RenderWorldView. The light constants are the original's floats at 0x3B1900.
 static __forceinline void SetLobbyLight(CRacer *car, bool mirror)
 {
@@ -1423,7 +1423,7 @@ static __forceinline void SetLobbyLight(CRacer *car, bool mirror)
     }
 }
 
-// CGraphicsManager::RenderWater(1) 0x3D9E0 and its BeginView(1) 0x2F330, which the game expands in 0x1AE6F0 (0x1AE73C-
+// CGraphicsManager::StartView(1) 0x3D9E0 and its BeginView(1) 0x2F330, which the game expands in 0x1AE6F0 (0x1AE73C-
 // 0x1AE7B0): the first view's camera pair, the render target's size, a zero origin, then the view block.
 static __forceinline void RefreshLobbyViewBlock(CGraphicsManager *gm, const SRenderView *target)
 {
@@ -1496,7 +1496,7 @@ void __stdcall RenderFrontEndWorld(CB3World *mgr, int cursor)
     DrawTrackMeshLists(&w->TrackRenderer(), 0);
     EnvDrawEffect();
     g_effectsManager.ResetAnchor();
-    SetupModelBlur((SModelBlurLights *)g_blurSlotTable);
+    BeginVehicleRendering((SModelBlurLights *)g_blurSlotTable);
     if (cursor >= 0) {
         CRacer *car = RacerOf(w->m_racers[cursor]);
         SetLobbyLight(car, true);
@@ -1510,7 +1510,7 @@ void __stdcall RenderFrontEndWorld(CB3World *mgr, int cursor)
         FlipLobbyCar(car);
         DrawModel((CRacer *)car);
     }
-    ResetBlurDeviceState();
+    EndVehicleRendering();
     g_effectsManager.ClearLists();
     DrawTrackMeshLists(&w->TrackRenderer(), 1);
     DrawTrackMeshLists(&w->TrackRenderer(), 2);

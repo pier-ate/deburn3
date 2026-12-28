@@ -5,12 +5,12 @@
 #include "frontend/fesprite.h"
 #include "frontend/feicons.h"           // PFN_FeSpriteDraw
 struct CHudSprite;
-void HudDrawFontText(CHudSprite *spr, void *ctx);                   // 0x1C5330 (include/hud/awardswidget.h, which clashes with feicons.h)
+void Draw2DTextOutlineB(CHudSprite *spr, void *ctx);                   // 0x1C5330 (include/hud/awardswidget.h, which clashes with feicons.h)
 
 extern PFN_FeSpriteDraw const g_2dTextDrawB[] = {       // 0x003A7B80: the second set (the font-text set-up); slot 2 is also read alone as g_hudFontTextDraw 0x3A7B88
     (PFN_FeSpriteDraw)Draw2DTextB,              // 0x1C51A0
     (PFN_FeSpriteDraw)Draw2DTextShadowB,        // 0x1C5230
-    (PFN_FeSpriteDraw)HudDrawFontText,
+    (PFN_FeSpriteDraw)Draw2DTextOutlineB,
 };
 const float krStyledTextValueB0 = 0.0f;         // no reader known
 

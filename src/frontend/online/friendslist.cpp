@@ -304,7 +304,7 @@ void CB3OnlineBuddiesMenuPage::Update()
             }
         }
         if (g_game.input.MenuBack(0)) {
-            CloseBusyDialog();
+            OnKeyboardCancel();
             g_sfx.PlayKbDelete();
             return;
         }
@@ -365,11 +365,11 @@ void CB3OnlineBuddiesMenuPage::Update()
     }
 }
 
-// FUNCTION: 0x00092b30 ?PollNameEntry@CB3OnlineBuddiesMenuPage@@
+// FUNCTION: 0x00092b30 ?OnKeyboardDone@CB3OnlineBuddiesMenuPage@@
 // The keyboard was confirmed. State 9: looks the typed name up, to add it as a friend; 7: sends the text as a message;
 // 6: takes it as the password of the game to join.
 // The `return` of state 9 and the `break` of state 7 must stay, and so must the equal stores of both arms of the name test.
-void CB3OnlineBuddiesMenuPage::PollNameEntry()
+void CB3OnlineBuddiesMenuPage::OnKeyboardDone()
 {
     switch (m_state) {
     case 9: {
@@ -406,7 +406,7 @@ void CB3OnlineBuddiesMenuPage::PollNameEntry()
                     EnterBrowse();
             }
         } else
-            CloseBusyDialog();
+            OnKeyboardCancel();
         return;
     }
     case 7: {
@@ -430,7 +430,7 @@ void CB3OnlineBuddiesMenuPage::PollNameEntry()
                 FeSetPrompt(2, g_textBank->strings[0xBA], 0, false);
             }
         } else
-            CloseBusyDialog();
+            OnKeyboardCancel();
         break;
     }
     case 6:
@@ -440,10 +440,10 @@ void CB3OnlineBuddiesMenuPage::PollNameEntry()
     }
 }
 
-// FUNCTION: 0x00092e70 ?CloseBusyDialog@CB3OnlineBuddiesMenuPage@@
+// FUNCTION: 0x00092e70 ?OnKeyboardCancel@CB3OnlineBuddiesMenuPage@@
 // Closes the keyboard without using the text. Each case must have its own copy. State 6 (the password of a friend's game) also
 // calls it for back, but has no case here: that keyboard cannot be left without a password.
-void CB3OnlineBuddiesMenuPage::CloseBusyDialog()
+void CB3OnlineBuddiesMenuPage::OnKeyboardCancel()
 {
     switch (m_state) {
     case 7:
@@ -700,7 +700,7 @@ void CB3OnlineBuddiesMenuPage::RunMenuEntry()
         FeSetPrompt(7, g_textBank->strings[0xFC / 4], 5, false);
         return;
     case 15:    // ADD AS FRIEND
-        m_pad0f0 = 0;
+        m_removeStep = 0;
         m_state = 0x13;
         if (g_buddyClient.AskFriend(m_name, (BuddyDoneT)LobbyAskDone, this)) {
             LobbyAskDone(false, this);
@@ -712,7 +712,7 @@ void CB3OnlineBuddiesMenuPage::RunMenuEntry()
         return;
     case 6:     // REMOVE a friend
     case 16:    // REMOVE any other entry of the list
-        m_pad0f0 = 0;
+        m_removeStep = 0;
         m_answer = false;
         m_state = 0xB;
         if (g_widgetMgr.m_messageBox.m_active)
@@ -810,7 +810,7 @@ void CB3OnlineBuddiesMenuPage::PollMessageKeyboard()
             }
         }
         if (g_game.input.MenuBack(0)) {
-            CloseBusyDialog();
+            OnKeyboardCancel();
             g_sfx.PlayKbDelete();
         }
     }
@@ -934,7 +934,7 @@ void CB3OnlineBuddiesMenuPage::PollFriendSearch()
             }
         }
         if (g_game.input.MenuBack(0)) {
-            CloseBusyDialog();
+            OnKeyboardCancel();
             g_sfx.PlayKbDelete();
         }
     }
@@ -949,8 +949,8 @@ void CB3OnlineBuddiesMenuPage::PollRemovePrompt()
     CONV_STACK_THIS();
     int result = g_widgetMgr.m_messageBox.Poll(0, true);
     int r;
-    bool inGame;
-    bool pending;
+    bool temporary;
+    bool isFriend;
     switch (SubState()) {
     case 0:
         if (result == 4) {
@@ -959,15 +959,15 @@ void CB3OnlineBuddiesMenuPage::PollRemovePrompt()
             m_answer = false;
             m_answered = false;
             g_buddyClient.IsMuted(m_name, &flag);
-            g_buddyClient.IsTemp(m_name, &inGame);
-            g_buddyClient.IsFriend(m_name, &pending);
+            g_buddyClient.IsTemp(m_name, &temporary);
+            g_buddyClient.IsFriend(m_name, &isFriend);
             if (flag) {
                 SubState() = 1;
                 r = g_buddyClient.Unmute(m_name, (BuddyDoneT)LobbyRemoveDone, this);
-            } else if (inGame) {
+            } else if (temporary) {
                 SubState() = 2;
                 r = g_buddyClient.RemoveBuddy(m_name, (BuddyDoneT)LobbyRemoveDone, this);
-            } else if (pending) {
+            } else if (isFriend) {
                 SubState() = 3;
                 r = g_buddyClient.RemoveFriend(m_name, (BuddyDoneT)LobbyRemoveDone, this);
             }
@@ -990,12 +990,12 @@ void CB3OnlineBuddiesMenuPage::PollRemovePrompt()
             return;
         if (m_answer) {
             m_answered = false;
-            g_buddyClient.IsTemp(m_name, &inGame);
-            g_buddyClient.IsFriend(m_name, &pending);
-            if (inGame) {
+            g_buddyClient.IsTemp(m_name, &temporary);
+            g_buddyClient.IsFriend(m_name, &isFriend);
+            if (temporary) {
                 SubState() = 2;
                 r = g_buddyClient.RemoveBuddy(m_name, (BuddyDoneT)LobbyRemoveDone, this);
-            } else if (pending) {
+            } else if (isFriend) {
                 SubState() = 3;
                 r = g_buddyClient.RemoveFriend(m_name, (BuddyDoneT)LobbyRemoveDone, this);
             } else {
@@ -1016,8 +1016,8 @@ void CB3OnlineBuddiesMenuPage::PollRemovePrompt()
             return;
         if (m_answer) {
             m_answered = false;
-            g_buddyClient.IsFriend(m_name, &pending);
-            if (pending) {
+            g_buddyClient.IsFriend(m_name, &isFriend);
+            if (isFriend) {
                 SubState() = 3;
                 r = g_buddyClient.RemoveFriend(m_name, (BuddyDoneT)LobbyRemoveDone, this);
             } else {
@@ -1169,10 +1169,10 @@ void CB3OnlineBuddiesMenuPage::PollRevokePrompt()
         if (entry) {
             ready = BuddyRosterIsAsked(entry) == 1;
             if (ready) {
-                g_buddyClient.m_blockDone = (BuddyDoneT)FriendRevokedCallback;
-                g_buddyClient.m_blockUser = this;
+                g_buddyClient.m_askDone = (BuddyDoneT)FriendRevokedCallback;
+                g_buddyClient.m_askUser = this;
                 error = BuddyTranslateError(
-                    BuddyApiAnswerFriend(g_buddyClient.m_ref, m_name, 2, BuddyBlockCallback, &g_buddyClient));
+                    BuddyApiAnswerFriend(g_buddyClient.m_ref, m_name, 2, BuddyAskFriendCallback, &g_buddyClient));
                 if (error == 0 && ready) {
                     g_widgetMgr.m_messageBox.DoRelease();
                     FeSetPrompt(0, g_textBank->strings[0x44], 0xF, false);
@@ -1217,10 +1217,10 @@ void CB3OnlineBuddiesMenuPage::PollAcceptPrompt()
         if (entry) {
             ready = BuddyRosterAskedUs(entry) == 1;
             if (ready) {
-                g_buddyClient.m_blockDone = (BuddyDoneT)LobbyAcceptDone;
-                g_buddyClient.m_blockUser = this;
+                g_buddyClient.m_askDone = (BuddyDoneT)LobbyAcceptDone;
+                g_buddyClient.m_askUser = this;
                 error = BuddyTranslateError(
-                    BuddyApiAnswerFriend(g_buddyClient.m_ref, m_name, 0, BuddyBlockCallback, &g_buddyClient));
+                    BuddyApiAnswerFriend(g_buddyClient.m_ref, m_name, 0, BuddyAskFriendCallback, &g_buddyClient));
                 if (error == 0 && ready) {
                     g_widgetMgr.m_messageBox.DoRelease();
                     FeSetPrompt(0, g_textBank->strings[0x38], 0xF, false);
@@ -1264,10 +1264,10 @@ void CB3OnlineBuddiesMenuPage::PollRejectPrompt()
         if (entry) {
             ready = BuddyRosterAskedUs(entry) == 1;
             if (ready) {
-                g_buddyClient.m_blockDone = (BuddyDoneT)LobbyRejectDone;
-                g_buddyClient.m_blockUser = this;
+                g_buddyClient.m_askDone = (BuddyDoneT)LobbyRejectDone;
+                g_buddyClient.m_askUser = this;
                 error = BuddyTranslateError(
-                    BuddyApiAnswerFriend(g_buddyClient.m_ref, m_name, 1, BuddyBlockCallback, &g_buddyClient));
+                    BuddyApiAnswerFriend(g_buddyClient.m_ref, m_name, 1, BuddyAskFriendCallback, &g_buddyClient));
                 if (error == 0 && ready) {
                     g_widgetMgr.m_messageBox.DoRelease();
                     FeSetPrompt(0, g_textBank->strings[0x3c], 0xF, false);
@@ -1311,10 +1311,10 @@ void CB3OnlineBuddiesMenuPage::PollBlockPrompt()
         if (entry) {
             ready = BuddyRosterAskedUs(entry) == 1;
             if (ready) {
-                g_buddyClient.m_blockDone = (BuddyDoneT)LobbyBlockDone;
-                g_buddyClient.m_blockUser = this;
+                g_buddyClient.m_askDone = (BuddyDoneT)LobbyBlockDone;
+                g_buddyClient.m_askUser = this;
                 error = BuddyTranslateError(
-                    BuddyApiAnswerFriend(g_buddyClient.m_ref, m_name, 3, BuddyBlockCallback, &g_buddyClient));
+                    BuddyApiAnswerFriend(g_buddyClient.m_ref, m_name, 3, BuddyAskFriendCallback, &g_buddyClient));
                 if (error == 0 && ready) {
                     g_widgetMgr.m_messageBox.DoRelease();
                     FeSetPrompt(0, g_textBank->strings[0x40], 0xF, false);
@@ -1341,7 +1341,7 @@ void CB3OnlineBuddiesMenuPage::PollBlockPrompt()
 }
 
 // FUNCTION: 0x00094dd0 ?LobbyAddDone@@YAX_NPAVCB3OnlineBuddiesMenuPage@@@Z
-// FindUser's done callback (state 10, PollNameEntry): keeps the answer for the next poll.
+// FindUser's done callback (state 10, OnKeyboardDone): keeps the answer for the next poll.
 void LobbyAddDone(bool ok, CB3OnlineBuddiesMenuPage *screen)
 {
     screen->m_nameFound = ok;
@@ -1448,7 +1448,7 @@ bool LobbyGameInfoCb(bool ok, const char *name, int unused, int sessionId, int u
     if (!ok) {
         g_netSession.m_lobby.m_failed = false;
         g_netSession.m_lobby.m_busy = false;
-        g_netSession.m_lobby.m_aborted = true;
+        g_netSession.m_lobby.m_requestDone = true;
     }
     if (ok) {                                   // must not be an `else`
         if (userId == 0)
@@ -1609,8 +1609,8 @@ static __forceinline void SlideBarHere(CB3ScrollVSelectComponent *w, float t)
 // Builds the menu for the friend named m_name: which actions apply (messages, invite, join, mute, remove, answer a
 // request, ...) become entries, then the list widget (g_widgetMgr+0xC8C) is set up over them. `arg`: the player was just
 // found by name. The mix of AddEntry, AddEntryHere and StoreEntryHere and the order in the set-up must stay.
-// Five of the locals have misleading names. They mean: online = the player's mail is blocked, invited = the player asked us to
-// be a friend, blocked = we asked and have no answer yet, inGame = only in the list for now, pending = is a friend.
+// muted = the player's mail is blocked, askedUs = the player asked us to be a friend, asked = we asked and have no answer yet,
+// temporary = only in the list for now.
 void CB3OnlineBuddiesMenuPage::BuildFriendMenu(bool arg)
 {
     if (g_widgetMgr.m_prompts.m_active) {
@@ -1619,32 +1619,32 @@ void CB3OnlineBuddiesMenuPage::BuildFriendMenu(bool arg)
     }
     g_widgetMgr.m_prompts.Prepare(0x105, 3);
 
-    bool online, invited, blocked, inGame, pending;
+    bool muted, askedUs, asked, temporary, isFriend;
     BuddyRosterT *entry = BuddyApiFind(g_buddyClient.m_ref, m_name);
     if (entry == 0)
-        online = false;
+        muted = false;
     else
-        online = BuddyRosterIsMuted(entry) == 1;
+        muted = BuddyRosterIsMuted(entry) == 1;
     entry = BuddyApiFind(g_buddyClient.m_ref, m_name);
     if (entry == 0)
-        invited = false;
+        askedUs = false;
     else
-        invited = BuddyRosterAskedUs(entry) == 1;
+        askedUs = BuddyRosterAskedUs(entry) == 1;
     entry = BuddyApiFind(g_buddyClient.m_ref, m_name);
     if (entry == 0)
-        blocked = false;
+        asked = false;
     else
-        blocked = BuddyRosterIsAsked(entry) == 1;
+        asked = BuddyRosterIsAsked(entry) == 1;
     entry = BuddyApiFind(g_buddyClient.m_ref, m_name);
     if (entry == 0)
-        inGame = false;
+        temporary = false;
     else
-        inGame = BuddyRosterIsTemp(entry) == 1;
+        temporary = BuddyRosterIsTemp(entry) == 1;
     entry = BuddyApiFind(g_buddyClient.m_ref, m_name);
     if (entry == 0)
-        pending = false;
+        isFriend = false;
     else
-        pending = BuddyRosterIsFriend(entry) == 1;
+        isFriend = BuddyRosterIsFriend(entry) == 1;
     int state;
     g_buddyClient.GetBuddyState(m_name, &state);
 
@@ -1682,16 +1682,16 @@ void CB3OnlineBuddiesMenuPage::BuildFriendMenu(bool arg)
     if (kindIs1) {
         StoreEntryHere(this, 0x1E, 0x10);
     } else {
-        if (invited) {
+        if (askedUs) {
             AddEntryHere(this, 0x22, 0xC);
             AddEntryHere(this, 0x23, 0xD);
             AddEntryHere(this, 0x24, 0xE);
-        } else if (blocked) {
+        } else if (asked) {
             AddEntryHere(this, 0x25, 0xB);
-        } else if (inGame) {
+        } else if (temporary) {
             AddEntry(0x4E, 0xF, false);
             AddEntry(0x1E, 0x10, false);
-        } else if (!pending && arg) {
+        } else if (!isFriend && arg) {
             AddEntry(0x4E, 0xF, false);
         } else {
             AddEntry(0x1E, 6, false);
@@ -1709,7 +1709,7 @@ void CB3OnlineBuddiesMenuPage::BuildFriendMenu(bool arg)
         if (state == 1 && joinable)
             AddEntryHere(this, 0x1B, 0);
         AddEntryHere(this, 0x4F, 3);
-        if (!online)
+        if (!muted)
             StoreEntryHere(this, 0x1F, 4);
         else
             StoreEntryHere(this, 0xC2A, 5);
@@ -1754,7 +1754,7 @@ void CB3OnlineBuddiesMenuPage::BuildFriendMenu(bool arg)
     if (w->m_list->pos == 0)
         colour = g_feFade.m_highlight;
     SetImageHere((CFeSprite *)w->m_upArrow, CVec2(w->m_arrowX, y), CVec2(0.5f, 0.5f),
-                 CVec2(17.0f, 9.0f), &colour, g_feArrowTexture[0], &g_iconRects[13].uv0, &g_iconRects[13].uv1, 0);
+                 CVec2(17.0f, 9.0f), &colour, g_feSharedIconTextures[0], &g_iconRects[13].uv0, &g_iconRects[13].uv1, 0);
     CVec4 colour2;
     colour2 = g_feFade.colour;
     // The down arrow sits below the last row: no `* 0.0f` as for the up arrow.
@@ -1763,7 +1763,7 @@ void CB3OnlineBuddiesMenuPage::BuildFriendMenu(bool arg)
     if (w->m_list->pos == w->m_list->count - 1)
         colour2 = g_feFade.m_highlight;
     SetImageHere((CFeSprite *)w->m_downArrow, CVec2(w->m_arrowX, y2), CVec2(0.5f, 0.5f),
-                 CVec2(17.0f, 9.0f), &colour2, g_feArrowTexture[0], &g_iconRects[14].uv0, &g_iconRects[14].uv1, 0);
+                 CVec2(17.0f, 9.0f), &colour2, g_feSharedIconTextures[0], &g_iconRects[14].uv0, &g_iconRects[14].uv1, 0);
     w->m_bar = g_feFade.m_texDict.Alloc(tex, layer);
     SlideBarHere(w, 0.0f);
 }

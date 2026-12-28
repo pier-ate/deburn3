@@ -253,7 +253,7 @@ extern void *g_blurStageTex;                            // 0x004D6C00
 // FUNCTION: 0x00031690
 // Prepares the drawing of cars: the render and texture-stage states, the eye in vertex shader constant 0x6C, and the textures of
 // the underside and the glass in the draw state (blurLights is the SModelDrawState).
-void SetupModelBlur(SModelBlurLights *blurLights)
+void BeginVehicleRendering(SModelBlurLights *blurLights)
 {
     CVec4 eye = *(const CVec4 *)g_graphicsManager.m_eye;
     RwXbSetRenderState(0x3B, 0);
@@ -274,9 +274,9 @@ void SetupModelBlur(SModelBlurLights *blurLights)
 namespace D3D { void __stdcall DestroyResource(D3DResource *res); }
 
 // FUNCTION: 0x00031800
-// The end of the drawing of cars that SetupModelBlur starts: unbinds the index buffer, both vertex streams and the textures of
+// The end of the drawing of cars that BeginVehicleRendering starts: unbinds the index buffer, both vertex streams and the textures of
 // stages 0 and 1, and puts the states back (no alpha kill, wrapping, clockwise faces culled).
-void ResetBlurDeviceState()
+void EndVehicleRendering()
 {
     SD3DDeviceIndices *device = (SD3DDeviceIndices *)D3D__pDevice;      // 0x0035FB48
     // Release the bound index buffer (D3D refcount lives in the top bits of the resource flags;

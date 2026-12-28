@@ -119,8 +119,8 @@ inline CTrafficPath *GetTrafficPath(unsigned char index)
 // Lanes controlled by one light.
 struct CLightLanes
 {
-    int          *stopParam;            // +0x00 per lane: path parameter where the way up to the line begins (the names are crossed)
-    int          *approachParam;        // +0x04 per lane: path parameter of the stop line (QueueCars measures the distance to it)
+    int          *approachParam;            // +0x00 per lane: path parameter where the way up to the line begins (the names are crossed)
+    int          *stopParam;        // +0x04 per lane: path parameter of the stop line (QueueCars measures the distance to it)
     int           m_08;
     int          *path;                 // +0x0C per lane: index into g_paths
     unsigned char glows[4];             // +0x10 its lamps: index into CB3TrafficSystem's glow points

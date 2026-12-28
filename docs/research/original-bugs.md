@@ -64,7 +64,7 @@ mistake: *read in the code* means that the code contradicts itself or can never 
 | 0x1A8220 | CB3TrafficVehicle::InitaliseTrailerPosition | Adds the trailer to the lists of near cars (8 and 25 places) without looking whether they are full, which the function above does | The same test | Not known; needs many cars near the player when a truck appears | read in the code |
 | 0x120F30 | PoolCarUpdate | Works out the impulse between a crashed truck and its trailer and does not use it; the two are only pushed together | The impulse applied | Truck and trailer hang together more loosely | probably |
 | 0x19E6D0 | CTrafficLight::Update | A light without an amber phase goes from green to green, for the length of the red phase | Red | At such a light the traffic never stops | read in the code |
-| 0x1A0B70 | TrafficCarLaneOffset | The cars on the two lanes beside a car are counted, but the second one's result replaces the first; then it is divided by their number | A sum | Traffic keeps its formation only half as firmly when there are cars on both sides | read in the code |
+| 0x1A0B70 | CalcFormationSpeedChange | The cars on the two lanes beside a car are counted, but the second one's result replaces the first; then it is divided by their number | A sum | Traffic keeps its formation only half as firmly when there are cars on both sides | read in the code |
 | 0x1A5F90 | CSpawnEntry::PickColour | Compares a number from 0 to 99 with `<=`, so the first colour gets one per cent more and the last one less | `<` | Nothing that can be told | read in the code |
 | 0x1A5E30 | PickSpawnEntry | The same `<=` for the kinds of traffic car; for an unknown kind it reads variables that were never set | `<`; no unknown kinds | Nothing that can be told | read in the code |
 | 0x19B890 | CTrafficJunction::Update | While the car of lane 3 crosses, it looks at `m_lane3Car`, which was set to "none" when the car started | The crossing car | Not known; the second car at such a junction may wait without need | probably |
@@ -113,6 +113,13 @@ mistake: *read in the code* means that the code contradicts itself or can never 
 | 0x1AE340 | RenderWorldView | Leaves out the blur in a crash mode for two after its intro, but asks at the same time that the session is another one, which can not be | Without the second question | The blur is not left out there (0x1AE629) | read in the code |
 | 0x33F20 | the drawing of the light trails | Divides the colour of the larger group by 128 again for each point (0x37C8D) and never uses it | Once | Nothing | read in the code |
 | 0x18BF70, 0x18B250 | the event's markers, CB3GameData::Prepare | Start markers are drawn only if they are marked as finish markers, which they never are | Start markers drawn | No marker at the start line | probably |
+| 0xF6DC0, 0xF7C20 | FeTextDrawB, FeTextDrawA (table at 0x408FE0) | Of the eight places at which the glow of a text is drawn, the last repeats the sixth, (-0.8, 0.8) | (-0.8, -0.8) | The glow of a text is weaker at one corner | read in the code |
+| 0x1C2D90 | Draw2DTextBoxShadowA | "To the last line" sets the last line to -1, but the test for it looks at the first line | The last line | Nothing: such a text would not be drawn at all, so nobody asks for it | probably |
+| 0x1C3380, 0x1C34A0 | FeTextCharPos, FeTextCharSize | A line number equal to the number of lines gets through the test (`index > lines`) | `>=` | Nothing that can be told | probably |
+| 0x1AFF70 | WalkMesh | Marks the sides already tested with other bits than it clears; the box round a sphere is worked out with 0.577 divided by the radius | The same bits; multiplied | Nothing: it only costs time | probably |
+| 0x1B1370 | CastSegmentFloatMeshNearest | Begins with the largest number as the nearest hit so far and does not look at the one it was given | The hit given | Not known | probably |
+| 0x1BF6E0 | CSphereQueryTree::Visit | For the parts of a sphere that lies wholly inside it hands on a hit record that was never set | A record that is set | Not known | read in the code |
+| 0x1C92C0 | CXmvMovie::Open | Takes the pictures per second divided by 60 as the time of a picture, which is right only by chance | 1 divided by the pictures per second | Not known; the films on the disc play at the right speed as far as known | probably |
 
 ## Menus and profile
 
@@ -120,12 +127,37 @@ mistake: *read in the code* means that the code contradicts itself or can never 
 |---|---|---|---|---|---|
 | 0x628D0 | NextNewSpecialEvent | Goes through the newly opened special events with the length of another list (that of new gold medals) | Its own length | When one race opens several special events, only the first may be announced | read in the code |
 | 0x82BB0 | CB3MyBurnoutSettingsAudioPage::Update | The volume of the effects stops at 5 on the way down (`> 5`), that of the music at 0 (`>= 5`) | 0 for both | The effects can not be switched off in the options | read in the code |
+| 0x1B45E0 | CSaveDevice::FindSave | Closes a handle for searching files with the function for ordinary handles | FindClose | Nothing: a little memory is lost | read in the code |
+| 0x1B4A30 | CSaveDevice::Read | Moves the file's pointer to the wanted place, then reads with an "overlapped" record whose place is always 0 | The wanted place in the record | Nothing if every read begins at 0, which was not looked up | probably |
+| 0x1B57A0 | CInput::SetRumbleEnabled | Stops the motors when the rumble is switched on, not when it is switched off | When switched off | A controller that shakes at that moment may go on for a while | probably |
 | 0x1C340 | the unlocking of events | One rule asks for all earlier events of a group; without the flag for gold it closes the event if one of them has a medal | It should open then | Not known: whether any event on the disc uses this rule was not looked up | probably |
 | 0x1CBC0 | IsCarEarned | For the cars won with all targets and with all special events it also looks through every flag, but if all are set the car is still not earned | `earned = true` after the loop | Nothing: the count that is asked first gives the car | read in the code |
 | 0x1BBE0 | CommitPendingMedal | For a crash event it takes the earlier medal from the list of the races | The list of the crash events | Not known; perhaps a wrong "new medal" after a crash event | read in the code |
 | 0xE5B90 | FeResultRowText | Shows the crash total of an online opponent in the row for points | The points | A wrong number for the opponent after an online race | probably |
 | 0x9EA20 | CB3OnlineLobbyPage::Open | Gives 256 characters to a text that holds "?" and 2 to the line about the game's options | The other way round | Nothing seen: the line runs into the memory behind it | probably |
 | 0xA9A90 | OnlineAddGame | After nine games it compares with a tenth entry that does not exist | The last entry | Not known; with many games online a wrong one may be listed | read in the code |
+| 0xCFA90, 0xCDAD0 | CB3OnScreenKeyboardComponent::AddCharToString, PrepareObjects | Clears a buffer of 64 characters of two bytes with 0x40 bytes | 0x80 bytes | Nothing that can be told | read in the code |
+| 0xD7730 | CFeFlashSprite::SetPhase | A time below 0 gives the outline of the flash a phase below 0, which nothing catches | 0 as the lowest phase | Not known | probably |
+| 0xDAED0 | CB3SatNavComponent::OpenEntryView | For a race it uses a point that only the way for crash junctions sets | A place for the race | Not known; perhaps a marker in a wrong place for a moment | read in the code |
+| 0x571608 | the follower's gap on the World Tour map (`krFollowerHalfGap`) | The constant is worked out from itself, so it is 0 | From the gap | A sprite of the map stands a few points off | read in the code |
+| 0xC5A20 | FeSplitTitleText | If there is no space before the middle of a long title, it cuts at the middle and leaves out the letter there | The letter kept | A letter is missing in a long title without a space; no text on the disc is known to do it | read in the code |
+| 0xC9870 | CFeHelpBox::Setup | Works out how far to move the text without the size of the letters | Times the size of the letters | A help text stands a little off the middle | probably |
+| 0xBF5F0 | CB3CarStatsComponent::Update | A bar that falls stops only at the smallest value, not at the one wanted, and climbs back if it went too far | A stop at the wanted value | The bars of the car's values swing a little when they fall | read in the code |
+| 0xF0EA0 | CB3VSelectComponent::Setup | Gives the "NEW" sprite back to another layer (+2) than it was taken from (+3) and keeps the pointer | The same layer, and no pointer | Not known | read in the code |
+| 0xB1190 | CB3OnlineRecordsDisplayMenuPage::UpdateNormal | Near the end of a table the right trigger moves the cursor to the last line on the screen without moving the table | The table moved to its end | The trigger stops before the end of the table | read in the code |
+| 0xAE320 | CB3OnlinePlayerStatsPage::Update | Numbers of cars and tracks are refused only above 0x43 and 0x24, which are the numbers of entries | From these numbers on | Nothing unless the server sends such a number | read in the code |
+| 0xAF9E0 | CB3OnlineReadMailMenuPage::SendEnteredText | Shows "sending" when the mail could not be sent, "not delivered" while it is under way | The other way round | The wrong message for a moment; if the sending fails, one without a button | read in the code |
+| 0x92E70 | CB3OnlineBuddiesMenuPage::OnKeyboardCancel | Does nothing in the state in which a password is typed | Back, as in the others | The keyboard for the password can not be left with "back" | read in the code |
+| 0x93F40 | CB3OnlineBuddiesMenuPage::PollRemovePrompt | If nothing applies to the chosen friend, uses a result that was never set | An error | Not known; perhaps a wrong message | read in the code |
+| 0x919F0 | CB3OnlineDupNameMenuPage::Update | "Accept" on one of the offered names does nothing | The name taken | An offered name can not be chosen this way | probably |
+| 0x91F10 | CB3OnlineDupNameMenuPage::ConfirmName | Asks whether a text in a buffer of 16 bytes is longer than 16 | A lower limit | Nothing that can be told | read in the code |
+| 0x98050 | CB3OnlineGameCreateOptionsPage::Activate | Takes the text for the password twice and loses the first | Once | Nothing: a little memory is lost until the screens are left | read in the code |
+| 0x8E8D0, 0x8EF30 | CB3CreateAccount1MenuPage::OnKeyboardDone, IsFormValid | The two passwords are compared without regard to capital letters | An exact comparison | A password mistyped only in its capitals is accepted | read in the code |
+| 0x7A6C0 | CB3MultiplayerNamesPage::Update | Gives back the list `m_vSelect`, but the screen uses `m_vOptionsSelect` | The list in use | Not known | read in the code |
+| 0x6B240 | CB3OnlineEndOfRaceState::StatusMaskA | For the pages 2 and 3 the buttons to show were never set | None | Not known; nobody may ask on these pages | read in the code |
+| 0x6B380 | CB3PartyCrashSetupState::OnMessage | A loop over all places clears the same one (`m_index`) each time | `[i]` | Not known; perhaps an old choice left over | read in the code |
+| 0x9BF20 | SelectOnlineTrack | Opens the row of the laps where it should be closed and the other way round | The opposite | Nothing: the next step corrects it | read in the code |
+| 0x9A3A0, 0x9A8D0 | CB3OnlineGameOptionsPage::ChangeTrackOption, ChangeCrashOption | Read a byte as the mode before the change (`m_oldMode`) that nothing writes | The mode before the change | Not known | read in the code |
 
 ## HUD
 
@@ -143,17 +175,25 @@ mistake: *read in the code* means that the code contradicts itself or can never 
 |---|---|---|---|---|---|
 | 0x14E7D0 | CTrackAudio::PlayCarHit | When two racers' cars touch, the 2.5 times louder scraping of the first is multiplied once more for the second. A second test for the same kinds can never be reached | Each car by itself | The second car scrapes 6.25 times as loud as set | read in the code |
 | 0x14DDF0 | CTrackAudio::PlayPayloadHit | For an unknown load looks up a sound by a number that was never set. The table for drums of hay holds no sound at all | No sound; the hay's sounds | Drums of hay fall off a truck without a sound | read in the code (the drums: probably) |
-| 0x142550 | CAmbientLoop::Init | Always returns "failed", also when it went well | "Went well" | Nothing: nobody asks | read in the code |
+| 0x142550 | CB3SoundCrashedTraffic::Init | Always returns "failed", also when it went well | "Went well" | Nothing: nobody asks | read in the code |
 | 0x147800 | AssignAmbientSlot | The horns of cars and vans use the volume of the car; the setting "Car Horn Volume" is not read | The setting | Car horns are as loud as the passing cars | read in the code |
 | 0x151B70, 0x151D30 | CTrackAudio::UpdateRadiatorSteam, UpdateFireLoop | The loop over the local players keeps only the last one's answer | Stop when no player needs the sound | Split screen: no steady hiss or fire when only the first player's car burns | read in the code |
 | 0x140D30 | CSfxPlayer::PlayTakedownHit | From the sixth level on the pitch is never set | The highest pitch | Not known; perhaps an odd sound at a very long chain | read in the code |
+| 0x1CE6A0 | CAudioStream::Play | Notes from where in the song to begin, but nothing reads it | A start in the middle | Nothing: songs begin at their start | read in the code |
+| 0x1C9660 | BankRead | Also when the file could not be read it works out the bank's entries and reports success | "Failed" | Nothing with a good disc | probably |
 
 ## Network
 
 | Address | Function | What the code does | Probably meant | What a player would see | Sure |
 |---|---|---|---|---|---|
 | 0xFCE80 | CNetSession::UpdateHostKeepAlive | When a new host is named, looks up who knows it already in the last message read, not in the one that won | The winner's list | Some players are told twice or not at all; a change of host may fail with several players | read in the code |
-| 0x102C00 | UnpackPeer | Leaves out why a player finished, although it is sent | All values | Not known; perhaps a wrong result line for an opponent | probably |
+| 0x102C00 | UnpackResult | Leaves out why a player finished, although it is sent | All values | Not known; perhaps a wrong result line for an opponent | probably |
 | 0xFDE90 | HandleStartCountdown | Uses the message's time and list even when there was no new message, and they were never set | Return at once | Nothing: it is called for new messages | read in the code |
 | 0xFD830 | ProcessNATData | Notes 15 as the time at which it began to look for a player's address, not the present time, and gives up after 15 s | The present time | Not known; the search counts as too long from half a minute after the start of the game | read in the code |
+| 0x1B9230 | LobbyMsgCallback | For a message without any of the known marks it hands on the text of `g_lobbyRecord`, not the text that came | The text that came | Not known; perhaps an old text in the chat | probably |
+| 0x1BA7E0 | CLobbyClient::LogInToServer | Writes name, password and the consent to the terms into a record, then begins the record again before it is sent | Not known; perhaps left from an earlier way to log in | Nothing: the game logged in this way | read in the code |
+| 0x1BD420 | CLobbyClient::SubmitRanking | Limits what it appends to a text by the size of the whole buffer, not by the room left | The room left | Nothing with the texts of the game | read in the code |
+| 0xB4B10 | CB3OnlineUploadResultsPage::SubmitRanking | For the damage of a crash event it reads the values of the mode for a team, and for a team those of the event played in turns; the takedowns are sent as the "distance survived" | The other way round; not known | Perhaps 0 or a wrong damage in the online rankings | probably |
+| 0x1BE020 | BuddyUnmuteCallback | Hands its caller the address of the function to call, not the value that belongs to it | The caller's value | Not known | read in the code |
+| 0x1B7AB0 | CNetSession::SetGameID | In the second ten of a list it tests entry 10 + i but clears entry i | Entry 10 + i | Not known | read in the code |
 | 0x216DB0 | LobbyApiCancelOnce (EA's library) | Accepts only the numbers 0 to 5, although the numbers it has given out begin at 0x1000 | The numbers it gave out | Nothing | read in the code |

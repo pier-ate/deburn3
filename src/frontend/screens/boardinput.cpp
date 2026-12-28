@@ -149,7 +149,7 @@ void FeTextBoxSize(CVec2 *out, int unused, SFeTextBox *box)
 
 // FUNCTION: 0x0008a6b0
 // Whether no player is still racing. (CNetPlayer::m_race is the player's racer.)
-bool AllPlayersReady()
+bool NobodyRacing()
 {
     for (int i = 0; i < g_netSession.m_numPlayers; i++) {
         CNetPlayer *p = g_netSession.m_players[i];
@@ -220,7 +220,7 @@ void UpdateOnlineScreen(CB3OnlineCrashResultsPage *screen, CPad *player)
         PlayFeStartSound();
     }
 }
-void BoardShow2();
+void BoardLeave();
 
 // Closes a prompt and puts the board and its button prompts back. Only the low half of m_buttons is kept.
 static __forceinline void ShowBoardAgain(CB3OnlineCrashResultsPage *screen)
@@ -242,7 +242,7 @@ static __forceinline void ShowBoardAgain(CB3OnlineCrashResultsPage *screen)
 void CB3OnlineCrashResultsPage::PollPrompts()
 {
     if (g_quitRequested)
-        BoardShow2();
+        BoardLeave();
     int answer = g_widgetMgr.m_messageBox.Poll(0, true);
     if (answer == 5) {
         ShowBoardAgain(this);
@@ -257,7 +257,7 @@ void CB3OnlineCrashResultsPage::PollPrompts()
         PlayFeStartSound();
     }
 }
-void BoardShow2();
+void BoardLeave();
 
 // FUNCTION: 0x0008aa40
 // "Are you sure you want to leave? Not all racers have finished": answer 5 shows the board again, answer 4 starts the
@@ -265,9 +265,9 @@ void BoardShow2();
 void CB3OnlineCrashResultsPage::PollPromptsReady()
 {
     if (g_quitRequested)
-        BoardShow2();
-    if (AllPlayersReady())
-        BoardShow2();
+        BoardLeave();
+    if (NobodyRacing())
+        BoardLeave();
     int answer = g_widgetMgr.m_messageBox.Poll(0, true);
     if (answer == 5) {
         ShowBoardAgain(this);
@@ -284,7 +284,7 @@ void CB3OnlineCrashResultsPage::PollPromptsReady()
         MarkPlayersPending();
     }
 }
-void BoardShow2();
+void BoardLeave();
 
 // FUNCTION: 0x0008ab50
 // "Leaving in %1 seconds": answer 1 (cancel) shows the board again and tells the players that nobody leaves; otherwise the
@@ -299,8 +299,8 @@ void CB3OnlineCrashResultsPage::PollCountdown()
     }
     float left = m_countdown - g_timeStep;
     m_countdown = left;
-    if (left < 0.0f || AllPlayersReady()) {
-        BoardShow2();
+    if (left < 0.0f || NobodyRacing()) {
+        BoardLeave();
         return;
     }
     FormatTextNumber(m_countdownText, 0x126, left);
@@ -325,7 +325,7 @@ static __forceinline void ShowButtonPrompt(int prompt, const UTF16 *text, int bu
         button2 = g_textBank->strings[g_buttonTextIds[g_promptButtons[buttons].second]];
     g_widgetMgr.m_messageBox.SetPromptTexts(prompt, text, button1, button2, style, true);
 }
-void BoardShow2();
+void BoardLeave();
 
 // FUNCTION: 0x0008ac70 ?UpdateInput@CB3OnlineCrashResultsPage@@
 // The board's per-frame input in STATE_BOARD: back and accept. The button prompts that are up decide whether a
@@ -349,8 +349,8 @@ void CB3OnlineCrashResultsPage::UpdateInput(const CPad *player)
             g_widgetMgr.m_prompts.Release();
             ShowButtonPrompt(7, g_textBank->strings[0x123], 7, 5);
         } else if (askStart) {
-            if (AllPlayersReady()) {
-                BoardShow2();
+            if (NobodyRacing()) {
+                BoardLeave();
             } else {
                 m_state = STATE_ASK_LEAVE;
                 g_widgetMgr.m_table.DoRelease();
@@ -362,12 +362,12 @@ void CB3OnlineCrashResultsPage::UpdateInput(const CPad *player)
         }
     }
     if (g_quitRequested)
-        BoardShow2();
+        BoardLeave();
     if (m_canAccept && player->menu.rep[kMenuAccept].pressed != 0) {
         if (askConfirm) {
             if (g_netSession.IsGameOwner()) {
-                if (AllPlayersReady()) {
-                    BoardShow2();
+                if (NobodyRacing()) {
+                    BoardLeave();
                     return;
                 }
                 m_state = STATE_ASK_LEAVE;
@@ -394,7 +394,7 @@ void CB3OnlineCrashResultsPage::UpdateInput(const CPad *player)
 
 // FUNCTION: 0x0008aff0
 // Leaves the screen (phase 3, result 0x41); on the host's console all players are told to leave for the menus.
-void BoardShow2()
+void BoardLeave()
 {
     CLobbyClient *lobby = &g_netSession.m_lobby;
     if ((lobby->AmIInGame() || g_onlineStage) && IsSessionHost(lobby))
@@ -407,15 +407,15 @@ void BoardShow2()
 }
 
 // FUNCTION: 0x0008b0b0
-// Leaves the screen by itself 115 s after every player has finished (result 0x41 via BoardShow2, or 1 as with accept).
+// Leaves the screen by itself 115 s after every player has finished (result 0x41 via BoardLeave, or 1 as with accept).
 void CB3OnlineCrashResultsPage::UpdateAutoLeave()
 {
-    if (!AllPlayersReady())
+    if (!NobodyRacing())
         return;
     m_shownTime += g_timeStep;
     if (m_shownTime > 115.0f) {
         if ((m_buttons & BUTTON_CONTINUE_TO_LOBBY) == BUTTON_CONTINUE_TO_LOBBY) {
-            BoardShow2();
+            BoardLeave();
             return;
         }
         g_feFade.m_pad = g_game.input.acceptPad;
@@ -432,7 +432,7 @@ void CB3OnlineCrashResultsPage::UpdateAutoLeave()
 void CB3OnlineCrashResultsPage::ResetDetail(const CPad *player)
 {
     if (g_quitRequested)
-        BoardShow2();
+        BoardLeave();
     if (player->menu.rep[kMenuAccept].pressed != 0)
         ShowBoardAgain(this);
 }

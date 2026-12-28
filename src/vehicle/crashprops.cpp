@@ -43,7 +43,7 @@
 
 // The file's own constants, in the original's order. Keep their names: they decide where some of them are stored.
 const float krBombTime          = 15.0f;
-const float krBombTime50Hz      = 17.0f;
+const float krTeamBombTime      = 17.0f;
 const float krShortBombTime     = 3.0f;
 const float krBombShare         = 0.25f;
 const float krCornerShare       = 0.3f;
@@ -399,8 +399,8 @@ void __stdcall UpdateCrashDirector(CRecordTable *table, float dt)
     }
     {
         int i = 0;
-        while (i < g_numFlowCars) {
-            UpdateCrashingTraffic(g_flowCars[i], &table->marks[i], (CRandom *)table, dt);
+        while (i < g_numCrashedTraffic) {
+            UpdateCrashingTraffic(g_crashedTraffic[i], &table->marks[i], (CRandom *)table, dt);
             i++;
         }
     }
@@ -429,7 +429,7 @@ static __forceinline CVec4 FlowPredict(const CPoolCar *c, float t)
 // in a second, a little at random, and keeps up its speed; once it is close or has turned away too far it lets go of the
 // target and is thrown into a spin (or its trailer is). Any other car that slides sideways for over half a second is
 // rolled over, once.
-void __stdcall UpdateCrashingTraffic(CPoolCar *car, CFlowMark *mark, CRandom *rng, float dt)
+void __stdcall UpdateCrashingTraffic(CPoolCar *car, SCrashedTrafficMark *mark, CRandom *rng, float dt)
 {
     CONV_STACK(rng);
     // 0x0041A4B0: speed to keep, the two steer steps, steer limit. Must not be const.
@@ -631,7 +631,7 @@ void __stdcall StartCrashOfRaceCar(void *table, CSlotCar *car, int slot, int con
     if (!mode->IsCrashBattle()) {
         if (g_session) {
             void *m = g_session->mode;
-            if (m == g_game.teamCrashLogic || m == g_game.crashRules2P || m == g_modeA)
+            if (m == g_game.teamCrashLogic || m == g_game.crashParty2PLogic || m == g_modeA)
                 goto usePlayerSlot;
         }
         car->StartRaceCarCrashing(table, contactPair, slot, crashInfo);
@@ -875,7 +875,7 @@ void CSlotCar::StartRaceCarCrashing(void *table, int contactPair, int slot, int 
             break;
         }
         if (100.0f > c->m_speed * 2.2369363f)
-            b = t->m_ramSlowScale * b;
+            b = t->m_ramLowSpeed * b;
         ((CCarView *)c)->FireAirRam(flags, b, 0);
         FireAirRamWithDirection(0x10, b, &c->m_matrix->row[1]);
     } else {
@@ -883,7 +883,7 @@ void CSlotCar::StartRaceCarCrashing(void *table, int contactPair, int slot, int 
         ((const CCrashState *)&c->m_contactPoint)->CopyTo(&st);
         CMatrix *m = c->m_matrix;
         if (-0.70710677f > st.b.Dot(m->row[2])) {
-            b = ((SCrashModeObj *)table)->m_ramWall;
+            b = ((SCrashModeObj *)table)->m_ramWorld;
             FireAirRamWithDirection(2, b, &m->row[1]);
             FireAirRamWithDirection(0x10, b, &c->m_matrix->row[1]);
         }
@@ -900,7 +900,7 @@ tail:
     } else {
         float tm;
         if (crashMode)
-            tm = g_game.IsTeamCrashTwoPlayer() ? krBombTime50Hz : krBombTime;
+            tm = g_game.IsTeamCrashTwoPlayer() ? krTeamBombTime : krBombTime;
         else
             tm = krShortBombTime;
         rec->time = tm;
@@ -939,9 +939,9 @@ void StopRaceCarCrashing(int index, CCrashRecords *records)
 // FUNCTION: 0x0010e580
 void StartTrafficCrashing(CRecordTable *table, ICrashSlotOwner *owner, int index)
 {
-    owner->ResetSlot(index, 0);
+    owner->StartCrashing(index, 0);
     table->rec[index].f[2] = 1.0f;
-    CFlowMark *m = &table->marks[g_numFlowCars];
+    SCrashedTrafficMark *m = &table->marks[g_numCrashedTraffic];
     m->target = 0;
     m->slideTime = 0.0f;
     m->thrown = false;
@@ -957,7 +957,7 @@ void StartTrafficCrashing(CRecordTable *table, ICrashSlotOwner *owner, int index
 // FUNCTION: 0x0010e610
 // Puts a car's damage in its last state (level 2) from now on, with the point it starts from (probably burning or
 // blown up; 0x10EC10 calls this for an explosion).
-void SetPartTarget(const CPartVec3 *target, CVehicle *car)
+void IgniteVehicle(const CPartVec3 *target, CVehicle *car)
 {
     SCarDamage *s = car->m_damage;
     int *t = (int *)s->partTarget;
@@ -1020,7 +1020,7 @@ static __forceinline void SubBoxCentre(CVec4 &out, const CVec4 *at, const SHitBo
 // A hit between two cars, of which one may be a traffic car ("dyn" below): the harder the hit and the more a car is worn,
 // the more likely it begins to smoke or burn (pointMask). One kind of traffic vehicle (id 0x77042838671E0800) blows up, with a
 // chance that depends on the speed, the energy and how squarely it is hit in the middle (0x10EC10). Otherwise the other
-// car may go to its last damage state (SetPartTarget).
+// car may go to its last damage state (IgniteVehicle).
 // 0x930 and 2 are masks of vehicle kinds (m_type). The box corners must be copied through .v. Either car can be a racer's,
 // of which only the members up to +0x1360 and those of CVehicle may be read.
 void __stdcall HandleCrashingVehicleVehicleCollision(CRandom *rng, SCrashHit *hit)
@@ -1092,7 +1092,7 @@ void __stdcall HandleCrashingVehicleVehicleCollision(CRandom *rng, SCrashHit *hi
                     return;
                 if (g_onlineStage)
                     return;
-                ((CVehicle *)oth)->m_lastBoost = g_worldTime;
+                ((CVehicle *)oth)->m_lastExplosionTime = g_worldTime;
                 return;
             }
         }
@@ -1101,7 +1101,7 @@ void __stdcall HandleCrashingVehicleVehicleCollision(CRandom *rng, SCrashHit *hi
     fval = (oth->m_damage->fx.totalWear - krHitFlatMin) * 1.6666666f;
 tail:
     if ((oth->m_damage->pending & 0x10) == 0 && CrashRandMix(rng, fval, local58))
-        SetPartTarget(&hit->m_pos, (CVehicle *)oth);
+        IgniteVehicle(&hit->m_pos, (CVehicle *)oth);
 }
 
 // FUNCTION: 0x0010ec10
@@ -1110,7 +1110,7 @@ tail:
 void CPoolCar::ExplodeVehicle(const CPartVec3 *vel, int unused, float limit, bool noNet)
 {
     CONV_STACK(unused);
-    SetPartTarget((const CPartVec3 *)&m_matrix->row[3], (CVehicle *)this);
+    IgniteVehicle((const CPartVec3 *)&m_matrix->row[3], (CVehicle *)this);
     if (g_game.IsCrashMode()) {
         CVec4 buf;
         DoCrashBreakerBlast((CCarMgr *)&g_carMgr, (CCarView *)this, 1, 0);
@@ -1152,7 +1152,7 @@ void HandleCrashingVehicleWorldCollision(CRecordTable *table, CVehicle *car)
         table->m_rng.Int();
         float r = (float)(unsigned)table->m_rng.a * g_breakerRandScale;
         if ((v - 8000.0f) * (1.0f / 17000.0f) > r)      // must be numbers, not the constants above
-            SetPartTarget((const CPartVec3 *)&pos, car);
+            IgniteVehicle((const CPartVec3 *)&pos, car);
     }
 }
 

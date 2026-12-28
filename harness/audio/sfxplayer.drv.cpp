@@ -65,7 +65,7 @@ void CSfxPlayer::PlayCountdownTick10(float left) { CONV_STACK(left); int v = (in
 extern float g_streamNearDist;
 #define g_optionMusicVolume IN_OBJECT(g_game, 0x7035, signed char *)  // 0x004AE1D5
 CAudioGame *volatile g_audioPtr;
-void *volatile harness_escape_mask[] = {&g_session, &g_tracker, &g_frontEnd, &g_raceState, &g_localSlotA, &g_localCountA, g_feShowCars, &g_clockState, &g_raceClockHeld, &g_racePaused, &g_optionMusicVolume};
+void *volatile harness_escape_mask[] = {&g_session, &g_tracker, &g_frontEnd, &g_raceState, &g_localSlotA, &g_localCountA, g_feShowCars, &g_clockState, &g_raceClockHeld, &g_waitsForTrack, &g_optionMusicVolume};
 
 // 0x54a9c: the caller (0x54700) is a realigning provider; PlayAward gets an aligned entry (R7d: its params stay on the stack).
 // esc59: 0x54700 realigns to 8 (`and esp,-8`), so the provider holds a double, not a CVec4: a 16-aligned

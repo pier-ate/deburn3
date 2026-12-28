@@ -69,7 +69,7 @@ static void FlowSaveNop()
 
 // The shared tail of results 0x31/0x32: sets state 3, closes the message, the help line and the prompts, and sets both state
 // machines of the save system to their idle state.
-static __forceinline void OpenSaveFlows()
+static __forceinline void CloseAndIdleSaveFlows()
 {
     g_flowSaveScrState = 3;
     if (g_widgetMgr.m_profileMessageBox.m_active)
@@ -110,7 +110,7 @@ void CB3AutoSaveState::OnMessage(int msg, int a, int b, int c)
                     g_flowSaveScrState = 0x10;
                     break;
                 }
-                OpenSaveFlows();
+                CloseAndIdleSaveFlows();
                 break;
             }
             case 3:
@@ -144,7 +144,7 @@ void CB3AutoSaveState::OnMessage(int msg, int a, int b, int c)
                     g_flowSaveScrState = 0x10;
                     break;
                 }
-                OpenSaveFlows();
+                CloseAndIdleSaveFlows();
                 break;
             }
             case 3:

@@ -28,7 +28,7 @@ void *volatile harness_escape_g_feFade[] = { &g_feFade };
 static void (*volatile g_fp)();
 extern CB3EffectsManager g_effectsManager;                             // 0x005A9A00
 CGraphicsManager g_graphicsManager;         // 0x004D6170
-void *volatile harness_escape[] = {&g_effectsManager, &g_graphicsManager.m_currentView, &g_graphicsManager, &g_hudHidden};
+void *volatile harness_escape[] = {&g_effectsManager, &g_graphicsManager.m_currentView, &g_graphicsManager, &g_player1Crashing};
 volatile int g_s1, g_s2, g_s3, g_s4;
 // g_fxTable60DFD0: defined in src/physics/corona.cpp (tools/datadefs.py)
 void *volatile harness_escape2[] = {&g_trackAudio};
@@ -128,9 +128,9 @@ __declspec(noinline) void CGlowPool::Add(const RwV3d &pos, const CVec4 &dir, flo
         s->range = range;
         s->halfSize = size * 0.5f;
         s->pushDistance = m14;
-        s->dir.x = d.x;
-        s->dir.y = d.y;
-        s->dir.z = d.z;
+        s->colour.x = d.x;
+        s->colour.y = d.y;
+        s->colour.z = d.z;
         s->m_2C = 0;
         count++;
     }

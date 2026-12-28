@@ -396,7 +396,7 @@ CGt2dFrame *CB3CreditsComponent::AddLine(unsigned short style, int id)
         CVec2 pivot(0.5f, 0.0f);
         CVec2 pos(krMenuTotalWidth * 0.5f, kViewEnd.y);
         ((CFeSprite *)m_current)->SetImage(&pos, &pivot, &size, &g_feFade.m_white,
-                                           g_feBannerTexture, &g_iconRects[0].uv0, &g_iconRects[0].uv1, 0);
+                                           g_feLogoTexture, &g_iconRects[0].uv0, &g_iconRects[0].uv1, 0);
         ret = (CGt2dFrame *)m_current;
     }
     if (++m_nextLine >= 0x2C2) {

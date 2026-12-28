@@ -192,7 +192,7 @@ static __forceinline void PostEventCountdownCue(int step) { g_sfx.PlayCountdown(
 
 #include "profile/records.h"
 
-#include "fx/fxtypes.h"                 // BreakerKind
+#include "fx/fxtypes.h"                 // MultiplierKind
 
 #include <math.h>
 
@@ -1208,7 +1208,7 @@ static __forceinline void SetRowTypeSplit(CB3PostEventComponent *w, int index, i
 // The player's place in the crash tournament's order (0 when he isn't in it).
 static __forceinline int RacerPlace(int racer)
 {
-    int count = g_turnBasedChallenge.m_numRaces;
+    int count = g_turnBasedChallenge.m_numPlayers;
     for (int i = 0; i < count; i++)
         if (g_turnBasedChallenge.m_order[i] == racer)
             return i;
@@ -1302,7 +1302,7 @@ bool ShowResultStandings(CB3PostEventComponent *component)
     bool isOnline = g_onlineStage;
     int playerCount = g_netSession.m_numPlayers;
     if (!isOnline)
-        playerCount = g_turnBasedChallenge.m_numRaces;
+        playerCount = g_turnBasedChallenge.m_numPlayers;
     component->m_page = 2;
     component->m_countValues = 1;
     if (g_frontEndRequest.m_teams)
@@ -1360,10 +1360,10 @@ void CB3PostEventComponent::SetupFigureRow(int a, int index, int textIndex, cons
 
 static inline const unsigned short *RowText(int id) { return g_textBank->strings[id]; }
 
-// Must stay a wrapper: a direct call changes the registers of BreakerKind.
-static __forceinline int RowBreakerKind(unsigned char a, unsigned char b)
+// Must stay a wrapper: a direct call changes the registers of MultiplierKind.
+static __forceinline int RowMultiplierKind(unsigned char a, unsigned char b)
 {
-    return BreakerKind(&g_breakerState, a, b);
+    return MultiplierKind(&g_breakerState, a, b);
 }
 
 // A signed count into a 0x10-character slice of the screen text heap.
@@ -1541,7 +1541,7 @@ const unsigned short * __stdcall FeResultRowText(int index, CB3PostEventComponen
                     goto fail40;
             } else
                 a = res->crashPickups;
-            return RowText(FeTextIdForType(RowBreakerKind(a, b)));
+            return RowText(FeTextIdForType(RowMultiplierKind(a, b)));
         }
     fail40:
         *tag = (unsigned short)bit;
@@ -2325,10 +2325,10 @@ void CB3PostEventComponent::UpdateCountingNumber(float t, int index)
 }
 
 // FUNCTION: 0x000e7c40
-// The word "RECORD" appears once the rows are in: from the time since `*slidePos` works out its angle in radians (*outFade, it
-// turns to 0 in 0.25 seconds) and its alpha (*outOffset, 0..1 in 0.2 seconds), plays a sound when it stands still, and moves
+// The word "RECORD" appears once the rows are in: from the time since `*slidePos` works out its angle in radians (*angle, it
+// turns to 0 in 0.25 seconds) and its alpha (*alpha, 0..1 in 0.2 seconds), plays a sound when it stands still, and moves
 // `*slidePos` 0.25 seconds on.
-void CB3PostEventComponent::AnimateNewRecordPrompt(float *slidePos, float *outFade, float *outOffset)
+void CB3PostEventComponent::AnimateNewRecordPrompt(float *slidePos, float *angle, float *alpha)
 {
     float remaining = m_clock - *slidePos;
     float fadeIn = ClampF(remaining, 0.0f, krRowFadeTime);
@@ -2338,16 +2338,16 @@ void CB3PostEventComponent::AnimateNewRecordPrompt(float *slidePos, float *outFa
         SfxPlayInline(0, 0xB701A7E2A9E00000ui64, 1.0f, 1.5f, false, kFifth);
         g_sfx.m_busy = 5;
     }
-    *outFade = krResultTurnRate * fadeIn;
+    *angle = krResultTurnRate * fadeIn;
     float offset = ClampF(remaining, 0.0f, kFifth);
     float offsetScale = krInvFlashLength;
-    *outOffset = offset * offsetScale;
+    *alpha = offset * offsetScale;
     *slidePos += krRowStartInPixels;
 }
 
 // FUNCTION: 0x000e7db0
-// Sets the alpha and the angle (`scale`, sprite +0x2C) of the words "RECORD" of every type-0 row, in white.
-void CB3PostEventComponent::SetNewRecordPrompts(float alpha, float scale)
+// Sets the alpha and the angle (sprite +0x2C) of the words "RECORD" of every type-0 row, in white.
+void CB3PostEventComponent::SetNewRecordPrompts(float alpha, float angle)
 {
     CVec4 c = g_feFade.m_white;
     c.w = alpha;
@@ -2355,12 +2355,12 @@ void CB3PostEventComponent::SetNewRecordPrompts(float alpha, float scale)
         if (m_rowTypes[i] == 0) {
             CFeSpriteDef *s = m_items[i].m_sprites[2];
             if (s) {
-                s->drawParam = scale;
+                s->drawParam = angle;
                 s->colour = c;
             }
             s = m_items[i].m_sprites[4];
             if (s) {
-                s->drawParam = scale;
+                s->drawParam = angle;
                 s->colour = c;
             }
         }

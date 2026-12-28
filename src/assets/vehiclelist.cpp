@@ -274,8 +274,8 @@ extern const CgsID g_crashEventIds[kNumCrashEventIds] = {
 #include "vehicleids.inc"
 };
 // The rest of the file's own constants, in the game's order.
-extern const int g_vehicleRegion[kNumCrashEventIds] = {     // 0x0039DB90 1 for the first 40, 2, then 3; not the events' regions now, perhaps once; no reader found
-#include "vehicleregion.inc"
+extern const int g_crashEventRegion[kNumCrashEventIds] = {     // 0x0039DB90 1 for the first 40, 2, then 3; not the events' regions now, perhaps once; no reader found
+#include "crasheventregion.inc"
 };
 extern const signed char g_rankTable[20] = {             // 0x0039DD20
     0, 1, 1, 2, 2, 3, 4, 5, 5, 6, 6, 7, 7, 8, 9, 10, 10, 11, 11, 12,
@@ -285,7 +285,7 @@ extern const CgsID g_courseIds[10] = {                   // 0x0039DD38 the crash
     0x67E5FE5A43200000ui64, 0x67E5FE8068C00000ui64, 0x67E5FEA68E600000ui64, 0x5053061BE8C00000ui64,
     0x505305CF9D800000ui64, 0x505305F5C3200000ui64,
 };
-extern const int g_courseVehicles[10] = {                // 0x0039DD88 the number of crash events on each course (as g_crashEventIds has them); no reader found
+extern const int g_courseCrashEvents[10] = {                // 0x0039DD88 the number of crash events on each course (as g_crashEventIds has them); no reader found
     9, 10, 11, 11, 9, 10, 10, 11, 11, 8,
 };
 #ifndef FRONTEND_SATNAV_H                         // a harness that includes this file and the picker's header has no use for the paths

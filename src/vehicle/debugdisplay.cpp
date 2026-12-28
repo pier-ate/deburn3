@@ -22,7 +22,7 @@
 void DrawEntityBoxes();                 // 0x00116310
 
 #define g_numEntities IN_OBJECT(g_world, 0x59480, int *)  // 0x00667E80 slot count of the entity table
-#define g_numFlowCars IN_OBJECT(g_world, 0x12359c, int *)  // 0x00731F9C
+#define g_numCrashedTraffic IN_OBJECT(g_world, 0x12359c, int *)  // 0x00731F9C
 #define g_maskA IN_OBJECT(g_world, 0x1265b0, unsigned __int64 *)  // 0x00734FB0
 #define g_maskB IN_OBJECT(g_world, 0x1265a8, unsigned __int64 *)  // 0x00734FA8
 extern int g_maxEntities;               // 0x004A1DAC
@@ -125,8 +125,8 @@ void UpdateDebugMaxima()
         g_maxEntities = g_numEntities;
     if (g_fxContactCount > g_maxContacts)
         g_maxContacts = g_fxContactCount;
-    if (g_numFlowCars > g_maxSlotsC)
-        g_maxSlotsC = g_numFlowCars;
+    if (g_numCrashedTraffic > g_maxSlotsC)
+        g_maxSlotsC = g_numCrashedTraffic;
 
     int count = 0;
     unsigned __int64 bit = 1;

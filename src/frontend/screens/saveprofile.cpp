@@ -109,7 +109,7 @@ void ShowSaveMessage(CB3MyBurnoutProfileSavePage *s, int kind);
 void ShowPrompt6Off();
 void ShowHintForKind(int kind);         // 0x801D0
 void ScreenFinishLoadStep(CB3MyBurnoutProfileSavePage *s);     // 0x800C0
-void CheckSaveFlow();                   // 0x18AC0
+void StartFormat();                   // 0x18AC0
 #define g_saveFromStart IN_OBJECT(g_game, 0x2d09d, bool *)  // 0x004D423D
 
 // FUNCTION: 0x0007f1e0 ?Update@CB3MyBurnoutProfileSavePage@@UAEXXZ
@@ -239,7 +239,7 @@ void CB3MyBurnoutProfileSavePage::Update()
             s->m_step = 10;
             if (g_widgetMgr.m_profileMessageBox.m_active)
                 g_widgetMgr.m_profileMessageBox.Release();
-            CheckSaveFlow();
+            StartFormat();
             g_sfx.PlaySelect();
             break;
         case 12:

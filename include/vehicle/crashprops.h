@@ -47,17 +47,17 @@ struct CPartVec3 { int x, y, z; };
 struct CVehicle;
 struct CPoolCar;                        // vehicle/poolcar.h
 // 0x10E610 (target=ECX, car=EDX): puts the car's damage in its last state, spreading from the point `target` (partTarget).
-void SetPartTarget(const CPartVec3 *target, CVehicle *car);
+void IgniteVehicle(const CPartVec3 *target, CVehicle *car);
 
 // A car as 0x10E580 sees it, for its virtual slot 2 (+8: a crash starts), called with (index, 0).
 struct ICrashSlotOwner
 {
     virtual void Update();
     virtual void Release();
-    virtual void ResetSlot(int index, int zero);        // slot 2
+    virtual void StartCrashing(int index, int zero);        // slot 2
 };
-// The mark of a crashed traffic car in the record table (12 bytes at +0x278 + 12 * g_numFlowCars).
-struct CFlowMark
+// The mark of a crashed traffic car in the record table (12 bytes at +0x278 + 12 * g_numCrashedTraffic).
+struct SCrashedTrafficMark
 {
     float slideTime;                           // +0x00 how long all its wheels have been on the ground
     int   target;                           // +0x04 the racer's car it steers into, 0 = none
@@ -74,7 +74,7 @@ struct CRecordTable
     char          pad08[0x130 - 0x08];
     CCrashRecord  rec[1];               // +0x130
     char          pad16C[0x278 - 0x16C];
-    CFlowMark     marks[1];             // +0x278
+    SCrashedTrafficMark     marks[1];             // +0x278
 };
 // 0x10E580 (index=EAX, owner=ECX, table=ESI): starts the crash of a traffic car that racer `index` caused.
 void StartTrafficCrashing(CRecordTable *table, ICrashSlotOwner *owner, int index);
@@ -102,8 +102,8 @@ struct SCrashModeObj
     float         m_ramSide;               // +0x584
     float         m_ramFront;               // +0x588
     float         m_ramBack;               // +0x58C
-    float         m_ramWall;               // +0x590 head-on into a wall (0x10DD20)
-    float         m_ramSlowScale;          // +0x594 factor for a crash below 100 mph (0x10DD20)
+    float         m_ramWorld;               // +0x590 head-on into a wall (0x10DD20)
+    float         m_ramLowSpeed;          // +0x594 factor for a crash below 100 mph (0x10DD20)
 };
 struct CCarView;
 struct CMatrix;
@@ -113,7 +113,7 @@ bool __stdcall DebugCrashEffect(int flags, const CVec4 *pts, SCrashModeObj *obj,
 
 // 0x0010D490 (car=EAX, mark=EDI, rng and dt on the stack, ret 8; caller 0x10D1C0 loops over the flow cars):
 // steers a crashed traffic car towards its target car and throws it into a spin when it is close; or rolls one that slides.
-void __stdcall UpdateCrashingTraffic(CPoolCar *car, CFlowMark *mark, CRandom *rng, float dt);
+void __stdcall UpdateCrashingTraffic(CPoolCar *car, SCrashedTrafficMark *mark, CRandom *rng, float dt);
 
 struct SCrashPartRef { char m_state; char pad01[0xB]; CPoolCar *m_car; };   // +0x0C the car, a racer's (CVehicle) or a wreck
 // The impact record 0x10E690 reads: a position, the energy at +0x20 and the two cars that touched.
@@ -152,7 +152,7 @@ struct SCrashTableInit
     bool          m_0e;                 // +0x0E
     char          pad0F[0x110 - 0x0F];
     CCrashSlotRec slots[6];             // +0x110
-    CFlowMark     marks[64];            // +0x278
+    SCrashedTrafficMark     marks[64];            // +0x278
     bool          m_registered;         // +0x578
     char          pad579[3];
     float         m_ramFrontCorner;     // +0x57C
@@ -160,8 +160,8 @@ struct SCrashTableInit
     float         m_ramSide;            // +0x584
     float         m_ramFront;           // +0x588
     float         m_ramBack;            // +0x58C
-    float         m_ramWorld;           // +0x590 head-on into a wall (SCrashModeObj::m_ramWall)
-    float         m_ramLowSpeed;        // +0x594 factor below 100 mph (SCrashModeObj::m_ramSlowScale)
+    float         m_ramWorld;           // +0x590 head-on into a wall (SCrashModeObj::m_ramWorld)
+    float         m_ramLowSpeed;        // +0x594 factor below 100 mph (SCrashModeObj::m_ramLowSpeed)
     int           m_prepared;           // +0x598 0 at the start of the game, 1 from the first Prepare on
 };
 typedef char CheckSize_SCrashTableInit598[offsetof(SCrashTableInit, m_prepared) == 0x598 ? 1 : -1];

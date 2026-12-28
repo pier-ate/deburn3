@@ -1,5 +1,5 @@
 // Sounds of the traffic around the player: sixteen slots (CAmbientSlot) for cars that drive by (engine, horn, whoosh, the
-// squeaks and rails of a train) and sixteen loops (CAmbientLoop) for crashed cars that slide.
+// squeaks and rails of a train) and sixteen loops (CB3SoundCrashedTraffic) for crashed cars that slide.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -79,7 +79,7 @@ extern float g_breakerRandScale;                     // 0x0054F46C (fx/fxtypes.h
 
 // The field reset at the top of Init. The unused CVec2 must stay, and must stay in this helper: it aligns Init's stack
 // without changing the registers of the bank loaders that Init calls (0x1C9C80, 0x1C9660).
-static __forceinline void AmbientLoopResetFields(CAmbientLoop *loop)
+static __forceinline void AmbientLoopResetFields(CB3SoundCrashedTraffic *loop)
 {
     CVec2 alignNeed(0.0f, 0.0f);        // deleted: the game's `and esp,-8` frame
     loop->m_framesLeft = 0;
@@ -107,7 +107,7 @@ static inline void StopStreamVoice(void *voice)
 // FUNCTION: 0x00142550
 // Resets the loop's fields, loads the generic bank (through both of its names) and looks up the crash and
 // traffic-skid sounds. The result is always false, also when all went well; the caller does not look at it.
-bool CAmbientLoop::Init()
+bool CB3SoundCrashedTraffic::Init()
 {
     AmbientLoopResetFields(this);
     if (m_skidBank == 0) {
@@ -139,7 +139,7 @@ bool CAmbientLoop::Init()
 }
 
 #define g_numLocalRacers IN_OBJECT(g_world, 0x12b7c0, int *)  // 0x0073A1C0
-#define g_hudHidden IN_OBJECT(g_world, 0x12d0ca, bool *)  // 0x0073BACA (field of the first racer record; records are 0x27E0 apart)
+#define g_player1Crashing IN_OBJECT(g_world, 0x12d0ca, bool *)  // 0x0073BACA (field of the first racer record; records are 0x27E0 apart)
 
 // FUNCTION: 0x00142690
 // Per-frame step of the sounds of a sliding wreck. While its life counter runs down, the wreck's wheels on the ground decide
@@ -147,7 +147,7 @@ bool CAmbientLoop::Init()
 // crash voices run (started on the first frame, updated afterwards), otherwise they stop. The skid voice is started or
 // updated, and the two random countdowns re-arm each other with 30..59.
 // When the life counter has run out the loop stops its skid voice and its two voices.
-void CAmbientLoop::Update()
+void CB3SoundCrashedTraffic::Update()
 {
     bool hidden = false;
     if (m_framesLeft) {
@@ -164,7 +164,7 @@ void CAmbientLoop::Update()
             m_wheelFade -= kFifth;
         m_wheelFade = ClampF(m_wheelFade, 0.0f, 1.0f);
         for (int i = 0; i < g_numLocalRacers; i++)
-            hidden = hidden || *((const char *)&g_hudHidden + i * 0x27E0);
+            hidden = hidden || *((const char *)&g_player1Crashing + i * 0x27E0);
         if (n == 0 && hidden) {
             m_voiceFrames++;
             if (m_voiceA == 0)
@@ -207,7 +207,7 @@ void CAmbientLoop::Update()
 }
 
 // FUNCTION: 0x00142890
-void CAmbientLoop::Release()
+void CB3SoundCrashedTraffic::Release()
 {
     CSfxVoice *v = m_voice;
     if (v) {
@@ -232,7 +232,7 @@ void CAmbientLoop::Release()
 }
 
 // FUNCTION: 0x00142910
-void CAmbientLoop::StopVoices()
+void CB3SoundCrashedTraffic::StopVoices()
 {
     CSfxVoice *v = (CSfxVoice *)m_voiceA;
     if (v) {
@@ -259,7 +259,7 @@ void CAmbientLoop::StopVoices()
 
 // FUNCTION: 0x00142990
 // Starts the two pitched voices of an ambient loop (the same sound at 2x and 2.05x its rate), at the owner's position.
-void __stdcall AmbientLoopStart(CAmbientLoop *loop)
+void __stdcall AmbientLoopStart(CB3SoundCrashedTraffic *loop)
 {
     CONV_STACK_ASM(loop);               // not CONV_STACK: that one takes the address of `loop`
     CSoundParams params;
@@ -289,7 +289,7 @@ void __stdcall AmbientLoopStart(CAmbientLoop *loop)
 // FUNCTION: 0x00142b00
 // Per-frame update of an ambient loop's two pitched voices: while the fade counter is positive both voices get the
 // owner's position and velocity and a volume that follows the counter; otherwise they are stopped.
-void CAmbientLoop::UpdateVoices()
+void CB3SoundCrashedTraffic::UpdateVoices()
 {
     CSoundParams params;
     const CVec4 *pos = &m_owner->m_matrix->row[3];
@@ -312,7 +312,7 @@ void CAmbientLoop::UpdateVoices()
 }
 
 // FUNCTION: 0x00142c80
-void CAmbientLoop::StopVoice()
+void CB3SoundCrashedTraffic::StopVoice()
 {
     CSfxVoice *v = m_voice;
     if (v) {
@@ -330,7 +330,7 @@ void CAmbientLoop::StopVoice()
 // FUNCTION: 0x00142cd0
 // Starts one skid voice of an ambient loop at the owner's position: picks a small or large skid
 // sound by the owner's kind and a random length of 30..59 frames.
-void __stdcall AmbientLoopStartSkid(CAmbientLoop *loop)
+void __stdcall AmbientLoopStartSkid(CB3SoundCrashedTraffic *loop)
 {
     CONV_STACK_ASM(loop);               // not CONV_STACK: that one takes the address of `loop`
     CONV_ALIGN_NEED();
@@ -366,11 +366,11 @@ void __stdcall AmbientLoopStartSkid(CAmbientLoop *loop)
 }
 
 
-// FUNCTION: 0x00142e70 ?UpdateSkid@CAmbientLoop@@QAEXXZ
+// FUNCTION: 0x00142e70 ?UpdateSkid@CB3SoundCrashedTraffic@@QAEXXZ
 // Per-frame update of an ambient loop's skid voice: the level drifts by 0.05 up or down and is clamped to 0..1, then the
 // voice gets the owner's position and velocity, a volume and a pitch that follow the owner's speed through the curves
 // of a small or a large vehicle.
-void CAmbientLoop::UpdateSkid()
+void CB3SoundCrashedTraffic::UpdateSkid()
 {
     // m_crashSmall and m_crashLarge as one array. Must be reached through one pointer.
     const SSkidCurve *c = &g_ambientAudio.m_crashSmall;
@@ -414,7 +414,7 @@ void CAmbientLoop::UpdateSkid()
 // Tuning tables of CSoundCurve::EvalPitch (0x0047A034, 0x0047A044, 0x0047A054; unnamed, next to g_boostInVolume).
 extern float g_pitchCurveGainA[4];      // 0x0047A034
 extern float g_pitchCurveGainB[4];      // 0x0047A044
-extern float g_pitchCurveSpeed[4];      // 0x0047A054 distances, not speeds: 50, 2.5, -2.5 and -50
+extern float g_dopplerPointDistances[4];      // 0x0047A054 distances, not speeds: 50, 2.5, -2.5 and -50
 
 // Slot lookup of CAudioGame1A90::Update: the first slot following `carId` for `racer`.
 static __forceinline int FindAmbientSlot(const CAmbientSlot *slots, int carId, signed char racer)
@@ -1041,7 +1041,7 @@ void CAmbientSlot::UpdateSlot(float level)
             ahead = false;
             if (toward > 0.0f)
                 ahead = true;
-            UpdateParamsC((level * 0.75f + 0.25) * horn);
+            UpdateHornDoppler((level * 0.75f + 0.25) * horn);
         }
     }
     if (m_kind == TRAFFIC_SOUND_TRAIN) {
@@ -1278,7 +1278,7 @@ void __stdcall AmbientSlotStartA(CAmbientSlot *slot)
     params.m_priority = 8;
     if (g_crashSceneActive)
         params.m_maxDistance = k500;
-    params.m_voice = slot->m_carId * 100 % 0xFD2;
+    params.m_startSample = slot->m_carId * 100 % 0xFD2;
     CVoice *v = g_soundMgr.m_player.Play(&params);
     slot->m_voiceA = v;
     if (v)
@@ -1297,7 +1297,7 @@ void __stdcall AmbientSlotStartB(CAmbientSlot *slot)
     params.m_looped = true;
     if (g_crashSceneActive)
         params.m_maxDistance = k500;
-    params.m_voice = slot->m_carId * 100 % 0xF6E;
+    params.m_startSample = slot->m_carId * 100 % 0xF6E;
     CVoice *v = g_soundMgr.m_player.Play(&params);
     slot->m_voiceB = v;
     if (v)
@@ -1349,7 +1349,7 @@ void __stdcall AmbientSlotStartHorn(CAmbientSlot *slot)
 // Doppler-shifts the horn: the pitch follows the closing speed between the listener (its velocity) and the traffic car
 // (its direction times its speed), along the line from the listener to the slot. Only for slots with AMBIENT_HORN that
 // have a sound.
-void CAmbientSlot::UpdateParamsC(float level)
+void CAmbientSlot::UpdateHornDoppler(float level)
 {
     if (m_flags & AMBIENT_HORN) {
         CSoundParams params;
@@ -1592,7 +1592,7 @@ float g_offroadPeriodMin = 10.0f;                       // 0x003EC320
 float g_offroadPeriodMax = 40.0f;                       // 0x003EC324
 float g_pitchCurveGainA[4];                              // 0x0047A034
 float g_pitchCurveGainB[4];                              // 0x0047A044
-float g_pitchCurveSpeed[4];                              // 0x0047A054
+float g_dopplerPointDistances[4];                              // 0x0047A054
 int g_activeAmbientSlots = 0;                            // 0x004A1DC8
 bool g_ambTuningRegistered = false;                      // 0x004A1DCC
 bool g_esmRegistered = false;                            // 0x004A1DCD

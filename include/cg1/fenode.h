@@ -63,7 +63,7 @@ struct CFeImageBox
 // Must keep xf before icon.
 void DrawFeIconAnchored(const CFeIconXform *xf, const CFeImageBox *icon, const CVec2 *pos, const CVec2 *size);
 // 0x001C4A00: measure callback of a cell with a picture; draws nothing, out gets the size of the picture.
-void FeDrawIconTextAt(CVec2 *out, int unused, CFeIconData *data);
+void FeGetIconSize(CVec2 *out, int unused, CFeIconData *data);
 
 // 0x001C0FE0 (font=EDI, text=EDX, result XMM0): the summed glyph advances of a zero-terminated
 // string, scaled by the font's texture size.
@@ -88,8 +88,8 @@ void DrawFeCellFitB(const CVec2 *pos, const CVec2 *limit, unsigned short *buf, c
 void DrawFeCellFitA(const CVec2 *pos, const CVec2 *limit, unsigned short *buf, const CFeIconXform *xf, CFeStyledCell *cell);      // 0x001C3A80
 void DrawFeCellTextXformA(const CVec2 *pos, const CVec2 *offset, int unused, const CFeIconXform *xf, CFeStyledCell *cell);        // 0x001C3DB0
 void DrawFeCellTextFit(const CVec2 *pos, const CVec2 *limit, unsigned short *buf, const CFeIconXform *xf, CFeTextCell *cell);     // 0x001C4030
-void FeDrawCellText(CVec2 *out, int unused, CFeStyledCell *cell);       // 0x001C4750
-void FeDrawCellTextA(CVec2 *out, int unused, CFeStyledCell *cell);      // 0x001C4850
+void FeGetCellTextSize(CVec2 *out, int unused, CFeStyledCell *cell);       // 0x001C4750
+void FeGetCellTextSizeA(CVec2 *out, int unused, CFeStyledCell *cell);      // 0x001C4850
 
 // 0x001C75C0 (rects=EAX, colour=ECX, origin and count on the stack): untextured rectangles.
 void Draw2DFlatRects(const CVec4 *colour, const CVec2 *origin, const CVec2 *rects, int count);

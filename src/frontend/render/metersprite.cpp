@@ -34,7 +34,7 @@ inline float UnplacedConstants339(float r) { return r * krSegmentPitch; }
 
 // What the draw callback reads (the sprite from +0x20): the inverse size, how many medals there are of each of the four
 // kinds (3 = gold, 2 = silver, 1 = bronze, 0 = missing), and the number of lines.
-struct SFeMeterCtx
+struct SFeMedalPileCtx
 {
     CVec2       invSize;        // +0x00 (sprite +0x20)
     signed char counts[4];      // +0x08 (sprite +0x28)
@@ -47,7 +47,7 @@ struct SFeMeterCtx
 // They must be written through the sprite's own structure.
 void CFeSpriteSetup::SetupMedalPile(const CVec2 *anchor, const CVec2 *pivot, int a, int b, int c, int d)
 {
-    SFeMeterCtx *ctx = (SFeMeterCtx *)&invSize;
+    SFeMedalPileCtx *ctx = (SFeMedalPileCtx *)&invSize;
     int n = (a + b + c + d + 5) / 6;
     float h = (float)n * krSegmentHeight;
     CVec2 size(66.0f, h);
@@ -60,19 +60,19 @@ void CFeSpriteSetup::SetupMedalPile(const CVec2 *anchor, const CVec2 *pivot, int
     pos = *anchor - *pivot * size;
     this->size = size;
     colour = g_feFade.m_white;
-    draw = DrawFeMeter;
+    draw = DrawFeMedalPile;
 }
 
 #define g_promptIconTex IN_OBJECT(g_carSlots, 0x5d4, C2DTexture *(*)[])  // 0x004645EC ([4] = the medals, four pictures below each other)
 CVec2 g_meterUV0[4] = { CVec2(0.1875f, 0.734375f), CVec2(0.1875f, 0.5f), CVec2(0.1875f, 0.296875f), CVec2(0.1875f, 0.0625f) };  // 0x00409590 (top-left UV of each kind's picture)
 CVec2 g_meterUV1[4] = { CVec2(0.8125f, 0.90625f), CVec2(0.8125f, 0.671875f), CVec2(0.8125f, 0.46875f), CVec2(0.8125f, 0.234375f) }; // 0x004095B0 (bottom-right UV)
 
-// FUNCTION: 0x000fa5f0 ?DrawFeMeter@@
+// FUNCTION: 0x000fa5f0 ?DrawFeMedalPile@@
 // Draw callback of the medal pile: draws the medals of each kind (3 down to 0), one after another, six per line.
 // The inner loop must stay an `if` with a do..while.
-void DrawFeMeter(CFeSpriteDef *spr, void *ctx)
+void DrawFeMedalPile(CFeSpriteDef *spr, void *ctx)
 {
-    SFeMeterCtx *c = (SFeMeterCtx *)ctx;
+    SFeMedalPileCtx *c = (SFeMedalPileCtx *)ctx;
     Set2DTexture(g_promptIconTex[4]);
     int rows = c->rows;
     float cellW = spr->size.x * (1.0f / 6.0f);

@@ -132,7 +132,7 @@ void CB3OnlineCreateAccountState::OnMessage(int msg, int a, int b, int c)
                 DOBSCREEN->FinishEmail();
                 break;
             case 0:
-                FORMSCREEN->FinishForm();
+                FORMSCREEN->OnKeyboardCancel();
                 break;
             }
             break;

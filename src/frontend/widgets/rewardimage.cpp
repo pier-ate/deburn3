@@ -54,14 +54,14 @@ const float krPromptTextOriginY = krLayoutCentreY + 138.0f;             // 0x005
 
 // Never called: it only keeps constants in the file that the game's file has too.
 inline float UnplacedConstants314(float r) { return r * krFrameCornerU + r * krFrameCornerV + r * krFrameEdgeU + r * krFrameEdgeV; }
-extern const unsigned g_milestoneNeed[10];      // 0x0039DE4C total needed per milestone
-extern const int g_messageTextIds[];      // 0x0039E978 (hud/letterboxwidget.h)
+extern const unsigned g_headlineCrashDamage[10];      // 0x0039DE4C total needed per milestone
+extern const int g_signatureTextIds[];      // 0x0039E978 (hud/letterboxwidget.h)
 
 // The texts per mode, for rewards the player has (On) and has not (Off).
-extern const int g_modeTextIdsOn0[];    // 0x0039DDF0
+extern const int g_headlineTextIds[];    // 0x0039DDF0
 extern const int g_modeTextIdsOn1[];    // 0x0039E8F8
 extern const int g_modeTextIdsOff1[];   // 0x0039E8D0
-extern const int g_modeTextIdsOff2[];   // 0x0039E9C8
+extern const int g_signatureHelpTextIds[];   // 0x0039E9C8
 extern const int g_modeTextIds3[];      // 0x0039FB60 (shared by both)
 
 // FUNCTION: 0x000d6160
@@ -70,9 +70,9 @@ const unsigned short *ModeTextOn(int index, int mode)
 {
     const unsigned short *text;
     switch (mode) {
-    case 0: text = g_textBank->strings[g_modeTextIdsOn0[index]]; break;
+    case 0: text = g_textBank->strings[g_headlineTextIds[index]]; break;
     case 1: text = g_textBank->strings[g_modeTextIdsOn1[index]]; break;
-    case 2: text = g_textBank->strings[g_messageTextIds[index]]; break;
+    case 2: text = g_textBank->strings[g_signatureTextIds[index]]; break;
     case 3: text = g_textBank->strings[g_modeTextIds3[index]]; break;
     }
     return text;
@@ -90,7 +90,7 @@ const unsigned short * __stdcall ModeTextOff(int index, int mode, CB3RewardImage
     case 1 :
         return g_textBank->strings[g_modeTextIdsOff1[index]];
     case 2 :
-        return g_textBank->strings[g_modeTextIdsOff2[index]];
+        return g_textBank->strings[g_signatureHelpTextIds[index]];
     case 3 :
         return g_textBank->strings[g_modeTextIds3[index]];
     }
@@ -101,8 +101,8 @@ const unsigned short * __stdcall ModeTextOff(int index, int mode, CB3RewardImage
 }
 
 // FUNCTION: 0x000d6250
-// Writes the ten texts that say what is needed for a reward of mode 0, with the number from g_milestoneNeed. Their text ids
-// follow the ten of g_modeTextIdsOn0. Does nothing if they are there already.
+// Writes the ten texts that say what is needed for a reward of mode 0, with the number from g_headlineCrashDamage. Their text ids
+// follow the ten of g_headlineTextIds. Does nothing if they are there already.
 void CB3RewardImageComponent::BuildMilestoneTexts()
 {
     const unsigned short **slots = m_milestoneTexts;
@@ -113,12 +113,12 @@ void CB3RewardImageComponent::BuildMilestoneTexts()
     m_milestoneBuffer = text;
     for (int i = 0; i < 10; i++, slots++) {
         *slots = text;
-        int textId = g_modeTextIdsOn0[10 + i];
+        int textId = g_headlineTextIds[10 + i];
         const UTF16 *format = g_textBank->strings[textId];
         char number[0x20];
         struct { UTF16 empty[0x1E]; const UTF16 *str; } t;
         t.str = 0;
-        sprintf(number, "%d", g_milestoneNeed[i]);
+        sprintf(number, "%d", g_headlineCrashDamage[i]);
         Utf8ToUnicode(number, t.empty, 0x1E);
         WStrFormat(text, format, t.str ? t.str : t.empty, 0, 0, 0);
         int length = 0;

@@ -109,8 +109,8 @@ void CSfxPlayer::PlayKbMove() { g_s0Sink[15] = (int)this; g_s0Clob(); }
 void CSfxPlayer::PlayKbSelect() { g_s0Sink[26] = (int)this; g_s0Clob(); }
 void CSfxPlayer::PlayBack() { g_s0Sink[29] = (int)this; g_s0Clob(); }
 
-// 0x18AC0 CheckSaveFlow: no arguments, calls out.
-void CheckSaveFlow() { g_s0Sink[30]++; g_s0Clob(); }
+// 0x18AC0 StartFormat: no arguments, calls out.
+void StartFormat() { g_s0Sink[30]++; g_s0Clob(); }
 // 0x63B00 FeStartScreenBack / 0x63A80 FeStartScreenForward: fade=EAX, result=ECX, flag=DL; call out.
 void FeStartScreenBack(CFeFade *fade, int result, bool flag)
 {

@@ -27,10 +27,10 @@ static CVec2 *volatile g_onlAlignedPtr;
 
 // Library stand-ins (the 2D library's callbacks; their addresses are stored).
 void DrawFeIcon(CVec2 *pos, const CVec2 *size, int a, int b, CFeIconRow *row) { g_onlSink[1] = (int)pos + (int)row; g_onlClob(); }
-void FeDrawIconTextAt(CVec2 *out, int unused, CFeIconData *data) { g_onlSink[2] = (int)out + (int)data; g_onlClob(); }
+void FeGetIconSize(CVec2 *out, int unused, CFeIconData *data) { g_onlSink[2] = (int)out + (int)data; g_onlClob(); }
 struct CFeIconXform; struct CFeStyledCell; struct CFeTextCell;      // cell callback argument types (cg1/fenode.h)
 void DrawFeCellFitB(const CVec2 *pos, const CVec2 *limit, unsigned short *buf, const CFeIconXform *xf, CFeStyledCell *cell) { g_onlSink[7] = (int)pos + (int)cell; g_onlClob(); }
-// FeDrawCellText (0x1C4750; was FeDrawBlankText here) has its stand-in in lobbypage.rows.cpp.
+// FeGetCellTextSize (0x1C4750; was FeDrawBlankText here) has its stand-in in lobbypage.rows.cpp.
 void DrawFeIconBox(const CVec2 *pos, const CVec2 *size, int a, int b, CFeIconBox *box) { g_onlSink[9] = (int)pos + (int)box; g_onlClob(); }
 CVec2 SizeFeIconBox(void *text, CFeIconBox *box) { g_onlSink[10] = (int)text + (int)box; g_onlClob(); return box->size; }
 // 0x1B2C60 Utf8ToUnicode: dst=EAX, src=EDX (its first use is `mov cl,[edx]`), size on the stack.
@@ -55,7 +55,7 @@ struct CFont;
 CGraphicsManager g_graphicsManager;     // 0x004D6170 (tools/partmember.py)
 void *volatile harness_escape_g_graphicsManager[] = { &g_graphicsManager };
 #define g_sentFriendRequestTexture IN_OBJECT(g_carSlots, 0x600, int *)  // 0x00464618 (g_carSlots+0x600)
-void *volatile g_onlEscIcon[] = { g_feArrowTexture, g_iconRects, &g_feFade, &g_graphicsManager.m_fontSmall };   // w34a: &g_graphicsManager.m_fontSmall (the game reloads [0x4D6188] per label)
+void *volatile g_onlEscIcon[] = { g_feSharedIconTextures, g_iconRects, &g_feFade, &g_graphicsManager.m_fontSmall };   // w34a: &g_graphicsManager.m_fontSmall (the game reloads [0x4D6188] per label)
 CB3OnlineLobbyPage g_screenLobby;
 // 0xCDDD0 CB3OnScreenKeyboardComponent::Show: this=ECX, show=AL, arg on the stack, ret 4.
 void CB3OnScreenKeyboardComponent::Show(bool show, int arg)
@@ -210,8 +210,8 @@ void AlignedCaller1(int n)
     g_screenLobby.ShowPlayerMenu();
     g_screenLobby.ShowLobbyMenu();
     g_screenLobby.ConfirmPrompt();
-    g_screenLobby.PollPrompt();
-    g_screenLobby.ShowDetail();
+    g_screenLobby.PollMailSentPrompt();
+    g_screenLobby.OpenChatKeyboard();
     g_screenLobby.PollKickPrompt();
     g_screenLobby.UpdateLaunchGame();
     g_screenLobby.UpdateConfirmLeave();
@@ -225,8 +225,8 @@ void AlignedCaller2(int n)
     g_screenLobby.ShowRows();
     g_screenLobby.ShowPlayerMenu();
     g_screenLobby.ShowLobbyMenu();
-    g_screenLobby.ShowDetail();
-    g_screenLobby.PollPrompt();
+    g_screenLobby.OpenChatKeyboard();
+    g_screenLobby.PollMailSentPrompt();
     g_screenLobby.ConfirmPrompt();
     g_screenLobby.UpdateConfirmLeave();
     g_screenLobby.UpdateLaunchGame();
@@ -255,11 +255,11 @@ extern "C" __declspec(dllexport) int HarnessEntry(int a, int b, int c)
     g_screenLobby.AddEntry(0x4e, 7, false);     // text in ESI, this in EAX
     g_screenLobby.AddEntry(0x1f, 0xa, false);
     g_screenLobby.ScrollBack();
-    g_screenLobby.SetRowCallbacks(a);
+    g_screenLobby.SetPlayerTalking(a);
     g_onlSink[6] = OnlineAverageRank();
     OnlineLoadGameInfo();
-    g_screenLobby.SetRowStyle(a, b);
-    g_screenLobby.SetRowBars(a, b);
+    g_screenLobby.SetPlayerHeadsetStatus(a, b);
+    g_screenLobby.SetPlayerLatency(a, b);
     g_screenLobby.UpdateLatency();
     g_screenLobby.ClearRow(a);
     g_screenLobby.UpdateBuddyBanningMode();
@@ -274,14 +274,14 @@ extern "C" __declspec(dllexport) int HarnessEntry(int a, int b, int c)
     g_screenLobby.BuildGameOptionsText();
     if (!g_screenLobby.CheckCarClassLimit((CgsID)b * c, g_localPlayerKey.m_onRedTeam))     // callers test AL
         g_onlSink[13] = 1;
-    g_screenLobby.SetRowName(g_screenLobby.m_numRows, (const char *)b, c != 0, ((const char *)b)[0x32] != 0);
+    g_screenLobby.SetPlayerName(g_screenLobby.m_numRows, (const char *)b, c != 0, ((const char *)b)[0x32] != 0);
     g_screenLobby.SetRowRank(g_screenLobby.m_numRows, c, a != 0, ((const char *)b)[0x32] != 0);
-    g_screenLobby.SetRowIcon(a, (CgsID)b * c, c);
+    g_screenLobby.SetPlayerCar(a, (CgsID)b * c, c);
     OnlineCheckLobbyReady();
     g_onlSink[12] = g_screenLobby.GetCarClass((CgsID)b * c);
     g_screenLobby.ClosePopup();
-    g_onlEsc2[0] = (void *)OnPlayerListEvent;
-    g_onlEsc2[1] = (void *)OnPlayerName;
+    g_onlEsc2[0] = (void *)OnPlayerTalking;
+    g_onlEsc2[1] = (void *)ChatMessageCallback;
     g_onlEsc2[2] = (void *)OnlineIconSize;
     g_onlEsc2[4] = (void *)OnlineArrowsDraw;
     return g_screenLobby.FindEntry(b);

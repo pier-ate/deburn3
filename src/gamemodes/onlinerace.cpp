@@ -82,8 +82,8 @@ bool CB3OnlineSingleRaceLogic::Prepare()
     g_frameTimerMode = 2;
     CStateMachine &flow = g_playerFlows[0];
     flow.Notify(0xF, 0);
-    m_numCrashes[0] = 0;
-    m_numCrashes[1] = 0;
+    m_crashNode[0] = 0;
+    m_crashNode[1] = 0;
     m_statusArrived = false;
     m_quitRequested = false;
     m_worldPrepared = true;
@@ -151,11 +151,11 @@ void CModeCStated::Release()
     m_state = 0;
     g_frameTimerMode = 1;
     g_raceClockHeld = false;
-    if (!g_racePaused && !g_raceClock.m_running) {
+    if (!g_waitsForTrack && !g_raceClock.m_running) {
         g_raceClock.Update();
         g_raceClock.m_running = true;
     }
     Construct();
 }
-#include "fx/fxtypes.h"                 // BreakerKind / g_breakerState
+#include "fx/fxtypes.h"                 // MultiplierKind / g_breakerState
 #include "game/savegame.h"              // g_profile, ApplyProfile

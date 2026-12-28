@@ -720,7 +720,7 @@ unsigned char CB3CarouselComponent::IsUnlocked(int index)
 }
 
 // The object at +0x50 / +0x60 of the car in the 3D viewer; its `count` is the number of colours the car has.
-static __forceinline CCarouselPicture *FeCursorPlayer(int cursor)
+static __forceinline CCarouselPicture *ShownCarColours(int cursor)
 {
     return (CCarouselPicture *)g_feShowCars[cursor].m_model->colourTexture;
 }
@@ -732,7 +732,7 @@ bool CarouselCarHasColours()
     int cursor = g_widgetMgr.m_carView.m_slotB;
     if (cursor == -1)
         return false;
-    int count = FeCursorPlayer(cursor)->numColours;
+    int count = ShownCarColours(cursor)->numColours;
     if (Min(count, 6) > 1)
         return true;
     return false;
@@ -776,7 +776,7 @@ void CB3CarouselComponent::BeginPageBack()
 // Gives the selected car its next colour, after the last one the first again.
 void CCarouselView::NextColour()
 {
-    int count = FeCursorPlayer(g_widgetMgr.m_carView.m_slotB)->numColours;
+    int count = ShownCarColours(g_widgetMgr.m_carView.m_slotB)->numColours;
     SetColour((m_entries[m_selected].colour + 1) % Min(count, 6));
 }
 

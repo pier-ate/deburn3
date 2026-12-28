@@ -135,18 +135,18 @@ bool __stdcall PrepareRoadRageResultsPage(int mask, CB3RoadRageResultsPage *scre
     g_onlSink[18] = (int)screen + 1;
     return true;
 }
-// 0x6A480 is the real body in the src file (p452). Its callee 0x102B80 PackPeer (msg=EAX, record=ECX):
+// 0x6A480 is the real body in the src file (p452). Its callee 0x102B80 PackResult (msg=EAX, record=ECX):
 // h15c: the real body (src/net/networkplayer.cpp, 0x102B80 still matches in this form). The message pointer is copied
 // into a local on purpose: with stores through the parameter itself LTCG knows that the callee only fills the
 // caller's dead msg and removes the calls and the msg stores from 0x6A130 (175); the game keeps them (8).
-struct SPeerMsg
+struct SResultMsg
 {
     unsigned char m_tag, finished, retired, playerFinished;                      // +0x00
     int           finishReason, time, bestLapTime, takedowns, m_14, crashDamage, carsCrashed, crashMultiplier, cashBonus;
     unsigned char crashPickups, scoreStolen, pad2a[2];                         // +0x28
     int           crashTotal;                                         // +0x2C
 };
-struct SPeerRec
+struct SResultRec
 {
     int           m_00, m_04, finishReason, time;
     char          pad10[0x3c - 0x10];
@@ -160,9 +160,9 @@ struct SPeerRec
     char          pad9c[4];
     unsigned char finished, retired, playerFinished;                             // +0xA0
 };
-void PackPeer(SPeerMsg *m, const SPeerRec *r)
+void PackResult(SResultMsg *m, const SResultRec *r)
 {
-    SPeerMsg *d = m;
+    SResultMsg *d = m;
     d->m_tag = 1;
     d->finished = r->finished;
     d->retired = r->retired;

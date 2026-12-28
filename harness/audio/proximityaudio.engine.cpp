@@ -49,7 +49,7 @@ static CVoice *PlayImpl(const CSoundParams *params, const CSoundPlayer *player)
 {
     g_coreFp();
     g_coreEscape = params;
-    g_coreSink = params->m_voice + player->m_pad[1];
+    g_coreSink = params->m_startSample + player->m_pad[1];
     g_coreFp();
     g_coreSink = player->m_pad[4] + player->m_pad[5];
     g_coreFp();

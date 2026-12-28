@@ -52,7 +52,7 @@ void RwObjectRelease(int handle) { g_sink2 = handle; g_clob(); }     // esc230: 
 PIN_FUNC(RwObjectRelease);
 // esc676: Set2DRenderStates = the real batch2d.cpp body (r2d6 case file).
 // 0x3D9E0: this=ESI, pass=EDI (both direct), same shape as harness/app/oneplayerstage.standins.cpp
-void CGraphicsManager::RenderWater(int pass)
+void CGraphicsManager::StartView(int pass)
 {
     g_clob();
     if (pass == 0) {

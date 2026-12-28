@@ -1,4 +1,4 @@
-// The picture in a cell of a table: what DrawFeIcon (0x1C4320) and FeDrawIconTextAt (0x1C4A00) are given.
+// The picture in a cell of a table: what DrawFeIcon (0x1C4320) and FeGetIconSize (0x1C4A00) are given.
 #ifndef CG1_FEICONDATA_H
 #define CG1_FEICONDATA_H
 

@@ -251,7 +251,7 @@ def data_exports(pairs, lines, decide=None):
     unreachable for a store through a pointer and moves its loads (first b7x relink: 0x21C20, 0x5A010, 0xBAB00, 0xC1630, 0xD3060);
     with an /EXPORT for every one, other functions lose (0x14090, 0x4C390, 0xF24A0). pairs: (source, object); decide: the
     addresses -> the subset to export (tests).
-    (o4x) Only names tools/datadefs.py has an extern declaration of, as in a full run: g_musicCueVolume (0x3EC95C, defined and used in
+    (o4x) Only names tools/datadefs.py has an extern declaration of, as in a full run: g_djStreamVolume (0x3EC95C, defined and used in
     musicplayer.cpp alone) was exported here only, which moved its load (0x1544C0, 0x154800: 6 in the relink, 0 in the full run)."""
     known = None
     if decide is None:

@@ -33,7 +33,7 @@
 #include "frontend/scrollbar.h"
 #include "frontend/online/messagereply.h"            // SentMailCallback
 #include "frontend/online/boardinput.h"              // g_feFade.m_strings.m_next
-#include "frontend/online/lobbypage.h"               // OnPlayerName
+#include "frontend/online/lobbypage.h"               // ChatMessageCallback
 #include "frontend/online/onlinefe.h"                // g_buddyClient, g_onlineLocales
 #include "frontend/chatdisplay.h"
 #include "cg1/wstring.h"
@@ -58,10 +58,10 @@ const float krItemExtentX = krTilePixels * 12.0f;                       // 0x005
 inline float UnplacedConstants263(float r) { return r * krPopupWidth; }
 
 
-// Has the lobby's chat lines sent to this screen's chat box. ONLY-MATCHING: must be a helper of its own, or OnPlayerName 0x9F790 changes.
-static __forceinline void SetNameCallback(void *screen)
+// Has the lobby's chat lines sent to this screen's chat box. ONLY-MATCHING: must be a helper of its own, or ChatMessageCallback 0x9F790 changes.
+static __forceinline void SetChatCallback(void *screen)
 {
-    g_netSession.m_lobby.m_chatCb[0] = (int)OnPlayerName;
+    g_netSession.m_lobby.m_chatCb[0] = (int)ChatMessageCallback;
     g_netSession.m_lobby.m_chatCb[1] = (int)screen;
 }
 #include "core/vec2init.h"
@@ -101,7 +101,7 @@ bool CB3OnlineOpenLobbyPage::Open()
     g_widgetMgr.m_prompts.Prepare(0x145, 3);
     g_widgetMgr.m_promptBar.Refresh();
     g_widgetMgr.m_chatDisplay.Prepare(1);
-    SetNameCallback(this);
+    SetChatCallback(this);
     g_widgetMgr.m_onScreenKeyboard.Prepare();
     ResetMenu();
     LayoutPlayerTable();
@@ -715,35 +715,35 @@ void CB3OnlineOpenLobbyPage::ShowPlayerList()
 
 // FUNCTION: 0x000a84a0 ?ShowPlayerMenu@CB3OnlineOpenLobbyPage@@QAEXXZ
 // State 3: builds the menu for the picked player. The buddy list tells which of the five rows are greyed out
-// (`pending` = is a friend, `online` = is muted, `invited` = asked us, `blocked` = was asked by us).
+// (`askedUs` = wants to be a friend, `asked` = we have asked him).
 void CB3OnlineOpenLobbyPage::ShowPlayerMenu()
 {
     CONV_ALIGN_NEED();
     BuddyRosterT *entry = BuddyApiFind(g_buddyClient.m_ref, m_name);
-    bool pending;
+    bool isFriend;
     if (!entry)
-        pending = false;
+        isFriend = false;
     else
-        pending = BuddyRosterIsFriend(entry) == 1;
+        isFriend = BuddyRosterIsFriend(entry) == 1;
     entry = BuddyApiFind(g_buddyClient.m_ref, m_name);
-    bool online;
+    bool muted;
     if (!entry)
-        online = false;
+        muted = false;
     else
-        online = BuddyRosterIsMuted(entry) == 1;
+        muted = BuddyRosterIsMuted(entry) == 1;
     entry = BuddyApiFind(g_buddyClient.m_ref, m_name);
-    bool invited;
+    bool askedUs;
     if (!entry)
-        invited = false;
+        askedUs = false;
     else
-        invited = BuddyRosterAskedUs(entry) == 1;
+        askedUs = BuddyRosterAskedUs(entry) == 1;
     entry = BuddyApiFind(g_buddyClient.m_ref, m_name);
-    bool blocked;
+    bool asked;
     if (!entry)
-        blocked = false;
+        asked = false;
     else
-        blocked = BuddyRosterIsAsked(entry) == 1;
-    bool plain = !pending && !invited && !blocked;
+        asked = BuddyRosterIsAsked(entry) == 1;
+    bool plain = !isFriend && !askedUs && !asked;
     CFeListPos *menuList;
     if (m_ownRow == m_playerPos.pos) {
         menuList = &m_list;
@@ -751,9 +751,9 @@ void CB3OnlineOpenLobbyPage::ShowPlayerMenu()
         menuList->count = 1;
     } else {
         SetMenuItem(&m_items[ENTRY_ADD_FRIEND], g_textBank->strings[0x4e], !(plain && g_buddyClient.m_connected));
-        SetMenuItem(&m_items[ENTRY_SEND_MAIL], g_textBank->strings[0x1c], !(pending && g_buddyClient.m_connected));
+        SetMenuItem(&m_items[ENTRY_SEND_MAIL], g_textBank->strings[0x1c], !(isFriend && g_buddyClient.m_connected));
         SetMenuItem(&m_items[ENTRY_VIEW_PROFILE], g_textBank->strings[0x4f], false);
-        SetMenuItem(&m_items[ENTRY_BLOCK_MAIL], g_textBank->strings[0x1f], online || !g_buddyClient.m_connected);
+        SetMenuItem(&m_items[ENTRY_BLOCK_MAIL], g_textBank->strings[0x1f], muted || !g_buddyClient.m_connected);
         SetMenuItem(&m_items[ENTRY_FEEDBACK], g_textBank->strings[0x42b], false);
         menuList = &m_list;
         menuList->count = PLAYER_ENTRIES;
@@ -767,7 +767,7 @@ void CB3OnlineOpenLobbyPage::ShowPlayerMenu()
 }
 
 void DrawFeCellFitB(const CVec2 *pos, const CVec2 *limit, unsigned short *buf, const struct CFeIconXform *xf, CFeStyledCell *cell);  // 0x001C3750 (sprites.cpp)
-void FeDrawCellText(CVec2 *out, int unused, CFeStyledCell *cell);                                                                      // 0x001C4750
+void FeGetCellTextSize(CVec2 *out, int unused, CFeStyledCell *cell);                                                                      // 0x001C4750
 
 // FUNCTION: 0x000a86d0 ?LayoutPlayerTable@CB3OnlineOpenLobbyPage@@QAEXXZ
 // Sets up the table of the player list: every row gets the normal colour, the small font and its text slot; the
@@ -802,7 +802,7 @@ void CB3OnlineOpenLobbyPage::LayoutPlayerTable()
         m_labels[i].text = m_rows[i];
         m_labels[i].pivot = CVec2(0.0f, 0.5f);
         m_cells[i].draw = (PTableCellCb)DrawFeCellFitB;
-        m_cells[i].measure = (PTableCellCb)FeDrawCellText;
+        m_cells[i].measure = (PTableCellCb)FeGetCellTextSize;
         m_cells[i].record = &m_labels[i];
     }
 }
@@ -914,7 +914,7 @@ void CB3OnlineOpenLobbyPage::PollLobbyRequest()
     case LOBBYREQ_FAILED:
         lobby->m_failed = false;
         lobby->m_busy = false;
-        lobby->m_aborted = true;
+        lobby->m_requestDone = true;
         g_feFade.m_result = 3;
         g_feFade.m_startFlag = false;
         g_feFade.m_timer = g_feFadeDuration;

@@ -20,7 +20,7 @@
 // AILanePoint must keep the order (lane, seg, ...): its callers set up seg first. Its CAISegHolder is a CRoadSeg: the type's
 // name is part of the function's label in aiplanner.cpp.
 struct CAISegHolder;
-float __stdcall AILaneLength(unsigned short from, CRoadSeg *lane, unsigned short to);
+float __stdcall AILaneTotalWidth(unsigned short from, CRoadSeg *lane, unsigned short to);
 void  __stdcall AILanePoint(CAISegHolder *lane, unsigned short seg, int side, CVec4 *out);
 void  __stdcall AILaneRight(CRoadSeg *lane, unsigned short seg, CVec4 *out);
 
@@ -76,8 +76,8 @@ struct __declspec(align(16)) CB3AIAvoidanceMap
 
     bool Prepare(CRacer *racer);                        // 0x16D200 (this=ECX, racer=EAX)
     void Update(bool crashing);                         // 0x16D2F0 (this=EAX, ret 4)
-    void CheckTraffic();                                // 0x16EA40 (this=EAX)
-    void AddTrafficCars();                              // 0x16EB60 (this=EAX)
+    void CheckRaceCar();                                // 0x16EA40 (this=EAX)
+    void CheckTraffic();                              // 0x16EB60 (this=EAX)
     void CalculateCarCoverage();                        // 0x170100 (this=ESI)
     int  CalcRiskOfPosition(CRoadSeg *lane, unsigned short seg, const CVec4 *pos,
                             float *a, float *b, float *c);  // 0x16FB50 (this=ESI, lane=EBX, seg=EDI, ret 0x10)

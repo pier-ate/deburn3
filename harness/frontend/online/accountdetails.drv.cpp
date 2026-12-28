@@ -125,9 +125,9 @@ extern "C" __declspec(dllexport) void HarnessEntry2(int n)
     CScreen *vs = &g_screenDob;
     vs->Update();                        // virtual: keeps the declared thiscall
     g_screenForm.CheckForm();
-    g_screenForm.FinishForm();
-    g_screenDob.ClampMonth();           // this in ECX
-    g_screenDob.ClampDay();             // this in EAX
+    g_screenForm.OnKeyboardCancel();
+    g_screenDob.WrapMonth();           // this in ECX
+    g_screenDob.WrapDay();             // this in EAX
     g_screenDob.OnKeyboardDone();
     g_screenForm.OnKeyboardDone();
     EaFormShow(&g_screenForm, n > 5);

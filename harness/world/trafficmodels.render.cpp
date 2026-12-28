@@ -30,7 +30,7 @@ CVec4 g_axisX;                                    // 0x004175F0
 CVec4 g_axisY;                                    // 0x00417600
 CB3EffectsManager g_effectsManager;                                   // 0x005A9A00
 CVec4 g_glowVecs[6];                              // 0x00417620
-void *volatile harness_escape_render[] = { g_worldStreams, &g_modelBlurState, &g_effectsManager, g_graphicsManager.m_viewFrustum, &g_numFlowCars };
+void *volatile harness_escape_render[] = { g_worldStreams, &g_modelBlurState, &g_effectsManager, g_graphicsManager.m_viewFrustum, &g_numCrashedTraffic };
 
 // 0x19D710: this=EDI, callback and context on the stack (ret 8).
 // esc355: the real body (worldstream.cpp, MATCH); the opaque form came out this=ESI (standinaudit DIFF:regs).
@@ -115,7 +115,7 @@ void __stdcall PrepareTrafficView(char *view, char *flags)
 }
 
 // 0x31690: this=EDI.
-void SetupModelBlur(SModelBlurLights *s)
+void BeginVehicleRendering(SModelBlurLights *s)
 {
     char *loc = (char *)g_pR;
     g_fpR();
@@ -127,7 +127,7 @@ void SetupModelBlur(SModelBlurLights *s)
 }
 
 // 0x31800.
-void ResetBlurDeviceState() { g_fpR(); }
+void EndVehicleRendering() { g_fpR(); }
 
 // 0x303D0: lod=EAX, three stack args, ret 0xC.
 void __stdcall DrawModelAtLod(SModelDrawState *state, CMatrix *placement, void *block, int lod)

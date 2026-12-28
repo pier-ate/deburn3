@@ -12,8 +12,8 @@
 #include "core/consts/objectaxes.h"
 #include "core/consts/speeds.h"
 
-const float krScoreTime         = 3.0f;
-const float krFinishedScoreTime = 7.0f;
+const float krRacerStartDelay         = 3.0f;
+const float krPursuerStartDelay = 7.0f;
 
 #include "core/consts/smallranges.h"
 #include "core/consts/irradiance.h"
@@ -59,9 +59,9 @@ const float krFinishedScoreTime = 7.0f;
 #include "gamemodes/memorytable.h"
 
 // The file's own constants, in the game's order.
-const float krShortVoteTime  = 5.0f;
+const float krEventStartDelay  = 5.0f;
 const float krVoteTimeout    = 10.0f;
-const float krVoteTime       = 10.0f;
+const float krRoadRageStartDelay       = 10.0f;
 const float krLoadTimeout    = 60.0f;
 const float krSyncTimeout    = 35.0f;
 const float krResendTime     = 1.0f;
@@ -72,7 +72,7 @@ inline float UnplacedConstants50(float r) { return r * krSyncTimeout; }
 
 // ONLY-MATCHING: taking the addresses of these globals makes the compiler read them again after each store. The linker drops
 // this table.
-__declspec(selectany) void *volatile g_linkEscapeModeC[] = { &g_frameTimerMode, &g_raceClockHeld, &g_racePaused, &g_crashSceneActive, &g_memoryManager.mode };
+__declspec(selectany) void *volatile g_linkEscapeModeC[] = { &g_frameTimerMode, &g_raceClockHeld, &g_waitsForTrack, &g_crashSceneActive, &g_memoryManager.mode };
 
 #include "frontend/frontendrequest.h"           // g_frontEndRequest
 extern class CB3MenuFlowFSM g_menuFlow;  // 0x00567170
@@ -116,7 +116,7 @@ static __forceinline void BarSetFull(CBoostBar &bar, bool full)
 }
 
 // --- UpdateSendResults (0x2A720): the online results step (views of objects whose types are not recovered) ---
-#include "fx/fxtypes.h"                 // BreakerKind / g_breakerState
+#include "fx/fxtypes.h"                 // MultiplierKind / g_breakerState
 #include "game/savegame.h"              // g_profile, ApplyProfile
 
 // FUNCTION: 0x00029b20
@@ -157,11 +157,11 @@ static const CgsID kFrontEndState030 = 0x94413EDB6B01A028ui64;
 // Slot 7, called when the info screen before the event closes: the event begins. The race clock runs, the menus go to
 // their state for the game (0x94413EDB6B01A028), the camera starts (0x10 or, in a mode without a restart, 0x11), every player
 // is sent our car each 5th tick, and the network clock starts from here.
-// Every concrete mode's OnQuit calls it.
-void CModeCOnline::OnQuit()
+// Every concrete mode's OnIntroFinished calls it.
+void CModeCOnline::OnIntroFinished()
 {
     g_raceClockHeld = false;
-    if (!g_racePaused && !g_raceClock.m_running) {
+    if (!g_waitsForTrack && !g_raceClock.m_running) {
         g_raceClock.Update();
         g_raceClock.m_running = true;
     }
@@ -300,7 +300,7 @@ bool CModeCOnline::UpdateLaunch(bool request, bool finish)
     g_netSession.UpdateHostKeepAlive(0);
     m_waitForAccept = request;
     if (m_loadingTrack) {
-        if (g_game.loading) {
+        if (g_game.worldLoaded) {
             if (finish) {
                 g_raceClockHeld = true;
                 if (g_raceClock.m_running) {
@@ -317,7 +317,7 @@ bool CModeCOnline::UpdateLaunch(bool request, bool finish)
     } else if (!request || g_game.input.pads[g_game.input.padOfPlayer[0]].menu.rep[4].pressed != 0
                || (!g_introRunning1 && !g_introRunning2)) {
         g_game.state = 4;
-        g_crashSceneActive = g_game.loading = false;
+        g_crashSceneActive = g_game.worldLoaded = false;
         m_loadingTrack = true;
     }
     return false;
@@ -398,10 +398,10 @@ waiting :
         }
     }
     if (mode->IsRoadRage())
-        mode->m_raceStartTime = g_sessionClock + krVoteTime;
+        mode->m_raceStartTime = g_sessionClock + krRoadRageStartDelay;
     else
-        mode->m_raceStartTime = g_sessionClock + krShortVoteTime;
-    SPeerList start;                    // an empty id list: filled once here, copied member by member per player
+        mode->m_raceStartTime = g_sessionClock + krEventStartDelay;
+    SStartCountdown start;                    // an empty id list: filled once here, copied member by member per player
     int *slot = start.ids;
     for (int k = 8; k != 0; k--)
         *slot++ = -1;
@@ -410,7 +410,7 @@ waiting :
         if (!player) {
             continue;
         }
-        SPeerList *peers = &player->m_peers;
+        SStartCountdown *peers = &player->m_peers;
         start.id = self;
         start.time = mode->m_raceStartTime;
         peers->id = start.id;
@@ -481,7 +481,7 @@ bool __stdcall UpdateWaitInitCountdownClient(CModeCOnline *mode)
     return false;
 }
 
-// Waits for the common start time; then the info screen closes, which starts the event (OnQuit).
+// Waits for the common start time; then the info screen closes, which starts the event (OnIntroFinished).
 // FUNCTION: 0x0002a580
 bool CModeCOnline::UpdateWaitCountdown()
 {
@@ -509,7 +509,7 @@ bool UpdateRacing()
         CRacer *racer = g_raceState.racers[racerIdx];
         float *startTime = &racer->progress.startTime;
         if (0.0f > *startTime)
-            *startTime = racer->progress.finished ? krFinishedScoreTime : krScoreTime;
+            *startTime = racer->progress.finished ? krPursuerStartDelay : krRacerStartDelay;
         ScoreUpdate(&racer->progress);
     }
     // CPad::PressValue(kPadStart, true), written out.
@@ -541,9 +541,9 @@ bool UpdateRacing()
 struct SProfileRecord;
 void __stdcall AddCrashDamage(int delta, SProfileRecord *profile, int a, int b);   // 0x1B760 (include/frontend/loadscreen.h)
 void __stdcall FindNewAwards(CFrontEndRequest *req);                        // 0x62470 (include/frontend/loadscreen.h)
-struct SPeerMsg;
-struct SPeerRec;
-void PackPeer(SPeerMsg *m, const SPeerRec *r);          // 0x102B80 (src/net/networkplayer.cpp)
+struct SResultMsg;
+struct SResultRec;
+void PackResult(SResultMsg *m, const SResultRec *r);          // 0x102B80 (src/net/networkplayer.cpp)
 struct SPeerBuf { int d[14]; };                         // the 0x38-byte peer message
 // The player on this console, of whom only the id is read.
 struct SLocalPeerRef { char pad[8]; int id; };
@@ -571,8 +571,8 @@ static __forceinline SNetSlot *FindLocalSlot()
     return 0;
 }
 
-// BreakerKind and BreakerScale, inlined here.
-static __forceinline int GmBreakerKind(unsigned char a, unsigned char b)
+// MultiplierKind and BreakerScale, inlined here.
+static __forceinline int GmMultiplierKind(unsigned char a, unsigned char b)
 {
     if (a & 1)
         return 4;
@@ -611,7 +611,7 @@ static __forceinline int GmBreakerScale(int a, int mode, int b)
 
 // FUNCTION: 0x0002a720 ?UpdateSendResults@@YA_NXZ
 // After the event: sends our result to all players (message type 0xC). In the Double Impact a score stealer swaps the two
-// players' crash scores; in the Team Crush both players' pickups together make one multiplier (GmBreakerKind), and both totals
+// players' crash scores; in the Team Crush both players' pickups together make one multiplier (GmMultiplierKind), and both totals
 // go up. In both the crash damage is then added to the profile, once. Always returns true.
 bool UpdateSendResults()
 {
@@ -619,7 +619,7 @@ bool UpdateSendResults()
     CB3StageLogic *mode = SessionMode();
     int n = g_netSession.m_numPlayers;
     SPeerBuf msg;
-    PackPeer((SPeerMsg *)&msg, (const SPeerRec *)&g_localFinishedScore);
+    PackResult((SResultMsg *)&msg, (const SResultRec *)&g_localFinishedScore);
     int out;
     mode->GetGameModeScore(g_netSession.m_localPlayerId, (const CB3FinishedScore *)&g_localFinishedScore, &out);
     msg.d[11] = out;                    // +0x2C: the number the mode ranks by
@@ -657,12 +657,12 @@ bool UpdateSendResults()
         int old = g_localCrashScore;
         g_session->mode->IncrementTotalScore(-prog->crashTotal);
         SessionMode()->IncrementTotalScore(old);
-        PackPeer((SPeerMsg *)&slot->m_tag, (const SPeerRec *)prog);
+        PackResult((SResultMsg *)&slot->m_tag, (const SResultRec *)prog);
     }
     if (SessionMode()->GetOnlineGameModeType() == 5) {
         SNetSlot *slot = FindLocalSlot();
         if (slot) {
-            int kind = GmBreakerKind(g_raceState.racerPool[0].progress.finalScore.crashPickups, slot->crashPickups);
+            int kind = GmMultiplierKind(g_raceState.racerPool[0].progress.finalScore.crashPickups, slot->crashPickups);
             int m;
             switch (kind) {
             case 4:
@@ -892,7 +892,7 @@ void SyncSnapshotToSession()
         }
     }
     g_raceClockHeld = false;
-    if (!g_racePaused) {
+    if (!g_waitsForTrack) {
         if (!g_raceClock.m_running) {
             g_raceClock.Update();
             g_raceClock.m_running = true;
@@ -1068,7 +1068,7 @@ int __stdcall PlaceByScore(int score, int playerId)
 // FUNCTION: 0x0002b4c0
 // The 0-based place of a player in a race: every player whose result is in, and the local one, sorted by finish time (`score`
 // is one), the shortest first; 7 if the pair (time, player) is not found.
-int __stdcall PlaceByScoreF(float score, int playerId)
+int __stdcall PlaceByFinishTime(float score, int playerId)
 {
     SRankEntryF entries[8];
     int count = 0;

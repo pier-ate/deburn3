@@ -151,7 +151,7 @@ void CB3EventFinishedPage::Update()
             return;
         // ONLY-MATCHING: volatile
         CB3StageLogic *MATCH_VOLATILE mode = g_session->mode;
-        short place = (short)PlaceByScoreF(g_localFinishTime, g_netSession.m_localPlayerId) + 1;
+        short place = (short)PlaceByFinishTime(g_localFinishTime, g_netSession.m_localPlayerId) + 1;
         g_raceState.racerPool[0].progress.rank = place;
         *(short *)&g_localFinishedScore = place;
         OnRaceFinished(&g_frontEndRequest);

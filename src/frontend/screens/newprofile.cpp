@@ -108,7 +108,7 @@ bool FeProfileScreenStart(CB3MyBurnoutProfileCreateNewPage *screen)
 }
 void HideHintWidget();                  // 0x00080270 (screens/saveprofile)
 void FeStartScreenBack(CFeFade *fade, int result, bool flag);   // 0x63B00
-void CheckSaveFlow();                               // 0x18AC0
+void StartFormat();                               // 0x18AC0
 
 // Shows the name keyboard (states 1 and 10 of the screen below).
 static __forceinline void FeProfileShowKeyboard(int &state)
@@ -285,7 +285,7 @@ void CB3MyBurnoutProfileCreateNewPage::Update()
             state = 0xE;
             if (g_widgetMgr.m_profileMessageBox.m_active)
                 g_widgetMgr.m_profileMessageBox.Release();
-            CheckSaveFlow();
+            StartFormat();
             break;
         case 12:                        // overwrite confirmed: save into the slot
             state = 6;

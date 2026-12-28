@@ -7,7 +7,7 @@
 #include "frontend/online/onlinetable.h"
 #include "frontend/felist.h"            // CFeListPos
 #include "cg1/unicode.h"
-#include "cg1/fenode.h"                 // FeDrawIconTextAt (0x1C4A00)
+#include "cg1/fenode.h"                 // FeGetIconSize (0x1C4A00)
 #include "frontend/fedraw.h"            // DrawFeIcon (0x1C4320)
 
 #include "net/netsession_min.h"                // (the list also reads 0x004D617E, g_graphicsManager.m_pal50)

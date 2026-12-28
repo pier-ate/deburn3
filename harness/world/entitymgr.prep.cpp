@@ -40,7 +40,7 @@ void __stdcall RenderEnvCube(CGraphicsManager *gm, const CVec4 *pos, int view)
 }
 PIN_FUNC(RenderEnvCube);
 // 0x3D9E0: this=ESI, pass=EDI.
-void CGraphicsManager::RenderWater(int pass)
+void CGraphicsManager::StartView(int pass)
 {
     ALIGN_NEED();
     g_pB = pass;                // h13v: this order gives this=ESI, pass=EDI (was swapped)

@@ -43,7 +43,7 @@
 
 // The file's own constants, in the game's order.
 // The road noise of each surface: "TAR", "GVL" (gravel), "WOOD", "METAL" or "SNOW".
-extern const CgsID g_engineSoundIds[39] = {              // 0x0039BBF8
+extern const CgsID g_roadNoiseSoundIds[39] = {              // 0x0039BBF8
     0x0000000000000000ui64, 0xBC43F177F0000000ui64, 0xBC43F177F0000000ui64, 0xBC43F177F0000000ui64,
     0x73A1281E40000000ui64, 0x73A1281E40000000ui64, 0xCFC1692A08000000ui64, 0xCFC1692A08000000ui64,
     0xBC43F177F0000000ui64, 0xCFC1692A08000000ui64, 0x941C524134000000ui64, 0xB85422C37B000000ui64,
@@ -70,8 +70,8 @@ inline float UnplacedConstants388(float r) { return r * krEngineMixFrontLeft + r
 // The file's own data. Must stand in front of the code: that puts its texts where the game has them.
 const char *g_engineMiscCfg = "../export/ValueDB/Sound/Misc.cfg"; // 0x003EC06C (this copy of the two names is not read)
 const char *g_engineMiscGroup = "Sound/Misc";       // 0x003EC070
-float g_engineStepForward = 5.5f;                   // 0x003EC074
-float g_engineStepRight = 5.5f;                     // 0x003EC078
+float g_roadNoiseStepForward = 5.5f;                   // 0x003EC074
+float g_roadNoiseStepRight = 5.5f;                     // 0x003EC078
 
 // Takes a free sound set: the wave-dictionary bank first, then the five slots (inlined at 0x135F40).
 static __forceinline CVehicleSoundSet *AllocSoundSet()
@@ -146,7 +146,7 @@ void CVehicleAudio::Update(int a)
 {
     CRacer *racer = (CRacer *)a;
     UpdateCommon(racer);
-    UpdateEngine(racer);
+    UpdateRoadNoise(racer);
     UpdateGearSound(racer);
     m_decel.Update(racer, (const CEngineDecelCfg *)m_cfg);
 }
@@ -293,7 +293,7 @@ static __forceinline int EngineWheelKind(const unsigned char *wheel)
     return kind;
 }
 // Volume and pitch of a surface's response curve at a speed.
-static __forceinline void EvalEngineCurves(const CEngineSurfaceCurves *c, int row, float speed, float &vol, float &pitch)
+static __forceinline void EvalRoadNoiseCurves(const CRoadNoiseCurves *c, int row, float speed, float &vol, float &pitch)
 {
     float t = ClampF((speed - c->m_lo[row]) / (c->m_hi[row] - c->m_lo[row]), 0.0f, 1.0f);
     vol = (c->m_volHi[row] - c->m_volLo[row]) * t + c->m_volLo[row];
@@ -305,7 +305,7 @@ static __forceinline void EvalEngineCurves(const CEngineSurfaceCurves *c, int ro
 // the surface that it is on. Their volume and pitch follow the car's speed by the curves of the surface; on loose ground a
 // slipping wheel is louder and a little lower. Silent while the wheel is in the air. The order of the declarations and of
 // the statements in the loop must stay.
-void CVehicleAudio::UpdateEngine(CRacer *racer)
+void CVehicleAudio::UpdateRoadNoise(CRacer *racer)
 {
     const CRacer *r = racer;
     float volScale = 1.0f;
@@ -316,8 +316,8 @@ void CVehicleAudio::UpdateEngine(CRacer *racer)
     const unsigned char *wheels[2];
     wheels[0] = (const unsigned char *)&car->m_wheels[0];
     wheels[1] = (const unsigned char *)&car->m_wheels[1];
-    float stepRight = g_engineStepRight;
-    float stepForward = g_engineStepForward;
+    float stepRight = g_roadNoiseStepRight;
+    float stepForward = g_roadNoiseStepForward;
     CVec4 pos[2];
     pos[0] = Vec4Sub(Vec4Sub(*(const CVec4 *)wheels[0], r->Right() * stepRight), r->At() * stepForward);
     pos[1] = Vec4Sub(Vec4Add(*(const CVec4 *)wheels[1], r->Right() * stepRight), r->At() * stepForward);
@@ -349,9 +349,9 @@ void CVehicleAudio::UpdateEngine(CRacer *racer)
         int row = g_soundMgr.m_vehicleAudio.m_set.m_row[sel];
         float vol, pitch;
         if (i <= 1)
-            EvalEngineCurves(&g_soundMgr.m_vehicleAudio.m_set.m_curves[0], row, speed, vol, pitch);
+            EvalRoadNoiseCurves(&g_soundMgr.m_vehicleAudio.m_set.m_curves[0], row, speed, vol, pitch);
         else
-            EvalEngineCurves(&g_soundMgr.m_vehicleAudio.m_set.m_curves[1], row, speed, vol, pitch);
+            EvalRoadNoiseCurves(&g_soundMgr.m_vehicleAudio.m_set.m_curves[1], row, speed, vol, pitch);
         if (i == 0 || i == 3)           // the first and the last voice sound a little higher
             pitch += 0.24f;
         if (row != *(int *)&m_voices[i + 4] || sel == 0) {
@@ -375,9 +375,9 @@ void CVehicleAudio::UpdateEngine(CRacer *racer)
         // Must be two FindBankSound calls each time, not one with a `?:`.
         if (!m_voices[i]) {
             if (i <= 1)
-                params.m_sound = FindBankSound(g_soundMgr.m_engineBank, &g_engineSoundIds[1], 1);
+                params.m_sound = FindBankSound(g_soundMgr.m_engineBank, &g_roadNoiseSoundIds[1], 1);
             else
-                params.m_sound = FindBankSound(g_soundMgr.m_engineBank, &g_engineSoundIds[sel], 1);
+                params.m_sound = FindBankSound(g_soundMgr.m_engineBank, &g_roadNoiseSoundIds[sel], 1);
             if (params.m_sound) {
                 params.m_looped = true;
                 params.m_frequency = (float)params.m_sound->m_data->m_sampleRate * pitchMul;
@@ -386,21 +386,21 @@ void CVehicleAudio::UpdateEngine(CRacer *racer)
             }
         } else {
             if (i <= 1)
-                params.m_sound = FindBankSound(g_soundMgr.m_engineBank, &g_engineSoundIds[1], 1);
+                params.m_sound = FindBankSound(g_soundMgr.m_engineBank, &g_roadNoiseSoundIds[1], 1);
             else
-                params.m_sound = FindBankSound(g_soundMgr.m_engineBank, &g_engineSoundIds[sel], 1);
+                params.m_sound = FindBankSound(g_soundMgr.m_engineBank, &g_roadNoiseSoundIds[sel], 1);
             if (params.m_sound) {
                 params.m_looped = true;
                 params.m_frequency = (float)params.m_sound->m_data->m_sampleRate * pitchMul;
-                sprintf(g_engineSoundDebug.m_name[i], "[%s]", params.m_sound->m_data->m_name);
+                sprintf(g_roadNoiseDebug.m_name[i], "[%s]", params.m_sound->m_data->m_name);
             }
             m_voices[i]->SetParams(&params);
-            g_engineSoundDebug.m_freq[i] = params.m_frequency;
-            g_engineSoundDebug.m_volume[i] = params.m_volume;
+            g_roadNoiseDebug.m_freq[i] = params.m_frequency;
+            g_roadNoiseDebug.m_volume[i] = params.m_volume;
         }
     }
 }
 // ==== end datadefs ====
 
 // ==== data this file owns (values and order from the XBE) ====
-CEngineSoundDebug g_engineSoundDebug;                    // 0x00479DA0
+CRoadNoiseDebug g_roadNoiseDebug;                    // 0x00479DA0

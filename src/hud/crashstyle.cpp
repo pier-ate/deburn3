@@ -88,10 +88,10 @@ bool CB3HUDCrashStyle::Init(int player, int anchor, int flags)
 }
 
 // Must stay a wrapper: direct calls from SetCount and Update change how CarsCrashedBy 0x17DEB0 (called by
-// CrashBreakersLeft 0x17E030) takes its arguments.
+// CrashBreakerVehiclesRemaining 0x17E030) takes its arguments.
 static __forceinline int HudBreakersLeft(int slot)
 {
-    return CrashBreakersLeft(slot, &g_breakerState);
+    return CrashBreakerVehiclesRemaining(slot, &g_breakerState);
 }
 
 // FUNCTION: 0x0004f220

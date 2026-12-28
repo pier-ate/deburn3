@@ -27,7 +27,7 @@
 #include "race/flowrecord.h"
 #include "core/conv.h"
 #include "app/racetask.h"
-#include "render/graphicsmgr.h"         // g_graphicsManager.SetView 0x2F380 (NotifyLeader)
+#include "render/graphicsmgr.h"         // g_graphicsManager.SetView 0x2F380 (StartAftermathCamera)
 #include "gamemodes/memorytable.h"
 #include "game/locks.h"
 #include "camera/cameratuning.h"

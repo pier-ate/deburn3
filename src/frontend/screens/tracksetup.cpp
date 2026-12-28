@@ -74,7 +74,7 @@ void COption::InitRange(const COptionRange *range, int textId, bool disabled, co
 
 CgsID PickRandomTrackA();
 CgsID __stdcall PickRandomTrackAInRegion(int region);
-extern const int g_optionTextIds[];     // 0x0039ED70 (.rdata: 36 text ids)
+extern const int g_trackTextIds[];     // 0x0039ED70 (.rdata: 36 text ids)
 
 
 // CIdList::IsEnabled (0x1575A0) on the track list, as an inline copy.
@@ -219,7 +219,7 @@ bool CB3MultiplayerGameOptionsPage::Prepare(int mode)
                         break;
                     }
                 }
-                screen->m_trackTexts[screen->m_numTracks] = v > -1 ? g_optionTextIds[v] : 0x4E9;
+                screen->m_trackTexts[screen->m_numTracks] = v > -1 ? g_trackTextIds[v] : 0x4E9;
                 screen->m_numTracks++;
             }
         }
@@ -229,13 +229,13 @@ bool CB3MultiplayerGameOptionsPage::Prepare(int mode)
     switch (screen->m_mode) {
     case 2:
     case 3:
-        screen->ShowMenuOneCol(0);
+        screen->ShowMenuOneRow(0);
         break;
     default:
-        screen->ShowMenuThreeCols(0);
+        screen->ShowMenuThreeRows(0);
         break;
     case 1:
-        screen->ShowMenuTwoCols(0);
+        screen->ShowMenuTwoRows(0);
         break;
     }
     g_widgetMgr.m_background.Open(0);
@@ -450,7 +450,7 @@ void CB3MultiplayerGameOptionsPage::UpdateScroll()
                 continue;
             m_tracks[m_numTracks] = id;
             int index = FindTrackIndex(id);
-            m_trackTexts[m_numTracks] = index > -1 ? g_optionTextIds[index] : 0x4E9;
+            m_trackTexts[m_numTracks] = index > -1 ? g_trackTextIds[index] : 0x4E9;
             m_numTracks++;
         }
     }
@@ -473,7 +473,7 @@ static __forceinline void OpenOptions(const CFeListPos *list, const COption *row
 // FUNCTION: 0x00079880
 // The second option must get a whole InitChoiceInl in each arm, although only disabled differs.
 // The menu of a race, three rows: region, track and number of rivals. `count` is the selected row.
-void CB3MultiplayerGameOptionsPage::ShowMenuThreeCols(unsigned short count)
+void CB3MultiplayerGameOptionsPage::ShowMenuThreeRows(unsigned short count)
 {
     CONV_STACK(count);
     g_widgetMgr.m_heading.SetText(0xE, g_textBank->strings[0x14A]);
@@ -502,7 +502,7 @@ void CB3MultiplayerGameOptionsPage::ShowMenuThreeCols(unsigned short count)
 
 // FUNCTION: 0x00079a00
 // The menu of a road rage, two rows: region and track.
-void CB3MultiplayerGameOptionsPage::ShowMenuTwoCols(unsigned short count)
+void CB3MultiplayerGameOptionsPage::ShowMenuTwoRows(unsigned short count)
 {
     CONV_STACK(count);
     g_widgetMgr.m_heading.SetText(0xE, g_textBank->strings[0x14B]);
@@ -528,7 +528,7 @@ void CB3MultiplayerGameOptionsPage::ShowMenuTwoCols(unsigned short count)
 // FUNCTION: 0x00079b20
 // The menu of the crash modes 2 and 3 (header text 0x14D, or 0x14E in mode 3), one row: the junction. Caller 0x78DD0
 // passes count 0.
-void CB3MultiplayerGameOptionsPage::ShowMenuOneCol(unsigned short count)
+void CB3MultiplayerGameOptionsPage::ShowMenuOneRow(unsigned short count)
 {
     CONV_STACK(count);
     switch (m_mode) {

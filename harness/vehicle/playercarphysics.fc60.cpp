@@ -32,7 +32,7 @@ extern "C" char g_playerFlowsStorage[0xC50 * 2];
 char g_playerFlowsStorage[0xC50 * 2];
 #pragma comment(linker, "/alternatename:?g_playerFlows@@3PAUCB3PlayerCameraManager@@A=_g_playerFlowsStorage")
 // esc312: re-escaped g_feFade.m_screen (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
-void *volatile harness_escape_fc60[] = { &g_breakerState, &g_noFrontEndReturn, &g_feFade.m_screen, &g_rumbleCrashCrashJoltType0Samll1Large, g_playerFlowsStorage };
+void *volatile harness_escape_fc60[] = { &g_breakerState, &g_replayPlaying, &g_feFade.m_screen, &g_rumbleCrashCrashJoltType0Samll1Large, g_playerFlowsStorage };
 
 // 0x17D980: state=EAX, car=EBX (both live across an opaque call).
 void BreakerAddCar(CBreakerState *state, char *car)

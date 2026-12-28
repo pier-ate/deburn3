@@ -206,7 +206,7 @@ void DrawFeBar(CFeSpriteDef *spr, void *ctx) { g_actEsc[2] = spr; }
 #define B3_NET005_DRAWFEBAR_STANDIN 1
 #include "../../../src/frontend/render/barsprite.cpp"
 
-void *volatile g_actEscape3[] = { &g_feArrowTexture };      // re-read for the second arrow (0x9146D)
+void *volatile g_actEscape3[] = { &g_feSharedIconTextures };      // re-read for the second arrow (0x9146D)
 
 static volatile float s_krOnlineDownArrowAnchorX[1]; extern const float krOnlineDownArrowAnchorX = s_krOnlineDownArrowAnchorX[0];
 static volatile float s_krLobbyLabelPivotX[1]; extern const float krLobbyLabelPivotX = s_krLobbyLabelPivotX[0];

@@ -331,8 +331,8 @@ bool __stdcall InitGlassOverlay(CGraphicsManager *gm)
     gm->m_5c = 0;
     gm->m_drawWorld = 1;
     gm->m_drawBlurredWorld = 1;
-    gm->m_farLightChainsOn = 1;
-    gm->m_nearLightChainsOn = 1;
+    gm->m_trackMeshesOn = 1;
+    gm->m_cubeTrackMeshesOn = 1;
     gm->m_sceneryOn = 1;
     gm->m_meshInstancesOn = 1;
     gm->m_crashPropsOn = 1;
@@ -541,7 +541,7 @@ void __stdcall RenderLoadingFrame(float progress)
         g_game.input.Poll();
     D3DDevice_Clear(0, 0, 0xF3, 0, 1.0f, 0);
     g_graphicsManager.m_feClearedFlag = true;
-    g_graphicsManager.RenderWater(0);
+    g_graphicsManager.StartView(0);
     HudBeginBatch();
 
     // "LOADING", centred between the two rules.

@@ -29,7 +29,7 @@ struct SGameOptions
     char  screenY;                      // +0x31 (0x4AE1D1) signed, *-0.0075 into 0x4D619C
     char  pad32[0x39 - 0x32];
     signed char djOn;                   // +0x39 (0x4AE1D9) 0/1: the row "DJ" of the sound options (CB3MyBurnoutSettingsAudioPage, signed compares)
-    bool  customSoundtrack;             // +0x3A (0x4AE1DA) custom soundtrack on (CB3MyBurnoutSettingsEATraxPage)
+    bool  playAtRandom;             // +0x3A (0x4AE1DA) custom soundtrack on (CB3MyBurnoutSettingsEATraxPage)
     bool  takedownCamera;               // +0x3B (0x4AE1DB) show the car that the player has taken down
     char  pad3C;
     bool  chaseView1;                   // +0x3D (0x4AE1DD) picks view 2 or 5 for 0x4D075C

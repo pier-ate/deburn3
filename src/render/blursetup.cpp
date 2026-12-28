@@ -110,10 +110,10 @@ bool BlurSetup(int player, SBlurParams *p)
         return false;
     {
         CVec4 q;                                // the early branch's cosine, then the old position in view space (must stay one local)
-        float last = ((CVehicle *)racer.car)->m_lastBoost;
+        float last = ((CVehicle *)racer.car)->m_lastExplosionTime;
         if (last > 0.0f && !(g_playerFlows[player].m_flags & 0x2000))
         {
-            float t = g_worldTime - ((CVehicle *)racer.car)->m_lastBoost;  // must be read again, not `last`
+            float t = g_worldTime - ((CVehicle *)racer.car)->m_lastExplosionTime;  // must be read again, not `last`
             if (t < krBoostBlurTime)
             {
                 float tt = t;

@@ -66,12 +66,12 @@ bool CRacerEndBlock::SwapStolenScores(bool force, CRacer *racer)
 }
 
 // 0x102B80 (message EAX, record ECX) / 0x102C00 (record EAX, message ECX): caller-pop.
-void PackPeer(struct SPeerMsg *m, const struct SPeerRec *r) { g_joinSink = *(const int *)m << (int)r; g_joinFp(); }
-void UnpackPeer(const struct SPeerMsg *m, struct SPeerRec *r) { g_joinSink2 = *(const int *)r << (int)m; g_joinFp(); }
+void PackResult(struct SResultMsg *m, const struct SResultRec *r) { g_joinSink = *(const int *)m << (int)r; g_joinFp(); }
+void UnpackResult(const struct SResultMsg *m, struct SResultRec *r) { g_joinSink2 = *(const int *)r << (int)m; g_joinFp(); }
 
 // 0x17DC40 (a=AL, b=CL, state=EDX) and 0x17DCA0 (a=EAX, mode=ECX, b=EDX).
 // The real bodies (src/fx/crashcount.cpp).
-int BreakerKind(const CBreakerState *state, unsigned char a, unsigned char b)
+int MultiplierKind(const CBreakerState *state, unsigned char a, unsigned char b)
 {
     if (a & 1)
         return 4;

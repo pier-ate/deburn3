@@ -152,7 +152,7 @@ extern char g_playerMsgBuffer[0x8000];               // 0x00468928 (the 8 player
 extern char g_linkRecvBuffer[0x8000];                // 0x00470928 (the Xbox Live link's buffer)
 extern void (*g_netTypeHook)(int);                  // 0x004A1EC0
 bool IsReliableMsgType(int type);                   // 0x000FED70
-bool LeaveOnlineSession(int unused, CNetSession *session);  // 0x000FE5F0
+bool ConnectionDropped(int unused, CNetSession *session);  // 0x000FE5F0
 
 // FUNCTION: 0x000fc420
 // Resets the net session: clears the link and its buffers, constructs the 8 player records and
@@ -181,7 +181,7 @@ void CNetSession::Construct()
     m_connecting = false;
     m_30DCA = false;
     m_phase = 1;
-    m_lobby.RegisterServerDisconnectCallback((int)LeaveOnlineSession, (int)this);
+    m_lobby.RegisterServerDisconnectCallback((int)ConnectionDropped, (int)this);
     m_30DCC = false;
     m_30E08 = 0;
     m_30E02 = false;
@@ -343,7 +343,7 @@ void CNetSession::Update()
     unsigned short stamp = (unsigned short)g_netClock;
     if (stamp == 0xFFFF)
         stamp = 0;
-    m_clockStart = stamp;
+    m_lastUpdateClock = stamp;
     if (m_state0 == 0x17)
         ReceiveMessages();
     NetLinkPoll(&m_link);
@@ -384,7 +384,7 @@ void CNetSession::PostUpdate()
         if (clock == 0xFFFF)
             clock = 0;
         if (m_state0 == 0x17) {
-            m_clockStart = clock;
+            m_lastUpdateClock = clock;
             SendMessages();
         }
     }

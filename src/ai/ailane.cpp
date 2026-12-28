@@ -63,7 +63,7 @@ static __forceinline float RoadCrossAdd(float s, const CVec2 &a, const CVec2 &b)
     return s - b.y * a.x + a.y * b.x;
 }
 
-// CRoadTrack::ClearAhead (0x173C60) as AILaneLength expands it in place.
+// CRoadTrack::ClearAhead (0x173C60) as AILaneTotalWidth expands it in place.
 static __forceinline bool ClearAheadInline(CRoadTrack *t, unsigned short from, unsigned short count)
 {
     while (count != 0) {
@@ -314,7 +314,7 @@ unsigned CRoadSeg::OutsideFlags(unsigned short node, CWorldPos *ctx)
 // The width of the drivable road at a node (every caller passes the same node as `from` and `to`), height ignored: goes
 // sideways on both sides lane by lane while the lane is not blocked and measures between the two outermost edge points.
 // Must stay: the track read through the segment at each use, and `id` before `node`.
-float __stdcall AILaneLength(unsigned short from, CRoadSeg *lane, unsigned short to)
+float __stdcall AILaneTotalWidth(unsigned short from, CRoadSeg *lane, unsigned short to)
 {
     CONV_STACK(to);
     CRoadSeg *s = lane;

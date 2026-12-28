@@ -477,7 +477,7 @@ void CAudioGame::StartTakeLoop()
         m_takeVoice = 0;
     }
     params.m_priority = 1;
-    m_takeVoice = g_soundMgr.m_player.PlayLooped(&params);
+    m_takeVoice = g_soundMgr.m_player.PlayOnStream(&params);
     m_takeTime = krTakeLoopSeconds;
 }
 
@@ -594,7 +594,7 @@ void __stdcall UpdateStreamGroupMask(CAudioGame *audio)
             a->m_groupMask |= 0x100;
         if (a->m_duckTime > g_worldTime)
             a->m_groupMask |= 0x200;
-        if (a->m_quiet || g_racePaused || g_raceClockHeld)
+        if (a->m_quiet || g_waitsForTrack || g_raceClockHeld)
             a->m_groupMask = 0x800;
     }
     CMusicPlayerImpl *music = (CMusicPlayerImpl *)&a->m_music;

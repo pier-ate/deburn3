@@ -12,7 +12,7 @@
 #include "frontend/fespritecore.h"         // also Draw2DSprite 0x1C1930 (plain coloured quad)
 
 #include "frontend/feiconuvs.h"            // CFeUVRect, g_iconRects[] 0x005576B0
-#include "frontend/fetextures.h"           // g_feArrowTexture[] 0x00464654
+#include "frontend/fetextures.h"           // g_feSharedIconTextures[] 0x00464654
 
 
 class CB3ScrollBarComponent : public CFeWidget

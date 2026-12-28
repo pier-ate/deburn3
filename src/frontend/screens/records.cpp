@@ -50,8 +50,8 @@ static __forceinline void PickSetup(int first)
     case 1:
     case 2: {
         int idx = g_widgetMgr.m_hSelect.m_index;
-        lo = ((int *)g_widgetMgr.m_hSelect.m_vehicles)[idx * 2];
-        hi = ((int *)g_widgetMgr.m_hSelect.m_vehicles)[idx * 2 + 1];
+        lo = ((int *)g_widgetMgr.m_hSelect.m_crashEvents)[idx * 2];
+        hi = ((int *)g_widgetMgr.m_hSelect.m_crashEvents)[idx * 2 + 1];
         break;
     }
     default:
@@ -185,13 +185,13 @@ void CB3MyBurnoutRecordsPage::Release()
 
 // Show must call PrepareCarSelect (0xBD5E0) through this helper: called directly, CIdList::CountOfClass (0x1574A0) below it
 // takes its parameters in other registers.
-static __forceinline void CreditsFillList()
+static __forceinline void CarViewerFillList()
 {
     g_widgetMgr.m_carousel.PrepareCarSelect(0, 9, -1, 0, true, true, 0);
 }
 
 // The number of cars in the row: of the second list (+0x24C) while the row turns to it, else of the first (+0x248).
-static __forceinline int CreditsNumCars()
+static __forceinline int CarViewerNumCars()
 {
     if (g_carousel.m_kind == 4 && (g_carousel.m_state == 3 || g_carousel.m_state == 4))
         return g_carousel.m_countB;
@@ -200,11 +200,11 @@ static __forceinline int CreditsNumCars()
 
 // ONLY-MATCHING: CVec4::operator= (0x116A0) must stay a call here.
 #pragma inline_depth(0)
-static __forceinline void CreditsCopyTint(CVec4 &dst, const CVec4 &src) { dst = src; }
+static __forceinline void CarViewerCopyTint(CVec4 &dst, const CVec4 &src) { dst = src; }
 #pragma inline_depth()
 
 // The car the view shows.
-static __forceinline void CreditsSetCar(CgsID car, int index)
+static __forceinline void CarViewerSetCar(CgsID car, int index)
 {
     g_widgetMgr.m_carView.m_vehicle = car;
     g_widgetMgr.m_carView.m_colour = (char)index;
@@ -241,23 +241,23 @@ bool CB3MyBurnoutRewardsCarPage::Show()
     g_feFade.m_texDict.m_layers[lo].mode = 8;
     BLOCK_BORDER(b80bd0)        // ONLY-MATCHING: keeps the screen's stores above in front of the backdrop's
     g_widgetMgr.m_background.m_picture = 0;
-    CreditsCopyTint(g_widgetMgr.m_background.m_movieColour, g_feFade.m_white);
+    CarViewerCopyTint(g_widgetMgr.m_background.m_movieColour, g_feFade.m_white);
     g_widgetMgr.m_background.FadeTo(-1.0f);
     g_widgetMgr.m_background.FadePatternTo(-1.0f);
     g_widgetMgr.m_prompts.Prepare(0x101, 0xF);
     g_widgetMgr.m_promptBar.Refresh();
     g_widgetMgr.m_heading.SetText(0xE, g_textBank->strings[0x1B3]);
-    CreditsFillList();
+    CarViewerFillList();
     g_widgetMgr.m_carView.Prepare(false, true);     // 0xBFCB0: opens the showroom view
     g_widgetMgr.m_helpBar.Prepare();
     s->m_showName = true;
-    s->m_numCars = CreditsNumCars();
+    s->m_numCars = CarViewerNumCars();
     int sel = g_carousel.m_selected;
     CgsID car = g_carousel.SlotCar(sel);
     if (car != 0)
-        CreditsSetCar(car, g_carousel.SlotIndex(sel));
+        CarViewerSetCar(car, g_carousel.SlotIndex(sel));
     else
-        CreditsSetCar(0, 0);
+        CarViewerSetCar(0, 0);
     g_widgetMgr.m_carView.m_shotTime = 0.0f;
     s->m_08 = 0;
     s->m_0C = 0;

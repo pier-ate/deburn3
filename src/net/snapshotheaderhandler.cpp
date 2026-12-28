@@ -71,7 +71,7 @@ struct SMsgSnapHeader
     int           data[0x18];                   // +0x10
 };
 
-// FUNCTION: 0x000fe100 HandleSnapHeader
+// FUNCTION: 0x000fe100 ?HandleSnapHeader@@
 // Takes the snapshot header a player sent and notes that it came.
 void HandleSnapHeader(CNetMsgHeader *msg, int unused, CNetSession *session)
 {

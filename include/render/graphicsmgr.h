@@ -52,7 +52,7 @@ public:
     void SetView(int view);                     // 0x2F380 (radialblur; this in EDI, ret 4)
     void BeginView(int view);                   // 0x2F330 (radialblur; this in EAX, view in ECX)
     void SetSplitViews();                       // 0x2F480 (radialblur; this in ESI)
-    void RenderWater(int pass);                 // 0x3D9E0 (water; this in ESI, pass in EDI): begins a view, draws no water
+    void StartView(int pass);                 // 0x3D9E0 (water; this in ESI, pass in EDI): begins a view, draws no water
     void FreeViewTargets();                          // 0x2EE70 (this in ESI)
     void ReflectView(float height);             // 0x40500 (water; this in ESI, height on the stack, ret 4)
     void CompositeView(const float *view);      // 0x3DA90 (water; this in EAX, view record on the stack, ret 4)
@@ -82,8 +82,8 @@ public:
     int         m_splitMode;                    // +0x050 0 full screen, 1 one of the half views, 2 both of them set up
     bool        m_viewHasWorld;                 // +0x054
     unsigned char m_drawWorld, m_drawBlurredWorld;                   // +0x055 set to 1 by InitGlassOverlay, like all switches here
-    unsigned char m_farLightChainsOn;           // +0x057 the streamed part of the track in the picture (world/entitymgr.cpp),
-    unsigned char m_nearLightChainsOn;          // +0x058 and in the environment cube map
+    unsigned char m_trackMeshesOn;           // +0x057 the streamed part of the track in the picture (world/entitymgr.cpp),
+    unsigned char m_cubeTrackMeshesOn;          // +0x058 and in the environment cube map
     unsigned char m_sceneryOn;                  // +0x059 the instanced scenery in the picture,
     unsigned char m_meshInstancesOn;            // +0x05A and in the cube map
     unsigned char m_crashPropsOn;               // +0x05B

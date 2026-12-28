@@ -150,11 +150,11 @@ extern const int kPlayHelpA[3] = { 0xC38, 0xC39, 0xF90 };                       
 // 0x0038FFBC mode 5: a run of spaces between the two texts
 extern const UTF16 kPlayTextSep[] = { ' ', ' ', ' ', ' ', ' ', ' ', ' ', ' ', ' ', ' ', 0 };
 extern const int kPlayText1[];           // 0x0039FB50 mode 1: title text
-extern const int g_messageTextIds[];          // 0x0039E978 mode 2: title text
-extern const int g_modeTextIdsOn0[];    // 0x0039DDF0
+extern const int g_signatureTextIds[];          // 0x0039E978 mode 2: title text
+extern const int g_headlineTextIds[];    // 0x0039DDF0
 extern const int g_modeTextIdsOn1[];    // 0x0039E8F8
-extern const int kPlayText5b[];         // 0x0039DE18 mode 5: the second text
-extern const unsigned g_milestoneNeed[10];  // 0x0039DE4C
+extern const int g_headlineHelpTextIds[];         // 0x0039DE18 mode 5: the second text
+extern const unsigned g_headlineCrashDamage[10];  // 0x0039DE4C
 #define g_movieNumber IN_OBJECT(g_game, 0x2d0a8, int *)  // 0x004D4248 (g_frontEnd+0x240: the notice style of the last Show)
 
 // Restarts the full-screen fader (g_widgetMgr.m_background) in `style`; the same block as playvideo.cpp's
@@ -212,7 +212,7 @@ bool CB3MoviePage::Play(int movie, int a, bool b)
     case 2:
         textId = 0x6D9;
         style = 9;
-        g_widgetMgr.m_helpBar.AwardPrepare(g_textBank->strings[g_messageTextIds[movie]]);
+        g_widgetMgr.m_helpBar.AwardPrepare(g_textBank->strings[g_signatureTextIds[movie]]);
         m_fadeTime = krClassTakedownMovieTimeInSeconds;
         v = kPlayMovie2[movie];
         break;
@@ -230,11 +230,11 @@ bool CB3MoviePage::Play(int movie, int a, bool b)
         v = kPlayMovie4[movie];
         break;
     case 5: {
-        const UTF16 *name = g_textBank->strings[g_modeTextIdsOn0[movie]];
-        const UTF16 *format = g_textBank->strings[kPlayText5b[movie]];
+        const UTF16 *name = g_textBank->strings[g_headlineTextIds[movie]];
+        const UTF16 *format = g_textBank->strings[g_headlineHelpTextIds[movie]];
         textId = 0x6D7;
         style = 7;
-        int need = g_milestoneNeed[movie];
+        int need = g_headlineCrashDamage[movie];
         int len = WStrLen(name) + WStrLen(kPlayTextSep) + 0x42;
         UTF16 *dst = g_feFade.m_strings.m_next;
         g_feFade.m_strings.m_next += len;            // must stay `+=`, not `= dst + len`

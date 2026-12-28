@@ -772,7 +772,7 @@ void CPlayerCar::UpdateDetailLevel()
     }
     if (s->m_driver->progress.tailgated)
         out.z = true;
-    else if (s->m_driver->progress.crashProtected || !s->m_driver->progress.Behaviour().m_running)
+    else if (s->m_driver->progress.crashProtected || !s->m_driver->progress.Behaviour().m_mayHitThings)
         out.z = false;
     s->m_driver->progress.crashProtected = false;
     if (out.x) {

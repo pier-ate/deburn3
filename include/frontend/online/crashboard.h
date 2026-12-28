@@ -7,7 +7,7 @@
 #include "frontend/online/onlinescreens.h"
 
 // One row of the table at 0x004686C0 (eight of them, 0x38 bytes each): a player's result, for every online mode. The
-// names are those of the columns that show the values. The first 0x30 bytes are the result message PackPeer
+// names are those of the columns that show the values. The first 0x30 bytes are the result message PackResult
 // (0x102B80) fills for the other consoles.
 struct SOnlineBoardRow
 {

@@ -111,7 +111,7 @@ void RegisterTuning(CVehicleTuning *record, CVehicle *car)
 }
 
 // 0x1AB5F0 (buf=EDX): copy of the matched src/world/entitymgr.cpp body.
-bool ClearDebugTriBuffer(void *buf)
+bool PrepareWrongWayWall(void *buf)
 {
     char *b = (char *)buf;
     *(int *)(b + 0x24C0) = 0;

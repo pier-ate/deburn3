@@ -31,9 +31,9 @@ void *volatile harness_escape_g_statusTable[] = { &g_memoryManager };
 
 int __stdcall WorldSectionAt(CWorldStream *stream, const CVec4 *pos);   // vehicle/vehiclesim.h declares it as char
 volatile int g_sink;
-struct SDebugTriBuffer;
+struct SWrongWayWallMesh;
 void __stdcall DrawTrackMeshLists(CMeshRenderer *renderer, int mode);   // 0x1AD350
-void __stdcall AddDebugQuad(SDebugTriBuffer *buf, const CVec4 *colour0, const CVec4 *p1, const CVec4 *p2,
+void __stdcall AddWallTristrip(SWrongWayWallMesh *buf, const CVec4 *colour0, const CVec4 *p1, const CVec4 *p2,
                                       const CVec4 *p3, const CVec4 *p4, const CVec4 *colour1,
                                       const CVec4 *colour2, const CVec4 *colour3);   // 0x1AB650
 extern D3DSurface *g_effectTarget, *g_effectSavedTarget;
@@ -46,7 +46,7 @@ CB3Game g_game;
 #define g_meshRenderer IN_OBJECT(g_world, 0x12adb0, CMeshRenderer *)  // 0x007397B0
 // esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_effectTarget
 void *volatile harness_escape[] = { &g_graphicsManager, &g_game.trackList, &g_game, &g_session,
-                                    &g_numLocalRacers, &g_hudHidden, &g_noFrontEndReturn, &g_onlineStage,
+                                    &g_numLocalRacers, &g_player1Crashing, &g_replayPlaying, &g_onlineStage,
                                     &g_streamIndex, &g_meshRenderer, &g_environment, &g_effectSavedTarget, g_entityMgrStorage };
 
 typedef int (SVehicleFlags::*PFN_Flags)();
@@ -68,7 +68,7 @@ struct SStartRaceCounts { int pad[0x2A]; int numA, numB, numOpponents; };
 
 // m1l: BeginFrame 0x1AE2A0's callers in the game's order: first 0x134D0, whose stack is not 8-aligned at the call (Prepare
 // 0x1AE340 therefore realigns itself), then the realigning 0x1A6A0 / 0x1AD00 / 0x20B30 (the last one also calls
-// BeginReplayFrame), which give BeginFrame its aligned entry. Both orders and both kinds are needed.
+// RenderTwoPlayer), which give BeginFrame its aligned entry. Both orders and both kinds are needed.
 extern "C" __declspec(dllexport) void HarnessEntry1A()
 {
     ((CB3World *)g_entityMgrStorage)->BeginFrame();
@@ -78,7 +78,7 @@ extern "C" __declspec(dllexport) void HarnessEntry1B()
 {
     ALIGN_PROVIDER();
     ((CB3World *)g_entityMgrStorage)->BeginFrame();
-    ((CB3World *)g_entityMgrStorage)->BeginReplayFrame();
+    ((CB3World *)g_entityMgrStorage)->RenderTwoPlayer();
     g_sink = 2;
 }
 
@@ -91,16 +91,16 @@ extern "C" __declspec(dllexport) void HarnessEntry(SVehicleFlags *v, CWorldStrea
     g_sink = v->IsCarOutsideStream();
     // 0x1a98f0: eax=racer, ecx=name
     SetRacerName((CRacer *)mgr, name);
-    g_sink = ClearDebugTriBuffer(buf);
+    g_sink = PrepareWrongWayWall(buf);
     UpdateWorldTrack(mgr);
     g_sink = WorldSectionAt(ws, pos);
     RetireLateRacers(mgr);
     RenderBlurredSection(task);
     SetWorldTrackID(mgr, id);
     new (g_entityMgrStorage) SEntityLayout;
-    DrawLightChainA(ws, (int)name, (int)buf, g_sink != 0);
-    DrawLightChainB(ws, (int)name, (int)buf, g_sink == 2);
-    DrawDebugTriBuffer((SDebugWallBuffer *)mgr);
+    DrawMeshPartsA(ws, (int)name, (int)buf, g_sink != 0);
+    DrawMeshPartsB(ws, (int)name, (int)buf, g_sink == 2);
+    RenderWrongWayWall((CB3WrongWayWall *)mgr);
     RenderTrackStream(ws);                                      // 0x1ae45c: push edi (stream)
     RenderWorldRaceCars(mgr, (int)(intptr_t)name, (int)(intptr_t)buf);   // 0x1ae49a: push ebx; push ebx; push edi
     DestructWorld(mgr);
@@ -112,7 +112,7 @@ extern "C" __declspec(dllexport) void HarnessEntry(SVehicleFlags *v, CWorldStrea
     ((SCrashPropTable *)buf)->Draw((char)(intptr_t)task, (short)(intptr_t)name, (const signed char *)pos);
     RenderStreamDecals(ws);                                             // 0x1ae4ae: push stream
     RenderStreamCube(ws);                                               // 0x3fcb4: push stream
-    AddDebugQuad((SDebugTriBuffer *)buf, pos, pos + 1, pos + 2, pos + 3, pos + 4, pos + 5, pos + 6, pos + 7);   // 0x1abec2: ecx = colour, edi = buffer
+    AddWallTristrip((SWrongWayWallMesh *)buf, pos, pos + 1, pos + 2, pos + 3, pos + 4, pos + 5, pos + 6, pos + 7);   // 0x1abec2: ecx = colour, edi = buffer
 }
 
 // 0x1AA990 ReleaseWorld: mgr=EAX (callers 0x5E3xx in gameobj.cpp: mov eax, offset g_world; call).
@@ -156,17 +156,17 @@ extern "C" __declspec(dllexport) void HarnessEntry5()
 // i2v: g_localCountA too (the game keeps BuildWalls' count store above its load: 0x1AC430 8 -> 0)
 void *volatile harness_escapeWalls[] = { &g_raceState, &g_localCountA };
 // 0x1AC430 BuildWalls: called by 0x1AB820 (this=ESI, player pushed).
-struct SDebugWallBuffer { void BuildWalls(int player); void GatherWalls(int player); };
-typedef void (SDebugWallBuffer::*PFN_GatherWalls)(int player);
-PIN_METHOD(SDebugWallBuffer, GatherWalls, PFN_GatherWalls);     // i2v: plain thiscall in the game (this=ECX, ret 4)
+struct CB3WrongWayWall { void BuildWalls(int player); void GatherWalls(int player); };
+typedef void (CB3WrongWayWall::*PFN_GatherWalls)(int player);
+PIN_METHOD(CB3WrongWayWall, GatherWalls, PFN_GatherWalls);     // i2v: plain thiscall in the game (this=ECX, ret 4)
 extern "C" __declspec(dllexport) void HarnessEntry6(void *buf, int player)
 {
-    ((SDebugWallBuffer *)buf)->BuildWalls(player);
+    ((CB3WrongWayWall *)buf)->BuildWalls(player);
 }
 // 0x1AB820 GatherWalls: PlayerCar update 0x117870 (push player; ecx = car+0x1590).
 extern "C" __declspec(dllexport) void HarnessEntry7(void *buf, int player)
 {
-    ((SDebugWallBuffer *)buf)->GatherWalls(player);
+    ((CB3WrongWayWall *)buf)->GatherWalls(player);
 }
 // 0x1AE6F0 RenderFrontEndWorld: FeLoaderSlot3 0x14D20 pushes (cursor, &g_world); ret 8.
 void __stdcall RenderFrontEndWorld(CB3World *mgr, int cursor);

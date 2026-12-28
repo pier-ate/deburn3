@@ -39,11 +39,11 @@ void CB3BehaviourAftermath::Release(int)
 }
 
 // FUNCTION: 0x00159c10
-// The field of view (degrees) that shows `rise` metres at the distance `run`, held between g_camSlopeMin and g_camSlopeMax.
+// The field of view (degrees) that shows `rise` metres at the distance `run`, held between g_camFovMin and g_camFovMax.
 float __stdcall SlopeAngle(float rise, float run)
 {
     float deg = AtanDeg(rise / run);
-    return ClampF(deg, g_camSlopeMin, g_camSlopeMax);
+    return ClampF(deg, g_camFovMin, g_camFovMax);
 }
 
 // Must stay under inline_depth(0), alone: the game calls TransformPoint here, but expands Sin and Cos.
@@ -178,15 +178,15 @@ void CCamRig::Resume(float aspect)
     if (m_aim == RIGAIM_CHASE || m_aim == RIGAIM_CHASE_FAST) {
         float shown = (m_aim == RIGAIM_CHASE) ? g_camScanSpeedA : g_camScanSpeedB;     // metres the picture shows at the car
         Vec4Sub(m_owner->m_car->m_matrix->row[3], m_mat.row[3]).Length();     // the game computes this distance too, and does not use it
-        m_fov = (ClampF(AtanDeg(shown / Vec4Sub(m_owner->m_car->m_matrix->row[3], m_mat.row[3]).Length()), g_camSlopeMin, g_camSlopeMax) - m_fov) * g_camSlopeBlend + m_fov;
+        m_fov = (ClampF(AtanDeg(shown / Vec4Sub(m_owner->m_car->m_matrix->row[3], m_mat.row[3]).Length()), g_camFovMin, g_camFovMax) - m_fov) * g_camFovBlend + m_fov;
     }
     float lim, step;
     if (m_aim == RIGAIM_CHASE_FAST) {
-        lim = m_fov * g_camLimitB;
-        step = m_fov / aspect * g_camStepB;
+        lim = m_fov * g_camDeadZoneSideB;
+        step = m_fov / aspect * g_camDeadZoneUpB;
     } else {
-        lim = m_fov * g_camLimitA;
-        step = m_fov / aspect * g_camStepA;
+        lim = m_fov * g_camDeadZoneSideA;
+        step = m_fov / aspect * g_camDeadZoneUpA;
     }
     if (Abs(pitch) > step)
         pitch = pitch - UnitSign(pitch) * step;
@@ -382,17 +382,17 @@ void CCamRig::Prepare(float aspect)
         float pn = 0.0f - pdeg;     // must stay a statement of its own, or the compiler folds the sign into the factor
         float lim, step;
         if (m_aim == RIGAIM_CHASE_FAST) {
-            lim = g_camLimitB * rig->m_fov;
-            step = g_camStepB * (rig->m_fov / aspect);
+            lim = g_camDeadZoneSideB * rig->m_fov;
+            step = g_camDeadZoneUpB * (rig->m_fov / aspect);
         } else {
-            lim = g_camLimitA * rig->m_fov;
-            step = g_camStepA * (rig->m_fov / aspect);
+            lim = g_camDeadZoneSideA * rig->m_fov;
+            step = g_camDeadZoneUpA * (rig->m_fov / aspect);
         }
         if (m_aim == RIGAIM_CHASE || m_aim == RIGAIM_CHASE_FAST) {
             float shown = (m_aim == RIGAIM_CHASE) ? g_camScanSpeedA : g_camScanSpeedB;
             CVec4 d3;
             d3.v = _mm_sub_ps(lp->v, m_mat.row[3].v);
-            m_fov = (SlopeAngle(shown, d3.Length()) - m_fov) * g_camSlopeBlend + m_fov;
+            m_fov = (SlopeAngle(shown, d3.Length()) - m_fov) * g_camFovBlend + m_fov;
             if (Abs(yaw) > lim)
                 yaw = yaw - UnitSign(yaw) * lim;
             else
@@ -638,15 +638,15 @@ extern inline __declspec(noinline) void *FlowSnapCopy(void *dst, const CB3Cluste
 }
 
 // ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
-float g_camLimitA = 0.3f;                                // 0x003F7110
-float g_camStepA = 0.1f;                                 // 0x003F7114
+float g_camDeadZoneSideA = 0.3f;                                // 0x003F7110
+float g_camDeadZoneUpA = 0.1f;                                 // 0x003F7114
 float g_camScanSpeedA = 15.0f;                           // 0x003F7118
-float g_camLimitB = 0.1f;                                // 0x003F711C
-float g_camStepB = 0.1f;                                 // 0x003F7120
+float g_camDeadZoneSideB = 0.1f;                                // 0x003F711C
+float g_camDeadZoneUpB = 0.1f;                                 // 0x003F7120
 float g_camScanSpeedB = 40.0f;                           // 0x003F7124
-float g_camSlopeMin = 25.0f;                             // 0x003F7128
-float g_camSlopeMax = 90.0f;                             // 0x003F712C
-float g_camSlopeBlend = 0.2f;                            // 0x003F7130
+float g_camFovMin = 25.0f;                             // 0x003F7128
+float g_camFovMax = 90.0f;                             // 0x003F712C
+float g_camFovBlend = 0.2f;                            // 0x003F7130
 float g_camDropMax = 25.0f;                              // 0x003F7134
 float g_camDropMaxTour = 45.0f;                          // 0x003F7138
 float g_camDampTime = 1.0f;                              // 0x003F713C

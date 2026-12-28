@@ -99,7 +99,7 @@ void CB3OnlineMenuPage::Update()
         case LOBBYREQ_FAILED:
             g_netSession.m_lobby.m_failed = false;
             g_netSession.m_lobby.m_busy = false;
-            g_netSession.m_lobby.m_aborted = true;
+            g_netSession.m_lobby.m_requestDone = true;
             // fall through
         case LOBBYREQ_DONE:
             g_netSession.ClearAllPlayers();

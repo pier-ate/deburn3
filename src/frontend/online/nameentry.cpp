@@ -305,7 +305,7 @@ bool CB3OnlineDupNameMenuPage::Activate(bool a, bool b)
     if (w->m_list->pos == 0)
         colour = g_feFade.m_highlight;
     SetImageHere((CFeSprite *)w->m_upArrow, CVec2(w->m_arrowX, y), CVec2(0.5f, 0.5f),
-                 CVec2(17.0f, 9.0f), &colour, g_feArrowTexture[0], &g_iconRects[13].uv0, &g_iconRects[13].uv1, 0);
+                 CVec2(17.0f, 9.0f), &colour, g_feSharedIconTextures[0], &g_iconRects[13].uv0, &g_iconRects[13].uv1, 0);
     CVec4 colour2;
     colour2 = g_feFade.colour;
     // The down arrow sits below the last row: no `* 0.0f` as for the up arrow.
@@ -314,7 +314,7 @@ bool CB3OnlineDupNameMenuPage::Activate(bool a, bool b)
     if (w->m_list->pos == w->m_list->count - 1)
         colour2 = g_feFade.m_highlight;
     SetImageHere((CFeSprite *)w->m_downArrow, CVec2(w->m_arrowX, y2), CVec2(0.5f, 0.5f),
-                 CVec2(17.0f, 9.0f), &colour2, g_feArrowTexture[0], &g_iconRects[14].uv0, &g_iconRects[14].uv1, 0);
+                 CVec2(17.0f, 9.0f), &colour2, g_feSharedIconTextures[0], &g_iconRects[14].uv0, &g_iconRects[14].uv1, 0);
     w->m_bar = NewSprite(tex, layer);
     SlideBarHere(w, 0.0f);
 
@@ -443,10 +443,10 @@ void CB3OnlineDupNameMenuPage::Update()
             OnlineScreenAccept();
             return;
         case 1: {
-            int code = g_netSession.m_lobby.m_resultCount;
+            int code = g_netSession.m_lobby.m_lastError;
             g_netSession.m_lobby.m_failed = false;
             g_netSession.m_lobby.m_busy = false;
-            g_netSession.m_lobby.m_aborted = true;
+            g_netSession.m_lobby.m_requestDone = true;
             if (code != -7) {
                 m_state = 3;
                 if (g_widgetMgr.m_messageBox.m_active)

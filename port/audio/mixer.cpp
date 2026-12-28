@@ -208,7 +208,7 @@ void MixVoice(Voice *v, int frames)
         // A silent voice still plays on (as an Xbox voice at -100 dB or a 3D voice muted at its max distance does):
         // its position advances and its buffers complete. Skipping it left every one-shot beyond its max distance
         // "playing" for ever, holding one of CSoundPlayer's 140 pool voices; once the pool ran dry
-        // CSoundPlayer::Play returned 0 and CAmbientLoop::UpdateVoices 0x142B00 called SetParams on a null voice.
+        // CSoundPlayer::Play returned 0 and CB3SoundCrashedTraffic::UpdateVoices 0x142B00 called SetParams on a null voice.
         n = RenderVoice(v, s_tmpL, s_tmpR, frames);
         if (silent)
             return;

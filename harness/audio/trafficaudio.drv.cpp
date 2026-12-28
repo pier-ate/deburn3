@@ -95,7 +95,7 @@ __declspec(noinline) void AudioGameInitCaller(CAudioGame *g)
 {
     g->m_ambientAudio.Init();
 }
-extern "C" __declspec(dllexport) int HarnessEntry(CAmbientSlots *audio, CVehicleSoundBanks *banks, CAmbientLoop *loop, CAmbientSlot *slot, CgsID id, char *out)
+extern "C" __declspec(dllexport) int HarnessEntry(CAmbientSlots *audio, CVehicleSoundBanks *banks, CB3SoundCrashedTraffic *loop, CAmbientSlot *slot, CgsID id, char *out)
 {
     int r = 0;
     AmbientPlayAt(slot->m_soundB, slot, g_frameTime, g_rpmModulationAmplitude, g_rpmModulationPeriod, g_rpmModulationTime, (CVoice **)out);   // 0x1474e9
@@ -105,7 +105,7 @@ extern "C" __declspec(dllexport) int HarnessEntry(CAmbientSlots *audio, CVehicle
     banks->Init();                      // 0x13E990 (this=EAX)
     AudioGameInitCaller((CAudioGame *)audio);
     slot->InitTuning();                 // 0x143502: mov eax,ebp (the 16-slot loop)
-    // CAmbientLoop::Init's only caller is CAmbientSlots::Reset (0x145F27, this=EAX), in the unit.
+    // CB3SoundCrashedTraffic::Init's only caller is CAmbientSlots::Reset (0x145F27, this=EAX), in the unit.
     loop->m_owner = (CPoolCar *)g_abPick();   // 0x14266E: this in EDI across the call
     loop->StopVoice();
     r += (int)loop->m_owner;
@@ -116,7 +116,7 @@ extern "C" __declspec(dllexport) int HarnessEntry(CAmbientSlots *audio, CVehicle
     AmbientLoopStartSkid(loop);         // 0x14279b (loop pushed)
     g_resetSlots = audio;
     g_trafficAmbientCaller();           // 0x13F0B7 (this pushed), from a caller that is not aligned (esc675)
-    // 0x13EE8C (this pushed): the game's caller doesn't align for Reset, so CAmbientLoop::Init realigns itself.
+    // 0x13EE8C (this pushed): the game's caller doesn't align for Reset, so CB3SoundCrashedTraffic::Init realigns itself.
     g_resetSlots = audio;
     g_resetCaller();
     r += g_resetOk;
@@ -153,7 +153,7 @@ extern "C" __declspec(dllexport) int HarnessEntry(CAmbientSlots *audio, CVehicle
     slot->Retire();                     // 0x145F85 (this=EDI)
     slot->UpdateVoice((float)r);   // 0x14766a (this=EDX, one push)
     slot->UpdateParamsB(*g_updVol);     // 0x147011 (this=ESI, one push)
-    slot->UpdateParamsC(*g_updVol);     // 0x1474a4 (this=ESI, one push)
+    slot->UpdateHornDoppler(*g_updVol);     // 0x1474a4 (this=ESI, one push)
     slot->UpdateParams(*(float *)((char *)slot + 0xE0), *g_updVol);   // 0x1476df (this=EAX, two pushes)
     return r;
 }

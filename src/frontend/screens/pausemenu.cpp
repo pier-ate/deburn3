@@ -191,7 +191,7 @@ bool CB3PausePage::Activate(bool a, bool instant)
         g_feFade.m_strings.m_next += 0x20;
         count = ActivateMax(0, g_game.pausedBy);
         if (ActivateModeFlag38())
-            count += g_turnBasedChallenge.m_race * 2;
+            count += g_turnBasedChallenge.m_player * 2;
         int number = count + 1;
         FormatInt(&number, buf, g_textBank->strings[0x2FF0 / 4]);
         title = buf;
@@ -393,7 +393,7 @@ padCheck:
 
 // FUNCTION: 0x00086800
 // The answer to question 1 (retire, online only): NO (5) returns to the menu (state 6), YES (4) leaves with result 9.
-void CB3PausePage::UpdateRestartPrompt(int player)
+void CB3PausePage::UpdateRetirePrompt(int player)
 {
     CONV_STACK_THIS();      // ONLY-MATCHING
     switch (g_widgetMgr.m_messageBox.Poll((char)player, true)) {
@@ -425,7 +425,7 @@ void CB3PausePage::UpdateRestartPrompt(int player)
 }
 
 // FUNCTION: 0x00086910
-// The answer to question 0 (quit the event): as UpdateRestartPrompt, but YES leaves with result 0xB.
+// The answer to question 0 (quit the event): as UpdateRetirePrompt, but YES leaves with result 0xB.
 void CB3PausePage::UpdateLeavePrompt(int player)
 {
     CONV_STACK_THIS();      // ONLY-MATCHING
@@ -497,7 +497,7 @@ void CB3PausePage::UpdateStartAgainPrompt(int player)
 // FUNCTION: 0x00086b50
 // The answer to question 4 (end the session): YES (4) retires the first racer, which ends the event, and closes the menu
 // (result 6), NO (5) returns to the menu.
-void CB3PausePage::UpdateRetirePrompt(int player)
+void CB3PausePage::UpdateEndSessionPrompt(int player)
 {
     CONV_STACK_THIS();      // ONLY-MATCHING
     const int kResultAccept = 4;
@@ -558,7 +558,7 @@ void CB3PausePage::Update()
         UpdatePauseMakeChoice(this, &g_onlinePlayers[(&g_onlineActivePlayer)[(char)player]]);
         break;
     case 1:
-        UpdateRestartPrompt(player);
+        UpdateRetirePrompt(player);
         break;
     case 0:
         UpdateLeavePrompt(player);
@@ -568,7 +568,7 @@ void CB3PausePage::Update()
         UpdateStartAgainPrompt(player);
         break;
     case 4:
-        UpdateRetirePrompt(player);
+        UpdateEndSessionPrompt(player);
         break;
     case 5:
         break;

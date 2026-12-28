@@ -14,10 +14,10 @@
 
 void StartPreSaveCheck();
 void StartLoad();
-void StopSaveFlow();
+void StartBootCheck();
 void __stdcall LoadGame(int slot, int *loaded);
 void ResetSaveFlows();
-void CheckSaveFlow();
+void StartFormat();
 
 static void (*volatile g_fp)();
 volatile int g_sink;
@@ -158,10 +158,10 @@ extern "C" __declspec(dllexport) void HarnessEntry(int slot, const unsigned shor
         g_sink = 2;
     StartPreSaveCheck();
     StartLoad();
-    StopSaveFlow();
+    StartBootCheck();
     g_job.Init();
     g_job.Start(name, x, slot);
     LoadGame(2, &g_loadedSlot);                 // 0x7e34d: mov esi,2; push 0x44caa8
     ResetSaveFlows();
-    CheckSaveFlow();
+    StartFormat();
 }

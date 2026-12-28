@@ -210,7 +210,7 @@ void CAudioStream::Init(BYTE *buffer, CFileDevice *fileDevice, int bufferSize)
     m_readPending = false;
     m_flags = 0;
     m_group = 0;
-    m_dataEnd = 0;
+    m_playStart = 0;
     m_dataStart = 0;
     m_rate = 0;
     m_state = STREAM_IDLE;
@@ -276,7 +276,7 @@ bool CAudioStream::LoadBank(const char *path)
 
 // FUNCTION: 0x001ce6a0
 // Starts song `song` of the bank at `path` (one step per call; true once the stream is primed). It probably should
-// start `offset` bytes in, but that only sets m_dataEnd, which nothing reads: the song starts at its beginning.
+// start `offset` bytes in, but that only sets m_playStart, which nothing reads: the song starts at its beginning.
 // The entry must be read through m_entry, not through a local.
 bool CAudioStream::Play(const char *path, int song, int offset)
 {
@@ -295,7 +295,7 @@ bool CAudioStream::Play(const char *path, int song, int offset)
         if (offset < 0)
             offset = 0;
         m_dataStart = m_header->m_dataOffset + m_entry->m_offset;
-        m_dataEnd = (offset + 0x7ff) / 0x800 * 0x800 + m_dataStart;
+        m_playStart = (offset + 0x7ff) / 0x800 * 0x800 + m_dataStart;
         m_file->Seek(m_dataStart, FILE_BEGIN);
         m_state = STREAM_SEEKING;
     case STREAM_SEEKING:
@@ -419,9 +419,9 @@ void CAudioStream::Stop()
     ApplyStop();
 }
 
-// Despite its name, the number of packets that are free (not waiting to be played).
+// The number of packets that are not waiting to be played.
 // FUNCTION: 0x001cead0
-int CAudioStream::CountQueuedPackets()
+int CAudioStream::CountFreePackets()
 {
     int count = 0;
     for (int i = 0; i < STREAM_NUM_PACKETS; i++) {
@@ -444,7 +444,7 @@ int CAudioStream::Update()
         m_stream->GetStatus(&streamStatus);
         if (STREAMF_FLUSHED & m_flags) {
             if (streamStatus & 0x10000) {
-                return CountQueuedPackets();
+                return CountFreePackets();
             }
             m_flags &= ~STREAMF_FLUSHED;
             if (m_flags & STREAMF_PAUSE) {
@@ -510,7 +510,7 @@ int CAudioStream::Update()
             }
         }
     }
-    return CountQueuedPackets();
+    return CountFreePackets();
 }
 
 // FUNCTION: 0x001cece0

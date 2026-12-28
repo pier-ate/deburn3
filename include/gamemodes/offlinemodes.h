@@ -83,7 +83,7 @@ public:
     virtual void Release();                 // 0x000247C0: m_finished, m_state, m_worldPrepared cleared (also slot 5, ICF; gamemodes/crashmode)
     virtual void Destruct() { m_finished = false; m_state = 0; m_worldPrepared = false; }    // folded into Release
     virtual bool CanAdjustCameras();                 // 0x000155D0: m_state == 2 (gameobj)
-    virtual void OnQuit();              // 0x00024800 (slot 7 of all six)
+    virtual void OnIntroFinished();              // 0x00024800 (slot 7 of all six)
     virtual void OnPostCrashReset(CCarEntity *car);  // 0x00024960 (slot 20 of all six, ret 4)
     virtual bool CanRestart() { return true; }      // folded into 0x29800
 
@@ -132,7 +132,7 @@ class CB3OfflineSingleCrashLogic : public CModeSlotsBase
 {
 public:
     virtual void StartLoadingTrack();                                 // 0x269A0
-    virtual void OnQuit();                              // 0x268D0 (slot 7)
+    virtual void OnIntroFinished();                              // 0x268D0 (slot 7)
     virtual void OnNonFatalCollision(CCarEntity *car, CB3TrafficVehicle *vehicle);      // 0x26A70 (slot 21, ret 8)
     virtual void OnCrashStart(CCarEntity *car, const CRaceResult *result); // folded into 0x2BFE0 (CModeCRacing's)
     virtual void OnPreCrashReset(CCarEntity *) {}                   // folded into 0x249B0
@@ -160,7 +160,7 @@ public:
 
     float m_slowMotionStart;                                         // +0x44
     float m_finishTime;                                         // +0x48
-    short m_numCrashes[2];                                      // +0x4C per player: the road node where the crash began (0x2BFE0), not a number of crashes
+    short m_crashNode[2];                                      // +0x4C per player: the road node where the crash began (0x2BFE0), not a number of crashes
     bool  m_loadingTrack;                                         // +0x50
     bool  m_finished51;                                         // +0x51
     bool  m_slowMotionArmed;                                         // +0x52
@@ -168,7 +168,7 @@ public:
     bool  m_loadingScreenLeft;                                         // +0x54
 };
 
-// Crash over a list of junctions with two controllers (g_game+0x2DC04; set up by SetupTeamCrash 0x5FB20). Probably Crash Party.
+// Crash over a list of junctions with two controllers (g_game+0x2DC04; set up by SetupCrashParty 0x5FB20). Probably Crash Party.
 class CB3Offline2PCrashPartyLogic : public CB3OfflineSingleCrashLogic
 {
 public:
@@ -188,7 +188,7 @@ public:
     virtual bool IsTurnBased();                                 // folded with CB3Offline2PCrashPartyLogic's 0x15650 (gameobj)
 };
 
-// Team Crush: two players crash at once for one common score; rule 2 of SetupTeamRace 0x5F7B0 (g_game+0x2DB54).
+// Team Crush: two players crash at once for one common score; rule 2 of SetupSplitScreen 0x5F7B0 (g_game+0x2DB54).
 class CB3OfflineTeamCrashLogic : public CB3Offline2PCrashPartyLogic
 {
 public:

@@ -250,7 +250,7 @@ void CB3PlayerCar::StopCrashing()
     }
     CB3PlayerCameraManager *flow = &g_playerFlows[m_playerIndex];
     if (CurrentStateId(&g_playerFlows[m_playerIndex]) != 0xBA38E7C8878337FFui64) {
-        if (!g_noFrontEndReturn && RacerOf(this)->progress.finishReason != FINISH_FINISHED && RacerOf(this)->progress.finishReason != FINISH_WON)
+        if (!g_replayPlaying && RacerOf(this)->progress.finishReason != FINISH_FINISHED && RacerOf(this)->progress.finishReason != FINISH_WON)
             flow->Notify(0x11, 0);
         else
             flow->Notify(0x14, 0);
@@ -1255,10 +1255,10 @@ void __stdcall RepositionCarInLane(CB3PlayerCar *self)
 }
 
 // FUNCTION: 0x0018e6b0
-void CB3NetworkCar::OnSetActive(bool restart)
+void CB3NetworkCar::OnSetActive(bool active)
 {
     CPlayerCar *car = (CPlayerCar *)g_slotCars[m_slot].car;
-    if (restart) {
+    if (active) {
         m_driveStage = 1;
         StopImmediately(car);
         return;

@@ -52,7 +52,7 @@ __forceinline void CB3TurnBasedCrashChallenge::Clear()
         m_events[r] = 0;
         m_tracks[r] = 0;
     }
-    for (int i = 0; i < kTourRaces; i++) {
+    for (int i = 0; i < kTourPlayers; i++) {
         m_score[i] = 0;
         m_total[i] = 0;
         m_count[i] = 0;
@@ -60,9 +60,9 @@ __forceinline void CB3TurnBasedCrashChallenge::Clear()
         m_lastOrder[i] = i;
     }
     m_round = 0;
-    m_race = 0;
+    m_player = 0;
     m_numRounds = 0;
-    m_numRaces = 0;
+    m_numPlayers = 0;
 }
 
 // Must stay in front of slot 0, so that the linker keeps that copy.
@@ -82,7 +82,7 @@ bool CB3TurnBasedCrashChallenge::Prepare()
 {
     if (m_started)
         return true;
-    for (int i = 0; i < kTourRaces; i++) {
+    for (int i = 0; i < kTourPlayers; i++) {
         m_score[i] = 0;
         m_total[i] = 0;
         m_count[i] = 0;
@@ -90,7 +90,7 @@ bool CB3TurnBasedCrashChallenge::Prepare()
         m_lastOrder[i] = i;
     }
     m_round = 0;
-    m_race = 0;
+    m_player = 0;
     m_started = true;
     return true;
 }
@@ -108,17 +108,17 @@ void CB3TurnBasedCrashChallenge::Update()
 void CB3TurnBasedCrashChallenge::OnChallengeFinishDriving()
 {
     bool split = g_game.current && g_game.current == &g_special;
-    m_score[m_race] = g_raceState.racerPool[0].progress.finalScore.crashTotal;
-    m_count[m_race] += g_raceState.racerPool[0].progress.finalScore.carsCrashed;
+    m_score[m_player] = g_raceState.racerPool[0].progress.finalScore.crashTotal;
+    m_count[m_player] += g_raceState.racerPool[0].progress.finalScore.carsCrashed;
     if (split) {
-        m_score[m_race] += g_raceState.racerPool[1].progress.finalScore.crashTotal;
-        m_count[m_race] += g_raceState.racerPool[1].progress.finalScore.carsCrashed;
+        m_score[m_player] += g_raceState.racerPool[1].progress.finalScore.crashTotal;
+        m_count[m_player] += g_raceState.racerPool[1].progress.finalScore.carsCrashed;
     }
-    m_total[m_race] += m_score[m_race];
-    unsigned char races = m_numRaces;
+    m_total[m_player] += m_score[m_player];
+    unsigned char races = m_numPlayers;
     if (split)
         races >>= 1;
-    if (m_race + 1 >= races) {
+    if (m_player + 1 >= races) {
         bool sorted;
         do {
             sorted = true;
@@ -141,14 +141,14 @@ void CB3TurnBasedCrashChallenge::OnEndOfChallenge()
 {
     unsigned char races;
     if (g_game.current && g_game.current == &g_special)
-        races = m_numRaces >> 1;
+        races = m_numPlayers >> 1;
     else
-        races = m_numRaces;
-    if (++m_race >= races) {
-        for (int i = 0; i < kTourRaces; i++)
+        races = m_numPlayers;
+    if (++m_player >= races) {
+        for (int i = 0; i < kTourPlayers; i++)
             m_lastOrder[i] = m_order[i];
         if (++m_round < m_numRounds) {
-            m_race = 0;
+            m_player = 0;
         } else {
             SeriesFinish();
             return;
@@ -161,8 +161,8 @@ void CB3TurnBasedCrashChallenge::OnEndOfChallenge()
 void CB3TurnBasedCrashChallenge::OnChallengeRestart()
 {
     m_round = 0;
-    m_race = 0;
-    for (int i = 0; i < kTourRaces; i++) {
+    m_player = 0;
+    for (int i = 0; i < kTourPlayers; i++) {
         m_score[i] = 0;
         m_total[i] = 0;
         m_count[i] = 0;
@@ -186,15 +186,15 @@ void CB3TurnBasedCrashChallenge::LoadRace()
     g_game.trackList.GetTrackPath(setup->trackPath, g_game.trackList.ids[g_game.trackList.Find(m_tracks[m_round])]);
     strcat(setup->trackPath, g_gameDataFile);
     if (g_tourPairs) {
-        unsigned char k = m_race * 2;
+        unsigned char k = m_player * 2;
         setup->CarId(0) = g_tourRaceIds[k];
         setup->colours[0] = g_tourRaceArgs[k];
         k++;
         setup->CarId(1) = g_tourRaceIds[k];
         setup->colours[1] = g_tourRaceArgs[k];
     } else {
-        setup->CarId(0) = g_tourRaceIds[m_race];
-        setup->colours[0] = g_tourRaceArgs[m_race];
+        setup->CarId(0) = g_tourRaceIds[m_player];
+        setup->colours[0] = g_tourRaceArgs[m_player];
     }
     ChangeState(&g_menuFlow, kStateLoading, 0);
     g_game.state = 8;

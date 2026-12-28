@@ -36,7 +36,7 @@ void __stdcall BoardShow(CB3RoadRageResultsPage *screen);        // 0x8BD20
 void __stdcall BoardApply(bool flag);                   // 0x8BFF0
 
 void InitBoardLayout();                                 // 0x8A0E0 (no arguments)
-void BoardShow2();                                      // 0x8AFF0 (no arguments)
+void BoardLeave();                                      // 0x8AFF0 (no arguments)
 // The table of the result boards, filled by InitBoardLayout 0x8A0E0 (frontend/online/onlinetable.h has the records; each
 // has a name of its own here because the types are part of the globals' link names: every user must declare them with these).
 struct SFeStep : STableCell {};
@@ -57,7 +57,7 @@ extern SFeStyle g_feBoardStyleTemplate;                            // 0x0056D660
 void __stdcall FormatTextNumber(UTF16 *dst, int textId, float value);
 
 // 0x8A6B0: true when every connected player has finished.
-bool AllPlayersReady();
+bool NobodyRacing();
 
 // 0x8A610 (cdecl, address taken): text-box size callback: the size of the box's prompt text.
 struct SFeTextBox : SBoardStyle {};

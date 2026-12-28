@@ -15,14 +15,14 @@
 
 // The file's own constants, in the game's order: the ten headlines, one for each place with crash events. A single crash that
 // does enough damage there earns it (AddCrashDamage, profile/profile.cpp); the movie screen and the collection show them.
-extern const int g_modeTextIdsOn0[10] = {               // 0x0039DDF0 text id of the headline
+extern const int g_headlineTextIds[10] = {               // 0x0039DDF0 text id of the headline
     1727, 1728, 1729, 1730, 1731, 1732, 1733, 1734, 1736, 1735,
 };
-extern const int kPlayText5b[10] = {                    // 0x0039DE18 text id of what is needed: "$.. IN <place>"
+extern const int g_headlineHelpTextIds[10] = {                    // 0x0039DE18 text id of what is needed: "$.. IN <place>"
     1245, 1246, 1247, 1248, 1249, 1250, 1251, 1252, 1254, 1253,
 };
-extern const signed char g_milestoneTrack[10] = { 0, 2, 4, 12, 14, 16, 18, 28, 30, 32 }; // 0x0039DE40 place in g_trackVariants (this or the next)
-extern const unsigned int g_milestoneNeed[10] = {       // 0x0039DE4C the damage that is needed, dollars
+extern const signed char g_headlineTracks[10] = { 0, 2, 4, 12, 14, 16, 18, 28, 30, 32 }; // 0x0039DE40 place in g_trackVariants (this or the next)
+extern const unsigned int g_headlineCrashDamage[10] = {       // 0x0039DE4C the damage that is needed, dollars
     900000, 650000, 600000, 800000, 900000, 750000, 850000, 750000, 1000000, 750000,
 };
 

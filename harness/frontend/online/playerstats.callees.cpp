@@ -13,7 +13,7 @@ static void (*volatile g_ecClob)();
 UTF16 g_thousandSep = ',';
 UTF16 g_minusSign = '-';
 extern const int g_carTextIds[67] = { 0x611 };
-extern const int g_optionTextIds[36] = { 0x524 };
+extern const int g_trackTextIds[36] = { 0x524 };
 
 // 0x63F50 FormatMoney: out=EAX, value=EDX.
 // w55c: no clobbering call: the game's FormatMoney only reads g_minusSign / g_thousandSep and writes through out,

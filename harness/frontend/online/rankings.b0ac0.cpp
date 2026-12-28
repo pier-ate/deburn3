@@ -16,10 +16,10 @@ int CLobbyClient::RequestRankRange(int board, int column, int sort, int around, 
     if (RankQuerySetRange(m_rankQuery, board, column, sort) != 0)
         return LOBBYREQ_FAILED;
     m_busy = true;
-    m_aborted = false;
+    m_requestDone = false;
     m_failed = false;
     m_resultReady = false;
-    m_resultCount = 0;
+    m_lastError = 0;
     if (RankQueryRequest(m_rankQuery, 0, around, count, 0, 0, LobbyCallback, this) != 0)
         return LOBBYREQ_FAILED;
     return GetLobbyStatus();
@@ -31,10 +31,10 @@ int CLobbyClient::RequestRankTop(int board, int column, int sort, int count)
     RankQueryReset(m_rankQuery, 1);
     if (RankQuerySetRange(m_rankQuery, board, column, sort) != 0)
         return LOBBYREQ_FAILED;
-    m_aborted = false;
+    m_requestDone = false;
     m_failed = false;
     m_resultReady = false;
-    m_resultCount = 0;
+    m_lastError = 0;
     m_busy = true;
     if (RankQueryRequest(m_rankQuery, 0, RANK_AROUND_TOP, count, 0, 0, LobbyCallback, this) != 0)
         return LOBBYREQ_FAILED;
@@ -49,10 +49,10 @@ int CLobbyClient::RequestRankUsers(int board, int column, int sort, int around, 
     if (RankQuerySetRange(m_rankQuery, board, column, sort) != 0)
         return LOBBYREQ_FAILED;
     m_busy = true;
-    m_aborted = false;
+    m_requestDone = false;
     m_failed = false;
     m_resultReady = false;
-    m_resultCount = 0;
+    m_lastError = 0;
     if (RankQueryRequest(m_rankQuery, 0, around, numUsers, users, numUsers, LobbyCallback, this) != 0)
         return LOBBYREQ_FAILED;
     return GetLobbyStatus();

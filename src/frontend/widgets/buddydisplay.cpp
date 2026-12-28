@@ -49,7 +49,7 @@ const float krStateTextSize    = 24.0f;
 #include "frontend/feheap.h"
 #include "cg1/unicode.h"
 #include "frontend/fedraw.h"            // DrawFeIcon
-#include "cg1/fenode.h"                 // FeDrawIconTextAt
+#include "cg1/fenode.h"                 // FeGetIconSize
 #include "frontend/barsprites.h"        // DrawFePanelEx
 #include "frontend/fecommon.h"          // g_feFade.m_white
 #include "frontend/scrollbar.h"         // g_iconRects
@@ -74,7 +74,7 @@ inline float UnplacedConstants285(float r) { return r * krTwoColumns; }
 void MeasureSpriteGrid(CFeSpriteDef *spr);    // 0x1C4A60
 struct CFeStyledCell;
 void DrawFeCellFitB(const CVec2 *pos, const CVec2 *limit, unsigned short *buf, const CFeIconXform *xf, CFeStyledCell *cell);   // 0x1C3750
-void FeDrawCellText(CVec2 *out, int unused, CFeStyledCell *cell);       // 0x1C4750
+void FeGetCellTextSize(CVec2 *out, int unused, CFeStyledCell *cell);       // 0x1C4750
 extern "C" int BuddyRosterHasMessage(BuddyRosterT *entry);     // 0x211460 (the name is a guess)
 extern "C" {
 extern const float g_k3A7F34;  // 0x003A7F34
@@ -99,11 +99,11 @@ static inline void ResetSprite(CFeSpriteDef *s)
 // The pictures for the state of a friend, in g_feIconTextures.
 enum
 {
-    BUDDY_ICON_PENDING = 124,           // texture "Blocked": a friend who is blocked, despite the name
+    BUDDY_ICON_BLOCKED = 124,           // texture "Blocked": a friend who is blocked
     BUDDY_ICON_INVITED = 125,           // "Gotfriendrequest"
     BUDDY_ICON_JOIN = 126,              // "Invitation"
     BUDDY_ICON_MESSAGE = 127,           // "Mail"
-    BUDDY_ICON_BLOCKED = 128,           // "Sentfriendrequest": a request of ours without an answer, despite the name
+    BUDDY_ICON_PENDING = 128,           // "Sentfriendrequest": a request of ours without an answer
     BUDDY_ICON_ONLINE = 130,            // "Friendonline"
     BUDDY_ICON_INVITE = 131,            // "GotInvitation"
 };
@@ -266,9 +266,9 @@ bool CB3BuddyDisplayComponent::Prepare(int arg)
     m_titles[1].text = g_textBank->strings[0x27];
     m_titles[1].pivot = CVec2(0.0f, 0.5f);
     m_hdrRow.cell[2].draw = (void *)DrawFeCellFitB;
-    m_hdrRow.cell[2].measure = (void *)FeDrawCellText;
+    m_hdrRow.cell[2].measure = (void *)FeGetCellTextSize;
     m_hdrRow.cell[2].data = &m_titles[0];
-    m_hdrRow.cell[3].measure = (void *)FeDrawCellText;
+    m_hdrRow.cell[3].measure = (void *)FeGetCellTextSize;
     m_hdrRow.cell[3].draw = (void *)DrawFeCellFitB;
     m_hdrRow.cell[3].data = &m_titles[1];
     m_hdrRow.cell[0].draw = 0;
@@ -305,19 +305,19 @@ bool CB3BuddyDisplayComponent::Prepare(int arg)
         for (int j = 0; j < 4; j++) {
             if (j == 3) {
                 m_rows[i].cell[j].draw = (void *)DrawFeCellFitB;
-                m_rows[i].cell[j].measure = (void *)FeDrawCellText;
+                m_rows[i].cell[j].measure = (void *)FeGetCellTextSize;
                 m_rows[i].cell[j].data = &m_states[i];
             } else if (j == 2) {
                 m_rows[i].cell[j].draw = (void *)DrawFeCellFitB;
-                m_rows[i].cell[j].measure = (void *)FeDrawCellText;
+                m_rows[i].cell[j].measure = (void *)FeGetCellTextSize;
                 m_rows[i].cell[j].data = &m_names[i];
             } else if (j == 0) {
                 m_rows[i].cell[j].draw = 0;
-                m_rows[i].cell[j].measure = (void *)FeDrawIconTextAt;
+                m_rows[i].cell[j].measure = (void *)FeGetIconSize;
                 m_rows[i].cell[j].data = &m_icons[i];
             } else if (j == 1) {
                 m_rows[i].cell[j].draw = 0;
-                m_rows[i].cell[j].measure = (void *)FeDrawIconTextAt;
+                m_rows[i].cell[j].measure = (void *)FeGetIconSize;
                 m_rows[i].cell[j].data = &m_icons2[i];
             }
         }
@@ -363,30 +363,30 @@ void CB3BuddyDisplayComponent::UpdateFrame(int arg)
         BuddyRosterT *e = BuddyApiGetRoster(g_buddyClient.m_ref, i);
         if (e)
             strncpy(name, BuddyRosterName(e), 0x10);
-        bool pending;
+        bool muted;
         e = BuddyApiFind(g_buddyClient.m_ref, name);
         if (e == NULL)
-            pending = false;
+            muted = false;
         else
-            pending = BuddyRosterIsMuted(e) == 1;
-        bool invited;
+            muted = BuddyRosterIsMuted(e) == 1;
+        bool askedUs;
         e = BuddyApiFind(g_buddyClient.m_ref, name);
         if (e == NULL)
-            invited = false;
+            askedUs = false;
         else
-            invited = BuddyRosterAskedUs(e) == 1;
-        bool blocked;
+            askedUs = BuddyRosterAskedUs(e) == 1;
+        bool asked;
         e = BuddyApiFind(g_buddyClient.m_ref, name);
         if (e == NULL)
-            blocked = false;
+            asked = false;
         else
-            blocked = BuddyRosterIsAsked(e) == 1;
-        bool inGame;
+            asked = BuddyRosterIsAsked(e) == 1;
+        bool temporary;
         e = BuddyApiFind(g_buddyClient.m_ref, name);
         if (e == NULL)
-            inGame = false;
+            temporary = false;
         else
-            inGame = BuddyRosterIsTemp(e) == 1;
+            temporary = BuddyRosterIsTemp(e) == 1;
         bool hasInvite = false;
         e = BuddyApiFind(g_buddyClient.m_ref, name);
         if (e) {
@@ -428,13 +428,13 @@ void CB3BuddyDisplayComponent::UpdateFrame(int arg)
                 newMsg = true;
             } else if (hasJoin) {
                 SetBuddyIconAt(this, i, BUDDY_ICON_JOIN);
-            } else if (pending) {
-                SetBuddyIconAt(this, i, BUDDY_ICON_PENDING);
-            } else if (invited) {
-                SetBuddyIconAt(this, i, BUDDY_ICON_INVITED);
-            } else if (blocked) {
+            } else if (muted) {
                 SetBuddyIconAt(this, i, BUDDY_ICON_BLOCKED);
-            } else if (state == 1 && !inGame) {
+            } else if (askedUs) {
+                SetBuddyIconAt(this, i, BUDDY_ICON_INVITED);
+            } else if (asked) {
+                SetBuddyIconAt(this, i, BUDDY_ICON_PENDING);
+            } else if (state == 1 && !temporary) {
                 SetBuddyIconAt(this, i, BUDDY_ICON_ONLINE);
             } else {
                 m_rows[i - m_scroll].cell[0].draw = 0;

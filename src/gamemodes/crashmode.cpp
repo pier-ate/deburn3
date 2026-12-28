@@ -93,8 +93,8 @@ bool CB3OfflineSingleCrashLogic::Prepare()
         m_loadingTrack = false;
     }
     g_aftermathTint = false;
-    m_numCrashes[0] = 0;
-    m_numCrashes[1] = 0;
+    m_crashNode[0] = 0;
+    m_crashNode[1] = 0;
     m_slowMotionArmed = false;
     m_slowMotionStart = -1.0f;
     m_finishTime = -1.0f;
@@ -114,13 +114,13 @@ extern CB3EffectsManager g_effectsManager;                  // 0x005A9A00 (its h
 #define g_crashAftermathPage IN_OBJECT(g_screenMgr, 0xd90, char (*)[])  // 0x0055A120 (passed to 0x72A30)
 int  NoFlowActive();                    // 0x00167DF0
 void FeExitScreen();                    // 0x00073C60
-void NotifyLeader();                    // 0x00167EC0
+void StartAftermathCamera();                    // 0x00167EC0
 void ReturnToFrontEnd();                // 0x00023BD0
 bool __stdcall PrepareCrashAftermathPage(void *screen);    // 0x00072A30
 
 // FUNCTION: 0x00026050 ?Update@CB3OfflineSingleCrashLogic@@UAEXXZ
 // Slot 2 of the crash modes, once per frame. m_state: 1 the intro of the junction, then the track loads
-// (m_loadingTrack), 2 the screen with the event's goals (OnQuit, when it closes, leads on to 3), 3 the run and the
+// (m_loadingTrack), 2 the screen with the event's goals (OnIntroFinished, when it closes, leads on to 3), 3 the run and the
 // crash, 4 the aftermath screen, 5 a pause before the menus, 6 over. Every state ends with the update of the racers' scores.
 // Must stay: the do-while loop over the racers, the place of `hidden`, and the (char) cast.
 void CB3OfflineSingleCrashLogic::Update()
@@ -209,7 +209,7 @@ void CB3OfflineSingleCrashLogic::Update()
             }
             // everybody has finished: a white flash, and at its brightest the game goes on
             bool finish = allDone;
-            if (allDone && !g_noFrontEndReturn) {
+            if (allDone && !g_replayPlaying) {
                 CScreenFlash *t = reinterpret_cast<CScreenFlash *>(&g_effectsManager);
                 if (t->m_mode == 0) {
                     t->m_time = 0.0f;
@@ -228,9 +228,9 @@ void CB3OfflineSingleCrashLogic::Update()
                     m_slowMotionStart = -1.0f;
                     m_slowMotionArmed = false;
                 }
-                if (!g_noFrontEndReturn && g_raceState.numLocal > 0) {
+                if (!g_replayPlaying && g_raceState.numLocal > 0) {
                     for (int i = 0; i < g_raceState.numLocal; i++) {
-                        if ((&g_hudHidden)[i * 0x27E0])
+                        if ((&g_player1Crashing)[i * 0x27E0])
                             hidden = true;
                     }
                 }
@@ -238,7 +238,7 @@ void CB3OfflineSingleCrashLogic::Update()
                     // too few cars crashed: straight to the menus; else the aftermath screen over the stopped world
                     if (g_raceState.racerPool[0].progress.finalScore.carsCrashed < g_currentEvent->crashBreakerCars - 2) {
                         m_finished51 = true;
-                        if (!g_noFrontEndReturn) {
+                        if (!g_replayPlaying) {
                             g_game.current->owner->OnChallengeFinishDriving();
                             OnRaceFinished(g_raceRequest);
                             g_menuFlow.SetState(0x94413EA3518C496Cui64, 0);
@@ -248,14 +248,14 @@ void CB3OfflineSingleCrashLogic::Update()
                         g_hudManager.Setup();
                         m_state = 4;
                         PrepareCrashAftermathPage(g_crashAftermathPage);
-                        NotifyLeader();
+                        StartAftermathCamera();
                         BreakerRefresh(&g_breakerState);
                         g_timeScaleMode = 1;
                         g_soundPitchScale = 1.0f;
                         m_slowMotionStart = -1.0f;
                         m_slowMotionArmed = false;
                         g_game.stopWorldRequest = true;
-                        if (!g_noFrontEndReturn) {
+                        if (!g_replayPlaying) {
                             g_crashSceneActive = true;
                             g_aftermathTint = true;
                         }
@@ -264,7 +264,7 @@ void CB3OfflineSingleCrashLogic::Update()
                     m_finishTime = g_worldTime;
                     m_state = 5;
                 }
-            } else if (g_game.pausedBy == -1 && !g_noFrontEndReturn) {
+            } else if (g_game.pausedBy == -1 && !g_replayPlaying) {
                 for (char p = 0; p < 2; p++) {
                     if ((&g_raceViewReset)[p * 0x24]) {
                         if (g_game.input.StartButtonPressed(true, p))
@@ -277,7 +277,7 @@ void CB3OfflineSingleCrashLogic::Update()
     case 5:
         if (g_worldTime - m_finishTime > krResultTime) {
             m_finished51 = true;
-            if (!g_noFrontEndReturn)
+            if (!g_replayPlaying)
                 ReturnToFrontEnd();
             m_state = 6;
         }
@@ -307,9 +307,9 @@ int CB3OfflineSingleCrashLogic::GetTitleType()
     return 10;
 }
 
-// FUNCTION: 0x000268d0 ?OnQuit@CB3OfflineSingleCrashLogic@@UAEXXZ
+// FUNCTION: 0x000268d0 ?OnIntroFinished@CB3OfflineSingleCrashLogic@@UAEXXZ
 // The derived crash modes (two-player party, crash party, team crash) use it too.
-void CB3OfflineSingleCrashLogic::OnQuit()
+void CB3OfflineSingleCrashLogic::OnIntroFinished()
 {
     ChangeState(&g_menuFlow, kMenuStateGame, 0);
     m_state = 3;
@@ -318,7 +318,7 @@ void CB3OfflineSingleCrashLogic::OnQuit()
     CStateMachine *flow1 = &g_playerFlows[1];
     flow1->Notify(0x11, 0);
     g_raceClockHeld = false;
-    if (!g_racePaused && !g_raceClock.m_running) {
+    if (!g_waitsForTrack && !g_raceClock.m_running) {
         g_raceClock.Update();
         g_raceClock.m_running = true;
     }
@@ -414,7 +414,7 @@ void CB3OfflineSingleCrashLogic::OnTakedown(CRacer *victim, CRacer *attacker) { 
 void CB3OfflineSingleCrashLogic::OnCrashStart(CCarEntity *car, const CRaceResult *result)
 {
     HandleCrashStart(result, &car->m_racer->progress);
-    m_numCrashes[car->m_racer->progress.slot] = car->m_racer->progress.roadNode;
+    m_crashNode[car->m_racer->progress.slot] = car->m_racer->progress.roadNode;
 }
 
 // FUNCTION: 0x00026ba0 ?OnRaceCarCollision@CB3OfflineSingleCrashLogic@@UAE_NHPAUCCarEntity@@0M@Z
@@ -443,7 +443,7 @@ void CB3OfflineSingleCrashLogic::EndEvent()
 {
     m_finished51 = true;
     g_game.runWorldRequest = true;
-    bool paused = g_noFrontEndReturn;
+    bool paused = g_replayPlaying;
     if (!paused) {
         CStageBase *session = g_session;
         CTask *owner = session->owner;

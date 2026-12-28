@@ -368,9 +368,9 @@ void CB3CreateAccount2MenuPage::Update()
                     s->m_account->month--;
                 else if (g_game.input.MenuRight(0))
                     s->m_account->month++;
-                ClampMonth();
+                WrapMonth();
                 g_widgetMgr.m_vOptionsSelect.SetItemOn(0, (int)s->m_account->month - 1);
-                ClampDay();
+                WrapDay();
                 g_widgetMgr.m_vOptionsSelect.SetItemOn(1, (int)s->m_account->day);
                 return;
             case 1:
@@ -378,7 +378,7 @@ void CB3CreateAccount2MenuPage::Update()
                     s->m_account->day--;
                 else if (g_game.input.MenuRight(0))
                     s->m_account->day++;
-                ClampDay();
+                WrapDay();
                 g_widgetMgr.m_vOptionsSelect.SetItemOn(1, (int)s->m_account->day);
                 return;
             case 2:
@@ -392,7 +392,7 @@ void CB3CreateAccount2MenuPage::Update()
                         s->m_account->year = s->m_minYear;
                 }
                 g_widgetMgr.m_vOptionsSelect.SetItemOn(2, s->m_account->year);
-                ClampDay();
+                WrapDay();
                 g_widgetMgr.m_vOptionsSelect.SetItemOn(1, (int)s->m_account->day);
                 return;
             case 3:
@@ -451,10 +451,10 @@ void CB3CreateAccount2MenuPage::Update()
             }
             return;
         case 1: {
-            int code = g_netSession.m_lobby.m_resultCount;
+            int code = g_netSession.m_lobby.m_lastError;
             g_netSession.m_lobby.m_failed = false;
             g_netSession.m_lobby.m_busy = false;
-            g_netSession.m_lobby.m_aborted = true;
+            g_netSession.m_lobby.m_requestDone = true;
             if (code != -7) {
                 s->m_state = 3;
                 g_widgetMgr.m_messageBox.DoRelease();
@@ -676,9 +676,9 @@ void CB3CreateAccount2MenuPage::Release()
         g_onlineFree(m_termsText);
 }
 
-// FUNCTION: 0x00090ad0 ?ClampDay@CB3CreateAccount2MenuPage@@
+// FUNCTION: 0x00090ad0 ?WrapDay@CB3CreateAccount2MenuPage@@
 // Wraps the entered day into the shown month (a leap February has one day more).
-void CB3CreateAccount2MenuPage::ClampDay()
+void CB3CreateAccount2MenuPage::WrapDay()
 {
     SEaAccount *date = m_account;
     int year = date->year;
@@ -701,9 +701,9 @@ void CB3CreateAccount2MenuPage::ClampDay()
         date->day = m_minDay;
 }
 
-// FUNCTION: 0x00090b80 ?ClampMonth@CB3CreateAccount2MenuPage@@
+// FUNCTION: 0x00090b80 ?WrapMonth@CB3CreateAccount2MenuPage@@
 // Wraps the entered month into 1-12 and loads the month's length.
-void CB3CreateAccount2MenuPage::ClampMonth()
+void CB3CreateAccount2MenuPage::WrapMonth()
 {
     if (m_account->month < 1)
         m_account->month = 12;

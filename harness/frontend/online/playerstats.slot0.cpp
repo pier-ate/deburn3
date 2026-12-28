@@ -72,7 +72,7 @@ struct CFeIconXform; struct CFeStyledCell; struct CFeTextCell;      // cell call
 void DrawFeCellTextFit(const CVec2 *pos, const CVec2 *limit, unsigned short *buf, const CFeIconXform *xf, CFeTextCell *cell) { g_aeSink[0] = 1; g_aeClob(); }
 void FeTextCellSize(CVec2 *out, int unused, CFeTextCell *cell) { g_aeSink[1] = (int)out + unused + (int)cell; g_aeClob(); }
 void DrawFeIcon(CVec2 *pos, const CVec2 *size, int a, int b, CFeIconRow *row) { g_aeSink[2] = (int)pos + (int)size + a + b + (int)row; g_aeClob(); }
-void FeDrawIconTextAt(CVec2 *out, int unused, CFeIconData *data) { g_aeSink[3] = (int)out + unused + (int)data; g_aeClob(); }
+void FeGetIconSize(CVec2 *out, int unused, CFeIconData *data) { g_aeSink[3] = (int)out + unused + (int)data; g_aeClob(); }
 // 0x7CC90 FormatTextArgs: args=EAX, out/format/rest on the stack, caller-pop.
 void FormatTextArgs(const int *args, unsigned short *out, const unsigned short *format, const int *rest)
 {

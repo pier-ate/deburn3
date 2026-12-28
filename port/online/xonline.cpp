@@ -952,7 +952,7 @@ static void NetWatch()
             fprintf(stderr, "\n");
             memcpy(lastp[i], now, sizeof now);
             if (p) {
-                // the send slots (m_inSlots +0x2C, 0x18 bytes: type, size, message; m_numMsgSlots +0x4AC)
+                // the send slots (m_sendSlots +0x2C, 0x18 bytes: type, size, message; m_numMsgSlots +0x4AC)
                 char line[600];
                 int n = snprintf(line, sizeof line, "deburn3: online: watch player[%d] slots:", i);
                 int ns2 = *(const int *)(p + 0x4AC);

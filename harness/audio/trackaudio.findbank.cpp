@@ -38,7 +38,7 @@ CSound *__stdcall FindBankSound(void *bank, const CgsID *id, int flags)
         char name[16];
         unsigned char count2, base;
         CgsIDToTrimmedString(*(CgsID *)(entries + mid * 16), name);
-        if (HexDigitValue(name[11], (unsigned char *)&flags) && HexDigitValue(name[10], &base)) {
+        if (Base36DigitValue(name[11], (unsigned char *)&flags) && Base36DigitValue(name[10], &base)) {
             count2 = (unsigned char)flags;
             mid += (g_soundRandom.Int() + count2) % count2 - base + 1;
         }

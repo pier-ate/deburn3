@@ -62,7 +62,7 @@ struct CSoundCurve
 extern const char *g_menuBankPath;      // 0x003EC270 "sound\generic.awd"
 // The noise of one wreck that slides over the road: the scraping skid and the crash sound. It goes on until five frames after
 // the last report of the slide, and is then free for another wreck.
-struct CAmbientLoop
+struct CB3SoundCrashedTraffic
 {
     void Release();                     // 0x00142890 (this=EAX)
     bool Init();                        // 0x00142550 (this=EAX): resets the loop's fields, loads the generic bank
@@ -95,13 +95,13 @@ struct CAmbientLoop
     int           m_voiceAId;           // +0x54
     int           m_voiceBId;           // +0x58
 };
-typedef char CheckSize_CAmbientLoop[sizeof(CAmbientLoop) == 0x5C ? 1 : -1];
+typedef char CheckSize_CAmbientLoop[sizeof(CB3SoundCrashedTraffic) == 0x5C ? 1 : -1];
 
 // 0x00142990 (loop on the stack, ret 4): starts the two pitched voices at +0x4C/+0x50.
-struct CAmbientLoop;
-void __stdcall AmbientLoopStart(CAmbientLoop *loop);
+struct CB3SoundCrashedTraffic;
+void __stdcall AmbientLoopStart(CB3SoundCrashedTraffic *loop);
 // 0x00142CD0 (loop on the stack, ret 4): starts one skid voice (+0x18) with a random length (+0x28).
-void __stdcall AmbientLoopStartSkid(CAmbientLoop *loop);
+void __stdcall AmbientLoopStartSkid(CB3SoundCrashedTraffic *loop);
 struct CRandom;
 #define g_trafficSoundRandom IN_OBJECT(g_soundMgr, 0x48a8, CRandom *)  // 0x0040FBB8 (inside g_soundMgr; the Int() step is inlined)
 
@@ -160,7 +160,7 @@ struct CAmbientSlot
     void UpdateVoice(float param);      // 0x00147DF0 (this=EDX, ret 4): hands the slot's car state to 0x146530
     void UpdateParamsB(float level);    // 0x00148820 (this=ESI, ret 4): re-applies position, volume and pitch to the voice at +0xC4 from the owner's speed
     void UpdateDoppler(float *pitchOut, float *gainOut, float curveGain);   // 0x001489B0 (this=EAX, ret 0xC): pitch/gain of the slot's engine curve from the closing speed
-    void UpdateParamsC(float level);    // 0x001481A0 (this=ESI, ret 4): Doppler-shifted pitch and volume of the voice at +0xC8
+    void UpdateHornDoppler(float level);    // 0x001481A0 (this=ESI, ret 4): Doppler-shifted pitch and volume of the voice at +0xC8
     // 0x001486D0 (this=ECX, sound=ESI, the rest on the stack, ret 0xC): re-applies volume/rate to a playing squeak/rails voice
     void UpdateRailVoice(CSound *sound, float volume, float rate, CVoice *voice);
     void UpdateParams(float rateMul, float volMul);   // 0x00148400 (this=EAX, ret 8): re-applies position, volume and pitch to the voice at +0xC0
@@ -295,7 +295,7 @@ struct CAmbientSlots
     int           m_numNearCars;        // +0x0E0
     char          m_padE4[0xF0 - 0xE4];
     CAmbientSlot  m_slots[16];          // +0x0F0
-    CAmbientLoop  m_loops[16];          // +0x13F0
+    CB3SoundCrashedTraffic  m_loops[16];          // +0x13F0
 };
 typedef char CheckSize_CAmbientSlots[sizeof(CAmbientSlots) == 0x19B0 ? 1 : -1];
 #define g_ambientAudio IN_OBJECT(g_soundMgr, 0x48a0, CAmbientSlots *)  // 0x0040FBB0

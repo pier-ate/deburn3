@@ -15,7 +15,7 @@ static volatile int g_dsink, g_dsink2, g_dsink3, g_dsink4, g_dsink5, g_dsink6, g
 // give racer=EBX / ret 8 here (one site alone: no), but UpdateSpeed 0x19F560 goes 505 -> 599 (531 with a noinline
 // LengthOf on the racer loop), so src keeps the direct calls (note on the FUNCTION line).
 
-void *volatile harness_escape_drive[] = { g_trafficDrivers, g_flowCars, &g_raceState, &g_carMgr, g_slotCars, &g_trafficTimedSections };
+void *volatile harness_escape_drive[] = { g_trafficDrivers, g_crashedTraffic, &g_raceState, &g_carMgr, g_slotCars, &g_trafficTimedSections };
 
 // 0x111750: racer=EBX, mgr=ESI, other and zero on the stack, ret 8.
 CSlotCar *__stdcall InduceTrafficVehicleCrash(CCarMgr *mgr, CRacer *other, CRacer *racer, int zero)

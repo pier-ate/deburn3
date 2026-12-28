@@ -145,7 +145,7 @@ void CB3ChatDisplayComponent::Prepare(int mode)
 
 struct CFeIconXform; struct CFeStyledCell; struct CFeTextCell;    // cell callback argument types (cg1/fenode.h)
 void DrawFeCellFitB(const CVec2 *pos, const CVec2 *limit, unsigned short *buf, const CFeIconXform *xf, CFeStyledCell *cell);                  // 0x001C3750
-void FeDrawCellText(CVec2 *out, int unused, CFeStyledCell *cell);                  // 0x001C4750
+void FeGetCellTextSize(CVec2 *out, int unused, CFeStyledCell *cell);                  // 0x001C4750
 
 // CGt2dFrame::AddChild (0x1C1530), inline, in two parts: this one takes the memory for a new node under `parent`.
 static __forceinline CFeBlock *TakeBlockInline(CGt2dFrame *parent)
@@ -259,11 +259,11 @@ bool CB3ChatDisplayComponent::PrepareWithoutStrings(int mode)
             if (k == 0) {
                 // must be written i * COLUMNS + k
                 m_cells[i * COLUMNS + k].draw = (void *)DrawFeCellFitB;
-                m_cells[i * COLUMNS + k].measure = (void *)FeDrawCellText;
+                m_cells[i * COLUMNS + k].measure = (void *)FeGetCellTextSize;
                 m_cells[i * COLUMNS + k].data = &m_cellTexts[0][i];
             } else if (k == 1) {
                 m_cells[i * COLUMNS + k].draw = (void *)DrawFeCellFitB;
-                m_cells[i * COLUMNS + k].measure = (void *)FeDrawCellText;
+                m_cells[i * COLUMNS + k].measure = (void *)FeGetCellTextSize;
                 m_cells[i * COLUMNS + k].data = &m_cellTexts[1][i];
             }
         }

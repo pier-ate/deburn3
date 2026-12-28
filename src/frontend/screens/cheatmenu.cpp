@@ -47,7 +47,7 @@ enum { MENU_LEFT = 0, MENU_RIGHT = 1, MENU_UP = 2, MENU_DOWN = 3, MENU_ACCEPT = 
 extern bool g_showRacePosition;       // 0x004A1D47
 extern bool g_showLtMessages;       // 0x004A1D48
 extern bool g_showLtCrash;       // 0x004A1D49
-#define g_onlineCrashRulesMode IN_OBJECT(g_game, 0x2da88, char (*)[])  // 0x004D4C28 the rules of the offline Road Rage (CStageBase::mode)
+#define g_roadRageLogic IN_OBJECT(g_game, 0x2da88, CB3StageLogic *)  // 0x004D4C28 the rules of the offline Road Rage
 #define g_roadRageCanEnd IN_OBJECT(g_game, 0x2dad4, bool *)  // 0x004D4C74 (its +0x4C)
 #define g_localFinishReason IN_OBJECT(g_world, 0x12c8a8, int *)  // 0x0073B2A8 (non-zero: the player's race is over, no FORCE COMPLETION)
 
@@ -241,7 +241,7 @@ void CB3InGameCheatPage::BuildList()
                 break;
             }
         }
-        if (g_game.current && (void *)g_game.current->mode == g_onlineCrashRulesMode && m_numShown < 9)
+        if (g_game.current && g_game.current->mode == &g_roadRageLogic && m_numShown < 9)
             m_shown[m_numShown++] = &m_roadRageInvincible;
     }
     if (m_numShown < 9)
@@ -341,7 +341,7 @@ void ForceCompletion(int screen)
 // FUNCTION: 0x000771d0
 void CB3InGameCheatPage::Apply()
 {
-    if (g_game.current && (void *)g_game.current->mode == g_onlineCrashRulesMode)
+    if (g_game.current && g_game.current->mode == &g_roadRageLogic)
         g_roadRageCanEnd = !m_roadRageInvincible.m_value;
     g_showRacePosition = m_showPosition.m_value;
     g_showLtMessages = m_ltMessages.m_value;

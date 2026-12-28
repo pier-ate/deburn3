@@ -34,7 +34,7 @@ struct CPickSlot                        // the name
     struct CFeSpriteDef *spr0;          // +0x00 panel
     struct CFeSpriteDef *spr1;          // +0x04 name
     struct CFeSpriteDef *spr2;          // +0x08 second line
-    signed char reverse;                // +0x0C 1 = to the left of its point, -1 = by the side of the screen
+    signed char opensLeft;              // +0x0C 1 = to the left of its point, -1 = by the side of the screen
 };
 struct CPickCountSlot                   // "won / unlocked", or the car to win
 {
@@ -45,7 +45,7 @@ struct CPickCountSlot                   // "won / unlocked", or the car to win
     unsigned short wonText[4];          // +0x10
     unsigned short unlockedText[4];     // +0x18
     char  pad20[2];
-    signed char reverse;                // +0x22
+    signed char opensLeft;              // +0x22
 };
 
 // The map with its list of entries.
@@ -91,7 +91,7 @@ public:
     void  OpenEventList();                 // 0xDC3E0 (this EDI)
     void  OpenLocation();                 // 0xE0CA0 (this EAX): sets up the picker's scale/offset for the current layout box
     void  UpdateTrackIcons();                 // 0xDAC70 (this ESI): animates the entries' blink sprites, cues the sound
-    void  UpdateTrackOutline(float dt);         // 0xE1CA0 (this and dt on the stack, ret 8): tints the list panel, picks the list it draws
+    void  UpdateTrackOutline(float alpha);      // 0xE1CA0 (this and alpha on the stack, ret 8): tints the location's outline and picks its path
     void  UpdateBars(float t);          // 0xDD740 (this EBX, t on the stack, ret 4): fades each entry's bar, then PlaceBar
 
     // A row of the list of a location's events or junctions.

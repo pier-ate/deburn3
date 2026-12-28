@@ -164,7 +164,7 @@ bool OnlineListEntryCb(int id, const char *name, int a, int b, bool last, void *
 }
 
 // The lobby failed (or refused) the request: close the message box, clear the lobby flags and show
-// the text of the lobby's error code (m_resultCount).
+// the text of the lobby's error code (m_lastError).
 static __forceinline void OnlineListLobbyFailed(CB3OnlineLobbySelectPage *s)
 {
     s->m_state = 3;
@@ -172,8 +172,8 @@ static __forceinline void OnlineListLobbyFailed(CB3OnlineLobbySelectPage *s)
         g_widgetMgr.m_messageBox.DoRelease();
     g_netSession.m_lobby.m_failed = false;
     g_netSession.m_lobby.m_busy = false;
-    g_netSession.m_lobby.m_aborted = true;
-    FeSetPrompt(2, g_textBank->strings[g_netSession.ErrorTextId(g_netSession.m_lobby.m_resultCount)], 0, false);
+    g_netSession.m_lobby.m_requestDone = true;
+    FeSetPrompt(2, g_textBank->strings[g_netSession.ErrorTextId(g_netSession.m_lobby.m_lastError)], 0, false);
 }
 
 // FUNCTION: 0x000a4cb0 ?Update@CB3OnlineLobbySelectPage@@

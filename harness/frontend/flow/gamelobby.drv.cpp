@@ -100,7 +100,7 @@ PIN_METHOD(CLobbyClient, GetGameParams, PFN_GetParams);
 bool CB3OnlineLobbyPage::Open(int arg)
 {
     CONV_STACK(arg);
-    ALIGN_NEED();   // esc158: aligned in the game (alignscan); keeps ApplyHostResult's EBX save at entry
+    ALIGN_NEED();   // esc158: aligned in the game (alignscan); keeps ApplyCarResult's EBX save at entry
     g_sink[0] = (int)this;
     g_clob();
     g_sink[1] = arg;
@@ -228,7 +228,7 @@ void CNetSession::ClearPendingMessages(bool full) { CONV_STACK(full); g_sink[2] 
 void CEventRequest::Start() { g_sink[4] = (int)this; g_clob(); }
 // 0xA2DC0 / 0xA3000 / 0xA2FC0: this=EAX.
 void CB3OnlineLobbyPage::OnKeyboardDone() { g_sink[5] = (int)this; g_clob(); }
-void CB3OnlineLobbyPage::ShowDetail() { g_sink[6] = (int)this; g_clob(); g_sink[7] = 1; }
+void CB3OnlineLobbyPage::OpenChatKeyboard() { g_sink[6] = (int)this; g_clob(); g_sink[7] = 1; }
 void CB3OnlineLobbyPage::ClosePopup() { g_sink[0] = (int)this; g_clob(); g_sink[1] = 2; }
 // 0x977D0: persona=EAX, this and mode on the stack (ret 8); holds an 8-aligned frame.
 bool CB3OnlineFeedbackPage::Activate(const unsigned short *persona, int mode)
@@ -355,8 +355,8 @@ extern "C" __declspec(dllexport) void HarnessEntry(int result)
 {
     g_state.ApplyResult(result);
     LobbyFlowBackToLobby(result);
-    g_state.JoinResult(result);
-    g_state.ApplyHostResult(result);
+    g_state.PlayerCardResult(result);
+    g_state.ApplyCarResult(result);
     g_state.HandleResult(result);
     g_state.ShowLobbyCar();
     g_state144.OnMessage(result, 0, result + 1, result + 2);

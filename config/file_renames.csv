@@ -678,3 +678,8 @@ src/world/trackbloom,src/world/statictrack,CB3StaticTrack: B3StaticTrack.cpp on 
 include/world/trackbloom,include/world/statictrack,CB3StaticTrack,sure
 src/net/netmsgcarevent,src/net/netmsggamemodestatus,CNetMsgGameModeStatus,sure
 include/render/lightvolume,include/render/instancedmesh,CInstancedMesh,likely
+src/assets/vehicleregion,src/assets/crasheventregion,"the values of g_crashEventRegion, one per crash event, not per vehicle",sure
+src/race/replaycamerastate,src/race/introcamerastate,CB3PlayerCameraStateIntro,sure
+src/race/watchotherstate,src/race/replaycamerastate,CB3PlayerCameraStateReplay,sure
+src/race/returnstate,src/race/debugcamerastate,CB3PlayerCameraStateDebug,sure
+src/assets/milestones,src/assets/headlines,the crash headlines: CB3HardCodedHeadlineList on the PS2,sure

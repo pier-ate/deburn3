@@ -74,9 +74,9 @@ void *volatile harness_escape_vdb[] = { 0 };
 // callers keep it in a register across calls (EBP in 0x14D5F0/0x14D8A0) (esc32).
 extern float g_trackAudioConeCos;
 #define g_numLocalRacers IN_OBJECT(g_world, 0x12b7c0, int *)  // 0x0073A1C0
-#define g_hudHidden IN_OBJECT(g_world, 0x12d0ca, bool *)  // 0x0073BACA
+#define g_player1Crashing IN_OBJECT(g_world, 0x12d0ca, bool *)  // 0x0073BACA
 #define g_engineDuckTime IN_OBJECT(g_vehicleAudioMgr, 0xc, float *)  // 0x0040E12C
-void *volatile harness_escape_cone[] = {&g_numLocalRacers, &g_hudHidden, &g_engineDuckTime};
+void *volatile harness_escape_cone[] = {&g_numLocalRacers, &g_player1Crashing, &g_engineDuckTime};
 // 0x12ACA8: push ebx; mov ebx,[esi+0x10]; add ebx,0x30; mov eax,0x40F270. A helper with no aligned locals,
 // so pos keeps EBX (R7d).
 __declspec(noinline) void PlayAtCaller(CCarEntity *car, float t)

@@ -494,10 +494,10 @@ void CB3OnlinePlayersMenuPage::PollFriendRequestPrompt()
         if (entry) {
             blocked = BuddyRosterIsAsked(entry) == 1;
             if (blocked) {
-                g_buddyClient.m_blockDone = (BuddyDoneT)FriendRevokedCallback;
-                g_buddyClient.m_blockUser = this;
+                g_buddyClient.m_askDone = (BuddyDoneT)FriendRevokedCallback;
+                g_buddyClient.m_askUser = this;
                 error = BuddyTranslateError(
-                    BuddyApiAnswerFriend(g_buddyClient.m_ref, m_name, 2, BuddyBlockCallback, &g_buddyClient));
+                    BuddyApiAnswerFriend(g_buddyClient.m_ref, m_name, 2, BuddyAskFriendCallback, &g_buddyClient));
                 if (error == 0 && blocked) {
                     g_widgetMgr.m_messageBox.DoRelease();
                     const unsigned short *const *strings = g_textBank->strings;
@@ -611,7 +611,7 @@ void CB3OnlinePlayersMenuPage::PollMutePrompt()
     }
 }
 
-// The cell callbacks DrawFeCellFitB (0x001C3750) and FeDrawCellText (0x001C4750): cg1/fenode.h.
+// The cell callbacks DrawFeCellFitB (0x001C3750) and FeGetCellTextSize (0x001C4750): cg1/fenode.h.
 extern "C" int BuddyRosterHasMessage(BuddyRosterT *entry);     // 0x211460 (its name is a guess)
 struct CFont;
 
@@ -746,7 +746,7 @@ void CB3OnlinePlayersMenuPage::LayoutTable()
         for (int col = 0; col < 4; col++) {
             if (row == 0 && col == 2) {
                 t->m_cells[row][col].draw = (PTableCellCb)DrawFeCellFitB;
-                t->m_cells[row][col].measure = (PTableCellCb)FeDrawCellText;
+                t->m_cells[row][col].measure = (PTableCellCb)FeGetCellTextSize;
                 t->m_cells[row][col].record = &t->m_nameCaption;
             } else if (row == 0 && col == 0) {
                 t->m_cells[row][col].draw = 0;
@@ -767,7 +767,7 @@ void CB3OnlinePlayersMenuPage::LayoutTable()
                     t->m_cells[row][col].measure = 0;
                 } else {
                     t->m_cells[row][col].draw = (PTableCellCb)DrawFeIcon;
-                    t->m_cells[row][col].measure = (PTableCellCb)FeDrawIconTextAt;
+                    t->m_cells[row][col].measure = (PTableCellCb)FeGetIconSize;
                 }
                 t->m_cells[row][col].record = &t->m_requestIcons[row - 1];
             } else if (col == 1) {
@@ -782,12 +782,12 @@ void CB3OnlinePlayersMenuPage::LayoutTable()
                     t->m_cells[row][col].measure = 0;
                 } else {
                     t->m_cells[row][col].draw = (PTableCellCb)DrawFeIcon;
-                    t->m_cells[row][col].measure = (PTableCellCb)FeDrawIconTextAt;
+                    t->m_cells[row][col].measure = (PTableCellCb)FeGetIconSize;
                 }
                 t->m_cells[row][col].record = &t->m_messageIcon;
             } else if (col == 2) {
                 t->m_cells[row][col].draw = (PTableCellCb)DrawFeCellFitB;
-                t->m_cells[row][col].measure = (PTableCellCb)FeDrawCellText;
+                t->m_cells[row][col].measure = (PTableCellCb)FeGetCellTextSize;
                 t->m_cells[row][col].record = &t->m_nameTexts[row - 1];
             } else if (col == 3) {
                 t->m_cells[row][col].draw = 0;

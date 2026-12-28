@@ -127,7 +127,7 @@ bool CB3OnlineGameCreateOptionsPage::Activate()
     g_widgetMgr.m_prompts.Prepare(0x111, 3);
     g_widgetMgr.m_promptBar.Refresh();
     g_widgetMgr.m_onScreenKeyboard.Prepare();
-    m_invite = m_game.m_word1c & 0xFF;
+    m_rankLimit = m_game.m_word1c & 0xFF;
     m_minPlayers = 2;
     m_maxPlayers = 8;
     m_state = 0;
@@ -157,7 +157,7 @@ bool CB3OnlineGameCreateOptionsPage::Activate()
     unsigned char type = g_widgetMgr.m_vOptionsSelect.Items()[2].kind;
     if (type != 0) {
         if (type != 6) {
-            g_widgetMgr.m_vOptionsSelect.SetItem(2, m_invite, krItemTextCentreX[type]);
+            g_widgetMgr.m_vOptionsSelect.SetItem(2, m_rankLimit, krItemTextCentreX[type]);
         }
     }
     type = g_widgetMgr.m_vOptionsSelect.Items()[3].kind;
@@ -216,7 +216,7 @@ void CB3OnlineGameCreateOptionsPage::UpdateMenu()
         m_game.m_name = m_nameUtf8;
         m_game.m_password = m_passwordUtf8;
         m_game.m_maxPlayers = m_numPlayers;
-        ClearLowByteThenOr(&m_game.m_word1c, m_invite);
+        ClearLowByteThenOr(&m_game.m_word1c, m_rankLimit);
         g_feFade.m_pad = g_game.input.acceptPad;
         g_feFade.m_result = 1;
         g_feFade.m_startFlag = false;
@@ -357,7 +357,7 @@ void CB3OnlineGameCreateOptionsPage::UpdateScroll()
     int lo, hi;
     switch (m_row) {
     case 2:
-        cursor = &m_invite;
+        cursor = &m_rankLimit;
         lo = 0;
         hi = 4;
         break;

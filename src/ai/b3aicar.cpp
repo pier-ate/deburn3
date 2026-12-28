@@ -536,13 +536,13 @@ void ResetCarInSlice(int value, void *carField, CRacer *driver)
 }
 
 // FUNCTION: 0x00171650
-// Slot 8: the car comes into the race (`restart` true: the AI clears its steering state and is put on the road) or leaves it
+// Slot 8: the car comes into the race (`active` true: the AI clears its steering state and is put on the road) or leaves it
 // (false: the car is moved 100 km below the track).
-void CPlannedCar::OnSetActive(bool restart)
+void CPlannedCar::OnSetActive(bool active)
 {
     CB3AICar *car = (CB3AICar *)this;
-    ((CB3NetworkCar *)this)->CB3NetworkCar::OnSetActive(restart);
-    if (restart) {
+    ((CB3NetworkCar *)this)->CB3NetworkCar::OnSetActive(active);
+    if (active) {
         car->m_driveDir.v = _mm_setzero_ps();
         car->m_lastDriveDir.v = _mm_setzero_ps();
         car->m_planner.Reset();

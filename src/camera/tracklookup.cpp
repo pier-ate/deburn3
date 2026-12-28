@@ -11,17 +11,17 @@
 
 // The file's own constants, in the game's order: twenty of each, for the signature takedowns
 // (two per place). No function of this file reads them; the readers are in the front end.
-extern const signed char g_crashEventTracks[20] = {         // 0x0039E960 track of each, as g_milestoneTrack; no reader found
+extern const signed char g_signatureTracks[20] = {         // 0x0039E960 track of each, as g_headlineTracks; no reader found
     4, 4, 2, 2, 0, 0, 12, 12, 14, 14, 16, 16, 18, 18, 28, 28, 30, 30, 32, 32,
 };
-extern const int g_messageTextIds[20] = {               // 0x0039E978 text id of its name, "GONE FISHIN'" .. (hud/letterbox.cpp, moviescreen.cpp)
+extern const int g_signatureTextIds[20] = {               // 0x0039E978 text id of its name, "GONE FISHIN'" .. (hud/letterbox.cpp, moviescreen.cpp)
     1687, 1689, 1691, 1693, 1695, 1697, 1699, 1701, 1703, 1705, 1707, 1709, 1711, 1713, 1715, 1717, 1719, 1721, 1723, 1725,
 };
-extern const int g_modeTextIdsOff2[20] = {               // 0x0039E9C8 what to do for it: "TAKEDOWN OVER CLIFF BY .."
+extern const int g_signatureHelpTextIds[20] = {               // 0x0039E9C8 what to do for it: "TAKEDOWN OVER CLIFF BY .."
     1778, 1779, 1780, 1781, 1782, 1783, 1784, 1785, 1786, 1787, 1788, 1789, 1790, 1791, 1792, 1793, 1794, 1795, 1796,
     1797,
 };
-extern const int g_goalTextIds[20] = {                   // 0x0039EA18 the same, shorter: "OVER CLIFF BY .."
+extern const int g_signatureShortTextIds[20] = {                   // 0x0039EA18 the same, shorter: "OVER CLIFF BY .."
     1688, 1690, 1692, 1694, 1696, 1698, 1700, 1702, 1704, 1706, 1708, 1710, 1712, 1714, 1716, 1718, 1720, 1722, 1724,
     1726,
 };

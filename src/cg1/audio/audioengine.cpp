@@ -203,7 +203,7 @@ static __forceinline CgsID VariantBaseId(CgsID id)
     return id - id % 1600;
 }
 extern CRandom g_soundRandom;            // 0x004A1BE0
-bool HexDigitValue(char c, unsigned char *out);
+bool Base36DigitValue(char c, unsigned char *out);
 
 // FUNCTION: 0x001c99d0
 // Looks a sound up in a bank. Entries are 16 bytes (CgsID first) sorted by id with the variant
@@ -230,7 +230,7 @@ CSound *__stdcall FindBankSound(void *bank, const CgsID *id, int flags)
                 char name[16];
                 unsigned char base;
                 CgsIDToTrimmedString(index->entries[mid].id, name);
-                if (HexDigitValue(name[11], (unsigned char *)&flags) && HexDigitValue(name[10], &base)) {
+                if (Base36DigitValue(name[11], (unsigned char *)&flags) && Base36DigitValue(name[10], &base)) {
                     unsigned char variants = (unsigned char)flags;
                     mid += (g_soundRandom.Int() + variants) % variants - base + 1;
                 }
@@ -676,11 +676,11 @@ void __stdcall PlaceVoice(SVoice *voice, const SEmitterPlace *place)
     RwSoundSetFrequency(ch->handleA, f);
     if (p->m_vx != FLT_MIN || p->m_vy != FLT_MIN || p->m_vz != FLT_MIN)
         RwSoundSetVelocity(ch->handleA, &p->m_vx);
-    if (p->m_voice != 0xFFFFFFFF) {
+    if (p->m_startSample != 0xFFFFFFFF) {
         CSoundFormat fmt = p->m_sound->m_data->m_format;
         unsigned int length = (unsigned int)((float)fmt.m_size * (8.0f / fmt.m_bits));
-        if (p->m_voice < length)
-            RwSoundSetPosition((void *)ch->handleA, p->m_voice);
+        if (p->m_startSample < length)
+            RwSoundSetPosition((void *)ch->handleA, p->m_startSample);
     }
     if (p->m_pan != FLT_MIN)
         RwSoundSetPan(ch->handleA, p->m_pan);
@@ -688,8 +688,8 @@ void __stdcall PlaceVoice(SVoice *voice, const SEmitterPlace *place)
         RwSoundSetFrequency(ch->handleB, f);
         if (p->m_vx != FLT_MIN || p->m_vy != FLT_MIN || p->m_vz != FLT_MIN)
             RwSoundSetVelocity(ch->handleB, &p->m_vx);
-        if (p->m_voice != 0xFFFFFFFF && p->m_voice < ((CSoundFormatHolder *)p->m_sound)->FormatTime())
-            RwSoundSetPosition((void *)ch->handleB, p->m_voice);
+        if (p->m_startSample != 0xFFFFFFFF && p->m_startSample < ((CSoundFormatHolder *)p->m_sound)->FormatTime())
+            RwSoundSetPosition((void *)ch->handleB, p->m_startSample);
         if (p->m_pan != FLT_MIN)
             RwSoundSetPan(ch->handleB, p->m_pan);
     }
@@ -847,13 +847,13 @@ void __stdcall StartChannel(CPlayerChannel *channel, const CSoundParams *params,
         if (handleB)
             RwSoundSetVelocity(handleB, zero);
     }
-    if (params->m_voice != 0xFFFFFFFF) {
+    if (params->m_startSample != 0xFFFFFFFF) {
         CSoundFormat fmt = params->m_sound->m_data->m_format;
         unsigned int length =(unsigned int)((float)fmt.m_size * (8.0f / fmt.m_bits));
-        if (params->m_voice < length) {
-            RwSoundSetPosition((void *)ch->handleA, params->m_voice);
+        if (params->m_startSample < length) {
+            RwSoundSetPosition((void *)ch->handleA, params->m_startSample);
             if (ch->handleB)
-                RwSoundSetPosition((void *)ch->handleB, params->m_voice);
+                RwSoundSetPosition((void *)ch->handleB, params->m_startSample);
         }
     }
     RwDspSetPosition(ch->handleA, (const CVec3f *)params);
@@ -1503,7 +1503,7 @@ int CVoiceList::CountKind1()
     return n;
 }
 
-// The same as HexDigitValue 0x1CC230, for BuildLangDir, which must expand it.
+// The same as Base36DigitValue 0x1CC230, for BuildLangDir, which must expand it.
 static __forceinline bool HexDigitValueInline(char c, unsigned char *out)
 {
     if (c >= 'A' && c <= 'Z') {
@@ -1568,7 +1568,7 @@ void BuildLangDir(char *buf, unsigned char a, unsigned char b, const char *name,
 }
 
 // FUNCTION: 0x001cc230
-bool HexDigitValue(char c, unsigned char *out)
+bool Base36DigitValue(char c, unsigned char *out)
 {
     if (c >= 'A' && c <= 'Z') {
         *out = c - 'A' + 10;
@@ -1785,10 +1785,10 @@ void CVoice::SetParams(const CSoundParams *params)
             if (v->sound->handle)
                 RwSoundSetVec(v->sound->handle, 0, 1, &params->m_x);
         }
-        if (params->m_voice != 0xFFFFFFFF && params->m_voice < ((CSoundFormatHolder *)params->m_sound)->FormatTime()) {
-            v->sound->value = params->m_voice;
+        if (params->m_startSample != 0xFFFFFFFF && params->m_startSample < ((CSoundFormatHolder *)params->m_sound)->FormatTime()) {
+            v->sound->value = params->m_startSample;
             if (v->sound->handle)
-                RwSoundSetParam(v->sound->handle, 9, 1, *(const float *)&params->m_voice);
+                RwSoundSetParam(v->sound->handle, 9, 1, *(const float *)&params->m_startSample);
         }
         v->started = 0;
     } else if (v->flags & 0x80) {
@@ -2056,18 +2056,18 @@ void __stdcall StartVoice(CVoice *voice, const CSoundParams *params)
     v->sound->pos = params->m_pos;
     if (v->sound->handle)
         RwSoundSetVec(v->sound->handle, 0, 1, &params->m_x);
-    unsigned int start = params->m_voice;
+    unsigned int start = params->m_startSample;
     if (start != 0xFFFFFFFF) {
         CSoundFormat fmt = params->m_sound->m_data->m_format;
         unsigned int length = (unsigned int)((float)fmt.m_size * (8.0f / fmt.m_bits));
         if (start < length) {
             v->sound->value = start;
             if (v->sound->handle)
-                RwSoundSetParam(v->sound->handle, 9, 1, *(const float *)&params->m_voice);
+                RwSoundSetParam(v->sound->handle, 9, 1, *(const float *)&params->m_startSample);
         }
     }
-    if (params->m_fadeTime > 0.0f) {
-        v->fade = params->m_fadeTime;
+    if (params->m_startDelay > 0.0f) {
+        v->fade = params->m_startDelay;
         v->flags |= 3;
     } else {
         v->fade = 0.0f;
@@ -2297,10 +2297,10 @@ CgsSoundParams::CgsSoundParams() : CSoundParams(NoInit())
     m_pitch = -1.0f;
     m_frequency = -1.0f;
     m_pan = 1.175494351e-38f;
-    m_fadeTime = 0.0f;
+    m_startDelay = 0.0f;
     m_maxDistance = 50.0f;
     m_minDistance = 15.0f;
-    m_voice = -1;
+    m_startSample = -1;
     m_priority = 0;
     m_looped = false;
     m_ignoreVolumeOption = false;
@@ -2520,7 +2520,7 @@ CVoice *CSoundPlayer::Play(const CSoundParams *params)
 // Starts a looped/streamed voice on one of the player's channels (16 at +0x2304, free ones on the
 // byte stack at +0x2870). Of the sounds that don't repeat, silent ones and those with the distance flag further than
 // 50 units from the listener are dropped. The channel's levels are set to full on the first handle, silent on the second.
-CVoice *CSoundPlayer::PlayLooped(const CSoundParams *params)
+CVoice *CSoundPlayer::PlayOnStream(const CSoundParams *params)
 {
     CONV_STACK(params);
     CVoiceSlotPool *self = (CVoiceSlotPool *)this;

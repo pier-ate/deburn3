@@ -23,7 +23,7 @@ public:
     float        m_shown;               // +0x38 the time currently shown
     float        m_target;              // +0x3C the medal time that can still be reached
     unsigned short m_text[0x20];        // +0x40 the time as text
-    unsigned short m_lowerText[0x20];   // +0x80 the text of the upper bar: m_target or the best time
+    unsigned short m_upperText[0x20];   // +0x80 the text of the upper bar: m_target or the best time
     int          m_icons[3];            // +0xC0 textures of the medals: bronze, silver, gold
     bool         m_hasTarget;                  // +0xCC hasBar
     bool         m_inSeries;                  // +0xCD

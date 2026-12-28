@@ -43,7 +43,7 @@ extern const float krScrollListMenuExtentX;
 #include "frontend/felist.h"
 #include "frontend/feicons.h"
 #include "cg1/fenode.h"
-#include "frontend/scrollbar.h"           // CFeSprite::SetImage, g_iconRects, g_feArrowTexture
+#include "frontend/scrollbar.h"           // CFeSprite::SetImage, g_iconRects, g_feSharedIconTextures
 #include "frontend/fesprite.h"          // Draw2DImage
 #include "render/graphicsmgr.h"
 
@@ -169,7 +169,7 @@ bool CB3ScrollVSelectComponent::Setup(CFeListPos *list, CMenuItem *items)
     if (m_list->pos == 0)
         colour = g_feFade.m_highlight;
     SetupSetImage((CFeSprite *)m_upArrow, CVec2(m_arrowX, y), CVec2(krArrowPivotX, krArrowPivotY),
-                  CVec2(krArrowWidth, krArrowHeight), &colour, g_feArrowTexture[0],
+                  CVec2(krArrowWidth, krArrowHeight), &colour, g_feSharedIconTextures[0],
                   &g_iconRects[13].uv0, &g_iconRects[13].uv1, 0);
     CVec4 colour2;
     colour2 = g_feFade.colour;
@@ -179,7 +179,7 @@ bool CB3ScrollVSelectComponent::Setup(CFeListPos *list, CMenuItem *items)
         colour2 = g_feFade.m_highlight;
     // the down arrow, below the last row (0xE2F9C)
     SetupSetImage((CFeSprite *)m_downArrow,
-                  CVec2(m_arrowX, y2), CVec2(krArrowPivotX, krArrowPivotY), CVec2(krArrowWidth, krArrowHeight), &colour2, g_feArrowTexture[0],
+                  CVec2(m_arrowX, y2), CVec2(krArrowPivotX, krArrowPivotY), CVec2(krArrowWidth, krArrowHeight), &colour2, g_feSharedIconTextures[0],
                   &g_iconRects[14].uv0, &g_iconRects[14].uv1, 0);
     m_bar = g_feFade.m_texDict.Alloc(tex, layer);
     SlideBar(this, 0.0f);

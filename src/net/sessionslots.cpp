@@ -70,7 +70,7 @@ void HandleModeValue(CNetMsgHeader *msg, int unused, CNetSession *session)
 // Handler (cdecl: unused, msg, session) for the confirmation of our game mode message: tells the
 // mode object (slot 49) which player has it.
 // FUNCTION: 0x000fe3a0
-void HandleModeStamp(int unused, CNetMsgHeader *msg, CNetSession *session)
+void HandleModeValueDelivered(int unused, CNetMsgHeader *msg, CNetSession *session)
 {
     if (msg->ack != session->m_localPlayerId) {
         int i = 0;
@@ -197,7 +197,7 @@ static __forceinline void AbortLobbyRequest(CNetSession *session)
 // FUNCTION: 0x000fe5f0
 // The connection to the lobby server is lost (callback, cdecl: unused, session): cleans up and, for the host or in the
 // online menus, shows the screen that says so (MFS_DISCONNS). Always returns true.
-bool LeaveOnlineSession(int unused, CNetSession *session)
+bool ConnectionDropped(int unused, CNetSession *session)
 {
     CBuddyClient *buddy = (CBuddyClient *)session->m_buddies;
     if (session->m_isHost) {

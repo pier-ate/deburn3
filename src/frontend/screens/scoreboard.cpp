@@ -68,7 +68,7 @@ extern CFeTextRecord g_feBoardRecords[9][5]; // 0x0056C850
 extern CFeTextRecord g_feBoardRecordTemplate;       // 0x0056D850 the text record template
 struct CFeIconXform; struct CFeStyledCell; struct CFeTextCell;      // cell callback argument types (cg1/fenode.h)
 void DrawFeCellFitB(const CVec2 *pos, const CVec2 *limit, unsigned short *buf, const CFeIconXform *xf, CFeStyledCell *cell);                  // 0x1C3750
-void FeDrawCellText(CVec2 *out, int unused, CFeStyledCell *cell);                  // 0x1C4750
+void FeGetCellTextSize(CVec2 *out, int unused, CFeStyledCell *cell);                  // 0x1C4750
 // g_feBoardCells 0x00467760 (SFeStep[9][5], the board's cell callbacks): frontend/online/boardinput.h
 // The board's cell texts, 9 rows x 5 cells x 35 characters; row 0 is the header row (0x467AB4 is its score cell).
 extern UTF16 g_feBoardTexts[9][5][35];     // 0x00467A28
@@ -79,9 +79,9 @@ extern UTF16 g_feBoardTexts[9][5][35];     // 0x00467A28
 extern CFeTextRecord g_feBoardRecords[9][5]; // 0x0056C850
 extern CFeTextRecord g_feBoardRecordTemplate;       // 0x0056D850 the text record template
 void DrawFeCellFitB(const CVec2 *pos, const CVec2 *limit, unsigned short *buf, const CFeIconXform *xf, CFeStyledCell *cell);                  // 0x1C3750
-void FeDrawCellText(CVec2 *out, int unused, CFeStyledCell *cell);                  // 0x1C4750
+void FeGetCellTextSize(CVec2 *out, int unused, CFeStyledCell *cell);                  // 0x1C4750
 void DrawFeCellFitA(const CVec2 *pos, const CVec2 *limit, unsigned short *buf, const CFeIconXform *xf, CFeStyledCell *cell);                  // 0x1C3A80
-void FeDrawCellTextA(CVec2 *out, int unused, CFeStyledCell *cell);                 // 0x1C4850
+void FeGetCellTextSizeA(CVec2 *out, int unused, CFeStyledCell *cell);                 // 0x1C4850
 void __stdcall LayoutResultCells(CB3CrashResultsPage *screen);    // 0x759F0 (screen on the stack, ret 4)
 
 // The copy of a CFeTextRecord, inlined.
@@ -135,7 +135,7 @@ void CB3CrashResultsPage::AddRow(int arg)
         CVec2 pivot(0.0f, 0.5f);
         g_feBoardRecords[n][COL_NAME].m_pivot = pivot;
         g_feBoardCells[n][COL_NAME].draw = (PTableCellCb)DrawFeCellFitB;
-        g_feBoardCells[n][COL_NAME].measure = (PTableCellCb)FeDrawCellText;
+        g_feBoardCells[n][COL_NAME].measure = (PTableCellCb)FeGetCellTextSize;
         g_feBoardCells[n][COL_NAME].record = &g_feBoardRecords[n][COL_NAME];
     }
     int count = g_feBoardGrid.numRows;
@@ -163,7 +163,7 @@ void CB3CrashResultsPage::AddRow(int arg)
             CVec2 pivot(1.0f, 0.5f);
             g_feBoardRecords[n][COL_SCORE].m_pivot = pivot;
             g_feBoardCells[n][COL_SCORE].draw = (PTableCellCb)DrawFeCellFitA;
-            g_feBoardCells[n][COL_SCORE].measure = (PTableCellCb)FeDrawCellTextA;
+            g_feBoardCells[n][COL_SCORE].measure = (PTableCellCb)FeGetCellTextSizeA;
             g_feBoardCells[n][COL_SCORE].record = &g_feBoardRecords[n][COL_SCORE];
         } else {
             g_feBoardCells[n][COL_SCORE].draw = 0;
@@ -238,7 +238,7 @@ void __stdcall LayoutResultCells(CB3CrashResultsPage *screen)
     InitBoardLayout();
     CB3StageLogic *mode = g_game.current->mode;
     if (mode->IsTurnBased() && !mode->IsCrashBattle() && !g_onlineStage) {
-        g_feBoardGrid.numRows = g_turnBasedChallenge.m_numRaces + 1;    // the number of players
+        g_feBoardGrid.numRows = g_turnBasedChallenge.m_numPlayers + 1;    // the number of players
     } else {
         int n = 0;
         for (int i = 0; i < g_netSession.m_numPlayers; i++)
@@ -284,7 +284,7 @@ void __stdcall LayoutResultCells(CB3CrashResultsPage *screen)
         g_feBoardRecords[0][COL_SCORE].m_colour = g_feFade.m_selected;
         g_feBoardRecords[0][COL_SCORE].m_pivot = CVec2(1.0f, 0.5f);
         g_feBoardCells[0][COL_SCORE].draw = (PTableCellCb)DrawFeCellFitB;
-        g_feBoardCells[0][COL_SCORE].measure = (PTableCellCb)FeDrawCellText;
+        g_feBoardCells[0][COL_SCORE].measure = (PTableCellCb)FeGetCellTextSize;
         g_feBoardCells[0][COL_SCORE].record = &g_feBoardRecords[0][COL_SCORE];
     }
     if (0) {

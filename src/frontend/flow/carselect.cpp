@@ -207,5 +207,5 @@ void CB3CarSelectState::ShowCar(CgsID car, int colour)
         break;
     }
     bool flag = !(g_eventRequest.m_mode == 3 && g_eventRequest.m_rules[2] == 1);
-    OpenCarShow(&CarShow(), g_eventRequest.m_carClasses[g_eventRequest.m_slot], owner, IsTeamEvent(), flag, true, car, colour);
+    OpenCarShow(&CarShow(), g_eventRequest.m_carClasses[g_eventRequest.m_slot], owner, IsCrashEventRequested(), flag, true, car, colour);
 }

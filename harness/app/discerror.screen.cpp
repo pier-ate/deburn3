@@ -29,8 +29,8 @@ void WINAPI D3DDevice_Clear(DWORD count, CONST D3DRECT *rects, DWORD flags, D3DC
 }
 PIN_FUNC(D3DDevice_Clear);
 
-// 0x3D9E0 CGraphicsManager::RenderWater: this=ESI, pass=EDI (both arrive directly).
-void CGraphicsManager::RenderWater(int pass)
+// 0x3D9E0 CGraphicsManager::StartView: this=ESI, pass=EDI (both arrive directly).
+void CGraphicsManager::StartView(int pass)
 {
     g_dsOp();
     if (pass == 0) {

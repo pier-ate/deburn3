@@ -179,7 +179,7 @@ static __forceinline bool ClearAheadSeen(CRoadTrack *t, unsigned short from, uns
     return clear;
 }
 
-// CRoadTrack::ClearAhead (0x173C60) expanded in place, as the game does in AILanePoint, AILaneLength and
+// CRoadTrack::ClearAhead (0x173C60) expanded in place, as the game does in AILanePoint, AILaneTotalWidth and
 // UpdateCurrentSegment's lane hop: false when one of the `count` nodes from `from` on is of kind 5 (blocked).
 static __forceinline bool ClearAheadInline(CRoadTrack *t, unsigned short from, unsigned short count)
 {
@@ -533,7 +533,7 @@ bool AILaneRight2(CAILaneView *v, unsigned short i, CVec4 *out);
 
 // FUNCTION: 0x001748d0
 // The width of the lane at node `i`: the distance between its two edge points, height ignored.
-float CAILaneView::SegLength(unsigned short i)
+float CAILaneView::GetWidth(unsigned short i)
 {
     const CAILaneLink *l = m_track->m_points + i;
     const CVec4 *pts = (const CVec4 *)g_trackDataTables[4];
@@ -554,7 +554,7 @@ void CAIPlanner::PointAlong(unsigned short node, float dist, CVec4 *out)
     CVec4 d;
     d.v = _mm_sub_ps(pts[l->m_b].v, a.v);
     d.Normalise();
-    float s = (*(CAILaneView *MATCH_VOLATILE *)&m_seg)->SegLength(node) * dist;   // MATCH_VOLATILE: the only form found (ONLY-MATCHING)
+    float s = (*(CAILaneView *MATCH_VOLATILE *)&m_seg)->GetWidth(node) * dist;   // MATCH_VOLATILE: the only form found (ONLY-MATCHING)
     CVec4 t;
     t.v = _mm_mul_ps(d.v, _mm_load1_ps(&s));
     out->v = _mm_add_ps(t.v, a.v);
@@ -1106,10 +1106,10 @@ void __stdcall AILanePoint(CAISegHolder *lane, unsigned short seg, int side, CVe
 #pragma inline_depth(0)             // the game calls CVec4::Normalise (0x11640) out of line here
 // FUNCTION: 0x001754b0
 // How far across the whole drivable road `pos` is at a node: 0 at its edge on side 1, 1 at the opposite edge (all lanes that are
-// not blocked; AILaneLength is their width). `lane` is the road segment, `seg` the node.
+// not blocked; AILaneTotalWidth is their width). `lane` is the road segment, `seg` the node.
 float __stdcall AILaneOffset(CRoadSeg *lane, unsigned short seg, const CVec4 *pos)
 {
-    float len = AILaneLength(seg, lane, seg);
+    float len = AILaneTotalWidth(seg, lane, seg);
     CVec4 dir;
     lane->GetRoadDirection(seg, &dir);
     // Vec4Cross(dir, g_vecUp), written out: inline_depth(0) would also out-line the header inline
@@ -1534,7 +1534,7 @@ static __forceinline void LaneAfter(CVec4 *at, CAILaneView *v, unsigned short no
 
 // The point `t` of the way across the lane at `node`; where the lane has no width, its edge point.
 // As CAIPlanner::PointAlong (0x1781C0) plus that case. Must be defined under inline_depth(0): the game calls
-// CVec4::Normalise (0x11640) and SegLength out of line here.
+// CVec4::Normalise (0x11640) and GetWidth out of line here.
 #pragma inline_depth(0)
 static __forceinline void LanePointAt(CAILaneView *v, unsigned short node, CVec4 *out, float t)
 {
@@ -1545,7 +1545,7 @@ static __forceinline void LanePointAt(CAILaneView *v, unsigned short node, CVec4
         CVec4 d;
         d.v = _mm_sub_ps(((const CVec4 *)g_trackDataTables[4])[l->m_b].v, a.v);
         d.Normalise();
-        float s = v->SegLength(node) * t;
+        float s = v->GetWidth(node) * t;
         CVec4 m;
         m.v = _mm_mul_ps(d.v, _mm_load1_ps(&s));
         out->v = _mm_add_ps(m.v, a.v);
@@ -1565,11 +1565,11 @@ void __stdcall AILaneLerp(int unk, CAILaneView *v, unsigned short node, CVec4 *o
     LaneAfter(out, v, node, unk, out);
 }
 
-// The game calls CVec4::Normalise (0x11640) and SegLength out of line in Distance but expands CVec4::Dot: only these
+// The game calls CVec4::Normalise (0x11640) and GetWidth out of line in Distance but expands CVec4::Dot: only these
 // wrappers may stand under inline_depth(0).
 #pragma inline_depth(0)
 static __forceinline void DistNormalise(CVec4 &d) { d.Normalise(); }
-static __forceinline float DistSegLength(CAILaneView *v, unsigned short node) { return v->SegLength(node); }
+static __forceinline float DistLaneWidth(CAILaneView *v, unsigned short node) { return v->GetWidth(node); }
 #pragma inline_depth()
 
 // FUNCTION: 0x00175930
@@ -1590,7 +1590,7 @@ extern inline __declspec(noinline) float CRoadSeg::Distance(unsigned short node,
         rel.v = _mm_sub_ps(pos->v, p0.v);
         float dot = rel.Dot(d);
         r = dot - f;
-        r = r / (DistSegLength(v, node) - f * 2.0f);
+        r = r / (DistLaneWidth(v, node) - f * 2.0f);
     } else
         r = 0.5f;
     return r;

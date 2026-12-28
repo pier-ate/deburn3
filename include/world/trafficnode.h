@@ -83,6 +83,6 @@ float TrafficCarGap(const CTrafficCar *self, const CTrafficCar *other);
 float TrafficCarJitter(const CTrafficCar *car);
 
 // 0x001A0B70 (car=ESI, caller-pop): the change of speed that keeps the car's gaps to those on its lane and the lanes beside it.
-float TrafficCarLaneOffset(CTrafficCar *car);
+float CalcFormationSpeedChange(CTrafficCar *car);
 
 #endif

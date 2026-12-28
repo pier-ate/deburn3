@@ -86,7 +86,7 @@ void CB3MyBurnoutProfileCreateNewState::OnMessage(int msg, int a, int b, int c)
             FeProfileNameEntered(screen);
             return;
         case 0x1A:
-            FeProfileNameConfirm(screen);
+            FeProfileNameCancel(screen);
             return;
         case 0x19:
             return;

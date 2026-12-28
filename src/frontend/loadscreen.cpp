@@ -667,7 +667,7 @@ skipTitle:
 // FUNCTION: 0x00061570
 // The name of the racer with the smallest race time among those whose race is over because a player crossed the line;
 // racer 0's when there is none.
-void *FindLoadScreenRacerInfo()
+void *FindWinnerName()
 {
     CRacer *found = g_raceState.racers[0];
     float best = 3.4028235e+38f;
@@ -781,7 +781,7 @@ void FillOnlineRoadRageResults(CFrontEndRequest *block)
         if (flagB)
             FormatCaption(g_raceState.racerPool[0].progress.name, block->m_heading, block->m_headingText);
         else
-            FormatCaption((const UTF16 *) FindLoadScreenRacerInfo(), block->m_heading, block->m_headingText);
+            FormatCaption((const UTF16 *) FindWinnerName(), block->m_heading, block->m_headingText);
         block->m_heading = block->m_headingText;
     }
 }
@@ -1047,11 +1047,11 @@ void ResetAwardState(CFrontEndRequest *request)
 }
 
 // FUNCTION: 0x00061cf0
-// Takes the player's score into the request. After a crash event (`fromRace`): the damage, the cash bonuses and the factor of
+// Takes the player's score into the request. After a crash event (`isCrashEvent`): the damage, the cash bonuses and the factor of
 // the multipliers picked up. After a race: adds the points and takedowns to the totals of the rounds so far.
-void UpdateResultTotals(bool fromRace, CFrontEndRequest *block)
+void UpdateResultTotals(bool isCrashEvent, CFrontEndRequest *block)
 {
-    if (fromRace) {
+    if (isCrashEvent) {
         unsigned char flags = g_raceState.racerPool[0].progress.finalScore.crashPickups;
         int kind;
         if (1 & flags) {
@@ -1126,8 +1126,8 @@ void __stdcall ApplyPendingProfile(CFrontEndRequest *req, int delta, int a, int 
 
 // The rules objects of the crash events with teams and with two players (the names of game/eventrecords.cpp).
 #define g_teamCrashLogic IN_OBJECT(g_game, 0x2db54, CB3StageLogic *)  // 0x004D4CF4 (g_game+0x2DB54)
-#define g_modeNoGoalsB IN_OBJECT(g_game, 0x2dbac, CB3StageLogic *)  // 0x004D4D4C (g_game+0x2DBAC)
-#define g_crashRules2P IN_OBJECT(g_game, 0x2dc04, CB3StageLogic *)  // 0x004D4DA4
+#define g_crashParty1PLogic IN_OBJECT(g_game, 0x2dbac, CB3StageLogic *)  // 0x004D4D4C (g_game+0x2DBAC)
+#define g_crashParty2PLogic IN_OBJECT(g_game, 0x2dc04, CB3StageLogic *)  // 0x004D4DA4
 #define g_crashBattleLogic IN_OBJECT(g_game, 0x2dc5c, CB3StageLogic *)  // 0x004D4DFC (g_game+0x2DC5C)
 
 static inline bool IsTeamModeSession_61E40()
@@ -1135,7 +1135,7 @@ static inline bool IsTeamModeSession_61E40()
     if (!g_game.current)
         return false;
     CB3StageLogic *m = g_game.current->mode;
-    if (m == &g_teamCrashLogic || m == &g_crashRules2P || m == (CB3StageLogic *)g_modeA)
+    if (m == &g_teamCrashLogic || m == &g_crashParty2PLogic || m == (CB3StageLogic *)g_modeA)
         return true;
     return false;
 }
@@ -1285,7 +1285,7 @@ void __stdcall OnRaceFinished(const void *request)
     SProfileRecord *prof = g_profile;
     CStageBase *link = g_game.current;
     CB3StageLogic *m2 = link->mode;
-    bool counted = !(link == &g_special || m2 == &g_teamCrashLogic || m2 == &g_modeNoGoalsB
+    bool counted = !(link == &g_special || m2 == &g_teamCrashLogic || m2 == &g_crashParty1PLogic
                      || m2 == &g_crashBattleLogic);
     req->m_countsForProfile = counted;
     if (counted) {

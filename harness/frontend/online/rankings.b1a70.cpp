@@ -44,7 +44,7 @@ SEventRecords *__stdcall EventRecords(SRecords *records, CgsID event)
 // 0xED280 / 0xED6A0 and 0x1C3750 / 0x1C4750: callbacks stored by address only.
 void DrawFeIconBox(const CVec2 *pos, const CVec2 *size, int a, int b, CFeIconBox *box) { g_b1aSink[5] = (int)pos + (int)size + a + b; }
 CVec2 SizeFeIconBox(void *text, CFeIconBox *box) { g_b1aSink[6] = (int)text; return CVec2(0.0f, 0.0f); }
-// (DrawFeCellFitB and FeDrawCellText already have stand-ins in the other harness files of this TU.)
+// (DrawFeCellFitB and FeGetCellTextSize already have stand-ins in the other harness files of this TU.)
 // 0x158AA0 GetCarId: index=ECX, returns EDX:EAX.
 CgsID GetCarId(int index) { g_b1aSink[9] <<= index; g_b1aClob(); return g_b1aCar; }   // shift count: ECX
 // 0x1BD370 CLobbyClient::GetRankField: this=EDI, entry=ESI, column/buffer/size on the stack, ret 0xC.

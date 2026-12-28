@@ -61,6 +61,6 @@ bool __stdcall LoadWaterTextures(CTexture **out);
 
 // The render states after and for the blur at speed.
 void SetPlainTexturedPassStates();                   // 0x41270 after it: depth and culling on again, no textures
-void SetWaterBlurPassStates();                       // 0x40F90 for it (nothing to do with water)
+void SetSpeedBlurPassStates();                       // 0x40F90 for it (nothing to do with water)
 
 #endif

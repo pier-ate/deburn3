@@ -877,7 +877,7 @@ void ResetEffectStates();               // 0x000389E0 (trailend.cpp)
 // FVF xyz|diffuse|tex1, no pixel shader.
 void __fastcall BeginTrailParticles(int view, int, bool sparksOn);
 
-#define g_hudHidden IN_OBJECT(g_world, 0x12d0ca, bool *)  // 0x0073BACA (the first racer's byte; stride 0x27E0)
+#define g_player1Crashing IN_OBJECT(g_world, 0x12d0ca, bool *)  // 0x0073BACA (the first racer's byte; stride 0x27E0)
 struct CCarEntity;
 #define g_playerCar IN_OBJECT(g_world, 0x12dc10, CCarEntity **)  // 0x0073C610 (the first racer's car; stride 0x27E0)
 extern const float g_k3A69C4;  // 0x003A69C4
@@ -897,7 +897,7 @@ void __stdcall CoronaFxDraw(CB3EffectsManager *fx, int view)
     CB3EffectsManager *f = fx;          // must stay: without the copy other functions change in the whole-program link
     if (!g_graphicsManager.m_coronaPassOn)
         return;
-    bool sparksOn = (&g_hudHidden)[view * 0x27E0];
+    bool sparksOn = (&g_player1Crashing)[view * 0x27E0];
     bool flag10 = true;
     if (!(*(unsigned __int64 *)(g_flowFlagsC20 + view * 0xC50) & 0x10))
         flag10 = false;

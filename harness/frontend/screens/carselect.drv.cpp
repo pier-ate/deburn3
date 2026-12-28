@@ -151,8 +151,8 @@ void CCarouselView::NextColour() { ALIGN_NEED(); g_ssSink[29] <<= (int)this; g_s
 // esc366 tried: CONV_STACK(id/onlyEnabled) + both id halves read: SAME (stack +4,+8,+c; ours has onlyEnabled in
 // EAX), but 0x717B0 435 -> 440, 0x71AF0 46 -> 44 (total +3): reverted
 // esc527: the real body is in carselect.feidx.cpp (esc510).
-// 0xC0060 SetSlotFlag: this=EAX, v on the stack, ret 4.
-void CB3CarViewComponent::SetSlotFlag(int v) { CONV_STACK(v); g_ssSink[10] = (int)this; g_ssClob(); g_ssSink[11] = v; }
+// 0xC0060 SetCarColour: this=EAX, v on the stack, ret 4.
+void CB3CarViewComponent::SetCarColour(int v) { CONV_STACK(v); g_ssSink[10] = (int)this; g_ssClob(); g_ssSink[11] = v; }
 // 0xC0020 SetSelection: this=EAX, three stack args, ret 0xC.
 void CB3CarViewComponent::SetSelection(CgsID id, int c) { CONV_STACK(id); CONV_STACK(c); ALIGN_NEED(); g_ssSink[15] = (int)this; g_ssClob(); g_ssSink[0] = (int)id + c; }
 // 0x141400 (this=EAX), 0x142450 (this=ESI).

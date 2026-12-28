@@ -35,7 +35,7 @@ static __forceinline bool LobbyResultIs(int code, int expected)
 {
     g_netSession.m_lobby.m_failed = false;
     g_netSession.m_lobby.m_busy = false;
-    g_netSession.m_lobby.m_aborted = true;
+    g_netSession.m_lobby.m_requestDone = true;
     return code == expected;
 }
 
@@ -52,7 +52,7 @@ void CB3ServerDisconnectState::OnMessage(int msg, int a, int b, int c)
             g_menuFlow.SetState(kMenuStateAwardPresentation, 0);
             break;
         case 1: {
-            int code = g_netSession.m_lobby.m_resultCount;
+            int code = g_netSession.m_lobby.m_lastError;
             if (LobbyResultIs(code, -0x38)) {
                 g_netSession.Release();
                 g_menuFlow.SetState(kMenuStateOnlineLoginToLobby, 0);
@@ -77,7 +77,7 @@ void CB3ServerDisconnectState::OnMessage(int msg, int a, int b, int c)
         g_menuFlow.m_onlineLoginToLobby.m_returnToLobby = false;
         int prompt, text;
         if (hasCode) {
-            int code = g_netSession.m_lobby.m_resultCount;
+            int code = g_netSession.m_lobby.m_lastError;
             if (LobbyResultIs(code, -2)) {
                 prompt = 2;
                 text = 0x10;

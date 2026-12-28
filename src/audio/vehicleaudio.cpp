@@ -344,7 +344,7 @@ void __stdcall StartBoostSound(CVehicleAudio *va, CRacer *racer)
     params.m_y = r->Position().y;
     params.m_z = r->Position().z;
     if (r->progress.kind == RACERKIND_PLAYER) {
-        if (g_noFrontEndReturn == 1)
+        if (g_replayPlaying == 1)
             return;
         va->m_boostFade = 0.0f;
         params.m_priority = 1;
@@ -419,16 +419,16 @@ void __stdcall PlayBoostIn(CRacer *racer, CVehicleAudio *va)
             params.m_sound = g_soundMgr.m_banks.FindSound(&id, 0);
             if (params.m_sound) {
                 params.m_volume = sml;
-                g_soundMgr.m_player.PlayLooped(&params);
-                g_soundMgr.m_player.PlayLooped(&params);
+                g_soundMgr.m_player.PlayOnStream(&params);
+                g_soundMgr.m_player.PlayOnStream(&params);
             }
         }
         if (mid != 0.0f) {
             params.m_sound = va->m_boostInSound;
             if (params.m_sound) {
                 params.m_volume = mid;
-                g_soundMgr.m_player.PlayLooped(&params);
-                g_soundMgr.m_player.PlayLooped(&params);
+                g_soundMgr.m_player.PlayOnStream(&params);
+                g_soundMgr.m_player.PlayOnStream(&params);
             }
         }
         if (big != 0.0f) {
@@ -436,8 +436,8 @@ void __stdcall PlayBoostIn(CRacer *racer, CVehicleAudio *va)
             params.m_sound = g_soundMgr.m_banks.FindSound(&id, 0);
             if (params.m_sound) {
                 params.m_volume = big;
-                g_soundMgr.m_player.PlayLooped(&params);
-                g_soundMgr.m_player.PlayLooped(&params);
+                g_soundMgr.m_player.PlayOnStream(&params);
+                g_soundMgr.m_player.PlayOnStream(&params);
             }
         }
         va->m_boostInGain = 0.0f;
@@ -703,7 +703,7 @@ void CVehicleAudioSet::Init()
         ((CVehicleAudio *)a)->ResetState();
         if (g_aiCarSoundMonitorId == -1)
             g_aiCarSoundMonitorId = 0;
-        CVoice **v = (CVoice **)a->m_idleVoices;
+        CVoice **v = (CVoice **)a->m_bassVoices;
         a->m_bank = 0;
         v[0] = 0;
         v[1] = 0;
@@ -1001,7 +1001,7 @@ bool CEngineLayers::Load()
 void CEngineLayers::Update(const CRacer *racer)
 {
     const CRacer *r = racer;
-    bool noKind = r->progress.kind == 0;
+    bool isLocalPlayer = r->progress.kind == 0;
     CCarEntity *car = g_slotCars[r->progress.slot].car;
     // The front and the last wheel of each side.
     const void *wheels[2][2] = { { &car->m_wheels[1], &car->m_wheels[car->m_numWheels - 1] },
@@ -1011,8 +1011,8 @@ void CEngineLayers::Update(const CRacer *racer)
     CVec4 left = r->Right() * g_layerScaleB;
     pos[0] = Vec4Add(Vec4Add(r->Position(), right), r->At() * g_layerScaleA);
     pos[1] = Vec4Add(Vec4Sub(r->Position(), left), r->At() * g_layerScaleA);
-    UpdateLayerGroup(wheels[0], this, car->m_speed, &m_voices[0], &pos[0], 1, m_slip, r->progress.crashing, noKind, car->m_gearbox.m_gear == -1);
-    UpdateLayerGroup(wheels[1], this, car->m_speed, &m_voices[3], &pos[1], 0, &m_slip[2], r->progress.crashing, noKind, car->m_gearbox.m_gear == -1);
+    UpdateLayerGroup(wheels[0], this, car->m_speed, &m_voices[0], &pos[0], 1, m_slip, r->progress.crashing, isLocalPlayer, car->m_gearbox.m_gear == -1);
+    UpdateLayerGroup(wheels[1], this, car->m_speed, &m_voices[3], &pos[1], 0, &m_slip[2], r->progress.crashing, isLocalPlayer, car->m_gearbox.m_gear == -1);
 }
 
 // A point of the one-segment piecewise-linear curves that SideVolume and SidePitch look up at `level`.
@@ -1107,15 +1107,15 @@ static __forceinline int LayerRandStep(SLayerRand *r)
 // FUNCTION: 0x0013de10
 // The skid sounds of the wheels of one side: the wheels' smoothed slip (only on hard ground, half as much on some
 // surfaces) makes a level, three layers turn it into volume and pitch curves and start, retune or stop their voice.
-// human = the racer is crashing (quieter by g_humanLayerScale), noKind = a local player, grounded = in reverse gear.
+// crashing = the racer is crashing (quieter by g_humanLayerScale), reversing = in reverse gear.
 // Most of the odd forms here (small helpers, results in locals of their own, calls repeated in each arm) are needed for
 // the bytes.
 void __stdcall UpdateLayerGroup(const void *const *wheels, CEngineLayers *layers, float speed, CSfxVoice **voices,
-                                const CVec4 *pos, unsigned char side, float *state, bool human,
-                                bool noKind, bool grounded)
+                                const CVec4 *pos, unsigned char side, float *state, bool crashing,
+                                bool isLocalPlayer, bool reversing)
 {
     float level = 0.0f;
-    float sign = grounded ? 0.0f - speed : speed;
+    float sign = reversing ? 0.0f - speed : speed;
     for (int w = 0; w < 2; w++) {
         const CWheelRec *wh = (const CWheelRec *)wheels[w];
         float v;
@@ -1156,7 +1156,7 @@ void __stdcall UpdateLayerGroup(const void *const *wheels, CEngineLayers *layers
         const SLayerSide *back = &cfg->side[1];
         const SLayerSide *fwd = back - 1;
         CSoundParams params;
-        if (noKind)
+        if (isLocalPlayer)
             params.m_priority = 5;
         else
             params.m_priority = 7;
@@ -1186,7 +1186,7 @@ void __stdcall UpdateLayerGroup(const void *const *wheels, CEngineLayers *layers
             pitch = f + rate;
         }
         float freq = (side ? g_layerPitchBase[0] : g_layerPitchBase[1]) + pitch;
-        if (human)
+        if (crashing)
             vol = g_humanLayerScale * vol;
         params.m_frequency = freq;
         params.m_volume = vol;
@@ -1208,7 +1208,7 @@ void __stdcall UpdateLayerGroup(const void *const *wheels, CEngineLayers *layers
                 LayerRandStep((SLayerRand *)&layers->m_randA);
                 params.m_looped = true;
                 CSoundFormat fmt = params.m_sound->m_data->m_format;
-                params.m_voice = (unsigned int)layers->m_randA % (unsigned int)((8.0f / fmt.m_bits) * (float)fmt.m_size);
+                params.m_startSample = (unsigned int)layers->m_randA % (unsigned int)((8.0f / fmt.m_bits) * (float)fmt.m_size);
                 StartVoice((CVoice *)voices[i], &params);
             } else {
                 ((CVoice *)voices[i])->SetParams(&params);

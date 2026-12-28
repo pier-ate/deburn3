@@ -47,7 +47,7 @@ Counts: 13 MATCH of ~32 attempted (of ~400 assigned).
 - SSE min/max helpers are inline asm with spilled operand addresses (see include/vehicle/collisionhull.h Vec4Min/Max); init locals with `.v =` and declare the later-needed local first to control stack slots.
 
 ## Merge items
-- include/race/playerflow.h (owned): CPlayerFlow gained m_states, m_context, m_timer (CFlowTimer), m_ab8/m_ac4, m_c18/m_c19/m_c28/m_c40/m_c44/m_c46, CCamKey, CFlowCameraTrack (runtime part of m_camera, accessed by cast), virtual Shutdown. CFlowCamera keeps its old 16-byte layout for replaycamerastate.cpp.
+- include/race/playerflow.h (owned): CPlayerFlow gained m_states, m_context, m_timer (CFlowTimer), m_ab8/m_ac4, m_c18/m_c19/m_c28/m_c40/m_c44/m_c46, CCamKey, CFlowCameraTrack (runtime part of m_camera, accessed by cast), virtual Shutdown. CFlowCamera keeps its old 16-byte layout for introcamerastate.cpp.
 - 0x00156F20 DrawMeshNormals is declared `__stdcall` in vehicle/debugdisplay (callee pops 0x14); meshdebug.cpp declares it cdecl.
 - CRaceProgress +0x350 (laps done) is accessed by cast; add a field in include/game/racers.h.
 - New headers: include/vehicle/entitytable.h, include/vehicle/collisionhull.h. g_entitySlots == g_racerSlots/g_slotCars (0x64B380).

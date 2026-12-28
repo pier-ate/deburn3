@@ -256,7 +256,7 @@ void StartLoad()
 
 // It stops nothing: it starts the check that the game makes at its start (CB3MCMasterBootCheckState).
 // FUNCTION: 0x00018810
-void StopSaveFlow()
+void StartBootCheck()
 {
     ChangeState(&g_memCardMaster, kStateMasterBootCheck, 0);
 }
@@ -297,7 +297,7 @@ void ResetSaveFlows()
 }
 
 // FUNCTION: 0x00018ac0
-void CheckSaveFlow()
+void StartFormat()
 {
     ChangeState(&g_memCardSlave, kStateSlaveFormatting, 0);
 }

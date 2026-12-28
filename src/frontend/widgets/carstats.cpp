@@ -271,7 +271,7 @@ void CB3CarViewComponent::SetSelection(CgsID id, int c)
 
 // FUNCTION: 0x000c0060
 // Gives the shown car colour `v`.
-void CB3CarViewComponent::SetSlotFlag(int v)
+void CB3CarViewComponent::SetCarColour(int v)
 {
     if (m_slotB > -1)
         g_feShowCars[m_slotB].colour = v;
@@ -446,7 +446,7 @@ void CB3CarViewComponent::UpdateLoadState()
         if (m_cameraDistance > 8.0f && 12.0f > m_cameraDistance)
             m_cameraDistance = 8.0f;
         if (!m_unlockCamera)
-            SetSlotFlag(g_carousel.SlotIndex(g_carousel.m_selected));
+            SetCarColour(g_carousel.SlotIndex(g_carousel.m_selected));
         m_loadStep = 0;
     }
     }

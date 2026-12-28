@@ -37,7 +37,7 @@ static char g_modeObj[0x20];
 static char g_sessionStorage[0x200];
 
 // 0x2B4C0 (float key, int id on the stack, ret 8) and 0x61FC0 (request on the stack, ret 4).
-int __stdcall PlaceByScoreF(float key, int id)
+int __stdcall PlaceByFinishTime(float key, int id)
 {
     CONV_STACK(key);
     CONV_STACK(id);

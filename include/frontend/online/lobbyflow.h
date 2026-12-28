@@ -14,12 +14,12 @@
 struct CLobbyFlowState
 {
     char m_pad00[0x18];
-    char m_done;                        // +0x18 the open screen: 0 car choice, 1 lobby, 2 game options, 3 message, 4 / 5 a player's card or statistics
+    char m_openScreen;                        // +0x18 the open screen: 0 car choice, 1 lobby, 2 game options, 3 message, 4 / 5 a player's card or statistics
     void ApplyResult(int result);       // 0x6DD70 (this EDX, result EAX)
-    void JoinResult(int result);        // 0x6E060 (result EAX, this on the stack, ret 4)
-    void RejoinResult(int result);      // also 0x6E060: does the same as JoinResult, but must stay a function of its own (OnMessage 0x6D4C0)
+    void PlayerCardResult(int result);        // 0x6E060 (result EAX, this on the stack, ret 4)
+    void PlayerCardResult2(int result);      // also 0x6E060: does the same as PlayerCardResult, but must stay a function of its own (OnMessage 0x6D4C0)
     void ShowLobbyCar();                // 0x6DE50 (this on the stack, ret 4): shows the lobby car pick for the game's class
-    void ApplyHostResult(int result);   // 0x6D9C0 (this ESI, result EAX)
+    void ApplyCarResult(int result);   // 0x6D9C0 (this ESI, result EAX)
     void HandleResult(int result);      // 0x6DAC0 (this EAX, result ECX): acts on a lobby screen result code (0..0x2C)
 };
 

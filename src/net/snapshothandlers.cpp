@@ -1,5 +1,5 @@
 // Message handlers of the online session. Each is called with the message and the session and first finds the other player by
-// id: the sender of a message that came (seq), or the one who confirmed ours (ack; HandleMark and HandleStamp).
+// id: the sender of a message that came (seq), or the one who confirmed ours (ack; HandleSnapHeaderDelivered and HandleSnapBlockDelivered).
 #include "core/inobject.h"
 #include "net/netsession_min.h"
 #include "core/conv.h"
@@ -67,7 +67,7 @@ void HandleSnapBlock(CNetMsgData *msg, int unused, CNetSession *session)
 
 // A player confirmed the header of our snapshot: its pieces can follow.
 // FUNCTION: 0x000fe1e0
-void HandleMark(int unused, CNetMsgHeader *msg, CNetSession *session)
+void HandleSnapHeaderDelivered(int unused, CNetMsgHeader *msg, CNetSession *session)
 {
     if (msg->ack != session->m_localPlayerId) {
         int i = 0;
@@ -89,7 +89,7 @@ void HandleMark(int unused, CNetMsgHeader *msg, CNetSession *session)
 // FUNCTION: 0x000fe230
 // A player confirmed a piece of our snapshot: remembers the newest stamp confirmed (16-bit clock, 0xFFFF = none yet), for
 // which SendSnapshotStep (0x1024C0) waits.
-void HandleStamp(int unused, CNetMsgHeader *msg, CNetSession *session)
+void HandleSnapBlockDelivered(int unused, CNetMsgHeader *msg, CNetSession *session)
 {
     if (msg->ack != session->m_localPlayerId) {
         int i = 0;

@@ -37,8 +37,8 @@ class CB3CreateAccount2MenuPage : public CScreen
 public:
     void Update();                       // 0x8F580
     void Release();                       // 0x90A80: frees the download's buffers
-    void ClampMonth();                  // 0x90B80 (this ECX)
-    void ClampDay();                    // 0x90AD0 (this EAX)
+    void WrapMonth();                  // 0x90B80 (this ECX)
+    void WrapDay();                    // 0x90AD0 (this EAX)
     bool IsEmailValid();                // 0x90F20 (this EAX)
     void CheckEmail();                  // 0x90F00 (this EAX): enables SUBMIT when the e-mail address is acceptable
     void FinishEmail();                 // 0x90EB0 (this EAX)
@@ -75,7 +75,7 @@ public:
     void Release();                       // 0x20CD0 (the shared empty function)
     bool IsFormValid();                 // 0x8EF30 (this EBX)
     void CheckForm();                   // 0x8EF10 (this EAX): enables CONTINUE when the form is acceptable
-    void FinishForm();                  // 0x8EEC0 (this EAX)
+    void OnKeyboardCancel();                  // 0x8EEC0 (this EAX)
     void OnKeyboardDone();                  // 0x8E8D0 (this EAX)
 
     char        m_confirm[0x20];        // +0x04 the confirmation of the password

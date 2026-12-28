@@ -553,7 +553,7 @@ race_drive = """
 wait racestep>=120
 hold rt 0                           # the accelerator from race step 120 (as agent 32's r120:rt)
 wait racestep>=1800
-wait hud                            # not inside a crash / Impact Time camera (g_hudHidden)
+wait hud                            # not inside a crash / Impact Time camera (g_player1Crashing)
 frames 90
 mark race_hud
 shot race_hud 3 2

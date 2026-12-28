@@ -373,7 +373,7 @@ void __stdcall WalkMesh(int meshArg, void *posArg, void *fnArg, void *ctxArg)
             if (mesh->m_quant)
                 WalkQuantMeshSphere(sphere, (const SQuantMesh *)(mesh->m_leaves + ((unsigned short)leafNo << 4)), cb, ctxArg);
             else
-                WalkMeshBox((const SFloatMesh *)(mesh->m_leaves + ((unsigned short)leafNo << 4)), (const CAabb *)sphere, cb, ctxArg);
+                WalkMeshSphere((const SFloatMesh *)(mesh->m_leaves + ((unsigned short)leafNo << 4)), (const CAabb *)sphere, cb, ctxArg);
             leafNo++;
             count--;
         } while (count != 0);
@@ -856,7 +856,7 @@ extern inline __declspec(noinline) CVec4 TriangleNormal(const CVec4 *a, const CV
 }
 #pragma inline_depth()
 
-// A copy of vec4.h's LengthSq that is always expanded, as TriangleBoxTest needs it.
+// A copy of vec4.h's LengthSq that is always expanded, as TriangleSphereTest needs it.
 static __forceinline float LengthSqInl(const CVec4 &v)
 {
     __m128 sq = _mm_mul_ps(v.v, v.v);
@@ -873,7 +873,7 @@ static __forceinline float LengthSqInl(const CVec4 &v)
 // Sphere (xyz centre, w radius = box->a) against the triangle (a, b, c): writes the triangle's normal to
 // out and returns whether the sphere touches it. (Ericson's TestSphereTriangle, with the nearest vertex
 // picked by comparing the squared distances and the three edge tests done on lane vectors.)
-bool TriangleBoxTest(const CAabb *box, const CVec4 *c, const CVec4 *b, const CVec4 *a, CVec4 *out)
+bool TriangleSphereTest(const CAabb *box, const CVec4 *c, const CVec4 *b, const CVec4 *a, CVec4 *out)
 {
     CONV_STACK(c);          // none for out: it would change the callers (0x1073E0)
     CVec4 p, q, r;
@@ -1122,11 +1122,11 @@ int CastSegmentFloatMesh(const CMoveSegment *seg, const SFloatMesh *mesh, PFN_Me
 // FUNCTION: 0x001b1d40
 // Walks the index records of a float-vertex mesh; a record of three indices is one triangle, a fourth
 // index below 0xFF makes it a quad (second triangle p2 p1 p3). Calls cb for every triangle that touches the sphere
-// (`box` really is one).
-int WalkMeshBox(const SFloatMesh *mesh, const CAabb *box, PFN_MeshHit cb, void *user)
+// (given as a CAabb: centre and radius are its first vector).
+int WalkMeshSphere(const SFloatMesh *mesh, const CAabb *sphere, PFN_MeshHit cb, void *user)
 {
     int hit = 0;
-    const CAabb *bx = box;
+    const CAabb *bx = sphere;
     const unsigned char *p = mesh->m_indices;
     const float *verts = mesh->m_verts;
     unsigned int stride = mesh->m_stride;
@@ -1144,7 +1144,7 @@ int WalkMeshBox(const SFloatMesh *mesh, const CAabb *box, PFN_MeshHit cb, void *
         c.y = verts[p[0] * 3 + 1];
         c.z = verts[p[0] * 3 + 2];
         CVec4 normal;
-        if (TriangleBoxTest(bx, &c, &b, &a, &normal)) {
+        if (TriangleSphereTest(bx, &c, &b, &a, &normal)) {
             h.indices = p;
             h.verts = verts;
             h.triIndex = 0;
@@ -1165,7 +1165,7 @@ int WalkMeshBox(const SFloatMesh *mesh, const CAabb *box, PFN_MeshHit cb, void *
             c2.x = verts[p[2] * 3];
             c2.y = verts[p[2] * 3 + 1];
             c2.z = verts[p[2] * 3 + 2];
-            if (TriangleBoxTest(bx, &c2, &b2, &d, &normal)) {
+            if (TriangleSphereTest(bx, &c2, &b2, &d, &normal)) {
                 h.indices = p;
                 h.verts = verts;
                 h.triIndex = 1;
@@ -1513,7 +1513,7 @@ int WalkQuantMeshSphere(const CVec4 *sphere, const SQuantMesh *mesh, PFN_MeshHit
             hit.c = DequantVertex(rec[3], mesh);
         }
         CVec4 n;
-        if (TriangleBoxTest((const CAabb *)sphere, &hit.a, &hit.b, &hit.c, &n)) {
+        if (TriangleSphereTest((const CAabb *)sphere, &hit.a, &hit.b, &hit.c, &n)) {
             hit.indices = rec;
             hit.verts = verts;
             hit.triIndex = 0;

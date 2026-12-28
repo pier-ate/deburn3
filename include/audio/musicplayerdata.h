@@ -39,7 +39,7 @@ void __stdcall BuildTrackBankPath(CgsID track, char *path);
 class CMusicPlayerImpl;
 
 // 0x001550B0 (ret 0x14): the path of the DJ's bank about a track, and which pieces of it to use; loads nothing. `b` arrives in EBX and `a` in ESI.
-void __stdcall LoadTrackBank(int *b, int *a, CgsID track, char *path, bool kind, bool flag);
+void __stdcall GetDjTrackBankPath(int *b, int *a, CgsID track, char *path, bool kind, bool flag);
 
 // 0x001551E0 (ret 4): the path of the DJ's bank about the current kind of event.
 void __stdcall BuildEventDjBankPath(char *path);

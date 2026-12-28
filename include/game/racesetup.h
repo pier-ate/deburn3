@@ -24,7 +24,7 @@ struct SRaceSetupData
     int    numB;                        // +0x0A4 (+0xAC) cars of the AI
     int    numOpponents;                // +0x0A8 (+0xB0) cars of online opponents
     char   trackPath[0x1AC - 0xAC];     // +0x0AC (+0xB4) "tracks/US/C1_V1/Gamedata.bgd"
-    bool   flag;                        // +0x1AC (+0x1B4) there is traffic (CB3Game::StartTask copies it to g_trafficActive)
+    bool   traffic;                        // +0x1AC (+0x1B4) there is traffic (CB3Game::StartTask copies it to g_trafficActive)
 
     // A car's id as one number.
     __forceinline CgsID &CarId(int i) { return *(CgsID *)&cars[i]; }

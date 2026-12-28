@@ -57,13 +57,13 @@ const float krModelFxHeight    = 1.2f;
 inline float UnplacedConstants477(float r) { return r * krModelFxHeight + r * krHalfFrame; }
 
 // FUNCTION: 0x0017c0f0
-void NetSendCrashBreakerPickup(CNetSession *s)
+void NetSendHeartbreaker(CNetSession *s)
 {
     for (int i = 0; i < s->m_numPlayers; i++) {
         CNetPlayer *p = s->m_players[i];
         if (p) {
             p->m_eventSendsLeft = 5;
-            p->m_eventCrashBreaker = true;
+            p->m_eventHeartbreaker = true;
         }
     }
 }
@@ -192,7 +192,7 @@ void CB3CrashPickup::Update(float time)
                             int other;
                             if (battle) {
                                 other = (i == 0);
-                                NetSendCrashBreakerPickup(&g_netSession);
+                                NetSendHeartbreaker(&g_netSession);
                             } else {
                                 other = i;
                             }
@@ -201,7 +201,7 @@ void CB3CrashPickup::Update(float time)
                                 CrashStartCall(g_crashActionDirector, g_slotCars[other].car, other, 0, 0);
                                 oc->StartCrashing(other, 0);
                                 oc->DoCrashBreaker(1);
-                                ((SFxCar *)oc)->m_lastBoost = g_worldTime;
+                                ((SFxCar *)oc)->m_lastExplosionTime = g_worldTime;
                             }
                         }
                         g_sfx.PlayCBreak();

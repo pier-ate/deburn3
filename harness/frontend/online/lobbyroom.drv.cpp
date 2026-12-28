@@ -43,7 +43,7 @@ struct CFeStyledCell;
 void DrawFeCellFitB(const CVec2 *, const CVec2 *, unsigned short *, const struct CFeIconXform *, CFeStyledCell *) { g_onlClob(); }
 // esc330: the two had identical bodies, so both callback pointers were one folded address (tools/foldaudit.py).
 static volatile int g_onlCellSink;
-void FeDrawCellText(CVec2 *, int n, CFeStyledCell *) { g_onlCellSink = n; g_onlClob(); }
+void FeGetCellTextSize(CVec2 *, int n, CFeStyledCell *) { g_onlCellSink = n; g_onlClob(); }
 CGraphicsManager g_graphicsManager;     // 0x004D6170 (tools/partmember.py)
 void *volatile harness_escape_g_graphicsManager[] = { &g_graphicsManager };
 // 0xC1970: this=EAX, mode on the stack, ret 4 (tail jump).
@@ -51,7 +51,7 @@ void CB3ChatDisplayComponent::Prepare(int mode) { CONV_STACK(mode); g_onlSink[15
 // 0xCD7F0: this=ECX (kept), calls out.
 bool CB3OnScreenKeyboardComponent::Prepare() { ONL_ALIGNED_FRAME(); ((COnlPinned *)this)->Touch(); g_onlSink[16] = 1; return true; }
 // 0x9F790: the lobby's buddy callback (its address is stored).
-bool OnPlayerName(const char *volatile tag, const char *name) { g_onlSink[23] = (int)tag + (int)name; g_onlClob(); return true; }
+bool ChatMessageCallback(const char *volatile tag, const char *name) { g_onlSink[23] = (int)tag + (int)name; g_onlClob(); return true; }
 // The 0xF40 widget's page selectors (this=EAX, call out), CF2E0 (type and index on the stack, ret 8)
 // and the sound cues (this=EAX).
 void CB3OnScreenKeyboardComponent::SelectCapsLock() { g_onlSink[24] = (int)this; g_onlClob(); }

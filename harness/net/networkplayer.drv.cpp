@@ -48,7 +48,7 @@ void CNetPlayer::UnRegisterAllMessages()
     for (int i = 0; i < m_numMsgSlots; i++) {
         g_fp();
         g_sink += i + id;
-        m_inSlots[i].type = 0;
+        m_sendSlots[i].type = 0;
     }
     g_sink = (int)this;
 }
@@ -67,7 +67,7 @@ void CNetPlayer::Reset(int owner)
     strncpy((char *)this + 0x14, "0.0.0.0", 16);
     ((int *)this)[9] = -1;
     ((int *)this)[10] = -1;
-    int *p = (int *)&m_inSlots[0].msg;
+    int *p = (int *)&m_sendSlots[0].msg;
     for (int i = 0; i < 24; i++) {
         p[-2] = -1;
         p[-1] = -1;
@@ -100,10 +100,10 @@ struct SMatPair { SMat4 a; SMat4 b; CVec4 z[3]; unsigned char driverId; unsigned
 struct SReceivedCarMessage { char data[0x26]; unsigned short m_stamp; char rest[0x240 - 0x28]; };
 struct SReceivedMessages { char pad[0x5dc]; int m_appliedStamp; char pad5e0[0x176c - 0x5e0]; SReceivedCarMessage m_e[16]; int m_count; void Push(const SReceivedCarMessage *e); SReceivedCarMessage *FindAndPrune(unsigned short stamp); };
 void RemoveEntry(SReceivedMessages *r, SReceivedCarMessage *e);
-struct SPeerRec { char pad[0xa3]; };
-struct SPeerMsg { char pad[0x30]; };
-void PackPeer(SPeerMsg *m, const SPeerRec *r);
-void UnpackPeer(const SPeerMsg *m, SPeerRec *r);
+struct SResultRec { char pad[0xa3]; };
+struct SResultMsg { char pad[0x30]; };
+void PackResult(SResultMsg *m, const SResultRec *r);
+void UnpackResult(const SResultMsg *m, SResultRec *r);
 struct CNetMsgBlob : CNetMsgHeader { unsigned size; int offset; char data[1]; void Post(unsigned n, const void *src, int v); };
 
 // NormaliseLook (0x40AE0, matched in water.cpp; ret 4): stand-in
@@ -134,7 +134,7 @@ extern "C" double __cdecl ceil(double x) { g_ceilBox = x; g_fp(); return g_ceilB
 void *volatile g_pinCeil = (void *)(double (__cdecl *)(double))&ceil;
 CB3Game g_game;
 void *volatile harness_escape_race197[] = {&g_game};
-int *volatile g_drvEscCarCount = &g_numFlowCars;    // i5s: written by game code outside this module (0x1020A0 keeps its count in a slot)
+int *volatile g_drvEscCarCount = &g_numCrashedTraffic;    // i5s: written by game code outside this module (0x1020A0 keeps its count in a slot)
 bool CB3Game::IsCrashMode() { g_escape = this; g_fp(); return g_sink != 0; }
 
 // 0xFBE60 SeqDiff (ipaddress.cpp, matching): the real body.
@@ -213,36 +213,36 @@ void __stdcall RegisterMessageType(CNetPlayer *player, int id, CNetMsgHeader *in
                                 int size, int a, int b, int c)
 {
     CONV_STACK(id); CONV_STACK(size); CONV_STACK(a); CONV_STACK(b); CONV_STACK(c);
-    SNetMsgSlot *inSlot = &player->m_inSlots[player->m_numMsgSlots];
+    SNetMsgSlot *inSlot = &player->m_sendSlots[player->m_numMsgSlots];
     inSlot->type = id;
     inSlot->msg = in;
     inSlot->size = size;
-    SNetMsgSlot *outSlot = &player->m_outSlots[player->m_numMsgSlots];
+    SNetMsgSlot *outSlot = &player->m_receiveSlots[player->m_numMsgSlots];
     outSlot->size = size;
     outSlot->type = id;
     outSlot->msg = out;
-    player->m_outSlots[player->m_numMsgSlots].handler = a;
-    player->m_outSlots[player->m_numMsgSlots].ackHandler = b;
-    player->m_outSlots[player->m_numMsgSlots].arg = c;
+    player->m_receiveSlots[player->m_numMsgSlots].handler = a;
+    player->m_receiveSlots[player->m_numMsgSlots].ackHandler = b;
+    player->m_receiveSlots[player->m_numMsgSlots].arg = c;
     in->Reset();
     if (out)
         out->Reset();
     player->m_numMsgSlots++;
 }
 // Handler addresses installed by RegisterMessages (only their addresses matter).
-struct CNetMsgNATData; struct CNetMsgData; struct CNetMsgPeers;
+struct CNetMsgNATData; struct CNetMsgData; struct CNetMsgStartCountdown;
 static int g_hd[12];
 void HeadsetControlMessageArrivedCallback(SHeadsetControlMessage *, int, CNetworkHeadset *) { g_hd[0]++; g_fp(); }
 void HandleHello(CNetMsgHeader *, int, CNetSession *) { g_hd[1]++; g_fp(); }
 void NATDataMessageArrivedCallback(CNetMsgNATData *, int, CNetSession *) { g_hd[2]++; g_fp(); }
-void HandleStamp(int, CNetMsgHeader *, CNetSession *) { g_hd[3]++; g_fp(); }
+void HandleSnapBlockDelivered(int, CNetMsgHeader *, CNetSession *) { g_hd[3]++; g_fp(); }
 void HandleSnapBlock(CNetMsgData *, int, CNetSession *) { g_hd[4]++; g_fp(); }
-void HandleMark(int, CNetMsgHeader *, CNetSession *) { g_hd[5]++; g_fp(); }
-void HandleStartCountdown(CNetMsgPeers *, int, CNetSession *) { g_hd[6]++; g_fp(); }
-void HandleModeStamp(int, CNetMsgHeader *, CNetSession *) { g_hd[7]++; g_fp(); }
+void HandleSnapHeaderDelivered(int, CNetMsgHeader *, CNetSession *) { g_hd[5]++; g_fp(); }
+void HandleStartCountdown(CNetMsgStartCountdown *, int, CNetSession *) { g_hd[6]++; g_fp(); }
+void HandleModeValueDelivered(int, CNetMsgHeader *, CNetSession *) { g_hd[7]++; g_fp(); }
 void HandleModeValue(CNetMsgHeader *, int, CNetSession *) { g_hd[8]++; g_fp(); }
-struct CNetMsgJoin;
-void HandlePlayerResult(CNetMsgJoin *, int, CNetSession *) { g_hd[9]++; g_fp(); }
+struct CNetMsgPlayerResult;
+void HandlePlayerResult(CNetMsgPlayerResult *, int, CNetSession *) { g_hd[9]++; g_fp(); }
 void NullFunction() {}
 extern "C" int __cdecl sscanf(const char *s, const char *f, ...) { g_escape = s; g_escape = f; g_fp(); return g_sink; }
 PIN_FUNC(sscanf);
@@ -329,9 +329,9 @@ extern "C" __declspec(dllexport) void HarnessEntry(char *obj, CNetPlayer *p, CMs
     RemoveEntry(ring, (SReceivedCarMessage *)h);
     g_sink += ring->m_count;
     g_sink += (int)ring->FindAndPrune(s);
-    SPeerMsg msg;
-    PackPeer(&msg, (SPeerRec *)obj);
-    UnpackPeer(&msg, (SPeerRec *)obj);
+    SResultMsg msg;
+    PackResult(&msg, (SResultRec *)obj);
+    UnpackResult(&msg, (SResultRec *)obj);
     ((CNetMsgBlob *)m)->Post(s, obj, *(int *)(obj + 4));
     *(SMatPair *)obj = *(SMatPair *)(obj + 0x100);
     ((SSampleRing *)obj)->Add(s, *(unsigned short *)(obj + 0x95e));

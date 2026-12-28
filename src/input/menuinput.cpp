@@ -276,7 +276,7 @@ bool CInput::UpdateRumble(char player)
             CRacer *racer = &g_raceState.racerPool[player];
             if (racer && (racer->progress.aiControlled || racer->progress.state == 3))
                 stop[player] = true;
-            if (g_crashSceneActive || g_noFrontEndReturn || racer->progress.state == 0)
+            if (g_crashSceneActive || g_replayPlaying || racer->progress.state == 0)
                 stop[player] = true;
         } else
             stop[player] = true;
@@ -366,7 +366,7 @@ void CInput::Jolt(int type, int player, float amount, float time, float delay, f
 // FUNCTION: 0x00017f00
 void CInput::JoltSmall(char player, float time, unsigned mask)
 {
-    if (rumbleOff || g_noFrontEndReturn || g_feFade.m_screen)
+    if (rumbleOff || g_replayPlaying || g_feFade.m_screen)
         return;
     if (CanRumble(player, mask) && time > smallTime[player])
         smallTime[player] = time;
@@ -375,7 +375,7 @@ void CInput::JoltSmall(char player, float time, unsigned mask)
 // FUNCTION: 0x00017f60
 void CInput::JoltLarge(char player, float amount, float time, float fade, unsigned mask)
 {
-    if (rumbleOff || g_noFrontEndReturn || g_feFade.m_screen)
+    if (rumbleOff || g_replayPlaying || g_feFade.m_screen)
         return;
     if (CanRumble(player, mask) && amount > largeAmount[player]) {
         largeTime[player] = time;
@@ -390,7 +390,7 @@ void CInput::JoltLarge(char player, float amount, float time, float fade, unsign
 // The steady level of the large motor, which stays until it is set again.
 void CInput::SetLargeHold(char player, float level, unsigned mask)
 {
-    if (rumbleOff || g_noFrontEndReturn || g_feFade.m_screen)
+    if (rumbleOff || g_replayPlaying || g_feFade.m_screen)
         return;
     if (CanRumble(player, mask) && level != largeHold[player])
         largeHold[player] = level * 0.9f;

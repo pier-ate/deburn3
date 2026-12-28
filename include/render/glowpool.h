@@ -15,7 +15,7 @@ struct __declspec(align(16)) CGlowSprite
     float halfSize;                     // +0x10
     float pushDistance;                         // +0x14
     char  _pad18[8];
-    RwV3d dir;                          // +0x20 its colour, not a direction (times 64)
+    RwV3d colour;                          // +0x20 its colour, not a direction (times 64)
     int   m_2C;                         // +0x2C (0 when added)
 };
 

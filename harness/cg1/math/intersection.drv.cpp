@@ -26,7 +26,7 @@ struct CCollMesh { int Query(const void *a, void *b); };   // 0x1AF980 (this=EDI
 static const void *volatile g_esc;
 
 
-// 0x1B1050 TriangleBoxTest is defined in src.
+// 0x1B1050 TriangleSphereTest is defined in src.
 static bool MeshCbA(const SMeshHit *h, void *user) { g_isink = (int)h + (int)user; return g_isink != 0; }
 static PFN_MeshHit volatile g_meshCb = MeshCbA;
 void __stdcall WalkMesh(int mesh, void *pos, void *fn, void *ctx);   // 0x1AFF70
@@ -50,7 +50,7 @@ extern "C" __declspec(dllexport) void HarnessEntry(int which, CBoxCorners *corne
     case 11: g_sink = SegmentHitsSphere((const CMoveSegment *)tri, &out[0]); break;
     case 12: g_sink = SphereTest((SSphereNode *)&tri[0], &out[0], (SSphereHit *)&out[1]); break;
     case 13: g_sink = IntersectSegmentTriangle(&tri[0], &tri[3], &tri[4], &tri[5], &out[0].x, &out[1].x, &out[2].x); break;
-    case 14: g_sink = WalkMeshBox((const SFloatMesh *)tri, aabb, g_meshCb, out); break;
+    case 14: g_sink = WalkMeshSphere((const SFloatMesh *)tri, aabb, g_meshCb, out); break;
     case 15: g_sink = CastSegmentMesh((const CMoveSegment *)tri, (const SQuantMesh *)&tri[2], g_meshCb, out); break;
     case 16: g_sink = CastSegmentMeshNearest((const CMoveSegment *)tri, (const SQuantMesh *)&tri[2], (SMeshHit *)out); break;
     case 17: g_sink = SphereBoxClass(&out[0], (const CAabb *)&tri[0]); break;

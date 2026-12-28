@@ -45,8 +45,8 @@ void CInput::Poll()
     Update();
 }
 
-// 0x3D9E0 CGraphicsManager::RenderWater: this=ESI, pass=EDI (both arrive directly).
-void CGraphicsManager::RenderWater(int pass)
+// 0x3D9E0 CGraphicsManager::StartView: this=ESI, pass=EDI (both arrive directly).
+void CGraphicsManager::StartView(int pass)
 {
     g_ldFp();
     if (pass == 0) {

@@ -65,7 +65,7 @@ public:
     // 0xAEE30 (this=EAX, index=ECX, dst and flag on the stack, ret 8).
     bool FormatValue(int index, UTF16 *dst, int flag);
 
-    int     m_score, m_money, m_favouriteCar, m_takedowns, m_trackDistance, m_distanceTrack, m_carDistance, m_distanceCar;   // +0x04 the values from the server, read by FormatValue
+    int     m_score, m_crashDamage, m_favouriteCar, m_takedowns, m_trackDistance, m_distanceTrack, m_carDistance, m_distanceCar;   // +0x04 the values from the server, read by FormatValue
     int     m_onlineRaces, m_onlineCrashes, m_raceEventsCompleted, m_crashEventsCompleted, m_goldMedals, m_signatureTakedowns, m_takedownTargets, m_gameComplete;   // +0x24
     // +0x44..0x608: the first layout (0xAE800): six captions and value buffers, six rows of two cells,
     // a title cell, an icon cell, and a table of six rows and two columns.

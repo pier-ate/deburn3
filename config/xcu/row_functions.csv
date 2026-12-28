@@ -374,7 +374,7 @@ row,first_va,last_va,n_funcs,start,start_p,row_p,evidence,why,classes,present,ps
 372,0x116E30,0x1170B0,2,low,0.18,0.40,,,CDebugDisplay,vehicle/trackdebugdraw.cpp:1 vehicle/hulldebugdraw.cpp:1,,,src/vehicle/trackdebugdraw.cpp
 373,0x117240,0x119D60,15,low,0.40,0.65,,another vtable class (0x3B1160),0x3B1160 CCarSimState CCarStateBlock,vehicle/localplayercar.cpp:15,,,src/vehicle/localplayercar.cpp
 374,0x119F40,0x11A720,6,high,0.94,0.87,,another vtable class (0x3B1120),CCrashObj 0x3B1120,vehicle/propphysics.cpp:6,,,src/vehicle/propphysics.cpp
-375,0x11A7B0,0x1206D0,29,high,0.95,0.99,B2,another vtable class (0x3B1160); header-inline copies start,CListCursor CTuningBank CCarSlot9Base 0x3B1160 0x3B1138 CCarEntity,vehicle/playercarphysics.cpp:29,,,src/vehicle/playercarphysics.cpp
+375,0x11A7B0,0x1206D0,29,high,0.95,0.99,B2,another vtable class (0x3B1160); header-inline copies start,CGearboxGears CTuningBank CCarSlot9Base 0x3B1160 0x3B1138 CCarEntity,vehicle/playercarphysics.cpp:29,,,src/vehicle/playercarphysics.cpp
 376,0x120800,0x121B50,14,high,0.94,0.97,B1,another vtable class (0x3B11EC),CCarView 0x3B11EC CGearbox,traffic/trafficwreck.cpp:13 vehicle/entitytable.cpp:1,,,src/traffic/trafficwreck.cpp
 377,0x121BC0,0x122C20,13,medium,0.89,0.81,,another vtable class (0x3B1160),CWheelRec CInertiaView CBodyView 0x3B1160,traffic/carbody.cpp:13,,,src/traffic/carbody.cpp
 378,0x122D00,0x126520,18,medium,0.78,0.91,B2 W1,another vtable class (0x3B1188),0x3B1188 0x3B1160 CSlotCar CCarView,vehicle/playercarphysics.cpp:5 traffic/wreckparts.cpp:13,,,src/traffic/wreckparts.cpp
@@ -396,7 +396,7 @@ row,first_va,last_va,n_funcs,start,start_p,row_p,evidence,why,classes,present,ps
 394,0x13FA60,0x13FB30,2,low,0.46,0.58,,another vtable class (0x3AD188),0x3AD188,audio/listener.cpp:2,,,src/audio/listener.cpp
 395,0x13FE10,0x142480,59,low,0.48,0.92,T11,another class,CSfxPlayer CSfxVoiceOwner,audio/sfxplayer.cpp:53 audio/timerticks.cpp:3 audio/pointsounds.cpp:3,,,src/audio/sfxplayer.cpp
 396,0x1424B0,0x1424B0,1,low,0.27,0.38,,,CSfxPlayer,audio/countsounds.cpp:1,,,src/audio/countsounds.cpp
-397,0x142550,0x142E70,9,high,0.98,0.33,,another class,CAmbientLoop,audio/trafficaudio.cpp:9,,,src/audio/ambientloop.cpp
+397,0x142550,0x142E70,9,high,0.98,0.33,,another class,CB3SoundCrashedTraffic,audio/trafficaudio.cpp:9,,,src/audio/ambientloop.cpp
 398,0x143190,0x1434E0,3,medium,0.74,0.36,,another class,CSoundCurve CAudioGame1A90,audio/soundcurve.cpp:3,,,src/audio/soundcurve.cpp
 399,0x145F00,0x145F00,1,low,0.45,0.30,,another class,CAmbientSlots,audio/trafficaudio.cpp:1,,,src/audio/ambientslots.cpp
 400,0x145F60,0x145F60,1,low,0.29,0.37,,another class,CAudioGame1A90,audio/trafficaudio.cpp:1,,,src/audio/audio_r400.cpp
@@ -405,7 +405,7 @@ row,first_va,last_va,n_funcs,start,start_p,row_p,evidence,why,classes,present,ps
 403,0x149FE0,0x14A490,6,high,0.91,0.81,,another vtable class (0x3AD190),0x3AD190 CVehicleSoundBanks,audio/vehiclesoundslots.cpp:6,,,src/audio/vehiclesoundslots.cpp
 404,0x14A4E0,0x14A6B0,3,high,0.94,0.58,,another vtable class (0x3AD174),0x3AD174 CTrackAudio,audio/b3xboxfx.cpp:1 audio/trackaudio.cpp:2,,,src/audio/b3xboxfx.cpp
 405,0x14A710,0x1520D0,48,low,0.45,1.00,T44,another class,CAudioGame1150 CTrackAudio CTrackCar CSoundParams,audio/trackaudio.cpp:46 audio/caralarms.cpp:2,,,src/audio/trackaudio.cpp
-406,0x1521C0,0x1521C0,1,high,0.97,1.00,T2,another class,CAmbientAudio,audio/ambientreset.cpp:1,,,src/audio/ambientreset.cpp
+406,0x1521C0,0x1521C0,1,high,0.97,1.00,T2,another class,CB3SoundScrape,audio/ambientreset.cpp:1,,,src/audio/ambientreset.cpp
 407,0x152290,0x152400,3,medium,0.79,0.75,,another class,CLayeredLoop,audio/layeredloop.cpp:3,,,src/audio/layeredloop.cpp
 408,0x1526A0,0x152720,2,medium,0.80,0.60,,another class,CEngineDsp,audio/enginedsp.cpp:2,,,src/audio/enginedsp.cpp
 409,0x152800,0x152CC0,5,medium,0.70,0.50,,another class,SDspFilterSlot CDspFilter,audio/dspfilter.cpp:5,,,src/audio/dspfilter.cpp
@@ -416,7 +416,7 @@ row,first_va,last_va,n_funcs,start,start_p,row_p,evidence,why,classes,present,ps
 414,0x156400,0x156400,1,high,0.90,0.88,,,,assets/main.cpp:1,,,src/assets/main.cpp
 415,0x156510,0x156510,1,high,0.98,1.00,W18,no call or data joins the two sides,CHull,assets/hull.cpp:1,,,src/assets/hull.cpp
 416,0x156AB0,0x157B40,22,low,0.26,0.87,T4,another class,CSkinData CSkeleton CVehicleTables CIdList,assets/skin.cpp:1 assets/skeldebug.cpp:1 assets/meshdebug.cpp:1 assets/vehiclelist.cpp:19,,,src/assets/vehiclelist.cpp
-417,0x157C20,0x157C20,1,low,0.58,0.63,,no call or data joins the two sides,,assets/milestones.cpp:1,,,src/assets/milestones.cpp
+417,0x157C20,0x157C20,1,low,0.58,0.63,,no call or data joins the two sides,,assets/headlines.cpp:1,,,src/assets/headlines.cpp
 418,0x157CE0,0x1585F0,14,low,0.58,0.88,T7,no call or data joins the two sides,,assets/events.cpp:14,,,src/assets/events.cpp
 419,0x158610,0x158610,1,high,0.93,0.92,,no call or data joins the two sides,,camera/specialevents.cpp:1,,,src/camera/specialevents.cpp
 420,0x158640,0x1586A0,3,medium,0.71,0.67,,no call or data joins the two sides,,camera/tracklookup.cpp:3,,,src/camera/tracklookup.cpp
@@ -453,14 +453,14 @@ row,first_va,last_va,n_funcs,start,start_p,row_p,evidence,why,classes,present,ps
 451,0x166F80,0x167040,2,medium,0.81,0.37,,another class,CFlowCamera,race/flowcamera.cpp:2,,,src/race/flowcamera.cpp
 452,0x167150,0x167E10,13,low,0.23,0.77,T1,another vtable class (0x3AA0E0),CFlowCameraTrack 0x3AA0E0,race/playerflow.cpp:13,,,src/race/playerflow.cpp
 453,0x167EC0,0x167F50,2,high,0.92,0.47,,another vtable class (0x3A9510),0x3A9510,race/crashmodestate.cpp:2,,,src/race/crashmodestate.cpp
-454,0x168170,0x168170,1,high,0.95,0.41,,another vtable class (0x3AA0D8),0x3AA0D8,race/returnstate.cpp:1,,,src/race/returnstate.cpp
+454,0x168170,0x168170,1,high,0.95,0.41,,another vtable class (0x3AA0D8),0x3AA0D8,race/debugcamerastate.cpp:1,,,src/race/debugcamerastate.cpp
 455,0x168260,0x168260,1,high,0.95,0.37,,another vtable class (0x3A94F8),0x3A94F8,race/keytrackstate.cpp:1,,,src/race/keytrackstate.cpp
 456,0x1682A0,0x1682A0,1,high,0.95,0.35,,another vtable class (0x3A9D4C),0x3A9D4C,race/waitcamerastate.cpp:1,,,src/race/waitcamerastate.cpp
 457,0x168360,0x168380,2,high,0.95,0.30,,another vtable class (0x3A9398),0x3A9398,race/incamerastate.cpp:2,,,src/race/incamerastate.cpp
-458,0x168A40,0x168B80,2,high,0.96,0.26,,another vtable class (0x3A9C3C),0x3A9C3C,race/replaycamerastate.cpp:2,,,src/race/replaycamerastate.cpp
+458,0x168A40,0x168B80,2,high,0.96,0.26,,another vtable class (0x3A9C3C),0x3A9C3C,race/introcamerastate.cpp:2,,,src/race/introcamerastate.cpp
 459,0x168BF0,0x168BF0,1,high,0.97,0.23,,another vtable class (0x3AA0DC),0x3AA0DC,race/watchownstate.cpp:1,,,src/race/watchownstate.cpp
 460,0x168CF0,0x168CF0,1,high,0.97,0.22,,another vtable class (0x3A9044),0x3A9044,race/requestcamerastate.cpp:1,,,src/race/requestcamerastate.cpp
-461,0x168D60,0x168E50,2,high,0.97,0.19,,another vtable class (0x3A964C),0x3A964C,race/watchotherstate.cpp:2,,,src/race/watchotherstate.cpp
+461,0x168D60,0x168E50,2,high,0.97,0.19,,another vtable class (0x3A964C),0x3A964C,race/replaycamerastate.cpp:2,,,src/race/replaycamerastate.cpp
 462,0x168FC0,0x168FC0,1,high,0.97,0.17,,another vtable class (0x3A94F4),0x3A94F4,race/rollingstartcamerastate.cpp:1,,,src/race/rollingstartcamerastate.cpp
 463,0x169390,0x169390,1,low,0.39,0.26,,,,race/rollingstartcamerastate.cpp:1,,,src/ai/ai_r463.cpp
 464,0x169490,0x169490,1,high,0.98,0.25,,no call or data joins the two sides,CAIBehaviour,ai/aibehaviourstart.cpp:1,,,src/ai/aibehaviourstart.cpp
@@ -519,7 +519,7 @@ row,first_va,last_va,n_funcs,start,start_p,row_p,evidence,why,classes,present,ps
 517,0x1A6B40,0x1A9600,15,medium,0.65,1.00,T2,another class,CB3TrafficVehicle,traffic/trafficvehicle.cpp:15,B3TrafficVehicle.cpp,high,src/traffic/trafficvehicle.cpp
 518,0x1A98C0,0x1A98D0,2,medium,0.67,0.65,,,,vehicle/vehicleflags.cpp:2,,,src/vehicle/vehicleflags.cpp
 519,0x1A98F0,0x1AB560,16,medium,0.67,0.95,C1,,SEntityLayout SEntTypeEBody CB3World,world/b3world.cpp:16,B3World.cpp,high,src/world/b3world.cpp
-520,0x1AB5F0,0x1AE6F0,21,low,0.47,0.54,,no call or data joins the two sides,SDebugWallBuffer SCrashPropTable CMeshRenderer CB3World,world/entitymgr.cpp:21,,,src/world/entitymgr.cpp
+520,0x1AB5F0,0x1AE6F0,21,low,0.47,0.54,,no call or data joins the two sides,CB3WrongWayWall SCrashPropTable CMeshRenderer CB3World,world/entitymgr.cpp:21,,,src/world/entitymgr.cpp
 521,0x1AEAA0,0x1AED30,3,low,0.44,0.35,,no call or data joins the two sides,,cg1/valuedb/cgsid.cpp:3,,,src/cg1/valuedb/cgsid.cpp
 522,0x1AED70,0x1AF250,12,low,0.45,0.29,,another vtable class (0x3A9FA4),0x3A9FA4 CValueDB,cg1/valuedb/valuedb.cpp:12,,,src/cg1/valuedb/valuedb.cpp
 523,0x1AF280,0x1AF280,1,low,0.44,0.25,,no call or data joins the two sides,,cg1/math/geometry.cpp:1,,,src/cg1/math/geometry.cpp

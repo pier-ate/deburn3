@@ -1,6 +1,6 @@
 // Callee stand-ins shared by RenderFrontEndWorld (0x1AE6F0) and RenderWorldView (0x1AE340), batch p592_stand. Each is
 // shaped to the registers the original's call sites load (convprobe per callee; the ctxpack lists them). Callees defined in the
-// real src/world/entitymgr.cpp or stood in by the other entitymgr.*.cpp files (SetupModelBlur, DrawModel, ResetBlurDeviceState,
+// real src/world/entitymgr.cpp or stood in by the other entitymgr.*.cpp files (BeginVehicleRendering, DrawModel, EndVehicleRendering,
 // ReflectView, SetViewTransforms, D3DDevice_SetRenderTarget, D3DResource_Release, IsCrashMode) are not repeated here.
 #include <xtl.h>
 #include "world/entitymgr.h"

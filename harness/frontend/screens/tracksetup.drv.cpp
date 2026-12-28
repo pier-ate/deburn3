@@ -35,7 +35,7 @@ int FindTrackIndex(CgsID id)
     }
     return -1;
 }
-extern const int g_optionTextIds[36]; extern const int g_optionTextIds[];
+extern const int g_trackTextIds[36]; extern const int g_trackTextIds[];
 // 0x1BCC0 SProfileRecord::IsTrackOpen: the real body (profile/profile).
 bool SProfileRecord::IsTrackOpen(CgsID id)
 {
@@ -175,9 +175,9 @@ static __declspec(noinline) void CallSetup78DD0(int mode)
 extern "C" __declspec(dllexport) void HarnessEntry(unsigned short count)
 {
     CallSetup78DD0(count);
-    g_s0F8.ShowMenuThreeCols(count);
-    g_s0F8.ShowMenuTwoCols(count);
-    g_s0F8.ShowMenuOneCol(0);
+    g_s0F8.ShowMenuThreeRows(count);
+    g_s0F8.ShowMenuTwoRows(count);
+    g_s0F8.ShowMenuOneRow(0);
     g_pickOut = PickRandomTrackA();
     g_pickOut = PickRandomTrackAInRegion(g_s0F8.m_state);
     g_s0F8.Update();

@@ -33,8 +33,8 @@ extern "C" __declspec(dllexport) void HarnessEntry()
     // As the Update callers do: the lobby request failed, report its error code.
     g_netSession.m_lobby.m_failed = false;
     g_netSession.m_lobby.m_busy = false;
-    g_netSession.m_lobby.m_aborted = true;
-    g_screen4CEC.ShowLobbyError(g_netSession.m_lobby.m_resultCount);
+    g_netSession.m_lobby.m_requestDone = true;
+    g_screen4CEC.ShowLobbyError(g_netSession.m_lobby.m_lastError);
 }
 
 // ---- the driver of online_002.cpp until q2x (tools/filemerge.py) ----

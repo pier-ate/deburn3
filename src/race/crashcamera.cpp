@@ -80,8 +80,8 @@ inline float UnplacedConstants448(float r) { return r * krFlowSpeedScale + r * k
 int g_frustumTestMonitorId = -1;      // 0x003F7278
 float g_introRotateParams[5] = { 3.5f, 20.0f, -0.1f, 0.8f, 135.0f }; // 0x003F727C (nothing reads them)
 
-// ONLY-MATCHING: nothing reads this. It takes the address of g_numFlowCars, so that loops read the count again each time.
-__declspec(selectany) void *volatile g_linkEscapeFlow[] = { &g_numFlowCars };
+// ONLY-MATCHING: nothing reads this. It takes the address of g_numCrashedTraffic, so that loops read the count again each time.
+__declspec(selectany) void *volatile g_linkEscapeFlow[] = { &g_numCrashedTraffic };
 struct CFlowMsgSrc;
 struct CFlowMsgArg;
 bool FlowStepCallback(CFlowMsgSrc *src, int msg, CFlowMsgArg *arg, float *out);      // 0x164C30
@@ -553,7 +553,7 @@ noted:
         m_timeLeft = 2.5f;
         m_shotState = 1;
         f = 0.5f;
-    } else if (!(car->m_crashbreakerReady || car->m_lastBoost > 0.0f)) {
+    } else if (!(car->m_crashbreakerReady || car->m_lastExplosionTime > 0.0f)) {
         if (!(0.0f >= m_timeLeft)) {
             m_elapsed = dt + m_elapsed;
             return;
@@ -804,7 +804,7 @@ bool CB3CrashCameraDirector::FindInterpRig(void *p)
 }
 
 // Whether `pos` is inside a vehicle near the record's current car (IsCameraInVehicle). The slot must go through an int local.
-static __forceinline bool FlowOffTrack(CB3CrashCameraDirector *part, const CVec4 &pos)
+static __forceinline bool IsPointInsideVehicleInl(CB3CrashCameraDirector *part, const CVec4 &pos)
 {
     int slot = part->m_record->m_entries[part->m_record->m_cur].m_car->m_racer->progress.slot;
     return IsCameraInVehicle(pos, slot);
@@ -821,7 +821,7 @@ float CB3ClusterRig::FinishShot(CB3CrashCameraDirector *part)
     look = m_look;
     NormaliseLook(&look);
     float dist;
-    if (part->m_insideVehicle || FlowOffTrack(part, m_mat.row[3])) {
+    if (part->m_insideVehicle || IsPointInsideVehicleInl(part, m_mat.row[3])) {
         dist = krShotCDistance;
         part->m_insideVehicle = true;
     } else {

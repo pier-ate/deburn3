@@ -17,17 +17,17 @@ struct CVehicle : public CCarEntity
     // From here on: the local player's car only (table 0x3B1160, 0x4AD0 bytes).
     CRacer       *m_playerRacer;            // +0x1580 the same racer as m_racer
     char          pad1584[0x1590 - 0x1584];
-    CMatrix       m_wallQuads[42];          // +0x1590 the SDebugWallBuffer (world/entitymgr.cpp): walls near the car
+    CMatrix       m_wallQuads[42];          // +0x1590 the CB3WrongWayWall (world/entitymgr.cpp): walls near the car
     CMatrix       m_wallTris[42];           // +0x2010
     char          pad2A90[0x3A50 - 0x2A90];
     int           m_numWallQuads;           // +0x3A50
     int           m_numWallVerts;           // +0x3A54
     int           m_numWallTris;            // +0x3A58
     char          pad3A5C[0x3A69 - 0x3A5C];
-    bool          m_nearWalls;              // +0x3A69 the end of the SDebugWallBuffer
+    bool          m_nearWalls;              // +0x3A69 the end of the CB3WrongWayWall
     char          pad3A6A[0x3A70 - 0x3A6A];
     float         m_3A70;                   // +0x3A70
-    float         m_lastBoost;              // +0x3A74 g_worldTime of the last explosion this player's wreck set off, -1 = none
+    float         m_lastExplosionTime;              // +0x3A74 g_worldTime of the last explosion this player's wreck set off, -1 = none
     float         m_aftertouchRoll;         // +0x3A78
     int           m_3A7C;                   // +0x3A7C
     char          m_savedSimState[0x1040];           // +0x3A80 sub-object passed to 0x118E60 (a CCarSimState)
@@ -130,12 +130,12 @@ char *SkipBlockHeader(char *text);
 
 // 0x001176F0 (session=ESI): has every connected player told, five times over, that this player's wreck exploded.
 struct CNetSession;
-void ResetPeerStates(CNetSession *session);
+void RegisterLocalPlayerUsedCrashBreaker(CNetSession *session);
 
 extern struct CTuningBank g_tuningBank; // 0x00478A50 the six registered tuning records: physics/vehicletuning.h
 
 // The gearbox (the CGearbox at CVehicle+0x1448, vehicle/gearbox.h) as the gear changes see it.
-struct CListCursor
+struct CGearboxGears
 {
     char  pad00[0x58];
     float m_shiftTime;                 // +0x58

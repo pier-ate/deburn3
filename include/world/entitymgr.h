@@ -30,17 +30,17 @@ void  RetireLateRacers(CB3World *mgr);                       // 0x1AB560 (mgr=ED
 void  RenderBlurredSection(void *task);                          // 0x1AE200 (task=ESI)
 void  __stdcall SetWorldTrackID(CB3World *mgr, CgsID track);  // 0x1AAE30
 int   __cdecl   VehicleDistanceQSortCallback(const void *a, const void *b);     // 0x1AAEE0 sort callback (descending field +4)
-bool  ClearDebugTriBuffer(void *buf);                           // 0x1AB5F0 (buf=EDX)
+bool  PrepareWrongWayWall(void *buf);                           // 0x1AB5F0 (buf=EDX)
 
 void EntityMgr_InitBuffers(void *p);        // 0x1A99F0 (p=EBX)
 // 0x1A9930, the constructor of the whole manager object: SEntityLayout in world/entitylayout.h.
 
 // ---- drawing the track and the cars ----
 class CWorldStream;
-void __stdcall DrawLightChainA(CWorldStream *ws, int a, int b, bool all);   // 0x1AD510
-void __stdcall DrawLightChainB(CWorldStream *ws, int a, int b, bool all);   // 0x1AD5E0
-struct SDebugWallBuffer;
-void DrawDebugTriBuffer(SDebugWallBuffer *walls);                // 0x1ACD20 (walls=EAX)
+void __stdcall DrawMeshPartsA(CWorldStream *ws, int a, int b, bool all);   // 0x1AD510
+void __stdcall DrawMeshPartsB(CWorldStream *ws, int a, int b, bool all);   // 0x1AD5E0
+struct CB3WrongWayWall;
+void RenderWrongWayWall(CB3WrongWayWall *walls);                // 0x1ACD20 (walls=EAX)
 void DestructWorld(CB3World *mgr);                             // 0x1AABD0 (mgr=ESI)
 void WorldStream_CullBlocks(void *self);                                  // 0x1AD6B0 (self=EAX)
 void __stdcall RenderWorldRaceCars(CB3World *mgr, int player, int view);   // 0x1AAF00 (stack, ret 0xC)

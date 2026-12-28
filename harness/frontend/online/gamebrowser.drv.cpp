@@ -24,7 +24,7 @@ void CB3TableComponent::DoRelease() { ((COnlPinned *)this)->Touch(); g_onlSink[8
 // 0xEDD80 CB3TextComponent::Release (called directly): this=ECX, calls out.
 void CB3TextComponent::Release() { ((COnlPinned *)this)->Touch(); g_onlSink[26] = 3; }
 void DrawFeCellFitB(const CVec2 *pos, const CVec2 *limit, unsigned short *buf, const CFeIconXform *xf, CFeStyledCell *cell) { g_onlSink[1] = 11; }
-void FeDrawCellText(CVec2 *out, int unused, CFeStyledCell *cell) { g_onlSink[2] = 22; }
+void FeGetCellTextSize(CVec2 *out, int unused, CFeStyledCell *cell) { g_onlSink[2] = 22; }
 
 // CRT and library stand-ins: cdecl, outside LTCG, their pointer arguments escape.
 static void *volatile g_crtEsc[8];
@@ -102,7 +102,7 @@ void AlignedCaller1()
 {
     ONL_ALIGNED_FRAME();
     FeSetPrompt(7, g_textBank->strings[1], 5, false);
-    g_screenBrowser.ShowLobbyError(g_netSession.m_lobby.m_resultCount);
+    g_screenBrowser.ShowLobbyError(g_netSession.m_lobby.m_lastError);
 }
 void AlignedCaller2(int n)
 {

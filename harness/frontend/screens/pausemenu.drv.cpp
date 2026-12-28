@@ -75,7 +75,7 @@ void CRacer::Retire(int reason)
 void *volatile g_raceStateEsc = &g_raceState;
 CB3PausePage g_screen;
 // 0x86B50: this is pushed by Update's tail (0x86D53).
-static __declspec(noinline) void Call86B50(CB3PausePage *s) { s->UpdateRetirePrompt(0); }
+static __declspec(noinline) void Call86B50(CB3PausePage *s) { s->UpdateEndSessionPrompt(0); }
 // 0x85F70 Activate: this=EBX, two stack args; called from a plain helper (callers 0x2A5D0, 0x67670, 0x6B5B0).
 static volatile bool g_eecFlagA, g_eecFlagB;
 static __declspec(noinline) void CallActivate() { g_screen.Activate(g_eecFlagA, g_eecFlagB); }

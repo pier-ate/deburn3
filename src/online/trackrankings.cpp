@@ -29,13 +29,12 @@ inline float UnplacedConstants274(float r) { return r * krPopupWidth; }
 #include "assets/events.h"
 
 // FUNCTION: 0x000b4650 ?Open@CB3OnlineTrackRecordsMenuPage@@
-// As CB3OnlineCrashRecordsMenuPage::Activate: a menu of two entries with the name of a track as its title. `vehicle` is that track's
-// id.
-bool CB3OnlineTrackRecordsMenuPage::Open(CgsID vehicle)
+// As CB3OnlineCrashRecordsMenuPage::Activate: a menu of two entries with the name of a track as its title.
+bool CB3OnlineTrackRecordsMenuPage::Open(CgsID track)
 {
     SetCurrentScreen(this);
 
-    int index = FindTrackIndex(vehicle);
+    int index = FindTrackIndex(track);
     int text = GetTrackVariantNameId(index);
     g_widgetMgr.m_heading.SetText(0xe, g_textBank->strings[text]);
     g_widgetMgr.m_background.Open(0);

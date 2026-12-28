@@ -527,7 +527,7 @@ bool ResetEntityTable(CVehicleBank *bank)
 }
 
 // FUNCTION: 0x00110ad0
-// Sorts in ascending order, despite the name.
+// Sorts in ascending order (for qsort).
 int __cdecl CompareFloatsAscending(const float *a, const float *b)
 {
     if (*b > *a)
@@ -940,14 +940,14 @@ void RemoveTrafficVehicle(void *mgr, CB3TrafficVehicle *car)
     }
 }
 
-// Notes in the record of crashed traffic car idx which car crashed it, unless it is a trailer. g_flowCars is the entity
+// Notes in the record of crashed traffic car idx which car crashed it, unless it is a trailer. g_crashedTraffic is the entity
 // table's own list of those cars (m_crashed).
 static __forceinline void MarkSlotPair(int idx, CRacer *racer)
 {
     // ONLY-MATCHING: volatile keeps the car load behind the m_6 store. In the original both arrays are members of
     // one object (the entity manager, 0x60EA00); here they are two globals.
     *(MATCH_VOLATILE char *) &g_slotPairs[idx].m_6 = 0;
-    CPoolCar *c = *(CPoolCar *MATCH_VOLATILE *) &g_flowCars[idx];
+    CPoolCar *c = *(CPoolCar *MATCH_VOLATILE *) &g_crashedTraffic[idx];
     if (!c->m_isTrailer) {
         c->m_crashSteering = 1;
         g_slotPairs[idx].m_5 = 0;
@@ -2424,7 +2424,7 @@ void __stdcall DoCrashBreakerBlast(CCarMgr *mgrIn, CCarView *carIn, bool wide, b
             parts->pending |= 1;
             ((CCarView *)c)->DetachAll(true);
             if (g_trafficCarIds[c->m_modelIndex] == 0x77042838671E0800ULL && range * 0.5f > dist) {
-                SetPartTarget((const CPartVec3 *)&c->Matrix().row[3], (CVehicle *)c);
+                IgniteVehicle((const CPartVec3 *)&c->Matrix().row[3], (CVehicle *)c);
                 ((CCarView *)c)->HitAllSides();
             } else if ((1 << (unsigned char)c->m_driverKind) & 2) {
                 if (limit > dist) {
@@ -2459,7 +2459,7 @@ void __stdcall DoCrashBreakerBlast(CCarMgr *mgrIn, CCarView *carIn, bool wide, b
         if (((1ULL << i) & g_blastBank.m_usedA) != 0 && o)
             BlastObject(o, myPos, range, d, rv);
     }
-    SetPartTarget((const CPartVec3 *)&((const CCarEntity *)carIn)->Matrix().row[3], (CVehicle *)carIn);
+    IgniteVehicle((const CPartVec3 *)&((const CCarEntity *)carIn)->Matrix().row[3], (CVehicle *)carIn);
     while (nearCount) {
         CPoolCar *c = nc[--nearCount];
         c->m_damage->pointMask |= 0xF0;

@@ -78,7 +78,7 @@ void MeasureSpriteGrid(CFeSpriteDef *spr) { ALIGN_NEED(); g_s560Clob(); spr->dra
 extern CVec2 g_buddyPanelSize, g_buddyListPosition;
 CFeUVRect g_iconRects[8];                                   // 0x5576B0
 CCarSlots g_carSlots;                                       // 0x464018
-void *volatile g_s560Esc3[] = { &g_feFade.m_white, &g_feFade.m_black, g_iconRects, g_feArrowTexture, &g_graphicsManager.m_fontSmall, &g_carSlots,
+void *volatile g_s560Esc3[] = { &g_feFade.m_white, &g_feFade.m_black, g_iconRects, g_feSharedIconTextures, &g_graphicsManager.m_fontSmall, &g_carSlots,
                                 /* esc284: g_buddyPanelSize unescaped (game W0 A0) */ &g_buddyListPosition };
 // 0x1C32C0: this on the stack, size=EAX, pivot=ECX, then data, anchor, colour on the stack (ret 0x10).
 void CFeSpriteDef::SetupAnchoredRect(const void *data, const CVec2 *anchor, const CVec4 *colour, const CVec2 *pivot, const CVec2 *size)
@@ -99,10 +99,10 @@ void CFeSpriteDef::SetupAnchoredRect(const void *data, const CVec2 *anchor, cons
 }
 // Draw callbacks stored in the cell table (their addresses only).
 void DrawFeIcon(CVec2 *pos, const CVec2 *size, int a, int b, CFeIconRow *row) { ASM_OPAQUE(); g_s560Sink[27] = a + b; }
-void FeDrawIconTextAt(CVec2 *out, int unused, CFeIconData *data) { ASM_OPAQUE(); g_s560Sink[1] = (int)out + (int)data; }
+void FeGetIconSize(CVec2 *out, int unused, CFeIconData *data) { ASM_OPAQUE(); g_s560Sink[1] = (int)out + (int)data; }
 struct CFeStyledCell;
 void DrawFeCellFitB(const CVec2 *, const CVec2 *, unsigned short *, const CFeIconXform *, CFeStyledCell *) { ASM_OPAQUE(); g_s560Sink[2] = 1; }
-void FeDrawCellText(CVec2 *out, int, CFeStyledCell *) { ASM_OPAQUE(); g_s560Sink[3] = (int)out; }
+void FeGetCellTextSize(CVec2 *out, int, CFeStyledCell *) { ASM_OPAQUE(); g_s560Sink[3] = (int)out; }
 void DrawFePanelEx(CFeSpriteDef *spr, void *ctx) { ASM_OPAQUE(); g_s560Sink[10] = (int)spr + (int)ctx; }
 
 // 0x1C3380 / 0x1C34A0 text metrics (render2d/sprites): both hold an 8-aligned frame in the game.

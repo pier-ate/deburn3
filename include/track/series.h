@@ -33,12 +33,12 @@ struct CSeriesInfo
 struct CRacer;
 
 // The base class of the series (vtable 0x3A962C) and the single race (0x3A987C). Only the slot the game calls by name is declared:
-// slot 6, which restarts the race, the same code as SeriesAbort 0x2D300. It must stay virtual, for CB3ChampionshipChallenge::OnChallengeRestart 0x2D530 and CB3SingleChallenge::OnChallengeRestart
+// slot 6, which restarts the race, the same code as SeriesRestart 0x2D300. It must stay virtual, for CB3ChampionshipChallenge::OnChallengeRestart 0x2D530 and CB3SingleChallenge::OnChallengeRestart
 // 0x2D7A0, which end in it.
 class CRaceTaskBase
 {
 public:
-    virtual void OnChallengeRestart();               // 0x0002D300 (shared with SeriesAbort)
+    virtual void OnChallengeRestart();               // 0x0002D300 (shared with SeriesRestart)
 };
 
 // It holds the standings between the races; the points and the order before the last race (m_last...) are kept so that restarting
@@ -77,9 +77,9 @@ public:
 // The front-end flow's "loading" state.
 const CgsID kStateLoading = 0x94413FA737AAA797ui64;     // "MFS_LOADINGS"
 
-// The series is over, back to the front end (0x2D270); or run the same race again (0x2D300, in spite of its name).
+// The series is over, back to the front end (0x2D270); or run the same race again (0x2D300).
 void SeriesFinish();
-void SeriesAbort();
+void SeriesRestart();
 
 extern class CEventRequest g_eventRequest;  // 0x00463AF0
 #define g_seriesInfo IN_OBJECT(g_eventRequest, 0x118, CSeriesInfo **)  // 0x00463C08

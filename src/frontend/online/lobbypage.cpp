@@ -88,8 +88,8 @@ const CVec2 kHintPosition(krMenuPageCentreX, 176.0f);                   // 0x004
 const CVec2 kHintPivot(0.5f, 0.5f);                                     // 0x004054A0
 // Row colours of the red team's players in a road rage: plain, selected, may not race.
 // Must stay at this place in the file.
-extern CVec4F g_feRowColours[3];
-CVec4F g_feRowColours[3] = {                                            // 0x004054B0
+extern CVec4F g_redTeamRowColours[3];
+CVec4F g_redTeamRowColours[3] = {                                            // 0x004054B0
     CVec4F(0.76862746f, 0.24705882f, 0.30588236f, 1.0f), CVec4F(0.8235294f, 0.43137255f, 0.47058824f, 1.0f),
     CVec4F(0.5019608f, 0.14509805f, 0.18039216f, 1.0f),
 };
@@ -114,15 +114,15 @@ inline float UnplacedConstants258(float r) { return r * krMuteIconWidth + r * kr
 #include "cg1/fenode.h"                 // SFeIconRect
 
 struct CFeStyledCell;
-void FeDrawCellText(CVec2 *out, int unused, CFeStyledCell *cell);      // 0x1C4750 (cdecl)
+void FeGetCellTextSize(CVec2 *out, int unused, CFeStyledCell *cell);      // 0x1C4750 (cdecl)
 #include "core/vec2init.h"
 extern CVec2 g_lobbyListPivot;               // 0x004A2FD0
 
-// Sets the lobby's chat callback. Must be a helper: with the address taken in Open itself OnPlayerName 0x9F790 gets
+// Sets the lobby's chat callback. Must be a helper: with the address taken in Open itself ChatMessageCallback 0x9F790 gets
 // another stack frame.
-static __forceinline void SetNameCallback(void *screen)
+static __forceinline void SetChatCallback(void *screen)
 {
-    g_netSession.m_lobby.m_chatCb[0] = (int)OnPlayerName;
+    g_netSession.m_lobby.m_chatCb[0] = (int)ChatMessageCallback;
     g_netSession.m_lobby.m_chatCb[1] = (int)screen;
 }
 
@@ -180,7 +180,7 @@ bool CB3OnlineLobbyPage::Open(int arg)
     else
         g_widgetMgr.m_chatDisplay.Prepare(3);
     g_widgetMgr.m_onScreenKeyboard.Prepare();
-    SetNameCallback(this);
+    SetChatCallback(this);
     m_scroll.pos = 0;
     m_scroll.count = 1;
     m_cursor.pos = 0;
@@ -254,7 +254,7 @@ void __fastcall SendPlayerList(int unused, CNetPlayer *p);
 bool __stdcall AllPeersReady(CNetPlayer *p);
 typedef void *(__fastcall *PFN_PlayerSlot2)(CNetPlayer *);
 
-bool FewerThanHalfFlagged(void *ctx, int id);           // 0xFEEA0 (src/net/votecount.cpp; ctx ECX, id EDX)
+bool RedTeamIsSmaller(void *ctx, int id);           // 0xFEEA0 (src/net/votecount.cpp; ctx ECX, id EDX)
 
 // FeStartScreenForward (0x63A80) as the game inlines it into the lobby screen's update: the
 // fade phase and timer restart, and the start cue played once.
@@ -376,7 +376,7 @@ void CB3OnlineLobbyPage::Update()
         } else if (m_paramsChanged) {
             if (m_chooseTeam) {
                 m_chooseTeam = false;
-                if (FewerThanHalfFlagged(&g_netSession, -1))
+                if (RedTeamIsSmaller(&g_netSession, -1))
                     m_params.m_params[2] |= PARAM_RED_TEAM;
             }
             m_paramsChanged = false;
@@ -389,10 +389,10 @@ void CB3OnlineLobbyPage::Update()
         }
         break;
     case 1: {
-        int code = lobby->m_resultCount;
+        int code = lobby->m_lastError;
         lobby->m_failed = false;
         lobby->m_busy = false;
-        lobby->m_aborted = true;
+        lobby->m_requestDone = true;
         HandleError(code);
         break;
     }
@@ -485,7 +485,7 @@ void CB3OnlineLobbyPage::Update()
             ClosePopup();
         return;
     case STATE_MAIL_SENT:
-        PollPrompt();
+        PollMailSentPrompt();
         return;
     case STATE_BLOCK_QUESTION:
         UpdateBuddyBanningMode();
@@ -499,9 +499,9 @@ void CB3OnlineLobbyPage::Update()
     }
 }
 
-// FUNCTION: 0x0009f790 ?OnPlayerName@@
+// FUNCTION: 0x0009f790 ?ChatMessageCallback@@
 // The lobby's chat callback: adds a line to the chat. `tag` is the sender's name, `name` the text.
-bool OnPlayerName(const char *tag, const char *name)
+bool ChatMessageCallback(const char *tag, const char *name)
 {
     UTF16 text[0x80];
     Utf8ToUnicode(name, text, 0x80);
@@ -565,9 +565,9 @@ void CB3OnlineLobbyPage::UpdateKeyboard()
     }
 }
 
-// FUNCTION: 0x0009f9c0 ?PollPrompt@CB3OnlineLobbyPage@@
+// FUNCTION: 0x0009f9c0 ?PollMailSentPrompt@CB3OnlineLobbyPage@@
 // STATE_MAIL_SENT: OK (0) on the message about the sent mail goes back to the chosen player's menu.
-void CB3OnlineLobbyPage::PollPrompt()
+void CB3OnlineLobbyPage::PollMailSentPrompt()
 {
     if (g_widgetMgr.m_messageBox.Poll(0, true) == 0) {
         g_widgetMgr.m_messageBox.DoRelease();
@@ -576,12 +576,12 @@ void CB3OnlineLobbyPage::PollPrompt()
     }
 }
 
-// FUNCTION: 0x0009fa30 ?OnPlayerListEvent@@
+// FUNCTION: 0x0009fa30 ?OnPlayerTalking@@
 // Callback of CNetComms::ForEachTalker (cdecl): shows the "talking" icon in the row of player `id`.
-bool OnPlayerListEvent(int id, char valid, CB3OnlineLobbyPage *screen)
+bool OnPlayerTalking(int id, char valid, CB3OnlineLobbyPage *screen)
 {
     if (valid)
-        screen->SetRowCallbacks(g_netSession.FindPlayerSlot(id));
+        screen->SetPlayerTalking(g_netSession.FindPlayerSlot(id));
     return true;
 }
 
@@ -607,7 +607,7 @@ void CB3OnlineLobbyPage::UpdateVoIP()
         VoipControl(g_netComms.m_voip, VOIP_CTRL_SPKR, 0);
         g_netComms.m_voiceMode = VOICE_HEADSET;
     }
-    g_netComms.ForEachTalker((CNetComms::TalkerCb)OnPlayerListEvent, this);
+    g_netComms.ForEachTalker((CNetComms::TalkerCb)OnPlayerTalking, this);
     if (input->menu.rep[kMenuWhiteRepeat].held != 0) {
         g_netComms.CycleVoiceMode();
         input->menu.rep[kMenuWhiteRepeat].held = 0;
@@ -693,7 +693,7 @@ void CB3OnlineLobbyPage::ShowRows()
         spr.SetImage(&sz, &ctx->pivot, &ctx->size, &ctx->colour, ctx->texture, &ctx->uv0, &ctx->uv1, 0);
         sz = spr.size;
         CVec2 out;
-        FeDrawCellText(&out, unused, cell);
+        FeGetCellTextSize(&out, unused, cell);
         h = out.y;
         w = *(MATCH_VOLATILE float *)&sz.x + out.x + 3.0f;
         iconHeight = sz.y;
@@ -852,29 +852,29 @@ void CB3OnlineLobbyPage::ShowPlayerMenu()
     g_widgetMgr.m_onScreenKeyboard.Show(false, 1);
 
     BuddyRosterT *entry = BuddyApiFind(g_buddyClient.m_ref, m_playerName);
-    bool pending;
+    bool isFriend;
     if (!entry)
-        pending = false;
+        isFriend = false;
     else
-        pending = BuddyRosterIsFriend(entry) == 1;
+        isFriend = BuddyRosterIsFriend(entry) == 1;
     entry = BuddyApiFind(g_buddyClient.m_ref, m_playerName);
-    bool flagged;
+    bool muted;
     if (!entry)
-        flagged = false;
+        muted = false;
     else
-        flagged = BuddyRosterIsMuted(entry) == 1;
+        muted = BuddyRosterIsMuted(entry) == 1;
     entry = BuddyApiFind(g_buddyClient.m_ref, m_playerName);
-    bool invited;
+    bool askedUs;
     if (!entry)
-        invited = false;
+        askedUs = false;
     else
-        invited = BuddyRosterAskedUs(entry) == 1;
+        askedUs = BuddyRosterAskedUs(entry) == 1;
     entry = BuddyApiFind(g_buddyClient.m_ref, m_playerName);
-    bool blocked;
+    bool asked;
     if (!entry)
-        blocked = false;
+        asked = false;
     else
-        blocked = BuddyRosterIsAsked(entry) == 1;
+        asked = BuddyRosterIsAsked(entry) == 1;
 
     m_count = 0;
     CNetPlayer *player = g_netSession.m_players[m_cursor.pos + m_top];
@@ -886,12 +886,12 @@ void CB3OnlineLobbyPage::ShowPlayerMenu()
         m_ids[m_count] = ENTRY_VIEW_PROFILE;
         m_count++;
     } else {
-        if (!invited && !blocked && !pending && g_buddyClient.m_connected)
+        if (!askedUs && !asked && !isFriend && g_buddyClient.m_connected)
             AddEntry(0x4E, ENTRY_ADD_FRIEND, false);
         if (g_buddyClient.m_connected)
             OnlineAddItemOff(this, 0x1C, ENTRY_SEND_MAIL, g_buddyClient.m_connected);
         OnlineAddItem(this, 0x4F, ENTRY_VIEW_PROFILE, false);
-        if (!flagged && g_buddyClient.m_connected)
+        if (!muted && g_buddyClient.m_connected)
             AddEntry(0x1F, ENTRY_BLOCK_MAIL, false);
         OnlineAddItem(this, 0x42B, ENTRY_FEEDBACK, false);
         if (g_netSession.IsGameOwner()) {
@@ -1393,7 +1393,7 @@ static inline int OnlineCountPlayers()
 
 static __forceinline void OnlineNoBars(CB3OnlineLobbyPage *s, int row);
 
-// SetRowBars(row, -1) as ClearRow, UpdateLatency and RebuildList inline it. The form must stay: a helper without calls,
+// SetPlayerLatency(row, -1) as ClearRow, UpdateLatency and RebuildList inline it. The form must stay: a helper without calls,
 // every store computing its own address, the clears first, and the colour returned by value from another helper.
 static __forceinline CVec4 OnlineBlack()
 {
@@ -1432,11 +1432,11 @@ void CB3OnlineLobbyPage::UpdateLatency()
             float level = (500.0f - lag) * scale;
             level = level * 4.0f;
             sum = level + sum;
-            SetRowBars(i, (int)level);
+            SetPlayerLatency(i, (int)level);
         }
     }
     if (OnlineCountPlayers() > 0) {
-        SetRowBars(m_ownRow, (int)(sum / OnlineCountPlayers()));
+        SetPlayerLatency(m_ownRow, (int)(sum / OnlineCountPlayers()));
         return;
     }
     int slot = -1;
@@ -1667,14 +1667,14 @@ void CB3OnlineLobbyPage::LayoutScreen()
             if (a == 0) {
                 if (c == PLAYER_COL_NAME) {
                     cell.draw = (PTableCellCb)DrawFeCellFitB;
-                    cell.measure = (PTableCellCb)FeDrawCellText;
+                    cell.measure = (PTableCellCb)FeGetCellTextSize;
                     cell.record = &m_nameHeading;
                 } else if (c == PLAYER_COL_FRIEND) {
                     cell.draw = 0;
                     cell.measure = 0;
                 } else if (c == PLAYER_COL_RANK) {
                     cell.draw = (PTableCellCb)DrawFeCellFitB;
-                    cell.measure = (PTableCellCb)FeDrawCellText;
+                    cell.measure = (PTableCellCb)FeGetCellTextSize;
                     cell.record = &m_rankHeading;
                 } else if (c == PLAYER_COL_SIGNAL) {
                     cell.draw = (PTableCellCb)OnlineArrowsDraw;
@@ -1682,7 +1682,7 @@ void CB3OnlineLobbyPage::LayoutScreen()
                     cell.record = &m_headingIcons[PLAYER_COL_SIGNAL];
                 } else {
                     cell.draw = (PTableCellCb)DrawFeIcon;
-                    cell.measure = (PTableCellCb)FeDrawIconTextAt;
+                    cell.measure = (PTableCellCb)FeGetIconSize;
                     cell.record = &m_headingIcons[c];
                 }
             } else {
@@ -1692,11 +1692,11 @@ void CB3OnlineLobbyPage::LayoutScreen()
                     cell.record = &m_friendIcons[a - 1];
                 } else if (c == PLAYER_COL_NAME) {
                     cell.draw = (PTableCellCb)DrawFeCellFitB;
-                    cell.measure = (PTableCellCb)FeDrawCellText;
+                    cell.measure = (PTableCellCb)FeGetCellTextSize;
                     cell.record = &m_nameTexts[a - 1];
                 } else if (c == PLAYER_COL_RANK) {
                     cell.draw = (PTableCellCb)DrawFeCellFitB;
-                    cell.measure = (PTableCellCb)FeDrawCellText;
+                    cell.measure = (PTableCellCb)FeGetCellTextSize;
                     cell.record = &m_rankTexts[a - 1];
                 } else if (c == PLAYER_COL_CAR) {
                     cell.draw = 0;
@@ -1725,35 +1725,35 @@ static __forceinline void OnlineCopyColour(CVec4 *dst, const CVec4 &src)
 }
 #pragma inline_depth()
 
-// FUNCTION: 0x000a2640 ?SetRowName@CB3OnlineLobbyPage@@
+// FUNCTION: 0x000a2640 ?SetPlayerName@CB3OnlineLobbyPage@@
 // Sets the name in the visible row `row` and its colour: that of the chosen row while the table takes the input, else by
 // `flagA` (the player may not race: no car, or one the game does not allow); `flagB` = the red team's colours.
 // Two of the six colour copies are expanded in the game, the others are calls: hence the two forms.
-inline void CB3OnlineLobbyPage::SetRowName(int row, const char *name, bool flagA, bool flagB)
+inline void CB3OnlineLobbyPage::SetPlayerName(int row, const char *name, bool flagA, bool flagB)
 {
     if (row >= m_top && (row -= m_top) < ONLINE_VISIBLE_ROWS) {
         Utf8ToUnicode(name, m_nameBuffers[row], 0x10);
         if (row == m_cursor.pos && m_state == STATE_PLAYERS) {
             if (flagB)
-                OnlineCopyColour(&m_nameTexts[row].colour, g_feRowColours[1]);
+                OnlineCopyColour(&m_nameTexts[row].colour, g_redTeamRowColours[1]);
             else
                 OnlineCopyColour(&m_nameTexts[row].colour, g_feFade.m_selected);
         } else if (flagA) {
             if (flagB)
-                m_nameTexts[row].colour.v = g_feRowColours[2].v;      // must be `.v`: `=` stays a call
+                m_nameTexts[row].colour.v = g_redTeamRowColours[2].v;      // must be `.v`: `=` stays a call
             else
                 OnlineCopyColour(&m_nameTexts[row].colour, g_feFade.m_highlight);
         } else {
             if (flagB)
-                m_nameTexts[row].colour.v = g_feRowColours[0].v;
+                m_nameTexts[row].colour.v = g_redTeamRowColours[0].v;
             else
                 OnlineCopyColour(&m_nameTexts[row].colour, g_feFade.colour);
         }
     }
 }
 
-// SetRowName(row, name, flagA, false) as RebuildList 0xA3460 inlines it. Must be a copy: there the game expands every
-// colour copy, in SetRowName's own body four of the six are calls.
+// SetPlayerName(row, name, flagA, false) as RebuildList 0xA3460 inlines it. Must be a copy: there the game expands every
+// colour copy, in SetPlayerName's own body four of the six are calls.
 static __forceinline void LobbySetRowLabelOff(CB3OnlineLobbyPage *p, int row, const char *name, bool flagA)
 {
     if (row >= p->m_top && (row -= p->m_top) < ONLINE_VISIBLE_ROWS) {
@@ -1776,7 +1776,7 @@ static __forceinline void LobbyValueDigits(UTF16 *p, unsigned n)
 
 // FUNCTION: 0x000a2760 ?SetRowRank@CB3OnlineLobbyPage@@
 // Sets the rank in the visible row `row` (-1: none; 0: a dash; other negative values get a minus sign) and its colour like
-// SetRowName's.
+// SetPlayerName's.
 inline void CB3OnlineLobbyPage::SetRowRank(int row, int value, bool flagA, bool flagB)
 {
     if (row >= m_top && (row -= m_top) < ONLINE_VISIBLE_ROWS) {
@@ -1797,46 +1797,46 @@ inline void CB3OnlineLobbyPage::SetRowRank(int row, int value, bool flagA, bool 
             LobbyValueDigits(text, value);
         }
         m_cells[row + 1][PLAYER_COL_RANK].draw = (PTableCellCb)DrawFeCellFitB;
-        m_cells[row + 1][PLAYER_COL_RANK].measure = (PTableCellCb)FeDrawCellText;
+        m_cells[row + 1][PLAYER_COL_RANK].measure = (PTableCellCb)FeGetCellTextSize;
         if (row == m_cursor.pos && m_state == STATE_PLAYERS) {
             if (flagB)
-                m_rankTexts[row].colour = g_feRowColours[1];
+                m_rankTexts[row].colour = g_redTeamRowColours[1];
             else
                 m_rankTexts[row].colour = g_feFade.m_selected;
         } else if (flagA) {
             if (flagB)
-                m_rankTexts[row].colour = g_feRowColours[2];
+                m_rankTexts[row].colour = g_redTeamRowColours[2];
             else
                 m_rankTexts[row].colour = g_feFade.m_highlight;
         } else {
             if (flagB)
-                m_rankTexts[row].colour = g_feRowColours[0];
+                m_rankTexts[row].colour = g_redTeamRowColours[0];
             else
                 m_rankTexts[row].colour = g_feFade.colour;
         }
     }
 }
 
-// FUNCTION: 0x000a28f0 ?SetRowStyle@CB3OnlineLobbyPage@@
+// FUNCTION: 0x000a28f0 ?SetPlayerHeadsetStatus@CB3OnlineLobbyPage@@
 // Shows the voice icon of the visible row `row`: 4 voice off, 2 through the speakers, 1 through a headset, 0 no icon.
-void CB3OnlineLobbyPage::SetRowStyle(int row, unsigned char flags)
+void CB3OnlineLobbyPage::SetPlayerHeadsetStatus(int row, unsigned char flags)
 {
     if (row >= m_top && (row -= m_top) < ONLINE_VISIBLE_ROWS) {
         if (flags & 4) {
             m_cells[row + 1][PLAYER_COL_VOICE].draw = (PTableCellCb)DrawFeIcon;
-            m_cells[row + 1][PLAYER_COL_VOICE].measure = (PTableCellCb)FeDrawIconTextAt;
+            m_cells[row + 1][PLAYER_COL_VOICE].measure = (PTableCellCb)FeGetIconSize;
             m_cells[row + 1][PLAYER_COL_VOICE].record = &m_voiceIcons[row][VOICE_ICON_OFF];
             return;
         }
         if (flags & 2) {
             m_cells[row + 1][PLAYER_COL_VOICE].draw = (PTableCellCb)DrawFeIcon;
-            m_cells[row + 1][PLAYER_COL_VOICE].measure = (PTableCellCb)FeDrawIconTextAt;
+            m_cells[row + 1][PLAYER_COL_VOICE].measure = (PTableCellCb)FeGetIconSize;
             m_cells[row + 1][PLAYER_COL_VOICE].record = &m_voiceIcons[row][VOICE_ICON_SPEAKERS];
             return;
         }
         if (flags & 1) {
             m_cells[row + 1][PLAYER_COL_VOICE].draw = (PTableCellCb)DrawFeIcon;
-            m_cells[row + 1][PLAYER_COL_VOICE].measure = (PTableCellCb)FeDrawIconTextAt;
+            m_cells[row + 1][PLAYER_COL_VOICE].measure = (PTableCellCb)FeGetIconSize;
             m_cells[row + 1][PLAYER_COL_VOICE].record = &m_voiceIcons[row][VOICE_ICON_HEADSET];
             return;
         }
@@ -1846,29 +1846,29 @@ void CB3OnlineLobbyPage::SetRowStyle(int row, unsigned char flags)
     }
 }
 
-// FUNCTION: 0x000a29c0 ?SetRowCallbacks@CB3OnlineLobbyPage@@
+// FUNCTION: 0x000a29c0 ?SetPlayerTalking@CB3OnlineLobbyPage@@
 // The player in the visible row `row` is talking: shows m_talkIcon in place of the voice icon.
-void CB3OnlineLobbyPage::SetRowCallbacks(int row)
+void CB3OnlineLobbyPage::SetPlayerTalking(int row)
 {
     char blank[4];
     blank[0] = 0;
     if (row >= m_top && (row -= m_top) < ONLINE_VISIBLE_ROWS) {
         Utf8ToUnicode(blank, m_talkBuffer, 3);
         m_cells[row + 1][PLAYER_COL_VOICE].draw = (PTableCellCb)DrawFeIcon;
-        m_cells[row + 1][PLAYER_COL_VOICE].measure = (PTableCellCb)FeDrawIconTextAt;
+        m_cells[row + 1][PLAYER_COL_VOICE].measure = (PTableCellCb)FeGetIconSize;
         m_cells[row + 1][PLAYER_COL_VOICE].record = &m_talkIcon;
     }
 }
 
-// FUNCTION: 0x000a2a20 ?SetRowIcon@CB3OnlineLobbyPage@@
+// FUNCTION: 0x000a2a20 ?SetPlayerCar@CB3OnlineLobbyPage@@
 // Shows the picture of car `id` in the colour `param` in the visible row `row` (0: "?", no car chosen yet; -1: nothing).
-inline void CB3OnlineLobbyPage::SetRowIcon(int row, CgsID id, int param)
+inline void CB3OnlineLobbyPage::SetPlayerCar(int row, CgsID id, int param)
 {
     if (row >= m_top) {
         if (row >= m_top && (row -= m_top) < ONLINE_VISIBLE_ROWS) {
             if (id == 0) {
                 m_cells[row + 1][PLAYER_COL_CAR].draw = (PTableCellCb)DrawFeCellFitB;
-                m_cells[row + 1][PLAYER_COL_CAR].measure = (PTableCellCb)FeDrawCellText;
+                m_cells[row + 1][PLAYER_COL_CAR].measure = (PTableCellCb)FeGetCellTextSize;
                 m_cells[row + 1][PLAYER_COL_CAR].record = &m_noCarText;
                 return;
             }
@@ -1899,10 +1899,10 @@ static inline CVec4 OnlineColour(float r, float g, float b, float a)
 }
 
 #pragma inline_depth(0)
-// FUNCTION: 0x000a2ae0 ?SetRowBars@CB3OnlineLobbyPage@@
+// FUNCTION: 0x000a2ae0 ?SetPlayerLatency@CB3OnlineLobbyPage@@
 // Gives the visible row `row` as many signal bars as `level` says (0..4; -1: nothing): one is red, two or three yellow, four
 // have the menu's colour.
-inline void CB3OnlineLobbyPage::SetRowBars(int row, int level)
+inline void CB3OnlineLobbyPage::SetPlayerLatency(int row, int level)
 {
     if (row >= m_top && (row -= m_top) < ONLINE_VISIBLE_ROWS) {
         if (level > -1) {
@@ -1932,7 +1932,7 @@ inline void CB3OnlineLobbyPage::SetRowBars(int row, int level)
 }
 #pragma inline_depth()
 
-// SetRowStyle(row, 0) as ClearRow inlines it (SetRowStyle itself is a call everywhere else).
+// SetPlayerHeadsetStatus(row, 0) as ClearRow inlines it (SetPlayerHeadsetStatus itself is a call everywhere else).
 static __forceinline void OnlineClearStyle(CB3OnlineLobbyPage *s, int row)
 {
     if (row >= s->m_top && (row -= s->m_top) < ONLINE_VISIBLE_ROWS) {
@@ -1950,7 +1950,7 @@ static __forceinline void OnlineClearStyle(CB3OnlineLobbyPage *s, int row)
 void CB3OnlineLobbyPage::ClearRow(int row)
 {
     if (row != -1) {
-        // SetRowName(row, "", false, false), written out
+        // SetPlayerName(row, "", false, false), written out
         if (row >= m_top) {
             int r = row - m_top;
             if (r < ONLINE_VISIBLE_ROWS) {
@@ -1962,7 +1962,7 @@ void CB3OnlineLobbyPage::ClearRow(int row)
             }
         }
         SetRowRank(row, -1, false, false);
-        SetRowIcon(row, (CgsID)-1, 0);
+        SetPlayerCar(row, (CgsID)-1, 0);
         OnlineClearStyle(this, row);
         OnlineNoBars(this, row);
         if (row >= m_top && (row -= m_top) < ONLINE_VISIBLE_ROWS) {
@@ -2028,9 +2028,9 @@ void CB3OnlineLobbyPage::ClosePopup()
     }
 }
 
-// FUNCTION: 0x000a3000 ?ShowDetail@CB3OnlineLobbyPage@@
+// FUNCTION: 0x000a3000 ?OpenChatKeyboard@CB3OnlineLobbyPage@@
 // State 1 to 2: opens the on-screen keyboard for a chat line (up to 0x40 characters) and closes the list widgets.
-void CB3OnlineLobbyPage::ShowDetail()
+void CB3OnlineLobbyPage::OpenChatKeyboard()
 {
     if (m_state == STATE_PLAYERS) {
         CB3OnScreenKeyboardComponent &panel = g_widgetMgr.m_onScreenKeyboard;
@@ -2210,12 +2210,12 @@ static __forceinline BuddyRosterT *OnlineFindBuddy(CBuddyClient *client, const c
 // Rebuilds every visible row of the lobby list from the session's players: name, rank, car, voice icon and the icon of a
 // friend request, then fixes the selection window and the scroll bar. On the way it finds out whether the race can start
 // (m_allCarsAllowed). An empty slot is this console's own player. `flagA` = the player has no car that the game allows;
-// `blocked` = we have asked the player to be a friend.
+// `asked` = we have asked the player to be a friend.
 void CB3OnlineLobbyPage::RebuildList()
 {
     SLobbyGameInfo info;
     bool foundSelf = false;
-    bool blocked = false;
+    bool asked = false;
     g_netSession.m_lobby.GetGameInfo(&info);
     ScrollBack();
     m_numRows = 0;
@@ -2255,7 +2255,7 @@ void CB3OnlineLobbyPage::RebuildList()
                 m_blueTeamHasPlayer = true;
                 iconParam = 7;
             }
-            SetRowName(m_numRows, e->m_name, flagA, e->m_redTeam);
+            SetPlayerName(m_numRows, e->m_name, flagA, e->m_redTeam);
             SetRowRank(m_numRows, rank, flagA, e->m_redTeam);
         } else {
             LobbySetRowLabelOff(this, m_numRows, e->m_name, flagA);
@@ -2264,20 +2264,20 @@ void CB3OnlineLobbyPage::RebuildList()
             m_blueTeamHasPlayer = true;
             m_redTeamHasPlayer = true;
         }
-        SetRowIcon(m_numRows, e->m_id, iconParam);
+        SetPlayerCar(m_numRows, e->m_id, iconParam);
         OnlineNoBars(this, m_numRows);
-        SetRowStyle(m_numRows, e->m_style);
+        SetPlayerHeadsetStatus(m_numRows, e->m_style);
         if (g_buddyClient.m_connected) {
             BuddyRosterT *buddy = OnlineFindBuddy(&g_buddyClient, e->m_name);
             if (buddy == 0)
-                blocked = false;
+                asked = false;
             else
-                blocked = BuddyRosterIsAsked(buddy) == 1;
+                asked = BuddyRosterIsAsked(buddy) == 1;
         }
         int row = m_numRows;
         if (row >= m_top && (row -= m_top) < ONLINE_VISIBLE_ROWS) {
-            if (blocked)
-                OnlineSetRowDraw(this, row, (PTableCellCb)DrawFeIcon, (PTableCellCb)FeDrawIconTextAt);
+            if (asked)
+                OnlineSetRowDraw(this, row, (PTableCellCb)DrawFeIcon, (PTableCellCb)FeGetIconSize);
             else
                 OnlineSetRowDraw(this, row, 0, 0);
         }
@@ -2310,13 +2310,13 @@ void CB3OnlineLobbyPage::RebuildList()
         }
         switch (style) {
         case 2:
-            SetRowStyle(m_ownRow, 1);
+            SetPlayerHeadsetStatus(m_ownRow, 1);
             break;
         case 4:
-            SetRowStyle(m_ownRow, 4);
+            SetPlayerHeadsetStatus(m_ownRow, 4);
             break;
         case 5:
-            SetRowStyle(m_ownRow, 2);
+            SetPlayerHeadsetStatus(m_ownRow, 2);
             break;
         default: {
             int row = m_ownRow;
@@ -2480,7 +2480,7 @@ bool CB3OnlineLobbyPage::CheckCarClassLimit(CgsID id, bool flag)
 // .rdata text-id tables of the lobby game-options text (0xA3D80).
 extern const int g_fe_modeTextIds[];        // 0x00393A8C (mode 0..4)
 extern const int g_fe_limitTextIds[];       // 0x00393AA0 (vehicle limit: 0 any, 1 host's class (class + 2), n class n - 2)
-extern const int g_optionTextIds[];         // 0x0039ED70 (.rdata: 36 text ids)
+extern const int g_trackTextIds[];         // 0x0039ED70 (.rdata: 36 text ids)
 
 // GetHostId (0x29B20) as the game inlines it here.
 static __forceinline int InlineHostId()
@@ -2547,7 +2547,7 @@ void CB3OnlineLobbyPage::BuildGameOptionsText()
             int index = FindTrackIndex(InfoId(info.m_trackLo, info.m_trackHi));
             int id;
             if (index > -1)
-                id = g_optionTextIds[index];
+                id = g_trackTextIds[index];
             else
                 id = 0x4E9;
             p = WStrNCat(p, 0x100, g_textBank->strings[id]);

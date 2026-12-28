@@ -8,7 +8,7 @@
 #include "frontend/online/onlinescreens.h"
 #include "frontend/online/onlinetable.h"
 #include "cg1/unicode.h"
-#include "cg1/fenode.h"                 // FeDrawIconTextAt (0x1C4A00)
+#include "cg1/fenode.h"                 // FeGetIconSize (0x1C4A00)
 #include "assets/idlist.h"
 #include "cg1/cgsid.h"
 #include "net/netvoice.h"               // g_netComms (the voice chat state)
@@ -17,12 +17,12 @@
 #include "frontend/fedraw.h"            // DrawFeIconRow, SizeFeIconRow (the bar callbacks)
 
 // Column draw callbacks of the list rows (2D library): DrawFeIcon 0x1C4320 (frontend/fedraw.h)
-// and FeDrawIconTextAt 0x1C4A00 (cg1/fenode.h); the icon pair 0xED280/0xED6A0 is DrawFeIconBox /
+// and FeGetIconSize 0x1C4A00 (cg1/fenode.h); the icon pair 0xED280/0xED6A0 is DrawFeIconBox /
 // SizeFeIconBox (fedraw.h).
 
 struct CFeIconXform; struct CFeStyledCell; struct CFeTextCell;      // cell callback argument types (cg1/fenode.h)
 void DrawFeCellFitB(const CVec2 *pos, const CVec2 *limit, unsigned short *buf, const CFeIconXform *xf, CFeStyledCell *cell);         // 0x1C3750
-void FeDrawCellText(CVec2 *out, int unused, CFeStyledCell *cell);     // 0x1C4750
+void FeGetCellTextSize(CVec2 *out, int unused, CFeStyledCell *cell);     // 0x1C4750
 
 enum
 {
@@ -70,7 +70,7 @@ struct SLobbyGameInfo
         int m_word1c;                   // +0x1C
         struct
         {
-            char m_invite;              // +0x1C who may join (CB3OnlineGameCreateOptionsPage::m_invite)
+            char m_rankLimit;              // +0x1C who may join (CB3OnlineGameCreateOptionsPage::m_rankLimit)
             char m_seriesLock;          // +0x1D the cars allowed: 0 any, 1 the class of the owner's car, n class n - 2
             char m_pad1E;
             unsigned char m_numLaps;    // +0x1F laps or rounds
@@ -105,8 +105,8 @@ extern "C" LobbyInfoT *LobbyApiGetInfo(LobbyApiRefT *lobby, int tag);   // 0x216
 unsigned OnlineAverageRank();           // 0xA4800
 bool OnlineConfirmPressed();            // 0xA41B0
 void OnlineCheckLobbyReady();           // 0xA19B0
-bool OnPlayerListEvent(int id, char valid, CB3OnlineLobbyPage *screen);   // 0x9FA30 (callback of ForEachTalker, cdecl)
-bool OnPlayerName(const char *tag, const char *name);                           // 0x9F790 (chat callback, cdecl: sender, text)
+bool OnPlayerTalking(int id, char valid, CB3OnlineLobbyPage *screen);   // 0x9FA30 (callback of ForEachTalker, cdecl)
+bool ChatMessageCallback(const char *tag, const char *name);                           // 0x9F790 (chat callback, cdecl: sender, text)
 #ifndef OWN_g_fe_5A3759
 #define g_onlineStage IN_OBJECT(g_netSession, 0x30dd9, bool *)  // 0x005A3759
 #else
@@ -204,23 +204,23 @@ public:
     int  FindEntry(int id);             // 0xA48D0 (this EDX, id ESI)
     void AddEntry(int text, int id, bool disabled);  // 0xA4880 (this EAX, text ESI, id/disabled on the stack, ret 8)
 
-    void SetRowStyle(int row, unsigned char flags);   // 0xA28F0 (row EAX, this ECX, flags EBX)
-    void SetRowIcon(int row, CgsID id, int param);  // 0xA2A20 (row EAX, this EDX, id and param on the stack, ret 0xC)
-    void ShowDetail();                  // 0xA3000 (this EAX): opens the keyboard for a chat line
+    void SetPlayerHeadsetStatus(int row, unsigned char flags);   // 0xA28F0 (row EAX, this ECX, flags EBX)
+    void SetPlayerCar(int row, CgsID id, int param);  // 0xA2A20 (row EAX, this EDX, id and param on the stack, ret 0xC)
+    void OpenChatKeyboard();                  // 0xA3000 (this EAX): opens the keyboard for a chat line
     void BuildGameOptionsText();        // 0xA3D80 (this on the stack, ret 4): the joined game's one-line options text at +0x1384
     int  GetCarClass(CgsID id);        // 0xA3B30 (ret 8; this is unused): the class index of a vehicle id, else the id's low word
     void ScrollBack();                  // 0xA3420 (this ECX)
     void ShowRows();                    // 0x9FC20 (this ESI): resets the widgets and the row layout, state 1
     void ClosePopup();                  // 0xA2FC0 (this EAX)
     void ConfirmPrompt();               // 0xA1220 (this ESI)
-    void PollPrompt();                  // 0x9F9C0 (this on the stack, ret 4)
+    void PollMailSentPrompt();                  // 0x9F9C0 (this on the stack, ret 4)
     void UpdateSelectPlayerPageMode();  // 0xA0BF0 (this=EDI): list navigation with the pad's up/down/accept of the active player
     void UpdateBuddyDetailsPageMode();  // 0xA0EA0 (this=EAX): the buddy details page's input
     void RebuildList();                 // 0xA3460 (this=EAX)
     void ShowLobbyMenu();                  // 0x9FE30 (this=EAX)
     void UpdateNormalPageMode();        // 0xA07F0 (this=EAX): the pop-up list's input
     void ShowPlayerMenu();                  // 0xA01F0 (this EAX): opens the menu of the chosen player
-    void SetRowCallbacks(int row);      // 0xA29C0 (row EAX, this ECX)
+    void SetPlayerTalking(int row);      // 0xA29C0 (row EAX, this ECX)
     void PollKickPrompt();                  // 0xA1450 (this=EAX)
     void UpdateConfirmLeave();                  // 0xA1870 (this=EAX)
     void UpdateLaunchGame();                  // 0xA1560 (this=EAX)
@@ -233,9 +233,9 @@ public:
     void OnKeyboardDone();                  // 0xA2DC0 (this=EAX): the text entry was confirmed (state 2: chat line, state 5: message)
     void UpdateLatency();                  // 0xA16E0 (this on the stack, ret 4): refreshes every row's signal bars
     // Per-row helpers: `row` is a list row; rows outside the visible window are ignored.
-    void SetRowName(int row, const char *name, bool flagA, bool flagB);   // 0xA2640 (row EAX, name EDX, this EDI, flagB BL, flagA on the stack, ret 4)
+    void SetPlayerName(int row, const char *name, bool flagA, bool flagB);   // 0xA2640 (row EAX, name EDX, this EDI, flagB BL, flagA on the stack, ret 4)
     void SetRowRank(int row, int value, bool flagA, bool flagB);          // 0xA2760 (row EAX, value ECX, this EDI, flagB BL, flagA on the stack, ret 4)
-    void SetRowBars(int row, int level);                                   // 0xA2AE0 (row EAX, this ECX, level ESI)
+    void SetPlayerLatency(int row, int level);                                   // 0xA2AE0 (row EAX, this ECX, level ESI)
     void ClearRow(int row);                                                // 0xA2C20 (row EAX, this ESI)
 
     CFeListPos m_cursor;                        // +0x04 the chosen one of the visible rows
@@ -328,7 +328,7 @@ inline CgsID OnlinePlayerVehicle(CNetPlayer *p) { return *(CgsID *)&p->m_lobbyIn
 
 // Colours of the red team's rows (0x4054B0: normal, selected, may not race). The front end's item
 // colours are g_feFade.colour (0x557880), g_feFade.m_selected (+0x10) and g_feFade.m_highlight (+0x20).
-extern CVec4F g_feRowColours[3];                // 0x004054B0
+extern CVec4F g_redTeamRowColours[3];                // 0x004054B0
 
 // Size callback of the signal column's heading (+0x15C of the screen): the size of two icons with two pixels between them
 // (0xA4790).

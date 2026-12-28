@@ -1,6 +1,6 @@
 """Move functions of a source file into a NEW file, harness included (q2x). See docs/research/header-constants.md "Rows and files".
 
-usage: python tools/filesplit.py src/race/replaycamerastate.cpp src/race/watchownstate.cpp 0x168BF0 [0x.. ..] [--apply] [-v]
+usage: python tools/filesplit.py src/race/introcamerastate.cpp src/race/watchownstate.cpp 0x168BF0 [0x.. ..] [--apply] [-v]
        python tools/filesplit.py --plan [high|medium] [--only TEXT] [--apply]      # every split of config/xcu/file_moves.csv into a file that does
                                                                                   # not exist yet, at that confidence or better
        --try: --apply, then progress.py for both files and every harness that includes the old one; any miss puts everything back (q5x)

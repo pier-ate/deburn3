@@ -37,8 +37,8 @@ void *CSoundBankList::Load(const char *name, int flags, int size)
     return (void *)m_pad[0];
 }
 
-// 0x1521C0 CAmbientAudio::Reset (this=ESI): the real body (audio/ambientreset).
-bool CAmbientAudio::Reset()
+// 0x1521C0 CB3SoundScrape::Reset (this=ESI): the real body (audio/ambientreset).
+bool CB3SoundScrape::Reset()
 {
     ReleaseVoice(voiceA);
     ReleaseVoice(voiceB);

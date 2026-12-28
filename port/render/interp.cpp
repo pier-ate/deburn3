@@ -337,7 +337,7 @@ void CaptureExtras(XList &l, bool frontEnd = false)
     for (int i = 0; i < n; i++)
         if (char *car = *(char **)(w + 0x12B7A8 + i * 4))
             XAddModelBlock(l, car + 0x10, car + 0x90, true);
-    // the flow cars (g_flowCars 0x731E90, g_numFlowCars 0x731F9C: the traffic cars that were hit, now physics bodies;
+    // the flow cars (g_crashedTraffic 0x731E90, g_numCrashedTraffic 0x731F9C: the traffic cars that were hit, now physics bodies;
     // RenderTraffic 0x1A4710 draws them from their draw view car+0x1360 and block car+0x13E0)
     int nf = *(int *)0x731F9C;
     if (nf > 64) nf = 64;
@@ -757,7 +757,7 @@ char *World() { return (char *)&g_world; }
 bool SplitScreen() { return (char *)g_game.current == (char *)&g_game + 0x2D5F8; }
 bool RaceEligible()
 {
-    // (CB3Game::loading is set while a race runs: PrepareWorld's "loaded" result, despite the name)
+    // (CB3Game::worldLoaded is set while a race runs: PrepareWorld's "loaded" result, despite the name)
     // The in-race pause menu (pausedBy = the pausing player, agent 34): the steps run the menu and freeze the
     // world, the render draws the frozen race and the menu's sprites; $B3_INTERPPAUSE=0 keeps it at 59.94 Hz
     static int s_pause = getenv("B3_INTERPPAUSE") ? atoi(getenv("B3_INTERPPAUSE")) : 1;
@@ -1743,8 +1743,8 @@ static void StepLog(int minFrames, int maxFrames, int frames)
     static unsigned s_lastHc;
     static int s_key = -1;
     static unsigned long s_since;
-    int key = minFrames | maxFrames << 4 | frames << 8 | (g_frameSaverOn ? 1 << 12 : 0) | (g_screenSaverOn ? 1 << 13 : 0) |
-              (g_hudHidden ? 1 << 14 : 0) | (int)(PortBlanksPerSwap() & 7) << 16 | ((int)g_game.mode & 15) << 20 |
+    int key = minFrames | maxFrames << 4 | frames << 8 | (g_halfRateRequest ? 1 << 12 : 0) | (g_halfRateOn ? 1 << 13 : 0) |
+              (g_player1Crashing ? 1 << 14 : 0) | (int)(PortBlanksPerSwap() & 7) << 16 | ((int)g_game.mode & 15) << 20 |
               (*(int *)((char *)&g_game + 0x2E198) & 7) << 24;
     unsigned long f = PortFrameNumber();
     bool camSame = hc == s_lastHc;
@@ -1752,7 +1752,7 @@ static void StepLog(int minFrames, int maxFrames, int frames)
     if (key != s_key || (f >= s_a && f <= s_b && s_b)) {
         fprintf(stderr, "deburn3: steplog frame %lu (after %lu) timer(%d,%d)->%d req %d saver %d hud-hidden %d blanks %u "
                 "rs7f %08X mode %d steps %d time %.5f cam %08X%s car %08X%s tmode %d current +0x%X\n", f, f - s_since,
-                minFrames, maxFrames, frames, (int)g_frameSaverOn, (int)g_screenSaverOn, (int)g_hudHidden, PortBlanksPerSwap(),
+                minFrames, maxFrames, frames, (int)g_halfRateRequest, (int)g_halfRateOn, (int)g_player1Crashing, PortBlanksPerSwap(),
                 (unsigned)D3D__RenderState[0x7F], (int)g_game.mode, g_frameCount, (double)g_worldTime, hc,
                 camSame ? " same" : "", hm, carSame ? " same" : "", *(int *)((char *)&g_game + 0x2E198),
                 (unsigned)((char *)g_game.current - (char *)&g_game));
@@ -1832,7 +1832,7 @@ int CFrameTimer::Update(int minFrames, int maxFrames)
     StateLog();
     StepDiff();
     bool fe = FrontEndEligible();
-    // the 30 Hz mode (CB3Game::saverOn: the timer's (2, 8), render state 0x7F = two blanks a Swap) kept at 60 Hz by
+    // the 30 Hz mode (CB3Game::halfRateOn: the timer's (2, 8), render state 0x7F = two blanks a Swap) kept at 60 Hz by
     // an extra frame per Swap (DrawKeep30; until agent 48 the timer was asked for (1, 4) instead: one step a Swap,
     // which ran the game's per-Swap code twice as often). Keyed on the Swap's blanks, which the presentation follows:
     // the mode's first frame already asks (2, 8) but still waits one blank, its last asks (1, 4) and waits two. With
@@ -1846,7 +1846,7 @@ int CFrameTimer::Update(int minFrames, int maxFrames)
     if (s_debug && PortFrameNumber() % 300 == 0)
         fprintf(stderr, "deburn3: interp check frame %lu rate %.1f mode %d state %d loading %d local %d current +0x%X "
                 "target %p\n", (unsigned long)PortFrameNumber(), PortInterpRateHz(), g_game.mode, g_game.state,
-                (int)g_game.loading, g_game.pausedBy, (unsigned)((char *)g_game.current - (char *)&g_game),
+                (int)g_game.worldLoaded, g_game.pausedBy, (unsigned)((char *)g_game.current - (char *)&g_game),
                 (void *)g_viewCamera.m_target);
     static bool s_wasOn;
     if (on != s_wasOn) {

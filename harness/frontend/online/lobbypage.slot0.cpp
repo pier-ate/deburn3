@@ -51,7 +51,7 @@ void FeStartScreenForward(CFeFade *fade, int result, bool flag)
     g_s0Clob();
 }
 
-// 0xFEEA0 FewerThanHalfFlagged (ctx=ECX, id=EDX): the real body, with its lobby query stood in.
+// 0xFEEA0 RedTeamIsSmaller (ctx=ECX, id=EDX): the real body, with its lobby query stood in.
 #include "../../../src/net/votecount.cpp"
 static void (*volatile g_s0Fp)();
 static volatile int g_s0LobbySink;

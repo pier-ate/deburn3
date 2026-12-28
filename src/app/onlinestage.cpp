@@ -179,11 +179,11 @@ void CB3OnlineStage::Update()
         }
         g_hudManager.Update(g_timeStep);
         if (mode != (CB3StageLogic *)g_modeA && mode != (CB3StageLogic *)g_modeB) {
-            if (g_hudHidden) {
-                if (!g_screenSaverOn)
-                    g_frameSaverOn = true;
-            } else if (g_screenSaverOn) {
-                g_frameSaverOn = false;
+            if (g_player1Crashing) {
+                if (!g_halfRateOn)
+                    g_halfRateRequest = true;
+            } else if (g_halfRateOn) {
+                g_halfRateRequest = false;
             }
         }
     }
@@ -201,12 +201,12 @@ void CB3OnlineStage::Render()
     g_invViewWidth = 1.0f / g_viewCamera.m_viewWindow.x;
     UpdateBoostEffects(g_raceState.racerPool, camera, &g_boostEffectView);
     g_world.BeginFrame();
-    g_graphicsManager.RenderWater(0);
-    if (g_hudHidden) {
-        if (!g_feFade.m_screen && !g_noFrontEndReturn)
+    g_graphicsManager.StartView(0);
+    if (g_player1Crashing) {
+        if (!g_feFade.m_screen && !g_replayPlaying)
             g_hudManager.Render();
     } else if (!g_feFade.m_screen) {
-        if (!g_noFrontEndReturn)
+        if (!g_replayPlaying)
             g_hudManager.Render();
         HudBeginBatch();
         HudFlush(0);

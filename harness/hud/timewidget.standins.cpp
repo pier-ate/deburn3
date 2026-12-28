@@ -70,7 +70,7 @@ void Draw2DSprite(CFeSprite *spr, void *ctx) { g_sink521 = (int)spr + (int)ctx; 
 #include "common/conv.h"
 
 float g_hudGridBottom, g_hudGridTop;
-int g_strikePipLayers[17];
+int g_hudIconTextures[17];
 void DrawSplitBar(CHudSprite *spr, void *ctx) { spr->u = *(float *)ctx; }
 
 static volatile float g_initF008;

@@ -16,11 +16,11 @@ extern const float g_k3A69C4 = 0.1f;    // 0x003A69C4 (rdataconst.h)
 static void (*volatile g_fp)();
 volatile float g_fsink;
 volatile int g_sink;
-extern float g_camSlopeMin;
-extern float g_camSlopeMax;
-extern float g_camStepA;  extern float g_camScanSpeedA;  extern float g_camLimitA;       // 0x3F7110..18
-extern float g_camStepB;  extern float g_camScanSpeedB;  extern float g_camLimitB;       // 0x3F711C..24
-extern float g_camSlopeBlend;                                               // 0x3F7130
+extern float g_camFovMin;
+extern float g_camFovMax;
+extern float g_camDeadZoneUpA;  extern float g_camScanSpeedA;  extern float g_camDeadZoneSideA;       // 0x3F7110..18
+extern float g_camDeadZoneUpB;  extern float g_camScanSpeedB;  extern float g_camDeadZoneSideB;       // 0x3F711C..24
+extern float g_camFovBlend;                                               // 0x3F7130
 
 void __stdcall NormaliseLook(CMatrix *m) { CONV_STACK(m); g_fsink = m->row[0].x; g_fp(); }
 void *volatile g_escape;

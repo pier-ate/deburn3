@@ -9,7 +9,7 @@
 #include "frontend/online/onlinefe.h"   // SLobbyRequest
 #include "frontend/felist.h"            // CFeListPos
 #include "cg1/unicode.h"
-#include "cg1/fenode.h"                 // DrawFeCellFitB, FeDrawCellText (cell callbacks)
+#include "cg1/fenode.h"                 // DrawFeCellFitB, FeGetCellTextSize (cell callbacks)
 
 struct SOnlineServiceId { unsigned lo, hi; };   // the id of the player's car, as two words
 
@@ -57,7 +57,7 @@ public:
     bool SelectRow(int row);            // 0xAA240 (this ESI, row EAX): fills the request block from a session
     void SetRowMode(int row, int kind);   // 0xAB130 (this EDX, row EAX, kind ECX)
     void ShowLobbyError(int code);      // 0xA98E0 (this EAX, code on the stack, ret 4)
-    bool IsBelowLimit(int row);         // 0xA9560 (this ECX, row EAX): the row's session has room left
+    bool HasRoom(int row);         // 0xA9560 (this ECX, row EAX): the row's session has room left
     void SetRowCarClass(int row, int textIndex);   // 0xAB240 (this ECX, row EAX, textIndex EDX)
     void SetRowCount(int cur, int max, int row);    // 0xAB2A0 (this EDI, cur EAX, max ECX, row EDX)
     bool ShowJoinProgress(int row);     // 0xAA2F0 (this ECX, row EAX forwarded to SelectRow): state 7, the "joining" text box

@@ -69,7 +69,7 @@ void FeProfileNameEntered(CB3MyBurnoutProfileCreateNewPage *screen)
 // FUNCTION: 0x0007dfa0
 // The keyboard was cancelled (called with g_screenMgr.m_myBurnoutProfileCreateNew from 0x68620): leaves the screen when no
 // profile is in use yet, else goes back to state 1, the warning that progress that is not saved will be lost.
-void FeProfileNameConfirm(CB3MyBurnoutProfileCreateNewPage *screen)
+void FeProfileNameCancel(CB3MyBurnoutProfileCreateNewPage *screen)
 {
     int &state = screen->m_state;
     if (state != 0x11)

@@ -173,7 +173,7 @@ struct CRigidBodyFields : public CBefore
 typedef char CheckSize_CRigidBodyFields[sizeof(CRigidBodyFields<CCarVtbl>) == 0x220 ? 1 : -1];
 
 // A car's own hull (0x600 bytes): the head of a CHull (vehicle/collisionhull.h) and the arrays it points to, with room for 40
-// triangles and 22 vertices. The name is wrong: it has nothing to do with a trail. 0x122C20 copies it member by member.
+// triangles and 22 vertices. 0x122C20 copies it member by member.
 struct CCarHull
 {
     struct Hdr { void *arr[5]; int a, b; } m_hdr;   // +0x00 five pointers to the arrays below, two counters
@@ -275,8 +275,8 @@ struct CCarFieldsAfter : public CBodyFieldsAfter<CBefore>
     float         m_throttle;           // +0x1400
     float         m_brake;           // +0x1404
     float         m_steer;           // +0x1408
-    float         m_stickY;           // +0x140C CCarControls::aux
-    int           m_packedCamera;   // +0x1410 CCarControls::value: during a crash the camera's rotation (PackQuat), for aftertouch
+    float         m_stickY;           // +0x140C CCarControls::stickY
+    int           m_packedCamera;   // +0x1410 CCarControls::packedCamera: during a crash the camera's rotation (PackQuat), for aftertouch
     float         m_pedal;           // +0x1414
     int           m_1418;           // +0x1418
     float         m_lastThrottle;   // +0x141C

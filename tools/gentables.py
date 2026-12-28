@@ -58,7 +58,7 @@ TABLES = [
 # q7x: the career, course and track tables, each in the file of its row (docs/research/header-constants.md batch 3). `/N` = N values a line
 # without their index (parallel tables that are read by the same index as a table of ids).
 TABLES += [
-    ("g_vehicleRegion", 0x39DB90, 100, "i32/20", "src/assets/vehicleregion.inc"),
+    ("g_crashEventRegion", 0x39DB90, 100, "i32/20", "src/assets/crasheventregion.inc"),
     ("g_events", 0x39DF38, 73, "u64", "src/assets/events.inc"),
     ("g_eventKinds", 0x39E180, 73, "i32/20", "src/assets/eventkinds.inc"),
     ("g_eventSelectable", 0x39E2A8, 73, "i8/20", "src/assets/eventselectable.inc"),

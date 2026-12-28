@@ -81,9 +81,9 @@ inline float UnplacedConstants264(float r) { return r * krHeadingIndent + r * kr
 extern const int g_onlineRowTexts[];            // 0x00394158 text ids: the kinds of cars a game allows, then the table's captions
 #include "frontend/fetextures.h"                // g_lobbyIconsTexture
 
-// FUNCTION: 0x000a9560 ?IsBelowLimit@CB3OnlineOptimatchMenuPage@@
+// FUNCTION: 0x000a9560 ?HasRoom@CB3OnlineOptimatchMenuPage@@
 // Whether the game in a row still has room. Must be `extern inline`: it decides Update's code around the call.
-extern inline __declspec(noinline) bool CB3OnlineOptimatchMenuPage::IsBelowLimit(int row)
+extern inline __declspec(noinline) bool CB3OnlineOptimatchMenuPage::HasRoom(int row)
 {
     return m_entries[row].players < m_entries[row].maxPlayers;
 }
@@ -239,7 +239,7 @@ union SOnlineTrackRef
 // Callback of the game-list query: filters one found session (video format, whom its owner lets in, full, flags,
 // the player's own wishes) and adds it to the entries. After nine it compares with a tenth that does not exist: it lies in
 // m_cursor and the first labels, which a further game can overwrite. Mode 1 joins the first game that gets this far.
-// `distance` is the player's own rank, `diff` how far the game's is from it.
+// `diff` is how far the game's rank is from the player's own.
 // Returns false once the join progress is shown (stop listing), true to continue.
 // `kind` must be signed for the shift, the entry written as full member paths.
 bool OnlineAddGame(const char *name, int id, int trackLo, unsigned value, int level, int players,
@@ -250,10 +250,10 @@ bool OnlineAddGame(const char *name, int id, int trackLo, unsigned value, int le
         return true;
     unsigned group = (kind >> 24) & 0xFF;
     unsigned type = cls & 0xFF;
-    unsigned distance = screen->m_ownRank;
-    unsigned diff = distance > value ? distance - value : value - distance;
+    unsigned ownRank = screen->m_ownRank;
+    unsigned diff = ownRank > value ? ownRank - value : value - ownRank;
     int ref = (int)screen->m_entries[screen->m_cur].rankDifference;
-    unsigned other = (int)distance > ref ? distance - ref : ref - distance;
+    unsigned other = (int)ownRank > ref ? ownRank - ref : ref - ownRank;
     if (diff > other)
         return true;
     if (flags & 1)
@@ -266,15 +266,15 @@ bool OnlineAddGame(const char *name, int id, int trackLo, unsigned value, int le
         return true;
     switch (type) {
     case 1:
-        if (diff > 1000 || distance == 0)
+        if (diff > 1000 || ownRank == 0)
             return true;
         break;
     case 2:
-        if (diff > 2000 || distance == 0)
+        if (diff > 2000 || ownRank == 0)
             return true;
         break;
     case 3:
-        if (diff > 5000 || distance == 0)
+        if (diff > 5000 || ownRank == 0)
             return true;
         break;
     }
@@ -486,7 +486,7 @@ bool CB3OnlineOptimatchMenuPage::SelectRow(int row)
     m_gameId = m_entries[row].m_gameId;
     m_gameMode = m_entries[row].m_gameMode;
     strncpy(m_name, m_entries[row].name, 0x20);
-    m_request.slot = m_entries[row].m_gameId;
+    m_request.gameId = m_entries[row].m_gameId;
     g_netSession.SetGameID(m_gameId);
     *(SOnlineServiceId *)&m_request.a = g_lobbyServiceId;
     m_request.name = m_entries[row].name;
@@ -540,7 +540,7 @@ static __forceinline unsigned &MenuFlowRoom() { return *(unsigned *)&g_menuFlow.
 // Update, too, must make some of its calls through helpers (here and below): called directly, functions further down
 // take their parameters in other registers.
 static __forceinline bool JoinProgress(CB3OnlineOptimatchMenuPage *s, int row) { return s->ShowJoinProgress(row); }
-static __forceinline bool RowBelowLimit(CB3OnlineOptimatchMenuPage *s, int row) { return s->IsBelowLimit(row); }
+static __forceinline bool RowBelowLimit(CB3OnlineOptimatchMenuPage *s, int row) { return s->HasRoom(row); }
 
 // The text box and panel of Update's state 3: ShowTextPanel written out.
 static __forceinline void JoinShowTextPanel(const unsigned short *text)
@@ -595,10 +595,10 @@ void CB3OnlineOptimatchMenuPage::Update()
     case STATE_SEARCHING:
         switch (lobby->GetLobbyStatus()) {
         case 1: {
-            int code = g_netSession.m_lobby.m_resultCount;
+            int code = g_netSession.m_lobby.m_lastError;
             g_netSession.m_lobby.m_failed = false;
             g_netSession.m_lobby.m_busy = false;
-            g_netSession.m_lobby.m_aborted = true;
+            g_netSession.m_lobby.m_requestDone = true;
             ShowLobbyError(code);
         }
         }
@@ -612,7 +612,7 @@ void CB3OnlineOptimatchMenuPage::Update()
         CFeListPos *list = &m_cursor;
         if (m_count > 0 && g_game.input.MenuAccept(0)) {
             int row = m_cursor.pos;
-            if (!IsBelowLimit(row))
+            if (!HasRoom(row))
                 return;
             JoinProgress(this, row);
             return;
@@ -642,7 +642,7 @@ void CB3OnlineOptimatchMenuPage::Update()
         }
         if (!((g_game.input.MenuUp(0) && list->Prev()) || (g_game.input.MenuDown(0) && list->Next())))
             return;
-        if (IsBelowLimit(m_cursor.pos))
+        if (HasRoom(m_cursor.pos))
             g_widgetMgr.m_prompts.SetPrompts(0x145, 3);
         else
             g_widgetMgr.m_prompts.SetPrompts(0x141, 3);
@@ -658,10 +658,10 @@ void CB3OnlineOptimatchMenuPage::Update()
     case STATE_NO_GAMES:
         switch (lobby->GetLobbyStatus()) {
         case 1: {
-            int code = g_netSession.m_lobby.m_resultCount;
+            int code = g_netSession.m_lobby.m_lastError;
             g_netSession.m_lobby.m_failed = false;
             g_netSession.m_lobby.m_busy = false;
-            g_netSession.m_lobby.m_aborted = true;
+            g_netSession.m_lobby.m_requestDone = true;
             ShowLobbyError(code);
         }
         }
@@ -735,10 +735,10 @@ void CB3OnlineOptimatchMenuPage::Update()
             JoinSfxJoined();
             return;
         case 1: {
-            int code = g_netSession.m_lobby.m_resultCount;
+            int code = g_netSession.m_lobby.m_lastError;
             g_netSession.m_lobby.m_failed = false;
             g_netSession.m_lobby.m_busy = false;
-            g_netSession.m_lobby.m_aborted = true;
+            g_netSession.m_lobby.m_requestDone = true;
             ShowLobbyError(code);
             return;
         }
@@ -774,10 +774,10 @@ void CB3OnlineOptimatchMenuPage::Update()
                 MenuFlowRoom() = m_roomId;
                 return;
             }
-            int code = g_netSession.m_lobby.m_resultCount;
+            int code = g_netSession.m_lobby.m_lastError;
             g_netSession.m_lobby.m_failed = false;
             g_netSession.m_lobby.m_busy = false;
-            g_netSession.m_lobby.m_aborted = true;
+            g_netSession.m_lobby.m_requestDone = true;
             ShowLobbyError(code);
             return;
         }
@@ -849,17 +849,17 @@ void OnlineInitTable(CB3OnlineOptimatchMenuPage *screen)
                 screen->Label(row * 5 + col).colour = g_feFade.m_text;
                 screen->Label(row * 5 + col).text = g_textBank->strings[g_onlineRowTexts[11 + col]];
                 screen->Cell(row * 5 + col).draw = (PTableCellCb)DrawFeCellFitB;
-                screen->Cell(row * 5 + col).measure = (PTableCellCb)FeDrawCellText;
+                screen->Cell(row * 5 + col).measure = (PTableCellCb)FeGetCellTextSize;
             } else {
                 screen->Label(row * 5 + col).colour = g_feFade.colour;
                 if (col == P::COL_NAME) {
                     screen->Label(row * 5 + col).text = screen->m_nameTexts[row];
                     screen->Cell(row * 5 + col).draw = (PTableCellCb)DrawFeCellFitB;
-                    screen->Cell(row * 5 + col).measure = (PTableCellCb)FeDrawCellText;
+                    screen->Cell(row * 5 + col).measure = (PTableCellCb)FeGetCellTextSize;
                 } else if (col == P::COL_PLAYERS) {
                     screen->Label(row * 5 + col).text = screen->m_rowText[row - 1];
                     screen->Cell(row * 5 + col).draw = (PTableCellCb)DrawFeCellFitB;
-                    screen->Cell(row * 5 + col).measure = (PTableCellCb)FeDrawCellText;
+                    screen->Cell(row * 5 + col).measure = (PTableCellCb)FeGetCellTextSize;
                 } else {
                     screen->Label(row * 5 + col).text = 0;
                     screen->Cell(row * 5 + col).draw = 0;
@@ -882,7 +882,7 @@ void OnlineInitTable(CB3OnlineOptimatchMenuPage *screen)
 // Sets the third cell of a table row, the name of the game's mode; any other number (5 = none) empties the cell.
 void CB3OnlineOptimatchMenuPage::SetRowMode(int row, int headerKind)
 {
-    Cell(row * 5 + 7).measure = (PTableCellCb)FeDrawCellText;
+    Cell(row * 5 + 7).measure = (PTableCellCb)FeGetCellTextSize;
     Cell(row * 5 + 7).draw = (PTableCellCb)DrawFeCellFitB;
     switch (headerKind) {
     case 0:
@@ -922,7 +922,7 @@ void CB3OnlineOptimatchMenuPage::SetRowCarClass(int row, int textIndex)
         return;
     }
     Label(row * 5 + 8).text = g_textBank->strings[g_onlineRowTexts[textIndex]];
-    Cell(row * 5 + 8).measure = (PTableCellCb)FeDrawCellText;
+    Cell(row * 5 + 8).measure = (PTableCellCb)FeGetCellTextSize;
     Cell(row * 5 + 8).draw = (PTableCellCb)DrawFeCellFitB;
 }
 
@@ -939,7 +939,7 @@ void CB3OnlineOptimatchMenuPage::SetRowCount(int cur, int max, int row)
     _snprintf(text, 6, "%d/%d", cur, max);
     Utf8ToUnicode(text, m_rowText[row], 6);
     Cell(row * 5 + 9).draw = (PTableCellCb)DrawFeCellFitB;
-    Cell(row * 5 + 9).measure = (PTableCellCb)FeDrawCellText;
+    Cell(row * 5 + 9).measure = (PTableCellCb)FeGetCellTextSize;
 }
 
 // ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====

@@ -84,7 +84,7 @@ struct CHudCar
     // 0x0018EF10: draws one car's tag.
     void DrawTag(int idx, void *tags, int money, float scale, bool flag);
 };
-#define g_numFlowCars IN_OBJECT(g_world, 0x12359c, int *)  // 0x00731F9C
+#define g_numCrashedTraffic IN_OBJECT(g_world, 0x12359c, int *)  // 0x00731F9C
 #define g_flowCarTags IN_OBJECT(g_world, 0x123490, CHudCar *(*)[])  // 0x00731E90
 
 // Set2DZTest(false) as it is expanded in this module (state2d.cpp:0x1C8690).
@@ -201,7 +201,7 @@ void __stdcall DrawTrafficValues(void *arg)
 {
     bool begun = false;
     if (g_session != &g_tracker) {
-        int n = g_numFlowCars;
+        int n = g_numCrashedTraffic;
         for (int i = 0; i < n; i++) {
             CHudCar *car = g_flowCarTags[i];
             int id = CrashedCarValue(&g_breakerState, (int)car);

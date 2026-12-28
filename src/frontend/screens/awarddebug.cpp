@@ -224,7 +224,7 @@ void CB3MyBurnoutDevelopmentPage::Update()
 }
 
 extern const int g_modeTextIds3[];      // 0x0039FB60 text id per takedown target
-extern const int g_goalTextIds[];       // 0x0039EA18 text id per signature takedown
+extern const int g_signatureShortTextIds[];       // 0x0039EA18 text id per signature takedown
 
 static __forceinline void Fill(CMenuItem *m, unsigned short *t)
 {
@@ -251,7 +251,7 @@ void CB3MyBurnoutDevelopmentPage::BuildItems()
     WStrNCat(m_texts[6], 0x36, g_textBank->strings[g_modeTextIds3[m_target]]);
     _snprintf(text, 0x36, "[%s] ", profile->goalDone[m_goal] ? "UL" : "L");
     Utf8ToUnicode(text, m_texts[7], 0xA);
-    WStrNCat(m_texts[7], 0x36, g_textBank->strings[g_goalTextIds[m_goal]]);
+    WStrNCat(m_texts[7], 0x36, g_textBank->strings[g_signatureShortTextIds[m_goal]]);
     _snprintf(text, 0x40, "DNAS err : %u", g_dnasError);
     Utf8ToUnicode(text, m_texts[8], 0x40);
     for (int i = 0; i < 9; i++) {

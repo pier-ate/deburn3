@@ -25,9 +25,9 @@ public:
     void BuildHelpText();               // 0x98D20 (this ESI): writes the modes the number of players allows into m_helpText
 
     // +0x04 the game being made. The screen starts from its name (UTF-8; 0 = the player's name), password (0 = none), number of
-    // players and m_invite, and writes them back when it is accepted.
+    // players and m_rankLimit, and writes them back when it is accepted.
     SLobbyGameInfo m_game;
-    unsigned short m_row;                // +0x40 the selected row: 0 name, 1 password, 2 m_invite, 3 m_numPlayers
+    unsigned short m_row;                // +0x40 the selected row: 0 name, 1 password, 2 m_rankLimit, 3 m_numPlayers
     unsigned short m_numRows;                // +0x42 (m_row and this are the SMenuHeader)
     COption m_bodies[4];                 // +0x44 the menu's rows
     unsigned short m_minPlayers;                // +0x94 lowest value of the m_numPlayers list
@@ -40,7 +40,7 @@ public:
     char m_nameUtf8[0x20];                    // +0xAC the name as UTF-8
     char m_passwordUtf8[0xe0 - 0xcc];             // +0xCC the password as UTF-8, 0x11 bytes used
     int  m_state;                          // +0xE0 0 the menu, 1 and 2 the keyboard for name and password, 5 a message about the password
-    int  m_invite;                          // +0xE4 how far the rank of a player who joins may differ (0..3; 0 = any)
+    int  m_rankLimit;                          // +0xE4 how far the rank of a player who joins may differ (0..3; 0 = any)
     int  m_numPlayers;                          // +0xE8 the player limit (m_minPlayers..m_maxPlayers)
     char m_padec[0xf0 - 0xec];
 };

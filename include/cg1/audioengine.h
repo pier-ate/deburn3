@@ -61,7 +61,7 @@ struct CSlotTable
 };
 
 // A digit or letter to its value, 0-9 and A-Z = 0 to 35 (0x1CC230: c=AL, out=ECX).
-bool HexDigitValue(char c, unsigned char *out);
+bool Base36DigitValue(char c, unsigned char *out);
 
 // A piece of audio memory that holds one sound bank.
 struct CBankSlot

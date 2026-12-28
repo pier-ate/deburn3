@@ -32,7 +32,7 @@
 #include "cg1/fenode.h"
 #include "frontend/feicons.h"
 #include "frontend/fesprite.h"                // Draw2DImage
-#include "frontend/scrollbar.h"           // g_iconRects, g_feArrowTexture
+#include "frontend/scrollbar.h"           // g_iconRects, g_feSharedIconTextures
 #include "hud/hudwidget.h"                // CHudSprite::SetPromptText, g_hudGridBottom/Left
 #include "core/textbank.h"
 #include "frontend/online/lobbypage.h"                  // g_feFade.m_selected
@@ -186,7 +186,7 @@ void CB3EventSummaryComponent::BuildRow(int index, const unsigned short *caption
 
     // the medal
     CFeSpriteDef *icon = (CFeSpriteDef *)item->medal;
-    ((struct CTexture **)icon)[0x30 / 4] = g_feArrowTexture[kRowIcon[index]];
+    ((struct CTexture **)icon)[0x30 / 4] = g_feSharedIconTextures[kRowIcon[index]];
     ((int *)icon)[0x34 / 4] = 0;
     icon->invSize = g_iconRects[0].uv0;
     *(CVec2 *)&icon->drawData = g_iconRects[0].uv1;
@@ -529,7 +529,7 @@ bool CB3EventSummaryComponent::Show(int mode)
     case 15:
     case 20: {                          // Crash Party: whose turn it is, "Get Ready!"
         m_rows = 0;
-        int kind = g_turnBasedChallenge.m_race;
+        int kind = g_turnBasedChallenge.m_player;
         if (g_onlineStage) {
             if (g_game.current->mode->IsCooperative())
                 count = g_currentEvent->crashBreakerCars;

@@ -59,7 +59,7 @@ inline float UnplacedConstants497(float r) { return r * krShadowValueA + r * krS
 
 #define g_worldStreams IN_OBJECT(g_world, 0x12adc8, CWorldStream (*)[])  // 0x007397C8 (world/worldstream.h; stride 0x1CC)
 struct CHudCar;
-#define g_numFlowCars IN_OBJECT(g_world, 0x12359c, int *)  // 0x00731F9C (cartags.cpp)
+#define g_numCrashedTraffic IN_OBJECT(g_world, 0x12359c, int *)  // 0x00731F9C (cartags.cpp)
 #define g_flowCarTags IN_OBJECT(g_world, 0x123490, CHudCar *(*)[])  // 0x00731E90 (cartags.cpp)
 
 struct CLightBlock { unsigned int v[4]; };  // CScoreShadowView::light, copied at once
@@ -138,7 +138,7 @@ void __stdcall DrawBlobShadows(CScoreShadowView *sv, int view)
         if (!r->progress.visible)
             continue;
         if (r->progress.kind == RACERKIND_PLAYER) {
-            if (g_playerFlows[view].CanContinue()) {
+            if (g_playerFlows[view].IsPlayerVisible()) {
                 ((CScoreShadowCaster *)r->matrix)->DrawShadow(&CVec4(r->Ground().v), r->ground[3], krShadowPlaneOffset);
             }
         } else {
@@ -159,7 +159,7 @@ void __stdcall DrawBlobShadows(CScoreShadowView *sv, int view)
             continue;
         ((CScoreShadowCaster *)&d->m_matrix)->DrawShadow(&d->m_matrix.row[1], model->wheelScale, krShadowPlaneOffset);
     }
-    for (int i = 0; i < g_numFlowCars; i++) {
+    for (int i = 0; i < g_numCrashedTraffic; i++) {
         CPoolCar *c = (CPoolCar *)g_flowCarTags[i];
         if (!c->m_ownDef.visible)
             continue;

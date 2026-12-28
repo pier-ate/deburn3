@@ -97,11 +97,11 @@ int  BuddyTranslateError(int code);                             // 0x1BE3A0 (cod
 // online/buddyclient's request callbacks (BuddyRequestCallbackT; user = the CBuddyClient). The front end
 // passes 0x1BDF00/0x1BDFD0/0x1BE020 to the library itself after filling in the client's slot.
 void BuddySendCallback(BuddyApiRefT *ref, int event, int error, void *user);   // 0x1BDF00 (event 7)
-void BuddyAddCallback(BuddyApiRefT *ref, int event, int error, void *user);     // 0x1BDF80 (event 6)
+void BuddyFindCallback(BuddyApiRefT *ref, int event, int error, void *user);     // 0x1BDF80 (event 6)
 void BuddyMuteCallback(BuddyApiRefT *ref, int event, int error, void *user);      // 0x1BDFD0 (events 2, 4)
 void BuddyUnmuteCallback(BuddyApiRefT *ref, int event, int error, void *user);      // 0x1BE020 (events 3, 4)
-void BuddyInviteCallback(BuddyApiRefT *ref, int event, int error, void *user);  // 0x1BE1F0 (event 3)
-void BuddyBlockCallback(BuddyApiRefT *ref, int event, int error, void *user);   // 0x1BE610
+void BuddyRemoveCallback(BuddyApiRefT *ref, int event, int error, void *user);  // 0x1BE1F0 (event 3)
+void BuddyAskFriendCallback(BuddyApiRefT *ref, int event, int error, void *user);   // 0x1BE610
 void BuddyRespondCallback(BuddyApiRefT *ref, int event, int error, void *user); // 0x1BE740
 
 enum EBuddyState
@@ -154,15 +154,15 @@ public:
     int           m_error;              // +0x0D4
     // Completion callbacks of the pending buddy requests (online/buddyclient), each with its user value;
     // Reset (lobbyclient.cpp) clears them through the array views.
-    BuddyDoneT    m_blockDone;          // +0x0D8
-    void         *m_blockUser;          // +0x0DC
+    BuddyDoneT    m_askDone;          // +0x0D8
+    void         *m_askUser;          // +0x0DC
     union {
         int       m_E0[6];              // +0x0E0
         struct {
-            BuddyDoneT m_addDone;       // +0x0E0
-            void      *m_addUser;       // +0x0E4
-            BuddyDoneT m_inviteDone;    // +0x0E8
-            void      *m_inviteUser;    // +0x0EC
+            BuddyDoneT m_findDone;       // +0x0E0
+            void      *m_findUser;       // +0x0E4
+            BuddyDoneT m_removeDone;    // +0x0E8
+            void      *m_removeUser;    // +0x0EC
             BuddyDoneT m_muteDone;        // +0x0F0 events 2 and 4
             void      *m_muteUser;        // +0x0F4
         };

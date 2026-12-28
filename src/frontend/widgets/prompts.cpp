@@ -198,17 +198,17 @@ static __forceinline void FreeSpriteInLayer(int layer, void *mem)
     list->heap->freeList = block;
 }
 
-void BuildPromptLabelFlag(CB3PromptsComponent *w, bool flag);   // 0xD44D0
-void BuildPromptLabelLeft(CB3PromptsComponent *w);              // 0xD42E0
-void BuildPromptLabelAlt(CB3PromptsComponent *w);               // 0xD4080
-void BuildPromptLabelRight(CB3PromptsComponent *w);             // 0xD43D0
+void BuildPlayOrderPrompt(CB3PromptsComponent *w, bool flag);   // 0xD44D0
+void BuildSwitchTeamsPrompt(CB3PromptsComponent *w);              // 0xD42E0
+void BuildChatPrompt(CB3PromptsComponent *w);               // 0xD4080
+void BuildNextSoundtrackPrompt(CB3PromptsComponent *w);             // 0xD43D0
 
 // Prompt labels: a text sprite and a button glyph beside it, each allocated on first use in the
 // layer of the widget. Only called from Prepare.
 
 // "Chat" (text 0xBFA) with button 3, at the right end of the bar.
-// FUNCTION: 0x000d4080 BuildPromptLabelAlt
-void BuildPromptLabelAlt(CB3PromptsComponent *w)
+// FUNCTION: 0x000d4080 BuildChatPrompt
+void BuildChatPrompt(CB3PromptsComponent *w)
 {
     int layer = w->m_layer;
     int texId = g_feFade.m_texDict.m_textureId;
@@ -266,7 +266,7 @@ void CB3PromptsComponent::CreateTalkPrompt(bool useAltLayout)
 
 // "SWITCH TEAMS" (text 0x147) with button 3, at the left above the bar.
 // FUNCTION: 0x000d42e0
-void BuildPromptLabelLeft(CB3PromptsComponent *w)
+void BuildSwitchTeamsPrompt(CB3PromptsComponent *w)
 {
     int layer = w->m_layer;
     int texId = g_feFade.m_texDict.m_textureId;
@@ -286,7 +286,7 @@ void BuildPromptLabelLeft(CB3PromptsComponent *w)
 
 // FUNCTION: 0x000d43d0
 // The lower of the two prompts at the upper right of the screen: "NEXT SOUNDTRACK" (text 0x1C7) with button 3.
-void BuildPromptLabelRight(CB3PromptsComponent *prompts)
+void BuildNextSoundtrackPrompt(CB3PromptsComponent *prompts)
 {
     int layer = prompts->m_layer;
     int texId = g_feFade.m_texDict.m_textureId;
@@ -305,7 +305,7 @@ void BuildPromptLabelRight(CB3PromptsComponent *prompts)
 
 // FUNCTION: 0x000d44d0
 // The upper of the two: text 0x1C5 or 0x1C6 by `flag`, and its button icon.
-void BuildPromptLabelFlag(CB3PromptsComponent *prompts, bool flag)
+void BuildPlayOrderPrompt(CB3PromptsComponent *prompts, bool flag)
 {
     int layer = prompts->m_layer;
     int texDictId = g_feFade.m_texDict.m_textureId;
@@ -451,13 +451,13 @@ bool CB3PromptsComponent::Prepare(unsigned __int64 promptFlags, int extra)
     if (m_prompts & 0x400000)
         CreateTalkPrompt(1);
     if (m_prompts & 0x2000000)
-        BuildPromptLabelLeft(this);
+        BuildSwitchTeamsPrompt(this);
     if (m_prompts & 0x2000000000ULL)
-        BuildPromptLabelAlt(this);
+        BuildChatPrompt(this);
     if (m_prompts & 0x20000000)
-        BuildPromptLabelRight(this);
+        BuildNextSoundtrackPrompt(this);
     if (m_prompts & 0x18000000)
-        BuildPromptLabelFlag(this, (m_prompts & 0x10000000) == 0x10000000);
+        BuildPlayOrderPrompt(this, (m_prompts & 0x10000000) == 0x10000000);
     if (m_prompts & 0x20) {
         stringId = 0x143;
         PromptsAddHint(this,stringId, 3, -1.0f);

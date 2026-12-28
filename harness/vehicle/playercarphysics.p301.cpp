@@ -39,7 +39,7 @@ bool CCarControls::Receive(CSnapshotBuffer *snap, bool full)
     CONV_STACK(snap);
     CONV_STACK(full);
     buttons = (unsigned char)g_s301;
-    shift = (float)g_s301;
+    brake = (float)g_s301;
     steer = (float)g_s301b;
     pedal = (float)g_s301b;
     g_fp301();

@@ -1,6 +1,6 @@
 // Drawing the front end's framed panel (SetupPanelEx in panelexsprite.cpp sets it up). It belongs to that file, but some twenty
 // test drivers include panelexsprite.cpp beside a DrawFePanelEx of their own.
-#define OWN_g_feArrowTexture            // this file defines g_feArrowTexture
+#define OWN_g_feSharedIconTextures            // this file defines g_feSharedIconTextures
 #include "frontend/barsprites.h"
 #include "cg1/twod.h"
 #include "render/texrect.h"
@@ -11,10 +11,10 @@
 void DrawFeColouredQuad(const CVec2 *origin, const CVec2 *corners, int count, const CVec4 *colours);
 
 // The panel corner textures (elements of the icon texture array).
-#define g_fePanelTexB       (g_feArrowTexture[6])       // 0x0046466C
-#define g_fePanelTexA       (g_feArrowTexture[7])       // 0x00464670
-#define g_fePanelTexC       (g_feArrowTexture[8])       // 0x00464674
-#define g_fePanelTexD       (g_feArrowTexture[9])       // 0x00464678
+#define g_fePanelTexB       (g_feSharedIconTextures[6])       // 0x0046466C
+#define g_fePanelTexA       (g_feSharedIconTextures[7])       // 0x00464670
+#define g_fePanelTexC       (g_feSharedIconTextures[8])       // 0x00464674
+#define g_fePanelTexD       (g_feSharedIconTextures[9])       // 0x00464678
 // The file's own constants are in panelexsprite.cpp.
 extern const CVec2    kPanelCorner[2];  // 0x00409800 (32, 32), 0x00409808 (16, 16): corner size in pixels
 extern const float    krPanelLine;      // 0x00572808 (1.9)

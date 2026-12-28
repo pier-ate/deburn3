@@ -235,10 +235,10 @@ extern "C" __declspec(dllexport) void HarnessEntry(int type, float f, int flag)
     CFeSpriteDef *rs = (CFeSpriteDef *)g_rowSink[0];
     DrawFeRowText(rs, g_rowSink[1]);
 }
-// 0x17DC40 BreakerKind (a=AL, b=CL, state=EDX): the real body (src/fx/crashcount.cpp), which gives
+// 0x17DC40 MultiplierKind (a=AL, b=CL, state=EDX): the real body (src/fx/crashcount.cpp), which gives
 // FeResultRowText's call set-up.
 #include "fx/fxtypes.h"
-int BreakerKind(const CBreakerState *state, unsigned char a, unsigned char b)
+int MultiplierKind(const CBreakerState *state, unsigned char a, unsigned char b)
 {
     if (a & 1)
         return 4;
@@ -255,7 +255,7 @@ int BreakerKind(const CBreakerState *state, unsigned char a, unsigned char b)
         return 6;
     return (a & 2) == 2 ? 5 : 9;
 }
-// FeResultRowText's call takes state in EDX as the game only through the source's RowBreakerKind forceinline
+// FeResultRowText's call takes state in EDX as the game only through the source's RowMultiplierKind forceinline
 // wrapper (esc44 form). A direct call pushed state; with no effect: noinline, a second call site (plain and
 // through ALIGN_UNTRUSTED_CALL), an address escape of the state, g_breakerState instead of a char array,
 // a read of state->m_cooperative at the stand-in's entry, E6200's provider without ALIGN_PROVIDER, an escape of

@@ -51,7 +51,7 @@ int NextNewSeries(CFrontEndRequest *req, int cur, bool plain);         // 0x62A1
 void FillTwoPlayerCrashResults(CFrontEndRequest *block);                           // 0x60F60 (block=EAX)
 void FillGrandPrixResults(CFrontEndRequest *block);                           // 0x611F0 (block=EAX)
 void FillCrashResults(CFrontEndRequest *block);                           // 0x60EE0 (block=EAX)
-void *FindLoadScreenRacerInfo();
+void *FindWinnerName();
 void FillRaceResults(CFrontEndRequest *block);                           // 0x61420 (block=EAX)
 void FillOnlineRoadRageResults(CFrontEndRequest *block);                           // 0x615D0 (block=ESI)
 void FillRoadRageResults(CFrontEndRequest *block);                           // 0x617D0 (block=ESI)

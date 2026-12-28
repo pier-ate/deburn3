@@ -53,20 +53,20 @@ bool CB3BehaviourEffect::Begin(float t)
     m_time = 0.0f;
     switch (m_mode) {
     case 0:
-        m_from = g_blendFrom0;
-        m_to = 1.0f;
+        m_duration = g_blendFrom0;
+        m_strength = 1.0f;
         break;
     case 1:
-        m_from = g_blendWaves[2].m_duration;            // the shake ends with its longest wave
-        m_to = 1.0f;
+        m_duration = g_blendWaves[2].m_duration;            // the shake ends with its longest wave
+        m_strength = 1.0f;
         break;
     case 2:
-        m_from = -1.0f;
-        m_to = 0.0f;
+        m_duration = -1.0f;
+        m_strength = 0.0f;
         return true;
     case 3:
-        m_from = g_blendWaves[6].m_duration;
-        m_to = 1.0f;
+        m_duration = g_blendWaves[6].m_duration;
+        m_strength = 1.0f;
         break;
     }
     return true;
@@ -75,9 +75,9 @@ bool CB3BehaviourEffect::Begin(float t)
 // FUNCTION: 0x0015b750 ?Update@CB3BehaviourEffect@@
 // Advances the shake's clock (frame time, or real time without the slow motion with m_clockKind 1), leaves the flow's
 // sub-state 15 once the shake is over, otherwise sums the wave values of the current mode into three
-// turn angles and a shift, scales them by m_to, builds the turn matrix about its own axes and applies it
+// turn angles and a shift, scales them by m_strength, builds the turn matrix about its own axes and applies it
 // to the object's pose. A sixth value is added to m_fov, the camera's field of view.
-// Must stay: the order of the locals and of the products with m_to, shiftZ as a new local, and every matrix product through r.
+// Must stay: the order of the locals and of the products with m_strength, shiftZ as a new local, and every matrix product through r.
 void CB3BehaviourEffect::Update(CFlowPoseObj *obj, float dt)
 {
     float a14 = 0.0f;
@@ -92,7 +92,7 @@ void CB3BehaviourEffect::Update(CFlowPoseObj *obj, float dt)
         dt = (float)g_lastStepFrames * g_timeStep;
         m_time = dt + m_time;
     }
-    if (m_mode != 2 && m_time >= m_from) {
+    if (m_mode != 2 && m_time >= m_duration) {
         ((CB3PlayerCameraManager *)m_owner)->LeaveSubState(0xF);
         return;
     }
@@ -117,13 +117,13 @@ void CB3BehaviourEffect::Update(CFlowPoseObj *obj, float dt)
         a18 = BlendWaveValue(&g_blendWaves[6], m_time);
         break;
     }
-    float rx = m_to * a14;
-    float ry = m_to * 0.0f;
-    float rz = m_to * a28;
-    a20 *= m_to;
-    a24 *= m_to;
-    float shiftZ = m_to * a18;
-    a1c *= m_to;
+    float rx = m_strength * a14;
+    float ry = m_strength * 0.0f;
+    float rz = m_strength * a28;
+    a20 *= m_strength;
+    a24 *= m_strength;
+    float shiftZ = m_strength * a18;
+    a1c *= m_strength;
     CMatrix m;
     m.row[0] = g_vecX;
     m.row[1] = g_vecY;

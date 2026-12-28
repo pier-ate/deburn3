@@ -52,7 +52,7 @@ public:
     void Init();                        // 0xBFC40 (this=ESI)
     bool Prepare(bool flash, char m90);  // 0xBFCB0 (this=EBX, flash=AL, m90=CL): Open, returns true
     void SetSelection(CgsID id, int c);    // 0xC0020 (this=EAX, the id and flag on the stack, ret 0xC)
-    void SetSlotFlag(int v);           // 0xC0060 (this=EAX, v on the stack, ret 4)
+    void SetCarColour(int v);           // 0xC0060 (this=EAX, v on the stack, ret 4)
     void StartFlash(float length);      // 0xC1270 (this=EAX, length on the stack, ret 4)
     void UpdateFlash(float dt);         // 0xC12A0 (this=EAX, dt on the stack, ret 4)
     void UnregisterValues(int slot);    // 0xC01E0 (this on the stack, slot=ESI, ret 4)

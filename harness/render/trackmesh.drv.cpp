@@ -59,10 +59,10 @@ int g_mode;
 extern "C" __declspec(dllexport) void HarnessEntry()
 {
     // 0x1AD18F, 0x1AD494 and four more call sites: plain calls.
-    SetBlurPassStates();
+    SetMirroredSkyPassStates();
     Render_Begin();
     SetWaterPassStates();
-    ResetBlurPassStates();
+    ResetWaterPassStates();
     // 0x1ACEA9: mov eax, 0x549E50 (box in ECX)
     g_instancedMesh.SetBox(*g_box);
     // 0x1ADC76: mov edi, 0x549E50; vb in EAX, mode in ECX (0), rotate in BL, five pushes.

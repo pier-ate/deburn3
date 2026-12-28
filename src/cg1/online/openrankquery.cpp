@@ -6,10 +6,10 @@ bool CLobbyClient::OpenRankQuery(const char *product)
 {
     m_rankQuery = RankQueryCreate(m_lobby, 0);
     RankQueryOpen(m_rankQuery, product, LobbyCallback, this);
-    m_aborted = false;
+    m_requestDone = false;
     m_failed = false;
     m_resultReady = false;
-    m_resultCount = 0;
+    m_lastError = 0;
     m_busy = true;
     return true;
 }

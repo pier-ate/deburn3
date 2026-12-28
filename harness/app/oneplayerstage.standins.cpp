@@ -36,8 +36,8 @@ void CGraphicsManager::SetView(int view)
     m_trailVS = (DWORD)p;
 }
 
-// 0x3D9E0 CGraphicsManager::RenderWater: this=ESI, pass=EDI (both arrive directly).
-void CGraphicsManager::RenderWater(int pass)
+// 0x3D9E0 CGraphicsManager::StartView: this=ESI, pass=EDI (both arrive directly).
+void CGraphicsManager::StartView(int pass)
 {
     g_op();
     if (pass == 0) {

@@ -47,6 +47,6 @@ int BuddyTranslateError(int code)
 }
 void CSfxPlayer::PlayBack() { g_pbSink[2] = m_started; g_pbClob(); }
 void FriendRevokedCallback(char flag, void *user) { g_pbSink[1] = flag; g_pbEsc = user; g_pbClob(); }
-void BuddyBlockCallback(BuddyApiRefT *ref, int event, int error, void *user) { g_pbClob(); g_pbSink[0] = error; }
+void BuddyAskFriendCallback(BuddyApiRefT *ref, int event, int error, void *user) { g_pbClob(); g_pbSink[0] = error; }
 void BuddyUnmuteCallback(BuddyApiRefT *ref, int event, int error, void *user) { g_pbClob(); g_pbSink[1] = error + 3; }
 void BuddyMuteCallback(BuddyApiRefT *ref, int event, int error, void *user) { g_pbClob(); g_pbSink[1] = error + 5; }

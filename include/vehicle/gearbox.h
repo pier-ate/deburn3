@@ -1,5 +1,5 @@
 // CGearbox: the gearbox and engine of a car, at car+0x1448 (src/traffic/trafficwreck.cpp, 0x1214A0-0x121B50): the gear
-// ratios with their count, the torque curve and the state of a gear change. CListCursor (vehicle/vehiclesim.h) is the
+// ratios with their count, the torque curve and the state of a gear change. CGearboxGears (vehicle/vehiclesim.h) is the
 // same object: its Next and Prev change gear.
 #ifndef VEHICLE_GEARBOX_H
 #define VEHICLE_GEARBOX_H

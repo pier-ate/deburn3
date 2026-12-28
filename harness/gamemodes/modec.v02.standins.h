@@ -18,7 +18,7 @@ static int g_v02s;
 #define g_localFinishState IN_OBJECT(g_world, 0x12cea8, int *)  // 0x0073B8A8
 CEventRequest g_eventRequest;
 int g_netClock;
-void *volatile g_v02esc[] = { &g_musicPlayer, &g_hudHidden, &g_localFinishState, &g_noFrontEndReturn, g_onlinePlayers, &g_onlineActivePlayer, &g_raceState };
+void *volatile g_v02esc[] = { &g_musicPlayer, &g_player1Crashing, &g_localFinishState, &g_replayPlaying, g_onlinePlayers, &g_onlineActivePlayer, &g_raceState };
 #endif
 
 #ifndef HAVE_V02_FCE80

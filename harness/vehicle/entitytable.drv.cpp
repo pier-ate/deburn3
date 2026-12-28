@@ -225,7 +225,7 @@ extern "C" __declspec(dllexport) void HarnessEntry41()
 }
 
 // 0x111750 callers (0x26ADB...): racer=EBX, mgr=ESI (g_carMgr), other and zero pushed.
-void *volatile harness_escape_pairs[] = { g_slotPairs, g_flowCars, &g_raceState };
+void *volatile harness_escape_pairs[] = { g_slotPairs, g_crashedTraffic, &g_raceState };
 // 0x114910: this=ECX, six stack arguments, ret 0x18.
 // (0x114910 is real now: src/vehicle/entitytable.cpp)
 typedef void (CEntityTable::*PFN_114910)(CEntitySlot *, int, int, int, int, int);
@@ -378,13 +378,13 @@ void SetTrafficMassAndSuspension(CPoolCar *car, const CVehicleStats *params)
 extern struct CVehicleStats g_vehicleStats[];  // 0x00479560
 #define g_vehicleStatsBytes IN_OBJECT(g_vehicleStats, 0, char (*)[0xB0 * 40])  // 0x00479560 g_vehicleStats (0xB0-byte records)
 void *volatile harness_escape_crash[] = { g_vehicleStatsBytes };
-#define g_numFlowCars IN_OBJECT(g_world, 0x12359c, int *)  // 0x00731F9C
-void *volatile harness_escape_flow[] = { &g_numFlowCars };
+#define g_numCrashedTraffic IN_OBJECT(g_world, 0x12359c, int *)  // 0x00731F9C
+void *volatile harness_escape_flow[] = { &g_numCrashedTraffic };
 // 0x10E580 (index=EAX, owner=ECX, table=ESI; ESI used twice after an opaque call).
 void StartTrafficCrashing(CRecordTable *table, ICrashSlotOwner *owner, int index)
 {
     g_s *= index;
-    owner->ResetSlot(index, 0);     // owner is the virtual call's this (ECX); only table lives across calls
+    owner->StartCrashing(index, 0);     // owner is the virtual call's this (ECX); only table lives across calls
     ((int *)table)[0] = 1;
     g_clob(2);
     ((int *)table)[1] = 2;

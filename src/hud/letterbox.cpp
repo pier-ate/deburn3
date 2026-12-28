@@ -111,7 +111,7 @@ void CLetterboxWidget::Rebuild(int mode)
         }
         int id = m_progress->combo.m_signature;
         if (id != -1)
-            text = g_textBank->strings[g_messageTextIds[id]];
+            text = g_textBank->strings[g_signatureTextIds[id]];
     } else {
         CVec4 black;                        // one variable for both bars
         CHudSprite *top = m_topBar;

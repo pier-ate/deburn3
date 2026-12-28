@@ -11,7 +11,7 @@ void NetFlag08_A(CNetSession *session, int slot);   // 0x001902D0 (+0x4D8D |= 0x
 void NetFlag08_B(CNetSession *session, int slot);   // 0x00190300 (+0x4D93 |= 0x08)
 void NetFlag01_A(CNetSession *session, int slot);   // 0x001903D0 (+0x4D8D |= 0x01)
 void NetFlag01_B(CNetSession *session, int slot);   // 0x00190400 (+0x4D93 |= 0x01)
-void __stdcall NetFlagSet_A(CNetSession *session, int slot, bool flag);   // 0x00190330 (slot=ECX, flag=BL, session on the stack, ret 4)
-void __stdcall NetFlagSet_B(CNetSession *session, int slot, bool flag);   // 0x00190380 (same, +0x4D93)
+void __stdcall NetFlagSet_A(CNetSession *session, int slot, bool shunt);  // 0x00190330 (slot=ECX, shunt=BL, session on the stack, ret 4)
+void __stdcall NetFlagSet_B(CNetSession *session, int slot, bool shunt);  // 0x00190380 (same, +0x4D93)
 
 #endif

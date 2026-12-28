@@ -415,7 +415,7 @@ void __stdcall CollideWheelWithWorld(CB3CollidingBody *carIn)
     for (int i = 0; i < count; i++) {
         if (0.1f > car->m_direction.Dot(list->tris[i].row[3])) {
             CVec4 n;
-            if (TriangleBoxTest((const CAabb *)&pos, &list->tris[i].row[0], &list->tris[i].row[1], &list->tris[i].row[2], &n)) {
+            if (TriangleSphereTest((const CAabb *)&pos, &list->tris[i].row[0], &list->tris[i].row[1], &list->tris[i].row[2], &n)) {
                 sumN += n;
                 CVec4 touch = n * (0.0f - pos.w);
                 touch += pos;

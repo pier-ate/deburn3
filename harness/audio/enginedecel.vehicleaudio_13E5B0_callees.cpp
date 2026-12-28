@@ -1,4 +1,4 @@
-// Stand-ins for the callees of CVehicleAudio::UpdateEngine (0x136610) and UpdateLayerGroup (0x13DE10).
+// Stand-ins for the callees of CVehicleAudio::UpdateRoadNoise (0x136610) and UpdateLayerGroup (0x13DE10).
 #include "common/conv.h"
 #include "common/pin.h"
 #include "audio/soundparams.h"

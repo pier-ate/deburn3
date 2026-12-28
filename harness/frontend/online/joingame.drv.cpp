@@ -52,9 +52,9 @@ void *volatile g_escape4900[] = { &g_widgetMgr.m_table.m_active, &g_widgetMgr.m_
 void CB3TableComponent::DoRelease() { ((COnlPinned *)this)->Touch(); g_onlSink[8] = 1; }
 void CB3ScrollBarComponent::Release() { ((COnlPinned *)this)->Touch(); g_onlSink[9] = 1; }
 void DrawFeIcon(CVec2 *pos, const CVec2 *size, int a, int b, CFeIconRow *row) { ASM_OPAQUE(); g_onlSink[1] = 11; }
-void FeDrawIconTextAt(CVec2 *out, int unused, CFeIconData *data) { g_onlSink[2] = 22; }
+void FeGetIconSize(CVec2 *out, int unused, CFeIconData *data) { g_onlSink[2] = 22; }
 void DrawFeCellFitB(const CVec2 *pos, const CVec2 *limit, unsigned short *buf, const CFeIconXform *xf, CFeStyledCell *cell) { g_onlSink[4] = 33; }
-void FeDrawCellText(CVec2 *out, int unused, CFeStyledCell *cell) { g_onlSink[5] = 44; }
+void FeGetCellTextSize(CVec2 *out, int unused, CFeStyledCell *cell) { g_onlSink[5] = 44; }
 void CB3OnlineJoinGamePage::Release() {}
 CB3OnlineJoinGamePage g_screenFriends;
 // 0x9D580 is reached through the vtable only (this=ECX): a plain noinline caller, no aligned frame.
@@ -103,7 +103,7 @@ void NetSessionLobbyCallbackB(void *session) { g_onlSink[27] = (int)session; g_o
 // a stand-in that keeps the pointer puts Update's store of request.b one row early).
 int CLobbyClient::Join(const SLobbyRequest *request)
 {
-    g_onlSink[30] = request->a + request->b + request->c + request->slot + (int)request->name + (int)request->password +
+    g_onlSink[30] = request->a + request->b + request->c + request->gameId + (int)request->name + (int)request->password +
                     (int)request->callbackA + (int)request->userA + (int)request->callbackB + (int)request->userB;
     g_onlClob();
     return m_error;
@@ -183,4 +183,4 @@ bool CB3TextComponent::ShowPanelText(int flags, const CVec2 *textPos, const CVec
 
 #include "frontend/feiconuvs.h"
 CFeUVRect g_iconRects[21];
-void *volatile g_escapeBars[] = { g_iconRects,g_feArrowTexture, &g_graphicsManager.m_fontSmall, &g_feFade.m_text };
+void *volatile g_escapeBars[] = { g_iconRects,g_feSharedIconTextures, &g_graphicsManager.m_fontSmall, &g_feFade.m_text };

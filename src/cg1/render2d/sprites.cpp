@@ -15,7 +15,7 @@
 #include "vehicle/collisionhull.h"      // Vec4Min
 #include "cg1/wstring.h"
 struct CHudSprite;
-void HudDrawFontText(CHudSprite *spr, void *ctx);   // include/hud/awardswidget.h (clashes with CFont there)
+void Draw2DTextOutlineB(CHudSprite *spr, void *ctx);   // include/hud/awardswidget.h (clashes with CFont there)
 
 #include "frontend/fetextpos.h"
 
@@ -1245,7 +1245,7 @@ void DrawFeCellFitA(const CVec2 *pos, const CVec2 *limit, unsigned short *buf, c
 
 // FUNCTION: 0x001c3db0
 // Draws a styled cell's string (set A) at pos + offset * cell pivot, transformed by xf like DrawFeIcon:
-// the sprite is set up in place (as FeDrawCellTextA does), then scaled, offset and tinted (clamped to
+// the sprite is set up in place (as FeGetCellTextSizeA does), then scaled, offset and tinted (clamped to
 // white) and drawn through its own callback. The third argument is unused.
 void DrawFeCellTextXformA(const CVec2 *pos, const CVec2 *offset, int unused, const CFeIconXform *xf, CFeStyledCell *cell)
 {
@@ -1417,7 +1417,7 @@ void Draw2DTextB(CFeSpriteDef *spr, CFeTextCtx *ctx);
 
 // FUNCTION: 0x001c4750
 // Lays a styled cell's string out (set B: draw callbacks 0x1C51A0 / 0x1C5500) and returns the size it took.
-void FeDrawCellText(CVec2 *out, int unused, CFeStyledCell *cell)
+void FeGetCellTextSize(CVec2 *out, int unused, CFeStyledCell *cell)
 {
     CVec2 anchor(0.0f, 0.0f);
     CVec2 pivot(0.0f, 0.0f);
@@ -1445,7 +1445,7 @@ void FeDrawCellText(CVec2 *out, int unused, CFeStyledCell *cell)
 
 // FUNCTION: 0x001c4850
 // The same for set A (draw callbacks 0x1C2080 / 0x1C23E0); reached through the cell's callback table.
-void FeDrawCellTextA(CVec2 *out, int unused, CFeStyledCell *cell)
+void FeGetCellTextSizeA(CVec2 *out, int unused, CFeStyledCell *cell)
 {
     CVec2 anchor(0.0f, 0.0f);
     CVec2 pivot(0.0f, 0.0f);
@@ -1488,7 +1488,7 @@ void FeTextCellSize(CVec2 *out, int unused, CFeTextCell *cell)
 
 // Draws nothing: gives the size of a cell with a picture (the measure callback).
 // FUNCTION: 0x001c4a00
-void FeDrawIconTextAt(CVec2 *out, int unused, CFeIconData *data)
+void FeGetIconSize(CVec2 *out, int unused, CFeIconData *data)
 {
     CFeSprite spr;
     CVec2 pos(0.0f, 0.0f);
@@ -1666,11 +1666,11 @@ void Draw2DTextShadowB(CFeSpriteDef *spr, CFeTextCtx *ctx)
     }
 }
 
-// FUNCTION: 0x001c5330 ?HudDrawFontText@@YAXPAUCHudSprite@@PAX@Z
+// FUNCTION: 0x001c5330 ?Draw2DTextOutlineB@@YAXPAUCHudSprite@@PAX@Z
 // Text sprite with a four-way outline: the rectangles in black (own alpha) at (+x,+y), (-x,-y),
 // (-x,+y), (+x,-y) of the scaled offset, then in the sprite colour. Reached through 0x3A7B88. The negated offsets
 // must stay written out.
-void HudDrawFontText(CHudSprite *hudSpr, void *hudCtx)
+void Draw2DTextOutlineB(CHudSprite *hudSpr, void *hudCtx)
 {
     CFeSpriteDef *spr = (CFeSpriteDef *)hudSpr;
     CFeTextCtx   *ctx = (CFeTextCtx *)hudCtx;

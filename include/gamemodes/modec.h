@@ -18,7 +18,7 @@
 
 #define g_raceClock IN_OBJECT(g_world, 0, CRaceClock *)  // 0x0060EA00 (the clock object at the start of the entity manager)
 #define g_raceClockHeld IN_OBJECT(g_world, 0x144330, bool *)  // 0x00752D30
-#define g_racePaused IN_OBJECT(g_world, 0x144331, bool *)  // 0x00752D31
+#define g_waitsForTrack IN_OBJECT(g_world, 0x144331, bool *)  // 0x00752D31
 #define g_crashSceneActive IN_OBJECT(g_world, 0x144380, bool *)  // 0x00752D80
 #define g_modeOnlineStage IN_OBJECT(g_netSession, 0x30dd9, bool *)  // 0x005A3759
 // 0x005A375A is g_onlineMenus (net/sessionhost.h, frontend/online/onlinefe.h).
@@ -130,7 +130,7 @@ int CompareRankEntriesF(const SRankEntryF *a, const SRankEntryF *b);   // 0x0002
 #define g_netStartOwner IN_OBJECT(g_netSession, 0x30de8, int *)  // 0x005A3768 (player id the lobby step last handled)
 void FeExitScreenWhenIdle();            // 0x00072480 (frontend/screens/raceintro.cpp)
 #define g_localFinishState IN_OBJECT(g_world, 0x12cea8, int *)  // 0x0073B8A8 (inside racerPool[0]: +0x16D8)
-#define g_noFrontEndReturn IN_OBJECT(g_world, 0x144333, bool *)  // 0x00752D33 (game/input.h)
+#define g_replayPlaying IN_OBJECT(g_world, 0x144333, bool *)  // 0x00752D33 (game/input.h)
 #include "frontend/menuflow.h"          // 0x00567822 is g_menuFlow.m_onlineLoginToLobby.m_returnToLobby
 
 // The game mode message of a network player (CNetPlayer::m_modeMsg) as 0x2B100 writes it: the flags at +0x1640
@@ -176,12 +176,12 @@ struct SBlock200 { int m_d[50]; };
 #define g_introRunning1 IN_OBJECT(g_game, 0x295c7, bool *)  // 0x004D0767 / 0x004D13B7
 #define g_introRunning2 IN_OBJECT(g_game, 0x2a217, bool *)    // 0x004D13B7
 #define g_ambientMuted IN_OBJECT(g_soundMgr, 0x4970, bool *)  // 0x0040FC80
-int __stdcall PlaceByScoreF(float key, int id);   // 0x0002B4C0 (ret 8): the place of player `id` with the finish time `key`, 7 if absent
+int __stdcall PlaceByFinishTime(float key, int id);   // 0x0002B4C0 (ret 8): the place of player `id` with the finish time `key`, 7 if absent
 
 // Score functions called by the online modes' OnRaceCarCollision (0x29F30); they are in score.cpp.
 bool ConfirmGrinding(CRacer *a, CRacer *b);                                 // 0x00197EA0 (a=ECX, b=EAX; returns AL)
 bool ConfirmTradePaint(CCarEntity *a, CCarEntity *b, float strength, bool flag);     // 0x00197D20 (a=EAX, b=EBX, two stack arguments, caller pops; returns AL)
-bool ConfirmSlam(CCarEntity *a, bool flag, CCarEntity *b, float strength);       // 0x00197BE0 (flag=AL, a=ECX, b=EDI, d on the stack, caller pops; returns AL)
+bool ConfirmSlam(CCarEntity *a, bool shunt, CCarEntity *b, float strength);      // 0x00197BE0 (shunt=AL, a=ECX, b=EDI, d on the stack, caller pops; returns AL)
 int __stdcall PlaceByScore(int key, int id);   // 0x0002B3B0 (ret 8): the place of (score, player id) among the lobby sorted by CompareRankEntries, 7 if absent
 bool __stdcall UpdateWaitInitCountdownClient(CModeCOnline *mode);   // 0x0002A440 (mode on the stack, ret 4): clock sync once per frame; returns whether the start time has come (g_netStartReceived)
 void PostMsg0A(CNetMsgHeader *m);       // 0x00102C70 (m=EAX; src/net/networkplayer.cpp)

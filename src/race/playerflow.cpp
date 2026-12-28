@@ -29,7 +29,7 @@
 #include "race/flowrecord.h"
 #include "core/conv.h"
 #include "app/racetask.h"
-#include "render/graphicsmgr.h"         // g_graphicsManager.SetView 0x2F380 (NotifyLeader)
+#include "render/graphicsmgr.h"         // g_graphicsManager.SetView 0x2F380 (StartAftermathCamera)
 #include "gamemodes/memorytable.h"
 
 #include "game/locks.h"
@@ -605,12 +605,12 @@ void CB3PlayerCameraManager::Shutdown()
     CStateMachine::Shutdown();
 }
 
-// FUNCTION: 0x00167bf0 ?CanContinue@CB3PlayerCameraManager@@QAE_NXZ
+// FUNCTION: 0x00167bf0 ?IsPlayerVisible@CB3PlayerCameraManager@@QAE_NXZ
 // Whether the player's own car is to be drawn: not while the camera sits in it (states 5, on the bumper, and 4, looking back
 // from there), and, while the camera moves between two places (flag 0x400), not within 0.2 seconds of the start if it comes
 // from one of those or of the end if it goes to one.
 // There must be one result variable and one return.
-bool CB3PlayerCameraManager::CanContinue()
+bool CB3PlayerCameraManager::IsPlayerVisible()
 {
     unsigned __int64 flags = m_flags;
     bool ok;

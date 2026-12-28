@@ -104,7 +104,7 @@ class TestList(unittest.TestCase):
 
 
 class TestRelinkLines(unittest.TestCase):
-    RSP = ['"D:\\x\\obj\\race__replaycamerastate.obj"', '"D:\\x\\rootorder.obj"', '"D:\\x\\support.lib"', "/EXPORT:foo"]
+    RSP = ['"D:\\x\\obj\\race__introcamerastate.obj"', '"D:\\x\\rootorder.obj"', '"D:\\x\\support.lib"', "/EXPORT:foo"]
 
     def test_remove_and_insert(self):
         self.assertEqual(relink.apply_root_order(self.RSP, None), [self.RSP[0]] + self.RSP[2:])

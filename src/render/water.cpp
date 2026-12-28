@@ -90,10 +90,10 @@ static __forceinline void RefreshViewBlock(CGraphicsManager *gm, const SRenderVi
 }
 
 // FUNCTION: 0x0003d9e0
-// Starts drawing into a view; the name is wrong. `pass`: 0 = the whole screen (HUD and menus), 1 and 2 = the players' views.
+// Starts drawing into a view. `pass`: 0 = the whole screen (HUD and menus), 1 and 2 = the players' views.
 // For the whole screen the viewport is the safe area (no strips at the top and the bottom). Then records the active render target's size, resets the view origin and
 // refreshes the shader constants.
-void CGraphicsManager::RenderWater(int pass)
+void CGraphicsManager::StartView(int pass)
 {
     BeginView(pass);
     if (pass == 0) {
@@ -398,7 +398,7 @@ void EndEffectPass();                                                   // 0x324
 void DrawSkyDome(int mode);                                         // 0x32580
 // Must stay a wrapper: the cube renderers below align the stack, and a direct call from them changes how DrawSkyDome gets
 // `mode` in the whole program.
-static __forceinline void CubeDrawEffectStrip(int mode) { DrawSkyDome(mode); }
+static __forceinline void CubeDrawSkyDome(int mode) { DrawSkyDome(mode); }
 
 class CWorldStream;
 void __stdcall RenderStreamCube(CWorldStream *stream);                  // 0x1ADA40 (world/entitymgr.cpp)
@@ -466,8 +466,8 @@ void __stdcall RenderEnvCube(CGraphicsManager *gmObj, const CVec4 *pos, int view
             c[3] = g_environment.m_skyTime * 2.0f;
             D3DDevice_SetVertexShaderConstant1(0x60, c);
             BeginEffectPass();
-            CubeDrawEffectStrip(4);
-            CubeDrawEffectStrip(5);
+            CubeDrawSkyDome(4);
+            CubeDrawSkyDome(5);
             EndEffectPass();
         }
         g_environment.SpawnFlareB();
@@ -558,8 +558,8 @@ void __stdcall RenderLobbyCube(CGraphicsManager *gmObj, const CVec4 *pos)
             c[3] = g_environment.m_skyTime * 2.0f;
             D3DDevice_SetVertexShaderConstant1(0x60, c);
             BeginEffectPass();
-            CubeDrawEffectStrip(4);
-            CubeDrawEffectStrip(5);
+            CubeDrawSkyDome(4);
+            CubeDrawSkyDome(5);
             EndEffectPass();
         }
         g_environment.SpawnFlareB();
@@ -868,10 +868,10 @@ void __stdcall SetCubeFaceView(SCubeProbe *probe, const CVec4 *pos, int face)
 }
 
 // FUNCTION: 0x00040F90
-// The states of the blur at speed (FeViewPassA and B; the "Water" in the name is wrong): opaque, no depth, no culling, dither,
+// The states of the blur at speed (FeViewPassA and B): opaque, no depth, no culling, dither,
 // all four stages clamped, vertices in screen coordinates with four texture coordinates, and the pixel shader that averages
 // the four stages.
-void SetWaterBlurPassStates()
+void SetSpeedBlurPassStates()
 {
     RwXbSetRenderState(0x3B, 0);
     RwXbSetRenderState(0x3C, 0);
@@ -1082,7 +1082,7 @@ void FeViewPassA(CFeViewRecord *recp)
         SetBlurTap(&qb[3], 3, x0 + o3 + dx, y1 - p[2]);
         BlurBottomQuadPos(qb, w, h, d);
     }
-    SetWaterBlurPassStates();
+    SetSpeedBlurPassStates();
     float c[3][4] = { { 0.0f, 0.25f, 0.5f, 0.5f }, { 0.0f, 0.25f, 0.5f, 0.66f },
                       { 0.0f, 0.25f, 0.5f, 0.75f } };
     D3DDevice_SetPixelShaderConstant(0, c[0], 1);

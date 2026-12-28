@@ -29,11 +29,11 @@ public:
 };
 
 // The texture drawn on the bars (0x00464658) and the unit UV rectangle (0x0056FD98 / 0x0056FDA0).
-#include "frontend/fetextures.h"            // g_backdropTexture (0x00464658), an element of g_feArrowTexture
+#include "frontend/fetextures.h"            // g_backdropTexture (0x00464658), an element of g_feSharedIconTextures
 // Next, a constant of frontend/widgets/background.cpp.
 #include "render/texrect.h"
 extern const CTexRect kTitleRect;           // 0x0056FD98
 // Text ids of the signature takedowns, indexed by CScoreCombo::m_signature (0x0039E978).
-extern const int g_messageTextIds[];
+extern const int g_signatureTextIds[];
 
 #endif

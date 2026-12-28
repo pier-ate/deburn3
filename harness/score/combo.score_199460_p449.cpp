@@ -27,7 +27,7 @@ int CBreakerState::AwardTotal(int slot)
 }
 
 // 0x17DC40 (a=AL, b=CL, state=EDX) and 0x17DCA0 (a=EAX, mode=ECX, b=EDX): the real bodies.
-__declspec(noinline) int BreakerKind(const CBreakerState *state, unsigned char a, unsigned char b)
+__declspec(noinline) int MultiplierKind(const CBreakerState *state, unsigned char a, unsigned char b)
 {
     if (a & 1)
         return 4;

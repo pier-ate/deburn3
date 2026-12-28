@@ -56,7 +56,7 @@ extern "C" __declspec(dllexport) void HarnessEntry_hud_013_59840(int i)
     g_out = g_carPtr->GetSpeed() * 4.0f;
     g_w13.Init();                       // 0x52CE7 HudInitModeWidgets: this=ESI
 }
-int g_strikePipLayers[17];
+int g_hudIconTextures[17];
 static volatile int g_fmtSink;
 static volatile float g_fmtF;
 // 0x1C1A60 Draw2DImage: only its address is taken.

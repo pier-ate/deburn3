@@ -45,9 +45,9 @@ bool CB3OnlineReadMailMenuPage::Activate()
     return true;
 }
 // 0x92B30: this=EAX.
-void CB3OnlineBuddiesMenuPage::PollNameEntry() { g_sink[2] = (int)this; g_clob(); }
+void CB3OnlineBuddiesMenuPage::OnKeyboardDone() { g_sink[2] = (int)this; g_clob(); }
 // 0x92E70: this=ESI.
-void CB3OnlineBuddiesMenuPage::CloseBusyDialog()
+void CB3OnlineBuddiesMenuPage::OnKeyboardCancel()
 {
     g_clob();
     g_sink[3] = (int)this;

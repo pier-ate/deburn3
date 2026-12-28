@@ -39,7 +39,7 @@ static CVoice *PlayImpl(const CSoundParams *params, const CSoundPlayer *player)
     // k1: the block escapes, as in the link: StartVoice 0x1CC910 hands &params->m_x to RwSoundSetVec (outside LTCG). Without this
     // 0x146530 matched here with a store order that the whole-program link does not give (10). 0x147EA0 (esc21) still matches.
     g_abEscape = (void *)&params->m_x;
-    g_abSink = params->m_voice + player->m_pad[1];
+    g_abSink = params->m_startSample + player->m_pad[1];
     g_abFp();
     g_abSink = player->m_pad[4] + player->m_pad[5];
     g_abFp();
@@ -170,11 +170,11 @@ void CVoice::SetParams(const CSoundParams *params)
     g_abSink = m_id;
     g_abFp();
     g_abEscapeSet = params;
-    g_abSink = m_id + params->m_voice;
+    g_abSink = m_id + params->m_startSample;
     g_abFp();
     g_abSink = m_id + params->m_priority + flags37;
     g_abFp();
-    g_abSink = params->m_voice + m_id + (int)m_fadeA + (int)m_fadeB;
+    g_abSink = params->m_startSample + m_id + (int)m_fadeA + (int)m_fadeB;
     for (int i = g_abLoop; i != 0; i = g_abLoop + i)
         g_abFp();
 }

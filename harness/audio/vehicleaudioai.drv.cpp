@@ -54,11 +54,11 @@ extern "C" __declspec(dllexport) void HarnessEntry(CVehicleAudioAI *va, int race
     va->Load(g_loadId);                 // virtual slot 3
     va->Stop();
     va->Pause();
-    va->StopIdle();
+    va->StopBassVoices();
     g_sink++;
 }
 #pragma inline_depth()
 
-// Inlining budget (esc9, ltcg-matching.md "Inlining budget"): the game calls StopIdle 0x135C20 out of line in UpdateIdle 0x135DC0;
+// Inlining budget (esc9, ltcg-matching.md "Inlining budget"): the game calls StopBassVoices 0x135C20 out of line in UpdateIdle 0x135DC0;
 // the full program exhausts the LTCG inliner budget, this small harness does not.
 // HARNESS-LINK: /d2:"-inlT56 -inlfcsw20"

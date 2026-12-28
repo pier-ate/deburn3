@@ -103,7 +103,7 @@ bool CB3TwoPlayerSplitScreenStage::Prepare()
     g_hudManager.SetViews(2);
     g_audioNumPlayers = 2;
     g_initialMenuState = 0x94413FC035B0F871ui64;
-    g_frameSaverOn = true;
+    g_halfRateRequest = true;
     g_frameTimerMode = 0;
     return true;
 }
@@ -139,8 +139,8 @@ void CB3TwoPlayerSplitScreenStage::Render()
     if (g_game.IsCrashMode() && g_game.current->mode->IsCrashIntroPlaying())
         g_world.BeginFrame();
     else
-        g_world.BeginReplayFrame();
-    g_graphicsManager.RenderWater(0);
+        g_world.RenderTwoPlayer();
+    g_graphicsManager.StartView(0);
     if (!g_feFade.m_screen || CurrentStateId(&g_menuFlow) == kEventFinishedStateId) {
         g_hudManager.Render();
         HudBeginBatch();

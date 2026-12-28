@@ -736,7 +736,7 @@ bool __stdcall FeTitleSetStyle(CB3HeadingComponent *w, int style)
         CVec2 pv(0.0f, 0.0f);
         w->m_icon = spr;
         CVec2 at(krTitleTop, krOutNameTopY + extra);
-        ((CFeSprite *)spr)->SetImage(&at, &pv, &size, &g_feFade.m_white, g_feArrowTexture[2],
+        ((CFeSprite *)spr)->SetImage(&at, &pv, &size, &g_feFade.m_white, g_feSharedIconTextures[2],
                                      &g_iconRects[0].uv0, &g_iconRects[0].uv1, 0);
         break;
     }
@@ -778,7 +778,7 @@ bool __stdcall FeTitleSetStyle(CB3HeadingComponent *w, int style)
         CVec2 pv(0.0f, 0.0f);
         CVec2 at(krHeadingSmallArrowSpanX, krSecondArrowOriginYA);
         ((CFeSprite *)spr)->SetImage(&at, &pv, &size, &g_feFade.m_white,
-                                     g_feArrowTexture[icon], &g_iconRects[0].uv0,
+                                     g_feSharedIconTextures[icon], &g_iconRects[0].uv0,
                                      &g_iconRects[0].uv1, 0);
         break;
     }
@@ -968,5 +968,5 @@ void CB3HeadingComponent::Release()
 #include "core/startvalue.h"
 #include "core/vec2init.h"
 #include "core/vec4init.h"
-// The icons of the styles 6-9, as indices into g_feArrowTexture.
+// The icons of the styles 6-9, as indices into g_feSharedIconTextures.
 signed char g_feTitleIconIdx[4] = { 14, 22, 20, 21 };    // 0x003EBC58

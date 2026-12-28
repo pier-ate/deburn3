@@ -22,7 +22,7 @@ struct CLinkEvent
     int           key[2];               // +0x00 the vehicle's id
     int           trailerIdLo;                 // +0x08 and that of its trailer
     int           trailerIdHi;                 // +0x0C
-    float         param;                // +0x10 distance along the path (FlushLink)
+    float         distance;                // +0x10 distance along the path (FlushLink)
     float         time;                 // +0x14 fires once the clock reaches this
     unsigned char type;                 // +0x18 kind of vehicle (4 tows a trailer; also indexes CRoadNode::m_flows)
     unsigned char arg[3];               // +0x19

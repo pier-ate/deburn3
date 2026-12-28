@@ -96,10 +96,10 @@ struct CSoundParams
     float          m_pan;               // +0x28 -1 left .. 1 right (FLT_MIN = centred/unset)
     float          m_channelPan;
     float          m_gain;
-    float          m_fadeTime;                // +0x34 seconds to wait before the sound starts (not a fade: 0x1CC700)
+    float          m_startDelay;                // +0x34 seconds to wait before the sound starts (not a fade: 0x1CC700)
     float          m_maxDistance;       // +0x38
     float          m_minDistance;       // +0x3C
-    unsigned int   m_voice;             // +0x40 start offset in samples (-1 = none); must stay unsigned
+    unsigned int   m_startSample;             // +0x40 start offset in samples (-1 = none); must stay unsigned
     unsigned char  m_priority;          // +0x44
     bool           m_looped;            // +0x45 repeats; Play (0x1CD8D0) then starts it even when silent or far away
     bool           m_ignoreVolumeOption;
@@ -119,10 +119,10 @@ struct CSoundParams
         m_pitch = -1.0f;
         m_frequency = -1.0f;
         m_pan = 1.175494351e-38f;
-        m_fadeTime = 0.0f;
+        m_startDelay = 0.0f;
         m_maxDistance = 50.0f;
         m_minDistance = 15.0f;
-        m_voice = -1;
+        m_startSample = -1;
         m_priority = 0;
         m_looped = false;
         m_ignoreVolumeOption = false;
@@ -206,7 +206,7 @@ struct CSoundPlayer
     // 0x1CD8D0 (this ESI, params EDI): plays and returns the voice (0 if none).
     struct CVoice *Play(const CSoundParams *params);
     // 0x1CD9F0 (this EAX, params on the stack, ret 4): the same on one of its 16 channels (the sound need not loop).
-    struct CVoice *PlayLooped(const CSoundParams *params);
+    struct CVoice *PlayOnStream(const CSoundParams *params);
     // 0x1CD760 (this on the stack, ret 4): stops every voice.
     void StopAll();
     // 0x1CD620 (this EDI, b XMM0, three stack arguments, ret 0xC)

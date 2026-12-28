@@ -160,7 +160,7 @@ extern "C" __declspec(dllexport) void HarnessEntry()
     s->Release();
     g_screenMgr.m_myBurnoutProfileLoad.Update();                    // 0x7E230 (vtable slot 0; address pinned below)
     FeProfileNameEntered(&g_screenMgr.m_myBurnoutProfileCreateNew);     // mov esi,0x55ABA0
-    FeProfileNameConfirm(&g_screenMgr.m_myBurnoutProfileCreateNew);     // mov eax,0x55ABA0
+    FeProfileNameCancel(&g_screenMgr.m_myBurnoutProfileCreateNew);     // mov eax,0x55ABA0
     DeleteStart();
     FeProfileMenuSetup(g_ssSink[30], &g_screenMgr.m_myBurnoutProfileCreateNew);    // mov edi,mode; mov esi,0x55ABA0
     // CB3MyBurnoutProfileCreateNewState::OnMessage's 14 call sites, each with a constant key (mov eax,key; mov ecx,0x55ABA0).

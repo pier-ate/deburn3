@@ -13,7 +13,7 @@
 void PortRenderOnlyFrame()
 {
     g_game.RenderCurrent();
-    g_graphicsManager.RenderWater(0);
+    g_graphicsManager.StartView(0);
     if (g_feFade.m_screen || g_padPromptActive)
         reinterpret_cast<CSpriteView *>(&g_feFade.m_texDict)->Render(0, (int)g_feFade.m_viewCamera);
     g_eaTraxDisplay.Render();

@@ -103,13 +103,13 @@ void CB3TwoPlayerModeSelectState::OnMessage(int msg, int a, int b, int c)
                     break;
                 case 2:
                     g_twoPlayerMode = 2;
-                    g_tourSetup.cars = 2;
+                    g_tourSetup.players = 2;
                     g_tourSetup.rounds = 1;
                     g_tourPairs = true;
                     break;
                 case 3:
                     g_twoPlayerMode = 3;
-                    g_tourSetup.cars = 2;
+                    g_tourSetup.players = 2;
                     g_tourSetup.rounds = 1;
                     g_tourPairs = true;
                     break;

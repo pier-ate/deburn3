@@ -1,5 +1,5 @@
 // CB3PlayerCameraStateCrashMode: the state of a player's camera while the crash camera (CB3CrashCameraDirector, crashcamera.cpp)
-// shows a crash. Also NotifyLeader for split screen.
+// shows a crash. Also StartAftermathCamera for split screen.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -29,7 +29,7 @@
 #include "core/conv.h"
 #include "app/racetask.h"
 #include "game/eventrequest.h"          // g_special
-#include "render/graphicsmgr.h"         // g_graphicsManager.SetView 0x2F380 (NotifyLeader)
+#include "render/graphicsmgr.h"         // g_graphicsManager.SetView 0x2F380 (StartAftermathCamera)
 #include "gamemodes/memorytable.h"
 
 // CB3Game +0x2E210 (include/game/b3game.h).
@@ -42,7 +42,7 @@
 // FUNCTION: 0x00167ec0
 // The end of a crash event: starts the camera's flight over the wrecks (message 0xC). In split screen only for the player with
 // the higher score, whose view then is the one shown; the other player's cameras go to rest (0xE).
-void NotifyLeader()
+void StartAftermathCamera()
 {
     if (g_session && g_session == &g_special) {
         int lead = g_score0 <= g_score1;

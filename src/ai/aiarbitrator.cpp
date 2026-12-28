@@ -55,7 +55,7 @@ void AIResetShared()
 bool CAIPlanner::InitSteering()
 {
     m_steerDir.v = _mm_setzero_ps();
-    m_steerDist = m_speedLimit = 0.0f;
+    m_steerTime = m_speedLimit = 0.0f;
     m_wantsDrift = false;
     m_steering = true;
     m_aheadOfPlayer = 0;
@@ -126,7 +126,7 @@ void CAIPlanner::UpdateSteering(bool keep)
         m_steering = false;
         m_wantsDrift = false;
         m_steerDir = m_cruiseDir;
-        m_steerDist = m_cruiseDist;
+        m_steerTime = m_cruiseTime;
         return;
     }
     if (m_racer->progress.Planner().m_spline.m_diverted) {
@@ -205,7 +205,7 @@ void CAIPlanner::CruiseSteering()
     m_steering = false;
     m_wantsDrift = false;
     m_steerDir = m_cruiseDir;
-    m_steerDist = m_cruiseDist;
+    m_steerTime = m_cruiseTime;
 }
 
 // FUNCTION: 0x0016ae20
@@ -220,12 +220,12 @@ void CAIPlanner::TargetSteering()
         float dist = dir->NormaliseLength();
         float speed = m_driver->progress.car->m_speed;
         if (speed > 1.0f) {
-            m_steerDist = dist / speed;
+            m_steerTime = dist / speed;
             return;
         }
-        m_steerDist = dist;
+        m_steerTime = dist;
     } else {
-        m_steerDist = m_spline.Direction(&m_steerDir);
+        m_steerTime = m_spline.Direction(&m_steerDir);
     }
 }
 

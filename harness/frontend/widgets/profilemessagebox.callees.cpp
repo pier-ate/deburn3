@@ -89,7 +89,7 @@ void DrawFeCellFitB(const CVec2 *pos, const CVec2 *limit, unsigned short *buf, c
     g_d20Sink[0] = (int)cell;
     g_d20Clob();
 }
-void FeDrawCellText(CVec2 *out, int unused, CFeStyledCell *cell)
+void FeGetCellTextSize(CVec2 *out, int unused, CFeStyledCell *cell)
 {
     g_d20Sink[1] = (int)cell;
     g_d20Clob();

@@ -20,7 +20,7 @@ typedef void (*PTableCellCb)(void *, void *);
 struct STableCell                       // 0xC bytes
 {
     PTableCellCb draw;                  // +0x00 DrawFeCellFitB, DrawFeIcon, .. (0 = empty cell)
-    PTableCellCb measure;               // +0x04 FeDrawCellText, FeDrawIconTextAt, .. (the size of the content)
+    PTableCellCb measure;               // +0x04 FeGetCellTextSize, FeGetIconSize, .. (the size of the content)
     void        *record;                // +0x08 what they draw
 };
 
@@ -45,7 +45,7 @@ struct STable                           // 0x20 bytes
 // The text cells are CFeStyledCell (frontend/fegrid.h).
 typedef char CheckSize_CFeStyledCell[sizeof(CFeStyledCell) == 0x50 ? 1 : -1];
 
-// An icon cell of DrawFeIcon / FeDrawIconTextAt (cg1/fenode.h's CFeIconData): a colour, then the size, pivot and UV
+// An icon cell of DrawFeIcon / FeGetIconSize (cg1/fenode.h's CFeIconData): a colour, then the size, pivot and UV
 // rectangle of the image, and its texture.
 struct SOnlineIconCtx                   // 0x40 bytes with the padding of its CVec4
 {

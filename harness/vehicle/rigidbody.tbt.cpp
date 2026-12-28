@@ -1,4 +1,4 @@
-// esc541 (esc510 recipe): the real TriangleBoxTest 0x1B1050 and TriangleNormal 0x1B0FE0 bodies, copied verbatim
+// esc541 (esc510 recipe): the real TriangleSphereTest 0x1B1050 and TriangleNormal 0x1B0FE0 bodies, copied verbatim
 // from src/cg1/math/intersection.cpp (both MATCH there), replacing the register-shaped stand-in in
 // rigidbody.standins.cpp: the callers' set-up (b=ECX, a=EDX, box=EDI) comes from the real body.
 #include "core/conv.h"
@@ -24,7 +24,7 @@ extern inline __declspec(noinline) CVec4 TriangleNormal(const CVec4 *a, const CV
 #pragma inline_depth()
 
 // 0x1B1050
-bool TriangleBoxTest(const CAabb *box, const CVec4 *c, const CVec4 *b, const CVec4 *a, CVec4 *out)
+bool TriangleSphereTest(const CAabb *box, const CVec4 *c, const CVec4 *b, const CVec4 *a, CVec4 *out)
 {
     CONV_STACK(c);
     // h4e: no pin on `out` (it made 0x1073E0's `n` escape; out stays on the stack without it)

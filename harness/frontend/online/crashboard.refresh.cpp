@@ -59,7 +59,7 @@ void *volatile g_rfEscape2[] = { &g_feBoardRecordTemplate, &g_feBoardRecords[6][
 
 struct CFeIconXform; struct CFeStyledCell; struct CFeTextCell;      // cell callback argument types (cg1/fenode.h)
 void DrawFeCellTextXformA(const CVec2 *pos, const CVec2 *offset, int unused, const CFeIconXform *xf, CFeStyledCell *cell) { g_rfSink[0] = 1; }
-void FeDrawCellTextA(CVec2 *out, int unused, CFeStyledCell *cell) { g_rfSink[1] = 2; }
+void FeGetCellTextSizeA(CVec2 *out, int unused, CFeStyledCell *cell) { g_rfSink[1] = 2; }
 
 // 0xED140 CB3TableComponent::DoRelease: this=ECX.
 void CB3TableComponent::DoRelease() { g_rfSink[2] = 1 << (int)this; g_rfClob(); }

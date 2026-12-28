@@ -79,7 +79,7 @@ inline int AcquireForOwner(int *forOwner0, int *forOwner2, int *other)
         return reinterpret_cast<CLock *>(forOwner2)->TryAcquire(owner);
     return reinterpret_cast<CLock *>(other)->TryAcquire(owner);
 }
-#include "fx/fxtypes.h"                 // BreakerKind / g_breakerState
+#include "fx/fxtypes.h"                 // MultiplierKind / g_breakerState
 #include "game/savegame.h"              // g_profile, ApplyProfile
 
 #include "net/networkplayer.h"          // CB3NetworkPlayer: CNetPlayer with its virtual functions
@@ -105,8 +105,8 @@ bool CB3OnlineTurnBasedCrashLogic::Prepare()
     ClearFlags();
     CStateMachine &flow = g_playerFlows[0];
     flow.Notify(0xF, 0);
-    m_numCrashes[0] = 0;
-    m_numCrashes[1] = 0;
+    m_crashNode[0] = 0;
+    m_crashNode[1] = 0;
     m_statusArrived = false;
     m_quitRequested = false;
     m_worldPrepared = true;
@@ -183,7 +183,7 @@ void CB3OnlineTurnBasedCrashLogic::Update()
     case 2 :
         g_musicPlayer.SetModeOol(5);
         if (UpdateStartWait()) {
-            if (!g_noFrontEndReturn) {
+            if (!g_replayPlaying) {
                 ++m_numRoundsPlayed;
             }
             BeginCountdownSync();
@@ -209,16 +209,16 @@ void CB3OnlineTurnBasedCrashLogic::Update()
                 if (m_clearUpRequested) {
                     g_raceState.racerPool[0].Retire(FINISH_CRASHED);
                 }
-            } else if (g_hudHidden) {
+            } else if (g_player1Crashing) {
                 m_hudWasHidden = true;
             }
             // ONLY-MATCHING: both arms of ?: do the same.
-            bool snapshotDone = g_noFrontEndReturn && (this ? g_snapshot.packetsRead : g_snapshot.packetsRead) + 4 >= g_snapshot.packetsWritten;
+            bool snapshotDone = g_replayPlaying && (this ? g_snapshot.packetsRead : g_snapshot.packetsRead) + 4 >= g_snapshot.packetsWritten;
             if (!UpdateRacing() && !snapshotDone) {
                 QuitIfRequested();
                 return;
             }
-            if (!g_noFrontEndReturn) {
+            if (!g_replayPlaying) {
                 GetGameModeScore(g_netSession.m_localPlayerId, (const CB3FinishedScore *) & g_localFinishedScore, &value);
                 IncrementTotalScore(value);
             }
@@ -233,7 +233,7 @@ void CB3OnlineTurnBasedCrashLogic::Update()
         }
     case 7 :
         ClearOnlinePadShort();
-        if (g_noFrontEndReturn || UpdateSendResults()) {
+        if (g_replayPlaying || UpdateSendResults()) {
             m_state = 9;
         }
         break;
@@ -302,7 +302,7 @@ void CB3OnlineTurnBasedCrashLogic::Update()
 // FUNCTION: 0x0002bb30
 void CB3OnlineTurnBasedCrashLogic::UpdateCameras()
 {
-    if (!g_feFade.m_inGameMenu && m_state == 6 && !g_noFrontEndReturn) {
+    if (!g_feFade.m_inGameMenu && m_state == 6 && !g_replayPlaying) {
         CPad &pad = g_game.input.pads[g_game.input.padOfPlayer[0]];
         if (pad.ButtonX() != 0.0f) {
             CStateMachine &flow = g_playerFlows[0];
@@ -333,7 +333,7 @@ void CB3OnlineTurnBasedCrashLogic::Release()
     m_modelBuffer2 = 0;
     m_state = 0;
     g_raceClockHeld = false;
-    if (!g_racePaused && !g_raceClock.m_running) {
+    if (!g_waitsForTrack && !g_raceClock.m_running) {
         g_raceClock.Update();
         g_raceClock.m_running = true;
     }
@@ -348,7 +348,7 @@ void CB3OnlineTurnBasedCrashLogic::Destruct()
 }
 
 // FUNCTION: 0x0002bc40
-void CB3OnlineTurnBasedCrashLogic::OnQuit()
+void CB3OnlineTurnBasedCrashLogic::OnIntroFinished()
 {
     LeaveMode();
     for (int i = 0; i < g_netSession.m_numPlayers; i++) {
@@ -498,7 +498,7 @@ bool CB3OnlineTurnBasedCrashLogic::AllowRestartButton()
             return true;
         if (m_state >= 12 && m_state <= 13)
             return true;
-        if (g_noFrontEndReturn)
+        if (g_replayPlaying)
             return true;
         return false;
     }
@@ -532,7 +532,7 @@ void CB3OnlineTurnBasedCrashLogic::ClearFlags()
 void CModeCRacing::OnCrashStart(CCarEntity *car, const CRaceResult *result)
 {
     HandleCrashStart(result, &car->m_racer->progress);
-    m_numCrashes[car->m_racer->progress.slot] = car->m_racer->progress.roadNode;
+    m_crashNode[car->m_racer->progress.slot] = car->m_racer->progress.roadNode;
 }
 
 // FUNCTION: 0x0002c020

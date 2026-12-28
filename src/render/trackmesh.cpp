@@ -55,8 +55,8 @@ struct SConst4
     SConst4(float a, float b, float c, float d) : x(a), y(b), z(c), w(d) {}
 };
 
-// A vector negated (Render_Begin: the direction from the sun; the "Colour" in the name is wrong).
-static inline CVec4 NegatedColour(const CVec4 &c)
+// A vector negated (Render_Begin: the direction from the sun).
+static inline CVec4 Negated(const CVec4 &c)
 {
     CVec4 n = -c;
     return n;
@@ -71,7 +71,7 @@ static inline CVec4 NegatedColour(const CVec4 &c)
 void Render_Begin()
 {
     CVec4 col = g_environment.m_entries[g_environment.m_entry].m_sunDir;      // the sun's direction
-    CVec4 negCol = NegatedColour(col);
+    CVec4 negCol = Negated(col);
     const SEnvFog &e = g_environment.m_entries[g_environment.m_entry].m_fog;
     CVec4 lightB = *(CVec4 *)g_graphicsManager.m_eye;
     float m2 = -2.0f;
@@ -105,7 +105,7 @@ void Render_Begin()
 // FUNCTION: 0x00039140
 // The end of what Render_Begin starts: restores the default render and texture-stage states after a part of the track (via the
 // RenderWare Xbox driver's deferred state queues), unbinds the vertex stream and releases the held resource.
-void ResetBlurPassStates()
+void ResetWaterPassStates()
 {
     RwXbSetRenderState(0x93, 0x900);
     RwXbSetRenderState(0x43, 0x01010101);
@@ -145,7 +145,7 @@ struct SLightTypeA
 };
 
 // FUNCTION: 0x000393c0 ?SetType@CInstancedMesh@@QAEXPAH@Z
-// Binds the shaders, constants, texture and render states of a type for the track's meshes (DrawLightChainA 0x1AD510,
+// Binds the shaders, constants, texture and render states of a type for the track's meshes (DrawMeshPartsA 0x1AD510,
 // CMeshRenderer::RenderGroup 0x1AD050). Kinds: 1 and 7 tinted by the light, 2 the same relative to the camera, 3 in screen
 // space with the off-screen scene as second texture, 4 additive (returns early), 5 nothing, the others the plain lit shaders.
 // Must stay: each case and each arm sends its constant itself, and `target` in case 2 comes first.
@@ -337,7 +337,7 @@ void CInstancedMesh::SetType(int *t)
 // The states of the water's first pass (CMeshRenderer::RenderWater 0x1AD120): the surface at the far depth, without writing
 // depth, textured in screen space with the mirrored sky, which RenderWorldView has drawn into the 128x128 m_blurTextures[1].
 // The reflected meshes and SetWaterPassStates' pass come on top. The "Blur" in the names is wrong.
-void SetBlurPassStates()
+void SetMirroredSkyPassStates()
 {
     SConst4 blurConstants(krBlurDepthScale, 0.0f, 0.5f, -0.5f);
     SConst4 shaderConstant = blurConstants;

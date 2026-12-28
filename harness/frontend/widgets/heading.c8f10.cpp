@@ -17,7 +17,7 @@ CFeUVRect g_iconRects[2];
 float g_fe_570808; float g_fe_5707CC; float g_fe_5707A4; float g_fe_57070C; 
 // esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_fe_5707A8, g_fe_5707BC, krBarTitleOutY, g_fe_5707F0, g_fe_570748, g_fe_57070C, g_fe_5707CC, g_fe_5707FC, g_fe_570808, g_fe_570798, krBarTitleSlidePixels, g_fe_5707A4
 // esc312: re-escaped g_feFade.m_progress (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
-void *volatile g_c8f10Esc[] = { &g_textBank2, g_feArrowTexture, g_iconRects,
+void *volatile g_c8f10Esc[] = { &g_textBank2, g_feSharedIconTextures, g_iconRects,
                                 // esc336: 0xC9460's globals escaped again (63; 76 without them). Not g_fe_570798:
                                 // escaping it costs 0xC8F10 17 -> 25.
                                 &g_feFade.m_phase, &g_feFade.m_progress, &g_fe_57070C, &g_fe_570808, &g_fe_5707CC, &g_fe_5707A4, (void *)&krBarTitleSlidePixels, (void *)&krBarTitleOutY };

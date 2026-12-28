@@ -222,7 +222,7 @@ void CSpriteView::Render(int first, int count)
     g_cS[33] = count;
 }
 // 0x3D9E0 (this=ESI, pass=EDI)
-void CGraphicsManager::RenderWater(int pass)
+void CGraphicsManager::StartView(int pass)
 {
     g_cOp();
     g_cS[34] = (int)this + pass;

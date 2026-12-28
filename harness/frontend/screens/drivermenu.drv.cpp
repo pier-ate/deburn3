@@ -142,9 +142,9 @@ void FormatMoney(UTF16 *out, int value)
 struct CFeStyledCell;
 struct CFeIconXform; struct CFeStyledCell; struct CFeTextCell;      // cell callback argument types (cg1/fenode.h)
 void DrawFeCellFitB(const CVec2 *pos, const CVec2 *limit, unsigned short *buf, const CFeIconXform *xf, CFeStyledCell *cell) { g_ee4Sink2[0] = 1; }
-void FeDrawCellText(CVec2 *, int, CFeStyledCell *) { g_ee4Sink2[0] = 2; }
+void FeGetCellTextSize(CVec2 *, int, CFeStyledCell *) { g_ee4Sink2[0] = 2; }
 void DrawFeIcon(CVec2 *, const CVec2 *, int, int, CFeIconRow *) { g_ee4Sink2[0] = 3; }
-void FeDrawIconTextAt(CVec2 *, int, CFeIconData *) { g_ee4Sink2[0] = 4; }
+void FeGetIconSize(CVec2 *, int, CFeIconData *) { g_ee4Sink2[0] = 4; }
 // 0xECB60 (this and five on the stack, a=EAX, size=ECX, ret 0x18).
 bool CB3TableComponent::PrepareRowBackgrounds(void *c, void *b, int a, void *d, bool flag, const void *e, const void *f)
 {

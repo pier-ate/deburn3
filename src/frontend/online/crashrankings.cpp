@@ -38,12 +38,12 @@ inline float UnplacedConstants251(float r) { return r * krPopupWidth; }
 
 // FUNCTION: 0x000967d0 ?Activate@CB3OnlineCrashRecordsMenuPage@@
 // Called by the online flow states at 0x6F4B9, 0x6F6EE and 0x6F9BA, on g_screenMgr+0x9500: titles the menu with the
-// crash event's name (`vehicle` is the event's id).
-bool CB3OnlineCrashRecordsMenuPage::Activate(CgsID vehicle)
+// crash event's name.
+bool CB3OnlineCrashRecordsMenuPage::Activate(CgsID crashEvent)
 {
     SetCurrentScreen(this);
 
-    int index = FindCrashEventIndex(vehicle);
+    int index = FindCrashEventIndex(crashEvent);
     int text;
     if (index >= 0)
         text = index + 0x549;

@@ -19,7 +19,7 @@ CEventRequest g_eventRequest;
 
 // 0x5EB90: no arguments, bool in AL, touches only EAX. esc396: the src body (eventrecords.cpp) verbatim;
 // the old range-test stand-in also clobbered ECX (xmmclobber GP), which moved ShowCar's owner off ECX:EDX.
-bool IsTeamEvent()
+bool IsCrashEventRequested()
 {
     if (g_eventRequest.m_mode == 0) {
         if (g_eventRequest.m_rules[0] == 3)

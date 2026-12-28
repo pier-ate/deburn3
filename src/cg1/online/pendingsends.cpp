@@ -11,16 +11,16 @@
 static inline CNetMsgHeader *FirstLiveIn(const CNetPlayer *player)
 {
     for (int i = 0; i < player->m_numMsgSlots; i++)
-        if (player->m_inSlots[i].type == 2)
-            return player->m_inSlots[i].msg;
+        if (player->m_sendSlots[i].type == 2)
+            return player->m_sendSlots[i].msg;
     return 0;
 }
 
 static inline CNetMsgHeader *FirstLiveOut(const CNetPlayer *player)
 {
     for (int i = 0; i < player->m_numMsgSlots; i++)
-        if (player->m_outSlots[i].type == 2)
-            return player->m_outSlots[i].msg;
+        if (player->m_receiveSlots[i].type == 2)
+            return player->m_receiveSlots[i].msg;
     return 0;
 }
 

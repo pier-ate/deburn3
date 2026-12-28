@@ -19,16 +19,16 @@
 #include "game/racers.h"
 #include "gamemodes/stagelogic.h"
 
-// What damages a car in road rage, the index of krCrashCost (0x4D58D0). It has nothing to do with boost, in spite of the names.
+// What damages a car in road rage, the index of krCrashCost (0x4D58D0).
 enum EDamageType
 {
     // 0 slammed from the side, 1 shunted hard from behind, 2 and 3 the same but light
-    BOOSTDRAIN_0, BOOSTDRAIN_1, BOOSTDRAIN_2, BOOSTDRAIN_3,
+    DAMAGE_SLAM, DAMAGE_SHUNT, DAMAGE_LIGHT_SLAM, DAMAGE_LIGHT_SHUNT,
     // per second: 4 grinding, 5 touching, 6 no user found
-    BOOSTDRAIN_4, BOOSTDRAIN_5, BOOSTDRAIN_6,
+    DAMAGE_GRINDING, DAMAGE_TOUCHING, DAMAGE_PER_SECOND_6,
     // 7 a crash by a takedown, 8 any other crash; neither wrecks a car that was not nearly wrecked before
-    BOOSTDRAIN_7, BOOSTDRAIN_8,
-    BOOSTDRAIN_COUNT
+    DAMAGE_TAKEN_DOWN, DAMAGE_CRASHED,
+    DAMAGE_COUNT
 };
 
 // The base of the five online modes: race, road rage and three kinds of crash. What follows +0x5F differs per class.
@@ -37,9 +37,9 @@ class CModeCOnline : public CB3StageLogic
 public:
     // Every online mode overrides these two and calls them by their qualified names; they must stay virtual.
     virtual void Construct();                                 // 0x29B40 (ResetState)
-    virtual void OnQuit();                              // 0x29BF0
+    virtual void OnIntroFinished();                              // 0x29BF0
     void ResetState() { CModeCOnline::Construct(); }
-    void LeaveMode() { CModeCOnline::OnQuit(); }
+    void LeaveMode() { CModeCOnline::OnIntroFinished(); }
     bool UpdateStartWait();                                  // 0x2A140 (this=EAX): stamps m_waitStartTime, tells the session
     void BeginCountdownSync();                                  // 0x2A160 (this=EAX): clears m_helloSent, tells the session
     bool UpdateWaitCountdown();                                  // 0x2A580 (this=ESI): refreshes m_raceStartTime from the lobby, returns false
@@ -63,7 +63,7 @@ public:
     bool  m_firstContinuePressed;
     bool  m_secondContinuePressed;
     char  m_pad4b;
-    short m_numCrashes[2];                                      // +0x4C per racer slot: the road node where the crash began (0x2BFE0), not a number of crashes
+    short m_crashNode[2];                                      // +0x4C per racer slot: the road node where the crash began (0x2BFE0), not a number of crashes
     bool  m_loadingTrack;                                         // +0x50
     bool  m_helloSent;                                         // +0x51
     char  m_pad52[2];
@@ -121,7 +121,7 @@ typedef char CheckSize_CModeCStates[sizeof(CModeCStates) == 0x74 ? 1 : -1];
 class CModeCStated : public CModeCRun
 {
 public:
-    virtual void OnQuit();                              // 0x28E30
+    virtual void OnIntroFinished();                              // 0x28E30
     virtual void SetGameModeStatusMessageArrived(int playerId, unsigned char status);    // 0x2B0D0
     virtual void LeaveLobby();                                 // 0x2A050
     virtual void Release();                                 // 0x29AE0
@@ -191,7 +191,7 @@ class CB3OnlineCompCrashLogic : public CModeCStates     // g_game+0x2DED0
 public:
     virtual bool Prepare();                                 // 0x27D50
     virtual void Update();                                 // 0x27DE0 (the mode's state machine)
-    virtual void OnQuit();                              // 0x28250
+    virtual void OnIntroFinished();                              // 0x28250
     virtual void OnGameOwnerChanged(int oldOwner, int newOwner);                     // 0x283A0
     virtual void SetGameModeStatusMessageDelivered(unsigned short stamp, int playerId);           // 0x282F0
     virtual void SetGameModeStatusMessageArrived(int playerId, unsigned char status);       // 0x282A0
@@ -211,7 +211,7 @@ class CB3OnlineCoOpCrashLogic : public CModeCStates   // g_game+0x2DE5C
 public:
     virtual bool Prepare();                                 // 0x28450
     virtual void Update();                                 // 0x284E0 (the mode's state machine)
-    virtual void OnQuit();                              // 0x287A0
+    virtual void OnIntroFinished();                              // 0x287A0
     virtual int  GetTitleType() { return 18; }                // folded into 0x156B0, 0x297F0, 0x29800
     virtual int  GetOnlineGameModeType() { return 5; }
     virtual bool IsCooperative() { return true; }
@@ -232,7 +232,7 @@ public:
     virtual void Update();                                 // 0x2B690 (the mode's state machine)
     virtual void UpdateCameras();                                 // 0x2BB30
     virtual void Release();                                 // 0x2BBB0
-    virtual void OnQuit();                              // 0x2BC40
+    virtual void OnIntroFinished();                              // 0x2BC40
     virtual void Destruct();                                 // 0x2BC30
     virtual void OnGameOwnerChanged(int oldOwner, int newOwner);                     // 0x2C020
     virtual bool AllowRestartButton();                                 // 0x2BEE0
@@ -278,7 +278,7 @@ public:
     virtual void Update();
     virtual void Release();
     virtual void StartCrashing();
-    virtual void OnBoostRefilled();     // slot 3 (called by 0x241A0): the car is repaired; nothing to do with boost
+    virtual void StopCrashing();     // slot 3 (called by 0x241A0): the car is repaired; nothing to do with boost
 };
 
 // 0x0064B380: per-racer slot records, 0x30 bytes each, indexed by CRaceProgress::slot.

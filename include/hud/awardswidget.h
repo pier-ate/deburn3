@@ -60,7 +60,7 @@ public:
 #include "frontend/fetextures.h"        // g_lobbyIconsTexture
 extern const int g_awardNames[3];       // 0x00389B30 text ids of the medals (awards.cpp)
 extern char  g_awardedAt[];             // 0x003AB3E8 " AWARDED AT " (.rdata)
-void HudDrawFontText(CHudSprite *spr, void *ctx);   // 0x001C5330 (via 0x3A7B88)
+void Draw2DTextOutlineB(CHudSprite *spr, void *ctx);   // 0x001C5330 (via 0x3A7B88)
 extern HudDrawFn g_hudFontTextDraw;     // 0x003A7B88
 
 

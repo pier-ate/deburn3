@@ -98,7 +98,7 @@ public:
     void SetPaused(bool pause);                     // 0x1CE980 (this=ESI, ret 4)
     void Resume();                                  // 0x1CE9F0 (this=ESI)
     void Stop();                                    // 0x1CEA80 (this=ESI)
-    int  CountQueuedPackets();                      // 0x1CEAD0 (this=ECX): the number of free packets
+    int  CountFreePackets();                      // 0x1CEAD0 (this=ECX): the number of free packets
     int  Update();                                  // 0x1CEB10 (this=EAX)
     void CreateDecoder();                           // 0x1CECE0 (this=ESI)
     void Release();                                 // 0x1CED10 (this=ESI)
@@ -138,7 +138,7 @@ public:
     DWORD               m_224;              // +0x224 0x800
     int                 m_packetsSize;              // +0x228
     int                 m_dataStart;        // +0x22C
-    int                 m_dataEnd;          // +0x230 where in the file Play was asked to begin; nothing reads it
+    int                 m_playStart;          // +0x230 where in the file Play was asked to begin; nothing reads it
     int                 m_playPos;          // +0x234
     int                 m_rate;             // +0x238
     DWORD               m_duration;              // +0x23C

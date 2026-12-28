@@ -21,8 +21,8 @@ CFeUVRect g_iconRects[1];               // 0x005576B0 (q3x)
 #ifndef BGO_NO_464718
 #endif
 #ifndef BGO_NO_ARROW
-#ifdef OWN_g_feArrowTexture
-CTexture *g_feArrowTexture[32];
+#ifdef OWN_g_feSharedIconTextures
+CTexture *g_feSharedIconTextures[32];
 #endif
 #endif
 #ifndef BGO_NO_CAMERA

@@ -148,10 +148,10 @@ bool __stdcall OnlineListOpenOn(void *screen, const char *name)
         if (LobbyTrackerSetColumn(g_netSession.m_lobby.m_statsTracker, 0, name) == 0) {
             CLobbyClient *lobby = &g_netSession.m_lobby;
             lobby->m_busy = true;
-            lobby->m_aborted = false;
+            lobby->m_requestDone = false;
             lobby->m_failed = false;
             lobby->m_resultReady = false;
-            lobby->m_resultCount = 0;
+            lobby->m_lastError = 0;
             lobby->m_statsPending = true;
             status = lobby->GetLobbyStatus();
         } else {
@@ -184,7 +184,7 @@ static int s_captionIds[15] = { 0x4b0, 0x4b1, 0x4b4, 0x4ba, 0x4bc, 0x4be, 0x4bf,
                                 0x4c6, 0x4c7, 0x4ca, 0x4cc, 0x4cf, 0x4d5, 0x4d7 };
 
 extern const int g_carTextIds[];        // 0x0039FFB8 (.rdata: text id per car)
-extern const int g_optionTextIds[];     // 0x0039ED70 (.rdata: text id per track, 36)
+extern const int g_trackTextIds[];     // 0x0039ED70 (.rdata: text id per track, 36)
 
 // The functions below must call IntToWStr through this helper: called directly, IntToWStr takes its parameters in other
 // registers.
@@ -327,7 +327,7 @@ void CB3OnlinePlayerStatsPage::Update()
 struct CFeStyledCell;
 struct CFeIconXform; struct CFeStyledCell; struct CFeTextCell;      // cell callback argument types (cg1/fenode.h)
 void DrawFeCellFitB(const CVec2 *pos, const CVec2 *limit, unsigned short *buf, const CFeIconXform *xf, CFeStyledCell *cell);   // 0x1C3750
-void FeDrawCellText(CVec2 *out, int unused, CFeStyledCell *cell);      // 0x1C4750 (cdecl)
+void FeGetCellTextSize(CVec2 *out, int unused, CFeStyledCell *cell);      // 0x1C4750 (cdecl)
 void DrawFeCellTextFit(const CVec2 *pos, const CVec2 *limit, unsigned short *buf, const CFeIconXform *xf, CFeTextCell *cell);               // 0x1C4030 (address only: the title row's draw callback)
 
 // The same for FormatTextArgs 0x7CC90, called by ShowSummary. total and rest must come in by value.
@@ -359,7 +359,7 @@ void CB3OnlinePlayerStatsPage::ShowSummary()
     m_caption[2] = g_textBank->strings[0x4B0];
     FORMAT_SIGNED(m_buf[2], m_score);
     m_caption[3] = g_textBank->strings[0x4B1];
-    FormatMoney(m_buf[3], m_money);
+    FormatMoney(m_buf[3], m_crashDamage);
     m_caption[4] = g_textBank->strings[0x249];
     FORMAT_SIGNED(m_buf[4], m_takedowns);
     m_caption[5] = g_textBank->strings[0x4BE];
@@ -404,10 +404,10 @@ void CB3OnlinePlayerStatsPage::ShowSummary()
     }
     for (char i = 0; i < 6; i++) {
         m_summaryGridCells[i][0].draw = (void *)DrawFeCellFitB;
-        m_summaryGridCells[i][0].measure = (void *)FeDrawCellText;
+        m_summaryGridCells[i][0].measure = (void *)FeGetCellTextSize;
         m_summaryGridCells[i][0].data = &m_cells[i * 2];
         m_summaryGridCells[i][1].draw = (void *)DrawFeCellFitB;
-        m_summaryGridCells[i][1].measure = (void *)FeDrawCellText;
+        m_summaryGridCells[i][1].measure = (void *)FeGetCellTextSize;
         m_summaryGridCells[i][1].data = &m_cells[i * 2 + 1];
     }
     {
@@ -444,7 +444,7 @@ void CB3OnlinePlayerStatsPage::ShowSummary()
         m_icon.uv1 = CVec2(1.0f, 1.0f);
         m_iconTex = g_feTextures->Find(name);
         m_summaryGridCells[0][1].draw = (void *)DrawFeIcon;
-        m_summaryGridCells[0][1].measure = (void *)FeDrawIconTextAt;
+        m_summaryGridCells[0][1].measure = (void *)FeGetIconSize;
         m_summaryGridCells[0][1].data = &m_icon;
     }
     if (g_widgetMgr.m_table.m_active)
@@ -480,7 +480,7 @@ static __forceinline void SignedText(UTF16 *dst, int value)
 // The text id of a track (0x4E9 for an unknown one) and of a car (0x4EA).
 static __forceinline int TrackTextId(int track)
 {
-    return track > -1 ? g_optionTextIds[track] : 0x4E9;
+    return track > -1 ? g_trackTextIds[track] : 0x4E9;
 }
 
 static __forceinline int CarTextId(int car)
@@ -510,7 +510,7 @@ bool CB3OnlinePlayerStatsPage::FormatValue(int index, UTF16 *dst, int flag)
         SignedText(dst, m_score);
         break;
     case 1:
-        OptMoney(dst, m_money);
+        OptMoney(dst, m_crashDamage);
         break;
     case 2:
         SignedText(dst, m_takedowns);
@@ -591,7 +591,7 @@ bool CB3OnlinePlayerStatsPage::FormatValue(int index, UTF16 *dst, int flag)
 
 struct CFeStyledCell;
 void DrawFeCellFitB(const CVec2 *pos, const CVec2 *limit, unsigned short *buf, const CFeIconXform *xf, CFeStyledCell *cell);   // 0x1C3750
-void FeDrawCellText(CVec2 *out, int unused, CFeStyledCell *cell);      // 0x1C4750 (cdecl)
+void FeGetCellTextSize(CVec2 *out, int unused, CFeStyledCell *cell);      // 0x1C4750 (cdecl)
 
 // FUNCTION: 0x000af090 ?ShowWholeList@CB3OnlinePlayerStatsPage@@QAE_NXZ
 // Opens the whole list: builds the table of seven rows with caption and value (the middle one selected, the others
@@ -640,10 +640,10 @@ bool CB3OnlinePlayerStatsPage::ShowWholeList()
         m_cellB[i].font = g_graphicsManager.m_fontSmall;
         m_cellB[i].style = 0;
         m_listGridCells[i][0].draw = (void *)DrawFeCellFitB;
-        m_listGridCells[i][0].measure = (void *)FeDrawCellText;
+        m_listGridCells[i][0].measure = (void *)FeGetCellTextSize;
         m_listGridCells[i][0].data = &m_cellA[i];
         m_listGridCells[i][1].draw = (void *)DrawFeCellFitB;
-        m_listGridCells[i][1].measure = (void *)FeDrawCellText;
+        m_listGridCells[i][1].measure = (void *)FeGetCellTextSize;
         m_listGridCells[i][1].data = &m_cellB[i];
     }
     if (g_widgetMgr.m_table.m_active)

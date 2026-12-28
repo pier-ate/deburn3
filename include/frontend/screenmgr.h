@@ -601,8 +601,8 @@ public:
     void Update();                       // 0x86C60
     void Release();                       // 0x86D80
     bool Activate(bool a, bool instant); // 0x85F70 (this=EBX, two stack args, ret 8; returns true)
-    void UpdateRetirePrompt(int player);                // 0x86B50 (this on the stack, ret 4): polls the prompt (Update's result handler)
-    void UpdateRestartPrompt(int player);                          // 0x86800 (this on the stack, ret 4)
+    void UpdateEndSessionPrompt(int player);                // 0x86B50 (this on the stack, ret 4): polls the prompt (Update's result handler)
+    void UpdateRetirePrompt(int player);                          // 0x86800 (this on the stack, ret 4)
     void UpdateLeavePrompt(int player);                          // 0x86910 (this on the stack, ret 4)
     void UpdateStartAgainPrompt(int player);                          // 0x86A20 (this ESI)
 
@@ -1178,7 +1178,7 @@ public:
     virtual void UpdateCrashScore();
     bool StartNextRow();                  // 0x72FE0 (this=ESI): steps the tally rows; true when finished
     void QueueSeriesRow();                  // 0x73950 (this=EAX): queues the result row for the race state
-    void QueueCrashBreakerRows();                  // 0x732E0 (this=ESI): queues the crash-breaker award rows
+    void QueueCashBonusRows();                  // 0x732E0 (this=ESI): queues the crash-breaker award rows
     void QueueTwoPlayerRows(bool flag);         // 0x739F0 (this=EAX, flag=DL): queues the result rows
     void QueueRows();                  // 0x73060 (this=EAX): queues all the result rows
     void QueueMultiplierRows(bool flag);         // 0x73490 (this=ESI, flag on the stack, ret 4)
@@ -1309,7 +1309,7 @@ public:
     // The result, read by the flow state (flow/crashtour.cpp) when the screen is left.
     int            m_coop;              // +0x04 1: in pairs, 0: everyone alone
     int            m_changeCars;        // +0x08 0: the car type picked first is kept
-    unsigned char  m_carsPerRound;      // +0x0C
+    unsigned char  m_numPlayers;      // +0x0C
     unsigned char  m_rounds;            // +0x0D the number of rounds
     bool           m_random;            // +0x0E the junctions are drawn at random
 
@@ -1359,9 +1359,9 @@ public:
     bool Prepare(int mode);             // 0x78DD0 (this=EBX, mode=EAX): becomes the current screen; returns true
     void UpdateMenu();                  // 0x79360 (this=EDI)
     void UpdateScroll();                  // 0x79590 (this on the stack, ret 4)
-    void ShowMenuTwoCols(unsigned short count);   // 0x79A00 (this=EDI, count on the stack, ret 4): two rows (mode 1)
-    void ShowMenuThreeCols(unsigned short count); // 0x79880 (this=EDI, count on the stack, ret 4): three rows (mode 0)
-    void ShowMenuOneCol(unsigned short count);    // 0x79B20 (this=EDI, count on the stack, ret 4): one row (modes 2 and 3)
+    void ShowMenuTwoRows(unsigned short count);   // 0x79A00 (this=EDI, count on the stack, ret 4): two rows (mode 1)
+    void ShowMenuThreeRows(unsigned short count); // 0x79880 (this=EDI, count on the stack, ret 4): three rows (mode 0)
+    void ShowMenuOneRow(unsigned short count);    // 0x79B20 (this=EDI, count on the stack, ret 4): one row (modes 2 and 3)
 };
 
 #include "core/vec4.h"

@@ -460,7 +460,7 @@ tu_index,provisional_path,start_va,end_va,n_funcs,code_bytes,xcu_segment,vtables
 458,src/assets/skeldebug.cpp,0x156D50,0x156F20,1,460,,,asset lists: vehicles + tracks,low,row 416; goes to src/assets/vehiclelist.cpp
 459,src/assets/meshdebug.cpp,0x156F20,0x157190,1,623,,,asset lists: vehicles + tracks,low,row 416; goes to src/assets/vehiclelist.cpp
 460,src/assets/vehiclelist.cpp,0x157190,0x157C20,19,2574,402,,asset lists: vehicles + tracks,low,row 416
-461,src/assets/milestones.cpp,0x157C20,0x157CE0,1,180,403,,asset lists: vehicles + tracks,low,row 417; a file of the game; start low 0.58: no call or data joins the two sides
+461,src/assets/headlines.cpp,0x157C20,0x157CE0,1,180,403,,asset lists: vehicles + tracks,low,row 417; a file of the game; start low 0.58: no call or data joins the two sides
 462,src/assets/events.cpp,0x157CE0,0x158610,14,2259,404,,asset lists: vehicles + tracks,low,row 418; a file of the game; start low 0.58: no call or data joins the two sides
 463,src/camera/specialevents.cpp,0x158610,0x158640,1,41,405,,players + camera behaviours,high,row 419; a file of the game; start high 0.93: no call or data joins the two sides
 464,src/camera/tracklookup.cpp,0x158640,0x1586F0,3,148,406,,players + camera behaviours,medium,row 420; a file of the game; start medium 0.71: no call or data joins the two sides
@@ -498,14 +498,14 @@ tu_index,provisional_path,start_va,end_va,n_funcs,code_bytes,xcu_segment,vtables
 496,src/race/flowcamera.cpp,0x166F80,0x167150,2,449,433,m:3a94f8 m:3a9510 m:3aa0d8,race management (game-object methods),medium,row 451; a file of the game; start medium 0.81: another class
 497,src/race/playerflow.cpp,0x167150,0x167EC0,13,3342,434,,race management (game-object methods),low,row 452; a file of the game; start low 0.23: another vtable class (0x3AA0E0)
 498,src/race/crashmodestate.cpp,0x167EC0,0x168170,2,667,435,,race management (game-object methods),high,row 453; a file of the game; start high 0.92: another vtable class (0x3A9510)
-499,src/race/returnstate.cpp,0x168170,0x168260,1,226,436,,race management (game-object methods),high,row 454; a file of the game; start high 0.95: another vtable class (0x3AA0D8)
+499,src/race/debugcamerastate.cpp,0x168170,0x168260,1,226,436,,race management (game-object methods),high,row 454; a file of the game; start high 0.95: another vtable class (0x3AA0D8)
 500,src/race/keytrackstate.cpp,0x168260,0x1682A0,1,64,437,,race management (game-object methods),high,row 455; a file of the game; start high 0.95: another vtable class (0x3A94F8)
 501,src/race/waitcamerastate.cpp,0x1682A0,0x168360,1,192,438,m:3a9d4c,AI drivers,high,row 456; a file of the game; start high 0.95: another vtable class (0x3A9D4C)
 502,src/race/incamerastate.cpp,0x168360,0x168A40,2,1749,439,m:3a9398,AI drivers,high,row 457; a file of the game; start high 0.95: another vtable class (0x3A9398)
-503,src/race/replaycamerastate.cpp,0x168A40,0x168BF0,2,428,440,m:3a9044 m:3a9c3c m:3aa0dc,AI drivers,high,row 458; a file of the game; start high 0.96: another vtable class (0x3A9C3C)
+503,src/race/introcamerastate.cpp,0x168A40,0x168BF0,2,428,440,m:3a9044 m:3a9c3c m:3aa0dc,AI drivers,high,row 458; a file of the game; start high 0.96: another vtable class (0x3A9C3C)
 504,src/race/watchownstate.cpp,0x168BF0,0x168CF0,1,244,441,,AI drivers,high,row 459; a file of the game; start high 0.97: another vtable class (0x3AA0DC)
 505,src/race/requestcamerastate.cpp,0x168CF0,0x168D60,1,110,442,,AI drivers,high,row 460; a file of the game; start high 0.97: another vtable class (0x3A9044)
-506,src/race/watchotherstate.cpp,0x168D60,0x168FC0,2,598,443,m:3a964c,AI drivers,high,row 461; a file of the game; start high 0.97: another vtable class (0x3A964C)
+506,src/race/replaycamerastate.cpp,0x168D60,0x168FC0,2,598,443,m:3a964c,AI drivers,high,row 461; a file of the game; start high 0.97: another vtable class (0x3A964C)
 507,src/race/rollingstartcamerastate.cpp,0x168FC0,0x169390,1,968,444,m:3a94f4,AI drivers,high,row 462; a file of the game; start high 0.97: another vtable class (0x3A94F4)
 508,src/race/rollingstartcamerastate.cpp,0x169390,0x169490,1,256,445,,AI drivers,low,row 463; goes to src/ai/ai_r463.cpp; start low 0.39
 509,src/ai/aibehaviourstart.cpp,0x169490,0x169540,1,173,446,,AI drivers,high,row 464; a file of the game; start high 0.98: no call or data joins the two sides

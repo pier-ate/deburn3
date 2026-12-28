@@ -56,6 +56,6 @@ void FeEndView(int unused, const CSpeedBlurSettings *bounds)
     RwObjectRelease((int)g_feView->m_camera);
     g_feView = 0;
     g_feViewRecord = 0;
-    g_graphicsManager.RenderWater(0);
+    g_graphicsManager.StartView(0);
     Set2DRenderStates();
 }

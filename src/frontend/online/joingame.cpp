@@ -626,7 +626,7 @@ bool CB3OnlineJoinGamePage::JoinEntry(int index)
     } while (c);
     g_netSession.ClearAllPlayers();
     SLobbyRequest request;
-    request.slot = m_listB[index].m_gameId;
+    request.gameId = m_listB[index].m_gameId;
     g_netSession.SetGameID(m_joinGameId);
     request.a = g_onlineCarId;
     request.b = g_onlineCarIdHi;
@@ -727,10 +727,10 @@ void CB3OnlineJoinGamePage::Update()
             }
             break;
         case 1: {
-            int code = g_netSession.m_lobby.m_resultCount;
+            int code = g_netSession.m_lobby.m_lastError;
             g_netSession.m_lobby.m_failed = false;
             g_netSession.m_lobby.m_busy = false;
-            g_netSession.m_lobby.m_aborted = true;
+            g_netSession.m_lobby.m_requestDone = true;
             ShowLobbyError(code);
             break;
         }
@@ -867,7 +867,7 @@ void CB3OnlineJoinGamePage::Update()
             goto lobbyError;
         case 2: {
             int id = m_hostGameId;
-            request.slot = id;
+            request.gameId = id;
             g_netSession.SetGameID(id);
             request.a = g_onlineCarId;
             request.b = g_onlineCarIdHi;
@@ -889,10 +889,10 @@ void CB3OnlineJoinGamePage::Update()
         return;
     }
     lobbyError: {
-        int code = g_netSession.m_lobby.m_resultCount;
+        int code = g_netSession.m_lobby.m_lastError;
         g_netSession.m_lobby.m_failed = false;
         g_netSession.m_lobby.m_busy = false;
-        g_netSession.m_lobby.m_aborted = true;
+        g_netSession.m_lobby.m_requestDone = true;
         ShowLobbyError(code);
         return;
     }
@@ -1095,17 +1095,17 @@ void CB3OnlineJoinGamePage::LayoutTable()
                 Label(i * 5 + j).colour = g_feFade.m_text;
                 Label(i * 5 + j).text = g_textBank->strings[g_onlineColCaptions[j]];
                 Cell(i * 5 + j).draw = (PTableCellCb)DrawFeCellFitB;
-                Cell(i * 5 + j).measure = (PTableCellCb)FeDrawCellText;
+                Cell(i * 5 + j).measure = (PTableCellCb)FeGetCellTextSize;
             } else {
                 Label(i * 5 + j).colour = g_feFade.colour;
                 if (j == COL_NAME) {
                     Label(i * 5 + j).text = m_nameTexts[i];
                     Cell(i * 5 + j).draw = (PTableCellCb)DrawFeCellFitB;
-                    Cell(i * 5 + j).measure = (PTableCellCb)FeDrawCellText;
+                    Cell(i * 5 + j).measure = (PTableCellCb)FeGetCellTextSize;
                 } else if (j == COL_PLAYERS) {
                     Label(i * 5 + j).text = m_rowText[i - 1];
                     Cell(i * 5 + j).draw = (PTableCellCb)DrawFeCellFitB;
-                    Cell(i * 5 + j).measure = (PTableCellCb)FeDrawCellText;
+                    Cell(i * 5 + j).measure = (PTableCellCb)FeGetCellTextSize;
                 } else {
                     Label(i * 5 + j).text = 0;      // must come first
                     Cell(i * 5 + j).draw = 0;
@@ -1129,7 +1129,7 @@ void CB3OnlineJoinGamePage::LayoutTable()
 void CB3OnlineJoinGamePage::SetRowIcon(bool on, int row)
 {
     if (on) {
-        m_cells[row + 1][COL_LOCK].measure = (PTableCellCb)FeDrawIconTextAt;
+        m_cells[row + 1][COL_LOCK].measure = (PTableCellCb)FeGetIconSize;
         m_cells[row + 1][COL_LOCK].draw = (PTableCellCb)DrawFeIcon;
     } else {
         m_cells[row + 1][COL_LOCK].draw = 0;
@@ -1147,7 +1147,7 @@ void CB3OnlineJoinGamePage::SetRowIcon(bool on, int row)
 // whether the entry can be joined.
 void CB3OnlineJoinGamePage::SetRowMode(int row, int kind)
 {
-    Cell(row * 5 + 5 + COL_MODE).measure = (PTableCellCb)FeDrawCellText;
+    Cell(row * 5 + 5 + COL_MODE).measure = (PTableCellCb)FeGetCellTextSize;
     Cell(row * 5 + 5 + COL_MODE).draw = (PTableCellCb)DrawFeCellFitB;
     switch (kind) {
     case 0:
@@ -1191,7 +1191,7 @@ void CB3OnlineJoinGamePage::SetRowCarClass(int row, int textIndex)
         return;
     }
     Label(row * 5 + 5 + COL_CAR_CLASS).text = g_textBank->strings[g_joinGameCarClassTexts[textIndex]];
-    Cell(row * 5 + 5 + COL_CAR_CLASS).measure = (PTableCellCb)FeDrawCellText;
+    Cell(row * 5 + 5 + COL_CAR_CLASS).measure = (PTableCellCb)FeGetCellTextSize;
     Cell(row * 5 + 5 + COL_CAR_CLASS).draw = (PTableCellCb)DrawFeCellFitB;
     char ok = IsEntryJoinable(row);
     if (ok)
@@ -1212,7 +1212,7 @@ void CB3OnlineJoinGamePage::SetRowCount(int cur, int row, int max)
     char text[8];
     _snprintf(text, 6, "%d/%d", cur, max);
     Utf8ToUnicode(text, m_rowText[row], 6);
-    Cell(row * 5 + 5 + COL_PLAYERS).measure = (PTableCellCb)FeDrawCellText;
+    Cell(row * 5 + 5 + COL_PLAYERS).measure = (PTableCellCb)FeGetCellTextSize;
     Cell(row * 5 + 5 + COL_PLAYERS).draw = (PTableCellCb)DrawFeCellFitB;
     char ok = IsEntryJoinable(row);
     if (ok)

@@ -361,7 +361,7 @@ void CB3CreateAccount1MenuPage::Update()
         }
         if (g_game.input.MenuBack(0)) {
             g_sfx.PlayKbDelete();
-            FinishForm();
+            OnKeyboardCancel();
         }
         return;
     }
@@ -385,10 +385,10 @@ void CB3CreateAccount1MenuPage::Update()
             }
             return;
         case 1: {
-            int code = g_netSession.m_lobby.m_resultCount;
+            int code = g_netSession.m_lobby.m_lastError;
             g_netSession.m_lobby.m_failed = false;
             g_netSession.m_lobby.m_busy = false;
-            g_netSession.m_lobby.m_aborted = true;
+            g_netSession.m_lobby.m_requestDone = true;
             s->m_state = 2;
             g_widgetMgr.m_messageBox.DoRelease();
             const unsigned short **strings = g_textBank->strings;
@@ -512,9 +512,9 @@ ok:
     g_widgetMgr.m_vOptionsSelect.SetItemEnabled(6, IsFormValid());       // CheckForm, written out
 }
 
-// FUNCTION: 0x0008eec0 ?FinishForm@CB3CreateAccount1MenuPage@@
+// FUNCTION: 0x0008eec0 ?OnKeyboardCancel@CB3CreateAccount1MenuPage@@
 // The keyboard was left without accepting: back to the form, nothing stored.
-void CB3CreateAccount1MenuPage::FinishForm()
+void CB3CreateAccount1MenuPage::OnKeyboardCancel()
 {
     if (m_state == 1) {
         m_state = 0;

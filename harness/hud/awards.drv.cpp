@@ -33,5 +33,5 @@ extern "C" __declspec(dllexport) void HarnessEntry(int i)
     }
     g_widgets[i & 1]->Update(g_dt);     // Update is only reached through the vtable
 }
-struct CTexture **volatile g_escape46469C = g_feArrowTexture;
+struct CTexture **volatile g_escape46469C = g_feSharedIconTextures;
 bool *volatile g_escapeWideBar = &g_graphicsManager.m_hudWideBar;

@@ -184,7 +184,7 @@ bool CSfxPlayer::LoadBanks(bool inGame)
     return true;
 }
 
-#define g_onlineCrashRulesMode IN_OBJECT(g_game, 0x2da88, char (*)[])  // 0x004D4C28 the rules object of Road Rage (CStageBase::mode)
+#define g_roadRageLogic IN_OBJECT(g_game, 0x2da88, CB3StageLogic *)  // 0x004D4C28 the rules of the offline Road Rage
 
 // FUNCTION: 0x001401f0
 // Per-frame tick of the cue player: counts every cue's cooldown down, plays
@@ -194,7 +194,7 @@ bool CSfxPlayer::LoadBanks(bool inGame)
 void CSfxPlayer::Update()
 {
     g_soundRandom.Int();
-    if (g_session && (char *)g_session->mode == g_onlineCrashRulesMode)
+    if (g_session && g_session->mode == &g_roadRageLogic)
         PlayCountdownTick10(g_raceState.racerPool[0].progress.timeLimit - g_raceState.racerPool[0].progress.time);
     int &cooldownA = m_cooldown;
     int &cooldownB = m_shuntCooldown;
@@ -372,7 +372,7 @@ void CSfxPlayer::PlayAward(int kind, int award, int extra)
                 level = 3;
             else if (award == 0xA6 || award == 0xA2)
                 level = 4;
-            if (g_session && g_game.IsInSeries() && (char *)g_session->mode == g_onlineCrashRulesMode) {
+            if (g_session && g_game.IsInSeries() && g_session->mode == &g_roadRageLogic) {
                 const int *targets = g_raceState.racerPool[0].progress.takedownTargets;
                 d = g_raceState.racerPool[0].progress.takedowns - targets[2];
                 if (d > 0) {
@@ -547,7 +547,7 @@ void CSfxPlayer::PlayCount()
 // Plays a sound by id from a bank, or from any loaded bank when `bank` is 0.
 // `loop` doesn't make it loop: it takes one of the voices (0x1CD8D0) instead of one of the 16 channels (0x1CD9F0). Both
 // set bit 4 of +0x37 / +0x31: the slow motion doesn't lower the sound's pitch. `fade` is a delay in seconds before the
-// sound starts (CSoundParams::m_fadeTime).
+// sound starts (CSoundParams::m_startDelay).
 void CSfxPlayer::Play(void *bank, CgsID id, float volume, float pitch, bool loop, float fade)
 {
     CSoundParams params;
@@ -558,14 +558,14 @@ void CSfxPlayer::Play(void *bank, CgsID id, float volume, float pitch, bool loop
     if (params.m_sound) {
         params.m_volume = volume;
         params.m_frequency = (float)params.m_sound->m_data->m_sampleRate * pitch;
-        params.m_fadeTime = fade;
+        params.m_startDelay = fade;
         params.m_priority = 1;
         if (loop) {
             CVoice *voice = g_soundMgr.m_player.Play(&params);
             if (voice)
                 voice->flags37 |= 0x10;
         } else {
-            CVoice *voice = g_soundMgr.m_player.PlayLooped(&params);
+            CVoice *voice = g_soundMgr.m_player.PlayOnStream(&params);
             if (voice)
                 voice->flags31 |= 0x10;
         }
@@ -816,9 +816,9 @@ void PlayFlash()
     if (params.m_sound) {
         params.m_volume = 1.0f;
         params.m_frequency = (float)params.m_sound->m_data->m_sampleRate;
-        params.m_fadeTime = 0.0f;
+        params.m_startDelay = 0.0f;
         params.m_priority = 1;
-        CVoice *voice = g_soundMgr.m_player.PlayLooped(&params);
+        CVoice *voice = g_soundMgr.m_player.PlayOnStream(&params);
         if (voice)
             voice->flags31 |= 0x10;
     }
@@ -932,7 +932,7 @@ void CSfxVoiceOwner::PlayStart()
     if (params.m_sound) {
         params.m_volume = 0.25f;        // 0x3B1730
         params.m_frequency = (float)params.m_sound->m_data->m_sampleRate;
-        params.m_voice = g_audioRandom.Int() % 80000;
+        params.m_startSample = g_audioRandom.Int() % 80000;
         params.m_priority = 1;
         voice = g_soundMgr.m_player.Play(&params);
         if (voice)

@@ -146,7 +146,7 @@ void CB3OnlineBuddiesState::OnMessage(int msg, int a, int b, int c)
                 MSGSCREEN->SendEnteredText();
                 break;
             case 0:
-                LOBBY->PollNameEntry();
+                LOBBY->OnKeyboardDone();
                 break;
             }
             break;
@@ -157,7 +157,7 @@ void CB3OnlineBuddiesState::OnMessage(int msg, int a, int b, int c)
                 MSGSCREEN->CancelWait();
                 break;
             case 0:
-                LOBBY->CloseBusyDialog();
+                LOBBY->OnKeyboardCancel();
                 break;
             }
             break;

@@ -47,9 +47,9 @@ const float krResultsWaitSeconds      = 120.0f;
 #include "net/networkplayer.h"          // CB3NetworkPlayer: CNetPlayer with its virtual functions
 
 // The packed peer message for the session's player objects (0x102B80).
-struct SPeerMsg;
-struct SPeerRec;
-void PackPeer(SPeerMsg *m, const SPeerRec *r);
+struct SResultMsg;
+struct SResultRec;
+void PackResult(SResultMsg *m, const SResultRec *r);
 extern const char g_cpuNames[][10];             // 0x0039213C ("CPU 1" ...; stride 10)
 
 // The 14-word packed peer message (a session slot keeps one at +0x14).
@@ -130,7 +130,7 @@ void CB3OnlineEndOfRaceState::AddRaceTimesToSecondResultsPage(CB3PostEventPage *
                 int outA;
                 if (peer->bestLapTime > 10000.0f)
                     *(int *)&peer->bestLapTime = *(int *)&peer->time;   // copied as a word
-                PackPeer((SPeerMsg *)msg, (const SPeerRec *)peer);
+                PackResult((SResultMsg *)msg, (const SResultRec *)peer);
                 mode->GetGameModeScore(g_netSession.m_localPlayerId, peer, &outA);
                 msg[13] = (int)&g_localPlayerKey;
                 msg[11] = outA;
@@ -139,7 +139,7 @@ void CB3OnlineEndOfRaceState::AddRaceTimesToSecondResultsPage(CB3PostEventPage *
                 m_sent[i] = 1;
             } else if (racer->progress.kind == 1 && has && !m_sent[i]) {
                 int outB;
-                PackPeer((SPeerMsg *)msg, (const SPeerRec *)peer);
+                PackResult((SResultMsg *)msg, (const SResultRec *)peer);
                 mode->GetGameModeScore(0, peer, &outB);
                 msg[13] = (int)g_cpuNames[i - 1];
                 msg[11] = outB;
@@ -168,7 +168,7 @@ __declspec(noinline) void CB3OnlineEndOfRaceState::AddRaceTimes(CScreenItemI14 *
         int local = g_raceState.racerPool[0].progress.slot;
         if (g_localFinishState && !m_sent[local]) {
             int out1;
-            PackPeer((SPeerMsg *)msg, (const SPeerRec *)&g_localFinishedScore);
+            PackResult((SResultMsg *)msg, (const SResultRec *)&g_localFinishedScore);
             mode->GetGameModeScore(g_netSession.m_localPlayerId, LOCAL_SCORE, &out1);
             msg[13] = (int)&g_localPlayerKey;
             msg[11] = out1;
@@ -200,7 +200,7 @@ __declspec(noinline) void CB3OnlineEndOfRaceState::AddRaceTimes(CScreenItemI14 *
             if (kind == 0 && has && m_sent[i] == 0) {
                 if (peer->bestLapTime > 10000.0f)
                     *(int *)&peer->bestLapTime = *(int *)&peer->time;   // copied as a word
-                PackPeer((SPeerMsg *)msg, (const SPeerRec *)peer);
+                PackResult((SResultMsg *)msg, (const SResultRec *)peer);
                 mode->GetGameModeScore(g_netSession.m_localPlayerId, peer, &out);
                 msg[13] = (int)&g_localPlayerKey;
                 msg[11] = out;
@@ -209,7 +209,7 @@ __declspec(noinline) void CB3OnlineEndOfRaceState::AddRaceTimes(CScreenItemI14 *
                 m_sent[i] = 1;
             } else if (racer->progress.kind == 1 && has && m_sent[i] == 0) {
                 int outB;
-                PackPeer((SPeerMsg *)msg, (const SPeerRec *)peer);
+                PackResult((SResultMsg *)msg, (const SResultRec *)peer);
                 mode->GetGameModeScore(0, peer, &outB);
                 msg[13] = (int)g_cpuNames[i - 1];
                 msg[11] = outB;

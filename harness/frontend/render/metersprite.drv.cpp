@@ -33,16 +33,16 @@ void Draw2DRects(const C2DColour *colour, const CVec2 *origin, const CVec2 *corn
     g_poly[4] = (int)uvs;
 }
 
-void DrawFeMeter(CFeSpriteDef *spr, void *ctx);
+void DrawFeMedalPile(CFeSpriteDef *spr, void *ctx);
 // esc10: the game's caller (0xD2D50) is aligned, but SetupMedalPile takes d directly in EBX with three stack words. An
 // aligned (AE) call into a W callee makes LTCG re-home a register parameter on the stack for parity (R7a/R7d), so
 // HarnessEntry calls SetupMedalPile from an unaligned context (no ALIGN_PROVIDER, no CVec2 locals) and gives
-// DrawFeMeter its aligned entry through ALIGN_TAKE instead (R7c).
+// DrawFeMedalPile its aligned entry through ALIGN_TAKE instead (R7c).
 CVec2 g_meterArgs[4];
 extern "C" __declspec(dllexport) void HarnessEntry(float x, float y, float t, void *ctx)
 {
     g_spr[0].SetupMedalPile(&g_meterArgs[0], &g_meterArgs[1], (int)t, (int)x, (int)y, 3);
     g_spr[1].SetupMedalPile(&g_meterArgs[2], &g_meterArgs[3], (int)x, (int)y, (int)t, (int)y);
-    ALIGN_TAKE(g_alignTaken = (void *)&DrawFeMeter);
+    ALIGN_TAKE(g_alignTaken = (void *)&DrawFeMedalPile);
     g_spr[0].draw(&g_spr[0], ctx);
 }

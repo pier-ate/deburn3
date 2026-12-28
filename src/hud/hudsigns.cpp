@@ -58,7 +58,7 @@ extern C2DTexture *g_boostTileTex[30];          // 0x004607C8 "boostfirecore%02d
 extern CTexture   *g_signHealth;                // 0x00460840 "health_bar"
 extern CTexture   *g_signFlare;                 // 0x00460844 "boostflare"
 extern C2DTexture *g_boostFlameTexTable[41];    // 0x00460848 "boostfireedge%02d"
-extern int         g_strikePipLayers[17];       // 0x004608F0 (hud/timewidget, strikeout: the HUD icon textures)
+extern int         g_hudIconTextures[17];       // 0x004608F0 (hud/timewidget, strikeout: the HUD icon textures)
 extern CTexture   *g_signHud;                   // 0x00460934 "hud"
 extern C2DTexture *g_boostFlameTex;             // 0x00460938 "boostbits"
 extern C2DTexture *g_hudBarTexture;             // 0x0046093C "hud_element01"
@@ -92,7 +92,7 @@ void HudResetSigns()
     g_boostFlameTex = 0;
     g_boostSpriteTex = 0;
     for (int i = 0; i < 17; i++)
-        g_strikePipLayers[i] = 0;
+        g_hudIconTextures[i] = 0;
     g_signHud = 0;
     g_signFlare = 0;
     g_signHealth = 0;
@@ -146,7 +146,7 @@ bool HudLoadSignTextures()
     g_boostFlameTex = (C2DTexture *)FindInline(g_hudTextures, "boostbits");
     g_boostSpriteTex = (C2DTexture *)FindInline(g_hudTextures, "boostearnflame");
     for (int i = 0; i < 17; i++)
-        g_strikePipLayers[i] = (int)g_hudTextures->Find(g_signNames[i]);
+        g_hudIconTextures[i] = (int)g_hudTextures->Find(g_signNames[i]);
     g_signHud = FindInline(g_hudTextures, "hud");
     g_signFlare = FindInline(g_hudTextures, "boostflare");
     g_signHealth = FindInline(g_hudTextures, "health_bar");
@@ -253,7 +253,7 @@ C2DTexture *g_boostTileTex[30];                          // 0x004607C8
 CTexture *g_signHealth;                                  // 0x00460840
 CTexture *g_signFlare;                                   // 0x00460844
 C2DTexture *g_boostFlameTexTable[41];                    // 0x00460848
-int g_strikePipLayers[17];                               // 0x004608F0
+int g_hudIconTextures[17];                               // 0x004608F0
 CTexture *g_signHud;                                     // 0x00460934
 C2DTexture *g_boostFlameTex;                             // 0x00460938
 C2DTexture *g_hudBarTexture;                             // 0x0046093C

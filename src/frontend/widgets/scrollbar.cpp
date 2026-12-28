@@ -87,7 +87,7 @@ void CB3ScrollBarComponent::SetupArrow(int which)
     CVec2 size(krArrowSize, krArrowSize);
     CVec2 pivot(0.0f, 0.5f);
     CVec2 pos(m_left, y);
-    (&m_up)[which]->SetImage(&pos, &pivot, &size, &colour, g_feArrowTexture[0],
+    (&m_up)[which]->SetImage(&pos, &pivot, &size, &colour, g_feSharedIconTextures[0],
                              &g_iconRects[icon].uv0, &g_iconRects[icon].uv1, 0);
 }
 

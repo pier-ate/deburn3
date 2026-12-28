@@ -182,7 +182,7 @@ extern SVec2Init g_driverStatsIconUV0Data[];  // 0x004036A8
 struct CFeStyledCell;
 struct CFeIconXform; struct CFeStyledCell; struct CFeTextCell;      // cell callback argument types (cg1/fenode.h)
 void DrawFeCellFitB(const CVec2 *pos, const CVec2 *limit, unsigned short *buf, const CFeIconXform *xf, CFeStyledCell *cell);   // 0x1C3750
-void FeDrawCellText(CVec2 *out, int unused, CFeStyledCell *cell);      // 0x1C4750 (cdecl)
+void FeGetCellTextSize(CVec2 *out, int unused, CFeStyledCell *cell);      // 0x1C4750 (cdecl)
 bool AllGoalsDoneFor(int key);          // 0x1D010 (key=ECX)
 
 // FormatBankText (0x7BDD0) written out. It must pass the addresses of its own parameters; `args` is not used.
@@ -283,7 +283,7 @@ void CB3MyBurnoutPage::ShowStats(int sel)
                     m_statCells[row * 3 + col].font = g_graphicsManager.m_font;
                     m_statCells[row * 3 + col].style = 0;
                     m_statGridCells[row * 3 + col].draw = (void *)DrawFeCellFitB;
-                    m_statGridCells[row * 3 + col].measure = (void *)FeDrawCellText;
+                    m_statGridCells[row * 3 + col].measure = (void *)FeGetCellTextSize;
                     m_statGridCells[row * 3 + col].data = &m_statCells[row * 3 + col];
                 } else if (col == 1) {
                     m_statIcons[row].colour = g_feFade.m_white;
@@ -293,7 +293,7 @@ void CB3MyBurnoutPage::ShowStats(int sel)
                     m_statIcons[row].uv1 = g_driverStatsIconUV1[row];
                     m_statIcons[row].texture = g_driverIconsTexture;
                     m_statGridCells[row * 3 + col].draw = (void *)DrawFeIcon;
-                    m_statGridCells[row * 3 + col].measure = (void *)FeDrawIconTextAt;
+                    m_statGridCells[row * 3 + col].measure = (void *)FeGetIconSize;
                     m_statGridCells[row * 3 + col].data = &m_statIcons[row];
                 } else {
                     m_statCells[row * 3 + col].pivot = CVec2(1.0f, 0.5f);
@@ -303,7 +303,7 @@ void CB3MyBurnoutPage::ShowStats(int sel)
                     m_statCells[row * 3 + col].font = g_graphicsManager.m_font;
                     m_statCells[row * 3 + col].style = 0;
                     m_statGridCells[row * 3 + col].draw = (void *)DrawFeCellFitB;
-                    m_statGridCells[row * 3 + col].measure = (void *)FeDrawCellText;
+                    m_statGridCells[row * 3 + col].measure = (void *)FeGetCellTextSize;
                     m_statGridCells[row * 3 + col].data = &m_statCells[row * 3 + col];
                 }
             }
@@ -344,7 +344,7 @@ void CB3MyBurnoutPage::ShowStats(int sel)
         for (row = 0; row < m_statGrid.rows; row++) {
             for (int col = 0; col < m_statGrid.cols; col++) {
                 m_statGridCells[row * 3 + col].draw = (void *)DrawFeCellFitB;
-                m_statGridCells[row * 3 + col].measure = (void *)FeDrawCellText;
+                m_statGridCells[row * 3 + col].measure = (void *)FeGetCellTextSize;
                 m_statGridCells[row * 3 + col].data = &m_statCells[row * 3 + col];
             }
         }

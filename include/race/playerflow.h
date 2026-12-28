@@ -202,7 +202,7 @@ struct CB3PlayerCameraManager : CStateMachine
     // the vtable; the game's direct calls (0x167400) name the base explicitly.
     virtual void Init(int context, const CStateEntry *table, CStateClock *clock);
     virtual void Shutdown();            // 0x167BE0 (thunk to CStateMachine::Shutdown 0x1B41F0)
-    bool CanContinue();                 // 0x167BF0 (this=ESI) really: whether the player's own car is drawn
+    bool IsPlayerVisible();                 // 0x167BF0 (this=ESI) really: whether the player's own car is drawn
     float ProgressPercent();            // 0x167E10 (this=EAX, result in XMM0)
     void Setup(int index);              // 0x1673E0 (this=ECX, index=EAX)
     void Tick(float dt);                // 0x167940 (this=ESI, dt on the stack, ret 4)

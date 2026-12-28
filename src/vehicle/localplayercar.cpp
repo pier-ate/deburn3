@@ -151,7 +151,7 @@ static __forceinline void AddXYZ(CVec4 &d, const CVec4 &v)
 // (JoltLarge is 0x17F60; the only calls to the two are at 0x17EDE and 0x17EEF.)
 static __forceinline void JoltSmallInline(CInput *in, char player, float time)
 {
-    if (in->rumbleOff || g_noFrontEndReturn || g_feFade.m_screen)
+    if (in->rumbleOff || g_replayPlaying || g_feFade.m_screen)
         return;
     if (in->CanRumble(player, 1) && time > in->smallTime[player])
         in->smallTime[player] = time;
@@ -186,13 +186,13 @@ extern float g_rumbleBoostBoostFadeTimeS;                               // 0x003
 extern float g_rumbleBoostStartBoostStartAcceleratorRumble00To10;       // 0x003C8424
 extern float g_rumbleBoostStartBoostStartBrakesReleasedRumble00To10;    // 0x003C8428
 // The walls near a player's car, collected again and again as it moves; the whole class is in world/entitymgr.cpp.
-struct SDebugWallBuffer { void GatherWalls(int player); };              // 0x001AB820
+struct CB3WrongWayWall { void GatherWalls(int player); };              // 0x001AB820
 
 // CInput::JoltLarge with the fade as an argument and SetLargeHold (0x17F60 / 0x17FF0, src/input/menuinput.cpp)
 // as the game expands them (header inlines).
 static __forceinline void RumbleJoltSmall(CInput *in, char player, float time, unsigned mask)
 {
-    if (in->rumbleOff || g_noFrontEndReturn || g_feFade.m_screen)
+    if (in->rumbleOff || g_replayPlaying || g_feFade.m_screen)
         return;
     if (in->CanRumble(player, mask) && time > in->smallTime[player])
         in->smallTime[player] = time;
@@ -200,7 +200,7 @@ static __forceinline void RumbleJoltSmall(CInput *in, char player, float time, u
 static __forceinline void RumbleJoltLarge(CInput *in, char player, float amount, float time, float fade,
                                           unsigned mask = 1)
 {
-    if (in->rumbleOff || g_noFrontEndReturn || g_feFade.m_screen)
+    if (in->rumbleOff || g_replayPlaying || g_feFade.m_screen)
         return;
     if (in->CanRumble(player, mask) && amount > in->largeAmount[player]) {
         in->largeTime[player] = time;
@@ -214,7 +214,7 @@ static __forceinline void RumbleJoltLarge(CInput *in, char player, float amount,
 static __forceinline void RumbleJoltLargeAmount(CInput *in, char player, float amount, float time, float fade,
                                                 unsigned mask = 1)
 {
-    if (in->rumbleOff || g_noFrontEndReturn || g_feFade.m_screen)
+    if (in->rumbleOff || g_replayPlaying || g_feFade.m_screen)
         return;
     if (in->CanRumble(player, mask) && amount > in->largeAmount[player]) {
         in->largeTime[player] = time;
@@ -237,7 +237,7 @@ static __forceinline void RumbleKerb(CInput *in, char player, unsigned mask)
 }
 static __forceinline void RumbleHold(CInput *in, char player, float level)
 {
-    if (in->rumbleOff || g_noFrontEndReturn || g_feFade.m_screen)
+    if (in->rumbleOff || g_replayPlaying || g_feFade.m_screen)
         return;
     if (in->CanRumble(player, 1) && level != in->largeHold[player])
         in->largeHold[player] = level * krLargeMotorShare;
@@ -270,7 +270,7 @@ extern CVec4F g_dentScaleA;           // 0x0040AF40 (also declared in src/physic
 extern CVec4F g_dentScaleB;           // 0x0040AF50
 // ImpactVehicleDeform 0x12FA40 (src/physics/partdamage.cpp, see there) as the game expands it in SuspensionStep: the same
 // statements. Despite its name it applies one hit to the car's parts.
-static __forceinline void SpawnDebrisPieceInl(SCarDamage *damage, int c, CPartDyn *D, CVehicle *car, SCarDefinition *def, unsigned __int64 id,
+static __forceinline void ImpactVehicleDeformInl(SCarDamage *damage, int c, CPartDyn *D, CVehicle *car, SCarDefinition *def, unsigned __int64 id,
                                               int two, int one, const CVec4 *at, const CVec4 *dir, float dist, bool one2)
 {
     D->m_pose = damage;
@@ -485,7 +485,7 @@ __forceinline void CVehicle::SuspensionStep(float dt)
                     // A crashed car's hard landing on a front wheel damages the parts.
                     if (m_crashed && m_driverKind == 1 && w < 2 && j > 2000.0f) {
                         CgsID id = m_racer->progress.CarId();
-                        SpawnDebrisPieceInl(m_damage, 0, (CPartDyn *)&m_damage->fx, this, m_def, id, 2, 2, &pos, &nrm, j * 0.5f, false);
+                        ImpactVehicleDeformInl(m_damage, 0, (CPartDyn *)&m_damage->fx, this, m_def, id, 2, 2, &pos, &nrm, j * 0.5f, false);
                     }
                 }
             }
@@ -714,7 +714,7 @@ CQuat UnpackQuat(unsigned packed)
 }
 
 // FUNCTION: 0x001176f0
-void ResetPeerStates(CNetSession *session)
+void RegisterLocalPlayerUsedCrashBreaker(CNetSession *session)
 {
     for (int i = 0; i < session->m_numPlayers; i++) {
         SPlayerTail *p = (SPlayerTail *)session->m_players[i];
@@ -754,13 +754,13 @@ bool CVehicle::InitRacerSlot(void *racer)
 {
     m_playerRacer = (CRacer *)racer;
     InitRacerSlotBase(racer);
-    ClearDebugTriBuffer(m_wallQuads);
+    PrepareWrongWayWall(m_wallQuads);
     m_3A70 = 1.0f;
     if (m_playerRacer)
         m_streamIndex = (void *)m_playerRacer != g_racers;
     m_3A70 = 1.0f;
     m_buttons = 0;
-    m_lastBoost = -1.0f;
+    m_lastExplosionTime = -1.0f;
     m_aftertouchRoll = 0.0f;
     m_startStream = m_streamIndex;
     m_4AC0 = 0;
@@ -786,7 +786,7 @@ void __fastcall PlayerCarUpdate(CPlayerCar *car, int, int arg)
     CRacer *racer = c->m_playerRacer;
     int slot = racer->progress.playerIndex;
     if (racer->progress.state != 3)
-        ((SDebugWallBuffer *)c->m_wallQuads)->GatherWalls(slot);
+        ((CB3WrongWayWall *)c->m_wallQuads)->GatherWalls(slot);
     else
         c->m_numWallQuads = 0;
     if (c->m_playerRacer->progress.aiControlled)
@@ -1009,11 +1009,11 @@ void __stdcall GetCrashingDrivingControls(CVehicle *car)
         } else {
             showIcon = false;
         }
-        if (car->m_lastBoost >= 0.0f) {
-            if (g_worldTime - car->m_lastBoost < kPoint9) {
+        if (car->m_lastExplosionTime >= 0.0f) {
+            if (g_worldTime - car->m_lastExplosionTime < kPoint9) {
                 showIcon = true;
             } else {
-                car->m_lastBoost = -1.0f;
+                car->m_lastExplosionTime = -1.0f;
                 showIcon = false;
             }
         }
@@ -1035,7 +1035,7 @@ void __stdcall GetCrashingDrivingControls(CVehicle *car)
     car->m_steer = pad->SteerX();
     car->m_stickY = pad->SteerY();
     car->m_buttons = 0;
-    if (!g_noFrontEndReturn) {
+    if (!g_replayPlaying) {
         int slot = car->m_playerRacer->progress.playerIndex;
 #if defined(_M_IX86) && _MSC_VER < 1400
         const CMatrix *m = &((CQuatPos *)g_playerFlows[slot].m_pose.m_orientation)->ToMatrix();
@@ -1049,7 +1049,7 @@ void __stdcall GetCrashingDrivingControls(CVehicle *car)
         m2.row[2].v = m->row[2].v;
         m2.row[3].v = m->row[3].v;
         GetQuatOf(q, m2);
-        car->Controls().value = PackQuat(&q);
+        car->Controls().packedCamera = PackQuat(&q);
     }
     // Must read the buttons through the helpers, not with the clamp written here.
     if (PadButton17(pad) > kTenth)
@@ -1090,7 +1090,7 @@ void __stdcall GetCrashingDrivingControls(CVehicle *car)
             hold = false;
         if (hold) {
             if (crashMode) {
-                if (car->m_lastBoost < 0.0f)
+                if (car->m_lastExplosionTime < 0.0f)
                     g_timeScaleMode = 3;
                 else
                     g_timeScaleMode = 4;
@@ -1107,7 +1107,7 @@ void __stdcall GetCrashingDrivingControls(CVehicle *car)
     }
     if (car->m_crashbreakerReady && crashMode && (car->m_buttons & 1)) {
         ((CMvpCarSlots *)car)->DoCrashBreaker(0);
-        car->m_lastBoost = g_worldTime;
+        car->m_lastExplosionTime = g_worldTime;
         g_breakerState.AddAward(car->m_playerRacer->progress.slot, 1);
         car->m_crashbreakerReady = 0;
     }
@@ -1121,7 +1121,7 @@ void __stdcall GetCrashingDrivingControls(CVehicle *car)
     }
     if (boosting && (car->m_boost < krLowBoost || showIcon) && 1.0f < car->m_speed &&
         0.5f < Abs(car->m_steer) + Abs(car->m_stickY)) {
-        q.v = UnpackQuat(car->Controls().value).v;
+        q.v = UnpackQuat(car->Controls().packedCamera).v;
         CMatrix m;                      // must be a copy of the whole matrix
         m = q.ToMatrix();
         CVec4 fwd;
@@ -1136,7 +1136,7 @@ void __stdcall GetCrashingDrivingControls(CVehicle *car)
         float ax = car->m_stickY;
         want.v = _mm_add_ps(_mm_mul_ps(fwd.v, _mm_load1_ps(&st)), _mm_mul_ps(want.v, _mm_load1_ps(&ax)));
         want.Normalise();
-        if (car->m_lastBoost > 0.0f && showIcon) {
+        if (car->m_lastExplosionTime > 0.0f && showIcon) {
             if (twoPlayerCrash)
                 AddXYZ(car->Velocity(), want * krPushShareHigh);
             else
@@ -1354,7 +1354,7 @@ extern const SLocalCarTable g_vtLocalCar = {                                    
 
 // FUNCTION: 0x00119d60 ?DoCrashBreaker@CVehicle@@QAEXH@Z
 // Slot 8: the Crashbreaker: the player blows the wreck up. Kicks the car straight up (0x10) and then at a random one of its
-// four corners (1/2 | 4/8), tells the player's camera manager (event 6) and the other players (ResetPeerStates),
+// four corners (1/2 | 4/8), tells the player's camera manager (event 6) and the other players (RegisterLocalPlayerUsedCrashBreaker),
 // runs the CCarView part (0x120800) and, outside the crash modes, posts award 0 to the racer's score combo.
 void CVehicle::DoCrashBreaker(int arg)
 {
@@ -1389,7 +1389,7 @@ void CVehicle::DoCrashBreaker(int arg)
     {
         ((CStateMachine *)((char *)g_playerFlows + player * sizeof (CB3PlayerCameraManager)))->Notify(6, 0);
     }
-    ResetPeerStates(&g_netSession);
+    RegisterLocalPlayerUsedCrashBreaker(&g_netSession);
     ((CCarView *)this)->DoCrashBreaker(arg);
     {
         CScoreCombo *combo = &m_racer->progress.combo;

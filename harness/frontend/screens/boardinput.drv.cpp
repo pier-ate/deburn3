@@ -51,10 +51,10 @@ extern CFeTextRecord g_feBoardRecordTemplate;
 extern float g_fe_56DF94;
 struct CFeIconXform; struct CFeStyledCell; struct CFeTextCell;      // cell callback argument types (cg1/fenode.h)
 void DrawFeCellFitA(const CVec2 *pos, const CVec2 *limit, unsigned short *buf, const CFeIconXform *xf, CFeStyledCell *cell) { g_ssSink[20] = 1; g_ssClob(); }
-void FeDrawCellTextA(CVec2 *out, int unused, CFeStyledCell *cell) { g_ssSink[21] = 1; g_ssClob(); }
+void FeGetCellTextSizeA(CVec2 *out, int unused, CFeStyledCell *cell) { g_ssSink[21] = 1; g_ssClob(); }
 // esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_fe_56DF94
 void *volatile g_bdEscape[] = { g_feBoardRecords, &g_feBoardRecordTemplate, &g_feFade.m_caption, &g_raceState,
-                                (void *)DrawFeCellFitA, (void *)FeDrawCellTextA };
+                                (void *)DrawFeCellFitA, (void *)FeGetCellTextSizeA };
 CGraphicsManager g_graphicsManager;     // 0x004D6170 (tools/partmember.py)
 void *volatile harness_escape_g_graphicsManager[] = { &g_graphicsManager };
 static void *volatile g_crtEsc[8];
@@ -172,7 +172,7 @@ void *volatile g_escape[] = { &g_onlineBoard, &g_widgetMgr.m_table.m_active, g_n
 __declspec(noinline) void AlignedCallerA(CB3RoadRageResultsPage *s, int n)
 {
     SS_ALIGNED_FRAME();
-    BoardShow(s); BoardApply(g_ssSink[19] != 0); g_widgetMgr.m_table.DoRelease(); BoardShow2();
+    BoardShow(s); BoardApply(g_ssSink[19] != 0); g_widgetMgr.m_table.DoRelease(); BoardLeave();
     g_ssSink[12] = n;
 }
 __declspec(noinline) void AlignedCallerB(CB3RoadRageResultsPage *s, int n)
@@ -205,7 +205,7 @@ __declspec(noinline) void AlignedHelper(CB3OnlineCrashResultsPage *s, int n, flo
     UpdateOnlineScreen(s, &g_onlinePlayers[g_onlineActivePlayer]);
     s->ResetDetail((const CPad *)row);
     FormatTextNumber(dst, n, v);
-    if (!AllPlayersReady())
+    if (!NobodyRacing())
         g_ssSink[10] = 1;
 }
 // 0x8A340: no direct callers (called through a pointer): address taken, args from globals.

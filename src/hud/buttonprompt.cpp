@@ -77,7 +77,7 @@ void CB3HUDLap::Update(float dt)
 
     if (g_game.IsCrashMode()) {
         CVehicle *car = GetPlayerCar(0);
-        float since = g_worldTime - car->m_lastBoost;
+        float since = g_worldTime - car->m_lastExplosionTime;
         if (since >= 0.0f && since <= krBoostRecentTime)
             recent = true;
         else

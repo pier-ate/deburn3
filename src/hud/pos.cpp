@@ -49,9 +49,9 @@ bool CB3HUDPos::Init(int player, int anchor, int flags, bool flashLead, bool use
     int pool = m_poolId;
     m_progress = &g_raceState.racerPool[player].progress;
     m_pulse = 0.0f;
-    m_flashLead = flashLead;
-    m_leadFlash = 0.0f;
-    m_useSlot = useSlot;
+    m_flashWhenLast = flashLead;
+    m_flashTime = 0.0f;
+    m_byTakedowns = useSlot;
     m_compact = compact;
     for (int i = NUM_SPRITES - 1; i >= 0; i--) {
         CHudSprite *root = m_root;
@@ -116,7 +116,7 @@ void CB3HUDPos::Update(float dt)
     bool countChanged = false;
     if (m_shownCount != g_raceState.numActiveRacers)
         countChanged = true;
-    if (m_useSlot) {
+    if (m_byTakedowns) {
         if (m_shownPos != m_progress->takedownRank)
             goto changed;
     } else {
@@ -145,7 +145,7 @@ static __forceinline void LeadFlashTick()
 }
 
 // FUNCTION: 0x000542d0
-// Writes both texts and sets the number's place, size and colour. With m_flashLead set and the player in the last place it
+// Writes both texts and sets the number's place, size and colour. With m_flashWhenLast set and the player in the last place it
 // flashes once a second, with a tick of the timer. The pointers ps and sz at the end must stay.
 void CB3HUDPos::Refresh()
 {
@@ -154,26 +154,26 @@ void CB3HUDPos::Refresh()
     CVec4 colour;
     colour = g_hudManager.colourLo;
     CVec4 colour2 = Lerp(g_hudManager.colourLo, g_hudManager.colourHi, 0.75f);
-    if (m_useSlot)
+    if (m_byTakedowns)
         m_shownPos = m_progress->takedownRank;
     else
         m_shownPos = m_progress->rank;
     CRaceProgress *progress = m_progress;
     m_shownCount = g_raceState.numActiveRacers;
-    if (m_flashLead && progress->rank == g_raceState.numActiveRacers) {
+    if (m_flashWhenLast && progress->rank == g_raceState.numActiveRacers) {
         float f = 0.0f;
         float t;
-        if (m_leadFlash <= 0.0f) {
+        if (m_flashTime <= 0.0f) {
             t = 1.0f;
         } else {
-            if (m_leadFlash <= 0.5f) {
-                f = m_leadFlash * 2.0f;
+            if (m_flashTime <= 0.5f) {
+                f = m_flashTime * 2.0f;
                 if (f > 0.95f)
                     LeadFlashTick();
             }
-            t = m_leadFlash - g_frameTime;
+            t = m_flashTime - g_frameTime;
         }
-        m_leadFlash = t;
+        m_flashTime = t;
         scale = f * f * 0.25f;
         colour = LerpCall(colour, g_hudManager.colourHi, f);
         colour2 = LerpCall(colour2, g_hudManager.colourMid, f);

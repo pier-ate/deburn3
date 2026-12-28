@@ -67,7 +67,7 @@ void DrawFeBar(CFeSpriteDef *spr, void *ctx)
     CVec2 head(c[2] * scaled.x, spr->size.y);
     CVec2 tail(c[3] * scaled.x, 0.0f);
     CVec2 origin(0.0f, 0.0f);
-    Set2DTexture(g_feArrowTexture[0]);
+    Set2DTexture(g_feSharedIconTextures[0]);
     CVec4 *colours = (CVec4 *)g_2dCorners;
     colours[0] = spr->colour;
     colours[1] = spr->colour;

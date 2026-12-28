@@ -43,7 +43,7 @@
 // Shows the screen for choosing the crash event of round `index`.
 static __forceinline void ShowTourRound(int index)
 {
-    const unsigned *id = (const unsigned *)&g_tourSetup.tracks[index];
+    const unsigned *id = (const unsigned *)&g_tourSetup.crashEvents[index];
     g_screenMgr.m_crashJunctionSelect.Start(false, index, id[0], id[1]);
 }
 
@@ -68,7 +68,7 @@ void CB3PartyCrashSetupState::OnMessage(int msg, int a, int b, int c)
         case 0:
         case 1: {
             if (m_picking) {
-                g_tourSetup.tracks[m_index] = GetPickedCrashEvent((SCrashEventPick *)&g_screenMgr.m_crashJunctionSelect);
+                g_tourSetup.crashEvents[m_index] = GetPickedCrashEvent((SCrashEventPick *)&g_screenMgr.m_crashJunctionSelect);
                 m_index++;
                 if (m_index < g_tourSetup.rounds) {
                     ShowTourRound(m_index);
@@ -77,20 +77,20 @@ void CB3PartyCrashSetupState::OnMessage(int msg, int a, int b, int c)
                 g_menuFlow.SetState(kMenuStateCarSelect, 0);
                 return;
             }
-            g_tourSetup.cars = setup->m_carsPerRound;
+            g_tourSetup.players = setup->m_numPlayers;
             g_tourSetup.rounds = setup->m_rounds;
             g_eventRequest.m_sameCar = setup->m_changeCars == 0;
             g_tourPairs = setup->m_coop != 0;
-            for (int i = 0; i < g_tourSetup.cars; i++)
+            for (int i = 0; i < g_tourSetup.players; i++)
                 g_tourSetup.cls[i] = 9;
             if (setup->m_random) {
                 for (int i = 0; i < g_tourSetup.rounds; i++)
-                    g_tourSetup.tracks[i] = PickRandomCrashEvent();
+                    g_tourSetup.crashEvents[i] = PickRandomCrashEvent();
                 g_menuFlow.SetState(kMenuStateCarSelect, 0);
                 return;
             }
             for (int i = 0; i < g_tourSetup.rounds; i++)
-                g_tourSetup.tracks[m_index] = 0;
+                g_tourSetup.crashEvents[m_index] = 0;
             g_screenMgr.m_crashJunctionSelect.Start(false, 0, 0, 0);
             m_picking = true;
             m_index = 0;

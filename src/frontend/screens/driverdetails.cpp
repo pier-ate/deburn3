@@ -352,7 +352,7 @@ bool FormatGoalText(int goal, int mode, UTF16 *out)
 
 struct CFeIconXform; struct CFeStyledCell; struct CFeTextCell;      // cell callback argument types (cg1/fenode.h)
 void DrawFeCellFitB(const CVec2 *pos, const CVec2 *limit, unsigned short *buf, const CFeIconXform *xf, CFeStyledCell *cell);                  // 0x001C3750
-void FeDrawCellText(CVec2 *out, int unused, CFeStyledCell *cell);                  // 0x001C4750
+void FeGetCellTextSize(CVec2 *out, int unused, CFeStyledCell *cell);                  // 0x001C4750
 
 #include "core/rdataconst.h"
 
@@ -401,10 +401,10 @@ bool CB3MyBurnoutRewardsStatsPage::BuildGoalList()
         v->m_valueCells[i].font = g_graphicsManager.m_fontSmall;
         v->m_valueCells[i].style = 0;
         v->m_gridCells[i][0].draw = (void *)DrawFeCellFitB;
-        v->m_gridCells[i][0].measure = (void *)FeDrawCellText;
+        v->m_gridCells[i][0].measure = (void *)FeGetCellTextSize;
         v->m_gridCells[i][0].data = &v->m_nameCells[i];
         v->m_gridCells[i][1].draw = (void *)DrawFeCellFitB;
-        v->m_gridCells[i][1].measure = (void *)FeDrawCellText;
+        v->m_gridCells[i][1].measure = (void *)FeGetCellTextSize;
         v->m_gridCells[i][1].data = &v->m_valueCells[i];
     }
     CVec2 zero(0.0f, 0.0f);

@@ -122,7 +122,7 @@ int CompareSortEntries(const CAISortEntry *a, const CAISortEntry *b);   // 0x172
 // matched functions name it.
 struct CAILaneView : public CRoadSeg
 {
-    float SegLength(unsigned short i);  // 0x1748D0 (this=ECX, i=EAX): width of the lane at node i
+    float GetWidth(unsigned short i);  // 0x1748D0 (this=ECX, i=EAX): width of the lane at node i
     unsigned SideFlags(CVec4 *pos, unsigned short node, float thr);   // 0x173E40 (this=EAX, three stack args; ret 0xC)
     bool Right0(unsigned short i, CVec4 *out);  // 0x174610 (this=ECX, i=EAX, out on the stack; ret 4)
     bool Right1(unsigned short i, CVec4 *out);  // 0x174680 (same shape, the b halves)

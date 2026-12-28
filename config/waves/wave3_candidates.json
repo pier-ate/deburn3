@@ -146,8 +146,8 @@
  "ai": [
   "src/ai/aituning.cpp",
   "src/ai/ai_004.cpp",
-  "src/race/watchotherstate.cpp",
-  "src/race/replaycamerastate.cpp"
+  "src/race/replaycamerastate.cpp",
+  "src/race/introcamerastate.cpp"
  ],
  "world": [
   "src/world/world_010.cpp",

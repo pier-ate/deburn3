@@ -52,11 +52,11 @@ CVec2 CB3HUD::PivotPos(const CVec2 &pivot)
     return rectMin + offset;
 }
 // 0x55C90 StrikeIconStart's tables (0x3895E8 / 0x4608F0) and callees.
-int g_strikePipLayers[32];
+int g_hudIconTextures[32];
 CB3HUDManager g_hudManager;
 CGraphicsManager g_graphicsManager;     // 0x004D6170 (tools/partmember.py)
 void *volatile harness_escape_g_graphicsManager[] = { &g_graphicsManager };
-void *volatile harness_escape_strike5[] = { g_strikePipLayers, &g_hudManager, &g_graphicsManager.m_hudWideBar };
+void *volatile harness_escape_strike5[] = { g_hudIconTextures, &g_hudManager, &g_graphicsManager.m_hudWideBar };
 // 0x5A920 FormatTitleText (dst=EAX, src=ECX, size and lastWord on the stack, caller-pop).
 void FormatTitleText(wchar_t *dst, const wchar_t *src, int size, bool lastWord)
 {

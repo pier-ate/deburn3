@@ -19,20 +19,20 @@ void BuddySendCallback(BuddyApiRefT *ref, int event, int error, void *user)
 // FUNCTION: 0x001bdf50
 int CBuddyClient::FindUser(const char *name, BuddyDoneT done, void *user)
 {
-    m_addDone = done;
-    m_addUser = user;
-    return BuddyTranslateError(BuddyApiFindUser(m_ref, name, BuddyAddCallback, this));
+    m_findDone = done;
+    m_findUser = user;
+    return BuddyTranslateError(BuddyApiFindUser(m_ref, name, BuddyFindCallback, this));
 }
 
 // FUNCTION: 0x001bdf80
-void BuddyAddCallback(BuddyApiRefT *ref, int event, int error, void *user)
+void BuddyFindCallback(BuddyApiRefT *ref, int event, int error, void *user)
 {
     if (event == 6) {
         CBuddyClient *client = (CBuddyClient *)user;
-        if (client->m_addDone) {
-            client->m_addDone(error == 0, client->m_addUser);
-            client->m_addDone = NULL;
-            client->m_addUser = NULL;
+        if (client->m_findDone) {
+            client->m_findDone(error == 0, client->m_findUser);
+            client->m_findDone = NULL;
+            client->m_findUser = NULL;
         }
     }
 }
@@ -64,45 +64,45 @@ void BuddyUnmuteCallback(BuddyApiRefT *ref, int event, int error, void *user)
 }
 
 // FUNCTION: 0x001be060
-// Takes a player off the list of friends, unless he is muted (local `online`) or only in the roster (local `inGame`).
+// Takes a player off the list of friends, unless he is muted or only in the roster (`temporary`).
 int CBuddyClient::RemoveFriend(const char *name, BuddyDoneT done, void *user)
 {
-    m_inviteDone = done;
-    m_inviteUser = user;
-    bool online;
+    m_removeDone = done;
+    m_removeUser = user;
+    bool muted;
     BuddyRosterT *entry = BuddyApiFind(m_ref, name);
     if (entry == NULL)
-        online = false;
+        muted = false;
     else
-        online = BuddyRosterIsMuted(entry) == 1;
-    bool inGame;
+        muted = BuddyRosterIsMuted(entry) == 1;
+    bool temporary;
     entry = BuddyApiFind(m_ref, name);
     if (entry == NULL)
-        inGame = false;
+        temporary = false;
     else
-        inGame = BuddyRosterIsTemp(entry) == 1;
-    if (!online && !inGame)
-        return BuddyTranslateError(BuddyApiRemoveFriend(m_ref, name, BuddyInviteCallback, this));
+        temporary = BuddyRosterIsTemp(entry) == 1;
+    if (!muted && !temporary)
+        return BuddyTranslateError(BuddyApiRemoveFriend(m_ref, name, BuddyRemoveCallback, this));
     return 5;
 }
 
 // FUNCTION: 0x001be0f0
 int CBuddyClient::RemoveBuddy(const char *name, BuddyDoneT done, void *user)
 {
-    m_inviteDone = done;
-    m_inviteUser = user;
-    bool inGame;
+    m_removeDone = done;
+    m_removeUser = user;
+    bool temporary;
     BuddyRosterT *entry = BuddyApiFind(m_ref, name);
     if (entry) {
-        bool *out = &inGame;        // IsTemp's body, inlined (the flag goes through memory)
+        bool *out = &temporary;        // IsTemp's body, inlined (the flag goes through memory)
         *out = BuddyRosterIsTemp(entry) == 1;
-        if (inGame) {
+        if (temporary) {
             BuddyApiSetFlags(m_ref, name, 2);
             int result = BuddyTranslateError(BuddyApiRemove(m_ref, name));
-            if (m_inviteDone) {
-                m_inviteDone(result == 0, m_inviteUser);
-                m_inviteDone = NULL;
-                m_inviteUser = NULL;
+            if (m_removeDone) {
+                m_removeDone(result == 0, m_removeUser);
+                m_removeDone = NULL;
+                m_removeUser = NULL;
             }
             return result;
         }
@@ -113,28 +113,28 @@ int CBuddyClient::RemoveBuddy(const char *name, BuddyDoneT done, void *user)
 // FUNCTION: 0x001be190
 int CBuddyClient::Unmute(const char *name, BuddyDoneT done, void *user)
 {
-    m_inviteDone = done;
-    m_inviteUser = user;
-    bool online;
+    m_removeDone = done;
+    m_removeUser = user;
+    bool muted;
     BuddyRosterT *entry = BuddyApiFind(m_ref, name);
     if (entry) {
-        bool *out = &online;        // IsMuted's body, inlined (the flag goes through memory)
+        bool *out = &muted;         // IsMuted's body, inlined (the flag goes through memory)
         *out = BuddyRosterIsMuted(entry) == 1;
-        if (online)
-            return BuddyTranslateError(BuddyApiUnmute(m_ref, name, BuddyInviteCallback, this));
+        if (muted)
+            return BuddyTranslateError(BuddyApiUnmute(m_ref, name, BuddyRemoveCallback, this));
     }
     return 5;
 }
 
 // FUNCTION: 0x001be1f0
-void BuddyInviteCallback(BuddyApiRefT *ref, int event, int error, void *user)
+void BuddyRemoveCallback(BuddyApiRefT *ref, int event, int error, void *user)
 {
     if (event == 3) {
         CBuddyClient *client = (CBuddyClient *)user;
-        if (client->m_inviteDone) {
-            client->m_inviteDone(error == 0, client->m_inviteUser);
-            client->m_inviteDone = NULL;
-            client->m_inviteUser = NULL;
+        if (client->m_removeDone) {
+            client->m_removeDone(error == 0, client->m_removeUser);
+            client->m_removeDone = NULL;
+            client->m_removeUser = NULL;
         }
     }
 }
@@ -255,19 +255,19 @@ bool CBuddyClient::HasGameInvites()
 // FUNCTION: 0x001be5e0
 int CBuddyClient::AskFriend(const char *name, BuddyDoneT done, void *user)
 {
-    m_blockDone = done;
-    m_blockUser = user;
-    return BuddyTranslateError(BuddyApiAskFriend(m_ref, name, BuddyBlockCallback, this));
+    m_askDone = done;
+    m_askUser = user;
+    return BuddyTranslateError(BuddyApiAskFriend(m_ref, name, BuddyAskFriendCallback, this));
 }
 
 // FUNCTION: 0x001be610
-void BuddyBlockCallback(BuddyApiRefT *ref, int event, int error, void *user)
+void BuddyAskFriendCallback(BuddyApiRefT *ref, int event, int error, void *user)
 {
     CBuddyClient *client = (CBuddyClient *)user;
-    if (client->m_blockDone) {
-        client->m_blockDone(error == 0, client->m_blockUser);
-        client->m_blockDone = NULL;
-        client->m_blockUser = NULL;
+    if (client->m_askDone) {
+        client->m_askDone(error == 0, client->m_askUser);
+        client->m_askDone = NULL;
+        client->m_askUser = NULL;
     }
 }
 

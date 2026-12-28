@@ -70,4 +70,4 @@ void CVehicle::SetVelocity(const CVec4 &v)
     m_speed = dir->NormaliseLength();
 }
 
-// 0x1B1050 TriangleBoxTest: esc541 moved the real body to rigidbody.tbt.cpp (was a register-shaped stand-in).
+// 0x1B1050 TriangleSphereTest: esc541 moved the real body to rigidbody.tbt.cpp (was a register-shaped stand-in).

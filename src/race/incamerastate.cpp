@@ -75,7 +75,7 @@ static __forceinline void StartTimer(CFlowTimer *t, int i174, int i180, int i170
 }
 
 // A picture of a signature takedown is taken: a jolt of the camera, the flash over the screen and its sound.
-static __forceinline void BeginStartView(CB3PlayerCameraManager *flow)
+static __forceinline void TakePicture(CB3PlayerCameraManager *flow)
 {
     MvpBlend(flow)->Start(1, 1);
     ArmTimer(&g_effectsManager.m_flash);
@@ -91,7 +91,7 @@ static __forceinline int MvpViewMode(CB3PlayerCameraManager *flow)
 
 // Notifies 9 and 0xB: glides to the car taken down, whose slot `b` points to (setupMode 2 circles round it, 1 stands behind it);
 // two expanded copies in the game.
-static __forceinline void MvpTakeView(CB3PlayerCameraStateInGame *self, CB3PlayerCameraManager *flow, int b, int setupMode)
+static __forceinline void GlideToTakedown(CB3PlayerCameraStateInGame *self, CB3PlayerCameraManager *flow, int b, int setupMode)
 {
     if (flow->TestFlag(0xF))
         flow->LeaveSubState(0xF);
@@ -127,12 +127,12 @@ void CB3PlayerCameraStateInGame::OnMessage(int msg, int context, int a, int b)
             if (!flow->TestFlag(10) && m_step == 0) {
                 m_step = 1;
                 g_camFlag1 = true;
-                BeginStartView(flow);
+                TakePicture(flow);
             } else if (t > 1.5f && m_step == 1) {
                 m_step = 2;
                 MvpChase(flow)->Setup(m_slot, 0);
                 flow->SetActiveBehaviour(1);
-                BeginStartView(flow);
+                TakePicture(flow);
             }
         }
         if (flow->TestFlag(4) && !m_lookBack)
@@ -165,7 +165,7 @@ void CB3PlayerCameraStateInGame::OnMessage(int msg, int context, int a, int b)
         m_lookBack = true;
         return;
         case 9:
-            MvpTakeView(this, flow, b, 2);
+            GlideToTakedown(this, flow, b, 2);
             return;
         case 0xA:
             StartTimer(&flow->m_timer, flow->m_viewState, 1, 1, 0.5f, 1);
@@ -175,7 +175,7 @@ void CB3PlayerCameraStateInGame::OnMessage(int msg, int context, int a, int b)
             }
             return;
         case 0xB:
-            MvpTakeView(this, flow, b, 1);
+            GlideToTakedown(this, flow, b, 1);
             m_phase = 2;                    // only this copy has the two pictures (game 0x168526)
             m_step = 0;
             m_time = 0.0f;
@@ -185,7 +185,7 @@ void CB3PlayerCameraStateInGame::OnMessage(int msg, int context, int a, int b)
                 CRacer *racer = g_raceState.racers[flow->m_racer];
                 MvpBlend(flow)->Start(3, 0);
                 float f = racer->progress.boostBar.m_carried - 1.0f;
-                MvpBlend(flow)->m_to = 1.0f - f * f;
+                MvpBlend(flow)->m_strength = 1.0f - f * f;
             }
             return;
         case 0xF:  flow->SetState(0xBA38E6DCF8C737FFui64, b); return;

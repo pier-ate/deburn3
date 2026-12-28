@@ -39,8 +39,8 @@ float g_2dTextSlant = 0.25f;     // 0x752F70
 void *volatile g_slantEsc[] = { 0  };
 void *volatile g_esc;
 struct CFeStyledCell;
-void FeDrawCellText(CVec2 *out, int unused, CFeStyledCell *cell);
-void FeDrawCellTextA(CVec2 *out, int unused, CFeStyledCell *cell);
+void FeGetCellTextSize(CVec2 *out, int unused, CFeStyledCell *cell);
+void FeGetCellTextSizeA(CVec2 *out, int unused, CFeStyledCell *cell);
 void DrawFeCellTextXformA(const CVec2 *pos, const CVec2 *offset, int unused, const CFeIconXform *xf, CFeStyledCell *cell);   // 0x1C3DB0
 void DrawFeCellFitB(const CVec2 *pos, const CVec2 *limit, unsigned short *buf, const CFeIconXform *xf, CFeStyledCell *cell);   // 0x1C3750
 void DrawFeCellFitA(const CVec2 *pos, const CVec2 *limit, unsigned short *buf, const CFeIconXform *xf, CFeStyledCell *cell);   // 0x1C3A80
@@ -87,9 +87,9 @@ PIN_METHOD(CGt2dFrame, Sync, PFN_ApplyClip);
 // esc675: the real body (sprites.r2d6.cpp)
 // 0x1C23E0 / 0x1C5500: draw callbacks (address taken); 0x1C5500 is now the src body.
 
-PIN_FUNC(FeDrawIconTextAt);
+PIN_FUNC(FeGetIconSize);
 CGt2dScene g_owner;
-void *volatile harness_escape[] = {&g_owner, (void *)&FeDrawCellText, (void *)&FeDrawCellTextA};
+void *volatile harness_escape[] = {&g_owner, (void *)&FeGetCellTextSize, (void *)&FeGetCellTextSizeA};
 
 // The game's callers of these helpers have 8-aligned frames (named CVec2 locals).
 #define FE_ALIGNED_FRAME() CVec2 fe_v(1.0f, 2.0f); g_feAligned = &fe_v
@@ -103,7 +103,7 @@ static __declspec(noinline) void Call9(CFeSpriteDef *node, const unsigned short 
 { FE_ALIGNED_FRAME(); node->SetupCaptionTextB(0.f, 0.f, g_feSink[3], text, v2, v2 + 1, col, g_graphicsManager.m_font, style); }
 
 struct CHudSprite;
-void HudDrawFontText(CHudSprite *spr, void *ctx);
+void Draw2DTextOutlineB(CHudSprite *spr, void *ctx);
 
 struct CFeTextBoxCtx;
 void Draw2DTextBoxA(CFeSpriteDef *spr, CFeTextBoxCtx *ctx);
@@ -119,7 +119,7 @@ static __declspec(noinline) void EntryAligned(int which, CFeSpriteDef *node, CVe
     switch (which) {
     case 0: FeFreeRootSprite(node); break;
     case 1: g_owner.SaveRect(); break;
-    case 2: FeDrawIconTextAt(out, 0, data); break;
+    case 2: FeGetIconSize(out, 0, data); break;
     case 3: g_sink = (int)parent->AddChild(); break;
     case 4: g_sink = (int)parent->AddChildAt(v2, v2 + 1, col); break;
     case 5: Draw2DSprite(spr, 0); break;
@@ -132,15 +132,15 @@ static __declspec(noinline) void EntryAligned(int which, CFeSpriteDef *node, CVe
     case 13: ALIGN_TAKE(g_alignTaken = (void *)&Draw2DTextB); break;
     case 14: ALIGN_TAKE(g_alignTaken = (void *)&Draw2DTextShadowA); break;
     case 15: ALIGN_TAKE(g_alignTaken = (void *)&Draw2DTextShadowB); break;
-    case 26: ALIGN_TAKE(g_alignTaken = (void *)&HudDrawFontText); break;
+    case 26: ALIGN_TAKE(g_alignTaken = (void *)&Draw2DTextOutlineB); break;
     case 27: ALIGN_TAKE(g_alignTaken = (void *)&Draw2DTextOutlineA); break;
     case 16: FontEqualiseDigits(g_graphicsManager.m_font); break;
     case 40: DrawFontString(g_graphicsManager.m_font, (const wchar_t *)text, v2->x, v2->y, col->x, (const float *)col); break;
     case 18: node->SetupRect(v2, v2 + 1, v2 + 2, col); break;
     case 19: FeTextCellSize(out, 0, (CFeTextCell *)data); break;
     case 20: ALIGN_TAKE(g_alignTaken = (void *)&FeTextCellSize); break;
-    case 21: node->SetupAnchoredRect(out, v2 + 2, col, v2 + 1, v2); break;    case 24: FeDrawCellText(out, 0, (CFeStyledCell *)data); break;
-    case 25: FeDrawCellTextA(out, 0, (CFeStyledCell *)data); break;
+    case 21: node->SetupAnchoredRect(out, v2 + 2, col, v2 + 1, v2); break;    case 24: FeGetCellTextSize(out, 0, (CFeStyledCell *)data); break;
+    case 25: FeGetCellTextSizeA(out, 0, (CFeStyledCell *)data); break;
     case 22: g_sink = (int)FeTextCharPos(node, out, style); break;
     case 23: g_sink = (int)FeTextCharSize(node, out, style); break;
     case 10: g_sink = (int)MeasureFontAdvance(g_graphicsManager.m_font, text); break;

@@ -57,8 +57,8 @@ bool CB3OnlineCoOpCrashLogic::Prepare()
     m_crashResultsSent = false;
     CStateMachine &flow = g_playerFlows[0];
     flow.Notify(0xF, 0);
-    m_numCrashes[0] = 0;
-    m_numCrashes[1] = 0;
+    m_crashNode[0] = 0;
+    m_crashNode[1] = 0;
     m_statusArrived = false;
     m_quitRequested = false;
     m_worldPrepared = true;
@@ -108,7 +108,7 @@ void CB3OnlineCoOpCrashLogic::Update()
         if (m_hudWasHidden) {
             if (m_clearUpRequested)
                 g_raceState.racerPool[0].Retire(FINISH_CRASHED);
-        } else if (g_hudHidden) {
+        } else if (g_player1Crashing) {
             m_hudWasHidden = true;
         }
         if (UpdateRacing()) {
@@ -169,7 +169,7 @@ void CB3OnlineCoOpCrashLogic::Update()
 }
 
 // FUNCTION: 0x000287a0
-void CB3OnlineCoOpCrashLogic::OnQuit()
+void CB3OnlineCoOpCrashLogic::OnIntroFinished()
 {
     LeaveMode();
     for (int i = 0; i < g_netSession.m_numPlayers; i++) {

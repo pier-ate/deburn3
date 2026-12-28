@@ -501,8 +501,8 @@ bool IsCameraInVehicle(const CVec4 &pos, int slot)
     CCarEntity *car = g_slotCars[slot].car;
     if (car->m_crashed) {
         int id = car->m_racerIndex;
-        for (int i = 0; i < g_numFlowCars; i++) {
-            CPoolCar *f = g_flowCars[i];
+        for (int i = 0; i < g_numCrashedTraffic; i++) {
+            CPoolCar *f = g_crashedTraffic[i];
             if (f->m_racerIndex == id) {
                 CVec4 d = Vec4Sub(f->m_matrix->row[3], pos);
                 float r = f->m_boundRadius + 1.5f;

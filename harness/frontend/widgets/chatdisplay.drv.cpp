@@ -116,7 +116,7 @@ static void (*volatile g_cbClob540)();
 struct CFeIconXform; struct CFeStyledCell; struct CFeTextCell;      // cell callback argument types (cg1/fenode.h)
 void DrawFeCellFitB(const CVec2 *pos, const CVec2 *limit, unsigned short *buf, const CFeIconXform *xf, CFeStyledCell *cell) { g_cbClob540(); }
 static void (*volatile g_cbClob540b)();     // h14w: a second sink, else the linker folds the two callbacks (0xC1BD0 22 -> 20)
-void FeDrawCellText(CVec2 *out, int unused, CFeStyledCell *cell) { g_cbClob540b(); }
+void FeGetCellTextSize(CVec2 *out, int unused, CFeStyledCell *cell) { g_cbClob540b(); }
 
 #include "common/align.h"
 #include "core/conv.h"
@@ -135,7 +135,7 @@ void Utf8ToUnicode(const char *src, UTF16 *dst, int size)
     g_clob540();
     g_wrapSink540[2] += size;
 }
-// The game's callers (Open 0xB?, OnPlayerName) reach 0xC1ED0 with an aligned stack: call it from a provider.
+// The game's callers (Open 0xB?, ChatMessageCallback) reach 0xC1ED0 with an aligned stack: call it from a provider.
 static __declspec(noinline) void CallC1ED0(CB3ChatDisplayComponent *w, const unsigned short *text, const char *tag)
 {
     ALIGN_PROVIDER();

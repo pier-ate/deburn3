@@ -139,7 +139,7 @@ struct SModelDrawState
 };
 
 void SetPartMode(SBlurSet *s, int mode);                    // 0x300A0 (s in EAX, mode in EDX)
-void ResetBlurDeviceState();                                // 0x31800
+void EndVehicleRendering();                                // 0x31800
 void BlurSlotSet(int slot, int id, int value);              // 0x313A0 (slot ECX, id ESI, value EDI)
 // Draws a mesh. Must keep the order of the parameters, for the calls in 0x303D0.
 void __stdcall DrawBlurParts(CGraphicsManager *gm, int unused1, const CMatrix *view, SBlurSet *set,
@@ -222,7 +222,7 @@ bool __stdcall InitGlassOverlay(CGraphicsManager *gm);       // 0x2F260 (ret 4)
 extern int g_blurSlotValue[], g_blurSlotQueued[], g_blurSlotCount[], g_blurSlotList[];
 
 struct SModelBlurLights;
-void SetupModelBlur(SModelBlurLights *s);                   // 0x31690 (s in EDI)
+void BeginVehicleRendering(SModelBlurLights *s);                   // 0x31690 (s in EDI)
 void SetBlurConstants(const CMatrix *view);                 // 0x31920 (view in EAX)
 void __stdcall PrepareTrafficView(char *view, char *flags); // 0x314F0 (view in EDI, flags pushed)
 

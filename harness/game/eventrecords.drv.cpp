@@ -51,9 +51,9 @@ void ResetFrontEndRequest(CFrontEndRequest *request)
 
 CB3Game g_game;
 
-// ---- SetupMultiRace (0x5F4A0) / SetupTeamRace (0x5F7B0).
+// ---- SetupMultiRace (0x5F4A0) / SetupSplitScreen (0x5F7B0).
 CStageBase *SetupMultiRace(CEventRequest *request);
-CStageBase *SetupTeamRace(CEventRequest *request);
+CStageBase *SetupSplitScreen(CEventRequest *request);
 #include "camera/cartables.h"
 #include "frontend/online/gameoptions.h"
 #include "world/eventdata.h"
@@ -81,7 +81,7 @@ void CB3GameData::Configure(int kind, int value, bool flag)   // 0x18BED0 (this=
     }
 }
 
-// ---- SetupTeamCrash (0x5FB20) / SetupOnlineRace (0x5FD30).
+// ---- SetupCrashParty (0x5FB20) / SetupOnlineRace (0x5FD30).
 extern const char *g_gameDataFile;
 void *volatile g_trackListAddr = &g_game.trackList;     // the game takes its address (loader)
 // n16x: the request's address is taken all over the game; without it here 0x5FD30 (which reads m_firstEvent past its parameter) is 2 at every pad.
@@ -136,10 +136,10 @@ extern "C" __declspec(dllexport) void HarnessEntry()
     g_sink = (int)PickEventCar(g_picks, 0, &g_eventRequest, g_slot);       // 0x5F1EE: push 0; push ebx; xor ecx,ecx; mov eax,esi
     g_eventRequest.Start();                 // 0x2816b: mov eax,0x463af0
     g_sink = SetupMultiRace(&g_eventRequest)->m_id;
-    g_sink = SetupTeamRace(&g_eventRequest)->m_id;
-    g_sink = SetupTeamCrash(&g_eventRequest)->m_id;
+    g_sink = SetupSplitScreen(&g_eventRequest)->m_id;
+    g_sink = SetupCrashParty(&g_eventRequest)->m_id;
     g_sink = SetupOnlineRace(&g_eventRequest)->m_id;
-    if (IsTeamEvent())                      // 0x66b4d
+    if (IsCrashEventRequested())                      // 0x66b4d
         g_sink = 1;
     g_found = FindEvent(&g_key);            // 0x66de1 (key=ESI)
 }

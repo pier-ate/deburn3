@@ -145,7 +145,7 @@ void CModeSlots::Update()
 {
     for (int i = 0; i < 2; i++)
         m_takedownCameras[i].Update();
-    if (PadIdleTime(0) > krIdleTimeout && PadIdleTime(1) > krIdleTimeout && !g_noFrontEndReturn && !g_feFade.m_screen)
+    if (PadIdleTime(0) > krIdleTimeout && PadIdleTime(1) > krIdleTimeout && !g_replayPlaying && !g_feFade.m_screen)
         g_game.pauseRequest = 0;     // 0x4D5380: the player who asks for the pause
 }
 
@@ -157,7 +157,7 @@ void CModeSlotsBase::UpdateCameras()
     if (!CanAdjustCameras())
         return;
     for (int i = 0; i < g_raceState.numLocal; i++) {
-        bool paused = g_noFrontEndReturn;
+        bool paused = g_replayPlaying;
         CPad *pad = &g_onlinePlayers[(&g_onlineActivePlayer)[(char)i]];
         if (!paused) {
             if (g_playerCars[i].m_buttons & 0x10) {

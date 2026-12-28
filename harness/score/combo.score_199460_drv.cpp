@@ -142,14 +142,14 @@ CFeFade g_feFade;                       // 0x00557880 (tools/partmember.py)
 void *volatile harness_escape_g_feFade[] = { &g_feFade };
 void CInput::JoltSmall(char player, float time, unsigned mask)
 {
-    if (rumbleOff || g_noFrontEndReturn || g_feFade.m_screen)
+    if (rumbleOff || g_replayPlaying || g_feFade.m_screen)
         return;
     if (CanRumble(player, mask) && time > smallTime[player])
         smallTime[player] = time;
 }
 void CInput::JoltLarge(char player, float amount, float time, float fade, unsigned mask)
 {
-    if (rumbleOff || g_noFrontEndReturn || g_feFade.m_screen)
+    if (rumbleOff || g_replayPlaying || g_feFade.m_screen)
         return;
     if (CanRumble(player, mask) && amount > largeAmount[player]) {
         largeTime[player] = time;

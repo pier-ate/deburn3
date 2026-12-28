@@ -38,13 +38,13 @@ void *volatile harness_escape_g_graphicsManager[] = { &g_graphicsManager };
 void *volatile g_onlEscapeIcon[] = { &g_sentFriendRequestTexture, g_iconRects, g_friendNames, &g_graphicsManager.m_fontSmall };   // esc576: &g_46469C dropped (escprune: 0xACB90 1472 -> 1463)
 static volatile int g_onlSinkCell[4];
 void DrawFeCellFitB(const CVec2 *pos, const CVec2 *limit, unsigned short *buf, const CFeIconXform *xf, CFeStyledCell *cell) { g_onlSinkCell[0] = 1; g_onlClob(); }   // 0x1C3750
-void FeDrawCellText(CVec2 *out, int unused, CFeStyledCell *cell) { g_onlSinkCell[1] = 1; g_onlClob(); }       // 0x1C4750
+void FeGetCellTextSize(CVec2 *out, int unused, CFeStyledCell *cell) { g_onlSinkCell[1] = 1; g_onlClob(); }       // 0x1C4750
 void DrawFeIcon(CVec2 *pos, const CVec2 *size, int a, int b, CFeIconRow *row) { g_onlSinkCell[2] = a + b; g_onlClob(); }       // 0x1C4320
-void FeDrawIconTextAt(CVec2 *out, int unused, CFeIconData *data) { g_onlSinkCell[3] = unused; g_onlClob(); }                   // 0x1C4A00
+void FeGetIconSize(CVec2 *out, int unused, CFeIconData *data) { g_onlSinkCell[3] = unused; g_onlClob(); }                   // 0x1C4A00
 PIN_FUNC(DrawFeCellFitB);
-PIN_FUNC(FeDrawCellText);
+PIN_FUNC(FeGetCellTextSize);
 PIN_FUNC(DrawFeIcon);
-PIN_FUNC(FeDrawIconTextAt);
+PIN_FUNC(FeGetIconSize);
 // 0xCD7F0: this=ECX, kept; calls out.
 bool CB3OnScreenKeyboardComponent::Prepare() { ((COnlPinned *)this)->Touch(); g_onlSink[11] = 1; return true; }
 // 0x1B2C60 Utf8ToUnicode: dst=EAX, src=EDX (second argument of a pinned __fastcall sink), size on the stack.
@@ -133,7 +133,7 @@ int BuddyTranslateError(int code)
 void BuddySendCallback(BuddyApiRefT *ref, int event, int error, void *user) { g_onlClob(); g_onlSink[23] = error; }
 void SentMailCallback(bool online, int index, int mode, void *user) { g_onlClob(); g_onlSink[24] = index + mode; }
 void (*volatile g_onlPinCb2)(bool, int, int, void *);
-void BuddyBlockCallback(BuddyApiRefT *ref, int event, int error, void *user) { g_onlClob(); g_onlSink[19] = error; }
+void BuddyAskFriendCallback(BuddyApiRefT *ref, int event, int error, void *user) { g_onlClob(); g_onlSink[19] = error; }
 // 0x141480 CSfxPlayer::PlayBack (this=EAX).
 void CSfxPlayer::PlayBack() { g_onlSink[20] = m_started; g_onlClob(); }
 // 0xFD660 CNetSession::IsGameOwner: this=ESI (kept), calls out.
@@ -194,9 +194,9 @@ extern "C" int BuddyApiAskFriend(BuddyApiRefT *r, const char *n, BuddyRequestCal
 PIN_FUNC(BuddyApiAskFriend);
 int CBuddyClient::AskFriend(const char *name, BuddyDoneT done, void *user)
 {
-    m_blockDone = done;
-    m_blockUser = user;
-    return BuddyTranslateError(BuddyApiAskFriend(m_ref, name, BuddyBlockCallback, this));
+    m_askDone = done;
+    m_askUser = user;
+    return BuddyTranslateError(BuddyApiAskFriend(m_ref, name, BuddyAskFriendCallback, this));
 }
 // 0xD0120 CB3OnScreenKeyboardComponent::SetAllowableCharacters: this=ECX, value=EAX, tail-called; calls out.
 void CB3OnScreenKeyboardComponent::SetAllowableCharacters(int value) { g_onlSink[27] = value; g_onlSink[28] = (int)this; g_onlClob(); }

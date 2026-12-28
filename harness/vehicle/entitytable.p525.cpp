@@ -82,7 +82,7 @@ void CSlotCar::FireAirRamWithDirection(int a, float b, void *c)
 
 // 0x10E610: target=ECX, car=EDX, caller-pop. The real body (src/vehicle/crashprops.cpp): a leaf that touches only
 // EAX, ECX, EDX and XMM0.
-void SetPartTarget(const CPartVec3 *target, CVehicle *car)
+void IgniteVehicle(const CPartVec3 *target, CVehicle *car)
 {
     SCarDamage *s = car->m_damage;
     int *t = (int *)s->partTarget;

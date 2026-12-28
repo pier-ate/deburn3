@@ -166,7 +166,7 @@ CGraphicsManager g_graphicsManager;     // 0x004D6170 (tools/partmember.py)
 void *volatile harness_escape_g_graphicsManager[] = { &g_graphicsManager };
 struct CFeIconXform; struct CFeStyledCell; struct CFeTextCell;      // cell callback argument types (cg1/fenode.h)
 void DrawFeCellFitB(const CVec2 *pos, const CVec2 *limit, unsigned short *buf, const CFeIconXform *xf, CFeStyledCell *cell) { ASM_OPAQUE(); g_ssSink[12] = 1; }
-void FeDrawCellText(CVec2 *out, int unused, CFeStyledCell *cell) { g_ssSink[13] = 1; }
+void FeGetCellTextSize(CVec2 *out, int unused, CFeStyledCell *cell) { g_ssSink[13] = 1; }
 void *volatile g_goalEsc[] = { &g_graphicsManager.m_fontSmall };
 // .rdata float constants BuildGoalList loads by address
 extern const float g_k3A35C4 = 24.0f;

@@ -98,10 +98,10 @@ bool CBuddyClient::HasGameInvites()
     return false;
 }
 
-void BuildPromptLabelFlag(CB3PromptsComponent *w, bool flag);
-void BuildPromptLabelLeft(CB3PromptsComponent *w);
-void BuildPromptLabelAlt(CB3PromptsComponent *w);
-void BuildPromptLabelRight(CB3PromptsComponent *w);
+void BuildPlayOrderPrompt(CB3PromptsComponent *w, bool flag);
+void BuildSwitchTeamsPrompt(CB3PromptsComponent *w);
+void BuildChatPrompt(CB3PromptsComponent *w);
+void BuildNextSoundtrackPrompt(CB3PromptsComponent *w);
 
 CB3PromptsComponent g_widget;
 // 0xD4C80 keeps the plain thiscall (this=ECX) at both of its call sites in the game. w48j: NOT pinned any more: the
@@ -111,10 +111,10 @@ void *volatile g_feEscape5D0[] = { &g_feFade.m_texDict, &g_feFade.m_texDict.m_te
 
 extern "C" __declspec(dllexport) void HarnessEntry(unsigned __int64 flags, int c)
 {
-    BuildPromptLabelFlag(&g_widget, false);
-    BuildPromptLabelLeft(&g_widget);
-    BuildPromptLabelAlt(&g_widget);
-    BuildPromptLabelRight(&g_widget);
+    BuildPlayOrderPrompt(&g_widget, false);
+    BuildSwitchTeamsPrompt(&g_widget);
+    BuildChatPrompt(&g_widget);
+    BuildNextSoundtrackPrompt(&g_widget);
     g_widget.SetPrompts(flags, c);
     g_widget.Prepare(flags, c);
 }

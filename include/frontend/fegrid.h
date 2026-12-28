@@ -36,7 +36,7 @@ struct CFeGrid
     void          *textBuffer;          // +0x1C where the cells shorten texts that are too long, or 0
 };
 
-// The text of a cell: what DrawFeCellFitB (0x1C3750) and FeDrawCellText (0x1C4750) are given.
+// The text of a cell: what DrawFeCellFitB (0x1C3750) and FeGetCellTextSize (0x1C4750) are given.
 struct CFeStyledCell
 {
     char                  m_pad[0x20];

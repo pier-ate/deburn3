@@ -54,7 +54,7 @@ void CAIPlanner::UpdateTarget() { CONV_STACK_THIS(); g_fp(); m_wideApex = 1; g_f
 // 0x16C450: this=EAX.
 void CB3AIAvoidance::Update() { g_s = (int)this; g_fp(); }
 // 0x1742F0: from=EAX, lane and to on the stack, ret 8, result XMM0 (as harness/ai/aiavoidance.drv.cpp).
-float __stdcall AILaneLength(unsigned short from, CRoadSeg *lane, unsigned short to)
+float __stdcall AILaneTotalWidth(unsigned short from, CRoadSeg *lane, unsigned short to)
 {
     CONV_STACK(lane); CONV_STACK(to);
     g_s = from;
@@ -94,11 +94,11 @@ int CB3AIAvoidanceMap::CalcRiskOfPosition(CRoadSeg *lane, unsigned short seg, co
     *c = 0.0f;
     if (m_roadWidth == 0.0f)
         return 0;
-    float here = AILaneLength(seg, lane, seg);
+    float here = AILaneTotalWidth(seg, lane, seg);
     if (Abs(here) <= 1.5258789e-05f)
         return 0;
     float len = (seg != m_racer->progress.roadNode || lane != m_racer->progress.roadSegment)
-                    ? AILaneLength(m_racer->progress.roadNode, m_racer->progress.roadSegment, m_racer->progress.roadNode)
+                    ? AILaneTotalWidth(m_racer->progress.roadNode, m_racer->progress.roadSegment, m_racer->progress.roadNode)
                     : here;
     CVec4 p;
     AILanePoint((CAISegHolder *)lane, seg, 1, &p);

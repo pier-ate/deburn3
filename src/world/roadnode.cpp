@@ -386,22 +386,22 @@ CSpawnEntry *PickSpawnEntry(int kind)
     MATCH_VOLATILE int unset;                 // GAME BUG (0x1A5E30, kept for matching): the default case reads variables that were never set
     switch (kind) {
     case 1:
-        entries = data->tables[0].entries; count = data->tables[0].count; totalWeight = data->tables[0].modulus;
+        entries = data->tables[0].entries; count = data->tables[0].count; totalWeight = data->tables[0].weightSum;
         break;
     case 2:
-        entries = data->tables[1].entries; count = data->tables[1].count; totalWeight = data->tables[1].modulus;
+        entries = data->tables[1].entries; count = data->tables[1].count; totalWeight = data->tables[1].weightSum;
         break;
     case 5:
-        entries = data->tables[2].entries; count = data->tables[2].count; totalWeight = data->tables[2].modulus;
+        entries = data->tables[2].entries; count = data->tables[2].count; totalWeight = data->tables[2].weightSum;
         break;
     case 3:
-        entries = data->tables[3].entries; count = data->tables[3].count; totalWeight = data->tables[3].modulus;
+        entries = data->tables[3].entries; count = data->tables[3].count; totalWeight = data->tables[3].weightSum;
         break;
     case 4:
-        entries = data->tables[4].entries; count = data->tables[4].count; totalWeight = data->tables[4].modulus;
+        entries = data->tables[4].entries; count = data->tables[4].count; totalWeight = data->tables[4].weightSum;
         break;
     case 11:
-        entries = data->tables[5].entries; count = data->tables[5].count; totalWeight = data->tables[5].modulus;
+        entries = data->tables[5].entries; count = data->tables[5].count; totalWeight = data->tables[5].weightSum;
         break;
     default:
         entries = (CSpawnEntry *)unset; count = unset; totalWeight = unset;
@@ -772,7 +772,7 @@ void __stdcall CRoadNode::FlushLink(int link)
                     mask = 0;
                 int c0 = ev->type;
                 g_trafficSystem.SpawnOnLink(c0, ev->key[0], ev->key[1], mask, ev->trailerIdLo, ev->trailerIdHi, path,
-                                            path->curve.ParamAt(ev->param), nodeValue, node->m_flows[link][c0],
+                                            path->curve.ParamAt(ev->distance), nodeValue, node->m_flows[link][c0],
                                             ev->arg[0], ev->arg[1], ev->arg[2]);
                 i++;
             } while (i < sch->numAll);

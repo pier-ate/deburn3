@@ -240,9 +240,9 @@ int CB3OnlineCoOpCrashLogic::GetHUDType() { return 13; }
 int CB3OnlineCompCrashLogic::GetHUDType() { return 15; }
 
 // FUNCTION: 0x00015650 ?IsTurnBased@CB3Offline2PCrashPartyLogic@@UAE_NXZ
-bool CB3Offline2PCrashPartyLogic::IsTurnBased() { return g_tourSetup.cars > 1; }
+bool CB3Offline2PCrashPartyLogic::IsTurnBased() { return g_tourSetup.players > 1; }
 // The same body once more; the linker folds the two.
-bool CB3OfflineCrashPartyLogic::IsTurnBased() { return g_tourSetup.cars > 1; }
+bool CB3OfflineCrashPartyLogic::IsTurnBased() { return g_tourSetup.players > 1; }
 
 // FUNCTION: 0x00015660 ?GetHUDType@CB3Offline2PRoadRageLogic@@UAEHXZ
 int CB3Offline2PRoadRageLogic::GetHUDType() { return 8; }
@@ -576,8 +576,8 @@ void CB3Game::Init()
     RESET_PART(roadRageLogic);
     RESET_PART(singleCrashLogic);
     RESET_PART(teamCrashLogic);
-    RESET_PART(crashRules2P);
-    RESET_PART(modeNoGoalsB);
+    RESET_PART(crashParty2PLogic);
+    RESET_PART(crashParty1PLogic);
     RESET_PART(crashBattleLogic);
     RESET_PART(race2PLogic);
     RESET_PART(roadRage2PLogic);
@@ -598,7 +598,7 @@ void CB3Game::Init()
     reinterpret_cast<CB3PlayerCameraManager *>(p + 0x295D0)->Setup(1);
     loadStep = 1;
     bootState = 1;
-    loading = false;
+    worldLoaded = false;
     pollWhileLoading = false;
     textBankBuf = 0;
     headBankBuf = 0;
@@ -849,9 +849,9 @@ bool CB3Game::LoadStep()
     pausedBy = -1;
     StopRumbleInline(&input);
     CFileDevice *device = RaceField<CFileDevice *>(this, 0x7BFC);   // must be read before the flags are stored
-    loading = false;
-    saverRequest = false;
-    saverOn = false;
+    worldLoaded = false;
+    halfRateRequest = false;
+    halfRateOn = false;
     stepSaver = 1;
     stepNormal = 3;
     reinterpret_cast<CValueDB *>(p + 0x83E0)->Load(device, "Data/vdb.xml");
@@ -921,12 +921,12 @@ void CB3Game::Update()
             input.Poll();
         }
         ReleaseWorld(&g_world);
-        loading = false;
+        worldLoaded = false;
         current->Release();
         current = nextTask;
         nextTask = 0;
-        saverOn = false;
-        saverRequest = false;
+        halfRateOn = false;
+        halfRateRequest = false;
         reinterpret_cast<CStateMachine *>(&g_menuFlow)->CStateMachine::Update();
         g_feFade.Update();
         state = 7;
@@ -938,7 +938,7 @@ void CB3Game::Update()
         input.StopRumble();
         g_soundMgr.StopAll();
         ReleaseWorld(&g_world);
-        loading = false;
+        worldLoaded = false;
         current->reset = true;
         state = 11;
         mode = 11;
@@ -960,7 +960,7 @@ void CB3Game::Update()
         input.StopRumble();
         g_soundMgr.StopAll();
         ReleaseWorld(&g_world);
-        loading = false;
+        worldLoaded = false;
         current->reset = true;
         state = 9;
         mode = 9;
@@ -977,8 +977,8 @@ void CB3Game::Update()
         state = 4;
         mode = 4;
     case 4:
-        loading = PrepareWorld(&g_world);
-        if (!loading) {
+        worldLoaded = PrepareWorld(&g_world);
+        if (!worldLoaded) {
             g_frameCount++;
             g_netClock++;
             reinterpret_cast<CRaceClock *>(p + 0x7040)->Update();
@@ -1057,14 +1057,14 @@ void CB3Game::Update()
                 }
             }
             FrameService();
-            if (saverOn)
+            if (halfRateOn)
                 frameSteps = reinterpret_cast<CFrameTimer *>(p + 0x2E198)->Update(2, 8);
             else
                 frameSteps = reinterpret_cast<CFrameTimer *>(p + 0x2E198)->Update(1, 4);
             RenderCurrent();
         }
     }
-    g_graphicsManager.RenderWater(0);
+    g_graphicsManager.StartView(0);
     if (g_feFade.m_screen || g_padPromptActive)
         reinterpret_cast<CSpriteView *>(&g_feFade.m_texDict)->Render(0, g_feFade.m_numPools);
     g_eaTraxDisplay.Render();
@@ -1139,13 +1139,13 @@ bool CB3Game::StartTask()
 }
 
 // FUNCTION: 0x00016ef0
-// Pausing: starts or stops the race clock with the race, sets the picture rate (30 or 60, `saverRequest`), and carries out
+// Pausing: starts or stops the race clock with the race, sets the picture rate (30 or 60, `halfRateRequest`), and carries out
 // a player's request to pause (pauseRequest: also stops the voices, the music and the rumble) or to go on (resumeRequest:
 // only from the player who paused).
 void CB3Game::UpdatePreSimulation()
 {
     // must stay: g_gameRunning read at each test, not kept in a local
-    if (pausedBy < 0 && !g_racePaused && !g_raceClockHeld) {
+    if (pausedBy < 0 && !g_waitsForTrack && !g_raceClockHeld) {
         if (g_game.worldRunning && g_gameRunning) {
             if (!g_raceClock.m_running) {
                 g_raceClock.Update();
@@ -1157,9 +1157,9 @@ void CB3Game::UpdatePreSimulation()
         }
     }
     if (g_gameRunning) {
-        bool saver = saverRequest;
-        if (saverOn != saver) {
-            saverOn = saver;
+        bool saver = halfRateRequest;
+        if (halfRateOn != saver) {
+            halfRateOn = saver;
             if (saver)
                 RwXbSetRenderStateOOL(0x7F, 0x80000002);
             else

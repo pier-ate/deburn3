@@ -26,7 +26,7 @@ int CSaveDevice::CountSaves(const char *root)
     return g_ssSink[20];
 }
 // 0x18810: no arguments.
-void StopSaveFlow() { g_ssClob(); g_ssSink[21] = 1; }
+void StartBootCheck() { g_ssClob(); g_ssSink[21] = 1; }
 // 0x189C0: no arguments.
 void ResetSaveFlows() { g_ssClob(); g_ssSink[22] = 1; g_ssClob(); }
 CSaveJob g_saveJob;             // 0x44CAA8

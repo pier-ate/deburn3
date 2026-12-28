@@ -22,8 +22,8 @@
 void CNetPlayer::ResetMessages()
 {
     for (int i = 0; i < m_numMsgSlots; i++) {
-        m_inSlots[i].msg->Reset();
-        if (m_outSlots[i].msg)
-            m_outSlots[i].msg->Reset();
+        m_sendSlots[i].msg->Reset();
+        if (m_receiveSlots[i].msg)
+            m_receiveSlots[i].msg->Reset();
     }
 }

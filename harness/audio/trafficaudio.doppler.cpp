@@ -22,5 +22,5 @@ __declspec(noinline) float ClampedDotR(const CVec4 &b, const CVec4 &a)
 }
 
 // CSoundCurve::EvalPitch (0x1432A0) is the real src/audio/trafficaudio.cpp function; its tables:
-extern float g_pitchCurveSpeed[];  extern float g_pitchCurveGainB[];  extern float g_pitchCurveGainA[];
-void *volatile harness_escape_pitch[] = {g_pitchCurveGainA, g_pitchCurveGainB, g_pitchCurveSpeed};
+extern float g_dopplerPointDistances[];  extern float g_pitchCurveGainB[];  extern float g_pitchCurveGainA[];
+void *volatile harness_escape_pitch[] = {g_pitchCurveGainA, g_pitchCurveGainB, g_dopplerPointDistances};

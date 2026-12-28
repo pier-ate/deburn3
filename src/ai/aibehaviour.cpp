@@ -182,7 +182,7 @@ static __forceinline bool UpdateState(CAIBehaviour *b, bool expired)
             pos.v = _mm_add_ps(row[3].v, (row[2] * (owner->progress.car->m_speed * 0.15f)).v);
             pos.v = _mm_add_ps(pos.v, ((row[0] * g_aiTuning.m_steerOutDistanceMeters) * side).v);
             b->m_aimPoint = pos;
-            b->m_aimAtTarget = AIBehaviour_CanOvertake(0, b);
+            b->m_aimAtTarget = AIBehaviour_CanAimAtTarget(0, b);
         }
         return false;
     case 4:
@@ -220,7 +220,7 @@ static __forceinline bool UpdateState(CAIBehaviour *b, bool expired)
             float side = s.f;
             pos.v = _mm_add_ps(pos.v, ((row[0] * g_aiTuning.m_steerOutDistanceMeters) * side).v);
             b->m_aimPoint = pos;
-            b->m_aimAtTarget = AIBehaviour_CanOvertake(0, b);
+            b->m_aimAtTarget = AIBehaviour_CanAimAtTarget(0, b);
         }
         return false;
     case 7:
@@ -255,18 +255,18 @@ static __forceinline bool UpdateState(CAIBehaviour *b, bool expired)
     }
     return true;                            // any other state
 }
-static __forceinline void SetRunning(CAIBehaviour *b, bool running)
+static __forceinline void SetMayHitThings(CAIBehaviour *b, bool running)
 {
     if (running)
-        b->m_running = true;
+        b->m_mayHitThings = true;
     else
-        b->m_running = false;
+        b->m_mayHitThings = false;
     b->m_hit = false;
 }
 
 // FUNCTION: 0x00169540 ?Update@CAIBehaviour@@QAEXXZ
 // The behaviour's per-frame update, called by the planner's update (0x17607E): runs the attack/block state machine
-// (UpdateState) on the owner racer and sets m_running (task running) / m_hit.
+// (UpdateState) on the owner racer and sets m_mayHitThings (task running) / m_hit.
 void CAIBehaviour::Update()
 {
     if ((m_owner->progress.kind == RACERKIND_PLAYER && m_owner->progress.state != RACESTATE_FINISHED) ||
@@ -288,7 +288,7 @@ void CAIBehaviour::Update()
     }
     UpdateGaps();
     if (UpdateState(this, flag)) {
-        SetRunning(this, true);
+        SetMayHitThings(this, true);
         return;
     }
     // Running while the owner touched a local racer's car not long ago.
@@ -302,7 +302,7 @@ void CAIBehaviour::Update()
                 flag = true;
         }
     }
-    SetRunning(this, flag);
+    SetMayHitThings(this, flag);
 }
 
 // FUNCTION: 0x00169bd0
@@ -452,7 +452,7 @@ void AIBehaviour_Steer(CAIBehaviour *b)
     } else {
         float s = car->m_speed * 0.1f;
         b->m_aimPoint.v = _mm_add_ps(t->Position().v, _mm_mul_ps(t->At().v, _mm_load1_ps(&s)));
-        b->m_aimAtTarget = AIBehaviour_CanOvertake(0, b);
+        b->m_aimAtTarget = AIBehaviour_CanAimAtTarget(0, b);
         return;
     }
     b->m_state = 5;
@@ -524,7 +524,7 @@ bool AIBehaviour_StartPass(CAIBehaviour *b)
     CVec4 cr = side * s.f;
     b->m_aimPoint = Vec4Add(tp, o->progress.RoadDirection() * gap);
     b->m_aimPoint += cr * 5.0f;
-    bool ov = AIBehaviour_CanOvertake(0, b);
+    bool ov = AIBehaviour_CanAimAtTarget(0, b);
     b->m_aimAtTarget = ov;
     b->m_owner->progress.Planner().m_kind4Allowed = ov;
     b->m_side = d.Dot(b->m_owner->Right());
@@ -561,7 +561,7 @@ static __forceinline bool OwnerCarFlag1550(CRacer *o)
 // FUNCTION: 0x0016a360
 // May the owner steer for its attack point? Its car's flag m_fullPhysics must be set, more than 2 s must have passed since it was
 // slammed, and the road's node must have 0xFF at +0x02 or the planner's m_driftCorner be clear. The if/else must stay.
-bool __fastcall AIBehaviour_CanOvertake(int unused, CAIBehaviour *b)
+bool __fastcall AIBehaviour_CanAimAtTarget(int unused, CAIBehaviour *b)
 {
     CRacer *o = b->m_owner;
     if (!OwnerCarFlag1550(o)) {
@@ -635,7 +635,7 @@ bool AIBehaviour_AimAtTarget(CAIBehaviour *behaviour)
     aim.v = _mm_add_ps(targetPos.v, (target->At() * lead).v);
     behaviour->m_aimPoint = aim;
     behaviour->m_aimPoint += behaviour->m_target->Right() * (0.0f - side);
-    behaviour->m_aimAtTarget = AIBehaviour_CanOvertake(0, behaviour);
+    behaviour->m_aimAtTarget = AIBehaviour_CanAimAtTarget(0, behaviour);
     return true;
 }
 

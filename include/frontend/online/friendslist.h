@@ -15,7 +15,7 @@ public:
     // 0x92160 (this EAX, textId ESI, value and disabled on the stack, ret 8): appends a menu entry.
     void AddEntry(int textId, int value, bool disabled);
     void EnterBrowse();                 // 0x95430 (this EAX): state 2, re-opens the list widgets
-    void CloseBusyDialog();             // 0x92E70 (this ESI): states 7 and 9
+    void OnKeyboardCancel();             // 0x92E70 (this ESI): states 7 and 9
     void PollJoinMessage();                 // 0x93890 (this on the stack, ret 4): state 4
     void PollFriendRequestMessage();                // also 0x93890: state 0x13, does the same
     void PollMessageKeyboard();               // 0x938C0 (this on the stack, ret 4): state 7, the keyboard for a message
@@ -30,11 +30,11 @@ public:
     void PollMutePrompt();              // 0x942B0 (this on the stack, ret 4): state 12: "mute this player?"
     void PollBlockPrompt();           // 0x94C00 (this EBX): state 17: answers 3
     void RunMenuEntry();                  // 0x932B0 (this EAX): runs the chosen entry of the friend's menu
-    void PollNameEntry();               // 0x92B30 (this EAX): states 6, 7 and 9: the typed password, message or name is used
+    void OnKeyboardDone();               // 0x92B30 (this EAX): states 6, 7 and 9: the typed password, message or name is used
     void PollRosterList();              // 0x92EA0 (this EBX): state 2, the list of friends
-    void PollRemovePrompt();             // 0x93F40 (this on the stack, ret 4): state 11, removing a friend (m_pad0f0 = sub state)
+    void PollRemovePrompt();             // 0x93F40 (this on the stack, ret 4): state 11, removing a friend (m_removeStep = sub state)
     void BuildFriendMenu(bool arg);          // 0x95510 (this EAX, arg on the stack, ret 4): builds the menu for the friend m_name
-    int  &SubState() { return m_pad0f0; }
+    int  &SubState() { return m_removeStep; }
 
     // An entry of the menu of what can be done with a friend; the layout of a CMenuItem.
     struct SEntry
@@ -61,7 +61,7 @@ public:
     //   14 take our request back?             15 accept a request?   16 reject it?         17 block it?
     //   18 a game invitation is sent          19 as 4                20 the friend plays another game: insert its disc
     int    m_state;
-    int    m_pad0f0;                    // SubState(): the step within state 11
+    int    m_removeStep;                    // SubState(): the step within state 11
     int    m_values[17];                // +0x0F4 what each entry of the menu does (the cases of RunMenuEntry)
     unsigned short *m_messageBuffer;    // +0x138 0x180 characters: the text that asks for the disc of the friend's game
     char   m_name[0x14];                // +0x13C the buddy's name (0x94690)

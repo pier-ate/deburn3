@@ -151,7 +151,7 @@ extern "C" __declspec(dllexport) void HarnessEntry_gamemodes_003(SDetachOwner *o
 void CRacerSlotObject::Update() {}
 void CRacerSlotObject::Release() {}
 void CRacerSlotObject::StartCrashing() {}
-void CRacerSlotObject::OnBoostRefilled() { g_sink++; }
+void CRacerSlotObject::StopCrashing() { g_sink++; }
 CRacerSlotObject g_slotObject;
 
 extern "C" __declspec(dllexport) void HarnessEntry_gamemodes_004(CB3StageLogic *mode, CRacer *racer, CB3FinishedScore *q)
@@ -166,7 +166,7 @@ extern "C" __declspec(dllexport) void HarnessEntry_gamemodes_004(CB3StageLogic *
 
 // ---- the driver of gamemodes_005.cpp before the merge (tools/filemerge.py) ----
 extern const float g_k3A7F34 = 10.0f;   // 0x003A7F34 (rdataconst.h)
-#define g_modeNoGoalsB IN_OBJECT(g_game, 0x2dbac, CB3StageLogic *)  // 0x004D4D4C
+#define g_crashParty1PLogic IN_OBJECT(g_game, 0x2dbac, CB3StageLogic *)  // 0x004D4D4C
 #define g_crashBattleLogic IN_OBJECT(g_game, 0x2dc5c, CB3StageLogic *)  // 0x004D4DFC
 SProfileRecord *g_profile;              // 0x44CFBC
 extern CRaceStats g_raceStats;
@@ -190,7 +190,7 @@ void CRaceStats::Record(const CRaceEvent *event, bool flag)
         if (!flag)
             counts[1]++;
     }
-    if (event->progress.lastHit.m_byRacer && !flag)
+    if (event->progress.lastHit.m_hitWall && !flag)
         counts[5]++;
     if (g_statFlagA)
         counts[7]++;
@@ -241,7 +241,7 @@ class CModeCaller : public CB3StageLogic
 {
 public:
     // q31x: the slots every mode overrides are pure in the base
-    virtual void Construct() {} virtual bool Prepare() { return true; } virtual void Update() {} virtual void UpdateCameras() {} virtual void Release() {} virtual void OnQuit() {}
+    virtual void Construct() {} virtual bool Prepare() { return true; } virtual void Update() {} virtual void UpdateCameras() {} virtual void Release() {} virtual void OnIntroFinished() {}
     virtual int GetHUDType() { return 10; } virtual int GetTitleType() { return 13; } virtual void OnPostCrashReset(CCarEntity *) {} virtual void OnTakedown(CRacer *, CRacer *) {}
     virtual bool OnRaceCarCollision(int, CCarEntity *, CCarEntity *, float) { return false; }
     virtual bool IsCrashType();

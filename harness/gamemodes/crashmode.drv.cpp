@@ -130,7 +130,7 @@ CGraphicsManager g_graphicsManager;
 __declspec(align(16)) char g_menuFlowStorage[0x4000];
 #pragma comment(linker, "/ALTERNATENAME:?g_menuFlow@@3VCB3MenuFlowFSM@@A=?g_menuFlowStorage@@3PADA")
 // esc329: re-escaped g_aftermathTint (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
-void *volatile harness_escape2[] = { &g_replayRunning, &g_noFrontEndReturn, &g_worldTime, &g_onlineActivePlayer,
+void *volatile harness_escape2[] = { &g_replayRunning, &g_replayPlaying, &g_worldTime, &g_onlineActivePlayer,
                                      g_onlinePlayers, g_playerCars, &g_game.crashSetup2P, &g_graphicsManager, g_menuFlowStorage, &g_aftermathTint };
 static volatile float g_padv;
 
@@ -280,7 +280,7 @@ static volatile float s_kPartAxisY[4]; extern const CVec4F kPartAxisY(s_kPartAxi
 CFeFade g_feFade;                       // 0x00557880 (tools/partmember.py)
 void *volatile harness_escape_g_feFade[] = { &g_feFade };
 // esc329: re-escaped g_raceClockHeld, g_ambientMuted, g_trafficSpawnStopped (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
-void *volatile harness_escape3[] = { &g_racePaused, &g_raceClock, &g_currentEvent, g_boostBarSizes,
+void *volatile harness_escape3[] = { &g_waitsForTrack, &g_raceClock, &g_currentEvent, g_boostBarSizes,
                                      g_boostEarningMult, g_boostRate, &g_minBoostTime, &g_takedownBoost, &g_snapshotReplaying, &g_session, g_roadRageTakedownPoints, g_lapMedalPercent, g_roadRageMedalTakedowns, &g_startDamagePercent, (void *)&kPartAxisY,
                                      g_feShowCars, &g_feFade.m_screen, (void *)&g_timeNow, &g_carMgr, &g_raceClockHeld, &g_ambientMuted, &g_trafficSpawnStopped };
 
@@ -424,8 +424,8 @@ extern "C" __declspec(dllexport) void HarnessEntry(CB3OfflineBurningLapLogic *a,
     f->CB3OfflineRoadRageLogic::OnPlayerCarDeath(racer);
     f->CB3OfflineRoadRageLogic::UpdatePlayingState();
     g_sink += f->CB3OfflineRoadRageLogic::ClearUpCrash(g_sink);
-    a->OnQuit();
-    b->OnQuit();
+    a->OnIntroFinished();
+    b->OnIntroFinished();
     a->OnWorldPrepared();
     a->UpdateSlots();
     ((CModeSlots *)a)->CModeSlots::OnTakedown(racer, racer);
@@ -443,7 +443,7 @@ void ResetCarDamage(CRacer *racer)
 {
     CRacerSlotObject *object = g_racerSlots[racer->progress.slot].m_object;
     racer->progress.carHealth = 1.0f;
-    object->OnBoostRefilled();
+    object->StopCrashing();
 }
 // 0x1714F0: value=EAX, carField=ECX, driver=ESI (used after calls).
 void ResetCarInSlice(int value, void *carField, CRacer *driver)

@@ -7,7 +7,7 @@
 CNetSession g_netSession;               // 0x00572980
 void *volatile harness_escape = &g_netSession;
 
-bool FewerThanHalfFlagged(void *ctx, int id);
+bool RedTeamIsSmaller(void *ctx, int id);
 
 // 0x1BB6B0: standard thiscall (ret 0x18); pinned, clobbers through a call.
 static void (*volatile g_fp)();
@@ -27,6 +27,6 @@ int g_sink;
 extern "C" __declspec(dllexport) void HarnessEntry()
 {
     // 0x9F29B: or edx,-1; mov ecx,0x572980; call; test al,al
-    if (FewerThanHalfFlagged(&g_netSession, -1))
+    if (RedTeamIsSmaller(&g_netSession, -1))
         g_sink++;
 }

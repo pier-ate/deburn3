@@ -18,8 +18,8 @@ int CNetSession::FindFreeSlot()
 void CNetPlayer::UpdateSendMessageLength(int state, int value)
 {
     for (int i = 0; i < m_numMsgSlots; i++) {
-        if (m_inSlots[i].type == state) {
-            m_inSlots[i].size = value;
+        if (m_sendSlots[i].type == state) {
+            m_sendSlots[i].size = value;
             return;
         }
     }

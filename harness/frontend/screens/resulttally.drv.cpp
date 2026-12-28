@@ -142,7 +142,7 @@ extern "C" __declspec(dllexport) bool HarnessEntry(CB3CrashAftermathPage *s, boo
     else if (sel == 1)
         s->QueueSeriesRow();                // 0x73290
     else if (sel == 2)
-        s->QueueCrashBreakerRows();                // 0x73060 calls it with this in ESI
+        s->QueueCashBonusRows();                // 0x73060 calls it with this in ESI
     else if (sel == 5)
         s->QueueRows();                // 0x72F22: mov eax,esi
     else

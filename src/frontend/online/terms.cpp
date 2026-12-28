@@ -107,10 +107,10 @@ void CB3OnlineLoginToLobbyPage::Update()
         case 0:
             return;
         case 1: {
-            int error = lobby->m_resultCount;
+            int error = lobby->m_lastError;
             lobby->m_failed = false;
             lobby->m_busy = false;
-            lobby->m_aborted = true;
+            lobby->m_requestDone = true;
             if (error != 0) {
                 m_state = 7;
                 g_widgetMgr.m_text.Release();
@@ -146,10 +146,10 @@ void CB3OnlineLoginToLobbyPage::Update()
         case 0:
             return;
         case 1: {
-            int error = lobby->m_resultCount;
+            int error = lobby->m_lastError;
             lobby->m_failed = false;
             lobby->m_busy = false;
-            lobby->m_aborted = true;
+            lobby->m_requestDone = true;
             if (error != 0) {
                 m_state = 7;
                 g_widgetMgr.m_text.Release();
@@ -281,7 +281,7 @@ void CB3OnlineLoginToLobbyPage::PollTermsText()
         LobbySessionSend(g_netSession.m_lobby.m_session, id, g_lobbyRecord, LobbyLoginCallback,
                          &g_netSession.m_lobby);
         g_netSession.m_lobby.m_busy = true;
-        g_netSession.m_lobby.m_aborted = false;
+        g_netSession.m_lobby.m_requestDone = false;
         if (g_widgetMgr.m_prompts.m_active)
             ((CFeWidget *)&g_widgetMgr.m_prompts)->Release();
         g_widgetMgr.m_prompts.Prepare(0, 0);

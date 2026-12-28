@@ -260,7 +260,7 @@ void CB3World::Construct()
     w->m_numPlayerCars = 1;
     w->m_numAICars = 0;
     w->m_numNetworkCars = 0;
-    w->m_noFrontEndReturn = false;
+    w->m_replayPlaying = false;
     w->m_replayRunning = false;
     w->m_crashSceneActive = false;
     w->m_aftermathTint = false;
@@ -481,7 +481,7 @@ finish:
     }
     CB3CrashScore *crashScore = &w->m_crashScore;
     crashScore->Prepare();
-    w->m_noFrontEndReturn = w->m_replayRunning;
+    w->m_replayPlaying = w->m_replayRunning;
     w->m_numFinished = 0;
     for (int i = 0; i < w->m_numRacers; i++) {
         CRacer *racer = RacerOf(w->m_racers[i]);
@@ -824,7 +824,7 @@ int __stdcall WorldSectionAt(CWorldStream *stream, const CVec4 *pos);
 // FUNCTION: 0x001aaf00 ?RenderWorldRaceCars@@YGXPAVCB3World@@HH@Z
 // Draws the race cars for one view: picks the visible cars (the player's own car only while the camera
 // is not in it), drops the ones in hidden world sections or not in view, sorts them by distance to the camera, farthest first,
-// samples their section lighting and draws them between SetupModelBlur and ResetBlurDeviceState (the states for cars). `n = count` in the second loop's
+// samples their section lighting and draws them between BeginVehicleRendering and EndVehicleRendering (the states for cars). `n = count` in the second loop's
 // increment must stay.
 void __stdcall RenderWorldRaceCars(CB3World *mgr, int player, int view)
 {
@@ -838,7 +838,7 @@ void __stdcall RenderWorldRaceCars(CB3World *mgr, int player, int view)
         else if (car->progress.playerIndex != player)
             list[i].car = car;
         else
-            list[i].car = g_playerFlows[player].CanContinue() ? car : 0;
+            list[i].car = g_playerFlows[player].IsPlayerVisible() ? car : 0;
     }
     for (int i = 0; i < n; n = w->m_numRacers, i++) {
         CRacer *car = list[i].car;
@@ -891,12 +891,12 @@ void __stdcall RenderWorldRaceCars(CB3World *mgr, int player, int view)
             ls->SampleLight(DrawnCar(car).streamSection, &DrawnCar(car).m.row[3], (SLight *)DrawnCar(car).light, 20.0f);
         }
     }
-    SetupModelBlur((SModelBlurLights *)g_blurSlotTable);
+    BeginVehicleRendering((SModelBlurLights *)g_blurSlotTable);
     // ONLY-MATCHING: the draw loop counts in `view`, which is no longer needed
     for (view = 0; view < w->m_numRacers; view++)
         if (list[view].car)
             DrawModel((CRacer *)list[view].car);
-    ResetBlurDeviceState();
+    EndVehicleRendering();
 }
 
 // FUNCTION: 0x001ab1a0
@@ -949,7 +949,7 @@ void RetireLateRacers(CB3World *mgr)
     if (g_onlineStage)
         limit = krLongRaceTimeLimit;
     SEntityLayout *w = WorldMembers(mgr);
-    if (!w->m_noFrontEndReturn && w->m_clock.m_time > limit) {
+    if (!w->m_replayPlaying && w->m_clock.m_time > limit) {
         for (int i = 0; i < w->m_numPlayerCars; i++) {
             CRacer *racer = RacerOf(&w->m_playerCars[i]);
             if (racer->progress.finishReason == FINISH_NONE) {

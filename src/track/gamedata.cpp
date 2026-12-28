@@ -47,14 +47,14 @@ void SeriesFinish()
 
 // Restarts the race that was just run (state 7 of the game, game/b3game.h).
 // FUNCTION: 0x0002d300
-void SeriesAbort()
+void SeriesRestart()
 {
     g_game.state = 7;
     g_replayRunning = false;
     ChangeState(&g_menuFlow, kStateLoading, 0);
 }
 
-// The same body once more; the linker folds it into SeriesAbort.
+// The same body once more; the linker folds it into SeriesRestart.
 void CRaceTaskBase::OnChallengeRestart()
 {
     g_game.state = 7;
@@ -264,7 +264,7 @@ void CB3SingleChallenge::OnEndOfChallenge()
 // FUNCTION: 0x0002d7a0
 void CB3SingleChallenge::OnChallengeRestart()
 {
-    SeriesAbort();
+    SeriesRestart();
 }
 
 void CB3SingleChallenge::OnChallengeFinishDriving()

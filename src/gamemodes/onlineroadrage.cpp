@@ -100,7 +100,7 @@ static __forceinline void BarSetFull(CBoostBar &bar, bool full)
 // ONLY-MATCHING: `total` by reference, for the additions in OnTakedown and OnRaceCarFinished.
 static __forceinline void AddPoints(int &total, int points) { total += points; }
 
-#include "fx/fxtypes.h"                 // BreakerKind / g_breakerState
+#include "fx/fxtypes.h"                 // MultiplierKind / g_breakerState
 #include "game/savegame.h"              // g_profile, ApplyProfile
 
 static inline CB3StageLogic *SessionMode()
@@ -119,8 +119,8 @@ bool CB3OnlineRoadRageRaceLogic::Prepare()
     m_numRunnersPlaced = 0;
     CStateMachine &flow = g_playerFlows[0];
     flow.Notify(0xF, 0);
-    m_numCrashes[0] = 0;
-    m_numCrashes[1] = 0;
+    m_crashNode[0] = 0;
+    m_crashNode[1] = 0;
     m_statusArrived = false;
     m_quitRequested = false;
     m_worldPrepared = true;
@@ -264,7 +264,7 @@ void CModeCRun::UpdateCameras()
 }
 
 // FUNCTION: 0x00028e30
-void CModeCStated::OnQuit()
+void CModeCStated::OnIntroFinished()
 {
     LeaveMode();
     m_state = 6;
@@ -278,23 +278,23 @@ bool CB3OnlineRoadRageRaceLogic::OnRaceCarCollision(int kind, CCarEntity *attack
     if (ok) {
         switch (kind) {
         case 1:
-            DamageRaceCar(victim->m_racer, attacker->m_racer, BOOSTDRAIN_5);
+            DamageRaceCar(victim->m_racer, attacker->m_racer, DAMAGE_TOUCHING);
             break;
         case 2:
-            DamageRaceCar(victim->m_racer, attacker->m_racer, BOOSTDRAIN_4);
+            DamageRaceCar(victim->m_racer, attacker->m_racer, DAMAGE_GRINDING);
             break;
         case 3:
-            DamageRaceCar(victim->m_racer, attacker->m_racer, BOOSTDRAIN_2);
+            DamageRaceCar(victim->m_racer, attacker->m_racer, DAMAGE_LIGHT_SLAM);
             break;
         case 4:
-            DamageRaceCar(victim->m_racer, attacker->m_racer, BOOSTDRAIN_3);
+            DamageRaceCar(victim->m_racer, attacker->m_racer, DAMAGE_LIGHT_SHUNT);
             break;
         case 5:
-            DamageRaceCar(victim->m_racer, attacker->m_racer, BOOSTDRAIN_0);
+            DamageRaceCar(victim->m_racer, attacker->m_racer, DAMAGE_SLAM);
             DetachNextPart(victim->m_racer);
             break;
         case 6:
-            DamageRaceCar(victim->m_racer, attacker->m_racer, BOOSTDRAIN_1);
+            DamageRaceCar(victim->m_racer, attacker->m_racer, DAMAGE_SHUNT);
             DetachNextPart(victim->m_racer);
             break;
         }
@@ -341,9 +341,9 @@ void CB3OnlineRoadRageRaceLogic::OnPreCrashReset(CCarEntity *car)
 {
     CRacer *racer = car->m_racer;
     if (racer->progress.takenDown && racer->progress.takenDownBy)
-        DamageRaceCar(racer, racer->progress.takenDownBy, BOOSTDRAIN_7);
+        DamageRaceCar(racer, racer->progress.takenDownBy, DAMAGE_TAKEN_DOWN);
     else
-        DamageRaceCar(racer, 0, BOOSTDRAIN_8);
+        DamageRaceCar(racer, 0, DAMAGE_CRASHED);
     racer = car->m_racer;
     if (racer->progress.kind == 0 && !racer->progress.finished && racer->progress.carHealth == 0.0f)
         OnPlayerCarDeath(racer);
@@ -466,7 +466,7 @@ void CB3OnlineRoadRageRaceLogic::OnTakedown(CRacer *victim, CRacer *attacker)
             victim->progress.carHealth -= 1.0f;
             if (victim->progress.carHealth < 0.0f)
                 victim->progress.carHealth = 0.0f;
-            DamageRaceCar(victim, attacker, BOOSTDRAIN_7);
+            DamageRaceCar(victim, attacker, DAMAGE_TAKEN_DOWN);
             OnPlayerCarDeath(&g_raceState.racerPool[0]);
         }
     }

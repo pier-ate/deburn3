@@ -15,7 +15,7 @@ public:
     void UpdateFrame(int arg);                // 0x249B0 (shared, an empty `ret 4`)
     void Release();                     // 0xCAEF0
 
-    enum { kMaxTracks = 36, kMaxVehicles = 100 };
+    enum { kMaxTracks = 36, kMaxCrashEvents = 100 };
 
     // 0xCAE70: this=EDX, mode=EAX, region=ECX, index on the stack (ret 4).
     bool  Init(int mode, int region, int index);
@@ -34,8 +34,8 @@ public:
     int    m_pad1C;
     CgsID  m_tracks[kMaxTracks];        // +0x020
     int    m_trackText[kMaxTracks];     // +0x140 text ids of the names
-    CgsID  m_vehicles[kMaxVehicles];    // +0x1D0
-    int    m_vehicleText[kMaxVehicles]; // +0x4F0
+    CgsID  m_crashEvents[kMaxCrashEvents];    // +0x1D0
+    int    m_crashEventText[kMaxCrashEvents]; // +0x4F0
     CFeSprite *m_left;                  // +0x680 left arrow (layer + 1)
     CFeSprite *m_right;                 // +0x684 right arrow
     CFeSprite *m_name;                  // +0x688 text

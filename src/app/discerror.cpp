@@ -119,7 +119,7 @@ void ShowDiscError(int drive, int arg)
     for (;;) {
         D3DDevice_Clear(0, NULL, 0xF3, 0, 1.0f, 0);
         g_graphicsManager.m_feClearedFlag = true;
-        g_graphicsManager.RenderWater(0);
+        g_graphicsManager.StartView(0);
         HudBeginBatch();
         Set2DMode(0);
         DrawFontString(g_graphicsManager.m_font, line1, DiscErrorCentreX(line1), 200.0f, kThirty, &colour.x);

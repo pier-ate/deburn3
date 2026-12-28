@@ -112,10 +112,10 @@ int CB3OfflineBurningLapLogic::GetTitleType()
     return 8;
 }
 
-// FUNCTION: 0x00024800 ?OnQuit@CModeSlots@@UAEXXZ
+// FUNCTION: 0x00024800 ?OnIntroFinished@CModeSlots@@UAEXXZ
 // Slot 7 (of all six modes that are not crash), called when the info screen closes: the event begins. The menus go to their state
 // for the game, the cameras start (0x10 with a countdown, else 0x11), and the race clock runs.
-void CModeSlots::OnQuit()
+void CModeSlots::OnIntroFinished()
 {
     ChangeState(&g_menuFlow, kMenuStateGame, 0);
     if (CanRestart()) {
@@ -131,7 +131,7 @@ void CModeSlots::OnQuit()
         m_state = 2;
     }
     g_raceClockHeld = false;
-    if (!g_racePaused && !g_raceClock.m_running) {
+    if (!g_waitsForTrack && !g_raceClock.m_running) {
         g_raceClock.Update();
         g_raceClock.m_running = true;
     }

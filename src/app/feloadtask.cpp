@@ -332,7 +332,7 @@ bool CB3FrontEnd::Prepare()
     ((CStateMachine *)&g_menuFlow)->SetState(*(CgsID *)d->m_firstMenuState, 0);
     CStageBase::Prepare();
     g_frameTimerMode = 1;
-    g_frameSaverOn = false;
+    g_halfRateRequest = false;
     if (!g_rsQueuedTab[0x7F]) {
         g_rsQueuedTab[0x7F] = 1;
         g_rsList[g_rsCount] = 0x7F;

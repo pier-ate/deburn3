@@ -66,9 +66,9 @@ CgsID GetLongestOncomingVehicle(const SProfileRecord *record);
 CgsID GetLongestDriftTrack();
 CgsID GetLongestDriftVehicle(const SProfileRecord *record);
 void __stdcall AddCrashDamage(int delta, SProfileRecord *profile, int a, int b);
-// q18x: the tables' own files are assets/vehiclelist.cpp, milestones.cpp, events.cpp and camera/regions.cpp; copies for this harness
-extern const signed char g_milestoneTrack[10] = { 0, 2, 4, 12, 14, 16, 18, 28, 30, 32 }; // 0x0039DE40
-extern const unsigned g_milestoneNeed[10] = { 2 };
+// q18x: the tables' own files are assets/vehiclelist.cpp, headlines.cpp, events.cpp and camera/regions.cpp; copies for this harness
+extern const signed char g_headlineTracks[10] = { 0, 2, 4, 12, 14, 16, 18, 28, 30, 32 }; // 0x0039DE40
+extern const unsigned g_headlineCrashDamage[10] = { 2 };
 void MarkGoals(SProfileRecord *record, const unsigned *mask);
 CgsID GetFavouriteVehicleID();
 void UpdateUnlockedCars(const SProfileRecord *record);

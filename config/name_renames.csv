@@ -823,11 +823,11 @@ constant,,kState_830,kMenuStateOnlineCreateAccount,,id of CB3OnlineCreateAccount
 constant,,kState_928,kMenuStateOnlineOpenLobby,,id of CB3OnlineOpenLobbyState,sure,3,
 constant,,kState_948,kMenuStateServerDisconnect,,id of CB3ServerDisconnectState,sure,3,
 constant,,kState0F,kCameraStateIntro,,id S_PCINTRO,sure,3,
-constant,,kState11,kCameraStateInGame,,id S_PCINGAME,sure,3,"file has a ""do not rename"" block: src/race/replaycamerastate.cpp"
-constant,,kState14,kCameraStateReplay,,id S_PCREPLAY,sure,3,"file has a ""do not rename"" block: src/race/replaycamerastate.cpp"
-constant,,kState16,kCameraStateEditor,,id S_PCEDITOR,sure,3,"file has a ""do not rename"" block: src/race/replaycamerastate.cpp"
-constant,,kState10,kCameraStateRollingStart,,id S_PCROLLINGS,sure,3,"file has a ""do not rename"" block: src/race/replaycamerastate.cpp"
-constant,,kStateDefault,kCameraStateInactive,,id S_PCINACTIVE,sure,3,"file has a ""do not rename"" block: src/race/replaycamerastate.cpp"
+constant,,kState11,kCameraStateInGame,,id S_PCINGAME,sure,3,"file has a ""do not rename"" block: src/race/introcamerastate.cpp"
+constant,,kState14,kCameraStateReplay,,id S_PCREPLAY,sure,3,"file has a ""do not rename"" block: src/race/introcamerastate.cpp"
+constant,,kState16,kCameraStateEditor,,id S_PCEDITOR,sure,3,"file has a ""do not rename"" block: src/race/introcamerastate.cpp"
+constant,,kState10,kCameraStateRollingStart,,id S_PCROLLINGS,sure,3,"file has a ""do not rename"" block: src/race/introcamerastate.cpp"
+constant,,kStateDefault,kCameraStateInactive,,id S_PCINACTIVE,sure,3,"file has a ""do not rename"" block: src/race/introcamerastate.cpp"
 constant,,kFlowIdNone,kNoStateId,,id FSM_NOSTATE_,sure,3,
 constant,,kFlowIdD,kCameraStateCrashMode,,id S_PCCRASHMOD,sure,3,
 constant,,kFlowIdE,kCameraStateCrash,,id S_PCCRASH,sure,3,

@@ -10,7 +10,7 @@
 static void (*volatile g_fp409)();
 static volatile int g_s409;
 #define g_numLocalRacers IN_OBJECT(g_world, 0x12b7c0, int *)  // 0x0073A1C0
-void *volatile harness_escape_p409[] = { &g_numLocalRacers, g_flowRecords, g_flowCars, &g_trackAudio };
+void *volatile harness_escape_p409[] = { &g_numLocalRacers, g_flowRecords, g_crashedTraffic, &g_trackAudio };
 static __declspec(noinline) void __fastcall FSink409(int a, int b) { g_s409 = a + b; }
 void (__fastcall *volatile g_pinFSink409)(int, int) = &FSink409;
 // 0x164830: rec=EDX, returns the entry pointer in EAX; a leaf (copy of the real body, src/race/crashcamera.cpp views).

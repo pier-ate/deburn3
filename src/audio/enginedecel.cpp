@@ -168,7 +168,7 @@ void CEngineDecel::Start(CRacer *racer, const CEngineDecelCfg *cfg, float level)
         params.m_volume = (cfg->m_volMax - cfg->m_volMin) * level + cfg->m_volMin;
         if (Abs(params.m_volume) <= kNearZero)
             return;
-        params.m_voice = (1.0f - level) * cfg->m_offsetRange;
+        params.m_startSample = (1.0f - level) * cfg->m_offsetRange;
         params.m_sound = m_sound;
         const CVec4 *racerPos = &racer->Position();
         params.m_x = racerPos->x;

@@ -11,9 +11,9 @@ void CGraphicsManager::SetSplitViews()
     g_op();
     g_splitSink = m_trailPS;
 }
-// 0x1AE2F0 CB3World::BeginReplayFrame: this=ESI.
+// 0x1AE2F0 CB3World::RenderTwoPlayer: this=ESI.
 static volatile int g_replaySink;
-void CB3World::BeginReplayFrame()
+void CB3World::RenderTwoPlayer()
 {
     g_op();
     g_replaySink = (int)this;

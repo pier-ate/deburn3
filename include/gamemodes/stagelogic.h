@@ -26,7 +26,7 @@ public:
     virtual void Release() = 0;                         // slot 4: the stage ends
     virtual void Destruct();                            // slot 5
     virtual void StartLoadingTrack();                   // slot 6
-    virtual void OnQuit() = 0;                          // slot 7 (+0x1C): the intro is over: the clock runs and the players' cameras take over
+    virtual void OnIntroFinished() = 0;                          // slot 7 (+0x1C): the intro is over: the clock runs and the players' cameras take over
     virtual bool HasStageFinished();                    // slot 8, 0x2BC90 (most modes: m_finished): the stage may go on to the replay
     virtual bool StartReplay();                         // slot 9, 0x23C10 (base): sets the mode up for the replay; false = there is none
     virtual int  GetHUDType() = 0;                      // slot 10: which set of widgets CB3HUDManager shows (its hudLayout)

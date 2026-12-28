@@ -222,7 +222,7 @@ extern "C" __declspec(dllexport) void HarnessEntry20(CAILaneView *v, unsigned sh
 // 0x16d87d: this=ECX (lane view), node=EAX.
 extern "C" __declspec(dllexport) float HarnessEntry18(CAILaneView *v, unsigned short i)
 {
-    return v->SegLength(i);
+    return v->GetWidth(i);
 }
 
 // 0x1769e0: this=EAX, node=ESI, push &m_targetPoint (0x178100 forwards ESI to 0x1781c0).

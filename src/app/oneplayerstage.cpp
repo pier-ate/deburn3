@@ -134,14 +134,14 @@ void CB3OnePlayerStage::Update()
             owner->Update();
         if (mode->HasStageFinished())
             g_game.state = 12;
-        if (g_hudHidden) {
-            if (!g_screenSaverOn) {
+        if (g_player1Crashing) {
+            if (!g_halfRateOn) {
                 g_frameTimerMode = 0;
-                g_frameSaverOn = true;
+                g_halfRateRequest = true;
             }
-        } else if (g_screenSaverOn) {
+        } else if (g_halfRateOn) {
             g_frameTimerMode = 1;
-            g_frameSaverOn = false;
+            g_halfRateRequest = false;
         }
     }
     g_hudManager.Update(g_timeStep);
@@ -309,9 +309,9 @@ void CB3OnePlayerStage::Render()
         paused = true;
     else
         paused = false;
-    g_graphicsManager.RenderWater(0);
-    if (g_hudHidden || paused) {
-        if (!g_feFade.m_screen && !g_noFrontEndReturn) {
+    g_graphicsManager.StartView(0);
+    if (g_player1Crashing || paused) {
+        if (!g_feFade.m_screen && !g_replayPlaying) {
             HudBeginBatch();
             HudFlush(0);
             if (g_app.pauseLatched)
@@ -322,7 +322,7 @@ void CB3OnePlayerStage::Render()
             g_hudManager.Render();
         }
     } else if (!g_feFade.m_screen) {
-        if (g_noFrontEndReturn) {
+        if (g_replayPlaying) {
             HudBeginBatch();
             HudFlush(0);
             DrawRaceMessages(g_raceState.racerPool);
@@ -361,7 +361,7 @@ void CB3OnePlayerStage::Release()
     g_replayRunning = false;
     g_raceStartTime = now;
     g_raceStartTime2 = now;
-    g_frameSaverOn = false;
+    g_halfRateRequest = false;
     g_memoryManager.m_modeHold = 2;
 }
 

@@ -336,10 +336,10 @@ public:
     int         m_sessionStatus;        // +0x0C what the log-in still needs: 0 nothing, 1 the terms accepted, 2 the mail questions answered (terms.cpp)
     int         m_error;                // +0x10
     bool        m_busy;                 // +0x14
-    bool        m_aborted;              // +0x15
+    bool        m_requestDone;              // +0x15
     bool        m_failed;               // +0x16
     char        m_pad17;
-    int         m_resultCount;          // +0x18
+    int         m_lastError;          // +0x18
     int         m_unpluggedPolls;       // +0x1C polls without a network cable
     bool        m_inGame;            // +0x20
     bool        m_listedInGame;         // +0x21 our name has been among the game's players
@@ -492,7 +492,7 @@ void LobbySessionTransition(void *session, int kind, int flags, void *user);   /
 int  LobbyTrackerGetRowSize(void *op, int which);                          // 0x21BE10 (>0 done, <0 failed, 0 pending)
 }
 // Library sort/filter callbacks over entries with a tagged header (+8): 0x1BBB20, 0x1BC8E0.
-int LobbyEntryIsBuddy(void *ctx, void *list, const int *entry);
+int LobbyRoomHasFlag8(void *ctx, void *list, const int *entry);
 int LobbyCompareEntries(void *ctx, void *list, const char *a, const char *b);
 extern struct LobbyApiRoomT g_lobbyPlayInfo;    // 0x49F550 the record of the game being played (eaonline/lobbyroom.h, 0x4E0 bytes)
 extern int  g_lobbyMsgCount;            // 0x49FA30

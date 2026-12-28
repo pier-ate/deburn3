@@ -246,7 +246,7 @@ int CBreakerState::AwardTotal(int slot)
 // Which pickup changes the score, from the players' flags `a` and `b` (1 heartbreaker, 2 x2, 4 x4): 4 heartbreaker, 6 x4, 5 x2,
 // 9 none. In a co-operative event a multiplier needs both players, the heartbreaker only one.
 // FUNCTION: 0x0017dc40
-int BreakerKind(const CBreakerState *state, unsigned char a, unsigned char b)
+int MultiplierKind(const CBreakerState *state, unsigned char a, unsigned char b)
 {
     if (a & 1)
         return 4;
@@ -375,10 +375,10 @@ int CrashedCarValue(CBreakerState *state, int car)
     return v - (int)r;
 }
 
-// FUNCTION: 0x0017e030 ?CrashBreakersLeft@@
+// FUNCTION: 0x0017e030 ?CrashBreakerVehiclesRemaining@@
 // How many more cars have to crash before the player gets the crash breaker (crashBreakerCars is the event's number).
 // The order of the parameters must stay.
-int __stdcall CrashBreakersLeft(int slot, CBreakerState *state)
+int __stdcall CrashBreakerVehiclesRemaining(int slot, CBreakerState *state)
 {
     CONV_STACK(state);
     if (g_game.IsCrashMode() && !state->m_breakerGiven[slot]) {

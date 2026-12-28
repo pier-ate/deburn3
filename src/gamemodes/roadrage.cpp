@@ -102,7 +102,7 @@ bool CB3OfflineRoadRageLogic::Prepare()
 
 // FUNCTION: 0x00025050 ?Update@CB3OfflineRoadRageLogic@@UAEXXZ
 // Slot 2, once per frame; the two-player mode (vtable 0x3A9B18) uses it too. m_state 1: the track loads and the screen with the
-// event's goals is up (OnQuit closes it). 2: the event: the music of a race, the damage of the cars, the rivals
+// event's goals is up (OnIntroFinished closes it). 2: the event: the music of a race, the damage of the cars, the rivals
 // (UpdatePlayingState) and the pause button, until every player at this console is out; then 3, over. Every state ends with
 // the update of the racers' scores, and on a point-to-point track with taking out the rivals that come near its end.
 void CB3OfflineRoadRageLogic::Update()
@@ -175,7 +175,7 @@ void CB3OfflineRoadRageLogic::Update()
         }
         if (allFinished) {
             m_state = 3;
-            if (!g_noFrontEndReturn) {
+            if (!g_replayPlaying) {
                 g_game.current->owner->OnChallengeFinishDriving();
                 OnRaceFinished(g_raceRequest);
                 ChangeState(&g_menuFlow, 0x94413EA3518C496Cui64, 0);
@@ -183,7 +183,7 @@ void CB3OfflineRoadRageLogic::Update()
         } else {
             UpdateCarDamage();
             UpdatePlayingState();
-            if (g_game.pausedBy == -1 && !g_noFrontEndReturn) {
+            if (g_game.pausedBy == -1 && !g_replayPlaying) {
                 for (char pad = 0; pad < 2; pad++) {
                     if ((&g_raceViewReset)[pad * 0x24]) {
                         if (g_game.input.StartButtonPressed(true, pad))
@@ -208,7 +208,7 @@ void CB3OfflineRoadRageLogic::Update()
                 }
                 m_worldPrepared = false;
                 if (CanRestart()) {
-                    OnQuit();
+                    OnIntroFinished();
                     ArmRacerTimers(krStartCountdown);
                 }
             } else if (CanRestart()) {
@@ -281,7 +281,7 @@ void CB3OfflineRoadRageLogic::UpdatePlayingState()
                                     g_raceState.numActiveRacers--;
                             }
                             racer->progress.carHealth = 1.0f;
-                            ((CRacerSlotObject *) g_slotCars[racer->progress.slot].car)->OnBoostRefilled();
+                            ((CRacerSlotObject *) g_slotCars[racer->progress.slot].car)->StopCrashing();
                             if (racer->progress.active != true) {
                                 racer->progress.active = true;
                                 ((CB3RaceCar *)racer)->OnSetActive(true);
@@ -305,9 +305,9 @@ void CB3OfflineRoadRageLogic::OnPreCrashReset(CCarEntity *car)
 {
     CRacer *racer = car->m_racer;
     if (racer->progress.takenDown && racer->progress.takenDownBy)
-        DamageRaceCar(racer, racer->progress.takenDownBy, BOOSTDRAIN_7);
+        DamageRaceCar(racer, racer->progress.takenDownBy, DAMAGE_TAKEN_DOWN);
     else
-        DamageRaceCar(racer, 0, BOOSTDRAIN_8);
+        DamageRaceCar(racer, 0, DAMAGE_CRASHED);
     if (racer->progress.livesLeft && racer->progress.carHealth == 0.0f && racer->progress.kind == 0)
         OnCarWrecked(racer, 0);
     if (car->m_racer->progress.crashRecorder)
@@ -345,23 +345,23 @@ bool CB3OfflineRoadRageLogic::OnRaceCarCollision(int kind, CCarEntity *attacker,
     if (ok) {
         switch (kind) {
         case 1:
-            DamageRaceCar(victim->m_racer, attacker->m_racer, BOOSTDRAIN_5);
+            DamageRaceCar(victim->m_racer, attacker->m_racer, DAMAGE_TOUCHING);
             break;
         case 2:
-            DamageRaceCar(victim->m_racer, attacker->m_racer, BOOSTDRAIN_4);
+            DamageRaceCar(victim->m_racer, attacker->m_racer, DAMAGE_GRINDING);
             break;
         case 3:
-            DamageRaceCar(victim->m_racer, attacker->m_racer, BOOSTDRAIN_2);
+            DamageRaceCar(victim->m_racer, attacker->m_racer, DAMAGE_LIGHT_SLAM);
             break;
         case 4:
-            DamageRaceCar(victim->m_racer, attacker->m_racer, BOOSTDRAIN_3);
+            DamageRaceCar(victim->m_racer, attacker->m_racer, DAMAGE_LIGHT_SHUNT);
             break;
         case 5:
-            DamageRaceCar(victim->m_racer, attacker->m_racer, BOOSTDRAIN_0);
+            DamageRaceCar(victim->m_racer, attacker->m_racer, DAMAGE_SLAM);
             DetachNextPart(victim->m_racer);
             break;
         case 6:
-            DamageRaceCar(victim->m_racer, attacker->m_racer, BOOSTDRAIN_1);
+            DamageRaceCar(victim->m_racer, attacker->m_racer, DAMAGE_SHUNT);
             DetachNextPart(victim->m_racer);
             break;
         }

@@ -26,7 +26,7 @@ const CgsID g_crashEventIds[kNumCrashEventIds] = { 0x1111, 0x2222 };
 extern const CgsID g_trackVariants[kNumTrackVariants];
 const CgsID g_trackVariants[kNumTrackVariants] = { 0x3333, 0x4444 };
 void *volatile g_escapeBE84c[] = { (void *)g_crashEventIds};
-extern const int g_optionTextIds[36]; const int g_optionTextIds[36] = { 0x524, 0x525 };
+extern const int g_trackTextIds[36]; const int g_trackTextIds[36] = { 0x524, 0x525 };
 void *volatile g_escapeBE84b[] = { &g_game.trackList};
 // 0x158640 FindTrackIndex: cdecl, id on the stack.
 int FindTrackIndex(CgsID id) { g_onlSink[12] = (int)id; g_onlClob(); return g_onlSink[13]; }

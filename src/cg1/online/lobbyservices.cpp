@@ -82,10 +82,10 @@ int CLobbyClient::UnlockGame()
     TagFieldSetString(record, LOBBY_RECORD_SIZE, "NAME", m_game->m_name);
     TagFieldSetNumber(g_lobbyRecord, LOBBY_RECORD_SIZE, "SYSFLAGS", m_game->m_sysFlags & ~LOBBYGAME_SYSFLAG_LOCKED);
     LobbyApiRequest(m_lobby, LOBBYCMD_GAMESET, g_lobbyRecord, LobbyCallback, this);
-    m_aborted = false;
+    m_requestDone = false;
     m_failed = false;
     m_resultReady = false;
-    m_resultCount = 0;
+    m_lastError = 0;
     m_busy = true;
     return GetLobbyStatus();
 }
@@ -98,10 +98,10 @@ int CLobbyClient::LockGame()
     TagFieldSetString(record, LOBBY_RECORD_SIZE, "NAME", m_game->m_name);
     TagFieldSetNumber(g_lobbyRecord, LOBBY_RECORD_SIZE, "SYSFLAGS", m_game->m_sysFlags | LOBBYGAME_SYSFLAG_LOCKED);
     LobbyApiRequest(m_lobby, LOBBYCMD_GAMESET, g_lobbyRecord, LobbyCallback, this);
-    m_aborted = false;
+    m_requestDone = false;
     m_failed = false;
     m_resultReady = false;
-    m_resultCount = 0;
+    m_lastError = 0;
     m_busy = true;
     return GetLobbyStatus();
 }

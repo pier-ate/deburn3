@@ -10,7 +10,7 @@
 void FeProfileNameEntered(CB3MyBurnoutProfileCreateNewPage *screen);
 
 // 0x7DFA0 (screen=EAX; called with g_screenMgr.m_myBurnoutProfileCreateNew from 0x68620): the keyboard was cancelled.
-void FeProfileNameConfirm(CB3MyBurnoutProfileCreateNewPage *screen);
+void FeProfileNameCancel(CB3MyBurnoutProfileCreateNewPage *screen);
 
 // 0x7DBD0 (event=EAX, screen=ECX; called with g_screenMgr.m_myBurnoutProfileCreateNew from 0x68620): hands
 // an event of the save system to the NEW PROFILE screen.

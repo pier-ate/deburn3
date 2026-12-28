@@ -285,7 +285,7 @@ void CRaceStats::Record(const CRaceEvent *event, bool flag)
             break;
         }
     }
-    if (event->progress.lastHit.m_byRacer && !flag)
+    if (event->progress.lastHit.m_hitWall && !flag)
         counts[5]++;
     const CScoreCombo &combo = g_raceState.racerPool[0].progress.combo;
     if (combo.m_psycheOut)
@@ -362,8 +362,8 @@ bool __stdcall IsNewRace(int best, SProfileRecord *profile, int event);
 bool __stdcall IsNewCrashEvent(SProfileRecord *profile, int entry, int x);
 bool __stdcall RegionHasNewEvent(bool flag, SProfileRecord *record, int region);   // flag=EAX, record=EBX
 
-extern const signed char g_milestoneTrack[10];  // 0x0039DE40 track index of each milestone
-extern const unsigned g_milestoneNeed[10];      // 0x0039DE4C total needed
+extern const signed char g_headlineTracks[10];  // 0x0039DE40 track index of each milestone
+extern const unsigned g_headlineCrashDamage[10];      // 0x0039DE4C total needed
 
 // FUNCTION: 0x0001b760
 // Adds the damage of a crash (probably in dollars) to the profile's total and marks the headline that this much damage earns on
@@ -382,9 +382,9 @@ void __stdcall AddCrashDamage(int delta, SProfileRecord *profile, int a, int b)
     id.d.hi = b;
     int track = FindTrackIndex(id.q);
     for (int i = 0; i < 10; i++) {
-        int t = g_milestoneTrack[i];
+        int t = g_headlineTracks[i];
         if (track == t || track == t + 1) {
-            if ((unsigned)delta >= g_milestoneNeed[i]) {
+            if ((unsigned)delta >= g_headlineCrashDamage[i]) {
                 profile->headlineDone[i] = true;
                 return;
             }
@@ -1229,14 +1229,6 @@ void UpdateCupFlags()
     }
 }
 
-static inline int FindVehicleSlot(CgsID id)     // inlined copy of the g_crashEventIds search
-{
-    for (int i = 0; i < kNumCrashEventIds; i++) {
-        if (g_crashEventIds[i] == id)
-            return i;
-    }
-    return -1;
-}
 // FUNCTION: 0x0001cf50
 // The three films a profile may watch: two for one race and one crash event done, the third for gold everywhere.
 __declspec(noinline) void EvaluateMovieUnlocking(SProfileRecord *r)
@@ -1256,7 +1248,7 @@ __declspec(noinline) void EvaluateMovieUnlocking(SProfileRecord *r)
         }
     }
     g_calculatedData.m_videoOpen[0] = r->raceMedal[FindEvent(0x11E910E5664BF854ui64)] > 0;
-    g_calculatedData.m_videoOpen[1] = r->crashMedal[FindVehicleSlot(0x1A0F3A891F1A3A94ui64)] > 0;
+    g_calculatedData.m_videoOpen[1] = r->crashMedal[CrashEventIndexOf(0x1A0F3A891F1A3A94ui64)] > 0;
     if (allVehicles && allEvents)
         g_calculatedData.m_videoOpen[2] = true;
     else

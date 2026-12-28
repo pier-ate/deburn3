@@ -95,9 +95,9 @@ struct SEntityLayout
     CB3AICar         m_aiCars[5];       // +0x130790
     SEntNetworkRacer m_networkCars[5];  // +0x13BDC0
     bool             m_clockHeld;       // +0x144330 (g_raceClockHeld)
-    bool             m_waitsForTrack;   // +0x144331 the blocks of the track around a player are not loaded yet (g_racePaused)
+    bool             m_waitsForTrack;   // +0x144331 the blocks of the track around a player are not loaded yet (g_waitsForTrack)
     bool             m_replayRunning;        // +0x144332 (g_replayRunning)
-    bool             m_noFrontEndReturn;    // +0x144333 a race that does not go back to the front end
+    bool             m_replayPlaying;    // +0x144333 a race that does not go back to the front end
     int              m_unread[5];       // +0x144334 -1, and 0 once the world is loaded; nothing reads them
     char             pad144348[8];
     CVec4            m_trackCentre;     // +0x144350 of the road's points,

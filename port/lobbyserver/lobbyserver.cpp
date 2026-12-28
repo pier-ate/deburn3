@@ -240,7 +240,7 @@ struct Room
 {
     int id = 0;
     std::string name;
-    unsigned flags = 0x8;               // F bit 3 ('C'): the room list's filter keeps only these (LobbyEntryIsBuddy)
+    unsigned flags = 0x8;               // F bit 3 ('C'): the room list's filter keeps only these (LobbyRoomHasFlag8)
     std::set<int> users;                // user idents
 };
 

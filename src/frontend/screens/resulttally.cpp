@@ -122,7 +122,7 @@ bool __stdcall PrepareCrashAftermathPage(void *screen)
     if (g_session && (mode = g_session->mode) != 0)
         turnBased = mode->IsTurnBased();
     if (turnBased)
-        textOffset = g_turnBasedChallenge.m_race;
+        textOffset = g_turnBasedChallenge.m_player;
     else
         textOffset = 0;
     if (rows->splitScreen) {
@@ -315,7 +315,7 @@ void CB3CrashAftermathPage::QueueRows()
         Arg(this)[queue->count] = 0;
         Value(this)[queue->count] = 0;
         queue->count++;
-        QueueCrashBreakerRows();
+        QueueCashBonusRows();
         Kind(this)[queue->count] = 1;
         Arg(this)[queue->count] = 0;
         Value(this)[queue->count] = 0;
@@ -325,7 +325,7 @@ void CB3CrashAftermathPage::QueueRows()
         Value(this)[queue->count] = 0;
         queue->count++;
     }
-    bool anyTakedowns = false;
+    bool anyMultipliers = false;
     bool anyFlag8 = false;
     CRacer *racer = g_raceState.racerPool;
     for (int i = 0; i < numPlayers; i++) {
@@ -338,12 +338,12 @@ void CB3CrashAftermathPage::QueueRows()
         if (flags & 2)
             numSet++;
         if (numSet > 0)
-            anyTakedowns = true;
+            anyMultipliers = true;
         if (flags & 8)
             anyFlag8 = true;
         racer++;
     }
-    if (anyTakedowns) {
+    if (anyMultipliers) {
         Kind(this)[queue->count] = 7;
         Arg(this)[queue->count] = 0;
         Value(this)[queue->count] = 0;
@@ -378,11 +378,11 @@ void CB3CrashAftermathPage::QueueRows()
     queue->count++;
 }
 
-// FUNCTION: 0x000732e0 ?QueueCrashBreakerRows@CB3CrashAftermathPage@@QAEXXZ
+// FUNCTION: 0x000732e0 ?QueueCashBonusRows@CB3CrashAftermathPage@@QAEXXZ
 // Queues the rows of the cash bonuses: one with the icon per bonus of the player who has most of them (kind 3), then as
 // many that count its points (kind 4, or 5 in split screen). Their arguments are each player's kinds of bonus (player 0 in
 // the arg column, player 1 in the value column).
-void CB3CrashAftermathPage::QueueCrashBreakerRows()
+void CB3CrashAftermathPage::QueueCashBonusRows()
 {
     CRowQueue *queue = Q(this);
     int numPlayers = (queue->splitScreen != 0) + 1;

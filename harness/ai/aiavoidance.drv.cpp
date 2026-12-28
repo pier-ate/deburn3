@@ -45,7 +45,7 @@ extern inline __declspec(noinline) float CVehicle::GetSpeed() const { return m_s
 typedef void (__fastcall CB3AIAvoidanceMap::*PFN_GetChannelRisk)(int, float *, float *, float *);
 PIN_METHOD(CB3AIAvoidanceMap, GetChannelRisk, PFN_GetChannelRisk);
 
-// c1x: the road callees (RoadStepFind 0x175190, StepSeg 0x175250, AILaneLength 0x1742F0, AILanePoint 0x175390, AILaneRight 0x174880,
+// c1x: the road callees (RoadStepFind 0x175190, StepSeg 0x175250, AILaneTotalWidth 0x1742F0, AILanePoint 0x175390, AILaneRight 0x174880,
 // OutsideFlags 0x174050, Point 0x174740, ..) are the real src/ai/aiplanner.cpp now: aiavoidance.sweep.cpp.
 
 // 0x16A9F0: ECX is the only register convprobe saw read.

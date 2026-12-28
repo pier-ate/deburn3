@@ -59,7 +59,7 @@ void HudResetSigns();                   // 0x0004DA90 (hudsigns.cpp)
 
 void __stdcall UpdateRaceTimeView(CTimeWidget *w);      // 0x521F0 (below)
 
-extern int g_strikePipLayers[];         // 0x004608F0 (the HUD's icon textures, filled at run time)
+extern int g_hudIconTextures[];         // 0x004608F0 (the HUD's icon textures, filled at run time)
 void __stdcall ShowRaceTime(CTimeWidget *w, float time);
 
 // FUNCTION: 0x00051c70 ?Init@CTimeWidget@@QAE_NHHH_N0@Z
@@ -99,7 +99,7 @@ bool CTimeWidget::Init(int player, int anchor, int flags, bool hasBar, bool b)
     }
     int i = 0;
     do {
-        m_icons[i] = g_strikePipLayers[kTimeIcons[i]];
+        m_icons[i] = g_hudIconTextures[kTimeIcons[i]];
     } while (++i < 3);
 
     CHudSprite *bar2 = m_timeBar;
@@ -239,7 +239,7 @@ void __stdcall UpdateRaceTimeView(CTimeWidget *w)
         time = MinF(lap, best);
         showText = true;
     }
-    FormatRaceTime(time, w->m_lowerText);
+    FormatRaceTime(time, w->m_upperText);
     float x = w->m_targetBar->size.x + w->m_targetBar->pos.x - krTimeTextInset;
     float y;
     {
@@ -250,7 +250,7 @@ void __stdcall UpdateRaceTimeView(CTimeWidget *w)
             pos.x = x;
             y = krHudTextTop - krBottomMargin;
             pos.y = y;
-            w->m_targetText->SetText(&pos, &pivot, &g_hudManager.colourLo, &colour, 30.0f, krTimeTextScale, w->m_lowerText, 0x61, FLT_MAX);
+            w->m_targetText->SetText(&pos, &pivot, &g_hudManager.colourLo, &colour, 30.0f, krTimeTextScale, w->m_upperText, 0x61, FLT_MAX);
         }
     }
     if (showText) {

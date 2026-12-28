@@ -302,7 +302,7 @@ void ScoreTailgateAward(CScoreCombo *combo, void *tracker)
 
 // FUNCTION: 0x001994d0
 // Credits `combo`'s racer with a takedown of `victim`: picks the message (standard 0x93, into traffic 0x94..0x9C by its type,
-// into a wall 0x9D (m_byRacer, in spite of the name), a signature zone/car from the tables, flagA = Psyche Out 0xA9, or flagB = aftertouch), posts it with the
+// into a wall 0x9D (m_hitWall), a signature zone/car from the tables, flagA = Psyche Out 0xA9, or flagB = aftertouch), posts it with the
 // points, counts the kind (aftertouch, signature or standard: the TAKEDOWN BREAKDOWN rows),
 // pays the double takedown, the spree and the revenge bonus, and adds the points to the racer's totals. A sixth takedown
 // within the short time takes the next table's first entries: 300 points and the message REVENGE!. Must stay: m_hitter read again for `driver`, and the tables indexed at each use.
@@ -311,10 +311,10 @@ void CAwardTracker::Credit(CScoreCombo *combo, CRacer *victim, unsigned char fla
     float now = combo->m_racer->progress.time;
     bool single = g_raceState.numLocal == 1;
     if (this) {
-        combo->m_byRacer = m_byRacer;
+        combo->m_hitWall = m_hitWall;
         combo->m_hitter = m_hitter;
     } else {
-        combo->m_byRacer = false;
+        combo->m_hitWall = false;
         combo->m_hitter = 0;
     }
     *(unsigned char *)&combo->m_psycheOut = flagA;
@@ -333,7 +333,7 @@ void CAwardTracker::Credit(CScoreCombo *combo, CRacer *victim, unsigned char fla
         // Signature takedowns (1500 points): at certain places of a track, or into certain cars of the traffic. One player only.
         bool special = false;
         if (this) {
-            if (m_byRacer) {
+            if (m_hitWall) {
                 msg = 0x9D;
                 if (single && victim->progress.m4FC == 1) {
                     for (int i = 0; i < 67; i++) {
@@ -573,7 +573,7 @@ void __stdcall ScoreComboStep(CScoreCombo *combo, int kind, CRacer *victim, int 
     CRacer *racer = combo->m_racer;
     float now = racer->progress.time;
     bool reset = false;
-    if (combo->m_lastVictim != victim && (kind == COMBOSTEP_TRADE_PAINT || kind == COMBOSTEP_HEAD_ON))
+    if (combo->m_lastVictim != victim && (kind == COMBOSTEP_TRADE_PAINT || kind == COMBOSTEP_NUDGE))
         reset = true;
     unsigned msg, msg2;
     if (combo->m_kind == 0 || reset) {

@@ -1235,7 +1235,7 @@
 "?OnCrashStart@CB3OfflineSingleCrashLogic@@UAEXPAUCCarEntity@@PBUCRaceResult@@@Z"
 ],
 [
-"?SeriesAbort@@YAXXZ",
+"?SeriesRestart@@YAXXZ",
 "?OnChallengeRestart@CRaceTaskBase@@UAEXXZ"
 ],
 [
@@ -1247,8 +1247,8 @@
 "?FlowStepDEnter@@YAXPAVCB3TwoPlayerModeSelectState@@@Z"
 ],
 [
-"?JoinResult@CLobbyFlowState@@QAEXH@Z",
-"?RejoinResult@CLobbyFlowState@@QAEXH@Z"
+"?PlayerCardResult@CLobbyFlowState@@QAEXH@Z",
+"?PlayerCardResult2@CLobbyFlowState@@QAEXH@Z"
 ],
 [
 "?OnlineMenuReportResult@@YGXHPAVCB3OnlineMenuState@@@Z",

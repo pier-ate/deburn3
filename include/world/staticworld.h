@@ -114,8 +114,8 @@ struct CMeshRenderer
     // 0x0019B1B0 (this on the stack, list=EDI, ret 4). Must stay a member of CMeshRenderer, not
     // of the list, for the call at 0x1AE27C.
     void RenderList(struct CMeshGroupList *list);
-    // 0x001AD120 (this, fov, refl on the stack, list=EDI, ret 0xC): the stream's water groups. `fov` is the water's height.
-    void RenderWater(float fov, struct CMeshGroupList *list, struct CMeshGroupList *refl);
+    // 0x001AD120 (this, height, refl on the stack, list=EDI, ret 0xC): the stream's water groups. `height` is that of the water.
+    void RenderWater(float height, struct CMeshGroupList *list, struct CMeshGroupList *refl);
 };
 
 // A counted array of mesh groups (8 bytes).

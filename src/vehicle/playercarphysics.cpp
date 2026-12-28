@@ -276,9 +276,9 @@ static __forceinline CVec4 AbsOfQ(const CVec4 &a)
 #define g_modeB IN_OBJECT(g_game, 0x2ded0, char (*)[])          // 0x004D5070 (app/racetask.h)
 
 // FUNCTION: 0x0011a7b0
-// One gear up. A CListCursor is the gear part of a CGearbox: the names suggest a list, but nothing else uses it.
+// One gear up. A CGearboxGears is the gear part of a CGearbox: the names suggest a list, but nothing else uses it.
 // Must stay `extern inline`: it changes the code of the callers.
-extern inline void CListCursor::Next()
+extern inline void CGearboxGears::Next()
 {
     if (m_index >= 0 && m_index < m_count) {
         m_index++;
@@ -289,7 +289,7 @@ extern inline void CListCursor::Next()
 
 // FUNCTION: 0x0011a7e0
 // One gear down.
-extern inline void CListCursor::Prev()
+extern inline void CGearboxGears::Prev()
 {
     if (m_index >= 2) {
         m_index--;
@@ -605,7 +605,7 @@ extern float g_rumbleCrashCrashFadeTimeS;               // 0x003C8468
 // large motor of the controller. No jolt while rumble is off or in the menus.
 static __forceinline void JoltSmallInline(CInput *in, char player, float time)
 {
-    if (in->rumbleOff || g_noFrontEndReturn || g_feFade.m_screen)
+    if (in->rumbleOff || g_replayPlaying || g_feFade.m_screen)
         return;
     if (in->CanRumble(player, 1) && time > in->smallTime[player])
         in->smallTime[player] = time;
@@ -613,7 +613,7 @@ static __forceinline void JoltSmallInline(CInput *in, char player, float time)
 // Must stay: the time stored before the amount, and the fade global read in here.
 static __forceinline void JoltLargeInline(CInput *in, char player, float amount, float time)
 {
-    if (in->rumbleOff || g_noFrontEndReturn || g_feFade.m_screen)
+    if (in->rumbleOff || g_replayPlaying || g_feFade.m_screen)
         return;
     if (in->CanRumble(player, 1) && amount > in->largeAmount[player]) {
         in->largeTime[player] = time;
@@ -1394,7 +1394,7 @@ extern CVec4F g_dentScaleA;           // 0x0040AF40 (also declared in src/physic
 extern CVec4F g_dentScaleB;           // 0x0040AF50
 // ImpactVehicleDeform 0x12FA40 (src/physics/partdamage.cpp) as the game expands it in SuspensionStep: the same statements.
 // Damages the car by one hit; no debris is made here.
-static __forceinline void SpawnDebrisPieceInl(SCarDamage *damage, int c, CPartDyn *D, CVehicle *car, SCarDefinition *def, unsigned __int64 id,
+static __forceinline void ImpactVehicleDeformInl(SCarDamage *damage, int c, CPartDyn *D, CVehicle *car, SCarDefinition *def, unsigned __int64 id,
                                               int two, int one, const CVec4 *at, const CVec4 *dir, float dist, bool one2)
 {
     D->m_pose = damage;
@@ -1611,7 +1611,7 @@ __forceinline void CVehicle::SuspensionStep(float dt)
                     // A hard landing on a front wheel damages the local player's crashed car.
                     if (m_crashed && m_driverKind == 1 && w < 2 && j > 2000.0f) {
                         CgsID id = m_racer->progress.CarId();
-                        SpawnDebrisPieceInl(m_damage, 0, (CPartDyn *)&m_damage->fx, this, m_def, id, 2, 2, &pos, &nrm, j * 0.5f, false);
+                        ImpactVehicleDeformInl(m_damage, 0, (CPartDyn *)&m_damage->fx, this, m_def, id, 2, 2, &pos, &nrm, j * 0.5f, false);
                     }
                 }
             }
@@ -2103,14 +2103,14 @@ haveLock:
         if (c->m_gearbox.m_manual != 0) {
             if (c->m_buttons & 1) {
                 if (c->m_gearbox.m_shiftUpHeld == 0) {
-                    ((CListCursor *)&c->m_gearbox)->Next();
+                    ((CGearboxGears *)&c->m_gearbox)->Next();
                     c->m_gearbox.m_shiftUpHeld = 1;
                 }
             } else
                 c->m_gearbox.m_shiftUpHeld = 0;
             if (c->m_buttons & 2) {
                 if (c->m_gearbox.m_shiftDownHeld == 0) {
-                    ((CListCursor *)&c->m_gearbox)->Prev();
+                    ((CGearboxGears *)&c->m_gearbox)->Prev();
                     c->m_gearbox.m_shiftDownHeld = 1;
                 }
             } else
@@ -2895,7 +2895,7 @@ tail:
 #undef MvpDot3
 
 #define g_teamCrashLogic IN_OBJECT(g_game, 0x2db54, CB3StageLogic *)            // 0x004D4CF4
-#define g_crashRules2P IN_OBJECT(g_game, 0x2dc04, CB3StageLogic *)          // 0x004D4DA4
+#define g_crashParty2PLogic IN_OBJECT(g_game, 0x2dc04, CB3StageLogic *)          // 0x004D4DA4
 
 // StartCrashOfRaceCar 0x10DCA0's body (crashprops.cpp), which the game expands in StepPhysics: starts the car's crash, caused by
 // racer `slot`, or by its own racer in the modes in which several players crash together.
@@ -2905,7 +2905,7 @@ static __forceinline void StartCrashInline(void *table, CSlotCar *car, int slot,
     if (!mode->IsCrashBattle()) {
         if (g_session) {
             void *m = g_session->mode;
-            if (m == (void *)&g_teamCrashLogic || m == (void *)&g_crashRules2P || m == (void *)g_modeA)
+            if (m == (void *)&g_teamCrashLogic || m == (void *)&g_crashParty2PLogic || m == (void *)g_modeA)
                 goto usePlayerSlot;
         }
         car->StartRaceCarCrashing(table, contactPair, slot, crashInfo);

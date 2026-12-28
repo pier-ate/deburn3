@@ -95,7 +95,7 @@ extern float g_camMountSpeedMax;  extern float g_camMountPull;  extern float g_c
 // esc416: render/normaliselook_real.h here took 0x15F5E0 1021 -> 1012 but 0x162440 83 -> 143: kept opaque.
 static void *volatile g_normEscape;
 void __stdcall NormaliseLook(CMatrix *m) { CONV_STACK(m); ALIGN_NEED(); g_normEscape = m; g_fp(); }
-void *volatile harness_escape_mount[] = { &g_camRight, &g_camMountFov, g_flowCars, &g_numFlowCars, &g_trafficSystem, g_trafficDrivers };
+void *volatile harness_escape_mount[] = { &g_camRight, &g_camMountFov, g_crashedTraffic, &g_numCrashedTraffic, &g_trafficSystem, g_trafficDrivers };
 CB3BehaviourRaceCarFollow g_mountCam;
 CB3BehaviourRotate g_chase;
 
