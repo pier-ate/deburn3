@@ -1,4 +1,4 @@
-// EA online SDK: LobbyTracker, tables of statistics that the lobby server sends.
+// EA online SDK: LobbyTracker, a table of statistics that the lobby server sends: one row per statistic, one column per player.
 // C code, compiled without /GL (see tagfield.cpp).
 #include <string.h>
 #include <stdlib.h>   // atoi 0x243A41 (CRT); strncpy 0x243880 comes from string.h
@@ -13,6 +13,8 @@ void *DirtyMemAlloc(int iSize);                             // 0x1B9070
 // LobbyApi* come from eaonline/lobbyapi.h; LobbyTrackerT::pApi is untyped
 void LobbyTrackerOnColumn(void *pApi, LobbyTrackerMsgT *pMsg, LobbyTrackerT *pView);     // 0x21BA90 (reply to the column request)
 
+// gives each column its cells. A mistake of the original, it seems: they start 32 bytes apart, the size of one cell, but a
+// column has one for each row
 // FUNCTION: 0x0021B830 _LobbyTrackerSetCells
 void LobbyTrackerSetCells(LobbyTrackerT *pView, char *pBase)
 {
@@ -28,7 +30,8 @@ void LobbyTrackerSetCells(LobbyTrackerT *pView, char *pBase)
 }
 
 // FUNCTION: 0x0021B860 _LobbyTrackerOnView
-// the server's reply to a request for a view. The switch must have its fifth value, with a body of its own (which value
+// the server's reply to a request for a view: the rows' names, descriptions and so on, no numbers yet. The memory is enough
+// for the rows and one column of cells. The switch must have its fifth value, with a body of its own (which value
 // the original had there is not known)
 void LobbyTrackerOnView(void *pApi, LobbyTrackerMsgT *pMsg, LobbyTrackerT *pView)
 {
@@ -171,7 +174,7 @@ void LobbyTrackerOnColumn(void *pApi, LobbyTrackerMsgT *pMsg, LobbyTrackerT *pVi
 }
 
 // FUNCTION: 0x0021BBA0 _LobbyTrackerCreate
-// uCols = the number of columns (the callers 0x1B9625 / 0x1BA58F pass 10)
+// uCols = the number of players it can hold (the callers 0x1B9625 / 0x1BA58F pass 10)
 LobbyTrackerT *LobbyTrackerCreate(void *pApi, unsigned int uCols)
 {
     LobbyTrackerT *pView;
@@ -199,6 +202,7 @@ LobbyTrackerT *LobbyTrackerCreate(void *pApi, unsigned int uCols)
     return 0;
 }
 
+// forgets a running request: its reply will be ignored
 // FUNCTION: 0x0021BC20 _LobbyTrackerReset
 void LobbyTrackerReset(LobbyTrackerT *pView)
 {
@@ -213,7 +217,8 @@ void LobbyTrackerFree(LobbyTrackerT *pView)
 }
 
 // FUNCTION: 0x0021BC50 _LobbyTrackerSetView
-// asks the server for the table pName ('sviw'), unless it is the one already here
+// asks the server for the rows of the table pName ('sviw'), unless they are here already or any such request is running.
+// -6 = the numbers of a player are being fetched
 int LobbyTrackerSetView(LobbyTrackerT *pView, const char *pName)
 {
     char aRecord[0x20];
@@ -246,7 +251,7 @@ int LobbyTrackerSetView(LobbyTrackerT *pView, const char *pName)
 }
 
 // FUNCTION: 0x0021BD40 _LobbyTrackerSetColumn
-// asks for the numbers of the player pName ("" = the signed-in one) for column uCol ('sdta')
+// asks for the numbers of the player pName ("" = the signed-in one) for column uCol ('sdta'). Errors: see iRowSize
 int LobbyTrackerSetColumn(LobbyTrackerT *pView, unsigned int uCol, const char *pName)
 {
     char aRecord[0x40];
@@ -278,6 +283,7 @@ int LobbyTrackerSetColumn(LobbyTrackerT *pView, unsigned int uCol, const char *p
     return 0;
 }
 
+// no size: 1 = the column's numbers are here, 0 = not yet, < 0 = the error of the last request (iRowSize)
 // FUNCTION: 0x0021BE10 _LobbyTrackerGetRowSize
 int LobbyTrackerGetRowSize(LobbyTrackerT *pView, unsigned int uCol)
 {
@@ -292,6 +298,7 @@ int LobbyTrackerGetRowSize(LobbyTrackerT *pView, unsigned int uCol)
     return pView->iRowSize;
 }
 
+// the text of a cell, also copied to pDst if given; 0 = not there
 // FUNCTION: 0x0021BE40 _LobbyTrackerGetCell
 char *LobbyTrackerGetCell(LobbyTrackerT *pView, unsigned int uCol, unsigned int uRow, void *pDst, int iSize)
 {
@@ -319,6 +326,7 @@ char *LobbyTrackerGetCell(LobbyTrackerT *pView, unsigned int uCol, unsigned int 
     return pCell;
 }
 
+// the number of rows; without a loaded view the error of the last request, 0 = none
 // FUNCTION: 0x0021BEA0 _LobbyTrackerGetRows
 int LobbyTrackerGetRows(LobbyTrackerT *pView)
 {

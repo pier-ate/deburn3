@@ -406,7 +406,7 @@ typedef struct ClearVertex {
     RwReal x, y, z, w;
 } ClearVertex;
 
-/* far behind everything: the depth is the far plane's */
+/* the corners' w, probably without effect here; the depth of the rectangle is z = 1, the far plane */
 #define CLEARDEPTH 1000000.0f
 
 /* A part of a camera texture: D3D's clear takes no part of a swizzled texture, so a rectangle is drawn. */
@@ -730,7 +730,7 @@ static RwBool _rwXbDeviceSystem(RwInt32 nOption, void *pOut, void *pInOut, RwInt
         *(RwInt32 *)pOut = 4096;
         return TRUE;
 
-    /* past the known requests: the size of something the driver keeps, 8; nothing in the game asks */
+    /* past the known requests; what the 8 means is not known */
     case rwDEVICESYSTEMGETMETRICBLOCK + 1:
         *(RwInt16 *)pOut = 8;
         break;

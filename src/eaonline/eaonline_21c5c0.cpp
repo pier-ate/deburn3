@@ -1,5 +1,6 @@
-// EA online SDK: the network lock and the idle-callback thread. A recursive lock (owner thread id, count, spin flag, kernel
-// critical section; .bss 0x41CE70 is the default one), a table of (callback, argument) pairs run by a polling thread under a second lock (.bss 0x41CF98).
+// EA online SDK: the network lock and the idle-callback thread. A recursive lock (owner thread id, count, busy flag, kernel
+// critical section; .bss 0x41CE70 is the default one), and a table of (callback, argument) pairs run by a polling thread
+// under a second lock (.bss 0x41CF98).
 // C code, compiled without /GL (see tagfield.cpp).
 #include "eaonline/eaonline_21c5c0.h"
 
@@ -29,7 +30,7 @@ static struct EaCallbackT
 static EaLockT g_EaPollLock = { 0 };        // 0x41CF98 held while the callbacks run
 static int g_iEaCallbacks = 0;              // 0x41CFC0
 static void *g_hEaThread = 0;               // 0x41CFC4
-extern int g_iEaThreadRun;                  // 0x3C5E24 (.data: -1 / 0 / 1)
+extern int g_iEaThreadRun;                  // 0x3C5E24: -1 the thread hasn't run yet, 1 it runs, 0 it has ended
 int g_iEaThreadRun = -1;
 
 #define EA_LOCK(p) ((p) ? (p) : &g_EaLock)
@@ -46,6 +47,7 @@ int g_iEaThreadRun = -1;
     (l)->iBusy = 0;                        \
     RtlLeaveCriticalSection(&(l)->cs)
 
+// takes the lock (0 = the default one) and waits for it when another thread has it; the same thread may take it again
 // FUNCTION: 0x0021C5C0 _EaLock
 void EaLock(EaLockT *pLock)
 {
@@ -99,6 +101,7 @@ void EaCallbackAdd(void (*pFn)(void *pArg), void *pArg)
     }
 }
 
+// empties the pair's slot; the next EaNetPoll closes the gap
 // FUNCTION: 0x0021C6B0 _EaCallbackRemove
 void EaCallbackRemove(void (*pFn)(void *pArg), void *pArg)
 {
@@ -117,6 +120,7 @@ void EaCallbackRemove(void (*pFn)(void *pArg), void *pArg)
     }
 }
 
+// returns when no other thread is inside EaNetPoll
 // FUNCTION: 0x0021C710 _EaNetSync
 void EaNetSync(void)
 {
@@ -124,6 +128,7 @@ void EaNetSync(void)
     EA_RELEASE(&g_EaPollLock);
 }
 
+// calls every callback; does nothing while another thread does so
 // FUNCTION: 0x0021C750 _EaNetPoll
 void EaNetPoll(void)
 {

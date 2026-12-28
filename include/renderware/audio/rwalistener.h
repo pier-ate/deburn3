@@ -18,7 +18,7 @@ typedef struct RwaListener {
     RwV3d     velocity;                 /* +0x3C, R ListenerToView */
     RwV3d     up;                       /* +0x48 */
     RwV3d     at;                       /* +0x54 */
-    RwV3d     right;                    /* +0x60, up x at */
+    RwV3d     right;                    /* +0x60, up x at; what lies there is heard on the left */
     RwUInt32  dirty;                    /* +0x6C, rwaLISTENERDIRTY*; never read in the listener's own file */
 } RwaListener;                          /* 0x70 */
 
@@ -55,8 +55,9 @@ typedef struct RwaSoundPlace {
 typedef struct RwaSoundHeard {
     RwReal rolloff;                     /* +0x00, volume 0..1 (rwaHEARROLLOFF) */
     RwReal doppler;                     /* +0x04, factor for the frequency (rwaHEARDOPPLER) */
-    RwReal angle;                       /* +0x08, 0 in front, to the right, up to two pi (this and the rest: rwaHEARDIRECTION) */
-    RwReal right;                       /* +0x0C, 0 on the right, 1 on the left; with two and three speakers changed after that */
+    RwReal angle;                       /* +0x08, 0 in front, growing towards the listener's `right` vector up to two pi: pi / 2 is
+                                           the left speakers' side (VoicePan, 0x20B8F0). This and the rest: rwaHEARDIRECTION */
+    RwReal right;                       /* +0x0C, 0 along the listener's `right` vector, 1 opposite; changed for mono and headphones */
     RwReal front;                       /* +0x10, 0 in front, 1 behind */
 } RwaSoundHeard;                        /* 0x14 */
 
@@ -86,7 +87,8 @@ void             RwaListenerSetCurrent(RwaListener *listener);
 // EXTERN: 0x001F79B0
 void             _rwaListenerFindNearest(RwaPhysListener *physListener, void *data, RwaSoundPlace *place, RwaSoundHeard *heard,
                                          RwUInt32 numSpeakers, RwUInt32 what);
-/* numSpeakers 2 and 3: changes of RwaSoundHeard.right */
+/* numSpeakers is the device's rwaSPEAKERS*, not a number of speakers. 2 (mono): RwaSoundHeard.right is always 0.5; 3 (headphones):
+   (right + 0.5) / 2 */
 // EXTERN: 0x001F7BC0
 void             _rwaPhysListenerHear(RwaPhysListener *listener, RwaSoundPlace *place, RwaSoundHeard *heard, RwUInt32 numSpeakers,
                                       RwUInt32 what);

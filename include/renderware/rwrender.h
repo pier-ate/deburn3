@@ -26,7 +26,7 @@ typedef enum RwRenderState {
     rwRENDERSTATEFOGENABLE = 14,
     rwRENDERSTATEFOGCOLOR = 15,
     rwRENDERSTATEFOGTYPE = 16,
-    rwRENDERSTATEFOGDENSITY = 17,           /* a pointer to the number */
+    rwRENDERSTATEFOGDENSITY = 17,           /* set with a pointer to the number, not with the number */
     rwRENDERSTATECULLMODE = 20,
     rwRENDERSTATESTENCILENABLE = 21,
     rwRENDERSTATESTENCILFAIL = 22,
@@ -148,7 +148,7 @@ typedef enum RwRasterFormat {
     rwRASTERFORMATLUM8 = 0x0400,
     rwRASTERFORMAT8888 = 0x0500,
     rwRASTERFORMAT888 = 0x0600,
-    rwRASTERFORMAT16 = 0x0700,              /* z buffers */
+    rwRASTERFORMAT16 = 0x0700,              /* this and the next two: z buffers */
     rwRASTERFORMAT24 = 0x0800,
     rwRASTERFORMAT32 = 0x0900,
     rwRASTERFORMAT555 = 0x0A00,
@@ -167,7 +167,7 @@ typedef enum RwRasterLockMode {
     rwRASTERLOCKRAW = 8
 } RwRasterLockMode;
 
-/* RwRaster.privateFlags while a raster is locked */
+/* RwRaster.privateFlags: the pixels are gamma corrected; the others say how pixels and palette are locked */
 #define rwRASTERGAMMACORRECTED     0x01
 #define rwRASTERPIXELLOCKEDREAD    0x02
 #define rwRASTERPIXELLOCKEDWRITE   0x04

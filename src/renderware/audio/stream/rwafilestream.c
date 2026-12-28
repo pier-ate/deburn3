@@ -19,7 +19,7 @@
 #define CHUNKHEADER 0x80E
 #define CHUNKDATA   0x80F
 
-#define SIZEOFCHUNKHEADER 20            /* the header's own size word and what follows it, up to the pointers */
+#define SIZEOFCHUNKHEADER 20            /* bytes of RwaStreamHeaderSizes, which have been read already */
 
 #define FILESTREAMFAILEDFILE  5
 #define FILESTREAMFAILEDFOUND 6
@@ -30,7 +30,7 @@
 /* what one more buffer needs in the memory of the first ring: its entry, position and description */
 #define SIZEOFENTRIES (sizeof(RwaFileStreamEntry) + sizeof(RwaBufferPosition) + sizeof(RwaBufferDesc))
 
-/* the other way round than FileStreamAlloc */
+/* gives back what FileStreamAlloc took */
 static __inline void FileStreamFree(RwUInt8 **memory)
 {
     RwaFreeAligned(*memory);
@@ -755,6 +755,9 @@ RwUInt32 RwaFileStreamGetStatus(RwaFileStream *stream)
     return result;
 }
 
+/* A request of the file is done; the rwaFILESTREAMFLAG* of the stream says which. While the stream is being opened each step starts the next: the
+   file is open, find the stream's chunk and its header's, read the sizes, (is it the wanted stream?), read the header, find the data, make the
+   buffers. After that only reads and seeks come here. */
 // FUNCTION: 0x00203910
 void _rwaFileStreamCallBack(void *handle, RwUInt32 size, RwUInt32 status, RwUInt32 event, void *data)
 {

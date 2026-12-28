@@ -306,6 +306,8 @@ void _rwaObjectClose(void)
     objectsOpen = FALSE;
 }
 
+/* Makes an object of a class under a parent (NULL: the root object), which must be of a class that may have such children. params NULL: the
+   class's defaults. The memory comes from alloc, or from the class if there is no alloc or it gives NULL. */
 // FUNCTION: 0x001F6050
 RwaObject *RwaObjectCreate(RwaClass *cls, RwaObject *parent, RwUInt32 flags, void *params, RwaObjectAllocFn alloc, void *data)
 {

@@ -534,7 +534,7 @@ RwBool _rpXbInstanceColors(void *mem, const RwRGBA *source, RwInt32 numVertices,
     return alpha != 0xFF;
 }
 
-/* rwInvSqrt with the comparison the other way round: another instruction sequence */
+/* the same steps as rwInvSqrt (rwmath.h): an approximation, and 0 for a number that is not positive */
 static __inline void invSqrt(RwReal *recip, RwReal in)
 {
     __m128 x = _mm_set_ss(in);

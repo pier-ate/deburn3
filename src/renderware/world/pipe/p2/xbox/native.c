@@ -17,7 +17,7 @@ static const RwInt32 nativePlatform = 5;
 #define NATIVEVERSION       0x36003
 #define NATIVEOLDESTVERSION 0x34000
 
-/* the resource entry of an instanced object: the header with the instances, then the vertices */
+/* the resource entry of an instanced object: the header with the instances and their indices, then the vertices */
 // FUNCTION: 0x001F1250
 static RwStream *_rpNativeWrite(RwStream *stream, RxXboxResEntry *repEntry, RwUInt32 flags)
 {

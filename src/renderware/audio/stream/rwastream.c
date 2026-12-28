@@ -3,8 +3,8 @@
  *
  * Written from the game's code; no source of this file is known. File and function names are guesses.
  *
- * All functions take the semaphore _rwaStreamSemaphore, leave a command for the engine (stream/rwastreameng.c) and return; the engine looks
- * at the end of a frame.
+ * The functions that change something take the semaphore _rwaStreamSemaphore, leave a command for the engine (stream/rwastreameng.c) and
+ * return; the engine looks at the end of a frame. Those that only ask look into the engine themselves, some without the semaphore.
  */
 #include <string.h>
 #include "renderware/audio/rwathread.h"
@@ -70,7 +70,7 @@ static RwaAttribute streamGetTable[] = {
 /* The engine's module: not static, so these stand among the common variables. */
 // GLOBAL: 0x0076411C
 void      *_rwaStreamSemaphore;
-/* set to 0 with the class and never used in the game; what they are is a guess */
+/* these three are made with the class and never used in the game; what they are is a guess */
 // GLOBAL: 0x00764120
 RwUInt32   _rwaStreamThreadCount;
 // GLOBAL: 0x00764128

@@ -288,7 +288,6 @@ RwBool _rwaVoiceClassClose(void)
     return RwaClassDestroy(&voiceClass);
 }
 
-/* makes a new buffer ready: positional or not, whether its mix bins have the reverb, and everything at the beginning */
 static __inline RwBool VoiceHasMixBin(const RwaVoiceData *voice, RwUInt32 mixBin)
 {
     RwUInt32 i;
@@ -301,6 +300,7 @@ static __inline RwBool VoiceHasMixBin(const RwaVoiceData *voice, RwUInt32 mixBin
     return FALSE;
 }
 
+/* makes a new buffer ready: positional or not, whether its mix bins have the reverb, and everything at the beginning */
 // FUNCTION: 0x0020B4B0
 static RwBool VoiceResetBuffer(RwaVoiceData *voice, RwBool positional)
 {
@@ -327,7 +327,7 @@ static RwBool VoiceResetBuffer(RwaVoiceData *voice, RwBool positional)
     return TRUE;
 }
 
-/* for RwaObjectForAll: the submix that takes a mix bin */
+/* for RwaObjectForAll: the submix that takes a mix bin. FALSE for any other object, and RwaObjectForAll stops at the first FALSE */
 // FUNCTION: 0x0020B550
 static RwBool VoiceFindSubmix(RwaObject *object, void *data)
 {
@@ -665,6 +665,8 @@ static __inline void VoiceGetDefaultMixBins(DSMIXBINS *mixBins, RwUInt32 speaker
     }
 }
 
+/* Drops the old wave and takes a new one; NULL only stops the voice. The buffer is made with the first wave, and again when a positional wave
+   follows one that is not, or the other way round. If DirectSound refuses anything, the voice is left without buffer and wave. */
 // FUNCTION: 0x0020BEB0
 void RwaVoiceSetWave(RwaVoice *rwaVoice, RwaWave *wave)
 {
@@ -718,6 +720,7 @@ void RwaVoiceSetWave(RwaVoice *rwaVoice, RwaWave *wave)
                 return;
             }
         }
+        /* the buffer needs the wave's format */
         if (format->numChannels != voice->format.numChannels || format->codec != voice->format.codec ||
             format->bitDepth != voice->format.bitDepth || created) {
             if (!created) {
@@ -765,6 +768,7 @@ void RwaVoiceSetWave(RwaVoice *rwaVoice, RwaWave *wave)
             }
         }
         voice->flags |= rwaVOICEFLAGMIXBINSDIRTY;
+        /* the wave is a region of the device's memory */
         start = (RwUInt8 *)_rwaXboxWaveGetAddress(wave->data) - (RwUInt8 *)voice->device->memory;
         if (FAILED(IDirectSoundBuffer_SetPlayRegion(voice->buffer, start, format->dataSize)) ||
             FAILED(IDirectSoundBuffer_SetLoopRegion(voice->buffer, 0, format->dataSize)) ||
@@ -1201,6 +1205,7 @@ static void *VoiceAttrGetMixLevels(RwaObject *object, RwInt32 index, void *value
     return object;
 }
 
+/* takes the parameters, sets everything to its default, and makes the buffer of a submix; that of a voice with a wave comes with the wave */
 // FUNCTION: 0x0020CA50
 static RwaObject *VoiceConstruct(RwaObject *object, RwaObject *parent, void *params, RwaObjectAllocFn alloc, void *data)
 {
@@ -1220,7 +1225,8 @@ static RwaObject *VoiceConstruct(RwaObject *object, RwaObject *parent, void *par
         RwUInt32 found = 0;
         RwUInt32 i, k;
 
-        /* a list with the four 3D bins is for a positional voice, one with none of them for the other kind */
+        /* A list with the four 3D bins is for a positional voice, one with none of them for the other kind, and one with only some of them is
+           ignored. With rwaVOICEFLAGSOFTWARE3D every list is for a positional voice. */
         for (i = 0; i < _rwaDefaultMixBins[rwaMIXBINS3D].dwMixBinCount; i++) {
             for (k = 0; k < p->mixBins->count; k++) {
                 if (_rwaDefaultMixBins[rwaMIXBINS3D].lpMixBinVolumePairs[i].dwMixBin == p->mixBins->bins[k].mixBin) {
@@ -1245,6 +1251,7 @@ static RwaObject *VoiceConstruct(RwaObject *object, RwaObject *parent, void *par
             voice->ownMixBins.count = p->mixBins->count;
             _rwaMixBinLevelsToVolumes(p->mixBins, voice->ownMixBins.pairs);
         }
+        /* no submix given: the one that takes one of the list's bins */
         if (!voice->outputVoice) {
             SubmixSearch search = {0, NULL};
 
@@ -1419,7 +1426,7 @@ static void VoiceDestruct(RwaObject *object, void *callBack, void *data)
         }                                                                                                                \
     }
 
-/* a volume above -64 dB */
+/* -64 dB: a buffer's volume is never set lower */
 #define voiceMINVOLUME 0.00063095734f
 
 /* by value: a struct assignment in place gives another order of the loads in VoiceEndFrame */
@@ -1456,6 +1463,8 @@ static __inline RwBool VoiceFindMixBin(const RwaVoiceData *voice, RwUInt32 mixBi
     return FALSE;
 }
 
+/* Once a frame: works out what the listener hears of the voice, gives DirectSound everything that has changed, and asks it how far the
+   buffer has played. */
 // FUNCTION: 0x0020D130
 static RwaObject *VoiceEndFrame(RwaObject *object)
 {
@@ -1463,6 +1472,7 @@ static RwaObject *VoiceEndFrame(RwaObject *object)
     RwaVoiceData *voice = &rwaVoice->voice;
     RwReal        frequencyScale = 1.0f;
 
+    /* the mix bins: the voice's own list or the default one, and what the mix description needs */
     if ((voice->flags & rwaVOICEFLAGMIXBINSDIRTY) && voice->wave) {
         DSMIXBINS mixBins;
         RwBool    positional = (voice->wave->flags & rwaWAVEFLAGPOSITIONAL) != 0;
@@ -1552,6 +1562,7 @@ static RwaObject *VoiceEndFrame(RwaObject *object)
             voice->flags &= ~rwaVOICEFLAGMIXBINSDIRTY;
         }
     }
+    /* the place, as the listener hears it: panned here (rwaVOICEFLAGSOFTWARE3D) or by DirectSound */
     if (voice->device->listener && (voice->flags & rwaVOICEFLAG3D) && (voice->wave || (voice->flags & rwaVOICEFLAGSUBMIXMASK))) {
         RwaSoundPlace source;
         RwaSoundHeard result;
@@ -1610,6 +1621,7 @@ static RwaObject *VoiceEndFrame(RwaObject *object)
             voice->flags &= ~rwaVOICEFLAG3DDIRTY;
         }
     }
+    /* a new wave plays at its own rate unless somebody has set another */
     if (voice->flags & rwaVOICEFLAGWAVEDIRTY) {
         if (!(voice->flags & rwaVOICEFLAGFREQUENCYDIRTY)) {
             voiceSETFREQUENCY(rwaVoice, voice, (RwReal)voice->wave->targetFormat.sampleRate);
@@ -1633,6 +1645,7 @@ static RwaObject *VoiceEndFrame(RwaObject *object)
                                                           (1.0f - voiceMINVOLUME) + voiceMINVOLUME));
         voice->flags &= ~rwaVOICEFLAGVOLUMEDIRTY;
     }
+    /* a voice panned here has its reverb in the seventh bin (rwaMIXBINS51SEND) */
     if ((voice->flags & rwaVOICEFLAGREVERBDIRTY) && (voice->device->flags & rwaDEVICEFLAGREVERB) &&
         (voice->flags & rwaVOICEFLAGSOFTWARE3D) && voice->wave) {
         DSMIXBINS volumes;
@@ -1642,6 +1655,7 @@ static RwaObject *VoiceEndFrame(RwaObject *object)
         voiceUPDATEVOLUMES(voice, volumes, message, "SetMixBinVolumes failed in reverb state = 0x%lx\n")
         voice->flags &= ~rwaVOICEFLAGREVERBDIRTY;
     }
+    /* the pan of a voice without a position */
     if (((voice->flags & rwaVOICEFLAGPANDIRTY) || (voice->flags & rwaVOICEFLAGREVERBDIRTY)) && voice->wave &&
         !(voice->flags & rwaVOICEFLAG3D)) {
         RwReal    left, right;
@@ -1663,6 +1677,7 @@ static RwaObject *VoiceEndFrame(RwaObject *object)
         voiceUPDATEVOLUMES(voice, volumes, message, "SetMixBinVolumes failed in pan state = 0x%lx\n")
         voice->flags &= ~rwaVOICEFLAGPANDIRTY;
     }
+    /* the application's mix levels, every frame */
     if (voice->mixLevels && voice->wave) {
         RwaMixLevels     *mixLevels = voice->mixLevels;
         const RwaMixDesc *desc = mixLevels->desc;
@@ -1684,6 +1699,7 @@ static RwaObject *VoiceEndFrame(RwaObject *object)
         }
         voiceUPDATEVOLUMES(voice, volumes, message, "SetMixBinVolumes failed. state = 0x%lx\n")
     }
+    /* play or stop; the play position in samples */
     if (voice->wave) {
         if (voice->flags & rwaVOICEFLAGPLAYDIRTY) {
             if (voice->flags & rwaVOICEFLAGPLAYING) {
@@ -1704,6 +1720,7 @@ static RwaObject *VoiceEndFrame(RwaObject *object)
     } else {
         voice->playPosition = 0;
     }
+    /* where the buffer is, and whether it still plays */
     if (!(voice->flags & rwaVOICEFLAGSUBMIXMASK)) {
         if (VoiceBufferIsPlaying(voice)) {
             IDirectSoundBuffer_GetCurrentPosition(voice->buffer, &voice->playCursor, NULL);
@@ -1718,6 +1735,7 @@ static RwaObject *VoiceEndFrame(RwaObject *object)
         }
     }
     voice->flags &= ~rwaVOICEFLAGPOSITIONDIRTY;
+    /* the reverb of a positional voice that DirectSound pans */
     if ((voice->flags & rwaVOICEFLAGREVERBDIRTY) && (voice->flags & rwaVOICEFLAG3D) &&
         (voice->wave || (voice->flags & rwaVOICEFLAGSUBMIXMASK))) {
         if ((voice->device->flags & rwaDEVICEFLAGREVERB) && (voice->flags & rwaVOICEFLAGHASI3DL2)) {

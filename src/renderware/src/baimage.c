@@ -297,6 +297,7 @@ static RwChar *ImageAttempRead(RwChar *fullName, void *data)
     return fullName;
 }
 
+/* finds the format by the file's extension and reads the first file of that name on the image path that its reader accepts */
 // FUNCTION: 0x001DF570
 RwImage *RwImageRead(const RwChar *imageName)
 {
@@ -389,6 +390,7 @@ static RwBool ImageStraightCopy(RwImage *destImage, const RwImage *sourceImage)
 
 #define rwIMAGECONVERSION(source, dest) ((RwUInt32)(((source) << 8) | (dest)))
 
+/* copies the pixels into an image of more bits; fewer are not supported */
 // FUNCTION: 0x001DF7A0
 static RwBool ImageConvertDepth(RwImage *destImage, const RwImage *sourceImage)
 {
@@ -430,7 +432,7 @@ static RwBool ImageConvertDepth(RwImage *destImage, const RwImage *sourceImage)
     return FALSE;
 }
 
-/* a failed copy stops at the flags of a NULL image */
+/* a conversion that is not supported crashes: destImage is NULL by the time its flags are changed */
 // FUNCTION: 0x001DF8C0
 RwImage *RwImageCopy(RwImage *destImage, const RwImage *sourceImage)
 {

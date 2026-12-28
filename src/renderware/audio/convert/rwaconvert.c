@@ -695,6 +695,7 @@ static RwUInt32 ConvertChannels(RwaWaveFormat *format, const void *data, RwUInt3
 #define SAMPLEUINT16 3
 #define SAMPLEINT16  4
 
+/* PCM to another sample rate, up to six channels: between two samples it interpolates in a straight line */
 // FUNCTION: 0x002051F0
 static RwUInt32 ConvertSampleRate(RwaWaveFormat *format, const void *data, RwUInt32 position, RwaWaveFormat *target, void *targetData,
                                   RwUInt32 *targetPosition)
@@ -966,6 +967,7 @@ static RwUInt32 ConvertFloat(RwaWaveFormat *format, const void *data, RwUInt32 p
     return size;
 }
 
+/* PCM to PCM: first depth and sign, then the sample rate; temp holds the data between the two */
 // FUNCTION: 0x00205AD0
 static RwUInt32 ConvertDepthAndRate(RwaWaveFormat *format, const void *data, RwUInt32 position, RwaWaveFormat *target, void *targetData,
                                     RwUInt32 *targetPosition)
@@ -1164,6 +1166,7 @@ static RwInt32 GameCubeEncode(RwUInt32 size, const RwInt16 *data, GameCubeBlock 
         last = a;
     }
 
+    /* the blocks: the shift by the largest error of the filter's guess, then the errors in 4 bits each */
     from = data + channel;
     beforeLast = *from * (1.0f / 32768.0f);
     from += numChannels;
@@ -1629,6 +1632,8 @@ static RwUInt32 ConvertVAGToGameCube(RwaWaveFormat *format, const void *data, Rw
         }                                                                \
     }
 
+/* 16-bit PCM to GameCube ADPCM or back. To ADPCM each channel is encoded alone, then the channels' blocks are put in turns. Back needs the header
+   in format->extra. */
 // FUNCTION: 0x00207110
 static RwUInt32 ConvertGameCube(RwaWaveFormat *format, const void *data, RwUInt32 position, RwaWaveFormat *target, void *targetData,
                                 RwUInt32 *targetPosition)
@@ -1708,6 +1713,7 @@ static RwUInt32 ConvertGameCube(RwaWaveFormat *format, const void *data, RwUInt3
     return result;
 }
 
+/* 16-bit PCM to VAG, in the same way as ConvertGameCube; back for one channel only */
 // FUNCTION: 0x00207430
 static RwUInt32 ConvertVAG(RwaWaveFormat *format, const void *data, RwUInt32 position, RwaWaveFormat *target, void *targetData,
                            RwUInt32 *targetPosition)
@@ -1898,6 +1904,7 @@ RwBool IMADecodeStereo(const RwUInt32 *data, RwInt16 *target, RwUInt32 numBlocks
     return TRUE;
 }
 
+/* 16-bit PCM to IMA or Xbox ADPCM, in the same way as ConvertGameCube; back for one or two channels */
 // FUNCTION: 0x00207A40
 static RwUInt32 ConvertIMA(RwaWaveFormat *format, const void *data, RwUInt32 position, RwaWaveFormat *target, void *targetData,
                            RwUInt32 *targetPosition)

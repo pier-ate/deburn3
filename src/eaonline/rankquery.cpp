@@ -15,7 +15,7 @@ void *DirtyMemAlloc(int iSize);                             // 0x1B9070
 void DirtyMemFree(void *pMem);                              // 0x1B9050
 // LobbyApiCloseList 0x2163B0 / LobbyApiCancel 0x217010 come from eaonline/lobbyapi.h
 
-// the tables of a finished view: groups -> subgroups -> entries (RankQueryT +0x20, one allocation)
+// the tables of a view: groups -> subgroups -> entries, the leaderboards (RankQueryT +0x20, one allocation)
 typedef struct RankNodeT
 {
     char aName[0x20];
@@ -33,7 +33,8 @@ typedef struct RankLeafT
 
 // FUNCTION: 0x00219B40 _RankQueryViewDone
 // the reply to RankQueryOpen's 'cate' request. "CC" / "IC" / "VC" are the numbers of groups, subgroups and entries,
-// "R" lists them depth first: name, count, then the children; an entry is name, value, count, parameters
+// "R" lists them depth first: name, count, then the children; an entry is name, value, count, parameters. When "R" ends too
+// early nobody is told
 void RankQueryViewDone(LobbyApiT *pApi, LobbyApiEventT *pEvent, void *pUser)
 {
     RankQueryT *pQuery = (RankQueryT *)pUser;
@@ -94,7 +95,7 @@ void RankQueryViewDone(LobbyApiT *pApi, LobbyApiEventT *pEvent, void *pUser)
     }
     pQuery->iUnk2C = iGroups;
     pQuery->pBuf = pBuf;
-    pGroup = (RankNodeT *)pBuf;     // matching: the walker is not the allocation's variable (103 with one)
+    pGroup = (RankNodeT *)pBuf;     // must be another variable than the allocation's
     pSub = pGroup + iGroups;
     pLeaf = (RankLeafT *)(pSub + iSubs);
     iField = 0;
@@ -190,7 +191,7 @@ void RankQueryViewDone(LobbyApiT *pApi, LobbyApiEventT *pEvent, void *pUser)
 }
 
 // FUNCTION: 0x00219EB0 _RankQueryNotify
-// callback of a slot's lobby list request
+// a slot's list has changed (LobbyApiListPoll): once all rows of the answer are there, the owner is told ('list')
 void RankQueryNotify(int iUnused0, int iUnused1, RankSlotT *pSlot)
 {
     RankQueryT *pQuery;
@@ -216,7 +217,7 @@ void RankQueryNotify(int iUnused0, int iUnused1, RankSlotT *pSlot)
     }
 }
 
-// one column of a view's result table (RankSlotT::pData, uCount entries of 0x84 bytes)
+// one column of a leaderboard (RankSlotT::pData, uCount entries of 0x84 bytes)
 typedef struct RankColT
 {
     char aName[0x20];           // +0x00 COLNAMEn
@@ -226,8 +227,9 @@ typedef struct RankColT
 } RankColT;
 
 // FUNCTION: 0x00219F10 _RankQueryListDone
-// the callback of RankQueryRequest's 'span' request: reads the reply record into the slot (CHAN = slot + 6, SEQN, RANGE,
-// DESC, CC, FC, COLn..) and notifies. Every code of the switch must have a body of its own
+// the callback of RankQueryRequest's 'snap' request: reads the reply record into the slot (CHAN = slot + 6, SEQN, RANGE,
+// DESC, CC, FC, COLn..). The rows follow as '+snp' messages, which LobbyApi puts into the slot's list; the owner is told
+// now only when there are none, or after an error. Every code of the switch must have a body of its own
 void RankQueryListDone(LobbyApiT *pApi, LobbyApiEventT *pEvent, void *pUser)
 {
     RankQueryT *pQuery = (RankQueryT *)pUser;
@@ -248,7 +250,6 @@ void RankQueryListDone(LobbyApiT *pApi, LobbyApiEventT *pEvent, void *pUser)
         {
             switch (pEvent->iArg)
             {
-            // matching: every code has its own body; shared labels let VC drop the codes that equal the default
             case 'iper':
                 pQuery->iStatus = -7;
                 break;
@@ -347,6 +348,7 @@ void RankQueryListDone(LobbyApiT *pApi, LobbyApiEventT *pEvent, void *pUser)
     }
 }
 
+// goes on with the hash uHash over a name; case and spaces don't count
 // FUNCTION: 0x0021A280 _RankHashStr
 static unsigned int RankHashStr(unsigned int uHash, const char *pStr)
 {
@@ -378,8 +380,9 @@ static __inline unsigned int RankHashStrInline(unsigned int uHash, const char *p
 }
 
 // FUNCTION: 0x0021A2B0 _RankQuerySelect
-// the new index in a list of iCount for the command iCmd: -99 first, -98 last, -95 next, -94 previous, -97 next without
-// going past the end, -100 the same; 0 and up = that one
+// the new index in a list of iCount for the command iCmd: -99 first, -98 last, -97 next or stay at the last, -94 previous
+// (from the first to the last), -100 the same; 0 and up = that one; -1 = no such. -95 is next, but from the last it gives
+// iCount, one past the end, and only from there the first
 int RankQuerySelect(RankQueryT *pQuery, int iCur, int iCmd, int iCount)
 {
     int iNext;
@@ -429,6 +432,7 @@ int RankQuerySelect(RankQueryT *pQuery, int iCur, int iCmd, int iCount)
     }
 }
 
+// empties the slot of the board number uId
 // FUNCTION: 0x0021A330 _RankQueryFreeSlot
 void RankQueryFreeSlot(RankQueryT *pQuery, unsigned int uId)
 {
@@ -502,7 +506,7 @@ int RankQueryMatch(RankQueryT *pQuery, RankSlotT *pSlot, int iFirst, int iLast, 
 }
 
 // FUNCTION: 0x0021A460 _RankQuerySet
-// store a request in the slot
+// notes in the slot what is asked for
 void RankQuerySet(RankQueryT *pQuery, RankSlotT *pSlot, int iFirst, int iLast, const char **apNames, int iNames)
 {
     unsigned int uHash;
@@ -566,7 +570,8 @@ RankQueryT *RankQueryCreate(void *pApi)
 }
 
 // FUNCTION: 0x0021A5D0 _RankQueryOpen
-// opens the view of a product (11 characters at most): 0, or -4 name too long, -10 request failed, -11 already opening
+// asks for the view of a product (11 characters at most, 'cate'): 0, or -4 name too long, -10 not sent, -11 already opening.
+// pfNotify hears of the end
 int RankQueryOpen(RankQueryT *pQuery, const char *pProduct, RankNotifyT pfNotify, void *pUser)
 {
     char aRecord[0x20];
@@ -606,7 +611,8 @@ int RankQueryOpen(RankQueryT *pQuery, const char *pProduct, RankNotifyT pfNotify
 }
 
 // FUNCTION: 0x0021A6E0 _RankQueryStatus
-// the state that iTag asks for; the 'list' query without flag 2 returns -6
+// 'cate': 1 = the view is here, else iStatus. 'list': 1 = the answer for the selected board has come, 0 = not yet, -6 = no
+// board is selected. The test with the number of rows holds before they have all come, too
 int RankQueryStatus(RankQueryT *pQuery, int iTag)
 {
     RankSlotT *pSlot;
@@ -643,7 +649,8 @@ int RankQueryStatus(RankQueryT *pQuery, int iTag)
 }
 
 // FUNCTION: 0x0021A770 _RankQuerySetRange
-// selects a group / subgroup / entry (-90 clears the selection): 0, or -1 / -2 / -3 for the level that did not resolve
+// selects a leaderboard by group / subgroup / entry, each an index or a command of RankQuerySelect: 0, or -1 / -2 / -3 for
+// the level where there is none. iGroup -90 = the other two aren't looked up in the view but sent to the server as they are
 int RankQuerySetRange(RankQueryT *pQuery, int iGroup, int iSub, int iEntry)
 {
     RankNodeT *pGroup;
@@ -695,6 +702,7 @@ int RankQuerySetRange(RankQueryT *pQuery, int iGroup, int iSub, int iEntry)
     return 0;
 }
 
+// forgets the answers for the selected board, or for all with iAll
 // FUNCTION: 0x0021A860 _RankQueryReset
 void RankQueryReset(RankQueryT *pQuery, int iAll)
 {
@@ -717,7 +725,9 @@ void RankQueryReset(RankQueryT *pQuery, int iAll)
 }
 
 // FUNCTION: 0x0021A8B0 _RankQueryRequest
-// requests a range of the selected view's list: 0 (already held or sent), -6 not open, -9 names too long, -10 request failed
+// asks for rows of the selected board ('snap'): iLast rows (a number, no last row) from iFirst on; the iNames players named
+// (an empty name = the player himself); or, with one name and iFirst -93 or iLast 1, iLast rows around that player.
+// 0 = sent, or already held, then pfNotify is called at once; -6 no board selected, -9 names too long, -10 not sent
 int RankQueryRequest(RankQueryT *pQuery, int iUnused, int iFirst, int iLast, const char **apNames, int iNames,
                      RankNotifyT pfNotify, void *pUser)
 {
@@ -820,6 +830,7 @@ int RankQueryRequest(RankQueryT *pQuery, int iUnused, int iFirst, int iLast, con
     return 0;
 }
 
+// flags of a row: 1 = the player himself, 4 = the record's O was set, probably online
 // FUNCTION: 0x0021ABF0 _RankQueryGetFlags
 int RankQueryGetFlags(RankQueryT *pQuery, int iIndex, unsigned int *pFlags)
 {
@@ -874,7 +885,8 @@ int RankQueryCount(RankQueryT *pQuery)
 }
 
 // FUNCTION: 0x0021ACA0 _RankQueryGetField
-// one field of the selected entry into pOut (-3 name, -2 rank, -1 score, else a list item); pOut, or 0
+// one field of row iRow into pOut: iField -3 = the name, -2 and -1 = the numbers P and R of its record (place and points in
+// some order), from 0 on the columns; returns pOut, 0 = not there
 char *RankQueryGetField(RankQueryT *pQuery, int iField, int iRow, char *pOut, int iSize)
 {
     RankSlotT *pSlot;
@@ -912,7 +924,8 @@ char *RankQueryGetField(RankQueryT *pQuery, int iField, int iRow, char *pOut, in
 }
 
 // FUNCTION: 0x0021AD80 _RankQueryFunc_21AD80
-// one number about the current list (iSel -92: its size). The order of the cases must stay
+// one number about the current list: iSel -98 = its columns or, with iArg, its rows, -92 = uMax, -91 = 0. The
+// order of the cases must stay
 int RankQueryFunc_21AD80(RankQueryT *pQuery, int iArg, int iSel)
 {
     RankSlotT *pSlot;
@@ -950,7 +963,7 @@ void RankQueryDestroy(RankQueryT *pQuery)
 
     if (pQuery->pPending != 0)
     {
-        LobbyApiCancel((LobbyApiT *)pQuery->pApi, (int)pQuery->pPending); // the request id (RankQueryT::pPending holds an id)
+        LobbyApiCancel((LobbyApiT *)pQuery->pApi, (int)pQuery->pPending);
     }
     if (pQuery->uFlags & 2)
     {

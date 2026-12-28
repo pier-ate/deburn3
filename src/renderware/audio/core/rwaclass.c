@@ -6,7 +6,7 @@
 // RWMATCH-FLAGS: /O2 /G6
 #include "renderware/audio/rwaobject.h"
 
-/* RwaClass.heap of a class that has at most one object at a time */
+/* RwaClass.heap of a class without a heap (one object in a block): its objects come one by one from RwaMalloc */
 #define rwaNOHEAP ((void *)1)
 
 /* what ClassHasInterface takes */

@@ -1,4 +1,4 @@
-// EA online SDK: the SDK's hash table (string and int keys), the shared address cache and their helpers.
+// EA online SDK: the SDK's hash table (string and int keys) and the shared cache of ping times.
 // C code, compiled without /GL (see tagfield.cpp).
 #include <string.h>
 #include "eaonline/hashtable.h"
@@ -276,6 +276,7 @@ void EaTableIterReset(EaTableT *pTable)
     pTable->pIter = 0;
 }
 
+// the next value and, when pKey is not 0, its key; 0 at the end
 // FUNCTION: 0x00222240 _EaTableIterNext
 void *EaTableIterNext(EaTableT *pTable, int *pKey)
 {
@@ -329,7 +330,7 @@ EaTableT *EaTableCreate(int iNodes, int iBuckets)
 }
 
 // FUNCTION: 0x00222340 _EaCacheOldest
-// index of the entry with the oldest stamp. The age must be the int difference masked with & 0xFF
+// index of the entry that nobody has asked for the longest. The age must be the int difference masked with & 0xFF
 static unsigned int EaCacheOldest(EaCacheT *pCache)
 {
     unsigned int uIndex;
@@ -394,14 +395,14 @@ void EaCacheDestroy(EaCacheT *pCache)
     g_iEaCacheRefs = 0;
 }
 
-// result record of the resolver poll 0x2268C0 (guessed from 0x222450's locals: the key, a result code, a status)
+// a finished ping from EaDnsGetResult 0x2268C0: EaDnsInfoT of hostlookup.h under other names
 typedef struct EaDnsResultT
 {
-    EaKeyT key;                     // +0x00
-    int iUnk14;                     // +0x14
-    int iResult;                    // +0x18 address / error (clamped to 0xFFF)
-    int aUnk1C[2];
-    int iStatus;                   // +0x24 1 = answer for a name that has a callback pending
+    EaKeyT key;                     // +0x00 the user's address text, "$" and 16 hex digits
+    int iUnk14;                     // +0x14 the last four bytes of that text's field, always 0
+    int iResult;                    // +0x18 the ping in ms
+    int aUnk1C[2];                  // +0x1C the ping's id; nothing
+    int iStatus;                   // +0x24 1 = the ping of EA's server (EaCacheStart)
 } EaDnsResultT;
 
 int EaDnsAddUser(void *pHandle, const char *pName, char *pText, int iFlag);                  // 0x226860
@@ -427,9 +428,9 @@ static __forceinline int EaCacheIndex(EaCacheT *pCache, EaKeyT *pKey)
 }
 
 // FUNCTION: 0x00222450 _EaCacheUpdate
-// (the names in the poll record are guesses)
-// age the cache: expire stale entries, send queries for the entries that are due (at most one per 100 ms since
-// the last send) and process the answers the resolver has ready
+// The cache's work of a frame. An entry is pinged when it is new and again 255 seconds after its last ping (the clock is a
+// byte that counts seconds), or dropped then when nobody has asked for it for 60 seconds. At most one ping starts per 100 ms
+// since the last. A ping without an answer after 4 seconds has failed; then the pings that have ended are stored
 void EaCacheUpdate(EaCacheT *pCache)
 {
     char aText[0x80];
@@ -524,7 +525,9 @@ void EaCacheUpdate(EaCacheT *pCache)
 }
 
 // FUNCTION: 0x00222710 _EaCacheTouch
-// finds or adds the entry for a 20-byte key; -2 failed, -1 no result yet, else the result
+// the ping of the address pKey in ms, -1 = not known yet, -2 = no answer. A new address gets an entry (in a full cache the
+// one of the address that nobody has asked for the longest) and is pinged by the next EaCacheUpdate; iArg0 is then called
+// with the key, the result and iArg1
 int EaCacheTouch(EaCacheT *pCache, const EaKeyT *pKey, int iArg0, int iArg1)
 {
     EaCacheEntryT *pEntry;
@@ -577,7 +580,9 @@ int EaCacheTouch(EaCacheT *pCache, const EaKeyT *pKey, int iArg0, int iArg1)
     return uFlags;
 }
 
-// FUNCTION: 0x002227F0 _EaCacheStart (stores two arguments, then a tail call into 0x2268A0 on the handle)
+// FUNCTION: 0x002227F0 _EaCacheStart
+// pings EA's server. EaCacheUpdate then calls iArg14 with the key of user 0, the ping in ms and iArg18; without an answer it
+// calls nothing. iArg, the server's address, is not used
 int EaCacheStart(EaCacheT *pCache, int iArg, int iArg14, int iArg18)
 {
     pCache->iArg14 = iArg14;

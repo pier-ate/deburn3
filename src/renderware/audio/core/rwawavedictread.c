@@ -25,7 +25,7 @@ typedef struct WaveDictHeader {
 
 typedef struct WaveInstanceParams {
     RwBool   keepClassData;             /* FALSE: RwaWave.classData is none of ours */
-    RwUInt32 flags;                     /* RwaWaveDictRead.flags; 1 set: rwaWAVEFLAGPOSITIONAL by flag 2, else as the wave has it */
+    RwUInt32 flags;                     /* RwaWaveDictRead.flags; with 1 set, 2 also makes the waves positional; else as they are */
 } WaveInstanceParams;
 
 /* used by nobody; they could also be the end of rwawavedict.c */

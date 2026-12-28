@@ -36,7 +36,7 @@ struct rxReqEntry {
     rxScopeTrace   *scope;
     rxReqEntry     *scopeNext;              /* +0x10 */
     rxReq          *owner;
-    RwUInt32        continuityMask;         /* +0x18, a bit for each output that hands it on unchanged */
+    RwUInt32        continuityMask;         /* +0x18, a bit for each output over which it goes on, unchanged or made here */
     RwUInt32        slotIndex;
     RxPipelineNode *originatingNode;        /* +0x20 */
 };                                          /* 0x24 */
@@ -196,6 +196,8 @@ static void _ScopeTraceMerge(rxScopeTrace **scopes, rxScopeTrace *scope, rxScope
     }
 }
 
+/* from the last node to the first: a node's list holds what the nodes behind it need and it hands on, and what it needs itself.
+   An optional cluster that an output makes invalid is taken out of the nodes behind it; a required one is an error */
 // FUNCTION: 0x001EC0B0
 static RwInt32 _PropagateDependenciesAndKillDeadPaths(RxPipeline *pipeline)
 {
@@ -272,6 +274,7 @@ static RwInt32 _PropagateDependenciesAndKillDeadPaths(RxPipeline *pipeline)
     return 0;
 }
 
+/* adds to each node's list the clusters that it makes for the nodes behind it or always wants present, and fills continuityMask */
 // FUNCTION: 0x001EC460
 static RwInt32 _ForAllNodeReqsAddOutputClustersAndBuildContinuityBitfields(RxPipeline *pipeline)
 {
@@ -344,6 +347,7 @@ static __inline void _ScopeTraceAddEntry(rxScopeTrace *scope, rxReqEntry *entry)
     scope->entries = entry;
 }
 
+/* joins the entries of one cluster that are connected over outputs to a scope */
 // FUNCTION: 0x001EC750
 static RwInt32 _TraceClusterScopes(RxPipeline *pipeline, rxScopeTrace **scopes)
 {

@@ -137,7 +137,7 @@ typedef struct RpMesh {
 } RpMesh;
 
 struct RpMeshHeader {
-    RwUInt32 flags;                                 /* rpMESHHEADERTRISTRIP or 0: a list of triangles */
+    RwUInt32 flags;                                 /* one of rpMESHHEADER*; 0: a list of triangles */
     RwUInt16 numMeshes;                             /* +0x04 */
     RwUInt16 serialNum;                             /* +0x06 */
     RwUInt32 totalIndicesInMesh;
@@ -207,7 +207,7 @@ typedef struct RpSector {
 } RpSector;
 
 typedef struct RpPlaneSector {
-    RwInt32   type;                                 /* the axis */
+    RwInt32   type;                                 /* the axis, as the offset in a RwV3d: 0, 4 or 8 */
     RwReal    value;
     RpSector *leftSubTree;                          /* +0x08 */
     RpSector *rightSubTree;                         /* +0x0C */

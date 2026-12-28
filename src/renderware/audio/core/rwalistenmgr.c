@@ -64,6 +64,7 @@ void RwaListenerSetCurrent(RwaListener *listener)
     }
 }
 
+/* turns the sound's position, velocity and at vector into the listener's axes; position and velocity as seen from the listener */
 // FUNCTION: 0x001F7840
 static void ListenerTransform(RwaListener *listener, RwaSoundPlace *place)
 {

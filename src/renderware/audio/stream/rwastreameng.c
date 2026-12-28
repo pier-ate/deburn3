@@ -101,7 +101,7 @@ typedef struct EngineGraphNode {
 /* rows of the two interfaces that their own names do not cover: the node's follow the class's own */
 #define ENGINESOURCEGETSTATE 3
 
-/* RwaNodeCallBack.function of all nodes but the wave sources: the node is ready, or dead */
+/* RwaNodeCallBack.function of all nodes: the node is ready, or dead */
 // FUNCTION: 0x002001D0
 static void EngineNodeCallBack(RwaObject *object, void *data)
 {
@@ -570,7 +570,7 @@ static void EngineSetRates(RwaStreamEngine *engine, const RwaStreamGraphInfo *gr
     }
 }
 
-/* a wave source has come to its end */
+/* a wave source has come to its end. Every wave source gets this function, but none calls it in this build */
 // FUNCTION: 0x00200BB0
 static void EngineVoiceEnded(RwaObject *object, void *data)
 {
@@ -754,7 +754,8 @@ static void EngineSeek(RwaStreamEngine *engine, const RwaStreamGraphInfo *graph,
 }
 
 /* Looks for a converter that makes `to` of `from`, or for several one behind the other, and puts them into list; *last gets the one that
-   gives `to`. Every class is used once for a substream, so the search ends. */
+   takes `from`. A class comes into the list only when the way behind it has been found, so two classes that undo each other would be tried
+   for ever. */
 // FUNCTION: 0x00200E90
 RwBool _rwaStreamEngineFindConverters(const RwaWaveFormat *from, const RwaWaveFormat *to, RwUInt32 substream, RwaInterface *interfaceDef,
                                       RwaList *classes, RwLinkList *list, RwaStreamEngine *engine, EngineGraphNode **last)
@@ -981,6 +982,9 @@ static RwaObject *EngineCreateVoice(RwaStreamEngine *engine, RwaWaveSourceParams
     return RwaObjectCreate(node->cls, engine->device, rwaOBJECTFLAG4, params, engine->allocFn, engine->memoryData);
 }
 
+/* Makes all nodes behind the stream source, when the header is there: plans them first as a list of EngineGraphNode (the mixer if there are
+   several substreams, a wave source for each, converters where they are needed), finds out what the voices can do with the sample rates, then
+   creates and connects the nodes, one chain after the other from the front. */
 // FUNCTION: 0x00201500
 RwBool _rwaStreamEngineBuildGraph(RwaStreamEngine *engine, RwaStreamGraphInfo *graph)
 {
@@ -1132,6 +1136,7 @@ RwBool _rwaStreamEngineBuildGraph(RwaStreamEngine *engine, RwaStreamGraphInfo *g
             return TRUE;
         }
 
+        /* the first node of the chain that is not made yet, until the wave source itself is made */
         do {
             node = voice;
             do {
@@ -1287,6 +1292,8 @@ RwaStreamEngine *_rwaStreamEngineInitialize(RwaStreamEngine *engine, RwaObject *
     return engine;
 }
 
+/* Opens a new file, a step in each call, and carries out the other commands as soon as it is ready. TRUE when the opening has just ended, well
+   or not. A file that is still being read is not closed: then nothing is done before the next call. */
 // FUNCTION: 0x00201CA0
 RwBool _rwaStreamEngineDoCommand(RwaStreamEngine *engine, RwaStreamGraphInfo *graph, RwaStreamCommand *command)
 {

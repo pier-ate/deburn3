@@ -394,7 +394,8 @@ void _rwXbMemoryClose(void)
     RwFreeListDestroy(&vertexBufferFreeList);
 }
 
-/* the result is a physical address; `alignment` is a power of two */
+/* takes the first free block with room, else a new chunk; without memory for that, caches are emptied and smaller chunks tried.
+   The result is a physical address, or NULL; `alignment` is a power of two */
 // FUNCTION: 0x001E41B0
 void *_rwXbMemoryAlloc(RwUInt32 size, RwUInt32 alignment)
 {

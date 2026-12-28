@@ -89,6 +89,8 @@ RwBool _rwaStreamSourceClassClose(void)
     return RwaClassDestroy(&streamSourceClass);
 }
 
+/* Once a frame: asks the file for more buffers and lets it read on. Starved when the next buffer to be given on has not been read; stops by
+   itself when the whole segment has been read and the stream is not looped. */
 // FUNCTION: 0x00208F20
 static RwaObject *StreamSourceBeginFrame(RwaObject *object)
 {
@@ -251,6 +253,7 @@ void _rwaStreamSourceSetPosition(RwaObject *object, const RwaStreamSourceSeek *s
     RwaFileStreamSeek(file, 0, offset);
 }
 
+/* the place of the buffer that the file fills next, which is not what is heard now */
 // FUNCTION: 0x00209300
 void _rwaStreamSourceGetPosition(RwaObject *object, RwaBufferPosition *position)
 {

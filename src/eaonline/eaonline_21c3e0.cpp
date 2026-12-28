@@ -127,8 +127,8 @@ void NetMd5Digest(const char *pText, int iLen, char *pOut, int iOutLen)
             {
                 pCur = SkipComma(HexParse(pCur + 1, &uEnd));
             }
-            pText = pCur;       // matching: set once behind the arms; set in each arm the loop's copy pCur is lost (29)
-            // an empty range ends the list (the game's `je` goes straight past the loop test)
+            pText = pCur;       // must be set once behind the two arms, not in each of them
+            // a start or an end of 0 ends the list
             if (uStart == 0)
             {
                 break;
@@ -159,7 +159,7 @@ static int s_iNetTimeZone = -1;     // 0x3C5E20: local minus UTC seconds-of-mont
 #define NET_TM_SECONDS(pTm) ((((pTm)->tm_mday * 24 + (pTm)->tm_hour) * 60 + (pTm)->tm_min) * 60 + (pTm)->tm_sec)
 
 // FUNCTION: 0x0021C550 _NetTime
-// the local time zone offset in seconds (cached after the first call)
+// not the time: the local time zone offset in seconds (cached after the first call)
 unsigned int NetTime(void)
 {
     time_t tNow;

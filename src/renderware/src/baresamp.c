@@ -124,6 +124,7 @@ static void ImageResampleGetAvgPixel(const RwImage *image, RwInt32 x0, RwInt32 x
         (o)->alpha = (RwUInt8)_quantize;                \
     } while (0)
 
+/* each pixel of dstImage is the average of the area it covers in srcImage; both have 32 bits; positions are 16.16 fixed point */
 // FUNCTION: 0x001E8000
 RwImage *RwImageResample(RwImage *dstImage, const RwImage *srcImage)
 {

@@ -407,6 +407,8 @@ static __inline RwUInt32 CalcNodesOutputsCompactedMemSize(RxPipeline *pipeline)
     return size;
 }
 
+/* makes the pipeline ready to run: sorts the nodes, packs their data, finds the clusters' slots (p2dep.c), shrinks the block and
+   calls the nodes' init and config functions. On a failure the pipeline stays locked and the result is NULL */
 // FUNCTION: 0x001EB320
 RxPipeline *RxLockedPipeUnlock(RxLockedPipe *pipeline)
 {
@@ -567,6 +569,7 @@ relock:
     return NULL;
 }
 
+/* makes the pipeline editable: gives it a block with room for the most nodes and calls the term functions of the nodes it has */
 // FUNCTION: 0x001EB6F0
 RxLockedPipe *RxPipelineLock(RxPipeline *pipeline)
 {

@@ -12,20 +12,21 @@ typedef struct ProtoHttpT
     struct SslT *pSsl;          // +0x000 ProtoSsl connection (SslNew 0x224160 / SslDestroy 0x224190)
     char aHost[0x100];          // +0x004 host of the open connection (ProtoHttpRequest)
     int iSecure;                // +0x104 1 = https
-    int iState;                 // +0x108 5 = receiving header/body, 6 = body complete, 7 = failed
-    int iMode;                  // +0x10C request mode ('mode')
+    int iState;                 // +0x108 0 = no request, 1 to 5 = under way (ProtoHttpUpdate), 6 = complete, 7 = failed
+    int iMode;                  // +0x10C what is wanted ('mode'): 1 = only the header, 2 = header and body, 4 = the body, what
+                                //        the buffer has no room for thrown away, else the body
     int iCode;                  // +0x110 HTTP result code ('code')
-    int iDate;                  // +0x114 'date'
-    int iUnk118;                // +0x118
+    int iDate;                  // +0x114 'date', always 0
+    int iUnk118;                // +0x118 1 = the server closes the connection after this answer
     int iHeadSize;              // +0x11C 'head'
-    int iBodySize;              // +0x120 'body' (content length)
+    int iBodySize;              // +0x120 'body' (Content-Length, -1 = not told)
     char *pBuf;                 // +0x124 receive buffer
     int iBufSize;               // +0x128
     int iBufRead;               // +0x12C read offset in pBuf
     int iBufEnd;                // +0x130 end of the received data in pBuf
     int iBodyRecv;              // +0x134 body bytes received
-    int iUnk138;                // +0x138
-    int iReqCount;              // +0x13C requests sent on this object (keep-alive from the second)
+    int iUnk138;                // +0x138 not used
+    int iReqCount;              // +0x13C requests made with this object (keep-alive is asked for from the third on)
 } ProtoHttpT;
 
 ProtoHttpT *ProtoHttpCreate(int iBufSize);                                  // 0x219020

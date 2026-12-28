@@ -67,8 +67,9 @@ extern const RwaWaveFormatRange rwaFormatsIMAADPCMStereo;
 
 /* ---- converters -------------------------------------------------------------------------------------------------------------------- */
 
-/* Converts format->dataSize bytes of data, from position on, into target. Returns the bytes of the whole result; *targetPosition (may be
-   NULL) gets the place of position in it. Without targetData only the two numbers are computed. */
+/* Converts data (format->dataSize bytes in all) from position to its end into target. Returns the bytes of the whole result, but the sample rate
+   and partly the IMA converter leave out those in front of position; *targetPosition (may be NULL) gets the place of position in it. Without
+   targetData only the two numbers are computed. */
 typedef RwUInt32 (*RwaConvertFn)(RwaWaveFormat *format, const void *data, RwUInt32 position, RwaWaveFormat *target, void *targetData,
                                  RwUInt32 *targetPosition);
 

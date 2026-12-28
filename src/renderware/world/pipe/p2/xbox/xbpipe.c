@@ -105,6 +105,8 @@ static int __cdecl compareTriangles(const void *a, const void *b)
     return a0 - b0;
 }
 
+/* makes the resource entry for the meshes, in the arena or (ownMemory) from the heap: a piece with its own copy of the indices for
+   each mesh, lists sorted for the vertex cache; the callback then makes the vertex buffer. NULL if the callback fails */
 // FUNCTION: 0x001F4B40
 RxXboxResEntry *_rxXbInstance(void *object, void *owner, RwResEntry **ownerRef, RpMeshHeader *mesh, RwInt32 numVertices,
                               RxXboxAllInOneInstanceCallBack instance, RwBool ownMemory)

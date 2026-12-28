@@ -10,7 +10,8 @@ void OnlineFree(void *pMem);                  // 0x1FEDC0
 int  sprintf(char *pBuf, const char *pFormat, ...);                  // 0x243215
 
 // FUNCTION: 0x00219020 _ProtoHttpCreate
-// a client with a receive buffer of iBufSize bytes, 0 when something can not be allocated. It must have one return
+// a client with a buffer of iBufSize bytes (at least 2 KB) for the request and the answer; 0 without memory. When only the
+// connection or the buffer is missing, it returns the client all the same, uncleared. It must have one return
 ProtoHttpT *ProtoHttpCreate(int iBufSize)
 {
     ProtoHttpT *pHttp;
@@ -124,6 +125,7 @@ void ProtoHttpUpdate(ProtoHttpT *pHttp)
             {
                 return;
             }
+            // the header is complete: result code, length of the body, and whether the server closes the connection
             pHttp->iHeadSize = pHead - pHttp->pBuf + 4;
             pHead[3] = 0;
             pHead[2] = 0;
@@ -210,6 +212,7 @@ void ProtoHttpUpdate(ProtoHttpT *pHttp)
         {
             break;
         }
+        // closed by the server: the end of a body whose length wasn't told, else an error
         if (iResult == -1)
         {
             if (pHttp->iBodySize != -1 && pHttp->iBodySize != pHttp->iBodyRecv)
@@ -269,8 +272,9 @@ static __inline int ProtoHttpStrICmp(const char *pA, const char *pB)
 }
 
 // FUNCTION: 0x00219570 _ProtoHttpRequest
-// parses [scheme://]host[:..]/path, reuses or reopens the connection and queues "GET|HEAD url HTTP/1.0". (HEAD or GET is
-// chosen by the mode of the request before this one; the original does that)
+// parses [scheme:][//]host[:port]/path, reuses or reopens the connection and writes "GET|HEAD path HTTP/1.0" into the buffer,
+// from where ProtoHttpUpdate sends it. 0, or -1 no host, -2 too long for the buffer. (HEAD or GET is chosen by the mode of
+// the request before this one; the original does that)
 int ProtoHttpRequest(ProtoHttpT *pHttp, const char *pUrl, int iMode)
 {
     char aScheme[0x40] = "";
@@ -362,7 +366,8 @@ int ProtoHttpRequest(ProtoHttpT *pHttp, const char *pUrl, int iMode)
 }
 
 // FUNCTION: 0x00219930 _ProtoHttpStatus
-// the value that iSelect names ('done', 'data' = the body has begun, ..); -1 when the request has failed
+// the value that iSelect names: 'done' and 'data' (the header is here) are 0 or 1, 'mode', 'head', 'body', 'date' and 'code'
+// are fields of ProtoHttpT. -1 = the request has failed, -2 = no header yet
 int ProtoHttpStatus(ProtoHttpT *pHttp, int iSelect)
 {
     if (iSelect == 'done')
@@ -417,8 +422,8 @@ int ProtoHttpStatus(ProtoHttpT *pHttp, int iSelect)
 }
 
 // FUNCTION: 0x00219A00 _ProtoHttpRecv
-// copies between iMin and iMax bytes of the body to pBuf. -1 at the end, -2 failed, -3 no body yet, -4 only the header was
-// asked for
+// takes between iMin and iMax bytes of the body to pBuf (0 = skip them) and returns how many; 0 = fewer than iMin are here
+// yet, -1 at the end, -2 failed, -3 no body yet, -4 only the header was asked for
 int ProtoHttpRecv(ProtoHttpT *pHttp, char *pBuf, int iMin, int iMax)
 {
     int iAvail;
@@ -455,6 +460,7 @@ int ProtoHttpRecv(ProtoHttpT *pHttp, char *pBuf, int iMin, int iMax)
     {
         iMax = pHttp->iBufSize;
     }
+    // no room for iMin bytes behind the read position: move the rest to the front
     if (iMin > pHttp->iBufSize - pHttp->iBufRead)
     {
         memcpy(pHttp->pBuf, pHttp->pBuf + pHttp->iBufRead, pHttp->iBufEnd - pHttp->iBufRead);

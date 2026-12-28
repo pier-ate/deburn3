@@ -125,7 +125,8 @@ static void *PluginDefaultCopy(void *dstObject, const void *srcObject, RwInt32 o
     return dstObject;
 }
 
-/* the offset of the plugin's data in the registry's objects, -1 if there is no room */
+/* the offset of the plugin's data in the registry's objects, also for a plugin that is registered already; -1 if there is no room
+   or an engine is open */
 // FUNCTION: 0x001E18F0
 RwInt32 _rwPluginRegistryAddPlugin(RwPluginRegistry *reg, RwInt32 size, RwUInt32 pluginID, RwPluginObjectConstructor constructCB,
                                    RwPluginObjectDestructor destructCB, RwPluginObjectCopy copyCB)

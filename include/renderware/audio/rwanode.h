@@ -60,7 +60,7 @@ typedef void *(*RwaNodeOutputFn)(RwaObject *object, void *data);
 /* the connected output of the node in front */
 typedef struct RwaNodeOutput {
     RwaObject      *object;             /* +0x00, that node */
-    RwaNodeOutputFn function;           /* +0x04, one that returns 0 while nothing is connected */
+    RwaNodeOutputFn function;           /* +0x04, NULL after construction; a class that gives buffers sets its own when it is connected */
     void           *data;               /* +0x08 */
 } RwaNodeOutput;                        /* 0x0C */
 
@@ -103,7 +103,7 @@ typedef struct RwaNodeData {
     RwaNodeOutput      output;          /* +0x10 */
     RwInt32            numOutputs;      /* +0x1C, the same */
     RwUInt32           request;         /* +0x20, RwaNodeRequest */
-    RwInt32            frame;           /* +0x24, W ++ _rwaNodeUpdate */
+    RwInt32            frame;           /* +0x24, W ++ _rwaNodeUpdate. While the engine builds the graph: the number of the substream */
     RwUInt32           state;           /* +0x28, RwaNodeState */
     RwaNodeCallBack   *callBack;        /* +0x2C, called at the end of _rwaNodeUpdate */
 } RwaNodeData;                          /* 0x30 */
@@ -144,7 +144,8 @@ typedef struct RwaNodePins {
     } list;                                     /* +0x04 */
     RwUInt32                        numFormats; /* +0x08 */
     RwUInt32                        rateBits;   /* +0x0C, how exactly the class can set a voice's sample rate, 32 for the wave source; 0: not at all */
-    RwUInt32                        cost;       /* +0x10, of a converter: the engine tries the cheapest first (0x2011B0) */
+    RwUInt32                        cost;       /* +0x10, of a class of wave sources: when a converter is needed, the engine means to take the
+                                                   cheapest class (0x2011B0) */
 } RwaNodePins;                                  /* 0x14 */
 
 /* where a node's own memory comes from; the nodes that need more than their private data have a pointer to one in the parameters */
@@ -164,7 +165,7 @@ extern RwaNodeAllocator _rwaNodeAllocator;
 // GLOBAL: 0x0036E8B8
 extern const RwUUID rwaUUIDStreamSourceInterface;
 // GLOBAL: 0x0036E8C8
-extern const RwUUID rwaUUIDStreamSourceSetPosition;     /* RwaBufferPosition */
+extern const RwUUID rwaUUIDStreamSourceSetPosition;     /* RwaStreamSourceSeek */
 // GLOBAL: 0x0036E8D8
 extern const RwUUID rwaUUIDStreamSourceGetPosition;
 // GLOBAL: 0x0036E8E8
@@ -187,9 +188,9 @@ extern const RwUUID rwaUUIDWaveSourceSetVolume;
 // GLOBAL: 0x0036E998
 extern const RwUUID rwaUUIDWaveSourceGetVolume;
 // GLOBAL: 0x0036E9A8
-extern const RwUUID rwaUUIDWaveSourceGetVoice;          /* RwaWaveSourceVoice */
+extern const RwUUID rwaUUIDWaveSourceGetVoice;          /* RwaStreamGetVoiceParams (rwastream.h) */
 // GLOBAL: 0x0036E9B8
-extern const RwUUID rwaUUIDWaveSourceGetPosition;       /* RwaBufferPosition */
+extern const RwUUID rwaUUIDWaveSourceGetPosition;       /* RwaBufferPosition * */
 
 /* the value of rwaUUIDStreamSourceSetPosition */
 typedef struct RwaStreamSourceSeek {
@@ -279,7 +280,7 @@ RwaBufferDesc *_rwaBufferRingAdd(RwaBufferRing *ring);
 void           _rwaBufferRingRemove(RwaBufferRing *ring, RwaBufferDesc *buffer);
 // EXTERN: 0x00202370
 RwUInt32       _rwaNodeGetStateWord(const RwaObject *object);
-/* node's output := target's */
+/* target gets its buffers from node: node fills in target's RwaNodeOutput. data is for node's function there */
 // EXTERN: 0x00202380
 void          *_rwaNodeConnect(RwaNode *node, void *data, RwaNode *target, void *targetData);
 

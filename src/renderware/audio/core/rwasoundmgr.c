@@ -87,6 +87,7 @@ typedef struct SoundManagerSizes {
     RwUInt32 voice;
 } SoundManagerSizes;
 
+/* makes the references to the device and the voices, all in one block, and gives the device the list of its voices */
 // FUNCTION: 0x001FBE70
 RwBool RwaSoundManagerSetVoices(RwaObject *device, RwaObject **voices, RwUInt32 numVoices)
 {
@@ -199,7 +200,8 @@ static void SoundStop(RwaSoundSource *source)
     }
 }
 
-/* how well the sound is heard, and its place in the list of the active sounds after that */
+/* How well the sound is heard: from its loudness and its priority, weighted by priorityWeight; 0 if it cannot be heard at all. Then its place in
+   the list of the active sounds, into which this also puts it. A sound without a position counts as full volume, whatever its volume. */
 // FUNCTION: 0x001FC130
 static void SoundUpdateAudibility(RwaSoundSource *source)
 {
@@ -294,6 +296,8 @@ search:
     source->flags |= rwaSOUNDFLAGACTIVE;
 }
 
+/* Once a frame, from the sound heard least to the one heard best: as many sounds as there are voices too few lose theirs, or stay without one;
+   only their play position moves on. The others get a free voice if they have none. */
 // FUNCTION: 0x001FC3A0
 void _rwaSoundManagerUpdate(void)
 {

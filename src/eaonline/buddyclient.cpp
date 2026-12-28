@@ -54,7 +54,8 @@ int __stdcall XnetCloseEvent(int iTask);                                      //
 // ---- module data ----
 // The order of these definitions must stay: it is their order in memory (0x3C5E28-0x3C5ECC).
 // tags of the request slots, indexed by slot. The game's table has four entries: slots 4 and 6 read on into s_apShow and
-// send a pointer as their tag, which BuddyApiAddCb takes for an unknown request (event 10), as it does the zeros.
+// store a pointer as their tag. It is used only when the connection is lost: BuddyApiAddCb then takes it for an unknown
+// request (event 10), as it does the zeros.
 #if defined(_M_IX86) && _MSC_VER < 1400
 static int s_aReqTags[4] = { 'addu', 'delu', 'send', 'user' };              // 0x3C5E28
 #else
@@ -62,7 +63,8 @@ static int s_aReqTags[8] = { 'addu', 'delu', 'send', 'user', 0, 0, 0, 0 };
 #endif
 // presence names by mode
 static const char *s_apShow[6] = { "DISC", "CHAT", "AWAY", "XA", "DND", "PASS" };    // 0x3C5E38
-// answer strings by reply kind; nothing sends the sixth, and the rest is zero
+// the ANSW field of the answer to a friend request, by kind (0 accept, 1 reject, 2 take ours back, 3 block); nothing sends
+// the fifth and the sixth, and the rest is zero
 static const char *s_apAnswer[10] = { "Y", "N", "", "B", "R", "z" };        // 0x3C5E50
 // names of the connection states, for a log of the debug build: nothing in the game reads them (public, or the compiler
 // would drop them)
@@ -72,11 +74,12 @@ const char *g_apBuddyStateName[9] =                                         // 0
     "idle", "connecting", "name lookup fail", "server timeout", "misc connection fail", "online", "disconnected",
     "reconnect wait", ""
 };
-// Xbox friends modes by reply kind
+// The letters of the Xbox Live actions (BuddyXboxSetCb for friends, BuddyXboxCommand for game invites). By answer: accept,
+// reject, take back, block, remove
 static int s_aReplyModes[5] = { 'E', 'J', 'V', 'B', 'R' };                  // 0x3C5E9C
-int g_iBuddyMode0 = 'I';                            // 0x3C5EB0
-int g_iBuddyModeM = 'M';                            // 0x3C5EB4 (invite-list add)
-int g_iBuddyMode2 = 'N';                            // 0x3C5EB8
+int g_iBuddyMode0 = 'I';                            // 0x3C5EB0 ask to be a friend / invite to the game
+int g_iBuddyModeM = 'M';                            // 0x3C5EB4 mute
+int g_iBuddyMode2 = 'N';                            // 0x3C5EB8 join the friend's game
 static char s_aHexDigits[16] = { '0', '1', '2', '3', '4', '5', '6', '7', '8', '9', 'a', 'b', 'c', 'd', 'e', 'f' };    // 0x3C5EBC, no NUL
 // These must be static, and all must have an initialiser, which keeps them in this order in memory.
 
@@ -98,8 +101,8 @@ static BuddyLangT s_aBuddyLangs[1] = { { 0 } };     // 0x41CFD4 only the termina
 int g_iBuddyUnused1 = 0;                            // 0x41CFE0
 static BuddySockT *g_pBuddySocks = 0;               // 0x41CFE4
 static BuddySockT *g_pBuddyFreeSocks = 0;           // 0x41CFE8
-static int g_iBuddyXmap = 0;                        // 0x41CFEC
-static int g_iBuddyXdns = 0;                        // 0x41CFF0
+static int g_iBuddyXmap = 0;                        // 0x41CFEC the BuddyXmapT rules (a pointer), 0 = none
+static int g_iBuddyXdns = 0;                        // 0x41CFF0 the address every host name stands for, 0 = ask the DNS
 
 // ---- the presence / roster handlers, the connect call and the update pump ----
 
@@ -154,7 +157,7 @@ static short BuddyLangFind(int iKey, const unsigned short *pLangs, int iCount, c
 }
 
 // FUNCTION: 0x0021C9A0 _BuddyAttrBits
-// the flags of a buddy record that the event's ATTR field stands for
+// The flags of a buddy record in the event's ATTR field: R = BUDDY_ASKED_US, S = BUDDY_ASKED, T = bit 24 (meaning unknown)
 unsigned int BuddyAttrBits(BuddyClientT *pClient, BuddyEventT ev)
 {
     unsigned int uFlags;
@@ -176,7 +179,7 @@ void BuddyClientInitLists(BuddyClientT *pClient)
     }
 }
 
-// FUNCTION: 0x0021CA20 _BuddyClientDeviceId (16-bit id: the hex value of "$" + four characters of the stored 16-byte token at +0xA8, else a tick)
+// FUNCTION: 0x0021CA20 _BuddyClientDeviceId (the seed of the random reconnect delay: four characters of the login text at +0xA8, read as hex, else the clock)
 unsigned short BuddyClientDeviceId(BuddyClientT *pClient)
 {
     char aText[0x14];
@@ -354,8 +357,9 @@ static void BuddyClientRecvChat(BuddyClientT *pClient, BuddyEventT *pEv)
 // ---- presence / request / lookup functions ----
 
 // FUNCTION: 0x0021CCF0 _BuddyClientParsePresence
-// A presence record ('PGET' / roster) into a buddy record: SHOW index, CHNG, TITL, PROD (+ EXTR), STAT (EX, the
-// language fields), ATTR bit 10 -> flag 0x1000. Returns 1 when the record has no CHNG field (a full update).
+// A presence record ('PGET') into a buddy record: SHOW = his state, TITL = the title he plays, PROD = the status text (only
+// sent by this game: flag 0x2000) with EXTR, STAT = his presence number (EX) and the status text by language, ATTR J ->
+// flag 0x1000 (can be joined). Returns 1 when CHNG is missing or 0 (not a change, but the state as it is).
 int BuddyClientParsePresence(BuddyClientT *pClient, BuddyEventT *pEv, BuddyRecT *pRec)
 {
     char aShow[0x40];
@@ -440,7 +444,7 @@ int BuddyClientParsePresence(BuddyClientT *pClient, BuddyEventT *pEv, BuddyRecT 
 }
 
 // FUNCTION: 0x0021D0E0 _BuddyClientSendPresence
-// Builds the presence record and sends it as 'PSET', then clears the deadline.
+// Tells the server the player's own presence ('PSET', the fields of BuddyClientParsePresence), then clears the deadline.
 static void BuddyClientSendPresence(BuddyClientT *pClient)
 {
     char aRec[0x200];
@@ -517,8 +521,9 @@ static int BuddyClientReqSet(int iSlot, int iSeconds, BuddyClientT *pClient, Bud
 }
 
 // FUNCTION: 0x0021D2F0 _BuddyClientRosterItem (a handler: (client, event by value))
-// One 'ROST' roster record: USER (cut at '@' '/' '.') gets a record if it has none; ID 1 = buddy list (flag 4),
-// ID 2 = invite list (flag 0x200), plus the ATTR bits. Returns the list ID.
+// One 'ROST' roster record: USER (cut at '@' '/' '.') gets a record if it has none; ID 1 = list B, the friends (flag 4),
+// ID 2 = list I, the muted users (flag 0x200), plus the ATTR bits. While a friend request is open the user is no friend
+// yet. Returns the list ID.
 static int BuddyClientRosterItem(BuddyClientT *pClient, BuddyEventT ev)
 {
     char aUser[0x20];
@@ -591,7 +596,7 @@ static int BuddyClientRosterItem(BuddyClientT *pClient, BuddyEventT ev)
 
 // FUNCTION: 0x0021D550 _BuddyClientOnPresence (a handler: (client, event by value))
 // 'PGET': a buddy's presence changed. The roster change callback gets 'pget' with the old SHOW index (-1 for a full
-// update); a pending game invite to this user (+0x8F0) turns into flag 0x8000 and a 'ginv' change.
+// update). If he is the one awaited after accepting our game invite (+0x8F0), he gets BUDDY_GAME_READY and a 'ginv' change.
 void BuddyClientOnPresence(BuddyClientT *pClient, BuddyEventT ev)
 {
     char aUser[0x20];
@@ -636,10 +641,11 @@ void BuddyClientOnPresence(BuddyClientT *pClient, BuddyEventT ev)
     }
 }
 
+// Hands a reply to the callback of the request in iSlot, if the ID field is that request's, and frees the slot.
 // FUNCTION: 0x0021D700 _BuddyClientReply (a handler: record = 7th argument, request slot = 8th)
 void BuddyClientReply(BuddyClientT *pClient, BuddyEventT ev, int iSlot)
 {
-    // the game indexes the client as an int array: row = 5 ints per slot, slot fields at +0x902..+0x245 ints
+    // the game indexes the client as an int array: row = 5 ints per slot, slot fields at ints 0x241..0x245
     int *piRow = (int *)pClient + iSlot * 5;
 
     if (piRow[0x245] != 0)
@@ -676,7 +682,7 @@ int BuddyClientSendRaw(BuddyClientT *pClient, int iTag, const char *pRec, BuddyR
     return 0;
 }
 
-// FUNCTION: 0x0021D840 _BuddyClientSendReply (static-like: LRSC / RSRC / ID / USER / ANSW / PRES record sent as the given tag)
+// FUNCTION: 0x0021D840 _BuddyClientSendReply (the answer to a friend request: a LRSC / RSRC / ID / USER / ANSW / PRES record sent as the given tag)
 int BuddyClientSendReply(BuddyClientT *pClient, const char *pUser, int iTag, const char *pAnswer, int iPres, int iId)
 {
     char aRec[0xFA];
@@ -703,6 +709,7 @@ int BuddyClientSendReply(BuddyClientT *pClient, const char *pUser, int iTag, con
     return 0;
 }
 
+// The client's own record of the user pRec names, made if there is none, with pRec's flags added; 0 without a roster.
 // FUNCTION: 0x0021D960 _BuddyClientAddRec
 BuddyRecT *BuddyClientAddRec(BuddyClientT *pClient, const BuddyRecT *pRec)
 {
@@ -727,7 +734,7 @@ BuddyRecT *BuddyClientAddRec(BuddyClientT *pClient, const BuddyRecT *pRec)
     return pDst;
 }
 
-// FUNCTION: 0x0021D9F0 _BuddyClientClearFlags (clears the bits of iMask; drops the record when none of 0x1C0204 is left)
+// FUNCTION: 0x0021D9F0 _BuddyClientClearFlags (clears the bits of uMask and returns those that were set; drops the record when nothing keeps the user in the roster, 0x1C0204: friend, muted, asked, temporary)
 unsigned int BuddyClientClearFlags(BuddyClientT *pClient, const char *pName, unsigned int uMask)
 {
     void *pFound;
@@ -749,7 +756,10 @@ unsigned int BuddyClientClearFlags(BuddyClientT *pClient, const char *pName, uns
     return uCleared;
 }
 
-// FUNCTION: 0x0021DA70 _BuddyClientApplyFlags (new/old presence flags -> the record's flag bits; returns the event bit that stays set in both)
+// The game invite bits of an Xbox friend's state (uNew) into the record's BUDDY_GAME_* bits. uOld is not the old state but the
+// bits that changed (BuddyXboxEventT::uFlags): the result is the bit that has just been set, BUDDY_GAME_OVER when the last
+// one went away, else 0.
+// FUNCTION: 0x0021DA70 _BuddyClientApplyFlags
 int BuddyClientApplyFlags(BuddyClientT *pClient, BuddyRecT *pRec, unsigned int uNew, unsigned int uOld)
 {
     int iEvent = 0;
@@ -793,7 +803,7 @@ int BuddyClientApplyFlags(BuddyClientT *pClient, BuddyRecT *pRec, unsigned int u
     return iEvent;
 }
 
-// FUNCTION: 0x0021DB40 _BuddyClientFn21DB40 (the BuddyXbox notify callback: sends the text as an 'MLST' record with the resource and USER fields)
+// FUNCTION: 0x0021DB40 _BuddyClientFn21DB40 (the BuddyXbox notify callback: sends the server the ids of the users muted on Xbox Live, pText = "id,id,..", as 'MLST')
 void BuddyClientFn21DB40(struct BuddyXboxT *pX, const char *pText, void *pUser)
 {
     BuddyClientT *pClient;
@@ -811,7 +821,7 @@ void BuddyClientFn21DB40(struct BuddyXboxT *pX, const char *pText, void *pUser)
     }
 }
 
-// FUNCTION: 0x0021DBD0 _BuddyClientAddReply (a handler: reply with ID 3 to BuddyClientAdd; stores the user into the first free name slot)
+// FUNCTION: 0x0021DBD0 _BuddyClientAddReply (a handler: 'USER', one user found by the search of BuddyClientAdd, goes into the first free name slot; 0, or -1 if it is no answer to it)
 int BuddyClientAddReply(BuddyClientT *pClient, BuddyEventT ev)
 {
     char aText[0x64];
@@ -855,7 +865,7 @@ int BuddyClientAddReply(BuddyClientT *pClient, BuddyEventT ev)
     return iResult;
 }
 
-// FUNCTION: 0x0021DD10 _BuddyClientCreate (alloc, free, product, version) -> client (0xD6C zeroed); no check of the allocation, as in the game
+// FUNCTION: 0x0021DD10 _BuddyClientCreate (alloc, free, product, version) -> client (0xD6C zeroed); the last statement writes through a failed allocation, as in the game
 BuddyClientT *BuddyClientCreate(void *(*pAlloc)(int), void (*pFree)(void *), const char *pProduct, const char *pVersion)
 {
     BuddyClientT *pClient;
@@ -887,7 +897,7 @@ BuddyClientT *BuddyClientCreate(void *(*pAlloc)(int), void (*pFree)(void *), con
     return pClient;
 }
 
-// FUNCTION: 0x0021DDD0 _BuddyClientGetBuf
+// FUNCTION: 0x0021DDD0 _BuddyClientGetBuf (the resource given to BuddyClientConnect, the game's "/XBL/BURNOUT-CONSOLE-2005")
 char *BuddyClientGetBuf(BuddyClientT *pClient)
 {
     return pClient->aBuf128;
@@ -900,7 +910,7 @@ void BuddyClientSetDebug(BuddyClientT *pClient, int iLevel, void *pCb)
     pClient->pDebugCb = pCb;
 }
 
-// FUNCTION: 0x0021DE00 _BuddyClientSetProduct (title, sku, locale "enus" -> two-letter codes, two flags)
+// FUNCTION: 0x0021DE00 _BuddyClientSetProduct (title, sku, up to four two-letter language codes in one string, names may have dots, reconnect after a loss)
 int BuddyClientSetProduct(BuddyClientT *pClient, const char *pTitle, int iSku, const char *pLocale, int iAllowDots, int iUnk)
 {
     int i;
@@ -954,7 +964,7 @@ void BuddyClientClear(BuddyClientT *pClient)
     }
 }
 
-// FUNCTION: 0x0021DF60 _BuddyClientRosterOpen (opens the roster: creates the lists on first use, then asks the server for the three lists, B (blocked), I and Y; returns the list)
+// FUNCTION: 0x0021DF60 _BuddyClientRosterOpen (opens the roster: creates the lists on first use, asks the server for its 'EPGT' setting and for the lists B (friends) and I (muted users); returns the list)
 struct LobbyListT *BuddyClientRosterOpen(BuddyClientT *pClient, BuddyClientEventT pCallback, void *pUser)
 {
     char aRec[0x100];
@@ -1016,7 +1026,7 @@ BuddyRecT *BuddyClientFind(BuddyClientT *pClient, const char *pName)
     return pRec;
 }
 
-// FUNCTION: 0x0021E1E0 _BuddyClientAdd (add-user request: slot 3, 'USCH' with RSRC / USER / MAXR; the name table is cleared)
+// FUNCTION: 0x0021E1E0 _BuddyClientAdd (searches the server for users by name: slot 3, 'USCH' for at most 20 results, which BuddyClientNameAt gives; the old ones are cleared)
 int BuddyClientAdd(BuddyClientT *pClient, const char *pName, BuddyReqReplyT pReply, void *pArg, int iSeconds)
 {
     char aRec[0xFF];
@@ -1048,7 +1058,7 @@ void BuddyClientXboxText(BuddyClientT *pClient, const char *pRec, char *pText, i
     pClient->iXboxOn = TagFieldGetNumber(TagFieldFind(pRec, "ENAB"), 0);
 }
 
-// FUNCTION: 0x0021E2D0 _BuddyClientNameAt
+// FUNCTION: 0x0021E2D0 _BuddyClientNameAt (user iIndex of the last search, 0 past the end)
 const char *BuddyClientNameAt(BuddyClientT *pClient, int iIndex)
 {
     const char *pName = 0;
@@ -1065,7 +1075,7 @@ const char *BuddyClientNameAt(BuddyClientT *pClient, int iIndex)
     return pName;
 }
 
-// FUNCTION: 0x0021E300 _BuddyClientResetLogin
+// FUNCTION: 0x0021E300 _BuddyClientResetLogin (clears the status texts and the number of the own presence)
 void BuddyClientResetLogin(BuddyClientT *pClient)
 {
     pClient->aName[0] = 0;
@@ -1073,7 +1083,7 @@ void BuddyClientResetLogin(BuddyClientT *pClient)
     pClient->iPresence = 0;
 }
 
-// FUNCTION: 0x0021E320 _BuddyClientSetUnk (copies the name once a product is set)
+// FUNCTION: 0x0021E320 _BuddyClientSetUnk (sets the status text of the own presence, PROD, once a product is set)
 void BuddyClientSetUnk(BuddyClientT *pClient, const char *pName)
 {
     if (pClient->aProduct[0] != 0)
@@ -1082,7 +1092,7 @@ void BuddyClientSetUnk(BuddyClientT *pClient, const char *pName)
     }
 }
 
-// FUNCTION: 0x0021E350 _BuddyClientLogin (pass = name/password, locale = two letters)
+// FUNCTION: 0x0021E350 _BuddyClientLogin (no login: sets the status text of the own presence, pPass, for the two-letter language pLocale)
 void BuddyClientLogin(BuddyClientT *pClient, const char *pPass, const char *pLocale)
 {
     if (pLocale[0] != 0 && pLocale[1] != 0 && pLocale[2] == 0 && pPass[0] != 0)
@@ -1097,7 +1107,9 @@ void BuddyClientSetPresence(BuddyClientT *pClient, int iPresence)
     pClient->iPresence = iPresence;
 }
 
-// FUNCTION: 0x0021E3A0 _BuddyClientSendIdle (presence update: RSRC / SHOW text, deadline, Xbox start/reset on the mode change)
+// Sets the own presence, iPres = an index of s_apShow. A new one is sent at once, otherwise after iDelay ms. While it is PASS
+// (the game: in a race) the friends list of Xbox Live is not polled.
+// FUNCTION: 0x0021E3A0 _BuddyClientSendIdle
 int BuddyClientSendIdle(BuddyClientT *pClient, const char *pRes, int iPres, int iDelay)
 {
     unsigned int uNow = NetTick(pClient->pAries);
@@ -1174,8 +1186,8 @@ void BuddyClientSet8E8(BuddyClientT *pClient, BuddyClientChangeT pCb, void *pUse
     pClient->pChangeUser = pUser;
 }
 
-// FUNCTION: 0x0021E590 _BuddyClientFn21E590 (the hook of the Xbox friends list: a known user with iFlag set becomes
-// the pending game invite)
+// FUNCTION: 0x0021E590 _BuddyClientFn21E590 (the hook of the Xbox friends list: a friend who accepted our game invite
+// has come online in this title; his presence is awaited from now on, BuddyClientOnPresence)
 void BuddyClientFn21E590(struct BuddyXboxT *pX, const char *pName, int iFlag, unsigned int uState, unsigned int uTitle, void *pUser)
 {
     BuddyClientT *pClient;
@@ -1195,7 +1207,7 @@ void BuddyClientFn21E590(struct BuddyXboxT *pX, const char *pName, int iFlag, un
     }
 }
 
-// FUNCTION: 0x0021E5F0 _BuddyClientDisconnect (peer closed, 'DISC' sent, 'conn' events for state 6 and 0, records dropped, Xbox stopped)
+// FUNCTION: 0x0021E5F0 _BuddyClientDisconnect (host lookup closed, 'DISC' sent, 'conn' events for state 6 (only if it was online) and 0, records dropped, Xbox stopped)
 int BuddyClientDisconnect(BuddyClientT *pClient)
 {
     BuddyEventT ev;
@@ -1244,8 +1256,9 @@ int BuddyClientDisconnect(BuddyClientT *pClient)
 }
 
 // FUNCTION: 0x0021E6E0 _BuddyClientOnRoster
-// 'RNOT': a roster change. CHNG "D" drops the user's list flags; otherwise the ATTR bits are merged in, and for "X" /
-// "A" a user that left the blocked (0x80000) or invited (0x40000) state is marked pending (4). 0, or -2 on failure.
+// 'RNOT': a roster change. CHNG "D": he is no friend any more, and no friend request is open. Otherwise the ATTR bits are
+// merged in, and for "X" / "A" a user whose friend request (ours, 0x80000, or his, 0x40000) is no longer open has become a
+// friend (4). 0, or -2 on failure.
 // The one return at the end and the tests `(x & m) > 0` must stay.
 int BuddyClientOnRoster(BuddyClientT *pClient, BuddyEventT ev)
 {
@@ -1300,9 +1313,11 @@ int BuddyClientOnRoster(BuddyClientT *pClient, BuddyEventT ev)
 }
 
 // FUNCTION: 0x0021E8C0 _BuddyClientXboxFriends
-// The callback given to BuddyXboxSetup. pEvents[i] must be written out at every use, without a pointer. Xbox Live friend changes: each one ("name|type|state|title,") is appended to a list that goes to the server as
-// 'LCKT' (TCKL) with the resource; an 'A' change with state bit 30 is added to the roster as a 'ROST' record, and
-// the friend's state bits are applied to its record ('ginv' change when an event bit stays set).
+// The callback given to BuddyXboxSetup: changes in the friends list of Xbox Live. Each one ("name|type|state|changed bits,")
+// is appended to a list that goes to the server as 'TCKL' (empty when they are too many); a new friend ('A') whom we have
+// asked (state bit 30, SENTREQUEST) is put into the roster like a 'ROST' record, and the game invite bits of the state are
+// applied to the friend's record ('ginv' change when one has just been set). pEvents[i] must be written out at every use,
+// without a pointer.
 void BuddyClientXboxFriends(struct BuddyXboxT *pX, int iCount, int iSend, BuddyXboxEventT *pEvents, BuddyClientT *pClient)
 {
     char aRec[0x64];
@@ -1399,7 +1414,7 @@ int BuddyClientConnect(BuddyClientT *pClient, const char *pHost, int iPort, int 
     pClient->pEventUser = pEventUser;
     pClient->pEvent = pEvent;
     pClient->iUnk18 = iPort;
-    pClient->iUnkA4 = iTimeout;     // the reconnect delay grows from this (BuddyClientReconnect)
+    pClient->iUnkA4 = iTimeout;     // BuddyClientReconnect allows half of it plus 15 to 99 seconds
     strncpy(pClient->aHost24, pHost, 0x80);
     strncpy(pClient->aDevice, pUser, 0x80);
     strncpy(pClient->aBuf128, pResource, 0x80);
@@ -1470,7 +1485,9 @@ int BuddyClientConnect(BuddyClientT *pClient, const char *pHost, int iPort, int 
     return 0;
 }
 
-// FUNCTION: 0x0021EEE0 _BuddyClientReconnect (next connection attempt: a pseudo-random delay of 15..99 seconds; connects at once with a flag, else arms the timer)
+// The next connection attempt after a loss, if the client may reconnect by itself (iUnk1A8). iNow = 0: waits a random 15 to
+// 99 seconds (state 7); 1: connects at once, and the random time only lengthens the time-out.
+// FUNCTION: 0x0021EEE0 _BuddyClientReconnect
 int BuddyClientReconnect(BuddyClientT *pClient, int iNow)
 {
     int iDelay;
@@ -1495,8 +1512,9 @@ int BuddyClientReconnect(BuddyClientT *pClient, int iNow)
 }
 
 // FUNCTION: 0x0021EFA0 _BuddyClientUpdateRec
-// (client, record, reply, its argument, timeout): adds a roster user: request slot 0 ('addu'), 'RADD' to the B (buddy,
-// flag 4) and I (invite, 0x200) lists, 'RADM' for a block (0x80000), 'PADD' for 0x800000; the Xbox side is told first.
+// (client, record, reply, its argument, timeout): adds a roster user: request slot 0 ('addu'), 'RADD' to the lists B
+// (friends, flag 4) and I (muted, 0x200), 'RADM' for a friend request (0x80000), 'PADD' for 0x800000. The Xbox side would be
+// told first, but nothing sets iXboxOn.
 int BuddyClientUpdateRec(BuddyClientT *pClient, BuddyRecT *pRec, BuddyReqReplyT pReply, void *pArg, int iSeconds)
 {
     char aRec[0x100];
@@ -1564,7 +1582,7 @@ fail:
     return -3;
 }
 
-// FUNCTION: 0x0021F210 _BuddyClientBlockRec (Xbox friends hook: marks the record blocked, then updates it)
+// FUNCTION: 0x0021F210 _BuddyClientBlockRec (asks the user to be a friend: BUDDY_ASKED, then the update sends 'RADM')
 int BuddyClientBlockRec(BuddyClientT *pClient, BuddyRecT *pRec, BuddyReqReplyT pReply, void *pArg, int iSeconds)
 {
     char aText[0x50];
@@ -1578,7 +1596,7 @@ int BuddyClientBlockRec(BuddyClientT *pClient, BuddyRecT *pRec, BuddyReqReplyT p
     return BuddyClientUpdateRec(pClient, pRec, pReply, pArg, iSeconds);
 }
 
-// FUNCTION: 0x0021F290 _BuddyClientAction (Xbox friends hook: the mode-0 command, then flag 0x20000)
+// FUNCTION: 0x0021F290 _BuddyClientAction (invites the friend to the game through Xbox Live, then BUDDY_GAME_SENT; no reply comes)
 int BuddyClientAction(BuddyClientT *pClient, BuddyRecT *pRec, BuddyReqReplyT pReply, void *pArg, int iSeconds, int iArg)
 {
     char aText[0x50];
@@ -1597,7 +1615,7 @@ int BuddyClientAction(BuddyClientT *pClient, BuddyRecT *pRec, BuddyReqReplyT pRe
     return 0;
 }
 
-// FUNCTION: 0x0021F320 _BuddyClientRosterSend (Xbox friends hook: the mode-2 command for the record's name)
+// FUNCTION: 0x0021F320 _BuddyClientRosterSend (joins the friend's game through Xbox Live, action 'N')
 int BuddyClientRosterSend(BuddyClientT *pClient, BuddyRecT *pRec, BuddyReqReplyT pReply, void *pArg, int iSeconds)
 {
     char aText[0x50];
@@ -1678,8 +1696,9 @@ int BuddyClientDropRec(BuddyClientT *pClient, BuddyRecT *pRec, BuddyReqReplyT pR
 
 // FUNCTION: 0x0021F630 _BuddyClientUpdate
 // The buddy client's pump (BuddyApiFlush): the host lookup -> ProtoAriesConnect + 'AUTH'; connection / reconnect
-// timers; presence refresh; the request time-outs; then every queued ProtoAries packet, by kind (docs/research/
-// game-architecture.md "EA online SDK"). Returns the client clock.
+// timers; presence refresh; the time-out of an 'addu' request (no other slot's is tested), which counts as a lost
+// connection; then every queued ProtoAries packet, by kind (docs/research/game-architecture.md "EA online SDK"). Returns the
+// client clock.
 unsigned int BuddyClientUpdate(BuddyClientT *pClient)
 {
     BuddyEventT ev;
@@ -1700,6 +1719,7 @@ unsigned int BuddyClientUpdate(BuddyClientT *pClient)
     uNow = NetTick(pClient->pAries);
     ProtoAriesUpdate(pClient->pAries);
     memset(&ev, 0, sizeof(ev));
+    // the host lookup: connect and log in once it has the address
     if (pClient->pEvent != 0 && pClient->pPeer != 0)
     {
         iPoll = pClient->pPeer->pPoll(pClient->pPeer);
@@ -1727,6 +1747,7 @@ unsigned int BuddyClientUpdate(BuddyClientT *pClient)
             pClient->pPeer = 0;
         }
     }
+    // the wait before a reconnection is over, or the attempt has taken too long
     if (pClient->iUnk14 != 0 && uNow > (unsigned int)pClient->iUnk14)
     {
         if (pClient->iState == 7)
@@ -1762,6 +1783,7 @@ unsigned int BuddyClientUpdate(BuddyClientT *pClient)
             }
         }
     }
+    // the connection is gone: every request that still waits fails with -4
     if (pClient->iState == 6 || pClient->iState == 3)
     {
         for (i = 0; i < 9; i++)
@@ -1779,6 +1801,7 @@ unsigned int BuddyClientUpdate(BuddyClientT *pClient)
             BuddyClientReconnect(pClient, 1);
         }
     }
+    // the packets: iB is the kind, iC the error (0 = fine); kind -1 comes from ProtoAries itself
     while (ProtoAriesPeek(pClient->pAries, (unsigned int *)&ev.iB, (unsigned int *)&ev.iC, &pData) >= 0)
     {
         ev.pRec = pData;
@@ -2097,7 +2120,9 @@ next:
     return uNow;
 }
 
-// FUNCTION: 0x002202C0 _BuddyClientRequest (reply kind 0..3 -> request slot, tag, Xbox mode; then the record's flag bits)
+// Friend requests: answers the one from this user (iKind 0 accept, 1 reject, 3 block) or takes ours to him back (2: 'RDEM'),
+// then sets the record's flags as if the server had agreed. -3 for another kind.
+// FUNCTION: 0x002202C0 _BuddyClientRequest
 int BuddyClientRequest(BuddyClientT *pClient, BuddyRecT *pRec, int iKind, BuddyReqReplyT pReply, void *pArg, int iSeconds)
 {
     char aText[0x50];
@@ -2164,8 +2189,8 @@ int BuddyClientRequest(BuddyClientT *pClient, BuddyRecT *pRec, int iKind, BuddyR
 }
 
 // FUNCTION: 0x00220460 _BuddyClientInviteReply
-// Answers an invitation with iAnswer 0..4; -3 without a record or for an unknown answer. The command to Xbox Live follows
-// from the answer. The order of the cases and the volatile read of the client must stay.
+// Game invites through Xbox Live: iAnswer 0 accept, 1 decline, 2 take ours back, 4 remove; -3 for another answer, or for 2
+// without a record. The order of the cases and the volatile read of the client must stay.
 int BuddyClientInviteReply(BuddyClientT *pClient, BuddyRecT *pRec, int iAnswer, BuddyReqReplyT pReply, void *pArg,
                            int iSeconds, int iUnused)
 {
@@ -2218,7 +2243,8 @@ typedef struct BuddyCharRangeT
     const unsigned char *pMap;
 } BuddyCharRangeT;
 
-// UTF-8 sequence at pText -> one UCS-2 unit in *pOut; returns the sequence length (1-3, or the lead-bit count).
+// UTF-8 sequence at pText -> one UCS-2 unit in *pOut; returns the sequence length, 1-3. For a longer sequence *pOut is not
+// written, and the result is one more than the lead byte's count of one bits.
 // The 2-byte arm must read the first byte from pText again.
 // FUNCTION: 0x00220550 _BuddyUtf8Decode
 static int BuddyUtf8Decode(unsigned short *pOut, const unsigned char *pText)
@@ -2414,8 +2440,8 @@ static const BuddySockAddrT *BuddyXmapAddr(const BuddySockAddrT *pAddr, BuddySoc
     return pAddr;
 }
 
-// an XNet result: < 0 -> the last error mapped to 0 / -2 / -5 / -6 / -7. (matching: expanded in BuddySockControl,
-// called out of line by the others)
+// an XNet result: < 0 -> the last error: 0 would block (0x2733) or reset by the other side (0x2746), -5 unreachable, -2 not
+// connected, -6 refused, -7 any other. (matching: expanded in BuddySockControl, called out of line by the others)
 static __forceinline int BuddyXnetMapResult(int iResult)
 {
     int iError;
@@ -2710,7 +2736,7 @@ static __forceinline int BuddySockRecvUdp(BuddySockT *pSock, void *pBuf, int iSi
     return iResult;
 }
 
-// flag 0x20 exchanges the results 0 (would block) and -1 (nothing received)
+// flag 0x20 exchanges the results 0 (would block) and -1 (the other side has closed the connection)
 static __forceinline int BuddyRecvNoBlock(int iResult, unsigned int uFlags)
 {
     if (uFlags & 0x20)
@@ -2728,8 +2754,8 @@ static __forceinline int BuddyRecvNoBlock(int iResult, unsigned int uFlags)
 }
 
 // FUNCTION: 0x00220C70 _BuddySockRecv
-// Each arm must have its own copy of the test for flag 0x20.
-// (sock, buffer, size, flags (0x20: report "would block" as 0), optional source address + length)
+// (sock, buffer, size, flags (0x20: "would block" is -1 and a closed connection 0, not the other way round), optional source
+// address + length). Each arm must have its own copy of the test for flag 0x20.
 int BuddySockRecv(BuddySockT *pSock, void *pBuf, int iSize, unsigned int uFlags, unsigned char *pFrom, int *pFromLen)
 {
     int iGot;
@@ -2843,7 +2869,7 @@ int BuddySockControl(BuddySockT *pSock, int iSelect, void *pBuf, int iLen)
     return -1;
 }
 
-// FUNCTION: 0x00220F90 _BuddyXboxControl ('xmap' / 'xdns' settings)
+// FUNCTION: 0x00220F90 _BuddyXboxControl (socket settings: 'xmap' the address rules iB, 'xdns' the address iA for every name; always -1)
 int BuddyXboxControl(int iTag, int iA, int iB, int iC)     // the callers pass four arguments; the last one is not read
 {
     if (iTag == 'xmap')
@@ -2902,7 +2928,7 @@ void BuddyLookupFree(BuddyLookupT *pLookup)
 }
 
 // FUNCTION: 0x00221050 _BuddyLookupCreate
-// name or dotted quad, timeout ms -> lookup object; 0 for a negative timeout or a failed start
+// name or dotted quad -> lookup object; 0 for a negative timeout or a failed start (that is all the timeout does)
 BuddyLookupT *BuddyLookupCreate(const char *pName, int iTimeout)
 {
     BuddyLookupT *pLookup;
@@ -2994,7 +3020,7 @@ typedef struct BuddyInetAddrT
     ((((((unsigned int)(unsigned char)(pAddr)->sa_data[2] << 8) | (unsigned char)(pAddr)->sa_data[3]) << 8 \
       | (unsigned char)(pAddr)->sa_data[4]) << 8) | (unsigned char)(pAddr)->sa_data[5])
 
-// FUNCTION: 0x00221190 _BuddyAddrLocalize (copies an AF_INET address and replaces its IP with the console's own, XNetGetTitleXnAddr; -1 length mismatch, -2 no address yet, -3 not AF_INET)
+// FUNCTION: 0x00221190 _BuddyAddrLocalize (copies an AF_INET address and replaces its IP with the console's own, XNetGetTitleXnAddr; -1 length mismatch, -2 neither a gateway nor a DNS server is known, -3 not AF_INET)
 int BuddyAddrLocalize(BuddyInetAddrT *pOut, unsigned int uOutLen, const BuddyInetAddrT *pIn, unsigned int uInLen)
 {
     unsigned char aXnAddr[0x24];    // XNADDR; the first four bytes are the IP
@@ -3043,7 +3069,7 @@ int SocketDestroy(void)
 }
 
 // FUNCTION: 0x00221290 _BuddyLocalIp
-// the console's own IPv4 address, host order: the local end of a route to 192.168.1.1:79
+// the console's own IPv4 address, host order, 0 = none. The 192.168.1.1:79 is only a stand-in for a destination.
 unsigned int BuddyLocalIp(void)
 {
     BuddySockaddrT addrIn;

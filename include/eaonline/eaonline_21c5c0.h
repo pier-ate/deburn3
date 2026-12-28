@@ -8,12 +8,13 @@ extern "C" {
 
 typedef struct EaCritSecT { unsigned char aBytes[0x1C]; } EaCritSecT;   // an Xbox RTL_CRITICAL_SECTION
 
-// a recursive lock: a spin flag in front of the kernel critical section
+// a recursive lock: a busy flag in front of the kernel critical section. Nothing spins: EaLock waits in the critical
+// section, EaNetPoll gives up when the flag is set
 typedef struct EaLockT
 {
     unsigned int uOwner;    // +0x00 owning thread id
     unsigned int uCount;    // +0x04 recursion depth
-    long iBusy;             // +0x08 spin flag (InterlockedExchange)
+    long iBusy;             // +0x08 1 = taken (InterlockedExchange)
     EaCritSecT cs;          // +0x0C
 } EaLockT;
 

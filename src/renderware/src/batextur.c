@@ -319,7 +319,7 @@ static RwRaster *TextureRasterDefaultBuildMipmaps(RwRaster *raster, RwImage *ima
         return NULL;
     }
 
-    /* locking a level of a raster with the flag would build the levels */
+    /* without the flag: unlocking the first level of a raster that has it builds the other levels, by this function */
     autoMipmap = raster->cFormat & (rwRASTERFORMATAUTOMIPMAP >> 8);
     raster->cFormat &= ~autoMipmap;
 

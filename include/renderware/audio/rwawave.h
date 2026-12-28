@@ -135,7 +135,7 @@ struct RwaWaveClass {
     void     (*destroy)(RwaWave *wave);                             /* +0x10, R RwaWaveDestroy */
     /* puts data into the wave's memory; offset in bytes of targetFormat */
     RwaWave *(*write)(RwaWave *wave, RwUInt32 offset, const void *data, RwUInt32 size);     /* +0x14, R RwaWaveConvert */
-    /* takes format->dataSize bytes from there */
+    /* copies data out from there: format->dataSize bytes in the null class (0x1FC790), the wave's targetFormat.dataSize on the Xbox (0x20E170) */
     RwaWave *(*read)(RwaWave *wave, const RwaWaveFormat *format, RwUInt32 offset, void *data);  /* +0x18 */
     RwBool   (*isBusy)(void);                                       /* +0x1C, a write is not finished; R _rwaWaveIsBusy, RwaWaveConvert:
                                                                        neither gives the wave */
@@ -318,10 +318,10 @@ void             _rwaWaveDictClose(void);
 void             RwaWaveDictReadInitialize(RwaWaveDictRead *read);
 // EXTERN: 0x001F68D0
 void             RwaWaveDictReadDestroy(RwaWaveDictRead *read);
-/* gives the waves their places in the block */
 /* the most of the waves' data that is read in one step */
 // EXTERN: 0x003C114C
 extern RwUInt32  _rwaWaveDictMaxChunkSize;
+/* gives the waves their places in the block */
 // EXTERN: 0x001F6AD0
 void             _rwaWaveDictSetBlock(RwaWaveDict *dict);
 // EXTERN: 0x001F6C40

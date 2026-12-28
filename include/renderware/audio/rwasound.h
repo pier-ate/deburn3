@@ -83,26 +83,27 @@ void         *RwaObjectRefGetPointer(RwaObjectRef *ref, RwUInt32 slot, RwUInt32 
 /* ---- sounds (core/rwasound.c) ------------------------------------------------------------------------------------------------------- */
 
 typedef struct RwaSoundSource {
-    RwLLLink   link;                    /* +0x00 (0x28 of the sound), in RwaSoundManager.active or .idle */
+    RwLLLink   link;                    /* +0x00 (0x28 of the sound), in _rwaActiveSounds or _rwaIdleSounds */
     RwV3d      position;                /* +0x08 (0x30) */
     RwV3d      velocity;                /* +0x14 (0x3C) */
-    RwV3d      up;                      /* +0x20 (0x48), of the cone; the same offsets as RwaListener's, whose getters are shared */
-    RwV3d      at;                      /* +0x2C (0x54) */
+    RwV3d      up;                      /* +0x20 (0x48), the same offsets as RwaListener's, whose getters are shared. But with a positional
+                                           wave SoundUpdateAudibility (0x1FC130) puts the sound's position here, */
+    RwV3d      at;                      /* +0x2C (0x54), and its velocity here, both in the nearest listener's axes */
     RwaObjectRef *voice;                /* +0x38 (0x60), while the sound has one; W the manager; NULL = attributes are only kept */
     RwaWave   *wave;                    /* +0x3C (0x64) */
     RwaMixLevels *mixLevels;            /* +0x40 (0x68), handed to the voice; never read by the sound */
     RwUInt32   playPosition;            /* +0x44 (0x6C), samples */
     RwUInt32   startPosition;           /* +0x48 (0x70), where it goes on when it has lost its voice (flag 8); W 0 when it begins to play */
-    RwUInt32   time;                    /* +0x4C (0x74), RwaSoundManager.time of the last play or loss of the voice */
+    RwUInt32   time;                    /* +0x4C (0x74), _rwaSoundManagerTime of the last play or loss of the voice */
     RwReal     frequency;               /* +0x50 (0x78), 22050 by default, the wave's rate unless rwaSOUNDFLAGOWNRATE */
     RwReal     minDistance;             /* +0x54 (0x7C), 1 */
     RwReal     maxDistance;             /* +0x58 (0x80), 10000 */
     RwUInt8    priority;                /* +0x5C (0x84), 0x7F; attribute is 0..1 */
     RwUInt8    volume;                  /* +0x5D (0x85), 0xFF */
     RwUInt8    sendLevel;               /* +0x5E (0x86) */
-    RwUInt8    priorityWeight;          /* +0x5F (0x87), 0x7F: how much priority counts against loudness; R SoundComputeAudibility */
+    RwUInt8    priorityWeight;          /* +0x5F (0x87), 0x7F: how much priority counts against loudness; R SoundUpdateAudibility */
     RwUInt8    audibility;              /* +0x60 (0x88), W 0x7F, then 1FC130 every frame: what the manager sorts by */
-    RwUInt8    numVoices;               /* +0x61 (0x89), 1 while it plays: the voices it needs; summed up in RwaSoundManager.numNeeded */
+    RwUInt8    numVoices;               /* +0x61 (0x89), 1 while it plays: the voices it needs; summed up in numNeeded (rwasoundmgr.c) */
     RwUInt8    flags;                   /* +0x62 (0x8A), rwaSOUNDFLAG* */
     RwInt8     pan;                     /* +0x63 (0x8B), -127..127 */
 } RwaSoundSource;                       /* 0x64 */
@@ -180,8 +181,8 @@ void   _rwaSoundManagerRequest(RwaSoundSource *source, RwaSoundRequest request);
 typedef enum RwaVoice3DSlot {
     rwaVOICEPOSITION = 0,               /* (RwV3d) */
     rwaVOICEVELOCITY = 1,               /* (RwV3d) */
-    rwaVOICEUP = 2,                     /* (RwV3d) */
-    rwaVOICEAT = 3,                     /* (RwV3d) */
+    rwaVOICEUP = 2,                     /* (RwV3d); the Xbox voice takes it as the position of its buffer, */
+    rwaVOICEAT = 3,                     /* (RwV3d); and this as the velocity, both as the listener has them */
     rwaVOICEMINDISTANCE = 4,            /* (RwReal) */
     rwaVOICEMAXDISTANCE = 5,            /* (RwReal) */
     rwaVOICEFREQUENCY = 6,              /* (RwReal) */

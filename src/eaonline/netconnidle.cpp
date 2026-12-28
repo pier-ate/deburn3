@@ -19,7 +19,7 @@ static struct NetConnGlobalsT
     NetConnIdleT aIdle[NETCONN_IDLE_MAX];   // 0x41CD58 the idle callbacks
     unsigned char aMac[16];                 // 0x41CDD8 the adapter's MAC address ('macx')
     char aMachineId[16];                    // 0x41CDE8 LobbyGetMachineId's text: '$' and the 12 hex digits
-    unsigned int uIdleTime;                 // 0x41CDF8 next time NetConnIdle may run while connected
+    unsigned int uIdleTime;                 // 0x41CDF8 next time NetConnIdle may run (it waits 5 ms) once NetConn is started
 } g_NetConn;
 
 // FUNCTION: 0x002157E0 _LobbyGetMachineId

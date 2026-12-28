@@ -5,7 +5,7 @@
 
 extern "C" {
 
-// 0x370A78: case folding, 1 = skipped character (the same values as hashtable.cpp's 0x370558)
+// 0x370A78: case folding, 1 = skipped character, space and below (the same values as hashtable.cpp's 0x370558)
 static const unsigned char g_aCharMapSigned[256] =
 {
 #include "eacharmap.inc"

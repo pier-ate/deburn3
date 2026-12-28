@@ -1,7 +1,8 @@
 // EA online SDK: BuddyXbox, the Xbox Live friends wrapper under the buddy client. C code, compiled without /GL
 // (see tagfield.cpp).
-// It keeps two snapshots of the friends list (aList[iCur] is the current one), polls the XOnline friends enumeration
-// tasks, and forwards presence changes through pHook / pNotify. The Xbox-only parts are the XOnline* imports.
+// It keeps two snapshots of the friends list (aList[iCur] is the older one, the other is up to date), polls the XOnline
+// friends enumeration tasks, reports the differences through pCallback4630 and pHook, and hands the mute list to pNotify.
+// The Xbox-only parts are the XOnline* imports.
 #include <stdarg.h>
 #include <stdio.h>
 #include <string.h>
@@ -39,7 +40,7 @@ BuddyXboxFriendT *BuddyXboxFind(BuddyXboxListT *pList, const char *pName)
 }
 
 // FUNCTION: 0x00225760 _BuddyXboxPoll
-// lets the friends enumeration go on: 0 = a new list is in pList, -2 = nothing new, -1 = failed
+// lets the friends enumeration go on: 0 = a new list is in pList, -2 = the enumeration has ended, -1 = nothing new or failed
 int BuddyXboxPoll(BuddyXboxT *pX, int iUser, int hTask, int hFriends, BuddyXboxListT *pList)
 {
     BuddyXboxFriendT *pFriend;
@@ -75,6 +76,7 @@ int BuddyXboxPoll(BuddyXboxT *pX, int iUser, int hTask, int hFriends, BuddyXboxL
     return (iResult != XONLINETASK_S_SUCCESS) ? -1 : -2;
 }
 
+// Tells pHook of each friend who accepted our game invite and has just come online in this title.
 // FUNCTION: 0x00225830 _BuddyXboxNotify
 void BuddyXboxNotify(BuddyXboxT *pX, int iCount, BuddyXboxListT *pList, BuddyXboxEventT *pEvents)
 {
@@ -100,7 +102,7 @@ void BuddyXboxNotify(BuddyXboxT *pX, int iCount, BuddyXboxListT *pList, BuddyXbo
 }
 
 // FUNCTION: 0x002258E0 _BuddyXboxClose
-// finishes the presence enumeration: formats the xuids as "%I64x," and hands the text to pNotify.
+// once the mute list has arrived: formats its xuids as "%I64x," and hands the text to pNotify.
 // `iLen = i = 0` must stand in front of the close call
 void BuddyXboxClose(BuddyXboxT *pX)
 {
@@ -155,6 +157,7 @@ int BuddyXboxStop(BuddyXboxT *pX)
     return 0;
 }
 
+// starts the enumeration of the friends and asks for the mute list; -1 if the friends cannot be had
 // FUNCTION: 0x002259F0 _BuddyXboxStart
 int BuddyXboxStart(BuddyXboxT *pX)
 {
@@ -190,6 +193,7 @@ int BuddyXboxStartTail(BuddyXboxT *pX)
     return BuddyXboxStart(pX);
 }
 
+// stops the tasks and forgets both lists
 // FUNCTION: 0x00225AC0 _BuddyXboxReset
 int BuddyXboxReset(BuddyXboxT *pX)
 {
@@ -237,6 +241,7 @@ int BuddyXboxAnnounce(BuddyXboxT *pX, int iState)
     return XOnlineNotificationSetState(0, iState, pX->session, 13, "EA::CrossGame");
 }
 
+// asks the user pName to be a friend and waits for the end of it; 0x80152007 (he is on the list already) is no error
 // FUNCTION: 0x00225B80 _BuddyXboxRequest
 int BuddyXboxRequest(BuddyXboxT *pX, const char *pName)
 {
@@ -256,7 +261,8 @@ int BuddyXboxRequest(BuddyXboxT *pX, const char *pName)
 }
 
 // FUNCTION: 0x00225BD0 _BuddyXboxSetCb
-// one friends operation on the other list's record for pName: 'D' / 'R' / 'V' remove, 'E' / 'J' answer, 'I' request, 'M'
+// one friends operation on pName (his record in the newer list): 'D' / 'R' / 'V' remove, 'E' / 'J' say yes / no to his friend
+// request, 'I' ask him, 'M' mute
 int BuddyXboxSetCb(BuddyXboxT *pX, const char *pName, int iAction)
 {
     BuddyXboxFriendT *pFriend;
@@ -304,7 +310,8 @@ int BuddyXboxSetCb(BuddyXboxT *pX, const char *pName, int iAction)
 }
 
 // FUNCTION: 0x00225D20 _BuddyXboxCommand
-// the game invitation side: 'E' / 'J' answer, 'I' invite (announces the "EA::CrossGame" session), 'N', 'R', 'V' revoke
+// the game invitation side: 'E' / 'J' say yes / no to his invite, 'R' remove it, 'I' invite him (announces the "EA::CrossGame"
+// session), 'V' revoke that, 'N' join his game
 int BuddyXboxCommand(BuddyXboxT *pX, const char *pName, int iAction)
 {
     BuddyXboxFriendT *pFriend;
@@ -365,7 +372,7 @@ int BuddyXboxCommand(BuddyXboxT *pX, const char *pName, int iAction)
 }
 
 // FUNCTION: 0x00225F10 _BuddyXboxGetName
-// narrows the wide name the XOnline call returns for iIndex into pOut (iSize bytes)
+// the English name of the title iIndex (a title id), narrowed into pOut (iSize bytes); 0, or -1 on failure
 int BuddyXboxGetName(BuddyXboxT *pX, int iIndex, void *pUnused, int iSize, char *pOut)
 {
     unsigned short awName[101];
@@ -474,6 +481,7 @@ void BuddyXboxDiff(BuddyXboxT *pX, BuddyXboxListT *pPrev, BuddyXboxListT *pNew, 
     }
 }
 
+// per-frame update: a new friends list goes into the older of the two and is compared with the other (pOld is the new one)
 // FUNCTION: 0x00226240 _BuddyXboxUpdate
 void BuddyXboxUpdate(BuddyXboxT *pX)
 {

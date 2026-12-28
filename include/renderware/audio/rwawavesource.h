@@ -61,9 +61,9 @@ typedef struct RwaWaveSource {
     RwBool               inSync;        /* +0xCC, all had the same */
 } RwaWaveSource;                        /* 0xD0 */
 
-#define rwaWAVESOURCEFLAGLASTSEEN     0x01
+#define rwaWAVESOURCEFLAGLASTSEEN     0x01  /* the stream's last buffer has come: lastBuffer */
 #define rwaWAVESOURCEFLAGCOPYING      0x02  /* input is still needed: a voice copies from it */
-#define rwaWAVESOURCEFLAGSILENT       0x04
+#define rwaWAVESOURCEFLAGSILENT       0x04  /* what the voices got last was silence */
 #define rwaWAVESOURCEFLAGRESTART      0x08
 #define rwaWAVESOURCEFLAGNOTINSYNC    0x10  /* takes nothing until the group has caught up */
 #define rwaWAVESOURCEFLAGCANBESILENT  0x20
@@ -156,7 +156,7 @@ RwaClass *_rwaWaveSourceClassOpen(void);
 #define RwaWaveSourceGetPlayPosition(source)                                                                             \
     (RwaVoiceIsPlaying(&(source)->voices->voice) ? RwaVoiceGetPlayPosition(&(source)->voices->voice) : (source)->playPosition)
 
-/* the wave class of the Xbox (xbox/rwaxboxwave.c), which no header declares yet */
+/* two functions of the Xbox's wave class (xbox/rwaxboxwave.c) that rwaxboxwave.h does not declare */
 // EXTERN: 0x0020DF70
 RwaWave *RwaXboxWaveCreate(void *params, const RwaWaveFormat *format, RwaWaveFormat *target, RwBool positional, RwaWave *inPlace);
 // EXTERN: 0x0020DFA0

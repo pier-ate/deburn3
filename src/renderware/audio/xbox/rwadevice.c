@@ -323,6 +323,7 @@ static void *DeviceAttrGetSoundList(RwaObject *object, RwInt32 index, void *valu
     return object;
 }
 
+/* reads the DSP's program with the effects from a file and loads it; the two indices say which of its effects are the reverb and the crosstalk */
 // FUNCTION: 0x0020A3F0
 static RwBool DeviceLoadDSPImage(RwaDevice *device, const RwChar *fileName, DWORD i3dl2Index, DWORD crosstalkIndex)
 {
@@ -399,6 +400,8 @@ static __inline void DeviceSetCoefficient(RwaDeviceData *device, DWORD effect, D
 #define IIRA1 0x28
 #define IIRA2 0x2C
 
+/* allocates the memory for the waves, opens DirectSound, loads the DSP's effects, takes the caller's mix bin lists, and sets the listener, the
+   reverb and the effects that copy mix bins to their first values */
 // FUNCTION: 0x0020A540
 static RwaObject *DeviceConstruct(RwaObject *object, RwaObject *parent, void *params, RwaObjectAllocFn alloc, void *data)
 {
@@ -526,6 +529,7 @@ static void DeviceDestruct(RwaObject *object, void *callBack, void *data)
     }
 }
 
+/* once a frame: first all voices, then what has changed of the listener, the reverb and the effects goes to DirectSound */
 // FUNCTION: 0x0020AF70
 static RwaObject *DeviceEndFrame(RwaObject *object)
 {
@@ -582,7 +586,7 @@ static RwaObject *DeviceEndFrame(RwaObject *object)
         case rwaSPEAKERSMONO:
             config = DSSPEAKER_MONO;
             break;
-        case 3:
+        case 3:                         /* headphones; no rwaSPEAKERS* has this number */
             IDirectSound_EnableHeadphones(device->device.directSound, TRUE);
             break;
         case rwaSPEAKERSSURROUND:

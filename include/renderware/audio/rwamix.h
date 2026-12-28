@@ -10,7 +10,8 @@
 
 typedef struct RwaMixEntry {
     RwInt32 channel;                    /* +0x00, W RwaMixDescAddEntry */
-    RwInt32 output;                     /* +0x04, W RwaMixDescAddEntry: 1 .. 4 are the speakers, higher ones effects */
+    RwInt32 output;                     /* +0x04, W RwaMixDescAddEntry: 1 front left, 2 front right, 3 back left, 4 back right, 5 centre,
+                                           6 subwoofer, 7 the I3DL2 reverb, from 8 the effect sends (0x3C3D88) */
     RwInt32 mixBinIndex;                /* +0x08, its place among the voice's DirectSound mix bins; W R VoiceEndFrame (xbox/rwavoice.c) */
 } RwaMixEntry;                          /* 0x0C */
 
@@ -19,7 +20,7 @@ typedef struct RwaMixDesc {
     RwUInt32     numEntries;            /* +0x04, RW */
     RwUInt32     maxEntries;           /* +0x08, R RwaMixLevelsGetSize */
     RwaMixEntry *entries;               /* +0x0C, behind this structure */
-    RwBool       hasSpeakers;           /* +0x10, an entry goes to one of the outputs 1 .. 4 */
+    RwBool       hasSpeakers;           /* +0x10, an entry goes to one of the four corners, outputs 1 .. 4 */
 } RwaMixDesc;                           /* 0x14 */
 
 typedef struct RwaMixLevels {

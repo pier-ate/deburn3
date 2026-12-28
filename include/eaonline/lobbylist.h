@@ -14,13 +14,14 @@ typedef int (*LobbyListSortT)(int iSortA, int iSortB, void *pA, void *pB);
 typedef int (*LobbyListFilterT)(int iFilterA, int iFilterB, void *pData);
 
 // the list: a table of node pointers (node[0] = the entry's data, or the next free node while unused). The first
-// iCount table slots are the visible entries (sorted), up to iEntries the hidden ones (filtered out).
+// iCount table slots are the visible entries (sorted), up to iEntries the hidden ones (filtered out) and those added since
+// the last LobbyListUpdate. The table has twice the room it needs: LobbyListUpdate puts the hidden ones aside there.
 typedef struct LobbyListT
 {
-    int iGrowA;                 // +0x00 growth sizing (first arg of LobbyListCreate, then its second)
-    int iGrowB;                 // +0x04 growth divisor
-    int iSortPass;              // +0x08 bumped by LobbyListAdvance, set when the sort changes
-    int iFilterPass;            // +0x0C bumped by LobbyListSetMode
+    int iGrowA;                 // +0x00 how many nodes the next block gets (LobbyListCreate: first iInitial, then iGrowA)
+    int iGrowB;                 // +0x04 > 0: averaged with entries * 100 / iGrowB, so that a long list grows faster
+    int iSortPass;              // +0x08 > 0: the list has to be filtered and sorted again
+    int iFilterPass;            // +0x0C > 0: a record has changed, but not so that its place changes; no filter is involved
     int iSpare;                 // +0x10 free nodes / table slots left
     int iCount;                 // +0x14 entries shown (LobbyListCount)
     int iEntries;               // +0x18 entries held (LobbyListGet's bound)
@@ -36,14 +37,14 @@ typedef struct LobbyListT
     void ***pTable;             // +0x40 node table; **pTable[i] is entry i's data
 } LobbyListT;
 
-void *LobbyListFn_21C180(LobbyListT *pList, void **pHandle);                                        // 0x21C180
+void *LobbyListFn_21C180(LobbyListT *pList, void **pHandle);                                        // 0x21C180 (the record of a node)
 int   LobbyListTotal(LobbyListT *pList);                                                           // 0x1B35F0 (shared with getters of the game that do the same)
 int   LobbyListCount(LobbyListT *pList);                                                           // 0x21C230
 void *LobbyListGet(LobbyListT *pList, int iIndex);                                                 // 0x21C240
 void  LobbyListSetSort(LobbyListT *pList, int iSortA, int iSortB, LobbyListSortT pSort);           // 0x21C270
 void  LobbyListSetFilter(LobbyListT *pList, int iFilterA, int iFilterB, LobbyListFilterT pFilter); // 0x21C2A0
-int   LobbyListAdvance(LobbyListT *pList, int bAdvance);                                           // 0x21C2D0
-int   LobbyListSetMode(LobbyListT *pList, int bAdvance);                                           // 0x21C2F0
+int   LobbyListAdvance(LobbyListT *pList, int bAdvance);                                           // 0x21C2D0 (marks for sorting)
+int   LobbyListSetMode(LobbyListT *pList, int bAdvance);                                           // 0x21C2F0 (marks as changed)
 
 int   LobbyListCompare(LobbyListT *pList, void ***ppA, void ***ppB);                                // 0x21BFC0
 LobbyListT *LobbyListCreate(int iInitial, int iGrowA, int iGrowB);                                  // 0x21BFF0

@@ -30,7 +30,8 @@ static __forceinline const char *SocketParseByte(unsigned char *pByte, const cha
 }
 
 // FUNCTION: 0x00214A30 _SocketTextToAddr
-// "a.b.c.d" into the four address bytes; 0, or -1 (address cleared) when the text is not four numbers
+// "a.b.c.d" into the four address bytes; 0, or -1 (address cleared) when the text is not four numbers. An empty number
+// counts as 0, one over 255 isn't noticed
 int SocketTextToAddr(SockAddrT *pAddr, const char *pText)
 {
     int i;
@@ -70,7 +71,7 @@ int SocketTextToAddr(SockAddrT *pAddr, const char *pText)
     *(pOut)++ = (char)((uByte) + '0');
 
 // FUNCTION: 0x00214AB0 _SocketAddrToText
-// "a.b.c.d" into pText (needs 16 characters); returns pText
+// "a.b.c.d" into pText; returns pText, or 0 when iLen is below 16
 char *SocketAddrToText(SockAddrT *pAddr, char *pText, int iLen)
 {
     char *pOut = pText;
@@ -125,6 +126,7 @@ unsigned int SocketNtohl(unsigned int uAddr)
     return *(unsigned int *)aByte;
 }
 
+// The address a.b.c.d as a number has a in its highest byte, here and in SocketInTextGetAddr
 // FUNCTION: 0x00214C50 _SocketInAddrGetText
 const char *SocketInAddrGetText(unsigned int uAddr)
 {

@@ -277,6 +277,7 @@ RwBool _rwXbRasterLock(void *pOut, void *pInOut, RwInt32 nIn)
     return TRUE;
 }
 
+/* a texture's pixels that were written go back into it swizzled; after the first level the others are built if the format asks */
 // FUNCTION: 0x001DC150
 RwBool _rwXbRasterUnlock(void *pOut, void *pInOut, RwInt32 nIn)
 {
@@ -521,6 +522,7 @@ static void releaseTexture(D3DBaseTexture *texture)
     }
 }
 
+/* a texture's header, and memory for the pixels of all its levels */
 // FUNCTION: 0x001DC760
 static D3DTexture *createTexture(RwRaster *raster, RwXbRasterExt *ext, D3DFORMAT format)
 {
@@ -785,6 +787,7 @@ RwBool _rwXbRasterCreate(void *pOut, void *pInOut, RwInt32 nIn)
     return TRUE;
 }
 
+/* releases what D3D has of the raster; a sub raster, a camera's raster and one without memory have nothing of their own */
 // FUNCTION: 0x001DCDC0
 RwBool _rwXbRasterDestroy(void *pOut, void *pInOut, RwInt32 nIn)
 {

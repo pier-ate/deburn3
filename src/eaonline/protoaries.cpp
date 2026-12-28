@@ -7,16 +7,16 @@
 
 extern "C" {
 
-int EaFn1D2238(void);                                       // 0x1D2238 (one-time init, result kept at 0x41CFF4)
-int EaSecretGet(void *pCert, void *pKey, void *pTicket);     // 0x2262F0 (certificate -> 0x20-byte key + 0x34-byte ticket)
-void EaSecInit(void *pCrypt, void *pKey);                  // 0x226330 (set the cipher key, 0 = clear)
+int EaFn1D2238(void);                                       // 0x1D2238 (the millisecond tick, as NetTick)
+int EaSecretGet(void *pCert, void *pKey, void *pTicket);     // 0x2262F0 (what '@tic' sent -> 0x20-byte key + 0x34-byte ticket)
+void EaSecInit(void *pCrypt, void *pKey);                  // 0x226330 (set the cipher key, 0 = off)
 int EaSecPacketLen(void *pCrypt, int iSize);                    // 0x226460 (packet size as sent)
 void EaSecSign(void *pCrypt, unsigned char *pPacket, int iSize); // 0x226480
-void EaSecDecrypt(void *pCrypt, unsigned char *pPacket, int iSize); // 0x2264E0
+void EaSecDecrypt(void *pCrypt, unsigned char *pPacket, int iSize); // 0x2264E0 (enciphers the packet)
 unsigned short __stdcall XdkNtohs(unsigned short uPort);    // XDK 0x33A271
 unsigned int __stdcall XdkNtohl(unsigned int uAddr);        // XDK 0x33A280
 
-int g_iAriesInit; // 0x41CFF4
+int g_iAriesInit; // 0x41CFF4 the tick at the first ProtoAriesCreate; nothing else reads it
 
 #define ARIES_GET32(p) ((((((unsigned int)(p)[0] << 8) | (p)[1]) << 8 | (p)[2]) << 8) | (p)[3])
 
@@ -107,6 +107,8 @@ void ProtoAriesDestroy(ProtoAriesT *pAries)
     free(pAries);
 }
 
+// a value by name: 'port' / 'addr' of the server, 'lprt' / 'ladr' our own, 'obuf' / 'ibuf' bytes still to send / receive,
+// 'stat' the state, 'secu' SSL asked for, 'cryp' the packets are enciphered
 // FUNCTION: 0x002214B0 _ProtoAriesStatus
 int ProtoAriesStatus(ProtoAriesT *pAries, int iSelect)
 {
@@ -169,12 +171,15 @@ int ProtoAriesDisconnect(ProtoAriesT *pAries)
     return 0;
 }
 
+// 1 = connect with SSL. To be called after ProtoAriesConnect, which clears it
 // FUNCTION: 0x002215B0 _ProtoAriesControl
 void ProtoAriesControl(ProtoAriesT *pAries, int iSelect)
 {
     pAries->sSecure = (iSelect == 1);
 }
 
+// no certificate: keeps the key and the ticket (0x54 bytes) that the server sent for '@tic' for the next ProtoAriesConnect,
+// or drops them and turns the cipher off
 // FUNCTION: 0x002215D0 _ProtoAriesSetCert
 void ProtoAriesSetCert(ProtoAriesT *pAries, const void *pCert, int iSize)
 {
@@ -194,11 +199,12 @@ void ProtoAriesSetCert(ProtoAriesT *pAries, const void *pCert, int iSize)
     EaSecInit(pAries->aCrypt, 0);
 }
 
-void EaSecEncrypt(void *pCrypt, unsigned char *pData, int iLen);     // 0x226380 (stream cipher over the data)
+void EaSecEncrypt(void *pCrypt, unsigned char *pData, int iLen);     // 0x226380 (deciphers received data)
 int  EaSecCheck(void *pCrypt, unsigned char *pData, int iLen);       // 0x2263B0 (checks the packet's trailing hash, < 0 = bad)
-int  EaSecPayloadLen(void *pCrypt, int iSize);                         // 0x226430 (the next packet size state)
+int  EaSecPayloadLen(void *pCrypt, int iSize);                         // 0x226430 (packet size without the hash)
 
-// the receive buffer of a fresh packet: a 12-byte header (0xFF.. kind, type, size = 12) in a 13-byte block
+// makes a packet without data as if it had been received, to tell the owner about the connection: kind 0xFFFFFFFF and
+// type 0xFFFFFFFF = connected, type 0xFEFEFEFE = the connection is lost
 static __forceinline void ProtoAriesNewRecv(ProtoAriesT *pAries, unsigned char ucType)
 {
     unsigned char *pHead;
@@ -226,8 +232,9 @@ static __forceinline void ProtoAriesNewRecv(ProtoAriesT *pAries, unsigned char u
 }
 
 // FUNCTION: 0x00221630 _ProtoAriesUpdate
-// The state machine of the connection (1 accepting, 2 connecting, 3 listening/ready, 4 pending send), then the send buffer
-// is flushed and packets are received in two steps, header and body. The one iResult for the address length and for the
+// The state of the connection (1 waits for a caller, which nothing in the game sets; 2 connecting, tried again every 30
+// seconds; 3 connected; 4 not connected, goes to 2 when there is something to send), then the send buffer is sent and one
+// packet received in two steps, header and body. An error closes the connection. The one iResult for the address length and for the
 // results of sending and receiving must stay
 void ProtoAriesUpdate(ProtoAriesT *pAries)
 {
@@ -411,7 +418,7 @@ void ProtoAriesUpdate(ProtoAriesT *pAries)
 
 // FUNCTION: 0x00221B40 _ProtoAriesSend
 // puts a packet (12 bytes of header: kind, type, size; then pData) into the send buffer, signed and ciphered when the
-// connection has a key. iSize < 0: pData is a text. -1 when the buffer is full
+// connection has a key. iSize < 0: pData is a text. -1 = no memory to make the buffer larger
 int ProtoAriesSend(ProtoAriesT *pAries, int iKind, int iType, const void *pData, int iSize)
 {
     unsigned char *pPacket;
@@ -522,7 +529,7 @@ int ProtoAriesRecv(ProtoAriesT *pAries, unsigned int *pKind, unsigned int *pType
     return iLen;
 }
 
-// FUNCTION: 0x00221D90 _ProtoAriesConnect (starts the connection; with a certificate set it sends the '?tic' ticket first)
+// FUNCTION: 0x00221D90 _ProtoAriesConnect (starts the connection; with a ticket kept it sends that first, '?tic', and enciphers all that follows)
 int ProtoAriesConnect(ProtoAriesT *pAries, const char *pName, int iAddr, int iPort)
 {
     char acKey[0x20];

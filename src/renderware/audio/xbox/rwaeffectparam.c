@@ -1,6 +1,7 @@
 /*
- * RenderWare Audio on the Xbox: the device's list of sounds. The attribute takes a list; reading it gives the first sound of the list
- * that does not play. (The file's name was given before its two functions were understood.)
+ * RenderWare Audio on the Xbox: the device's list of voices, which the sound manager gives it (RwaSoundManagerSetVoices, 0x1FBE70). The
+ * attribute takes a list and stops the voices of the old one; reading it gives the first voice of the list that does not play, NULL if all
+ * do. (The names say "sound" and "effect": they were given before the two functions were understood.)
  *
  * Written from the game's code; no source of this file is known. File and function names are guesses.
  */

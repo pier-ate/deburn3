@@ -17,9 +17,10 @@ typedef struct BuddyXboxFriendT
     unsigned __int64 qwXuid;        // +0x00
     unsigned int dwUserFlags;       // +0x08
     char szName[16];                // +0x0C gamertag
-    unsigned int dwState;           // +0x1C friend state bits (0x10000000 / 0x4000000 / 1 = online in this title ...)
+    unsigned int dwState;           // +0x1C XONLINE_FRIENDSTATE_FLAG_*: 1 online, 0x10 can be joined, 0x4000000 we invited him,
+                                    // 0x8000000 he invited us, 0x10000000 accepted, 0x20000000 declined, 0x40000000 we asked him
     char aUnk20[0x30 - 0x20];
-    unsigned int dwTitleId;         // +0x30
+    unsigned int dwTitleId;         // +0x30 the title he plays
     char aUnk34[0x56 - 0x34];
 } BuddyXboxFriendT;
 #pragma pack(pop)
@@ -37,12 +38,12 @@ typedef struct BuddyXboxListT
 typedef struct BuddyXboxEventT
 {
     char szName[16];                // +0x00
-    int iType;                      // +0x10 'C' = changed
-    int iUnk14;
-    unsigned int uFlags;            // +0x18 bit 0 = valid
+    int iType;                      // +0x10 'A' = new friend, 'C' = his state changed, 'D' = no friend any more
+    int iUnk14;                     // +0x14 the friend's state (BuddyXboxFriendT::dwState)
+    unsigned int uFlags;            // +0x18 the state bits that changed ('A', 'D': all of the state)
 } BuddyXboxEventT;
 
-// presence enumeration entry (0x10 bytes): "%I64x,"
+// one user of the mute list of Xbox Live (XONLINE_MUTELISTUSER, 0x10 bytes)
 #pragma pack(push, 4)
 typedef struct BuddyXboxEnumT
 {
@@ -71,25 +72,25 @@ typedef struct BuddyXboxT
 {
     void *(*pAlloc)(int iSize);     // +0x00
     void (*pFree)(void *pMem);      // +0x04
-    int iState;                     // +0x08 1 after a reset / an update
-    int hTask0C;                    // +0x0C XOnline task handles
-    int hTask10;                    // +0x10
-    int hEnum;                      // +0x14 presence enumeration task
-    int iCur;                       // +0x18 index of the current list
+    int iState;                     // +0x08 1 once the first list has been compared (or after a reset): changes are news to the server
+    int hTask0C;                    // +0x0C XOnlineFriendsStartup's task
+    int hTask10;                    // +0x10 XOnlineFriendsEnumerate's task
+    int hEnum;                      // +0x14 XOnlineMutelistGet's task
+    int iCur;                       // +0x18 index of the older list, which the next poll fills; the other one is up to date
     BuddyXboxListT aList[2];        // +0x1C double buffered friends lists
-    char aBuf4354[0x462C - 0x4354]; // +0x4354 change list scratch
+    char aBuf4354[0x462C - 0x4354]; // +0x4354 change list scratch (26 BuddyXboxEventT)
     void *pUser462C;                // +0x462C
-    void *pCallback4630;            // +0x4630
+    void *pCallback4630;            // +0x4630 told of every change (BuddyClientXboxFriends 0x21E8C0)
     void *pLogUser;                 // +0x4634
     BuddyXboxLogT *pLog;            // +0x4638
-    BuddyXboxHookT *pHook;          // +0x463C
+    BuddyXboxHookT *pHook;          // +0x463C a friend who accepted our invite came online in this title
     void *pHookUser;                // +0x4640
-    BuddyXboxNotifyT *pNotify;      // +0x4644
+    BuddyXboxNotifyT *pNotify;      // +0x4644 gets the ids of the mute list as text
     void *pNotifyUser;              // +0x4648
     BuddyXboxSessionT session;      // +0x464C
-    BuddyXboxEnumT aEnum[BUDDYXBOX_MAX_ENUM];  // +0x4654
+    BuddyXboxEnumT aEnum[BUDDYXBOX_MAX_ENUM];  // +0x4654 the mute list
     int iEnumCount;                 // +0x55F4
-    int hTask55F8;                  // +0x55F8
+    int hTask55F8;                  // +0x55F8 another task; nothing in the game starts it
 } BuddyXboxT;                       // 0x55FC
 
 BuddyXboxT *BuddyXboxNew(void *(*pAlloc)(int), void (*pFree)(void *));                // 0x225B20
@@ -112,7 +113,7 @@ int  BuddyXboxPoll(BuddyXboxT *pX, int iUser, int hTask, int hFriends, BuddyXbox
 void BuddyXboxNotify(BuddyXboxT *pX, int iCount, BuddyXboxListT *pList, BuddyXboxEventT *pEvents);   // 0x225830
 void BuddyXboxClose(BuddyXboxT *pX);                                                  // 0x2258E0
 int  BuddyXboxRequest(BuddyXboxT *pX, const char *pName);                             // 0x225B80
-void BuddyXboxDiff(BuddyXboxT *pX, BuddyXboxListT *pNew, BuddyXboxListT *pOld, void *pOut);   // 0x225FD0
+void BuddyXboxDiff(BuddyXboxT *pX, BuddyXboxListT *pNew, BuddyXboxListT *pOld, void *pOut);   // 0x225FD0 (really the older list first, then the new one)
 
 // XDK imports
 int __stdcall XOnlineTaskContinue(int hTask);                                         // 0x31AA80

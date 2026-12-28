@@ -397,6 +397,8 @@ RwaWaveClass *RwaWaveClassFind(const RwUUID *uuid)
     return query.waveClass;
 }
 
+/* The format, then its codec's UUID, then its extra data: written to buffer, or read from it. After reading, extra points into the buffer. NULL if
+   the codec is unknown. */
 // FUNCTION: 0x001FA560
 RwaWaveFormat *_rwaWaveFormatStream(RwaWaveFormat *format, void *buffer, RwBool write, RwBool swapEndian)
 {

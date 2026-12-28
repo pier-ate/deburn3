@@ -1,5 +1,10 @@
-// EA online SDK: RankQuery, leaderboard queries (0x219F10-0x21AE50).
-// A query owns a small table of result slots, each fetched through the lobby api.
+// EA online SDK: RankQuery, leaderboard queries (0x219B40-0x21AE50).
+// First the product's view is opened: it says which leaderboards there are, in groups and subgroups. Then one board is
+// selected (RankQuerySetRange) and part of it asked for (RankQueryRequest). A query keeps the answers for up to four boards
+// in slots; the rows stand in the lobby's lists 6 to 9.
+// Results of the functions: 0 = well, -1 / -2 / -3 no such group / subgroup / board, -4 no such view, -5 under way,
+// -6 nothing selected or not ready, -7 failed, -8 timed out, -9 no memory or room, -10 not sent, -11 already opening,
+// -13 no such row
 #ifndef EAONLINE_RANKQUERY_H
 #define EAONLINE_RANKQUERY_H
 
@@ -14,48 +19,48 @@ typedef struct RankSlotT
 {
     struct RankQueryT *pQuery;  // +0x00 owner
     char aDesc[0x20];           // +0x04 the reply's DESC
-    void *pData;                // +0x24 result buffer (DirtyMemAlloc)
-    void *pList;                // +0x28 lobby api list handle (LobbyApiCloseList slot + 6)
-    int iState;                 // +0x2C > 0 = a request is pending
+    void *pData;                // +0x24 the columns (RankColT, uCount of them)
+    void *pList;                // +0x28 the rows (LobbyApiRankT): the lobby's list number slot + 6
+    int iState;                 // +0x2C > 0 = SEQN of the request that is running, -1 = all rows are here
     char aUnk30[0x98 - 0x30];
-    unsigned short uCount;      // +0x98 result counts (RankQueryFunc_21AD80)
-    unsigned short uSeq;        // +0x9A compared with the list handle's getter (0x1B35F0)
-    unsigned short uMax;        // +0x9C
-    unsigned short uKey0;       // +0x9E request key words, 0xFFFF = free
+    unsigned short uCount;      // +0x98 number of columns
+    unsigned short uSeq;        // +0x9A number of rows that this answer has (no sequence number)
+    unsigned short uMax;        // +0x9C the reply's FC, probably the rows of the whole board
+    unsigned short uKey0;       // +0x9E what the slot holds: group, 0xFFFF = free
     unsigned int uHash;         // +0xA0 hash of the request's names (RankHashStr)
-    unsigned short uKey1;       // +0xA4
-    unsigned short uKey2;       // +0xA6
-    unsigned short uKey3;       // +0xA8
-    short sRange0;              // +0xAA -1 = unset
-    short sRange1;              // +0xAC
-    short sRange2;              // +0xAE
+    unsigned short uKey1;       // +0xA4 subgroup
+    unsigned short uKey2;       // +0xA6 board
+    unsigned short uKey3;       // +0xA8 the board's number (RankLeafT::iValue)
+    short sRange0;              // +0xAA first row, -1 = unset
+    short sRange1;              // +0xAC number of rows asked for
+    short sRange2;              // +0xAE number of names asked for
 } RankSlotT;
 
 typedef struct RankQueryT
 {
     void *pApi;                 // +0x00 lobby api
-    char aProduct[11];          // +0x04
+    char aProduct[11];          // +0x04 always empty: nothing stores the product that was opened
     char aPad0F[1];
     RankNotifyT pfNotify;       // +0x10 callback(pQuery, event, pUser)
     void *pUser;                // +0x14
-    unsigned int uFlags;        // +0x18 1 = busy, 2 = open (slots allocated)
-    int iState;                 // +0x1C 1 = idle, 2 = open
-    void *pBuf;                 // +0x20 result buffer (DirtyMemAlloc), owned when uFlags & 1
-    RankSlotT *pSlots;          // +0x24
+    unsigned int uFlags;        // +0x18 1 = the view is here (pBuf), 2 = a board is selected
+    int iState;                 // +0x1C request under way: 0 none, 1 the view ('cate'), 2 a board's rows ('snap')
+    void *pBuf;                 // +0x20 the view: groups, subgroups, boards (RankNodeT, RankLeafT)
+    RankSlotT *pSlots;          // +0x24 aSlot
     int iSlots;                 // +0x28 slot count (4)
-    int iUnk2C;                 // +0x2C
-    int iKey0;                  // +0x30
-    int iKey1;                  // +0x34
-    int iKey2;                  // +0x38
-    int iKey3;                  // +0x3C
-    int iUnk40;                 // +0x40
-    void *pPending;             // +0x44 handed to LobbyApi at destroy
-    int iStatus;                // +0x48
+    int iUnk2C;                 // +0x2C number of groups in the view
+    int iKey0;                  // +0x30 the selected board: its group,
+    int iKey1;                  // +0x34 subgroup,
+    int iKey2;                  // +0x38 its index there,
+    int iKey3;                  // +0x3C and its number; modulo iSlots it says which slot
+    int iUnk40;                 // +0x40 SEQN of the last request
+    void *pPending;             // +0x44 no pointer: the id of the running request, 0 = none
+    int iStatus;                // +0x48 0, or why the last request failed (the list above)
     char aUnk4C[0x50 - 0x4C];
     RankSlotT aSlot[4];         // +0x50
 } RankQueryT;
 
-int  RankQuerySelect(RankQueryT *pQuery, int iCur, int iCmd, int iCount);       // 0x21A2B0 (-100 cur, -99 first, -98 last, -97 next, -95 wrap next, -94 wrap prev)
+int  RankQuerySelect(RankQueryT *pQuery, int iCur, int iCmd, int iCount);       // 0x21A2B0
 void RankQueryFreeSlot(RankQueryT *pQuery, unsigned int uId);                   // 0x21A330
 RankQueryT *RankQueryCreate(void *pApi);                                        // 0x21A500
 void RankQueryNotify(int iUnused0, int iUnused1, RankSlotT *pSlot);             // 0x219EB0
@@ -63,7 +68,7 @@ int  RankQueryMatch(RankQueryT *pQuery, RankSlotT *pSlot, int iFirst, int iLast,
 void RankQuerySet(RankQueryT *pQuery, RankSlotT *pSlot, int iFirst, int iLast, const char **apNames, int iNames);   // 0x21A460
 int  RankQueryStatus(RankQueryT *pQuery, int iTag);                             // 0x21A6E0
 void RankQueryReset(RankQueryT *pQuery, int iAll);                              // 0x21A860
-int  RankQueryGetFlags(RankQueryT *pQuery, int iUnused, unsigned int *pFlags);  // 0x21ABF0
+int  RankQueryGetFlags(RankQueryT *pQuery, int iUnused, unsigned int *pFlags);  // 0x21ABF0 (iUnused is the row, and used)
 int  RankQueryCount(RankQueryT *pQuery);                                        // 0x21AC60
 int  RankQueryFunc_21AD80(RankQueryT *pQuery, int iArg, int iSel);              // 0x21AD80
 void RankQueryDestroy(RankQueryT *pQuery);                                      // 0x21ADF0

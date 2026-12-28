@@ -10,7 +10,7 @@ extern "C" {
 extern const char g_acXnHexDigits[16];
 const char g_acXnHexDigits[16] = { '0', '1', '2', '3', '4', '5', '6', '7', '8', '9', 'a', 'b', 'c', 'd', 'e', 'f' };
 
-unsigned int g_auXnLast[2];     // 0x41CD38 (the XNet address the last lookup object registered)
+unsigned int g_auXnLast[2];     // 0x41CD38 (the id of the session whose key was registered last, an XNKID)
 
 int __stdcall XOnlineTaskClose(void *pXnDns);                             // XDK 0x31AA8B
 void __stdcall XNetUnregisterKey(void *pAddr);                              // XDK 0x3392B4 (stdcall, one argument)
@@ -21,24 +21,26 @@ int BuddyHexParse(__int64 *pValue, unsigned int uLength, const unsigned char *pT
 typedef struct XnKidT { unsigned char ab[8]; } XnKidT;         // XNKID (8 bytes; must be bytes, as in the XDK)
 typedef struct XnKeyT { unsigned int auWord[4]; } XnKeyT;      // XNKEY (16 bytes)
 typedef struct XnAddrT { unsigned char aByte[0x24]; } XnAddrT; // XNADDR (36 bytes)
-typedef struct OnlineUserT { unsigned int auWord[3]; } OnlineUserT;   // 12 bytes, passed by value
+typedef struct OnlineUserT { unsigned int auWord[3]; } OnlineUserT;   // XUID: 8 bytes id, flags; passed by value
 
+// the search for the address of another player's Xbox. It takes the session's key, which comes from the player who holds
+// the session, and then the wanted player's XNADDR
 typedef struct SocketLookupT
 {
-    char aUnk00[0x18];
+    char aUnk00[0x18];          // +0x00 up to xnKey: what Xbox Live answers about a user
     XnAddrT xnAddr;             // +0x18
     XnKidT xnKid;               // +0x3C
     XnKeyT xnKey;               // +0x44
-    void *pXnDns;               // +0x54 XNetDnsLookup result, 0 when none
+    void *pXnDns;               // +0x54 no DNS: the running task of XOnlineGetUserSession, 0 when none
     int iPending;               // +0x58 a lookup is running
-    XnAddrT xnAddrOut;          // +0x5C
-    OnlineUserT user;           // +0x80 filled by BuddyHexParse (8 bytes)
-    XnKidT xnKidOut;            // +0x8C
-    XnKeyT xnKeyOut;            // +0x94
-    OnlineUserT userText;       // +0xA4 parsed from the entry text
-    OnlineUserT userStatus;     // +0xB0 NetConnStatus('xuid')
+    XnAddrT xnAddrOut;          // +0x5C our own address, when we hold the session
+    OnlineUserT user;           // +0x80 the player who holds the session
+    XnKidT xnKidOut;            // +0x8C the session's id
+    XnKeyT xnKeyOut;            // +0x94 the session's key
+    OnlineUserT userText;       // +0xA4 the wanted player
+    OnlineUserT userStatus;     // +0xB0 the player at this console (NetConnStatus 'xuid')
     int iPort;               // +0xBC
-    unsigned char bResolved;    // +0xC0
+    unsigned char bResolved;    // +0xC0 the session's id and key are known
     char aUnkC1[3];
 } SocketLookupT;                // 0xC4 bytes
 
@@ -50,7 +52,8 @@ int __stdcall XNetXnAddrToInAddr(XnAddrT *pAddr, XnKidT *pKid, unsigned int *pIn
 int NetConnStatus(unsigned int uSelect, void *pBuf, int iBufSize);      // 0x2155A0
 
 // FUNCTION: 0x002147A0 _SocketLookupNew
-// starts the lookup for a peer, whose entry text is pText
+// an object for lookups in the session held by the player pText ("$" and hex digits); nothing is asked yet. The key of the
+// session before is given back
 SocketLookupT *SocketLookupNew(const char *pText)
 {
     SocketLookupT *pLookup;
@@ -83,7 +86,8 @@ void SocketLookupFree(SocketLookupT *pLookup)
 }
 
 // FUNCTION: 0x00214840 _SocketLookupStart
-// starts the session lookup of the user named by pEntry (8 hex digits), iPort is returned by the poll
+// starts the lookup of the player pEntry ("$" and hex digits); iPort only comes back from the poll. As long as the session's
+// key isn't known, the player who holds the session is asked for first; when that is ourselves, we have it
 void SocketLookupStart(SocketLookupT *pLookup, int iPort, const char *pEntry)
 {
     const OnlineUserT *pUser;
@@ -120,7 +124,8 @@ void SocketLookupStart(SocketLookupT *pLookup, int iPort, const char *pEntry)
 }
 
 // FUNCTION: 0x00214910 _SocketLookupPoll
-// 1 when the lookup ended (*pAddr = resolved address in network order, *pPort = the start's iPort), else 0
+// 1 when the lookup ended (*pAddr = the address with its first byte highest, *pPort = the start's iPort; *pAddr 0 = the
+// second question could not be sent), else 0. A task that fails reads as "not yet" (0x1500F0 = XONLINETASK_S_SUCCESS)
 int SocketLookupPoll(SocketLookupT *pLookup, unsigned int *pAddr, int *pPort)
 {
     unsigned int uInAddr;
@@ -130,6 +135,7 @@ int SocketLookupPoll(SocketLookupT *pLookup, unsigned int *pAddr, int *pPort)
     {
         return 0;
     }
+    // that was the player who holds the session: register its key and ask for the wanted player
     if (!pLookup->bResolved)
     {
         pLookup->xnKidOut = pLookup->xnKid;

@@ -60,7 +60,8 @@ typedef struct RwaStreamHeader {
     RwUInt32          pad28;            /* +0x28 */
 } RwaStreamHeader;                      /* 0x2C, the rest of the block follows */
 
-/* turns the offsets of a header that has just been read into pointers; NULL if a format is damaged */
+/* sets the pointers of a header that has just been read (in the file they only say whether something is there); NULL if a substream's codec is
+   unknown */
 // EXTERN: 0x00209BF0
 RwaStreamHeader *_rwaStreamHeaderParse(RwaStreamHeader *header);
 /* empty ones (stream/rwastreaminit.c) */
@@ -129,7 +130,7 @@ typedef struct RwaFileStreamEntry {
 #define rwaFILESTREAMENTRYFULL    0x02
 #define rwaFILESTREAMENTRYUSED    0x04  /* somebody has it; in the first ring also: it must be copied to the second */
 #define rwaFILESTREAMENTRYREADING 0x08
-#define rwaFILESTREAMENTRYLAST    0x10  /* the last one of its segment */
+#define rwaFILESTREAMENTRYLAST    0x10  /* the last one of its segment, and not whole; only set for a looped stream */
 
 /* the padXX are what stream/rwastreamsource.c calls the members; it copies them all as numbers */
 typedef struct RwaFileStreamParams {
@@ -168,7 +169,8 @@ typedef struct RwaFileStreamParams {
     union {
         RwUInt32            pad20;
         RwUInt32            minFree;
-    };                                  /* +0x20, how many buffers must be free before they are read, 0 = half of them */
+    };                                  /* +0x20, in spite of its name: more are read when no more than this many buffers are in use,
+                                           0 = half of them */
     union {
         RwUInt32            pad24;
         RwUInt32            maxRead;
@@ -184,7 +186,8 @@ typedef struct RwaFileStreamParams {
     union {
         RwUInt32            pad30;
         RwaFileStreamEntry *entries;
-    };                                  /* +0x30, their descriptions, NULL = behind the buffers. Not in the stream source's defaults */
+    };                                  /* +0x30, their descriptions, NULL = behind the buffers. The caller's own have room for the
+                                           positions and buffer descriptions behind them. Not in the stream source's defaults */
     union {
         RwUInt32            pad34;
         RwUInt32            numBuffers2;
@@ -206,12 +209,12 @@ typedef struct RwaFileStreamParams {
     void    *openCallBackData;          /* +0x48 */
 } RwaFileStreamParams;                  /* 0x4C */
 
-/* failed: 5 = the file, 6 = there is no such stream in it, else bit 0 of the status */
+/* failed: 0 = the stream is open, 5 = a read failed, 6 = the file or the next stream in it is not there, else the status with bit 0 set */
 typedef void (*RwaFileStreamOpenCallBack)(struct RwaFileStream *stream, RwUInt32 failed, void *data);
 
 /* the first bytes of the header chunk */
 typedef struct RwaStreamHeaderSizes {
-    RwUInt32 headerSize;                /* +0x00, everything */
+    RwUInt32 headerSize;                /* +0x00, of what follows these five words */
     RwUInt32 pad04;                     /* +0x04 */
     RwUInt32 uuidSize;                  /* +0x08 */
     RwUInt32 pad0C;                     /* +0x0C */
@@ -230,10 +233,11 @@ typedef struct RwaFileStream {
     RwaRingEntry          next;         /* +0x0EC, the oldest of them, taken out of the ring */
     RwUInt32              end;          /* +0x100, how much of the segment's last buffer is data (as RwaFileStreamEntry.position), or
                                            rwaFILESTREAMWHOLEBUFFER */
-    RwUInt32              lastStart;    /* +0x104, start before the last seek was done */
+    RwUInt32              lastStart;    /* +0x104, start, as the buffers asked for so far have it */
     RwUInt32              start;        /* +0x108, where in the first buffer the wanted data begins */
     RwUInt32              buffersLeft;  /* +0x10C, not yet asked for, of the segment */
-    RwUInt32              cuesLeft;     /* +0x110 (0x16C of the stream source), the same, not yet given on; 0 = the segment's last has been */
+    RwUInt32              cuesLeft;     /* +0x110 (0x16C of the stream source), buffers of the segment, not cues, that are not yet given on;
+                                           0 = the segment's last has been */
     RwUInt32              numSegmentBuffers;    /* +0x114 */
     void               *(*mallocFn)(size_t size, void *data);   /* +0x118 */
     void                (*freeFn)(void *mem, void *data);       /* +0x11C */
@@ -263,7 +267,7 @@ typedef struct RwaFileStream {
     RwUInt32              numBuffers2;  /* +0x190 */
     RwUInt32              memoryKind;   /* +0x194 */
     RwUInt32              maxRead;      /* +0x198, buffers at once */
-    RwUInt32              minFree;      /* +0x19C, buffers that must be free */
+    RwUInt32              minFree;      /* +0x19C, more are read when no more than this many buffers are in use */
     volatile RwUInt32     flags;        /* +0x1A0 (0x1FC), rwaFILESTREAMFLAG* */
     void                 *lock;         /* +0x1A4, HANDLE of a semaphore for the indices and entries */
     RwUInt32              closeResult;  /* +0x1A8 */
@@ -342,7 +346,7 @@ void      _rwaFileStreamCallBack(void *handle, RwUInt32 size, RwUInt32 status, R
 #define rwaFILESTREAMSTATUSSEEKFAILED 0
 #define rwaFILESTREAMSTATUSREADING    1
 #define rwaFILESTREAMSTATUSFULL       2     /* no room for the request */
-#define rwaFILESTREAMSTATUSWAITING    3     /* no buffers are free */
+#define rwaFILESTREAMSTATUSWAITING    3     /* too few buffers are free */
 #define rwaFILESTREAMSTATUSEND        4     /* the whole segment has been read and the stream is not looped */
 
 /* ---- the engine (stream/rwastreameng.c) ------------------------------------------------------------------------------------------------ */
@@ -365,7 +369,7 @@ typedef struct RwaStreamFile {
 
 #define rwaSTREAMFILENAME   1           /* the class that takes files with this extension */
 #define rwaSTREAMFILEFORMAT 2           /* the class that makes this format */
-#define rwaSTREAMFILE3      3           /* the stream source, whatever it is */
+#define rwaSTREAMFILE3      3           /* the library's own stream source, whatever the name; but its file reader opens only rwaSTREAMFILENAME */
 
 /* a new position, the value of rwaUUIDStreamSetPosition; stream/rwastreamsource.c has the same structure */
 typedef struct RwaStreamSeek {
@@ -381,7 +385,8 @@ typedef struct RwaStreamGraphInfo {
     RwUInt32 numSubstreams;             /* +0x04 */
 } RwaStreamGraphInfo;                   /* 0x08 */
 
-#define rwaSTREAMGRAPHFIXEDRATE  1      /* a voice class cannot change its rate, or the substreams' rates differ; no volume then (bit 0) */
+/* a voice class cannot change its rate, or the substreams' rates differ: the stream's "volume", a factor for the rate, cannot be set then */
+#define rwaSTREAMGRAPHFIXEDRATE  1
 #define rwaSTREAMGRAPHMIXEDRATES 2      /* the substreams have different sample rates */
 
 /* what the object asks of the engine */
@@ -390,7 +395,7 @@ typedef struct RwaStreamCommand {
     RwUInt32       playState;           /* +0x04, RwaNodeRequest */
     RwaStreamFile *file;                /* +0x08 */
     RwaStreamSeek *seek;                /* +0x0C */
-    RwReal         volume;              /* +0x10 */
+    RwReal         volume;              /* +0x10, in spite of its name a factor for the sample rate of all substreams (EngineSetVolume, 0x200680) */
     RwBool         looped;              /* +0x14 */
     RwReal         substreamVolumes[rwaSTREAMMAXSUBSTREAMS];    /* +0x18 (0x174 of the stream) */
 } RwaStreamCommand;                     /* 0xD8 */
@@ -428,13 +433,13 @@ typedef struct RwaStreamEngine {
     RwaStreamHeader   *header;          /* +0x0C (0xF8) */
     RwUInt32           numBuffers;      /* +0x10 (0xFC), for the wave sources */
     RwaObject         *source;          /* +0x14 (0x100), the stream source, also in nodes */
-    RwLinkList         nodes;           /* +0x18, all but the wave sources; RwaNodeData.pad04 is the link */
+    RwLinkList         nodes;           /* +0x18, all but the wave sources; RwaNodeData.link */
     RwLinkList         voices;          /* +0x20, the wave sources in the order of the substreams */
-    RwaNodeCallBack    callBack;        /* +0x28, of all nodes but the wave sources */
+    RwaNodeCallBack    callBack;        /* +0x28, of all nodes */
     RwBool             looped;          /* +0x30 */
-    RwReal             volume;          /* +0x34 (0x120) */
+    RwReal             volume;          /* +0x34 (0x120), the last RwaStreamCommand.volume */
     RwUInt32           playState;       /* +0x38 (0x124), RwaNodeRequest: what the nodes were told */
-    volatile RwInt32   numPlaying;      /* +0x3C, wave sources that have not come to their end */
+    volatile RwInt32   numPlaying;      /* +0x3C, wave sources that were started; nobody counts it down in this build (EngineVoiceEnded, 0x200BB0) */
     RwUInt32           maxRate;         /* +0x40, the highest sample rate of a substream whose voice can change it */
     RwUInt32           rateBits;        /* +0x44, the precision such a voice has for its rate, 32 = exact */
     RwaObject         *device;          /* +0x48, parent of the wave sources */
@@ -470,7 +475,7 @@ void             _rwaStreamEngineClose(RwaStreamEngine *engine, const RwaStreamG
 // EXTERN: 0x00201C50
 RwaStreamEngine *_rwaStreamEngineInitialize(RwaStreamEngine *engine, RwaObject *device, RwUInt32 rateUnit, RwaObjectAllocFn allocFn,
                                             RwaObjectFreeFn freeFn, void *memoryData);
-/* does what is asked for; TRUE when a new file has just become ready */
+/* does what is asked for; TRUE when a new file has just become ready, could not be opened, or was closed */
 // EXTERN: 0x00201DF0
 RwBool           _rwaStreamEngineUpdate(RwaStreamEngine *engine);
 
@@ -483,7 +488,7 @@ void   _rwaStreamCommandResetVolumes(RwaStreamCommand *command, const RwaStreamG
 void   _rwaStreamCommandOpen(RwaStreamCommand *command, RwaStreamFile *file);
 // EXTERN: 0x00201EF0
 void   _rwaStreamCommandSeek(RwaStreamCommand *command, RwaStreamSeek *seek);
-/* FALSE if the voices have no volume */
+/* FALSE if the voices' rate cannot be changed (rwaSTREAMGRAPHFIXEDRATE): this volume is a factor for it */
 // EXTERN: 0x00201F00
 RwBool _rwaStreamCommandSetVolume(RwaStreamCommand *command, RwReal volume, const RwaStreamGraphInfo *graph);
 /* -1 = all */
@@ -529,7 +534,7 @@ typedef struct RwaStreamSubstreamVolume {
 
 typedef struct RwaStreamSegmentInfo {
     RwaBufferPosition position;         /* +0x00, in: the segment. Out: its number, and its length as offset (offsetKind says in what) */
-    RwUInt32          numSubstreams;    /* +0x10, 0 = there is no such segment */
+    RwUInt32          numSubstreams;    /* +0x10, 0 = the file has none. An unknown name or UUID gives the first segment */
 } RwaStreamSegmentInfo;                 /* 0x14 */
 
 typedef struct RwaStreamSubstreamInfo {

@@ -249,6 +249,7 @@ RwBool _rwXbRasterCopy(RwRaster *source, RwRect *rect)
     return SUCCEEDED(result);
 }
 
+/* into a camera's raster or texture a rectangle with the source as texture; everything else is copied and cannot be scaled */
 // FUNCTION: 0x001E75F0
 static RwBool renderRaster(RwRaster *source, RwRect *rect, RwBool isScaled, RwBool isBlended)
 {
@@ -329,7 +330,7 @@ RwBool _rwXbRasterRenderScaled(void *pOut, void *pInOut, RwInt32 nIn)
         D3DDevice_Clear(0, NULL, (flags), (color), 1.0f, 0);                    \
     } while (0)
 
-/* `pixelValue` is in the raster's own format; a z buffer always gets the farthest value */
+/* `pixelValue` is a D3DCOLOR for a camera's raster, else in the raster's own format; a z buffer always gets the farthest value */
 // FUNCTION: 0x001E7790
 RwBool _rwXbRasterClearPixels(RwRect *rect, RwInt32 pixelValue)
 {

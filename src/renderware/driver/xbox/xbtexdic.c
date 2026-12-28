@@ -19,7 +19,7 @@ static const char rcsid[] = "@@@@(#)$Id: //RenderWare/RW36Active/rwsdk/driver/xb
 
 #define rwRASTERFORMATPALETTE (rwRASTERFORMATPAL4 | rwRASTERFORMATPAL8)
 
-/* the D3D format of a cube texture for each pixel format, first with alpha (tiled), then without (rows) */
+/* the D3D format of a cube texture for each pixel format, first swizzled for the texture types, then in rows for normal rasters */
 // GLOBAL: 0x0036CFA0
 static const RwInt32 cubeTextureFormats[2][11] = {
     {-1, D3DFMT_A1R5G5B5, D3DFMT_R5G6B5, D3DFMT_A4R4G4B4, D3DFMT_L8, D3DFMT_A8R8G8B8, D3DFMT_X8R8G8B8, -1, -1, -1, D3DFMT_X1R5G5B5},

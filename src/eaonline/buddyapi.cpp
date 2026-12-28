@@ -189,6 +189,7 @@ int BuddyApiEventCode(int iCmd)
     }
 }
 
+// The result of starting a request: 0 (started) is kept as -1, "it still runs".
 // FUNCTION: 0x00210E50 _BuddyApiSetUnk10
 void BuddyApiSetUnk10(BuddyApiT *pApi, int iValue)
 {
@@ -202,6 +203,7 @@ void BuddyApiSetUnk10(BuddyApiT *pApi, int iValue)
     }
 }
 
+// event 5: the roster has changed
 // FUNCTION: 0x00210E70 _BuddyApiNotifyReady
 void BuddyApiNotifyReady(BuddyApiT *pApi)
 {
@@ -251,8 +253,8 @@ static void BuddyApiAddEntry(BuddyApiT *pApi, const char *pName, int iMarks)
 }
 
 // FUNCTION: 0x00210F50 _BuddyApiAddCb
-// reply callback of every buddy request: 'full' becomes -5, the code goes to iLastResult (-1 -> -999), then the pending
-// request callback gets (api, event number, code)
+// reply callback of every buddy request: 'full' becomes -5, the code goes to iLastResult (-1 -> -999; of a chat text only
+// if bTextReply), then the pending request callback gets (api, event number, code)
 void BuddyApiAddCb(void *pClient, BuddyMsgT *pMsg, BuddyApiT *pApi)
 {
     int iCode;
@@ -324,7 +326,8 @@ BuddyEntryT *BuddyApiMakeEntry(BuddyApiT *pApi, BuddyRecT *pRec)
 }
 
 // FUNCTION: 0x00211090 _BuddyApiApply
-// sends the changed record tNew to the client (tOld = the roster's copy before the change) and returns its entry
+// sends the changed record tNew to the client (tOld = the roster's copy before the change). Returns the entry of a user who
+// is new or unchanged, 0 for a changed one or on failure (iLastResult)
 BuddyEntryT *BuddyApiApply(BuddyApiT *pApi, BuddyRecT tOld, BuddyRecT tNew)
 {
     BuddyRecT *pRec = BuddyClientFind(pApi->pClient, tNew.aName);
@@ -514,6 +517,7 @@ int BuddyRosterState(BuddyEntryT *pEntry)
     return 0;
 }
 
+// 1 if his presence had a PROD field, which is this game's status text
 // FUNCTION: 0x002113D0 _BuddyRosterIsJoinable
 int BuddyRosterIsJoinable(BuddyEntryT *pEntry)
 {
@@ -538,6 +542,7 @@ int BuddyRosterKind(BuddyEntryT *pEntry)
     return (pEntry->pRec->uFlags >> 25) & 1;
 }
 
+// the number of his presence (STAT EX), nothing about messages
 // FUNCTION: 0x00211460 _BuddyRosterHasMessage
 int BuddyRosterHasMessage(BuddyEntryT *pEntry)
 {
@@ -586,6 +591,7 @@ void BuddyRosterFreeMsg(BuddyEntryT *pEntry, int iIndex)
     BuddyEntryDropMsg(pEntry, iIndex);
 }
 
+// frees the entry's queued messages: all of them (iMark 0) or only the read ones
 // FUNCTION: 0x00211500 _BuddyRosterSetMark
 void BuddyRosterSetMark(BuddyEntryT *pEntry, int iMark)
 {
@@ -654,6 +660,7 @@ int BuddyApiRosterCount(BuddyApiT *pApi)
     return iCount;
 }
 
+// clears mark bits of the entry of pName; event 5 if one was set
 // FUNCTION: 0x00211610 _BuddyApiSetFlags
 int BuddyApiSetFlags(BuddyApiT *pApi, const char *pName, unsigned int uMask)
 {
@@ -691,6 +698,7 @@ void BuddyApiSetSort(BuddyApiT *pApi, void *pSort)
     pApi->pSort = pSort;
 }
 
+// sorts the roster with the callback of BuddyApiSetSort
 // FUNCTION: 0x00211690 _BuddyApiUpdate
 int BuddyApiUpdate(BuddyApiT *pApi)
 {
@@ -703,6 +711,7 @@ int BuddyApiUpdate(BuddyApiT *pApi)
     return 0;
 }
 
+// no login: sets the status text pPass that others see, for the two-letter language pLocale (sent with the next presence)
 // FUNCTION: 0x002116D0 _BuddyApiLogin
 void BuddyApiLogin(BuddyApiT *pApi, const char *pPass, const char *pLocale)
 {
@@ -710,8 +719,9 @@ void BuddyApiLogin(BuddyApiT *pApi, const char *pPass, const char *pLocale)
 }
 
 // FUNCTION: 0x002116E0 _BuddyApiPresence
-// tells the server the player's state; iPresence is the presence (the game passes m_presence), iDelay how long to wait
-// before it is sent. The two separate `return -4` must stay
+// tells the server the player's state (iState, an index of s_apShow: 0 gone, 1 there, 5 in a race); iPresence is the presence
+// number (the game passes m_presence, -1 keeps the old one), iArg the status text for users of this game (a pointer), iDelay
+// how many ms to wait before an unchanged state is sent again. The two separate `return -4` must stay
 int BuddyApiPresence(BuddyApiT *pApi, int iState, int iPresence, int iArg, int iDelay)
 {
     if (pApi == 0)
@@ -752,7 +762,7 @@ int BuddyApiSetPresence(BuddyApiT *pApi, int iPresence)
 
 // FUNCTION: 0x002117A0 _BuddyRosterGetFlags
 // the state of the game invite with this buddy (BUDDY_GAME_*); one that timed out is reported once, then forgotten.
-// The entry's game flags; a time-out clears them once it has been read. pEntry->pRec must be read at both uses
+// pEntry->pRec must be read at both uses
 unsigned int BuddyRosterGetFlags(BuddyEntryT *pEntry)
 {
     unsigned int uFlags = pEntry->pRec->uFlags & BUDDY_GAME_BITS;
@@ -871,7 +881,8 @@ const char *BuddyApiFindEx(BuddyApiT *pApi, const char *pName, BuddyApiCallbackT
 }
 
 // FUNCTION: 0x00211960 _BuddyApiRequest
-// clears the flag iFlags of buddy pName: takes the name off that list, or out of the roster (BUDDY_TEMP)
+// clears the flag iFlags of buddy pName: takes the name off that list, or out of the roster (BUDDY_TEMP); 0 also when it was
+// not set, -1 while another request runs
 int BuddyApiRequest(BuddyApiT *pApi, const char *pName, int iFlags, BuddyApiCallbackT pCb, void *pUser)
 {
     int iResult = 0;
@@ -960,8 +971,8 @@ int BuddyApiCountFlag(BuddyApiT *pApi, unsigned int uMask)
 }
 
 // FUNCTION: 0x00211B40 _BuddyRosterCompare
-// sort callback over two records: by roster state (state 1 sorts first), then by name; the first two stack
-// arguments (the sorter's context) are unused
+// sort callback over two records: by roster state (1 first, then the highest down to 0 = offline), then by name; the first two
+// stack arguments (the sorter's context) are unused. The game sets its own instead (BuddyCompareEntries 0x1BE780)
 int BuddyRosterCompare(int iCtxA, int iCtxB, BuddyRecT *pA, BuddyRecT *pB)
 {
     BuddyEntryT *pEntryA = pA->pEntry;
@@ -1037,7 +1048,7 @@ int BuddyRosterIsTemp(BuddyEntryT *pEntry)
 }
 
 // FUNCTION: 0x00211CD0 _BuddyRosterSend
-// joins a friend who plays another title (Xbox command 'N'; bit 12 set, bit 13 = this title clear). 0x1BE680 calls it
+// joins a friend who plays another title (Xbox command 'N'; bit 12 = can be joined set, bit 13 = this title clear). 0x1BE680 calls it
 // after accepting his invite, and the game says "Insert %1 disc"
 int BuddyRosterSend(BuddyEntryT *pEntry, BuddyApiCallbackT pCb, void *pUser)
 {
@@ -1570,8 +1581,8 @@ void BuddyApiRosterEventCb(void *pClient, BuddyRecT *pRec, int iKind, int iWhat,
 }
 
 // FUNCTION: 0x00212910 _BuddyApiFlush
-// per-frame update: runs the client, times out the pending game invite (declined after 600 s), delivers a deferred
-// completion
+// per-frame update: runs the client, takes our game invite back when the friend who accepted it has not come within 600 s,
+// delivers a deferred completion
 void BuddyApiFlush(BuddyApiT *pApi)
 {
     BuddyEntryT *pFound;
@@ -1672,7 +1683,8 @@ void BuddyApiAddWaiting(BuddyApiT *pApi)
 }
 
 // FUNCTION: 0x00212B00 _BuddyApiConnectCb
-// connection / login progress: iState 1 connecting, 2 online, 3 bad login, 4 bad user, 5 network, 6 other, 7 ..
+// connection / login progress: iState 0 the connection was lost, 1 connecting, 2 online, 3 bad login, 4 bad user, 5 network,
+// 6 other, 7 timed out. When online it opens the roster; the state callback gets every state but 1
 void BuddyApiConnectCb(void *pClient, BuddyMsgT *pMsg, BuddyApiT *pApi)
 {
     char aText[0x80];
@@ -1823,6 +1835,7 @@ void BuddyApiChatDispatch(BuddyApiT *pApi, const char *pUser, BuddyMsgT *pMsg)
     }
 }
 
+// the client's message callback: takes chat messages; those of the administrator ('admn') are dropped here
 // FUNCTION: 0x00212E10 _BuddyApiHandleMsg
 void BuddyApiHandleMsg(void *pUnused, BuddyMsgT *pMsg, BuddyApiT *pApi)
 {
@@ -1836,7 +1849,8 @@ void BuddyApiHandleMsg(void *pUnused, BuddyMsgT *pMsg, BuddyApiT *pApi)
 }
 
 // FUNCTION: 0x00212E60 _BuddyApiInit
-// makes the client and sets the limits (100 friends, 100 messages, 60 s to connect); 0 when there is no client
+// makes the client and sets the limits (100 friends, 55 muted, 10 recent users, 100 messages, 60 s to connect); 0 when there
+// is no client
 BuddyApiT *BuddyApiInit(BuddyApiT *pApi, const char *pProduct, const char *pVersion)
 {
     void *pList;
@@ -1887,6 +1901,7 @@ BuddyApiT *BuddyApiCreate(const char *pProduct, const char *pVersion)
     return BuddyApiInit(pApi, pProduct, pVersion);
 }
 
+// (host name as a pointer in iAddr, port, login key or "name:password", resource); the result comes to the state callback
 // FUNCTION: 0x00212FB0 _BuddyApiConnect
 int BuddyApiConnect(BuddyApiT *pApi, int iAddr, int iPort, const char *pUser, const char *pPath)
 {

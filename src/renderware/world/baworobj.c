@@ -1,7 +1,7 @@
 /*
- * RenderWare Graphics 3.6 (RW36Active), rwsdk/world/baworobj.c: cameras, atomics, clumps and lights in a world. Each atomic and light
- * is tied to every world sector its sphere touches, and a camera keeps the list of the sectors in its frustum. The file also hangs the
- * mesh, native data and rights chunks on the world plugin's objects.
+ * RenderWare Graphics 3.6 (RW36Active), rwsdk/world/baworobj.c: cameras, atomics, clumps and lights in a world. Each atomic, and each
+ * light with a place, is tied to every world sector that the box around its sphere touches, and a camera keeps the list of the sectors
+ * in its frustum. The file also hangs the mesh, native data and rights chunks on the world plugin's objects.
  */
 #include "renderware/rpworld.h"
 #include "renderware/rwmath.h"
@@ -353,6 +353,7 @@ static void WorldDetachLight(RpLight *light)
     }
 }
 
+/* the light's frame moved: a point or spot light is tied anew to the sectors that the box around its sphere touches */
 // FUNCTION: 0x001EFBC0
 static RwObjectHasFrame *WorldLightSync(RwObjectHasFrame *object)
 {
@@ -696,7 +697,7 @@ static void *WorldInitCameraExt(void *object, RwInt32 offset, RwInt32 size)
     return object;
 }
 
-/* RpWorldAddCamera is inlined here and in the callback for clumps */
+/* RpWorldAddCamera, inlined in the copy callback and in the one for clumps */
 static __inline RpWorld *WorldAddCamera(RpWorld *world, RwCamera *camera)
 {
     RpWorldCameraExt *ext = CAMERAEXT(camera);
@@ -794,6 +795,8 @@ static void *WorldCopyClumpExt(void *dstObject, const void *srcObject, RwInt32 o
     return dstObject;
 }
 
+/* the world's data in cameras, atomics, clumps and lights, then the mesh, native data and rights chunks (plugins without data);
+   an offset is negative when a registration failed */
 // FUNCTION: 0x001F04A0
 RwBool _rpWorldObjRegisterExtensions(void)
 {

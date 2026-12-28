@@ -1,4 +1,4 @@
-// EA online SDK: LobbySession, the lobby client's state machine record.
+// EA online SDK: LobbySession, the steps of connecting to the lobby server and signing in (lobbysession.h).
 // C code, compiled without /GL (see tagfield.cpp).
 #include <string.h>
 #include "eaonline/lobbysession.h"
@@ -27,12 +27,12 @@ typedef struct LobbyPersonaListT
     int iCount;                 // +0x80
 } LobbyPersonaListT;
 
-// one XBOX_REMAP entry (0x41CE00: nine of them)
+// one XBOX_REMAP entry (0x41CE00: eight and an empty one as the end): a rule for the sockets, BuddyXmapT in buddyclient.cpp
 typedef struct LobbyHostT
 {
-    unsigned int uAddr;
+    unsigned int uAddr;     // addresses of this network ..
     unsigned int uMask;
-    int iKey;
+    int iKey;               // .. become this address, that of EA's server
 } LobbyHostT;
 LobbyHostT g_aLobbyHosts[9];                    // 0x41CE00
 
@@ -53,7 +53,8 @@ static void LobbySessionParseList(LobbyPersonaListT *pList, const char *pName, c
 }
 
 // FUNCTION: 0x0021AEB0 _LobbyRemapInit
-// Loads the XBOX_REMAP list of the "conf" record into g_aLobbyHosts.
+// Loads the XBOX_REMAP list ("network mask title id", the last is not used) of the server's configuration into g_aLobbyHosts
+// and gives it to the socket layer; host names are answered with the first network's address, so they end at EA's server too
 static void LobbyRemapInit(LobbySessionT *pSession)
 {
     char aC[0x40];
@@ -103,7 +104,8 @@ static void LobbyRemapInit(LobbySessionT *pSession)
 }
 
 // FUNCTION: 0x0021AFE0 _LobbySessionAddInfo
-// Adds the fields that tell the server which Xbox Live user this is.
+// Adds the fields that tell the server which Xbox Live user this is: the user id (as XUID and as MID), the flags that come
+// with it (bit 17: he may not buy, by its name) and this Xbox's MAC address
 static void LobbySessionAddInfo(char *pRecord, int iLength)
 {
     unsigned char aRev[12];
@@ -133,6 +135,7 @@ void LobbySessionDestroy(LobbySessionT *pSession)
     OnlineFree(pSession);
 }
 
+// how the step iState is going: iStatus while it is the current one, 3 when the session is in another
 // FUNCTION: 0x0021B0D0 _LobbySessionGetResult
 int LobbySessionGetResult(LobbySessionT *pSession, int iState)
 {
@@ -149,6 +152,7 @@ int LobbySessionGetState(LobbySessionT *pSession)
     return pSession->aState[pSession->iDepth];
 }
 
+// the last message of the server: its error and its record
 // FUNCTION: 0x0021B100 _LobbySessionGetInfo
 void LobbySessionGetInfo(LobbySessionT *pSession, LobbySessionInfoT *pInfo)
 {
@@ -158,6 +162,8 @@ void LobbySessionGetInfo(LobbySessionT *pSession, LobbySessionInfoT *pInfo)
     pInfo->pName = pSession->aName;
 }
 
+// called in each LobbyApiUpdate (event kind 5): tells the caller of LobbySessionSend that the step has ended (3) or failed
+// (2). After a disconnect (iUnk64 0) the callback isn't dropped and is called again every time
 // FUNCTION: 0x0021B140 _LobbySessionPoll
 void LobbySessionPoll(int iA, int iB, LobbySessionT *pSession)
 {
@@ -222,6 +228,7 @@ void LobbySessionSetState(LobbySessionT *pSession, int iState, int iAdvance)
     pSession->aState[pSession->iDepth] = iState;
 }
 
+// the answer to the request for the persona ('pers'), the last step: signed in (state 6), or an error
 // FUNCTION: 0x0021B220 _LobbySessionOnSendReply
 void LobbySessionOnSendReply(void *pApi, LobbySessionMsgT *pMsg, LobbySessionT *pSession)
 {
@@ -371,6 +378,7 @@ void LobbySessionOnMsg(void *pApi, LobbySessionMsgT *pMsg, LobbySessionT *pSessi
     }
 }
 
+// a session in state 0. It hears of the connection and of each update through two handlers
 // FUNCTION: 0x0021B560 _LobbySessionCreate
 LobbySessionT *LobbySessionCreate(void *pApi, int iArg)
 {
@@ -394,7 +402,8 @@ LobbySessionT *LobbySessionCreate(void *pApi, int iArg)
 
 // FUNCTION: 0x0021B5D0 _LobbySessionSend
 // carries out what the state iState, which must be the current one, waits for: 1 connect, 2 sign in, 3 answer the terms of
-// service, .. -1 in another state, -2 while a request is open
+// service, 4 answer the questions about mail; pCallback hears of the end. -1 in another state or when it can't connect, -2
+// while a request is open or after an error
 int LobbySessionSend(LobbySessionT *pSession, int iState, const char *pParam, LobbySessionCbT pCallback, void *pUser)
 {
     char aName[0x40];
@@ -461,14 +470,15 @@ int LobbySessionSend(LobbySessionT *pSession, int iState, const char *pParam, Lo
     return 0;
 }
 
-// Event table: three accepted events per state; the table is the game's .rdata 0x3702F4.
+// for each state up to three states that the caller may go to, -1 = none; 0x3702F4
 static const signed char s_aTransition[7][3] =
 {
     {1, -1, -1}, {-1, -1, -1}, {2, -1, -1}, {-1, -1, -1}, {-1, -1, -1}, {0, 0, 0}, {0, 0, 0}
 };
 
 // FUNCTION: 0x0021B7D0 _LobbySessionTransition
-// goes to the state iEvent, if the table allows it from the current one. The search must set a flag when it finds it
+// goes to the state iEvent, if the table allows it from the current one, or with 0x1000 back one. The search must
+// set a flag when it finds it
 void LobbySessionTransition(LobbySessionT *pSession, int iEvent)
 {
     int iState;

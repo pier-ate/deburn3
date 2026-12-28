@@ -51,7 +51,7 @@ static DWORD colorShader = 0;
 static DWORD textureShader = 0;
 
 /*
- * The vertex shaders' code for the hardware: the position in pixels plus constant 0 (the offset setScreenOffset sets), and the
+ * The vertex shaders' code for the hardware: the position in pixels plus constant 0 (set by SETSCREENOFFSET below), and the
  * colour and the texture coordinates as they are. The game's words; their source is not known.
  */
 // GLOBAL: 0x003C0BD8

@@ -28,6 +28,7 @@ static RwBool freeListsOpen = FALSE;
 // GLOBAL: 0x0041AC60
 static RwFreeList *freeListFreeList = NULL;           /* the list heads of the other free lists come from here */
 
+/* FALSE: new free lists get no blocks in advance */
 // FUNCTION: 0x001E0970
 void _rwFreeListEnable(RwBool enable)
 {
@@ -182,6 +183,7 @@ RwInt32 RwFreeListPurge(RwFreeList *fl)
     return freed * fl->entrySize;
 }
 
+/* calls the callback for every entry in use; NULL if there is no memory for the copy of a block's bits */
 // FUNCTION: 0x001E0C80
 RwFreeList *RwFreeListForAllUsed(RwFreeList *fl, RwFreeListCallBack fpCallBack, void *pData)
 {
@@ -351,7 +353,7 @@ RwBool _rwFreeListOpen(void)
         freeListsOpen = FALSE;
         return FALSE;
     }
-    rwLinkListRemoveLLLink(&freeListFreeList->link);        /* not one of its own entries */
+    rwLinkListRemoveLLLink(&freeListFreeList->link);        /* _rwFreeListClose destroys it after all the others */
     return TRUE;
 }
 

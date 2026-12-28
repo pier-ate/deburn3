@@ -64,6 +64,7 @@ RxPipeline *RwIm3DSetTransformPipeline(RxPipeline *pipeline)
     return RWIM3DGLOBAL(transformPipeline);
 }
 
+/* pipeline NULL: back to the default one for the type; the result is the pipeline now set, or NULL for an unknown type */
 // FUNCTION: 0x001E1FF0
 RxPipeline *RwIm3DSetRenderPipeline(RxPipeline *pipeline, RwPrimitiveType primType)
 {

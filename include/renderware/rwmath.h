@@ -63,7 +63,7 @@ static __inline void rwSqrtInvSqrt(RwReal *root, RwReal *recip, RwReal in)
         RwV3dScaleMacro(o, a, _recip);                                  \
     } while (0)
 
-/* p(z) / q(z), the rational approximation of (asin(x) - x) / x^3 with z = x^2 */
+/* p(z) / q(z), the rational approximation of (asin(x) - x) / x with z = x^2 */
 #define rwAcosP(z)                                                                                                          \
     ((z) * (1.6666667163e-01f + (z) * (-3.2556581497e-01f + (z) * (2.0121252537e-01f + (z) * (-4.0055535734e-02f +          \
      (z) * (7.9153501429e-04f + (z) * 3.4793309169e-05f))))))

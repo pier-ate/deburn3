@@ -1,5 +1,6 @@
-// EA online SDK: the asynchronous host lookup list: a linked list of pending lookups (an Xbox user id or a host name),
-// polled until the XDK has an answer. The address cache (hashtable.cpp) uses it.
+// EA online SDK: the list of running pings, of another player's Xbox (by user id) or of EA's server. The XDK's QoS probes
+// measure them; the functions here are polled until one has ended. No names are looked up. The ping cache (hashtable.cpp)
+// uses it.
 // C code, compiled without /GL (see tagfield.cpp).
 #include "eaonline/hostlookup.h"
 #include <string.h>   // strlen / memcpy: intrinsics under /O2
@@ -21,7 +22,8 @@ int __stdcall XOnlineTaskContinue(int hTask);                       // 0x31AA80
 int __stdcall XOnlineTaskClose(int hTask);                          // 0x31AA8B
 
 // FUNCTION: 0x00226500 _EaDnsAdd
-// adds a lookup at the end of the list. The walk to the end must be a `for` with an empty body
+// adds a ping at the end of the list; pName (iNameLen bytes, < 0 = a text) is any data that the caller gets back with the
+// result. The walk to the end must be a `for` with an empty body
 static EaDnsNodeT *EaDnsAdd(const char *pName, int iNameLen, EaDnsListT *pList, int iType)
 {
     EaDnsNodeT *pNode = (EaDnsNodeT *)DirtyMemAlloc(sizeof(EaDnsNodeT));
@@ -68,8 +70,8 @@ static void EaDnsRemove(EaDnsNodeT *pPrev, EaDnsNodeT *pNode)
 }
 
 // FUNCTION: 0x002265E0 _EaDnsStepUser
-// one step of a lookup by user id: first the user's session from Xbox Live, then a QoS probe of that Xbox. The player's own
-// id is answered at once. States: 0 new, 1 waits for the session, 2 waits for the probe, 3 done, 4 failed
+// one step of the ping of a user: first the user's session from Xbox Live, then a QoS probe of that Xbox. The player's own
+// id gets 1 ms at once. States: 0 new, 1 waits for the session, 2 waits for the probe, 3 done, 4 failed
 static void EaDnsStepUser(EaDnsNodeT *pNode)
 {
     if (pNode->iState == 0)
@@ -92,7 +94,7 @@ static void EaDnsStepUser(EaDnsNodeT *pNode)
     }
     if (pNode->iState == 1)
     {
-        if (XOnlineTaskContinue(pNode->hTask) == 0x1500F0)
+        if (XOnlineTaskContinue(pNode->hTask) == 0x1500F0)      // XONLINETASK_S_SUCCESS
         {
             unsigned char *pOut60;
             unsigned char *pOut58;
@@ -111,6 +113,7 @@ static void EaDnsStepUser(EaDnsNodeT *pNode)
     }
 }
 
+// starts the ping of EA's server: its address and its service id come from NetConn
 // FUNCTION: 0x002266D0 _EaDnsStepHost
 static void EaDnsStepHost(EaDnsNodeT *pNode)
 {
@@ -126,7 +129,8 @@ static void EaDnsStepHost(EaDnsNodeT *pNode)
 }
 
 // FUNCTION: 0x00226740 _EaDnsPoll
-// lets all lookups go on; returns the first one that is done or has failed, else 0
+// lets the pings go on up to the first one that is done or has failed and returns that one, else 0. Without Xbox Live every
+// ping fails. The result is the median round trip in ms: 1 for less than 1, 0 for no answer (the XDK's 0xFFFF)
 static EaDnsNodeT *EaDnsPoll(EaDnsListT *pList)
 {
     EaDnsNodeT *pNode;
@@ -198,6 +202,7 @@ void EaDnsDestroy(EaDnsListT *pList)
     OnlineFree(pList);
 }
 
+// starts a ping of the user pHex ("$" and 16 hex digits). Returns the ping's id, 0 without memory
 // FUNCTION: 0x00226860 _EaDnsAddUser
 int EaDnsAddUser(EaDnsListT *pList, const unsigned char *pHex, const char *pName, int iNameLen)
 {
@@ -209,6 +214,7 @@ int EaDnsAddUser(EaDnsListT *pList, const unsigned char *pHex, const char *pName
     return pNode->iId;
 }
 
+// starts a ping of EA's server; the caller's address (iUnused) is not used, see EaDnsStepHost
 // FUNCTION: 0x002268A0 _EaDnsAddHost
 int EaDnsAddHost(EaDnsListT *pList, int iUnused, const char *pName, int iNameLen)
 {
@@ -219,6 +225,8 @@ int EaDnsAddHost(EaDnsListT *pList, int iUnused, const char *pName, int iNameLen
     return pNode->iId;
 }
 
+// takes a finished ping out of the list: its data into pBuf, the rest into pInfo. Returns the ping in ms, 0 when none has
+// finished. A failed one is taken out too and also gives 0, so the caller doesn't hear of it
 // FUNCTION: 0x002268C0 _EaDnsGetResult
 int EaDnsGetResult(EaDnsListT *pList, void *pBuf, int *pLen, EaDnsInfoT *pInfo)
 {

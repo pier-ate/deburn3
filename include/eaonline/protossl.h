@@ -58,23 +58,23 @@ typedef struct SslCertT
 // the state of a secure connection: the records on their way out and in, the keys and the server's certificate
 typedef struct SslRecT
 {
-    int iOutPos;                    // +0x0000 start of the built record in aOut (0x223070)
+    int iOutPos;                    // +0x0000 what is still to be sent of the built record begins here in aOut (0x223070)
     int iOutEnd;                    // +0x0004 end of the built record in aOut (0 = nothing pending)
     unsigned char aOut[0x4000];     // +0x0008 record header, MAC (aOut+4), payload
     int iRecords;                   // +0x4008 outgoing record counter (MAC input, big endian)
-    int iRdPos;                     // +0x400C
-    int iRdEnd;                     // +0x4010 payload length of the parsed record
+    int iRdPos;                     // +0x400C bytes received of the record
+    int iRdEnd;                     // +0x4010 length of the record with its header; once parsed, of the payload
     int iRdUsed;                    // +0x4014 payload bytes already handed out
-    unsigned char aIn[0x4000];      // +0x4018
+    unsigned char aIn[0x4000];      // +0x4018 the record as received (longer ones are possible and not caught)
     int iSeqIn;                     // +0x8018 incoming record counter
     unsigned char *pRdBuf;          // +0x801C payload of the parsed record (0x223240)
     unsigned char aCipher[4];       // +0x8020 cipher spec the server chose (3 bytes; [2] = key bits)
     int iKeyLen;                    // +0x8024 master key length in bytes (aCipher[2] >> 3)
     unsigned char aMaster[0x80];    // +0x8028 master key (random)
-    int iMacLen;                    // +0x80A8
-    unsigned char aMacSecret[0x80]; // +0x80AC
-    int iCipherLen;                 // +0x812C
-    unsigned char aCipherKey[0x80]; // +0x8130
+    int iMacLen;                    // +0x80A8 length of the read key, 0 = not agreed yet, records come in clear
+    unsigned char aMacSecret[0x80]; // +0x80AC read key: deciphers and checks what comes in
+    int iCipherLen;                 // +0x812C length of the write key, 0 = records go out in clear
+    unsigned char aCipherKey[0x80]; // +0x8130 write key: enciphers and signs what goes out
     int iBlockLen;                  // +0x81B0 cipher block size (0 = stream)
     int iIdLen;                     // +0x81B4
     unsigned char aId[0x10];        // +0x81B8 challenge ("0123456789:;<=>?")
@@ -90,12 +90,12 @@ typedef struct SslRecT
 typedef struct SslT
 {
     int iSock;                      // +0x000 socket handle (0x2209B0 closes it)
-    SslObjT *pObj;                  // +0x004 helper object, released through +0x0C
+    SslObjT *pObj;                  // +0x004 the running lookup of the host name
     char aName[0x100];              // +0x008 host name
     unsigned char aAddr[0x10];      // +0x108 sockaddr_in: family, port, ip
-    int iType;                      // +0x118 0x10 = ssl, 0x14 = plain
-    int iFlag;                      // +0x11C
-    SslRecT *pRec;                  // +0x120
+    int iType;                      // +0x118 state (SslUpdate): 0x10 = ssl and open, 0x14 = plain and open
+    int iFlag;                      // +0x11C 1 = not connected, or closed by the other side
+    SslRecT *pRec;                  // +0x120 0 = a plain connection
 } SslT;                             // 0x124 bytes
 
 void EaRandomBytes(unsigned char *pData, int iLen, EaArc4T *pState);        // 0x222EB0

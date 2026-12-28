@@ -176,6 +176,7 @@ RwBool RwEngineOpen(void *initParams)
     return result;
 }
 
+/* opens strings, memory, files and registries and registers the core's plugins; what was opened is closed again on a failure */
 // FUNCTION: 0x001DB200
 RwBool RwEngineInit(const RwMemoryFunctions *memFuncs, RwUInt32 initFlags, RwUInt32 resArenaSize)
 {

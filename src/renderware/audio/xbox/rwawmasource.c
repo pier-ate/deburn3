@@ -438,7 +438,8 @@ static void *WmaSourceAttrSetPosition(RwaObject *object, RwInt32 index, void *va
     return object;
 }
 
-/* the RwaThreadFn: decodes for all sources that play, 30 times a second */
+/* The RwaThreadFn: some 30 times a second, for every source that plays or pauses: seeks if asked to, and fills the next empty packet. At the end
+   of the file a looped source goes on from the beginning in the same packet; any other marks the packet as the last. */
 // FUNCTION: 0x0020EB60
 static HANDLE *WmaThreadRun(void *data)
 {
@@ -600,6 +601,8 @@ running:
     return TRUE;
 }
 
+/* starts the thread if this is the first source, allocates the buffers, opens the decoder on the file, and makes up a stream header with one
+   segment and one substream from what the file says of itself */
 // FUNCTION: 0x0020F030
 static RwaObject *WmaSourceConstruct(RwaObject *object, RwaObject *parent, void *params, RwaObjectAllocFn alloc, void *data)
 {

@@ -425,6 +425,8 @@ int TagFieldSetRaw(char *pRecord, int iLength, const char *pField)
     return iNew - 1;
 }
 
+// the value of the field pName, 0 when it isn't there. Upper and lower case are the same. A separator alone on its line ends
+// the record
 // FUNCTION: 0x002134B0 _TagFieldFind
 const char *TagFieldFind(const char *pRecord, const char *pName)
 {
@@ -517,7 +519,7 @@ int TagFieldCopyStr(char *pDst, int iLength, const char *pSrc)
     return iLength - iLeft;
 }
 
-// the field name, then '=' (a null name clears the record: the game's behaviour)
+// the field name, then '='. A null name empties the record, and the value then becomes a line without a name
 #define TAGFIELD_NAME(pOut, pRecord, pName)         \
     if ((pName) == 0)                               \
     {                                               \
@@ -533,8 +535,8 @@ int TagFieldCopyStr(char *pDst, int iLength, const char *pSrc)
         *(pOut)++ = '=';                            \
     }
 
-// ONLY-MATCHING: the same copying of the name as a function, for SetNumber and StartSlide; SetToken, SetHex and SetCrypt must
-// use the macro.
+// ONLY-MATCHING: the same copying of the name as a function, for SetNumber, SetFlags, SetAddress, SetString and SetDate;
+// SetToken, SetHex and SetCrypt must use the macro.
 static __inline char *TagFieldPutName(char *pOut, char *pRecord, const char *pName)
 {
     TAGFIELD_NAME(pOut, pRecord, pName)
@@ -635,7 +637,7 @@ int TagFieldSetAddress(char *pRecord, int iLength, const char *pName, unsigned i
     *pOut++ = '.';
     TF_BYTE(uB2, (void)0)
     *pOut++ = '.';
-    TF_BYTE(uB1, uLast = *(volatile unsigned char *)&uB0)   // matching: the last byte is read ahead of that store (21 without volatile)
+    TF_BYTE(uB1, uLast = *(volatile unsigned char *)&uB0)   // the last byte must be read ahead of that store
     *pOut++ = '.';
     TF_BYTE(uLast, (void)0)
 #undef TF_BYTE
@@ -670,7 +672,7 @@ int TagFieldSetString(char *pRecord, int iLength, const char *pName, const char 
 {
     char aField[0x1200];
     char *pOut;
-    const char *pChar = pValue;     // set before the null test (the game's `mov ebp, edi` at entry)
+    const char *pChar = pValue;     // must be set before the null test
     const char *pEnd;
     int iRoom;
 
@@ -695,7 +697,7 @@ int TagFieldSetString(char *pRecord, int iLength, const char *pName, const char 
 
         if (iRoom <= 0)
         {
-            break;      // one `return -1` after the loop (the game's `mov eax, -1` tail)
+            break;      // must not return here: the one `return -1` stands after the loop
         }
         c = (unsigned char)*pChar;
         if ((c < 0x20) || (c == 0x7F) || (c == '=') || (c == '"') || (c == ':') || (c == '%') || (c == '^'))
@@ -1251,10 +1253,11 @@ int TagFieldGetHex(const char *pData, void *pBytes, int iBytes)
 
 
 // FUNCTION: 0x002142B0 _TagFieldGetStruct
-// Unpack the comma separated text pData into the struct pOut (iSize bytes; iSize < 0 = 64 KB, pOut 0 = a scratch
-// buffer) following pFormat: per item an optional repeat count and one of a (skip count bytes), b / w / l (hex
-// byte / word / dword, '-' = negative) or s (count characters, % escapes decoded, zero padded); a leading
-// "#name=" is skipped and a trailing '*' repeats the last item. Returns the number of bytes written
+// Unpack the comma separated text pData into the struct pOut (iSize bytes; iSize < 0 = 64 KB; pOut 0 = a scratch
+// buffer, but then it stops after the first item, because pEnd is computed from 0) following pFormat: per item an
+// optional repeat count and one of a (skip count bytes), b / w / l (hex byte / word / dword, '-' = negative) or
+// s (count characters, % escapes decoded, zero padded); a leading "#name=" is skipped and a trailing '*' repeats the
+// last item. Returns the number of bytes written
 int TagFieldGetStruct(const char *pData, void *pOut, int iSize, const char *pFormat)
 {
     char aScratch[0x400];

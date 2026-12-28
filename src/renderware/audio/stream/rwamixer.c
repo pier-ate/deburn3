@@ -38,7 +38,7 @@ typedef struct RwaMixer {
 } RwaMixer;                             /* 0x88 */
 
 typedef struct RwaMixerParams {
-    RwaNodeParams     node;             /* +0x00, param08 is the source's RwaStreamHeader */
+    RwaNodeParams     node;             /* +0x00, node.header is the source's RwaStreamHeader */
     RwaNodeAllocator *allocator;        /* +0x1C */
 } RwaMixerParams;                       /* 0x20 */
 
@@ -81,6 +81,7 @@ static void MixerDestruct(RwaObject *object, void *callBack, void *data)
     _rwaNodeDeinitialize(object, callBack, data);
 }
 
+/* the state follows the request, and goes to starved and back as the node in front has buffers or not */
 // FUNCTION: 0x00208710
 static RwaObject *MixerBeginFrame(RwaObject *object)
 {

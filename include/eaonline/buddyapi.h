@@ -56,11 +56,12 @@ typedef struct BuddyRecT
     char aPresence[0x29];           // +0x85 TITL: the title being played (0x211380; "Server Missing Title")
     char aExtra[0x40];              // +0xAE EXTR (only with a PROD field: flag 0x2000)
     char aUnkEE[2];
-    int iMsg;                       // +0xF0 STAT EX value (0x211460 reads it)
+    int iMsg;                       // +0xF0 STAT EX value: the user's presence number (0x211460 reads it)
     char aLangCode[3];              // +0xF4 the two-letter language code of the status text, NUL
     signed char cState;             // +0xF7 SHOW index (s_apShow: DISC CHAT AWAY XA DND PASS)
-    unsigned int uFlags;            // +0xF8 the BUDDY_.. and BUDDY_GAME_.. bits above; bit 13 (0x2000) = joinable
-    int iUnkFC;
+    unsigned int uFlags;            // +0xF8 the BUDDY_.. and BUDDY_GAME_.. bits above; bit 12 (0x1000) = can be joined (ATTR
+                                    // J), 13 (0x2000) = plays this game (PROD), 16 = request iUnkFC is not answered yet
+    int iUnkFC;                     // +0xFC the client's request that adds the user
     union
     {
         struct BuddyEntryT *pEntry; // +0x100 the roster entry that wraps this record
@@ -77,14 +78,14 @@ typedef struct BuddyEntryT
     unsigned short usNewMsg;        // +0x04 set to 1 when a chat message is queued (0x212C60)
     unsigned short usUnk06;
     unsigned short usUnk08;
-    unsigned short usMark;          // +0x0A mark bits (0x211610 clears them)
+    unsigned short usMark;          // +0x0A why a BUDDY_TEMP user is here: 1 a message came (0x211610 clears the bits)
     void *pMsgs;                   // +0x0C message list (a LobbyListT; count through the shared list getter 0x1B35F0)
     struct BuddyApiT *pOwner;       // +0x10
 } BuddyEntryT;
 
 // Callbacks: msg/event/state/roster handlers take the API first and the user value last.
 typedef void (*BuddyApiCallbackT)(struct BuddyApiT *pApi, int iA, int iB, void *pUser);
-// Roster change handler (+0x58): the entry and the flag that changed (1 = roster reload, 0x4000000 = invite...).
+// Roster change handler (+0x58): the entry and the BUDDY_GAME_* bit that has come (1 = he is ready, found at a roster reload).
 typedef void (*BuddyRosterCallbackT)(struct BuddyApiT *pApi, BuddyEntryT *pEntry, int iWhat, void *pUser);
 
 // A client message / request reply (0x18 bytes; queued copies live in BuddyEntryT::pMsgs).
@@ -105,8 +106,8 @@ typedef struct BuddyApiT
     void (*pFree)(void *pMem);      // +0x04 releases an allocation (DirtyMemFree 0x1B9050)
     struct BuddyClientT *pClient;   // +0x08 buddy protocol client (include/eaonline/buddyclient.h)
     int iUnk0C;
-    int iLastResult;                // +0x10 (-1 = unset)
-    int iShow;                      // +0x14
+    int iLastResult;                // +0x10 of the last request; -1 = it still runs, -109 = there was none
+    int iShow;                      // +0x14 own presence, an index of s_apShow (1 CHAT, 5 PASS)
     void *pRoster;                  // +0x18 roster list (a LobbyListT)
     void *pMsgUser;                 // +0x1C
     BuddyApiCallbackT pMsgCb;       // +0x20
@@ -116,7 +117,7 @@ typedef struct BuddyApiT
     BuddyApiCallbackT pFindCb;      // +0x30
     void *pStateUser;               // +0x34
     BuddyApiCallbackT pStateCb;     // +0x38
-    int iState;                     // +0x3C
+    int iState;                     // +0x3C 0 offline, 1 connecting, 2 online, 3..7 failed (BuddyApiConnectCb)
     int bRosterChanged;             // +0x40
     void *pSort;                    // +0x44 roster sort callback
     void *pDebugCb;                 // +0x48
@@ -127,8 +128,8 @@ typedef struct BuddyApiT
     void *pRosterUser;              // +0x5C
     BuddyRosterCallbackT pPgetCb;   // +0x60 'pget' handler (0x2127F0)
     void *pPgetUser;                // +0x64
-    unsigned int uInviteTime;       // +0x68 deadline of the pending game invite (0 = none)
-    char aInviteName[0x20];         // +0x6C its sender
+    unsigned int uInviteTime;       // +0x68 by when the friend who accepted our game invite must come (0 = nobody awaited)
+    char aInviteName[0x20];         // +0x6C his name
     int iInviteArg;                 // +0x8C passed to the client's game-invite requests
     int iMaxFriends;                // +0x90 most users with BUDDY_FRIEND
     int iMaxTemp;                   // +0x94 with BUDDY_TEMP
@@ -138,9 +139,9 @@ typedef struct BuddyApiT
     int iTextMax;                   // +0xA4 longest chat text (200)
     int iConnectTimeout;            // +0xA8 passed to the client on connect
     int iRequestTimeout;            // +0xAC request timeout passed to the client
-    int bHoldPresence;              // +0xB0
+    int bHoldPresence;              // +0xB0 do not send the presence (never set)
     int bTextReply;                 // +0xB4 set once a text send passed a callback
-    int iStatusArg;                 // +0xB8 (0 = plain copy of the status text)
+    int iStatusArg;                 // +0xB8 character table for the status text (BuddyCharRangeT *; 0 = plain copy)
     int iDoneCode;                  // +0xBC deferred completion for pFindCb (9), sent by BuddyApiFlush
     int iDoneArg;                   // +0xC0
     void *pWaiting;                 // +0xC4 the BuddyWaitT records still to be added (a LobbyListT)
@@ -150,17 +151,17 @@ typedef struct BuddyApiT
 const char *BuddyRosterName(BuddyEntryT *pEntry);                       // 0x211310
 const char *BuddyGetPresence(BuddyEntryT *pEntry);                      // 0x211380
 void BuddyApiSetSort(BuddyApiT *pApi, void *pSort);                     // 0x211680
-int BuddyRosterHasMessage(BuddyEntryT *pEntry);                         // 0x211460
-const char *BuddyApiNameAt(BuddyApiT *pApi, int iIndex);                // 0x211270
+int BuddyRosterHasMessage(BuddyEntryT *pEntry);                         // 0x211460 (the user's presence number)
+const char *BuddyApiNameAt(BuddyApiT *pApi, int iIndex);                // 0x211270 (a result of BuddyApiFindUser)
 int BuddyRosterMsgCount(BuddyEntryT *pEntry);                           // 0x2114A0
-void BuddyApiLogin(BuddyApiT *pApi, const char *pPass, const char *pLocale); // 0x2116D0
+void BuddyApiLogin(BuddyApiT *pApi, const char *pPass, const char *pLocale); // 0x2116D0 (sets a status text)
 int BuddyRosterIsMuted(BuddyEntryT *pEntry);                               // 0x211320
 int BuddyRosterAskedUs(BuddyEntryT *pEntry);                          // 0x211340
 int BuddyRosterIsAsked(BuddyEntryT *pEntry);                          // 0x211360
 int BuddyRosterIsFriend(BuddyEntryT *pEntry);                          // 0x211390
-int BuddyRosterIsJoinable(BuddyEntryT *pEntry);                         // 0x2113D0
-int BuddyRosterKind(BuddyEntryT *pEntry);                               // 0x211440
-int BuddyRosterState(BuddyEntryT *pEntry);                              // 0x2113B0
+int BuddyRosterIsJoinable(BuddyEntryT *pEntry);                         // 0x2113D0 (plays this game)
+int BuddyRosterKind(BuddyEntryT *pEntry);                               // 0x211440 (1 = no reply wanted)
+int BuddyRosterState(BuddyEntryT *pEntry);                              // 0x2113B0 (0 offline)
 int BuddyApiRosterCount(BuddyApiT *pApi);                               // 0x2115F0
 
 void BuddyApiSetUnk10(BuddyApiT *pApi, int iValue);                     // 0x210E50 (0 stores -1)
@@ -171,7 +172,7 @@ void BuddyApiNotifyReady(BuddyApiT *pApi);                              // 0x210
 int BuddyApiUnmute(BuddyApiT *pApi, const char *pName, BuddyApiCallbackT pCb, void *pUser); // 0x211D70
 int BuddyRosterCompare(int iCtxA, int iCtxB, BuddyRecT *pA, BuddyRecT *pB);                  // 0x211B40
 int BuddyApiAnswerFriend(BuddyApiT *pApi, const char *pName, int iAnswer, BuddyApiCallbackT pCb, void *pUser); // 0x211E70
-unsigned int BuddyRosterGetFlags(BuddyEntryT *pEntry);               // 0x2117A0 (game header: BuddyRosterGetFlags; returns the masked flags)
+unsigned int BuddyRosterGetFlags(BuddyEntryT *pEntry);               // 0x2117A0 (the BUDDY_GAME_* bits)
 void BuddyApiSetDebug(BuddyApiT *pApi, int iLevel, void *pCb);          // 0x2111F0
 int BuddyApiSetMsgCallback(BuddyApiT *pApi, BuddyApiCallbackT pCb, void *pUser);   // 0x211280
 int BuddyApiSetEventCallback(BuddyApiT *pApi, BuddyApiCallbackT pCb, void *pUser); // 0x2112B0
@@ -189,9 +190,9 @@ void BuddyApiDestroy(BuddyApiT *pApi);                                  // 0x211
 BuddyApiT *BuddyApiCreate(const char *pProduct, const char *pVersion);  // 0x212F60
 int BuddyApiSetPresence(BuddyApiT *pApi, int iPresence);                // 0x211750
 int BuddyRosterIsTemp(BuddyEntryT *pEntry);                           // 0x211C80
-int BuddyApiProbeAll(BuddyApiT *pApi);                                  // 0x2125A0 (sends the four 1/0 combinations)
+int BuddyApiProbeAll(BuddyApiT *pApi);                                  // 0x2125A0 (frees one queued message)
 void BuddyRosterStatusText(BuddyEntryT *pEntry, char *pOut);            // 0x2113F0
-int BuddyApiConnect(BuddyApiT *pApi, int iAddr, int iPort, const char *pUser, const char *pPath); // 0x212FB0
+int BuddyApiConnect(BuddyApiT *pApi, int iAddr, int iPort, const char *pUser, const char *pPath); // 0x212FB0 (iAddr = the host name, a pointer)
 void BuddyApiHandleMsg(void *pUnused, BuddyMsgT *pMsg, BuddyApiT *pApi); // 0x212E10 (a message callback)
 void BuddyRosterFreeMsg(BuddyEntryT *pEntry, int iIndex);               // 0x2114B0
 void BuddyApiFreeEntries(BuddyApiT *pApi);                              // 0x210EA0
@@ -205,7 +206,7 @@ int BuddyApiMute(BuddyApiT *pApi, const char *pName, BuddyApiCallbackT pCb, void
 BuddyEntryT *BuddyApiMakeEntry(BuddyApiT *pApi, BuddyRecT *pRec);       // 0x211020
 int BuddyApiPresence(BuddyApiT *pApi, int iState, int iPresence, int iArg, int iDelay); // 0x2116E0
 void BuddyApiAddWaiting(BuddyApiT *pApi);                                // 0x212A90
-void BuddyRosterSetMark(BuddyEntryT *pEntry, int iMark);                // 0x211500
+void BuddyRosterSetMark(BuddyEntryT *pEntry, int iMark);                // 0x211500 (frees the entry's messages: 0 all, else the read ones)
 void BuddyApiReset(BuddyApiT *pApi);                                    // 0x211800
 
 void BuddyApiAddCb(void *pClient, BuddyMsgT *pMsg, BuddyApiT *pApi);    // 0x210F50 request reply callback

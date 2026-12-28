@@ -41,7 +41,7 @@ void _rwaWaveClose(void)
     wavesOpen = FALSE;
 }
 
-/* a copy with memory of its own for the extra data; FALSE = no memory */
+/* a copy with memory of its own for the extra data; `failed` is the statement that runs if there is none */
 #define WaveFormatCopy(dst, src, failed)                                                                                 \
     do {                                                                                                                 \
         RwaWaveFormatInitialize(dst);                                                                                    \
@@ -72,7 +72,8 @@ static void WaveFree(RwaWave *wave)
     }
 }
 
-/* what the wave is played as: target if the class can do that, else the class's own choice, else as it is */
+/* what the wave is played as: target if one is given (if the class cannot do that, targetFormat is left as it was), else the class's default
+   format at the wave's own rate, else, with a class that names no formats, as it is */
 // FUNCTION: 0x001FA940
 static void WaveSetTargetFormat(RwaWave *wave, RwaWaveFormat *format, RwaWaveFormat *target)
 {
@@ -211,6 +212,7 @@ RwBool RwaWaveGetFlag80(const RwaWave *wave)
     return (RwUInt8)(wave->flags & rwaWAVEFLAG80) != 0;
 }
 
+/* makes a wave without data and puts it into the current dictionary; the data comes with RwaWaveConvert */
 // FUNCTION: 0x001FACF0
 RwaWave *RwaWaveCreate(RwaWaveClass *waveClass, void *params, const RwaWaveFormat *format, RwaWaveFormat *target, RwBool positional,
                        RwaWave *wave)
@@ -263,6 +265,8 @@ RwaWave *RwaWaveCreate(RwaWaveClass *waveClass, void *params, const RwaWaveForma
     return wave;
 }
 
+/* Converts size bytes of data to the format the class plays, if that is another, and writes them to the place that position has there. After a
+   conversion it waits until the class has copied them. */
 // FUNCTION: 0x001FAE90
 RwaWave *RwaWaveConvert(RwaWave *wave, RwUInt32 position, void *data, RwUInt32 size)
 {

@@ -194,6 +194,8 @@ RwBool _rxXbAtomicDefaultReinstanceCallback(void *object, RxXboxResEntryHeader *
     return TRUE;
 }
 
+/* instances the geometry, or brings the entry up to date after a lock, then sets the lights and the matrix and draws it. With more
+   than one morph target the entry is the atomic's own and is filled again each time */
 // FUNCTION: 0x001F4710
 static RwBool _rxXbAtomicAllInOneNode(RxPipelineNode *self, const RxPipelineNodeParam *params)
 {

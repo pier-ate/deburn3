@@ -8,17 +8,17 @@
 extern "C" {
 #endif
 
-// per-connection packet security: flag +0, "keys exchanged" +4, two cipher states
+// the packet security of one connection
 typedef struct EaSecT
 {
     int bSecure;            // +0x00 a key was given
-    int bReady;             // +0x04 set once a packet went through EaSecEncrypt
-    EaArc4T cipherIn;     // +0x08 (offset +8: key bytes 16..31)
-    EaArc4T cipherOut;    // +0x10A (key bytes 0..15)
+    int bReady;             // +0x04 something has been received with the key: only then are the MD5 checks looked at
+    EaArc4T cipherIn;     // +0x08 for received data (key bytes 16..31)
+    EaArc4T cipherOut;    // +0x10A for sent data (key bytes 0..15)
 } EaSecT;
 
-typedef struct EaSecretHalfAT { unsigned int aWord[8]; } EaSecretHalfAT;     // 0x20 bytes
-typedef struct EaSecretHalfBT { unsigned int aWord[13]; } EaSecretHalfBT;    // 0x34 bytes
+typedef struct EaSecretHalfAT { unsigned int aWord[8]; } EaSecretHalfAT;     // 0x20 bytes: the key
+typedef struct EaSecretHalfBT { unsigned int aWord[13]; } EaSecretHalfBT;    // 0x34 bytes: the ticket ('?tic')
 typedef struct EaSecretT
 {
     EaSecretHalfAT halfA;   // +0x00

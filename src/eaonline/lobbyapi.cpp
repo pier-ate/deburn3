@@ -15,7 +15,7 @@ void *DirtyMemAlloc(int iSize);                 // 0x1B9070
 // a jmp to the tick at 0x1D2238 (netconnxbox.h: no parameter); the request timers of this module and of the buddy client
 // pass it the transport all the same
 int NetTick(...);                               // 0x243210
-void EaCacheUpdate(EaCacheT *pCache);           // 0x222450 (not done)
+void EaCacheUpdate(EaCacheT *pCache);           // 0x222450
 int TagFieldSetMulti(char *pRecord, int iLength, const char *pFields);    // 0x213D40 (copies name=value fields in)
 int TagFieldSetCrypt(char *pRecord, int iLength, const char *pName, const char *pKey, const char *pValue); // 0x213B70
 int BuddyHexFormat(char *pDst, const unsigned __int64 *pValue);        // 0x220700
@@ -40,6 +40,7 @@ LobbyErrT g_aLobbyErr[14] =
 
 // ---- static helpers ----
 
+// a new record at the end of the requests that wait for an answer
 // FUNCTION: 0x00215A30 _LobbyApiReqNew
 static LobbyApiReqT *LobbyApiReqNew(LobbyApiT *pApi, int iCmd, LobbyApiCallbackT pCallback, void *pUser)
 {
@@ -68,6 +69,8 @@ static LobbyApiReqT *LobbyApiReqNew(LobbyApiT *pApi, int iCmd, LobbyApiCallbackT
     return pReq;
 }
 
+// takes the oldest request out into *pOut if it is an iCmd ('DQUE' = any), else *pOut is all 0: the server answers in order.
+// Returns 1 when requests are left
 // FUNCTION: 0x00215AC0 _LobbyApiReqPop
 static int LobbyApiReqPop(LobbyApiT *pApi, int iCmd, LobbyApiReqT *pOut)
 {
@@ -84,7 +87,9 @@ static int LobbyApiReqPop(LobbyApiT *pApi, int iCmd, LobbyApiReqT *pOut)
     return pApi->pReqList != 0;
 }
 
-// FUNCTION: 0x00215B20 _LobbyApiPingTake (the address (char *)-1 = any timed out)
+// FUNCTION: 0x00215B20 _LobbyApiPingTake
+// takes the 'ping' request for pAddr out into *pOut, or with pAddr -1 the first that has timed out; 0 = none. Nothing in the
+// library makes 'ping' requests: the ping cache (hashtable.cpp) does that work
 static int LobbyApiPingTake(LobbyApiT *pApi, const char *pAddr, LobbyApiReqT *pOut, int iTime)
 {
     LobbyApiReqT **ppLink;
@@ -117,6 +122,7 @@ static int LobbyApiPingTake(LobbyApiT *pApi, const char *pAddr, LobbyApiReqT *pO
     return 0;
 }
 
+// sets the number of users of a room in the room list
 // FUNCTION: 0x00215BB0 _LobbyApiSetRoomCount
 static void LobbyApiSetRoomCount(LobbyApiT *pApi, int iRoom, int iCount)
 {
@@ -156,6 +162,7 @@ static void LobbyApiDispatch(LobbyApiT *pApi, LobbyApiEventT *pEvent)
     }
 }
 
+// brings the lists that have a callback up to date and calls it for those that have changed
 // FUNCTION: 0x00215C60 _LobbyApiListPoll
 static void LobbyApiListPoll(LobbyApiT *pApi)
 {
@@ -179,7 +186,8 @@ static void LobbyApiListPoll(LobbyApiT *pApi)
 }
 
 // FUNCTION: 0x00215CD0 _LobbyApiIdle
-// ping timeouts, then one address-cache touch of a slot-1 user
+// the pings: moves the ping cache on, answers 'ping' requests that have timed out (PING 0), then asks the cache for the ping
+// of one user of our room, the next one each time, and writes it as text into his record (+0x18, aPers)
 static void LobbyApiIdle(LobbyApiT *pApi)
 {
     LobbyApiReqT Req;
@@ -236,6 +244,8 @@ static void LobbyApiIdle(LobbyApiT *pApi)
     }
 }
 
+// the ping of EA's server has ended: iResult in ms; the next one comes in 30 seconds. 0 = no answer: tried again at once, at
+// most three times in a row. The cache drops failed pings, so in fact it never calls this with 0
 // FUNCTION: 0x00215EB0 _LobbyApiPingDone (EaCacheStart callback)
 void LobbyApiPingDone(int iUnused, int iResult, LobbyApiT *pApi)
 {
@@ -262,7 +272,8 @@ static void LobbyApiPingStart(LobbyApiT *pApi)
 }
 
 // FUNCTION: 0x00215F10 _LobbyApiMoved
-// the player is now in room iRoom
+// the player is now in room iRoom: keeps its name and flags, tells the handlers ('move') and empties the lists that belong to
+// a room, its users (1) and its open games (5)
 static void LobbyApiMoved(LobbyApiT *pApi, int iRoom, int iCount, const char *pName, int iFlags)
 {
     LobbyApiEventT Event;
@@ -294,6 +305,7 @@ static void LobbyApiMoved(LobbyApiT *pApi, int iRoom, int iCount, const char *pN
     }
 }
 
+// reads a '+uss' or '+ust' record, which describes a set of users, probably
 // FUNCTION: 0x00216000 _LobbyApiServDecode
 static void LobbyApiServDecode(LobbyApiServT *pServ, const char *pRecord)
 {
@@ -308,7 +320,9 @@ static void LobbyApiServDecode(LobbyApiServT *pServ, const char *pRecord)
     TagFieldGetString(TagFieldFind(pRecord, "P"), pServ->aP, sizeof(pServ->aP), "");
 }
 
-// FUNCTION: 0x00216120 _LobbyApiOnConnect (kind-3 handler: keeps the 'new7' text, then a 'conn' event)
+// FUNCTION: 0x00216120 _LobbyApiOnConnect
+// the answer to the 'news' request that LobbyApiUpdate sends after connecting: news number 7 ('new7') is the server's
+// configuration ('conf'). Only now do the handlers hear that the connection stands ('conn')
 void LobbyApiOnConnect(LobbyApiT *pApi, LobbyApiEventT *pEvent, void *pUser)
 {
     LobbyApiEventT Event;
@@ -372,6 +386,7 @@ int LobbyApiLogout(LobbyApiT *pApi, int iCmd)
     return 0;
 }
 
+// adds a callback for the events of kind iCmd (LobbyApiEventT::iKind). Returns its id, -1 when all 32 places are taken
 // FUNCTION: 0x00216290 _LobbyApiSetHandler
 int LobbyApiSetHandler(LobbyApiT *pApi, int iCmd, void *pCallback, void *pUser)
 {
@@ -407,6 +422,8 @@ int LobbyApiDelHandler(LobbyApiT *pApi, int iHandler)
     return 1;
 }
 
+// makes list iSlot (LobbyApiT::aList); what the server sends for it is kept only from here on. iArg0 = callback for changes,
+// iArg1 = its last argument
 // FUNCTION: 0x00216330 _LobbyApiOpenList
 LobbyListT *LobbyApiOpenList(LobbyApiT *pApi, int iSlot, int iArg0, int iArg1)
 {
@@ -579,6 +596,8 @@ int LobbyApiRequest(LobbyApiT *pApi, int iCmd, const char *pRecord, LobbyApiCall
     return pReq->iId;
 }
 
+// reads the record of a game: its settings, COUNT players and NUMPART parts (nobody checks that they fit the arrays of 8 and
+// 2). Without SESS the session's name is made of the first two players and WHEN
 // FUNCTION: 0x00216810 _LobbyApiRoomDecode
 void LobbyApiRoomDecode(LobbyApiRoomT *pRoom, const char *pRecord)
 {
@@ -672,7 +691,8 @@ void LobbyApiOnceHandler(LobbyApiT *pApi, LobbyApiEventT *pEvent, LobbyApiReqT *
 }
 
 // FUNCTION: 0x00216D50 _LobbyApiOnce
-// adds a handler that is called once. The two tests of pOnce must stay apart
+// adds a handler for events of kind iKind that is called once; returns its id, < 0 = failed. The two tests of pOnce must stay
+// apart
 int LobbyApiOnce(LobbyApiT *pApi, int iKind, LobbyApiCallbackT pCallback, void *pUser)
 {
     LobbyApiReqT *pOnce;
@@ -715,6 +735,7 @@ static int LobbyApiCancelOnce(LobbyApiT *pApi, int iId)
     return 1;
 }
 
+// pVers is sent along with the first messages and when signing in: a version text (becomes VERS=..) or a whole record
 // FUNCTION: 0x00216E10 _LobbyApiCreate
 LobbyApiT *LobbyApiCreate(const char *pVers, int iArg2, int iArg3)
 {
@@ -773,7 +794,9 @@ void LobbyApiDestroy(LobbyApiT *pApi)
 }
 
 // FUNCTION: 0x00216F50 _LobbyApiConnect
-// starts connecting to a lobby server. The loop that empties the list must test it twice in each pass
+// starts connecting by way of the redirector pName : iPort, which names the lobby server; LobbyApiUpdate does the rest.
+// pCallback gets the first connection event ('conn' or 'disc'). iTimeout: ms for the whole way to the lobby server.
+// The loop that empties the list must test it twice in each pass
 int LobbyApiConnect(LobbyApiT *pApi, const char *pName, int iPort, LobbyApiCallbackT pCallback, void *pUser, int iTimeout)
 {
     LobbyApiReqT *pReq;
@@ -831,6 +854,7 @@ int LobbyApiCancel(LobbyApiT *pApi, int iId)
     return iResult;
 }
 
+// reads the record of a user ('+usr', '+who'). Without MA the address text is made of the 8 bytes from uAddr on
 // FUNCTION: 0x00217070 _LobbyApiUserDecode
 void LobbyApiUserDecode(LobbyApiUserT *pUser, const char *pRecord)
 {
@@ -922,7 +946,8 @@ void LobbyApiUpdate(LobbyApiT *pApi)
     iTime = NetTick(pApi->pProto);
     if (pApi->iState != 'offl')
     {
-        // a long gap between updates (paused title) moves the deadline out
+        // a gap of more than 5 seconds between two updates moves the deadline out. Too late, or no answer to the oldest request
+        // for 30 seconds: disconnected
         if (pApi->iLastTick != 0 && iTime - pApi->iLastTick > 5000)
         {
             pApi->iDeadline += iTime - pApi->iLastTick;
@@ -951,6 +976,7 @@ void LobbyApiUpdate(LobbyApiT *pApi)
         return;
     }
     LobbyApiIdle(pApi);
+    // each packet: iKind = what it is, iType = 0 or the 4cc of an error. (-1, -1) = connected, (-1, 0xFEFEFEFE) = connection lost
     while ((iLen = ProtoAriesPeek(pApi->pProto, (unsigned int *)&iKind, (unsigned int *)&iType, &pData)) >= 0)
     {
         pApi->iDeadline = pApi->iTimeout28 + iTime;
@@ -985,7 +1011,7 @@ void LobbyApiUpdate(LobbyApiT *pApi)
             }
             if (pApi->iState == 'rdir')
             {
-                // the redirector: (-1, -1) = connected, '@tic' = certificate, '@dir' = where the lobby server is
+                // the redirector: '@tic' = key and ticket for enciphered packets, '@dir' = where the lobby server is
                 if (iKind == -1 && iType == -1)
                 {
                     TagFieldCopyStr(aBuffer, sizeof(aBuffer), pApi->aVers);
@@ -1025,7 +1051,7 @@ void LobbyApiUpdate(LobbyApiT *pApi)
                 }
                 if (iKind == -1 && iType == (int)0xFEFEFEFE && ProtoAriesStatus(pApi->pProto, 'cryp') != 0)
                 {
-                    // the secure connection failed: drop the certificate and start over
+                    // lost while enciphered: drop the old ticket and start over
                     ProtoAriesSetCert(pApi->pProto, 0, 0);
                     pApi->iState = 'init';
                     return;
@@ -1034,7 +1060,7 @@ void LobbyApiUpdate(LobbyApiT *pApi)
             }
             else if (iKind == -1 && iType == -1)
             {
-                // connected to the lobby server: our address, the session key request, the news
+                // connected to the lobby server: sends our address, asks for the session key and for the configuration (news 7)
                 int iPort = ProtoAriesStatus(pApi->pProto, 'lprt');
 
                 aBuffer[0] = 0;
@@ -1343,6 +1369,7 @@ void LobbyApiUpdate(LobbyApiT *pApi)
             }
             if (iKind == '+uss')
             {
+                // a row of list slot 10, keyed by name
                 LobbyApiServT *pServ = (LobbyApiServT *)DirtyMemAlloc(sizeof(LobbyApiServT));
 
                 LobbyApiServDecode(pServ, pData);
@@ -1364,7 +1391,7 @@ void LobbyApiUpdate(LobbyApiT *pApi)
             }
             if (iKind == '+ust')
             {
-                // one of four stat rows, by IDENT (a free row if new; cleared when N is missing)
+                // one of our four user sets ('uset'), probably, by its number I (a free row if new; cleared when N is missing)
                 int iIdent = TagFieldGetNumber(TagFieldFind(pData, "I"), 0);
 
                 if (TagFieldFind(pData, "N") != 0)
@@ -1414,7 +1441,7 @@ void LobbyApiUpdate(LobbyApiT *pApi)
             }
             if (iKind == '+usm')
             {
-                // member rows of list slots 11..14 (S = the slot - 11; no N = removed)
+                // a member of user set S (0..3), a row of list slot 11 + S; no N = removed
                 int iSlot = TagFieldGetNumber(TagFieldFind(pData, "S"), -1);
 
                 if (iSlot >= 0 && iSlot < 4 && pApi->aList[11 + iSlot].pQueue != 0)
@@ -1535,7 +1562,7 @@ void LobbyApiUpdate(LobbyApiT *pApi)
             }
             if (iKind == '+agm' && pApi->aList[5].pQueue != 0)
             {
-                // an open game (room record) of list slot 5, keyed by IDENT; no NAME = removed
+                // an open game of list slot 5, keyed by IDENT; no NAME = removed
                 int iIdent = TagFieldGetNumber(TagFieldFind(pData, "IDENT"), -1);
 
                 if (iIdent >= 0)
@@ -1573,7 +1600,7 @@ void LobbyApiUpdate(LobbyApiT *pApi)
             }
             if (iKind == '+gam' && pApi->aList[4].pQueue != 0)
             {
-                // a game (room record) of list slot 4; no NAME = removed (by IDENT)
+                // a game of list slot 4, the results of a 'gsea' search; no NAME = removed (by IDENT)
                 if (TagFieldFind(pData, "NAME") != 0)
                 {
                     LobbyApiRoomT *pGame = (LobbyApiRoomT *)DirtyMemAlloc(sizeof(LobbyApiRoomT));
@@ -1607,7 +1634,7 @@ void LobbyApiUpdate(LobbyApiT *pApi)
             }
             if (iKind == '+sst')
             {
-                // server statistics (each field keeps its value when missing)
+                // server statistics, probably how many users and games there are (each field keeps its value when missing)
                 pApi->iStatsValid = 1;
                 pApi->aServStat[0] = TagFieldGetNumber(TagFieldFind(pData, "UIL"), pApi->aServStat[0]);
                 pApi->aServStat[1] = TagFieldGetNumber(TagFieldFind(pData, "UIR"), pApi->aServStat[1]);
@@ -1649,6 +1676,7 @@ void LobbyApiUpdate(LobbyApiT *pApi)
             }
             if (iKind == '+bud')
             {
+                // something about friends, passed on as it is ('budd')
                 Event.iId = 0;
                 Event.iKind = 4;
                 Event.iCmd = 'budd';
@@ -1682,6 +1710,7 @@ void LobbyApiUpdate(LobbyApiT *pApi)
         ProtoAriesRecv(pApi->pProto, 0, 0, 0, 0);
     }
     LobbyApiListPoll(pApi);
+    // the ping of EA's server, every 30 seconds
     if (pApi->uPingTime != 0 && (unsigned int)iTime >= pApi->uPingTime)
     {
         EaCacheStart(pApi->pIdle, pApi->uServAddr, (int)LobbyApiPingDone, (int)pApi);

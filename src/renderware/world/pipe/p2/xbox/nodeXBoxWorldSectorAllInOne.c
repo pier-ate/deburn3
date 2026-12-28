@@ -81,6 +81,7 @@ RwBool _rxXbWorldSectorDefaultInstanceCallback(void *object, RxXboxResEntryHeade
                                  rpGEOMETRYLOCKALL);
 }
 
+/* instances the sector if it has no entry or its meshes are other ones, then sets the lights and draws it */
 // FUNCTION: 0x001F3BB0
 static RwBool _rxXbWorldSectorAllInOneNode(RxPipelineNode *self, const RxPipelineNodeParam *params)
 {

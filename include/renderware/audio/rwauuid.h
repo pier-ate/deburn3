@@ -3,7 +3,6 @@
  *
  * Written from the game's code; no source of this file is known. Every name in it is a guess after what the code does. Each file that
  * defines an interface also defines the UUIDs of its attributes (.rdata order); a class's UUID stands in the class's file.
- * build/agent_rwa1/uuids.py prints a range of them as C, build/agent_rwa1/props.py the tables that use them.
  */
 #ifndef RENDERWARE_AUDIO_RWAUUID_H
 #define RENDERWARE_AUDIO_RWAUUID_H

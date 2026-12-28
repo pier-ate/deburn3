@@ -117,7 +117,7 @@ void EaRandomBytes(unsigned char *pData, int iLen, EaArc4T *pState)
 }
 
 // FUNCTION: 0x00222F40 SslReset
-// closes the connection; iKeepRec: get the secure record ready for a new one, else free it (-8 without memory)
+// closes the connection. iKeepRec: get the secure record ready for a new one, else free it (-8 without memory)
 int SslReset(SslT *pSsl, int iKeepRec)
 {
     SslRecT *pRec;
@@ -346,7 +346,7 @@ static __inline const unsigned char *SslAsnHead(const unsigned char *pData, cons
     {
         *pType = 0;
     }
-    if (pData == 0)             // matching: two returns (26 as one condition)
+    if (pData == 0)             // must stay two tests with a return each, not one condition
     {
         return 0;
     }
@@ -404,7 +404,7 @@ int SslOidFind(const unsigned char *pData, int iLen)
 // a name or date of iLen bytes into a buffer of iSize bytes, always terminated
 static __inline void SslCopyText(char *pDst, int iSize, const unsigned char *pSrc, int iLen)
 {
-    // matching: the outer test is known at every call; it turns the base / index order of two copies (2 without it)
+    // always true, but the outer test must stay: it decides an operand order in two of the copies
     if (iSize > 0)
     {
         while ((iLen > 0) && (iSize > 1))
@@ -449,8 +449,8 @@ static __inline void SslCopyText(char *pDst, int iSize, const unsigned char *pSr
 
 // FUNCTION: 0x00223500 SslCertVerify
 // parses the X.509 certificate pData into pCert and checks it: the subject must be the host pSsl was connected to and
-// the issuer one of g_aSslCa, whose key must decrypt the signature to the hash of the certificate's body.
-// Returns 0, or -1 .. -27 for the step that failed
+// the issuer one of g_aSslCa, whose key must decrypt the signature to the hash of the certificate's body. The dates are only
+// stored, not checked. Returns 0, or -1 .. -27 for the step that failed
 int SslCertVerify(SslT *pSsl, SslCertT *pCert, const unsigned char *pData, int iLen)
 {
     const unsigned char *pLast;     // the end of the certificate
@@ -526,7 +526,7 @@ int SslCertVerify(SslT *pSsl, SslCertT *pCert, const unsigned char *pData, int i
     {
         return -8;
     }
-    pEnd = pData + iLen;            // matching: not the subject's variable (5 with it)
+    pEnd = pData + iLen;            // must not be the subject's variable (pNameLast)
     iObj = 0;
     while ((pData = SslAsnHead(pData, pEnd, &iType, &iLen)) != 0)
     {
@@ -735,6 +735,7 @@ void SslDestroy(SslT *pSsl)
     OnlineFree(pSsl);
 }
 
+// takes a connection that waits at pListen, as a plain one (0x14); 0 = none, or iFlags isn't 0
 // FUNCTION: 0x002241B0 SslAccept
 SslT *SslAccept(SslT *pListen, int iFlags, const void *pAddr, int *pAddrLen)
 {
@@ -764,7 +765,9 @@ SslT *SslAccept(SslT *pListen, int iFlags, const void *pAddr, int *pAddrLen)
 }
 
 // FUNCTION: 0x00224240 SslConnect
-// resets the object, opens the socket and fills the address: a.b.c.d[:port] text, else the iAddr / iPort given
+// resets the object, opens the socket and finds the address of pHost, "a.b.c.d[:port]" or "name[:port]": for a name iAddr is
+// taken, and when that is 0 the name is looked up. The port is the text's, else iPort, else 443 (secure) or 80. SslUpdate
+// does the rest. 0, or -8 no memory, -9 no socket
 int SslConnect(SslT *pSsl, int iSecure, const char *pHost, unsigned int iAddr, int iPort)
 {
     int iResult;
@@ -841,7 +844,8 @@ int SslDisconnect(SslT *pSsl)
 // FUNCTION: 0x00224400 SslUpdate
 // one step of the connection: pumps the pending record out and the next record in, then advances the state:
 // 1 lookup, 2 connect, 3 wait for the socket, then the SSL2 handshake: 10 CLIENT-HELLO, 11 SERVER-HELLO,
-// 12 CLIENT-MASTER-KEY, 13 SERVER-VERIFY, 14 CLIENT-FINISHED, 15 SERVER-FINISHED, 16 open (0x14 = plain socket)
+// 12 CLIENT-MASTER-KEY, 13 SERVER-VERIFY, 14 CLIENT-FINISHED, 15 SERVER-FINISHED, 0x10 open (0x14 = plain and open).
+// Failed: 0x1001 no such name, 0x1002 not connected, 0x1003 certificate refused
 void SslUpdate(SslT *pSsl)
 {
     SslRecT *pRec = pSsl->pRec;
@@ -856,8 +860,8 @@ void SslUpdate(SslT *pSsl)
         int iCertLen;
     } Hello;
     CryptMd5T Ctx;
-    // the outgoing handshake message and the RSA state are one object: stores into the message then reload
-    // pRec's fields, as the address of the whole escapes with &Work.Rsa (two separate locals: 144, this: 97)
+    // the outgoing handshake message and the RSA state must be one object: stores into the message then reload
+    // pRec's fields, as the address of the whole escapes with &Work.Rsa
     struct
     {
         unsigned char aMsg[0x400];
@@ -892,6 +896,8 @@ void SslUpdate(SslT *pSsl)
                 pSsl->iFlag = 1;
             }
         }
+        // four bytes are here: the record's header tells its length (first bit set = two bytes long, else three, the third
+        // the padding)
         if (pRec->iRdEnd == 4)
         {
             pRec->iRdEnd = (pRec->aIn[0] << 8) | pRec->aIn[1];
@@ -1085,7 +1091,8 @@ void SslUpdate(SslT *pSsl)
 }
 
 // FUNCTION: 0x00224AC0 SslSend
-// secure: builds a record, then sends it later; plain: straight to the socket. Returns the byte count or -1
+// secure: builds a record, which SslUpdate sends; plain: straight to the socket. At most 16000 bytes at a time; iLen < 0 = a
+// text. Returns the byte count, 0 while the last record isn't out yet, -1 when not open
 int SslSend(SslT *pSsl, const char *pData, int iLen)
 {
     SslRecT *pRec = pSsl->pRec;
@@ -1177,7 +1184,8 @@ int SslRecv(SslT *pSsl, char *pBuf, int iLen)
 }
 
 // FUNCTION: 0x00224C50 SslControl
-// forwards a control query to the socket; 'stat' (connection state) is 0 unless the socket answered for an open ssl / plain link
+// forwards a control query to the socket. 'stat' (connection state): > 0 = open, 0 = not yet, < 0 = the socket failed. A name
+// that wasn't found and a refused certificate (0x1001, 0x1003) read as "not yet"
 int SslControl(SslT *pSsl, int iSelect, void *pBuf, int iLen)
 {
     int iResult = -1;

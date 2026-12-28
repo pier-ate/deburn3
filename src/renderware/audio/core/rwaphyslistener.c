@@ -110,12 +110,13 @@ static RwaObject *PhysListenerConstruct(RwaObject *object, RwaObject *parent, vo
 // EXTERN: 0x00175A00
 float acosf(float x);
 
-#define HEARMAXSPEED     150.0f    /* metres a second, of listener and sound towards each other */
+#define HEARMAXSPEED     150.0f    /* metres a second; positive when listener and sound move apart */
 #define HEARSPEEDOFSOUND 340.0f
 #define HEARTINY         0.00001f
 #define HEARTWOPI        6.28318548f
 
-/* what the listener hears of a sound at that place; numSpeakers 2 and 3 also move heard->right. Heights do not count for the direction. */
+/* what the listener hears of a sound at that place: Doppler factor, volume by distance, direction. For the direction the height of the sound
+   does not count: the y of `at` stands in for it. numSpeakers is the device's rwaSPEAKERS*; 2 (mono) and 3 (headphones) change heard->right. */
 // FUNCTION: 0x001F7BC0
 void _rwaPhysListenerHear(RwaPhysListener *listener, RwaSoundPlace *place, RwaSoundHeard *heard, RwUInt32 numSpeakers, RwUInt32 what)
 {

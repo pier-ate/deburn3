@@ -8,7 +8,7 @@
 
 extern "C" {
 
-// the result of the last NetConn state when an XlUser was destroyed (.bss 0x41CD30: state, 0x41CD34: tag)
+// state and NetConn status of the XlUser destroyed last, for XlUserLaunch (.bss 0x41CD30: state, 0x41CD34: tag).
 // They must be static, with an initialiser, which keeps them in this order in memory
 static int g_XlUserLastState = 0;
 static unsigned int g_XlUserLastTag = 0;
@@ -51,7 +51,9 @@ static void XlUserConnect(XlUserRefT *pRef, void *pCfg)
 }
 
 // FUNCTION: 0x002107B0 _XlUserUpdate
-// the two flag tests must stay an if / else if, not one `||`
+// called in every NetConnIdle. Waits for the network (at most 15 seconds), then lists the accounts, over and over, as memory
+// units come and go, until one is chosen (XlUserAnswer); then waits for the sign-in. The two flag
+// tests must stay an if / else if, not one `||`
 void XlUserUpdate(XlUserRefT *pRef)
 {
     int iResult;
@@ -160,7 +162,9 @@ void XlUserDestroy(XlUserRefT *pRef)
 }
 
 // FUNCTION: 0x002109F0 _XlUserStatus
-// must read the member at every use, without a local pointer
+// a record about the state iState, empty when that isn't the current one: states 3 and 4 number of accounts and where they
+// stand in memory, state 5 the gamertag and whether its voice is banned. It must read the member
+// at every use, without a local pointer
 char *XlUserStatus(XlUserRefT *pRef, int iState)
 {
     pRef->aStatus[0] = '\0';
@@ -181,8 +185,8 @@ char *XlUserStatus(XlUserRefT *pRef, int iState)
 }
 
 // FUNCTION: 0x00210A80 _XlUserAnswer
-// the answer to what the state iState asks: 3 = the chosen account (NETCFG), 4 = its pass code (PASSCODE). A wrong pass
-// code gives the message '-pin'
+// the answer to what the state iState asks: 3 = the chosen account (NETCFG), 4 = the account with its pass code (PASSCODE).
+// A wrong pass code gives the message '-pin'. Returns 0, or -1 when iState isn't the current state
 int XlUserAnswer(XlUserRefT *pRef, int iState, const char *pRecord)
 {
     char *pCfg;
@@ -232,15 +236,16 @@ int XlUserAnswer(XlUserRefT *pRef, int iState, const char *pRecord)
     return 0;
 }
 
-// The NetConn status of each entry of the message table (XlUserDefaultConfig), 0 = the last one (.rdata 0x36F7E4). With '-svc', which the search
-// below does not compare
+// The NetConn status of each entry of the message table (XlUserDefaultConfig), 0 = the last one (.rdata 0x36F7E4). With
+// '-svc', which the search below does not compare
 static const unsigned int _XlUser_aTags[9] =
 {
     '-svc', '-upd', '-bsy', '-act', '-msg', '-inv', '-pin', '-dup', 0
 };
 
 // FUNCTION: 0x00210BB0 _XlUserGetMessage
-// the message for the state iState, if that is the current one (the entry of the chosen user in states 1 and 2)
+// the message for a failure in the state iState, if that is the current one: in states 1 and 2 the one iIndex names, in 3 and
+// 4 the one for the NetConn status ("Error Loading" when it has none). With that the failure counts as dealt with
 XlUserEntryT *XlUserGetMessage(XlUserRefT *pRef, int iState)
 {
     XlUserEntryT *pEntry = 0;
@@ -259,8 +264,8 @@ XlUserEntryT *XlUserGetMessage(XlUserRefT *pRef, int iState)
         uIndex = 0;
         if (pRef->uTag != '-svc')
         {
-            // matching: both sides are read afresh, each into a register, in every round; volatile and the assignment
-            // together (without the assignment 6-7)
+            // both sides must be read afresh, each into a register, in every round: that takes volatile and the
+            // assignment together
             unsigned int uTag;
 
             while ((uIndex < 8) && ((uTag = *(volatile unsigned int *)&pRef->uTag) !=
@@ -310,8 +315,8 @@ int XlUserGetState(XlUserRefT *pRef)
     return pRef->iState;
 }
 
-// the Xbox launch record (LAUNCH_DATA, 0xC00 bytes) the dashboard gets: [0] the reason code, [1] a copy of it,
-// [4] the caller's argument
+// what the dashboard gets (the XDK's LD_LAUNCH_DASHBOARD, 0xC00 bytes): [0] the reason, which page to open, [1] a value the
+// game gets back afterwards, here the reason again, [4] the caller's argument, in the part the XDK calls reserved
 typedef struct XlUserLaunchT
 {
     unsigned int uCode;
@@ -322,7 +327,7 @@ typedef struct XlUserLaunchT
 } XlUserLaunchT;
 
 int __stdcall XLaunchNewImageA(const char *pPath, XlUserLaunchT *pData);   // 0x1CFF88 (XAPI)
-int __stdcall XOnlineTitleUpdate(int iFlags);                         // 0x31AAD1 (XONLINE: shuts the session down)
+int __stdcall XOnlineTitleUpdate(int iFlags);                         // 0x31AAD1 (XONLINE: starts the update of this game)
 int __stdcall XOnlineFriendsGetAcceptedGameInvite(void *pInfo);                        // 0x31ABF3 (XONLINE)
 
 // the XDK's XONLINE_ACCEPTED_GAMEINVITE, which starts with the friend's XONLINE_FRIEND
@@ -335,7 +340,9 @@ typedef struct XlUserInviteT
 } XlUserInviteT;
 
 // FUNCTION: 0x00210CC0 _XlUserLaunch
-// leave the game for the dashboard (reason by the NetConn tag), pRef 0 = the last destroyed user's state
+// leave the game for the dashboard, at the page that helps with the failed sign-in: 6 = network settings, 8 = the account
+// (not current, or Xbox Live has a message), 7 = a new account; '-upd' starts the game's update. pRef 0 = the state of the
+// XlUser destroyed last
 void XlUserLaunch(XlUserRefT *pRef, const unsigned int *pArg)
 {
     XlUserLaunchT launch;

@@ -1,6 +1,6 @@
 // EA online SDK: small helpers of the secure transport:
-// a connection's optional packet security (two stream ciphers keyed from one 32 byte secret, and a trailing 8 byte
-// MD5 check) and a thunk. Each is called from 0x221630 / 0x221B40 / 0x221D90 / 0x2215D0 / 0x21EBD0.
+// a connection's optional packet security (two RC4 ciphers, one per direction, keyed from one 32 byte secret, and a trailing
+// 8 byte MD5 check) for ProtoAries, and a thunk. Called from 0x221630 / 0x221B40 / 0x221D90 / 0x2215D0 / 0x21EBD0.
 // C code, compiled without /GL (see tagfield.cpp).
 #include "eaonline/packetsecurity.h"
 #include "eaonline/cryptmd5.h"
@@ -16,6 +16,7 @@ struct BuddyLookupT *EaLookupCreate(const char *pName, int iTimeoutMs)
     return BuddyLookupCreate(pName, iTimeoutMs);
 }
 
+// splits what the server sent for '@tic': the first 32 bytes are the key, the other 52 the ticket to show it again
 // FUNCTION: 0x002262F0 _EaSecretGet
 int EaSecretGet(const EaSecretT *pSecret, EaSecretHalfAT *pHalfA, EaSecretHalfBT *pHalfB)
 {
@@ -26,6 +27,7 @@ int EaSecretGet(const EaSecretT *pSecret, EaSecretHalfAT *pHalfA, EaSecretHalfBT
     return 1;
 }
 
+// turns the security on with the 32 bytes at pKey (16 for each direction), or off with 0
 // FUNCTION: 0x00226330 _EaSecInit
 int EaSecInit(EaSecT *pSec, const unsigned char *pKey)
 {
@@ -40,6 +42,7 @@ int EaSecInit(EaSecT *pSec, const unsigned char *pKey)
     return pSec->bSecure;
 }
 
+// despite its name: deciphers received bytes
 // FUNCTION: 0x00226380 _EaSecEncrypt
 void EaSecEncrypt(EaSecT *pSec, unsigned char *pData, int iLen)
 {
@@ -50,6 +53,7 @@ void EaSecEncrypt(EaSecT *pSec, unsigned char *pData, int iLen)
     }
 }
 
+// checks a received packet's last 8 bytes against the MD5 of the rest: 0 right, -1 too short, -2 wrong
 // FUNCTION: 0x002263B0 _EaSecCheck
 int EaSecCheck(EaSecT *pSec, const unsigned char *pData, int iLen)
 {
@@ -84,6 +88,7 @@ int EaSecPacketLen(const EaSecT *pSec, int iLen)
     return iLen;
 }
 
+// writes the MD5's first 8 bytes to the end of a packet of iLen bytes (EaSecPacketLen made room for them)
 // FUNCTION: 0x00226480 _EaSecSign
 int EaSecSign(EaSecT *pSec, unsigned char *pData, int iLen)
 {
@@ -101,6 +106,7 @@ int EaSecSign(EaSecT *pSec, unsigned char *pData, int iLen)
     return 0;
 }
 
+// despite its name: enciphers a packet to be sent
 // FUNCTION: 0x002264E0 _EaSecDecrypt
 void EaSecDecrypt(EaSecT *pSec, unsigned char *pData, int iLen)
 {

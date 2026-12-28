@@ -127,6 +127,8 @@ void _rxXbSetMaterial(const RxXboxInstanceData *instance)
     }
 }
 
+/* draws the pieces one after the other. Without a pixel shader of the material: stage 0 is the light or vertex colour times the
+   texture, stage 1 multiplies by the material's colour where the lights do not contain it already */
 // FUNCTION: 0x001F5190
 void _rxXbDefaultRender(RxXboxResEntryHeader *header, void *object, RwUInt8 type, RwUInt32 flags)
 {

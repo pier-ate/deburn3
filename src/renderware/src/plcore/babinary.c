@@ -15,7 +15,8 @@ static const char rcsid[] = "@@(#)$Id: //RenderWare/RW36Active/rwsdk/src/plcore/
 #define E_RW_READFAILED ((RwInt32)0x8000001A)
 #define E_RW_BADVERSION ((RwInt32)0x80000004)
 
-/* since 3.x a head's third word holds the version without its base (upper half) and the build (lower half) */
+/* a head's third word: the version less 0x30000, packed (upper half), and the build (lower half). The older form, with an empty
+   upper half, is the version without its last two hexadecimal digits */
 #define rwVersionPack(version, build)                                                                   \
     ((((((version) - 0x30000) >> 8) & 0x3FF) << 22) | (((version) & 0x3F) << 16) | ((build) & 0xFFFF))
 #define rwVersionUnpack(word) ((((((word) >> 22) & 0x3FF) << 8) + 0x30000) | (((word) >> 16) & 0x3F))
@@ -37,7 +38,7 @@ RwBool _rwStreamReadChunkHeader(RwStream *stream, RwUInt32 *type, RwUInt32 *leng
         return FALSE;
     }
     if (!(head.libraryID & 0xFFFF0000)) {
-        /* a stream from before 3.x */
+        /* the older form: 0x310 is 0x31000 */
         headVersion = head.libraryID << 8;
         headBuild = 0;
     } else {

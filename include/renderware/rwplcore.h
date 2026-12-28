@@ -194,7 +194,7 @@ struct RwPluginRegEntry {
 struct RwPluginRegistry {
     RwInt32 sizeOfStruct;       /* grows with every plugin */
     RwInt32 origSizeOfStruct;
-    RwInt32 maxSizeOfStruct;    /* not 0: the objects are static blocks of this size */
+    RwInt32 maxSizeOfStruct;    /* not 0: the objects are static blocks of this size, and sizeOfStruct may not exceed it */
     RwBool  staticAlloc;
     RwPluginRegEntry *firstRegEntry;
     RwPluginRegEntry *lastRegEntry;

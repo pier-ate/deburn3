@@ -1,5 +1,5 @@
 /*
- * RenderWare Graphics 3.6 (RW36Active) for Xbox: the pipelines (rwsdk/src/pipe/p2). Only what the matched files need so far.
+ * RenderWare Graphics 3.6 (RW36Active) for Xbox: the pipelines (rwsdk/src/pipe/p2). Only what the linked files need.
  */
 #ifndef RENDERWARE_RXPIPE_H
 #define RENDERWARE_RXPIPE_H
@@ -108,7 +108,7 @@ struct RxNodeDefinition {
     RxIoSpec      io;                                   /* +0x20 */
     RwUInt32      pipelineNodePrivateDataSize;          /* +0x34 */
     RwInt32       editable;                             /* +0x38, made at run time: freed with its last pipeline */
-    RwInt32       InputPipesCnt;                        /* +0x3C, how many pipelines use it */
+    RwInt32       InputPipesCnt;                        /* +0x3C, how many nodes of unlocked pipelines are made from it */
 };                                                      /* 0x40 */
 
 typedef struct RxPipelineNodeTopSortData {
@@ -121,7 +121,7 @@ struct RxPipelineNode {
     RwUInt32          numOutputs;
     RwUInt32         *outputs;                          /* +0x08, the numbers of the nodes behind, -1: none */
     RxPipelineCluster **slotClusterRefs;                /* +0x0C, one for each slot of a packet */
-    RwUInt32         *slotsContinue;                    /* +0x10, bit n: the slot goes on through output n; the first word: all slots */
+    RwUInt32         *slotsContinue;                    /* +0x10, one per slot after one for all; bit n: goes on through output n */
     void             *privateData;
     RwUInt32         *inputToClusterSlot;               /* +0x18 */
     RxPipelineNodeTopSortData *topSortData;             /* +0x1C */

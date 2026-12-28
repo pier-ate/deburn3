@@ -126,7 +126,8 @@ typedef struct RwaEffectData {
     DWORD size;                                 /* +0x0C */
 } RwaEffectData;                                /* 0x10 */
 
-/* a device can keep sounds for short use: the attribute sets the list and gives the first sound that does not play (rwaeffectparam.c) */
+/* the voices that RwaSoundManagerSetVoices gives the device (RwaDeviceVoices of rwasound.h under another name). The attribute first stops the
+   voices of the old list, then takes the new one (NULL: none); reading it gives the first voice that does not play (rwaeffectparam.c). */
 typedef struct RwaSoundList {
     RwUInt32              count;                /* +0x00 */
     struct RwaObjectRef **sounds;               /* +0x04 */
@@ -218,7 +219,7 @@ struct RwaVoice {
 #define rwaVOICEFLAGPANDIRTY        0x00000200
 #define rwaVOICEFLAGPLAYDIRTY       0x00000400
 #define rwaVOICEFLAGPLAYING         0x00000800
-#define rwaVOICEFLAGPOSITIONDIRTY   0x00001000
+#define rwaVOICEFLAGPOSITIONDIRTY   0x00001000  /* set with the play position and cleared every frame; nobody reads it */
 #define rwaVOICEFLAGLOOPED          0x00002000
 #define rwaVOICEFLAGWAVEDIRTY       0x00004000
 #define rwaVOICEFLAGSUBMIX          0x00008000  /* DSBCAPS_MIXIN: other voices play into it */
