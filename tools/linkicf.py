@@ -10,6 +10,7 @@ copy stays, and where it stands in the image, follows from the number and order 
 included (docs/research/final-link.md "q20x"). `order(rows)` repeats that sort; `pads()` (q27x, q29x) finds the unreferenced COMDATs with which
 the known choices are the game's (finallink.py calls it)."""
 import collections
+import concurrent.futures
 import ctypes as C
 import os
 import random
@@ -336,7 +337,7 @@ def pads(res, sections, limit=40, seconds=300):
         best = None
         for k, m, size in sorted(((k, m, s) for m in range(limit) for s in (FILLERS if m else (1,)) for k in range(limit * 8 if not m else limit)),
                                  key=lambda q: (q[1] > 0, q[0] + q[1], q)):
-            if time.time() - t0 > seconds and best:
+            if time.time() - t0 > seconds / 5 and best:         # it seldom does in .text; the search below does
                 break
             n = k + m
             place = [0] * (n + len(t))
@@ -347,20 +348,38 @@ def pads(res, sections, limit=40, seconds=300):
                 best = [q for q in ((k, 1), (m, size)) if q[0]], wrong
             if not wrong or not want:
                 break
-        # (q38x) two kinds are not always enough (11 choices in .text; none of 48 x 48 in ten sizes): three kinds at random, always the same numbers
-        rnd, t1 = random.Random(38), time.time()
-        while best[1] and time.time() - t1 < seconds:
-            f = [q for q in ((rnd.randrange(1, 60), 1), (rnd.randrange(60), rnd.choice(SIZES)), (rnd.randrange(60), rnd.choice(SIZES))) if q[0]]
-            n = sum(q[0] for q in f)
-            place = [0] * (n + len(t))
-            for p, i in enumerate(order([("", 0, 0, size, 0) for m, size in f for _ in range(m)] + t)):
-                place[i] = p
-            wrong = [name for name, w, o in want if min(place[n + q] for q in o) < min(place[n + q] for q in w)]
-            if len(wrong) < len(best[1]):
-                best = f, wrong
+        # (q38x) two kinds are not always enough (11 choices in .text; none of 48 x 48 in ten sizes): three kinds at random, WORKERS searches at once
+        # (link i57: one search next to other work on the computer found none in its time, and everything behind 0x1E8760 stood 0x10 low)
+        if best[1]:
+            keys = [(r[2] << 32) + r[3] for r in t]
+            with concurrent.futures.ProcessPoolExecutor(WORKERS) as ex:
+                left = {ex.submit(at_random, keys, want, seed, seconds / 10) for seed in range(38, 38 + 10 * WORKERS)}       # `seconds` in all
+                while left and best[1]:
+                    done, left = concurrent.futures.wait(left, return_when=concurrent.futures.FIRST_COMPLETED)
+                    best = min([best, *(f.result() for f in done if f.result())], key=lambda q: len(q[1]))
+                for f in left:
+                    f.cancel()
         out[group] = best[0]
         bad += best[1]
     return out, bad
+
+
+WORKERS = 6
+
+
+def at_random(keys, want, seed, seconds):
+    """one search of pads(): three kinds of unreferenced COMDATs at random -> (kinds, wrong choices), the best within `seconds`"""
+    rnd, t1, best = random.Random(seed), time.time(), None
+    while time.time() - t1 < seconds and not (best and not best[1]):
+        f = [q for q in ((rnd.randrange(1, 60), 1), (rnd.randrange(60), rnd.choice(SIZES)), (rnd.randrange(60), rnd.choice(SIZES))) if q[0]]
+        n = sum(q[0] for q in f)
+        place = [0] * (n + len(keys))
+        for p, i in enumerate(sort_keys([size for m, size in f for _ in range(m)] + keys)):
+            place[i] = p
+        wrong = [name for name, w, o in want if min(place[n + q] for q in o) < min(place[n + q] for q in w)]
+        if best is None or len(wrong) < len(best[1]):
+            best = f, wrong
+    return best
 
 
 def misplaced(symbols, starts, game):

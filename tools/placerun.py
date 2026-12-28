@@ -103,6 +103,7 @@ class Cover:
 
     def __init__(self, spans):
         self.spans = [(a, b, array.array("q", [FREE]) * (b - a)) for a, b in spans]
+        self._runs = None                       # what runs() found, until the next set()
 
     def at(self, v):
         for a, b, d in self.spans:
@@ -111,6 +112,7 @@ class Cover:
         return FREE
 
     def set(self, v, n, dist):
+        self._runs = None
         for a, b, d in self.spans:
             if a <= v < b:
                 n = min(n, b - v)
@@ -118,6 +120,8 @@ class Cover:
 
     def runs(self):
         """[(first, end, distance)] of the bytes with a place"""
+        if self._runs is not None:              # edge() asks once per instruction that disagrees with a name: link i57 had enough of them for an hour
+            return list(self._runs)
         out = []
         for a, _b, d in self.spans:
             p = a
@@ -126,7 +130,8 @@ class Cover:
                 if dist != FREE:
                     out.append((p, p + n, dist))
                 p += n
-        return out
+        self._runs = out
+        return list(out)
 
 
 def spread(cover, seeds, ours, game, sites, limit, match):
