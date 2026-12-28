@@ -261,10 +261,10 @@ void __stdcall LayoutResultCells(CB3CrashResultsPage *screen)
     {
         int round;
         int got = mode->GetNumRoundsPlayed();
-        // ONLY-MATCHING: the function table is read before the number is stored (the call is session->GetLapCount(),
+        // ONLY-MATCHING: the function table is read before the number is stored (the call is session->GetNumLaps(),
         // slot 6), and the number is read back (volatile) in two equal arms; the condition means nothing.
-        typedef int (__fastcall *PFN_GetLapCount)(CStageBase *);
-        PFN_GetLapCount *table = *(PFN_GetLapCount **)session;
+        typedef int (__fastcall *PFN_GetNumLaps)(CStageBase *);
+        PFN_GetNumLaps *table = *(PFN_GetNumLaps **)session;
         round = got;
         int limit = table[6](session);
         int first;

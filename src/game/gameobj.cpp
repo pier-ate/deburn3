@@ -203,7 +203,7 @@ bool CB3StageLogic::IsCrashType() { return false; }
 bool CB3StageLogic::CanRestart() { return false; }
 bool CB3StageLogic::DisplayDollarValuesAboveTraffic() { return false; }
 bool CB3StageLogic::DoAfterTouchNotSlowMo() { return false; }
-void CB3StageLogic::SetGameModeStatusMessageDelivered(int, int) {}
+void CB3StageLogic::SetGameModeStatusMessageDelivered(unsigned short, int) {}
 void CB3StageLogic::SetGameModeStatusMessageArrived(int, unsigned char) {}
 void CB3StageLogic::LeaveLobby() {}
 bool CB3StageLogic::AllowRestartButton() { return false; }

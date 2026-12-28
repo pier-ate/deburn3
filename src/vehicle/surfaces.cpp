@@ -334,8 +334,7 @@ static __forceinline CLocalSlot *LocalCarAt(int i)
 // FUNCTION: 0x00110420 ResetEntityTable
 // Resets the whole entity table of the world: clears the net stamps, the car records and the slot pools, binds every racer's
 // car to a slot and gives each prop at the roadside one (type 5; the g_cue... tables are those of the crash props): in the
-// crash modes the props of the 19 sections from just behind the player on, in Road Rage none (Active() is slot 44 of the game
-// mode, IsRoadRage), else those of all sections.
+// crash modes the props of the 19 sections from just behind the player on, in Road Rage none, else those of all sections.
 bool ResetEntityTable(CVehicleBank *bank)
 {
     EntityTableAlign16();

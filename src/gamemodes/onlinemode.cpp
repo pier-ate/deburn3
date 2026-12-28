@@ -935,8 +935,8 @@ void SyncSnapshotToSession()
 }
 
 // FUNCTION: 0x0002b030
-// Leaves for the front end: the owner task is told (slot 37 of the mode), then the menu flow is
-// switched to its state (SetState inlined).
+// Leaves for the front end: after any online event but a race (type 0) the front end's request takes the result
+// (OnRaceFinished), then the menu flow is switched to its state (SetState inlined).
 void ReturnToFrontEndIfNeeded()
 {
     if (g_game.current->mode->GetOnlineGameModeType())
