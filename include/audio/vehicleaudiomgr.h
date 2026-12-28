@@ -397,8 +397,10 @@ extern float g_vehicleSoundSpeedLow;            // 0x003EC0D0
 extern float g_vehicleSoundSpeedHigh;           // 0x003EC0D4
 extern float g_vehicleSoundLayerMin;            // 0x003EC0D8
 
-// The set-up of a traffic car's sounds (0x134ED0): the car, its wheels, and a 0xB0-byte record of its model from the
-// table at 0x00479560. Called by the traffic code (0x120D9B).
+// Nothing to do with sounds, in spite of the names: SetTrafficAudioParams gives a traffic car that becomes a crashed car
+// (InitCrashRecord, vehicle/surfaces.cpp) the mass and the suspension of its model. This is the model's record in g_vehicleStats
+// (0x00479560, CVehicleStats, physics/vehiclestats.h): m_model is the mass as raw bits, m_front
+// attachment height, spring force, damping and length, m_rear force, damping, length and height.
 struct CTrafficAudioParams
 {
     char  m_pad0[0x88];
@@ -410,10 +412,11 @@ struct CTrafficAudioParams
 
 struct CTrafficWheel
 {
-    float m_param;                                  // +0x00
+    float m_param;                                  // +0x00 the height at which the wheel is attached
     char  m_pad[0xC0 - 4];
 };
 
+// The car itself (a CVehicle) with the fields that get them: mass, suspension of the front and of the rear wheels.
 struct CTrafficAudioCar
 {
     char          m_pad0[0x1F0];

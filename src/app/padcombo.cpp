@@ -13,8 +13,8 @@ float CPad::ClampedButtonA()
 }
 
 // FUNCTION: 0x00021210
-// A fixed button combination: X and both triggers held, the other buttons but A released.
-// Only called from 0x17B70 (loop over the four pads); probably a debug/cheat combo.
+// A secret combination: X and both triggers held; B, Y, Black, White, Start and Back released (A, the sticks and the cross are
+// not looked at). Held while the list of films opens, it unlocks the credits (PrepareVideosPage, frontend/screens/filmmenu.cpp).
 bool CPad::IsComboHeld()
 {
     return Value(kPadB) == 0.0f && Value(kPadX) != 0.0f && Value(kPadY) == 0.0f && Value(kPadBlack) == 0.0f &&

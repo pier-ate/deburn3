@@ -46,10 +46,10 @@ struct SFeLoaderData
             bool    m_movieDone;        // +0x231 the same byte as m_movie.m_finished, read through the loader
         };
     };
-    bool            m_234;              // +0x234
+    bool            m_234;              // +0x234 the same as CB3FrontEnd::m_profileResetPending (app/feloader.h)
     char            m_pad235[3];
     int             m_step;             // +0x238 of Start; 0x17 running, 0x18 left, 0x19 after StartReplay
-    int             m_state;            // +0x23C EMovieState of the movie (0x18: closed)
+    int             m_state;            // +0x23C step of StreamReady: MOVIESTATE_CLOSED, 2 memory taken, MOVIESTATE_DONE the movie is open
     int             m_movieIndex;       // +0x240 the movie, an index into g_feMovieIds
     char            m_pad244[4];
     int             m_menuState[2];     // +0x248 CgsID of the state the menu flow begins with
@@ -77,11 +77,11 @@ struct CFeStreamVoice : public CStreamVoice
 
 // The loader's per-movie tables (LoadMovie indexes them with SFeLoaderData::m_movieIndex).
 extern const int g_feMovieIds[];        // 0x00383808 sound id of each movie (0x22: voice, 0x24: none)
-extern const int g_feMovieFlags[];      // 0x00383A10 bit 1 tested by LoadMovie
+extern const int g_feMovieFlags[];      // 0x00383A10 CXmvMovie::m_flags: 1 = the picture repeats
 extern const char *g_feVoiceFile;       // 0x003C837C "tracks\_femain.rws"
 extern const char *g_feMovieBank;       // 0x003C8378 "ovid\movie.xwb"
-extern const char *const g_feMovieNames[];  // 0x00383600 format of each movie's file name (one %d)
-extern const int g_feMovieSizes[];      // 0x00383C18 (480 ...: per-movie height, read on both the PAL and NTSC paths)
+extern const char *const g_feMovieNames[];  // 0x00383600 each movie's file name (the first ten with a %d for the frame rate)
+extern const int g_feMovieSizes[];      // 0x00383C18 heights in pixels; StreamReady reads them and does not use them
 extern char g_feMovieName[];            // 0x00420C64 the formatted file name
 extern const char *g_feMovieGroup;      // 0x003C8388 "Sound/Front End"
 extern const char *g_feMovieCfg;        // 0x003C8384 "../export/ValueDB/Sound/Movie.cfg"

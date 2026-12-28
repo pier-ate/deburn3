@@ -46,7 +46,7 @@ public:
     int m_step;                         // +0x18 0 = failed, 1 = look for the slot's file, 2 = wait for the answer, 3 = next slot, 4 = done
 };
 
-// Save-flow-master state that writes the current profile slot (vtable 0x3AADF4, slot 0; the
+// Save-flow state that writes the current profile slot (vtable 0x3AADF4, slot 0; the
 // autosave's worker; 0x22040; profiles.cpp).
 class CB3MCSlaveSavingState : public CState
 {

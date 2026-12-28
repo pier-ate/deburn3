@@ -149,8 +149,8 @@ bool CInput::MenuPressedY(char player)
 }
 
 // FUNCTION: 0x000179d0 ?StartButtonPressed@CInput@@QAE_N_ND@Z
-// Analogue value 12 of the player's pads, optionally only on the frame it was pressed. kPoint15 is the pads' dead zone; it
-// must stay the named constant.
+// The Start button (input 12) of the player's pads, with `edge` only on the frame in which it goes down. kPoint15
+// is the pads' dead zone; it must stay the named constant.
 bool CInput::StartButtonPressed(bool edge, char player)
 {
     CPad *list[kNumPads];
@@ -306,8 +306,8 @@ bool CInput::UpdateRumble(char player)
         }
     }
 
-    // Large motor: the jolt amount, faded out over the last part of the jolt, then the
-    // steady level.
+    // Large motor: the jolt amount; in the last largeFade seconds of the jolt 0.3125 times what it was the frame before, until
+    // that is below the steady level; then the steady level.
     if (largeTime[player] > 0.0f) {
         largeTime[player] -= g_game.frameStep705C;
         if (largeTime[player] <= 0.0f) {
@@ -493,7 +493,8 @@ void CInput::StopRumble()
 }
 
 // FUNCTION: 0x00018280
-// Button 20 went down this frame on one of player 0's pads.
+// The name is wrong: it is the Black button (input 20) that went down this frame on one of player 0's pads. The music player
+// goes on to the next song with it.
 bool CInput::StartPressed()
 {
     bool pressed = false;

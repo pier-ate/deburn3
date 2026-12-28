@@ -1,5 +1,5 @@
 // The single-player race as a task of the program (CB3OnePlayerStage, vtable 0x3A9ACC), and the countdown and GO messages.
-// include/app/racetask.h describes the classes (the online race's vtable is 0x3A9E5C).
+// include/app/racetask.h describes the class. The online race is in onlinestage.cpp.
 // All code reads this file's copy of the header's 1/65536 (0x00384208): its name for the other files.
 #define krFixed16ToFloat g_k384208
 extern const float g_k384208;
@@ -211,11 +211,9 @@ static __forceinline void RaceMsgPrompt(CHudSprite *spr, const CVec2 &pivot, con
 }
 
 // FUNCTION: 0x0001a1e0 DrawRaceMessages
-// The centred race message of player `racer`: the countdown digits (255,230,125) while the race
-// start time is ahead (and the mode does not use a rolling start, slot 46), text 0x4A5 fading in over
-// the last 1.2 s of a rolling start (50 high), and text 0x4A3 (GO) for one second after the start.
-// Laid out as a prompt sprite 60 high at (centre, 180) and drawn at once through its draw callback,
-// scaled from 640x480 to the screen.
+// The message in the middle of the screen at the start of a race: the digits of the countdown, or in the modes that can be
+// restarted (all offline races) no countdown but "Get Ready!" (text 0x4A5), which fades in over the last 1.2 s; then "GO"
+// (text 0x4A3) for one second. Laid out for 640x480 at (centre, 180) and drawn at once, scaled to the screen.
 void DrawRaceMessages(CRacer *racer)
 {
     UTF16 buf[12] = { 0 };
@@ -277,7 +275,7 @@ static __forceinline void WorldTimeAlign16()
 }
 
 // FUNCTION: 0x0001a590
-// Debug overlay: "World Time %.5f" centred near the top of the screen (640x480 reference layout).
+// Debug text "World Time ..." near the top of the screen, shown while the developers' pause (CAppState::pauseLatched) holds the game.
 void DrawWorldTime()
 {
     WorldTimeAlign16();

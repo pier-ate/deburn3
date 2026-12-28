@@ -296,7 +296,7 @@ struct SCarWheel
     float          lastRideHeight;                // +0x60 (CPlayerWheel::m_10)
     float          rideHeight;                // +0x64 (CPlayerWheel::m_14)
     char           pad68[0x74 - 0x68];
-    float          audioParam;          // +0x74 (vehicleaudiomgr.h CTrafficWheel at car+0x894)
+    float          audioParam;          // +0x74 not about sound: the height at which the wheel is attached (SetTrafficAudioParams)
     int            mode;                // +0x78 (CPlayerWheel::m_28)
     char           pad7c[4];
     char           skidTrail[0x18];     // +0x80 CSkidTrail (fx)

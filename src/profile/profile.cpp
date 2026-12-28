@@ -111,8 +111,8 @@ static __forceinline void ProfileCopyName(unsigned short *dst, const unsigned sh
 }
 
 // FUNCTION: 0x0001af70
-// Resets a profile record to a fresh profile: default name ("BURNOUT") and two other default
-// strings, all counters and best times cleared, id tables set to -1, record marked empty.
+// Resets a profile record to a fresh profile: default name ("BURNOUT"), the names "P1" and "P2" of the two players, all
+// counters and best times cleared, id tables set to -1, record marked empty.
 void ResetProfileRecord(SProfileRecord *record)
 {
     record->playTime = 0.0f;
@@ -317,7 +317,7 @@ bool ResetProfile(SProfileRecord *record)
     return true;
 }
 
-// A vehicle's lookup key at +0x28 (the field behind the 0x1B640 search).
+// An entry of the event database (a race or a crash event) with the number by which the unlock rules name it.
 struct CVehicleKeyView
 {
     char          pad00[0x28];
@@ -327,7 +327,7 @@ struct CVehicleKeyView
     char          pad38[0x40 - 0x38];
 };
 
-// A vehicle class from its vehicles pointer on (0x18 bytes in all).
+// A class of the event database from its pointer to the entries on (0x18 bytes in all).
 struct SClassTail
 {
     CVehicle *vehicles;                 // +0x10 of the class
@@ -336,7 +336,7 @@ struct SClassTail
 };
 
 // FUNCTION: 0x0001b640
-// The id of the first vehicle in the database whose key matches (0 = none).
+// The id of the race or crash event with this number in the event database (0 = none).
 CgsID __stdcall FindVehicleIdByKey(int key)
 {
     for (int g = 0; g < g_vehicleDb->numGroups; g++) {
@@ -380,7 +380,7 @@ bool __stdcall IsNewRace(int best, SProfileRecord *profile, int event);
 bool __stdcall IsNewCrashEvent(SProfileRecord *profile, int entry, int x);
 bool __stdcall RegionHasNewEvent(bool flag, SProfileRecord *record, int region);   // flag=EAX, record=EBX
 
-// The front end's selection: +0x34 points to an entry whose id (+8) names an event or a vehicle.
+// The front end's selection: +0x34 points to an entry whose id (+8) names a race or a crash event.
 struct SFeSelectView
 {
     char          pad00[0x34];
@@ -634,8 +634,8 @@ void SProfileRecord::Stamp()
 bool AllGoalsDoneFor(int key);                          // 0x1D010 (key=ECX)
 
 // FUNCTION: 0x0001bdb0
-// The next cup after `cup` whose goals are done but which still has fewer than five car goals
-// done in the copy (-1 = none). The second argument is unused.
+// The next group of takedown targets (0 to 3, five targets each) after `cup` that has been completed since g_profileCopyB was
+// taken, or -1: the awards to show after a race. The second argument is unused.
 int __fastcall NextOpenCup(int cup, int unusedEdx, int unusedStack)
 {
     CONV_STACK(unusedStack);
@@ -750,8 +750,8 @@ void UnlockEverything(SProfileRecord *record)
 }
 
 // FUNCTION: 0x0001c1d0
-// Start a fresh profile: restore the live block from copy A, mark every event and vehicle level unset and zero the record's
-// goals, owned cars, per-track counters and bests, then snapshot the block into copy B.
+// Start a fresh profile: restore the live block from copy A, take all medals of races and crash events away and zero the
+// record's goals, owned cars, per-track counters and bests, then snapshot the block into copy B.
 void LockEverything(SProfileRecord *record)
 {
     memcpy(&g_calculatedData, &g_profileCopyA, sizeof(g_calculatedData));
@@ -803,7 +803,8 @@ struct SUnlockEntry
     char          pad00[0x1C];
     unsigned      flags;                // +0x1C 0 = always; 1 = the previous one played; 2 = the
                                         //       record's burnoutPoints reach `need`; 8 = by keys (0x10: any, else all); 4 = "played"
-                                        //       means won; 0x20 = no earlier sibling played; 0x1C00 = mark won
+                                        //       means won with gold; 0x20 = by the earlier entries of its class: with 4 all must be
+                                        //       won with gold, without 4 none may have a medal (probably a mistake); 0x1C00 = mark won
     unsigned      need;                 // +0x20
     unsigned char keys[4];              // +0x24 FindVehicleIdByKey keys (0xFF = none)
     char          pad28[0x34 - 0x28];
@@ -1305,7 +1306,7 @@ __declspec(noinline) void EvaluateMovieUnlocking(SProfileRecord *r)
 }
 
 // FUNCTION: 0x0001d010
-// Whether five or more of the goals tied to `key` are done.
+// Whether all five takedown targets of the group `key` (0 to 3) are met.
 bool AllGoalsDoneFor(int key)
 {
     int count = 0;
@@ -1712,12 +1713,14 @@ int HighestCrashEventRank()
 }
 
 // FUNCTION: 0x0001e180
+// The highest of the five groups of 20 crash events in which one is unlocked (0 also if none is). The awards after a race pick
+// their film and text by it.
 int __stdcall HighestCrashEventGroup(SProfileArg unused)
 {
     return HighestCrashEventRank() / 13;
 }
 
-// A vehicle record as 0x1E1A0 sees it: a flag mask at +0x1C and four member keys at +0x24.
+// An entry of the event database as IsNewRace sees it: SUnlockEntry again.
 struct SVehicleFlagView
 {
     char          pad00[0x1C];
@@ -1729,7 +1732,7 @@ struct SVehicleFlagView
 enum
 {
     kVehFlagNeedsPrevEvent = 0x01,      // only after the preceding event
-    kVehFlagBonusPick      = 0x04,      // needs a level-3 pick
+    kVehFlagBonusPick      = 0x04,      // needs a gold medal
     kVehFlagLinkedMembers  = 0x08,      // unlocked through one of members[]
     kVehFlagSameClass      = 0x20       // unlocked by an event of the same class
 };
