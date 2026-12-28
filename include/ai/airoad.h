@@ -50,12 +50,12 @@ struct CRoadSeg
 
     CRoadNode *Node(unsigned short n) { return &m_track->m_nodes[n]; }
 
-    bool      IsBefore(unsigned short a, unsigned short b); // 0x174A50 (this=EAX, a on the stack, b=ESI; ret 4)
+    bool      IsAtOrAhead(unsigned short a, unsigned short b); // 0x174A50 (this=EAX, a on the stack, b=ESI; ret 4)
     void      GetRightVector(unsigned short node, CVec4 *out);  // 0x1746F0 (this=ECX, ret 8)
     CRoadSeg *Step(unsigned short *node, int link);         // 0x175360 (this=EAX, node=ECX, link on the stack; ret 4)
 
     // 0x174740: node=EAX, this and out on the stack (ret 8).
-    void Point(unsigned short node, CVec4 *out);
+    void GetRoadDirection(unsigned short node, CVec4 *out);
     // 0x175930: this=EDI, node=ESI, pos and a float on the stack (ret 8); returns XMM0.
     float Distance(unsigned short node, CVec4 *pos, float f);
     // 0x175860: this=EDI, node=EAX, pos on the stack (ret 4); returns XMM0.
@@ -69,8 +69,8 @@ struct CRoadSeg
     CRoadSeg *AdvanceNode(unsigned short *node, signed char delta);   // 0x174EE0 (this=ECX, node=EAX, delta on the stack; ret 4)
     unsigned  LaneState(CAIPlanner *pl, unsigned short node);    // 0x178520 (this=ECX, pl=EDX, node on the stack; ret 4)
     CRoadSeg *FollowLink(unsigned short *node, int link);        // 0x1750C0 (this=ECX, node and link on the stack; ret 8)
-    float     LateralOffset(CVec4 *pos, unsigned short node);       // 0x174AF0 (this=EAX, pos and node on the stack; ret 8; result XMM0)
-    int       LanesAreSideBySide(unsigned short from, CAIPlanner *pl, unsigned short to);  // 0x178310 (this=ECX, from=EDX; pl, to on the stack; ret 8)
+    float     DistanceAlongLink(CVec4 *pos, unsigned short node);       // 0x174AF0 (this=EAX, pos and node on the stack; ret 8; result XMM0)
+    int       GetLaneUseFlags(unsigned short from, CAIPlanner *pl, unsigned short to);  // 0x178310 (this=ECX, from=EDX; pl, to on the stack; ret 8)
     // 0x174050 (ai/ailane): node=ECX, this=EDX, ctx on the stack (ret 4); mask of the lane edges the position ctx (a CVec4)
     // is beyond. "Key" here and in WalkLanesToFindPosition is a node of the road.
     // Must stay a member without a calling convention: the callers set up node before this.
@@ -105,13 +105,13 @@ struct CVec4Raw { float x, y, z, w; };
 struct CAIPathState
 {
     char   m_pad00[0x10];
-    CVec4  m_direction;                        // +0x10
+    CVec4  m_targetPosition;                        // +0x10
     char   m_pad20[0x70 - 0x20];
-    CVec4  m_divertedDirection;                        // +0x70
+    CVec4  m_divertedPosition;                        // +0x70
     char   m_pad80[0x151 - 0x80];
-    bool   m_diverted;                       // +0x151 selects m_divertedDirection over m_direction
+    bool   m_diverted;                       // +0x151 selects m_divertedPosition over m_targetPosition
 
-    CVec4Raw GetDirection();            // 0x178AA0 (this=ECX, hidden return slot in EAX)
+    CVec4Raw GetTargetPosition();            // 0x178AA0 (this=ECX, hidden return slot in EAX)
 
 };
 

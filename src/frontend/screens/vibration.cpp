@@ -34,7 +34,7 @@ inline float UnplacedConstants228(float r) { return r * krPopupWidth; }
 #include "core/inobject.h"
 #include "core/conv.h"
 #include "frontend/screenmgr.h"
-#include "frontend/felobby.h"
+#include "frontend/carpictures.h"
 #include "frontend/voptionsselect.h"
 #include "frontend/menudesc.h"
 #include "frontend/feheap.h"

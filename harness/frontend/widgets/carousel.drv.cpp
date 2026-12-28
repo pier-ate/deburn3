@@ -14,7 +14,7 @@ extern const float g_k3A7F34 = 10.0f;
 #include "assets/idlist.h"
 #include "camera/cartables.h"
 #include "frontend/online/gameoptions.h"
-#include "frontend/felobby.h"
+#include "frontend/carpictures.h"
 #include "frontend/carview.h"
 // 0x1571C0 / 0x1575A0: the real bodies.
 bool CIdList::Contains(CgsID id)

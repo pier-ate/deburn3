@@ -72,7 +72,7 @@ void MeasureSpriteGrid(CFeSpriteDef *spr) { ALIGN_NEED(); g_s560Clob(); spr->dra
 // Callees and globals of Prepare (0xBAB00) and Slot0 (0xBB320).
 #include "frontend/fedraw.h"
 #include "cg1/fenode.h"
-#include "net/fesprites.h"
+#include "frontend/barsprites.h"
 #include "frontend/scrollbar.h"
 #include "game/eventrequest.h"
 extern CVec2 g_buddyPanelSize, g_buddyListPosition;

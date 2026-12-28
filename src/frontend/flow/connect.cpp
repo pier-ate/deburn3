@@ -25,7 +25,7 @@
 #include "core/consts/highlightfade.h"
 #include "frontend/flow.h"
 #include "frontend/screenmgr.h"
-#include "frontend/online/screens_xblserver.h"
+#include "frontend/online/connecting.h"
 #include "cg1/xnetlink.h"
 #include "net/netsession_min.h"
 #include "game/raceobj.h"

@@ -68,8 +68,8 @@ __declspec(selectany) void *volatile g_linkEscapeOnlineFe[] = { &g_feFade.m_star
 #include "frontend/feicons.h"
 #include "frontend/online/onlinefe.h"
 #include "frontend/online/terms.h"                    // g_feTextBoxParams
-#include "net/fesprites.h"
-#include "frontend/online/screens_xblserver.h"    // g_xnetLink
+#include "frontend/barsprites.h"
+#include "frontend/online/connecting.h"           // g_xnetLink
 #include <string.h>
 #include <xtl.h>                        // XLaunchNewImageA, LAUNCH_DATA (Xbox-specific)
 

@@ -30,7 +30,7 @@
 #include "app/feloader.h"
 #include "frontend/femisc.h"
 #include "frontend/feheap.h"
-#include "frontend/felobby.h"
+#include "frontend/carpictures.h"
 #include "frontend/widgetmgr.h"
 #include "frontend/flowscreens.h"
 
@@ -42,7 +42,7 @@ extern const float krIntroMovieSeconds;                 // 0x0056B0F4 (510 frame
 #define FILMMENU       (reinterpret_cast<SFilmMenu *>(&g_screenMgr.m_myBurnoutExtras))     // 0x55A328
 
 // Restarts the full-screen fader (g_widgetMgr.m_background) in `style` on its two heap layers: the block every
-// movie/notice screen opens with (see screens notice.cpp).
+// movie/notice screen opens with (see screens playvideo.cpp).
 static __forceinline int FeFaderBegin(CB3BackgroundComponent *w, char style)
 {
     CONV_ALIGN16_OBJ();     // ONLY-MATCHING: 16-aligns the caller's stack

@@ -38,7 +38,7 @@
 #include "core/maths.h"
 #include "camera/cartables.h"
 #include "frontend/online/gameoptions.h"
-#include "world/worldenv.h"
+#include "world/eventdata.h"
 #include "core/random.h"
 #include "frontend/randomunlock.h"      // g_feRandom
 
@@ -82,7 +82,7 @@ class CB3StageLogic;
 #define g_roadRage2PLogic IN_OBJECT(g_game, 0x2dd00, CB3StageLogic *)  // 0x004D4EA0
 #define g_teamCrashLogic IN_OBJECT(g_game, 0x2db54, CB3StageLogic *)  // 0x004D4CF4
 #define g_crashBattleLogic IN_OBJECT(g_game, 0x2dc5c, CB3StageLogic *)  // 0x004D4DFC
-#define g_gameData IN_OBJECT(g_world, 0x1265c0, CB3GameData *)  // 0x00734FC0 (the same address as g_vehicleModelSet)
+#define g_gameData IN_OBJECT(g_world, 0x1265c0, CB3GameData *)  // 0x00734FC0 (the same address as g_eventMarkers)
 
 // The online rules objects, by the request's online rule (m_rules[2]).
 #define g_onlineRules0 IN_OBJECT(g_game, 0x2dd74, CB3StageLogic *)  // 0x004D4F14
@@ -98,7 +98,7 @@ enum { OFFLINE_SINGLE_RACE = 0, OFFLINE_LAP_ELIMINATION = 2, OFFLINE_ROAD_RAGE =
 extern char g_offlineEvents[14][9];     // 0x003EC978 (assets/main.cpp)
 extern char g_onlineEvents[12][9];      // 0x003EC9F8
 
-// The event list of the lap counter (g_game.crashTournament, 0x004D5270; track/lapcounter.h), whose numLaps[0] counts the events and numLaps[1] takes the
+// The event list of the lap counter (g_game.crashTournament, 0x004D5270; track/crashtournament.h), whose count[0] counts the events and count[1] takes the
 // request's car count here.
 struct CCrashTournamentEvents
 {
@@ -631,15 +631,15 @@ CRaceSetup *SetupTeamCrash(CEventRequest *request)
     for (int i = 0; i < request->NumEvents(); i++) {
         CgsID event = request->m_events[i];
         CgsID track = GetEventTrack(event);
-        list->events[laps->numLaps[0]] = event;
-        list->tracks[laps->numLaps[0]] = track;
-        laps->numLaps[0]++;
+        list->events[laps->count[0]] = event;
+        list->tracks[laps->count[0]] = track;
+        laps->count[0]++;
         if (i == 0) {
             request->m_firstEvent = event;
             request->m_track = track;
         }
     }
-    laps->numLaps[1] = (unsigned char)request->m_numCars;
+    laps->count[1] = (unsigned char)request->m_numCars;
     data->cars[0] = request->m_cars[0];
     data->colours[0] = request->m_colours[0];
     if (request->m_twoPlayers) {

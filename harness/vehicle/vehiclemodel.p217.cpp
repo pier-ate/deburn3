@@ -6,7 +6,7 @@
 #include "game/raceobj.h"
 #include "vehicle/crashprops.h"
 #include "gamemodes/offlinemodes.h"
-#include "world/worldenv.h"
+#include "world/eventdata.h"
 
 static void (*volatile g_fpP)();
 static volatile int g_sP;
@@ -30,7 +30,7 @@ bool UpdateCurrentAILaneSegment(CRoadSegView **hp, unsigned char *flag, float *o
     return g_sP != 0;
 }
 // 0x174740 (node=EAX, this and out on the stack, ret 8, aligned frame)
-void CRoadSeg::Point(unsigned short node, CVec4 *out)
+void CRoadSeg::GetRoadDirection(unsigned short node, CVec4 *out)
 {
     CONV_STACK_THIS(); CONV_STACK(out);
     g_sP = node;

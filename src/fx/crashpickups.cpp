@@ -1,6 +1,6 @@
 // The pickups on the road in crash mode (boost, cash bonuses, heartbreaker, score multipliers, crashbreaker, steal): the
 // test whether a car drives through one, with its award (CB3CrashPickup), and the drawing of a flat image that faces the camera
-// (CModelFx1).
+// (CPickupMarker).
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -38,7 +38,7 @@
 #include "game/eventrequest.h"
 #include <string.h>
 #include "vehicle/netsnapshot.h"
-#include "world/worldenv.h"
+#include "world/eventdata.h"
 #include "audio/sound3d.h"
 #include "gamemodes/offlinemodes.h"
 #include "render/graphicsmgr.h"
@@ -291,7 +291,7 @@ void CB3CrashPickup::Update(float time)
 #include "core/matrix.h"
 #include "core/colour.h"
 #include "race/playerflow.h"
-#include "vehicle/vehiclemodelset.h"
+#include "world/eventmarkers.h"
 #include <xtl.h>
 
 extern "C" void RwXbDrawWithState(int mode, int b, int a, int size);   // 0x001D7D50 (cdecl)
@@ -318,10 +318,10 @@ struct SModelFxVert                     // 0x20 bytes
 // The effect object: +0x00 position, +0x08 disabled flag, +0x0C texture.
 struct SModelFxData { const CVec4 *m_pos; int m_pad04; bool m_disabled; char m_pad09[3]; void *m_texture; };
 
-// FUNCTION: 0x0017cbb0 ?Update@CModelFx1@@QAEXH@Z
+// FUNCTION: 0x0017cbb0 ?Update@CPickupMarker@@QAEXH@Z
 // Draws the image as two triangles: 1.4 up and down from the object's position, and 1.4 to each side along the right vector
 // of the player's camera. The matrix must be assigned, not initialised, and its row taken by reference.
-void CModelFx1::Update(int player)
+void CPickupMarker::Update(int player)
 {
     SModelFxData *fx = (SModelFxData *)this;
     if (fx->m_disabled || !fx->m_pos)

@@ -37,10 +37,10 @@ extern const int g_carNameIds[NUM_CARS] = {         // 0x003A03F8 text ids of th
 extern const int g_carDescIds[NUM_CARS] = {         // 0x003A0508 .. and description
 #include "cardescids.inc"
 };
-// Per car: force and range of the wave a wrecked car sends out (vehicle/surfaces.cpp 0x115130). Steps of 0.5 and 10 over the
+// Per car: force and range of the wave a wrecked car sends out (vehicle/entitytable.cpp 0x115130). Steps of 0.5 and 10 over the
 // basic car. The game fills the table in a start-up function (0x2C1870), so every entry must be computed from the two
 // constants. One entry for every car, the last one (0x5A8F28) too.
-struct SBlastTune { float force, range; };          // vehicle/surfaces.cpp
+struct SBlastTune { float force, range; };          // vehicle/entitytable.cpp
 const float krWreckWaveForce = 2.0f;                // 0x003A0614
 const float krWreckWaveRange = 15.0f;               // 0x003A0618
 #define WRECK_WAVE(step) { krWreckWaveForce + step * 0.5f, krWreckWaveRange + step * 10.0f }

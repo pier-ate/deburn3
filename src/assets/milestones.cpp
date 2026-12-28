@@ -27,11 +27,11 @@ extern const unsigned int g_milestoneNeed[10] = {       // 0x0039DE4C the total 
 };
 
 // FUNCTION: 0x00157c20
-// The line of text the map shows for the crash event `cup` (0-99, an index in g_crashEventIds, not a cup). The first and the last
+// The line of text the map shows for the crash event `event` (0-99, an index in g_crashEventIds, not a event). The first and the last
 // event of a region in each rank of 20 have texts of their own, and so has the very last.
-int EventText(int cup)
+int EventText(int event)
 {
-    switch (cup) {
+    switch (event) {
     case 0: case 6: case 14: case 20: case 26: case 34: case 40: case 46: case 54: case 60:
     case 66: case 74: case 80: case 86: case 94:
         return 0xA79;

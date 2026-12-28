@@ -52,18 +52,18 @@ public:
 #include "frontend/scrollbar.h"         // CFeSprite
 #include "frontend/fesprite.h"          // Draw2DImage
 #include "frontend/fecommon.h"
-#include "net/fesprites.h"              // CFeSpriteSetup
+#include "frontend/barsprites.h"        // CFeSpriteSetup
 #include "frontend/onscreenkeyboard.h"
 #include "cg1/unicode.h"
 #include "cg1/wstring.h"
 #include "frontend/online/messagereply.h"              // SentMailCallback
 
 // FUNCTION: 0x00092160 ?AddEntry@CB3OnlineBuddiesMenuPage@@
-inline void CB3OnlineBuddiesMenuPage::AddEntry(int textId, int value, bool enabled)
+inline void CB3OnlineBuddiesMenuPage::AddEntry(int textId, int value, bool disabled)
 {
     SEntry *entry = &m_entries[m_numEntries];
     entry->text = g_textBank->strings[textId];
-    entry->enabled = enabled;
+    entry->disabled = disabled;
     m_values[m_numEntries] = value;
     m_numEntries++;
 }
@@ -555,7 +555,7 @@ void CB3OnlineBuddiesMenuPage::PollRosterList()
 // The menu for the selected friend: accept runs the entry, back returns to the list, up / down move.
 void CB3OnlineBuddiesMenuPage::PollBrowseInput()
 {
-    if (g_game.input.MenuAccept(0) && !m_entries[m_pos].enabled) {
+    if (g_game.input.MenuAccept(0) && !m_entries[m_pos].disabled) {
         g_sfx.PlaySelect();
         RunMenuEntry();
         return;
@@ -1557,7 +1557,7 @@ static __forceinline void AddEntryHere(CB3OnlineBuddiesMenuPage *s, int textId, 
 {
     CB3OnlineBuddiesMenuPage::SEntry *entry = &s->m_entries[s->m_numEntries];
     entry->text = g_textBank->strings[textId];
-    entry->enabled = false;
+    entry->disabled = false;
     s->m_values[s->m_numEntries] = value;
     s->m_numEntries++;
 }
@@ -1567,7 +1567,7 @@ static __forceinline void StoreEntryHere(CB3OnlineBuddiesMenuPage *s, int textId
 {
     CB3OnlineBuddiesMenuPage::SEntry *entry = &s->m_entries[s->m_numEntries];
     entry->text = g_textBank->strings[textId];
-    entry->enabled = false;
+    entry->disabled = false;
     s->m_values[s->m_numEntries] = value;
 }
 

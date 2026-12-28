@@ -1,5 +1,5 @@
 // Harness driver for src/vehicle/aicarphysics.cpp (link with aicarphysics.pcr.cpp, which brings in
-// CTuningBank::Release from playercarrumble.cpp, and aicarphysics.standins.cpp).
+// CTuningBank::Release from playercarphysics.cpp, and aicarphysics.standins.cpp).
 // HARNESS-LINK: /FORCE:UNRESOLVED
 #include "common/pin.h"
 #include "core/random.h"

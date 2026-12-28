@@ -25,7 +25,7 @@
 #include "frontend/screenmgr.h"
 #include "frontend/widgetmgr.h"
 #include "frontend/fecommon.h"
-#include "frontend/online/screens_xblserver.h"
+#include "frontend/online/connecting.h"
 #include "audio/sfxplayer.h"
 #include "audio/soundmgr.h"
 #include "game/raceobj.h"

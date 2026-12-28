@@ -31,7 +31,7 @@
 #include "game/racers.h"
 #include "core/matrix.h"
 #include "render/water.h"
-#include "world/worldenv.h"
+#include "world/eventdata.h"
 #include "audio/sound3d.h"
 #include "cg1/frustum.h"
 #include "gamemodes/gamemode.h"
@@ -668,7 +668,7 @@ float CB3CrashAnalyser::GetFrustumInterest(const CVec4 *query, const void *b)
     }
 }
 
-// Table of 20 attractor slots at 0x734FC0 (the slot array that CVehicleModelSet::m_fx1 declares at the same address),
+// Table of 20 attractor slots at 0x734FC0 (the slot array that CEventMarkers::m_pickupMarkers declares at the same address),
 // 0x10 bytes each; the live count is the byte at 0x73554C.
 struct SFlowAttractor
 {

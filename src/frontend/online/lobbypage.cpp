@@ -101,7 +101,7 @@ inline float UnplacedConstants258(float r) { return r * krMuteIconWidth + r * kr
 #include "cg1/wstring.h"
 #include "gamemodes/modec.h"
 #include "frontend/felist.h"
-#include "net/fesprites.h"
+#include "frontend/barsprites.h"
 #include "cg1/unicode.h"
 #include "core/maths.h"
 #include <math.h>
@@ -219,7 +219,7 @@ bool CB3OnlineLobbyPage::Open(int arg)
 
 // FUNCTION: 0x0009ed10 ?HandleError@CB3OnlineLobbyPage@@
 // Shows the lobby error `code` (state 0x10): closes the screen's open widgets and the entry
-// blocks, then raises the prompt (like password.cpp's ShowLobbyError).
+// blocks, then raises the prompt (like creatinggame.cpp's ShowLobbyError).
 void CB3OnlineLobbyPage::HandleError(int code)
 {
     m_state = STATE_ERROR;
@@ -823,11 +823,11 @@ void CB3OnlineLobbyPage::ShowLobbyMenu()
 }
 
 // AddEntry as ShowPlayerMenu inlines it.
-static __forceinline void OnlineAddItem(CB3OnlineLobbyPage *page, int text, int id, bool enabled)
+static __forceinline void OnlineAddItem(CB3OnlineLobbyPage *page, int text, int id, bool disabled)
 {
     CMenuItem *item = &page->m_items[page->m_count];
     item->text = g_textBank->strings[text];
-    item->disabled = enabled;
+    item->disabled = disabled;
     item->isNew = false;
     page->m_ids[page->m_count] = id;
     page->m_count++;
@@ -2115,12 +2115,12 @@ void CB3OnlineLobbyPage::UpdateHints()
         g_widgetMgr.m_text.ShowCaption(&kHintPosition, &kHintPivot, 0xBEE, 28.0f);
         idx = FindEntry(ENTRY_START_GAME);
         if (idx != -1) {
-            bool enabled = m_items[idx].disabled;
-            if (enabled && m_state == STATE_MENU && m_time > krHintDelay) {
+            bool disabled = m_items[idx].disabled;
+            if (disabled && m_state == STATE_MENU && m_time > krHintDelay) {
                 g_widgetMgr.m_vSelect.Items()[idx].disabled = false;
                 goto refresh;
             }
-            if (krHintDelay > m_time && m_state == STATE_MENU && !enabled) {
+            if (krHintDelay > m_time && m_state == STATE_MENU && !disabled) {
                 g_widgetMgr.m_vSelect.Items()[idx].disabled = true;
                 goto refresh;
             }
@@ -2737,11 +2737,11 @@ unsigned OnlineAverageRank()
 
 // FUNCTION: 0x000a4880 ?AddEntry@CB3OnlineLobbyPage@@
 // Appends a pop-up entry labelled with text `text`.
-void CB3OnlineLobbyPage::AddEntry(int text, int id, bool enabled)
+void CB3OnlineLobbyPage::AddEntry(int text, int id, bool disabled)
 {
     CMenuItem *item = &m_items[m_count];
     item->text = g_textBank->strings[text];
-    item->disabled = enabled;
+    item->disabled = disabled;
     item->isNew = false;
     m_ids[m_count] = id;
     m_count++;

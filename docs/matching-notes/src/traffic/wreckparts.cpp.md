@@ -10,11 +10,11 @@ config/xcu/row_functions.csv).
 esc665 (esc500/esc568 wrapper): DetachPart sits in the aligned context of 0x123000's callers (that is what keeps its
 `car` on the stack, as in the game), and its direct CarMgrFind call passed that context on to BindMgrObj 0x1069C0,
 which lost `part` = ECX in the whole-program link. Cut here and at 0x123000's own CarMgrFind call
-(playercarrumble.cpp CrashFindWheel), not at 0x123000's callers (esc661/esc663: that also freed DetachPart).
+(playercarphysics.cpp CrashFindWheel), not at 0x123000's callers (esc661/esc663: that also freed DetachPart).
 
 esc687: the same cut for the crash-kind sound. Called straight from DetachPart, CTrackAudio::Func_14FC30 handed the
 aligned context on to Func_14FE60 0x14FE60, which lost `pos` = EBX in the whole-program link (hubscan:
-playercarrumble.obj at depth 3, path 0x11BE50 -> 0x123000 -> 0x125A50 -> 0x14FC30 -> 0x14FE60).
+playercarphysics.obj at depth 3, path 0x11BE50 -> 0x123000 -> 0x125A50 -> 0x14FC30 -> 0x14FE60).
 
 The wheels as this function sees them (t7x): two member arrays of the car. Written as m_wheels[i] / m_wheelMatrix[i] at every use, the stores to a
 wheel are free of the matrix pointers and both loop pointers are set up in the game's order (26 -> 12); a wheel reference or raw offsets do neither.

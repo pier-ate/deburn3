@@ -1,5 +1,5 @@
 // CVehicle: the driving simulation of a car: suspension, tyres, gearbox, drag and crash steps
-// (src/vehicle/playercarrumble.cpp, 0x117240-0x120800). The same object as CPlayerCar (vehicle/playercar.h) and
+// (src/vehicle/playercarphysics.cpp, 0x117240-0x120800). The same object as CPlayerCar (vehicle/playercar.h) and
 // CCarEntity (vehicle/carentity.h); the members they share are in vehicle/carfields.h.
 #ifndef VEHICLE_VEHICLESIM_H
 #define VEHICLE_VEHICLESIM_H
@@ -91,7 +91,7 @@ struct CVehicle : public CCarFieldsAfter<CCarVtbl>
     bool CastWheelRay(const CVec4 *top, const CVec4 *bot, int *idx, float *dist);
     void UpdateSuspension(float dt);             // 0x00123FD0 (this and dt on the stack, ret 8)
     void CrashStep(float dt);               // 0x00123000 (this=ECX, dt on the stack, ret 4; slot 0 of CB3VehiclePhysics): wreck step
-    void SuspensionStep(float dt);          // UpdateSuspension's body (forceinline, src/vehicle/playercarrumble.cpp)
+    void SuspensionStep(float dt);          // UpdateSuspension's body (forceinline, src/vehicle/playercarphysics.cpp)
     void StartCrashing(int a, int b);         // 0x0011FC60 (this=ECX, ret 8)
     // 0x001177B0 (this=ECX, one stack argument, ret 4; virtual slot 6): resets the racer slot state.
     bool InitRacerSlot(void *racer);
@@ -118,7 +118,7 @@ class CVehicleBaseView
 {
 public:
     virtual void Integrate(float dt);     // 0x00109560, slot 0 (dt on the stack, ret 4; src/vehicle/rigidbody.cpp)
-    virtual void CollideWithWorld();             // 0x00109EA0, slot 4 (src/vehicle/playercarrumble.cpp)
+    virtual void CollideWithWorld();             // 0x00109EA0, slot 4 (src/vehicle/playercarphysics.cpp)
 };
 
 #define g_frameTime IN_OBJECT(g_world, 0x1c, float *)  // 0x0060EA1C frame time, seconds (also in debug/entitymgr.h)
@@ -188,7 +188,7 @@ bool BodiesTouch(const void *b, const CMatrix *m, int c, const CMatrix *p4, cons
 
 // 0x0011D460 (car and dt on the stack, ret 8).
 void __stdcall ApplyDrivingForces(CVehicle *car, float dt);
-// 0x0011C7C0 (car and dt on the stack, ret 8; playercarrumble.cpp): the low-speed bicycle tyre model, called from ApplyDrivingForces.
+// 0x0011C7C0 (car and dt on the stack, ret 8; playercarphysics.cpp): the low-speed bicycle tyre model, called from ApplyDrivingForces.
 void __stdcall CPlayerCar_TyreBicycle(CVehicle *car, float dt);
 // 0x00126520 (car, part and dt on the stack, ret 0xC; carbody.cpp).
 void __stdcall UpdateHingedPart(CVehicle *car, int part, float dt);

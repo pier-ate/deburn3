@@ -114,7 +114,7 @@ void CheckSaveFlow();                   // 0x18AC0
 
 // FUNCTION: 0x0007f1e0 ?Update@CB3MyBurnoutProfileSavePage@@UAEXXZ
 // Per-frame update: in step 0xE the keyboard; otherwise the message box's answer (listed at GetAnswer,
-// frontend/widgets/messagebox.cpp) moves the screen on, and the "saving" message stays for at least krMessageHoldSeconds.
+// frontend/widgets/profilemessagebox.cpp) moves the screen on, and the "saving" message stays for at least krMessageHoldSeconds.
 // The steps (m_step) we are sure of: 0 looks at the save device, 2 not enough space, 4 the choice of a slot, 0xC the slot
 // is in use: overwrite it?, 0xE the keyboard for the name, 5 saving, 6 saved but the message still stands, 7 done, 8 failed,
 // 0x11 go on without autosave? ProcessSavePageCardEvent below moves on by the events of the save system.
@@ -470,13 +470,13 @@ void ShowSaveMessage(CB3MyBurnoutProfileSavePage *s, int kind)
 }
 
 // FUNCTION: 0x0007fc60
-// An event of the save system (`key`, not a key press): each step shows the message and the prompts that belong
+// An event of the save system (`event`, not a event press): each step shows the message and the prompts that belong
 // to it and moves on.
-void ProcessSavePageCardEvent(CB3MyBurnoutProfileSavePage *s, int key)
+void ProcessSavePageCardEvent(CB3MyBurnoutProfileSavePage *s, int event)
 {
     switch (s->m_step) {
     case 0:
-        switch (key) {
+        switch (event) {
         case 0x31:
             s->m_step = 1;
             if (g_widgetMgr.m_profileMessageBox.m_active) {
@@ -538,7 +538,7 @@ void ProcessSavePageCardEvent(CB3MyBurnoutProfileSavePage *s, int key)
         }
         break;
     case 4:
-        if (key == 0x31) {
+        if (event == 0x31) {
             s->m_step = 1;
             if (g_widgetMgr.m_profileMessageBox.m_active) {
                 g_widgetMgr.m_profileMessageBox.Release();
@@ -546,7 +546,7 @@ void ProcessSavePageCardEvent(CB3MyBurnoutProfileSavePage *s, int key)
         }
         break;
     case 1:
-        switch (key) {
+        switch (event) {
         case 0x32:
             s->m_step = 0;
             ShowSaveMessage(s, 0);
@@ -564,7 +564,7 @@ void ProcessSavePageCardEvent(CB3MyBurnoutProfileSavePage *s, int key)
         }
         break;
     case 5:
-        switch (key) {
+        switch (event) {
         case 0x35:
             s->m_step = 6;
             break;
@@ -584,7 +584,7 @@ void ProcessSavePageCardEvent(CB3MyBurnoutProfileSavePage *s, int key)
         }
         break;
     case 10:
-        switch (key) {
+        switch (event) {
         case 0x3C:
             s->m_step = 5;
             s->m_messageTime = 0.0f;
@@ -598,7 +598,7 @@ void ProcessSavePageCardEvent(CB3MyBurnoutProfileSavePage *s, int key)
         }
         break;
     case 2:
-        if (key == 0x31) {
+        if (event == 0x31) {
             s->m_step = 1;
             if (g_widgetMgr.m_profileMessageBox.m_active) {
                 g_widgetMgr.m_profileMessageBox.Release();
@@ -606,7 +606,7 @@ void ProcessSavePageCardEvent(CB3MyBurnoutProfileSavePage *s, int key)
         }
         break;
     case 9:
-        if (key == 0x31) {
+        if (event == 0x31) {
             s->m_step = 1;
             if (g_widgetMgr.m_profileMessageBox.m_active) {
                 g_widgetMgr.m_profileMessageBox.Release();
@@ -614,7 +614,7 @@ void ProcessSavePageCardEvent(CB3MyBurnoutProfileSavePage *s, int key)
         }
         break;
     case 12:
-        if (key == 0x31) {
+        if (event == 0x31) {
             s->m_step = 1;
             if (g_widgetMgr.m_profileMessageBox.m_active) {
                 g_widgetMgr.m_profileMessageBox.Release();
@@ -622,7 +622,7 @@ void ProcessSavePageCardEvent(CB3MyBurnoutProfileSavePage *s, int key)
         }
         break;
     case 13:
-        if (key == 0x31) {
+        if (event == 0x31) {
             s->m_step = 1;
             if (g_widgetMgr.m_profileMessageBox.m_active) {
                 g_widgetMgr.m_profileMessageBox.Release();
@@ -630,7 +630,7 @@ void ProcessSavePageCardEvent(CB3MyBurnoutProfileSavePage *s, int key)
         }
         break;
     case 14:
-        if (key == 0x31) {
+        if (event == 0x31) {
             s->m_step = 1;
             ShowSaveMessage(s, 1);
             g_widgetMgr.m_onScreenKeyboard.Show(false, 0);

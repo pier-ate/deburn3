@@ -41,7 +41,7 @@ static bool Construct(unsigned initialiser)
     case 0x257580:   // mov esi,0x4A71A0; call 0x15790: g_game
         ConstructGame((CB3Game *)PortXbeAddress(0x4A71A0));
         return true;
-    case 0x266790: { // 0x54F800 = MakeUVRect(topLeft, size, texSize) (lap.cpp's s_buttonUV; the port's own
+    case 0x266790: { // 0x54F800 = MakeUVRect(topLeft, size, texSize) (buttonprompt.cpp's s_buttonUV; the port's own
                      // copy of that static is constructed by its TU's initialiser)
         float tex = XbeFloat(0x3B17C8), size = XbeFloat(0x3B1E24), tl = XbeFloat(0x3B168C);
         CUVRect r = MakeUVRect(CVec2(tl, tl), CVec2(size, size), CVec2(tex, tex));

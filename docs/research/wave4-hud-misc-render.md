@@ -34,7 +34,7 @@ C_vt_003B122C, render_010, radialblur, water, render/lensflare. Deferred as >= 0
    arrives EAX, text ECX), five times after an opaque call, with the loop reusing ESI: font is copied to ESI, `this` stays
    in EDI. `harness/hud/hud_prompt_standins.h`. `this` always took ESI when it had the most uses.
 2. **SetImage declaration order** `(pos, pivot, size, colour, texture, uv0, uv1, flags)` (as the front end's) gives size=ECX,
-   pivot=EDI, uv1=EDX in the HUD too; the old order put pivot in ESI. hud/lap's Update went 165 -> 144 lines.
+   pivot=EDI, uv1=EDX in the HUD too; the old order put pivot in ESI. hud/buttonprompt's Update went 165 -> 144 lines.
 3. **Address-taken global**: taking `&g_timeStep` in the driver made the game's reload after a call appear (hud/messagewidget Update
    54 -> 21 lines).
 4. **A `jmp` backward as the last instruction** (shared tail placed last) never ends the harness's scan: it runs into padding
@@ -73,7 +73,7 @@ C_vt_003B122C, render_010, radialblur, water, render/lensflare. Deferred as >= 0
   hud/letterboxwidget.h, crashbreakerwidget.h, messagewidget.h.
 - `include/game/input.h` (additions made): `CPadDevice::Reset()` (0x1B5000), `CInput::InitDevices()` (0x218A0).
 - `tools/harness.py`: opt-in `HARNESS_STOP_AT_END=1` (see rule 4); consider making it the default for the vetted start list.
-- Changed (owned): `hud/hudwidget.h` SetImage order, `CHudSprite::SetPromptText`; lap.cpp's call updated.
+- Changed (owned): `hud/hudwidget.h` SetImage order, `CHudSprite::SetPromptText`; buttonprompt.cpp's call updated.
 - harness: `hud_standins.h` SetImage body now the front end's; new `hud_prompt_standins.h`, `hud_title_standins.h`.
 
 ## Proposed config/symbols.csv rows

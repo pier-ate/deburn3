@@ -11,7 +11,7 @@
 #include "render/lightvolume.h"
 #include "render/graphicsmgr.h"
 #include "world/worldstream.h"
-#include "vehicle/surfaces.h"                       // g_loosePropTable (0x737680, inside the 0x737674 table)
+#include "vehicle/entitycontacts.h"                 // g_loosePropTable (0x737680, inside the 0x737674 table)
 #include "core/matrix.h"
 #include "world/environment.h"                      // g_environment
 #include <xgmath.h>

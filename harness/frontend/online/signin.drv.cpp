@@ -4,7 +4,7 @@
 #include "online_globals.h"
 #include "cg1/netconn.h"
 #include "cg1/xnetlink.h"
-#include "frontend/online/screens_xblserver.h"
+#include "frontend/online/connecting.h"
 #include "frontend/online/lobbypage.h"
 #define ONL_ALIGNED_CALLEE
 #define ONL_WIDGETMGR

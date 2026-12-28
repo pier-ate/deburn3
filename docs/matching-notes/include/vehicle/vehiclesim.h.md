@@ -9,7 +9,7 @@ and stays MATCH: the game passes dt with `mov edx,[ebp+8]; push edx` at 0x106E5F
 0x00120470 (this=ECX, velocity vector in EAX): sets the velocity, then each wheel's ratio.
 
 `void SuspensionStep(float dt);`
-Func_123FD0's body (forceinline, src/vehicle/playercarrumble.cpp; esc490)
+Func_123FD0's body (forceinline, src/vehicle/playercarphysics.cpp; esc490)
 
 `void IntegrateStep(float dt);`
 0x00109560's body (forceinline, src/vehicle/rigidbody.cpp; esc681): see CVehicleBaseView

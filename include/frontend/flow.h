@@ -80,9 +80,9 @@ const unsigned __int64 kMenuStateServerDisconnect = 0x94413E70BF8E74AFui64;   //
 // 0x463C48: the training film to play (CB3PlayVideoPage::Show), filled in by the flow states. Not a message.
 struct CFlowFilm
 {
-    int   style;                        // +0x0 the film's number, one per language
-    int   textId;                       // +0x4 the heading
-    float value;                        // +0x8 the film's length in seconds
+    int   film;                        // +0x0 the film's number, one per language
+    int   heading;                       // +0x4 the heading
+    float length;                        // +0x8 the film's length in seconds
 };
 #define g_flowFilm IN_OBJECT(g_eventRequest, 0x158, CFlowFilm *)  // 0x00463C48
 

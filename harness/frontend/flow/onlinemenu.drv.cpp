@@ -145,4 +145,4 @@ extern "C" __declspec(dllexport) void HarnessEntry(int sel, int b)
     default: s->CB3OnlineMenuState::OnMessage(sel - 10, 0, b, 0); break;     // virtual: no direct callers
     }
 }
-#include "noticechoice.state.cpp"
+#include "training.state.cpp"

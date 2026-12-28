@@ -19,10 +19,10 @@ struct CCarEntity
     float    m_speed;                   // +0xBC metres per second
     CVec4    m_direction;       // +0xC0 where it moves to
     char     pad0D0[0xF0 - 0xD0];
-    CVec4    m_impulse;         // +0xF0
-    CVec4    m_angImpulse;      // +0x100
-    CVec4    m_force;           // +0x110
-    CVec4    m_torque;          // +0x120
+    CVec4    m_force;         // +0xF0
+    CVec4    m_torque;      // +0x100
+    CVec4    m_impulse;           // +0x110
+    CVec4    m_angImpulse;          // +0x120
     char     pad130[0x204 - 0x130];
     CMatrix *m_matrix;          // +0x204: world matrix (row 3 = position)
     char     pad208[0x20D - 0x208];
@@ -81,14 +81,14 @@ struct CCarEntity
     // Header inline; out-of-line copy at 0x001064B0 (this=ESI, impulse=EAX, point on the stack).
     void ApplyImpulse(const CVec4 &impulse, const CVec4 &point)
     {
-        m_impulse = Vec4Add(m_impulse, impulse);
+        m_force = Vec4Add(m_force, impulse);
         CVec4 t;
         TorqueAt(t, point, impulse);
-        m_angImpulse = Vec4Add(m_angImpulse, t);
+        m_torque = Vec4Add(m_torque, t);
     }
 
     void  ApplyForce(const CVec4 &force, const CVec4 &point);
-    // 0x001205E0 (this=EAX, impulse=EDI, point on the stack, ret 4; playercarrumble.cpp): adds the impulse
+    // 0x001205E0 (this=EAX, impulse=EDI, point on the stack, ret 4; playercarphysics.cpp): adds the impulse
     // linearly while the car is in state 1/2 or its spin (+0xD0) and the induced torque agree in sign.
     void  ApplyImpulseCapped(const CVec4 &impulse, const CVec4 &point);
     void  TorqueAt(CVec4 &out, const CVec4 &point, const CVec4 &force) const;

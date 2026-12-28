@@ -1,7 +1,7 @@
 // Harness driver for src/frontend/render/barsprite.cpp (shaped like render/boxsprite's driver).
 // HARNESS-LINK: d3d8ltcg.lib xgraphicsltcg.lib xboxkrnl.lib /FORCE:UNRESOLVED
 #include "core/inobject.h"
-#include "net/fesprites.h"
+#include "frontend/barsprites.h"
 #include "cg1/twod.h"
 #include "frontend/scrollbar.h"
 #include "core/conv.h"

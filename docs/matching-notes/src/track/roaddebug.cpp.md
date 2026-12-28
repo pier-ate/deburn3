@@ -28,4 +28,4 @@ they differ: the picked link's start ribbon begins in colour0, the loop's in col
 difference). DrawShadowConst5 expands in the loop only, as an inline at -inlT56 does.)
 Called from CAppState::DrawDebug (0x13FB0) when the app's debug flag at +0x25F1 is set.
 
-(q27x) This file is the first to use CVec4::NormaliseLength (as boottask.cpp for Normalise). A discardable COMDAT, removed by /OPT:REF.
+(q27x) This file is the first to use CVec4::NormaliseLength (as app/carviewer.cpp for Normalise). A discardable COMDAT, removed by /OPT:REF.

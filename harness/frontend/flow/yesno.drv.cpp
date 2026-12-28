@@ -28,7 +28,7 @@ bool CB3NFSConfirmPage::Activate()
 }
 
 // ---- 0x67EB0 (CB3MyBurnoutExtrasState::OnMessage) callees ----
-#include "frontend/felobby.h"
+#include "frontend/carpictures.h"
 #include "frontend/widgetmgr.h"
 #include "frontend/flowscreens.h"
 #include "frontend/feheap.h"

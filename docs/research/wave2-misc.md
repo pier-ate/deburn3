@@ -2,7 +2,7 @@
 
 Results, matching rules, names and friction from the wave-2 agent that owned the 38 TUs listed under
 `W2G_misc` in `config/waves/wave2.json`, plus the convention-recipe ports for gamemodes_002, hud/speedo
-and hud/lap. Every harness run used `/O2 /Ob1 /G6 /GF /Gy /arch:SSE /GL`. Scratch:
+and hud/buttonprompt. Every harness run used `/O2 /Ob1 /G6 /GF /Gy /arch:SSE /GL`. Scratch:
 `build/agent_w2g/` (`h.py` runs one TU and counts diff lines per target, `var.py` tries source
 variants, `gen_*.py` generated the files).
 
@@ -20,7 +20,7 @@ baseline taken at the start (`build/agent_w2g/baseline_progress.json`).
 |---|---|---|---|
 | gamemodes_002 | 2/3 | **3/3** | SetState stand-in `CONV_STACK_THIS(); CONV_STACK(id);`, `SetupFrontEnd` `__stdcall` (declaration in the src file and the stand-in) |
 | hud/speedo | 0/2 | **1/2** | `FormatNumber` stand-in replaced by the recipe shape (out/value first, two pins, opaque call): `0x59BD0` Update matches. Init: 105 → 24 diff lines (see below) |
-| hud/lap | 0/2 | **1/2** | `CB3HUDComponent::Init` stand-in pinned (`this` + 4 ints) → SAME; then `0x511C0` needed `g_hudTextures` escaped in the driver (wave-1 rule 6) → **MATCH** |
+| hud/buttonprompt | 0/2 | **1/2** | `CB3HUDComponent::Init` stand-in pinned (`this` + 4 ints) → SAME; then `0x511C0` needed `g_hudTextures` escaped in the driver (wave-1 rule 6) → **MATCH** |
 
 All five HUD TUs share `harness/hud/hud_standins.h`; hud/aftertouchicon/004/007 keep their match counts.
 Other stand-in fixes made there:
@@ -32,11 +32,11 @@ Other stand-in fixes made there:
   swapped. Pivot still arrives in ESI (game: EDI).
 
 Remaining:
-- **hud/lap `0x51230` Update.** The game inlines `CPad::Button16()` (0x211B0, src/app/padcombo.cpp),
+- **hud/buttonprompt `0x51230` Update.** The game inlines `CPad::Button16()` (0x211B0, src/app/padcombo.cpp),
   which has no direct callers and no address references. A shadow copy of `game/input.h` with
   Button16 defined inline fixes the clamp block. The rest is the ESI/EDI swap caused by the SetImage
   pivot register. The source now calls `pad->Button16()`; the harness links app/padcombo
-  (`harness/hud/lap.pad.cpp`).
+  (`harness/hud/buttonprompt.pad.cpp`).
 - **hud/speedo `0x59850` Init.** 24 lines remain: u/v store scheduling, numberPos x/y order, and
   g_hudFont kept in ESI. Helpful changes were escaping `g_hudFont`, re-reading `m_root` per
   AllocSprite, and writing numberPos through a reference.
@@ -68,13 +68,13 @@ Remaining:
 | audio/enginevoicemove | 0/1 | engine-voice 3D update: the game keeps the param block's dead default stores |
 
 **Not attempted** (out of time; most are large SSE/maths or need several custom-convention stand-ins):
-world/firesparks, world/modellight, world/trafficjunction, world/trafficaxle, world_010; C_vt_003AAE48; audio/enginedecel, audio_006,
+world/firesparks, world/markerboard, world/trafficjunction, world/trafficaxle, world_010; C_vt_003AAE48; audio/enginedecel, audio_006,
 audio_007, audio/layeredloop, audio/musicstream; render/metersprite, render/panelexsprite, render/barsprite; vehicle/trackdebugdraw, vehicle/hulldebugdraw; audio/engineemitter,
 audio/enginedspupdate. Observations for the next agent:
 - audio_006 (0x141B00) and audio/engineemitter (0x159060) build the same `CSoundParams` block as audio_005/009.
 - audio/enginedspupdate (0x159240) inlines `CDspFilter::ToFixed` (already NONMATCHING in audio/dspfilter) and calls
   `SetGains`/`SetParam`/`0x152CC0`.
-- world_010 (0x19DFD0) and world/modellight (0x19AAC0) are CVec4 maths using the core helpers
+- world_010 (0x19DFD0) and world/markerboard (0x19AAC0) are CVec4 maths using the core helpers
   (`Normalise` 0x11640, `Dot` 0x13C60, `Length` 0x13C10, `0x11F10`).
 - vehicle/hulldebugdraw (0x1170B0) is a debug draw of the car hull (SSE 4x4 transforms).
 

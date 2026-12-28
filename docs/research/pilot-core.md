@@ -31,7 +31,7 @@ python tools/harness.py harness/core/verify_maths.cpp --flags "/O2 /Ob1 /G6 /GF 
 | 0x11000-0x1102F | `` `vector constructor iterator' `` (`??_H`): stdcall, `ret 0x10`, `call ebx` with `this` in ECX, `lea ebx,[ebx]` loop padding. Called by game code and by RW/CRT code (0x24E206 and later) with the ICF-shared empty constructor 0x1A9C40 (`mov eax,ecx; ret`) | compiler-generated, not written. The harness couldn't make VC emit it (arrays of empty-ctor objects, `new[]`, member arrays, `noinline` ctors all become inline loops), so it's unverified |
 | 0x11030-0x114DF | `CLoadQueue`: ctor, `Abort`, `Update`, `Load`, `Cancel`. A 24-entry ring of file loads at `CB3Game+0x7C3C` (0x4AEDDC), constructed from `CB3Game`'s ctor (0x15C42) | `src/core/loadqueue.cpp`. Probably the first game TU in link order |
 | 0x114E0-0x11FA8 | out-of-line copies of maths header inlines | `include/core/*.h`, recorded in `src/core/vec4.cpp` |
-| 0x11FB0- | pad/input helpers called once from 0x12AC0: that module's own code | (app; CSV `boottask.cpp`) |
+| 0x11FB0- | pad/input helpers called once from 0x12AC0: that module's own code | (app; CSV `app/carviewer.cpp`) |
 
 ## Rule: where out-of-line copies of header inlines go
 

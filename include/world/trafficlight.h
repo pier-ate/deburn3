@@ -10,7 +10,7 @@
 struct CTrafficFrame;
 
 // CTrafficCar::m_flags
-enum { CARFLAG_PENDING_LINK = 4, CARFLAG_FREE = 8 };
+enum { CARFLAG_PENDING_LINK = 4, CARFLAG_USED = 8 };
 
 // A traffic car as a place on a lane: which path, how far along it, how fast, and its neighbours on the lane. 0x50 bytes each at
 // 0x0063DCB0. Its body and its behaviour are CB3TrafficVehicle (traffic/trafficcar.h), whose CTrafficRoute is this same record.
@@ -37,8 +37,8 @@ struct CTrafficCar
     unsigned char path;                 // +0x41 index into g_paths
     unsigned char sidePathA;                 // +0x42
     unsigned char sidePathB;                 // +0x43
-    unsigned char behind;               // +0x44 the car in FRONT on the lane (further along it), 0xFF = none
-    unsigned char ahead;                // +0x45 the car that FOLLOWS on the lane, 0xFF = none
+    unsigned char carInFront;               // +0x44 the car in FRONT on the lane (further along it), 0xFF = none
+    unsigned char carFollowing;                // +0x45 the car that FOLLOWS on the lane, 0xFF = none
     unsigned char mode;                 // +0x46 1 driving, 2 stopping at a line, 3 held up by the car in front, 4 frightened
                                         //       by a racer or a wreck, 5 held up by m_owner, 6 slower, 7 faster than the lane
     unsigned char gapTableSlot;                 // +0x47

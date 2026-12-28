@@ -129,15 +129,15 @@ struct CCamPath
 struct CShotLive
 {
     char  pad00[0x20];
-    CVec4 m_pos;                // +0x20 not a position: the row of the car's matrix that points forwards
+    CVec4 m_forward;                // +0x20 not a position: the row of the car's matrix that points forwards
 };
 struct CShotSubject
 {
     char       pad00[0xBC];
-    float      m_timer;         // +0xBC the car's speed
-    CVec4      m_cached;        // +0xC0 the direction it moves in
+    float      m_speed;         // +0xBC the car's speed
+    CVec4      m_direction;        // +0xC0 the direction it moves in
     char       padD0[0x204 - 0xD0];
-    CShotLive *m_live;          // +0x204 its matrix
+    CShotLive *m_matrix;          // +0x204 its matrix
 };
 
 // The matrix that Emit fills in: the frame of the car that a camera is placed in.
@@ -169,8 +169,8 @@ struct CWorldPos;
 struct CRoadSegView
 {
     // How far between node idx and the next the position is, 0..1: by the road's edges, or by its middle line.
-    float Score(unsigned short idx, CWorldPos *ctx);                  // 0x173790 (this in ECX, idx in EAX)
-    float ScoreAlt(unsigned short idx, CWorldPos *ctx);               // 0x173AE0 (this in ECX, idx in EAX; ret 4)
+    float GetFwdFrac(unsigned short idx, CWorldPos *ctx);                  // 0x173790 (this in ECX, idx in EAX)
+    float GetFwdFracByMiddle(unsigned short idx, CWorldPos *ctx);               // 0x173AE0 (this in ECX, idx in EAX; ret 4)
 };
 // The part of a racer (CRacer, game/racers.h) that says where on the road it is.
 struct CRacerRoadPlace

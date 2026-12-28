@@ -1,5 +1,5 @@
 // 0x1C1B20 CFeSpriteDef::SetupFontText for Layout (0xD3060): this=ESI, font=EAX, height=XMM2, five stack arguments,
-// ret 0x14. The real body (as in promptbox.drv.cpp) with a leaf 0x1C0F50: the game's Layout keeps values in
+// ret 0x14. The real body (as in messagebox.drv.cpp) with a leaf 0x1C0F50: the game's Layout keeps values in
 // XMM4-XMM7 across these calls, which a stand-in calling out would not allow.
 #include "frontend/feicons.h"
 #include "render/eatrax.h"

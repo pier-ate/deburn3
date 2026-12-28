@@ -28,7 +28,7 @@
 #include "core/maths.h"
 #include "cg1/fenode.h"                // CGt2dFrame (FreeRootInline)
 #include "frontend/carstatbars.h"
-#include "frontend/felobby.h"
+#include "frontend/carpictures.h"
 #include "frontend/widgetmgr.h"         // g_widgetMgr.m_carView (the 3D view of the car)
 #include "frontend/fesprite.h"
 #include "frontend/fecommon.h"

@@ -40,9 +40,9 @@ HEADER_INLINE(void CCarEntity::ApplyImpulse(const CVec4 &impulse, const CVec4 &p
 // Must be `extern inline`, or its callers change.
 extern inline void CCarEntity::ApplyForce(const CVec4 &force, const CVec4 &point)
 {
-    m_force = Vec4Add(m_force, force);
+    m_impulse = Vec4Add(m_impulse, force);
     CVec4 t = Vec4Cross(Vec4Sub(point, GetPosition()), force);
-    m_torque = Vec4Add(m_torque, t);
+    m_angImpulse = Vec4Add(m_angImpulse, t);
 }
 
 // FUNCTION: 0x00106590

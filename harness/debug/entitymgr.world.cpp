@@ -5,7 +5,7 @@
 #include "game/locks.h"
 #include "world/worldstream.h"
 #include "world/trafficnet.h"
-#include "world/worldenv.h"
+#include "world/eventdata.h"
 #include "race/flowrecord.h"
 #include "ai/aiavoidance.h"
 #include "vehicle/vehiclemodel.h"

@@ -10,7 +10,7 @@
 #include "frontend/online/reportplayer.h"
 #include "frontend/online/messagereply.h"
 #include "frontend/online/signin.h"
-#include "frontend/online/screens_xblserver.h"
+#include "frontend/online/connecting.h"
 #include "frontend/online/creategame.h"
 // Three of these headers use the same names for different row records of their own.
 #define SOnlineCell  SOnlineCellE74
@@ -30,7 +30,7 @@
 #include "frontend/online/rankingchoice.h"
 #include "frontend/online/gameoptions.h"
 #include "frontend/online/lobbypage.h"
-#include "frontend/online/screens_eatos.h"
+#include "frontend/online/createaccount.h"
 #include "frontend/online/crashboard.h"
 #include "frontend/online/friendslist.h"
 #include "frontend/online/rankings.h"

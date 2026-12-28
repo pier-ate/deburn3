@@ -2020,7 +2020,7 @@ void DetectAndScoreTailgating(CRaceProgress *p)
 // racer back pointer (+0xC8), the boost bar, the combo, and the score-event slots.
 #include "score/boostbar.h"
 #include "camera/cameratuning.h"
-#include "world/worldenv.h"
+#include "world/eventdata.h"
 #include "gamemodes/gamemode.h"
 #include "game/raceobj.h"
 
@@ -2211,7 +2211,7 @@ bool CB3Score::Prepare(int slot)
             unsigned short node = idx;       // WalkLanesToFindPosition walks its own copy, as in UpdateCurrentAILaneSegment 0x174960
             seg = (CRoadSeg *)WalkLanesToFindPosition(idx, (unsigned)h, &node, (CWorldPos *)&pos);
             found = node;
-            ((CRoadSegView *)seg)->Score(node, (CWorldPos *)&pos);
+            ((CRoadSegView *)seg)->GetFwdFrac(node, (CWorldPos *)&pos);
         }
     }
     // The game has no `if (seg)` here: with no start key found it reads through the null segment (low memory,
@@ -2240,7 +2240,7 @@ extern int   g_scoreAirPoints[];                  // 0x003A4A00 points per level
 // Tells a player's camera about something that happened (through a base reference, so the call stays virtual).
 #define NOTIFY_CAMERA(player, what, context) static_cast<CStateMachine &>(g_playerFlows[player]).Notify(what, context)
 
-// Tuning of the detectors below, from Score.cfg (in brackets the values in the game's image):
+// Tuning of the detectors below, from GetFwdFrac.cfg (in brackets the values in the game's image):
 extern float g_airMinDistance;        // 0x003F73A0 (5.0) air: tracker value before boost is paid
 extern float g_airBoostRate;        // 0x003F73A4 (2.0) air: boost per unit
 // 0x003F73C0 (2.0) near miss: clearance (m) between the two boxes = g_nearTrafficMargin (traffic/trafficcar.h)

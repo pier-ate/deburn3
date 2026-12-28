@@ -58,7 +58,7 @@ PRELUDE = {"g_game": "g_gameStub", "g_world": "g_worldStub"}
 # lists any new one; add it here)
 PRELUDE_FILES = {
     "harness/cg1/timer/timer.drv.cpp", "harness/core/loadqueue.drv.cpp", "harness/fx/crashtags.drv.cpp",
-    "harness/vehicle/raceresults.drv.cpp", "harness/world/pickups.drv.cpp", "harness/world/gamedatareset.drv.cpp",
+    "harness/vehicle/raceresults.drv.cpp", "harness/world/eventdata.drv.cpp", "harness/world/gamedatareset.drv.cpp",
     "harness/world/texanim.drv.cpp", "harness/world/trafficcars.drv.cpp",
 }
 W = r"A-Za-z0-9_"

@@ -25,7 +25,7 @@ Per-function MATCH is harness evidence only.
 | 0x849D0 | 37 | MATCH | 1 | SongFlagsToChoice |
 | 0x84A00 | 128 | MATCH | 3 | C_vt_003ABED4::SetSongChoice |
 | 0x84DD0 | 80 | NONMATCHING | 3 | ApplySongOptions; count in ESI, different load order |
-| 0x848A0 | 296 | NONMATCHING | 4 | C_vt_003ABED4::Slot1; inlined `SetMode(1)` allocation (same as flow/noticechoice / C_vt_003ABEFC) |
+| 0x848A0 | 296 | NONMATCHING | 4 | C_vt_003ABED4::Slot1; inlined `SetMode(1)` allocation (same as flow/training / C_vt_003ABEFC) |
 
 Not functions (split corrections): 0x7A440 (middle of C_vt_003ABE2C::Slot1, which spans 0x7A1C0-0x7A4A1), 0x84320
 and 0x84330 (middle of C_vt_003ABED4::Slot0, 0x84260-0x8456F, 784 bytes), 0x86B30 (tail of the function before

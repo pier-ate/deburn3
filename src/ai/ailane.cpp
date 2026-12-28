@@ -31,7 +31,7 @@
 #include <stdlib.h>
 #include "core/conv.h"
 #include "core/maths.h"
-#include "world/worldenv.h"
+#include "world/eventdata.h"
 #include "camera/cameratuning.h"
 #include "vehicle/netsnapshot.h"
 #include "game/raceobj.h"
@@ -54,13 +54,13 @@ struct CRoadSegNodes
 };
 
 // 2D cross product on the road plane (x, z of the CVec4 points).
-static __forceinline float KeyCross(const CVec2 &a, const CVec2 &b)
+static __forceinline float RoadCross(const CVec2 &a, const CVec2 &b)
 {
     return a.y * b.x - b.y * a.x;
 }
 
 // `s` plus the cross product of a and b, added term by term.
-static __forceinline float KeyCrossAdd(float s, const CVec2 &a, const CVec2 &b)
+static __forceinline float RoadCrossAdd(float s, const CVec2 &a, const CVec2 &b)
 {
     return s - b.y * a.x + a.y * b.x;
 }
@@ -95,12 +95,12 @@ static __forceinline bool SegNodeClearInline(unsigned char slot, unsigned short 
 bool AILaneRight2(CAILaneView *v, unsigned short i, CVec4 *out);
 bool AILaneRight3(unsigned short i, CAILaneView *v, CVec4 *out);
 
-// FUNCTION: 0x00173790 ?Score@CRoadSegView@@QAEMGPAUCWorldPos@@@Z
+// FUNCTION: 0x00173790 ?GetFwdFrac@CRoadSegView@@QAEMGPAUCWorldPos@@@Z
 // How far along the road `ctx` is between node `idx` and the next, 0..1. A and B are the edges of the road at the first node, C
 // and D at the second: the result is the t of the point A + s*u + t*v + s*t*g (u = B-A, v = C-A, g = A-B-C+D), found with a
 // quadratic equation. Where the road narrows to a point at a node it is a triangle, and a ratio of cross products does.
-// All arms must use the same four locals a, b, c, d (their meaning differs per arm) and KeyCrossAdd for the sum.
-float CRoadSegView::Score(unsigned short idx, CWorldPos *ctx)
+// All arms must use the same four locals a, b, c, d (their meaning differs per arm) and RoadCrossAdd for the sum.
+float CRoadSegView::GetFwdFrac(unsigned short idx, CWorldPos *ctx)
 {
     const CRoadEdgePoints *e = (const CRoadEdgePoints *)((CRoadSegNodes *)this)->m_index->m_idx + idx;
     const CVec4 *pts = (const CVec4 *)g_trackDataTables[4];
@@ -116,20 +116,20 @@ float CRoadSegView::Score(unsigned short idx, CWorldPos *ctx)
         a = pos - A;                    // p
         b = B - A;                      // the long edge
         c = C - A;                      // the side
-        return KeyCross(a, b) / KeyCross(c, b);
+        return RoadCross(a, b) / RoadCross(c, b);
     } else if (ia == ib) {
         a = pos - C;
         b = D - C;
         c = A - C;
-        return KeyCross(a, b) / KeyCross(c, b);
+        return RoadCross(a, b) / RoadCross(c, b);
     } else {
         a = A - B - C + D;              // g
         b = pos - A;                    // p
         c = B - A;                      // u
         d = C - A;                      // v
-        float qa = KeyCross(a, d);
-        float qb = KeyCrossAdd(KeyCross(b, a), c, d);
-        float qc = KeyCross(b, c);
+        float qa = RoadCross(a, d);
+        float qb = RoadCrossAdd(RoadCross(b, a), c, d);
+        float qc = RoadCross(b, c);
         float disc = qb * qb - qc * qa * 4.0f;
         float root = Sqrt(disc);
         if (Abs(qa) < kHundredth)
@@ -138,10 +138,10 @@ float CRoadSegView::Score(unsigned short idx, CWorldPos *ctx)
     }
 }
 
-// FUNCTION: 0x00173ae0 ?ScoreAlt@CRoadSegView@@QAEMGPAUCWorldPos@@@Z
-// As Score, but simpler: the distance of `ctx` from the middle of the road at the first node, divided by the distance between the
+// FUNCTION: 0x00173ae0 ?GetFwdFracByMiddle@CRoadSegView@@QAEMGPAUCWorldPos@@@Z
+// As GetFwdFrac, but simpler: the distance of `ctx` from the middle of the road at the first node, divided by the distance between the
 // middles at the two nodes, held to 0..1 (0 when they coincide).
-float CRoadSegView::ScoreAlt(unsigned short idx, CWorldPos *ctx)
+float CRoadSegView::GetFwdFracByMiddle(unsigned short idx, CWorldPos *ctx)
 {
     const CRoadEdgePoints *e = (const CRoadEdgePoints *)((CRoadSegNodes *)this)->m_index->m_idx + idx;
     const CVec4 *pts = (const CVec4 *)g_trackDataTables[4];

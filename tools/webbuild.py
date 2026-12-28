@@ -123,7 +123,7 @@ WEB_SUBST = {
     "src/net/networkplayer.cpp": [
         ("        const CMatrix *rt = &CMatrix::Rotation(axis, angle * t);",
          "        const CMatrix rt_ = CMatrix::Rotation(axis, angle * t); const CMatrix *rt = &rt_;")],
-    "src/vehicle/playercarrumble.cpp": [
+    "src/vehicle/playercarphysics.cpp": [
         ("        const CMatrix *m = &((CQuatPos *)((char *)&g_playerFlows[slot] + 0x270))->ToMatrix();",
          "        const CMatrix m_ = ((CQuatPos *)((char *)&g_playerFlows[slot] + 0x270))->ToMatrix(); "
          "const CMatrix *m = &m_;"),
@@ -143,7 +143,7 @@ WEB_SUBST = {
 # alignas(base alignment), which places it at sizeof(base) as MSVC does
 WEB_LAYOUT = [
     ("include/hud/awardswidget.h", "    char  pad20[0x50 - 0x20];", 4),                      # CBlankWidget
-    ("include/app/boottask.h", "    char     pad1c4[0x1D0 - 0x1C4];", 4),                 # CBootTask
+    ("include/app/carviewer.h", "    char     pad1c4[0x1D0 - 0x1C4];", 4),                 # CBootTask
     ("include/audio/vehicleaudiomgr.h", "    char m_data[0xC8 - 0x60];", 4),               # CVehicleSoundBank
     ("include/audio/vehicleaudiomgr.h", "    char m_pad60[0xC8 - 0x60];", 4),              # CVehicleSoundSlot
     ("src/race/playerflow.cpp", "    char             m_pad08[4];", 4),                    # CFlowReplayShot

@@ -1124,7 +1124,7 @@ private:
 };
 
 // size <= 0x94
-// The language select screen (g_screenMgr+0x3200, headdu.cpp): picks English, German (Du) or
+// The language select screen (g_screenMgr+0x3200, languageselect.cpp): picks English, German (Du) or
 // Spanish and loads Data/Global??.bin and Data/Head??.bin into the two text-bank buffers.
 class CB3LanguageSelectPage : public CScreen
 {
@@ -1187,7 +1187,7 @@ public:
 typedef char CheckSize_CB3CarSelectPage[sizeof(CB3CarSelectPage) == 0x38 ? 1 : -1];
 
 // size <= 0x3c
-// The GAMEPLAY settings: takedown camera, crash mode impact time (screens/displayoptions.cpp).
+// The GAMEPLAY settings: takedown camera, crash mode impact time (screens/gameplaysettings.cpp).
 class CB3MyBurnoutSettingsGameplayPage : public CScreen
 {
 public:
@@ -1240,7 +1240,7 @@ public:
 extern const int g_feStepTextIds[];     // 0x0038E9BC
 
 // size <= 0x18
-// Plays a film: the logos and the title film at the start, the training films (screens/notice.cpp).
+// Plays a film: the logos and the title film at the start, the training films (screens/playvideo.cpp).
 class CB3PlayVideoPage : public CScreen
 {
 public:

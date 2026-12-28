@@ -31,13 +31,13 @@
 #include "frontend/online/gameoptions.h"                // g_calculatedData
 #include "core/maths.h"
 #include "core/conv.h"
-#include "frontend/felobby.h"
+#include "frontend/carpictures.h"
 #include "cg1/fenode.h"
 #include "frontend/carview.h"              // g_feShowCars
 #include "physics/cardamage.h"             // SCarPartModel
 #include "frontend/scrollbar.h"            // CFeSprite
 #include "frontend/fesprite.h"
-#include "net/fesprites.h"             // g_feFade.m_text
+#include "frontend/barsprites.h"       // g_feFade.m_text
 #include "core/textbank.h"
 #include <float.h>
 

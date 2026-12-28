@@ -109,7 +109,7 @@ void CCamRig::Start(int mode, CRigOwner *owner, const CVec4 *pos, int a, float f
     m_fov = f;
     m_aim = a;
     m_stream = c;
-    m_onKeyLine = flag;
+    m_onCrossLine = flag;
     ((CCamCtl *)this)->Select((CShotSubject *)OWNER_READ_LATE->m_car);
     CMatrix *m = &m_mat;
     m->row[0].v = g_vecX.v;
@@ -120,7 +120,7 @@ void CCamRig::Start(int mode, CRigOwner *owner, const CVec4 *pos, int a, float f
     CVec4 *p = &m_mat.row[3];           // must be taken behind the assignment
     int stream = m_stream;
     CVec4 r;
-    if (m_onKeyLine) {
+    if (m_onCrossLine) {
         CB3CrashAnalyser *rec = &g_flowRecords[stream];
         CRacerRoadPlace *ko = rec->m_entries[rec->m_cur].m_car->m_driver;
         CVec4 tmp;
@@ -257,7 +257,7 @@ void __fastcall FlowShotSetup(int mode, const CVec4 *pos, float fov, CMatrix *ou
     {
         *(&v->m_aim) = six;         // must stay in a block of its own
     }
-    v->m_onKeyLine = one1;
+    v->m_onCrossLine = one1;
     v->m_stream = shot;
 
     CVec4 *dir = &rig->m_carPos;
@@ -278,7 +278,7 @@ void __fastcall FlowShotSetup(int mode, const CVec4 *pos, float fov, CMatrix *ou
         rig->m_offset.v = TransformPoint(*look, *p).v;
         if (!one2) {
             CVec4 r;
-            if (rig->m_onKeyLine != 0) {
+            if (rig->m_onCrossLine != 0) {
                 rec = &g_flowRecords[rig->m_stream];
                 CRacerRoadPlace *ko = rec->m_entries[rec->m_cur].m_car->m_driver;
                 CVec4 tmp;
@@ -319,7 +319,7 @@ extern float g_camDropMaxTour;          // 0x003F7138 (45.0)
 // FUNCTION: 0x0015a790 ?Refresh@CCamRig@@QAEXXZ
 // Re-seeds the rig from its subject: mode 0 takes the subject's eye (SubjectEye), other modes its live
 // position; the look point and the rig position follow, and the rig is dropped onto the ground (the key
-// line in mode 0 when m_onKeyLine is set, snapped otherwise); in mode 1 the drop below the key line is capped
+// line in mode 0 when m_onCrossLine is set, snapped otherwise); in mode 1 the drop below the key line is capped
 // (45 for the last of the 100 crash events, 25 otherwise).
 #pragma inline_depth()
 void CCamRig::Refresh()
@@ -342,7 +342,7 @@ void CCamRig::Refresh()
     CVec4 *p = &m_mat.row[3];
     if (m_mode == 0) {
         CVec4 r;
-        if (m_onKeyLine) {
+        if (m_onCrossLine) {
             CB3CrashAnalyser *rec = &g_flowRecords[m_stream];
             r.v = CrossLinePoint(rec->m_entries[rec->m_cur].m_car->m_driver, p);
         } else {

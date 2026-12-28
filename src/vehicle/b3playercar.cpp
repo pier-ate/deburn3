@@ -49,7 +49,7 @@
 #include "core/matrix.h"
 #include "gamemodes/offlinemodes.h"
 #include "game/raceobj.h"
-#include "world/worldenv.h"
+#include "world/eventdata.h"
 #include <stddef.h>
 #include <string.h>
 #include "game/locks.h"
@@ -89,5 +89,5 @@ void CB3PlayerCar::SetCar(CgsID id)
 #include "render/graphicsmgr.h"
 #include "core/matrix.h"
 #include "assets/idlist.h"
-#include "vehicle/vehiclemodelset.h"
+#include "world/eventmarkers.h"
 #include "game/locks.h"

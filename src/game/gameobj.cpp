@@ -60,7 +60,7 @@
 #include "camera/flowblend.h"           // CB3BehaviourEffect
 #include "camera/flowtimercamera.h"
 #include "camera/players.h"             // CB3BehaviourFlyAround
-#include "app/boottask.h"
+#include "app/carviewer.h"
 #include "track/racetasks.h"
 #include "render/graphicsmgr.h"
 #include "gamemodes/offlinemodes.h"
@@ -69,7 +69,7 @@
 #include "game/racers.h"
 #include "camera/cartables.h"
 #include "frontend/online/gameoptions.h"
-#include "world/worldenv.h"
+#include "world/eventdata.h"
 #include "game/statustable.h"
 #include "gamemodes/memorytable.h"          // CB3MemoryManagerXBox::Construct / Update, called directly
 #include "game/savegame.h"
@@ -631,7 +631,7 @@ void CB3Game::Init()
 
 // ---- The load state machine (LoadStep, 0x15F10) and the per-frame step (Update, 0x165F0) -----------------
 // What they use from files without a header (partly placeholder names).
-#define g_netConnecting IN_OBJECT(g_netSession, 0x30dc9, bool *)  // 0x005A3749 (frontend/online/screens_xblserver.h)
+#define g_netConnecting IN_OBJECT(g_netSession, 0x30dc9, bool *)  // 0x005A3749 (frontend/online/connecting.h)
 extern float g_3EAD58;                  // 0x003EAD58 (render/graphicsmgr.cpp)
 #define g_padPromptActive IN_OBJECT(g_widgetMgr, 0x5e2a, bool *)  // 0x00555D5A (g_widgetMgr+0x5E2A)
 extern char        *g_slotData;         // 0x003C838C (profile/profiles.cpp)
@@ -844,7 +844,7 @@ bool CB3Game::LoadStep()
     g_reqPauseState = false;
     g_reqPauseOff = false;
     g_reqShow = false;
-    g_app.paused = true;
+    g_app.running = true;
     g_app.showA = true;
     g_feFade.Restart();
     CSpriteView *view = reinterpret_cast<CSpriteView *>(&g_eaTraxDisplay);
@@ -908,7 +908,7 @@ void CB3Game::Update()
         worldRunning = true;
     stopWorldRequest = false;
     runWorldRequest = false;
-    if (g_game.worldRunning && g_app.paused && mode != state)
+    if (g_game.worldRunning && g_app.running && mode != state)
         mode = state;
     reinterpret_cast<CLoadQueue *>(p + 0x7C3C)->Update();
     g_memoryManager.CB3MemoryManagerXBox::Update();  // 0x23800
@@ -1067,9 +1067,9 @@ void CB3Game::Update()
                     if (g_3EAD58 >= 0.0f)
                         g_3EAD58 = g_3EAD58 - g_timeStep * 24.0f;
                     // the race goes on only while no player has paused it
-                    if (pausedBy == -1 && g_app.paused)
+                    if (pausedBy == -1 && g_app.running)
                         UpdateCurrent();
-                    if (g_app.paused && g_menuFlow.m_current)
+                    if (g_app.running && g_menuFlow.m_current)
                         g_menuFlow.m_current->OnMessage(4, g_menuFlow.m_context, 0, 0);
                     g_feFade.Update();
                     if (state != 5)
@@ -1399,7 +1399,7 @@ struct SCarSlotView
 template <int SIZE> struct SCarSlot : SCarSlotView { char tail[SIZE - sizeof(SCarSlotView)]; };
 #define g_opponentSlots IN_OBJECT(g_world, 0x13bdc0, SCarSlot<0x1AB0> (*)[])  // 0x0074A7C0
 
-#define g_gameData IN_OBJECT(g_world, 0x1265c0, CB3GameData *)  // 0x00734FC0 (the same address as g_vehicleModelSet)
+#define g_gameData IN_OBJECT(g_world, 0x1265c0, CB3GameData *)  // 0x00734FC0 (the same address as g_eventMarkers)
 // 0x1AACB0: clears the world's slot lists and counts the race's cars.
 void __stdcall SetWorldCarNumbers(CB3World *mgr, int numB, int numOpponents, int numA);
 

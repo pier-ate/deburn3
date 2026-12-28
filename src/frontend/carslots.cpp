@@ -110,10 +110,10 @@ int NextNewTargetGroup(CFrontEndRequest *req, int cur, bool plain)
             return cur + 1;
     } else {
         if (cur == -1)
-            return req->m_list0[0];
+            return req->m_newTargetGroups[0];
         for (int i = 0; i < req->m_count[1]; i++)
-            if (req->m_list0[i] > cur)
-                return req->m_list0[i];
+            if (req->m_newTargetGroups[i] > cur)
+                return req->m_newTargetGroups[i];
     }
     return -1;      // must stay one shared return
 }
@@ -128,10 +128,10 @@ int NextNewSignature(CFrontEndRequest *req, int cur, bool plain)
             return cur + 1;
     } else {
         if (cur == -1)
-            return req->m_list1[0];
+            return req->m_newSignatures[0];
         for (int i = 0; i < req->m_count[2]; i++)
-            if (req->m_list1[i] == cur)
-                return req->m_list1[i + 1];
+            if (req->m_newSignatures[i] == cur)
+                return req->m_newSignatures[i + 1];
     }
     return -1;      // must stay one shared return
 }
@@ -146,10 +146,10 @@ int NextNewSpecialEvent(CFrontEndRequest *req, int cur, bool plain)
             return cur + 1;
     } else {
         if (cur == -1)
-            return req->m_list2[0];
+            return req->m_newSpecialEvents[0];
         for (int i = 0; i < req->m_count[4]; i++)
-            if (req->m_list2[i] == cur)
-                return req->m_list2[i + 1];
+            if (req->m_newSpecialEvents[i] == cur)
+                return req->m_newSpecialEvents[i + 1];
     }
     return -1;      // must stay one shared return
 }
@@ -164,10 +164,10 @@ int NextNewSpecialGold(CFrontEndRequest *req, int cur, bool plain)
             return cur + 1;
     } else {
         if (cur == -1)
-            return req->m_list3[0];
+            return req->m_newSpecialGolds[0];
         for (int i = 0; i < req->m_count[4]; i++)
-            if (req->m_list3[i] == cur)
-                return req->m_list3[i + 1];
+            if (req->m_newSpecialGolds[i] == cur)
+                return req->m_newSpecialGolds[i + 1];
     }
     return -1;      // must stay one shared return
 }
@@ -182,10 +182,10 @@ int NextNewVideo(CFrontEndRequest *req, int cur, bool plain)
             return cur + 1;
     } else {
         if (cur == -1)
-            return req->m_list6[0];
+            return req->m_newVideos[0];
         for (int i = 0; i < req->m_count[8]; i++)
-            if (req->m_list6[i] == cur)
-                return req->m_list6[i + 1];
+            if (req->m_newVideos[i] == cur)
+                return req->m_newVideos[i + 1];
     }
     return -1;      // must stay one shared return
 }
@@ -200,10 +200,10 @@ int NextNewHeadline(CFrontEndRequest *req, int cur, bool plain)
             return cur + 1;
     } else {
         if (cur == -1)
-            return req->m_list4[0];
+            return req->m_newHeadlines[0];
         for (int i = 0; i < req->m_count[5]; i++)
-            if (req->m_list4[i] == cur)
-                return req->m_list4[i + 1];
+            if (req->m_newHeadlines[i] == cur)
+                return req->m_newHeadlines[i + 1];
     }
     return -1;      // must stay one shared return
 }
@@ -218,10 +218,10 @@ int NextNewSeries(CFrontEndRequest *req, int cur, bool plain)
             return cur + 1;
     } else {
         if (cur == -1)
-            return req->m_list5[0];
+            return req->m_newSeries[0];
         for (int i = 0; i < req->m_count[6]; i++)
-            if (req->m_list5[i] == cur)
-                return req->m_list5[i + 1];
+            if (req->m_newSeries[i] == cur)
+                return req->m_newSeries[i + 1];
     }
     return -1;      // must stay one shared return
 }
@@ -242,13 +242,13 @@ int __stdcall FindCarOfClass(CFrontEndRequest *req, bool plain, int cls, int cur
         int n = req->m_count[7];
         int j = 0;
         if (j < n) {
-            const int *p = req->m_list7;
+            const int *p = req->m_newCars;
             do {
                 int v = *p;
                 if (v != -1 && v > cur) {
                     int c = (v < NUM_CARS) ? g_carClass[v] : 0;
                     if (c == cls || cls == 0xF || cls == 0)
-                        return req->m_list7[j];
+                        return req->m_newCars[j];
                 }
                 j++; p++;
             } while (j < n);

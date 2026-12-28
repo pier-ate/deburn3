@@ -28,7 +28,7 @@
 #include "game/raceobj.h"
 #include "game/racers.h"
 #include "track/series.h"
-#include "track/lapcounter.h"
+#include "track/crashtournament.h"
 
 #include "track/racetasks.h"            // CB3TurnBasedCrashChallenge
 

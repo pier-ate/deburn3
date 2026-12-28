@@ -35,7 +35,7 @@
   "?ResetEventRecords@@YGXPAUSRecords@@@Z",
   "?ResetPlayerSlotsB@@YAXXZ",
   "?ResetTrackRecords@@YGXPAUSRecords@@@Z",
-  "?SetColour@CModelLight@@QAEXHPBUCVec4@@@Z",
+  "?Draw@CMarkerBoard@@QAEXHPBUCVec4@@@Z",
   "?Show@CB3EventSummaryComponent@@QAEXH@Z",
   "?UpdateFrame@CB3LoadingBarComponent@@UAEXH@Z",
   "?Spawn@SFxFireSys@@QAEXPAUCVec4@@MM@Z",

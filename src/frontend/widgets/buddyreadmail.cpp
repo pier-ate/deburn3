@@ -29,7 +29,7 @@
 #include "cg1/fenode.h"
 #include "cg1/unicode.h"
 #include "core/textbank.h"
-#include "net/fesprites.h"
+#include "frontend/barsprites.h"
 #include "frontend/online/terms.h"                      // CFeTextBoxParams
 #include "render/graphicsmgr.h"
 

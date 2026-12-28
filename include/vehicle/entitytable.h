@@ -73,10 +73,10 @@ struct CEntitySlot                      // 0x30 bytes
     bool CanCollide(const CEntitySlot *other) const;
 };
 
-extern const bool g_collideTable[7][7];  // 0x0039AE50 (src/vehicle/surfaces.cpp)
+extern const bool g_collideTable[7][7];  // 0x0039AE50 (src/vehicle/entitytable.cpp)
 // 0x0010FC50 (self=EDI, other on the stack, ret 4): g_collideKind[other cat][self cat], with the player/opponent special case.
 int __stdcall CollideKind(const CEntitySlot *other, const CEntitySlot *self);
-extern const int g_collideKind[7][7];    // 0x0039AE88 (src/vehicle/surfaces.cpp)
+extern const int g_collideKind[7][7];    // 0x0039AE88 (src/vehicle/entitytable.cpp)
 
 #define g_entitySlots IN_OBJECT(g_world, 0x3c980, CEntitySlot (*)[])  // 0x0064B380 (the table's slots)
 

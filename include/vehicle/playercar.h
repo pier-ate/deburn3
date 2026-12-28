@@ -80,10 +80,10 @@ public:
     // virtual call right after it need this one (0x10F8A0).
     void ZeroForcesV()
     {
-        m_impulse.v = _mm_setzero_ps();
-        m_angImpulse.v = _mm_setzero_ps();
         m_force.v = _mm_setzero_ps();
         m_torque.v = _mm_setzero_ps();
+        m_impulse.v = _mm_setzero_ps();
+        m_angImpulse.v = _mm_setzero_ps();
         m_pushOut.v = _mm_setzero_ps();
     }
 
@@ -94,12 +94,12 @@ public:
     void FollowSpeed();                 // 0x105150 (this=ECX)
     void GetRacingDrivingControls();                 // 0x105340 (this=EDI)
     static void __stdcall GetPreRaceDrivingControls(CPlayerCar *car);     // 0x104E20 (ret 4)
-    // 0x11F890: defined as CVehicle::ResetOnTrack (src/vehicle/playercarrumble.cpp).
+    // 0x11F890: defined as CVehicle::ResetOnTrack (src/vehicle/playercarphysics.cpp).
     bool ResetOnTrack(bool a, int b) { return ((CVehicle *)this)->ResetOnTrack(a, b); }
-    void AdvanceSteps(int a, int b);     // 0x11C490 (this=EDI, two stack arguments, ret 8; src/vehicle/playercarrumble.cpp)
+    void AdvanceSteps(int a, int b);     // 0x11C490 (this=EDI, two stack arguments, ret 8; src/vehicle/playercarphysics.cpp)
     // 0x10F200 (stdcall, car/arg/out on the stack): restores the car after a reset, stepping toward the saved matrix.
     static bool __stdcall PredictCorrection(CPlayerCar *car, int arg, CMatrix *out);
-    // 0x1204C0 (this=EAX, t=XMM0; holds an aligned frame): defined as CVehicle::SetForwardSpeed (playercarrumble.cpp).
+    // 0x1204C0 (this=EAX, t=XMM0; holds an aligned frame): defined as CVehicle::SetForwardSpeed (playercarphysics.cpp).
     void SetForwardSpeed(float t) { ((CVehicle *)this)->SetForwardSpeed(t); }
     void EnterFullPhysics();                 // 0x106290 (this=EAX): racer-driver reset, then the matrix/force clear
     void LeaveFullPhysics();                 // 0x106150 (this=EAX; aicarphysics.cpp): car reset (timer/slot, forces, wheel flags)
@@ -116,7 +116,7 @@ public:
 
     // 0x11A8F0 is CCarSlot9Base::PrepareCar (below): the car base's own slot 6.
     // 0x11ECF0 is CCarSlot9Base::GetDrivingControls (below).
-    // 0x120470 (v=EAX, this=ECX): CVehicle::SetVelocityRatios (vehiclesim.h, src/vehicle/playercarrumble.cpp)
+    // 0x120470 (v=EAX, this=ECX): CVehicle::SetVelocityRatios (vehiclesim.h, src/vehicle/playercarphysics.cpp)
     // on the same car object.
     void SetVelocityRatios(const CVec4 &v) { ((CVehicle *)this)->SetVelocityRatios(v); }
 };
@@ -127,11 +127,11 @@ public:
 class CCarSlot9Base : public CPlayerCar
 {
 public:
-    virtual void GetDrivingControls();               // 0x11ECF0 (src/vehicle/playercarrumble.cpp): the drive-force step
+    virtual void GetDrivingControls();               // 0x11ECF0 (src/vehicle/playercarphysics.cpp): the drive-force step
     // Slot 0: called by 0x104A90, 0x117870 and at 0x10F65D.
-    virtual void StepPhysics(int arg);  // 0x11BE50 (src/vehicle/playercarrumble.cpp)
+    virtual void StepPhysics(int arg);  // 0x11BE50 (src/vehicle/playercarphysics.cpp)
     // Slot 6: called by 0x1049A0 and 0x10EDF0; returns true.
-    virtual bool PrepareCar(CPlayerInput *in);     // 0x11A8F0 (src/vehicle/playercarrumble.cpp)
+    virtual bool PrepareCar(CPlayerInput *in);     // 0x11A8F0 (src/vehicle/playercarphysics.cpp)
 };
 
 void RemoveRollMomentum(CPlayerCar *car);                                    // 0x106630 (car=EAX; src/vehicle/rigidbody.cpp): removes the component of m_angMomentum along the matrix row 2

@@ -37,7 +37,7 @@
 #include "debug/entitymgr.h"
 #include "core/maths.h"
 #include <string.h>
-#include "world/worldenv.h"
+#include "world/eventdata.h"
 #include "core/matrix.h"
 #include "vehicle/vtcar.h"
 #include "fx/fxtypes.h"
@@ -589,7 +589,7 @@ struct CAIDriverFollowView
     char           pad18D2[0x1BD8 - 0x18D2];
     unsigned short m_plannerNode;              // +0x1BD8 (0xFFFF = none)
     char           pad1BDA[6];
-    float          m_carAcross;              // +0x1BE0
+    float          m_carAlong;              // +0x1BE0
     char           pad1BE4[0x2440 - 0x1BE4];
     CAIMoveCar    *m_car;               // +0x2440
     char           pad2444[0x244C - 0x2444];
@@ -613,7 +613,7 @@ void CB3AICar::CheckSunkBelowRoad()
         const CAILaneLink *pts = (const CAILaneLink *)v->m_seg->m_track->m_points;
         const CAILaneLink *p = &pts[n];         // this lane point and the next (p[1])
         unsigned a = p[0].m_a, c = p[1].m_a, b = p[0].m_b, d = p[1].m_b;
-        float t1 = ClampF(v->m_carAcross, 0.0f, 1.0f);
+        float t1 = ClampF(v->m_carAlong, 0.0f, 1.0f);
         float t2 = ClampF(m_planner.DistanceToCarSegFwd(), 0.0f, 1.0f);
         const CVec4 *T = (const CVec4 *)g_trackDataTables[4];
         float ya = T[a].y;
@@ -654,7 +654,7 @@ void CB3AICar::UpdateDead()
 struct CAICarForces
 {
     char  pad00[0xF0];
-    CVec4 m_impulse, m_angImpulse, m_force, m_torque, m_pushOut; // +0xF0..+0x13F
+    CVec4 m_force, m_torque, m_impulse, m_angImpulse, m_pushOut; // +0xF0..+0x13F
 };
 struct CAIDriverPlaceView
 {
@@ -715,10 +715,10 @@ void ResetCarInSlice(int value, void *carField, CRacer *driver)
     }
     d->m_node = (unsigned short)node;
     CAICarForces *car = d->m_car;
-    car->m_impulse.v = _mm_setzero_ps();
-    car->m_angImpulse.v = _mm_setzero_ps();
     car->m_force.v = _mm_setzero_ps();
     car->m_torque.v = _mm_setzero_ps();
+    car->m_impulse.v = _mm_setzero_ps();
+    car->m_angImpulse.v = _mm_setzero_ps();
     car->m_pushOut.v = _mm_setzero_ps();
     CB3AICar *a = (CB3AICar *)driver;
     a->m_driveDir.v = _mm_setzero_ps();

@@ -33,7 +33,7 @@ CVec4 *volatile g_vsink;
 // 0x1752A0: this in EAX, node in EDX, four stack args, ret 0x10.
 // (f22a: the real body in src/ai/aiplanner.cpp)
 
-// 0x174740 CRoadSeg::Point: the real body (src).
+// 0x174740 CRoadSeg::GetRoadDirection: the real body (src).
 
 bool RoadRangeClear(unsigned char slot, unsigned short count, unsigned short start);    // j1a: airoad.h still says int
 // 0x175b10: `mov edx,1; push start; call 0x173c40` with the slot in AL.
@@ -46,7 +46,7 @@ extern "C" __declspec(dllexport) void HarnessEntry(unsigned char slot, unsigned 
 // 0x175fa5: this=EAX (edi), a pushed, b in ESI.
 extern "C" __declspec(dllexport) void HarnessEntry2(CRoadSeg *seg, unsigned short *a, unsigned short *b)
 {
-    if (seg->IsBefore(*a, *b))
+    if (seg->IsAtOrAhead(*a, *b))
         g_sink = 2;
 }
 
@@ -95,7 +95,7 @@ extern "C" __declspec(dllexport) void HarnessEntry5c(CAIPlanner *p)
 // 0x16ac10: this=ECX, out=EAX.
 extern "C" __declspec(dllexport) void HarnessEntry6(CAIPathState *s, CVec4Raw *out)
 {
-    *out = s->GetDirection();
+    *out = s->GetTargetPosition();
 }
 
 // 0x16d821: this=ECX, push node, push &out.
@@ -161,7 +161,7 @@ struct CSnapSession;
 void *volatile harness_escape_session[] = { &g_session };
 
 // 0x175a17 etc: p87_ai call sites.
-// 0x178310 CRoadSeg::LanesAreSideBySide (this=ECX, from=EDX, two stack args, ret 8): the real body (src).
+// 0x178310 CRoadSeg::GetLaneUseFlags (this=ECX, from=EDX, two stack args, ret 8): the real body (src).
 static void __fastcall FSinkLanes(int a, int b) { g_sink = a + b; }
 static void (__fastcall *volatile g_fsinkLanes)(int, int) = FSinkLanes;
 
@@ -299,7 +299,7 @@ extern "C" __declspec(dllexport) float HarnessEntry27(CAISegHolder *lane, unsign
 // 0x176b14: this=EAX, result tested in AL.
 extern "C" __declspec(dllexport) int HarnessEntry28(CAIPlanner *p)
 {
-    if (p->StepLanes())
+    if (p->FindNextCorner())
         g_sink = 3;
     return g_sink;
 }
@@ -390,7 +390,7 @@ extern "C" __declspec(dllexport) void HarnessEntry43(CAIPlanner *p)
 // 0x176204: this=EAX, push pos, push node.
 extern "C" __declspec(dllexport) float HarnessEntry44(CRoadSeg *seg, CVec4 *pos, unsigned short node)
 {
-    return seg->LateralOffset(pos, node);
+    return seg->DistanceAlongLink(pos, node);
 }
 
 // 0x16fbfc etc.: seg=EAX, lane=ECX, side and out on the stack (ret 8).
@@ -414,7 +414,7 @@ extern "C" __declspec(dllexport) void HarnessEntry62(CAIPlanner *p)
 // 0x174a21 (UpdateCurrentAILaneSegment): this=ECX, idx=EAX, ctx pushed.
 extern "C" __declspec(dllexport) float HarnessEntryScoreAlt(CRoadSegView *h, unsigned short idx, CWorldPos *ctx)
 {
-    return h->ScoreAlt(idx, ctx);
+    return h->GetFwdFracByMiddle(idx, ctx);
 }
 
 // 0x1633F0-style call of WalkLanesToFindPosition (hint ECX unused, id EDX, idx and ctx pushed).
@@ -539,11 +539,11 @@ extern "C" __declspec(dllexport) void HarnessEntryDesired(CB3AIDriver *d)
     d->CalculateDesiredSpeed();
 }
 
-// 0x173790 Score: this=ECX, idx=EAX, ctx pushed (ret 4). All its game callers are aligned (provider) frames.
+// 0x173790 GetFwdFrac: this=ECX, idx=EAX, ctx pushed (ret 4). All its game callers are aligned (provider) frames.
 extern "C" __declspec(dllexport) float HarnessEntryScore(CRoadSegView *h, unsigned short idx, CWorldPos *ctx)
 {
     ALIGN_PROVIDER();
-    return h->Score(idx, ctx);
+    return h->GetFwdFrac(idx, ctx);
 }
 
 // 0x1792f0: eight stack args, ret 0x20 (callers 0x178ea4, 0x179185, 0x1792a4 in CalculateSplineVectors).

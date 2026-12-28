@@ -36,7 +36,7 @@
 #include "core/matrix.h"
 #include "gamemodes/offlinemodes.h"
 #include "game/raceobj.h"
-#include "world/worldenv.h"
+#include "world/eventdata.h"
 #include <stddef.h>
 #include <string.h>
 #include "game/locks.h"
@@ -107,11 +107,11 @@ struct CModelFlat
     char    pad4C0[0x133C - 0x4C0];
     struct { int m_00; char pad04[8]; } m_133c[2];  // 0x133C, 0x1348: 12-byte entries, cleared by a loop in 0x18D020
     char    pad1354[0x1360 - 0x1354];
-    int     m_brakeLights, m_rearLights;
+    int     m_checkMarkers, m_finishMarkers;
     char    pad1368[0x13B0 - 0x1368];
-    int     m_numIndicators, m_indicators;
+    int     m_numSplitMarkers, m_splitMarkers;
     char    pad13B8[0x18A0 - 0x13B8];
-    int     m_lightSet;
+    int     m_markerSet;
     char    pad18A4[0x1924 - 0x18A4];
     int     m_voice;
     char    pad1928[0x1970 - 0x1928];
@@ -207,7 +207,7 @@ struct CAIVoiceView
 
 // ---- 0x18D0E0, the .bgv model loader state machine ----
 #include "assets/idlist.h"
-#include "vehicle/vehiclemodelset.h"
+#include "world/eventmarkers.h"
 #include "game/locks.h"
 
 #ifdef B3_MVP   // the part-effects and damage types (SCarPartFx, CPartEffects) this file casts to
@@ -336,7 +336,7 @@ struct CModelSlot1
     char            pad10DC[0x1798 - 0x10DC];
     int            *m_carSlot;             // +0x1798
     char            pad179C[0x18C4 - 0x179C];
-    CRoadSegView     *m_key;              // +0x18C4
+    CRoadSegView     *m_roadSeg;              // +0x18C4
     unsigned short  m_node;             // +0x18C8
     unsigned char   m_keyFlag;          // +0x18CA
     char            pad18CB;
@@ -839,15 +839,15 @@ void ResetModelState(CB3AICar *self)
     m->m_fxRngStep = 0x02B9D6F8;
     m->m_partEffects = 0xFD462907;
     m->m_voice = 0;
-    m->m_brakeLights = 0;
-    m->m_rearLights = 0;
-    m->m_numIndicators = 0;
-    m->m_indicators = 0;
+    m->m_checkMarkers = 0;
+    m->m_finishMarkers = 0;
+    m->m_numSplitMarkers = 0;
+    m->m_splitMarkers = 0;
     for (int i = 0; i < 2; i++)
         m->m_133c[i].m_00 = 0;
     m->m_loaded = true;
     m->m_loadId = 0;
-    m->m_lightSet = 0;
+    m->m_markerSet = 0;
     m->m_197c = 0;
     m->m_loadStep = 1;
 }
@@ -906,17 +906,17 @@ struct CBgvModelView
     char              pad590[0xFF0 - 0x590];
     float             m_hingeAngle0, m_hingeAngle1, m_hingeAngle2, m_hingeAngle3, m_hingeAngle4, m_hingeAngle5;     // +0xFF0
     char              pad1008[0x1360 - 0x1008];
-    void             *m_brakeLights, *m_rearLights;      // +0x1360
+    void             *m_checkMarkers, *m_finishMarkers;      // +0x1360
     char              pad1368[0x1394 - 0x1368];
     int               m_numLaps;               // +0x1394
     char              pad1398[0x13B0 - 0x1398];
-    int               m_numIndicators;               // +0x13B0
-    void             *m_indicators;               // +0x13B4
+    int               m_numSplitMarkers;               // +0x13B0
+    void             *m_splitMarkers;               // +0x13B4
     char              pad13b8[0x1798 - 0x13B8];
     CMatrix         **m_carSlot;               // +0x1798 where the car starts
     int               m_driveStage;               // +0x179C
     char              pad17a0[0x18A0 - 0x17A0];
-    int               m_lightSet;               // +0x18A0
+    int               m_markerSet;               // +0x18A0
     float             m_gap0, m_gap1, m_gap2, m_gap3, m_gap4, m_gap5, m_18bc, m_18c0;   // +0x18A4
     CRoadSegView       *m_seg;               // +0x18C4
     unsigned short    m_node;               // +0x18C8
@@ -967,7 +967,7 @@ static __forceinline void ModelVehiclePath(const CgsID *id, char *path)
 {
     g_vehicleList.GetVehiclePath(path, g_vehicleList.ids[g_vehicleList.IndexOf(*id)]);
 }
-#pragma inline_depth(0)                 // the game calls GetAltValue (0x18C260) out of line
+#pragma inline_depth(0)                 // the game calls NumSplitMarkers (0x18C260) out of line
 // FUNCTION: 0x0018d0e0
 // Loads the car's model, one step per call: finds the lights and the model slot, starts loading the .bgv file, waits
 // for it, then sets every field of the racer to its start value. Returns false until it is done (then PrepareSound's result).
@@ -988,13 +988,13 @@ bool CB3RaceCar::Prepare()
             idx = ((CSessionSlotMap *)g_session->m_mode)->MapSlot(v->m_slot);
         else
             idx = v->m_slot;
-        v->m_carSlot = (CMatrix **)&g_vehicleModelSet.m_startPlaces[idx];
-        if (g_vehicleModelSet.m_loaded && g_vehicleModelSet.m_altData->m_numBrakeLights > 0 && v->m_lightSet >= 0) {
-            int off = v->m_lightSet << 4;
-            v->m_brakeLights = (char *)&g_vehicleModelSet.m_brakeLights + off;
-            v->m_rearLights = (char *)&g_vehicleModelSet.m_rearLights + off;
-            v->m_numIndicators = g_vehicleModelSet.GetAltValue();
-            v->m_indicators = &g_vehicleModelSet.m_indicators;
+        v->m_carSlot = (CMatrix **)&g_eventMarkers.m_startPlaces[idx];
+        if (g_eventMarkers.m_loaded && g_eventMarkers.m_places->m_numChecks > 0 && v->m_markerSet >= 0) {
+            int off = v->m_markerSet << 4;
+            v->m_checkMarkers = (char *)&g_eventMarkers.m_checkMarkers + off;
+            v->m_finishMarkers = (char *)&g_eventMarkers.m_finishMarkers + off;
+            v->m_numSplitMarkers = g_eventMarkers.NumSplitMarkers();
+            v->m_splitMarkers = &g_eventMarkers.m_splitMarkers;
         }
         v->m_numLaps = ((CSessionHandle *)g_session)->GetLapCount();
         v->m_loadStep = 2;
@@ -1194,7 +1194,7 @@ void CB3RaceCar::Update()
         ClearContactState(0, car);
     }
     if (g_trackDataTables[5] > 0) {
-        CRoadSegView *key = m->m_key;
+        CRoadSegView *key = m->m_roadSeg;
         int mode = m->m_kind;
         unsigned char flag = m->m_keyFlag;
         float out = m->m_keyOut;
@@ -1203,14 +1203,14 @@ void CB3RaceCar::Update()
         if (!UpdateCurrentAILaneSegment(&key, &flag, &out, mode != 0, &idx, (CWorldPos *)(idx && flag && key ? &m->m_pos : &m->m_pos)))
             m->m_framesOffRoad++;
         if (key) {
-            m->m_key = key;
+            m->m_roadSeg = key;
             m->m_node = idx;
             m->m_keyFlag = flag;
             m->m_keyOut = out;
             CRoadSeg *seg = (CRoadSeg *)key;
             m->m_inOncoming = (seg->m_track->m_nodes[idx].m_flags & 7) == 1 || (seg->m_track->m_nodes[idx].m_flags & 7) == 3;
             m->m_slice = *(const short *)&seg->m_track->m_nodes[idx];
-            seg->Point(idx, &m->m_roadDir);
+            seg->GetRoadDirection(idx, &m->m_roadDir);
             VmNormaliseOutOfLine(m->m_roadDir);
         } else {
             CPlayerCar *car = (CPlayerCar *)g_slotCars[m->m_slot].car;
@@ -1255,9 +1255,9 @@ struct CModelResetView
     char              pad0000[0x50];
     int               m_model;                         // +0x50 set while the part effects are live
     char              pad54[0x1360 - 0x54];
-    int               m_brakeLights, m_rearLights;               // +0x1360
+    int               m_checkMarkers, m_finishMarkers;               // +0x1360
     char              pad1368[0x13B0 - 0x1368];
-    int               m_numIndicators, m_indicators;               // +0x13B0
+    int               m_numSplitMarkers, m_splitMarkers;               // +0x13B0
     char              pad13B8[0x1924 - 0x13B8];
     CVehicleAudioAI  *m_voice;                      // +0x1924
     char              pad1928[0x1978 - 0x1928];
@@ -1401,14 +1401,14 @@ void CB3RaceCar::Release()
             v->m_model = 0;
         }
         if (g_raceState.trackIdHi | g_raceState.trackIdLo) {     // trackIdHi must stay first
-            v->m_brakeLights = 0;
-            v->m_rearLights = 0;
+            v->m_checkMarkers = 0;
+            v->m_finishMarkers = 0;
             {
                 CModelResetView *tmp5 = v;
                 CModelResetView *tmp2 = tmp5;
-                tmp2->m_numIndicators = 0;
+                tmp2->m_numSplitMarkers = 0;
             }
-            v->m_indicators = 0;
+            v->m_splitMarkers = 0;
         }
         v->m_loadStep = 0x18;
     }
@@ -1735,7 +1735,7 @@ void __stdcall RepositionCarInLane(CB3PlayerCar *self)
     CVec4 b = Lerp(fromA, fromB, t);
     // Only the forward row of `road` is used, but it must be a whole CMatrix.
     CMatrix road;
-    m->m_seg->Point(m->m_node, &road.row[2]);
+    m->m_seg->GetRoadDirection(m->m_node, &road.row[2]);
     road.row[2].Normalise();
     m->m_roadDir = road.row[2];
     CMatrix mat = UprightBasis(road.row[2]);

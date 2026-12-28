@@ -8,7 +8,7 @@
 #include "core/consts/frametime.h"
 #include "core/consts/smallranges.h"
 #include "core/inobject.h"
-#include "net/fesprites.h"
+#include "frontend/barsprites.h"
 #include "cg1/twod.h"
 #include "frontend/scrollbar.h"
 

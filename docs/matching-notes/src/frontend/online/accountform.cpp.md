@@ -4,7 +4,7 @@ How this file was matched, copied from its comments by tools/matchnotes.py. A re
 
 ## File
 
-C_vt_003AC02C: the game's source file of row 246 of config/xcu/header_profiles.csv. Part of eatos.cpp until q2x (tools/filesplit.py; the evidence is in
+C_vt_003AC02C: the game's source file of row 246 of config/xcu/header_profiles.csv. Part of accountdetails.cpp until q2x (tools/filesplit.py; the evidence is in
 config/xcu/row_functions.csv).
 
 ## 0x0008E0C0 COnlineScreen3AC02C::Slot0

@@ -72,7 +72,7 @@ No rows were "not a TU" or "header-inline copies". But see the split corrections
 0x001B0500,SegmentHitsSphere,func,"sphere=eax seg=ecx ret=eax",guess,cg1/intersection,"0 miss/1 cross/2 inside"
 0x00166EB0,CPlayerFlowPart::Reset,func,"this=ecx",matched,race/placement,
 0x00166EE0,CPlacement::GetMatrix,func,"this=eax slot=stack ret 4",matched,race/placement,
-0x00117520,UnpackQuat,func,"slot=eax packed=edi",likely,vehicle/playercarrumble,
+0x00117520,UnpackQuat,func,"slot=eax packed=edi",likely,vehicle/playercarphysics,
 0x00013D10,CQuat::ToMatrix,func,"this=edx slot=eax",likely,app/mathcopies,"was QuatToMatrix"
 0x001682A0,C_vt_003A9D4C::OnMessage,func,thiscall,matched,C_vt_003A9D4C,
 0x001717B0,CarGapAhead,func,"a=eax b=ecx ret=xmm0",matched,ai/aigaps,

@@ -300,7 +300,7 @@ two italic top lines, the copyright line, the logo, the banner, the blue arc and
   `g_feLobbyCursor` (FeLobbyCursorHasVariants 0xBDF90, EntityMgrSetLobbyCursor's caller FeLoaderSlot3 0x14D20)
   used different bytes. The reader saw 0 instead of -1, indexed show car 0 (no model yet) and faulted on
   `[model+0x60]` (r3, `cr2=0x60` at FeLobbyCursorHasVariants+0x21).
-  - Fix (B3_MVP only): `felobby.h` defines `g_feLobbyCursor` as `*(signed char *)((char *)&g_widgetMgr + 0x616E)`;
+  - Fix (B3_MVP only): `carpictures.h` defines `g_feLobbyCursor` as `*(signed char *)((char *)&g_widgetMgr + 0x616E)`;
     the separate definition is compiled out. The faithful fix is to use the member everywhere (merge item).
   - The same happens when a declaration at an interior address is aliased to the `.data` blob (blob-data alias).
     `mvplink.interior_aliases()` writes `build/mvp/interior_aliases.csv` (symbol, original VA, container,
@@ -499,7 +499,7 @@ two italic top lines, the copyright line, the logo, the banner, the blue arc and
   changed after round 22. The round-19 stand-in for CVehicle::Func_11AEF0 (body contact) always reported no contact.
   Round 24 r3's car kept a straight line through a barrier at (5010,1740), where the original (round 24 o2, same
   start) turns along the road; ours then left the collision mesh and fell. `0x11AEF0` is now an MVP draft from the
-  disassembly (src/vehicle/playercarrumble.cpp, B3_MVP):
+  disassembly (src/vehicle/playercarphysics.cpp, B3_MVP):
   - it clips every contact triangle (+0x200), plus the car's own list +0x1590 (count +0x3A50) while racer+0x1920 == 0,
     against the body box with AddContactTriangle 0x11AC30;
   - flat hits give kind 1 (+0x198): point +0x160 at 1/3 of the box height, horizontal normal +0x170, push-out +0x130 by
@@ -1049,7 +1049,7 @@ two italic top lines, the copyright line, the logo, the banner, the blue arc and
 ## Round 43 (mvp_loop43, 2026-10-10): the real drive model
 
 - **Change.** The round-19 drive stand-in is gone. Four B3_MVP drafts from the disassembly, all in
-  src/vehicle/playercarrumble.cpp:
+  src/vehicle/playercarphysics.cpp:
   - 0x11D460 `Func_11D460`. Its body runs past `ret 8` at 0x11DB52 into the chunk 0x11DB55..0x11ECEF, and Ghidra's
     0x11D770 is inside it. It holds the drag, the airborne probes, the per-wheel slip model with the steered front
     frame, the powerslide yaw control, and gravity re-aimed along the car's up row.
@@ -1092,7 +1092,7 @@ two italic top lines, the copyright line, the logo, the banner, the blue arc and
   - audio: music, ambient.
   The full list, with first-hit times, is in the report.
 - **GO.** The race messages were traps: DrawRaceMessages 0x1A1E0 (racer=EAX) and its draw callback PromptDrawA
-  0x5AC20. Both are drafted under B3_MVP, in `src/app/worldtime.cpp` and `src/hud/stylisedtext2d.cpp`.
+  0x5AC20. Both are drafted under B3_MVP, in `src/app/oneplayerstage.cpp` and `src/hud/stylisedtext2d.cpp`.
   - DrawRaceMessages lays out a prompt sprite with SetPromptText 0x5AA60 (60 high, pivot (0.5, 0) at the screen
     centre and y 180, colour (255,230,125)/255). It then calls the sprite's own draw callback at once, scaled from
     640x480 to the screen.
@@ -1237,7 +1237,7 @@ two italic top lines, the copyright line, the logo, the banner, the blue arc and
 - **Drafts**, all behind a TEMP gate (`B3_MVP && B3_MVP_AI46`; build with `B3_MVP_DEFINES="B3_MVP_AI46"`):
   - `0x105FC0` (aicarphysics.cpp): grades the squared distance to the nearest local racer in bands of a range,
     19600 or 15625. The `.data` copies 0x5A39E0/0x5A39FC are 0 in the image and 19600/15625 at run time.
-  - UnlinkSlot `0x111BD0` (surfaces.cpp): the existing NONMATCHING body, formerly `#if 0`.
+  - UnlinkSlot `0x111BD0` (entitytable.cpp): the existing NONMATCHING body, formerly `#if 0`.
   - CB3AIDriver::CalculateSteerAngle `0x171E30` and CAIPlanner::CalculateEdgePosition `0x177B90` (aiplanner.cpp).
     The steering angle m_9c0 feeds the target speed and the drift check, not the car's steering input.
 - **Layout facts.** A CB3AIDriver is the AI racer + 0x1A00 (0x740B90 + 0x2470 i; the player's racer has one at
@@ -1405,7 +1405,7 @@ two italic top lines, the copyright line, the logo, the banner, the blue arc and
 - **Drafts** (B3_MVP, from the disassembly; there's no gate):
   - 0x10DD20 in crashprops.cpp;
   - 0x125100 in carbody.cpp: an impulse of dir·10·mass·scale at a body point, then the crash sound 0x151490;
-  - in playercarrumble.cpp: 0x118E60 (a 0xF88-byte memberwise copy), 0x122D00, 0x123000 and CVtCar::Func_109EA0.
+  - in playercarphysics.cpp: 0x118E60 (a 0xF88-byte memberwise copy), 0x122D00, 0x123000 and CVtCar::Func_109EA0.
 - **Result.**
   - With only 0x10DD20 drafted (r1), the crash camera and HUD appear but the car stays frozen.
   - Adding the wreck step (r2) makes it tumble with CRASHED!, but it falls through the world, because 0x109EA0
@@ -1511,7 +1511,7 @@ two italic top lines, the copyright line, the logo, the banner, the blue arc and
   No keys beyond timed A presses are needed.
 - **Runs in a busy tree.** With round 51/56's crash path in the tree (ungated B3_MVP), the RT-only car did not finish
   the 1-lap race in r1-r3 (it stopped at a fence; fell into the lake). r4 relinked (`mvplink --relink`) with round
-  52's objects of vehicle/crashprops, vehicle/playercarrumble and traffic/carbody and finished at race+142.
+  52's objects of vehicle/crashprops, vehicle/playercarphysics and traffic/carbody and finished at race+142.
 - No drift (2421). Full report: build/reports/mvploop55.txt. Check-ins: build/agent_mvploop55/checkins.txt
 
 ## Round 57 (mvp_loop57, 2026-10-10): boost glow, crash sparks, the particle-trail pass
@@ -1704,7 +1704,7 @@ two italic top lines, the copyright line, the logo, the banner, the blue arc and
   speed x t x closing) before we get there. Racecars add the aggression offsets (0x47A1BC..C8). Both cases go to
   AIAddSweptBox 0x16D420. 0x16E910 is the function's own tail block, not a separate function. The tuning floats
   are CAITuning fields (0x47A140 + 0x3C/0x50/0x54/0x58/0x7C..0x88).
-- **Func_112E70** (surfaces.cpp): a racer's car (slot a) against a traffic car (slot b, kind 3). It runs the
+- **Func_112E70** (entitytable.cpp): a racer's car (slot a) against a traffic car (slot b, kind 3). It runs the
   HandleCarContact hull test. A car that is not crashed is also tested in 2D: the segment along its length
   against the traffic car's, with SegmentSegmentDistance 0x10FCE0. A hit slower than car+0x1534 x 75 mph
   (0x3EBE44; 20 at 0x3EBE48 in the replay) is a bounce: a push-out at +0x130, a capped impulse and rules slot 21.
@@ -1777,7 +1777,7 @@ two italic top lines, the copyright line, the logo, the banner, the blue arc and
 ## Round 66 (mvp_loop66, 2026-10-10): car-vs-car contact and slams
 
 - **Drafts** (NONMATCHING MVP, under `#if defined(B3_MVP)`):
-  - Func_1121F0 (surfaces.cpp): the plain car-vs-car contact, ~13/s in a race. It pushes the cars apart by
+  - Func_1121F0 (entitytable.cpp): the plain car-vs-car contact, ~13/s in a race. It pushes the cars apart by
     mass and applies the two-body impulse 0x10F8D0 plus a side push scaled by each car's spin (+0x1408). Above
     150 mph closing speed, g_collideTable may crash either car (0x10DCA0). It then tells the mode (rules slot 25,
     CB3GameMode::V25) the contact kind:
@@ -1787,7 +1787,7 @@ two italic top lines, the copyright line, the logo, the banner, the blue arc and
       (0x41A4C4..CC).
     The attacker is the car behind, unless the other car is 40 mph faster. That threshold is a function-local
     static at 0x754B88.
-  - Func_113960 (surfaces.cpp): the crashed-pair response. A driving racer whose impulse beats 5000 (2500
+  - Func_113960 (entitytable.cpp): the crashed-pair response. A driving racer whose impulse beats 5000 (2500
     against a racer's wreck) is crashed too, unless the 1.5 s takedown gap or the collide table forbids it.
   - Func_1084E0 (rigidbody.cpp): the 15-axis OBB separating-axis test, with axis order {0,2,1} from
     0x39A99C.
@@ -1954,7 +1954,7 @@ two italic top lines, the copyright line, the logo, the banner, the blue arc and
 ## Round 71 (mvp_loop71, 2026-10-10): the stack overwrite under EntityBankUpdate was Func_1239C0's wheel arrays
 
 - **The writer is CVehicle::Func_1239C0 0x1239C0** (wheel ground contacts, B3_MVP draft in
-  src/vehicle/playercarrumble.cpp). The draft declared `CVec4 top[4], bot[4]; float topY[4], botY[4]` and loops
+  src/vehicle/playercarphysics.cpp). The draft declared `CVec4 top[4], bot[4]; float topY[4], botY[4]` and loops
   `w < m_numWheels` (+0x1169, the model's byte +0xD). Cars have up to **six** wheels: the wheel records
   +0x820 + w*0xC0 end at +0xCA0, the wheel states are +0x4AC..+0x4B1, the wheel matrices +0xCC8..+0xCDC. The game's
   frame holds top[6] at ebp-0x140, bot[6] at ebp-0xE0, topY[8] at ebp-0x78 and botY[8] at ebp-0x58
@@ -1985,7 +1985,7 @@ two italic top lines, the copyright line, the logo, the banner, the blue arc and
   - aliaspop.py (src-other-name) and blobconv.py (blob-func) found nothing harmful.
 - Unrelated, seen once (r3, old link): a #PF at race+37 in CB3HUDPrimaryMessage::Update -> CFeSprite::SetText+0x129
   (cr2=1), probably from round 70's in-progress HUD edits.
-- playercarrumble.cpp 22/54; 2421 matched (unchanged). Report: build/reports/mvploop71.txt.
+- playercarphysics.cpp 22/54; 2421 matched (unchanged). Report: build/reports/mvploop71.txt.
 
 ## Round 72 (mvp_loop72, 2026-10-10): the CRASHED! title; the reason line is blocked by a HUD widget fault
 
@@ -2216,14 +2216,14 @@ two italic top lines, the copyright line, the logo, the banner, the blue arc and
 
 ## Round 81 (mvploop81, 2026-10-10): the A button icon of IMPACT TIME
 
-- **The icon is CB3HUDLap (hud/lap):** an "A_Button" image sprite (CFeSprite::SetImage 0x1C19A0) next to the
+- **The icon is CB3HUDLap (hud/buttonprompt):** an "A_Button" image sprite (CFeSprite::SetImage 0x1C19A0) next to the
   IMPACT TIME label, with uv0/uv1 from the file static s_buttonUV (0x54F800, built by its own .CRT$XCU entry).
   A break on CB3HUDLap::Update 0x51230 in both builds showed the same pos, size, colour and texture. Ours had uv
   (30, 610)-(27, 31) where the original has (1/32, 1/32)-(1, 1), so the icon sampled outside its texture.
 - **Cause: mvplink's generated initialisers.** A `--watch` on our s_buttonUV (0x6E9868) showed the CUVRect
   constructor writing the right values, then `_MvpXcuSrcInit` overwriting them. The initialiser bounded each src
   global by the gap to the next public symbol. The map lists no file-static data, so g_feGlyphUv[4] (0x40 bytes)
-  got a 0x70 gap that covered hud/lap's statics, and the original's bytes past g_feGlyphUv went into them.
+  got a 0x70 gap that covered hud/buttonprompt's statics, and the original's bytes past g_feGlyphUv went into them.
 - **Fix (tools/mvplink.py):** both generated initialisers (mvp_xcusrc.obj, mvp_srcdata.obj) are now also bounded
   by sizeof, from build/map/sizeof_cache.json (`known_sizes()`). The XCU initialiser went from 173 dwords to 77;
   27 globals were cut back to their size. In r3 (build/mvp_81, 150 s, no fault) the crash screens show the green
@@ -2391,7 +2391,7 @@ two italic top lines, the copyright line, the logo, the banner, the blue arc and
 
 ## Round 94 (mvploop94, 2026-10-11): bug 8 (LOAD PROFILE stats box) fixed
 
-- `CB3MessageBoxComponent::Func_D2020` (0xD2020, 0x988 bytes) is written from the disassembly (src/frontend/widgets/messagebox.cpp, NONMATCHING, `#ifdef B3_MVP`). It builds the message line (text ids 0x22C4 / 0x220 / 0x22C8) for empty, unreadable and no-space slots, and otherwise the stats table: five label/value styled cells (`DrawFeCellFitB` 0x1C3750 / `FeDrawCellText` 0x1C4750 records at +0x16C, cells at +0x1F0 / +0x380), the table descriptor at +0xF8, the profile's name, save date (`CDateTime::FromSeconds` + `ToLocalTime`, month/day/year), playing time, events (`g_44D15C + g_44D160`) and gold medals (`g_44D1BC`) from `ApplyProfile`, and the panel (the game expands `CB3TableComponent::Func_ED090` inline).
+- `CB3MessageBoxComponent::Func_D2020` (0xD2020, 0x988 bytes) is written from the disassembly (src/frontend/widgets/profilemessagebox.cpp, NONMATCHING, `#ifdef B3_MVP`). It builds the message line (text ids 0x22C4 / 0x220 / 0x22C8) for empty, unreadable and no-space slots, and otherwise the stats table: five label/value styled cells (`DrawFeCellFitB` 0x1C3750 / `FeDrawCellText` 0x1C4750 records at +0x16C, cells at +0x1F0 / +0x380), the table descriptor at +0xF8, the profile's name, save date (`CDateTime::FromSeconds` + `ToLocalTime`, month/day/year), playing time, events (`g_44D15C + g_44D160`) and gold medals (`g_44D1BC`) from `ApplyProfile`, and the panel (the game expands `CB3TableComponent::Func_ED090` inline).
 - On screen ours (build/xemurun/runs/20261011_111955_b3_mvp_22/72.jpg) equals the original (runs/20261011_100727_b3_mvp/48.jpg): NAME BURNOUT, DATE OF SAVE 10/9/2026, PLAYING TIME 0 HOURS 5 MINS, EVENTS UNLOCKED 5, GOLD MEDALS 1, one panel outline.
 - Why it is not harness source: as harness source its convention comes out as this/pos on the stack (game: ECX/EAX), which cost `Func_D1660`, `FormatThreeNumbers` and `FormatTwoNumbers` their matches (the formatters through R7a: a CVec2 in D2020 re-homes WStrFormat's EBX argument; plain `float x, y` structs fix that part). Tried: plain structs for the 8-byte pairs, the game's goto structure, early uses of `this`, no 16-byte local, ALIGN_NEED stand-ins. A body with the stats part cut gets this=EDI and pos on the stack: the full body's register allocation drops one of the two parameters. The driver keeps its stand-in; CB3MessageBoxComponent stays 5/13.
 - New in the stats path: the widget `CB3TableComponent` (g_widgetMgr+0x49D0) is live, so its vtable slots run: `Slot0` (the shared nop) and `Release` (= `Func_ED140`) were traps (race smoke FAIL on mvp_97: 2 new traps); now defined under `B3_MVP` in recordlist.cpp (the harness drivers keep their own stand-ins).

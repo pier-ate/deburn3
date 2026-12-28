@@ -11,7 +11,7 @@
 #include "frontend/carousel.h"
 #include "core/textbank.h"
 #include "cg1/wstring.h"
-#include "frontend/felobby.h"
+#include "frontend/carpictures.h"
 #include "frontend/helpbar.h"
 #include "camera/cartables.h"
 #include "frontend/carview.h"

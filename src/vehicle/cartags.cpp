@@ -83,7 +83,7 @@ struct CHudCar
     void DrawTag(int idx, void *tags, int money, float scale, bool flag);
 };
 #define g_numFlowCars IN_OBJECT(g_world, 0x12359c, int *)  // 0x00731F9C
-#define g_hudCars IN_OBJECT(g_world, 0x123490, CHudCar *(*)[])  // 0x00731E90
+#define g_flowCarTags IN_OBJECT(g_world, 0x123490, CHudCar *(*)[])  // 0x00731E90
 
 // Set2DZTest(false) as it is expanded in this module (state2d.cpp:0x1C8690).
 static __forceinline void Set2DZTestOff()
@@ -218,7 +218,7 @@ void __stdcall DrawHudCarTags(void *arg)
     if ((void *)g_session != (void *)&g_tracker) {
         int n = g_numFlowCars;
         for (int i = 0; i < n; i++) {
-            CHudCar *car = g_hudCars[i];
+            CHudCar *car = g_flowCarTags[i];
             int id = CrashedCarValue(&g_breakerState, (int)car);
             if (!begun) {
                 begun = true;
@@ -268,7 +268,7 @@ void __stdcall DrawTagSprite(CVec4 *pos, void *tags, unsigned short *text, int a
 // What the `tags` pointers of this file are: the race results (world+0x126B50) and behind them a text for each car.
 struct CTagTexts : CRaceResults
 {
-    unsigned short text[1][64];         // +0x24 one for each of g_hudCars (more than one)
+    unsigned short text[1][64];         // +0x24 one for each of g_flowCarTags (more than one)
 };
 typedef char CheckSize_CTagTexts[offsetof(CTagTexts, text) == 0x24 ? 1 : -1];
 
@@ -346,7 +346,7 @@ static SVec4Init kTagDimData(0.5f, 0.5f, 0.5f, 1.0f);                  // 0x4168
 #define TAG_STATE(r)    TAG_PROGRESS(r)->state
 #define TAG_FINISHED(r) TAG_PROGRESS(r)->finished
 #define TAG_COMBO(r)    (&((CRacer *)(r))->progress.combo)
-#define TAG_BUMP(r)     TAG_PROGRESS(r)->carHealth
+#define TAG_HEALTH(r)     TAG_PROGRESS(r)->carHealth
 #define TAG_FLAG(r)     TAG_PROGRESS(r)->kind
 
 // g_graphicsManager + 0x580 (0x4D66F0): the camera's world -> clip matrix.
@@ -432,7 +432,7 @@ void __stdcall DrawTagSprite(CVec4 *pos, void *tags, unsigned short *text, int a
     float w = (float)view->m_width;
     float h = (float)view->m_height;
     float halfW = 0.0f, halfBar = 0.0f;     // half the marker's width, half the bar's height
-    bool chevron = false;       // draw the bump bar
+    bool healthBar = false;       // draw the bump bar
     bool name = false;          // draw the racer's name line
     float inv = invWindow.y / w;                      // later 1 / z, then the bump bar's unit
     float aspect = inv * window.x * h;                // the bar-height scale
@@ -526,7 +526,7 @@ void __stdcall DrawTagSprite(CVec4 *pos, void *tags, unsigned short *text, int a
                 alpha = 0.0f;
         } else
             alpha = 0.0f;
-        chevron = false;
+        healthBar = false;
         name = false;
         col2.w = alpha;
     } else {
@@ -579,9 +579,9 @@ void __stdcall DrawTagSprite(CVec4 *pos, void *tags, unsigned short *text, int a
             }
             break;
         case 3:
-            chevron = !box;
+            healthBar = !box;
             box = true;
-            if (0.1f >= TAG_BUMP((void *)b))
+            if (0.1f >= TAG_HEALTH((void *)b))
                 col1 = kTagRed;
             else
                 col1 = kTagBlue;
@@ -661,7 +661,7 @@ void __stdcall DrawTagSprite(CVec4 *pos, void *tags, unsigned short *text, int a
         TagDrawSprite(spr, out);
     }
 
-    if (chevron) {
+    if (healthBar) {
         // The bump bar: a black frame, filled to the racer's bump amount.
         static float s_scale = TagBarLeft();       // 0x754BB0 (guard bit 1 of 0x754BB4)
         static CTagColour s_black(0.0f, 0.0f, 0.0f, 1.0f);    // 0x754BA0 (guard bit 2)
@@ -670,7 +670,7 @@ void __stdcall DrawTagSprite(CVec4 *pos, void *tags, unsigned short *text, int a
             inv = 0.5f;
         float base = inv * 16.0f + sy;
         CVec4 barCol;
-        if (0.1f >= TAG_BUMP((void *)b))
+        if (0.1f >= TAG_HEALTH((void *)b))
             barCol = kTagRed;
         else
             barCol = g_hudManager.textColour * kTagDim;
@@ -684,7 +684,7 @@ void __stdcall DrawTagSprite(CVec4 *pos, void *tags, unsigned short *text, int a
         Draw2DFlatRects(&s_black, &org, rr, 1);
         rr[0].x = x0 + inv;
         rr[0].y = base;
-        float fill = TAG_BUMP((void *)b) * 32.0f;
+        float fill = TAG_HEALTH((void *)b) * 32.0f;
         rr[1].x = fill * inv + rr[0].x;
         rr[1].y = inv * 4.0f + base;
         CVec2 org2(0.0f, 0.0f);

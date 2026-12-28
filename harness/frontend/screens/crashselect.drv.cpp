@@ -15,11 +15,11 @@
 #define SS_REFRESH
 #define SS_D4700
 #include "screen_standins.h"
-#include "frontend/felobby.h"
+#include "frontend/carpictures.h"
 #include "cg1/unicode.h"
 #include "frontend/feheap.h"
 #include "frontend/fecommon.h"
-#include "net/fesprites.h"
+#include "frontend/barsprites.h"
 #include "frontend/scrollbar.h"
 #include "frontend/fesprite.h"
 

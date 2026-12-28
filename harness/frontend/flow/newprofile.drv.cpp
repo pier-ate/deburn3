@@ -82,4 +82,4 @@ extern "C" __declspec(dllexport) void HarnessEntry(int msg, int b, int c)
     CState *s = &g_state398;
     s->OnMessage(msg, 0, b, c);
 }
-#include "noticechoice.state.cpp"
+#include "training.state.cpp"

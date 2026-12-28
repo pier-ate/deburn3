@@ -169,7 +169,7 @@ namespace v1108 {
 }
 K(k_AbsOf) { PV(out, v1108::AbsOf(V(in))); }
 namespace rum {
-@FUNC src/vehicle/playercarrumble.cpp ^static __forceinline CVec4 AbsOfQ@
+@FUNC src/vehicle/playercarphysics.cpp ^static __forceinline CVec4 AbsOfQ@
 }
 K(k_AbsOfQ) { PV(out, rum::AbsOfQ(V(in))); }
 namespace v12 {

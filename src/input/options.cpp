@@ -39,7 +39,7 @@ void CGameOptions::Reset()
     djOn = true;
     customSoundtrack = true;
     takedownCamera = true;
-    m_3c = 0;
+    autoImpactTime = 0;
     chaseView1 = true;
     chaseView2 = true;
     autosave = 0;

@@ -6,7 +6,7 @@
 #define HUD_REAL_WIDGET_BASE
 #define HUD_REAL_RENDER2D006            // Draw2DTexturedStrip, Set2DMode, Flush2D, Alloc: crashcombo.r2d6.cpp
 #include "hud_standins.h"
-#include "net/fesprites.h"
+#include "frontend/barsprites.h"
 
 static void (*volatile g_clobber)();
 static volatile int g_sink;

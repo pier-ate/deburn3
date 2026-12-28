@@ -87,7 +87,7 @@
    "n_funcs": 1
   },
   {
-   "tu": "src/world/modellight.cpp",
+   "tu": "src/world/markerboard.cpp",
    "level": 4,
    "code_bytes": 833,
    "n_funcs": 1
@@ -365,7 +365,7 @@
    "n_funcs": 13
   },
   {
-   "tu": "src/frontend/widgets/promptbox.cpp",
+   "tu": "src/frontend/widgets/messagebox.cpp",
    "level": 9,
    "code_bytes": 5334,
    "n_funcs": 9
@@ -383,7 +383,7 @@
    "n_funcs": 2
   },
   {
-   "tu": "src/frontend/online/password.cpp",
+   "tu": "src/frontend/online/creatinggame.cpp",
    "level": 11,
    "code_bytes": 976,
    "n_funcs": 3
@@ -479,13 +479,13 @@
    "n_funcs": 1
   },
   {
-   "tu": "src/frontend/screens/noticechoice.cpp",
+   "tu": "src/frontend/screens/training.cpp",
    "level": 12,
    "code_bytes": 327,
    "n_funcs": 1
   },
   {
-   "tu": "src/frontend/flow/legal.cpp",
+   "tu": "src/frontend/flow/logovideos.cpp",
    "level": 13,
    "code_bytes": 520,
    "n_funcs": 1
@@ -575,7 +575,7 @@
    "n_funcs": 27
   },
   {
-   "tu": "src/frontend/online/xblserver.cpp",
+   "tu": "src/frontend/online/connecting.cpp",
    "level": 13,
    "code_bytes": 2198,
    "n_funcs": 6
@@ -635,13 +635,13 @@
    "n_funcs": 5
   },
   {
-   "tu": "src/frontend/screens/displayoptions.cpp",
+   "tu": "src/frontend/screens/gameplaysettings.cpp",
    "level": 13,
    "code_bytes": 823,
    "n_funcs": 2
   },
   {
-   "tu": "src/frontend/screens/notice.cpp",
+   "tu": "src/frontend/screens/playvideo.cpp",
    "level": 13,
    "code_bytes": 1072,
    "n_funcs": 1
@@ -713,7 +713,7 @@
    "n_funcs": 5
   },
   {
-   "tu": "src/frontend/widgets/messagebox.cpp",
+   "tu": "src/frontend/widgets/profilemessagebox.cpp",
    "level": 13,
    "code_bytes": 9087,
    "n_funcs": 13
@@ -983,7 +983,7 @@
    "n_funcs": 13
   },
   {
-   "tu": "src/frontend/online/eatos.cpp",
+   "tu": "src/frontend/online/accountdetails.cpp",
    "level": 18,
    "code_bytes": 13009,
    "n_funcs": 20
@@ -1073,7 +1073,7 @@
    "n_funcs": 25
   },
   {
-   "tu": "src/frontend/screens/headdu.cpp",
+   "tu": "src/frontend/screens/languageselect.cpp",
    "level": 21,
    "code_bytes": 1138,
    "n_funcs": 5
@@ -1263,7 +1263,7 @@
    "n_funcs": 4
   },
   {
-   "tu": "src/vehicle/modellights.cpp",
+   "tu": "src/vehicle/eventmarkers.cpp",
    "level": 11,
    "code_bytes": 744,
    "n_funcs": 1
@@ -1323,7 +1323,7 @@
    "n_funcs": 21
   },
   {
-   "tu": "src/vehicle/surfaces.cpp",
+   "tu": "src/vehicle/entitytable.cpp",
    "level": 31,
    "code_bytes": 26096,
    "n_funcs": 36
@@ -1335,7 +1335,7 @@
    "n_funcs": 21
   },
   {
-   "tu": "src/vehicle/playercarrumble.cpp",
+   "tu": "src/vehicle/playercarphysics.cpp",
    "level": 33,
    "code_bytes": 37983,
    "n_funcs": 55
@@ -1441,7 +1441,7 @@
    "n_funcs": 11
   },
   {
-   "tu": "src/app/worldtime.cpp",
+   "tu": "src/app/oneplayerstage.cpp",
    "level": 17,
    "code_bytes": 3808,
    "n_funcs": 17
@@ -1471,7 +1471,7 @@
    "n_funcs": 13
   },
   {
-   "tu": "src/app/boottask.cpp",
+   "tu": "src/app/carviewer.cpp",
    "level": 24,
    "code_bytes": 9438,
    "n_funcs": 39

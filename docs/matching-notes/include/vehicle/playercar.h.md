@@ -14,12 +14,12 @@ vptr load for a following virtual call can be scheduled above them, as the game 
 0x11BE50 is CCarSlot9Base::Func_11BE50 (below, esc680): the car base's own slot 0.
 
 0x11F890 (this=EDI, two stack arguments, ret 8; holds an aligned frame): defined as
-CVehicle::Func_11F890 (src/vehicle/playercarrumble.cpp); forwarder, no final-link alias (esc54).
+CVehicle::Func_11F890 (src/vehicle/playercarphysics.cpp); forwarder, no final-link alias (esc54).
 
 Callees outside this TU (stand-ins in the harness).
 0x11A8F0 is CCarSlot9Base::Func_11A8F0 (below, esc681): the car base's own slot 6.
 0x11ECF0 is CCarSlot9Base::Slot9 (below, esc680).
-0x120470 (v=EAX, this=ECX): CVehicle::SetVelocityRatios (vehiclesim.h, src/vehicle/playercarrumble.cpp)
+0x120470 (v=EAX, this=ECX): CVehicle::SetVelocityRatios (vehiclesim.h, src/vehicle/playercarphysics.cpp)
 on the same car object.
 
 esc680: 0x11ECF0 (the drive-force step) is the car family base's own slot 9 (esc56's dead base-class virtual).

@@ -1,5 +1,5 @@
 // Harness driver for src/world/gamedatareset.cpp.
-#include "world/worldenv.h"
+#include "world/eventdata.h"
 
 struct CWorldStub
 {

@@ -109,7 +109,7 @@ struct CCarView
     // 0x00125AC0 (this=EDI).
     void ReleasePayload();
     // 0x00112170 (this=ECX, hit=AL, damage and player on the stack, ret 8): clears the towing flag on this car and its towed car, re-runs ReleasePayload.
-    void ClearTowing(bool hit, CCarDamageView *damage, char *player);
+    void ReleasePayloads(bool hit, CCarDamageView *damage, char *player);
     };
 // 0x00125D70 (stdcall, car, flag, limit): is the car or (with flag) a wheel tilted past `limit`?
 bool __stdcall IsTouchingLevelSurface(CCarView *car, bool flag, float limit);
@@ -135,7 +135,7 @@ struct CBodyView
 CMatrix MakeMatrix(const CVec4 &fwd, const CVec4 &pos, const CVec4 &up);
 // 0x00121C00 MakeBasis (a=EAX, b=ECX, return slot=EBX): call it as MakeBasisCall (core/basis.h).
 #include "core/basis.h"
-// 0x0011A720 (fwd=EAX, up=ECX; out matrix on the stack; playercarrumble.cpp).
+// 0x0011A720 (fwd=EAX, up=ECX; out matrix on the stack; playercarphysics.cpp).
 CMatrix LookAt(const CVec4 &fwd, const CVec4 &up);
 // 0x00125A50 is DetachPart (gamemodes/carparts.h).
 
@@ -143,9 +143,9 @@ CMatrix LookAt(const CVec4 &fwd, const CVec4 &up);
 void __fastcall ClearContactState(int unused, CPlayerCar *car);
 // 0x001213C0 (car=EDX).
 void ResetForces(CCarView *car);
-// 0x00111340 (surfaces.cpp; same shape, returns the car).
+// 0x00111340 (entitytable.cpp; same shape, returns the car).
 CCarView *__stdcall AddBodyPart(CCarMgr *mgr, CCarView *car, int a, int b);
-// 0x00115130 (surfaces.cpp; the manager, then three stack arguments, ret 0x10).
+// 0x00115130 (entitytable.cpp; the manager, then three stack arguments, ret 0x10).
 void __stdcall DoCrashBreakerBlast(CCarMgr *mgr, CCarView *car, bool wide, bool narrow);
 
 // 0x00120EC0 (dst=EAX, src=ECX).

@@ -8,7 +8,7 @@ extern const float g_k3A7F34 = 10.0f;
 #include "frontend/widgets/w3b_feheap.h"
 #define FE_REAL_FREEROOT
 #include "widget_standins.h"
-#include "frontend/felobby.h"
+#include "frontend/carpictures.h"
 #include "render/graphicsmgr.h"
 
 // m22w: aligned apart from g_carCursorArrowPivot: Open's loop compares with the end of this array (0x570098), which must

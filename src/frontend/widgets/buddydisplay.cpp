@@ -50,7 +50,7 @@ const float krStateTextSize    = 24.0f;
 #include "cg1/unicode.h"
 #include "frontend/fedraw.h"            // DrawFeIcon
 #include "cg1/fenode.h"                 // FeDrawIconTextAt
-#include "net/fesprites.h"              // DrawFePanelEx
+#include "frontend/barsprites.h"        // DrawFePanelEx
 #include "frontend/fecommon.h"          // g_feFade.m_white
 #include "frontend/scrollbar.h"         // g_iconRects
 #include "game/eventrequest.h"          // g_carSlots
@@ -152,7 +152,7 @@ static inline int WStrCmpInline(const UTF16 *a, const UTF16 *b)
 // FUNCTION: 0x000bab00 ?Prepare@CB3BuddyDisplayComponent@@QAE_NH@Z
 // Opens the list. `arg` is memory from the caller for the texts: per row 100 characters for the state and 16 for the name.
 // Makes the panel and a table of a title row and nine rows with four columns (picture, loudspeaker, name, state; cells are
-// drawn by 0x1C3750 and 0x1C4750, pictures by 0x1C4A00) and fills in the first page. m_nameA holds the states, m_nameB the
+// drawn by 0x1C3750 and 0x1C4750, pictures by 0x1C4A00) and fills in the first page. m_stateText holds the states, m_nameText the
 // names. The members of a row must be reached by their full path, without pointers or references.
 bool CB3BuddyDisplayComponent::Prepare(int arg)
 {
@@ -161,9 +161,9 @@ bool CB3BuddyDisplayComponent::Prepare(int arg)
     {
         char *buf = (char *)arg;
         for (int i = 0; i < 9; i++) {
-            m_nameA[i] = (unsigned short *)buf;
+            m_stateText[i] = (unsigned short *)buf;
             buf += 0xC8;
-            m_nameB[i] = (unsigned short *)buf;
+            m_nameText[i] = (unsigned short *)buf;
             buf += 0x20;
         }
         m_textEnd = (unsigned short *)buf;
@@ -288,29 +288,29 @@ bool CB3BuddyDisplayComponent::Prepare(int arg)
         m_icons2[i].uv0 = g_iconRects[4].uv0;
         m_icons2[i].uv1 = g_iconRects[4].uv1;
         m_icons2[i].pivot = CVec2(0.0f, 0.5f);
-        m_names[i].colour = g_feFade.colour;
-        m_names[i].height = krNameTextSize;
-        m_names[i].font = g_graphicsManager.m_fontSmall;
-        m_names[i].text = m_nameA[i];
-        m_names[i].pivot = CVec2(0.0f, 0.5f);
-        m_names[i].style = 0;
         m_states[i].colour = g_feFade.colour;
-        unsigned short *state = m_nameB[i];
-        m_states[i].height = krStateTextSize;
+        m_states[i].height = krNameTextSize;
         m_states[i].font = g_graphicsManager.m_fontSmall;
-        m_states[i].style = 0;
+        m_states[i].text = m_stateText[i];
         m_states[i].pivot = CVec2(0.0f, 0.5f);
-        m_states[i].text = state;
+        m_states[i].style = 0;
+        m_names[i].colour = g_feFade.colour;
+        unsigned short *state = m_nameText[i];
+        m_names[i].height = krStateTextSize;
+        m_names[i].font = g_graphicsManager.m_fontSmall;
+        m_names[i].style = 0;
+        m_names[i].pivot = CVec2(0.0f, 0.5f);
+        m_names[i].text = state;
         *state = 0;
         for (int j = 0; j < 4; j++) {
             if (j == 3) {
                 m_rows[i].cell[j].draw = (void *)DrawFeCellFitB;
                 m_rows[i].cell[j].measure = (void *)FeDrawCellText;
-                m_rows[i].cell[j].data = &m_names[i];
+                m_rows[i].cell[j].data = &m_states[i];
             } else if (j == 2) {
                 m_rows[i].cell[j].draw = (void *)DrawFeCellFitB;
                 m_rows[i].cell[j].measure = (void *)FeDrawCellText;
-                m_rows[i].cell[j].data = &m_states[i];
+                m_rows[i].cell[j].data = &m_names[i];
             } else if (j == 0) {
                 m_rows[i].cell[j].draw = 0;
                 m_rows[i].cell[j].measure = (void *)FeDrawIconTextAt;
@@ -322,7 +322,7 @@ bool CB3BuddyDisplayComponent::Prepare(int arg)
             }
         }
     }
-    m_online = -1;
+    m_numOffline = -1;
     if (g_buddyClient.m_connected)
         RefreshPage(false);
     else
@@ -513,11 +513,11 @@ void CB3BuddyDisplayComponent::RefreshPage(bool keepCursor)
 {
     int newPos = m_list.pos;
     UTF16 saved[16];
-    WStrNCpyInline(saved, m_nameB[newPos], 16);
+    WStrNCpyInline(saved, m_nameText[newPos], 16);
     for (int i = 0; i < 9; i++) {
-        *m_nameB[i] = 0;
-        *m_nameA[i] = 0;
-        m_names[i].text = m_nameA[i];
+        *m_nameText[i] = 0;
+        *m_stateText[i] = 0;
+        m_states[i].text = m_stateText[i];
         m_rows[i].cell[0].draw = 0;
         m_rows[i].cell[1].draw = 0;
     }
@@ -536,17 +536,17 @@ void CB3BuddyDisplayComponent::RefreshPage(bool keepCursor)
             online++;
     }
 
-    if (m_online >= 0) {
-        if (online < m_online && !g_sfx.m_busy) {
+    if (m_numOffline >= 0) {
+        if (online < m_numOffline && !g_sfx.m_busy) {
             SfxPlayInline(g_sfx.m_frontEndBank, 0x565A446C20BEF600ui64, 0.3f, 1.0f, false, 0.0f);
             g_sfx.m_busy = 0x3C;
         }
-        if (online > m_online && !g_sfx.m_busy) {
+        if (online > m_numOffline && !g_sfx.m_busy) {
             SfxPlayInline(g_sfx.m_frontEndBank, 0x565A446C12F79E00ui64, 0.5f, 1.0f, false, 0.0f);
             g_sfx.m_busy = 0x3C;
         }
     }
-    m_online = online;
+    m_numOffline = online;
 
     char text[0x64];
     i = m_scroll;
@@ -563,38 +563,38 @@ void CB3BuddyDisplayComponent::RefreshPage(bool keepCursor)
             BuddyGetFlag(&g_buddyClient, name, &pending);
             m_rows[i - m_scroll].cell[1].draw = 0;
             if (pending) {
-                m_names[i - m_scroll].text = g_textBank->strings[0x64 / 4];
+                m_states[i - m_scroll].text = g_textBank->strings[0x64 / 4];
             } else if (state != 0) {
                 if (state > 0 && state <= 5) {
                 if (known) {
-                    Utf8ToUnicode(text, m_nameA[i - m_scroll], 0x64);
-                    m_names[i - m_scroll].text = m_nameA[i - m_scroll];
+                    Utf8ToUnicode(text, m_stateText[i - m_scroll], 0x64);
+                    m_states[i - m_scroll].text = m_stateText[i - m_scroll];
                 } else {
-                    m_names[i - m_scroll].text = g_textBank->strings[0x58 / 4];
+                    m_states[i - m_scroll].text = g_textBank->strings[0x58 / 4];
                 }
                 }
             } else {
-                m_names[i - m_scroll].text = g_textBank->strings[0x54 / 4];
+                m_states[i - m_scroll].text = g_textBank->strings[0x54 / 4];
             }
-            Utf8ToUnicode(name, m_nameB[i - m_scroll], 0x10);
+            Utf8ToUnicode(name, m_nameText[i - m_scroll], 0x10);
             bool selected = i - m_scroll == m_list.pos;
             if (pending) {
-                m_states[i - m_scroll].colour = g_feFade.m_highlight;
                 m_names[i - m_scroll].colour = g_feFade.m_highlight;
+                m_states[i - m_scroll].colour = g_feFade.m_highlight;
                 if (selected) {
-                    m_states[i - m_scroll].colour *= krSelectedBrightness;
                     m_names[i - m_scroll].colour *= krSelectedBrightness;
+                    m_states[i - m_scroll].colour *= krSelectedBrightness;
                 }
             } else if (selected) {
-                m_names[i - m_scroll].colour = g_feFade.m_selected;
                 m_states[i - m_scroll].colour = g_feFade.m_selected;
+                m_names[i - m_scroll].colour = g_feFade.m_selected;
             } else {
-                m_names[i - m_scroll].colour = g_feFade.colour;
                 m_states[i - m_scroll].colour = g_feFade.colour;
+                m_names[i - m_scroll].colour = g_feFade.colour;
             }
             if (!keepCursor) {
                 int row = i - m_scroll;
-                if (WStrCmpInline(m_nameB[row], saved) == 0)
+                if (WStrCmpInline(m_nameText[row], saved) == 0)
                     newPos = row;
             }
             i++;

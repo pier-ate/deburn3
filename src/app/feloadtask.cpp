@@ -33,7 +33,7 @@
 #include "app/racetask.h"
 #include "app/feloadtask.h"
 #include "frontend/screenmgr.h"
-#include "frontend/felobby.h"
+#include "frontend/carpictures.h"
 #include "frontend/widgetmgr.h"         // g_widgetMgr.m_carView.m_slotB
 #include "audio/musicplayer.h"
 #include "game/raceobj.h"
@@ -350,7 +350,7 @@ bool CB3FrontEnd::Start()
 void CB3FrontEnd::Update()
 {
     SFeLoaderData *d = (SFeLoaderData *)this;
-    if (g_game.worldRunning && g_app.paused) {
+    if (g_game.worldRunning && g_app.running) {
         if (d->m_state == MOVIESTATE_DONE) {
             d->m_movie.Update();
             if (d->m_stream && d->m_stream->m_state != 0xB)

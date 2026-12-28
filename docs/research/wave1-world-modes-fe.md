@@ -26,7 +26,7 @@ listed under `F_world_modes_fe` in `build/wave1.json`. Every harness run used
 
 New headers (all new files):
 - `include/gamemodes/racer.h`, `include/gamemodes/moderules.h`;
-- `include/world/distancetable.h`, `worldenv.h`, `texanim.h`, `roadnet.h`, `trafficlight.h`;
+- `include/world/distancetable.h`, `eventdata.h`, `texanim.h`, `roadnet.h`, `trafficlight.h`;
 - `include/frontend/feheap.h`, `randomunlock.h`, `vlist.h`, `tip.h`, `voptionsselect.h`.
 
 Drivers are in `harness/{gamemodes,world,frontend/screens,frontend/widgets}/`. Shared stand-ins are in

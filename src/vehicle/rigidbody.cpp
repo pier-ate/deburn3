@@ -329,7 +329,7 @@ void CB3CollidingBody::UpdateBodyPart(float dt)
         return;
     float speed = m_speed;
     float drag = speed * speed * -1.0f;
-    m_impulse += m_direction * drag;
+    m_force += m_direction * drag;
     if (m_partKind != 0) {
         m_angMomentum *= 0.98f;
     } else if (m_touching) {
@@ -381,7 +381,7 @@ struct CBoxCar
     char          padC0[0xE0 - 0xC0];
     CVec4         m_angMomentum;                 // +0xE0 angular momentum
     char          padF0[0x100 - 0xF0];
-    CVec4         m_angImpulse;                // +0x100
+    CVec4         m_torque;                // +0x100
     char          pad110[0x1D0 - 0x110];
     CVec4         m_boxMax;                // +0x1D0
     CVec4         m_boxMin;                // +0x1E0
@@ -439,7 +439,7 @@ void CCarView::StartLoosePart()
     }
     ((CVehicle *) part)->SetVelocity(vel);
     if (part->m_partKind == 0) {
-        part->m_angImpulse = part->m_matrix->row[0] * (part->m_speed / part->m_invInertiaX);
+        part->m_torque = part->m_matrix->row[0] * (part->m_speed / part->m_invInertiaX);
     } else {
         part->m_angMomentum = part->m_ownerCar->m_angMomentum;
         float massRatio = part->m_mass / part->m_ownerCar->m_mass;
@@ -1188,10 +1188,10 @@ struct CRigidBody
     CVec4    m_up;              // +0xC0
     CVec4    m_w;               // +0xD0 angular velocity
     CVec4    m_L;               // +0xE0 angular momentum
-    CVec4    m_impulse;         // +0xF0
-    CVec4    m_angImpulse;      // +0x100
-    CVec4    m_force;           // +0x110
-    CVec4    m_torque;          // +0x120
+    CVec4    m_force;         // +0xF0
+    CVec4    m_torque;      // +0x100
+    CVec4    m_impulse;           // +0x110
+    CVec4    m_angImpulse;          // +0x120
     CVec4    m_shift;           // +0x130
     char     pad140[0x194 - 0x140];
     float    m_hitStrength;             // +0x194
@@ -1227,7 +1227,7 @@ __forceinline void CVehicle::IntegrateStep(float dt)
     s.z = kUnity;
     g *= s;
     if (!b->m_crashed && b->m_driverKind != 6) {
-        b->m_impulse.v = _mm_add_ps(b->m_impulse.v, g.v);
+        b->m_force.v = _mm_add_ps(b->m_force.v, g.v);
     } else {
         CMatrix *mat = b->m_matrix;
         __m128 pos = mat->row[3].v;
@@ -1246,39 +1246,39 @@ __forceinline void CVehicle::IntegrateStep(float dt)
         vel0[2] = 0.0f;
         vel0[3] = 0.0f;
         b->m_up = b->m_matrix->row[2];
-        b->m_impulse.v = _mm_setzero_ps();
-        b->m_angImpulse.v = _mm_setzero_ps();
         b->m_force.v = _mm_setzero_ps();
         b->m_torque.v = _mm_setzero_ps();
+        b->m_impulse.v = _mm_setzero_ps();
+        b->m_angImpulse.v = _mm_setzero_ps();
         b->m_shift.v = _mm_setzero_ps();
         b->m_hitStrength = 0.0f;
         b->m_contactKind = 0;
         b->m_touching = 0;
         b->m_pushedBack = 0;
     }
-    b->m_force += CVec4(_mm_mul_ps(b->m_impulse.v, dtv.v));
+    b->m_impulse += CVec4(_mm_mul_ps(b->m_force.v, dtv.v));
     CVec4 da;
-    da.v = _mm_mul_ps(b->m_angImpulse.v, dtv.v);
+    da.v = _mm_mul_ps(b->m_torque.v, dtv.v);
     CVec4 zero(_mm_setzero_ps());
-    b->m_impulse = zero;
-    b->m_torque += da;
+    b->m_force = zero;
+    b->m_angImpulse += da;
     float mass = b->m_mass;
     CVec4 sum;
-    sum.v = _mm_add_ps(b->m_vel.v, _mm_div_ps(b->m_force.v, _mm_load1_ps(&mass)));
-    b->m_angImpulse = zero;
+    sum.v = _mm_add_ps(b->m_vel.v, _mm_div_ps(b->m_impulse.v, _mm_load1_ps(&mass)));
+    b->m_torque = zero;
     b->m_vel.x = sum.x;
     b->m_vel.y = sum.y;
     b->m_vel.z = sum.z;
     CVec4 v;
     v.v = b->m_vel.v;
-    b->m_force = zero;
+    b->m_impulse = zero;
     if (v.y > 120.0f) {
         b->m_vel.x = v.x;
         b->m_vel.y = 120.0f;
         b->m_vel.z = v.z;
     }
-    b->m_L += b->m_torque;
-    b->m_torque = zero;
+    b->m_L += b->m_angImpulse;
+    b->m_angImpulse = zero;
     float x = b->m_L.x, y = b->m_L.y, z = b->m_L.z;
     __m128 pz = _mm_mul_ps(b->m_invInertia.row[2].v, _mm_load1_ps(&z));
     __m128 py = _mm_mul_ps(b->m_invInertia.row[1].v, _mm_load1_ps(&y));

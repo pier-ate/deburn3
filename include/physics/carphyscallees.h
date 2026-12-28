@@ -13,13 +13,13 @@ bool CrashPairBytesSet(const unsigned char *x);
 // 0x0010C590: x[+0x0C] && x[+0x14] (dwords). Caller 0x10DD20 (x=EDI).
 bool CrashPairPtrsSet(const int *x);
 
-// ---- src/vehicle/surfaces.cpp ----
+// ---- src/vehicle/entitytable.cpp ----
 // 0x00114F30: this=EAX, two stack pointers (two stack CVec4 outputs in 0x113960), ret 8.
 // 0x00111CD0: x=EAX, one stack dword, ret 4.          0x00110AF0: two stack dwords, ret 8.
 // 0x001121F0 / 0x00112E70: stack only, ret 4 / ret 8.  0x00115130 DoCrashBreakerBlast: four stack dwords, ret 0x10.
-// 0x00113960: (world, CSlotContact *) on the stack, ret 8 (vehicle/surfaces.h).
+// 0x00113960: (world, CSlotContact *) on the stack, ret 8 (vehicle/entitycontacts.h).
 
-// ---- src/vehicle/playercarrumble.cpp (car = SCarBody / CPlayerCar) ----
+// ---- src/vehicle/playercarphysics.cpp (car = SCarBody / CPlayerCar) ----
 // 0x00121560 (trafficwreck.cpp): this=ESI (the block at car+0x1448), EDI = a flag (0 from 0x11BE50), three
 //   stack dwords, ret 0xC. Callers 0x11BED4, 0x11F3D2.
 // 0x0011AEF0: this=ECX, caller-pop.   0x00117870 / 0x00119D60: this=ECX, one stack dword, ret 4.

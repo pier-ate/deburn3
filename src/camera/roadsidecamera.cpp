@@ -128,7 +128,7 @@ bool CB3BehaviourTrackSide::Prepare(CCamOut *out)
     CAimRacer *racer = (CAimRacer *)g_raceState.racers[m_racer];
     m_node = racer->m_roadNode;
     m_road = racer->m_road;
-    m_fraction = ((CRoadSegView *)m_road)->Score(m_node, (CWorldPos *)&racer->m_pos);
+    m_fraction = ((CRoadSegView *)m_road)->GetFwdFrac(m_node, (CWorldPos *)&racer->m_pos);
     switch (m_mode) {
     case 1: {
         float ahead = ClampF(racer->m_speed, kShotMinDist, kShotMaxDist);
@@ -173,7 +173,7 @@ bool CB3BehaviourTrackSide::Prepare(CCamOut *out)
     case 0: {
         m_node = racer->m_roadNode;
         m_road = racer->m_road;
-        m_fraction = ((CRoadSegView *)m_road)->Score(m_node, (CWorldPos *)&racer->m_pos);
+        m_fraction = ((CRoadSegView *)m_road)->GetFwdFrac(m_node, (CWorldPos *)&racer->m_pos);
         unsigned short nA = m_node, nB = m_node;    // both before the first search, as in the game
         unsigned char sidA = m_road->m_id;
         RoadFind(m_road, nA, 0, &sidA, &nA, true);

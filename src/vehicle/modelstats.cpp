@@ -21,7 +21,7 @@
 #include "core/consts/movetime.h"
 #include "core/consts/fardistance.h"
 #include "core/defs.h"
-#include "vehicle/vehiclemodelset.h"
+#include "world/eventmarkers.h"
 #include "core/inobject.h"
 #include <new>
 #include "core/conv.h"
@@ -50,7 +50,7 @@
 #include "core/matrix.h"
 #include "gamemodes/offlinemodes.h"
 #include "game/raceobj.h"
-#include "world/worldenv.h"
+#include "world/eventdata.h"
 #include <stddef.h>
 #include <string.h>
 #include "game/locks.h"
@@ -67,12 +67,12 @@
 #include "render/graphicsmgr.h"
 #include "assets/idlist.h"
 
-// FUNCTION: 0x0018c260 ?GetAltValue@CVehicleModelSet@@
-// Defined in the header; UpdateLights (modellights.cpp) expands it.
-HEADER_INLINE(int CVehicleModelSet::GetAltValue() const)
+// FUNCTION: 0x0018c260 ?NumSplitMarkers@CEventMarkers@@
+// Defined in the header; DrawMarkers (eventmarkers.cpp) expands it.
+HEADER_INLINE(int CEventMarkers::NumSplitMarkers() const)
 
 // FUNCTION: 0x0018c280
-void CVehicleModelSet::GetStats(int *a, int *b, int *c) const
+void CEventMarkers::GetStats(int *a, int *b, int *c) const
 {
     *a = (int)m_data->m_stat[2];
     *b = (int)m_data->m_stat[1];

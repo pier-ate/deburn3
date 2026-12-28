@@ -26,7 +26,7 @@
 #include "vehicle/crashprops.h"
 #include "core/rdataconst.h"
 #include "vehicle/entitytable.h"
-#include "vehicle/surfaces.h"
+#include "vehicle/entitycontacts.h"
 #include "net/netsession_min.h"
 #include "gamemodes/offlinemodes.h"
 #include "audio/sound3d.h"
@@ -87,7 +87,7 @@ inline float UnplacedConstants368(float r) { return r * krHitEnergyMax + r * krH
 #include "physics/carphyscallees.h"
 #include "physics/partfx.h"
 
-void __stdcall ClearCrashingBodies(CEntityTable *table, int index);     // 0x00114D10 (surfaces.cpp)
+void __stdcall ClearCrashingBodies(CEntityTable *table, int index);     // 0x00114D10 (entitytable.cpp)
 #define g_carMgr IN_OBJECT(g_world, 0x3c910, CEntityTable *)  // 0x0064B310
 
 // CVec4::NormaliseFast (0xFF030) by value, as in AngleBetween (0xFF160).
@@ -735,7 +735,7 @@ void CSlotCar::StartRaceCarCrashing(void *table, int contactPair, int slot, int 
     CVehicle *c = (CVehicle *)this;
     if (c->m_crashed || slot == -1)
         return;
-    bool replay = g_game.IsCrashMode();
+    bool crashMode = g_game.IsCrashMode();
     CRacer *racer = c->m_racer;
     ((IMvpCrashMode *)g_session->m_mode)->S18(c, (void *)crashInfo);
     ((IMvpCrashCar *)c)->S2(slot, (void *)crashInfo);
@@ -928,7 +928,7 @@ void CSlotCar::StartRaceCarCrashing(void *table, int contactPair, int slot, int 
     }
 tail:
     if (racer->progress.kind == 2) {
-        rec->time = replay ? 15.0f : 7.0f;
+        rec->time = crashMode ? 15.0f : 7.0f;
         rec->f2C = krBombShare;
         rec->f38 = 0.0f;
         rec->i30 = 0;
@@ -936,7 +936,7 @@ tail:
         rec->f24 = 2.0f;
     } else {
         float tm;
-        if (replay)
+        if (crashMode)
             tm = g_game.IsTeamCrashTwoPlayer() ? krBombTime50Hz : krBombTime;
         else
             tm = krShortBombTime;

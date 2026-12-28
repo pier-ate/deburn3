@@ -10,7 +10,7 @@
 #include "frontend/fecommon.h"
 #include "frontend/fesprite.h"
 #include "frontend/screenmgr.h"
-#include "net/fesprites.h"
+#include "frontend/barsprites.h"
 #include "frontend/feheap.h"
 #include "frontend/textpanel.h"
 #include "common/conv.h"

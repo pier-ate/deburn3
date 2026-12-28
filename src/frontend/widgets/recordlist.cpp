@@ -34,7 +34,7 @@ const float krLineWidth      = 1.9f;
 #include "frontend/fetextfit.h"
 #include "cg1/fenode.h"
 #include "cg1/wstring.h"
-#include "net/fesprites.h"
+#include "frontend/barsprites.h"
 #include "audio/sfxplayer.h"
 #include "core/conv.h"
 #include "frontend/loadscreen.h"       // g_frontEndRequest, FindGoalSlot
@@ -729,7 +729,7 @@ void CB3TabbedDisplayComponent::BuildPage(int cur)
         titles[0] = g_textBank->strings[0x284];
         titles[2] = g_textBank->strings[0x286];
         titles[1] = g_textBank->strings[0x997];
-        const SRecordRow *rows = ((const SRecords *)&g_progress)->events[idx].times.rows;
+        const SRecordRow *rows = ((const SRecords *)&g_progress)->events[idx].crashTotals.rows;
         for (int k = 0; k < 5; k++) {
             cellA[k] = rows[k].name;
             carIdx[k] = (unsigned char)rows[k].car;

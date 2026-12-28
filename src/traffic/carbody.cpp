@@ -30,7 +30,7 @@
 #include "race/flowrecord.h"
 #include "fx/fxtypes.h"
 #include "ai/airoad.h"
-#include "world/worldenv.h"
+#include "world/eventdata.h"
 #include "core/matrix.h"                    // TransformPointsInline
 #include "core/basis.h"                     // LookBasisCall / MakeBasisCall
 
@@ -341,8 +341,8 @@ bool PrepareVehiclePhysics(CVehicle *car)
         memset(car->m_scrapeEmitter, 0, sizeof(car->m_scrapeEmitter));
         memset(car->m_hullFaces, 0, sizeof(car->m_hullFaces));
         car->m_hull = CAR_HULL(car);
-        car->m_frontFacesOn = 0;
-        car->m_allFacesOn = 0;
+        car->m_rampFacesOn = 0;
+        car->m_crashRampFacesOn = 0;
         car->m_hullReady = 2;
         car->m_collisionOff = 0;
         car->m_settleFrames = 0;
@@ -433,8 +433,8 @@ bool CVehicle::BindModel(const void *defp, const void *damagep)
     v[2] = 0.0f;
     m_damage->groundDist = 9999.0f;
     memset(m_hullFaces, 0, sizeof(m_hullFaces));
-    m_frontFacesOn = 0;
-    m_allFacesOn = 0;
+    m_rampFacesOn = 0;
+    m_crashRampFacesOn = 0;
     m_damage->pointMask = 0;
     m_damage->payload = 0;
     m_damage->payloadDropped = 0;

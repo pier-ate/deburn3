@@ -83,7 +83,7 @@ public:
 typedef char CheckSize_COnlineScreen3ABDFC[sizeof(CB3OnlineMenuPage) == 0x3C ? 1 : -1];
 
 
-// g_screenMgr+0x4CEC: "creating game", the wait until the server has made the player's game (password.cpp). It asks for no
+// g_screenMgr+0x4CEC: "creating game", the wait until the server has made the player's game (creatinggame.cpp). It asks for no
 // password, in spite of the names.
 enum
 {

@@ -281,9 +281,9 @@ enum
     TEXT_UNIT_KM        = 0x7C7,
     TEXT_UNIT_MILES     = 0x7C8,
     TEXT_LAP            = 0x7D3,        // lap counter label
-    TEXT_BUTTON_PROMPT  = 0x88F,        // hud/lap label next to the button
+    TEXT_BUTTON_PROMPT  = 0x88F,        // hud/buttonprompt label next to the button
     TEXT_DISTANCE       = 0x89A,        // distance widget label (hud/escapedistance)
-    TEXT_BONUS_EVENT    = 0xBE1         // hud/lap, shown in bonus events with 2+ players
+    TEXT_BONUS_EVENT    = 0xBE1         // hud/buttonprompt, shown in bonus events with 2+ players
 };
 
 // CFont (baseline at 0x10, glyph buckets): include/cg1/font.h, shared with render/eatrax.h.

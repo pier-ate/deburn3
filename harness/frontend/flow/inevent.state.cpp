@@ -1,2 +1,2 @@
-// SetState stand-in shared with flow/noticechoice.
-#include "noticechoice.state.cpp"
+// SetState stand-in shared with flow/training.
+#include "training.state.cpp"

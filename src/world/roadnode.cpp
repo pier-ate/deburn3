@@ -196,7 +196,7 @@ bool CRoadNode::Init(const CNodeLinks *links)
         m_ring[link].tail = 0;
         m_cursor[link] = 0;
     }
-    if (!g_trafficNoBlink)
+    if (!g_trafficScripted)
         RefreshTimes(0.0f, false);
     return true;
 }
@@ -206,7 +206,7 @@ bool CRoadNode::Init(const CNodeLinks *links)
 // `cell` must stay local to the onlyDue arm.
 void CRoadNode::RefreshTimes(float t, bool onlyDue)
 {
-    if (m_scripted || !g_trafficFrozen) {
+    if (m_scripted || !g_trafficTimedSections) {
         for (int g = 0; g < m_links->numLinks; g++) {
             for (int slot = 1; slot < 7; slot++) {
                 if (m_flows[g][slot] > 0.0f) {
@@ -511,7 +511,7 @@ void CRoadNode::RunLink(int link, int pos, int point, int side, int racers, int 
         } else {
             CTrafficCar *car = &g_trafficCars[c];
             end = (int)car->pathParam;
-            sc = GetTrafficCar(car->ahead);
+            sc = GetTrafficCar(car->carFollowing);
         }
         int start;
         if (!sc)
@@ -544,7 +544,7 @@ void CRoadNode::RunLink(int link, int pos, int point, int side, int racers, int 
     int total = (int)(n + 0.5f);
     for (int i = 0; i < total; i++) {
         float r;
-        if (!g_trafficFrozen && !g_trafficNoBlink)
+        if (!g_trafficTimedSections && !g_trafficScripted)
             r = (float)(unsigned)g_trafficRandom.Int() * g_breakerRandScale * spacing;
         else
             r = spacing;
@@ -601,7 +601,7 @@ void CRoadNode::RunLink(int link, int pos, int point, int side, int racers, int 
         ((CTrafficCar *)d->m_route)->gapTable = (int)t;
         ((CTrafficCar *)d->m_route)->laneSpeed = *(float *)m_speeds[link];
         CTrafficCar *car = (CTrafficCar *)d->m_route;
-        if (!car->gapTable && !g_trafficFrozen && !g_trafficNoBlink) {
+        if (!car->gapTable && !g_trafficTimedSections && !g_trafficScripted) {
             float signedRand = (g_trafficRandom.Float() - 0.5f) * 2.0f;
             float jitter = signedRand * car->laneSpeed * 0.15f;
             car->laneSpeed += jitter;

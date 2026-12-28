@@ -157,7 +157,7 @@ extern const int kPlayText5b[];         // 0x0039DE18 mode 5: the second text
 extern const unsigned g_milestoneNeed[10];  // 0x0039DE4C
 #define g_movieNumber IN_OBJECT(g_game, 0x2d0a8, int *)  // 0x004D4248 (g_frontEnd+0x240: the notice style of the last Show)
 
-// Restarts the full-screen fader (g_widgetMgr.m_background) in `style`; the same block as notice.cpp's
+// Restarts the full-screen fader (g_widgetMgr.m_background) in `style`; the same block as playvideo.cpp's
 // FeFaderBegin. The two layers must be read from g_widgetMgr.m_background, not through `fader`.
 static __forceinline void FeFaderBegin(CB3BackgroundComponent *w, char style)
 {

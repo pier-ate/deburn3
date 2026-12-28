@@ -2,7 +2,7 @@
 #include "frontend/online/signin.h"
 #include "frontend/online/terms.h"
 #include "frontend/online/onlinefe.h"
-#include "net/fesprites.h"
+#include "frontend/barsprites.h"
 #include "common/conv.h"
 #include "common/pin.h"
 #include "common/xmmparam.h"

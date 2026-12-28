@@ -37,7 +37,7 @@ header edits (`CFileDevice::OpenFile` return type; `screens/modeselect`'s `m_dat
 |---|---|---|---|
 | hud/laptimer `0x51650` `CB3HUDLapTimer::Init` | 56 | 19 | the AllocSprite loop now matches (rule 1); stack-slot packing left |
 | hud/escapedistance `0x50200` `CB3HUDEscapeDistance::Init` | 51 | 20 | same fix; text-argument scheduling left |
-| hud/lap `0x51230` `CB3HUDLap::Update` | 165 | 165 | no change |
+| hud/buttonprompt `0x51230` `CB3HUDLap::Update` | 165 | 165 | no change |
 | hud/speedo `0x59850` `CB3HUDSpeedo::Init` | 24 | 24 | already used the root local; u/v/pos store scheduling left |
 
 ## Matching rules learned

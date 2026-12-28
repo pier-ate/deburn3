@@ -122,7 +122,7 @@ bool CB3HUDPrimaryMessage::Init(int player, int anchor, int flags, int arg)
 void CB3HUDPrimaryMessage::Refresh()
 {
     int extra = 0;
-    bool replay = g_game.IsCrashMode();
+    bool crashMode = g_game.IsCrashMode();
     bool flagA = false;
     CRaceProgress *pr = m_progress;
     if (0.01f > pr->time)
@@ -139,7 +139,7 @@ void CB3HUDPrimaryMessage::Refresh()
     bool flagB;
     bool special = own->letterbox;
     int state = own->players[m_player].state;
-    if (special && !replay && (state == 2 || state == 3)) {
+    if (special && !crashMode && (state == 2 || state == 3)) {
         unsigned char kind = row->kind;
         if (kind != 4 && kind != 3 && kind != 10 && kind != 11 && kind != 12)
             return;
@@ -148,7 +148,7 @@ void CB3HUDPrimaryMessage::Refresh()
         if (m_icon.tex0) {
             CB3HUDPrimaryMessageHandler *icon = &m_icon;
             // ONLY-MATCHING: Free written in both arms, for the game's places on the stack
-            if (replay)
+            if (crashMode)
                 icon->Free();
             else if ((char)icon->IsDone())          // the cast must stay
                 icon->Free();

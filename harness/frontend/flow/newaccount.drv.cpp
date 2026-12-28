@@ -1,7 +1,7 @@
 // Harness driver for src/frontend/flow/newaccount.cpp (OnMessage 0x6CC60).
 #include "frontend/flow.h"
 #include "frontend/screenmgr.h"
-#include "frontend/online/screens_eatos.h"
+#include "frontend/online/createaccount.h"
 #include "frontend/online/nameentry.h"
 #include "audio/musicplayerdata.h"
 #include "common/conv.h"
@@ -92,4 +92,4 @@ extern "C" __declspec(dllexport) void HarnessEntry(int msg, int b, int c)
     CState *s = &g_state830;
     s->OnMessage(msg, 0, b, c);
 }
-#include "noticechoice.state.cpp"
+#include "training.state.cpp"

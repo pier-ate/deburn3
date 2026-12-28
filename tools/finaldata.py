@@ -173,7 +173,7 @@ def windows(wins):
     """[[first, end, target, name, sites]] sorted and without overlap. LTCG data never overlaps; a window over-long by the gap fallback is cut at
     the next one. (q24x) A run of a file's statics has a sixth item, our addresses at which code proves its distance; it goes on behind a smaller
     window inside it, from the next such address on. One placed start-up constant used to end the run, and everything behind it kept our
-    address (eatos.cpp's run: 13 of 62 reads placed). Going on without such an address is wrong: 39 functions lost their right address."""
+    address (accountdetails.cpp's run: 13 of 62 reads placed). Going on without such an address is wrong: 39 functions lost their right address."""
     kept, wins = [], sorted(wins)
     while wins:
         w = wins.pop(0)

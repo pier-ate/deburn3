@@ -17,7 +17,7 @@ inline float UnplacedConstants370(float r) { return r * krBodyGravity; }
 #include "core/defs.h"
 #include "core/vec2.h"
 #include "traffic/carview.h"
-#include "game/raceobj.h"               // not used here, but must stay: without it 0x112E70 (surfaces.cpp) changes
+#include "game/raceobj.h"               // not used here, but must stay: without it 0x112E70 (entitytable.cpp) changes
 #include "physics/impactbody.h"
 
 // I^-1 (r x n) for one body.

@@ -15,6 +15,6 @@ extern float g_feBarUV[12];  // 0x0057284C
 // CB3MessageBoxComponent::UpdateFrame 0xCC440's prompt-row stagger: the game reads 0x570D04 (0.1, built by .CRT$XCU) and 0x570CD4
 // (its inverse, ~10); src defines them as `static float kRowWindow = 0.4f;` / `1.0f / 0.4f` without addresses (values
 // inferred), so the rows slid in four times slower. 0x570C88 (2.5) is the hold pulse's scale.
-// PORT-STATIC frontend/widgets/promptbox.cpp kRowWindow 0x00570D04
-// PORT-STATIC frontend/widgets/promptbox.cpp kRowWindowInv 0x00570CD4
-// PORT-STATIC frontend/widgets/promptbox.cpp kHoldInv 0x00570C88
+// PORT-STATIC frontend/widgets/messagebox.cpp kRowWindow 0x00570D04
+// PORT-STATIC frontend/widgets/messagebox.cpp kRowWindowInv 0x00570CD4
+// PORT-STATIC frontend/widgets/messagebox.cpp kHoldInv 0x00570C88

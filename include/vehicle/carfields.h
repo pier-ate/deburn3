@@ -110,10 +110,10 @@ struct CCarFieldsAfter : public CBefore
     CVec4         m_direction;             // +0xC0 the velocity's direction
     CVec4         m_angVelocity;             // +0xD0
     CVec4         m_angMomentum;             // +0xE0
-    CVec4         m_impulse;        // +0xF0
-    CVec4         m_angImpulse;     // +0x100
-    CVec4         m_force;          // +0x110
-    CVec4         m_torque;         // +0x120
+    CVec4         m_force;        // +0xF0
+    CVec4         m_torque;     // +0x100
+    CVec4         m_impulse;          // +0x110
+    CVec4         m_angImpulse;         // +0x120
     CVec4         m_pushOut;            // +0x130
     CVec4         m_contactAxis;    // +0x140 the direction of the push, with m_fixedAxis
     CVec4         m_carContactPoint;            // +0x150 a point near the last contact
@@ -180,8 +180,8 @@ struct CCarFieldsAfter : public CBefore
     char          m_1170[0x40];     // +0x1170
     char          m_scrapeEmitter[0x20];     // +0x11B0
     CMatrix       m_hullFaces[6];   // +0x11D0
-    char          m_frontFacesOn;   // +0x1350
-    char          m_allFacesOn;     // +0x1351
+    char          m_rampFacesOn;   // +0x1350
+    char          m_crashRampFacesOn;     // +0x1351
     char          m_wheelsCollided; // +0x1352
     unsigned char m_collisionOff;      // +0x1353
     signed char   m_settleFrames;   // +0x1354
@@ -278,10 +278,10 @@ struct CCarFieldsAfter : public CBefore
 
     void ZeroForces()
     {
-        m_impulse = CVec4(_mm_setzero_ps());
-        m_angImpulse = CVec4(_mm_setzero_ps());
         m_force = CVec4(_mm_setzero_ps());
         m_torque = CVec4(_mm_setzero_ps());
+        m_impulse = CVec4(_mm_setzero_ps());
+        m_angImpulse = CVec4(_mm_setzero_ps());
         m_pushOut = CVec4(_mm_setzero_ps());
     }
 };

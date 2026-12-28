@@ -593,12 +593,12 @@ bool CameraRayFilter(CShotPick2 *p, float *range)
 // are wrong (camera/cameratuning.h). Must stay a helper: Select below must have one call of Emit, not one per branch.
 static inline CVec4 SubjectPos(const CShotSubject *s)
 {
-    if (kTenth > s->m_timer) {
+    if (kTenth > s->m_speed) {
         CVec4 r;
-        r.v = s->m_live->m_pos.v;
+        r.v = s->m_matrix->m_forward.v;
         return r;
     }
-    return s->m_cached;
+    return s->m_direction;
 }
 
 // FUNCTION: 0x00162a30
@@ -655,7 +655,7 @@ struct CShotSubjectEye
     char          pad208[0x215 - 0x208];
     unsigned char m_mode;       // +0x215
     char          pad216[0x13F4 - 0x216];
-    CRacerRoadPlace      *m_key;        // +0x13F4
+    CRacerRoadPlace      *m_racer;        // +0x13F4
 };
 
 // FUNCTION: 0x00162a90
@@ -720,14 +720,14 @@ void SubjectEye(CShotSubject *s, CVec4 *out)
     CShotSubjectEye *e = (CShotSubjectEye *)s;
     CShotLiveEye *live = e->m_live;
     if (!g_game.IsCrashMode() && (e->m_mode == 1 || e->m_mode == 2 || e->m_mode == 3)) {
-        CRacerRoadPlace *o = e->m_key;
+        CRacerRoadPlace *o = e->m_racer;
         unsigned short idx = o->m_roadNode;
         CRoadSegView *h = (CRoadSegView *)o->m_road;
         float f;
         if (e->m_mode == 1)
             f = o->m_roadFraction;
         else
-            f = h->Score(idx, (CWorldPos *)&live->m_pos);
+            f = h->GetFwdFrac(idx, (CWorldPos *)&live->m_pos);
         *out = ProjectOnCrossLine(h, idx, f, &live->m_pos);
         return;
     }
@@ -858,7 +858,7 @@ unsigned NearestPointOnRoad(CRacerRoadPlace *o, unsigned arg, CWorldPos *ctx)
 {
     unsigned short idx = o->m_roadNode;
     CRoadSegView *h = WalkLanesToFindPosition(idx, o->m_road, &idx, ctx);
-    float f = h->Score(idx, ctx);
+    float f = h->GetFwdFrac(idx, ctx);
     NearestPointAcrossRoad(h, arg, ctx, idx, f);
     return arg;
 }

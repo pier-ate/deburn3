@@ -2,7 +2,7 @@
 #define OWN_g_xnetLink            // (b6x) config/inobject_keep.txt
 #include "frontend/flow.h"
 #include "frontend/screenmgr.h"
-#include "frontend/online/screens_xblserver.h"
+#include "frontend/online/connecting.h"
 #include "cg1/xnetlink.h"
 #include "net/netsession_min.h"
 #include "game/raceobj.h"
@@ -92,4 +92,4 @@ extern "C" __declspec(dllexport) void HarnessEntry(int sel, int b)
     case 5: s->OnMessage(b, 0, sel, b); break;
     }
 }
-#include "noticechoice.state.cpp"
+#include "training.state.cpp"

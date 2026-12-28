@@ -34,7 +34,7 @@ extern const CStateEntry g_memCardSlaveStates[7] = { { 0x93D12267889D607Fui64, 2
 extern const char *g_slotDefaultName;                    // 0x004A1C7C (records.cpp)
 extern char g_slotNameBuf[32];                           // 0x004A1C80
 const char *g_slotNames[3] = { "Profile 1", "Profile 2", "Profile 3" }; // 0x003C849C
-extern char *g_slotData;                                 // 0x003C838C &g_saveGame (app/worldtime.cpp)
+extern char *g_slotData;                                 // 0x003C838C &g_saveGame (app/oneplayerstage.cpp)
 
 #include <string.h>
 

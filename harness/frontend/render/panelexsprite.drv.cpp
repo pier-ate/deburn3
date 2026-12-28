@@ -1,5 +1,5 @@
 // Harness driver for src/frontend/render/panelexsprite.cpp (shaped like render/boxsprite's driver).
-#include "net/fesprites.h"
+#include "frontend/barsprites.h"
 
 CVec2 g_barTipSize;
 static volatile int g_sink;

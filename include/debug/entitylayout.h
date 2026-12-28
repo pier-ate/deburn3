@@ -13,7 +13,7 @@
 #include "ai/airoad.h"                  // CRoadSeg, CRoadTrack
 #include "world/trafficlight.h"         // CTrafficPath
 #include "world/trafficnet.h"           // CB3TrafficSystem
-#include "world/worldenv.h"             // CB3GameData
+#include "world/eventdata.h"            // CB3GameData
 #include "world/trackbloom.h"
 #include "world/worldstream.h"
 #include "vehicle/crashprops.h"         // SCrashTableInit
@@ -68,8 +68,8 @@ struct SEntityLayout
     // The tables of the track's data, from here to m_numSplits: g_trackDataTables.
     CTrackData      *m_trackData;       // +0x12B764
     CRoadTrack      *m_roadTracks;      // +0x12B768 m_numRoadTracks of them
-    struct SLaneStepEntry *m_laneSteps; // +0x12B76C (src/ai/aiplanner.cpp)
-    void            *m_speedProfiles;   // +0x12B770 the AI's (src/world/pickups.cpp)
+    struct SCornerEntry *m_laneSteps; // +0x12B76C (src/ai/aiplanner.cpp)
+    void            *m_speedProfiles;   // +0x12B770 the AI's (src/world/eventdata.cpp)
     CVec4           *m_roadPoints;      // +0x12B774
     int              m_numRoadTracks;   // +0x12B778
     int              m_numLaneSteps;    // +0x12B77C

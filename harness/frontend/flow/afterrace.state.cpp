@@ -1,4 +1,4 @@
-// Stand-ins for the state-machine helpers flow/noticechoice calls, shaped like the originals so that
+// Stand-ins for the state-machine helpers flow/training calls, shaped like the originals so that
 // LTCG gives them the same conventions (they live in other TUs in the game).
 #include "frontend/flow.h"
 #include "common/conv.h"

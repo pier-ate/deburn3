@@ -336,9 +336,9 @@ bool SubmitEventResult(int mode, int player, SEventRecords *ev)
                 return true;
         return false;
     }
-    InsertRecord(&ev->times, RacerAtOffset(offset)->progress.finalScore.crashTotal, player, 3);
+    InsertRecord(&ev->crashTotals, RacerAtOffset(offset)->progress.finalScore.crashTotal, player, 3);
     for (int i = 0; i < 5; i++)
-        if (ev->times.rows[i].player == player)
+        if (ev->crashTotals.rows[i].player == player)
             return true;
     return false;
 }
@@ -502,7 +502,7 @@ void ClearRecordPlayers(SRecords *records)
                 records->tracks[t].tables[k].rows[i].player = -1;
     for (int e = 0; e < kNumRecordEvents; e++)
         for (int i = 0; i < 5; i++) {
-            records->events[e].times.rows[i].player = -1;
+            records->events[e].crashTotals.rows[i].player = -1;
             records->events[e].results.rows[i].player = -1;
         }
 }
@@ -520,7 +520,7 @@ void __stdcall MergeRecords(SRecords *saved, const SRecords *live)
     for (int e = 0; e < kNumRecordEvents; e++) {
         const SEventRecords *l = &live->events[e];
         SEventRecords *s = &saved->events[e];
-        MergeScores(&s->times, 3, &l->times);
+        MergeScores(&s->crashTotals, 3, &l->crashTotals);
         MergeResults(&s->results, 3, &l->results);
     }
 }

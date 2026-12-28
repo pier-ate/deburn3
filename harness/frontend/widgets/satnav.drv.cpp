@@ -21,7 +21,7 @@ extern const float g_k3A7950 = 20.0f;
 #include "assets/vehicledb.h"
 #include "game/savegame.h"
 #include "frontend/scrollbar.h"
-#include "net/fesprites.h"
+#include "frontend/barsprites.h"
 #include "net/netsession_min.h"
 #include "app/feloader.h"
 #include "frontend/femisc.h"

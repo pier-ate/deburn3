@@ -2,7 +2,7 @@
 // menu layout globals.
 #include "frontend/online/playerlist.h"
 #include "frontend/feicons.h"
-#include "net/fesprites.h"
+#include "frontend/barsprites.h"
 #include "frontend/feheap.h"
 #include "core/conv.h"
 #include "common/align.h"

@@ -40,7 +40,7 @@ const float krSixTenths = 0.6f;         // must stand in front of layout.h; prob
 #include "core/conv.h"
 #include "core/vec4init.h"
 #include "core/assign.h"            // AssignRef (OpenEventList)
-#include "net/fesprites.h"
+#include "frontend/barsprites.h"
 #include "net/netsession_min.h"
 #include "app/feloader.h"
 #include "frontend/femisc.h"

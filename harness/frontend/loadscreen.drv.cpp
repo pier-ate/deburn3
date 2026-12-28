@@ -169,13 +169,13 @@ void __stdcall InitSpriteView(int nodeCount, int totalSize, CSpriteView *view, i
 }
 extern "C" __declspec(dllexport) void HarnessEntry(int a, int b)
 {
-    g_out[0] = NextNewTargetGroup(&g_frontEndRequest, g_frontEndRequest.m_list0[0], g_hudPlainMode);
-    g_out[1] = NextNewSignature(&g_frontEndRequest, g_frontEndRequest.m_list1[0], g_hudPlainMode);
-    g_out[2] = NextNewSpecialEvent(&g_frontEndRequest, g_frontEndRequest.m_list2[0], g_hudPlainMode);
-    g_out[3] = NextNewSpecialGold(&g_frontEndRequest, g_frontEndRequest.m_list3[0], g_hudPlainMode);
-    g_out[4] = NextNewHeadline(&g_frontEndRequest, g_frontEndRequest.m_list4[0], g_hudPlainMode);
-    g_out[5] = NextNewSeries(&g_frontEndRequest, g_frontEndRequest.m_list5[0], g_hudPlainMode);
-    g_out[6] = NextNewVideo(&g_frontEndRequest, g_frontEndRequest.m_list6[0], g_hudPlainMode);
+    g_out[0] = NextNewTargetGroup(&g_frontEndRequest, g_frontEndRequest.m_newTargetGroups[0], g_hudPlainMode);
+    g_out[1] = NextNewSignature(&g_frontEndRequest, g_frontEndRequest.m_newSignatures[0], g_hudPlainMode);
+    g_out[2] = NextNewSpecialEvent(&g_frontEndRequest, g_frontEndRequest.m_newSpecialEvents[0], g_hudPlainMode);
+    g_out[3] = NextNewSpecialGold(&g_frontEndRequest, g_frontEndRequest.m_newSpecialGolds[0], g_hudPlainMode);
+    g_out[4] = NextNewHeadline(&g_frontEndRequest, g_frontEndRequest.m_newHeadlines[0], g_hudPlainMode);
+    g_out[5] = NextNewSeries(&g_frontEndRequest, g_frontEndRequest.m_newSeries[0], g_hudPlainMode);
+    g_out[6] = NextNewVideo(&g_frontEndRequest, g_frontEndRequest.m_newVideos[0], g_hudPlainMode);
     ApplyPendingProfile(&g_frontEndRequest, g_delta, a, b);
     FindNewAwards(&g_frontEndRequest);
     FormatWithText(g_buf, g_text, g_text);

@@ -31,7 +31,7 @@
 #include "game/racers.h"
 #include "core/matrix.h"
 #include "render/water.h"
-#include "world/worldenv.h"
+#include "world/eventdata.h"
 #include "audio/sound3d.h"
 #include "cg1/frustum.h"
 #include "gamemodes/gamemode.h"

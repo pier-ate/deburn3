@@ -42,7 +42,7 @@ const float krIconTextSize = 24.0f;
 #include "render/graphicsmgr.h"
 #include "frontend/fesprite.h"          // Draw2DTextB 0x001C51A0 (2D library text draw callback)
 #include "cg1/fenode.h"
-#include "net/fesprites.h"
+#include "frontend/barsprites.h"
 #include "vehicle/netsnapshot.h"
 #include "app/feloader.h"
 

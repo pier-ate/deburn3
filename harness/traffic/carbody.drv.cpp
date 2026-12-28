@@ -10,7 +10,7 @@
 #include "race/flowrecord.h"
 #include "ai/airoad.h"
 #include "audio/sound3d.h"
-#include "world/worldenv.h"
+#include "world/eventdata.h"
 
 struct CCarMgr { char pad[0xE7000]; };
 volatile int g_sink;
@@ -69,7 +69,7 @@ extern "C" __declspec(dllexport) void HarnessEntryM8(CVehicle *car, CInertiaView
 // callee: the driver's direct call kept it caller-pop with dt in XMM3).
 
 #include "vehicle/vehiclesim.h"
-// 0x126D40 (this=ESI, part on the stack, ret 4); caller 0x122D00's contact loop (src/vehicle/playercarrumble.cpp).
+// 0x126D40 (this=ESI, part on the stack, ret 4); caller 0x122D00's contact loop (src/vehicle/playercarphysics.cpp).
 extern "C" __declspec(dllexport) void HarnessEntry126D40(CVehicle *car, int part)
 {
     car->CollideHingedPartWithWorld(part);

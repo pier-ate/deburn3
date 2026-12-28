@@ -62,7 +62,7 @@ struct CStreakDef
     float         startSize, peakSize, endSize, nearFadeStart, farLimit, nearFadeRange, farFadeRange;
     float         accelY, f48;
     float         cornerNormalZ;                  // +0x4C
-    float         litColourScale, unlitColourScale;
+    float         unlitColourScale, litColourScale;
     float         dirY;                  // +0x58
     unsigned char bright, f5D;             // +0x5C
     int           count0;               // +0x60 segments of the first ring

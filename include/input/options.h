@@ -20,7 +20,7 @@ struct CGameOptions
     bool           djOn;                // 0x39 the DJ talks; off sets g_djOff and lets the song repeat
     bool           customSoundtrack;    // 0x3A
     bool           takedownCamera;      // 0x3B
-    char           m_3c;
+    char           autoImpactTime;
     bool           chaseView1;          // 0x3D probably: view of player 1, 2 behind the car or 5 (0x4D075C)
     bool           chaseView2;          // 0x3E probably: the same for player 2 (0x4D13AC)
     char           autosave;            // 0x3F

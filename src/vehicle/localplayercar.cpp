@@ -46,7 +46,7 @@ const float krLargeMotorShare = 0.9f;
 #include "core/conv.h"
 #include "cg1/memstream.h"
 #include "core/random.h"
-#include "vehicle/surfaces.h"
+#include "vehicle/entitycontacts.h"
 #include "vehicle/entitytable.h"
 #include "traffic/carbody.h"
 #include "vehicle/cartables.h"          // CAICarSlots, g_vtLocalCar
@@ -270,8 +270,8 @@ static inline float SteerSin(float angle)
     return SinSeries(v.GetZ() * v.GetZ(), angle);
 }
 #include "core/vec4init.h"
-extern CVec4F g_debrisScaleA;           // 0x0040AF40 (also declared in src/physics/partdamage.cpp)
-extern CVec4F g_debrisScaleB;           // 0x0040AF50
+extern CVec4F g_dentScaleA;           // 0x0040AF40 (also declared in src/physics/partdamage.cpp)
+extern CVec4F g_dentScaleB;           // 0x0040AF50
 // ImpactVehicleDeform 0x12FA40 (src/physics/partdamage.cpp, see there) as the game expands it in SuspensionStep: the same
 // statements. Despite its name it applies one hit to the car's parts.
 static __forceinline void SpawnDebrisPieceInl(SCarDamage *damage, int c, CPartDyn *D, CVehicle *car, SCarDefinition *def, unsigned __int64 id,
@@ -358,9 +358,9 @@ static __forceinline void SpawnDebrisPieceInl(SCarDamage *damage, int c, CPartDy
         float mag17c = D->m_hitStrength;
         hd->v = _mm_mul_ps(hd->v, _mm_load1_ps(&mag17c));
         if (D->m_fragile)       // must stay an if/else, not one *= with a choice
-            *hd *= g_debrisScaleB;
+            *hd *= g_dentScaleB;
         else
-            *hd *= g_debrisScaleA;
+            *hd *= g_dentScaleA;
         if (1.52587890625e-05f > D->m_hitStrength)      // 1/65536 (0x384208)
             return;
         if (IsNearZero(*hd))
@@ -473,10 +473,10 @@ __forceinline void CVehicle::SuspensionStep(float dt)
                 if (t > 0.5f)
                     f *= (1.0f - t) * 2.0f;
             }
-            m_impulse = Vec4Add(m_impulse, f);
+            m_force = Vec4Add(m_force, f);
             CVec4 tq;
             ((CCarEntity *)this)->TorqueAt(tq, pos, f);
-            m_angImpulse = Vec4Add(m_angImpulse, tq);
+            m_torque = Vec4Add(m_torque, tq);
             WHEEL.m_landed = 0;
             if (doImp) {
                 CVec4 v;
@@ -536,9 +536,9 @@ __forceinline void CVehicle::SuspensionStep(float dt)
     if (hits > 0) {
         CVec4 upr;
         upr.v = m_matrix->row[1].v;
-        float d = m_force.Dot(upr);
+        float d = m_impulse.Dot(upr);
         upr *= d;
-        m_force -= upr;
+        m_impulse -= upr;
         for (w = 0; w < 4; w++) {
             CVec4 &force = imp[w];          // must come before wheel
             CWheelRec *wheel = &m_wheels[w];

@@ -2,7 +2,7 @@
 // Harness driver for src/frontend/screens/collection.cpp.
 #include "frontend/screenmgr.h"
 #include "frontend/widgetmgr.h"
-#include "frontend/felobby.h"
+#include "frontend/carpictures.h"
 #include "core/textbank.h"
 #include "common/conv.h"
 #include "common/pin.h"

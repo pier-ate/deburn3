@@ -1,6 +1,6 @@
 // The first page of making an EA account, "CREATE NEW ACCOUNT - STEP 1" (CB3CreateAccount1MenuPage): name, password, its
 // confirmation, e-mail address and two yes/no answers (may EA write to the player, may it pass the address on). The second page is
-// online/eatos.cpp, the menu-flow state of both flow/newaccount.cpp. `flag` marks an account that exists already: its name
+// online/accountdetails.cpp, the menu-flow state of both flow/newaccount.cpp. `flag` marks an account that exists already: its name
 // can't be changed (the only caller passes false).
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
@@ -32,7 +32,7 @@ inline float UnplacedConstants246(float r) { return r * krPopupWidth; }
 #include <string.h>
 #include <stdio.h>
 #include <stddef.h>
-#include "frontend/online/screens_eatos.h"
+#include "frontend/online/createaccount.h"
 #include "frontend/scrolltext.h"
 #include "frontend/scrollbar.h"
 #include "frontend/menuoption.h"

@@ -32,7 +32,7 @@ inline float UnplacedConstants190(float r) { return r * krPopupWidth; }
 #include "core/textbank.h"
 #include "frontend/widgetmgr.h"
 #include "frontend/carousel.h"           // FeLobbyPageTextId (0xBCEF0)
-#include "frontend/felobby.h"
+#include "frontend/carpictures.h"
 #include "frontend/screenmgr.h"
 #include "frontend/fecommon.h"
 #include "frontend/helpbar.h"

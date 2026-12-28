@@ -60,7 +60,7 @@ void SetupFlareA(const CVec4 *p, const CVec4 *a, float height, float size);  // 
 
 // ---- 0x001891F0: the sky-gradient picture for this view ----
 #include "core/maths.h"                 // Sqrt
-#include "world/worldenv.h"             // g_trackDataTables
+#include "world/eventdata.h"            // g_trackDataTables
 #include "camera/trackdata.h"
 
 // ==== data this file owns ====

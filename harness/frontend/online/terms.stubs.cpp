@@ -1,7 +1,7 @@
 // Stand-ins for src/frontend/online/terms.cpp's new functions (p37_fe); conventions from
 // convprobe on the original.
 #include "frontend/online/terms.h"
-#include "net/fesprites.h"
+#include "frontend/barsprites.h"
 #include "common/conv.h"
 #include "common/pin.h"
 #include "common/xmmparam.h"

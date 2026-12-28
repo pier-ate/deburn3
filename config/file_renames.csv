@@ -624,3 +624,35 @@ src/world/world_r511,src/world/roadnetwork,CRoadNetwork,sure
 src/world/world_r513,src/world/laneend,way at a lane's end,sure
 src/world/world_r515,src/world/trafficdraw,draws the traffic of a view,sure
 src/world/world_r516,src/world/roadnode,CRoadNode,sure
+src/frontend/flow/legal,src/frontend/flow/logovideos,CB3LogoVideosState: the logo films,sure
+src/frontend/flow/titlemessage,src/frontend/flow/titlesequence,CB3TitleSequenceState: the title film,sure
+src/frontend/flow/message,src/frontend/flow/trainingvideo,CB3MyBurnoutVideosState: plays one training film,sure
+src/frontend/flow/noticechoice,src/frontend/flow/training,CB3MyBurnoutTrainingState,sure
+src/frontend/flow/eventhint,src/frontend/flow/preeventvideos,CB3PreEventVideosState,sure
+src/frontend/flow/modetext,src/frontend/flow/replay,CB3ReplayState,sure
+src/frontend/screens/notice,src/frontend/screens/playvideo,CB3PlayVideoPage,sure
+src/frontend/screens/noticechoice,src/frontend/screens/training,CB3MyBurnoutTrainingPage,sure
+src/frontend/screens/displayoptions,src/frontend/screens/gameplaysettings,CB3MyBurnoutSettingsGameplayPage,sure
+src/frontend/screens/headdu,src/frontend/screens/languageselect,CB3LanguageSelectPage,sure
+src/frontend/online/password,src/frontend/online/creatinggame,the CREATING GAME screen (CB3OnlineGameCreatePage),sure
+src/frontend/online/xblserver,src/frontend/online/connecting,CB3OnlineConnectingPage,sure
+src/frontend/online/eatos,src/frontend/online/accountdetails,the second page of a new EA account (CB3CreateAccount2MenuPage),sure
+include/frontend/online/screens_eatos,include/frontend/online/createaccount,both pages of a new EA account,sure
+include/frontend/online/screens_xblserver,include/frontend/online/connecting,CB3OnlineConnectingPage,sure
+src/frontend/widgets/messagebox,src/frontend/widgets/profilemessagebox,CB3ProfileMessageBoxComponent,sure
+include/frontend/felobby,include/frontend/carpictures,the row of car pictures; nothing of the lobby,sure
+include/net/fesprites,include/frontend/barsprites,panels and bars and meters of the menus; nothing of the network,sure
+src/vehicle/playercarrumble,src/vehicle/playercarphysics,the player's car: update and collision response,sure
+src/vehicle/surfaces,src/vehicle/entitytable,the entity table and its slots,sure
+include/vehicle/surfaces,include/vehicle/entitycontacts,contacts between the entities; no surfaces,sure
+src/app/boottask,src/app/carviewer,CCarViewer,sure
+include/app/boottask,include/app/carviewer,CCarViewer,sure
+src/app/worldtime,src/app/oneplayerstage,CB3OnePlayerStage,sure
+src/race/racingstate,src/race/crashmodestate,CB3PlayerCameraStateCrashMode,sure
+src/track/lastlap,src/track/lastturn,the last turn of a round of the crash tournament,sure
+include/track/lapcounter,include/track/crashtournament,CCrashTournamentTurn,sure
+src/hud/lap,src/hud/buttonprompt,CB3HUDLap: the prompt for a button,sure
+src/cg1/render2d/movieplayer,src/cg1/render2d/viewcamera,CViewCamera,sure
+src/world/pickups,src/world/eventdata,CB3GameData: the data of the event,sure
+include/world/worldenv,include/world/eventdata,CB3GameData,sure
+src/frontend/widgets/promptbox,src/frontend/widgets/messagebox,CB3MessageBoxComponent (after its old holder of the name moved),sure

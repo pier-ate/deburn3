@@ -150,7 +150,7 @@ extern "C" __declspec(dllexport) void HarnessEntry5()
     FrameStepAligned();
 }
 #include "ai/airoad.h"
-#include "world/worldenv.h"
+#include "world/eventdata.h"
 #include "gamemodes/modec.h"
 // esc312: re-escaped g_raceState (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
 // i2v: g_localCountA too (the game keeps BuildWalls' count store above its load: 0x1AC430 8 -> 0)

@@ -19,7 +19,7 @@
 #include "game/eventrequest.h"
 #include "gamemodes/offlinemodes.h"
 #include "audio/sound3d.h"
-#include "world/worldenv.h"
+#include "world/eventdata.h"
 
 #pragma comment(linker, "/alternatename:?g_netSession@@3UCNetSession@@A=?g_netStorage@@3PADA")
 

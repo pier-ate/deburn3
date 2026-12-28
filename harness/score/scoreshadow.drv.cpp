@@ -49,8 +49,8 @@ CB3Game g_game;
 #define g_worldStreams IN_OBJECT(g_world, 0x12adc8, CWorldStream (*)[2])  // 0x007397C8
 struct CHudCar;
 #define g_numFlowCars IN_OBJECT(g_world, 0x12359c, int *)  // 0x00731F9C
-#define g_hudCars IN_OBJECT(g_world, 0x123490, CHudCar *(*)[8])  // 0x00731E90
-void *volatile harness_escape_blob[] = { &g_game, &g_trafficSystem, &g_worldStreams, &g_numFlowCars, &g_hudCars };
+#define g_flowCarTags IN_OBJECT(g_world, 0x123490, CHudCar *(*)[8])  // 0x00731E90
+void *volatile harness_escape_blob[] = { &g_game, &g_trafficSystem, &g_worldStreams, &g_numFlowCars, &g_flowCarTags };
 // 0x15D6C0 (this=ECX): the real body (src/camera/blendcamera.cpp).
 float CFlowTimer::Elapsed()
 {

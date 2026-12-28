@@ -40,7 +40,7 @@
 #include "core/conv.h"
 #include "cg1/memstream.h"
 #include "core/random.h"
-#include "vehicle/surfaces.h"
+#include "vehicle/entitycontacts.h"
 #include "vehicle/entitytable.h"
 #include "traffic/carbody.h"
 
@@ -80,8 +80,8 @@ struct CDragView
     CVec4   m_direction;                       // +0xC0 velocity direction
     CVec4   m_angVelocity;                       // +0xD0 spin
     char    padE0[0xF0 - 0xE0];
-    CVec4   m_impulse;                  // +0xF0
-    CVec4   m_angImpulse;               // +0x100
+    CVec4   m_force;                  // +0xF0
+    CVec4   m_torque;               // +0x100
     char    pad110[0x204 - 0x110];
     CMatrix *m_matrix;                  // +0x204
     char    pad208[0x216 - 0x208];
@@ -140,7 +140,7 @@ struct CLooseProp
 bool __stdcall PrepareCollidingBody(CLooseProp *s);     // 0x00109270 (rigidbody.cpp)
 
 // ---- 0x11A020: CCrashObj::Init ----
-// What Init touches of the object (the class itself has a vtable; surfaces.h).
+// What Init touches of the object (the class itself has a vtable; entitycontacts.h).
 struct CCrashObjView
 {
     char         pad000[0x1CC];
@@ -193,8 +193,8 @@ static inline float SteerSin(float angle)
     return SinSeries(v.GetZ() * v.GetZ(), angle);
 }
 #include "core/vec4init.h"
-extern CVec4F g_debrisScaleA;           // 0x0040AF40 (also declared in src/physics/partdamage.cpp)
-extern CVec4F g_debrisScaleB;           // 0x0040AF50
+extern CVec4F g_dentScaleA;           // 0x0040AF40 (also declared in src/physics/partdamage.cpp)
+extern CVec4F g_dentScaleB;           // 0x0040AF50
 // ImpactVehicleDeform (0x12FA40, src/physics/partdamage.cpp), statement for statement, as expanded in SuspensionStep:
 // applies one hit of strength `dist` at `at` to the parts of a car.
 static __forceinline void SpawnDebrisPieceInl(SCarDamage *damage, int c, CPartDyn *D, CVehicle *car, SCarDefinition *def, unsigned __int64 id,
@@ -281,9 +281,9 @@ static __forceinline void SpawnDebrisPieceInl(SCarDamage *damage, int c, CPartDy
         float mag17c = D->m_hitStrength;
         hd->v = _mm_mul_ps(hd->v, _mm_load1_ps(&mag17c));
         if (D->m_fragile)       // must be two statements, not one with ?:
-            *hd *= g_debrisScaleB;
+            *hd *= g_dentScaleB;
         else
-            *hd *= g_debrisScaleA;
+            *hd *= g_dentScaleA;
         if (1.52587890625e-05f > D->m_hitStrength)      // 1/65536 (0x384208)
             return;
         if (IsNearZero(*hd))
@@ -397,10 +397,10 @@ __forceinline void CVehicle::SuspensionStep(float dt)
                 if (t > 0.5f)
                     f *= (1.0f - t) * 2.0f;
             }
-            m_impulse = Vec4Add(m_impulse, f);
+            m_force = Vec4Add(m_force, f);
             CVec4 tq;
             ((CCarEntity *)this)->TorqueAt(tq, pos, f);
-            m_angImpulse = Vec4Add(m_angImpulse, tq);
+            m_torque = Vec4Add(m_torque, tq);
             WHEEL.m_landed = 0;
             if (doImp) {
                 CVec4 v;
@@ -460,9 +460,9 @@ __forceinline void CVehicle::SuspensionStep(float dt)
     if (hits > 0) {
         CVec4 upr;
         upr.v = m_matrix->row[1].v;
-        float d = m_force.Dot(upr);
+        float d = m_impulse.Dot(upr);
         upr *= d;
-        m_force -= upr;
+        m_impulse -= upr;
         for (w = 0; w < 4; w++) {
             CVec4 &force = imp[w];          // must be declared first
             CWheelRec *wheel = &m_wheels[w];
@@ -556,7 +556,7 @@ __forceinline void CVehicle::SuspensionStep(float dt)
 #include "vehicle/crashprops.h"
 
 // FUNCTION: 0x00119f40
-// Initialises a prop object: a cleared rigid body of kind 6, no cue, no life time, an empty contact list of its own, and
+// Initialises a prop object: a cleared rigid body of kind 6, no prop, no life time, an empty contact list of its own, and
 // the box hull pointed at the tables inside the object.
 void ConstructProp(CLooseProp *s)
 {
@@ -589,9 +589,9 @@ void ConstructProp(CLooseProp *s)
 
 // FUNCTION: 0x0011a020 ?Init@CCrashObj@@QAE_NPBUCMatrix@@PBMPAI@Z
 // Turns a prop into a loose object: model = its matrix (moved in place from now on), vec = the two corners of its box,
-// cue = the prop's own flags. Works out its mass from the ground area, lets it live for 10 seconds, and throws it off
+// prop = the prop's own flags. Works out its mass from the ground area, lets it live for 10 seconds, and throws it off
 // at random. Each random component must be scaled and shifted in two statements.
-bool CCrashObj::Init(const CMatrix *model, const float *vec, unsigned *cue)
+bool CCrashObj::Init(const CMatrix *model, const float *vec, unsigned *prop)
 {
     CCrashObjView *o = (CCrashObjView *)this;
     PrepareCollidingBody((CLooseProp *)this);
@@ -600,7 +600,7 @@ bool CCrashObj::Init(const CMatrix *model, const float *vec, unsigned *cue)
     m.row[1] = model->row[1];
     m.row[2] = model->row[2];
     m.row[3] = model->row[3];
-    o->m_prop = cue;
+    o->m_prop = prop;
     o->m_matrix = (CMatrix *)model;
     SetCarMatrix((CB3CollidingBody *)this, model);
     ((CMatrix *)model)->row[0].w = m.row[0].w;
@@ -658,9 +658,9 @@ void CVehicle::UpdateProp(int a)
     CMatrix saved;
     saved = *m;
     float drag = c->m_speed * c->m_speed * -1.0f;
-    c->m_impulse += c->m_direction * drag;
+    c->m_force += c->m_direction * drag;
     float spin = c->m_angVelocity.Length() * -2.0f;
-    c->m_angImpulse += c->m_angVelocity * spin;
+    c->m_torque += c->m_angVelocity * spin;
     ((CVehicleBaseView *)this)->CVehicleBaseView::Integrate(*(float *)&a);     // the base's slot 0
     m->row[0].w = saved.row[0].w;
     m->row[1].w = saved.row[1].w;
@@ -725,10 +725,10 @@ void CVehicle::CollidePropWithWorld()
     if (section == -1) {
         if (m_streamSection == -1)
             return;
-        m_impulse = CVec4(_mm_setzero_ps());
-        m_angImpulse = CVec4(_mm_setzero_ps());
         m_force = CVec4(_mm_setzero_ps());
         m_torque = CVec4(_mm_setzero_ps());
+        m_impulse = CVec4(_mm_setzero_ps());
+        m_angImpulse = CVec4(_mm_setzero_ps());
         m_pushOut = CVec4(_mm_setzero_ps());
     }
     if (m_streamSection != -1)

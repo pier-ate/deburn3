@@ -32,7 +32,7 @@ inline float UnplacedConstants201(float r) { return r * krPopupWidth; }
 #include "frontend/fescreen.h"
 
 // FUNCTION: 0x000765e0
-// Becomes the current screen: counts the connected pads, fills in the entries (`enabled` really means locked), then
+// Becomes the current screen: counts the connected pads, fills in the entries (`disabled` really means locked), then
 // sets up the list, the title and the prompts. Called by the flow states after they set m_cursor (e.g. 0x6A0A0).
 bool CB3GenericVSelectPage::Activate()
 {
@@ -44,10 +44,10 @@ bool CB3GenericVSelectPage::Activate()
             connectedPads++;
     m_singlePad = connectedPads <= 1;
     for (int i = 0; i < m_count; i++) {
-        bool enabled = ((m_singlePad && m_multiOnly[i]) || m_alwaysDisabled[i]) ? true : false;
+        bool disabled = ((m_singlePad && m_multiOnly[i]) || m_alwaysDisabled[i]) ? true : false;
         CMenuItem *item = &m_items[i];
         item->text = g_textBank->strings[m_textIds[i]];
-        item->disabled = enabled;
+        item->disabled = disabled;
         item->isNew = false;
     }
     int itemCount = m_count;

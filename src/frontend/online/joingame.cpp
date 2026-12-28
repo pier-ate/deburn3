@@ -43,7 +43,7 @@ const float krArrowIconHeight = 14.0f;
 #include "frontend/feicons.h"
 #include "frontend/fecommon.h"
 #include "frontend/felist.h"
-#include "net/fesprites.h"
+#include "frontend/barsprites.h"
 #include "frontend/menuflow.h"
 #include "game/raceobj.h"                               // g_game.input (CInput menu queries)
 #include "frontend/screenmgr.h"                         // g_feFade.m_phase, g_feFade

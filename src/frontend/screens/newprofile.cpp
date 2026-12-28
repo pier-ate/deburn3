@@ -137,7 +137,7 @@ __declspec(noinline) void FeProfileMenuSetup(int mode, CB3MyBurnoutProfileCreate
 
 // FUNCTION: 0x0007cf30 ?Update@CB3MyBurnoutProfileCreateNewPage@@
 // Per-frame update, only while the front end is in phase 5. State 0x11 is the name keyboard (g_widgetMgr.m_onScreenKeyboard):
-// the pad moves its cursor and A presses the key under it. Every other state polls the message
+// the pad moves its cursor and A presses the event under it. Every other state polls the message
 // box (m_profileMessageBox) and acts on the chosen item: 0 = the first item, 1 = the second, 2/3 = back,
 // 9..11 = save slot 0..2, 12 = B. State 6 counts the save time, 7 waits 1 s then shows the result (mode 4).
 // The repeated blocks (state 16, the ways back to the menu, the three save slots) must stay written out one by one.
@@ -503,15 +503,15 @@ __declspec(noinline) void FeProfileMenuSetup(int mode, CB3MyBurnoutProfileCreate
 }
 
 // FUNCTION: 0x0007dbd0 ?ProcessNewProfileCardEvent@@YAXPAVCB3MyBurnoutProfileCreateNewPage@@H@Z
-// The save system reports what happened (`key`, from the flow state at 0x68620): moves the screen to the next state and
+// The save system reports what happened (`event`, from the flow state at 0x68620): moves the screen to the next state and
 // opens its message. The arms must end in `break`, not `return`, and equal arms must stay separate.
-void ProcessNewProfileCardEvent(CB3MyBurnoutProfileCreateNewPage *screen, int key)
+void ProcessNewProfileCardEvent(CB3MyBurnoutProfileCreateNewPage *screen, int event)
 {
     int &state = screen->m_state;
     int mode = 0x10;
     switch (state) {
     case 0:
-        switch (key) {
+        switch (event) {
         case 0x31:
             state = 2;
             if (g_widgetMgr.m_profileMessageBox.m_active)
@@ -565,7 +565,7 @@ void ProcessNewProfileCardEvent(CB3MyBurnoutProfileCreateNewPage *screen, int ke
         }
         break;
     case 5:
-        switch (key) {
+        switch (event) {
         case 0x31:
             state = 2;
             if (g_widgetMgr.m_profileMessageBox.m_active)
@@ -574,7 +574,7 @@ void ProcessNewProfileCardEvent(CB3MyBurnoutProfileCreateNewPage *screen, int ke
         }
         break;
     case 2:
-        switch (key) {
+        switch (event) {
         case 0x30:
         case 0x32:
             mode = 0;
@@ -584,7 +584,7 @@ void ProcessNewProfileCardEvent(CB3MyBurnoutProfileCreateNewPage *screen, int ke
         }
         break;
     case 6:
-        switch (key) {
+        switch (event) {
         case 0x35:
             state = 7;
             break;
@@ -604,7 +604,7 @@ void ProcessNewProfileCardEvent(CB3MyBurnoutProfileCreateNewPage *screen, int ke
         }
         break;
     case 0xE:
-        switch (key) {
+        switch (event) {
         case 0x3C:
             state = 6;
             mode = 3;
@@ -625,7 +625,7 @@ void ProcessNewProfileCardEvent(CB3MyBurnoutProfileCreateNewPage *screen, int ke
     case 0xC:
     case 0xD:
     case 0x10:
-        if (key == 0x31) {
+        if (event == 0x31) {
             mode = 2;
             state = mode;
             FeProfileMenuSetup(mode, screen);

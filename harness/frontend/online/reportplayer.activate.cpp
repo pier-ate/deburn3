@@ -1,10 +1,10 @@
 // Stand-ins for src/frontend/online/reportplayer.cpp's Activate (p451_fe; 0x977D0): the text box and
-// panel callees (as in xblserver.activate.cpp), Utf8ToUnicode (real body), CFeFade::Reset and the
+// panel callees (as in connecting.activate.cpp), Utf8ToUnicode (real body), CFeFade::Reset and the
 // globals Activate touches.
 #include "frontend/online/reportplayer.h"
 #include "frontend/online/terms.h"
 #include "frontend/online/onlinefe.h"
-#include "net/fesprites.h"
+#include "frontend/barsprites.h"
 #include "frontend/feheap.h"
 #include "frontend/textpanel.h"
 #include "common/conv.h"

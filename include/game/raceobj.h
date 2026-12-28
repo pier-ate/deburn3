@@ -13,7 +13,7 @@
 #include "app/feloader.h"
 #include "game/input.h"
 #include "gamemodes/task.h"
-#include "track/lapcounter.h"
+#include "track/crashtournament.h"
 
 class CB3StageLogic;                        // the rules of a game mode (include/gamemodes/gamemode.h)
 
@@ -210,7 +210,7 @@ struct CB3Game
     bool BeginTask();                   // 0x00017250 (this=EAX)
     void SetUsLanguage(const char **globalBank, const char **headBank);   // 0x000173B0 (EAX, ECX, this on the stack)
 
-    // frontend/screens/headdu.cpp: install a loaded text bank file (Data/Global??.bin as
+    // frontend/screens/languageselect.cpp: install a loaded text bank file (Data/Global??.bin as
     // textBank, Data/Head??.bin as headBank) and relocate its string offsets. this=ECX, data=EAX.
     bool SetTextBank(void *data);       // 0x00077430
     bool SetHeadBank(void *data);       // 0x00077470

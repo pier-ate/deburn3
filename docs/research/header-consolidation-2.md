@@ -33,7 +33,7 @@ Closer, still NONMATCHING (diff lines):
 
 | Function | Before | After | Change |
 |---|---|---|---|
-| 0x51230 `CB3HUDLap::Update` (hud/lap) | 245 | 165 | `CPad::Button16` is a header inline, so the clamp is inlined as in the game |
+| 0x51230 `CB3HUDLap::Update` (hud/buttonprompt) | 245 | 165 | `CPad::Button16` is a header inline, so the clamp is inlined as in the game |
 | 0xEEFD0 `C_vt_003AB528::Release` | 46 | 8 | FeFree is the `inline` `CFeTexDict::Free` (see below) |
 | 0xEE490 `C_vt_003AB548::Release` | 287 | 242 | same |
 | 0x1419F0 (audio_005) | 42 | 40 | `CSoundParams` constructor defaults |
@@ -192,7 +192,7 @@ end of the TU that absorbs them. No rows were moved or deleted.
   - **`SetState`:**
     - Evidence for a header inline: 0x146E0 is the first function of feloadtask.cpp (tu 5),
       where header-inline copies sit.
-    - The cost: five harnesses (gamemodes_002, locks, flow/noticechoice, C_vt_003A9D4C,
+    - The cost: five harnesses (gamemodes_002, locks, flow/training, C_vt_003A9D4C,
       cg1/fs/statemachine) define it as an out-of-line stand-in whose clobbers their matches
       depend on. As an inline, those per-file harnesses would inline it, while the game calls
       it out of line.

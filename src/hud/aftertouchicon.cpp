@@ -1,5 +1,5 @@
 // The icon of the aftertouch prompt. The names with "Boost" are ours and mislead: its texture is called "Aftertouch".
-// One function: the custom draw callback that hud/lap installs on its icon sprite. The icon is
+// One function: the custom draw callback that hud/buttonprompt installs on its icon sprite. The icon is
 // four polygons (left/right/up/down arrows) that light up with the player's steering, pulsing
 // twice a second, then drawn a second time mirrored as a glow.
 #include "core/consts/barrier.h"

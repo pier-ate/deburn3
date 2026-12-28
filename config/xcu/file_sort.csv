@@ -9,6 +9,6 @@ src/hud/stylisedtext2d.cpp,8,2,0x05C380
 src/score/score.cpp,67,45,0x190270
 src/track/roaddebug.cpp,2,1,0x043EC0
 src/traffic/carbody.cpp,15,5,0x121BC0
-src/vehicle/playercarrumble.cpp,35,17,0x11A8B0
-src/vehicle/surfaces.cpp,36,12,0x10FC30
+src/vehicle/playercarphysics.cpp,35,17,0x11A8B0
+src/vehicle/entitytable.cpp,36,12,0x10FC30
 src/world/trafficmodels.cpp,22,14,0x1A3EA0

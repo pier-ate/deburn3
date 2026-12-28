@@ -24,7 +24,7 @@ const float krPanelWideLine = 1.9f;                                     // the f
 #include "core/consts/movetime.h"
 #include "core/consts/fardistance.h"
 #include "core/consts/distances.h"
-#include "net/fesprites.h"
+#include "frontend/barsprites.h"
 #include "frontend/fefade.h"
 
 // The file's own constants, in the game's order. The names of the derived ones decide their order in memory.

@@ -193,7 +193,7 @@ static __forceinline void LeaveScreen(int code, bool pad)
 }
 
 // Restarts the full-screen fader (g_widgetMgr.m_background) in `style` on its two heap layers: the block every
-// movie/notice screen opens with (see notice.cpp). The two layers must be read from g_widgetMgr.m_background, not
+// movie/notice screen opens with (see playvideo.cpp). The two layers must be read from g_widgetMgr.m_background, not
 // through `fader`.
 static __forceinline void FeFaderBegin(CB3BackgroundComponent *w, char style)
 {

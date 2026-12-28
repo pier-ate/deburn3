@@ -54,7 +54,7 @@ inline float UnplacedConstants471(float r)
 #include <stdlib.h>
 #include "core/conv.h"
 #include "core/maths.h"
-#include "world/worldenv.h"
+#include "world/eventdata.h"
 #include "camera/cameratuning.h"
 #include "vehicle/netsnapshot.h"
 #include "game/raceobj.h"

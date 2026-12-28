@@ -9,7 +9,7 @@ extern const float g_k3A1A00 = 120.0f;      // 0x003A1A00 (q37x: race/placement.
 #include "frontend/fetextfit.h"
 #include "frontend/febar.h"
 #include "cg1/fenode.h"
-#include "net/fesprites.h"
+#include "frontend/barsprites.h"
 #include "render/eatrax.h"
 #include "common/pin.h"
 #include "../../../src/cg1/valuedb/cgsid.cpp"            // 0x1AECC0 CgsIDToString (buf=EDI)

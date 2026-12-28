@@ -12,8 +12,8 @@ public:
     void Update();                       // 0x923F0
     void Release();                       // 0x20CD0 (the shared empty function)
     bool Activate();                    // 0x921A0 (this EAX): makes this the current screen (called by the flow, not virtual)
-    // 0x92160 (this EAX, textId ESI, value and enabled on the stack, ret 8): appends a menu entry.
-    void AddEntry(int textId, int value, bool enabled);
+    // 0x92160 (this EAX, textId ESI, value and disabled on the stack, ret 8): appends a menu entry.
+    void AddEntry(int textId, int value, bool disabled);
     void EnterBrowse();                 // 0x95430 (this EAX): state 2, re-opens the list widgets
     void CloseBusyDialog();             // 0x92E70 (this ESI): states 7 and 9
     void PollJoinMessage();                 // 0x93890 (this on the stack, ret 4): state 4
@@ -39,7 +39,7 @@ public:
     struct SEntry
     {
         const unsigned short *text;     // +0x00
-        bool                  enabled;  // +0x04 the other way round: true = the entry cannot be chosen
+        bool                  disabled;  // +0x04 the other way round: true = the entry cannot be chosen
         char                  pad[3];
     };
 

@@ -30,7 +30,7 @@ extern const float krInvMoveTime;       // visible outside: aiavoidance.h's g_ai
 #include "core/conv.h"
 #include "hud/racestate.h"
 #include "ai/airoad.h"
-#include "world/worldenv.h"
+#include "world/eventdata.h"
 #include "race/flowrecord.h"
 #include "core/normaliseone.h"
 
@@ -633,13 +633,13 @@ static __forceinline float LengthV(const CVec4 &a)
 static __forceinline void SweepLeftVec(CRoadSeg *s, unsigned short node, CVec4 *out)
 {
     CVec4 v;
-    s->Point(node, &v);
+    s->GetRoadDirection(node, &v);
     *out = Vec4Cross(g_vecUp, v);
 }
 static __forceinline void SweepRightVec(CRoadSeg *s, unsigned short node, CVec4 *out)
 {
     CVec4 v;
-    s->Point(node, &v);
+    s->GetRoadDirection(node, &v);
     *out = Vec4Cross(v, g_vecUp);
 }
 
@@ -717,7 +717,7 @@ void __stdcall AIAddSweptBox(CB3AIAvoidanceMap *map, int kind, float side, float
     }
     A = acc + t0 - map->m_carFromRight;
     {
-        seg->Point(node, &b);
+        seg->GetRoadDirection(node, &b);
         AILaneRight((CAISegHolder *)seg, node, &c);
         b.y = 0.0f;
         c.y = 0.0f;
@@ -785,7 +785,7 @@ void __stdcall AIAddSweptBox(CB3AIAvoidanceMap *map, int kind, float side, float
         }
         A = t0 - map->m_carFromRight;
     }
-    seg->Point(node, &b);
+    seg->GetRoadDirection(node, &b);
     SweepRightVec(seg, node, &c);
     b.y = 0.0f;
     c.y = 0.0f;

@@ -109,7 +109,7 @@ bool CB3OnlineLobbyPage::Open(int arg)
 void CB3OnlineLobbyPage::Update() {}
 void CB3OnlineLobbyPage::Release() {}
 
-#include "noticechoice.state.cpp"
+#include "training.state.cpp"
 
 // Stand-ins for 0x6DE50 ShowLobbyCar's callees.
 static void *volatile g_scEsc[4];

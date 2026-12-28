@@ -195,8 +195,8 @@ typedef char CheckSize_SFxCrashCarEx[((char *)&((SFxCrashCarEx *)0)->playerRacer
 // 0x180EE0 (racer=EAX, fx and pts on the stack, ret 8).
 void __stdcall SpawnExhaustSmoke(CRacer *racer, CB3EffectsManager *fx, SFxPoints *pts);
 // 0x17FB10 and 0x17FFF0 (fx and car on the stack, ret 8).
-void __stdcall FxWheelLineSparks(CB3EffectsManager *fx, SFxCrashCarEx *car);
-void __stdcall SpawnCrashSmokeTrail(CB3EffectsManager *fx, SFxCrashCarEx *car);
+void __stdcall FxWreckedCarSmoke(CB3EffectsManager *fx, SFxCrashCarEx *car);
+void __stdcall SpawnWreckedSparkTrail(CB3EffectsManager *fx, SFxCrashCarEx *car);
 
 // ---- 0x181610 (vehicle steam, per-point effect) ----
 #include "core/vec4init.h"
@@ -245,7 +245,7 @@ struct SFxSteamKind
     int   stream;                       // +0x00
     float m04, m08, m0c, m10, m14, m18; // +0x04
     float m1c;                          // +0x1C (no known reader)
-    float m20, m24, sizeMin, sizeMax, m30, m34; // +0x20
+    float m20, m24, opacityMin, opacityMax, m30, m34; // +0x20
 };
 typedef char CheckSize_SFxSteamKind[sizeof(SFxSteamKind) == 0x38 ? 1 : -1];
 extern SFxSteamKind g_fxSteamKinds[];   // 0x003A3648

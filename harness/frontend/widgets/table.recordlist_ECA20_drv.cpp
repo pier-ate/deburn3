@@ -9,7 +9,7 @@
 #include "frontend/fetextfit.h"
 #include "frontend/febar.h"
 #include "cg1/fenode.h"
-#include "net/fesprites.h"
+#include "frontend/barsprites.h"
 #include "render/eatrax.h"
 #include "common/pin.h"
 #include "../../../src/cg1/valuedb/cgsid.cpp"            // 0x1AECC0 CgsIDToString (buf=EDI)

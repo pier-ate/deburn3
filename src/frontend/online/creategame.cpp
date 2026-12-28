@@ -36,7 +36,7 @@
 #include "frontend/online/onlinefe.h"
 #include "frontend/online/terms.h"
 #include "frontend/online/boardinput.h"
-#include "net/fesprites.h"
+#include "frontend/barsprites.h"
 #include "core/conv.h"
 
 // The file's own constants, in the game's order. The names of the derived ones decide their order in memory: do not rename.

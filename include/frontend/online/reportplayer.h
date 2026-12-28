@@ -20,7 +20,7 @@ public:
     void PollDone();                    // 0x97E30 (this on the stack, ret 4): waits for the confirmation prompt
     void PollPrompt();                  // 0x97EE0 (this ESI): the "send report?" prompt
 
-    CMenuItem  m_items[8];              // +0x04 (8 bytes each: text, enabled, highlight)
+    CMenuItem  m_items[8];              // +0x04 (8 bytes each: text, disabled, highlight)
     CFeListPos m_list;                  // +0x44 pos, count
     const unsigned short *m_title;      // +0x48 "%1 - %2" formatted title
     const char *m_persona;              // +0x4C

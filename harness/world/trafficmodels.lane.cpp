@@ -16,20 +16,20 @@ CTrafficCar *CTraffic::NearestNeighbour(const CTrafficPath *path, const CTraffic
 {
     CONV_STACK(path);
     CONV_STACK(car);
-    if (car->behind == TRAFFICCAR_NONE)
-        return GetTrafficCar(car->ahead);
-    CTrafficCar *nearest = &g_trafficCars[car->behind];
-    if (car->ahead != TRAFFICCAR_NONE) {
-        CTrafficCar *ahead = &g_trafficCars[car->ahead];
+    if (car->carInFront == TRAFFICCAR_NONE)
+        return GetTrafficCar(car->carFollowing);
+    CTrafficCar *nearest = &g_trafficCars[car->carInFront];
+    if (car->carFollowing != TRAFFICCAR_NONE) {
+        CTrafficCar *follower = &g_trafficCars[car->carFollowing];
         const CDistancePath &curve = path->curve;
         float d0 = curve.DistanceAt(nearest->pathParam);
         float d1 = curve.DistanceAt(car->pathParam);
-        float toBehind = d0 - d1;
+        float toFront = d0 - d1;
         float d2 = curve.DistanceAt(car->pathParam);
-        float d3 = curve.DistanceAt(ahead->pathParam);
-        if (d2 - d3 > toBehind)
+        float d3 = curve.DistanceAt(follower->pathParam);
+        if (d2 - d3 > toFront)
             return nearest;
-        return ahead;
+        return follower;
     }
     return nearest;
 }
@@ -42,8 +42,8 @@ CTrafficCar *CTrafficPath::CarNear(float param)
     if (index == TRAFFICCAR_NONE)
         return GetTrafficCar(firstCar);
     CTrafficCar *car = &g_trafficCars[index];
-    if (car->ahead != TRAFFICCAR_NONE) {
-        CTrafficCar *next = &g_trafficCars[car->ahead];
+    if (car->carFollowing != TRAFFICCAR_NONE) {
+        CTrafficCar *next = &g_trafficCars[car->carFollowing];
         float toCar = curve.DistanceAt(car->pathParam) - curve.DistanceAt(param);
         float toNext = curve.DistanceAt(param) - curve.DistanceAt(next->pathParam);
         if (toNext > toCar)

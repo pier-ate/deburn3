@@ -803,7 +803,7 @@ def xcu_src_init_obj(blobs, syms, objof, datas, src_obj_names):
     ours = sorted(set(syms.values()))
     import bisect
     # mvploop81: the gap to the next PUBLIC symbol also covers file statics, which the map does not list. LTCG put
-    # hud/lap's s_buttonUV (constructed by its own XCU entry) right after g_feGlyphUv[4] (0x40 bytes, gap 0x70);
+    # hud/buttonprompt's s_buttonUV (constructed by its own XCU entry) right after g_feGlyphUv[4] (0x40 bytes, gap 0x70);
     # this initialiser then wrote the original's bytes past g_feGlyphUv over it, and the A button icon left of
     # IMPACT TIME sampled uv (30,610)-(27,31): an empty icon. Bound each global by its sizeof as well
     # (build/map/sizeof_cache.json, filled by the size probes, plus the decorated scalar types).

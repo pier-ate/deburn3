@@ -1,5 +1,5 @@
 // p407_phys stand-ins: 0x44EF0 CScrapeMgr::AddPoint (emitter in EDI, this in EDX, four stack dwords, ret 0x10) and the
-// CTrackAudio cue callees of 0x183BD0 (0x150480, 0x14DDF0, 0x14E780, 0x14E960).
+// CTrackAudio pair callees of 0x183BD0 (0x150480, 0x14DDF0, 0x14E780, 0x14E960).
 #include "physics/corona.h"
 #include "audio/trackaudio.h"
 #include "render/sparks.h"
@@ -62,10 +62,10 @@ void CTrackAudio::PlayBodyPartHit(char flag, int type, const CVec4 *pos, float t
     g_fp407();
     g_s407 = (int)pos + (int)t + m_randA;
 }
-// 0x14E960: this=EAX, cue=ECX, caller-pop.
-void CTrackAudio::DealWithObjectObjectCollision(const CCollidingPair *cue)
+// 0x14E960: this=EAX, pair=ECX, caller-pop.
+void CTrackAudio::DealWithObjectObjectCollision(const CCollidingPair *pair)
 {
-    g_s407 = m_randA << (int)cue;          // esc219: cue as a shift count = ECX (was EDX)
-    g_s407 += (int)cue->m_t;
+    g_s407 = m_randA << (int)pair;          // esc219: pair as a shift count = ECX (was EDX)
+    g_s407 += (int)pair->m_t;
     g_fp407();
 }

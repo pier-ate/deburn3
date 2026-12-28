@@ -65,8 +65,8 @@ extern "C" __declspec(dllexport) void HarnessEntry(int player, CgsID id)
     g_out = TrackRecords(&g_records[1], id);
     g_out = EventRecords(&g_records[1], id);
     ClearRecordPlayers(&g_records[1]);
-    InsertFloatRecord(&g_ev.times, 3, *(volatile float *)&g_sink, player);
-    InsertRecord(&g_ev.times, g_sink, player, 3);
+    InsertFloatRecord(&g_ev.crashTotals, 3, *(volatile float *)&g_sink, player);
+    InsertRecord(&g_ev.crashTotals, g_sink, player, 3);
     InsertResult(&g_ev.results, g_sink, player, 3);
     g_sink = SubmitEventResult(g_sink, player, &g_ev);
     g_sink = SubmitTrackResult(&g_records[1].tracks[0], player, (unsigned char)g_sink);

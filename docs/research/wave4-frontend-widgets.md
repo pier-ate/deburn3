@@ -47,7 +47,7 @@ Not started: widgets_004/005/009(0xED6C0)/011/010/007/002, C_vt_003AB518/588/5B8
 - include/core/vec4.h: added CVec4::operator-= (0xBFB10).
 - include/frontend/feheap.h: CFeWidget::Register(int layers=5), CFeTexDict::FreeInline.
 - scrollbar.h CFeSprite: split pad, added `float time` at +0x28.
-- New headers: febar.h, felobby.h, C_vt_003AB578/5C8/488/4E8/4B8.h (widgetmgr.h now includes them; opaque classes removed).
+- New headers: febar.h, carpictures.h, C_vt_003AB578/5C8/488/4E8/4B8.h (widgetmgr.h now includes them; opaque classes removed).
 - harness/frontend/widgets/widget_standins.h: FE_REAL_FREEROOT option (inline FeFreeRootSprite + node view).
 
 ## Proposed symbols.csv rows

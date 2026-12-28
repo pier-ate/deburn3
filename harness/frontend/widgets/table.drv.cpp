@@ -3,7 +3,7 @@
 #include "frontend/feicons.h"
 #include "frontend/fedraw.h"
 #include "frontend/fetextpos.h"
-#include "net/fesprites.h"
+#include "frontend/barsprites.h"
 #include "common/align.h"
 #include "common/pin.h"
 #include "core/conv.h"

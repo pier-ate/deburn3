@@ -202,7 +202,7 @@ public:
 
     // Entries of the pop-up list.
     int  FindEntry(int id);             // 0xA48D0 (this EDX, id ESI)
-    void AddEntry(int text, int id, bool enabled);  // 0xA4880 (this EAX, text ESI, id/enabled on the stack, ret 8)
+    void AddEntry(int text, int id, bool disabled);  // 0xA4880 (this EAX, text ESI, id/disabled on the stack, ret 8)
 
     void SetRowStyle(int row, unsigned char flags);   // 0xA28F0 (row EAX, this ECX, flags EBX)
     void SetRowIcon(int row, CgsID id, int param);  // 0xA2A20 (row EAX, this EDX, id and param on the stack, ret 0xC)

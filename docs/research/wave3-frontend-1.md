@@ -30,7 +30,7 @@ This agent's TUs: **38 functions matched of 44 attempted** (17 of 32 TUs touched
 | `widgets/titlescreen.cpp` | `0xEEEA0` Release | **1/1** | others not attempted |
 | `widgets/background.cpp` | `0xBA980` Release | **1/1** | tail-jumps into Close (0xBA990, this EAX) |
 | `widgets/widgets_006.cpp` | `0xE2780`, `0xE27E0`, `0xE2840`, `0xE2880`, `0xE2A60` | 0/5 | all NONMATCHING (see split corrections; register-level differences) |
-| `frontend/eventcars`, `widgets/gradientbar`, `render/skydome`, `widgets/widgets_005`, `widgets/trackselector`, `widgets/medalprogress`, `widgets/controllerremoved`, `widgets/scrollvselect`, `widgets/prompts`, `render/fe3d`, `screens/C_vt_003ABE2C`, `widgets/promptbox`, `widgets/voptionsselect`, `online/password`, `widgets/vselect` | — | not attempted | out of time; notes below |
+| `frontend/eventcars`, `widgets/gradientbar`, `render/skydome`, `widgets/widgets_005`, `widgets/trackselector`, `widgets/medalprogress`, `widgets/controllerremoved`, `widgets/scrollvselect`, `widgets/prompts`, `render/fe3d`, `screens/C_vt_003ABE2C`, `widgets/messagebox`, `widgets/voptionsselect`, `online/creatinggame`, `widgets/vselect` | — | not attempted | out of time; notes below |
 
 No row's evidence column said "not a TU" or "header-inline copies".
 
@@ -43,7 +43,7 @@ No row's evidence column said "not a TU" or "header-inline copies".
   stand-ins 0x1AECC0 (out=EDI) / 0x1AEAA0.
 - Several Releases (C_vt_003AB568 0xCAEF0, CB3ScrollVSelectComponent 0xE3980, ...) **inline** FeFree (`CFeTexDict::Free`)
   while the ones matched here call it out of line. Their harnesses need W3B's `W3B_INLINE_FEFREE` approach.
-- `online/password` 0x991F0 talks to the EA online SDK (0x1BAD70, 0x2116D0...). `0x99360` in the row is not a
+- `online/creatinggame` 0x991F0 talks to the EA online SDK (0x1BAD70, 0x2116D0...). `0x99360` in the row is not a
   real function start (Ghidra mis-split; it is the tail of 0x991F0's case).
 
 ## New matching rules
@@ -174,7 +174,7 @@ No row's evidence column said "not a TU" or "header-inline copies".
 - **`widgets_006` 0xE2780-0xE2840 and `widgets_005` 0xE2480 are CB3SatNavComponent (g_widgetMgr+0x70) methods**;
   together they are probably one TU (the picker's helpers).
 - `loadingstrip.cpp` ends with two CFeListPos methods (0xCBDA0 Prev, 0xCBDC0 Next), used by 26+10 callers.
-- `online/password.cpp`: 0x99360 is not a function start.
+- `online/creatinggame.cpp`: 0x99360 is not a function start.
 
 ## Merge items
 

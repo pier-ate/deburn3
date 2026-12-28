@@ -208,8 +208,8 @@ void CB3OnlineRecordsDisplayMenuPage::FillOwnRow()
             m_carIcons[ROW_OWN].id = GetCarId((unsigned char)TrackRec(this)->tables[0].rows[0].car);
             break;
         case BOARD_CRASH:
-            FormatMoney(rankText, EventRec(this)->times.rows[0].value);
-            m_carIcons[ROW_OWN].id = GetCarId((unsigned char)EventRec(this)->times.rows[0].car);
+            FormatMoney(rankText, EventRec(this)->crashTotals.rows[0].value);
+            m_carIcons[ROW_OWN].id = GetCarId((unsigned char)EventRec(this)->crashTotals.rows[0].car);
             break;
         case BOARD_TEAM_CRUSH:
             FormatMoney(rankText, EventRec(this)->results.rows[0].value);

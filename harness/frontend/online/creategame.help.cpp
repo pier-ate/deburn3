@@ -2,7 +2,7 @@
 #include "frontend/online/creategame.h"
 #include "frontend/online/terms.h"
 #include "frontend/online/onlinefe.h"
-#include "net/fesprites.h"
+#include "frontend/barsprites.h"
 #include "common/conv.h"
 #include "common/pin.h"
 #include "common/xmmparam.h"
@@ -82,7 +82,7 @@ void CFeSpriteDef::SetupTextBox(float height, const CVec2 *pos, const CVec2 *piv
     g_hlLib(8);
     g_hlSink[14] = p[10];
     g_hlSink[11] = p[9];
-    g_hlEsc[0] = (void *)fade;      // match_m26: one sink per argument (the xblserver.activate.cpp shape);
+    g_hlEsc[0] = (void *)fade;      // match_m26: one sink per argument (the connecting.activate.cpp shape);
     g_hlEsc[1] = (void *)text;      // the summed form gave this=EAX
     g_hlEsc[2] = (void *)params;
     g_hlSink[12] = a;

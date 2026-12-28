@@ -82,8 +82,8 @@ static __forceinline void ResetRouteFields(CTrafficCar *c)
     c->gapTable = 0;
     c->gapTableSlot = 0xFF;
     c->path = 0xFF;
-    c->behind = 0xFF;
-    c->ahead = 0xFF;
+    c->carInFront = 0xFF;
+    c->carFollowing = 0xFF;
     c->speedMps = 0.0f;
     c->laneSpeed = 0.0f;
     c->gapAhead = 0.0f;
@@ -185,7 +185,7 @@ void CB3TrafficVehicle::Update(CTrafficRacer *racers, int count)
                 m_placeFlags &= 0xFE;
                 InitalisePosition();
             }
-            if (!(m_flags & 4) && !g_trafficFrozen)
+            if (!(m_flags & 4) && !g_trafficTimedSections)
                 DoTrafficBehaviour(racers, count);
             Drive();
             // The brake lights (0x10 in m_lights, half a second from the last braking), then the indicators (0x20 and 0x40,
@@ -259,16 +259,16 @@ void CB3TrafficVehicle::Update(CTrafficRacer *racers, int count)
         m_route->Clear();
         CTrafficCar *r = (CTrafficCar *)m_route;                // CB3TrafficSystem::FreeRoute, expanded
         ResetRouteFields(r);
-        r->behind = g_trafficSystem.m_routeCursor->index;
+        r->carInFront = g_trafficSystem.m_routeCursor->index;
         g_trafficSystem.m_routeCursor = r;
-        ClearSlotBit(g_trafficSystem.m_freeRoutes, r->index);
-        r->m_flags &= ~CARFLAG_FREE;
+        ClearSlotBit(g_trafficSystem.m_usedRoutes, r->index);
+        r->m_flags &= ~CARFLAG_USED;
         m_route = 0;
         if (m_link) {
             m_link = 0;
             m_linkDist = -1.0f;
         }
-        if (g_trafficFrozen) {
+        if (g_trafficTimedSections) {
             if (m_trailer)
                 m_trailer->Remove();
         } else if (m_trailer && !(m_flags & 2)) {
@@ -369,7 +369,7 @@ void CB3TrafficVehicle::Remove()
 {
     m_placeFlags |= 1;
     ReleaseRoute();
-    if (g_trafficFrozen) {
+    if (g_trafficTimedSections) {
         if (m_trailer)
             m_trailer->Remove();
     } else if (m_trailer && !(m_flags & 2)) {
@@ -842,7 +842,7 @@ void CB3TrafficVehicle::UpdateLink()
             unsigned char laneCarId = g_laneCars[link->laneBase + (unsigned short)m_linkDist];
             CTrafficCar *carAhead;
             if (laneCarId != TRAFFICCAR_NONE)
-                carAhead = GetTrafficCar(GetTrafficCar(laneCarId)->ahead);
+                carAhead = GetTrafficCar(GetTrafficCar(laneCarId)->carFollowing);
             else
                 carAhead = GetTrafficCar(link->firstCar);
             if (!carAhead)
@@ -859,7 +859,7 @@ void CB3TrafficVehicle::UpdateLink()
         TryLink();
         if (m_link && m_route->m_exitOffset > 0)
             m_route->m_exitOffset--;
-        if (!g_trafficNoBlink) {
+        if (!g_trafficScripted) {
             if (m_route->m_exitSide)
                 m_blink |= 1;
             else
@@ -875,11 +875,11 @@ void CB3TrafficVehicle::UpdateLink()
 void CB3TrafficVehicle::EnterLink(CTrafficPath *link, float dist)
 {
     float offset = (float)((int)(g_trafficRandom.Int() % 1000) - 500) * 0.0002f + 0.5f;
-    unsigned char ahead = m_route->m_ahead;
+    unsigned char ahead = m_route->m_carFollowing;
     if (ahead != TRAFFICCAR_NONE) {
         CTrafficRoute *car = TrafficRoute(ahead);
         if (car->m_owner == TRAFFICCAR_NONE) {
-            if (m_trailer && !g_trafficFrozen)
+            if (m_trailer && !g_trafficTimedSections)
                 car->m_owner = m_trailer->m_index;
             else
                 car->m_owner = m_index;

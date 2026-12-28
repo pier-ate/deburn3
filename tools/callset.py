@@ -14,7 +14,7 @@ re-read with a 0x10000 window for big functions (esc486: callsiteaudit's 0x1000 
 
 usage:
   python tools/callset.py                       # every TU -> build/reports/callset.tsv
-  python tools/callset.py --tu vehicle/playercarrumble
+  python tools/callset.py --tu vehicle/playercarphysics
   python tools/callset.py --va 0x123FD0 [--va 0x367C0]
   python tools/callset.py --out build/agent_x/callset.tsv
 

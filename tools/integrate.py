@@ -140,7 +140,7 @@ if _owned is not None:
 # headers that lost or changed lines, plus any changed src/*.cpp: some harness files compile another TU's real
 # source in as a callee (partdebugdraw.render.cpp includes src/render/shadow.cpp), and new callees there break them
 # and harness files that lost or changed lines: other harnesses #include them for their stand-ins (p554 removed the
-# DrawRaceMessages stand-in from worldtime.standins.cpp; splitscreenstage.standins.cpp includes it and stopped linking,
+# DrawRaceMessages stand-in from oneplayerstage.standins.cpp; splitscreenstage.standins.cpp includes it and stopped linking,
 # losing 4 matches the gate never re-checked)
 risky = [l.split("\t")[2] for l in num.splitlines()
          if (l.split("\t")[1] not in ("0", "-") and l.split("\t")[2].endswith(".h"))

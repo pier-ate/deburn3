@@ -38,7 +38,7 @@ extern const float krScrollListMenuExtentX;
 #include "frontend/feheap.h"
 #include "frontend/feheaploop.h"        // FreeInLoop
 #include "frontend/fecommon.h"
-#include "net/fesprites.h"
+#include "frontend/barsprites.h"
 #include "frontend/screenmgr.h"
 #include "frontend/felist.h"
 #include "frontend/feicons.h"

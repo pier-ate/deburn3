@@ -1,5 +1,5 @@
 // CB3CrashRamp: a crash ramp on the road, as a wedge of six corner points; Update finds the one nearest to each racer's car and
-// gives the car the ramp's faces to collide with. CModelFx2 draws the box with a texture.
+// gives the car the ramp's faces to collide with. CRampMarker draws the box with a texture.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -36,7 +36,7 @@
 #include "game/eventrequest.h"
 #include <string.h>
 #include "vehicle/netsnapshot.h"
-#include "world/worldenv.h"
+#include "world/eventdata.h"
 #include "audio/sound3d.h"
 #include "gamemodes/offlinemodes.h"
 #include "render/graphicsmgr.h"
@@ -60,7 +60,7 @@ extern const float g_k3A3364 = 2.55f;                    // 0x003A3364
 #include "core/matrix.h"
 #include "core/colour.h"
 #include "race/playerflow.h"
-#include "vehicle/vehiclemodelset.h"
+#include "world/eventmarkers.h"
 #include <xtl.h>
 
 extern "C" void RwXbDrawWithState(int mode, int b, int a, int size);   // 0x001D7D50
@@ -147,10 +147,10 @@ static __forceinline void Fx2Vert(SModelFxVert &d, const CVec4 &p, float u, floa
     d.uv.u = u; d.uv.v = v;
 }
 
-// FUNCTION: 0x0017d1f0 ?Update@CModelFx2@@QAEXH@Z
+// FUNCTION: 0x0017d1f0 ?Update@CRampMarker@@QAEXH@Z
 // Draws the box over the six corner points: two side triangles, the front and the sloping top (which of its diagonals is
 // used depends on the mode), with the given texture.
-void CModelFx2::Update(int texture)
+void CRampMarker::Update(int texture)
 {
     CONV_STACK(texture);
     CONV_ALIGN16_OBJ();

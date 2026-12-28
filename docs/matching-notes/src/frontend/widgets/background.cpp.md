@@ -4,7 +4,7 @@ How this file was matched, copied from its comments by tools/matchnotes.py. A re
 
 ## File
 
-q25x: this file's krLayoutSizeY (0x0056FDE8) is external under a name of its own, because loadingscreen.cpp, notice.cpp and
+q25x: this file's krLayoutSizeY (0x0056FDE8) is external under a name of its own, because loadingscreen.cpp, playvideo.cpp and
 backgroundopen.h read it (code of this file that the game expands there) and have a krLayoutSizeY themselves. The name keeps the .bss order.
 
 `const float krBoxY = krTitleBarHeight + krHelpBarRowHeight;`

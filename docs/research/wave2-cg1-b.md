@@ -12,7 +12,7 @@ nothing that matched before regressed). This agent's files: **46 / 53**.
 |---|---|---|
 | `src/cg1/fs/savedevice.cpp` | **10/12** | `CSaveDevice` (0x4D13C0): XAPI save games + overlapped I/O. Reset: loop pointer bias; WaitIO: `wait` on stack vs Poll's ECX |
 | `src/cg1/fs/hddfile.cpp` | **6/8** | Hard-disk file device `CHddFile`/`CHddDevice` (vtables 0x3AAD84/0x3AADA4). Open: one `lea` operand order; Seek: hi/origin register swap |
-| `src/cg1/render2d/movieplayer.cpp` | 0/2 | Not movie code: `CViewCamera` (0x4D6200) update + texture-projection matrix. Both NONMATCHING (SSE scheduling; ToMatrix inlined in the harness) |
+| `src/cg1/render2d/viewcamera.cpp` | 0/2 | Not movie code: `CViewCamera` (0x4D6200) update + texture-projection matrix. Both NONMATCHING (SSE scheduling; ToMatrix inlined in the harness) |
 | `src/cg1/online/online_007.cpp` | **12/12** | `CBuddyClient` (0x57C1CC), EA buddy API wrapper and its callbacks |
 | `src/cg1/render2d/state2d.cpp` | **1/1** | `Set2DState8F(bool)`: RW Xbox render state 0x8F with 2D batch flush |
 | `src/cg1/render2d/childgroup.cpp` | **5/6** | `CChildGroup` (vtable 0x3A9AEC). Activate: only the two arg set-ups before `GetQuat` swap (same as app/mathcopies 0x13E50) |
@@ -93,8 +93,8 @@ before audiostream, to get matches per effort.
 0x001B32A0,MakePath,func,"dst=eax root=ecx 3 stack",likely,disasm,"filedevice.cpp; '/' and '\\' -> sep"
 0x001B33A0,CFileDevice::OpenFile,func,"this=esi ret 8",likely,disasm,"filedevice.cpp"
 0x001B3D60,CDvdDevice::Init,func,"this=eax",likely,disasm,"filedevice.cpp; I/O thread 0x1B3CA0"
-0x001C8870,TexProjection,func,"cam=ecx invWindow=edx ret+offset on stack",guess,src/cg1/render2d/movieplayer.cpp,
-0x001C8A60,CViewCamera::Update,func,"this=edi",guess,src/cg1/render2d/movieplayer.cpp,"0x4D6200 = g_graphicsManager+0x90"
+0x001C8870,TexProjection,func,"cam=ecx invWindow=edx ret+offset on stack",guess,src/cg1/render2d/viewcamera.cpp,
+0x001C8A60,CViewCamera::Update,func,"this=edi",guess,src/cg1/render2d/viewcamera.cpp,"0x4D6200 = g_graphicsManager+0x90"
 0x001E0640,RwMatrixUpdate,func,cdecl,likely,disasm,
 0x001DD220,RwFrameUpdateObjects,func,cdecl,likely,disasm,
 0x001D9450,RwCameraSetViewWindow,func,cdecl,likely,disasm,

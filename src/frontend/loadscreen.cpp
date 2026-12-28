@@ -327,13 +327,13 @@ void FillCrashPartyResults(CFrontEndRequest *block)
     } else {
         if (g_game.crashTournament.IsLastTurn()) {
             block->m_roundOver = true;
-            block->m_moreRounds = g_game.crashTournament.lap[0] + 1 < g_game.crashTournament.numLaps[0];
+            block->m_moreRounds = g_game.crashTournament.current[0] + 1 < g_game.crashTournament.count[0];
         } else {
             block->m_moreRounds = true;
         }
-        block->m_round = g_game.crashTournament.lap[0] + 1;
-        block->m_numRounds = g_game.crashTournament.numLaps[0];
-        block->m_player = g_game.crashTournament.lap[1];
+        block->m_round = g_game.crashTournament.current[0] + 1;
+        block->m_numRounds = g_game.crashTournament.count[0];
+        block->m_player = g_game.crashTournament.current[1];
     }
     block->m_statsTextId = 0x9B9;
     block->m_statRows = 0x70;
@@ -1024,15 +1024,15 @@ void ResetAwardState(CFrontEndRequest *request)
         request->m_prevTakedowns = profile->onlineTakedowns + g_calculatedData.m_offlineTakedowns;
         request->m_prevCrashTotal = profile->crashDamage;
     }
-    request->m_listA[0] = -1;
-    request->m_list0[0] = -1;
-    request->m_list1[0] = -1;
-    request->m_list2[0] = -1;
-    request->m_list3[0] = -1;
-    request->m_list7[0] = -1;
-    request->m_list4[0] = -1;
-    request->m_list5[0] = -1;
-    request->m_list6[0] = -1;
+    request->m_newTargets[0] = -1;
+    request->m_newTargetGroups[0] = -1;
+    request->m_newSignatures[0] = -1;
+    request->m_newSpecialEvents[0] = -1;
+    request->m_newSpecialGolds[0] = -1;
+    request->m_newCars[0] = -1;
+    request->m_newHeadlines[0] = -1;
+    request->m_newSeries[0] = -1;
+    request->m_newVideos[0] = -1;
     request->m_crashFactor = 9;
     request->m_totalsRound = 1;
     request->m_countsForProfile = false;
@@ -1380,39 +1380,39 @@ void __stdcall FindNewAwards(CFrontEndRequest *request)
             switch (listIdx) {
             case 0:
                 entry = NextUnset(g_calculatedData.m_targetMet, g_profileCopyB.m_targetMet, 20, entry);
-                request->m_listA[request->m_count[0]++] = entry;
+                request->m_newTargets[request->m_count[0]++] = entry;
                 break;
             case 1:
                 entry = FindNewTargetGroup(entry, 0, (int)profile);
-                request->m_list0[request->m_count[1]++] = entry;
+                request->m_newTargetGroups[request->m_count[1]++] = entry;
                 break;
             case 2:
                 entry = NextUnset(g_calculatedData.m_signatureDone, g_profileCopyB.m_signatureDone, 20, entry);
-                request->m_list1[request->m_count[2]++] = entry;
+                request->m_newSignatures[request->m_count[2]++] = entry;
                 break;
             case 3:
                 entry = NextUnset(g_calculatedData.m_specialUnlocked, g_profileCopyB.m_specialUnlocked, 10, entry);
-                request->m_list2[request->m_count[3]++] = entry;
+                request->m_newSpecialEvents[request->m_count[3]++] = entry;
                 break;
             case 4:
                 entry = NextUnset(g_calculatedData.m_specialGold, g_profileCopyB.m_specialGold, 10, entry);
-                request->m_list3[request->m_count[4]++] = entry;
+                request->m_newSpecialGolds[request->m_count[4]++] = entry;
                 break;
             case 7:
                 entry = NextUnset(g_calculatedData.m_carUnlocked, g_profileCopyB.m_carUnlocked, 0x43, entry);
-                request->m_list7[request->m_count[7]++] = entry;
+                request->m_newCars[request->m_count[7]++] = entry;
                 break;
             case 6:
                 entry = NextUnset(g_calculatedData.m_seriesOpen, g_profileCopyB.m_seriesOpen, 5, entry);
-                request->m_list5[request->m_count[6]++] = entry;
+                request->m_newSeries[request->m_count[6]++] = entry;
                 break;
             case 5:
                 entry = NextUnset(g_calculatedData.m_headlineDone, g_profileCopyB.m_headlineDone, 10, entry);
-                request->m_list4[request->m_count[5]++] = entry;
+                request->m_newHeadlines[request->m_count[5]++] = entry;
                 break;
             case 8:
                 entry = NextUnset(g_calculatedData.m_videoOpen, g_profileCopyB.m_videoOpen, 3, entry);
-                request->m_list6[request->m_count[8]++] = entry;
+                request->m_newVideos[request->m_count[8]++] = entry;
                 break;
             case 9:
             case 10:

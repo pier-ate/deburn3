@@ -6,7 +6,7 @@
 #define FE_ALLOC
 #include "widget_standins.h"
 #include "common/align.h"
-#include "net/fesprites.h"
+#include "frontend/barsprites.h"
 #include "vehicle/netsnapshot.h"
 #include "app/feloader.h"
 

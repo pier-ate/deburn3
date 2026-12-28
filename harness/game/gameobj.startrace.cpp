@@ -7,7 +7,7 @@
 #include "debug/entitymgr.h"
 #include "camera/cartables.h"
 #include "frontend/online/gameoptions.h"
-#include "world/worldenv.h"
+#include "world/eventdata.h"
 #include "common/conv.h"
 #include "common/leafclob.h"
 

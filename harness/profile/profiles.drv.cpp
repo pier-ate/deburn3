@@ -24,7 +24,7 @@ void StopRumbleLike(CInput *in)
 extern const char *g_slotDefaultName;
 extern char g_slotNameBuf[64];
 extern const char *g_slotNames[3];
-char *g_slotData = (char *)&g_saveGame;          // q31x: app/worldtime.cpp
+char *g_slotData = (char *)&g_saveGame;          // q31x: app/oneplayerstage.cpp
 extern "C" char g_menuFlowStorage[0x970];         // g_menuFlow (m_current is the old g_netEventSink, esc132)
 char g_menuFlowStorage[0x970];
 #pragma comment(linker, "/alternatename:?g_menuFlow@@3VCB3MenuFlowFSM@@A=_g_menuFlowStorage")

@@ -26,7 +26,7 @@ PFN_FeSpriteDraw const g_2dTextDraw[] = { DrawA, DrawB, DrawC };
 // (esc363: string/wstring's matched body still had dst on the stack here and 0xCD5E0 stayed 143: caller-decided.)
 #include "common/inttowstr_comdat.h"
 
-// 0x1C1B20 CFeSpriteDef::SetupFontText (real body, as in promptbox.drv.cpp).
+// 0x1C1B20 CFeSpriteDef::SetupFontText (real body, as in messagebox.drv.cpp).
 static __declspec(noinline) float MeasureFontText(const CFont *font, const unsigned short *text)
 {
     const CFontGlyph *g = font->Find(*text);

@@ -33,12 +33,12 @@ bool CTrafficRoute::Clear()
     CTrafficCar *self = (CTrafficCar *)this;
     unsigned char *laneCars = g_laneCars;
     CTrafficPath *path = GetTrafficPath(m_path);
-    if (self->ahead != 0xFF)
-        GetTrafficCar(self->ahead)->behind = self->behind;
-    if (self->behind != 0xFF)
-        GetTrafficCar(self->behind)->ahead = self->ahead;
+    if (self->carFollowing != 0xFF)
+        GetTrafficCar(self->carFollowing)->carInFront = self->carInFront;
+    if (self->carInFront != 0xFF)
+        GetTrafficCar(self->carInFront)->carFollowing = self->carFollowing;
     else
-        path->firstCar = self->ahead;
+        path->firstCar = self->carFollowing;
     int count = path->curve.m_table->count;
     int start = (int)m_pathParam;
     if (start >= count)
@@ -46,8 +46,8 @@ bool CTrafficRoute::Clear()
     for (int i = start; i >= 0; i--) {
         if (laneCars[path->laneBase + i] != self->index)
             break;
-        if (self->behind != 0xFF)
-            laneCars[path->laneBase + i] = self->behind;
+        if (self->carInFront != 0xFF)
+            laneCars[path->laneBase + i] = self->carInFront;
         else
             laneCars[path->laneBase + i] = 0xFF;
     }
@@ -58,8 +58,8 @@ bool CTrafficRoute::Clear()
         if (laneCars[path->laneBase + j] == self->index)
             laneCars[path->laneBase + j] = laneCars[path->laneBase + j + 1];
     }
-    self->behind = 0xFF;
-    self->ahead = 0xFF;
+    self->carInFront = 0xFF;
+    self->carFollowing = 0xFF;
     self->panicSpeedChange = 0.0f;
     return true;
 }

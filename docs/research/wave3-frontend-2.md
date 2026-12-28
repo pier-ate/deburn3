@@ -158,7 +158,7 @@ No assigned row's evidence column says "not a TU" or "header-inline copies".
 - **`flow/newsandterms.cpp`** starts at `0x6EBF0`. `0x6EBE0` is the tail of `0x6EBA0`
   (`add eax,[eax]` is mis-decoded padding; `pop edi; pop ecx; ret 4` ends 0x6EBA0).
 - **`screens/question.cpp`:** `0x75F40` is inside `0x75EA0`, not a function.
-- **`0xCD2A0`** belongs to `promptbox.cpp`, which should end at `0xCD350`. `totalwins.cpp`
+- **`0xCD2A0`** belongs to `messagebox.cpp`, which should end at `0xCD350`. `totalwins.cpp`
   starts at `0xCD350` (its set-up, `this=ESI`).
 - **`0xC4620`** is `CB3EventSummaryComponent::Init` and heads `eventsummary.cpp`. `resultheading.cpp` ends
   at `0xC4620`. This is the wave-2 pattern: a widget's Init heads its TU.

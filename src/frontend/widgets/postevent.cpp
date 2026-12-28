@@ -1032,7 +1032,7 @@ const unsigned short * __stdcall FeRecordRowText(int flag, int mode, bool *found
                 result = fe->AddMoney(res->crashTotal);
             else if (recA)
                 result = fe->AddMoney(recA->crashTotal);
-            *found = RecordHeldBy(&car->times, mode);
+            *found = RecordHeldBy(&car->crashTotals, mode);
             break;
         }
     }

@@ -1,5 +1,5 @@
 // Stand-ins for CB3FrontEnd::StopMovie (0x152E0) and CB3FrontEnd::Stop (0x14D80): the music-player methods the
-// inlined CMusicPlayer::SetMode calls (shaped like harness/frontend/flow/noticechoice.music.cpp; g_musicPlayer
+// inlined CMusicPlayer::SetMode calls (shaped like harness/frontend/flow/training.music.cpp; g_musicPlayer
 // itself is in the driver), the stream and voice pools, and the RenderWare stream state call.
 #include "audio/musicplayer.h"
 #include "audio/soundmgr.h"

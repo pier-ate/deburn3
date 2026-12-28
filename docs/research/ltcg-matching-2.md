@@ -1779,7 +1779,7 @@ three reverted. Per-function scores: build/agent_esc189/base1.json, base2.json, 
    Treat every callee outside the LTCG ranges (RW, CRT, XDK) as opaque.
 6. Neutral but kept (faithful to the game): Func_1204C0 0x1204C0 and C_vt_003B1188::Reset 0x125BF0 now end in an
    opaque call (they call out in the game); CMusicPlayer::Func_153230's `!m_useStream` arm and RaceCheck (0x17310)
-   call out in noticechoice.music.cpp; FindListener 0x1CA270, CountKind1 0x1CC110 (real body), FeLobbyPageTextId
+   call out in training.music.cpp; FindListener 0x1CA270, CountKind1 0x1CC110 (real body), FeLobbyPageTextId
    0xBCEF0 (real body), FindCarIndex 0x158A60 and FindVehicleIndex 0x157720 (carstats, statkeys, screen_standins.h
    SS_FINDVEHICLE) are LEAF_CLOBBER leaves. The callers' remaining diffs are scheduling/regalloc ties unrelated to
    these callees (0x104A90: g_worldTime load order; 0x11FC60: regalloc after IsShowingReplay; 0x18EF10: prologue
@@ -1911,7 +1911,7 @@ playercarrumble 29/58, corona 17/54 before and after).
 inliner thresholds (RULES "Game calls an `inline` helper out of line", esc27). Fix in the drivers only:
 - harness/traffic/carbody.drv.cpp `/d2:"-inlT56 -inlfcsw20"`: 0x125E20 596 -> 400, 0x126520 1542 -> 1316,
   0x107950 1615 -> 863, 0x126D40 520 -> 537 (far from the game anyway: this=ESI in the game, EBX in ours).
-- harness/vehicle/playercarrumble.drv.cpp `/d2:"-inlT57 -inlfcsw20"`: 0x11AEF0 2038 -> 1798, 0x11D460 2738 ->
+- harness/vehicle/playercarphysics.drv.cpp `/d2:"-inlT57 -inlfcsw20"`: 0x11AEF0 2038 -> 1798, 0x11D460 2738 ->
   2576. **-inlT56 loses 0x11A330** (CVec4::Length goes out of line; the game expands it there); T57-T60 keep it,
   T57 is the lowest that keeps it and gives 0x11AEF0 its best (T58-T65: 1898). So the esc27 pair is a per-TU
   approximation: sweep T upward from 56 when a TU loses a match with it.
@@ -2863,13 +2863,13 @@ Whole-TU session on src/cg1/render2d/sprites.cpp: 25/51 before and after (no new
    every form). FeWrapLine 0x1C1060: chained `*cursor = *next = text` (15), cursor-first (22), result locals at the
    returns (18-40). DrawFeIcon 0x1C4320: one-expression, `at` reuse and Vec2 forms of both products (36-64).
 
-## esc218: vehicle/playercarrumble: stand-in conventions, then UpdatePlayerControls 803 -> 447
+## esc218: vehicle/playercarphysics: stand-in conventions, then UpdatePlayerControls 803 -> 447
 
 Report build/reports/esc218.txt. TU 29/58 before and after (no MATCH gained or lost); TU score sum 18423 -> 17922.
 
 1. **standinaudit --conv DIFF rows fixed** (scores from `harness.py --score all`):
    - Func_106720 0x106720 (car=EAX, n=ECX in the game; the opaque stand-in used n after a call, so ESI): the
-     matched leaf body of src/vehicle/rigidbody.cpp copied into harness/vehicle/playercarrumble.standins.cpp
+     matched leaf body of src/vehicle/rigidbody.cpp copied into harness/vehicle/playercarphysics.standins.cpp
      (R6h). 0x109EA0 949 -> 889, 0x122D00 927 -> 869. **Side effect:** the draft 0x123FD0 (its caller) then took
      `this` in EAX (the game: on the stack, ret 8), so Refresh 0x11FC10 called it with `mov eax,esi` instead of
      `push esi` and lost its MATCH. `CONV_STACK_THIS()` in 0x123FD0 restores Refresh. A large draft's convention
@@ -3091,7 +3091,7 @@ vehicle 19 -> 20/31 (+0x108EF0), TU score 3238 -> 3052; traffic 17/28 unchanged 
    line), where a forceinline wrapper is not expanded; `inline_depth(1)` expands the wrapper and still leaves
    TransformPoint/TransformDirection/operator* out of line. Then the last two stack-slot rows were R9: the game sets
    up ECX=c (`[ebp+0x10]`) before EDX=b (`[ebp+8]`), so the declaration is `(a, b, c, s1, pt, dir)`, not
-   `(a, c, b, ...)` (include/vehicle/vehiclesim.h; surfaces.cpp's one call and stand-in swapped with it, surfaces
+   `(a, c, b, ...)` (include/vehicle/vehiclesim.h; entitytable.cpp's one call and stand-in swapped with it, surfaces
    scores unchanged).
 3. **standinaudit --conv rows fixed.** CVehicle::SetVelocity 0xFFC80: the clobber stand-in built plain with a stack
    slot; the game's is an aligned leaf calling the NormaliseLength COMDAT: the matched body from
@@ -3763,7 +3763,7 @@ Measured stand-in fixes (harness --score all per TU, MATCH counts unchanged):
 - A float parameter the stand-in only uses as `(int)f` stays on the STACK: VC compiles the conversion as
   `cvttss2si r, [esp+k]`, a single memory-operand use (R2), so LTCG never gives it an XMM register. Write a
   register use, `(int)(f * f)`, and keep it before the stand-in's opaque call: C_vt_003AB5D8::Init 0xE2880
-  height=XMM0 in eatos.dob.cpp 0x8F580 838 -> 654, C_vt_003ABE74 0xA9D10 384 -> 379, C_vt_003ABE7C 0x9CB60
+  height=XMM0 in accountdetails.dob.cpp 0x8F580 838 -> 654, C_vt_003ABE74 0xA9D10 384 -> 379, C_vt_003ABE7C 0x9CB60
   777 -> 770; FormatTime 0x63FD0 seconds=XMM0 in screens/posteventpage 0x88CF0 530 -> 513 (screens/groupboard: 741 -> 747,
   reverted); CVehicle::Func_1204C0 t=XMM0 in score.fold.cpp 6162 -> 6148 (TU).
 - A stand-in whose game function calls only a leaf must not call g_fp(): the opaque call clobbers every XMM,
@@ -3815,7 +3815,7 @@ tools (paths through tools/repo_paths.py, tests in tools/test_constscan.py) and 
   (game_only / ours_only / count_diff). It is a lead list, not a bug list: of esc349's 31 rows on the imported
   set none was a bug (inlined helpers carry their own constants, `c/128` compiles to `*0.0078125` where the game
   divides by a 128 splat (0x367C0), a `.data` g_k global holds the same value (0x154800)). Rows go stale as
-  sources change (esc351: the vehicle/surfaces rows were from old builds): re-run it on current builds first.
+  sources change (esc351: the vehicle/entitytable rows were from old builds): re-run it on current builds first.
   2026-11-03 tree-wide: 125 functions (~1 s, no compile).
 - `tools/constdiff.py <rev> [..] | --revs-file F [--va ..] [--changed-only]`: for each FUNCTION body a commit
   changed, float literals / g_k<addr> pool values / integer literals before vs after (git history only). Use it

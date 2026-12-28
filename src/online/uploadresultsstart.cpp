@@ -31,7 +31,7 @@
 #include "frontend/online/onlinefe.h"
 #include "frontend/online/boardinput.h"
 #include "gamemodes/modec.h"
-#include "net/fesprites.h"
+#include "frontend/barsprites.h"
 #include "core/textbank.h"
 #include "render/graphicsmgr.h"
 

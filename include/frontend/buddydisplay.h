@@ -34,7 +34,7 @@ public:
     bool UpdateCursor();                  // 0xBC2F0 (this=EAX): list navigation by the menu pad
     void RefreshPage(bool keepCursor);   // 0xBBB90 (this=EDI, ret 4; the flag is read as a byte, `mov al,[ebp+8]`)
 
-    int           m_online;             // +0x0C number of buddies online at the last refresh
+    int           m_numOffline;             // +0x0C number of buddies online at the last refresh
     bool          m_hadMsg;             // +0x10 a buddy had a message at the last poll
     char          m_pad11[0x18 - 0x11];
     CFeGrid       m_table;              // +0x18
@@ -44,12 +44,12 @@ public:
     SBuddyRowSlot m_rows[9];            // +0x110
     SBuddyIcon    m_icons[9];           // +0x2C0 first icon of each row
     SBuddyIcon    m_icons2[9];          // +0x500 second icon of each row
-    CFeStyledCell m_names[9];           // +0x740
-    CFeStyledCell m_states[9];          // +0xA10
+    CFeStyledCell m_states[9];           // +0x740
+    CFeStyledCell m_names[9];          // +0xA10
     char          m_padCE0[0xD80 - 0xCE0];
     CFeStyledCell m_titles[2];          // +0xD80 the headings of the two text columns
-    unsigned short *m_nameA[9];         // +0xE20 display name buffers
-    unsigned short *m_nameB[9];         // +0xE44 roster name buffers
+    unsigned short *m_stateText[9];         // +0xE20 display name buffers
+    unsigned short *m_nameText[9];         // +0xE44 roster name buffers
     unsigned short *m_textEnd;              // +0xE68 end of the name buffers
     CFeSpriteDef *m_tableSprite;               // +0xE6C on layer m_layer + 2
     CFeSpriteDef *m_panel;                // +0xE70 on layer m_layer
@@ -69,8 +69,8 @@ extern CVec2 g_buddyListPosition;               // 0x00406790 (.data, 48.0, 112.
 typedef char CheckOff_BuddyHdrRow[BUDDY_OFF(m_hdrRow) == 0xE0 ? 1 : -1];
 typedef char CheckOff_BuddyRows[BUDDY_OFF(m_rows) == 0x110 ? 1 : -1];
 typedef char CheckOff_BuddyIcons2[BUDDY_OFF(m_icons2) == 0x500 ? 1 : -1];
-typedef char CheckOff_BuddyNames[BUDDY_OFF(m_names) == 0x740 ? 1 : -1];
-typedef char CheckOff_BuddyNameA[BUDDY_OFF(m_nameA) == 0xE20 ? 1 : -1];
+typedef char CheckOff_BuddyNames[BUDDY_OFF(m_states) == 0x740 ? 1 : -1];
+typedef char CheckOff_BuddyNameA[BUDDY_OFF(m_stateText) == 0xE20 ? 1 : -1];
 typedef char CheckOff_BuddyTable[BUDDY_OFF(m_table) == 0x18 ? 1 : -1];
 typedef char CheckSize_BuddyWidget[sizeof(CB3BuddyDisplayComponent) == 0xE90 ? 1 : -1];
 

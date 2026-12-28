@@ -39,7 +39,7 @@ extern unsigned short *g_postEventScratch[];
 void *volatile g_escape[] = { &g_game, &g_feFade, &g_initialMenuState, &g_twoPlayerMode, &g_frontEndRequest };
 
 // 0x86F70 stand-in (this in ECX, textId in EAX, the rest on the stack, ret 0xC); same shape as
-// flow/noticechoice's: the original has a 16-byte-aligned EBP frame.
+// flow/training's: the original has a 16-byte-aligned EBP frame.
 static void (*volatile g_clobShow)();
 bool CB3PlayVideoPage::Show(int textId, int style, bool arg, float value)
 {

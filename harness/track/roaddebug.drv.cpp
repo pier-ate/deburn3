@@ -6,7 +6,7 @@
 #include "game/racers.h"
 #include "traffic/trafficcar.h"
 #include "world/trafficnet.h"
-#include "world/worldenv.h"
+#include "world/eventdata.h"
 #include "ai/airoad.h"
 #include "rw/rwcore.h"
 #include "physics/physicsdebug.h"

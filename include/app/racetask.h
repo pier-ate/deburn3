@@ -1,11 +1,11 @@
 // The race stages: objects inside the game object (g_game) that run one kind of race. The stage the game runs is
 // CB3Game::current (0x4D5370).
 //
-//   vtable 0x3A9ACC  CB3OnePlayerStage             g_game+0x2D430 (src/app/worldtime.cpp)     one player
-//   vtable 0x3A9E5C  CB3OnlineStage                g_game+0x2D7C8 (src/app/worldtime.cpp)     online
+//   vtable 0x3A9ACC  CB3OnePlayerStage             g_game+0x2D430 (src/app/oneplayerstage.cpp)     one player
+//   vtable 0x3A9E5C  CB3OnlineStage                g_game+0x2D7C8 (src/app/oneplayerstage.cpp)     online
 //   vtable 0x3A939C  CB3TwoPlayerSplitScreenStage  g_game+0x2D5F8 (src/app/splitscreenstage.cpp) split screen
 //
-// Slots 5 (0x1A8B0) and 6 (0x1A8D0) are the base class's, defined in worldtime.cpp. game/raceobj.h's CLink is the same
+// Slots 5 (0x1A8B0) and 6 (0x1A8D0) are the base class's, defined in oneplayerstage.cpp. game/raceobj.h's CLink is the same
 // class as CTaskLink here, declared a second time.
 #ifndef APP_RACETASK_H
 #define APP_RACETASK_H
@@ -79,7 +79,7 @@ public:
     virtual void Update();                              // 0x0001AC30
     virtual void Render();                              // 0x0001AD00
     virtual void Stop();                                // 0x0001ADF0
-    virtual int  GetLapCount();                         // 0x0001AF30 (worldtime.cpp; returns m_lapCount)
+    virtual int  GetLapCount();                         // 0x0001AF30 (oneplayerstage.cpp; returns m_lapCount)
     virtual void StartReplay();                               // 0x0001AF20
 
     char  pad1c4[4];

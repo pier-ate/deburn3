@@ -167,17 +167,17 @@ void ApplyPauseRequests(CAppState *app)
     if (g_reqPauseOn) {
         app->pauseLatched = true;
         app->showLatched = true;
-        app->paused = false;
+        app->running = false;
         app->showA = false;
     }
     if (g_reqPause) {
         app->pauseLatched = true;
-        app->paused = false;
+        app->running = false;
     }
     if (g_reqPauseOff) {
         app->pauseLatched = false;
         app->showLatched = false;
-        app->paused = true;
+        app->running = true;
         app->showA = true;
     }
     if (g_reqShow) {
@@ -186,10 +186,10 @@ void ApplyPauseRequests(CAppState *app)
     }
     if (app->pauseLatched) {
         if (g_reqPauseHold) {
-            app->paused = true;
+            app->running = true;
             g_reqPauseState = true;
         } else {
-            app->paused = false;
+            app->running = false;
             g_reqPauseState = false;
         }
     }

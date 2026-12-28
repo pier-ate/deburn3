@@ -248,7 +248,7 @@ void CFeFade::Update()
     float &progress = *(float *)(self + offsetof(CFeFade, m_progress));
     int &phase = *(int *)(self + offsetof(CFeFade, m_phase));
     bool done;
-    if (g_app.paused) {
+    if (g_app.running) {
         done = false;
         switch (phase) {
         case PHASE_START:

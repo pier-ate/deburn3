@@ -8,7 +8,7 @@
 #include "app/racetask.h"
 #include "app/feloadtask.h"
 #include "frontend/screenmgr.h"
-#include "frontend/felobby.h"
+#include "frontend/carpictures.h"
 #include "audio/musicplayer.h"
 #include "game/raceobj.h"
 #include "app/appstate.h"

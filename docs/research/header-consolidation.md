@@ -79,7 +79,7 @@ Harness matches per subsystem:
   - gamemodes_002/004/006/010/014/016;
   - world/gamedatareset/006/011/012/013.
 - **Checked that the code is unchanged.** The const-from-const form (frontend pilot) and the
-  `static float` form give identical code in screens/modeselect, flow/noticechoice and C_vt_003ABEFC.
+  `static float` form give identical code in screens/modeselect, flow/training and C_vt_003ABEFC.
 
 ### Maths helpers into core (header order = address order)
 

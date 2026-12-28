@@ -112,7 +112,7 @@ static std::string oneline(const std::string &text)
 struct Config
 {
     std::string bind = "0.0.0.0";
-    int port = 0x5532;                  // 21810: the port the game's OpenSession uses (src/frontend/online/xblserver.cpp)
+    int port = 0x5532;                  // 21810: the port the game's OpenSession uses (src/frontend/online/connecting.cpp)
     std::string publicAddr;             // '@dir' ADDR; empty = the address the client reached us at
     std::string tag = "DEBURN=1";       // version tag NAME=VALUE every client must send (empty = off): on1's
                                         // PORT_LOBBY_PROTOCOL (port/include/port/online.h)

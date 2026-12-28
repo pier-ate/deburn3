@@ -49,7 +49,7 @@ extern const float g_k395D78;
 #include "physics/cardamage.h"          // SCarPartModel
 #include "vehicle/vehiclemodel.h"       // CB3PlayerCar::SetCar (the show cars)
 #include "audio/ambientaudio.h"         // CSfxVoiceOwner::PlayStart
-#include "frontend/felobby.h"           // g_carousel
+#include "frontend/carpictures.h"       // g_carousel
 #include <stdio.h>
 
 // The file's own constants, in the game's order.

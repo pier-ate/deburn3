@@ -22,7 +22,7 @@ public:
 
     void Update();                       // 0xAB9C0 (this ECX): state dispatcher
     void Release();                       // 0x20CD0 (the shared empty function)
-    void AddItem(int value, bool enabled, int textId);  // 0xADF90 (this EAX, textId ESI, ret 8)
+    void AddItem(int value, bool disabled, int textId);  // 0xADF90 (this EAX, textId ESI, ret 8)
     void CloseWidgets();                // 0xABD70 (this EAX)
     void PollMailSent();                 // 0xABB20 (this on the stack, ret 4)
     void PollFriendPrompt();                    // 0xAC720 (this on the stack, ret 4)

@@ -25,7 +25,7 @@
 #include "core/inobject.h"
 #include <math.h>
 #include "frontend/online/terms.h"
-#include "net/fesprites.h"
+#include "frontend/barsprites.h"
 #include "core/conv.h"
 #include "core/startvalue.h"
 #include "core/vec2init.h"

@@ -30,7 +30,7 @@
 #include "app/feloader.h"
 #include "frontend/femisc.h"
 #include "frontend/feheap.h"
-#include "frontend/felobby.h"
+#include "frontend/carpictures.h"
 #include "frontend/widgetmgr.h"
 #include "frontend/flowscreens.h"
 

@@ -13,12 +13,12 @@ import warnscan as W  # noqa: E402
 class Parse(unittest.TestCase):
     def test_c4701_line(self):   # real esc634 row (0x111CD0)
         out = W.parse_warnings(
-            "surfaces.cpp\n"
-            "c:\\users\\x\\src\\vehicle\\surfaces.cpp(2938) : warning C4701: local variable 'fA' may be used "
+            "entitytable.cpp\n"
+            "c:\\users\\x\\src\\vehicle\\entitytable.cpp(2938) : warning C4701: local variable 'fA' may be used "
             "without having been initialized\n")
         self.assertEqual(len(out), 1)
         path, line, num, msg = out[0]
-        self.assertTrue(path.endswith("surfaces.cpp"))
+        self.assertTrue(path.endswith("entitytable.cpp"))
         self.assertEqual((line, num), (2938, 4701))
         self.assertEqual(W.VAR_RE.search(msg).group(1), "fA")
 

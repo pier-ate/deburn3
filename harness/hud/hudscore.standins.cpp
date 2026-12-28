@@ -111,7 +111,7 @@ void HudDrawNothing(CHudSprite *spr, void *ctx);
 
 // esc230: CHudSprite::SetText is a __forceinline view of CFeSprite::SetText 0xF68E0 (hud/hudwidget.h).
 // esc429: the game's convention (this + 7 on the stack, text=EAX, pivot=ECX, ret 0x20) as in
-// lap.standins.cpp (esc425/esc427); the full-body form took this in EBX, ret 0x1c.
+// buttonprompt.standins.cpp (esc425/esc427); the full-body form took this in EBX, ret 0x1c.
 // esc691: the real body (hudscore.settext.cpp includes src/frontend/render/textsprites.cpp) replaces both.
 #define H12_SETTEXT_REAL
 #define H12_SETTEXT_OWN

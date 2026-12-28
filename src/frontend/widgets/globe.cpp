@@ -189,7 +189,7 @@ bool CB3GlobeComponent::Prepare(int sel)
     for (int i = 0; i < 3; i++) {
         m_regionGolds[i] = 0;
         m_regionTotal[i] = 0;
-        m_finished = 0;
+        m_golds = 0;
         m_total = 0;
         for (int j = 0; j < 73; j++) {
             m_total++;
@@ -200,10 +200,10 @@ bool CB3GlobeComponent::Prepare(int sel)
                 m_regionTotal[i]++;
                 if (ProfileLevelAt(profile, 0x386, j) == 3) {
                     m_regionGolds[i]++;
-                    m_finished++;
+                    m_golds++;
                 }
             } else if (ProfileLevelAt(profile, 0x386, j) == 3) {
-                m_finished++;
+                m_golds++;
             }
         }
         for (int j = 0; j < 100; j++) {
@@ -217,13 +217,13 @@ bool CB3GlobeComponent::Prepare(int sel)
             case 2: if (name[6] == 'A') goto inRegion; break;
             }
             if (ProfileLevelAt(profile, 0x3cf, j) == 3)
-                m_finished++;
+                m_golds++;
             continue;
         inRegion:
             m_regionTotal[i]++;
             if (ProfileLevelAt(profile, 0x3cf, j) == 3) {
                 m_regionGolds[i]++;
-                m_finished++;
+                m_golds++;
             }
         }
     }
@@ -280,7 +280,7 @@ bool CB3GlobeComponent::Prepare(int sel)
     }
     if (!m_strip[7]) {
         m_strip[7] = g_feFade.m_texDict.Alloc(parent, m_layer + 2);
-        FeCountText(m_strip[7], m_finished, "%d/", this, &CB3GlobeComponent::m_goldsText, &kLabel2Pos, &kPivotRight,
+        FeCountText(m_strip[7], m_golds, "%d/", this, &CB3GlobeComponent::m_goldsText, &kLabel2Pos, &kPivotRight,
                     &g_feFade.m_white, krCountTextSize, 0.8f);
     }
     if (!m_strip[8]) {

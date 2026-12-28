@@ -29,7 +29,7 @@ So the part-effects object is embedded in the damage block, and its +0x14 points
 | `SCarDamage` | car+0xCC4, SCarPartFx+0x14 | >= 0x1034 | 0x12FEE0 (reset loops: 6 wheels at +0x4AC/+0x4B8/+0xF78, parts at +0x4B2/+0xF90, matrices at +0x500/+0x700/+0x900/+0xC00, random fills +0xFA8/+0xFC0/+0xFD8), 0x122830 (+0x490..+0x1024), 0x11C720 (+0x1028..+0x1033), 0x10E610 (+0x1000..+0x1016) |
 | `SCarPartFx` | damage+0x300 | 0x190 (checked) | 0x12FEE0 writes +0x00..+0x18C; damage's next field is at +0x490; hits at +0x80 (0x12F9B0) |
 | `SCarWheel` | car+0x820, stride 0xC0, 4 | 0xC0 | 0x1807C0 (`lea ebx,[ecx+eax+0x820]`, the fx record), car-scan `lea` at +0x820; loops at +0x870 point at `&radius` |
-| `CSlotContact` (vehicle/surfaces.h) | contact between two entity slots | >= 0x30 | 0x1135E0 (point/normal/depth/hit through the same pointer), 0x113890 (+0x24/+0x28) |
+| `CSlotContact` (vehicle/entitycontacts.h) | contact between two entity slots | >= 0x30 | 0x1135E0 (point/normal/depth/hit through the same pointer), 0x113890 (+0x24/+0x28) |
 
 ### Notes and open questions
 
@@ -47,10 +47,10 @@ So the part-effects object is embedded in the damage block, and its +0x14 points
   - `CTrafficWheel` at +0x894 is `audioParam` (+0x74).
 - **CCollisionPair duplicate.** The two "CCollisionPair" structs were different objects:
   - `collisionhull.h`'s is the 0x210-byte hull-pair work block that SetupPair 0x10A9D0 fills. It keeps
-    its name, which also keeps the `/alternatename` in surfaces.cpp valid.
-  - `surfaces.h`'s is the slot contact record. esc42 renamed it `CSlotContact` and laid it out (the
+    its name, which also keeps the `/alternatename` in entitytable.cpp valid.
+  - `entitycontacts.h`'s is the slot contact record. esc42 renamed it `CSlotContact` and laid it out (the
     `CHitResult` fields plus a/b).
-  - The two headers now coexist in one TU. playercarrumble.cpp's `#define CCollisionPair` workaround is
+  - The two headers now coexist in one TU. playercarphysics.cpp's `#define CCollisionPair` workaround is
     removed.
 
 ## View merge map (for header owners; not converted yet)

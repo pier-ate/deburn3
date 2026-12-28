@@ -376,7 +376,7 @@ struct CRaceState
     CRacer  *racers[kMaxRacers];        // 0x24 (0x73A1A8)
     int      numLocal;                  // 0x3C (0x73A1C0) players on this console, in racerPool
     int      numAIDrivers;                 // 0x40 (0x73A1C4) computer drivers, in aiDrivers (not network players)
-    int      numNet;                    // 0x44 (0x73A1C8) racers driven over the network (vehicle/surfaces.cpp CNetRacerSlot)
+    int      numNet;                    // 0x44 (0x73A1C8) racers driven over the network (vehicle/entitytable.cpp CNetRacerSlot)
     char     pad48[0x4C - 0x48];
     CRacer   racerPool[2];              // 0x4C (0x73A1D0) indexed by local player
     CAIDriverSlot aiDrivers[5];         // 0x500C (0x73F190) the AI drivers (also frontend g_feShowCars)

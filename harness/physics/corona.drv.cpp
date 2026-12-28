@@ -161,8 +161,8 @@ static __declspec(noinline) void XmmBusy8()
     __asm xor ecx, ecx
 }
 // 0x180650: src=EAX, out=ECX.
-// FxWheelLineSparks (0x17FB10) and SpawnCrashSmokeTrail (0x17FFF0) are the real bodies in src/physics/corona.cpp; their callees are in corona.fx17ff.cpp / here.
-// SpawnCrashSmokeTrail (0x17FFF0) is the real body in src/physics/corona.cpp (p333_phys); its callees are in corona.fx17ff.cpp.
+// FxWreckedCarSmoke (0x17FB10) and SpawnWreckedSparkTrail (0x17FFF0) are the real bodies in src/physics/corona.cpp; their callees are in corona.fx17ff.cpp / here.
+// SpawnWreckedSparkTrail (0x17FFF0) is the real body in src/physics/corona.cpp (p333_phys); its callees are in corona.fx17ff.cpp.
 // 0x1820D0: kind=EAX, ten stack dwords, ret 0x28; realigns the stack.
 CVec4F g_carVecZero(0.0f, 0.0f, 0.0f, 0.0f);     // 0x004A3830
 void *volatile harness_escape_steam[] = {&g_carVecZero};
@@ -285,9 +285,9 @@ static __declspec(noinline) void CallBurst1834E0(const CVec4 *end, const CVec4 *
 }
 static void CallBurst(const CVec4 *d, const CVec4 *p, const CVec4 *v, float rate, float h, bool big);
 static void CallConstruct();
-// 0x183b4c: push ebx; mov ebx,[esp+0x1c]; call (fx=EBX, car on the stack).  0x183a16: push cue; push fx.
+// 0x183b4c: push ebx; mov ebx,[esp+0x1c]; call (fx=EBX, car on the stack).  0x183a16: push pair; push fx.
 static __declspec(noinline) void CallHitSparks(SCarBody *car) { FxScrapeSparks(&g_effectsManager, car); }
-static __declspec(noinline) void CallHitContact(CCollidingPair *cue) { FxHitContact(&g_effectsManager, cue); }
+static __declspec(noinline) void CallHitContact(CCollidingPair *pair) { FxHitContact(&g_effectsManager, pair); }
 // 0x183ab5-ish: the type-4 hit slot case: push car; fx=EBX.
 static __declspec(noinline) void CallCar186030(CCollidingBody *car) { FxSlidingCar(&g_effectsManager, car); }
 // 0x183b8e: lea ecx,[esi-9] (req); push fx.

@@ -45,7 +45,7 @@ struct STrackRecords                    // 0x230: four tables per track
 };
 struct SEventRecords                    // 0x17C
 {
-    SRecordTable times;
+    SRecordTable crashTotals;
     SResultTable results;
 };
 

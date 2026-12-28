@@ -35,7 +35,7 @@ static void (*volatile g_gmOp)();
 static volatile int g_gmSink[32];
 #define GM_BODY(k, v) { g_gmSink[k] = (int)(v); g_gmOp(); }
 
-#include "frontend/widgets/messagebox.texdict.cpp"        // 0x1C6850 CFeTexDict::Alloc: the real leaf body
+#include "frontend/widgets/profilemessagebox.texdict.cpp" // 0x1C6850 CFeTexDict::Alloc: the real leaf body
 void CB3MemoryManagerXBox::Update() GM_BODY(9, this)
 // esc482: 0x110E0 takes this in EDI (a local with more uses takes ESI).
 void CLoadQueue::Update() { int v = g_gmSink[22]; g_gmOp(); g_gmSink[14] = v * 3 + (int)this; g_gmOp(); g_gmSink[14] += v * 5; g_gmSink[14] ^= v + (int)this; }

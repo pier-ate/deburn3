@@ -8,7 +8,7 @@
 #include "frontend/feheap.h"
 #include "frontend/felist.h"
 #include "frontend/menuflow.h"
-#include "net/fesprites.h"
+#include "frontend/barsprites.h"
 #include "common/conv.h"
 #include "common/pin.h"
 #include "common/align.h"

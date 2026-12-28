@@ -42,8 +42,8 @@ usage:
         register params of these functions, original vs 'all' (check a fix after `cc`)
   python tools/ebxhunt.py sub [--ltcgfull] [--name N] OBJ|TU ... [--cc SRC[=OBJ] ...] --va VA ... [--aligned]
         (esc575/esc577) a fast sublink of a few objects only (seconds, where `cc` relinks the whole program):
-        OBJ = a snapshot object basename (vehicle__surfaces.obj) or a TU (src/vehicle/surfaces.cpp,
-        vehicle/surfaces); --cc compiles SRC (the real file or a scratch copy; give =OBJ, the object it stands in
+        OBJ = a snapshot object basename (vehicle__entitytable.obj) or a TU (src/vehicle/entitytable.cpp,
+        vehicle/entitytable); --cc compiles SRC (the real file or a scratch copy; give =OBJ, the object it stands in
         for, for a copy outside src/) the snapshot's way into build/ebxhunt/subobj/ and links it instead of OBJ
         (the snapshot is untouched); prints `VA orig=... sub=... [ALIGNED] name` per --va, and with --aligned every
         function of the sublink that aligns the stack. Exit 1 if a --va differs from the original.
@@ -507,7 +507,7 @@ def main():
         p.add_argument("--dir", default=os.path.join(ROOT, "build", "finallink"))
         p.add_argument("--depth", type=int, default=8)
         if name == "sub":
-            p.add_argument("objs", nargs="*", help="snapshot objects or TUs (vehicle/surfaces)")
+            p.add_argument("objs", nargs="*", help="snapshot objects or TUs (vehicle/entitytable)")
             p.add_argument("--name", default="x", help="sublink name (build/ebxhunt/sub/sub_NAME)")
             p.add_argument("--cc", nargs="*", default=[], help="SRC[=OBJ]: compile SRC and link it instead of OBJ")
             p.add_argument("--va", nargs="*", default=[])

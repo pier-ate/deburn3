@@ -41,7 +41,7 @@ struct CListScreenView
 
 // FUNCTION: 0x00085170 ?Activate@CB3MyBurnoutSettingsPage@@
 // Becomes the current screen, fills in the four rows, lays the list out and opens the fader. The pointers `count`
-// and `items` must stay (as in 0x85440, noticechoice.cpp).
+// and `items` must stay (as in 0x85440, training.cpp).
 bool CB3MyBurnoutSettingsPage::Activate()
 {
     CONV_ALIGN_NEED();      // ONLY-MATCHING
