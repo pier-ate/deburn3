@@ -44,7 +44,7 @@ const float krSteepSlopeY     = -0.7f;
 #include "gamemodes/offlinemodes.h"
 #include "audio/soundmgr.h"
 #include "score/scoreshadow.h"
-#include "debug/entitymgr.h"
+#include "world/entitymgr.h"
 #include <string.h>
 #include <stddef.h>
 #include "game/raceobj.h"
@@ -430,6 +430,7 @@ void CVehicle::SetVelocityRatios(const CVec4 &v)
 
 // The mesh surface record seen by the callback: type byte + flag byte (0x1000 = word bit 12).
 struct CSurfaceFlags { char pad00[4]; unsigned short word; };
+// A triangle of the track, as WalkMesh hands it to its callback.
 struct CContactItem { char pad00[0x10]; CVec4 normal; char pad20[0x60 - 0x20]; CSurfaceFlags *surface; };
 
 // FUNCTION: 0x0011abb0

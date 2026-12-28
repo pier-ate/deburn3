@@ -177,6 +177,7 @@ enum EListenerDirty
 
 struct CSoundListener;                  // audio/listener.h
 
+// The ears of one player: a listener as the list below calls it. The objects are the CB3SoundListener ones (audio/listener.h).
 struct CAudioListener
 {
     virtual void Update();

@@ -30,7 +30,7 @@
 #include "core/conv.h"
 #include "core/maths.h"
 #include "ai/airoad.h"
-#include "debug/entitymgr.h"
+#include "world/entitymgr.h"
 #include "game/racers.h"
 #include "audio/sound3d.h"
 #include "race/flowrecord.h"
@@ -944,6 +944,7 @@ void CalculateCrashDescription(char *fx)
         owner->progress.combo.ScoreEvent(ev);
 }
 
+// A text to put into another one. `ptr` is the text; `buf` only gives an empty one a place.
 struct SFmtStr
 {
     UTF16        buf[30];

@@ -33,6 +33,7 @@ extern float g_camScanSpeedHigh;        // 0x3F710C (7.5)
 #include "core/vec4init.h"
 extern CVec4F g_camUp;                  // 0x414AE0 (0, 1, 0, 0) (race/movetreeleaf.cpp by its address)
 
+// The flight over the wrecks when a crash event is over. It goes slower where there are more cars to see, and looks 40 m ahead.
 // CB3BehaviourAftermath (vtable 0x3A93BC; slot 2 0x159750, slot 3 0x159C00, slot 4 0x159A80).
 class CB3BehaviourAftermath
 {

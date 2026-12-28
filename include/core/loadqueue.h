@@ -13,6 +13,7 @@
 #define g_fileDevice IN_OBJECT(g_game, 0x7bfc, CFileDevice **)  // 0x004AED9C (g_game+0x7BFC)
 __declspec(noreturn) void ShowDiscError(int drive, int arg); // 0x000214B0, never returns
 
+// One file to load into memory that the asker has already taken. The asker waits by looking at *done each frame.
 struct CLoadRequest                                 // 0x50 bytes
 {
     char  name[0x40];
@@ -22,6 +23,7 @@ struct CLoadRequest                                 // 0x50 bytes
     int   id;                                       // +0x4C, 0 = free slot
 };
 
+// The files are loaded in the order in which they were asked for, a step per frame, so that the game keeps running meanwhile.
 class CLoadQueue
 {
 public:

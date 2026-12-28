@@ -78,7 +78,7 @@ static __forceinline void StartTimer(CFlowTimer *t, int i174, int i180, int i170
 static __forceinline void BeginStartView(CB3PlayerCameraManager *flow)
 {
     MvpBlend(flow)->Start(1, 1);
-    ArmTimer((SFxTimer *)&g_effectsManager);
+    ArmTimer(&g_effectsManager.m_flash);
     PlayFlash();
 }
 

@@ -15,6 +15,7 @@
 
 // A plain pair of floats, without the operators and constructors of CVec2 (core/vec2.h); for the corners of CFeRect.
 struct CVec2f { float x, y; };
+// A rectangle by its two corners.
 struct __declspec(align(16)) CFeRect { CVec2f min, max; };
 
 struct CFeSpriteDef;

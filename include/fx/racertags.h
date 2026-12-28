@@ -13,6 +13,8 @@ struct CTagEntry
     float age;                          // 0x10 (seconds since the hit; was int in the first guess)
 };
 
+// CB3CrashScore (fx/breakerstate.h) under another name: nothing of it is about racers. The tags are shown only when
+// the crash is over and the camera shows the wrecks (IsAftermathPlaying).
 class CRacerTags
 {
 public:

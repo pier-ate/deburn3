@@ -18,6 +18,7 @@
 #include "core/consts/fadelevel.h"
 #include "net/netmsg.h"
 
+// Type 9: which of the other players the sender's console can reach, as player ids (-1 = none) and a state for each.
 struct CNetMsgNATData : CNetMsgHeader
 {
     int ids[8];                   // +0x10

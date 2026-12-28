@@ -6,7 +6,7 @@
 
 struct CB3PlayerCameraManager;           // race/playerflow.h
 
-// The interface.
+// What the camera manager calls: Begin starts a shake, and Update adds it to the pose after the current camera has worked it out.
 class CFlowBlend
 {
 public:

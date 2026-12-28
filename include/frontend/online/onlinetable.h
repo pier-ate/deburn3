@@ -16,6 +16,7 @@ struct CTexture;
 // The callbacks have several types (cdecl, called through the pointer); the screens cast them.
 typedef void (*PTableCellCb)(void *, void *);
 
+// One cell; the same layout as CFeGridCell (frontend/fegrid.h).
 struct STableCell                       // 0xC bytes
 {
     PTableCellCb draw;                  // +0x00 DrawFeCellFitB, DrawFeIcon, .. (0 = empty cell)

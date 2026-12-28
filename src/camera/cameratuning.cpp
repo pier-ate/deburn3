@@ -335,6 +335,7 @@ void UnregisterCamTuning(char *p)
     UnregisterValue(p + 0x24);
 }
 
+// An entry in the directory at the start of a .kfs file: the camera move that belongs to an event, where it lies and its size.
 struct CKfsRec { CgsID id; int size; int offset; };
 
 // The work of the loader's current state. Must stay an inline helper.

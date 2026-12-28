@@ -2,8 +2,8 @@
 #ifndef VEHICLE_CARCONTROLS_H
 #define VEHICLE_CARCONTROLS_H
 
-// Packed form: 3 bytes for the basic controls, 8 with the extra ones.
 struct CSnapshotBuffer;
+// Packed form: 3 bytes for the basic controls, 8 with the extra ones.
 struct CControlPacket
 {
     signed char   steer;                // [0] steer * 127
@@ -15,6 +15,7 @@ struct CControlPacket
     void *Data() { return this; }       // the packet as raw stream bytes
 };
 
+// What a driver does with his car at one moment. The packed form rounds it, so the other consoles get slightly different values.
 struct CCarControls                     // 0x20 bytes
 {
     unsigned char buttons;              // +0x00 low 5 bits

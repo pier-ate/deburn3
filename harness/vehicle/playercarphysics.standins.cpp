@@ -1,4 +1,4 @@
-// Stand-ins for playercarrumble callees that live in other TUs.
+// Stand-ins for playercarphysics callees that live in other TUs.
 #define OWN_g_nearRampKinds            // (b6x) config/inobject_keep.txt
 #define OWN_g_fe_5A3759
 #define OWN_g_hudShowIcon
@@ -9,7 +9,7 @@
 #include "common/leafclob.h"
 #include "vehicle/vehiclesim.h"
 #include "vehicle/vtcar.h"
-#include "debug/entitymgr.h"
+#include "world/entitymgr.h"
 #include <string.h>
 #include "common/xmmparam.h"
 #include "game/raceobj.h"
@@ -110,7 +110,7 @@ void RegisterTuning(CVehicleTuning *record, CVehicle *car)
     g_rtCar1 = car;
 }
 
-// 0x1AB5F0 (buf=EDX): copy of the matched src/debug/entitymgr.cpp body.
+// 0x1AB5F0 (buf=EDX): copy of the matched src/world/entitymgr.cpp body.
 bool ClearDebugTriBuffer(void *buf)
 {
     char *b = (char *)buf;

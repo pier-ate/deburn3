@@ -4,5 +4,5 @@ How this file was matched, copied from its comments by tools/matchnotes.py. A re
 
 ## File
 
-The Crash Breaker object in the world (g_world + 0x12B260 = 0x739C60, table 0x003B122C; from fx/fxtypes.h, q30x: debug/entitylayout.h
+The Crash Breaker object in the world (g_world + 0x12B260 = 0x739C60, table 0x003B122C; from fx/fxtypes.h, q30x: world/entitylayout.h
 needs the class without the effects' other types).

@@ -536,7 +536,7 @@ poke 0x4D5390 0
 """
 # The front end's random generator g_feRandom 0x4D1FD8 (= g_game.idLo / idHi +0x2AE38; CB3Game::Update 0x165F0
 # steps it once per Swap from boot on) picks the rival cars and their colours at the car select's A
-# (CEventCars::PickRandomCars 0x5FFD0) and the loading hints: on the original its value there follows the
+# (CEventRequest::PickRandomCars 0x5FFD0) and the loading hints: on the original its value there follows the
 # wall clock of every menu before, so the rivals differed run to run (race cars 1, 2 and 5 already 4 cm apart at race
 # step 1). Pinned through the car select and the load on both sides: the port's pin is written after the Swap and
 # stepped once by the next Update before the menu runs; xemurun's /step pin is written at the race clock's write,

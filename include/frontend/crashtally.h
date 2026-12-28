@@ -9,7 +9,8 @@
 struct CGt2dFrame;
 struct CTexture;
 
-// The sub-widget at +0x10 (widgets/crashtallysprites, 0xB7E60 is its per-frame update).
+// The big texts and icons in the middle of the screen while a bonus is counted (CB3AftermathComponent+0x10). Its members are in
+// CFeTallyObj (frontend/fetally.h).
 struct CFeTally
 {
     char m_data[0x60];

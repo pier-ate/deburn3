@@ -153,7 +153,7 @@ drivers include `cg1/hddfile.h` themselves.
   - **When render2d/batch2d is decompiled, this body belongs there.**
 
 ### Owners
-- `include/debug/entitymgr.h` (the 0x60EA00 entity manager, tu 517 `src/debug/entitymgr.cpp`,
+- `include/world/entitymgr.h` (the 0x60EA00 entity manager, tu 517 `src/world/entitymgr.cpp`,
   .CRT$XCU segment 498) declares `g_frameTime` (+0x1C) and `g_worldTime` (+0x20). It replaces the
   copies in `ai/aiplanner.h`, `gamemodes/gamemode.h`, `hud/hudwidget.h`, `render/skids.h`,
   `world/texanim.h` and `src/ai/aibehaviourstart.cpp`.

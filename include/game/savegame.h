@@ -177,25 +177,6 @@ public:
 };
 typedef char CheckSize_CSaveJob[sizeof(CSaveJob) == 0x78 ? 1 : -1];      // the profile record 0x44CB20 follows
 
-// Derived Inits of the two static save-flow owners (thiscall, ret 0xC; profiles.cpp).
-// The Inits are the classes' own (gamemodes/saveflow.h), called directly.
-class CMemCardMasterView : public CB3MemCardMasterFSM           // 0x3F9BA0, vtable 0x3AAE28
-{
-public:
-    void InitFlow(int context, const CStateEntry *table, CStateClock *clock)    // 0x22EF0
-    {
-        CB3MemCardMasterFSM::Init(context, table, clock);
-    }
-};
-class CMemCardSlaveView : public CB3MemCardSlaveFSM     // 0x3F9A30, vtable 0x3AAE00
-{
-public:
-    void InitFlow(int context, const CStateEntry *table, CStateClock *clock)    // 0x22660
-    {
-        CB3MemCardSlaveFSM::Init(context, table, clock);
-    }
-};
-
 // 0x189C0: puts both save flows back to idle (the front end calls it when it starts and on its way out).
 void ResetSaveFlows();
 void StartLoad();                       // 0x18790 (no arguments; starts the slave delete flow)

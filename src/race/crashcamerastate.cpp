@@ -1,4 +1,4 @@
-// A player's camera state while the car crashes and comes back (vtable 0x3A94F4, race/playerflow.h). Names are placeholders.
+// A player's camera state during the rolling start of a race (vtable 0x3A94F4, race/playerflow.h). Names are placeholders.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -31,7 +31,7 @@
 void EnterCrash(CB3PlayerCameraManager *flow, CB3PlayerCameraStateRollingStart *self);
 
 // FUNCTION: 0x00168FC0
-// Crash-recovery state handler: on notifications it switches the player flow to the matching state; on
+// Rolling start state handler: on notifications it switches the player flow to the matching state; on
 // update it steps through the other two start cameras (sub-states 0x12 and 0x13) once the delay m_restartDelay runs out.
 // `partner` is the flow itself, read from its timer. The two Update transitions must each keep their own copy of the restart
 // of the timer (CFlowTimer::Start), and the start time must be copied as an int.

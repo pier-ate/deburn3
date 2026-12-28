@@ -6,6 +6,7 @@
 #include "camera/camerarig.h"           // CCamOut
 #include "race/placement.h"
 
+// It has no movement of its own: the placement that m_place points to says where it is and what it goes with.
 // CB3BehaviourKeyFrame (vtable 0x3A9384; slot 0 0x15B160, slot 1 NullFunction, slot 3 0x249B0).
 class CB3BehaviourKeyFrame : public CCameraBase
 {

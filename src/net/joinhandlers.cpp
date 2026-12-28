@@ -68,6 +68,7 @@ void PackPeer(SPeerMsg *m, const SPeerRec *r);              // 0x102B80 (m=EAX, 
 void UnpackPeer(const SPeerMsg *m, SPeerRec *r);            // 0x102C00 (r=EAX, m=ECX; src/net/networkplayer.cpp)
 
 struct SJoinData { int d[14]; };                            // 0x38 bytes copied into the slot at +0x14
+// The message itself: the record of the player who joined.
 struct CNetMsgJoin : CNetMsgHeader
 {
     SJoinData data;             // +0x10

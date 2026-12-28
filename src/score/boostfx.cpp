@@ -27,6 +27,7 @@
 #include "core/maths.h"
 #include "vehicle/carentity.h"
 #include "physics/cardamage.h"
+#include "cg1/viewcamera.h"
 #include <math.h>
 #include "core/conv.h"
 
@@ -147,7 +148,7 @@ void CBoostBar::UpdateEffects(CRacer *racer)
 // Steering lean of the boost blur: the blur centre follows how much the car turns against the
 // flow's orientation, scaled by the boost bar. Both branches measure the car's direction
 // (the matrix up row, or the previous direction while bit 5 of the flow's flags is set).
-void __stdcall ComputeBoostFx(const CBoostBar *bar, const CBoostView *view, CRacer *racer, CBoostFx *fx,
+void __stdcall ComputeBoostFx(const CBoostBar *bar, const CViewCamera *view, CRacer *racer, CBoostFx *fx,
                               CB3PlayerCameraManager *flow)
 {
     CONV_ALIGN_NEED();
@@ -197,7 +198,7 @@ void __stdcall ComputeBoostFx(const CBoostBar *bar, const CBoostView *view, CRac
         fx->m_dir = dir;
     }
 
-    float inv = 1.0f / view->m_viewScale;
+    float inv = 1.0f / view->m_windowScale;
     float s = view->m_aspect * inv * 0.75f;
     fx->m_scaleX *= inv;
     fx->m_scaleY *= s;
@@ -235,7 +236,7 @@ void CBoostBar::GetFlame(CBoostFlame *out, bool strong) const
 // FUNCTION: 0x00179fd0
 // Boost blur parameters for a racer: the live values while the racer is boosting (or its player
 // flow is in the right state), the neutral ones otherwise. The pointer locals `scale` and `fade` must stay (store order).
-void SetupBoostFx(const CBoostView *view, CRacer *racer, CBoostFx *fx)
+void SetupBoostFx(const CViewCamera *view, CRacer *racer, CBoostFx *fx)
 {
     // Must stay for the whole-program link: it makes the callers (0x1A6A0, 0x1AD00, 0x20B30) align the stack.
     CONV_ALIGN_NEED();

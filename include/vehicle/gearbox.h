@@ -6,6 +6,7 @@
 
 struct CCarView;
 
+// It turns the pedal into the force on the driven wheels, and changes gear by itself unless the player chose to do it (m_manual).
 struct CGearbox
 {
     float m_ratioReverse;               // +0x00

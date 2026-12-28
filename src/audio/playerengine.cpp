@@ -30,7 +30,7 @@
 #include "audio/soundmgr.h"
 #include "audio/sound3d.h"
 #include "core/maths.h"
-#include "debug/entitymgr.h"
+#include "world/entitymgr.h"
 #include "audio/sfxplayer.h"
 #include "audio/trackaudio.h"
 #include "cg1/audioengine.h"

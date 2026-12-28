@@ -374,7 +374,7 @@ struct CVehicleAudioSet
     void Init();                                    // 0x137F50 (this=EDI; registers Sound/Surface.cfg)
 };
 
-// The manager.
+// The first part of CAudioGame (audio/audiogame.h) under a name of its own: the sounds of the racers' cars.
 struct CVehicleAudioMgr
 {
     char              m_pad0[8];

@@ -348,6 +348,7 @@ void CGt2dScene::SaveRect()
         ((CGt2dFrame *)(k + 1))->Sync(&m_root->savedPos);
 }
 
+// Place, size and colour of a sprite. The root of a view starts as a white square of size 1.
 struct SRect2D
 {
     CVec2 pos;
@@ -370,6 +371,7 @@ struct SRect2D
             (&colour.x)[i] = 1.0f;
     }
 };
+// The head of the list of a sprite's children.
 struct SView2DLink
 {
     void *m_owner;
@@ -385,6 +387,7 @@ struct SView2DRoot
     int         m_48;
     void       *view;
 };
+// A view (CSpriteView) as its set-up sees it: the pool of its sprites, and the root they hang from.
 struct SPoolView2D : CPool
 {
     SView2DRoot *m_root;                // +0x14
@@ -520,13 +523,14 @@ void CFeSpriteDef::SetupCaptionText(float u0, float u1, float height, const unsi
     *(int *)&drawParam = extra;
 }
 
-// What SetupCaptionText stores in the sprite (CFeTextCtx plus the style and the scale).
+// The outline that is drawn around the letters of a caption, so that it can be read on any picture.
 struct CFeCaptionStyle
 {
     CVec4 colour;           // outline colour (alpha scaled by the sprite alpha squared)
     CVec2 shadow;           // +0x10 offset of the outline ring, in sprite sizes
     CVec2 outline;          // +0x18 outline radius
 };
+// What SetupCaptionText stores in the sprite (CFeTextCtx plus the style and the scale).
 struct CFeCaptionCtx
 {
     CFont                 *font;
@@ -984,8 +988,9 @@ void CFeSpriteDef::SetupAnchoredRect(const void *data, const CVec2 *anchor, cons
     MeasureSpriteGrid(this);
 }
 
-// Laid-out text of a text sprite (kept at CFeSpriteDef +0x30): per-line and per-column metrics.
+// One line or column: its size and the gap behind it (their sum leads to the next one).
 struct CFeTextMetric { float a, b, c; };
+// Laid-out text of a text sprite (kept at CFeSpriteDef +0x30): per-line and per-column metrics.
 struct CFeTextLayout
 {
     char           pad0[8];
@@ -1052,14 +1057,17 @@ CVec2 * __stdcall FeTextCharSize(CFeSpriteDef *text, CVec2 *out, int index)
 }
 
 
-// A laid-out grid of cells (the data of an anchored-rect sprite, CFeSpriteDef +0x30; draw callback 0x1C35B0).
+// A laid-out grid of cells (the data of an anchored-rect sprite, CFeSpriteDef +0x30; draw callback 0x1C35B0): the tables of the
+// menus and of the results. A cell draws itself: a text, a number, a picture.
 struct SFeGridCell
 {
     void (*draw)(CVec2 *pos, CVec2 *size, int arg, void *view, int cellArg);   // +0x00 (0 = empty cell)
     int   m04;
     int   cellArg;                      // +0x08
 };
+// A row or a column: the space in front of it and its size.
 struct SFeGridMetric { float offset, extent, c; };
+// The whole table: the rows, the columns and the cells, row by row. The screens have theirs as fixed data.
 struct SFeGridLayout
 {
     char           pad0[8];
@@ -1070,12 +1078,12 @@ struct SFeGridLayout
     SFeGridCell   *cells;               // +0x18 (rows * cols)
     int            arg;                 // +0x1C
 };
-struct SFeGridView { char pad0[0x20]; CVec2 origin; CVec2 scale; };
+// What the draw callback is given: which table to draw, and where.
 struct SFeGrid
 {
     char           pad0[0x10];
     SFeGridLayout *layout;              // +0x10
-    SFeGridView   *view;                // +0x14
+    CFeIconXform  *view;                // +0x14 how places on the screen are turned into places in the table
 };
 
 // FUNCTION: 0x001c35b0 FeDrawAnchoredRect
@@ -1086,7 +1094,7 @@ void FeDrawAnchoredRect(CFeSpriteDef *spr, void *ctx)
     const CVec2 *p = (const CVec2 *)spr;
     SFeGrid *g = (SFeGrid *)ctx;
     CVec2 pos, start;
-    pos = start = (*p - g->view->origin) / g->view->scale;
+    pos = start = (*p - g->view->offset) / g->view->scale;
     int rows = g->layout->rows;
     int cols = g->layout->cols;
     for (int r = 0; r < rows; r++) {
@@ -1488,15 +1496,18 @@ void FeDrawIconTextAt(CVec2 *out, int unused, CFeIconData *data)
     *out = spr.size;
 }
 
-// The grid of an anchored-rect sprite as the measure pass sees it (CFeSpriteDef +0x30; SFeGridLayout with its
-// first cell dword a draw callback (+0x00) and the measure callback (+0x04)).
+// The same table as the measure pass sees it, which works out the sizes before anything is drawn. A row or column: `flexible`
+// ones get the size of their largest cell.
 struct SFeMeasureMetric { float offset, extent; bool flexible; };
+// A cell, which says itself how large it is.
 struct SFeMeasureCell
 {
     void *draw;                                            // +0x00
     void (*measure)(CVec2 *out, int arg, int cellArg);     // +0x04 (cdecl)
     int   cellArg;                                         // +0x08
 };
+// The grid of an anchored-rect sprite (CFeSpriteDef +0x30; SFeGridLayout with its
+// first cell dword a draw callback (+0x00) and the measure callback (+0x04)).
 struct SFeMeasureGrid
 {
     float             maxW, maxH;                          // +0x00 (-1 = unlimited)

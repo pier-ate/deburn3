@@ -6,6 +6,7 @@
 #include "core/vec4.h"
 
 struct CTexture;
+// A piece of a texture (uv0 to uv1) with its size on the screen; pivot is the point of it that is put at the cell's place.
 struct CFeIconData
 {
     CVec4     colour;                   // +0x00

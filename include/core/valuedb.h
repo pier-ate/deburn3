@@ -22,6 +22,8 @@ enum EValueType
 enum { VALUEFLAG_RANGE = 1 };
 enum { VALUEDB_CAPACITY = 1736 };
 
+// A registered variable. The game only reads the variable itself; the entry is there to find its value on the disc, and in the
+// developers' version probably to change it while the game ran.
 struct CValueEntry                      // 32 bytes
 {
     void          *var;                 // +0x00
@@ -40,8 +42,10 @@ struct CValueEntry                      // 32 bytes
 // vdb.xml records: values are sorted by hash; scalars hold the value itself, arrays and vectors an
 // offset into the image. Files are sorted by hash of the cfg path.
 struct CValueRec { int value; int hash; };
+// Whether the variables of a .cfg file stay registered; they do for a file that has no such record.
 struct CValueFileRec { int present; int hash; };
 
+// The head of Data/vdb.xml, which is a binary file in spite of its name.
 struct CValueImageHeader
 {
     int m_pad00;
@@ -52,6 +56,7 @@ struct CValueImageHeader
     // +0x14: CValueRec values[m_numValues]
 };
 
+// The list of all registered variables, and the values from the disc. A variable gets its value in the moment it is registered.
 // Vtable 0x3A9FA4.
 class CValueRegistry
 {
@@ -84,6 +89,7 @@ public:
     unsigned char     m_image[1];       // +0xE530 raw Data/vdb.xml
 };
 
+// The registry with the loading of its file. There is one, inside g_game, reached through g_valueDB.
 struct CValueDB
 {
     // 0x1AF200: path=EAX, device=ECX, this=EBX.

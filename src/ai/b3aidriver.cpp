@@ -155,6 +155,7 @@ struct CAISteerCar
 
     __forceinline float GetSpeedMph() const { return m_speed * 2.2369363f; }
 };
+// The racer (CRacer) as the steering reads it: which way its car points, and the car.
 struct CAISteerRacer
 {
     char          pad00[0x10];
@@ -169,6 +170,7 @@ struct CAISteerRacer
     __forceinline bool IsInDrift() const { return m_car->m_powerslide == 2 || m_car->m_powerslide == 1; }
     __forceinline CVec4 GetVelocity() const { return m_car->m_vel; }
 };
+// The driver (CB3AIDriver) as the steering reads it, with a field of the planner before it, whose place it shares.
 struct CAISteerDriver
 {
     char          pad000[0x1F8];

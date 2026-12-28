@@ -35,7 +35,7 @@
 #include "vehicle/netsnapshot.h"
 #include "core/conv.h"
 #include "vehicle/vehiclesim.h"
-#include "debug/entitymgr.h"
+#include "world/entitymgr.h"
 #include "race/flowrecord.h"
 #include "fx/fxtypes.h"
 #include "audio/trackaudio.h"
@@ -648,6 +648,7 @@ struct IMvpCrashCar
     virtual void S0(); virtual void S1();
     virtual void S2(int slot, void *crash);
 };
+// The camera manager of the player whose car it is, which is told of the crash (CB3PlayerCameraManager, race/playerflow.h).
 struct IMvpCrashFlow
 {
     virtual void S0(); virtual void S1(); virtual void S2();

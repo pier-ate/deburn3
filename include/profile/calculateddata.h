@@ -26,6 +26,7 @@ struct SProfileUnlocks
 };
 typedef char CheckSize_SProfileUnlocks[sizeof(SProfileUnlocks) == 0x162 ? 1 : -1];
 
+// The unlocks, and the counts and percentages for the statistics (the one object is g_calculatedData).
 struct CB3ProfileCalculatedData : SProfileUnlocks
 {
     int   m_favouriteCar;               // +0x164 car index, -1 = none

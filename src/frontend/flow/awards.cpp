@@ -600,7 +600,7 @@ static __forceinline void FlowCTitle()
 
 // FUNCTION: 0x00065bf0 ?FlowStepC@@YGXPAVCB3AwardPresentationState@@@Z
 // The award step machine of mode 2 (CB3AwardPresentationState): like FlowStepB with a shorter list of cars (classes 9, 8,
-// 0xA, 0xE), the BURNOUT POINTS screen (mode 2), the crash headlines, and at the end the movie of another region that
+// 0xA, 0xE), the CRASH $ screen (mode 2), the crash headlines, and at the end the movie of another region that
 // has a new event.
 void __stdcall FlowStepC(CB3AwardPresentationState *state)
 {
@@ -628,7 +628,7 @@ void __stdcall FlowStepC(CB3AwardPresentationState *state)
         s->m_stepC = 3;
     case 3:
         s->m_stepC = 4;
-        PrepareEventPointsPage(&g_screenMgr.m_eventPoints, 2);       // BURNOUT POINTS
+        PrepareEventPointsPage(&g_screenMgr.m_eventPoints, 2);       // CRASH $
         return;
     case 4:
         if ((i = s->m_item = FindCarOfClass(req, g_showAllAwards, 0xA, s->m_item)) >= 0) { unlock->Show(GetCarId(i), req->m_carColour, 7); return; }

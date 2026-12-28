@@ -24,7 +24,7 @@
 #include "traffic/trafficcar.h"
 #include "physics/cardamage.h"
 #include "world/trafficnet.h"           // CB3TrafficSystem (g_trafficSystem), CTrafficCar
-#include "debug/entitymgr.h"
+#include "world/entitymgr.h"
 #include <string.h>
 
 // The file's own constants, in the original's order. Keep their names: they decide where some of them are stored.

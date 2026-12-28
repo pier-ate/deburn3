@@ -10,7 +10,8 @@
 // 0x00122C20 (stdcall, dst then src, returns dst): copies a car's hull (CTrailState, vehicle/carfields.h).
 CTrailState *__stdcall CopyTrailState(CTrailState *dst, const CTrailState *src);
 
-// The base class.
+// A car that moves by the physics: wheels, damage and a body that others can hit. Every racer has one all the time; a traffic car
+// gets one only when it is hit (CPoolCar).
 class CB3VehiclePhysics : public CB3CollidingBody
 {
 public:
@@ -46,7 +47,7 @@ public:
     virtual void Release();
     virtual void StartCrashing();
     virtual void StopCrashingSlot();
-    // The slots above are the interface only; the table (debug/entitymgr_types.h g_vtPoolCar) holds these two as slots 1 and 3.
+    // The slots above are the interface only; the table (world/entitytypes.h g_vtPoolCar) holds these two as slots 1 and 3.
     void ReleaseCrashed();                 // 0x1213A0 (this=ECX): calls slot 3 (jmp [eax+0xC])
     void StopCrashing();                 // 0x1213B0 (this=ECX): when armed, runs CB3VehiclePhysics::Reset
 

@@ -46,6 +46,7 @@ struct SBlockGeometry;
 // CFixupHeader (Fixup 0x1B02B0; cg1/intersection.h).
 #include "world/staticworld.h"
 #include "cg1/intersection.h"
+// The collision triangles of a piece of the track; the whole class is in cg1/math/intersection.cpp.
 struct CCollMesh
 {
     int Query(const void *a, void *b);                          // 0x1AF980

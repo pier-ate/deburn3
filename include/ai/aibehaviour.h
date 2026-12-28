@@ -4,7 +4,7 @@
 #define AI_AIBEHAVIOUR_H
 
 #include "core/vec4.h"
-#include "debug/entitymgr.h"            // g_worldTime
+#include "world/entitymgr.h"            // g_worldTime
 
 struct CRacer;                          // game/racers.h
 

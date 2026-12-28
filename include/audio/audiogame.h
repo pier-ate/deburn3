@@ -12,6 +12,7 @@
 
 struct CVehicleAudioSet;                // audio/vehicleaudiomgr.h
 
+// The recorded sounds of the cars that are near enough to be heard.
 // +0xC68: the wave-dictionary bank (+0x08, 0xC8 bytes) and five CVehicleSoundSlots (+0xD0,
 // stride 0xD0). 0x0014A490 initialises them (this=EAX).
 struct CVehicleSoundBanks
@@ -30,6 +31,7 @@ struct CAudioGame1150
     bool Prepare();                 // 0x0014B600 (this on the stack, ret 4; called by CAudioGame::PrepareStep)
     char m_pad[0x1A90 - 0x1150];
 };
+// The sounds of traffic, of wrecks that slide and of the surroundings: CAmbientSlots, of which only the size matters here.
 struct CAudioGame1A90
 {
     void Init();                        // 0x001434E0 (this=EAX; registers Sound/*.cfg values)
@@ -37,7 +39,8 @@ struct CAudioGame1A90
     char m_pad[0x3440 - 0x1A90];
 };
 
-// The whole object.
+// Everything that is heard in a race apart from RenderWare's own part. There is one, inside g_soundMgr; it lives as long as the
+// game, and only its banks change with the track and the event.
 struct CAudioGame
 {
     unsigned int       m_groupMask;               // +0x00 what goes on in the race, a bit each: sets the volumes of the stream groups (0x13F610)

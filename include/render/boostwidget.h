@@ -80,7 +80,8 @@ struct SBoostMsgSrc
 };
 struct CRaceProgress;                   // game/racers.h
 
-// The boost bar.
+// The boost bar of one player. It grows by a segment with each takedown and loses one when he crashes; the widget only shows what the
+// race state says, and plays the segments' coming and going.
 class CB3HUDBoostBar : public CB3HUDComponent
 {
 public:

@@ -40,11 +40,10 @@ python tools/progress.py --no-map speedo   # every function of the files whose p
 | `src/frontend` | menus: `screens`, `flow` (which screen comes next), `widgets`, `online`, `render` |
 | `src/race`, `src/gamemodes`, `src/score` | the race, its modes, points and boost |
 | `src/vehicle`, `src/physics`, `src/traffic`, `src/ai` | cars, how they move and break, traffic, the other drivers |
-| `src/world`, `src/track`, `src/assets` | the streamed world, track data, lists of cars and events |
+| `src/world`, `src/track`, `src/assets` | the object that holds the whole world (`src/world/b3world.cpp`, drawn by `entitymgr.cpp`), its streamed scenery, track data, lists of cars and events |
 | `src/render`, `src/fx`, `src/camera`, `src/hud` | drawing, particles and crash effects, cameras, the display in a race |
 | `src/audio`, `src/input`, `src/profile` | as named |
 | `src/net`, `src/online` | online races: the session between the consoles; statistics and rankings on EA's servers |
-| `src/debug` | debug drawing, and, in spite of the name, the object that holds the whole world (`b3world.cpp`, `entitymgr.cpp`) |
 | `src/core`, `src/cg1` | maths and containers; Criterion's shared engine code ("CG1": 2D drawing, sound, files, movies) |
 | `src/renderware`, `src/eaonline` | RenderWare 3.6 and EA's online library, plain C |
 | `include/` | the types, in the same folders |

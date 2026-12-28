@@ -38,7 +38,7 @@ const float krSaveValue2    = 2.0f;
 // Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
 inline float UnplacedConstants10(float r) { return r * krSaveAlmostOne + r * krSaveValue2; }
 
-extern CMemCardSlaveView g_memCardSlave;        // 0x003F9A30 (vtable 0x3AAE00)
+extern CStateMachine g_memCardSlave;            // 0x003F9A30 (a CB3MemCardSlaveFSM, vtable 0x3AAE00)
 
 // The state tables of the two owners and the shared clock.
 extern const CStateEntry g_memCardMasterStates[];    // 0x003850A8
@@ -202,8 +202,10 @@ bool CSaveGame::VerifySignature(int slot)
 // FUNCTION: 0x00018650 ?Init@CSaveJob@@
 void CSaveJob::Init()
 {
-    static_cast<CMemCardMasterView &>(g_memCardMaster).InitFlow((int)this, g_memCardMasterStates, &g_stateClock);
-    g_memCardSlave.InitFlow((int)&g_memCardMaster, g_memCardSlaveStates, &g_stateClock);
+    // Not virtual calls: each names the class's own Init.
+    static_cast<CB3MemCardMasterFSM &>(g_memCardMaster).CB3MemCardMasterFSM::Init((int)this, g_memCardMasterStates, &g_stateClock);
+    static_cast<CB3MemCardSlaveFSM &>(g_memCardSlave).CB3MemCardSlaveFSM::Init((int)&g_memCardMaster, g_memCardSlaveStates,
+                                                                               &g_stateClock);
     m_bytes = 0;
     m_blocksEnd = 0;
     m_block = 0;

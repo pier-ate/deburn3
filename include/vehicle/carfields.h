@@ -95,11 +95,11 @@ enum EWheelSkid
     WHEEL_REPLAY = 6                    // a slam shakes the drawn car (CRaceProgress::atReplayPlace)
 };
 
+struct CNoCarVtbl {};
 // The data of every rigid body: a car, a prop knocked loose or a part that came off a car (vehicle/looseobjects.h). CBefore is
 // what lies in front of it: CCarVtbl, or nothing (CCarFields) for a class with virtual functions, whose table pointer the
 // compiler puts there. A template and not two bases of CVehicle, because pointers to the member functions of a class with
 // two bases take 8 bytes, and the cars' tables (vehicle/cartables.h) hold 4.
-struct CNoCarVtbl {};
 template <class CBefore>
 struct CRigidBodyFields : public CBefore
 {

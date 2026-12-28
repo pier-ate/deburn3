@@ -21,8 +21,8 @@ usage:
              B3_WHOLE_PROGRAM) and link it in the PLACE of snapshot object OBJ
   --add SRC@AFTER_OBJ compile SRC and link it right after snapshot object AFTER_OBJ (several adds after the same
              object keep the order given)
-             OBJ / AFTER_OBJ: a basename with or without .obj (debug__entitymgr), a TU (debug/entitymgr) or a src
-             path (src/debug/entitymgr.cpp); the snapshot's original names, also when that object is replaced.
+             OBJ / AFTER_OBJ: a basename with or without .obj (world__entitymgr), a TU (world/entitymgr) or a src
+             path (src/world/entitymgr.cpp); the snapshot's original names, also when that object is replaced.
   --score    compare every annotated function of the snapshot's TUs (plus the replaced / added ones) against the
              game the way ltcgfull does -> build/relink/NAME/ltcgfull.json, then print the gained / lost
              functions against the snapshot's ltcgfull.json (tools/fullgap.py --cmp; --base JSON compares against
@@ -70,8 +70,8 @@ def line_base(line):
 
 
 def obj_key(spec, src_root=None):
-    """Snapshot object basename (no .obj, lower case) of a user spec: `debug__entitymgr`, `x.obj`, a path ending
-    in .obj, a TU (`debug/entitymgr`) or a src path (`src/debug/entitymgr.cpp`, absolute ones relative to
+    """Snapshot object basename (no .obj, lower case) of a user spec: `world__entitymgr`, `x.obj`, a path ending
+    in .obj, a TU (`world/entitymgr`) or a src path (`src/world/entitymgr.cpp`, absolute ones relative to
     src_root/src)."""
     s = spec.replace("\\", "/")
     if s.lower().endswith(".obj"):

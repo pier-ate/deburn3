@@ -62,7 +62,7 @@ m_states[17..19] in source (it is emitted last only because it is the store that
 sits before the [18] / [19] stores (12 -> 4; [17],[8],[18],[19] also 4, [17],[18],[8],[19] 10).
 Left (4): the game returns true (`mov al,1` before the last pop). With `bool` + `return true;` here and in the
 driver the function MATCHES (scratch build under build/, not applied: the declaration in
-src/debug/entitymgr.cpp:1777 and the stand-in in harness/debug/entitymgr.prepare.cpp:154 must change with it,
+src/world/entitymgr.cpp:1777 and the stand-in in harness/world/entitymgr.prepare.cpp:154 must change with it,
 merge item in docs/research/batches/f14.md).)
 Per-player race start (EntityMgr 0x1AA640 for each flow): clears the clocks, resets the sub-states, points the
 camera-shot requests at the player's racer, wires the sub-state table m_states[0..19], starts the camera context

@@ -55,7 +55,7 @@ struct ScriptPress {
 };
 ScriptPress s_script[256];
 }  // namespace
-#define g_worldTime IN_OBJECT(g_world, 0x20, float *)  // 0x0060EA20 (debug/entitymgr.h: the world clock)
+#define g_worldTime IN_OBJECT(g_world, 0x20, float *)  // 0x0060EA20 (world/entitymgr.h: the world clock)
 namespace {
 int s_numScript = -1;
 

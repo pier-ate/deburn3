@@ -5,6 +5,7 @@
 #include "core/consts/unitscale.h"
 #include <string.h>
 #include "cg1/peerjoin.h"
+#include "net/netsession_min.h"
 #include "core/conv.h"
 void __stdcall ClearPendingVoiceMessages(CNetworkHeadset *join);
 
@@ -68,13 +69,13 @@ void CNetworkHeadset::ReceiveStatusMessageRequestingTalk(int status, int from, u
                     m_numAccepted++;
                 }
             }
-            SHeadsetPlayerView *player;
+            CNetPlayer *player;
             int playerIdx = 0;
             while (playerIdx < m_session->m_numPlayers) {
                 player = m_session->m_players[playerIdx];
                 if (player) {
                     for (ackIdx = 0; ackIdx < HEADSET_MAX_PLAYERS; ackIdx++)
-                        if (m_acceptedIds[ackIdx] == player->m_id)
+                        if (m_acceptedIds[ackIdx] == player->id)
                             break;
                     if (ackIdx == HEADSET_MAX_PLAYERS)
                         return;

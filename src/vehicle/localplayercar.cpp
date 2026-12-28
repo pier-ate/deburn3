@@ -36,7 +36,7 @@ const float krLargeMotorShare = 0.9f;
 #include "gamemodes/offlinemodes.h"
 #include "audio/soundmgr.h"
 #include "score/scoreshadow.h"
-#include "debug/entitymgr.h"
+#include "world/entitymgr.h"
 #include <string.h>
 #include <stddef.h>
 #include "game/raceobj.h"
@@ -185,6 +185,7 @@ extern float g_rumbleBoostBoostJoltTimeS;                               // 0x003
 extern float g_rumbleBoostBoostFadeTimeS;                               // 0x003C8420
 extern float g_rumbleBoostStartBoostStartAcceleratorRumble00To10;       // 0x003C8424
 extern float g_rumbleBoostStartBoostStartBrakesReleasedRumble00To10;    // 0x003C8428
+// The walls near a player's car, collected again and again as it moves; the whole class is in world/entitymgr.cpp.
 struct SDebugWallBuffer { void GatherWalls(int player); };              // 0x001AB820
 
 // CInput::JoltLarge with the fade as an argument and SetLargeHold (0x17F60 / 0x17FF0, src/input/menuinput.cpp)

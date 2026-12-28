@@ -53,7 +53,7 @@
 #include "gamemodes/modec.h"
 #include "gamemodes/offlinemodes.h"
 #include "score/scoreprogress.h"
-#include "debug/entitymgr.h"
+#include "world/entitymgr.h"
 #include "vehicle/collisionhull.h"   // Vec4Min, Vec4Max
 
 // The file's own constants, in the game's order. The names of the derived ones decide their order in memory.
@@ -543,29 +543,19 @@ void StepTransformBetween(int n, CMatrix *dst, const CMatrix *a, CVec4 *out, con
 
 void ResetBoundsAndMsg(CNetMsgHeader *m);
 
-// The trailing header and counter of the snapshot state (+0x1740 / +0x1750 of the player). They must be cleared together
-// by one inline member.
-struct SNetSnapTail
+// The talk control message (CNetPlayer::m_talkControlMsg): its header and the status it carries. They must be cleared
+// together by one inline member.
+struct STalkControlMsg
 {
     CNetMsgHeader m_hdr;                    // +0x00
-    int           m_count;                  // +0x10
-    void Clear() { m_hdr.Reset(); m_count = 0; }
+    int           m_status;                 // +0x10 EHeadsetTalkControlStatus (cg1/peerjoin.h)
+    void Clear() { m_hdr.Reset(); m_status = 0; }
 };
 
-// The snapshot state at +0x6F8: its trailing header (+0x1048) and counter (+0x1058) are cleared,
-// then the bounds and the leading header.
-struct SNetPlayerSnapView
+static __forceinline void InitSnapState(CNetPlayer *player)
 {
-    char          pad0[0x6f8];
-    CNetMsgHeader m_msg6f8;                 // +0x6F8
-    char          pad708[0x1740 - 0x708];
-    SNetSnapTail  m_tail1740;               // +0x1740
-};
-
-static __forceinline void InitSnapState(SNetPlayerSnapView *v)
-{
-    v->m_tail1740.Clear();
-    ResetBoundsAndMsg(&v->m_msg6f8);
+    ((STalkControlMsg *)&player->m_talkControlMsg)->Clear();
+    ResetBoundsAndMsg(&player->m_carMsg);
 }
 void ResetBoundsAndMsg(CNetMsgHeader *m);
 
@@ -578,7 +568,7 @@ void CNetPlayer::Construct(int owner, int value)
     m_inGame = 0;
     Reset(owner);
     m_headset = value;
-    InitSnapState((SNetPlayerSnapView *)this);
+    InitSnapState(this);
     ResetBoundsAndMsg(&m_carMsgIn);
     m_resultMsg.Reset();
     m_helloMsg.Reset();
@@ -915,6 +905,7 @@ static inline bool StampNewer(unsigned short s, unsigned short o)
     return true;
 }
 
+// The part of a CNetPlayer that keeps received messages until their time has come. Not a ring: a plain list of up to sixteen.
 struct SEntryRing
 {
     char       pad[0x5dc];
@@ -1156,8 +1147,10 @@ struct SPoseTail
     int           eventKind;             // event kind (0..4)
 };
 
+// The player's controls, packed into three bytes.
 struct SByte3 { unsigned char b[3]; };
 struct SCarFullMsg;
+// A car's matrix with the two functions that put it, with speed and controls, into a message and take it out again.
 struct CPoseMatrixFull : CMatrix
 {
     bool UnpackFull(const struct SCarPoseMsg *msg, CVec4 *a, CVec4 *b, SNetCarInput *in, SPoseTail *tail, int *extra);
@@ -1473,15 +1466,8 @@ static __forceinline SPoseCar *PoseRingCar(const SMatPair *e)
     return (SPoseCar *)slot->obj;
 }
 
-// The pose ring of a network player.
-struct SPoseRingView
-{
-    char          m_pad[0x3b70];
-    SMatPair      m_ring[24];       // +0x3B70
-    int           m_count;          // +0x4D70
-    int           m_catchUp;        // +0x4D74
-    unsigned char m_pending;        // +0x4D78
-};
+// The poses of the crashed traffic cars that player `p` moves.
+#define POSES(p) ((SMatPair *)(p)->m_trafficPoses)
 
 static __forceinline void CopyRows(SMat4 &d, const SMat4 &s)
 {
@@ -1500,49 +1486,49 @@ static __forceinline void CopyRows(SMat4 &d, const SMat4 &s)
 // (orthonormalised, translation moved by the entry's step) and drops the count by one.
 void __stdcall StickValuesIntoCrashingTrafficPhysics(CNetPlayer *p)
 {
-    SPoseRingView *v = (SPoseRingView *)p;
-    if (v->m_pending) {
-        v->m_pending = 0;
-        for (int i = 0; i < v->m_count; i++) {
-            SPoseCar *car = PoseRingCar(&v->m_ring[i]);
+    CNetPlayer *v = p;
+    if (v->m_posesReceived) {
+        v->m_posesReceived = 0;
+        for (int i = 0; i < v->m_numTrafficPoses; i++) {
+            SPoseCar *car = PoseRingCar(&POSES(v)[i]);
             if (car) {
                 if (car->m_towed) {
                     int j;
-                    for (j = 0; j < v->m_count; j++) {
-                        if (v->m_ring[j].driverId == car->m_towed->m_driver)
+                    for (j = 0; j < v->m_numTrafficPoses; j++) {
+                        if (POSES(v)[j].driverId == car->m_towed->m_driver)
                             break;
                     }
-                    if (j >= v->m_count)
+                    if (j >= v->m_numTrafficPoses)
                         continue;
                 }
-                ((CVehicle *)car)->SetVelocity(v->m_ring[i].z[0]);
-                car->m_vel = v->m_ring[i].z[1];
-                if (!v->m_ring[i].blend) {
-                    CopyRows(*car->m_master, v->m_ring[i].a);
+                ((CVehicle *)car)->SetVelocity(POSES(v)[i].z[0]);
+                car->m_vel = POSES(v)[i].z[1];
+                if (!POSES(v)[i].blend) {
+                    CopyRows(*car->m_master, POSES(v)[i].a);
                     car->m_cur = *car->m_master;
                     NormaliseLook((CMatrix *)&car->m_cur);
                 }
             }
         }
     }
-    if (v->m_catchUp > 0) {
-        for (int i = 0; i < v->m_count; i++) {
-            if (!v->m_ring[i].blend)
+    if (v->m_poseStepsLeft > 0) {
+        for (int i = 0; i < v->m_numTrafficPoses; i++) {
+            if (!POSES(v)[i].blend)
                 continue;
-            SPoseCar *car = PoseRingCar(&v->m_ring[i]);
+            SPoseCar *car = PoseRingCar(&POSES(v)[i]);
             if (car) {
                 SMat4 m;
                 CVec4 pos;
                 pos = car->m_master->r[3];
-                *(CMatrix *)&m = *(CMatrix *)car->m_master * *(CMatrix *)&v->m_ring[i].b;
-                m.r[3].v = _mm_add_ps(pos.v, v->m_ring[i].z[2].v);
+                *(CMatrix *)&m = *(CMatrix *)car->m_master * *(CMatrix *)&POSES(v)[i].b;
+                m.r[3].v = _mm_add_ps(pos.v, POSES(v)[i].z[2].v);
                 ((CMatrix &)m).Orthonormalise();
                 CopyRows(*car->m_master, m);
                 car->m_cur = *car->m_master;
                 NormaliseLook((CMatrix *)&car->m_cur);
             }
         }
-        v->m_catchUp -= 1;
+        v->m_poseStepsLeft -= 1;
     }
 }
 
@@ -1924,30 +1910,14 @@ char *CB3NetworkPlayer::GetName()
     return ((CNetPlayer *)this)->m_lobbyInfo.name;
 }
 
-// The player's table of (id, state) pairs at +0x500 with the copy last sent to the others, and
-// the payload of the type 9 message that carries it (+0xC90).
-struct SPlayerTable
-{
-    int ids[8];             // +0x00
-    int states[8];          // +0x20
-    int sentIds[8];         // +0x40
-    int sentStates[8];      // +0x60
-};
-
+// The type 9 message (CNetPlayer::m_peersMsg), which carries m_peerIds and m_peerStates; the receiver's name for it is
+// CNetMsgNATData (netmsgblocks.cpp).
 struct SPlayerListMsg : CNetMsgHeader
 {
     int ids[8];             // +0x10
     int states[8];          // +0x30
 };
-
-// The part of CNetPlayer that SendPlayerList works on.
-struct SPlayerListView
-{
-    char           pad000[0x500];
-    SPlayerTable   list;                    // +0x500
-    char           pad580[0xc80 - 0x580];
-    SPlayerListMsg msg;                     // +0xC80
-};
+#define PEERS_MSG(p) (*(SPlayerListMsg *)&(p)->m_peersMsg)
 
 // FUNCTION: 0x00102610 ?SendPlayerList@@YIXHPAUCNetPlayer@@@Z
 // Rebuilds the player's table of (id, state) pairs from the session (unused slots are -1 / 5)
@@ -1955,8 +1925,8 @@ struct SPlayerListView
 // message carrying the table (header at +0xC80).
 void __fastcall SendPlayerList(int unused, CNetPlayer *p)
 {
-    SPlayerListView *v = (SPlayerListView *)p;
-    int *states = v->list.states;
+    CNetPlayer *v = p;
+    int *states = v->m_peerStates;
     int *state = states;
     int left = 8;
     do {
@@ -1967,35 +1937,35 @@ void __fastcall SendPlayerList(int unused, CNetPlayer *p)
     for (int i = 0; i < count; i++) {
         CNetPlayer *pl = g_netSession.m_players[i];
         if (pl) {
-            v->list.ids[i] = pl->id;
-            v->list.states[i] = pl->m_natState;
+            v->m_peerIds[i] = pl->id;
+            v->m_peerStates[i] = pl->m_natState;
         }
     }
     for (int i = 0; i < 8; i++) {
-        if (v->list.sentIds[i] != v->list.ids[i] || v->list.sentStates[i] != v->list.states[i])
+        if (v->m_sentPeerIds[i] != v->m_peerIds[i] || v->m_sentPeerStates[i] != v->m_peerStates[i])
             goto changed;
     }
     return;
 changed:
-    if (!(v->msg.flags & NETMSG_PENDING) && p->m_natState == 3) {
+    if (!(PEERS_MSG(v).flags & NETMSG_PENDING) && p->m_natState == 3) {
         // The copy must count in bytes. ids stand 32 bytes in front of states in both tables.
         for (int k = 0; k < 32; k += 4) {
-            *(int *)((char *)v->msg.ids + k) = *(const int *)((const char *)states + k - 32);
-            *(int *)((char *)v->msg.states + k) = *(const int *)((const char *)states + k);
+            *(int *)((char *)PEERS_MSG(v).ids + k) = *(const int *)((const char *)states + k - 32);
+            *(int *)((char *)PEERS_MSG(v).states + k) = *(const int *)((const char *)states + k);
         }
         unsigned short clock = (unsigned short)g_netClock;
         if (clock == 0xffff)
             clock = 0;
-        if (v->msg.flags & NETMSG_STALE)
-            v->msg.flags &= ~NETMSG_STALE;
-        v->msg.stamp = clock;
-        v->msg.flags |= NETMSG_PENDING;
-        v->msg.type = 9;
-        v->msg.reliable = 1;
+        if (PEERS_MSG(v).flags & NETMSG_STALE)
+            PEERS_MSG(v).flags &= ~NETMSG_STALE;
+        PEERS_MSG(v).stamp = clock;
+        PEERS_MSG(v).flags |= NETMSG_PENDING;
+        PEERS_MSG(v).type = 9;
+        PEERS_MSG(v).reliable = 1;
         int i = 0;
         do {
-            v->list.sentIds[i] = v->list.ids[i];
-            v->list.sentStates[i] = v->list.states[i];
+            v->m_sentPeerIds[i] = v->m_peerIds[i];
+            v->m_sentPeerStates[i] = v->m_peerStates[i];
             i++;
         } while (i < 8);
     }

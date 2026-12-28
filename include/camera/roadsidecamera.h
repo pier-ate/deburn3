@@ -5,6 +5,7 @@
 
 #include "camera/camerarig.h"           // CCamOut
 
+// The view of a spectator, as on television; for example when a race is over and the car drives on by itself.
 class CB3BehaviourTrackSide
 {
 public:

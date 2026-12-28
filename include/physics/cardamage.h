@@ -39,7 +39,7 @@ struct SCarFxPoint
 };
 typedef char CheckSize_SCarFxPoint[sizeof(SCarFxPoint) == 0x30 ? 1 : -1];
 
-// What a lorry carries: `count` loose bodies (0x125AC0 drops them, 0x1069C0 binds one to its record).
+// One piece of a lorry's load.
 struct SCarPayloadPart
 {
     char          pad00[0x0C];
@@ -47,6 +47,7 @@ struct SCarPayloadPart
     char          pad0d[3];
     CMatrix       matrix;               // +0x10 place on the lorry
 };
+// What a lorry carries: `count` loose bodies (0x125AC0 drops them, 0x1069C0 binds one to its record).
 struct SCarPayload
 {
     signed char      count;             // +0x00
@@ -317,9 +318,9 @@ CARDAMAGE_OFFSET_CHECK(SCarWheel, mode, 0x78);
 CARDAMAGE_OFFSET_CHECK(SCarWheel, surface, 0xB0);
 
 // ---------------------------------------------------------------------------------------------------------
+struct CRacer;                          // game/racers.h
 // The car record (CPlayerCar / CVehicle / CCarEntity / CCollisionBody / every SFx*Car view). Only the
 // physics-relevant fields; the input/replay block from +0x1550 is playercar.h's CPlayerInput.
-struct CRacer;                          // game/racers.h
 struct SCarBody
 {
     void         **vtbl;               // +0x000

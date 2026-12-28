@@ -38,6 +38,7 @@ public:
     virtual int     Poll() = 0;                                             // slot 7
 };
 
+// An open file wherever it lies. On the DVD, Read only starts the reading: m_state is BUSY until the data is there.
 class CFile : public IFile
 {
 public:

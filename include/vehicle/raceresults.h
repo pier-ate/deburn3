@@ -9,6 +9,7 @@
 // CRaceProgress::IsAheadOf in game/racers.h.
 bool __fastcall RaceProgressAhead(const CRaceProgress *b, const CRaceProgress *a);
 
+// The tags over the rivals' cars during the race, not the results behind it: who gets a text, and which style is used.
 struct CRaceResults                     // world+0x126B50
 {
     int  enabled[6];                    // +0x00 the rival's tag is near enough for a text (by order of distance, DrawResultTags)

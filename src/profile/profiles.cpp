@@ -438,7 +438,7 @@ void CB3MCSlaveLoadingState::OnMessage(int msg, int context, int a, int b)
 
 // The save flow's slave, g_memCardSlave, with its six states (the name "master" is wrong; g_memCardSlaveStates above holds
 // their offsets). The other files declare it with a base class, so the names they use are aliases of this object.
-class CSaveFlowSlaveObject : public CMemCardSlaveView
+class CSaveFlowSlaveObject : public CB3MemCardSlaveFSM
 {
 public:
     CNullState m_idle;               // +0x18
@@ -451,4 +451,3 @@ public:
 typedef char CheckSize_CSaveFlowSlaveObject[sizeof(CSaveFlowSlaveObject) == 0xD0 ? 1 : -1];
 CSaveFlowSlaveObject g_saveFlowSlaveObject;            // 0x003F9A30
 #pragma comment(linker, "/alternatename:?g_memCardSlave@@3VCStateMachine@@A=?g_saveFlowSlaveObject@@3VCSaveFlowSlaveObject@@A")
-#pragma comment(linker, "/alternatename:?g_memCardSlave@@3VCMemCardSlaveView@@A=?g_saveFlowSlaveObject@@3VCSaveFlowSlaveObject@@A")

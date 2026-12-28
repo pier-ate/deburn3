@@ -5,6 +5,7 @@
 
 #include "hud/hudwidget.h"
 
+// Despite its name it has nothing to do with laps; those are CB3HUDLapTimer's.
 class CB3HUDLap : public CB3HUDComponent
 {
 public:

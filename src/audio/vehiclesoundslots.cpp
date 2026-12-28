@@ -36,7 +36,7 @@
 #include "gamemodes/modec.h"
 #include "core/maths.h"
 #include "cg1/raceclock.h"
-#include "debug/entitymgr.h"
+#include "world/entitymgr.h"
 #include "audio/musicplayerdata.h"
 #include "game/raceobj.h"
 #include <stdio.h>

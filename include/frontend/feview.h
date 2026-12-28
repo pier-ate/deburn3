@@ -10,27 +10,25 @@
 #include "render/graphicsmgr.h"
 #include "game/raceobj.h"
 
+// What FeEndView puts into the record: the settings of the speed blur (mask size, distances of the samples, strength), not a
+// rectangle.
 struct CFeBounds
 {
     float v[6];
 };
 
+// The speed blur of the current view (g_graphicsManager.m_currentView2). render/water.cpp, which draws it, has the names of the
+// fields (SFeViewBlurRec); `header` is the centre of the mask.
 struct CFeViewRecord
 {
-    unsigned int header[2];             // +0x00 copied from kFeViewHeader
+    unsigned int header[2];             // +0x00 copied from g_feViewHeader
     CFeBounds    bounds;                // +0x08
     float        m_20, m_24, m_28;      // +0x20 cleared
     int          m_2C;                  // +0x2C
     bool         m_oneQuad;             // +0x30 blur with one quad over the whole picture (SFeViewBlurRec in render/water.cpp)
 };
 
-struct CFeView
-{
-    char  pad00[0x58];
-    void *handle;                       // +0x58 the RenderWare object released at the end
-};
-
-#define g_feView IN_OBJECT(g_graphicsManager.m_currentView, 0, CFeView **)  // 0x004D6520
+#define g_feView IN_OBJECT(g_graphicsManager.m_currentView, 0, CViewCamera **)  // 0x004D6520 the current view (cg1/viewcamera.h)
 #define g_feViewRecord IN_OBJECT(g_graphicsManager.m_currentView2, 0, CFeViewRecord **)  // 0x004D6524
 extern CVec2 g_feViewHeader;                    // 0x00409710 (0.5, 0.5)
 

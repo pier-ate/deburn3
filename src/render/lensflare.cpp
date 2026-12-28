@@ -45,13 +45,14 @@ CStreakDef g_streakDefs[24] = {                                         // 0x004
 
 #define g_hudTextures IN_OBJECT(g_game, 0x2ae40, CTexDict **)  // 0x004D1FE0 (declared in hud/hudwidget.h)
 
+// A place in the flare's texture; not a CVec2, for the bytes (see g_flareVerts' set-up below).
 struct CFlareUV { float u, v; };
 
 extern const float g_k395BE0;  // 0x00395BE0
 #include "core/rdataconst.h"
 
 #include "world/environment.h"
-#include "debug/entitymgr.h"                // SVehicleFlags::EmptyConstructor, the folded empty constructor
+#include "world/entitymgr.h"                // SVehicleFlags::EmptyConstructor, the folded empty constructor
 
 #include "physics/corona.h"
 #include "render/trails.h"
@@ -228,6 +229,7 @@ extern CVec4 g_flareSunA;               // 0x004D9220
 extern CVec4 g_flareSunB;               // 0x004D9300
 extern CVec2 g_flareProj;               // 0x004D9408 the sun's place on it (0..1)
 
+// The first three floats of a position, copied together.
 struct CFlareXYZ { float x, y, z; };
 static __forceinline void SetFlareXYZ(CFlareQuadVertex &q, const CVec4 &v)
 {
@@ -404,7 +406,7 @@ void FlushFlareA()
 }
 extern int   g_flareAlpha;              // 0x0045D170 (alpha byte of the ghost colours)
 extern CFlareVertex g_flareSunVerts[4]; // 0x004D9320 (stride 0x30)
-#define g_worldTime IN_OBJECT(g_world, 0x20, float *)  // 0x0060EA20 (debug/entitymgr.h)
+#define g_worldTime IN_OBJECT(g_world, 0x20, float *)  // 0x0060EA20 (world/entitymgr.h)
 // 0x0034C750, an internal function of the Direct3D library. The name must be the library's own.
 namespace D3D { void __stdcall DestroyResource(D3DResource *res); }
 
@@ -901,12 +903,12 @@ void __stdcall CoronaFxDraw(CB3EffectsManager *fx, int view)
     if (sparksOn) {
         BeginSparks();
         for (int i = 0; i < 4; i++)
-            DrawSparks((CSparkPool *)&fx->sparks[i]);
+            DrawSparks(&fx->sparks[i]);
         EndSparks();
     }
     BeginTrails(sparksOn, flag10);
     for (int i = 0; i < 0x18; i++) {
-        CStreak *s = (CStreak *)fx->streaks[i];
+        CStreak *s = &fx->streaks[i];
         CVec4 dir;
         {
             CVec4 env = g_environment.m_entries[g_environment.m_entry].m_sunDir;
@@ -928,7 +930,7 @@ void __stdcall CoronaFxDraw(CB3EffectsManager *fx, int view)
     EndGlowSprites();
     BeginTrailParticles(view, sparksOn);
     for (int i = 0; i < 6; i++)
-        DrawLightTrails((CTrail *)&fx->trails[i]);
+        DrawLightTrails(&fx->trails[i]);
     ResetEffectStates();
     if (sparksOn && !(*(unsigned __int64 *)(g_flowFlagsC20 + view * 0xC50) & 0x2000)) {
         // The flash's time must be read twice, not kept in a local.

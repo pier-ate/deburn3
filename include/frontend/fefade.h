@@ -27,6 +27,7 @@ struct CFeBlockList
     CFeBlock *used;                     // +0x04 blocks in use
 };
 
+// One layer of the sprite pool: the sprites that are drawn together, with one blend mode and one clip rectangle.
 struct CFeHeapLayer                     // 0x10 bytes
 {
     int          mode;                  // +0x00

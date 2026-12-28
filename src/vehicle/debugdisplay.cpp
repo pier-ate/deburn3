@@ -254,6 +254,7 @@ struct STri3 { CVec4 a, b, c; };
 #undef V
 #undef V
 
+// The surface of a triangle of the track.
 struct SDebugSurf
 {
     char           pad00[4];

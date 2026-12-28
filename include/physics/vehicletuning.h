@@ -7,6 +7,8 @@
 
 #include "physics/vehiclestats.h"
 
+// How one racer's car drives: engine, gears, steering, grip, drifting, how hard it can push. One for each of the six racers; two
+// racers with the same car share one.
 struct CVehicleTuning                   // 0x1D0 bytes
 {
     CVehicleStats m_stats;              // +0x000 (cfg path, id, 9 suspension values)

@@ -9,7 +9,7 @@
 #ifndef RENDER_SPARKS_H
 #define RENDER_SPARKS_H
 
-#include "debug/entitymgr.h"
+#include "world/entitymgr.h"
 #include "core/vec4.h"
 #include "core/matrix.h"
 #include "core/random.h"
@@ -79,7 +79,7 @@ struct __declspec(align(16)) CScrape
     bool AddPoint(const CVec4 &pos, const CMatrix *mat, const CVec4 &normal);   // 0x450E0
 };
 
-// The live trails (0x88 bytes).
+// The trails of one type that are on the track now, still growing or already fading (0x88 bytes).
 struct CScrapeTrailList
 {
     CScrape *items[SCRAPE_MAX_TRAILS];  // +0x00
@@ -115,7 +115,7 @@ struct CScrapeStack
 
 struct CScrapeEmitter;
 
-// All scrape trails.
+// All scrapes that car bodies leave on road and walls: part of the effects manager, like the skid marks of the tyres (render/skids.h).
 struct CScrapeMgr
 {
     CScrape          trails[SCRAPE_MAX_TRAILS];         // +0x0000

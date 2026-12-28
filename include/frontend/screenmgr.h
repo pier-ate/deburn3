@@ -1,7 +1,6 @@
 // The menu screens. g_screenMgr (0x00559390, built by 0x00063B80) holds one instance of every screen class. A screen
 // puts widgets (frontend/widgetmgr.h) together when it is opened; the menu flow (frontend/menuflow.h) opens it and
-// reads its result. The three classes called C_vt_... are named after the address of their function table, because their real
-// names are not known. The online screens have their classes in frontend/online/; here CScreenPlace keeps their places.
+// reads its result. The online screens have their classes in frontend/online/; here CScreenPlace keeps their places.
 // The sizes come from the distances between the members, so a class may really be a little smaller.
 #ifndef FRONTEND_SCREENMGR_H
 #define FRONTEND_SCREENMGR_H
@@ -183,6 +182,7 @@ public:
 };
 
 // size <= 0x8
+// An error or another message with a title and button prompts, mostly for the online states of the menu flow.
 class CB3ErrorPage : public CScreenI12
 {
 public:
@@ -196,6 +196,7 @@ private:
 };
 
 // size <= 0xc
+// The screen during the replay after an event; it can show a line of text of the game mode.
 class CB3ReplayPage : public CScreen
 {
 public:
@@ -255,6 +256,8 @@ private:
 };
 
 // size <= 0xa4
+// SELECT MODE for several players on one console: race, road rage, team crush, double impact or party crash. It also shows
+// the two sides' wins (CB3MultiplayerWinsComponent).
 class CB3MultiplayerModeSelectPage : public CMenuScreen
 {
 public:
@@ -321,6 +324,7 @@ public:
 };
 
 // size <= 0x10
+// The autosave after an event (CB3AutoSaveState): saves the profile, or asks whether to, and tells how it went.
 class CB3AutoSavePage : public CScreen
 {
 public:
@@ -337,6 +341,7 @@ public:
 typedef char CheckSize_CB3AutoSavePage[sizeof(CB3AutoSavePage) == 0x10 ? 1 : -1];
 
 // size <= 0x8
+// The choice of what to do with the profile, in a message box. m_selection: 4 load, 6 save, 7 autosave, 8 a new profile.
 class CB3MyBurnoutProfilePage : public CScreen
 {
 public:
@@ -348,6 +353,8 @@ public:
 };
 
 // size <= 0xd0
+// "UPDATE RANKINGS": sends the result of an online game to the server's ranking and waits for the answer
+// (src/online/uploadresults.cpp).
 class CB3OnlineUploadResultsPage : public CScreen
 {
 public:
@@ -377,6 +384,7 @@ public:
 typedef char CheckSize_CB3EventFinishedPage[sizeof(CB3EventFinishedPage) == 0xC ? 1 : -1];
 
 // size <= 0x4
+// A screen that only waits for the first player's accept button. No code is known that opens it.
 class CWaitForButtonPage : public CScreenI12
 {
 public:
@@ -454,6 +462,7 @@ public:
     char       m_pad09;
     CFeListPos m_list;                  // +0x0A cursor and count
     char       m_pad0E[2];
+    // A junction in the list.
     struct Item                         // 8 bytes, as CMenuItem
     {
         const unsigned short *text;     // +0x0
@@ -472,6 +481,7 @@ public:
     void Update();
     void Release();
 
+    // A film in the menu.
     struct Item                         // 8 bytes
     {
         int  textId;                    // +0x0
@@ -530,7 +540,7 @@ typedef char CheckLayout_CB3MyBurnoutSettingsEATraxPage[sizeof(CB3MyBurnoutSetti
                                                         offsetof(CB3MyBurnoutSettingsEATraxPage, m_rowSprites) == 0x92C ? 1 : -1];
 
 // size <= 0x10
-// A message with one button.
+// A question with two answers ("Are you sure you want to quit?"). A yes leaves it with the result m_code, a no with 3.
 class CB3ConfirmPage : public CScreen
 {
 public:
@@ -545,6 +555,8 @@ public:
 typedef char CheckSize_CB3ConfirmPage[sizeof(CB3ConfirmPage) == 0x10 ? 1 : -1];
 
 // size <= 0x850
+// The driver details menu (screens/drivermenu.cpp). Beside it stand the profile's totals, what has been collected, or a
+// picture, by the selected entry.
 class CB3MyBurnoutPage : public CScreen
 {
 public:
@@ -555,13 +567,24 @@ public:
     void ShowStats(int sel);           // 0x7C210 (this ECX, sel EAX)
 
     int  m_selection;                   // +0x04
-    char m_pad08[0x808 - 0x08];
+    // The list of five figures beside the menu: name, icon and figure in each row.
+    const unsigned short *m_statNames[5];   // +0x08
+    unsigned short m_statTexts[5][16];  // +0x1C the figures
+    CFeStyledCell  m_statCells[15];     // +0xC0 the cells with a text (row * 3 + column)
+    void          *m_statWorkText;      // +0x570 for texts that are too long; nothing sets it
+    CFeIconData    m_statIcons[5];      // +0x580
+    CFeGrid        m_statGrid;          // +0x6C0 the table that shows them
+    CFeGridMetric  m_statGridRows[5];   // +0x6E0
+    CFeGridMetric  m_statGridCols[3];   // +0x71C
+    CFeGridCell    m_statGridCells[15]; // +0x740 (row * 3 + column)
+    struct CFeSpriteDef *m_statBars[5]; // +0x7F4 the rows' backgrounds
     int  m_808;                         // +0x808 (-1 after Activate)
     CFeListPos m_list;                  // +0x80C the entry list
     CMenuItem  m_items[7];              // +0x810 seven entries (8 bytes each)
     char m_pad848[8];
 };
-typedef char CheckSize_CB3MyBurnoutPage[sizeof(CB3MyBurnoutPage) == 0x850 ? 1 : -1];
+typedef char CheckLayout_CB3MyBurnoutPage[sizeof(CB3MyBurnoutPage) == 0x850 && offsetof(CB3MyBurnoutPage, m_statGrid) == 0x6C0 &&
+                                          offsetof(CB3MyBurnoutPage, m_808) == 0x808 ? 1 : -1];
 
 // size <= 0x6c
 struct CPad;
@@ -570,7 +593,8 @@ void UpdatePauseMakeChoice(CB3PausePage *screen, CPad *player);   // 0x863F0 (pl
 void BuildVoiceRow(CB3PausePage *screen);   // 0x86D90 (screen=EAX): rebuilds the voice-mode menu
 void ToggleOnlinePresence(CB3PausePage *screen);   // 0x86E70 (screen=EAX): toggles the buddy presence menu
 
-// The online menu inside a game: voice, friends and presence.
+// The pause menu. Its rows depend on the event; in an online game it has a fixed set, with the voice mode, the friends and
+// "appear offline".
 class CB3PausePage : public CScreen
 {
 public:
@@ -598,7 +622,7 @@ public:
 typedef char CheckSize_CB3PausePage[sizeof(CB3PausePage) == 0x6C ? 1 : -1];
 
 // size <= 0x24
-// The profile screen.
+// A new profile: its name, "save your profile?", the choice of a save slot, and the messages of the save.
 class CB3MyBurnoutProfileCreateNewPage : public CScreen
 {
 public:
@@ -614,10 +638,11 @@ public:
 };
 typedef char CheckSize_ProfileCreateNewPage[sizeof(CB3MyBurnoutProfileCreateNewPage) == 0x24 ? 1 : -1];
 
-// size <= 0x10
-// Attract/intro movie screen (g_screenMgr+0x37E4): slot 0 is its per-frame update.
 typedef char CheckSize_CB3GenericVSelectPage[sizeof(CB3GenericVSelectPage) == 0xA4 ? 1 : -1];
 
+// size <= 0x10
+// Plays a film that an event has opened, or one of the trophies' films from the rewards, with a title (g_screenMgr+0x37E4).
+// The films at the start of the game and the training films are CB3PlayVideoPage's.
 class CB3MoviePage : public CScreen
 {
 public:
@@ -646,6 +671,7 @@ public:
 };
 
 // size <= 0x1c
+// The title screen: waits for a button and leaves by itself after 90 seconds without one.
 class CB3TitleScreenPage : public CScreen
 {
 public:
@@ -701,6 +727,8 @@ typedef char CheckLayout_CEventOptionsScreen[sizeof(CEventOptionsScreen) == 0x6C
                                              offsetof(CEventOptionsScreen, m_region) == 0x6B4 ? 1 : -1];
 
 // size <= 0x6c8
+// SELECT OPTIONS for a single event of one player. m_mode: 0 race, 1 time attack, 2 road rage, 3 crash (but the menu flow
+// opens CB3CrashJunctionSelectPage for those).
 class CB3SingleEventGameOptionsPage : public CEventOptionsScreen
 {
 public:
@@ -730,6 +758,8 @@ public:
 };
 
 // size <= 0x4
+// One of the award screens after an event: BURNOUT POINTS, TAKEDOWN BREAKDOWN or CRASH $, counted up row by row by
+// CB3PostEventComponent. The first press of accept hurries the count, the next one leaves.
 class CB3EventPointsPage : public CScreen
 {
 public:
@@ -739,6 +769,7 @@ private:
 };
 
 // size <= 0x28
+// Saves the profile: choose one of three slots, type a name, save. Also used to switch autosave on.
 class CB3MyBurnoutProfileSavePage : public CScreen
 {
 public:
@@ -757,6 +788,7 @@ public:
 typedef char CheckSize_ProfileSavePage[sizeof(CB3MyBurnoutProfileSavePage) == 0x28 ? 1 : -1];
 
 // size <= 0x18
+// The car viewer among the rewards: the cars in a row, with the name of the selected one (screens/carviewer.cpp).
 class CB3MyBurnoutRewardsCarPage : public CScreen
 {
 public:
@@ -875,7 +907,7 @@ public:
 typedef char CheckSize_CB3MultiplayerNamesPage[sizeof(CB3MultiplayerNamesPage) == 0x50 ? 1 : -1];
 
 // size <= 0x1c
-// A list with two entries to pick from.
+// The TRAINING menu of the driver details: race training or crash training, a film each.
 class CB3MyBurnoutTrainingPage : public CScreen
 {
 public:
@@ -889,6 +921,7 @@ public:
 };
 
 // size <= 0x54
+// The main menu. Its five entries are named at m_items; a message can stand in front of the menu (m_state).
 class CB3MainMenuPage : public CScreen
 {
 public:
@@ -921,6 +954,7 @@ public:
 typedef char CheckSize_CB3CarAwardPage[sizeof(CB3CarAwardPage) == 0x10 ? 1 : -1];
 
 // size <= 0x4
+// A screen without any behaviour. No code is known that opens it.
 class CB3OnlineWaitPage : public CScreen
 {
 public:
@@ -937,6 +971,8 @@ public:
 };
 
 // size <= 0x10
+// The takedown trophies among the rewards, four groups of five goals. A group with all its goals met can be opened; the menu
+// flow then plays its film.
 class CB3MyBurnoutRewardsTrophiesPage : public CScreen
 {
 public:
@@ -952,6 +988,7 @@ public:
 typedef char CheckSize_CB3MyBurnoutRewardsTrophiesPage[sizeof(CB3MyBurnoutRewardsTrophiesPage) == 0x10 ? 1 : -1];
 
 // size <= 0x4
+// The name of a crash event, shown before it starts.
 class CB3CrashIntroPage : public CScreen
 {
 public:
@@ -961,6 +998,8 @@ public:
 };
 
 // size <= 0x10
+// The loading screen: a picture of Data/LoadScrn.bin with the hint that belongs to it. It stays the current screen until
+// another one is opened, which then clears the front end (SetCurrentScreen below).
 class CB3LoadingScreenPage : public CScreen
 {
 public:
@@ -993,6 +1032,8 @@ public:
 typedef char CheckSize_CB3LanguageSelectPage[sizeof(CB3LanguageSelectPage) == 0x94 ? 1 : -1];
 
 // size <= 0x10
+// A collection among the rewards as a row of pictures with a text: 0 crash headlines, 1 special event postcards,
+// 2 signature takedowns.
 class CB3MyBurnoutRewardsHeadlinesPage : public CScreen
 {
 public:
@@ -1051,13 +1092,14 @@ public:
 typedef char CheckSize_CB3MyBurnoutSettingsGameplayPage[sizeof(CB3MyBurnoutSettingsGameplayPage) == 0x3C ? 1 : -1];
 
 // size <= 0x8
-// The pause menu.
+// The start of an event: names the kind of event, or the crash event, and shows its targets (CB3EventSummaryComponent). The
+// pause menu is CB3PausePage.
 class CB3ChallengeInfoPage : public CScreen
 {
 public:
     void Update();
     void Release();
-    // 0x722C0 (screens/raceintro; this=ECX, b on the stack, canRestart=AL, ret 4): opens the pause menu
+    // 0x722C0 (screens/raceintro; this=ECX, b on the stack, canRestart=AL, ret 4): opens the screen
     // (called by the flow state CB3ChallengeInfoState).
     bool Open(bool canRestart, bool b);
 
@@ -1067,6 +1109,7 @@ public:
 };
 
 // size <= 0x4
+// Asks whether to switch autosave off.
 class CB3MyBurnoutAutoSavePage : public CScreen
 {
 public:
@@ -1113,6 +1156,7 @@ public:
 typedef char CheckSize_CB3PlayVideoPage[sizeof(CB3PlayVideoPage) == 0x18 ? 1 : -1];
 
 // size <= 0x4
+// Another name for the profile, typed on the on-screen keyboard.
 class CB3MyBurnoutProfileRenamePage : public CScreen
 {
 public:
@@ -1156,6 +1200,8 @@ public:
 typedef char CheckSize_ProfileLoadPage[sizeof(CB3MyBurnoutProfileLoadPage) == 0xC ? 1 : -1];
 
 // size <= 0x54
+// What kind of online game to look for: the kind of race, how far the others' rank may be, and the language. The list of the
+// games found is CB3OnlineOptimatchMenuPage.
 class CB3OnlineOptimatchOptionsPage : public CScreen
 {
 public:
@@ -1237,6 +1283,7 @@ public:
     char m_pad13;                          // +0x13
     short m_listPos;                         // +0x14 the page's selection (m_region as a short)
     short m_listCount;                         // +0x16 number of items (3)
+    // An entry of the menu of the regions.
     struct SItem {
         const unsigned short *text;     // +0x00 region name
         bool locked;                    // +0x04 region not available
@@ -1248,6 +1295,7 @@ typedef char CheckSize_CB3CrashNavPage[sizeof(CB3CrashNavPage) == 0x30 ? 1 : -1]
 typedef char CheckSize_CB3CrashNavPage[sizeof(CB3CrashNavPage) == 0x30 ? 1 : -1];
 
 // size <= 0xbc
+// The options of a party crash, the crash game for up to eight players who take turns on one console.
 class CB3PartyCrashSetupPage : public CScreen
 {
 public:
@@ -1302,6 +1350,7 @@ public:
 typedef char CheckSize_CB3BootMemoryCardPage[sizeof(CB3BootMemoryCardPage) == 0x10 ? 1 : -1];
 
 // size <= 0x6c8
+// The set-up of an event for two players on one console; like CB3SingleEventGameOptionsPage, with another choice of tracks.
 class CB3MultiplayerGameOptionsPage : public CEventOptionsScreen
 {
 public:

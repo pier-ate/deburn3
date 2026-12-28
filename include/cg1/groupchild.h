@@ -16,6 +16,7 @@ public:
     virtual void Update(class CGtCamera *camera, float dt); // slot 4 (dt: the time step)
 };
 
+// An entry of a camera's list: a behaviour and the settings that its Prepare is given.
 struct CGtCameraBehaviourDef
 {
     CGtCameraBehaviour *m_behaviour;

@@ -4,6 +4,7 @@
 #include "cg1/statemachine.h"
 #include "core/random.h"
 
+// The normal state of a player's cameras. It only switches between them on messages; the cameras move by themselves.
 class CB3PlayerCameraStateInGame : public CState
 {
 public:

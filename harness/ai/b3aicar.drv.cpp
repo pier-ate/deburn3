@@ -17,7 +17,7 @@ extern const float g_k3A2928 = 100.0f;      // 0x003A2928 (ai/aituning.cpp's)
 #include "ai/aituning.h"
 #include "ai/b3aidriver.h"
 #include "vehicle/vehiclesim.h"
-#include "debug/entitymgr.h"
+#include "world/entitymgr.h"
 #include "common/pin.h"
 #include "vehicle/vtcar.h"
 

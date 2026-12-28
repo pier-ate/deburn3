@@ -479,6 +479,7 @@ void LobbyListSetFilter(void *list, int a, int b, LobbyListFilterT filter);   //
 void *LobbyListGet(void *list, int index);                      // 0x21C240 (0 when out of range)
 int  LobbyListAdvance(void *list, int advance);                 // 0x21C2D0 (bumps list+8 if `advance`; list+8 > 0)
 int  LobbyRequestGetId(void *request);                          // 0x1B35F0 (request+0x18; same address as LobbyApiCancel)
+// The server's last answer to the log in or to another request: the error code, and the text with the values it sent (+0x10).
 struct SSessionError { int m_w[5]; };                           // 0x14 bytes; +0x0C = error code
 void LobbySessionGetInfo(void *session, SSessionError *out);   // 0x21B100
 int  LobbySessionGetState(void *session);                          // 0x21B0F0

@@ -4,7 +4,7 @@
 #include "game/raceobj.h"
 #include "game/racers.h"
 #include "app/racetask.h"
-#include "debug/entitymgr.h"
+#include "world/entitymgr.h"
 #include "camera/cartables.h"
 #include "frontend/online/gameoptions.h"
 #include "world/eventdata.h"

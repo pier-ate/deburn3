@@ -34,7 +34,7 @@
 #include "vehicle/vehiclesim.h"
 #include "ai/aituning.h"
 #include "ai/b3aidriver.h"
-#include "debug/entitymgr.h"
+#include "world/entitymgr.h"
 #include "core/maths.h"
 #include <string.h>
 #include "world/eventdata.h"

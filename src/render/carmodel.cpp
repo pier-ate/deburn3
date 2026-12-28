@@ -154,6 +154,7 @@ static __forceinline void SkinnedDraw(const CMatrix *view, int count, SModelDraw
 
 // The entity table's pool of loose car parts (vehicle/entitytable.h; +0xD3380, 64 x 0x4E0, with in-use bits at 0x734FA8).
 struct SPartOwner { char pad000[0xCC4]; void *m_damage; };      // +0xCC4: the block the part came from
+// A part that came off a car and flies or lies about by itself (vehicle/looseobjects.h); it is still drawn with its car's model.
 struct SPartPoolEntry
 {
     char          pad000[0x204];
@@ -165,6 +166,7 @@ struct SPartPoolEntry
     unsigned char m_state;              // +0x2BA the kind: 0 a wheel, 1 a body part, 2 a piece of load
     char          tail[0x4E0 - 0x2BB];
 };
+// The entity table (g_carMgr), of which only that pool is used here.
 struct SPartPoolMgr
 {
     char             pad0000[0xD3380];

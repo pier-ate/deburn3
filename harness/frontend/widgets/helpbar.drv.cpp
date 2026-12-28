@@ -15,7 +15,7 @@ void *volatile g_feEscape[] = { &g_feFade.m_texDict.m_layers, &g_feFade.m_nextLa
 #include "core/vec4.h"
 #include "audio/sfxplayer.h"
 #include "audio/soundmgr.h"
-#include "debug/entitymgr.h"
+#include "world/entitymgr.h"
 #include "frontend/fetext.h"
 #include "frontend/scrollbar.h"
 #include "hud/hudplayer_min.h"          // CHud (hudwidget.h's CFont clashes with eatrax.h's)

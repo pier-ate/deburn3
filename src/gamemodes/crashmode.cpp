@@ -39,7 +39,7 @@ const float krStartCountdown  = 3.0f;
 #include "game/savegame.h"
 #include "audio/sound3d.h"
 #include "hud/hudplayer_min.h"
-#include "debug/entitymgr.h"
+#include "world/entitymgr.h"
 #include "frontend/menuflow.h"
 #include "render/graphicsmgr.h"
 #include "game/input.h"
@@ -110,6 +110,7 @@ static __forceinline void SetMusicMode6()
 
 struct CB3EffectsManager;
 extern CB3EffectsManager g_effectsManager;                  // 0x005A9A00 (its head is a timer: value, limit, state)
+// The timer at the start of g_effectsManager.
 struct SModeTimer { float value; float limit; int state; };
 #define g_crashAftermathPage IN_OBJECT(g_screenMgr, 0xd90, char (*)[])  // 0x0055A120 (passed to 0x72A30)
 int  NoFlowActive();                    // 0x00167DF0

@@ -165,6 +165,7 @@ struct CCamPad
     float m_rightStickX;                         // +0xAC
     float m_rightStickY;                         // +0xB0
 };
+// A player of the console (an entry of g_onlinePlayers) as the camera reads him: his pad, and when he last touched it.
 struct CCamPlayerRec
 {
     char     pad00[4];

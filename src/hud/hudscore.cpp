@@ -34,7 +34,7 @@
 #include "core/textbank.h"
 #include "audio/sfxplayer.h"
 #include "audio/musicplayerdata.h"      // g_language
-#include "debug/entitymgr.h"            // g_frameTime
+#include "world/entitymgr.h"            // g_frameTime
 #include "game/raceobj.h"
 #include "game/racers.h"
 #include "game/eventrequest.h"          // g_special

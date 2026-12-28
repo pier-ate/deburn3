@@ -66,8 +66,7 @@ public:
     virtual void Destruct() {}                          // NullFunction (0x20CD0)
 
     char  pad1c4[0x1C8 - 0x1C4];
-    int   m_1c8;                                        // +0x1C8
-    int   m_1cc;                                        // +0x1CC
+    int   m_wins[2];                                    // +0x1C8 rounds won by each player (game/teamcrashtally.h)
 };
 
 // Race start-up globals.
@@ -127,21 +126,19 @@ extern CGraphicsManager g_graphicsManager;  // 0x004D6170 (render/graphicsmgr.h)
 // The two views' cameras are places in the graphics manager, not objects of their own
 #define g_viewCamera IN_OBJECT(g_graphicsManager, 0x90, CViewCamera *)              // 0x004D6200
 #define g_invViewWidth IN_OBJECT(g_graphicsManager, 0x120, float *)                 // 0x004D6290
-struct CBoostEffectView;
-#define g_boostEffectView IN_OBJECT(g_graphicsManager, 0x1D0, CBoostEffectView *)   // 0x004D6340
+struct CBoostFx;                                                                    // score/boostfx.h
+#define g_boostEffectView IN_OBJECT(g_graphicsManager, 0x1D0, CBoostFx *)           // 0x004D6340
 struct CRacer;
 // 0x00179FD0 SetupBoostFx (score/boostfx, score/boostfx.h): racer=EAX, view=EBX, fx on the stack (cdecl).
 // Must keep the order (view, racer, fx): its callers set up racer first.
 // The race tasks pass the view camera and the boost effect block; this is that call.
-struct CBoostView;
-struct CBoostFx;
-void SetupBoostFx(const CBoostView *view, CRacer *racer, CBoostFx *fx);
-inline void UpdateBoostEffects(CRacer *racers, CViewCamera *camera, CBoostEffectView *view)
+void SetupBoostFx(const CViewCamera *view, CRacer *racer, CBoostFx *fx);
+inline void UpdateBoostEffects(CRacer *racers, CViewCamera *camera, CBoostFx *fx)
 {
-    SetupBoostFx((const CBoostView *)camera, racers, (CBoostFx *)view);
+    SetupBoostFx(camera, racers, fx);
 }
 
-// The world of a race at 0x0060EA00: the racers, traffic, road graph and the clock (debug/entitymgr.h).
+// The world of a race at 0x0060EA00: the racers, traffic, road graph and the clock (world/entitymgr.h).
 class CB3World
 {
 public:
@@ -157,7 +154,7 @@ extern CB3World g_world;          // 0x0060EA00
 
 #define g_viewCamera2 IN_OBJECT(g_graphicsManager, 0x130, CViewCamera *)            // 0x004D62A0 (split screen)
 #define g_invViewWidth2 IN_OBJECT(g_graphicsManager, 0x1C0, float *)                // 0x004D6330
-#define g_boostEffectView2 IN_OBJECT(g_graphicsManager, 0x270, CBoostEffectView *)  // 0x004D63E0
+#define g_boostEffectView2 IN_OBJECT(g_graphicsManager, 0x270, CBoostFx *)  // 0x004D63E0
 
 void HudBeginBatch();                   // 0x001C72F0 (2D library)
 void HudEndBatch();                     // 0x001C6F30 (2D library)

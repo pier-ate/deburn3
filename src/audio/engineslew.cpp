@@ -1,5 +1,5 @@
-// Limits how fast an engine-sound parameter may change; and turns the offsets of a loaded data block (groups, items, leaves)
-// into pointers.
+// Limits how fast an engine-sound parameter may change; and turns the offsets in the loaded career data (Data/PrgData.bin,
+// camera/relocdata.h) into pointers.
 #include "core/consts/barrier.h"
 #include "core/consts/allmaths.h"
 #include "core/consts/worldaxes.h"

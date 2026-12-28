@@ -21,7 +21,7 @@ void *volatile harness_escape[] = { &g_carMgr, &g_frameTime, &g_towBreakDistSq }
 typedef void (CCarView::*PFN_120800)(int);
 PIN_METHOD(CCarView, DoCrashBreaker, PFN_120800);
 
-// q30x: slots 1 and 3 of the table 0x3B11EC (debug/entitymgr_types.h g_vtPoolCar): their addresses are taken.
+// q30x: slots 1 and 3 of the table 0x3B11EC (world/entitytypes.h g_vtPoolCar): their addresses are taken.
 typedef void (CB3TrafficPhysics::*PFN_1213A0)();
 PIN_METHOD(CB3TrafficPhysics, ReleaseCrashed, PFN_1213A0);
 PIN_METHOD(CB3TrafficPhysics, StopCrashing, PFN_1213A0);

@@ -36,6 +36,7 @@ void CFlowState::v0() {}
 void CFlowState::v1() {}
 void CFlowState::Leave(int) {}
 void CFlowState::Enter(void *context) { g_esc = context; g_fp(); }
+void CFlowState::Update(void *, float) {}
 CFlowState g_stub;
 
 CB3PlayerCameraStateRollingStart g_state;

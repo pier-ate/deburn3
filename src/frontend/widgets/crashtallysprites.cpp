@@ -40,7 +40,7 @@
 #include "game/racers.h"                // g_raceState
 #include "game/eventrequest.h"          // g_game.crashSetup2P
 #include "vehicle/netsnapshot.h"        // g_session
-#include "debug/entitymgr.h"            // g_worldTime
+#include "world/entitymgr.h"            // g_worldTime
 #include "frontend/fetext.h"            // FormatMoney
 #include "frontend/loadscreen.h"        // FormatWithText
 #include "frontend/helpbar.h"

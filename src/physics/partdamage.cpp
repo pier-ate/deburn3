@@ -36,7 +36,7 @@ const float krPartHiddenAngle = 1000.0f;                                // bent 
 #include "audio/ambientaudio.h"
 #include "gamemodes/carparts.h"
 #include "core/maths.h"
-#include "debug/entitymgr.h"
+#include "world/entitymgr.h"
 #include "core/random.h"
 #include "vehicle/crashprops.h"
 #include "fx/fxtypes.h"
@@ -109,6 +109,7 @@ static __forceinline float EdgeDistX(const CVec4 *p, const CVec4 *c0, const CVec
 #if 1
 #include "traffic/carbody.h"
 #include "assets/skin.h"
+// Tables of a car's skin, with pointers into themselves that Init sets; only their size matters here.
 struct CVehicleTables { char data[0x4F8]; void Init(); };   // assets/vehiclelist.cpp (0x157190)
 void SidewaysDeformation(SCarPartFx *fx);               // 0x12D640 (the hinge solve)
 void __stdcall BlendPartSkin(void *record);        // 0x12B390

@@ -1,10 +1,9 @@
 // Stand-ins for the callees of CB3CarSelectState::OnMessage (0x66490), shaped like the originals so that LTCG
 // gives them the game's conventions: SetState (0x146E0: sm and id on the stack, arg in EDI, ret 0xC),
 // CInput::ReleasePlayer (0x219C0: this=EDI, player=BL), CEventRequest::Start (this=EAX),
-// CEventCars::PickRandomCars (0x5FFD0: this=ESI, class on the stack). Plus the data it reads.
+// CEventRequest::PickRandomCars (0x5FFD0: this=ESI, class on the stack). Plus the data it reads.
 #include "frontend/flow.h"
 #include "game/eventrequest.h"
-#include "frontend/eventcars.h"
 #include "game/input.h"
 #include "game/raceobj.h"
 #include "common/conv.h"
@@ -63,7 +62,7 @@ void CInput::ReleasePlayer(char player)
 void CEventRequest::Start() { g_c1b8Sink[4] = (int)this; g_c1b8Clob(); }
 
 // 0x5FFD0: this=ESI (lives across its calls), class on the stack.
-void CEventCars::PickRandomCars(int carClass)
+void CEventRequest::PickRandomCars(int carClass)
 {
     CONV_STACK(carClass);
     g_c1b8Clob();

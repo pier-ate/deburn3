@@ -15,6 +15,7 @@ struct CSnapRacer                       // 8 bytes per racer at header+0x28
     int b;                              // racer+0x1974
 };
 
+// Says which race the data behind it belongs to: kind, track, and how many racers of each sort.
 struct CSnapHeader                      // 0x60 bytes, sent as-is
 {
     int        type;                    // +0x00 session type (0, 3, 4, 6, 7)

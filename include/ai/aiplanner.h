@@ -4,7 +4,7 @@
 #ifndef AI_AIPLANNER_H
 #define AI_AIPLANNER_H
 
-#include "debug/entitymgr.h"
+#include "world/entitymgr.h"
 
 #include "core/vec4.h"
 #include "ai/aispline.h"
@@ -18,7 +18,7 @@ struct CAILanePicker                    // +0x2B0
 {
 };
 
-// g_frameTime / g_worldTime: include/debug/entitymgr.h (the 0x60EA00 object).
+// g_frameTime / g_worldTime: include/world/entitymgr.h (the 0x60EA00 object).
 
 struct __declspec(align(16)) CAIPlanner
 {

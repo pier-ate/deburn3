@@ -511,7 +511,7 @@
 "src/net/networkplayer.cpp": 28,
 "src/physics/partdamage.cpp": 28,
 "src/ai/b3aicar.cpp": 28,
-"src/debug/entitymgr.cpp": 28,
+"src/world/entitymgr.cpp": 28,
 "src/gamemodes/onlinecrash.cpp": 29,
 "src/gamemodes/onlinemode.cpp": 29,
 "src/vehicle/crashprops.cpp": 30,

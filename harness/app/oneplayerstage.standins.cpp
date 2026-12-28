@@ -13,7 +13,6 @@ static volatile int g_sink;
 
 CGraphicsManager g_graphicsManager;
 CB3World       g_world;
-struct CBoostEffectView { int x[4]; };
 
 // 0x17450: this=ECX (copied to ESI), returns AL.
 bool CStageBase::Prepare()                // the base's own virtual slot 1 (esc681): no pin needed
@@ -63,10 +62,10 @@ void CViewCamera::Update()
 }
 
 // 0x179FD0 UpdateBoostEffects: racers=EAX, camera=EBX, view on the stack.
-void SetupBoostFx(const CBoostView *boostView, CRacer *racers, CBoostFx *fx)
+void SetupBoostFx(const CViewCamera *boostView, CRacer *racers, CBoostFx *fx)
 {
     CViewCamera *camera = (CViewCamera *)boostView;
-    CBoostEffectView *view = (CBoostEffectView *)fx;
+    int *view = (int *)fx;
     CONV_STACK(view);
     ALIGN_NEED();
     g_sink = (int)racers;
@@ -75,7 +74,7 @@ void SetupBoostFx(const CBoostView *boostView, CRacer *racers, CBoostFx *fx)
             g_op();
     g_sink = (int)camera->m_target;
     camera->m_fov = 1.0f;
-    view->x[0] = 0;
+    view[0] = 0;
 }
 
 // 0x1AE2A0 CB3World::BeginFrame: this=ESI.

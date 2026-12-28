@@ -37,7 +37,7 @@ void CPhysicsDebug::GetBox(int part, CDebugBox *out)
     out->min.x = (float)g_p3Int;
 }
 
-// physics/partdebugdraw only (not part of partdebugdraw.render.cpp, which harness/debug/entitymgr.standins.cpp also
+// physics/partdebugdraw only (not part of partdebugdraw.render.cpp, which harness/world/entitymgr.standins.cpp also
 // includes and which defines these itself).
 #include "common/pin.h"
 #include "render/graphicsmgr.h"

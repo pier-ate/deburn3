@@ -220,6 +220,7 @@ unsigned short *CFeFrontEnd::AddMoney(int value)
 // Draws a row's text twice: with an outline, grown by params[1] * 0.2 (0x1C2210), then a copy that grows by params[0] and
 // fades out with cos(params[0] * 90 degrees) (0x1C2080). `ctx` is a CFeRowTextCtx.
 struct CFeRowTextCtx : public CFeTextCtx { const float *params; };      // +0x0C 0 = plain text
+// The place and colour of the text, the start of its sprite.
 struct CFeRowTextRect { CVec2 pos; CVec2 size; CVec4 colour; };
 void DrawFeRowText(CFeSpriteDef *spr, void *ctx);   // 0xE3B70 (row text draw callback)
 // FUNCTION: 0x000e3b70
@@ -1805,7 +1806,7 @@ static __forceinline void FeRowPromptText(CB3PostEventComponent *w, int index, f
 
 // FUNCTION: 0x000e68f0 ?AddTotalWinsRow@CB3PostEventComponent@@QAEXHMM@Z
 // Adds the row "TOTAL WINS" at `n`, with a figure for each side: SetRowType(n, 4, 4) written out (a centre node and a
-// full-width bar), then the two signed figures TeamCrashTally().m_numbers[1] and [0] as labels at offsets `b` and `a`.
+// full-width bar), then the two signed figures g_teamCrashWins[1] and [0] as labels at offsets `b` and `a`.
 void CB3PostEventComponent::AddTotalWinsRow(int n, float b, float a)
 {
     int layer = m_layer + 1;
@@ -1834,7 +1835,7 @@ void CB3PostEventComponent::AddTotalWinsRow(int n, float b, float a)
     {
         UTF16 *text = g_feFade.m_strings.m_next;
         g_feFade.m_strings.m_next += 0x10;
-        int v = TeamCrashTally().m_numbers[1];
+        int v = g_teamCrashWins[1];
         UTF16 *dst = text;              // must be set after the count is read
         if (v < 0) {
             v = -v;
@@ -1846,7 +1847,7 @@ void CB3PostEventComponent::AddTotalWinsRow(int n, float b, float a)
     {
         UTF16 *text = g_feFade.m_strings.m_next;
         g_feFade.m_strings.m_next += 0x10;
-        int v = TeamCrashTally().m_numbers[0];
+        int v = g_teamCrashWins[0];
         UTF16 *dst = text;
         if (v < 0) {
             v = -v;

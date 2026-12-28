@@ -17,6 +17,7 @@ struct CFeGridMetric                    // a row or a column
     bool  flexible;                     // +0x08 takes the size of its largest cell
 };
 
+// One cell: the kind of content is given by its two callbacks (a CFeStyledCell, a CFeTextCell, a CFeIconData ..).
 struct CFeGridCell
 {
     void *draw;                         // +0x00 draw callback, 0 = an empty cell

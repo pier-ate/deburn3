@@ -19,7 +19,7 @@ struct CSeriesStage                     // 0x20 bytes
     char  pad18[8];
 };
 
-// An event as the game's data lists it, with the races it is made of. The same record as CVehicle in assets/vehicledb.h.
+// An event as the game's data lists it, with the races it is made of. The same record as CChallengeInfo in assets/vehicledb.h.
 struct CSeriesInfo
 {
     CgsID         id;                   // +0x00
@@ -41,6 +41,8 @@ public:
     virtual void OnChallengeRestart();               // 0x0002D300 (shared with SeriesAbort)
 };
 
+// It holds the standings between the races; the points and the order before the last race (m_last...) are kept so that restarting
+// the race can take its result back.
 class CB3ChampionshipChallenge
 {
 public:

@@ -540,7 +540,7 @@ bool AILaneRight2(CAILaneView *v, unsigned short i, CVec4 *out);
 // The width of the lane at node `i`: the distance between its two edge points, height ignored.
 float CAILaneView::SegLength(unsigned short i)
 {
-    const CAILaneLink *l = m_links->m_links + i;
+    const CAILaneLink *l = m_track->m_points + i;
     const CVec4 *pts = (const CVec4 *)g_trackDataTables[4];
     CVec4 d = Vec4Sub(pts[l->m_a], pts[l->m_b]);
     d.y = 0.0f;
@@ -552,7 +552,7 @@ float CAILaneView::SegLength(unsigned short i)
 // The point at `node` of the planner's lane that lies `dist` of the way across it (0 = the edge on side 0, 1 = the other).
 void CAIPlanner::PointAlong(unsigned short node, float dist, CVec4 *out)
 {
-    const CAILaneLink *l = ((CAILaneView *)m_seg)->m_links->m_links + node;
+    const CAILaneLink *l = m_seg->m_track->m_points + node;
     const CVec4 *pts = (const CVec4 *)g_trackDataTables[4];
     CVec4 a;
     a.v = pts[l->m_a].v;
@@ -1543,7 +1543,7 @@ static __forceinline void LaneAfter(CVec4 *at, CAILaneView *v, unsigned short no
 #pragma inline_depth(0)
 static __forceinline void LanePointAt(CAILaneView *v, unsigned short node, CVec4 *out, float t)
 {
-    const CAILaneLink *l = v->m_links->m_links + node;
+    const CAILaneLink *l = v->m_track->m_points + node;
     if (l->m_a != l->m_b) {
         CVec4 a;
         a.v = ((const CVec4 *)g_trackDataTables[4])[l->m_a].v;
@@ -1583,7 +1583,7 @@ static __forceinline float DistSegLength(CAILaneView *v, unsigned short node) { 
 extern inline __declspec(noinline) float CRoadSeg::Distance(unsigned short node, CVec4 *pos, float f)
 {
     CAILaneView *v = (CAILaneView *)this;
-    const CAILaneLink *l = v->m_links->m_links + node;
+    const CAILaneLink *l = v->m_track->m_points + node;
     float r;                            // must be one result variable, built in two steps
     if (l->m_b != l->m_a) {
         CVec4 p0;
@@ -1614,7 +1614,7 @@ float CRoadSeg::DistanceTo(unsigned short node, CVec4 *pos)
     CVec4 dir;
     GetRoadDirection(node, &dir);
     DistNormalise(dir);                 // 0x175860 calls CVec4::Normalise (0x11640) and GetRoadDirection out of line
-    const CAILaneLink *l = ((const CAILaneLinks *)m_track)->m_links + node;
+    const CAILaneLink *l = m_track->m_points + node;
     __m128 sq = _mm_mul_ps(_mm_sub_ps(pos->v, ((const CVec4 *)g_trackDataTables[4])[l->m_a].v), dir.v);
     __m128 yzwx = _mm_shuffle_ps(sq, sq, 0x39);
     __m128 sum3 = _mm_add_ss(sq, yzwx);

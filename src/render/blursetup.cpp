@@ -25,7 +25,7 @@
 #include "app/racetask.h"
 #include "audio/soundmgr.h"
 #include "cg1/viewcamera.h"
-#include "debug/entitymgr.h"
+#include "world/entitymgr.h"
 #include "race/playerflow.h"
 #include "game/racers.h"
 #include "hud/racestate.h"

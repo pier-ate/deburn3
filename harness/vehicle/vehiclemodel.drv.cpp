@@ -152,7 +152,7 @@ int __stdcall WorldSectionAt(CWorldStream *stream, const CVec4 *pos)
     return g_sink;
 }
 // ---- p63_hot: callees of CB3PlayerCar::Update (0x18C510) ----
-#include "debug/entitymgr.h"
+#include "world/entitymgr.h"
 extern "C" char g_carMgrStorage[0xE6C90];
 char g_carMgrStorage[0xE6C90];
 #pragma comment(linker, "/alternatename:?g_carMgr@@3UCCarMgr@@A=_g_carMgrStorage")

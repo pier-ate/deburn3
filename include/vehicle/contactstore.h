@@ -6,6 +6,8 @@
 
 #include "core/vec4.h"
 
+// The triangles of the track that a car touches or is about to touch. One list serves all cars, so it only holds good while one car
+// is being moved.
 struct CContactStore
 {
     int   m_count;                          // +0x0000 number of contacts

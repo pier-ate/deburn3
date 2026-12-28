@@ -241,7 +241,9 @@ CSound *__stdcall FindBankSound(void *bank, const CgsID *id, int flags)
     return 0;
 }
 
+// A bank in the list of the loaded ones (CBankSlots::m_used).
 struct SBankNode { SBankNode *next; SBankNode *prev; CSoundBank bank; };
+// The pool the nodes come from (CPool, cg1/spheretree.h), of which only the first free node is read.
 struct SBankFree { char pad[0x10]; SBankNode *head; };
 extern int g_soundBankMonitorId;                                    // 0x003F7B80 (-1 until the first bank node is set up)
 extern "C" void *RwaWaveDictReadCreate(void *arg);         // 0x001F6C40 (RenderWare audio: returns the owner object)
@@ -1022,6 +1024,7 @@ struct SPoolElem
     bool  m_open, m_paused, m_wasPlaying;
 };
 
+// Two fields that the game clears together.
 struct SZeroPair
 {
     int a, b;
@@ -1386,37 +1389,23 @@ void CStreamVoice::AttachVoices(int a)
     SetMixLevels(-1, 1.0f, 0.708f, 0.0f, 0.125f);
 }
 
-// Raw view of the voice pool the init below fills (CSoundMgr+0x2DC4, 0x38 bytes).
-struct SVoicePoolView
-{
-    CPool       nodes;                  // +0x00 the node pool
-    CPool      *m_nodes;                // +0x14 (= &nodes)
-    SPoolNode  *m_active;               // +0x18 nodes handed out
-    int         m_count;                // +0x1C
-    int         m_sliceSize;
-    void       *m_table;                // +0x24 count * 8 bytes
-    int         m_wholeSlotId;
-    void       *m_mem;                  // +0x2C node storage
-    int         m_soleVoice;
-};
-
 // FUNCTION: 0x001cbe00
 // Creates the pool of `count` voices for streamed files: every voice is taken once to set it up, then all go back to
 // the free list.
 void CVoicePool::Init(int count, void *effects, int unitScale)
 {
     CONV_STACK_THIS();
-    SVoicePoolView *v = (SVoicePoolView *)this;
+    CVoicePool *v = this;
     int bytes = count * 0x1a0 + 0x10;
     void *mem = g_onlineAlloc(bytes, 0);
-    v->m_mem = mem;
-    v->nodes.Init(0x198, 0x10, count, 0, mem, bytes);
-    v->m_nodes = &v->nodes;
+    v->m_memory = mem;
+    v->m_nodes.Init(0x198, 0x10, count, 0, mem, bytes);
+    v->m_pool = &v->m_nodes;
     v->m_active = 0;
     for (int i = count; i > 0; i--) {
-        SPoolNode *node = v->m_nodes->m_free;
+        SPoolNode *node = v->m_pool->m_free;
         if (node) {
-            v->m_nodes->m_free = node->m_next;
+            v->m_pool->m_free = node->m_next;
             if (node->m_next)
                 node->m_next->m_prev = 0;
             SPoolNode *act = v->m_active;
@@ -1432,84 +1421,68 @@ void CVoicePool::Init(int count, void *effects, int unitScale)
     }
     v->m_count = count;
     int size = v->m_count << 3;         // must be read from the member, into a local of its own
-    v->m_table = g_onlineAlloc(size, 0);
-    memset(v->m_table, 0, v->m_count << 3);
+    v->m_slots = (CSlotEntry *)g_onlineAlloc(size, 0);
+    memset(v->m_slots, 0, v->m_count << 3);
     SPoolNode *&active = v->m_active;   // must stay a reference
     SPoolNode *head = active;
     if (head) {
         SPoolNode *tail = head;
         while (tail->m_next)
             tail = tail->m_next;
-        SPoolNode *free = v->m_nodes->m_free;
+        SPoolNode *free = v->m_pool->m_free;
         tail->m_next = free;
         if (free)
             free->m_prev = tail;
-        v->m_nodes->m_free = head;
+        v->m_pool->m_free = head;
         v->m_active = 0;
     }
     v->m_soleVoice = 0;
 }
 
-// A pooled voice as the pool's Release sees it: the list node starts 8 bytes before it.
-struct SVoiceNode { SVoiceNode *next; SVoiceNode *prev; };
 struct SVoiceRaw { char pad00[0x134]; int slotId; int memorySize; };      // +0x134 slot in the pool's table
-struct SVoiceFree { char pad[0x10]; SVoiceNode *head; };
-struct SPoolSlot { int id; bool used; char pad05[3]; };
-struct SPoolRaw
-{
-    char        pad00[0x14];
-    SVoiceFree *free;                   // +0x14
-    SVoiceNode *head;                   // +0x18
-    int         count;                  // +0x1C
-    int         sliceSize;                   // +0x20 per-slot size (Acquire)
-    SPoolSlot  *slots;                  // +0x24
-    int         wholeSlotId;                   // +0x28
-    char        pad2c[4];
-    int         soleVoice;                   // +0x30 nonzero: every slot is released together
-};
 
 // FUNCTION: 0x001cc010
-// Gives a stream voice back: its slot in the table is free again and its node goes to the free list.
+// Gives a stream voice back: its slot in the table is free again and its node, which stands in front of it, goes to the free list.
 void CVoicePool::Release(CStreamVoice *voice)
 {
-    SPoolRaw *p = (SPoolRaw *)this;
+    CVoicePool *p = this;
     SVoiceRaw *v = (SVoiceRaw *)voice;
-    if (p->soleVoice) {
-        for (int i = 0; i < p->count; i++)
-            p->slots[i].used = false;
-        p->soleVoice = 0;
+    if (p->m_soleVoice) {
+        for (int i = 0; i < p->m_count; i++)
+            p->m_slots[i].m_used = false;
+        p->m_soleVoice = 0;
     } else {
         int id = v->slotId;
-        for (int i = 0; i < p->count; i++) {
-            if (p->slots[i].id == id) {
-                p->slots[i].used = false;
+        for (int i = 0; i < p->m_count; i++) {
+            if (p->m_slots[i].m_offset == id) {
+                p->m_slots[i].m_used = false;
                 break;
             }
         }
     }
     v->slotId = 0;
     v->memorySize = 0;
-    SVoiceNode *node = (SVoiceNode *)((char *)voice - 8);
-    if (node->next)
-        node->next->prev = node->prev;
-    if (node->prev) {
-        node->prev->next = node->next;
-        node->prev = 0;
+    SPoolNode *node = (SPoolNode *)((char *)voice - 8);
+    if (node->m_next)
+        node->m_next->m_prev = node->m_prev;
+    if (node->m_prev) {
+        node->m_prev->m_next = node->m_next;
+        node->m_prev = 0;
     } else {
-        p->head = node->next;
+        p->m_active = node->m_next;
     }
-    SVoiceNode *old = p->free->head;
-    node->next = old;
+    SPoolNode *old = p->m_pool->m_free;
+    node->m_next = old;
     if (old)
-        old->prev = node;
-    p->free->head = node;
+        old->m_prev = node;
+    p->m_pool->m_free = node;
 }
 
 // FUNCTION: 0x001cc0c0
 void CVoicePool::StopAll()
 {
     struct Raw { Raw *next; char pad[0x174 - 4]; int handle; int state; char pad17c[0x19e - 0x17c]; char flag; };
-    for (Raw *v = *(Raw **)&m_pad[0x18 - 0]; v; v = v->next) {
+    for (Raw *v = (Raw *)m_active; v; v = v->next) {
         if (v->state != 5 && v->state != 4) {
             v->state = 5;
             RwStreamSetState(v->handle, 1);
@@ -1704,7 +1677,7 @@ struct SVoiceUpd
 // RenderWare sound-object vector parameter (cdecl, outside LTCG; placeholder name).
 extern "C" void RwSoundSetVec(void *handle, int param, int flag, const float *v);   // 0x001FBAE0
 
-// The playing voice and its sound object as 0x1CC3E0 sees them.
+// The sound object of a playing voice as 0x1CC3E0 sees it: what has been handed to RenderWare Audio.
 struct SSetSoundRaw
 {
     char          pad00[0x30];
@@ -1721,6 +1694,7 @@ struct SSetSoundRaw
     char          pad84;
     unsigned char volume;               // +0x85
 };
+// The playing voice (CVoice) itself: what the game asked for.
 struct SSetVoiceRaw
 {
     char           started;             // +0x00
@@ -2182,6 +2156,7 @@ void PoolVoiceSetPaused(CPoolVoice *voice, bool paused)
     PoolVoiceUpdate(voice);
 }
 extern "C" int  RwSoundGetParam(void *handle, int param, int flag, int arg);     // 0x001FBBB0
+// The same voice with the fields for fading it in and out around a pause.
 struct SPoolVoiceRaw
 {
     char           pad00[0x0C];

@@ -4,6 +4,7 @@
 #ifndef CG1_MEMSTREAM_H
 #define CG1_MEMSTREAM_H
 
+// It writes into memory that somebody else owns. A block that does not fit is left out and sets m_error; nothing is cut off.
 struct CMemStream
 {
     int   m_error;                      // +0x00 set when a block didn't fit

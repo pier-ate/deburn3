@@ -579,11 +579,13 @@ bool FlowQueryCb(SSphereNode *node, int result, SSphereHit *box, void *ctx)
     return true;
 }
 
+// The sphere round a car in the record's tree (SSphereNode).
 struct CFlowMsgSrc
 {
     char  pad00[0x0C];
     float m_radius;                         // +0x0C
 };
+// The result of the test of such a sphere (SSphereHit): how far it reaches into the one asked for.
 struct CFlowMsgArg
 {
     char  pad00[0x20];

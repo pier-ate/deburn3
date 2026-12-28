@@ -334,6 +334,7 @@ struct SGlobeData                       // the record at sprite + 0x20, which th
     unsigned char highlight;                  // +0x16 (sprite +0x36)
     char highlightRegion;                           // +0x17
 };
+// The whole sprite of the globe, for the two bytes that fade it.
 struct SGlobeSprite
 {
     char       pad00[0x34];             // position, angles and scale words (CSprite::SetAngles / SetScale)

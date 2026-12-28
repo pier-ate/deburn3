@@ -14,5 +14,5 @@ through the same pointer (src/vehicle/entitytable.cpp CHitResult), a/b by every 
 one-member struct by value keeps its stack slot under LTCG, a plain pointer is dropped (h7v, 0x1135E0).
 
 The cue table is ONE object (w30a; f13a: the game reloads the count after a `cues[count]` store): the count at
-+0x00, the handles from +0x10. It lies inside the 0x737674 g_crashPropTable (debug/entitymgr.h: +0xC looseCount,
++0x00, the handles from +0x10. It lies inside the 0x737674 g_crashPropTable (world/entitymgr.h: +0xC looseCount,
 +0x1C loose[]; the +0x06/+0x08/+0x0C bytes are entitytable.cpp's g_cueRows / g_cueCounts / g_cueRecs).

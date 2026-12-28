@@ -5,6 +5,8 @@
 
 #include "camera/camerarig.h"           // CCamOut, CMatrix
 
+// It keeps the height and distance it was set up with and turns at a steady rate; the car it circles may go on moving. The same object
+// as CChaseState (camera/cameratuning.h).
 // Slots: 0 0x15B160, 1 0x20CD0, 2 0x15F0A0 (ret 4), 3 0x249B0 (ret 4), 4 0x15F270 (ret 8).
 class CB3BehaviourRotate : public CCameraBase
 {

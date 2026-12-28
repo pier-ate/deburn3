@@ -1519,7 +1519,7 @@
  ],
  "debug": [
   {
-   "tu": "src/debug/entitymgr.cpp",
+   "tu": "src/world/entitymgr.cpp",
    "level": 28,
    "code_bytes": 20625,
    "n_funcs": 41

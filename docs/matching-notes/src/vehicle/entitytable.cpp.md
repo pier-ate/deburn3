@@ -40,7 +40,7 @@ h5v (45 holds, 76 forms): the game's section count is an int (`movsx edi` / `tes
 scores 50, because ours then keeps g_cueCounts[sec] across the i loop (guard + do-while, accessors, row pointers, index
 types and every loop spelling: no change).
 i1v (45, no change, ~250 builds): the cue rows / counts / records / matrices as fields of g_crashPropTable 0x737674
-(SCrashPropTable, debug/entitymgr.h), which they are, give the same 45; CONV_EXPOSE(sec) 90, short sec 62, unsigned sec 56.
+(SCrashPropTable, world/entitymgr.h), which they are, give the same 45; CONV_EXPOSE(sec) 90, short sec 62, unsigned sec 56.
 FUNCTION: 0x00110420 ResetEntityTable (m3v 39 -> MATCH in the harness: `int n` and a volatile read of sec in the j loop's test, neither alone
 better. History: j1p 45 -> 39: the -1 at bank +0xE9CA8 is a memset of the four id bytes (stored in front of the
 next memset's zero, as in the game). Left: g_cueCounts[sec] kept across the inner loop (the game reads it again each turn; ~75 forms,

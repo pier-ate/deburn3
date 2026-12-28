@@ -5,6 +5,7 @@
 
 #include "frontend/online/onlinescreens.h"
 
+// A lobby as the server reported it.
 struct SOnlineListEntry                 // 0x30 bytes
 {
     int            id;                  // +0x00

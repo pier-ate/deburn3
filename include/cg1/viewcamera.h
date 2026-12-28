@@ -26,6 +26,8 @@ struct CViewTarget
 // cam=ECX, invWindow=EDX, return slot and offset on the stack, caller-pop.
 CMatrix TexProjection(const CMatrix &cam, const CVec2 &offset, const CVec2 &invWindow);
 
+// The game's camera for a view, on top of RenderWare's: each frame it takes place and field of view from what it follows. There is
+// one per player and view; the game never moves m_camera itself.
 class CViewCamera
 {
 public:

@@ -24,6 +24,7 @@ struct CEATraxInfo
 struct CEATraxSprite;
 typedef void (*EATraxDrawFn)(CEATraxSprite *spr, CEATraxInfo *info);
 
+// The panel's one sprite: picture and texts together, drawn by a function of its own.
 struct CEATraxSprite
 {
     CVec2        pos;                   // 0x00
@@ -44,7 +45,8 @@ struct CEATraxSprite
 // The cg1 2D library's sprite view (CSpriteView, 0x1C66F0-0x1C68C0) is in cg1/spriteview.h.
 #include "cg1/spriteview.h"
 
-// The panel.
+// There is one panel, which lives as long as the game. The music player hands it the three texts when a song starts; when they have been
+// shown for long enough it slides out by itself.
 class CB3EATraxDisplay : public CSpriteView
 {
 public:

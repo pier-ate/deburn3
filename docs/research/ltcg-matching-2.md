@@ -532,7 +532,7 @@ agree with the game's) and every score went down, but the named half was right i
   `status == 2` (`xor edx,edx; cmp eax,2; sete dl; cmp ecx,edx`) is the comparison written inline, not an int local
   (ours used the `sub/neg/sbb/inc` idiom; 0xA30D0 218 -> 203). Undefined externals in a harness keep default
   conventions: three stand-ins for 0x1AA720's callees (GetPads this=EDX/out=EDI/player=AL as a copy of the matched
-  body, CEnvironment::Update, CTexAnimator::Update; harness/debug/entitymgr.update.cpp) took it 224 -> 203.
+  body, CEnvironment::Update, CTexAnimator::Update; harness/world/entitymgr.update.cpp) took it 224 -> 203.
 
 ## esc155: dead stores to stack locals
 
@@ -3889,7 +3889,7 @@ Of the 11 functions driftnotes/scores.tsv listed as worse than their note, re-me
   `lea eax,[edi+0x30]` to WorldSectionAt 0x1AD4A0 and later reads `[edi+0x30]`; ours CSE'd the address
   `&mat->row[3]` into EDI. More than 30 source forms (notes of four agents, plus `_mm_sub_ps`, by-value row,
   char-pointer argument casts in esc370) all stayed at 15 or got worse; re-reading `m_matrix` after the call: 61.
-- **Cause.** The game's WorldSectionAt (src/debug/entitymgr.cpp) only reads memory (it calls BlockContains, which
+- **Cause.** The game's WorldSectionAt (src/world/entitymgr.cpp) only reads memory (it calls BlockContains, which
   only reads too). LTCG sees that, so a `m_matrix` load after the call is CSE'd with the one before it. The CSE
   comes too late to merge the two `+0x30` address computations, so the argument keeps its own `lea` and the
   second use folds `[edi+0x30]`. The harness stand-in wrote memory (`g_clob(...)`), so the re-read had to reload.

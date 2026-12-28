@@ -414,8 +414,8 @@ void FillTwoPlayerCrashResults(CFrontEndRequest *block)
                 block->m_wins[0] = 1;
                 block->m_wins[1] = 1;
             }
-            TeamCrashTally().m_numbers[0] += block->m_wins[0];
-            TeamCrashTally().m_numbers[1] += block->m_wins[1];
+            g_teamCrashWins[0] += block->m_wins[0];
+            g_teamCrashWins[1] += block->m_wins[1];
         }
         if (block->m_teams)
             block->m_recordRows = 0x20;
@@ -932,8 +932,8 @@ void FillTwoPlayerRaceResults(CFrontEndRequest *block)
         block->m_wins[1] = 1;
         block->m_titleStyle = 10;
     }
-    TeamCrashTally().m_numbers[0] += block->m_wins[0];
-    TeamCrashTally().m_numbers[1] += block->m_wins[1];
+    g_teamCrashWins[0] += block->m_wins[0];
+    g_teamCrashWins[1] += block->m_wins[1];
 }
 
 // FUNCTION: 0x00061aa0
@@ -951,8 +951,8 @@ void FillTwoPlayerRoadRageResults(CFrontEndRequest *block)
         block->m_titleStyle = 10;
     else
         block->m_titleStyle = (block->m_wins[1] < block->m_wins[0]) ? 11 : 12;
-    TeamCrashTally().m_numbers[0] += block->m_wins[0];
-    TeamCrashTally().m_numbers[1] += block->m_wins[1];
+    g_teamCrashWins[0] += block->m_wins[0];
+    g_teamCrashWins[1] += block->m_wins[1];
 }
 
 // FUNCTION: 0x00061b20

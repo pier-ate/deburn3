@@ -32,7 +32,7 @@
 #include "cg1/intersection.h"
 #include "core/maths.h"
 #include "render/water.h"
-#include "debug/entitymgr.h"
+#include "world/entitymgr.h"
 #include "game/eventrequest.h"
 #include <string.h>
 #include "vehicle/netsnapshot.h"
@@ -69,6 +69,7 @@ extern float g_debugQuadAlpha;          // 0x004A1D34
 // A texture coordinate pair; the game copies whole pairs (two integer moves), not the floats.
 struct SModelFxUV { float u, v; };
 
+// A corner of a face that is drawn at once from memory, without a model.
 struct SModelFxVert                     // 0x20 bytes
 {
     float x, y, z, pad0;

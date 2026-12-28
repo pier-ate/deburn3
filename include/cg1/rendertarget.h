@@ -7,6 +7,7 @@
 
 #include "rw/rwcore.h"
 
+// The same object as CViewCamera (cg1/viewcamera.h), here as the owner of the pictures that are drawn into.
 class CRenderTarget
 {
 public:

@@ -26,7 +26,7 @@
 #include "audio/sound3d.h"             // g_slotCars
 #include "core/maths.h"
 #include "ai/airoad.h"                // g_vecUp
-#include "debug/entitymgr.h"           // g_worldTime
+#include "world/entitymgr.h"           // g_worldTime
 #include "ai/aicar.h"
 #include "ai/aibehaviour.h"
 #include "ai/aiplanner.h"

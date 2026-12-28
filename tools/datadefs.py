@@ -635,7 +635,7 @@ def native_rows():
     """(t5) config/data_native.csv (name,address,note): globals that ltcgfull defines in a NATIVE (non-/GL) object
     instead of a /GL stand-in. `name` is the plain identifier or the decorated name (`?g_x@@3PAUT@@A`); the address
     is the game's. LTCG cannot see a native definition (the game's globals that only native code or an undecompiled
-    writer touches: g_vehicleDb 0x4D1FE8, 0x1E5C0). $B3_LTCGFULL_NATIVE_DATA_DEFS=0 turns the file off. Returns
+    writer touches: g_progressionData 0x4D1FE8, 0x1E5C0). $B3_LTCGFULL_NATIVE_DATA_DEFS=0 turns the file off. Returns
     {name: address-or-0}."""
     if os.environ.get("B3_LTCGFULL_NATIVE_DATA_DEFS", "1") == "0":
         return {}

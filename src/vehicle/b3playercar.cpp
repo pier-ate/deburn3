@@ -78,7 +78,7 @@ void CB3PlayerCar::SetCar(CgsID id)
     else
         m_carCategory = g_vehicleCategory[index];
 }
-#include "debug/entitymgr.h"
+#include "world/entitymgr.h"
 #include "core/loadqueue.h"
 #include "frontend/screenload.h"
 #include "app/racetask.h"

@@ -31,7 +31,7 @@
 #include "core/assign.h"
 #include "core/valuedb.h"
 #include "audio/soundmgr.h"
-#include "debug/entitymgr.h"            // g_worldTime
+#include "world/entitymgr.h"            // g_worldTime
 #include "vehicle/carentity.h"
 #include "game/raceobj.h"
 #include "audio/audiogame.h"

@@ -45,7 +45,7 @@ CEnvironment g_environment;
 extern "C" void VctorPin();             // lensflare.vctor.nogl.cpp (keeps ??_H stdcall)
 void *volatile harness_escape_a[] = { &g_environment,(void *)&VctorPin };
 // 0x1A9C40: the folded empty constructor FlushFlareA's vector constructor iterator calls run (the real body).
-#include "debug/entitymgr.h"
+#include "world/entitymgr.h"
 SVehicleFlags *SVehicleFlags::EmptyConstructor() { return this; }
 // 0x189660 EnvDirToAngle: the real body from world/environment.cpp (dir=EAX, angle=ECX, radial pushed, ret 4).
 void __stdcall EnvDirToAngle(float *angle, const float *dir, float *radial)

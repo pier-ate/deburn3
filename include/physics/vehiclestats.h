@@ -36,6 +36,8 @@ struct CVehicleSprings
     }
 };
 
+// The weight and springs of one kind of traffic vehicle. They count only when it is hit and becomes a wreck: before that traffic
+// is moved along its lane without any physics. (Racers have a CVehicleTuning, which begins with the same fields.)
 struct CVehicleStats                    // 0xB0 bytes
 {
     char  m_cfg[0x80];                  // +0x00 "../Export/ValueDB/VehiclePhysics/%s.cfg"

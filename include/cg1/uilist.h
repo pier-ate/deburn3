@@ -7,8 +7,10 @@
 #include "core/vec2.h"
 #include "core/vec4.h"
 
+// A Bezier curve: four control points, of which m_pos is the first, and the texture coordinates at its ends (SUiCurve in uilist.cpp).
 struct SUiItem { CVec2 m_pos; char m_pad[0x20]; };    // a curve, 0x28 bytes
 
+// The curves of one drawing, for example the outline of a track on the map screen, and how thick and how fine they are drawn.
 struct SUiItemList
 {
     SUiItem *m_items;                   // +0x00
@@ -17,6 +19,7 @@ struct SUiItemList
     float    m_flatness;                      // +0x0C flatness tolerance
 };
 
+// Where on the screen a drawing goes and in which colour: the start of its SUiPanel.
 struct SUiState
 {
     float m_originX, m_originY;         // +0x00 (SUiPanel::m_origin)
@@ -24,6 +27,7 @@ struct SUiState
     float m_colour[4];                  // +0x10 (SUiPanel's colour)
 };
 
+// What is drawn there: the curves, the texture that runs along them, and its speed.
 struct SUiView
 {
     float        m_scaleX, m_scaleY;    // +0x00 draw scale (times the panel extent)

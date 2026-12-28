@@ -7,7 +7,7 @@
 #include "core/rdataconst.h"
 extern const float g_k387C04 = 0.06f;       // (q37x: no longer defined in sfxplayer.cpp)
 extern const float g_k3A69BC = 0.05f;
-#include "debug/entitymgr.h"
+#include "world/entitymgr.h"
 #include "vehicle/carentity.h"
 #include "game/raceobj.h"
 #include "audio/audiogame.h"

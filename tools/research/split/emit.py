@@ -63,7 +63,7 @@ NAMES = {
     0x62BD0: 'loadscreen', 0x63B80: 'screenmgr', 0x64230: 'menuflow', 0x769F0: 'cheats', 0x7ADF0: 'awarddebug',
     0x71000: 'moviegains', 0x90BC0: 'eatos', 0x962C0: 'xblserver', 0x991F0: 'password', 0xB4B10: 'statkeys',
     0xC0080: 'carstats', 0xF31E0: 'fe3d', 0xFC3D0: 'netsession', 0x10C5F0: 'crashprops', 0x115130: 'surfaces',
-    0x117870: 'playercarrumble', 0x11D460: 'trafficcars', 0x132D10: 'vehiclephysics', 0x134F80: 'vehicleaudiomgr',
+    0x117870: 'playercarphysics', 0x11D460: 'trafficcars', 0x132D10: 'vehiclephysics', 0x134F80: 'vehicleaudiomgr',
     0x135040: 'soundmgr', 0x1357E0: 'vehicleaudioai', 0x135F40: 'vehicleaudio', 0x157300: 'vehiclelist',
     0x1574F0: 'tracklist', 0x15BFF0: 'players', 0x160790: 'cameratuning', 0x161DE0: 'replaykeys',
     0x16AFD0: 'aituning', 0x17A0F0: 'boostbar', 0x17EE00: 'corona', 0x183EF0: 'collisionresponse',

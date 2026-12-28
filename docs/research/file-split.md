@@ -272,7 +272,7 @@ Ranges are hulls: a directory's TUs need not be contiguous (`game/` also holds `
   `game/savegame.cpp` `0x182E0`–`0x18B30`; `frontend/widgetmgr.cpp` `0x603A0`;
   `frontend/screenmgr.cpp` `0x63B80`; `frontend/flow/menuflow.cpp` `0x64230`;
   `net/netsession.cpp` `0xFC300`; `audio/vehicleaudiomgr.cpp` `0x134ED0`;
-  `audio/vehicleaudio.cpp` `0x135F40`; `debug/entitymgr.cpp` `0x1A98C0` (seg 498, ctor `0x1A9930`);
+  `audio/vehicleaudio.cpp` `0x135F40`; `world/entitymgr.cpp` `0x1A98C0` (seg 498, ctor `0x1A9930`);
   `cg1/input/pad.cpp` `0x1B5000`; `cg1/valuedb/valuedb.cpp` `0x1AED70`.
 
 ## 4. Monotonicity check (segment order vs `.text` order)

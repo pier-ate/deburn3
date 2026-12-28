@@ -1,18 +1,28 @@
-// Sparks: points that fly in an arc and bounce once on the road. A pool holds 400 in blocks of 4; it lies at +0x1890 in the
-// object whose emitter loop is at 0x182F63 (call at 0x1830E9).
+// Sparks: points that fly in an arc and bounce once on the road. The effects manager has four pools of them at +0x1890
+// (CB3EffectsManager::sparks, physics/corona.h), filled by src/physics/corona.cpp.
 #ifndef RENDER_SPARKPOOL_H
 #define RENDER_SPARKPOOL_H
 
 #include <xtl.h>
 #include "rw/rwcore.h"
+#include "core/vec4.h"
 
-// How the sparks of a pool move.
-struct CSparkConfig
+// The settings of one pool (g_fxSparkDefs, 0x50 bytes each): 0 sparks, 1 debris, 2 bits of glass, 3 dark grit.
+struct SFxSparkDef
 {
-    char  _pad0[0x48];
-    float gravity;                  // +0x48 (negative: y up)
-    float restitution;              // +0x4C
+    const char *name;               // +0x00 the texture
+    int         count;              // +0x04
+    int         blendMode;          // +0x08 0 alpha, 1 additive
+    float       life;               // +0x0C seconds a spark is drawn for
+    float       size;               // +0x10
+    float       colA[4];            // +0x14 colour at the start and
+    float       colB[4];            // +0x24 at the end, 0 to 1
+    float       m_34[4];            // +0x34
+    float       fadeHeight;         // +0x44 the distance at which a spark has faded away
+    float       gravity;            // +0x48 (negative: y up)
+    float       restitution;        // +0x4C share of the speed that is left after the bounce
 };
+typedef char CheckSize_SFxSparkDef[sizeof(SFxSparkDef) == 0x50 ? 1 : -1];
 
 // One spark: where it started and how it goes on after the bounce.
 struct CSpark                       // 0x20 bytes
@@ -30,21 +40,25 @@ struct CSparkBlock                  // 0x90 bytes
     CSpark spark[4];                // +0x10
 };
 
-enum { kMaxSparks = 400 };
+// The ring that is filled has 400 sparks (100 blocks); the pool has room for 400 blocks, and all of them are drawn.
+enum { kMaxSparks = 400, kSparkBlocks = 400 };
 
-// The pool.
+// All sparks of one kind. A spark is written once, when it is made: the graphics chip works out from its start where it is now. When
+// the ring is full, the oldest spark is written over.
 struct CSparkPool
 {
     char          _pad0[0x10];
-    CSparkBlock   blocks[kMaxSparks / 4];   // +0x0010
-    char          _pad3850[0xE110 - 0x3850];
-    CSparkConfig *config;                   // +0xE110
+    CSparkBlock   blocks[kSparkBlocks];     // +0x0010
+    const SFxSparkDef *config;              // +0xE110
     void         *texture;                  // +0xE114: bound to stage 3 while drawing
-    char          _padE118[0xE120 - 0xE118];
+    char          _padE118[0xE11C - 0xE118];
+    float         fadeHeight;               // +0xE11C the four from its settings
     DWORD         pointSize;                // +0xE120 (float bits, for D3DRS_POINTSIZE)
-    int           next;                     // +0xE124
-    char          _padE128[0xE12C - 0xE128];
+    int           next;                     // +0xE124 the next spark to write
+    int           count;                    // +0xE128 from its settings
     int           blendMode;                // +0xE12C: 0 alpha, 1 additive
+    CVec4         colourA;                  // +0xE130 colour at the start and
+    CVec4         colourB;                  // +0xE140 at the end of a spark's life, 0 to 255
 
     // 0x43FC0: pos EAX, vel EDI, height XMM5; this and time on the stack (ret 8).
     void Add(const RwV3d &pos, const RwV3d &vel, float height, float time);

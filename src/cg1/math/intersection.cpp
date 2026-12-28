@@ -42,10 +42,12 @@ struct SKdChild
     unsigned char  axis;                // +0x06 (of the node, in its first child)
     unsigned char  kind;                // +0x07
 };
+// An inner node cuts its triangles in two along one axis.
 struct SKdNode
 {
     SKdChild child[2];
 };
+// A ray's search: a branch still to visit, and the part of the ray that runs through it.
 struct SKdEntry
 {
     const SKdChild *child;
@@ -53,12 +55,15 @@ struct SKdEntry
     float           tB;
 };
 
+// The search with a box or a sphere: a branch still to visit. A bit of the mask is set for each side of the branch that sticks out
+// of the shape; with none left everything in the branch is close enough, and the splits need no more tests.
 struct SKdWalkEntry
 {
     const SKdChild *child;
     unsigned int    mask;
 };
 
+// The surfaces that cars can touch in one section of the track. It is loaded and thrown away with the section.
 struct CCollMesh
 {
     CAabb                m_box;         // +0x00 upper corner, +0x10 lower corner

@@ -28,7 +28,7 @@ extern const float g_k395E88;    // 0x00395E88
 #include "game/savegame.h"
 #include "audio/sound3d.h"
 #include "hud/hudplayer_min.h"
-#include "debug/entitymgr.h"
+#include "world/entitymgr.h"
 #include "frontend/menuflow.h"
 #include "render/graphicsmgr.h"
 #include "game/input.h"

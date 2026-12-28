@@ -19,6 +19,7 @@ struct CFeVoicePool : public CVoicePool
 {
     CStreamVoice *Acquire(bool all);   // 0x001CBF30 (this=ECX, ret 4)
 };
+// One of those voices: plays a sound file while it is read from the disc.
 struct CFeStreamVoice : public CStreamVoice
 {
     bool Open(const char *path, int a, int b, int c);   // 0x001CB6C0 (this=EAX, path=ECX, c=EDI, a and b on the stack, ret 8)

@@ -6,8 +6,10 @@
 #include "frontend/feheap.h"
 #include "frontend/feicons.h"           // CFeSpriteDef
 
+// The two text sprites of a row: the target and what stands after it ("st PLACE", "TAKEDOWNS").
 struct CFePair480 { int a, b; void Clear() { a = 0; b = 0; } };
 
+// The sprites of one row: the medal with its name ("GOLD!") and, on a bar, the target for it.
 struct CFeItem480                       // 0x14 bytes
 {
     void      *sprite;                  // +0x00

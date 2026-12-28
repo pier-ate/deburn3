@@ -41,7 +41,7 @@ B3_LTCGFULL_NATIVE_CALLED=0 turns that off (the pre-esc695 default; a different 
 t5: config/data_native.csv (name,address,note) lists globals defined in a NATIVE (non-/GL) object instead of a /GL
 data stand-in (data_standins: datadefs.standin writes native_*.cpp, compiled without /GL, linked last; never exported).
 LTCG then cannot see the definition, as in the game for a global only loaded by compiled code and written by native /
-undecompiled code: g_vehicleDb 0x4D1FE8 gives 0x1E5C0 (g19). B3_LTCGFULL_NATIVE_DATA_DEFS=0 turns the file off.
+undecompiled code: g_progressionData 0x4D1FE8 gives 0x1E5C0 (g19). B3_LTCGFULL_NATIVE_DATA_DEFS=0 turns the file off.
 f41d: B3_LTCGFULL_LIB_MEMBERS (default 1 since 2026-11-27, baseline build/ltcgfull_f42 3542; =0 is the old recipe,
 another baseline) links the CIL-library members of
 config/ltcgfull_lib_members.txt as explicit objects in front of the libraries (tools/libmembers.py), d3d8ltcg's
@@ -57,7 +57,7 @@ Object order on the link line (--order, default from $B3_LTCGFULL_ORDER, else ro
     rows  (default since q23x) the order of config/xcu/link_order.csv, i.e. of the game's start-up functions, which the
           linker lays out object by object; a file that is part of several rows stands at its own one, files without
           a row (data only) last. It differs from addr where a file holds a function of an earlier row: entitymgr
-          with 0x1A98C0 of row 518 stood in front of debug/b3world and cost CMusicStream::Stop 0x155C00 and four callers
+          with 0x1A98C0 of row 518 stood in front of world/b3world and cost CMusicStream::Stop 0x155C00 and four callers
           their convention (i39on: 4,248 -> 4,254 with rows and one source fix, 0 lost).
     addr  (default from esc697 to i39on) each TU by its lowest `// FUNCTION:` address, TUs without one last, ties by path.
           LTCG's decisions follow the order: stack-alignment pads and providers (esc696:
@@ -424,7 +424,7 @@ def export_names(objs):
     # entry. esc694 measured +8 (0x156400, 0x165F0, 0x17060, 0x171A0, 0x2EB50, 0x32CA0, 0x63590, 0x188CF0) and two
     # functions exposed. esc695: DEFAULT ON. CRenderTarget::Create 0x1C8C10 is fixed (its three calls go through an
     # inline helper: one call site on the pre-inlining call graph, so it realigns itself as in the game).
-    # EntityMgr_Release 0x1AA990 (debug/entitymgr.cpp, low priority) still gains a `push ecx` pad: it pads for
+    # EntityMgr_Release 0x1AA990 (world/entitymgr.cpp, low priority) still gains a `push ecx` pad: it pads for
     # CEnvironment::ResetLighting's CONV_ALIGN_NEED (docs/research/batches/esc695.md).
     # $B3_LTCGFULL_NATIVE_CALLED=0 gives the pre-esc695 link (main unreferenced); a json from that link and one
     # from the default are different baselines.
@@ -462,7 +462,7 @@ def data_standins(jobs, cpp=True):
           f" {', '.join(os.path.basename(b) for b in bad)}")
     # (t5) config/data_native.csv: the listed globals are defined in NATIVE (non-/GL) objects, not in a /GL stand-in
     # (datadefs.standin wrote native_*.cpp instead of their stand-ins): LTCG cannot see the definition, as in the game
-    # where nothing in the compiled code stores the pointer (g_vehicleDb 0x4D1FE8: 0x1E5C0).
+    # where nothing in the compiled code stores the pointer (g_progressionData 0x4D1FE8: 0x1E5C0).
     nat = sorted(glob.glob(os.path.join(d, "native_*.cpp")))
     nout = []
     with concurrent.futures.ThreadPoolExecutor(jobs) as ex:

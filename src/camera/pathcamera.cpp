@@ -44,6 +44,7 @@ struct SReplayCamKey
     unsigned int flags;
     char pad[0x20 - 0x14];
 };
+// The loaded camera move of the event as its path is built from it: the plain list of points.
 struct SReplayCamData
 {
     int   count;

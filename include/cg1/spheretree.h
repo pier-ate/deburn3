@@ -50,6 +50,7 @@ struct SPoolNode
     SPoolNode *m_next;
     SPoolNode *m_prev;              // 1 marks a free node while rebuilding
 };
+// The memory belongs to the owner of the pool. An element is taken from the free list and put back there; nothing is ever moved.
 struct CPool
 {
     SPoolNode *m_block;             // +0x00 first node

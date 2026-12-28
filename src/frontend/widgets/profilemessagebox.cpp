@@ -757,7 +757,7 @@ void DrawFeCellFitB(const CVec2 *pos, const CVec2 *limit, unsigned short *buf, c
 void FeDrawCellText(CVec2 *out, int unused, CFeStyledCell *cell);                                                              // 0x001C4750
 
 struct SPlainVec2 { float x, y; };      // a CVec2 without the 8-byte alignment
-struct SPlainVec4 { float x, y, z, w; };
+struct SPlainVec4 { float x, y, z, w; };        // and a CVec4 without its alignment
 
 // These three must stay wrappers: direct calls from ShowSaveSlot change the registers of WStrFormat and IntToWStr.
 static __forceinline void FormatThreeNumbersW(const unsigned *a, UTF16 *dst, const UTF16 *fmt, const unsigned *b,

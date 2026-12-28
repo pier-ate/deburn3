@@ -43,7 +43,7 @@
 #include "game/raceobj.h"
 #include "app/racetask.h"
 #include "app/appstate.h"
-#include "debug/entitymgr.h"
+#include "world/entitymgr.h"
 
 #include <port/interp.h>
 #include <port/settings.h>

@@ -26,7 +26,6 @@
 #include "frontend/flowscreens.h"
 
 #include "game/eventrequest.h"
-#include "frontend/eventcars.h"
 #include "assets/idlist.h"              // GetVehicleClass
 #include "game/input.h"
 #include "track/series.h"               // CSeriesInfo
@@ -79,7 +78,6 @@ static __forceinline int EventCarClass(CgsID car)
 void CB3CarSelectState::OnMessage(int msg, int a, int b, int c)
 {
     CEventRequest &ev = g_eventRequest;
-    CEventCars &cars = *(CEventCars *)&g_eventRequest;
     switch (msg) {
     case FLOW_MSG_RESULT:
         switch (b) {
@@ -111,7 +109,7 @@ void CB3CarSelectState::OnMessage(int msg, int a, int b, int c)
             switch (ev.m_mode) {
             case 1:
                 ev.m_slot = 1;
-                cars.PickRandomCars(EventCarClass(CarShowCar()));
+                ev.PickRandomCars(EventCarClass(CarShowCar()));
                 g_menuFlow.SetState(kMenuStatePreEventVideos, 0);
                 return;
             case 3:
@@ -166,9 +164,9 @@ void CB3CarSelectState::OnMessage(int msg, int a, int b, int c)
                     int c1 = EventCarClass(RequestCars(ev)[1]);
                     CEventRequest *req = &g_eventRequest;
                     if (c0 < c1)
-                        ((CEventCars *)req)->PickRandomCars(c0);
+                        req->PickRandomCars(c0);
                     else
-                        ((CEventCars *)req)->PickRandomCars(c1);
+                        req->PickRandomCars(c1);
                     req->Start();
                     return;
                 }

@@ -8,7 +8,7 @@
 #include "gamemodes/modec.h"
 #include "gamemodes/offlinemodes.h"
 #include "score/scoreprogress.h"
-#include "debug/entitymgr.h"
+#include "world/entitymgr.h"
 
 static void (*volatile g_fpS)();
 static volatile int g_sS, g_sS2;

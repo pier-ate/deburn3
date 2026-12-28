@@ -23,8 +23,10 @@ struct CListCell
 };
 typedef char CheckSize_CListCell[sizeof(CListCell) == 0x50 ? 1 : -1];
 
-// The list layout object at screen+0xAB0 (0x134 bytes) that CB3TableComponent::PrepareRowBackgrounds reads.
+// The table of the whole list (at screen+0xAB0) in the layout of CFeGrid, with its rows and cells behind it.
+// A row's measures: x the gap above it, y its height.
 struct CListItem { float x, y; bool flag; };                        // 0xC
+// Not a footer: the measures of the two columns, the gap in front of each (a, d) and its width (b, e).
 struct CListFooter { float a, b; bool c; float d, e; bool f; };     // 0x18
 struct CListRow                                                     // 0x18: two (draw, text, cell) triples
 {
@@ -33,6 +35,8 @@ struct CListRow                                                     // 0x18: two
     void *draw1, *text1;
     CListCell *cell1;
 };
+// The table of the whole list: seven rows around the selected value, each with a name and a number. `mode` is the number of
+// columns.
 struct CListState
 {
     float        posX, posY;            // +0x00 (-1, -1)

@@ -1900,7 +1900,7 @@ product is copied by name (`CMatrix t = r * rot; r = t;`: copied from `[esp+0xb0
 ## match_m9: register stand-ins without writes, ICF folding, member conventions (2026-10-10)
 
 **0x1AA990 EntityMgr_Release (MATCH).** The body was right early; the work was its 11 callees' conventions.
-harness/debug/entitymgr.release.cpp holds the stand-ins. Two harness traps:
+harness/world/entitymgr.release.cpp holds the stand-ins. Two harness traps:
 - A stand-in meant to take its parameter in ESI (lone parameter used after an opaque call) took it in EAX and
   copied it to ESI because its last use was `g_rs = (int)f + 1`: the compiler did `inc esi`, a write, so the
   parameter could not live in ESI "direct". The same held for this=EDI (ResetLighting 0x188CF0) and this=EBX
@@ -2337,7 +2337,7 @@ Both recovered functions were filed as "only the push scheduling differs"; the c
   Register params may sit anywhere in the declaration (R-18) and where they sit sets WHEN they are computed relative
   to the pushes: a register arg declared between two stack args is computed between their pushes; declared first, it
   is computed last. Only stack args' order is fixed by the pushes. Changed: include/world/staticworld.h, src/debug/
-  entitymgr.cpp (definition + call), harness/debug/entitymgr.drv.cpp (call); no other callers; 0x1AD120 unchanged
+  entitymgr.cpp (definition + call), harness/world/entitymgr.drv.cpp (call); no other callers; 0x1AD120 unchanged
   (still NONMATCHING, 120 diff lines before and after).
 - **Open, with what was tried (no match lost; budget 8 runs each):**
   - 0xABB90 / 0x7EC80 (shared left/right cue layout): the game keeps the first cue copy right after the CE080 call and
@@ -3003,7 +3003,7 @@ register-param callee, entry pushes, harness status).
   +0x998/+0x99C stores, then the call, with `0` as the dummy ECX) took 0x3D9E0 from 7 rows to 2. What's
   left is `lea edx,[gm+0x500]` before `push gm`. Under R9 that suggests gm is declared before block in
   the game (or is `this`). It is not tried yet, because the signature is shared with app/carviewer.cpp and
-  with harness/app/carviewer.render.cpp and harness/debug/entitymgr.lobby.cpp.
+  with harness/app/carviewer.render.cpp and harness/world/entitymgr.lobby.cpp.
 - Guard clause, confirmed again: 0x1A38F0 PopPending and 0x1A3A10 AdvanceRouteCursor. The game puts a
   `test; jne body; ret` before the pushes. That shape is `if (!p) return 0;`; the wrapping
   `if (p) {..} return p;` gave one shared epilogue. The earlier note "tried: early return" no longer

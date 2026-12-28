@@ -57,7 +57,7 @@ int __stdcall WorldSectionAt(CWorldStream *stream, const CVec4 *pos);
 #define g_snapshotReplaying IN_OBJECT(g_world, 0x3c90c, bool *)  // 0x0064B30C
 struct CProgressCopy { int d[0x32]; };  // a CB3FinishedScore: the running score at +0x10D0, its copy at +0x16D0
 
-#include "debug/entitymgr.h"
+#include "world/entitymgr.h"
 
 #include "core/loadqueue.h"
 #include "frontend/screenload.h"
@@ -360,9 +360,10 @@ void SetAIControlled(CB3AICar *self, bool on)
 
 // ---- the table of the track's props (0x18CBC0) ----
 // The game's own copy of the track's props (lamp posts, signs ...), which it changes as they are knocked over: the table
-// SCrashPropTable (debug/entitymgr.h). Its arrays are carved out of one block of memory by the
+// SCrashPropTable (world/entitymgr.h). Its arrays are carved out of one block of memory by the
 // allocator SStreamArena, a CFeStreamBuffer.
 extern CFeStreamBuffer *g_memHookOwner;    // 0x004A1ED8
+// Hands out pieces of one block of memory, front to back; nothing is given back singly.
 struct SStreamArena
 {
     char     used;                      // +0x00 set by the first request (CFeStreamBuffer's flag byte)
@@ -1188,6 +1189,7 @@ inline bool CRoadSeg::FindFreeRoadNode(int node, CRacer *self, bool flag, CRoadS
     return found;
 }
 
+// The two edges of the road at a node, as numbers of points.
 struct SRoadPtPair2 { unsigned short m_a, m_b; };
 
 // The look-at basis of a direction with the world's up vector. Must be a helper.

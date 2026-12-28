@@ -77,6 +77,7 @@ void __stdcall PartIntegrate(char *rec, float dt);
 
 // Six collision planes (three vertices and a unit normal each) that 0x125490 and 0x125790 write into a car.
 struct SRampPlane { CVec4 a, b, c, n; };         // 0x40
+// The car as this code writes it: a vehicle that others can drive up on, with the faces of its ramp and whether they count now.
 struct SRampPlanes
 {
     char      pad[0x11D0];

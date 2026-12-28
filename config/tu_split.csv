@@ -571,9 +571,9 @@ tu_index,provisional_path,start_va,end_va,n_funcs,code_bytes,xcu_segment,vtables
 569,src/world/trafficdraw.cpp,0x1A4420,0x1A5680,8,4639,494,,world streaming + traffic models,low,row 515; a file of the game; start low 0.19
 570,src/world/roadnode.cpp,0x1A5680,0x1A6B40,18,5193,495,,world streaming + traffic models,low,row 516; a file of the game; start low 0.19: another class
 571,src/traffic/trafficvehicle.cpp,0x1A6B40,0x1A98C0,15,11544,496,,traffic / world population,medium,row 517; a file of the game; PS2 B3TrafficVehicle.cpp (high); start medium 0.65: another class
-572,src/debug/vehicleflags.cpp,0x1A98C0,0x1A98F0,2,43,497,i:3b1108 i:3b1120 i:3b1138 i:3b1160 i:3b1188 i:3b11a0 i:3b11c8 i:3b11ec i:3b1204 i:3b122c i:3b1240,debug / tweak overlays,medium,row 518; a file of the game; start medium 0.67
-573,src/debug/b3world.cpp,0x1A98F0,0x1AB5F0,16,7275,498,,debug / tweak overlays,medium,row 519; a file of the game; PS2 B3World.cpp (high); start medium 0.67
-574,src/debug/entitymgr.cpp,0x1AB5F0,0x1AEAA0,21,13309,499,,debug / tweak overlays,low,row 520; a file of the game; start low 0.47: no call or data joins the two sides
+572,src/vehicle/vehicleflags.cpp,0x1A98C0,0x1A98F0,2,43,497,i:3b1108 i:3b1120 i:3b1138 i:3b1160 i:3b1188 i:3b11a0 i:3b11c8 i:3b11ec i:3b1204 i:3b122c i:3b1240,debug / tweak overlays,medium,row 518; a file of the game; start medium 0.67
+573,src/world/b3world.cpp,0x1A98F0,0x1AB5F0,16,7275,498,,debug / tweak overlays,medium,row 519; a file of the game; PS2 B3World.cpp (high); start medium 0.67
+574,src/world/entitymgr.cpp,0x1AB5F0,0x1AEAA0,21,13309,499,,debug / tweak overlays,low,row 520; a file of the game; start low 0.47: no call or data joins the two sides
 575,src/cg1/valuedb/cgsid.cpp,0x1AEAA0,0x1AED70,3,698,500,,ValueDB tuning registry + CgsID helpers,low,row 521; a file of the game; start low 0.44: no call or data joins the two sides
 576,src/cg1/valuedb/valuedb.cpp,0x1AED70,0x1AF280,12,1214,501,m:3a9fa4,ValueDB tuning registry + CgsID helpers,low,row 522; a file of the game; start low 0.45: another vtable class (0x3A9FA4)
 577,src/cg1/math/geometry.cpp,0x1AF280,0x1AF980,1,1788,502,,math library 2 (SSE geometry),low,row 523; a file of the game; start low 0.44: no call or data joins the two sides

@@ -26,7 +26,7 @@
 #include "core/rdataconst.h"
 #include "app/carviewer.h"
 #include "frontend/online/lobbypage.h"
-#include "debug/entitymgr.h"
+#include "world/entitymgr.h"
 #include "app/racetask.h"
 #include "app/feloadtask.h"
 #include "game/racers.h"

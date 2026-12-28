@@ -46,7 +46,7 @@
 #include "gamemodes/modec.h"
 #include "gamemodes/offlinemodes.h"
 #include "score/scoreprogress.h"
-#include "debug/entitymgr.h"
+#include "world/entitymgr.h"
 #include "vehicle/collisionhull.h"   // Vec4Min, Vec4Max
 
 // 0x005A3760: the lobby clock base (the front end's g_onlineMenus+0x6 in onlinefe.h; a dword here).
@@ -64,6 +64,7 @@ static __forceinline CNetPlayer *MsgPlayer(CNetSession *session, int id)
     return 0;
 }
 void HandleSnapHeader(CNetMsgHeader *msg, int unused, CNetSession *session);        // 0xFE100 (below)
+// The message with the head of a race snapshot; the snapshot itself follows in pieces (CNetMsgData).
 struct SMsgSnapHeader
 {
     CNetMsgHeader hdr;                          // +0x00

@@ -1,4 +1,5 @@
-// The lights around a car in the order the vertex shaders want them (not movie code).
+// The planes of a camera's view frustum in the order the culling tests want them (not movie code, and no lights in spite of the
+// names; see cg1/lightconsts.h).
 #include "core/consts/barrier.h"
 #include "core/consts/mathconsts.h"
 #include "core/consts/worldaxes.h"
@@ -11,6 +12,7 @@ static inline float Lane(__m128 v, int i)
     return v.m128_f32[i];
 }
 
+// The normal of a plane.
 struct SRgb
 {
     float r, g, b;
@@ -29,8 +31,8 @@ static __forceinline void LoadColour(CVec4 &out, const SRigColour &c)
     out.w = c.a;
 }
 
-// One light's colour transposed into lane i of the four channel registers. The game unrolls the
-// four lights and reuses the ambient/sun temporary for each (one slot, the lane copy in a second).
+// One side plane transposed into lane i of the four registers. The game unrolls the
+// four sides and reuses the far/near temporary for each (one slot, the lane copy in a second).
 static __forceinline void LightColumn(CShaderLighting *out, CVec4 &l, const SRigColour &c, int i)
 {
     LoadColour(l, c);

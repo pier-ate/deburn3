@@ -542,6 +542,7 @@ struct SPeerMsg;
 struct SPeerRec;
 void PackPeer(SPeerMsg *m, const SPeerRec *r);          // 0x102B80 (src/net/networkplayer.cpp)
 struct SPeerBuf { int d[14]; };                         // the 0x38-byte peer message
+// The player on this console, of whom only the id is read.
 struct SLocalPeerRef { char pad[8]; int id; };
 #define g_localPeerRef IN_OBJECT(g_world, 0x13d858, SLocalPeerRef **)  // 0x0074C258 (+8: the local player's id)
 

@@ -45,7 +45,7 @@ public:
 };
 
 // The tables of the loaded track's data, nothing about pickups; pointers are kept as ints. The named members are in SEntityLayout
-// (debug/entitylayout.h, from m_trackData on). The indices:
+// (world/entitylayout.h, from m_trackData on). The indices:
 //   0 the block they lie in (CTrackData)    1 road segments (CRoadTrack), 5 how many    2 corners, 6 how many
 //   3 speed profiles of the AI, 7 how many  4 the points of the road (CVec4)            8 the splits, 9 how many
 #ifndef OWN_g_trackDataTables

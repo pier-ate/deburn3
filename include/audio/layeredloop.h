@@ -6,6 +6,7 @@
 
 #include "audio/soundparams.h"
 
+// One such loop. Nobody stops it: it dies away within m_life frames when its owner no longer sets m_trigger.
 struct CLayeredLoop                     // 0x40 bytes
 {
     CVec3f  m_pos;                      // +0x00

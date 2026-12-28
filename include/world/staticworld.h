@@ -43,7 +43,7 @@ enum
     MATERIAL_SPINS = 4,                 // turned about z by `spin`
 };
 
-// A kind of scenery that is drawn many times (debug/entitymgr.cpp): its box and up to three meshes. The names
+// A kind of scenery that is drawn many times (world/entitymgr.cpp): its box and up to three meshes. The names
 // CMaterial and CTexSlot are ours and wrong: a slot is a vertex buffer with the arguments of its draw
 // (SMeshBuffer, render/lightvolume.h), and the materials are the CStaticInstance records.
 struct CMaterial                        // 0x70 bytes
@@ -94,7 +94,7 @@ struct CMeshBatch                       // 0x14 bytes
     void Relocate();                    // 0x0019B440 (this=ECX)
 };
 
-// One mesh group (0x60 bytes).
+// One mesh group (0x60 bytes): a piece of the track that is drawn or left out as a whole.
 struct CMeshGroup
 {
     char       pad00[0x40];
@@ -103,8 +103,8 @@ struct CMeshGroup
     char       pad58[0x60 - 0x58];
 };
 
-// The renderer for static meshes (e.g. 0x7397B0).
 struct CStaticWorld;
+// The renderer for static meshes (0x7397B0): the same object as CTrackBloom (world/trackbloom.h), which loads what is drawn here.
 struct CMeshRenderer
 {
     int           pad00;

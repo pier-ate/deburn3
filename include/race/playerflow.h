@@ -44,6 +44,7 @@ struct CFlowCamera
     void Update();                      // 0x167040 (this=EAX)
 };
 
+// The same while it plays: which key is current, and whether its camera still has to be switched to.
 struct CFlowCameraTrack : CFlowCamera
 {
     CB3PlayerCameraManager *flow;                  // +0x10
@@ -114,6 +115,7 @@ public:
     virtual void v1();
     virtual void Enter(void *context);  // +0x08
     virtual void Leave(int arg);        // +0x0C
+    virtual void Update(void *context, float dt);   // +0x10 each frame while the state is active
     bool m_posed;                          // +0x04 set once the state has been handed a pose
 };
 

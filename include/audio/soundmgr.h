@@ -6,6 +6,7 @@
 #include "core/inobject.h"
 #include "audio/soundparams.h"
 #include "cg1/audiostream.h"           // CAudioStreamPool (m_streams)
+#include "cg1/spheretree.h"            // CPool
 #include "audio/musicplayer.h"
 #include "audio/vehicleaudiomgr.h"
 
@@ -68,13 +69,28 @@ typedef CAudioStreamPool CSoundStreams;
 
 struct CStreamVoice;                    // audio/trackaudio.h
 
-struct CVoicePool                       // the voices that play streams, CSoundMgr+0x2DC4
+struct CSlotEntry;                      // cg1/audioengine.h
+
+// The voices that play streams, CSoundMgr+0x2DC4: the free ones, those that play, and the audio memory cut into slots, one for
+// each voice. One voice may also take all slots at once, for a long recording.
+struct CVoicePool
 {
     void StopAll();                     // 0x001CC0C0 (this=EAX)
     void Release(CStreamVoice *voice);  // 0x001CC010 (this=EAX, voice on the stack, ret 4)
     void Init(int count, void *effects, int unitScale);   // 0x001CBE00 (count=EAX, this on the stack, ret 0xC)
-    char m_pad[0x2DFC - 0x2DC4];
+
+    CPool       m_nodes;                // +0x00 the voices, each a CStreamVoice behind an SPoolNode
+    CPool      *m_pool;                 // +0x14 = &m_nodes
+    SPoolNode  *m_active;               // +0x18 the voices in use
+    int         m_count;                // +0x1C
+    int         m_slotSize;             // +0x20 set by CSlotTable::Layout
+    CSlotEntry *m_slots;                // +0x24
+    int         m_wholeSlotId;          // +0x28 the start of the memory: the place of a voice that has all slots
+    void       *m_memory;               // +0x2C of the nodes
+    int         m_soleVoice;            // +0x30 the voice that has all slots, or 0
+    char        m_pad34[4];
 };
+typedef char CheckSize_CVoicePool[sizeof(CVoicePool) == 0x38 ? 1 : -1];
 
 // The music player sits inside the manager at +0x62D8 (g_musicPlayer, 0x004115E8;
 // audio/musicplayer.h). m_music below stays a byte range: CMusicPlayer's known fields run to

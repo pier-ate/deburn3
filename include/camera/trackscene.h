@@ -8,12 +8,21 @@
 
 // The relocations must stay written out as `p = (T *)((int)p + base);`, not moved into a function taking `T *&`.
 
+// The structures of this file say only where the pointers are. What the fields mean is in the classes that the traffic uses for
+// the same data, named in brackets.
+
+// The lanes that one traffic light controls (CLightLanes).
 struct CSceneRec18 { char *a, *b, *c, *d; int pad[2]; };               // 0x18
+// The lanes that meet at one node of the roads (CNodeLinks).
 struct CSceneRec10 { char *a, *b; int pad[2]; };                       // 0x10
+// A stretch of the track that has traffic (CTrafficSection).
 struct CSceneRecB18 { char *a; int pad[2]; char *b, *c; int pad2; };   // 0x18
+// The lengths of a lane (CDistanceTable, world/distancetable.h).
 struct CSceneRec14 { char *a, *b, *c; int pad[2]; };                   // 0x14
+// The vehicles that a scripted event sends along one lane (CLinkSchedule).
 struct CSceneRec0C { char *a; int pad[2]; };                           // 0x0C
 
+// How much traffic there is, and of what kind, on a part of the track or for a time (CLoadSection).
 struct CTrackSceneItem                  // 0x58 bytes
 {
     char        *p00, *p04, *p08, *p0C, *p10, *p14, *p18;   // +0x00..+0x18
@@ -28,6 +37,7 @@ struct CTrackSceneItem                  // 0x58 bytes
     void Relocate(int base);
 };
 
+// The head of the traffic description (CTrafficData): one per event, in the memory lock that g_trafficSystem's m_data points into.
 struct CTrackScene
 {
     char             pad00[0x2C];
@@ -62,6 +72,7 @@ struct CTrackScene
     void Relocate(int base);
 };
 
+// One lane that traffic drives on (CDistanceTable, world/distancetable.h): a its edges, b its lengths, owner the points.
 struct CSplineRec                       // 0x14
 {
     char *a, *b, *c;
@@ -69,6 +80,7 @@ struct CSplineRec                       // 0x14
     int   pad10;
 };
 
+// All lanes of the event's track; g_trafficPaths has one entry for each of them.
 struct CTrackSplines
 {
     CSplineRec *recs;                   // +0x00

@@ -7,6 +7,7 @@
 
 #include <xtl.h>
 
+// A texture as the game's files hold it. The same object as CTexture (track/texdict.h), which has its name.
 struct CPackedTexture : public D3DTexture
 {
     void Fixup();                       // 0x1C8E20 (this=ECX)

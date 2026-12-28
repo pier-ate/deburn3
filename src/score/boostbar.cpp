@@ -24,7 +24,7 @@
 #include "core/rdataconst.h"
 #include "game/raceobj.h"
 #include "game/racers.h"
-#include "debug/entitymgr.h"           // g_frameTime
+#include "world/entitymgr.h"           // g_frameTime
 #include "core/conv.h"                 // MATCH_VOLATILE
 #include "race/playerflow.h"
 #include "vehicle/carentity.h"

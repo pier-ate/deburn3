@@ -34,6 +34,8 @@ struct CMovieFrame
     bool Create(CFeStreamBuffer *heap, unsigned width, unsigned height);
 };
 
+// While one of the two pictures is shown, the next one is decoded into the other. The memory of both is taken from the
+// heap in Open; Close does not give it back.
 struct CXmvMovie
 {
     // 0x1C92C0 (this=EDI, heap=EAX, flags=ECX; ret 8)

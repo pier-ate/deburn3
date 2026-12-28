@@ -24,6 +24,7 @@
 #include <stddef.h>
 #include "cg1/statemachine.h"
 
+// The loading screen is up. This state picks no next state itself: whoever has finished loading moves the machine on.
 class CB3LoadingState : public CState       // +0x18, size <= 0x18
 {
 public:
@@ -41,18 +42,22 @@ public:
     int  m_pad5C;
 };
 
+// The pause menu of an event: go on, start again, leave for the menus, or open one of the option screens.
 class CB3PauseState : public CState       // +0x90, size <= 0x18
 {
 public:
     void OnMessage(int msg, int a, int b, int c);
 };
 
+// The debug menu titled "CHEATS"; "accept" and "back" both lead to the pause menu.
 class CB3InGameCheatState : public CState       // +0xa8, size <= 0x18
 {
 public:
     void OnMessage(int msg, int a, int b, int c);
 };
 
+// The main menu. Leaving it sets g_gameMode and gives the players their names from the profile. After the profile was reset
+// it goes to CB3BootMemoryCardState instead of opening the menu.
 class CB3MainMenuState : public CState       // +0xc0, size <= 0x20
 {
 public:
@@ -73,6 +78,8 @@ public:
     char m_data19[0x7];
 };
 
+// Several players on one console: their names, then the kind of game (race, road rage, team crush, double impact, party
+// crash), then the event. Party crash goes on in CB3PartyCrashSetupState.
 class CB3TwoPlayerModeSelectState : public CState       // +0x100, size <= 0x20
 {
 public:
@@ -82,6 +89,8 @@ public:
     char m_data19[0x7];
 };
 
+// The choice of the cars for an event, one slot of g_eventRequest after the other. It also picks the rivals' cars at random
+// and starts the event.
 class CB3CarSelectState : public CState       // +0x120, size <= 0x18
 {
 public:
@@ -90,6 +99,8 @@ public:
     void ShowCar(CgsID car, int colour);
 };
 
+// DRIVER DETAILS, the menu that leads to the progress, rewards, records, profile, settings, training and extras screens. It can
+// be opened from the main menu and from the World Tour.
 class CB3MyBurnoutState : public CState       // +0x138, size <= 0x20
 {
 public:
@@ -99,6 +110,7 @@ public:
     int m_pad1C;
 };
 
+// The set-up of a party crash: the options, then one crash junction for each round, unless they are drawn at random.
 class CB3PartyCrashSetupState : public CState       // +0x158, size <= 0x20
 {
 public:
@@ -131,7 +143,7 @@ public:
     void OnButton(int button);          // 0x6AF90 (button=EAX, this=ECX)
     void UpdateResultScreen();                  // 0x6A970 (this=EBX)
     void OnResultButton(int a);             // 0x6AE80 (a=EAX, this=ECX)
-    void AddRaceTimes(void *screen, bool flag);   // 0x6A480 (this on the stack, ret 0xC)
+    void AddRaceTimes(class CScreenItemI14 *screen, bool flag);   // 0x6A480 (this on the stack, ret 0xC)
 
     int   m_mode;                       // +0x18 0 / 1 (online step), 2 / 3 after AdvanceMode
     float m_timer;                      // +0x1C seconds in the current step
@@ -140,6 +152,7 @@ public:
 };
 typedef char CheckSize_CB3OnlineEndOfRaceState[sizeof(CB3OnlineEndOfRaceState) == 0x30 ? 1 : -1];
 
+// The World Tour: opens the map and turns the event picked there into the event request.
 class CB3CrashNavState : public CState       // +0x1a8, size <= 0x20
 {
 public:
@@ -155,30 +168,36 @@ public:
     void OnMessage(int msg, int a, int b, int c);
 };
 
+// The name of a crash event before it starts. When its screen is left, the game mode starts to load the track.
 class CB3CrashIntroState : public CState       // +0x1e0, size <= 0x18
 {
 public:
     void OnMessage(int msg, int a, int b, int c);
 };
 
+// No menu is up: waits until a player pauses the game, then opens the pause menu (CB3PauseState).
 class CB3EventState : public CState       // +0x1f8, size <= 0x18
 {
 public:
     void OnMessage(int msg, int a, int b, int c);
 };
 
+// The title of the result right after an event (CB3EventFinishedPage). A crash event has none and goes on to loading.
 class CB3EventFinishedState : public CState       // +0x210, size <= 0x18
 {
 public:
     void OnMessage(int msg, int a, int b, int c);
 };
 
+// The replay after an event. The results (CB3PostEventState) follow it, and "back" on their first page returns to it.
 class CB3ReplayState : public CState       // +0x228, size <= 0x18
 {
 public:
     void OnMessage(int msg, int a, int b, int c);
 };
 
+// The pages with the results of an event, in an order that depends on the kind of event. Asks before the event is left or
+// started again.
 class CB3PostEventState : public CState       // +0x240, size <= 0x20
 {
 public:
@@ -189,6 +208,9 @@ public:
     char m_data1D[0x8 - 5];
 };
 
+// What an event won, one after the other: films, cars, points, trophies. There are three orders: A after an event
+// whose results count takedowns, B after another race, C after a crash event. An event that does not count for the
+// profile shows nothing.
 class CB3AwardPresentationState : public CState       // +0x260, size <= 0x30
 {
 public:
@@ -214,12 +236,15 @@ public:
     char m_data19[0x7];
 };
 
+// Asks whether to go on although unsaved progress will be lost. Yes ends the program, no goes back to the menu of films. By
+// its name probably meant for starting a Need for Speed demo from there; no code is known that enters this state.
 class CB3NFSConfirmState : public CState       // +0x2b0, size <= 0x18
 {
 public:
     void OnMessage(int msg, int a, int b, int c);
 };
 
+// The player's own records: first what the records are of (CB3RecordsSelectPage), then the lists (CB3MyBurnoutRecordsPage).
 class CB3MyBurnoutRecordsState : public CState       // +0x2c8, size <= 0x20
 {
 public:
@@ -229,12 +254,14 @@ public:
     int m_pad1C;
 };
 
+// The PROGRESS screen, a part of the driver details. Its entry "stats" leads to CB3MyBurnoutStatsState.
 class CB3MyBurnoutProgressState : public CState       // +0x2e8, size <= 0x18
 {
 public:
     void OnMessage(int msg, int a, int b, int c);
 };
 
+// The scrolling list of the driver's figures (takedowns, distances, medals ..); "back" returns to PROGRESS.
 class CB3MyBurnoutStatsState : public CState       // +0x300, size <= 0x18
 {
 public:
@@ -254,6 +281,7 @@ private:
     void ResultMovie(int b);            // 0x69440 (b=EAX, this=ECX)
 };
 
+// The menu of what to do with the profile: load, save, autosave on or off, make a new one. Each has a state of its own.
 class CB3MyBurnoutProfileState : public CState       // +0x338, size <= 0x18
 {
 public:
@@ -272,6 +300,7 @@ public:
     void OnMessage(int msg, int a, int b, int c);
 };
 
+// Typing another name for the profile on the on-screen keyboard; "back" returns to the profile menu.
 class CB3MyBurnoutProfileRenameState : public CState       // +0x380, size <= 0x18
 {
 public:
@@ -290,12 +319,15 @@ public:
     void OnMessage(int msg, int a, int b, int c);
 };
 
+// SETTINGS, the menu of the option screens. Gameplay, audio and controllers open in CB3MyBurnoutSettingsDetailState, the
+// songs in CB3MyBurnoutSettingsEATraxState.
 class CB3MyBurnoutSettingsState : public CState       // +0x3c8, size <= 0x18
 {
 public:
     void OnMessage(int msg, int a, int b, int c);
 };
 
+// The soundtrack screen: which songs play where. Only opened from SETTINGS, not from the pause menu.
 class CB3MyBurnoutSettingsEATraxState : public CState       // +0x3e0, size <= 0x20
 {
 public:
@@ -314,18 +346,22 @@ public:
     char pad59[7];
 };
 
+// Asks whether to switch autosave off. While it is off, the profile menu goes to CB3MyBurnoutProfileSaveState instead, which
+// switches it on.
 class CB3MyBurnoutAutoSaveState : public CState       // +0x460, size <= 0x18
 {
 public:
     void OnMessage(int msg, int a, int b, int c);
 };
 
+// The TRAINING menu: race or crash training. It picks the film in the player's language; CB3MyBurnoutVideosState plays it.
 class CB3MyBurnoutTrainingState : public CState       // +0x478, size <= 0x18
 {
 public:
     void OnMessage(int msg, int a, int b, int c);
 };
 
+// Plays the training film named by g_flowFilm, then returns to the state that entered it.
 class CB3MyBurnoutVideosState : public CState       // +0x490, size <= 0x28
 {
 public:
@@ -346,12 +382,15 @@ public:
     char m_data1B[0x5];
 };
 
+// Saves the profile after an event, or offers to, if anything in it changed. Then it picks what follows: the awards, the
+// online sign-in or the menu for several players.
 class CB3AutoSaveState : public CState       // +0x4d8, size <= 0x18
 {
 public:
     void OnMessage(int msg, int a, int b, int c);
 };
 
+// Looks for saved games at the start of the game and goes on to loading a profile or making a new one.
 class CB3BootMemoryCardState : public CState       // +0x4f0, size <= 0x18
 {
 public:
@@ -368,6 +407,7 @@ public:
     char m_data1D[0x3];
 };
 
+// The title screen. A button leads to the main menu; without one the title film (CB3TitleSequenceState) plays again.
 class CB3TitleScreenState : public CState       // +0x528, size <= 0x20
 {
 public:
@@ -377,6 +417,7 @@ public:
     int   m_pad1C;
 };
 
+// The choice of the language. Goes on to the main menu, also after ten seconds without input.
 class CB3LanguageSelectState : public CState       // +0x548, size <= 0x20
 {
 public:
@@ -386,6 +427,7 @@ public:
     int   m_pad1C;
 };
 
+// Plays the title film, which a button skips; the title screen follows.
 class CB3TitleSequenceState : public CState       // +0x568, size <= 0x28
 {
 public:
@@ -395,6 +437,8 @@ public:
     int   m_pad20, m_pad24;
 };
 
+// The lobby of an online game the player made or joined: the players, their cars, the options and the start of the race. Its
+// members are in CLobbyFlowState (frontend/online/lobbyflow.h).
 class CB3OnlineLobbyState : public CState       // +0x590, size <= 0x20
 {
 public:
@@ -412,6 +456,7 @@ public:
     int m_pad1C;
 };
 
+// Making an online game: its name and password, then its options, then the wait until the server has made it.
 class CB3OnlineGameCreateState : public CState       // +0x5d0, size <= 0x20
 {
 public:
@@ -421,6 +466,7 @@ public:
     int m_pad1C;
 };
 
+// The list of online games to join, also those with a password.
 class CB3OnlineJoinGameState : public CState       // +0x5f0, size <= 0x20
 {
 public:
@@ -457,6 +503,7 @@ public:
 };
 typedef char CheckLayout_CB3OnlineLoginToLobbyState[offsetof(CB3OnlineLoginToLobbyState, m_returnToLobby) == 0x82 && sizeof(CB3OnlineLoginToLobbyState) == 0x90 ? 1 : -1];
 
+// The NEWS screen of the online menu: EA's news and terms, downloaded when they are chosen.
 class CB3OnlineNewsState : public CState       // +0x6c0, size <= 0x18
 {
 public:

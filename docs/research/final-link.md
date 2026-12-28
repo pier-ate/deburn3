@@ -587,7 +587,7 @@ follow code-generation order (§5), so they can only line up once the code does.
    symbols.csv rows are in the report.
 5. Statics with no map symbol, next to a src global (44, e.g. `g_hudSafeBottom+0x78` = `0x54FB50`). Ambiguous strings
    (22: one-character strings that occur several times) and vtables (7: the identical SEnt* vtables of
-   `debug/entitymgr.cpp`).
+   `world/entitymgr.cpp`).
 
 **What blocks the next step.** Identity of the 409 functions whose data is now right needs their code at its
 original address: their call targets and stored code pointers differ. That is cause 1/3 (the first difference is
@@ -823,10 +823,10 @@ function, unattended:
 | CSkidMgr::CopyPoint 0x3B0B0 (EDX) | FxWheelEffect 0x1807C0 -> 0x3B350 | FxSkidAddPoint | identical |
 | CMemStream::Write/Read 0x1C9500/0x1C9580 | UpdatePlayerControls 0x118410 | CtlStreamRead/Write | identical |
 | RelocateBlurFile 0x31010 | 0x18D0E0 -> FixupLoadedModel 0x310F0 | CallFixupLoadedModel | masked-equal |
-| DrawEffectStrip 0x32580 | RenderEnvCube 0x3FA20 / RenderLobbyCube 0x3FEE0 (fixed), then debug/entitymgr.cpp + world/environment.cpp | CubeDrawEffectStrip | still differs |
+| DrawEffectStrip 0x32580 | RenderEnvCube 0x3FA20 / RenderLobbyCube 0x3FEE0 (fixed), then world/entitymgr.cpp + world/environment.cpp | CubeDrawEffectStrip | still differs |
 | AddSpan 0x16F400 | UpdateSteering 0x16AAC0 -> CB3AIAvoidance::Update (fixed); now lost through a non-ancestor | SteeringUpdateAvoidance | still differs |
 
-Not fixed (culprit found, file busy or culprit not aligned): 0x3A740 (app/carviewer + debug/entitymgr), 0x63A80
+Not fixed (culprit found, file busy or culprit not aligned): 0x3A740 (app/carviewer + world/entitymgr), 0x63A80
 (C_vt_003ABEDC), 0xCFCC0 (C_vt_003ABE14), 0xD3F30/0xD45E0 (C_vt_003AC108), 0xF8590 (CB3HeadingComponent), 0x111680
 (trafficmodels, second path), 0x131780 (C_vt_003B1188), 0x152330 (CTrackAudio::Update 0x14C880 in audio/trackaudio, being
 edited), 0x1574A0 (C_vt_003AC044 + CB3CarouselComponent), 0x158B10/0x17DC40 (CB3PostEventComponent, being edited), 0x172BC0/0x172D20
@@ -1981,7 +1981,7 @@ g_slotStep* names (harness 38/53 unchanged, both MATCH); relink +2 -0 (0x148EE0,
   are read by harness-MATCH ltcgfull losers. But a forced-include `#define alias canonical` over every alias group
   whose declarations agree in type (57 groups, 94 TUs recompiled into the snapshot) relinked **+1 -0** (0x5F4A0,
   link-order noise). The split matters only where both names meet in code that is compiled together, as in
-  audio/trafficaudio; most second names live in unrelated TUs (g_raceSetup4D532C = g_textBank only in debug/entitymgr.cpp).
+  audio/trafficaudio; most second names live in unrelated TUs (g_raceSetup4D532C = g_textBank only in world/entitymgr.cpp).
   Type-differing groups (CLock vs int, hud widget classes vs SHudWidgetHdr, CMusicPlayer vs float) were not
   measured; unifying them is readability work with no measured ltcgfull gain.
 - esc639's 23 `all`-mode losers were not chased: esc641 showed that denying every not-taken exported global the
@@ -2271,7 +2271,7 @@ Report: docs/research/batches/f41e.md. Scratch: build/agent_f41e/.
   for it, the dead aligned object is the target's own: `CONV_ALIGN_NEED()` in the src function (R7b recipe 4), and
   the stand-in marker goes. A relink that puts the marker in the real callee shows the cost of the wrong choice.
   Cross-check of the 44 UNBACKED stand-ins against the gap list (build/agent_f41e/cross.py): 0xD1440 was the only
-  harness-MATCH / link-differs function of that kind (0x1A99F0, 0x1AABD0, 0x1AA990 in debug/entitymgr and 0x2AEA0
+  harness-MATCH / link-differs function of that kind (0x1A99F0, 0x1AABD0, 0x1AA990 in world/entitymgr and 0x2AEA0
   are other classes: 0x2AEA0 is two adjacent loads in the other order).
 - **relink.py --score with a scratch path:** a `--replace build/..scratch.cpp=<obj>` run counts the scratch file's
   functions as an extra TU, so the `matched A -> B` totals are inflated (3538 -> 3552 with 1 gained / 15 lost);
@@ -3100,7 +3100,7 @@ the file that way. Our own .rdata (352,732) and .data (460,032) stand behind it 
    that is the end of the object in front on both sides must not count.
 7. **A body of CVec4::Normalise written out in a file needs the header's 1.0**: include/core/normaliseone.h (one inline function, first used in app/carviewer.cpp, or in roaddebug.cpp for NormaliseLength), after "q24x" 3. Link q27a: 0x367C0, 0x16D420, 0x178E10, 0x1AF280, 0x1B1780, 0x128A20 equal.
 8. **Placeholder classes with empty slots need a number of slots nobody else has.** CEntTypeB (entitymgr.h, for the player car's 0x3B11A0) had two, like the two empty screens of C_vt_003ABFFC: one table after folding, and the data step
-   sent the screens to the player car's table (0x63B80). With five (link q27b) 0x63B80 is equal, but the table folded with SEntCarBase's and the constructor 0x1A9930 got 0x3B1188. Lengths 1-11 are taken (debug/entitymgr_types.h), so it has
+   sent the screens to the player car's table (0x63B80). With five (link q27b) 0x63B80 is equal, but the table folded with SEntCarBase's and the constructor 0x1A9930 got 0x3B1188. Lengths 1-11 are taken (world/entitytypes.h), so it has
    12 now: alone in relink q27c, not yet shown by a final link.
 9. **A relink made on a relink folder** names an object `rep_x__rep_x__..` or `rep_x__add_x__..`. relink.source_objects did not know these, and finallink.py took 183 functions from the original without a word. Fixed; the line
    "game functions: 4257; annotated in compiled src: N" must say 4257 twice.
@@ -3208,12 +3208,12 @@ our Init keeps numbers, and how the game's readers get that address is open. Tes
 
 **1. tools/slotcmp.py** compares the tables of a finished final link with the game's slot by slot, by function address (`python -X utf8 tools/slotcmp.py LINKDIR [--va 0x..] [--all]` -> build/reports/slotcmp.tsv, below a second). A slot
 that holds an undefined name, an empty placeholder or another function is a hit. On finallink_i42own: 1,712 slots right, and all real hits in eleven tables, 0x3B1108-0x3B1240: the cars of the entity manager.
-- include/debug/entitymgr.h had placeholder types (CEntTypeA, CEntTypeC) with one empty virtual, so that the constructors 0x1A9930 and 0x1A99F0 match: the harness masks the table address. In a linked game no car (local, AI, network, wrecked
+- include/world/entitymgr.h had placeholder types (CEntTypeA, CEntTypeC) with one empty virtual, so that the constructors 0x1A9930 and 0x1A99F0 match: the harness masks the table address. In a linked game no car (local, AI, network, wrecked
   traffic, props, car model objects) had a working virtual function, and the Crash Breaker's Init 0x17D790 never ran. The PC port repairs the same tables by hand (port/platform/xcu.cpp), which confirms the reading.
 - One false hit is left: 0x3F76B8 (g_2dVSProgram, not a class).
 
 **2. How a table gets the real functions without costing the constructor's match.**
-- Real classes with virtuals where the bodies exist: 0x1A9930 (4 tables, include/debug/entitylayout.h), camera, CBootTask, CB3FrontEnd, CValueRegistry.
+- Real classes with virtuals where the bodies exist: 0x1A9930 (4 tables, include/world/entitylayout.h), camera, CBootTask, CB3FrontEnd, CValueRegistry.
 - Two single members of one class make the constructor load the table's address into a register for both stores; an ARRAY member of two gives two immediate stores, as the game has (CSE runs before the unrolling).
 - A class whose bodies are plain members of other classes: a table written out as a `const` array of `reinterpret_cast<Slot>(&C::F)` (include/vehicle/cartables.h, 0x1A99F0). VC 7.1 makes that a constant in .rdata as long as C has single
   inheritance and no virtual functions, where a member pointer is 4 bytes. A class that adds a vptr over a base without one has 8-byte member pointers (C2440), and `&C::VirtualF` is a vcall thunk, not the function.

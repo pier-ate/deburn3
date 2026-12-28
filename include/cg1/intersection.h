@@ -33,6 +33,7 @@ struct CFixupRecord
     int c;
     int d;
 };
+// The head of the collision data of one section of the track as it comes from the disc; Fixup runs once after loading.
 struct CFixupHeader
 {
     char           m_pad00[0x20];

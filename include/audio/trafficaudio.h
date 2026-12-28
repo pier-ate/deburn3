@@ -60,6 +60,8 @@ struct CSoundCurve
 
 // A looping ambient sound (0x5C bytes, sixteen at CAudioGame1A90 +0x13F0; its set-up is 0x142550).
 extern const char *g_menuBankPath;      // 0x003EC270 (the menu sound bank path)
+// The noise of one wreck that slides over the road: the scraping skid and the crash sound. It goes on until five frames after
+// the last report of the slide, and is then free for another wreck.
 struct CAmbientLoop
 {
     void Release();                     // 0x00142890 (this=EAX)

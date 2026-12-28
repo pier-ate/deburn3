@@ -26,7 +26,7 @@
 #include "world/worldstream.h"
 #include "vehicle/vehiclesim.h"
 #include "game/racers.h"
-#include "debug/entitymgr.h"
+#include "world/entitymgr.h"
 #include "core/conv.h"
 
 // The file's own constants, in the game's order. The names of the derived ones decide their order in memory.

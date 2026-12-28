@@ -122,7 +122,7 @@ void CAudioStreamPool::Free(CAudioStream *stream)
 void CVoicePool::Release(CStreamVoice *voice)
 {
     CONV_STACK(voice);
-    g_fmSink = m_pad[0];
+    g_fmSink = *(char *)this;
     g_fmFp();
     g_fmSink = (int)voice;
 }

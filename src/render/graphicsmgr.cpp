@@ -340,6 +340,7 @@ struct RwXbVideoMode
     int   interval;
 };
 
+// What RenderWare wants to know when it is started: here only the picture's size and rate.
 struct RwXbStartParams
 {
     RwXbVideoMode *mode;

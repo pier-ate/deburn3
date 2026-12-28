@@ -26,6 +26,7 @@ inline CgsID EventFirstId(int event)
     return id;
 }
 
+// A line of the map's cursor and its shade.
 struct CFeSpritePair { struct CFeSprite *a, *b; };
 
 // The two slide-out panels beside a location or an event. The direction is 0 or 1, -1 = by the side of the screen.
@@ -94,6 +95,7 @@ public:
     void  UpdateTrackOutline(float dt);         // 0xE1CA0 (this and dt on the stack, ret 8): tints the list panel, picks the list it draws
     void  UpdateBars(float t);          // 0xDD740 (this EBX, t on the stack, ret 4): fades each entry's bar, then PlaceBar
 
+    // A row of the list of a location's events or junctions.
     struct Entry
     {
         struct CFeSpriteDef *label;     // +0x00
@@ -207,6 +209,7 @@ struct CFeFlashParams                   // +0x20, 0x18 bytes (copied as a unit)
     char  m_pad37;
 };
 
+// The blinking sign of a location, an event or a junction on the map: icon, outline and number in one sprite.
 struct CFeFlashSprite
 {
     CVec2 pos;                          // +0x00
@@ -224,9 +227,8 @@ float FeBlend(float t, int step);                                 // 0xDB480 (cd
 void  FeSetPulseRect(CFeFlashSprite *spr, const CVec2 *anchor, const CVec2 *size, float t);  // 0xD7E00 (EAX, ECX, EDX, XMM1)
 
 
-// The lists of points the picker's panel draws: 0x419B90 has five dwords per vehicle, 0x41A360 two
-// per event (9 / 12 / 7 per region).
 struct SUiItem;
+// A crash junction on the map: its place, its film and the path (Bezier segments) that is drawn for it.
 struct SPickList5
 {
     short           x, y;       // +0x00 the entry's place on the map
@@ -236,6 +238,7 @@ struct SPickList5
 
     CVec2 Position() const { return CVec2((float)x, (float)y); }    // must be called anew at every use (0xDB4E0)
 };
+// The path of a race event on the map.
 struct SPickList2 { struct SUiItem *items; int count; };
 extern SPickList5 g_crashEventPaths[];        // 0x00419B90
 extern SPickList2 g_eventPaths[];        // 0x0041A360

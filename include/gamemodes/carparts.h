@@ -20,6 +20,7 @@ struct CPartLayout
     int  m_partType[1];                 // +0xAC4 one type id per part (0..6)
 };
 
+// The definition of a kind of car, shared by all cars of that kind (SCarDefinition in physics/cardamage.h).
 struct CCarDef
 {
     char         m_pad00[0x40];
@@ -44,6 +45,7 @@ struct CPartEffects
     void Reset(CCarDef *def, CCarDamage *damage);
 };
 
+// The damage of one car: the state of each part (EPartState) and the effects of parts (SCarDamage in physics/cardamage.h).
 struct CCarDamage
 {
     char m_pad00[0x300];

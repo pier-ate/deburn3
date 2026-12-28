@@ -52,6 +52,7 @@ struct SRoadDbgNode
 };
 typedef char CheckSize_SRoadDbgNode[sizeof(SRoadDbgNode) == sizeof(CRoadNode) ? 1 : -1];
 
+// The two edges of the road at a node, as numbers of points.
 struct SRoadDbgLink { unsigned short m_a, m_b; };
 
 // The upper / lower end of a ribbon, then the link's two ends 5 below it (their upper points are locals of their own).

@@ -181,10 +181,10 @@ CVec4F g_vecUp(0.0f, 1.0f, 0.0f, 0.0f); // 0x0040A8C0
 bool AILaneRight2(CAILaneView *v, unsigned short i, CVec4 *out)
 {
     // the matched body of src/ai/aiplanner.cpp (mvploop86: the callee-saved v/out homes need this shape)
-    unsigned a = v->m_links->m_links[i].m_a, b = v->m_links->m_links[i].m_b;
+    unsigned a = v->m_track->m_points[i].m_a, b = v->m_track->m_points[i].m_b;
     if (a == b) {
-        __m128 d = _mm_sub_ps(((const CVec4 *)g_trackDataTables[4])[v->m_links->m_links[i + 1].m_a].v,
-                              ((const CVec4 *)g_trackDataTables[4])[v->m_links->m_links[i + 1].m_b].v);
+        __m128 d = _mm_sub_ps(((const CVec4 *)g_trackDataTables[4])[v->m_track->m_points[i + 1].m_a].v,
+                              ((const CVec4 *)g_trackDataTables[4])[v->m_track->m_points[i + 1].m_b].v);
         __m128 a1 = _mm_shuffle_ps(d, d, 0xC9);
         __m128 b1 = _mm_shuffle_ps(g_vecUp.v, g_vecUp.v, 0xD2);
         __m128 a2 = _mm_shuffle_ps(a1, a1, 0xC9);
@@ -252,7 +252,7 @@ float __stdcall AILaneOffset(CRoadSeg *lane, unsigned short seg, const CVec4 *po
 }
 
 // 0x19D7F0 and 0x1AD4A0 (stream, pos on the stack, ret 8) with the bodies of src/world/worldstream.cpp and
-// src/debug/entitymgr.cpp (h16a: the short stand-in pinned `pos`, which made SnapToGroundShort's result share a slot
+// src/world/entitymgr.cpp (h16a: the short stand-in pinned `pos`, which made SnapToGroundShort's result share a slot
 // in 0x15F270: 12 -> 0; the three snap functions keep their matches only with the real loop).
 struct SBlockBoundsH { CVec4 x, z, offset; };
 bool BlockContainsH(const SBlockBoundsH *bounds, const CVec4 *pos)
@@ -332,10 +332,10 @@ bool CAILaneView::Right1(unsigned short i, CVec4 *out)
 // esc362: the matched body of src/ai/aiplanner.cpp (the sum + g_fp() form had i=EAX v=EDX out on the stack).
 bool AILaneRight3(unsigned short i, CAILaneView *v, CVec4 *out)
 {
-    unsigned a = v->m_links->m_links[i].m_a, b = v->m_links->m_links[i].m_b;
+    unsigned a = v->m_track->m_points[i].m_a, b = v->m_track->m_points[i].m_b;
     if (a == b) {
-        __m128 d = _mm_sub_ps(((const CVec4 *)g_trackDataTables[4])[v->m_links->m_links[i + 1].m_b].v,
-                              ((const CVec4 *)g_trackDataTables[4])[v->m_links->m_links[i + 1].m_a].v);
+        __m128 d = _mm_sub_ps(((const CVec4 *)g_trackDataTables[4])[v->m_track->m_points[i + 1].m_b].v,
+                              ((const CVec4 *)g_trackDataTables[4])[v->m_track->m_points[i + 1].m_a].v);
         __m128 a1 = _mm_shuffle_ps(d, d, 0xC9);
         __m128 b1 = _mm_shuffle_ps(g_vecUp.v, g_vecUp.v, 0xD2);
         __m128 a2 = _mm_shuffle_ps(a1, a1, 0xC9);

@@ -8,8 +8,8 @@
 #include "world/worldstream.h"
 #include "vehicle/carfields.h"
 
-// What the world-mesh callback sees of a triangle: its surface type, one byte at +4 of the record at +0x60.
 struct CMeshSurface { char pad00[4]; unsigned char type; };
+// What the world-mesh callback sees of a triangle: its surface type, one byte at +4 of the record at +0x60.
 struct CMeshItem { char pad00[0x60]; CMeshSurface *surface; };
 
 // A surface id word: surface type in the low byte, flags in the high byte. The setter must stay a masked

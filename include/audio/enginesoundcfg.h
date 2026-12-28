@@ -9,8 +9,10 @@
 #ifndef AUDIO_ENGINESOUNDCFG_H
 #define AUDIO_ENGINESOUNDCFG_H
 
+// How far an input of the engine sound may fall (min, negative) and rise (max) in one frame.
 struct CParamRange { float min, max; };
 
+// A point of a curve: at the input x the output is y.
 struct CCurvePoint { float x, y; };
 
 struct CSoundCurve                      // a curve through points, 8 bytes
@@ -40,7 +42,8 @@ enum ELayerKind
 
 enum { CURVE_OUTPUTS = 20 };
 
-// The configuration.
+// How the engine of one car model sounds: which recordings are mixed, and how loud and how high each is at which engine speed.
+// It is part of the car's model file; its pointers are offsets until Relocate has run.
 struct CEngineSoundCfg
 {
     CParamRange   limits[6];            // +0x00

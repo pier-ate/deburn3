@@ -4,7 +4,7 @@
 #ifndef WORLD_TEXANIM_H
 #define WORLD_TEXANIM_H
 
-#include "debug/entitymgr.h"
+#include "world/entitymgr.h"
 
 // A frame's texture; only its name is used here.
 struct CAnimTexture
@@ -46,12 +46,14 @@ struct CTexAnimSet
     short    *active;                   // +0x10 indices into anims
 };
 
+// The loader of the track's fixed part (CTrackBloom, world/trackbloom.h): its data begins with this set.
 struct CTexAnimOwner                    // world object +0x12ADB0
 {
     int          m_00;
     CTexAnimSet *set;                   // +0x04
 };
 
+// Only the home of Update; it has no data.
 class CTexAnimator
 {
 public:
@@ -59,6 +61,6 @@ public:
     void Update(CTexAnimOwner *owner);  // 0x0019B1E0
 };
 
-// g_frameTime / g_worldTime: include/debug/entitymgr.h (the 0x60EA00 object).
+// g_frameTime / g_worldTime: include/world/entitymgr.h (the 0x60EA00 object).
 
 #endif

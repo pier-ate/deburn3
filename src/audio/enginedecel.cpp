@@ -29,7 +29,7 @@
 #include "audio/vehicleaudiomgr.h"
 #include "audio/vehiclesoundpool.h"
 #include "audio/sound3d.h"
-#include "debug/entitymgr.h"
+#include "world/entitymgr.h"
 #include "audio/sfxplayer.h"
 #include "audio/trackaudio.h"
 #include "cg1/audioengine.h"

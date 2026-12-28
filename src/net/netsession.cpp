@@ -118,17 +118,6 @@ static struct SNetSessionInit
 } s_netSessionInit;
 #endif
 
-// The lobby's virtual slot 19 (a view of the vtable's layout only: never constructed, so no vtable is emitted).
-typedef bool (*LobbyPlayerCb)(const char *, int, bool, int, int, unsigned, const char *, bool, CNetSession *);
-struct SLobbySlot19View
-{
-    virtual void s00(); virtual void s01(); virtual void s02(); virtual void s03(); virtual void s04();
-    virtual void s05(); virtual void s06(); virtual void s07(); virtual void s08(); virtual void s09();
-    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
-    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18();
-    virtual void Start(int a, int b, int c, int maxPlayers, LobbyPlayerCb cb, CNetSession *session);
-};
-
 class __single_inheritance Unk;
 struct SVehicleFlags { SVehicleFlags *EmptyConstructor(); };
 void __stdcall func_00011000(Unk *base, int stride, int count, void (Unk::*callback)());
@@ -904,7 +893,7 @@ void CNetSession::RebuildPlayerList()
         m_players[i] = 0;
     }
     m_playersFinal = m_numPlayers = 0;
-    ((SLobbySlot19View *)(&m_lobby))->Start(0, -1, 0, 100, LobbyPlayerCallback, this);
+    m_lobby.ForAllPlayers(0, -1, 0, 100, (CLobbyClient::PlayerCallback)LobbyPlayerCallback, this);
 }
 
 // FUNCTION: 0x000fd710

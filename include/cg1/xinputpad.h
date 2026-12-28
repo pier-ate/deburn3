@@ -30,7 +30,7 @@ struct SPadPort
 };
 typedef char CheckSize_SPadPort[sizeof(SPadPort) == 0x20 ? 1 : -1];
 
-// A controller.
+// One of the four controllers. The object stays when the controller is pulled out; Attach and Detach give and take its port.
 class CXInputPad
 {
 public:

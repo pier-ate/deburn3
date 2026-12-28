@@ -26,6 +26,7 @@ struct STallyAnim
         unsigned char ringed : 1;       // bit 0: with the strikeout ring
     };
 };
+// A sprite of the tally's icons, for its animation.
 struct STallySprite
 {
     char          pad00[0x20];
@@ -43,6 +44,7 @@ struct CFeTallySprite : CFeSpriteDef
     void Setup(const CVec2 *anchor, const CVec2 *pivot, const CVec2 *size, int invX, int invY);
 };
 
+// The big texts and icons in the middle of the screen while the bonuses are counted: CB3AftermathComponent::m_tally.
 struct CFeTallyObj                      // 0x6C bytes
 {
     CFeTexDict   *m_dict;               // +0x00 (g_feFade.m_texDict)

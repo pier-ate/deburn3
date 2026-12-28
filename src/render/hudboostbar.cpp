@@ -878,6 +878,7 @@ struct SMvpGlyph
     float          advance;             // 0x18
     unsigned short code;                // 0x1C
 };
+// The font itself: its glyphs are sorted into 128 groups by the low seven bits of the character.
 struct SMvpFont
 {
     int          m_pad00;

@@ -56,13 +56,17 @@ struct SStreamGroupDef                       // 12 bytes, g_streamGroupDefs[trac
     float         volume;                    // +0x04
     unsigned char exclusive;                 // +0x08 (must not be followed by named padding: the start-up function 0x2BC0F0 leaves the three bytes alone)
 };
+// The volumes chosen for one group of recordings.
 struct SStreamGroupOut { float level, volume; };
+// The game's side of the sound (CAudioGame, audio/audiogame.h) as the choice of the volumes sees it: what goes on in the race
+// (m_mask, a bit each) decides how loud each group of recordings is.
 struct SStreamGroupSet
 {
     unsigned int    m_mask;                  // +0x0000
     char            pad04[0x3CB0 - 4];
     SStreamGroupOut m_out[15];               // +0x3CB0
 };
+// The same group on the side of the player of the recordings: the volume it has now, and the chosen one that it goes to.
 struct SStreamGroupSlot                      // 0x14 bytes, 0x0040DE88 (g_soundMgr.m_player + 0x2644)
 {
     float            level, volume;          // +0x00 copied from g_streamGroupLevels[group]

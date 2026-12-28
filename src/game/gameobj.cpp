@@ -42,7 +42,7 @@
 #include "audio/musicstream.h"
 #include "audio/vehicleaudiomgr.h"
 #include "core/loadqueue.h"
-#include "debug/entitymgr.h"
+#include "world/entitymgr.h"
 #include "frontend/menuflow.h"
 #include "race/playerflow.h"
 #include "race/flowstates.h"
@@ -304,6 +304,7 @@ struct SVtBase
     const void *const *vt;
     SVtBase() { vt = 0; }
 };
+// The memory of one controller (CXInputPad), and of the four in g_game.input.
 struct SPadVtSlot : SVtBase
 {
     char pad[0x11C];

@@ -59,6 +59,7 @@ struct SShadowPosVert { SShadowVec3 pos; float u, v; };
 extern SShadowPosVert g_shadowVerts[8];
 extern DWORD       g_debugVertexShader;  // 0x00460764 (the debug lines' vertex shader, created in radialblur.cpp)
 
+// A matrix, copied as 16 plain values.
 struct Mat16 { float f[16]; };
 
 // FUNCTION: 0x00043350

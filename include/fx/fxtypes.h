@@ -63,8 +63,11 @@ struct CFxList
 };
 void FxListAdd(CFxList *l, int v);                  // 0x0017AB50 (l=EAX, v=EDI)
 
+// One thing that happened to a car in its crash: it slid, flew, landed on its roof, hit another car.
 struct CFxRecord { int a, b, c; float d; };         // 0x10 bytes handed out by 0x17ADD0
 
+// The record of a car's crash (SFxObj below, one per racer) as the code that writes and reads its ring sees it: the last 15 things
+// that happened, from which the HUD makes the lines about the crash.
 struct CFxSlot
 {
     char    pad000[0x100];

@@ -63,7 +63,9 @@ struct SBankRaw
 bool __stdcall BankRead(const char *name, int slot, SBankOwner *owner, SBankRaw *bank, int size);
 CSound *__stdcall FindBankSound(void *bank, const CgsID *id, int flags);
 
+// A bank in the list of the loaded ones (CBankSlots::m_used).
 struct SBankNode { SBankNode *next; SBankNode *prev; CSoundBank bank; };
+// The pool the nodes come from (CPool, cg1/spheretree.h), of which only the first free node is read.
 struct SBankFree { char pad[0x10]; SBankNode *head; };
 
 // FUNCTION: 0x001c9c30

@@ -8,7 +8,7 @@
 extern const float g_k3A7950 = 20.0f;
 #include "app/carviewer.h"
 #include "frontend/online/lobbypage.h"
-#include "debug/entitymgr.h"
+#include "world/entitymgr.h"
 #include "common/pin.h"
 
 __declspec(align(16)) char g_statusTableStorage[0x9F8];   // 0x003F9CC0 (tools/partmember.py)

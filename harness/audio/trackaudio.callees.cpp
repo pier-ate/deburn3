@@ -22,7 +22,7 @@ PIN_FUNC(EdxSink);
 // ---- r1_audio: the crash streams, the voice pool, RenderWare audio, the clock and the race state.
 #include "audio/soundmgr.h"
 #include "game/racers.h"
-#include "debug/entitymgr.h"
+#include "world/entitymgr.h"
 
 void *volatile harness_escape_ra[] = {&g_worldTime, &g_raceState};
 
@@ -30,7 +30,7 @@ void *volatile harness_escape_ra[] = {&g_worldTime, &g_raceState};
 void CVoicePool::Release(CStreamVoice *voice)
 {
     CONV_STACK(voice);
-    g_cs1 = m_pad[0];
+    g_cs1 = *(char *)this;
     g_fp();
     g_cs1 = (int)voice;
 }

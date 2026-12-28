@@ -4,6 +4,7 @@
 
 #include "core/vec4.h"
 
+// A rotation or an inertia tensor, where a CMatrix would carry a place that nobody needs.
 struct CMat3
 {
     CVec4 row[3];

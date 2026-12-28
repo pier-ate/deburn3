@@ -9,7 +9,9 @@
 
 #include "core/vec2.h"
 
+// The place of a location on the map, in the front end's units.
 struct CLayoutPoint { short x, y; };
+// A square frame, for example the one of an event's preview picture: its top left corner and its size.
 struct CLayoutBox   { short x, y, w; };
 
 extern const CLayoutPoint g_layoutPoints[];     // 0x0039F860

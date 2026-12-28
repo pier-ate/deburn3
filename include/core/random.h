@@ -8,6 +8,7 @@
 
 struct SFxRandRange;                    // physics/corona.h
 
+// The state of one generator. Many parts of the game (effects, traffic, cameras) have their own, with a seed of their own.
 struct CRandom
 {
     int a, b;

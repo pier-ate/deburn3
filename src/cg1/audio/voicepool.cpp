@@ -41,67 +41,52 @@ const float krStreamRate   = 1.0f;
 // Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
 inline float UnplacedConstants584(float r) { return r * krStreamStart + r * krStreamVolume + r * krStreamPitch + r * krStreamLeft + r * krStreamRight + r * krStreamRate; }
 
-// A pooled voice as the pool's Release sees it: the list node starts 8 bytes before it.
-struct SVoiceNode { SVoiceNode *next; SVoiceNode *prev; };
 struct SVoiceRaw { char pad00[0x134]; int slotId; int memorySize; };      // +0x134 slot in the pool's table
-struct SVoiceFree { char pad[0x10]; SVoiceNode *head; };
-struct SPoolSlot { int id; bool used; char pad05[3]; };
-struct SPoolRaw
-{
-    char        pad00[0x14];
-    SVoiceFree *free;                   // +0x14
-    SVoiceNode *head;                   // +0x18
-    int         count;                  // +0x1C
-    int         sliceSize;                   // +0x20 per-slot size (Acquire)
-    SPoolSlot  *slots;                  // +0x24
-    int         wholeSlotId;                   // +0x28
-    char        pad2c[4];
-    int         soleVoice;                   // +0x30 nonzero: every slot is released together
-};
 
-static __forceinline SVoiceNode *PopFreeNode(SPoolRaw *p)
+// Takes a free voice: the node goes to the front of the list of those in use. The voice stands behind the node.
+static __forceinline SPoolNode *PopFreeNode(CVoicePool *p)
 {
-    SVoiceNode *node = p->free->head;
+    SPoolNode *node = p->m_pool->m_free;
     if (!node)
         return 0;
-    p->free->head = node->next;
-    if (node->next)
-        node->next->prev = 0;
-    SVoiceNode *head = p->head;
+    p->m_pool->m_free = node->m_next;
+    if (node->m_next)
+        node->m_next->m_prev = 0;
+    SPoolNode *head = p->m_active;
     if (!head) {
-        node->next = 0;
+        node->m_next = 0;
     } else {
-        node->next = head;
-        head->prev = node;
+        node->m_next = head;
+        head->m_prev = node;
     }
-    p->head = node;
+    p->m_active = node;
     return node;
 }
 // FUNCTION: 0x001cbf30 ?Acquire@CFeVoicePool@@QAEPAUCStreamVoice@@_N@Z
 CStreamVoice *CFeVoicePool::Acquire(bool all)
 {
-    SPoolRaw *p = (SPoolRaw *)this;
-    SVoiceNode *node = PopFreeNode(p);
+    CVoicePool *p = this;
+    SPoolNode *node = PopFreeNode(p);
     SVoiceRaw *v = (SVoiceRaw *)&node[1];
     int size, id;
     if (all) {
-        for (int k = 0; k < p->count; k++) {
-            for (int j = 0; j < p->count; j++) {
-                if (!p->slots[j].used) {
-                    p->slots[j].used = true;
+        for (int k = 0; k < p->m_count; k++) {
+            for (int j = 0; j < p->m_count; j++) {
+                if (!p->m_slots[j].m_used) {
+                    p->m_slots[j].m_used = true;
                     break;
                 }
             }
         }
-        size = p->sliceSize * p->count;
-        id = p->wholeSlotId;
-        p->soleVoice = (int)v;
+        size = p->m_slotSize * p->m_count;
+        id = p->m_wholeSlotId;
+        p->m_soleVoice = (int)v;
     } else {
-        size = p->sliceSize;
-        for (int j = 0; j < p->count; j++) {
-            if (!p->slots[j].used) {
-                p->slots[j].used = true;
-                id = p->slots[j].id;
+        size = p->m_slotSize;
+        for (int j = 0; j < p->m_count; j++) {
+            if (!p->m_slots[j].m_used) {
+                p->m_slots[j].m_used = true;
+                id = p->m_slots[j].m_offset;
                 goto done;
             }
         }

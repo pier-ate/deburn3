@@ -52,13 +52,6 @@ struct SPeerRec;
 void PackPeer(SPeerMsg *m, const SPeerRec *r);
 extern const char g_cpuNames[][10];             // 0x0039213C ("CPU 1" ...; stride 10)
 
-// The results screen 0x6A480 posts to: slot 2 takes one packed peer message.
-class CPeerScreenView
-{
-public:
-    virtual void Update(); virtual void Release();
-    virtual void Post(const void *msg);                         // slot 2 (+0x08)
-};
 // The 14-word packed peer message (a session slot keeps one at +0x14).
 struct SPeerMsgWords
 {
@@ -164,7 +157,7 @@ void CB3OnlineEndOfRaceState::AddRaceTimesToSecondResultsPage(CB3PostEventPage *
 // Posts the peers of the online session to the results screen once each: every player slot that
 // is ready and not yet sent, and (flag clear) the racers of the race. m_20 + n is the per-player
 // "sent" byte. As in 0x6A130, each racer arm must have its own tail and the second one read the kind again.
-__declspec(noinline) void CB3OnlineEndOfRaceState::AddRaceTimes(void *screen, bool flag)
+__declspec(noinline) void CB3OnlineEndOfRaceState::AddRaceTimes(CScreenItemI14 *screen, bool flag)
 {
     CONV_STACK_THIS();      // ONLY-MATCHING
     CB3StageLogic *mode = g_game.current->mode;
@@ -180,7 +173,7 @@ __declspec(noinline) void CB3OnlineEndOfRaceState::AddRaceTimes(void *screen, bo
             msg[13] = (int)&g_localPlayerKey;
             msg[11] = out1;
             msg[12] = mode->GetTotalScore();
-            ((CPeerScreenView *)screen)->Post(msg);
+            screen->AddRow((int)msg);
             m_sent[local] = 1;
         }
         for (int i = 0; i < g_netSession.m_numPlayers; i++) {
@@ -192,7 +185,7 @@ __declspec(noinline) void CB3OnlineEndOfRaceState::AddRaceTimes(void *screen, bo
                 *(SPeerMsgWords *)msg = *(SPeerMsgWords *)&slot->m_tag;
                 msg[13] = (int)(&slot->id + 1);
                 mode->GetGameModeScore(slot->id, LOCAL_SCORE, &out);
-                ((CPeerScreenView *)screen)->Post(msg);
+                screen->AddRow((int)msg);
                 slot->resultShown = 1;
             }
         }
@@ -212,7 +205,7 @@ __declspec(noinline) void CB3OnlineEndOfRaceState::AddRaceTimes(void *screen, bo
                 msg[13] = (int)&g_localPlayerKey;
                 msg[11] = out;
                 msg[12] = mode->GetTotalScore();
-                ((CPeerScreenView *)screen)->Post(msg);
+                screen->AddRow((int)msg);
                 m_sent[i] = 1;
             } else if (racer->progress.kind == 1 && has && m_sent[i] == 0) {
                 int outB;
@@ -221,7 +214,7 @@ __declspec(noinline) void CB3OnlineEndOfRaceState::AddRaceTimes(void *screen, bo
                 msg[13] = (int)g_cpuNames[i - 1];
                 msg[11] = outB;
                 msg[12] = mode->GetTotalScore();
-                ((CPeerScreenView *)screen)->Post(msg);
+                screen->AddRow((int)msg);
                 m_sent[i] = 1;
             }
         }
@@ -234,7 +227,7 @@ __declspec(noinline) void CB3OnlineEndOfRaceState::AddRaceTimes(void *screen, bo
                 *(SPeerMsgWords *)msg = *(SPeerMsgWords *)&slot->m_tag;
                 msg[13] = (int)(&slot->id + 1);
                 mode->GetGameModeScore(slot->id, blk, &out);
-                ((CPeerScreenView *)screen)->Post(msg);
+                screen->AddRow((int)msg);
                 slot->resultShown = 1;
             }
         }

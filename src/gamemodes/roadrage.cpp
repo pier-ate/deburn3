@@ -38,7 +38,7 @@ const float krStartCountdown = 4.5f;
 #include "game/savegame.h"
 #include "audio/sound3d.h"
 #include "hud/hudplayer_min.h"
-#include "debug/entitymgr.h"
+#include "world/entitymgr.h"
 #include "frontend/menuflow.h"
 #include "render/graphicsmgr.h"
 #include "game/input.h"
@@ -68,14 +68,6 @@ const float krGapAheadWarning  = 160.0f;
 const float krEventTime        = 180.0f;
 
 #define g_startDamagePercent IN_OBJECT(g_eventRequest, 0x38, int *)  // 0x00463B28 (the damage in percent a player's car starts with)
-
-// A racer record seen through its vtable (the 0x27E0-byte records are polymorphic vehicle objects).
-struct CRacerVtView
-{
-    virtual void S0(); virtual void S1(); virtual void S2(); virtual void S3();
-    virtual void S4(); virtual void S5(); virtual void S6(); virtual void S7();
-    virtual void OnSetActive(bool restart);
-};
 
 #define g_trafficSpawnStopped IN_OBJECT(g_world, 0x3b19e, char *)  // 0x00649B9E (byte +3 of g_trafficActive's block; set when a human finishes)
 
@@ -233,7 +225,7 @@ void CB3OfflineRoadRageLogic::Update()
         if (g_raceState.pointToPoint && driver->Racer()->progress.slice >= g_raceState.numSplits - 20 &&
             driver->Racer()->progress.active) {
             driver->Racer()->progress.active = false;
-            ((CRacerVtView *)driver)->OnSetActive(false);
+            ((CB3RaceCar *)driver)->OnSetActive(false);
         }
     }
 }
@@ -292,7 +284,7 @@ void CB3OfflineRoadRageLogic::UpdatePlayingState()
                             ((CRacerSlotObject *) g_slotCars[racer->progress.slot].car)->OnBoostRefilled();
                             if (racer->progress.active != true) {
                                 racer->progress.active = true;
-                                ((CRacerVtView *) racer)->OnSetActive(true);
+                                ((CB3RaceCar *)racer)->OnSetActive(true);
                             }
                             static float s2 = StaticIdentity(13.4112f);
                             ((CVehicle *) *pcar)->SetForwardSpeed(s2);
@@ -410,7 +402,7 @@ void CB3OfflineRoadRageLogic::OnWorldPrepared()
         if (racer->progress.kind == 1) {
             if (racer->progress.active) {
                 racer->progress.active = false;
-                ((CRacerVtView *)racer)->OnSetActive(false);
+                ((CB3RaceCar *)racer)->OnSetActive(false);
             }
             bool wasInactive2 = racer->progress.livesLeft == 0;
             racer->progress.livesLeft = 0;

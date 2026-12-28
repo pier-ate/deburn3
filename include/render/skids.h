@@ -8,7 +8,7 @@
 #ifndef RENDER_SKIDS_H
 #define RENDER_SKIDS_H
 
-#include "debug/entitymgr.h"
+#include "world/entitymgr.h"
 
 #include "core/vec4.h"
 #include "core/matrix.h"
@@ -55,7 +55,7 @@ enum
     SKID_CONTINUED = 0x02,      // the first point was copied from a full skid
 };
 
-// One skid (0x14 bytes).
+// One skid (0x14 bytes): the black strip that one tyre leaves on the road. A strip that is full goes on in a new one.
 struct CSkid
 {
     float            time;          // +0x00: time of the last point (-1 when new)
@@ -96,6 +96,7 @@ struct CSkidStack
 {
     CSkid **items;
     int     count;
+    int     max;
 
     bool   IsEmpty() const { return count == 0; }
     void   Push(CSkid *s) { items[count] = s; count++; }
@@ -104,13 +105,13 @@ struct CSkidStack
 
 struct CSkidTrail;
 
-// All skid marks.
+// All skid marks on the track. The points exist twice: the game writes one half while the other is being drawn.
 struct CSkidMgr
 {
     CSkidPoint  points[2][SKID_MAX_SKIDS][SKID_MAX_POINTS];   // +0x00000
     CSkid       skids[SKID_MAX_SKIDS];                        // +0x20000
     CSkidStack  free;                                         // +0x20A00
-    char        _pad20A08[0x20C0C - 0x20A08];
+    CSkid      *freeItems[SKID_MAX_SKIDS];                    // +0x20A0C: the storage of `free`
     CSkidList   lists[SKID_NUM_TYPES];                        // +0x20C0C
     int         buffer;                                       // +0x21634: which half of points is live
     int         m_prepareStage;                                      // +0x21638
@@ -137,6 +138,6 @@ void BeginSkids();                                                  // 0x3B6B0
 void EndSkids();                                                    // 0x3B920
 void DrawSkids(const CSkidType *type, CSkid **skids, int count, int typeIndex);    // 0x3BA10 (type in EDI)
 
-// The world clock, g_frameTime / g_worldTime: include/debug/entitymgr.h (members of the world object at 0x0060EA00).
+// The world clock, g_frameTime / g_worldTime: include/world/entitymgr.h (members of the world object at 0x0060EA00).
 
 #endif

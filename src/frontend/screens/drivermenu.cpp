@@ -164,40 +164,6 @@ void CB3MyBurnoutPage::Update()
 
 // ---- 0x7C210: the screen's stats list (five rows of three cells) ----
 struct CTexture;
-struct SStatsItem { float x, y; bool flag; };                        // 0xC
-struct SStatsCall { void *draw; void *text; void *cell; };           // 0xC: draw, text and cell callbacks
-struct SStatsIcon                                                    // 0x40: the car icon cell of a row
-{
-    CIconCell cell;                     // +0x00
-    CTexture *tex;                      // +0x30
-    char      pad[0xC];
-};
-struct SStatsList                                                    // 0x134, the list state PrepareRowBackgrounds reads
-{
-    float       posX, posY;             // +0x00
-    int         rows, cols;             // +0x08
-    SStatsItem *items;                  // +0x10
-    SStatsItem *colItems;               // +0x14
-    SStatsCall *callArr;                // +0x18
-    int         workText;                   // +0x1C
-    SStatsItem  itemArr[5];             // +0x20
-    SStatsItem  colArr[3];              // +0x5C
-    SStatsCall  calls[15];              // +0x80 (row * 3 + column, as SStatsView::cells)
-};
-typedef char CheckSize_SStatsList[sizeof(SStatsList) == 0x134 ? 1 : -1];
-struct SStatsView                                                    // the screen as 0x7C210 sees it
-{
-    int          vptr, m_selection;
-    const UTF16 *label[5];              // +0x08
-    UTF16        text[5][16];           // +0x1C
-    char         pad[4];
-    CListCell    cells[15];             // +0xC0 (row * 3 + column)
-    int          workText;                 // +0x570
-    char         pad574[0x580 - 0x574];
-    SStatsIcon   icons[5];              // +0x580
-    SStatsList   list;                  // +0x6C0
-};
-typedef char CheckOffset_SStatsList[offsetof(SStatsView, list) == 0x6C0 ? 1 : -1];
 
 extern CVec4F g_driverStatsHiddenColour;              // 0x004A2C70 shadow colour
 // The picture row the widget at 0x556E00 (CB3ImageRowComponent::Setup) gets from 0x7CB90.
@@ -225,40 +191,40 @@ static __forceinline void FormatPairAt(int *args, UTF16 *out, int a, int b)
     FormatTextArgs(&a, out, g_textBank->strings[0x3B5], &b);
 }
 
-static __forceinline void InitStatsList(SStatsView *v)
+static __forceinline void InitStatsList(CB3MyBurnoutPage *page)
 {
-    // every field must be reached through v->list, no pointer to it
-    v->list.items = v->list.itemArr;
-    v->list.colItems = v->list.colArr;
-    v->list.rows = 5;
-    v->list.cols = 3;
-    v->list.callArr = v->list.calls;
-    v->list.workText = v->workText;
-    *(CVec2 *)&v->list.posX = CVec2(-1.0f, -1.0f);
-    v->list.colArr[0].x = 40.0f;
-    v->list.colArr[0].y = 176.0f;
-    v->list.colArr[0].flag = false;
-    v->list.colArr[1].x = 0.0f;
-    v->list.colArr[1].y = 48.0f;
-    v->list.colArr[1].flag = false;
-    v->list.colArr[2].x = 0.0f;
-    v->list.colArr[2].y = 48.0f;
-    v->list.colArr[2].flag = false;
-    v->list.itemArr[0].x = 0.0f;
-    v->list.itemArr[0].y = 32.0f;
-    v->list.itemArr[0].flag = false;
+    // every field must be reached through the page, no pointer to the grid
+    page->m_statGrid.rowMetrics = page->m_statGridRows;
+    page->m_statGrid.colMetrics = page->m_statGridCols;
+    page->m_statGrid.rows = 5;
+    page->m_statGrid.cols = 3;
+    page->m_statGrid.cells = page->m_statGridCells;
+    page->m_statGrid.textBuffer = page->m_statWorkText;
+    page->m_statGrid.maxSize = CVec2(-1.0f, -1.0f);
+    page->m_statGridCols[0].gap = 40.0f;
+    page->m_statGridCols[0].size = 176.0f;
+    page->m_statGridCols[0].flexible = false;
+    page->m_statGridCols[1].gap = 0.0f;
+    page->m_statGridCols[1].size = 48.0f;
+    page->m_statGridCols[1].flexible = false;
+    page->m_statGridCols[2].gap = 0.0f;
+    page->m_statGridCols[2].size = 48.0f;
+    page->m_statGridCols[2].flexible = false;
+    page->m_statGridRows[0].gap = 0.0f;
+    page->m_statGridRows[0].size = 32.0f;
+    page->m_statGridRows[0].flexible = false;
     for (int i = 1; i < 5; i++) {
-        v->list.itemArr[i].x = 12.0f;
-        v->list.itemArr[i].y = 32.0f;
-        v->list.itemArr[i].flag = false;
+        page->m_statGridRows[i].gap = 12.0f;
+        page->m_statGridRows[i].size = 32.0f;
+        page->m_statGridRows[i].flexible = false;
     }
 }
 
-static __forceinline void ShowStatsList(SStatsView *v)
+static __forceinline void ShowStatsList(CB3MyBurnoutPage *page)
 {
     CVec2 pivot(0.0f, 0.0f);
     CVec2 anchor(288.0f, 112.0f);
-    g_widgetMgr.m_table.PrepareRowBackgrounds(&anchor, &g_driverStatsSize, 0, &pivot, true, &v->list, (char *)v + 0x7F4);
+    g_widgetMgr.m_table.PrepareRowBackgrounds(&anchor, &g_driverStatsSize, 0, &pivot, true, &page->m_statGrid, page->m_statBars);
 }
 
 // 0x7C210 must call IntToWStr through this helper: called directly, IntToWStr takes its parameters elsewhere.
@@ -285,102 +251,101 @@ static __forceinline void FormatStat(UTF16 *dst, int value, UTF16 separator)
 // Cells and calls must be indexed as row * 3 + col at every use, and one `row` must serve all loops.
 void CB3MyBurnoutPage::ShowStats(int sel)
 {
-#define v ((SStatsView *)this)          // must not be a local variable
     SProfileRecord *rec = g_profile;
     int pair[2];
     int row;
 #define FormatPair(out, a, b) FormatPairAt(pair, (out), (a), (b))
     switch (sel) {
     case 1: {
-        v->label[0] = g_textBank->strings[0x1B2];
+        m_statNames[0] = g_textBank->strings[0x1B2];
         int done = 0;
         for (int i = 0; i < 4; i++)
             if (AllGoalsDoneFor(i))
                 done++;
-        FormatPair(v->text[0], done, 4);
-        v->label[1] = g_textBank->strings[0x1B3];
-        FormatPair(v->text[1], g_calculatedData.m_numCarsUnlocked, 0x43);
-        v->label[2] = g_textBank->strings[0x6D9];
-        FormatPair(v->text[2], g_calculatedData.m_numSignatures, 0x14);
-        v->label[3] = g_textBank->strings[0xBD8];
-        FormatPair(v->text[3], g_calculatedData.m_numSpecialGold, 10);
-        v->label[4] = g_textBank->strings[0xBD9];
-        FormatPair(v->text[4], g_calculatedData.m_numHeadlines, 10);
-        InitStatsList(v);
-        for (row = 0; row < v->list.rows; row++) {
-            for (int col = 0; col < v->list.cols; col++) {
+        FormatPair(m_statTexts[0], done, 4);
+        m_statNames[1] = g_textBank->strings[0x1B3];
+        FormatPair(m_statTexts[1], g_calculatedData.m_numCarsUnlocked, 0x43);
+        m_statNames[2] = g_textBank->strings[0x6D9];
+        FormatPair(m_statTexts[2], g_calculatedData.m_numSignatures, 0x14);
+        m_statNames[3] = g_textBank->strings[0xBD8];
+        FormatPair(m_statTexts[3], g_calculatedData.m_numSpecialGold, 10);
+        m_statNames[4] = g_textBank->strings[0xBD9];
+        FormatPair(m_statTexts[4], g_calculatedData.m_numHeadlines, 10);
+        InitStatsList(this);
+        for (row = 0; row < m_statGrid.rows; row++) {
+            for (int col = 0; col < m_statGrid.cols; col++) {
                 if (col == 0) {
-                    const UTF16 *name = v->label[row];
-                    v->cells[row * 3 + col].pivot = CVec2(0.0f, 0.5f);
-                    v->cells[row * 3 + col].colour = g_feFade.colour;
-                    v->cells[row * 3 + col].text = name;
-                    v->cells[row * 3 + col].height = 20.0f;
-                    v->cells[row * 3 + col].font = g_graphicsManager.m_font;
-                    v->cells[row * 3 + col].style = 0;
-                    v->list.calls[row * 3 + col].draw = (void *)DrawFeCellFitB;
-                    v->list.calls[row * 3 + col].text = (void *)FeDrawCellText;
-                    v->list.calls[row * 3 + col].cell = &v->cells[row * 3 + col];
+                    const UTF16 *name = m_statNames[row];
+                    m_statCells[row * 3 + col].pivot = CVec2(0.0f, 0.5f);
+                    m_statCells[row * 3 + col].colour = g_feFade.colour;
+                    m_statCells[row * 3 + col].text = name;
+                    m_statCells[row * 3 + col].height = 20.0f;
+                    m_statCells[row * 3 + col].font = g_graphicsManager.m_font;
+                    m_statCells[row * 3 + col].style = 0;
+                    m_statGridCells[row * 3 + col].draw = (void *)DrawFeCellFitB;
+                    m_statGridCells[row * 3 + col].measure = (void *)FeDrawCellText;
+                    m_statGridCells[row * 3 + col].data = &m_statCells[row * 3 + col];
                 } else if (col == 1) {
-                    v->icons[row].cell.colour = g_feFade.m_white;
-                    v->icons[row].cell.size = g_driverStatsIconSize;
-                    v->icons[row].cell.pivot = g_driverPicturePivot;
-                    v->icons[row].cell.uv0 = g_driverStatsIconUV0[row];
-                    v->icons[row].cell.uv1 = g_driverStatsIconUV1[row];
-                    v->icons[row].tex = g_driverIconsTexture;
-                    v->list.calls[row * 3 + col].draw = (void *)DrawFeIcon;
-                    v->list.calls[row * 3 + col].text = (void *)FeDrawIconTextAt;
-                    v->list.calls[row * 3 + col].cell = &v->icons[row].cell;
+                    m_statIcons[row].colour = g_feFade.m_white;
+                    m_statIcons[row].size = g_driverStatsIconSize;
+                    m_statIcons[row].pivot = g_driverPicturePivot;
+                    m_statIcons[row].uv0 = g_driverStatsIconUV0[row];
+                    m_statIcons[row].uv1 = g_driverStatsIconUV1[row];
+                    m_statIcons[row].texture = g_driverIconsTexture;
+                    m_statGridCells[row * 3 + col].draw = (void *)DrawFeIcon;
+                    m_statGridCells[row * 3 + col].measure = (void *)FeDrawIconTextAt;
+                    m_statGridCells[row * 3 + col].data = &m_statIcons[row];
                 } else {
-                    v->cells[row * 3 + col].pivot = CVec2(1.0f, 0.5f);
-                    v->cells[row * 3 + col].colour = g_feFade.colour;
-                    v->cells[row * 3 + col].text = v->text[row];
-                    v->cells[row * 3 + col].height = 20.0f;
-                    v->cells[row * 3 + col].font = g_graphicsManager.m_font;
-                    v->cells[row * 3 + col].style = 0;
-                    v->list.calls[row * 3 + col].draw = (void *)DrawFeCellFitB;
-                    v->list.calls[row * 3 + col].text = (void *)FeDrawCellText;
-                    v->list.calls[row * 3 + col].cell = &v->cells[row * 3 + col];
+                    m_statCells[row * 3 + col].pivot = CVec2(1.0f, 0.5f);
+                    m_statCells[row * 3 + col].colour = g_feFade.colour;
+                    m_statCells[row * 3 + col].text = m_statTexts[row];
+                    m_statCells[row * 3 + col].height = 20.0f;
+                    m_statCells[row * 3 + col].font = g_graphicsManager.m_font;
+                    m_statCells[row * 3 + col].style = 0;
+                    m_statGridCells[row * 3 + col].draw = (void *)DrawFeCellFitB;
+                    m_statGridCells[row * 3 + col].measure = (void *)FeDrawCellText;
+                    m_statGridCells[row * 3 + col].data = &m_statCells[row * 3 + col];
                 }
             }
         }
         break;
     }
     case 0: {
-        v->label[0] = g_textBank->strings[0xBD7];
-        FormatStat(v->text[0], g_calculatedData.m_percentComplete, 0);
-        v->label[1] = g_textBank->strings[0x4BE];
-        FormatPair(v->text[1], g_calculatedData.m_numCompleted, 0xAD);
-        v->label[2] = g_textBank->strings[0x4B0];
-        FormatStat(v->text[2], rec->burnoutPoints, g_thousandSep);
-        v->label[3] = g_textBank->strings[0x249];
-        FormatStat(v->text[3], g_calculatedData.m_offlineTakedowns + (int)rec->onlineTakedowns, g_thousandSep);
-        v->label[4] = g_textBank->strings[0x4B1];
-        FormatMoney(v->text[4], rec->crashDamage);
-        InitStatsList(v);
-        for (row = 0; row < v->list.rows; row++) {
-            for (int col = 0; col < v->list.cols; col++) {
+        m_statNames[0] = g_textBank->strings[0xBD7];
+        FormatStat(m_statTexts[0], g_calculatedData.m_percentComplete, 0);
+        m_statNames[1] = g_textBank->strings[0x4BE];
+        FormatPair(m_statTexts[1], g_calculatedData.m_numCompleted, 0xAD);
+        m_statNames[2] = g_textBank->strings[0x4B0];
+        FormatStat(m_statTexts[2], rec->burnoutPoints, g_thousandSep);
+        m_statNames[3] = g_textBank->strings[0x249];
+        FormatStat(m_statTexts[3], g_calculatedData.m_offlineTakedowns + (int)rec->onlineTakedowns, g_thousandSep);
+        m_statNames[4] = g_textBank->strings[0x4B1];
+        FormatMoney(m_statTexts[4], rec->crashDamage);
+        InitStatsList(this);
+        for (row = 0; row < m_statGrid.rows; row++) {
+            for (int col = 0; col < m_statGrid.cols; col++) {
                 const UTF16 *text;
                 if (col == 0) {
-                    text = v->label[row];
-                    v->cells[row * 3 + col].pivot = CVec2(0.0f, 0.5f);
+                    text = m_statNames[row];
+                    m_statCells[row * 3 + col].pivot = CVec2(0.0f, 0.5f);
                 } else {
-                    text = v->text[row];
-                    v->cells[row * 3 + col].pivot = CVec2(1.0f, 0.5f);
+                    text = m_statTexts[row];
+                    m_statCells[row * 3 + col].pivot = CVec2(1.0f, 0.5f);
                 }
-                v->cells[row * 3 + col].colour = g_feFade.colour;
-                v->cells[row * 3 + col].text = text;
-                v->cells[row * 3 + col].height = 20.0f;
-                v->cells[row * 3 + col].font = g_graphicsManager.m_font;
-                v->cells[row * 3 + col].style = 0;
+                m_statCells[row * 3 + col].colour = g_feFade.colour;
+                m_statCells[row * 3 + col].text = text;
+                m_statCells[row * 3 + col].height = 20.0f;
+                m_statCells[row * 3 + col].font = g_graphicsManager.m_font;
+                m_statCells[row * 3 + col].style = 0;
                 if (col == 1)
-                    v->cells[row * 3 + col].colour = g_driverStatsHiddenColour;
+                    m_statCells[row * 3 + col].colour = g_driverStatsHiddenColour;
             }
         }
-        for (row = 0; row < v->list.rows; row++) {
-            for (int col = 0; col < v->list.cols; col++) {
-                v->list.calls[row * 3 + col].draw = (void *)DrawFeCellFitB;
-                v->list.calls[row * 3 + col].text = (void *)FeDrawCellText;
-                v->list.calls[row * 3 + col].cell = &v->cells[row * 3 + col];
+        for (row = 0; row < m_statGrid.rows; row++) {
+            for (int col = 0; col < m_statGrid.cols; col++) {
+                m_statGridCells[row * 3 + col].draw = (void *)DrawFeCellFitB;
+                m_statGridCells[row * 3 + col].measure = (void *)FeDrawCellText;
+                m_statGridCells[row * 3 + col].data = &m_statCells[row * 3 + col];
             }
         }
         break;
@@ -388,9 +353,8 @@ void CB3MyBurnoutPage::ShowStats(int sel)
     default:
         return;
     }
-    ShowStatsList(v);
+    ShowStatsList(this);
 #undef FormatPair
-#undef v
 }
 
 // FUNCTION: 0x0007cb90

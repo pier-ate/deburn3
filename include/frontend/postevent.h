@@ -21,7 +21,7 @@ struct CFeFrontEnd
     unsigned short *m_next;                     // +0x19F8
 };
 
-// One row of the table (stride 0x24).
+// The sprites of one row of the table: its bar, and up to five texts or icons (stride 0x24).
 struct CFeRowItem
 {
     CFeSpriteDef *m_bar;
@@ -33,7 +33,8 @@ struct CFeRowItem
     void HighlightItem(float value, int flag);     // 0xE8A70 (this=EBX, ret 8)
 };
 
-// The results table.
+// The results table: up to eight rows that slide in one after the other. What each row shows (standings, points, takedowns,
+// medals, what was unlocked) is given by its type.
 class CB3PostEventComponent : public CFeWidget
 {
 public:

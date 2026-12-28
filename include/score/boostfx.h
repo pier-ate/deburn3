@@ -10,6 +10,7 @@
 #include "game/racers.h"
 #include "race/playerflow.h"
 
+// The parameters of the speed blur for one view, worked out anew each frame.
 struct __declspec(align(16)) CBoostFx
 {
     float  m_centreX, m_centreY;                  // +0x00 screen centre (0.5, 0.5), the first shifted by steering
@@ -27,22 +28,16 @@ struct __declspec(align(16)) CBoostFx
 };
 typedef char CheckSize_CBoostFx[sizeof(CBoostFx) == 0xA0 ? 1 : -1];
 
-// The view the blur is drawn for (0x4D6200 / the racer's camera block): only the two scales are read.
-struct CBoostView
-{
-    char  pad00[0x70];
-    float m_viewScale;                         // +0x70
-    float m_aspect;                         // +0x74
-};
+class CViewCamera;                      // cg1/viewcamera.h: the view the blur is drawn for, of which only two scales are read
 
 #define g_boostFxA IN_OBJECT(g_world, 0x12adc0, float *)  // 0x007397C0
 #define g_boostFxB IN_OBJECT(g_world, 0x12adc4, float *)  // 0x007397C4
 
 // 0x179C90: fills `fx` for racer `racer` (flow=ECX, racer=EDI, view=EBX, fx=ESI, bar on the stack). The order of the
 // parameters must stay.
-void __stdcall ComputeBoostFx(const CBoostBar *bar, const CBoostView *view, CRacer *racer, CBoostFx *fx,
+void __stdcall ComputeBoostFx(const CBoostBar *bar, const CViewCamera *view, CRacer *racer, CBoostFx *fx,
                               CB3PlayerCameraManager *flow);
 // 0x179FD0: racer=EAX (or 0), view=EBX, fx on the stack (caller-pop).
-void SetupBoostFx(const CBoostView *view, CRacer *racer, CBoostFx *fx);
+void SetupBoostFx(const CViewCamera *view, CRacer *racer, CBoostFx *fx);
 
 #endif

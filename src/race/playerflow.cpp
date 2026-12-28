@@ -208,11 +208,13 @@ extern char *g_cameraBufferBytes;      // 0x0047A134 (record table: per key +0x9
 #pragma comment(linker, "/alternatename:?g_cameraBufferBytes@@3PADA=?g_cameraBuffer@@3HA")
 
 // Slot views for the virtual calls below. The functions must have no bodies, or the calls stop being virtual.
-struct CMvpFlowContext                  // +0x250: slots 0, 2
+struct CMvpFlowContext                  // +0x250: slots 0, 2, 4
 {
     virtual void Start();
     virtual void v1();
     virtual void Begin();
+    virtual void v3();
+    virtual void Tick(float dt);        // +0x10
     char         m_pad04[0x10 - 4];
     float        m_fov;                 // +0x10 (flow +0x260) 90 at the start and while m_fixedFov is set (Tick)
     char         m_pad14[0x40 - 0x14];
@@ -303,7 +305,7 @@ struct CFlowTimerState : CFlowState
     }
 };
 
-// The state at +0x500.
+// The state at +0x500: the shaking of the camera (CB3BehaviourEffect, camera/flowblend.h), which needs its manager.
 struct CFlowOwnedState : CFlowState
 {
     CB3PlayerCameraManager *m_owner;               // +0x08
@@ -498,12 +500,6 @@ bool PreparePlayerCamera(void *flowp)
 // Not read by anything, but these two must have their addresses taken for CB3PlayerCameraManager::Tick (0x167940).
 __declspec(selectany) void *volatile g_linkEscapeFlowTick[] = { &g_cameraPausedByKey, &g_lastStepFrames };
 
-// Views of the virtual calls Tick makes (the shared headers don't declare these slots yet).
-struct CFlowStateTickView { virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3();
-                            virtual void Tick(void *context, float dt); };          // slot 4 (+0x10)
-struct CFlowContextView   { virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3();
-                            virtual void Tick(float dt); };                         // slot 4 (+0x10)
-struct CFlowMessageView   { virtual void OnMessage(int msg, int context, int a, int b); };   // slot 0
 // The record table g_cameraBufferBytes points at (the race camera data block): the keys at +0x990.
 struct CFlowKeyTable { char pad[0x990]; CCamKey m_keys[1]; };
 
@@ -518,16 +514,16 @@ void CB3PlayerCameraManager::Tick(float dt)
     for (int i = 0; i < kPlayerFlowNumStates; i++) {
         if (m_flags & ((unsigned __int64)1 << i)) {
             if (i == 0xE || i == 0)
-                ((CFlowStateTickView *)m_states[i])->Tick(m_context, g_timeStep);
+                m_states[i]->Update(m_context, g_timeStep);
             else
-                ((CFlowStateTickView *)m_states[i])->Tick(m_context, dt);
+                m_states[i]->Update(m_context, dt);
         }
     }
     if (m_current)
-        ((CFlowMessageView *)m_current)->OnMessage(4, CStateMachine::m_context, 0, 0);
+        m_current->OnMessage(STATEMSG_UPDATE, CStateMachine::m_context, 0, 0);
     if (m_fixedFov)
         m_pose.m_fov = 90.0f;
-    ((CFlowContextView *)m_context)->Tick(dt);
+    ((CMvpFlowContext *)m_context)->Tick(dt);
     if (m_index == 0) {
         unsigned flags = ((CFlowKeyTable *)g_cameraBufferBytes)->m_keys[m_keyCursor].flags;
         if ((flags & 0x80000000) == 0x80000000

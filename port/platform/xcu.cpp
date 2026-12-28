@@ -16,7 +16,7 @@
 #include <new>
 
 #include "audio/vehicleaudiomgr.h"
-#include "debug/entitymgr.h"
+#include "world/entitymgr.h"
 #include "fx/fxtypes.h"
 #include "frontend/menuflow.h"
 #include "frontend/screenmgr.h"

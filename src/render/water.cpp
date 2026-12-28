@@ -39,10 +39,10 @@ struct CFeViewRecord;
 void FeViewPassA(CFeViewRecord *rec);                            // 0x41480
 void FeViewPassB(CFeViewRecord *rec);                            // 0x41EC0
 
-// The camera block copied between the live and saved copies (0x174 bytes): four 4x4 matrices,
-// a 24-byte record, five vectors and a trailing dword. It is copied member by member.
 struct SViewMat { float f[16]; };
-struct SViewRec { int d[6]; };
+struct SViewRec { int d[6]; };          // the viewport (D3DVIEWPORT8)
+// The camera block copied between the live and saved copies (0x174 bytes, the SViewConstBlock below): four 4x4 matrices,
+// a 24-byte record, five vectors and a trailing dword. It is copied member by member.
 struct SViewBlock
 {
     SViewMat m0, m1, m2, m3;
@@ -67,7 +67,7 @@ struct SViewConstBlock
     int            farPlane;            // +0x170 the distance of the far plane (a float, copied as an integer)
 };
 
-// The RwFrame of the view's camera: its world matrix. (The RwCamera itself is also the CLightRig that GetShaderLighting runs on.)
+// The RwFrame of the view's camera: its world matrix. (GetShaderLighting reads the RwCamera's frustum planes, as a CLightRig.)
 struct SCameraFrame
 {
     char  pad0[0x50];
@@ -401,7 +401,7 @@ void DrawSkyDome(int mode);                                         // 0x32580
 static __forceinline void CubeDrawEffectStrip(int mode) { DrawSkyDome(mode); }
 
 class CWorldStream;
-void __stdcall RenderStreamCube(CWorldStream *stream);                  // 0x1ADA40 (debug/entitymgr.cpp)
+void __stdcall RenderStreamCube(CWorldStream *stream);                  // 0x1ADA40 (world/entitymgr.cpp)
 void __stdcall SetScreenSpaceOffsetCall(float x, float y);              // 0x34E4E0 (D3DDevice_SetScreenSpaceOffset, called out of line here)
 
 // Draws the world stream of one view. Must stay a wrapper, for the same reason: a direct call changes RenderStreamCube, 0x1ADD60
@@ -499,7 +499,7 @@ inline SViewBlock &SViewBlock::operator=(const SViewBlock &s)
     return *this;
 }
 struct CMeshRenderer;
-#define g_meshRenderer IN_OBJECT(g_world, 0x12adb0, CMeshRenderer *)  // 0x007397B0 (debug/entitymgr.cpp)
+#define g_meshRenderer IN_OBJECT(g_world, 0x12adb0, CMeshRenderer *)  // 0x007397B0 (world/entitymgr.cpp)
 void __stdcall DrawTrackMeshLists(CMeshRenderer *renderer, int mode);   // 0x1AD350
 void __stdcall BuildTexProjMatrix(const CMatrix *cam, CGraphicsManager *gm, CMatrix *out);
 void __stdcall SetCubeFaceView(SCubeProbe *probe, const CVec4 *pos, int face);

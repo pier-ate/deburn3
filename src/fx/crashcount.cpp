@@ -47,7 +47,7 @@ extern __declspec(selectany) const float g_k3A340C = 10000.0f;
 #include "cg1/intersection.h"
 #include "core/maths.h"
 #include "render/water.h"
-#include "debug/entitymgr.h"
+#include "world/entitymgr.h"
 #include "game/eventrequest.h"
 #include <string.h>
 #include "vehicle/netsnapshot.h"

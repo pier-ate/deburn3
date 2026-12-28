@@ -107,18 +107,20 @@ static __forceinline void FlowTreeQuery(void *tree, const CVec4 *query, SphereQu
     ((CSphereQueryTree *)tree)->Query(query, fn, ctx);
 }
 
+// The sphere round a car in the record's tree (SSphereNode).
 struct CFlowMsgSrc
 {
     char  pad00[0x0C];
     float m_radius;                         // +0x0C
 };
+// The result of the test of such a sphere (SSphereHit): how far it reaches into the one asked for.
 struct CFlowMsgArg
 {
     char  pad00[0x20];
     float m_depth;                         // +0x20
 };
 
-// The flow camera's path: 50 segments of 0x30 bytes (start position, length at +0x20).
+// One segment of the path below.
 struct CFlowPathNodeV
 {
     CVec4 m_pos;                        // +0x00
@@ -126,6 +128,7 @@ struct CFlowPathNodeV
     float m_len;                        // +0x20 segment length
     char  pad24[0x0C];
 };
+// The flow camera's path (CCamPathObj, camera/pathcamera.h): 50 segments of 0x30 bytes (start position, length at +0x20).
 struct CFlowPathV
 {
     CFlowPathNodeV m_nodes[50];
@@ -483,11 +486,13 @@ static __forceinline void FlowTimerRestart(CFlowTimer *t, int mode, float f168, 
     o->m_flags |= PLAYERFLOW_FLAG_400;
 }
 
+// What a triangle of the track is made of: road, wall, grass ...
 struct CFlowObj60
 {
     char pad00[4];
     unsigned short m_surface;                // +0x04
 };
+// A triangle of the track that a ray has met.
 struct CFlowCbObj
 {
     char pad00[0x60];
@@ -717,6 +722,7 @@ done:
     m_elapsed = dt + m_elapsed;
 }
 
+// How wide a shot is.
 struct CFlowTangent
 {
     float m_tan;                        // tangent of a half view angle
@@ -992,6 +998,7 @@ bool CB3CrashCameraDirector::IsPlaceOnRoad(CWorldPos *ctx)
     return (7 & ((CRoadSeg *)WalkLanesToFindPosition(idx, (unsigned)m_record->m_entries[m_record->m_cur].m_car->m_racer->progress.roadSegment, &idx, ctx))->m_track->m_nodes[idx].m_flags) != 5 ? true : false;
 }
 
+// A position (CVec4), of which only the height is read.
 struct CWorldPosY
 {
     char  pad00[4];

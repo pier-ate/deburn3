@@ -174,7 +174,7 @@
    "src/cg1/render2d/batch2d.cpp",
    "src/cg1/render2d/uilist.cpp",
    "src/cg1/math/intersection.cpp",
-   "src/debug/entitymgr.cpp",
+   "src/world/entitymgr.cpp",
    "src/assets/main.cpp"
   ],
   "W4F_game_world_net": [

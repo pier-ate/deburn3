@@ -62,9 +62,10 @@ extern int g_partPairTable[];           // 0x003EBF8C (bone -> the bone on the o
 // 0x1293D0 (part=EDX, ECX unused, fx and v on the stack, ret 8): turns bone `part` towards v.
 void __stdcall AimPartAt(int part, CPartFx *fx, const CVec4 *v);
 
-// The hull that is being built (g_partVerts seen another way): +4 is the hull, whose points are at +8.
-// 0x1280C0 IsPointInFront: this=EDI, a=ECX, b=EDX, c and d on the stack, ret 8.
+// The hull itself: its points are at +8.
 struct SPointArray { char pad00[8]; CVec4 *pts; };
+// The hull of a car part that is being built (g_partVerts seen another way): +4 is the hull.
+// 0x1280C0 IsPointInFront: this=EDI, a=ECX, b=EDX, c and d on the stack, ret 8.
 struct CPartHull
 {
     char          pad00[4];

@@ -25,7 +25,7 @@
 #include "game/input.h"
 #include "render/eatrax.h"
 #include "gamemodes/modec.h"
-#include "debug/entitymgr.h"
+#include "world/entitymgr.h"
 #include <math.h>
 #include "cg1/raceclock.h"
 #include "core/textbank.h"

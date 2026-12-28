@@ -315,6 +315,7 @@ bool OnlineListGameCb(const char *name, int id, int idLo, int value, int c, int 
 #if defined(_M_IX86) && defined(_MSC_VER) && _MSC_VER < 1400
     // ONLY-MATCHING; the #else says what it does. i and j are neighbouring stack parameters here.
     struct SPair { int a, b; };
+    // A game of the list, seen only through the two numbers stored here.
     struct SRow { SPair pair; char pad[0x40]; };
     int pl = *(MATCH_VOLATILE int *)&players;
     ((SRow *)screen)[screen->m_count + 0x4E].pair = *(SPair *)&i;

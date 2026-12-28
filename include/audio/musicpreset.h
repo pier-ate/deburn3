@@ -5,6 +5,7 @@
 #ifndef AUDIO_MUSICPRESET_H
 #define AUDIO_MUSICPRESET_H
 
+// One song of a soundtrack: what the EA Trax panel shows of it, and where the player allows it (EA Trax screen).
 struct CMusicEntry                      // a song, 0x18 bytes
 {
     int      songId;
@@ -15,6 +16,7 @@ struct CMusicEntry                      // a song, 0x18 bytes
     unsigned flags;                     // +0x14 low nibble: 1/2/4 = may play in the menus / a race / by default
 };
 
+// A soundtrack to choose: the 44 songs that come with the game, or one that the player copied to the console's hard disk.
 struct CMusicPreset                     // the soundtrack, 0x58 bytes
 {
     int          id;

@@ -15,6 +15,7 @@ struct SRecordRow
     char           pad16[2];
     int            value;               // +0x18 a count or a sum of money; in the tables of times and distances a float
 };
+// The five best of one kind of record, the best first.
 struct SRecordTable                     // 0x8C
 {
     SRecordRow rows[5];
@@ -34,6 +35,7 @@ struct SResultRow
     char           colour2;             // +0x2F
 };
 typedef char CheckSize_SResultRow[sizeof(SResultRow) == 0x30 ? 1 : -1];
+// The five best teams of a crash event.
 struct SResultTable                     // 0xF0
 {
     SResultRow rows[5];
@@ -43,6 +45,7 @@ struct STrackRecords                    // 0x230: four tables per track
 {
     SRecordTable tables[4];             // best lap time, takedowns, longest drift, longest drive in the oncoming lane
 };
+// The records of a crash event.
 struct SEventRecords                    // 0x17C
 {
     SRecordTable crashTotals;                 // the crash totals of single players
@@ -51,6 +54,7 @@ struct SEventRecords                    // 0x17C
 
 enum { kNumRecordTracks = 0x24, kNumRecordEvents = 100 };
 
+// All records of the career: per track variant and per crash event.
 struct SRecords
 {
     STrackRecords tracks[kNumRecordTracks];     // +0x0000

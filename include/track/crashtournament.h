@@ -3,6 +3,7 @@
 #ifndef TRACK_CRASHTOURNAMENT_H
 #define TRACK_CRASHTOURNAMENT_H
 
+// Where a tournament on one console stands: the players hand on the pad after each turn, and a round is over when all have had one.
 struct CCrashTournamentTurn
 {
     char          pad00[0xb0];

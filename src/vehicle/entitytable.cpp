@@ -326,7 +326,7 @@ static __forceinline CLocalSlot *LocalCarAt(int i)
     return i < g_localCountA ? &g_localSlotA + i : 0;
 }
 
-// The prop types, counts, records and matrices read here are fields of g_crashPropTable 0x737674 (debug/entitymgr.h).
+// The prop types, counts, records and matrices read here are fields of g_crashPropTable 0x737674 (world/entitymgr.h).
 // FUNCTION: 0x00110420 ResetEntityTable
 // Resets the whole entity table of the world: clears the net stamps, the car records and the slot pools, binds every racer's
 // car to a slot and gives each prop at the roadside one (type 5): in the
@@ -2225,10 +2225,11 @@ void CSlotContact::RemoveSurfacePart(CVec4 *vecA, CVec4 *vecB)
 #include "core/random.h"
 #include "audio/sound3d.h"
 #include "camera/cartables.h"
-#include "debug/entitymgr.h"
+#include "world/entitymgr.h"
 #define g_trafficCarIds IN_OBJECT(g_world, 0x39170, CgsID (*)[])  // 0x00647B70
 typedef char CheckOff_BlastIds[offsetof(CVehicleBank, m_crashed) == 0xE6B80 && offsetof(CVehicleBank, m_blastIds) == 0xE9CA8 ? 1 : -1];
 #define g_blastBank (*(CVehicleBank *)&g_carMgr)    // the entity bank at 0x0064B310
+// How strong a car's crashbreaker is, and how far it reaches in metres.
 struct SBlastTune { float force; float range; };
 extern SBlastTune g_blastTable[];       // 0x005A8D18 per player car: force, range of its crashbreaker
 extern float g_blastRangeB;             // 0x003EBE84 20 m, with `narrow`

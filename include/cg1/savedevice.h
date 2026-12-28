@@ -34,6 +34,8 @@ enum ESaveState
     SAVESTATE_ERROR     = 13,
 };
 
+// A memory unit in a controller, or the hard disk. One file at a time; reading and writing go on in the background until Poll
+// finds them finished.
 struct CSaveUnit                    // one storage unit, 0x154 bytes
 {
     HANDLE      m_file;             // +0x000

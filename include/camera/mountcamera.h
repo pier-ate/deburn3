@@ -13,6 +13,8 @@ extern float g_camMountFovHigh;         // 0x003F7210 (110.0) Update: fov when t
 extern float g_camMountPull;            // 0x003F7218 (2.3) Update: pull-back scale
 extern float g_camMountSpeedMax;        // 0x003F721C (50.0) Update: speed (mph) below which the shot is placed
 
+// The camera of normal driving. Where it sits comes from the tuning of the car (CReplaySlot, camera/cameratuning.h), of which it
+// holds one as long as it follows that car.
 class CB3BehaviourRaceCarFollow : public CCameraBase
 {
 public:

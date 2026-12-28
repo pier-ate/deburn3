@@ -443,6 +443,7 @@ void CB3TrafficSystem::QueueRemoved(CB3TrafficVehicle *d)
 #define g_trafficFrozenFlag IN_OBJECT(g_world, 0x144380, unsigned char *)  // 0x00752D80
 #define g_trafficVehicleIds IN_OBJECT(g_game, 0x2b268, int (*)[128][2])  // 0x004D2408
 #define g_vehicleCrashValues IN_OBJECT(g_game, 0x2b868, int (*)[128])  // 0x004D2A08
+// The id of a vehicle (CgsID) as its two halves.
 struct SVehicleKey { int lo, hi; };             // fx/fxtypes.h
 
 // FUNCTION: 0x001a2860

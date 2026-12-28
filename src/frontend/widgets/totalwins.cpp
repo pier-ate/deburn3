@@ -117,8 +117,7 @@ void CB3MultiplayerWinsComponent::Release()
 }
 
 #define g_playerNames IN_OBJECT(g_game, 0x28934, UTF16 (*)[][18])  // 0x004CFAD4 (g_game+0x28934), 0x24 bytes per player
-// The two numbers (0x004D4960) must be read as a member of g_game.crashSetup2P through game/teamcrashtally.h, which places
-// them at +0x38 of an object at 0x4D4928.
+// The numbers of wins (0x004D4960) must be read as a member of g_game.crashSetup2P, through game/teamcrashtally.h.
 #include "core/vec2init.h"
 
 // Must stay a wrapper: a direct call from LayoutTexts changes the registers of IntToWStr.
@@ -138,7 +137,7 @@ void CB3MultiplayerWinsComponent::LayoutTexts()
     for (int i = 0; i < 2; i++) {
         float c = krNumberColumns[i];
         float x = c * m_size.x + m_pos.x;
-        IntToWStrFwd(m_numbers[i], TeamCrashTally().m_numbers[i]);
+        IntToWStrFwd(m_numbers[i], g_teamCrashWins[i]);
         CVec2 posA(x, m_pos.y - krNameRaise);
         CFeSpriteDef *name = m_sprites[1 + i];
         name->SetupFontText(m_size.y * krNameHeight, g_graphicsManager.m_font, &posA, &pivotA, &g_feFade.m_selected, g_playerNames[i], g_2dTextDraw[2]);

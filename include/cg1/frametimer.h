@@ -6,6 +6,8 @@
 
 #include <xtl.h>
 
+// Says how many steps of the game to work out before the next picture is drawn, so that the game keeps its speed when drawing
+// is slow. Beyond the most steps that a frame may have, the rest of the time is given up: then the game does slow down.
 class CFrameTimer
 {
 public:

@@ -48,6 +48,8 @@ struct SGlobeVertex
 };
 typedef char CheckSize_SGlobeVertex[sizeof(SGlobeVertex) == 0x20 ? 1 : -1];
 
+// The globe's vertices, once as a ball and once spread out as a flat map, and the backdrop. One object, g_globeMesh, made
+// anew in the scratch buffer for each globe sprite.
 struct CGlobeMesh
 {
     CVec4 up[kGlobeVerts];              // +0x00000 the local up vector at each vertex

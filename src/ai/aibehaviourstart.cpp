@@ -22,7 +22,7 @@
 #include "ai/aibehaviour.h"
 #include "ai/aituning.h"
 
-#include "debug/entitymgr.h"           // g_worldTime
+#include "world/entitymgr.h"           // g_worldTime
 
 
 inline void CAIBehaviour::Reset()

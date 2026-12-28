@@ -167,6 +167,7 @@ static inline RowColumn *Columns(void *s) { return (RowColumn *)Q(s)->kind; }
 bool FlowsPaused();                     // 0x167DC0
 struct CB3EffectsManager;
 extern CB3EffectsManager g_effectsManager;                  // 0x005A9A00 (its head is a timer: value, limit, state)
+// The timer at the start of g_effectsManager.
 struct SModeTimer { float value; float limit; int state; };
 #define g_localCrashPickups IN_OBJECT(g_world, 0x12cf34, unsigned char *)  // 0x0073B934 racer 0's crash pickups (g_raceState.racerPool[0] + 0x1764); racer 1's at +0x27E0
 

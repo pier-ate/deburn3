@@ -74,7 +74,7 @@ void StepTransformBetween(int n, CMatrix *dst, const CMatrix *a, CVec4 *out, con
 }
 
 // 0x1AD4A0 (stream, pos on the stack, ret 8; returns AL).
-// esc370: read-only like the game's (src/debug/entitymgr.cpp: no stores, BlockContains only reads), so
+// esc370: read-only like the game's (src/world/entitymgr.cpp: no stores, BlockContains only reads), so
 // LTCG may keep the caller's loads across the call (0x10EFB0 keeps m_matrix in EDI).
 #include "worldsection_real.h"      // h18v: the real body (the old stand-in tested one block only)
 

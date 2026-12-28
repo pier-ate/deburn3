@@ -4,6 +4,7 @@
 #ifndef AUDIO_DSPIMAGE_H
 #define AUDIO_DSPIMAGE_H
 
+// Which effect program the sound chip gets (echo and filters) and for how many speakers. Needed only while it is loaded.
 struct CDspImageDesc
 {
     int         f00;                    // +0x00 0x42

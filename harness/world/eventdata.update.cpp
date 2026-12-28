@@ -2,7 +2,7 @@
 #include "common/conv.h"
 #include "world/eventdata.h"
 #include "game/racers.h"
-#include "debug/entitymgr.h"
+#include "world/entitymgr.h"
 
 // esc312: re-escaped g_raceState (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
 void *volatile harness_escape_pickups_update[] = {&g_worldTime, &g_raceState };

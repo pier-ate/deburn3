@@ -49,7 +49,7 @@ inline float UnplacedConstants496(float r) { return r * krComboQuarter + r * krC
 #include "ai/aibehaviour.h"
 #include "vehicle/raceresults.h"
 #include <float.h>
-#include "debug/entitymgr.h"
+#include "world/entitymgr.h"
 #include "core/vec4.h"
 #include "fx/fxtypes.h"
 #include "audio/sfxplayer.h"

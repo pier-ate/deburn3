@@ -11,7 +11,7 @@ extern const float g_k3A5600 = 0.8f;        // 0x003A5600 (rdataconst.h)
 // not known).
 PIN_FUNC(DrawSparks);
 
-struct CSparkSet { char pad[0x1890]; struct { CSparkPool pool; char pad[0xE150 - sizeof(CSparkPool)]; } pools[4]; };
+struct CSparkSet { char pad[0x1890]; CSparkPool pools[4]; };
 CSparkSet g_set;
 
 // g10: DrawSparkList 0x44170 is the real body (sparkpool.cpp). The game calls D3DDevice_BeginPush 0x351C20
@@ -29,7 +29,7 @@ extern "C" __declspec(dllexport) void HarnessEntry()
 {
     BeginSparks();
     for (int i = 0; i < 4; i++)
-        DrawSparks(&g_set.pools[i].pool);
+        DrawSparks(&g_set.pools[i]);
     EndSparks();
 }
 

@@ -8,7 +8,7 @@ extern const float g_k3A7F34 = 10.0f;   // 0x003A7F34
 extern const float g_k395D54 = 140.0f;  // 0x00395D54 (rdataconst.h)
 #include "score/scoremessage.h"
 #include "common/pin.h"
-#include "debug/entitymgr.h"
+#include "world/entitymgr.h"
 #include "game/racers.h"
 #include "audio/sound3d.h"
 #include "race/flowrecord.h"

@@ -1,6 +1,6 @@
-// The save flow, between the menus and the save device. g_memCardMaster (0x3F9BA0) has one state per task (reset, load, save, delete,
-// idle; 0x3F9BB8, 0x3F9BD0, 0x3F9BF0, 0x3F9C08, 0x3F9C28). Each drives g_memCardSlave (0x3F9A30, vtable 0x3AAE00), which does
-// the steps, and tells the menu flow how it went.
+// The save flow, between the menus and the save device. g_memCardMaster (0x3F9BA0) has one state per task (idle, check
+// before a save, save, load, check at the start; 0x3F9BB8, 0x3F9BD0, 0x3F9BF0, 0x3F9C08, 0x3F9C28). Each drives g_memCardSlave
+// (0x3F9A30, vtable 0x3AAE00), which does the steps, and tells the menu flow how it went.
 #include "core/consts/barrier.h"
 #include "core/consts/frametime.h"
 #include "core/consts/units.h"
@@ -40,12 +40,14 @@ static const CgsID kSlaveSaving   = 0x93D12267C53B0B63ui64;
 static const CgsID kSlaveLoading = 0x93D122679C8FCA23ui64;
 static const CgsID kSaveFlowIdle  = 0x93CB4D00AA95607Fui64;
 
+// No task. The menus still hear whether there is a save device (0x30) or not (0x31).
 class CB3MCMasterIdleState : public CState
 {
 public:
     virtual void OnMessage(int msg, int context, int a, int b);
 };
 
+// Before a save: looks for the save device and reads the three slots, so that the menus can show what is in them.
 class CB3MCMasterPreSaveCheckState : public CState
 {
 public:
@@ -54,12 +56,14 @@ public:
     int m_retry;                        // +0x1C
 };
 
+// Writes the profile. The menus hear 0x35 when it is done, 0x34 when it failed.
 class CB3MCMasterSavingState : public CState
 {
 public:
     virtual void OnMessage(int msg, int context, int a, int b);
 };
 
+// Reads the three slots to load a profile. After an error it looks for the save device again.
 class CB3MCMasterLoadingState : public CState
 {
 public:
@@ -67,6 +71,8 @@ public:
     int m_retry;                        // +0x18
 };
 
+// When the game starts: is there room for a save, or are there three already? Tells the menus 0x2E (yes) or 0x2F (no) and
+// goes idle.
 class CB3MCMasterBootCheckState : public CState
 {
 public:
@@ -360,7 +366,7 @@ void CB3MCMasterBootCheckState::OnMessage(int msg, int context, int a, int b)
 
 // The save flow with its five states (g_memCardMasterStates above holds their offsets).
 // The other files declare it with a base class, so the names they use are aliases of this object.
-class CSaveFlowObject : public CMemCardMasterView
+class CSaveFlowObject : public CB3MemCardMasterFSM
 {
 public:
     CB3MCMasterIdleState m_reset;              // +0x18
@@ -372,4 +378,3 @@ public:
 typedef char CheckSize_CSaveFlowObject[sizeof(CSaveFlowObject) == 0xA8 ? 1 : -1];
 CSaveFlowObject g_saveFlowObject;                        // 0x003F9BA0
 #pragma comment(linker, "/alternatename:?g_memCardMaster@@3VCStateMachine@@A=?g_saveFlowObject@@3VCSaveFlowObject@@A")
-#pragma comment(linker, "/alternatename:?g_memCardMaster@@3VCMemCardMasterView@@A=?g_saveFlowObject@@3VCSaveFlowObject@@A")

@@ -5,7 +5,8 @@
 
 #include "core/vec4.h"
 
-// The whoosh player.
+// Plays the rush of air when a fast car passes close to a wall, a bridge or a roof. One for all cars; its two times (world time)
+// keep the whooshes apart.
 class CProximityAudio
 {
 public:

@@ -70,8 +70,8 @@ struct SStreamSection
     unsigned sizeB;                     // +0x0C
 };
 struct CMatrix;
-struct SCrashProp;                      // debug/entitymgr.h
-// The track's own tables. The props in them are copied to the SCrashPropTable (debug/entitymgr.h) by CopyWorldStreamIndex 0x18CBC0.
+struct SCrashProp;                      // world/entitymgr.h
+// The track's own tables. The props in them are copied to the SCrashPropTable (world/entitymgr.h) by CopyWorldStreamIndex 0x18CBC0.
 struct SStreamIndex
 {
     char            pad00[0x34];

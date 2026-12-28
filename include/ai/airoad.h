@@ -24,10 +24,13 @@ struct CRoadDistance
     float          m_pad04;
 };
 
+// The two edges of a lane at a node, as indices into the point table g_trackDataTables[4] (CVec4s). 4 bytes.
+struct CAILaneLink { unsigned short m_a, m_b; };
+
 // The points and nodes of a road segment, in driving order.
 struct CRoadTrack
 {
-    void          *m_points;            // +0x00 the edges of the lane, two point numbers for each node (CAILaneLink)
+    CAILaneLink   *m_points;            // +0x00 the edges of the lane, one entry for each node
     const CRoadDistance *m_distances;   // +0x04 one for each node
     CRoadNode     *m_nodes;             // +0x08
     unsigned short m_count;             // +0x0C
@@ -115,21 +118,14 @@ struct CAISortEntry
 };
 int CompareSortEntries(const CAISortEntry *a, const CAISortEntry *b);   // 0x172780 (cdecl)
 
-// The two edges of a lane at a node, as indices into the point table.
-struct CAILaneLink { unsigned short m_a, m_b; };            // 4 bytes
-struct CAILaneLinks { CAILaneLink *m_links; };
-// A road segment (CRoadSeg) whose links index the point table g_trackDataTables[4] (a CVec4 array).
-struct CAILaneView
+// A road segment with the functions for the edges of its lane. Has no members of its own; the class stays because the symbols of
+// matched functions name it.
+struct CAILaneView : public CRoadSeg
 {
-    unsigned char m_id;                 // +0x00
-    char          m_pad01[3];
-    CAILaneLinks *m_links;              // +0x04 its track (CRoadTrack), of which only the points are read
     float SegLength(unsigned short i);  // 0x1748D0 (this=ECX, i=EAX): width of the lane at node i
     unsigned SideFlags(CVec4 *pos, unsigned short node, float thr);   // 0x173E40 (this=EAX, three stack args; ret 0xC)
     bool Right0(unsigned short i, CVec4 *out);  // 0x174610 (this=ECX, i=EAX, out on the stack; ret 4)
     bool Right1(unsigned short i, CVec4 *out);  // 0x174680 (same shape, the b halves)
-    // 0x178B80 (ai/aiplanner): this=ECX, node=EAX, at=EDX, two stack args (ret 8). Must stay a member.
-    void After(unsigned short node, CVec4 *at, int unk, CVec4 *out);
 };
 // 0x178AD0 (ai/aiplanner): node=EDI, out=ESI, three stack args (ret 0xC): a value forwarded to 0x178B80,
 // the lane view and the fraction t; the point t of the way across the lane at the node, stored in *out.

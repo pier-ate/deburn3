@@ -11,6 +11,7 @@ CQuat UnpackQuat(unsigned packed);
 // 0x117240 (cdecl, quaternion pointer on the stack): the inverse of UnpackQuat.
 unsigned PackQuat(const CQuat *q);
 
+// One place in a recorded camera move (a .kfs file). The kind says whether m_pos is in the world or in the frame of a player's car.
 struct CPlacement
 {
     int      m_pad00;

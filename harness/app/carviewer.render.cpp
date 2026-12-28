@@ -11,7 +11,7 @@
 #include "render/water.h"
 #include "physics/physicsdebug.h"
 #include "cg1/viewcamera.h"
-#include "debug/entitymgr.h"
+#include "world/entitymgr.h"
 #include "../render/rw.standins.cpp"
 
 static void (*volatile g_brOp)();

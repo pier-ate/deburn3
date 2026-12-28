@@ -29,6 +29,7 @@ const float krScrapeLift = 0.0254f;                                     // the s
 #include <string.h>
 #include "rw/rwcore.h"
 #include "render/sparks.h"
+#include "render/sparkpool.h"           // SFxSparkDef
 #include "core/conv.h"
 #include "cg1/twod.h"
 #include "core/ftoi.h"
@@ -364,7 +365,6 @@ void DrawScrapes(CScrape **list, const CScrapeType *type, int count)
 
 // ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
 // The kinds of sparks. physics/corona.cpp reads this table, but the game has it here.
-struct SFxSparkDef { const char *name; int count, blendMode; float m[17]; };       // physics/corona.h
 SFxSparkDef g_fxSparkDefs[4] = {                         // 0x003EADE8
     { "fxpopcornspark", 900, 1, 3.0f, 0.012f, 1.9f, 0.8f, 0.4f, 1.0f, 0.7f, 0.2f, 0.05f, 0.5f, 1.0f, 1.0f, 1.0f,
       0.01f, 150.0f, -14.700001f, 0.25f },

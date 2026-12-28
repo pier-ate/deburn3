@@ -11,6 +11,7 @@
 struct CCarMgr;
 struct CCarDef;
 class CPlayerCar;                       // vehicle/playercar.h
+// Three floats without the alignment of a CVec4.
 struct CVec3 { float x, y, z; CVec3(float a, float b, float c) : x(a), y(b), z(c) {} };
 
 // Per-wheel record (0xC0 bytes, array at car+0x870 = &CWheelRec::m_radius): two bytes read by 0x125CF0.
@@ -35,7 +36,7 @@ struct CCarDamageView
     signed char  *m_payload;            // +0x1024 a SCarPayload (first byte = the number of loose bodies)
 };
 
-// The car.
+// The car, here mostly a traffic car that has been hit and is a wreck now.
 struct CCarView
 {
     char          pad000[0xBC];

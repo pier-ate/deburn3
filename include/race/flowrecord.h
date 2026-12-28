@@ -133,7 +133,8 @@ struct SClusterCamera
 typedef char CheckSize_SClusterCamera[sizeof(SClusterCamera) == 0x1F0 && sizeof(CB3ClusterRig) == 0xE0 ? 1 : -1];
 typedef char CheckSize_CB3CrashAnalyser[sizeof(CB3CrashAnalyser) == 0x1050 && sizeof(CB3ChildBody) == 0x70 ? 1 : -1];
 
-// The crash camera.
+// Films a crash, one per player: it picks the car that is worth looking at from m_record, tries shots of it from several sides,
+// takes the best, and cuts to another one when its time is over or the car is no longer interesting.
 struct CB3CrashCameraDirector
 {
     unsigned     m_magicA;          // +0x00
@@ -183,8 +184,8 @@ void __stdcall FlowSegDist(float *outT, float *outDist, const CVec4 *a, const CV
 #define g_flowCars IN_OBJECT(g_world, 0x123490, CPoolCar *(*)[])  // 0x00731E90 the wrecks of traffic cars
 #define g_numFlowCars IN_OBJECT(g_world, 0x12359c, int *)  // 0x00731F9C
 
-// A flow entry as the start-of-shot code sees it (0x1654F0): the entry is `this` (EDI).
 struct CMatrix;
+// A flow entry as the start-of-shot code sees it (0x1654F0): the entry is `this` (EDI).
 struct CFlowEntryShot : CB3ChildBody
 {
     void StartShot(CB3CrashCameraDirector *part, CMatrix *out);   // not used: 0x1654F0 is FlowStartShot below

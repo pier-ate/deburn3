@@ -80,6 +80,7 @@ void DrawFeQuadIcon92(CFeQuad *quad, void *ctx)
 // The corners must be CVec2 copies, not float scalars, and the two scale vectors must stay in their blocks.
 void DrawFeQuad(CFeQuad *quad, void *ctx)
 {
+    // What the two arguments point to, as the comment above says.
     struct SQuad { CVec2 pos; CVec2 size; CVec4 colour; };
     struct SQuadUV { CVec2 uv0; CVec2 uv1; float a0, a1; };
     const SQuad *q = (const SQuad *)quad;

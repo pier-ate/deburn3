@@ -33,6 +33,7 @@ struct CChallengeInfo                   // 0x40 bytes; track/series.h's CSeriesI
     char          pad38[0x40 - 0x38];
 };
 
+// Challenges that open depending on each other (flag 0x20 of CChallengeInfo::flags looks at the earlier ones of the group).
 struct CChallengeGroup                  // 0x18 bytes
 {
     char      pad00[0x10];
@@ -40,12 +41,14 @@ struct CChallengeGroup                  // 0x18 bytes
     int       numChallenges;              // +0x14
 };
 
+// All challenges of one kind; set 1 has the crash events.
 struct CChallengeSet                    // 8 bytes
 {
     CChallengeGroup *groups;           // +0x00
     int            numGroups;          // +0x04
 };
 
+// The head of PrgData.bin; g_progressionData points at the loaded file.
 struct CB3ProgressionDataStruct
 {
     int            f00;

@@ -31,28 +31,6 @@
 #define g_worldTime IN_OBJECT(g_world, 0x20, float *)  // 0x0060EA20
 
 
-// The pool as DrawSparkList sees it: 400 blocks (render/sparkpool.h declares only 100), then the
-// config and the two end colours of the colour ramp.
-struct CSparkConfigFull                     // CSparkConfig (render/sparkpool.h) plus the life time
-{
-    char  _pad0[0x0C];
-    float life;                             // +0x0C seconds a spark is drawn for
-    char  _pad10[0x48 - 0x10];
-    float gravity;                          // +0x48
-};
-
-struct CSparkPoolFull
-{
-    char         _pad0[0x10];
-    CSparkBlock  blocks[400];               // +0x0010
-    CSparkConfigFull *config;               // +0xE110
-    char         _padE114[0xE11C - 0xE114];
-    float        fadeHeight;                // +0xE11C
-    char         _padE120[0xE130 - 0xE120];
-    CVec4        colourA;                   // +0xE130
-    CVec4        colourB;                   // +0xE140
-};
-
 // FUNCTION: 0x00044170 DrawSparkList
 // Writes every live spark as a point (x y z, packed ARGB) straight into the push buffer, in four
 // chunks of 100 blocks.
@@ -60,7 +38,7 @@ struct CSparkPoolFull
 // built in place, the blocks reached by index, and the mask at the end.
 void DrawSparkList(CSparkPool *poolIn)
 {
-    CSparkPoolFull *pool = (CSparkPoolFull *)poolIn;
+    CSparkPool *pool = poolIn;
     float now = g_worldTime;
     DWORD *p = D3DDevice_BeginPush(0x1908);
     *p++ = 0x417FC;

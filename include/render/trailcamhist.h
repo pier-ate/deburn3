@@ -5,6 +5,8 @@
 #define RENDER_TRAILCAMHIST_H
 #include "core/vec4.h"
 
+// Where a player's camera was at one moment. Probably for particles that are drawn as a streak from where they stood on the screen
+// a moment ago.
 struct STrailCamHist
 {
     CVec4 row[4];                       // +0x00 camera matrix rows

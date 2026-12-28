@@ -517,9 +517,9 @@ row,first_va,last_va,n_funcs,start,start_p,row_p,evidence,why,classes,present,ps
 515,0x1A4420,0x1A55D0,8,low,0.19,0.80,B1 W7,,CGlowModelRef,world/trafficdraw.cpp:8,,,src/world/trafficdraw.cpp
 516,0x1A5680,0x1A6A30,18,low,0.19,0.53,,another class,CRoadNode CSpawnWeights,world/roadnode.cpp:18,,,src/world/roadnode.cpp
 517,0x1A6B40,0x1A9600,15,medium,0.65,1.00,T2,another class,CB3TrafficVehicle,traffic/trafficvehicle.cpp:15,B3TrafficVehicle.cpp,high,src/traffic/trafficvehicle.cpp
-518,0x1A98C0,0x1A98D0,2,medium,0.67,0.65,,,,debug/vehicleflags.cpp:2,,,src/debug/vehicleflags.cpp
-519,0x1A98F0,0x1AB560,16,medium,0.67,0.95,C1,,SEntityLayout SEntTypeEBody CB3World,debug/b3world.cpp:16,B3World.cpp,high,src/debug/b3world.cpp
-520,0x1AB5F0,0x1AE6F0,21,low,0.47,0.54,,no call or data joins the two sides,SDebugWallBuffer SCrashPropTable CMeshRenderer CB3World,debug/entitymgr.cpp:21,,,src/debug/entitymgr.cpp
+518,0x1A98C0,0x1A98D0,2,medium,0.67,0.65,,,,vehicle/vehicleflags.cpp:2,,,src/vehicle/vehicleflags.cpp
+519,0x1A98F0,0x1AB560,16,medium,0.67,0.95,C1,,SEntityLayout SEntTypeEBody CB3World,world/b3world.cpp:16,B3World.cpp,high,src/world/b3world.cpp
+520,0x1AB5F0,0x1AE6F0,21,low,0.47,0.54,,no call or data joins the two sides,SDebugWallBuffer SCrashPropTable CMeshRenderer CB3World,world/entitymgr.cpp:21,,,src/world/entitymgr.cpp
 521,0x1AEAA0,0x1AED30,3,low,0.44,0.35,,no call or data joins the two sides,,cg1/valuedb/cgsid.cpp:3,,,src/cg1/valuedb/cgsid.cpp
 522,0x1AED70,0x1AF250,12,low,0.45,0.29,,another vtable class (0x3A9FA4),0x3A9FA4 CValueDB,cg1/valuedb/valuedb.cpp:12,,,src/cg1/valuedb/valuedb.cpp
 523,0x1AF280,0x1AF280,1,low,0.44,0.25,,no call or data joins the two sides,,cg1/math/geometry.cpp:1,,,src/cg1/math/geometry.cpp

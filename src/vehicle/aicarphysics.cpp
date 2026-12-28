@@ -32,7 +32,7 @@ const float krFullLevel = 1.0f;
 #include "vehicle/vehiclesim.h"
 #include "vehicle/playercar.h"
 #include "vehicle/vtcar.h"
-#include "debug/entitymgr.h"
+#include "world/entitymgr.h"
 #include "vehicle/slottables.h"
 #include "game/raceobj.h"
 #include "game/racers.h"

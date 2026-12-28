@@ -1,43 +1,12 @@
 // Who may talk over the headsets in an online game (push to talk): a small state machine driven by the talk control
 // messages (type 3) that the players send each other, with a queue of five statuses to send. One object lies at the start
 // of the session's voice part (session +0xFAC, CNetComms in net/netvoice.h). In the PS2 version: CGtNetworkHeadset.
-//
-// The session and player views below are minimal: the full classes are CNetSession/CNetPlayer
-// (include/net/netsession_min.h); these only name what this code touches, at the offsets it
-// uses (the message slot's type sits 8 bytes before its message pointer).
 #ifndef CG1_PEERJOIN_H
 #define CG1_PEERJOIN_H
 
 enum { HEADSET_MAX_PLAYERS = 8, HEADSET_MAX_STATUSES = 5 };
 
-// A message slot of a player.
-struct SHeadsetMsgSlot
-{
-    int            m_type;             // +0x00 the message type (2: voice)
-    int            size;
-    unsigned char *m_msg;               // +0x08 bit 0 of the first byte: send pending
-    int            m_pad[3];
-};
-
-struct SHeadsetPlayerView
-{
-    char         m_pad00[8];
-    int          m_id;                  // +0x08
-    char         m_pad0c[0x2c - 0x0c];
-    SHeadsetMsgSlot m_inSlots[24];         // +0x02C
-    SHeadsetMsgSlot m_outSlots[23];        // +0x26C
-    char         m_pad494[0x4ac - 0x494];
-    int          m_numMsgSlots;         // +0x4AC
-};
-
-struct SHeadsetSessionView
-{
-    char             m_pad00[8];
-    SHeadsetPlayerView *m_players[HEADSET_MAX_PLAYERS];  // +0x08
-    int              m_numPlayers;      // +0x28
-    char             m_pad2c[0x78 - 0x2c];
-    int              m_localPlayerId;   // +0x78
-};
+struct CNetSession;                     // net/netsession_min.h
 
 // The talk control message as it comes (CNetMsgHeader, then the status and its value).
 struct SHeadsetControlMessage
@@ -71,7 +40,8 @@ enum EHeadsetState
     HEADSETSTATE_OTHER_TALKING,               // another player talks
 };
 
-// The state machine.
+// Only one player talks at a time, and only for m_maxTalkTime: who wants to talk asks all the others, and begins when every one of
+// them has said yes.
 class CNetworkHeadset
 {
 public:
@@ -109,7 +79,7 @@ public:
     int               m_numAccepted;       // +0x81AC
     char              m_pad81b0[0x81d4 - 0x81b0];
     int               m_talkingPlayerId;         // +0x81D4 the player who talks
-    SHeadsetSessionView *m_session;        // +0x81D8
+    CNetSession      *m_session;        // +0x81D8
     int               m_statusesToSend[HEADSET_MAX_STATUSES];     // +0x81DC EHeadsetTalkControlStatus, 0: empty
     int               m_statusPlayerIds[HEADSET_MAX_STATUSES];  // +0x81F0 who gets them
     bool              m_clearPending;   // +0x8204
@@ -131,6 +101,7 @@ int         BuddyRosterIsJoinable(BuddyT *buddy);                      // 0x2113
 
 enum { BUDDY_ERR_NOT_FOUND = 5 };
 
+// The list of friends (CBuddyClient) under the name that two of its functions have here.
 class CBuddyList
 {
 public:

@@ -10,7 +10,7 @@
 #define HUD_HUDWIDGET_H
 
 #include "core/inobject.h"
-#include "debug/entitymgr.h"
+#include "world/entitymgr.h"
 
 #include <stddef.h>          // wchar_t (not a built-in type in VC 7.1 by default)
 
@@ -82,9 +82,9 @@ struct CHudSprite
     // For text in a given font call ((CFeSpriteDef *)spr)->SetupFontText (0x1C1B20, frontend/feicons.h).
 };
 
-// A sprite layer (CHudView::layer): hands out root nodes (0x001C15A0).
 struct CPoolHeader;
 struct CPoolNode;
+// A sprite layer (CHudView::layer): hands out root nodes (0x001C15A0).
 struct CSpriteLayer
 {
     char         pad[0x40];
@@ -162,6 +162,8 @@ struct CB3HUD
 };
 typedef char CheckSize_CHudPlayer[sizeof(CB3HUD) == 0x70 ? 1 : -1];
 
+// The HUD of the race: one CB3HUD for each player on this console, and the colours the widgets share. The one is g_hudManager;
+// which widgets it sets up depends on the game mode (hudLayout).
 struct CB3HUDManager
 {
     CB3HUD players[2];      // 0x000
@@ -202,6 +204,7 @@ extern CB3HUDManager  g_hudManager;                     // 0x0054F900
 extern float g_hudSafeBottom;           // 0x0054FA94
 extern float g_hudSafeRight;            // 0x0054FA98
 
+// The base of the HUD's widgets. The objects are static; one is in use while it stands in the list of its player's CB3HUD.
 class CB3HUDComponent
 {
 public:
@@ -264,7 +267,7 @@ bool IsBonusEvent(unsigned __int64 id); // 0x001585A0 (cdecl)
 // The player's input device: the CPad (include/game/input.h) of each local player.
 #define g_playerInputs IN_OBJECT(g_world, 0x12dc40, CPad ***)  // 0x0073C640
 #define g_padTime IN_OBJECT(g_game, 0x7060, float *)  // 0x004AE200 (= g_timeNow, the pad activity clock)
-// g_frameTime / g_worldTime: include/debug/entitymgr.h (the 0x60EA00 object).
+// g_frameTime / g_worldTime: include/world/entitymgr.h (the 0x60EA00 object).
 // The setting "Crash mode impact time" is automatic: slow motion without holding the button.
 #ifndef OWN_g_hudShowIcon
 #define g_autoImpactTime IN_OBJECT(g_game, 0x703c, bool *)  // 0x004AE1DC

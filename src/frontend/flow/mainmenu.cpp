@@ -112,7 +112,7 @@ void MainMenuNextPage(int c)
             }
             ((CViewSlot *)& g_racePad2)->SetName(name2);
             // both players' totals; number 0 (0x4D4960) must be cleared first
-            TeamCrashTally().m_numbers[1] = TeamCrashTally().m_numbers[0] = 0;
+            g_teamCrashWins[1] = g_teamCrashWins[0] = 0;
             g_gameMode = 2;
             g_menuFlow.SetState(kMenuStateTwoPlayerModeSelect, 0);
             break;

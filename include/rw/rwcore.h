@@ -9,10 +9,12 @@ typedef int            RwInt32;
 typedef unsigned int   RwUInt32;
 typedef unsigned char  RwUInt8;
 
+// A place or direction of three packed floats; the game's own CVec4 has four and must be aligned.
 typedef struct RwV3d { RwReal x, y, z; } RwV3d;
 
 struct RwFrame;
 
+// A picture in memory: a texture, the screen, or a depth buffer. With a parent it is a part of that one's picture.
 struct RwRaster
 {
     RwRaster      *parent;              // +0x00
@@ -26,6 +28,7 @@ struct RwRaster
     short          nOffsetY;            // +0x1E
 };
 
+// A view: what it draws into, how wide it sees and how far. Where it stands is in its frame.
 struct RwCamera
 {
     char      m_pad[4];
@@ -73,6 +76,7 @@ RwInt32   RwCameraDestroy(RwCamera *camera);                                // 0
 // Camera view window and frame matrices (from the view camera, cg1/viewcamera.h).
 typedef struct RwV2d { RwReal x, y; } RwV2d;
 
+// A frame's axes and place, one per row, as in the game's CMatrix; its padding words are in the place of the w's.
 struct RwMatrix
 {
     RwV3d    right;                     // +0x00

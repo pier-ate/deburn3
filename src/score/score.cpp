@@ -1046,7 +1046,7 @@ void CRaceProgress::SetFinished(int reason)
     }
 }
 
-#include "debug/entitymgr.h"
+#include "world/entitymgr.h"
 extern float g_boostStartBoost;                      // 0x003F73F8 (50.0)
 extern int   g_boostStartPoints;                     // 0x003F743C (50)
 void ScoreComboExpire(CScoreCombo *combo);      // 0x1991B0
@@ -2327,6 +2327,7 @@ struct SNearPoint
     float X() const { return x; }
     float Z() const { return z; }
 };
+// A car's matrix.
 struct SNearMatrix
 {
     SNearPoint right, up, at, pos;
@@ -2335,6 +2336,7 @@ struct SNearMatrix
     const SNearPoint &GetAt() const { return at; }
     const SNearPoint &GetPos() const { return pos; }
 };
+// The box around a car.
 struct SNearBox
 {
     SNearPoint max, min;                // the model's box in its own space
@@ -2342,6 +2344,7 @@ struct SNearBox
     const SNearPoint &GetMax() const { return max; }
     const SNearPoint &GetMin() const { return min; }
 };
+// A car's model, for its box.
 struct SNearModel
 {
     char     pad000[0xE80];
@@ -2350,6 +2353,7 @@ struct SNearModel
     const SNearBox &GetBox() const { return box; }
 };
 #define MODEL_BOX(model) (&((const SNearModel *)(model))->box)
+// The racer's car.
 struct SNearCar
 {
     char              pad00[0x10];

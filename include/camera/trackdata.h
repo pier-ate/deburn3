@@ -23,6 +23,7 @@ struct CTrackCheckpoint                 // 16 bytes
     char           pad0E[2];
 };
 
+// The head of the block. There is one, of the event that is loaded, held by CB3GameData.
 struct CTrackData
 {
     int          pad00;

@@ -18,7 +18,7 @@ enum
 
 // The transport at the session's +0x7C is cg1/xnetlink.h's CNetTransport (CXNetLink).
 
-// Entry of a player's message tables (0x18 bytes; cg1/peerjoin.h's SHeadsetMsgSlot is the same).
+// Entry of a player's message tables (0x18 bytes).
 struct SNetMsgSlot
 {
     int            type;       // +0x00 the message type, -1 = free

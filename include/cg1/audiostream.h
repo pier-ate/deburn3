@@ -59,6 +59,7 @@ struct SStreamBankHeader
     int m_pad1C;
     int m_dataOffset;       // +0x20
 };
+// The part of a bank's head that says how many songs it has and how large their entries are.
 struct SStreamFormat
 {
     int  m_pad00;
@@ -68,6 +69,7 @@ struct SStreamFormat
     char m_pad1c[4];
     unsigned m_sectorSize;  // +0x20
 };
+// Where one song lies in the bank, in bytes from the start of the bank's data.
 struct SStreamEntry
 {
     int m_pad00, m_pad04;
@@ -84,6 +86,8 @@ struct SStreamGroupVolume
 extern struct SStreamGroupLevel g_streamGroupLevels[];  // 0x004A1BE8
 #define g_streamGroupVolumes IN_OBJECT(g_streamGroupLevels, 0x4, SStreamGroupVolume (*)[])  // 0x004A1BEC
 
+// A song played straight from the disc: the file is read into a ring of packets while the sound chip plays them. One song at a
+// time; it stays allocated while the music player uses it.
 class CAudioStream                  // one stream, 0x26C bytes
 {
 public:
@@ -152,7 +156,7 @@ public:
 };
 typedef char CheckSize_CAudioStream[sizeof(CAudioStream) == 0x26C ? 1 : -1];
 
-// The two streams.
+// The two streams there are; the music player takes one and gives it back.
 class CAudioStreamPool
 {
 public:

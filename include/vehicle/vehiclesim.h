@@ -17,7 +17,7 @@ struct CVehicle : public CCarEntity
     // From here on: the local player's car only (table 0x3B1160, 0x4AD0 bytes).
     CRacer       *m_playerRacer;            // +0x1580 the same racer as m_racer
     char          pad1584[0x1590 - 0x1584];
-    CMatrix       m_wallQuads[42];          // +0x1590 the SDebugWallBuffer (debug/entitymgr.cpp): walls near the car
+    CMatrix       m_wallQuads[42];          // +0x1590 the SDebugWallBuffer (world/entitymgr.cpp): walls near the car
     CMatrix       m_wallTris[42];           // +0x2010
     char          pad2A90[0x3A50 - 0x2A90];
     int           m_numWallQuads;           // +0x3A50
@@ -119,10 +119,10 @@ public:
     virtual void CollideWithWorld();             // 0x00109EA0, slot 4 (src/vehicle/playercarphysics.cpp)
 };
 
-#define g_frameTime IN_OBJECT(g_world, 0x1c, float *)  // 0x0060EA1C frame time, seconds (also in debug/entitymgr.h)
+#define g_frameTime IN_OBJECT(g_world, 0x1c, float *)  // 0x0060EA1C frame time, seconds (also in world/entitymgr.h)
 
 // 0x001AD4A0 (stream and position on the stack, ret 8): the section the position is in, or -1.
-int __stdcall WorldSectionAt(CWorldStream *stream, const CVec4 *pos);     // src/debug/entitymgr.cpp
+int __stdcall WorldSectionAt(CWorldStream *stream, const CVec4 *pos);     // src/world/entitymgr.cpp
 #define g_worldStreams IN_OBJECT(g_world, 0x12adc8, CWorldStream (*)[])  // 0x007397C8 (stride 0x1CC)
 
 // 0x00104800 (text=EAX): returns the start of the text block after the "%}" marker line.

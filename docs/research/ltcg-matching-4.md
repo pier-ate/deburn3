@@ -4277,7 +4277,7 @@ Full report: docs/research/batches/esc685.md (harness 3440, 0 lost; ltcgfull 325
 4. tools/ltcgfull.py `$B3_LTCGFULL_LIBS` (default off): with "d3d8ltcg.lib xgraphicsltcg.lib xboxkrnl.lib" the D3D CIL
    libraries join LTCG as in the real final link. Snapshot relink: 3258 -> 3279 (+28 -7); RenderWater 0x3D9E0,
    CPackedTexture::Fixup 0x1C8E20 and BeginDebugDraw's callers match, so they were artefacts of the plain run. Lost:
-   0x39140, 0x3A740 (render/trackmesh), 0x3C790 (render/shapeparticles) and four lowprio debug/entitymgr functions, whose plain-run
+   0x39140, 0x3A740 (render/trackmesh), 0x3C790 (render/shapeparticles) and four lowprio world/entitymgr functions, whose plain-run
    match relied on the opaque D3D calls. Not yet the default.
 5. CMusicStream::Stop 0x155C00 (game this=ESI, ECX in ltcgfull): Stop and Update 0x155900 form a cycle; the member
    compiled first gets the custom convention. The game's Stop=ESI means the walk entered through Update; untested
@@ -4293,7 +4293,7 @@ library ltcgfull 3294 = plain +30 -1).
 
 1. tools/ltcgfull.py now links d3d8ltcg.lib, xgraphicsltcg.lib and xboxkrnl.lib by default, as the real final link
    does. The 7 functions esc685's library relink lost (0x39140, 0x3A740, 0x3C790 lost a `push 0`; four in
-   debug/entitymgr) were a link fault: with no RenderWare in ltcgfull, nothing native references the CIL library
+   world/entitymgr) were a link fault: with no RenderWare in ltcgfull, nothing native references the CIL library
    functions, so LTCG gave them custom conventions (D3DDevice_SetStreamSource 0x34EDB0 took its first argument in
    EAX). In the game RenderWare's native calls pin them to their declared convention. Fix: tools/nativerefs.py lists
    the library functions the game's native code references (calls from RenderWare / CRT / XDK sections, pointers in

@@ -226,7 +226,7 @@ void CSoundPlayer::StopAll()
 // 0x1CC0C0: this=EAX.
 void CVoicePool::StopAll()
 {
-    g_coreSink = m_pad[0];
+    g_coreSink = *(char *)this;
     g_coreFp();
 }
 

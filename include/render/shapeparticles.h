@@ -34,7 +34,8 @@ struct __declspec(align(16)) CShapeParticle
     char     _pad54[0xC];
 };
 
-// One pool (0x18 bytes).
+// All pieces of one shape (0x18 bytes). Nothing is ever taken out: a new piece writes over the oldest one, and pieces older than four
+// seconds are not drawn.
 struct CShapeParticlePool
 {
     D3DVertexBuffer *vb;            // +0x00: the shape, unindexed (numTriVerts * 12 bytes)

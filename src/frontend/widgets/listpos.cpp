@@ -40,6 +40,7 @@ const float krBarScaleMiddle = 3.0f;
 const float krBarScaleLarge  = 4.0f;
 const float krBarEndScale    = 1.2f;
 
+// Probably how a bar grows, in one of three sizes.
 struct SListBarShape { CVec2 origin, offset, scale, endScale; };
 static const CVec2 kBarBase[3] = { CVec2(0.0f, 0.0f), CVec2(0.0f, 0.25f), CVec2(krBarEndScale, krBarEndScale) };    // 0x407680
 static const SListBarShape kBarShapeSmall = { kBarBase[0], kBarBase[1], CVec2(krBarScaleSmall, krBarScaleSmall), kBarBase[2] };      // 0x4076A0: no reader known, as the next two

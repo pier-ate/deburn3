@@ -67,8 +67,8 @@ void CB3TwoPlayerSplitScreenStage::Construct()
     reset = true;
     mode = 0;
     owner = 0;
-    m_1c8 = 0;
-    m_1cc = 0;
+    m_wins[0] = 0;
+    m_wins[1] = 0;
 }
 
 #define g_audioTime IN_OBJECT(g_game, 0x7060, float *)  // 0x004AE200

@@ -5,6 +5,7 @@
 
 struct CEATraxSprite;
 
+// Each widget of the HUD and each screen of the menus owns one and says when it is drawn. Reset throws all its sprites away.
 struct CSpriteView
 {
     char           pad00[0x14];

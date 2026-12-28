@@ -74,6 +74,7 @@ struct CRoadEdgePair
     unsigned short k[2];
 };
 
+// A 64-bit id (CgsID) as its two halves.
 struct CCamId
 {
     unsigned lo, hi;
@@ -139,8 +140,8 @@ struct CCamLens
 typedef char CheckSize_CCamLens_84[offsetof(CCamLens, m_nearDistance) == 0x84 ? 1 : -1];
 bool PlaceAt(CCamPath *p, const CVec4 *pos, const CCamLens *lens, int stream);   // 0x162A90 (p=EAX, pos=ECX)
 
-// CRoadSegView is a road segment (CRoadSeg, ai/airoad.h), `idx` a node in it and CWorldPos a position (CVec4).
 struct CWorldPos;
+// CRoadSegView is a road segment (CRoadSeg, ai/airoad.h), `idx` a node in it and CWorldPos a position (CVec4).
 struct CRoadSegView
 {
     // How far between node idx and the next the position is, 0..1: by the road's edges, or by its middle line.
@@ -177,6 +178,7 @@ struct CShotFlags
     char pad00[4];
     unsigned short m_flags;
 };
+// The triangle that a ray straight down has met: how high the ground is there and how level (m_normalY: 1 = flat).
 struct CShotPick
 {
     char        pad00[4];
@@ -200,6 +202,7 @@ CVec4 SnapToGroundShort(const CVec4 *pos, int stream);              // 0x1631E0 
 extern float g_fovMin;                                              // 0x3F7220 (25.0)
 extern float g_fovMax;                                              // 0x3F7224 (60.0)
 float __stdcall FovFromDist(float d);                               // 0x15F550
+// The triangle that a ray between a camera and its car has met, and how far along the ray it is (0..1).
 struct CShotPick2
 {
     char        pad00[0x50];
@@ -234,8 +237,10 @@ struct CChaseState
     void Setup(int slot, int mode);                         // 0x15EF20
 };
 
-// 0x161DE0: the replay/tour clip loader at 0x47A0D0 (a small state machine, one step per call).
 class CFile;
+// 0x161DE0: the loader of the recorded camera moves at 0x47A0D0 (a small state machine, one step per call): the tour before an event
+// (Data\Intro.kfs), the flight after a crash (Data\After.kfs) and the replays (Data\Replay.kfs). Its name is that of the
+// developers' camera editor, of which only m_mode and the pause are left.
 struct CB3CameraEditor
 {
     char    pad00[4];

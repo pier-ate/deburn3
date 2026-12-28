@@ -1,4 +1,4 @@
-// Stand-ins and the caller of CVehicleBaseView::CollideWithWorld 0x109EA0 (q11x: with the function from playercarrumble's harness).
+// Stand-ins and the caller of CVehicleBaseView::CollideWithWorld 0x109EA0 (q11x: with the function from playercarphysics's harness).
 #include "vehicle/collisionhull.h"
 #include "vehicle/vehiclesim.h"
 #include "core/conv.h"

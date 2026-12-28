@@ -47,7 +47,7 @@ between a and b, as the game sets them up (m3b 107 -> 95)
 (q34x) `= 0` written out: LTCG keeps such globals in a block of their own (0x4A1C70-0x4A1F70), files in link order, not with the plain ones.
 
 `D3DVertexBuffer *g_effectVB = 0;`
-0x004A1CF8 (q34x: these four from debug/entitymgr.cpp)
+0x004A1CF8 (q34x: these four from world/entitymgr.cpp)
 
 `SDomeVert g_domeVerts[33 * 8 - 1];`
 0x004D7060 (q33x: from core/zerodata.cpp)

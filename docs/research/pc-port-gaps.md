@@ -90,7 +90,7 @@ warnscan.py, deadscan.py); visual comparison against xemu catches the rest.
 
 - nullslots.cpp (70) and widgetnops.cpp (13): members that are empty in the original too, sharing one ICF-folded
   `ret` / `ret 4`.
-- childgroup_alias.cpp, series_alias.cpp, fe2d_alias.cpp, widgetgaps.cpp: second names for bodies src/ defines
+- childgroup_alias.cpp, fe2d_alias.cpp, widgetgaps.cpp: second names for bodies src/ defines
   under another name.
 - racegaps.cpp (4): MVP-only race helpers.
 

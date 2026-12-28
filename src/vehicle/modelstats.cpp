@@ -58,7 +58,7 @@
 #include "app/racetask.h"
 #include "cg1/audioengine.h"
 #include "gamemodes/memorytable.h"
-#include "debug/entitymgr.h"
+#include "world/entitymgr.h"
 #include "core/loadqueue.h"
 #include "frontend/screenload.h"
 #include "gamemodes/carparts.h"

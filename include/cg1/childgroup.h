@@ -6,6 +6,8 @@
 #ifndef CG1_CHILDGROUP_H
 #define CG1_CHILDGROUP_H
 
+// It has no movement of its own: each frame the behaviours change m_placement one after the other. The cameras of the menus and of
+// the car viewer are of this kind; those of a race are run by CB3PlayerCameraManager (race/playerflow.h).
 class CGtCamera
 {
 public:

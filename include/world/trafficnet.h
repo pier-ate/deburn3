@@ -78,7 +78,8 @@ enum
     TRAFFICDATA_SCRIPTED       = 4
 };
 
-// The traffic system.
+// All traffic of the track (one, g_trafficSystem): the roads as the traffic knows them, the lights, and up to 254 cars, which come and
+// go around the racers. A car here follows its lane without physics; once hit it becomes a CPoolCar and is no longer the traffic's.
 class CB3TrafficSystem
 {
 public:

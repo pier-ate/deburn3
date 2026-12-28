@@ -23,6 +23,7 @@ enum EScoreMessageFlags
     SCOREMSG_DECIMAL  = 8,              // `amount` with one decimal ("%.1f")
 };
 
+// A message to be put into words by GetScoreMessageText: which one, and the car, count or amount in it.
 struct CScoreMessage
 {
     const CCarEntity *car;              // +0x00

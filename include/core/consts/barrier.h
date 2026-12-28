@@ -6,6 +6,7 @@
 #define CORE_CONSTS_BARRIER_H
 
 #if defined(_M_IX86) && _MSC_VER < 1400 && !defined(B3_WHOLE_PROGRAM) && !defined(B3_HEADER_CONSTS)
+// It has a constructor and a destructor so that the compiler has to run something at start-up; `v` is never used.
 struct SHarnessBarrier
 {
     SHarnessBarrier() { v = 1; }

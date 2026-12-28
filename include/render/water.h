@@ -20,10 +20,10 @@ void __stdcall UpdateViewBlock(CGraphicsManager *gm, void *block);
 // ECX) and the manager (pushed, ret 4; it reads the target size floats at +0x9A0/+0x9A4).
 void __stdcall BuildTexProjMatrix(const struct CMatrix *cam, class CGraphicsManager *gm, struct CMatrix *out);
 
-// The off-screen cube-map probe the manager owns at +0x9D0 (0x40B90 fills it):
-// a 90 degree projection, a 128x128 cube texture, a depth surface and the six face surfaces.
 struct D3DCubeTexture;
 struct D3DSurface;
+// The surroundings that the cars' paint reflects: the track drawn in six directions. The manager owns it at +0x9D0 (0x40B90 fills it):
+// a 90 degree projection, a 128x128 cube texture, a depth surface and the six face surfaces.
 struct SCubeProbe
 {
     float           proj[16];           // +0x00 XGMatrixPerspectiveFovLH(pi/2, 1, 0.2, 10000)

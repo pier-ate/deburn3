@@ -51,7 +51,7 @@ public:
     virtual void ClearSendBuffer() = 0;           // slot 13: called by CNetSession::ResetMessages
 };
 
-// The link.
+// The console's connection to the internet. All game messages between the players go through its one UDP socket.
 class CXNetLink : public CNetTransport
 {
 public:

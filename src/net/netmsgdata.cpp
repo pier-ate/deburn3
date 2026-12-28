@@ -21,6 +21,8 @@
 #include "net/netmsg.h"
 #include "net/netvoice.h"
 
+// A piece of a block that is too large for one message: the race snapshot that the host sends round. pad14 is the place of the
+// piece in the block (net/snapshothandlers.cpp).
 struct CNetMsgData : CNetMsgHeader
 {
     int  size;                      // +0x10

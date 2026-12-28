@@ -92,6 +92,7 @@ enum
     GAMECREATE_STATE_ERROR = 2            // error prompt is showing
 };
 
+// The screen "creating game" described above; m_state is one of GAMECREATE_STATE_*.
 class CB3OnlineGameCreatePage : public CScreen
 {
 public:

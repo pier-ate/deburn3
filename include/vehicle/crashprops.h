@@ -37,6 +37,7 @@ struct CCrashProp
 struct CEntityTable;
 // 0x10E550 (index=EAX, table base=EDX): sets the 0x3C-byte record's float at +0x130 to -1, then calls 0x114D10.
 struct CCrashRecord { float f[0x3C / 4]; };
+// g_crashActionDirector up to these records, one per racer (CRecordTable below shows more of it).
 struct CCrashRecords { char pad00[0x130]; CCrashRecord rec[1]; };
 void StopRaceCarCrashing(int index, CCrashRecords *records);
 
@@ -113,8 +114,8 @@ bool __stdcall DebugCrashEffect(int flags, const CVec4 *pts, SCrashModeObj *obj,
 // steers a flow car toward its target car, or starts a wave/horn event when it is close.
 void __stdcall UpdateCrashingTraffic(CPoolCar *car, CFlowMark *mark, CRandom *rng, float dt);
 
-// The impact record 0x10E690 reads: a position, the energy at +0x20 and the two parts that touched.
 struct SCrashPartRef { char m_state; char pad01[0xB]; CPoolCar *m_car; };   // +0x0C the car, a racer's (CVehicle) or a wreck
+// The impact record 0x10E690 reads: a position, the energy at +0x20 and the two parts that touched.
 struct SCrashHit
 {
     CPartVec3      m_pos;               // +0x00

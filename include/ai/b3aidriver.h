@@ -7,6 +7,8 @@
 
 struct CRacer;
 
+// The one at the wheel of a computer driven car, one per CB3AICar. At the start of a race it works out a time table, when to
+// pass each checkpoint in each lap at the earliest and the latest, and then drives faster or slower to stay between the two.
 struct CB3AIDriver
 {
     char    m_pad000[0x7A0];

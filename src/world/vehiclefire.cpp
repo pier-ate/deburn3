@@ -104,7 +104,7 @@ void SFxFireSys::Spawn(CVec4 *pos, float intensity, float dt)
         SFxRandRange rangeD;            // size, opacity, dark brightness, extra brightness in the light
         rangeD.base = loD;
         rangeD.scale.v = _mm_sub_ps(hiD.v, loD.v);
-        CStreak *streak = (CStreak *)g_effectsManager.streaks[k->streak];
+        CStreak *streak = &g_effectsManager.streaks[k->streak];
         while (n) {
             CVec4 q1;
             q1 = RandPointInRange(rng, &rangeA);
@@ -285,7 +285,7 @@ void SFxCarRows::StartExplosionFire(SFxFireSys *sys, const CMatrix *place, CVec4
     for (int r = 0; r < 5; r++) {
         const SFxCarFireRec *rec = &g_fxCarFireRecs[r];
         int count = rec->count;
-        CStreak *streak = (CStreak *)g_effectsManager.streaks[rec->streak];
+        CStreak *streak = &g_effectsManager.streaks[rec->streak];
         float inv = 1.0f / (float)(count - 1);
         hi1.z = rec->maxZ;
         range1.scale.v = _mm_sub_ps(hi1.v, lo1.v);

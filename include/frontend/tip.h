@@ -5,6 +5,7 @@
 
 #include "frontend/feheap.h"
 
+// Two sprites that belong together: the two lines of the hint, or a bar and its end.
 struct CFeBlockPair
 {
     void *first;

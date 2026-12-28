@@ -6,6 +6,8 @@
 #include "core/matrix.h"
 #include "camera/camerarig.h"           // CCamOut
 
+// The right thumb button changes between moving with the car and also turning with it, the left one starts the circling; with the
+// right trigger held the sticks change height, roll and field of view.
 class CB3BehaviourFlyAround
 {
 public:

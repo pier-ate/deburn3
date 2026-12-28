@@ -43,7 +43,7 @@
 #include "cg1/unicode.h"
 #include "core/vec4.h"
 #include "frontend/feicons.h"
-#include "debug/entitymgr.h"
+#include "world/entitymgr.h"
 #include "frontend/menuflow.h"
 #include "gamemodes/modec.h"
 #include "gamemodes/memorytable.h"

@@ -39,7 +39,7 @@ struct CChannelLevels
     void SetLevel(int channel, float level);
 };
 
-// A block of audio memory cut into slots of one size (Layout), with a mark for each slot in use.
+// One slot of a CSlotTable: where it is, and whether a sound uses it.
 struct CSlotEntry
 {
     int  m_offset;
@@ -47,6 +47,8 @@ struct CSlotEntry
     char m_pad[3];
 };
 
+// A block of audio memory cut into slots of one size (Layout), with a mark for each slot in use. It is the end of the pool of
+// voices (CVoicePool), whose sounds get their memory here.
 struct CSlotTable
 {
     char        m_pad00[0x1C];
@@ -106,6 +108,7 @@ struct CPoolVoice
     unsigned char m_flags;              // +0x37 bit 0: in use
     char          m_pad38[0x40 - 0x38];
 };
+// The stream slot is a CPlayerChannel (below).
 struct CPoolStream { char m_pad[0x34]; };
 
 void PoolVoiceSetPaused(CPoolVoice *voice, bool paused);         // 0x001CCE50 (voice=EAX, paused=CL)
@@ -154,13 +157,15 @@ void PoolElemInit(int effects, int scaled, SPoolElem *elem);     // 0x001CB480 (
 void PlayStream(CStreamVoice *voice, int unused, bool flag);              // 0x001CBA10 (voice=EAX, flag=DL)
 
 // ---- sound banks ----
-// Loaded sound bank (the object at node+8 of the bank list; 0x1C9840, 0x1C98A0).
-struct CBankEntry                       // 0x10 bytes
+// One sound of a bank.
+struct CBankEntry                      // 0x10 bytes
 {
     CgsID id;                           // +0x00 CgsIDFromString of the sound's name
     void *sound;                        // +0x08 entry of the bank's list
     int   m_pad0C;
 };
+// Loaded sound bank (the object at node+8 of the bank list; 0x1C9840, 0x1C98A0): up to 56 sounds, sorted by the id of their names so that
+// one can be found quickly.
 struct CSoundBank
 {
     CBankEntry entries[56];             // +0x000
@@ -183,6 +188,7 @@ extern "C" void     RwListDestroy(void *list);                   // 0x001F68D0
 extern "C" void     RwListFree(void *list);                      // 0x001F6720
 extern "C" void     RwHandleRelease(int handle);                 // 0x001F5A30
 extern "C" int      RwStreamGetState(int handle);                // 0x001F9400
+// Where a playing stream has got to. The caller sets mode and flag (3 and 1), which probably say what is asked for.
 struct SRwStreamInfo { int value; int mode; float level; int flag; };
 extern "C" void     RwStreamGetInfo(int handle, SRwStreamInfo *info);   // 0x001F9220
 
@@ -196,8 +202,8 @@ extern "C" void RwaVoiceSetMixLevels(void *obj, int arg);                    // 
 extern "C" void RwaStreamOpen(int handle, int arg);                   // 0x001F9350
 
 
-// The listener as CListenerSet::Find (0x001CA270) returns it; used by CSoundPlayer::Play (0x1CD8D0).
 #include "audio/soundparams.h"
+// The listener, a player's ears in the world, as CListenerSet::Find (0x001CA270) returns it; used by CSoundPlayer::Play (0x1CD8D0).
 struct CListenerRef
 {
     char  pad00[4];
@@ -266,18 +272,22 @@ extern SVoiceMixBins g_voiceMixBins;                                   // 0x003F
 // ---- RenderWare Audio's streams ----
 // Query blocks of the stream calls 0x1F94A0 (the count of voices) and 0x1F9670 (one voice).
 struct SRwStreamQuery { int value; int mode; int pad08; int flag; int count; };
+// Asks a stream for one of its voices (stereo has one for each side).
 struct SRwVoiceQuery  { int voice; int index; int zero; };
 extern "C" void RwStreamQuery(int handle, SRwStreamQuery *q);        // 0x001F94A0
 extern "C" void RwStreamGetVoice(int handle, SRwVoiceQuery *q);      // 0x001F9670
 extern "C" void RwVoiceSetChannelLevel(void *voice, int channel, float level);   // 0x001F5A10
 
+// The volume of one voice of a stream.
 struct SRwVoiceLevel { int index; float level; };
+// Asks a stream to read what the query describes.
 struct SRwStreamRequest { SRwStreamQuery *query; int one; };
 extern "C" void RwStreamSetVoiceLevel(int handle, SRwVoiceLevel *q);   // 0x001F9410
 extern "C" void RwStreamSetVolume(int handle, float volume);           // 0x001F9460
 extern "C" void RwStreamRequest(int handle, SRwStreamRequest *r);      // 0x001F9170
 extern "C" int  RwaVoiceGetWave(int voice);                                   // 0x0020C280
 extern "C" int  RwaWaveGetSamplesFromBytes(int dst, int size);                           // 0x001FA7D0
+// The volume of one group of recordings (music, speech, engines ...), which the game turns up and down as a whole.
 struct SStreamGroupLevel { float master; float volume; };
 extern SStreamGroupLevel g_streamGroupLevels[];                        // 0x004A1BE8 (volume overlaps g_streamGroupVolumes[].m_volume)
 extern float g_streamBasePitch;                                       // 0x004A1EEC (stream volume when flag 0x10 of +0x18D is clear)

@@ -19,6 +19,7 @@ struct CRandomGen
 // One local player's view slot at 0x004CFAD0 (stride 0x24; the second at 0x004CFAF4): the pad
 // (g_racePad / g_racePad2 in app/racetask.h), a nine-character name and the player index.
 struct CPad;
+// A player on this console, as above.
 struct CViewSlot
 {
     CPad  *m_pad;                       // +0x00

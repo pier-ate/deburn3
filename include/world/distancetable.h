@@ -7,6 +7,7 @@
 #ifndef WORLD_DISTANCETABLE_H
 #define WORLD_DISTANCETABLE_H
 
+// The table's entry for one point of the lane, in metres from its start.
 struct CDistanceEntry
 {
     float distance;                     // +0 cumulative distance at parameter (index + 1)

@@ -16,6 +16,7 @@ void __stdcall SpawnSparksAlongLine(int kind, CB3EffectsManager *fx, const CVec4
                                     const CVec4 *vel, float length, float fade, const CVec2 *uv,
                                     float width, char *flag, bool a, bool b);
 
+// The pull on a spark, straight down (-9.8 metres per second, each second).
 struct SGravity
 {
     CVec4 v;

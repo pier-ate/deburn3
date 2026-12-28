@@ -15,6 +15,7 @@ public:
     void ConfirmName();                 // 0x91F10 (this EBX): checks the typed name and registers the account
 
     unsigned short *m_text[5];          // +0x04 the five names the server offers (UTF-16, from the text heap)
+    // A row of the list.
     struct SItem
     {
         const unsigned short *text;

@@ -130,6 +130,7 @@ void CB3ControllerRemovedComponent::CreateEntry(unsigned char slot, char car)
     CVec2 pos(50.0f, (float)slot * 135.0f + 105.0f);
     m_label[slot] = (CFeSprite *)g_feFade.m_texDict.Alloc(texture, layer);
     m_frame[slot] = (CFeSprite *)g_feFade.m_texDict.Alloc(texture, layer);
+    // The widget itself, for its text parameters per controller.
     struct SBadgeView { char pad[0x20]; CFeTextBoxParams params[2]; };
 #define all (((SBadgeView *)this)->params)
     CFeTextBoxParams *params = &all[slot];

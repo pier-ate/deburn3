@@ -8,6 +8,7 @@
 struct CHudElement;
 typedef void (*HudDrawFn)(CHudElement *e, const float *params);
 
+// A sprite of the HUD (CHudSprite, hud/hudwidget.h) as the bar's draw function sees it.
 struct CHudElement
 {
     CVec2     m_pos;                    // +0x00

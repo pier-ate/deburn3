@@ -36,6 +36,7 @@ public:
     void BuildFriendMenu(bool arg);          // 0x95510 (this EAX, arg on the stack, ret 4): rebuilds the roster action list for m_name
     int  &SubState() { return m_pad0f0; }
 
+    // An entry of the menu of what can be done with a friend; the layout of a CMenuItem.
     struct SEntry
     {
         const unsigned short *text;     // +0x00

@@ -55,7 +55,7 @@ public:
 typedef char CheckSize_CB3PlayerCar[sizeof(CB3PlayerCar) == 0x27E0 ? 1 : -1];
 
 // The third kind of racer (table 0x3B11C8): a car that a player on another console drives. The world owns five
-// (SEntNetworkRacer, debug/entitylayout.h).
+// (SEntNetworkRacer, world/entitylayout.h).
 class CVehicleAudioAI;
 class CB3NetworkCar : public CB3RaceCar         // slots 3, 5 and 6: vehicle/modelbase.h
 {

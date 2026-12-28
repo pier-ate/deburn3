@@ -14,7 +14,7 @@
 #define GAMEMODES_GAMEMODE_H
 
 #include "core/inobject.h"
-#include "debug/entitymgr.h"
+#include "world/entitymgr.h"
 
 #include "game/racers.h"
 #include "gamemodes/stagelogic.h"
@@ -286,6 +286,6 @@ struct CRacerSlot
 };
 #define g_racerSlots IN_OBJECT(g_world, 0x3c980, CRacerSlot (*)[])  // 0x0064B380
 
-// g_frameTime / g_worldTime: include/debug/entitymgr.h (the 0x60EA00 object).
+// g_frameTime / g_worldTime: include/world/entitymgr.h (the 0x60EA00 object).
 
 #endif

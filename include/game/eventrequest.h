@@ -18,6 +18,12 @@ class CEventRequest
 public:
     void Start();                       // 0x5E8C0 (this=EAX)
     bool Reset();                       // 0x5E6C0 (returns true; the one caller ignores it) (this=ECX; clears the request to its defaults)
+    // 0x5FFD0 (this=ESI, ret 4; frontend/eventcars.cpp): the opponents' cars, slots m_slot to m_slot + m_numOpponents - 1, at
+    // random from the class `cls`, with a colour each so that no two are the same car in the same colour.
+    void PickRandomCars(int cls);
+    // 0x60120 (this and cls on the stack, ret 8): one car of the class, used at most three times; one that is unlocked if
+    // there is any.
+    CgsID PickCar(int cls);
 
     int   m_state;                      // +0x00 (2 = started; flow.h's g_eventState)
     int   m_mode;                       // +0x04 0..4 (netsnapshot.h's g_gameMode 0x463AF4)
@@ -62,6 +68,8 @@ public:
     int  &NumEvents() { return m_numEvents; }
     int  &NumOpponents() { return m_numOpponents; }
     int  &WorldEnvValue() { return m_worldEnv; }
+    // A car's id as one number.
+    __forceinline CgsID &CarId(int i) { return *(CgsID *)&m_cars[i]; }
 };
 typedef char CheckSize_CEventRequest[sizeof(CEventRequest) == 0x178 ? 1 : -1];
 
@@ -103,6 +111,7 @@ struct SEventEntry                      // 0x3E0 bytes
     CgsID m_track;                      // +0x398
     char  pad3A0[0x3E0 - 0x3A0];
 };
+// The list itself: the number of events and the events.
 struct SEventList
 {
     char        pad000[0x260];

@@ -15,7 +15,7 @@
 #include "score/boostbar.h"
 #include "cg1/intersection.h"
 #include "render/water.h"
-#include "debug/entitymgr.h"
+#include "world/entitymgr.h"
 #include "game/eventrequest.h"
 #include "gamemodes/offlinemodes.h"
 #include "audio/sound3d.h"

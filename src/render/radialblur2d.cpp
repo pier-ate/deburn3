@@ -23,6 +23,7 @@
 #include <string.h>
 #include "frontend/barsprites.h"
 #include "frontend/feview.h"
+#include "cg1/viewcamera.h"
 #include "frontend/scrollbar.h"
 CVec2 g_feViewHeader(0.5f, 0.5f);               // 0x00409710
 
@@ -52,7 +53,7 @@ void FeEndView(int unused, const CFeBounds *bounds)
         FeViewPassA(rec);
         FeViewPassB(rec);
     }
-    RwObjectRelease((int)g_feView->handle);
+    RwObjectRelease((int)g_feView->m_camera);
     g_feView = 0;
     g_feViewRecord = 0;
     g_graphicsManager.RenderWater(0);

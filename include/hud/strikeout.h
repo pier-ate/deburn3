@@ -55,6 +55,7 @@ struct CStrikePipCtx
     int          count;                 // +0x08
     bool         flag;                  // +0x0C (StrikePipDrawFar: draw the finishing icon)
 };
+// The sprite of an award's icon: `count` icons in a row, or with 0 one icon with a trail. With `flag` it is struck out.
 struct CStrikePip
 {
     CVec2        pos;                   // +0x00
@@ -130,6 +131,7 @@ bool StrikeIconFadeOut(CB3HUDPrimaryMessageHandler *icon);              // 0x000
 void __stdcall StrikeIconStart(int mode, CB3HUDPrimaryMessageHandler *icon, const CVec2 *pos, CHudSprite *root,
                                const unsigned short *text, int slot, int extra, bool flagB, bool zero, bool flagA);
 
+// The message in the middle of the screen when the player earns an award: its icon, text and points (m_icon plays them).
 class CB3HUDPrimaryMessage : public CB3HUDComponent
 {
 public:

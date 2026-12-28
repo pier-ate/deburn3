@@ -22,6 +22,7 @@ struct CRaceEvent : public CRacer
 {
 };
 
+// The flags of all goals, to copy them as a whole.
 struct SGoalFlags { bool f[kNumGoals]; };
 
 // 0x0044D620 (profile +0xB00): which goals are met, and the counters the goals test.

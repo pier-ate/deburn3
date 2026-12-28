@@ -174,6 +174,7 @@ class CB3ItemNameComponent : public CFeWidget       // size <= 0x20
 {
     DECLARE_WIDGET_METHODS
 public:
+    // An entry of the list; the layout of a CMenuItem, of which only the text is read.
     struct Entry                        // 8 bytes
     {
         const unsigned short *text;

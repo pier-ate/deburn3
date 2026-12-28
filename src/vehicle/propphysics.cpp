@@ -30,7 +30,7 @@
 #include "gamemodes/offlinemodes.h"
 #include "audio/soundmgr.h"
 #include "score/scoreshadow.h"
-#include "debug/entitymgr.h"
+#include "world/entitymgr.h"
 #include <string.h>
 #include <stddef.h>
 #include "game/raceobj.h"

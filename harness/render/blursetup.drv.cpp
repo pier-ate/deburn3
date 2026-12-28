@@ -4,7 +4,7 @@
 #include "core/matrix.h"
 #include "app/racetask.h"
 #include "audio/soundmgr.h"
-#include "debug/entitymgr.h"
+#include "world/entitymgr.h"
 #include "race/playerflow.h"
 #include "game/racers.h"
 #include "hud/racestate.h"

@@ -1,6 +1,6 @@
 """(t6) Load-only globals: data the game's compiled (/GL, LTCG-region) code only LOADS.
 
-g_vehicleDb 0x4D1FE8 (t5, g19) is a pointer the compiled code reads 24 times and never stores or takes the address
+g_progressionData 0x4D1FE8 (t5, g19) is a pointer the compiled code reads 24 times and never stores or takes the address
 of: it is written by native (non-/GL) code. A /GL data stand-in for it hides nothing from LTCG, a NATIVE definition
 (config/data_native.csv) does, and 0x1E5C0 then matches in the whole-program link. This tool lists the other
 globals of that shape.

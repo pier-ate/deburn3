@@ -207,6 +207,7 @@ SBlurTune g_blurTune;                                  // 0x004D6FE0
 void Init2DState();                                                             // 0x1C7150
 void FontEqualiseDigits(CFont *font);                                           // 0x1C1480
 
+// A pair of screen offsets, copied together.
 struct SVec2f { float x, y; };
 
 static __forceinline void SetLodDistances(CGraphicsManager *v)

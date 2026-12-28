@@ -26,7 +26,7 @@
 #include "frontend/screenload.h"
 #include "app/racetask.h"
 #include "gamemodes/carparts.h"
-#include "debug/entitymgr.h"
+#include "world/entitymgr.h"
 #include "common/leafclob.h"
 
 struct CCarRecord { char pad[0x13B0]; int alt; int altName; };

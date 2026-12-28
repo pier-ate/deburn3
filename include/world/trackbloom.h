@@ -3,6 +3,8 @@
 #ifndef WORLD_TRACKBLOOM_H
 #define WORLD_TRACKBLOOM_H
 
+// One object, world+0x12ADB0 (0x7397B0). CMeshRenderer (world/staticworld.h) and CTexAnimOwner (world/texanim.h) are the same one, for
+// drawing the track and for moving its textures.
 struct CTrackBloom
 {
     bool  m_loaded;             // +0x00 cleared on reset

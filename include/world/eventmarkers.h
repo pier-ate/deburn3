@@ -161,6 +161,8 @@ struct CSplitMarker : public CMarkerBoard   // 8 bytes
     CTexture *m_texture;                // +0x04
 };
 
+// What the event's file (Gamedata.bgd) puts on the track: pickups and ramps of a crash event, start places, lines and checkpoints, with
+// the file itself in memory. There is one (g_eventMarkers), the base of CB3GameData (world/eventdata.h), which loads it.
 struct CEventMarkers
 {
     CB3CrashPickup  m_pickups[20];      // +0x000 the first m_numPickups are used

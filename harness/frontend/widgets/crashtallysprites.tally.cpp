@@ -16,7 +16,7 @@
 #include "game/racers.h"
 #include "game/eventrequest.h"
 #include "vehicle/netsnapshot.h"
-#include "debug/entitymgr.h"
+#include "world/entitymgr.h"
 #include "frontend/fetext.h"
 #include "frontend/loadscreen.h"
 #include "frontend/helpbar.h"

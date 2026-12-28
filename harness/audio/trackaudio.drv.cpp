@@ -42,7 +42,7 @@ CSound *CSoundBankList::FindSound(const CgsID *id, int flags)
 #endif
 #include "sfxplayer.standins.h"
 #include "audio/trackaudio.h"
-#include "debug/entitymgr.h"
+#include "world/entitymgr.h"
 #include "audio/audiogame.h"
 #include "core/valuedb.h"
 #include <string.h>

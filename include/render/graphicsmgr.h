@@ -82,7 +82,7 @@ public:
     int         m_splitMode;                    // +0x050 0 full screen, 1 one of the half views, 2 both of them set up
     bool        m_viewHasWorld;                 // +0x054
     unsigned char m_drawWorld, m_drawBlurredWorld;                   // +0x055 set to 1 by InitGlassOverlay, like all switches here
-    unsigned char m_farLightChainsOn;           // +0x057 switches: what RenderStreamCube and its neighbours draw (debug/entitymgr.cpp)
+    unsigned char m_farLightChainsOn;           // +0x057 switches: what RenderStreamCube and its neighbours draw (world/entitymgr.cpp)
     unsigned char m_nearLightChainsOn;          // +0x058
     unsigned char m_sceneryOn;                  // +0x059 the instanced scenery
     unsigned char m_meshInstancesOn;            // +0x05A
@@ -106,7 +106,7 @@ public:
     char        m_blurViews[2][0xA0];           // +0x1D0 a SBlurView (render/radialblur.h) of each
     SRenderView m_fullView;                     // +0x310 the whole screen (the front end)
     CViewCamera *m_currentView;                 // +0x3B0
-    void       *m_currentView2;                 // +0x3B4 the view's effect record (CFeViewRecord, CBoostEffectView), 0 = none
+    void       *m_currentView2;                 // +0x3B4 the view's effect record (CFeViewRecord, CBoostFx), 0 = none
     int         m_3b8;                          // +0x3B8 cleared by Construct
     int         m_displayWidth;                 // +0x3BC 640
     int         m_displayHeight;                // +0x3C0 480

@@ -6,6 +6,7 @@
 
 #include "camera/camerarig.h"           // CCameraBase, CCamOut
 
+// The glide from one camera to the next, one per local player. While it runs, both cameras are active and go on moving.
 class CB3BehaviourInterpolate : public CCameraBase
 {
 public:

@@ -16,6 +16,7 @@ struct CDebugShape
 };
 struct CBodyObject { char pad00[0x1060]; CDebugShape shape; };   // the shape is embedded at +0x1060
 
+// Of a car's model only how many parts can come off, and of its damage only the state of each wheel and part.
 struct CCarPartInfo { char pad00[0x0C]; signed char count; };   // +0x0C part count
 struct CCarModelInfo { char pad00[0x40]; CCarPartInfo *parts; };    // +0x40
 struct CCarPartState { char pad00[0x4AC]; char wheelState[6]; char state[1]; };     // state bytes per wheel at +0x4AC, per part at +0x4B2
@@ -41,6 +42,8 @@ struct CCarObject
 };
 
 
+// One thing on the track that can be hit. The table (g_carMgr) has a slot for each and finds from the boxes which ones come near
+// each other. A slot does not own its object: racers and the pools of wrecks, props and parts do.
 struct CEntitySlot                      // 0x30 bytes
 {
     // 0x00: 0 an AI racer's car, 1 a network player's, 2 a local player's, 3 a driving traffic car, 4 a crashed traffic

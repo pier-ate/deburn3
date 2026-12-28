@@ -5,6 +5,7 @@
 
 #include "vehicle/debugdisplay.h"       // CDebugDisplay
 
+// The one object is g_app. The game's own state is not here but in g_game (game/raceobj.h), which follows it in memory.
 struct CAppState
 {
     bool  running;                       // 0x00 true while the game runs, false while it is held

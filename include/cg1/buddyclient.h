@@ -71,6 +71,7 @@ int  BuddyApiUnmute(BuddyApiRefT *ref, const char *name, BuddyRequestCallbackT c
 void BuddyApiSetFlags(BuddyApiRefT *ref, const char *name, int flags);                         // 0x211610
 int  BuddyApiRemove(BuddyApiRefT *ref, const char *name);                                       // 0x2120A0
 int  BuddyRosterSend(BuddyRosterT *entry, int a, int b);                                        // 0x211CD0
+// A message that a friend has sent, such as an invitation to a game.
 struct BuddyRosterMsgT { char m_pad[0x14]; const char *m_text; };
 BuddyRosterMsgT *BuddyRosterGetMsg(BuddyRosterT *entry, int index, int peek);                  // 0x211470
 int  BuddyRosterMsgCount(BuddyRosterT *entry);                                                  // 0x2114A0
@@ -110,7 +111,8 @@ enum EBuddyState
     BUDDYSTATE_6       = 6,
 };
 
-// The buddy client.
+// The player's list of friends on EA's server: who is online, invitations, blocked players. There is one (0x57C1CC), from logging
+// in to logging out. A request only starts something; the answer comes later through one of the callbacks above.
 class CBuddyClient
 {
 public:

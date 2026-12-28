@@ -24,7 +24,7 @@
 #include "core/rdataconst.h"
 #include "game/statustable.h"
 #include "game/racers.h"
-#include "debug/entitymgr.h"           // g_worldTime
+#include "world/entitymgr.h"           // g_worldTime
 #include "track/texdict.h"
 #include "hud/hudwidget.h"
 #include "ai/airoad.h"

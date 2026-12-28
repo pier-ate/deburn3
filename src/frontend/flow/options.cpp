@@ -1,7 +1,7 @@
 // Menu-flow state of the option screens (CB3MyBurnoutSettingsDetailState, g_menuFlow+0x400). On entry it keeps a copy of g_options (+0x18);
 // the screens change g_options directly. Results 3 and 0x4A put the copy back and apply it, 0x4B only applies the
-// options as they are, 1 keeps the change. +0x58: opened from the pause menu (state +0x90), not from the driver
-// details; the name m_fromPause is wrong.
+// options as they are, 1 keeps the change. m_fromPause: opened from the pause menu (state +0x90), not from the driver
+// details.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"

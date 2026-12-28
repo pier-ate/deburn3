@@ -92,7 +92,7 @@ void ReleasePools(CVehicleBank *table);
 // 0x00114610 (a=EDI, b=ESI): whether two entity slots may interact.
 bool CanSlotsInteract(const CEntitySlot *a, const CEntitySlot *b);
 
-// The loose props of g_crashPropTable 0x737674 (debug/entitymgr.h: looseCount at +0xC, loose[] at +0x1C), one 4-byte SCrashProp
+// The loose props of g_crashPropTable 0x737674 (world/entitymgr.h: looseCount at +0xC, loose[] at +0x1C), one 4-byte SCrashProp
 // each, whose byte 3 is the state. Must stay one object. The bytes between are entitytable.cpp's g_numPropTypes, g_propCounts and
 // g_propLists.
 struct SLoosePropTable { int count; char pad04[12]; unsigned props[16]; };

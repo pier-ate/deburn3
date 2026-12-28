@@ -34,7 +34,8 @@ struct CStreakList
     CStreakSegment *segs;               // +0x00
     int             count;              // +0x04
     int             next;               // +0x08 written backwards
-    char            _padC[0x14 - 0xC];
+    int             m_0c;               // +0x0C
+    float           m_10;               // +0x10 set to 1; nothing reads it
     float           interval;           // +0x14 how long a particle lives; AddSegment does not overwrite a younger one
     float           lastTime;           // +0x18 when the newest began
 };

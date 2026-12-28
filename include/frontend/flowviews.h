@@ -14,9 +14,6 @@ extern unsigned short *g_postEventScratch[2]; // 0x00467730 (slot 1 = the popup'
 // 0x8D790 (screen on the stack, ret 4).
 bool __stdcall PrepareTitleScreenPage(CB3TitleScreenPage *screen);
 
-// 0x2D510 CB3ChampionshipChallenge::OnEndOfChallenge (this=ECX) called directly (track/series.h clashes with flowscreens.h).
-struct CSeriesNextView { void OnEndOfChallenge(); void Restart(bool undo); };   // Restart: 0x2D4B0 (undo=AL, this=EDX)
-
 // flow/twoplayer helpers: 0x6B7A0 (self=EAX, code=ECX), 0x6B830 (self=EAX, a=ECX, code on the stack),
 // 0x6C8B0 (self=ECX).
 void FlowStepA(CB3PostEventState *self, int code);

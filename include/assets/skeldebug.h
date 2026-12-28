@@ -20,6 +20,7 @@ struct CSkeleton
     void DrawDebug(const CMatrix *model, bool labels);  // 0x00156D50 (this=ESI, model=EAX, ret 4)
 };
 
+// The colour of a debug line or text.
 struct CColourF { float r, g, b, a; };
 
 // A 3D line between two points; Draw is 0x00014090 (this=EDI, colour pushed, ret 4).
@@ -39,6 +40,7 @@ struct CText3D
     void Draw(CFont *font, const char *text, const CMatrix *view, float scale, const CColourF *colour);
 };
 
+// The current view and its camera, which the debug texts turn towards; only the camera's place and turn are described.
 struct CCamera { char pad[0x20]; CQuatPos view; };
 struct CCameraHolder { char pad[0x68]; CCamera *camera; };
 #define g_cameraHolder IN_OBJECT(g_graphicsManager.m_currentView, 0, CCameraHolder **)  // 0x004D6520

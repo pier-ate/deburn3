@@ -28,6 +28,8 @@ struct __declspec(align(16)) CBoostFlame
     int   type;                         // +0x14 (1 = normal, 2 = strong)
 };
 
+// A racer's boost: how much is in the bar, whether it is being used, and the strength of the effects that go with it. A larger
+// bar (m_level) also fills and drains faster.
 struct CBoostBar                        // CRacer+0x119C, 0x58 bytes
 {
     CBoostBar *m_self;                  // +0x00 points at itself after Reset

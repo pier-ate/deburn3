@@ -33,7 +33,7 @@
 #include "game/savegame.h"
 #include "audio/sound3d.h"
 #include "hud/hudplayer_min.h"
-#include "debug/entitymgr.h"
+#include "world/entitymgr.h"
 #include "frontend/menuflow.h"
 #include "render/graphicsmgr.h"
 #include "game/input.h"
@@ -57,14 +57,6 @@
 #include "core/conv.h"
 #include <string.h>
 
-// A racer record seen through its vtable (the 0x27E0-byte records are polymorphic vehicle objects).
-struct CRacerVtView
-{
-    virtual void S0(); virtual void S1(); virtual void S2(); virtual void S3();
-    virtual void S4(); virtual void S5(); virtual void S6(); virtual void S7();
-    virtual void OnSetActive(bool restart);
-};
-
 #define g_trafficSpawnStopped IN_OBJECT(g_world, 0x3b19e, char *)  // 0x00649B9E (byte +3 of g_trafficActive's block; set when a human finishes)
 
 #define g_snapshotReplaying IN_OBJECT(g_world, 0x3c90c, bool *)  // 0x0064B30C
@@ -80,7 +72,7 @@ void CB3OfflineLapEliminatorLogic::Update()
         if (racer->progress.finishReason == FINISH_OUT && !racer->progress.crashing && racer->progress.active &&
             racer->progress.kind == RACERKIND_AI) {
             racer->progress.active = false;
-            ((CRacerVtView *)racer)->OnSetActive(false);
+            ((CB3RaceCar *)racer)->OnSetActive(false);
         }
     }
     if (g_raceState.numActiveRacers == 1) {

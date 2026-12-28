@@ -5,6 +5,8 @@
 
 #include "audio/enginesoundcfg.h"
 
+// The state of one engine in one frame. Read as an array of seven floats: CSoundCurve::input is the number of the one that a
+// curve follows. Each next player's engine is made to turn 2% faster, probably so that two equal cars do not sound as one.
 struct CEngineAudioParams               // 0x1C bytes
 {
     float rpm;                          // +0x00 engine rad/s x 60/2pi, x (1 + 0.02 * player)
@@ -14,7 +16,7 @@ struct CEngineAudioParams               // 0x1C bytes
     float f18;                          // +0x18 caller-supplied
 };
 
-// The racer.
+// The racer (CRacer) whose engine is heard; a racer who does not take part has no engine sound.
 struct CEngineAudioSource
 {
     char pad0000[0x19A8];

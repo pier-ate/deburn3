@@ -402,7 +402,7 @@ two italic top lines, the copyright line, the logo, the banner, the blue arc and
   and **0x3DA90** (at the end of Prepare, gm in EAX) restores the back buffer and draws one QUADLIST quad sampling +0x890
   (stage 0, 640x480 linear) and +0x8D8 (stage 1, 160x120) through the shaders at +0x494/+0x4A4, pixel constant 0 =
   (0,0,0,min(view+4 / 2, 1)), with RW's stage/render-state caches. Without it the back buffers keep the last FE image.
-- MVP drafts in src/debug/entitymgr.cpp (B3_MVP): Prepare with the real callee names, RenderRaceCars 0x1AAF00 (0x314F0 cull
+- MVP drafts in src/world/entitymgr.cpp (B3_MVP): Prepare with the real callee names, RenderRaceCars 0x1AAF00 (0x314F0 cull
   inlined), the 1P composite, SetVSConstant4/1 forwarders to d3d8ltcg's fastcall D3DDevice_SetVertexShaderConstant4/1.
   The presented frame is now our 3D view, but a static streaked grey image (build/xemurun/010821_647.png): the env set-up
   0x1891F0, lit stream 0x1AD7A0, CLightVolume::SetType 0x393C0 and the composite draft are the suspects.
@@ -552,7 +552,7 @@ two italic top lines, the copyright line, the logo, the banner, the blue arc and
   The car body shader reflects that cube on stage 1 (`g_blurStageTex` 0x4D6C00 = gm+0xA90). Our MVP kept only the
   final SetRenderTarget, so the cube stayed black and the in-race player car read near-black. Both are now drafted
   under B3_MVP (`Mvp_SetupViewCamera_3FA20` in `src/render/water.cpp`, `Mvp_RenderStreamCube_1ADA40` in
-  `src/debug/entitymgr.cpp`; the old path is kept under `B3_MVP_NO_ENV_CUBE`).
+  `src/world/entitymgr.cpp`; the old path is kept under `B3_MVP_NO_ENV_CUBE`).
 - Result: the car reflects the town but is **chrome** in the race behind view, while it is red with its livery in
   the pre-race flyby. Breakpoint dumps show every CPU-side input of the player-car draw matches the original (SH
   light, block fields, palette, tilt, LOD, pass byte, tune table, view block, DrawPart part records and the state
@@ -706,7 +706,7 @@ two italic top lines, the copyright line, the logo, the banner, the blue arc and
 
 - **Symptom.** The race frame was much lighter and flatter than the original's: trees, rock, road and grass lost their
   darkness and the car paint looked pinkish.
-- **Cause.** The view composite `0x3DA90` (Mvp_ViewComposite, src/debug/entitymgr.cpp) uses pixel shader gm+0x4A4 =
+- **Cause.** The view composite `0x3DA90` (Mvp_ViewComposite, src/world/entitymgr.cpp) uses pixel shader gm+0x4A4 =
   D3DPIXELSHADERDEF `0x3E9EA8`. Decoded, it is `r0 = (t0 + t1 * c0.a) x2`:
   - the scene target gm+0x890 holds the frame at half intensity, and the composite doubles it;
   - t1 is the bloom texture gm+0x8D8, weighted by c0.a = min(view+4 / 2, 1);
@@ -891,7 +891,7 @@ two italic top lines, the copyright line, the logo, the banner, the blue arc and
   - In the race: ~55 instances per frame take the `0x3AAD0` path, and there are 7 crash-prop types (r3).
 - **Fix.**
   - All four are drafted under B3_MVP in the new `src/render/meshinstances.cpp` (its tu_split TU covers
-    `0x3A840`-`0x3B060`). They are called from `Mvp_RenderStreamB_1ADD60` (`src/debug/entitymgr.cpp`).
+    `0x3A840`-`0x3B060`). They are called from `Mvp_RenderStreamB_1ADD60` (`src/world/entitymgr.cpp`).
   - r1 and r4 show the town and the 55 gantry with their furniture and trees, like the original (gallery: mvploop38;
     r1 256.png vs round 37's o1 113.png; r4 356.png vs `20261009_232510_b3_mvp/117.png`).
   - No drift (2421).
@@ -1679,7 +1679,7 @@ two italic top lines, the copyright line, the logo, the banner, the blue arc and
   with no hint.
 - **mvp_62:** 186 globals; OVERRUN-OURS 1, UNDERSIZED 0, UNDERSIZED-XCU 0, weak 69, MISSING-INIT 7, interior 13.
   Before this round's fixes (mvp_60): OVERRUN-OURS 2 and MISSING-INIT 9.
-  - **Fixed:** Mvp_EnvPrepareView_1891F0 (src/debug/entitymgr.cpp) read `Field<float>(env, 0x180/0x184)`, past
+  - **Fixed:** Mvp_EnvPrepareView_1891F0 (src/world/entitymgr.cpp) read `Field<float>(env, 0x180/0x184)`, past
     our 0x150-byte CEnvironment. The original 0x18950D/0x189557 reads 0x60E1C0/0x60E1C4 by absolute address:
     two file-scope floats set by XCU 0x2C7868/0x2C7888 (0.765625, 1.015625), the sky picture's last band v. Now
     externs g_envSkyBandVLo/Hi (blob-data aliases with the XCU overlay values). Initialisers added:

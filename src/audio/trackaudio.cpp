@@ -32,7 +32,7 @@
 #include <string.h>
 #include <stdio.h>
 #include "cg1/cgsid.h"
-#include "debug/entitymgr.h"
+#include "world/entitymgr.h"
 #include "game/racers.h"
 #include "game/raceobj.h"
 #include "core/matrix.h"

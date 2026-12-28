@@ -868,7 +868,7 @@ fixed-function fog / texgen and visibility tests):
 
 ### Race rendering (agent 8, 2026-11-24): water, point sprites, fixed-function fog / texgen, visibility tests
 
-**How the water is drawn** (CMeshRenderer::RenderStreamWater 0x1AD120, src/debug/entitymgr.cpp; every lake / river
+**How the water is drawn** (CMeshRenderer::RenderStreamWater 0x1AD120, src/world/entitymgr.cpp; every lake / river
 group of the stream, after the world's opaque groups):
 1. Before the main view, EntityMgr_Prepare 0x1AE340 renders the **sky only** into the 128x128 reflection target
    (gm+0x870 / surface gm+0x880, Data 0x02201600 in our runs): PushRenderTarget(1), ReflectView(fov) 0x40500 (the

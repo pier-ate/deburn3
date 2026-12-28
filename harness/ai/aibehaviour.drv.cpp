@@ -6,7 +6,7 @@ extern const float g_k3A2928 = 100.0f;  // 0x003A2928 (rdataconst.h)
 // g_k3A7950 (20.0f), which AIBehaviour_SimilarProgress loads by address: aibehaviour.consts.nogl.cpp.
 #include "ai/aituning.h"
 #include "audio/sound3d.h"
-#include "debug/entitymgr.h"
+#include "world/entitymgr.h"
 #include "common/conv.h"
 #include "common/pin.h"
 #include "ai/aibehaviour.h"

@@ -24,7 +24,7 @@ player (src/app/oneplayerstage.cpp), split screen (splitscreenstage.cpp), online
 *mode*, the rules (CB3StageLogic, include/gamemodes/gamemode.h; 16 classes in src/gamemodes), and may have an *owner*, a task that runs a series of races
 (CTask; CB3ChampionshipChallenge in src/track, CB3TurnBasedCrashChallenge).
 
-**The world** (cars, traffic, road, streaming, replay, effects) is one object, `CB3World g_world` at 0x60EA00 (src/debug/b3world.cpp loads and updates it,
+**The world** (cars, traffic, road, streaming, replay, effects) is one object, `CB3World g_world` at 0x60EA00 (src/world/b3world.cpp loads and updates it,
 entitymgr.cpp draws it). **The menus** are a state machine, `CB3MenuFlowFSM g_menuFlow` (src/frontend/flow, a state per step), over pages (`g_screenMgr`,
 src/frontend/screens) that share widgets (`g_widgetMgr`, src/frontend/widgets).
 

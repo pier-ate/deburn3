@@ -5,6 +5,7 @@
 
 #include "core/vec4init.h"
 
+// How a flame particle looks during its life: colour and size go from the first value to the middle one, then to the last.
 struct CBoostParticleLook
 {
     CVec4 first;                        // +0x00 colour at the start of the life

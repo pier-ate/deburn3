@@ -40,7 +40,7 @@ const float krIconSlant = 0.6f;
 #include "frontend/scrollbar.h"
 #include "audio/sfxplayer.h"
 #include "audio/soundmgr.h"
-#include "debug/entitymgr.h"
+#include "world/entitymgr.h"
 #include "cg1/twod.h"
 #include "core/rdataconst.h"
 #include "render/graphicsmgr.h"

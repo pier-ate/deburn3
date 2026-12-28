@@ -3,13 +3,15 @@
 #ifndef FRONTEND_CARPICTURES_H
 #define FRONTEND_CARPICTURES_H
 
+// What is known of a car's picture (its CTexture): how many colours the car comes in.
 struct CCarouselPicture
 {
     char          m_pad00[0x69];
     unsigned char numColours;                // +0x69 (the modulus of a slot's index)
 };
 
-struct CCarouselEntry                    // 12 bytes
+// A car (or another picture) in the row: CB3CarouselComponent::Entry in carousel.h, which has all its members.
+struct CCarouselEntry                   // 12 bytes
 {
     CCarouselPicture *tex;             // +0x00
     unsigned char   m_pad04[3];            // +0x04
@@ -29,6 +31,7 @@ struct CCarouselRow
     signed char     colour;              // +0x14
 };
 
+// The row itself, a partial description of CB3CarouselComponent (carousel.h) with the functions that step through colours.
 struct CCarouselView
 {
     char            m_pad00[0x0C];

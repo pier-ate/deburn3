@@ -5,6 +5,7 @@
 
 struct D3DPalette;
 
+// A texture as Direct3D takes it (the first 0x14 bytes are a D3DTexture), with its name.
 struct CTexture
 {
     char        pad[0x14];
@@ -18,6 +19,8 @@ struct CTexture
     unsigned char numSurfaces;          // 0x69 its colours or frames (CPackedTexture, cg1/packedtexture.h, is the same object)
 };
 
+// The textures of one file, for example the HUD's (g_hudTextures). The dictionary is the file itself in memory, so its textures are gone
+// when that memory is given back.
 struct CTexDict
 {
     char      pad[8];

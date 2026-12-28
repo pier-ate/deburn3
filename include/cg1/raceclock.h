@@ -8,6 +8,7 @@
 extern int   g_frameCount;              // 0x4A1EB4, incremented once per game frame
 extern float g_frameStep;               // 0x49C120, seconds per frame
 
+// It counts the game's steps, not real time, so a slow picture does not cost a racer time. Whoever owns one starts and stops it.
 class CRaceClock
 {
 public:

@@ -1,5 +1,5 @@
 // A menu screen whose entries may need more than one controller (CB3MultiplayerModeSelectPage, g_screenMgr+0x30D0); it also shows the
-// two teams' crash totals when there are any. Its Activate is that of CB3GenericVSelectPage (screens/modeselect) with those added.
+// two sides' wins when there are any. Its Activate is that of CB3GenericVSelectPage (screens/modeselect) with those added.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -68,7 +68,7 @@ bool CB3MultiplayerModeSelectPage::Activate()
     g_widgetMgr.m_prompts.Prepare(0x80000105, 3);
     g_widgetMgr.m_promptBar.Refresh();
     for (int i = 0; i < 2; i++) {
-        if (TeamCrashTally().m_numbers[i] > 0) {
+        if (g_teamCrashWins[i] > 0) {
             g_widgetMgr.m_multiplayerWins.Setup((const CVec2f *)&kBarPos, (const CVec2f *)&kBarBox);   // extent (480,32)
             return true;
         }

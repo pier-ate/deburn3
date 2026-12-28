@@ -47,6 +47,7 @@ struct SRoadPtPair { unsigned short m_a, m_b; };
 
 // A CRoadSegView is a road segment (CRoadSeg). For each node its data has the numbers of the two points at the edges of the road.
 struct CRoadEdgePoints { unsigned short m_a, m_b; };
+// A road segment (CRoadSeg), of which only the list of its nodes is read.
 struct CRoadSegNodes
 {
     char             pad00[4];
@@ -230,7 +231,7 @@ void FindClosestDriveableAILaneSegment(CRoadSeg **outSeg, unsigned short *outNod
 unsigned CAILaneView::SideFlags(CVec4 *pos, unsigned short node, float thr)
 {
     CONV_STACK(node);
-    const CAILaneLink *l = m_links->m_links + node;
+    const CAILaneLink *l = m_track->m_points + node;
     unsigned flags = 0;
     unsigned short b0 = l[0].m_b;
     unsigned short a1 = l[1].m_a;
@@ -350,10 +351,10 @@ float __stdcall AILaneLength(unsigned short from, CRoadSeg *lane, unsigned short
 // false. Must stay: the links and the point table read again at each use, and the vector stored in each branch.
 bool AILaneRight2(CAILaneView *v, unsigned short i, CVec4 *out)
 {
-    unsigned a = v->m_links->m_links[i].m_a, b = v->m_links->m_links[i].m_b;
+    unsigned a = v->m_track->m_points[i].m_a, b = v->m_track->m_points[i].m_b;
     if (a == b) {
-        __m128 d = _mm_sub_ps(((const CVec4 *)g_trackDataTables[4])[v->m_links->m_links[i + 1].m_a].v,
-                              ((const CVec4 *)g_trackDataTables[4])[v->m_links->m_links[i + 1].m_b].v);
+        __m128 d = _mm_sub_ps(((const CVec4 *)g_trackDataTables[4])[v->m_track->m_points[i + 1].m_a].v,
+                              ((const CVec4 *)g_trackDataTables[4])[v->m_track->m_points[i + 1].m_b].v);
         __m128 a1 = _mm_shuffle_ps(d, d, 0xC9);
         __m128 b1 = _mm_shuffle_ps(g_vecUp.v, g_vecUp.v, 0xD2);
         __m128 a2 = _mm_shuffle_ps(a1, a1, 0xC9);
@@ -374,10 +375,10 @@ bool AILaneRight2(CAILaneView *v, unsigned short i, CVec4 *out)
 // The opposite vector of AILaneRight2: (b - a) x up.
 bool AILaneRight3(unsigned short i, CAILaneView *v, CVec4 *out)
 {
-    unsigned a = v->m_links->m_links[i].m_a, b = v->m_links->m_links[i].m_b;
+    unsigned a = v->m_track->m_points[i].m_a, b = v->m_track->m_points[i].m_b;
     if (a == b) {
-        __m128 d = _mm_sub_ps(((const CVec4 *)g_trackDataTables[4])[v->m_links->m_links[i + 1].m_b].v,
-                              ((const CVec4 *)g_trackDataTables[4])[v->m_links->m_links[i + 1].m_a].v);
+        __m128 d = _mm_sub_ps(((const CVec4 *)g_trackDataTables[4])[v->m_track->m_points[i + 1].m_b].v,
+                              ((const CVec4 *)g_trackDataTables[4])[v->m_track->m_points[i + 1].m_a].v);
         __m128 a1 = _mm_shuffle_ps(d, d, 0xC9);
         __m128 b1 = _mm_shuffle_ps(g_vecUp.v, g_vecUp.v, 0xD2);
         __m128 a2 = _mm_shuffle_ps(a1, a1, 0xC9);
@@ -399,7 +400,7 @@ bool AILaneRight3(unsigned short i, CAILaneView *v, CVec4 *out)
 bool CAILaneView::Right0(unsigned short i, CVec4 *out)
 {
     unsigned idx = i;
-    const CAILaneLink *l = m_links->m_links + idx;
+    const CAILaneLink *l = m_track->m_points + idx;
     CVec4 d = Vec4Sub(((const CVec4 *)g_trackDataTables[4])[l[0].m_a], ((const CVec4 *)g_trackDataTables[4])[l[1].m_a]);
     CVec4 r = Vec4Cross(d, g_vecUp);
     *out = r;
@@ -411,7 +412,7 @@ bool CAILaneView::Right0(unsigned short i, CVec4 *out)
 bool CAILaneView::Right1(unsigned short i, CVec4 *out)
 {
     unsigned idx = i;
-    const CAILaneLink *l = m_links->m_links + idx;
+    const CAILaneLink *l = m_track->m_points + idx;
     CVec4 d = Vec4Sub(((const CVec4 *)g_trackDataTables[4])[l[1].m_b], ((const CVec4 *)g_trackDataTables[4])[l[0].m_b]);
     CVec4 r = Vec4Cross(d, g_vecUp);
     *out = r;

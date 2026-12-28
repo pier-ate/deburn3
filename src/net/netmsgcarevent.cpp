@@ -9,6 +9,8 @@
 #include "core/consts/frametime.h"
 #include "net/netmsg.h"
 
+// Despite its name it says nothing about a car: it carries a step of the online game mode, which the receiver hands to
+// CB3StageLogic::SetGameModeStatusMessageArrived.
 struct CNetMsgCarEvent : CNetMsgHeader
 {
     unsigned char event;        // +0x10
