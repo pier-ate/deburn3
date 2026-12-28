@@ -17,7 +17,7 @@
 #include <time.h>
 
 extern "C" unsigned int g_auXnLast[2];  // 0x0041CD38 (dirtynetxbox.cpp: the key the last lookup registered)
-// the SDK's default user table (XlUserCreate's argument in CXNetLink::Connect 0x1B5EE0): .rdata, entries of 16 bytes
+// the SDK's default user table (XlUserCreate's argument in CXNetLink::UpInterface 0x1B5EE0): .rdata, entries of 16 bytes
 extern "C" const char XlUserDefaultConfig[];  // 0x0036EEE8
 // the online library's free hook (include/cg1/lobbyclient.h; slot 1 of the table at 0x7593D4)
 extern void (*g_onlineFree)(void *mem);
@@ -83,7 +83,7 @@ static_assert(sizeof(EaCritSecT) >= sizeof(CRITICAL_SECTION), "critical section"
 extern "C" int BuddyHexParse(__int64 *pValue, unsigned int uLength, const unsigned char *pText);
 extern "C" void *DirtyMemAlloc(int iSize);
 extern "C" void __stdcall XNetUnregisterKey(void *);
-void *Crt_2147A0(void *entry, int, int, int)
+void *SocketLookupNew(void *entry, int, int, int)
 {
     unsigned char *p = (unsigned char *)DirtyMemAlloc(0xC4);
     if (!p)
@@ -97,14 +97,14 @@ void *Crt_2147A0(void *entry, int, int, int)
         BuddyHexParse((__int64 *)(p + 0x80), 8, (const unsigned char *)entry);
     return p;
 }
-void Crt_214820(void *p) { SocketLookupFree((SocketLookupT *)p); }                                  // 0x214820
+void SocketLookupFree(void *p) { SocketLookupFree((SocketLookupT *)p); }                                  // 0x214820
 // on3: the peer lookups of ProcessNATData 0xFD9A0's link set-up (state 0 -> 1 -> 2), logged for tools/onlinetest.py
-void Crt_214840(void *p, int ms, void *entry)
+void SocketLookupStart(void *p, int ms, void *entry)
 {
     fprintf(stderr, "deburn3: online: peer lookup of '%s' (port %d)\n", entry ? (const char *)entry : "", ms);
     SocketLookupStart((SocketLookupT *)p, ms, (const char *)entry);
 }
-int Crt_214910(void *p, int *addr, int *arg)
+int SocketLookupPoll(void *p, int *addr, int *arg)
 {
     int r = SocketLookupPoll((SocketLookupT *)p, (unsigned *)addr, arg);
     if (r)
@@ -119,7 +119,7 @@ struct SLobbyEvent;
 void LobbyEventTrace(LobbyApiRefT *, const SLobbyEvent *) {}
 // 0x2425D0 the voice library's shutdown of the session's voice object (+0x91B8): voice is not ported, the object is
 // never made (VoipStartup), and the game's own code returns at once when the library is not started (0x41D294 == 0)
-void Crt_2425D0(void *) {}
+void VoipShutdown(void *) {}
 
 // ---- other names of decompiled functions (src/ names some addresses twice) ----
 #pragma comment(linker, "/alternatename:_NetTick=_PortEaTick")                   // 0x243210

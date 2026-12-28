@@ -82,7 +82,7 @@ CStreamVoice *CFeVoicePool::Acquire(bool all)
 {
     SPoolRaw *p = (SPoolRaw *)this;
     SVoiceNode *node = PopFreeNode(p);
-    SVoiceRaw *v = (SVoiceRaw *)((char *)node + 8);
+    SVoiceRaw *v = (SVoiceRaw *)&node[1];
     int size, id;
     if (all) {
         for (int k = 0; k < p->count; k++) {

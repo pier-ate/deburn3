@@ -1744,10 +1744,10 @@ void CLobbyClient::ForAllLobbys(BuddyListCb cb, void *ctx)
     LobbyListSetFilter(m_roomList, 0, 1, LobbyEntryIsBuddy);
     LobbyListUpdate(m_roomList);
     for (int i = 0; i < LobbyListCount(m_roomList); i++) {
-        int *entry = (int *)LobbyListGet(m_roomList, i);
-        if (entry) {
+        SLobbyRoom *room = (SLobbyRoom *)LobbyListGet(m_roomList, i);
+        if (room) {
             bool last = i == LobbyListCount(m_roomList) - 1;
-            if (!cb(entry[0], (const char *)(entry + 7), entry[4], entry[3], last, ctx)) {
+            if (!cb(room->m_id, room->m_name, room->m_numPlayers, room->m_limit, last, ctx)) {
                 GetLobbyStatus();
                 return;
             }

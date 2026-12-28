@@ -90,7 +90,7 @@ inline __declspec(noinline) void SPeerSlot::Reset(int newId)
     m_54 = -1.0f;
     int zero = 0;
     m_1C = zero;
-    m_20 = zero;
+    m_testState = zero;
     m_30 = zero;
     m_34 = zero;
     m_heard = zero;
@@ -99,7 +99,7 @@ inline __declspec(noinline) void SPeerSlot::Reset(int newId)
     m_5B = zero;
     m_5C = zero;
     m_5D = zero;
-    m_tellOwner = zero;
+    m_socketSuspended = zero;
     m_04 = -1;
     m_08 = -1;
     m_0C = -1;
@@ -115,10 +115,10 @@ inline __declspec(noinline) void SPeerSlot::Reset(int newId)
 // FUNCTION: 0x001b6900
 // Resets a peer link to its initial state: no owner, all ids/handles -1, and every peer slot's
 // messages and state cleared.
-void SPeerLink::Init()
+void CNATDataManager::Construct()
 {
-    m_owner = 0;
-    m_arg = 0;
+    m_transport = 0;
+    m_session = 0;
     // The 0x480 block is written through its own pointer: that keeps the game's store order around it.
     int *header = &m_480;
     header[0] = 4;
@@ -151,27 +151,27 @@ void SPeerLink::Init()
 }
 
 // FUNCTION: 0x001b6a20
-bool SPeerLink::Attach(SPeerOwner *owner, int arg, int unused)
+bool CNATDataManager::Prepare(CXNetLink *link, CNetSession *session, int time)
 {
-    CONV_STACK(unused);
-    if (m_owner == 0) {
-        m_owner = owner;
-        m_arg = arg;
-        strncpy(m_addrText, owner->address, 16);
+    CONV_STACK(time);
+    if (m_transport == 0) {
+        m_transport = link;
+        m_session = session;
+        strncpy(m_addrText, link->m_addrText, 16);
         m_ip = IpFromString(m_addrText);
-        table.ResetAll();
+        table.ResetFinaliseNATDataVariables();
     }
     m_AC2 = 0;
-    return Open(m_owner, m_arg);
+    return PreparePortMap(m_transport, m_session);
 }
 
 // FUNCTION: 0x001b6a90
-bool SPeerLink::Close()
+bool CNATDataManager::Release()
 {
-    if (m_owner)
-        m_owner->Detach();
-    m_owner = 0;
-    m_arg = 0;
+    if (m_transport)
+        m_transport->TCPDestroy();
+    m_transport = 0;
+    m_session = 0;
     m_580 = -1.0f;
     m_58C = 0;
     for (int i = 0; i < NET_PEER_SLOTS; i++)
@@ -182,29 +182,29 @@ bool SPeerLink::Close()
 }
 
 // FUNCTION: 0x001b6b00
-void OnPeerMsg(const CNetMsgHeader *msg, int unused, SPeerTable *table)
+void NATTestConnectionMessageArrivedCallback(const CNetMsgHeader *msg, int unused, SPeerTable *table)
 {
     int id = msg->seq;
     table->Find(id)->m_heard = 1;         // a missing peer is dereferenced as is
 }
 
 // FUNCTION: 0x001b6b40
-void PeerMsgSetFlag(bool set, const CNetMsgHeader *msg, SPeerTable *table)
+void NATTestConnectionMessageDeliveredCallback(bool delivered, const CNetMsgHeader *msg, SPeerTable *table)
 {
-    if (set) {
+    if (delivered) {
         int id = msg->ack;
         SPeerSlot *slot = table->Find(id);          // a missing peer is dereferenced as is
         slot->m_acked = 1;
     } else {
         int id = msg->ack;
         SPeerSlot *slot = table->Find(id);
-        if (slot->m_20 == 7)
-            slot->m_20 = 6;
+        if (slot->m_testState == 7)
+            slot->m_testState = 6;
     }
 }
 
 // FUNCTION: 0x001b6bc0
-void SPeerTable::ResetAll()
+void SPeerTable::ResetFinaliseNATDataVariables()
 {
     for (int i = 0; i < NET_PEER_SLOTS; i++)
         slots[i].Reset(-1);
@@ -223,41 +223,41 @@ static __forceinline CNetPlayer *FindPlayerInline(CNetSession *session, int id)
     return 0;
 }
 
-// True when the player already has an in-slot for message `state` (inlined at every use).
-static __forceinline bool HasInSlot(CNetPlayer *player, int state)
+// True when the player already has an in-slot for message `type` (inlined at every use).
+static __forceinline bool HasInSlot(CNetPlayer *player, int type)
 {
     for (int i = 0; i < player->m_numMsgSlots; i++)
-        if (player->m_inSlots[i].state == state)
+        if (player->m_inSlots[i].type == type)
             return true;
     return false;
 }
 void __stdcall RegisterMessageType(CNetPlayer *player, int id, CNetMsgHeader *in, CNetMsgHeader *out, int size, int a, int b, int c);
 
 // FUNCTION: 0x001b6bf0
-void __stdcall NetPeerAssign(SPeerTable *table, int newId)
+void __stdcall RegisterNATMessageTypes(SPeerTable *table, int newId)
 {
     CONV_STACK(table);
-    SPeerLink *link = (SPeerLink *)table;
-    CNetSession *session = (CNetSession *)link->m_arg;
+    CNATDataManager *link = (CNATDataManager *)table;
+    CNetSession *session = link->m_session;
     CNetPlayer *player = FindPlayerInline(session, newId);        // a missing player is dereferenced as is
     SPeerSlot *slot = table->Find(newId);                   // so is a missing peer slot
     if (!HasInSlot(player, 5))
         RegisterMessageType(player, 5, &slot->m_msgs[0], 0, 0x10, (int)NullFunction, 0, (int)table);
     if (!HasInSlot(player, 4))
-        RegisterMessageType(player, 4, &slot->m_msgs[2], 0, 0x10, (int)OnPeerMsg, (int)PeerMsgSetFlag, (int)table);
+        RegisterMessageType(player, 4, &slot->m_msgs[2], 0, 0x10, (int)NATTestConnectionMessageArrivedCallback, (int)NATTestConnectionMessageDeliveredCallback, (int)table);
 }
 
 // FUNCTION: 0x001b6cd0
-bool SPeerLink::Open(SPeerOwner *owner, int arg)
+bool CNATDataManager::PreparePortMap(CXNetLink *link, CNetSession *session)
 {
-    if (m_owner == 0) {
-        m_owner = owner;
+    if (m_transport == 0) {
+        m_transport = link;
         m_584 = 8;
         m_574 = 0;
-        m_arg = arg;
-        strncpy(m_addrText, owner->address, 16);
+        m_session = session;
+        strncpy(m_addrText, link->m_addrText, 16);
         m_ip = IpFromString(m_addrText);
-        table.ResetAll();
+        table.ResetFinaliseNATDataVariables();
         m_AA4 = 0;
     }
     return true;
@@ -338,7 +338,7 @@ static __forceinline void MarkMsg(CNetMsgHeader *msg, int size)
 // has a WORD port, which would be zero-extended at the call).
 struct CNetTransportRaw
 {
-    virtual void Disconnect();
+    virtual void Release();
     virtual void SendTo(const void *buf, int len, DWORD addr, DWORD port);
 };
 
@@ -405,7 +405,7 @@ void CNetPlayer::SendMessages()
 void CNetPlayer::ReceiveMessage(CNetMsgHeader *msg, int size)
 {
     for (int i = 0; i < m_numMsgSlots; i++) {
-        if (msg->type == m_outSlots[i].state) {
+        if (msg->type == m_outSlots[i].type) {
             if (size > 16)
                 g_netTypeHook(msg->type);
             if (msg->reliable & 1) {
@@ -427,7 +427,7 @@ void CNetPlayer::ReceiveMessage(CNetMsgHeader *msg, int size)
 void ReceiveAckOrNack(CNetPlayer *player, CNetMsgHeader *msg)
 {
     for (int i = 0; i < player->m_numMsgSlots; i++) {
-        if (msg->type == player->m_outSlots[i].state) {
+        if (msg->type == player->m_outSlots[i].type) {
             PFN_NetMsgHandler handler = (PFN_NetMsgHandler)player->m_outSlots[i].ackHandler;
             if (handler) {
                 if (msg->reliable & 2)
@@ -445,12 +445,12 @@ void __stdcall RegisterMessageType(CNetPlayer *player, int id, CNetMsgHeader *in
                                 int size, int a, int b, int c)
 {
     SNetMsgSlot *inSlot = &player->m_inSlots[player->m_numMsgSlots];
-    inSlot->state = id;
+    inSlot->type = id;
     inSlot->msg = in;
     inSlot->size = size;
     SNetMsgSlot *outSlot = &player->m_outSlots[player->m_numMsgSlots];
     outSlot->size = size;
-    outSlot->state = id;
+    outSlot->type = id;
     outSlot->msg = out;
     player->m_outSlots[player->m_numMsgSlots].handler = a;
     player->m_outSlots[player->m_numMsgSlots].ackHandler = b;
@@ -466,7 +466,7 @@ void __stdcall RegisterMessageType(CNetPlayer *player, int id, CNetMsgHeader *in
 void UnRegisterMessageType(CNetPlayer *player, int slotId)
 {
     for (int i = 0; i < player->m_numMsgSlots; i++) {
-        if (player->m_inSlots[i].state != slotId)
+        if (player->m_inSlots[i].type != slotId)
             continue;
         if (player->m_outSlots[i].msg)
             player->m_outSlots[i].msg->Reset();
@@ -475,20 +475,20 @@ void UnRegisterMessageType(CNetPlayer *player, int slotId)
             player->m_inSlots[i] = player->m_inSlots[player->m_numMsgSlots - 1];
             player->m_outSlots[i] = player->m_outSlots[player->m_numMsgSlots - 1];
             slot = &player->m_inSlots[player->m_numMsgSlots - 1];
-            slot->state = -1;
+            slot->type = -1;
             slot->size = -1;
             slot->msg = 0;
             slot = &player->m_outSlots[player->m_numMsgSlots - 1];
-            slot->state = -1;
+            slot->type = -1;
             slot->size = -1;
             slot->msg = 0;
         } else {
             slot = &player->m_inSlots[i];
-            slot->state = -1;
+            slot->type = -1;
             slot->size = -1;
             slot->msg = 0;
             slot = &player->m_outSlots[i];
-            slot->state = -1;
+            slot->type = -1;
             slot->size = -1;
             slot->msg = 0;
         }
@@ -521,20 +521,20 @@ void CNetPlayer::UnRegisterAllMessages()
 }
 
 // FUNCTION: 0x001b73f0
-void CNetPlayer::UpdateSendMessageLength(int state, int value)
+void CNetPlayer::UpdateSendMessageLength(int type, int size)
 {
     for (int i = 0; i < m_numMsgSlots; i++) {
-        if (m_inSlots[i].state == state) {
-            m_inSlots[i].size = value;
+        if (m_inSlots[i].type == type) {
+            m_inSlots[i].size = size;
             return;
         }
     }
 }
 
 // FUNCTION: 0x001b7420
-void SetPeerValue(SPeerTable *table, int id, int value)
+void SetPeerPort(SPeerTable *table, int id, int port)
 {
-    table->Find(id)->m_port = value;     // a missing peer is dereferenced as is
+    table->Find(id)->m_port = port;     // a missing peer is dereferenced as is
 }
 
 // FUNCTION: 0x001b7450
@@ -628,7 +628,7 @@ void CNetSession::ConstructManager(const int *ids, int base, int total, int stri
         ((int *)m_seen)[k] = -1;        // all ten entries
     }
     m_nextSeen = 0;
-    m_peerLink.Init();
+    m_natDataManager.Construct();
     m_state0 = 1;
 }
 
@@ -669,7 +669,7 @@ bool CNetSession::PrepareManager(CXNetLink *link, int a, int b, float time)
         m_state0 = 2;
         // fall through
     case 2:
-        if (!m_peerLink.Attach((SPeerOwner *)link, (int)this, *(int *)&time))
+        if (!m_natDataManager.Prepare(link, this, *(int *)&time))
             return false;
         m_state0 = 0x17;
     }
@@ -687,7 +687,7 @@ void CNetSession::SetGameID(int id)
     m_gameId = b;
     if (b == 0xff)
         m_gameId = 0;
-    m_transport->Vfn13();
+    m_transport->ClearSendBuffer();
     for (int i = 0; i < 10; i++) {
         CNetMsgHeader *m = &m_sessionMsgs[i];
         if (m->flags & NETMSG_PENDING)
@@ -708,15 +708,6 @@ void CNetSession::SetGameID(int id)
     }
 }
 
-struct SPeerOwnerTimer                  // SPeerOwner as seen by the session: slot 4 takes a timeout
-{
-    virtual void Disconnect();
-    virtual void SendTo();
-    virtual void RecvFrom();
-    virtual void Slot3();
-    virtual void Start(int ms);         // slot 4
-};
-
 // FUNCTION: 0x001b7cc0
 void CNetSession::ClearAllPlayers()
 {
@@ -724,11 +715,11 @@ void CNetSession::ClearAllPlayers()
         if (m_players[i]) {
             int id = m_players[i]->id;
             for (int j = 0; j < NET_PEER_SLOTS; j++) {
-                if (m_peerLink.table.slots[j].id == id) {
-                    SPeerSlot *slot = &m_peerLink.table.slots[j];
-                    unsigned char *flag = &slot->m_tellOwner;
+                if (m_natDataManager.table.slots[j].id == id) {
+                    SPeerSlot *slot = &m_natDataManager.table.slots[j];
+                    unsigned char *flag = &slot->m_socketSuspended;
                     if (*flag) {
-                        ((SPeerOwnerTimer *)m_peerLink.m_owner)->Start(1000);
+                        m_natDataManager.m_transport->ResumeSocket(1000);
                         *flag = 0;
                     }
                     slot->Reset(-1);
@@ -762,14 +753,14 @@ void CNetSession::RegisterPlayer(int id, int a1, int a2, int a3)
     p->Init(a1, a2, m_transport, id, a3);
     m_players[m_numPlayers] = (CNetPlayer *)p;
     m_numPlayers++;
-    SPeerTable *t = &m_peerLink.table;
+    SPeerTable *t = &m_natDataManager.table;
     for (int j = 0; j < NET_PEER_SLOTS; j++) {
         if (t->slots[j].id < 0) {
             t->slots[j].Reset(id);
             break;
         }
     }
-    NetPeerAssign(t, id);
+    RegisterNATMessageTypes(t, id);
 }
 
 // FUNCTION: 0x001b7e40
@@ -826,12 +817,12 @@ void CNetSession::ReceiveMessages()
         CNetSession *session = this;
         void *buf;
         DWORD fromAddr, fromPort;
-        int size = session->m_transport->RecvFrom(&buf, &fromAddr, &fromPort);
+        int size = session->m_transport->ReceiveFrom(&buf, &fromAddr, &fromPort);
         if (size <= 0) {
             queueEmpty = true;
             continue;
         }
-        if (fromAddr == session->m_peerLink.m_ignoredAddress)
+        if (fromAddr == session->m_natDataManager.m_ignoredAddress)
             continue;
         g_netRxPackets++;
         CNetMsgHeader *msg = (CNetMsgHeader *)buf;
@@ -856,7 +847,7 @@ void CNetSession::ReceiveMessages()
                         AcceptMessage(msg, fromAddr, fromPort);
                         if (!MessageIsDuplicate(msg))
                             player->ReceiveMessage(msg, size);
-                        SetPeerValue(&m_peerLink.table, playerId, fromPort);
+                        SetPeerPort(&m_natDataManager.table, playerId, fromPort);
                     }
                 } else {
                     IpToString(addrText, fromAddr);
@@ -1153,11 +1144,11 @@ void CNetSession::FinalisePlayerList()
         if (c) {
             int id = c->id;
             for (int j = 0; j < NET_PEER_SLOTS; j++) {
-                if (m_peerLink.table.slots[j].id == id) {
-                    SPeerSlot *slot = &m_peerLink.table.slots[j];
-                    unsigned char *flag = &slot->m_tellOwner;
+                if (m_natDataManager.table.slots[j].id == id) {
+                    SPeerSlot *slot = &m_natDataManager.table.slots[j];
+                    unsigned char *flag = &slot->m_socketSuspended;
                     if (*flag) {
-                        ((SPeerOwnerTimer *)m_peerLink.m_owner)->Start(1000);
+                        m_natDataManager.m_transport->ResumeSocket(1000);
                         *flag = 0;
                     }
                     slot->Reset(-1);
@@ -1212,7 +1203,7 @@ void SNetMsgPair::Unregister()
             if (!p)
                 return;
             for (int j = 0; j < p->m_numMsgSlots; j++) {
-                if (p->m_inSlots[j].state == 1) {
+                if (p->m_inSlots[j].type == 1) {
                     UnRegisterMessageType(p, 1);
                     return;
                 }

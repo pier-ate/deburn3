@@ -496,7 +496,7 @@ CRaceSetup *__stdcall SetupSingleRace(CEventRequest *request, int stage)
 // FUNCTION: 0x0005f4a0
 // The multi-car race set-up (mode 1): the local car, then the request's other cars as team B. Rules: 0 race, 1 burning lap,
 // 2 road rage, 3 an event of the request (probably a crash event). ONLY-MATCHING: the set-up, its rules objects and its owner
-// must be places in g_game (docs/research/ltcg-matching.md "o4x").
+// must be places in g_game (docs/research/ltcg-matching.md, "one game object, one object of ours").
 CRaceSetup *SetupMultiRace(CEventRequest *request)
 {
     SRaceSetupData *data = g_crashSetup1P.Data();

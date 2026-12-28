@@ -3,7 +3,7 @@ static void (*volatile n4_fp)();
 static const void *volatile n4_esc, *volatile n4_esc2;
 static volatile int n4_sink;
 
-void *__cdecl Crt_2147A0(void *entry, int a, int b, int c)      // 0x2147A0
+void *__cdecl SocketLookupNew(void *entry, int a, int b, int c)      // 0x2147A0
 {
     n4_esc = entry;
     n4_sink = a + b + c;
@@ -11,7 +11,7 @@ void *__cdecl Crt_2147A0(void *entry, int a, int b, int c)      // 0x2147A0
     return (void *)n4_sink;
 }
 
-int __cdecl Crt_214910(void *blk, int *outA, int *outB)         // 0x214910
+int __cdecl SocketLookupPoll(void *blk, int *outA, int *outB)         // 0x214910
 {
     n4_esc = blk;
     n4_esc2 = outA;
@@ -22,11 +22,11 @@ int __cdecl Crt_214910(void *blk, int *outA, int *outB)         // 0x214910
     return n4_sink;
 }
 
-void __cdecl Crt_214840(void *blk, int ms, void *entry)         // 0x214840
+void __cdecl SocketLookupStart(void *blk, int port, void *entry)       // 0x214840
 {
     n4_esc = blk;
     n4_esc2 = entry;
-    n4_sink = ms;
+    n4_sink = port;
     n4_fp();
 }
 

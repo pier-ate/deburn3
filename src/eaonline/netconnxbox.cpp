@@ -17,16 +17,9 @@ typedef struct NetConnUserT
     char aName[0x10];           // +0x0C
     unsigned int uFlags;        // +0x1C
     unsigned int uPin;          // +0x20
-    char aUnk24[0x70 - 0x24];
+    char aUnk24[0x6C - 0x24];
+    int iResult;                // +0x6C hr: how the sign-in of this account went
 } NetConnUserT;
-
-// what NetConnConnect is asked to connect with (+0x08 account name, +0x44 pin)
-typedef struct NetConnConfigT
-{
-    char aUnk00[8];
-    char aName[0x3C];
-    unsigned int uPin;
-} NetConnConfigT;
 
 // one record NetConnQuery hands out
 typedef struct NetConnQueryT
@@ -222,7 +215,7 @@ static unsigned int NetConnXblStatus(NetConnRefT *pRef)
     {
         return '-act';
     }
-    iStatus = *(int *)(pUser + 0x6C);
+    iStatus = ((const NetConnUserT *)pUser)->iResult;
     if (iStatus == 0x1512F0)
     {
         if (pRef->aUnk07A7[0] == 1)

@@ -9,7 +9,7 @@ struct CSpriteView
 {
     char           pad00[0x14];
     CEATraxSprite *root;                // 0x14 root node (its size is the view's scale)
-    char           pad18[0x2C - 0x18];
+    char           blockPool[0x2C - 0x18];  // 0x18 the CPool of the sprites' blocks
     void          *pools;               // 0x2C 16-byte pool records
     int            numPools;            // 0x30
 

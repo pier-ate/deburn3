@@ -28,7 +28,8 @@ public:
     CHudSprite  *m_targetBar;                  // +0x30 the bar
     CTimeRacer  *m_racer;               // +0x34
     float        m_shown;               // +0x38 the time currently shown
-    char         m_pad3c[0xC0 - 0x3C];
+    char         m_pad3c[4];
+    unsigned short m_text[0x40];        // +0x40 the time as text
     int          m_icons[3];            // +0xC0
     bool         m_hasTarget;                  // +0xCC hasBar
     bool         m_inSeries;                  // +0xCD

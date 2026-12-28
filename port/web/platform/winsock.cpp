@@ -11,7 +11,7 @@ extern "C" {
 
 int WSAAPI WSAStartup(WORD, LPWSADATA data)
 {
-    // started: the game opens its race UDP socket at boot even offline (CXNetLink::Connect 0x1B5EE0) and waits for
+    // started: the game opens its race UDP socket at boot even offline (CXNetLink::UpInterface 0x1B5EE0) and waits for
     // it; Emscripten's sockets exist (they never reach a peer here)
     if (data) {
         memset(data, 0, sizeof *data);

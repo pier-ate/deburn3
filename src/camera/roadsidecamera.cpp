@@ -270,7 +270,7 @@ bool CB3BehaviourTrackSide::Prepare(CCamOut *out)
     }
     return true;
 }
-// The same racer seen from +0x10, as Update 0x160080 takes it.
+// The racer's matrix (+0x10), as Update 0x160080 takes it.
 struct CAimRacerBody { char pad10[0x30]; CVec4 m_pos; };    // racer +0x40 position
 
 // FUNCTION: 0x00160080 ?Update@CB3BehaviourTrackSide@@UAEXPAUCCamOut@@M@Z
@@ -282,7 +282,7 @@ void CB3BehaviourTrackSide::Update(CCamOut *out, float dt)
     if (m_mode != 0)
         return;
     CMatrix rot;
-    CAimRacerBody *racer = (CAimRacerBody *)((char *)g_raceState.racers[m_racer] + 0x10);
+    CAimRacerBody *racer = (CAimRacerBody *)g_raceState.racers[m_racer]->matrix;
     CQuatPos *pose = (CQuatPos *)&out->quat;
     CMatrix a;
     a = pose->ToMatrix();

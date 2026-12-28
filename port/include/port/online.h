@@ -67,7 +67,7 @@ int PortNetLocalPort(void);
 // a peer's IPv4 as the game knows it (host order; since on5 a virtual address from the server), its real address
 // (0 = the same) and its wire UDP port, from the lobby's records (port 0 = forget the address)
 void PortNetSetPeer(uint32_t ipHost, uint32_t realIpHost, int udpPort, const char *name);
-// on6: CXNetLink::RecvFrom's select on the race socket (port/src/cg1/online/xnetlink.cpp): also readable when
+// on6: CXNetLink::ReceiveFrom's select on the race socket (port/src/cg1/online/xnetlink.cpp): also readable when
 // a datagram that came over ICE is queued
 int PortNetSelect(int n, void *readfds, void *writefds, void *exceptfds, const void *timeout);
 

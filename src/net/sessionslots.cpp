@@ -52,8 +52,8 @@ static __forceinline void CallModeStamp(void *mode, int slot, unsigned short a, 
     (((CModeObjS *)mode)->*slotFn.fn)(a, b);
 }
 
-// Crt function at 0x2425D0 (non-LTCG library code in .text): releases the block at session+0x91B8.
-void __cdecl Crt_2425D0(void *p);
+// 0x2425D0, EA's voice chat library: ends the voice chat (session +0x91B8).
+void __cdecl VoipShutdown(void *p);
 
 // Receive handler (cdecl: msg, unused, session): relays a one-byte value to the mode object
 // (slot 50) for the sending player and clears the message's flag bit 0.
@@ -130,7 +130,7 @@ void CNetSession::ResetNetworkTime()
     }
     m_countFramesDropped = false;
     m_numFramesDropped = 0;
-    ((CNetTransport *)&m_link)->Vfn13();
+    ((CNetTransport *)&m_link)->ClearSendBuffer();
     CNetPlayer **ring = m_freePlayers;
     int n = 8;
     do {
@@ -234,7 +234,7 @@ bool LeaveOnlineSession(int unused, CNetSession *session)
         return true;
     }
     buddy->Destroy();
-    Crt_2425D0(session->m_voip);
+    VoipShutdown(session->m_voip);
     session->m_voip = 0;
     session->m_30DCC = false;
     CLobbyClient *lobby = &session->m_lobby;

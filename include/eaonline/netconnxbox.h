@@ -10,7 +10,15 @@ extern "C" {
 // periodic callback registered with NetConnIdleAdd: pData is the registered pointer, uTick the NetTick() time
 typedef void (NetConnIdleProcT)(void *pData, unsigned int uTick);
 
-int  NetConnStartup(const char *pParams);                                  // 0x2151D0
+// what NetConnConnect is asked to connect with: the account's name and its pass code
+typedef struct NetConnConfigT
+{
+    char aUnk00[8];
+    char aName[0x3C];           // +0x08
+    unsigned int uPin;          // +0x44
+} NetConnConfigT;
+
+int  NetConnStartup(const char *pParams);                                // 0x2151D0
 int  NetConnQuery(const char *pAddr, void *pBuf, int iBufSize);            // 0x2152A0
 int  NetConnConnect(const void *pConfig, const char *pParams);             // 0x2153B0
 int  NetConnStatus(unsigned int uSelect, void *pBuf, int iBufSize);        // 0x2155A0

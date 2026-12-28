@@ -56,10 +56,10 @@ void *volatile g_netEscBuddy[] = { &g_buddyClient, &g_graphicsManager.m_netClock
 
 // ---- stand-ins for 0xFC9F0 ----
 static const void *volatile g_esc;
-void __cdecl Crt_2425D0(void *p) { CONV_STACK(p); g_esc = p; g_fp(); }
+void __cdecl VoipShutdown(void *p) { CONV_STACK(p); g_esc = p; g_fp(); }
 static const void *volatile g_esc2;
-void __cdecl Crt_214820(void *p) { CONV_STACK(p); g_esc2 = p; g_fp(); g_sink = 2; }
-bool SPeerLink::Close() { g_fp(); g_sink = (int)this; g_fp(); g_sink += (int)this; return g_sink != 0; }
+void __cdecl SocketLookupFree(void *p) { CONV_STACK(p); g_esc2 = p; g_fp(); g_sink = 2; }
+bool CNATDataManager::Release() { g_fp(); g_sink = (int)this; g_fp(); g_sink += (int)this; return g_sink != 0; }
 extern "C" {
 void BuddyApiDisconnect(BuddyApiRefT *r) { g_fp(); g_sink = (int)r + 7; }
 void BuddyApiFlush(BuddyApiRefT *r) { g_fp(); g_sink = (int)r + 8; }
@@ -72,7 +72,7 @@ static long (__stdcall *volatile g_keWait)(void *, int, int, unsigned char, void
 extern "C" long (__stdcall *volatile g_keWaitImp)(void *, int, int, unsigned char, void *) = 0;
 #pragma comment(linker, "/alternatename:__imp__KeWaitForSingleObject@20=_g_keWaitImp")
 void *volatile g_netEsc[] = { (void *)&g_keWaitImp };
-void CXNetLink::Disconnect() { g_fp(); }
+void CXNetLink::Release() { g_fp(); }
 
 // p425_net: the flags read by 0xFCD60 and the original vtable addresses written by 0xFC3D0.
 #define g_onlineStage IN_OBJECT(g_netSession, 0x30dd9, bool *)  // 0x005A3759
@@ -100,8 +100,8 @@ extern "C" __declspec(dllexport) bool HarnessEntry(int *a, int *b, int n, CNetSe
     bool r = false;
     for (int i = 0; i < n; i++)
         if (g_netSession.m_players[i])
-            r |= g_netSession.m_players[i]->PostTick();
-    if (g_netSession.m_players[0]->TakeGrid(a, b))
+            r |= g_netSession.m_players[i]->PostHostKeepAlive();
+    if (g_netSession.m_players[0]->TakeNewHost(a, b))
         g_sink = 1;
     g_netSession.Release();
     g_netSession.PostUpdate();

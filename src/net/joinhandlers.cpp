@@ -106,9 +106,9 @@ public:
     bool   m_crashResultsSent, m_resultsSent;
 };
 static __forceinline CModeObj *Mode() { return (CModeObj *)((CStageBase *)g_session)->mode; }
-// The two ints ApplyPendingProfile gets (a, b) are the session's own +8 / +0xC, not the mode object's.
-struct SSessionView { int pad00[2]; int m_08, m_0c; };
-static __forceinline const SSessionView *Sess() { return (const SSessionView *)g_session; }
+// The stage's track, the first thing in its race set-up (CStageBase +8), as the two halves ApplyPendingProfile gets.
+struct SStageTrackView { int pad00[2]; int trackLo, trackHi; };
+static __forceinline const SStageTrackView *StageTrack() { return (const SStageTrackView *)g_session; }
 static __forceinline int ModeKind(CModeObj *m) { return m->Kind(); }
 static __forceinline void ModeAddScore(CModeObj *m, int v) { m->AddScore(v); }
 // Takes `sub` off the mode's score and adds `add`. Both values must be read before the first AddScore, so they must be
@@ -195,14 +195,14 @@ void HandlePlayerResult(CNetMsgJoin *msg, int unused, CNetSession *session)
     if (ModeKind(Mode()) == 4 || ModeKind(Mode()) == 5) {
         bool flag = ModeKind(Mode()) == 4 ? Mode()->m_resultsSent : Mode()->m_crashResultsSent;
         if (flag) {
-            int a = Sess()->m_08, b = Sess()->m_0c;
+            int trackLo = StageTrack()->trackLo, trackHi = StageTrack()->trackHi;
             int delta;
             if (ModeKind(Mode()) == 5)
                 delta = ns->crashTotal + g_localCrashScore;
             else
                 delta = g_localCrashScore;
             // must be one call after the if
-            ApplyPendingProfile(&g_frontEndRequest, delta, a, b);
+            ApplyPendingProfile(&g_frontEndRequest, delta, trackLo, trackHi);
         }
     }
 }
@@ -242,7 +242,7 @@ void HandleStartCountdown(CNetMsgPeers *msg, int unused, CNetSession *session)
     if (list.time < session->m_sessionClock) {
         if (g_feFade.m_screen)
             g_feFade.Reset();
-        *((char *)&g_menuFlow + 0x6B1) = 0;
+        g_menuFlow.m_onlineLoginToLobby.m_uploadResults = false;
         g_menuFlow.m_onlineLoginToLobby.m_returnToLobby = false;
         g_initialMenuState = 0x94414018F8506BD2ui64;
         g_menuFlow.SetState(0x94413FA737AAA797ui64, 0);

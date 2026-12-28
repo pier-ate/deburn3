@@ -183,7 +183,7 @@ struct SRaceTimeView
 void __stdcall ShowRaceTime(CTimeWidget *w, float time)
 {
     w->m_shown = time;
-    FormatRaceTime(time, (UTF16 *)((char *)w + 0x40));
+    FormatRaceTime(time, (UTF16 *)w->m_text);
     CHudSprite *bar = w->m_timeBar;
     float bx = bar->pos.x, bw = bar->size.x, by = bar->pos.y;
     CVec4 colour = Lerp(g_hudManager.colourLo, g_hudManager.colourHi, 0.25f);
@@ -191,7 +191,7 @@ void __stdcall ShowRaceTime(CTimeWidget *w, float time)
         CVec2 pivot(0.0f, 0.5f);
         {
             CVec2 pos(bw + bx - krTimeTextInset, krHudTextTop + by - krBottomMargin);
-            w->m_timeText->SetText(&pos, &pivot, &colour, &g_hudManager.colourHi, 30.0f, krTimeTextScale, (const wchar_t *)((char *)w + 0x40), 0x61, FLT_MAX);
+            w->m_timeText->SetText(&pos, &pivot, &colour, &g_hudManager.colourHi, 30.0f, krTimeTextScale, (const wchar_t *)w->m_text, 0x61, FLT_MAX);
         }
     }
     if (w->m_hasTarget)

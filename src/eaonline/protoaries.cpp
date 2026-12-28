@@ -339,7 +339,7 @@ void ProtoAriesUpdate(ProtoAriesT *pAries)
             pAries->iRecvTotal = 12;
             pAries->iRecvGot = 0;
         }
-        iResult = SslRecv(pAries->pSsl, (char *)pAries + 0x80 + pAries->iRecvGot, pAries->iRecvTotal - pAries->iRecvGot);
+        iResult = SslRecv(pAries->pSsl, (char *)&pAries->aHead[pAries->iRecvGot], pAries->iRecvTotal - pAries->iRecvGot);
         if (iResult < 0)
         {
             SslDestroy(pAries->pSsl);
@@ -352,7 +352,7 @@ void ProtoAriesUpdate(ProtoAriesT *pAries)
         }
         if (pAries->iRecvGot == pAries->iRecvTotal)
         {
-            unsigned char *pHead = (unsigned char *)pAries + 0x80;
+            unsigned char *pHead = pAries->aHead;
 
             EaSecEncrypt(pAries->aCrypt, pHead, 12);
             pAries->iRecvTotal = ARIES_GET32(pHead + 8);
@@ -476,7 +476,7 @@ int ProtoAriesPeek(ProtoAriesT *pAries, unsigned int *pKind, unsigned int *pType
     }
     iLen = pAries->iRecvTotal - 12;
     pMsg = pAries->pRecv;
-    pText = (char *)pAries->pRecv + 12;
+    pText = (char *)&pAries->pRecv[12];
     if (iLen < 1)
     {
         pText = "";

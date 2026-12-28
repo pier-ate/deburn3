@@ -5,20 +5,20 @@
 class CTransportStub : public CNetTransport
 {
 public:
-    void Disconnect() {}
+    void Release() {}
     void SendTo(const void *, int, DWORD, WORD) {}
-    int  RecvFrom(void **, DWORD *, DWORD *) { return 0; }
-    void Vfn03() {}
-    void Vfn04(int) {}
-    bool Vfn05() { return false; }
-    void Vfn06() {}
-    void Vfn07() {}
-    int  GetType(int, int) { return 1; }
-    int  Vfn09() { return 4; }
+    int  ReceiveFrom(void **, DWORD *, DWORD *) { return 0; }
+    void SuspendSocket() {}
+    void ResumeSocket(int) {}
+    bool SocketIsSuspended() { return false; }
+    void TCPCreate() {}
+    void TCPDestroy() {}
+    int  Connect(int, int) { return 1; }
+    int  Disconnect() { return 4; }
     int  Send(const void *, int) { return 2; }
-    int  Recv(void *, int) { return 3; }
-    void Vfn12(int) {}
-    void Vfn13() {}
+    int  Receive(void *, int) { return 3; }
+    void ChangePort(int) {}
+    void ClearSendBuffer() {}
 };
 CTransportStub g_transport;
 

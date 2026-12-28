@@ -121,18 +121,18 @@ static int LobbyApiPingTake(LobbyApiT *pApi, const char *pAddr, LobbyApiReqT *pO
 static void LobbyApiSetRoomCount(LobbyApiT *pApi, int iRoom, int iCount)
 {
     void **pHandle;
-    char *pRoom;
+    LobbyApiRoomInfoT *pRoom;
 
     if (pApi->aList[0].pQueue != 0)
     {
         pHandle = (void **)EaTableFindInt(pApi->aList[0].pQueue, iRoom);
         if (pHandle != 0)
         {
-            pRoom = (char *)LobbyListFn_21C180(pApi->aList[0].pList, pHandle);
-            if (pRoom != 0 && iCount != *(int *)(pRoom + 0x10))
+            pRoom = (LobbyApiRoomInfoT *)LobbyListFn_21C180(pApi->aList[0].pList, pHandle);
+            if (pRoom != 0 && iCount != pRoom->iCount)
             {
-                *(int *)(pRoom + 0x10) = iCount;
-                sprintf(pRoom + 0x14, "%d", iCount);
+                pRoom->iCount = iCount;
+                sprintf(pRoom->aCount, "%d", iCount);
                 LobbyListNotify(pApi->aList[0].pList, (int *)pHandle, (int)pRoom);
             }
         }
@@ -460,35 +460,35 @@ void *LobbyApiGetRecord(LobbyApiT *pApi, int iTag)
 {
     if (iTag == 'user' || iTag == 'acct')
     {
-        return (char *)pApi + 0xD44;
+        return pApi->aUser;
     }
     if (iTag == 'pers')
     {
-        return (char *)pApi + 0xD60;
+        return pApi->Self.aName;
     }
     if (iTag == 'room')
     {
-        return (char *)pApi + 0xF10;
+        return pApi->aRoom;
     }
     if (iTag == 'conf')
     {
-        return (char *)pApi + 0x540;
+        return pApi->aConf;
     }
     if (iTag == 'autd')
     {
-        return (char *)pApi + 0x140;
+        return pApi->aAutd;
     }
     if (iTag == 'perd')
     {
-        return (char *)pApi + 0x340;
+        return pApi->aPerd;
     }
     if (iTag == 'self')
     {
-        return (char *)pApi + 0xD58;
+        return &pApi->Self;
     }
     if (iTag == 'serv')
     {
-        return (char *)pApi + 0x1598;
+        return &pApi->iStats;
     }
     return 0;
 }

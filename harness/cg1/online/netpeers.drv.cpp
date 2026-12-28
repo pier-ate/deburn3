@@ -51,7 +51,7 @@ extern "C" __declspec(dllexport) int HarnessFindPlayerSlot(int id)
 extern "C" __declspec(dllexport) int HarnessResetAll(SPeerTable *t, int v)
 {
     g_clob();
-    t->ResetAll();
+    t->ResetFinaliseNATDataVariables();
     g_sink[4] = v;
     return ((int *)t)[0x524 / 4];
 }
@@ -59,10 +59,10 @@ extern "C" __declspec(dllexport) int HarnessResetAll(SPeerTable *t, int v)
 extern "C" __declspec(dllexport) void HarnessSetValue(char *obj, int id, int value)
 {
     g_clob();
-    SetPeerValue((SPeerTable *)(obj + 0x4e0), id, value);
+    SetPeerPort((SPeerTable *)(obj + 0x4e0), id, value);
     g_sink[5] = id + value;
 }
-PIN_FUNC(OnPeerMsg);
+PIN_FUNC(NATTestConnectionMessageArrivedCallback);
 // 0x102447: `mov esi,[ebp+8]; mov edi,8; call`.
 extern "C" __declspec(dllexport) void HarnessMsgSlot(CNetPlayer *p, int value)
 {
@@ -82,18 +82,18 @@ extern "C" __declspec(dllexport) void HarnessPlayerReset(CNetPlayer *p, int owne
 }
 
 // 0x1B7A8D: `lea ecx,[esi+0x4e0]; mov eax,edi; push [esp+0xc]; push esi; call`.
-extern "C" __declspec(dllexport) int HarnessAttach(char *obj, SPeerOwner *owner, int b)
+extern "C" __declspec(dllexport) int HarnessAttach(char *obj, CXNetLink *link, int b)
 {
-    SPeerLink *l = (SPeerLink *)(obj + 0x4e0);
-    l->Attach(owner, (int)obj, b);
+    CNATDataManager *l = (CNATDataManager *)(obj + 0x4e0);
+    l->Prepare(link, (CNetSession *)obj, b);
     g_clob();
     return g_sink[6];
 }
 // 0xFCA59: `lea esi,[edi+0x4e0]; call; test al,al`.
 extern "C" __declspec(dllexport) int HarnessClose(char *obj)
 {
-    SPeerLink *l = (SPeerLink *)(obj + 0x4e0);
-    return l->Close() ? 1 : 0;
+    CNATDataManager *l = (CNATDataManager *)(obj + 0x4e0);
+    return l->Release() ? 1 : 0;
 }
 // 0x1B80AA: `mov ebx,ebp; mov esi,eax; call`.
 extern "C" __declspec(dllexport) void HarnessDispatch(CNetMsgHeader *msg, CNetPlayer *p)
@@ -110,7 +110,7 @@ extern "C" __declspec(dllexport) void HarnessPlayerClear(CNetPlayer *p)
 // 0x1B7450 (send hook; address stored in the link) and the CNetSession::ResetMessages callee (this=ESI).
 void CNetSession::ResetMessages() { g_clob(); g_sink[0] = m_numPlayers; g_sink[7] = m_state0; }
 // 0x1B7240: player=EAX, id=ECX (tail-jumped from 0x1B88F0).
-PIN_FUNC(PeerMsgSetFlag);
+PIN_FUNC(NATTestConnectionMessageDeliveredCallback);
 SNetMsgPair g_pairA;
 void *volatile harness_escape_p83[] = { &g_pairA };
 // 0x966A2: `mov edx,[g_audioTime]; push edx; push 0; mov ecx,0x102B50; mov edi,link; mov eax,session; call`.
@@ -247,7 +247,7 @@ extern "C" __declspec(dllexport) int HarnessLinkSelect(CXNetLink *link, const ch
 // 0x1B79AB (CNetSession::ConstructManager): `lea esi,[edi+0x4e0]; call`.
 extern "C" __declspec(dllexport) void HarnessLinkInit(char *obj)
 {
-    ((SPeerLink *)(obj + 0x4e0))->Init();
+    ((CNATDataManager *)(obj + 0x4e0))->Construct();
 }
 // 0x1B803F: `mov edx,ebp(msg); mov eax,edi(session); call; test al,al`.
 extern "C" __declspec(dllexport) int HarnessSeen(CNetSession *s, CNetMsgHeader *msg)

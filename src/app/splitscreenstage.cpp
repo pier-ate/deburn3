@@ -48,7 +48,7 @@ bool LoadTextBank(CTextBank *data, CTextBank **out)
     data->strings = (const unsigned short * *)(((int) data) + (char *)data->strings);
     {
         int i = 0;
-        while (i < *((int *)((char *)data + 8))) {
+        while (i < data->count) {
             const unsigned short **s = &data->strings[i];
             if (*s) {
                 const unsigned short **tmp1 = s;

@@ -62,6 +62,13 @@ struct CFeSpriteDef
             unsigned char palette;         // +0x31
         };
         CFeTextScale textScale;         // +0x30 (text sprites from the widgets: 2 / size)
+        struct {
+            const void *source;         // +0x30 what the sprite draws: a grid's layout, a backdrop's CFeCamera
+            union {
+                int     sourceArg;      // +0x34 what a grid's cells get
+                unsigned char scaled;   // +0x34 a backdrop: 1 = FeCameraSetupScaled made it
+            };
+        };
     };
     union {
         char                nodeBytes[0x3C - 0x38];

@@ -464,7 +464,7 @@ void CB3HUDManager::Shutdown()
 // FUNCTION: 0x000536c0
 void CB3HUDManager::Render()
 {
-    if (*((char *)&g_graphicsManager + 0x63)) {
+    if (g_graphicsManager.m_hudOn) {
         for (int i = 0; i < layoutMode; i++)
             ((CSpriteView *)&players[i].view)->Render(0, players[i].viewNumPools);
     }

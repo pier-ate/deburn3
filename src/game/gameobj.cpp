@@ -323,17 +323,14 @@ struct SSeriesSlot : SVtBase
 struct SFrontEndSlot
 {
     char pad00[0x264];
-    char m_264;                         // +0x264
-    char pad265[3];
-    int  m_268;                         // +0x268
-    char pad26c[0xC];
-    int  m_278;                         // +0x278
+    // +0x264 what CFeStreamBuffer's constructor sets (not a CFeStreamBuffer: that would be constructed before the base)
+    struct { char m_used; char pad01[3]; void *m_buf; char pad08[0xC]; unsigned m_align; } m_buffer;
     SFrontEndSlot()
     {
         reinterpret_cast<CB3FrontEnd *>(this)->CB3FrontEnd::CB3FrontEnd();
-        m_278 = 4;
-        m_268 = 0;
-        m_264 = 0;
+        m_buffer.m_align = 4;
+        m_buffer.m_buf = 0;
+        m_buffer.m_used = 0;
     }
 };
 
@@ -1388,6 +1385,7 @@ struct SCarSlotView
     int   category;                     // +0x1980
 };
 template <int SIZE> struct SCarSlot : SCarSlotView { char tail[SIZE - sizeof(SCarSlotView)]; };
+#define g_opponentSlots IN_OBJECT(g_world, 0x13bdc0, SCarSlot<0x1AB0> (*)[])  // 0x0074A7C0
 
 #define g_gameData IN_OBJECT(g_world, 0x1265c0, CB3GameData *)  // 0x00734FC0 (the same address as g_vehicleModelSet)
 // 0x1AACB0: clears the world's slot lists and counts the race's cars.
@@ -1433,7 +1431,7 @@ bool CTaskLink::Start()
         SCarSlot<0x2470> *drivers = (SCarSlot<0x2470> *)g_raceState.aiDrivers;
         for (int i = 0; i < data->numB; i++)
             FillCarSlot(&drivers[i], setup->m_cars[2 + i], setup->m_colours[2 + i]);
-        SCarSlot<0x1AB0> *opponents = (SCarSlot<0x1AB0> *)((char *)&g_world + 0x13BDC0);
+        SCarSlot<0x1AB0> *opponents = g_opponentSlots;
         for (int i = 0; i < data->numOpponents; i++)
             FillCarSlot(&opponents[i], setup->m_cars[7 + i], setup->m_colours[7 + i]);
         if (data->track != 0) {

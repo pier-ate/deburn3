@@ -147,7 +147,7 @@ int  InstallRwFileSystem();                     // 0x001B3190
 extern "C" {
 void RwFileFunc_1F56A0(int (*update)(IFile *, int));    // 0x001F56A0 (RenderWare: stores the update callback)
 void RwFileFunc_1F56B0(int (*cancel)(IFile *));         // 0x001F56B0 (RenderWare: stores the cancel callback)
-void XVoiceFunc_2423E0(int a, int b, int c);             // 0x002423E0 (voice wrapper: stores three words)
+void VoipSetEffects(int a, int b, int c);             // 0x002423E0 (voice wrapper: stores three words)
 }
 
 // ONLY-MATCHING: a member that stores its own `this`, so that WaitDiscReady's two stores of the device's address stay apart.
@@ -187,7 +187,7 @@ bool WaitDiscReady(CB3Game *race)
         g_soundMgr.Init();
         state = 3;
         g_voipRef = 0;
-        XVoiceFunc_2423E0(*(int *)(g_dspEffects + 0x88), 0x12, 0x1A);
+        VoipSetEffects(*(int *)(g_dspEffects + 0x88), 0x12, 0x1A);
     }
     race->loadStep = 0x17;
     return true;

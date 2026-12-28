@@ -1,5 +1,5 @@
 // The session of an online game (g_netSession, 0x572980): who takes part, the per-frame service of the network and the
-// voices, the votes for the host, and connecting to the other players.
+// voices, who becomes the host when the host is gone, and connecting to the other players.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -45,7 +45,6 @@ const float krSessionTimeout  = 15.0f;                                  // no re
 // Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
 inline float UnplacedConstants351(float r) { return r * krSessionPollStep + r * krSessionTimeout + r * krPopupWidth; }
 
-#define g_netTick IN_OBJECT(g_netSession, 0x78, int *)  // 0x005729F8
 extern bool g_pal50Hz;                                  // 0x0045B9C0 (input/options.h)
 #define g_lobbyAddrText IN_OBJECT(g_netSession, 0x9778, char (*)[])  // 0x0057C0F8
 #define g_lobbyAddr IN_OBJECT(g_netSession, 0xa5c, unsigned *)  // 0x005733DC
@@ -65,37 +64,37 @@ __declspec(selectany) void *volatile g_linkEscapeNetScreen[] = { &g_activeScreen
                            // 0x004D6B2C
 
 // FUNCTION: 0x000fc300
-bool CNetPlayer::PostTick()
+bool CNetPlayer::PostHostKeepAlive()
 {
-    unsigned char f = m_tickMsg.flags;
+    unsigned char f = m_keepAliveMsg.flags;
     if (!(f & NETMSG_PENDING)) {
-        m_tickValue = g_netTick;
+        m_keepAliveHostId = g_netSession.m_localPlayerId;
         unsigned short clock = (unsigned short)g_netClock;
         if (clock == 0xFFFF)
             clock = 0;
         if (f & NETMSG_STALE)
-            m_tickMsg.flags = f & ~NETMSG_STALE;
-        m_tickMsg.type = 0xF;
-        m_tickMsg.stamp = clock;
-        m_tickMsg.flags |= NETMSG_PENDING;
+            m_keepAliveMsg.flags = f & ~NETMSG_STALE;
+        m_keepAliveMsg.type = 0xF;
+        m_keepAliveMsg.stamp = clock;
+        m_keepAliveMsg.flags |= NETMSG_PENDING;
     }
     return true;
 }
 
 // FUNCTION: 0x000fc360
-bool CNetPlayer::TakeGrid(int *first, int *grid)
+bool CNetPlayer::TakeNewHost(int *first, int *grid)
 {
-    if (m_gridMsg.flags & NETMSG_PENDING) {
-        *first = m_gridFirst;
-        grid[0] = m_grid[0];
-        grid[1] = m_grid[1];
-        grid[2] = m_grid[2];
-        grid[3] = m_grid[3];
-        grid[4] = m_grid[4];
-        grid[5] = m_grid[5];
-        grid[6] = m_grid[6];
-        grid[7] = m_grid[7];
-        m_gridMsg.flags &= ~NETMSG_PENDING;
+    if (m_newHostMsgIn.flags & NETMSG_PENDING) {
+        *first = m_newHostInId;
+        grid[0] = m_newHostInToldIds[0];
+        grid[1] = m_newHostInToldIds[1];
+        grid[2] = m_newHostInToldIds[2];
+        grid[3] = m_newHostInToldIds[3];
+        grid[4] = m_newHostInToldIds[4];
+        grid[5] = m_newHostInToldIds[5];
+        grid[6] = m_newHostInToldIds[6];
+        grid[7] = m_newHostInToldIds[7];
+        m_newHostMsgIn.flags &= ~NETMSG_PENDING;
         return true;
     }
     return false;
@@ -211,10 +210,10 @@ void CNetSession::Construct()
     m_30E08 = 0;
     m_30E02 = false;
     m_30E03 = false;
-    m_probe = 0;
+    m_lookup = 0;
     m_liveWarningShown = false;
     m_30E18 = 0x3C;
-    m_probePlayerId = -1;
+    m_lookupPlayerId = -1;
     g_netTypeHook = (void (*)(int))IsReliableMsgType;
 }
 
@@ -230,7 +229,7 @@ bool CNetSession::Prepare(int online)
     case 1:
         if ((char)online) {
             m_connecting = true;
-            int linkStatus = m_link.Connect();
+            int linkStatus = m_link.UpInterface();
             if (linkStatus == XNETLINK_CONNECTED)
                 return false;
             if (linkStatus == XNETLINK_READY) {
@@ -428,9 +427,9 @@ struct SD3DWaitView
     int  fence;                                         // +0x1DC0
 };
 
-// CRT/RW library code (non-LTCG): free() of a block, and a second release function.
-void __cdecl Crt_2425D0(void *p);                       // 0x002425D0
-void __cdecl Crt_214820(void *p);                       // 0x00214820
+// EA's library, called with plain pointers: the end of the voice chat and of an address look-up.
+void __cdecl VoipShutdown(void *voip);                    // 0x002425D0
+void __cdecl SocketLookupFree(void *lookup);                  // 0x00214820
 
 // FUNCTION: 0x000fc9f0
 // Tears the session down: frees the lobby and player buffers, releases players, closes the peer
@@ -440,11 +439,11 @@ void CNetSession::Release()
 {
     char *base = (char *)this;
     void **pVoip = (void **)&m_voip;
-    void **pProbe = &m_probe;
-    Crt_2425D0(*pVoip);
+    void **pProbe = &m_lookup;
+    VoipShutdown(*pVoip);
     *pVoip = 0;
     if (*pProbe) {
-        Crt_214820(*pProbe);
+        SocketLookupFree(*pProbe);
         *pProbe = 0;
     }
     for (int i = 0; i < m_numPlayers; i++) {
@@ -456,7 +455,7 @@ void CNetSession::Release()
     do {
         m_transport = 0;
         m_ackHook = 0;
-        if (!m_peerLink.Close()) {
+        if (!m_natDataManager.Release()) {
             linkClosed = false;
         } else {
             m_state0 = 0x18;
@@ -482,7 +481,7 @@ void CNetSession::Release()
     }
     CLobbyClient *lobby = &m_lobby;
     lobby->Release();
-    ((CNetTransport *)&m_link)->Disconnect();
+    ((CNetTransport *)&m_link)->Release();
     m_30E08 = 0;
     m_30E0C = 0;
     m_30E02 = false;
@@ -491,13 +490,13 @@ void CNetSession::Release()
 }
 
 // FUNCTION: 0x000fcb30
-// Clears every player record's slot count and, for those with a pending connection (+0x1654), drops
-// message slots 3 and 2; then resets the player tables.
+// Clears every player record's slot count and, for those with a headset, drops the message types 3 and 2 (talk control
+// and voice); then resets the player tables.
 void CNetSession::Destruct()
 {
     for (int i = 0; i < 8; i++) {
         CNetPlayer *player = &m_playerPool[i];
-        int pending = player->m_joinPeer;
+        int pending = player->m_headset;
         player->m_numMsgSlots = 0;
         player->m_session = 0;
         if (pending) {
@@ -549,7 +548,7 @@ void CNetSession::SendHostKeepAlive()
             int n = g_netSession.m_numPlayers;
             for (int i = 0; i < n; i++) {
                 if (g_netSession.m_players[i])
-                    g_netSession.m_players[i]->PostTick();
+                    g_netSession.m_players[i]->PostHostKeepAlive();
             }
         }
     }
@@ -691,7 +690,7 @@ static __forceinline unsigned short NetClock16()
     return clock;
 }
 
-static __forceinline void QueueOrderMsg(CNetMsgHeader *msg, unsigned short clock)
+static __forceinline void QueueNewHostMsg(CNetMsgHeader *msg, unsigned short clock)
 {
     if (msg->flags & NETMSG_STALE)
         msg->flags &= ~NETMSG_STALE;
@@ -700,22 +699,22 @@ static __forceinline void QueueOrderMsg(CNetMsgHeader *msg, unsigned short clock
     msg->flags |= NETMSG_PENDING;
 }
 
-// Queues the order message (a player id and a list of eight ids) unless one is still waiting.
-static __forceinline void SendOrder(CNetPlayer *p, int first, const SNetIdBlock &list)
+// Queues the message that names a new host (its player id, and the ids of the players that were told) unless one is still waiting.
+static __forceinline void SendNewHost(CNetPlayer *p, int first, const SNetIdBlock &list)
 {
-    if (p->m_orderMsg.flags & NETMSG_PENDING)
+    if (p->m_newHostMsg.flags & NETMSG_PENDING)
         return;
-    p->m_orderFirst = first;
-    int *dst = p->m_orderIds;                           // indexing the member itself changes the store order
+    p->m_newHostId = first;
+    int *dst = p->m_newHostToldIds;                           // indexing the member itself changes the store order
     for (int i = 0; i < NET_MAX_PLAYERS; i++)
         dst[i] = list.ids[i];
-    QueueOrderMsg(&p->m_orderMsg, NetClock16());
+    QueueNewHostMsg(&p->m_newHostMsg, NetClock16());
 }
 
 // FUNCTION: 0x000fce80
-// Collects the rank votes and order messages the players sent: works out which of the two newest
-// ranks wins, forwards the id list to every player that is not in it, and falls back to the next
-// player in rank order when nobody reported.
+// Reads the hosts' keep-alive messages (candA) and the messages that name a new host (candB), passes the latter on to every
+// player that was not told yet, takes the winner of the two in rank order, and falls back to the next player in
+// rank order when nobody reported.
 void CNetSession::UpdateHostKeepAlive(bool b)
 {
     bool notified = false;
@@ -746,14 +745,14 @@ void CNetSession::UpdateHostKeepAlive(bool b)
         if (!p)
             continue;
         int first;
-        if (p->m_voteMsg.flags & NETMSG_PENDING) {
-            first = p->m_voteId;
-            p->m_voteMsg.flags &= ~NETMSG_PENDING;
+        if (p->m_keepAliveMsgIn.flags & NETMSG_PENDING) {
+            first = p->m_keepAliveInHostId;
+            p->m_keepAliveMsgIn.flags &= ~NETMSG_PENDING;
             m_hostHeardStamp = NetClock16();
             if (!RankedBefore(this, first, refId) && (candA == -1 || !RankedBefore(this, first, candA)))
                 candA = first;
         }
-        if (p->TakeGrid(&first, grid.ids) && first != refId) {
+        if (p->TakeNewHost(&first, grid.ids) && first != refId) {
             if (candB == -1 || !RankedBefore(this, first, candB)) {
                 candB = first;
                 copy = grid;
@@ -776,7 +775,7 @@ void CNetSession::UpdateHostKeepAlive(bool b)
                 if (grid.ids[j] == p->id)
                     break;
             if (j == NET_MAX_PLAYERS)
-                SendOrder(p, candB, copy);
+                SendNewHost(p, candB, copy);
         }
     }
     if (candA != -1 || candB != -1) {
@@ -800,7 +799,7 @@ void CNetSession::UpdateHostKeepAlive(bool b)
             for (i = 0; i < m_numPlayers; i++) {
                 CNetPlayer *p = g_netSession.m_players[i];
                 if (p)
-                    SendOrder(p, target, none);
+                    SendNewHost(p, target, none);
             }
             SetNewHost(target);
         }
@@ -843,7 +842,6 @@ static __forceinline void CopyText(char *dst, const char *src)
 }
 
 // FUNCTION: 0x000fd490
-// (formerly not matching:  register homes and address folding: the game keeps the session (arg 9) in EBP and the strcpy destinations as `lea edx,[ebp+K]; sub edx,src`, ours keeps it in EDI and adds K after the subtraction; the flags bits compile with the right operations; tried: index-form and pointer-difference copy loops, byte-3 read through &flags, !(flags & 1) vs == 0)
 // Lobby callback for a player entering the room (9 stack arguments, address-taken: the 0xFD6B0 listener).
 // `isLocal`: the local player (fills the session's own record at +0x9A18); otherwise a remote player (takes
 // a pending player for `playerId`, fills its record at +0x4B8 and remembers the name in the recent list).
@@ -958,10 +956,11 @@ void CNetSession::ParseLobbyAddress()
     m_lobbyAddressParsed = 1;
 }
 
-// CRT/RW library code (non-LTCG) used by the lobby peer sync below.
-void *__cdecl Crt_2147A0(void *entry, int a, int b, int c);     // 0x002147A0
-int __cdecl Crt_214910(void *blk, int *outA, int *outB);        // 0x00214910
-void __cdecl Crt_214840(void *blk, int ms, void *entry);        // 0x00214840
+// EA's address look-up as the game calls it: three more arguments for the first one, which nothing reads, and plain pointers
+// (eaonline/dirtynetxbox.h has the library's own declarations).
+void *__cdecl SocketLookupNew(void *entry, int a, int b, int c);     // 0x002147A0
+int __cdecl SocketLookupPoll(void *lookup, int *address, int *port);  // 0x00214910 0 = still busy, 1 = ended (address 0: not found)
+void __cdecl SocketLookupStart(void *lookup, int port, void *entry);   // 0x00214840 `port` only comes back from the poll
 void __cdecl OnNetBlockFreed(void *blk);                       // 0x00020CD0 (ICF'd empty function)
 #define g_audioTime IN_OBJECT(g_game, 0x7060, float *)  // 0x004AE200
 #define g_inLobbyGame IN_OBJECT(g_netSession, 0x939c, bool *)  // 0x0057BD1C lobby client +0x20: in a game
@@ -989,10 +988,9 @@ static __forceinline void QueueReliableMsg(CNetMsgHeader *m, char type)
 
 // FUNCTION: 0x000fd830 ProcessNATData
 // (The message header must be filled by the inline helper, and the 15 s test must read `dt < 15.0f`.)
-// Lobby peer sync, once a frame: while no voice peer is being resolved it
-// looks for a player still at state 0 (+0x4F0), asks the lobby's list entry for it through the
-// +0x30E1C block and waits (state 1); when the block reports an address the player gets it (state 2) and
-// the voice peer is connected, otherwise (or after 15 s) the player is failed (state 4).
+// Finds the addresses of the players, once a frame and one player at a time: takes a player still at state 0, looks up the
+// address text of the lobby's list entry and waits (state 1). When the address is found the player gets it (state 2), a
+// connect message is sent and the voice chat connected; otherwise, or after 15 s, the player has failed (state 4).
 #define g_padTime IN_OBJECT(g_game, 0x7060, float *)  // 0x004AE200
 
 // FUNCTION: 0x000fdac0
@@ -1004,18 +1002,18 @@ void CNetSession::ResetNATStatusData()
         CNetPlayer *p = m_players[i];
         if (p) {
             p->m_inGame = 0;
-            p->m_lookupState = 0;
+            p->m_natState = 0;
         }
     }
-    SPeerSlot *slot = m_peerLink.table.slots;
+    SPeerSlot *slot = m_natDataManager.table.slots;
     for (int n = 8; n != 0; n--, slot++)
         slot->Reset(-1);
-    void *block = m_probe;
+    void *block = m_lookup;
     m_lobbyAddressParsed = 0;
     m_9A58 = 0xFFFF;
     if (block) {
-        Crt_214820(block);
-        m_probe = 0;
+        SocketLookupFree(block);
+        m_lookup = 0;
     }
 }
 void NullFunction();
@@ -1025,7 +1023,7 @@ void __stdcall ProcessNATData(CNetSession *sess)
     int outA, outB;
     if (sess->m_lobbyAddressParsed == 0)
         return;
-    if (sess->m_probe == 0) {
+    if (sess->m_lookup == 0) {
         if (!g_inLobbyGame)
             return;
         CLobbyClient *l = &sess->m_lobby;
@@ -1033,52 +1031,52 @@ void __stdcall ProcessNATData(CNetSession *sess)
         if (hostId == -1)
             return;
         void *entry = l->FindListEntry(hostId);
-        sess->m_probe = Crt_2147A0(entry, 0, 0, 0);
-        sess->m_probePlayerId = -1;
+        sess->m_lookup = SocketLookupNew(entry, 0, 0, 0);
+        sess->m_lookupPlayerId = -1;
     }
-    if (sess->m_probePlayerId != -1) {
-        void *blk = sess->m_probe;
+    if (sess->m_lookupPlayerId != -1) {
+        void *blk = sess->m_lookup;
         OnNetBlockFreed(blk);
-        int r = Crt_214910(sess->m_probe, &outA, &outB);
+        int r = SocketLookupPoll(sess->m_lookup, &outA, &outB);
         if (r == 0)
             return;
-        CNetPlayer *p = g_netSession.FindPlayer(sess->m_probePlayerId);
-        int state = p ? p->m_lookupState : 0;
+        CNetPlayer *p = g_netSession.FindPlayer(sess->m_lookupPlayerId);
+        int state = p ? p->m_natState : 0;
         if (state == 1) {
             if (r > 0) {
-                p->m_lookupState = 2;
+                p->m_natState = 2;
                 ((CNetPlayerAddr *)p)->SetAddress(outA);
                 p->m_port = outB;
                 QueueReliableMsg(&p->m_connectMsg, 6);
                 p->m_connectTime = now;
                 ((CNetComms *)sess->m_comms)->ConnectVoicePeer(p->id, p->m_addressText);
             } else {
-                p->m_lookupState = 4;
+                p->m_natState = 4;
             }
         }
-        sess->m_probePlayerId = -1;
-        sess->m_probeTime = now;
+        sess->m_lookupPlayerId = -1;
+        sess->m_lookupTime = now;
     }
     for (int k = 0; k < g_netSession.m_numPlayers; k++) {
         CNetPlayer *p = g_netSession.m_players[k];
-        if (p && sess->m_probePlayerId == -1 && p->m_lookupState == 0) {
+        if (p && sess->m_lookupPlayerId == -1 && p->m_natState == 0) {
             void *entry = g_netSession.m_lobby.FindListEntry(p->id);
             if (entry) {
-                Crt_214840(sess->m_probe, 1000, entry);
-                p->m_lookupState = 1;
-                sess->m_probePlayerId = p->id;
-                sess->m_probeTime = 15.0f;
+                SocketLookupStart(sess->m_lookup, 1000, entry);
+                p->m_natState = 1;
+                sess->m_lookupPlayerId = p->id;
+                sess->m_lookupTime = 15.0f;
                 return;
             }
         }
     }
-    const float dt = now - sess->m_probeTime;
+    const float dt = now - sess->m_lookupTime;
     if (dt < 15.0f)
         return;
     for (int i = 0; i < g_netSession.m_numPlayers; i++) {
         CNetPlayer *p = g_netSession.m_players[i];
-        if (p && p->m_lookupState == 2)
-            p->m_lookupState = 4;
+        if (p && p->m_natState == 2)
+            p->m_natState = 4;
     }
 }
 

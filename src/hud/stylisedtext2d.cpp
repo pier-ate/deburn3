@@ -86,7 +86,7 @@ void StrikeSpriteDraw(CHudSprite *spr, void *ctx);  // 0x5C380 (include/hud/stri
 void CHudSprite::SetPromptText(CFont *font, const CVec2 *pos, const CVec2 *pivot, const CVec4 *colour, int a, int b, int c, float height, const wchar_t *text, int d, float maxWidth)
 {
     CONV_STACK(c);                      // ONLY-MATCHING
-    CPromptTextView *view = (CPromptTextView *)((char *)this + 0x20);
+    CPromptTextView *view = (CPromptTextView *)&u;
     view->font = font;
     view->text = text;
     view->scale = 1.0f;
@@ -383,7 +383,8 @@ static __forceinline float Dot(const CVec2 &a, const CVec2 &b)
 // Draw a run of quads (corner pairs, six corners apiece) whose colour follows a four-stop gradient along an axis (the gold,
 // silver and bronze texts); a quad that crosses the stops at 0.48 or 0.51 is cut into up to four strips, each pair of points
 // with its own colour. PS2 map: CB3StylisedText2dObject::_DispatchMetallic. ONLY-MATCHING: do not write axis.x or axis.y in
-// this function and do not add an inlined call; see docs/research/ltcg-matching.md "o1x".
+// this function and do not add an inlined call; see docs/research/ltcg-matching.md on
+// vectors that only inlined functions touch.
 // FUNCTION: 0x0005ca10 DrawGradientQuads
 void DrawGradientQuads(const CVec4 *base, const CVec2 *origin, const CVec2 *corners, const CVec2 *uvs, int count,
                        const CVec2 &dir, const CVec2 &span, int style, float fade)

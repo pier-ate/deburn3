@@ -1156,7 +1156,7 @@ private:
     // on5: a player kept away in a started game (it closed its lobby connection for the race) signs in again: the
     // race is over for it, and the game drops it. The game sends it to SELECT GAMERTAG after the results (its session
     // torn down: FlowState170_Mode4 0x6E370 -> CNetSession::Release), so it never comes back into this game; a
-    // '+who' G naming the old game made a joiner's CNetSession crash (NetPeerAssign 0x1B6BF0 on a torn-down session).
+    // '+who' G naming the old game made a joiner's CNetSession crash (RegisterNATMessageTypes 0x1B6BF0 on a torn-down session).
     // The last one out deletes the game.
     void drop_away_member(Game &g, int user, const std::string &name)
     {

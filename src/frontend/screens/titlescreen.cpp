@@ -42,13 +42,12 @@ const float krAcceptDelaySeconds = 2.0f;
 inline float UnplacedConstants245(float r) { return r * krPopupWidth; }
 
 // FUNCTION: 0x0008d760
-// Reads and clears the link's pending flag at +0xC6; true when both +0xC5 and the pending flag
-// were set. One caller (0x8DB83, g_xnetLink).
+// Whether the game was started to accept an invitation of an online friend, the first time it is asked. One caller (0x8DB83, g_xnetLink).
 int XNetLinkTakePending(CXNetLink *link)
 {
-    bool pending = link->m_liveC6;
-    link->m_liveC6 = false;
-    if (link->m_liveC5 && pending)
+    bool pending = link->m_invitePending;
+    link->m_invitePending = false;
+    if (link->m_startedByInvite && pending)
         return 1;
     return 0;
 }

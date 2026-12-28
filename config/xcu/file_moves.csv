@@ -90,7 +90,7 @@ va,name,from,to,row,confidence,kind
 0x0FE170,HandleSnapBlock,src/net/snapshothandlers.cpp,src/net/sessionslots.cpp,354,low,merge
 0x0FE1E0,HandleMark,src/net/snapshothandlers.cpp,src/net/sessionslots.cpp,354,low,merge
 0x0FE230,HandleStamp,src/net/snapshothandlers.cpp,src/net/sessionslots.cpp,354,low,merge
-0x0FE2C0,HandleBlocks,src/net/snapshothandlers.cpp,src/net/sessionslots.cpp,354,low,merge
+0x0FE2C0,NATDataMessageArrivedCallback,src/net/snapshothandlers.cpp,src/net/sessionslots.cpp,354,low,merge
 0x0FEDB0,ComparePlayerIds,src/net/sortplayerids.cpp,src/net/sessionslots.cpp,354,low,merge
 0x0FEDF0,CNetSession::SortPlayerIds,src/net/sortplayerids.cpp,src/net/sessionslots.cpp,354,low,merge
 0x0FF030,CVec4::NormaliseFast,src/net/normalisefast.cpp,src/net/acosdeg.cpp,357,low,inline copy
@@ -215,13 +215,13 @@ va,name,from,to,row,confidence,kind
 0x1B5D90,CheckPacketParity,src/cg1/online/xnetlink.cpp,src/cg1/online/netpeers.cpp,543,low,merge
 0x1B5DE0,SetTitleKey,src/cg1/online/xnetlink.cpp,src/cg1/online/netpeers.cpp,543,low,merge
 0x1B5E70,CXNetLink::Reset,src/cg1/online/xnetlink.cpp,src/cg1/online/netpeers.cpp,543,low,merge
-0x1B5EE0,CXNetLink::Connect,src/cg1/online/xnetlink.cpp,src/cg1/online/netpeers.cpp,543,low,merge
-0x1B6220,CXNetLink::Disconnect,src/cg1/online/xnetlink.cpp,src/cg1/online/netpeers.cpp,543,low,merge
+0x1B5EE0,CXNetLink::UpInterface,src/cg1/online/xnetlink.cpp,src/cg1/online/netpeers.cpp,543,low,merge
+0x1B6220,CXNetLink::Release,src/cg1/online/xnetlink.cpp,src/cg1/online/netpeers.cpp,543,low,merge
 0x1B62A0,CXNetLink::SendTo,src/cg1/online/xnetlink.cpp,src/cg1/online/netpeers.cpp,543,low,merge
-0x1B6310,CXNetLink::RecvFrom,src/cg1/online/xnetlink.cpp,src/cg1/online/netpeers.cpp,543,low,merge
-0x1B6410,CXNetLink::GetType,src/cg1/online/xnetlink.cpp,src/cg1/online/netpeers.cpp,543,low,merge
+0x1B6310,CXNetLink::ReceiveFrom,src/cg1/online/xnetlink.cpp,src/cg1/online/netpeers.cpp,543,low,merge
+0x1B6410,CXNetLink::Connect,src/cg1/online/xnetlink.cpp,src/cg1/online/netpeers.cpp,543,low,merge
 0x1B6420,CXNetLink::Send,src/cg1/online/xnetlink.cpp,src/cg1/online/netpeers.cpp,543,low,merge
-0x1B6440,CXNetLink::Recv,src/cg1/online/xnetlink.cpp,src/cg1/online/netpeers.cpp,543,low,merge
+0x1B6440,CXNetLink::Receive,src/cg1/online/xnetlink.cpp,src/cg1/online/netpeers.cpp,543,low,merge
 0x1B6460,CXNetLink::OpenSocket,src/cg1/online/xnetlink.cpp,src/cg1/online/netpeers.cpp,543,low,merge
 0x1B64E0,CXNetLink::UpdateUsers,src/cg1/online/xnetlink.cpp,src/cg1/online/netpeers.cpp,543,low,merge
 0x1B8960,CNetClockSync::Update,src/cg1/online/netclock.cpp,src/cg1/online/lobbyclient.cpp,544,low,merge

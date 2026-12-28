@@ -286,7 +286,7 @@ void RankQueryListDone(LobbyApiT *pApi, LobbyApiEventT *pEvent, void *pUser)
                 return;
             }
             pSlot->uSeq = (unsigned short)TagFieldGetNumber(TagFieldFind(pRec, "RANGE"), 0);
-            TagFieldGetString(TagFieldFind(pRec, "DESC"), (char *)pSlot + 4, 0x20, "");
+            TagFieldGetString(TagFieldFind(pRec, "DESC"), pSlot->aDesc, 0x20, "");
             pSlot->uCount = (unsigned short)TagFieldGetNumber(TagFieldFind(pRec, "CC"), 0);
             pSlot->uMax = (unsigned short)TagFieldGetNumber(TagFieldFind(pRec, "FC"), 0);
             if (pSlot->pList != 0)
@@ -824,7 +824,7 @@ int RankQueryRequest(RankQueryT *pQuery, int iUnused, int iFirst, int iLast, con
 int RankQueryGetFlags(RankQueryT *pQuery, int iIndex, unsigned int *pFlags)
 {
     RankSlotT *pSlot;
-    unsigned int *pEntry;
+    LobbyApiRankT *pEntry;
     unsigned int uFlags;
     unsigned int uOut;
 
@@ -838,12 +838,12 @@ int RankQueryGetFlags(RankQueryT *pQuery, int iIndex, unsigned int *pFlags)
         return -6;
     }
     pSlot = &pQuery->pSlots[(unsigned int)pQuery->iKey3 % pQuery->iSlots];
-    pEntry = (unsigned int *)LobbyListGet((LobbyListT *)pSlot->pList, iIndex);
+    pEntry = (LobbyApiRankT *)LobbyListGet((LobbyListT *)pSlot->pList, iIndex);
     if (pEntry == 0)
     {
         return -13;
     }
-    uFlags = pEntry[2];
+    uFlags = pEntry->iFlags;
     if (uFlags & 1)
     {
         uOut = 1;
@@ -878,14 +878,14 @@ int RankQueryCount(RankQueryT *pQuery)
 char *RankQueryGetField(RankQueryT *pQuery, int iField, int iRow, char *pOut, int iSize)
 {
     RankSlotT *pSlot;
-    int *pEntry;
+    LobbyApiRankT *pEntry;
 
     if (!(pQuery->uFlags & 2))
     {
         return 0;
     }
     pSlot = &pQuery->pSlots[(unsigned int)pQuery->iKey3 % pQuery->iSlots];
-    pEntry = (int *)LobbyListGet((LobbyListT *)pSlot->pList, iRow);
+    pEntry = (LobbyApiRankT *)LobbyListGet((LobbyListT *)pSlot->pList, iRow);
     if (pEntry == 0)
     {
         return 0;
@@ -893,20 +893,20 @@ char *RankQueryGetField(RankQueryT *pQuery, int iField, int iRow, char *pOut, in
     switch (iField)
     {
     case -3:
-        strncpy(pOut, (const char *)(pEntry + 3), iSize);
+        strncpy(pOut, pEntry->aName, iSize);
         return pOut;
     case -2:
-        _snprintf(pOut, iSize, "%d", pEntry[0]);
+        _snprintf(pOut, iSize, "%d", pEntry->iValue);
         return pOut;
     case -1:
-        _snprintf(pOut, iSize, "%d", pEntry[1]);
+        _snprintf(pOut, iSize, "%d", pEntry->iRank);
         return pOut;
     default:
         if ((unsigned int)iField >= pSlot->uCount)
         {
             return 0;
         }
-        TagFieldGetListItem((const char *)(pEntry + 7), pOut, iSize, "", iField, 0x2C);
+        TagFieldGetListItem(pEntry->aStats, pOut, iSize, "", iField, 0x2C);
         return pOut;
     }
 }

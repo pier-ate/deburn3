@@ -78,14 +78,14 @@ void CXNetLink::Reset()
 // FUNCTION: 0x001b5ee0
 // One step of bringing the link up: NetConn, the Xbox Live user list, the local address, then the
 // game socket.
-int CXNetLink::Connect()
+int CXNetLink::UpInterface()
 {
     int state;
     switch (m_state) {
     case 0:
-        m_liveC6 = false;
+        m_invitePending = false;
         m_liveC7 = false;
-        m_liveC5 = false;
+        m_startedByInvite = false;
         NetConnStartup("");
         if (m_users == NULL)
             m_users = XlUserCreate((const char *)XlUserDefaultConfig);
@@ -128,16 +128,16 @@ int CXNetLink::Connect()
         return (NetConnStatus(NETCONN_CONN, NULL, 0) & 0xff000000) == ('-' << 24)
             ? XNETLINK_FAILED : XNETLINK_CONNECTED;
     case 4: {
-        char language[0x100] = "";
+        char inviteState[0x100] = "";
         OpenSocket(1000);
         m_state = 5;
         m_status = 2;
         m_addr = NetConnStatus(NETCONN_ADDR, NULL, 0);
         strcpy(m_addrText, SocketInAddrGetText(NetConnStatus(NETCONN_ADDR, NULL, 0)));
-        if (XlUserGetLanguage(language, sizeof(language))) {
-            m_liveC6 = true;
+        if (XlUserGetLanguage(inviteState, sizeof(inviteState))) {
+            m_invitePending = true;
             m_liveC7 = true;
-            m_liveC5 = true;
+            m_startedByInvite = true;
         }
         XNetGetTitleXnAddr(&m_xnAddr);
     }
@@ -148,7 +148,7 @@ int CXNetLink::Connect()
 }
 
 // FUNCTION: 0x001b6220
-void CXNetLink::Disconnect()
+void CXNetLink::Release()
 {
     if (m_keyRegistered) {
         XNetUnregisterKey(&m_keyId);
@@ -184,7 +184,7 @@ void CXNetLink::SendTo(const void *buf, int len, DWORD addr, WORD port)
 }
 
 // Reads the link's waiting datagram into its receive buffer; returns its size, 0 on a socket error.
-// (Expanded in RecvFrom; it must take the link itself, not its members.)
+// (Expanded in ReceiveFrom; it must take the link itself, not its members.)
 static inline int ReceiveDatagram(CXNetLink *link, SOCKADDR_IN *from)
 {
     int fromLen = sizeof(*from);
@@ -196,9 +196,9 @@ static inline int ReceiveDatagram(CXNetLink *link, SOCKADDR_IN *from)
     return n;
 }
 
-// FUNCTION: 0x001b6310 ?RecvFrom@CXNetLink@@UAEHPAPAXPAK1@Z
+// FUNCTION: 0x001b6310 ?ReceiveFrom@CXNetLink@@UAEHPAPAXPAK1@Z
 // Polls the socket; returns the datagram's size (0 when nothing arrived or on error).
-int CXNetLink::RecvFrom(void **buf, DWORD *addr, DWORD *port)
+int CXNetLink::ReceiveFrom(void **buf, DWORD *addr, DWORD *port)
 {
     int result = 0;
     fd_set readable = { 0 };
@@ -217,7 +217,7 @@ int CXNetLink::RecvFrom(void **buf, DWORD *addr, DWORD *port)
 }
 
 // FUNCTION: 0x001b6410
-int CXNetLink::GetType(int a, int b)
+int CXNetLink::Connect(int a, int b)
 {
     return 4;
 }
@@ -229,7 +229,7 @@ int CXNetLink::Send(const void *buf, int len)
 }
 
 // FUNCTION: 0x001b6440
-int CXNetLink::Recv(void *buf, int len)
+int CXNetLink::Receive(void *buf, int len)
 {
     return recv(m_socket, (char *)buf, len, 0);
 }
