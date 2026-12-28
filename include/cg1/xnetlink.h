@@ -24,8 +24,8 @@ enum EXNetLinkStatus
 enum EXNetLinkStep
 {
     XNETSTEP_START       = 0,           // start the network
-    XNETSTEP_ACCOUNTS    = 1,           // wait until the accounts of this console can be read
-    XNETSTEP_SIGN_IN     = 2,           // wait until one of them is signed in
+    XNETSTEP_ACCOUNTS    = 1,           // wait until the reading of this console's accounts begins (15 s at most)
+    XNETSTEP_SIGN_IN     = 2,           // wait until they are read; with one or more, take over the first one's name
     XNETSTEP_CONNECTION  = 3,           // wait for the connection and take over our address
     XNETSTEP_OPEN_SOCKET = 4,           // open the socket of the game; look whether it was started by an invitation
     XNETSTEP_DONE        = 5

@@ -1,4 +1,4 @@
-// The two sound filters of a player's engine sounds (CEngineDsp): creation, and their position in the world.
+// The two sound filters of the player's engine sounds (CEngineDsp): creation, and their position in the world.
 #include "core/consts/barrier.h"
 #include "core/consts/allmaths.h"
 #include "core/consts/worldaxes.h"
@@ -37,7 +37,7 @@ void CEngineDsp::Init(void *effects)
 }
 
 // FUNCTION: 0x00152720
-// Moves the position of both filter handles of this player to the slot car's position.
+// Moves the voices of both filters to the slot car's position and sets how much of the filter is heard.
 void CEngineDsp::Update()
 {
     struct SCarMatrix { char pad[0x30]; CVec4 trans; };

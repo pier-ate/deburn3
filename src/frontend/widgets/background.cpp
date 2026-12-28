@@ -252,13 +252,13 @@ bool CB3BackgroundComponent::Open(int mode)
 void CB3BackgroundComponent::Start(int mode)
 {
     CVec4 colour;
-    int tmp1 = g_feFade.m_texDict.m_textureId;
+    int texId = g_feFade.m_texDict.m_textureId;
     CVec4 base;
-    CVec4 tmp3;
-    CFeSprite *spr = (CFeSprite *)g_feFade.m_texDict.Alloc(tmp1, m_layer + 1);
-    CFeSprite *tmp5 = spr;
+    CVec4 unused;
+    CFeSprite *spr = (CFeSprite *)g_feFade.m_texDict.Alloc(texId, m_layer + 1);
+    CFeSprite *sameSprite = spr;
     {
-        tmp5 = tmp5;
+        sameSprite = sameSprite;
         {
             m_borders[0] = (CFeSpriteDef *)spr;
             if ((char) mode)
@@ -366,11 +366,11 @@ void CB3BackgroundComponent::FadeTo(float target)
         CVec2 pos(0.0f, krBoxY);
         ((CFeSprite *)m_borders[4])->SetImage(&pos, &pivot, &size, &tint, g_backdropTexture, &kBackdropMiddleRect.uv0, &kBackdropMiddleRect.uv1, 0);
     }
-    const CVec4 &cam = g_feFade.m_white;
-    FadeImage((CFeSprite *)m_borders[0], 0.0f, (const int *)&kTitleRect, cam);
-    FadeImage((CFeSprite *)m_borders[3], krContentOuterHeight, (const int *)&kHelpRowArea, cam);
-    float h = FadeIconSized((CFeSprite *)m_borders[1], krBodyPosY, 1.0f, target, (const int *)&kFadeUpperShadeRegion, cam);
-    FadeIconSized(h, (CFeSprite *)m_borders[2], krContentHeight, target, 1.0f, (const int *)&kBottomFadeArea, cam);
+    const CVec4 &white = g_feFade.m_white;
+    FadeImage((CFeSprite *)m_borders[0], 0.0f, (const int *)&kTitleRect, white);
+    FadeImage((CFeSprite *)m_borders[3], krContentOuterHeight, (const int *)&kHelpRowArea, white);
+    float h = FadeIconSized((CFeSprite *)m_borders[1], krBodyPosY, 1.0f, target, (const int *)&kFadeUpperShadeRegion, white);
+    FadeIconSized(h, (CFeSprite *)m_borders[2], krContentHeight, target, 1.0f, (const int *)&kBottomFadeArea, white);
 }
 
 
@@ -421,9 +421,9 @@ static __forceinline void LoaderQuad(CFeSprite *s, const CVec2 &pos, const CVec2
 }
 
 // FUNCTION: 0x000ba1c0 ?FadePatternTo@CB3BackgroundComponent@@QAEXM@Z
-// The same for the fine pattern as FadeTo for the picture: on the bars, on their soft edges and, with t >= 0,
-// between them with alpha t. All callers pass -1, among them OpenCarShow (0x717B0).
-void CB3BackgroundComponent::FadePatternTo(float t)
+// The same for the fine pattern as FadeTo for the picture: on the bars, on their soft edges and, with alpha >= 0,
+// between them. All callers pass -1, among them OpenCarShow (0x717B0).
+void CB3BackgroundComponent::FadePatternTo(float alpha)
 {
     int layer = m_layer + 2;
     int texId = g_feFade.m_texDict.m_textureId;
@@ -435,18 +435,18 @@ void CB3BackgroundComponent::FadePatternTo(float t)
     float base = krOneOverTilePixels;
     float right = krBackdropColumns;
     float width = krScrollPixelsX;
-    float flag;
-    if (t < 0.0f) {
-        flag = 0.0f;
+    float edgeAlpha;                    // of the soft edges, where they touch the middle
+    if (alpha < 0.0f) {
+        edgeAlpha = 0.0f;
     } else {
         CVec4 colour = g_feFade.m_colourF0;
-        colour.w = t;
+        colour.w = alpha;
         if (!m_pattern[4])
             m_pattern[4] = g_feFade.m_texDict.Alloc(texId, layer);
         SetImageRef((CFeSprite *)m_pattern[4], CVec2(0.0f, krBoxY), CVec2(0.0f, 0.0f), CVec2(width, krBoxSizeY),
                     colour, g_gridTexture, CVec2(base, base),
                     CVec2(right - krOneOverTilePixels, (krBoxSizeY + 16.0f) * 0.0625f - base));
-        flag = t;
+        edgeAlpha = alpha;
     }
     float uvRight = right - base;
     LoaderImage((CFeSprite *)m_pattern[0], CVec2(0.0f, 0.0f), CVec2(0.0f, 0.0f), CVec2(width, krTitleBarHeight + 1.0f), g_feFade.m_colourF0,
@@ -454,9 +454,9 @@ void CB3BackgroundComponent::FadePatternTo(float t)
     LoaderImage((CFeSprite *)m_pattern[3], CVec2(0.0f, krContentOuterHeight), CVec2(0.0f, 0.0f), CVec2(width, krTitleBarHeight), g_feFade.m_colourF0,
                 g_gridTexture, CVec2(base, base), CVec2(uvRight, krTitleBarHeight * 0.0625f - base));
     LoaderQuad((CFeSprite *)m_pattern[1], CVec2(0.0f, krBodyPosY + 1.0f), CVec2(0.0f, 0.0f), CVec2(width, krHelpBarRowHeight),
-               g_feFade.m_colourF0, 1.0f, flag, CVec2(base, base), CVec2(uvRight, krHelpBarRowHeight * 0.0625f - base));
+               g_feFade.m_colourF0, 1.0f, edgeAlpha, CVec2(base, base), CVec2(uvRight, krHelpBarRowHeight * 0.0625f - base));
     LoaderQuad((CFeSprite *)m_pattern[2], CVec2(0.0f, krContentHeight), CVec2(0.0f, 0.0f), CVec2(width, krHelpBarRowHeight), g_feFade.m_colourF0,
-               flag, 1.0f, CVec2(base, base), CVec2(uvRight, krHelpBarRowHeight * 0.0625f - base));
+               edgeAlpha, 1.0f, CVec2(base, base), CVec2(uvRight, krHelpBarRowHeight * 0.0625f - base));
 }
 
 // True once the movie has started. Must stay a wrapper: a direct call to StreamReady (0x151D0) from UpdateFrame changes the

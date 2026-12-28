@@ -10,6 +10,7 @@
 #include "core/consts/frametime.h"
 #include "core/consts/smallranges.h"
 
+// The size of the lock, the icon of a game with a password; no arrow is drawn here.
 const float krArrowIconWidth  = 11.0f;
 const float krArrowIconHeight = 14.0f;
 
@@ -91,9 +92,9 @@ static __forceinline void BrowseListGames(int first, void *screen)
 
 // FUNCTION: 0x0009c360 ?Prepare@CB3OnlineJoinGamePage@@
 // Opens the screen: allocates its text blocks, shows the title, the help bar and the text box with its panel. With a
-// host name (a game already chosen, e.g. a friend's) it remembers the name and the password and asks the lobby to move to its room;
+// game's name (one already chosen, a friend's) it remembers the name and the password and asks the lobby to move to its room;
 // else it clears both tables and asks the lobby for the list of games.
-bool CB3OnlineJoinGamePage::Prepare(const char *hostName, int roomId, const char *password, int gameId)
+bool CB3OnlineJoinGamePage::Prepare(const char *gameName, int roomId, const char *password, int gameId)
 {
     CONV_STACK_THIS();
     if (g_feFade.m_screen == &g_screenMgr.m_loadingScreen) {
@@ -145,16 +146,16 @@ bool CB3OnlineJoinGamePage::Prepare(const char *hostName, int roomId, const char
 
     g_netSession.m_becameOwner = false;
     // The game was chosen elsewhere (a friend's): go to its room at once, under the message "joining friend".
-    if (hostName) {
+    if (gameName) {
         m_hostGameId = gameId;
         m_state = STATE_MOVING_TO_ROOM;
 #if defined(_M_IX86) && _MSC_VER < 1400
         // ONLY-MATCHING: the two strcpy of the #else written out; the ternaries have equal arms and do nothing.
         {
-            const char *s = hostName;
+            const char *s = gameName;
             int diff = (char *)this - s;
-            const int kHostName = offsetof(CB3OnlineJoinGamePage, m_hostName);
-            int off = diff ? diff + kHostName : diff + kHostName;
+            const int kNameOffset = offsetof(CB3OnlineJoinGamePage, m_hostName);
+            int off = diff ? diff + kNameOffset : diff + kNameOffset;
             char c;
             do {
                 const char *at = s ? s : s;
@@ -175,7 +176,7 @@ bool CB3OnlineJoinGamePage::Prepare(const char *hostName, int roomId, const char
             } while (c);
         }
 #else
-        strcpy(m_hostName, hostName);
+        strcpy(m_hostName, gameName);
         strcpy(m_password, password);
 #endif
         const unsigned short *const *strings = g_textBank->strings;
@@ -205,27 +206,27 @@ bool CB3OnlineJoinGamePage::Prepare(const char *hostName, int roomId, const char
     // The two tables are contiguous: nine entries of the game list (m_listA), then nine of the second (m_listB).
     SOnlineListEntry1 *list = m_listA;
     for (int n = 0; n < ROWS; n++) {
-        SOnlineListEntry1 &b = list[n + ROWS];
-        b.m_gameId = 0;
-        sprintf(b.name, "");
-        b.id = 0;
-        b.m_crashEventLo = 0;
-        b.m_crashEventHi = 0;
-        b.m_numPlayers = 0;
-        b.m_maxPlayers = 0;
-        b.m_flags = 0;
-        b.m_carClass = -1;
-        SOnlineListEntry1 &a = list[n];
-        (&b - 9)->m_gameId = 0;         // a.m_gameId; must be reached from b
-        sprintf(a.name, "");
-        a.m_numPlayers = -1;
-        a.m_maxPlayers = -1;
-        a.m_carClass = -1;
-        a.id = 0;
-        a.m_crashEventLo = 0;
-        a.m_crashEventHi = 0;
-        a.m_flags = 0;
-        a.m_kind = CB3OnlineGameOptionsPage::MODE_NONE;
+        SOnlineListEntry1 &shown = list[n + ROWS];
+        shown.m_gameId = 0;
+        sprintf(shown.name, "");
+        shown.id = 0;
+        shown.m_crashEventLo = 0;
+        shown.m_crashEventHi = 0;
+        shown.m_numPlayers = 0;
+        shown.m_maxPlayers = 0;
+        shown.m_flags = 0;
+        shown.m_carClass = -1;
+        SOnlineListEntry1 &found = list[n];
+        (&shown - 9)->m_gameId = 0;     // found.m_gameId; must be reached from shown
+        sprintf(found.name, "");
+        found.m_numPlayers = -1;
+        found.m_maxPlayers = -1;
+        found.m_carClass = -1;
+        found.id = 0;
+        found.m_crashEventLo = 0;
+        found.m_crashEventHi = 0;
+        found.m_flags = 0;
+        found.m_kind = CB3OnlineGameOptionsPage::MODE_NONE;
     }
     int first = m_first;
     m_password[0] = 0;
@@ -400,13 +401,13 @@ static __forceinline void UpdateListSetRowLabel(CB3OnlineJoinGamePage *s, int ro
 
 // The button hints at the bottom of the screen. UpdateList and Update must call through these helpers: called directly
 // they change how 0xD3F30 and 0xD45E0 take `this` in the whole program.
-static __forceinline void ListPrompt(unsigned __int64 flags, int c)
+static __forceinline void ListPrompt(unsigned __int64 hints, int arrows)
 {
-    g_widgetMgr.m_prompts.Prepare(flags, c);
+    g_widgetMgr.m_prompts.Prepare(hints, arrows);
 }
-static __forceinline void ListPromptRe(unsigned __int64 flags, int c)
+static __forceinline void ListPromptRe(unsigned __int64 hints, int arrows)
 {
-    g_widgetMgr.m_prompts.SetPrompts(flags, c);
+    g_widgetMgr.m_prompts.SetPrompts(hints, arrows);
 }
 
 // The caption arm of ShowTextPanel (frontend/textpanel.h: BuildText with SetupStyledTextB 0x1C4EE0 inside) as UpdateList
@@ -447,7 +448,7 @@ static __forceinline void ListCaptionPanel(CB3TextComponent *w, int flags, const
 // Per-frame refresh of the game list: once the lobby request has delivered its entries (the
 // callback 0x9C910 filled the first table), copies them to the second table, rebuilds the rows,
 // colours them by whether they can be joined, moves the selection highlight and the scroll
-// bar and shows the help text. Every 60 frames it asks the lobby again.
+// bar and shows the help text. About every 60 frames it asks the lobby again.
 bool CB3OnlineJoinGamePage::UpdateList()
 {
     // Once a second (Update sets m_ticks to 0x3D to have it now): empty the first table and ask the lobby again.
@@ -477,17 +478,17 @@ bool CB3OnlineJoinGamePage::UpdateList()
             ListPrompt(HINT_BACK | HINT_FRIENDS, 0);
         }
         for (int n = 0; n < ROWS; n++) {
-            SOnlineListEntry1 &a = m_listA[n];
-            a.m_gameId = 0;
-            sprintf(a.name, "0");
-            a.id = 0;
-            a.m_crashEventLo = 0;
-            a.m_crashEventHi = 0;
-            a.m_numPlayers = 0;
-            a.m_maxPlayers = 0;
-            a.m_flags = 0;
-            a.m_kind = CB3OnlineGameOptionsPage::MODE_NONE;
-            a.m_carClass = -1;
+            SOnlineListEntry1 &found = m_listA[n];
+            found.m_gameId = 0;
+            sprintf(found.name, "0");
+            found.id = 0;
+            found.m_crashEventLo = 0;
+            found.m_crashEventHi = 0;
+            found.m_numPlayers = 0;
+            found.m_maxPlayers = 0;
+            found.m_flags = 0;
+            found.m_kind = CB3OnlineGameOptionsPage::MODE_NONE;
+            found.m_carClass = -1;
         }
         m_ticks = 0;
         m_count = 0;
@@ -650,7 +651,7 @@ bool CB3OnlineJoinGamePage::JoinEntry(int index)
     return true;
 }
 
-// Expands the "joining" text (string 0x72) with the game's name (0x9E880, 0x9D580).
+// Expands the "joining" text (TEXT_JOINING_GAME) with the game's name.
 static __forceinline void JoinFormat(UTF16 *dst, const UTF16 *fmt, const UTF16 *text)
 {
     FormatWithText(dst, fmt, text);
@@ -838,7 +839,7 @@ void CB3OnlineJoinGamePage::Update()
         }
         return;
     }
-    case STATE_JOINING: {
+    case STATE_JOINING: {               // done = the player is in the game, once the list of its players is complete
         CLobbyClient *lobby = &g_netSession.m_lobby;
         switch (lobby->GetLobbyStatus()) {
         case LOBBYREQ_PENDING:
@@ -1188,6 +1189,7 @@ void CB3OnlineJoinGamePage::SetRowMode(int row, int gameMode)
 }
 
 // FUNCTION: 0x0009e740 ?SetRowCarClass@CB3OnlineJoinGamePage@@
+// Sets the caption of column 3, the cars the game allows (an index of g_joinGameCarClassTexts); -1 empties the cell.
 void CB3OnlineJoinGamePage::SetRowCarClass(int row, int textIndex)
 {
     if (textIndex == -1) {
@@ -1228,7 +1230,7 @@ void CB3OnlineJoinGamePage::SetRowCount(int cur, int row, int max)
 
 
 // FUNCTION: 0x0009e880 ?JoinWithPassword@CB3OnlineJoinGamePage@@
-// Confirms the typed password (state 5): joins the selected game, then swaps the keyboard for "JOINING GAME ..", a text with
+// Confirms the typed password (STATE_PASSWORD; an empty one does nothing): joins the selected game, then swaps the keyboard for "JOINING GAME ..", a text with
 // a panel behind it.
 void CB3OnlineJoinGamePage::JoinWithPassword()
 {
@@ -1266,6 +1268,7 @@ void CB3OnlineJoinGamePage::JoinWithPassword()
 }
 
 // FUNCTION: 0x0009ea00 ?HideDialog@CB3OnlineJoinGamePage@@
+// Closes the keyboard, if the player was typing the password.
 void CB3OnlineJoinGamePage::HideDialog()
 {
     if (m_state == STATE_PASSWORD)

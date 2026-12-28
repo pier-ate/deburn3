@@ -90,7 +90,8 @@ CValueEntry *CValueRegistry::Register(const char *name, const char *group, const
 }
 
 // FUNCTION: 0x001aee20
-// Registers a tuning value: `var` gets its value from the tuning file `cfg` under `group` and `name`.
+// Registers a tuning value: `var` gets its value from Data/vdb.xml, where it stands under the names of `cfg`, `group` and `name`, and
+// keeps its own if there is none. The entry is dropped at once when IsFileEnabled says no.
 // The order of the parameters must stay: with it the callers load flags before name, as the game does
 // (rumbletuning 0x1F7C0, aituning 0x16AFD0).
 void CValueRegistry::RegisterFloat(const char *name, const char *group, float *var, const char *cfg,
@@ -114,7 +115,7 @@ void CValueRegistry::RegisterFloat(const char *name, const char *group, float *v
 }
 
 // FUNCTION: 0x001aeeb0
-// The key: CRC of name + group + "/" + cfg path.
+// The key: CRC of name + group + "/" + cfg path; no "/" of its own when the group ends with one.
 unsigned ValueDBMakeKey(const char *name, const char *group, const char *cfg)
 {
     char buf[512];

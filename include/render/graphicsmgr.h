@@ -56,10 +56,10 @@ class CGraphicsManager
 public:
     void Construct();                           // 0x3C8A0 (this in EAX)
     void PushRenderTarget(int target);          // 0x3C810 (this in EDI, ret 4)
-    void DrawScreenQuad(const struct CVec4 *colour, int mode);   // 0x2FFE0 (radialblur; this in EAX, ret 8)
-    void SetView(int view);                     // 0x2F380 (radialblur; this in EDI, ret 4)
-    void BeginView(int view);                   // 0x2F330 (radialblur; this in EAX, view in ECX)
-    void SetSplitViews();                       // 0x2F480 (radialblur; this in ESI)
+    void DrawScreenQuad(const struct CVec4 *colour, int mode);   // 0x2FFE0 (viewsetup; this in EAX, ret 8)
+    void SetView(int view);                     // 0x2F380 (viewsetup; this in EDI, ret 4)
+    void BeginView(int view);                   // 0x2F330 (viewsetup; this in EAX, view in ECX)
+    void SetSplitViews();                       // 0x2F480 (viewsetup; this in ESI)
     void StartView(int pass);                 // 0x3D9E0 (water; this in ESI, pass in EDI): begins a view, draws no water
     void FreeViewTargets();                          // 0x2EE70 (this in ESI)
     void ReflectView(float height);             // 0x40500 (water; this in ESI, height on the stack, ret 4)

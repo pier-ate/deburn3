@@ -1,4 +1,4 @@
-// The whoosh when a fast car drives in under a bridge or a roof (CProximityAudio).
+// The whoosh when a fast car drives in under a bridge or a roof, or out again (CProximityAudio).
 #include "core/consts/barrier.h"
 #include "core/consts/frametime.h"
 #include "core/consts/units.h"
@@ -44,7 +44,7 @@ const float krWhooshPitchSpread = krWhooshPitchHigh - krWhooshPitchLow; // 0x005
 // Per-frame proximity whoosh: for every local racer who boosts at 25 m/s or more it casts a short ray from above the car
 // upwards into the world, moved to the side a little by the steering: is it under something? Then the whoosh plays
 // once (m_nextTime keeps it from repeating) and the time is remembered; when the roof ends it plays once more if
-// the last hit is more than half a second old.
+// the first whoosh is more than half a second old (with the first player's pitch, whoever's car it is).
 void CProximityAudio::Update()
 {
     CONV_STACK_THIS();

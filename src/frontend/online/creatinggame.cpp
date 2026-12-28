@@ -78,8 +78,8 @@ static __forceinline void SplitId(int &hi, int &lo, CgsID id)
 // FUNCTION: 0x00098e80 ?PrepareGameCreatePage@@YG_NPAX0@Z
 // Opens the online "creating game" screen: shows the title and the help bar, formats the game name
 // into the screen's text block, shows it in a text box with a panel, resets the net session and
-// asks the lobby to create the identified game described by `request` (an SLobbyCreateParams
-// whose flags and tour track/event are filled in here); the game name is copied into the screen.
+// asks the lobby to create the game described by `request` (an SLobbyCreateParams whose flags, callbacks and track and
+// crash event are filled in here); the game name is copied into the screen.
 bool __stdcall PrepareGameCreatePage(void *screen, void *MATCH_VOLATILE request)   // ONLY-MATCHING: volatile
 {
     CONV_STACK(screen);
@@ -125,14 +125,15 @@ bool __stdcall PrepareGameCreatePage(void *screen, void *MATCH_VOLATILE request)
     g_netSession.ResetNATStatusData();
     g_netSession.ClearAllPlayers();
 
+    // The game's flags: 4 (not known) and the video format of this console.
     SLobbyCreateParams *p = params;
     if (g_graphicsManager.m_pal50) {
         *(char *)&p->m_params[3] = 0;
-        p->m_params[3] |= 0x14;
+        p->m_params[3] |= GAMEFLAG_50HZ | 4;
     } else {
         SLobbyCreateParams *q = params;
         *(char *)&q->m_params[3] = 0;
-        q->m_params[3] |= 0x24;
+        q->m_params[3] |= GAMEFLAG_60HZ | 4;
     }
     p->m_playersCb = (LobbyListenerT)NetSessionLobbyCallbackA;
     p->m_leaveCb = (LobbyListenerT)NetSessionLobbyCallbackB;
@@ -202,7 +203,7 @@ void CB3OnlineGameCreatePage::Update()
             ShowLobbyError(lobby->m_lastError);
             return;
         case LOBBYREQ_DONE: {
-            // Joins the game just made.
+            // Joins the game just made (the original always sends this password).
             SLobbyRequest request;
             request.gameId = -1;
             request.a = g_onlineCarId;

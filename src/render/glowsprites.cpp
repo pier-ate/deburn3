@@ -49,17 +49,17 @@ struct SGlowVertex
 };
 
 // FUNCTION: 0x00042b00
-void CGlowPool::Add(const RwV3d &pos, const CVec4 &dir, float range, float size, float m14)
+void CGlowPool::Add(const RwV3d &pos, const CVec4 &colour, float range, float size, float pushDistance)
 {
     if (count != max) {
         CGlowSprite *s = &sprites[count];
-        CVec4 d = dir * 64.0f;
+        CVec4 d = colour * 64.0f;
         s->pos.x = pos.x;
         s->pos.y = pos.y;
         s->pos.z = pos.z;
         s->range = range;
         s->halfSize = size * 0.5f;
-        s->pushDistance = m14;
+        s->pushDistance = pushDistance;
         s->colour.x = d.x;
         s->colour.y = d.y;
         s->colour.z = d.z;

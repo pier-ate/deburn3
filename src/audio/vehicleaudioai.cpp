@@ -1,5 +1,5 @@
 // The engine sound of a computer-driven car (CVehicleAudioAI, vtable 0x3AD15C): the bank of its model, and two loops of
-// "crashescap" that sound while the car flies through the air (the members named "idle").
+// "crashescap" that sound while the car flies through the air (the members named "bass").
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -36,18 +36,18 @@
 
 // FUNCTION: 0x001357e0
 // Loads the generic bank, looks up the two flight sounds (the same one twice) and takes a free sound slot.
-bool CVehicleAudioAI::Init(CgsID id, int c)
+bool CVehicleAudioAI::Init(CgsID id, int racerSlot)
 {
     if (!m_bank)
         m_bank = g_soundMgr.m_banks.Load("sound\\generic.awd", 0, 0x2000);
     void *bank = m_bank;
     if (bank) {
-        CgsID idle = CgsIDFromString("crashescap");
-        m_bassSounds[0] = FindBankSound(bank, &idle, 0);
-        idle = CgsIDFromString("crashescap");
-        m_bassSounds[1] = FindBankSound(m_bank, &idle, 0);
+        CgsID flightSound = CgsIDFromString("crashescap");
+        m_bassSounds[0] = FindBankSound(bank, &flightSound, 0);
+        flightSound = CgsIDFromString("crashescap");
+        m_bassSounds[1] = FindBankSound(m_bank, &flightSound, 0);
         StopBassVoices();
-        bool ok = InitCommon(id, c);
+        bool ok = InitCommon(id, racerSlot);
         if (ok) {
             if (!m_slot) {
                 CVehicleSoundPool *pool = VehicleSoundPool();
@@ -56,14 +56,14 @@ bool CVehicleAudioAI::Init(CgsID id, int c)
                     if (!pool->m_slots[i].m_inUse) {
                         pool->m_slots[i].m_inUse = true;
                         slot = &pool->m_slots[i];
-                        goto found;
+                        goto found;     // must stay: `slot` is set to 0 only when the loop runs out
                     }
                 }
                 slot = 0;
             found:
                 m_slot = slot;
             }
-            ok = m_slot->LoadSet(0, id, c);
+            ok = m_slot->LoadSet(0, id, racerSlot);
         }
         return ok;
     }

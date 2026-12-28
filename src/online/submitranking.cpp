@@ -49,7 +49,8 @@ inline float UnplacedConstants278(float r) { return r * krPopupHeight + r * krPo
 // FUNCTION: 0x000b4b10 ?SubmitRanking@CB3OnlineUploadResultsPage@@QAEXXZ
 // Collects the result of the finished game and the player's career into a record of named fields and submits it. Which
 // fields it has depends on the game's mode: the two kinds of races have a track record, double impact has none, and
-// team crush and party crash count for the crash event, the latter with the partner's car and name.
+// team crush and party crash count for the crash event. "DCD", the damage of two with both cars and the partner's name, is sent
+// for party crash and not for team crush, where two crash together: probably mixed up in the original.
 void CB3OnlineUploadResultsPage::SubmitRanking()
 {
     char name[12];
@@ -74,14 +75,14 @@ void CB3OnlineUploadResultsPage::SubmitRanking()
         TagFieldSetNumber(results, 0x428, "CRASHDAMAGE", 0);
     }
     // The player's favourite car and the best runs of this game.
-    CgsID fav;
+    CgsID favourite;
     if (g_calculatedData.m_favouriteCar == -1)
-        fav = 0;
+        favourite = 0;
     else if (g_calculatedData.m_favouriteCar < NUM_CARS)
-        fav = g_carIds[g_calculatedData.m_favouriteCar];
+        favourite = g_carIds[g_calculatedData.m_favouriteCar];
     else
-        fav = 0x5b55839b95eb4000ull;
-    int idx = FindCarIndex(fav);
+        favourite = 0x5b55839b95eb4000ull;
+    int idx = FindCarIndex(favourite);
     if (idx == -1)
         idx = 0;
     TagFieldSetNumber(results, 0x428, "FAVVEH", idx);

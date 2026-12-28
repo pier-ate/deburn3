@@ -15,11 +15,11 @@ public:
         STATE_STARTING_NETWORK,         // 0
         STATE_CONNECTING                // 1 to the lobby server
     };
-    enum EPhase                         // the steps of STATE_STARTING_NETWORK; in the game they run 0, 2, 1, 3
+    enum EPhase                         // the steps of STATE_STARTING_NETWORK, made for the order 0, 2, 1, 3; Activate begins with 1
     {
-        PHASE_LINK,                     // 0 waits for the Xbox Live link; Activate leaves this step out
+        PHASE_LINK,                     // 0 waits for the Xbox Live link; nothing sets it
         PHASE_MANAGER,                  // 1 starts the net session's manager
-        PHASE_SESSION,                  // 2 prepares the net session
+        PHASE_SESSION,                  // 2 prepares the net session; only step 0 leads to it
         PHASE_STARTED                   // 3
     };
 
@@ -28,7 +28,7 @@ public:
     bool Activate();                    // 0x95F10 (this EAX)
     bool Activate2();                   // 0x96120 (this EBX)
     bool StartConnect();                // 0x962C0 (this on the stack)
-    void PollAuth();                    // 0x96520 (this EBX): m_phase 0..2
+    void PollAuth();                    // 0x96520 (this EBX): STATE_STARTING_NETWORK; no signing in
     static void PollConnected();        // 0x966F0 (no this: tail-jumped from Update)
 
     char m_state;                       // +0x04 EState

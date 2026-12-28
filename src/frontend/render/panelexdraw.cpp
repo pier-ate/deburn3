@@ -10,7 +10,8 @@
 // 0x001C7EC0: four corners (EAX), an origin, the count and one colour per corner on the stack.
 void DrawFeColouredQuad(const CVec2 *origin, const CVec2 *corners, int count, const CVec4 *colours);
 
-// The panel corner textures (elements of the icon texture array).
+// The panel corner textures (elements of the icon texture array): B the large and A the small one, C and D the same for
+// FEPANEL_PLAIN and FEPANEL_OTHER_TEX.
 #define g_fePanelTexB       (g_feSharedIconTextures[6])       // 0x0046466C
 #define g_fePanelTexA       (g_feSharedIconTextures[7])       // 0x00464670
 #define g_fePanelTexC       (g_feSharedIconTextures[8])       // 0x00464674
@@ -28,7 +29,7 @@ struct SFePanelCtx
 {
     CVec2    invSize;                   // +0x00 one pixel in sprite units
     unsigned flags;                     // +0x08 FEPANEL_*
-    int      style;                     // +0x0C not 0: the wide frame
+    int      style;                     // +0x0C not 0: the "wide" frame, in one blue; its lines are 1.9 pixels, not 2
 };
 
 // ONLY-MATCHING: the components must be read by value through these.

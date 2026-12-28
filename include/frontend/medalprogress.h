@@ -12,8 +12,8 @@ public:
     void UpdateFrame(int arg);
     void Release();                     // 0xD3A80
 
-    void SetValue(int v);               // 0xD3AD0 (this=EAX, v on the stack, ret 4)
-    bool Open(int v);                   // 0xD3590 (v=EAX, this on the stack, ret 4)
+    void SetValue(int current);         // 0xD3AD0 (this=EAX, current on the stack, ret 4)
+    bool Open(int currentEntry);        // 0xD3590 (currentEntry=EAX, this on the stack, ret 4)
     void BuildPanel();                  // 0xD2C40 (this=ESI)
     void FreeSprites();                 // 0xD3860 (this=EBX)
     void Layout();                      // 0xD3060 (this on the stack, ret 4)
@@ -26,11 +26,11 @@ public:
     CFeSprite *m_topLines[3];               // +0x1C (layer + 1)
     CFeSprite *m_bottomLines[3];               // +0x28 (layer + 1)
     CFeSprite *m_medalPiles[3];               // +0x34 (layer + 2)
-    CFeSprite *m_e[3];               // +0x40
+    CFeSprite *m_e[3];               // +0x40 no user known
     CFeSprite *m_medalsTexts[3];               // +0x4C (layer + 2)
     CFeSprite *m_eventsTexts[3];               // +0x58 (layer + 2)
-    const unsigned short *m_label[9];   // +0x64 label strings, row * 3 + column
-    const unsigned short *m_value[9];   // +0x88 value strings
+    const unsigned short *m_label[9];   // +0x64 the medals won, [region * 3 + MEDALS_]
+    const unsigned short *m_value[9];   // +0x88 "/" and the number of events, the same way
     CFeSprite *m_title;              // +0xAC (layer + 2)
     char          m_padB0[0xD4 - 0xB0];
     int           m_current;            // +0xD4

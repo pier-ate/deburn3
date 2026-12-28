@@ -182,8 +182,8 @@ static __forceinline void OnlineListLobbyFailed(CB3OnlineLobbySelectPage *s)
 
 // FUNCTION: 0x000a4cb0 ?Update@CB3OnlineLobbySelectPage@@
 // Per-frame update by m_state: waits until the game is left, shows the list (up/down, accept selects a
-// lobby, back leaves), waits for the way into the lobby, or shows the failure prompt. The failure of
-// STATE_LEAVING_GAME must end in `break`, and STATE_ENTERING must set m_pad last.
+// lobby, Y opens the friends list, back leaves), waits for the way into the lobby, or shows the failure prompt. The failure of
+// STATE_LEAVING_GAME must end in `break`, and STATE_ENTERING must set m_pad last. All ways back out share the code at `back`.
 void CB3OnlineLobbySelectPage::Update()
 {
     CONV_ALIGN_NEED();      // ONLY-MATCHING

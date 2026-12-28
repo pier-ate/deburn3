@@ -70,16 +70,16 @@ static __forceinline void SetListPosCount(CFeListPos *list, int pos, int count)
 }
 static __forceinline void ShowHelp(const unsigned short *text)
 {
-    CFeHelpText *h = &g_singleHelp;
-    h->text = text;
-    SetListPosCount(&h->list, 0, 1);
-    g_widgetMgr.m_helpBar.SetHelp(h, krPopupTop, &h->list, 0);
+    CFeHelpText *help = &g_singleHelp;
+    help->text = text;
+    SetListPosCount(&help->list, 0, 1);
+    g_widgetMgr.m_helpBar.SetHelp(help, krPopupTop, &help->list, 0);
 }
-static __forceinline void SetMenuItem(CMenuItem &item, const unsigned short *text, bool disabled, bool highlight)
+static __forceinline void SetMenuItem(CMenuItem &item, const unsigned short *text, bool disabled, bool isNew)
 {
     item.text = text;
     item.disabled = disabled;
-    item.isNew = highlight;
+    item.isNew = isNew;
 }
 
 // FUNCTION: 0x000977d0 ?Activate@CB3OnlineFeedbackPage@@

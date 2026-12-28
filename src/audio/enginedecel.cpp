@@ -1,4 +1,4 @@
-// The sound of the engine when the driver lets go of the accelerator (CEngineDecel).
+// The dump valve of the turbo, heard when the driver lets go of the accelerator (CEngineDecel).
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -45,7 +45,7 @@ const float krDecelStart = 0.0f;
 const CgsID kEngineDumpSound = 0x62072381C4000000ui64;  // looked up in the decel bank, 0x0039C0A0
 
 // FUNCTION: 0x0013e5b0
-// Loads the deceleration bank and forgets the sound that was playing.
+// Loads the bank with the dump valve and stops the one that was playing.
 bool CEngineDecel::Init(const char *name)
 {
     if (!m_bank && name) {
@@ -108,9 +108,9 @@ static inline float ClampRise(float value, float lo, float hi)
 }
 
 // FUNCTION: 0x0013e640
-// Tracks the engine RPM drop when the throttle is released: a big fall starts the decel sound
-// (scaled by the fall), the RPM then follows within the rise limits, and the decel level
-// is a smoothstep of the RPM between the fade start and end.
+// The turbo's speed follows the engine's while the throttle is down, and goes to 0 without it or in a gear change, at most
+// m_minRise down and m_maxRise up a frame. A bigger fall starts the dump valve (scaled by the fall) and is let through down to
+// m_maxFall. The level is a smoothstep of that speed between m_fadeStart and m_fadeEnd.
 void CEngineDecel::Update(CRacer *racer, const CEngineDecelCfg *cfg)
 {
     CCarEntity *car = g_playerSlots[racer->progress.slot].car;
@@ -158,7 +158,7 @@ void CEngineDecel::Update(CRacer *racer, const CEngineDecelCfg *cfg)
 
 // FUNCTION: 0x0013e7b0
 // racer arrives in ECX and cfg in EAX although racer is declared first.
-// Starts the engine-decel sound unless it is still playing; louder and earlier into the sample as throttle-off level rises.
+// Starts the dump valve unless it is still playing: the higher the level, the louder and the nearer to the recording's start.
 void CEngineDecel::Start(CRacer *racer, const CEngineDecelCfg *cfg, float level)
 {
     if (m_sound) {

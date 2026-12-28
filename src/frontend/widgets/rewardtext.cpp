@@ -134,7 +134,7 @@ bool CB3AwardTextComponent::Setup(int mode, int arg)
 }
 
 // FUNCTION: 0x000b89e0
-// Slot 0: moves the texts on, but only once the movie is running; a car has no movie. `arg` holds the frame time as a
+// Slot 0: moves the texts on, but only once the movie is open; a car has no movie. `arg` holds the frame time as a
 // float.
 void CB3AwardTextComponent::UpdateFrame(int arg)
 {

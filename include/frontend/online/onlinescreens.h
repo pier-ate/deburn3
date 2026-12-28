@@ -57,14 +57,14 @@ __forceinline void OnlineScreenBack(int result)
 // ---------------------------------------------------------------------------------------------
 // The screens.
 
-// g_screenMgr+0x6E20 and +0x9500 (two instances): a menu of two kinds of online records, CRASH and TEAM CRUSH, for one crash
-// event (activation 0x967D0, crashrankings.cpp).
+// g_screenMgr+0x9500: a menu of two kinds of online records, CRASH and TEAM CRUSH, for one crash event (activation 0x967D0,
+// crashrankings.cpp). The one at +0x6E20 has takedowns and lap times for one track (online/trackrankings.cpp).
 class CB3OnlineCrashRecordsMenuPage : public CScreen
 {
 public:
     void Update();                       // 0x968F0
     void Release();                       // 0x20CD0 (the shared empty function)
-    bool Activate(CgsID vehicle);       // 0x967D0 (this EAX, vehicle on the stack)
+    bool Activate(CgsID crashEvent);    // 0x967D0 (this EAX, crashEvent on the stack)
 
     CFeListPos m_list;                  // +0x04
     CMenuItem  m_items[2];              // +0x08
@@ -86,8 +86,8 @@ public:
 typedef char CheckSize_COnlineScreen3ABDEC[sizeof(CB3OnlineRankingsMenuPage) == 0x38 ? 1 : -1];
 
 
-// g_screenMgr+0x4BC0: XBOX LIVE, the online main menu (quick match, optimatch, lobbies, records, news, players). It first
-// waits for a lobby request, and asks before leaving.
+// g_screenMgr+0x4BC0: XBOX LIVE, the online main menu (quick match, optimatch, lobbies, records, news, players). A game that
+// is still open is left first; back asks before it signs out.
 class CB3OnlineMenuPage : public CScreen
 {
 public:
@@ -109,7 +109,7 @@ typedef char CheckSize_COnlineScreen3ABDFC[sizeof(CB3OnlineMenuPage) == 0x3C ? 1
 enum
 {
     GAMECREATE_STATE_WAIT_LOBBY = 0,      // waiting until the game is made, then join it with its password
-    GAMECREATE_STATE_WAIT_LOGIN = 1,      // waiting for the join, then log the buddy client in
+    GAMECREATE_STATE_WAIT_LOGIN = 1,      // waiting until this console is in the game, then tell the friends; no signing in
     GAMECREATE_STATE_ERROR = 2            // error prompt is showing
 };
 

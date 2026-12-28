@@ -123,11 +123,11 @@ void CAudioStreamPool::StopAll()
 
 // FUNCTION: 0x001ce260
 // DirectSound packet completion; the last packet of a song carries a non-zero context.
-void CALLBACK StreamPacketDone(LPVOID context, LPVOID packet, DWORD status)
+void CALLBACK StreamPacketDone(LPVOID context, LPVOID packetContext, DWORD status)
 {
     CAudioStream *stream = (CAudioStream *)context;
     stream->m_packetsQueued--;
-    if (packet && stream->m_state != STREAM_CLOSED && stream->m_state != STREAM_CLOSING)
+    if (packetContext && stream->m_state != STREAM_CLOSED && stream->m_state != STREAM_CLOSING)
         stream->Stop();
     stream->m_packetsDone++;
 }
@@ -177,7 +177,8 @@ DWORD CALLBACK StreamReadData(LPVOID context, DWORD offset, DWORD size, LPVOID *
 
 // FUNCTION: 0x001ce3b0
 // Creates the DirectSound stream (stereo 16-bit 44.1 kHz PCM), sets its mix volumes, and carves the
-// caller's buffer into the bank header (0x800), the decoded packets and the ring at its end.
+// caller's buffer into the bank header (0x800), the decoded packets and the ring at its end. m_wrap points behind that end: the
+// scratch area of the first stream is the bank header of the second one.
 void CAudioStream::Init(BYTE *buffer, CFileDevice *fileDevice, int bufferSize)
 {
     CONV_STACK(fileDevice);
@@ -225,7 +226,7 @@ void CAudioStream::Init(BYTE *buffer, CFileDevice *fileDevice, int bufferSize)
 }
 
 // FUNCTION: 0x001ce500
-// Opens a music bank and reads its header and song table (one step per call; returns true once ready).
+// Opens a music bank and reads its header and song table. A call goes on until it has to wait for the disc; true once ready.
 bool CAudioStream::LoadBank(const char *path)
 {
     switch (m_state) {
@@ -275,8 +276,9 @@ bool CAudioStream::LoadBank(const char *path)
 }
 
 // FUNCTION: 0x001ce6a0
-// Starts song `song` of the bank at `path` (one step per call; true once the stream is primed). It probably should
-// start `offset` bytes in, but that only sets m_playStart, which nothing reads: the song starts at its beginning.
+// Prepares song `song` of the bank at `path`, a part of the work per call; true once the packets are full and the stream waits,
+// paused, for Resume. It probably should start `offset` bytes in, but that only sets m_playStart, which nothing reads: the song
+// starts at its beginning.
 // The entry must be read through m_entry, not through a local.
 bool CAudioStream::Play(const char *path, int song, int offset)
 {
@@ -356,6 +358,8 @@ bool CAudioStream::Play(const char *path, int song, int offset)
 }
 
 // FUNCTION: 0x001ce920
+// Stops the song and closes the file, or leaves that to the next LoadBank (STREAM_CLOSING) while the decoder has just been made
+// or a read is under way.
 bool CAudioStream::Close()
 {
     if (m_state != STREAM_STOPPED)
@@ -385,6 +389,8 @@ void CAudioStream::SetPaused(bool pause)
 // FUNCTION: 0x001ce9f0
 // ApplyPause written out per arm: both arms' flushed tests share one `clear:` block (the game's
 // `and [mem]`), and a stream not in a pausable state skips straight to the final state store.
+// Lets the stream play; while a flush is under way STREAMF_PAUSE asks Update to do it afterwards. The gotos must stay: the game's
+// branches meet in these places.
 void CAudioStream::Resume()
 {
     if (m_flags & STREAMF_FLUSHED) {
@@ -442,8 +448,9 @@ int CAudioStream::Update()
     if (status & XMO_STATUSF_ACCEPT_OUTPUT_DATA) {
         DWORD streamStatus;
         m_stream->GetStatus(&streamStatus);
+        // Wait until a flush is over, then play on or pause.
         if (STREAMF_FLUSHED & m_flags) {
-            if (streamStatus & 0x10000) {
+            if (streamStatus & 0x10000) {       // DSSTREAMSTATUS_PLAYING
                 return CountFreePackets();
             }
             m_flags &= ~STREAMF_FLUSHED;
@@ -482,6 +489,7 @@ int CAudioStream::Update()
                 packet.pvBuffer = m_packets + i * STREAM_PACKET_SIZE;
                 packet.dwMaxSize = STREAM_PACKET_SIZE;
                 packet.pdwCompletedSize = &m_decoded;
+                // Decode into it. A packet that is not filled, or a song that has been read to its end, makes it the last one.
                 m_decoder->Process(NULL, &packet);
                 packet.pdwStatus = &m_packetStatus[i];
                 packet.pdwCompletedSize = NULL;

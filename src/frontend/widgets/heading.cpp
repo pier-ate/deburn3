@@ -81,11 +81,12 @@ const float krRowIconWidth      = 44.0f;
 extern const float krTitleBandTotalWidth = krMenuTotalWidth;            // 0x00570730 640
 extern const float krBandBoxHeight = krBannerHeight;                    // 0x00570704 128
 extern const float krPanelTextRightA = krMenuPageRightEdge - krHeadingTextSize * 0.3f; // 0x0057072C 597.4
-extern const float krHeadingTextInsetY = krBandHeight + krArrowPixelInset; // 0x00570758 48
+extern const float krHeadingTextInsetY = krBandHeight + krArrowPixelInset; // 0x00570758 48: middle of the title and of the winner
 extern const float krBarTitleOutY = -krTitlePanelHeight;                 // 0x005707EC -176
 extern const float krBarTitleSlidePixels = krTitlePanelHeight;           // 0x005707B0 176
-const float krTitleTop = krScreenLeft;                                  // 0x00570748 0
-// the order of this sum and of the one below for krHiddenArrowTop must stay (0x2A7860, 0x2A7890)
+const float krTitleTop = krScreenLeft;                                  // 0x00570748 0: left edge of the wide picture
+// krOutNameTopY and krHiddenArrowTop: where the wide picture and the menu's name stand while the band is out of sight.
+// The order of the two sums must stay (0x2A7860, 0x2A7890).
 const float krOutNameTopY = krBarTitleOutY + krHeadingTextInsetY - krTitleTextSize * 0.4f; // 0x00570798 -152
 const CVec2 kTitlePanelSize(136.0f, 176.0f);                            // 0x00407240
 const CVec4F kTitlePanelColour(1.0f, 1.0f, 1.0f, 0.5f);                 // 0x00407250
@@ -93,15 +94,17 @@ const float krHiddenArrowTop = krBarTitleOutY + krHeadingTextInsetY - krTitleTex
 const float krTitleBackExtent = krMenuTotalWidth;                       // 0x005707F4 640
 const float krPageSizeY = krLayoutSizeY;                                // 0x00570774 480
 const float krPanelX = krMenuPageRightEdge;                             // 0x00570710 610
-extern const float krNameInnerFarX = krPanelX - krTitleTextGap;         // 0x00570760 450
+extern const float krNameInnerFarX = krPanelX - krTitleTextGap;         // 0x00570760 450: how far a title without an icon slides
 const float krArrowRollFactorInPixels = 360.0f / (krMedalSize * krPi);  // 0x005707F0 1.14592 degrees the medal turns per pixel it rolls
+// the medal: x where it begins to roll, x where it rests, the way between them, y
 const float krArrowX = krMenuPageRightEdge - krMedalStartInset;                // 0x005707CC 510
 const float krLeftArrowX = krTitleTextSize * 0.5f;                      // 0x005707A4 30
 const float krArrowSlideDistanceB = krLeftArrowX - krArrowX;            // 0x00570808 -480
 extern const float krArrowsRowY = krRowIconWidth * 0.5f;                // 0x005707C0 22
+// y and x of the icons (HEADING_ICON_1 to 4)
 const float krSecondArrowOriginYA = krRowIconWidth * 0.5f;              // 0x005707FC 22
 const float krHeadingSmallArrowSpanX = krTitleTextSize * 0.5f;          // 0x005707BC 30
-extern const float krPanelHeight = krTitlePanelHeight;                   // 0x00570744 176
+extern const float krPanelHeight = krTitlePanelHeight;                   // 0x00570744 176: here the width kept free for a medal
 extern const float krTextHeadingIndent = krTitleTextSize * krTitleSlant; // 0x00570754 12
 
 // Never called: it only keeps constants in the file that the game's file has too.
@@ -110,7 +113,7 @@ inline float UnplacedConstants297(float r) { return r * krTitleShadowAlpha + r *
 // 0xC8F10 FeTitleSetStyle: declared in frontend/widgetmgr.h.
 extern signed char g_feTitleIconIdx[];  // 0x003EBC58 (icon index of the title types 6 to 9)
 #define g_textBank2 IN_OBJECT(g_game, 0x2e190, CTextBank **)  // 0x004D5330 (the text bank after g_textBank)
-// 0xC8710: the text id of the current event's caption (10 = none); no arguments.
+// 0xC8710: the name of the menu that the open screen belongs to, as a number in g_textBank2 (CAPTION_, 10 = none).
 int FeTitleEventTextId();
 struct CTextSprite;
 void __stdcall SetupTextSprite(CTextSprite *spr, const CVec2 *pos, const CVec2 *pivot, float h,
@@ -526,14 +529,14 @@ int FeTitleEventTextId()
 // FUNCTION: 0x000c8a60
 // Adds the caption that says who won (HEADING_DRAW ..) to a heading opened with HEADING_WINNER_LATER, and shrinks
 // the title if the room beside the caption is too small for it.
-void ShowWinnerCaption(int newState, CB3HeadingComponent *heading)
+void ShowWinnerCaption(int style, CB3HeadingComponent *heading)
 {
     if (!heading->m_active) {
         return;
     } else if (!heading->m_active || heading->m_style != HEADING_WINNER_LATER)
         return;
     int winner;
-    switch (newState) {
+    switch (style) {
     case HEADING_DRAW :
         winner = WINNER_DRAW;
         break;
@@ -548,20 +551,21 @@ void ShowWinnerCaption(int newState, CB3HeadingComponent *heading)
     }
     FeTitleApplyStyleW(heading, winner);
     CFeSpriteDef *text = heading->m_text;
-    heading->m_style = newState;
+    heading->m_style = style;
     if (text) {
         CVec2 size = text->size;
         float maxWidth = krPanelTextRightA - (heading->m_icon->size.x + heading->m_icon->pos.x) - krTextHeadingIndent;
         if (size.x > maxWidth) {
             CFeSpriteDef *title = text;
-            CVec2 half, mid, scaled, newSize, newHalf;
-            half = CVec2(size.x, size.y * 0.5f);
+            // the middle of the right edge stays where it is
+            CVec2 toRightMiddle, rightMiddle, scaled, newSize, newToRightMiddle;
+            toRightMiddle = CVec2(size.x, size.y * 0.5f);
             CFeSpriteDef *title2 = title;
-            mid = title2->pos + half;
+            rightMiddle = title2->pos + toRightMiddle;
             scaled = size * maxWidth;
             text->size = newSize = scaled * (1.0f / size.x);
-            newHalf = CVec2(newSize.x, newSize.y * 0.5f);
-            heading->m_text->pos = mid - newHalf;
+            newToRightMiddle = CVec2(newSize.x, newSize.y * 0.5f);
+            heading->m_text->pos = rightMiddle - newToRightMiddle;
         }
     }
 }
@@ -666,7 +670,7 @@ static __forceinline SNetSlot *FeTitleFindSlot(int id)
 
 // FUNCTION: 0x000c8cd0
 // Builds the caption at the left that says who won, by `style` (WINNER_): "%1 WINS!" with the name of player 1 / 2
-// (online: the local player / another one), else "DRAW".
+// (online: the local player / the last one in the session's list), else "DRAW".
 void __stdcall FeTitleApplyStyle(CB3HeadingComponent *w, int style)
 {
     // ONLY-MATCHING: a copy of w, not w itself
@@ -738,7 +742,8 @@ bool __stdcall FeTitleSetStyle(CB3HeadingComponent *w, int style)
     w->m_medalRolling = false;
     w->m_text = 0;
     w->m_backdrop = g_feFade.m_texDict.Alloc(tex, layer);
-    // On the first screen all this comes down from above the edge; later it stands in its place at once.
+    // On the first screen the band and the wide picture come down from above the edge (UpdateFrame); later they stand in
+    // their place at once. The menu's name is put above the edge too, but nothing moves it down.
     float extra = 0.0f;
     if (g_feFade.m_phase != CFeFade::PHASE_START)
         extra = krBarTitleSlidePixels;
@@ -860,9 +865,10 @@ static __forceinline bool StepTitleTimer(bool flag, float &timer, float dt)
 }
 
 // FUNCTION: 0x000c9460 ?UpdateFrame@CB3HeadingComponent@@UAEXH@Z
-// Slot 0, the per-frame update. Moves the band down on the first screen and up on the last, slides the title in and out from the right with
-// the screen (`shown`) and rolls the medal in (`slide`). A new title (text id +0x24, or text +0x20) makes the old one slide
-// out over 0.4 s and the new one in. The order of the cases and the gotos must stay.
+// Slot 0, the per-frame update. Moves the band (and the wide picture) down on the first screen and up on the last, slides
+// the title in and out from the right with the screen (`shown`) and rolls the medal in (`slide`). A new title (m_newTextId or
+// m_newText) makes the old one slide out over 0.4 s and the new one in; krInvFontScaleX, 2.5, serves as 1 / 0.4 s there.
+// The order of the cases and the gotos must stay.
 void CB3HeadingComponent::UpdateFrame(int arg)
 {
     float shown = 1.0f;

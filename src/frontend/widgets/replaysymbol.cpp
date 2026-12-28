@@ -37,6 +37,8 @@
 #include "render/graphicsmgr.h"
 
 // The file's own constants, in the game's order. The names of the derived ones must stay: they decide the order in memory.
+// The circle is 32 pixels large and 30 from the left, 22 from the top; krBarTextClearance is half its size, krTitleColumnX and
+// krHeadingMiddleY are its middle, where the "R" stands.
 const float krTitleTextSize  = 22.0f;
 const float krTitleSlideTime = 0.6f;
 const float krBarSlideTime   = 0.3f;
@@ -51,7 +53,7 @@ const float krBarExtentX = krMenuTotalWidth;                            // 0x005
 
 
 // FUNCTION: 0x000d5dd0 ?Prepare@CB3ReplaySymbolComponent@@QAE_NXZ
-// Shows the bars, the picture (m_iconA) and the word (m_iconB).
+// Shows the bars, the circle (m_iconA) and the "R" in it (m_iconB).
 bool CB3ReplaySymbolComponent::Prepare()
 {
     m_active = true;
@@ -70,7 +72,7 @@ bool CB3ReplaySymbolComponent::Prepare()
         CVec2 size(krTitleIconSize, krTitleIconSize);
         CVec2 uv0(0.0f, 0.0f);
         CVec2 pivot(0.0f, 0.0f);
-        CVec2 pos(30.0f, krTitleTextSize);
+        CVec2 pos(30.0f, krTitleTextSize);      // 22, here not a text size
         ((CFeSprite *)m_iconA)->SetImage(&pos, &pivot, &size, &g_feFade.m_white,
                                          g_circleTexture, &uv0, &uv1, 0);
     }
@@ -112,7 +114,7 @@ void CB3ReplaySymbolComponent::SlideBars(float phase)
 }
 
 // FUNCTION: 0x000d6070
-// Slot 0: slides the bars while the screen opens or closes; the picture and the word are only seen once it is open.
+// Slot 0: slides the bars while the screen opens or closes; the circle and the "R" are only seen once it is open.
 void CB3ReplaySymbolComponent::UpdateFrame(int arg)
 {
     CVec4 colour = g_feFade.m_white;

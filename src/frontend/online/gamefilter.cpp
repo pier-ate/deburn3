@@ -39,6 +39,7 @@ inline float UnplacedConstants265(float r) { return r * krPopupWidth; }
 extern const float krItemTextCentreX[9];  // 0x00572104 where the value's text is centred, per kind of row
 
 // The text ids of the three rows' choices and the language numbers of the third row's (0 = any).
+// kRowChoices0 the game modes, kRowChoices1 the rank limits, kRowChoices2 and kRowValues2 the languages.
 static const int kRowChoices0[6] = { TEXT_MODE_SINGLE_RACE, TEXT_MODE_ROAD_RAGE, TEXT_MODE_TEAM_CRUSH, TEXT_MODE_DOUBLE_IMPACT, TEXT_MODE_PARTY_CRASH, TEXT_FILTER_ANY };                                        // 0x003942A4
 static const int kRowChoices1[4] = { TEXT_FILTER_ANY, TEXT_RANK_WITHIN_1000, TEXT_RANK_WITHIN_2000, TEXT_RANK_WITHIN_5000 };                                                      // 0x003942BC
 static const int kRowChoices2[11] = { TEXT_FILTER_ANY, TEXT_LANGUAGE_ENGLISH, TEXT_LANGUAGE_JAPANESE, TEXT_LANGUAGE_GERMAN, TEXT_LANGUAGE_FRENCH, TEXT_LANGUAGE_SPANISH, TEXT_LANGUAGE_ITALIAN, TEXT_LANGUAGE_KOREAN, TEXT_LANGUAGE_PORTUGUESE, TEXT_LANGUAGE_DUTCH, TEXT_LANGUAGE_SWEDISH };    // 0x003942CC
@@ -62,7 +63,7 @@ bool CB3OnlineOptimatchOptionsPage::Prepare(const SLobbyFilter *filter)
     view->m_filter = filter;
     g_widgetMgr.m_heading.SetText(HEADING_MENU, g_textBank->strings[TEXT_OPTIMATCH]);
     g_widgetMgr.m_background.Open(0);
-    g_widgetMgr.m_prompts.Prepare(0x10000000041ULL, 0);
+    g_widgetMgr.m_prompts.Prepare(0x10000000041ULL, 0);     // "OptiMatch" (0x10000000000, for "accept"), back and friends
     g_widgetMgr.m_promptBar.Refresh();
     view->m_list.pos = 0;
     view->m_list.count = 3;
@@ -111,7 +112,7 @@ bool CB3OnlineOptimatchOptionsPage::Prepare(const SLobbyFilter *filter)
 }
 
 // FUNCTION: 0x000ab520 ?Update@CB3OnlineOptimatchOptionsPage@@UAEXXZ
-// Per-frame input of the screen once it is fully shown (phase 5): back leaves, Y opens the friends list, accept
+// Per-frame input of the screen once it is fully shown: back leaves, Y opens the friends list, accept
 // writes the three rows back into the filter, up / down move the selected row, left / right change it.
 void CB3OnlineOptimatchOptionsPage::Update()
 {

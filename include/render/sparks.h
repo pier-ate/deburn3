@@ -40,8 +40,8 @@ struct __declspec(align(16)) CScrapeType
 extern CScrapeType g_scrapeTypes[SCRAPE_NUM_TYPES];     // 0x0054F1A0 (16-aligned: DrawScrapes uses movaps)
 extern CRandom     g_scrapeRandom;                      // 0x00460768
 
-// One list of points (0x210 bytes). The first point's pos.w holds the point count as a float
-// (used by the draw code as a texture coordinate).
+// One list of points (0x210 bytes). The first point's pos.w holds the point count as a float;
+// DrawScrapes does not read it.
 struct __declspec(align(16)) CScrapeList
 {
     int        count;                   // +0x000
@@ -64,7 +64,7 @@ enum
 // One trail (0x450 bytes).
 struct __declspec(align(16)) CScrape
 {
-    int                variant;         // +0x000 random 0-3: which strip of the texture
+    int                variant;         // +0x000 random 0-3: quarters of the texture and of the width it gets (0: not seen)
     float              time;            // +0x004 time of the last point (-1 when new)
     int                typeIndex;       // +0x008 (-1 when free)
     const CScrapeType *type;            // +0x00C

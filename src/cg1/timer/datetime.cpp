@@ -1,4 +1,5 @@
-// Seconds since 2000 to a date (CDateTime), and the texts of UPnP code that is not in the game.
+// Seconds since 2000 to a date, a date to local time (CDateTime), the console's language, and the texts of UPnP code that is not
+// in the game.
 #include "core/consts/barrier.h"
 
 const float krTickRange = 4294967300.0f;                                // 2^32; must stand in front of the maths constants

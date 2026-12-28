@@ -15,8 +15,8 @@ public:
     void Animate(int dt);               // 0xC4450 (this=EAX, dt on the stack, ret 4)
     bool Prepare();                  // 0xC4170 (this=ESI): set-up
 
-    CFeSpriteDef *m_spriteA;            // +0x0C
-    CFeSpriteDef *m_spriteB;            // +0x10
+    CFeSpriteDef *m_spriteA;            // +0x0C the heading, or 0
+    CFeSpriteDef *m_spriteB;            // +0x10 the line below it, or 0
     CFeSpriteDef *m_root;               // +0x14 root node (freed with FeFreeRootSprite)
     float         m_time;               // +0x18
 };

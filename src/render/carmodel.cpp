@@ -77,8 +77,8 @@ extern float g_blurLevelMid[8];                         // 0x0045BB48
 extern float g_blurLevelHi[8];                          // 0x0045BB68
 extern float g_blurTabC;                                // 0x0045BB88
 extern float g_blurTabD;                                // 0x0045BB8C
-void __stdcall DrawBlurParts(CGraphicsManager *gm, int unused1, const CMatrix *view, SBlurSet *set, float unused2, unsigned short mask, unsigned short arg);
-void __stdcall DrawBlurPartsSkinned(CGraphicsManager *gm, int unused1, const CMatrix *view, int matrixCount, SBlurSet *set, float unused2, unsigned short partMask, unsigned short partArg, const CMatrix *matrices);
+void __stdcall DrawBlurParts(CGraphicsManager *gm, int unused1, const CMatrix *placement, SBlurSet *set, float unused2, unsigned short mask, unsigned short lampsOn);
+void __stdcall DrawBlurPartsSkinned(CGraphicsManager *gm, int unused1, const CMatrix *placement, int matrixCount, SBlurSet *set, float unused2, unsigned short partMask, unsigned short lampsOn, const CMatrix *matrices);
 
 // FUNCTION: 0x00030150
 // Sets up what the draws of all cars share: `table` is the SModelDrawState (its slots of -1 become 0), and the levels of the
@@ -140,16 +140,16 @@ static __forceinline void SetRenderStateInline(RwUInt32 state, RwUInt32 value)
 }
 #define g_worldTime IN_OBJECT(g_world, 0x20, float *)  // 0x0060EA20
 
-static __forceinline void Mvp_DrawParts(const CMatrix *view, SBlurSet *set, SModelDrawState *state, int pass, unsigned short mask, unsigned short arg)
+static __forceinline void Mvp_DrawParts(const CMatrix *placement, SBlurSet *set, SModelDrawState *state, int pass, unsigned short mask, unsigned short lampsOn)
 {
-    DrawBlurParts((CGraphicsManager *)state, (pass == 1) ? 2 : 0, view, set, 1.0f, mask, arg);   // ((p != 1) - 1) & 2
+    DrawBlurParts((CGraphicsManager *)state, (pass == 1) ? 2 : 0, placement, set, 1.0f, mask, lampsOn);   // ((p != 1) - 1) & 2
 }
 
 // Must stay a wrapper: a direct call from DrawModelAtLod changes how DrawBlurPartsSkinned 0x31E70 takes its matrix.
-static __forceinline void SkinnedDraw(const CMatrix *view, int count, SModelDrawState *state, int unused1, SBlurSet *set,
-                                      float unused2, unsigned short mask, unsigned short arg, const CMatrix *matrices)
+static __forceinline void SkinnedDraw(const CMatrix *placement, int count, SModelDrawState *state, int unused1, SBlurSet *set,
+                                      float unused2, unsigned short mask, unsigned short lampsOn, const CMatrix *matrices)
 {
-    DrawBlurPartsSkinned((CGraphicsManager *)state, unused1, view, count, set, unused2, mask, arg, matrices);
+    DrawBlurPartsSkinned((CGraphicsManager *)state, unused1, placement, count, set, unused2, mask, lampsOn, matrices);
 }
 
 // The entity table's pool of loose car parts (vehicle/entitytable.h; +0xD3380, 64 x 0x4E0, with in-use bits at 0x734FA8).
@@ -202,7 +202,7 @@ void __stdcall DrawModelAtLod(SModelDrawState *state, CMatrix *placement, void *
     // model must stay in front of i
     SLoadedModel *model = (SLoadedModel *)pl->model;
     int i = 0;
-    unsigned short arg = (unsigned char)(pl->lights & 0xFC);        // the lamps that are on
+    unsigned short lampsOn = (unsigned char)(pl->lights & 0xFC);
     state->tune = (SBlurTuneTab *)&g_blurTabA;
     state->palette = pl->colour;
     CMatrix M;
@@ -272,9 +272,9 @@ void __stdcall DrawModelAtLod(SModelDrawState *state, CMatrix *placement, void *
             SetRenderStateInline(D3DRS_CULLMODE, D3DCULL_CW);
 #endif
         if (blk->deformed)
-            SkinnedDraw(&M, 8, state, (pl->visible == 1) ? 2 : 0, lo->mainSet, 1.0f, 0xFF, arg, blk->partResult);
+            SkinnedDraw(&M, 8, state, (pl->visible == 1) ? 2 : 0, lo->mainSet, 1.0f, 0xFF, lampsOn, blk->partResult);
         else
-            Mvp_DrawParts(&M, &lo->set60, state, pl->visible, 0x3FF, arg);
+            Mvp_DrawParts(&M, &lo->set60, state, pl->visible, 0x3FF, lampsOn);
     }
     if (state->cullCCW)                                             // (cull off either way round: the game tests the flag again)
         SetRenderStateInline(D3DRS_CULLMODE, D3DCULL_NONE);
@@ -282,8 +282,8 @@ void __stdcall DrawModelAtLod(SModelDrawState *state, CMatrix *placement, void *
         SetRenderStateInline(D3DRS_CULLMODE, D3DCULL_NONE);
     // The panels of a damaged car, farthest first. State 3 = came off: its matrix is its place in the world; 4 = gone.
     if (blk->deformed) {
-        const CMatrix *viewMatrix = (const CMatrix *)g_graphicsManager.m_currentView->m_target;
-        const CVec4 cam = viewMatrix->row[3];
+        const CMatrix *cameraMatrix = (const CMatrix *)g_graphicsManager.m_currentView->m_target;
+        const CVec4 cam = cameraMatrix->row[3];
         CMatrix parts[6];
         float dist[6];
         signed char order[6];
@@ -326,18 +326,18 @@ void __stdcall DrawModelAtLod(SModelDrawState *state, CMatrix *placement, void *
             if (!pass)
                 continue;
             if (blk->partFlags[idx])
-                SkinnedDraw(&parts[idx], 2, state, (pass == 1) ? 2 : 0, sets->setsA[idx], 1.0f, 0x3FF, arg,
+                SkinnedDraw(&parts[idx], 2, state, (pass == 1) ? 2 : 0, sets->setsA[idx], 1.0f, 0x3FF, lampsOn,
                             ((const SMatrixPair *)blk->partPairA)[idx].m);
             else
-                Mvp_DrawParts(&parts[idx], sets->setsA[idx], state, pass, 0x3FF, arg);
+                Mvp_DrawParts(&parts[idx], sets->setsA[idx], state, pass, 0x3FF, lampsOn);
         }
         // The body's glass last (pass mask 0x300; the body itself was 0xFF).
         if (pl->visible) {
             M = T;
             if (blk->deformed)
-                SkinnedDraw(&M, 8, state, (pl->visible == 1) ? 2 : 0, lo->mainSet, 1.0f, 0x300, arg, blk->partResult);
+                SkinnedDraw(&M, 8, state, (pl->visible == 1) ? 2 : 0, lo->mainSet, 1.0f, 0x300, lampsOn, blk->partResult);
             else
-                Mvp_DrawParts(&M, lo->mainSet, state, pl->visible, 0x300, arg);
+                Mvp_DrawParts(&M, lo->mainSet, state, pl->visible, 0x300, lampsOn);
         }
     }
     // The wheels, which do not lean with the body; above 25 and 50 rad/s a wheel has a mesh that looks blurred.
@@ -357,7 +357,7 @@ void __stdcall DrawModelAtLod(SModelDrawState *state, CMatrix *placement, void *
         else if (Abs(*spin) > 25.0f && lo->setsB[1])
             sel = 1;
         if (pass)
-            Mvp_DrawParts(&W, sets->setsB[sel], state, pass, 0x3FF, arg);
+            Mvp_DrawParts(&W, sets->setsB[sel], state, pass, 0x3FF, lampsOn);
     }
     // The load: on the car, or once it has dropped the pieces of it in the pool of loose parts.
     if (!model->attachedParts)
@@ -369,7 +369,7 @@ void __stdcall DrawModelAtLod(SModelDrawState *state, CMatrix *placement, void *
             return;
         for (i = 0; i < blk->payload->count; i++) {
             W = MatMul(blk->payload->parts[i].matrix, M);
-            Mvp_DrawParts(&W, sets->setsC[blk->payload->parts[i].box], state, attPass, 0x3FF, arg);
+            Mvp_DrawParts(&W, sets->setsC[blk->payload->parts[i].box], state, attPass, 0x3FF, lampsOn);
         }
     } else {
         SPartPoolMgr *pool = (SPartPoolMgr *)&g_carMgr;
@@ -377,7 +377,7 @@ void __stdcall DrawModelAtLod(SModelDrawState *state, CMatrix *placement, void *
             SPartPoolEntry *p = &pool->m_parts[i];
             if (((1ULL << i) & pool->m_used) != 0 && p && p->m_owner->m_damage == block && p->m_state == 2) {   // LOOSEPART_PAYLOAD
                 W = *p->m_matrix;
-                Mvp_DrawParts(&W, sets->setsC[blk->payload->parts[p->m_part].box], state, 1, 0x3FF, arg);
+                Mvp_DrawParts(&W, sets->setsC[blk->payload->parts[p->m_part].box], state, 1, 0x3FF, lampsOn);
             }
         }
     }

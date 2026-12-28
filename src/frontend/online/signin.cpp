@@ -46,6 +46,7 @@
 #include "render/graphicsmgr.h"
 
 // The file's own constants, in the game's order. The names of the derived ones decide their order in memory: do not rename.
+// The kError.. ones belong to the entry of the pass code (ShowPasscode); an error has a message box.
 const float krErrorTextHeight   = 32.0f;
 const float krMessageTextHeight = 32.0f;
 
@@ -73,9 +74,10 @@ __declspec(selectany) void *volatile g_linkEscapeOnlineFe[] = { &g_feFade.m_star
 #include <string.h>
 #include <xtl.h>                        // XLaunchNewImageA, LAUNCH_DATA (Xbox-specific)
 
-// 0x31AAD1 (XONLINE library): starts the download of a title update; 0x210CC0: the game's session helper.
+// 0x31AAD1 (XONLINE library): starts the download of a title update; 0x210CC0: XlUserLaunch of the online library
+// (eaonline/xluserxbox.h), leaves the game for the Dashboard's page that fits the sign-in's message.
 extern "C" int __stdcall XOnlineTitleUpdate(int arg);
-extern void SessionHelper_210CC0(int seq, int arg);
+extern void SessionHelper_210CC0(int users, int arg);
 
 extern struct CFeHelpText g_feHelp;  // 0x0046889C
 #define g_singleHelp IN_OBJECT(g_feHelp, 0, CFeHelpText *)  // 0x0046889C
@@ -262,7 +264,7 @@ void CB3OnlineSignInPage::ShowAccountList()
     g_widgetMgr.m_helpBar.SetText(g_textBank->strings[TEXT_SELECT_GAMERTAG], false, false, 80.0f);
 }
 
-// 0xB4100: polls the pads for a typed character (0 when none); 0xB3840: continues once the passcode is sent.
+// 0xB4100: polls the pads for a typed character (0 when none); 0xB3840: shows "signing in to Xbox Live".
 int  OnlineReadPadChar();
 void OnlineEnterWait();
 
@@ -384,7 +386,7 @@ static __forceinline void WaitTextBoxOffset()
 
 // FUNCTION: 0x000b3840 ?OnlineEnterWait@@YAXXZ
 // Closes the open prompts and the passcode widget for the waiting state: replaces the text box and its panel
-// by "signing in to Xbox Live" (0x12), under the title "select gamertag" (0x76).
+// by "signing in to Xbox Live", under the title "select gamertag".
 void OnlineEnterWait()
 {
     if (g_widgetMgr.m_messageBox.m_active)
@@ -437,7 +439,7 @@ void OnlineEnterWait()
     g_widgetMgr.m_prompts.Prepare(0, 0);
 }
 
-// Per message group: the text id and the prompt kind (0x003EB0D0, 8 bytes each).
+// Per EMessage: the text id and the kind of message box, MSGBOX_ (0x003EB0D0, 8 bytes each).
 struct SOnlineMessage { int textId; int prompt; };
 extern SOnlineMessage g_onlineMessages[];   // 0x003EB0D0
 
@@ -562,7 +564,7 @@ void CB3OnlineSignInPage::PollErrorPrompt()
     }
 }
 
-// The same for ShowPasscode.
+// The same for ShowPasscode. The vector must be made in this helper.
 static __forceinline void ClearTextBoxOffset()
 {
     CVec2 offset(0.0f, 0.0f);
@@ -571,7 +573,7 @@ static __forceinline void ClearTextBoxOffset()
 
 // FUNCTION: 0x000b3e70 ?ShowPasscode@CB3OnlineSignInPage@@
 // Shows the passcode entry for the chosen account: formats the prompt text with the account's name, puts
-// it in the text box with its panel (like OnlineEnterWait) and resets the passcode to "0000".
+// it in the text box with its panel (like OnlineEnterWait) and empties the passcode ("0000" with length 0).
 __declspec(noinline) void CB3OnlineSignInPage::ShowPasscode()
 {
     CONV_STACK_THIS();
@@ -674,7 +676,7 @@ int OnlineReadPadChar()
 
 // FUNCTION: 0x000b4350 ?UpdatePasscode@CB3OnlineSignInPage@@
 // Passcode entry: appends the typed pad character (shown as `*`), sends the four-character
-// code with A, and removes the last character / leaves with B.
+// code with A, and removes the last character with B, or leaves when there is none.
 void CB3OnlineSignInPage::UpdatePasscode()
 {
     int typed = OnlineReadPadChar();
@@ -731,7 +733,7 @@ back:
 // Starts the lobby connection once the session is up, then opens the sign-in list.
 void CB3OnlineSignInPage::UpdateSessionStart()
 {
-    if (g_netSession.Prepare(1) == 1) {
+    if (g_netSession.Prepare(1) == 1) {         // the network is up
         m_state = STATE_ACCOUNTS;
         g_netSession.m_lobby.Prepare(0x4D2, NetSessionLobbyCallbackA, &g_netSession,
                                          NetSessionLobbyCallbackB, &g_netSession, g_language);
@@ -740,7 +742,7 @@ void CB3OnlineSignInPage::UpdateSessionStart()
 }
 
 // FUNCTION: 0x000b4520 ?OnlineShowBackPrompt@@
-// Asks "continuing to the Xbox Dashboard will lose the game's progress, are you sure?", see PollExitPrompt.
+// Not about going back: asks "continuing to the Xbox Dashboard will lose the game's progress, are you sure?", see PollExitPrompt.
 // Must use FE_SET_PROMPT_DIRECT, not FeSetPrompt.
 void OnlineShowBackPrompt()
 {
@@ -759,14 +761,14 @@ void CB3OnlineSignInPage::PollExitPrompt()
         case EXIT_NEW_ACCOUNT: {
             LAUNCH_DATA data;
             memset(&data, 0, sizeof(data));
-            *(DWORD *)&data = 7;
+            *(DWORD *)&data = XLD_LAUNCH_DASHBOARD_NEW_ACCOUNT_SIGNUP;
             XLaunchNewImageA(NULL, &data);
             break;
         }
         case EXIT_MANAGE_ACCOUNTS: {
             LAUNCH_DATA data;
             memset(&data, 0, sizeof(data));
-            *(DWORD *)&data = 9;
+            *(DWORD *)&data = XLD_LAUNCH_DASHBOARD_ONLINE_MENU;
             XLaunchNewImageA(NULL, &data);
             break;
         }

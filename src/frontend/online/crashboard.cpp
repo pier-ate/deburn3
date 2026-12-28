@@ -47,6 +47,8 @@
 #include "gamemodes/gamemode.h"
 
 // The file's own constants, in the game's order. The names of the derived ones decide their order in memory: do not rename.
+// krFooterTextTop is the top of the text "... wins", and the width of the first two columns and one more with their gaps
+// (40 + 150 + 5 + 140 + 5). krStatsTextHeight is the height of that text and of "pending", krHeadingTextHeight that of the names.
 const float krStatsTextHeight   = 35.0f;
 const float krStatNameWidth     = 150.0f;
 const float krStatValueWidth    = 140.0f;
@@ -73,7 +75,7 @@ const float krBoardStartY = krListTop + 10.0f;                          // 0x005
 // Some of them stand in the code as plain numbers and must stay so.
 inline float UnplacedConstants252(float r) { return r * krRankTextHeight + r * krPopupHeight + r * krPopupWidth; }
 
-// The online screens' shared per-frame update (0x8A730) and the title text box.
+// The online result boards' shared per-frame update (0x8A730) and the help line.
 struct CPad;
 #define g_onlinePlayers IN_OBJECT(g_game, 0x7584, CPad (*)[])  // 0x004AE724, stride 0x188
 #define g_onlineActivePlayer IN_OBJECT(g_game, 0x7ba5, signed char *)  // 0x004AED45
@@ -84,10 +86,10 @@ enum { COL_CAPTION, COL_PLAYER, COL_TOTAL, COL_PLAYER_2 };
 // Its rows. The last one has only the total of both players.
 enum { ROW_NAME, ROW_CRASH_SCORE, ROW_BONUS, ROW_MULTIPLIER, ROW_SCORE, ROW_CARS_TOTALED, ROW_COMBINED_SCORE, BOARD_ROWS };
 
-static inline void SetTitleText(const unsigned short *title)
+static inline void SetTitleText(const unsigned short *help)
 {
     CONV_ALIGN_OBJ();
-    g_widgetMgr.m_helpBar.SetText(title, 1, 0, 140.0f);   // the title's width (0x395D54, carstatbars.cpp's constant)
+    g_widgetMgr.m_helpBar.SetText(help, 1, 0, 140.0f);   // (the 140 is read at 0x395D54, carstatbars.cpp's constant)
 }
 
 // Update must call UpdateOnlineScreen through this helper: called directly, functions further down take their
@@ -108,16 +110,17 @@ void CB3OnlineCrashResultsPage::Update()
         BoardUpdate(this, player);
         if (g_game.current && g_game.current->mode) {
             CB3StageLogic *mode = g_game.current->mode;
-            const unsigned short *title = mode->GetResultsPageString();
-            if (m_shownTitle != title) {
-                m_shownTitle = title;
-                SetTitleText(title);
+            const unsigned short *help = mode->GetResultsPageString();
+            if (m_shownTitle != help) {
+                m_shownTitle = help;
+                SetTitleText(help);
             }
         }
     }
 }
 
 // FUNCTION: 0x00096b00 ?AddRow@CB3OnlineCrashResultsPage@@
+// Takes in a player's result and sorts the table again.
 void CB3OnlineCrashResultsPage::AddRow(int arg)
 {
     StoreRow(arg);
@@ -126,6 +129,7 @@ void CB3OnlineCrashResultsPage::AddRow(int arg)
 }
 
 // FUNCTION: 0x00096b30 ?ReplaceRow@CB3OnlineCrashResultsPage@@
+// A new result of a player who is in the table already.
 void CB3OnlineCrashResultsPage::ReplaceRow(int arg)
 {
     ((CB3RoadRageResultsPage *)this)->CB3RoadRageResultsPage::ReplaceRow(arg);     // 0x8A2F0: another class's slot 3, which does not use `this`
@@ -251,8 +255,8 @@ void __stdcall LayoutCrashBoard(CB3OnlineCrashResultsPage *screen)
             break;
         }
         if (draw) {
-            CVec2 centre(0.0f, 0.5f);
-            g_feBoardRecords[i][0].m_pivot = centre;
+            CVec2 leftPivot(0.0f, 0.5f);
+            g_feBoardRecords[i][0].m_pivot = leftPivot;
             g_feBoardRecords[i][0].m_colour = colour;
             g_feBoardRecords[i][0].m_height = 20.0f;
             g_feBoardCells[i][0].draw = (PTableCellCb)DrawFeCellFitA;
@@ -313,8 +317,8 @@ static __forceinline void CopyBoardStyle(SBoardStyle &s, const SBoardStyle &t)
 static __forceinline void FillBoardStyle(int column, const UTF16 *text, float size)
 {
     CopyBoardStyle(g_feBoardStyles[column], g_feBoardStyleTemplate);
-    CVec2 centre(1.0f, 0.5f);
-    g_feBoardStyles[column].pivot = centre;
+    CVec2 rightPivot(1.0f, 0.5f);
+    g_feBoardStyles[column].pivot = rightPivot;
     g_feBoardStyles[column].height = size;
     g_feBoardStyles[column].text = text;
 }
@@ -424,8 +428,8 @@ void __stdcall FillCrashBoardColumn(int row, int column)
                 g_feBoardRecords[j][column] = g_feBoardRecordTemplate;
                 g_feBoardRecords[j][column].m_text = g_feBoardTexts[j][column];
                 g_feBoardRecords[j][column].m_colour = g_feFade.m_caption;
-                CVec2 centre(1.0f, 0.5f);
-                g_feBoardRecords[j][column].m_pivot = centre;
+                CVec2 rightPivot(1.0f, 0.5f);
+                g_feBoardRecords[j][column].m_pivot = rightPivot;
                 g_feBoardCells[j][column].draw = (PTableCellCb)DrawFeCellFitA;
                 g_feBoardCells[j][column].measure = (PTableCellCb)FeGetCellTextSizeA;
                 g_feBoardCells[j][column].record = &g_feBoardRecords[j][column];
@@ -503,12 +507,12 @@ void CB3OnlineCrashResultsPage::Refresh()
         rec.m_shadowOffset = tmpl.m_shadowOffset;
         rec.m_height = tmpl.m_height;
         rec.m_outlineSize = tmpl.m_outlineSize;
-        CVec2 centre(0.0f, 0.5f);
+        CVec2 leftPivot(0.0f, 0.5f);
         rec.m_scale = tmpl.m_scale;
         rec.m_font = tmpl.m_font;
         rec.m_style = tmpl.m_style;
         rec.m_text = g_boardTotalText;
-        rec.m_pivot = centre;
+        rec.m_pivot = leftPivot;
         rec.m_colour = g_feFade.m_caption;
         g_boardTotalCell.draw = (PTableCellCb)DrawFeCellTextXformA;
         g_boardTotalCell.record = &rec;
@@ -522,7 +526,7 @@ void CB3OnlineCrashResultsPage::Refresh()
             BoardNameText(name, text, g_textBank->strings[TEXT_WINS]);
         }
         {
-            // The two blocks must stay. With these flags BuildText makes a prompt text and does not use a8 and a9.
+            // The two blocks must stay. Without `wrap` and with effects BuildText does not use the width 0 and the flags 0.
             CVec2 pivot(0.5f, 0.5f);
             CVec2 pos(320.0f, krFooterTextTop);
             g_widgetMgr.m_text.BuildText(false, &pos, &pivot, text, krStatsTextHeight, 0.0f, 0, 1);

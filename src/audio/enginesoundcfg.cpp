@@ -55,7 +55,7 @@ void CEngineSoundCfg::Relocate()
 // FUNCTION: 0x001594e0
 // The engine speed goes from radians a second to turns a minute, and is raised by 2% for the second player's car. While
 // boosting the throttle counts as pressed at least as far as 0.8.
-void __stdcall GetEngineParamsOf(CEngineAudioParams *out, const CEngineAudioSource &src, float f18)
+void __stdcall GetEngineParamsOf(CEngineAudioParams *out, const CEngineAudioSource &src, float turboLevel)
 {
     CCarEntity *car = g_playerSlots[src.m_player].car;
     out->rpm = ((float)src.m_player * 0.02f + 1.0f) * (car->m_gearbox.m_engineSpeed * 9.549296f);
@@ -77,5 +77,5 @@ void __stdcall GetEngineParamsOf(CEngineAudioParams *out, const CEngineAudioSour
     out->throttle[1] = throttle;
     out->throttle[2] = throttle;
     out->speedMph = car->m_speed * kMpsToMph;
-    out->f18 = f18;
+    out->f18 = turboLevel;
 }

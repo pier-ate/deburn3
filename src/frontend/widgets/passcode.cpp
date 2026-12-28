@@ -1,5 +1,6 @@
-// The box for a code of four characters at the online sign-in (g_widgetMgr+0x7634), probably the pass code of Xbox Live. Each
-// character entered is shown as a star.
+// The box for a code of four characters at the online sign-in (g_widgetMgr+0x7634), probably the pass code of Xbox Live. The
+// first two functions are in truth those of the scrolling text box (CB3PageTextComponent, scrolltext.cpp): every caller
+// passes g_widgetMgr.m_pageText, whose text is where this class has m_panel and whose bar is where it has m_extra.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -31,6 +32,7 @@
 #include "render/graphicsmgr.h"
 
 // FUNCTION: 0x000d06b0
+// Takes the bar of the scrolling text box away.
 void CB3PassCodeComponent::FreeExtra()
 {
     if (m_extra) {
@@ -40,6 +42,7 @@ void CB3PassCodeComponent::FreeExtra()
 }
 
 // FUNCTION: 0x000d06d0
+// How many lines the text of the scrolling text box has; a line is 27 pixels high.
 int CB3PassCodeComponent::NumRows()
 {
     return (int)ceil(m_panel->size.y * (1.0f / 27.0f));

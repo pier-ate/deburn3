@@ -69,7 +69,7 @@ const float krBarHeight      = 30.0f;
 const float krMedalSize      = 50.0f;
 
 const float krTitleX = krMenuTotalWidth * 0.5f;                         // 0x005705D8 320
-const float krPromptX = krMenuTotalWidth * 0.5f;                        // 0x005705AC 320
+const float krPromptX = krMenuTotalWidth * 0.5f;                        // 0x005705AC 320: middle of the line under the rows
 const float krRowTrackNameCentreX = krTitleX;                           // 0x00570640 320
 const float krLineAnchorY = krFirstLineY;                               // 0x00570568 140
 const float krCarX = krTitleX;                                          // 0x00570598 320
@@ -78,11 +78,11 @@ const float krTitleTargetX = krTitleX;                                  // 0x005
 const float krGoalPosY = krRowCarRowY + krTitleTextSize;                // 0x00570570 260
 const float krRowX = krMenuTotalWidth * 0.5f;                           // 0x005705A0 320
 const float krRowGroupHeight = krRowBlockHeight;                        // 0x00570600 120
-const float krTitleEntryStepYPixels = krRowGroupHeight * 0.5f;          // 0x005705F8 60
-const float krRowsX = krSummaryLeft + krMedalSize;                      // 0x00570604 220
-const float krNameX = krRowsX;                                          // 0x005705B8 220
-const float krLinePosX = krNameX;                                       // 0x00570638 220
-const float krTextX = krLinePosX + krTitleTextSize * 2.0f;              // 0x005705CC 300
+const float krTitleEntryStepYPixels = krRowGroupHeight * 0.5f;          // 0x005705F8 60: from one row to the next
+const float krRowsX = krSummaryLeft + krMedalSize;                      // 0x00570604 220: right edge of the medal's name
+const float krNameX = krRowsX;                                          // 0x005705B8 220: middle of the medal
+const float krLinePosX = krNameX;                                       // 0x00570638 220: left end of the bar
+const float krTextX = krLinePosX + krTitleTextSize * 2.0f;              // 0x005705CC 300: left edge of the target
 
 // Never called: it only keeps constants in the file that the game's file has too.
 inline float UnplacedConstants295(float r) { return r * krPromptWidth + r * krIconGap + r * krIconSize + r * krIconRowHeight + r * krPopupWidth; }
@@ -342,13 +342,13 @@ static __forceinline void FeTitleLine(CFeSpriteDef **slot, const unsigned short 
         (*slot)->pos = pos - offset;
     }
 }
-// The line under the rows, higher up when `big`. pos.y must be set in both arms.
-static __forceinline void FeFooterLine(CFeSpriteDef *spr, const unsigned short *text, bool big)
+// The line under the rows, 40 pixels higher when there are none (`noRows`). pos.y must be set in both arms.
+static __forceinline void FeFooterLine(CFeSpriteDef *spr, const unsigned short *text, bool noRows)
 {
     CVec2 pivot(0.5f, 1.0f);
     CVec2 pos;
     pos.x = krPromptX;
-    if (big)
+    if (noRows)
         pos.y = krUpperPromptY;
     else
         pos.y = krLowerPromptY;
@@ -372,7 +372,7 @@ bool CB3EventSummaryComponent::Show(int mode)
     int count;
     int i;                              // the row loops' counter (the title loop has its own)
     int stats[3];
-    bool big = false;
+    bool footerHigher = false;          // the line under the rows stands higher, as there are none
     CB3StageLogic *gm;
     m_active = true;
     m_0B = false;
@@ -503,7 +503,7 @@ bool CB3EventSummaryComponent::Show(int mode)
         extra = g_feFade.m_strings.m_next;
         g_feFade.m_strings.m_next += 20;
         FormatInt(&count, extra, g_textBank->strings[TEXT_CRASHBREAKER_IN_WRECKS]);
-        big = true;
+        footerHigher = true;
         break;
     case EVENTTITLE_TEAM_CRUSH:
     case EVENTTITLE_ONLINE_TEAM_CRUSH:  // crash event as a team
@@ -514,7 +514,7 @@ bool CB3EventSummaryComponent::Show(int mode)
         extra = g_feFade.m_strings.m_next;
         g_feFade.m_strings.m_next += 20;
         FormatInt(&count, extra, g_textBank->strings[TEXT_CRASHBREAKER_IN_WRECKS]);
-        big = true;
+        footerHigher = true;
         break;
     case EVENTTITLE_DOUBLE_IMPACT:
     case EVENTTITLE_ONLINE_DOUBLE_IMPACT:   // crash event against each other
@@ -525,7 +525,7 @@ bool CB3EventSummaryComponent::Show(int mode)
         extra = g_feFade.m_strings.m_next;
         g_feFade.m_strings.m_next += 20;
         FormatInt(&count, extra, g_textBank->strings[TEXT_CRASHBREAKER_IN_WRECKS]);
-        big = true;
+        footerHigher = true;
         break;
     case EVENTTITLE_CRASH_PARTY:
     case EVENTTITLE_ONLINE_CRASH_PARTY: {   // whose turn it is, "Get Ready!"
@@ -552,7 +552,7 @@ bool CB3EventSummaryComponent::Show(int mode)
         extra = g_feFade.m_strings.m_next;
         g_feFade.m_strings.m_next += 20;
         FormatInt(&count, extra, g_textBank->strings[TEXT_CRASHBREAKER_IN_WRECKS]);
-        big = true;
+        footerHigher = true;
         break;
     }
     default:                            // EVENTTITLE_RACE: a medal for each of the first three places
@@ -594,7 +594,7 @@ bool CB3EventSummaryComponent::Show(int mode)
     if (extra) {
         CFeSpriteDef *spr = FeAllocInline((int)m_root, layer2);
         m_texts[2] = spr;
-        FeFooterLine(spr, extra, big);
+        FeFooterLine(spr, extra, footerHigher);
     }
     return true;
 }
@@ -665,9 +665,10 @@ void CB3EventSummaryComponent::Release()
 }
 
 // FUNCTION: 0x000c5a20
-// Puts the font codes into a text and splits it in two lines: at the last space of its first `len` characters. Without a
-// space there it is cut after them if a space follows somewhere (the character at the cut is lost), else not at all.
-void __stdcall FeSplitTitleText(const unsigned short *text, unsigned short **start, unsigned short **end)
+// Puts the font codes into a text and splits it in two lines: at the last space of its first `len` characters, where `len` is
+// the length without the codes. Without a space there it is cut after them if a space follows somewhere (the character at the
+// cut is lost), else not at all.
+void __stdcall FeSplitTitleText(const unsigned short *text, unsigned short **line1, unsigned short **line2)
 {
     int len = 0;
     while (text[len])
@@ -687,8 +688,8 @@ void __stdcall FeSplitTitleText(const unsigned short *text, unsigned short **sta
             cut = dst + size / 2;
     }
     *cut = 0;
-    *start = dst;
-    *end = cut + 1;
+    *line1 = dst;
+    *line2 = cut + 1;
 }
 
 // FUNCTION: 0x000c5ac0

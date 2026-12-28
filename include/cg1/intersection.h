@@ -84,8 +84,8 @@ struct SQuantMesh
     unsigned short *m_verts;            // +0x04 six bytes per vertex
     char            m_pad08[2];
     signed char     m_origin[3];        // +0x0A
-    unsigned char   m_dimA;             // +0x0D
-    unsigned char   m_dimB;             // +0x0E
+    unsigned char   m_dimA;             // +0x0D bytes per index record (SFloatMesh::m_stride)
+    unsigned char   m_dimB;             // +0x0E number of index records (SFloatMesh::m_count)
 };
 
 // 0x001B0F00 (return slot=EAX, index=EDX, mesh on the stack, ret 4): the vertex `index` in model space.
@@ -118,22 +118,22 @@ int ClipPolyToPlanes(const CVec4 *src, CVec4 *dst, int n, const CPlaneList *list
 // outside, 1 when it crosses a plane, 2 when fully inside.
 int SphereInFrustum(const CVec4 *sphere, const CFrustumPlanes *frustum);
 
-// A triangle hit handed to the mesh walkers' callbacks (0x1B1D40, 0x1B26F0): the
-// point and normal of the hit, then the mesh arrays and the triangle's slot in them.
+// A triangle hit: what the segment casts that keep the nearest hit fill in, and what the others and the sphere walks hand to
+// their callback. No function writes all of it.
 struct SMeshHit
 {
-    CVec4                point;         // +0x00 (written by the segment cast only)
+    CVec4                point;         // +0x00 (segment casts only)
     CVec4                normal;        // +0x10
-    CVec4                a;             // +0x20 the triangle (segment cast only)
+    CVec4                a;             // +0x20 the triangle (only by the two that call back for quantised meshes)
     CVec4                b;             // +0x30
     CVec4                c;             // +0x40
-    float                t;             // +0x50 the segment's fraction and barycentrics (segment cast only)
+    float                t;             // +0x50 the segment's fraction and barycentrics (segment casts only)
     float                u;             // +0x54
     float                v;             // +0x58
     char                 m_pad5C[4];
     const unsigned char *indices;       // +0x60 the index record of the triangle
-    int                  triIndex;      // +0x64 0, or 1 for the second triangle of a quad (box walk)
-    const void          *verts;         // +0x68 the vertex array (box walk only)
+    int                  triIndex;      // +0x64 0, or 1 for the second triangle of a quad (always 0 where a, b, c are written)
+    const void          *verts;         // +0x68 the vertex array (not by the segment casts with a callback)
 };
 typedef char CheckSize_SMeshHit[sizeof(SMeshHit) == 0x70 ? 1 : -1];
 typedef bool (*PFN_MeshHit)(const SMeshHit *hit, void *user);

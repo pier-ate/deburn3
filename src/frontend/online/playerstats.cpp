@@ -1,5 +1,5 @@
-// The statistics of another online player (class CB3OnlinePlayerStatsPage): fetched from the server, a summary of six values with
-// the favourite car, and the whole list of fifteen to scroll through. Names with "option" mean these values.
+// The statistics of another online player (class CB3OnlinePlayerStatsPage): fetched from the server, a summary of six rows with
+// the favourite car, and the whole list of fifteen values to scroll through. Names with "Option" or "Opt" mean these values.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -56,6 +56,7 @@
 #include "cg1/lobbyclient.h"
 
 // The file's own constants, in the game's order. The names of the derived ones decide their order in memory: do not rename.
+// krIconSpan and krPictureMiddleYB are the width and the height of the car's picture, krValueRise the height of the list's texts.
 const float krCellTextHeight  = 20.0f;
 const float krTitleTextHeight = 20.0f;
 extern const wchar_t kNoOptionText[] = L"---";  // 0x00394570
@@ -86,7 +87,7 @@ bool __stdcall OnlineListOpenOn(void *screen, const char *name)
     g_feFade.m_phase = CFeFade::PHASE_FADE_IN;
     CB3OnlinePlayerStatsPage *page = (CB3OnlinePlayerStatsPage *)screen;
     // Room for the texts: the six values of the summary, seven rows of value and caption, the player's name.
-    unsigned short **slots = page->m_buf;
+    unsigned short **slots = page->m_buf;       // (the captions of the summary are texts of the bank)
     int left = 6;
     do {
         unsigned short *text = g_feFade.m_strings.m_next;
@@ -232,7 +233,8 @@ void CB3OnlinePlayerStatsPage::Update()
             m_state = STATE_SUMMARY;
             if (g_widgetMgr.m_messageBox.m_active)
                 g_widgetMgr.m_messageBox.DoRelease();
-            // Numbers of cars and tracks that this game does not know become the first one.
+            // Numbers of cars and tracks that this game does not know become the first one (but the number of cars, 0x43, and
+            // that of tracks, 0x24, themselves pass).
             if (m_favouriteCar < 0 || m_favouriteCar > 0x43)
                 m_favouriteCar = 0;
             if (m_distanceCar < 0 || m_distanceCar > 0x43)
@@ -337,10 +339,10 @@ void DrawFeCellFitB(const CVec2 *pos, const CVec2 *limit, unsigned short *buf, c
 void FeGetCellTextSize(CVec2 *out, int unused, CFeStyledCell *cell);      // 0x1C4750 (cdecl)
 void DrawFeCellTextFit(const CVec2 *pos, const CVec2 *limit, unsigned short *buf, const CFeIconXform *xf, CFeTextCell *cell);               // 0x1C4030 (address only: the title row's draw callback)
 
-// The same for FormatTextArgs 0x7CC90, called by ShowSummary. total and rest must come in by value.
-static __forceinline void StatTotalText(int total, unsigned short *out, const unsigned short *fmt, int rest)
+// The same for FormatTextArgs 0x7CC90, called by ShowSummary. done and total must come in by value.
+static __forceinline void StatTotalText(int done, unsigned short *out, const unsigned short *fmt, int total)
 {
-    FormatTextArgs(&total, out, fmt, &rest);
+    FormatTextArgs(&done, out, fmt, &total);
 }
 
 // FUNCTION: 0x000ae800 ?ShowSummary@CB3OnlinePlayerStatsPage@@QAEXXZ
@@ -472,11 +474,12 @@ void CB3OnlinePlayerStatsPage::ShowSummary()
     }
 }
 
-// The same for the calls of FormatValue (all of them reach IntToWStr 0x1B2EF0 or WStrFormat).
-static __forceinline void OptDistance(UTF16 *d, float m) { FormatDistanceText(d, m); }
-static __forceinline void OptCount(UTF16 *d, int v) { FormatPercentText(d, v); }
-static __forceinline void OptMoney(UTF16 *d, int v) { FormatMoney(d, v); }
-static __forceinline void OptBankText(UTF16 *d, int count, int total) { FormatBankText(d, count, total); }
+// The same for the calls of FormatValue (all of them reach IntToWStr 0x1B2EF0 or WStrFormat). OptCount writes a percentage,
+// OptBankText "count of total".
+static __forceinline void OptDistance(UTF16 *dst, float metres) { FormatDistanceText(dst, metres); }
+static __forceinline void OptCount(UTF16 *dst, int percent) { FormatPercentText(dst, percent); }
+static __forceinline void OptMoney(UTF16 *dst, int dollars) { FormatMoney(dst, dollars); }
+static __forceinline void OptBankText(UTF16 *dst, int count, int total) { FormatBankText(dst, count, total); }
 
 // A signed number with the thousands separator. FormatValue must use this function, ShowSummary the macro.
 static __forceinline void SignedText(UTF16 *dst, int value)
@@ -488,7 +491,7 @@ static __forceinline void SignedText(UTF16 *dst, int value)
     StatDigits(dst, value);
 }
 
-// The text id of a track and of a car, or "unknown".
+// The text id of a track and of a car, or "unknown track" (for the car too).
 static __forceinline int TrackTextId(int track)
 {
     return track > -1 ? g_trackTextIds[track] : TEXT_UNKNOWN_TRACK;
@@ -500,12 +503,12 @@ static __forceinline int CarTextId(int car)
 }
 
 // FUNCTION: 0x000aee30
-// Writes the text of value `index` into dst: with flag 0 its caption, otherwise the value. "---" stands for a
+// Writes the text of value `index` (an EStat) into dst: with wantValue 0 its caption, otherwise the value. "---" stands for a
 // distance, car or track the player has not got. Every copy must be WStrCopy, the text ids of the track and of the
 // drift's car must go through the inline functions above.
-bool CB3OnlinePlayerStatsPage::FormatValue(int index, UTF16 *dst, int flag)
+bool CB3OnlinePlayerStatsPage::FormatValue(int index, UTF16 *dst, int wantValue)
 {
-    if (flag == 0) {
+    if (wantValue == 0) {
         const UTF16 *text = g_textBank->strings[s_captionIds[index]];
         if (text) {
             WStrCopy(dst, text);
@@ -674,7 +677,7 @@ bool CB3OnlinePlayerStatsPage::ShowWholeList()
     return true;
 }
 
-// Writes the caption of value `index`, or "?" when the text is missing (what FormatValue does with flag 0).
+// Writes the caption of value `index`, or "?" when the text is missing (what FormatValue does with wantValue 0).
 static __forceinline void OptionCaption(int index, UTF16 *dst)
 {
     const UTF16 *text = g_textBank->strings[s_captionIds[index]];
@@ -689,13 +692,13 @@ static __forceinline void OptionCaption(int index, UTF16 *dst)
 // FUNCTION: 0x000af380 ?UpdateList@CB3OnlinePlayerStatsPage@@
 // Fills the seven rows around the selected value: the texts, and for the bar behind each a colour that fades with the
 // distance from the middle row; rows outside the list are empty.
-// `index` must be declared before `sp`.
+// `index` must be declared before `bar`.
 void CB3OnlinePlayerStatsPage::UpdateList()
 {
     CONV_STACK_THIS();
     for (int i = 0; i < 7; i++) {
         int index = i + m_index - 3;
-        CFeSpriteDef **sp = &m_sprites[i];
+        CFeSpriteDef **bar = &m_sprites[i];
         if (index >= 0 && index < STATS) {
             OptionCaption(index, m_text[i]);
             FormatValue(index, m_other[i], 1);
@@ -704,18 +707,18 @@ void CB3OnlinePlayerStatsPage::UpdateList()
             colour.y = 1.0f;
             colour.z = 1.0f;
             colour.w = 1.0f - AbsInt(i - 3) * krRowFade;
-            if (*sp)
-                (*sp)->colour = colour;
+            if (*bar)
+                (*bar)->colour = colour;
         } else {
             m_text[i][0] = 0;
             m_other[i][0] = 0;
-            if (*sp) {
+            if (*bar) {
                 CVec4 colour;
                 colour.x = 0.0f;
                 colour.y = 0.0f;
                 colour.z = 0.0f;
                 colour.w = 0.0f;
-                (*sp)->colour = colour;
+                (*bar)->colour = colour;
             }
         }
     }

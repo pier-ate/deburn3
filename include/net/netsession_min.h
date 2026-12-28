@@ -86,10 +86,10 @@ struct SLobbyPlayerInfo
     char address[16];           // +0x10
     int  vehicleIdLow;          // +0x20 the vehicle (a CgsID)
     int  vehicleIdHigh;
-    int  flagsHigh;             // +0x28 the top byte of the lobby's flags for the player
+    int  flagsHigh;             // +0x28 the top byte of the lobby's flags for the player: the colour of his car
     int  id;                    // +0x2C player id, -1 = none
     unsigned char voiceState;        // +0x30 the player's voice state, as sent for the lobby screen (CNetMsgVoiceState)
-    bool valid;                 // +0x31 bit 0 of the flags: the player chose a vehicle
+    bool valid;                 // +0x31 bit 0 of the flags: the player is on the lobby screen
     bool onRedTeam;                 // +0x32 bit 1 of the flags: the player is on the red team (CPlayerKey::m_onRedTeam)
     char pad33[5];
 };
@@ -166,7 +166,7 @@ struct CNetPlayer
     int          m_delays[64];                  // +0x5E8 how late the last car messages were
     unsigned short m_trafficSentStamp;          // +0x6E8 clock when crashed traffic was last sent, 0xFFFF = never
     short        m_sendInterval;                // +0x6EA ticks between two car messages
-    int          m_nextSendStamp;               // +0x6EC stamp of the last car message sent, -1 = none
+    int          m_nextSendStamp;               // +0x6EC despite its name the stamp of the last car message sent, -1 = none
     struct CNetRaceState *m_race;               // +0x6F0
     struct CCarEntity *m_car;                   // +0x6F4 the player's car, 0 = none
     CNetMsgHeader m_carMsg;                     // +0x6F8 (type 8) our car, 0x240 bytes
@@ -247,8 +247,8 @@ struct CNetPlayer
     char         pad4da8[8];
 
     char *LobbyName() { return m_lobbyInfo.name; }      // the player's record key for the lobby
-    void ResetEventFlags();                         // 0x1027C0 (this=ECX): clears the two 6-byte input tables at +0x4D8D/+0x4D93
-    void ReceiveMessage(CNetMsgHeader *msg, int size);   // 0x1B7040 (this=EBX, msg=EAX, size on the stack, ret 4): routes an incoming message to its out slot
+    void ResetEventFlags();                         // 0x1027C0 (this=ECX): clears m_eventFlagsA, m_eventFlagsB and the events that go with them
+    void ReceiveMessage(CNetMsgHeader *msg, int size);   // 0x1B7040 (this=EBX, msg=EAX, size on the stack, ret 4): hands an incoming message to its receive slot
     void UnRegisterAllMessages();                         // 0x1B7380 (this=EDI)
     void ClearPendingMessages();                         // 0x1002F0 (this=ESI)
     void ResetMessages();
@@ -256,9 +256,9 @@ struct CNetPlayer
     bool TakeNewHost(int *hostId, int *toldIds);   // 0x0FC360 (this=EAX, toldIds=ECX, hostId=ESI)
     void SendMessages();                         // 0x1B6E10 (this=ESI)
     void UpdateSendMessageLength(int type, int size);     // 0x1B73F0 (this=ESI, type=EDI, size on the stack, ret 4): the size of the messages of that type
-    void Reset(int owner);                      // 0x1B6DB0 (this=ESI, owner=EAX): clears the record, strncpy "0.0.0.0" into +0x14
+    void Reset(int owner);                      // 0x1B6DB0 (this=ESI, owner=EAX: the session): clears the record, strncpy "0.0.0.0" into +0x14
     void ResetForGame();                         // 0x100440 (this=ESI): clears the record
-    void Construct(int owner, int value);      // 0x0FFF00 (this=ECX, owner=EAX forwarded to Reset, value on the stack, ret 4): constructs a record in place
+    void Construct(int owner, int value);      // 0x0FFF00 (this=ECX, owner=EAX: the session, for Reset; value on the stack, ret 4): constructs a record in place
     bool IsOurTurnToSend(unsigned *out);            // 0x101FA0 (this=ESI, out on the stack, ret 4): next send stamp
     void SendCarPose();                         // 0x1020A0 (this on the stack, ret 4; net/networkplayer.cpp)
     void ApplyRaceCarData(const SCarPoseMsg *msg);  // 0x101120 (this=ESI, msg=EDI)
@@ -266,8 +266,8 @@ struct CNetPlayer
     void ApplyBufferedUpdate(SReceivedCarMessage *e);    // 0x101790 (e=EAX, this=ECX)
     void UpdatePing();                         // 0x100950 (this=ESI)
     void RegisterMessages();                    // 0x100CD0 (this=EAX): installs the message slots (join, peer list, hello, blocks, stamps...)
-    void CheckForNewMessages(unsigned short id);                        // 0x100BB0 (id=EAX, this=ECX)
-    void ApplyRaceCarDataForPrediction(struct CNetMsgHeader *m, unsigned short id);   // 0x1012B0 (this=ESI, m=EDI, id on the stack, ret 4)
+    void CheckForNewMessages(unsigned short now);                        // 0x100BB0 (now=EAX: the network clock, this=ECX)
+    void ApplyRaceCarDataForPrediction(struct CNetMsgHeader *m, unsigned short now);   // 0x1012B0 (this=ESI, m=EDI, now on the stack, ret 4)
     bool SendSnapshotStep(const struct CSnapshotBuffer *snap, const void *data);   // 0x1024C0 (snap=EAX, this=ESI, data on the stack, ret 4)
 };
 
@@ -382,7 +382,7 @@ struct CNetSession
     unsigned     m_frameClockOffset;                       // +0x30DD0
     int          m_numFramesDropped;                       // +0x30DD4
     bool         m_countFramesDropped;                       // +0x30DD8
-    bool         m_isHost;                      // +0x30DD9
+    bool         m_isHost;                      // +0x30DD9 despite its name: an online event runs, on every console (g_onlineStage; set and cleared in onlinestage.cpp)
     bool         m_onlineMenus;                       // +0x30DDA
     char         pad30ddb;
     int          m_numHello;                    // +0x30DDC players that sent their hello
@@ -418,28 +418,28 @@ struct CNetSession
     void PostUpdate();                          // 0x0FC990 (this=ESI)
     void Construct();                          // 0x0FC420 (this=EAX; called by CB3Game::Init)
     void Update();                          // 0x0FC710 (this=ESI; called by CB3Game::UpdateCurrent)
-    void ClearPendingMessages(bool full);                 // 0x0FE4D0 (this=EAX, bool on the stack, ret 4): drops every player
+    void ClearPendingMessages(bool full);                 // 0x0FE4D0 (this=EAX, bool on the stack, ret 4): forgets the messages of every player that are under way
     void StartSendBurst();                          // 0x0FE5C0 (this=ECX): marks every player's byte +0x4D79 = 3
-    void AddBufferedReliableMessage(int key, const unsigned char *data, int size);   // 0x1B80C0 (this=EAX, ret 0xC): queues a reliable message (data, size) under key in the first free outgoing entry unless an identical one is pending
+    void AddBufferedReliableMessage(int playerId, const unsigned char *data, int size);   // 0x1B80C0 (this=EAX, ret 0xC): puts a reliable message for the player into the next free entry of m_out, unless an identical one waits there
     void ClearBufferedMessages();                         // 0x1B81B0 (this=ECX): resets the 32 outgoing message entries
     void AcceptMessage(CNetMsgHeader *msg, DWORD addr, DWORD port);   // 0x1B8270 (this=EBX, msg=ECX, ret 8): sends the receipt of a reliable message (NETMSGREL_ACK) from the first free one of m_sessionMsgs[0..9]
     void ThrowAwayMessage(CNetMsgHeader *msg, DWORD addr, DWORD port);   // 0x1B8300 (this=EBX, msg=ECX, ret 8): the same for a refused message (NETMSGREL_NACK), from [10..19]
     bool CheckForNack(CNetMsgHeader *msg);       // 0x1B85A0 (msg=EAX, this on the stack, ret 4)
-    void FinalisePlayerList();                         // 0x1B86A0 (this=ESI): releases the pending peer connections
-    void RegisterPlayer(int id, int address, int port, int race);  // 0x1B7D80 (this=EAX, id=EBX, 3 stack args, ret 0xC): takes a pending/free player for `id`
+    void FinalisePlayerList();                         // 0x1B86A0 (this=ESI): releases the players of the old list who are not in the new one
+    void RegisterPlayer(int id, int address, int port, int race);  // 0x1B7D80 (this=EAX, id=EBX, 3 stack args, ret 0xC): takes the player's object of the old list, or an unused one
     bool MessageIsDuplicate(CNetMsgHeader *msg);       // 0x1B8390 (this=EAX, msg=EDX): true if a reliable message was already received (duplicate filter)
-    bool CheckForAck(CNetMsgHeader *msg);       // 0x1B84E0 (msg=ESI, this on the stack, ret 4): acknowledges a sent message
+    bool CheckForAck(CNetMsgHeader *msg);       // 0x1B84E0 (msg=ESI, this on the stack, ret 4): true for a receipt; the message it is for is done
     void ClearSeenMessages();                         // 0x1B8750 (this=EAX)
     void SendMessages();                         // 0x1B7EB0 (this on the stack, ret 4)
     void ReceiveMessages();                         // 0x1B7EF0 (this on the stack, ret 4): drains the transport's receive queue (caller 0xFC8B1)
     // Called by the online front-end screens.
-    void ClearAllPlayers();                         // 0x1B7CC0 (this=ESI): walks m_players
+    void ClearAllPlayers();                         // 0x1B7CC0 (this=ESI): releases every player
     void Release();                          // 0x0FC9F0 (this=EDI): frees +0x91B8/+0x30E1C, walks m_players
     void ResetNATStatusData();                          // 0x0FDAC0 (this=EDI): clears the players' flags, resets the 8 message slots
     void ConstructManager(const int *ids, int base, int total, int stride, int count);   // 0x1B7460 (this=EDI, count=EAX, ids=ECX, 3 stack args, ret 0xC): resets the session for `count` players and the 32 entries, then 0x4E0 link Init
-    void DestructManager();                         // 0x1B79C0 (this=EAX): clears the player tables, state 0x19
+    void DestructManager();                         // 0x1B79C0 (this=EAX): clears the player tables; LOADSTEP_DESTROYED
     int  FindFreeSlot();                        // 0x1B7E40 (this=ECX): first empty m_players slot, -1 if none
-    bool IsOnlineFlag5() const { return m_playersFinal != 0; }   // byte +0x05
+    bool IsOnlineFlag5() const { return m_playersFinal != 0; }   // the player list is complete
     void SetGameID(int id);                   // 0x1B7AB0 (this=ECX, id on the stack, ret 4)
     void UpdateHostKeepAlive(bool b);                    // 0x0FCE80 (this and flag on the stack, ret 8)
     void SetNewHost(int id);                    // 0x0FCD60 (this=ESI, id=EAX)

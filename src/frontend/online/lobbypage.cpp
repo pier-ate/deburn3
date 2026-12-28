@@ -9,6 +9,8 @@
 #include "core/consts/randomfloat.h"
 #include "core/consts/frametime.h"
 
+// The icons of the heading (Ready: the car's, HintArrow: the two arrows of the signal column, Voice), of a player who talks (Title)
+// and of a signal bar (Bar).
 const float krReadyIconWidth   = 21.0f;
 const float krReadyIconHeight  = 11.0f;
 const float krHintArrowWidth   = 9.0f;
@@ -76,18 +78,18 @@ const float krValueBoxHeight      = 21.0f;
 const float krValueBoxSpacing     = 28.0f;
 const float krValueBoxBorder      = 2.0f;
 
-const float krActionsXInPixels = krMenuPageCentreX;                     // 0x0056EBB8 320
+const float krActionsXInPixels = krMenuPageCentreX;                     // 0x0056EBB8 320 the middle of the menus
 const CVec2 kListAnchor(48.0f, 192.0f);                                 // 0x00405480
 const CVec2 kListSize(544.0f, 176.0f);                                  // 0x00405488
-const CVec2 kOptionScrollAnchor(kListAnchor.x + kListSize.x + 8.0f, kListAnchor.y); // 0x0056EB68 600 192
+const CVec2 kOptionScrollAnchor(kListAnchor.x + kListSize.x + 8.0f, kListAnchor.y); // 0x0056EB68 600 192 the scroll bar
 const float krScrollBoxHeight = kListSize.y;                            // 0x0056EB54 176
 const float krMenuY = krTilePixels * 17.5f;                             // 0x0056EB20 280
 const float krSmallPopupMiddleY = krTilePixels * 17.0f;                 // 0x0056EB48 272
-const float krHostPixelWidthPixels = krTilePixels + 2.0f;               // 0x0056EBDC 18
+const float krHostPixelWidthPixels = krTilePixels + 2.0f;               // 0x0056EBDC 18 the heading's signal icon
 const CVec2 kScrollBarPivot(0.5f, 0.0f);                                // 0x00405490
-const CVec2 kHintPosition(krMenuPageCentreX, 176.0f);                   // 0x00405498 320
+const CVec2 kHintPosition(krMenuPageCentreX, 176.0f);                   // 0x00405498 320 176 the owner's caption (UpdateHints)
 const CVec2 kHintPivot(0.5f, 0.5f);                                     // 0x004054A0
-// Row colours of the red team's players in a road rage: plain, selected, may not race.
+// Row colours of the red team's players in a road rage: plain, selected, not ready.
 // Must stay at this place in the file.
 extern CVec4F g_redTeamRowColours[3];
 CVec4F g_redTeamRowColours[3] = {                                            // 0x004054B0
@@ -132,7 +134,7 @@ static __forceinline void SetChatCallback(void *screen)
 // builds the rows. `arg` is the game's name as UTF-8: it becomes the title, and the chat opens with "Welcome to game ..".
 bool CB3OnlineLobbyPage::Open(int arg)
 {
-    CPad *player = &g_onlinePlayers[g_onlineActivePlayer];
+    CPad *pad = &g_onlinePlayers[g_onlineActivePlayer];
     if (g_feFade.m_screen == (void *)&g_screenMgr.m_loadingScreen) {
         g_feFade.Reset();
         g_feFade.m_loading = false;
@@ -214,13 +216,14 @@ bool CB3OnlineLobbyPage::Open(int arg)
     s.name = m_gameName;
     WStrFormat(s.out, fmt, s.name ? s.name : s.empty, 0, 0, 0);
     g_widgetMgr.m_chatDisplay.AddNewMessage(s.out, "");
-    player->menu.rep[kMenuWhiteRepeat].held = 0;
+    pad->menu.rep[kMenuWhiteRepeat].held = 0;
     return true;
 }
 
 // FUNCTION: 0x0009ed10 ?HandleError@CB3OnlineLobbyPage@@
 // Shows the lobby error `code` (state 0x10): closes the screen's open widgets, then shows the message with an OK
-// (like creatinggame.cpp's ShowLobbyError).
+// (like creatinggame.cpp's ShowLobbyError). For -0x13, "the game has started already", ShowRows clears up first and sets
+// the state back to STATE_PLAYERS: the lobby stays in use and the box is only shown.
 void CB3OnlineLobbyPage::HandleError(int code)
 {
     m_state = STATE_ERROR;
@@ -282,7 +285,7 @@ static __forceinline void LobbyStartForward(int result, bool flag)
 // is answered; the table and the button prompts; then the input of the current state (EState).
 void CB3OnlineLobbyPage::Update()
 {
-    CPad *player = &g_onlinePlayers[g_onlineActivePlayer];
+    CPad *pad = &g_onlinePlayers[g_onlineActivePlayer];
     if (g_feFade.m_phase != CFeFade::PHASE_SHOWN)
         return;
     // Both reads must be volatile: the game loads the time step before it compares the state. The timer update must stay
@@ -483,7 +486,7 @@ void CB3OnlineLobbyPage::Update()
         return;
     case STATE_TYPING_MAIL:
         UpdateKeyboard();
-        if (player->menu.rep[kMenuBack].pressed != 0)
+        if (pad->menu.rep[kMenuBack].pressed != 0)
             ClosePopup();
         return;
     case STATE_MAIL_SENT:
@@ -502,12 +505,12 @@ void CB3OnlineLobbyPage::Update()
 }
 
 // FUNCTION: 0x0009f790 ?ChatMessageCallback@@
-// The lobby's chat callback: adds a line to the chat. `tag` is the sender's name, `name` the text.
-bool ChatMessageCallback(const char *tag, const char *name)
+// The lobby's chat callback: adds a line to the chat. `sender` is the player's name.
+bool ChatMessageCallback(const char *sender, const char *message)
 {
     UTF16 text[0x80];
-    Utf8ToUnicode(name, text, 0x80);
-    g_widgetMgr.m_chatDisplay.AddNewMessage(text, tag);
+    Utf8ToUnicode(message, text, 0x80);
+    g_widgetMgr.m_chatDisplay.AddNewMessage(text, sender);
     return true;
 }
 bool OnlineConfirmPressed();
@@ -712,7 +715,7 @@ extern CVec2 g_lobbyPopupPivot;                              // 0x004A2FD8 (0, 0
 
 // FUNCTION: 0x0009fe30 ?ShowLobbyMenu@CB3OnlineLobbyPage@@
 // Builds the pop-up menu of the lobby (state 0): closes the front end's other widgets, then lists the entries
-// that apply to the joined game (the host-only ones first) and shows them in the pop-up menu.
+// that apply to the joined game (only the host has "start game" and "game options") and shows them in the pop-up menu.
 void CB3OnlineLobbyPage::ShowLobbyMenu()
 {
     m_state = STATE_MENU;
@@ -831,7 +834,8 @@ static __forceinline void OnlineAddItemOff(CB3OnlineLobbyPage *page, int text, i
 
 // FUNCTION: 0x000a01f0 ?ShowPlayerMenu@CB3OnlineLobbyPage@@
 // Builds the pop-up for the chosen player (state 3): closes the front end's other widgets, queries the
-// buddy roster for the player's name, lists the entries that apply (add buddy, ...) and shows them.
+// buddy roster for the player's name, lists the entries that apply (add as friend, send mail, ..) and shows them. For the own
+// row there is only "view profile".
 void CB3OnlineLobbyPage::ShowPlayerMenu()
 {
     m_state = STATE_PLAYER_MENU;
@@ -889,12 +893,12 @@ void CB3OnlineLobbyPage::ShowPlayerMenu()
         m_count++;
     } else {
         if (!askedUs && !asked && !isFriend && g_buddyClient.m_connected)
-            AddEntry(0x4E, ENTRY_ADD_FRIEND, false);
+            AddEntry(TEXT_ADD_AS_FRIEND, ENTRY_ADD_FRIEND, false);
         if (g_buddyClient.m_connected)
-            OnlineAddItemOff(this, 0x1C, ENTRY_SEND_MAIL, g_buddyClient.m_connected);
+            OnlineAddItemOff(this, TEXT_SEND_MAIL, ENTRY_SEND_MAIL, g_buddyClient.m_connected);
         OnlineAddItem(this, TEXT_VIEW_PROFILE, ENTRY_VIEW_PROFILE, false);
         if (!muted && g_buddyClient.m_connected)
-            AddEntry(0x1F, ENTRY_BLOCK_MAIL, false);
+            AddEntry(TEXT_BLOCK_MAIL, ENTRY_BLOCK_MAIL, false);
         OnlineAddItem(this, TEXT_FEEDBACK, ENTRY_FEEDBACK, false);
         if (g_netSession.IsGameOwner()) {
             CMenuItem *item = &m_items[m_count];
@@ -923,17 +927,17 @@ void CB3OnlineLobbyPage::ShowPlayerMenu()
     panel->SetupPanelEx(&kPopupAnchor, &g_lobbyPopupPivot, &kPopupSize, 0x1F, 0);
 }
 
-// Has the lobby remove the player (its vtable slot 2 gives the lobby name), with reason 3.
+// Has the lobby remove the player (slot 2 of the player's vtable gives the lobby name), with reason 3.
 static __forceinline void NatReportPlayer(CNetPlayer *p)
 {
     g_netSession.m_lobby.KickPlayer(((PFN_PlayerSlot2)((void **)p->vtable)[2])(p), 3);
 }
 
 // FUNCTION: 0x000a05b0 ?UpdateNATData@CB3OnlineLobbyPage@@
-// Per-frame NAT check of the lobby: sends every player the player list, notes (+0x13A4) whether
-// all are ready, and when this machine is the host and not everyone is, looks for pairs of players whose link has
-// state 4 (probably: failed) and kicks the one who joined later. An empty slot is the local player. The tables
-// are eight player ids (+0x500, m_receivedPeerIds +0x580) and eight link states (+0x520, m_receivedPeerStates +0x5A0).
+// Per-frame NAT check of the lobby: sends every player our table of links, notes (m_allLinked) whether every console reaches
+// every other one, and when this console is the host and that is not so, looks for pairs of players whose link has failed
+// and kicks the later one in the list. An empty slot is the local player. Each player has two tables of eight ids and link
+// states (ENatState): m_peer.., how this console reaches the players, and m_receivedPeer.., how that player does.
 void CB3OnlineLobbyPage::UpdateNATData()
 {
     CONV_STACK_THIS();
@@ -976,16 +980,16 @@ void CB3OnlineLobbyPage::UpdateNATData()
             int k;
             if (b == 0) {
                 for (k = 0; k < 8; k++) {
-                    if ((a->m_peerIds[k] == a->id && a->m_peerStates[k] == 4) ||
-                        (a->m_receivedPeerIds[k] == g_netSession.m_localPlayerId && a->m_receivedPeerStates[k] == 4)) {
+                    if ((a->m_peerIds[k] == a->id && a->m_peerStates[k] == NATSTATE_FAILED) ||
+                        (a->m_receivedPeerIds[k] == g_netSession.m_localPlayerId && a->m_receivedPeerStates[k] == NATSTATE_FAILED)) {
                         k = -1;
                         break;
                     }
                 }
             } else {
                 for (k = 0; k < 8; k++) {
-                    if ((a->m_receivedPeerIds[k] == b->id && a->m_receivedPeerStates[k] == 4) ||
-                        (b->m_receivedPeerIds[k] == a->id && b->m_receivedPeerStates[k] == 4)) {
+                    if ((a->m_receivedPeerIds[k] == b->id && a->m_receivedPeerStates[k] == NATSTATE_FAILED) ||
+                        (b->m_receivedPeerIds[k] == a->id && b->m_receivedPeerStates[k] == NATSTATE_FAILED)) {
                         k = -1;
                         break;
                     }
@@ -1007,7 +1011,7 @@ bool OnlineConfirmPressed();
 
 // FUNCTION: 0x000a07f0 ?UpdateNormalPageMode@CB3OnlineLobbyPage@@
 // The lobby menu's input: up / down move the selection, accept runs the chosen entry (start the game, change
-// the game's settings, swap sides, cycle the voice mode, ask whether to leave, ...).
+// the game's settings, switch teams, cycle the voice mode, ask whether to leave, ...); back closes it.
 void CB3OnlineLobbyPage::UpdateNormalPageMode()
 {
     CPad *input = &g_onlinePlayers[g_onlineActivePlayer];
@@ -1191,9 +1195,9 @@ bool OnlineConfirmPressed();
 void FriendAddedCallback(char flag, void *user);        // 0xADF10 (src/frontend/online/playerlist.cpp)
 
 // FUNCTION: 0x000a0ea0 ?UpdateBuddyDetailsPageMode@CB3OnlineLobbyPage@@
-// The input of one player's pop-up (the player's name is at +0x50): up / down move the selection,
-// accept runs the entry (ask to be friends, write a message, block messages, kick, ...). Without a name (the player has left)
-// it goes back to the rows.
+// The input of the menu of one player (m_playerName): up / down move the selection, accept runs the entry (ask to be
+// friends, write a message, block messages, kick, ...), back closes it. Without a name (the player has left) it goes back to
+// the rows.
 void CB3OnlineLobbyPage::UpdateBuddyDetailsPageMode()
 {
     SLobbyGameParams params;
@@ -1238,7 +1242,7 @@ void CB3OnlineLobbyPage::UpdateBuddyDetailsPageMode()
                     g_netSession.m_lobby.SetGameParams(&params);
                     m_state = STATE_UPDATING_PLAYER;
                     FeSetPrompt(MSGBOX_TEXT, g_textBank->strings[TEXT_UPDATING_PLAYER_OPTIONS], ANSWER_NONE, false);
-                    m_nextScreen = 0x2C;
+                    m_nextScreen = CFeFade::RESULT_PLAYER_STATS;
                     return;
                 case ENTRY_BLOCK_MAIL:
                     m_state = STATE_BLOCK_QUESTION;
@@ -1254,7 +1258,7 @@ void CB3OnlineLobbyPage::UpdateBuddyDetailsPageMode()
                     g_netSession.m_lobby.SetGameParams(&params);
                     m_state = STATE_UPDATING_PLAYER;
                     FeSetPrompt(MSGBOX_TEXT, g_textBank->strings[TEXT_UPDATING_PLAYER_OPTIONS], ANSWER_NONE, false);
-                    m_nextScreen = 0x2A;
+                    m_nextScreen = CFeFade::RESULT_REPORT_PLAYER;
                     return;
                 }
                 return;
@@ -1268,7 +1272,7 @@ void CB3OnlineLobbyPage::UpdateBuddyDetailsPageMode()
 bool OnlineConfirmPressed();
 
 // FUNCTION: 0x000a1220 ?ConfirmPrompt@CB3OnlineLobbyPage@@
-// STATE_ADDING_FRIEND: accept on the message that tells how it went (box kind 2, OK) goes back to the rows.
+// STATE_ADDING_FRIEND: accept on the message that tells how it went (MSGBOX_OK) goes back to the rows.
 void CB3OnlineLobbyPage::ConfirmPrompt()
 {
     if (FeMessageBoxKind() == MSGBOX_OK && OnlineConfirmPressed()) {
@@ -1360,10 +1364,10 @@ void OnlineLoadGameInfo();
 // event and shows "PLEASE WAIT, THE GAME IS ABOUT TO LAUNCH..." (STATE_LAUNCHING).
 void CB3OnlineLobbyPage::UpdateLaunchGame()
 {
-    CPad *player = &g_onlinePlayers[g_onlineActivePlayer];
+    CPad *pad = &g_onlinePlayers[g_onlineActivePlayer];
     CLobbyClient *lobby = &g_netSession.m_lobby;
     if ((lobby->AmIInGame() || g_onlineStage) && IsSessionHost(lobby)) {
-        if (player->menu.rep[kMenuStart].pressed != 0 && m_allCarsAllowed && m_allLinked &&
+        if (pad->menu.rep[kMenuStart].pressed != 0 && m_allCarsAllowed && m_allLinked &&
             g_netSession.m_numPlayers > 1 && m_state != STATE_UPDATING_GAME && m_state != STATE_UPDATING_MEAN && m_state != STATE_UPDATING_PLAYER) {
             g_netSession.m_lobby.LockGame();
             m_state = STATE_LOCKING;
@@ -1382,7 +1386,7 @@ void CB3OnlineLobbyPage::UpdateLaunchGame()
     }
 }
 
-// The number of occupied player slots (inlined twice in 0xA16E0).
+// The number of other players: an empty slot is the local one (inlined twice in 0xA16E0).
 static inline int OnlineCountPlayers()
 {
     int count = 0;
@@ -1415,7 +1419,7 @@ static __forceinline void OnlineNoBars(CB3OnlineLobbyPage *s, int row)
 
 // FUNCTION: 0x000a16e0 ?UpdateLatency@CB3OnlineLobbyPage@@
 // Refreshes the signal bars of the player rows from each player's lag (60..500 ms mapped to 4..0)
-// and of the own row from their mean; without players the own row has none.
+// and of the own row from their mean; without other players the own row has none.
 void CB3OnlineLobbyPage::UpdateLatency()
 {
     CONV_STACK_THIS();
@@ -1663,10 +1667,10 @@ void CB3OnlineLobbyPage::LayoutScreen()
     }
 
     // The cells. `cell` must be the full path: a reference is computed once per pass.
-#define cell m_cells[a][c]
-    for (int a = 0; a < ONLINE_VISIBLE_ROWS + 1; a++) {
+#define cell m_cells[row][c]
+    for (int row = 0; row < ONLINE_VISIBLE_ROWS + 1; row++) {
         for (int c = 0; c < PLAYER_COLS; c++) {
-            if (a == 0) {
+            if (row == 0) {
                 if (c == PLAYER_COL_NAME) {
                     cell.draw = (PTableCellCb)DrawFeCellFitB;
                     cell.measure = (PTableCellCb)FeGetCellTextSize;
@@ -1691,27 +1695,27 @@ void CB3OnlineLobbyPage::LayoutScreen()
                 if (c == PLAYER_COL_FRIEND) {
                     cell.draw = 0;
                     cell.measure = 0;
-                    cell.record = &m_friendIcons[a - 1];
+                    cell.record = &m_friendIcons[row - 1];
                 } else if (c == PLAYER_COL_NAME) {
                     cell.draw = (PTableCellCb)DrawFeCellFitB;
                     cell.measure = (PTableCellCb)FeGetCellTextSize;
-                    cell.record = &m_nameTexts[a - 1];
+                    cell.record = &m_nameTexts[row - 1];
                 } else if (c == PLAYER_COL_RANK) {
                     cell.draw = (PTableCellCb)DrawFeCellFitB;
                     cell.measure = (PTableCellCb)FeGetCellTextSize;
-                    cell.record = &m_rankTexts[a - 1];
+                    cell.record = &m_rankTexts[row - 1];
                 } else if (c == PLAYER_COL_CAR) {
                     cell.draw = 0;
                     cell.measure = 0;
-                    cell.record = &m_carIcons[a - 1];
+                    cell.record = &m_carIcons[row - 1];
                 } else if (c == PLAYER_COL_VOICE) {
                     cell.draw = 0;
                     cell.measure = 0;
-                    cell.record = &m_voiceIcons[a - 1][VOICE_ICON_HEADSET];
+                    cell.record = &m_voiceIcons[row - 1][VOICE_ICON_HEADSET];
                 } else if (c == PLAYER_COL_SIGNAL) {
                     cell.draw = 0;
                     cell.measure = 0;
-                    cell.record = &m_signalBars[a - 1];
+                    cell.record = &m_signalBars[row - 1];
                 }
             }
         }
@@ -1729,24 +1733,24 @@ static __forceinline void OnlineCopyColour(CVec4 *dst, const CVec4 &src)
 
 // FUNCTION: 0x000a2640 ?SetPlayerName@CB3OnlineLobbyPage@@
 // Sets the name in the visible row `row` and its colour: that of the chosen row while the table takes the input, else by
-// `flagA` (the player may not race: no car, or one the game does not allow); `flagB` = the red team's colours.
+// `notReady` (the player is on another screen, or has a car that the game does not allow); `redTeam` = the red team's colours.
 // Two of the six colour copies are expanded in the game, the others are calls: hence the two forms.
-inline void CB3OnlineLobbyPage::SetPlayerName(int row, const char *name, bool flagA, bool flagB)
+inline void CB3OnlineLobbyPage::SetPlayerName(int row, const char *name, bool notReady, bool redTeam)
 {
     if (row >= m_top && (row -= m_top) < ONLINE_VISIBLE_ROWS) {
         Utf8ToUnicode(name, m_nameBuffers[row], 0x10);
         if (row == m_cursor.pos && m_state == STATE_PLAYERS) {
-            if (flagB)
+            if (redTeam)
                 OnlineCopyColour(&m_nameTexts[row].colour, g_redTeamRowColours[1]);
             else
                 OnlineCopyColour(&m_nameTexts[row].colour, g_feFade.m_selected);
-        } else if (flagA) {
-            if (flagB)
+        } else if (notReady) {
+            if (redTeam)
                 m_nameTexts[row].colour.v = g_redTeamRowColours[2].v;      // must be `.v`: `=` stays a call
             else
                 OnlineCopyColour(&m_nameTexts[row].colour, g_feFade.m_highlight);
         } else {
-            if (flagB)
+            if (redTeam)
                 m_nameTexts[row].colour.v = g_redTeamRowColours[0].v;
             else
                 OnlineCopyColour(&m_nameTexts[row].colour, g_feFade.colour);
@@ -1754,15 +1758,15 @@ inline void CB3OnlineLobbyPage::SetPlayerName(int row, const char *name, bool fl
     }
 }
 
-// SetPlayerName(row, name, flagA, false) as RebuildList 0xA3460 inlines it. Must be a copy: there the game expands every
+// SetPlayerName(row, name, notReady, false) as RebuildList 0xA3460 inlines it. Must be a copy: there the game expands every
 // colour copy, in SetPlayerName's own body four of the six are calls.
-static __forceinline void LobbySetRowLabelOff(CB3OnlineLobbyPage *p, int row, const char *name, bool flagA)
+static __forceinline void LobbySetRowLabelOff(CB3OnlineLobbyPage *p, int row, const char *name, bool notReady)
 {
     if (row >= p->m_top && (row -= p->m_top) < ONLINE_VISIBLE_ROWS) {
         Utf8ToUnicode(name, p->m_nameBuffers[row], 0x10);
         if (row == p->m_cursor.pos && p->m_state == CB3OnlineLobbyPage::STATE_PLAYERS)
             p->m_nameTexts[row].colour = g_feFade.m_selected;
-        else if (flagA)
+        else if (notReady)
             p->m_nameTexts[row].colour = g_feFade.m_highlight;
         else
             p->m_nameTexts[row].colour = g_feFade.colour;
@@ -1779,39 +1783,39 @@ static __forceinline void LobbyValueDigits(UTF16 *p, unsigned n)
 // FUNCTION: 0x000a2760 ?SetRowRank@CB3OnlineLobbyPage@@
 // Sets the rank in the visible row `row` (-1: none; 0: a dash; other negative values get a minus sign) and its colour like
 // SetPlayerName's.
-inline void CB3OnlineLobbyPage::SetRowRank(int row, int value, bool flagA, bool flagB)
+inline void CB3OnlineLobbyPage::SetRowRank(int row, int rank, bool notReady, bool redTeam)
 {
     if (row >= m_top && (row -= m_top) < ONLINE_VISIBLE_ROWS) {
-        if (value == -1) {
+        if (rank == -1) {
             m_cells[row + 1][PLAYER_COL_RANK].draw = 0;
             m_cells[row + 1][PLAYER_COL_RANK].measure = 0;
             return;
         }
         UTF16 *text = m_rankBuffers[row];
-        if (value == 0) {
+        if (rank == 0) {
             Utf8ToUnicode("-", text, 0x10);
         } else {
-            if (value < 0) {
+            if (rank < 0) {
                 UTF16 sign = g_minusSign;
-                value = -value;
+                rank = -rank;
                 *text++ = sign;
             }
-            LobbyValueDigits(text, value);
+            LobbyValueDigits(text, rank);
         }
         m_cells[row + 1][PLAYER_COL_RANK].draw = (PTableCellCb)DrawFeCellFitB;
         m_cells[row + 1][PLAYER_COL_RANK].measure = (PTableCellCb)FeGetCellTextSize;
         if (row == m_cursor.pos && m_state == STATE_PLAYERS) {
-            if (flagB)
+            if (redTeam)
                 m_rankTexts[row].colour = g_redTeamRowColours[1];
             else
                 m_rankTexts[row].colour = g_feFade.m_selected;
-        } else if (flagA) {
-            if (flagB)
+        } else if (notReady) {
+            if (redTeam)
                 m_rankTexts[row].colour = g_redTeamRowColours[2];
             else
                 m_rankTexts[row].colour = g_feFade.m_highlight;
         } else {
-            if (flagB)
+            if (redTeam)
                 m_rankTexts[row].colour = g_redTeamRowColours[0];
             else
                 m_rankTexts[row].colour = g_feFade.colour;
@@ -1863,8 +1867,8 @@ void CB3OnlineLobbyPage::SetPlayerTalking(int row)
 }
 
 // FUNCTION: 0x000a2a20 ?SetPlayerCar@CB3OnlineLobbyPage@@
-// Shows the picture of car `id` in the colour `param` in the visible row `row` (0: "?", no car chosen yet; -1: nothing).
-inline void CB3OnlineLobbyPage::SetPlayerCar(int row, CgsID id, int param)
+// Shows the picture of car `id` in colour number `colour` in the visible row `row` (0: "?", no car chosen yet; -1: nothing).
+inline void CB3OnlineLobbyPage::SetPlayerCar(int row, CgsID id, int colour)
 {
     if (row >= m_top) {
         if (row >= m_top && (row -= m_top) < ONLINE_VISIBLE_ROWS) {
@@ -1885,7 +1889,7 @@ inline void CB3OnlineLobbyPage::SetPlayerCar(int row, CgsID id, int param)
             r->m_cells[1][PLAYER_COL_CAR].record = &m_carIcons[row];
             r->m_cells[1][PLAYER_COL_CAR].draw = (PTableCellCb)DrawFeIconBox;
             r->m_cells[1][PLAYER_COL_CAR].measure = (PTableCellCb)SizeFeIconBox;
-            m_carIcons[row].colour = param;
+            m_carIcons[row].colour = colour;
         }
     }
 }
@@ -1934,7 +1938,7 @@ inline void CB3OnlineLobbyPage::SetPlayerLatency(int row, int level)
 }
 #pragma inline_depth()
 
-// SetPlayerHeadsetStatus(row, 0) as ClearRow inlines it (SetPlayerHeadsetStatus itself is a call everywhere else).
+// SetPlayerHeadsetStatus(row, 0), no voice icon, as ClearRow inlines it (SetPlayerHeadsetStatus itself is a call everywhere else).
 static __forceinline void OnlineClearStyle(CB3OnlineLobbyPage *s, int row)
 {
     if (row >= s->m_top && (row -= s->m_top) < ONLINE_VISIBLE_ROWS) {
@@ -1976,26 +1980,26 @@ void CB3OnlineLobbyPage::ClearRow(int row)
 #pragma inline_depth()
 
 // FUNCTION: 0x000a2dc0 ?OnKeyboardDone@CB3OnlineLobbyPage@@
-// The text entry was confirmed. State 2: the typed line goes out as a lobby chat message (an empty
-// line just closes the pop-up). State 5: the line is sent as a buddy message to the name at +0x50
-// (state 6) and the result prompt is shown; an empty line returns to the rows.
+// The text entry was confirmed. STATE_CHAT: the typed line goes out as a lobby chat message (an empty
+// line just closes the keyboard). STATE_TYPING_MAIL: the line is sent as a buddy message to m_playerName and "sending" or the
+// error is shown (STATE_MAIL_SENT; SentMailCallback shows the result); an empty line returns to the rows.
 void CB3OnlineLobbyPage::OnKeyboardDone()
 {
     char chat[0x80];
     char text[200];
     if (m_state == STATE_CHAT) {
-        const UTF16 *name = g_widgetMgr.m_onScreenKeyboard.m_text;
-        if (WStrLen(name) > 0) {
-            UnicodeToUtf8(name, chat, 0x80);
+        const UTF16 *typed = g_widgetMgr.m_onScreenKeyboard.m_text;
+        if (WStrLen(typed) > 0) {
+            UnicodeToUtf8(typed, chat, 0x80);
             g_netSession.m_lobby.SendChat(chat);
         } else {
             ClosePopup();
         }
     } else if (m_state == STATE_TYPING_MAIL) {
         g_widgetMgr.m_onScreenKeyboard.Show(false, 1);
-        const UTF16 *name = g_widgetMgr.m_onScreenKeyboard.m_text;
-        if (WStrLen(name) > 0) {
-            UnicodeToUtf8(name, text, 200);
+        const UTF16 *typed = g_widgetMgr.m_onScreenKeyboard.m_text;
+        if (WStrLen(typed) > 0) {
+            UnicodeToUtf8(typed, text, 200);
             m_state = STATE_MAIL_SENT;
             g_buddyClient.m_sendDone = SentMailCallback;
             g_buddyClient.m_sendUser = this;
@@ -2051,10 +2055,10 @@ void CB3OnlineLobbyPage::OpenChatKeyboard()
 }
 
 // FUNCTION: 0x000a30d0 ?UpdateHints@CB3OnlineLobbyPage@@
-// Chooses the button hints (a 64-bit button mask and a caption kind) for the lobby's state and shows them on the hint
-// widget at g_widgetMgr+0xD80 (rebuilt only when they changed). When the game can start, the owner reads "PRESS START BUTTON
-// TO START GAME" and, a moment after the screen has opened (krHintDelay), the Start entry works; otherwise the caption
-// tells the owner what is missing. The others get no caption.
+// Chooses the button hints (HINT_ flags and the arrows of the direction pad, PADARROW_) for the lobby's state and shows them
+// (rebuilt only when they changed). When the game can start, the owner reads "PRESS START BUTTON TO START GAME" and, a moment
+// after the screen has opened (krHintDelay), the Start entry works; otherwise the caption tells the owner what is missing.
+// The others get no caption.
 void CB3OnlineLobbyPage::UpdateHints()
 {
     SLobbyGameInfo info;
@@ -2065,13 +2069,13 @@ void CB3OnlineLobbyPage::UpdateHints()
     if (m_state == STATE_LAUNCHING)
         return;
     unsigned __int64 mask;
-    int kind;
+    int arrows;
     if (m_state == STATE_CHAT) {
         mask = HINT_CLOSE | HINT_CHANGE | HINT_SELECT;
-        kind = PADARROW_ALL;
+        arrows = PADARROW_ALL;
     } else {
         mask = HINT_CHANGE;
-        kind = PADARROW_UP_DOWN;
+        arrows = PADARROW_UP_DOWN;
         if ((m_state == STATE_MENU && !m_items[m_menuPos.pos].disabled) || m_state != STATE_MENU)
             mask = HINT_CHANGE | HINT_SELECT;
         if (m_state == STATE_PLAYERS) {
@@ -2126,7 +2130,7 @@ void CB3OnlineLobbyPage::UpdateHints()
     {
         CB3PromptsComponent *hint = &g_widgetMgr.m_prompts;
         if (hint->m_active) {
-            if (hint->m_prompts == mask && hint->m_flagBoxFlags == kind)
+            if (hint->m_prompts == mask && hint->m_flagBoxFlags == arrows)
                 return;
         } else {
             hint->Prepare(0, PADARROW_UP_DOWN);
@@ -2138,7 +2142,7 @@ void CB3OnlineLobbyPage::UpdateHints()
             w->Release();
         }
     show:
-        hint->Prepare(mask, kind);
+        hint->Prepare(mask, arrows);
     }
 }
 
@@ -2159,11 +2163,11 @@ struct SLobbyEntry
 {
     char  m_name[0x20];                 // +0x00
     CgsID m_id;                         // +0x20 the vehicle
-    int   m_colour;                         // +0x28
+    int   m_colour;                     // +0x28 of the car
     char  m_pad2C[4];
-    unsigned char m_style;              // +0x30
-    bool  m_valid;                      // +0x31
-    bool  m_redTeam;                       // +0x32
+    unsigned char m_style;              // +0x30 the voice state, VOICESTATE_
+    bool  m_valid;                      // +0x31 PARAM_IN_LOBBY: the player is on the lobby screen
+    bool  m_redTeam;                    // +0x32
 };
 
 // The first empty player slot of the session, -1 if none.
@@ -2212,8 +2216,8 @@ static __forceinline BuddyRosterT *OnlineFindBuddy(CBuddyClient *client, const c
 // FUNCTION: 0x000a3460 ?RebuildList@CB3OnlineLobbyPage@@
 // Rebuilds every visible row of the lobby list from the session's players: name, rank, car, voice icon and the icon of a
 // friend request, then fixes the selection window and the scroll bar. On the way it finds out whether the race can start
-// (m_allCarsAllowed). An empty slot is this console's own player. `flagA` = the player has no car that the game allows;
-// `asked` = we have asked the player to be a friend.
+// (m_allCarsAllowed). An empty slot is this console's own player. `notReady` = the player is on another screen, or has no car
+// that the game allows; `asked` = we have asked the player to be a friend.
 void CB3OnlineLobbyPage::RebuildList()
 {
     SLobbyGameInfo info;
@@ -2231,7 +2235,7 @@ void CB3OnlineLobbyPage::RebuildList()
     int i = 0;
     if (g_netSession.m_numPlayers > 0) do {
         CNetPlayer *player = g_netSession.m_players[i];
-        bool flagA = false;
+        bool notReady = false;
         SLobbyEntry *e;
         int rank;
         if (player != 0) {
@@ -2240,34 +2244,34 @@ void CB3OnlineLobbyPage::RebuildList()
                 rank = 0;
         } else {
             e = (SLobbyEntry *)&g_localPlayerKey;
-            rank = LobbyApiGetInfo(g_netSession.m_lobby.m_lobby, 0x73656C66)->m_rank;
+            rank = LobbyApiGetInfo(g_netSession.m_lobby.m_lobby, 'self')->m_rank;
             m_ownRow = i;
         }
         if (!e->m_valid || !CheckCarClassLimit(e->m_id, e->m_redTeam)) {
             m_allCarsAllowed = false;
-            flagA = true;
+            notReady = true;
         }
         if (_stricmp(e->m_name, m_playerName) == 0)
             foundSelf = true;
-        int iconParam;      // the colour of the car's picture
+        int iconColour;     // of the car's picture
         if (info.m_mode == CB3OnlineGameOptionsPage::MODE_ROAD_RAGE) {      // the team's colour
             if (e->m_redTeam) {
                 m_redTeamHasPlayer = true;
-                iconParam = 6;
+                iconColour = 6;
             } else {
                 m_blueTeamHasPlayer = true;
-                iconParam = 7;
+                iconColour = 7;
             }
-            SetPlayerName(m_numRows, e->m_name, flagA, e->m_redTeam);
-            SetRowRank(m_numRows, rank, flagA, e->m_redTeam);
+            SetPlayerName(m_numRows, e->m_name, notReady, e->m_redTeam);
+            SetRowRank(m_numRows, rank, notReady, e->m_redTeam);
         } else {
-            LobbySetRowLabelOff(this, m_numRows, e->m_name, flagA);
-            SetRowRank(m_numRows, rank, flagA, false);
-            iconParam = e->m_colour;
+            LobbySetRowLabelOff(this, m_numRows, e->m_name, notReady);
+            SetRowRank(m_numRows, rank, notReady, false);
+            iconColour = e->m_colour;
             m_blueTeamHasPlayer = true;
             m_redTeamHasPlayer = true;
         }
-        SetPlayerCar(m_numRows, e->m_id, iconParam);
+        SetPlayerCar(m_numRows, e->m_id, iconColour);
         OnlineNoBars(this, m_numRows);
         SetPlayerHeadsetStatus(m_numRows, e->m_style);
         if (g_buddyClient.m_connected) {
@@ -2409,7 +2413,7 @@ void OnlineLoadGameInfo()
 }
 
 // FUNCTION: 0x000a3b30 ?GetCarClass@CB3OnlineLobbyPage@@
-// The class of a vehicle id is the first four characters of its name (see GetVehicleClass,
+// The class of a vehicle id (VCLASS_) by the first four characters of its name (see GetVehicleClass,
 // 0x157300); an id of another class gives its own low word.
 int CB3OnlineLobbyPage::GetCarClass(CgsID id)
 {

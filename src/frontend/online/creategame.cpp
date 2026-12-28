@@ -92,6 +92,7 @@ bool CB3OnlineGameCreateOptionsPage::Activate()
     g_feFade.m_startFlag = false;
     g_feFade.m_timer = 0.0f;
     g_feFade.m_phase = CFeFade::PHASE_FADE_IN;
+    // Room for the texts. The password's is taken twice, in the original too; the first one stays unused.
     {
         unsigned short *text = g_feFade.m_strings.m_next;
         g_feFade.m_strings.m_next += 0x20;
@@ -212,7 +213,7 @@ static __forceinline void ClearLowByteThenOr(int *dst, int bits)
 // The down arm must not have a local for m_row as the up arm has.
 void CB3OnlineGameCreateOptionsPage::UpdateMenu()
 {
-    CB3OnScreenKeyboardComponent &w = g_widgetMgr.m_onScreenKeyboard;
+    CB3OnScreenKeyboardComponent &keyboard = g_widgetMgr.m_onScreenKeyboard;
     if (g_game.input.MenuAccept(0)) {
         m_game.m_name = m_nameUtf8;
         m_game.m_password = m_passwordUtf8;
@@ -247,9 +248,9 @@ void CB3OnlineGameCreateOptionsPage::UpdateMenu()
         return;
     }
     if (g_game.input.MenuUp(0)) {
-        unsigned short page = m_row;
-        if (page != 0) {
-            m_row = page - 1;
+        unsigned short row = m_row;
+        if (row != 0) {
+            m_row = row - 1;
             return;
         }
     }
@@ -263,17 +264,17 @@ void CB3OnlineGameCreateOptionsPage::UpdateMenu()
         switch (m_row) {
         case ROW_NAME:
             m_state = STATE_NAME_KEYBOARD;
-            w.Show(true, 0);
-            w.SetAllowableCharacters(TEXT_LETTERS_GAME_NAME);
-            w.m_maxLength = 0x20;
-            w.SetTextUtf8(m_nameUtf8, true);
+            keyboard.Show(true, 0);
+            keyboard.SetAllowableCharacters(TEXT_LETTERS_GAME_NAME);
+            keyboard.m_maxLength = 0x20;
+            keyboard.SetTextUtf8(m_nameUtf8, true);
             break;
         case ROW_PASSWORD:
             m_state = STATE_PASSWORD_KEYBOARD;
-            w.Show(true, 0);
-            w.SetAllowableCharacters(TEXT_LETTERS_PASSWORD);
-            w.m_maxLength = 0x11;
-            w.SetTextUtf8(m_passwordUtf8, false);
+            keyboard.Show(true, 0);
+            keyboard.SetAllowableCharacters(TEXT_LETTERS_PASSWORD);
+            keyboard.m_maxLength = 0x11;
+            keyboard.SetTextUtf8(m_passwordUtf8, false);
             break;
         default:
             UpdateScroll();
@@ -288,62 +289,62 @@ void CB3OnlineGameCreateOptionsPage::UpdateMenu()
 void CB3OnlineGameCreateOptionsPage::UpdateKeyboard()
 {
     CONV_STACK_THIS();
-    CB3OnScreenKeyboardComponent &w = g_widgetMgr.m_onScreenKeyboard;
+    CB3OnScreenKeyboardComponent &keyboard = g_widgetMgr.m_onScreenKeyboard;
     CPad *pads[kNumPads];
     g_game.input.GetPads(pads, 0);
     for (char i = 0; i < kNumPads; i++) {
-        CPad *p = pads[i];
-        if (p && p->menu.rep[kMenuBack].pressed) {
-            w.Show(false, 0);
+        CPad *pad = pads[i];
+        if (pad && pad->menu.rep[kMenuBack].pressed) {
+            keyboard.Show(false, 0);
             m_state = STATE_MENU;
             return;
         }
     }
     if (g_game.input.MenuLeft(0)) {
-        w.SelectNextLeft();
+        keyboard.SelectNextLeft();
         g_sfx.Play(g_sfx.m_frontEndBank, SOUND_KBMOVE, 0.3f, 1.0f, false, 0.0f);
     } else if (g_game.input.MenuRight(0)) {
-        w.SelectNextRight();
+        keyboard.SelectNextRight();
         g_sfx.Play(g_sfx.m_frontEndBank, SOUND_KBMOVE, 0.3f, 1.0f, false, 0.0f);
     } else if (g_game.input.MenuUp(0)) {
-        w.SelectNextUp();
+        keyboard.SelectNextUp();
         g_sfx.PlayKbMove();
     } else if (g_game.input.MenuDown(0)) {
-        w.SelectNextDown();
+        keyboard.SelectNextDown();
         g_sfx.PlayKbMove();
     } else if (g_game.input.MenuPressedLeftTrigger(0)) {
-        w.SelectShift();
+        keyboard.SelectShift();
         g_sfx.PlayKbSelect();
     } else if (g_game.input.MenuPressedRightTrigger(0)) {
-        w.SelectCapsLock();
+        keyboard.SelectCapsLock();
         g_sfx.PlayKbSelect();
     } else {
         g_game.input.GetPads(pads, 0);
         for (char i = 0; i < kNumPads; i++) {
-            CPad *p = pads[i];
+            CPad *pad = pads[i];
             bool pressed = false;
-            if (p)
-                pressed = p->menu.rep[kMenuBlack].pressed != 0;
+            if (pad)
+                pressed = pad->menu.rep[kMenuBlack].pressed != 0;
             if (pressed) {
-                w.SelectSymbols();
+                keyboard.SelectSymbols();
                 g_sfx.PlayKbSelect();
                 return;
             }
         }
         g_game.input.GetPads(pads, 0);
         for (char i = 0; i < kNumPads; i++) {
-            CPad *p = pads[i];
+            CPad *pad = pads[i];
             bool pressed = false;
-            if (p)
-                pressed = p->menu.rep[kMenuWhite].pressed != 0;
+            if (pad)
+                pressed = pad->menu.rep[kMenuWhite].pressed != 0;
             if (pressed) {
                 g_sfx.PlayKbSelect();
-                w.SelectAccents();
+                keyboard.SelectAccents();
                 return;
             }
         }
         if (g_game.input.MenuAccept(0)) {
-            w.PressKey(w.m_page);
+            keyboard.PressKey(keyboard.m_page);
             g_sfx.PlayKbSelect();
         }
     }
@@ -399,7 +400,8 @@ void CB3OnlineGameCreateOptionsPage::UpdateScroll()
 
 // FUNCTION: 0x000989f0 ?OnKeyboardDone@CB3OnlineGameCreateOptionsPage@@QAEXXZ
 // Takes what was typed in the keyboard widget: on row 0 the name (copied as UTF-16 and UTF-8; an empty one is ignored), on row 1
-// the password (empty = none, else 4..17 characters or a message says so). Then refreshes the row.
+// the password (empty = none; one of less than 4 or more than 17 characters brings a message, which says 4 to 16). Then
+// refreshes the row.
 // Each path must have its own `m_state = 0`.
 void CB3OnlineGameCreateOptionsPage::OnKeyboardDone()
 {
@@ -438,6 +440,7 @@ void CB3OnlineGameCreateOptionsPage::OnKeyboardDone()
 }
 
 // FUNCTION: 0x00098b70 ?ClearResult@CB3OnlineGameCreateOptionsPage@@
+// Closes the keyboard and goes back to the menu; what was typed is lost.
 void CB3OnlineGameCreateOptionsPage::ClearResult()
 {
     m_state = STATE_MENU;
@@ -445,6 +448,7 @@ void CB3OnlineGameCreateOptionsPage::ClearResult()
 }
 
 // FUNCTION: 0x00098b90 ?PollConfirm@CB3OnlineGameCreateOptionsPage@@
+// The message about the password's length: OK goes back to the menu.
 void CB3OnlineGameCreateOptionsPage::PollConfirm()
 {
     if (g_widgetMgr.m_messageBox.Poll(0, true) == ANSWER_OK) {
@@ -467,8 +471,8 @@ void CB3OnlineGameCreateOptionsPage::RefreshHelpText()
 }
 
 // FUNCTION: 0x00098d20 ?BuildHelpText@CB3OnlineGameCreateOptionsPage@@
-// Joins texts that depend on the number of players (up to 6, exactly 2), with ", " between them, into the help text
-// buffer; probably the game modes that number allows.
+// Writes the game modes that the number of players allows into the help text, with ", " between them: the races for up to 6,
+// the crash events for 2 as well, a party crash always.
 __declspec(noinline) void CB3OnlineGameCreateOptionsPage::BuildHelpText()
 {
     *m_helpText = 0;

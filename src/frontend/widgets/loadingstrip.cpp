@@ -1,5 +1,6 @@
 // The strip at the bottom of the loading screen (g_widgetMgr+0xF08): "LOADING" (text 0xC1) in the middle and a small
-// picture at each side. The two pictures step towards the middle, become one large picture there, and begin again.
+// picture of a car (texture LOADCAR2) at each side. The two pictures step towards the middle, become one large picture there
+// (LOADCAR1), and begin again.
 // All code reads this file's copy of the 320 from layout.h (0x00396EB0), under this name:
 #define krMenuCentreX g_k396EB0
 extern const float g_k396EB0;
@@ -52,10 +53,10 @@ const float krTextSize      = 22.0f;
 extern const CVec2 kHalfPivot(0.5f, 0.5f);                              // 0x004075D0
 const float krInvBlinkWindow = 1.0f / krShowTime;                       // 0x00570B44 2.5
 const float krBarPosY = krLayoutBottomEdge - 20.0f;                     // 0x00570B18 438
-const float krPictureBaseX = krPictureHeight;                           // 0x00570AE8 90
-const float krTextColumnX = krPictureWidth + krIconHeight;              // 0x00570B10 220
-const float krIconMiddleAxisX = (krTextColumnX - krPictureBaseX) * 0.5f; // 0x00570B1C 65
-const float krPictureY = krBarPosY - krPanelHeight * 0.5f;              // 0x00570B3C 413
+const float krPictureBaseX = krPictureHeight;                           // 0x00570AE8 90: the left picture's first place
+const float krTextColumnX = krPictureWidth + krIconHeight;              // 0x00570B10 220: its last one before the middle
+const float krIconMiddleAxisX = (krTextColumnX - krPictureBaseX) * 0.5f; // 0x00570B1C 65: from one place to the next
+const float krPictureY = krBarPosY - krPanelHeight * 0.5f;              // 0x00570B3C 413: the middle of text and pictures
 
 // (0x570B20 is this file's krMenuTotalWidth, 640.)
 

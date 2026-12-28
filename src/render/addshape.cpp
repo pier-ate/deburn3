@@ -15,9 +15,9 @@ static __forceinline void SetV3(RwV3d &d, float x, float y, float z)
 
 // FUNCTION: 0x0003c0d0 ?AddParticle@CShapeParticlePool@@
 // Spawns one particle in the pool's ring buffer. `height` is the spawn height above the ground; if
-// the particle will hit the ground in time, the y position and velocity just after its first
-// bounce (restitution 0.6) are precomputed.
-void CShapeParticlePool::AddParticle(const CVec4 &colour, float size, float time, float height,
+// the particle will hit the ground in time, the path after its first bounce (restitution 0.6) is worked out now: landY and
+// landVelY are the height and the vertical speed that this path would have had at the start.
+void CShapeParticlePool::AddParticle(const CVec4 &colour, float turnsPerSecond, float time, float height,
                                      const RwV3d &vel, const RwV3d &spin, const RwV3d &pos)
 {
     CShapeParticle *p = &particles[next];
@@ -46,7 +46,7 @@ void CShapeParticlePool::AddParticle(const CVec4 &colour, float size, float time
     sp->x = spin.x;
     sp->y = spin.y;
     sp->z = spin.z;
-    p->size = size;
+    p->size = turnsPerSecond;
     p->startTime = time;
     p->endTime = time + 4.0f;
     CVec4 c = colour * kParticleColourScale;

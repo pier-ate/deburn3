@@ -1,5 +1,5 @@
-// The styles of the light trails. In the game this is one file with the functions 0x35230-0x36080, which stand in
-// streaks.cpp; its header constants have their start-up functions here (0x261100 on).
+// The settings of the types of flying sparks (CTrailDef, render/trails.h). In the game this is one file with the functions
+// 0x35230-0x36080, which stand in streaks.cpp; its header constants have their start-up functions here (0x261100 on).
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -30,7 +30,7 @@ extern const float kTrailValues[5] = { 0.53125f, 16777215.0f, 0.9f, 0.87f, 1.25f
 const float krTrailRangeA =StartValue(511.984375f);        // 0x004D9428 512 less a 64th; nothing reads it (our name, like the next one's)
 const float krTrailRangeB = StartValue(511.984375f);        // 0x00549248
 
-// The styles of the light trails. The product with krUnitScale must stay: the game too fills the table in a start-up function
+// The six types of flying sparks. The product with krUnitScale must stay: the game too fills the table in a start-up function
 // (0x261360).
 CTrailDef g_trailDefs[6] = {                                // 0x00418EA0
 #include "traildefs.inc"

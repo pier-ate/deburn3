@@ -45,8 +45,8 @@ public:
 
     void Update();                       // 0xB0A30: dispatches on m_phase
     void Release();                       // 0x20CD0 (the shared empty function)
-    // 0xB2350 (this EAX, `second` on the stack, ret 4): shows the failure prompt.
-    void ShowResultPrompt(int second);
+    // 0xB2350 (this EAX, `noEntries` on the stack, ret 4): shows the failure prompt, for a failed request or an empty list.
+    void ShowResultPrompt(int noEntries);
     // Phase handlers of Update (m_phase 0..5).
     void UpdateMenu();                  // 0xB1080 (this EDI)
     void RequestOwnRank();                  // 0xB0D20 (this EAX)

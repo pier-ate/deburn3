@@ -7,21 +7,20 @@
 #include "cg1/peerjoin.h"
 #include "net/netsession_min.h"
 #include "core/conv.h"
-void __stdcall ClearPendingVoiceMessages(CNetworkHeadset *join);
+void __stdcall ClearPendingVoiceMessages(CNetworkHeadset *headset);
 
 // FUNCTION: 0x001bea60
 // A talk control message (type 3) has come.
 // ONLY-MATCHING: status, stamp (as an int) and value must be read volatile, in this order, before the flag is stored.
-void __cdecl HeadsetControlMessageArrivedCallback(SHeadsetControlMessage *packet, int unused, CNetworkHeadset *join)
+void __cdecl HeadsetControlMessageArrivedCallback(SHeadsetControlMessage *packet, int unused, CNetworkHeadset *headset)
 {
-    if (!(packet->m_flags & 1))
+    if (!(packet->m_flags & NETMSG_PENDING))
         return;
-    // matching: the three fields are loaded before the flag byte is stored; plain reads move past the store
     int status = *(MATCH_VOLATILE int *)&packet->m_status;
     int stamp = *(MATCH_VOLATILE unsigned short *)&packet->m_stamp;
     unsigned short value = *(MATCH_VOLATILE unsigned short *)&packet->m_statusValue;
-    packet->m_flags &= ~1;
-    join->ReceiveStatusMessage(packet->m_from, value, stamp, status);
+    packet->m_flags &= ~NETMSG_PENDING;
+    headset->ReceiveStatusMessage(packet->m_from, value, stamp, status);
 }
 
 // FUNCTION: 0x001bea90
@@ -46,7 +45,7 @@ void CNetworkHeadset::ReceiveStatusMessageIdle(int status, int from, unsigned sh
 // accepted we talk.
 void CNetworkHeadset::ReceiveStatusMessageRequestingTalk(int status, int from, unsigned short value)
 {
-    int ackIdx;
+    int acceptedIdx;
     switch (status) {
     case HEADSETSTATUS_REQUEST_TALK :
         SetStatusToSend(HEADSETSTATUS_REFUSE_TALK, from);
@@ -74,10 +73,10 @@ void CNetworkHeadset::ReceiveStatusMessageRequestingTalk(int status, int from, u
             while (playerIdx < m_session->m_numPlayers) {
                 player = m_session->m_players[playerIdx];
                 if (player) {
-                    for (ackIdx = 0; ackIdx < HEADSET_MAX_PLAYERS; ackIdx++)
-                        if (m_acceptedIds[ackIdx] == player->id)
+                    for (acceptedIdx = 0; acceptedIdx < HEADSET_MAX_PLAYERS; acceptedIdx++)
+                        if (m_acceptedIds[acceptedIdx] == player->id)
                             break;
-                    if (ackIdx == HEADSET_MAX_PLAYERS)
+                    if (acceptedIdx == HEADSET_MAX_PLAYERS)
                         return;
                 }
                 playerIdx++;
@@ -200,21 +199,21 @@ void CNetworkHeadset::ChangeControlStateToOtherPlayerTalking(int playerId, unsig
 }
 
 // FUNCTION: 0x001bedf0
-// Queues a status for player `eventArg` (-1: probably for all). If the queue has leading empty slots it is first shifted
-// down so the oldest entry is at the front.
-void CNetworkHeadset::SetStatusToSend(int eventType, int eventArg)
+// Queues a status for a player (-1: probably for all). If the queue has leading empty slots it is first shifted
+// down so the oldest entry is at the front. When all five places are taken the status is lost.
+void CNetworkHeadset::SetStatusToSend(int status, int playerId)
 {
-    bool foundEvent = false;
+    bool foundStatus = false;
     int firstUsed;
     for (firstUsed = 0; firstUsed < HEADSET_MAX_STATUSES; firstUsed++) {
-        if (foundEvent)
+        if (foundStatus)
             break;
         if (m_statusesToSend[firstUsed] != 0)
-            foundEvent = true;
+            foundStatus = true;
     }
-    if (!foundEvent) {
-        m_statusesToSend[0] = eventType;
-        m_statusPlayerIds[0] = eventArg;
+    if (!foundStatus) {
+        m_statusesToSend[0] = status;
+        m_statusPlayerIds[0] = playerId;
         return;
     }
     firstUsed--;
@@ -226,8 +225,8 @@ void CNetworkHeadset::SetStatusToSend(int eventType, int eventArg)
             if (m_statusesToSend[i] != 0)
                 count = i + 1;
         }
-        m_statusesToSend[count] = eventType;
-        m_statusPlayerIds[count] = eventArg;
+        m_statusesToSend[count] = status;
+        m_statusPlayerIds[count] = playerId;
         for (int i = count + 1; i < HEADSET_MAX_STATUSES; i++) {
             m_statusesToSend[i] = 0;
             m_statusPlayerIds[i] = -1;
@@ -235,8 +234,8 @@ void CNetworkHeadset::SetStatusToSend(int eventType, int eventArg)
     } else {
         for (int i = 0; i < HEADSET_MAX_STATUSES; i++) {
             if (m_statusesToSend[i] == 0) {
-                m_statusesToSend[i] = eventType;
-                m_statusPlayerIds[i] = eventArg;
+                m_statusesToSend[i] = status;
+                m_statusPlayerIds[i] = playerId;
                 return;
             }
         }

@@ -29,7 +29,6 @@ void CGtCamera::Update(float dt)
 }
 
 // FUNCTION: 0x001c8770
-// CQuatPos::FromMatrix now calls GetQuatOf(q, m): the game sets the matrix (EAX) up before the quat pointer (ECX) (match_m35).
 // Prepares every behaviour (stopping at the first failure); on success resets the placement to the
 // identity.
 bool CGtCamera::Prepare()

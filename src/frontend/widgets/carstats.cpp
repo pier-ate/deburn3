@@ -1,6 +1,6 @@
 // The 3D view of a car on SELECT CAR, YOUR GARAGE and the unlock screens. Two show cars take turns: one is seen while the
-// next one loads, and a picture of noise ("Camchange") covers the change. The car turns on the spot; for an unlocked car
-// the camera first makes four short shots with a flash between them.
+// next one loads, and a picture of noise ("Camchange") covers the change. The camera circles the car; on the
+// unlock screens it first makes four short shots with a flash between them.
 // All code reads this file's copy of 180/pi (0x00395D78): its name for the other files.
 #define krRadToDeg g_k395D78
 extern const float g_k395D78;
@@ -181,8 +181,8 @@ static __forceinline void SetFadeImage(CFeSprite *spr, CTexture *texture, float 
 
 // FUNCTION: 0x000bfcb0
 // Opens the view with no car in it. `flash` chooses the camera of the unlock screens (four shots, a white flash) instead
-// of the turning car with the covering picture; `aside` moves the car to one side of the picture. +0xB4 is the clock, +0xB8
-// a random number generator's usual start value.
+// of the turning car with the covering picture; `aside` moves the car to one side of the picture. m_random gets a random
+// number generator's usual start value; no reader of it is known.
 bool CB3CarViewComponent::Prepare(bool flash, char aside)
 {
     m_time = 0.0f;
@@ -260,21 +260,21 @@ bool CB3CarViewComponent::Prepare(bool flash, char aside)
 }
 
 // FUNCTION: 0x000c0020
-// Asks for car `id` in colour `c`; UpdateLoadState loads and shows it.
-void CB3CarViewComponent::SetSelection(CgsID id, int c)
+// Asks for car `id` in `colour`; UpdateLoadState loads and shows it.
+void CB3CarViewComponent::SetSelection(CgsID id, int colour)
 {
     m_vehicle = id;
-    m_colour = c;
+    m_colour = colour;
     m_shotTime = 0.0f;
     m_shot = SHOT_WAIT;
 }
 
 // FUNCTION: 0x000c0060
-// Gives the shown car colour `v`.
-void CB3CarViewComponent::SetCarColour(int v)
+// Gives the shown car another colour.
+void CB3CarViewComponent::SetCarColour(int colour)
 {
     if (m_slotB > -1)
-        g_feShowCars[m_slotB].colour = v;
+        g_feShowCars[m_slotB].colour = colour;
 }
 
 // CValueRegistry::RegisterFloat (0x1AEE20), inline.
@@ -300,7 +300,7 @@ static __forceinline void RegisterPhysFloat(CValueRegistry *r, const char *name,
 }
 
 // FUNCTION: 0x000c0080
-// Fetches the weight and the top speed of show car `slot` from the car's tuning file, for the bars under the car.
+// Fetches the weight and the top speed in boost of show car `slot` from the car's tuning file, for the bars under the car.
 void __stdcall RegisterVehicleValues(CB3CarViewComponent *MATCH_VOLATILE widget, int slot)   // ONLY-MATCHING: volatile
 {
     char name[16];
@@ -460,7 +460,7 @@ void CB3CarViewComponent::UpdateLoadState()
 #include "core/vec4init.h"
 
 // FUNCTION: 0x000c07e0
-// The turning car: moves the camera around it at 20 degrees per second, aimed at the car, and updates the view.
+// Moves the camera around the car at 20 degrees per second, aimed at the car, so that the car seems to turn.
 // `dt` holds a float.
 void CB3CarViewComponent::UpdateTurntable(int dt)
 {

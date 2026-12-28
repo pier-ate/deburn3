@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1100 1342" width="1100" height="1342" font-family="Segoe UI, Helvetica, Arial, sans-serif"><rect width="1100" height="1342" rx="12" fill="#0f141b"/><text x="33" y="52" font-size="26" fill="#ffffff" font-weight="700" text-anchor="start">Source quality</text>
 <text x="1067" y="52" font-size="13" fill="#9aa3b2" font-weight="400" text-anchor="end">Updated 2026-12-29</text>
-<text x="33" y="78" font-size="13" fill="#9aa3b2" font-weight="400" text-anchor="start">1,280 source files and headers. In 920 of them (72%) none of 7 text checks finds a line to improve.</text>
+<text x="33" y="78" font-size="13" fill="#9aa3b2" font-weight="400" text-anchor="start">1,280 source files and headers. In 922 of them (72%) none of 7 text checks finds a line to improve.</text>
 <rect x="33" y="100" width="250" height="104" rx="8" fill="#1a212b" stroke="#2c3542"/>
 <text x="47.0" y="125" font-size="13" fill="#c5ccd8" font-weight="400" text-anchor="start">File name</text>
 <text x="47.0" y="158" font-size="26" fill="#ffffff" font-weight="700" text-anchor="start">100%</text>
@@ -26,19 +26,19 @@
 <rect x="33" y="216" width="250" height="104" rx="8" fill="#1a212b" stroke="#2c3542"/>
 <text x="47.0" y="241" font-size="13" fill="#c5ccd8" font-weight="400" text-anchor="start">Bare numbers</text>
 <text x="47.0" y="274" font-size="26" fill="#ffffff" font-weight="700" text-anchor="start">89%</text>
-<text x="268.5" y="274" font-size="12" fill="#9aa3b2" font-weight="400" text-anchor="end">146 files to do</text>
+<text x="268.5" y="274" font-size="12" fill="#9aa3b2" font-weight="400" text-anchor="end">145 files to do</text>
 <text x="47.0" y="294" font-size="11" fill="#7f8999" font-weight="400" text-anchor="start">a case, a state or a text given as a</text>
 <text x="47.0" y="308" font-size="11" fill="#7f8999" font-weight="400" text-anchor="start">number</text>
 <rect x="294" y="216" width="250" height="104" rx="8" fill="#1a212b" stroke="#2c3542"/>
 <text x="308.5" y="241" font-size="13" fill="#c5ccd8" font-weight="400" text-anchor="start">Short names</text>
-<text x="308.5" y="274" font-size="26" fill="#ffffff" font-weight="700" text-anchor="start">94%</text>
-<text x="530.0" y="274" font-size="12" fill="#9aa3b2" font-weight="400" text-anchor="end">72 files to do</text>
+<text x="308.5" y="274" font-size="26" fill="#ffffff" font-weight="700" text-anchor="start">95%</text>
+<text x="530.0" y="274" font-size="12" fill="#9aa3b2" font-weight="400" text-anchor="end">70 files to do</text>
 <text x="308.5" y="294" font-size="11" fill="#7f8999" font-weight="400" text-anchor="start">functions with 5 or more names like a,</text>
 <text x="308.5" y="308" font-size="11" fill="#7f8999" font-weight="400" text-anchor="start">b or f1</text>
 <rect x="556" y="216" width="250" height="104" rx="8" fill="#1a212b" stroke="#2c3542"/>
 <text x="570.0" y="241" font-size="13" fill="#c5ccd8" font-weight="400" text-anchor="start">Work notes</text>
 <text x="570.0" y="274" font-size="26" fill="#ffffff" font-weight="700" text-anchor="start">100%</text>
-<text x="791.5" y="274" font-size="12" fill="#9aa3b2" font-weight="400" text-anchor="end">0 files to do</text>
+<text x="791.5" y="274" font-size="12" fill="#9aa3b2" font-weight="400" text-anchor="end">2 files to do</text>
 <text x="570.0" y="294" font-size="11" fill="#7f8999" font-weight="400" text-anchor="start">the matching diary in a comment</text>
 <rect x="33" y="338" width="12" height="12" rx="2" fill="#4f9cf0"/>
 <text x="52" y="348" font-size="13" fill="#c5ccd8" font-weight="400" text-anchor="start">nothing found</text>
@@ -551,7 +551,7 @@
 <rect x="564" y="504" width="11" height="11" rx="2" fill="#4f9cf0"><title>src/renderware/world/pipe/p2/xbox/xbvtxfmt.c: nothing found</title></rect>
 <rect x="732" y="370" width="335" height="132" rx="8" fill="#1a212b" stroke="#2c3542"/>
 <text x="745.6666666666666" y="394" font-size="14" fill="#e6e9ef" font-weight="600" text-anchor="start">Criterion engine</text>
-<text x="1053.0" y="394" font-size="12" fill="#9aa3b2" font-weight="400" text-anchor="end">91 of 114 clear</text>
+<text x="1053.0" y="394" font-size="12" fill="#9aa3b2" font-weight="400" text-anchor="end">92 of 114 clear</text>
 <rect x="746" y="406" width="11" height="11" rx="2" fill="#4f9cf0"><title>include/cg1/audioengine.h: nothing found</title></rect>
 <rect x="760" y="406" width="11" height="11" rx="2" fill="#4f9cf0"><title>include/cg1/audiostream.h: nothing found</title></rect>
 <rect x="774" y="406" width="11" height="11" rx="2" fill="#4f9cf0"><title>include/cg1/buddyclient.h: nothing found</title></rect>
@@ -590,7 +590,7 @@
 <rect x="928" y="420" width="11" height="11" rx="2" fill="#4f9cf0"><title>include/cg1/xinputpad.h: nothing found</title></rect>
 <rect x="942" y="420" width="11" height="11" rx="2" fill="#4f9cf0"><title>include/cg1/xmvmovie.h: nothing found</title></rect>
 <rect x="956" y="420" width="11" height="11" rx="2" fill="#8a93a3"><title>include/cg1/xnetlink.h: 1 members</title></rect>
-<rect x="970" y="420" width="11" height="11" rx="2" fill="#d9a13b"><title>src/cg1/audio/audioengine.cpp: 2 members, 13 bare numbers, 1 short names</title></rect>
+<rect x="970" y="420" width="11" height="11" rx="2" fill="#d9a13b"><title>src/cg1/audio/audioengine.cpp: 2 members, 13 bare numbers, 1 work notes</title></rect>
 <rect x="984" y="420" width="11" height="11" rx="2" fill="#4f9cf0"><title>src/cg1/audio/audiostream.cpp: nothing found</title></rect>
 <rect x="998" y="420" width="11" height="11" rx="2" fill="#4f9cf0"><title>src/cg1/audio/memstream.cpp: nothing found</title></rect>
 <rect x="1012" y="420" width="11" height="11" rx="2" fill="#4f9cf0"><title>src/cg1/audio/slottable.cpp: nothing found</title></rect>
@@ -646,7 +646,7 @@
 <rect x="788" y="462" width="11" height="11" rx="2" fill="#4f9cf0"><title>src/cg1/render2d/moviesprite.cpp: nothing found</title></rect>
 <rect x="802" y="462" width="11" height="11" rx="2" fill="#4f9cf0"><title>src/cg1/render2d/reset2dstate.cpp: nothing found</title></rect>
 <rect x="816" y="462" width="11" height="11" rx="2" fill="#4f9cf0"><title>src/cg1/render2d/sprites.cpp: nothing found</title></rect>
-<rect x="830" y="462" width="11" height="11" rx="2" fill="#8a93a3"><title>src/cg1/render2d/spriteview.cpp: 3 bare numbers</title></rect>
+<rect x="830" y="462" width="11" height="11" rx="2" fill="#4f9cf0"><title>src/cg1/render2d/spriteview.cpp: nothing found</title></rect>
 <rect x="844" y="462" width="11" height="11" rx="2" fill="#4f9cf0"><title>src/cg1/render2d/state2d.cpp: nothing found</title></rect>
 <rect x="858" y="462" width="11" height="11" rx="2" fill="#4f9cf0"><title>src/cg1/render2d/texelbias.cpp: nothing found</title></rect>
 <rect x="872" y="462" width="11" height="11" rx="2" fill="#4f9cf0"><title>src/cg1/render2d/uilist.cpp: nothing found</title></rect>
@@ -738,7 +738,7 @@
 <rect x="746" y="592" width="11" height="11" rx="2" fill="#8a93a3"><title>src/render/zoomblur.cpp: 3 short names</title></rect>
 <rect x="382" y="542" width="335" height="90" rx="8" fill="#1a212b" stroke="#2c3542"/>
 <text x="396.3333333333333" y="566" font-size="14" fill="#e6e9ef" font-weight="600" text-anchor="start">Audio</text>
-<text x="703.6666666666666" y="566" font-size="12" fill="#9aa3b2" font-weight="400" text-anchor="end">42 of 63 clear</text>
+<text x="703.6666666666666" y="566" font-size="12" fill="#9aa3b2" font-weight="400" text-anchor="end">43 of 63 clear</text>
 <rect x="396" y="578" width="11" height="11" rx="2" fill="#4f9cf0"><title>include/audio/ambientaudio.h: nothing found</title></rect>
 <rect x="410" y="578" width="11" height="11" rx="2" fill="#8a93a3"><title>include/audio/audiogame.h: 1 members</title></rect>
 <rect x="424" y="578" width="11" height="11" rx="2" fill="#8a93a3"><title>include/audio/dspfilter.h: 1 members</title></rect>
@@ -788,7 +788,7 @@
 <rect x="424" y="606" width="11" height="11" rx="2" fill="#4f9cf0"><title>src/audio/proximityaudio.cpp: nothing found</title></rect>
 <rect x="438" y="606" width="11" height="11" rx="2" fill="#d9a13b"><title>src/audio/sfxplayer.cpp: 2 members, 13 bare numbers</title></rect>
 <rect x="452" y="606" width="11" height="11" rx="2" fill="#4f9cf0"><title>src/audio/shuffle.cpp: nothing found</title></rect>
-<rect x="466" y="606" width="11" height="11" rx="2" fill="#8a93a3"><title>src/audio/soundcurve.cpp: 1 short names</title></rect>
+<rect x="466" y="606" width="11" height="11" rx="2" fill="#4f9cf0"><title>src/audio/soundcurve.cpp: nothing found</title></rect>
 <rect x="480" y="606" width="11" height="11" rx="2" fill="#4f9cf0"><title>src/audio/soundmgrpause.cpp: nothing found</title></rect>
 <rect x="494" y="606" width="11" height="11" rx="2" fill="#4f9cf0"><title>src/audio/soundmgrservice.cpp: nothing found</title></rect>
 <rect x="508" y="606" width="11" height="11" rx="2" fill="#4f9cf0"><title>src/audio/soundmgrshutdown.cpp: nothing found</title></rect>
@@ -1167,7 +1167,7 @@
 <rect x="928" y="870" width="11" height="11" rx="2" fill="#4f9cf0"><title>src/net/netmsggamemodestatus.cpp: nothing found</title></rect>
 <rect x="942" y="870" width="11" height="11" rx="2" fill="#4f9cf0"><title>src/net/netmsgvoicestate.cpp: nothing found</title></rect>
 <rect x="956" y="870" width="11" height="11" rx="2" fill="#d9a13b"><title>src/net/netsession.cpp: 12 members, 2 raw offsets</title></rect>
-<rect x="970" y="870" width="11" height="11" rx="2" fill="#8a93a3"><title>src/net/networkplayer.cpp: 1 members, 3 short names</title></rect>
+<rect x="970" y="870" width="11" height="11" rx="2" fill="#8a93a3"><title>src/net/networkplayer.cpp: 1 members, 3 short names, 1 work notes</title></rect>
 <rect x="984" y="870" width="11" height="11" rx="2" fill="#4f9cf0"><title>src/net/normalisefast.cpp: nothing found</title></rect>
 <rect x="998" y="870" width="11" height="11" rx="2" fill="#4f9cf0"><title>src/net/playeraddress.cpp: nothing found</title></rect>
 <rect x="1012" y="870" width="11" height="11" rx="2" fill="#4f9cf0"><title>src/net/recentplayers.cpp: nothing found</title></rect>

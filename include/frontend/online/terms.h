@@ -44,8 +44,8 @@ public:
 
     unsigned short *m_unusedText;               // +0x04 this screen's slice of the front-end text heap
     const char *m_name;                 // +0x08 persona (OnlineTermsShow)
-    const char *m_tag;                  // +0x0C
-    bool  m_flag;                       // +0x10
+    const char *m_tag;                  // +0x0C its password
+    bool  m_flag;                       // +0x10 no reader found
     char  m_state;                      // +0x11 EState
     bool  m_wantsNews;                     // +0x12
     bool  m_sharesInfo;                   // +0x13

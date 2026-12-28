@@ -1,4 +1,4 @@
-// Dotted-quad IP address helpers and 16-bit sequence arithmetic for the online session.
+// The text of an IP address ("a.b.c.d") to a number and back, for the online session.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"

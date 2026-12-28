@@ -1,4 +1,4 @@
-// The sound filter of a car's engine, one per player, and the settings that drive it (src/audio/enginedspupdate.cpp). Nothing to do
+// The two sound filters of the player's engine (one car has both), and the settings that drive it (src/audio/enginedspupdate.cpp). Nothing to do
 // with cameras.
 #ifndef CAMERA_ENGINEDSP_H
 #define CAMERA_ENGINEDSP_H
@@ -26,10 +26,10 @@ struct SDspFilterSlot
 struct CEngineDsp
 {
     void Init(void *effects);           // 0x001526A0 (this=ESI, effects=EAX): creates the two filters
-    void Update();                 // 0x00152720 (this=ESI): moves both players' filter handles to the slot car's position
+    void Update();                 // 0x00152720 (this=ESI): moves both filters' voices to the slot car's position
     bool           m_active;            // +0x00 set while a race is on
     char           pad01[0xB8 - 1];
-    SDspFilterSlot m_filters[2];        // +0xB8 one per player (0x411CD8)
+    SDspFilterSlot m_filters[2];        // +0xB8 for the first and the second LAYER_FILTER of the car's engine sound (0x411CD8)
     void          *m_effects;           // +0x1A0
     int            m_carSlot;           // +0x1A4 the car whose place Update takes (index into g_slotCars)
 };
@@ -53,6 +53,6 @@ struct CVec3f;
 extern "C" void RwDspSetPosition(int handle, const CVec3f *pos);   // 0x0020BC00
 extern "C" void RwDspSetValue(int handle, int value);               // 0x0020BCB0
 
-void UpdateEngineDsp(const SDspSettings *settings, int player);    // 0x00159240 (player=EAX, settings=ECX)
+void UpdateEngineDsp(const SDspSettings *settings, int filter);    // 0x00159240 (filter=EAX, settings=ECX)
 
 #endif

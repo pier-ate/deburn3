@@ -1,5 +1,5 @@
-// The bar behind the chosen entry of a table (g_widgetMgr+0x4A10). +0x0C points to the number of the chosen entry, +0x10 to
-// the table, +0x14 to the bar; +0x18 is the entry the bar is on, +0x1C the cell of the first entry.
+// The frame around the chosen entry of a table (g_widgetMgr+0x4A10). +0x0C points to the number of the chosen entry, +0x10 to
+// the table, +0x14 to the frame; +0x18 is the entry the frame is on, +0x1C the line of the table where the entries begin.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -41,8 +41,8 @@ const float krWidgetPair = 2.0f;                                        // no re
 inline float UnplacedConstants321(float r) { return r * krWidgetPair; }
 
 // FUNCTION: 0x000ed960 ?UpdateFrame@CB3TableSelectComponent@@
-// Slot 0: once the screen is open, puts the bar on the chosen entry whenever that has changed. FeTextCharPos (0x1C3380) and
-// FeTextCharSize (0x1C34A0) give the place and the size of a cell; the bar is 2 pixels wider at each side.
+// Slot 0: once the screen is open, puts the frame on the chosen entry whenever that has changed. FeTextCharPos (0x1C3380) and
+// FeTextCharSize (0x1C34A0) give the place and the size of a line; the frame is 2 pixels wider at each side.
 void CB3TableSelectComponent::UpdateFrame(int arg)
 {
     if (g_feFade.m_phase == CFeFade::PHASE_SHOWN) {

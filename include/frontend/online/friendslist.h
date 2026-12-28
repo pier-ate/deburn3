@@ -22,7 +22,7 @@ public:
     void PollMailSent();                // 0x93AF0 (this on the stack, ret 4): STATE_SENDING_MAIL
     void PollFriendSearch();            // 0x93B60 (this on the stack, ret 4): STATE_TYPE_NAME and STATE_SEARCHING
     void PollInsertDisc();              // 0x95EE0 (this on the stack, ret 4): STATE_INSERT_DISC
-    void PollBrowseInput();             // 0x931B0 (this EDI): STATE_FRIEND_MENU: accept / back / up / down
+    void PollBrowseInput();             // 0x931B0 (this EDI): STATE_FRIEND_MENU (not the list): accept / back / up / down
     void PollRevokePrompt();            // 0x94690 (this EBX): STATE_ASK_REVOKE: about a player we asked to be a friend
     void PollAcceptPrompt();            // 0x94860 (this EBX): STATE_ASK_ACCEPT: about a player who asked us to be a friend
     void PollRejectPrompt();            // 0x94A30 (this EBX): STATE_ASK_REJECT
@@ -46,10 +46,10 @@ public:
     };
 
     char   m_friendName[0x10];          // +0x04 the friend another screen is told about, or the name typed
-    char   m_hostName[0x20];            // +0x014 the name of the friend's game (set at 0x95190)
+    char   m_hostName[0x20];            // +0x014 the name of the friend's game, not of its host (set at 0x95190)
     char   m_joinPassword[0x20];        // +0x034 the typed password of the friend's game (CB3OnlineJoinGamePage::Prepare)
     int    m_gameId;                    // +0x054
-    int    m_sessionId;                 // +0x058
+    int    m_sessionId;                 // +0x058 the lobby (room) the friend is in
     CFeListPos m_view;                  // +0x5C the selected friend in the whole list, number of friends (for the scroll bar)
     unsigned short m_pos;               // +0x060 the selected entry of the friend's menu (0x931B0)
     unsigned short m_count;             // +0x062 entries in that menu
@@ -107,8 +107,8 @@ public:
     bool   m_answered;                  // +0x153 STATE_ASK_REMOVE: the last request was answered
 
     int    m_numEntries;                // +0x154
-    void  *m_buf158;                    // +0x158 (0x8A8 bytes from the screens' text memory, g_feFade.m_strings)
-    int    m_textBase;                  // +0x15C
+    void  *m_buf158;                    // +0x158 text memory of the friends list's widget (g_widgetMgr.m_buddyDisplay)
+    int    m_textBase;                  // +0x15C its size, 0x454 characters; no reader found
 };
 
 typedef char CheckSize_COnlineScreen3ABF94[sizeof(CB3OnlineBuddiesMenuPage) == 0x160 ? 1 : -1];
@@ -129,8 +129,8 @@ void LobbyRejectDone(bool ok, void *user);         // 0x95090
 void LobbyBlockDone(bool ok, void *user);         // 0x95110
 void LobbyInviteDone(bool ok, void *user);         // 0x95E60
 // 0x95190: a callback of the lobby library.
-bool LobbyGameInfoCb(bool ok, const char *name, int unused, int sessionId, int userId, bool flagB,
-                     unsigned flags, CB3OnlineBuddiesMenuPage *screen);
+bool LobbyGameInfoCb(bool ok, const char *name, int roomName, int roomId, int gameId, bool hasPassword,
+                     unsigned videoFormat, CB3OnlineBuddiesMenuPage *screen);
 void LobbyRemoveDone(bool ok, CB3OnlineBuddiesMenuPage *screen);   // 0x94DF0 (the steps of STATE_ASK_REMOVE)
 void LobbyAskDone(bool ok, CB3OnlineBuddiesMenuPage *screen);   // 0x94F90
 void LobbyAddDone(bool ok, CB3OnlineBuddiesMenuPage *screen);     // 0x94DD0 (FindUser's done callback)

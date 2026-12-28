@@ -27,7 +27,7 @@ struct CGlowPool
     unsigned short count;               // +0x06
 
     // 0x42B00: this ECX, pos EDX, the rest on the stack (ret 0x10).
-    void Add(const RwV3d &pos, const CVec4 &dir, float range, float size, float m14);
+    void Add(const RwV3d &pos, const CVec4 &colour, float range, float size, float pushDistance);
 };
 
 // 0x42BC0: draws the sprites of a pool as camera-facing quads with `tex` bound (cdecl, caller-pop; the pool

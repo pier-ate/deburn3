@@ -187,16 +187,17 @@ struct CNetMsgStartCountdown : CNetMsgHeader
 
 // FUNCTION: 0x000fde90
 // The start of an event is announced: remembers who started it and the time at which it begins, and passes the message on to
-// every player who is not in its list yet. When that time is already past, the menus go to the loading screen at once.
-// Ignored when an accepted start has begun, or comes from a player ranked before this one.
+// every player who is not in its list yet. When that time is already past, the menus go to the loading screen at once, out of a
+// race too. Ignored when an accepted start has begun, or when its starter stands in the rank order before the accepted one's
+// starter, or is the same.
 void HandleStartCountdown(CNetMsgStartCountdown *msg, int unused, CNetSession *session)
 {
     // MATCH_VOLATILE: needed for the unfolded compare.
     if (session->m_startReceived && session->m_sessionClock >= *(const MATCH_VOLATILE float *)&session->m_startTime)
         return;
     int from = msg->senderId;
-    struct { int id; float time; } list;
-    int ids[8];
+    struct { int id; float time; } list;        // who started the event, and when it begins
+    int ids[8];                                 // the players who have been told
     if (msg->flags & NETMSG_PENDING) {
         list.id = msg->list.id;
         list.time = msg->list.time;
@@ -257,7 +258,7 @@ void HandleStartCountdown(CNetMsgStartCountdown *msg, int unused, CNetSession *s
                 p->m_startMsg.flags &= ~NETMSG_STALE;
             p->m_startMsg.stamp = (unsigned short)clock;
             p->m_startMsg.type = NETMSGTYPE_START;
-            p->m_startMsg.reliable = 1;
+            p->m_startMsg.reliable = NETMSGREL_RELIABLE;
             p->m_startMsg.flags |= NETMSG_PENDING;
         }
     next:;

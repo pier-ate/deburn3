@@ -31,7 +31,7 @@ const float krPanelBorder      = 2.0f;                                  // no re
 const float krPanelTextureSize = 32.0f;
 const float krPanelMiddle      = 0.5f;
 
-const CTexRect kCapRect((krPanelTextureSize - 1.0f) / krPanelTextureSize, (krPanelTextureSize - 1.0f) / krPanelTextureSize, 1.0f, 1.0f); // 0x00572748 ? ? ? ? the last pixel of the texture
+const CTexRect kCapRect((krPanelTextureSize - 1.0f) / krPanelTextureSize, (krPanelTextureSize - 1.0f) / krPanelTextureSize, 1.0f, 1.0f); // 0x00572748 ? ? ? ? the last pixel of the texture, for the plain body (not the end cap)
 
 // Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
 inline float UnplacedConstants340(float r) { return r * krPanelBorder; }
@@ -57,13 +57,14 @@ static inline CVec2 PanelMid(const CVec2 &a, const CVec2 &b) { return a + (b - a
 // (Must stay: q[4] and q[5] are set with CVec2::Set; corner 18 and the colours are written straight into the scratch array,
 // not through a pointer or a reference.)
 // FUNCTION: 0x000fa840 ?DrawFePanel@@
-// Draw callback of the panel sprite: a textured body, a coloured gradient strip and a textured end cap.
+// Draw callback of the panel sprite: a plain black body, along its top edge a strip two pixels high, brighter in the middle, and
+// a curved end cap below the strip's right end.
 void DrawFePanel(CFeSpriteDef *spr, void *ctx)
 {
     const CVec2 *scale = (const CVec2 *)ctx;
-    CVec4 c0 = g_feFade.m_black * spr->colour;
-    CVec4 c1 = g_feFade.m_panelA * spr->colour;
-    CVec4 c2 = g_feFade.m_panelB * spr->colour;
+    CVec4 body = g_feFade.m_black * spr->colour;
+    CVec4 middle = g_feFade.m_panelA * spr->colour;
+    CVec4 ends = g_feFade.m_panelB * spr->colour;
     CVec2 inset, capSize;               // one pixel down; the size of the end cap
     {
     CVec2 pixel = spr->size * *scale;
@@ -74,7 +75,7 @@ void DrawFePanel(CFeSpriteDef *spr, void *ctx)
     g_2dCorners[18] = spr->pos + inset;
     g_2dCorners[19] = spr->pos + spr->size;
     Set2DTexture(g_feIconTextures[FEICON_SMALL_CURVE]);
-    Draw2DRects((const C2DColour *)&c0, &origin, &g_2dCorners[18], 1, &kCapRect.uv0);
+    Draw2DRects((const C2DColour *)&body, &origin, &g_2dCorners[18], 1, &kCapRect.uv0);
 
     CVec2 *q = &g_2dCorners[12];
     q[0] = spr->pos - inset;
@@ -83,16 +84,16 @@ void DrawFePanel(CFeSpriteDef *spr, void *ctx)
     q[5].Set(q[4].x, q[1].y);
     q[2] = PanelMid(q[0], q[4]);
     q[3] = PanelMid(q[1], q[5]);
-    g_2dColours[0] = c2;
-    g_2dColours[1] = c2;
-    g_2dColours[4] = c2;
-    g_2dColours[5] = c2;
-    g_2dColours[2] = c1;
-    g_2dColours[3] = c1;
+    g_2dColours[0] = ends;
+    g_2dColours[1] = ends;
+    g_2dColours[4] = ends;
+    g_2dColours[5] = ends;
+    g_2dColours[2] = middle;
+    g_2dColours[3] = middle;
     DrawFeColouredQuad(&origin, q, 6, g_2dColours);
 
     q[0].x = q[5].x;
     q[0].y = q[1].y - capSize.y;
     q[1] = q[0] + capSize;
-    Draw2DRects((const C2DColour *)&c2, &origin, q, 1, &g_iconRects[0].uv0);
+    Draw2DRects((const C2DColour *)&ends, &origin, q, 1, &g_iconRects[0].uv0);
 }

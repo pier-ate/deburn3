@@ -22,8 +22,8 @@ const float krBarTextureHeight = 32.0f;
 const CTexRect kBarUV(13.5f / krBarTextureWidth, 1.0f / krBarTextureHeight, 14.5f / krBarTextureWidth, (g_barHeight + 1.0f) / krBarTextureHeight); // 0x00572848 ? ? ? ? the last column of the arrow, for the body
 const CTexRect kTipUV(1.0f / krBarTextureWidth, 1.0f / krBarTextureHeight, (g_barTipWidth + 1.0f) / krBarTextureWidth, (g_barHeight + 1.0f) / krBarTextureHeight); // 0x00572868 ? ? ? ?
 
-// Sets up the pair of arrows, `width` wide in all: `a` = where the left arrow's tip ends, `b` = the gap between the tips.
 // FUNCTION: 0x000fb810 ?SetupBar@CFeSpriteSetup@@
+// Sets up the pair of arrows, `width` wide in all: `a` = where the left arrow's tip ends, `b` = the gap between the tips.
 void CFeSpriteSetup::SetupBar(const CVec2 *anchor, const CVec2 *pivot, float width, float a, float b, const CVec4 *colour)
 {
     CVec2 size(width, g_barHeight);

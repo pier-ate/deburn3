@@ -34,7 +34,7 @@
 #include "frontend/feheaploop.h"        // FreeInLoop
 #include "render/graphicsmgr.h"
 
-// The file's own constants, in the game's order.
+// The file's own constants, in the game's order. The three heights are shares of the bar's, krPromptStretch the title's.
 const float krPromptIndent  = 24.0f;
 const float krNameRaise     = 2.0f;
 const float krBarDrop       = 1.0f;
@@ -70,16 +70,16 @@ static __forceinline void SetSplitBar(CHudSprite *spr, const CVec2 &anchor, cons
 }
 
 // FUNCTION: 0x000cd350 ?Setup@CB3MultiplayerWinsComponent@@QAE_NPBUCVec2f@@0@Z
-// Opens the bar with its top left corner at `a`, `b` large. The six sprites: the title (text 0x9CD), the two names, the two
-// numbers, the bar itself.
-bool CB3MultiplayerWinsComponent::Setup(const CVec2f *a, const CVec2f *b)
+// Opens the bar with its top left corner at `pos`. The six sprites: the title (text 0x9CD), the two names, the two numbers,
+// the bar itself.
+bool CB3MultiplayerWinsComponent::Setup(const CVec2f *pos, const CVec2f *size)
 {
     m_active = true;
     m_0B = false;
     int tex = g_feFade.m_texDict.m_textureId;
     int layer = m_layer;
-    m_pos = *a;
-    m_size = *b;
+    m_pos = *pos;
+    m_size = *size;
     float midY = m_size.y * 0.5f + m_pos.y;
     CFeSpriteDef **sprites = m_sprites;
     CFeSpriteDef **slot = sprites;

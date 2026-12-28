@@ -30,8 +30,8 @@ struct CFeImageCtx      // = &sprite->m_20 as CFeSprite::SetImage fills it
     CTexture *texture;
     int       palette;                  // index into the texture's palette array
 };
-int  FeTextRectsA(CFeSpriteDef *spr, CFeTextCtx *ctx);   // 0x1C1CB0 (spr=EAX, ctx on the stack): fills g_2dCorners/g_2dUVs, returns the rect count
-int  FeTextRectsB(CFeSpriteDef *spr, CFeTextCtx *ctx);   // 0x1C4FA0 (both on the stack)
+int  FeTextRectsA(CFeSpriteDef *spr, CFeTextCtx *ctx);   // 0x1C1CB0 (spr=EAX, ctx on the stack): fills g_2dCorners/g_2dUVs with a strip, returns the vertex count
+int  FeTextRectsB(CFeSpriteDef *spr, CFeTextCtx *ctx);   // 0x1C4FA0 (both on the stack): the same as rectangles, returns their count
 void Draw2DTextA(CFeSpriteDef *spr, CFeTextCtx *ctx);    // 0x1C2080
 void Draw2DTextB(CFeSpriteDef *spr, CFeTextCtx *ctx);    // 0x1C51A0
 void Draw2DTextShadowB(CFeSpriteDef *spr, CFeTextCtx *ctx);   // 0x1C5230

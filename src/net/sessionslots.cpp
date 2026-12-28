@@ -38,7 +38,8 @@ static __forceinline CB3StageLogic *SessionMode()
 void __cdecl VoipShutdown(void *p);
 
 // Receive handler (cdecl: msg, unused, session): relays a one-byte value to the mode object
-// (slot 50) for the sending player and clears the message's flag bit 0.
+// (slot 50) for the sending player. If the message was taken already the value is garbage (an uninitialised local, as in the
+// original).
 // FUNCTION: 0x000fe320
 void HandleModeValue(CNetMsgHeader *msg, int unused, CNetSession *session)
 {
@@ -55,9 +56,9 @@ void HandleModeValue(CNetMsgHeader *msg, int unused, CNetSession *session)
             CNetPlayer *player = session->m_players[i];
             if (player) {
                 unsigned char status;
-                if (msg->flags & 1) {
+                if (msg->flags & NETMSG_PENDING) {
                     status = ((unsigned char *)msg)[0x10];
-                    msg->flags &= ~1;
+                    msg->flags &= ~NETMSG_PENDING;
                 }
                 CB3StageLogic *mode = SessionMode();
                 if (mode)
@@ -67,10 +68,10 @@ void HandleModeValue(CNetMsgHeader *msg, int unused, CNetSession *session)
     }
 }
 
-// Handler (cdecl: unused, msg, session) for the confirmation of our game mode message: tells the
-// mode object (slot 49) which player has it.
+// Handler (cdecl: delivered, msg, session) for the confirmation of our game mode message: tells the
+// mode object (slot 49) which player has it. A refusal counts as well: `delivered` is not looked at.
 // FUNCTION: 0x000fe3a0
-void HandleModeValueDelivered(int unused, CNetMsgHeader *msg, CNetSession *session)
+void HandleModeValueDelivered(int delivered, CNetMsgHeader *msg, CNetSession *session)
 {
     if (msg->receiverId != session->m_localPlayerId) {
         int i = 0;
@@ -93,7 +94,8 @@ void HandleModeValueDelivered(int unused, CNetMsgHeader *msg, CNetSession *sessi
 }
 
 // FUNCTION: 0x000fe410
-// Clears the clock/lobby state for a new session.
+// Gets the session ready for a new game: no start of an event, no clock, the times of the host's messages, every player's record
+// and the slots cleared.
 void CNetSession::ResetNetworkTime()
 {
     m_startOwner = -1;
@@ -113,11 +115,11 @@ void CNetSession::ResetNetworkTime()
     m_countFramesDropped = false;
     m_numFramesDropped = 0;
     ((CNetTransport *)&m_link)->ClearSendBuffer();
-    CNetPlayer **ring = m_freePlayers;
+    CNetPlayer **player = m_freePlayers;
     int n = 8;
     do {
-        (*ring)->ResetForGame();
-        ring++;
+        (*player)->ResetForGame();
+        player++;
     } while (--n);
     ResetSlots();
 }
@@ -195,8 +197,8 @@ static __forceinline void AbortLobbyRequest(CNetSession *session)
 }
 
 // FUNCTION: 0x000fe5f0
-// The connection to the lobby server is lost (callback, cdecl: unused, session): cleans up and, for the host or in the
-// online menus, shows the screen that says so (MFS_DISCONNS). Always returns true.
+// The connection to the lobby server is lost (callback, cdecl: unused, session): cleans up and shows the screen that says so
+// (MFS_DISCONNS), in the online menus at once, during an online event when the menus come back. Always returns true.
 bool ConnectionDropped(int unused, CNetSession *session)
 {
     CBuddyClient *buddy = (CBuddyClient *)session->m_buddies;
@@ -229,7 +231,7 @@ bool ConnectionDropped(int unused, CNetSession *session)
     return true;
 }
 
-// True when the mean of the clock offset samples is within 0.05 s (at least 8 samples needed).
+// True when the mean of the last four clock offsets is within 0.05 s (after at least 8 replies).
 static __forceinline bool ClockOffsetsSmall(const CNetSession *s)
 {
     float sum = 0.0f;
@@ -257,7 +259,7 @@ bool CNetSession::IsClockStable()
 }
 
 // FUNCTION: 0x000fe760
-// Text id for a lobby event kind.
+// Text id for the kind of a login error.
 int LobbyEventTextId(int kind)
 {
     switch (kind) {
@@ -568,8 +570,9 @@ int LobbyErrorTextId(int code)
 }
 
 // FUNCTION: 0x000fed70
-// True for the cars, the results and the state of the game mode, probably because those must arrive. It is only used as
-// g_netTypeHook, whose callers do nothing with the answer.
+// True for the cars, the results and the state of the game mode. What they have in common is not known: despite the name it is
+// not what is sent reliably (the cars are not, the greeting and the start are). It is only used as g_netTypeHook, whose callers
+// do nothing with the answer.
 bool IsReliableMsgType(int type)
 {
     switch (type) {

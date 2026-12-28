@@ -24,10 +24,12 @@
 #include "assets/idlist.h"
 #include "cg1/cgsid.h"
 #include "assets/vehicledb.h"
+#include "assets/events.h"              // COURSE_
 #include "frontend/randomunlock.h"
 
 // A car's own copy of its collision hull (CHull, assets/hull.h) with room for the parts behind it: after the copy (0x12EB61,
-// physics/partdamage.cpp) Init points it at its own triangles, planes, vertices, edges and the fifth table.
+// physics/partdamage.cpp) Init points it at its own triangles, planes, vertices, edges and the bone
+// weights of the vertices (CSkinWeight, assets/skin.h), in this order.
 struct CVehicleTables
 {
     char *t0;                           // +0x00 -> +0x01C
@@ -134,13 +136,13 @@ CgsID CIdList::GetNthOfClass(int cls, int n)
 // FUNCTION: 0x001574a0
 int CIdList::CountOfClass(int cls)
 {
-    int n = 0;
+    int found = 0;
     for (int i = 0; i < count; i++) {
         CgsID id = ids[i];
         if (GetVehicleClass(id) == cls)
-            n++;
+            found++;
     }
-    return n;
+    return found;
 }
 
 // FUNCTION: 0x001574f0
@@ -201,20 +203,20 @@ int CIdList::GetRegion(CgsID id)
 // asserts, which are compiled out of the retail build; the loops remain.
 void CheckProgressionData()
 {
-    CChallengeSet *groups = g_progressionData->sets;
+    CChallengeSet *sets = g_progressionData->sets;
     for (int i = 0; i < kNumCrashEventIds; i++) {
-        int n = i;
-        for (int c = 0; c < groups[1].numGroups; c++) {
-            if (n < groups[1].groups[c].numChallenges)
+        int place = i;                  // in the group
+        for (int c = 0; c < sets[1].numGroups; c++) {
+            if (place < sets[1].groups[c].numChallenges)
                 break;
-            n -= groups[1].groups[c].numChallenges;
+            place -= sets[1].groups[c].numChallenges;
         }
     }
-    CChallengeSet *g1 = &groups[1];
-    for (int c = 0; c < g1->numGroups; c++) {
-        CChallengeGroup *cls = &g1->groups[c];
-        for (int v = 0; v < cls->numChallenges; v++) {
-            CgsID id = cls->challenges[v].stages->id;
+    CChallengeSet *crashSet = &sets[1];
+    for (int c = 0; c < crashSet->numGroups; c++) {
+        CChallengeGroup *group = &crashSet->groups[c];
+        for (int v = 0; v < group->numChallenges; v++) {
+            CgsID id = group->challenges[v].stages->id;
             for (const CgsID *p = g_crashEventIds; (int)p < (int)(g_crashEventIds + kNumCrashEventIds); p++)
                 if (*p == id)
                     break;
@@ -237,11 +239,11 @@ int FindCrashEventIndex(CgsID id)
 CChallengeInfo *FindCrashEventChallenge(int index)
 {
     for (int g = 0; g < g_progressionData->numSets; g++) {
-        CChallengeSet *group = &g_progressionData->sets[g];
-        for (int c = 0; c < group->numGroups; c++) {
-            CChallengeGroup *cls = &group->groups[c];
-            for (int v = 0; v < cls->numChallenges; v++) {
-                CChallengeInfo *challenge = &cls->challenges[v];
+        CChallengeSet *challengeSet = &g_progressionData->sets[g];
+        for (int c = 0; c < challengeSet->numGroups; c++) {
+            CChallengeGroup *group = &challengeSet->groups[c];
+            for (int v = 0; v < group->numChallenges; v++) {
+                CChallengeInfo *challenge = &group->challenges[v];
                 CgsID id = challenge->stages->id;
                 if (CrashEventIndexOf(id) == index)
                     return challenge;
@@ -256,13 +258,13 @@ CChallengeInfo *FindCrashEventChallenge(int index)
 CChallengeGroup *FindCrashEventChallengeGroup(int index)
 {
     for (int g = 0; g < g_progressionData->numSets; g++) {
-        CChallengeSet *group = &g_progressionData->sets[g];
-        for (int c = 0; c < group->numGroups; c++) {
-            CChallengeGroup *cls = &group->groups[c];
-            for (int v = 0; v < cls->numChallenges; v++) {
-                CgsID id = cls->challenges[v].stages->id;
+        CChallengeSet *challengeSet = &g_progressionData->sets[g];
+        for (int c = 0; c < challengeSet->numGroups; c++) {
+            CChallengeGroup *group = &challengeSet->groups[c];
+            for (int v = 0; v < group->numChallenges; v++) {
+                CgsID id = group->challenges[v].stages->id;
                 if (CrashEventIndexOf(id) == index)
-                    return cls;
+                    return group;
             }
         }
     }
@@ -277,7 +279,7 @@ extern const CgsID g_crashEventIds[kNumCrashEventIds] = {
 extern const int g_crashEventRegion[kNumCrashEventIds] = {     // 0x0039DB90 1 for the first 40, 2, then 3; not the events' regions now, perhaps once; no reader found
 #include "crasheventregion.inc"
 };
-extern const signed char g_rankTable[20] = {             // 0x0039DD20
+extern const signed char g_rankTable[20] = {             // 0x0039DD20 the rank of each in a group of 20 crash events (HighestCrashEventRank)
     0, 1, 1, 2, 2, 3, 4, 5, 5, 6, 6, 7, 7, 8, 9, 10, 10, 11, 11, 12,
 };
 extern const CgsID g_courseIds[10] = {                   // 0x0039DD38 the crash courses, grouped by region
@@ -301,15 +303,16 @@ SCrashEventPath g_crashEventPaths[kNumCrashEventIds] = {               // 0x0041
 #endif
 // Two objects of the screen that picks an event (read in satnav.cpp only) that the game has among this file's constants.
 #include "core/vec2.h"
-CVec2 g_satNavMovieSize(144.0f, 108.0f);                        // 0x004131C0 the unit an entry is scaled with
-CVec2 g_satNavPanelOffsets[4] = {                                  // 0x004131C8 the panel's place per picker kind
+CVec2 g_satNavMovieSize(144.0f, 108.0f);                        // 0x004131C0 the size of the film
+CVec2 g_satNavPanelOffsets[4] = {                                  // 0x004131C8 where the film stands, by SCrashEventPath::moviePlace
     CVec2(120.0f, 180.0f), CVec2(290.0f, 180.0f), CVec2(120.0f, 310.0f), CVec2(290.0f, 310.0f),
 };
 
 // ONLY-MATCHING: the three helpers below must use the buffer through a pointer (`name`), as IsRegionAvailable 0x158920 does. The
 // compiler then takes them for functions that may write any memory, which the callers 0xD8530 and 0x1E5C0 need.
 
-// Course ID of an entry: "RR_CC" from characters 6-9 of its name.
+// The course of a crash event: "US_C3" from characters 6 to 9 of its name "1G0000USC3V1". Here and below `entry` is a place in
+// g_crashEventIds.
 static __forceinline CgsID CourseOf(int entry)
 {
     char buf[16];
@@ -344,8 +347,8 @@ char IsInRegion(int entry, int region)
 }
 
 // FUNCTION: 0x001579a0
-// Whether the entry runs on course `course` of the region (courses are numbered across
-// regions: AS 4-6, US 6-8, EU 8-11).
+// Whether the crash event is on course `course` of the region. The numbers go on from the region's race courses (g_courses, events.cpp):
+// US 6 to 8, EU 8 to 11, AS 4 to 6.
 bool IsOnCourse(int region, int entry, int course)
 {
     int start, first;
@@ -370,7 +373,7 @@ bool IsOnCourse(int region, int entry, int course)
 }
 
 // FUNCTION: 0x00157a60
-// The course number of an entry within its region, or -1.
+// The number of a crash event's course in the region (as in IsOnCourse), or -1.
 int GetCourse(int region, int entry)
 {
     int start, first, count;
@@ -424,8 +427,9 @@ static __forceinline bool IsInRegionB(int entry, int region)
     return false;
 }
 
-// The profile's result per entry (signed bytes at +0x3CF). Must stay int, with its own test for -1, as assets/events's EventResult.
-static __forceinline int CompletedCount(SProfileRecord *profile, int entry)
+// The profile's medal for a crash event (SProfileRecord::crashMedal, signed bytes at +0x3CF; PROFILEMEDAL_, 3 = gold). -1 reads
+// as gold. Must stay int, with its own test for -1, as assets/events's EventResult.
+static __forceinline int CrashEventMedal(SProfileRecord *profile, int entry)
 {
     if (entry == -1)
         return 3;
@@ -433,28 +437,29 @@ static __forceinline int CompletedCount(SProfileRecord *profile, int entry)
 }
 
 int  HighestCrashEventRank();                                              // 0x0001E050 (profile/profile)
-bool __stdcall IsNewCrashEvent(SProfileRecord *profile, int entry, int x); // 0x0001E2B0 (profile/profile)
+bool __stdcall IsNewCrashEvent(SProfileRecord *profile, int crashEvent, int bestRank); // 0x0001E2B0 (profile/profile)
 
 // FUNCTION: 0x00157b40 GetCourseStatus
-// Status of a course from the entries on it that are not locked: 0 none, 1 not done, 2 one is open (0x1E2B0), 4 done.
+// The state of a crash course on the map (COURSE_, assets/events.h), from its open crash events: new if one of them is, open if
+// one has no medal but none is new, done if all have a medal.
 int GetCourseStatus(int region, int course, SProfileRecord *profile)
 {
-    int status = 0;
-    int x = HighestCrashEventRank();
+    int status = COURSE_LOCKED;
+    int highestRank = HighestCrashEventRank();
     for (int i = 0; i < kNumUnlockables; i++) {
         if (IsInRegionB(i, region)) {
             if (IsOnCourse(region, i, course)) {
                 if (!IsLocked(i)) {
-                    if (!(CompletedCount(profile, i) > 0)) {
-                        bool open = IsNewCrashEvent(profile, i, x);
-                        if (open) {
-                            status = 2;
-                        } else if (status != 2) {
-                            status = 1;
+                    if (!(CrashEventMedal(profile, i) > 0)) {
+                        bool isNew = IsNewCrashEvent(profile, i, highestRank);
+                        if (isNew) {
+                            status = COURSE_NEW;
+                        } else if (status != COURSE_NEW) {
+                            status = COURSE_OPEN;
                         }
                     } else {
-                        if (status == 0) {
-                            status = 4;
+                        if (status == COURSE_LOCKED) {
+                            status = COURSE_DONE;
                         }
                     }
                 }

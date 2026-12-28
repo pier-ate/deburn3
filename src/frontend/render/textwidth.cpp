@@ -64,7 +64,8 @@ float MeasureFeText(const unsigned short *text, unsigned char flags)
 }
 #include "core/vec2init.h"
 
-// The offsets of the glow's eight passes, read in textsprites.cpp. It must stand here, right behind the headers' vectors.
+// The offsets of the glow's eight passes, read in textsprites.cpp: a ring, but the last is the sixth again where (-0.8, -0.8) is
+// missing, in the original too. It must stand here, right behind the headers' vectors.
 extern CVec2 g_feGlowOffsets[8];
 CVec2 g_feGlowOffsets[8] = {                             // 0x00408FE0
     CVec2(0.0f, -1.0f), CVec2(0.8f, -0.8f), CVec2(1.0f, 0.0f), CVec2(0.8f, 0.8f),

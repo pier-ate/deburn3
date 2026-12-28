@@ -10,9 +10,9 @@
 // One flame particle (0x20 bytes); time -9999 = unused.
 struct CBoostFlameParticle
 {
-    float pos[4];                       // +0x00
-    float time;                         // +0x10
-    float _pad14[3];
+    float pos[4];                       // +0x00 the place in bar sizes, then the speed (per second)
+    float time;                         // +0x10 clock at its birth
+    float _pad14[3];                    // +0x14 turning speed (radians per second), scale, alpha
 };
 
 // CBoostFlames::m_barState[2]: which animation of the bar is running.
@@ -32,7 +32,7 @@ struct CBoostFlames
     float       m_barLength;            // +0x504 a quarter for each segment
     float       m_fill;                 // +0x508 where the boost in the bar ends, on the same scale
     float       m_halo;                // +0x50C strength of the halo, 0..1 (rises while boost is earned)
-    float       m_burnIn;                 // +0x510 how far the flame has burnt in, 0..1 (rises while boosting)
+    float       m_burnIn;                 // +0x510 how far the flame has burnt in, 0..1 (rises while boosting or while the fill runs up)
     float       m_cueTime;              // +0x514 time since the cue (m_barState[2]) began; starts at -0.5
     unsigned char m_barState[3];             // +0x518 [0] segments shown (0 in a crash event), [1] random byte, [2] EBoostCue
     bool        m_small;                // +0x51B half as wide
@@ -62,7 +62,7 @@ struct SBoostMsg
     CBoostSprite *spr;                  // +0x00 its sprite (0 = not shown)
     int           text;               // +0x04 the text (a wide string)
     float         timeLeft;             // +0x08 seconds until it is gone (set to 0.85 as long as the driver keeps at it)
-    float         lastTimeLeft;         // +0x0C timeLeft at the last update: less than now = the message still grows
+    float         lastTimeLeft;         // +0x0C timeLeft as UpdateBoostMessage left it in this frame, so never less than now: the message never grows
     float         y;                    // +0x10 screen y
     SBoostMsg    *next;                 // +0x14 list of the live messages (widget +0x688)
     signed char   level;                // +0x18 highest level reached (-1 = none), the number of pips
@@ -95,8 +95,8 @@ public:
     virtual void Update(float dt);                                  // 0x4D800
     virtual void UpdateTransition(float t, bool fadeIn, int a, int b);       // 0x4D830
 
-    // 0x4BFC0 (this=EBX, flags=EAX, anchor=ECX, player/glow/b2/partner on the stack, ret 0x10)
-    bool Init(int anchor, int flags, int player, bool glow, bool b2, CB3HUDComponent *partner);
+    // 0x4BFC0 (this=EBX, flags=EAX, anchor=ECX, player/showMessages/small/partner on the stack, ret 0x10)
+    bool Init(int anchor, int flags, int player, bool showMessages, bool small, CB3HUDComponent *partner);
     void Animate(float dt);             // 0x4C390 (this=ESI, dt on the stack, ret 4)
     void MessagesUpdate(float dt);          // 0x4D310 (this=EAX, dt on the stack, ret 4)
     bool UpdateBoostMessage(int idx, const SBoostMsgSrc *src, float least, float dt);   // 0x4D130 (this=EDI, idx=EAX, src=EDX, least on the stack, dt=XMM3, ret 4)

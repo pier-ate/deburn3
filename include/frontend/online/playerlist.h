@@ -1,4 +1,4 @@
-// CB3OnlinePlayersMenuPage (g_screenMgr+0x5000; 0xAB850-0xADFE0): PLAYERS, the list of up to ten other players, and a menu of
+// CB3OnlinePlayersMenuPage (g_screenMgr+0x5000; 0xAB850-0xADFE0): PLAYERS, the list of the last ten players met online, and a menu of
 // what can be done with the chosen one. BuildMenu (0xABE10) puts the entries together from what the friends' client says.
 #ifndef FRONTEND_ONLINE_PLAYERLIST_H
 #define FRONTEND_ONLINE_PLAYERLIST_H
@@ -17,7 +17,7 @@ public:
         STATE_TYPING_MAIL     = 3,
         STATE_MAIL_SENT       = 4,      // waits for the result
         STATE_BLOCK_QUESTION  = 5,
-        STATE_LEAVE           = 6,
+        STATE_LEAVE           = 6,      // OK of a message leaves the screen; nothing sets it
         STATE_REVOKE_QUESTION = 7
     };
     enum EAction                        // what an entry of the menu does (m_values)
@@ -30,7 +30,7 @@ public:
         ACTION_FEEDBACK                 // 5
     };
     // The columns of the table, and its first row.
-    enum { COL_REQUEST, COL_MESSAGE, COL_NAME, COL_EXTRA, COLS };
+    enum { COL_REQUEST, COL_HEADSET, COL_NAME, COL_EXTRA, COLS };
     enum { ROW_CAPTIONS, ROWS = 11 };
 
     void Update();                       // 0xAB9C0 (this ECX): state dispatcher
@@ -52,7 +52,7 @@ public:
 
     char       m_name[0x14];            // +0x04 the chosen player (at most 0x10 characters)
     // The table of the names, built by LayoutTable: a row of captions, then one row per player. The columns: a friend request
-    // has been sent, there is a message, the name, a second text (its cells are set up, but not drawn).
+    // has been sent, the player has a headset, the name, a second text (his rank; its cells are set up, but not drawn).
     STable        m_table;              // +0x018
     STableTrack   m_tableRows[11];      // +0x038
     STableTrack   m_tableCols[4];       // +0x0BC
@@ -62,7 +62,7 @@ public:
     CFeStyledCell m_extraTexts[10];     // +0x670
     CFeStyledCell m_extraCaption;       // +0x990
     SOnlineIconCtx m_requestIcons[10];  // +0x9E0
-    SOnlineIconCtx m_messageIcon;       // +0xC60
+    SOnlineIconCtx m_messageIcon;       // +0xC60 the headset
 
     CFeListPos m_menuList;              // +0xCA0 (pos, count) of the menu below
     CFeListPos m_nameList;              // +0xCA4 the same of the list of players shown first
@@ -71,7 +71,7 @@ public:
     unsigned char m_numItems;           // +0xCF0
     char       m_padcf1[3];
     UTF16     *m_names[10];             // +0xCF4 the players' names, 0x10 characters each
-    UTF16     *m_extra[10];             // +0xD1C the texts of the second column; nothing fills them
+    UTF16     *m_extra[10];             // +0xD1C the texts of the last column; nothing fills them
     UTF16     *m_workText;              // +0xD44 0x10 characters, for the table
     UTF16     *m_unusedText;            // +0xD48 0x20 characters
     char       m_padd4c;
@@ -83,14 +83,13 @@ typedef char CheckLayout_CB3OnlinePlayersMenuPage[sizeof(CB3OnlinePlayersMenuPag
                                                   offsetof(CB3OnlinePlayersMenuPage, m_state) == 0xD4D ? 1 : -1];
 
 // Lobby completion callbacks (cdecl): 0xADF10 and 0xAC920.
-void FriendAddedCallback(char flag, void *user);     // cb(ok, user) of the buddy client
-void FriendRevokedCallback(char flag, void *user);
+void FriendAddedCallback(char ok, void *user);
+void FriendRevokedCallback(char ok, void *user);
 
 // 0x550E34: the kind of message box shown (g_widgetMgr+0xE70 +0x94), MSGBOX_...
 inline int PromptState() { return g_widgetMgr.m_messageBox.m_mode; }
 
-// The text box layout constants passed to g_widgetMgr.m_table.PrepareSplitBackground (0x405AA0, 0x4A3080,
-// 0x405AA8).
+// The table's pivot, passed to g_widgetMgr.m_table.PrepareSplitBackground between its anchor and size (0x405AA0, 0x405AA8).
 extern CVec2 g_feTextBoxSize;           // 0x004A3080
 
 #endif

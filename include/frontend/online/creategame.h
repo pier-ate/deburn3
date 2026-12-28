@@ -25,8 +25,8 @@ public:
     void Update();                       // 0x98370
     void Release();                       // 0x20CD0 (the shared empty function)
     bool Activate();                    // 0x98050
-    void ClearResult();                 // 0x98B70 (this EAX)
-    void PollConfirm();                 // 0x98B90 (this on the stack, ret 4)
+    void ClearResult();                 // 0x98B70 (this EAX): closes the keyboard, back to the menu
+    void PollConfirm();                 // 0x98B90 (this on the stack, ret 4): STATE_MESSAGE
     void UpdateMenu();                  // 0x983E0 (this EDI)
     void UpdateKeyboard();                  // 0x98680 (this on the stack, ret 4)
     void UpdateScroll();                  // 0x988D0 (this EBX)

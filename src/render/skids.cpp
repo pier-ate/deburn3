@@ -305,10 +305,10 @@ const char *g_vehicleMaterialDir = "../export/ValueDB/VehicleMaterial/"; // 0x00
 const char *g_vehicleMaterialCfg = "../export/ValueDB/VehicleMaterial/default.cfg"; // 0x003E7BC0
 int g_3E7BC4 = 60;                                       // 0x003E7BC4
 CSkidType g_skidTypes[SKID_NUM_TYPES] = {                // 0x003E7BC8
-    { "fxskid", 2, 0.25f, 0.0f, { 96.0f, 96.0f, 96.0f, 64.0f }, { 32.0f, 32.0f, 32.0f, 32.0f }, 0.3f },
-    { "fxskid", 1, 0.25f, 0.25f, { 0.0f, 0.0f, 0.0f, 64.0f }, { 0.0f, 0.0f, 0.0f, 0.0f }, 15.0f },
-    { "fxskid", 1, 0.15f, 0.15f, { 10.0f, 10.0f, 10.0f, 64.0f }, { 10.0f, 10.0f, 10.0f, 0.0f }, 15.0f },
-    { "fxskid", 1, 0.25f, 0.25f, { 89.0f, 89.0f, 89.0f, 32.0f }, { 89.0f, 89.0f, 89.0f, 0.0f }, 15.0f },
+    { "fxskid", MARKBLEND_ADD, 0.25f, 0.0f, { 96.0f, 96.0f, 96.0f, 64.0f }, { 32.0f, 32.0f, 32.0f, 32.0f }, 0.3f },
+    { "fxskid", MARKBLEND_ALPHA, 0.25f, 0.25f, { 0.0f, 0.0f, 0.0f, 64.0f }, { 0.0f, 0.0f, 0.0f, 0.0f }, 15.0f },
+    { "fxskid", MARKBLEND_ALPHA, 0.15f, 0.15f, { 10.0f, 10.0f, 10.0f, 64.0f }, { 10.0f, 10.0f, 10.0f, 0.0f }, 15.0f },
+    { "fxskid", MARKBLEND_ALPHA, 0.25f, 0.25f, { 89.0f, 89.0f, 89.0f, 32.0f }, { 89.0f, 89.0f, 89.0f, 0.0f }, 15.0f },
     { { 0 }, 0, 0.0f, 0.0f, { 0.0f, 0.0f, 0.0f, 0.0f }, { 0.0f, 0.0f, 0.0f, 0.0f }, 0.0f },
 };
 // ==== end of data ====

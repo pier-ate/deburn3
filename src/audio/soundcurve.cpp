@@ -30,7 +30,7 @@
 #include "audio/listener.h"
 
 // The file's own constants, in the game's order.
-extern const float g_k39C514 = 1360.0f;                                 // 0x0039C514 read by the skid of the ambient loops (0x142E70, trafficaudio.cpp)
+extern const float g_k39C514 = 1360.0f;                                 // 0x0039C514 stands for the speed of sound in EvalPitch
 #define krSkidMaxSpeed g_k39C514
 // enginesoundcfg.h's curve record shares its name with trafficaudio.h's CSoundCurve: rename it here.
 #define CSoundCurve CSoundCurveCfg
@@ -83,7 +83,7 @@ float CSoundCurve::Eval(float distance, float speed)
     return nearPart + idlePart + midPart;
 }
 
-// Tuning tables of CSoundCurve::EvalPitch (0x0047A034, 0x0047A044, 0x0047A054; unnamed, next to g_boostInVolume).
+// Tuning tables of CSoundCurve::EvalPitch, filled by Init below.
 extern float g_pitchCurveGainA[4];      // 0x0047A034
 extern float g_pitchCurveGainB[4];      // 0x0047A044
 extern float g_dopplerPointDistances[4];      // 0x0047A054 distances, not speeds: 50, 2.5, -2.5 and -50
@@ -91,36 +91,37 @@ extern float g_dopplerPointDistances[4];      // 0x0047A054 distances, not speed
 // FUNCTION: 0x001432A0
 // The pitch of something that passes (the Doppler effect): `speed` is that at which it goes away (below 0: it comes nearer).
 // Blends the A/B gain pairs of the two entries of g_dopplerPointDistances around the distance, which counts as
-// negative while it comes nearer: higher before it passes, lower after.
+// negative while it comes nearer: higher before it passes, lower after. Gains A take the pitch by speed and level, gains B
+// that by the speed of sound; Init sets all of A to 0.
 float CSoundCurve::EvalPitch(float speed, float distance)
 {
-    float x = speed < 0.0f ? -distance : distance;
-    float t = speed / m_pitchMaxSpeed;
-    float s = (krSkidMaxSpeed - speed) * 0.000735294132f;
-    if (x >= g_dopplerPointDistances[0])
+    float signedDistance = speed < 0.0f ? -distance : distance;
+    float speedPart = speed / m_pitchMaxSpeed;
+    float shift = (krSkidMaxSpeed - speed) * 0.000735294132f;       // 1 / 1360
+    if (signedDistance >= g_dopplerPointDistances[0])
     {
-        float v = (m_level * m_pitchBase + m_pitchSpeedScale * t) * 0.5f;
-        return ClampF(v * g_pitchCurveGainA[0] + g_pitchCurveGainB[0] * s, kHundredth, 2.0f);
+        float drive = (m_level * m_pitchBase + m_pitchSpeedScale * speedPart) * 0.5f;
+        return ClampF(drive * g_pitchCurveGainA[0] + g_pitchCurveGainB[0] * shift, kHundredth, 2.0f);
     }
-    if (g_dopplerPointDistances[3] >= x)
+    if (g_dopplerPointDistances[3] >= signedDistance)
     {
-        float v = (m_level * m_pitchBase + m_pitchSpeedScale * t) * 0.5f;
-        return ClampF(v * g_pitchCurveGainA[3] + g_pitchCurveGainB[3] * s, kHundredth, 2.0f);
+        float drive = (m_level * m_pitchBase + m_pitchSpeedScale * speedPart) * 0.5f;
+        return ClampF(drive * g_pitchCurveGainA[3] + g_pitchCurveGainB[3] * shift, kHundredth, 2.0f);
     }
-    int k, i;
-    for (int j = 1; j < 4; j++) {
-        if (x >= g_dopplerPointDistances[j]) {
-            k = j - 1;
-            i = j;
+    int farther, nearer;                // the points above and below signedDistance
+    for (int i = 1; i < 4; i++) {
+        if (signedDistance >= g_dopplerPointDistances[i]) {
+            farther = i - 1;
+            nearer = i;
             break;
         }
     }
-    float d = g_dopplerPointDistances[k] - g_dopplerPointDistances[i];
-    float f = (d - (x - g_dopplerPointDistances[i])) / d;
-    float v = (m_level * m_pitchBase + m_pitchSpeedScale * t) * 0.5f;
-    float r = (v * g_pitchCurveGainA[k] + g_pitchCurveGainB[k] * s) * (1.0f - f)
-            + (v * g_pitchCurveGainA[i] + g_pitchCurveGainB[i] * s) * f;
-    return ClampF(r, kHundredth, 2.0f);
+    float span = g_dopplerPointDistances[farther] - g_dopplerPointDistances[nearer];
+    float share = (span - (signedDistance - g_dopplerPointDistances[nearer])) / span;
+    float drive = (m_level * m_pitchBase + m_pitchSpeedScale * speedPart) * 0.5f;
+    float pitch = (drive * g_pitchCurveGainA[farther] + g_pitchCurveGainB[farther] * shift) * (1.0f - share)
+                + (drive * g_pitchCurveGainA[nearer] + g_pitchCurveGainB[nearer] * shift) * share;
+    return ClampF(pitch, kHundredth, 2.0f);
 }
 
 // ---- CAudioGame1A90::Init (0x1434E0): the traffic/ambient sound tuning, registered with the ValueDB. ----

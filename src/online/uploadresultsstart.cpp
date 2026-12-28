@@ -1,4 +1,4 @@
-// The start of the online statistics screen.
+// The start of the screen that sends the results to the rankings (CB3OnlineUploadResultsPage, uploadresults.cpp).
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -84,7 +84,8 @@ static __forceinline void ShowCaptionPanel(CB3TextComponent *w, int flags, const
 }
 
 // FUNCTION: 0x000b4770
-// Makes the stats screen current: the title, one help line and the caption text sprite over a panel.
+// Makes the screen current: the title "update rankings", one help line and the same text over a panel. It first waits for the
+// request that is under way.
 bool __stdcall FeStatsScreenStart(void *screen)
 {
     if (g_feFade.m_screen == &g_screenMgr.m_loadingScreen) {

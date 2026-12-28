@@ -1,4 +1,5 @@
-// CB3CarouselComponent: the upright list of car names that turns when the player picks another one (g_widgetMgr+0x61C0, size 0x268).
+// CB3CarouselComponent (g_widgetMgr+0x61C0, size 0x268): an upright list of pictures, of cars or of rewards, that slides when
+// the player picks another one.
 #ifndef FRONTEND_CAROUSEL_H
 #define FRONTEND_CAROUSEL_H
 
@@ -95,6 +96,6 @@ void __stdcall LayoutClassName(CB3CarouselComponent *w);        // 0xBCF50 (ret 
 void __stdcall LayoutVisibleEntries(CB3CarouselComponent *w);        // 0xBCBA0 (ret 4)
 bool CarouselCarHasColours();                    // 0xBDF90
 int  FeVehicleIndexInClass(CgsID id, bool onlyEnabled);   // 0xBCA70 (cdecl): position among the class's (enabled) vehicles, -1 if absent
-int  FeLobbyPageTextId(int page);                   // 0xBCEF0 (page=EAX): text id of the page title
+int  FeLobbyPageTextId(int page);                   // 0xBCEF0 (page=EAX): text id of a class of vehicles (VCLASS_)
 bool __stdcall FeVehicleAvailable(CgsID id);        // 0xBD580 (ret 8): enabled, in the vehicle list and unlocked
 #endif

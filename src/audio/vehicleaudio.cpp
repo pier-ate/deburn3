@@ -183,7 +183,7 @@ static inline void StopLoop(CSfxVoice *v)
 // FUNCTION: 0x00136f80
 // Shared initialisation of the player and AI car sounds (this=ECX): looks up the boost sounds,
 // stops the voices and loads the layers.
-bool CVehicleSound::Init(CgsID id, int c)
+bool CVehicleSound::Init(CgsID id, int racerSlot)
 {
     CVehicleAudio *self = (CVehicleAudio *)this;       // the base is a view: the fields live in CVehicleAudio / CVehicleAudioAI
     self->m_boostInGain = 1.0f;
@@ -611,7 +611,7 @@ const char *g_soundSurfaceCfg = "../export/ValueDB/Sound/Surface.cfg";  // 0x003
 const char *g_soundSurfaceGroup[10] = { "None", "Tarmac", "Offline Tarmac", "Gravel", "Pavement", "Snow",
                                         "Offline Gravel", "Metal", "Wood", "Concrete" };
 // Tuning scales of the per-racer sound update (0x003EC0C0..0x003EC0D8).
-float g_vehicleSoundTwoPlayerSelf = 0.65f;          // 0x003EC0C0 volume scale of the human slot in split screen
+float g_vehicleSoundTwoPlayerSelf = 0.65f;          // 0x003EC0C0 volume scale in split screen: of the car with the bank of high detail, and of the others
 float g_vehicleSoundTwoPlayerOther = 1.0f;          // 0x003EC0C4
 float g_vehicleSoundMasterScale = 0.88f;            // 0x003EC0C8 applied to the master gain after its ValueDB load
 float g_vehicleSoundCfgVolume = 1.0f;               // 0x003EC0CC scales the config volume at cfg+0x24
@@ -735,7 +735,7 @@ void CVehicleAudioSet::Init()
     RegisterFloatInline("High Detail ESM 2 player gain", g_soundMiscGroup, &g_vehicleSoundTwoPlayerSelf, g_soundMiscCfg);
     RegisterFloatInline("Low Detail ESM 2 player gain", g_soundMiscGroup, &g_vehicleSoundTwoPlayerOther, g_soundMiscCfg);
 
-    // Curve 0 (wheels 0/1); the surfaces go in the order of the groups' registration, not of the row.
+    // Curve 0 (the tarmac voices 0 and 1 of UpdateRoadNoise); the surfaces go in the order of the groups' registration, not of the row.
     REG_C0(REG_ROW_INL, 0, 0);
     REG_C0(REG_ROW_INL, 1, 1);
     REG_C0(REG_ROW_INL, 2, 9);
@@ -751,7 +751,7 @@ void CVehicleAudioSet::Init()
     REG_C0(REG_ROW_OUT, 6, 5);
     REG_C0(REG_ROW_OUT, 8, 7);
     REG_C0(REG_ROW_OUT, 9, 8);
-    // Curve 1 (wheels 2/3).
+    // Curve 1 (its voices 2 and 3, of the surface itself).
     REG_C1(REG_ROW_OUT, 0, 0);
     REG_C1(REG_ROW_OUT, 1, 1);
     REG_C1(REG_ROW_OUT, 2, 9);
@@ -790,7 +790,7 @@ void CVehicleAudioSet::Init()
 }
 
 // FUNCTION: 0x0013b270
-// Updates every racer's engine voice, then drives its sound slot with a volume, the engine load and a layer scale
+// Updates every racer's car sounds, then drives its sound slot with a volume, the level of the turbo and a layer scale
 // derived from the car's speed between 60% and 85% of its top speed. set = &g_vehicleAudioMgr.m_set.
 // Must stay: the three arms that set `t`, the boost factor in two statements, and racers[i] read again for Update.
 void __stdcall UpdateRacerSounds(CVehicleAudioSet *set)
@@ -850,8 +850,8 @@ void __stdcall UpdateRacerSounds(CVehicleAudioSet *set)
 #define SKID_INL(name, gi, var) RegisterFloatInline(name, g_skidGroup[gi], var, g_skidCfg)
 
 // FUNCTION: 0x0013b480
-// Empties the engine layers (voices, sounds, bank), restarts the sample-start generator and, the first time, registers
-// the skid-layer tuning (Sound/Skids.cfg) with the ValueDB. The first 27 registrations are expanded inline.
+// Empties the skid layers (voices, sounds, bank), restarts the sample-start generator and, the first time, registers
+// the skid-layer tuning (Sound/Skids.cfg) with the ValueDB. The first 43 registrations are expanded inline.
 // The clearing loops must walk a pointer: memset and index loops give other code.
 void CEngineLayers::Clear()
 {
@@ -940,7 +940,8 @@ void CEngineLayers::Clear()
 }
 
 // Takes a voice record from the free list (inlined at 0x13DBC0).
-// The voice pool inside g_soundMgr.m_player (0x0040B844): records at +4 (0x0040B848), the free
+// The voice pool inside g_soundMgr.m_player (0x0040B844): records at +4 (0x0040B848; there are 140, the last 18 of this
+// view are the channels and the groups' levels: CVoiceSlotPool), the free
 // stack at +0x2784 (0x0040DFC8) and its depth at +0x2884 (0x0040E0C8). One aggregate: the game
 // reloads the depth after the flag store.
 struct CSoundPlayerVoices
@@ -1020,9 +1021,10 @@ void CEngineLayers::Update(const CRacer *racer)
 
 // A point of the one-segment piecewise-linear curves that SideVolume and SidePitch look up at `level`.
 struct SLayerCurvePt { float x, y; };
-// The curves of one slip direction: volume, and one pitch curve per row (CEngineLayerCfg::m_cfg holds two: forward, backward).
+// The curves of one slip direction: volume, and one pitch curve per row (m_row is always 0). CEngineLayerCfg::m_cfg holds two:
+// "Slip", the car is faster than the wheel, and "Spin", the wheel is faster than the car.
 struct SLayerSide { SLayerCurvePt vol[2]; SLayerCurvePt pitch[1][2]; };
-struct SLayerCfgSides { CgsID id; SLayerSide side[2]; };        // forward, backward: CEngineLayerCfg with its curves typed (TODO: merge the two)
+struct SLayerCfgSides { CgsID id; SLayerSide side[2]; };        // slip, spin: CEngineLayerCfg with its curves typed (TODO: merge the two)
 static __forceinline float LayerClamp(float v, float lo, float hi)
 {
     if (lo > v)
@@ -1091,10 +1093,10 @@ static __forceinline float SidePitch(const SLayerSide *s, signed char rowByte, f
 }
 
 // A wheel that turns too slowly for the car's speed (it brakes) counts more the faster the car is.
-static __forceinline float SlipWithSign(float v, float sign)
+static __forceinline float SlipWithSign(float v, float signedSpeed)
 {
     if (v > 0.0f)
-        return v * g_slipPositiveScale * sign;
+        return v * g_slipPositiveScale * signedSpeed;
     return v;
 }
 
@@ -1118,14 +1120,14 @@ void __stdcall UpdateLayerGroup(const void *const *wheels, CEngineLayers *layers
                                 bool isLocalPlayer, bool reversing)
 {
     float level = 0.0f;
-    float sign = reversing ? 0.0f - speed : speed;
+    float signedSpeed = reversing ? 0.0f - speed : speed;
     for (int w = 0; w < 2; w++) {
         const CWheelRec *wh = (const CWheelRec *)wheels[w];
         float v;
         if (wh->m_onGround) {
             float circumference = wh->m_radius * 6.2831855f;
             float turns = wh->m_spinRate * 0.15915494f;               // turns a second
-            v = SlipWithSign((sign - turns * circumference) * g_wheelSlipScale[wh->m_skidState], sign);
+            v = SlipWithSign((signedSpeed - turns * circumference) * g_wheelSlipScale[wh->m_skidState], signedSpeed);
         } else {
             v = 0.0f;
         }
@@ -1156,8 +1158,8 @@ void __stdcall UpdateLayerGroup(const void *const *wheels, CEngineLayers *layers
     const SLayerCfgSides *cfg = (const SLayerCfgSides *)g_engineLayerCfg;
     for (int i = 0; i < 3; i++, cfg++) {
         // Must start from side[1].
-        const SLayerSide *back = &cfg->side[1];
-        const SLayerSide *fwd = back - 1;
+        const SLayerSide *spinCurves = &cfg->side[1];
+        const SLayerSide *slipCurves = spinCurves - 1;
         CSoundParams params;
         if (isLocalPlayer)
             params.m_priority = 5;
@@ -1168,24 +1170,24 @@ void __stdcall UpdateLayerGroup(const void *const *wheels, CEngineLayers *layers
         float vol, pitch;
         // Never runs, but both calls must stay: the compiler builds the first expansion of a helper differently.
         if (0) {
-            vol = SideVolume(fwd, level);
-            pitch = SidePitch(fwd, layers->m_row[u], level);
+            vol = SideVolume(slipCurves, level);
+            pitch = SidePitch(slipCurves, layers->m_row[u], level);
         }
         if (level >= 0.0f) {
-            float v = SideVolume(fwd, level);       // must stay a local of its own
+            float v = SideVolume(slipCurves, level);       // must stay a local of its own
             // The byte local and the border behind it must stay, in both arms.
             signed char row = (signed char)layers->m_row[u];
             BLOCK_BORDER(row_fwd);
             vol = v;
-            float f = SidePitch(fwd, row, level);
+            float f = SidePitch(slipCurves, row, level);
             pitch = f + rate;                       // must be added in each arm
         } else {
             level = 0.0f - level;
-            float v = SideVolume(back, level);
+            float v = SideVolume(spinCurves, level);
             signed char row = (signed char)layers->m_row[u];
             BLOCK_BORDER(row_back);
             vol = v;
-            float f = SidePitch(back, row, level);
+            float f = SidePitch(spinCurves, row, level);
             pitch = f + rate;
         }
         float freq = (side ? g_layerPitchBase[0] : g_layerPitchBase[1]) + pitch;

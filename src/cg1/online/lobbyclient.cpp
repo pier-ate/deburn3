@@ -31,7 +31,7 @@ extern const char *const g_buddyLocales[12] = {          // 0x003A78F0
 // Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
 inline float UnplacedConstants544(float r) { return r * krTickRange; }
 
-static int s_listKind = 4;                   // 0x41A7A4: kind of the list m_joinedGameList was created with
+static int s_listKind = 4;                   // 0x41A7A4: kind of the list of the games found (m_joinedGameList), always 4
 
 
 // FUNCTION: 0x001b8de0
@@ -211,9 +211,11 @@ void LobbyPlayCallback(LobbyApiRefT *lobby, int event, void *user)
 }
 
 // FUNCTION: 0x001b9230
-// Chat/presence message callback: 'N' and 'T' of the reply record; either queues a comma separated list of
-// numbers into g_lobbyMessages (flag 0x8000000, at most 8 queued) or hands the text to the chat callback.
-// Flag 0x20000000: the game's owner has kicked us.
+// A message from another player: its sender 'N', its text 'T' and flags (in m_error).
+// 0x8000000: bytes as numbers ("count,b0,b1,.."): queued in g_lobbyMessages, dropped when 8 wait or flag 0x200000 is set.
+// 0x20000000: the game's owner kicks us.
+// 0x40000000 or none of these: chat, for the chat callback; only when it was meant for a game (0x80) and we are in one, or
+// neither. Without 0x40000000 the callback gets what g_lobbyRecord happens to hold, not the text.
 void LobbyMsgCallback(LobbyApiRefT *lobby, int event, void *user)
 {
     const SLobbyEvent *ev = (const SLobbyEvent *)event;
@@ -543,7 +545,7 @@ bool CLobbyClient::CheckKicked()
 }
 
 // FUNCTION: 0x001b9c10
-// Calls the search's callback once the list holds as many games as the server announced (COUNT).
+// Calls the search's callback once the list of the games found holds as many as the server announced (COUNT).
 bool CLobbyClient::DispatchListDone()
 {
     if (m_searchCount > -1) {
@@ -566,8 +568,9 @@ void LobbyCallback(LobbyApiRefT *lobby, int event, void *user);
 int LobbyRoomHasFlag8(void *ctx, void *list, const int *entry);
 
 // FUNCTION: 0x001b9c80
-// The steps after the log-in (LoginState in m_error): looks up our own account and the game that we are in, and moves into the room
-// of our language. this=ESI, always returns true except when idle.
+// The steps after the log-in (LoginState in m_error): waits for our own account. If the server says that we are still in a game,
+// asks for that game's room ('gget'), waits until it is in the list of rooms and moves into it. The answer is false when idle,
+// else true; its caller doesn't look at it.
 bool CLobbyClient::ProcessLoginState()
 {
     switch (m_error) {
@@ -653,8 +656,8 @@ bool CLobbyClient::ProcessLoginState()
 }
 
 // FUNCTION: 0x001b9ee0
-// After 'join': waits (up to 600 polls) for our game to appear in the request's list and for our
-// name to be among its players.
+// After we made or joined a game: waits (up to 600 polls, then it disconnects) for the game to appear in the list of our room's
+// games and for our name to be among its players.
 bool CLobbyClient::CheckJoined()
 {
     if (++m_joinPolls > 600) {
@@ -716,7 +719,7 @@ bool CLobbyClient::CheckHostPresent()
 }
 
 // FUNCTION: 0x001ba050
-// Leaves the game once its id (m_gameId) has vanished from the list of games.
+// Leaves the game once its id (m_gameId) has vanished from the list of our room's games.
 bool CLobbyClient::CheckSelfListed()
 {
     LobbyListUpdate(m_searchList);
@@ -754,14 +757,14 @@ int CLobbyClient::Update()
     if (!m_lobby)
         return LOBBYREQ_DONE;
     LobbyApiUpdate(m_lobby);
-    m_sessionStatus = 0;
+    m_sessionStatus = LOGINNEEDS_NOTHING;
     if (m_session) {
         int id = LobbySessionGetState(m_session);
         if (LobbySessionGetResult(m_session, id) == 0) {
             if (id == 3)
-                m_sessionStatus = 1;
+                m_sessionStatus = LOGINNEEDS_TERMS;
             else if (id == 4)
-                m_sessionStatus = 2;
+                m_sessionStatus = LOGINNEEDS_MAIL_ANSWERS;
         }
     }
     PollPlugState();
@@ -865,7 +868,7 @@ void CLobbyClient::RegisterAccount(const SLobbyAccount *account)
 }
 
 // FUNCTION: 0x001ba4b0
-// Reply to a room query: the ROOM field, or the translated error.
+// Reply to 'gget' in ProcessLoginState: the game's ROOM field, or the translated error.
 void LobbyRoomCallback(LobbyApiRefT *lobby, int event, void *user)
 {
     const SLobbyEvent *ev = (const SLobbyEvent *)event;
@@ -886,7 +889,8 @@ void LobbyRoomCallback(LobbyApiRefT *lobby, int event, void *user)
 enum { SESSIONRESULT_FAILED = 2, SESSIONRESULT_DONE = 3, SESSIONSTATE_SIGNED_IN = 6 };
 
 // FUNCTION: 0x001ba500
-// Completion callback of the session send in LogInToServer: success marks the login done and opens the tracker.
+// The end of a step of the log-in (sent by LogInToServer or SendSpam). When it is complete: keeps the session key, begins the
+// steps of ProcessLoginState and gets the tracker of our results ready.
 void LobbyLoginCallback(int session, int state, int status, CLobbyClient *client)
 {
     switch (status) {
@@ -943,6 +947,7 @@ void CLobbyClient::GetTosUrl(char *buf, int size)
     _snprintf(buf, size, format, m_language);
 }
 
+// The address of the news page, in our language.
 // FUNCTION: 0x001ba710
 void CLobbyClient::GetConfigUrl(char *buf, int size)
 {
@@ -995,7 +1000,7 @@ void LobbyCallback(LobbyApiRefT *lobby, int event, void *user);
 // FUNCTION: 0x001ba900
 void LobbySessionCallback(int a, int b, int status, CLobbyClient *client)
 {
-    if (status == 3) {
+    if (status == SESSIONRESULT_DONE) {
         LobbyApiRequest(client->m_lobby, 'sele', "MYGAME=1 GAMES=1 ROOMS=1 USERS=1 MESGS=1 STATS=1 RANKS=0",
                      LobbyCallback, client);
         client->m_sessionOpen = true;
@@ -1042,7 +1047,7 @@ int CLobbyClient::DisconnectFromServer()
 }
 
 // FUNCTION: 0x001baa70
-// The lobby's reply when we are in a game: the game's id and name.
+// Reply to 'gcre' (CreateIdentGame): we are in the new game; remembers its id and name.
 void LobbyIdentCallback(LobbyApiRefT *lobby, int event, void *user)
 {
     const SLobbyEvent *ev = (const SLobbyEvent *)event;
@@ -1062,8 +1067,8 @@ void LobbyIdentCallback(LobbyApiRefT *lobby, int event, void *user)
 }
 
 // FUNCTION: 0x001baaf0
-// Slot 11: hosts a game and asks for the identity reply ('gcre' with NAME/PASS/PARAMS/MINSIZE/
-// MAXSIZE/SYSFLAGS/ROOM; LobbyIdentCallback answers).
+// Slot 11: makes a new game in our room ('gcre' with NAME/PASS/PARAMS/MINSIZE/MAXSIZE/SYSFLAGS/ROOM); LobbyIdentCallback
+// takes the reply.
 int CLobbyClient::CreateIdentGame(const SLobbyCreateParams *params)
 {
     int values[9];
@@ -1139,7 +1144,7 @@ void LobbyJoinCallback(LobbyApiRefT *lobby, int event, void *user)
 }
 
 // FUNCTION: 0x001bad70
-// Joins a game ('gjoi', request->slot >= 0), or only sends our USERPARAMS for the game we are in ('gset', slot < 0).
+// Joins a game ('gjoi', gameId >= 0), or only sends our USERPARAMS for the game we are in ('gset', gameId < 0).
 int CLobbyClient::Join(const SLobbyRequest *request)
 {
     int values[3];
@@ -1232,6 +1237,7 @@ void CLobbyClient::LeaveCurrentGame()
 }
 
 // FUNCTION: 0x001bb020
+// The number of games in our room (not of the search of StartListGames).
 // `if (!req) return req;` (returns the null handle itself, not a literal 0) gives the game's `jne L; ret; L: call` layout.
 int CLobbyClient::GetNumGamesFound()
 {
@@ -1242,7 +1248,7 @@ int CLobbyClient::GetNumGamesFound()
 }
 
 // FUNCTION: 0x001bb040
-// Slot 15: reports the games first..first+count-1 of the list to `cb` (not those that
+// Slot 15: reports the games first..first+count-1 of our room to `cb` (not those that
 // already list this user's name), stopping when it returns false. `i` must be declared before `end`.
 int CLobbyClient::ForAllGames(int first, int count, int unused, LobbyGameListCb cb, void *ctx)
 {
@@ -1266,12 +1272,12 @@ int CLobbyClient::ForAllGames(int first, int count, int unused, LobbyGameListCb 
         memset(params, 0, sizeof params);
         LobbyParseInts(params, entry->m_params);
         unsigned sysFlags = entry->m_sysFlags;
-        int flags = 0;
-        if (sysFlags & 0x80000)
+        int flags = 0;                          // 1 started, 2 ranked, 4 locked
+        if (sysFlags & LOBBYGAME_SYSFLAG_STARTED)
             flags = 1;
         if (sysFlags & 0x10000)
             flags |= 2;
-        if (sysFlags & 0x1000)
+        if (sysFlags & LOBBYGAME_SYSFLAG_LOCKED)
             flags |= 4;
         if (!cb(entry->m_name, entry->m_id, params[0], params[1], params[2], entry->m_numPlayers, entry->m_maxPlayers,
                 entry->m_roomId, params[3], params[4], params[5], params[6], params[7], flags, ctx))
@@ -1313,7 +1319,7 @@ int CLobbyClient::StartListGames(int count, int room, bool async, void *cb, int 
 }
 
 // FUNCTION: 0x001bb310
-// Reply to a count request: the COUNT field, or the translated error.
+// Reply to the search 'gsea': how many games will come (COUNT), or the translated error.
 void LobbyCountCallback(LobbyApiRefT *lobby, int event, void *user)
 {
     const SLobbyEvent *ev = (const SLobbyEvent *)event;
@@ -1332,7 +1338,7 @@ void LobbyCountCallback(LobbyApiRefT *lobby, int event, void *user)
 }
 
 // FUNCTION: 0x001bb370
-// Slot 47: reports every game of the list to `callback`; stops (returning 2) when it returns false.
+// Slot 47: reports every game that the search found to `callback`; stops (with LOBBYREQ_DONE) when it returns false.
 int CLobbyClient::ListGames(void *callback, void *user)
 {
     LobbyListUpdate(m_joinedGameList);
@@ -1340,12 +1346,12 @@ int CLobbyClient::ListGames(void *callback, void *user)
         SLobbyGame *entry = (SLobbyGame *)LobbyListGet(m_joinedGameList, i);
         if (entry) {
             unsigned sysflags = entry->m_sysFlags;
-            int flags = 0;
-            if (sysflags & 0x80000)
+            int flags = 0;                      // 1 started, 2 ranked, 4 locked
+            if (sysflags & LOBBYGAME_SYSFLAG_STARTED)
                 flags = 1;
             if (sysflags & 0x10000)
                 flags |= 2;
-            if (sysflags & 0x1000)
+            if (sysflags & LOBBYGAME_SYSFLAG_LOCKED)
                 flags |= 4;
             int v[9];
             memset(v, 0, sizeof v);
@@ -1354,14 +1360,15 @@ int CLobbyClient::ListGames(void *callback, void *user)
                                           entry->m_numPlayers, entry->m_maxPlayers,
                                           entry->m_roomId, v[3], v[4], v[5], v[6], v[7],
                                           (unsigned char)flags, user))
-                return 2;
+                return LOBBYREQ_DONE;
         }
     }
     return GetLobbyStatus();
 }
 
 // FUNCTION: 0x001bb4b0
-// Slot 17 (this=ECX, ret 0xC): reports one list entry to a callback, then returns the request status.
+// Slot 17 (this=ECX, ret 0xC): reports one player of the room to a callback (not while in a game), then returns the request
+// status.
 int CLobbyClient::GetPlayerInLobby(int index, PlayerListCb cb, void *ctx)
 {
     if (!m_inGame) {
@@ -1391,7 +1398,8 @@ bool CLobbyClient::GetPlayerRank(const char *name, int *out)
 }
 
 // FUNCTION: 0x001bb5b0
-// Slot 18: reports the player-list entries [first, last] to `cb` while not in a game.
+// Slot 18: reports the players [first, last] of the room to `cb` while not in a game. The `last` it hands on is never true:
+// `i` stays below `end`.
 int CLobbyClient::ForAllPlayersInLobby(int first, int last, LobbyPlayerListCb cb, void *ctx)
 {
     if (!m_inGame) {
@@ -1407,7 +1415,7 @@ int CLobbyClient::ForAllPlayersInLobby(int first, int last, LobbyPlayerListCb cb
 }
 
 // FUNCTION: 0x001bb690
-// Slot 16: refreshes the list and reads its size.
+// Slot 16: refreshes the list of the room's players and reads its size, which it doesn't return.
 void CLobbyClient::GetNumPlayersInLobby()
 {
     LobbyListUpdate(m_playerList);
@@ -1515,6 +1523,7 @@ void CLobbyClient::StartGame()
 // FUNCTION: 0x001bb970
 bool CLobbyClient::HasLaunched()
 {
+    // bit 19: LOBBYGAME_SYSFLAG_STARTED
     if ((m_game->m_sysFlags >> 19) & 1) {
         return true;
     } else {
@@ -1528,7 +1537,7 @@ void CLobbyClient::LaunchComplete()
     char *record = g_lobbyRecord;
     *record = 0;
     TagFieldSetString(record, LOBBY_RECORD_SIZE, "NAME", m_gameName);
-    TagFieldSetNumber(g_lobbyRecord, LOBBY_RECORD_SIZE, "SYSFLAGS", m_game->m_sysFlags & ~0x80000);
+    TagFieldSetNumber(g_lobbyRecord, LOBBY_RECORD_SIZE, "SYSFLAGS", m_game->m_sysFlags & ~LOBBYGAME_SYSFLAG_STARTED);
     LobbyApiRequest(m_lobby, LOBBYCMD_GAMESET, g_lobbyRecord, LobbyCallback, this);
 }
 
@@ -1570,11 +1579,12 @@ int LobbyRoomHasFlag8(void *ctx, void *list, const int *entry)
     return entry[2] & 8;
 }
 
+// Despite its name: our own address as text, which ProcessLoginState wrote.
 // FUNCTION: 0x001bbb30
 int CLobbyClient::GetErrorText(char *out)
 {
     strcpy(out, m_errorText);
-    return 2;
+    return LOBBYREQ_DONE;
 }
 
 // FUNCTION: 0x001bbb60
@@ -1787,7 +1797,7 @@ int CLobbyClient::SelectRoom(int id)
     m_failed = true;
     m_busy = false;
     m_lastError = LobbyTranslateError('urom');
-    return 1;
+    return LOBBYREQ_FAILED;
 }
 void LobbyNewCallback(LobbyApiRefT *lobby, int event, void *user);
 
@@ -1842,7 +1852,7 @@ void *CLobbyClient::GetAlternateAccountName(int index)
 }
 
 // FUNCTION: 0x001bc3a0
-// Slot 42: publishes the game's USERPARAMS and the two screen callbacks ('gset').
+// Slot 42: sends our own three numbers (USERPARAMS) for the game we are in ('gset') and takes over the two callbacks.
 void CLobbyClient::SetGameParams(const SLobbyGameParams *params)
 {
     int values[3];

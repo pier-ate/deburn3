@@ -1,5 +1,6 @@
 // Message handlers of the online session. Each is called with the message and the session and first finds the other player by
-// id: the sender of a message that came (seq), or the one who confirmed ours (ack; HandleSnapHeaderDelivered and HandleSnapBlockDelivered).
+// id: the sender of a message that came (senderId), or the one who got ours (receiverId; HandleSnapHeaderDelivered and
+// HandleSnapBlockDelivered, whose first argument is 0 for a refusal; they don't look at it).
 #include "core/inobject.h"
 #include "net/netsession_min.h"
 #include "core/conv.h"
@@ -19,13 +20,13 @@
 #include "vehicle/netsnapshot.h"
 #include <string.h>
 
-// Message with two 8-word blocks (src/net/netmsgblocks.cpp).
+// How the sender's console reaches the players (type 9, src/net/netmsgblocks.cpp).
 struct CNetMsgNATData : CNetMsgHeader
 {
     int ids[8];                   // +0x10
     int states[8];                   // +0x30
 
-    bool Receive(int *outA, int *outB);
+    bool Receive(int *outIds, int *outStates);
 };
 
 static __forceinline CNetPlayer *FindSender(CNetSession *session, int id)
@@ -44,7 +45,7 @@ static __forceinline CNetPlayer *FindSender(CNetSession *session, int id)
 struct CNetMsgData : CNetMsgHeader
 {
     int  size;                  // +0x10
-    int  offset;                // +0x14 (pad14 in netmsgdata.cpp): where the payload goes in the snapshot buffer
+    int  offset;                // +0x14 where the payload goes in the snapshot buffer
     char data[1];               // +0x18
 
     bool Receive(void *out);
@@ -67,7 +68,7 @@ void HandleSnapBlock(CNetMsgData *msg, int unused, CNetSession *session)
 
 // A player confirmed the header of our snapshot: its pieces can follow.
 // FUNCTION: 0x000fe1e0
-void HandleSnapHeaderDelivered(int unused, CNetMsgHeader *msg, CNetSession *session)
+void HandleSnapHeaderDelivered(int delivered, CNetMsgHeader *msg, CNetSession *session)
 {
     if (msg->receiverId != session->m_localPlayerId) {
         int i = 0;
@@ -89,7 +90,7 @@ void HandleSnapHeaderDelivered(int unused, CNetMsgHeader *msg, CNetSession *sess
 // FUNCTION: 0x000fe230
 // A player confirmed a piece of our snapshot: remembers the newest stamp confirmed (16-bit clock, 0xFFFF = none yet), for
 // which SendSnapshotStep (0x1024C0) waits.
-void HandleSnapBlockDelivered(int unused, CNetMsgHeader *msg, CNetSession *session)
+void HandleSnapBlockDelivered(int delivered, CNetMsgHeader *msg, CNetSession *session)
 {
     if (msg->receiverId != session->m_localPlayerId) {
         int i = 0;

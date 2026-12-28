@@ -1,5 +1,5 @@
-// The draw callback of the message box's entries (CB3ProfileMessageBoxComponent::LayoutLabel installs it through
-// SetupFontText).
+// The draw callback of the entries of the message boxes, the scrolling lists and the satnav's labels; the widgets install it
+// through SetupFontText.
 #include "core/consts/barrier.h"
 #include "core/consts/allmaths.h"
 #include "core/consts/worldaxes.h"

@@ -28,15 +28,16 @@ static __forceinline void SetupStyledTextInline(CFeSpriteDef *sprite, float heig
 }
 #endif
 
-// Builds the text sprite; `mode` picks a text box, otherwise a prompt or a styled text. a8 is the height of the text
-// box (ShowTextPanel's `unused`); it must stay a const reference.
-inline bool CB3TextComponent::BuildText(bool mode, const CVec2 *textPos, const CVec2 *textPivot,
-                                     const unsigned short *text, float height, const float &a8, int a9, int a10)
+// Builds the text sprite: with `wrap` a text of several lines, at most `wrapWidth` wide, otherwise a text with effects or a
+// plain one. wrapWidth must stay a const reference.
+inline bool CB3TextComponent::BuildText(bool wrap, const CVec2 *textPos, const CVec2 *textPivot,
+                                     const unsigned short *text, float height, const float &wrapWidth, int boxFlags,
+                                     int withEffects)
 {
     m_active = true;
     m_0B = false;
     int root = g_feFade.m_texDict.m_textureId;
-    if (mode) {
+    if (wrap) {
         g_feTextBoxParams.offset = CVec2(0.0f, 0.0f);
         g_feTextBoxParams.lineGap = 1.0f;
         g_feTextBoxParams.font = g_graphicsManager.m_font;
@@ -45,9 +46,9 @@ inline bool CB3TextComponent::BuildText(bool mode, const CVec2 *textPos, const C
         g_feTextBoxParams.lastLine = -1;
         // Must go through the member, not a local pointer.
         m_text = g_feFade.m_texDict.Alloc(root, m_layer + 1);
-        m_text->SetupTextBox(a8, textPos, textPivot, &g_feFade, text,
-                          &g_feTextBoxParams, a9, 0);
-    } else if ((char)a10) {
+        m_text->SetupTextBox(wrapWidth, textPos, textPivot, &g_feFade, text,
+                          &g_feTextBoxParams, boxFlags, 0);
+    } else if ((char)withEffects) {
         CFeSpriteDef *spr = g_feFade.m_texDict.Alloc(root, m_layer + 1);
         m_text = spr;
         ((CHudSprite *)spr)->SetPromptText(g_graphicsManager.m_font, textPos, textPivot, &g_feFade.m_white, 1, 0, 0, height, (const wchar_t *)text, 0, FLT_MAX);
@@ -77,13 +78,13 @@ inline void CB3TextComponent::ReleaseInline()
 
 inline bool CB3TextComponent::ShowTextPanel(int flags, const CVec2 *textPos, const CVec2 *textPivot,
                                          const CVec2 *anchor, const CVec2 *pivot, const CVec2 *size, int text,
-                                         float height, bool mode, const float &unused, int a9, int a10)
+                                         float height, bool wrap, const float &wrapWidth, int boxFlags, int withEffects)
 {
     int root = g_feFade.m_texDict.m_textureId;
-    bool ok = BuildText(mode, textPos, textPivot, (const unsigned short *)text, height, unused, a9, a10);
+    bool ok = BuildText(wrap, textPos, textPivot, (const unsigned short *)text, height, wrapWidth, boxFlags, withEffects);
     CFeSpriteSetup *panel = (CFeSpriteSetup *)g_feFade.m_texDict.Alloc(root, m_layer);
     m_panel = panel;
-    panel->SetupPanelEx(anchor, pivot, size, flags | 0x18, 0);
+    panel->SetupPanelEx(anchor, pivot, size, flags | FEPANEL_LINES, 0);
     return ok;
 }
 

@@ -25,12 +25,12 @@ const char  *SocketInAddrGetText(unsigned addr);                      // 0x214C5
 XlUserRefT  *XlUserCreate(const char *params);                        // 0x210940
 void         XlUserDestroy(XlUserRefT *ref);                          // 0x2109B0
 const char  *XlUserStatus(XlUserRefT *ref, int state);             // 0x2109F0
-int          XlUserGetError(XlUserRefT *ref, int state);              // 0x210C60
+int          XlUserGetError(XlUserRefT *ref, int state);              // 0x210C60 4 when `state` is not the current one
 void         XlUserSetState(XlUserRefT *ref, int state);              // 0x210C80
 int          XlUserGetState(XlUserRefT *ref);                         // 0x210CB0
-int          XlUserGetMessage(XlUserRefT *ref, int state);             // 0x210BB0
-int          XlUserMessageIndex(XlUserRefT *ref, int value);             // 0x210C40 (returns the error kind)
-int          XlUserAnswer(XlUserRefT *ref, int state, const char *record);   // 0x210A80 (sets the user's record)
+int          XlUserGetMessage(XlUserRefT *ref, int state);             // 0x210BB0 address of the message for a failure, and drops the error
+int          XlUserMessageIndex(XlUserRefT *ref, int value);             // 0x210C40 the number of such a message (`value`) in the table
+int          XlUserAnswer(XlUserRefT *ref, int state, const char *record);   // 0x210A80 what was chosen: the account, or its pass code
 int          XlUserGetAcceptedInvite(char *buf, int size);            // 0x210D80 1 = there is one; buf: the state text of the friend who invited
 
 const char  *TagFieldFind(const char *record, const char *tag);       // 0x2134B0

@@ -47,6 +47,9 @@ const float krTextLineScale = 0.6f;
 #include "render/graphicsmgr.h"
 
 // The file's own constants, in the game's order. The names of the derived ones must stay: they decide the order in memory.
+// Some say something else than what they are used for: krBoxStatGap is the margin inside the box, krOpenWindow the time an
+// answer takes to slide in (a share of the whole slide) and krSlideRateInPixels one over it, krBoxBarBoxHeightPixels how much
+// wider than its label the gap between the bar's two arrows is.
 const float krStatRowGap     = 16.0f;
 const float krStatTextInset  = 30.0f;
 const float krStatGapRows    = 2.0f;
@@ -99,11 +102,11 @@ struct SWStrArg
 
 // FUNCTION: 0x000d0860 ?OpenTextId@CB3ProfileMessageBoxComponent@@
 // Opens the box with the text of an id; the rest as in Open.
-void CB3ProfileMessageBoxComponent::OpenTextId(int textId, int mode, int sel, bool flag, bool wide)
+void CB3ProfileMessageBoxComponent::OpenTextId(int textId, int mode, int sel, bool flag, bool otherTexture)
 {
     const unsigned short *text = g_textBank->strings[textId];       // must be a local, with the CONV_STACK
     CONV_STACK(text);
-    Open(flag, mode, text, sel, wide);
+    Open(flag, mode, text, sel, otherTexture);
 }
 
 // Must stay a wrapper: a direct call from Open changes the registers of WStrFormat (0x1B2FF0).
@@ -195,26 +198,27 @@ static __forceinline void MsgBoxItemLabel(CB3ProfileMessageBoxComponent *self, b
 static __forceinline void MsgBoxSelBar(CB3ProfileMessageBoxComponent *self, float t)
 {
     CFeSpriteDef *sel = self->m_labels[self->m_list.pos];
-    float x = ((sel->size.x + krBoxBarBoxHeightPixels) - krMenuTotalWidth) * t + krMenuTotalWidth;
+    float gap = ((sel->size.x + krBoxBarBoxHeightPixels) - krMenuTotalWidth) * t + krMenuTotalWidth;
     CVec2 pivot(0.0f, 0.5f);
     float y = self->m_panel->pos.y + self->m_itemsTop + 15.0f;
     y += (float)self->m_list.pos * 32.0f;
     CVec2 anchor(0.0f, y);
-    ((CFeSpriteSetup *)self->m_bar)->SetupBar(&anchor, &pivot, krMenuTotalWidth, ((krMenuTotalWidth - x) + krBoxBarBoxHeightPixels * 0.5f) * 0.5f, x, &g_feFade.m_white);
+    ((CFeSpriteSetup *)self->m_bar)->SetupBar(&anchor, &pivot, krMenuTotalWidth, ((krMenuTotalWidth - gap) + krBoxBarBoxHeightPixels * 0.5f) * 0.5f, gap, &g_feFade.m_white);
 }
 
 // FUNCTION: 0x000d0890 ?Open@CB3ProfileMessageBoxComponent@@
-// Opens the box; `mode` is a PROFILEBOX_ (widgetmgr.h), `sel` the first choice, `flag` makes greyed choices look greyed.
-bool CB3ProfileMessageBoxComponent::Open(bool flag, int mode, const unsigned short *text, int sel, bool wide)
+// Opens the box; `mode` is a PROFILEBOX_ (widgetmgr.h), `sel` the choice under the cursor at first, `flag` makes greyed
+// choices look greyed. `otherTexture` gives the panel the other corner textures.
+bool CB3ProfileMessageBoxComponent::Open(bool flag, int mode, const unsigned short *text, int sel, bool otherTexture)
 {
     CONV_STACK(mode);
     CONV_STACK(text);
     CONV_STACK(sel);
-    CONV_STACK(wide);
+    CONV_STACK(otherTexture);
     m_active = true;
     m_0B = false;
     int parent = g_feFade.m_texDict.m_textureId;
-    int panelFlags = 0x1B;
+    int panelFlags = FEPANEL_BOX;
     m_mode = (char)mode;
     m_showGreyed = flag;
     m_itemsTop = 0.0f;
@@ -240,8 +244,8 @@ bool CB3ProfileMessageBoxComponent::Open(bool flag, int mode, const unsigned sho
     m_pulseTime = -1.0f;
     CVec2 size;
     size = PanelSize(text, count);
-    if (wide)
-        panelFlags = 0x11B;
+    if (otherTexture)
+        panelFlags = FEPANEL_BOX | FEPANEL_OTHER_TEX;
     CVec2 pivot(0.5f, 0.5f);
     ((CFeSpriteSetup *)m_panel)->SetupPanelEx(&kScreenCentre, &pivot, &size, panelFlags, 0);
     for (int i = 0; i < count; i++) {
@@ -286,9 +290,9 @@ static __forceinline void MsgBoxCentreX(CFeSpriteDef *s, CVec2 &p)
 
 // FUNCTION: 0x000d0d80 ?UpdateFrame@CB3ProfileMessageBoxComponent@@UAEXH@Z
 // Per frame (dt on the stack). While the screen fades in the items slide in from the left one after another, the bar
-// follows. On the way out (once) every label is laid out again with the selected one highlighted; the
-// items fade with the transition and the selected one pulses. In between a cursor move re-lays the old and
-// new labels (and plays the move sound), and the selected label pulses for 0.4 s.
+// follows. On the way out (once) every label is laid out again; in the second half of the fade the items fade, except that
+// on the way forward the selected one stays bright and pulses. In between a cursor move (and the first frame) re-lays the old
+// and new labels and plays the move sound, and the selected label pulses for 0.4 s.
 // `i` must be one variable for all but the first case, and `t` one per case.
 void CB3ProfileMessageBoxComponent::UpdateFrame(int arg)
 {
@@ -524,17 +528,18 @@ void CB3ProfileMessageBoxComponent::LayoutLabel(bool flag, int index, float x)
 }
 
 // FUNCTION: 0x000d1930
-// Puts the bar behind the selected item; `t` (0..1) goes from full width to the width of the label.
-// Must stay written out, though it is the body of MsgBoxSelBar.
+// Puts the bar, two arrows that point at the label from both sides, on the selected item; with `t` (0..1) the gap between
+// them goes from the width of the screen to a little more than the label. Must stay written out, though it is the body of
+// MsgBoxSelBar.
 void CB3ProfileMessageBoxComponent::MoveBar(float t)
 {
     CFeSpriteDef *sel = m_labels[m_list.pos];
-    float x = ((sel->size.x + krBoxBarBoxHeightPixels) - krMenuTotalWidth) * t + krMenuTotalWidth;
+    float gap = ((sel->size.x + krBoxBarBoxHeightPixels) - krMenuTotalWidth) * t + krMenuTotalWidth;
     CVec2 pivot(0.0f, 0.5f);
     float y = m_panel->pos.y + m_itemsTop + 15.0f;
     y += (float)m_list.pos * 32.0f;
     CVec2 anchor(0.0f, y);
-    ((CFeSpriteSetup *)m_bar)->SetupBar(&anchor, &pivot, krMenuTotalWidth, ((krMenuTotalWidth - x) + krBoxBarBoxHeightPixels * 0.5f) * 0.5f, x, &g_feFade.m_white);
+    ((CFeSpriteSetup *)m_bar)->SetupBar(&anchor, &pivot, krMenuTotalWidth, ((krMenuTotalWidth - gap) + krBoxBarBoxHeightPixels * 0.5f) * 0.5f, gap, &g_feFade.m_white);
 }
 
 static __forceinline void SetListPos(CFeListPos &list, int cur, int count)
@@ -792,25 +797,25 @@ static __forceinline CFeSpriteDef *AllocInline(int parent, CFeHeapLayer *layer)
 }
 
 static __forceinline void SetupPanelExInline(CFeSpriteSetup *p, const CVec2 *anchor, const CVec2 *pivot, const CVec2 *size,
-                                             int a, int b)
+                                             int flags, int wideFrame)
 {
     CVec2 *inv = &p->invSize;           // +0x20..+0x2C must go through one pointer
     *inv = CVec2(1.0f / size->x, 1.0f / size->y);
-    ((int *)inv)[2] = a;                // drawData
-    ((int *)inv)[3] = b;                // drawParam
+    ((int *)inv)[2] = flags;            // drawData
+    ((int *)inv)[3] = wideFrame;        // drawParam
     p->pos = *anchor - *pivot * *size;
     p->size = *size;
     p->colour = g_feFade.m_white;
     p->draw = DrawFePanelEx;
 }
 
-static __forceinline void PanelBehindTable(CB3TableComponent &t, bool panel, const CVec2 *anchor, const CVec2 *pivot,
-                                           const CVec2 *size, const void *data, bool panelBox)
+static __forceinline void PrepareTableInline(CB3TableComponent &t, bool panel, const CVec2 *anchor, const CVec2 *pivot,
+                                             const CVec2 *size, const void *data, bool panelFitsText)
 {
     t.m_active = true;
     t.m_0B = false;
     t.m_flags = panel ? CB3TableComponent::PANEL : 0;
-    if (panelBox)
+    if (panelFitsText)
         t.m_flags |= CB3TableComponent::PANEL_FITS_TEXT;
     t.m_headingPanel = 0;
     int root = g_feFade.m_texDict.m_textureId;
@@ -821,16 +826,16 @@ static __forceinline void PanelBehindTable(CB3TableComponent &t, bool panel, con
         CFeSpriteSetup *back = (CFeSpriteSetup *)AllocInline(root, g_feFade.m_texDict.m_layers + t.m_layer);
         t.m_panel = back;
         if (t.m_flags & CB3TableComponent::PANEL_FITS_TEXT)
-            SetupPanelExInline(back, anchor, pivot, &t.m_text->size, 0x1F, 0);
+            SetupPanelExInline(back, anchor, pivot, &t.m_text->size, FEPANEL_SMALL_BOX, 0);
         else
-            SetupPanelExInline(back, anchor, pivot, size, 0x1F, 0);
+            SetupPanelExInline(back, anchor, pivot, size, FEPANEL_SMALL_BOX, 0);
     }
 }
 
 // FUNCTION: 0x000d2020
 // Shows save slot `pos` above the list: for an empty or damaged slot, or one there is no room for, just a line that says so
 // (texts "Empty", "Unusable Burnout 3 Profile", "Not enough free blocks to save new profile"); otherwise the profile's
-// name, date of save, playing time, events unlocked and gold medals, in a table with a panel behind it.
+// name, date of save, playing time, events unlocked and gold medals, in a table (g_widgetMgr.m_table).
 void CB3ProfileMessageBoxComponent::ShowSaveSlot(int pos)
 {
     SPlainVec4 hidden = { 0.0f, 0.0f, 0.0f, 0.0f };
@@ -873,7 +878,7 @@ void CB3ProfileMessageBoxComponent::ShowSaveSlot(int pos)
         }
     }
 
-    // Statistics: the (invisible) title line first, then the table.
+    // Statistics: the message line is made invisible (all its colours are 0), then comes the table.
     D2020_MESSAGE((const CFeFade *)&hidden, TEXT_EMPTY_SLOT);
     m_grid.rowMetrics = m_rowMetrics;
     m_grid.colMetrics = m_colMetrics;
@@ -983,12 +988,12 @@ void CB3ProfileMessageBoxComponent::ShowSaveSlot(int pos)
         m_gridCells[i][1].data = &m_cells[1][i];
     }
 
-    // The panel behind the table: 400 x (5 rows), centred on the box.
+    // The table: 400 x (5 rows), centred in the room above the items. It gets no panel of its own.
     SPlainVec2 size = { 400.0f, (float)(kStatSize * 5) };
     SPlainVec2 pivot = { 0.5f, 0.5f };
     SPlainVec2 anchor = { 320.0f, D2020_CENTRE_Y };
-    PanelBehindTable(g_widgetMgr.m_table, false, (const CVec2 *)&anchor, (const CVec2 *)&pivot, (const CVec2 *)&size,
-                     &m_grid, true);
+    PrepareTableInline(g_widgetMgr.m_table, false, (const CVec2 *)&anchor, (const CVec2 *)&pivot, (const CVec2 *)&size,
+                       &m_grid, true);
     g_widgetMgr.m_table.FitToText();
 }
 

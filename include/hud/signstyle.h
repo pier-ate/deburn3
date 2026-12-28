@@ -9,8 +9,8 @@
 struct SHudSignStyle
 {
     CVec4 colour;       // +0x00
-    CVec2 size;         // +0x10 (2.2 / 3.0 / 4.0)
-    CVec2 pad;          // +0x18 (1.2)
+    CVec2 size;         // +0x10 not a size: the shadow's offset from the text (2.2 / 3.0 / 4.0)
+    CVec2 pad;          // +0x18 in use: how far the copies of the shadow and the outline spread (1.2)
 };
 extern SHudSignStyle g_signStyle[3];            // 0x0054F510
 

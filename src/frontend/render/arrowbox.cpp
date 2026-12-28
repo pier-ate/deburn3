@@ -59,8 +59,8 @@ const CVec2 kDownShift(OverLength(CVec2((krPadBoxSide - krArrowWidth) * 0.5f, kr
 void DrawFeFlagBox(CFeSpriteDef *spr, void *ctx);       // 0x000F2570
 
 // FUNCTION: 0x000f24a0
-// Sets the sprite up as an arrow box at anchor - pivot * size: the low four bits of flags (up, down, left,
-// right) pick the "on" arrows (the bytes at +0x20, the draw callback's context).
+// Sets the sprite up as an arrow box at anchor - pivot * size: the low four bits of flags (PADARROW_UP, DOWN, LEFT,
+// RIGHT of frontend/widgetmgr.h) pick the "on" arrows (the bytes at +0x20, the draw callback's context).
 void CFeSpriteDef::SetupFlagBox(const CVec2 *anchor, const CVec2 *pivot, int flags)
 {
     unsigned char *f = (unsigned char *)&invSize;
@@ -84,7 +84,8 @@ static __forceinline CVec2 AddVec2(const CVec2 &a, const CVec2 &b) { return a + 
 
 // FUNCTION: 0x000f2570 DrawFeFlagBox
 // Draw callback of SetupFlagBox: ctx points at the four flag bytes (+0x20). The cell geometry is
-// computed once from the first box drawn (function statics 0x754BB8..0x754BDC, guard 0x754BE0).
+// computed once from the first box drawn (function statics 0x754BB8..0x754BDC, guard 0x754BE0): s_off3 the place of the right
+// arrow, s_off1 of the down arrow, s_size23 the size of the side arrows, s_size01 of the other two.
 // The statics, products and locals must stay as they are: their number decides the order of the float loads.
 void DrawFeFlagBox(CFeSpriteDef *spr, void *ctx)
 {

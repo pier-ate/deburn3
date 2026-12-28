@@ -1,4 +1,4 @@
-// Hard-disk (utility/title drive) file device, src/cg1/fs/hddfile.cpp.
+// The file device "rw:", src/cg1/fs/hddfile.cpp: it reads from the game's disc (D:) and writes to the hard disk (T:).
 // Synchronous Win32 file I/O behind the same virtual file interface as the DVD
 // streaming device in filedevice.cpp (vtable 0x3AAD58, files 0x160 bytes, I/O thread 0x1B3CA0).
 //
@@ -54,7 +54,7 @@ public:
     HANDLE          m_handle;       // +0x30
 };
 
-class CHddFile : public CFile       // a file on the hard disk, vtable 0x3AAD84, 0x38 bytes
+class CHddFile : public CFile       // a file of CHddDevice, vtable 0x3AAD84, 0x38 bytes: opened for reading it is on the disc
 {
 public:
     virtual int     Open(int owner, const char *path, unsigned int flags);     // 0x1B3EF0
@@ -81,7 +81,7 @@ public:
     // filedevice.cpp 0x1B33A0 (this=ESI, ret 8): opens `path` on the first idle file; 0 if none.
     CFile          *OpenFile(const char *path, unsigned int flags);
     // filedevice.cpp 0x1B3320 (this=ESI, numFiles=EAX, drive=ECX): registers the device under
-    // `drive` (e.g. "D:") when given, and marks every file closed.
+    // `drive` ("dvd:" or "rw:") when given, and marks every file closed.
     int             Init(unsigned int numFiles, const char *drive);
 
 public:
@@ -90,7 +90,7 @@ public:
     unsigned int    m_numFiles;     // +0x0C
 };
 
-class CHddDevice : public CFileDevice   // the hard disk, vtable 0x3AADA4
+class CHddDevice : public CFileDevice   // "rw:", without a thread; reads the disc, writes the hard disk, vtable 0x3AADA4
 {
 public:
     virtual CFile  *GetFile(int index);             // 0x1B3EC0
@@ -103,7 +103,7 @@ public:
 // dst=EAX, root=ECX, the rest on the stack (caller-pop). Returns 0 if it doesn't fit.
 int MakePath(char *dst, const char *root, int size, const char *path, char sep);
 
-// Skips a "x:" drive prefix in the first four characters.
+// Skips a device's prefix ("dvd:", "rw:"): up to a ':' among the first four characters.
 inline const char *SkipDrive(const char *path)
 {
     for (unsigned int i = 0; i < 4; i++) {

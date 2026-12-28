@@ -166,8 +166,9 @@ bool CB3OnlineNewsMenuPage::Activate()
 
 // FUNCTION: 0x000a6820 ?Update@CB3OnlineNewsMenuPage@@UAEXXZ
 // Per-frame update while the screen is shown: the menu (up/down switch between the two texts, accept goes
-// into the text), reading (up/down scroll the text, back returns to the menu), or waiting for the
-// download of a text. When scrolling, `pos` and `rows` must be read first and stored after.
+// into the text, back leaves), reading (up/down scroll the text, back returns to the menu), or waiting for the
+// download of a text; Y opens the friends list from the first two. When scrolling, `pos` and `rows` must be read first and stored
+// after. The ways out share the code behind `friendsList` and `backOut`.
 void CB3OnlineNewsMenuPage::Update()
 {
     if (g_feFade.m_phase != CFeFade::PHASE_SHOWN)
@@ -309,7 +310,7 @@ void StartTextDownload()
     lobby->m_webHttp = ProtoHttpCreate(0x2000);
     lobby->m_webReceived = 0;
     lobby->m_webSize = 0;
-    lobby->m_webPollsLeft = 0x708;
+    lobby->m_webPollsLeft = 1800;
     ProtoHttpRequest(lobby->m_webHttp, source, 3);
     lobby->m_webText = 0;
 }

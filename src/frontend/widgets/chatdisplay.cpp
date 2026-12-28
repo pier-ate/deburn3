@@ -51,18 +51,18 @@ extern const CVec2 kPromptBoxSize(305.0f, 241.0f);                      // 0x004
 const CVec2 kChatBoxPosition(0.0f, 158.0f);                             // 0x00406C90
 const CVec2 kChatBoxPivot(0.0f, 1.0f);                                  // 0x00406C98
 const CVec2 kChatBoxSize(krMenuTotalWidth, 80.0f);                      // 0x00406CA0 640
-const float krWrapFontScale = krTilePixels * 5.0f;                      // 0x005701F0 80
+const float krWrapFontScale = krTilePixels * 5.0f;                      // 0x005701F0 80: left margin of the texts
 const CVec2 kChatTextSize(krWrapFontScale + 448.0f, 240.0f);            // 0x00406CA8 528
 const CVec2 kTallChatBoxPosition(0.0f, 174.0f);                         // 0x00406CB0
 const CVec2 kTallChatBoxPivot(0.0f, 1.0f);                              // 0x00406CB8
 const CVec2 kTallChatBoxSize(krMenuTotalWidth, 96.0f);                  // 0x00406CC0 640
-const float krLargeBoxFontScale = krTilePixels * 5.0f;                  // 0x005701FC 80
+const float krLargeBoxFontScale = krTilePixels * 5.0f;                  // 0x005701FC 80: the same for the taller box
 const CVec2 kTallChatTextSize(krLargeBoxFontScale + 448.0f, 240.0f);    // 0x00406CC8 528
 void MeasureSpriteGrid(CFeSpriteDef *spr);    // 0x1C4A60
 
 struct CFont;
-// 0x001C1060: finds the part of `text` that fits into a row of width `scale`: from *cursor to *next.
-float __stdcall FeWrapLine(CFont *font, const unsigned short *text, const unsigned short **cursor, float scale, const unsigned short **next, bool flag);
+// 0x001C1060: finds the part of `text` that fits into a row of width `width`: from *cursor to *next.
+float __stdcall FeWrapLine(CFont *font, const unsigned short *text, const unsigned short **cursor, float width, const unsigned short **next, bool flag);
 
 #include "core/vec2init.h"
 

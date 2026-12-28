@@ -24,8 +24,8 @@ enum ESaveError
 // CSaveUnit::m_state: the unit's I/O state, also returned by CSaveDevice::Poll().
 enum ESaveState
 {
-    SAVESTATE_IDLE      = 0,
-    SAVESTATE_FREESPACE = 1,    // query free space, then IDLE
+    SAVESTATE_IDLE      = 0,    // Poll then asks for the free space
+    SAVESTATE_FREESPACE = 1,    // the free space is known: Poll sets m_maxSize and m_freeClusters, then IDLE
     SAVESTATE_OPEN      = 4,    // file created / opened
     SAVESTATE_CLOSED    = 5,
     SAVESTATE_READING   = 7,

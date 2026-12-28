@@ -6,46 +6,47 @@
 #include "core/vec4.h"
 
 // Tells the voice system how to place one emitter (0x48 bytes; built on the stack by 0x159060
-// and passed to 0x1CA9A0).
+// and passed to 0x1CA9A0, which reads it as a CSoundParams, audio/soundparams.h: the names in the comments are its).
 struct SEmitterPlace
 {
-    float pos[3];           // +0x00 listener position (player +0x40)
+    float pos[3];           // +0x00 the car's position (player +0x40)
     float vel[3];           // +0x0C velocity of the player's car (car +0xB0)
-    int   zero18;           // +0x18
-    float volL;             // +0x1C
-    float f20;              // +0x20
-    float volR;             // +0x24
-    float minDist;          // +0x28
-    float balance;          // +0x2C
-    float volScale;         // +0x30
-    float f34;              // +0x34
-    float refDist;          // +0x38
-    float maxDist;          // +0x3C
-    int   handle;           // +0x40
-    unsigned char b44, b45, b46;
+    int   zero18;           // +0x18 m_sound
+    float volL;             // +0x1C m_volume
+    float f20;              // +0x20 m_pitch
+    float volR;             // +0x24 m_frequency, in Hz
+    float minDist;          // +0x28 m_pan
+    float balance;          // +0x2C m_channelPan: -1 left .. 1 right, over the two channels of the recording
+    float volScale;         // +0x30 m_gain
+    float f34;              // +0x34 m_startDelay
+    float refDist;          // +0x38 m_maxDistance
+    float maxDist;          // +0x3C m_minDistance
+    int   handle;           // +0x40 m_startSample
+    unsigned char b44, b45, b46;    // the group, m_looped, m_ignoreVolumeOption
 };
 
-// A voice (sound-system object): +0x14 handle, +0x2E source type, +0x31 flags.
+// A channel of the sound player (CPlayerChannel, cg1/audioengine.h).
 struct SVoice
 {
     char          pad00[0x14];
     void         *m_handle;     // +0x14
     char          pad18[0x2E - 0x18];
-    unsigned char m_type;       // +0x2E 0, 1, 3 = streamed; 2 = flag-driven
+    unsigned char m_type;       // +0x2E its state, EVoiceState
     char          pad2F[2];
-    unsigned char m_flags;      // +0x31 (bit 3 = active)
+    unsigned char m_flags;      // +0x31 VOICEF_*
 };
 
 struct CEngineEmitterPlayer;
 
-// The volumes and the balance of an engine sound.
+// The first outputs of a layer's curves: the volume (scaleL), the frequency in Hz (scaleR), and how loud the recording is on
+// the left (a) and on the right (b).
 struct SBalance
 {
     float scaleL, scaleR, a, b;
 
     // 0x159060: this=ESI, player=EDI, voice and two floats on the stack (ret 0xC). Must keep the
     // player behind the voice, for 0x149730.
-    void PlaceEmitter(SVoice *voice, const CEngineEmitterPlayer *player, float gainL, float gainR) const;
+    void PlaceEmitter(SVoice *voice, const CEngineEmitterPlayer *player, float volumeScale, float frequencyScale) const;
 };
 
 // The player's car, as far as this needs it.

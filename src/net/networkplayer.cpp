@@ -64,17 +64,17 @@ extern const unsigned char kSpinBits[4]     = { 8, 8, 8, 0 };     // 0x0039A5D8
 const float krNetSteps = 255.0f / (2.0f * krPi);                        // 0x005A3900 40.5845 angle to the byte of a packed pose
 const float krByteStep = 1.0f / krNetSteps;                             // 0x005A3964 0.0246399 and back
 
-// 0x005A3760: the lobby clock base (the front end's g_onlineMenus+0x6 in onlinefe.h; a dword here).
+// 0x005A3760: the network clock when the event began, -1 = not yet (CNetSession::m_clockBase).
 #define g_netClockBase IN_OBJECT(g_netSession, 0x30de0, int *)  // 0x005A3760
-unsigned short SeqDiff(unsigned short a, unsigned short b, unsigned short window);   // 0xFBE60 (ipaddress.cpp)
+unsigned short SeqDiff(unsigned short a, unsigned short b, unsigned short window);   // 0xFBE60 (playeraddress.cpp)
 
-// 16-byte record copied out of a player (and out of other objects with the same field order).
+// 16 bytes copied as they are: here always a vector.
 struct SRec16
 {
     int a, b, c, d;
 };
 
-// Any object holding a SRec16 at +0xD0 (only the layout is known).
+// A vehicle, of which only its spin is needed (CVehicle::m_angVelocity).
 struct SObjD0
 {
     char   pad[0xd0];
@@ -99,8 +99,9 @@ static __forceinline CNetPlayer *MsgPlayer(CNetSession *session, int id)
 
 // FUNCTION: 0x000fd7d0 HandleConnectStamp
 // The player has got our first message (the player id is the header's `receiverId`, as in HandleSnapHeaderDelivered): the two consoles
-// are connected. The session argument is not used; the game reads g_netSession.
-void HandleConnectStamp(int unused, CNetMsgHeader *msg, CNetSession *session)
+// are connected. `delivered` is not looked at, so a refusal counts as well. The session argument is not used either; the game
+// reads g_netSession.
+void HandleConnectStamp(int delivered, CNetMsgHeader *msg, CNetSession *session)
 {
     CNetPlayer *player = MsgPlayer(&g_netSession, msg->receiverId);
     if (player && player->m_natState == NATSTATE_FOUND) {
@@ -173,8 +174,8 @@ CMatrix MatrixSlerp(const CMatrix &a, const CMatrix &b, float t, float *angleOut
 #pragma inline_depth(0)
 // FUNCTION: 0x000ff270
 // Orthonormalises the rotation rows of the matrix. The rows are normalised first; a row of
-// zero length is rebuilt as a cross product of the other two; otherwise the two rows least
-// aligned (smallest |dot|) with the third are rebuilt from the cross products.
+// zero length is rebuilt as a cross product of the other two. Otherwise the pair of rows nearest to a right angle (smallest
+// |dot|) gives the third row, and that one with the first of the pair gives the other anew.
 // The inline_depth(0) around it and the cross products written out must stay.
 void CMatrix::Orthonormalise()
 {
@@ -272,8 +273,8 @@ void MatrixToQuatAxis(CVec4 *out, const float *m)
 
 // FUNCTION: 0x000ff650 ?MatrixAxisAngle@@YAXPAUCMatrix@@PAUCVec4@@PAM1@Z
 // Axis, angle (degrees) and translation of a matrix: the axis is the antisymmetric part of the rotation, the angle atan2(|axis|, trace-1);
-// a near-zero angle with a negative trace falls back to MatrixToQuatAxis. The translation is
-// re-expressed in the basis (I - m) with its origin row, normalised like NormaliseLook.
+// a turn of nearly 180 degrees, which leaves no antisymmetric part, takes the axis from MatrixToQuatAxis. *pos is the
+// translation times the transposed (I - rotation), probably meant as a point on the axis; its caller doesn't use it.
 void MatrixAxisAngle(CMatrix *m, CVec4 *axis, float *angle, CVec4 *pos)
 {
     CVec4 v;
@@ -311,9 +312,9 @@ void MatrixAxisAngle(CMatrix *m, CVec4 *axis, float *angle, CVec4 *pos)
 #pragma inline_depth(0)
 // FUNCTION: 0x000ff830 MatrixSlerp
 // Blends matrix a towards b by t in [0, 1]: t <= 0 gives a, t >= 1 gives b; otherwise the relative
-// rotation (normalised a * b, as axis and angle in degrees) is scaled by t and applied to a, with
-// the translation interpolated linearly (a nearly-equal pair is interpolated row-wise and
-// renormalised instead). *angleOut receives the remaining angle in degrees.
+// rotation (inverse of a * b, as axis and angle in degrees) is scaled by t and applied to a, with
+// the translation interpolated linearly (a pair less than two degrees apart is interpolated row by row and
+// its rows normalised instead). *angleOut receives the remaining angle in degrees; with t <= 0 the angle between the two at rows.
 // Which locals are references and which are shared by the branches must stay as it is.
 CMatrix MatrixSlerp(const CMatrix &a, const CMatrix &b, float t, float *angleOut)
 {
@@ -409,17 +410,17 @@ struct SMat4
     CVec4 r[4];
 };
 
-// An object holding a current matrix (+0x70) and a pointer to its master copy (+0x204).
+// A vehicle's two matrices: the pointer to its world matrix (+0x204, CVehicle::m_matrix) and the inverse of that one (+0x70).
 struct SMatHolder
 {
     char   pad[0x70];
-    SMat4  m_cur;           // +0x70
+    SMat4  m_cur;           // +0x70 the inverse
     char   pad_b0[0x204 - 0xb0];
-    SMat4 *m_master;        // +0x204
+    SMat4 *m_master;        // +0x204 the world matrix
 };
 
 // FUNCTION: 0x000ffbf0
-// Stores a matrix as the master, copies it to the current matrix and renormalises that.
+// Sets the vehicle's world matrix and works out the inverse.
 void SetMasterMatrix(SMatHolder *h, const SMat4 *src)
 {
     *h->m_master = *src;
@@ -428,7 +429,7 @@ void SetMasterMatrix(SMatHolder *h, const SMat4 *src)
 }
 
 // FUNCTION: 0x000ffc50
-// Returns the 16-byte record at +0xD0 (this in ECX, hidden result slot in EAX).
+// Returns the vehicle's spin, the vector at +0xD0 (this in ECX, hidden result slot in EAX).
 SRec16 SObjD0::GetRec() const
 {
     return rec;
@@ -454,14 +455,15 @@ void CVehicle::SetVelocity(const CVec4 &v)
     m_speed = dir->NormaliseLength();
 }
 
-// Ring of sixteen 0x240-byte entries at +0x176C with the count after them (+0x3B6C).
+// A car message as it has come: the player's car (SCarFullMsg) and the crashed traffic cars that he moves. Up to sixteen wait in
+// CNetPlayer::m_carMsgQueue.
 struct SReceivedCarMessage
 {
     char           data[0x26];
     unsigned short m_stamp;     // +0x26
     char           pad28[3];
-    unsigned char  m_count;     // +0x2B cars in the message
-    unsigned char  m_flags;     // +0x2C bit 2 = carries pose records
+    unsigned char  m_count;     // +0x2B traffic cars in the message
+    unsigned char  m_flags;     // +0x2C as SCarFullMsg::f2c: 4 = the player's car is a wreck on his console
     char           pad2d[3];
     char           m_poses[0x18][0x16];     // +0x30 SCarPoseMsg records
 };
@@ -516,8 +518,8 @@ inline void SMatPair::Init()
 void StepTransformBetween(int n, CMatrix *dst, const CMatrix *a, CVec4 *out, const CMatrix *src);
 
 // FUNCTION: 0x000ffdd0 StepTransformBetween
-// Builds the per-step transform towards matrix `a`: dst = normalised(src) * a, out = (a.pos -
-// src.pos) / n, then dst = slerp(identity, dst, 1 / n).
+// Splits the way from `src` to `a` into n steps: *out is the movement of one step, *dst the turn of one step, a slerp from the
+// identity to inverse(src) * a by 1 / n.
 void StepTransformBetween(int n, CMatrix *dst, const CMatrix *a, CVec4 *out, const CMatrix *src)
 {
     CMatrix m;
@@ -562,8 +564,8 @@ void ResetBoundsAndMsg(CNetMsgHeader *m);
 
 // FUNCTION: 0x000fff00 ?Construct@CNetPlayer@@QAEXHH@Z
 // Constructs a player record in place (called for the eight records at session+0x9A60): clears the
-// record (owner forwarded to Reset), stores the headset (`value`) at +0x1654 and puts every message header slot
-// into the "none" state.
+// record (`owner` is the session, for Reset), stores the headset (`value`) at +0x1654 and empties the messages (not the connect
+// message, the received peer list and the voice messages).
 void CNetPlayer::Construct(int owner, int value)
 {
     m_inGame = 0;
@@ -595,7 +597,7 @@ void CNetPlayer::Construct(int owner, int value)
 void ResetBoundsAndMsg(CNetMsgHeader *m);
 
 // FUNCTION: 0x001002f0 ?ClearPendingMessages@CNetPlayer@@
-// Resets the player's message slots (the received car message at +0x938 with the limits of speed) to "none".
+// Forgets the car, snapshot and game mode messages, sent and received; sending the snapshot starts anew.
 void CNetPlayer::ClearPendingMessages()
 {
     m_carMsg.Reset();
@@ -607,7 +609,7 @@ void CNetPlayer::ClearPendingMessages()
     m_modeMsg.Reset();
     m_snapshotOffset = -1;
     m_snapHeaderReceived = 0;
-    m_snapSendState = 0;
+    m_snapSendState = SNAPSEND_HEADER;
 }
 
 // Clears the two event tables and, once they have been sent often enough, the other events (inlined into 0x100440).
@@ -640,7 +642,7 @@ CVec4 g_maxLinearVelocity;                                      // 0x005a3940
 // ==== end datadefs ====
 CVec4F g_netWorldMargin(50.0f, 50.0f, 50.0f, 0.0f);              // 0x0040A200
 
-// A 0x14-byte message header seen field by field (the order of the stores in 0x100440).
+// The 16-byte message header seen field by field (the order of the stores in 0x100440).
 struct SSeqBlock
 {
     bool           a;       // +0x00
@@ -703,10 +705,10 @@ void CNetPlayer::ResetForGame()
     SEQ_BLOCK(m_pongMsgIn).Reset();
     SEQ_BLOCK(m_peersMsg).Reset();
     SEQ_BLOCK(m_modeMsg).Reset();
-    CNetMsgHeader *ring = (CNetMsgHeader *)m_carMsgQueue;
+    CNetMsgHeader *queued = (CNetMsgHeader *)m_carMsgQueue;
     for (int i = 0; i < 16; i++) {
-        ResetBoundsAndMsg(ring);
-        ring = (CNetMsgHeader *)((char *)ring + sizeof(m_carMsgQueue[0]));
+        ResetBoundsAndMsg(queued);
+        queued = (CNetMsgHeader *)((char *)queued + sizeof(m_carMsgQueue[0]));
     }
     m_numQueued = 0;
     SMatPair *pairs = (SMatPair *)m_trafficPoses;
@@ -816,8 +818,8 @@ static __forceinline void SetMsgTime(SNetTimeStampMsg *m, float time)
 }
 
 // FUNCTION: 0x00100950 ?UpdatePing@CNetPlayer@@
-// Measures the ping: while the player record is live, posts our time (type 0xD) on this player's slot of the
-// clock cycle, sends the player's time back (type 0xE) when it has come, and measures the round trip (m_ping) when our own
+// Measures the ping once the player's console is reached: posts our time on this player's slot of the
+// clock cycle, sends the player's time back when it has come, and measures the round trip (m_ping) when our own
 // time has come back.
 void CNetPlayer::UpdatePing()
 {
@@ -835,7 +837,7 @@ void CNetPlayer::UpdatePing()
     SNetTimeStampMsg *post = &m_pingMsg;
     if ((unsigned short)clock % (owner->m_numPlayers * period) == slot * period && !(post->flags & NETMSG_PENDING)) {
         SetMsgTime(post, g_audioTime);
-        PostStamped(post, 0xd);
+        PostStamped(post, NETMSGTYPE_PING);
     }
     SNetTimeStampMsg *reply = &m_pingMsgIn;
     if (reply->flags & NETMSG_PENDING) {
@@ -846,7 +848,7 @@ void CNetPlayer::UpdatePing()
         SNetTimeStampMsg *echo = &m_pongMsg;
         if (!(echo->flags & NETMSG_PENDING)) {
             SetMsgTime(echo, sent);
-            PostStamped(echo, 0xe);
+            PostStamped(echo, NETMSGTYPE_PONG);
         }
     }
     SNetTimeStampMsg *echoReply = &m_pongMsgIn;
@@ -859,7 +861,7 @@ void CNetPlayer::UpdatePing()
     }
 }
 
-// A ring of wrapped 16-bit stamp differences with a running average.
+// The part of a CNetPlayer that knows how late the last car messages were (m_delays), and their mean.
 struct SSampleRing
 {
     char pad[0x5e0];
@@ -926,22 +928,22 @@ struct SReceivedMessages
     }
 };
 
-// 0x003EBDB8 (.data, 4): lead subtracted from the clock difference.
+// 0x003EBDB8 (.data, 4): a waiting message is applied this many ticks later than the mean delay.
 extern int g_latencyOffset;
 // Only for the linker, which drops the array: the compiler must see that the address of g_audioTime is taken.
 __declspec(selectany) void *volatile g_linkEscapeAudioTime[] = { &g_audioTime };
 
 // FUNCTION: 0x00100bb0 ?CheckForNewMessages@CNetPlayer@@
-// Takes the car message that has come (header at +0x938) at the present stamp `id`: notes how late it is in the sample
-// ring. While the player's car is a wreck here and there, the message waits in the list until its time (if that is not
-// past); otherwise it is applied at once (0x1012B0). Messages older than the last applied one are dropped.
-void CNetPlayer::CheckForNewMessages(unsigned short id)
+// Takes the car message that has come (header at +0x938) at the stamp `now`: notes how late it is.
+// While the player's car is a wreck here and there, the message waits in the list until its time (if that is not
+// past); otherwise it is applied at once (0x1012B0). Messages not newer than the last applied one are dropped.
+void CNetPlayer::CheckForNewMessages(unsigned short now)
 {
     CNetPlayer *self = this;
-    SSampleRing *ring = (SSampleRing *)self;
-    unsigned short d = (unsigned short)id - (unsigned short)ring->m_avg - g_latencyOffset;
-    if (d == 0xffff)
-        d = 0;
+    SSampleRing *delays = (SSampleRing *)self;
+    unsigned short due = (unsigned short)now - (unsigned short)delays->m_avg - g_latencyOffset;     // whose turn it is now
+    if (due == 0xffff)
+        due = 0;
     CNetMsgHeader *m = &self->m_carMsgIn;
 // ONLY-MATCHING: a macro, so that the message is reached from the player and not through a second pointer.
 #define ENTRY ((SReceivedCarMessage *)&self->m_carMsgIn)
@@ -951,14 +953,14 @@ void CNetPlayer::CheckForNewMessages(unsigned short id)
             clock = 0;
         self->m_lastReceiveStamp = clock;
         self->m_lastReceiveTime = g_audioTime;
-        ring->Add(id, ENTRY->m_stamp);
+        delays->Add(now, ENTRY->m_stamp);
         if (self->m_appliedStamp == -1 || StampNewer(ENTRY->m_stamp, *(unsigned short *)&self->m_appliedStamp)) {
-            if (!StampNewer(d, ENTRY->m_stamp)) {
+            if (!StampNewer(due, ENTRY->m_stamp)) {
                 if (self->m_car->m_crashed && (ENTRY->m_flags & 4))
                     ((SReceivedMessages *)self)->Push((SReceivedCarMessage *)m);
             }
             if (!(self->m_car->m_crashed && (ENTRY->m_flags & 4)))
-                self->ApplyRaceCarDataForPrediction(m, id);
+                self->ApplyRaceCarDataForPrediction(m, now);
         }
         m->flags &= ~NETMSG_PENDING;
     }
@@ -971,22 +973,22 @@ struct CNetMsgData;
 struct CNetMsgStartCountdown;
 void HandleHello(CNetMsgHeader *msg, int unused, CNetSession *session);
 void NATDataMessageArrivedCallback(CNetMsgNATData *msg, int unused, CNetSession *session);
-void HandleSnapBlockDelivered(int unused, CNetMsgHeader *msg, CNetSession *session);
+void HandleSnapBlockDelivered(int delivered,CNetMsgHeader *msg, CNetSession *session);
 void HandleSnapBlock(CNetMsgData *msg, int unused, CNetSession *session);
-void HandleSnapHeaderDelivered(int unused, CNetMsgHeader *msg, CNetSession *session);
+void HandleSnapHeaderDelivered(int delivered,CNetMsgHeader *msg, CNetSession *session);
 void HandleStartCountdown(CNetMsgStartCountdown *msg, int unused, CNetSession *session);
-void HandleModeValueDelivered(int unused, CNetMsgHeader *msg, CNetSession *session);
+void HandleModeValueDelivered(int delivered,CNetMsgHeader *msg, CNetSession *session);
 void HandleModeValue(CNetMsgHeader *msg, int unused, CNetSession *session);
 struct CNetMsgPlayerResult;
 void HandlePlayerResult(CNetMsgPlayerResult *msg, int unused, CNetSession *session);       // 0xFDBA0 (snapshothandlers.cpp)
 
 // FUNCTION: 0x00100cd0 ?RegisterMessages@CNetPlayer@@
-// Installs the player's in/out message slot pairs (id, size, handlers) in the original's order.
+// Registers the player's messages (type, the one to send, the one to receive into, size, handlers) in the original's order.
 void CNetPlayer::RegisterMessages()
 {
-    void *joinPeer = (void *)m_headset;
-    if (joinPeer) {
-        RegisterMessageType(this, NETMSGTYPE_HEADSET, &m_talkControlMsg, 0, 0x20, (int)HeadsetControlMessageArrivedCallback, 0, (int)joinPeer);
+    void *headset = (void *)m_headset;
+    if (headset) {
+        RegisterMessageType(this, NETMSGTYPE_HEADSET, &m_talkControlMsg, 0, 0x20, (int)HeadsetControlMessageArrivedCallback, 0, (int)headset);
         RegisterMessageType(this, NETMSGTYPE_VOICE, &m_voiceMsg, &m_voiceMsgIn, 0x70, 0, 0, 0);
     }
     RegisterMessageType(this, NETMSGTYPE_CAR, &m_carMsg, &m_carMsgIn, 0x240, 0, 0, 0);
@@ -1005,7 +1007,8 @@ void CNetPlayer::RegisterMessages()
 }
 
 // FUNCTION: 0x00100e80
-// Appends an entry unless it is older than the stamp at +0x5DC (16-bit wrapped compare).
+// Appends an entry if it is newer than the last one applied (16-bit wrapped compare). With the sixteenth the count goes back to
+// 0, which forgets them all.
 void SReceivedMessages::Push(const SReceivedCarMessage *e)
 {
     if (m_appliedStamp != -1) {
@@ -1070,7 +1073,7 @@ void RemoveEntry(SReceivedMessages *r, SReceivedCarMessage *e)
 }
 
 // FUNCTION: 0x001010f0
-// Network clock minus the lobby clock base, as a 16-bit stamp (0xFFFF reads as 0).
+// Ticks of the network clock since the event began, as a 16-bit stamp (0xFFFF reads as 0).
 unsigned short NetClockSinceBase()
 {
     int now = g_netClock;
@@ -1085,18 +1088,18 @@ unsigned short NetClockSinceBase()
 // Packed car pose as sent over the network (0x16 bytes).
 struct SCarPoseMsg
 {
-    unsigned char  a, b, c;     // +0x00 three angle bytes
-    char           tag;         // +0x03
+    unsigned char  a, b, c;     // +0x00 the turns about Z, X and Y, a byte each (ExtractRotationBytes)
+    char           tag;         // +0x03 the car's traffic driver
     unsigned short pos[3];      // +0x04 position as fractions of the (padded) world bounds
-    unsigned short v[6];        // +0x0A sign-magnitude 8.8 fixed point: two vectors
+    unsigned short v[6];        // +0x0A sign-magnitude 8.8 fixed point: speed, then spin
 };
 
-// Per-car input/flag block at SNetRaceRec+0x1A20 (0x10 bytes; only the bytes the receive step touches).
+// The controls and states that came with a player's car, at SNetRaceRec+0x1A20 (0x10 bytes; only what the receive step touches).
 struct SNetCarInput
 {
     char          pad00[2];
-    unsigned char buttons;          // +0x02 (0x1A22; bit 3 = ...)
-    unsigned char shortUpdate;             // +0x03 (0x1A23)
+    unsigned char buttons;          // +0x02 (0x1A22; bit 3 = boosts)
+    unsigned char shortUpdate;             // +0x03 (0x1A23) the message had waited for its time (ApplyRaceCarData)
     unsigned char crashed;             // +0x04 (0x1A24)
     unsigned char goodStart, boostStart;       // +0x05, +0x06 (0x1A25 / 0x1A26)
     char          pad07;
@@ -1144,18 +1147,18 @@ struct SPoseTail
 {
     int           m_00;                 // never used
     int           carState;             // scaled by 1/255 into the race record's carState
-    unsigned char finishFlags;             // flag bits (1, 2)
+    unsigned char finishFlags;             // 1 = finished, 2 = retired (Road Rage only)
     char          pad09[3];
-    unsigned char explodedTraffic;             // stored to the player's +0x4D9D (scripted car id)
+    unsigned char explodedTraffic;             // driver of the traffic car the sender's car blew up, 0xFF = none (m_explodedTrafficIn)
     char          pad0d[3];
     int           powerslide;
     unsigned char crashed;
     unsigned char goodStart, boostStart;
     unsigned char usedCrashBreaker, crashbreakerPickup, scoreStealer, inactive;   // DealWithShuntsAndSlams event flags
     char          pad1b[0x24 - 0x1b];
-    unsigned char byOther;             // which side of the contact the local racer is
+    unsigned char byOther;             // 1 = the sender did it to otherRacer, 0 = that one did it to the sender
     char          pad25[3];
-    int           otherRacer;             // racer index of the other party
+    int           otherRacer;             // index of the other racer
     int           eventKind;             // ENetContact
 };
 
@@ -1170,27 +1173,27 @@ struct CPoseMatrixFull : CMatrix
 };
 void __stdcall DealWithShuntsAndSlams(CNetPlayer *p, SPoseTail *tail);
 
-// The full 0x30-byte car message UnpackFull decodes (the first byte's bit 0 = carries a pose).
+// The full 0x30-byte car message (NETMSGTYPE_CAR) that UnpackFull decodes.
 struct SCarFullMsg
 {
-    unsigned char  flags;           // +0x00
+    unsigned char  flags;           // +0x00 CNetMsgHeader::flags, and the rest of the header
     char           pad01[0x0f];
-    unsigned char  rotA, rotB, rotC;// +0x10 angle bytes
+    unsigned char  rotA, rotB, rotC;// +0x10 the turns about Z, X and Y
     unsigned char  carState;            // +0x13
     unsigned short pos[3];          // +0x14 position as fractions of the (padded) world bounds
-    unsigned short v[6];            // +0x1A two sign-magnitude 8.8 vectors
-    unsigned short stamp;            // +0x26
-    unsigned char  in[3];           // +0x28 input bytes
+    unsigned short v[6];            // +0x1A speed and spin, sign-magnitude 8.8
+    unsigned short stamp;            // +0x26 ticks since the event began
+    unsigned char  in[3];           // +0x28 the player's controls
     char           pad2b;
-    unsigned char  f2c;             // +0x2C flag bits
-    unsigned char  f2d;             // +0x2D flag bits / fields
+    unsigned char  f2c;             // +0x2C 1 or 2 = powerslide, 4 = a wreck, 8 = good start, 0x10 = boost start, 0x20 = crashbreaker, 0x40 = its pickup, 0x80 = inactive
+    unsigned char  f2d;             // +0x2D the contact (PickMaskSlot); 0x80 = took a score stealer
     unsigned char  finishFlags, explodedTraffic;      // +0x2E, +0x2F
 };
 
 // The tail the packer reads (the event flags and the two racer-mask arrays PickMaskSlot scans).
 struct SPoseTailPack
 {
-    int                  racerSlot;              // racer index
+    int                  racerSlot;              // racer of the player who gets the message
     int                  carState;              // +0x04
     int                  finishFlags;              // +0x08
     unsigned char        explodedTraffic;              // +0x0C
@@ -1249,45 +1252,45 @@ void CNetPlayer::ApplyRaceCarData(const SCarPoseMsg *msg)
 }
 
 // FUNCTION: 0x001012b0 ?ApplyRaceCarDataForPrediction@CNetPlayer@@
-// Applies a car message as soon as it has come (`id` = the present stamp, overwritten by the decoder with the
+// Applies a car message as soon as it has come (`stamp` is the present one until the decoder overwrites it with the
 // message's): like ApplyRaceCarData, plus how many ticks the message is old (16-bit wrapped), for which the car's movement
 // is worked out ahead.
-void CNetPlayer::ApplyRaceCarDataForPrediction(CNetMsgHeader *m, unsigned short id)
+void CNetPlayer::ApplyRaceCarDataForPrediction(CNetMsgHeader *m, unsigned short stamp)
 {
 #define RACE ((SNetRaceRec *)m_race)
     RACE->fullUpdate = 1;
-    unsigned short old = (unsigned short)id;
+    unsigned short now = (unsigned short)stamp;
     RACE->netInput.shortUpdate = 0;
     RACE->hasUpdate = 1;
     SPoseTail tail;
     SNetRaceRec *r = RACE;
 #if defined(_M_IX86) && _MSC_VER < 1400
     // The decoder writes a 32-bit stamp over the 16-bit param's 4-byte stack slot (as the game does).
-    ((CPoseMatrixFull *)&r->netMatrix)->UnpackFull((const SCarPoseMsg *)m, &r->netVelocity, &r->netSpin, &r->netInput, &tail, (int *)&id);
+    ((CPoseMatrixFull *)&r->netMatrix)->UnpackFull((const SCarPoseMsg *)m, &r->netVelocity, &r->netSpin, &r->netInput, &tail, (int *)&stamp);
 #else
-    int stamp = id;                     // must be an int of its own; only its low 16 bits are used
-    ((CPoseMatrixFull *)&r->netMatrix)->UnpackFull((const SCarPoseMsg *)m, &r->netVelocity, &r->netSpin, &r->netInput, &tail, &stamp);
-    id = (unsigned short)stamp;
+    int msgStamp = stamp;               // must be an int of its own; only its low 16 bits are used
+    ((CPoseMatrixFull *)&r->netMatrix)->UnpackFull((const SCarPoseMsg *)m, &r->netVelocity, &r->netSpin, &r->netInput, &tail, &msgStamp);
+    stamp = (unsigned short)msgStamp;
 #endif
     RACE->netInput.crashed = tail.crashed;
     RACE->netInput.goodStart = tail.goodStart;
     RACE->netInput.boostStart = tail.boostStart;
     RACE->netInput.powerslide = tail.powerslide;
-    unsigned short now = (unsigned short)id;
-    if ((old < 0x5555 && now > 0xaaaa) || (!(now < 0x5555 && old > 0xaaaa) && old > now)) {
-        unsigned short ahead;
-        if (old < 0x5555 && now > 0xaaaa)
-            ahead = old - now - 1;
+    unsigned short sent = (unsigned short)stamp;
+    if ((now < 0x5555 && sent > 0xaaaa) || (!(sent < 0x5555 && now > 0xaaaa) && now > sent)) {
+        unsigned short age;
+        if (now < 0x5555 && sent > 0xaaaa)
+            age = now - sent - 1;
         else
-            ahead = old - now;
-        RACE->stampsBehind = ahead;
+            age = now - sent;
+        RACE->stampsBehind = age;
     } else {
-        unsigned short diff;
-        if (now < 0x5555 && old > 0xaaaa)
-            diff = now - old - 1;
+        unsigned short ahead;               // a message from the future: the clocks do not agree
+        if (sent < 0x5555 && now > 0xaaaa)
+            ahead = sent - now - 1;
         else
-            diff = now - old;
-        if (diff > 4)
+            ahead = sent - now;
+        if (ahead > 4)
             g_game.netStampJumped = 1;
         RACE->stampsBehind = 0;
     }
@@ -1333,10 +1336,9 @@ static __forceinline bool UnpackPose(CPoseMatrix *m, const SCarPoseMsg *msg, cha
 
 // FUNCTION: 0x001014f0 ?ApplyCarPose@@YGXHPAUCNetPlayer@@PAUSReceivedCarMessage@@@Z
 // The indexing at each use and the reference for the snap byte must stay.
-// Applies pose n of a received snapshot entry (poses are 0x16 bytes each from +0x30): unpacks it
-// into a scratch matrix pair, finds the traffic car it names (one that has not crashed yet is made a wreck of this
-// player), checks the car belongs to this player and stores the pair in the player's pose ring (+0x3B70, index +0x4D70)
-// with the step transform towards it. A car more than 5 m per step away jumps there.
+// Takes pose n of a received car message: unpacks it, finds the traffic car it names (one that has not crashed yet is made a
+// wreck of this player), checks that the car belongs to this player and adds it to the player's list (m_trafficPoses)
+// with the turn and the way of one step towards the pose. A car that would have to move more than 5 m a step jumps there.
 void __stdcall ApplyCarPose(int n, CNetPlayer *p, SReceivedCarMessage *e)
 {
     CONV_STACK(p);
@@ -1361,19 +1363,19 @@ void __stdcall ApplyCarPose(int n, CNetPlayer *p, SReceivedCarMessage *e)
             return;
         CRacer *race = p->m_car->m_racer;
         int racerSlot = race->progress.slot;
-        int pool = g_netSession.FindPlayerSlot(p->id);
-        ((CEntityTable *)&g_carMgr)->CrashTrafficBody(slot, pool, racerSlot, 1, 1, 1);
+        int playerSlot = g_netSession.FindPlayerSlot(p->id);
+        ((CEntityTable *)&g_carMgr)->CrashTrafficBody(slot, playerSlot,racerSlot, 1, 1, 1);
     }
     CPoolCar *car = (CPoolCar *)slot->obj;
     if (car->m_racerSlot != g_netSession.FindPlayerSlot(p->id))
         return;
     ((SMatPair *)p->m_trafficPoses)[p->m_numTrafficPoses] = pair;
-    SMatPair *ring = (SMatPair *)p->m_trafficPoses + p->m_numTrafficPoses;
+    SMatPair *stored = (SMatPair *)p->m_trafficPoses + p->m_numTrafficPoses;
     p->m_numTrafficPoses += 1;
-    StepTransformBetween(p->m_sendInterval, (CMatrix *)&ring->b, (CMatrix *)&ring->a, &ring->z[2], car->m_matrix);
-    unsigned char &moving = ring->blend;     // 1 = blend towards the pose, 0 = snap to it
+    StepTransformBetween(p->m_sendInterval, (CMatrix *)&stored->b, (CMatrix *)&stored->a, &stored->z[2], car->m_matrix);
+    unsigned char &moving = stored->blend;     // 1 = blend towards the pose, 0 = snap to it
     moving = 1;
-    if (!(Abs(ring->z[2].x) <= 5.0f && Abs(ring->z[2].y) <= 5.0f && Abs(ring->z[2].z) <= 5.0f))
+    if (!(Abs(stored->z[2].x) <= 5.0f && Abs(stored->z[2].y) <= 5.0f && Abs(stored->z[2].z) <= 5.0f))
         moving = 0;
     p->m_poseStepsLeft = p->m_sendInterval;
 }
@@ -1451,22 +1453,22 @@ typedef char CheckSize_SPoseTail[sizeof(SPoseTail) == 0x30 ? 1 : -1];
 
 // 0xFF270 CMatrix::Orthonormalise (below; core/matrix.h)
 
-// The traffic car object a pose-ring entry drives (only the fields 0x1019B0 touches).
+// The traffic car that an entry of m_trafficPoses moves, a CPoolCar (only the fields 0x1019B0 touches).
 struct SPoseCar
 {
     char          pad000[0x70];
-    SMat4         m_cur;            // +0x70 current matrix
+    SMat4         m_cur;            // +0x70 the inverse of the world matrix
     char          pad_b0[0xd0 - 0xb0];
-    CVec4         m_vel;            // +0xD0
+    CVec4         m_vel;            // +0xD0 the spin (CVehicle::m_angVelocity)
     char          pad_e0[0x204 - 0xe0];
-    SMat4        *m_master;         // +0x204
+    SMat4        *m_master;         // +0x204 the world matrix
     char          pad208[0x2424 - 0x208];
-    SPoseCar     *m_towed;          // +0x2424
+    SPoseCar     *m_towed;          // +0x2424 the other one of a car and its trailer
     char          m_isTrailer;
     unsigned char m_driver;           // +0x2429 its traffic driver
 };
 
-// The traffic car that an entry of the pose ring moves, 0 if it is gone.
+// The traffic car that an entry of m_trafficPoses moves, 0 if it is gone.
 static __forceinline SPoseCar *PoseRingCar(const SMatPair *e)
 {
     int id = e->driverId;
@@ -1490,12 +1492,10 @@ static __forceinline void CopyRows(SMat4 &d, const SMat4 &s)
 }
 
 // FUNCTION: 0x001019b0
-// (Every access to the ring must be indexed, without a pointer to the entry.)
-// Applies the stored pose-ring entries of a player: when the flag at
-// +0x4D78 is set, hands each entry's velocity to its car and, when the entry is to jump
-// (`blend` 0), makes its matrix the car's master and current matrix; then while the catch-up count at
-// +0x4D74 is positive, blends every flagged entry's step transform into its car's master matrix
-// (orthonormalised, translation moved by the entry's step) and drops the count by one.
+// (Every access to the list must be indexed, without a pointer to the entry.)
+// Moves the crashed traffic cars of a player to the poses that have come. New ones (m_posesReceived): each car gets its
+// velocity and spin, and if it is to jump (`blend` 0) its pose; one whose trailer or towing car is not in the list is left
+// out. Then, as long as steps are left (m_poseStepsLeft), each of the others is turned and moved by one step.
 void __stdcall StickValuesIntoCrashingTrafficPhysics(CNetPlayer *p)
 {
     CNetPlayer *v = p;
@@ -1546,9 +1546,9 @@ void __stdcall StickValuesIntoCrashingTrafficPhysics(CNetPlayer *p)
 
 // FUNCTION: 0x00101c90 ?UpdateReceive@CNetPlayer@@
 // (The stamps must be unsigned short all the way down, and the old one must be read twice from the field.)
-// Per-tick receive step: stamps the player, then (when the lobby clock runs and the
-// player is a live remote) takes a new message, applies the one whose time has come, and watches the age of the last
-// arrival: after more than 180 ticks of silence the racer stops (driveStage 2) and his car is hidden in 30 of every 60
+// Per-tick receive step: stamps the player and measures the ping, then (when the event has begun and the
+// player is in it) takes a new message, applies the one whose time has come, and watches the age of the last
+// arrival: after more than 180 ticks of silence the racer stops (DRIVESTAGE_STOPPED) and his car is hidden in 30 of every 60
 // ticks (so it probably blinks) until he is heard again.
 void CNetPlayer::UpdateReceive()
 {
@@ -1559,16 +1559,16 @@ void CNetPlayer::UpdateReceive()
     UpdatePing();
     if (m_inGame && !m_loading && m_car && g_netClockBase != -1) {
         unsigned short now = NetClockSinceBase();
-        unsigned short d = now - (unsigned short)m_meanDelay - g_latencyOffset;
-        if (d == 0xffff)
-            d = 0;
+        unsigned short due = now - (unsigned short)m_meanDelay - g_latencyOffset;
+        if (due == 0xffff)
+            due = 0;
         CheckForNewMessages(now);
-        SReceivedMessages *ring = (SReceivedMessages *)this;
-        SReceivedCarMessage *e = ring->FindAndPrune(d);
+        SReceivedMessages *waiting = (SReceivedMessages *)this;
+        SReceivedCarMessage *e = waiting->FindAndPrune(due);
         if (e) {
             if (m_appliedStamp == -1 || IsStampNewer(e, *(unsigned short *)&m_appliedStamp))
                 ApplyBufferedUpdate(e);
-            RemoveEntry(ring, e);
+            RemoveEntry(waiting, e);
         }
         StickValuesIntoCrashingTrafficPhysics(this);
         unsigned short last = m_lastReceiveStamp;
@@ -1581,7 +1581,7 @@ void CNetPlayer::UpdateReceive()
                     m_lostTicks = 0;
                     m_dropped = true;
                     m_savedDriveStage = ((SNetRaceRec *)m_race)->driveStage;
-                    ((SNetRaceRec *)m_race)->driveStage = 2;
+                    ((SNetRaceRec *)m_race)->driveStage = DRIVESTAGE_STOPPED;
                     return;
                 }
                 if (++m_lostTicks > 30)
@@ -1615,11 +1615,11 @@ static __forceinline int FreeSlotOf(CNetSession *s)
 // FUNCTION: 0x00101e10
 // Whether the poses of the crashed traffic may go out to this player now. While wrecks belong to the
 // local player (his place is the free slot of m_players), works out the minimum number of ticks between two sends from the
-// bandwidth budget (10240 bytes a second shared by the players, minus 76 bytes of overhead at the player's rate, per 22 bytes per
-// car); false when the last send (+0x6E8) is more recent than that.
+// bandwidth budget (10240 bytes a second shared by the players, less 76 bytes for each car message, divided by the 22 bytes of
+// each wreck); false when the last send (m_trafficSentStamp) is more recent than that, else notes the time.
 bool __stdcall BandwidthIsAvailableForCrashingTraffic(CNetPlayer *p)
 {
-    int hits = 0;
+    int numWrecks = 0;
     if (g_numCrashedTraffic == 0)
         return true;
     int cap = g_game.IsCrashMode() ? 0x18 : 8;
@@ -1633,15 +1633,15 @@ bool __stdcall BandwidthIsAvailableForCrashingTraffic(CNetPlayer *p)
         CPoolCar *car = g_crashedTraffic[i];
         int slot = FreeSlotOf(p->m_session);
         if (car->m_racerSlot == slot) {
-            if (hits >= cap)
+            if (numWrecks >= cap)
                 break;
-            hits++;
+            numWrecks++;
         }
     }
-    if (hits != 0) {
-        float fhits = (float)(unsigned)(hits * 0x16);
-        float perCar = (k10240 / fplayers - (60.0f / (float)p->m_sendInterval) * 76.0f) / fhits;
-        int minGap = (int)ceil(60.0f / perCar);
+    if (numWrecks != 0) {
+        float poseBytes = (float)(unsigned)(numWrecks * 0x16);
+        float sendsPerSecond = (k10240 / fplayers - (60.0f / (float)p->m_sendInterval) * 76.0f) / poseBytes;
+        int minGap = (int)ceil(60.0f / sendsPerSecond);
         int clk = g_netClock;
         if ((unsigned short)clk == 0xffff)
             clk = 0;
@@ -1660,7 +1660,7 @@ bool __stdcall BandwidthIsAvailableForCrashingTraffic(CNetPlayer *p)
     return true;
 }
 
-// A scheduling stamp: network clock minus the lobby clock base (0xFFFF reads as 0), inlined.
+// NetClockSinceBase once more, inlined. (Despite its name nothing about physics.)
 static __forceinline unsigned short PhysicsMonitor()
 {
     int now = g_netClock;
@@ -1673,9 +1673,9 @@ static __forceinline unsigned short PhysicsMonitor()
 }
 
 // FUNCTION: 0x00101fa0
-// Chooses the next send stamp for this player: the
-// current stamp while a burst is pending, otherwise the next stamp in this player's slot of
-// the send cycle that is newer than the last one.
+// Whether a car message goes to this player now, and the stamp it gets: the present one while a burst is under way, else the
+// latest tick, now or past, of this player's place in the cycle of m_sendInterval ticks, if nothing was sent for it yet. The
+// player in slot 5 has the place of the free slot, which is the local player's.
 bool CNetPlayer::IsOurTurnToSend(unsigned *out)
 {
     *out = 0xffffffff;
@@ -1702,13 +1702,13 @@ bool CNetPlayer::IsOurTurnToSend(unsigned *out)
         *out = t;
         return true;
     }
-    int next = want - rem + t;
-    if (next > t)
-        next -= interval;
-    if (next < 0 || next <= m_nextSendStamp)
+    int turn = want - rem + t;
+    if (turn > t)
+        turn -= interval;
+    if (turn < 0 || turn <= m_nextSendStamp)
         return false;
-    m_nextSendStamp = next;
-    *out = next;
+    m_nextSendStamp = turn;
+    *out = turn;
     return true;
 }
 
@@ -1722,7 +1722,7 @@ struct CNetRecQueue
     char          m_recs[0x18][0x16];   // +0x30
 
     // 0x103F50. The parameter order must stay.
-    void Push(const SRec16 *d, const SRec16 *c, unsigned char a, int b);
+    void Push(const SRec16 *velocity, const SRec16 *spin, unsigned char driver, int matrix);
 };
 
 // The racer of the player on this console.
@@ -1738,7 +1738,7 @@ void PostMsg08(CNetMsgHeader *m);
 // Tells this player where the local player's car is: when the shared clock runs, this player is in the game and it is his
 // turn, packs the car's state into the 0x30-byte message at +0x6F8 (PackFull). While our car is a wreck and the bandwidth
 // allows, one 0x16-byte pose follows for each traffic car that it has crashed (and its trailer), up to 24 in a crash event,
-// else 8. Then the event flags are cleared. Nothing is sent in the online mode 3.
+// else 8. Then the event flags are cleared. Nothing is sent in the crash mode where the players take turns.
 void CNetPlayer::SendCarPose()
 {
     if (!m_inGame || m_loading)
@@ -1753,14 +1753,14 @@ void CNetPlayer::SendCarPose()
         return;
     if (g_session->mode->GetOnlineGameModeType() == ONLINETYPE_CRASH_TURNS)
         return;
-    CVec4 pos;
-    pos.v = ((const CVec4 *)&car->m_velocityX)->v;
-    CVec4 rec;
-    rec = *(const CVec4 *)&(const SRec16 &)((SObjD0 *)car)->GetRec();
-    unsigned extra = stamp;
-    if ((unsigned short)extra == 0xffff)
-        extra = 0;
-    bool gate = car->m_crashed && BandwidthIsAvailableForCrashingTraffic(this);
+    CVec4 velocity;
+    velocity.v = ((const CVec4 *)&car->m_velocityX)->v;
+    CVec4 spin;
+    spin = *(const CVec4 *)&(const SRec16 &)((SObjD0 *)car)->GetRec();
+    unsigned sendStamp = stamp;
+    if ((unsigned short)sendStamp == 0xffff)
+        sendStamp = 0;
+    bool withTraffic = car->m_crashed && BandwidthIsAvailableForCrashingTraffic(this);
     SPoseTailPack tail;
     switch (g_session->mode->GetOnlineGameModeType()) {
     case ONLINETYPE_RACE:
@@ -1792,49 +1792,51 @@ void CNetPlayer::SendCarPose()
     tail.inactive = *(unsigned char *)&LOCAL_RACER.progress.active == 0;
     tail.racerSlot = ((CRacer *)m_race)->progress.slot;
     int len;
-    if (gate) {
+    if (withTraffic) {
         int count = 0;
-        ((CPoseMatrixFull *)LOCAL_RACER.matrix)->PackFull((SCarFullMsg *)&m_carMsg, &pos, &rec, (SByte3 *)LOCAL_RACER.progress.packedControls, &tail, (unsigned short)extra);
+        ((CPoseMatrixFull *)LOCAL_RACER.matrix)->PackFull((SCarFullMsg *)&m_carMsg, &velocity, &spin, (SByte3 *)LOCAL_RACER.progress.packedControls, &tail, (unsigned short)sendStamp);
         CNetRecQueue *msg = (CNetRecQueue *)&m_carMsg;
         int cap = g_game.IsCrashMode() ? 0x18 : 8;
         int n = g_numCrashedTraffic;
         for (int i = 0; i < n; i++) {
-            CPoolCar *fc = g_crashedTraffic[i];
+            // Only cars that our player has crashed: his slot is the free one.
+            CPoolCar *wreck = g_crashedTraffic[i];
             CNetSession *session = m_session;
-            if (fc->m_racerSlot != session->FindFreeSlot())
+            if (wreck->m_racerSlot != session->FindFreeSlot())
                 continue;
-            pos.v = ((const CVec4 *)&fc->m_velocityX)->v;
-            rec = *(const CVec4 *)&(const SRec16 &)((SObjD0 *)fc)->GetRec();
-            int matrix = (int)fc->m_matrix;
-            unsigned char tag = fc->m_driver;
+            velocity.v = ((const CVec4 *)&wreck->m_velocityX)->v;
+            spin = *(const CVec4 *)&(const SRec16 &)((SObjD0 *)wreck)->GetRec();
+            int matrix = (int)wreck->m_matrix;
+            unsigned char driver = wreck->m_driver;
             if (count >= cap)
                 break;
-            if (fc->m_isTrailer)
+            // A trailer goes with the car that tows it.
+            if (wreck->m_isTrailer)
                 continue;
-            CPoolCar *tow = fc->m_towPartner;
-            if (tow) {
-                CVec4 pos2;
-                pos2.v = ((const CVec4 *)&tow->m_velocityX)->v;
-                CVec4 rec2;
-                rec2 = *(const CVec4 *)&(const SRec16 &)((SObjD0 *)tow)->GetRec();
+            CPoolCar *trailer = wreck->m_towPartner;
+            if (trailer) {
+                CVec4 trailerVelocity;
+                trailerVelocity.v = ((const CVec4 *)&trailer->m_velocityX)->v;
+                CVec4 trailerSpin;
+                trailerSpin = *(const CVec4 *)&(const SRec16 &)((SObjD0 *)trailer)->GetRec();
                 if (count + 1 >= cap)
                     break;
-                msg->Push((const SRec16 *)&pos2, (const SRec16 *)&rec2, tow->m_driver, (int)tow->m_matrix);
+                msg->Push((const SRec16 *)&trailerVelocity, (const SRec16 *)&trailerSpin, trailer->m_driver, (int)trailer->m_matrix);
                 count++;
             }
-            msg->Push((const SRec16 *)&pos, (const SRec16 *)&rec, tag, matrix);
+            msg->Push((const SRec16 *)&velocity, (const SRec16 *)&spin, driver, matrix);
             count++;
         }
         PostMsg08((CNetMsgHeader *)msg);
         len = count * 0x16 + 0x30;
     } else {
-        ((CPoseMatrixFull *)LOCAL_RACER.matrix)->PackFull((SCarFullMsg *)&m_carMsg, &pos, &rec, (SByte3 *)LOCAL_RACER.progress.packedControls, &tail, (unsigned short)extra);
+        ((CPoseMatrixFull *)LOCAL_RACER.matrix)->PackFull((SCarFullMsg *)&m_carMsg, &velocity, &spin, (SByte3 *)LOCAL_RACER.progress.packedControls, &tail, (unsigned short)sendStamp);
         CNetRecQueue *msg = (CNetRecQueue *)&m_carMsg;
         PostMsg08((CNetMsgHeader *)msg);
         len = 0x30;
     }
     ResetEventFlags();
-    UpdateSendMessageLength(8, len);
+    UpdateSendMessageLength(NETMSGTYPE_CAR, len);
 }
 #pragma inline_depth()
 
@@ -1851,21 +1853,22 @@ void CB3NetworkPlayer::Reset()
     ((CNetPlayer *)this)->UnRegisterAllMessages();
 }
 
-// A message carrying a variable-length payload (type 0x13): size at +0x10, an extra value at
-// +0x14, data from +0x18.
+// A message that carries a piece of the snapshot (NETMSGTYPE_SNAP_BLOCK): the piece's size, its place in the snapshot and the
+// data.
 struct CNetMsgBlob : CNetMsgHeader
 {
     unsigned size;                  // +0x10
     int      offset;                  // +0x14
     char     data[1];               // +0x18
 
-    void Post(unsigned n, const void *src, int v);
+    void Post(unsigned n, const void *src, int place);
 };
 void PostSnapshotMsg(CNetMsgHeader *m, const CSnapshotBuffer *snap);
 
 // FUNCTION: 0x001024c0 ?SendSnapshotStep@CNetPlayer@@
 // One step of sending the snapshot to this player: the header, then blocks of 1000 bytes, each only after the player has
 // confirmed the one before. Returns true once every block was confirmed.
+// (The original's own slip: if the size is a multiple of 1000 the last block goes out with 0 bytes.)
 bool CNetPlayer::SendSnapshotStep(const CSnapshotBuffer *snap, const void *data)
 {
     int chunks = (int)snap->hdr.size / 1000;
@@ -1972,7 +1975,7 @@ changed:
         PEERS_MSG(v).stamp = clock;
         PEERS_MSG(v).flags |= NETMSG_PENDING;
         PEERS_MSG(v).type = NETMSGTYPE_PEERS;
-        PEERS_MSG(v).reliable = 1;
+        PEERS_MSG(v).reliable = NETMSGREL_RELIABLE;
         int i = 0;
         do {
             v->m_sentPeerIds[i] = v->m_peerIds[i];
@@ -1982,18 +1985,17 @@ changed:
     }
 }
 
-// Clears `ok` (must be a reference) unless p's (id, state) table holds `id` acknowledged (state 3).
+// Clears `ok` (must be a reference) unless p has told us that he is connected with player `id`.
 static __forceinline void CheckPeerAcked(CNetPlayer *p, int id, bool &ok)
 {
     for (int k = 0; k < NET_MAX_PLAYERS; k++)
-        if (p->m_receivedPeerIds[k] == id && p->m_receivedPeerStates[k] == 3)
+        if (p->m_receivedPeerIds[k] == id && p->m_receivedPeerStates[k] == NATSTATE_CONNECTED)
             return;
     ok = false;
 }
 
 // FUNCTION: 0x00102730
-// True when the local player and every other connected player are acknowledged (state 3) in
-// this player's table of (id, state) pairs.
+// True when this player has told us (message type 9) that he is connected with the local player and with every other player.
 bool __stdcall AllPeersReady(CNetPlayer *p)
 {
     CONV_STACK(p);
@@ -2238,12 +2240,11 @@ void PostMsg0A(CNetMsgHeader *m)
         m->flags &= ~NETMSG_STALE;
     m->type = NETMSGTYPE_HELLO;
     m->stamp = clock;
-    m->reliable = 1;
+    m->reliable = NETMSGREL_RELIABLE;
     m->flags |= NETMSG_PENDING;
 }
 
-// The pose packers (inverses of CPoseMatrix::Unpack / CPoseMatrixFull::UnpackFull) and
-// the player record initialiser.
+// The pose packers (inverses of CPoseMatrix::Unpack / CPoseMatrixFull::UnpackFull).
 
 // Clamps in place to -1..1.
 static __forceinline float &ClampUnit(float &v)
@@ -2293,7 +2294,6 @@ void ExtractRotationBytes(const CMatrix *m, unsigned char *aboutZ, unsigned char
     *aboutY = AngleByte(angleY);
 }
 
-// 0x005A3964: radians per angle byte (2*pi/255 style scale; set at run time).
 CVec4 SinCosVec2(float a, float b);     // 0x000486E0 (src/render/hudboostbar.cpp)
 // SinCosVec (0x48680) expanded in place.
 static __forceinline CVec4 SinCosInline(float angle)
@@ -2510,8 +2510,8 @@ static __forceinline CVec4 UnpackPosition(const unsigned short *pos)
 }
 
 // FUNCTION: 0x00103660 ?Unpack@CPoseMatrix@@
-// Unpacks a car pose message: rotation (angle bytes) and position into this matrix, two vectors
-// into out1 / out2 and the tag byte into *tag.
+// Unpacks a car pose message: rotation (angle bytes) and position into this matrix, velocity and spin
+// into out1 and out2, the car's traffic driver into *tag.
 bool CPoseMatrix::Unpack(const SCarPoseMsg *msg, char *tag, float *out1, float *out2)
 {
     BuildRotationBytes(msg->a, msg->b, msg->c, (CMatrix *)this);
@@ -2530,8 +2530,8 @@ extern int g_cpuMonitors[31];       // 0x00420BE0
 #define g_raceUpdateMessageMonitorId g_cpuMonitors[14]  // 0x00420C18 (-1 = unset)
 
 // FUNCTION: 0x00103860
-// Resets the bounding-box vectors to (+-127 -+ margin), the shared index and a message header
-// (EAX).
+// Sets the limits of the velocity and spin that a message can carry (+-127, less a margin), registers the profiler's number
+// for car messages if it has none, and empties the message (EAX).
 void ResetBoundsAndMsg(CNetMsgHeader *m)
 {
     g_maxLinearVelocity.z = g_maxLinearVelocity.y = g_maxLinearVelocity.x = 127.0f;
@@ -2607,13 +2607,13 @@ void CPoseMatrixFull::PackFull(SCarFullMsg *msg, const CVec4 *vel1, const CVec4 
 }
 
 // FUNCTION: 0x00103f50 ?Push@CNetRecQueue@@QAEXPBUSRec16@@0EH@Z
-// Appends a record built from (c, d, a, b) unless the queue is full (this in ESI).
-void CNetRecQueue::Push(const SRec16 *d, const SRec16 *c, unsigned char a, int b)
+// Adds a car's pose unless the message has 24 already (this in ESI).
+void CNetRecQueue::Push(const SRec16 *velocity, const SRec16 *spin, unsigned char driver, int matrix)
 {
-    CONV_STACK(a);
-    CONV_STACK(b);
+    CONV_STACK(driver);
+    CONV_STACK(matrix);
     if (m_count < 0x18) {
-        ((CPoseMatrix *)b)->Pack((SCarPoseMsg *)m_recs[m_count], (char)a, (const CVec4 *)d, (const CVec4 *)c);
+        ((CPoseMatrix *)matrix)->Pack((SCarPoseMsg *)m_recs[m_count], (char)driver, (const CVec4 *)velocity, (const CVec4 *)spin);
         m_count++;
     }
 }
@@ -2650,14 +2650,14 @@ struct SPoseTailFull
 };
 
 // FUNCTION: 0x00103fb0 ?UnpackFull@CPoseMatrixFull@@QAE_NPBUSCarPoseMsg@@PAUCVec4@@1PAUSNetCarInput@@PAUSPoseTail@@PAH@Z
-// Unpacks a full car message when its bit 0 is set: rotation and position into this matrix
-// (orthonormalised), the two velocity vectors into a / b, the input bytes into `in`, the flag bits
-// into `tail` (the message's top flag bit is consumed) and the stamp word into *extra.
+// Unpacks a full car message unless it was taken before (NETMSG_PENDING): rotation and position into this matrix
+// (orthonormalised), velocity and spin into a / b, the controls into `in`, the flag bits
+// into `tail` (the bit of the score stealer is cleared in the message) and the stamp into *extra.
 bool CPoseMatrixFull::UnpackFull(const SCarPoseMsg *msgArg, CVec4 *a, CVec4 *b, SNetCarInput *in, SPoseTail *tailArg, int *extra)
 {
     SCarFullMsg *msg = (SCarFullMsg *)msgArg;
     SPoseTailFull *tail = (SPoseTailFull *)tailArg;
-    if (msg->flags & 1) {
+    if (msg->flags & NETMSG_PENDING) {
         CMatrix *m = this;
         BuildRotationBytes(msg->rotA, msg->rotB, msg->rotC, m);
         m->row[3] = UnpackPosition(msg->pos);
@@ -2766,17 +2766,17 @@ void PostSnapshotMsg(CNetMsgHeader *m, const CSnapshotBuffer *snap)
         m->flags &= ~NETMSG_STALE;
     m->type = NETMSGTYPE_SNAP_HEADER;
     m->stamp = clock;
-    m->reliable = 1;
+    m->reliable = NETMSGREL_RELIABLE;
     m->flags |= NETMSG_PENDING;
 }
 
 // FUNCTION: 0x001043b0
-void CNetMsgBlob::Post(unsigned n, const void *src, int v)
+void CNetMsgBlob::Post(unsigned n, const void *src, int place)
 {
     CONV_STACK(src);
-    CONV_STACK(v);
+    CONV_STACK(place);
     memcpy(data, src, n);
-    offset = v;
+    offset = place;
     size = n;
     unsigned short clock = (unsigned short)g_netClock;
     if (clock == 0xffff)
@@ -2784,8 +2784,8 @@ void CNetMsgBlob::Post(unsigned n, const void *src, int v)
     if (flags & NETMSG_STALE)
         flags &= ~NETMSG_STALE;
     stamp = clock;
-    type = 0x13;
-    reliable = 1;
+    type = NETMSGTYPE_SNAP_BLOCK;
+    reliable = NETMSGREL_RELIABLE;
     flags |= NETMSG_PENDING;
 }
 

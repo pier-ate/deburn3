@@ -64,10 +64,10 @@ inline float UnplacedConstants256(float r) { return r * krPopupWidth; }
 void CB3OnlineGameOptionsPage::BuildOptionList()
 {
     m_numCarClasses = 0;
-    m_carClassTexts[m_numCarClasses] = 0x3bf;       // none
+    m_carClassTexts[m_numCarClasses] = TEXT_SERIES_NONE;
     m_carClasses[m_numCarClasses] = 0;
     m_numCarClasses++;
-    m_carClassTexts[m_numCarClasses] = 0x3be;       // same as the host
+    m_carClassTexts[m_numCarClasses] = TEXT_SERIES_SAME_AS_HOST;
     m_carClasses[m_numCarClasses] = 1;
     m_numCarClasses++;
     int cat = 0;
@@ -132,29 +132,29 @@ CgsID __stdcall PickRandomTrackInRegion(int region);
 void __stdcall SelectOnlineTrack(CB3OnlineGameOptionsPage *screen, CgsID id);
 
 // FUNCTION: 0x000995f0 ?OpenOnlineGameOptions@@YG_NPAX0_N@Z
-// Opens the options screen for the lobby game record `request`. `flag` = a new game: "CREATE GAME", with a random track or
+// Opens the options screen for the lobby game record `request`. `newGame`: "CREATE GAME", with a random track or
 // event; else the choices in the record are selected again. Returns true.
-bool __stdcall OpenOnlineGameOptions(void *request, void *screenArg, bool flag)
+bool __stdcall OpenOnlineGameOptions(void *request, void *screenArg, bool newGame)
 {
     CB3OnlineGameOptionsPage *screen = (CB3OnlineGameOptionsPage *)screenArg;
-    // SetCurrentScreen (frontend/screenmgr.h) written out: the title buffer is taken between its two halves. The four
-    // stores must go through references.
+    // SetCurrentScreen (frontend/screenmgr.h) written out: a text buffer, which nothing uses, is taken between its two halves.
+    // The four stores must go through references.
     if (g_feFade.m_screen == &g_screenMgr.m_loadingScreen) {
         g_feFade.Reset();
         g_feFade.m_loading = false;
     }
-    unsigned short *title = g_feFade.m_strings.m_next;
+    unsigned short *unusedText = g_feFade.m_strings.m_next;
     g_feFade.m_strings.m_next += 3;
     void *&current = *(void **)&g_feFade.m_screen;
-    bool &flag27F = g_feFade.m_startFlag;
+    bool &startFlag = g_feFade.m_startFlag;
     float &timer = g_feFade.m_timer;
     int &phase = g_feFade.m_phase;
     current = screen;
-    flag27F = false;
+    startFlag = false;
     timer = 0.0f;
-    phase = 2;
-    screen->m_unusedText = title;
-    if (flag) {
+    phase = CFeFade::PHASE_FADE_IN;
+    screen->m_unusedText = unusedText;
+    if (newGame) {
         g_widgetMgr.m_heading.SetText(HEADING_MENU, g_textBank->strings[TEXT_CREATE_GAME]);
         screen->m_acceptText = TEXT_OPTION_CREATE;
     } else {
@@ -164,7 +164,7 @@ bool __stdcall OpenOnlineGameOptions(void *request, void *screenArg, bool flag)
     g_widgetMgr.m_background.Open(0);
     g_widgetMgr.m_prompts.Prepare(HINT_BACK | HINT_CONTINUE | HINT_CHANGE, PADARROW_UP_DOWN);
     g_widgetMgr.m_promptBar.Refresh();
-    // Take the choices from the record, and gray out the modes that its number of players does not allow.
+    // Take the choices from the record, and grey out the modes that its limit of players does not allow.
     screen->m_game = (SLobbyGameInfo *)request;
     screen->m_state = CB3OnlineGameOptionsPage::STATE_MENU;
     screen->m_mode = ((SLobbyGameInfo *)request)->m_mode;
@@ -172,7 +172,7 @@ bool __stdcall OpenOnlineGameOptions(void *request, void *screenArg, bool flag)
     screen->m_infiniteBoost = ((SLobbyGameInfo *)request)->m_redTeamInfiniteBoost == 1;
     screen->m_region = 0;
     screen->m_trackChoice = 0;
-    screen->m_trackTexts[0] = 0x2CB;
+    screen->m_trackTexts[0] = TEXT_RANDOM;
     screen->m_tracks[0] = PickRandomTrackB();
     screen->m_numTracks = 1;
     screen->m_minLaps = 1;
@@ -214,7 +214,7 @@ bool __stdcall OpenOnlineGameOptions(void *request, void *screenArg, bool flag)
         break;
     }
     // Select the track or the event. A choice that was random is drawn again.
-    if (flag) {
+    if (newGame) {
         screen->m_trackChoice = 0;
         switch (screen->m_mode) {
         case CB3OnlineGameOptionsPage::MODE_RACE:
@@ -676,7 +676,7 @@ void CB3OnlineGameOptionsPage::ChangeTrackOption()
                 if (profile->IsTrackOpen(id) && g_game.trackList.GetRegion(id) == region) {
                     m_tracks[m_numTracks] = id;
                     int t = FindTrackIndex(id);
-                    int text = t > -1 ? g_trackTextIds[t] : 0x4e9;
+                    int text = t > -1 ? g_trackTextIds[t] : TEXT_UNKNOWN_TRACK;
                     m_trackTexts[m_numTracks] = text;
                     m_numTracks++;
                 }
@@ -704,7 +704,7 @@ void CB3OnlineGameOptionsPage::ChangeTrackOption()
         // ShowTextPanel (frontend/textpanel.h) written out, as the compiler would not inline it here. The texture id
         // must be read twice: `root` for the panel, `texture` for the text.
         const unsigned short *text = g_textBank->strings[textId];
-        float height = kHelpPanelSize.x - 16.0f;
+        float width = kHelpPanelSize.x - 16.0f;
         int root = g_feFade.m_texDict.m_textureId;
         {
             g_widgetMgr.m_text.m_active = true;
@@ -717,7 +717,7 @@ void CB3OnlineGameOptionsPage::ChangeTrackOption()
             g_feTextBoxParams.firstLine = -1;
             g_feTextBoxParams.lastLine = -1;
             g_widgetMgr.m_text.m_text = g_feFade.m_texDict.Alloc(texture, g_widgetMgr.m_text.m_layer + 1);
-            g_widgetMgr.m_text.m_text->SetupTextBox(height, &kHelpPosition, &kHelpPivot, &g_feFade,
+            g_widgetMgr.m_text.m_text->SetupTextBox(width, &kHelpPosition, &kHelpPivot, &g_feFade,
                                                                         text, &g_feTextBoxParams, 3, 0);
             g_widgetMgr.m_text.m_panel = 0;
         }
@@ -821,7 +821,7 @@ void CB3OnlineGameOptionsPage::ChangeCrashOption()
         int textId = (*sel == MODE_RACE || *sel == MODE_ROAD_RAGE) ? TEXT_MODE_MAX_6_PLAYERS : TEXT_MODE_MAX_2_PLAYERS;     // "requires a maximum of 6 (2) players"
         // ShowTextPanel written out, as in ChangeTrackOption.
         const unsigned short *text = g_textBank->strings[textId];
-        float height = kHelpPanelSize.x - 16.0f;
+        float width = kHelpPanelSize.x - 16.0f;
         int root = g_feFade.m_texDict.m_textureId;
         {
             g_widgetMgr.m_text.m_active = true;
@@ -834,7 +834,7 @@ void CB3OnlineGameOptionsPage::ChangeCrashOption()
             g_feTextBoxParams.firstLine = -1;
             g_feTextBoxParams.lastLine = -1;
             g_widgetMgr.m_text.m_text = g_feFade.m_texDict.Alloc(texture, g_widgetMgr.m_text.m_layer + 1);
-            g_widgetMgr.m_text.m_text->SetupTextBox(height, &kHelpPosition, &kHelpPivot, &g_feFade,
+            g_widgetMgr.m_text.m_text->SetupTextBox(width, &kHelpPosition, &kHelpPivot, &g_feFade,
                                                                         text, &g_feTextBoxParams, 3, 0);
             g_widgetMgr.m_text.m_panel = 0;
         }
@@ -1061,7 +1061,7 @@ void CB3OnlineGameOptionsPage::SetupRaceOptions()
     type = g_widgetMgr.m_vOptionsSelect.Items()[ROW_CAR_CLASS].kind;
     if (type != OPTION_ACTION && type != OPTION_YES_NO)
         g_widgetMgr.m_vOptionsSelect.SetItem(ROW_CAR_CLASS, m_carClass, krItemTextCentreX[type]);
-    // "Continue" is offered only when the players there are may play this mode.
+    // "Continue" is offered only when the game's limit of players fits this mode.
     CB3PromptsComponent &w = g_widgetMgr.m_prompts;
     if (BodyDisabled(body, m_mode)) {
         unsigned __int64 flags = w.m_prompts;
@@ -1173,7 +1173,7 @@ void CB3OnlineGameOptionsPage::SetupRoadRageOptions()
         if (g_widgetMgr.m_vOptionsSelect.Items()[ROW_RED_TEAM_BOOST].kind == OPTION_YES_NO)
             g_widgetMgr.m_vOptionsSelect.SetItem(ROW_RED_TEAM_BOOST, 1, krItemTextCentreX[OPTION_YES_NO]);
     }
-    // "Continue" is offered only when the players there are may play this mode.
+    // "Continue" is offered only when the game's limit of players fits this mode.
     CB3PromptsComponent &w = g_widgetMgr.m_prompts;
     if (BodyDisabled(body, m_mode)) {
         unsigned __int64 flags = w.m_prompts;
@@ -1253,7 +1253,7 @@ void CB3OnlineGameOptionsPage::SetupCrashOptions()
     type = g_widgetMgr.m_vOptionsSelect.Items()[CRASH_ROW_CAR_CLASS].kind;
     if (type != OPTION_ACTION && type != OPTION_YES_NO)
         g_widgetMgr.m_vOptionsSelect.SetItem(CRASH_ROW_CAR_CLASS, m_carClass, krItemTextCentreX[type]);
-    // "Continue" is offered only when the players there are may play this mode.
+    // "Continue" is offered only when the game's limit of players fits this mode.
     CB3PromptsComponent &w = g_widgetMgr.m_prompts;
     if (BodyDisabled(body, m_mode)) {
         unsigned __int64 flags = w.m_prompts;

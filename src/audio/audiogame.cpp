@@ -60,12 +60,14 @@
 const float krTakeDuckLevel   = 0.08f;
 const float krTakeLoopSeconds = 3.0f;
 
-// The length of the take loop's fade is a plain variable, so the point where it starts is worked out at start-up.
+// The first part of the take loop, in which the pitch of the other sounds falls, is a plain variable, so the point where it
+// turns (seconds before the end) is worked out at start-up.
 float g_takeFadeSeconds = 2.0f;                                             // 0x003EC22C
 extern const float krTakeFade = krTakeLoopSeconds - g_takeFadeSeconds;      // 0x005A8558 1
 
-// [track * 15 + group] for the twelve "tracks", the bits of the mask that UpdateStreamGroupMask sets. The last two rows,
-// from 0x004198B8, take a volume from a variable: they are filled at start-up (0x2BC0F0).
+// How loud each of the 15 sound groups is in each scene: [scene * 15 + group] for the twelve scenes (EAudioScene), the bits of
+// the mask that UpdateStreamGroupMask sets. The row of AUDIOSCENE_DJ, from 0x004198B8, takes its volumes from variables:
+// it is filled at start-up (0x2BC0F0).
 extern float g_duckedGroupVolumeA, g_duckedGroupVolumeB;
 SStreamGroupDef g_streamGroupDefs[180] = {               // 0x004191B0
     { 1.0f, 0.4f, 0 }, { 1.0f, 1.0f, 0 }, { 1.0f, 1.0f, 0 }, { 1.0f, 1.0f, 0 }, { 1.0f, 1.25f, 0 }, { 1.0f, 0.5f, 0 },
@@ -109,8 +111,8 @@ const char *g_bankRoadRage = "sound\\roadrage.awd";   // 0x003EC234
 const char *g_bankCrash    = "sound\\crash.awd";      // 0x003EC238
 const char *g_bankElim     = "sound\\elim.awd";       // 0x003EC23C
 float g_streamNearDist = 10.0f;                       // 0x003EC240
-float g_duckedGroupVolumeA = 0.4f;                    // 0x003EC244 (read only when g_streamGroupDefs is filled; the names are guesses)
-float g_duckedGroupVolumeB = 0.4f;                    // 0x003EC248
+float g_duckedGroupVolumeA = 0.4f;                    // 0x003EC244 of the other sounds while the DJ speaks (read only when g_streamGroupDefs is filled)
+float g_duckedGroupVolumeB = 0.4f;                    // 0x003EC248 of the music while the DJ speaks
 int g_audioGameMonitorId = -1;                               // 0x003EC24C
 int g_reverbRoom = -5000;                             // 0x003EC250: the room level the reverb is easing towards
 extern int g_reverbRoomApplied;
@@ -311,8 +313,9 @@ bool CAudioGame::PrepareStep()
     return false;
 }
 
-// Smoothstep (3 - 2v) v^2 of the take-loop fades.
-static __forceinline float TakeFadeOut(float x)
+// What the start of the take loop still lacks in volume: 1 with three seconds left, 0 a quarter of a second later (a
+// smoothstep, (3 - 2v) v^2).
+static __forceinline float TakeStartFade(float x)
 {
     if (2.75f > x)
         return 0.0f;
@@ -345,7 +348,7 @@ extern "C" void AudioSetI3DL2Listener(void *effects, const SI3DL2Listener *param
 // FUNCTION: 0x0013ef40
 // Per-frame update of the game audio (0x40E120): sfx cues, the stream-group mask, the sfx volume fade-in, the sounds of
 // the traffic, the racers and the track, and the echo, which grows while a local player's car is on a surface with the flag
-// 0x200 (probably in a tunnel). A paused game updates only the cues.
+// 0x200 (probably in a tunnel). A paused game updates only the cues and the mask.
 void CVehicleAudioMgr::UpdateGameAudio()
 {
     CAudioGame *audio = (CAudioGame *)this;
@@ -485,9 +488,9 @@ void CAudioGame::StartTakeLoop()
 }
 
 // FUNCTION: 0x0013f3f0
-// Per frame while the take-loop timer (m_takeTime, seconds left) runs: sets the take loop's volume from a
-// smoothstep of the timer, lowers the pitch of the other sounds (g_soundPitchScale, down to 0.08) and brings it back with
-// a second smoothstep, counts the timer down and stops the handle once it is spent.
+// Per frame while the take-loop timer (m_takeTime, seconds left) runs: fades the take loop in over its first and out over its
+// last quarter of a second, lowers the pitch of the other sounds (g_soundPitchScale, down to 0.08) for two seconds and brings
+// it back in the last one, counts the timer down and stops the voice once it is spent.
 void CAudioGame::UpdateTakeLoop()
 {
     float *timer = &m_takeTime;
@@ -495,7 +498,7 @@ void CAudioGame::UpdateTakeLoop()
         if (m_takeVoice && ((CSoundHandle *)m_takeVoice)->IsActive()) {
             CgsSoundParams params;
             if (*timer >= krTakeFade) {
-                params.m_volume = 1.0f - TakeFadeOut(*timer);
+                params.m_volume = 1.0f - TakeStartFade(*timer);
             } else {
                 float t2 = *timer;
                 if (0.0f > t2) {
@@ -609,42 +612,42 @@ void __stdcall UpdateStreamGroupMask(CAudioGame *audio)
 }
 
 // FUNCTION: 0x0013f840
-// For each of the 15 stream groups picks, among the active tracks of the set, the one whose
-// definition is exclusive and has the highest volume (else the quietest non-exclusive one), copies
-// its level/volume to the set's output and re-arms the sound player's group slot. Must stay: outputs, slots and
-// definitions by index, only the level table by pointer, and the pair copied in both arms of `if (found)`.
+// For each of the 15 sound groups picks, among the scenes that are on, the loudest of those whose definition is exclusive,
+// else the quietest of the others; copies its pitch and volume to the set's output and starts the group's fade from the
+// levels of now to it (0.1 s). Must stay: outputs, slots and
+// definitions by index, only the level table by pointer, and the pair copied in both arms of `if (hasExclusive)`.
 void SelectStreamGroupLevels(SStreamGroupSet *set)
 {
-    char tracks[12];
-    char n = 0, best = 0, worst = 0, found = 0;
+    char scenes[12];
+    char n = 0, loudest = 0, quietest = 0, hasExclusive = 0;
     char bit;
     unsigned int mask = set->m_mask;
     for (bit = 0; bit < 12; bit++) {
         if (mask & (1 << bit))
-            tracks[n++] = bit;
+            scenes[n++] = bit;
     }
     if (n == 0)
         return;
     SStreamGroupSlot *slots = (SStreamGroupSlot *)((CVoiceSlotPool *)&g_soundMgr.m_player)->m_groupSlots;
     const SStreamGroupLevel *src = g_streamGroupLevels;
     for (int g = 0, cnt = 15; cnt != 0; src++, g++, cnt--) {
-        best = 0; worst = 0; found = 0;
+        loudest = 0; quietest = 0; hasExclusive = 0;
         for (char k = 0; k < n; k++) {
-            int e = tracks[k] * 15 + g;
-            if (g_streamGroupDefs[e].exclusive) {
-                if (g_streamGroupDefs[e].volume > g_streamGroupDefs[tracks[best] * 15 + g].volume)
-                    best = k;
-                found = 1;
+            int def = scenes[k] * 15 + g;
+            if (g_streamGroupDefs[def].exclusive) {
+                if (g_streamGroupDefs[def].volume > g_streamGroupDefs[scenes[loudest] * 15 + g].volume)
+                    loudest = k;
+                hasExclusive = 1;
             } else {
-                if (g_streamGroupDefs[tracks[worst] * 15 + g].volume > g_streamGroupDefs[e].volume)
-                    worst = k;
+                if (g_streamGroupDefs[scenes[quietest] * 15 + g].volume > g_streamGroupDefs[def].volume)
+                    quietest = k;
             }
         }
         // The definition's first two floats are the output pair (one 8-byte copy in the game).
-        if (found)
-            set->m_out[g] = *(const SStreamGroupOut *)&g_streamGroupDefs[tracks[best] * 15 + g];
+        if (hasExclusive)
+            set->m_out[g] = *(const SStreamGroupOut *)&g_streamGroupDefs[scenes[loudest] * 15 + g];
         else
-            set->m_out[g] = *(const SStreamGroupOut *)&g_streamGroupDefs[tracks[worst] * 15 + g];
+            set->m_out[g] = *(const SStreamGroupOut *)&g_streamGroupDefs[scenes[quietest] * 15 + g];
         slots[g].level = src->frequencyScale;
         slots[g].volume = src->volume;
         slots[g].out = &set->m_out[g];
@@ -654,7 +657,7 @@ void SelectStreamGroupLevels(SStreamGroupSet *set)
 }
 
 // FUNCTION: 0x0013f9c0
-// The in-game bank for the current game mode (0 outside a race).
+// The in-game bank for the current game mode (0 without a mode, or when the mode has none).
 const char *GetGameBankName()
 {
     if (g_game.current) {

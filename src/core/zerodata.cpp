@@ -17,7 +17,7 @@ struct S2dScratch { float raw[0x1FC0 / 4]; };                   // cg1/twod.h
 struct SStreamGroupLevel { float frequencyScale, volume; };             // cg1/audioengine.h
 struct CVehicleStats { int raw[0xB0 / 4]; };                    // physics/vehiclestats.h
 struct SDomeVert { float x, y, z; unsigned diffuse; float u, v, u2, v2; };      // render/skydome.cpp
-struct CFlareQuadVertex { float x, y, z; unsigned int colour; float u, v; };    // render/lensflare.cpp
+struct CFlareQuadVertex { float x, y, z; unsigned int colour; float u, v; };    // render/flare.h
 struct CFlareVertex { float raw[12]; };                         // render/flare.h
 struct STrailCamHist { float raw[20]; };                        // render/trailcamhist.h
 struct SShadowPosVert { float x, y, z, u, v; };                 // render/shadow.cpp

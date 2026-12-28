@@ -196,12 +196,12 @@ void InitFlareQuad()
 }
 
 // FUNCTION: 0x00032d80
-bool SetFlareTextures(CTexture *tex, int arg, void *tex2)
+bool SetFlareTextures(CTexture *sunBlob, int flare, void *sky)
 {
-    CONV_STACK(tex2);
-    g_flareTex = (C2DTexture *)tex;
-    g_flareArg = arg;
-    g_flareTex2 = tex2;
+    CONV_STACK(sky);
+    g_flareTex = (C2DTexture *)sunBlob;
+    g_flareArg = flare;
+    g_flareTex2 = sky;
     g_flareQueryIdx = 0;
     g_flareFrame = 0;
     g_flareSunTex = g_hudTextures->Find("envmapsun");
@@ -255,15 +255,16 @@ static __forceinline void SetFlareValue(int &out, int value) { out = value; }
 // FUNCTION: 0x00032dc0 ?SetupFlareA@@YAXPBUCVec4@@0MM@Z
 // Sets up the sun flare for FlushFlareA, B and C: projects the sun's direction into the view, fills the
 // screen-size globals and builds the four corner positions (right and down from the direction, far-plane offsets).
+// testSize: half the width of FlushFlareA's test rectangle (g_sunHalfWidth, before the field of view); flareSize: g_flareSize / 2.
 // The first two parameters have the same type: do not exchange them, the sun turns blood red.
-void SetupFlareA(const CVec4 *sunDir, const CVec4 *sunColour, float height, float size)
+void SetupFlareA(const CVec4 *sunDir, const CVec4 *sunColour, float testSize, float flareSize)
 {
     CVec4 r;
     r = TransformDirection(*(const CMatrix *)g_graphicsManager.m_texProjMatrix, *sunDir);
     if (r.z <= 0.01f) {
         g_flareBehind = true;
     } else {
-        g_flareSize = size * 2.0f;
+        g_flareSize = flareSize * 2.0f;
         g_flareSunA = *sunColour * 128.0f;
         g_flareSunB = *sunColour * 128.0f;
         int w = g_graphicsManager.m_viewWidth;
@@ -274,7 +275,7 @@ void SetupFlareA(const CVec4 *sunDir, const CVec4 *sunColour, float height, floa
         aspect *= (1.0f / g_graphicsManager.m_viewWindowY);
         SetFlareValue(g_flareAspect, aspect * g_graphicsManager.m_viewWindowX);
         SetFlareValue(g_flareInvFov, 1.0f / g_graphicsManager.m_viewWindowX);
-        SetFlareValue(g_sunHalfWidth, g_flareInvFov * height);
+        SetFlareValue(g_sunHalfWidth, g_flareInvFov * testSize);
         SetFlareValue(g_flareProj.x, (1.0f / r.z) * r.x);
         g_flareBehind = false;
         SetFlareValue(g_flareWidth, w);
@@ -304,7 +305,7 @@ void __stdcall EnvDirToAngle(float *angle, const float *dir, float *radial);   /
 
 // FUNCTION: 0x00033130
 // The sun's occlusion test: draws the sun's screen rectangle (set up by SetupFlareA 0x32DC0) at the far
-// depth inside a visibility test, textured with the sky texture at the sun's direction, and turns the
+// depth inside a visibility test, with the sun's spot as first texture and the sky's, at the sun's direction, as second, and turns the
 // visible-pixel count of an earlier frame's test into g_flareFade (0x45D180), which FlushFlareC 0x33740
 // then uses for the flare's strength. Query indices cycle mod 10.
 void FlushFlareA()
@@ -595,9 +596,9 @@ static int  s_trailView;                // 0x0045D198
 #define g_worldRunning IN_OBJECT(g_game, 0x2e21c, char *)  // 0x004D53BC (g_game+0x2E21C)
 #define g_flowFlagsC20 IN_OBJECT(g_game, 0x295a0, unsigned char (*)[])  // 0x004D0740 (g_game+0x295A0 = g_playerFlows[n]+0xC20): per view 0xC50 bytes
 extern const CVec4 g_549280;            // 0x00549280 (just before g_trailCamHist; dotted with the camera's third row)
-void BeginTrailParticles(int view, bool sparksOn)
+void BeginTrailParticles(int view, bool crashing)
 {
-    CONV_STACK(sparksOn);
+    CONV_STACK(crashing);
     const CVec4 *cam = (const CVec4 *)g_graphicsManager.m_viewMatrix;
     float dt = g_raceFrameTime;
     __m128 c2 = cam[2].v;
@@ -608,7 +609,7 @@ void BeginTrailParticles(int view, bool sparksOn)
     char reset = (char)g_flowFlagsC20[view * 0xC50 + 0x26];
     float facing = g_549280.Dot(cam[2]);
     (void)facing;
-    s_trailSparksOn = sparksOn;
+    s_trailSparksOn = crashing;
     s_trailView = view;
     if (g_pausedBy != -1) {
         if (*(unsigned __int64 *)(g_flowFlagsC20 + view * 0xC50) & 1) {
@@ -798,7 +799,7 @@ static __forceinline void TrailClamp255(CVec4 &v)
 // FUNCTION: 0x000367c0 DrawLightTrails
 // Draws one trail of the current view. Normal pool: one quad list over every history interval younger than the
 // def's length, rings still live, colour = colour*colour.w/128 (max 255, alpha 255). Big pool
-// (only while sparksOn, the crash state): one quad list per interval, colour bytes as stored, no live test.
+// (only while the view's player is crashing): one quad list per interval, colour bytes as stored, no live test.
 void __stdcall DrawLightTrails(CTrail *trail)
 {
     const CTrailDef *def = trail->def;
@@ -885,7 +886,7 @@ void ResetEffectStates();               // 0x000389E0 (trailend.cpp)
 // Updates the camera history, then the trail pass's states:
 // texture * diffuse with alpha kill, clamped uv, additive, z test without z write, identity world/view,
 // FVF xyz|diffuse|tex1, no pixel shader.
-void __fastcall BeginTrailParticles(int view, int, bool sparksOn);
+void __fastcall BeginTrailParticles(int view, int, bool crashing);
 
 #define g_player1Crashing IN_OBJECT(g_world, 0x12d0ca, bool *)  // 0x0073BACA (the first racer's byte; stride 0x27E0)
 extern const float g_k3A69C4;  // 0x003A69C4
@@ -905,17 +906,17 @@ void __stdcall CoronaFxDraw(CB3EffectsManager *fx, int view)
     CB3EffectsManager *f = fx;          // must stay: without the copy other functions change in the whole-program link
     if (!g_graphicsManager.m_coronaPassOn)
         return;
-    bool sparksOn = (&g_player1Crashing)[view * 0x27E0];
-    bool flag10 = true;
+    bool crashing = (&g_player1Crashing)[view * 0x27E0];
+    bool lookingBack = true;
     if (!(*(unsigned __int64 *)(g_flowFlagsC20 + view * 0xC50) & 0x10))
-        flag10 = false;
-    if (sparksOn) {
+        lookingBack = false;
+    if (crashing) {
         BeginSparks();
         for (int i = 0; i < 4; i++)
             DrawSparks(&fx->sparks[i]);
         EndSparks();
     }
-    BeginTrails(sparksOn, flag10);
+    BeginTrails(crashing, lookingBack);
     for (int i = 0; i < 0x18; i++) {
         CStreak *s = &fx->streaks[i];
         CVec4 dir;
@@ -937,11 +938,11 @@ void __stdcall CoronaFxDraw(CB3EffectsManager *fx, int view)
     for (int i = 0; i < 3; i++)
         DrawGlowPool((CGlowPool *)&fx->lists[i], (C2DTexture *)f->m_listTextures[i]);
     EndGlowSprites();
-    BeginTrailParticles(view, sparksOn);
+    BeginTrailParticles(view, crashing);
     for (int i = 0; i < 6; i++)
         DrawLightTrails(&fx->trails[i]);
     ResetEffectStates();
-    if (sparksOn && !(*(unsigned __int64 *)(g_flowFlagsC20 + view * 0xC50) & 0x2000)) {
+    if (crashing && !(*(unsigned __int64 *)(g_flowFlagsC20 + view * 0xC50) & 0x2000)) {
         // The explosion's time must be read twice, not kept in a local.
         if (PlayerExplosionTime(view) > 0.0f) {
             float d = g_worldTime - PlayerExplosionTime(view) - 0.025f;

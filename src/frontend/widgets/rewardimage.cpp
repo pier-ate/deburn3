@@ -1,6 +1,6 @@
-// The large picture of a collected reward on the screens CB3MyBurnoutRewardsHeadlinesPage and CB3MyBurnoutRewardsTrophiesPage: bright if the player has it, dark
-// if not. Also the texts that go with it. There are three kinds of rewards (FEICONKIND_): ten headlines, ten special events
-// and twenty signature takedowns.
+// The large picture of a collected reward on the screens CB3MyBurnoutRewardsHeadlinesPage and
+// CB3MyBurnoutRewardsTrophiesPage: bright if the player has it, dark if not. Also the texts that go with it. There are three
+// kinds of rewards (FEICONKIND_): ten headlines, ten postcards (special events won with gold) and twenty signature takedowns.
 #include "core/consts/barrier.h"
 #include "core/consts/randomfloat.h"
 #include "core/consts/units.h"
@@ -39,6 +39,8 @@
 #include "render/graphicsmgr.h"
 
 // The file's own constants, in the game's order. The names of the derived ones must stay: they decide the order in memory.
+// The middle of the picture is (krTextX, krTitleY) in the middle of the screen and (krPromptMarginX, krFrameAxisYB) at the
+// right; the last two are the middle of the text.
 const float krFrameCornerU   = 0.0390625f;
 const float krFrameCornerV   = 0.0390625f;
 const float krFrameEdgeU     = 0.0390625f;
@@ -54,13 +56,13 @@ const float krPromptTextOriginY = krLayoutCentreY + 138.0f;             // 0x005
 
 // Never called: it only keeps constants in the file that the game's file has too.
 inline float UnplacedConstants314(float r) { return r * krFrameCornerU + r * krFrameCornerV + r * krFrameEdgeU + r * krFrameEdgeV; }
-extern const unsigned g_headlineCrashDamage[10];      // 0x0039DE4C total needed per milestone
+extern const unsigned g_headlineCrashDamage[10];      // 0x0039DE4C the damage needed for each headline, dollars
 extern const int g_signatureTextIds[];      // 0x0039E978 (hud/letterboxwidget.h)
 
-// The texts per mode, for rewards the player has (On) and has not (Off).
+// The texts per kind, for rewards the player has and (Help, Off) has not.
 extern const int g_headlineTextIds[];    // 0x0039DDF0
 extern const int g_postcardTextIds[];    // 0x0039E8F8
-extern const int g_modeTextIdsOff1[];   // 0x0039E8D0
+extern const int g_modeTextIdsOff1[];   // 0x0039E8D0 of the postcards
 extern const int g_signatureHelpTextIds[];   // 0x0039E9C8
 extern const int g_takedownTargetTextIds[];      // 0x0039FB60 (shared by both)
 

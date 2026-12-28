@@ -24,9 +24,9 @@ public:
         STATE_PLAYER_MENU,              // 3 the menu of the chosen player
         STATE_ADDING_FRIEND,            // 4 asks the player as a friend; then the result's prompt
         STATE_TYPING_MAIL,              // 5
-        STATE_MAIL_SENT,                // 6
+        STATE_MAIL_SENT,                // 6 says what became of the message
         STATE_BLOCK_QUESTION,           // 7 "block messages from this person?"
-        STATE_LEAVEPROMPT,              // 8 leaving the lobby
+        STATE_LEAVEPROMPT,              // 8 no question: waits until the lobby is left
         STATE_WAITING                   // 9 the main menu, while the lobby leaves a game that was open
     };
 
@@ -39,8 +39,8 @@ public:
     void LayoutPlayerTable();                  // 0xA86D0 (this EAX)
     void PollFriendPrompt();             // 0xA8E60 (this on the stack, ret 4): state 4
     void PollMailSentPrompt();                 // 0xA93B0 (this on the stack, ret 4): state 6
-    void LeaveState();                  // 0xA7FA0 (this ESI)
-    void RestoreState();                // 0xA7F50 (this EAX)
+    void LeaveState();                  // 0xA7FA0 (this ESI): opens the chat keyboard in place of what is shown
+    void RestoreState();                // 0xA7F50 (this EAX): closes the keyboard, back to m_returnState
     void OnKeyboardDone();                  // 0xA7D50 (this EAX): called by CB3OnlineOpenLobbyState's result handler
     void UpdateMenu();                  // 0xA71E0 (this EAX)
     void UpdateChat();                  // 0xA7410 (this on the stack, ret 4)
@@ -99,7 +99,7 @@ bool OnlineMenuNameCallback(const char *name, int id, int self, int unused1, int
 bool OnlineMenuRowCallback(const char *name, int id, bool self, int unused1, int unused2, int unused3, int noText,
                            int last, CB3OnlineOpenLobbyPage *menu);     // 0xA8DD0
 // The server's answers to "add friend" (0xA9420) and "block messages" (0xA94C0): show the matching message box.
-void LobbyAddUserCallback(char flag, void *user);   // cb(ok, user) of the buddy client
-void LobbyBanBuddyCallback(char flag, void *user);
+void LobbyAddUserCallback(char worked, void *user);
+void LobbyBanBuddyCallback(char worked, void *user);
 
 #endif

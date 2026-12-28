@@ -70,10 +70,10 @@ static __forceinline const SAxisValue &AxisValue(const float &v)
 {
     return *(const SAxisValue *)&v;
 }
-static __forceinline bool ClipAxis(float *tMin, float *tMax, SAxisValue to, float from, float hi, float lo)
+static __forceinline bool ClipAxis(float *tMin, float *tMax, SAxisValue to, float from, float lo, float hi)
 {
     float end = to.f;
-    return SlabClip(tMin, tMax, end, from, hi, lo);
+    return SlabClip(tMin, tMax, end, from, lo, hi);
 }
 
 // The component of `v` at byte offset `offset` (axis * 4).
@@ -271,8 +271,10 @@ void CShotTree::Cast(const CVec4 *segArg, bool (*cbArg)(CShotPick *, float *), f
 
 // FUNCTION: 0x001aff70
 // Calls cb for every triangle of every leaf mesh of the kd-tree that the sphere (xyz centre, w radius)
-// can touch. The flags word of a stack entry tells which sides of the sphere's box are still undecided;
+// can touch. The flags word of a stack entry tells which sides of the branch stick out of a small box round the centre;
 // with none left, the whole leaf range below an inner node is walked without testing the splits.
+// Two mistakes of the game, probably: that box should be 0.577 * radius large, not 0.577 / radius; and the start sets the bits
+// 1 << 2 * axis and 2 << 2 * axis, while the walk clears 1 << axis and 2 << axis. The result is only that more or fewer splits are tested.
 void __stdcall WalkMesh(int meshArg, void *posArg, void *fnArg, void *ctxArg)
 {
     const CCollMesh *mesh = (const CCollMesh *)meshArg;
@@ -280,8 +282,8 @@ void __stdcall WalkMesh(int meshArg, void *posArg, void *fnArg, void *ctxArg)
     PFN_MeshHit cb = (PFN_MeshHit)fnArg;
     if (!SphereTouchesBox(&mesh->m_box, sphere))
         return;
-    CVec4 q[4];                         // the sphere's box: upper, lower, then two corners 0.577 / radius from its centre
-    CVec4 &hi = q[0], &lo = q[1], &inner = q[2], &outer = q[3];
+    CVec4 q[4];                         // the sphere's box: upper, lower corner, then those of the box 0.577 / radius round its centre
+    CVec4 &hi = q[0], &lo = q[1], &smallHi = q[2], &smallLo = q[3];
     CVec4 c;
     c = *sphere;
     float t = sphere->w;
@@ -289,8 +291,8 @@ void __stdcall WalkMesh(int meshArg, void *posArg, void *fnArg, void *ctxArg)
     hi = c + sphere->w;
     float s = (1.0f / sphere->w) * 0.577f;
     float u = s;
-    outer.v = _mm_sub_ps(c.v, _mm_load1_ps(&u));
-    inner = c + s;
+    smallLo.v = _mm_sub_ps(c.v, _mm_load1_ps(&u));
+    smallHi = c + s;
     if (!(hi.x >= mesh->m_box.b.x) || !(hi.y >= mesh->m_box.b.y) || !(hi.z >= mesh->m_box.b.z))
         return;
     if (!(mesh->m_box.a.x >= lo.x) || !(mesh->m_box.a.y >= lo.y) || !(mesh->m_box.a.z >= lo.z))
@@ -303,9 +305,9 @@ void __stdcall WalkMesh(int meshArg, void *posArg, void *fnArg, void *ctxArg)
         root.kind = KDCHILD_NODE;
     SKdWalkEntry stack[64];
     stack[0].child = &root;
-    unsigned int flags = (outer.x > mesh->m_box.b.x ? 1 : 0) | (outer.y > mesh->m_box.b.y ? 4 : 0) |
-                         (outer.z > mesh->m_box.b.z ? 0x10 : 0) | (mesh->m_box.a.x > inner.x ? 2 : 0) |
-                         (mesh->m_box.a.y > inner.y ? 8 : 0) | (mesh->m_box.a.z > inner.z ? 0x20 : 0);
+    unsigned int flags = (smallLo.x > mesh->m_box.b.x ? 1 : 0) | (smallLo.y > mesh->m_box.b.y ? 4 : 0) |
+                         (smallLo.z > mesh->m_box.b.z ? 0x10 : 0) | (mesh->m_box.a.x > smallHi.x ? 2 : 0) |
+                         (mesh->m_box.a.y > smallHi.y ? 8 : 0) | (mesh->m_box.a.z > smallHi.z ? 0x20 : 0);
     stack[0].mask = flags;
     SKdWalkEntry *e = stack + 1;
     do {
@@ -328,12 +330,12 @@ void __stdcall WalkMesh(int meshArg, void *posArg, void *fnArg, void *ctxArg)
                 } else {
                     e->child = &node->child[1];
                     if (node->child[0].split >= (&lo.x)[ax]) {
-                        if (node->child[1].split >= (&outer.x)[ax])
+                        if (node->child[1].split >= (&smallLo.x)[ax])
                             e->mask = e->mask & ~(1 << ax);
                         e++;
                         e->child = &node->child[0];
                         e->mask = mask;
-                        if ((&inner.x)[ax] >= node->child[0].split)
+                        if ((&smallHi.x)[ax] >= node->child[0].split)
                             e->mask = mask & ~(2 << ax);
                     }
                 }
@@ -587,7 +589,8 @@ static __forceinline float MaxF3(float a, float b, float c)
 // FUNCTION: 0x001b0820
 // Classifies a node's bounding sphere against six frustum planes (query[0..1] as xyz.w planes, then
 // the other four as the transposed rows nx, ny, nz, d): 0 = outside, 1 = crossing, 2 = inside.
-// For a crossing sphere out->c.x receives the penetration (radius - the largest signed distance).
+// For a sphere that crosses one of the four side planes out->c.x receives the penetration (radius - the largest signed distance
+// to them); one that crosses only the first two planes leaves it as it was.
 // There must be one shared `return result`.
 int SphereTest(SSphereNode *node, const CVec4 *query, SSphereHit *out)
 {
@@ -615,8 +618,7 @@ int SphereTest(SSphereNode *node, const CVec4 *query, SSphereHit *out)
     return result;
 }
 
-// Sutherland-Hodgman step: clips the polygon src (n corners) against the slab lo <= p[axis] <= hi.
-// Side 0 = inside, 1 = below lo, 2 = above hi.
+// Where a coordinate lies to the slab lo..hi: 0 = inside, 1 = below lo, 2 = above hi.
 static __forceinline int SlabSide(float v, float lo, float hi)
 {
     if (lo > v)
@@ -1179,30 +1181,30 @@ int SphereBoxClass(const CVec4 *sphere, const CAabb *box)
     one.z = 1.0f;
     CVec4 zero;
     zero.v = _mm_setzero_ps();
-    CVec4 fromMin = Vec4Sub(*sphere, box->a);
-    CVec4 fromMax = Vec4Sub(*sphere, box->b);
-    CVec4 lo[2], hi[2];
-    lo[0].v = fromMin.v;
-    lo[1].v = fromMin.v;
-    hi[0].v = fromMax.v;
-    hi[1].v = fromMax.v;
+    CVec4 fromUpper = Vec4Sub(*sphere, box->a);         // box->a is the upper corner, box->b the lower
+    CVec4 fromLower = Vec4Sub(*sphere, box->b);
+    CVec4 upper[2], lower[2];
+    upper[0].v = fromUpper.v;
+    upper[1].v = fromUpper.v;
+    lower[0].v = fromLower.v;
+    lower[1].v = fromLower.v;
     const float big = 3.4028235e38f;
-    CVec4 hiStep = AbsVec4(Vec4Min(fromMax, zero));     // 1 on the axes where the centre is below box->b
-    CVec4 above = Vec4Max(fromMin, zero);
-    hiStep = hiStep * big;
+    CVec4 belowStep = AbsVec4(Vec4Min(fromLower, zero));    // 1 on the axes where the centre is below box->b
+    CVec4 above = Vec4Max(fromUpper, zero);
+    belowStep = belowStep * big;
     CVec4 aboveBig = above * big;
-    hiStep = Vec4Min(hiStep, one);
-    CVec4 loStep = Vec4Min(aboveBig, one);              // 1 on the axes where it is above box->a
+    belowStep = Vec4Min(belowStep, one);
+    CVec4 aboveStep = Vec4Min(aboveBig, one);           // 1 on the axes where it is above box->a
     CVec4 sum;
     sum.v = _mm_setzero_ps();
-    sum += hi[1] * hi[0] * hiStep;
-    sum += lo[1] * lo[0] * loStep;
+    sum += lower[1] * lower[0] * belowStep;
+    sum += upper[1] * upper[0] * aboveStep;
     float distSq = sum.x + sum.y + sum.z;
     if (distSq < sphere->w * sphere->w) {
-        CVec4 e = fromMin + sphere->w;
+        CVec4 e = fromUpper + sphere->w;
         CVec4 f;
         float r = sphere->w;
-        f.v = _mm_sub_ps(fromMax.v, _mm_load1_ps(&r));
+        f.v = _mm_sub_ps(fromLower.v, _mm_load1_ps(&r));
         if (e.x < 0.0f && e.y < 0.0f && e.z < 0.0f && f.x > 0.0f && f.y > 0.0f && f.z > 0.0f)
             return 2;
         return 1;
@@ -1251,8 +1253,8 @@ bool IntersectSegmentTriangle(const CVec4 *seg, const CVec4 *v0, const CVec4 *v1
 
 #if defined(_M_IX86)
 // FUNCTION: 0x001b23f0
-// Frustum (four plane rows at +0x20..+0x50, and a 4x4 at +0x00 used to re-derive the planes for a
-// second pass) against eight corners. Hand-written SSE assembly in the original (not LTCG).
+// A frustum (CFrustumPlanes) against eight corners: first the four side planes (+0x20..+0x50, stored by component), then the
+// far and the near plane (+0x00, +0x10; brought to the same order, each twice). Hand-written SSE assembly in the original (not LTCG).
 // Returns 0 when fully outside, 1 when partly inside, 2 when fully inside.
 // HAND-ASM: the original's `mov reg,0`, `cmovne` and byte loop counters are not what this compiler makes from C++.
 __declspec(naked) int FrustumTest(void *frustum, const void *corners)

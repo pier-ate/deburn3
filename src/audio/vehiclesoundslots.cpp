@@ -79,9 +79,9 @@ extern bool g_ambTuningRegistered;      // 0x004A1DCC
 
 // FUNCTION: 0x00149fe0
 // Loads the bank of the car `id` and takes the voices: one per layer, and a second set of voices when `kind` is set.
-bool CVehicleSoundSlot::LoadSet(char kind, CgsID id, int c)
+bool CVehicleSoundSlot::LoadSet(char kind, CgsID id, int racerSlot)
 {
-    if (!Load(kind, id, c))
+    if (!Load(kind, id, racerSlot))
         return false;
     if (m_loadState != SOUND_SET_READY) {
         for (unsigned i = 0; i < m_cfg->numGroups; i++) {
@@ -107,7 +107,7 @@ bool CVehicleSoundSlot::LoadSet(char kind, CgsID id, int c)
 // Per-frame engine sound of the slot: while the racer takes part, gathers his engine
 // parameters, limits their change, evaluates the layer curves and drives every layer's voices.
 // src = the engine audio source (the racer); `layer` is unused here.
-void CVehicleSoundSlot::Update(CEngineAudioSource *src, float volume, float load, float layer)
+void CVehicleSoundSlot::Update(CEngineAudioSource *src, float volume, float turboLevel, float layer)
 {
     if (!src->m_active) {
         if (m_started)
@@ -119,7 +119,7 @@ void CVehicleSoundSlot::Update(CEngineAudioSource *src, float volume, float load
     if (m_updateStopped)
         return;
     CEngineAudioParams params;
-    GetEngineParamsOf(&params, *src, load);
+    GetEngineParamsOf(&params, *src, turboLevel);
     LimitParamChange((CEngineAudioParams *)m_prevParams, &params, m_cfg->limits);
     AccumulateVoiceJitter((CVoiceJitter *)this, &params.rpm, (CRacer *)src);
     VehicleSlotEngineStep(&params, (CVoiceJitter *)this, src);
@@ -166,8 +166,8 @@ void CVehicleSoundSlot::Unload()
 }
 
 // FUNCTION: 0x0014a2d0
-// Restarts every voice of the slot's set (the sounds named by the set's id table) at a long range
-// and priority 6, looped, then marks the slot started.
+// Starts every voice of the slot's set (the sounds named by the set's id table), looped, heard up to 150 m, in the
+// group 6 of g_streamGroupLevels (not a priority), then marks the slot started.
 void CVehicleSoundSlot::Start()
 {
     CSoundParams params;

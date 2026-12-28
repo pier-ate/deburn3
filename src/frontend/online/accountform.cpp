@@ -53,34 +53,34 @@ inline float UnplacedConstants246(float r) { return r * krPopupWidth; }
 
 extern const float krItemTextCentreX[9];  // 0x00572104 where the value's text is centred, per kind of row
 
-static __forceinline void FillBody(COption *b, const unsigned short *label, const void *choices, unsigned char count, unsigned char kind, bool disabled)
+static __forceinline void FillBody(COption *row, const unsigned short *label, const void *choices, unsigned char count, unsigned char kind, bool disabled)
 {
-    b->label = label;
-    b->choices = choices;
-    b->count = count;
-    b->kind = kind;
-    b->disabled = disabled;
-    b->choiceDisabled = 0;
-    b->shortened = 0;
+    row->label = label;
+    row->choices = choices;
+    row->count = count;
+    row->kind = kind;
+    row->disabled = disabled;
+    row->choiceDisabled = 0;
+    row->shortened = 0;
 }
 
 // FillBody without `shortened`, which the caller sets afterwards.
-static __forceinline void FillBodyHead(COption *b, const unsigned short *label, const void *choices, unsigned char count, unsigned char kind, bool disabled)
+static __forceinline void FillBodyHead(COption *row, const unsigned short *label, const void *choices, unsigned char count, unsigned char kind, bool disabled)
 {
-    b->label = label;
-    b->choices = choices;
-    b->count = count;
-    b->kind = kind;
-    b->disabled = disabled;
-    b->choiceDisabled = 0;
+    row->label = label;
+    row->choices = choices;
+    row->count = count;
+    row->kind = kind;
+    row->disabled = disabled;
+    row->choiceDisabled = 0;
 }
 
-// A field was refused: closes the keyboard and shows message `id`.
-static __forceinline void BadEntry(CB3CreateAccount1MenuPage *s, int id)
+// A field was refused: closes the keyboard and shows the message `textId`.
+static __forceinline void BadEntry(CB3CreateAccount1MenuPage *s, int textId)
 {
     s->m_state = CB3CreateAccount1MenuPage::STATE_MESSAGE;
     g_widgetMgr.m_onScreenKeyboard.Show(false, 0);
-    FeSetPrompt(MSGBOX_OK, g_textBank->strings[id], ANSWER_OK, false);
+    FeSetPrompt(MSGBOX_OK, g_textBank->strings[textId], ANSWER_OK, false);
 }
 
 
@@ -210,11 +210,11 @@ void CB3CreateAccount1MenuPage::Update()
             g_sfx.PlayVertical();
             // The prompt for A only on CONTINUE, and only when the form is complete.
             if (s->m_list.pos == ROW_CONTINUE && s->m_rows[ROW_CONTINUE].disabled == 0) {
-                unsigned __int64 *d = &g_widgetMgr.m_prompts.m_prompts;
-                g_widgetMgr.m_prompts.SetPrompts(*d | HINT_SELECT, PADARROW_UP_DOWN);
+                unsigned __int64 *hints = &g_widgetMgr.m_prompts.m_prompts;
+                g_widgetMgr.m_prompts.SetPrompts(*hints | HINT_SELECT, PADARROW_UP_DOWN);
             } else {
-                unsigned __int64 *d = &g_widgetMgr.m_prompts.m_prompts;
-                g_widgetMgr.m_prompts.SetPrompts(*d & ~(unsigned __int64)HINT_SELECT, PADARROW_UP_DOWN);
+                unsigned __int64 *hints = &g_widgetMgr.m_prompts.m_prompts;
+                g_widgetMgr.m_prompts.SetPrompts(*hints & ~(unsigned __int64)HINT_SELECT, PADARROW_UP_DOWN);
             }
             return;
         }
@@ -420,8 +420,8 @@ void CB3CreateAccount1MenuPage::OnKeyboardDone()
     switch (s->m_list.pos) {
     case ROW_NAME:                      // 4 to 16 characters, the first no digit
         UnicodeToUtf8(g_widgetMgr.m_onScreenKeyboard.m_text, s->m_account->name, 0x20);
-        WStrNCpy(s->m_texts[0], g_widgetMgr.m_onScreenKeyboard.m_text, 0x20);
-        g_widgetMgr.m_vOptionsSelect.SetItemOn(0, false);
+        WStrNCpy(s->m_texts[ROW_NAME], g_widgetMgr.m_onScreenKeyboard.m_text, 0x20);
+        g_widgetMgr.m_vOptionsSelect.SetItemOn(ROW_NAME, false);
         if (strlen(s->m_account->name) <= 16 && strlen(s->m_account->name) >= 4) {
             if (s->m_account->name[0] < '0' || s->m_account->name[0] > '9')
                 goto ok;
@@ -437,11 +437,11 @@ void CB3CreateAccount1MenuPage::OnKeyboardDone()
         UnicodeToUtf8(g_widgetMgr.m_onScreenKeyboard.m_text, s->m_account->password, 0x20);
         unsigned i;
         for (i = 0; i < strlen(s->m_account->password); i++)
-            s->m_texts[1][i] = '*';
-        s->m_texts[1][i] = 0;
-        unsigned char type = g_widgetMgr.m_vOptionsSelect.Items()[1].kind;
+            s->m_texts[ROW_PASSWORD][i] = '*';
+        s->m_texts[ROW_PASSWORD][i] = 0;
+        unsigned char type = g_widgetMgr.m_vOptionsSelect.Items()[ROW_PASSWORD].kind;
         if (type != OPTION_ACTION && type != OPTION_YES_NO)
-            g_widgetMgr.m_vOptionsSelect.SetItem(1, false, krItemTextCentreX[type]);
+            g_widgetMgr.m_vOptionsSelect.SetItem(ROW_PASSWORD, false, krItemTextCentreX[type]);
         g_widgetMgr.m_onScreenKeyboard.m_masked = false;
         if (strlen(s->m_account->password) <= 16 && strlen(s->m_account->password) >= 4) {
             g_widgetMgr.m_onScreenKeyboard.m_masked = false;
@@ -463,11 +463,11 @@ void CB3CreateAccount1MenuPage::OnKeyboardDone()
         UnicodeToUtf8(g_widgetMgr.m_onScreenKeyboard.m_text, s->m_confirm, 0x20);
         unsigned i;
         for (i = 0; i < strlen(s->m_confirm); i++)
-            s->m_texts[2][i] = '*';
-        s->m_texts[2][i] = 0;
-        unsigned char type = g_widgetMgr.m_vOptionsSelect.Items()[2].kind;
+            s->m_texts[ROW_CONFIRM][i] = '*';
+        s->m_texts[ROW_CONFIRM][i] = 0;
+        unsigned char type = g_widgetMgr.m_vOptionsSelect.Items()[ROW_CONFIRM].kind;
         if (type != OPTION_ACTION && type != OPTION_YES_NO)
-            g_widgetMgr.m_vOptionsSelect.SetItem(2, false, krItemTextCentreX[type]);
+            g_widgetMgr.m_vOptionsSelect.SetItem(ROW_CONFIRM, false, krItemTextCentreX[type]);
         if (strlen(s->m_confirm) <= 16 && strlen(s->m_confirm) >= 4) {
             g_widgetMgr.m_onScreenKeyboard.m_masked = false;
             if (strlen(s->m_account->password) == 0)
@@ -486,8 +486,8 @@ void CB3CreateAccount1MenuPage::OnKeyboardDone()
     }
     case ROW_EMAIL: {                   // at least 6 characters, with a '.' and an '@', neither at the end
         UnicodeToUtf8(g_widgetMgr.m_onScreenKeyboard.m_text, s->m_account->email, 0x40);
-        WStrNCpy(s->m_texts[3], g_widgetMgr.m_onScreenKeyboard.m_text, 0x40);
-        g_widgetMgr.m_vOptionsSelect.SetItemOn(3, false);
+        WStrNCpy(s->m_texts[ROW_EMAIL], g_widgetMgr.m_onScreenKeyboard.m_text, 0x40);
+        g_widgetMgr.m_vOptionsSelect.SetItemOn(ROW_EMAIL, false);
         if (strlen(s->m_account->email) < 6) {
             BadEntry(s, TEXT_EMAIL_LENGTH);
             CheckForm();

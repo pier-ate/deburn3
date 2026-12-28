@@ -1,6 +1,6 @@
 // CB3ScrollVSelectComponent (g_widgetMgr+0xC8C): a menu that scrolls. Seven rows are visible, the selected entry is always
-// the middle one with a bar behind it, and the labels fade with the distance from it. Arrows show where the list goes on.
-// Three of the file's constants must stand between the includes, as below.
+// the middle one, between the two arrows of the bar, and the labels fade with the distance from it. An arrow above and one
+// below go dim where the list ends. Three of the file's constants must stand between the includes, as below.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -50,6 +50,8 @@ extern const float krScrollListMenuExtentX;
 #include "core/vec4init.h"
 
 // The file's own constants, in the game's order. The names of the derived ones must stay: they decide the order in memory.
+// krArrowScale above and krBarExtraWidth belong to the bar: its share in the gap between the two arrows, its width at rest.
+// krScrollBarClearance is how much wider than the label that gap is.
 #include "core/vec4init.h"
 const float krSelectedLabelHeight = 40.0f;
 const float krSlideInShare        = 0.9f;                               // of the fade, spread over the rows
@@ -135,7 +137,7 @@ static __forceinline void SetupSetImage(CFeSprite *spr, const CVec2 &pos, const 
 
 // FUNCTION: 0x000e2d80 ?Setup@CB3ScrollVSelectComponent@@QAE_NPAUCFeListPos@@PAUCMenuItem@@@Z
 // Opens the vertical menu: one label sprite per row (7), the up/down arrows at the ends and the
-// highlight bar behind the selected row. The order of the arrows' `y`, `colour` and tests must stay, and their positions
+// bar of the selected row. The order of the arrows' `y`, `colour` and tests must stay, and their positions
 // and sizes must be written inside the calls.
 bool CB3ScrollVSelectComponent::Setup(CFeListPos *list, CMenuItem *items)
 {
@@ -242,42 +244,43 @@ void CB3ScrollVSelectComponent::LayoutLabel(int row)
 }
 
 // FUNCTION: 0x000e32f0
-// Puts the bar behind the selected row; `t` (0..1) goes from full width to the width of the label.
+// Puts the bar, two arrows that point at the label from both sides, on the selected row; with `t` (0..1) the gap between
+// them goes from the width of the screen to a little more than the label.
 void CB3ScrollVSelectComponent::MoveBar(float t)
 {
     int idx = m_centreRow;
     CFeSpriteDef *row = m_labels[idx];
-    float rowTop = row->size.x;
-    float top = krScrollBarClearance + rowTop;
+    float labelWidth = row->size.x;
+    float endGap = krScrollBarClearance + labelWidth;
     CFeSpriteSetup *bar = (CFeSpriteSetup *)m_bar;
-    float base = krMenuTotalWidth;
-    t = (top - base) * t + base;
-    float diff = t - top;
+    float startGap = krMenuTotalWidth;
+    t = (endGap - startGap) * t + startGap;     // from here on the gap itself
+    float diff = t - endGap;
     CVec2 pivot(krBarPivotX, krBarPivotY);
     CVec2 anchor(diff * -krHalf, (float)idx * krRowPitch + m_top);
-    float a = m_x - m_pivotX * rowTop;
-    bar->SetupBar(&anchor, &pivot, diff + krBarExtraWidth, a, t, &g_feFade.m_white);
+    float labelLeft = m_x - m_pivotX * labelWidth;
+    bar->SetupBar(&anchor, &pivot, diff + krBarExtraWidth, labelLeft, t, &g_feFade.m_white);
 }
 
-// MoveBar, inline, for Setup and for phases 2-4 of UpdateFrame.
+// MoveBar, inline, for Setup and for the slides in and out of UpdateFrame.
 static __forceinline void SlideBar(CB3ScrollVSelectComponent *w, float t)
 {
     int idx = w->m_centreRow;
     CFeSpriteDef *row = w->m_labels[idx];
-    float rowTop = row->size.x;
-    float top = krScrollBarClearance + rowTop;
-    float base = krMenuTotalWidth;
-    t = (top - base) * t + base;
-    float diff = t - top;
+    float labelWidth = row->size.x;
+    float endGap = krScrollBarClearance + labelWidth;
+    float startGap = krMenuTotalWidth;
+    t = (endGap - startGap) * t + startGap;
+    float diff = t - endGap;
     CVec2 pivot(krBarPivotX, krBarPivotY);
     CVec2 anchor(diff * -krHalf, (float)idx * krRowPitch + w->m_top);
     // m_x and m_pivotX must be read through one pointer
     const float *place = &w->m_top;
-    float a = place[1] - place[3] * rowTop;
-    ((CFeSpriteSetup *)w->m_bar)->SetupBar(&anchor, &pivot, diff + krBarExtraWidth, a, t, &g_feFade.m_white);
+    float labelLeft = place[1] - place[3] * labelWidth;
+    ((CFeSpriteSetup *)w->m_bar)->SetupBar(&anchor, &pivot, diff + krBarExtraWidth, labelLeft, t, &g_feFade.m_white);
 }
 
-// The two arrows fade with the slide time (at the first and the last entry they have the grey of disabled items). Each must
+// The two arrows fade with the slide time (at the first and the last entry they are as dim as disabled items). Each must
 // read g_feFade.m_progress itself.
 static __forceinline void FadeDownArrow(CB3ScrollVSelectComponent *w)
 {
@@ -366,7 +369,7 @@ void CB3ScrollVSelectComponent::UpdateFrame(int arg)
         return;
     }
     case CFeFade::PHASE_SHOWN: {   // the order of the cases must stay (0xE3968)
-        // the selection has moved: an arrow is grey at the end of the list, and every row shows another entry
+        // the selection has moved: an arrow is dim at the end of the list, and every row shows another entry
         if ((int)m_list->pos != m_shown) {
             if (m_list->pos == 0)
                 CopyColour(m_upArrow->colour, g_feFade.m_highlight);

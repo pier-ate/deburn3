@@ -1,4 +1,4 @@
-// Opening the online screen CB3OnlineTrackRecordsMenuPage (g_screenMgr+0x6E20).
+// Opening the online records' menu for a track, takedowns or lap times (CB3OnlineTrackRecordsMenuPage, g_screenMgr+0x6E20).
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"

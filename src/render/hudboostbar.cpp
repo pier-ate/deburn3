@@ -46,7 +46,7 @@ const float krGainShakeTime   = 0.4f;
 const float krGainShakeRate   = 10.0f;                                  // turns per second
 const float krGainShakeWidth  = 50.0f;
 const float krFullBarPixels   = 480.0f;
-const float krBurnInRate      = 5.0f;                                   // the flame behind the bar while boosting, per second
+const float krBurnInRate      = 5.0f;                                   // the flame over the bar while boosting or filling, per second
 const float krTrackLeftU      = 0.0f;                                   // the bar's segment track in the texture: 6 tiles
 const float krTrackTiles      = 6.0f;
 const float krTrackTopV       = 0.13085938f;
@@ -59,7 +59,7 @@ const float krLossTime        = 2.0f;                                   // a seg
 const float krLossBlinkRate   = 16.0f;
 const float krLossEdgeTime    = 0.2f;
 const float krLossEdgeTiles   = 1.5f;
-const float krBodyLeftU       = 0.75f;                                  // the flame's body behind the bar
+const float krBodyLeftU       = 0.75f;                                  // the flame's body over the bar
 const float krBodyRightU      = 0.9921875f;
 const float krBodyTopV        = 0.001953125f;
 const float krBodyBottomV     = 0.123046875f;
@@ -269,7 +269,7 @@ static __forceinline float RandFloatInl(CRandom &r)
 }
 
 // FUNCTION: 0x00048800
-// The flame strip: `pivot` (0..1) of the strip's size is placed at `pos`.
+// The flame strip: `pivot` (0..1) of the strip's size is placed at `at`.
 void CBoostSprite::InitFlame(const CVec2 &at, const CVec2 &pivot, const CVec4 &tint, CBoostFlames *flames)
 {
     const CVec2 off = pivot * kFlameStripSize;
@@ -523,8 +523,8 @@ static inline float BoostTriWave(float a)
 }
 
 // FUNCTION: 0x000496e0 DrawBoostFlameBody
-// The flame's body behind the bar: two coloured strips (top to middle and middle to bottom of kRows) along x, one row of the
-// table per ninth of the bar, until the fill's end `y` is reached. The colour is mixed from kBodyColourA to kBodyColourB by the
+// The flame's body over the bar (drawn after it, additive): two coloured strips (top to middle and middle to bottom of kRows)
+// along x, one row of the table per ninth of the bar, until the fill's end `y` is reached. The colour is mixed from kBodyColourA to kBodyColourB by the
 // row's mix plus a triangle wave of height 0.4 that moves with the time `v`. The order of the set-up statements matters.
 void DrawBoostFlameBody(CHudSprite *spr, float y, float v)
 {
@@ -714,7 +714,7 @@ static __forceinline void Set2DTextureFlushed(C2DTexture *tex)
 
 
 // FUNCTION: 0x00049fd0
-// The tongues of flame along the bar: two triangle strips of up to five segments from the fill's end `y` back to the left,
+// The tongues of flame along the bar: two triangle strips of up to four segments from the fill's end `y` back to the left,
 // repeated with a shorter length, each time a little slower through the textures of g_boostFlameTexTable, until the length is used up.
 // burnt: how far the flame has burnt in (0..1).
 void DrawBoostFlameTongues(CHudSprite *spr, float burnt, float time, float y)
@@ -874,7 +874,7 @@ void DrawBoostFlameGlow(CHudSprite *spr, float y, float v)
     Set2DTexture(g_boostGlowTex[(int)(v * krGlowFrameRate) % 20]);
     Draw2DColouredVerts(&spr->pos, pts, n, uvs, cols);
 }
-void DrawBoostFlameParticles(const float *params, CHudSprite *spr, const CBoostFlameParticle *p, int count, float level, bool small);   // 0x4A740
+void DrawBoostFlameParticles(const float *params, CHudSprite *spr, const CBoostFlameParticle *p, int count, float now, bool small);   // 0x4A740
 
 // The font's layout, a copy of CFont / CFontGlyph in include/render/eatrax.h: hud/hudwidget.h, included here, has a second,
 // partial CFont.
@@ -1011,7 +1011,7 @@ void DrawBoostFlameParticles(const float *params, CHudSprite *spr, const CBoostF
                 col = LerpDirect(*(const CVec4 *)&params[8], *(const CVec4 *)&params[4], v);
             }
             col.w *= p[i]._pad14[2];
-            // a and b: the two half axes of the turned quad. Each corner's texture point must stand right behind the corner.
+            // a and b: the two half diagonals of the turned quad. Each corner's texture point must stand right behind the corner.
             CVec2 pts[4];
             CVec2 uvs[4];
             CVec4 r = SinCosVecInl(ang) * p[i]._pad14[1];
@@ -1392,7 +1392,7 @@ static __forceinline void InitBoostMsg1(SBoostMsg *m, int textIndex)
 // Sets up the widget's pools, the flame strip sprite, the seven pop-up message slots (ONCOMING, DRIFT, NEAR MISS, AIR,
 // TAILGATING, GRINDING, RUBBING) and the slide root. Returns true.
 // The seed must be stored through a pointer and `layer` read in a statement of its own: the order of the stores depends on both.
-bool CB3HUDBoostBar::Init(int anchor, int flags, int player, bool glow, bool b2, CB3HUDComponent *partner)
+bool CB3HUDBoostBar::Init(int anchor, int flags, int player, bool showMessages, bool small, CB3HUDComponent *partner)
 {
     CB3HUDComponent::Init(2, player, 9, 1, anchor, flags);
     if (m_owner->layoutMode == 2) {     // two players share the screen
@@ -1401,7 +1401,7 @@ bool CB3HUDBoostBar::Init(int anchor, int flags, int player, bool glow, bool b2,
     }
     AdjustScalingForSplitScreen();
     CHudView *view = &m_owner->players[m_player].view;
-    m_showMessages = glow;
+    m_showMessages = showMessages;
     m_ref = &g_raceState.racerPool[player].progress;
     m_flamePool = m_poolId + 1;
     m_flame = view->AllocSprite(m_flamePool, m_root);
@@ -1415,7 +1415,7 @@ bool CB3HUDBoostBar::Init(int anchor, int flags, int player, bool glow, bool b2,
     ((CBoostSprite *)m_flame)->InitFlame(pos, pivot, white, &m_flames);
     m_flames.Reset();
     m_flames.m_barLength = ((float)m_ref->boostBar.m_level + 1.0f) * 0.25f;
-    m_flames.m_small = b2;
+    m_flames.m_small = small;
     CRandom *r = &m_rng;
     r->b = 0x02B9D6F8;
     r->a = 0xFD462907;
@@ -1780,7 +1780,7 @@ void CB3HUDBoostBar::MessagesUpdate(float dt)
             float fade = m->timeLeft * (1.0f / krMessageFadeTime);
             grow = kMessageSize * ((krUnitScale - fade) * krMessageShrink);
             alpha = fade;
-        } else if (!(m->lastTimeLeft > m->timeLeft)) {
+        } else if (!(m->lastTimeLeft > m->timeLeft)) {  // never while time runs: lastTimeLeft is this frame's, before dt came off
             float d = (m->timeLeft - m->lastTimeLeft) * (1.0f / krMessageGrowTime);
             grow = kMessageSize * d * krMessageGrowth;
         }

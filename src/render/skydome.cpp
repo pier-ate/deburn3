@@ -46,7 +46,7 @@ extern D3DSurface *g_effectSavedTarget;         // 0x004A1D08
 extern D3DSurface *g_effectSavedDepth;          // 0x004A1D0C
 extern D3DVertexBuffer *g_effectVB;             // 0x004A1CF8 the dome's vertices
 extern int          g_skyDomeUpperIndexData;            // 0x004A1CFC the dome's indices
-extern int          g_sunTexA, g_sunTexC, g_sunTexB;   // 0x0045BC10 / 0x0045D118 / 0x0045D11C (render/world environment.cpp)
+extern int          g_sunTexA, g_sunTexC, g_sunTexB;   // 0x0045BC10 / 0x0045D118 / 0x0045D11C (world/environment.cpp)
 extern "C" void LightDraw(int a, int b, int c);   // 0x001D7D10 (RW draw, cdecl; world/entitymgr.cpp)
 
 

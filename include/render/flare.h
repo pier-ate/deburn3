@@ -20,10 +20,10 @@ struct CFlareVertex
 };
 typedef char CheckSize_CFlareVertex[sizeof(CFlareVertex) == 0x30 ? 1 : -1];
 
-// A corner offset of the unit quad (stride 0x18, 4 corners at 0x4D91A8).
+// The texture coordinates of g_flareQuad's vertices (u and v, stride 0x18, the first at 0x4D91A8).
 struct CFlareCorner
 {
-    float x, y;
+    float x, y;                         // u, v
     char  pad8[0x18 - 8];
 };
 
@@ -45,11 +45,11 @@ void MatrixInverse(CMatrix *m);
 void TransformVec3Array(const CVec4 *m, CVec4 *dst, const CVec4 *src, int n);
 // 0x32CA0: resets the quad's UVs, the corner table and the flare state (no arguments).
 void InitFlareQuad();
-// 0x32D80: texture=EAX, arg=ECX, tex2 on the stack (caller-pop); looks up the "envmapsun" texture.
-bool SetFlareTextures(CTexture *tex, int arg, void *tex2);
+// 0x32D80: sunBlob=EAX, flare=ECX, sky on the stack (caller-pop); looks up the "envmapsun" texture.
+bool SetFlareTextures(CTexture *sunBlob, int flare, void *sky);
 
-// 0x32DC0: sun flare set-up (sunColour=EAX, sunDir=EDI, height and size on the stack; caller-pop). Must keep sunDir first,
+// 0x32DC0: sun flare set-up (sunColour=EAX, sunDir=EDI, testSize and flareSize on the stack; caller-pop). Must keep sunDir first,
 // for the four callers in world/environment.cpp.
-void SetupFlareA(const CVec4 *sunDir, const CVec4 *sunColour, float height, float size);
+void SetupFlareA(const CVec4 *sunDir, const CVec4 *sunColour, float testSize, float flareSize);
 
 #endif

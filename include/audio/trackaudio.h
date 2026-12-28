@@ -38,7 +38,7 @@ struct CCollidingPair
 {
     CVec4        m_pos;                 // +0x00
     char         pad10[0x20 - 0x10];
-    float        m_t;                   // +0x20
+    float        m_t;                   // +0x20 how hard: the impulse, no time
     CCollidingSlot *m_a;                   // +0x24
     CCollidingSlot *m_b;                   // +0x28
 };
@@ -76,7 +76,7 @@ struct SPartCueWindow                   // 0x20 bytes
     float min, max;                     // +0x00
     float minVolume, maxVolume;         // +0x08
     float minPitch, maxPitch;           // +0x10
-    float flaggedVolume, plainVolume;   // +0x18 the caller's flag picks one
+    float flaggedVolume, plainVolume;   // +0x18 when the part hits the world, and when it hits a car or a prop
 };
 
 // The payload sounds' tuning ("Max/Min Impulse", "Max/Min Volume", registered by LoadTuningDefaults): the volume fades
@@ -183,7 +183,7 @@ struct CTrackAudio
     CSound       *m_radiatorSteamSound;     // +0x840
     CSound       *m_creakSound;             // +0x844
     CSound       *m_atmosSound;             // +0x848
-    CSound       *m_hornSound;            // +0x84C a car's horn: sticks after a crash; also every second car alarm
+    CSound       *m_hornSound;            // +0x84C a car's horn: sticks after a crash; also about half of the car alarms
     char          pad850[0x854 - 0x850];
     CSound       *m_glassDebrisSound;       // +0x854
     CSound       *m_carFireSound;           // +0x858
@@ -208,7 +208,7 @@ struct CTrackAudio
     float         m_airRamMinVolume;        // +0x89C
     float         m_airRamMaxVolume;        // +0x8A0
     float         m_crashStreamLevel;       // +0x8A4 fades the crash stream in a crash event
-    float         m_playerSpeed;            // +0x8A8 set by the engine sounds of the player (0x149730's file)
+    float         m_playerSpeed;            // +0x8A8 m/s, set by CVehicleAudio::UpdateRoadNoise (0x136610)
     int           m_airRamVoiceId;          // +0x8AC
     float         m_fadeOutStart;           // +0x8B0 of the crash stream
     float         m_fadeOutEnd;             // +0x8B4
@@ -267,8 +267,9 @@ struct CTrackAudio
 
     // trackaudio.cpp; `pos` is a car's world position (&car->m_matrix->row[3]).
     void PlayGlassSideOrWindscreen(CCarEntity *car);                          // this=ECX, car=ESI
-    void PlayBodyDeform(const CVec4 *pos, float t);                // this=ESI, pos=EDI, ret 4
-    void PlayBodyPartHit(char flag, int type, const CVec4 *pos, float t);   // this on the stack, flag=ECX, type=EDX, ret 0xC
+    void PlayBodyDeform(const CVec4 *pos, float strength);                // this=ESI, pos=EDI, ret 4
+    // hitWorld here and below: the loose part touches the world, not a car or a prop.
+    void PlayBodyPartHit(char hitWorld, int type, const CVec4 *pos, float impulse);   // this on the stack, hitWorld=ECX, type=EDX, ret 0xC
     void Update();                                              // 0x0014C880 (this=EBX): per-frame update
     void UpdateHornLoop();                                         // this=ESI
     void UpdateGlassDebris();                                         // this on the stack, ret 4
@@ -280,34 +281,35 @@ struct CTrackAudio
     void StartCrashStream(const CVec4 *pos);                         // this=EBX, pos=EAX
     void ReleaseCrashStreams();                                         // this=EDI: releases the two crash streams
     void GetTrackSoundDir(char *buf);                                // this unused, buf=EAX: "tracks\xx\yy_v1\\"
-    void PlayAirRam(const CVec3f *pos, float t, bool flag);    // 0x151490 pos=EAX, flag=CL, this and t on the stack, ret 8
+    void PlayAirRam(const CVec3f *pos, float strength, bool isLocal);    // 0x151490 pos=EAX, isLocal=CL, this and strength on the stack, ret 8
     void StartHeartbeat();                                         // this on the stack, ret 4
     void PlayExplosion(const CVec4 *pos);                         // 0x1516C0 this and pos on the stack, ret 8
     bool IsInListenerCone(int idx, const CVec4 *pos, float cosLimit);    // idx=EAX, this=ECX, ret 8
     void StartLoop(const CVec3f *pos, CSound *sound, float volume, CSoundParams *params,
-                     CVoice **voiceOut, float *timeOut);        // pos=EAX, sound=ECX, this on the stack, ret 0x14
-    void PlayPartRemove(int type, const CVec4 *pos, float t);      // this=EAX, type=ECX, ret 8
-    void PlayGlassFront(const CVec4 *pos, float t, bool zero);      // this=EAX, ret 0xC
-    void PlayGlassWindscreen(const CVec4 *pos, void *x, bool flag);      // this=EAX, ret 0xC
-    void PlayGlassSides(const CVec4 *pos, void *x, bool zero);      // this=EAX, ret 0xC
-    void PlayLargePartDeform(const CVec4 *pos, float t);                // this=EAX, pos=EDX, t=XMM0
+                     CVoice **voiceOut, float *startTimeOut);        // pos=EAX, sound=ECX, this on the stack, ret 0x14
+    void PlayPartRemove(int type, const CVec4 *pos, float strength);      // this=EAX, type=ECX, ret 8
+    void PlayGlassFront(const CVec4 *pos, float strength, bool fromExplosion);      // this=EAX, ret 0xC
+    void PlayGlassWindscreen(const CVec4 *pos, void *strengthBits, bool forced);      // this=EAX, ret 0xC
+    void PlayGlassSides(const CVec4 *pos, void *strengthBits, bool force);      // this=EAX, ret 0xC
+    void PlayLargePartDeform(const CVec4 *pos, float strength);                // this=EAX, pos=EDX, strength=XMM0
     // 0x0014E960 (this=EAX, pair=ECX): starts the sound of two objects that touch, by their types.
     void DealWithObjectObjectCollision(const CCollidingPair *pair);
-    // 0x0014E7D0 (this and t on the stack, ret 8; pair=ESI, pos=EDI).
-    void PlayCarHit(const CVec4 *pos, const CCollidingPair *pair, float t);
-    // 0x00150480 (this=EAX, pos=EDX, t=XMM0, flag on the stack, ret 4). Must keep flag first: the callers push it last.
-    void PlayWheelHit(bool flag, const CVec4 *pos, float t);
-    void PlayCarCrash(const CVec4 *pos, float t);                // 0x14F690 pos=EAX, this and t on the stack, ret 8
-    void PlayCarNudge(const CVec4 *pos, float t);                // 0x14F3E0 pos=EAX, this=ECX, t=XMM0
-    void PlayPropHit(int idx, const CVec4 *pos, bool one, float f);   // 0x14E510 pos=EAX, idx=ECX, this on the stack, ret 0xC
-    void PlaySmallPartDeform(const CVec4 *pos, float t);                // this=EAX, pos=EBX, t=XMM0 (play at pos; physics/partdamage callers)
-    void PlayLargePartRemove(const CVec4 *pos, float t);                // this=EAX, pos=EBX, t=XMM0
-    void PlaySmallPartRemove(const CVec4 *pos, float t);                // this=EAX, pos=EBX, t=XMM0
-    void PlayLargeBodyPartHit(const CVec4 *pos, float t, char flag);     // this=EAX, pos=EBX, t=XMM0, ret 4
-    void PlaySmallBodyPartHit(const CVec4 *pos, float t, char flag);     // this=EAX, pos=EBX, t=XMM0, ret 4
-    void PlayWorldCrash(const CVec4 *pos, float t, bool zero);      // 0x14F130 this=EAX, three stack args, ret 0xC
-    void PlayWorldNudge(const CVec4 *pos, float t);                // 0x14EEA0 this=ECX, pos=EAX, t=XMM0
-    void PlayPayloadHit(CCarEntity *car, float t);                  // 0x14DDF0 this=EAX, car on the stack, t=XMM0, ret 4
+    // 0x0014E7D0 (this and impulse on the stack, ret 8; pair=ESI, pos=EDI).
+    void PlayCarHit(const CVec4 *pos, const CCollidingPair *pair, float impulse);
+    // 0x00150480 (this=EAX, pos=EDX, strength=XMM0, hitWorld on the stack, ret 4). Must keep hitWorld first: the callers push it last.
+    void PlayWheelHit(bool hitWorld, const CVec4 *pos, float strength);
+    void PlayCarCrash(const CVec4 *pos, float impulse);                // 0x14F690 pos=EAX, this and impulse on the stack, ret 8
+    void PlayCarNudge(const CVec4 *pos, float strength);                // 0x14F3E0 pos=EAX, this=ECX, strength=XMM0
+    void PlayPropHit(int idx, const CVec4 *pos, bool hitWorld, float impulse);   // 0x14E510 pos=EAX, idx=ECX, this on the stack, ret 0xC
+    void PlaySmallPartDeform(const CVec4 *pos, float strength);                // this=EAX, pos=EBX, strength=XMM0 (play at pos; physics/partdamage callers)
+    void PlayLargePartRemove(const CVec4 *pos, float strength);                // this=EAX, pos=EBX, strength=XMM0
+    void PlaySmallPartRemove(const CVec4 *pos, float strength);                // this=EAX, pos=EBX, strength=XMM0
+    void PlayLargeBodyPartHit(const CVec4 *pos, float strength, char hitWorld);     // this=EAX, pos=EBX, strength=XMM0, ret 4
+    void PlaySmallBodyPartHit(const CVec4 *pos, float strength, char hitWorld);     // this=EAX, pos=EBX, strength=XMM0, ret 4
+    void PlayWorldCrash(const CVec4 *pos, float strength, bool fromExplosion);      // 0x14F130 this=EAX, three stack args, ret 0xC
+    void PlayWorldNudge(const CVec4 *pos, float strength);                // 0x14EEA0 this=ECX, pos=EAX, strength=XMM0
+    // `car` is the loose piece of the load, not the truck.
+    void PlayPayloadHit(CCarEntity *car, float impulse);                  // 0x14DDF0 this=EAX, car on the stack, impulse=XMM0, ret 4
     void PlayTrafficWorldHit(CCarEntity *car);                          // 0x14D2C0 this=ECX, car=EAX: one-shot crash cue at the car
 };
 typedef char CTrackAudio_offset_check[offsetof(CTrackAudio, m_bank) == 0x880 && offsetof(CTrackAudio, m_alarmPos) == 0x8EC

@@ -11,13 +11,14 @@ struct D3DTexture;
 struct D3DSurface;
 struct XMVDecoder;
 
+// The steps of opening a movie. Whether an open one still runs is in m_finished.
 enum EMovieState
 {
-    MOVIESTATE_OPENING = 1,
-    MOVIESTATE_PLAYING = 2,
-    MOVIESTATE_ENDED   = 3,
-    MOVIESTATE_DONE    = 0x17,
-    MOVIESTATE_CLOSED  = 0x18,
+    MOVIESTATE_OPENING       = 1,       // not open yet, like MOVIESTATE_CLOSED
+    MOVIESTATE_FIRST_PICTURE = 2,       // the file is open, the first picture is being decoded
+    MOVIESTATE_OPENED        = 3,       // it is there (never seen: MOVIESTATE_DONE follows at once)
+    MOVIESTATE_DONE          = 0x17,    // opened: the movie can be drawn
+    MOVIESTATE_CLOSED        = 0x18
 };
 
 // One decode buffer: a texture header set up in place by 0x1C9200 over contiguous memory, its level-0 surface (the
@@ -53,7 +54,7 @@ struct CXmvMovie
     int          m_state;               // +0x4C EMovieState
     XMVDecoder  *m_decoder;             // +0x50
     float        m_time;                // +0x54 playback clock (seconds, -1 = not started)
-    float        m_frameTime;           // +0x58
+    float        m_frameTime;           // +0x58 seconds per picture; without flag 2 the file's rate / 60 (1/2 for 30 a second)
     unsigned long m_frameClock;         // +0x5C time of the picture in milliseconds
     bool         m_paused;              // +0x60
     bool         m_finished;            // +0x61

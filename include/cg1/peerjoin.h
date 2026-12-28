@@ -51,7 +51,7 @@ public:
     void ReceiveStatusMessageOtherPlayerRequestingTalk(int status, int from, unsigned short value);                    // 0x1BEC20
     void ReceiveStatusMessageOtherPlayerTalking(int from, int status, unsigned short value);                 // 0x1BEC90
     void ChangeControlStateToOtherPlayerTalking(int playerId, unsigned short talkTime);                           // 0x1BED80 (this=ESI)
-    void SetStatusToSend(int eventType, int eventArg);                                  // 0x1BEDF0 (this=EBX)
+    void SetStatusToSend(int status, int playerId);                             // 0x1BEDF0 (this=EBX)
 
     char              m_pad0000[8];
     int               m_state;          // +0x0008 EHeadsetState
@@ -86,9 +86,9 @@ public:
 };
 
 // The handler of message type 3 (0x1BEA60), registered by CNetPlayer::RegisterMessages.
-void HeadsetControlMessageArrivedCallback(SHeadsetControlMessage *packet, int unused, CNetworkHeadset *join);
+void HeadsetControlMessageArrivedCallback(SHeadsetControlMessage *packet, int unused, CNetworkHeadset *headset);
 // Clears the send-pending flag of every player's voice message, out and in (0x1BE9B0).
-void __stdcall ClearPendingVoiceMessages(CNetworkHeadset *join);
+void __stdcall ClearPendingVoiceMessages(CNetworkHeadset *headset);
 
 // The buddy client at 0x57C1CC, seen from this file (cg1/buddyclient.h has the full class), over EA's BuddyApi.
 struct BuddyApiRefT;

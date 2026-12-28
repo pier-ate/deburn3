@@ -173,7 +173,8 @@ BOOL CSaveDevice::FindSave(const char *name)
 }
 
 // FUNCTION: 0x001b47f0
-// mode: 1 = open for reading, 2 = open or create for writing, 4 = create for reading and writing.
+// Opens the file of the save game `name`, or makes both. mode: ESaveMode, the first bit that is set counts. Always on the hard
+// disk, but the result goes to the current unit.
 BOOL CSaveDevice::CreateSave(const char *name, unsigned char mode)
 {
     CONV_STACK(mode);
@@ -185,24 +186,24 @@ BOOL CSaveDevice::CreateSave(const char *name, unsigned char mode)
     char  path[MAX_PATH];
     WCHAR wideName[MAX_GAMENAME];
 
-    if (mode & 1) {
+    if (mode & SAVEMODE_READ) {
         creation    = OPEN_EXISTING;
         disposition = OPEN_EXISTING;
         access      = GENERIC_READ;
         share       = FILE_SHARE_READ;
     } else {
-        if (mode & 2) {
+        if (mode & SAVEMODE_WRITE) {
             creation    = OPEN_ALWAYS;
             disposition = OPEN_ALWAYS;
             access      = GENERIC_WRITE;
             share       = FILE_SHARE_WRITE;
-        } else if (mode & 4) {
+        } else if (mode & SAVEMODE_RECREATE) {
             creation    = OPEN_ALWAYS;
             disposition = CREATE_ALWAYS;
             access      = GENERIC_READ | GENERIC_WRITE;
             share       = FILE_SHARE_READ | FILE_SHARE_WRITE;
         } else {
-            goto create;
+            goto create;                // no mode: past the line that both kinds of writing share
         }
         flags = XSAVEGAME_NOCOPY;
     }
@@ -245,6 +246,8 @@ BOOL CSaveDevice::Close()
 }
 
 // FUNCTION: 0x001b4a30
+// Begins to read; Poll says when it is done. The answer is no use: it is not 0 after a failure either, which only m_error of the
+// unit shows.
 BOOL CSaveDevice::Read(void *buffer, DWORD size, DWORD offset)
 {
     DWORD read = (DWORD)-1;
@@ -277,6 +280,8 @@ BOOL CSaveDevice::Read(void *buffer, DWORD size, DWORD offset)
 }
 
 // FUNCTION: 0x001b4b60
+// Begins to write, after cutting the file to `size` bytes, which must be whole sectors: FALSE only when they are not. Poll says when
+// it is done.
 BOOL CSaveDevice::Write(void *buffer, DWORD size, DWORD offset)
 {
     if (size % XGetDiskSectorSize("u:\\") != 0) {
@@ -404,6 +409,7 @@ int CSaveDevice::Poll(int mode, DWORD *outSize)
 }
 
 // FUNCTION: 0x001b4f00
+// Looks whether the reading or writing is done, or waits for it (`wait`), and gives the unit's new state.
 int CSaveDevice::WaitIO(BOOL wait)
 {
     CONV_STACK(wait);

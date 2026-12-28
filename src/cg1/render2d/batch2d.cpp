@@ -97,7 +97,9 @@ struct C2DVertex
     unsigned pad14;
 };
 
-// The render-state queue the primitive switch feeds (placeholder names; 0x42 is the queued state id).
+enum { COLOUR_CHANNELS = D3DCOLORWRITEENABLE_RED | D3DCOLORWRITEENABLE_GREEN | D3DCOLORWRITEENABLE_BLUE };   // D3DRS_COLORWRITEENABLE
+
+// RenderWare's queue of changed render states (g_rwXbRenderState in rw/rwcore.h is the array of the values).
 extern int g_rsCount;                   // 0x0075DB60
 extern int g_rsList[];                  // 0x0075DE20
 extern const int g_2dPrimTable[][3];          // 0x003A7C28
@@ -184,8 +186,8 @@ unsigned Pack2DColour(const CVec4 *c)
     return ((((FloatToInt(s.w) << 8) | FloatToInt(s.x)) << 8 | FloatToInt(s.y)) << 8) | FloatToInt(s.z);
 }
 
-// The 2D library's render-state change queue is radialblur.cpp's BlurSlotSet (slot 0), inlined here;
-// ids 0, 1, 3, 4 are at g_blurSlotQueued/Value[id * 4].
+// The g_blurSlot* arrays are RenderWare's queue of changed texture stage states (radialblur.cpp's BlurSlotSet, expanded here for
+// stage 0): state `id` of the stage is at g_blurSlotQueued/Value[id * 4]. A = texture addressing, B = texture filter.
 extern int g_2dStateA;                  // 0x004A1B20
 extern int g_2dStateATab0[];            // 0x004A1B24
 extern int g_2dStateATab1[];            // 0x004A1B68
@@ -209,32 +211,33 @@ void Flush2D()
 void Set2DPrimitive(int prim);          // 0x001C6A20 (prim=ESI)
 
 // FUNCTION: 0x001c6a20
-// Selects the primitive kind (esi = prim): flushes the batch and queues the render states.
+// Selects the primitive kind (esi = prim), a row of g_2dPrimTable: flushes the batch, then flat or smooth shading and whether
+// stage 0 multiplies the colour by the texture.
 void Set2DPrimitive(int prim)
 {
     if (prim != g_2dPrim) {
         if (g_2dBatchCount > 0)
             Flush2D();
         int a = g_2dPrimTable[prim][1];
-        if (!g_rsQueuedTab[0x42]) {
-            g_rsList[g_rsCount] = 0x42;
-            g_rsQueuedTab[0x42] = 1;
+        if (!g_rsQueuedTab[D3DRS_SHADEMODE]) {
+            g_rsList[g_rsCount] = D3DRS_SHADEMODE;
+            g_rsQueuedTab[D3DRS_SHADEMODE] = 1;
             g_rsCount++;
         }
         int b = g_2dPrimTable[prim][2];
-        g_rsValueTab[0x42] = a;
-        if (!g_blurSlotQueued[48]) {
-            g_blurSlotQueued[48] = 1;
-            g_blurSlotList[g_blurSlotCount[0] * 4] = 0xc;
+        g_rsValueTab[D3DRS_SHADEMODE] = a;
+        if (!g_blurSlotQueued[D3DTSS_COLOROP * 4]) {
+            g_blurSlotQueued[D3DTSS_COLOROP * 4] = 1;
+            g_blurSlotList[g_blurSlotCount[0] * 4] = D3DTSS_COLOROP;
             g_blurSlotCount[0]++;
         }
-        g_blurSlotValue[48] = b;
-        if (!g_blurSlotQueued[64]) {
-            g_blurSlotQueued[64] = 1;
-            g_blurSlotList[g_blurSlotCount[0] * 4] = 0x10;
+        g_blurSlotValue[D3DTSS_COLOROP * 4] = b;
+        if (!g_blurSlotQueued[D3DTSS_ALPHAOP * 4]) {
+            g_blurSlotQueued[D3DTSS_ALPHAOP * 4] = 1;
+            g_blurSlotList[g_blurSlotCount[0] * 4] = D3DTSS_ALPHAOP;
             g_blurSlotCount[0]++;
         }
-        g_blurSlotValue[64] = b;
+        g_blurSlotValue[D3DTSS_ALPHAOP * 4] = b;
         g_2dPrim = prim;
     }
 }
@@ -270,11 +273,10 @@ extern int g_2dModeTab3[];              // 0x004A1B34
 extern unsigned long       g_2dVSHandle;        // 0x004A1B94
 
 // FUNCTION: 0x001c6b30
-// The name misleads, nothing is shown yet: puts the device into the 2D library's state. The 2D vertex shader and no
-// pixel shader, the index buffer released, the shader constants uploaded, then the queued states: texture stage 0xE, 0xF
-// and 0x12, 0x13 = diffuse colour and texture for colour and alpha; the blend factors, blend operation and colour mask
-// (0x3E, 0x3F, 0x4A, 0x43) of g_2dMode; 0x3B blending on; 0x3C alpha test off; texture wrapping (stage 0, 1) by g_2dStateA;
-// the filter (stage 3, 4) by g_2dStateB; 0x40 no z write; 0x90 no stencil; 0x93 no culling; 0x8F the z test by g_2dZTest.
+// Puts the device into the 2D library's state. The 2D vertex shader and no pixel shader, the index buffer released, the shader
+// constants uploaded, then the queued states: diffuse colour and texture as the arguments for colour and alpha; the blend
+// factors, blend operation and colour mask of g_2dMode; blending on; alpha test off; texture addressing by g_2dStateA;
+// the filter by g_2dStateB, no mip maps; no z write; no stencil; no culling; the z test by g_2dZTest.
 void Set2DRenderStates()
 {
     g_2dTexture = NULL;
@@ -290,215 +292,215 @@ void Set2DRenderStates()
     }
     dev->indexBuffer = NULL;
     D3DDevice_SetVertexShaderConstant(94, g_2dVSConst, 2);      // as in Flush2D
-    if (!g_blurSlotQueued[0xE * 4]) {
-        g_blurSlotQueued[0xE * 4] = 1;
-        g_blurSlotList[g_blurSlotCount[0] * 4] = 0xE;
+    if (!g_blurSlotQueued[D3DTSS_COLORARG1 * 4]) {
+        g_blurSlotQueued[D3DTSS_COLORARG1 * 4] = 1;
+        g_blurSlotList[g_blurSlotCount[0] * 4] = D3DTSS_COLORARG1;
         g_blurSlotCount[0]++;
     }
-    g_blurSlotValue[0xE * 4] = 0;
-    if (!g_blurSlotQueued[0xF * 4]) {
-        g_blurSlotQueued[0xF * 4] = 1;
-        g_blurSlotList[g_blurSlotCount[0] * 4] = 0xF;
+    g_blurSlotValue[D3DTSS_COLORARG1 * 4] = D3DTA_DIFFUSE;
+    if (!g_blurSlotQueued[D3DTSS_COLORARG2 * 4]) {
+        g_blurSlotQueued[D3DTSS_COLORARG2 * 4] = 1;
+        g_blurSlotList[g_blurSlotCount[0] * 4] = D3DTSS_COLORARG2;
         g_blurSlotCount[0]++;
     }
-    g_blurSlotValue[0xF * 4] = 2;
-    if (!g_blurSlotQueued[0x12 * 4]) {
-        g_blurSlotQueued[0x12 * 4] = 1;
-        g_blurSlotList[g_blurSlotCount[0] * 4] = 0x12;
+    g_blurSlotValue[D3DTSS_COLORARG2 * 4] = D3DTA_TEXTURE;
+    if (!g_blurSlotQueued[D3DTSS_ALPHAARG1 * 4]) {
+        g_blurSlotQueued[D3DTSS_ALPHAARG1 * 4] = 1;
+        g_blurSlotList[g_blurSlotCount[0] * 4] = D3DTSS_ALPHAARG1;
         g_blurSlotCount[0]++;
     }
-    g_blurSlotValue[0x12 * 4] = 0;
-    if (!g_blurSlotQueued[0x13 * 4]) {
-        g_blurSlotQueued[0x13 * 4] = 1;
-        g_blurSlotList[g_blurSlotCount[0] * 4] = 0x13;
+    g_blurSlotValue[D3DTSS_ALPHAARG1 * 4] = D3DTA_DIFFUSE;
+    if (!g_blurSlotQueued[D3DTSS_ALPHAARG2 * 4]) {
+        g_blurSlotQueued[D3DTSS_ALPHAARG2 * 4] = 1;
+        g_blurSlotList[g_blurSlotCount[0] * 4] = D3DTSS_ALPHAARG2;
         g_blurSlotCount[0]++;
     }
-    g_blurSlotValue[0x13 * 4] = 2;
+    g_blurSlotValue[D3DTSS_ALPHAARG2 * 4] = D3DTA_TEXTURE;
     int v0 = g_2dModeTab0[g_2dMode];
-    if (!g_rsQueuedTab[0x3E]) {
-        g_rsList[g_rsCount] = 0x3E;
-        g_rsQueuedTab[0x3E] = 1;
+    if (!g_rsQueuedTab[D3DRS_SRCBLEND]) {
+        g_rsList[g_rsCount] = D3DRS_SRCBLEND;
+        g_rsQueuedTab[D3DRS_SRCBLEND] = 1;
         g_rsCount++;
     }
-    g_rsValueTab[0x3E] = v0;
+    g_rsValueTab[D3DRS_SRCBLEND] = v0;
     int v1 = g_2dModeTab1[g_2dMode];
-    if (!g_rsQueuedTab[0x3F]) {
-        g_rsList[g_rsCount] = 0x3F;
-        g_rsQueuedTab[0x3F] = 1;
+    if (!g_rsQueuedTab[D3DRS_DESTBLEND]) {
+        g_rsList[g_rsCount] = D3DRS_DESTBLEND;
+        g_rsQueuedTab[D3DRS_DESTBLEND] = 1;
         g_rsCount++;
     }
-    g_rsValueTab[0x3F] = v1;
+    g_rsValueTab[D3DRS_DESTBLEND] = v1;
     int v2 = g_2dModeTab2[g_2dMode];
-    if (!g_rsQueuedTab[0x4A]) {
-        g_rsList[g_rsCount] = 0x4A;
-        g_rsQueuedTab[0x4A] = 1;
+    if (!g_rsQueuedTab[D3DRS_BLENDOP]) {
+        g_rsList[g_rsCount] = D3DRS_BLENDOP;
+        g_rsQueuedTab[D3DRS_BLENDOP] = 1;
         g_rsCount++;
     }
-    g_rsValueTab[0x4A] = v2;
+    g_rsValueTab[D3DRS_BLENDOP] = v2;
     int v3 = g_2dModeTab3[g_2dMode];
-    if (!g_rsQueuedTab[0x43]) {
-        g_rsList[g_rsCount] = 0x43;
-        g_rsQueuedTab[0x43] = 1;
+    if (!g_rsQueuedTab[D3DRS_COLORWRITEENABLE]) {
+        g_rsList[g_rsCount] = D3DRS_COLORWRITEENABLE;
+        g_rsQueuedTab[D3DRS_COLORWRITEENABLE] = 1;
         g_rsCount++;
     }
-    g_rsValueTab[0x43] = v3;
-    if (!g_rsQueuedTab[0x3B]) {
-        g_rsList[g_rsCount] = 0x3B;
-        g_rsQueuedTab[0x3B] = 1;
+    g_rsValueTab[D3DRS_COLORWRITEENABLE] = v3;
+    if (!g_rsQueuedTab[D3DRS_ALPHABLENDENABLE]) {
+        g_rsList[g_rsCount] = D3DRS_ALPHABLENDENABLE;
+        g_rsQueuedTab[D3DRS_ALPHABLENDENABLE] = 1;
         g_rsCount++;
     }
-    g_rsValueTab[0x3B] = 1;
-    if (!g_rsQueuedTab[0x3C]) {
-        g_rsList[g_rsCount] = 0x3C;
-        g_rsQueuedTab[0x3C] = 1;
+    g_rsValueTab[D3DRS_ALPHABLENDENABLE] = 1;
+    if (!g_rsQueuedTab[D3DRS_ALPHATESTENABLE]) {
+        g_rsList[g_rsCount] = D3DRS_ALPHATESTENABLE;
+        g_rsQueuedTab[D3DRS_ALPHATESTENABLE] = 1;
         g_rsCount++;
     }
-    g_rsValueTab[0x3C] = 0;
+    g_rsValueTab[D3DRS_ALPHATESTENABLE] = 0;
     int a = g_2dStateATab0[g_2dStateA];
-    if (!g_blurSlotQueued[0]) {
-        g_blurSlotQueued[0] = 1;
-        g_blurSlotList[g_blurSlotCount[0] * 4] = 0;
+    if (!g_blurSlotQueued[D3DTSS_ADDRESSU * 4]) {
+        g_blurSlotQueued[D3DTSS_ADDRESSU * 4] = 1;
+        g_blurSlotList[g_blurSlotCount[0] * 4] = D3DTSS_ADDRESSU;
         g_blurSlotCount[0]++;
     }
-    g_blurSlotValue[0] = a;
+    g_blurSlotValue[D3DTSS_ADDRESSU * 4] = a;
     int a1 = g_2dStateATab1[g_2dStateA];
-    if (!g_blurSlotQueued[4]) {
-        g_blurSlotQueued[4] = 1;
-        g_blurSlotList[g_blurSlotCount[0] * 4] = 1;
+    if (!g_blurSlotQueued[D3DTSS_ADDRESSV * 4]) {
+        g_blurSlotQueued[D3DTSS_ADDRESSV * 4] = 1;
+        g_blurSlotList[g_blurSlotCount[0] * 4] = D3DTSS_ADDRESSV;
         g_blurSlotCount[0]++;
     }
-    g_blurSlotValue[4] = a1;
+    g_blurSlotValue[D3DTSS_ADDRESSV * 4] = a1;
     int b = g_2dStateBTab[g_2dStateB];
-    if (!g_blurSlotQueued[12]) {
-        g_blurSlotQueued[12] = 1;
-        g_blurSlotList[g_blurSlotCount[0] * 4] = 3;
+    if (!g_blurSlotQueued[D3DTSS_MAGFILTER * 4]) {
+        g_blurSlotQueued[D3DTSS_MAGFILTER * 4] = 1;
+        g_blurSlotList[g_blurSlotCount[0] * 4] = D3DTSS_MAGFILTER;
         g_blurSlotCount[0]++;
     }
-    g_blurSlotValue[12] = b;
-    if (!g_blurSlotQueued[16]) {
-        g_blurSlotQueued[16] = 1;
-        g_blurSlotList[g_blurSlotCount[0] * 4] = 4;
+    g_blurSlotValue[D3DTSS_MAGFILTER * 4] = b;
+    if (!g_blurSlotQueued[D3DTSS_MINFILTER * 4]) {
+        g_blurSlotQueued[D3DTSS_MINFILTER * 4] = 1;
+        g_blurSlotList[g_blurSlotCount[0] * 4] = D3DTSS_MINFILTER;
         g_blurSlotCount[0]++;
     }
-    g_blurSlotValue[16] = b;
-    if (!g_blurSlotQueued[20]) {
-        g_blurSlotQueued[20] = 1;
-        g_blurSlotList[g_blurSlotCount[0] * 4] = 5;
+    g_blurSlotValue[D3DTSS_MINFILTER * 4] = b;
+    if (!g_blurSlotQueued[D3DTSS_MIPFILTER * 4]) {
+        g_blurSlotQueued[D3DTSS_MIPFILTER * 4] = 1;
+        g_blurSlotList[g_blurSlotCount[0] * 4] = D3DTSS_MIPFILTER;
         g_blurSlotCount[0]++;
     }
-    g_blurSlotValue[20] = 0;
-    if (!g_rsQueuedTab[0x40]) {
-        g_rsList[g_rsCount] = 0x40;
-        g_rsQueuedTab[0x40] = 1;
+    g_blurSlotValue[D3DTSS_MIPFILTER * 4] = D3DTEXF_NONE;
+    if (!g_rsQueuedTab[D3DRS_ZWRITEENABLE]) {
+        g_rsList[g_rsCount] = D3DRS_ZWRITEENABLE;
+        g_rsQueuedTab[D3DRS_ZWRITEENABLE] = 1;
         g_rsCount++;
     }
-    g_rsValueTab[0x40] = 0;
-    if (!g_rsQueuedTab[0x90]) {
-        g_rsList[g_rsCount] = 0x90;
-        g_rsQueuedTab[0x90] = 1;
+    g_rsValueTab[D3DRS_ZWRITEENABLE] = 0;
+    if (!g_rsQueuedTab[D3DRS_STENCILENABLE]) {
+        g_rsList[g_rsCount] = D3DRS_STENCILENABLE;
+        g_rsQueuedTab[D3DRS_STENCILENABLE] = 1;
         g_rsCount++;
     }
-    g_rsValueTab[0x90] = 0;
-    if (!g_rsQueuedTab[0x93]) {
-        g_rsList[g_rsCount] = 0x93;
-        g_rsQueuedTab[0x93] = 1;
+    g_rsValueTab[D3DRS_STENCILENABLE] = 0;
+    if (!g_rsQueuedTab[D3DRS_CULLMODE]) {
+        g_rsList[g_rsCount] = D3DRS_CULLMODE;
+        g_rsQueuedTab[D3DRS_CULLMODE] = 1;
         g_rsCount++;
     }
-    g_rsValueTab[0x93] = 0;
+    g_rsValueTab[D3DRS_CULLMODE] = D3DCULL_NONE;
     if (g_2dZTest) {
-        if (!g_rsQueuedTab[0x8F]) {
-            g_rsList[g_rsCount] = 0x8F;
-            g_rsQueuedTab[0x8F] = 1;
+        if (!g_rsQueuedTab[D3DRS_ZENABLE]) {
+            g_rsList[g_rsCount] = D3DRS_ZENABLE;
+            g_rsQueuedTab[D3DRS_ZENABLE] = 1;
             g_rsCount++;
         }
-        g_rsValueTab[0x8F] = 1;
+        g_rsValueTab[D3DRS_ZENABLE] = 1;
     } else {
-        if (!g_rsQueuedTab[0x8F]) {
-            g_rsList[g_rsCount] = 0x8F;
-            g_rsQueuedTab[0x8F] = 1;
+        if (!g_rsQueuedTab[D3DRS_ZENABLE]) {
+            g_rsList[g_rsCount] = D3DRS_ZENABLE;
+            g_rsQueuedTab[D3DRS_ZENABLE] = 1;
             g_rsCount++;
         }
-        g_rsValueTab[0x8F] = 0;
+        g_rsValueTab[D3DRS_ZENABLE] = 0;
     }
 }
 
 // FUNCTION: 0x001c6f30
-// Ends a 2D batch: queues the default render states back (ids 0x3E, 0x3F, 0x4A, 0x43, blur slots 0, 1, 3, 4, 5,
-// ids 0x93, 0x8F, 0x42) and clears the scissors.
+// Ends a 2D batch: queues the default states back (blending, colour mask, repeated and filtered textures, culling, z test, smooth
+// shading) and switches the scissors off. The vertices still in the batch are not drawn: Flush2D goes first.
 void HudEndBatch()
 {
-    if (!g_rsQueuedTab[0x3e]) {
-        g_rsList[g_rsCount] = 0x3e;
-        g_rsQueuedTab[0x3e] = 1;
+    if (!g_rsQueuedTab[D3DRS_SRCBLEND]) {
+        g_rsList[g_rsCount] = D3DRS_SRCBLEND;
+        g_rsQueuedTab[D3DRS_SRCBLEND] = 1;
         g_rsCount++;
     }
-    g_rsValueTab[0x3e] = 0x302;
-    if (!g_rsQueuedTab[0x3f]) {
-        g_rsList[g_rsCount] = 0x3f;
-        g_rsQueuedTab[0x3f] = 1;
+    g_rsValueTab[D3DRS_SRCBLEND] = D3DBLEND_SRCALPHA;
+    if (!g_rsQueuedTab[D3DRS_DESTBLEND]) {
+        g_rsList[g_rsCount] = D3DRS_DESTBLEND;
+        g_rsQueuedTab[D3DRS_DESTBLEND] = 1;
         g_rsCount++;
     }
-    g_rsValueTab[0x3f] = 0x303;
-    if (!g_rsQueuedTab[0x4a]) {
-        g_rsList[g_rsCount] = 0x4a;
-        g_rsQueuedTab[0x4a] = 1;
+    g_rsValueTab[D3DRS_DESTBLEND] = D3DBLEND_INVSRCALPHA;
+    if (!g_rsQueuedTab[D3DRS_BLENDOP]) {
+        g_rsList[g_rsCount] = D3DRS_BLENDOP;
+        g_rsQueuedTab[D3DRS_BLENDOP] = 1;
         g_rsCount++;
     }
-    g_rsValueTab[0x4a] = 0x8006;
-    if (!g_rsQueuedTab[0x43]) {
-        g_rsList[g_rsCount] = 0x43;
-        g_rsQueuedTab[0x43] = 1;
+    g_rsValueTab[D3DRS_BLENDOP] = D3DBLENDOP_ADD;
+    if (!g_rsQueuedTab[D3DRS_COLORWRITEENABLE]) {
+        g_rsList[g_rsCount] = D3DRS_COLORWRITEENABLE;
+        g_rsQueuedTab[D3DRS_COLORWRITEENABLE] = 1;
         g_rsCount++;
     }
-    g_rsValueTab[0x43] = 0x10101;
-    if (!g_blurSlotQueued[0]) {
-        g_blurSlotQueued[0] = 1;
-        g_blurSlotList[g_blurSlotCount[0] * 4] = 0;
+    g_rsValueTab[D3DRS_COLORWRITEENABLE] = COLOUR_CHANNELS;
+    if (!g_blurSlotQueued[D3DTSS_ADDRESSU * 4]) {
+        g_blurSlotQueued[D3DTSS_ADDRESSU * 4] = 1;
+        g_blurSlotList[g_blurSlotCount[0] * 4] = D3DTSS_ADDRESSU;
         g_blurSlotCount[0]++;
     }
-    g_blurSlotValue[0] = 1;
-    if (!g_blurSlotQueued[4]) {
-        g_blurSlotQueued[4] = 1;
-        g_blurSlotList[g_blurSlotCount[0] * 4] = 1;
+    g_blurSlotValue[D3DTSS_ADDRESSU * 4] = D3DTADDRESS_WRAP;
+    if (!g_blurSlotQueued[D3DTSS_ADDRESSV * 4]) {
+        g_blurSlotQueued[D3DTSS_ADDRESSV * 4] = 1;
+        g_blurSlotList[g_blurSlotCount[0] * 4] = D3DTSS_ADDRESSV;
         g_blurSlotCount[0]++;
     }
-    g_blurSlotValue[4] = 1;
-    if (!g_blurSlotQueued[12]) {
-        g_blurSlotQueued[12] = 1;
-        g_blurSlotList[g_blurSlotCount[0] * 4] = 3;
+    g_blurSlotValue[D3DTSS_ADDRESSV * 4] = D3DTADDRESS_WRAP;
+    if (!g_blurSlotQueued[D3DTSS_MAGFILTER * 4]) {
+        g_blurSlotQueued[D3DTSS_MAGFILTER * 4] = 1;
+        g_blurSlotList[g_blurSlotCount[0] * 4] = D3DTSS_MAGFILTER;
         g_blurSlotCount[0]++;
     }
-    g_blurSlotValue[12] = 2;
-    if (!g_blurSlotQueued[16]) {
-        g_blurSlotQueued[16] = 1;
-        g_blurSlotList[g_blurSlotCount[0] * 4] = 4;
+    g_blurSlotValue[D3DTSS_MAGFILTER * 4] = D3DTEXF_LINEAR;
+    if (!g_blurSlotQueued[D3DTSS_MINFILTER * 4]) {
+        g_blurSlotQueued[D3DTSS_MINFILTER * 4] = 1;
+        g_blurSlotList[g_blurSlotCount[0] * 4] = D3DTSS_MINFILTER;
         g_blurSlotCount[0]++;
     }
-    g_blurSlotValue[16] = 2;
-    if (!g_blurSlotQueued[20]) {
-        g_blurSlotQueued[20] = 1;
-        g_blurSlotList[g_blurSlotCount[0] * 4] = 5;
+    g_blurSlotValue[D3DTSS_MINFILTER * 4] = D3DTEXF_LINEAR;
+    if (!g_blurSlotQueued[D3DTSS_MIPFILTER * 4]) {
+        g_blurSlotQueued[D3DTSS_MIPFILTER * 4] = 1;
+        g_blurSlotList[g_blurSlotCount[0] * 4] = D3DTSS_MIPFILTER;
         g_blurSlotCount[0]++;
     }
-    g_blurSlotValue[20] = 2;
-    if (!g_rsQueuedTab[0x93]) {
-        g_rsList[g_rsCount] = 0x93;
-        g_rsQueuedTab[0x93] = 1;
+    g_blurSlotValue[D3DTSS_MIPFILTER * 4] = D3DTEXF_LINEAR;
+    if (!g_rsQueuedTab[D3DRS_CULLMODE]) {
+        g_rsList[g_rsCount] = D3DRS_CULLMODE;
+        g_rsQueuedTab[D3DRS_CULLMODE] = 1;
         g_rsCount++;
     }
-    g_rsValueTab[0x93] = 0x901;
-    if (!g_rsQueuedTab[0x8f]) {
-        g_rsList[g_rsCount] = 0x8f;
-        g_rsQueuedTab[0x8f] = 1;
+    g_rsValueTab[D3DRS_CULLMODE] = D3DCULL_CCW;
+    if (!g_rsQueuedTab[D3DRS_ZENABLE]) {
+        g_rsList[g_rsCount] = D3DRS_ZENABLE;
+        g_rsQueuedTab[D3DRS_ZENABLE] = 1;
         g_rsCount++;
     }
-    g_rsValueTab[0x8f] = 0x1;
-    if (!g_rsQueuedTab[0x42]) {
-        g_rsList[g_rsCount] = 0x42;
-        g_rsQueuedTab[0x42] = 1;
+    g_rsValueTab[D3DRS_ZENABLE] = 0x1;
+    if (!g_rsQueuedTab[D3DRS_SHADEMODE]) {
+        g_rsList[g_rsCount] = D3DRS_SHADEMODE;
+        g_rsQueuedTab[D3DRS_SHADEMODE] = 1;
         g_rsCount++;
     }
-    g_rsValueTab[0x42] = 0x1d01;
+    g_rsValueTab[D3DRS_SHADEMODE] = D3DSHADE_GOURAUD;
     D3DDevice_SetScissors(0, FALSE, NULL);
 }
 
@@ -513,7 +515,7 @@ unsigned long g_2dVSProgram[1 + 6 * 4] = {               // 0x003F7B18
 
 // FUNCTION: 0x001c7150
 // Creates the 2D vertex shader and fills the 2D library's render-state tables with their defaults
-// (blend factors, texture-filter flags, ...; the value tables are indexed by mode / primitive / state id).
+// (blending and colour mask by 2D mode, texture filter by g_2dStateB, texture addressing by g_2dStateA).
 void Init2DState()
 {
     D3DDevice_CreateVertexShader(g_2dVSDecl, g_2dVSProgram, &g_2dVSHandle, 0);
@@ -521,19 +523,30 @@ void Init2DState()
     g_2dBatchCount = 0;
     g_2dTexture = 0;
     g_2dPrim = 10;
-    g_2dModeTab0[0] = 0x302; g_2dModeTab0[1] = 0x302; g_2dModeTab0[2] = 0x302; g_2dModeTab0[3] = 1;
-    g_2dModeTab0[4] = 0x304; g_2dModeTab0[5] = 0x304; g_2dModeTab0[6] = 0x304; g_2dModeTab0[7] = 1;
-    g_2dModeTab1[0] = 0x303; g_2dModeTab1[1] = 1;     g_2dModeTab1[2] = 1;     g_2dModeTab1[3] = 0;
-    g_2dModeTab1[4] = 0x305; g_2dModeTab1[5] = 1;     g_2dModeTab1[6] = 1;     g_2dModeTab1[7] = 0;
-    g_2dModeTab2[0] = 0x8006; g_2dModeTab2[1] = 0x8006; g_2dModeTab2[2] = 0x800B; g_2dModeTab2[3] = 0x8006;
-    g_2dModeTab2[4] = 0x8006; g_2dModeTab2[5] = 0x8006; g_2dModeTab2[6] = 0x800B; g_2dModeTab2[7] = 0x8006;
+    // The modes: 0 blended by the source's alpha, 1 added, 2 subtracted, 3 opaque; 4 to 6 as 0 to 2 but with the alpha that is
+    // already in the target; 7 opaque, into the target's alpha only.
+    g_2dModeTab0[0] = D3DBLEND_SRCALPHA; g_2dModeTab0[1] = D3DBLEND_SRCALPHA;
+    g_2dModeTab0[2] = D3DBLEND_SRCALPHA; g_2dModeTab0[3] = D3DBLEND_ONE;
+    g_2dModeTab0[4] = D3DBLEND_DESTALPHA; g_2dModeTab0[5] = D3DBLEND_DESTALPHA;
+    g_2dModeTab0[6] = D3DBLEND_DESTALPHA; g_2dModeTab0[7] = D3DBLEND_ONE;
+    g_2dModeTab1[0] = D3DBLEND_INVSRCALPHA; g_2dModeTab1[1] = D3DBLEND_ONE;
+    g_2dModeTab1[2] = D3DBLEND_ONE; g_2dModeTab1[3] = D3DBLEND_ZERO;
+    g_2dModeTab1[4] = D3DBLEND_INVDESTALPHA; g_2dModeTab1[5] = D3DBLEND_ONE;
+    g_2dModeTab1[6] = D3DBLEND_ONE; g_2dModeTab1[7] = D3DBLEND_ZERO;
+    g_2dModeTab2[0] = D3DBLENDOP_ADD; g_2dModeTab2[1] = D3DBLENDOP_ADD;
+    g_2dModeTab2[2] = D3DBLENDOP_REVSUBTRACT; g_2dModeTab2[3] = D3DBLENDOP_ADD;
+    g_2dModeTab2[4] = D3DBLENDOP_ADD; g_2dModeTab2[5] = D3DBLENDOP_ADD;
+    g_2dModeTab2[6] = D3DBLENDOP_REVSUBTRACT; g_2dModeTab2[7] = D3DBLENDOP_ADD;
     for (int i = 0; i < 7; i++)
-        g_2dModeTab3[i] = 0x10101;
-    g_2dModeTab3[7] = 0x1000000;
-    g_2dStateBTab[0] = 2;
-    g_2dStateBTab[1] = 1;
-    g_2dStateATab0[0] = 3; g_2dStateATab0[1] = 1; g_2dStateATab0[2] = 3; g_2dStateATab0[3] = 1;
-    g_2dStateATab1[0] = 3; g_2dStateATab1[1] = 1; g_2dStateATab1[2] = 1; g_2dStateATab1[3] = 3;
+        g_2dModeTab3[i] = COLOUR_CHANNELS;
+    g_2dModeTab3[7] = D3DCOLORWRITEENABLE_ALPHA;
+    g_2dStateBTab[0] = D3DTEXF_LINEAR;
+    g_2dStateBTab[1] = D3DTEXF_POINT;
+    // Where the texture is clamped: 0 in both directions, 1 in none (it repeats), 2 in u only, 3 in v only.
+    g_2dStateATab0[0] = D3DTADDRESS_CLAMP; g_2dStateATab0[1] = D3DTADDRESS_WRAP;
+    g_2dStateATab0[2] = D3DTADDRESS_CLAMP; g_2dStateATab0[3] = D3DTADDRESS_WRAP;
+    g_2dStateATab1[0] = D3DTADDRESS_CLAMP; g_2dStateATab1[1] = D3DTADDRESS_WRAP;
+    g_2dStateATab1[2] = D3DTADDRESS_WRAP; g_2dStateATab1[3] = D3DTADDRESS_CLAMP;
     float *vs = (float *)g_2dVSConst;
     for (int i = 0; i < 8; i++)
         vs[i] = 0.0f;
@@ -912,90 +925,90 @@ void Draw2DTriangles(const CVec4 *colour, int tris, const CVec2 *origin, const C
 }
 
 // FUNCTION: 0x001c82e0
-// Selects 2D mode (esi = mode): queues render states 0x3E, 0x3F, 0x4A and 0x43 with the mode's table values.
+// Selects 2D mode (esi = mode; see Init2DState): queues the mode's blend factors, blend operation and colour mask.
 void Set2DMode(int mode)
 {
     if (mode != g_2dMode) {
         if (g_2dBatchCount > 0)
             Flush2D();
         int v0 = g_2dModeTab0[mode];
-        if (!g_rsQueuedTab[0x3E]) {
-            g_rsList[g_rsCount] = 0x3E;
-            g_rsQueuedTab[0x3E] = 1;
+        if (!g_rsQueuedTab[D3DRS_SRCBLEND]) {
+            g_rsList[g_rsCount] = D3DRS_SRCBLEND;
+            g_rsQueuedTab[D3DRS_SRCBLEND] = 1;
             g_rsCount++;
         }
-        g_rsValueTab[0x3E] = v0;
+        g_rsValueTab[D3DRS_SRCBLEND] = v0;
         int v1 = g_2dModeTab1[mode];
-        if (!g_rsQueuedTab[0x3F]) {
-            g_rsList[g_rsCount] = 0x3F;
-            g_rsQueuedTab[0x3F] = 1;
+        if (!g_rsQueuedTab[D3DRS_DESTBLEND]) {
+            g_rsList[g_rsCount] = D3DRS_DESTBLEND;
+            g_rsQueuedTab[D3DRS_DESTBLEND] = 1;
             g_rsCount++;
         }
-        g_rsValueTab[0x3F] = v1;
+        g_rsValueTab[D3DRS_DESTBLEND] = v1;
         int v2 = g_2dModeTab2[mode];
-        if (!g_rsQueuedTab[0x4A]) {
-            g_rsList[g_rsCount] = 0x4A;
-            g_rsQueuedTab[0x4A] = 1;
+        if (!g_rsQueuedTab[D3DRS_BLENDOP]) {
+            g_rsList[g_rsCount] = D3DRS_BLENDOP;
+            g_rsQueuedTab[D3DRS_BLENDOP] = 1;
             g_rsCount++;
         }
-        g_rsValueTab[0x4A] = v2;
+        g_rsValueTab[D3DRS_BLENDOP] = v2;
         int v3 = g_2dModeTab3[mode];
-        if (!g_rsQueuedTab[0x43]) {
-            g_rsList[g_rsCount] = 0x43;
-            g_rsQueuedTab[0x43] = 1;
+        if (!g_rsQueuedTab[D3DRS_COLORWRITEENABLE]) {
+            g_rsList[g_rsCount] = D3DRS_COLORWRITEENABLE;
+            g_rsQueuedTab[D3DRS_COLORWRITEENABLE] = 1;
             g_rsCount++;
         }
-        g_rsValueTab[0x43] = v3;
+        g_rsValueTab[D3DRS_COLORWRITEENABLE] = v3;
 
         g_2dMode = mode;
     }
 }
 
 // FUNCTION: 0x001c83d0
-// Selects state set B (esi = index): queues render states 3 and 4 with the same value.
+// Selects the texture filter (esi = index: 0 linear, 1 nearest point) for magnifying and minifying.
 void Set2DStateB(int index)
 {
     if (index != g_2dStateB) {
         if (g_2dBatchCount > 0)
             Flush2D();
         int v = g_2dStateBTab[index];
-        if (!g_blurSlotQueued[12]) {
-            g_blurSlotQueued[12] = 1;
-            g_blurSlotList[g_blurSlotCount[0] * 4] = 3;
+        if (!g_blurSlotQueued[D3DTSS_MAGFILTER * 4]) {
+            g_blurSlotQueued[D3DTSS_MAGFILTER * 4] = 1;
+            g_blurSlotList[g_blurSlotCount[0] * 4] = D3DTSS_MAGFILTER;
             g_blurSlotCount[0]++;
         }
-        g_blurSlotValue[12] = v;
-        if (!g_blurSlotQueued[16]) {
-            g_blurSlotQueued[16] = 1;
-            g_blurSlotList[g_blurSlotCount[0] * 4] = 4;
+        g_blurSlotValue[D3DTSS_MAGFILTER * 4] = v;
+        if (!g_blurSlotQueued[D3DTSS_MINFILTER * 4]) {
+            g_blurSlotQueued[D3DTSS_MINFILTER * 4] = 1;
+            g_blurSlotList[g_blurSlotCount[0] * 4] = D3DTSS_MINFILTER;
             g_blurSlotCount[0]++;
         }
-        g_blurSlotValue[16] = v;
+        g_blurSlotValue[D3DTSS_MINFILTER * 4] = v;
         g_2dStateB = index;
     }
 }
 
 // FUNCTION: 0x001c8470
-// Selects state set A (esi = index): queues render states 0 and 1.
+// Selects the texture addressing (esi = index: 0 clamped, 1 repeated, 2 clamped in u only, 3 in v only).
 void Set2DStateA(int index)
 {
     if (index != g_2dStateA) {
         if (g_2dBatchCount > 0)
             Flush2D();
         int v0 = g_2dStateATab0[index];
-        if (!g_blurSlotQueued[0]) {
-            g_blurSlotQueued[0] = 1;
-            g_blurSlotList[g_blurSlotCount[0] * 4] = 0;
+        if (!g_blurSlotQueued[D3DTSS_ADDRESSU * 4]) {
+            g_blurSlotQueued[D3DTSS_ADDRESSU * 4] = 1;
+            g_blurSlotList[g_blurSlotCount[0] * 4] = D3DTSS_ADDRESSU;
             g_blurSlotCount[0]++;
         }
-        g_blurSlotValue[0] = v0;
+        g_blurSlotValue[D3DTSS_ADDRESSU * 4] = v0;
         int v1 = g_2dStateATab1[index];
-        if (!g_blurSlotQueued[4]) {
-            g_blurSlotQueued[4] = 1;
-            g_blurSlotList[g_blurSlotCount[0] * 4] = 1;
+        if (!g_blurSlotQueued[D3DTSS_ADDRESSV * 4]) {
+            g_blurSlotQueued[D3DTSS_ADDRESSV * 4] = 1;
+            g_blurSlotList[g_blurSlotCount[0] * 4] = D3DTSS_ADDRESSV;
             g_blurSlotCount[0]++;
         }
-        g_blurSlotValue[4] = v1;
+        g_blurSlotValue[D3DTSS_ADDRESSV * 4] = v1;
         g_2dStateA = index;
     }
 }
@@ -1046,6 +1059,8 @@ void Set2DScissor(const CVec2 *lo, const CVec2 *hi)
 
 // ==== data this file owns (values and order from the XBE) ====
 extern const unsigned long g_2dVSDecl[5] = { 0x20000000, 0x40220000, 0x40220001, 0x40400002, 0xffffffff }; // 0x003A7C14
+// Per primitive kind: D3DPT_ (8 quads, 6 strip, 5 triangles), D3DSHADE_ (7424 flat, 7425 smooth), D3DTOP_ (4 times the texture,
+// 2 the colour alone).
 extern const int g_2dPrimTable[10][3] = {                // 0x003A7C28
     { 8, 7424, 4 }, { 8, 7424, 2 }, { 6, 7424, 4 }, { 6, 7425, 4 }, { 6, 7424, 2 }, { 6, 7425, 2 }, { 5, 7424, 4 },
     { 5, 7425, 4 }, { 5, 7424, 2 }, { 5, 7425, 2 },

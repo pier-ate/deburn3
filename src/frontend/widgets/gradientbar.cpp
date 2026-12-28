@@ -10,9 +10,9 @@ const float krColourUnit = 1.0f / 255.0f;       // 0x0039527C
 #include "core/conv.h"
 
 // FUNCTION: 0x000b52a0
-// Sets the bar up: `centreCol` over the share `frac` of its width in the middle, `outerCol` at the ends.
+// Sets the bar up: `centreCol` over the share `solidShare` of its width in the middle, `outerCol` at the ends.
 void CFeBarSprite::Setup(const CVec2 *anchor, const CVec2 *pivot, const CVec2 *size,
-                         const CVec4 *centreCol, float frac, const CVec4 *outerCol)
+                         const CVec4 *centreCol, float solidShare, const CVec4 *outerCol)
 {
     CONV_STACK(centreCol);
     data.centre[0] = (unsigned char)(centreCol->x * 255.0f);
@@ -23,7 +23,7 @@ void CFeBarSprite::Setup(const CVec2 *anchor, const CVec2 *pivot, const CVec2 *s
     data.outer[1] = (unsigned char)(outerCol->y * 255.0f);
     data.outer[2] = (unsigned char)(outerCol->z * 255.0f);
     data.outer[3] = (unsigned char)(outerCol->w * 255.0f);
-    data.fadeFrac = frac;
+    data.fadeFrac = solidShare;
     CVec4 white;
     white.x = 1.0f;
     white.y = 1.0f;
@@ -80,9 +80,9 @@ void DrawFeBar(CFeBarSprite *bar, CFeBarData *data)
     ci = inner * (bar->colour * krColourUnit);
     CVec4 co;
     co = outer * (bar->colour * krColourUnit);
-    float fadeFrac = data->fadeFrac;    // must be a local
-    float fadeW = bar->size.x * fadeFrac;
-    float margin = (bar->size.x - fadeW) * 0.5f;
+    float solidShare = data->fadeFrac;  // must be a local
+    float solidWidth = bar->size.x * solidShare;
+    float margin = (bar->size.x - solidWidth) * 0.5f;
     CVec2 side;                         // size of each fading end
     // ONLY-MATCHING: a read without effect; it changes the order of a sum in the third piece.
 #if defined(_M_IX86) && _MSC_VER < 1400
@@ -92,7 +92,7 @@ void DrawFeBar(CFeBarSprite *bar, CFeBarData *data)
     side = CVec2(margin, bar->size.y);
     CVec2 mid;                          // size of the solid middle
     CONV_EXPOSE(mid);                   // must stay
-    mid = CVec2(fadeW, bar->size.y);
+    mid = CVec2(solidWidth, bar->size.y);
     CVec2 q[4];                         // top left, bottom left, top right, bottom right
 
     cols[0] = co;

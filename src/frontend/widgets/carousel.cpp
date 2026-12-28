@@ -1,7 +1,7 @@
 // CB3CarouselComponent (g_widgetMgr+0x61C0, also g_carousel): the scrolling list of the car select screens. Up and down
 // move through the cars of a class, left and right change the class, and a car can have several colours. The same list
-// shows the pictures of the collected rewards (headlines, special events, goals). Locked entries are dark, a locked car
-// has a "?".
+// shows the pictures of the collected rewards (headlines, postcards of the special events, signature takedowns). Locked
+// entries are dark, a locked car has a "?".
 #include "core/consts/barrier.h"
 #include "core/consts/randomfloat.h"
 #include "core/consts/units.h"
@@ -72,20 +72,20 @@ const float krCaptionTextSize   = 26.0f;
 const float krCaptionGap        = 8.0f;
 const float krPromptY           = 380.0f;
 
-const float krSecondCaptionY = krWidePanelHeight - krNarrowPanelX;      // 0x00570064 280
-const float krRowPitch = krMenuRowPitch;                                // 0x0056FFD8 128
-const float krItemMove = krSlideDistance;                               // 0x0056FFCC 96
-const float krArrowLastX = krMenuPageRightEdge - krTilePixels;          // 0x0056FFC4 594
-const float krIconCaptionIconCentreY = krCaptionY + krCaptionTextSize * 0.5f; // 0x0057004C 89
-const float krMenuPromptRightEdgeOnScreen = krMenuPageRightEdge - krTilePixels; // 0x0057005C 594
-const float krIconHelpFontHeightPixels = krCaptionTextSize;             // 0x00570014 26
+const float krSecondCaptionY = krWidePanelHeight - krNarrowPanelX;      // 0x00570064 280: height of the visible part of the car list
+const float krRowPitch = krMenuRowPitch;                                // 0x0056FFD8 128: how far the cars slide when the class changes
+const float krItemMove = krSlideDistance;                               // 0x0056FFCC 96: the same for the pictures, which have no classes
+const float krArrowLastX = krMenuPageRightEdge - krTilePixels;          // 0x0056FFC4 594: right edge of the right arrow
+const float krIconCaptionIconCentreY = krCaptionY + krCaptionTextSize * 0.5f; // 0x0057004C 89: middle of the two side arrows
+const float krMenuPromptRightEdgeOnScreen = krMenuPageRightEdge - krTilePixels; // 0x0057005C 594: right edge of the car's name
+const float krIconHelpFontHeightPixels = krCaptionTextSize;             // 0x00570014 26: size of the car's name
 
 // Never called: it only keeps constants in the file that the game's file has too.
 inline float UnplacedConstants287(float r) { return r * krArrowSheetU + r * krArrowSheetV + r * krPanelWidth + r * krHighlightY + r * krShortListY + r * krMedalSize + r * krIconWidth + r * krFadeInTime + r * krFadeOutTime + r * krSlideTime + r * krPulseTime; }
 
 extern const int g_carTextIds[];        // 0x0039FFB8 (.rdata: text id per car)
 extern CVec2 g_carouselPivot, g_carouselUpArrowPosition, g_carouselDownArrowPosition, g_carouselArrowSize, g_carouselDownArrowUv1, g_carouselDownArrowUv0, g_carouselUpArrowUv1;   // 0x00406900.. (arrow pivot / pos / size / uvs)
-extern CVec2 g_carouselUpArrowUv0;               // 0x004A3210 (uv0 of the arrows)
+extern CVec2 g_carouselUpArrowUv0;               // 0x004A3210 (0, 0)
 extern CVec2 g_carouselSideArrowSize;               // 0x00406938 (12, 24: arrow size)
 extern CVec2 g_carouselLeftArrowUv0;               // 0x00406940 (0.3125, 0)
 extern CVec2 g_carouselRightArrowUv0;               // 0x00406948 (0.5, 0)
@@ -355,12 +355,13 @@ bool __stdcall FeVehicleAvailable(CgsID id)
 }
 
 // FUNCTION: 0x000bd5e0
-// Opens the car list on vehicle `n` of class `cls`, or on the first one of the class that is available. `mode` VCLASS_NONE lets the
-// player change the class, any other is the one class to show; `onlyCar` != -1 shows only that car. `heavyweights` and
-// `special` allow those two classes. `id` must be a variable.
+// Opens the car list on vehicle `n` of class `cls`, or on the first one of the class that is available. If there is none, it
+// opens on the first compact car, or on entry 0 when the class is fixed. `mode` VCLASS_NONE lets the player change the class,
+// any other is the one class to show; `onlyCar` != -1 shows only that car. `special` allows the special class and the tenth
+// car of each class, `heavyweights` the heavyweights (only together with `special`). `id` must be a variable.
 void CB3CarouselComponent::PrepareCarSelect(int cls, int mode, int onlyCar, int n, bool heavyweights, bool special, int colour)
 {
-    // a class, or the tenth car of one, that is not allowed: the first car of the compacts
+    // a class that is not allowed: the first car of the compacts; a tenth car: the first of the same class
     if (!special) {
         if (mode == VCLASS_NONE && (cls == VCLASS_HSPC || cls == VCLASS_HEVY)) {
             cls = VCLASS_COMP;
@@ -492,7 +493,7 @@ void CB3CarouselComponent::Update(int dt)
 }
 
 // FUNCTION: 0x000bd9a0
-// Slot 0: update only while the screen is idle.
+// Slot 0: updates only while the screen is shown, not while it fades in or out.
 void CB3CarouselComponent::UpdateFrame(int arg)
 {
     if (g_feFade.m_phase == CFeFade::PHASE_SHOWN)
@@ -721,21 +722,21 @@ unsigned char CB3CarouselComponent::IsUnlocked(int index)
     return m_entriesA[index].unlocked;
 }
 
-// The object at +0x50 / +0x60 of the car in the 3D viewer; its `count` is the number of colours the car has.
-static __forceinline CCarouselPicture *ShownCarColours(int cursor)
+// The colour texture of the car in the 3D viewer, which knows how many colours the car has.
+static __forceinline CCarouselPicture *ShownCarColours(int slot)
 {
-    return (CCarouselPicture *)g_feShowCars[cursor].m_model->colourTexture;
+    return (CCarouselPicture *)g_feShowCars[slot].m_model->colourTexture;
 }
 
 // FUNCTION: 0x000bdf90
 // True when a car is shown and it has more than one colour (at most 6 count).
 bool CarouselCarHasColours()
 {
-    int cursor = g_widgetMgr.m_carView.m_slotB;
-    if (cursor == -1)
+    int slot = g_widgetMgr.m_carView.m_slotB;
+    if (slot == -1)
         return false;
-    int count = ShownCarColours(cursor)->numColours;
-    if (Min(count, 6) > 1)
+    int numColours = ShownCarColours(slot)->numColours;
+    if (Min(numColours, 6) > 1)
         return true;
     return false;
 }
@@ -778,8 +779,8 @@ void CB3CarouselComponent::BeginPageBack()
 // Gives the selected car its next colour, after the last one the first again.
 void CCarouselView::NextColour()
 {
-    int count = ShownCarColours(g_widgetMgr.m_carView.m_slotB)->numColours;
-    SetColour((m_entries[m_selected].colour + 1) % Min(count, 6));
+    int numColours = ShownCarColours(g_widgetMgr.m_carView.m_slotB)->numColours;
+    SetColour((m_entries[m_selected].colour + 1) % Min(numColours, 6));
 }
 
 // FUNCTION: 0x000bea70
@@ -801,16 +802,16 @@ unsigned __int64 CCarouselView::SlotCar(int slot)
 
 // FUNCTION: 0x000be1b0
 // Sets the colour of the selected car, also on its picture in the list.
-void CCarouselView::SetColour(int variant)
+void CCarouselView::SetColour(int colour)
 {
-    CONV_STACK(variant);
-    m_entries[m_selected].colour = (char)variant;
+    CONV_STACK(colour);
+    m_entries[m_selected].colour = (char)colour;
     if (m_onlyCar == -1) {
         CCarouselRow *entry = (CCarouselRow *)((char *)this + m_selected * 12);
-        int count = entry->tex->numColours;
-        if (count) {
-            int index = entry->colour;
-            int palette = index % Min(count, 6);
+        int numColours = entry->tex->numColours;
+        if (numColours) {
+            int entryColour = entry->colour;
+            int palette = entryColour % Min(numColours, 6);
             if (m_selected == 0)
                 m_pictures[0]->palette = (char)palette;
             else
@@ -898,9 +899,10 @@ static __forceinline void FeFillCarEntries(CB3CarouselComponent *w, SFeCarEntry 
                                            int &countA, int &countB);
 
 // FUNCTION: 0x000be250 FillCarouselEntries
-// Fills the list's entries. The headlines, postcards and signature takedowns are 10, 10 and 20 fixed pictures with flags
-// from the profile. The car list: when the class can be changed the cars of the two classes m_prevPage and m_page (into the
-// lists A and B), otherwise those of the class m_mode, or only car m_onlyCar of it.
+// Fills the list's entries. The headlines, postcards and signature takedowns are 10, 10 and 20 fixed pictures; what is
+// unlocked says the profile, for the postcards g_calculatedData (gold in the special event). The car list: when
+// the class can be changed the cars of the two classes m_prevPage and m_page (into the lists A and B), otherwise those of
+// the class m_mode, or only car m_onlyCar of it.
 // The order of the declarations, the tests and the stores must stay.
 void __stdcall FillCarouselEntries(CB3CarouselComponent *w)
 {
@@ -1058,9 +1060,10 @@ static __forceinline void SetVehicleIcon(CFeSpriteDef *spr, const CVec2 *anchor,
 }
 
 // FUNCTION: 0x000bcba0 LayoutVisibleEntries
-// Lays out the four visible entries around the cursor: per entry a sprite at
+// Lays out up to four entries around the cursor, nothing when the list has only the one car: per entry a sprite at
 // m_pictures (layer + 1), plus for a locked car a "?" sprite in m_locks. Cars get the vehicle icon in
-// the car's palette (120 wide, 150 for the selected one); the other kinds their icon 60 wide.
+// the car's palette (120 wide, 150 for the selected one if it is unlocked and the list stands still); the other kinds their
+// icon 60 wide.
 void __stdcall LayoutVisibleEntries(CB3CarouselComponent *w)
 {
     if (w->m_kind == FEICONKIND_CAR && w->m_onlyCar != -1)

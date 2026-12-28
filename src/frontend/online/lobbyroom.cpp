@@ -68,7 +68,7 @@ static __forceinline void SetChatCallback(void *screen)
 
 // FUNCTION: 0x000a6ee0 ?Open@CB3OnlineOpenLobbyPage@@QAE_NXZ
 // Becomes the current screen: reserves the row texts, shows the lobby's name and the page widgets,
-// resets the menu and (unless the buddy client is in state 6) tells the player's friends where they are: the texts
+// resets the menu and (unless the player appears offline, BUDDYSTATE_6) tells his friends where he is: the texts
 // "In room <name>" and "Playing Burnout 3: Takedown".
 bool CB3OnlineOpenLobbyPage::Open()
 {
@@ -170,7 +170,8 @@ void CB3OnlineOpenLobbyPage::Update()
 }
 
 // FUNCTION: 0x000a71e0 ?UpdateMenu@CB3OnlineOpenLobbyPage@@
-// The main menu. Accept runs the selected entry, back leaves the lobby.
+// The main menu, first waiting for the end of a game that was open. Accept runs the selected entry, back leaves the lobby, Y
+// opens the friends list.
 // "Create game" and "join game" must each carry the whole tail.
 void CB3OnlineOpenLobbyPage::UpdateMenu()
 {
@@ -244,13 +245,13 @@ void CB3OnlineOpenLobbyPage::UpdateChat()
     }
     if (g_game.input.MenuLeft(0)) {
         w.SelectNextLeft();
-    playBack:
+    playMove:                           // left and right share the call, up and down have their own
         g_sfx.Play(g_sfx.m_frontEndBank, SOUND_KBMOVE, 0.3f, 1.0f, false, 0.0f);
         return;
     }
     if (g_game.input.MenuRight(0)) {
         w.SelectNextRight();
-        goto playBack;
+        goto playMove;
     }
     if (g_game.input.MenuUp(0)) {
         w.SelectNextUp();
@@ -340,8 +341,8 @@ static inline unsigned short ListSetCountInline(CFeListPos *l, int n)
     return p;
 }
 
-// UpdateViewPlayers must play its sound through this helper: called directly, functions further down (FindSound 0x1C9E50) take
-// their parameters in other registers.
+// The "select" sound, not that of "back". UpdateViewPlayers must play it through this helper: called directly, functions further
+// down (FindSound 0x1C9E50) take their parameters in other registers.
 static __forceinline void LobbyBackSound(bool loud)
 {
     g_sfx.Play(0, SOUND_SELECT, 0.4f, 1.0f, loud, 0.0f);
@@ -349,7 +350,8 @@ static __forceinline void LobbyBackSound(bool loud)
 
 // FUNCTION: 0x000a76d0 ?UpdateViewPlayers@CB3OnlineOpenLobbyPage@@QAEXXZ
 // The list of players: refreshes the nine rows from the lobby list, then handles the pads: up/down
-// move the cursor (scrolling at the ends), accept opens the menu of the picked player, back returns to the main menu.
+// move the cursor (scrolling at the ends), accept opens the menu of the picked player, back returns to the main menu, Y opens
+// the friends list. At `done` the cursor's row gets its colour again; where the list moves, the next frame does that.
 void CB3OnlineOpenLobbyPage::UpdateViewPlayers()
 {
     CPad *pads[kNumPads];
@@ -530,18 +532,18 @@ void CB3OnlineOpenLobbyPage::OnKeyboardDone()
     char chat[0x80];
     char text[200];
     if (m_state == STATE_CHAT) {
-        const UTF16 *name = g_widgetMgr.m_onScreenKeyboard.m_text;
-        if (WStrLen(name) > 0) {
-            UnicodeToUtf8(name, chat, 0x80);
+        const UTF16 *typed = g_widgetMgr.m_onScreenKeyboard.m_text;
+        if (WStrLen(typed) > 0) {
+            UnicodeToUtf8(typed, chat, 0x80);
             g_netSession.m_lobby.SendChat(chat);
         } else {
             RestoreState();
         }
     } else if (m_state == STATE_TYPING_MAIL) {
         g_widgetMgr.m_onScreenKeyboard.Show(false, 0);
-        const UTF16 *name = g_widgetMgr.m_onScreenKeyboard.m_text;
-        if (WStrLen(name) > 0) {
-            UnicodeToUtf8(name, text, 200);
+        const UTF16 *typed = g_widgetMgr.m_onScreenKeyboard.m_text;
+        if (WStrLen(typed) > 0) {
+            UnicodeToUtf8(typed, text, 200);
             m_state = STATE_MAIL_SENT;
             g_buddyClient.m_sendDone = SentMailCallback;
             g_buddyClient.m_sendUser = this;
@@ -564,7 +566,8 @@ void CB3OnlineOpenLobbyPage::OnKeyboardDone()
 }
 
 // FUNCTION: 0x000a7f50 ?RestoreState@CB3OnlineOpenLobbyPage@@
-// Leaves the keyboard (a chat line or a message) for the state saved in m_returnState and sets that state up again.
+// Leaves the keyboard (a chat line or a message) for the state saved in m_returnState and sets that state up again. Only
+// OpenChatKeyboard saves one, so that after a message it is the state from before the last chat.
 void CB3OnlineOpenLobbyPage::RestoreState()
 {
     if (m_state == STATE_CHAT || m_state == STATE_TYPING_MAIL) {
@@ -580,20 +583,20 @@ void CB3OnlineOpenLobbyPage::RestoreState()
 }
 
 // FUNCTION: 0x000a7fa0 ?LeaveState@CB3OnlineOpenLobbyPage@@
-// Closes what the current state shows and opens the chat keyboard (OpenChatKeyboard).
+// The chat was asked for: closes what the current state shows and opens the chat keyboard, unless it is open.
 void CB3OnlineOpenLobbyPage::LeaveState()
 {
-    char s = m_state;
-    if (s == STATE_CHAT)
+    char state = m_state;
+    if (state == STATE_CHAT)
         return;
-    if (s != STATE_MENU) {
-        if (s == STATE_PLAYERLIST) {
+    if (state != STATE_MENU) {
+        if (state == STATE_PLAYERLIST) {
             CloseEntryWidgets();
             OpenChatKeyboard();
             return;
         }
-        if (s != STATE_PLAYER_MENU)
-            goto done;
+        if (state != STATE_PLAYER_MENU)
+            goto done;                  // no menu to close
     }
     CloseMenuWidget();
 done:
@@ -850,6 +853,7 @@ void CloseChatKeyboard()
 }
 
 // FUNCTION: 0x000a8d70 ?CloseEntryWidgets@@YAXXZ
+// Closes the list of players: the table, the bar on its cursor and the scroll bar.
 void CloseEntryWidgets()
 {
     if (g_widgetMgr.m_table.m_active)
@@ -887,6 +891,7 @@ bool OnlineMenuNameCallback(const char *name, int id, int self, int unused1, int
 }
 
 // FUNCTION: 0x000a8e60 ?PollFriendPrompt@CB3OnlineOpenLobbyPage@@
+// What became of the request to be a friend: OK goes back to the main menu.
 void CB3OnlineOpenLobbyPage::PollFriendPrompt()
 {
     if (g_widgetMgr.m_messageBox.Poll(0, true) == ANSWER_OK) {
@@ -936,7 +941,7 @@ void CB3OnlineOpenLobbyPage::PollLobbyRequest()
         return;
     }
 }
-void LobbyBanBuddyCallback(char flag, void *user);
+void LobbyBanBuddyCallback(char worked, void *user);
 
 // FUNCTION: 0x000a8f80 ?PollMutePrompt@CB3OnlineOpenLobbyPage@@QAEXXZ
 // "Block messages from this person?": yes sends the request for the picked name and shows its result; no
@@ -1057,6 +1062,7 @@ void CB3OnlineOpenLobbyPage::UpdateSendingMail()
 }
 
 // FUNCTION: 0x000a93b0 ?PollMailSentPrompt@CB3OnlineOpenLobbyPage@@
+// What became of the message: OK goes back to the player's menu.
 void CB3OnlineOpenLobbyPage::PollMailSentPrompt()
 {
     if (g_widgetMgr.m_messageBox.Poll(0, true) == ANSWER_OK) {
@@ -1067,9 +1073,9 @@ void CB3OnlineOpenLobbyPage::PollMailSentPrompt()
 }
 
 // FUNCTION: 0x000a9420 ?LobbyAddUserCallback@@YAXDPAX@Z
-void LobbyAddUserCallback(char flag, void *user)
+void LobbyAddUserCallback(char worked, void *user)
 {
-    if (flag) {
+    if (worked) {
         g_widgetMgr.m_messageBox.DoRelease();
         FeSetPrompt(MSGBOX_OK, g_textBank->strings[TEXT_FRIEND_ADDED], ANSWER_OK, false);
     } else {
@@ -1080,9 +1086,9 @@ void LobbyAddUserCallback(char flag, void *user)
 }
 
 // FUNCTION: 0x000a94c0 ?LobbyBanBuddyCallback@@YAXDPAX@Z
-void LobbyBanBuddyCallback(char flag, void *user)
+void LobbyBanBuddyCallback(char worked, void *user)
 {
-    if (flag) {
+    if (worked) {
         g_widgetMgr.m_messageBox.DoRelease();
         FeSetPrompt(MSGBOX_OK, g_textBank->strings[TEXT_MESSAGES_BLOCKED], ANSWER_OK, false);
     } else {

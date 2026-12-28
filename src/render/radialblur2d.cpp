@@ -29,22 +29,22 @@ CVec2 g_feViewHeader(0.5f, 0.5f);               // 0x00409710
 
 
 // FUNCTION: 0x000fac70
-// Closes the view that is open: draws what is still waiting, hands over the view's bounds, lets the view go and shows the
+// Closes the view that is open: draws what is still waiting, adds the speed blur with these settings, lets the view go and shows the
 // picture. (This function's code also depends on FeEndViewQuad in frontend/widgets/satnav.cpp, which takes its
 // address for OpenIntro.)
-void FeEndView(int unused, const CSpeedBlurSettings *bounds)
+void FeEndView(int unused, const CSpeedBlurSettings *settings)
 {
     SBlurView *rec = g_feViewRecord;
     if (g_2dBatchCount > 0)
         Flush2D();
     HudEndBatch();
     *(CVec2 *)&rec->centreX = g_feViewHeader;
-    rec->sizeW = bounds->v[0];
-    rec->sizeH = bounds->v[1];
-    rec->tapX = bounds->v[2];
-    rec->tapY = bounds->v[3];
-    rec->f18 = bounds->v[4];
-    rec->strength = bounds->v[5];
+    rec->sizeW = settings->v[0];
+    rec->sizeH = settings->v[1];
+    rec->tapX = settings->v[2];
+    rec->tapY = settings->v[3];
+    rec->f18 = settings->v[4];
+    rec->strength = settings->v[5];
     rec->dir.x = 0.0f;
     rec->dir.y = 0.0f;
     rec->dir.z = 0.0f;

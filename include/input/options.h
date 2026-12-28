@@ -49,8 +49,8 @@ extern float g_djVolumeScale;               // 0x003EC928 (1.0)
 extern float g_identVolumeScale;               // 0x003EC92C (0.85)
 #define g_djOff IN_OBJECT(g_soundMgr, 0x6904, bool *)  // 0x00411C14 CMusicPlayer::m_djOff
 #define g_musicUsesStreamObj IN_OBJECT(g_soundMgr, 0x6810, bool *)  // 0x00411B20 CMusicPlayer::m_useStream
-#define g_musicSongFlags IN_OBJECT(g_soundMgr, 0x683c, unsigned char *)  // 0x00411B4C CMusicPlayer::m_songFlags, 2 = the song repeats
-#define g_musicStreamFlags IN_OBJECT(g_soundMgr, 0x63a4, unsigned int *)  // 0x004116B4 CMusicStream::m_flags, 8 = the song repeats
+#define g_musicSongFlags IN_OBJECT(g_soundMgr, 0x683c, unsigned char *)  // 0x00411B4C CMusicPlayer::m_songFlags, 2 = SONGF_GO_ON
+#define g_musicStreamFlags IN_OBJECT(g_soundMgr, 0x63a4, unsigned int *)  // 0x004116B4 CMusicStream::m_flags, 8 = MUSICF_GO_ON, 0x10 = MUSICF_HELD
 
 // ApplySound sets the volume through audio/soundmgr.h's CSoundMgr::SetSfxVolume (0x00135740:
 // this=ESI, the volume on the stack, ret 4).

@@ -1,4 +1,5 @@
-// The REWARDS menu's garage, all cars in a row (CB3MyBurnoutRewardsCarPage). g_carousel is that row, not a lobby.
+// The REWARDS menu's garage, all cars in a row, g_carousel (CB3MyBurnoutRewardsCarPage). Not the developers' car viewer, which is
+// app/carviewer.cpp.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"

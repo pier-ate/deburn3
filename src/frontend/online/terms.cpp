@@ -57,8 +57,8 @@ char *SkipBlockHeader(char *text);              // 0x00104800 (vehicle/vehiclesi
 
 // FUNCTION: 0x000a52f0 ?OnlineTermsShow@@YG_NPAVCB3OnlineLoginToLobbyPageStorage@@PBD1_N@Z
 // Becomes the current screen, sets up its widgets (title, help text, text box and panel) and logs in to the lobby
-// as `name`.
-bool __stdcall OnlineTermsShow(CB3OnlineLoginToLobbyPageStorage *screen, const char *name, const char *tag, bool flag)
+// as `name` with `password`. Nothing reads `flag`.
+bool __stdcall OnlineTermsShow(CB3OnlineLoginToLobbyPageStorage *screen, const char *name, const char *password, bool flag)
 {
     if (g_feFade.m_screen == &g_screenMgr.m_loadingScreen) {
         g_feFade.Reset();
@@ -86,8 +86,8 @@ bool __stdcall OnlineTermsShow(CB3OnlineLoginToLobbyPageStorage *screen, const c
     s->m_flag = flag;
     s->m_name = name;
     s->m_state = CB3OnlineLoginToLobbyPage::STATE_WAIT_LOBBY;
-    s->m_tag = tag;
-    g_netSession.m_lobby.LogInToServer(name, tag, 0);
+    s->m_tag = password;
+    g_netSession.m_lobby.LogInToServer(name, password, 0);
     s->m_text = 0;
     s->m_download = 0;
     return true;
@@ -210,7 +210,7 @@ void StartTosDownload()
     g_termsRequest = ProtoHttpCreate(0x2000);
     lobby->m_webReceived = 0;
     lobby->m_webSize = 0;
-    lobby->m_webPollsLeft = 0x708;
+    lobby->m_webPollsLeft = 1800;
     ProtoHttpRequest(g_termsRequest, source, 3);
     g_termsBuffer = 0;
 }
@@ -388,6 +388,7 @@ void CB3OnlineLoginToLobbyPage::HandleLobbyStatus()
 }
 
 // FUNCTION: 0x000a60c0 ?PollDone@CB3OnlineLoginToLobbyPage@@
+// STATE_LAST_MESSAGE, which nothing sets: either answer leaves the screen as signed in.
 void CB3OnlineLoginToLobbyPage::PollDone()
 {
     // Must stay two equal cases.

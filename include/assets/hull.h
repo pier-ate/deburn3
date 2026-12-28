@@ -34,8 +34,8 @@ struct CHull
     CHullVec      *planes;              // +0x04 one per triangle
     CHullVec      *verts;               // +0x08
     CHullEdge     *edges;               // +0x0C
-    void          *f10;                 // +0x10
-    int            f14;                 // +0x14
+    void          *f10;                 // +0x10 the bones that move each vertex, only in the hull of a car that deforms (CSkinData::weights, assets/skin.h)
+    int            f14;                 // +0x14 bit 1: f10 is there (CSkinData::flags)
     unsigned char  numVerts;            // +0x18
     unsigned char  numTris;             // +0x19
     unsigned char  numEdges;            // +0x1A

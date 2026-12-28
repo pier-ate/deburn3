@@ -1,5 +1,5 @@
-// A message from another player in the online menus (g_widgetMgr+0x5A80): two short lines with a label and a name, and below
-// them the text in a panel.
+// A message from another player in the online menus (g_widgetMgr+0x5A80): two short lines, the sender and the date,
+// and below them the text in a panel.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -38,8 +38,8 @@
 // The file's own constants, in the game's order. The names of the derived ones must stay: they decide the order in memory.
 const float krMessageTextSize = 24.0f;
 
-const float krHintTextCentreLineX = krMenuCentreX;                      // 0x0056FF78 320
-const float krHintY = krTilePixels * 17.0f;                             // 0x0056FF00 272
+const float krHintTextCentreLineX = krMenuCentreX;                      // 0x0056FF78 320: width of the whole
+const float krHintY = krTilePixels * 17.0f;                             // 0x0056FF00 272: its height
 extern SVec2Init g_readMailPositionData;  // 0x00406850 the upper left corner (288, 112)
 #define g_readMailPosition ((CVec2 &)g_readMailPositionData)
 extern CFeTextBoxParams g_readMailTextParams;    // 0x0056FF58 how the text is set

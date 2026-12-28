@@ -1,5 +1,5 @@
 // The four octets of a host-order IPv4 address, for "%d.%d.%d.%d" (IpToString 0xFBE20,
-// CNetPlayerAddr::SetAddress 0xFBE80, the lobby's found-game list 0x1B6E10).
+// CNetPlayerAddr::SetAddress 0xFBE80, CNetPlayer::SendMessages 0x1B6E10).
 #ifndef NET_IPOCTETS_H
 #define NET_IPOCTETS_H
 

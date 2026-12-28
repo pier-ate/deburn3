@@ -1,4 +1,4 @@
-// The file device for the hard disk (CHddDevice, CHddFile).
+// The file device without a thread (CHddDevice, CHddFile): it reads from the disc and writes to the hard disk.
 #include "core/consts/barrier.h"
 #include "core/consts/moremaths.h"
 #include "core/consts/unitscale.h"
@@ -29,14 +29,14 @@ int CHddFile::Poll()
 int CHddFile::Open(int owner, const char *path, unsigned int flags)
 {
     char fullPath[MAX_PATH];
-    const char *path_0 = path;
+    const char *relative = path;
     if (flags & FILEOPEN_READ) {
-        path_0 = SkipDrive(path);
-        MakePath(fullPath, "d:\\", MAX_PATH, path_0, '\\');
+        relative = SkipDrive(path);
+        MakePath(fullPath, "d:\\", MAX_PATH, relative, '\\');
         m_handle = CreateFile(fullPath, GENERIC_READ, FILE_SHARE_READ, NULL, OPEN_EXISTING, FILE_ATTRIBUTE_READONLY | FILE_FLAG_SEQUENTIAL_SCAN, NULL);
     } else {
-        path_0 = SkipDrive(path_0);
-        MakePath(fullPath, "t:\\", MAX_PATH, path_0, '\\');
+        relative = SkipDrive(relative);
+        MakePath(fullPath, "t:\\", MAX_PATH, relative, '\\');
         m_handle = CreateFile(fullPath, GENERIC_READ | GENERIC_WRITE, FILE_SHARE_READ | FILE_SHARE_WRITE, NULL, CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL | FILE_FLAG_SEQUENTIAL_SCAN, NULL);
     }
     if (INVALID_HANDLE_VALUE == m_handle) {

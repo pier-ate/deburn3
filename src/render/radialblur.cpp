@@ -43,7 +43,8 @@
 #include <xmmintrin.h>
 
 // The file's own constants, in the game's order.
-// Refractive indices, by their values (air is 1.000293, water 1.333, glass 1.5; 2.5 is near diamond's 2.42). No code of the game is known to read them.
+// Refractive indices, by their values (air is 1.000293, water 1.333, glass 1.5; 2.5 is near diamond's 2.42).
+// No code of the game reads them, but the numbers that SBlurTune gets in viewsetup.cpp come from those of air, glass and 2.5.
 const float krRefractionVacuum  = 1.0f;
 const float krRefractionAir     = 1.000293f;
 const float krRefractionDiamond = 2.5f;
@@ -54,7 +55,7 @@ const float krRefractionNone    = 1.0f;
 // Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
 inline float UnplacedConstants63(float r) { return r * krRefractionVacuum + r * krRefractionAir + r * krRefractionDiamond + r * krRefractionGlass + r * krRefractionWater + r * krRefractionNone; }
 
-void __stdcall DrawPart(CGraphicsManager *gm, SBlurPart *part, unsigned short arg);   // 0x31AB0
+void __stdcall DrawPart(CGraphicsManager *gm, SBlurPart *part, unsigned short lampsOn);   // 0x31AB0
 float g_blurConst = 0.0f;                                                       // 0x004A1CF4
 void Flush2D();                                                                 // 0x1C69C0
 
@@ -193,13 +194,13 @@ CMatrix *BuildBlurMatrix(CMatrix *out, const void *shCoefficients)
 }
 
 // FUNCTION: 0x000314f0
-// Prepares a traffic car for drawing (view = its SCarDefinition at car+0x1360, flags = its SCarDamage at car+0x13E0): works out
+// Prepares a traffic car for drawing (car = its SCarDefinition at car+0x1360, carDamage = its SCarDamage at car+0x13E0): works out
 // whether its bounding sphere is in the view, and whether any of its panels or wheels has come off (state 3).
 // Callers: CB3TrafficSystem::Render 0x1A4D16, 0x1AB02A.
-void __stdcall PrepareTrafficView(char *view, char *flags)
+void __stdcall PrepareTrafficView(char *car, char *carDamage)
 {
-    SCarDefinition *placement = (SCarDefinition *)view;
-    SCarDamage *damage = (SCarDamage *)flags;
+    SCarDefinition *placement = (SCarDefinition *)car;
+    SCarDamage *damage = (SCarDamage *)carDamage;
     SLoadedModel *model = (SLoadedModel *)placement->model;
     CVec4 sphere;
     sphere.x = placement->m.row[3].x;
@@ -300,21 +301,21 @@ void EndVehicleRendering()
 }
 
 // FUNCTION: 0x00031920
-// `view` is the placement of the mesh in the world. It goes (w column forced to 0,0,0,1) to vertex constant 0x74, and its product
-// with the graphics manager's view and projection matrix (+0x580) to 0x70, both transposed.
-void SetBlurConstants(const CMatrix *view)
+// The mesh's place in the world goes (w column forced to 0,0,0,1) to vertex constant 0x74, and its product with the graphics
+// manager's view and projection matrix (+0x580) to 0x70, both transposed.
+void SetBlurConstants(const CMatrix *placement)
 {
-    float viewMatrix[16];
-    viewMatrix[0] = view->row[0].x;  viewMatrix[1] = view->row[0].y;  viewMatrix[2] = view->row[0].z;  viewMatrix[3] = 0.0f;
-    viewMatrix[4] = view->row[1].x;  viewMatrix[5] = view->row[1].y;  viewMatrix[6] = view->row[1].z;  viewMatrix[7] = 0.0f;
-    viewMatrix[8] = view->row[2].x;  viewMatrix[9] = view->row[2].y;  viewMatrix[10] = view->row[2].z; viewMatrix[11] = 0.0f;
-    viewMatrix[12] = view->row[3].x; viewMatrix[13] = view->row[3].y; viewMatrix[14] = view->row[3].z; viewMatrix[15] = 1.0f;
-    XGMATRIX viewProduct;
-    XGMatrixMultiply(&viewProduct, (XGMATRIX *)viewMatrix, (XGMATRIX *)g_graphicsManager.m_viewProjMatrix);
-    XGMatrixTranspose((XGMATRIX *)viewMatrix, (const XGMATRIX *)viewMatrix);
-    XGMatrixTranspose(&viewProduct, &viewProduct);
-    D3DDevice_SetVertexShaderConstant4(0x70, &viewProduct);
-    D3DDevice_SetVertexShaderConstant4(0x74, viewMatrix);
+    float world[16];
+    world[0] = placement->row[0].x;  world[1] = placement->row[0].y;  world[2] = placement->row[0].z;  world[3] = 0.0f;
+    world[4] = placement->row[1].x;  world[5] = placement->row[1].y;  world[6] = placement->row[1].z;  world[7] = 0.0f;
+    world[8] = placement->row[2].x;  world[9] = placement->row[2].y;  world[10] = placement->row[2].z; world[11] = 0.0f;
+    world[12] = placement->row[3].x; world[13] = placement->row[3].y; world[14] = placement->row[3].z; world[15] = 1.0f;
+    XGMATRIX worldViewProj;
+    XGMatrixMultiply(&worldViewProj, (XGMATRIX *)world, (XGMATRIX *)g_graphicsManager.m_viewProjMatrix);
+    XGMatrixTranspose((XGMATRIX *)world, (const XGMATRIX *)world);
+    XGMatrixTranspose(&worldViewProj, &worldViewProj);
+    D3DDevice_SetVertexShaderConstant4(0x70, &worldViewProj);
+    D3DDevice_SetVertexShaderConstant4(0x74, world);
 }
 
 extern "C" void LightDraw(int a, int b, int c);                                 // 0x1D7D10 (RW draw, cdecl)
@@ -409,12 +410,12 @@ void __stdcall DrawPart(CGraphicsManager *gmObj, SBlurPart *part, unsigned short
 
 // FUNCTION: 0x00031e10
 // Draws every part of the set whose pass mask intersects `mask`.
-void __stdcall DrawBlurParts(CGraphicsManager *gm, int unused1, const CMatrix *view, SBlurSet *set,
+void __stdcall DrawBlurParts(CGraphicsManager *gm, int unused1, const CMatrix *placement, SBlurSet *set,
                              float unused2, unsigned short mask, unsigned short lampsOn)
 {
     CONV_STACK(unused1);
     CONV_STACK(unused2);
-    SetBlurConstants(view);
+    SetBlurConstants(placement);
     RwXbSetVertexShader(g_graphicsManager.m_carVS);
     for (int i = 0; i < set->count; i++) {
         if ((set->parts[i].mask & mask) != 0)
@@ -426,13 +427,13 @@ void __stdcall DrawBlurParts(CGraphicsManager *gm, int unused1, const CMatrix *v
 // Draws the parts of a set that intersect `partMask` with a palette of `matrixCount` matrices: each matrix is transposed and its
 // first three rows go to vertex constants 0xA7.., then constants 0xA4..0xA6 get an identity 3x4. (The library adds 0x60 to
 // the numbers below.)
-void __stdcall DrawBlurPartsSkinned(CGraphicsManager *gm, int unused1, const CMatrix *view, int matrixCount, SBlurSet *set,
+void __stdcall DrawBlurPartsSkinned(CGraphicsManager *gm, int unused1, const CMatrix *placement, int matrixCount, SBlurSet *set,
                                     float unused2, unsigned short partMask, unsigned short lampsOn, const CMatrix *matrices)
 {
     CONV_STACK(unused1);
     CONV_STACK(unused2);
     CONV_STACK(set);
-    SetBlurConstants(view);
+    SetBlurConstants(placement);
     RwXbSetVertexShader(g_graphicsManager.m_carSkinnedVS);
     CVec4 palette[8 * 3];
     CVec4 transposed[4];

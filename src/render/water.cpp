@@ -180,7 +180,7 @@ void CGraphicsManager::CompositeView(const float *view)
     }
     RwXbFlushRenderStates();
     D3DDevice_Begin(D3DPT_QUADLIST);
-    static int g_compositeParity;           // 0x007547A0 (frame counter: which half the 2P crash split draws)
+    static int g_compositeParity;           // 0x007547A0 (call counter: which half of the two-player split screen is drawn)
     if (split) {
         if (g_compositeParity % 2 == 0) {
             D3DDevice_SetVertexData2f(9, 0.0f, 0.0f);
@@ -652,7 +652,7 @@ void __stdcall SetViewTransforms(CGraphicsManager *gm)
 // FUNCTION: 0x00040660 ?UpdateViewBlock@@YGXPAVCGraphicsManager@@PAX@Z
 // Refreshes the view block of the manager from the active render target: its camera's position, the
 // device's view/projection matrices and viewport, their product (and its transpose, the shader
-// constants), the texture-projection matrix of the camera, and the shader lighting of the rig.
+// constants), the texture-projection matrix of the camera, and the planes of the view's frustum.
 void __stdcall UpdateViewBlock(CGraphicsManager *gm, void *blockArg)
 {
     CONV_STACK(gm);
@@ -792,7 +792,7 @@ extern inline void __stdcall NormaliseLook(CMatrix *m)
 
 // FUNCTION: 0x00040b90
 // Creates the 128x128 cube-map probe: its projection, the cube texture, a depth surface and the
-// six face surfaces, each locked once and cleared.
+// six face surfaces. Of each face only the first 0x8000 bytes are cleared, half of its 0x10000.
 void __stdcall InitCubeProbe(SCubeProbe *probe)
 {
     XGMatrixPerspectiveFovLH((XGMATRIX *)probe->proj, XG_PI / 2, 1.0f, krCubeProbeNear, krCubeProbeFar);
@@ -1208,7 +1208,7 @@ void FeViewPassB(SBlurView *recp)
 }
 
 // FUNCTION: 0x00042ad0 FeViewDrawPasses
-// Runs the two passes of the speed blur, unless they are switched off or this is the two-player crash mode.
+// Runs the two passes of the speed blur, unless they are switched off or two players share the screen (g_special).
 void FeViewDrawPasses(SBlurView *rec)
 {
     if (g_graphicsManager.m_feViewPasses && g_session != &g_special) {

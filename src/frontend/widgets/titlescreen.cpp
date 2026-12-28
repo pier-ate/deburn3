@@ -34,6 +34,8 @@
 #include "render/graphicsmgr.h"
 
 // The file's own constants, in the game's order. The names of the derived ones must stay: they decide the order in memory.
+// "Title" is the line of Criterion and "Subtitle" that of EA, "CameraName" is the pulsing text, and krPromptTextSize and
+// krPromptsY belong to the copyright line at the bottom.
 const float krTitleY             = 26.0f;
 const float krSubtitleTextSize   = 21.0f;
 const float krTitleTextSize      = 26.0f;
@@ -57,7 +59,7 @@ const float krCreditsGameLogoCentrePosY = krLayoutCentreY;              // 0x005
 #include "frontend/feicons.h"
 
 #include "core/vec4init.h"
-extern SVec4Init g_titlePromptAreaData;  // 0x004088D0 (the inner node's pos and size)
+extern SVec4Init g_titlePromptAreaData;  // 0x004088D0 (place and size of the rectangle that clips the pulsing text)
 #define g_titlePromptArea ((CVec4 &)g_titlePromptAreaData)
 #define g_titleLogoTexture IN_OBJECT(g_carSlots, 0x5b8, CTexture **)  // 0x004645D0 (the BURNOUT 3 logo texture)
 #include "frontend/feiconuvs.h"          // g_iconRects: [11] (0x00557760) is the logo
@@ -132,22 +134,22 @@ static __forceinline void FeResetRect(CFeSpriteDef *n)
 }
 
 // FUNCTION: 0x000ee710 ?Prepare@CB3TitleScreenComponent@@
-// Opens the title screen, still invisible; called from CB3TitleScreenPage::PrepareTitleScreenPage. From the top: "A Criterion Games
-// Production" (text 188), the line of EA (3395), the logo, the blinking text (0), and at the bottom one line in two parts
-// (189 and 190), which are set up twice to find their widths.
+// Opens the title screen, still invisible; called from CB3TitleScreenPage::PrepareTitleScreenPage. From the top: "A
+// Criterion Games Production" (text 188), the line of EA (3395), the logo, the pulsing text (0), and at the bottom one line in
+// two parts (189 and 190), which are set up twice to find their widths.
 bool CB3TitleScreenComponent::Prepare()
 {
     m_active = true;
     m_0B = false;
-    CVec4 camColour = g_feFade.m_white;
-    CVec4 fadeColour = g_feFade.colour;                 // front-end colour 0 (175, 210, 255)
+    CVec4 invisible = g_feFade.m_white;                 // its alpha is cleared below
+    CVec4 normalColour = g_feFade.colour;               // front-end colour 0 (175, 210, 255)
     CGt2dFrame *parent = (CGt2dFrame *)g_feFade.m_texDict.m_textureId;
     CGt2dFrame *rootNode = FeAddChildNode(parent);
     m_root0 = (CFeSpriteDef *)rootNode;
-    camColour.w = 0.0f;
-    rootNode->colour = camColour;
-    CGt2dFrame *contentNode = FeAddChildBlock((CGt2dFrame *)m_root0);
-    m_root1 = (CFeSpriteDef *)contentNode;
+    invisible.w = 0.0f;
+    rootNode->colour = invisible;
+    CGt2dFrame *clipNode = FeAddChildBlock((CGt2dFrame *)m_root0);
+    m_root1 = (CFeSpriteDef *)clipNode;
     FeResetRect(m_root1);
     m_root1->pos = ((const CVec2 *)&g_titlePromptArea)[0];
     m_root1->size = ((const CVec2 *)&g_titlePromptArea)[1];
@@ -172,12 +174,12 @@ bool CB3TitleScreenComponent::Prepare()
     if (m_eaText) {
         CVec2 pivot(0.5f, 0.0f);
         CVec2 anchor(titleX, krSubtitleY);
-        m_eaText->SetupFontText(krSubtitleTextSize, g_graphicsManager.m_font, &anchor, &pivot, &fadeColour, g_textBank->strings[TEXT_IN_ASSOCIATION_WITH_EA], (PFN_FeSpriteDraw)Draw2DTextA);
+        m_eaText->SetupFontText(krSubtitleTextSize, g_graphicsManager.m_font, &anchor, &pivot, &normalColour, g_textBank->strings[TEXT_IN_ASSOCIATION_WITH_EA], (PFN_FeSpriteDraw)Draw2DTextA);
     }
     {
         CVec2 pivot(0.5f, 1.0f);
         CVec2 anchor(krNamePositionX, krCameraNameY);
-        m_promptText->SetupFontText(krCameraNameTextSize, g_graphicsManager.m_font, &anchor, &pivot, &camColour, g_textBank->strings[TEXT_PRESS_START], (PFN_FeSpriteDraw)Draw2DTextB);
+        m_promptText->SetupFontText(krCameraNameTextSize, g_graphicsManager.m_font, &anchor, &pivot, &invisible, g_textBank->strings[TEXT_PRESS_START], (PFN_FeSpriteDraw)Draw2DTextB);
     }
     float labelX = krSubtitlePivotX;
     {
@@ -200,9 +202,9 @@ bool CB3TitleScreenComponent::Prepare()
         CVec2 anchor(labelX, krPromptsY);
         m_bottomTextRight->SetupFontText(krPromptTextSize, g_graphicsManager.m_font, &anchor, &pivot, &grey, g_textBank->strings[TEXT_ALL_RIGHTS_RESERVED], (PFN_FeSpriteDraw)Draw2DTextA);
     }
-    CVec2 size20 = m_bottomTextLeft->size;
-    CVec2 size24 = m_bottomTextRight->size;
-    float leftX = (krMenuInnerMaxX - (size24.x + size20.x)) * 0.5f + 30.0f;
+    CVec2 leftSize = m_bottomTextLeft->size;
+    CVec2 rightSize = m_bottomTextRight->size;
+    float leftX = (krMenuInnerMaxX - (rightSize.x + leftSize.x)) * 0.5f + 30.0f;
     {
         CVec4 grey;
         grey.x = 0.75f;
@@ -220,7 +222,7 @@ bool CB3TitleScreenComponent::Prepare()
         grey.z = 0.75f;
         grey.w = 1.0f;
         CVec2 pivot(0.0f, 0.5f);
-        CVec2 anchor(size20.x + leftX, krPromptsY);
+        CVec2 anchor(leftSize.x + leftX, krPromptsY);
         m_bottomTextRight->SetupFontText(krPromptTextSize, g_graphicsManager.m_font, &anchor, &pivot, &grey, g_textBank->strings[TEXT_ALL_RIGHTS_RESERVED], (PFN_FeSpriteDraw)Draw2DTextA);
     }
     {
@@ -243,14 +245,15 @@ bool CB3TitleScreenComponent::Prepare()
 
 // FUNCTION: 0x000eed30
 // Slot 0: fades everything with the screen while it opens or closes, and slides the text near the bottom in or out. When the
-// screen is open that text swells and fades once a second (it never goes out), beginning 2 s after the screen was opened.
+// screen is open that text is invisible until 2 s after the screen was opened, then its alpha goes from 0.5 up and back once
+// a second.
 void CB3TitleScreenComponent::UpdateFrame(int arg)
 {
-    CVec4 cam = g_feFade.m_white;
+    CVec4 rootColour = g_feFade.m_white;
     switch (g_feFade.m_phase) {
     case CFeFade::PHASE_START:
     case CFeFade::PHASE_END:
-        cam.w = 0.0f;
+        rootColour.w = 0.0f;
         PlacePrompt(1.0f - g_feFade.m_progress);
         break;
     case CFeFade::PHASE_FADE_IN:
@@ -258,7 +261,7 @@ void CB3TitleScreenComponent::UpdateFrame(int arg)
     case CFeFade::PHASE_BACK:
     {
         float t = g_feFade.m_progress;
-        cam.w = t;
+        rootColour.w = t;
         PlacePrompt(1.0f - t);
         break;
     }
@@ -279,7 +282,7 @@ void CB3TitleScreenComponent::UpdateFrame(int arg)
         break;
     }
     }
-    m_root0->colour = cam;
+    m_root0->colour = rootColour;
 }
 
 // FUNCTION: 0x000eeea0
@@ -309,12 +312,12 @@ void CB3TitleScreenComponent::Release()
 }
 
 // FUNCTION: 0x000eef50
-// Places the blinking text: `t` 0 = its place, 1 = below the edge of its node, where it is not seen.
+// Places the pulsing text: `t` 0 = its place, 1 = below the rectangle that clips it, where it is not seen.
 void CB3TitleScreenComponent::PlacePrompt(float t)
 {
     CFeSpriteDef *s = m_promptText;
     CVec2 a;
-    a.y = g_titlePromptArea.w * t + krCameraNameY;        // 0x4088DC, the height of the inner node
+    a.y = g_titlePromptArea.w * t + krCameraNameY;        // 0x4088DC, the height of that rectangle
     CVec2 half(s->size.x * 0.5f, s->size.y);
     CVec2 h2 = half;
     a.x = krNamePositionX;

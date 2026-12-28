@@ -50,6 +50,7 @@ const float krBarScale = 0.6f;
 #include "frontend/fesprite.h"
 
 // The file's own constants, in the game's order. The names of the derived ones must stay: they decide the order in memory.
+// krSelectCursorPaddingPixels is how much wider than its text the gap between the bar's two arrows is.
 const float krItemGap       = 2.0f;
 const float krSlideShare    = 0.9f;
 const float krSlideDistance = 320.0f;
@@ -89,9 +90,9 @@ void CB3VSelectComponent::SetupDefault(CFeListPos *list, CMenuItem *items, float
 }
 
 // FUNCTION: 0x000f1160 ?RefreshItem@CB3VSelectComponent@@QAEXH_NM@Z
-// Redraws item `index`: its label (colour by state, shrunk to fit width maxTextWidth) and, if the item has
-// one, the "NEW" above it. `width` is really the x position.
-void CB3VSelectComponent::RefreshItem(int index, bool selected, float width)
+// Redraws item `index` at the column `x`: its label (colour by state, shrunk to m_maxTextWidth) and, if the item has
+// one, the "NEW" above it.
+void CB3VSelectComponent::RefreshItem(int index, bool selected, float x)
 {
     CONV_STACK_THIS();
     CVec2 pivot(0.0f, 0.5f);
@@ -113,13 +114,13 @@ void CB3VSelectComponent::RefreshItem(int index, bool selected, float width)
     }
     CFont *font = g_graphicsManager.m_font;
     const unsigned short *text = m_items[index].text;
-    float w = HudFontTextWidth(font, text);
-    if (w * height > m_maxTextWidth)
-        height = m_maxTextWidth / w;
+    float width = HudFontTextWidth(font, text);         // at a height of 1
+    if (width * height > m_maxTextWidth)
+        height = m_maxTextWidth / width;
     if (m_centred)
         pivot.x = 0.5f;
     CFeSpriteDef *spr = m_labels[index];
-    CVec2 anchor(width, y);
+    CVec2 anchor(x, y);
     spr->SetupFontText(height, g_graphicsManager.m_font, &anchor, &pivot, &(&g_feFade.colour)[style], text, DrawFeMenuText);
     CVec2 inv(1.0f / spr->size.x, 1.0f / spr->size.y);
     *(CVec2 *)&spr->textScale = inv;
@@ -128,23 +129,23 @@ void CB3VSelectComponent::RefreshItem(int index, bool selected, float width)
         wchar_t *buf = (wchar_t *)m_newText;
         FormatTitleText(buf, (const wchar_t *)g_textBank->strings[TEXT_NEW], 0x20, false);
         CVec2 pivot2(0.5f, 1.15f);
-        CVec2 pos(width, y);
+        CVec2 pos(x, y);
         ((CHudSprite *)m_newLabels[index])->SetPromptText(g_graphicsManager.m_font, &pos, &pivot2, &g_feFade.m_white, 1, 2, 0, m_itemHeight * 0.75f, buf, 0, FLT_MAX);
     }
 }
 
 // FUNCTION: 0x000f1320 ?MoveBar@CB3VSelectComponent@@QAEXM@Z
-// Puts the bar behind the selected line; `t` (0..1) goes from full width to the width of the text.
-// The order of the variables must stay.
+// Puts the bar, two arrows that point at the text from both sides, on the selected line; with `t` (0..1) the gap between
+// them goes from more than the screen to a little more than the text. The order of the variables must stay.
 void CB3VSelectComponent::MoveBar(float t)
 {
     int idx = m_list->pos;
     CFeSpriteDef *item = m_labels[idx];
-    float top = item->size.x + krSelectCursorPaddingPixels;
-    float base = m_x * 2.0f + krMenuTotalWidth;
+    float endGap = item->size.x + krSelectCursorPaddingPixels;
+    float startGap = m_x * 2.0f + krMenuTotalWidth;
     float half = 0.0f;
-    t = (top - base) * t + base;
-    float diff = t - top;
+    t = (endGap - startGap) * t + startGap;     // from here on the gap itself
+    float diff = t - endGap;
     float width = diff + krBarTravel;
     float x = diff * -0.5f;
     if (m_centred)
@@ -266,11 +267,11 @@ static __forceinline CGt2dFrame *FrameAddChild(CGt2dFrame *f)
 }
 
 // FUNCTION: 0x000f0ea0 ?Setup@CB3VSelectComponent@@QAE_NMMMMPAUCFeListPos@@PAUCMenuItem@@_NM2@Z
-// Opens the menu: a line per entry, `y` is the height of its middle, `gap` the text height of the selected line (`itemH`
-// of the others), `width` the longest a line may be. With `centred` the lines are centred on `x`, with `fromRight` they
-// slide in from the right. An entry with `isNew` gets the word "NEW" above it.
-bool CB3VSelectComponent::Setup(float x, float y, float itemH, float gap, CFeListPos *list,
-                          CMenuItem *items, bool centred, float width, bool fromRight)
+// Opens the menu: a line per entry, `y` is the middle of the whole menu, `selectedH` the text height of the selected line
+// (`itemH` of the others), `maxWidth` the longest a line may be. With `centred` the lines are centred on `x`, with
+// `fromRight` they slide in from the right. An entry with `isNew` gets the word "NEW" above it.
+bool CB3VSelectComponent::Setup(float x, float y, float itemH, float selectedH, CFeListPos *list,
+                          CMenuItem *items, bool centred, float maxWidth, bool fromRight)
 {
     m_active = true;                   // these two must come first
     m_0B = false;
@@ -279,7 +280,7 @@ bool CB3VSelectComponent::Setup(float x, float y, float itemH, float gap, CFeLis
     int l3 = layer + 3;
     int textLayer = layer + 1;
     m_glowTime = 0.4f;
-    m_maxTextWidth = width;
+    m_maxTextWidth = maxWidth;
     m_glowFading = false;
     m_fromRight = fromRight;
     m_x = x;
@@ -289,7 +290,7 @@ bool CB3VSelectComponent::Setup(float x, float y, float itemH, float gap, CFeLis
     m_list = list;
     m_items = items;
     m_shown = -1;
-    m_selectedHeight = gap;
+    m_selectedHeight = selectedH;
     CGt2dFrame *root = FrameAddChild((CGt2dFrame *)g_feFade.m_texDict.m_textureId);
     m_root = (CFeSpriteDef *)root;
     // must go through the member, not `root`
@@ -334,7 +335,7 @@ static __forceinline void SetPosX(CFeSpriteDef *s, float x)
     s->pos = p;
 }
 
-// Centres the "NEW" on its line, whose sprite is nine entries before it.
+// Centres the "NEW" on the left end of its line, whose sprite is nine entries before it.
 static __forceinline void C558PlaceTitle(CFeSpriteDef **title)
 {
     CFeSpriteDef *t = title[0];
@@ -342,7 +343,8 @@ static __forceinline void C558PlaceTitle(CFeSpriteDef **title)
         t->pos = CVec2(title[-9]->pos.x - 0.5f * t->size.x, t->pos.y);
 }
 
-// The items other than `keep` move together to the side by (1 - t) * 320; `keep` fades and flashes.
+// The items other than `keep` move together to the side by (1 - t) * 320; `keep` fades and flashes. `fadeTitle` (StartSlide's
+// slide, not the screen's own) fades its "NEW" too.
 static __forceinline void C558SlideOut(CB3VSelectComponent *w, const float &t, int keep, bool fadeTitle, CVec2 &p)
 {
     float u = t;
@@ -411,8 +413,8 @@ static __forceinline void C558SlideOut(CB3VSelectComponent *w, const float &t, i
 
 // FUNCTION: 0x000f1410 ?UpdateFrame@CB3VSelectComponent@@
 // Slot 0, the per-frame update: slides the lines in and out, with StartSlide (m_slideTime) or while the screen opens and
-// closes. While it is shown: fades the whole menu (m_glowTime), and when the player moves to another line plays the
-// sound, redraws the old and the new line, moves the bar and flashes the line (m_pulseTime).
+// closes. While it is shown: fades the whole menu out or in (m_glowTime, m_glowFading), and when the player moves to
+// another line plays the sound, redraws the old and the new line, moves the bar and flashes the line (m_pulseTime).
 // The order of the arms, and the x written out in each arm, must stay.
 void CB3VSelectComponent::UpdateFrame(int arg)
 {
@@ -497,7 +499,7 @@ void CB3VSelectComponent::UpdateFrame(int arg)
     // the order of the cases must stay (0xF1D9C)
     case CFeFade::PHASE_SHOWN: {
         // the whole menu fades out or in within 0.4 s
-        CVec4 glow = g_feFade.m_white;      // the root's colour, alpha set below
+        CVec4 rootColour = g_feFade.m_white;    // the alpha is set below
         float alpha;                        // first the time, then the alpha
         alpha = m_glowTime;
         if (m_glowFading) {
@@ -519,8 +521,8 @@ void CB3VSelectComponent::UpdateFrame(int arg)
                 alpha *= krInvFontScaleX;
             }
         }
-        glow.w = alpha;
-        m_root->colour = glow;
+        rootColour.w = alpha;
+        m_root->colour = rootColour;
         // another line is selected now; the first time all lines go to their places
         int &sel = m_shown;
         if ((int)m_list->pos != sel) {
@@ -545,9 +547,9 @@ void CB3VSelectComponent::UpdateFrame(int arg)
                 RefreshItem(sel, false, m_x);
             }
             g_sfx.PlayVertical();
-            const float width = m_x;
+            const float x = m_x;
             sel = m_list->pos;
-            RefreshItem(sel, true, width);
+            RefreshItem(sel, true, x);
             MoveBar(1.0f);
             // ONLY-MATCHING: dt again (volatile, equal arms)
             dt = (int)this > 0 ? *(MATCH_VOLATILE float *)&arg : *(MATCH_VOLATILE float *)&arg;
@@ -571,11 +573,11 @@ void CB3VSelectComponent::UpdateFrame(int arg)
     }
 }
 
-// The same without `flag` (used by modeselect.cpp).
-void CB3VSelectComponent::Setup(float x, float y, float itemH, float gap, short *cursor, CMenuItem *items, bool flag,
-                          float width)
+// The same without `fromRight`, for lists that are declared as two shorts.
+void CB3VSelectComponent::Setup(float x, float y, float itemH, float selectedH, short *cursor, CMenuItem *items, bool centred,
+                          float maxWidth)
 {
-    Setup(x, y, itemH, gap, (CFeListPos *)cursor, items, flag, width, false);
+    Setup(x, y, itemH, selectedH, (CFeListPos *)cursor, items, centred, maxWidth, false);
 }
 
 #include "core/startvalue.h"

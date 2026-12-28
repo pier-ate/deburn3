@@ -558,7 +558,8 @@ void CMusicPlayerImpl::SetNextSong(int song)
 }
 
 // FUNCTION: 0x00153a20
-// noinline: the game calls it out of line (SetModeOol and others in other TUs).
+// True if another song must be chosen before the music starts again: the chosen one has been begun already, there is none, or
+// the player's own soundtrack is on. noinline: the game calls it out of line (SetModeOol and others in other TUs).
 __declspec(noinline) bool CMusicPlayer::IsIdle()
 {
     if (!m_isBuiltIn)
@@ -916,8 +917,8 @@ void CMusicPlayerImpl::UpdateMenuMusic()
         }
         if (g_gameMode != GAMEMODE_WORLD_TOUR)
             break;
-        bool idle = m_djOff == 0;
-        if (idle) {
+        bool djOn = m_djOff == 0;
+        if (djOn) {
             if (!m_djDone) {
                 if (!m_streamObj2)
                     m_streamObj2 = g_audioStreamPool.Allocate();
@@ -957,8 +958,8 @@ void CMusicPlayerImpl::UpdateMenuMusic()
                 }
             }
         }
-        if (idle)
-            goto step;
+        if (djOn)
+            goto step;                  // past the end of the DJ's talk below; the switch's `break` leads there
         break;
     }
     if (!m_djDone) {
@@ -1095,18 +1096,18 @@ static __forceinline bool IsQuietFlowState(const CState *s)
 void CMusicPlayerImpl::UpdateRaceMusic()
 {
     CONV_STACK_THIS();
-    bool all = true;
-    bool stopped = false;
+    bool allCrashing = true;            // every local player
+    bool goesOn = false;                // the songs follow each other without the DJ
     if (g_numLocalRacers > 1 || g_game.IsCrashMode()) {
         ((CMusicPlayer *)this)->Stop();
         return;
     }
     if (g_game.IsCrashMode() || g_onlineStage || m_djOff || g_gameMode != GAMEMODE_WORLD_TOUR) {
         if (m_useStream)
-            m_songFlags |= SONGF_LOOP;
+            m_songFlags |= SONGF_GO_ON;
         else
-            m_stream.m_flags |= MUSICF_LOOP;
-        stopped = true;
+            m_stream.m_flags |= MUSICF_GO_ON;
+        goesOn = true;
     }
     CState *flowState = g_playerFlows[0].m_current;
     bool quiet = false;
@@ -1114,9 +1115,9 @@ void CMusicPlayerImpl::UpdateRaceMusic()
         quiet = true;
     if (!quiet) {
         for (int i = 0; i < g_numLocalRacers; i++)
-            all = all && *((const char *)&g_player1Crashing + i * 0x27E0);
-        bool shutdown = all;
-        if (shutdown) {                 // every local player is crashing: silence, begin again with an ident later
+            allCrashing = allCrashing && *((const char *)&g_player1Crashing + i * 0x27E0);
+        bool shutdown = allCrashing;
+        if (shutdown) {                 // silence, begin again with an ident later
             ReleaseHandle();
             if (!(m_flags618 & MUSICJOB_SONG_HELD)) {
                 Pause();
@@ -1130,10 +1131,10 @@ void CMusicPlayerImpl::UpdateRaceMusic()
         }
     } else {
         if (m_useStream)
-            m_songFlags |= SONGF_LOOP;
+            m_songFlags |= SONGF_GO_ON;
         else
-            m_stream.m_flags |= MUSICF_LOOP;
-        stopped = true;
+            m_stream.m_flags |= MUSICF_GO_ON;
+        goesOn = true;
     }
     switch (m_state) {
     case MUSICSTATE_SONG:               // a song plays, until its end or the DJ's next turn (m_djWait)
@@ -1144,7 +1145,7 @@ void CMusicPlayerImpl::UpdateRaceMusic()
             goto tail;
         }
     case MUSICSTATE_NO_SONG:
-        if (stopped)
+        if (goesOn)
             return;
         {
             float left = m_djWait - g_frameTime;
@@ -1160,9 +1161,9 @@ void CMusicPlayerImpl::UpdateRaceMusic()
             Pause();
             m_flags618 |= MUSICJOB_SONG_HELD;
         }
-    tail:
+    tail:                               // the song is over or paused; `goto` in the case above skips the wait
         m_flags618 &= ~MUSICJOB_SONG_ON;
-        if (stopped == true) {
+        if (goesOn == true) {
             m_state = MUSICSTATE_NEXT_SONG;
             return;
         }
@@ -1271,6 +1272,7 @@ void CMusicPlayerImpl::UpdateRaceMusic()
 }
 
 // FUNCTION: 0x00155060
+// The path of the DJ's bank about the region a track is in, "tracks\E_DJUS.xwb" for example.
 void __stdcall BuildTrackBankPath(CgsID track, char *path)
 {
     sprintf(path, "%s%s%s%s", g_bankDir, g_bankLanguage[g_language],
@@ -1395,6 +1397,7 @@ void CMusicPlayer::ShuffleDjOrder()
 }
 
 // FUNCTION: 0x00155420
+// Stops the song, reads the chosen soundtrack and the play order from the options, and opens the next song of it.
 void CMusicPlayer::Restart()
 {
     Stop();

@@ -1,4 +1,4 @@
-// Handing out the front end's streamed voices (CFeVoicePool).
+// Handing out the voices for streamed files (CFeVoicePool, which is CSoundMgr's CVoicePool).
 #include "core/consts/barrier.h"
 #include "core/consts/moremaths.h"
 #include "core/consts/worldaxes.h"
@@ -31,7 +31,7 @@
 #include "cg1/spheretree.h"     // CPool
 
 // The file's own constants, in the game's order. The names of the derived ones decide their order in memory.
-const float krStreamStart  = 0.0f;                                      // six numbers of the stream's defaults: no reader found
+const float krStreamStart  = 0.0f;                                      // no reader found for these six; the names are guesses
 const float krStreamVolume = 1.0f;
 const float krStreamPitch  = 1.0f;
 const float krStreamLeft   = 1.0f;
@@ -41,7 +41,7 @@ const float krStreamRate   = 1.0f;
 // Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
 inline float UnplacedConstants584(float r) { return r * krStreamStart + r * krStreamVolume + r * krStreamPitch + r * krStreamLeft + r * krStreamRight + r * krStreamRate; }
 
-struct SVoiceRaw { char pad00[0x134]; int slotId; int memorySize; };      // +0x134 slot in the pool's table
+struct SVoiceRaw { char pad00[0x134]; int slotId; int memorySize; };      // +0x134 no id: the address of its audio memory
 
 // Takes a free voice: the node goes to the front of the list of those in use. The voice stands behind the node.
 static __forceinline SPoolNode *PopFreeNode(CVoicePool *p)
@@ -70,9 +70,9 @@ CStreamVoice *CFeVoicePool::Acquire(bool all)
     CVoicePool *p = this;
     SPoolNode *node = PopFreeNode(p);
     SVoiceRaw *v = (SVoiceRaw *)&node[1];
-    int size, id;
+    int size, address;
     if (all) {
-        for (int k = 0; k < p->m_count; k++) {
+        for (int taken = 0; taken < p->m_count; taken++) {
             for (int j = 0; j < p->m_count; j++) {
                 if (!p->m_slots[j].m_used) {
                     p->m_slots[j].m_used = true;
@@ -81,21 +81,21 @@ CStreamVoice *CFeVoicePool::Acquire(bool all)
             }
         }
         size = p->m_slotSize * p->m_count;
-        id = p->m_wholeSlotId;
+        address = p->m_wholeSlotId;
         p->m_soleVoice = (int)v;
     } else {
         size = p->m_slotSize;
         for (int j = 0; j < p->m_count; j++) {
             if (!p->m_slots[j].m_used) {
                 p->m_slots[j].m_used = true;
-                id = p->m_slots[j].m_offset;
-                goto done;
+                address = p->m_slots[j].m_offset;
+                goto done;              // leaves the loop past the line that says there was none
             }
         }
-        id = 0;
+        address = 0;
       done:;
     }
     v->memorySize = size;
-    v->slotId = id;
+    v->slotId = address;
     return (CStreamVoice *)v;
 }

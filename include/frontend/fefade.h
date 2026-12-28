@@ -30,7 +30,7 @@ struct CFeBlockList
 // One layer of the sprite pool: the sprites that are drawn together, with one blend mode and one clip rectangle.
 struct CFeHeapLayer                     // 0x10 bytes
 {
-    int          mode;                  // +0x00
+    int          mode;                  // +0x00 flags: 1 hidden, 2 added, 4 subtracted, 8 no filter, 0x10 textures repeat, 0x20 opaque
     CFeBlockList blocks;                // +0x04
     struct CGt2dFrame *m_clipNode;      // +0x0C the layer is drawn inside this node's rectangle; 0 = not clipped
 };
@@ -168,7 +168,7 @@ struct CFeFade
 
     CVec4 colour;                      // +0x000 the normal item colour
     CVec4 m_selected;                   // +0x010 the selected item
-    CVec4 m_highlight;                  // +0x020
+    CVec4 m_highlight;                  // +0x020 the normal colour at an alpha of 0.4: a disabled item, an arrow at the end of a list
     CVec4 m_colour30;                   // +0x030
     CVec4 m_text;                       // +0x040
     CVec4 m_text2;                      // +0x050

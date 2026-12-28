@@ -10,7 +10,7 @@
 #include "core/consts/frametime.h"
 #include "core/consts/smallranges.h"
 
-const float krPanelWideLine = 1.9f;                                     // the frame line of the wide style
+const float krPanelWideLine = 1.9f;                                     // the frame line of the "wide" style, which is not wider
 
 #include "core/consts/objectaxes.h"
 #include "core/consts/speeds.h"
@@ -41,7 +41,7 @@ extern const float krPanelRim = krUnitScale;                            // 0x005
 extern const float krPanelLine = krPanelWideLine;                       // 0x00572808 1.9
 extern const CTexRect kPanelRect(CVec2(31.0f, 31.0f), CVec2(32.0f, 32.0f), kPanelCorner[0]); // 0x005727F8 ? ? ? ? the last pixel of the corner texture: a plain area
 extern const CTexRect kOpenUVs(CVec2(0.0f, 0.0f), kPanelCorner[0], kPanelCorner[0]); // 0x005727E0 ? ? ? ? the whole texture
-extern const CTexRect kFrameClosedUVs(kPanelCorner[0], CVec2(0.0f, 0.0f), kPanelCorner[0]); // 0x00572838 ? ? ? ? turned by 180 degrees
+extern const CTexRect kFrameClosedUVs(kPanelCorner[0], CVec2(0.0f, 0.0f), kPanelCorner[0]); // 0x00572838 ? ? ? ? turned by 180 degrees, for FEPANEL_OPEN_END
 
 // Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
 inline float UnplacedConstants342(float r) { return r * krPanelThinLine; }

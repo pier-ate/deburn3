@@ -1,5 +1,5 @@
-// The sounds of traffic and of the surroundings (src/audio/trafficaudio.cpp): ambient slots, one per near traffic car, the ambient
-// loops, and the sounds of a wave dictionary. They are views of the parts audio/audiogame.h leaves unnamed.
+// The sounds of the traffic (src/audio/trafficaudio.cpp): ambient slots, one per near traffic car, and the loops of the wrecks
+// that slide; also a view of a vehicle's sound bank. They are views of the parts audio/audiogame.h leaves unnamed.
 #ifndef AUDIO_TRAFFICAUDIO_H
 #define AUDIO_TRAFFICAUDIO_H
 
@@ -39,7 +39,7 @@ typedef char CheckSize_CWaveBank[sizeof(CWaveBank) == 0xC8 ? 1 : -1];
 // CVehicleSoundSlot (vtable 0x3AD190; g_vehicleAudioMgr.m_slots): CWaveBank overlays their first
 // 0xC8 bytes, the vptr included.
 
-// A two-ended response curve of the ambient engine sound (used by 0x1489B0 / 0x149DB0).
+// How loud and how high an engine or a traffic car sounds by its distance and speed (used by 0x1489B0 / 0x149DB0).
 struct CSoundCurve
 {
     // 0x00143190 (this=ESI, distance=XMM0, speed on the stack, ret 4): the volume. Blends three gains by the distance (a falloff
@@ -50,21 +50,21 @@ struct CSoundCurve
 
     float m_pitchBase;                         // +0x00 (EvalPitch)
     float m_pitchSpeedScale;                         // +0x04 (EvalPitch)
-    float m_level;                         // +0x08
-    float m_maxDistance;                         // +0x0C range of a
-    float m_maxSpeed;                         // +0x10 range of b
+    float m_level;                         // +0x08 0..1 from the caller; scales the near part and the pitch
+    float m_maxDistance;                         // +0x0C metres; silent from here on
+    float m_maxSpeed;                         // +0x10 miles per hour (Eval)
     float m_pitchMaxSpeed;                         // +0x14 (EvalPitch)
-    float m_idleGain;                         // +0x18
-    float m_midGain;                         // +0x1C
-    float m_nearGain;                         // +0x20
+    float m_idleGain;                         // +0x18 at rest
+    float m_midGain;                         // +0x1C at m_maxSpeed
+    float m_nearGain;                         // +0x20 at m_maxSpeed, by m_level, heard only from near
     int   m_midSquarings;                         // +0x24 squaring count
     int   m_nearSquarings;                         // +0x28 squaring count
 };
 
-// A looping ambient sound (0x5C bytes, sixteen at CAudioGame1A90 +0x13F0; its set-up is 0x142550).
 extern const char *g_menuBankPath;      // 0x003EC270 "sound\generic.awd"
-// The noise of one wreck that slides over the road: the scraping skid and the crash sound. It goes on until five frames after
-// the last report of the slide, and is then free for another wreck.
+// The noise of one wreck that slides over the road (0x5C bytes, sixteen at CAudioGame1A90 +0x13F0): the scraping skid and, while
+// it flies, the crash sound. It goes on until five frames after the last report of the slide. The wreck keeps the loop then:
+// only Init makes it free, so that the seventeenth wreck after a reset has no sound (probably a mistake of the game).
 struct CB3SoundCrashedTraffic
 {
     void Release();                     // 0x00142890 (this=EAX)
@@ -83,7 +83,7 @@ struct CB3SoundCrashedTraffic
     CSound       *m_skidLarge;          // +0x14
     CSfxVoice    *m_voice;              // +0x18 the skid voice
     int           m_voiceId;            // +0x1C
-    float         m_wheelFade;          // +0x20 rises while more than two wheels touch the ground
+    float         m_wheelFade;          // +0x20 rises while more than two wheels touch the ground, else falls
     float         m_skidPitchOffset;                 // +0x24 added to the skid's pitch; always 0
     int           m_riseFrames;         // +0x28 frames in which m_skidLevel rises, then falls
     int           m_fallFrames;         // +0x2C
@@ -103,17 +103,17 @@ typedef char CheckSize_CAmbientLoop[sizeof(CB3SoundCrashedTraffic) == 0x5C ? 1 :
 // 0x00142990 (loop on the stack, ret 4): starts the two pitched voices at +0x4C/+0x50.
 struct CB3SoundCrashedTraffic;
 void __stdcall AmbientLoopStart(CB3SoundCrashedTraffic *loop);
-// 0x00142CD0 (loop on the stack, ret 4): starts one skid voice (+0x18) with a random length (+0x28).
+// 0x00142CD0 (loop on the stack, ret 4): starts the skid voice (+0x18); its level rises for a random time (+0x28).
 void __stdcall AmbientLoopStartSkid(CB3SoundCrashedTraffic *loop);
 struct CRandom;
 #define g_trafficSoundRandom IN_OBJECT(g_soundMgr, 0x48a8, CRandom *)  // 0x0040FBB8 (inside g_soundMgr; the Int() step is inlined)
 
-// The kinds of a traffic car (CB3TrafficVehicle::m_type) that the sounds tell apart.
+// The kinds of a traffic car (CB3TrafficVehicle::m_type, ETrafficType) that the sounds tell apart.
 enum ETrafficSoundKind
 {
     TRAFFIC_SOUND_CAR   = 1,
-    TRAFFIC_SOUND_VAN_A = 2,
-    TRAFFIC_SOUND_VAN_B = 3,
+    TRAFFIC_SOUND_VAN   = 2,
+    TRAFFIC_SOUND_TRUCK = 3,
     TRAFFIC_SOUND_LORRY = 4,
     TRAFFIC_SOUND_BUS   = 5,
     TRAFFIC_SOUND_TRAIN = 7,
@@ -143,7 +143,7 @@ struct CAmbientVoice
     bool Reset(int kind, int racer);    // 0x001464D0 (this=EDI, ret 8)
 
     CVoice       *m_voice;              // +0x00
-    unsigned char m_state;              // +0x04 0 = none, 1 = the "cardry1" voice is playing
+    unsigned char m_state;              // +0x04 WHOOSH_WAITS or WHOOSH_PLAYS
     unsigned char m_count;              // +0x05 frames it has played
     unsigned char m_timer;              // +0x06 frames to wait before looking again (max 0x3C)
     char          pad07;
@@ -165,15 +165,15 @@ struct CAmbientSlot
 {
     void Release();                     // 0x00147700 (this=EDI)
     void UpdateSlot(float level);       // 0x00146FA0 (this=EDI, ret 4)
-    void Retire();                      // 0x00147CE0 (this=EDI): Release plus the active-slot count (g_activeAmbientSlots)
+    void Retire();                      // 0x00147CE0 (this=EDI): Release plus the count of trains (g_activeAmbientSlots)
     bool Reset();                       // 0x00146DD0 (this=ESI): drops the slot's voice and defaults its parameters
     void InitTuning();                  // 0x00146A70 (this=EAX): registers the train/rails squeak tuning values once
     void UpdateVoice(float param);      // 0x00147DF0 (this=EDX, ret 4): hands the slot's car state to 0x146530
     void UpdateParamsB(float level);    // 0x00148820 (this=ESI, ret 4): re-applies position, volume and pitch to the voice at +0xC4 from the owner's speed
     void UpdateDoppler(float *pitchOut, float *gainOut, float curveGain);   // 0x001489B0 (this=EAX, ret 0xC): pitch/gain of the slot's engine curve from the closing speed
     void UpdateHornDoppler(float level);    // 0x001481A0 (this=ESI, ret 4): Doppler-shifted pitch and volume of the voice at +0xC8
-    // 0x001486D0 (this=ECX, sound=ESI, the rest on the stack, ret 0xC): re-applies volume/rate to a playing squeak/rails voice
-    void UpdateRailVoice(CSound *sound, float volume, float rate, CVoice *voice);
+    // 0x001486D0 (this=ECX, sound=ESI, the rest on the stack, ret 0xC): re-applies volume/pitch to a playing squeak/rails voice
+    void UpdateRailVoice(CSound *sound, float volume, float pitch, CVoice *voice);
     void UpdateParams(float rateMul, float volMul);   // 0x00148400 (this=EAX, ret 8): re-applies position, volume and pitch to the voice at +0xC0
 
     CB3TrafficVehicle *m_driver;        // +0x00 (0: the slot is free)
@@ -198,7 +198,7 @@ struct CAmbientSlot
     float         m_speedOfSound;       // +0xF0 for the horn's Doppler shift
     float         m_volumeA;            // +0xF4 m_gainA by the traffic car's speed
     float         m_volumeB;            // +0xF8 m_gainB by the traffic car's speed
-    float         m_closingSpeed;       // +0xFC between the racer's car and the traffic car
+    float         m_closingSpeed;       // +0xFC between the racer's car and the traffic car; below 0 while they come nearer
     float         m_pitchA;             // +0x100
     float         m_gainA;              // +0x104
     float         m_pitchB;             // +0x108
@@ -224,11 +224,11 @@ typedef char CheckSize_CAmbientSlot[sizeof(CAmbientSlot) == 0x130 ? 1 : -1];
 // 0x00147800 (driver=EAX, carId=ECX, racer=EDX, slot=ESI): hands a near traffic car to a free slot.
 void AssignAmbientSlot(CAmbientSlot *slot, CB3TrafficVehicle *driver, int carId, int racer);
 
-extern int g_activeAmbientSlots;        // 0x004A1DC8
+extern int g_activeAmbientSlots;        // 0x004A1DC8 only those of trains
 
 // 0x00148520 (sound=EAX, the rest on the stack, ret 0x18): plays a looped 3D voice for a slot.
-void __stdcall AmbientPlayAt(CSound *sound, const CAmbientSlot *car, float volume, float maxDistance,
-                             float minDistance, float rate, CVoice **out);
+void __stdcall AmbientPlayAt(CSound *sound, const CAmbientSlot *slot, float volume, float maxDistance,
+                             float minDistance, float pitch, CVoice **out);
 
 // 0x00147EA0 / 0x00147F90 (slot on the stack, ret 4): start the slot's two looped voices (+0xC0 / +0xC4).
 void __stdcall AmbientSlotStartA(CAmbientSlot *slot);
@@ -237,7 +237,7 @@ void __stdcall AmbientSlotStartB(CAmbientSlot *slot);
 void __stdcall AmbientSlotStartHorn(CAmbientSlot *slot);
 
 // 0x00146530 (all seven on the stack, ret 0x1C): per-slot voice update; `arg` is the closing speed, a float passed as an int.
-void __stdcall AmbientSlotUpdate(void *voice, float param, const CVec4 *matCol30, const CVec4 *vel, void *pos, void *owner90, int arg);
+void __stdcall AmbientSlotUpdate(void *voice, float param, const CVec4 *playerPos, const CVec4 *vel, void *pos, void *trafficDir, int arg);
 
 // 0x001490E0 (cdecl): "<vehicle path><.h|.l>" of a vehicle's model file.
 void GetVehicleModelPath(CgsID id, bool high, char *out);
@@ -302,7 +302,7 @@ struct CAmbientSlots
     unsigned char m_cycleLow;           // +0x0D2 variant counter of the low horn
     char          m_padD3;
     int           m_numHorns;           // +0x0D4 slots that sound their horn
-    float         m_racerLevels[2];     // +0x0D8 per local racer: 0 at rest, 1 while it is boosting (racer+0x11EE)
+    float         m_racerLevels[2];     // +0x0D8 per local racer: 0 at rest, 1 while it is boosting (racer+0x11EE); only [0] is read
     int           m_numNearCars;        // +0x0E0
     char          m_padE4[0xF0 - 0xE4];
     CAmbientSlot  m_slots[16];          // +0x0F0

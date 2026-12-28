@@ -138,6 +138,7 @@ void FixupTextureTable(CPackedTable *table)
 }
 
 // FUNCTION: 0x00014760
+// Start-up: no movie, nothing loaded, and the menus shall begin with the films before the title.
 void CB3FrontEnd::Construct()
 {
     CB3FrontEnd *d = this;
@@ -153,10 +154,10 @@ void CB3FrontEnd::Construct()
     }
     g_eventRequest.Reset();
     d->m_texturesLoaded = false;
-    d->m_loadState = 1;
+    d->m_loadState = LOADSTEP_BEGIN;
     d->m_movieState = MOVIESTATE_CLOSED;
     g_menuFlow.m_968 = 0;
-    d->m_firstMenuState[0] = 0x5E03E9D1;
+    d->m_firstMenuState[0] = 0x5E03E9D1;        // the two halves of kMenuStateLogoVideos (frontend/menustates.h)
     d->m_firstMenuState[1] = 0x94413FA7;
     d->m_movieNumber = 0;
     d->m_250 = 1;
@@ -334,12 +335,12 @@ bool CB3FrontEnd::Prepare()
     CStageBase::Prepare();
     g_frameTimerMode = 1;
     g_halfRateRequest = false;
-    if (!g_rsQueuedTab[0x7F]) {     // D3DRS_PRESENTATIONINTERVAL: a picture every refresh
-        g_rsQueuedTab[0x7F] = 1;
-        g_rsList[g_rsCount] = 0x7F;
+    if (!g_rsQueuedTab[D3DRS_PRESENTATIONINTERVAL]) {       // a picture every refresh, a late one at once
+        g_rsQueuedTab[D3DRS_PRESENTATIONINTERVAL] = 1;
+        g_rsList[g_rsCount] = D3DRS_PRESENTATIONINTERVAL;
         g_rsCount++;
     }
-    g_rsValueTab[0x7F] = 0x80000001;
+    g_rsValueTab[D3DRS_PRESENTATIONINTERVAL] = D3DPRESENT_INTERVAL_ONE_OR_IMMEDIATE;
     state = LOADSTEP_READY;
     g_graphicsManager.SetView(0);
     return true;
@@ -375,7 +376,7 @@ void CB3FrontEnd::Update()
 // Clears the screen and draws the 3D car on the four screens that show one. The menus' own pictures are drawn elsewhere.
 void CB3FrontEnd::Render()
 {
-    D3DDevice_Clear(0, NULL, 0xF3, 0, 1.0f, 0);
+    D3DDevice_Clear(0, NULL, D3DCLEAR_TARGET | D3DCLEAR_ZBUFFER | D3DCLEAR_STENCIL, 0, 1.0f, 0);
     g_graphicsManager.m_feClearedFlag = true;
     if (g_feFade.m_screen == &g_screenMgr.m_carSelect || g_feFade.m_screen == &g_screenMgr.m_myBurnoutRewardsCar ||
         g_feFade.m_screen == &g_screenMgr.m_carAward ||
@@ -404,12 +405,12 @@ void CB3FrontEnd::Release()
     d->m_stageHeadersLoaded = false;
     g_environment.ResetLighting();
     ReleaseStaticTrack(&g_worldStaticTrack);
-    if (!g_rsQueuedTab[0x7F]) {     // RwXbSetRenderState's order (rw/rwcore.h)
-        g_rsQueuedTab[0x7F] = 1;
-        g_rsList[g_rsCount] = 0x7F;
+    if (!g_rsQueuedTab[D3DRS_PRESENTATIONINTERVAL]) {       // RwXbSetRenderState's order (rw/rwcore.h)
+        g_rsQueuedTab[D3DRS_PRESENTATIONINTERVAL] = 1;
+        g_rsList[g_rsCount] = D3DRS_PRESENTATIONINTERVAL;
         g_rsCount++;
     }
-    g_rsValueTab[0x7F] = 0x80000001;
+    g_rsValueTab[D3DRS_PRESENTATIONINTERVAL] = D3DPRESENT_INTERVAL_ONE_OR_IMMEDIATE;
     reset = true;
     if (owner)
         owner->Release();
@@ -430,8 +431,10 @@ void CB3FrontEnd::Release()
 
 // FUNCTION: 0x00014fb0 ?LoadMovie@CB3FrontEnd@@
 // Opens the sound of the current movie, called until it returns true. The main menu's is a file of its own played by a
-// voice, the others are entries of ovid\movie.xwb, some films have none. Its volume is the louder of the player's settings for
-// music and sound effects, for most movies times 0.7. No movie has flag 2, so the first half of the branch on it never runs.
+// voice, the others are entries of ovid\movie.xwb, some films have none. Nothing is opened while the music player plays or the
+// voice does. The volume is the louder of the player's settings for music and sound effects. It is lowered to 0.7 of that for all
+// films of the bank but the title film, or, when the setting for the effects is the louder one or equal, the first ten (title and
+// logos). No movie has flag 2, so the first half of the branch on it never runs.
 // Each of the four calls must keep its own `if (!..) return false`.
 bool CB3FrontEnd::LoadMovie()
 {
@@ -481,9 +484,9 @@ bool CB3FrontEnd::LoadMovie()
             }
         } else {
             if (d->m_stream) {
-                int m = d->m_movieNumber;
-                if (m != 0 && m != 1 && m != 2 && m != 3 && m != 4 && m != 5 && m != 6 && m != 7 &&
-                    m != 8 && m != 9)
+                int movie = d->m_movieNumber;
+                if (movie != 0 && movie != 1 && movie != 2 && movie != 3 && movie != 4 && movie != 5 && movie != 6 && movie != 7 &&
+                    movie != 8 && movie != 9)
                     d->m_stream->m_volume = g_feMovieGain * effectsVolume * 0.7f;
                 else
                     d->m_stream->m_volume = g_feMovieGain * effectsVolume;

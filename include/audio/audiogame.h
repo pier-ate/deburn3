@@ -66,7 +66,7 @@ enum EAudioScene
     AUDIOSCENE_AIR          = 0x040,    // .. is in the air
     AUDIOSCENE_RIVAL_NEAR   = 0x080,    // an AI racer is within 10
     AUDIOSCENE_TRAFFIC      = 0x100,    // a sound of the traffic is heard
-    AUDIOSCENE_ENGINES_DUCK = 0x200,    // a message has just made the engines quieter
+    AUDIOSCENE_ENGINES_DUCK = 0x200,    // a message, a slam or an explosion has just made the engines quieter
     AUDIOSCENE_DJ           = 0x400,    // the DJ's stream plays
     AUDIOSCENE_QUIET        = 0x800     // the race waits
 };

@@ -83,8 +83,7 @@ const char *GetGameBankName();
 extern int g_reverbRoomApplied;         // 0x003EC254 (last lRoom sent to the DSP; -10001 = none)
 extern float g_streamNearDist;          // 0x003EC240 (.data, 10.0)
 
-// Engine-sound ducking: the vehicle sounds stay quiet until this world time (0x0040E12C).
-// Really a field (+0xC) of g_vehicleAudioMgr (audio/vehicleaudiomgr.h) that is not declared there yet.
+// Engine-sound ducking: the vehicle sounds stay quieter until this world time (0x0040E12C): CVehicleAudioMgr::m_engineDuckTime.
 #define g_engineDuckTime IN_OBJECT(g_vehicleAudioMgr, 0xc, float *)  // 0x0040E12C
 
 // FUNCTION: 0x0013fe10
@@ -555,10 +554,9 @@ void CSfxPlayer::PlayCount()
 
 // FUNCTION: 0x00141010
 // Plays a sound by id from a bank, or from any loaded bank when `bank` is 0.
-// `loop` doesn't make it loop: it takes one of the voices (0x1CD8D0) instead of one of the 16 channels (0x1CD9F0). Both
-// set bit 4 of +0x37 / +0x31: the slow motion doesn't lower the sound's pitch. `fade` is a delay in seconds before the
-// sound starts (CSoundParams::m_startDelay).
-void CSfxPlayer::Play(void *bank, CgsID id, float volume, float pitch, bool loop, float fade)
+// `onVoice` takes one of the voices (0x1CD8D0) instead of one of the 16 channels (0x1CD9F0). Either way slow motion
+// doesn't lower the sound's pitch. `delay` is in seconds (CSoundParams::m_startDelay).
+void CSfxPlayer::Play(void *bank, CgsID id, float volume, float pitch, bool onVoice, float delay)
 {
     CSoundParams params;
     if (bank)
@@ -568,9 +566,9 @@ void CSfxPlayer::Play(void *bank, CgsID id, float volume, float pitch, bool loop
     if (params.m_sound) {
         params.m_volume = volume;
         params.m_frequency = (float)params.m_sound->m_data->m_sampleRate * pitch;
-        params.m_startDelay = fade;
+        params.m_startDelay = delay;
         params.m_priority = 1;
-        if (loop) {
+        if (onVoice) {
             CVoice *voice = g_soundMgr.m_player.Play(&params);
             if (voice)
                 voice->flags37 |= VOICEF_NO_SLOWDOWN;

@@ -86,6 +86,7 @@ int CBuddyClient::RemoveFriend(const char *name, BuddyDoneT done, void *user)
     return ONLINEERROR_NOT_FOUND;
 }
 
+// Takes a player out of the roster who is only in the roster (`temporary`), not a friend.
 // FUNCTION: 0x001be0f0
 int CBuddyClient::RemoveBuddy(const char *name, BuddyDoneT done, void *user)
 {
@@ -209,7 +210,7 @@ int BuddyTranslateError(int code)
 }
 
 // FUNCTION: 0x001be4e0
-// Any buddy with unread messages.
+// Any buddy with messages waiting (GetMessage removes the one it reads).
 bool CBuddyClient::HasMessages()
 {
     if (!m_connected)
@@ -246,7 +247,7 @@ bool CBuddyClient::HasGameInvites()
     for (BuddyRosterT *entry = BuddyApiGetRoster(m_ref, i); entry;
          entry = BuddyApiGetRoster(m_ref, ++i)) {
         unsigned flags = BuddyRosterGetFlags(entry);
-        if ((flags & 0x400000) && !(flags & 8))
+        if ((flags & 0x400000) && !(flags & 8))         // received (BUDDY_GAME_RECEIVED) and not accepted yet (_ACCEPTED)
             return true;
     }
     return false;
@@ -279,6 +280,7 @@ int CBuddyClient::InviteToGame(const char *name, BuddyDoneT done, void *user)
     return BuddyTranslateError(BuddyApiInviteToGame(m_ref, name, BuddyRespondCallback, this));
 }
 
+// Accepts a friend's invitation to a game; when he plays another title, joins him there (BuddyRosterJoinGame).
 // FUNCTION: 0x001be680
 int CBuddyClient::Accept(const char *name, BuddyDoneT done, void *user)
 {

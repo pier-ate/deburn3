@@ -1,5 +1,5 @@
 // CB3OnlineReadMailMenuPage (g_screenMgr+0x6DF4, size 0x2C): shows a message from another player, with a menu to answer
-// it, mute the sender, report the sender or leave. Source: src/frontend/online/messagereply.cpp.
+// it, block the sender's messages, report the sender or leave. Source: src/frontend/online/messagereply.cpp.
 #ifndef FRONTEND_ONLINE_MESSAGEREPLY_H
 #define FRONTEND_ONLINE_MESSAGEREPLY_H
 
@@ -28,8 +28,8 @@ public:
 
     void UpdateMenu();                      // 0xAFCD0 (this EAX)
     void UpdateKeyboard();                      // 0xAFF30 (this on the stack, ret 4)
-    void PollLeavePrompt();                      // 0xB03B0 (this on the stack, ret 4)
-    void PollMutePrompt();                      // 0xB0270 (this EBX)
+    void PollLeavePrompt();                      // 0xB03B0 (this on the stack, ret 4): STATE_ASK_CLOSE
+    void PollMutePrompt();                      // 0xB0270 (this EBX): STATE_ASK_BLOCK
     bool Activate();                    // 0xAF7B0 (this on the stack, ret 4): makes the screen current and builds its widgets
     void SendEnteredText();             // 0xAF9E0 (this EBX)
 

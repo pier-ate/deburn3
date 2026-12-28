@@ -76,13 +76,13 @@ bool COnlineScreenSelection::Prepare()
 
     // The crash events.
     m_numCrashEvents = 0;
-    int v = 0;
+    int event = 0;
     do {
-        m_crashEvents[m_numCrashEvents] = g_crashEventIds[v];
-        m_crashEventTexts[m_numCrashEvents] = (v >= 0) ? TEXT_CRASH_EVENT_NAME + v : TEXT_LOBBY_INVALID_GAME_ID;
+        m_crashEvents[m_numCrashEvents] = g_crashEventIds[event];
+        m_crashEventTexts[m_numCrashEvents] = (event >= 0) ? TEXT_CRASH_EVENT_NAME + event : TEXT_LOBBY_INVALID_GAME_ID;
         m_numCrashEvents++;
-        v++;
-    } while (v < kNumCrashEventIds);
+        event++;
+    } while (event < kNumCrashEventIds);
     if (m_crashEventChoice >= m_numCrashEvents)
         m_crashEventChoice = 0;
     // The regions that have a track.
@@ -125,8 +125,8 @@ bool COnlineScreenSelection::Prepare()
         CgsID id = g_game.trackList.ids[i];
         if (TrackIdRegion13(id) == pickedRegion) {
             m_tracks[m_numTracks] = id;
-            int variant = TrackIndexOf(id);
-            m_trackTexts[m_numTracks] = variant > -1 ? g_trackTextIds[variant] : TEXT_UNKNOWN_TRACK;
+            int index = TrackIndexOf(id);
+            m_trackTexts[m_numTracks] = index > -1 ? g_trackTextIds[index] : TEXT_UNKNOWN_TRACK;
             m_numTracks++;
         }
     }
@@ -220,6 +220,7 @@ void CB3OnlineSelectTrackPage::UpdateMenu()
         OnlineScreenBack(CFeFade::RESULT_FRIENDS_LIST);
         return;
     }
+    // Up and down share the code behind `moved`.
     CFeListPos *list;
     if (g_game.input.MenuUp(0)) {
         list = &m_cursor;
@@ -289,7 +290,7 @@ void CB3OnlineSelectTrackPage::UpdateScroll()
         if (pad && pad->menu.rep[kMenuLeft].pressed) {
             if (--*cur < 0)
                 *cur = limit - 1;
-            goto moved;
+            goto moved;                 // out of the loop, past the test for right
         }
     }
     if (g_game.input.MenuRight(0)) {
@@ -305,26 +306,26 @@ moved:
         g_widgetMgr.m_vOptionsSelect.SetItem(m_cursor.pos, *cur, krItemTextCentreX[type]);
     if (row > ROW_REGION && row <= ROW_CRASH_EVENT)
         return;
-    // Another region: its tracks, from the first one.
+    // Another region: its tracks, from the first one, and the two rows below shown again.
     int region = m_regions[m_region];
     m_numTracks = 0;
     for (int i = 0; i < g_game.trackList.count; i++) {
         CgsID id = g_game.trackList.ids[i];
         char name[CGSID_MAX_CHARS + 1];
         CgsIDToString(id, name);
-        int r;
+        int trackRegion;
         switch (name[0]) {
         case 'A':
-            r = REGION_AS;
+            trackRegion = REGION_AS;
             break;
         case 'E':
-            r = REGION_EU;
+            trackRegion = REGION_EU;
             break;
         default:
-            r = (name[0] == 'U') ? REGION_US : REGION_NONE;
+            trackRegion = (name[0] == 'U') ? REGION_US : REGION_NONE;
             break;
         }
-        if (r == region) {
+        if (trackRegion == region) {
             m_tracks[m_numTracks] = id;
             int index = FindTrackIndex(id);
             m_trackTexts[m_numTracks] = index > -1 ? g_trackTextIds[index] : TEXT_UNKNOWN_TRACK;
@@ -380,17 +381,17 @@ void CB3OnlineSelectTrackPage::ShowMenu(unsigned short selected)
     g_widgetMgr.m_vOptionsSelect.OpenList((SMenuHeader *)list, k240, rows);
     unsigned char type = g_widgetMgr.m_vOptionsSelect.Items()[ROW_REGION].kind;
     if (type != OPTION_ACTION && type != OPTION_YES_NO) {
-        int on = m_region;
-        g_widgetMgr.m_vOptionsSelect.SetItem(ROW_REGION, on, krItemTextCentreX[type]);
+        int choice = m_region;
+        g_widgetMgr.m_vOptionsSelect.SetItem(ROW_REGION, choice, krItemTextCentreX[type]);
     }
     type = g_widgetMgr.m_vOptionsSelect.Items()[ROW_TRACK].kind;
     if (type != OPTION_ACTION && type != OPTION_YES_NO) {
-        int on = m_trackChoice;
-        g_widgetMgr.m_vOptionsSelect.SetItem(ROW_TRACK, on, krItemTextCentreX[type]);
+        int choice = m_trackChoice;
+        g_widgetMgr.m_vOptionsSelect.SetItem(ROW_TRACK, choice, krItemTextCentreX[type]);
     }
     type = g_widgetMgr.m_vOptionsSelect.Items()[ROW_CRASH_EVENT].kind;
     if (type != OPTION_ACTION && type != OPTION_YES_NO) {
-        int on = m_crashEventChoice;
-        g_widgetMgr.m_vOptionsSelect.SetItem(ROW_CRASH_EVENT, on, krItemTextCentreX[type]);
+        int choice = m_crashEventChoice;
+        g_widgetMgr.m_vOptionsSelect.SetItem(ROW_CRASH_EVENT, choice, krItemTextCentreX[type]);
     }
 }

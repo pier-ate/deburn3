@@ -22,14 +22,15 @@ struct CFeVoicePool : public CVoicePool
 // One of those voices: plays a sound file while it is read from the disc.
 struct CFeStreamVoice : public CStreamVoice
 {
-    bool Open(const char *path, int a, int b, int c);   // 0x001CB6C0 (this=EAX, path=ECX, c=EDI, a and b on the stack, ret 8)
+    // 0x001CB6C0 (this=EAX, path=ECX, segment=EDI, the other two on the stack, ret 8)
+    bool Open(const char *path, int startSample, int numBuffers, int segment);
 };
 
 // The loader's per-movie tables (LoadMovie indexes them with CB3FrontEnd::m_movieNumber).
 enum
 {
     FEMOVIEID_MENU   = 0x22,            // the main menu's film: its sound is a file of its own, played by a voice
-    FEMOVIEID_SILENT = 0x24
+    FEMOVIEID_SILENT = 0x24             // no sound: the makers' logo and the films of the locations
 };
 extern const int g_feMovieIds[];        // 0x00383808 sound id of each movie: FEMOVIEID_ or an entry of g_feMovieBank
 extern const int g_feMovieFlags[];      // 0x00383A10 CXmvMovie::m_flags: 1 = the picture repeats

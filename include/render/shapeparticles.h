@@ -21,11 +21,11 @@ struct CShapeDef
 struct __declspec(align(16)) CShapeParticle
 {
     RwV3d    pos;                   // +0x00
-    float    landY;                 // +0x0C: y at the first bounce (or the start y)
+    float    landY;                 // +0x0C: height at the start of the path after the first bounce, worked back (or the start y)
     RwV3d    vel;                   // +0x10
-    float    landVelY;              // +0x1C: y velocity after the first bounce
-    RwV3d    spin;                  // +0x20
-    float    size;                  // +0x2C (stack arg)
+    float    landVelY;              // +0x1C: .. and its vertical speed there
+    RwV3d    spin;                  // +0x20 the axis it turns about
+    float    size;                  // +0x2C not a size: turns per second
     float    startTime;             // +0x30
     float    endTime;               // +0x34 = start + 4 seconds
     char     _pad38[8];
@@ -48,7 +48,7 @@ struct CShapeParticlePool
     void CreateShape(int shape);    // 0x3BFB0 (this in EDI, shape in EAX)
     // 0x3C0D0: this ECX, pos EAX, vel EDX, spin EDI, height XMM5, the rest on the stack (ret 0xC)
     // Must keep the order of the parameters, for the call at 0x1839A5.
-    void AddParticle(const CVec4 &colour, float size, float time, float height, const RwV3d &vel,
+    void AddParticle(const CVec4 &colour, float turnsPerSecond, float time, float height, const RwV3d &vel,
                      const RwV3d &spin, const RwV3d &pos);
 };
 

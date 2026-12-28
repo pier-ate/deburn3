@@ -79,8 +79,10 @@ const float krGlobeFullWidth = krMenuTotalWidth;                        // 0x005
 const float krOnePerFlashPeriodInPixels = 1.0f / krFlashTime;           // 0x005706A0 2.5 no reader known
 const CVec2 kGlobeBorder(4.0f, 4.0f);                                   // 0x004070C0 no reader known, as the next
 const CVec2 kGlobeBoxSize(480.0f, 120.0f);                              // 0x004070C8
-const CVec4F kGlobeCamA(75.0f, -10.0f, 500.0f, 0.0f);                   // 0x004070D0
-const CVec4F kGlobeCamB(0.0f, 0.0f, 101.0f, 0.0f);                      // 0x004070E0
+const CVec4F kGlobeCamA(75.0f, -10.0f, 500.0f, 0.0f);                   // 0x004070D0 where the globe stands (not a camera)
+const CVec4F kGlobeCamB(0.0f, 0.0f, 101.0f, 0.0f);                      // 0x004070E0 and where it is when it has come very near
+// Places on the strip. 5 and 6 are the picture and the gold tick of the totals, Label2 the middle of their numbers; 1, 2 and
+// Label1 are the same for the region.
 const CVec2 kIcon5Pos(410.0f, 343.0f);                                  // 0x004070F0
 const CVec2 kIcon5Sz(48.0f, 48.0f);                                     // 0x004070F8
 const CVec2 kIconUV0(0.5f, 0.5f);                                       // 0x00407100
@@ -135,7 +137,7 @@ static __forceinline void FeIconSprite(CFeSpriteDef *spr, struct CTexture *textu
     spr->draw = (PFN_FeSpriteDraw)Draw2DImage;
 }
 
-// Lays out the number text `n` ("%d/" or "%d") at `anchor`, scaled 0.8 / size.
+// Lays out the number text `n` ("%d/" or "%d") at `anchor`, 0.8 times as wide and `scaleY` times as high as the font.
 // The sprite must be read from its slot after the text conversion (0xC6193).
 static __forceinline void FeCountText(CFeSpriteDef *&slot, int n, const char *fmt, CB3GlobeComponent *self,
                                       unsigned short (CB3GlobeComponent::*buffer)[6],
@@ -369,8 +371,8 @@ static __forceinline void SetStripColours9(CFeSpriteDef *const *blk, const CVec4
     ((CFeSpriteDef *)blk[8])->colour = tint;
 }
 
-// The sound when the globe arrives. Must stay a wrapper: a direct call from UpdateFrame changes the registers of FindSound
-// (0x1C9E50).
+// The sound when the globe has arrived and at the end of each turn. Must stay a wrapper: a direct call from
+// UpdateFrame changes the registers of FindSound (0x1C9E50).
 static __forceinline void GlobeMoveCue()
 {
     g_sfx.PlayGlobeHigh();
@@ -399,7 +401,7 @@ static __forceinline void TurnDoneSnap(CB3GlobeComponent *g, float &pitch, float
     TG(g)->Sp()->SetScale(1.0f, 0.0f);
 }
 
-// Re-lays the strip's icons and counts for the new region and resets its colour.
+// Re-lays the strip's icons and counts for the new region and makes them invisible; STATE_CHOOSE fades them in again.
 static __forceinline void TurnDoneStrip(CB3GlobeComponent *g)
 {
     {
@@ -549,7 +551,7 @@ void CB3GlobeComponent::UpdateFrame(int arg)
     float pitch, yaw;                   // the globe's angles, one pair for every state
     switch (m_state) {
     case STATE_SPIN:
-        // far away and left of the middle, once round in 360 / krSpinSpeed seconds
+        // far away and to one side of the middle (x = -100), once round in 360 / krSpinSpeed seconds
         m_stateTime = 0.0f;
         SetGlobePos(m_globePos, -100.0f, 0.0f, 1000.0f);
         m_spinAngle = dt * krSpinSpeed + m_spinAngle;
@@ -695,7 +697,7 @@ void CB3GlobeComponent::UpdateFrame(int arg)
         }
         TurnBlend(this, true, pitch, yaw);
         return;
-    // the globe comes nearer, widens and vanishes, to make room for the map of the region
+    // the globe comes very near and vanishes, to make room for the map of the region
     case STATE_ZOOM_IN:
     case STATE_ZOOM_NEAR: {
         m_stateTime = m_stateTime + dt;

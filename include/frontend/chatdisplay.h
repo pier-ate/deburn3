@@ -1,4 +1,4 @@
-// CB3ChatDisplayComponent: the chat lines of the online lobby (g_widgetMgr+0x4160, size 0x870).
+// CB3ChatDisplayComponent: the chat lines in a room and in the online lobby (g_widgetMgr+0x4160, size 0x870).
 #ifndef FRONTEND_CHATDISPLAY_H
 #define FRONTEND_CHATDISPLAY_H
 
@@ -39,7 +39,7 @@ public:
     CVec2          m_textSize;          // +0x858 the size of the table
     CFeSpriteDef *m_tableSprite;                // +0x860 on layer m_layer + 1
     CFeSpriteDef *m_panel;                // +0x864 on layer m_layer
-    CFeSpriteDef *m_root;               // +0x868 root/clip node (layer m_layer + 1's m_pad0C)
+    CFeSpriteDef *m_root;               // +0x868 the node that cuts the table off at the edges of the box
     char          m_pad86C[4];
 };
 typedef char CheckSize_CB3ChatDisplayComponent[sizeof(CB3ChatDisplayComponent) == 0x870 ? 1 : -1];

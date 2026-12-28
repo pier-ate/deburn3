@@ -77,10 +77,11 @@ CVec4 CosV(const CVec4 &a)
 
 static __forceinline float Radius(const CVec2 &v) { return Sqrt(v.x * v.x + v.y * v.y); }
 static __forceinline __m128 ScaleRow(__m128 v, float s) { return _mm_mul_ps(v, _mm_load1_ps(&s)); }
-static __forceinline float BoostBlend(float x, float y)
+// The blur's strength while boosting, from CBoostBar::m_carried and m_onsetPulse.
+static __forceinline float BoostBlend(float carried, float onsetPulse)
 {
-    float b = y - 1.0f;     // b must come first
-    float a = x - 1.0f;
+    float b = onsetPulse - 1.0f;    // b must come first
+    float a = carried - 1.0f;
     return (1.0f - a * a) * (1.0f - b * b) * 0.65f;
 }
 // The four rows of a matrix taken straight from a call's result. Must stay: a CMatrix would be copied to the stack.
@@ -184,8 +185,8 @@ bool BlurSetup(int player, SBlurParams *p)
                 {
                     float b2 = racer.boostBar.m_onsetPulse - 1.0f;      // must come before a2, see BoostBlend
                     float a2 = racer.boostBar.m_carried - 1.0f;
-                    float grip = (1.0f - a2 * a2) * (1.0f - b2 * b2) * 0.65f;
-                    p->strength = grip * amount;
+                    float boostBlend = (1.0f - a2 * a2) * (1.0f - b2 * b2) * 0.65f;
+                    p->strength = boostBlend * amount;
                 }
             }
         }

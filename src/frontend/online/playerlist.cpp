@@ -1,5 +1,5 @@
 // The online screen with a list of up to ten other players (CB3OnlinePlayersMenuPage) and a menu of what can be done with one:
-// ask to be a friend, send a message, mute, statistics, feedback.
+// ask to be a friend, send a message, block their messages, statistics, feedback.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -9,6 +9,7 @@
 #include "core/consts/randomfloat.h"
 #include "core/consts/frametime.h"
 
+// The size of the headset icon; no arrow is drawn here.
 const float krArrowIconWidth  = 21.0f;
 const float krArrowIconHeight = 14.0f;
 const float krTableTextHeight = 24.0f;
@@ -80,10 +81,11 @@ static __forceinline void SetListPos(CFeListPos *list, int pos, int count)
 #include <stddef.h>
 
 // FUNCTION: 0x000ab850?OnlineFriendsActivate@@YA_NPAX@Z
-// Makes this the current screen: text buffers for the list of players, the title widgets and the first state.
+// Makes PLAYERS the current screen (not the friends list): text buffers for the players met last, the title widgets and the
+// first state.
 bool OnlineFriendsActivate(void *screen)
 {
-    CB3OnlinePlayersMenuPage *self = (CB3OnlinePlayersMenuPage *)screen;
+    CB3OnlinePlayersMenuPage *page = (CB3OnlinePlayersMenuPage *)screen;
     if (g_feFade.m_screen == &g_screenMgr.m_loadingScreen) {
         g_feFade.Reset();
         g_feFade.m_loading = false;
@@ -92,32 +94,32 @@ bool OnlineFriendsActivate(void *screen)
     g_feFade.m_startFlag = false;
     g_feFade.m_timer = 0.0f;
     g_feFade.m_phase = CFeFade::PHASE_FADE_IN;
-    int n = 0;
+    int row = 0;
     do {
         UTF16 *text = g_feFade.m_strings.m_next;
         g_feFade.m_strings.m_next += 0x10;
-        self->m_names[n] = text;
+        page->m_names[row] = text;
         text = g_feFade.m_strings.m_next;
         g_feFade.m_strings.m_next += 0x10;
-        self->m_extra[n] = text;
-        n++;
-    } while (n < 10);
+        page->m_extra[row] = text;
+        row++;
+    } while (row < 10);
     UTF16 *text = g_feFade.m_strings.m_next;
     g_feFade.m_strings.m_next += 0x10;
-    self->m_workText = text;
+    page->m_workText = text;
     text = g_feFade.m_strings.m_next;
     g_feFade.m_strings.m_next += 0x20;
-    self->m_unusedText = text;
+    page->m_unusedText = text;
     for (int i = 0; i < g_numFriends; i++)
-        Utf8ToUnicode(g_recentPlayers.names[(unsigned char)i], self->m_names[i], 0x10);
+        Utf8ToUnicode(g_recentPlayers.names[(unsigned char)i], page->m_names[i], 0x10);
     g_widgetMgr.m_background.Open(0);
     g_widgetMgr.m_promptBar.Refresh();
     g_widgetMgr.m_prompts.Prepare(HINT_BACK | HINT_SELECT | HINT_FRIENDS | HINT_CHANGE, PADARROW_UP_DOWN);
-    self->LayoutTable();
+    page->LayoutTable();
     g_widgetMgr.m_onScreenKeyboard.Prepare();
-    SetListPos(&self->m_nameList, 0, g_numFriends);
-    self->m_state = CB3OnlinePlayersMenuPage::STATE_PLAYERS;
-    self->CloseWidgets();
+    SetListPos(&page->m_nameList, 0, g_numFriends);
+    page->m_state = CB3OnlinePlayersMenuPage::STATE_PLAYERS;
+    page->CloseWidgets();
     g_widgetMgr.m_heading.SetText(HEADING_MENU, g_textBank->strings[TEXT_OPTION_PLAYERS]);
     return true;
 }
@@ -290,7 +292,7 @@ static __forceinline void AddItemWhenOffline(CB3OnlinePlayersMenuPage *s, int va
     s->m_numItems++;
 }
 
-// The menu widget's backing panel, made on first use. The layer must be an argument.
+// The menu widget's backing panel, made if it is not there. The layer must be an argument.
 static __forceinline CFeSpriteSetup *MenuBackPanel(int layer)
 {
     if (!g_widgetMgr.m_vSelect.m_panel)
@@ -346,7 +348,7 @@ void CB3OnlinePlayersMenuPage::BuildMenu()
 
 // FUNCTION: 0x000ac170 ?UpdatePlayerList@CB3OnlinePlayersMenuPage@@
 // The list of players. Up/down move the cursor, accept copies the player's name and builds the menu,
-// back leaves the screen, Y opens the friends list.
+// back leaves the screen, Y opens the friends list. When the friends library has reported something, the table is laid out again.
 void CB3OnlinePlayersMenuPage::UpdatePlayerList()
 {
     CPad *nav = &g_onlinePlayers[g_onlineActivePlayer];
@@ -359,9 +361,9 @@ void CB3OnlinePlayersMenuPage::UpdatePlayerList()
         bar.m_firstCell = 1;
         bar.m_table = g_widgetMgr.m_table.m_text;
     }
-    bool kicked = g_buddyClient.m_kicked;
+    bool changed = g_buddyClient.m_kicked;          // set by the library's event callback
     g_buddyClient.m_kicked = false;
-    if (kicked)
+    if (changed)
         LayoutTable();
     if (nav->menu.rep[kMenuUp].pressed && m_nameList.pos) {
         m_nameList.pos--;
@@ -464,6 +466,7 @@ void CB3OnlinePlayersMenuPage::UpdatePlayerMenu()
 }
 
 // FUNCTION: 0x000ac720 ?PollFriendPrompt@CB3OnlinePlayersMenuPage@@
+// "Adding friend" gives way to a message about the result: accept returns to the menu.
 void CB3OnlinePlayersMenuPage::PollFriendPrompt()
 {
     if (PromptState() == MSGBOX_OK) {
@@ -473,7 +476,7 @@ void CB3OnlinePlayersMenuPage::PollFriendPrompt()
         }
     }
 }
-void FriendRevokedCallback(char flag, void *user);
+void FriendRevokedCallback(char ok, void *user);
 
 // FUNCTION: 0x000ac760 ?PollFriendRequestPrompt@CB3OnlinePlayersMenuPage@@
 // "Revoke the friend request?": yes takes our request back; no, and OK on the message about the
@@ -548,9 +551,10 @@ void CB3OnlinePlayersMenuPage::PollFriendRequestPrompt()
 }
 
 // FUNCTION: 0x000ac920 ?FriendRevokedCallback@@YAXDPAX@Z
-void FriendRevokedCallback(char flag, void *user)
+// The answer to taking a friend request back: shows its result as a prompt.
+void FriendRevokedCallback(char ok, void *user)
 {
-    if (flag) {
+    if (ok) {
         g_widgetMgr.m_messageBox.DoRelease();
         FeSetPrompt(MSGBOX_OK, g_textBank->strings[TEXT_REQUEST_REVOKED], ANSWER_OK, false);
     } else {
@@ -613,25 +617,26 @@ void CB3OnlinePlayersMenuPage::PollMutePrompt()
 }
 
 // The cell callbacks DrawFeCellFitB (0x001C3750) and FeGetCellTextSize (0x001C4750): cg1/fenode.h.
-extern "C" int BuddyRosterPresence(BuddyRosterT *entry);     // 0x211460 (its name is a guess)
+// 0x211460: the number that the player's console sends along with its state; this game sends 1 when a headset is plugged in, else 0.
+extern "C" int BuddyRosterPresence(BuddyRosterT *entry);
 struct CFont;
 
-// Whether the named player was asked to be a friend. Returns 0, or 5 when the library does not know the player (as
-// CBuddyClient::IsMuted, 0x1BDD50).
+// Whether the named player was asked to be a friend. Returns 0, or ONLINEERROR_NOT_FOUND when the library does not know the player
+// (as CBuddyClient::IsMuted, 0x1BDD50).
 static __forceinline int WasAskedAsFriend(const char *name, bool *out)
 {
     BuddyRosterT *entry = BuddyApiFind(g_buddyClient.m_ref, name);
     if (entry == 0) {
         *out = false;
-        return 5;
+        return ONLINEERROR_NOT_FOUND;
     }
     *out = BuddyRosterIsAsked(entry) == 1;
     return 0;
 }
 // FUNCTION: 0x000acb90 ?LayoutTable@CB3OnlinePlayersMenuPage@@QAEXXZ
 // Lays the 11 x 4 table out: the sizes of the rows and columns, the captions, two texts and an icon for each player, the
-// message icon, and what each cell draws: the first icon only for a player we asked to be a friend, the second only when there
-// is a message from them.
+// headset icon, and what each cell draws: the first icon only for a player we asked to be a friend, the second only when the
+// player has a headset.
 // ONLY-MATCHING: the order of the statements and the form of the tests must stay.
 void CB3OnlinePlayersMenuPage::LayoutTable()
 {
@@ -647,9 +652,9 @@ void CB3OnlinePlayersMenuPage::LayoutTable()
     t->m_tableCols[COL_REQUEST].size = krTableTextHeight;
     t->m_tableCols[COL_REQUEST].gap = 7.0f;
     t->m_tableCols[COL_REQUEST].flexible = false;
-    t->m_tableCols[COL_MESSAGE].size = krArrowIconWidth;
-    t->m_tableCols[COL_MESSAGE].gap = 10.0f;
-    t->m_tableCols[COL_MESSAGE].flexible = false;
+    t->m_tableCols[COL_HEADSET].size = krArrowIconWidth;
+    t->m_tableCols[COL_HEADSET].gap = 10.0f;
+    t->m_tableCols[COL_HEADSET].flexible = false;
     t->m_tableCols[COL_NAME].flexible = false;
     t->m_tableCols[COL_NAME].gap = 10.0f;
     t->m_tableCols[COL_NAME].size = 464.0f;
@@ -728,7 +733,7 @@ void CB3OnlinePlayersMenuPage::LayoutTable()
         t->m_requestIcons[i].uv1 = g_iconRects[0].uv1;
         t->m_requestIcons[i].pivot = CVec2(0.5f, 0.5f);
     }
-    // The message icon: white, with its pivot on the left edge.
+    // The headset icon: white, with its pivot on the left edge.
     t->m_messageIcon.size = CVec2(krArrowIconWidth, krArrowIconHeight);
     {
         CVec4 white;
@@ -753,7 +758,7 @@ void CB3OnlinePlayersMenuPage::LayoutTable()
             } else if (row == ROW_CAPTIONS && col == COL_REQUEST) {
                 t->m_cells[row][col].draw = 0;
                 t->m_cells[row][col].measure = 0;
-            } else if (row == ROW_CAPTIONS && col == COL_MESSAGE) {
+            } else if (row == ROW_CAPTIONS && col == COL_HEADSET) {
                 t->m_cells[row][col].draw = 0;
                 t->m_cells[row][col].measure = 0;
             } else if (row == ROW_CAPTIONS && col == COL_EXTRA) {
@@ -772,14 +777,14 @@ void CB3OnlinePlayersMenuPage::LayoutTable()
                     t->m_cells[row][col].measure = (PTableCellCb)FeGetIconSize;
                 }
                 t->m_cells[row][col].record = &t->m_requestIcons[row - 1];
-            } else if (col == COL_MESSAGE) {
-                int message = 0;
+            } else if (col == COL_HEADSET) {
+                int headset = 0;
                 if (g_buddyClient.m_connected && row - 1 < g_numFriends) {
                     BuddyRosterT *entry = BuddyApiFind(g_buddyClient.m_ref, g_recentPlayers.names[(unsigned char)(row - 1)]);
                     if (entry)
-                        message = BuddyRosterPresence(entry);
+                        headset = BuddyRosterPresence(entry);
                 }
-                if (message == 0) {
+                if (headset == 0) {
                     t->m_cells[row][col].draw = 0;
                     t->m_cells[row][col].measure = 0;
                 } else {
@@ -807,10 +812,10 @@ void CB3OnlinePlayersMenuPage::OnKeyboardDone()
 {
     if (m_state == STATE_TYPING_MAIL) {
         g_widgetMgr.m_onScreenKeyboard.Show(false, 1);
-        const UTF16 *name = g_widgetMgr.m_onScreenKeyboard.m_text;
-        if (WStrLen(name) > 0) {
+        const UTF16 *typed = g_widgetMgr.m_onScreenKeyboard.m_text;
+        if (WStrLen(typed) > 0) {
             char text[200];
-            UnicodeToUtf8(name, text, 200);
+            UnicodeToUtf8(typed, text, 200);
             m_state = STATE_MAIL_SENT;
             g_buddyClient.m_sendDone = SentMailCallback;
             g_buddyClient.m_sendUser = this;
@@ -843,9 +848,9 @@ void CB3OnlinePlayersMenuPage::OnKeyboardCancel()
 
 // FUNCTION: 0x000adf10 ?FriendAddedCallback@@YAXDPAX@Z
 // The answer to a friend request: shows its result as a prompt. Each branch must make its own FeSetPrompt call.
-void FriendAddedCallback(char flag, void *user)
+void FriendAddedCallback(char ok, void *user)
 {
-    if (flag) {
+    if (ok) {
         g_widgetMgr.m_messageBox.DoRelease();
         FeSetPrompt(MSGBOX_OK, g_textBank->strings[TEXT_FRIEND_ADDED], ANSWER_OK, false);
     } else {
@@ -869,6 +874,6 @@ void CB3OnlinePlayersMenuPage::AddItem(int value, bool disabled, int textId)
 // ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
 #include "core/startvalue.h"
 #include "core/vec2init.h"
-CVec2 g_feTextBoxSize(0.0f, 0.0f);                       // 0x004A3080
+CVec2 g_feTextBoxSize(0.0f, 0.0f);                       // 0x004A3080 the pivot of the table, no size
 CVec2 g_playerMenuPanelPivot(0.0f, 0.0f);                           // 0x004A3088
 // ==== end of data ====

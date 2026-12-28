@@ -21,8 +21,8 @@
 #include "net/netmsg.h"
 #include "net/netvoice.h"
 
-// A piece of a block that is too large for one message: the race snapshot that the host sends round. pad14 is the place of the
-// piece in the block (net/snapshothandlers.cpp).
+// A piece of a block that is too large for one message: the snapshot with the replay of the winner, which goes from one console
+// to all others (gamemodes/onlinemode.cpp). pad14 is the place of the piece in the block.
 struct CNetMsgData : CNetMsgHeader
 {
     int  size;                      // +0x10

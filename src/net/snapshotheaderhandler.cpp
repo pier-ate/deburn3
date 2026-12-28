@@ -1,4 +1,4 @@
-// The handler of the message that carries the header of the race's snapshot (vtable 0x003AC6E8 is the player's).
+// The handler of the message that carries the header of the race's snapshot, the replay of the winner.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -49,7 +49,7 @@
 #include "world/entitymgr.h"
 #include "vehicle/collisionhull.h"   // Vec4Min, Vec4Max
 
-// 0x005A3760: the lobby clock base (the front end's g_onlineMenus+0x6 in onlinefe.h; a dword here).
+// 0x005A3760: the network clock when the event began, -1 = not yet (CNetSession::m_clockBase).
 #define g_netClockBase IN_OBJECT(g_netSession, 0x30de0, int *)  // 0x005A3760
 #include "game/snapshotin.h"                    // g_snapshotIn.header (0x004D5144)
 

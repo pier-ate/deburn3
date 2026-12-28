@@ -1,5 +1,5 @@
-// Engine deceleration sound of a player car: a one-shot started when the
-// engine speed falls quickly (off throttle), faded in with the engine speed. Object at
+// The dump valve of the turbo of a player's car ("Dump Valve .." of VehicleAudio/Turbo): a one-shot started when the
+// engine speed falls quickly (off throttle), the louder the more the turbo was up. Object at
 // CVehicleAudio+0x14C, its configuration at CVehicleAudio+0x70 (vehicleaudio.cpp loads it).
 // Code: enginedecel.cpp.
 #ifndef AUDIO_ENGINEDECEL_H
@@ -13,8 +13,8 @@
 struct CEngineDecelCfg
 {
     int   m_offsetRange;                // +0x00 samples: the start offset grows as the level falls
-    float m_minRise;                    // +0x04 limits on the per-frame engine-speed change (rising)
-    float m_maxRise;                    // +0x08
+    float m_minRise;                    // +0x04 rpm a frame: how fast m_rpm may fall (negative: "Falloff Lag", -100)
+    float m_maxRise;                    // +0x08 and rise ("Rising Lag", 100)
     float m_trigger;                    // +0x0C a fall below this (negative) starts the sound
     float m_maxFall;                    // +0x10 (negative) also the full-level fall
     float m_fadeStart;                  // +0x14 rpm where the level starts to rise from 0
@@ -29,7 +29,7 @@ struct CEngineDecel
     void   *m_bank;                     // +0x00 the bank the sound came from (0x13E5B0)
     CSound *m_sound;                    // +0x04
     float   m_rpm;                      // +0x08 smoothed engine speed (rpm)
-    float   m_level;                    // +0x0C 0..1 from m_rpm
+    float   m_level;                    // +0x0C 0..1 from m_rpm: how far the turbo is up; also an input of the engine's curves
     int     m_voiceId;                  // +0x10 id of m_voice when it was started
     CVoice *m_voice;                    // +0x14
 

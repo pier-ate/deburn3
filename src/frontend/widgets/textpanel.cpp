@@ -39,10 +39,10 @@
 // Shows a text (see 0xEDAF0) with a panel behind it.
 bool CB3TextComponent::ShowPanelText(int flags, const CVec2 *textPos, const CVec2 *textPivot,
                                const CVec2 *anchor, const CVec2 *pivot, const CVec2 *size, int text,
-                               float height, bool mode, float unused, int a9, int a10)
+                               float height, bool wrap, float wrapWidth, int boxFlags, int withEffects)
 {
     int root = g_feFade.m_texDict.m_textureId;
-    bool ok = ShowText(mode, textPos, textPivot, (const unsigned short *)text, height, unused, a9, a10);
+    bool ok = ShowText(wrap, textPos, textPivot, (const unsigned short *)text, height, wrapWidth, boxFlags, withEffects);
     CFeSpriteSetup *panel = (CFeSpriteSetup *)g_feFade.m_texDict.Alloc(root, m_layer);
     m_panel = panel;
     panel->SetupPanelEx(anchor, pivot, size, flags | FEPANEL_LINES, 0);
@@ -50,15 +50,15 @@ bool CB3TextComponent::ShowPanelText(int flags, const CVec2 *textPos, const CVec
 }
 
 // FUNCTION: 0x000edaf0 ?ShowText@CB3TextComponent@@
-// Shows a text alone: with `mode` one of several lines, at most `a8` wide; with `a10` one with effects; else a plain line.
-// The order of the statements must stay.
-bool CB3TextComponent::ShowText(bool mode, const CVec2 *textPos, const CVec2 *textPivot, const unsigned short *text,
-                               float height, float a8, int a9, int a10)
+// Shows a text alone: with `wrap` one of several lines, at most `wrapWidth` wide; with `withEffects` one with effects; else
+// a plain line. The order of the statements must stay.
+bool CB3TextComponent::ShowText(bool wrap, const CVec2 *textPos, const CVec2 *textPivot, const unsigned short *text,
+                               float height, float wrapWidth, int boxFlags, int withEffects)
 {
     m_active = true;
     m_0B = false;
     int root = g_feFade.m_texDict.m_textureId;
-    if (mode) {
+    if (wrap) {
         g_feTextBoxParams.offset = CVec2(0.0f, 0.0f);
         g_feTextBoxParams.lineGap = 1.0f;
         g_feTextBoxParams.font = g_graphicsManager.m_font;
@@ -67,9 +67,9 @@ bool CB3TextComponent::ShowText(bool mode, const CVec2 *textPos, const CVec2 *te
         g_feTextBoxParams.lastLine = -1;
         CFeSpriteDef *spr = g_feFade.m_texDict.Alloc(root, m_layer + 1);
         m_text = spr;
-        spr->SetupTextBox(a8, textPos, textPivot, &g_feFade, text,
-                          &g_feTextBoxParams, a9, 0);
-    } else if ((char)a10) {
+        spr->SetupTextBox(wrapWidth, textPos, textPivot, &g_feFade, text,
+                          &g_feTextBoxParams, boxFlags, 0);
+    } else if ((char)withEffects) {
         CFeSpriteDef *spr = g_feFade.m_texDict.Alloc(root, m_layer + 1);
         m_text = spr;
         ((CHudSprite *)spr)->SetPromptText(g_graphicsManager.m_font, textPos, textPivot, &g_feFade.m_white, 1, 0, 0, height, (const wchar_t *)text, 0, FLT_MAX);
@@ -85,8 +85,8 @@ bool CB3TextComponent::ShowText(bool mode, const CVec2 *textPos, const CVec2 *te
 }
 
 // FUNCTION: 0x000edc70 ?ShowCaption@CB3TextComponent@@
-// Shows text `textId` in another way, drawn by DrawFeCaptionText: probably with a black shadow, whose colour (+0x10),
-// distance (+0x20) and scale (+0x28) are kept here. Can be called again to change the text.
+// Shows text `textId` with a black shadow and a black outline (DrawFeCaptionText), whose colour (+0x10), distance (+0x20)
+// and width of the outline (+0x28) are kept here. Can be called again to change the text.
 bool CB3TextComponent::ShowCaption(const CVec2 *anchor, const CVec2 *pivot, int textId, float height)
 {
     int root = g_feFade.m_texDict.m_textureId;

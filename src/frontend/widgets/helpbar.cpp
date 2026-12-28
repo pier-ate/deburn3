@@ -61,8 +61,8 @@ extern const float krHelpMidX = krMenuTotalWidth * 0.5f;                // 0x005
 extern const float krHelpBarBaseY = krLayoutSizeY - 80.0f;              // 0x00570848 400
 extern const float krHelpBarSizeX = krMenuTotalWidth - 32.0f;           // 0x0057087C 608
 const CVec2 kInvBarExtent(1.0f / krHelpBarSizeX, 1.0f / krHelpBoxHeight); // 0x00407300 0.00164474
-const float krIconScaleX = krIconSlant;                                 // 0x005708C4 0.6
-const float krHelpSlideDuration = krFontScaleX;                         // 0x00570814 0.4
+const float krIconScaleX = krIconSlant;                                 // 0x005708C4 0.6: a factor of the letters' slant too
+const float krHelpSlideDuration = krFontScaleX;                         // 0x00570814 0.4 s: half of an amount's pulse
 
 // Never called: it only keeps constants in the file that the game's file has too.
 inline float UnplacedConstants298(float r) { return r * krHelpIconGap + r * krHelpTextGap + r * krHelpBoxMargin + r * krHelpBarHeight + r * krFullScale; }
@@ -74,8 +74,8 @@ struct CFeHelpBox
     CVec2                 size;         // +0x08
     CVec4                 colour;       // +0x10
     const unsigned short *text;         // +0x20
-    float                 offset;         // +0x24 text offset
-    float                 width;        // +0x28 text width
+    float                 offset;         // +0x24 how far it has scrolled, in seconds (100 pixels each)
+    float                 width;        // +0x28 of the text and the gap
     float                 gap;         // +0x2C
     char                  m_pad30[0x3C - 0x30];
     PFN_FeSpriteDraw      draw;         // +0x3C
@@ -87,7 +87,7 @@ void DrawHelpBox(CFeSpriteDef *spr, void *ctx);     // 0x000C9990
 
 // FUNCTION: 0x000c9870
 // Puts a help text into the bar: `gapWidth` is the gap before it repeats, `restart` starts the scrolling again, and with
-// `atLeft` a short text begins at the left edge of the bar instead of coming in from the right.
+// `atLeft` the text begins at the left edge of the bar instead of coming in from the right.
 void CFeHelpBox::Setup(const unsigned short *text, bool restart, bool atLeft, float gapWidth)
 {
     CONV_STACK(text);
@@ -95,12 +95,12 @@ void CFeHelpBox::Setup(const unsigned short *text, bool restart, bool atLeft, fl
     CFeHelpBox *box = this;
     float cy = krHelpBarBaseY + 32.0f;      // krHelpBarHeight; must be a plain number here and in HelpDropY
     CVec2 size(krHelpBarSizeX, krHelpTextSize);
-    float adv = MeasureFontAdvance(g_graphicsManager.m_font, text);
+    float advance = MeasureFontAdvance(g_graphicsManager.m_font, text);
     box->gap = gapWidth;
     box->text = text;
-    box->width = adv * krHelpTextSize + gapWidth;
+    box->width = advance * krHelpTextSize + gapWidth;
     if (restart)
-        box->offset = atLeft ? (adv * krHalf + size.x) * 0.01f : 0.0f;
+        box->offset = atLeft ? (advance * krHalf + size.x) * 0.01f : 0.0f;
     CVec2 pivot(0.5f, 0.5f);
     CVec2 off = pivot * size;
     CVec2 anchor(krHelpMidX, cy);
@@ -111,8 +111,8 @@ void CFeHelpBox::Setup(const unsigned short *text, bool restart, bool atLeft, fl
 }
 
 // FUNCTION: 0x000c9990
-// Draw callback of the help text: draws it word by word from the scroll offset on, and again behind itself until the
-// bar is full.
+// Draw callback of the help text: lays it out word by word from the scroll offset on, and again behind itself until the bar
+// is full; the words left of the bar are not drawn.
 void DrawHelpBox(CFeSpriteDef *spr, void *ctxp)
 {
     CFeHelpCtx *ctx = (CFeHelpCtx *)ctxp;
@@ -152,7 +152,7 @@ static __forceinline void SetCorner(CVec2 &p, float x, float y)
 // Lays the help text out from *text at *pos into g_2dCorners/g_2dUVs as a strip of slanted glyph quads
 // (5 points each: a joining duplicate, then bottom-left, bottom-right, top-left, top-right), advancing pos.x.
 // Stops after a space (one word per call) with *text at the next character; at the end of the string it
-// rewinds *text to ctx->text and adds the gap ctx+0xC (scaled). Returns the point count.
+// rewinds *text to ctx->text and adds the gap (scaled). Returns the point count.
 // The order of the variables and the one test behind the loop must stay.
 int FeHelpLayoutLine(CVec2 *scale, CVec2 *pos, const unsigned short **text, CFeSpriteDef *spr, CFeHelpCtx *ctx)
 {
@@ -214,12 +214,12 @@ extern struct CFeHelpText g_feHelp;  // 0x0046889C
 #define g_singleHelp IN_OBJECT(g_feHelp, 0, CFeHelpText *)  // 0x0046889C the single help entry
 
 // FUNCTION: 0x000c9f10
-void CB3HelpBarComponent::SetHelpOne(const unsigned short *text, bool atLeft, float width)
+void CB3HelpBarComponent::SetHelpOne(const unsigned short *text, bool atLeft, float gap)
 {
     g_singleHelp.text = text;
     g_singleHelp.list.pos = 0;
     g_singleHelp.list.count = 1;
-    SetHelp(&g_singleHelp, width, &g_singleHelp.list, atLeft);
+    SetHelp(&g_singleHelp, gap,&g_singleHelp.list, atLeft);
 }
 
 // CGt2dFrame::AddChild (0x1C1530), inline: a new node under `parent`. The game's copies set the members in different
@@ -496,13 +496,13 @@ bool CB3HelpBarComponent::Prepare()
 
 // FUNCTION: 0x000ca090 ?SetHelp@CB3HelpBarComponent@@
 // Opens the bar with help texts: `help` has one text per entry of the menu, and `list` says which entry is selected.
-// `width` is the gap before a text repeats.
-bool CB3HelpBarComponent::SetHelp(const CFeHelpText *help, float width, CFeListPos *list, bool atLeft)
+// `gap` is the room before a text repeats.
+bool CB3HelpBarComponent::SetHelp(const CFeHelpText *help, float gap, CFeListPos *list, bool atLeft)
 {
     m_active = true;
     m_0B = false;
     int tex = g_feFade.m_texDict.m_textureId;
-    m_gap = width;
+    m_gap = gap;
     m_sprites[0] = g_feFade.m_texDict.Alloc(tex, m_layer);
     m_root = (CFeSpriteDef *)FeAddChildInlineF((CGt2dFrame *)tex);
     FeResetRect(m_root);
@@ -608,24 +608,24 @@ static CVec2 s_pivotRight(1.0f, 0.5f);  // 0x407310
 #define g_engineDuckTime IN_OBJECT(g_vehicleAudioMgr, 0xc, float *)  // 0x0040E12C (g_soundMgr+0x2E1C)
 
 // FUNCTION: 0x000ca700
-// Sets an amount of money (`pos`): behind the left label or, with `last`, before the right one. The amount pulses, and
-// the counting sound starts if it is not running.
-void CB3HelpBarComponent::SetAmount(int pos, bool last)
+// Sets an amount of money: behind the left label or, with `right`, before the right one. The amount pulses, the counting
+// sound starts if it is not running, and the engines are quieter for ten seconds.
+void CB3HelpBarComponent::SetAmount(int amount, bool right)
 {
     CONV_STACK_THIS();
-    CONV_STACK(pos);
-    CONV_STACK(last);
-    UTF16 *text = last ? m_amountTexts[1] : m_amountTexts[0];
+    CONV_STACK(amount);
+    CONV_STACK(right);
+    UTF16 *text = right ? m_amountTexts[1] : m_amountTexts[0];
     CVec4 base;
     base = g_hudManager.colourLo;
     CVec4 colour = Lerp(g_hudManager.colourLo, g_hudManager.colourHi, 0.75f);
-    FormatMoney(text, pos);
+    FormatMoney(text, amount);
     if (!g_sfx.m_countBusy) {
         SfxPlayInline(0, SOUND_COUNT, 0.25f, 1.0f, false, 0.0f);
         g_sfx.m_countBusy = 2;
     }
     g_engineDuckTime = g_worldTime + kTen;
-    if (last) {
+    if (right) {
         CVec2 at(m_sprites[3]->pos.x - kTwenty, krHelpBarBaseY);
         ((CFeSprite *)m_sprites[2])->SetText(&at, &s_pivotRight, &base, &colour, krPromptMargin, krHelpTextStretch, text, FETEXT_OUTLINE, FLT_MAX);
         m_pulsing[1] = true;
@@ -656,18 +656,18 @@ static __forceinline void HelpDropY(CFeSpriteDef *const &slot, float t, CVec2 &p
 }
 
 // Scrolls the help text on, or sets the new one when another entry is selected.
-static __forceinline void HelpScrollText(CB3HelpBarComponent *c, float dt)
+static __forceinline void HelpScrollText(CB3HelpBarComponent *bar, float dt)
 {
-    const unsigned short *cur = (const unsigned short *)c->m_list;
-    int shown = c->m_shown;
-    if (shown != (int)*cur) {
-        signed char idx = (signed char)*cur;
-        c->m_shown = idx;
-        const unsigned short *const *texts = c->m_texts;
-        ((CFeHelpBox *)c->m_sprites[0])->Setup(texts[idx], false, false, c->m_gap);
+    const unsigned short *selected = (const unsigned short *)bar->m_list;       // m_list->pos
+    int shown = bar->m_shown;
+    if (shown != (int)*selected) {
+        signed char idx = (signed char)*selected;
+        bar->m_shown = idx;
+        const unsigned short *const *texts = bar->m_texts;
+        ((CFeHelpBox *)bar->m_sprites[0])->Setup(texts[idx], false, false, bar->m_gap);
     } else {
-        CFeSpriteDef *b = c->m_sprites[0];
-        CVec2 *scroll = &b->invSize;
+        CFeSpriteDef *box = bar->m_sprites[0];
+        CVec2 *scroll = &box->invSize;          // its y is CFeHelpBox::offset
         // ONLY-MATCHING: equal arms, for 0xCA8F0
         scroll->y = (shown > 7 ? dt : dt) + scroll->y;
     }
@@ -756,7 +756,7 @@ void CB3HelpBarComponent::UpdateFrame(int arg)
 
 // FUNCTION: 0x000cad00
 // Changes the help text of the open bar; without a text the bar stays empty.
-void CB3HelpBarComponent::SetText(const unsigned short *text, bool restart, bool atLeft, float width)
+void CB3HelpBarComponent::SetText(const unsigned short *text, bool restart, bool atLeft, float gap)
 {
     g_singleHelp.list.pos = 0;
     g_singleHelp.list.count = 1;
@@ -765,7 +765,7 @@ void CB3HelpBarComponent::SetText(const unsigned short *text, bool restart, bool
     m_list = &g_singleHelp.list;
     m_texts = &g_singleHelp.text;
     m_shown = 0;
-    m_gap = width;
+    m_gap = gap;
     if (m_sprites[0]) {
         g_feFade.m_texDict.Free(m_layer, m_sprites[0]);
         m_sprites[0] = 0;

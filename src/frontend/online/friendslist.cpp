@@ -1,5 +1,5 @@
 // The online friends list (CB3OnlineBuddiesMenuPage): the list itself, the menu of what can be done with one friend, the keyboard for
-// messages and for adding a friend by name, and the prompts of each request. The states are listed at m_state in the header.
+// messages and for adding a friend by name, and the prompts of each request. The states are listed at EState in the header.
 // "Mute" in the names is what the game calls BLOCK MAIL: messages from that player are refused.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
@@ -85,13 +85,14 @@ bool CB3OnlineBuddiesMenuPage::Activate()
     g_feFade.m_timer = 0.0f;
     g_feFade.m_phase = CFeFade::PHASE_FADE_IN;
     m_messageBuffer = heap;
-    m_textBase = 0x454;
+    m_textBase = 0x8A8 / 2;
     void *buf = g_feFade.m_strings.m_next;
     g_feFade.m_strings.m_next += 0x8A8 / 2;
     m_buf158 = buf;
     g_widgetMgr.m_heading.SetText(HEADING_MENU, g_textBank->strings[TEXT_FRIENDS]);
     g_widgetMgr.m_background.Open(0);
-    g_widgetMgr.m_prompts.Prepare(g_buddyClient.m_state == BUDDYSTATE_6 ? 0x600000105ULL : 0x500000105ULL, 3);
+    // back, select, change, "search" (0x400000000) and "appear online" (0x200000000) or "appear offline" (0x100000000)
+    g_widgetMgr.m_prompts.Prepare(g_buddyClient.m_state == BUDDYSTATE_6 ? 0x600000105ULL : 0x500000105ULL, PADARROW_UP_DOWN);
     g_widgetMgr.m_promptBar.Refresh();
     g_widgetMgr.m_buddyDisplay.Prepare((int)m_buf158);
     CFeListPos *view = &m_view;
@@ -460,7 +461,7 @@ void CB3OnlineBuddiesMenuPage::OnKeyboardCancel()
 
 // FUNCTION: 0x00092ea0 ?PollRosterList@CB3OnlineBuddiesMenuPage@@
 // The friends list: moving in it refreshes the button help, accept opens the menu for the selected friend, back leaves,
-// one more button switches between online and appearing offline, another opens the keyboard to add a friend.
+// X switches between online and appearing offline (BUDDYSTATE_6), Y opens the keyboard to search for a player by name.
 void CB3OnlineBuddiesMenuPage::PollRosterList()
 {
     // The two pad arrays must stay in scopes of their own.
@@ -471,12 +472,12 @@ void CB3OnlineBuddiesMenuPage::PollRosterList()
         if (entry)
             BuddyRosterIsMuted(entry);
         unsigned __int64 flags = g_widgetMgr.m_prompts.m_prompts;
-        flags |= 4;
+        flags |= HINT_SELECT;
         if (g_widgetMgr.m_prompts.m_active) {
             CFeWidget *widget = &g_widgetMgr.m_prompts;
             widget->Release();
         }
-        g_widgetMgr.m_prompts.Prepare(flags, 3);
+        g_widgetMgr.m_prompts.Prepare(flags, PADARROW_UP_DOWN);
         return;
     }
     if (g_game.input.MenuAccept(0) && BuddyApiRosterCount(g_buddyClient.m_ref) > 0) {
@@ -509,10 +510,10 @@ void CB3OnlineBuddiesMenuPage::PollRosterList()
             CPad *p = pads[i];
             bool pressed = false;
             if (p)
-                pressed = p->menu.rep[21].pressed != 0;
+                pressed = p->menu.rep[21].pressed != 0;     // X
             if (pressed) {
                 unsigned __int64 flags = g_widgetMgr.m_prompts.m_prompts;
-                flags &= ~0x300000000ULL;       // bits 32/33: online / appear-offline hints
+                flags &= ~0x300000000ULL;       // the hints "appear offline" (bit 32) and "appear online" (bit 33)
                 g_sfx.PlaySelect();
                 if (g_buddyClient.m_state == BUDDYSTATE_6) {
                     g_buddyClient.m_state = BUDDYSTATE_ONLINE;
@@ -529,7 +530,7 @@ void CB3OnlineBuddiesMenuPage::PollRosterList()
                     CFeWidget *widget = &g_widgetMgr.m_prompts;
                     widget->Release();
                 }
-                g_widgetMgr.m_prompts.Prepare(flags, 3);
+                g_widgetMgr.m_prompts.Prepare(flags, PADARROW_UP_DOWN);
                 return;
             }
         }
@@ -541,7 +542,7 @@ void CB3OnlineBuddiesMenuPage::PollRosterList()
             CPad *p = pads[i];
             bool pressed = false;
             if (p)
-                pressed = p->menu.rep[22].pressed != 0;
+                pressed = p->menu.rep[22].pressed != 0;     // Y
             if (pressed) {
                 m_state = STATE_TYPE_NAME;
                 g_widgetMgr.m_onScreenKeyboard.Show(true, 0);
@@ -580,7 +581,7 @@ void CB3OnlineBuddiesMenuPage::PollBrowseInput()
     if (g_game.input.MenuDown(0) && (int)m_pos + 1 < (int)m_count)
         m_pos++;
 }
-bool LobbyGameInfoCb(bool ok, const char *name, int unused, int sessionId, int userId, bool flagB, unsigned flags, CB3OnlineBuddiesMenuPage *screen);
+bool LobbyGameInfoCb(bool ok, const char *name, int roomName, int roomId, int gameId, bool hasPassword, unsigned videoFormat, CB3OnlineBuddiesMenuPage *screen);
 void LobbyInviteDone(bool ok, void *user);
 void LobbyAskDone(bool ok, CB3OnlineBuddiesMenuPage *screen);
 
@@ -595,7 +596,7 @@ static __forceinline void FormatPresence(CUtf8Text presence, unsigned short *out
 // its prompt. The values are given out in BuildFriendMenu.
 void CB3OnlineBuddiesMenuPage::RunMenuEntry()
 {
-    bool joinable;
+    bool sameGame;                  // the friend plays this game
     switch (m_values[m_pos]) {
     case ACTION_JOIN:           // asks the lobby where the friend is; LobbyGameInfoCb goes on
         m_state = STATE_JOINING;
@@ -617,8 +618,8 @@ void CB3OnlineBuddiesMenuPage::RunMenuEntry()
         FeSetPrompt(MSGBOX_OK, g_textBank->strings[TEXT_INVITE_FAILED], ANSWER_NONE, false);
         return;
     case ACTION_ACCEPT_INVITE:  // joins as with JOIN, or, if the friend plays another game, asks for its disc
-        ((CBuddyList *)&g_buddyClient)->IsJoinable(m_name, &joinable);
-        if (joinable) {
+        ((CBuddyList *)&g_buddyClient)->IsJoinable(m_name, &sameGame);
+        if (sameGame) {
             g_buddyClient.Decline(m_name, 0, 0);
             m_state = STATE_JOINING;
             g_netSession.m_lobby.GetRoomUserIn(m_name, (int)LobbyGameInfoCb, (int)this);
@@ -627,8 +628,8 @@ void CB3OnlineBuddiesMenuPage::RunMenuEntry()
             FeSetPrompt(MSGBOX_TEXT, g_textBank->strings[TEXT_JOINING_FRIEND], ANSWER_NONE, false);
             return;
         } else {
-            int r = g_buddyClient.Accept(m_name, 0, 0);
-            if (r == 0 || r == 0x12) {
+            int error = g_buddyClient.Accept(m_name, 0, 0);
+            if (error == 0 || error == 0x12) {
                 CUtf8Text presence;
                 ((CBuddyList *)&g_buddyClient)->GetPresence(m_name, &presence.text);
                 FormatPresence(presence, m_messageBuffer, g_textBank->strings[TEXT_INSERT_DISC]);
@@ -945,12 +946,12 @@ void CB3OnlineBuddiesMenuPage::PollFriendSearch()
 // FUNCTION: 0x00093f40 ?PollRemovePrompt@CB3OnlineBuddiesMenuPage@@
 // Removing a friend, in steps (SubState): a yes to the prompt starts an unmute, remove or remove-friend request, each
 // answer starts the next one that applies, the last step shows the result.
-// Original bug kept: when no request is started, the first step tests r uninitialised.
+// Original bug kept: when no request is started, the first step tests `error` uninitialised.
 void CB3OnlineBuddiesMenuPage::PollRemovePrompt()
 {
     CONV_STACK_THIS();
     int result = g_widgetMgr.m_messageBox.Poll(0, true);
-    int r;
+    int error;
     bool temporary;
     bool isFriend;
     switch (SubState()) {
@@ -965,15 +966,15 @@ void CB3OnlineBuddiesMenuPage::PollRemovePrompt()
             g_buddyClient.IsFriend(m_name, &isFriend);
             if (muted) {
                 SubState() = REMOVE_UNBLOCK;
-                r = g_buddyClient.Unmute(m_name, (BuddyDoneT)LobbyRemoveDone, this);
+                error = g_buddyClient.Unmute(m_name, (BuddyDoneT)LobbyRemoveDone, this);
             } else if (temporary) {
                 SubState() = REMOVE_TEMPORARY;
-                r = g_buddyClient.RemoveBuddy(m_name, (BuddyDoneT)LobbyRemoveDone, this);
+                error = g_buddyClient.RemoveBuddy(m_name, (BuddyDoneT)LobbyRemoveDone, this);
             } else if (isFriend) {
                 SubState() = REMOVE_FRIEND;
-                r = g_buddyClient.RemoveFriend(m_name, (BuddyDoneT)LobbyRemoveDone, this);
+                error = g_buddyClient.RemoveFriend(m_name, (BuddyDoneT)LobbyRemoveDone, this);
             }
-            if (r == 0) {
+            if (error == 0) {
                 g_widgetMgr.m_messageBox.DoRelease();
                 FeSetPrompt(MSGBOX_TEXT, g_textBank->strings[TEXT_REMOVING_FRIEND], ANSWER_NONE, false);
                 return;
@@ -996,17 +997,17 @@ void CB3OnlineBuddiesMenuPage::PollRemovePrompt()
             g_buddyClient.IsFriend(m_name, &isFriend);
             if (temporary) {
                 SubState() = REMOVE_TEMPORARY;
-                r = g_buddyClient.RemoveBuddy(m_name, (BuddyDoneT)LobbyRemoveDone, this);
+                error = g_buddyClient.RemoveBuddy(m_name, (BuddyDoneT)LobbyRemoveDone, this);
             } else if (isFriend) {
                 SubState() = REMOVE_FRIEND;
-                r = g_buddyClient.RemoveFriend(m_name, (BuddyDoneT)LobbyRemoveDone, this);
+                error = g_buddyClient.RemoveFriend(m_name, (BuddyDoneT)LobbyRemoveDone, this);
             } else {
                 SubState() = REMOVE_SHOWN;
                 g_widgetMgr.m_messageBox.DoRelease();
                 FeSetPrompt(MSGBOX_OK, g_textBank->strings[TEXT_FRIEND_REMOVED], ANSWER_OK, false);
                 return;
             }
-            if (r == 0)
+            if (error == 0)
                 return;
         }
         SubState() = REMOVE_SHOWN;
@@ -1021,14 +1022,14 @@ void CB3OnlineBuddiesMenuPage::PollRemovePrompt()
             g_buddyClient.IsFriend(m_name, &isFriend);
             if (isFriend) {
                 SubState() = REMOVE_FRIEND;
-                r = g_buddyClient.RemoveFriend(m_name, (BuddyDoneT)LobbyRemoveDone, this);
+                error = g_buddyClient.RemoveFriend(m_name, (BuddyDoneT)LobbyRemoveDone, this);
             } else {
                 SubState() = REMOVE_SHOWN;
                 g_widgetMgr.m_messageBox.DoRelease();
                 FeSetPrompt(MSGBOX_OK, g_textBank->strings[TEXT_FRIEND_REMOVED], ANSWER_OK, false);
                 return;
             }
-            if (r == 0)
+            if (error == 0)
                 return;
         }
         SubState() = REMOVE_SHOWN;
@@ -1058,17 +1059,18 @@ void CB3OnlineBuddiesMenuPage::PollRemovePrompt()
 }
 
 // FUNCTION: 0x000942b0 ?PollMutePrompt@CB3OnlineBuddiesMenuPage@@
-// "Block this player's mail?": yes sends the request.
+// "Block this player's mail?": yes sends the request, unless the mail is blocked already. OK on the result goes back to the list,
+// no to the menu of the friend. The next five questions work the same way.
 void CB3OnlineBuddiesMenuPage::PollMutePrompt()
 {
     int result = g_widgetMgr.m_messageBox.Poll(0, true);
     if (result == ANSWER_YES) {
         BuddyRosterT *entry = BuddyApiFind(g_buddyClient.m_ref, m_name);
-        bool ready;
+        bool muted;
         if (!entry)
-            ready = false;
+            muted = false;
         else
-            ready = BuddyRosterIsMuted(entry) == 1;
+            muted = BuddyRosterIsMuted(entry) == 1;
         if (!g_sfx.m_started) {
             g_sfx.m_started = true;
             if (g_sfx.m_enabled)
@@ -1076,7 +1078,7 @@ void CB3OnlineBuddiesMenuPage::PollMutePrompt()
             else
                 g_sfx.Play(0, SOUND_SELECT, 0.4f, 1.0f, false, 0.0f);
         }
-        if (!ready) {
+        if (!muted) {
             g_buddyClient.m_muteDone = (BuddyDoneT)LobbyMuteDone;
             g_buddyClient.m_muteUser = this;
             if (BuddyTranslateError(BuddyApiMute(g_buddyClient.m_ref, m_name, BuddyMuteCallback, &g_buddyClient)) == 0) {
@@ -1113,11 +1115,11 @@ void CB3OnlineBuddiesMenuPage::PollUnmutePrompt()
     int result = g_widgetMgr.m_messageBox.Poll(0, true);
     if (result == ANSWER_YES) {
         BuddyRosterT *entry = BuddyApiFind(g_buddyClient.m_ref, m_name);
-        bool ready;
+        bool muted;
         if (!entry)
-            ready = false;
+            muted = false;
         else
-            ready = BuddyRosterIsMuted(entry) == 1;
+            muted = BuddyRosterIsMuted(entry) == 1;
         if (!g_sfx.m_started) {
             g_sfx.m_started = true;
             if (g_sfx.m_enabled)
@@ -1125,7 +1127,7 @@ void CB3OnlineBuddiesMenuPage::PollUnmutePrompt()
             else
                 g_sfx.Play(0, SOUND_SELECT, 0.4f, 1.0f, false, 0.0f);
         }
-        if (ready) {
+        if (muted) {
             g_buddyClient.m_unmuteDone = (BuddyDoneT)LobbyUnmuteDone;
             g_buddyClient.m_unmuteUser = (int)this;
             if (BuddyTranslateError(BuddyApiUnmute(g_buddyClient.m_ref, m_name, BuddyUnmuteCallback, &g_buddyClient)) == 0) {
@@ -1167,15 +1169,15 @@ void CB3OnlineBuddiesMenuPage::PollRevokePrompt()
         }
         BuddyRosterT *entry = BuddyApiFind(g_buddyClient.m_ref, m_name);
         int error = 1;
-        bool ready = false;
+        bool asked = false;
         if (entry) {
-            ready = BuddyRosterIsAsked(entry) == 1;
-            if (ready) {
+            asked = BuddyRosterIsAsked(entry) == 1;
+            if (asked) {
                 g_buddyClient.m_askDone = (BuddyDoneT)FriendRevokedCallback;
                 g_buddyClient.m_askUser = this;
                 error = BuddyTranslateError(
                     BuddyApiAnswerFriend(g_buddyClient.m_ref, m_name, FRIENDANSWER_REVOKE, BuddyAskFriendCallback, &g_buddyClient));
-                if (error == 0 && ready) {
+                if (error == 0 && asked) {
                     g_widgetMgr.m_messageBox.DoRelease();
                     FeSetPrompt(MSGBOX_TEXT, g_textBank->strings[TEXT_REVOKING_REQUEST], ANSWER_NONE, false);
                     return;
@@ -1215,15 +1217,15 @@ void CB3OnlineBuddiesMenuPage::PollAcceptPrompt()
         }
         BuddyRosterT *entry = BuddyApiFind(g_buddyClient.m_ref, m_name);
         int error = 1;
-        bool ready = false;
+        bool askedUs = false;
         if (entry) {
-            ready = BuddyRosterAskedUs(entry) == 1;
-            if (ready) {
+            askedUs = BuddyRosterAskedUs(entry) == 1;
+            if (askedUs) {
                 g_buddyClient.m_askDone = (BuddyDoneT)LobbyAcceptDone;
                 g_buddyClient.m_askUser = this;
                 error = BuddyTranslateError(
                     BuddyApiAnswerFriend(g_buddyClient.m_ref, m_name, FRIENDANSWER_ACCEPT, BuddyAskFriendCallback, &g_buddyClient));
-                if (error == 0 && ready) {
+                if (error == 0 && askedUs) {
                     g_widgetMgr.m_messageBox.DoRelease();
                     FeSetPrompt(MSGBOX_TEXT, g_textBank->strings[TEXT_ACCEPTING_FRIEND], ANSWER_NONE, false);
                     return;
@@ -1262,15 +1264,15 @@ void CB3OnlineBuddiesMenuPage::PollRejectPrompt()
         }
         BuddyRosterT *entry = BuddyApiFind(g_buddyClient.m_ref, m_name);
         int error = 1;
-        bool ready = false;
+        bool askedUs = false;
         if (entry) {
-            ready = BuddyRosterAskedUs(entry) == 1;
-            if (ready) {
+            askedUs = BuddyRosterAskedUs(entry) == 1;
+            if (askedUs) {
                 g_buddyClient.m_askDone = (BuddyDoneT)LobbyRejectDone;
                 g_buddyClient.m_askUser = this;
                 error = BuddyTranslateError(
                     BuddyApiAnswerFriend(g_buddyClient.m_ref, m_name, FRIENDANSWER_REJECT, BuddyAskFriendCallback, &g_buddyClient));
-                if (error == 0 && ready) {
+                if (error == 0 && askedUs) {
                     g_widgetMgr.m_messageBox.DoRelease();
                     FeSetPrompt(MSGBOX_TEXT, g_textBank->strings[TEXT_REJECTING_FRIEND], ANSWER_NONE, false);
                     return;
@@ -1309,15 +1311,15 @@ void CB3OnlineBuddiesMenuPage::PollBlockPrompt()
         }
         BuddyRosterT *entry = BuddyApiFind(g_buddyClient.m_ref, m_name);
         int error = 1;
-        bool ready = false;
+        bool askedUs = false;
         if (entry) {
-            ready = BuddyRosterAskedUs(entry) == 1;
-            if (ready) {
+            askedUs = BuddyRosterAskedUs(entry) == 1;
+            if (askedUs) {
                 g_buddyClient.m_askDone = (BuddyDoneT)LobbyBlockDone;
                 g_buddyClient.m_askUser = this;
                 error = BuddyTranslateError(
                     BuddyApiAnswerFriend(g_buddyClient.m_ref, m_name, FRIENDANSWER_BLOCK, BuddyAskFriendCallback, &g_buddyClient));
-                if (error == 0 && ready) {
+                if (error == 0 && askedUs) {
                     g_widgetMgr.m_messageBox.DoRelease();
                     FeSetPrompt(MSGBOX_TEXT, g_textBank->strings[TEXT_BLOCKING_REQUESTS], ANSWER_NONE, false);
                     return;
@@ -1351,6 +1353,7 @@ void LobbyAddDone(bool ok, CB3OnlineBuddiesMenuPage *screen)
 }
 
 // FUNCTION: 0x00094df0 ?LobbyRemoveDone@@YAX_NPAVCB3OnlineBuddiesMenuPage@@@Z
+// The callback of the requests of STATE_ASK_REMOVE: keeps the answer for the next step.
 void LobbyRemoveDone(bool ok, CB3OnlineBuddiesMenuPage *screen)
 {
     screen->m_answer = ok;
@@ -1366,7 +1369,7 @@ void LobbyRemoveDone(bool ok, CB3OnlineBuddiesMenuPage *screen)
     }
 }
 
-// The callbacks of the requests: close the "please wait" prompt and say whether it worked.
+// The callbacks of the requests: close the prompt that is shown meanwhile and say whether it worked.
 // Each branch must make its own FeSetPrompt call.
 // FUNCTION: 0x00094e90 ?LobbyMuteDone@@YAX_NPAX@Z
 void LobbyMuteDone(bool ok, void *user)
@@ -1393,6 +1396,7 @@ void LobbyUnmuteDone(bool ok, void *user)
 }
 
 // FUNCTION: 0x00094f90 ?LobbyAskDone@@YAX_NPAVCB3OnlineBuddiesMenuPage@@@Z
+// STATE_ADDING_FRIEND: when it worked, straight back to the list.
 void LobbyAskDone(bool ok, CB3OnlineBuddiesMenuPage *screen)
 {
     if (g_widgetMgr.m_messageBox.m_active)
@@ -1441,25 +1445,27 @@ void LobbyBlockDone(bool ok, void *user)
 }
 
 // FUNCTION: 0x00095190 ?LobbyGameInfoCb@@YA_N_NPBDHHH0IPAVCB3OnlineBuddiesMenuPage@@@Z
-// The lobby's answer to "where is this friend playing": shows an error prompt, or keeps the host and session ids and
-// joins the game, after asking for its password when it has one. ONLY-MATCHING: the gotos and the second test of `ok`.
-bool LobbyGameInfoCb(bool ok, const char *name, int unused, int sessionId, int userId, bool flagB,
-                     unsigned flags, CB3OnlineBuddiesMenuPage *screen)
+// The lobby's answer to "where is this friend" (LobbyOnlineHookT; `name` is that of the game, `videoFormat` its GAMEFLAG_50HZ
+// or _60HZ): shows an error prompt, or keeps the ids of the game and the room and joins the game, after asking for its password
+// when it has one. A friend who is in no game, only in a room: goes to that lobby. ONLY-MATCHING: the gotos and the second test
+// of `ok`.
+bool LobbyGameInfoCb(bool ok, const char *name, int roomName, int roomId, int gameId, bool hasPassword,
+                     unsigned videoFormat, CB3OnlineBuddiesMenuPage *screen)
 {
-    bool runs50Hz = (flags >> 4) & 1;           // the friend's game; the two rates cannot play together
+    bool runs50Hz = (videoFormat >> 4) & 1;     // the friend's game; the two rates cannot play together
     if (!ok) {
         g_netSession.m_lobby.m_failed = false;
         g_netSession.m_lobby.m_busy = false;
         g_netSession.m_lobby.m_requestDone = true;
     }
     if (ok) {                                   // must not be an `else`
-        if (userId == 0)
-            goto session;
+        if (gameId == 0)
+            goto inRoom;
         if (runs50Hz) {
             if (g_graphicsManager.m_pal50)
-                goto regionOk;
+                goto rateOk;
         } else if (!g_graphicsManager.m_pal50) {
-            goto regionOk;
+            goto rateOk;
         }
         g_widgetMgr.m_messageBox.DoRelease();
         const unsigned short **strings = g_textBank->strings;
@@ -1468,13 +1474,13 @@ bool LobbyGameInfoCb(bool ok, const char *name, int unused, int sessionId, int u
         else
             FeSetPrompt(MSGBOX_OK, strings[TEXT_HOST_RUNS_60HZ], ANSWER_OK, false);
         return true;
-    regionOk:
-        if (userId > 0) {
+    rateOk:
+        if (gameId > 0) {
             strncpy(screen->m_hostName, name, 0x20);
-            screen->m_gameId = userId;
-            screen->m_sessionId = sessionId;
+            screen->m_gameId = gameId;
+            screen->m_sessionId = roomId;
             if (g_inLobbyGame) {
-                if (g_netSession.m_lobby.m_gameId == userId) {
+                if (g_netSession.m_lobby.m_gameId == gameId) {
                     g_widgetMgr.m_messageBox.DoRelease();
                     screen->EnterBrowse();
                     return true;
@@ -1482,7 +1488,7 @@ bool LobbyGameInfoCb(bool ok, const char *name, int unused, int sessionId, int u
                 g_netSession.ClearAllPlayers();
                 g_netSession.m_lobby.LeaveCurrentGame();
             }
-            if (!flagB) {
+            if (!hasPassword) {
                 screen->m_joinPassword[0] = 0;
                 screen->m_state = CB3OnlineBuddiesMenuPage::STATE_JOIN;
                 return true;
@@ -1497,11 +1503,11 @@ bool LobbyGameInfoCb(bool ok, const char *name, int unused, int sessionId, int u
             panel.SetText(g_textBank->strings[TEXT_ENTER_GAME_PASSWORD], true);
             return true;
         }
-    session:
-        if (sessionId > 0) {
+    inRoom:
+        if (roomId > 0) {
             strncpy(screen->m_hostName, "", 0x20);
             float timer = g_feFadeDuration;
-            screen->m_sessionId = sessionId;
+            screen->m_sessionId = roomId;
             screen->m_joinPassword[0] = 0;
             g_feFade.m_result = CFeFade::RESULT_FRIENDS_LOBBY;
             g_feFade.m_startFlag = false;
@@ -1524,6 +1530,7 @@ bool LobbyGameInfoCb(bool ok, const char *name, int unused, int sessionId, int u
 }
 
 // FUNCTION: 0x00095430 ?EnterBrowse@CB3OnlineBuddiesMenuPage@@
+// Shows the friends list (STATE_LIST), with its widgets and hints, and closes the menu of a friend.
 void CB3OnlineBuddiesMenuPage::EnterBrowse()
 {
     m_state = STATE_LIST;
@@ -1543,7 +1550,7 @@ void CB3OnlineBuddiesMenuPage::EnterBrowse()
     CFeWidget *prompt = &g_widgetMgr.m_prompts;  // must be released through a pointer (a virtual call)
     if (g_widgetMgr.m_prompts.m_active)
         prompt->Release();
-    g_widgetMgr.m_prompts.Prepare(flags, 3);
+    g_widgetMgr.m_prompts.Prepare(flags, PADARROW_UP_DOWN);
 }
 
 extern "C" int BuddyRosterIsSameProduct(BuddyRosterT *entry);   // 0x002113D0 (peerjoin.h declares it over BuddyT)
@@ -1655,20 +1662,20 @@ void CB3OnlineBuddiesMenuPage::BuildFriendMenu(bool justFound)
     entry = BuddyApiFind(g_buddyClient.m_ref, m_name);
     if (entry) {
         unsigned flags = BuddyRosterGetFlags(entry);
-        if ((flags & 0x400000) && !(flags & 8))
+        if ((flags & 0x400000) && !(flags & 8))     // BUDDY_GAME_RECEIVED, _ACCEPTED (eaonline/buddyapi.h)
             invitedUs = true;
     }
     bool invited = false;               // we have invited the player
     entry = BuddyApiFind(g_buddyClient.m_ref, m_name);
     if (entry) {
         unsigned flags = BuddyRosterGetFlags(entry);
-        if ((flags & 0x20000) && !(flags & 8))
+        if ((flags & 0x20000) && !(flags & 8))      // BUDDY_GAME_SENT, _ACCEPTED
             invited = true;
     }
-    bool joinable;
+    bool sameGame;                      // the player plays this game
     entry = BuddyApiFind(g_buddyClient.m_ref, m_name);
     if (entry)
-        joinable = BuddyRosterIsSameProduct(entry) != 0;
+        sameGame = BuddyRosterIsSameProduct(entry) != 0;
     bool noReply;                       // the entry is not a player who can be answered
     entry = BuddyApiFind(g_buddyClient.m_ref, m_name);
     if (entry == 0)
@@ -1710,7 +1717,7 @@ void CB3OnlineBuddiesMenuPage::BuildFriendMenu(bool justFound)
             }
             AddEntry(TEXT_SEND_MAIL, ACTION_SEND_MAIL, false);
         }
-        if (state == BUDDYSTATE_ONLINE && joinable)
+        if (state == BUDDYSTATE_ONLINE && sameGame)
             AddEntryHere(this, TEXT_JOIN, ACTION_JOIN);
         AddEntryHere(this, TEXT_VIEW_PROFILE, ACTION_VIEW_PROFILE);
         if (!muted)
@@ -1775,6 +1782,7 @@ void CB3OnlineBuddiesMenuPage::BuildFriendMenu(bool justFound)
 }
 
 // FUNCTION: 0x00095e60 ?LobbyInviteDone@@YAX_NPAX@Z
+// STATE_INVITING: the server's answer to the invitation.
 void LobbyInviteDone(bool ok, void *user)
 {
     if (ok) {

@@ -84,7 +84,8 @@ void CFeSpriteDef::SetupButton(const CVec2 *anchor, const CVec2 *pivot, int id)
 }
 
 // FUNCTION: 0x000f2220 DrawFeButtonSprite
-// Draws a button glyph (full rect with UV set B and the faded colour, then the inset rect with UV set A and the raw sprite colour).
+// Draws a button glyph: the full rect with UV set B in the prompts' colour, then, inset by half the difference of the two sets'
+// sizes, set A in the sprite's own colour. The two sets are equal, so that the second covers the first.
 void DrawFeButtonSprite(CFeSpriteDef *spr, void *ctxp)
 {
     // ONLY-MATCHING: the macro in place of a local, the sprite's copies s / sA / sB and the chain of pointers to the corners.

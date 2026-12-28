@@ -65,15 +65,15 @@ static __forceinline CPad *ActiveOnlinePad()
     return &g_onlinePlayers[g_onlineActivePlayer];
 }
 
-// The viewer's questions to the pad; the numbers are the inputs of include/game/input.h (kPadUp ..). The "...Pressed" ones are
-// true only in the frame in which the input goes down; `obj` is the viewer, which keeps the "is held" flags.
+// The viewer's questions to the pad. The "...Pressed" ones are true only in the frame in which the input goes down; `obj` is the
+// viewer, which keeps the "is held" flags.
 
 // FUNCTION: 0x00011FB0
 bool OnlinePadLeftThumbPressed(char *obj)
 {
     CPad *pad = ActiveOnlinePad();
     char *latch = obj + 0x24C;
-    float v = pad->Value(14);
+    float v = pad->Value(kPadLeftThumb);
     if (Abs(v) < krBootDeadZone) {
         if (latch)
             *latch = 0;
@@ -92,7 +92,7 @@ bool OnlinePadDownPressed(char *obj)
 {
     CPad *pad = ActiveOnlinePad();
     char *latch = obj + 0x230;
-    float v = pad->Value(1);
+    float v = pad->Value(kPadDown);
     if (Abs(v) < krBootDeadZone) {
         if (latch)
             *latch = 0;
@@ -111,7 +111,7 @@ bool OnlinePadRightThumbPressed(char *obj)
 {
     CPad *pad = ActiveOnlinePad();
     char *latch = obj + 0x231;
-    float v = pad->Value(15);
+    float v = pad->Value(kPadRightThumb);
     if (Abs(v) < krBootDeadZone) {
         if (latch)
             *latch = 0;
@@ -130,7 +130,7 @@ bool OnlinePadStartPressed(char *obj)
 {
     CPad *pad = ActiveOnlinePad();
     char *latch = obj + 0x232;
-    float v = pad->Value(12);
+    float v = pad->Value(kPadStart);
     if (Abs(v) < krBootDeadZone) {
         if (latch)
             *latch = 0;
@@ -148,7 +148,7 @@ bool OnlinePadStartPressed(char *obj)
 bool OnlinePadUpHeld()
 {
     CPad *pad = ActiveOnlinePad();
-    float v = pad->Value(0);
+    float v = pad->Value(kPadUp);
     if (Abs(v) < krBootDeadZone)
         return false;
     return true;
@@ -158,7 +158,7 @@ bool OnlinePadUpHeld()
 bool OnlinePadWhiteHeld()
 {
     CPad *pad = ActiveOnlinePad();
-    float v = pad->Value(21);
+    float v = pad->Value(kPadWhite);
     if (Abs(v) < krBootDeadZone)
         return false;
     return true;
@@ -168,7 +168,7 @@ bool OnlinePadWhiteHeld()
 bool OnlinePadBlackHeld()
 {
     CPad *pad = ActiveOnlinePad();
-    float v = pad->Value(20);
+    float v = pad->Value(kPadBlack);
     if (Abs(v) < krBootDeadZone)
         return false;
     return true;
@@ -178,7 +178,7 @@ bool OnlinePadBlackHeld()
 bool OnlinePadYHeld()
 {
     CPad *pad = ActiveOnlinePad();
-    float v = pad->Value(19);
+    float v = pad->Value(kPadY);
     if (Abs(v) < krBootDeadZone)
         return false;
     return true;
@@ -188,7 +188,7 @@ bool OnlinePadYHeld()
 bool OnlinePadAHeld()
 {
     CPad *pad = ActiveOnlinePad();
-    float v = pad->Value(16);
+    float v = pad->Value(kPadA);
     if (Abs(v) < krBootDeadZone)
         return false;
     return true;
@@ -198,7 +198,7 @@ bool OnlinePadAHeld()
 bool OnlinePadXHeld()
 {
     CPad *pad = ActiveOnlinePad();
-    float v = pad->Value(18);
+    float v = pad->Value(kPadX);
     if (Abs(v) < krBootDeadZone)
         return false;
     return true;
@@ -208,7 +208,7 @@ bool OnlinePadXHeld()
 bool OnlinePadBHeld()
 {
     CPad *pad = ActiveOnlinePad();
-    float v = pad->Value(17);
+    float v = pad->Value(kPadB);
     if (Abs(v) < krBootDeadZone)
         return false;
     return true;
@@ -218,14 +218,14 @@ bool OnlinePadBHeld()
 float OnlinePadRightStickX()
 {
     CPad *pad = ActiveOnlinePad();
-    return pad->Value(26);
+    return pad->Value(kPadRightStickX);
 }
 
 // FUNCTION: 0x000125E0
 float OnlinePadLeftStickX()
 {
     CPad *pad = ActiveOnlinePad();
-    float v = pad->Value(24);
+    float v = pad->Value(kPadLeftStickX);
     if (Abs(v) < krBootDeadZone)
         return 0.0f;
     return ClampF(v, -1.0f, 1.0f);
@@ -235,7 +235,7 @@ float OnlinePadLeftStickX()
 float OnlinePadLeftStickY()
 {
     CPad *pad = ActiveOnlinePad();
-    float v = pad->Value(25);
+    float v = pad->Value(kPadLeftStickY);
     if (Abs(v) < krBootDeadZone)
         return 0.0f;
     return ClampF(v, -1.0f, 1.0f);
@@ -264,7 +264,7 @@ struct SBootState
     bool  m_debrisAButton, m_debrisBButton, m_colourButton, m_payloadButton, m_234;     // the button is held; m_234 is written, never read
     char  m_pad235[3];
     int   m_payload, m_needsSetup;      // +0x238 which load the lorry carries
-    float m_debrisStrength;
+    float m_debrisStrength;             // +0x240 share of a hit's strength: 1 for the first one, then 0.333
     int   m_step;                       // +0x244
     int   m_viewerMode;
     bool  m_overlayButton, m_showOverlay;   // +0x24C the button is held, the debug drawing is on
@@ -391,57 +391,60 @@ extern SVec4Init g_bootAxisYData;  // 0x003F7F80
 extern SVec4Init g_bootAxisXData;  // 0x003F7F70
 #define g_bootAxisX ((CVec4 &)g_bootAxisXData)
 
-// 0x12FA40 (partdamage.cpp): starts one debris piece at `pos` in the direction `dir`.
-void __stdcall ImpactVehicleDeform(CCarDamageView *damage, int c, void *block, CCarView *car, CCarDef *def,
-                                CgsID owner, int two, int one, const CVec4 *pos, const CVec4 *dir,
-                                float dist, bool one2);
+// 0x12FA40 (physics/partdamage.cpp): dents the car's body with one hit at `pos` in the direction `dir`; `dist` is the strength of
+// the hit. A hitKind of 3 is the car viewer's.
+void __stdcall ImpactVehicleDeform(CCarDamageView *damage, int trafficType, void *block, CCarView *car, CCarDef *def,
+                                CgsID owner, int slotType, int hitKind, const CVec4 *pos, const CVec4 *dir,
+                                float dist, bool atOnce);
 
 // The lights of the first racer's car (SCarDefinition::lights at racer+0x68), which Update switches by the pad.
 struct SBootPadBits
 {
     char          pad00[0x68];
+    // CARLIGHT_ON, FLASH, FRONT (Y), REAR (A), BRAKE (X), LEFT (White), RIGHT (Black), REVERSE (B)
     unsigned char m_0 : 1, m_1 : 1, m_axis19 : 1, m_axis16 : 1, m_axis18 : 1, m_axis21 : 1, m_axis20 : 1, m_axis17 : 1;
 };
 
 // FUNCTION: 0x00012ac0 ?Update@CCarViewer@@UAEXXZ
 // One frame of the car viewer. The left stick turns the camera round the first racer's car, the right one zooms (up and down) and
 // chooses the load of a lorry (left and right); the right trigger spins the wheels. Pressing the left stick shows the drawing of
-// the car's body, down on the cross and pressing the right stick send a debris piece at the car from the camera's side and from
-// above (probably to see it take damage). Start gives the next colour; A, B, X, Y, Black and White switch the car's lights while
-// they are held; Back goes to the front end.
-// Must stay: one `pos` for both pieces, `car` set before `damage`, `orient` as a copy, the loop that clears the six flags.
+// the car's body or hides it. Down on the cross dents the car with a hit from the camera's left, pressing the right stick with one
+// from above it; the first hit has its full strength, all later ones a third. Up on the cross opens and shuts the moving parts.
+// Start gives the next colour. While they are held, Y lights the front lamps, A the rear, X the brake lamps, B the reversing lamps,
+// White and Black the left and the right indicators. Back goes to the front end.
+// Must stay: one `pos` for both hits, `car` set before `damage`, `orient` as a copy, the loop that clears the six flags.
 void CCarViewer::Update()
 {
-    CVec4 pos;                          // the spawn point of both blocks (one variable, `dir` is one per block)
+    CVec4 pos;                          // where either hit comes from (one variable, `dir` is one per block)
     SBootState *d = (SBootState *)this;
     if (mode)
         mode->Update();
     if (owner)
         owner->Update();
     SCarDefinition *car = (SCarDefinition *)g_raceState.racers[0]->matrix;
-    SCarPayload *list = car->model->payloads;
+    SCarPayload *payloads = car->model->payloads;
     SCarDamage *damage = &g_raceState.racers[0]->Damage();
-    if (list)
-        damage->payload = &list[d->m_payload];
+    if (payloads)
+        damage->payload = &payloads[d->m_payload];
     SCarPartModel *model = car->model;
     if (d->m_needsSetup) {
         d->m_cameraDistance = (model->boxMax.z - model->boxMin.z) * krBootLengthScale;
-        CGtCamera *sub = &m_camera;
+        CGtCamera *camera = &m_camera;
         if (m_camera.Prepare()) {
             d->m_viewFov = krBootStartFov;
             d->m_view14 = 0.0f;
-            g_viewCamera.m_target = (CViewTarget *)sub;
-            sub->m_viewCamera = (int)&g_viewCamera;
+            g_viewCamera.m_target = (CViewTarget *)camera;
+            camera->m_viewCamera = (int)&g_viewCamera;
         }
         d->m_needsSetup = 0;
     }
     ((CPartDyn *)&damage->fx)->Update();
     d->m_cameraYaw += OnlinePadLeftStickX() * krBootTurnRate;
     d->m_cameraPitch += OnlinePadLeftStickY() * krBootTurnRate;
-    float v = ActiveOnlinePad()->Value(27);
-    d->m_cameraDistance -= v * krBootZoomRate;
+    float zoom = ActiveOnlinePad()->Value(kPadRightStickY);
+    d->m_cameraDistance -= zoom * krBootZoomRate;
     d->m_cameraDistance = ClampF(d->m_cameraDistance, krBootMinHeight, krBootMaxHeight);
-    d->m_wheelSpin = ActiveOnlinePad()->Value(23) * krBootSpinRate;
+    d->m_wheelSpin = ActiveOnlinePad()->Value(kPadRightTrigger) * krBootSpinRate;
     if (OnlinePadLeftThumbPressed((char *)this))
         d->m_showOverlay = !d->m_showOverlay;
     if (OnlinePadDownPressed((char *)this)) {
@@ -473,8 +476,8 @@ void CCarViewer::Update()
             d->m_debrisStrength = 0.333f;
     }
     if (car->model->payloads) {
-        float sel = ActiveOnlinePad()->Value(26);
-        if (sel > krBootAxisLimit) {
+        float stickX = ActiveOnlinePad()->Value(kPadRightStickX);
+        if (stickX > krBootAxisLimit) {
             if (!d->m_payloadButton) {
                 d->m_payload = Min(d->m_payload + 1, car->model->numPayloads - 1);
                 d->m_payloadButton = true;
@@ -516,9 +519,9 @@ void CCarViewer::Update()
     {
         CMatrix *wheel = damage->wheelMatrix;
         for (int i = 0; i < car->model->numWheels; i++) {
-            float ang = (i & 1) ? d->m_wheelSpin : -d->m_wheelSpin;
+            float angle = (i & 1) ? d->m_wheelSpin : -d->m_wheelSpin;
             CMatrix rot;
-            rot = CMatrix::Rotation(wheel[i].row[0], ang);
+            rot = CMatrix::Rotation(wheel[i].row[0], angle);
             CVec4 keep;
             keep.v = wheel[i].row[3].v;
             CMatrix turned = wheel[i] * rot;
@@ -542,9 +545,9 @@ void CCarViewer::Update()
     {
         CMatrix *part = damage->partBase;
         for (int j = 0; j < car->model->numParts; j++) {
-            int idx = model->partKind[j];
+            int kind = model->partKind[j];
             CVec4 axis;
-            axis.v = ((CVec4 *)d->m_hingeAxes[idx])->v;
+            axis.v = ((CVec4 *)d->m_hingeAxes[kind])->v;
             CVec4 keep;
             keep.v = part[j].row[3].v;
             CMatrix rot;
@@ -561,13 +564,13 @@ void CCarViewer::Update()
             car->colour = car->colour % mdl->colourTexture->m_numSurfaces;
         }
     }
-    float stick = ActiveOnlinePad()->Value(13);
-    if (!(Abs(stick) < 0.3f)) {
+    float back = ActiveOnlinePad()->Value(kPadBack);
+    if (!(Abs(back) < 0.3f)) {
         if (d->m_viewerMode != VIEWERMODE_BODY) {
-            SCarDamage *r = &g_raceState.racers[0]->Damage();
-            r->deformed = 0;
+            SCarDamage *dented = &g_raceState.racers[0]->Damage();
+            dented->deformed = 0;
             for (int k = 0; k < 6; k++)
-                r->partFlags[k] = 0;
+                dented->partFlags[k] = 0;
         }
         if (g_game.mode == GAMESTATE_RUN) {
             g_game.nextTask = &g_frontEnd;
@@ -598,7 +601,7 @@ static __forceinline void BtBeginFrame()
 // bones, two yellow ones for each of six moving parts. Both loops must count the arrows with the one `n`.
 void CCarViewer::Render()
 {
-    D3DDevice_Clear(0, NULL, 0xF3, 0, 1.0f, 0);
+    D3DDevice_Clear(0, NULL, D3DCLEAR_TARGET | D3DCLEAR_ZBUFFER | D3DCLEAR_STENCIL, 0, 1.0f, 0);
     g_graphicsManager.m_feClearedFlag = true;
     g_viewCamera.Update();
     g_invViewWidth = 1.0f / g_viewCamera.m_viewWindow.x;
@@ -645,16 +648,16 @@ void CCarViewer::Render()
                     for (int k = 0; k < 2; k++) {
                         int j = i * 2 + k;
                         CMatrix product = damage->partPairB[j] * damage->partBase[i];
-                        CMatrix wheel;
-                        wheel = product;
-                        tail = wheel.row[3];
+                        CMatrix piece;          // one of the part's two pieces, in the car's space
+                        piece = product;
+                        tail = piece.row[3];
                         float length = model->pairLength[j];
-                        const CVec4 &axis = wheel.row[2];
+                        const CVec4 &axis = piece.row[2];
                         CVec4 reach;
                         reach.v = _mm_mul_ps(axis.v, BtSplat(length).v);
                         head.v = _mm_add_ps(tail.v, reach.v);
-                        barb1 = Vec4Add(head, Vec4Sub(wheel.row[0], axis) * 0.2f * 0.3f);
-                        const CVec4 &side = wheel.row[0];       // must stand after the first barb
+                        barb1 = Vec4Add(head, Vec4Sub(piece.row[0], axis) * 0.2f * 0.3f);
+                        const CVec4 &side = piece.row[0];      // must stand after the first barb
                         barb2 = Vec4Add(head, Vec4Sub(-side, axis) * 0.2f * 0.3f);
                         arrows[n].Set(yellow, tail, head, barb1, barb2);
                         n++;

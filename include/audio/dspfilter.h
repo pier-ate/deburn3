@@ -1,5 +1,5 @@
 // A filter effect on the console's sound DSP (src/audio/dspfilter.cpp). Two live at manager+0xB8 and +0x12C (0x1526A0); the
-// vehicle audio code at 0x159250/0x159304 updates them (manager = 0x411C20 + player offset).
+// vehicle audio code at 0x159250/0x159304 updates them (manager = 0x411C20).
 // Parameters are 24-bit DSP fixed point: (int)(min(x, 1) * 8388607).
 #ifndef AUDIO_DSPFILTER_H
 #define AUDIO_DSPFILTER_H

@@ -90,7 +90,7 @@ struct SLobbyGameInfo
     void SetLanguage(unsigned char language) { m_language = 0; m_word18 |= language << 24; }
 };
 
-// Tour/lobby settings the lobby screen fills in.
+// The request that the race is loaded from: the crash event, the track, .. of the joined game (OnlineLoadGameInfo).
 #define g_tourEvent IN_OBJECT(g_eventRequest, 0x140, CgsID *)  // 0x00463C30
 #define g_tourTrack IN_OBJECT(g_eventRequest, 0xe8, CgsID *)  // 0x00463BD8
 #define g_onlineRaceType IN_OBJECT(g_eventRequest, 0x10, int *)  // 0x00463B00 the game's mode
@@ -104,15 +104,15 @@ struct LobbyInfoT { char m_pad00[0x24]; int m_rank; };
 extern "C" LobbyInfoT *LobbyApiGetInfo(LobbyApiRefT *lobby, int tag);   // 0x216460
 unsigned OnlineAverageRank();           // 0xA4800
 bool OnlineConfirmPressed();            // 0xA41B0
-void OnlineCheckLobbyReady();           // 0xA19B0
+void OnlineCheckLobbyReady();           // 0xA19B0 (STATE_CAR_NOT_ALLOWED: the answer to its message)
 bool OnPlayerTalking(int id, char valid, CB3OnlineLobbyPage *screen);   // 0x9FA30 (callback of ForEachTalker, cdecl)
-bool ChatMessageCallback(const char *tag, const char *name);                           // 0x9F790 (chat callback, cdecl: sender, text)
+bool ChatMessageCallback(const char *sender, const char *message);                     // 0x9F790 (chat callback, cdecl)
 #ifndef OWN_g_fe_5A3759
 #define g_onlineStage IN_OBJECT(g_netSession, 0x30dd9, bool *)  // 0x005A3759
 #else
 extern bool g_onlineStage;  // 0x005A3759
 #endif
-// CB3TableSelectComponent's Release as the game inlines it: frees the widget's block on its layer.
+// CB3TableSelectComponent's Release as the game inlines it: frees the bar behind the chosen row.
 inline void FeReleaseBlockWidget(CB3TableSelectComponent &w)
 {
     if (w.m_active) {
@@ -206,14 +206,14 @@ public:
     void AddEntry(int text, int id, bool disabled);  // 0xA4880 (this EAX, text ESI, id/disabled on the stack, ret 8)
 
     void SetPlayerHeadsetStatus(int row, unsigned char flags);   // 0xA28F0 (row EAX, this ECX, flags EBX)
-    void SetPlayerCar(int row, CgsID id, int param);  // 0xA2A20 (row EAX, this EDX, id and param on the stack, ret 0xC)
+    void SetPlayerCar(int row, CgsID id, int colour);  // 0xA2A20 (row EAX, this EDX, id and colour on the stack, ret 0xC)
     void OpenChatKeyboard();                  // 0xA3000 (this EAX): opens the keyboard for a chat line
     void BuildGameOptionsText();        // 0xA3D80 (this on the stack, ret 4): the joined game's one-line options text at +0x1384
-    int  GetCarClass(CgsID id);        // 0xA3B30 (ret 8; this is unused): the class index of a vehicle id, else the id's low word
+    int  GetCarClass(CgsID id);        // 0xA3B30 (ret 8; this is unused): the class of a vehicle id (VCLASS_), else the id's low word
     void ScrollBack();                  // 0xA3420 (this ECX)
     void ShowRows();                    // 0x9FC20 (this ESI): resets the widgets and the row layout, state 1
-    void ClosePopup();                  // 0xA2FC0 (this EAX)
-    void ConfirmPrompt();               // 0xA1220 (this ESI)
+    void ClosePopup();                  // 0xA2FC0 (this EAX): leaves the on-screen keyboard
+    void ConfirmPrompt();               // 0xA1220 (this ESI): state 4, OK on the answer to the request to be friends
     void PollMailSentPrompt();                  // 0x9F9C0 (this on the stack, ret 4)
     void UpdateSelectPlayerPageMode();  // 0xA0BF0 (this=EDI): list navigation with the pad's up/down/accept of the active player
     void UpdateBuddyDetailsPageMode();  // 0xA0EA0 (this=EAX): the buddy details page's input
@@ -234,13 +234,13 @@ public:
     void OnKeyboardDone();                  // 0xA2DC0 (this=EAX): the text entry was confirmed (state 2: chat line, state 5: message)
     void UpdateLatency();                  // 0xA16E0 (this on the stack, ret 4): refreshes every row's signal bars
     // Per-row helpers: `row` is a list row; rows outside the visible window are ignored.
-    void SetPlayerName(int row, const char *name, bool flagA, bool flagB);   // 0xA2640 (row EAX, name EDX, this EDI, flagB BL, flagA on the stack, ret 4)
-    void SetRowRank(int row, int value, bool flagA, bool flagB);          // 0xA2760 (row EAX, value ECX, this EDI, flagB BL, flagA on the stack, ret 4)
+    void SetPlayerName(int row, const char *name, bool notReady, bool redTeam);   // 0xA2640 (row EAX, name EDX, this EDI, redTeam BL, notReady on the stack, ret 4)
+    void SetRowRank(int row, int rank, bool notReady, bool redTeam);          // 0xA2760 (row EAX, rank ECX, this EDI, redTeam BL, notReady on the stack, ret 4)
     void SetPlayerLatency(int row, int level);                                   // 0xA2AE0 (row EAX, this ECX, level ESI)
     void ClearRow(int row);                                                // 0xA2C20 (row EAX, this ESI)
 
     CFeListPos m_cursor;                        // +0x04 the chosen one of the visible rows
-    bool       m_gameInfoChanged;               // +0x08 m_gameInfo was changed (new track or event): send it to the lobby
+    bool       m_gameInfoChanged;               // +0x08 m_gameInfo was changed (new options or a new random track): send it to the lobby
     bool       m_chooseTeam;                    // +0x09 just joined: go to the red team if it has fewer players
     char       m_pad0a[2];
     float      m_time;                          // +0x0C since the screen was opened
@@ -288,7 +288,7 @@ public:
     float      m_voiceSentTime;                 // +0x139C when the voice state was last sent to the others
     int        m_nextScreen;                    // +0x13A0 the screen's result after STATE_UPDATING_PLAYER (NEXT_NONE = stay)
     bool       m_allLinked;                     // +0x13A4 every console is connected to every other one
-    bool       m_allCarsAllowed;                // +0x13A5 everybody has a car that the game allows (and no team is empty)
+    bool       m_allCarsAllowed;                // +0x13A5 everybody is on this screen with a car that the game allows, and no team is empty
     bool       m_listBuilt;                     // +0x13A6
     bool       m_wasOwner;                      // +0x13A7 this player owned the game at the last look
     bool       m_paramsChanged;                 // +0x13A8 m_params is to be sent to the lobby
@@ -300,7 +300,8 @@ public:
 
     // The icons of m_voiceIcons.
     enum { VOICE_ICON_OFF = 0, VOICE_ICON_SPEAKERS = 1, VOICE_ICON_HEADSET = 2, VOICE_ICONS = 3 };
-    // The flags in m_params.m_params[2].
+    // The flags in m_params.m_params[2]; its top byte is the car's colour. IN_LOBBY is taken away while the player is on another
+    // screen (car, options, friends, ..): the race cannot start then.
     enum { PARAM_IN_LOBBY = 1, PARAM_RED_TEAM = 2 };
 };
 
@@ -319,7 +320,6 @@ struct CNetMsgVoiceState : CNetMsgHeader
 
 // The vehicle a network player chose (+0x4D8).
 inline CgsID OnlinePlayerVehicle(CNetPlayer *p) { return *(CgsID *)&p->m_lobbyInfo.vehicleIdLow; }
-// 0x0057C3CA is g_localPlayerKey.m_32 (gamemodes/modec.h).
 
 // The pads g_game.input.pads (game/input.h), and which of them player 0 uses (g_game.input.padOfPlayer[0], signed).
 #define g_onlinePlayers IN_OBJECT(g_game, 0x7584, CPad (*)[])  // 0x004AE724
@@ -327,8 +327,8 @@ inline CgsID OnlinePlayerVehicle(CNetPlayer *p) { return *(CgsID *)&p->m_lobbyIn
 #define g_numEventPlayers IN_OBJECT(g_eventRequest, 0x1c, int *)  // 0x00463B0C
 #define g_hostPlayerId IN_OBJECT(g_netSession, 0x30dc0, int *)  // 0x005A3740 (the lobby's host id)
 
-// Colours of the red team's rows (0x4054B0: normal, selected, may not race). The front end's item
-// colours are g_feFade.colour (0x557880), g_feFade.m_selected (+0x10) and g_feFade.m_highlight (+0x20).
+// Colours of the red team's rows (0x4054B0: normal, selected, not ready). The other rows have g_feFade.colour (0x557880),
+// g_feFade.m_selected (+0x10) and g_feFade.m_highlight (+0x20) for the same three.
 extern CVec4F g_redTeamRowColours[3];                // 0x004054B0
 
 // Size callback of the signal column's heading (+0x15C of the screen): the size of two icons with two pixels between them

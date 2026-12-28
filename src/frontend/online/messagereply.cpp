@@ -1,5 +1,5 @@
-// The screen of a message from another player (CB3OnlineReadMailMenuPage, g_screenMgr+0x6DF4): answer it on the keyboard, mute
-// the sender, report them (result 0x26) or leave. The sender's name and the text are in g_menuFlow.
+// The screen of a message from another player (CB3OnlineReadMailMenuPage, g_screenMgr+0x6DF4): answer it on the keyboard, block
+// the sender's messages, report them (RESULT_REPORT_SENDER) or leave. The sender's name and the text are in g_menuFlow.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -147,11 +147,11 @@ void CB3OnlineReadMailMenuPage::SendEnteredText()
         return;
     }
     g_widgetMgr.m_onScreenKeyboard.Show(false, 0);
-    const UTF16 *name = g_widgetMgr.m_onScreenKeyboard.m_text;
-    if (WStrLen(name) > 0) {
+    const UTF16 *typed = g_widgetMgr.m_onScreenKeyboard.m_text;
+    if (WStrLen(typed) > 0) {
         char buddyName[16];
         char text[200];
-        UnicodeToUtf8(name, text, 200);
+        UnicodeToUtf8(typed, text, 200);
         g_widgetMgr.m_buddyDisplay.GetSelectedName(buddyName);
         g_buddyClient.m_sendDone = SentMailCallback;
         g_buddyClient.m_sendUser = this;
@@ -173,6 +173,7 @@ void CB3OnlineReadMailMenuPage::SendEnteredText()
 }
 
 // FUNCTION: 0x000afb60 ?PollPrompt@CB3OnlineReadMailMenuPage@@
+// The message about the answer: OK goes back to the menu.
 void CB3OnlineReadMailMenuPage::PollPrompt()
 {
     if (g_widgetMgr.m_messageBox.Poll(0, true) == ANSWER_OK) {
@@ -184,6 +185,7 @@ void CB3OnlineReadMailMenuPage::PollPrompt()
 }
 
 // FUNCTION: 0x000afbe0 ?CancelWait@CB3OnlineReadMailMenuPage@@
+// Closes the keyboard, back to the menu; nothing is waited for here.
 void CB3OnlineReadMailMenuPage::CancelWait()
 {
     switch (m_state) {
@@ -280,68 +282,69 @@ void CB3OnlineReadMailMenuPage::UpdateMenu()
 void CB3OnlineReadMailMenuPage::UpdateKeyboard()
 {
     CONV_STACK_THIS();      // ONLY-MATCHING
-    CB3OnScreenKeyboardComponent &w = g_widgetMgr.m_onScreenKeyboard;
+    CB3OnScreenKeyboardComponent &keyboard = g_widgetMgr.m_onScreenKeyboard;
     CPad *pads[kNumPads];
     g_game.input.GetPads(pads, 0);
     for (char i = 0; i < kNumPads; i++) {
-        CPad *p = pads[i];
-        if (p && p->menu.rep[kMenuLeft].pressed) {
-            w.SelectNextLeft();
+        CPad *pad = pads[i];
+        if (pad && pad->menu.rep[kMenuLeft].pressed) {
+            keyboard.SelectNextLeft();
             g_sfx.Play(g_sfx.m_frontEndBank, SOUND_KBMOVE, 0.3f, 1.0f, false, 0.0f);
             return;
         }
     }
     if (g_game.input.MenuRight(0)) {
-        w.SelectNextRight();
+        keyboard.SelectNextRight();
         g_sfx.Play(g_sfx.m_frontEndBank, SOUND_KBMOVE, 0.3f, 1.0f, false, 0.0f);
     } else if (g_game.input.MenuUp(0)) {
-        w.SelectNextUp();
+        keyboard.SelectNextUp();
         g_sfx.Play(g_sfx.m_frontEndBank, SOUND_KBMOVE, 0.3f, 1.0f, false, 0.0f);
     } else if (g_game.input.MenuDown(0)) {
-        w.SelectNextDown();
+        keyboard.SelectNextDown();
         g_sfx.PlayKbMove();
     } else if (g_game.input.MenuAccept(0)) {
-        w.PressKey(w.m_page);
+        keyboard.PressKey(keyboard.m_page);
         g_sfx.PlayKbSelect();
     } else if (g_game.input.MenuPressedLeftTrigger(0)) {
-        w.SelectShift();
+        keyboard.SelectShift();
         g_sfx.PlayKbSelect();
     } else if (g_game.input.MenuPressedRightTrigger(0)) {
-        w.SelectCapsLock();
+        keyboard.SelectCapsLock();
         g_sfx.PlayKbSelect();
     } else {
     g_game.input.GetPads(pads, 0);
     for (char i = 0; i < kNumPads; i++) {
-        CPad *p = pads[i];
+        CPad *pad = pads[i];
         bool pressed = false;
-        if (p)
-            pressed = p->menu.rep[kMenuBlack].pressed != 0;
+        if (pad)
+            pressed = pad->menu.rep[kMenuBlack].pressed != 0;
         if (pressed) {
-            w.SelectSymbols();
+            keyboard.SelectSymbols();
             g_sfx.PlayKbSelect();
             return;
         }
     }
     g_game.input.GetPads(pads, 0);
     for (char i = 0; i < kNumPads; i++) {
-        CPad *p = pads[i];
+        CPad *pad = pads[i];
         bool pressed = false;
-        if (p)
-            pressed = p->menu.rep[kMenuWhite].pressed != 0;
+        if (pad)
+            pressed = pad->menu.rep[kMenuWhite].pressed != 0;
         if (pressed) {
             g_sfx.PlayKbSelect();
-            w.SelectAccents();
+            keyboard.SelectAccents();
             return;
         }
     }
     if (g_game.input.MenuBack(0)) {
         m_state = STATE_MENU;
-        w.Show(false, 0);
+        keyboard.Show(false, 0);
     }
     }
 }
 
 // FUNCTION: 0x000b0160 ?PollResultPrompt@CB3OnlineReadMailMenuPage@@
+// Whether the sender's messages are blocked now: OK leaves the screen.
 void CB3OnlineReadMailMenuPage::PollResultPrompt()
 {
     if (g_widgetMgr.m_messageBox.Poll(0, true) == ANSWER_OK) {
@@ -355,7 +358,7 @@ void CB3OnlineReadMailMenuPage::PollResultPrompt()
 }
 
 // FUNCTION: 0x000b01f0 ?MailBanBuddyCallback@@YAX_NPAX@Z
-// The sender was muted, or not (callback of BuddyApiMute; 0xB0270 stores it at 0x57C2BC): says so.
+// The sender's messages are blocked now, or not (0xB0270 stores this callback at 0x57C2BC): says so.
 void MailBanBuddyCallback(bool worked, void *user)
 {
     g_widgetMgr.m_messageBox.DoRelease();
@@ -366,8 +369,8 @@ void MailBanBuddyCallback(bool worked, void *user)
 }
 
 // FUNCTION: 0x000b0270
-// The mute question: yes mutes the sender (name at g_menuFlow+0x71E) and waits for the answer,
-// no goes back to the menu.
+// "Block messages from this person?": yes asks the server for it (the sender's name is at g_menuFlow+0x71E) and waits for the
+// answer, no goes back to the menu.
 void CB3OnlineReadMailMenuPage::PollMutePrompt()
 {
     switch (g_widgetMgr.m_messageBox.Poll(0, true)) {

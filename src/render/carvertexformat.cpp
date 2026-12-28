@@ -1,5 +1,6 @@
-// The vertex format of the car model's shaders. The constants of the headers below have their start-up functions here
-// (0x263580 on). In the game this is probably one file with 0x43EF0, which stands in shadow.cpp.
+// The vertex format of the debug drawing's shader (g_debugVertexShader; the car model has nothing to do with it). The constants of
+// the headers below have their start-up functions here (0x263580 on). In the game this is probably one file with 0x43EF0, which
+// stands in shadow.cpp.
 #include "core/consts/barrier.h"
 #include "core/consts/allmaths.h"
 #include "core/consts/worldaxes.h"

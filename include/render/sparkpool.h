@@ -34,9 +34,9 @@ typedef char CheckSize_SFxSparkDef[sizeof(SFxSparkDef) == 0x50 ? 1 : -1];
 struct CSpark                       // 0x20 bytes
 {
     RwV3d pos;                      // +0x00
-    float landY;                    // +0x0C: y just after the first bounce (or the start y)
+    float landY;                    // +0x0C: height at the start of the path after the first bounce, worked back (or the start y)
     RwV3d vel;                      // +0x10
-    float landVelY;                 // +0x1C
+    float landVelY;                 // +0x1C .. and its vertical speed there
 };
 
 // Four sparks with their start times.

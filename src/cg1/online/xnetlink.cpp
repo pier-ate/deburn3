@@ -10,7 +10,7 @@
 unsigned char g_titleKey[32];       // 0x0049C124
 bool          g_titleKeySet = false; // 0x004A1EBC
 
-// First byte of a network packet: two flag bits and a 6-bit XOR parity.
+// First byte of a network packet: two flag bits (NETMSG_PENDING and NETMSG_STALE of net/netmsg.h) and a 6-bit XOR parity.
 struct SPacketHeader
 {
     unsigned char flag1  : 1;
@@ -42,7 +42,7 @@ bool CheckPacketParity(unsigned char *pkt, int len)
 }
 
 // FUNCTION: 0x001b5de0
-// Keeps the 32-byte title key; the comma-separated dump was only ever printed in debug builds.
+// Keeps the 32-byte title key. Nothing reads `text`, a list of its bytes; probably a debug build printed it.
 void SetTitleKey(const char *key)
 {
     char text[160];

@@ -1,4 +1,4 @@
-// A movie as a 2D sprite: its picture is drawn as a textured rectangle. (The file's name says "camera": the movie was once taken for one.)
+// A movie as a 2D sprite: its picture is drawn as a textured rectangle. Also the set-up of two-coloured rectangles.
 #include "core/consts/barrier.h"
 #include "core/consts/mathconsts.h"
 #include "core/consts/smallranges.h"
@@ -60,10 +60,11 @@ void __stdcall SetupMovieSprite(CFeSpriteDef *out, const CVec2 *anchor, const CV
 }
 
 // FUNCTION: 0x001c58a0
-// The movie with a border behind it: like SetupMovieSprite, but the sprite also keeps scale / size at +0x28 and a flag byte 1.
+// The movie with a border behind it: like SetupMovieSprite, but the sprite also keeps the border's width as
+// a part of the sprite's size (+0x28) and a flag that it is wanted.
 // Must stay a free function with the movie last, as SetupMovieSprite; `out` needs CONV_STACK_ASM, not CONV_STACK.
 void __stdcall SetupMovieSpriteWithBorder(CFeSpriteDef *out, const CVec2 *anchor, const CVec4 *colour, const CVec2 *pivot,
-                                   const CVec2 *size, const CVec2 *scale, const CXmvMovie *movie)
+                                   const CVec2 *size, const CVec2 *border, const CXmvMovie *movie)
 {
     CONV_STACK_ASM(out);
     CONV_STACK(colour);
@@ -71,21 +72,21 @@ void __stdcall SetupMovieSpriteWithBorder(CFeSpriteDef *out, const CVec2 *anchor
     out->invSize = CVec2((float)frame->m_width, (float)frame->m_height) / CVec2((float)frame->m_width, (float)frame->m_height);
     out->source = movie;
     out->scaled = 1;
-    CVec2 ratio(scale->x / size->x, scale->y / size->y);
-    *(CVec2 *)&out->drawData = ratio;
-    CVec2 scaled = *pivot * *size;
-    out->pos = *anchor - scaled;
+    CVec2 borderPart(border->x / size->x, border->y / size->y);
+    *(CVec2 *)&out->drawData = borderPart;
+    CVec2 pivotOffset = *pivot * *size;
+    out->pos = *anchor - pivotOffset;
     out->size = *size;
     out->colour = *colour;
     out->draw = DrawMovieSprite;
 }
 
-// What SetupScaled / Setup stored in the sprite at +0x20 (the draw callback's context): the part of the picture to show, the
+// What the two functions above stored in the sprite at +0x20 (the draw callback's context): the part of the picture to show, the
 // width of the border as a part of the sprite's size, the movie, and whether the border is wanted.
 struct SMovieSpriteData
 {
     CVec2      shownPart;               // +0x00 (sprite +0x20) the part of the picture to show, always (1, 1)
-    CVec2      border;                  // +0x08 (sprite +0x28) the width of the border
+    CVec2      border;                  // +0x08 (sprite +0x28) the width of the border as a part of the sprite's size
     CXmvMovie *movie;                   // +0x10 (sprite +0x30)
     bool       backdrop;                // +0x14 (sprite +0x34)
 };
@@ -122,12 +123,12 @@ static __forceinline void Set2DZTestInline(bool enable)
     if (g_2dZTest != enable) {
         if (g_2dBatchCount > 0)
             Flush2D();
-        if (!g_rsQueuedTab[0x8F]) {
-            g_rsList[g_rsCount] = 0x8F;
-            g_rsQueuedTab[0x8F] = 1;
+        if (!g_rsQueuedTab[D3DRS_ZENABLE]) {
+            g_rsList[g_rsCount] = D3DRS_ZENABLE;
+            g_rsQueuedTab[D3DRS_ZENABLE] = 1;
             g_rsCount++;
         }
-        g_rsValueTab[0x8F] = enable;
+        g_rsValueTab[D3DRS_ZENABLE] = enable;
         g_2dZTest = enable;
     }
 }
@@ -194,7 +195,7 @@ struct C2DVertex
     unsigned pad14;
 };
 
-// The render-state queue the primitive switch feeds (placeholder names; 0x42 is the queued state id).
+// RenderWare's queue of changed render states, as in batch2d.cpp.
 extern int g_rsCount;                   // 0x0075DB60
 extern int g_rsList[];                  // 0x0075DE20
 extern const int g_2dPrimTable[][3];          // 0x003A7C28
@@ -206,7 +207,7 @@ extern int g_rsValueTab[];              // 0x0075D4A0 + id * 4
 
 // FUNCTION: 0x001c59a0
 // Draws the movie's picture as a textured rectangle over the sprite's area (optionally on a flat, larger rectangle
-// first), then restores the 2D library's texel bias and render state 0x8F. Draws nothing once the movie has ended.
+// first) with the z test on, then sets the texel bias again and switches the z test off. Draws nothing once the movie has ended.
 // The order of the locals and the blocks around the products must stay.
 void DrawMovieSprite(CFeSpriteDef *spr, void *vctx)
 {
@@ -259,17 +260,18 @@ void DrawMovieSprite(CFeSpriteDef *spr, void *vctx)
 }
 
 // FUNCTION: 0x001c5e70
-// A rectangle at anchor - pivot * size, white, with the draw callback g_2dRectDraw[style].
+// A rectangle of two packed colours at anchor - pivot * size, with the draw callback g_2dRectDraw[style]. The colours lie in
+// invSize, which the callbacks read as their context; the sprite's own colour is white.
 void CFeSpriteDef::SetupScaledRect(const CVec2 *anchor, const CVec2 *pivot, const CVec2 *size,
-                                   int invX, int invY, int style)
+                                   int firstColour, int secondColour, int style)
 {
     CONV_STACK_THIS();
     CONV_STACK(anchor);
-    CONV_STACK(invX);
-    CONV_STACK(invY);
+    CONV_STACK(firstColour);
+    CONV_STACK(secondColour);
     CONV_STACK(style);
-    *(int *)&invSize.x = invX;
-    *(int *)&invSize.y = invY;
+    *(int *)&invSize.x = firstColour;
+    *(int *)&invSize.y = secondColour;
     CVec4 white;
     white.x = 1.0f;
     white.y = 1.0f;
@@ -284,7 +286,7 @@ void CFeSpriteDef::SetupScaledRect(const CVec2 *anchor, const CVec2 *pivot, cons
 }
 
 // FUNCTION: 0x001c5f40
-// A scaled rectangle whose "inverse size" slots carry two packed colours (c0 and c1, scaled by 255).
+// The same from two colours of floats (c0 and c1, 0 to 1).
 void __fastcall SetupGradientRect(const CVec4 *c0, CFeSpriteDef *spr, const CVec2 *anchor, const CVec2 *pivot,
                                   const CVec2 *size, const CVec4 *c1, int style)
 {

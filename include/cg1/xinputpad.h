@@ -16,7 +16,7 @@
 enum
 {
     kXPadNumValues  = 28,
-    kXPadNumButtons = 23,               // the slots that get a pressed flag
+    kXPadNumButtons = 23,               // the slots that get a pressed flag: all buttons but the right trigger (23)
     kXPadNumPorts   = 4,
     kXPadInserted   = 2,                // SPadPort::m_state
 };

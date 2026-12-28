@@ -46,23 +46,23 @@ typedef char CheckLayout_COnlineScreenSelection[sizeof(COnlineScreenSelection) =
                                                 offsetof(COnlineScreenSelection, m_crashEvents) == 0x178 &&
                                                 offsetof(COnlineScreenSelection, m_region) == 0x644 ? 1 : -1];
 
-// g_screenMgr+0x6E20 (0xB4650, a sibling of CB3OnlineCrashRecordsMenuPage::Activate): same shape, this in EAX.
+// g_screenMgr+0x6E20 (0xB4650, a sibling of CB3OnlineCrashRecordsMenuPage::Activate): the records of one track, the most
+// takedowns or the best lap times. The same layout, this in EAX.
 class CB3OnlineTrackRecordsMenuPage : public CScreen
 {
 public:
     void Update();
     void Release();
-    bool Open(CgsID vehicle);           // 0xB4650 (this EAX, vehicle on the stack, ret 8; returns true)
+    bool Open(CgsID track);             // 0xB4650 (this EAX, track on the stack, ret 8; returns true)
 };
 
-// 0xADFE0: opens the menu of the lobby list screen `list` (g_screenMgr+0xBDA0) on top of
-// `settings` (g_screenMgr+0x6E44). All on the stack (ret 8).
-// The second argument is really a UTF-8 name. Returns true.
-bool __stdcall OnlineListOpenOn(void *list, const char *settings);
+// 0xADFE0: opens the statistics of the player `name` (UTF-8): `screen` = CB3OnlinePlayerStatsPage, g_screenMgr+0xBDA0. All on the
+// stack (ret 8). Returns true.
+bool __stdcall OnlineListOpenOn(void *screen, const char *name);
 
-// 0xB0460: opens the leaderboard screen g_screenMgr+0x6E40 on board `mode` (0 to 8), for some with a track or crash junction
-// (`vehicle`). All on the stack (ret 0x10).
-bool __stdcall PrepareRecordsDisplayPage(void *screen, int mode, CgsID vehicle);   // returns true
+// 0xB0460: opens the leaderboard screen g_screenMgr+0x6E40 on `board` (0 to 8), for some with a track or crash junction
+// (`place`). All on the stack (ret 0x10).
+bool __stdcall PrepareRecordsDisplayPage(void *screen, int board, CgsID place);   // returns true
 
 // 0xAB850: g_screenMgr+0xD020 (CB3OnlinePlayersMenuPage) activation (this EAX, no stack arguments).
 bool OnlineFriendsActivate(void *screen);       // returns true

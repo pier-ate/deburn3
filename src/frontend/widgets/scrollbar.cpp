@@ -57,7 +57,7 @@ bool CB3ScrollBarComponent::Init(const CVec2 *anchor, const CVec2 *pivot, const 
     float perEntry = 1.0f / m_count;
     float thumb = (m_height - 32.0f) * perEntry;
     m_step = thumb;
-    if (thumb < krThumbWidth) {
+    if (thumb < krThumbWidth) {                // 10, here the least height
         thumb = krThumbWidth;                  // the order of the two statements must stay
         m_step -= perEntry * thumb;
     }
@@ -67,7 +67,7 @@ bool CB3ScrollBarComponent::Init(const CVec2 *anchor, const CVec2 *pivot, const 
 }
 
 // FUNCTION: 0x000e2a60
-// The arrow at the top (0) or at the bottom (1). It has another colour while the list is at that end.
+// The arrow at the top (0) or at the bottom (1). It is dim while the list is at that end.
 void CB3ScrollBarComponent::SetupArrow(int which)
 {
     int icon = 15;

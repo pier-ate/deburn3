@@ -36,11 +36,12 @@ struct CFeSpriteSetup : CFeSpriteDef
 {
     // 0xFA780: this on the stack, size=ECX, pivot=EDX, anchor=ESI, ret 4.
     void SetupPanel(const CVec2 *anchor, const CVec2 *pivot, const CVec2 *size);
-    // 0xFAD30: as SetupPanel, with `flags` (FEPANEL_) and `wideFrame` (not 0 = the wide frame) at +0x28/+0x2C, ret 0xC.
+    // 0xFAD30: as SetupPanel, with `flags` (FEPANEL_) and `wideFrame` (not 0 = the frame in one blue) at +0x28/+0x2C, ret 0xC.
     void SetupPanelEx(const CVec2 *anchor, const CVec2 *pivot, const CVec2 *size, int flags, int wideFrame);
-    // 0xFB810: width in XMM1 (height g_barHeight), pivot=ECX, anchor=EDX, the rest on the stack.
+    // 0xFB810: width in XMM1 (height g_barHeight), pivot=ECX, anchor=EDX, the rest on the stack. Two arrows: `a` = the end of
+    // the left one, `b` = the gap between their tips.
     void SetupBar(const CVec2 *anchor, const CVec2 *pivot, float width, float a, float b, const CVec4 *colour);
-    // 0xFA4E0: this=ECX, d=EBX, pivot=ESI, anchor=EDI, a/b/c on the stack (ret 0xC).
+    // 0xFA4E0: this=ECX, missing=EBX, pivot=ESI, anchor=EDI, gold/silver/bronze on the stack (ret 0xC).
     void SetupMedalPile(const CVec2 *anchor, const CVec2 *pivot, int gold, int silver, int bronze, int missing);
 };
 

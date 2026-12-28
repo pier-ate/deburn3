@@ -56,7 +56,7 @@ CScrapeMgr::CScrapeMgr()
     t.endColour.w = 0.625f;
     strcpy(t.texName, "fxscrape");
     t.texture = NULL;
-    t.blend = 1;
+    t.blend = MARKBLEND_ALPHA;
     t.width = 1.75f;
     t.endWidth = 1.5f;
     t.fadeTime = 15.0f;

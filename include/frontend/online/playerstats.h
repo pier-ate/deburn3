@@ -1,5 +1,5 @@
 // CB3OnlinePlayerStatsPage (g_screenMgr+0xBDA0, size <= 0xC20, src/frontend/online/playerstats.cpp, 0xAE320-0xAF4D0): the
-// statistics of another player. First a summary of six values, then on request the whole list of 15 values, of which
+// statistics of another player. First a summary of six rows, then on request the whole list of 15 values, of which
 // seven rows around the selected one are seen.
 #ifndef FRONTEND_ONLINE_PLAYERSTATS_H
 #define FRONTEND_ONLINE_PLAYERSTATS_H
@@ -24,11 +24,11 @@ struct CListCell
 };
 typedef char CheckSize_CListCell[sizeof(CListCell) == 0x50 ? 1 : -1];
 
-struct CTitleMark                       // 0x18, referenced by the title cell
+struct CTitleMark                       // 0x18, how the title cell's text is drawn: the same record as CFeTextBoxParams (frontend/textboxparams.h)
 {
-    CVec2        pos;                   // +0x00
+    CVec2        pos;                   // +0x00 the offset of the shadow
     float        height;                // +0x08
-    float        scale;                 // +0x0C
+    float        scale;                 // +0x0C the room between two lines, no scale
     CFont       *font;                  // +0x10
     short        firstLine, lastLine;                  // +0x14
 };
@@ -79,15 +79,17 @@ public:
     void UpdateList();                  // 0xAF380 (this on the stack, ret 4): refills the seven rows
     bool ShowWholeList();                  // 0xAF090 (this=ESI): builds the list layout and shows it
     void ShowSummary();                  // 0xAE800 (this=EBX)
-    // 0xAEE30 (this=EAX, index=ECX, dst and flag on the stack, ret 8).
-    bool FormatValue(int index, UTF16 *dst, int flag);
+    // 0xAEE30 (this=EAX, index=ECX, dst and wantValue on the stack, ret 8).
+    bool FormatValue(int index, UTF16 *dst, int wantValue);
 
-    int     m_score, m_crashDamage, m_favouriteCar, m_takedowns, m_trackDistance, m_distanceTrack, m_carDistance, m_distanceCar;   // +0x04 the values from the server, read by FormatValue
+    // +0x04 the 16 values from the server, read by FormatValue. m_score = the Burnout points; the longest way in the oncoming lane and
+    // its track are m_trackDistance and m_distanceTrack, the longest drift and its car m_carDistance and m_distanceCar.
+    int     m_score, m_crashDamage, m_favouriteCar, m_takedowns, m_trackDistance, m_distanceTrack, m_carDistance, m_distanceCar;
     int     m_onlineRaces, m_onlineCrashes, m_raceEventsCompleted, m_crashEventsCompleted, m_goldMedals, m_signatureTakedowns, m_takedownTargets, m_gameComplete;   // +0x24
     // +0x44..0x608: the first layout (0xAE800): six captions and value buffers, six rows of two cells,
     // a title cell, an icon cell, and a table of six rows and two columns.
     const UTF16 *m_caption[6];          // +0x44 text bank strings
-    UTF16  *m_buf[6];                   // +0x5C value text buffers
+    UTF16  *m_buf[6];                   // +0x5C the values of the summary
     char    m_pad74[0x80 - 0x74];
     CListCell m_cells[12];              // +0x80 two cells per row
     UTF16  *m_workText;                 // +0x440 room for a text that is cut to its column
@@ -102,12 +104,12 @@ public:
     CFeGridMetric m_summaryRowSizes[6]; // +0x500
     CFeGridMetric m_summaryColSizes[2]; // +0x548
     CFeGridCell m_summaryGridCells[6][2];   // +0x560
-    CFeSpriteDef *m_sprites6[6];        // +0x5F0
-    int     m_numRows;                      // +0x608 the row count handed to the text box
-    UTF16  *m_other[7];                 // +0x60C
+    CFeSpriteDef *m_sprites6[6];        // +0x5F0 the bars behind its rows, from the second row on
+    int     m_numRows;                      // +0x608 handed to OpenHeadingAndBars, which has no use for it; nothing sets it
+    UTF16  *m_other[7];                 // +0x60C the values of the seven rows
     char    m_pad628[0x630 - 0x628];
     CListCell m_cellB[7];               // +0x630 the value cells
-    UTF16  *m_text[7];                  // +0x860 row captions
+    UTF16  *m_text[7];                  // +0x860 the captions of the seven rows
     char    m_pad87c[0x880 - 0x87c];
     CListCell m_cellA[7];               // +0x880 the caption cells
     CFeGrid m_listGrid;                 // +0xAB0 the table of the whole list

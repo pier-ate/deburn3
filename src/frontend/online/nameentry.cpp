@@ -336,8 +336,8 @@ bool CB3OnlineDupNameMenuPage::Activate(bool newAccount, bool personaExists)
 // FUNCTION: 0x000919f0 ?Update@CB3OnlineDupNameMenuPage@@UAEXXZ
 // Per-frame update while the screen is shown. The list: up/down move, accept on the last entry opens the keyboard but does
 // nothing on the five names, back leaves. The keyboard: d-pad moves, accept presses the key, the triggers are shift and
-// caps lock, Black and White change page, back closes it. Then it waits for the lobby request: success leaves, failure
-// shows the error prompt.
+// caps lock, Black and White change page, back closes it. Then it waits for the lobby request: success leaves, and so does
+// error -7 with RESULT_NAME_TAKEN; any other failure shows its message.
 void CB3OnlineDupNameMenuPage::Update()
 {
     CONV_ALIGN_NEED();                  // ONLY-MATCHING
@@ -479,7 +479,7 @@ void CB3OnlineDupNameMenuPage::Update()
 
 // FUNCTION: 0x00091f10 ?ConfirmName@CB3OnlineDupNameMenuPage@@
 // The name was typed: converts it, checks its length (4..16; `name` holds only 15) and that it does not start with
-// a digit, then registers the account (when the form was filled in) and waits, or shows the error prompt.
+// a digit, then registers the account and waits, or shows what is wrong. Without a new account it sends nothing but waits too.
 void CB3OnlineDupNameMenuPage::ConfirmName()
 {
     if (m_state != STATE_KEYBOARD)

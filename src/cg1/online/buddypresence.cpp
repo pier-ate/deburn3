@@ -1,4 +1,4 @@
-// What a buddy is doing and whether the buddy's game can be joined.
+// What a buddy is doing and whether he plays this game.
 #include "core/consts/barrier.h"
 #include "core/consts/moremaths.h"
 #include "core/consts/unitscale.h"
@@ -16,6 +16,7 @@ int CBuddyList::GetPresence(const char *name, const char **presence)
     return 0;
 }
 
+// Despite its name: `joinable` says that he plays this title, not that his game can be joined.
 // FUNCTION: 0x001be970
 int CBuddyList::IsJoinable(const char *name, bool *joinable)
 {

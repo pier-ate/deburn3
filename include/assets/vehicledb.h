@@ -24,7 +24,8 @@ enum
     kChallengeNeedsGold     = 0x04,     // for the next three: only a gold medal of the other events counts (not for kChallengeAfterPrevious)
     kChallengeByKeys        = 0x08,     // all the events of keys[] have a medal ..
     kChallengeAnyKey        = 0x10,     // .. or any one of them
-    kChallengeSameGroup     = 0x20,     // looks at the earlier events of the same group
+    kChallengeSameGroup     = 0x20,     // by the earlier events of its group: with kChallengeNeedsGold all must be won with gold,
+                                        // without it none may have a medal (probably a mistake of the original)
     kChallengeGivenGold     = 0x1C00    // the profile gets its gold medal as a present
 };
 enum { kNoChallengeKey = 0xFF };        // an unused entry of CChallengeInfo::keys
@@ -34,12 +35,8 @@ struct CChallengeInfo                   // 0x40 bytes; track/series.h's CSeriesI
     char          pad00[0x10];
     CgsID         m_carToWin;           // +0x10 0 = this event wins no car (probably the car's id; only tested against 0)
     char          pad18[0x1C - 0x18];
-    unsigned      flags;                // +0x1C 0 = always open; 1 = the previous one played; 2 = the
-                                        //       record's burnoutPoints reach `need`; 8 = by keys (0x10: any, else all); 4 = "played"
-                                        //       means won with gold; 0x20 = by the earlier challenges of its group: with 4 all must
-                                        //       be won with gold, without 4 none may have a medal (probably a mistake of the
-                                        //       original); 0x1C00 = mark won with gold
-    unsigned      need;                 // +0x20
+    unsigned      flags;                // +0x1C what opens it, kChallengeAfterPrevious .. above
+    unsigned      need;                 // +0x20 Burnout Points
     unsigned char keys[4];              // +0x24 the keys of other challenges (0xFF = none)
     int           key;                  // +0x28 its own key (FindEventIdByKey)
     char          pad2C[0x30 - 0x2C];
@@ -48,7 +45,7 @@ struct CChallengeInfo                   // 0x40 bytes; track/series.h's CSeriesI
     char          pad38[0x40 - 0x38];
 };
 
-// Challenges that open depending on each other (flag 0x20 of CChallengeInfo::flags looks at the earlier ones of the group).
+// Challenges that belong together: kChallengeSameGroup looks at the earlier ones of the group.
 struct CChallengeGroup                  // 0x18 bytes
 {
     char      pad00[0x10];

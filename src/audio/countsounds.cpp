@@ -1,4 +1,4 @@
-// The four tones of a count in steps (sound names "TAKE1" to "TAKE4").
+// The four sounds of the rows of the takedown summary (sound names "TAKE1" to "TAKE4").
 #include "core/consts/barrier.h"
 #include "core/consts/allmaths.h"
 #include "core/consts/worldaxes.h"
@@ -9,7 +9,8 @@
 #include "audio/sfxplayer.h"
 
 // FUNCTION: 0x001424b0
-// One tone per countdown step, rising in volume.
+// The sound of row 1 to 4 of the takedown summary after an event (postevent.cpp), each louder than the one before. No
+// countdown.
 void CSfxPlayer::PlayCountdown(int step)
 {
     if (step == 1) {

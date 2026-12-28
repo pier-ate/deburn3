@@ -40,14 +40,13 @@ enum EStreamState
 // CAudioStream::m_flags.
 enum
 {
-    STREAMF_FLUSHED  = 0x01,
-    STREAMF_PAUSE    = 0x02,
-    STREAMF_STOPPED  = 0x08,
-    STREAMF_HELD     = 0x10,
+    STREAMF_FLUSHED  = 0x01,    // the packets of the DirectSound stream have been thrown away, and it may not have finished with them
+    STREAMF_PAUSE    = 0x02,    // the opposite: play on when the flush is over (Resume sets it, Update does it)
+    STREAMF_STOPPED  = 0x08,    // stop as soon as the song is ready to play
+    STREAMF_HELD     = 0x10,    // paused by the music player: SetPaused does nothing until Resume
 };
 
-// Bank file header (+0x08 offset of the format block, +0x10 table offset, +0x14 table size,
-// +0x18 entry size, +0x20 data offset) and the per-song entries (+8 offset, +0xC length).
+// The beginning of a bank file.
 struct SStreamBankHeader
 {
     int m_pad00, m_pad04;
@@ -86,8 +85,8 @@ struct SStreamGroupVolume
 extern struct SStreamGroupLevel g_streamGroupLevels[];  // 0x004A1BE8
 #define g_streamGroupVolumes IN_OBJECT(g_streamGroupLevels, 0x4, SStreamGroupVolume (*)[])  // 0x004A1BEC
 
-// A song played straight from the disc: the file is read into a ring of packets while the sound chip plays them. One song at a
-// time; it stays allocated while the music player uses it.
+// A song played straight from the disc: the file is read into a ring and decoded into packets, which the sound chip plays. One
+// song at a time; it stays allocated while the music player uses it.
 class CAudioStream                  // one stream, 0x26C bytes
 {
 public:
@@ -139,9 +138,9 @@ public:
     int                 m_packetsSize;              // +0x228
     int                 m_dataStart;        // +0x22C
     int                 m_playStart;          // +0x230 where in the file Play was asked to begin; nothing reads it
-    int                 m_playPos;          // +0x234
-    int                 m_rate;             // +0x238
-    DWORD               m_duration;              // +0x23C
+    int                 m_playPos;          // +0x234 how many bytes of the song have been read (not played)
+    int                 m_rate;             // +0x238 no rate: milliseconds that one packet lasts
+    DWORD               m_duration;              // +0x23C milliseconds
     CFileDevice        *m_device;           // +0x240
     CFile              *m_file;             // +0x244
     LPDIRECTSOUNDSTREAM m_stream;           // +0x248
@@ -172,7 +171,7 @@ public:
     int          m_count;                           // +0x4D8
 };
 
-void CALLBACK StreamPacketDone(LPVOID context, LPVOID packet, DWORD status);     // 0x1CE260
+void CALLBACK StreamPacketDone(LPVOID context, LPVOID packetContext, DWORD status);     // 0x1CE260
 DWORD CALLBACK StreamReadData(LPVOID context, DWORD offset, DWORD size, LPVOID *data); // 0x1CE290
 
 #endif

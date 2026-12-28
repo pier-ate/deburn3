@@ -206,11 +206,11 @@ void CSoundMgr::ApplyOptions(const CGameOptions *options)
         char  pad62DC[8];
         float volume2;                  // +0x62E4 (g_sfxVolume2)
         char  pad62E8[0x63A4 - 0x62E8];
-        unsigned int streamFlags;       // +0x63A4 CMusicStream::m_flags, 8 = the song repeats
+        unsigned int streamFlags;       // +0x63A4 CMusicStream::m_flags, 8 = MUSICF_GO_ON
         char  pad63A8[0x6810 - 0x63A8];
         bool  useStream;                // +0x6810 CMusicPlayer::m_useStream
         char  pad6811[0x683C - 0x6811];
-        unsigned char songFlags;        // +0x683C CMusicPlayer::m_songFlags, 2 = the song repeats
+        unsigned char songFlags;        // +0x683C CMusicPlayer::m_songFlags, 2 = SONGF_GO_ON
         char  pad683D[0x68F8 - 0x683D];
         float levelA;                   // +0x68F8 of the DJ (g_djLineVolume)
         char  pad68FC[4];

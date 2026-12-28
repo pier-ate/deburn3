@@ -1,5 +1,5 @@
-// The large heading on the first screen after the finish line, with a smaller line below it. The heading comes in a little
-// too large and shrinks to its size, then the line below appears.
+// The large heading on the first screen after the finish line, with a smaller line below it. The heading grows a little
+// too large while it appears and shrinks back to its size, then the line below appears.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -35,6 +35,7 @@
 #include "render/graphicsmgr.h"
 
 // The file's own constants, in the game's order. The names of the derived ones must stay: they decide the order in memory.
+// krStartScale is the largest scale, not the first one. The derived ones from krTextFadeInFinish on are times, in seconds.
 const float krBannerY          = 120.0f;
 const float krSubtitleDrop     = 22.0f;
 const float krTitleTextSize    = 42.0f;
@@ -156,7 +157,7 @@ bool CB3EventFinishedComponent::Prepare()
 }
 
 // FUNCTION: 0x000c43c0
-// Slot 0: moves the heading while the screen opens (2) or is open (5), and lets it fade while the screen closes (3, 4).
+// Slot 0: moves the heading while the screen opens or is open, and lets it fade while the screen closes.
 void CB3EventFinishedComponent::UpdateFrame(int arg)
 {
     switch (g_feFade.m_phase) {

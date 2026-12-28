@@ -1,6 +1,5 @@
-// The online leaderboard screen: one of nine boards (cash, takedowns, distances, records per track and per crash
-// junction ...), shown from the top, around the player's own rank or for the player's friends, five ranks at a time.
-// Some names in the code still call it a "settings" screen.
+// The online leaderboard screen: one of nine boards (Burnout points, crash total, takedowns, distances, records per track and
+// per crash junction), shown from the top, around the player's own rank or for the player's friends, five ranks at a time.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -50,6 +49,9 @@
 #include "core/vec2init.h"
 
 // The file's own constants, in the game's order. The names of the derived ones decide their order in memory: do not rename.
+// They were made for something else than BuildTable uses them for: krHeadingTextHeight is the height of every text, krRowTextHeight
+// that of the ranks' rows, krFirstColumnLeft, krRankColumnGap, krNameColumnGap and krValueColumnGap are the gaps above the rows,
+// krTopMargin, krRowGap and krSectionGap those left of the columns.
 const float krFirstColumnLeft   = 0.0f;
 const float krHeadingIndent     = 0.0f;
 const float krRowTextHeight     = 32.0f;
@@ -151,14 +153,14 @@ void CB3OnlineRecordsDisplayMenuPage::FillOwnRow()
 {
     CLobbyClient *lobby = &g_netSession.m_lobby;
     int ownEntry = lobby->FindOwnRankEntry();
-    unsigned short *rankText = m_texts[ROW_OWN][COL_VALUE];
+    unsigned short *valueText = m_texts[ROW_OWN][COL_VALUE];
     char field[0x20];
     if (ownEntry != -1) {
         int entry = lobby->FindOwnRankEntry();
         if (entry != -1 && entry >= 0 && entry < RankQueryCount(lobby->m_rankQuery))
             RankQueryGetField(lobby->m_rankQuery, 0, entry, field, 0x20);
         Utf8ToUnicode(field, m_texts[ROW_OWN][COL_POSITION], 0x20);
-        FormatRankField(ownEntry, rankText, m_board);
+        FormatRankField(ownEntry, valueText, m_board);
         m_carIcons[ROW_OWN].id = 0;
         entry = lobby->FindOwnRankEntry();
         if (entry != -1 && entry >= 0 && entry < RankQueryCount(lobby->m_rankQuery)) {
@@ -180,39 +182,39 @@ void CB3OnlineRecordsDisplayMenuPage::FillOwnRow()
         Utf8ToUnicode("-", m_texts[ROW_OWN][COL_COUNTRY], 0x20);
         switch (m_board) {
         case BOARD_TOP_DRIVERS:
-            FormatSignedCount(rankText, g_profile->burnoutPoints);
+            FormatSignedCount(valueText, g_profile->burnoutPoints);
             m_carIcons[ROW_OWN].id = GetFavouriteVehicleID();
             break;
         case BOARD_CRASH_MASTERS:
-            FormatMoney(rankText, g_profile->crashDamage);
+            FormatMoney(valueText, g_profile->crashDamage);
             m_carIcons[ROW_OWN].id = GetFavouriteVehicleID();
             break;
         case BOARD_ONLINE_TAKEDOWNS:
-            FormatSignedCount(rankText, g_profile->onlineTakedowns);
+            FormatSignedCount(valueText, g_profile->onlineTakedowns);
             m_carIcons[ROW_OWN].id = GetFavouriteVehicleID();
             break;
         case BOARD_ONCOMING:
-            FormatDistanceText(rankText, g_calculatedData.m_oncomingDistance);
+            FormatDistanceText(valueText, g_calculatedData.m_oncomingDistance);
             m_carIcons[ROW_OWN].id = GetLongestOncomingVehicle(g_profile);
             break;
         case BOARD_DRIFT:
-            FormatDistanceText(rankText, g_calculatedData.m_driftDistance);
+            FormatDistanceText(valueText, g_calculatedData.m_driftDistance);
             m_carIcons[ROW_OWN].id = GetLongestDriftVehicle(g_profile);
             break;
         case BOARD_TRACK_TAKEDOWNS:
-            FormatSignedCount(rankText, TrackRec(this)->tables[1].rows[0].value);
+            FormatSignedCount(valueText, TrackRec(this)->tables[1].rows[0].value);
             m_carIcons[ROW_OWN].id = GetCarId((unsigned char)TrackRec(this)->tables[1].rows[0].car);
             break;
         case BOARD_LAP_TIME:
-            FormatTime(rankText, *(float *)&TrackRec(this)->tables[0].rows[0].value);
+            FormatTime(valueText, *(float *)&TrackRec(this)->tables[0].rows[0].value);
             m_carIcons[ROW_OWN].id = GetCarId((unsigned char)TrackRec(this)->tables[0].rows[0].car);
             break;
         case BOARD_CRASH:
-            FormatMoney(rankText, EventRec(this)->crashTotals.rows[0].value);
+            FormatMoney(valueText, EventRec(this)->crashTotals.rows[0].value);
             m_carIcons[ROW_OWN].id = GetCarId((unsigned char)EventRec(this)->crashTotals.rows[0].car);
             break;
         case BOARD_TEAM_CRUSH:
-            FormatMoney(rankText, EventRec(this)->results.rows[0].value);
+            FormatMoney(valueText, EventRec(this)->results.rows[0].value);
             m_carIcons[ROW_OWN].id = GetCarId((unsigned char)EventRec(this)->results.rows[0].car);
             break;
         }
@@ -243,7 +245,7 @@ static __forceinline void FormatRankFieldW(int rank, unsigned short *dst, int bo
 }
 
 // FUNCTION: 0x000b1ea0 ?SetupRankingData@@YG_NPAVCB3OnlineRecordsDisplayMenuPage@@H@Z
-// Fills the visible leaderboard rows (at most five) from rank entry `first`: per row the cell colours,
+// Fills the visible leaderboard rows (at most five) from rank entry `first`: per row the cell colours (darker for an empty rank, "-"),
 // the five cell texts, the draw callbacks and the car icon. With no entries it shows the failure
 // prompt and returns false; otherwise it clamps the list view and (re)opens the list widget.
 // The grid must be indexed [row][col] with the variable, even where the column is known.
@@ -359,7 +361,7 @@ bool __stdcall SetupRankingData(CB3OnlineRecordsDisplayMenuPage *screen, int fir
 // FUNCTION: 0x000b2350 ?ShowResultPrompt@CB3OnlineRecordsDisplayMenuPage@@
 // Shows one of two failure texts as a prompt (0: the request failed, else: no entries) and waits for "back".
 // FeSetPrompt must be called in each arm.
-void CB3OnlineRecordsDisplayMenuPage::ShowResultPrompt(int second)
+void CB3OnlineRecordsDisplayMenuPage::ShowResultPrompt(int noEntries)
 {
     m_phase = PHASE_FAILED;
     g_netSession.m_lobby.m_failed = false;
@@ -367,7 +369,7 @@ void CB3OnlineRecordsDisplayMenuPage::ShowResultPrompt(int second)
     g_netSession.m_lobby.m_requestDone = true;
     if (g_widgetMgr.m_messageBox.m_active)
         g_widgetMgr.m_messageBox.DoRelease();
-    if (second == 0)
+    if (noEntries == 0)
         FeSetPrompt(MSGBOX_OK, g_textBank->strings[TEXT_RANKINGS_FAILED], ANSWER_OK, false);
     else
         FeSetPrompt(MSGBOX_OK, g_textBank->strings[TEXT_NO_RANKINGS_FOUND], ANSWER_OK, false);
@@ -378,14 +380,14 @@ extern int g_rankingsCaptionIds[5];     // 0x003EB094
 
 // FUNCTION: 0x000b0460 PrepareRecordsDisplayPage
 // Makes the leaderboard screen the current screen: the 7x5 text slots and the table's work text come from the
-// text heap, the title text and the value column's caption are picked by the board `mode` (0..8), then the first
-// menu is built. `vehicle` is the board's track or crash junction, where it has one.
-bool __stdcall PrepareRecordsDisplayPage(void *screen, int mode, CgsID vehicle)
+// text heap, the title text and the value column's caption are picked by the board (an EBoard), then the first
+// menu is built. `place` is the board's track or crash junction, where it has one.
+bool __stdcall PrepareRecordsDisplayPage(void *screen, int board, CgsID place)
 {
     CONV_STACK(screen);
-    CONV_STACK(mode);
-    CONV_STACK(vehicle);
-    CB3OnlineRecordsDisplayMenuPage *settingsScreen = (CB3OnlineRecordsDisplayMenuPage *)screen;
+    CONV_STACK(board);
+    CONV_STACK(place);
+    CB3OnlineRecordsDisplayMenuPage *page = (CB3OnlineRecordsDisplayMenuPage *)screen;
     if (g_feFade.m_screen == &g_screenMgr.m_loadingScreen) {
         g_feFade.Reset();
         g_feFade.m_loading = false;
@@ -394,7 +396,7 @@ bool __stdcall PrepareRecordsDisplayPage(void *screen, int mode, CgsID vehicle)
     g_feFade.m_startFlag = false;
     g_feFade.m_timer = 0.0f;
     g_feFade.m_phase = CFeFade::PHASE_FADE_IN;
-    unsigned short **textSlots = settingsScreen->m_texts[0];
+    unsigned short **textSlots = page->m_texts[0];
     for (char row = 0; row < CB3OnlineRecordsDisplayMenuPage::ROWS; row++) {
         for (char col = 0; col < CB3OnlineRecordsDisplayMenuPage::COLS; col++) {
             unsigned short *text = g_feFade.m_strings.m_next;
@@ -402,13 +404,13 @@ bool __stdcall PrepareRecordsDisplayPage(void *screen, int mode, CgsID vehicle)
             textSlots[row * 5 + col] = text;
         }
     }
-    unsigned short *nameBuffer = g_feFade.m_strings.m_next;
+    unsigned short *workText = g_feFade.m_strings.m_next;
     g_feFade.m_strings.m_next += 0x20;
-    settingsScreen->m_workText = nameBuffer;
+    page->m_workText = workText;
     Utf8ToUnicode(g_netSession.m_lobby.m_userName,
-                  settingsScreen->m_texts[CB3OnlineRecordsDisplayMenuPage::ROW_OWN][CB3OnlineRecordsDisplayMenuPage::COL_NAME], 0x20);
-    settingsScreen->m_board = (char)mode;
-    switch ((char)mode) {
+                  page->m_texts[CB3OnlineRecordsDisplayMenuPage::ROW_OWN][CB3OnlineRecordsDisplayMenuPage::COL_NAME], 0x20);
+    page->m_board = (char)board;
+    switch ((char)board) {
     case CB3OnlineRecordsDisplayMenuPage::BOARD_TOP_DRIVERS:
         g_widgetMgr.m_heading.SetText(HEADING_MENU, g_textBank->strings[TEXT_TOP_DRIVERS]);
         g_rankingsValueCaptionId = TEXT_RANKING_SCORE_TOTAL;
@@ -449,11 +451,11 @@ bool __stdcall PrepareRecordsDisplayPage(void *screen, int mode, CgsID vehicle)
     g_widgetMgr.m_background.Open(0);
     g_widgetMgr.m_prompts.Prepare(HINT_BACK | HINT_SELECT | HINT_FRIENDS | HINT_CHANGE, PADARROW_UP_DOWN);
     g_widgetMgr.m_promptBar.Refresh();
-    settingsScreen->BuildTable();
-    settingsScreen->m_first = 0;
-    settingsScreen->m_total = 1;
-    settingsScreen->m_key = vehicle;
-    settingsScreen->OpenMenu();
+    page->BuildTable();
+    page->m_first = 0;
+    page->m_total = 1;
+    page->m_key = place;
+    page->OpenMenu();
     return true;
 }
 
@@ -536,10 +538,10 @@ void CB3OnlineRecordsDisplayMenuPage::SetupTableData()
     if (g_widgetMgr.m_vSelect.m_active)
         g_widgetMgr.m_vSelect.Release();
 
-    CVec2 boxAlign(krBoardSizeX, krTableSizeY);
-    CVec2 boxPos(0.0f, 0.0f);
-    CVec2 boxSize(krTableLeft, krResultTableTopEdge);
-    g_widgetMgr.m_table.PrepareSplitBackground(&boxSize, &boxPos, &boxAlign, &m_table);
+    CVec2 boxSize(krBoardSizeX, krTableSizeY);
+    CVec2 boxPivot(0.0f, 0.0f);
+    CVec2 boxAnchor(krTableLeft, krResultTableTopEdge);
+    g_widgetMgr.m_table.PrepareSplitBackground(&boxAnchor, &boxPivot, &boxSize, &m_table);
 
     float listHeight = krScrollBarHeightInPixels;
     CFeListPos *visibleRange = &m_view;
@@ -566,7 +568,7 @@ void CB3OnlineRecordsDisplayMenuPage::SetupTableData()
 // FUNCTION: 0x000b0ac0 ?RequestRows@CB3OnlineRecordsDisplayMenuPage@@QAEXXZ
 // PHASE_WAIT_OWN_RANK: when the request has finished, asks for the leaderboard rows
 // of the current board (some boards are per track, some per crash junction): those around the player
-// ("my leaderboard"), those from the top, or the player's friends (`pending` is IsFriend's answer); moves on to
+// ("my leaderboard"), those from the top, or the player's friends (`isFriend` is IsFriend's answer); moves on to
 // the next phase, or shows the failure prompt when the request fails.
 // Each arm must test its own request, and `i` must be declared before `count`.
 void CB3OnlineRecordsDisplayMenuPage::RequestRows()
@@ -597,10 +599,10 @@ void CB3OnlineRecordsDisplayMenuPage::RequestRows()
             int i, count;
             for (i = 0, count = 0; i < BuddyApiRosterCount(g_buddyClient.m_ref); i++) {
                 char name[16];
-                bool pending;
+                bool isFriend;
                 g_buddyClient.GetBuddyName(i, name);
-                g_buddyClient.IsFriend(name, &pending);
-                if (pending) {
+                g_buddyClient.IsFriend(name, &isFriend);
+                if (isFriend) {
                     strncpy(names[count], name, 16);
                     list[count] = names[count];
                     count++;
@@ -634,15 +636,15 @@ void CB3OnlineRecordsDisplayMenuPage::RequestRows()
 void CB3OnlineRecordsDisplayMenuPage::RequestOwnRank()
 {
     CLobbyClient *lobby = &g_netSession.m_lobby;
-    int entryIndex = 0;
+    int placeIndex = 0;
     switch (lobby->GetLobbyStatus()) {
     case LOBBYREQ_DONE: {
         char boardType = m_board;
         if (boardType == BOARD_TRACK_TAKEDOWNS || boardType == BOARD_LAP_TIME)
-            entryIndex = FindTrackIndex(m_key);
+            placeIndex = FindTrackIndex(m_key);
         else if (boardType == BOARD_CRASH || boardType == BOARD_TEAM_CRUSH)
-            entryIndex = FindCrashEventIndex(m_key);
-        if (g_netSession.m_lobby.RequestRankSelf(0, g_rankBoardIds[boardType], entryIndex) != LOBBYREQ_FAILED)
+            placeIndex = FindCrashEventIndex(m_key);
+        if (g_netSession.m_lobby.RequestRankSelf(0, g_rankBoardIds[boardType], placeIndex) != LOBBYREQ_FAILED)
             m_phase = PHASE_WAIT_OWN_RANK;
         else
             ShowResultPrompt(0);
@@ -663,7 +665,8 @@ void CB3OnlineRecordsDisplayMenuPage::RequestOwnRank()
 // FUNCTION: 0x000b0e50 ?UpdateWaitRanks@CB3OnlineRecordsDisplayMenuPage@@
 // PHASE_WAIT_RANKS: a failed request shows the result prompt; a finished one
 // centres the view on the player's own rank (for "my leaderboard"), loads the rows and opens the
-// list. The cursor gets the own row's number less 2: the top row, or below 0 when the player is one of the first two.
+// list. The cursor gets the own row's number less 2, not the own row: the top row, one of the next two when the player is one of
+// the last two, or below 0 when the player is one of the first two.
 void CB3OnlineRecordsDisplayMenuPage::UpdateWaitRanks()
 {
     CLobbyClient *lobby = &g_netSession.m_lobby;

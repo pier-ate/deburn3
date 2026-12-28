@@ -49,7 +49,7 @@ bool CountPlayer(void *ctx, int a, int b, int c, int d, unsigned flags)     // m
 
 // FUNCTION: 0x000feea0
 // True while fewer than half of the players have flag bit 1 set: they are on the red team
-// (SLobbyPlayerInfo::m_onRedTeam). The lobby page asks it.
+// (SLobbyPlayerInfo::onRedTeam). The lobby page asks it.
 bool RedTeamIsSmaller(void *ctx, int id)
 {
     s_flaggedPlayers = 0;

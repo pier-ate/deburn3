@@ -31,9 +31,9 @@
 
 struct CEventText                                       // camera/tracktables.h
 {
-    int title;
-    int subtitle;
-    int pad;
+    int title;                          // how to open the event, "GET BRONZE IN .. TO UNLOCK THIS EVENT."
+    int subtitle;                       // what its medals give, "BRONZE UNLOCKS NEW EVENTS. .."
+    int pad;                            // its name in the map's list, "RACE 1", "BURNING LAP" (listText there)
 };
 extern const CEventText g_eventTexts[kNumEvents];
 extern const CgsID g_bonusEvents[];
@@ -270,19 +270,20 @@ int EventKindText(int event)
 }
 
 // FUNCTION: 0x00158260
-// The series that this event is the first of: 1 muscle ("0A0100USC2V1"), 2 coupe ("0A0200EUC1V1"), 3 sports ("0E0300EUC3V1"),
-// 4 super ("0C0400ASC1V2"); 8 for any other event. When it opens, so does the series (UpdateSeriesOpen, profile/profile.cpp).
+// The class of cars (VCLASS_) whose series this event is the first of: muscle "0A0100USC2V1", coupe "0A0200EUC1V1", sports
+// "0E0300EUC3V1", super "0C0400ASC1V2"; 8 for any other event. When it opens, so does the series (UpdateSeriesOpen,
+// profile/profile.cpp).
 int GetCupType(CgsID id)
 {
     if (id == 0x135D866657803A94ui64)
-        return 1;
+        return VCLASS_MSCL;
     if (id == 0x135D8C5BD7265454ui64)
-        return 2;
+        return VCLASS_CUPE;
     if (id == 0x13F2954AB82660D4ui64)
-        return 3;
+        return VCLASS_SPRT;
     if (id == 0x13A819C4006E3455ui64)
-        return 4;
-    return 8;
+        return VCLASS_SUPR;
+    return 8;                           // none
 }
 
 // FUNCTION: 0x001582d0
@@ -322,7 +323,7 @@ int GetEventType(int event)
     case 'E':
         return EVENTTYPE_BURNING_LAP;
     case 'F':
-        return 10;
+        return 10;                      // no event has F; the crash events (g_crashEventIds) have G
     case 'G':
         return 11;
     }
@@ -338,7 +339,7 @@ static inline bool IsEventLocked(int event)
     return g_calculatedData.m_eventUnlocked[event] == 0;
 }
 
-// The profile's medal per event (SProfileRecord::raceMedal, signed bytes at +0x386; MEDAL_, 3 = gold). Event -1 reads as gold.
+// The profile's medal per event (SProfileRecord::raceMedal, signed bytes at +0x386; PROFILEMEDAL_, 3 = gold). Event -1 reads as gold.
 // Must stay int, with its own test for -1, as CB3SatNavComponent's ProfileEntryState (0xD80E0).
 static __forceinline int EventResult(SProfileRecord *profile, int event)
 {
@@ -395,11 +396,12 @@ bool IsBonusEvent(CgsID id)
 }
 
 // FUNCTION: 0x001585f0
-int GetEventTextId(int type, bool title)
+// The help line of the map for an event: how a locked one is opened, or what a medal in an open one gives.
+int GetEventTextId(int event, bool locked)
 {
-    if (title)
-        return g_eventTexts[type].title;
-    return g_eventTexts[type].subtitle;
+    if (locked)
+        return g_eventTexts[event].title;
+    return g_eventTexts[event].subtitle;
 }
 
 int g_courseEventCount[kNumCourses];                     // 0x0047A088

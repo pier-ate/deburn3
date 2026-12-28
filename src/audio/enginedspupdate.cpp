@@ -6,10 +6,11 @@
 #include "camera/enginedsp.h"
 
 // FUNCTION: 0x00159240
-// Sends the settings of an entry to the player's filter. The filters lie 0x74 bytes apart from g_engineDsp+0xB8.
-void UpdateEngineDsp(const SDspSettings *settings, int player)
+// Sends the settings of an entry to a filter; `filter` counts the filter entries of the one car that has the filters, not the
+// players. The filters lie 0x74 bytes apart from g_engineDsp+0xB8.
+void UpdateEngineDsp(const SDspSettings *settings, int filter)
 {
-    int off = player * sizeof(SDspFilterSlot);
+    int off = filter * sizeof(SDspFilterSlot);
     // ONLY-MATCHING: equal arms, so that the address is worked out late (the test leaves no code)
     CEngineDsp *dsp = settings ? (CEngineDsp *)((char *)&g_engineDsp + off) : (CEngineDsp *)((char *)&g_engineDsp + off);
     SDspFilterSlot *s = &dsp->m_filters[0];

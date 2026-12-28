@@ -24,16 +24,16 @@ struct CNetMsgNATData : CNetMsgHeader
     int ids[8];                   // +0x10
     int states[8];                   // +0x30
 
-    bool Receive(int *outA, int *outB);
+    bool Receive(int *outIds, int *outStates);
 };
 
 // FUNCTION: 0x000FBCE0
-bool CNetMsgNATData::Receive(int *outA, int *outB)
+bool CNetMsgNATData::Receive(int *outIds, int *outStates)
 {
     if (flags & NETMSG_PENDING) {
         for (int i = 0; i < 8; i++) {
-            outA[i] = ids[i];
-            outB[i] = states[i];
+            outIds[i] = ids[i];
+            outStates[i] = states[i];
         }
         flags &= ~NETMSG_PENDING;
         return true;

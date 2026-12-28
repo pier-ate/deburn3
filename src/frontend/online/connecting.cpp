@@ -68,8 +68,8 @@ static __forceinline void ShowHelpOne(const unsigned short *text)
 }
 
 // FUNCTION: 0x00095F10 ?Activate@CB3OnlineConnectingPage@@
-// Makes this the current screen with "CONNECTING..." in a box; Update then starts the net session first and connects after
-// that (Activate2 connects at once).
+// Makes this the current screen with "CONNECTING..." in a box; Update then starts the net session's manager first and connects
+// after that (Activate2 connects at once).
 bool CB3OnlineConnectingPage::Activate()
 {
     if (g_feFade.m_screen == &g_screenMgr.m_loadingScreen) {
@@ -125,8 +125,8 @@ bool CB3OnlineConnectingPage::Activate2()
 }
 
 // FUNCTION: 0x000962C0 ?StartConnect@CB3OnlineConnectingPage@@
-// Rebuilds the text box and panel, starts connecting to the lobby server and creates the friends' client. Its `user` and
-// `password` are what friends see: "Online" and "Playing Burnout 3: Takedown".
+// Rebuilds the text box and panel, starts connecting to the lobby server and creates the friends' client with the two texts
+// that friends see: "Online" in this game, "Playing Burnout 3: Takedown" in others.
 bool CB3OnlineConnectingPage::StartConnect()
 {
     if (g_widgetMgr.m_text.m_active) {
@@ -238,8 +238,8 @@ void CB3OnlineConnectingPage::PollAuth()
     }
 }
 
-// Waits for the lobby server and leaves when connected or when that failed.
 // FUNCTION: 0x000966f0 ?PollConnected@CB3OnlineConnectingPage@@
+// Waits for the lobby server and leaves when connected or when that failed.
 void CB3OnlineConnectingPage::PollConnected()
 {
     // Called through a pointer: the game's call is virtual (g_netSession.m_lobby.f() would be direct).

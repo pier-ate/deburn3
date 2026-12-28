@@ -1,4 +1,4 @@
-// Places an engine sound in the world (nothing to do with cameras): position and speed of the car, volumes and balance.
+// Places an engine sound in the world (nothing to do with cameras): position and speed of the car, volume, frequency and balance.
 #include "core/consts/barrier.h"
 #include "core/consts/mathconsts.h"
 #include "core/consts/unitscale.h"
@@ -13,9 +13,10 @@ extern "C" int RwSoundHandleBusy(void *handle);                       // 0x0020B
 // PlaceVoice 0x1CA9A0 is in camera/emitterspec.h
 
 // FUNCTION: 0x00159060 ?PlaceEmitter@SBalance@@
-// Does nothing while the voice is not playing. The balance runs from -1 to 1 by which of the two gains is bigger.
+// Does nothing while the voice is not playing. The balance runs from -1 to 1 by which of the two sides (a left, b right) is
+// louder. The members volL and volR of the block are the volume and the frequency (camera/emitterspec.h).
 // Must stay: the return inside case PAUSED, volScale right after volL, and ratio set by if / else.
-void SBalance::PlaceEmitter(SVoice *voice, const CEngineEmitterPlayer *player, float gainL, float gainR) const
+void SBalance::PlaceEmitter(SVoice *voice, const CEngineEmitterPlayer *player, float volumeScale, float frequencyScale) const
 {
     CONV_STACK(voice);
     bool active = false;
@@ -83,8 +84,8 @@ void SBalance::PlaceEmitter(SVoice *voice, const CEngineEmitterPlayer *player, f
     else
         ratio = 1.0f - ratio;
     p.balance = ratio;
-    p.volL = scaleL * gainL;
+    p.volL = scaleL * volumeScale;
     p.volScale = p.volL;
-    p.volR = scaleR * gainR;
+    p.volR = scaleR * frequencyScale;
     PlaceVoice(voice, &p);
 }

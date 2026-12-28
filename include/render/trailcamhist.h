@@ -5,8 +5,8 @@
 #define RENDER_TRAILCAMHIST_H
 #include "core/vec4.h"
 
-// Where a player's camera was at one moment. Probably for particles that are drawn as a streak from where they stood on the screen
-// a moment ago.
+// Where a player's camera was at one moment. DrawLightTrails draws each flying spark as a line through the places where it stood on
+// the screen at these moments.
 struct STrailCamHist
 {
     CVec4 row[4];                       // +0x00 camera matrix rows

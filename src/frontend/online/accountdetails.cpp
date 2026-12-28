@@ -62,21 +62,25 @@ inline float UnplacedConstants247(float r) { return r * krPopupWidth; }
 
 extern const float krItemTextCentreX[9];  // 0x00572104 where the value's text is centred, per kind of row
 
-static __forceinline void FillBody(COption *b, const unsigned short *label, const void *choices, unsigned char count, unsigned char kind, bool disabled)
+static __forceinline void FillBody(COption *row, const unsigned short *label, const void *choices, unsigned char count, unsigned char kind, bool disabled)
 {
-    b->label = label;
-    b->choices = choices;
-    b->count = count;
-    b->kind = kind;
-    b->disabled = disabled;
-    b->choiceDisabled = 0;
-    b->shortened = 0;
+    row->label = label;
+    row->choices = choices;
+    row->count = count;
+    row->kind = kind;
+    row->disabled = disabled;
+    row->choiceDisabled = 0;
+    row->shortened = 0;
 }
 
 // Text ids and option codes of the date-of-birth screen's lists (.rdata 0x392C60-0x392D5C).
+// The countries' names, in the order of s_countryCodes.
 static const int s_countryIds[11]= { 0x3e2, 0x3e3, 0x3e4, 0x3e5, 0x3e6, 0x3e7, 0x3e8, 0x3e9, 0x3ea, 0x3eb, 0x3ec };
 static const char s_countryCodes[11][3] = { "us", "uk", "nl", "fr", "de", "it", "ja", "ko", "pt", "es", "sv" };
-static const int s_languageIds[10] = { 0x3ee, 0x3ef, 0x3f0, 0x3f1, 0x3f2, 0x3f3, 0x3f4, 0x3f5, 0x3f6, 0x3f7 };
+static const int s_languageIds[10] = {
+    TEXT_LANGUAGE_DUTCH, TEXT_LANGUAGE_ENGLISH, TEXT_LANGUAGE_FRENCH, TEXT_LANGUAGE_GERMAN, TEXT_LANGUAGE_ITALIAN,
+    TEXT_LANGUAGE_JAPANESE, TEXT_LANGUAGE_KOREAN, TEXT_LANGUAGE_PORTUGUESE, TEXT_LANGUAGE_SPANISH, TEXT_LANGUAGE_SWEDISH
+};
 static const char s_languageCodes[10][3] = { "nl", "en", "fr", "de", "it", "ja", "ko", "pt", "es", "sv" };
 static const unsigned s_daysOfMonth[12] = { 31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31 };    // 0x00392CF8 by month - 1
 static const int s_monthIds[12] = { 0x3ff, 0x400, 0x401, 0x402, 0x403, 0x404, 0x405, 0x406, 0x407, 0x408, 0x409, 0x40a };
@@ -85,15 +89,15 @@ static const int s_genderTexts[2] = { TEXT_MALE, TEXT_FEMALE };        // not da
 void StartEaTosDownload();
 
 // A number's row: choices = {min, max}, count = the span.
-static __forceinline void FillRangeBody(COption *b, const unsigned short *label, unsigned short *range)
+static __forceinline void FillRangeBody(COption *row, const unsigned short *label, unsigned short *range)
 {
-    b->label = label;
-    b->choices = range;
-    b->count = (unsigned char)(range[1] - range[0]);
-    b->kind = OPTION_RANGE;
-    b->disabled = false;
-    b->choiceDisabled = 0;
-    b->shortened = 0;
+    row->label = label;
+    row->choices = range;
+    row->count = (unsigned char)(range[1] - range[0]);
+    row->kind = OPTION_RANGE;
+    row->disabled = false;
+    row->choiceDisabled = 0;
+    row->shortened = 0;
 }
 
 
@@ -115,10 +119,10 @@ bool __stdcall EaDobShow(CB3CreateAccount2MenuPage *screen)
     s->m_termsText = 0;
     s->m_termsUtf8 = 0;
     {
-        unsigned short *t = g_feFade.m_strings.m_next;
+        unsigned short *text = g_feFade.m_strings.m_next;
         g_feFade.m_strings.m_next += 0x40;
-        s->m_typed = t;
-        *t = 0;
+        s->m_typed = text;
+        *text = 0;
     }
     g_widgetMgr.m_heading.SetText(HEADING_MENU, g_textBank->strings[TEXT_NEW_ACCOUNT_STEP_2]);
     g_widgetMgr.m_background.Open(0);
@@ -225,8 +229,8 @@ static __forceinline void SetViewRows(CFeListPos *v, unsigned short pos, unsigne
 static __forceinline void RebuildDobMenu(CB3CreateAccount2MenuPage *s)
 {
     s->m_rows[0].InitChoice(TEXT_BIRTH_MONTH, s_monthIds, 12, false, 0);
-    s->m_rows[1].InitRange((const COptionRange *)&s->m_minDay, 0x3DC, false, 0);
-    s->m_rows[2].InitRange((const COptionRange *)&s->m_minYear, 0x3DD, false, 0);
+    s->m_rows[1].InitRange((const COptionRange *)&s->m_minDay, TEXT_BIRTH_DAY, false, 0);
+    s->m_rows[2].InitRange((const COptionRange *)&s->m_minYear, TEXT_BIRTH_YEAR, false, 0);
     s->m_rows[3].InitChoice(TEXT_GENDER, s_genderTexts, 2, false, 0);
     s->m_rows[4].InitChoice(TEXT_COUNTRY, s_countryIds, 11, false, 0);
     s->m_rows[5].InitChoice(TEXT_LANGUAGE, s_languageIds, 10, false, 0);
@@ -242,8 +246,8 @@ static __forceinline void RebuildDobMenu(CB3CreateAccount2MenuPage *s)
 // The record and the two strings must be locals of Update, not of this helper.
 static __forceinline void RegisterEaAccount(CB3CreateAccount2MenuPage *s, SLobbyAccount &account, char *born, char *gender, bool withParent)
 {
-    SEaAccount *a = s->m_account;
-    _snprintf(born, 9, "%4d%02d%02d", a->year, a->month, a->day);
+    SEaAccount *entered = s->m_account;
+    _snprintf(born, 9, "%4d%02d%02d", entered->year, entered->month, entered->day);
     if (s->m_account->male)
         *(unsigned short *)gender = 'M';                // the letter and its terminator in one store
     else
@@ -263,7 +267,7 @@ static __forceinline void RegisterEaAccount(CB3CreateAccount2MenuPage *s, SLobby
 
 // FUNCTION: 0x0008f580 ?Update@CB3CreateAccount2MenuPage@@UAEXXZ
 // Per-frame update while the screen is fully open. First the terms download is polled; then by
-// state: the form (up/down move, left/right change the row, accept opens the agreement or sends
+// state: the form (up/down move, left/right change the row's value, accept opens the agreement or sends
 // the account), the keyboard, the wait for the lobby's answer, the error message, the wait for the
 // terms, the terms, the form for the parent's e-mail address. The keyboard and the parent's form are entered only
 // from each other: the question for a parent's address is never asked.
@@ -300,11 +304,11 @@ void CB3CreateAccount2MenuPage::Update()
         if (g_game.input.MenuUp(0) && s->m_list.Prev()
             || g_game.input.MenuDown(0) && s->m_list.Next()) {
             g_sfx.PlayVertical();
-            unsigned __int64 *d = &g_widgetMgr.m_prompts.m_prompts;
+            unsigned __int64 *hints = &g_widgetMgr.m_prompts.m_prompts;
             if (s->m_list.pos == ROW_SUBMIT && s->m_rows[ROW_SUBMIT].disabled == 0 || s->m_list.pos == ROW_VIEW_TERMS)
-                g_widgetMgr.m_prompts.SetPrompts(*d | HINT_SELECT, PADARROW_UP_DOWN);
+                g_widgetMgr.m_prompts.SetPrompts(*hints | HINT_SELECT, PADARROW_UP_DOWN);
             else
-                g_widgetMgr.m_prompts.SetPrompts(*d & ~(unsigned __int64)HINT_SELECT, PADARROW_UP_DOWN);
+                g_widgetMgr.m_prompts.SetPrompts(*hints & ~(unsigned __int64)HINT_SELECT, PADARROW_UP_DOWN);
             return;
         }
         if (g_game.input.MenuAccept(0)) {
@@ -541,11 +545,11 @@ void CB3CreateAccount2MenuPage::Update()
         if (g_game.input.MenuUp(0) && s->m_list.Prev()
             || g_game.input.MenuDown(0) && s->m_list.Next()) {
             g_sfx.PlayVertical();
-            unsigned __int64 *d = &g_widgetMgr.m_prompts.m_prompts;
+            unsigned __int64 *hints = &g_widgetMgr.m_prompts.m_prompts;
             if (s->m_list.pos == ROW_PARENT_SUBMIT && s->m_rows[ROW_PARENT_SUBMIT].disabled == 0)
-                g_widgetMgr.m_prompts.SetPrompts(*d | HINT_SELECT, PADARROW_UP_DOWN);
+                g_widgetMgr.m_prompts.SetPrompts(*hints | HINT_SELECT, PADARROW_UP_DOWN);
             else
-                g_widgetMgr.m_prompts.SetPrompts(*d & ~(unsigned __int64)HINT_SELECT, PADARROW_UP_DOWN);
+                g_widgetMgr.m_prompts.SetPrompts(*hints & ~(unsigned __int64)HINT_SELECT, PADARROW_UP_DOWN);
             return;
         }
         if (g_game.input.MenuAccept(0)) {

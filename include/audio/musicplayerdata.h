@@ -134,7 +134,7 @@ enum
     SONG_UNPLAYED = 8                   // cleared once the song has played
 };
 
-// CMusicPlayerImpl::m_flags618.
+// CMusicPlayerImpl::m_flags618. Bit 0x40 is cleared when a song begins; nobody sets it.
 enum
 {
     MUSICJOB_SONG_ON       = 0x01,      // the song has been started
@@ -238,7 +238,7 @@ public:
         unsigned char  m_564_0 : 1;     // SONGF_PLAY
     };
     char           m_hideSongText;               // +0x565
-    bool           m_isIdle;               // +0x566
+    bool           m_isIdle;               // +0x566 not idle: the chosen song has been begun (or there is none), so choose another next time
     char           m_pad567;
     int            m_soundtrackIndex;   // +0x568 0 = EA Trax, else 1 + the index of a soundtrack of the dashboard
     char           m_djBankPath[0x20];  // +0x56C empty: none picked
@@ -246,10 +246,10 @@ public:
     unsigned char  m_order[0x26];       // +0x5AC shuffled order of the DJ's pieces
     char           m_pad5D2[0x5D8 - 0x5D2];
     CgsID          m_djTrack;           // +0x5D8 the track m_djBankPath was picked for (menus)
-    CAudioStream  *m_streamObj2;        // +0x5E0
+    CAudioStream  *m_streamObj2;        // +0x5E0 the DJ's stream
     void          *m_identBank;               // +0x5E4 the bank of the next ident
     int            m_identSound;               // +0x5E8
-    CSoundHandle  *m_handle;            // +0x5EC
+    CSoundHandle  *m_handle;            // +0x5EC the voice of the ident
     int            m_prepareState;      // +0x5F0 step of PrepareStep: ELoadStep, EMusicPrepareStep
     int            m_state;             // +0x5F4 step of the mode's update: EMusicState
     int            m_mode;              // +0x5F8 EMusicMode; volatile in CMusicPlayer
@@ -280,7 +280,7 @@ typedef char CheckOffset_CMusicPlayerImpl[offsetof(CMusicPlayerImpl, m_canSkip) 
 enum
 {
     SONGF_PLAY      = 0x01,             // the song may be heard
-    SONGF_LOOP      = 0x02,             // the song is not to be followed by another (MUSICF_LOOP for m_stream)
+    SONGF_GO_ON     = 0x02,             // songs follow each other without the DJ; nothing reads it (MUSICF_GO_ON is read)
     SONGF_IN_RACE   = 0x04,             // the mode is MUSICMODE_RACE; nothing reads it
     SONGF_TEXT_KEPT = 0x08,             // m_songTextEnd is not set anew
     SONGF_NOT_BEGUN = 0x10,             // paused before the stream had begun the song

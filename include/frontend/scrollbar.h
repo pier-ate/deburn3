@@ -1,5 +1,5 @@
 // Widget CB3ScrollBarComponent (g_widgetMgr+0x6078, size 0x48): a scroll bar. It follows a list's
-// {position, count} pair and moves its thumb sprite; the arrows light up at the ends.
+// {position, count} pair and moves its thumb sprite; an arrow goes dim at its end of the list.
 #ifndef FRONTEND_SCROLLBAR_H
 #define FRONTEND_SCROLLBAR_H
 
@@ -44,9 +44,9 @@ public:
     float             m_top;            // +0x24
     float             m_width;          // +0x28
     float             m_height;         // +0x2C
-    int               m_pos;            // +0x30
+    int               m_pos;            // +0x30 the list's position and count as they are shown
     int               m_count;          // +0x34
-    float             m_step;           // +0x38
+    float             m_step;           // +0x38 how far the thumb moves for one entry, in pixels
     char              m_pad3C[0x48 - 0x3C];
 };
 

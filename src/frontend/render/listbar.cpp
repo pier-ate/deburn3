@@ -62,6 +62,7 @@ const CVec2 kWideTabEndBottom((krWideTabTextureWidth - krWideTabMargin) / krWide
 inline float UnplacedConstants336(float r) { return r * krTabHeight; }
 
 // FUNCTION: 0x000f9650
+// DrawFeQuad with the picture of the menus' background.
 void DrawFeQuadIcon90(CFeQuad *quad, void *ctx)
 {
     Set2DTexture(g_feIconTextures[FEICON_BACKGROUND]);
@@ -69,6 +70,7 @@ void DrawFeQuadIcon90(CFeQuad *quad, void *ctx)
 }
 
 // FUNCTION: 0x000f96a0
+// DrawFeQuad with the picture of the grid.
 void DrawFeQuadIcon92(CFeQuad *quad, void *ctx)
 {
     Set2DTexture(g_feIconTextures[FEICON_GRID]);
@@ -155,15 +157,15 @@ static __forceinline void SetFeTabUVs(CVec2 *uv, const CVec2 &capTL, const CVec2
 // The middle's width must be written out in both sums.
 void FeDrawListBar(CFeSpriteDef *spr, void *ctx)
 {
-    const CFeSpriteDef *q = spr;
+    const CFeSpriteDef *bar = spr;
     unsigned int flags = *(const unsigned int *)ctx;
     // Both arms must set both colours.
     CVec4 edge, centre;
     if (flags & FELISTBAR_BRIGHT) {
-        edge = g_feFade.m_panelWide * q->colour;
-        centre = g_feFade.m_panelA * q->colour;
+        edge = g_feFade.m_panelWide * bar->colour;
+        centre = g_feFade.m_panelA * bar->colour;
     } else {
-        edge = g_feFade.m_panelWide * q->colour;
+        edge = g_feFade.m_panelWide * bar->colour;
         centre = edge;
     }
     float left, right;
@@ -175,18 +177,18 @@ void FeDrawListBar(CFeSpriteDef *spr, void *ctx)
         right = krTabRightWidth;
     }
     CVec2 pts[10];
-    pts[1] = q->pos;
+    pts[1] = bar->pos;
     pts[0].x = pts[1].x;
-    pts[0].y = q->size.y + pts[1].y;
+    pts[0].y = bar->size.y + pts[1].y;
     pts[2].x = pts[0].x + left;
     pts[2].y = pts[0].y;
     pts[3].x = pts[2].x;
     pts[3].y = pts[1].y;
-    pts[4].x = (q->size.x - left - right) * 0.5f + pts[2].x;
+    pts[4].x = (bar->size.x - left - right) * 0.5f + pts[2].x;
     pts[4].y = pts[0].y;
     pts[5].x = pts[4].x;
     pts[5].y = pts[1].y;
-    pts[6].x = (q->size.x - left - right) * 0.5f;
+    pts[6].x = (bar->size.x - left - right) * 0.5f;
     pts[6].x += pts[4].x;
     pts[6].y = pts[0].y;
     pts[7].x = pts[6].x;

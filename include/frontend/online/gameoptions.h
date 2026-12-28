@@ -10,7 +10,7 @@
 
 enum { ONL_NUM_VEHICLES = 0x43 };
 extern const int g_vehicleCategory[ONL_NUM_VEHICLES];    // 0x0039FEA8 category 0-6 per vehicle
-extern const int g_categoryTextIds[];                           // 0x0039376C (0x3BF, 0x3BE, 0x15E...)
+extern const int g_categoryTextIds[];                    // 0x0039376C none, as the host, then the car classes
 
 struct SLobbyGameInfo;                  // frontend/online/lobbypage.h
 
@@ -32,7 +32,7 @@ public:
         CRASH_ROW_EVENT = 1, CRASH_ROW_ROUNDS, CRASH_ROW_CAR_CLASS, CRASH_ROWS
     };
 
-    // The values of m_state.
+    // The values of m_state. STATE_SCROLL reads left and right for the chosen row again; no code sets it.
     enum EState { STATE_MENU, STATE_SCROLL };
 
     void Update();
@@ -51,7 +51,7 @@ public:
     COption    m_options[ROWS];         // +0x08 the rows; the first one's m_choiceDisabled is m_modeDisabled
     unsigned short m_minLaps;           // +0x94 the bounds of the laps' (rounds') row, a COptionRange
     unsigned short m_maxLaps;           // +0x96
-    bool m_modeDisabled[MODES];         // +0x98 the game allows too many players for the mode
+    bool m_modeDisabled[MODES];         // +0x98 the game's limit of players does not fit the mode
     int  m_carClassTexts[9];            // +0xA0 the cars allowed: text and SLobbyGameInfo::m_seriesLock value
     int  m_carClasses[9];               // +0xC4
     int  m_numCarClasses;               // +0xE8

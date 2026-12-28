@@ -27,7 +27,7 @@ struct CVoiceList
 {
     char        m_pad00[0x18];
     CVoiceNode *m_head;                 // +0x18
-    int CountKind1();                   // 0x001CC110 (this=ECX)
+    int CountKind1();                   // 0x001CC110 (this=ECX): how many are being opened (STREAMVOICE_OPENING)
 };
 
 // A CStreamVoice (audio/trackaudio.h) as the function sees it that sets the volume of its two channels.
@@ -68,7 +68,7 @@ struct CBankSlot
 {
     int           m_address;            // +0x00 (Unmark finds a slot by it)
     int           m_size;               // +0x04 (Mark finds a slot by it)
-    bool          m_loaded;
+    bool          m_loaded;             // taken, from before its bank is read
     char          m_pad[3];
 };
 
@@ -124,7 +124,7 @@ struct CVoiceSlotPool
     CPoolStream m_streams[16];          // +0x2304
     char        m_groupSlots[0x2784 - 0x2644];      // +0x2644 a SStreamGroupSlot (audio/listener.h) for each of 16 groups
     unsigned char m_free[0x8C];         // +0x2784 stack of free voice indices
-    int         m_effectHandles[24];    // +0x2810
+    int         m_effectHandles[24];    // +0x2810 RenderWare Audio's voices for the sounds of m_voices, no effects
     unsigned char m_freeStreams[16];    // +0x2870 stack of free channel indices
     CListenerSet *m_listeners;          // +0x2880
     unsigned    m_freeCount;            // +0x2884
@@ -145,11 +145,13 @@ struct CSoundFormatHolder
     int           FormatTime();         // 0x001CE000 (this=EAX)
 };
 
-// 0x1CC260 (name=ESI, the rest on the stack): "<dir><lang-dir><ext>" into out.
+// The three have nothing to do with languages: where the name of a file has the digit of its variant and the number of variants
+// (6 and 7), and how many settings a new voice must get before it can be heard in the fades around a pause (10).
 extern unsigned char g_audioLangA;                                // 0x003F7BD4
 extern unsigned char g_audioLangB;                                // 0x003F7BD5
 extern unsigned char g_audioLangC;                                // 0x003F7BD6
-void MakeSoundPath(const char *name, const char *dir, const char *ext, char *out, int p4);
+// 0x1CC260 (name=ESI, the rest on the stack): "<dir><name><ext>" into out, with the digit of the variant (ESoundVariant).
+void MakeSoundPath(const char *name, const char *dir, const char *ext, char *out, int variant);
 enum ESoundVariant                      // which variant of a recording MakeSoundPath takes
 {
     SOUNDVARIANT_AS_NAMED = 0,
@@ -157,8 +159,8 @@ enum ESoundVariant                      // which variant of a recording MakeSoun
     SOUNDVARIANT_RANDOM   = 2
 };
 void BuildLangDir(char *buf, unsigned char digitAt, unsigned char countAt, const char *name, int mode);  // 0x001CC130 (mode=EAX, name=ESI)
-struct SPoolElem;                                                // a voice-pool element (opaque)
-void PoolElemInit(int effects, int scaled, SPoolElem *elem);     // 0x001CB480 (effects=EAX, scaled=ECX, elem=ESI)
+struct SPoolElem;                                                // a voice of CVoicePool: audioengine.cpp's view of a CStreamVoice
+void PoolElemInit(int effects, int numPieces, SPoolElem *elem);  // 0x001CB480 (effects=EAX, numPieces=ECX, elem=ESI)
 // Starts the open stream, or lets a paused one go on; `flag` makes it repeat.
 void PlayStream(CStreamVoice *voice, int unused, bool flag);              // 0x001CBA10 (voice=EAX, flag=DL)
 
@@ -199,7 +201,7 @@ extern "C" unsigned RwListCount(void *list);                     // 0x001F65A0
 extern "C" void    *RwListGet(void *list, unsigned index);       // 0x001F6590 (entry; name text at +4)
 extern "C" void     RwListDestroy(void *list);                   // 0x001F68D0
 extern "C" void     RwListFree(void *list);                      // 0x001F6720
-extern "C" void     RwHandleRelease(int handle);                 // 0x001F5A30
+extern "C" void     RwHandleRelease(int handle);                 // 0x001F5A30 RwaMixLevelsDestroy: mix levels and their description
 extern "C" int      RwStreamGetState(int handle);                // 0x001F9400
 // Its answers: RwaNodeState of renderware/audio/rwanode.h, 2 and 9 in the meanings of rwastream.h.
 enum ERwStreamState
@@ -220,7 +222,8 @@ enum ERwSoundParam
     RWSOUND_POSITION     = 9,           // in samples
     RWSOUND_LOOPED       = 10
 };
-// Where a playing stream has got to. The caller sets mode and flag (3 and 1), which probably say what is asked for.
+// Where a playing stream has got to: RwaBufferPosition of renderware/audio/rwanode.h. `value` is the segment and `level` the place
+// in it, no level. The caller sets mode (3 = the segment by number) and flag (1 = the place in seconds, 2 = in samples).
 struct SRwStreamInfo { int value; int mode; float level; int flag; };
 extern "C" void     RwStreamGetInfo(int handle, SRwStreamInfo *info);   // 0x001F9220
 
@@ -262,12 +265,12 @@ struct CPlayerChannel
     float         gain;                 // +0x0C 1.0
     float         pitch;                // +0x10 in Hz, 22000.0
     void         *handleA;              // +0x14
-    int           levelsA;              // +0x18 the voice that takes the channel levels of handleA
-    int           streamA;              // +0x1C
-    void         *handleB;              // +0x20 optional second handle
+    int           levelsA;              // +0x18 how loud handleA is in each loudspeaker (RwaMixLevels)
+    int           streamA;              // +0x1C no stream: the description of these levels (RwaMixDesc)
+    void         *handleB;              // +0x20 a second voice with the same recording, only when Init gets mode 2
     int           levelsB;              // +0x24
     int           streamB;              // +0x28
-    char          countA;               // +0x2C levels of levelsA
+    char          countA;               // +0x2C index of the extra loudspeaker in levelsA (CSoundParams::m_channelPan)
     char          countB;               // +0x2D
     unsigned char state;                // +0x2E EVoiceState
     char          fadeStep;             // +0x2F 0 .. 5
@@ -284,8 +287,7 @@ struct CPlayerChannel
 // explains the counter that 0x149B30 keeps on its stack and never reads.
 void __stdcall StartChannel(CPlayerChannel *channel, const CSoundParams *params, int unused);
 
-// 0x001CA820 (obj=EAX, five stack arguments, cdecl): reads one layer of the
-// sound object into the channel's out-fields.
+// 0x001CA820 (obj=EAX, five stack arguments, cdecl): makes one of a channel's voices, its loudspeakers as `obj` says.
 void LoadChannelLayer(void **handle, int *levels, const unsigned char *obj, int *stream, char *extraLevel, int effects);
 // What it calls in RenderWare Audio.
 extern "C" int  RwaClassFindByUUID(int a, const void *guid, int b);              // 0x001F8B10
@@ -302,7 +304,8 @@ struct SVoiceMixBins
 extern SVoiceMixBins g_voiceMixBins;                                   // 0x003F7B90
 
 // ---- RenderWare Audio's streams ----
-// Query blocks of the stream calls 0x1F94A0 (the count of voices) and 0x1F9670 (one voice).
+// Query blocks of the stream calls 0x1F94A0 (a segment: `value` = its number, `mode` and `flag` as in SRwStreamInfo; it answers with
+// the length in pad08 and the count of voices) and 0x1F9670 (one voice).
 struct SRwStreamQuery { int value; int mode; int pad08; int flag; int count; };
 // Asks a stream for one of its voices (stereo has one for each side).
 struct SRwVoiceQuery  { int voice; int index; int zero; };
@@ -312,17 +315,17 @@ extern "C" void RwVoiceSetChannelLevel(void *voice, int channel, float level);  
 
 // The volume of one voice of a stream.
 struct SRwVoiceLevel { int index; float level; };
-// Asks a stream to read what the query describes.
+// Moves a stream to the place that the query describes; `one`: what has been read before is thrown away.
 struct SRwStreamRequest { SRwStreamQuery *query; int one; };
 extern "C" void RwStreamSetVoiceLevel(int handle, SRwVoiceLevel *q);   // 0x001F9410
-extern "C" void RwStreamSetVolume(int handle, float volume);           // 0x001F9460
-extern "C" void RwStreamRequest(int handle, SRwStreamRequest *r);      // 0x001F9170
+extern "C" void RwStreamSetVolume(int handle, float pitch);            // 0x001F9460 RwaStreamSetPitch, not the volume
+extern "C" void RwStreamRequest(int handle, SRwStreamRequest *r);      // 0x001F9170 RwaStreamSetPosition
 extern "C" int  RwaVoiceGetWave(int voice);                                   // 0x0020C280
 extern "C" int  RwaWaveGetSamplesFromBytes(int dst, int size);                           // 0x001FA7D0
-// The volume of one group of recordings (music, speech, engines ...), which the game turns up and down as a whole.
+// The pitch and the volume of one group of recordings (music, speech, engines ...), which the game turns up and down as a whole.
 struct SStreamGroupLevel { float frequencyScale; float volume; };
 extern SStreamGroupLevel g_streamGroupLevels[];                        // 0x004A1BE8 (volume overlaps g_streamGroupVolumes[].m_volume)
-extern float g_streamBasePitch;                                       // 0x004A1EEC (stream volume when flag 0x10 of +0x18D is clear)
+extern float g_streamBasePitch;                                       // 0x004A1EEC the pitch of slow motion, for all without VOICEF_NO_SLOWDOWN
 
 
 // ---- more of RenderWare Audio ----

@@ -1,4 +1,4 @@
-// The engine sounds that are mixed from several recordings by curves over the engine's speed and load
+// The engine sounds that are mixed from several recordings by curves over the engine's speed and throttle
 // (CVehicleSoundSet, CVehicleSoundBank), and how the listener's place and speed change them.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
@@ -166,14 +166,14 @@ void CWaveBank::Init()
 #define g_racerModelTable IN_OBJECT(g_world, 0x12b7a8, char *(*)[])  // 0x0073A1A8 per racer slot: the car model view (+0x50 the loaded model data)
 extern CRandom g_soundRandom;            // 0x004A1BE0
 void GetVehicleModelPath(CgsID id, bool high, char *out);
-// LoadSet reads the offroad tuning CWaveBank::Init registers (g_offroadLerpTime 0x3EC31C, g_slotStepPeriodMin/Max
+// LoadSet reads the offroad tuning CWaveBank::Init registers (g_offroadLerpTime 0x3EC31C, g_offroadPeriodMin/Max
 // 0x3EC320/0x3EC324).
 
 // FUNCTION: 0x00148ee0
 // Takes the settings of the car's engine sound from its model, then opens "<model path>wd" through the bank list (tried
 // again until it loads). A loaded set gets its playback state reset and two random periods for the shake off the road.
 // Returns true once loaded.
-bool CVehicleSoundSet::LoadSet(char kind, CgsID id, int c)
+bool CVehicleSoundSet::LoadSet(char kind, CgsID id, int racerSlot)
 {
     struct SLoadedModel { char pad00[0x16DC]; CEngineSoundCfg *cfg[2]; };      // of render/radialblur.h
     struct SRacerModel { char pad00[0x50]; SLoadedModel *model; };
@@ -182,9 +182,9 @@ bool CVehicleSoundSet::LoadSet(char kind, CgsID id, int c)
     switch (m_loadState) {
     case SOUND_SET_FREE:
         if (m_isHighDetail)
-            m_cfg = ((SRacerModel *)g_racerModelTable[c])->model->cfg[0];
+            m_cfg = ((SRacerModel *)g_racerModelTable[racerSlot])->model->cfg[0];
         else
-            m_cfg = ((SRacerModel *)g_racerModelTable[c])->model->cfg[1];
+            m_cfg = ((SRacerModel *)g_racerModelTable[racerSlot])->model->cfg[1];
         m_loadState = SOUND_SET_LOADING;
     // fall through
     case SOUND_SET_LOADING:
@@ -312,14 +312,14 @@ void VehicleSlotEngineStep(CEngineAudioParams *params, CVoiceJitter *slot, CEngi
 }
 
 // FUNCTION: 0x00149510
-// Loads the set, then takes what each entry needs: kind 0 a stream slot (its channels muted), kind 2 the
-// shared voice; sets the engine-sound tuning defaults. Plays through the slot's Stop. The three values after
+// Loads the set, then takes what each entry needs: LAYER_CHANNEL a channel (its levels at 0), LAYER_VOICE the
+// one voice; then nothing plays, and the curve for a listener away from the car gets its values. The three values after
 // SoundCurveSetDefaults must be set through `r`, not through the curve's pointer.
-bool CVehicleSoundBank::LoadSet(char kind, CgsID id, int c)
+bool CVehicleSoundBank::LoadSet(char kind, CgsID id, int racerSlot)
 {
     struct Raw { char pad00[0x9C]; CSoundCurve curve; };
     Raw *r = (Raw *)this;
-    if (!Load(kind, id, c))
+    if (!Load(kind, id, racerSlot))
         return false;
     if (m_loadState != SOUND_SET_READY) {
         for (unsigned i = 0; i < m_cfg->numGroups; i++) {
@@ -367,10 +367,10 @@ bool CVehicleSoundBank::LoadSet(char kind, CgsID id, int c)
 // Per-frame engine sound of the wave-dictionary bank (the player's own car): the slot version
 // (0x14A0D0) plus revving at a standstill while the game is paused (made-up revs at random times; it probably never runs,
 // as UpdateGameAudio 0x13EF40 returns before the cars then) and the listener Doppler response, driving each
-// curve group by its kind (0 emitter, 1 DSP filter, 2 3D voice).
-// src = the engine audio source (the racer); `layer` scales the emitters. `rise` must be set in two statements, and
+// curve group by its kind (ELayerKind).
+// src = the engine audio source (the racer); `layer` scales the volume of the channels. `rise` must be set in two statements, and
 // `startRpm` read last.
-void CVehicleSoundBank::Update(CEngineAudioSource *src, float volume, float load, float layer)
+void CVehicleSoundBank::Update(CEngineAudioSource *src, float volume, float turboLevel, float layer)
 {
     if (!src->m_active) {
         if (m_started)
@@ -382,7 +382,7 @@ void CVehicleSoundBank::Update(CEngineAudioSource *src, float volume, float load
     if (m_updateStopped)
         return;
     CEngineAudioParams params;
-    GetEngineParamsOf(&params, *src, load);
+    GetEngineParamsOf(&params, *src, turboLevel);
     if (g_game.pausedBy != -1) {
         m_revClock += 0.016f;
         float topRpm = g_playerCar->m_gearbox.m_currentMaxRpm;
@@ -471,8 +471,9 @@ void CVehicleSoundBank::Unload()
 }
 
 // FUNCTION: 0x00149b30
-// Starts every entry of the set: kind 0 plays its sound on the entry's stream channel, kind 1 sets the
-// DSP filter of the entry's player, kind 2 plays the (fallback) sound on the shared voice.
+// Starts every entry of the set: LAYER_CHANNEL plays its sound on the entry's channel, LAYER_FILTER sets the mode of a
+// filter, LAYER_VOICE plays its sound (or the fallback) on the one voice. The filter is chosen by the entry's number here
+// but by the count of filters in Update, so the filters are probably the first entries.
 // `filters` must be passed on, though StartChannel does not use it: the game counts it.
 void CVehicleSoundBank::Start()
 {
@@ -531,7 +532,7 @@ void CVehicleSoundBank::Stop()
 // (+0x54); the pitch side uses |relative velocity| x cos(angle), the gain side the bank's curve.
 void __stdcall EngineListenerResponse(CEngineAudioSource *src, float *gainOut, float *pitchOut, CVehicleSoundBank *bank)
 {
-    struct SrcView { char pad00[0x30]; CVec4 m_vel; CVec4 m_pos; char pad50[0x64 - 0x50]; float m_speed; };
+    struct SrcView { char pad00[0x30]; CVec4 m_at; CVec4 m_pos; char pad50[0x64 - 0x50]; float m_speed; };
 #define SRC ((const SrcView *)src)
     CB3SoundListener *ctl = (CB3SoundListener *)g_soundMgr.m_listeners.m_listeners[0];
     if (!ctl->m_followsCamera) {
@@ -561,7 +562,7 @@ void __stdcall EngineListenerResponse(CEngineAudioSource *src, float *gainOut, f
     d.NormaliseFast();
     float cosAngle = ClampedDotR(d, listenerDir);
     float along = (float)fabs(dist * cosAngle);
-    CVec4 rel = SRC->m_vel * SRC->m_speed;
+    CVec4 rel = SRC->m_at * SRC->m_speed;
     rel.v = _mm_sub_ps(rel.v, listenerVel.v);
     float relSpeed = rel.Length();
     float speed = SRC->m_speed;                 // read again after the length (the game loads m_speed twice)

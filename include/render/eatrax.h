@@ -67,8 +67,7 @@ public:
 
 extern CB3EATraxDisplay g_eaTraxDisplay;                // 0x0045BAD0
 
-// The view is scaled by the screen's margins: 0x4D6B20 is the left one, 0x4D6B24 the right one (src/render/water.cpp: x0 = the
-// first, x1 = width - the second).
+// The view is scaled by the screen's margins: g_graphicsManager.m_safeAreaLeft (0x4D6B20) and m_safeAreaRight (0x4D6B24).
 
 void InitEATraxSprite(CEATraxSprite *spr);                          // 0x0002DE40 (spr in EDI)
 void DrawEATrax(CEATraxSprite *spr, CEATraxInfo *info);             // 0x0002DF00 (callback)

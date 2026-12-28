@@ -62,7 +62,7 @@ public:
     void Release();                       // 0x20CD0 (the shared empty function)
     bool Activate(int mode, void *filter);  // 0xA9590 (this on the stack)
     bool SelectRow(int row);            // 0xAA240 (this ESI, row EAX): fills the request block from a session
-    void SetRowMode(int row, int kind);   // 0xAB130 (this EDX, row EAX, kind ECX)
+    void SetRowMode(int row, int gameMode);   // 0xAB130 (this EDX, row EAX, gameMode ECX)
     void ShowLobbyError(int code);      // 0xA98E0 (this EAX, code on the stack, ret 4)
     bool HasRoom(int row);         // 0xA9560 (this ECX, row EAX): the row's session has room left
     void SetRowCarClass(int row, int textIndex);   // 0xAB240 (this ECX, row EAX, textIndex EDX)
@@ -125,7 +125,7 @@ bool NotifyLobbyEvent(int value, CNetSession *session); // 0x000FD720 (src/net/n
 
 // Callbacks of the lobby library (cdecl; the screen is their user pointer).
 bool OnlineListGames(int count, CB3OnlineOptimatchMenuPage *screen);                              // 0xA99F0
-bool OnlineListAddId(int id, int b, int c, int d, char flag, CB3OnlineOptimatchMenuPage *screen); // 0xA9A50
+bool OnlineListAddId(int id, int name, int numPlayers, int limit, char last, CB3OnlineOptimatchMenuPage *screen); // 0xA9A50
 
 int  __cdecl CompareGameEntries(const void *a, const void *b);                             // 0xAA1F0
 
@@ -133,10 +133,10 @@ int  __cdecl CompareGameEntries(const void *a, const void *b);                  
 // `rank` = the mean rank of the game's players, `gameMode` = CB3OnlineGameOptionsPage::EMode; `format`: low byte = video format
 // (0x14 = 50 Hz, else 0x24), top byte = language; `limits`: low byte = ERankLimit, second byte = the cars allowed.
 typedef bool (*OnlineAddGameFn)(const char *name, int id, int trackLo, unsigned rank, int gameMode, int players,
-                                int maxPlayers, int roomId, int format, int limits, int trackHi, int trackExtra, int crashEventHi,
+                                int maxPlayers, int roomId, int format, int limits, int trackHi, int crashEventLo, int crashEventHi,
                                 unsigned char flags, CB3OnlineOptimatchMenuPage *screen);
 bool OnlineAddGame(const char *name, int id, int trackLo, unsigned rank, int gameMode, int players,
-                   int maxPlayers, int roomId, int format, int limits, int trackHi, int trackExtra, int crashEventHi,
+                   int maxPlayers, int roomId, int format, int limits, int trackHi, int crashEventLo, int crashEventHi,
                    unsigned char flags, CB3OnlineOptimatchMenuPage *screen);                      // 0xA9A90
 
 #endif

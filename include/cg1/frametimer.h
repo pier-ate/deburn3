@@ -1,5 +1,5 @@
 // Fixed-step frame timer on QueryPerformanceCounter, src/cg1/timer/timer.cpp. The game's instance
-// is in the game object at +0x2E198 (0x4CF338); Init(16.667 ms or 20 ms, ...) from 0x15B87,
+// is in the game object at +0x2E198 (0x4D5338); Init(16.667 ms or 20 ms, ...) from 0x15B87,
 // Update(1, 4) or (2, 8) once per frame from 0x16C31 (result stored at game+0x2E20C).
 #ifndef CG1_FRAMETIMER_H
 #define CG1_FRAMETIMER_H
@@ -15,7 +15,7 @@ enum EFrameTimerMode
 };
 
 // Says how many steps of the game to work out before the next picture is drawn, so that the game keeps its speed when drawing
-// is slow. Beyond the most steps that a frame may have, the rest of the time is given up: then the game does slow down.
+// is slow. What becomes of the time beyond the most steps that a frame may have, m_mode says.
 class CFrameTimer
 {
 public:
@@ -25,13 +25,13 @@ public:
 public:
     int           m_mode;               // +0x00 EFrameTimerMode
     int           m_pad04;
-    LARGE_INTEGER m_lastCount;          // +0x08
-    __int64       m_accum;              // +0x10 ticks not yet simulated
-    __int64       m_maxBehind;          // +0x18
-    __int64       m_stepTicks;          // +0x20
-    int           m_lastFrames;         // +0x28
-    int           m_pending;            // +0x2C, -1 after Init
-    int           m_bonusFrames;        // +0x30
+    LARGE_INTEGER m_lastCount;          // +0x08 the counter at the last Update
+    __int64       m_accum;              // +0x10 all the time passed since the start, in the counter's ticks, less what was given up
+    __int64       m_maxBehind;          // +0x18 how far the game may be behind that before Update adds steps
+    __int64       m_stepTicks;          // +0x20 what one step lasts
+    int           m_lastFrames;         // +0x28 the steps of the last Update, without the bonus steps
+    int           m_pending;            // +0x2C not pending: all steps worked out since the start; -1 after Init
+    int           m_bonusFrames;        // +0x30 steps to add at the next Update that needs none for time
     bool          m_paused;             // +0x34
 };
 

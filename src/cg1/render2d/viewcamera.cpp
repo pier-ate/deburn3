@@ -31,8 +31,8 @@ static inline void CopyMatrix(CMatrix &dst, const CMatrix &src)
     dst.row[3] = src.row[3];
 }
 
-// g1: TexProjection's copy of the offset goes through a constructor (89 without one), but not in a CVec2: that 8-aligned
-// object made the caller CViewCamera::Update keep its calls aligned in the whole-program link (0x1C8A60, link 17).
+// TexProjection's copy of the offset. It must have a constructor, and must not be a CVec2: such an 8-aligned object makes the
+// caller CViewCamera::Update (0x1C8A60) keep its calls aligned in the whole-program link.
 struct STexOffset
 {
     float x, y;

@@ -35,7 +35,7 @@ public:
     void RefreshPage(bool keepCursor);   // 0xBBB90 (this=EDI, ret 4; the flag is read as a byte, `mov al,[ebp+8]`)
 
     int           m_numOffline;             // +0x0C number of friends OFFLINE at the last refresh
-    bool          m_hadMsg;             // +0x10 a buddy had a message at the last poll
+    bool          m_hadMsg;             // +0x10 one of the visible friends had a message at the last poll
     char          m_pad11[0x18 - 0x11];
     CFeGrid       m_table;              // +0x18
     CFeGridMetric m_rowDims[10];        // +0x38
@@ -43,8 +43,7 @@ public:
     SBuddyRowSlot m_hdrRow;             // +0xE0 header row (cells 2 and 3 used)
     SBuddyRowSlot m_rows[9];            // +0x110
     SBuddyIcon    m_icons[9];           // +0x2C0 first icon of each row
-    SBuddyIcon    m_icons2[9];          // +0x500 second icon of each row
-    // The names of these two are crossed.
+    SBuddyIcon    m_icons2[9];          // +0x500 second icon of each row: the friend has a headset
     CFeStyledCell m_states[9];           // +0x740 the column with what the friend does
     CFeStyledCell m_names[9];          // +0xA10 the column with the friend's name
     char          m_padCE0[0xD80 - 0xCE0];

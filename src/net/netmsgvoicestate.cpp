@@ -30,7 +30,7 @@ void CNetMsgVoiceState::Post(unsigned char st)
         clock = 0;
     if (f & NETMSG_STALE)
         flags = f & ~NETMSG_STALE;
-    type = 0x11;
+    type = NETMSGTYPE_VOICE_STATE;
     stamp = clock;
     flags |= NETMSG_PENDING;
 }

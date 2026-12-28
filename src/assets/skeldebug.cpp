@@ -1,10 +1,11 @@
-// Draws a skeleton as lines, for debugging.
+// Draws the edges of a collision hull, for debugging. No skeleton, whatever the names say: CSkeleton is a CHull (assets/hull.h),
+// its bones are the vertices and its links the edges.
 #include <stdio.h>
 #include "assets/skeldebug.h"
 
 // FUNCTION: 0x00156d50
-// Draws each bone link as a line (with the bone numbers when `labels` is set), when the camera
-// is within 50 units of the model.
+// Draws each edge as a green line (with the numbers of its two vertices when `labels` is set), when the camera
+// is within 50 m of the body.
 void CSkeleton::DrawDebug(const CMatrix *model, bool labels)
 {
     CColourF lineColour = { 0.0f, 1.0f, 0.0f, 1.0f };

@@ -155,8 +155,8 @@ again:
 }
 
 // FUNCTION: 0x001bf410 ?RefitNode@CSphereTree@@
-// Shrinks a node's sphere to fit its children (centre: their average); if the new sphere lies inside the parent's, the
-// parent is queued to be refitted too.
+// Shrinks a node's sphere to fit its children (centre: their average) and queues the parent to be refitted too. The node stays as
+// it is if the new sphere would be larger or would not lie inside the parent's.
 void CSphereTree::RefitNode(SSphereNode *node)
 {
     CVec4 centre;

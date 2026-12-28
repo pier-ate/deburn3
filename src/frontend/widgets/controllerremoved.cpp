@@ -1,5 +1,5 @@
 // The message for a controller that has been pulled out: while the controller of an active player is missing, the screen is
-// darkened and a framed text with the controller's number stands on it, one for each of the two players.
+// darkened and a text on a black field, with the controller's number, stands on it, one for each of the two players.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -84,7 +84,7 @@ void CB3ControllerRemovedComponent::UpdateFrame(int arg)
 }
 
 // FUNCTION: 0x000c2ed0
-// Removes everything. p[-2] is the frame (m_frame) that belongs to the text *p; the loop must have this form.
+// Removes everything. p[-2] is the black field (m_frame) that belongs to the text *p; the loop must have this form.
 void CB3ControllerRemovedComponent::Reset()
 {
     CONV_STACK_THIS();
@@ -109,7 +109,7 @@ void CB3ControllerRemovedComponent::Reset()
 }
 
 #include "core/vec2init.h"
-extern SVec2Init g_controllerMessageMarginData;  // 0x00406E10 how far the frame reaches beyond the text (6, 6)
+extern SVec2Init g_controllerMessageMarginData;  // 0x00406E10 how far the black field reaches beyond the text (6, 6)
 #define g_controllerMessageMargin ((CVec2 &)g_controllerMessageMarginData)
 
 // Must stay a wrapper: a direct call of FormatInt (0x589E0) from CreateEntry changes the registers of WStrFormat (0x1B2FF0).
@@ -119,17 +119,17 @@ static __forceinline void EntryFormatInt(const int *value, UTF16 *dst, const UTF
 }
 
 // FUNCTION: 0x000c2fc0
-// Makes the message for player `slot`: text 1 of the text bank with the number of the controller `car`, counted from 1, and
+// Makes the message for player `slot`: text 1 of the text bank with the number of the controller `pad`, counted from 1, and
 // a black field behind it. The struct SBadgeView and `params` must stay as they are.
-void CB3ControllerRemovedComponent::CreateEntry(unsigned char slot, char car)
+void CB3ControllerRemovedComponent::CreateEntry(unsigned char slot, char pad)
 {
     int layer = m_layer + 1;
-    int texture = g_feFade.m_texDict.m_textureId;
+    int root = g_feFade.m_texDict.m_textureId;
     CVec2 extent;                       // only x is used, but it must be a CVec2
     extent.x = krMenuInnerMaxX - 40.0f;
     CVec2 pos(50.0f, (float)slot * 135.0f + 105.0f);
-    m_label[slot] = (CFeSprite *)g_feFade.m_texDict.Alloc(texture, layer);
-    m_frame[slot] = (CFeSprite *)g_feFade.m_texDict.Alloc(texture, layer);
+    m_label[slot] = (CFeSprite *)g_feFade.m_texDict.Alloc(root, layer);
+    m_frame[slot] = (CFeSprite *)g_feFade.m_texDict.Alloc(root, layer);
     // The widget itself, for its text parameters per controller.
     struct SBadgeView { char pad[0x20]; CFeTextBoxParams params[2]; };
 #define all (((SBadgeView *)this)->params)
@@ -141,7 +141,7 @@ void CB3ControllerRemovedComponent::CreateEntry(unsigned char slot, char car)
     all[slot].font = g_graphicsManager.m_font;
     all[slot].firstLine = -1;
     all[slot].lastLine = -1;
-    int number = car + 1;
+    int number = pad + 1;
     UTF16 *text = m_texts[slot];
     EntryFormatInt(&number, text, (const UTF16 *)g_textBank->strings[TEXT_RECONNECT_CONTROLLER]);
     CVec4 white;
@@ -156,10 +156,10 @@ void CB3ControllerRemovedComponent::CreateEntry(unsigned char slot, char car)
     black.y = 0.0f;
     black.z = 0.0f;
     black.w = 1.0f;
-    const CVec2 &pad = g_controllerMessageMargin;
+    const CVec2 &margin = g_controllerMessageMargin;
     // m_label[slot] must be read at each use
-    CVec2 size = m_label[slot]->size + pad * 2.0f;
-    m_frame[slot]->Place(m_label[slot]->pos - pad, CVec2(0.0f, 0.0f), size, black, Draw2DSprite);
+    CVec2 size = m_label[slot]->size + margin * 2.0f;
+    m_frame[slot]->Place(m_label[slot]->pos - margin, CVec2(0.0f, 0.0f), size, black, Draw2DSprite);
 #undef all
 }
 
@@ -179,8 +179,8 @@ void CB3ControllerRemovedComponent::FreeEntry(unsigned char slot)
 // A half-transparent black rectangle over the whole screen.
 void CB3ControllerRemovedComponent::MakeBackdrop()
 {
-    int texture = g_feFade.m_texDict.m_textureId;   // must be a local
-    CFeSprite *s = (CFeSprite *)g_feFade.m_texDict.Alloc(texture, m_layer);
+    int root = g_feFade.m_texDict.m_textureId;      // must be a local
+    CFeSprite *s = (CFeSprite *)g_feFade.m_texDict.Alloc(root, m_layer);
     m_backdrop = s;
     CVec4 black;
     black.x = 0.0f;

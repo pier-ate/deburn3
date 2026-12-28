@@ -1,6 +1,6 @@
 // The panel "MEDALS AWARDED" of the PROGRESS screen. Over a picture stand three blocks, one for each region (US, Europe, Far
-// East): a pile of medals, a bar, and the number of medals won and of events ("12/36"). The menu beside it chooses what is
-// counted (m_current): 0 all events, 1 the race events, 2 the crash events.
+// East): a pile of medals before a dark field between two lines, and the number of medals won and of events ("12/36"). The
+// menu beside it chooses what is counted (m_current): 0 all events, 1 the race events, 2 the crash events.
 #include "core/consts/barrier.h"
 #include "core/consts/randomfloat.h"
 #include "core/consts/units.h"
@@ -44,29 +44,30 @@
 #include "core/vec2.h"
 const float krMeterInset      = 11.0f;
 const float krSettingsWidth   = 600.0f;
-const UTF16 kSlashText[] = L"/"; // between a meter's count and its goal
+const UTF16 kSlashText[] = L"/"; // in front of the number of events
 const float krMeterWidth      = 95.0f;
 const float krMeterLineHeight = 2.0f;
 const float krMeterDrop       = 8.0f;
 const float krSettingsMargin  = 24.0f;
 const float krTitleTextSize   = 26.0f;
 
-const float krPanelX = krSettingsMargin * 10.0f;                        // 0x0057119C 240
-const float krBoxY = krSettingsMargin * 4.0f;                           // 0x00571170 96
-const float krSettingsExtentX = krMeterDrop * 46.0f;                    // 0x00571154 368
-const float krPanelRise = krSettingsMargin * 10.0f;                     // 0x00571130 240
+const float krPanelX = krSettingsMargin * 10.0f;                        // 0x0057119C 240: left edge of the picture
+const float krBoxY = krSettingsMargin * 4.0f;                           // 0x00571170 96: its upper edge
+const float krSettingsExtentX = krMeterDrop * 46.0f;                    // 0x00571154 368: its width
+const float krPanelRise = krSettingsMargin * 10.0f;                     // 0x00571130 240: its height
 const float krValueMidX = krMeterWidth * 0.5f;                          // 0x00571174 47.5
 const float krPanelPositionX = krSettingsExtentX * 0.5f + krPanelX;     // 0x00571194 424
 const float krMeterBoxLastY = krBoxY + krPanelRise;                     // 0x00571160 336
 const CVec4F kMeterCentreColour(0.25882354f, 0.37254903f, 0.5568628f, 1.0f); // 0x00407D30 66, 95, 142
 const CVec4F kMeterEdgeColour(0.36862746f, 0.53333336f, 0.7921569f, 1.0f); // 0x00407D40 94, 136, 202
 const CVec4F kMeterShadowColour(0.0f, 0.0f, 0.0f, 0.6f);                // 0x00407D50
+// Of each block: left and upper edge, 80 below that (no reader known), and left and upper edge of its pile of medals.
 const float krBarStartX[3] = { krPanelX + 40.0f, krPanelX + 144.0f, krPanelX + 256.0f }; // 0x00571214 280 384 496
 const float krMeterAnchorY[3] = { krBoxY + 64.0f, krBoxY + 48.0f, krBoxY + 59.2f }; // 0x00571220 160 144 155.2
 const float krTextTopEdge[3] = { krMeterAnchorY[0] + 80.0f, krMeterAnchorY[1] + 80.0f, krMeterAnchorY[2] + 80.0f }; // 0x0057122C 240 224 235.2
 const float krDeltaLeft[3] = { krBarStartX[0] + krValueMidX -krMeterInset * 3.0f, krValueMidX + krBarStartX[1] - krMeterInset * 3.0f, krValueMidX + krBarStartX[2] -krMeterInset * 3.0f }; // 0x00571208 294.5 398.5 510.5
 const float krNumberLineY[3] = { krMeterAnchorY[0] + krMeterDrop, krMeterAnchorY[1] + krMeterDrop, krMeterAnchorY[2] + krMeterDrop }; // 0x005711FC 168 152 163.2
-const float krRowLabelCharSize = krMeterDrop * 4.5f;                    // 0x00571164 36
+const float krRowLabelCharSize = krMeterDrop * 4.5f;                    // 0x00571164 36: height of the number of medals won
 const CVec2 kTitleOrigin(krMenuPageRightEdge, 76.0f);                   // 0x00407D60 610
 
 // Never called: it only keeps constants in the file that the game's file has too.
@@ -234,20 +235,20 @@ void CB3ProgressComponent::Layout()
         m_darkFields[row] = (CFeSprite *)g_feFade.m_texDict.Alloc(root, m_layer + 1);
         m_medalsTexts[row] = (CFeSprite *)g_feFade.m_texDict.Alloc(root, m_layer + 2);
         m_eventsTexts[row] = (CFeSprite *)g_feFade.m_texDict.Alloc(root, m_layer + 2);
-        CFeSprite *meter = m_medalPiles[row];
-        float top = meter->size.y + meter->pos.y - meter->pos.y;
-        float y2 = top + 12.0f;
-        y2 += kThirty;
+        CFeSprite *pile = m_medalPiles[row];
+        float pileHeight = pile->size.y + pile->pos.y - pile->pos.y;
+        float fieldHeight = pileHeight + 12.0f;
+        fieldHeight += kThirty;
         {
             CVec2 pos(krBarStartX[row], krMeterAnchorY[row]);
             ((CFeBarSprite *)m_topLines[row])->Setup(&pos, &zero1, &size1, &kMeterEdgeColour, 0.0f, &kMeterCentreColour);
         }
         {
-            CVec2 pos(krBarStartX[row], krMeterAnchorY[row] + y2 + krMeterLineHeight);
+            CVec2 pos(krBarStartX[row], krMeterAnchorY[row] + fieldHeight + krMeterLineHeight);
             ((CFeBarSprite *)m_bottomLines[row])->Setup(&pos, &zero2, &size2, &kMeterEdgeColour, 0.0f, &kMeterCentreColour);
         }
         {
-            size3.y = y2;
+            size3.y = fieldHeight;
             CVec2 pos(krBarStartX[row], krMeterAnchorY[row] + krMeterLineHeight);
             ((CFeBarSprite *)m_darkFields[row])->Setup(&pos, &zero3, &size3, &kMeterShadowColour, 0.0f, &g_feBarCentreB);
         }
@@ -257,7 +258,7 @@ void CB3ProgressComponent::Layout()
         CFeSprite *&bar = m_bottomLines[row];
         {
             CFeSpriteDef *s = label;
-            CVec2 pos(krValueMidX + krBarStartX[row], krMeterAnchorY[row] + top + 14.0f);
+            CVec2 pos(krValueMidX + krBarStartX[row], krMeterAnchorY[row] + pileHeight + 14.0f);
             s->SetupFontText(krRowLabelCharSize, g_graphicsManager.m_font, &pos, &pivot1, &g_feFade.m_selected, m_label[row * 3 + m_current], (PFN_FeSpriteDraw)g_hudFontTextDraw);
             CVec2 inv(2.0f / s->size.x, 2.0f / s->size.y);
             CVec2 *scale = (CVec2 *)&s->textScale;      // must go through a pointer
@@ -269,7 +270,7 @@ void CB3ProgressComponent::Layout()
             CVec2 end;
             end.x = l->size.x + krValueMidX + krBarStartX[row];
             float indent = l->size.y * 0.4f;
-            end.y = krMeterAnchorY[row] + top + 14.0f;
+            end.y = krMeterAnchorY[row] + pileHeight + 14.0f;
             CVec2 pos;
             pos = CVec2(indent + end.x, end.y + indent);
             CFeSpriteDef *s = value;
@@ -278,18 +279,18 @@ void CB3ProgressComponent::Layout()
             CVec2 *scale = (CVec2 *)&s->textScale;
             *scale = inv;
         }
-        float centred;
+        float left;                     // of both texts side by side
         {
             CFeSpriteDef *s = label;
-            centred = krValueMidX + krBarStartX[row] - (value->size.x + s->size.x + 6.0f) * 0.5f;
-            CVec2 pos(centred, bar->size.y + bar->pos.y - 4.0f);
+            left = krValueMidX + krBarStartX[row] - (value->size.x + s->size.x + 6.0f) * 0.5f;
+            CVec2 pos(left,bar->size.y + bar->pos.y - 4.0f);
             s->SetupFontText(krRowLabelCharSize, g_graphicsManager.m_font, &pos, &pivot3, &g_feFade.m_selected, m_label[row * 3 + m_current], (PFN_FeSpriteDraw)g_hudFontTextDraw);
             CVec2 inv(2.0f / s->size.x, 2.0f / s->size.y);
             CVec2 *scale = (CVec2 *)&s->textScale;
             *scale = inv;
         }
         {
-            CVec2 pos(label->size.x + centred + 3.0f, bar->size.y + bar->pos.y - 4.0f);
+            CVec2 pos(label->size.x + left + 3.0f, bar->size.y + bar->pos.y - 4.0f);
             CFeSpriteDef *s = value;
             s->SetupFontText(kTwentyFour, g_graphicsManager.m_font, &pos, &pivot4, &g_feFade.colour, m_value[row * 3 + m_current], (PFN_FeSpriteDraw)g_hudFontTextDraw);
             CVec2 inv(2.0f / s->size.x, 2.0f / s->size.y);
@@ -375,10 +376,11 @@ void CB3ProgressComponent::Release()
 }
 
 // FUNCTION: 0x000d3ad0
-void CB3ProgressComponent::SetValue(int v)
+// Changes what is counted (MEDALS_).
+void CB3ProgressComponent::SetValue(int current)
 {
     FreeSprites();
-    m_current = v;
+    m_current = current;
     Layout();
 }
 

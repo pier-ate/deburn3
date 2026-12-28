@@ -23,7 +23,7 @@ const float krTimeRangeC = 4294967300.0f;
 // Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
 inline float UnplacedConstants543(float r) { return r * krTimeRange + r * krTimeRangeA+ r * krTimeRangeB + r * krTimeRangeC; }
 
-typedef void (*PFN_NetMsgHandler)(int isReliable, CNetMsgHeader *msg, int arg);
+typedef void (*PFN_NetMsgHandler)(int delivered, CNetMsgHeader *msg, int arg);     // `delivered` is 0 when the message was refused
 void NetSendHook(const void *buf);             // 0x1B7450
 unsigned int IpFromString(const char *text);   // 0xFBDD0 (src/net/ipaddress.cpp)
 void IpToString(char *text, unsigned int ip);  // 0xFBE20 (src/net/ipaddress.cpp)
@@ -113,8 +113,7 @@ inline __declspec(noinline) void SPeerSlot::Reset(int newId)
 }
 
 // FUNCTION: 0x001b6900
-// Resets a peer link to its initial state: no owner, all ids/handles -1, and every peer slot's
-// messages and state cleared.
+// Empties the manager: no link, no session, and every peer slot reset.
 void CNATDataManager::Construct()
 {
     m_transport = 0;
@@ -223,7 +222,7 @@ static __forceinline CNetPlayer *FindPlayerInline(CNetSession *session, int id)
     return 0;
 }
 
-// True when the player already has an in-slot for message `type` (inlined at every use).
+// True when message `type` is registered with the player already (inlined at every use).
 static __forceinline bool HasInSlot(CNetPlayer *player, int type)
 {
     for (int i = 0; i < player->m_numMsgSlots; i++)
@@ -231,19 +230,20 @@ static __forceinline bool HasInSlot(CNetPlayer *player, int type)
             return true;
     return false;
 }
-void __stdcall RegisterMessageType(CNetPlayer *player, int id, CNetMsgHeader *in, CNetMsgHeader *out, int size, int a, int b, int c);
+void __stdcall RegisterMessageType(CNetPlayer *player, int id, CNetMsgHeader *send, CNetMsgHeader *receive,
+                                int size, int handler, int ackHandler, int arg);
 
 // FUNCTION: 0x001b6bf0
 void __stdcall RegisterNATMessageTypes(SPeerTable *table, int newId)
 {
     CONV_STACK(table);
-    CNATDataManager *link = (CNATDataManager *)table;
-    CNetSession *session = link->m_session;
+    CNATDataManager *manager = (CNATDataManager *)table;
+    CNetSession *session = manager->m_session;
     CNetPlayer *player = FindPlayerInline(session, newId);        // a missing player is dereferenced as is
     SPeerSlot *slot = table->Find(newId);                   // so is a missing peer slot
-    if (!HasInSlot(player, 5))
+    if (!HasInSlot(player, NETMSGTYPE_NAT_5))
         RegisterMessageType(player, NETMSGTYPE_NAT_5, &slot->m_msgs[0], 0, 0x10, (int)NullFunction, 0, (int)table);
-    if (!HasInSlot(player, 4))
+    if (!HasInSlot(player, NETMSGTYPE_NAT_TEST))
         RegisterMessageType(player, NETMSGTYPE_NAT_TEST, &slot->m_msgs[2], 0, 0x10, (int)NATTestConnectionMessageArrivedCallback, (int)NATTestConnectionMessageDeliveredCallback, (int)table);
 }
 
@@ -275,12 +275,12 @@ bool __stdcall NetPeerStampStale(int index, CNetSession *session, int id)
         return true;
     unsigned short last = *(unsigned short *)&session->m_out[index].sentStamp;
     unsigned short now = *(unsigned short *)&session->m_lastUpdateClock;
-    unsigned short d;
-    if (now < 0x5555 && last > 0xaaaa)
-        d = now - last - 1;
+    unsigned short age;
+    if (now < 0x5555 && last > 0xaaaa)      // the clock has wrapped; 0xFFFF is not used
+        age = now - last - 1;
     else
-        d = now - last;
-    if (d > 10)
+        age = now - last;
+    if (age > 10)
         return true;
     return false;
 }
@@ -319,12 +319,12 @@ static __forceinline void SealMsg(CNetMsgHeader *m, int size)
 {
     // The game reads the flags byte twice; the first read must go through the header's first word.
     unsigned char sum = 0;
-    const unsigned char keep0 = *(const int *)m & 1;
-    const unsigned char keep1 = m->flags & 2;
+    const unsigned char pending = *(const int *)m & NETMSG_PENDING;
+    const unsigned char stale = m->flags & NETMSG_STALE;
     m->flags = sum;
     for (int k = 0; k < size; k++)
         sum ^= ((unsigned char *)m)[k];
-    m->flags = (unsigned char)((((sum & 0xfe) | keep0) & 0xfd) | keep1);
+    m->flags = (unsigned char)((((sum & 0xfe) | pending) & 0xfd) | stale);
 }
 
 // Marks a message as handed to the transport (NETMSG_STALE); the type hook sees every message bigger than a bare header.
@@ -332,7 +332,7 @@ static __forceinline void MarkMsg(CNetMsgHeader *msg, int size)
 {
     if (size > 16)
         g_netTypeHook(msg->type);
-    msg->flags |= 2;
+    msg->flags |= NETMSG_STALE;
 }
 
 // The transport as SendMessages calls it: slot 1 takes the port as a full dword (the declared CNetTransport::SendTo
@@ -355,14 +355,14 @@ void CNetPlayer::SendMessages()
 {
     int i;                      // one counter for both loops (one stack slot in the game)
     int localId = PlayerSession(this)->m_localPlayerId;
-    int owner = id;
+    int receiverId = id;
     unsigned gameId = PlayerSession(this)->m_gameId;
     for (i = 0; i < m_numMsgSlots; i++) {
         CNetMsgHeader *m = m_sendSlots[i].msg;
         if (m->flags & NETMSG_PENDING) {
             if (!(m->flags & NETMSG_STALE)) {
                 m->senderId = localId;
-                m_sendSlots[i].msg->receiverId = owner;
+                m_sendSlots[i].msg->receiverId = receiverId;
                 {
                     // ONLY-MATCHING: the byte must be read before the message pointer
                     unsigned char h = (unsigned char)gameId;
@@ -371,9 +371,9 @@ void CNetPlayer::SendMessages()
                 }
                 CNetMsgHeader *msg = m_sendSlots[i].msg;
                 int size = m_sendSlots[i].size;
-                if (msg->reliable & 1) {
+                if (msg->reliable & NETMSGREL_RELIABLE) {
                     PlayerSession(this)->AddBufferedReliableMessage(id,(const unsigned char *) msg, size);
-                    m_sendSlots[i].msg->flags &= 0xfe;
+                    m_sendSlots[i].msg->flags &= ~NETMSG_PENDING;
                     continue;
                 }
                 MarkMsg(msg, size);
@@ -388,9 +388,9 @@ void CNetPlayer::SendMessages()
             SNetOutEntry &e = session->m_out[i];
             CNetMsgHeader *msg = e.msg;
             int size = e.size;
-            if (!(msg->flags & 2))
+            if (!(msg->flags & NETMSG_STALE))
                 MarkMsg(msg, size);
-            e.msg->flags |= 1;
+            e.msg->flags |= NETMSG_PENDING;
             SealMsg(e.msg, size);
             ((CNetTransportRaw *)m_transport)->SendTo(e.msg, e.size, m_address, m_port);
             char text[16];
@@ -409,7 +409,7 @@ void CNetPlayer::ReceiveMessage(CNetMsgHeader *msg, int size)
         if (msg->type == m_receiveSlots[i].type) {
             if (size > 16)
                 g_netTypeHook(msg->type);
-            if (msg->reliable & 1) {
+            if (msg->reliable & NETMSGREL_RELIABLE) {
                 ((PFN_NetHandler)m_receiveSlots[i].handler)(msg, size, m_receiveSlots[i].arg);
                 return;
             }
@@ -431,7 +431,7 @@ void ReceiveAckOrNack(CNetPlayer *player, CNetMsgHeader *msg)
         if (msg->type == player->m_receiveSlots[i].type) {
             PFN_NetMsgHandler handler = (PFN_NetMsgHandler)player->m_receiveSlots[i].ackHandler;
             if (handler) {
-                if (msg->reliable & 2)
+                if (msg->reliable & NETMSGREL_ACK)
                     handler(1, msg, player->m_receiveSlots[i].arg);
                 else
                     handler(0, msg, player->m_receiveSlots[i].arg);
@@ -443,7 +443,7 @@ void ReceiveAckOrNack(CNetPlayer *player, CNetMsgHeader *msg)
 
 // FUNCTION: 0x001b7160
 void __stdcall RegisterMessageType(CNetPlayer *player, int id, CNetMsgHeader *send, CNetMsgHeader *receive,
-                                int size, int a, int b, int c)
+                                int size, int handler, int ackHandler, int arg)
 {
     SNetMsgSlot *sendSlot = &player->m_sendSlots[player->m_numMsgSlots];
     sendSlot->type = id;
@@ -453,9 +453,9 @@ void __stdcall RegisterMessageType(CNetPlayer *player, int id, CNetMsgHeader *se
     receiveSlot->size = size;
     receiveSlot->type = id;
     receiveSlot->msg = receive;
-    player->m_receiveSlots[player->m_numMsgSlots].handler = a;
-    player->m_receiveSlots[player->m_numMsgSlots].ackHandler = b;
-    player->m_receiveSlots[player->m_numMsgSlots].arg = c;
+    player->m_receiveSlots[player->m_numMsgSlots].handler = handler;
+    player->m_receiveSlots[player->m_numMsgSlots].ackHandler = ackHandler;
+    player->m_receiveSlots[player->m_numMsgSlots].arg = arg;
     send->Reset();
     if (receive)
         receive->Reset();
@@ -463,11 +463,11 @@ void __stdcall RegisterMessageType(CNetPlayer *player, int id, CNetMsgHeader *se
 }
 
 // FUNCTION: 0x001b7240 ?UnRegisterMessageType@@YAXPAUCNetPlayer@@H@Z
-// Removes the message slot with the given id: resets the message it receives into, moves the last slot into the hole.
-void UnRegisterMessageType(CNetPlayer *player, int slotId)
+// Removes the send and the receive slot of a message type: resets the message received into, moves the last slots into the hole.
+void UnRegisterMessageType(CNetPlayer *player, int type)
 {
     for (int i = 0; i < player->m_numMsgSlots; i++) {
-        if (player->m_sendSlots[i].type != slotId)
+        if (player->m_sendSlots[i].type != type)
             continue;
         if (player->m_receiveSlots[i].msg)
             player->m_receiveSlots[i].msg->Reset();
@@ -503,7 +503,7 @@ void CNetPlayer::UnRegisterAllMessages()
 {
     int i = 0;
     if (0 < m_numMsgSlots) {
-        int *p = (int *)&m_sendSlots[0].msg;      // the loop walks from the first in-slot's msg field
+        int *p = (int *)&m_sendSlots[0].msg;      // the loop walks from the first send slot's msg field; the receive slots are 0x90 ints on
         do {
             CNetMsgHeader *m = (CNetMsgHeader *)p[0x90];
             if (m)
@@ -681,7 +681,8 @@ bool CNetSession::PrepareManager(CXNetLink *link, int addressHook, int ackHook, 
 // FUNCTION: 0x001b7ab0
 // Sets the id of the game (messages with another id are refused) and clears the twenty header-only messages.
 // The second loop tests message 10 + i but clears the pending bit of message i: the original's own slip
-// (0x1B7BD2 tests [eax-8], 0x1B7BD7 clears [eax-0xA8]), so a pending message of the second ten stays pending.
+// (0x1B7BD2 tests [eax-8], 0x1B7BD7 clears [eax-0xA8]). A message of the second ten that waits is only freed when it is
+// marked NETMSG_STALE too.
 void CNetSession::SetGameID(int id)
 {
     unsigned char b = (unsigned char)id;
@@ -801,9 +802,10 @@ int g_netRxPackets = 0; // 0x004A1EC4 datagrams taken off the transport (debug c
 int g_netRxEchoes = 0;  // 0x004A1EC8 datagrams from a known player address that were accepted
 
 // FUNCTION: 0x001b7ef0
-// Drains the transport's receive queue and routes each datagram: acknowledgements; messages
-// of another game or from an unknown sender, which are refused (a NACK goes back); and messages from known players,
-// which are acknowledged, checked for repeats and handed to the player.
+// Drains the transport's receive queue and routes each datagram: receipts; messages of another game or from an unknown
+// sender, which are refused; and messages from known players, which are accepted, checked for repeats and handed to the player.
+// (A receipt goes back for reliable messages only.) A message of a known player from another address goes to the address hook,
+// and one with a wrong checksum ends the loop for this frame.
 void CNetSession::ReceiveMessages()
 {
     CONV_STACK_THIS();
@@ -829,7 +831,7 @@ void CNetSession::ReceiveMessages()
         CNetMsgHeader *msg = (CNetMsgHeader *)buf;
         if (!CheckPacketParity((unsigned char *)msg, size))
             break;
-        msg->flags &= 0xfd;
+        msg->flags &= 0xfd;             // without NETMSG_STALE
         if (!CheckForAck(msg) && !CheckForNack(msg)) {
             if (msg->dest != session->m_gameId) {
                 ThrowAwayMessage(msg, fromAddr, fromPort);
@@ -872,12 +874,12 @@ static inline bool NetMsgEqual(const unsigned char *a, const unsigned char *b, i
 }
 
 // FUNCTION: 0x001b80c0
-void CNetSession::AddBufferedReliableMessage(int key, const unsigned char *data, int size)
+void CNetSession::AddBufferedReliableMessage(int playerId, const unsigned char *data, int size)
 {
     SNetOutEntry *e = 0;
     // First free entry, starting at the rotating cursor.
     for (int tries = 0; tries < 32; tries++) {
-        if (m_out[m_nextOut].done && !(m_out[m_nextOut].msg->flags & 1)) {
+        if (m_out[m_nextOut].done && !(m_out[m_nextOut].msg->flags & NETMSG_PENDING)) {
             e = &m_out[m_nextOut];
             break;
         }
@@ -890,14 +892,14 @@ void CNetSession::AddBufferedReliableMessage(int key, const unsigned char *data,
     // Drop it if an identical message is already pending.
     for (int j = 0; j < 32; j++) {
         SNetOutEntry *o = &m_out[j];
-        if (!o->done && o->playerId == key) {
-            const unsigned char *p = (const unsigned char *)o->msg;
-            if (p[3] == data[3] && NetMsgEqual(data, p, size))
+        if (!o->done && o->playerId == playerId) {
+            const unsigned char *buffered = (const unsigned char *)o->msg;
+            if (buffered[3] == data[3] && NetMsgEqual(data, buffered, size))      // [3]: CNetMsgHeader::type
                 return;
         }
     }
     memcpy(e->msg, data, size);
-    e->playerId = key;
+    e->playerId = playerId;
     e->size = size;
     e->sentStamp = -1;
     e->done = false;
@@ -917,103 +919,87 @@ void CNetSession::ClearBufferedMessages()
 // receipt goes out, and the sender tries again.
 void CNetSession::AcceptMessage(CNetMsgHeader *msg, DWORD addr, DWORD port)
 {
-    int i;
-    if (msg->reliable & NETMSGREL_RELIABLE) {
-        CNetMsgHeader *slot = 0;
-        {
-            i = 0;
-            while (i < 10) {
-                if (!(m_sessionMsgs[i].flags & NETMSG_PENDING)) {
-                    slot = &m_sessionMsgs[i];
-                    break;
-                }
-                i++;
-            }
-        }
-        if (!slot) {
-            return;
-        } else {
-            int type = msg->type;
-            {
-                int receiverId = msg->receiverId;
-                int senderId = msg->senderId;
-                {
-                    slot->stamp = msg->stamp;
-                }
-                slot->type = type;
-                slot->flags = NETMSG_PENDING | NETMSG_STALE;
-                slot->senderId = senderId;
-                slot->receiverId = receiverId;
-            }
-            slot->reliable = NETMSGREL_ACK;
-            slot->dest = 0;
-            // The checksum over the header, taken with flags of 0, goes into the other six bits of the flags.
-            unsigned char sum = 0;
-            CNetMsgHeader *sealed = slot;
-            CNetMsgHeader *header = sealed;
-            header->flags = 0;
-            {
-                int byteIndex = 0;
-                do {
-                    sum ^= ((unsigned char *)slot)[byteIndex];
-                    byteIndex++;
-                } while (byteIndex < 16);
-            }
-            slot->flags = sum | NETMSG_PENDING | NETMSG_STALE;
-            m_transport->SendTo(slot, 16, addr, (WORD)port);
+    if (!(msg->reliable & NETMSGREL_RELIABLE))
+        return;
+
+    // A free one of the ten headers for receipts.
+    CNetMsgHeader *receipt = 0;
+    for (int i = 0; i < 10; i++) {
+        if (!(m_sessionMsgs[i].flags & NETMSG_PENDING)) {
+            receipt = &m_sessionMsgs[i];
+            break;
         }
     }
+    if (!receipt)
+        return;
+
+    // The header of the message goes back, marked as a receipt.
+    int type = msg->type;
+    int receiverId = msg->receiverId;
+    int senderId = msg->senderId;
+    receipt->stamp = msg->stamp;
+    receipt->type = type;
+    receipt->flags = NETMSG_PENDING | NETMSG_STALE;
+    receipt->senderId = senderId;
+    receipt->receiverId = receiverId;
+    receipt->reliable = NETMSGREL_ACK;
+    receipt->dest = 0;
+
+    // The checksum over the header, taken with flags of 0, goes into the other six bits of the flags.
+    // ONLY-MATCHING: the pointer copied twice; otherwise the compiler drops the first store of the flags as useless.
+    unsigned char sum = 0;
+    CNetMsgHeader *sealed = receipt;
+    CNetMsgHeader *header = sealed;
+    header->flags = 0;
+    int byteIndex = 0;
+    do {
+        sum ^= ((unsigned char *)receipt)[byteIndex];
+        byteIndex++;
+    } while (byteIndex < 16);
+    receipt->flags = sum | NETMSG_PENDING | NETMSG_STALE;
+    m_transport->SendTo(receipt, 16, addr, (WORD)port);
 }
 
 // FUNCTION: 0x001b8300
 // The same for a message that is refused, with a receipt that says so (CheckForNack), from m_sessionMsgs[10..19].
 void CNetSession::ThrowAwayMessage(CNetMsgHeader *msg, DWORD addr, DWORD port)
 {
-    int i;
-    if (msg->reliable & NETMSGREL_RELIABLE) {
-        CNetMsgHeader *slot = 0;
-        {
-            i = 0;
-            while (i < 10) {
-                if (!(m_sessionMsgs[10 + i].flags & NETMSG_PENDING)) {
-                    slot = &m_sessionMsgs[10 + i];
-                    break;
-                }
-                i++;
-            }
-        }
-        if (!slot) {
-            return;
-        } else {
-            int type = msg->type;
-            {
-                int receiverId = msg->receiverId;
-                int senderId = msg->senderId;
-                {
-                    slot->stamp = msg->stamp;
-                }
-                slot->type = type;
-                slot->flags = NETMSG_PENDING | NETMSG_STALE;
-                slot->senderId = senderId;
-                slot->receiverId = receiverId;
-            }
-            slot->reliable = NETMSGREL_NACK;
-            slot->dest = 0;
-            unsigned char sum = 0;
-            CNetMsgHeader *sealed = slot;
-            CNetMsgHeader *header = sealed;
-            header->flags = 0;
-            {
-                int byteIndex = 0;
-                do {
-                    sum ^= ((unsigned char *)slot)[byteIndex];
-                    byteIndex++;
-                } while (byteIndex < 16);
-            }
-            slot->flags = sum | NETMSG_PENDING | NETMSG_STALE;
-            m_transport->SendTo(slot, 16, addr, (WORD)port);
+    if (!(msg->reliable & NETMSGREL_RELIABLE))
+        return;
+
+    CNetMsgHeader *receipt = 0;
+    for (int i = 0; i < 10; i++) {
+        if (!(m_sessionMsgs[10 + i].flags & NETMSG_PENDING)) {
+            receipt = &m_sessionMsgs[10 + i];
+            break;
         }
     }
+    if (!receipt)
+        return;
+
+    int type = msg->type;
+    int receiverId = msg->receiverId;
+    int senderId = msg->senderId;
+    receipt->stamp = msg->stamp;
+    receipt->type = type;
+    receipt->flags = NETMSG_PENDING | NETMSG_STALE;
+    receipt->senderId = senderId;
+    receipt->receiverId = receiverId;
+    receipt->reliable = NETMSGREL_NACK;
+    receipt->dest = 0;
+
+    // ONLY-MATCHING: as in AcceptMessage
+    unsigned char sum = 0;
+    CNetMsgHeader *sealed = receipt;
+    CNetMsgHeader *header = sealed;
+    header->flags = 0;
+    int byteIndex = 0;
+    do {
+        sum ^= ((unsigned char *)receipt)[byteIndex];
+        byteIndex++;
+    } while (byteIndex < 16);
+    receipt->flags = sum | NETMSG_PENDING | NETMSG_STALE;
+    m_transport->SendTo(receipt, 16, addr, (WORD)port);
 }
 
 // True when `e` (entry i, from the same sender) shows that msg was already received or is older than the last one
@@ -1042,7 +1028,7 @@ bool CNetSession::MessageIsDuplicate(CNetMsgHeader *msg)
 {
     int found = -1;
     int i;
-    if (!(msg->reliable & 1)) {
+    if (!(msg->reliable & NETMSGREL_RELIABLE)) {
         return false;
     }
     SNetSeen *e;
@@ -1074,15 +1060,16 @@ bool CNetSession::MessageIsDuplicate(CNetMsgHeader *msg)
 bool CNetSession::CheckForAck(CNetMsgHeader *msg)
 {
     CONV_STACK_THIS();
-    if (msg->reliable & 2) {
+    if (msg->reliable & NETMSGREL_ACK) {
         for (int i = 0; i < 32; i++) {
             SNetOutEntry *e = &m_out[i];
             if (m_out[i].done)
                 continue;
-            unsigned char bit = m_out[i].msg->flags & 2;
-            if (bit && !(msg->flags & 2))
-                msg->flags |= 2;
-            else if (bit != 2 && (msg->flags & 2))
+            // The receipt takes over the NETMSG_STALE of the message compared with; nothing below reads it.
+            unsigned char stale = m_out[i].msg->flags & NETMSG_STALE;
+            if (stale && !(msg->flags & NETMSG_STALE))
+                msg->flags |= NETMSG_STALE;
+            else if (stale != NETMSG_STALE && (msg->flags & NETMSG_STALE))
                 msg->flags &= 0xfd;
             if (m_out[i].msg->stamp == msg->stamp && m_out[i].msg->type == msg->type &&
                 m_out[i].msg->senderId == msg->senderId && m_out[i].msg->receiverId == msg->receiverId) {
@@ -1092,11 +1079,11 @@ bool CNetSession::CheckForAck(CNetMsgHeader *msg)
                 break;
             }
         }
-        if (msg->flags & 2)
+        if (msg->flags & NETMSG_STALE)
             msg->flags &= 0xfd;
         return true;
     }
-    if (msg->flags & 2)
+    if (msg->flags & NETMSG_STALE)
         msg->flags &= 0xfd;
     return false;
 }
@@ -1106,14 +1093,14 @@ bool CNetSession::CheckForAck(CNetMsgHeader *msg)
 bool CNetSession::CheckForNack(CNetMsgHeader *msg)
 {
     CONV_STACK_THIS();
-    if (msg->reliable & 4) {
+    if (msg->reliable & NETMSGREL_NACK) {
         for (int i = 0; i < 32; i++) {
             if (m_out[i].done)
                 continue;
-            unsigned char bit = m_out[i].msg->flags & 2;
-            if (bit && !(msg->flags & 2))
-                msg->flags |= 2;
-            else if (bit != 2 && (msg->flags & 2))
+            unsigned char stale = m_out[i].msg->flags & NETMSG_STALE;
+            if (stale && !(msg->flags & NETMSG_STALE))
+                msg->flags |= NETMSG_STALE;
+            else if (stale != NETMSG_STALE && (msg->flags & NETMSG_STALE))
                 msg->flags &= 0xfd;
             if (m_out[i].msg->stamp == msg->stamp && m_out[i].msg->type == msg->type &&
                 m_out[i].msg->senderId == msg->senderId && m_out[i].msg->receiverId == msg->receiverId) {
@@ -1121,11 +1108,11 @@ bool CNetSession::CheckForNack(CNetMsgHeader *msg)
                 break;
             }
         }
-        if (msg->flags & 2)
+        if (msg->flags & NETMSG_STALE)
             msg->flags &= 0xfd;
         return true;
     }
-    if (msg->flags & 2)
+    if (msg->flags & NETMSG_STALE)
         msg->flags &= 0xfd;
     return false;
 }
@@ -1186,7 +1173,7 @@ void CNetClockSync::Start()
 {
     CNetSession *session = m_session;
     CNetPlayer *player = FindPlayerInline(session, session->m_hostPlayerId);   // a missing player is dereferenced as is
-    if (!HasInSlot(player, 1))
+    if (!HasInSlot(player, NETMSGTYPE_CLOCK))
         RegisterMessageType(player, NETMSGTYPE_CLOCK, &m_request.m_hdr, &m_reply.m_hdr, 0x20, 0, 0, 0);
     m_lastStamp = 0xFFFF;
     m_roundTripIndex = 0;
@@ -1212,7 +1199,7 @@ void SNetMsgPair::Unregister()
             if (!p)
                 return;
             for (int j = 0; j < p->m_numMsgSlots; j++) {
-                if (p->m_sendSlots[j].type == 1) {
+                if (p->m_sendSlots[j].type == NETMSGTYPE_CLOCK) {
                     UnRegisterMessageType(p, NETMSGTYPE_CLOCK);
                     return;
                 }

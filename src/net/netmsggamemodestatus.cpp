@@ -9,8 +9,7 @@
 #include "core/consts/frametime.h"
 #include "net/netmsg.h"
 
-// Despite its name it says nothing about a car: it carries a step of the online game mode, which the receiver hands to
-// CB3StageLogic::SetGameModeStatusMessageArrived.
+// Carries a step of the online game mode, which the receiver hands to CB3StageLogic::SetGameModeStatusMessageArrived.
 struct CNetMsgGameModeStatus : CNetMsgHeader
 {
     unsigned char status;        // +0x10
@@ -31,8 +30,8 @@ void CNetMsgGameModeStatus::Post(unsigned char ev)
         clock = 0;
     if (f & NETMSG_STALE)
         flags = f & ~NETMSG_STALE;
-    type = 0x14;
+    type = NETMSGTYPE_MODE_STATUS;
     stamp = clock;
-    reliable = 1;
+    reliable = NETMSGREL_RELIABLE;
     flags |= NETMSG_PENDING;
 }

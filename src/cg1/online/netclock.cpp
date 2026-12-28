@@ -79,8 +79,8 @@ void CNetMsgPairTable::RegisterAll()
         if (player) {
             SNetMsgPair *pair = &m_pairs[k];
             for (int j = 0; j < player->m_numMsgSlots; j++) {
-                if (player->m_sendSlots[j].type == 1)
-                    goto registered;
+                if (player->m_sendSlots[j].type == NETMSGTYPE_CLOCK)
+                    goto registered;            // out of the inner loop; the pair counts as used all the same
             }
             RegisterMessageType(player, NETMSGTYPE_CLOCK, &pair->m_out.m_hdr, &pair->m_in.m_hdr, sizeof(SNetTimeMsg), 0, 0, 0);
         registered:
@@ -96,7 +96,7 @@ void CNetMsgPairTable::UnregisterAll()
         CNetPlayer *player = m_session->m_players[i];
         if (player) {
             for (int j = 0; j < player->m_numMsgSlots; j++) {
-                if (player->m_sendSlots[j].type == 1) {
+                if (player->m_sendSlots[j].type == NETMSGTYPE_CLOCK) {
                     UnRegisterMessageType(player, NETMSGTYPE_CLOCK);
                     break;
                 }

@@ -17,6 +17,7 @@
 #include "core/consts/twentyfive.h"
 #include "core/consts/fadelevel.h"
 
+// The size of the lock, the icon of a game with a password; no arrow is drawn here.
 const float krArrowIconWidth  = 11.0f;
 const float krArrowIconHeight = 14.0f;
 
@@ -200,7 +201,7 @@ void CB3OnlineOptimatchMenuPage::ShowLobbyError(int errorCode)
 }
 
 // FUNCTION: 0x000a99f0 ?OnlineListGames@@YA_NHPAVCB3OnlineOptimatchMenuPage@@@Z
-// Completion callback of the game-list query: collects the sessions, sorts the new ones.
+// Completion callback of the game-list query: collects the games and, when that brought new ones, sorts them all.
 bool OnlineListGames(int count, CB3OnlineOptimatchMenuPage *screen)
 {
     if (count > 0) {
@@ -214,10 +215,10 @@ bool OnlineListGames(int count, CB3OnlineOptimatchMenuPage *screen)
 }
 
 // FUNCTION: 0x000a9a50 ?OnlineListAddId@@YA_NHHHHDPAVCB3OnlineOptimatchMenuPage@@@Z
-// Callback of the second query: remembers up to 20 ids (false once the list is full).
-bool OnlineListAddId(int id, int b, int c, int d, char flag, CB3OnlineOptimatchMenuPage *screen)
+// Callback for each room of the lobby (ForAllLobbys): remembers the ids of up to 20 (false once the list is full).
+bool OnlineListAddId(int id, int name, int numPlayers, int limit, char last, CB3OnlineOptimatchMenuPage *screen)
 {
-    screen->m_roomListDone = flag;
+    screen->m_roomListDone = last;
     if (screen->m_idCount == 20) {
         screen->m_roomListDone = 1;
         return false;
@@ -227,7 +228,8 @@ bool OnlineListAddId(int id, int b, int c, int d, char flag, CB3OnlineOptimatchM
     return true;
 }
 
-// The three words of an entry's track reference (entry +0x20: track id low, high, m_28), copied as one record.
+// Three words of an entry that are copied as one record (entry +0x20): the track's id and `extra`, the low half of the crash
+// event's id.
 struct SOnlineTrackWords
 {
     int lo, hi, extra;
@@ -246,7 +248,7 @@ union SOnlineTrackRef
 // Returns false once the join progress is shown (stop listing), true to continue.
 // `format` must be signed for the shift, the entry written as full member paths.
 bool OnlineAddGame(const char *name, int id, int trackLo, unsigned rank, int gameMode, int players,
-                   int maxPlayers, int roomId, int format, int limits, int trackHi, int trackExtra, int crashEventHi,
+                   int maxPlayers, int roomId, int format, int limits, int trackHi, int crashEventLo, int crashEventHi,
                    unsigned char flags, CB3OnlineOptimatchMenuPage *screen)
 {
     // The same video format, not full, no password, neither flag 1 nor 4. The rank test in between lets every game through
@@ -310,27 +312,27 @@ bool OnlineAddGame(const char *name, int id, int trackLo, unsigned rank, int gam
     SOnlineTrackRef track;
     track.w.lo = trackLo;
     track.w.hi = trackHi;
-    track.w.extra = trackExtra;
+    track.w.extra = crashEventLo;
     if (g_game.trackList.Find(track.id) < 0)
         return true;
     // The game fits: into the next entry.
-    SOnlineGameEntry e;
-    e.m_gameId = id;
-    strncpy(e.name, name, 0x20);
-    e.m_crashEventHi = crashEventHi;
-    e.maxPlayers = maxPlayers;
-    e.m_gameMode = gameMode;
-    e.players = players;
-    *(SOnlineTrackWords *)&e.m_trackLo = track.w;
-    e.rankDifference = diff;
-    e.m_roomId = roomId;
-    e.m_carClass = (limits >> 8) & 0xFF;
+    SOnlineGameEntry entry;
+    entry.m_gameId = id;
+    strncpy(entry.name, name, 0x20);
+    entry.m_crashEventHi = crashEventHi;
+    entry.maxPlayers = maxPlayers;
+    entry.m_gameMode = gameMode;
+    entry.players = players;
+    *(SOnlineTrackWords *)&entry.m_trackLo = track.w;
+    entry.rankDifference = diff;
+    entry.m_roomId = roomId;
+    entry.m_carClass = (limits >> 8) & 0xFF;
     // ONLY-MATCHING: the ternary decides nothing, both arms are the same.
     if (screen->m_cur == 9 &&
-        CompareGameEntries(&e, screen ? &screen->m_entries[9] : &screen->m_entries[9]) >= 0)
+        CompareGameEntries(&entry, screen ? &screen->m_entries[9] : &screen->m_entries[9]) >= 0)
         return true;
     bool free = screen->m_entries[screen->m_cur].m_gameId == -1;
-    screen->m_entries[screen->m_cur] = e;
+    screen->m_entries[screen->m_cur] = entry;
     int row = screen->m_cur;
     if (free) {
         screen->m_count++;
@@ -344,18 +346,18 @@ bool OnlineAddGame(const char *name, int id, int trackLo, unsigned rank, int gam
 
 // ShowResults must make these calls through helpers of their own: called directly, the called functions take their
 // parameters in other registers.
-static __forceinline void ResultsRowHeader(CB3OnlineOptimatchMenuPage *s, int row, int kind) { s->SetRowMode(row, kind); }
-static __forceinline void ResultsRowLabel(CB3OnlineOptimatchMenuPage *s, int row, int text) { s->SetRowCarClass(row, text); }
+static __forceinline void ResultsRowHeader(CB3OnlineOptimatchMenuPage *s, int row, int gameMode) { s->SetRowMode(row, gameMode); }
+static __forceinline void ResultsRowLabel(CB3OnlineOptimatchMenuPage *s, int row, int textIndex) { s->SetRowCarClass(row, textIndex); }
 static __forceinline void ResultsRowCount(CB3OnlineOptimatchMenuPage *s, int cur, int max, int row)
 {
     s->SetRowCount(cur, max, row);
 }
-static __forceinline void ResultsPrompt(unsigned __int64 flags, int c)
+static __forceinline void ResultsPrompt(unsigned __int64 hints, int arrows)
 {
-    g_widgetMgr.m_prompts.Prepare(flags, c);
+    g_widgetMgr.m_prompts.Prepare(hints, arrows);
 }
 
-#pragma inline_depth(1)     // must stay: the helpers above are inlined, SetRowMode/Label/Count are not
+#pragma inline_depth(1)     // must stay: the helpers above are inlined, SetRowMode, SetRowCarClass and SetRowCount are not
 // FUNCTION: 0x000a9d10 ?ShowResults@CB3OnlineOptimatchMenuPage@@
 // Called when the game-list query has finished. Without games it shows the "no games" text box
 // (STATE_NO_GAMES); otherwise, unless this is a QUICK MATCH, it sorts the entries, fills the nine rows,
@@ -383,6 +385,7 @@ bool CB3OnlineOptimatchMenuPage::ShowResults()
         CFeWidget *prompt = &g_widgetMgr.m_prompts;
         if (prompt->m_active)
             prompt->Release();
+        // "Create Game" (0x4000000000, for "accept"), back and friends.
         ResultsPrompt(0x4000000041ULL, 0);
         return true;
     }
@@ -553,7 +556,7 @@ static __forceinline unsigned &MenuFlowRoom() { return *(unsigned *)&g_menuFlow.
 static __forceinline bool JoinProgress(CB3OnlineOptimatchMenuPage *s, int row) { return s->ShowJoinProgress(row); }
 static __forceinline bool RowBelowLimit(CB3OnlineOptimatchMenuPage *s, int row) { return s->HasRoom(row); }
 
-// The text box and panel of Update's state 3: ShowTextPanel written out.
+// The text box and panel after an error message (Update's STATE_ERROR): ShowTextPanel written out.
 static __forceinline void JoinShowTextPanel(const unsigned short *text)
 {
     int texture = g_feFade.m_texDict.m_textureId;
@@ -687,7 +690,7 @@ void CB3OnlineOptimatchMenuPage::Update()
             g_feFade.m_phase = CFeFade::PHASE_BACK;
             if (!g_sfx.m_backStarted) {
                 g_sfx.m_backStarted = true;
-                // ONLY-MATCHING: the volatile reads stop the compiler from merging these calls with case 1's.
+                // ONLY-MATCHING: the volatile reads stop the compiler from merging these calls with those of STATE_BROWSING.
                 if (g_sfx.m_enabled)
                     JoinSfxPlay(*(void *MATCH_VOLATILE *)&g_sfx.m_gameBank, SOUND_BACK, 0.2f, 1.0f, true, 0.0f);
                 else

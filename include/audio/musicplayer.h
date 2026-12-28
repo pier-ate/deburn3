@@ -55,10 +55,10 @@ public:
     void Init();                        // 0x153B00 (this in ESI; CAudioGame::Init)
     bool Release();                 // 0x153F80 (this in EDI; CAudioGame::Release)
     void StopAll();                 // 0x155330 (this in EAX)
-    bool IsIdle();                      // 0x153A20 (this in EAX)
-    bool IsReady();                     // 0x153A40 (this in ESI)
+    bool IsIdle();                      // 0x153A20 (this in EAX): another song must be chosen (m_isIdle; always so for the player's own)
+    bool IsReady();                     // 0x153A40 (this in ESI): the current song is switched on for what is on screen
     void Update();                      // 0x153E50 (this in EAX)
-    void Restart();                     // 0x155420 (this on the stack, ret 4)
+    void Restart();                     // 0x155420 (this on the stack, ret 4): stops the song and chooses the next one
     void PrepareSong();                 // 0x153230 (this in EAX)
     void StopDjStream();                 // 0x1552E0 (this on the stack, ret 4)
     bool PrepareStep(int mode);         // 0x153BE0 (this=EAX, mode on the stack, ret 4)
@@ -188,7 +188,7 @@ public:
     unsigned char  m_564_4  : 1;
     unsigned char  m_564_5  : 3;
     char           m_hideSongText;
-    bool           m_isIdle;               // +0x566
+    bool           m_isIdle;               // +0x566 the chosen song has been begun, or there is none: choose another next time
     char           m_pad567[0x5f4 - 0x567];
     int            m_state;             // +0x5F4 EMusicState
     MATCH_VOLATILE int m_mode;          // +0x5F8 EMusicMode (must stay volatile: 0x154110 and 0x153F80 read it again after every store)

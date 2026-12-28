@@ -32,6 +32,18 @@ void DrawFeColouredQuad(const CVec2 *origin, const CVec2 *corners, int count, co
 // 1/255, filled at start-up (0x2CC0B0, in row 579's file), so it is read as a variable, not folded.
 extern float g_2dByteScale;         // 0x00752F74
 
+// CFeHeapLayer::mode: how a layer is drawn. Without a bit for the blending it is blended by its alpha.
+enum
+{
+    LAYERFLAG_HIDDEN       = 1,
+    LAYERFLAG_ADD          = 2,         // added to the picture
+    LAYERFLAG_SUBTRACT     = 4,         // subtracted from it
+    LAYERFLAG_POINT_FILTER = 8,         // textures without a filter
+    LAYERFLAG_REPEAT       = 0x10,      // textures repeat, else they are clamped
+    LAYERFLAG_OPAQUE       = 0x20,
+    LAYERFLAG_FIRST        = 0x40       // not of a layer: in the "previous flags" of the first one, so that every state is set
+};
+
 static __forceinline CVec4 FeBytesToVec4(const unsigned char *b)
 {
     CVec4 v;
@@ -74,11 +86,11 @@ void DrawFeTwoToneRect(CFeSpriteDef *spr, void *ctx)
 void DrawFeTwoToneRectB(CFeSpriteDef *spr, void *ctx)
 {
     const unsigned char *bytes = (const unsigned char *)ctx;
-    CVec4 left = FeBytesToVec4(bytes);
-    CVec4 right = FeBytesToVec4(bytes + 4);
+    CVec4 top = FeBytesToVec4(bytes);
+    CVec4 bottom = FeBytesToVec4(bytes + 4);
     CVec4 cols[4];
-    cols[0] = left * spr->colour * g_2dByteScale;
-    cols[1] = right * spr->colour * g_2dByteScale;
+    cols[0] = top * spr->colour * g_2dByteScale;
+    cols[1] = bottom * spr->colour * g_2dByteScale;
     cols[2] = cols[0];
     cols[3] = cols[1];
     CVec2 q[4];
@@ -97,28 +109,29 @@ void Set2DStateA(int index);
 void Set2DStateB(int index);
 
 // FUNCTION: 0x001c6320
-// Applies the changed bits of a pool record's flags to the 2D state; returns the new flags.
+// Applies the changed bits of a layer's flags to the 2D state (blend mode, texture filter, texture addressing); returns the new
+// flags.
 unsigned Apply2DPoolFlags(CFeHeapLayer *rec, unsigned prev)
 {
     unsigned diff = rec->mode ^ prev;
-    if (diff & 0x66) {
+    if (diff & (LAYERFLAG_FIRST | LAYERFLAG_OPAQUE | LAYERFLAG_SUBTRACT | LAYERFLAG_ADD)) {
         int mode;
-        switch (rec->mode & 0x26) {
-        case 2:    mode = 1; break;
-        case 4:    mode = 2; break;
-        case 0x20: mode = 3; break;
-        default:   mode = 0; break;
+        switch (rec->mode & (LAYERFLAG_OPAQUE | LAYERFLAG_SUBTRACT | LAYERFLAG_ADD)) {
+        case LAYERFLAG_ADD:      mode = 1; break;
+        case LAYERFLAG_SUBTRACT: mode = 2; break;
+        case LAYERFLAG_OPAQUE:   mode = 3; break;
+        default:                 mode = 0; break;
         }
         Set2DMode(mode);
     }
-    if (diff & 0x48) {
-        if (rec->mode & 8)
+    if (diff & (LAYERFLAG_FIRST | LAYERFLAG_POINT_FILTER)) {
+        if (rec->mode & LAYERFLAG_POINT_FILTER)
             Set2DStateB(1);
         else
             Set2DStateB(0);
     }
-    if (diff & 0x50) {
-        if (rec->mode & 0x10)
+    if (diff & (LAYERFLAG_FIRST | LAYERFLAG_REPEAT)) {
+        if (rec->mode & LAYERFLAG_REPEAT)
             Set2DStateA(1);
         else
             Set2DStateA(0);
@@ -126,7 +139,7 @@ unsigned Apply2DPoolFlags(CFeHeapLayer *rec, unsigned prev)
     return rec->mode;
 }
 
-int  Step2DPool(int acc, CFeHeapLayer *rec);    // 0x001C63A0 (acc=EAX, rec=ESI)
+int  Step2DPool(int prevClip, CFeHeapLayer *rec);    // 0x001C63A0 (prevClip=EAX, rec=ESI)
 void Set2DScissor(const CVec2 *lo, const CVec2 *hi);   // 0x001C8510 (hi=EAX, lo=ECX)
 extern int            g_2dModeB;                // 0x004A1B60
 
@@ -147,10 +160,10 @@ void Flush2D();
 void Set2DScissor(const CVec2 *lo, const CVec2 *hi);
 // FUNCTION: 0x001c63a0
 // Applies the layer's clip rectangle (rec->m_clipNode) as the scissor when it differs from the previous
-// layer's (acc); returns the layer's clip. rec->m_clipNode must be read again at every use.
-int Step2DPool(int acc, CFeHeapLayer *rec)
+// layer's, or switches the scissor off; returns the layer's clip. rec->m_clipNode must be read again at every use.
+int Step2DPool(int prevClip, CFeHeapLayer *rec)
 {
-    if ((int)rec->m_clipNode != acc) {
+    if ((int)rec->m_clipNode != prevClip) {
         if (rec->m_clipNode) {
             CVec2 end = rec->m_clipNode->savedPos + rec->m_clipNode->savedSize;
             CVec2 lo, hi;
@@ -200,14 +213,14 @@ void Draw2DPool(CFeHeapLayer *rec)
     }
 }
 
-int InitPoolView2D(int size, int layers, CSpriteView *view, int bytesLeft);   // 0x001C17F0 (does not read bytesLeft)
+int InitPoolView2D(int rootAddress, int frameCount, CSpriteView *view, int bytesLeft);   // 0x001C17F0 (does not read bytesLeft)
 
 // FUNCTION: 0x001c6660
-// Sets up a sprite view: `numPools` 16-byte pool records at `mem`, then the node pool behind
-// them (nodeCount 0x50-byte nodes, 16-byte aligned), then the root node.
+// Sets up a sprite view: `numPools` 16-byte layers at `mem`, then the pool of sprites behind them (nodeCount 0x50-byte blocks,
+// 16-byte aligned), then the root node and `frameCount` more nodes.
 // ONLY-MATCHING: CPool::Init and InitPoolView2D are also given the number of bytes left, which neither reads, and both
 // sizes must be computed before the first store.
-void __stdcall InitSpriteView(int nodeCount, int totalSize, CSpriteView *view, int numPools, int layers,
+void __stdcall InitSpriteView(int nodeCount, int totalSize, CSpriteView *view, int numPools, int frameCount,
                               void *mem)
 {
     CONV_STACK_ASM(mem);
@@ -219,7 +232,7 @@ void __stdcall InitSpriteView(int nodeCount, int totalSize, CSpriteView *view, i
     view->pools = mem;
     CPool *pool = (CPool *)view->blockPool;
     pool->Init(0x40, 16, nodeCount, 0, poolEnd, rest);
-    InitPoolView2D((int)(poolEnd + nodeBytes), layers, view, rest - nodeBytes);
+    InitPoolView2D((int)(poolEnd + nodeBytes), frameCount, view, rest - nodeBytes);
     for (int i = 0; i < numPools; i++) {
         CFeHeapLayer *rec = (CFeHeapLayer *)view->pools + i;
         rec->mode = 0;
@@ -244,7 +257,7 @@ static __forceinline void ResetNodeRect(CGt2dFrame *n)
 }
 
 // FUNCTION: 0x001c66f0
-// Releases everything the view drew: each pool record's used blocks go back to the free list, the
+// Releases everything the view holds: each layer's used blocks go back to the free list, the
 // root node's children are freed and its rectangle reset, and both node pools are re-chained.
 void CSpriteView::Reset()
 {
@@ -279,14 +292,14 @@ void Flush2D();
 void CSpriteView::Render(int firstPool, int count)
 {
     ((CGt2dScene *)this)->SaveRect();
-    unsigned flags = 0x40;
-    int acc = 0;
+    unsigned flags = LAYERFLAG_FIRST;
+    int clip = 0;
     HudBeginBatch();
     CFeHeapLayer *rec = (CFeHeapLayer *)pools + firstPool;
     for (; count != 0; count--, rec++) {
-        if (!(rec->mode & 1) && rec->blocks.used) {
+        if (!(rec->mode & LAYERFLAG_HIDDEN) && rec->blocks.used) {
             flags = Apply2DPoolFlags(rec, flags);
-            acc = Step2DPool(acc, rec);
+            clip = Step2DPool(clip, rec);
             Draw2DPool(rec);
         }
     }

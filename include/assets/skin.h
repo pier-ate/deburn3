@@ -1,5 +1,5 @@
-// CSkinData: per-vertex two-bone skinning of a small point set (collision / attachment points of
-// a vehicle model; 0x12EB29: model+0x1060).
+// CSkinData: the collision hull of a car's model (CHull, assets/hull.h; model+0x1060) as the function sees it that moves its
+// vertices with the bones of the dented body, two bones to a vertex (0x12EB29, physics/partdamage.cpp).
 #ifndef ASSETS_SKIN_H
 #define ASSETS_SKIN_H
 
@@ -16,10 +16,10 @@ struct CSkinWeight                      // the two bones of a point and how much
 struct CSkinData
 {
     char           pad00[8];
-    CVec4         *points;              // +0x08 bind-pose positions
+    CVec4         *points;              // +0x08 the vertices of the undamaged car
     char           pad0c[4];
     CSkinWeight   *weights;             // +0x10
-    unsigned char  flags;               // +0x14 bit 1: skinned
+    unsigned char  flags;               // +0x14 bit 1: it has weights
     char           pad15[3];
     unsigned char  numPoints;           // +0x18
 

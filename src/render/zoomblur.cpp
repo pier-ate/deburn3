@@ -71,8 +71,8 @@ static __forceinline CVec2 BlurSub(const CVec2 &a, const CVec2 &b)
     return CVec2(a.x - b.x, a.y - b.y);
 }
 
-// One tap of the first pass: each corner of the safe rectangle r (left, top, right, bottom) is pulled
-// towards the centre c by s, then clamped back inside r.
+// One tap of the first pass: the rectangle l, t, r, bt (the safe area) scaled by s about the centre c and clamped to itself. Every
+// other tap has a scale above 1, which the clamp then undoes at the edges.
 // a, b, d, e are the caller's four corners. They must stay parameters: one set for all taps.
 static __forceinline void SetClampedBlurTap(SScreenBlurVertex *v, int i, const CVec2 &c, float l, float t,
                                             float r, float bt, const CVec2 &s,
@@ -142,8 +142,8 @@ void DrawScreenBlur(const float *p)
 #pragma inline_depth()
 }
 
-// One tap of the second pass: s = powf(s, k) per axis, then each corner of the texel rectangle is
-// pulled towards the centre c by s (c - (c - corner) * s), all through CVec2 temporaries.
+// One tap of the second pass: s = powf(s, k) per axis, then the texel rectangle is
+// scaled by s about the centre c (c - (c - corner) * s), all through CVec2 temporaries.
 static __forceinline void SetBlurTap(SScreenBlurVertex *v, int i, const CVec2 &c, float hw, float hh,
                                      CVec2 &s, double k)
 {

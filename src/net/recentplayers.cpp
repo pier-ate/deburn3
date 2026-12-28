@@ -25,7 +25,7 @@ struct CNetRaceState
     int  finished;              // +0x16D8
 };
 
-// True once every connected player has finished. Called from the race and results code
+// True once every other player who is still connected has finished. Called from the race and results code
 // (0x6A921, 0x88247, 0xE4E46, ...).
 // FUNCTION: 0x000FEEE0
 bool NetAllPlayersFinished()

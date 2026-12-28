@@ -158,7 +158,7 @@ bool ConnectionDropped(int unused, CNetSession *session);  // 0x000FE5F0
 
 // FUNCTION: 0x000fc420
 // Resets the net session: clears the link and its buffers, constructs the 8 player records and
-// their pointer ring, then initialises the lobby client, message tables and session state.
+// the list of pointers to them, then initialises the lobby client, message tables and session state.
 void CNetSession::Construct()
 {
     char *self = (char *)this;
@@ -168,11 +168,11 @@ void CNetSession::Construct()
     link->m_recvBuf = g_linkRecvBuffer;
     link->m_recvBufSize = 0x8000;
     link->m_recvSize = 0x400;
-    CNetPlayer **playerRing = m_freePlayers;
+    CNetPlayer **playerList = m_freePlayers;
     CNetPlayer *playerRec = m_playerPool;
     for (int remaining = 8; remaining != 0; remaining--) {
         playerRec->Construct((int)this, (int)(self + 0xFAC));
-        *playerRing++ = playerRec;
+        *playerList++ = playerRec;
         playerRec++;
     }
     ConstructManager((const int *)m_freePlayers, (int)g_playerMsgBuffer, 0x8000, 0x400, 8);
@@ -407,9 +407,9 @@ void __cdecl VoipShutdown(void *voip);                    // 0x002425D0
 void __cdecl SocketLookupFree(void *lookup);                  // 0x00214820
 
 // FUNCTION: 0x000fc9f0
-// Tears the session down: frees the lobby and player buffers, releases players, closes the peer
-// link (retrying until it closes), destroys the buddy client, disconnects the transport and
-// returns to phase 1.
+// Tears the session down: ends the voice chat and the address look-up, resets the players, closes the peer
+// link (retrying until it closes, with a wait for the GPU after every try), destroys the buddy client, releases the lobby
+// client and the Xbox Live link and returns to LOADSTEP_BEGIN.
 void CNetSession::Release()
 {
     char *base = (char *)this;
@@ -465,16 +465,16 @@ void CNetSession::Release()
 }
 
 // FUNCTION: 0x000fcb30
-// Clears every player record's slot count and, for those with a headset, drops the message types 3 and 2 (talk control
-// and voice); then resets the player tables.
+// Clears every player record's slot count, then drops the message types 3 and 2 (talk control and voice), which find nothing
+// any more as the count is 0 already; then resets the player tables.
 void CNetSession::Destruct()
 {
     for (int i = 0; i < 8; i++) {
         CNetPlayer *player = &m_playerPool[i];
-        int pending = player->m_headset;
+        int headset = player->m_headset;
         player->m_numMsgSlots = 0;
         player->m_session = 0;
-        if (pending) {
+        if (headset) {
             UnRegisterMessageType(player, NETMSGTYPE_HEADSET);
             UnRegisterMessageType(player, NETMSGTYPE_VOICE);
         }
@@ -547,12 +547,12 @@ bool CNetSession::IsHostAvailable(bool b)
         limit = g_pal50Hz ? 60 : 72;
     else
         limit = g_pal50Hz ? 60 : 72;
-    bool late;
+    bool inTime;
     if (now < 0x5555 && stamp > 0xAAAA)
-        late = (unsigned short)(now - stamp - 1) <= limit;
+        inTime = (unsigned short)(now - stamp - 1) <= limit;
     else
-        late = (unsigned short)(now - stamp) <= limit;
-    return late;
+        inTime = (unsigned short)(now - stamp) <= limit;
+    return inTime;
 }
 
 // FUNCTION: 0x000fcd00
@@ -580,7 +580,7 @@ bool CNetSession::IsLastRanked()
 
 // FUNCTION: 0x000fcd60
 // Host change: stamps the clock, re-registers the pair table (or restarts the sync) around
-// the new host id, and tells the game mode (slot 32, OnGameOwnerChanged) about the old and new host.
+// the new host id, and tells the game mode (OnGameOwnerChanged) about the old and new host.
 void CNetSession::SetNewHost(int newHostId)
 {
     unsigned short clockStamp = (unsigned short)g_netClock;
@@ -596,7 +596,7 @@ void CNetSession::SetNewHost(int newHostId)
     int oldHostId = g_onlineStage ? g_netSession.m_hostPlayerId : lobby->GetHostPlayerId();
     m_hostPlayerId = newHostId;
     CStageBase *stage = g_session;
-    if (stage) {                                        // (reloaded after the host-id store: escaped in the driver)
+    if (stage) {                                        // must be read after the host's id is stored (g_linkEscapeNetScreen above)
         CB3StageLogic *mode = stage->mode;
         if (mode)
             mode->OnGameOwnerChanged(oldHostId, newHostId);
@@ -675,25 +675,27 @@ static __forceinline void QueueNewHostMsg(CNetMsgHeader *msg, unsigned short clo
 }
 
 // Queues the message that names a new host (its player id, and the ids of the players that were told) unless one is still waiting.
-static __forceinline void SendNewHost(CNetPlayer *p, int first, const SNetIdBlock &list)
+static __forceinline void SendNewHost(CNetPlayer *p, int newHostId, const SNetIdBlock &toldIds)
 {
     if (p->m_newHostMsg.flags & NETMSG_PENDING)
         return;
-    p->m_newHostId = first;
+    p->m_newHostId = newHostId;
     int *dst = p->m_newHostToldIds;                           // indexing the member itself changes the store order
     for (int i = 0; i < NET_MAX_PLAYERS; i++)
-        dst[i] = list.ids[i];
+        dst[i] = toldIds.ids[i];
     QueueNewHostMsg(&p->m_newHostMsg, NetClock16());
 }
 
 // FUNCTION: 0x000fce80
 // Keeps the game going when its host leaves: another player becomes the host.
-// Reads the hosts' keep-alive messages (candA) and the messages that name a new host (candB), passes the latter on to every
-// player that was not told yet, takes the winner of the two in rank order, and falls back to the next player in
-// rank order when nobody reported.
+// The duty passes down the rank order, so of two hosts named the one further down is the newer. Reads the hosts' keep-alive
+// messages and the messages that name a new host, passes the latter on to every player that was not told yet, and takes the host
+// further down of the two. When the host has been silent for too long, names the next player in rank order. If this console is
+// the host, it only sends its own keep-alive messages.
 void CNetSession::UpdateHostKeepAlive(bool b)
 {
     bool notified = false;
+    // At the start of an event the host has 10 seconds more: his last sign of life is set into the future.
     if (m_restartHostTimeout) {
         unsigned short t = (unsigned short)g_netClock;
         if (t == 0xFFFF)
@@ -712,61 +714,64 @@ void CNetSession::UpdateHostKeepAlive(bool b)
     CNetPlayer *hostPlayer = FindPlayerInline(this, hostId);
     int refId = hostPlayer ? hostPlayer->id : m_localPlayerId;
     int i;
-    int candA = -1;                     // the best host that a keep-alive message names
-    int candB = -1;                     // the best one that a new-host message names
-    SNetIdBlock grid;                   // the players that know of the last new host read
-    SNetIdBlock copy;                   // the same for candB, and the one who told us
+    int aliveHost = -1;                 // the host furthest down the rank order that a keep-alive message names
+    int namedHost = -1;                 // the one furthest down that a new-host message names
+    SNetIdBlock lastToldIds;            // the players that know of the new host read last
+    SNetIdBlock toldIds;                // the same for namedHost, and the one who told us
     for (i = 0; i < m_numPlayers; i++) {
         CNetPlayer *p = m_players[i];
         if (!p)
             continue;
-        int first;
+        int newHost;
         if (p->m_keepAliveMsgIn.flags & NETMSG_PENDING) {
-            first = p->m_keepAliveInHostId;
+            newHost = p->m_keepAliveInHostId;
             p->m_keepAliveMsgIn.flags &= ~NETMSG_PENDING;
             m_hostHeardStamp = NetClock16();
-            if (!RankedBefore(this, first, refId) && (candA == -1 || !RankedBefore(this, first, candA)))
-                candA = first;
+            if (!RankedBefore(this, newHost, refId) && (aliveHost == -1 || !RankedBefore(this, newHost, aliveHost)))
+                aliveHost = newHost;
         }
-        if (p->TakeNewHost(&first, grid.ids) && first != refId) {
-            if (candB == -1 || !RankedBefore(this, first, candB)) {
-                candB = first;
-                copy = grid;
+        if (p->TakeNewHost(&newHost, lastToldIds.ids) && newHost != refId) {
+            if (namedHost == -1 || !RankedBefore(this, newHost, namedHost)) {
+                namedHost = newHost;
+                toldIds = lastToldIds;
                 for (int j = 0; j < NET_MAX_PLAYERS; j++) {
-                    if (copy.ids[j] == -1) {
-                        copy.ids[j] = p->id;
+                    if (toldIds.ids[j] == -1) {
+                        toldIds.ids[j] = p->id;
                         break;
                     }
                 }
             }
         }
     }
-    if (candB != -1) {
+    // Pass it on. (Whom to leave out is taken from the message read last, which need not be the one that named this host.)
+    if (namedHost != -1) {
         for (i = 0; i < m_numPlayers; i++) {
             CNetPlayer *p = m_players[i];
             if (!p)
                 continue;
             int j;
             for (j = 0; j < NET_MAX_PLAYERS; j++)
-                if (grid.ids[j] == p->id)
+                if (lastToldIds.ids[j] == p->id)
                     break;
             if (j == NET_MAX_PLAYERS)
-                SendNewHost(p, candB, copy);
+                SendNewHost(p, namedHost, toldIds);
         }
     }
-    if (candA != -1 || candB != -1) {
-        int sel;
-        if (candA == -1)
-            sel = candB;
-        else if (candB == -1)
-            sel = candA;
+    // Take over the new host.
+    if (aliveHost != -1 || namedHost != -1) {
+        int newHost;
+        if (aliveHost == -1)
+            newHost = namedHost;
+        else if (namedHost == -1)
+            newHost = aliveHost;
         else
-            sel = !RankedBefore(this, candA, candB) ? candA : candB;
-        if (!RankedBefore(this, sel, refId)) {
+            newHost = !RankedBefore(this, aliveHost, namedHost) ? aliveHost : namedHost;
+        if (!RankedBefore(this, newHost, refId)) {
             notified = true;
-            SetNewHost(sel);
+            SetNewHost(newHost);
         }
     }
+    // Nothing from the host for too long: the next in rank order takes over, and every player is told.
     if (hostPlayer) {
         if (!notified && !IsHostAvailable(b)) {
             int target = NextRanked(this, refId);
@@ -793,8 +798,8 @@ void CNetSession::ResetNumFramesDropped()
     m_frameClockOffset = NetClockDelta((unsigned)g_netClock, (unsigned)g_graphicsManager.m_netClock);
 }
 
-bool LobbyPlayerCallback(const char *name, int id, bool joined, int v4, int v5, unsigned flags,
-                         const char *text, bool refresh, CNetSession *session);
+bool LobbyPlayerCallback(const char *playerName, int playerId, bool isLocal, int vehicleIdLow, int vehicleIdHigh, unsigned flags,
+                         const char *address, bool isLast, CNetSession *session);
 
 #ifdef B3_WHOLE_PROGRAM
 // The online screens name the two lobby callbacks NetSessionLobbyCallbackA / B (frontend/online/onlinefe.h says why).
@@ -819,12 +824,12 @@ static __forceinline void CopyText(char *dst, const char *src)
 }
 
 // FUNCTION: 0x000fd490
-// Lobby callback for each player in the lobby's list of the game (9 stack arguments, address-taken: the 0xFD6B0 listener).
-// `isLocal`: the local player (fills the session's own record at +0x9A18); otherwise a remote player (takes
-// a pending player for `playerId`, fills its record at +0x4B8 and remembers the name in the recent list).
-// Then, when `refreshHost`, re-derives the host id and marks the session as in a game if we own it.
-bool LobbyPlayerCallback(const char *playerName, int playerId, bool isLocal, int stat0, int stat1, unsigned flags,
-                         const char *address, bool refreshHost, CNetSession *session)
+// Lobby callback for each player in the lobby's list of the game (9 stack arguments, address-taken: passed at 0xFD6B0).
+// `isLocal`: the local player (fills the session's own record at +0x9A18); otherwise another player (registers
+// `playerId`, fills the player's record at +0x4B8 and remembers the name in the recent list).
+// With the last player the list is complete: finds out who the host is and notes whether that is us.
+bool LobbyPlayerCallback(const char *playerName, int playerId, bool isLocal, int vehicleIdLow, int vehicleIdHigh, unsigned flags,
+                         const char *address, bool isLast, CNetSession *session)
 {
     char *self = (char *)session;
     if (isLocal) {
@@ -839,8 +844,8 @@ bool LobbyPlayerCallback(const char *playerName, int playerId, bool isLocal, int
         session->m_localPlayer.flagsHigh = *((unsigned char *)&flags + 3);
         strcpy(session->m_localPlayer.name, playerName);
         session->m_localPlayer.voiceState = 0;
-        session->m_localPlayer.vehicleIdLow = stat0;
-        session->m_localPlayer.vehicleIdHigh = stat1;
+        session->m_localPlayer.vehicleIdLow = vehicleIdLow;
+        session->m_localPlayer.vehicleIdHigh = vehicleIdHigh;
         session->m_localPlayer.valid = (flags & 1) == 1;
         session->m_localPlayer.onRedTeam = (flags & 2) == 2;
     } else {
@@ -850,15 +855,15 @@ bool LobbyPlayerCallback(const char *playerName, int playerId, bool isLocal, int
         strcpy(player->m_lobbyInfo.address, address);
         player->m_lobbyInfo.flagsHigh = *((unsigned char *)&flags + 3);
         strcpy(player->m_lobbyInfo.name, playerName);
-        player->m_lobbyInfo.vehicleIdLow = stat0;
-        player->m_lobbyInfo.vehicleIdHigh = stat1;
+        player->m_lobbyInfo.vehicleIdLow = vehicleIdLow;
+        player->m_lobbyInfo.vehicleIdHigh = vehicleIdHigh;
         player->m_lobbyInfo.voiceState = 0;
         player->m_lobbyInfo.valid = (flags & 1) == 1;
         player->m_lobbyInfo.onRedTeam = (flags & 2) == 2;
         ((CRecentPlayers *)(self + 0x9970))->Add(playerName);
     }
     session->m_numListed++;
-    if (refreshHost) {
+    if (isLast) {
         session->FinalisePlayerList();
         session->m_hostPlayerId = session->m_isHost ? session->m_hostPlayerId : session->m_lobby.GetHostPlayerId();
         if (session->IsGameOwner())
@@ -881,8 +886,8 @@ bool CNetSession::IsGameOwner()
 }
 
 // FUNCTION: 0x000fd6b0
-// Drops every player (their pointers move to the previous-players list at +0x50) and asks the lobby
-// (slot 19) to start listening for the host's player list, with the callback below.
+// Moves every player to the previous-players list (+0x50) and registers the players of the game anew: the lobby client calls
+// LobbyPlayerCallback for each of them at once.
 void CNetSession::RebuildPlayerList()
 {
     m_numListed = 0;
@@ -898,7 +903,7 @@ void CNetSession::RebuildPlayerList()
 }
 
 // FUNCTION: 0x000fd710
-// Lobby callback (cdecl; the user pointer is the session): restarts the player listening.
+// Lobby callback (cdecl; the user pointer is the session): the game's players have changed.
 bool PlayerListChangedCallback(void *, CNetSession *session)
 {
     session->RebuildPlayerList();
@@ -906,13 +911,14 @@ bool PlayerListChangedCallback(void *, CNetSession *session)
 }
 
 // FUNCTION: 0x000fd720
+// Lobby callback: we are out of the game, `value` is the reason (CLobbyClient::m_leaveCb). In the menus the screen is told.
 bool NotifyLobbyEvent(int value, CNetSession *session)
 {
     CONV_STACK(session);
     if (g_session == &g_frontEnd) {
         session->ClearAllPlayers();
         if (g_menuFlow.m_current)
-            g_menuFlow.m_current->OnMessage(5, g_menuFlow.m_context, 0x28, value);
+            g_menuFlow.m_current->OnMessage(STATEMSG_NOTIFY, g_menuFlow.m_context, 0x28, value);   // CFeFade::RESULT_GAME_GONE
     }
     return true;
 }
@@ -943,7 +949,7 @@ void __cdecl OnNetBlockFreed(void *blk);                       // 0x00020CD0 (IC
 #define g_audioTime IN_OBJECT(g_game, 0x7060, float *)  // 0x004AE200
 #define g_inLobbyGame IN_OBJECT(g_netSession, 0x939c, bool *)  // 0x0057BD1C lobby client +0x20: in a game
 
-// The player record's address part (the SetAddress body is src/net/ipaddress.cpp's).
+// The player record's address part (the SetAddress body is src/net/playeraddress.cpp's).
 struct CNetPlayerAddr
 {
     char     pad[0x14];
@@ -958,7 +964,7 @@ static __forceinline void QueueReliableMsg(CNetMsgHeader *m, char type)
 {
     if (m->flags & NETMSG_STALE)
         m->flags &= ~NETMSG_STALE;
-    m->reliable = 1;
+    m->reliable = NETMSGREL_RELIABLE;
     m->type = type;
     m->stamp = (unsigned short)g_netClock;
     m->flags |= NETMSG_PENDING;
@@ -973,7 +979,7 @@ static __forceinline void QueueReliableMsg(CNetMsgHeader *m, char type)
 
 // FUNCTION: 0x000fdac0
 // Clears the players' flags (+0x5D4, +0x4F0), resets the 8 peer slots at +0x4E0 (0x90 bytes each) and the
-// parsed-address state, and frees the block at +0x30E1C.
+// parsed-address state, and ends the address look-up.
 void CNetSession::ResetNATStatusData()
 {
     for (int i = 0; i < m_numPlayers; i++) {

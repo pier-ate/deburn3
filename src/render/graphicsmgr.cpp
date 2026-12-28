@@ -371,9 +371,9 @@ void CGraphicsManager::OpenRenderWare(int videoFlags, int widescreen)
     RwXbStartParams startParams;
     _rwXbGetDefaultVideoMode(&videoMode);
     startParams.mode = &videoMode;
-    videoMode.flags = 0x100;
+    videoMode.flags = D3DPRESENTFLAG_10X11PIXELASPECTRATIO;
     if (m_widescreen) {
-        videoMode.flags = 0x110;
+        videoMode.flags = D3DPRESENTFLAG_10X11PIXELASPECTRATIO | D3DPRESENTFLAG_WIDESCREEN;
     }
     if (XC_VIDEO_STANDARD_PAL_I == XGetVideoStandard()) {
         if (XGetVideoFlags() & XC_VIDEO_FLAGS_PAL_60Hz) {
@@ -384,12 +384,12 @@ void CGraphicsManager::OpenRenderWare(int videoFlags, int widescreen)
             videoMode.refreshRate = 50;
             g_pal50Hz = true;
         }
-        videoMode.flags |= 0x20;
+        videoMode.flags |= D3DPRESENTFLAG_INTERLACED;
     } else {
         if (!((XGetAVPack() == XC_AV_PACK_HDTV) && (XGetVideoFlags() & XC_VIDEO_FLAGS_HDTV_480p))) {
-            videoMode.flags |= 0x20;
+            videoMode.flags |= D3DPRESENTFLAG_INTERLACED;
         } else {
-            videoMode.flags |= 0x40;
+            videoMode.flags |= D3DPRESENTFLAG_PROGRESSIVE;
             g_progressiveScan = 1;
         }
         videoMode.refreshRate = 60;
@@ -397,9 +397,9 @@ void CGraphicsManager::OpenRenderWare(int videoFlags, int widescreen)
     videoMode.backBufferCount = 1;
     videoMode.width = m_displayWidth;
     videoMode.height = m_displayHeight;
-    videoMode.format = 0x12;
-    videoMode.depthFormat = 0x2E;
-    videoMode.multiSample = 0x11;
+    videoMode.format = D3DFMT_LIN_A8R8G8B8;
+    videoMode.depthFormat = D3DFMT_LIN_D24S8;
+    videoMode.multiSample = D3DMULTISAMPLE_NONE;
     videoMode.interval = 1;
     RwEngineOpen(&startParams);
     if (!RwEngineStart()) {
@@ -408,9 +408,9 @@ void CGraphicsManager::OpenRenderWare(int videoFlags, int widescreen)
         return;
     }
     m_bootDepthStencil = D3DDevice_GetDepthStencilSurface2();
-    D3DDevice_Clear(0, NULL, 0xF0, 0, 0.0f, 0);
+    D3DDevice_Clear(0, NULL, D3DCLEAR_TARGET, 0, 0.0f, 0);
     D3DDevice_Swap(0);
-    D3DDevice_Clear(0, NULL, 0xF0, 0, 0.0f, 0);
+    D3DDevice_Clear(0, NULL, D3DCLEAR_TARGET, 0, 0.0f, 0);
     D3DDevice_Swap(0);
 }
 

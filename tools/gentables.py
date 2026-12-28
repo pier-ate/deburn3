@@ -102,8 +102,8 @@ SHADERS_INC = "src/render/shaderdata.inc"
 # Their names, in the same order (g_vs<name>Code / g_ps<name>Def); `-` = use not known, named by its address.
 SHADER_NAMES = ("vsCar vsCarSkinned psCarGlass psCarGlassReflection psCarOpaque psCarBlended psCarPassMask02 psCarPassMaskFC "
                 "vsTrack vsTrackTint vsTrackTintFlag40 vsTrackCameraTint psTrack psTrackKind6 psTrackKind1 psTrackKind7 "
-                "psTrackKind10 psTrackCameraTint vsTrackKind9 vsTrackKind8 psTrackKind8 psTrackKind8Flag18 psTrackKind8Flag80 - "
-                "vsBlobShadow psBlobShadow - vsSkyDome vsSkyDomeMode4 psSkyDome vsFlareB psFlareB vsFlareA psFlareA psComposite "
+                "psTrackKind10 psTrackCameraTint vsTrackKind9 vsTrackKind8 psTrackKind8 psTrackKind8Flag18 psTrackKind8Flag80 vsUnused "
+                "vsBlobShadow psBlobShadow psUnused vsSkyDome vsSkyDomeMode4 psSkyDome vsFlareB psFlareB vsFlareA psFlareA psComposite "
                 "vsBloomBright vsBloomBlur vsComposite psBloomBright psBloomBlurV psBloomBlurH vsBlur psBlur vsWater psWater "
                 "vsTrackAdditive psTrackAdditive vsShapeParticle psScreenBlur psScreenBlur2 psTrail vsTrail psTrackScreenSpace "
                 "vsTrackScreenSpace").split()

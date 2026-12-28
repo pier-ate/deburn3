@@ -45,12 +45,12 @@ const float krSlideShare    = 0.9f;
 const float krSlideDistance = 320.0f;
 const float krHalfWay       = 0.5f;
 
-const CVec2 kPromptBox[3] = { CVec2(64.0f, 112.0f), CVec2(513.0f, 241.0f), CVec2(320.0f, 240.0f) }; // 0x004077A0 position, size and text of the first layout
-const CVec2 kTallPromptBox[3] = { CVec2(64.0f, 80.0f), CVec2(513.0f, 321.0f), CVec2(320.0f, 240.0f) }; // 0x004077B8 the same when the rows overlap
+const CVec2 kPromptBox[3] = { CVec2(64.0f, 112.0f), CVec2(513.0f, 241.0f), CVec2(320.0f, 240.0f) }; // 0x004077A0 position, size and text of the first layout (of the last only x is read)
+const CVec2 kTallPromptBox[3] = { CVec2(64.0f, 80.0f), CVec2(513.0f, 321.0f), CVec2(320.0f, 240.0f) }; // 0x004077B8 the same for a text that needs more room
 const float krMessageTotalWidth = kPromptBox[1].x - 32.0f;              // 0x00570C64 481
 const CVec2 kBarBorder(4.0f, 4.0f);                                     // 0x004077D0
 const CVec2 kPromptIconSize(42.0f, 32.0f);                              // 0x004077D8
-const float krRowLength = 1.0f - krSlideShare;                          // 0x00570D04 0.1
+const float krRowLength = 1.0f - krSlideShare;                          // 0x00570D04 0.1: the share of the opening in which one answer slides
 const float krInvItemWindow = 1.0f / krRowLength;                       // 0x00570CD4 10
 const float krPromptRatio = krPromptScale;                              // 0x00570CC4 0.6
 const float krBarExtraWidthInPixels = krPromptRatio * 40.0f + kBarBorder.x; // 0x00570C8C 28
@@ -76,7 +76,7 @@ UTF16 g_noTimeText[2] = { '-', 0 };                          // 0x003EBDA0 a tim
 
 // FUNCTION: 0x000cbde0
 // Opens the box of kind `prompt` with `text` and the usual texts for its answers.
-void CB3MessageBoxComponent::SetPrompt(int prompt, const unsigned short *text, int style, bool flag)
+void CB3MessageBoxComponent::SetPrompt(int prompt, const unsigned short *text, int answer, bool keepPrompts)
 {
     const unsigned short *button1 = 0;
     const unsigned short *button2 = 0;
@@ -84,25 +84,26 @@ void CB3MessageBoxComponent::SetPrompt(int prompt, const unsigned short *text, i
         button1 = g_textBank->strings[g_buttonTextIds[g_promptButtons[prompt].first]];
     if (g_promptButtons[prompt].second <= 9)
         button2 = g_textBank->strings[g_buttonTextIds[g_promptButtons[prompt].second]];
-    SetPromptTexts(prompt, text, button1, button2, style, flag);
+    SetPromptTexts(prompt, text, button1, button2, answer, keepPrompts);
 }
 
 // FUNCTION: 0x000cbe40 ?SetPromptTexts@CB3MessageBoxComponent@@QAE_NHPBG00H_N@Z
 // Opens the box: lays panel, text and answers out (a second time in the taller panel when the text runs into them), and
 // changes the button prompts at the bottom of the screen to those of the box; what they showed is kept for the close.
-// `style` picks the answer under the cursor. With `flag` the button prompts are left alone. The order of the stores must stay.
+// `answer` (ANSWER_) is under the cursor at first. With `keepPrompts` the button prompts are left alone. The order of the
+// stores must stay.
 bool CB3MessageBoxComponent::SetPromptTexts(int prompt, const unsigned short *text,
                                    const unsigned short *button1, const unsigned short *button2,
-                                   int style, bool flag)
+                                   int answer, bool keepPrompts)
 {
     CONV_STACK(prompt);
     CONV_STACK(text);
     CONV_STACK(button1);
     CONV_STACK(button2);
-    CONV_STACK(style);
+    CONV_STACK(answer);
     m_active = true;
     m_0B = false;
-    m_keepPrompts = flag;
+    m_keepPrompts = keepPrompts;
     int tex = g_feFade.m_texDict.m_textureId;
     m_mode = (char)prompt;
     m_panel = g_feFade.m_texDict.Alloc(tex, m_layer);
@@ -128,7 +129,7 @@ bool CB3MessageBoxComponent::SetPromptTexts(int prompt, const unsigned short *te
     m_bar = 0;
     m_tall = false;
     LayoutPrompt(&kPromptBox[0].x, &kPromptBox[1].x, &kPromptBox[2].x, text, button1,
-                 button2, style);
+                 button2, answer);
     CFeSpriteDef *panel = m_panel;
     CFeSpriteDef *textBox = m_text;
     // the text box is above the panel, or reaches below the first answer or, without answers, below the panel
@@ -137,7 +138,7 @@ bool CB3MessageBoxComponent::SetPromptTexts(int prompt, const unsigned short *te
         (!m_labels[0] && textBox->size.y + textBox->pos.y > panel->size.y + panel->pos.y)) {
         m_tall = true;
         LayoutPrompt(&kTallPromptBox[0].x, &kTallPromptBox[1].x, &kTallPromptBox[2].x, text, button1,
-                     button2, style);
+                     button2, answer);
     }
     int rows;
     char mode = m_mode;
@@ -149,34 +150,34 @@ bool CB3MessageBoxComponent::SetPromptTexts(int prompt, const unsigned short *te
         rows = 0;
     // the button prompts: "select" when there is something to choose, and up / down when there is more than one
     if (!m_keepPrompts) {
-        CB3PromptsComponent &overlay = g_widgetMgr.m_prompts;
-        CFeWidget *overlayBase = &overlay;
+        CB3PromptsComponent &prompts = g_widgetMgr.m_prompts;
+        CFeWidget *promptsBase = &prompts;
         // The choice by `rows` must be written out in both arms.
-        if (overlay.m_active) {
-            m_oldPrompts = overlay.m_prompts;
-            m_oldFlagBox = overlay.m_flagBoxFlags;
+        if (prompts.m_active) {
+            m_oldPrompts = prompts.m_prompts;
+            m_oldFlagBox = prompts.m_flagBoxFlags;
             if (rows > 1) {
-                if (overlay.m_active)
-                    overlayBase->Release();
-                overlay.Prepare(HINT_CHANGE | HINT_SELECT, PADARROW_UP_DOWN);
+                if (prompts.m_active)
+                    promptsBase->Release();
+                prompts.Prepare(HINT_CHANGE | HINT_SELECT, PADARROW_UP_DOWN);
             } else if (rows == 1) {
-                if (overlay.m_active)
-                    overlayBase->Release();
-                overlay.Prepare(HINT_SELECT, 0);
+                if (prompts.m_active)
+                    promptsBase->Release();
+                prompts.Prepare(HINT_SELECT, 0);
             } else {
-                if (overlay.m_active)
-                    overlayBase->Release();
-                overlay.Prepare(0, 0);
+                if (prompts.m_active)
+                    promptsBase->Release();
+                prompts.Prepare(0, 0);
             }
         } else {
             m_oldPrompts = 0;
             m_oldFlagBox = 0;
             if (rows > 1)
-                overlay.Prepare(HINT_CHANGE | HINT_SELECT, PADARROW_UP_DOWN);
+                prompts.Prepare(HINT_CHANGE | HINT_SELECT, PADARROW_UP_DOWN);
             else if (rows == 1)
-                overlay.Prepare(HINT_SELECT, 0);
+                prompts.Prepare(HINT_SELECT, 0);
             else
-                overlay.Prepare(0, 0);
+                prompts.Prepare(0, 0);
         }
     }
     return true;
@@ -194,31 +195,32 @@ static __forceinline void SetPromptRow(CMenuItem *row, const unsigned short *tex
 }
 
 // FUNCTION: 0x000cc080 ?LayoutPrompt@CB3MessageBoxComponent@@QAEXPBM00PBG11H@Z
-// Lays the box out: the panel, the answers (for the choice of language the icons) in a column at its lower edge, and the text in the middle
-// of the room above them. boxA = corner of the panel, boxB = its size, boxC = where the text goes, each {x, y}.
-void CB3MessageBoxComponent::LayoutPrompt(const float *boxA, const float *boxB, const float *boxC,
+// Lays the box out: the panel, the answers (for the choice of language the icons) in a column at its lower edge, and the text
+// in the middle of the room above them. `corner` and `size` are those of the panel, `textPlace` the middle of the text, of
+// which only x counts; each is {x, y}.
+void CB3MessageBoxComponent::LayoutPrompt(const float *corner, const float *size, const float *textPlace,
                                  const unsigned short *text, const unsigned short *button1,
-                                 const unsigned short *button2, int style)
+                                 const unsigned short *button2, int answer)
 {
-    CONV_STACK(boxA);
-    CONV_STACK(boxB);
-    CONV_STACK(boxC);
+    CONV_STACK(corner);
+    CONV_STACK(size);
+    CONV_STACK(textPlace);
     CONV_STACK(text);
     CONV_STACK(button1);
     CONV_STACK(button2);
-    CONV_STACK(style);
+    CONV_STACK(answer);
     int tex = g_feFade.m_texDict.m_textureId;
     int panelFlags = FEPANEL_BOX;
     if (m_mode != 1 && !m_keepPrompts)
         panelFlags = FEPANEL_BOX | FEPANEL_OTHER_TEX;
     CVec2 zero(0.0f, 0.0f);
-    ((CFeSpriteSetup *)m_panel)->SetupPanelEx((const CVec2 *)boxA, &zero, (const CVec2 *)boxB, panelFlags, 0);
-    // the answers; the cursor starts on the one that `style` names
+    ((CFeSpriteSetup *)m_panel)->SetupPanelEx((const CVec2 *)corner, &zero, (const CVec2 *)size, panelFlags, 0);
+    // the answers; the cursor starts on `answer`
     if (g_promptButtons[m_mode].first != ANSWER_NONE)
         SetPromptRow(&m_rows[0], button1);
     if (g_promptButtons[m_mode].second != ANSWER_NONE) {
         SetPromptRow(&m_rows[1], button2);
-        if (style == g_promptButtons[m_mode].second) {
+        if (answer == g_promptButtons[m_mode].second) {
             m_list.count = 2;
             m_list.pos = 1;
         } else {
@@ -235,7 +237,7 @@ void CB3MessageBoxComponent::LayoutPrompt(const float *boxA, const float *boxB, 
         *pulse = -1.0f;
     }
     // ONLY-MATCHING: volatile
-    float top = *(MATCH_VOLATILE const float *)&boxA[1] + boxB[1];
+    float top = *(MATCH_VOLATILE const float *)&corner[1] + size[1];   // the lower edge of the panel
     char mode = m_mode;
     m_top = top;
     int rows;
@@ -243,12 +245,12 @@ void CB3MessageBoxComponent::LayoutPrompt(const float *boxA, const float *boxB, 
         rows = m_list.count;
     else
         rows = 0;
-    // a sprite for each answer, from the lower edge of the panel up
+    // a sprite for each answer; the first stands so high that the last one is 32 above the lower edge of the panel
     float extra;                        // the height of an answer
     if (mode == MSGBOX_LANGUAGES) {
         rows = 3;
-        if (style >= ANSWER_FIRST_LANGUAGE && style <= 9)
-            m_list.pos = (unsigned short)(style - ANSWER_FIRST_LANGUAGE);
+        if (answer >= ANSWER_FIRST_LANGUAGE && answer <= 9)
+            m_list.pos = (unsigned short)(answer - ANSWER_FIRST_LANGUAGE);
         else
             m_list.pos = 0;
         {
@@ -299,8 +301,8 @@ void CB3MessageBoxComponent::LayoutPrompt(const float *boxA, const float *boxB, 
     CVec4 title;                        // {position, pivot}; must be one variable
     title.z = 0.5f;
     title.w = 0.5f;
-    title.x = boxC[0];
-    title.y = (m_top - extra * 0.5f - boxA[1]) * 0.5f + boxA[1];
+    title.x = textPlace[0];
+    title.y = (m_top - extra * 0.5f - corner[1]) * 0.5f + corner[1];
     m_text->SetupTextBox(krMessageTotalWidth, (CVec2 *)&title.x, (CVec2 *)&title.z, &g_feFade, text,
                          &m_textParams, 0x67, 0);
 }
@@ -316,7 +318,7 @@ static __forceinline void RowMoveCue()
     g_sfx.PlayVertical();
 }
 
-// The chosen label's pulse: `timer` counts up to 0.4 s; -1 switches it off.
+// The pulse of the label under the cursor: `timer` counts up to 0.4 s; -1 switches it off.
 static __forceinline float HoldFlash(float timer)
 {
     return timer < 0.4f ? timer * krInvFontScaleY : -1.0f;
@@ -510,19 +512,19 @@ void CB3MessageBoxComponent::DoRelease()
     m_panel = (CFeSpriteDef *)nil;
     m_text = (CFeSpriteDef *)nil;
     if (!m_keepPrompts && g_feFade.m_phase == CFeFade::PHASE_SHOWN) {
-        CB3PromptsComponent &overlay = g_widgetMgr.m_prompts;
+        CB3PromptsComponent &prompts = g_widgetMgr.m_prompts;
         if (m_oldPrompts == 0 && m_oldFlagBox == nil) {
-            if (overlay.m_active)
-                overlay.CB3PromptsComponent::Release();
+            if (prompts.m_active)
+                prompts.CB3PromptsComponent::Release();
         } else {
-            ReopenPrompts(&overlay, m_oldPrompts, m_oldFlagBox);
+            ReopenPrompts(&prompts, m_oldPrompts, m_oldFlagBox);
         }
     }
 }
 
 // FUNCTION: 0x000ccf00
-// Places answer `index` around x: 40 high in the second colour when it is under the cursor (`flag`), else 30.
-void CB3MessageBoxComponent::PlaceLabel(int index, float x, bool flag)
+// Places answer `index` around x: 40 high in the second colour when it is `underCursor`, else 30.
+void CB3MessageBoxComponent::PlaceLabel(int index, float x, bool underCursor)
 {
     float y;
     if (m_mode == MSGBOX_LANGUAGES)
@@ -530,19 +532,19 @@ void CB3MessageBoxComponent::PlaceLabel(int index, float x, bool flag)
     else
         y = (kPromptIconSize.y + 2.0f) * (float)index + m_top;
     float height;
-    int style;
-    if (flag) {
-        style = 1;
+    int colour;                         // from g_feFade.colour on
+    if (underCursor) {
+        colour = 1;
         m_pulseTime = 0.0f;
         height = 40.0f;
     } else {
         height = kThirty;
-        style = 0;
+        colour = 0;
     }
     CFeSpriteDef *spr = m_labels[index];
     CVec2 pivot(0.5f, 0.5f);
     CVec2 anchor(x, y);
-    spr->SetupFontText(height, g_graphicsManager.m_font, &anchor, &pivot, &(&g_feFade.colour)[style], m_rows[index].text, DrawFeMenuText);
+    spr->SetupFontText(height, g_graphicsManager.m_font, &anchor, &pivot, &(&g_feFade.colour)[colour], m_rows[index].text, DrawFeMenuText);
     CVec2 inv(1.0f / spr->size.x, 1.0f / spr->size.y);
     *(CVec2 *)&spr->textScale = inv;
     spr->drawParam = -1.0f;
@@ -573,16 +575,16 @@ void CB3MessageBoxComponent::MoveBar(float t)
     char mode = m_mode;
     float half = 0.0f;
     CFeSpriteDef *spr;
-    float top;
+    float barWidth;                     // at the end; from here on `t` is the present one
     if (mode == MSGBOX_LANGUAGES) {
         spr = m_icons[row];
-        top = spr->size.x + krBarExtraWidthInPixels;
+        barWidth = spr->size.x + krBarExtraWidthInPixels;
     } else {
         spr = m_labels[row];
-        top = spr->size.x + krBarExtraWidthInPixels;
+        barWidth = spr->size.x + krBarExtraWidthInPixels;
         half = krBarExtraWidthInPixels * 0.5f;
     }
-    t = (top - krMenuTotalWidth) * t + krMenuTotalWidth;
+    t = (barWidth - krMenuTotalWidth) * t + krMenuTotalWidth;
     CVec2 pivot(0.0f, 0.5f);
     float y;
     if (mode == MSGBOX_LANGUAGES)
@@ -597,7 +599,7 @@ void CB3MessageBoxComponent::MoveBar(float t)
 // Changes the text of the open box; it stays centred in the room above the answers.
 void CB3MessageBoxComponent::SetText(const unsigned short *text)
 {
-    float h = 0.0f;
+    float h = 0.0f;                     // the height of an answer
     CFeSpriteDef *spr = m_text;
     if (!spr)
         return;

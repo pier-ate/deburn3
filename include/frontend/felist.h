@@ -18,7 +18,7 @@ struct CMenuItem
 {
     const unsigned short *text;         // +0x0
     bool                  disabled;     // +0x4 greyed out, can't be picked
-    bool                  isNew;        // +0x5 shows "NEW" beside it
+    bool                  isNew;        // +0x5 shows "NEW" above it
 };
 
 #endif

@@ -51,7 +51,7 @@ int InstallRwFileSystem()
 }
 
 // FUNCTION: 0x001b3210
-// The device registered for the path's "x:" prefix, or the default device. There must be one
+// The device registered for the path's prefix ("dvd:" or "rw:"), or the default device. There must be one
 // exit, which both loops reach by `break`.
 CFileDevice *FindDevice(const char *path)
 {
@@ -136,6 +136,7 @@ void *DvdFOpen(const char *name, const char *access)
     unsigned int flags = 0;
     if (strstr(access, "r"))
         flags = FILEOPEN_READ;
+    // 2 = write, 4 and 8 probably a new file and at the end of an old one: no device looks at these three
     if (strstr(access, "w"))
         flags |= 6;
     if (strstr(access, "a"))
@@ -285,6 +286,7 @@ int CDvdFile::Read(void *buffer, DWORD size)
         return 0;
     }
     int read = DoRead(buffer, size, true);
+    // ORIGINAL BUG: DoRead sets m_error to 2 (3 is FILESTATE_ERROR, its m_state), so this error is never reported from here.
     if (m_error == 3 && m_device->m_errorCallback)
         if (m_device->m_errorCallback) {
             m_device->m_errorCallback(6, m_device->m_errorUser);

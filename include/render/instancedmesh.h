@@ -69,7 +69,7 @@ struct __declspec(align(16)) CInstancedMesh
     void SetType(int *type);            // 0x393C0 (this in EAX, type in ESI)
     void SetTypeB(int *type);           // 0x3A3C0 (this in EAX, type in ESI; sibling of SetType)
     void Setup(void *vb, int mode, const SMeshBox &box, int *type, float nearSq, float farSq,
-               float spin, bool rotate);  // 0x3A740 (this=EDI vb=EAX mode=ECX rotate=BL, ret 0x14)
+               float turnsPerSecond, bool rotate);  // 0x3A740 (this=EDI vb=EAX mode=ECX rotate=BL, ret 0x14)
 };
 
 // 0x00038C60 (src/render/trackmesh.cpp). Must stay inline in this header, for Setup.

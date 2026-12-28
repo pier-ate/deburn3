@@ -1,4 +1,5 @@
-// A box with a long text that scrolls, for example the terms of use of the online game. A bar can mark one line.
+// A box with a long text that scrolls, for example the terms of use of the online game. A bar, a frame that
+// is not filled, can mark one line. Its functions 0xD06B0 and 0xD06D0 are in passcode.cpp.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"

@@ -27,7 +27,7 @@ struct SOnlineListEntry1                // 0x48 bytes
     int  m_maxPlayers;                          // +0x38
     int  m_gameId;                          // +0x3C
     int  m_carClass;                          // +0x40 the game's series lock (SLobbyGameInfo::m_seriesLock; -1 when unused)
-    unsigned char m_flags;                 // +0x44 GAMEFLAG_: 1 and 4: unusable; its console runs at 50 or 60 Hz
+    unsigned char m_flags;                 // +0x44 GAMEFLAG_: a password; its console runs at 50 or 60 Hz; 1 or 4: cannot be joined
     unsigned char valid;                // +0x45 the player's rank is within the game's limit
     char m_pad46[2];
 };
@@ -55,13 +55,13 @@ public:
     void Update();                       // 0x9D580
     void Release();                       // 0x20CD0 (the shared empty function)
     void ShowLobbyError(int code);      // 0x9C790 (this EAX, code ECX): closes the widgets, prompts the error
-    void HideDialog();                  // 0x9EA00 (this EAX)
+    void HideDialog();                  // 0x9EA00 (this EAX): closes the keyboard of the password
     int  IsEntryJoinable(int index);    // 0x9CB10 (this ECX, index EAX); must return int, although Update (0x9D580) uses it as a bool
     void SetRowIcon(bool on, int row);  // 0x9E590 (this EDI, on AL, row ECX)
-    void SetRowMode(int row, int kind);   // 0x9E600 (this EDI, row EAX, kind ECX)
+    void SetRowMode(int row, int gameMode);   // 0x9E600 (this EDI, row EAX, gameMode ECX)
     void SetRowCarClass(int row, int textIndex);   // 0x9E740 (this ECX, row EAX, textIndex EDX)
     void SetRowCount(int cur, int row, int max);    // 0x9E7D0 (this EDI, cur EAX, row ECX, max on the stack, ret 4)
-    bool Prepare(const char *hostName, int roomId, const char *password, int gameId);    // 0x9C360 (this and four ints on the stack, ret 0x14)
+    bool Prepare(const char *gameName, int roomId, const char *password, int gameId);    // 0x9C360 (all on the stack, ret 0x14)
     void LayoutTable();                  // 0x9E160 (this EAX): lays the five-column table out
     void JoinWithPassword();                  // 0x9E880 (this ESI)
     bool JoinEntry(int index);          // 0x9D490 (this ECX, index EAX): joins the lobby game of list entry `index`
@@ -87,15 +87,15 @@ public:
     STableTrack       m_colTracks[COLS];            // +0x1310
     STableCell        m_cells[1 + ROWS][COLS];      // +0x134C row 0 = the captions
     char              m_password[0x20]; // +0x15A4
-    char              m_hostName[0x20]; // +0x15C4 the game chosen on another screen ("" = none)
+    char              m_hostName[0x20]; // +0x15C4 the name of the game chosen on another screen ("" = none)
     SOnlineListEntry1 m_listA[ROWS];    // +0x15E8 filled by the lobby callback
     SOnlineListEntry1 m_listB[ROWS];    // +0x1870 the entries shown
     CFeListPos        m_cursor;         // +0x1AF8
     CFeListPos        m_scroll;         // +0x1AFC the cursor's place in the whole result list, for the scroll bar
     int               m_ticks;          // +0x1B00 frames since the lobby was asked
     int               m_first;          // +0x1B04 number of the first game shown
-    int               m_count;          // +0x1B08 number of entries
-    int               m_numShown;       // +0x1B0C
+    int               m_count;          // +0x1B08 number of entries of m_listA
+    int               m_numShown;       // +0x1B0C number of games in m_listB
     int               m_hostGameId;     // +0x1B10 the game chosen on another screen
     bool              m_listChanged;    // +0x1B14 the callback has filled m_listA
     char              m_state;          // +0x1B15 EState

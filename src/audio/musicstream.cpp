@@ -189,7 +189,7 @@ void CMusicStream::Update()
                     Stop();
                     OpenSong(g_musicPlayer.NextSong());
                     if (m_mode != REPEAT) {
-                        if (MUSICF_LOOP & m_flags) {
+                        if (MUSICF_GO_ON & m_flags) {
                             Resume();
                         }
                     } else {

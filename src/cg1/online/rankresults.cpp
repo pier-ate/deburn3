@@ -5,12 +5,12 @@
 #include "eaonline/lobbyroom.h"
 
 // FUNCTION: 0x001bd370
-// 1 when the field was read or the entry is out of range, 2 when the library fails.
+// One column of a row of the leaderboard as text. LOBBYREQ_DONE, or LOBBYREQ_FAILED when there is no such row or column.
 int CLobbyClient::GetRankField(int column, int entry, char *buf, int size)
 {
     if (entry >= 0 && entry < RankQueryCount(m_rankQuery))
-        return RankQueryGetField(m_rankQuery, column, entry, buf, size) ? 2 : 1;
-    return 1;
+        return RankQueryGetField(m_rankQuery, column, entry, buf, size) ? LOBBYREQ_DONE : LOBBYREQ_FAILED;
+    return LOBBYREQ_FAILED;
 }
 
 // FUNCTION: 0x001bd3c0

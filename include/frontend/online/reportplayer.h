@@ -34,15 +34,15 @@ public:
 
     void Update();                       // 0x97AF0 (this ECX)
     void Release();                       // 0x20CD0 (the shared empty function)
-    bool Activate(const unsigned short *persona, int mode);  // 0x977D0 (callers: online flow states)
+    bool Activate(const unsigned short *persona, int mode);  // 0x977D0 (callers: online flow states); `persona` is really UTF-8
     void PollList();                    // 0x97B40 (this on the stack, ret 4): up/down/accept/back on the reasons
     void PollDone();                    // 0x97E30 (this on the stack, ret 4): "feedback has been sent" until accept
     void PollPrompt();                  // 0x97EE0 (this ESI): the "send report?" prompt
 
-    CMenuItem  m_items[8];              // +0x04 (8 bytes each: text, disabled, highlight)
+    CMenuItem  m_items[8];              // +0x04 the reasons
     CFeListPos m_list;                  // +0x44 pos, count
-    const unsigned short *m_title;      // +0x48 "%1 - %2" formatted title
-    const char *m_persona;              // +0x4C
+    const unsigned short *m_title;      // +0x48 the player's name in UTF-16, the second half of the title
+    const char *m_persona;              // +0x4C the same in UTF-8, for the report
     int        m_state;                 // +0x50 EState
     int        m_mode;                  // +0x54 EMode: which reasons the list has
     int        m_pad58;                    // +0x58 (up to the next screen of g_screenMgr)

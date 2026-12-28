@@ -1,6 +1,6 @@
-// Widget CB3CarViewComponent (g_widgetMgr+0x60C0, size 0x100): the car on its stage with its stats
-// (src/frontend/widgets/carstats.cpp). A 3D viewer component (+0x20), a fade sprite (+0xB0) and a flash sprite
-// (+0xF0), and up to two vehicle slots whose physics values it reads from the value registry.
+// Widget CB3CarViewComponent (g_widgetMgr+0x60C0, size 0x100): the car on its stage (src/frontend/widgets/carstats.cpp). A
+// camera (+0x20), the picture of noise that covers a change of car (+0xB0), a flash (+0xF0), and two show cars that take
+// turns. It also fetches the weight and top speed of the cars, which the widget CB3CarStatsComponent shows.
 #ifndef FRONTEND_CARVIEW_H
 #define FRONTEND_CARVIEW_H
 
@@ -72,8 +72,8 @@ public:
 
     void Init();                        // 0xBFC40 (this=ESI)
     bool Prepare(bool flash, char aside);   // 0xBFCB0 (this=EBX, flash=AL, aside=CL): Open, returns true
-    void SetSelection(CgsID id, int c);    // 0xC0020 (this=EAX, the id and flag on the stack, ret 0xC)
-    void SetCarColour(int v);           // 0xC0060 (this=EAX, v on the stack, ret 4)
+    void SetSelection(CgsID id, int colour);    // 0xC0020 (this=EAX, id and colour on the stack, ret 0xC)
+    void SetCarColour(int colour);      // 0xC0060 (this=EAX, colour on the stack, ret 4)
     void StartFlash(float length);      // 0xC1270 (this=EAX, length on the stack, ret 4)
     void UpdateFlash(float dt);         // 0xC12A0 (this=EAX, dt on the stack, ret 4)
     void UnregisterValues(int slot);    // 0xC01E0 (this on the stack, slot=ESI, ret 4)
@@ -93,19 +93,19 @@ public:
     float          m_zoom;                // +0x8C
     char           m_carAside;                // +0x90
     char           m_pad91[0x98 - 0x91];
-    CgsID          m_vehicle;           // +0x98 (the id of the car shown)
-    char           m_colour;                // +0xA0
+    CgsID          m_vehicle;           // +0x98 the car that is wanted (0 = none)
+    char           m_colour;                // +0xA0 and its colour
     char           m_padA1[3];
     int            m_loadStep;                // +0xA4
     int            m_noiseState;                // +0xA8
-    char           m_shownSlot;                // +0xAC
-    signed char    m_slotA;             // +0xAD (index into g_feShowCars, -1 = none)
-    signed char    m_slotB;             // +0xAE
+    char           m_shownSlot;                // +0xAC the show car used last (index into g_feShowCars); the next one goes into the other
+    signed char    m_slotA;             // +0xAD the show car that loads, -1 = none
+    signed char    m_slotB;             // +0xAE the show car that is seen, -1 = none
     char           m_padAF;
-    CFeSprite     *m_fade;              // +0xB0
+    CFeSprite     *m_fade;              // +0xB0 the picture of noise
     float          m_time;                // +0xB4
     int            m_random[2];         // +0xB8 state of a random number generator
-    float          m_noiseAlpha;                // +0xC0 fade level of the image sprite (0..1)
+    float          m_noiseAlpha;                // +0xC0 opacity of the noise (0..1)
     float          m_c4;                // +0xC4 only cleared
     float          m_nextNoiseTime;                // +0xC8 time of the next texture step
     int            m_noiseIndex;                // +0xCC index into m_noiseTextures

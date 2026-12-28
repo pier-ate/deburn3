@@ -215,7 +215,7 @@ void CStreak::DrawList(CStreakList *list)
         do
         {
             const CStreakSegment *seg = list->segs + i;
-            // Position now (seg->colour is the velocity), in the view; off the screen: skipped.
+            // Position now, in the view; off the screen: skipped.
             float age = s->time - seg->time;
             if (age >= s->life || age <= 0.0f)
                 continue;
@@ -227,7 +227,7 @@ void CStreak::DrawList(CStreakList *list)
                 pos.x >= pos.z + halfX || pos.y >= pos.z + halfY)
                 continue;
 
-            // Size and colour by age (seg->u scales the size); too small, too near or too far: skipped.
+            // Size and colour by age (seg->size scales the size); too small, too near or too far: skipped.
             float peak = s->peakFrac * s->life;
             float size;
             CVec4 segColour;
@@ -282,7 +282,7 @@ void CStreak::DrawList(CStreakList *list)
             off[3].y = 0.0f - sz.y;
             world = *(CMatrix *)((char *)&g_graphicsManager + 0x500);   // m_viewMatrix; ONLY-MATCHING: as proj above
 
-            __m128 rot[4];                      // corner directions of case 4 / lobes of case 5
+            __m128 rot[4];                      // corner directions (STREAKMODE_LIT_PER_CORNER) or lobes (STREAKMODE_FLICKER)
             CVec4 *r = (CVec4 *)rot;
             CVec4 v;
             switch (s->mode)
@@ -640,9 +640,9 @@ void ResetTrailBlend(const CStreak *style)
 
 // FUNCTION: 0x00035f40
 // Sets up render states and shaders for the particles and sparks: alpha blending on, alpha test configured (alpha > 2) but
-// disabled, no z-write, dither on. passB: the player of the view is crashing, so the second rings are drawn too; passA: the
-// camera looks back, so the types without drawLookingBack (the exhaust) are not drawn.
-void BeginTrails(bool passB, bool passA)
+// disabled, no z-write, dither on. crashing: the player of the view is, so the second rings are drawn too; lookingBack: the
+// camera does, so the types without drawLookingBack (the exhaust) are not drawn.
+void BeginTrails(bool crashing, bool lookingBack)
 {
     RwXbSetRenderState(D3DRS_ALPHABLENDENABLE, TRUE);
     RwXbSetRenderState(D3DRS_ALPHATESTENABLE, FALSE);
@@ -652,8 +652,8 @@ void BeginTrails(bool passB, bool passA)
     RwXbSetRenderState(D3DRS_DITHERENABLE, TRUE);
     RwXbSetVertexShader(g_graphicsManager.m_trailVS);
     RwXbSetPixelShader(g_graphicsManager.m_trailPS);
-    g_trailsCrashing = passB;
-    g_trailsLookingBack = passA;
+    g_trailsCrashing = crashing;
+    g_trailsLookingBack = lookingBack;
 }
 
 // FUNCTION: 0x00036070
@@ -772,7 +772,7 @@ static __forceinline void SetPointVec(CVec4 *out, float x, float y, float z, flo
 // Adds one spark to the next ring of the normal or big pool. A spark that would hit the
 // ground (`height` above it, falling under the def's gravity) within the ring's lifetime gets its
 // bounce worked out now, as a second path that begins together with the first and meets it at the ground: w of the
-// position is that path's height at the start and w of the velocity its vertical speed at the start (def->drag is the share
+// position is that path's height at the start and w of the velocity its vertical speed at the start (def->restitution is the share
 // of the speed that is left after the bounce). TrailPointAt takes the higher path. Otherwise both w hold the plain y values.
 void CTrail::AddPoint(const CVec4 &pos, const CVec4 &vel, float height, float time, bool big)
 {

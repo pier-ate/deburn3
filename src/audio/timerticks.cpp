@@ -17,7 +17,8 @@ static inline bool TickMuted(const CRacer &racer)
 }
 
 // FUNCTION: 0x001418a0
-// One tick of the race timer; every tenth tick is played at the caller's volume, the rest at half.
+// The tick that goes with the flashing of the last place in the HUD (hud/pos.cpp); every tenth tick is played at the
+// caller's volume, the rest at half.
 void CSfxPlayer::PlayTimerTick(float volume)
 {
     if (!m_busy) {

@@ -274,14 +274,14 @@ bool CB3TableComponent::OpenHeadingAndBars(const void *list, const CVec2 *anchor
 
 // FUNCTION: 0x000ed090 ?Prepare@CB3TableComponent@@QAE_N_NPBUCVec2@@11PBX0@Z
 // Opens the table as a plain text, and with `panel` with one panel behind all of it (the size of the text sprite
-// when `panelBox`, else `size`).
-bool CB3TableComponent::Prepare(bool panel, const CVec2 *anchor, const CVec2 *pivot, const CVec2 *size, const void *data, bool panelBox)
+// when `panelFitsText`, else `size`).
+bool CB3TableComponent::Prepare(bool panel, const CVec2 *anchor, const CVec2 *pivot, const CVec2 *size, const void *data, bool panelFitsText)
 {
     CONV_STACK(anchor);
     CONV_STACK(pivot);
     CONV_STACK(size);
     CONV_STACK(data);
-    CONV_STACK(panelBox);
+    CONV_STACK(panelFitsText);
     CVec2 pad(1.0f, 2.0f);                 // ONLY-MATCHING: never read
     m_active = true;
     m_0B = false;
@@ -289,7 +289,7 @@ bool CB3TableComponent::Prepare(bool panel, const CVec2 *anchor, const CVec2 *pi
     m_flags = 0;
     if (panel)
         m_flags = PANEL;
-    if (panelBox)
+    if (panelFitsText)
         m_flags |= PANEL_FITS_TEXT;
     m_headingPanel = 0;
     CFeSpriteDef *text = g_feFade.m_texDict.Alloc(root, m_layer + 1);

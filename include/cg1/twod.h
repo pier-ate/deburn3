@@ -79,7 +79,7 @@ unsigned Apply2DPoolFlags(CFeHeapLayer *rec, unsigned prev);        // 0x001C632
 unsigned Pack2DColour(const CVec4 *c);                              // 0x001C6920 (c=ECX)
 // 0x001C6660: totalSize=ECX, nodeCount=EDX, the rest on the stack (ret 0x10). Must keep nodeCount as
 // the first parameter and must not be __fastcall: the callers (0x15C85, 0x52849, 0x63062) set up totalSize first.
-void __stdcall InitSpriteView(int nodeCount, int totalSize, CSpriteView *view, int numPools, int layers,
+void __stdcall InitSpriteView(int nodeCount, int totalSize, CSpriteView *view, int numPools, int frameCount,
                               void *mem);
 
 void Draw2DTriangles(const CVec4 *colour, int tris, const CVec2 *origin, const CVec2 *pts, const CVec2 *uvs);   // 0x001C81C0 (tris=EAX, colour=ECX)

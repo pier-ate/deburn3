@@ -52,7 +52,7 @@ public:
     enum EExit                          // where "yes" of STATE_ASK_LEAVE leads
     {
         EXIT_NEW_ACCOUNT,               // 0 the Dashboard's page for a new account
-        EXIT_MANAGE_ACCOUNTS,           // 1
+        EXIT_MANAGE_ACCOUNTS,           // 1 the Dashboard's Xbox Live menu
         EXIT_TITLE_UPDATE,              // 2
         EXIT_MESSAGE                    // 3 the Dashboard's page that fits the message (XlUserLaunch)
     };
@@ -80,14 +80,14 @@ public:
     CMenuItem m_items[42];              // +0x17C the sign-in menu: two fixed entries, then one per user
     CFeListPos m_list;                  // +0x2CC
     unsigned short *m_texts[40];        // +0x2D0 the users' names as UTF-16
-    unsigned short *m_promptText;       // +0x370 the texts of the messages
+    unsigned short *m_promptText;       // +0x370 "enter pass code for <account>"
     int  m_account;                     // +0x374 the chosen user
     int  m_passcodeFailures;            // +0x378 wrong pass codes
     int  m_exitResult;                  // +0x37C the screen result to leave with when the player stays in the game
     int  m_exitAction;                  // +0x380 an EExit
-    char m_passcode[8];                 // +0x384 the passcode text ("0000")
-    int  m_passcodeLength;                         // +0x38C
-    int  m_waitFrames;                         // +0x390
+    char m_passcode[8];                 // +0x384 the four inputs typed, as OnlineReadPadChar counts them
+    int  m_passcodeLength;                         // +0x38C how many of them
+    int  m_waitFrames;                         // +0x390 updates since the screen began to wait for the sign-in
 };
 typedef char CheckSize_COnlineScreen3ABE34[sizeof(CB3OnlineSignInPage) == 0x394 ? 1 : -1];
 

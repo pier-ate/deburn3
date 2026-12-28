@@ -74,7 +74,7 @@ struct CStreakDef
     float         accelY, f48;          // +0x44; f48: how much the wind sways it (CB3EffectsManager::Update)
     float         cornerNormalZ;                  // +0x4C
     float         unlitColourScale, litColourScale;     // +0x50 brightness of the side away from the sun and of the side in the sun
-    float         dirY;                  // +0x58 vertical squash of the direction from the sun
+    float         dirY;                  // +0x58 factor on the vertical part of the direction from the sun (1 to 10: steeper)
     bool          bright;               // +0x5C clamps the light at 1.99 instead of 1
     bool          drawLookingBack;      // +0x5D also drawn when the player looks back (CoronaFxDraw 0x17F7E0); only the exhaust is not
     int           count0;               // +0x60 particles of the first ring
@@ -108,7 +108,7 @@ struct CStreak
     float       nearFadeRange, farFadeRange, nearFadeStart, farLimit;       // +0xC0
     float       maxPixelSize, startSize, peakSize, endSize;                 // +0xD0
     float       cornerNormalZ, cornerNormalXY;      // +0xE0 the normal of a corner in mode 4
-    float       dirY;                   // +0xE8 squash of the direction from the sun
+    float       dirY;                   // +0xE8 factor on the vertical part of the direction from the sun
     char        _padEC[0xF0 - 0xEC];
     float       fF0;                    // +0xF0
     float       fF4;                    // +0xF4 the life again
@@ -201,7 +201,7 @@ void AllocTrailMemory();                // 0x380D0 (cdecl, no arguments)
 
 void SetTrailBlend(const CStreak *style);       // 0x35D00 (style in EAX)
 void ResetTrailBlend(const CStreak *style);     // 0x35EA0 (style in EAX)
-void BeginTrails(bool passB, bool passA);           // 0x35F40 (cdecl)
+void BeginTrails(bool crashing, bool lookingBack);           // 0x35F40 (cdecl)
 void EndTrails();                                   // 0x36070
 
 extern bool g_trailsCrashing;              // 0x0045D190 the player of the view is crashing: draw the second rings and big pools too

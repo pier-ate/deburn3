@@ -151,11 +151,11 @@ void EndVehicleRendering();                                // 0x31800
 void BlurSlotSet(int slot, int id, int value);              // 0x313A0 (slot ECX, id ESI, value EDI)
 // Draws a mesh; lampsOn: the lamps that are on (SCarDefinition::lights). Must keep the order of the parameters, for the calls
 // in 0x303D0.
-void __stdcall DrawBlurParts(CGraphicsManager *gm, int unused1, const CMatrix *view, SBlurSet *set,
-                             float unused2, unsigned short mask, unsigned short lampsOn);   // 0x31E10 (view EAX, set ESI)
+void __stdcall DrawBlurParts(CGraphicsManager *gm, int unused1, const CMatrix *placement, SBlurSet *set,
+                             float unused2, unsigned short mask, unsigned short lampsOn);   // 0x31E10 (placement EAX, set ESI)
 
-// 0x31E70 (view EAX, count ECX, the rest on the stack, ret 0x1C): DrawBlurParts with a matrix palette.
-void __stdcall DrawBlurPartsSkinned(CGraphicsManager *gm, int unused1, const CMatrix *view, int count, SBlurSet *set,
+// 0x31E70 (placement EAX, count ECX, the rest on the stack, ret 0x1C): DrawBlurParts with a matrix palette.
+void __stdcall DrawBlurPartsSkinned(CGraphicsManager *gm, int unused1, const CMatrix *placement, int count, SBlurSet *set,
                                     float unused2, unsigned short mask, unsigned short lampsOn, const CMatrix *matrices);
 
 // 0x315C0 (geo EAX, src ECX, constant XMM0, scale on the stack, ret 4): sets up a mesh's vertices for
@@ -181,6 +181,8 @@ CMatrix *BuildBlurMatrix(CMatrix *out, const void *src);    // 0x313E0 (out in E
 CMatrix BuildDirectionMatrix(const CVec4 *axis, float sine, float cosine);   // 0x302A0 (result slot in EAX, three stack args)
 
 // The constants for the reflection on a car's paint at 0x4D6FE0: the end of the SModelDrawState at 0x4D6C90, from its +0x350.
+// The first number of each group is the share of the light that is reflected at a right angle, ((n - air) / (n + air))^2 with the
+// refractive index n of radialblur.cpp: 1.5 for glass, 2.5 for paint. The second is what is left of 1 (Schlick's approximation).
 struct SBlurTune
 {
     float f00, f04, f08, f0c;           // +0x00 SModelDrawState::glassConst
@@ -203,7 +205,7 @@ extern int g_blurSlotValue[], g_blurSlotQueued[], g_blurSlotCount[], g_blurSlotL
 
 struct SModelBlurLights;
 void BeginVehicleRendering(SModelBlurLights *s);                   // 0x31690 (s in EDI)
-void SetBlurConstants(const CMatrix *view);                 // 0x31920 (view in EAX)
-void __stdcall PrepareTrafficView(char *view, char *flags); // 0x314F0 (view in EDI, flags pushed)
+void SetBlurConstants(const CMatrix *placement);            // 0x31920 (placement in EAX)
+void __stdcall PrepareTrafficView(char *car, char *carDamage);  // 0x314F0 (car in EDI, carDamage pushed)
 
 #endif

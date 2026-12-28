@@ -75,7 +75,8 @@ extern const CVec4F kCursorArrowColourA(0.3f, 0.3f, 0.3f, 1.0f);        // 0x004
 inline float UnplacedConstants288(float r) { return r * krCursorValue205 + r * krCursorValue2500 + r * krCursorValue500 + r * krPopupWidth; }
 
 // FUNCTION: 0x000beb10
-// The colour chosen for entry `slot` of the list of cars.
+// The colour chosen for entry `slot` of the list of cars, kept below the car's number of colours; 0 while the list changes
+// to another class.
 int CCarouselView::SlotIndex(int slot)
 {
     if (m_state != CB3CarouselComponent::STATE_PAGE_FORWARD && m_state != CB3CarouselComponent::STATE_PAGE_BACK) {
@@ -300,21 +301,21 @@ bool CB3CarStatsComponent::Open(bool showLocked)
 }
 
 // FUNCTION: 0x000bf4c0
-// Takes the values of the shown car (0.1 to 1; 0.1 while there is none), and whether the bars should be
-// hidden (m_wantHidden): they are for a locked car.
+// Takes the values of the shown car (0.1 to 1; 0.1 while there is none or it is being changed), and whether the bars should
+// be hidden (m_wantHidden): they are for a locked car.
 void CB3CarStatsComponent::RefreshTargets()
 {
-    int cur = g_widgetMgr.m_carView.m_slotB;
-    unsigned char flag;
+    int slot = g_widgetMgr.m_carView.m_slotB;
+    unsigned char unlocked;
     if (g_carousel.m_kind == FEICONKIND_CAR &&
         (g_carousel.m_state == CB3CarouselComponent::STATE_PAGE_FORWARD || g_carousel.m_state == CB3CarouselComponent::STATE_PAGE_BACK))
-        flag = g_carousel.m_entries[g_carousel.m_selected + 20].unlocked;
+        unlocked = g_carousel.m_entries[g_carousel.m_selected + 20].unlocked;
     else
-        flag = g_carousel.m_entries[g_carousel.m_selected].unlocked;
-    m_wantHidden = (flag == 0);
-    if (cur > -1 && g_widgetMgr.m_carView.m_loadStep != CB3CarViewComponent::LOAD_CHANGE) {
-        m_target[0] = ClampF((g_widgetMgr.m_carView.m_phys[cur][1] - krCursorValue140) * (1.0f / 65.0f), kTenth, 1.0f);
-        m_target[1] = ClampF((g_widgetMgr.m_carView.m_phys[cur][0] - k500) * 0.0005f, kTenth, 1.0f);
+        unlocked = g_carousel.m_entries[g_carousel.m_selected].unlocked;
+    m_wantHidden = (unlocked == 0);
+    if (slot > -1 && g_widgetMgr.m_carView.m_loadStep != CB3CarViewComponent::LOAD_CHANGE) {
+        m_target[0] = ClampF((g_widgetMgr.m_carView.m_phys[slot][1] - krCursorValue140) * (1.0f / 65.0f), kTenth, 1.0f);
+        m_target[1] = ClampF((g_widgetMgr.m_carView.m_phys[slot][0] - k500) * 0.0005f, kTenth, 1.0f);
     } else {
         m_target[0] = kTenth;
         m_target[1] = kTenth;
@@ -373,7 +374,8 @@ void CB3CarStatsComponent::Update(float dt)
 __declspec(selectany) void *volatile g_linkEscapeFe578[] = { &g_feFade.m_progress, &g_feFade.m_phase };
 
 // FUNCTION: 0x000bf7f0
-// Slot 0: the bars rise into their strip while the menu opens (2) and sink while it closes (3). `arg` holds a float.
+// Slot 0: the bars rise into their strip while the menu opens (PHASE_FADE_IN) and sink while the next one is called
+// (PHASE_FORWARD), but not on the way back. `arg` holds a float.
 void CB3CarStatsComponent::UpdateFrame(int arg)
 {
     if (g_feFade.m_phase == CFeFade::PHASE_FADE_IN || g_feFade.m_phase == CFeFade::PHASE_FORWARD) {

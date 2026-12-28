@@ -11,7 +11,7 @@
 #include "core/maths.h"
 
 // FUNCTION: 0x001c92c0
-// One step of opening `file`; true once the movie has shown its first frame (or failed).
+// One step of opening `file`; true once the first picture is decoded. A file that can't be decoded keeps it waiting for ever.
 bool CXmvMovie::Open(CFeStreamBuffer *heap, DWORD flags, const char *file, float frameTime)
 {
     switch (m_state) {
@@ -40,14 +40,14 @@ bool CXmvMovie::Open(CFeStreamBuffer *heap, DWORD flags, const char *file, float
         m_worldMapMoving = false;
         m_newFrame = false;
         m_current = 0;
-        m_state = MOVIESTATE_PLAYING;
+        m_state = MOVIESTATE_FIRST_PICTURE;
     }
-    case MOVIESTATE_PLAYING:
+    case MOVIESTATE_FIRST_PICTURE:
         if (!m_newFrame) {
             Update();
             return false;
         }
-        m_state = MOVIESTATE_ENDED;
+        m_state = MOVIESTATE_OPENED;
     }
     m_state = MOVIESTATE_DONE;
     return true;

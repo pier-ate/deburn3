@@ -1,4 +1,4 @@
-// The engine sound of a player's car (CVehicleAudio): set-up and release, the tuning values of the car model, and
+// The sounds of a player's car (CVehicleAudio): set-up and release, the tuning values of the car model, and
 // the four voices of the road under its front wheels.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
@@ -98,10 +98,10 @@ extern bool g_skidTuned;
 // FUNCTION: 0x00135f40
 // Sets the player car's sounds up: the recordings of its engine, the turbo's dump valve and the gear change (a little
 // louder with surround sound).
-bool CVehicleAudio::Init(CgsID id, int c)
+bool CVehicleAudio::Init(CgsID id, int racerSlot)
 {
     // Must stay: the surround test negated with the reset arm first, the bank in a local for FindBankSound, a short counter
-    bool ok = InitCommon(id, c);
+    bool ok = InitCommon(id, racerSlot);
     if (!(g_soundMgr.m_surround && !m_boostBoosted)) {
         m_boostBoosted = false;
     } else {
@@ -114,7 +114,7 @@ bool CVehicleAudio::Init(CgsID id, int c)
         if (!m_slot)
             m_slot = (CVehicleSoundSlot *)AllocSoundSet();
         char kind = m_kind;
-        ok = m_slot->LoadSet(kind, id, c);
+        ok = m_slot->LoadSet(kind, id, racerSlot);
         if (ok) {
             ok = m_decel.Init(m_slot->m_bank->m_name);
             CBankHandle *bank = m_slot->m_bank;
@@ -324,7 +324,8 @@ void CVehicleAudio::UpdateRoadNoise(CRacer *racer)
     CSoundParams params;
     float speed = car->m_speed;
     g_trackAudio.m_playerSpeed = speed;
-    // Voices 0 and 1 the tarmac under the left and the right wheel, 2 and 3 the surfaces.
+    // Voices 0 and 1 the tarmac under the right and the left front wheel, 2 and 3 the surfaces. A mistake of the game: m_slip
+    // starts with the two wheels of the left side (the front and the last one), not with the two front wheels.
     for (int i = 0; i < 4; i++) {
         int wheel = i & 1;
         int surface = EngineWheelKind(wheels[wheel]);

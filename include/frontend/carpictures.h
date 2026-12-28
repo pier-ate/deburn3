@@ -7,7 +7,7 @@
 struct CCarouselPicture
 {
     char          m_pad00[0x69];
-    unsigned char numColours;                // +0x69 (the modulus of a slot's index)
+    unsigned char numColours;                // +0x69
 };
 
 // A car (or another picture) in the row: CB3CarouselComponent::Entry in carousel.h, which has all its members.
@@ -47,14 +47,14 @@ struct CCarouselView
     char            m_pad250[0x260 - 0x250];
     int             m_onlyCar;          // +0x260 the one car to show, -1 = all
 
-    // 0xBEB10 (this=ECX, slot=EAX): a slot's index modulo its player's count (0 in states 3, 4).
+    // 0xBEB10 (this=ECX, slot=EAX): the colour of a slot's car, modulo the number it has (0 while the class changes).
     int SlotIndex(int slot);
     // 0xBEA70 (this=ECX, slot=EAX): the car id of a slot (0 when out of range).
     unsigned __int64 SlotCar(int slot);
-    // 0xBE140 (this=ECX): the selected slot's variant + 1 modulo its player's count (max 6).
+    // 0xBE140 (this=ECX): the next colour of the selected car, of the colours it has (at most 6).
     void NextColour();
-    // 0xBE1B0 (this=ECX, ret 4): stores the selected slot's variant.
-    void SetColour(int variant);
+    // 0xBE1B0 (this=ECX, ret 4): sets the colour of the selected car.
+    void SetColour(int colour);
 };
 
 #include "core/inobject.h"

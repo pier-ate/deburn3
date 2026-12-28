@@ -13,7 +13,7 @@ struct CEngineAudioParams               // 0x1C bytes
     float gear;                         // +0x04
     float throttle[3];                  // +0x08 (three copies)
     float speedMph;                     // +0x14
-    float f18;                          // +0x18 caller-supplied
+    float f18;                          // +0x18 how far the turbo is up (CEngineDecel::m_level; 0 for other cars)
 };
 
 // The racer (CRacer) whose engine is heard; a racer who does not take part has no engine sound.
@@ -25,9 +25,9 @@ struct CEngineAudioSource
     char m_player;                      // +0x19BC
 };
 
-// 0x001594E0 (src=EAX, out=EDX, f18 on the stack, ret 4). Must have src after out and not be a member: the callers set up
+// 0x001594E0 (src=EAX, out=EDX, turboLevel on the stack, ret 4). Must have src after out and not be a member: the callers set up
 // src first.
-void __stdcall GetEngineParamsOf(CEngineAudioParams *out, const CEngineAudioSource &src, float f18);
+void __stdcall GetEngineParamsOf(CEngineAudioParams *out, const CEngineAudioSource &src, float turboLevel);
 
 // Per-parameter limits on the change between two frames (component 1, the gear, isn't limited):
 // CEngineSoundCfg::limits.
