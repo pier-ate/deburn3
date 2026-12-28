@@ -11,5 +11,5 @@ g_feArrowTexture    frontend/render/panelexdraw                 # 0xFAE00
 g_slotCars          gamemodes/roadrage             # 0x25500
 g_snapshot          gamemodes/onlinemode             # 0x2AEA0
 g_localSlotA        net/networkplayer                   # 0x102810
-g_flow47A134        race/playerflow                       # 0x1674B0
+g_cameraBufferBytes        race/playerflow                       # 0x1674B0
 g_fxContactCount    vehicle/debugdisplay                 # 0x116310

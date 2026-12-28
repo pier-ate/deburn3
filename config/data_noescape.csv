@@ -1,6 +1,6 @@
 address,name,evidence
-0x003EC970,g_audio3EC970,k3x: not address-taken (one load and one store in the image; both in 0x13E980); sublink on ltcgfull_i23 without its export: 0x13E980 30 -> 0
-0x003EC24C,g_audio3EC24C,k3x: not address-taken (one compare and one store; both in 0x13E980); same sublink as g_audio3EC970
+0x003EC970,g_musicMonitorId,k3x: not address-taken (one load and one store in the image; both in 0x13E980); sublink on ltcgfull_i23 without its export: 0x13E980 30 -> 0
+0x003EC24C,g_audioGameMonitorId,k3x: not address-taken (one compare and one store; both in 0x13E980); same sublink as g_musicMonitorId
 0x003EC240,g_streamNearDist,"p9x: one load in the image (0x13F728), never address-taken. Exported, 0x13F610 goes 0 -> 38 (relink p9x_2; tools/escadd.py gives the same 38 in the harness)"
 0x003EC410,g_carFireVolume,wave i (i1a): only loaded in the game (never address-taken); deny relink on ltcgfull_i1: 0x151D30 27 -> 10 / 0x151B70 39 -> 10 and the same total as the null relink (3812)
 0x003EC40C,g_radiatorSteamVolume,wave i (i1a): same relink as g_carFireVolume
@@ -23,7 +23,7 @@ address,name,evidence
 0x0045B9C0,g_pal50Hz,esc14: 0x20760
 0x00557838,g_feFadeDuration,esc14: 0x7BC60 0x85590 (one of 0x557838/A68/A6C, 0x411560)
 0x00411560,g_sfx,esc14: 0x7BC60 0x85590
-0x003F7278,g_3F7278,esc14: 0x165460 CB3CrashCameraDirector::Init (escaping it moves its load below the two this-> stores)
+0x003F7278,g_frustumTestMonitorId,esc14: 0x165460 CB3CrashCameraDirector::Init (escaping it moves its load below the two this-> stores)
 0x003EC930,g_menuMusicFadeScale,esc639: 0x715F0 CB3CarAwardPage::Release (esc632 made SetMusicMode read it; escaping it moves the movss below the byte stores; harnesses keep it unescaped)
 0x00499D20,g_trafficHornCycle,esc639 batch: read by 0x1a8c90 0x1a9360 0x1a9600 (gained with DATADEFS_ESCAPE=all; whole batch measured together)
 0x004A1EEC,g_streamBasePitch,esc639 batch: 0x1cc3e0 0x1cc700 0x1cd620
@@ -32,7 +32,7 @@ address,name,evidence
 0x00570868,g_fe_570868,esc639 batch: 0xc9870 0xc9f50 0xca090
 0x0057087C,g_fe_57087C,esc639 batch: 0xc9870 0xc9f50 0xca090
 0x0057198C,g_pulseRowOutAnchorX,esc639 batch: 0xe6b70 0xe78b0
-0x003EBDC0,g_netStampLead8,esc639 batch: 0x110280
+0x003EBDC0,g_aiPhysicsMonitorId,esc639 batch: 0x110280
 0x003EBFD0,g_soundPitchScale,esc639 batch: 0x269d0
 0x003EBFD4,g_sfxVolumeCfg,esc639 batch: 0x135040
 0x003EBFD8,g_sfxVolumeGroup,esc639 batch: 0x135040
@@ -67,7 +67,7 @@ address,name,evidence
 0x004A1D38,g_hudMaxTexts,esc639 batch: 0x53de0
 0x004A1D3C,g_hudMaxSprites,esc639 batch: 0x53de0
 0x004A1D40,g_hudMaxPools,esc639 batch: 0x53de0
-0x004A1D8C,g_netClockFlag,esc639 batch: 0x110280
+0x004A1D8C,g_aiPhysicsRegistered,esc639 batch: 0x110280
 0x004A1F70,g_vecOrigin,esc639 batch: 0x1a8c90
 0x004A3490,g_zeroRowColour,esc639 batch: 0xe78b0
 0x0054F374,g_hudGridBottom,esc639 batch: 0x51c70
@@ -106,9 +106,9 @@ address,name,evidence
 0x0056FD58,g_feBackgroundWidth,g2: not address-taken; the game loads it once into XMM2 and reuses it in 0xb9d10 (ours re-read it); relink r5 gains 0xb9d10 (+6 -0 with the other g2 rows)
 0x0056B1D4,g_fe_56B1D4,g2: not address-taken; the game loads it between the two word stores of 0x7a030 (instructions agree after the row; the function still counts as differing: loop-bound scoring artefact 0x4D4968 / 0x570D40)
 0x003F721C,g_camMountSpeedMax,g23: not address-taken (one reference in the image: 0x15EDD9); the game loads it above the pose position store `movaps [esi+0x10],xmm0` of 0x15e550 (ours loaded it after); relink g23_a gains 0x15e550 (+1 -0)
-0x003EC07C,g_vehicleAudioPlayerMark,g23: not address-taken (read and written only by 0x137f50); the game hoists `cmp [0x3EC07C],-1` above four stack stores; escblame relink H (the three marks) gains 0x137f50 (+1 -0)
-0x003EC068,g_vehicleAudioAIMark,g23: 0x137f50 (relink H; same once-only mark as 0x3EC07C)
-0x003EC0DC,g_vehicleAudioRowMark,g23: 0x137f50 (relink H; the game hoists `cmp [0x3EC0DC],-1` above the surface-row byte stores)
+0x003EC07C,g_playerCarSoundMonitorId,g23: not address-taken (read and written only by 0x137f50); the game hoists `cmp [0x3EC07C],-1` above four stack stores; escblame relink H (the three marks) gains 0x137f50 (+1 -0)
+0x003EC068,g_aiCarSoundMonitorId,g23: 0x137f50 (relink H; same once-only mark as 0x3EC07C)
+0x003EC0DC,g_vehicleSoundMonitorId,g23: 0x137f50 (relink H; the game hoists `cmp [0x3EC0DC],-1` above the surface-row byte stores)
 0x003F7108,g_camScanSpeedMid,h6a: not address-taken in the game; escaping it in the harness gives the same two differing rows 0x159750 has in the ltcgfull_h4 link (6)
 0x003F7318,g_trailMemoryUsed,f42c: not address-taken (four references in the image: load 0x362EE and store 0x36396 in CTrailPool::Init; stores 0x17E8A5 and 0x17EDEB); the game keeps it in ESI across the four inlined AllocTrailGroups of 0x36250 (escaped: reloaded and stored per allocation); escblame relink deny1 on a build/ltcgfull_f42 snapshot gains 0x36250 (+1 -0 on top of f42b's two)
 0x004A1D80,g_globeMesh,h14b: not address-taken (34 references in the image: loads / stores / compares only); exported it is re-read after every vertex store; not exported 0xF31E0 2430 -> 1364 / 0xF5D50 444 -> 132 / 0xF59B0 170 -> 54 in the link and 0 lost

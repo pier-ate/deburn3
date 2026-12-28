@@ -7,27 +7,27 @@ const CVec4 g_vecZ = CVec4(_mm_set_ps(0, 1, 0, 0));
 CVec4 g_vecOrigin;
 
 int g_sink;
-void IGroupChild::Slot0() { g_sink = 0; }
-void IGroupChild::Slot1() { g_sink = 1; }
-bool IGroupChild::Start(void *data) { g_sink = (int)data; return g_sink != 2; }
-void IGroupChild::Stop(void *data) { g_sink = (int)data + 3; }
-void IGroupChild::Notify(CChildGroup *group, float dt) { g_sink = (int)group + *(int *)&dt; }
+void CGtCameraBehaviour::Construct() { g_sink = 0; }
+void CGtCameraBehaviour::Destruct() { g_sink = 1; }
+bool CGtCameraBehaviour::Prepare(void *data) { g_sink = (int)data; return g_sink != 2; }
+void CGtCameraBehaviour::Release(void *data) { g_sink = (int)data + 3; }
+void CGtCameraBehaviour::Update(CGtCamera *group, float dt) { g_sink = (int)group + *(int *)&dt; }
 
-CChildGroup  g_group;
-IGroupChild  g_child;
-SGroupChild  g_children[2] = { { &g_child, 0 }, { &g_child, 0 } };
-CChildGroup *g_pGroup = &g_group;
+CGtCamera  g_group;
+CGtCameraBehaviour  g_child;
+CGtCameraBehaviourDef  g_children[2] = { { &g_child, 0 }, { &g_child, 0 } };
+CGtCamera *g_pGroup = &g_group;
 bool         g_result;
 
 extern "C" __declspec(dllexport) void HarnessEntry(int which)
 {
-    CChildGroup *g = g_pGroup;
+    CGtCamera *g = g_pGroup;
     switch (which) {
-    case 0: g->Init(); break;
-    case 1: g->Deactivate(); break;
-    case 2: g_result = g->Activate(); break;
-    case 3: g->Stop(); break;
-    case 4: g->Notify(*(float *)&which); break;
-    case 5: g->SetChildren(g_children, 2); break;
+    case 0: g->Construct(); break;
+    case 1: g->Destruct(); break;
+    case 2: g_result = g->Prepare(); break;
+    case 3: g->Release(); break;
+    case 4: g->Update(*(float *)&which); break;
+    case 5: g->SetBehaviours(g_children, 2); break;
     }
 }

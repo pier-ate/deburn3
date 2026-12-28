@@ -372,21 +372,19 @@ static __forceinline void KickSlotCar(CSlotCar *car)
     car->FireAirRamWithDirection(0x80, 1.6f, &((CCarEntity *)car)->m_matrix->row[2]);
 }
 
-// FUNCTION: 0x00026a70 ?OnNonFatalCollision@CB3OfflineSingleCrashLogic@@UAEXPAUCRacer@@H@Z
+// FUNCTION: 0x00026a70 ?OnNonFatalCollision@CB3OfflineSingleCrashLogic@@UAEXPAUCCarEntity@@PAUCB3TrafficVehicle@@@Z
 // Slot 21: a car has hit a traffic vehicle without crashing. If the vehicle's flags say so (8, and not a trailer), it is made to
-// crash and thrown up. `racer` is really the car (CCarEntity), and `arg` the vehicle, handed over as an int.
-void CB3OfflineSingleCrashLogic::OnNonFatalCollision(CRacer *racer, int arg)
+// crash and thrown up.
+void CB3OfflineSingleCrashLogic::OnNonFatalCollision(CCarEntity *hitter, CB3TrafficVehicle *vehicle)
 {
-    CB3TrafficVehicle *vehicle = (CB3TrafficVehicle *)arg;
-    CCarEntity *hitter = (CCarEntity *)racer;
-    HandleNonFatalCollision(&hitter->m_racer->progress, arg);
+    HandleNonFatalCollision(&hitter->m_racer->progress, (int)vehicle);
     unsigned char flags = vehicle->m_flags;
     if ((flags & 8) && !(flags & 2)) {
         unsigned char state = hitter->m_collisionOff | 2;
         hitter->m_trafficInvulnerable = true;
         hitter->m_collisionOff = state;
         hitter->m_trafficInvulnerableTime = g_worldTime;
-        CSlotCar *car = InduceTrafficVehicleCrash(&g_carMgr, (CRacer *)vehicle, racer, 0);
+        CSlotCar *car = InduceTrafficVehicleCrash(&g_carMgr, (CRacer *)vehicle, (CRacer *)hitter, 0);
         KickSlotCar(car);
         m_slowMotionStart = g_worldTime + krNextStepDelay;
         m_slowMotionArmed = true;
@@ -413,10 +411,10 @@ void CB3OfflineBurningLapLogic::OnTakedown(CRacer *a, CRacer *b) { CModeSlotsBas
 void CB3OfflineSingleCrashLogic::OnTakedown(CRacer *a, CRacer *b) { CModeSlotsBase::OnTakedown(a, b); }
 
 // Slot 18 of 0x3A9170 and 0x3A9650, the body of CModeCRacing's 0x2BFE0 once more; the linker folds the two.
-void CB3OfflineSingleCrashLogic::OnCrashStart(CRacer *racer, const CRaceResult *result)
+void CB3OfflineSingleCrashLogic::OnCrashStart(CCarEntity *car, const CRaceResult *result)
 {
-    HandleCrashStart(result, &((CCarEntity *)racer)->m_racer->progress);
-    m_numCrashes[((CCarEntity *)racer)->m_racer->progress.slot] = ((CCarEntity *)racer)->m_racer->progress.roadNode;
+    HandleCrashStart(result, &car->m_racer->progress);
+    m_numCrashes[car->m_racer->progress.slot] = car->m_racer->progress.roadNode;
 }
 
 // FUNCTION: 0x00026ba0 ?OnRaceCarCollision@CB3OfflineSingleCrashLogic@@UAE_NHPAUCCarEntity@@0H@Z

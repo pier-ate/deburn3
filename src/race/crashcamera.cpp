@@ -76,8 +76,8 @@ const float krFlowBetterScore  = 1.25f;
 // Some of the same values stand in the code below as plain numbers and must stay so.
 inline float UnplacedConstants448(float r) { return r * krFlowSpeedScale + r * krFlowFull + r * krShotAHeight + r * krShotASide + r * krShotRightAngle + r * krShotFovStep + r * krShotAValue3 + r * krFlowEntryTime + r * krShotValue25 + r * krShotCValue6 + r * krShotCRange; }
 
-int g_3F7278 = -1;      // 0x003F7278
-float g_3F727C[5] = { 3.5f, 20.0f, -0.1f, 0.8f, 135.0f }; // 0x003F727C (nothing reads them)
+int g_frustumTestMonitorId = -1;      // 0x003F7278
+float g_introRotateParams[5] = { 3.5f, 20.0f, -0.1f, 0.8f, 135.0f }; // 0x003F727C (nothing reads them)
 
 // ONLY-MATCHING: nothing reads this. It takes the address of g_hudCarCount, so that loops read the count again each time.
 __declspec(selectany) void *volatile g_linkEscapeFlow[] = { &g_hudCarCount };
@@ -220,8 +220,8 @@ void CB3CrashCameraDirector::Init(CB3PlayerCameraManager *flow)
 {
     m_magicB = 0x2B9D6F8;
     m_magicA = 0xFD462907;
-    if (g_3F7278 == -1)
-        g_3F7278 = 0;
+    if (g_frustumTestMonitorId == -1)
+        g_frustumTestMonitorId = 0;
     m_context = &flow->m_pose;
     m_flow = flow;
     m_record = &g_flowRecords[flow->m_index];

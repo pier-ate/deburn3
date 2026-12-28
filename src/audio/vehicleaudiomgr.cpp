@@ -53,7 +53,7 @@ int g_soundEngineTable[33] = {                           // 0x003EBFE0
     0, 0, 2048, 0,
 };
 float g_sfxVolumeStep = 0.01f;                           // 0x003EC064
-int g_vehicleAudioAIMark = -1;                           // 0x003EC068 reset to 0 once the AI voices are cleared (vehicleaudio.cpp)
+int g_aiCarSoundMonitorId = -1;                           // 0x003EC068 reset to 0 once the AI voices are cleared (vehicleaudio.cpp)
 
 // FUNCTION: 0x00134ed0
 // The first two wheels take the front value, the rest the rear one.

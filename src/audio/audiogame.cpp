@@ -130,7 +130,7 @@ const char *g_bankElim     = "sound\\elim.awd";       // 0x003EC23C
 float g_streamNearDist = 10.0f;                       // 0x003EC240
 float g_duckedGroupVolumeA = 0.4f;                    // 0x003EC244 (read only when g_streamGroupDefs is filled; the names are guesses)
 float g_duckedGroupVolumeB = 0.4f;                    // 0x003EC248
-int g_audio3EC24C = -1;                               // 0x003EC24C
+int g_audioGameMonitorId = -1;                               // 0x003EC24C
 int g_reverbRoom = -5000;                             // 0x003EC250: the room level the reverb is easing towards
 extern int g_reverbRoomApplied;
 
@@ -146,15 +146,15 @@ void CAudioGame::Init()
     m_music.Init();
     m_lastProximityTime = 0.0f;
     m_nextProximityTime = 0.0f;
-    if (g_audio3EC970 == -1)
-        g_audio3EC970 = 0;
+    if (g_musicMonitorId == -1)
+        g_musicMonitorId = 0;
     m_numListeners = 1;
     m_prepareStage = 1;
     m_trackBank = 0;
     m_gameBank = 0;
     m_takeVoice = 0;
-    if (g_audio3EC24C == -1)
-        g_audio3EC24C = 0;
+    if (g_audioGameMonitorId == -1)
+        g_audioGameMonitorId = 0;
 }
 
 // TODO(merge): audio/trafficaudio.h's CAmbientSlots (same object as CAudioGame1A90) can't be included

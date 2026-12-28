@@ -22,6 +22,7 @@ enum EDamageType
 };
 
 struct CCarEntity;
+struct CB3TrafficVehicle;
 
 // The score that GetGameModeScore takes the mode's own number from.
 struct CModeQuery : public CB3FinishedScore
@@ -50,12 +51,11 @@ public:
     // carry a value). Read by the score combo (0x199D60, 0x199E10, 0x199EB0).
     virtual int  GetScoreModeFlags();
     virtual const unsigned short *GetResultsPageString();                            // slot 17 (0x3A98A0: 0x2BCB0 status text; base 0x24B90: NULL)
-    // slot 18, 0x27CC0 in 0x3A93E8 and 0x3A9C40: a crash starts (`this` unused, ret 8). The callers of slots 18 and 21 pass the
-    // car (a CCarEntity), not its racer; slot 21's second argument is the traffic vehicle.
-    virtual void OnCrashStart(CRacer *racer, const struct CRaceResult *result);
+    // slot 18, 0x27CC0 in 0x3A93E8 and 0x3A9C40: a crash starts (`this` unused, ret 8).
+    virtual void OnCrashStart(CCarEntity *car, const struct CRaceResult *result);
     virtual void OnPreCrashReset(CCarEntity *car);                              // slot 19, 0x29D10 (base; ret 4)
     virtual void OnPostCrashReset(CCarEntity *car) = 0;                          // slot 20 (ret 4; 0x29D30 online; 0x24960/0x26B50 read it as a racer)
-    virtual void OnNonFatalCollision(CRacer *racer, int arg);                       // slot 21, 0x273D0 (base; ret 8; 0x26A70)
+    virtual void OnNonFatalCollision(CCarEntity *car, CB3TrafficVehicle *vehicle);  // slot 21, 0x273D0 (base; ret 8; 0x26A70)
     virtual void OnPropHit(int a);                                        // slot 22, 0x249B0 (base: no-op, ret 4; 119 slots by ICF)
     virtual void OnTakedown(CRacer *a, CRacer *b) = 0;                     // slot 23 (ret 8; 0x273F0, 0x29DF0, 0x26B90)
     virtual void OnBoostStart(int a);                                        // slot 24 (0x249B0 in every mode, ICF)
@@ -178,7 +178,7 @@ class CModeCRacing : public CModeCRun
 {
 public:
     virtual void OnWorldPrepared();                        // 0x28900
-    virtual void OnCrashStart(CRacer *racer, const CRaceResult *result);   // 0x2BFE0
+    virtual void OnCrashStart(CCarEntity *car, const CRaceResult *result); // 0x2BFE0
     virtual void GetGameModeScore(int unused, const CModeQuery *query, int *out);  // 0x2BF70
     virtual int  GetRacePositionType() { return 1; }                 // folded into 0x1E8760
     virtual bool IsCrashType() { return true; }                 // folded into 0x29800
@@ -209,7 +209,7 @@ public:
     virtual void SetGameModeStatusMessageArrived(int selected, unsigned char flags);    // 0x2B0D0
     virtual void LeaveLobby();                                 // 0x2A050
     virtual void Release();                                 // 0x29AE0
-    virtual void OnCrashStart(CRacer *racer, const CRaceResult *result);   // folded into 0x24940 (CB3OfflineBurningLapLogic's)
+    virtual void OnCrashStart(CCarEntity *car, const CRaceResult *result); // folded into 0x24940 (CB3OfflineBurningLapLogic's)
 };
 
 // States of the online race's state machine (m_state, +0x60).

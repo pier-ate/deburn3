@@ -5,8 +5,8 @@
 #define FE_DEFINE_SCREEN_GLOBALS
 #include "../fe_standins.h"
 
-void C_vt_003ABE94::Release() {}          // 0x20CD0, the shared empty function
-C_vt_003ABE94 g_pressStart;
+void CWaitForButtonPage::Release() {}          // 0x20CD0, the shared empty function
+CWaitForButtonPage g_pressStart;
 
 extern "C" __declspec(dllexport) void HarnessEntry()
 {

@@ -78,7 +78,7 @@ int CMemStream::Read(void *data, int size)
 // reads them, but their address is among this file's data.
 #include "core/vec4init.h"
 // In front of them and behind them the game has the unit axes twice more and a unit matrix; nothing reads them.
-CVec4F g_unread417F70[3] = { CVec4F(1.0f, 0.0f, 0.0f, 0.0f), CVec4F(0.0f, 1.0f, 0.0f, 0.0f), CVec4F(0.0f, 0.0f, 1.0f, 0.0f) }; // 0x00417F70
+CVec4F g_uiUnitAxes[3] = { CVec4F(1.0f, 0.0f, 0.0f, 0.0f), CVec4F(0.0f, 1.0f, 0.0f, 0.0f), CVec4F(0.0f, 0.0f, 1.0f, 0.0f) }; // 0x00417F70
 CVec4F g_uiUnitRows[4] = {                               // 0x00417FA0
     CVec4F(1.0f, 0.0f, 0.0f, 0.0f), CVec4F(0.0f, 1.0f, 0.0f, 0.0f), CVec4F(0.0f, 0.0f, 1.0f, 0.0f), CVec4F(0.0f, 0.0f, 0.0f, 1.0f),
 };
@@ -89,4 +89,4 @@ CVec4F g_uiSplitLeftRows[4] = {                          // 0x00417FE0
 CVec4F g_uiSplitRightRows[4] = {                         // 0x00418020
     CVec4F(0.125f, 0.0f, 0.0f, 0.0f), CVec4F(0.375f, 0.25f, 0.0f, 0.0f), CVec4F(0.375f, 0.5f, 0.5f, 0.0f), CVec4F(0.125f, 0.25f, 0.5f, 1.0f),
 };
-CVec4F g_unread418060[3] = { CVec4F(1.0f, 0.0f, 0.0f, 0.0f), CVec4F(0.0f, 1.0f, 0.0f, 0.0f), CVec4F(0.0f, 0.0f, 1.0f, 0.0f) }; // 0x00418060
+CVec4F g_uiUnitAxes2[3] = { CVec4F(1.0f, 0.0f, 0.0f, 0.0f), CVec4F(0.0f, 1.0f, 0.0f, 0.0f), CVec4F(0.0f, 0.0f, 1.0f, 0.0f) }; // 0x00418060

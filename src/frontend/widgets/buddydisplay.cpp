@@ -709,4 +709,4 @@ CVec2 g_buddyPanelSize(544.0f, 272.0f);                       // 0x00406780 size
 CVec2 g_buddyTableSize(536.0f, 272.0f);                       // 0x00406788 size of the table
 CVec2 g_buddyListPosition(48.0f, 112.0f);                        // 0x00406790 place of the list
 #include "core/vec4init.h"
-CVec4F g_unread4067A0(0.0f, 0.0f, 0.0f, 0.25f);          // 0x004067A0 a quarter black; nothing reads it
+CVec4F g_buddySelectionBoxColour(0.0f, 0.0f, 0.0f, 0.25f);          // 0x004067A0 a quarter black; nothing reads it

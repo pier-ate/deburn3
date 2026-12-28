@@ -247,7 +247,7 @@ static __forceinline void RumbleHold(CInput *in, char player, float level)
         in->largeHold[player] = level * krLargeMotorShare;
 }
 
-CRandom g_random478A40;                                  // 0x00478A40
+CRandom g_playerCarRandom;                                  // 0x00478A40
 #include "core/vec4init.h"
 extern const CVec4F kPartAxisX;  // 0x0040ADE0 (1,0,0,0)
 #include "physics/partfx.h"         // CPartDyn / CPartFx (the part-damage object at +0xCC4 +0x300), AddHit
@@ -734,15 +734,15 @@ void ResetPeerStates(CNetSession *session)
 void CVehicle::ResetNetState()
 {
     ConstructVehiclePhysics(this);
-    int lead = g_netStampLead8;
+    int lead = g_aiPhysicsMonitorId;
     m_numWheels = 4;
     m_116A = 4;
     m_tuning = 0;
     m_driverKind = 2;
     if (lead == -1)
-        g_netStampLead8 = 0;
-    if (!g_netClockFlag)
-        g_netClockFlag = true;
+        g_aiPhysicsMonitorId = 0;
+    if (!g_aiPhysicsRegistered)
+        g_aiPhysicsRegistered = true;
     m_driverKind = 1;
     m_numWallQuads = 0;
     m_numWallVerts = 0;
@@ -1372,9 +1372,9 @@ void CVehicle::DoCrashBreaker(int arg)
         ((CSlotCar *)this)->FireAirRamWithDirection(0x10, amount * 2.0f, &up);
     }
     unsigned t = (unsigned)(g_worldTime * 300.0f);
-    g_random478A40.a = ~t;
-    g_random478A40.b = t;
-    unsigned k = g_random478A40.Int() & 3;
+    g_playerCarRandom.a = ~t;
+    g_playerCarRandom.b = t;
+    unsigned k = g_playerCarRandom.Int() & 3;
     int flags = (unsigned char) k & 1 ? 1 : 2;
     if (k & 2)
         flags |= 4;

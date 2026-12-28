@@ -196,11 +196,11 @@ int CIdList::GetRegion(CgsID id)
 }
 
 // FUNCTION: 0x00157680
-// Start-up consistency check of the player-vehicle group (group 1). The results only fed
+// Start-up consistency check of the crash events' challenges (set 1). The results only fed
 // asserts, which are compiled out of the retail build; the loops remain.
-void CheckVehicleDb()
+void CheckProgressionData()
 {
-    CVehicleGroup *groups = g_vehicleDb->groups;
+    CChallengeSet *groups = g_progressionData->groups;
     for (int i = 0; i < kNumCrashEventIds; i++) {
         int n = i;
         for (int c = 0; c < groups[1].numClasses; c++) {
@@ -209,9 +209,9 @@ void CheckVehicleDb()
             n -= groups[1].classes[c].numVehicles;
         }
     }
-    CVehicleGroup *g1 = &groups[1];
+    CChallengeSet *g1 = &groups[1];
     for (int c = 0; c < g1->numClasses; c++) {
-        CVehicleClass *cls = &g1->classes[c];
+        CChallengeGroup *cls = &g1->classes[c];
         for (int v = 0; v < cls->numVehicles; v++) {
             CgsID id = cls->vehicles[v].info->id;
             for (const CgsID *p = g_crashEventIds; (int)p < (int)(g_crashEventIds + kNumCrashEventIds); p++)
@@ -232,17 +232,17 @@ int FindCrashEventIndex(CgsID id)
 }
 
 // FUNCTION: 0x00157760
-CVehicle *FindVehicle(int index)
+CChallengeInfo *FindCrashEventChallenge(int index)
 {
-    for (int g = 0; g < g_vehicleDb->numGroups; g++) {
-        CVehicleGroup *group = &g_vehicleDb->groups[g];
+    for (int g = 0; g < g_progressionData->numGroups; g++) {
+        CChallengeSet *group = &g_progressionData->groups[g];
         for (int c = 0; c < group->numClasses; c++) {
-            CVehicleClass *cls = &group->classes[c];
+            CChallengeGroup *cls = &group->classes[c];
             for (int v = 0; v < cls->numVehicles; v++) {
-                CVehicle *veh = &cls->vehicles[v];
-                CgsID id = veh->info->id;
+                CChallengeInfo *challenge = &cls->vehicles[v];
+                CgsID id = challenge->info->id;
                 if (CrashEventIndexOf(id) == index)
-                    return veh;
+                    return challenge;
             }
         }
     }
@@ -250,12 +250,12 @@ CVehicle *FindVehicle(int index)
 }
 
 // FUNCTION: 0x00157850
-CVehicleClass *FindVehicleClass(int index)
+CChallengeGroup *FindCrashEventChallengeGroup(int index)
 {
-    for (int g = 0; g < g_vehicleDb->numGroups; g++) {
-        CVehicleGroup *group = &g_vehicleDb->groups[g];
+    for (int g = 0; g < g_progressionData->numGroups; g++) {
+        CChallengeSet *group = &g_progressionData->groups[g];
         for (int c = 0; c < group->numClasses; c++) {
-            CVehicleClass *cls = &group->classes[c];
+            CChallengeGroup *cls = &group->classes[c];
             for (int v = 0; v < cls->numVehicles; v++) {
                 CgsID id = cls->vehicles[v].info->id;
                 if (CrashEventIndexOf(id) == index)
@@ -287,8 +287,8 @@ extern const int g_courseVehicles[10] = {                // 0x0039DD88 ten numbe
 };
 #ifndef FRONTEND_SATNAV_H                         // a harness that includes this file and the picker's header has no use for the paths
 #include "assets/uipaths.h"
-extern SPickList2 g_uiPaths419A20[46];
-SPickList2 g_uiPaths419A20[46] = {                       // 0x00419A20 paths on the navigation screen; no reader found
+extern SPickList2 g_satNavPaths[46];
+SPickList2 g_satNavPaths[46] = {                       // 0x00419A20 paths on the navigation screen; no reader found
 #include "uipathlist.inc"
 };
 extern SPickList5 g_crashEventPaths[kNumCrashEventIds];

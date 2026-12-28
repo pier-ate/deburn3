@@ -97,7 +97,7 @@ inline float UnplacedConstants8(float r) { return r * krPopupWidth; }
 class CSaveDevice { public: int Reset(); };      // 0x1B4310 (cg1/savedevice.h needs <xtl.h>)
 struct SRecords;
 bool ResetRecords(SRecords *records);           // 0x0001EE50 (profile/records.cpp)
-void CheckVehicleDb();                          // 0x00157680 (assets/assets_008.cpp)
+void CheckProgressionData();                          // 0x00157680 (assets/assets_008.cpp)
 void UpdateDebugMaxima();                       // 0x00116110 (vehicle/debugdisplay.cpp)
 void RegisterBoostBarTuning();                  // 0x0017A0F0 (score/boostbar.cpp)
 void RegisterRumbleTuning();                    // 0x0001F7C0 (input/rumbletuning.cpp)
@@ -183,7 +183,7 @@ bool CB3StageLogic::StartReplay() { return false; }
 int CB3StageLogic::GetRacePositionType() { return 0; }
 int CB3StageLogic::GetResultsPageType() { return 0; }
 const unsigned short *CB3StageLogic::GetResultsPageString() { return 0; }
-void CB3StageLogic::OnCrashStart(CRacer *, const CRaceResult *) {}
+void CB3StageLogic::OnCrashStart(CCarEntity *, const CRaceResult *) {}
 void CB3StageLogic::OnBoostStart(int) {}
 void CB3StageLogic::OnRaceCarStartNewLap(CRacer *) {}
 void CB3StageLogic::UpdateLoading() {}
@@ -352,7 +352,7 @@ CB3Game *ConstructRaceObj(CB3Game *self)
             (reinterpret_cast<CPlayerFlowStorage *>(p + 0x28980 + i * 0xC50)->*ctor)();
     }
     reinterpret_cast<SFrontEndSlot *>(p + 0x2CE68)->SFrontEndSlot::SFrontEndSlot();
-    CONSTRUCT(0x2D0F0, CCarViewer);              // with its CChildGroup at +0x1D0 (0x2D2C0)
+    CONSTRUCT(0x2D0F0, CCarViewer);              // with its CGtCamera at +0x1D0 (0x2D2C0)
     CONSTRUCT(0x2D430, CB3OnePlayerStage);
     CONSTRUCT(0x2D5F8, CB3TwoPlayerSplitScreenStage);
     CONSTRUCT(0x2D7C8, CB3OnlineStage);
@@ -404,7 +404,7 @@ CPlayerFlowStorage *CPlayerFlowStorage::Construct()
     CONSTRUCT(0x200, CB3PlayerCameraStateCrashMode);
     CONSTRUCT(0x218, CB3PlayerCameraStateEditor);
     CONSTRUCT(0x238, CB3PlayerCameraStatePlayer);
-    CONSTRUCT(0x250, CChildGroup);
+    CONSTRUCT(0x250, CGtCamera);
     CONSTRUCT(0x2F0, CB3BehaviourRotate);
     {
         char *q = p + 0x370;
@@ -429,12 +429,12 @@ CPlayerFlowStorage *CPlayerFlowStorage::Construct()
     CONSTRUCT(0x920, CB3BehaviourInterpolate);
     {
         char *q = p + 0x930;
-        reinterpret_cast<CChildGroup *>(q)->CChildGroup::CChildGroup();
+        reinterpret_cast<CGtCamera *>(q)->CGtCamera::CGtCamera();
         q += 0x50;
-        reinterpret_cast<CChildGroup *>(q)->CChildGroup::CChildGroup();
+        reinterpret_cast<CGtCamera *>(q)->CGtCamera::CGtCamera();
         q += 0x50;
-        reinterpret_cast<CChildGroup *>(q)->CChildGroup::CChildGroup();
-        reinterpret_cast<CChildGroup *>(q + 0x50)->CChildGroup::CChildGroup();
+        reinterpret_cast<CGtCamera *>(q)->CGtCamera::CGtCamera();
+        reinterpret_cast<CGtCamera *>(q + 0x50)->CGtCamera::CGtCamera();
         q += 0x50;
     }
     CONSTRUCT(0xAB0, CB3BehaviourKeyFrame);
@@ -459,7 +459,7 @@ static struct SRaceObjInit
 // Globals that CB3Game::Init sets up (partly placeholder names).
 struct SThreadHandle { void *handle; unsigned id; };
 extern SThreadHandle g_threads[4];      // 0x0049FA54 (duplicated pseudo-handle + id of the main thread)
-extern int          g_idBlock[31];      // 0x00420BE0 (FillInvalidIds block)
+extern int          g_cpuMonitors[31];      // 0x00420BE0 (ResetCpuMonitors block)
 extern int          g_frameCountNext;   // 0x004A1EB8 (g_frameCount + 4)
 extern bool         g_is60Hz;       // 0x003F7B14
 extern int          g_frameInterval;    // 0x0049C11C ms per frame: 20 (50 Hz) or 16 (60 Hz)
@@ -468,7 +468,7 @@ extern int          g_profileResets;    // 0x0044CFC0 (g_profile+4)
 extern char         g_profileStorage[];       // 0x0044CB20 the storage of the current profile
 extern char         g_eaTraxMem[];      // 0x0045B9E0
 #define g_stateClock IN_OBJECT(g_game, 0x7040, CStateClock *)  // 0x004AE1E0
-void FillInvalidIds(int *p);            // 0x13B20 (src/app/mathcopies.cpp)
+void ResetCpuMonitors(int *p);            // 0x13B20 (src/app/mathcopies.cpp)
 // Placement construction without the null check (the game constructs the queue in place).
 inline void *operator new(size_t, void *p, int) throw() { return p; }
 inline void operator delete(void *, void *, int) throw() {}
@@ -536,18 +536,18 @@ void CB3Game::Init()
     clock7068 = false;
     frameStep705C = 0.0f;
     clock7060 = 0.0f;
-    FillInvalidIds(g_idBlock);
-    g_idBlock[0] = 0;
-    g_idBlock[4] = 0;
-    g_idBlock[1] = 0;
-    g_idBlock[9] = 0;
-    g_idBlock[2] = 0;
-    g_idBlock[3] = 0;
-    g_idBlock[5] = 0;
-    g_idBlock[6] = 0;
-    g_idBlock[7] = 0;
-    g_idBlock[8] = 0;
-    g_idBlock[10] = 0;
+    ResetCpuMonitors(g_cpuMonitors);
+    g_cpuMonitors[0] = 0;
+    g_cpuMonitors[4] = 0;
+    g_cpuMonitors[1] = 0;
+    g_cpuMonitors[9] = 0;
+    g_cpuMonitors[2] = 0;
+    g_cpuMonitors[3] = 0;
+    g_cpuMonitors[5] = 0;
+    g_cpuMonitors[6] = 0;
+    g_cpuMonitors[7] = 0;
+    g_cpuMonitors[8] = 0;
+    g_cpuMonitors[10] = 0;
     ResetCarSlots(&g_carSlots);
     textBank = 0;
     headBank = 0;
@@ -777,7 +777,7 @@ bool CB3Game::LoadStep()
                 (*(int *)(*(char **)(file + 4) + 4))--;
         }
         CountCourseEvents();
-        CheckVehicleDb();
+        CheckProgressionData();
         RaceField<int>(this, 0x2E1E8) = 8;
     case 8:
         LoadWaterTextures((CTexture **)&g_graphicsManager.m_trailPS + 0x28 / 4);
@@ -1465,7 +1465,7 @@ int CB3StageLogic::GetCheckpointMarkerFlags() { return 3; }
 // ==== data this file owns ====
 // What this file sets but other files hold: g_language, g_pal50Hz (app/discerror), g_eaTraxDisplay (render/eatrax), g_carSlots
 // (frontend/carslots), g_frameStep and its neighbours (cg1/timer/raceclock), g_netClock (net/netsession), g_valueDB (cg1/valuedb/valuedb).
-int g_idBlock[31];                                       // 0x00420BE0 (in the game an earlier file holds it)
+int g_cpuMonitors[31];                                       // 0x00420BE0 (in the game an earlier file holds it)
 CSaveGame g_saveGame;                                    // 0x00420C88
 CSaveJob g_saveJob;                                      // 0x0044CAA8
 char g_profileStorage[1180];                           // 0x0044CB20

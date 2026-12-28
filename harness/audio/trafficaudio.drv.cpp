@@ -55,7 +55,7 @@ void *volatile harness_escape_load[] = { g_racerModelTable };
 // esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_breakerRandScale
 void *volatile harness_escape_jitter[] = {&g_frameCount, &g_frameTime, &g_rpmModulationAmplitude, &g_rpmModulationPeriod, &g_rpmModulationTime, &g_soundRandom, &g_trafficSoundRandom, &g_slotCars, &g_trafficRacerDist};
 extern const char *g_esmGroup;  extern const char *g_esmCfgPath;
-extern int g_esmId2;  extern int g_esmId1;
+extern int g_esmMonitorId2;  extern int g_esmMonitorId1;
 extern bool g_esmRegistered;
 extern float g_esmOffroadPeriod;  extern float g_esmLandModTime;  extern float g_esmAirSatTime;  extern float g_esmAirSatScalar;
 void *volatile harness_escape_esm[] = {&g_esmCfgPath, &g_esmGroup, &g_esmRegistered, &g_esmAirSatTime, &g_esmAirSatScalar, &g_esmLandModTime, &g_esmOffroadPeriod};
@@ -67,7 +67,7 @@ extern const char *g_ambGroup;  extern const char *g_ambCfgPath;
 extern bool g_ambTuningRegistered;
 // 0x1434E0 CAudioGame1A90::Init: Sound/Traffic.cfg group and path strings (.data pointers, never written).
 extern const char *g_trafficGroupSmall;  extern const char *g_trafficGroupLarge;  extern const char *g_trafficGroup;  extern const char *g_trafficCfgPath;  extern const char *g_pitchCurveGroup;  extern const char *g_boostGroup;  extern const char *g_boostCfgPath;
-extern int g_trafficInit290;
+extern int g_trafficSoundMonitorId;
 void *volatile harness_escape_amb[] = {&g_ambMaxPitchGain, &g_ambMinPitchGain, &g_ambPitchGainStep, &g_ambSqueakBaseVolume,
     &g_ambSqueakVolumeRange, &g_ambRailsVolume, &g_ambMaxDistance, &g_ambMinDistance, &g_ambSqueakBasePitch,
     &g_ambSqueakPitchRange, &g_ambSqueakLength, &g_ambSqueakGap, &g_ambSqueakLengthVar, &g_ambSqueakGapVar,

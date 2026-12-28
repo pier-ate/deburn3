@@ -825,15 +825,15 @@ struct CTrafficWorldView
 void __stdcall StepLaneSpan(CTrafficWorldView *world, const CLaneSpan *span, int a, int b, int racer);
 
 // A local racer's object: slot 6 gives the key matched against the sections' [lo, hi].
-struct CRacerSlot6
+struct CPlayerRacerSlots
 {
-    virtual void V0();
-    virtual void V1();
-    virtual void V2();
-    virtual void V3();
-    virtual void V4();
-    virtual void V5();
-    virtual int GetSectionKey();
+    virtual void Prepare();
+    virtual void Update();
+    virtual void Release();
+    virtual void StartCrashing();
+    virtual void StopCrashing();
+    virtual void GetPosition();
+    virtual int GetSlice();
 };
 #define g_numLocalRacers IN_OBJECT(g_world, 0x12b7c0, int *)  // 0x0073A1C0
 #define g_racers IN_OBJECT(g_world, 0x12b7d0, char (*)[])  // 0x0073A1D0 (0x27E0 bytes each)
@@ -865,7 +865,7 @@ void __stdcall UpdateTrafficSections(CTrafficWorldView *world, int a, int b)
         }
         for (int r = 0; r < g_numLocalRacers; r++) {
             char *racer = g_racers + r * 0x27E0;
-            int key = ((CRacerSlot6 *) racer)->GetSectionKey();
+            int key = ((CPlayerRacerSlots *) racer)->GetSlice();
             CTrafficSection *list[3];
             int count = world->m_data->numSections;
             for (int k = 0; k < count; k++) {
@@ -1112,7 +1112,7 @@ void __stdcall UpdateRacerSection(int key, CTrafficWorldView *world, float t, in
 #include "frontend/screenload.h"
 #include "app/racetask.h"
 
-extern int g_btvLoadMark;               // 0x003F7644 (-1 until the first load step)
+extern int g_trafficLoadMonitorId;               // 0x003F7644 (-1 until the first load step)
 bool FixupLoadedModel(void *buffer);    // 0x000310F0
 
 // FUNCTION: 0x001a4260
@@ -1120,8 +1120,8 @@ bool FixupLoadedModel(void *buffer);    // 0x000310F0
 bool CB3TrafficSystem::UpdateModelLoad()
 {
     CONV_STACK_THIS();
-    if (g_btvLoadMark == -1)
-        g_btvLoadMark = 0;
+    if (g_trafficLoadMonitorId == -1)
+        g_trafficLoadMonitorId = 0;
     switch (m_modelLoadState) {
     case 1:
     case 0x18:
@@ -1178,7 +1178,7 @@ bool CB3TrafficSystem::UpdateModelLoad()
 #include "world/trafficaxle.h"
 #include "world/trafficjunction.h"
 
-#define g_trackTable73A164 IN_OBJECT(g_world, 0x12b764, int **)  // 0x0073A164 (a CTrackData)
+#define g_worldTrackData IN_OBJECT(g_world, 0x12b764, int **)  // 0x0073A164 (a CTrackData)
 extern const unsigned char g_trackVariantLanes[][3];    // 0x0039EE90 (per g_trackVariants entry)
 void __stdcall StepSectionLoad(CLoadWorld *world, float t);
 
@@ -1321,7 +1321,7 @@ bool CB3TrafficSystem::UpdateLoad()
             ((CTrafficCar *)tw->m_cars[i])->index = (unsigned char)i;
         }
         TrafficLoad_Init(tw);
-        tw->m_sectionWindow = ((const CTrackData *)g_trackTable73A164)->numSplits / 2;
+        tw->m_sectionWindow = ((const CTrackData *)g_worldTrackData)->numSplits / 2;
         tw->m_maxDrivers = 0xFE;
         if (tw->m_data) {
             if (tw->m_data->flags & TRAFFICDATA_TIMED_SECTIONS) {
@@ -1782,9 +1782,9 @@ void UpdateTrafficSystem(void *traffic)
 // ==== data this file owns ====
 #include "core/startvalue.h"
 #include "core/vec4init.h"
-int g_loadMarks3F7630[5] = { -1, -1, -1, -1, -1 };       // 0x003F7630 (nothing reads them, nor those behind the next)
-int g_btvLoadMark = -1;                                  // 0x003F7644
-int g_loadMarks3F7648[6] = { -1, -1, -1, -1, -1, -1 };   // 0x003F7648
+int g_unusedTrafficMonitorIds[5] = { -1, -1, -1, -1, -1 };       // 0x003F7630 (nothing reads them, nor those behind the next)
+int g_trafficLoadMonitorId = -1;                                  // 0x003F7644
+int g_unusedTrafficMonitorIds2[6] = { -1, -1, -1, -1, -1, -1 };   // 0x003F7648
 unsigned char g_trafficLaneMask[0x3E80];                 // 0x00494F00
 unsigned char g_edgeBits[4000];                          // 0x00498D80
 // ==== end of data ====

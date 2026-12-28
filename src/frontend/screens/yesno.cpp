@@ -109,5 +109,5 @@ void ShowPromptBar()     // must not be static: the linker's order file names it
 
 // Nothing reads these two, in the game either.
 #include "core/vec2.h"
-CVec2 g_unread403510(250.0f, 100.0f);                    // 0x00403510
-CVec2 g_unread403518(350.0f, 280.0f);                    // 0x00403518
+CVec2 g_yesNoMessageBoxPos(250.0f, 100.0f);                    // 0x00403510
+CVec2 g_yesNoMessageBoxSize(350.0f, 280.0f);                    // 0x00403518

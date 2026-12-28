@@ -1,5 +1,5 @@
 // Stand-ins for src/frontend/widgets/satnav.cpp 0xD80E0 (p384_fron): IsOnCourse (region=EAX, entry=ECX,
-// course on the stack), FindVehicle, the real events.cpp and the const tables the loops read (raw storage keeps the loads).
+// course on the stack), FindCrashEventChallenge, the real events.cpp and the const tables the loops read (raw storage keeps the loads).
 #include "frontend/satnav.h"
 #include "assets/vehicledb.h"
 #include "assets/events.h"
@@ -25,15 +25,15 @@ bool IsOnCourse(int region, int entry, int course)
     g_d80Clob();
     return g_d80Sink[3] != 0;
 }
-CVehicle *FindVehicle(int index)
+CChallengeInfo *FindCrashEventChallenge(int index)
 {
     CONV_STACK(index);
     g_d80Sink[5] = index;
     g_d80Clob();
-    return (CVehicle *)g_d80Sink[6];
+    return (CChallengeInfo *)g_d80Sink[6];
 }
-PIN_FUNC(FindVehicle);
-// h12w: the real events.cpp for IsEventOnCourse 0x158080, GetEventType 0x158340 and FindEventVehicle 0x157ED0.
+PIN_FUNC(FindCrashEventChallenge);
+// h12w: the real events.cpp for IsEventOnCourse 0x158080, GetEventType 0x158340 and FindEventChallenge 0x157ED0.
 // None of them writes memory in the game, so 0xD6D20 keeps numGroups in a stack slot over its event loop and
 // XMM registers over the calls (esc250); the old opaque stand-ins hid both. (widgets_004 / widgets_005 include this file too.)
 extern const int g_eventGroupSizes[kNumEventGroups] = { 3, 2 };    // 0x0039E778 (.rdata)

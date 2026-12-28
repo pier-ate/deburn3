@@ -17,5 +17,5 @@ extern "C" __declspec(dllexport) void HarnessEntry()
     XlUserSetState(&g_eaUser, 2);
     XlUserGetState(&g_eaUser);
     XlUserLaunch(&g_eaUser, 0);
-    XlUserGetName(0, 0);
+    XlUserGetAcceptedInvite(0, 0);
 }

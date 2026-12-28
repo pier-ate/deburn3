@@ -31,7 +31,7 @@ int          XlUserGetState(XlUserRefT *ref);                         // 0x210CB
 int          XlUserGetMessage(XlUserRefT *ref, int state);             // 0x210BB0
 int          XlUserEntryIndex(XlUserRefT *ref, int value);             // 0x210C40 (returns the error kind)
 int          XlUserAnswer(XlUserRefT *ref, int state, const char *record);   // 0x210A80 (sets the user's record)
-int          XlUserGetLanguage(char *buf, int size);                  // 0x210D80 not a language (wrong name): whether an invitation was accepted
+int          XlUserGetAcceptedInvite(char *buf, int size);            // 0x210D80 1 = there is one; buf: the state text of the friend who invited
 
 const char  *TagFieldFind(const char *record, const char *tag);       // 0x2134B0
 int          TagFieldGetNumber(const char *field, int def);           // 0x213DA0

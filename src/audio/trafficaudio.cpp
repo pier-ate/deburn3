@@ -436,7 +436,7 @@ extern const char *g_trafficGroupSmall;     // 0x003EC280 "Sound/CrashingTraffic
 extern const char *g_boostCfgPath;          // 0x003EC284 "../export/ValueDB/Sound/Boost.cfg"
 extern const char *g_boostGroup;            // 0x003EC288 "Sound/Boost"
 extern const char *g_pitchCurveGroup;      // 0x003EC28C "Sound/Doppler" (group of the pitch curve tables)
-extern int         g_trafficInit290;        // 0x003EC290 (-1 until Init has run)
+extern int         g_trafficSoundMonitorId;        // 0x003EC290 (-1 until Init has run)
 
 // FUNCTION: 0x00145f00
 bool CAmbientSlots::Reset()
@@ -1529,8 +1529,8 @@ extern float g_offroadPeriodMax;       // 0x003EC324 40
 // Sound/Esm value-DB registration state (.data). The two ids are lazily reset from -1.
 extern const char *g_esmCfgPath;        // 0x003EC2DC "../export/ValueDB/Sound/Esm.cfg"
 extern const char *g_esmGroup;          // 0x003EC2E0 "Sound/Esm"
-extern int g_esmId1;                    // 0x003EC2E4
-extern int g_esmId2;                    // 0x003EC2E8
+extern int g_esmMonitorId1;                    // 0x003EC2E4
+extern int g_esmMonitorId2;                    // 0x003EC2E8
 extern bool g_esmRegistered;            // 0x004A1DCD
 extern float g_esmAirSatTime;           // 0x003EC2FC
 extern float g_esmAirSatScalar;         // 0x003EC300
@@ -1549,7 +1549,7 @@ const char *g_trafficGroupSmall = "Sound/CrashingTraffic/Skids/Small"; // 0x003E
 const char *g_boostCfgPath = "../export/ValueDB/Sound/Boost.cfg"; // 0x003EC284
 const char *g_boostGroup = "Sound/Boost";                // 0x003EC288
 const char *g_pitchCurveGroup = "Sound/Doppler";         // 0x003EC28C
-int g_trafficInit290 = -1;                               // 0x003EC290
+int g_trafficSoundMonitorId = -1;                               // 0x003EC290
 float g_ambMaxPitchGain = 1.05f;                         // 0x003EC294
 float g_ambMinPitchGain = 0.95f;                         // 0x003EC298
 float g_ambPitchGainStep = 0.01f;                        // 0x003EC29C
@@ -1570,8 +1570,8 @@ const char *g_modelSuffixLow = ".l";                     // 0x003EC2D4 (used in 
 const char *g_modelSuffixHigh = ".h";                    // 0x003EC2D8
 const char *g_esmCfgPath = "../export/ValueDB/Sound/Esm.cfg"; // 0x003EC2DC
 const char *g_esmGroup = "Sound/Esm";                    // 0x003EC2E0
-int g_esmId1 = -1;                                       // 0x003EC2E4
-int g_esmId2 = -1;                                       // 0x003EC2E8
+int g_esmMonitorId1 = -1;                                       // 0x003EC2E4
+int g_esmMonitorId2 = -1;                                       // 0x003EC2E8
 float g_rpmModulationAmplitude = 250.0f;                         // 0x003EC2EC
 float g_rpmModulationPeriod = 1.2f;                        // 0x003EC2F0
 float g_rpmModulationTime = 0.5f;                          // 0x003EC2F4

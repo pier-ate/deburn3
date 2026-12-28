@@ -148,7 +148,7 @@ inline bool FePromptWaiting()
     return false;
 }
 
-extern int g_fe_4A1D4C;                 // 0x004A1D4C (added to the session's player count when scrolling)
+extern int g_extraLobbyPlayers;                 // 0x004A1D4C (added to the session's player count when scrolling)
 
 class CB3OnlineLobbyPage : public CScreen
 {

@@ -67,7 +67,7 @@ public:
     virtual void StartCrashing();
     virtual void StopCrashing();
     virtual void PreStep();
-    virtual void V5();
+    virtual void IsOutsideStream();
     virtual bool SetInput(CPlayerInput *in);        // slot 6
     virtual void SetUpCollisionBools();                           // slot 7
     virtual void DoCrashBreaker();

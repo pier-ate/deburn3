@@ -388,11 +388,11 @@ extern "C" __declspec(dllexport) void KeepSlots(CB3StageLogic *m, CB3OfflineBurn
 extern "C" __declspec(dllexport) void HarnessEntry(CB3OfflineBurningLapLogic *a, CB3OfflineSingleCrashLogic *b, CB3Offline2PRoadRageLogic *c,
                                                    CB3OfflineLapEliminatorLogic *d, CRacer *racer, CCarEntity *car)
 {
-    a->OnCrashStart(racer, &g_result);
+    a->OnCrashStart((CCarEntity *)racer, &g_result);
     g_sink += a->GetHUDType();
     g_sink += a->GetTitleType();
     g_sink += a->CB3OfflineBurningLapLogic::CanEndEarly();
-    a->CB3StageLogic::OnNonFatalCollision(racer, g_sink);
+    a->CB3StageLogic::OnNonFatalCollision((CCarEntity *)racer, (CB3TrafficVehicle *)g_sink);
     b->StartLoadingTrack();
     g_sink += b->StartReplay();
     g_sink += b->GetTitleType();
@@ -430,7 +430,7 @@ extern "C" __declspec(dllexport) void HarnessEntry(CB3OfflineBurningLapLogic *a,
     a->UpdateSlots();
     ((CModeSlots *)a)->CModeSlots::OnTakedown(racer, racer);
     a->CB3OfflineBurningLapLogic::OnTakedown(racer, racer);
-    b->CB3OfflineSingleCrashLogic::OnNonFatalCollision(racer, g_sink);
+    b->CB3OfflineSingleCrashLogic::OnNonFatalCollision((CCarEntity *)racer, (CB3TrafficVehicle *)g_sink);
     CB3OfflineRoadRageLogic *volatile fv = &g_m6;
     fv->OnPreCrashReset(car);
 }
@@ -457,6 +457,10 @@ void ResetCarInSlice(int value, void *carField, CRacer *driver)
 }
 // 0x1204C0: this=EAX, t=XMM0.
 static float g_t1204;
+struct CVehicle
+{
+    void SetForwardSpeed(float t);
+};
 void CVehicle::SetForwardSpeed(float t)
 {
     g_sink = (int)this;

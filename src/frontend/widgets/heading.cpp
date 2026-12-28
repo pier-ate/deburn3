@@ -386,8 +386,8 @@ void FeTitleBackDraw(CFeSpriteDef *spr, void *ctx)
 #define g_screenOnlineDupNameMenu IN_OBJECT(g_screenMgr, 0xb0a8, char (*)[])  // 0x00564438
 #define g_screenOnlineOpenLobby IN_OBJECT(g_screenMgr, 0xb100, char (*)[])  // 0x00564490
 #define g_screenOnlineGameOptions IN_OBJECT(g_screenMgr, 0xb570, char (*)[])  // 0x00564900
-#define g_feScr_565008 IN_OBJECT(g_screenMgr, 0xbc78, char (*)[])  // 0x00565008
-#define g_feScr_56500C IN_OBJECT(g_screenMgr, 0xbc7c, char (*)[])  // 0x0056500C
+#define g_screenOnlineWait IN_OBJECT(g_screenMgr, 0xbc78, char (*)[])  // 0x00565008
+#define g_screenOnlineWaitingForPlayers IN_OBJECT(g_screenMgr, 0xbc7c, char (*)[])  // 0x0056500C
 #define g_screenOnlineCrashResults IN_OBJECT(g_screenMgr, 0xbc80, char (*)[])  // 0x00565010
 #define g_screenOnlineUploadResults IN_OBJECT(g_screenMgr, 0xbcd0, char (*)[])  // 0x00565060
 #define g_screenOnlinePlayerStats IN_OBJECT(g_screenMgr, 0xbda0, char (*)[])  // 0x00565130
@@ -458,8 +458,8 @@ int FeTitleEventTextId()
         screen == g_screenOnlineDupNameMenu ||
         screen == g_screenOnlineOpenLobby ||
         screen == g_screenOnlineGameOptions ||
-        screen == g_feScr_565008 ||
-        screen == g_feScr_56500C ||
+        screen == g_screenOnlineWait ||
+        screen == g_screenOnlineWaitingForPlayers ||
         screen == g_screenOnlineCrashResults ||
         screen == g_screenOnlineUploadResults ||
         screen == g_screenOnlinePlayerStats ||

@@ -580,14 +580,14 @@ void DrawFeMenuText(CFeSpriteDef *spr, void *ctx);      // 0x000F29B0
 extern bool  g_eventListBuilt;                // 0x004A1D54
 
 // Whether any vehicle of the database has this event's id. `count` must be a variable of the caller (NextEvent below).
-static __forceinline bool VehicleInDb(CgsID id, int &count)
+static __forceinline bool ChallengeExists(CgsID id, int &count)
 {
-    for (int g = 0; g < g_vehicleDb->numGroups; g++) {
-        CVehicleGroup *grp = &g_vehicleDb->groups[g];
+    for (int g = 0; g < g_progressionData->numGroups; g++) {
+        CChallengeSet *grp = &g_progressionData->groups[g];
         int c = 0;                          // must be set before the count is read
         count = grp->numClasses;
         for (; c < count; c++) {
-            CVehicleClass *cls = &grp->classes[c];
+            CChallengeGroup *cls = &grp->classes[c];
             // Must stay a guarded do-while, which reads the count twice.
             int v = 0;
             if (cls->numVehicles > 0) {
@@ -651,7 +651,7 @@ static __forceinline bool NextEvent(CB3SatNavComponent &w, int &event)
     int count = 0;
     for (int n = w.m_nextEvent; n < kNumEvents; n++) {
         CgsID id = EventMemberId(n);
-        if (VehicleInDb(id, count)) {
+        if (ChallengeExists(id, count)) {
             // Region of the event's track: the first letter of its variant name (A, E or U).
             if (w.m_region == EventTrackRegion(EventMemberId(n)) && IsEventOnCourse(n, w.m_region, w.m_id)) {
                 event = n;
@@ -800,9 +800,9 @@ end:
         }
         ShowWhole(label);
 
-        CVehicle *ev = FindEventVehicle(e->index);
-        if (!w.m_isCrashJunction && ev && icon != 0x3E &&
-            (ev->m_carToWin != 0 && icon != 0x3B || ev->kind == 2 && icon == 0x38)) {
+        CChallengeInfo *challenge = FindEventChallenge(e->index);
+        if (!w.m_isCrashJunction && challenge && icon != 0x3E &&
+            (challenge->m_carToWin != 0 && icon != 0x3B || challenge->kind == 2 && icon == 0x38)) {
             CVec4 colour = g_feFade.m_white;
             colour.w = 0.0f;
             if (!e->badge)
@@ -1087,7 +1087,7 @@ void CB3SatNavComponent::Init()
     m_regionIsVehicle[2] = false;
     m_shownEvent = -1;
 }
-CVehicle *FindVehicle(int index);                       // 0x157760 (assets_008)
+CChallengeInfo *FindCrashEventChallenge(int index);     // 0x157760 (assets_008)
 
 // A profile entry's state byte (3 = done); entry -1 counts as done.
 static __forceinline int ProfileEntryState(const signed char *profile, int base, int entry)
@@ -1139,12 +1139,12 @@ int CB3SatNavComponent::CountEvents(int region, int slot)
             m_numUnlocked[s] = unlocked;
             if (ProfileEntryState(profile, 0x386, i) == 3)
                 m_numGold[s]++;
-            CVehicle *vehicle = FindEventVehicle(i);
-            if (!vehicle)
+            CChallengeInfo *challenge = FindEventChallenge(i);
+            if (!challenge)
                 continue;
-            if (vehicle->m_carToWin != 0 && ProfileEntryState(profile, 0x386, i) != 3)
+            if (challenge->m_carToWin != 0 && ProfileEntryState(profile, 0x386, i) != 3)
                 m_numWithCar[s]++;
-            else if (vehicle->kind == 2 && ProfileEntryState(profile, 0x386, i) < 1)
+            else if (challenge->kind == 2 && ProfileEntryState(profile, 0x386, i) < 1)
                 m_numWithCar[s]++;
         }
     } else {
@@ -1177,9 +1177,9 @@ int CB3SatNavComponent::CountEvents(int region, int slot)
             m_numUnlocked[s] = unlocked;
             if (ProfileEntryState(profile, 0x3CF, i) == 3)
                 ++m_numGold[s];
-            CVehicle *vehicle = FindVehicle(i);
-            if (vehicle) {
-                if (vehicle->m_carToWin != 0)
+            CChallengeInfo *challenge = FindCrashEventChallenge(i);
+            if (challenge) {
+                if (challenge->m_carToWin != 0)
                     m_numWithCar[s]++;
             }
         }
@@ -3806,7 +3806,7 @@ void CB3SatNavComponent::BuildEventSlots()
     // ONLY-MATCHING: the selection is read a second time, before the call; `profile` is set before it and again after the call.
     signed char *profile = (signed char *)g_profile;
     int sel = m_entries[g_widgetMgr.m_satNav.m_sel].index;
-    CVehicle *veh = FindEventVehicle(entry);
+    CChallengeInfo *challenge = FindEventChallenge(entry);
     profile = (signed char *)g_profile;
     bool isVehicle = g_widgetMgr.m_satNav.m_isCrashJunction;
     int status;
@@ -3823,9 +3823,9 @@ void CB3SatNavComponent::BuildEventSlots()
         locked = g_calculatedData.m_eventUnlocked[entry] == 0;
     else
         locked = g_calculatedData.m_crashUnlocked[entry] == 0;
-    if (isVehicle || !veh || locked)
+    if (isVehicle || !challenge || locked)
         return;
-    if (!((veh->m_carToWin != 0 && status != 3) || (veh->kind == 2 && status <= 0)))
+    if (!((challenge->m_carToWin != 0 && status != 3) || (challenge->kind == 2 && status <= 0)))
         return;
     m_countSlot.panel = g_feFade.m_texDict.Alloc(root, l11);
     CFeSpriteDef *badge = g_feFade.m_texDict.Alloc(root, l12);

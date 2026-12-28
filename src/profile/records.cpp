@@ -527,8 +527,8 @@ void __stdcall MergeRecords(SRecords *saved, const SRecords *live)
 
 // ==== data this file owns (values and order from the XBE) ====
 UTF16 g_defaultRecordName[5] = { '#', '@', '|', '^', 0 }; // 0x003C83D4 must not be const
-extern UTF16 g_3C83E0[];
-UTF16 g_3C83E0[2] = { '-', 0 };                          // 0x003C83E0 (nothing reads it)
+extern UTF16 g_dashText[];
+UTF16 g_dashText[2] = { '-', 0 };                          // 0x003C83E0 (nothing reads it)
 int g_recordsKind;                                            // 0x0044D670
 #include "game/savegame.h"
 SGameProgress g_progress;                            // 0x0044D680

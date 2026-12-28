@@ -24,8 +24,8 @@ public:
     void UpdateMovingParts(SCarDefinition *car, SCarDamage *damage);    // 0x00012930 (this=ESI, car=EAX, damage on the stack, ret 4)
 
     char     pad1c4[0x1D0 - 0x1C4];
-    CChildGroup m_sub;                  // +0x1D0 (g_game+0x2D2C0); m_40 = the view camera
-    char     pad_sub[0x74 - sizeof(CChildGroup)];
+    CGtCamera m_camera;                  // +0x1D0 (g_game+0x2D2C0); m_40 = the view camera
+    char     pad_sub[0x74 - sizeof(CGtCamera)];
     int      m_step;                    // +0x244 start-up step (1 after Reset, 0x18 after Stop)
 };
 

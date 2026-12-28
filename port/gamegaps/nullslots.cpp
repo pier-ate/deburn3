@@ -10,5 +10,5 @@
 #pragma comment(linker, "/alternatename:?ReplaceRow@CB3CrashResultsPage@@UAEXH@Z=?ReplaceRow@CB3RoadRageResultsPage@@UAEXH@Z")          // 0x8A2F0
 #pragma comment(linker, "/alternatename:?Update@CB3RoadRageResultsPage@@UAEXXZ=?Update@CB3RaceResultsPage@@UAEXXZ")            // 0x88CC0
 #pragma comment(linker, "/alternatename:?Update@CB3CrashResultsPage@@UAEXXZ=?Update@CB3OnlineCrashResultsPage@@UAEXXZ")      // 0x96A90
-#pragma comment(linker, "/alternatename:?Update@CB3AwardPresentationPage@@UAEXXZ=?Update@C_vt_003ABE94@@UAEXXZ")            // 0x8D6C0
+#pragma comment(linker, "/alternatename:?Update@CB3AwardPresentationPage@@UAEXXZ=?Update@CWaitForButtonPage@@UAEXXZ")            // 0x8D6C0
 #pragma comment(linker, "/alternatename:?Release@CB3AwardPresentationPage@@UAEXXZ=?V00@CB3BehaviourCluster@@UAEXXZ")              // 0x15B160

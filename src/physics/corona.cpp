@@ -3339,10 +3339,10 @@ void __stdcall FxGlowStreak(const CVec4 *a, const CVec4 *b, SFxGlowOwner *owner,
 // Glow streak velocity/colour vectors for 0x187C70 (.data 0x4161A0-0x4161FF; 16 bytes each).
 // Must be vectors with a constructor, in the order of the addresses. Nothing reads the three g_unread vectors.
 #include "core/vec4init.h"
-extern CVec4F g_unread416160, g_unread416170, g_unread416180;
+extern CVec4F g_unread416160, g_unread416170, g_fxAxisY;
 CVec4F g_unread416160(491.15646f, 721.33453f, 551.7273f, 301.12344f); // 0x00416160 (this and the next are in world/pickups.cpp too)
 CVec4F g_unread416170(8388608.0f, 8388608.0f, 8388608.0f, 8388608.0f); // 0x00416170
-CVec4F g_unread416180(0.0f, 1.0f, 0.0f, 0.0f);           // 0x00416180
+CVec4F g_fxAxisY(0.0f, 1.0f, 0.0f, 0.0f);           // 0x00416180
 CVec4F g_fxHitShift(0.0f, 0.5f, 0.0f, 0.0f);             // 0x00416190
 static CVec4F s_glowVelA(1.5f, 1.5f, 1.5f, 0.0f);        // 0x004161A0
 static CVec4F s_glowVelB(1.0f, 1.0f, 1.0f, 0.0f);        // 0x004161B0

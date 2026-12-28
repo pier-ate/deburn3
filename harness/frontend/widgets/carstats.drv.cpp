@@ -106,12 +106,12 @@ extern float g_unlockCameraAngles[];          // 0x003EB140
 CVec4 g_lerpOut;
 static __declspec(noinline) void EmitLerp() { g_lerpOut = LerpCall(g_vecX, g_vecY, 0.5f); }
 void *volatile g_escapeC0960[] = { &g_unlockCameraAngles, &g_vecOrigin };
-void CChildGroup::Init() {}
-void CChildGroup::Deactivate() {}
-bool CChildGroup::Activate() { return true; }
-void CChildGroup::Stop() {}
-void CChildGroup::Notify(float dt) {}
-void CChildGroup::SetChildren(SGroupChild *, int) {}
+void CGtCamera::Construct() {}
+void CGtCamera::Destruct() {}
+bool CGtCamera::Prepare() { return true; }
+void CGtCamera::Release() {}
+void CGtCamera::Update(float dt) {}
+void CGtCamera::SetBehaviours(CGtCameraBehaviourDef *, int) {}
 
 static CB3CarViewComponent g_w4E8;
 static volatile float g_sinkF;

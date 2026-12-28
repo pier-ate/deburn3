@@ -1,6 +1,6 @@
 // esc518: the real body of 0x1637C0 AddPoint (src/camera/cameratuning.cpp, MATCH there) for the
 // CB3BehaviourAftermath harness (esc510). With the stand-in (writes only sinks and path->m_numKeys) 0x159750
-// re-read g_replayCameraBase from memory around each call; the game keeps the base in EBX.
+// re-read g_cameraBuffer from memory around each call; the game keeps the base in EBX.
 #include "camera/cameratuning.h"
 #include "camera/pathcamera.h"
 

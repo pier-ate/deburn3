@@ -158,7 +158,7 @@ void CVehicleAudio::UpdateGearSound(CRacer *racer)
     m_gearVoiceId = 0;
 }
 // The initialised globals 0x3EC07C-0x3EC228 stand in the game's order from here on: the compiler lays them out as defined.
-int g_vehicleAudioPlayerMark = -1;                  // 0x003EC07C reset to 0 once the player voices are cleared
+int g_playerCarSoundMonitorId = -1;                  // 0x003EC07C reset to 0 once the player voices are cleared
 const char *g_miscSoundCfgPath = "../export/ValueDB/Sound/Misc.cfg"; // 0x003EC080
 const char *g_boostGroupA = "Sound/Misc";           // 0x003EC084
 const char *g_boostGroupB = "Sound/Boost";          // 0x003EC088
@@ -669,7 +669,7 @@ void CVehicleAudio::UpdateHorn(CVehicleAudio *va, CRacer *racer)
 }
 
 // .data words that CVehicleAudioSet::Init (0x137F50) reads and writes (initialised in the image).
-extern int g_vehicleAudioAIMark;                    // 0x003EC068 (vehicleaudiomgr.cpp)
+extern int g_aiCarSoundMonitorId;                    // 0x003EC068 (vehicleaudiomgr.cpp)
 const char *g_soundMiscCfg = "../export/ValueDB/Sound/Misc.cfg";    // 0x003EC08C ValueDB cfg of the misc tuning
 const char *g_soundMiscGroup = "Sound/Misc/Vehicle Volume Tailoff"; // 0x003EC090
 const char *g_soundSurfaceCfg = "../export/ValueDB/Sound/Surface.cfg";  // 0x003EC094
@@ -684,7 +684,7 @@ float g_vehicleSoundCfgVolume = 1.0f;               // 0x003EC0CC scales the con
 float g_vehicleSoundSpeedLow = 0.6f;                // 0x003EC0D0 low speed bound as a fraction of the car's top speed
 float g_vehicleSoundSpeedHigh = 0.85f;              // 0x003EC0D4 (initialised .data in the game, not a run-time copy of kPoint85)
 float g_vehicleSoundLayerMin = 0.5f;                // 0x003EC0D8 layer scale at full speed
-int g_vehicleAudioRowMark = -1;                     // 0x003EC0DC set to 0 after the surface rows are filled in
+int g_vehicleSoundMonitorId = -1;                     // 0x003EC0DC set to 0 after the surface rows are filled in
 const char *g_skidCfg = "../export/ValueDB/Sound/Skids.cfg";    // 0x003EC0E0
 const char *g_skidGroup[7] = { "Sound/Skids", "Sound/Skids/Sample1", "Sound/Skids/Sample1/Variant1",
                                "Sound/Skids/Sample2", "Sound/Skids/Sample2/Variant1",
@@ -747,7 +747,7 @@ static __forceinline void RegisterFloatInline(const char *name, const char *grou
     K("Min Vol", 1, s, gi, m_volLo); K("Max Vol", 1, s, gi, m_volHi); \
     K("Min Pitch", 1, s, gi, m_pitchLo); K("Max Pitch", 1, s, gi, m_pitchHi)
 
-// The address of g_vehicleAudioPlayerMark / AIMark / RowMark must not be taken anywhere: Init below differs otherwise.
+// The address of g_playerCarSoundMonitorId / AIMark / RowMark must not be taken anywhere: Init below differs otherwise.
 
 // FUNCTION: 0x00137f50
 // Clears the player and AI voice sets, fills in the default surface curves and registers every tuning
@@ -763,15 +763,15 @@ void CVehicleAudioSet::Init()
         d->m_sound = 0;
         d->m_voice = 0;
         p->m_kind = 1;
-        if (g_vehicleAudioPlayerMark == -1)
-            g_vehicleAudioPlayerMark = 0;
+        if (g_playerCarSoundMonitorId == -1)
+            g_playerCarSoundMonitorId = 0;
         *(int *)p->padC0 = i;
     }
     for (unsigned i = 0; i < 5; i++) {
         CVehicleAudioAI *a = &m_ai[i];
         ((CVehicleAudio *)a)->ResetState();
-        if (g_vehicleAudioAIMark == -1)
-            g_vehicleAudioAIMark = 0;
+        if (g_aiCarSoundMonitorId == -1)
+            g_aiCarSoundMonitorId = 0;
         CVoice **v = (CVoice **)a->m_idleVoices;
         a->m_bank = 0;
         v[0] = 0;
@@ -851,8 +851,8 @@ void CVehicleAudioSet::Init()
     m_row[8] = 5;
     m_row[17] = 5;
     m_row[10] = 8;
-    if (g_vehicleAudioRowMark == -1)
-        g_vehicleAudioRowMark = 0;
+    if (g_vehicleSoundMonitorId == -1)
+        g_vehicleSoundMonitorId = 0;
 }
 
 // FUNCTION: 0x0013b270

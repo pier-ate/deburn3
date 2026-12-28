@@ -41,7 +41,7 @@ int  XlUserGetError(XlUserRefT *pRef, int iState);              // 0x210C60 (4 u
 void XlUserSetState(XlUserRefT *pRef, int iState);              // 0x210C80
 int  XlUserGetState(XlUserRefT *pRef);                          // 0x210CB0
 void XlUserLaunch(XlUserRefT *pRef, const unsigned int *pArg);  // 0x210CC0 (XLaunchNewImage with a reason code; the game's SessionHelper_210CC0)
-int  XlUserGetName(char *pOut, unsigned int uSize);             // 0x210D80
+int  XlUserGetAcceptedInvite(char *pOut, unsigned int uSize);   // 0x210D80
 
 // the helper 0x210710 (config in EDI, ref in ESI) is `static` in src/eaonline/xluserxbox.cpp and must stay so:
 // the compiler passes the parameters of a static function in registers

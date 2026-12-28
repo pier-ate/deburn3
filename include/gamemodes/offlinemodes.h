@@ -107,7 +107,7 @@ public:
     virtual bool Prepare();                                                     // 0x00026CC0
     virtual void Update();                                                     // 0x00026D30 (0x3A9048, 0x3A9770, 0x3A9FB8; the tail of 0x3A9D50's)
     virtual bool StartReplay();                                                     // 0x000271F0
-    virtual void OnCrashStart(CRacer *racer, const CRaceResult *result);   // 0x00027250 (slot 18, ret 8)
+    virtual void OnCrashStart(CCarEntity *car, const CRaceResult *result); // 0x00027250 (slot 18, ret 8)
     virtual bool OnRaceCarCollision(int kind, CCarEntity *a, CCarEntity *b, int d);        // 0x00027500 (slot 25, ret 0x10)
 };
 
@@ -119,7 +119,7 @@ public:
     virtual bool StartReplay();                                                     // 0x248F0
     virtual void OnWorldPrepared();                                            // 0x24A40 (slot 27)
     virtual void OnTakedown(CRacer *a, CRacer *b);                                 // 0x26B90 (slot 23, jmp 0x278B0 = CModeSlotsBase::OnTakedown)
-    virtual void OnCrashStart(CRacer *racer, const CRaceResult *result);   // 0x24940 (slot 18)
+    virtual void OnCrashStart(CCarEntity *car, const CRaceResult *result); // 0x24940 (slot 18)
     virtual int  GetHUDType();                                                     // 0x24B60
     virtual int  GetTitleType();                                                  // 0x247D0
     virtual bool CanEndEarly();                                                     // 0x24B20 (slot 53)
@@ -138,8 +138,8 @@ class CB3OfflineSingleCrashLogic : public CModeSlotsBase
 public:
     virtual void StartLoadingTrack();                                 // 0x269A0
     virtual void OnQuit();                              // 0x268D0 (slot 7)
-    virtual void OnNonFatalCollision(CRacer *racer, int other);         // 0x26A70 (slot 21, ret 8; `other` is a racer)
-    virtual void OnCrashStart(CRacer *racer, const CRaceResult *result);   // folded into 0x2BFE0 (CModeCRacing's)
+    virtual void OnNonFatalCollision(CCarEntity *car, CB3TrafficVehicle *vehicle);      // 0x26A70 (slot 21, ret 8)
+    virtual void OnCrashStart(CCarEntity *car, const CRaceResult *result); // folded into 0x2BFE0 (CModeCRacing's)
     virtual void OnPreCrashReset(CCarEntity *) {}                   // folded into 0x249B0
     virtual void OnTakedown(CRacer *a, CRacer *b);             // folded with CB3OfflineBurningLapLogic's 0x26B90
     virtual bool IsCrashType() { return true; }                 // folded into 0x29800
@@ -177,7 +177,7 @@ public:
 class CB3Offline2PCrashPartyLogic : public CB3OfflineSingleCrashLogic
 {
 public:
-    virtual void OnCrashStart(CRacer *racer, const CRaceResult *result);   // 0x27CC0
+    virtual void OnCrashStart(CCarEntity *car, const CRaceResult *result); // 0x27CC0
     virtual int  GetHUDType();                 // 0x00024B80: 14 (also 0x3A9C40, 0x3AA130 slots 10/13, ICF; gamemodes/crashmode)
     virtual bool IsTurnBased();                 // 0x00015650: g_tourSetup.cars > 1 (also 0x3A9650 slot 38; gameobj)
     virtual int  GetTitleType() { return 15; }                // folded into 0x15640, 0x29800
@@ -207,7 +207,7 @@ class CB3OfflineCrashBattleLogic : public CB3OfflineSingleCrashLogic
 public:
     virtual int  GetHUDType() { return 14; }                   // folded into 0x24B80, 0x24BA0, 0x29800
     virtual int  GetTitleType() { return 14; }
-    virtual void OnCrashStart(CRacer *, const CRaceResult *) {}
+    virtual void OnCrashStart(CCarEntity *, const CRaceResult *) {}
     virtual bool IsCrashBattle() { return true; }
     virtual bool UseCrashBattleScoring() { return true; }
 };

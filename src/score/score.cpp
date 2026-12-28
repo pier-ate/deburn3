@@ -57,7 +57,7 @@ const float krScoreValue160         = 160.0f;
 extern const int kScoreAirPoints[3] = { 20, 50, 150 };   // 0x003A4A00
 #pragma comment(linker, "/alternatename:?g_scoreAirPoints@@3PAHA=?kScoreAirPoints@@3QBHB")
 extern const float kScoreEventLevels[4] = { 8.0f, 15.0f, 30.0f, 120.0f };   // 0x003A4A0C
-#pragma comment(linker, "/alternatename:?g_scoreEvtVt3A4A0C_@@3PAMA=?kScoreEventLevels@@3QBMB")
+#pragma comment(linker, "/alternatename:?g_fastBoostMinima@@3PAMA=?kScoreEventLevels@@3QBMB")
 
 // Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
 inline float UnplacedConstants495(float r) { return r * krScoreThree + r * krScoreValue04 + r * krScoreZero + r * krScoreOneA + r * krScoreOneB + r * krScoreOneC + r * krScoreSecondsPerMinute + r * krScoreSlowestSpeed + r * krScoreValue160; }
@@ -2028,7 +2028,7 @@ void DetectAndScoreTailgating(CRaceProgress *p)
 extern float g_airMinima[];     // 0x003F7550
 extern float g_oncomingMinima[];     // 0x003F7560
 extern float g_driftMinima[];     // 0x003F7570
-extern float g_scoreEvtVt3A4A0C_[];     // 0x003A4A0C
+extern float g_fastBoostMinima[];     // 0x003A4A0C
 extern float g_nearMissMinima[];     // 0x003F75A4
 extern float g_rubbingMinima[];     // 0x003F758C
 extern float g_tailgateMinima[];     // 0x003F7580
@@ -2119,7 +2119,7 @@ bool CB3Score::Prepare(int slot)
     oncomingPaid = false;
     InitScoreEvt(this, drift, g_driftMinima, 2, 4);
     driftPaid = false;
-    InitScoreEvt(this, fastBoost, g_scoreEvtVt3A4A0C_, 7, 3);
+    InitScoreEvt(this, fastBoost, g_fastBoostMinima, 7, 3);
     numNearMisses = 0;
     nearMissChain = 0;
     m3D4 = 0;
@@ -3629,8 +3629,8 @@ float g_tailgateMinTime = 0.5f;                              // 0x003F75C4
 float g_grindMinTime = 3.0f;                              // 0x003F75C8
 float g_grindBoostRate = 15.0f;                          // 0x003F75CC
 float g_distanceMedals = 4.0f;                              // 0x003F75D0
-float g_score3F75D4 = 7.0f;                              // 0x003F75D4 (this and the next: entries 1 and 2 of the three registered at 0x3F75D0)
-float g_score3F75D8 = 12.0f;                             // 0x003F75D8
+float g_distanceMedalSilver = 7.0f;                              // 0x003F75D4 (this and the next: entries 1 and 2 of the three registered at 0x3F75D0)
+float g_distanceMedalGold = 12.0f;                             // 0x003F75D8
 int g_comboRepeatPoints[10] = { 0, 0, 0, 0, 20, 30, 20, 30, 20, 50 }; // 0x003F75DC (two per kind, kinds 0 and 1 are empty)
 int g_comboRepeatPointsSlam[10] = { 0, 0, 0, 0, 40, 50, 30, 40, 50, 75 }; // 0x003F7604
 int g_noMercyPoints = 0;                                   // 0x004A1E2C

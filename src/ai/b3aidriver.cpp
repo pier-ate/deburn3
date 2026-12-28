@@ -100,8 +100,8 @@ struct CAITargetSpeedDriver
 // g_session's vtable: slot 6 (+0x18) is read by 0x172BC0 / 0x172D20.
 struct CSnapSessionSlots
 {
-    virtual void Slot0(); virtual void Slot1(); virtual void Slot2(); virtual void Slot3();
-    virtual void Slot4(); virtual void Slot5(); virtual int GetLapCount();
+    virtual void Reset(); virtual void Start(); virtual void Update(); virtual void Render();
+    virtual void Stop(); virtual void IsFinished(); virtual int GetLapCount();
 };
 
 // The 0x98-byte per-car record at g_pickupState[3] (+0x10/+0x50: two 16-entry blend weight tables).

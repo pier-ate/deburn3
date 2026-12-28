@@ -13,8 +13,8 @@ DECLARE_STATE(CB3PlayerCameraStatePlayer);
 CB3PlayerCameraStateIntro g_s1;
 CB3PlayerCameraStateOutro g_s2;
 CB3PlayerCameraStatePlayer g_s3;
-bool g_replayCamera;                    // 0x0047A132
-int  g_replayCameraBase;                // 0x0047A134
+bool g_introClipLoaded;                    // 0x0047A132
+int  g_cameraBuffer;                // 0x0047A134
 
 static void (*volatile g_fp)();
 volatile int g_sink;

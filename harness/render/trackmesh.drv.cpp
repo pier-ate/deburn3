@@ -13,9 +13,9 @@ extern const float g_k395D78 = 57.29578f;   // 0x00395D78 (rdataconst.h)
 #include "common/align.h"
 
 CGraphicsManager g_graphicsManager;     // 0x004D6170
-extern D3DResource *g_4A1D10;                  // 0x004A1D10
+extern D3DResource *g_blurPassResource;                  // 0x004A1D10
 // esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_2dBoundTexture
-void *volatile g_pinStates[] = { &g_graphicsManager, &g_4A1D10, &g_environment };
+void *volatile g_pinStates[] = { &g_graphicsManager, &g_blurPassResource, &g_environment };
 extern CLightVolume g_lightVolume;             // 0x00549E50
 CLightBox *g_box;
 C2DTexture *g_2dBoundTexture;           // 0x0075DB70

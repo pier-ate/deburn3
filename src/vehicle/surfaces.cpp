@@ -242,10 +242,10 @@ void __stdcall ResetVehicleBank(CVehicleBank *bank)
         car->m_116A = 4;
         car->m_tuning = 0;
         car->m_driverKind = 2;
-        if (g_netStampLead8 == -1)
-            g_netStampLead8 = 0;
-        if (!g_netClockFlag)
-            g_netClockFlag = true;
+        if (g_aiPhysicsMonitorId == -1)
+            g_aiPhysicsMonitorId = 0;
+        if (!g_aiPhysicsRegistered)
+            g_aiPhysicsRegistered = true;
     }
     for (int i = 0; i < 5; i++) {
         CVehicle *car = (CVehicle *)&bank->m_groupB[i];
@@ -358,8 +358,8 @@ struct CSlot5 { char type, dirty, index, pad03; const void *model, *vec; void *o
 struct CNetRacerSlot { char pad0000[0x19BC]; signed char m_player; char pad19BD[0x1AB0 - 0x19BD]; };
 // The net racer slots at 0x0074A7C0 (right after the AI drivers, g_raceState.aiDrivers[5]), counted by g_raceState+0x44.
 #define NetRacerSlots() ((CNetRacerSlot *)&g_raceState.aiDrivers[5])
-extern int g_netStampWords[28];                 // 0x003EBDCC (image: all -1)
-#define NetStamp(i) (g_netStampWords[(i) - 3])  // i counts from 0x003EBDC0
+extern int g_physicsMonitorIds[28];                 // 0x003EBDCC (image: all -1)
+#define PhysicsMonitor(i) (g_physicsMonitorIds[(i) - 3])  // i counts from 0x003EBDC0
 bool PrepareVehiclePhysics(CVehicle *car);                // 0x00122710 (src/traffic/carbody.cpp)
 
 static __forceinline void Clear6(int *p)
@@ -389,62 +389,62 @@ bool ResetEntityTable(CVehicleBank *bank)
 {
     EntityTableAlign16();
     // Net stamps that are still -1 become 0.
-    if (NetStamp(3) == -1)
-        NetStamp(3) = 0;
-    if (NetStamp(5) == -1)
-        NetStamp(5) = 0;
-    if (NetStamp(4) == -1)
-        NetStamp(4) = 0;
-    if (NetStamp(6) == -1)
-        NetStamp(6) = 0;
-    if (NetStamp(7) == -1)
-        NetStamp(7) = 0;
-    if (NetStamp(30) == -1)
-        NetStamp(30) = 0;
-    if (NetStamp(18) == -1)
-        NetStamp(18) = 0;
-    if (NetStamp(20) == -1)
-        NetStamp(20) = 0;
-    if (NetStamp(8) == -1)
-        NetStamp(8) = 0;
-    if (NetStamp(19) == -1)
-        NetStamp(19) = 0;
-    if (NetStamp(21) == -1)
-        NetStamp(21) = 0;
-    if (NetStamp(9) == -1)
-        NetStamp(9) = 0;
-    if (NetStamp(13) == -1)
-        NetStamp(13) = 0;
-    if (NetStamp(14) == -1)
-        NetStamp(14) = 0;
-    if (NetStamp(15) == -1)
-        NetStamp(15) = 0;
-    if (NetStamp(17) == -1)
-        NetStamp(17) = 0;
-    if (NetStamp(16) == -1)
-        NetStamp(16) = 0;
-    if (NetStamp(10) == -1)
-        NetStamp(10) = 0;
-    if (NetStamp(11) == -1)
-        NetStamp(11) = 0;
-    if (NetStamp(12) == -1)
-        NetStamp(12) = 0;
-    if (NetStamp(25) == -1)
-        NetStamp(25) = 0;
-    if (NetStamp(22) == -1)
-        NetStamp(22) = 0;
-    if (NetStamp(23) == -1)
-        NetStamp(23) = 0;
-    if (NetStamp(24) == -1)
-        NetStamp(24) = 0;
-    if (NetStamp(26) == -1)
-        NetStamp(26) = 0;
-    if (NetStamp(29) == -1)
-        NetStamp(29) = 0;
-    if (NetStamp(27) == -1)
-        NetStamp(27) = 0;
-    if (NetStamp(28) == -1)
-        NetStamp(28) = 0;
+    if (PhysicsMonitor(3) == -1)
+        PhysicsMonitor(3) = 0;
+    if (PhysicsMonitor(5) == -1)
+        PhysicsMonitor(5) = 0;
+    if (PhysicsMonitor(4) == -1)
+        PhysicsMonitor(4) = 0;
+    if (PhysicsMonitor(6) == -1)
+        PhysicsMonitor(6) = 0;
+    if (PhysicsMonitor(7) == -1)
+        PhysicsMonitor(7) = 0;
+    if (PhysicsMonitor(30) == -1)
+        PhysicsMonitor(30) = 0;
+    if (PhysicsMonitor(18) == -1)
+        PhysicsMonitor(18) = 0;
+    if (PhysicsMonitor(20) == -1)
+        PhysicsMonitor(20) = 0;
+    if (PhysicsMonitor(8) == -1)
+        PhysicsMonitor(8) = 0;
+    if (PhysicsMonitor(19) == -1)
+        PhysicsMonitor(19) = 0;
+    if (PhysicsMonitor(21) == -1)
+        PhysicsMonitor(21) = 0;
+    if (PhysicsMonitor(9) == -1)
+        PhysicsMonitor(9) = 0;
+    if (PhysicsMonitor(13) == -1)
+        PhysicsMonitor(13) = 0;
+    if (PhysicsMonitor(14) == -1)
+        PhysicsMonitor(14) = 0;
+    if (PhysicsMonitor(15) == -1)
+        PhysicsMonitor(15) = 0;
+    if (PhysicsMonitor(17) == -1)
+        PhysicsMonitor(17) = 0;
+    if (PhysicsMonitor(16) == -1)
+        PhysicsMonitor(16) = 0;
+    if (PhysicsMonitor(10) == -1)
+        PhysicsMonitor(10) = 0;
+    if (PhysicsMonitor(11) == -1)
+        PhysicsMonitor(11) = 0;
+    if (PhysicsMonitor(12) == -1)
+        PhysicsMonitor(12) = 0;
+    if (PhysicsMonitor(25) == -1)
+        PhysicsMonitor(25) = 0;
+    if (PhysicsMonitor(22) == -1)
+        PhysicsMonitor(22) = 0;
+    if (PhysicsMonitor(23) == -1)
+        PhysicsMonitor(23) = 0;
+    if (PhysicsMonitor(24) == -1)
+        PhysicsMonitor(24) = 0;
+    if (PhysicsMonitor(26) == -1)
+        PhysicsMonitor(26) = 0;
+    if (PhysicsMonitor(29) == -1)
+        PhysicsMonitor(29) = 0;
+    if (PhysicsMonitor(27) == -1)
+        PhysicsMonitor(27) = 0;
+    if (PhysicsMonitor(28) == -1)
+        PhysicsMonitor(28) = 0;
     {
         int *p = (int *)((CVehicle *)bank->m_primary)->m_wheelMounts;
         int n = 2;
@@ -3092,11 +3092,11 @@ void __stdcall UpdateEntityPhysics(void *bankp, float dt)
 #undef BANK
 
 // ==== data this file owns, in the original's order ====
-int g_netStampLead8 = -1;                                // 0x003EBDC0
+int g_aiPhysicsMonitorId = -1;                                // 0x003EBDC0
 int g_3EBDC4 = 1;                                        // 0x003EBDC4 (nothing reads it)
 extern const char *g_cadCfgPath;
 const char *g_cadCfgPath = "../Export/ValueDB/Physics/cad.cfg"; // 0x003EBDC8
-int g_netStampWords[28] = {                              // 0x003EBDCC
+int g_physicsMonitorIds[28] = {                              // 0x003EBDCC
     -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1,
 };
 float g_carCarRestitution = 0.1f;                        // 0x003EBE3C
@@ -3114,7 +3114,7 @@ float g_carCarRearMphRange = 50.0f;                      // 0x003EBE68
 float g_carTrafficImpulseScale = 100.0f;                 // 0x003EBE6C
 float g_carTrafficImpulseCap = 2000.0f;                  // 0x003EBE70
 float g_carTrafficDepthScale = 0.1f;                     // 0x003EBE74
-float g_3EBE78 = -0.2f;                                  // 0x003EBE78 (nothing reads it)
+float g_bodyBodyFriction = -0.2f;                                  // 0x003EBE78 (nothing reads it)
 float g_crashPairTakedownGap = 1.5f;                     // 0x003EBE7C
 float g_carCarLightFraction = 0.3f;                      // 0x003EBE80
 float g_blastRangeB = 20.0f;                             // 0x003EBE84
@@ -3140,7 +3140,7 @@ const char *g_collisionFilterNames[4] = {                // 0x003EBF4C
 };
 CTuningBank g_tuningBank;                                // 0x00478A50
 // The three `= 0` must be written out: it decides where the globals are placed.
-bool g_netClockFlag = false;                             // 0x004A1D8C
+bool g_aiPhysicsRegistered = false;                             // 0x004A1D8C
 float g_crashPairRestitution = 0.0f;                     // 0x004A1D98
 int g_netClockTick = 0;                                  // 0x004A1D9C
 // ==== end of data ====

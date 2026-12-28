@@ -52,7 +52,7 @@ bool WaitDiscReady(CB3Game *game)                  // 0x21790: game=EBX
 }
 bool __stdcall InitGlassOverlay(CGraphicsManager *gm) { CONV_STACK(gm); g_goSink[4] = (int)gm; g_goOp(); return g_goSink[13] != 0; }
 bool __stdcall LoadWaterTextures(CTexture **tex) { CONV_STACK(tex); g_goSink[5] = (int)tex; g_goOp(); return g_goSink[12] != 0; }
-void CheckVehicleDb() { g_goSink[6] = 0; g_goOp(); }
+void CheckProgressionData() { g_goSink[6] = 0; g_goOp(); }
 void CountCourseEvents() { g_goSink[7] = 0; g_goOp(); }
 void FixupTextureTable(CPackedTable *table) { g_goOp(); g_goSink[8] = (int)table; g_goOp(); g_goSink[8] += (int)table; }   // 0x14730: ESI
 void InitEATraxSprite(CEATraxSprite *spr)          // 0x2DE40: spr=EDI

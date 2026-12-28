@@ -247,7 +247,7 @@ void CCarViewer::Reset()
     mode = 0;
     owner = 0;
     reset = true;
-    m_sub.Init();
+    m_camera.Construct();
     m_step = 1;
 }
 
@@ -255,7 +255,7 @@ void CCarViewer::Reset()
 struct SBootState
 {
     char  m_pad000[0x1E0];
-    float m_viewFov, m_view14;          // +0x1E0 m_sub as the view camera's CViewTarget
+    float m_viewFov, m_view14;          // +0x1E0 m_camera as the view camera's CViewTarget
     char  m_pad1e8[8];
     CQuat m_viewRotation;               // +0x1F0
     CVec4 m_viewPosition;               // +0x200
@@ -425,12 +425,12 @@ void CCarViewer::Update()
     SCarPartModel *model = car->model;
     if (d->m_needsSetup) {
         d->m_cameraDistance = (model->anchorA.z - model->anchorB.z) * krBootLengthScale;
-        CChildGroup *sub = &m_sub;
-        if (m_sub.Activate()) {
+        CGtCamera *sub = &m_camera;
+        if (m_camera.Prepare()) {
             d->m_viewFov = krBootStartFov;
             d->m_view14 = 0.0f;
             g_viewCamera.m_target = (CViewTarget *)sub;
-            sub->m_40 = (int)&g_viewCamera;
+            sub->m_viewCamera = (int)&g_viewCamera;
         }
         d->m_needsSetup = 0;
     }
@@ -537,7 +537,7 @@ void CCarViewer::Update()
         orient.GetQuat(d->m_viewRotation);
         d->m_viewPosition = both.row[2] * -d->m_cameraDistance;
     }
-    m_sub.Notify(g_frameTime);
+    m_camera.Update(g_frameTime);
     {
         CMatrix *part = damage->partBase;
         for (int j = 0; j < car->model->numParts; j++) {
@@ -680,7 +680,7 @@ void CCarViewer::Stop()
         owner->Release();
     if (mode)
         mode->Stop();
-    m_sub.Stop();
+    m_camera.Release();
     int *delay = &g_memoryManager.m_modeHold;
     *delay = 2;
     m_step = 0x18;

@@ -262,7 +262,7 @@ void CB3OnlineOptimatchMenuPageStorage::Release() {}
 void CB3OnlineJoinGamePageStorage::Release() {}
 void CB3OnlineSelectTrackPageStorage::Release() {}
 void CB3OnlineGameCreatePageStorage::Release() {}
-void C_vt_003ABE94::Release() {}
+void CWaitForButtonPage::Release() {}
 void CB3MyBurnoutRewardsPage::Release() {}
 void CB3RaceResultsPage::Release() {}
 void CB3MyBurnoutRewardsStatsPage::Release() {}
@@ -292,10 +292,10 @@ void CB3CrashResultsPage::Release() {}
 void CB3MultiplayerNamesPage::Release() {}
 void CB3MyBurnoutTrainingPage::Release() {}
 void CB3MainMenuPage::Release() {}
-void C_vt_003ABFFC::Update() {}
-void C_vt_003ABFFC::Release() {}
-void C_vt_003ABFFC_2::Update() {}
-void C_vt_003ABFFC_2::Release() {}
+void CB3OnlineWaitPage::Update() {}
+void CB3OnlineWaitPage::Release() {}
+void CB3OnlineWaitingForPlayersPage::Update() {}
+void CB3OnlineWaitingForPlayersPage::Release() {}
 void CB3MyBurnoutRewardsTrophiesPage::Release() {}
 void CB3CrashIntroPage::Release() {}
 void CB3LoadingScreenPage::Release() {}
@@ -329,7 +329,7 @@ void CB3MultiplayerGameOptionsPage::Release() {}
 #pragma comment(linker, "/alternatename:?ReplaceRow@CB3CrashResultsPage@@UAEXH@Z=?ReplaceRow@CB3RoadRageResultsPage@@UAEXH@Z")          // 0x8A2F0
 #pragma comment(linker, "/alternatename:?Update@CB3RoadRageResultsPage@@UAEXXZ=?Update@CB3RaceResultsPage@@UAEXXZ")            // 0x88CC0
 #pragma comment(linker, "/alternatename:?Update@CB3CrashResultsPage@@UAEXXZ=?Update@CB3OnlineCrashResultsPage@@UAEXXZ")      // 0x96A90
-#pragma comment(linker, "/alternatename:?Update@CB3AwardPresentationPage@@UAEXXZ=?Update@C_vt_003ABE94@@UAEXXZ")            // 0x8D6C0
+#pragma comment(linker, "/alternatename:?Update@CB3AwardPresentationPage@@UAEXXZ=?Update@CWaitForButtonPage@@UAEXXZ")            // 0x8D6C0
 #pragma comment(linker, "/alternatename:?Release@CB3AwardPresentationPage@@UAEXXZ=?Construct@CCameraBase@@UAEXXZ")                // 0x15B160
 #endif
 

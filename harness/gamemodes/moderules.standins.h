@@ -31,7 +31,7 @@ void CB3StageLogic::OnPreCrashReset(CCarEntity *) { s_modeSink = 19; }
 #endif
 void CB3StageLogic::OnPostCrashReset(CCarEntity *) { s_modeSink = 20; }
 #ifndef HAVE_GM007_SLOTS
-void CB3StageLogic::OnNonFatalCollision(CRacer *, int) { s_modeSink = 21; }
+void CB3StageLogic::OnNonFatalCollision(CCarEntity *, CB3TrafficVehicle *) { s_modeSink = 21; }
 void CB3StageLogic::OnPropHit(int) { s_modeSink = 22; }
 #endif
 void CB3StageLogic::OnTakedown(CRacer *, CRacer *) { s_modeSink = 23; }
@@ -78,7 +78,7 @@ void CB3StageLogic::IncrementTotalScore(int value) { s_modeSink = value; }
 bool CB3StageLogic::AllResultsAreIn() { return s_modeSink == 61; }
 int  CB3StageLogic::GetNumRoundsPlayed() { s_modeSink = 62; return 62; }
 #ifndef HAVE_ONRACERRESULT
-void CB3StageLogic::OnCrashStart(CRacer *, const CRaceResult *) { s_modeSink = 18; }
+void CB3StageLogic::OnCrashStart(CCarEntity *, const CRaceResult *) { s_modeSink = 18; }
 #endif
 void CB3StageLogic::OnQuit() { s_modeSink = 7; }
 int  CB3StageLogic::GetTitleType() { return s_modeSink; }
@@ -166,7 +166,7 @@ void CModeCOnline::OnQuit() { s_modeSink = 154; }        // 0x29BF0 (esc56: virt
 void CModeCOnline::UpdateLoading() { s_modeSink = 228; }
 #endif
 #ifndef HAVE_COL_OnRacerResult
-void CModeCRacing::OnCrashStart(CRacer *, const CRaceResult *) { s_modeSink = 218; }
+void CModeCRacing::OnCrashStart(CCarEntity *, const CRaceResult *) { s_modeSink = 218; }
 #endif
 #ifndef HAVE_COL_GetQueryValue
 void CModeCRacing::GetGameModeScore(int, const CModeQuery *, int *) { s_modeSink = 257; }

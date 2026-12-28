@@ -115,7 +115,7 @@ bool ScoreTakedown(CRacer *victim, CRaceProgress *p);
 void ScoreComboUpdate(CScoreCombo *c);
 void ScoreCrashEscapeAward(CScoreCombo *combo, int idx);
 // Thresholds CB3Score::Prepare hands to the fast-boost tracker (addresses are masked).
-float g_scoreEvtVt3A4A0C_[4];
+float g_fastBoostMinima[4];
 void *volatile harness_escape_p113[] = { &g_grindBoostRate, &g_boostStartBoost, &g_boostStartPoints, &g_frameTime };
 
 // ---- p131_score ----

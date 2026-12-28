@@ -1,6 +1,6 @@
 // CQuatPos::ToMatrix (0x13E50 of app/mathcopies, core/matrix.h) for harnesses whose targets call it: use this instead of
 // #include "../../src/app/mathcopies.cpp" (that file holds only this plain function, HEADER_INLINE markers and
-// FillInvalidIds, which only the CB3Game constructor calls).
+// ResetCpuMonitors, which only the CB3Game constructor calls).
 // esc515/esc517: in the game 0x13E50 calls the COMDAT copy 0x13D10 (CQuat::ToMatrix), and its callers re-read memory
 // after the call (Retarget 0x15BEF0 re-reads m_68 it stored before the call). Linking src/app/mathcopies.cpp let LTCG see
 // that ToMatrix writes only its return slot, so callers forwarded stores across it. The quat product through a

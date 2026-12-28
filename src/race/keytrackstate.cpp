@@ -1,4 +1,4 @@
-// A state of a player's camera flow (vtable 0x003A94F8) that steps the camera key track while g_47A100 is 2 or 3.
+// A state of a player's camera flow (vtable 0x003A94F8) that steps the camera key track while g_cameraEditorMode is 2 or 3.
 #include "core/consts/barrier.h"
 #include "core/consts/allmaths.h"
 #include "core/consts/worldaxes.h"
@@ -17,7 +17,7 @@
 #include "render/graphicsmgr.h"         // g_graphicsManager.SetView 0x2F380 (NotifyLeader)
 #include "gamemodes/memorytable.h"
 
-#include "camera/cameratuning.h"        // g_47A100
+#include "camera/cameratuning.h"        // g_cameraEditorMode
 
 // Installed by 0x15900 at owner+0x218.
 #include "race/flowstates.h"
@@ -29,7 +29,7 @@ void CB3PlayerCameraStateEditor::OnMessage(int msg, int context, int a, int b)
     case STATEMSG_LEAVE:
         return;
     case STATEMSG_UPDATE:
-        if (g_47A100 == 2 || g_47A100 == 3)
+        if (g_cameraEditorMode == 2 || g_cameraEditorMode == 3)
             ((CB3PlayerCameraManager *)context)->m_camera.Update();
         return;
     case STATEMSG_ENTER:

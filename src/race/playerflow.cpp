@@ -84,8 +84,8 @@ bool CFlowCameraTrack::Advance()
     }
     return true;
 }
-extern int g_replayCameraBase;  // 0x0047A134
-extern int g_raceCamStep;               // 0x0047A12C 0 intro clip, 1 after clip, 2 done, 3 idle
+extern int g_cameraBuffer;  // 0x0047A134
+extern int g_cameraLoadStep;               // 0x0047A12C 0 intro clip, 1 after clip, 2 done, 3 idle
 
 // The race camera data block (0x47A134 points at it; a CLock-managed buffer): the intro clip's camera
 // points, then the two .kfs clip buffers and the camera tuning block.
@@ -101,10 +101,10 @@ struct CRaceCamData
     CReplaySlot   m_slots[2];         // +0x28D0, +0x2A80
     char          m_tuning[4];        // +0x2C30 camera tuning (InitCamTuning)
 };
-#define g_raceCamData IN_OBJECT(g_replayCameraBase, 0, CRaceCamData **)  // 0x0047A134
-extern bool          g_raceAfterClip; // 0x0047A130 the after clip loaded
-extern bool          g_raceCam47A131; // 0x0047A131
-extern bool          g_replayCamera;  // 0x0047A132 the intro clip loaded
+#define g_raceCamData IN_OBJECT(g_cameraBuffer, 0, CRaceCamData **)  // 0x0047A134
+extern bool          g_afterClipLoaded; // 0x0047A130 the after clip loaded
+extern bool          g_replayClipLoaded; // 0x0047A131
+extern bool          g_introClipLoaded;  // 0x0047A132 the intro clip loaded
 
 // InitCamTuning (0x160B90) must be called through this wrapper, or CValueRegistry::Register (0x1AEDB0) changes.
 static __forceinline void LoadRaceFlow_InitCamTuning(char *tuning) { InitCamTuning(tuning); }
@@ -125,23 +125,23 @@ bool PrepareCameraBuffer()
         d->m_slots[1].m_id = 0;
         LoadRaceFlow_InitCamTuning(d->m_tuning);
     }
-    switch (g_raceCamStep) {
+    switch (g_cameraLoadStep) {
     case 0: {
-        int r = KfsLoadStep(&g_raceKfsLoad, g_raceCamData->m_introClip, 1);
+        int r = KfsLoadStep(&g_cameraEditor, g_raceCamData->m_introClip, 1);
         if (r == 0) {
-            g_replayCamera = false;
-            g_raceCamStep = 1;
+            g_introClipLoaded = false;
+            g_cameraLoadStep = 1;
         } else if (r == 2) {
-            g_replayCamera = true;
-            g_raceCamStep = 1;
+            g_introClipLoaded = true;
+            g_cameraLoadStep = 1;
         }
         return false;
     }
     case 1: {
-        int r = KfsLoadStep(&g_raceKfsLoad, g_raceCamData->m_afterClip, 3);
+        int r = KfsLoadStep(&g_cameraEditor, g_raceCamData->m_afterClip, 3);
         if (r == 0) {
-            g_raceAfterClip = false;
-            g_raceCamStep = 2;
+            g_afterClipLoaded = false;
+            g_cameraLoadStep = 2;
             return false;
         }
         if (r != 2)
@@ -164,13 +164,13 @@ bool PrepareCameraBuffer()
             } while (i < d->m_count);
         }
         memset(d->m_afterClip, 0, sizeof(d->m_afterClip));
-        g_raceAfterClip = true;
-        g_raceCamStep = 2;
+        g_afterClipLoaded = true;
+        g_cameraLoadStep = 2;
         return false;
     }
     case 2:
-        g_raceCamStep = 3;
-        g_raceCam47A131 = false;
+        g_cameraLoadStep = 3;
+        g_replayClipLoaded = false;
         return true;
     }
     return true;
@@ -192,20 +192,20 @@ void CB3PlayerCameraManager::Setup(int index)
     m_introRunning = false;
     m_flags = 0;
     if (m_index == 0) {
-        g_replayCameraBase = 0;
-        g_raceKfsLoad.m_file = 0;
-        g_raceKfsLoad.m_state = 0;
+        g_cameraBuffer = 0;
+        g_cameraEditor.m_file = 0;
+        g_cameraEditor.m_state = 0;
         g_47A0D4 = 1;
-        g_raceCamStep = 0;
+        g_cameraLoadStep = 0;
     }
     ((CFlowCameraTrack *)&m_camera)->flow = this;
     ChangeState(this, 0xBA38E6DC828A38A1ui64, 0);
 }
 
-// A second name for g_replayCameraBase, which PreparePlayerCamera (0x1674B0) must use. The linker line below gives
+// A second name for g_cameraBuffer, which PreparePlayerCamera (0x1674B0) must use. The linker line below gives
 // it that object's address; without it the camera keys would be read from the wrong place.
-extern char *g_flow47A134;      // 0x0047A134 (record table: per key +0x990 time, +0x9A4 flags, stride 0x20)
-#pragma comment(linker, "/alternatename:?g_flow47A134@@3PADA=?g_replayCameraBase@@3HA")
+extern char *g_cameraBufferBytes;      // 0x0047A134 (record table: per key +0x990 time, +0x9A4 flags, stride 0x20)
+#pragma comment(linker, "/alternatename:?g_cameraBufferBytes@@3PADA=?g_cameraBuffer@@3HA")
 
 // Slot views for the virtual calls below. The functions must have no bodies, or the calls stop being virtual.
 struct CMvpFlowContext                  // +0x250: slots 0, 2
@@ -422,7 +422,7 @@ bool PreparePlayerCamera(void *flowp)
     flow->m_time = 0.0f;
     flow->m_keyCursor = 0;
     g_flow47A104 = false;
-    g_flow47A105 = false;
+    g_cameraPausedByKey = false;
     flow->m_racer = g_raceState.racerPool[flow->m_index].progress.slot;
     // Slot 0 (reset) of each plain sub-state. Must be called through the member's address, without a pointer variable, here
     // and for m_context below: `m_keyCamera.v0()` would not be a virtual call.
@@ -436,7 +436,7 @@ bool PreparePlayerCamera(void *flowp)
     flow->m_timer.Attach((CB3PlayerCameraManager *)flow);
     flow->m_shake.Attach((CB3PlayerCameraManager *)flow);
     flow->m_trackSide.m_index = flow->m_index;
-    flow->m_aftermath.Attach(flow->m_index, g_flow47A134 + 0x2F70);
+    flow->m_aftermath.Attach(flow->m_index, g_cameraBufferBytes + 0x2F70);
 
     CFlowChaseShot *chaseA = &flow->m_chaseA;
     chaseA->Setup(flow->m_racer, false);
@@ -488,7 +488,7 @@ bool PreparePlayerCamera(void *flowp)
     flow->m_live = true;
     if (CurrentStateId(flow) == 0xBA38E6DC828A38A1ui64)
         flow->Notify(0x17, 0);
-    if (CurrentStateId(flow) == 0xBA38E63A96099FBFui64 && g_47A100 == 2)
+    if (CurrentStateId(flow) == 0xBA38E63A96099FBFui64 && g_cameraEditorMode == 2)
         flow->m_camera.Start();
     return true;
 }
@@ -496,7 +496,7 @@ bool PreparePlayerCamera(void *flowp)
 #define g_lastStepFrames IN_OBJECT(g_game, 0x2e20c, int *)  // 0x004D53AC (frame count of the last step)
 
 // Not read by anything, but these two must have their addresses taken for CB3PlayerCameraManager::Tick (0x167940).
-__declspec(selectany) void *volatile g_linkEscapeFlowTick[] = { &g_flow47A105, &g_lastStepFrames };
+__declspec(selectany) void *volatile g_linkEscapeFlowTick[] = { &g_cameraPausedByKey, &g_lastStepFrames };
 
 // Views of the virtual calls Tick makes (the shared headers don't declare these slots yet).
 struct CFlowStateTickView { virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3();
@@ -504,7 +504,7 @@ struct CFlowStateTickView { virtual void v0(); virtual void v1(); virtual void v
 struct CFlowContextView   { virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3();
                             virtual void Tick(float dt); };                         // slot 4 (+0x10)
 struct CFlowMessageView   { virtual void OnMessage(int msg, int context, int a, int b); };   // slot 0
-// The record table g_flow47A134 points at (the race camera data block): the keys at +0x990.
+// The record table g_cameraBufferBytes points at (the race camera data block): the keys at +0x990.
 struct CFlowKeyTable { char pad[0x990]; CCamKey m_keys[1]; };
 
 // FUNCTION: 0x00167940
@@ -529,14 +529,14 @@ void CB3PlayerCameraManager::Tick(float dt)
         m_pose.m_fov = 90.0f;
     ((CFlowContextView *)m_context)->Tick(dt);
     if (m_index == 0) {
-        unsigned flags = ((CFlowKeyTable *)g_flow47A134)->m_keys[m_keyCursor].flags;
+        unsigned flags = ((CFlowKeyTable *)g_cameraBufferBytes)->m_keys[m_keyCursor].flags;
         if ((flags & 0x80000000) == 0x80000000
-            && m_time >= ((CFlowKeyTable *)g_flow47A134)->m_keys[m_keyCursor].time) {
+            && m_time >= ((CFlowKeyTable *)g_cameraBufferBytes)->m_keys[m_keyCursor].time) {
             unsigned mode = flags >> 10 & 3;
             if (mode == 1)
-                g_flow47A105 = true;
+                g_cameraPausedByKey = true;
             else if (mode == 2)
-                g_flow47A105 = false;
+                g_cameraPausedByKey = false;
             m_keyCursor++;
         }
     }
@@ -704,10 +704,10 @@ float CB3PlayerCameraManager::ProgressPercent()
 }
 
 // ==== data this file owns ====
-CKfsLoad g_raceKfsLoad;                                  // 0x0047A0D0
-int g_raceCamStep;                                       // 0x0047A12C
-bool g_raceAfterClip;                                    // 0x0047A130
-bool g_raceCam47A131;                                    // 0x0047A131
-bool g_replayCamera;                                     // 0x0047A132
-int g_replayCameraBase;                                  // 0x0047A134
+CB3CameraEditor g_cameraEditor;                                  // 0x0047A0D0
+int g_cameraLoadStep;                                       // 0x0047A12C
+bool g_afterClipLoaded;                                    // 0x0047A130
+bool g_replayClipLoaded;                                    // 0x0047A131
+bool g_introClipLoaded;                                     // 0x0047A132
+int g_cameraBuffer;                                  // 0x0047A134
 // ==== end of data ====

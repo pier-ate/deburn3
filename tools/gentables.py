@@ -85,7 +85,7 @@ RECORDS = [
     ("g_eventPaths", 0x41A360, 28, "P", "src/assets/eventpaths.inc"),
     # q7x: structs of the career and track tables (constant data; the image after start-up holds the same values)
     ("g_eventTexts", 0x39E348, 73, "3i", "src/assets/eventtexts.inc"),
-    ("g_uiPaths419A20", 0x419A20, 46, "P", "src/assets/uipathlist.inc"),
+    ("g_satNavPaths", 0x419A20, 46, "P", "src/assets/uipathlist.inc"),
     ("g_trackInfo", 0x39EF00, 36, "10i", "src/camera/trackinfo.inc"),
     ("g_trackPointTable", 0x39F5C0, 36, "2f", "src/camera/trackpoints.inc"),
     ("g_c518Table", 0x3EB150, 706, "2h", "src/frontend/widgets/menutextids.inc"),     # q31x

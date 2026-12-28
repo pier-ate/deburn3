@@ -861,7 +861,7 @@ public:
 class CSessionHandle
 {
 public:
-    virtual void V0(); virtual void V1(); virtual void V2(); virtual void V3(); virtual void V4(); virtual void V5();
+    virtual void Reset(); virtual void Start(); virtual void Update(); virtual void Render(); virtual void Stop(); virtual void IsFinished();
     virtual int  GetLapCount();
 };
 // The loaded .bgv model data at +0x50 (the value CLock::TryAcquire returns).

@@ -15,7 +15,7 @@
 // FUNCTION: 0x00013b20
 // Sets 30 of the first 31 dwords of a block to -1 (index 2 is left alone); called once, from the
 // CB3Game constructor (0x15BDF). What the block is, is not known.
-void FillInvalidIds(int *p)
+void ResetCpuMonitors(int *p)
 {
     p[0] = -1;
     p[1] = -1;

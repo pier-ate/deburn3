@@ -59,7 +59,7 @@ extern CB3World g_world;                  // 0x0060EA00
 #include "audio/musicstream.h"  // g_memoryManager.mode
 #include "core/vec4.h"
 #include <string.h>
-extern bool          g_raceAfterClip; // 0x0047A130 the after clip loaded
+extern bool          g_afterClipLoaded; // 0x0047A130 the after clip loaded
 #include "camera/flowblend.h"           // CB3BehaviourEffect::Start 0x15B690
 
 // The racing state of a player flow (vtable 0x003A9510, installed by 0x15900 at owner+0x200). Its
@@ -111,7 +111,7 @@ void CB3PlayerCameraStateCrashMode::OnMessage(int msg, int context, int a, int b
             sm->SetState(0xBA38E63A96099FBFui64, b);
             return;
         case 0xC:
-            if (g_raceAfterClip) {
+            if (g_afterClipLoaded) {
                 flow->SetActiveBehaviour(0xD);
                 flow->m_part.Reset();
             }
@@ -139,4 +139,4 @@ void CB3PlayerCameraStateCrashMode::OnMessage(int msg, int context, int a, int b
 #include "camera/cameratuning.h"    // AcquireSlot 0x160690
 #include "camera/players.h"         // CB3BehaviourFlyAround::Init 0x15BFF0
 #include "cg1/viewcamera.h"         // CViewCamera::m_target
-extern bool g_raceAfterClip;
+extern bool g_afterClipLoaded;

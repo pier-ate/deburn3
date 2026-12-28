@@ -1136,7 +1136,7 @@ void CB3OnlineLobbyPage::UpdateSelectPlayerPageMode()
         w.m_firstCell = 1;
         w.m_table = g_widgetMgr.m_table.m_text;
     }
-    int total = g_fe_4A1D4C + g_netSession.m_numPlayers;    // must be in this order
+    int total = g_extraLobbyPlayers + g_netSession.m_numPlayers;    // must be in this order
     if (input->m_up != 0) {
         unsigned short pos = m_cursor.pos;
         if (pos != 0) {
@@ -2160,7 +2160,7 @@ void CB3OnlineLobbyPage::UpdateHints()
 // Scrolls the list back up while fewer than a full page of rows would be shown.
 void CB3OnlineLobbyPage::ScrollBack()
 {
-    int total = g_fe_4A1D4C + g_netSession.m_numPlayers;   // must be in this order
+    int total = g_extraLobbyPlayers + g_netSession.m_numPlayers;   // must be in this order
     int shown = total - m_top;
     while (m_top != 0 && shown < ONLINE_VISIBLE_ROWS) {
         m_top--;
@@ -2759,7 +2759,7 @@ int CB3OnlineLobbyPage::FindEntry(int id)
 #include "core/vec2init.h"
 extern const int g_fe_modeTextIds[5] = { 709, 712, 714, 710, 713 }; // 0x00393A8C
 extern const int g_fe_limitTextIds[11] = { 3181, 958, 350, 351, 352, 353, 354, 355, 356, 357, 358 }; // 0x00393AA0
-int g_fe_4A1D4C = 0;                                     // 0x004A1D4C
+int g_extraLobbyPlayers = 0;                                     // 0x004A1D4C
 CVec2 g_lobbyListPivot(0.0f, 0.0f);                           // 0x004A2FD0 (must be set by the constructor)
 CVec2 g_lobbyPopupPivot(0.0f, 0.0f);                           // 0x004A2FD8
 // ==== end of data ====

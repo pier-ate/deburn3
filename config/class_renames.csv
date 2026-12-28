@@ -310,3 +310,5 @@ C_vt_003B11EC,CB3TrafficPhysics,class,name_renames.csv batch 1
 C_vt_003B11C8,CB3NetworkCar,class,name_renames.csv batch 1
 C_vt_003B122C,CB3CrashScore,class,name_renames.csv batch 1
 C_vt_003ABF34,CB3OnlineLobbyPageStorage,class,name_renames.csv batch 1
+C_vt_003ABE94,CWaitForButtonPage,class,name_renames.csv batch 1
+C_vt_003ABFFC,CB3OnlineWaitPage,class,name_renames.csv batch 1

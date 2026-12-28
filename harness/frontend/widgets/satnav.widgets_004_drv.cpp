@@ -6,7 +6,7 @@
 // IsOnCourse / IsEventOnCourse stand-ins, g_unlocked / g_eventUnlocked, g_trackVariants storage
 // and the real CgsIDToString (shared with CB3SatNavComponent's 0xD80E0 case).
 // Stand-ins for src/frontend/widgets/satnav.cpp 0xD80E0 (p384_fron): IsOnCourse (region=EAX, entry=ECX,
-// course on the stack), FindVehicle, the real events.cpp and the const tables the loops read (raw storage keeps the loads).
+// course on the stack), FindCrashEventChallenge, the real events.cpp and the const tables the loops read (raw storage keeps the loads).
 #include "frontend/satnav.h"
 #include "assets/vehicledb.h"
 #include "assets/events.h"

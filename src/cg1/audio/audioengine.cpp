@@ -243,7 +243,7 @@ CSound *__stdcall FindBankSound(void *bank, const CgsID *id, int flags)
 
 struct SBankNode { SBankNode *next; SBankNode *prev; CSoundBank bank; };
 struct SBankFree { char pad[0x10]; SBankNode *head; };
-extern int g_3F7B80;                                    // 0x003F7B80 (-1 until the first bank node is set up)
+extern int g_soundBankMonitorId;                                    // 0x003F7B80 (-1 until the first bank node is set up)
 extern "C" void *RwaWaveDictReadCreate(void *arg);         // 0x001F6C40 (RenderWare audio: returns the owner object)
 
 // Takes the first free bank node onto the used list; 0 when none is free (the game's `xor eax,eax` path).
@@ -290,8 +290,8 @@ void CSoundBankList::Init(void *effects, int count, const void *table)
         SBankNode *node = BankNodeTake(list);
         SBankRaw *bank = (SBankRaw *)&node->bank;
         bank->handle = 0;
-        if (g_3F7B80 == -1)
-            g_3F7B80 = 0;
+        if (g_soundBankMonitorId == -1)
+            g_soundBankMonitorId = 0;
         bank->list = 0;
         bank->pad3a9 = 0;
         bank->refs = 0;
@@ -393,9 +393,9 @@ inline CListenerRef *CListenerSet::Find(const float *pos)
     return best;
 }
 
-extern int g_audio3F7B84;                              // 0x003F7B84 (-1 = unset)
-extern int g_audio3F7B88;                              // 0x003F7B88
-extern int g_audio3F7B8C;                              // 0x003F7B8C
+extern int g_soundEngineMonitorId1;                              // 0x003F7B84 (-1 = unset)
+extern int g_soundEngineMonitorId2;                              // 0x003F7B88
+extern int g_soundEngineMonitorId3;                              // 0x003F7B8C
 
 // FUNCTION: 0x001ca350 ?InitEngine@CSoundMgr@@QAEXPBUSSoundConfig@@@Z
 // Brings the engine core up from the config block built by CSoundMgr::Init. The listener head must be cleared through
@@ -428,9 +428,9 @@ void CSoundMgr::InitEngine(const SSoundConfig *config)
     g_soundRandom.a = ~seed;
     m_openState = 1;
     m_pad2E05[0] = 0;
-    if (g_audio3F7B84 == -1) g_audio3F7B84 = 0;
-    if (g_audio3F7B88 == -1) g_audio3F7B88 = 0;
-    if (g_audio3F7B8C == -1) g_audio3F7B8C = 0;
+    if (g_soundEngineMonitorId1 == -1) g_soundEngineMonitorId1 = 0;
+    if (g_soundEngineMonitorId2 == -1) g_soundEngineMonitorId2 = 0;
+    if (g_soundEngineMonitorId3 == -1) g_soundEngineMonitorId3 = 0;
 }
 
 // FUNCTION: 0x001ca4a0
@@ -2594,11 +2594,11 @@ void CVoiceSlotPool::SetPaused(bool paused)
 }
 
 // ==== data this file owns (values and order from the XBE) ====
-int g_unread3F7B7C = -1;                                 // 0x003F7B7C (one more of them, which nothing reads)
-int g_3F7B80 = -1;                                       // 0x003F7B80
-int g_audio3F7B84 = -1;                                  // 0x003F7B84
-int g_audio3F7B88 = -1;                                  // 0x003F7B88
-int g_audio3F7B8C = -1;                                  // 0x003F7B8C
+int g_unusedSoundMonitorId = -1;                                 // 0x003F7B7C (one more of them, which nothing reads)
+int g_soundBankMonitorId = -1;                                       // 0x003F7B80
+int g_soundEngineMonitorId1 = -1;                                  // 0x003F7B84
+int g_soundEngineMonitorId2 = -1;                                  // 0x003F7B88
+int g_soundEngineMonitorId3 = -1;                                  // 0x003F7B8C
 SVoiceMixBins g_voiceMixBins = {                         // 0x003F7B90 count, then { mix bin, level }
     8, { { 0, 0.0f }, { 1, 0.0f }, { 2, 0.0f }, { 3, 0.0f }, { 4, 0.0f }, { 5, 0.0f }, { 0x11, 1.0f }, { 0x12, 1.0f } },
 };

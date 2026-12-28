@@ -21,7 +21,7 @@ volatile int g_sink;
 volatile int g_s4, g_s5, g_s6;
 
 float FloorF(float x);
-CgsID __stdcall FindVehicleIdByKey(int key);
+CgsID __stdcall FindEventIdByKey(int key);
 int __fastcall NextOpenCup(int cup, int unusedEdx, int unusedStack);
 void SetChallengeMedalPending(int level, SProfileRecord *record);
 // esc103: FindEvent 0x157E60 and FindCrashEventIndex 0x157720 only read tables (no calls, no stores), so they are
@@ -56,7 +56,7 @@ int HighestCrashEventRank();
 bool __stdcall IsNewCrashEvent(SProfileRecord *profile, int entry, int x);
 // esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_trackOpenCount
 // esc329: re-escaped g_pickedSeriesSlot (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
-void *volatile harness_escape[] = { &g_vehicleDb, &g_profileCopyB, &g_raceState, &g_pickedSeriesSlot };
+void *volatile harness_escape[] = { &g_progressionData, &g_profileCopyB, &g_raceState, &g_pickedSeriesSlot };
 void IncreaseBurnoutPointTotal(SProfileRecord *record, int amount);
 void UpdateCupFlags();
 bool AllGoalsDoneFor(int key);
@@ -155,10 +155,10 @@ volatile CgsID g_out;
 
 #include "frontend/randomunlock.h"
 extern const signed char g_rankTable[20] = { 0, 1, 1, 2, 2, 3, 4, 5, 5, 6, 6, 7, 7, 8, 9, 10, 10, 11, 11, 12 }; // 0x0039DD20
-CVehicle *FindVehicle(int index) { g_s4 = index; g_fp(); return (CVehicle *)g_s5; }
-PIN_FUNC(FindVehicle);
-CVehicleClass *FindVehicleClass(int index) { g_s6 = index; g_fp(); return (CVehicleClass *)g_s4; }
-PIN_FUNC(FindVehicleClass);
+CChallengeInfo *FindCrashEventChallenge(int index) { g_s4 = index; g_fp(); return (CChallengeInfo *)g_s5; }
+PIN_FUNC(FindCrashEventChallenge);
+CChallengeGroup *FindCrashEventChallengeGroup(int index) { g_s6 = index; g_fp(); return (CChallengeGroup *)g_s4; }
+PIN_FUNC(FindCrashEventChallengeGroup);
 char IsInRegion(int entry, int region)
 {
     CONV_STACK(region);
@@ -189,10 +189,10 @@ PIN_FUNC(GetSystemTime);
 volatile int g_skip;
 bool __stdcall IsNewRace(int best, SProfileRecord *profile, int event);
 bool __stdcall RegionHasJustUnlockedEvent(bool flag, SProfileRecord *record, int region);
-CVehicle *FindEventVehicle(int event) { g_s4 = event; g_fp(); return (CVehicle *)g_s5; }
-PIN_FUNC(FindEventVehicle);
-CVehicleClass *FindEventClass(int event) { g_s6 = event; g_fp(); return (CVehicleClass *)g_s4; }
-PIN_FUNC(FindEventClass);
+CChallengeInfo *FindEventChallenge(int event) { g_s4 = event; g_fp(); return (CChallengeInfo *)g_s5; }
+PIN_FUNC(FindEventChallenge);
+CChallengeGroup *FindEventChallengeGroup(int event) { g_s6 = event; g_fp(); return (CChallengeGroup *)g_s4; }
+PIN_FUNC(FindEventChallengeGroup);
 PIN_FUNC(HighestCrashEventGroup);
 extern "C" __declspec(dllexport) void HarnessEntry(CgsID id)
 {
@@ -221,7 +221,7 @@ extern "C" __declspec(dllexport) void HarnessEntry(CgsID id)
     g_sink = RegionHasJustUnlockedEvent(g_s4 != 0, g_goalSetRec, g_s6);
     g_sink = RegionHasJustUnlockedEvent(g_s5 != 0, g_goalSetRec, 1);
     g_sink = RegionHasJustUnlockedEvent(g_s6 != 0, g_goalSetRec, 2);
-    g_out = FindVehicleIdByKey(g_skip);
+    g_out = FindEventIdByKey(g_skip);
     g_sink = NextOpenCup(g_s4, 0, g_s5);
     SetChallengeMedalPending(g_skip, g_goalSetRec);
     UnlockEverything(g_goalSetRec);

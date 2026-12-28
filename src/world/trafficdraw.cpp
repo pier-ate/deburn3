@@ -78,7 +78,7 @@ extern struct CB3EffectsManager g_effectsManager;  // 0x005A9A00
 struct CModelBlurState;
 struct SModelBlurLights;
 #define g_worldStreams IN_OBJECT(g_world, 0x12adc8, CWorldStream (*)[])  // 0x007397C8 (0x1CC each, by view)
-#define g_racePlayerRacer73BB8C IN_OBJECT(g_world, 0x12d18c, char (*)[])  // 0x0073BB8C (0x27E0 per view: the view's racer)
+#define g_viewRacerSlots IN_OBJECT(g_world, 0x12d18c, char (*)[])  // 0x0073BB8C (0x27E0 per view: the view's racer)
 extern char g_blurSlotTable[];  // 0x004D6C90
 #define g_modelBlurState IN_OBJECT(g_blurSlotTable, 0, CModelBlurState *)  // 0x004D6C90
 #include "race/playerflow.h"
@@ -326,7 +326,7 @@ void __stdcall RenderTraffic(CB3TrafficSystem *traffic, int view)
     // ONLY-MATCHING: the volatile reads.
     lodDist2[1] = LodDist2(*(MATCH_VOLATILE float *)&g_graphicsManager.m_trafficLodNear);
     lodDist2[0] = LodDist2(*(MATCH_VOLATILE float *)&g_graphicsManager.m_trafficLodFar);
-    int racer = g_racePlayerRacer73BB8C[view * 0x27E0];
+    int racer = g_viewRacerSlots[view * 0x27E0];
 
     SRenderFrame frame;
     SViewBatch &sb = frame.sb;
@@ -611,7 +611,7 @@ void CB3TrafficSystem::Streak(int i, const CVec4 *origin, const CVec4 *vel, cons
 
 SVec4Init g_axisXData(1.0f, 0.0f, 0.0f, 0.0f);           // 0x004175F0
 SVec4Init g_axisYData(0.0f, 1.0f, 0.0f, 0.0f);           // 0x00417600
-SVec4Init g_unread417610(0.0f, 0.0f, 1.0f, 0.0f);        // 0x00417610 nothing reads it
+SVec4Init g_axisZData(0.0f, 0.0f, 1.0f, 0.0f);        // 0x00417610 nothing reads it
 SVec4Init g_glowVecsData[5] = {                          // 0x00417620
     SVec4Init(1.8f, 0.0f, 0.0f, 0.0f), SVec4Init(2.0f, 1.4f, 0.2f, 0.0f), SVec4Init(0.8f, 2.0f, 0.8f, 0.0f),
     SVec4Init(0.0f, 0.5f, 0.0f, 0.0f), SVec4Init(0.0f, -0.5f, 0.0f, 0.0f),

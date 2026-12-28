@@ -6,7 +6,7 @@
 #define FE_DEFINE_SCREEN_GLOBALS
 #include "../fe_standins.h"
 #include "render/graphicsmgr.h"
-extern int g_fe_4A1D4C;
+extern int g_extraLobbyPlayers;
 #define ONL_POLL
 #define ONL_CCC90
 #define ONL_WIDGETMGR

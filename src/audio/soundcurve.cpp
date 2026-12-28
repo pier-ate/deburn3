@@ -130,7 +130,7 @@ extern const char *g_trafficGroupSmall;     // 0x003EC280 "Sound/CrashingTraffic
 extern const char *g_boostCfgPath;          // 0x003EC284 "../export/ValueDB/Sound/Boost.cfg"
 extern const char *g_boostGroup;            // 0x003EC288 "Sound/Boost"
 extern const char *g_pitchCurveGroup;      // 0x003EC28C "Sound/Doppler" (group of the pitch curve tables)
-extern int         g_trafficInit290;        // 0x003EC290 (-1 until Init has run)
+extern int         g_trafficSoundMonitorId;        // 0x003EC290 (-1 until Init has run)
 
 // CValueRegistry::RegisterFloat / the int variant as the game's compiler inlined them into Init
 // (as RegisterFloatInline in vehicleaudio.cpp): no range, count 0, flags 0.
@@ -316,8 +316,8 @@ void CAudioGame1A90::Init()
     g_valueDB->m_registry.RegisterFloat("Point Distances", g_pitchCurveGroup, g_pitchCurveSpeed, g_trafficCfgPath, 0.0f, 0.0f, 4, 0);
     g_valueDB->m_registry.RegisterFloat("Point Scalar", g_pitchCurveGroup, g_pitchCurveGainA, g_trafficCfgPath, 0.0f, 0.0f, 4, 0);
     g_valueDB->m_registry.RegisterFloat("Base Pitch", g_pitchCurveGroup, g_pitchCurveGainB, g_trafficCfgPath, 0.0f, 0.0f, 4, 0);
-    if (g_trafficInit290 == -1)
-        g_trafficInit290 = 0;
+    if (g_trafficSoundMonitorId == -1)
+        g_trafficSoundMonitorId = 0;
 }
 
 // ==== data this file owns (values and order from the XBE) ====
@@ -328,7 +328,7 @@ extern const char *g_trafficGroupSmall;
 extern const char *g_boostCfgPath;
 extern const char *g_boostGroup;
 extern const char *g_pitchCurveGroup;
-extern int g_trafficInit290;
+extern int g_trafficSoundMonitorId;
 extern float g_pitchCurveGainA[4];
 extern float g_pitchCurveGainB[4];
 extern float g_pitchCurveSpeed[4];

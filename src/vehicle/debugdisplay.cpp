@@ -34,7 +34,7 @@ void UpdateDebugMaxima();               // 0x00116110
 
 extern int g_debugVertCount;            // 0x004A1DA4 vertices queued by the streamed-mesh debug callbacks
 extern int g_debugVertCountB;           // 0x004A1DA8 the last surface id, not a count
-extern CRandom g_random478A38;          // 0x00478A38
+extern CRandom g_debugColourRandom;          // 0x00478A38
 // A queued debug vertex (0x20 bytes).
 struct SDebugVert
 {
@@ -425,11 +425,11 @@ bool StreamDebugCallbackTris(SDebugTri *tri)
     if (tri->m_68 != g_debugVertCountB) {
         g_debugVertCountB = tri->m_68;
         float r;
-        r = (float)NEXT_RANDOM(g_random478A38) * g_breakerRandScale;
+        r = (float)NEXT_RANDOM(g_debugColourRandom) * g_breakerRandScale;
         g_debugColour.x = r * 0.416666657f;
-        r = (float)NEXT_RANDOM(g_random478A38) * g_breakerRandScale;
+        r = (float)NEXT_RANDOM(g_debugColourRandom) * g_breakerRandScale;
         g_debugColour.y = r * 0.416666657f;
-        r = (float)NEXT_RANDOM(g_random478A38) * g_breakerRandScale;
+        r = (float)NEXT_RANDOM(g_debugColourRandom) * g_breakerRandScale;
         g_debugColour.z = r * 0.416666657f;
     }
     STri3 p;
@@ -506,8 +506,8 @@ void DrawStreamDebug(CDebugDisplay *d)
     int slot = WorldSectionAt(ws, &query);
     if (d->showTrackMesh) {
         g_debugVertCountB = 0;
-        g_random478A38.b = 0x2B9D6F8;
-        g_random478A38.a = 0xFD462907;
+        g_debugColourRandom.b = 0x2B9D6F8;
+        g_debugColourRandom.a = 0xFD462907;
         SStreamBlock *blk = ws->ReadyB(slot);
         if (!blk)
             return;
@@ -523,7 +523,7 @@ void DrawStreamDebug(CDebugDisplay *d)
 }
 
 // ==== data this file owns ====
-CRandom g_random478A38;                                  // 0x00478A38
+CRandom g_debugColourRandom;                                  // 0x00478A38
 int g_debugVertCount = 0;                                // 0x004A1DA4
 int g_debugVertCountB = 0;                               // 0x004A1DA8
 int g_maxEntities = 0;                                   // 0x004A1DAC

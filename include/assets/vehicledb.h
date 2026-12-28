@@ -1,46 +1,51 @@
-// The vehicle database built from pveh/vlist.bin (loaded by 0x15F10; class table 0x157300).
-// Vehicles are named by 64-bit base-40 IDs (CgsID). Groups hold classes
-// (TSPC, TRAF, HEVY, ... ), classes hold vehicles. Only the fields used by the lookups in vehiclelist.cpp are known.
+// The progression data, Data/PrgData.bin (loaded by 0x15F10): the challenges in the order in which they open. A challenge is one race
+// or crash event, or a series of races; the sets hold groups, and the groups hold challenges. Also the table of the crash events.
 #ifndef ASSETS_VEHICLEDB_H
 #define ASSETS_VEHICLEDB_H
 
 #include "core/inobject.h"
 #include "core/defs.h"                // CgsID
 
-struct CVehicleInfo
+struct CChallengeStage                  // track/series.h's CSeriesStage is the same record
 {
-    char  pad00[8];
-    CgsID id;                           // +0x08
+    CgsID track;                        // +0x00
+    CgsID id;                           // +0x08 the event: one of g_events or g_crashEventIds
 };
 
-struct CVehicle                         // 0x40 bytes
+struct CChallengeInfo                   // 0x40 bytes; track/series.h's CSeriesInfo is the same record
 {
     char          pad00[0x10];
     CgsID         m_carToWin;           // +0x10 0 = this event wins no car (probably the car's id; only tested against 0)
-    char          pad18[0x30 - 0x18];
-    int           kind;                 // +0x30 2 = a series for points (the same record as series.h's CSeriesInfo)
-    CVehicleInfo *info;                 // +0x34
+    char          pad18[0x1C - 0x18];
+    unsigned      flags;                // +0x1C 0 = always open; 1 = the previous one played; 2 = the
+                                        //       record's burnoutPoints reach `need`; 8 = by keys (0x10: any, else all); 4 = "played"
+                                        //       means won; 0x20 = no earlier sibling played; 0x1C00 = mark won
+    unsigned      need;                 // +0x20
+    unsigned char keys[4];              // +0x24 the keys of other challenges (0xFF = none)
+    int           key;                  // +0x28 its own key (FindEventIdByKey)
+    char          pad2C[0x30 - 0x2C];
+    int           kind;                 // +0x30 2 = a series for points
+    CChallengeStage *info;              // +0x34
     char          pad38[0x40 - 0x38];
-    void SetForwardSpeed(float t);          // 0x1204C0 (this=EAX, t=XMM0; src/vehicle/playercarrumble.cpp; the game-mode AI code reaches it through this view)
 };
 
-struct CVehicleClass                    // 0x18 bytes
+struct CChallengeGroup                  // 0x18 bytes
 {
     char      pad00[0x10];
-    CVehicle *vehicles;                 // +0x10
+    CChallengeInfo *vehicles;           // +0x10
     int       numVehicles;              // +0x14
 };
 
-struct CVehicleGroup                    // 8 bytes
+struct CChallengeSet                    // 8 bytes
 {
-    CVehicleClass *classes;             // +0x00
+    CChallengeGroup *classes;           // +0x00
     int            numClasses;          // +0x04
 };
 
-struct CVehicleDb
+struct CB3ProgressionDataStruct
 {
     int            f00;
-    CVehicleGroup *groups;              // +0x04
+    CChallengeSet *groups;              // +0x04 [1]: the crash events
     int            numGroups;           // +0x08
 };
 
@@ -49,11 +54,11 @@ enum
     kNumCrashEventIds = 100,
 };
 
-#define g_vehicleDb IN_OBJECT(g_game, 0x2ae48, CVehicleDb **)  // 0x004D1FE8
+#define g_progressionData IN_OBJECT(g_game, 0x2ae48, CB3ProgressionDataStruct **)  // 0x004D1FE8
 extern const CgsID g_crashEventIds[kNumCrashEventIds];    // 0x0039D870 (index = save/unlock slot)
 
-// The id search: the index of id in g_crashEventIds, -1 = unknown. FindVehicle 0x157760 and
-// FindVehicleClass 0x157850 expand it; everything else calls FindCrashEventIndex.
+// The id search: the index of id in g_crashEventIds, -1 = unknown. FindCrashEventChallenge 0x157760 and
+// FindCrashEventChallengeGroup 0x157850 expand it; everything else calls FindCrashEventIndex.
 inline int CrashEventIndexOf(CgsID id)
 {
     for (int i = 0; i < kNumCrashEventIds; i++)
@@ -70,7 +75,7 @@ int FindCrashEventIndex(CgsID id);
 // to a region (entry=EAX, region on the stack, char result).
 char IsInRegion(int entry, int region);
 
-// The text id of a vehicle's name (index into g_crashEventIds; -1 = unknown). Written out inline
+// The text id of a crash event's name (index into g_crashEventIds; -1 = unknown). Written out inline
 // by its users (0xCB257, 0x73AE0, online/crashrankings).
 inline int VehicleNameText(int index)
 {
