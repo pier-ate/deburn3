@@ -2494,7 +2494,7 @@ static __forceinline float MvpLimitYaw(float target, float yaw, float lim)
 
 // FUNCTION: 0x0011D460 ApplyDrivingForces
 // The driving forces of one physics step. In the air (no wheel of the first four on the ground): four damping probes along
-// the car's length and the air time. Slow (below +0x13AC mph) or in reverse: the bicycle model 0x11C7C0. Otherwise a slip
+// the car's length and the air time. Slow (below +0x13AC mph) or in reverse: CPlayerCar_TyreBicycle (0x11C7C0). Otherwise a slip
 // model per wheel (the front ones in the steered frame), the powerslide's yaw control, and at the end gravity turned to
 // the car's up row.
 //

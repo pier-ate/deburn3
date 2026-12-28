@@ -728,7 +728,8 @@ struct SMvpCrashTable
 // record (rec->kind says which way was chosen). After a hit with another car (pair) it works out where both cars were hit, how
 // fast this one was and of what type the other is, and gives the car a push that fits (FireAirRam, and one straight up); some
 // of it by chance, and a player below 120 mph gets none one time in four. After a hit with a wall only a
-// head-on car (fwd . wall normal < -0.707) is pushed. Then the crash time (3 s in a race) and message 0x13 to the player's flow (the crash camera and HUD).
+// head-on car (fwd . wall normal < -0.707) is pushed. Then the crash time (3 s in a race) and message 0x13 to the
+// player's flow (the crash camera and HUD).
 void CSlotCar::StartRaceCarCrashing(void *table, int zeroB, int slot, int zeroA)
 {
     CVehicle *c = (CVehicle *)this;

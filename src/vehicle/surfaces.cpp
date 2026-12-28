@@ -1344,7 +1344,7 @@ void __stdcall CarPropResponse(void *world, CSlotContact *pair)
 // Tuning floats 0x112E70 reads (.data, image values: 0.1, 75, 20, 100, 2000, 0.1).
 extern float g_carTrafficLift;          // 0x003EBE40 height of the bounce impulse point above the car
 extern float g_carTrafficCrashMph;      // 0x003EBE44 impact (mph) x car+0x1534 above which a hit is a crash
-extern float g_carTrafficCrashMphRep;   // 0x003EBE48 the same while the replay shows
+extern float g_carTrafficCrashMphRep;   // 0x003EBE48 the same in crash mode
 extern float g_carTrafficImpulseScale;  // 0x003EBE6C
 extern float g_carTrafficImpulseCap;    // 0x003EBE70
 extern float g_carTrafficDepthScale;    // 0x003EBE74
@@ -1390,9 +1390,10 @@ static __forceinline float BoxFront(const CEntitySlot *slot)
 // HandleCarContact; a crash is allowed when g_collideTable says so and the traffic car is not flagged (+0x174 & 8).
 // A car not already crashed (+0x210) is first tested in 2D: the segment along its length against the traffic car's
 // (SegmentSegmentDistance); if they overlap the contact normal is that separation, and a hit slower than
-// car+0x1534 x 75 mph is a bounce (positional push-out at +0x130, a capped impulse, rules slot 21); otherwise the
-// crash path: start the car's crash (0x10DCA0 for a racer, 0x10E580 for another car), log the pair (0x114910),
-// mark the traffic car hit and run the crashed-pair response 0x113960.
+// m_crashResistance x 75 mph (20 in crash mode) is a bounce: the car is pushed out, gets a capped impulse and the mode is
+// told (CarHitTraffic). Otherwise the crash path: start the car's crash (StartCrashOfRaceCar 0x10DCA0 for a racer,
+// StartTrafficCrashing 0x10E580 for another car), give the traffic car a physics body (CrashTrafficBody 0x114910) and
+// run the response of a crashed pair (BodyBodyResponse 0x113960).
 void __stdcall VehicleTrafficResponse(void *world, CSlotContact *pair)
 {
     CTrafficHitRules *rules = (CTrafficHitRules *)g_session->m_mode;
@@ -1607,9 +1608,10 @@ static __forceinline void RearShunt(CTrafficHitRules *rules, CSlotContact *pair,
 
 // FUNCTION: 0x001121f0 ?RaceCarRaceCarResponse@@YGXPAUCSlotContact@@@Z
 // Plain car-vs-car contact (neither car crashed). Hull pair contacts (SetupPair); the cars are pushed apart in
-// the ground plane by mass; the two-body impulse (0x10F8D0) and a side push scaled by each car's spin (+0x1408)
-// are applied. Above 150 mph closing speed the collide table may start a crash of either car (0x10DCA0; the
-// second car gets the reversed contact). Then the contact is classified for the mode (slot 25): nose on tail is
+// the ground plane by mass; the two-body impulse (ContactImpulse2 0x10F8D0) and a push that grows with the other car's
+// steering (m_steer, +0x1408) are applied. Above 150 mph closing speed the collide table may start a crash of either car
+// (StartCrashOfRaceCar 0x10DCA0; the second car gets the reversed contact). Then the contact is classified for the mode
+// (slot 25): nose on tail is
 // a rear shunt (4 light / 6 hard, the hard one with a sound cue), otherwise a side swipe (3 light / 5 hard)
 // when fast enough for the heading difference; the attacker is the car behind unless the other is 40 mph faster.
 void __stdcall RaceCarRaceCarResponse(CSlotContact *pair)
@@ -1798,12 +1800,12 @@ static inline bool SlotKindIsLow(const unsigned char *kind)
 
 // FUNCTION: 0x00113960 ?BodyBodyResponse@@
 // Contact response for a pair with at least one crashed car (and for car pairs that are not two plain racers).
-// Contacts come from the box-box test 0x108EF0 when both are type-1 objects (+0x20C) and g_app.debug.b13 is
+// Contacts come from the box test BodiesTouch (0x108EF0) when m_hullReady (+0x20C) is 1 on both and g_app.debug.b13 is
 // set, else from the hull pair (SetupPair). The cars are pushed apart by mass (a car of collide kind 2 does not
 // move; a towing car moves with its tow), the normal is bent towards the closing velocity, and the two-body
-// impulse (0x10F8D0) is applied as a force. A racer still driving whose impulse exceeds 5000 (2500 against a
-// racer's wreck) is crashed too (0x10DCA0) unless the collide table, a flagged traffic car or the 1.5 s
-// takedown gap forbid it. Type-6 objects are told when a wreck hits them.
+// impulse (ContactImpulse2 0x10F8D0) is applied as a force. A racer still driving whose impulse exceeds 5000 (2500
+// against a racer's wreck) is crashed too (StartCrashOfRaceCar 0x10DCA0) unless the collide table, a flagged
+// traffic car or the 1.5 s takedown gap forbid it. Type-6 objects are told when a wreck hits them.
 void __stdcall BodyBodyResponse(SContactWorld world, CSlotContact *pair)
 {
     static float g_crashPairNormalBlend = -0.9f;    // 0x0041A4C0: the normal is bent towards the closing velocity by this
