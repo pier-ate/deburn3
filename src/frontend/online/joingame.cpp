@@ -643,9 +643,9 @@ static __forceinline void JoinFormat(UTF16 *dst, const UTF16 *fmt, const UTF16 *
 
 // Update must make its sound calls (and the text formatting above) through helpers: called directly they change how
 // FindSound 0x1C9E50 and WStrFormat 0x1B2FF0 take their parameters in the whole program.
-static __forceinline void BrowseSfxPlay(int ch, CgsID id, float vol, float pitch, bool loop, float fade)
+static __forceinline void BrowseSfxPlay(void *bank, CgsID id, float vol, float pitch, bool loop, float fade)
 {
-    g_sfx.Play(ch, id, vol, pitch, loop, fade);
+    g_sfx.Play(bank, id, vol, pitch, loop, fade);
 }
 static __forceinline void BrowseSfxKbMove() { g_sfx.PlayKbMove(); }
 static __forceinline void BrowseSfxKbSelect() { g_sfx.PlayKbSelect(); }

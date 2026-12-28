@@ -65,14 +65,14 @@ void CB3TableComponent::FitToText() { CONV_STACK_THIS(); ONL_ALIGNED_FRAME(); g_
 void *volatile g_escapeB06F0[] = { &g_buddyClient };
 CB3OnlineRecordsDisplayMenuPage g_screen;
 // 0x141010 CSfxPlayer::Play: channel=EAX, id/volume/pitch/loop/fade on the stack, ret 0x18.
-void CSfxPlayer::Play(int channel, CgsID id, float volume, float pitch, bool loop, float fade)
+void CSfxPlayer::Play(void *bank, CgsID id, float volume, float pitch, bool loop, float fade)
 {
     CONV_STACK(id); CONV_STACK(volume); CONV_STACK(pitch); CONV_STACK(loop); CONV_STACK(fade);
     // i7t: PollBack 0xB15A0 19 -> 0 (it matched in the whole-program link before): esp stays aligned up to its Play calls, so
     // `pop edi` is not hoisted above the first jne. A model for this TU only: with it in every Play stand-in 32 functions of
     // the other front-end TUs lose their match (the game's 0x141010 is no W function).
     ALIGN_NEED();
-    g_onlSink[20] = channel;
+    g_onlSink[20] = (int)bank;
     g_onlClob();
     g_onlSink[21] = (int)id + (int)volume + (int)pitch + loop + *(int *)&fade;
 }

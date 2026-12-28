@@ -12,14 +12,14 @@
 // 0x141010: channel=EAX, `this` unused, six stack dwords, ret 0x18 (harness/audio/sfxplayer.standins.h shape).
 static void (*volatile g_d5Clobber)();
 static volatile int g_d5Channel;
-void CSfxPlayer::Play(int channel, CgsID id, float volume, float pitch, bool loop, float fade)
+void CSfxPlayer::Play(void *bank, CgsID id, float volume, float pitch, bool loop, float fade)
 {
     CONV_STACK(id);
     CONV_STACK(volume);
     CONV_STACK(pitch);
     CONV_STACK(loop);
     CONV_STACK(fade);
-    g_d5Channel = channel;
+    g_d5Channel = (int)bank;
     g_d5Clobber();
     g_d5Channel = (int)id + (int)volume + (int)pitch + loop + (int)fade;
 }

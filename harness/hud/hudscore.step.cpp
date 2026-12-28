@@ -51,14 +51,14 @@ float CRaceProgress::LapFraction()
 // esc431: fe_standins.h's FE_STANDIN_PLAY form (every stack param pinned; the sink form dropped the unused
 // volume..fade and came out ret 8).
 // (0x57040 1948 -> 1911; the old body was `g_stepSink = channel + (int)id; g_stepFp();`.)
-void CSfxPlayer::Play(int channel, CgsID id, float volume, float pitch, bool loop, float fade)
+void CSfxPlayer::Play(void *bank, CgsID id, float volume, float pitch, bool loop, float fade)
 {
     CONV_STACK(id);
     CONV_STACK(volume);
     CONV_STACK(pitch);
     CONV_STACK(loop);
     CONV_STACK(fade);
-    g_stepSink = channel;
+    g_stepSink = (int)bank;
     g_stepFp();
     g_stepSink2 = (int)id + (int)volume + (int)pitch + loop + *(int *)&fade;
 }

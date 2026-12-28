@@ -139,14 +139,14 @@ void CFeFade::Reset() { char *data = (char *)this; data[0] = 0; data[1] = 0; g_s
 #endif
 
 #ifdef SS_PLAY
-void CSfxPlayer::Play(int channel, CgsID id, float volume, float pitch, bool loop, float fade)
+void CSfxPlayer::Play(void *bank, CgsID id, float volume, float pitch, bool loop, float fade)
 {
     CONV_STACK(id);
     CONV_STACK(volume);
     CONV_STACK(pitch);
     CONV_STACK(loop);
     CONV_STACK(fade);
-    g_ssSink[0] = channel;
+    g_ssSink[0] = (int)bank;
     g_ssClob2();
     g_ssSink[1] = (int)id + (int)volume + (int)pitch + loop + *(int *)&fade;
 }

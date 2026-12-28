@@ -59,14 +59,14 @@ int CB3ProfileMessageBoxComponent::GetAnswer(int a, bool b)
     return g_ssSink[25] + b;
 }
 // 0x141010 CSfxPlayer::Play: channel=EAX, five stack arguments, ret 0x18.
-void CSfxPlayer::Play(int channel, CgsID id, float volume, float pitch, bool loop, float fade)
+void CSfxPlayer::Play(void *bank, CgsID id, float volume, float pitch, bool loop, float fade)
 {
     CONV_STACK(id);
     CONV_STACK(volume);
     CONV_STACK(pitch);
     CONV_STACK(loop);
     CONV_STACK(fade);
-    g_ssSink[0] = channel;              // channel=EAX: read before the aligned-object call (esc36)
+    g_ssSink[0] = (int)bank;            // bank=EAX: read before the aligned-object call (esc36)
     W4A_NEEDS_ALIGNED();
     g_ssClob2();
     g_ssSink[1] = (int)id + (int)volume + (int)pitch + loop + *(int *)&fade;
@@ -120,5 +120,5 @@ extern "C" __declspec(dllexport) void HarnessEntry(int id)
     // esc36: reached through the vtable in the game; an indirect call keeps this=ECX (a direct call
     // re-homes it in ESI), from a non-aligned context so the target realigns itself.
     g_ac0e8->Update();
-    ((CSfxPlayer *)g_escapeP[0])->Play(1, kSoundFeStart, 1.0f, 1.0f, false, 0.0f);   // other objects/channels exist (keeps channel=EAX)
+    ((CSfxPlayer *)g_escapeP[0])->Play((void *)1, kSoundFeStart, 1.0f, 1.0f, false, 0.0f);   // other objects/banks exist (keeps bank=EAX)
 }

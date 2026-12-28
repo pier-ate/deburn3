@@ -16,10 +16,10 @@ CB3HUDManager g_hudManager;
 // esc357: 0x141950 the real body (timerticks.cpp; this=EDI, left on the stack, ret 4) over the esc355 Play
 // stand-in (0x141010: channel=EAX, id/volume/pitch/loop/fade on the stack, ret 0x18). Was this on the stack /
 // Play ret 8.
-void CSfxPlayer::Play(int channel, CgsID id, float volume, float pitch, bool loop, float fade)
+void CSfxPlayer::Play(void *bank, CgsID id, float volume, float pitch, bool loop, float fade)
 {
     CONV_STACK(id); CONV_STACK(volume); CONV_STACK(pitch); CONV_STACK(loop); CONV_STACK(fade);
-    g_sink521 = channel;
+    g_sink521 = (int)bank;
     g_fp521();
     g_sink521 = (int)id + (int)volume + (int)pitch + loop + *(int *)&fade;
 }

@@ -169,10 +169,10 @@ void *volatile g_drvEscapeDAC70[] = { &g_game, &g_feFade.m_texDict };
 // let the store alias this+0x252 (ours stored before the loop-guard compare, the game after it).
 void *volatile g_drvEscapeDD850[] = { &g_sfx };
 // 0x141010 CSfxPlayer::Play: channel=EAX, id/volume/pitch/loop/fade on the stack, ret 0x18.
-void CSfxPlayer::Play(int channel, CgsID id, float volume, float pitch, bool loop, float fade)
+void CSfxPlayer::Play(void *bank, CgsID id, float volume, float pitch, bool loop, float fade)
 {
     CONV_STACK(id); CONV_STACK(volume); CONV_STACK(pitch); CONV_STACK(loop); CONV_STACK(fade);
-    g_sink[6] = channel;
+    g_sink[6] = (int)bank;
     g_feClob();
     g_sink[7] = (int)id + (int)volume + (int)pitch + loop + *(int *)&fade;
 }

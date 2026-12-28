@@ -153,23 +153,23 @@ bool CSfxPlayer::LoadBanks(bool inGame)
     m_swooshAlt = true;
     if (inGame) {
         if (m_frontEndBank) {
-            g_soundMgr.m_banks.Unload((void *)m_frontEndBank);
+            g_soundMgr.m_banks.Unload(m_frontEndBank);
             m_frontEndBank = 0;
             return false;
         }
         if (!m_gameBank) {
-            m_gameBank = (int)g_soundMgr.m_banks.Load(GetGameBankName(), 1, 0x1000);
+            m_gameBank = g_soundMgr.m_banks.Load(GetGameBankName(), 1, 0x1000);
             if (!m_gameBank)
                 return false;
         }
     } else {
         if (m_gameBank) {
-            g_soundMgr.m_banks.Unload((void *)m_gameBank);
+            g_soundMgr.m_banks.Unload(m_gameBank);
             m_gameBank = 0;
             return false;
         }
         if (!m_frontEndBank) {
-            m_frontEndBank = (int)g_soundMgr.m_banks.Load(g_bankFrontEnd, 0, 0x2000);
+            m_frontEndBank = g_soundMgr.m_banks.Load(g_bankFrontEnd, 0, 0x2000);
             if (!m_frontEndBank)
                 return false;
         }
@@ -279,7 +279,7 @@ void CSfxPlayer::PlayShunt(const CVec4 &pos, CCarEntity *other, CCarEntity *car)
     if (other->m_racer->progress.kind == 0)
         human = true;
     CSoundParams params;
-    params.m_sound = FindBankSound((void *)m_gameBank, &kShuntSound, 1);
+    params.m_sound = FindBankSound(m_gameBank, &kShuntSound, 1);
     params.m_volume = m_shunt3D;
     params.m_frequency = (float)params.m_sound->m_data->m_sampleRate;
     params.m_pos.x = pos.x;
@@ -311,7 +311,7 @@ void CSfxPlayer::PlaySlam(const CVec4 &pos, CCarEntity *other, CCarEntity *car)
     if (other->m_racer->progress.kind == 0)
         human = true;
     CSoundParams params;
-    params.m_sound = FindBankSound((void *)m_gameBank, &kSlamSound, 1);
+    params.m_sound = FindBankSound(m_gameBank, &kSlamSound, 1);
     params.m_volume = m_slam3D;
     params.m_frequency = (float)params.m_sound->m_data->m_sampleRate;
     g_engineDuckTime = g_worldTime + kPoint06;
@@ -498,7 +498,7 @@ void CSfxPlayer::PlayTakedownHit(int level)
 void CSfxPlayer::PlayBoostGain()
 {
     CSoundParams params;
-    params.m_sound = FindBankSound((void *)m_gameBank, &kBoostGainSound, 0);
+    params.m_sound = FindBankSound(m_gameBank, &kBoostGainSound, 0);
     if (params.m_sound) {
         params.m_volume = g_boostGainVolume;
         params.m_frequency = (float)params.m_sound->m_data->m_sampleRate;
@@ -518,7 +518,7 @@ void CSfxPlayer::PlayBoostGain()
 void CSfxPlayer::PlayBoostLoss()
 {
     CSoundParams params;
-    params.m_sound = FindBankSound((void *)m_gameBank, &kBoostLossSound, 0);
+    params.m_sound = FindBankSound(m_gameBank, &kBoostLossSound, 0);
     if (params.m_sound) {
         params.m_volume = g_boostLossVolume;
         params.m_frequency = (float)params.m_sound->m_data->m_sampleRate;
@@ -539,14 +539,14 @@ void CSfxPlayer::PlayCount()
 }
 
 // FUNCTION: 0x00141010
-// Plays a sound by id from a bank (channel), or from any loaded bank when the channel is 0.
+// Plays a sound by id from a bank, or from any loaded bank when `bank` is 0.
 // `loop` picks the engine's player (0x1CD8D0) over the streamed one (0x1CD9F0); both mark the voice
 // as a cue's (bit 4 of +0x37 / +0x31).
-void CSfxPlayer::Play(int channel, CgsID id, float volume, float pitch, bool loop, float fade)
+void CSfxPlayer::Play(void *bank, CgsID id, float volume, float pitch, bool loop, float fade)
 {
     CSoundParams params;
-    if (channel)
-        params.m_sound = FindBankSound((void *)channel, &id, 0);
+    if (bank)
+        params.m_sound = FindBankSound(bank, &id, 0);
     else
         params.m_sound = g_soundMgr.m_banks.FindSound(&id, 0);
     if (params.m_sound) {
@@ -826,7 +826,7 @@ void CSfxPlayer::StartSpeakerTest()
     m_testLevel = 1.0f;
     if (!m_testVoiceA) {
         CSoundParams params;
-        params.m_sound = FindBankSound((void *)m_frontEndBank, &kSfxTestL, 0);
+        params.m_sound = FindBankSound(m_frontEndBank, &kSfxTestL, 0);
         if (params.m_sound) {
             params.m_volume = 1.0f;
             params.m_frequency = (float)params.m_sound->m_data->m_sampleRate;
@@ -838,7 +838,7 @@ void CSfxPlayer::StartSpeakerTest()
     }
     if (!m_testVoiceB) {
         CSoundParams params;
-        params.m_sound = FindBankSound((void *)m_frontEndBank, &kSfxTestR, 0);
+        params.m_sound = FindBankSound(m_frontEndBank, &kSfxTestR, 0);
         if (params.m_sound) {
             params.m_volume = 1.0f;
             params.m_frequency = (float)params.m_sound->m_data->m_sampleRate;
@@ -941,7 +941,7 @@ void CSfxPlayer::PlayIntro()
 {
     if (!m_busy) {
         CSoundParams params;
-        params.m_sound = FindBankSound((void *)m_frontEndBank, &kIntroL, 0);
+        params.m_sound = FindBankSound(m_frontEndBank, &kIntroL, 0);
         if (params.m_sound) {
             params.m_volume = 0.5f;
             params.m_frequency = (float)params.m_sound->m_data->m_sampleRate;
@@ -949,7 +949,7 @@ void CSfxPlayer::PlayIntro()
             params.m_pan = -1.0f;
             g_soundMgr.m_player.Play(&params);
         }
-        params.m_sound = FindBankSound((void *)m_frontEndBank, &kIntroR, 0);
+        params.m_sound = FindBankSound(m_frontEndBank, &kIntroR, 0);
         if (params.m_sound) {
             params.m_pan = 1.0f;
             g_soundMgr.m_player.Play(&params);

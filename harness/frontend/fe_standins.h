@@ -33,14 +33,14 @@ void CFeFade::Reset() { char *data = (char *)this; data[0] = 0; data[1] = 0; g_f
 #ifdef FE_STANDIN_PLAY
 // 0x141010 CSfxPlayer::Play: channel=EAX, id/volume/pitch/loop/fade on the stack, ret 0x18
 // (this unused).
-void CSfxPlayer::Play(int channel, CgsID id, float volume, float pitch, bool loop, float fade)
+void CSfxPlayer::Play(void *bank, CgsID id, float volume, float pitch, bool loop, float fade)
 {
     CONV_STACK(id);
     CONV_STACK(volume);
     CONV_STACK(pitch);
     CONV_STACK(loop);
     CONV_STACK(fade);
-    g_feSink[0] = channel;
+    g_feSink[0] = (int)bank;
     g_feClob2();
     g_feSink[1] = (int)id + (int)volume + (int)pitch + loop + *(int *)&fade;
 }

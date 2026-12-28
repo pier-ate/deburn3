@@ -563,9 +563,9 @@ static __forceinline void JoinShowTextPanel(const unsigned short *text)
 }
 
 // Update's sound calls.
-static __forceinline void JoinSfxPlay(int channel, CgsID id, float volume, float pitch, bool loop, float fade)
+static __forceinline void JoinSfxPlay(void *bank, CgsID id, float volume, float pitch, bool loop, float fade)
 {
-    g_sfx.Play(channel, id, volume, pitch, loop, fade);
+    g_sfx.Play(bank, id, volume, pitch, loop, fade);
 }
 // PlayFeBackSound (frontend/fescreen.h) through that helper.
 static __forceinline void JoinPlayBack()
@@ -676,9 +676,9 @@ void CB3OnlineOptimatchMenuPage::Update()
                 g_sfx.m_backStarted = true;
                 // ONLY-MATCHING: the volatile reads stop the compiler from merging these calls with case 1's.
                 if (g_sfx.m_enabled)
-                    JoinSfxPlay(*(MATCH_VOLATILE int *)&g_sfx.m_gameBank, 0x53706B33CF000000ui64, 0.2f, 1.0f, true, 0.0f);
+                    JoinSfxPlay(*(void *MATCH_VOLATILE *)&g_sfx.m_gameBank, 0x53706B33CF000000ui64, 0.2f, 1.0f, true, 0.0f);
                 else
-                    JoinSfxPlay(*(MATCH_VOLATILE int *)&g_sfx.m_frontEndBank, 0x53706B33CF000000ui64, 0.2f, 1.0f, false, 0.0f);
+                    JoinSfxPlay(*(void *MATCH_VOLATILE *)&g_sfx.m_frontEndBank, 0x53706B33CF000000ui64, 0.2f, 1.0f, false, 0.0f);
             }
             return;
         }

@@ -30,10 +30,10 @@ void *volatile g_escape002[] = { &g_feFade.m_texDict.m_layers, &g_graphicsManage
 
 void *volatile g_escapeSfx002[] = { &g_sfx };
 // 0x141010 CSfxPlayer::Play: channel=EAX, id/volume/pitch/loop/fade on the stack, ret 0x18.
-void CSfxPlayer::Play(int channel, CgsID id, float volume, float pitch, bool loop, float fade)
+void CSfxPlayer::Play(void *bank, CgsID id, float volume, float pitch, bool loop, float fade)
 {
     CONV_STACK(id); CONV_STACK(volume); CONV_STACK(pitch); CONV_STACK(loop); CONV_STACK(fade);
-    g_sk[14] = channel;
+    g_sk[14] = (int)bank;
     g_clob();
     g_sk[14] = (int)id + (int)volume + (int)pitch + loop + *(int *)&fade;
 }

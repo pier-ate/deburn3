@@ -104,7 +104,7 @@ struct CRaceCamData
     char          pad2B28[0x108];
     char          m_tuning[4];        // +0x2C30 camera tuning (InitCamTuning)
 };
-#define g_raceCamData IN_OBJECT(g_replayCameraBase, 0, CRaceCamData **)  // 0x0047A134 (= g_47A134 / g_replayCameraBase)
+#define g_raceCamData IN_OBJECT(g_replayCameraBase, 0, CRaceCamData **)  // 0x0047A134
 extern bool          g_raceAfterClip; // 0x0047A130 the after clip loaded
 extern bool          g_raceCam47A131; // 0x0047A131
 extern bool          g_replayCamera;  // 0x0047A132 the intro clip loaded
@@ -181,8 +181,6 @@ bool PrepareCameraBuffer()
     return true;
 }
 
-#define g_47A134 IN_OBJECT(g_replayCameraBase, 0, int *)  // 0x0047A134 g_replayCameraBase
-
 extern const CStateEntry g_flowStateTable[];    // 0x003A1C68
 extern CB3World g_world;                  // 0x0060EA00
 
@@ -199,7 +197,7 @@ void CB3PlayerCameraManager::Setup(int index)
     m_introRunning = false;
     m_flags = 0;
     if (m_index == 0) {
-        g_47A134 = 0;
+        g_replayCameraBase = 0;
         g_raceKfsLoad.m_file = 0;
         g_raceKfsLoad.m_state = 0;
         g_47A0D4 = 1;

@@ -105,14 +105,14 @@ bool CB3AftermathComponent::Open()
     return true;
 }
 // 0x141010 Play: channel=EAX, the rest on the stack, ret 0x18.
-void CSfxPlayer::Play(int channel, CgsID id, float volume, float pitch, bool loop, float fade)
+void CSfxPlayer::Play(void *bank, CgsID id, float volume, float pitch, bool loop, float fade)
 {
     CONV_STACK(id);
     CONV_STACK(volume);
     CONV_STACK(pitch);
     CONV_STACK(loop);
     CONV_STACK(fade);
-    g_sink[0] = channel;
+    g_sink[0] = (int)bank;
     g_clobS();
     g_sink[1] = (int)id + (int)volume + (int)pitch + loop + *(int *)&fade;
 }
