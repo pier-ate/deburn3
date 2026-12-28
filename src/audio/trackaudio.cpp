@@ -2507,7 +2507,7 @@ void CTrackAudio::UpdateCrashStreams(bool active)
         }
     } else if (state == 6) {
         if (m_crashStreamOpen) {
-            if (m_crashRestartCount++ % 5 == 0 && !g_raceState.pointToPoint && !g_raceState.pad15[0]) {
+            if (m_crashRestartCount++ % 5 == 0 && !g_raceState.pointToPoint && !g_raceState.trackNameHasM) {
                 char name[20];
                 int n = m_trackStreamCount++ % 2 + 1;
                 GetTrackSoundDir(m_crashStreamPath);

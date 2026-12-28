@@ -57,9 +57,6 @@ const float krGapBehind   = 5.0f;
 // Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
 inline float UnplacedConstants469(float r) { return r * krFarGap + r * krFarthestGap + r * krFullPace + r * krFastGap + r * krMediumGap; }
 
-// CRaceState +0x16 (0x0073A19A), still inside pad15 in game/racers.h: the direction the road is driven in.
-static inline bool RaceState16() { return *((bool *)&g_raceState + 0x16); }
-
 // The road position of the AI driver (+0x18C4 segment, +0x18C8 node), as 0x1709F0 reads it.
 struct CAIDriverRoadView
 {
@@ -264,7 +261,7 @@ void CB3AICar::Release()
 // FUNCTION: 0x001709b0
 void CB3AICar::StopCrashing()
 {
-    PutBackOnRoad(this, RaceState16());
+    PutBackOnRoad(this, g_raceState.roadDirection);
     m_crashing = false;
     m_stoppedCrashing = true;
     m_driveDir.v = _mm_setzero_ps();
@@ -727,7 +724,7 @@ void ResetCarInSlice(int value, void *carField, CRacer *driver)
     a->m_driveDir.v = _mm_setzero_ps();
     a->m_lastDriveDir.v = _mm_setzero_ps();
     a->m_planner.Reset();
-    CB3AICar::PutBackOnRoad(a, RaceState16());
+    CB3AICar::PutBackOnRoad(a, g_raceState.roadDirection);
     StopImmediately((CPlayerCar *)d->m_car);
 }
 
@@ -742,7 +739,7 @@ void CPlannedCar::OnSetActive(bool restart)
         car->m_driveDir.v = _mm_setzero_ps();
         car->m_lastDriveDir.v = _mm_setzero_ps();
         car->m_planner.Reset();
-        CB3AICar::PutBackOnRoad(car, RaceState16());
+        CB3AICar::PutBackOnRoad(car, g_raceState.roadDirection);
         car->m_skipNextUpdate = true;
         return;
     }

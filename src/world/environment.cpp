@@ -300,7 +300,7 @@ void CEnvironment::Update(float dt)
 {
     float t = m_skySpeed * dt + m_skyTime + 1.0f;
     m_skyTime = t - (float)(int)t;
-    bool tint = g_raceState.pad15[0] || g_raceState.pointToPoint;
+    bool tint = g_raceState.trackNameHasM || g_raceState.pointToPoint;
     for (int i = 0; i < g_raceState.numLocal; i++) {
         if (tint)
             UpdateSunByPlace(this, i);

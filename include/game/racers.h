@@ -353,12 +353,14 @@ struct CRaceState
     CSplit  *splits;                    // 0x00 (0x73A184)
     int      numSplits;                 // 0x04 (0x73A188)
     int      numFinished;               // 0x08 (0x73A18C) racers that came to the end of the race; the next one's rank
-    int      f0c;                       // 0x0C (0x73A190) copied into the net snapshot header
+    int      f0c;                       // 0x0C (0x73A190) the loaded track, a CgsID, 0 for none (SetWorldTrackID 0x1AAE30)
     int      f10;                       // 0x10 (0x73A194)
     bool     pointToPoint;              // 0x14 (0x73A198) probably
-    char     pad15[0x18 - 0x15];
+    bool     trackNameHasM;             // 0x15 (0x73A199) the fourth letter of the track's name is an M
+    bool     roadDirection;             // 0x16 (0x73A19A) the way the road is driven
+    char     pad17;
     int      numRacers;                 // 0x18 (0x73A19C)
-    char     pad1C[0x20 - 0x1C];
+    int      numPrepared;               // 0x1C (0x73A1A0) while loading: racers whose car is loaded
     int      numActiveRacers;            // 0x20 (0x73A1A4) really all racers still in the race (0x24F10)
     CRacer  *racers[kMaxRacers];        // 0x24 (0x73A1A8)
     int      numLocal;                  // 0x3C (0x73A1C0) local racers

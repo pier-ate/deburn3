@@ -45,8 +45,9 @@ struct SStreamBlock
 {
     int   state;                        // +0x00 kBlockReady once fixed up
     int   section;                      // +0x04 track section index
-    char  pad08[0x50 - 0x08];
-    char  geometry[0x14];               // +0x50 (fixed up by 0x19B440)
+    char  pad08[0x10 - 0x08];
+    float corners[4][4];                // +0x10 the bottom corners of its box (CVec4 each); the w of the first is the height
+    char  geometry[0x14];              // +0x50 (fixed up by 0x19B440)
     int   relocated;                         // +0x64 1 = relocated
     char  pad68[0xA0 - 0x68];
     int   collision;                         // +0xA0 offset, then pointer
@@ -131,6 +132,7 @@ public:
     int           m_state;              // +0xF0
     int           m_F4;                 // +0xF4
     int           m_section;            // +0xF8 (0x739C58) the camera's section
+    int           m_unread;             // +0xFC set to 0 with m_section; no reader known
 };
 
 // The streamer of one view: its ring of geometry (A) and lighting (B) blocks.

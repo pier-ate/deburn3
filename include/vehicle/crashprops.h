@@ -203,7 +203,8 @@ struct SCrashTableInit
 {
     int           m_seedA;              // +0x00
     int           m_seedB;              // +0x04
-    char          pad08[5];
+    int           m_startValue08;       // +0x08 set to 0 at the start of the game, like the next; no reader known
+    bool          m_startValue0C;       // +0x0C
     bool          m_crashStreamHeld;                 // +0x0D
     bool          m_0e;                 // +0x0E
     char          pad0F[0x110 - 0x0F];

@@ -54,16 +54,16 @@ struct CMatrix;
 struct SCrashProp { unsigned short matrix; unsigned char type; unsigned char state; };   // state 2 = knocked loose
 struct SCrashPropTable
 {
-    int            pad00;
+    int            lock;                // +0x00 the memory for the tables, or 0 (filled by CopyWorldStreamIndex 0x18CBC0)
     CMatrix       *mats;                // +0x04 (0x40 bytes each)
-    int            pad08;
+    unsigned char *kinds;               // +0x08 [type]
     int            looseCount;          // +0x0C
-    short          pad10;
+    unsigned short numMats;             // +0x10
     unsigned char  typeCount;           // +0x12
     char           pad13;
     unsigned char **counts;             // +0x14 [section][type] props standing
     SCrashProp  ***lists;               // +0x18 [section][type] -> props
-    SCrashProp     loose[1];            // +0x1C
+    SCrashProp     loose[32];           // +0x1C
     // 0x1ACE00 (this=EDI, numLinks/base/offs on the stack, ret 0xC)
     void Draw(char numLinks, short base, const signed char *offs);
 };
