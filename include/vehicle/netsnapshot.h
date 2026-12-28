@@ -5,6 +5,7 @@
 
 #include "core/inobject.h"
 #include "game/racers.h"
+#include "gamemodes/stagelogic.h"       // CB3StageLogic, the class of g_session->m_mode
 
 enum { SNAP_MAX_RACERS = kMaxRacers };
 

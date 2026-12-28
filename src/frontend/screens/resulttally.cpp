@@ -49,13 +49,6 @@ const float krRowRevealSeconds = 0.25f;
 // Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
 inline float UnplacedConstants193(float r) { return r * krPopupWidth; }
 
-// Slot 38 of the session's mode object (g_session + 0x1B8) read as a bool; the 38 dummies place it.
-struct CModeBoolView38
-{
-    virtual void Construct(); virtual void Prepare(); virtual void Update(); virtual void UpdateCameras(); virtual void Release(); virtual void Destruct(); virtual void StartLoadingTrack(); virtual void OnQuit(); virtual void HasStageFinished(); virtual void StartReplay(); virtual void GetHUDType(); virtual void GetRacePositionType(); virtual void GetResultsPageType(); virtual void GetTitleType(); virtual void GetAIMode(); virtual void GetCheckpointMarkerFlags(); virtual void GetScoreModeFlags(); virtual void GetResultsPageString(); virtual void OnCrashStart(); virtual void OnPreCrashReset(); virtual void OnPostCrashReset(); virtual void OnNonFatalCollision(); virtual void OnPropHit(); virtual void OnTakedown(); virtual void OnBoostStart(); virtual void OnRaceCarCollision(); virtual void OnRaceCarStartNewLap(); virtual void OnWorldPrepared(); virtual void UpdateLoading(); virtual void OnPlayerCarDeath(); virtual void OnNetworkCarDeath(); virtual void OnRaceCarFinished(); virtual void OnGameOwnerChanged(); virtual void ClearUpCrash(); virtual void PlayerCarShouldResetAtFrontOfPack(); virtual void CarsBecomeFragileAfterBeingSlammed(); virtual void GetOfflineGameModeType(); virtual void GetOnlineGameModeType();
-    virtual bool IsTurnBased();
-};
-
 // Restarts the full-screen fader in `style` on its two layers. The layers must be read from g_widgetMgr.m_background, not
 // through `w`.
 static __forceinline int FeFaderBegin(CB3BackgroundComponent *w, char style)
@@ -124,11 +117,11 @@ bool __stdcall PrepareCrashAftermathPage(void *screen)
     g_widgetMgr.m_promptBar.Refresh();
 
     int textOffset;
-    CModeBoolView38 *mode;
-    bool hasMode = false;
-    if (g_session && (mode = (CModeBoolView38 *)g_session->m_mode) != 0)
-        hasMode = mode->IsTurnBased();
-    if (hasMode)
+    CB3StageLogic *mode;
+    bool turnBased = false;
+    if (g_session && (mode = g_session->m_mode) != 0)
+        turnBased = mode->IsTurnBased();
+    if (turnBased)
         textOffset = g_turnBasedChallenge.m_race;
     else
         textOffset = 0;

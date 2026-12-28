@@ -64,12 +64,6 @@ struct CActivateView
     bool        m_headset;              // +0x68
 };
 
-typedef bool (__fastcall *PFN_ActivateSessionBool)(void *);     // a virtual without arguments
-static __forceinline bool ActivateSessionBool(void *obj, int offset)
-{
-    return (*(PFN_ActivateSessionBool *)(*(char **)obj + offset))(obj);
-}
-
 // Restarts the full-screen fader in `style` on its two layers. All of it must stay as it is, the equal arms too.
 static __forceinline int FeFaderBegin(CB3BackgroundComponent *w, char style)
 {
@@ -97,29 +91,6 @@ static __forceinline int FeFaderBegin(CB3BackgroundComponent *w, char style)
     return layer;
 }
 
-// The game-mode object at g_session+0x1B8 as Activate sees it (slots 38 and 53).
-class IActivateMode
-{
-public:
-    virtual void Construct(); virtual void Prepare(); virtual void Update(); virtual void UpdateCameras();
-    virtual void Release(); virtual void Destruct(); virtual void StartLoadingTrack(); virtual void OnQuit();
-    virtual void HasStageFinished(); virtual void StartReplay(); virtual void GetHUDType(); virtual void GetRacePositionType();
-    virtual void GetResultsPageType(); virtual void GetTitleType(); virtual void GetAIMode(); virtual void GetCheckpointMarkerFlags();
-    virtual void GetScoreModeFlags(); virtual void GetResultsPageString(); virtual void OnCrashStart(); virtual void OnPreCrashReset();
-    virtual void OnPostCrashReset(); virtual void OnNonFatalCollision(); virtual void OnPropHit(); virtual void OnTakedown();
-    virtual void OnBoostStart(); virtual void OnRaceCarCollision(); virtual void OnRaceCarStartNewLap(); virtual void OnWorldPrepared();
-    virtual void UpdateLoading(); virtual void OnPlayerCarDeath(); virtual void OnNetworkCarDeath(); virtual void OnRaceCarFinished();
-    virtual void OnGameOwnerChanged(); virtual void ClearUpCrash(); virtual void PlayerCarShouldResetAtFrontOfPack(); virtual void CarsBecomeFragileAfterBeingSlammed();
-    virtual void GetOfflineGameModeType(); virtual void GetOnlineGameModeType();
-    virtual bool IsTurnBased();                      // +0x98
-    virtual void IsCooperative(); virtual void IsCrashBattle(); virtual void IsCrashIntroPlaying(); virtual void UseCrashBattleScoring();
-    virtual void GetBoostEarnScale(); virtual void IsRoadRage(); virtual void IsCrashType(); virtual void CanRestart();
-    virtual void DisplayDollarValuesAboveTraffic(); virtual void DoAfterTouchNotSlowMo(); virtual void SetGameModeStatusMessageDelivered(); virtual void SetGameModeStatusMessageArrived();
-    virtual void LeaveLobby(); virtual void AllowRestartButton();
-    virtual bool CanEndEarly();                      // +0xD4
-};
-static inline IActivateMode *ActivateMode() { return (IActivateMode *)g_session->m_mode; }
-
 #pragma inline_depth(0)             // ONLY-MATCHING: Max (0x11510) must stay a call here
 static __forceinline int ActivateMax(int a, int b)
 {
@@ -127,12 +98,15 @@ static __forceinline int ActivateMax(int a, int b)
 }
 #pragma inline_depth()
 
-// The session mode's slot 38 flag; false without a session or a mode.
+// The rules of the running mode. Must stay a helper: 0x85F70 changes without it.
+static inline CB3StageLogic *SessionMode() { return g_session->m_mode; }
+
+// Whether the players take turns; false without a stage or a mode.
 static __forceinline bool ActivateModeFlag38()
 {
     bool flag = false;
-    if (g_session && ActivateMode())
-        flag = ActivateMode()->IsTurnBased();
+    if (g_session && SessionMode())
+        flag = SessionMode()->IsTurnBased();
     return flag;
 }
 
@@ -210,7 +184,7 @@ bool CB3PausePage::Activate(bool a, bool instant)
         v->m_items[n].isNew = false;
         v->m_action[n] = 4;
         n++;
-        if (g_session && ActivateMode()->CanEndEarly()) {
+        if (g_session && SessionMode()->CanEndEarly()) {
             v->m_retireRow = true;
             bool none = g_raceState.racerPool[0].progress.finishReason == 0;
             v->m_items[n].text = g_textBank->strings[0x470 / 4];

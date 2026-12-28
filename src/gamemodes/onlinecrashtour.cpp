@@ -149,7 +149,7 @@ void CB3OnlineCompCrashLogic::Update()
             if (!g_noFrontEndReturn) {
                 int out;
                 GetGameModeScore(g_netSession.m_localPlayerId, (const CB3FinishedScore *)&g_localFinishedScore, &out);
-                ModeIface(this).IncrementTotalScore(out);
+                IncrementTotalScore(out);
             }
             if (g_localFinishState == 1) {
                 CStateMachine &flow = g_playerFlows[0];

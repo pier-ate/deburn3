@@ -97,33 +97,15 @@ static __forceinline void BarSetFull(CBoostBar &bar, bool full)
         BarTopUp(bar, bar.m_size);
 }
 
-// The session object's slot 6 (+0x18): the number the start timers are scaled by.
-struct CSessionSlot6View
-{
-    virtual void S00(); virtual void S01(); virtual void S02(); virtual void S03();
-    virtual void S04(); virtual void S05();
-    virtual int  GetLapCount();
-};
-
 // ONLY-MATCHING: `total` by reference, for the additions in OnTakedown and OnRaceCarFinished.
 static __forceinline void AddPoints(int &total, int points) { total += points; }
 
 #include "fx/fxtypes.h"                 // BreakerKind / g_breakerState
 #include "game/savegame.h"              // g_profile, ApplyProfile
 
-// The session's task object (g_session + 0x1B8), seen only through slot 16 (+0x40).
-struct CSessionTaskView
+static inline CB3StageLogic *SessionMode()
 {
-    virtual void S00(); virtual void S01(); virtual void S02(); virtual void S03();
-    virtual void S04(); virtual void S05(); virtual void S06(); virtual void S07();
-    virtual void S08(); virtual void S09(); virtual void S10(); virtual void S11();
-    virtual void S12(); virtual void S13(); virtual void S14(); virtual void S15();
-    virtual int  GetScoreModeFlags();
-};
-
-static inline CSessionTaskView *SessionTask()
-{
-    return (CSessionTaskView *)((CStageBase *)g_session)->mode;
+    return ((CStageBase *)g_session)->mode;
 }
 
 // FUNCTION: 0x00028950
@@ -200,7 +182,7 @@ void CB3OnlineRoadRageRaceLogic::Update()
                 if (g_localFinishState == 0)
                     g_raceState.racerPool[0].Retire(FINISH_LOST);
             } else if (g_localFinishState == 0) {
-                if (SessionTask()->GetScoreModeFlags()) {
+                if (SessionMode()->GetScoreModeFlags()) {
                     g_raceState.racerPool[0].progress.points += 1500;
                     g_raceState.racerPool[0].progress.drivingPoints += 1500;
                 }
@@ -233,7 +215,7 @@ void CB3OnlineRoadRageRaceLogic::Update()
                             noneLost = false;
                     }
                     if (!noneLost) {
-                        if (SessionTask()->GetScoreModeFlags()) {
+                        if (SessionMode()->GetScoreModeFlags()) {
                             g_raceState.racerPool[0].progress.points += 1000;
                             g_raceState.racerPool[0].progress.attackPoints += 1000;
                         }
@@ -363,7 +345,7 @@ void CB3OnlineRoadRageRaceLogic::OnPreCrashReset(CCarEntity *car)
         DamageRaceCar(racer, 0, BOOSTDRAIN_8);
     racer = car->m_racer;
     if (racer->progress.kind == 0 && !racer->progress.finished && racer->progress.carHealth == 0.0f)
-        ModeIface(this).OnPlayerCarDeath(racer);
+        OnPlayerCarDeath(racer);
     void *recorder = car->m_racer->progress.crashRecorder;
     if (recorder)
         UpdateComboCollidingPairs(recorder);
@@ -449,7 +431,7 @@ void CB3OnlineRoadRageRaceLogic::OnWorldPrepared()
         startTime = 360.0f;
         break;
     }
-    startTime *= (float)((CSessionSlot6View *)g_game.current)->GetLapCount();    // g_session 0x4D5370; must stay this name, which BarTopUp uses
+    startTime *= (float)g_game.current->GetNumLaps();    // g_session 0x4D5370; must stay this name, which BarTopUp uses
     for (int i = 0; i < g_netSession.m_numPlayers; i++) {
         CNetPlayer *player = g_netSession.m_players[i];
         CRacer *racer;
@@ -484,7 +466,7 @@ void CB3OnlineRoadRageRaceLogic::OnTakedown(CRacer *victim, CRacer *attacker)
             if (victim->progress.carHealth < 0.0f)
                 victim->progress.carHealth = 0.0f;
             DamageRaceCar(victim, attacker, BOOSTDRAIN_7);
-            ModeIface(this).OnPlayerCarDeath(&g_raceState.racerPool[0]);
+            OnPlayerCarDeath(&g_raceState.racerPool[0]);
         }
     }
     if (!victim->progress.finished && attacker->progress.finished) {

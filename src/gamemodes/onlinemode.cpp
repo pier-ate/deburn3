@@ -564,29 +564,7 @@ struct SPeerBuf { int d[14]; };                         // the 0x38-byte peer me
 struct SLocalPeerRef { char pad[8]; int id; };
 #define g_localPeerRef IN_OBJECT(g_world, 0x13d858, SLocalPeerRef **)  // 0x0074C258 (+8: the local player's id)
 
-// The session's mode/link object behind g_session+0x1B8 (vtable slots 37, 57, 58, 59).
-class CGmLinkView
-{
-public:
-    virtual void Construct(); virtual void Prepare(); virtual void Update(); virtual void UpdateCameras(); virtual void Release();
-    virtual void Destruct(); virtual void StartLoadingTrack(); virtual void OnQuit(); virtual void HasStageFinished(); virtual void StartReplay();
-    virtual void GetHUDType(); virtual void GetRacePositionType(); virtual void GetResultsPageType(); virtual void GetTitleType(); virtual void GetAIMode();
-    virtual void GetCheckpointMarkerFlags(); virtual void GetScoreModeFlags(); virtual void GetResultsPageString(); virtual void OnCrashStart(); virtual void OnPreCrashReset();
-    virtual void OnPostCrashReset(); virtual void OnNonFatalCollision(); virtual void OnPropHit(); virtual void OnTakedown(); virtual void OnBoostStart();
-    virtual void OnRaceCarCollision(); virtual void OnRaceCarStartNewLap(); virtual void OnWorldPrepared(); virtual void UpdateLoading(); virtual void OnPlayerCarDeath();
-    virtual void OnNetworkCarDeath(); virtual void OnRaceCarFinished(); virtual void OnGameOwnerChanged(); virtual void ClearUpCrash(); virtual void PlayerCarShouldResetAtFrontOfPack();
-    virtual void CarsBecomeFragileAfterBeingSlammed(); virtual void GetOfflineGameModeType();
-    virtual int  Kind();                                // slot 37 (+0x94)
-    virtual void IsTurnBased(); virtual void IsCooperative();
-    virtual void IsCrashBattle(); virtual void IsCrashIntroPlaying(); virtual void UseCrashBattleScoring(); virtual void GetBoostEarnScale(); virtual void IsRoadRage();
-    virtual void IsCrashType(); virtual void CanRestart(); virtual void DisplayDollarValuesAboveTraffic(); virtual void DoAfterTouchNotSlowMo(); virtual void SetGameModeStatusMessageDelivered();
-    virtual void SetGameModeStatusMessageArrived(); virtual void LeaveLobby(); virtual void AllowRestartButton(); virtual void CanEndEarly(); virtual void SetFirstResultsPageContinuePressed();
-    virtual void SetSecondResultsPageContinuePressed(); virtual void IsUsingTakedownCamera();
-    virtual void Send(int id, const void *block, int *out);     // slot 57 (+0xE4)
-    virtual int  Key();                                 // slot 58 (+0xE8)
-    virtual void AddScore(int v);                       // slot 59 (+0xEC)
-};
-static __forceinline CGmLinkView *GmLink() { return (CGmLinkView *)((CStageBase *)g_session)->mode; }
+static __forceinline CB3StageLogic *SessionMode() { return ((CStageBase *)g_session)->mode; }
 
 // The lobby slot of a peer (0 if none).
 static __forceinline SNetSlot *FindPeerSlot(int id)
@@ -653,14 +631,14 @@ static __forceinline int GmBreakerScale(int a, int mode, int b)
 bool UpdateSendResults()
 {
     g_netSession.UpdateHostKeepAlive(false);
-    CGmLinkView *link = GmLink();
+    CB3StageLogic *mode = SessionMode();
     int n = g_netSession.m_numPlayers;
     SPeerBuf msg;
     PackPeer((SPeerMsg *)&msg, (const SPeerRec *)&g_localFinishedScore);
     int out;
-    link->Send(g_netSession.m_localPlayerId, &g_localFinishedScore, &out);
-    msg.d[11] = out;                    // +0x2C: the send result
-    msg.d[12] = link->Key();            // +0x30
+    mode->GetGameModeScore(g_netSession.m_localPlayerId, (const CB3FinishedScore *)&g_localFinishedScore, &out);
+    msg.d[11] = out;                    // +0x2C: the number the mode ranks by
+    msg.d[12] = mode->GetTotalScore();  // +0x30
     for (int i = 0; i < n; i++) {
         CNetPlayer *p = g_netSession.m_players[i];
         if (p) {
@@ -692,11 +670,11 @@ bool UpdateSendResults()
         int score[2] = { g_localCrashScore, prog->crashTotal };     // the first racer's and the other one's
         slot->scoreChange += score[1] - score[0];
         int old = g_localCrashScore;
-        ((CGmLinkView *)((CStageBase *)g_session)->mode)->AddScore(-prog->crashTotal);
-        GmLink()->AddScore(old);
+        ((CStageBase *)g_session)->mode->IncrementTotalScore(-prog->crashTotal);
+        SessionMode()->IncrementTotalScore(old);
         PackPeer((SPeerMsg *)&slot->m_tag, (const SPeerRec *)prog);
     }
-    if (GmLink()->Kind() == 5) {
+    if (SessionMode()->GetOnlineGameModeType() == 5) {
         SNetSlot *slot = FindLocalSlot();
         if (slot) {
             int kind = GmBreakerKind(g_raceState.racerPool[0].progress.finalScore.crashPickups, slot->crashPickups);
@@ -723,17 +701,17 @@ bool UpdateSendResults()
             g_localCrashScore = GmBreakerScale(g_raceState.racerPool[0].progress.finalScore.crashDamage, m,
                                                g_raceState.racerPool[0].progress.finalScore.cashBonus);
             slot->crashTotal = GmBreakerScale(slot->cashBonus, slot->crashMultiplier, slot->crashDamage);
-            GmLink()->AddScore(slot->crashTotal);
-            GmLink()->AddScore(g_localCrashScore);
+            SessionMode()->IncrementTotalScore(slot->crashTotal);
+            SessionMode()->IncrementTotalScore(g_localCrashScore);
         }
     }
-    if (GmLink()->Kind() == 4 || GmLink()->Kind() == 5) {
+    if (SessionMode()->GetOnlineGameModeType() == 4 || SessionMode()->GetOnlineGameModeType() == 5) {
         SNetSlot *slot = FindLocalSlot();
         if (slot) {
             const int *track = (const int *)&((CStageBase *)g_session)->Setup()->track;
             int a = track[0];
             int b = track[1];
-            int v = GmLink()->Kind() == 5 ? slot->crashTotal + g_localCrashScore : g_localCrashScore;
+            int v = SessionMode()->GetOnlineGameModeType() == 5 ? slot->crashTotal + g_localCrashScore : g_localCrashScore;
             if (g_frontEndRequest.m_dirty) {
                 SProfileRecord *profile = g_profile;
                 g_frontEndRequest.m_dirty = false;
@@ -961,7 +939,7 @@ void SyncSnapshotToSession()
 // switched to its state (SetState inlined).
 void ReturnToFrontEndIfNeeded()
 {
-    if (ModeIface(g_game.current->mode).GetOnlineGameModeType())
+    if (g_game.current->mode->GetOnlineGameModeType())
         OnRaceFinished(&g_frontEndRequest);
     ChangeState(&g_frontEndFlow, kFrontEndReturnState3, 0);
 }
@@ -1078,11 +1056,6 @@ int CompareRankEntriesF(const SRankEntryF *a, const SRankEntryF *b)
         return a->m_tie > b->m_tie ? 1 : 0;
 }
 
-static __forceinline int CallSlot58(CB3StageLogic *mode)
-{
-    return mode->GetTotalScore();
-}
-
 // FUNCTION: 0x0002b3b0
 // Returns the 0-based place of (score, playerId) among the lobby sorted by descending score:
 // each lobby player's score (the slot's value, or the local score table's when it has none)
@@ -1108,7 +1081,7 @@ int __stdcall PlaceByScore(int score, int playerId)
             count++;
         }
     }
-    entries[count].m_key = CallSlot58(g_game.current->mode);
+    entries[count].m_key = g_game.current->mode->GetTotalScore();
     entries[count].m_tie = g_netSession.m_localPlayerId;
     count++;
     qsort(entries, count, sizeof (SRankEntry), (int(__cdecl *)(const void *, const void *)) CompareRankEntries);

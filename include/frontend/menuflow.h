@@ -110,7 +110,7 @@ private:
 };
 typedef char CheckSize_CB3PartyCrashSetupState[sizeof(CB3PartyCrashSetupState) == 0x20 ? 1 : -1];
 
-class CFlowModeView;                    // frontend/afterrace.h
+class CB3StageLogic;                    // gamemodes/stagelogic.h
 class CB3PostEventPage;                    // frontend/screenmgr.h
 
 // The time after an online event (src/frontend/flow/afterrace.cpp): opens the result screens and hands them the results of
@@ -123,9 +123,9 @@ public:
     void UpdateSessionScreen();         // 0x6A8F0 (this=EDI)
     void Tick();                        // 0x6ADE0 (this=EAX)
     void AdvanceMode();                 // 0x6ADB0 (this=ESI)
-    unsigned __int64 StatusMaskA(CFlowModeView *mode);  // 0x6B240 (this=EAX, mode=ESI; returns EDX:EAX)
-    unsigned __int64 StatusMaskB(CFlowModeView *mode);  // 0x6B2D0 (this=EAX, mode=ESI; returns EDX:EAX)
-    void AddRaceTimesToSecondResultsPage(CB3PostEventPage *screen, int value);  // 0x6A130 (this on the stack, ret 0xC)
+    unsigned __int64 StatusMaskA(CB3StageLogic *mode);  // 0x6B240 (this=EAX, mode=ESI; returns EDX:EAX)
+    unsigned __int64 StatusMaskB(CB3StageLogic *mode);  // 0x6B2D0 (this=EAX, mode=ESI; returns EDX:EAX)
+    void AddRaceTimesToSecondResultsPage(CB3PostEventPage *screen, bool turnBased); // 0x6A130 (this on the stack, ret 0xC)
     void Enter0();                      // 0x6AAC0 (this=EDI)
     void Enter1();                      // 0x6AC10 (this=EDI)
     void OnButton(int button);          // 0x6AF90 (button=EAX, this=ECX)

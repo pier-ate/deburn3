@@ -80,7 +80,7 @@ bool CB3EventFinishedPage::Activate()
             pads[i]->lastActive = g_audioTime;
     }
 
-    CModeIface *mode = (CModeIface *)g_session->m_mode;
+    CB3StageLogic *mode = g_session->m_mode;
     if (mode->GetOnlineGameModeType() == 0) {
         view->m_commitTime = g_audioTime + krShowDelaySeconds;
         return true;
@@ -158,7 +158,7 @@ void CB3EventFinishedPage::Update()
         if (!(g_audioTime >= view->m_commitTime))
             return;
         // ONLY-MATCHING: volatile
-        CModeIface *MATCH_VOLATILE mode = (CModeIface *)g_session->m_mode;
+        CB3StageLogic *MATCH_VOLATILE mode = g_session->m_mode;
         short place = (short)PlaceByScoreF(g_localFinishTime, g_netSession.m_localPlayerId) + 1;
         g_raceState.racerPool[0].progress.rank = place;
         *(short *)&g_localFinishedScore = place;
