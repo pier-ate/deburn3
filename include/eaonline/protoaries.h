@@ -35,7 +35,7 @@ typedef struct ProtoAriesT
     int iRecvTotal;                 // +0x74 size of the packet being received
     int iRecvGot;                   // +0x78 bytes of it received
     unsigned char *pRecv;           // +0x7C received packet (malloc)
-    char aUnk80[0x0C];              // +0x80
+    unsigned char aHead[0x0C];      // +0x80 the 12-byte header of the packet being received
     short sSecure;                  // +0x8C 'secu' (set by ProtoAriesControl(1))
     short sCertSet;                 // +0x8E 1 when a 0x54-byte certificate blob sits at +0x90
     char aCert[0x54];               // +0x90

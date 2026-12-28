@@ -230,7 +230,7 @@ static int SslRecBuild(SslT *pSsl, const unsigned char *pData, int iLen)
             CryptMd5Update(&Ctx, pRec->aCipherKey, pRec->iCipherLen);
             CryptMd5Update(&Ctx, &pRec->aOut[iHdr], iEnd - iHdr);
             CryptMd5Update(&Ctx, aSeq, 4);
-            CryptMd5Final(&Ctx, (char *)(pRec->aOut + 4), 16);
+            CryptMd5Final(&Ctx, (char *)&pRec->aOut[4], 16);
         }
         iBody = iEnd - 4;
         if (pRec->iCipherLen > 0)

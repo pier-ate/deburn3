@@ -1128,7 +1128,7 @@ int TagFieldGetString(const char *pData, char *pBuf, int iLength, const char *pD
         {
             return -1;
         }
-        iCount = TagFieldDecode7((unsigned char *)pBuf, iLength - 1, (const unsigned char *)pItem + 1);
+        iCount = TagFieldDecode7((unsigned char *)pBuf, iLength - 1, (const unsigned char *)&pItem[1]);
         pBuf[iCount] = '\0';
         return iCount;
     }
@@ -1241,7 +1241,7 @@ int TagFieldGetHex(const char *pData, void *pBytes, int iBytes)
             }
             else
             {
-                iCount = TagFieldDecode7(pOut, iBytes, (const unsigned char *)pData + 1);
+                iCount = TagFieldDecode7(pOut, iBytes, (const unsigned char *)&pData[1]);
             }
             return iCount;
         }

@@ -13,7 +13,7 @@ typedef void (*RankNotifyT)(struct RankQueryT *pQuery, int *pEvent, void *pUser)
 typedef struct RankSlotT
 {
     struct RankQueryT *pQuery;  // +0x00 owner
-    char aUnk04[0x24 - 0x04];
+    char aDesc[0x20];           // +0x04 the reply's DESC
     void *pData;                // +0x24 result buffer (DirtyMemAlloc)
     void *pList;                // +0x28 lobby api list handle (LobbyApiCloseList slot + 6)
     int iState;                 // +0x2C > 0 = a request is pending

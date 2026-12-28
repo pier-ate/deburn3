@@ -22,7 +22,7 @@ static void XlUserConnect(XlUserRefT *pRef, void *pCfg)
     int iResult;
 
     NetConnClose();
-    pSrc = (const char *)pCfg + 8;
+    pSrc = ((const NetConnConfigT *)pCfg)->aName;
     pDst = pRef->aName;
     while ((*pDst++ = *pSrc++) != '\0')
     {
@@ -323,7 +323,16 @@ typedef struct XlUserLaunchT
 
 int __stdcall XLaunchNewImageA(const char *pPath, XlUserLaunchT *pData);   // 0x1CFF88 (XAPI)
 int __stdcall XOnlineTitleUpdate(int iFlags);                         // 0x31AAD1 (XONLINE: shuts the session down)
-int __stdcall XOnlineFriendsGetAcceptedGameInvite(void *pInfo);                        // 0x31ABF3 (XONLINE: the signed-in user's info)
+int __stdcall XOnlineFriendsGetAcceptedGameInvite(void *pInfo);                        // 0x31ABF3 (XONLINE)
+
+// the XDK's XONLINE_ACCEPTED_GAMEINVITE, which starts with the friend's XONLINE_FRIEND
+typedef struct XlUserInviteT
+{
+    char aUnk00[0x34];
+    unsigned char uStateSize;       // +0x34 StateDataSize
+    char aState[32];                // +0x35 StateData: what the friend's game stored
+    char aUnk55[0x9C - 0x55];
+} XlUserInviteT;
 
 // FUNCTION: 0x00210CC0 _XlUserLaunch
 // leave the game for the dashboard (reason by the NetConn tag), pRef 0 = the last destroyed user's state
@@ -374,20 +383,20 @@ void XlUserLaunch(XlUserRefT *pRef, const unsigned int *pArg)
 }
 
 // FUNCTION: 0x00210D80 _XlUserGetName
-// the signed-in user's gamertag into pOut (when there is room); 1 when it is there, else 0 / the error.
-// The name starts at +0x35, behind its length byte at +0x34
+// a game invitation was accepted before the game started: the state text of the friend who invited goes into pOut (its size
+// is not checked against uSize); 1 when there is one, 0 for none, else the error
 int XlUserGetName(char *pOut, unsigned int uSize)
 {
-    unsigned char aInfo[0x9C];
+    XlUserInviteT invite;
     int iErr;
     int iResult = 0;
 
-    iErr = XOnlineFriendsGetAcceptedGameInvite(aInfo);
+    iErr = XOnlineFriendsGetAcceptedGameInvite(&invite);
     if (iErr == 0)
     {
         if ((pOut != 0) && (uSize >= 1))
         {
-            strncpy(pOut, (const char *)aInfo + 0x35, aInfo[0x34]);
+            strncpy(pOut, invite.aState, invite.uStateSize);
         }
         iResult = 1;
     }
