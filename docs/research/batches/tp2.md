@@ -17,8 +17,8 @@ Lines flagged by `tools/qualitymap.py` in `src/` and `include/` of frontend and 
 - Boards: `SOnlineBoardRow` (finish reason, tie break, pickups, score stolen), `CFeTextRecord` (outline colour and size, shadow offset).
 - Pointers now: `CStrikePip::texture`, `CBlankWidget::m_texture`, the background's `m_picture` (was `m_handle`), a layer's `m_clipNode` (a `CGt2dFrame`),
   `m_recordText`, `m_workText` of the player's statistics, the player and soundtrack of the soundtrack page (with its song and its copy of the soundtrack).
-- The value texts of the results table were passed as `CFeSpriteDef *`; they are UTF-16 texts. The title screen's `m_openTime` is a float.
-- `CFeViewRecord +0x30` is `m_oneQuad`, as in render/water.cpp; the old comment ("set once the record is complete") was wrong.
+- The value texts of the results table were passed as `CFeSpriteDef *`; they are UTF-16 texts. `m_openTime` is a float.
+  `CFeViewRecord +0x30` is `m_oneQuad`, as in render/water.cpp; the old comment ("set once the record is complete") was wrong.
 
 **Left, and why**
 - `m_0B` (every widget) and `m_68` (background): only cleared, about 130 of the 185 lines. Also only cleared or written: satnav `m_260`, `m_6fc`,
@@ -28,8 +28,7 @@ Lines flagged by `tools/qualitymap.py` in `src/` and `include/` of frontend and 
 - Raw offsets in worldmap, joingame, rankings, drivermenu, twoplayernames, onscreenkeyboard, rewardtext; `.bss` globals; classes named by address.
 
 **Likely mistakes seen, not changed**
-- gameoptions.cpp `SelectOnlineTrack` (0x9BF20) passes `BodyDisabled` to `SetItemEnabled(3, ..)`; the three Setup functions pass `!BodyDisabled`.
-  Probably the original's slip.
+- gameoptions.cpp `SelectOnlineTrack` (0x9BF20) passes `BodyDisabled` to `SetItemEnabled(3, ..)`, the Setup functions `!BodyDisabled`: the original's slip?
 - `FeFindRowSource` and `FeFindRowSprite` return the text of a value; their names say otherwise. `AddRow` / `ReplaceRow` take a row pointer as int.
 - config/xcu/row_functions.csv still says SEaEntry; config/symbols.csv has no row for `InitYesNo` (0x8DC60).
 
